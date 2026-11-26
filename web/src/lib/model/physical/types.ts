@@ -38,6 +38,8 @@ export interface PhysicalData {
   liveOccupancy?: 'escalera_otros';
   /** Read only from projects saved before slabs were plates: in PRO made plates (`platesFromMeshAtSolve`), in Basic 3D meshed in place by the solve (`deferred-slabs.ts`). */
   meshAtSolve?: { size: number; meshed: boolean; panel: number[] };
+  /** A column's point that stays put when its section changes, as in the building's fixed-point picker. */
+  fixedPoint?: [number, number];
 }
 
 export interface PhysicalDraft extends PhysicalData {
