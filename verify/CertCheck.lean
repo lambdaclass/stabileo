@@ -95,6 +95,20 @@ def checkCombo (path : String) (j : Json) : IO UInt32 := do
     else if !envelopeOk d then "envelope: a value is not the max |ũ_j[k]| or the bound is below a combination bound"
     else "an end-force combination or envelope bound does not follow from the case bounds") info
 
+open Certify.Conic in
+def checkConic (path : String) (j : Json) : IO UInt32 := do
+  let d ← match parseConic j with
+    | .ok d => pure d
+    | .error e => do IO.eprintln s!"{path}: parse error: {e}"; return 2
+  let t1 ← IO.monoMsNow
+  let ok ← IO.lazyPure fun _ => check d
+  let t2 ← IO.monoMsNow
+  let info := s!"conic certificate, nv = {d.nv}, {d.rows.size} eq rows, {d.cones.size} cones, opt ∈ [{sig12 (ratToFloat d.objLo)}, {sig12 (ratToFloat d.objUp)}], check {t2 - t1} ms"
+  verdict path ok (fun _ =>
+    if !conesOk d then "cone capacity intervals invalid (betaLo > betaHi)"
+    else if !primalOk d then "primal certificate: objective, equilibrium, or Lorentz cone check fails"
+    else "dual certificate: virtual-work identity, dual Lorentz cone, or dual bound fails") info
+
 def checkFile (path : String) : IO UInt32 := do
   let s ← try IO.FS.readFile path catch e => do
     IO.eprintln s!"{path}: cannot read: {e}"; return 2
@@ -108,6 +122,7 @@ def checkFile (path : String) : IO UInt32 := do
   let status ←
     if fmt == plasticFormat then checkPlastic path j
     else if fmt == comboFormat then checkCombo path j
+    else if fmt == conicFormat then checkConic path j
     else checkLinear path j
   if status != 2 then IO.println (provenanceLine prov)
   return status

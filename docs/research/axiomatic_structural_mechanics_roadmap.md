@@ -204,3 +204,14 @@ To turn this roadmap into running code and evidence without wasting cycles:
    - Track 2: 2D L-shaped plane-stress elasticity + simply-supported conforming plate (Navier exact energy).
    - Track 3: Cantilever & propped Timoshenko beam under uniform, triangular, point, couple, and thermal loads (matching `testing/symbolic/derive.py`).
 5. **Open a draft PR** once Phase 0 lands so the roadmap and initial Lean skeleton get early review before committing multi-week proof work.
+
+---
+
+## 7. Phase 1 Spike Results (Completed 2026-11-27)
+
+Track 1 (Conic Limit Analysis, Shakedown & Stress-Field Design) was executed first on this branch as the highest-utility vertical spike:
+
+- **Lean 4 kernel & native checker landed:** [`verify/Certify/ConicCheck.lean`](../../verify/Certify/ConicCheck.lean) (core Lean 4 only, format `stabileo.conic-certificate.v1`, wired into `verify/CertCheck.lean` and `verify/Certify/BundleParse.lean`) and [`verify/Certify/ConicSound.lean`](../../verify/Certify/ConicSound.lean) proving `lorentz_self_dual`, `primal_sound`, `dual_sound`, and `check_sound` with material uncertainty intervals `β_q ∈ [betaLo, betaHi]`. Passes `verify/scripts/check-axioms.sh` (`1144 Certify constants (473 theorems)`, standard three axioms only, zero `sorry`/`native_decide`/`extern`).
+- **Isolated Clarabel SOCP prototype & 13 certified benchmarks:** [`research/limit-analysis/conic-certified/`](../../research/limit-analysis/conic-certified/README.md) solves 2D/3D coupled `N–My–Mz` frame collapse, Melan–Koiter cyclic shakedown, 2D continuum RC deep/slender beam minimum-rebar stress fields (Nielsen concrete Lorentz cones with uncertain $f_c \in [19.5, 20.5]\text{ MPa}$), and semicircular masonry arches (Heyman rocking vs. finite crushing vs. Coulomb sliding) in `0.07–2.9 ms` via Clarabel, synthesizes exact rational primal-dual certificates, and passes compiled Lean 4 `certcheck` in `0–2 ms` (13/13 valid accepted, 10/10 tampered rejected).
+- **Technical discovery for scaling:** Centered cones ($\alpha_q = 0$) certify at $\delta = 0$ with $10^{-10}$–$10^{-9}$ gaps; unilateral/inhomogeneous cones ($\alpha_q \neq 0$, concrete no-tension, parabolic `N–M`, masonry) certify reliably via a two-pass inward-margin $\delta \in [10^{-7}, 10^{-6}]$ Clarabel solve before exact rational basis projection. For larger meshes ($m_{\text{eq}} > 300$), dense exact Gauss–Jordan projection (`~1 s` at `eq=230`) is the next bottleneck to replace with sparse rational factorization or spanning-tree equilibrium bases.
+

@@ -137,6 +137,11 @@ theorems=(
 	Certify.Combo.case_sound
 	Certify.Combo.check_sound_disp
 	Certify.Combo.check_sound_quantities
+	# general conic limit analysis / shakedown / optimal design
+	Certify.Conic.lorentz_self_dual
+	Certify.Conic.primal_sound
+	Certify.Conic.dual_sound
+	Certify.Conic.check_sound
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

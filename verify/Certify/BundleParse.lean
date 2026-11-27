@@ -12,6 +12,7 @@ import Lean.Data.Json
 import Certify.BundleCheck
 import Certify.PlasticCheck
 import Certify.ComboCheck
+import Certify.ConicCheck
 
 namespace Certify.Bundle
 
@@ -82,7 +83,8 @@ def parseProvenance (j : Json) : Except String (Option Provenance) := do
 def linearFormats : List String := ["stabileo.linear-certificate.v1", "stabileo.linear-certificate.v2"]
 def plasticFormat : String := "stabileo.plastic-certificate.v1"
 def comboFormat : String := "stabileo.combination-certificate.v1"
-def knownFormats : List String := linearFormats ++ [plasticFormat, comboFormat]
+def conicFormat : String := "stabileo.conic-certificate.v1"
+def knownFormats : List String := linearFormats ++ [plasticFormat, comboFormat, conicFormat]
 
 /-- The shared linear part (`n`, `k`, `perm`, `l`, `mu`). -/
 def linearCore (j : Json) : Except String Bundle := do
@@ -220,6 +222,42 @@ def parseCombo (j : Json) : Except String CBundle := do
     comboVals := ← dyMatrix qn "comboValues"
     comboBounds := ← dyMatrix qn "comboBounds"
     envQBounds := envQ
+  }
+
+/-! ### Conic limit-analysis / shakedown / optimal-design bundles -/
+
+open Certify.Conic in
+def decodeAff (j : Json) : Except String Aff := do
+  return ⟨← decodeTerms (← getField j "terms"), ← decodeRat (← getField j "const")⟩
+
+open Certify.Conic in
+def decodeCone (j : Json) : Except String Cone := do
+  return {
+    tTerms := ← decodeTerms (← getField j "tTerms")
+    betaLo := ← decodeRat (← getField j "betaLo")
+    betaHi := ← decodeRat (← getField j "betaHi")
+    body := ← (← objArray j "body").mapM decodeAff
+  }
+
+open Certify.Conic in
+def parseConic (j : Json) : Except String ConicBundle := do
+  let pr ← getField j "primal"
+  let du ← getField j "dual"
+  let rows ← (← objArray j "rows").mapM fun r => do
+    return (⟨← decodeTerms (← getField r "terms"), ← decodeRat (← getField r "rhs")⟩ : EqRow)
+  let cones ← (← objArray j "cones").mapM decodeCone
+  let dualCones ← (← objArray du "cones").mapM fun c => do
+    return (⟨← decodeRat (← getField c "s"), ← ratArray c "w"⟩ : DualCone)
+  return {
+    nv := ← (← getField j "nv").getNat?
+    obj := ← decodeTerms (← getField j "obj")
+    rows
+    cones
+    objLo := ← decodeRat (← getField pr "obj")
+    z := ← ratArray pr "z"
+    mult := ← ratArray du "multipliers"
+    dualCones
+    objUp := ← decodeRat (← getField du "obj")
   }
 
 end Certify.Bundle
