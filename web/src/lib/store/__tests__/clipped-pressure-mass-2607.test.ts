@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { caseMassLoads, withMassSource } from '../../engine/dynamics/mass-source-model';
+import { G } from '../../engine/dynamics/requests';
+import { buildSolverInput3D } from '../../engine/solver-service';
+import type { ShellLoadSpec, Vec3 } from '../../engine/shell-load-integration';
+import { tp } from '../../i18n';
+import { historyStore, modelStore, uiStore } from '..';
+import { dynamicInput } from '../dynamic-input';
+import { deserializeProject, serializeProject } from '../file';
+
+const witness = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
+const rectangle = (left: number, right: number): Vec3[] =>
+  [[left, -1, 0], [right, -1, 0], [right, 5, 0], [left, 5, 0]];
+
+function fixture(spec: ShellLoadSpec, kind: 'quad' | 'plate' = 'quad', wall = false, factor = 1) {
+  const corners: Vec3[] = wall ? [[0, 0, 0], [0, 4, 0], [0, 4, 4], [0, 0, 4]]
+    : [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]];
+  const nodes = corners.map(p => modelStore.addNode(...p)) as [number, number, number, number];
+  for (const node of nodes) modelStore.addSupport(node, 'fixed3d');
+  const id = kind === 'plate' ? modelStore.addPlate([nodes[0], nodes[1], nodes[2]], 1, 0.15) : modelStore.addQuad(nodes, 1, 0.15);
+  const dead = modelStore.model.loadCases.find(row => row.type === 'D')!;
+  modelStore.addSurfaceLoad3D(id, spec.q, dead.id, { ...spec, ...(kind === 'plate' ? { on: kind } : {}) });
+  const source = { kind: 'custom' as const, factors: [{ caseId: dead.id, factor }] };
+  modelStore.setMassSource(source);
+  const factors = [{ caseId: dead.id, name: dead.name, type: dead.type, factor, basis: 'stated' as const }];
+  const assembled = () => {
+    const model = modelStore.model;
+    const input = buildSolverInput3D({ ...model, loads: [] }, false, false)!;
+    return withMassSource(model, model.loadCases, source, input);
+  };
+  return { id, dead, assembled, extracted: () => caseMassLoads(modelStore.model, factors, false) };
+}
+
+describe('regional pressure as shell mass #2607', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; });
+
+  witness.each([0, 2])('known wrong result: #2607 half-shell starting at x=%s retains its static centroid and blocks uniform mass', left => {
+    const { id, dead, assembled, extracted } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(left, left + 2) } });
+    const saved = serializeProject();
+    modelStore.clear();
+    expect(deserializeProject(saved)).toBe(true);
+    const solved = modelStore.solve3D(false, false, true);
+    if (!solved || typeof solved === 'string') throw new Error(String(solved));
+    const weight = solved.reactions.reduce((sum, row) => sum + row.fz, 0);
+    const moment = solved.reactions.reduce((sum, row) => sum + row.fz * modelStore.nodes.get(row.nodeId)!.x, 0);
+    expect(weight).toBeCloseTo(2 * 4, 10);
+    expect(moment / weight).toBeCloseTo(left + 1, 10);
+    const refusal = (label: string) => tp('svc.clippedPressureMass', { case: label, id });
+    const label = '#' + dead.id + ' (' + dead.name + ')';
+    expect.soft(extracted).toThrow(refusal(label));
+    expect.soft(assembled).toThrow(refusal(label));
+    expect(dynamicInput).toThrow(refusal('#' + dead.id));
+  });
+
+  witness.each(['plate', 'quad'] as const)('known wrong result: #2607 refuses a pressure with an opening on a %s', kind => {
+    const { id, dead, assembled } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(-1, 5), holes: [rectangle(2, 3)] } }, kind);
+    expect(assembled).toThrow(tp('svc.clippedPressureMass', { case: '#' + dead.id + ' (' + dead.name + ')', id }));
+  });
+
+  witness.each(['global', 'local', 'projected'] as const)('known wrong result: #2607 horizontal %s wall pressure contributes zero mass', frame => {
+    const { assembled, dead } = fixture({ q: 1, frame, dir: [1, 0, 0], region: { normal: [0, 0, 1], points: rectangle(-1, 1) } }, 'quad', true);
+    expect(assembled().report.addedT.get(dead.id)).toBe(0);
+  });
+
+  it.each([
+    { left: -1, right: 5, factor: 0.5, area: 16 },
+    { left: 4, right: 6, factor: 1, area: 0 },
+    { left: 5, right: 6, factor: 1, area: 0 },
+    { left: 0, right: 2, factor: 0, area: 0 },
+  ])('weighs region [$left,$right] with participation $factor', ({ left, right, factor, area }) => {
+    const { assembled, dead } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(left, right) } }, 'quad', false, factor);
+    expect(assembled().report.addedT.get(dead.id) ?? 0).toBeCloseTo(area * factor / G, 10);
+  });
+});

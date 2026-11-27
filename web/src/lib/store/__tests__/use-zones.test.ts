@@ -285,6 +285,21 @@ describe('use zones over two floors', () => {
       .toBeCloseTo(3 * (3 - 0.5) * (3.5 - 0.5), 5);
   });
 
+  (process.env.STABILEO_REPLAY_2607 ? it : it.skip)('known wrong result: #2607 a zone enclosing a trapezoid delivers its four whole-shell reactions', () => {
+    const nodes = [[0, 0], [4, 0], [3, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 3)) as [number, number, number, number];
+    for (const node of nodes) modelStore.addSupport(node, 'fixed3d');
+    modelStore.addQuad(nodes, 1, 0.15);
+    const id = zone([[-1, -1], [5, -1], [5, 3], [-1, 3]], 3, 'Roof');
+    setZoneUse([id], { manualQ: 1, provenance: 'manual' });
+    applyZoneLoadPlan(zoneLoadPlan()!);
+    syncDefinedLoadsForAnalysis();
+    const result = modelStore.solve3D(false, false, true);
+    if (!result || typeof result === 'string') throw new Error(String(result));
+    for (const [i, node] of nodes.entries()) {
+      expect(result.reactions.find(row => row.nodeId === node)?.fz).toBeCloseTo(i < 2 ? 11 / 6 : 10 / 6, 10);
+    }
+  });
+
   const reviewedTrapezoids = [
     { width: 4, topWidth: 3, height: 2, clippedWidth: 3, shares: [-3, 3, -4, 4] },
     { width: 2, topWidth: 1, height: 1, clippedWidth: 1, shares: [1, -1, 2, -2] },

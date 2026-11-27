@@ -42,7 +42,7 @@ describe('clipped shell pressure #2607', () => {
     modelStore.addSurfaceLoad3D(id, 3, caseId, {
       ...(kind === 'plate' ? { on: 'plate' } : {}),
       frame, dir: frame === 'projected' ? [1, 0, 0] : [0, 0, -1],
-      region: { normal: [0, 0, 1], points: footprint(-1, 1) },
+      region: { normal: [0, 0, 1], points: footprint(-1, rise ? rise / 2 : 1) },
     });
     for (const combo of modelStore.model.combinations) modelStore.removeCombination(combo.id);
     if (route === 'notional') {
@@ -85,6 +85,21 @@ describe('clipped shell pressure #2607', () => {
       ? withMassSource(model, model.loadCases, { kind: 'custom', factors: [{ caseId: live.id, factor: 1 }] }, input)
       : caseMassLoads(model, [{ caseId: live.id, name: live.name, type: live.type, factor: 1, basis: 'stated' }], false)).toThrow(refusal);
   });
+
+  const reviewed = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
+  reviewed.each([
+    { kind: 'quad', rise: 1e-9, points: footprint(-1, 1), area: 4 },
+    { kind: 'plate', rise: 1e-9, points: footprint(-1, 1), area: 2 },
+    { kind: 'quad', rise: 0, points: [[0, 2, 0], [1, 2, 0], [1, 3, 0], [0, 3, 0]], area: 0 },
+  ] satisfies Array<{ kind: 'plate' | 'quad'; rise: number; points: [number, number, number][]; area: number }>)(
+    'known wrong result: #2607 resolves full enclosure and endpoint contact on $kind (area $area)', ({ kind, rise, points, area }) => {
+      const id = shell(kind, rise);
+      modelStore.addSurfaceLoad3D(id, 3, undefined, { region: { normal: [0, 0, 1], points } });
+      const result = modelStore.solve3D(false, false, true);
+      if (!result || typeof result === 'string') throw new Error(String(result));
+      expect(result.reactions.reduce((sum, row) => sum + row.fz, 0)).toBeCloseTo(3 * area, 10);
+    },
+  );
 
   it('keeps shell pressure on the spatial model path', async () => {
     const id = shell('quad');

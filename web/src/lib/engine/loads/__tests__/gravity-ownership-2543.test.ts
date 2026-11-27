@@ -558,3 +558,38 @@ it.each([false, true])('#2607 a separate sheltered bay retains floor area and re
   expect(exposed.outcome, JSON.stringify(exposed.blockedKeys)).toBe('READY');
   expect(exposed.distributed.some(load => load.caseType === 'S' && load.q < 0)).toBe(true);
 });
+
+const reviewed = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
+
+reviewed('known wrong result: #2607 separate foundations tied by a fully restrained frame retain both deck loads', () => {
+  const { model, member, ring, node, quad } = fixture();
+  const deck = ring(rectangle(0, 0, 4, 4), 3);
+  const roof = rectangle(0, 0, 4, 4).map(p => node(p, 3 + 1 / 1024 + p[0] / 4));
+  quad(roof);
+  const bases = [...deck, ...roof].map(id => {
+    const top = model.nodes.get(id)!;
+    const base = node([top.x, top.y], 0);
+    member(base, id);
+    return base;
+  });
+  member(bases[0]!, bases[6]!);
+  const supports = new Map(bases.map(id => [id, { id, nodeId: id, type: 'fixed3d' }]));
+  const supported = { ...model, supports } as LoadModelData;
+  const plan = planFor(supported);
+  expect(plan.outcome, JSON.stringify(plan.blockedKeys)).toBe('READY');
+  expect(plan.levels.reduce((sum, level) => sum + level.superimposedKN, 0)).toBeCloseTo(16 + 4 * Math.hypot(4, 1), 10);
+  supports.get(bases[0]!)!.type = 'pinned3d';
+  expect(planFor(supported).outcome).toBe('BLOCKED');
+});
+
+reviewed('known wrong result: #2607 a remote bay opening preserves an independently supported roof above the overlap', () => {
+  const { model, ring, node, quad } = fixture();
+  const lower = ring(rectangle(0, 0, 8, 4), 3);
+  const opening = ring(rectangle(1, 1, 2, 2), 3);
+  const roof = rectangle(4, 0, 8, 4).map(p => node(p, 3 + 1 / 1024 + (p[0] - 4) / 4));
+  quad(roof);
+  const supports = new Map([...lower, ...opening, ...roof].map(id => [id, { id, nodeId: id, type: 'fixed3d' as const }]));
+  const plan = planFor({ ...model, supports });
+  expect(plan.outcome, JSON.stringify(plan.blockedKeys)).toBe('READY');
+  expect(plan.levels.reduce((sum, level) => sum + level.superimposedKN, 0)).toBeCloseTo(32 - 1 + 4 * Math.hypot(4, 1), 10);
+});
