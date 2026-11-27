@@ -8,6 +8,10 @@ The mass source now refuses regional pressure when it cannot establish zero weig
 
 A region enclosing an entire shell with a nonzero projected area now uses whole-element quadrature and the independent whole-element corner checks. This includes non-affine quadrilaterals and nearly edge-on shells. Contact at the end of a projected wall trace carries zero load. A cut through a nearly edge-on shell and a loaded edge-on trace still require a projection that can be assembled. A genuinely partial pressure on a non-affine quadrilateral still requires remeshing.
 
+### Checking zero vertical weight
+
+For local and projected pressures, a zero vertical contribution requires a geometric check. A rounded cross product can lose the normal component that supplies vertical weight. The mass source checks the projection of the authored coordinates exactly before accepting zero. If whole-shell integration returns zero for a nonzero regional weight, the same blocking diagnostic applies.
+
 ## Retain gravity loads across fully fixed frame ties and remote bay openings
 
 A frame between two foundations with all six degrees of freedom fixed at both ends permits independent deck loading. A free rotation at either end still couples the frame components for this check. On a horizontal bay with an opening, an independently supported pitched roof can also qualify when it clears the bay over their entire overlap. The opening may lie outside that overlap. Regenerate affected panel gravity loads and repeat the analysis.

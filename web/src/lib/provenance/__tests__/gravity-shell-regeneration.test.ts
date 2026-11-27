@@ -208,7 +208,7 @@ it.each([true, false])('#2607 gap notice survives another uncertified run (gap f
 it.each(['linear', 'pdelta'] as const)('#2607 deck overlap notices require a beam bay under a shell (%s)', analysis => {
   const nodes = [[0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3], [0, 0, 4], [4, 0, 4], [4, 4, 5], [0, 4, 5]]
     .map(([x, y, z], i) => [i + 1, { id: i + 1, x: x!, y: y!, z: z! }] as const);
-  const beams = nodes.slice(0, 4).map(([id]) => [id, { id, nodeI: id, nodeJ: id % 4 + 1, type: 'frame' }] as const);
+  const beams = nodes.slice(0, 4).map(([id]) => [id, { id, nodeI: id, nodeJ: id % 4 + 1, materialId: 1, type: 'frame' }] as const);
   const expected = ['gravity-independent-deck-overlap', 'gravity-independent-pitched-deck', 'gravity-independent-shell-shelter', 'gravity-fixed-ties-and-openings'];
   for (const [count, offset, affected] of [[0, 0, false], [3, 0, false], [4, 4, false], [4, 5, false], [4, 2, true]] as const) {
     const snapshot = { ...legacyPanel, analysisMode: 'pro',

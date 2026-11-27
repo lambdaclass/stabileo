@@ -24,6 +24,14 @@ function projectRings(rings: Vector[][], normal: Vector): Point[][] {
   return scale > 1n ? projected.map(ring => ring.map(([u, v]): Point => [u / scale, v / scale])) : projected;
 }
 
+export function shellProjectsToLine(shell: Vector[], normal: Vector): boolean {
+  if (!normal.every(Number.isFinite) || normal.every(c => c === 0) || shell.some(p => !p.every(Number.isFinite))) return false;
+  const points = projectRings([shell], normal)[0]!;
+  const a = points[0]!;
+  const b = points.find(p => p[0] !== a[0] || p[1] !== a[1]);
+  return !!b && points.every(p => side(a, b, p) === 0n);
+}
+
 function containsMean(ring: Point[], points: Point[]): boolean {
   const count = BigInt(points.length);
   const [x, y] = points.reduce<Point>(([x, y], p) => [x + p[0], y + p[1]], [0n, 0n]);

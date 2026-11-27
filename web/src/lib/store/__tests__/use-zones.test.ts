@@ -15,6 +15,7 @@ import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
 import * as shellIntegration from '../../engine/shell-load-integration';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '..';
+import { dynamicInput } from '../dynamic-input';
 import { applyPlateMeshes, createPlate, physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../physical-plates';
 import { applyZoneLoadPlan, confirmZoneUse, copyZonesToLevels, createUseZone, deleteUseZones, setZoneUse, suggestUse, useZones, zoneLoadPlan } from '../use-zones';
 import { addLoadZone, syncDefinedLoadsForAnalysis } from '../defined-loads';
@@ -288,6 +289,9 @@ describe('use zones over two floors', () => {
     expect(result, String(result)).toEqual(expect.objectContaining({ reactions: expect.any(Array) }));
     expect((result as AnalysisResults3D).reactions.reduce((sum, reaction) => sum + reaction.fz, 0))
       .toBeCloseTo(3 * (3 - 0.5) * (3.5 - 0.5), 5);
+    const live = modelStore.model.loadCases.find(c => c.type === 'L')!;
+    modelStore.setMassSource({ kind: 'custom', factors: [{ caseId: live.id, factor: 1 }] });
+    expect(() => dynamicInput('massOnly')).toThrow(tp('svc.clippedPressureMass', { case: '#' + live.id, id: 1 }));
   });
 
   it('#2607 a zone enclosing a trapezoid delivers its four whole-shell reactions', () => {

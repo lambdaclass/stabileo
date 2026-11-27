@@ -18,7 +18,7 @@ import { accountSurface, accountUniformClippedSurface, expectedSurfaceNodeForces
 import type { ShellLoadSpec } from './shell-load-integration';
 import { shellRegionCoverage } from './shell-region-coverage';
 import { shellLocalAxes } from './shell-results';
-import { horizontalRegionPressure, quadGaussSamples, surfaceDownwardPressure } from './solver-shells';
+import { regionPressureHasNoWeight, quadGaussSamples, surfaceDownwardPressure } from './solver-shells';
 import { selfWeightDirection, type SelfWeightSource } from './self-weight';
 import { SolveAccountingError, type PlateMeasure } from './plate-accounting';
 
@@ -57,32 +57,30 @@ export function massSurfacePressure(model: ModelData, caseId: number, spec: Surf
   const shell = (spec.on === 'plate' ? model.plates : model.quads)?.get(id) ?? unsupported(model, caseId, 'surface3d', id);
   const nodes = shell.nodes.map(nodeId => model.nodes.get(nodeId) ?? unsupported(model, caseId, 'node', nodeId));
   const points = nodes.map(xyz);
-  const axes = shellLocalAxes(spec.on ?? 'quad', nodes);
-  if (!axes) unsupported(model, caseId, 'surface3d', id);
-  if (horizontalRegionPressure(spec, model)) return 0;
+  if (!shellLocalAxes(spec.on ?? 'quad', nodes)) unsupported(model, caseId, 'surface3d', id);
+  if (regionPressureHasNoWeight(spec, model)) return 0;
   if (!checkSurfaceProjection(model, caseId, id, () => accountSurface(new Wrench(), points, spec))) {
     unsupported(model, caseId, 'surface3d', id);
   }
-  if (spec.frame === 'projected' && dot(unit(spec.dir ?? [0, 0, -1]), axes.ez) === 0) return 0;
   const coverage = shellRegionCoverage(points, region);
   if (coverage === 'empty') return 0;
   const vary = spec.vary;
+  let uniformPressure: number | undefined;
   if (vary) {
     if (vary.c1 === vary.c2 || (vary.q1 === 0 && vary.q2 === 0)) return 0;
     const axis = unit(vary.dir);
     const coordinates = points.map(point => dot(point, axis));
     const low = Math.min(vary.c1, vary.c2), high = Math.max(vary.c1, vary.c2);
     if (coordinates.every(c => c < low) || coordinates.every(c => c > high)) return 0;
-    if (coverage === 'whole' && vary.q1 === vary.q2 && coordinates.every(c => low <= c && c <= high)) {
-      return surfaceDownwardPressure({ ...spec, q: vary.q1, vary: undefined, region: undefined }, model.quads, model.nodes, model.plates)
-        ?? unsupported(model, caseId, 'surface3d', id);
-    }
+    if (vary.q1 === vary.q2 && coordinates.every(c => low <= c && c <= high)) uniformPressure = vary.q1;
   } else {
     if ((spec.qNodes ?? [spec.q]).every(q => q === 0)) return 0;
-    if (coverage === 'whole' && !spec.qNodes) {
-      return surfaceDownwardPressure({ ...spec, region: undefined }, model.quads, model.nodes, model.plates)
-        ?? unsupported(model, caseId, 'surface3d', id);
-    }
+    if (!spec.qNodes) uniformPressure = spec.q;
+  }
+  if (coverage === 'whole' && uniformPressure !== undefined) {
+    const q = surfaceDownwardPressure({ ...spec, q: uniformPressure, vary: undefined, region: undefined },
+      model.quads, model.nodes, model.plates);
+    if (q !== null && Number.isFinite(q) && q !== 0) return q;
   }
   throw new SolveAccountingError(tp('svc.clippedPressureMass', { case: caseLabel(model, caseId), id }));
 }

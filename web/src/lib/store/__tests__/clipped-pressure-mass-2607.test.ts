@@ -33,23 +33,44 @@ function fixture(spec: ShellLoadSpec, kind: 'quad' | 'plate' = 'quad', wall = fa
 describe('regional pressure as shell mass #2607', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; });
 
-  it.each([0, 2])('#2607 half-shell starting at x=%s retains its static centroid and blocks uniform mass', left => {
+  it.each([0, 2])('#2607 half-shell starting at x=%s retains its static centroid and blocks uniform mass', async left => {
     const { id, dead, assembled, extracted } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(left, left + 2) } });
     const saved = serializeProject();
     modelStore.clear();
     expect(deserializeProject(saved)).toBe(true);
-    const solved = modelStore.solve3D(false, false, true);
-    if (!solved || typeof solved === 'string') throw new Error(String(solved));
-    const weight = solved.reactions.reduce((sum, row) => sum + row.fz, 0);
-    const moment = solved.reactions.reduce((sum, row) => sum + row.fz * modelStore.nodes.get(row.nodeId)!.x, 0);
-    expect(weight).toBeCloseTo(2 * 4, 10);
-    expect(moment / weight).toBeCloseTo(left + 1, 10);
+    const check = (reactions: { nodeId: number; fz: number }[]) => {
+      const weight = reactions.reduce((sum, row) => sum + row.fz, 0);
+      const moment = reactions.reduce((sum, row) => sum + row.fz * modelStore.nodes.get(row.nodeId)!.x, 0);
+      expect(weight).toBeCloseTo(2 * 4, 10);
+      expect(moment / weight).toBeCloseTo(left + 1, 10);
+    };
+    for (const solved of [modelStore.solve3D(false, false, true), await modelStore.solve3DAsync(false, false, true)]) {
+      if (!solved || typeof solved === 'string') throw new Error(String(solved));
+      check(solved.reactions);
+    }
+    const combo = modelStore.addCombination('Mass centroid', [{ caseId: dead.id, factor: 1 }]);
+    for (const perCombination of ['linear', 'pdelta'] as const) {
+      modelStore.setAnalysis({ perCombination });
+      for (const bundle of [modelStore.solveCombinations3D(false, false, true), await modelStore.solveCombinations3DParallel(false, false, true)]) {
+        if (!bundle || typeof bundle === 'string') throw new Error(String(bundle));
+        check(bundle.perCombo.get(combo)!.reactions);
+      }
+    }
     const refusal = (label: string) => tp('svc.clippedPressureMass', { case: label, id });
     const label = '#' + dead.id + ' (' + dead.name + ')';
     expect.soft(extracted).toThrow(refusal(label));
     expect.soft(assembled).toThrow(refusal(label));
     expect(() => dynamicInput('massOnly')).toThrow(refusal('#' + dead.id));
     expect(dynamicInput).toThrow(refusal('#' + dead.id));
+  });
+
+  it('preserves a reference pressure region when its composite case supplies the mass', () => {
+    const { id, dead } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(0, 2) } });
+    const combo = modelStore.addLoadCase('Composite mass', 'D');
+    expect(modelStore.updateLoadCaseFields(dead.id, { reference: true })).toBe(true);
+    expect(modelStore.updateLoadCaseFields(combo, { includes: [{ caseId: dead.id, factor: 2 }] })).toBe(true);
+    modelStore.setMassSource({ kind: 'custom', factors: [{ caseId: combo, factor: 1 }] });
+    expect(() => dynamicInput('massOnly')).toThrow(tp('svc.clippedPressureMass', { case: '#' + combo, id }));
   });
 
   it.each(['plate', 'quad'] as const)('#2607 refuses a pressure with an opening on a %s', kind => {
@@ -92,8 +113,8 @@ describe('regional pressure as shell mass #2607', () => {
   });
 });
 
-(process.env.STABILEO_REPLAY_2607 ? it : it.skip).each(['local', 'projected'] as const)(
-  'known wrong result: #2607 a rounded zero normal component cannot certify zero regional mass (%s)', frame => {
+it.each(['local', 'projected'] as const)(
+  '#2607 a rounded zero normal component cannot certify zero regional mass (%s)', frame => {
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     const d = 2 ** -27;
     const nodes = [modelStore.addNode(0, 0, 0), modelStore.addNode(1 + d, 1, 0), modelStore.addNode(1, 1 - d, 1)] as [number, number, number];

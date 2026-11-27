@@ -10,7 +10,7 @@
 import type { SolverLoad3D, AnalysisResults3D } from './types-3d';
 import type { Node, Material, SurfaceLoad3D, ThermalLoadQuad3D } from '../store/model.svelte';
 import { add, cross, mul, norm, sub, xyz } from './accounting-math';
-import { shellLocalAxes } from './shell-results';
+import { shellProjectsToLine } from './shell-region-coverage';
 import { shellLoadForces } from './shell-load-integration';
 import { plateThermalToWire } from './unit-types';
 import { requireMaterialDensity } from '../section/weight';
@@ -101,15 +101,17 @@ export function convertSurfaceLoad(
   }));
 }
 
-export function horizontalRegionPressure(
+export function regionPressureHasNoWeight(
   load: SurfaceLoad3D,
   model: { nodes: ReadonlyMap<number, Node>; plates?: ReadonlyMap<number, PlateData>; quads?: ReadonlyMap<number, QuadData> },
 ): boolean {
   if (!load.region || !load.frame) return false;
-  if (load.frame !== 'local') return load.dir?.every(Number.isFinite) === true && load.dir[2] === 0;
+  if (load.frame !== 'local' && load.dir?.every(Number.isFinite) && load.dir[2] === 0) return true;
+  if (load.frame === 'global') return false;
   const shell = (load.on === 'plate' ? model.plates : model.quads)?.get(load.quadId);
   const nodes = shell?.nodes.map(id => model.nodes.get(id));
-  return !!nodes && nodes.every((node): node is Node => !!node) && shellLocalAxes(load.on ?? 'quad', nodes)?.ez[2] === 0;
+  if (!nodes || !nodes.every((node): node is Node => !!node)) return false;
+  return shellProjectsToLine(nodes.map(xyz), load.frame === 'local' ? [0, 0, 1] : load.dir ?? [0, 0, -1]);
 }
 
 /**

@@ -67,7 +67,7 @@ import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from 
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
 import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
-import { horizontalRegionPressure } from '../engine/solver-shells';
+import { regionPressureHasNoWeight } from '../engine/solver-shells';
 import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
@@ -4581,7 +4581,7 @@ function createModelStore() {
       requireModelInput(model);
       if (!$effect.tracking()) _beforeAnalysisInput?.();
       const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') &&
-        !(opts.uncut && l.type === 'pointOnElement3d') && !(opts.massOnly && l.type === 'surface3d' && horizontalRegionPressure(l.data, model)));
+        !(opts.uncut && l.type === 'pointOnElement3d') && !(opts.massOnly && l.type === 'surface3d' && regionPressureHasNoWeight(l.data, model)));
       return buildSolverInput3DFn(
         { nodes: model.nodes, elements: model.elements, supports: model.supports,
           loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
