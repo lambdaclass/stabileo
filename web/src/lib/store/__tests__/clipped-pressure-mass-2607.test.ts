@@ -91,3 +91,22 @@ describe('regional pressure as shell mass #2607', () => {
     expect(assembled().report.addedT.get(dead.id) ?? 0).toBeCloseTo(area * factor / G, 10);
   });
 });
+
+(process.env.STABILEO_REPLAY_2607 ? it : it.skip).each(['local', 'projected'] as const)(
+  'known wrong result: #2607 a rounded zero normal component cannot certify zero regional mass (%s)', frame => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const d = 2 ** -27;
+    const nodes = [modelStore.addNode(0, 0, 0), modelStore.addNode(1 + d, 1, 0), modelStore.addNode(1, 1 - d, 1)] as [number, number, number];
+    for (const id of nodes) modelStore.addSupport(id, 'fixed3d');
+    const id = modelStore.addPlate(nodes, 1, 0.15);
+    const dead = modelStore.model.loadCases.find(c => c.type === 'D')!;
+    modelStore.addSurfaceLoad3D(id, 1 / (d * d), dead.id, { on: 'plate', frame, dir: [0, 0, -1],
+      region: { normal: [1, 0, 0], points: [[0, -1, -1], [0, 2, -1], [0, 2, 2], [0, -1, 2]] } });
+    const factors = [{ caseId: dead.id, name: dead.name, type: dead.type, factor: 1, basis: 'stated' as const }];
+    const model = modelStore.model;
+    const input = buildSolverInput3D({ ...model, loads: [] }, false, false)!;
+    const refusal = tp('svc.clippedPressureMass', { case: '#' + dead.id + ' (' + dead.name + ')', id });
+    expect.soft(() => caseMassLoads(model, factors, false)).toThrow(refusal);
+    expect(() => withMassSource(model, model.loadCases, { kind: 'custom', factors }, input)).toThrow(refusal);
+  },
+);
