@@ -11,3 +11,5 @@ A region enclosing an entire shell with a nonzero projected area now uses whole-
 ## Retain gravity loads across fully fixed frame ties and remote bay openings
 
 A frame between two foundations with all six degrees of freedom fixed at both ends permits independent deck loading. A free rotation at either end still couples the frame components for this check. On a horizontal bay with an opening, an independently supported pitched roof can also qualify when it clears the bay over their entire overlap. The opening may lie outside that overlap. Regenerate affected panel gravity loads and repeat the analysis.
+
+Saved-project regeneration checks use the horizontal beam bays and their plan intersections with shell cells. Shell-only models, open frame chains and shells touching only the edge of a bay do not qualify for the independent-deck notices. The rafter-gap notice inspects all runs, including those following an uncertified attachment.

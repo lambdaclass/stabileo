@@ -4,7 +4,7 @@
   "prs": [2607],
   "area": "loads",
   "when": {
-    "all": ["generatedPanelGravityShells"]
+    "all": ["generatedShellBayOverlap"]
   },
   "quantities": ["*", "solve.ok"],
   "requiresLoadRegeneration": true,

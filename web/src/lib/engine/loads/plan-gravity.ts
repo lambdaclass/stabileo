@@ -30,7 +30,7 @@
  *
  * Pure: no store.
  */
-import { canonicalFootprint, footprintArea, footprintBounds, footprintIntersection, planarShell, refuseGravityGeometry, ringArea, samePhysicalDeck, shellEdgeComponents, subtractFootprints, unionFootprints, type PlaneBasis, type ShellPlane, gravityShellCells, gravityShellKey, gravityShellSurfaceArea, type GravityShellTarget, type GravityShellKey } from './gravity-shell-partition';
+import { canonicalFootprint, footprintArea, footprintBounds, footprintIntersection, potentiallyOverlapping, planarShell, refuseGravityGeometry, ringArea, samePhysicalDeck, shellEdgeComponents, subtractFootprints, unionFootprints, type PlaneBasis, type ShellPlane, gravityShellCells, gravityShellKey, gravityShellSurfaceArea, type GravityShellTarget, type GravityShellKey } from './gravity-shell-partition';
 import { physicalRoofRuns, samePhysicalPoint, snowCoordinate } from './physical-roof-geometry';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { orient2d } from 'robust-predicates';
@@ -201,16 +201,16 @@ function gravityShells(model: GravityModel, mode: GravityOptions['mode']) {
   return { shellsAt, slopedShells, carriers, coverShells, steep };
 }
 
-function attachedShellCoverage(
+function* attachedShellCoverage(
   model: GravityModel, candidates: readonly { nodeI: number; nodeJ: number }[], members: Iterable<number>,
   carriers: ShellCarrier[], links: readonly VerticalShellLink[], terminals: ReadonlySet<number>,
-): Map<number, AttachmentCoverage> {
+): Generator<EngineMessage, Map<number, AttachmentCoverage>> {
   const offsetLinks = links.filter(link => link.geometry);
   if (!offsetLinks.length || !carriers.length) return new Map();
   const shellNodes = new Set(carriers.flatMap(carrier => carrier.nodes));
   const frameNodes = new Set(candidates.flatMap(({ nodeI, nodeJ }) => [nodeI, nodeJ]).filter(id => model.nodes.has(id)));
   const offsets = shellOffsets(model, shellNodes, frameNodes, new AttachmentComponents(offsetLinks, terminals));
-  return rigidShellCoverage(model, offsets, carriers, members);
+  return yield* rigidShellCoverage(model, offsets, carriers, members);
 }
 
 export function hasBoundedRafterGap(model: GravityModel): boolean {
@@ -220,12 +220,56 @@ export function hasBoundedRafterGap(model: GravityModel): boolean {
     const { carriers } = gravityShells(model, 'panels');
     const candidates = [...model.elements.values()].filter(e => e.type !== 'truss');
     const members = candidates.filter(e => beamLike(model, e).ok).map(e => e.id);
-    attachedShellCoverage(model, candidates, members, carriers, links, groundedStations(model));
+    for (const reason of attachedShellCoverage(model, candidates, members, carriers, links, groundedStations(model))) {
+      if (reason.key === 'loadPlan.gravity.rafterGap') return true;
+    }
     return false;
   } catch (error) {
-    if (error instanceof EngineMessageError) return error.key === 'loadPlan.gravity.rafterGap';
+    if (error instanceof EngineMessageError) return false;
     throw error;
   }
+}
+
+function collectFloorBeam(levels: Map<number, FloorBeam[]>, beam: Pick<FloorBeam, 'id' | 'nodeI' | 'nodeJ'> & { sectionId?: number }, zI: number, zJ: number): boolean {
+  if (Math.abs(zI - zJ) > TOL) return false;
+  const key = levelKey((zI + zJ) / 2);
+  const rows = levels.get(key) ?? [];
+  rows.push({ id: beam.id, nodeI: beam.nodeI, nodeJ: beam.nodeJ, type: 'frame', sectionId: beam.sectionId ?? 0 });
+  levels.set(key, rows);
+  return true;
+}
+
+export function hasShellBayOverlap(model: GravityModel): boolean {
+  const levels = new Map<number, FloorBeam[]>();
+  for (const beam of model.elements.values()) {
+    const a = model.nodes.get(beam.nodeI), b = model.nodes.get(beam.nodeJ);
+    if (a && b && beam.type !== 'truss' && Math.abs((a.z ?? 0) - (b.z ?? 0)) <= TOL && beamLike(model, beam).ok) {
+      collectFloorBeam(levels, beam, a.z ?? 0, b.z ?? 0);
+    }
+  }
+  const footprints: { shell: boolean; polygon: Polygon }[] = [];
+  for (const beams of levels.values()) {
+    if (beams.length < 3) continue;
+    const { bays } = preparePhysicalFloorLoad({ nodes: model.nodes, beams, q: 1, distribution: 'twoWay' }, true);
+    for (const bay of bays) footprints.push({ shell: false, polygon: bay.boundary });
+  }
+  if (!footprints.length) return false;
+  for (const { cell } of gravityShellCells(model)) {
+    const points = cell.nodes.map(id => model.nodes.get(id));
+    if (points.length >= 3 && points.every(p => p !== undefined && Number.isFinite(p.x) && Number.isFinite(p.y))) {
+      footprints.push({ shell: true, polygon: [points.map(p => [p!.x, p!.y])] });
+    }
+  }
+  for (const [a, b] of potentiallyOverlapping(footprints, item => item.polygon[0]!)) {
+    if (a.shell === b.shell) continue;
+    try {
+      if (footprintIntersection(a.polygon, b.polygon).length) return true;
+    } catch (error) {
+      if (error instanceof EngineMessageError) return true;
+      throw error;
+    }
+  }
+  return false;
 }
 
 export function gravityLayout(model: GravityModel, opts: GravityOptions): GravityLayout {
@@ -256,9 +300,9 @@ export function gravityLayout(model: GravityModel, opts: GravityOptions): Gravit
   const { shellsAt, slopedShells, carriers, coverShells, steep } = gravityShells(model, opts.mode);
   const links = opts.mode === 'panels' ? verticalShellLinks(model) : [];
   const terminals = links.length ? groundedStations(model) : new Set<number>();
-  const attachedCoverage = opts.mode === 'panels'
-    ? attachedShellCoverage(model, candidates, out.zOf.keys(), carriers, links, terminals)
-    : new Map<number, AttachmentCoverage>();
+  const attachment = attachedShellCoverage(model, candidates, out.zOf.keys(), carriers, links, terminals).next();
+  if (!attachment.done) refuseGravityGeometry(attachment.value);
+  const attachedCoverage = attachment.value;
   const shellMembership = new Map<number, boolean>();
   const inShell = (e: { id: number; nodeI: number; nodeJ: number }): boolean => {
     if (opts.mode !== 'panels' || !carriers.length) return false;
@@ -286,17 +330,12 @@ export function gravityLayout(model: GravityModel, opts: GravityOptions): Gravit
     if (!nI || !nJ) continue;
     const b = eligibility.get(e.id)!;
     if (!b.ok) continue;
-    const horizontal = Math.abs((nI.z ?? 0) - (nJ.z ?? 0)) <= TOL;
+    const horizontal = collectFloorBeam(beamsAt, e, nI.z ?? 0, nJ.z ?? 0);
     // By width every member takes the width; its floor's panels still say what it covers. A
     // sloped member in a shell's surface is a rafter under the roof the shell carries.
     if (opts.mode === 'width' || (!horizontal && !inShell(e))) {
       width(e.id, b.length, b.horizontalLength);
     }
-    if (!horizontal) continue;
-    const key = levelKey(out.zOf.get(e.id)!);
-    const list = beamsAt.get(key) ?? [];
-    list.push({ id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: 'frame', sectionId: e.sectionId ?? 0 });
-    beamsAt.set(key, list);
   }
 
   // First pass: the panels of every level, which say what covers what.
@@ -772,9 +811,9 @@ function boundedRafterGaps([start, end]: Segment, carriers: ShellCarrier[], shel
   return intervals;
 }
 
-function rigidShellCoverage(
+function* rigidShellCoverage(
   model: GravityModel, offsets: ReadonlyMap<number, ShellOffset[]>, carriers: ShellCarrier[], members: Iterable<number>,
-): Map<number, AttachmentCoverage> {
+): Generator<EngineMessage, Map<number, AttachmentCoverage>> {
   const byMember = new Map<number, AttachmentCoverage>();
   if (!offsets.size) return byMember;
   const shellsAtNode = new Map<number, ShellCarrier[]>();
@@ -832,11 +871,11 @@ function rigidShellCoverage(
       const runTrace: Segment = [attachmentPoint(run.a, offset), attachmentPoint(run.b, offset)];
       if (anchored && Math.hypot(offset[0], offset[1]) <= error && Math.abs(runTrace[1][2] - runTrace[0][2]) > TOL) {
         const gaps = boundedRafterGaps(runTrace, carriers, shellNodes, run.length);
-        if (!gaps) refuseGravityGeometry(msg('loadPlan.gravity.offsetRafter', { id: Math.min(...ids) }));
-        if (gaps.length) refuseGravityGeometry(msg('loadPlan.gravity.rafterGap', {
+        if (!gaps) yield msg('loadPlan.gravity.offsetRafter', { id: Math.min(...ids) });
+        else if (gaps.length) yield msg('loadPlan.gravity.rafterGap', {
           members: [...ids].sort((a, b) => a - b).join(', '),
           gap: gaps.map(([a, b]) => `${round(a * run.length, 6)}–${round(b * run.length, 6)}`).join(', '),
-        }));
+        });
       }
       if (anchors.size > 1 && covered.every(state => state === 'full')) {
         coverage = 'full';

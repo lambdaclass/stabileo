@@ -169,9 +169,7 @@ it.each([false, true])('#2607 respects explicit gravity mode with a panel deriva
   checkLegacyPanelDerivation(triangles, 'width');
 });
 
-const reviewed = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
-
-reviewed.each([true, false])('known wrong result: #2607 gap notice survives another uncertified run (gap first %s)', gapFirst => {
+it.each([true, false])('#2607 gap notice survives another uncertified run (gap first %s)', gapFirst => {
   const { model } = offsetRoof(0.02, 0, 1, false, [4, 6]);
   const other = offsetRoof(0.02, 0, 1, false, [4, 6]).model;
   for (const id of other.quads.get(1)!.nodes) {
@@ -207,7 +205,7 @@ reviewed.each([true, false])('known wrong result: #2607 gap notice survives anot
   expect(notices).toContain('gravity-rafter-gap-refusal');
 });
 
-reviewed.each(['linear', 'pdelta'] as const)('known wrong result: #2607 deck overlap notices require a beam bay under a shell (%s)', analysis => {
+it.each(['linear', 'pdelta'] as const)('#2607 deck overlap notices require a beam bay under a shell (%s)', analysis => {
   const nodes = [[0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3], [0, 0, 4], [4, 0, 4], [4, 4, 5], [0, 4, 5]]
     .map(([x, y, z], i) => [i + 1, { id: i + 1, x: x!, y: y!, z: z! }] as const);
   const beams = nodes.slice(0, 4).map(([id]) => [id, { id, nodeI: id, nodeJ: id % 4 + 1, type: 'frame' }] as const);

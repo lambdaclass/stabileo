@@ -3,7 +3,7 @@ import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAut
 import { DRAW_PLANES, isDrawPlane, type DrawPlane } from '../geometry/plane-projection';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
-import { hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
+import { hasBoundedRafterGap, hasShellBayOverlap, type GravityModel } from '../engine/loads/plan-gravity';
 import { triangularGravityFootprint } from '../engine/loads/gravity-shell-partition';
 import type { Constraint3D } from '../engine/types-3d';
 import { PLANAR_LINE_COMPONENT_CUTOFF, trussComponentBelowCutoff } from '../engine/member-loads';
@@ -73,7 +73,7 @@ export const FEATURE_IDS = [
   'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
-  'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'memberFloorZones', 'zoneSurfaceLoads', 'magnitudeCombinations',
+  'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'generatedShellBayOverlap', 'memberFloorZones', 'zoneSurfaceLoads', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
@@ -873,7 +873,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (panelMode && (hasShellGravity || memberGravity)) f.add('generatedPanelGravity');
   if (panelMode && f.has('generatedPanelGravityShells') && hasShellGeometry && elements.length) {
     const geometry = plateAnalysisModel(s);
-    if (hasBoundedRafterGap({
+    const gravityModel: GravityModel = {
       nodes: new Map([...geometry.nodes].map(([id, node]) => [id, { id, ...node }])),
       elements: new Map(elements.map(element => [element.id, {
         id: element.id, nodeI: element.nodeI, nodeJ: element.nodeJ, type: element.type === 'truss' ? 'truss' : 'frame',
@@ -881,7 +881,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       quads: new Map([...geometry.quads ?? []].map(([id, shell]) => [id, { id, nodes: [...shell.nodes] }])),
       plates: new Map([...geometry.plates ?? []].map(([id, shell]) => [id, { id, nodes: [...shell.nodes] }])),
       supports: geometrySupports(s), constraints: roofAttachmentConstraints(s),
-    })) f.add('roofShellFrameLinks');
+    };
+    if (hasBoundedRafterGap(gravityModel)) f.add('roofShellFrameLinks');
+    if (hasShellBayOverlap(gravityModel)) f.add('generatedShellBayOverlap');
   }
   if (!panelMode && (memberGravity || generatedSeismic)) f.add('generatedWidthGravity');
   const floorDefs = values(s.groups).filter(g => g?.kind === 'floorLoad');
