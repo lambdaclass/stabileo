@@ -168,3 +168,58 @@ it.each([false, true])('#2607 respects explicit gravity mode with a panel deriva
   checkLegacyPanelDerivation(triangles, 'panels');
   checkLegacyPanelDerivation(triangles, 'width');
 });
+
+const reviewed = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
+
+reviewed.each([true, false])('known wrong result: #2607 gap notice survives another uncertified run (gap first %s)', gapFirst => {
+  const { model } = offsetRoof(0.02, 0, 1, false, [4, 6]);
+  const other = offsetRoof(0.02, 0, 1, false, [4, 6]).model;
+  for (const id of other.quads.get(1)!.nodes) {
+    const n = other.nodes.get(id)!;
+    if (n.x === 4) { n.x = -2; n.z = 3 + n.x / 5; }
+  }
+  for (const id of other.quads.get(2)!.nodes) {
+    const n = other.nodes.get(id)!;
+    if (n.x === 6) { n.x = 12; n.z = 3 + n.x / 5; }
+  }
+  const infill = [[0, 0], [10, 0], [10, 4], [0, 4]].map(([x, y]) => {
+    const id = other.nodes.size + 1;
+    other.nodes.set(id, { id, x: x!, y: y!, z: 3 + x! / 5 });
+    return id;
+  });
+  other.quads.set(3, { ...other.quads.get(1)!, id: 3, nodes: infill });
+  const combined = offsetRoof(0.02).model;
+  combined.nodes.clear(); combined.elements.clear(); combined.quads.clear(); combined.constraints.length = 0;
+  for (const run of gapFirst ? [model, other] : [other, model]) {
+    const start = combined.nodes.size;
+    for (const n of run.nodes.values()) combined.nodes.set(n.id + start, { ...n, id: n.id + start, y: n.y + start });
+    const id = combined.elements.size + 1;
+    const m = run.elements.get(1)!;
+    combined.elements.set(id, { ...m, id, nodeI: m.nodeI + start, nodeJ: m.nodeJ + start });
+    for (const q of run.quads.values()) {
+      const cell = combined.quads.size + 1;
+      combined.quads.set(cell, { ...q, id: cell, nodes: q.nodes.map(n => n + start) });
+    }
+    for (const c of run.constraints) combined.constraints.push({ ...c, masterNode: c.masterNode + start, slaveNode: c.slaveNode + start });
+  }
+  const notices = changes({ ...legacyPanel, analysisMode: 'pro', nodes: [...combined.nodes], elements: [...combined.elements],
+    quads: [...combined.quads], constraints: combined.constraints.map(c => ({ ...c })) });
+  expect(notices).toContain('gravity-rafter-gap-refusal');
+});
+
+reviewed.each(['linear', 'pdelta'] as const)('known wrong result: #2607 deck overlap notices require a beam bay under a shell (%s)', analysis => {
+  const nodes = [[0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3], [0, 0, 4], [4, 0, 4], [4, 4, 5], [0, 4, 5]]
+    .map(([x, y, z], i) => [i + 1, { id: i + 1, x: x!, y: y!, z: z! }] as const);
+  const beams = nodes.slice(0, 4).map(([id]) => [id, { id, nodeI: id, nodeJ: id % 4 + 1, type: 'frame' }] as const);
+  const expected = ['gravity-independent-deck-overlap', 'gravity-independent-pitched-deck', 'gravity-independent-shell-shelter', 'gravity-fixed-ties-and-openings'];
+  for (const [count, offset, affected] of [[0, 0, false], [3, 0, false], [4, 4, false], [4, 5, false], [4, 2, true]] as const) {
+    const snapshot = { ...legacyPanel, analysisMode: 'pro',
+      nodes: nodes.map(([id, p]) => [id, { ...p, x: p.x + (id > 4 ? offset : 0) }]),
+      elements: beams.slice(0, count).map(([id, e]) => [id, e]),
+      quads: [[1, { id: 1, nodes: [5, 6, 7, 8] }]],
+      loads: [{ type: 'surface3d', data: { quadId: 1, caseId: 1, q: 1, generatedBy: 'cirsoc-101' } }],
+    } satisfies FeatureSnapshot;
+    const notices = assessProject(snapshot, { ...stampSolve(analysis, null), resultsVersion: change.resultsVersion }).changes.map(c => c.id);
+    expect.soft(notices.filter(id => expected.includes(id)).sort(), JSON.stringify({ count, offset })).toEqual(affected ? [...expected].sort() : []);
+  }
+});
