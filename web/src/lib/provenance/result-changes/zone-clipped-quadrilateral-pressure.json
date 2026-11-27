@@ -17,6 +17,13 @@
     "solve.ok"
   ],
   "title": {
+    "ar": "التحقق من ضغط مناطق الاستخدام على أجزاء العناصر الرباعية",
+    "hi": "चतुर्भुज तत्त्व के हिस्से पर उपयोग क्षेत्र के दाब की जाँच",
+    "id": "Periksa tekanan zona penggunaan pada bagian elemen segi empat",
+    "it": "Verifica della pressione delle zone d’uso su porzioni di quadrilateri",
+    "ja": "四辺形の一部に作用する用途ゾーン圧力を検証",
+    "ko": "사각형 일부에 작용하는 용도 구역 압력 검증",
+    "ru": "Проверка давления зоны использования на часть четырёхугольного элемента",
     "en": "Account for use-zone pressure on clipped quadrilaterals",
     "es": "Contabilizar la presión de las zonas de uso sobre cuadriláteros recortados",
     "pt": "Contabilizar a pressão das zonas de uso em quadriláteros recortados",
@@ -27,6 +34,13 @@
     "zh": "核算裁剪四边形单元上的用途分区压力"
   },
   "explanation": {
+    "ar": "تُفحص القوة عند كل رأس في المثلثات ومتوازيات الأضلاع. يتوقف التحليل ويحدّد العنصر الرباعي غير الأفيني إذا غطّى الضغط جزءاً منه. أعد توليد شبكة المناطق المتأثرة ثم أعد التحليل.",
+    "hi": "त्रिभुज और समांतर चतुर्भुज के हर कोने का बल जाँचा जाता है। गैर-अफाइन चतुर्भुज के केवल कुछ भाग पर दाब होने पर विश्लेषण रुकता है और तत्त्व की पहचान बताता है। प्रभावित क्षेत्रों की मेश दोबारा बनाएँ और विश्लेषण दोहराएँ।",
+    "id": "Gaya di setiap sudut segitiga dan jajaran genjang diperiksa. Analisis berhenti dan menunjukkan elemen jika tekanan hanya mencakup sebagian segi empat nonafin. Buat ulang mesh zona terkait lalu ulangi analisis.",
+    "it": "Si verifica la forza a ogni vertice di triangoli e parallelogrammi. Se la pressione copre solo parte di un quadrilatero non affine, l’analisi si arresta e indica l’elemento. Rigenerare la mesh delle zone interessate e ripetere l’analisi.",
+    "ja": "三角形と平行四辺形では各頂点の力を検証します。非アフィン四辺形の一部に圧力が作用する場合は解析を停止し、要素を示します。該当ゾーンのメッシュを再生成して解析をやり直してください。",
+    "ko": "삼각형과 평행사변형의 각 꼭짓점에서 힘을 검증합니다. 비아핀 사각형의 일부에 압력이 작용하면 해석을 중단하고 해당 요소를 표시합니다. 영향받는 구역의 메시를 다시 생성한 뒤 해석을 다시 실행하세요.",
+    "ru": "Проверяются силы в вершинах треугольников и параллелограммов. Если давление покрывает часть неаффинного четырёхугольника, расчёт останавливается с указанием элемента. Перестройте сетку затронутых зон и повторите расчёт.",
     "en": "The audit checks each corner force on triangles and parallelograms. Analysis refuses clipped pressure on a non-affine quadrilateral and identifies the element. Remesh affected zones and rerun the analysis.",
     "es": "La comprobación verifica la fuerza de cada vértice en triángulos y paralelogramos. El análisis se bloquea si hay presión recortada sobre un cuadrilátero no afín e identifica el elemento. Volvé a mallar las zonas afectadas y repetí el análisis.",
     "pt": "A verificação confere a força em cada vértice de triângulos e paralelogramos. A análise é bloqueada se houver pressão recortada sobre um quadrilátero não afim e identifica o elemento. Gere novamente a malha das zonas afetadas e execute a análise.",

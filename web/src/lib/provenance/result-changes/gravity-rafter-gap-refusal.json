@@ -7,6 +7,13 @@
   "quantities": ["*", "solve.ok"],
   "requiresLoadRegeneration": true,
   "title": {
+    "ar": "إيقاف التوليد التلقائي لأحمال الجاذبية عند فجوة في السطح المربوط بالرافدة",
+    "hi": "राफ्टर से जुड़े डेक में अंतराल पर स्वचालित पैनल गुरुत्व भार रोकें",
+    "id": "Hentikan pembangkitan beban gravitasi panel pada celah dek yang terikat pada kasau",
+    "it": "Arresto dei carichi gravitazionali automatici in presenza di un vuoto nel manto collegato al puntone",
+    "ja": "垂木に接続された床版の隙間でパネル重力荷重の自動生成を停止",
+    "ko": "서까래에 연결된 데크의 틈에서 패널 중력하중 자동 생성 중단",
+    "ru": "Остановка автоматического сбора гравитационных нагрузок при разрыве настила, прикреплённого к стропилу",
     "en": "Refuse automatic panel gravity at attached rafter gaps",
     "es": "Bloquear la generación automática de cargas gravitatorias en huecos junto a cabios vinculados",
     "pt": "Bloquear cargas gravitacionais automáticas em aberturas junto a caibros conectados",
@@ -17,6 +24,13 @@
     "zh": "在相连椽条的缺口处停止自动板格重力荷载生成"
   },
   "explanation": {
+    "ar": "نمذج السطح فوق الفتحة أو عيّن أحمالها صراحةً. أعد توليد أحمال الجاذبية والثلوج المخزنة للبلاطات المتأثرة قبل إعادة التحليل.",
+    "hi": "खुलाव के ऊपर डेक को मॉडल करें या वहाँ भार स्पष्ट रूप से निर्दिष्ट करें। फिर से विश्लेषण करने से पहले प्रभावित पैनलों के सहेजे गए गुरुत्व और हिम भार दोबारा बनाएँ।",
+    "id": "Modelkan dek di atas bukaan atau tetapkan beban di sana secara eksplisit. Buat ulang beban gravitasi panel dan beban salju tersimpan yang terpengaruh sebelum mengulangi analisis.",
+    "it": "Modellare l’impalcato sopra l’apertura oppure assegnare i carichi esplicitamente. Prima di ripetere l’analisi, rigenerare i carichi gravitazionali e da neve memorizzati per i pannelli interessati.",
+    "ja": "開口上の床版をモデル化するか、開口部の荷重を明示的に割り当ててください。再解析前に、影響を受けたパネルの保存済み重力荷重と積雪荷重を再生成してください。",
+    "ko": "개구부 위 데크를 모델링하거나 해당 위치의 하중을 명시적으로 지정하세요. 재해석 전에 영향을 받는 저장된 패널 중력하중과 적설하중을 다시 생성하세요.",
+    "ru": "Смоделируйте настил над проёмом или задайте нагрузки в нём явно. Перед повторным расчётом заново сформируйте затронутые сохранённые гравитационные и снеговые нагрузки панелей.",
     "en": "Model the deck over the opening or assign the loads there explicitly. Regenerate affected stored panel gravity and snow loads before solving again.",
     "es": "Modelá la cubierta sobre el hueco o asigná allí las cargas explícitamente. Regenerá las cargas gravitatorias y de nieve guardadas que estén afectadas antes de volver a resolver.",
     "pt": "Modele a cobertura sobre a abertura ou atribua explicitamente as cargas nesse trecho. Gere novamente as cargas gravitacionais e de neve afetadas antes de resolver.",

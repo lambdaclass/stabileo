@@ -4,6 +4,7 @@ const hu: Translations = {
   'svc.accountingMismatch': "A számítás elutasítva. {case} tehereset, {component}. Megadott érték {entered}, összeállított érték {assembled}.",
   'svc.accountingLineEnd': "A számítás elutasítva. {case} tehereset, a(z) {member} rúd {end} vége. Az átosztott teher a(z) {actual} csomópontra került. A várt csomópont {expected}.",
   'svc.accountingUnsupported': "A számítás elutasítva. A(z) {case} teheresetben a(z) {kind} {id} erői és nyomatékai nem ellenőrizhetők.",
+  'svc.clippedPressureMass': "Az elemzés leállt. A(z) {case} tehereset a(z) #{id} héj egy részére ható nyomást tömegként használja. Hálózza külön a terhelt felületet, és adjon egyenletes nyomást az elemeire.",
   'svc.accountingSurfaceProjection': "A számítás elutasítva. A(z) {case} teheresetben a teherterület vetítési iránya párhuzamos vagy közel párhuzamos a(z) {id}. héjelemmel.",
   'svc.accountingArea': "A számítás elutasítva. A(z) {plate} lemez területe vagy határa eltér a számítási modellben. Megadott terület {entered}, összeállított terület {assembled}.",
   'svc.accountingSweep': "A számítás elutasítva. A(z) {plate} lemez íves éle eltér a számítási modellben. Megadott terület {entered}, összeállított terület {assembled}.",

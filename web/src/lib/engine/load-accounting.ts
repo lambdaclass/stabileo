@@ -1,7 +1,7 @@
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, scenarioIntents, scenarioSurfaceExpectations, scenarioSurfaceIntentOf, type ScenarioSurfaceIntent } from './accounting-source';
 import { accountingOrigin } from './accounting-source';
 import { tp } from '../i18n';
-import type { Load, Node, PointLoadOnElement } from '../store/model.svelte';
+import type { Load, Node, PointLoadOnElement, SurfaceLoad3D } from '../store/model.svelte';
 import type { FloorLoadDef } from '../model/loads/floor-definitions';
 import type { ModelData } from './solver-service';
 import type { SolverInput, SolverLoad } from './types';
@@ -13,10 +13,12 @@ import { tendonLineIntensity } from './prestress';
 import { shouldEmbedFlat2DModelIn3D } from './model-embedding';
 import { planarLoadDirection } from './planar-load-direction';
 import { transverseSign } from './transverse-sign-2d';
-import { add, cross, mul, agreesAtScale, assembledMagnitudes3D, memberLineSources, LoadScalar, LoadVector, norm, positionAt, sub, unit, xyz, zero, Wrench, type Vector } from './accounting-math';
+import { add, cross, dot, mul, agreesAtScale, assembledMagnitudes3D, memberLineSources, LoadScalar, LoadVector, norm, positionAt, sub, unit, xyz, zero, Wrench, type Vector } from './accounting-math';
 import { accountSurface, accountUniformClippedSurface, expectedSurfaceNodeForces, SingularSurfaceProjection } from './surface-accounting';
 import type { ShellLoadSpec } from './shell-load-integration';
-import { quadGaussSamples } from './solver-shells';
+import { shellRegionCoverage } from './shell-region-coverage';
+import { shellLocalAxes } from './shell-results';
+import { horizontalRegionPressure, quadGaussSamples, surfaceDownwardPressure } from './solver-shells';
 import { selfWeightDirection, type SelfWeightSource } from './self-weight';
 import { SolveAccountingError, type PlateMeasure } from './plate-accounting';
 
@@ -49,17 +51,40 @@ function requireSurfaceNodeForces(model: ModelData, caseId: number, id: number, 
     ?? unsupported(model, caseId, 'surface3d', id);
 }
 
-export function verifyMassSurfaceRegion(
-  model: ModelData, caseId: number, spec: ShellLoadSpec & { quadId: number; on?: 'plate' },
-): void {
-  if (!spec.region) return;
-  const id = spec.quadId;
-  const shell = (spec.on === 'plate' ? model.plates : model.quads)?.get(id);
-  if (!shell) unsupported(model, caseId, 'surface3d', id);
-  const points = shell.nodes.map(nodeId => xyz(model.nodes.get(nodeId) ?? unsupported(model, caseId, 'node', nodeId)));
+export function massSurfacePressure(model: ModelData, caseId: number, spec: SurfaceLoad3D): number | null {
+  const { quadId: id, region } = spec;
+  if (!region) return surfaceDownwardPressure(spec, model.quads, model.nodes, model.plates);
+  const shell = (spec.on === 'plate' ? model.plates : model.quads)?.get(id) ?? unsupported(model, caseId, 'surface3d', id);
+  const nodes = shell.nodes.map(nodeId => model.nodes.get(nodeId) ?? unsupported(model, caseId, 'node', nodeId));
+  const points = nodes.map(xyz);
+  const axes = shellLocalAxes(spec.on ?? 'quad', nodes);
+  if (!axes) unsupported(model, caseId, 'surface3d', id);
+  if (horizontalRegionPressure(spec, model)) return 0;
   if (!checkSurfaceProjection(model, caseId, id, () => accountSurface(new Wrench(), points, spec))) {
     unsupported(model, caseId, 'surface3d', id);
   }
+  if (spec.frame === 'projected' && dot(unit(spec.dir ?? [0, 0, -1]), axes.ez) === 0) return 0;
+  const coverage = shellRegionCoverage(points, region);
+  if (coverage === 'empty') return 0;
+  const vary = spec.vary;
+  if (vary) {
+    if (vary.c1 === vary.c2 || (vary.q1 === 0 && vary.q2 === 0)) return 0;
+    const axis = unit(vary.dir);
+    const coordinates = points.map(point => dot(point, axis));
+    const low = Math.min(vary.c1, vary.c2), high = Math.max(vary.c1, vary.c2);
+    if (coordinates.every(c => c < low) || coordinates.every(c => c > high)) return 0;
+    if (coverage === 'whole' && vary.q1 === vary.q2 && coordinates.every(c => low <= c && c <= high)) {
+      return surfaceDownwardPressure({ ...spec, q: vary.q1, vary: undefined, region: undefined }, model.quads, model.nodes, model.plates)
+        ?? unsupported(model, caseId, 'surface3d', id);
+    }
+  } else {
+    if ((spec.qNodes ?? [spec.q]).every(q => q === 0)) return 0;
+    if (coverage === 'whole' && !spec.qNodes) {
+      return surfaceDownwardPressure({ ...spec, region: undefined }, model.quads, model.nodes, model.plates)
+        ?? unsupported(model, caseId, 'surface3d', id);
+    }
+  }
+  throw new SolveAccountingError(tp('svc.clippedPressureMass', { case: caseLabel(model, caseId), id }));
 }
 
 function compareComponent(
@@ -826,8 +851,9 @@ const slabCell = (on: 'plate' | undefined, id: number) => `${on ?? 'quad'} #${id
 
 export function loadAccounting3D(
   model: ModelData, input: SolverInput3D, embedded: boolean, leftHand: boolean,
-  plates: ReadonlyMap<number, PlateMeasure>, checkAuthored: boolean,
+  plates: ReadonlyMap<number, PlateMeasure>, checkAuthored: boolean, select?: (load: Load) => boolean,
 ) {
+  const selected = (loads: readonly Load[]) => select ? loads.filter(select) : loads;
   const source = (checkAuthored ? model[accountingSource] : undefined) ?? model;
   const effects = checkAuthored ? model[accountingCaseSources] : undefined;
   const authored = effects?.authored ?? loadCaseBatches(source.loads);
@@ -877,7 +903,7 @@ export function loadAccounting3D(
     if (cached) return cached;
     const batch = pressures.get(caseId) ?? new Map<number, SlabSource>();
     const definitions = new Set(batch.keys());
-    const authoredLoads = authored.get(caseId) ?? [];
+    const authoredLoads = selected(authored.get(caseId) ?? []);
     const totals = enteredLoads(source, authoredLoads, frame, leftHand, caseId, definitions);
     const names = new Set([...batch.values()].map(slab => slab.name));
     const rule = effects?.cases.get(caseId);
@@ -904,7 +930,7 @@ export function loadAccounting3D(
     }
     const result = new Wrench();
     result.addScaled(totals, ratio);
-    const generated = effects?.generated.get(caseId);
+    const generated = effects && selected(effects.generated.get(caseId) ?? []);
     if (generated) {
       result.addScaled(enteredLoads(source, generated, frame, leftHand, caseId, definitions), 1);
       for (const [load, receipt] of generatedExpected(source, generated, frame, leftHand, caseId, 1, () => true)) {
@@ -928,7 +954,6 @@ export function loadAccounting3D(
   const verifyGenerated = (
     caseId: number, loads: readonly Load[], sources?: ReadonlyMap<Load, readonly SolverLoad3D[]>,
     checkedSource?: (source: CheckedSource3D) => void,
-    select: (load: Load) => boolean = () => true,
   ) => {
     const receipts = !checkAuthored
       ? generatedExpected(model, loads, frame, leftHand, caseId, 1)
@@ -936,14 +961,14 @@ export function loadAccounting3D(
     const delivered = new Map<Load, SolverLoad3D[]>();
     for (const load of loads) {
       const original = accountingOrigin(load);
-      if (!select(original)) continue;
+      if (select && !select(original)) continue;
       if (!receipts.has(original) && !hasGeneratedSource(load)) continue;
       const rows = delivered.get(original) ?? [];
       for (const row of sources?.get(load) ?? []) rows.push(row);
       delivered.set(original, rows);
     }
     for (const original of new Set([...receipts.keys(), ...delivered.keys()])) {
-      if (!select(original)) continue;
+      if (select && !select(original)) continue;
       const expectedSource = receipts.get(original);
       const receipt: CheckedSource3D = {
         label: sourceLabel(model, caseId, original), expected: expectedSource?.expected ?? new Wrench(),

@@ -1,0 +1,59 @@
+{
+  "id": "regional-shell-pressure-and-mass",
+  "date": "2026-11-27",
+  "prs": [
+    2607
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "space3D"
+    ],
+    "any": [
+      "clippedShellPressure",
+      "zoneSurfaceLoads"
+    ]
+  },
+  "quantities": [
+    "*",
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Check the loaded area before weighing shell pressure",
+    "es": "Verificar el área cargada antes de convertir presión en masa",
+    "pt": "Verificar a área carregada antes de converter pressão em massa",
+    "de": "Belastete Fläche vor der Umrechnung von Druck in Masse prüfen",
+    "fr": "Vérifier la surface chargée avant de convertir la pression en masse",
+    "hu": "A terhelt felület ellenőrzése a nyomás tömeggé alakítása előtt",
+    "tr": "Basıncı kütleye dönüştürmeden önce yüklü alanı denetle",
+    "zh": "将壳压力换算为质量前检查受载面积",
+    "ar": "فحص المساحة المحمّلة قبل تحويل ضغط القشرة إلى كتلة",
+    "hi": "शेल दाब को द्रव्यमान में बदलने से पहले भारित क्षेत्र की जाँच",
+    "id": "Periksa luas terbebani sebelum mengubah tekanan cangkang menjadi massa",
+    "it": "Verificare l’area caricata prima di convertire la pressione del guscio in massa",
+    "ja": "シェル圧力を質量に換算する前に載荷面積を確認",
+    "ko": "쉘 압력을 질량으로 환산하기 전 재하 면적 확인",
+    "ru": "Проверка нагруженной площади перед пересчётом давления в массу"
+  },
+  "explanation": {
+    "en": "Whole-shell coverage uses whole-element corner forces. Dynamic analysis stops if regional pressure would be spread as uniform shell mass. Mesh the loaded area separately and rerun.",
+    "es": "La cobertura completa usa las fuerzas de esquina del elemento entero. El análisis dinámico se detiene si la presión regional se repartiría como masa uniforme. Mallá por separado el área cargada y repetí el análisis.",
+    "pt": "A cobertura total usa as forças de canto do elemento inteiro. A análise dinâmica para se a pressão regional seria distribuída como massa uniforme. Gere uma malha separada para a área carregada e repita a análise.",
+    "de": "Bei vollständiger Überdeckung gelten die Eckkräfte des ganzen Elements. Die dynamische Berechnung stoppt, wenn regionaler Druck als gleichmäßige Masse verteilt würde. Vernetzen Sie die belastete Fläche separat und rechnen Sie erneut.",
+    "fr": "Une couverture complète utilise les forces aux sommets de l’élément entier. L’analyse dynamique s’arrête si une pression régionale serait répartie en masse uniforme. Maillez séparément la zone chargée et relancez l’analyse.",
+    "hu": "Teljes lefedéskor a teljes elem csomóponti erői érvényesek. A dinamikai elemzés leáll, ha egy részfelület nyomása egyenletes héjtömegként oszlana el. Hálózza külön a terhelt területet, és ismételje meg az elemzést.",
+    "tr": "Tam örtmede tüm elemanın köşe kuvvetleri kullanılır. Bölgesel basınç düzgün yayılı kabuk kütlesine dönüşecekse dinamik analiz durur. Yüklü alanı ayrı ağlayıp analizi tekrarlayın.",
+    "zh": "全覆盖时采用整个单元的角点力。若区域压力将被摊为均布壳质量，动力分析会停止。请对受载区域单独划分网格后重新分析。",
+    "ar": "عند التغطية الكاملة تُستخدم قوى رؤوس العنصر الكامل. يتوقف التحليل الديناميكي إذا كان ضغط المنطقة سيوزّع ككتلة منتظمة على القشرة. أعد توليد شبكة منفصلة للمساحة المحمّلة ثم أعد التحليل.",
+    "hi": "पूर्ण आवरण पर पूरे तत्त्व के कोनों के बल लिए जाते हैं। यदि क्षेत्रीय दाब शेल पर एकसमान द्रव्यमान के रूप में फैल जाएगा, तो गतिक विश्लेषण रुक जाता है। भारित क्षेत्र की अलग मेश बनाकर विश्लेषण दोहराएँ।",
+    "id": "Cakupan penuh memakai gaya sudut elemen utuh. Analisis dinamik berhenti jika tekanan regional akan disebar sebagai massa cangkang merata. Buat mesh terpisah pada area terbebani lalu ulangi analisis.",
+    "it": "La copertura completa usa le forze ai vertici dell’intero elemento. L’analisi dinamica si arresta se la pressione regionale verrebbe distribuita come massa uniforme. Discretizzare separatamente la zona caricata e ripetere il calcolo.",
+    "ja": "全面載荷には要素全体の頂点力を使用します。部分圧力が一様なシェル質量として配分される場合は動的解析を停止します。載荷領域を別にメッシュ分割し、再解析してください。",
+    "ko": "전면 재하에는 요소 전체의 꼭짓점 힘을 사용합니다. 부분 압력이 균일한 쉘 질량으로 분배될 경우 동적 해석을 중단합니다. 재하 영역을 별도로 분할한 뒤 다시 해석하세요.",
+    "ru": "При полном покрытии используются узловые силы целого элемента. Динамический расчёт останавливается, если местное давление было бы распределено как равномерная масса оболочки. Выделите нагруженную область отдельной сеткой и повторите расчёт."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-regional-shell-pressure-and-mass.md",
+    "heading": "Verify the loaded area before converting pressure to shell mass"
+  }
+}

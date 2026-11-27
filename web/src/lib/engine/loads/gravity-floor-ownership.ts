@@ -104,9 +104,11 @@ export function partitionGravityFloors<S extends Shell>(
     const overlap = deckOverlaps(bay, shell);
     if (!overlap.length) continue;
     const [bayLow, bayHigh] = bay.geometry.range;
-    const mayCoverEaves = bay.footprint[0].length === 1 && bayLow === bayHigh && shell.shell.pitched
+    const pitchedOverLevelBay = bayLow === bayHigh && shell.shell.pitched;
+    const mayCoverEaves = bay.footprint[0].length === 1 && pitchedOverLevelBay
       && overlap.every(part => part.band(0, Infinity) === 'full');
-    const independent = attachment === 'independent' && (mayCoverEaves || overlap.every(part => part.strictlyAbove(tolerance)))
+    const minimumClearance = pitchedOverLevelBay ? 0 : tolerance;
+    const independent = attachment === 'independent' && (mayCoverEaves || overlap.every(part => part.strictlyAbove(minimumClearance)))
       && independentDecks(shell.shell, bay.bay);
     if (independent) {
       const independent = independentShells.get(bay.bay) ?? new Set<GravityShellKey>();

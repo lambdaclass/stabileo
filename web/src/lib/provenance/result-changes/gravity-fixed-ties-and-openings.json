@@ -1,0 +1,57 @@
+{
+  "id": "gravity-fixed-ties-and-openings",
+  "date": "2026-11-27",
+  "prs": [
+    2607
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "space3D",
+      "generatedPanelGravityShells"
+    ]
+  },
+  "quantities": [
+    "*",
+    "solve.ok"
+  ],
+  "requiresLoadRegeneration": true,
+  "title": {
+    "en": "Retain panel loads on independently supported decks",
+    "es": "Conservar las cargas de paño en entrepisos con apoyos independientes",
+    "pt": "Preservar cargas de painel em pisos com apoios independentes",
+    "de": "Feldlasten auf unabhängig gelagerten Decken erhalten",
+    "fr": "Conserver les charges des panneaux sur les planchers indépendants",
+    "hu": "A mezőterhek megőrzése függetlenül megtámasztott födémeken",
+    "tr": "Bağımsız mesnetli döşemelerde panel yüklerini koru",
+    "zh": "保留独立支承楼板的板格荷载",
+    "ar": "الإبقاء على أحمال البلاطات ذات المساند المستقلة",
+    "hi": "स्वतंत्र रूप से समर्थित डेकों पर पैनल भार बनाए रखें",
+    "id": "Pertahankan beban panel pada dek dengan tumpuan independen",
+    "it": "Conservare i carichi dei pannelli sugli impalcati con appoggi indipendenti",
+    "ja": "独立支持床のパネル荷重を保持",
+    "ko": "독립 지지된 데크의 패널 하중 유지",
+    "ru": "Сохранение нагрузок на независимо опёртые настилы"
+  },
+  "explanation": {
+    "en": "Regenerate panel gravity loads where fixed foundations are joined by a frame or a bay opening lies outside the roof overlap.",
+    "es": "Regenerá las cargas gravitatorias por paños cuando un elemento de pórtico une bases empotradas o una abertura queda fuera de la superposición con el techo.",
+    "pt": "Gere novamente as cargas gravitacionais dos painéis onde uma barra de pórtico liga bases engastadas ou uma abertura fica fora da sobreposição com o telhado.",
+    "de": "Erzeugen Sie die Feldlasten neu, wenn ein Rahmenstab eingespannte Fundamente verbindet oder eine Feldöffnung außerhalb der Dachüberdeckung liegt.",
+    "fr": "Régénérez les charges gravitaires des panneaux lorsqu’une barre de portique relie des fondations encastrées ou qu’une ouverture se trouve hors du recouvrement par la toiture.",
+    "hu": "Generálja újra a mezők gravitációs terheit, ha keretrúd köti össze a befogott alapokat, vagy a mező nyílása a tetővel közös vetületen kívül esik.",
+    "tr": "Ankastre temeller bir çerçeve çubuğuyla bağlıysa veya panel boşluğu çatı izdüşümüyle örtüşen alanın dışındaysa panel yerçekimi yüklerini yeniden oluşturun.",
+    "zh": "当框架杆件连接两个固结基础，或板格洞口位于与屋面重叠范围之外时，请重新生成板格重力荷载。",
+    "ar": "أعد توليد أحمال الجاذبية للبلاطات عندما يربط عضو إطاري بين أساسين مثبتين بالكامل، أو تقع فتحة البلاطة خارج التداخل مع السقف.",
+    "hi": "जहाँ फ्रेम सदस्य पूर्णतः आबद्ध नींवों को जोड़ता है या बे का खुलाव छत के अतिव्यापन से बाहर है, वहाँ पैनल गुरुत्व भार दोबारा बनाएँ।",
+    "id": "Buat ulang beban gravitasi panel jika batang portal menghubungkan fondasi jepit atau bukaan petak berada di luar area tumpang tindih dengan atap.",
+    "it": "Rigenerare i carichi gravitazionali dei pannelli se un’asta di telaio collega fondazioni incastrate o se un’apertura è esterna alla sovrapposizione con la copertura.",
+    "ja": "固定基礎同士がフレーム材で接続されている場合や、梁区画の開口が屋根との重なり範囲外にある場合は、パネルの重力荷重を再生成してください。",
+    "ko": "프레임 부재가 고정 기초를 연결하거나 구획 개구부가 지붕과의 중첩 영역 밖에 있으면 패널 중력하중을 다시 생성하세요.",
+    "ru": "Заново сформируйте гравитационные нагрузки панелей, если рамный стержень соединяет жёстко закреплённые фундаменты или проём ячейки лежит вне области перекрытия с кровлей."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-regional-shell-pressure-and-mass.md",
+    "heading": "Retain gravity loads across fully fixed frame ties and remote bay openings"
+  }
+}

@@ -3,6 +3,7 @@ const pt: Translations = {
   'svc.accountingMismatch': "Análise recusada. Caso de carga {case}, {component}. Valor introduzido {entered}, valor montado {assembled}.",
   'svc.accountingLineEnd': "Análise recusada. Caso de carga {case}, extremidade {end} da barra {member}. A carga redistribuída chegou ao nó {actual}. Esperava-se o nó {expected}.",
   'svc.accountingUnsupported': "Análise recusada. No caso de carga {case}, não é possível contabilizar as forças e os momentos de {kind} {id}.",
+  'svc.clippedPressureMass': "Análise recusada. O caso {case} usa como massa uma pressão regional na casca #{id}. Gere uma malha separada para a área carregada e aplique pressão uniforme às células.",
   'svc.accountingSurfaceProjection': "Análise recusada. A região de carga do caso {case} projeta-se de perfil ou quase de perfil sobre o elemento de casca #{id}.",
   'svc.accountingArea': "Análise recusada. A placa {plate} tem uma área ou um contorno diferente no solver. Área especificada {entered}, área montada {assembled}.",
   'svc.accountingSweep': "Análise recusada. A placa {plate} tem outro percurso da aresta curva no solver. Área especificada {entered}, área montada {assembled}.",

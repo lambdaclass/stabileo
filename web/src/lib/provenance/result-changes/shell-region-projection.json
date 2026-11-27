@@ -6,6 +6,13 @@
   "when": { "all": ["space3D"], "any": ["clippedShellPressure", "zoneSurfaceLoads"] },
   "quantities": ["*", "solve.ok"],
   "title": {
+    "ar": "فحص ضغط القشرة الجزئي في إسقاط منطقة الحمل",
+    "hi": "भार क्षेत्र के प्रक्षेप में आंशिक शेल दाब की जाँच",
+    "id": "Periksa tekanan parsial cangkang pada proyeksi wilayah beban",
+    "it": "Verifica della pressione parziale nella proiezione della regione di carico",
+    "ja": "荷重領域の投影面でシェルの部分圧力を検証",
+    "ko": "하중 영역의 투영면에서 쉘 부분 압력 검증",
+    "ru": "Проверка частичного давления в проекции области нагрузки",
     "en": "Check clipped shell pressure in the load region projection",
     "es": "Verificar la presión recortada en la proyección de la región de carga",
     "pt": "Verificar a pressão recortada na projeção da região de carga",
@@ -16,6 +23,13 @@
     "zh": "在荷载区域的投影平面中核查裁剪壳压力"
   },
   "explanation": {
+    "ar": "يتوقف التحليل مع تحديد القشرة إذا تعذر إسناد الضغط بسبب إسقاط موازٍ أو شبه موازٍ لها. راجع مناطق الضغط المتأثرة وأعد التحليل.",
+    "hi": "शेल के समानांतर या लगभग समानांतर प्रक्षेपण के कारण लागू दाब निर्धारित न हो पाने पर विश्लेषण रुकता है और शेल की पहचान बताता है। संबंधित दाब क्षेत्रों की जाँच कर विश्लेषण दोहराएँ।",
+    "id": "Analisis berhenti dan menunjukkan cangkangnya jika tekanan yang berlaku tidak dapat diterapkan karena arah proyeksi sejajar atau hampir sejajar dengan cangkang. Periksa wilayah tekanan terkait lalu ulangi analisis.",
+    "it": "L’analisi si arresta e identifica il guscio se una pressione applicabile non è determinabile perché la proiezione è parallela o quasi parallela al guscio. Verificare le zone interessate e ripetere l’analisi.",
+    "ja": "投影方向がシェルに平行またはほぼ平行で、作用する圧力を決定できない場合は解析を停止し、該当シェルを示します。圧力領域を確認して解析をやり直してください。",
+    "ko": "투영 방향이 쉘과 평행하거나 거의 평행하여 작용 압력을 결정할 수 없으면 해석을 중단하고 해당 쉘을 표시합니다. 영향받는 압력 영역을 검토하고 해석을 다시 실행하세요.",
+    "ru": "Расчёт останавливается с указанием оболочки, если действующее давление нельзя определить из-за параллельного или почти параллельного ей направления проецирования. Проверьте области давления и повторите расчёт.",
     "en": "An applicable pressure region whose projection direction is parallel or nearly parallel to a shell now stops analysis and identifies that shell. Review the affected pressure regions and run the analysis again.",
     "es": "Si una región de presión aplicable se proyecta en una dirección paralela o casi paralela al elemento de superficie, el análisis se detiene e identifica el elemento. Revisá las regiones afectadas y volvé a calcular.",
     "pt": "Se a projeção de uma região de pressão aplicável for paralela ou quase paralela ao elemento de casca, a análise para e identifica o elemento. Revise as regiões afetadas e execute a análise novamente.",

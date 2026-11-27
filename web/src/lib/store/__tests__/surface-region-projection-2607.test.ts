@@ -86,15 +86,14 @@ describe('clipped shell pressure #2607', () => {
       : caseMassLoads(model, [{ caseId: live.id, name: live.name, type: live.type, factor: 1, basis: 'stated' }], false)).toThrow(refusal);
   });
 
-  const reviewed = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
-  reviewed.each([
+  it.each([
     { kind: 'quad', rise: 1e-9, points: footprint(-1, 1), area: 4 },
     { kind: 'plate', rise: 1e-9, points: footprint(-1, 1), area: 2 },
     { kind: 'quad', rise: 0, points: [[0, 2, 0], [1, 2, 0], [1, 3, 0], [0, 3, 0]], area: 0 },
   ] satisfies Array<{ kind: 'plate' | 'quad'; rise: number; points: [number, number, number][]; area: number }>)(
-    'known wrong result: #2607 resolves full enclosure and endpoint contact on $kind (area $area)', ({ kind, rise, points, area }) => {
+    '#2607 resolves full enclosure and endpoint contact on $kind (area $area)', ({ kind, rise, points, area }) => {
       const id = shell(kind, rise);
-      modelStore.addSurfaceLoad3D(id, 3, undefined, { region: { normal: [0, 0, 1], points } });
+      modelStore.addSurfaceLoad3D(id, 3, undefined, { ...(kind === 'plate' ? { on: kind } : {}), region: { normal: [0, 0, 1], points } });
       const result = modelStore.solve3D(false, false, true);
       if (!result || typeof result === 'string') throw new Error(String(result));
       expect(result.reactions.reduce((sum, row) => sum + row.fz, 0)).toBeCloseTo(3 * area, 10);

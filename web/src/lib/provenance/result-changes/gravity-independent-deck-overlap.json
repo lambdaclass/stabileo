@@ -16,6 +16,13 @@
   ],
   "requiresLoadRegeneration": true,
   "title": {
+    "ar": "فحص الخلوص بين السطحين المستقلين ضمن التداخل",
+    "hi": "अतिव्यापन में स्वतंत्र डेकों के बीच की दूरी की जाँच",
+    "id": "Periksa jarak bebas dek independen pada area tumpang tindih",
+    "it": "Verifica del distacco tra impalcati indipendenti nella zona di sovrapposizione",
+    "ja": "独立した床組の重なり範囲で離隔を確認",
+    "ko": "독립 데크의 중첩 영역 내 이격 확인",
+    "ru": "Проверка зазора между независимо опёртыми настилами в области перекрытия",
     "en": "Check independent deck clearance within the overlap",
     "es": "Comprobar la separación de paños independientes en el área superpuesta",
     "pt": "Verificar a folga de painéis independentes na sobreposição",
@@ -26,6 +33,13 @@
     "zh": "在重叠范围内检查独立楼板的净距"
   },
   "explanation": {
+    "ar": "أعد توليد أحمال الجاذبية للبلاطات المتأثرة. تحتفظ فتحة الكمرات المستندة بشكل مستقل بحمل أرضيتها إذا بقيت القشرة المائلة فوقها على امتداد التداخل الأفقي.",
+    "hi": "प्रभावित पैनलों के गुरुत्व भार दोबारा बनाएँ। अलग से समर्थित बीम बे अपना तल भार रख सकता है यदि ढलुआ शेल पूरे अतिव्यापन में उसके ऊपर रहे।",
+    "id": "Buat ulang beban gravitasi panel terkait. Petak balok dengan tumpuan tersendiri dapat mempertahankan beban lantainya jika cangkang miring berada di atasnya di seluruh area tumpang tindih pada denah.",
+    "it": "Rigenerare i carichi gravitazionali dei pannelli interessati. Una campata con appoggi indipendenti conserva il carico di solaio se il guscio inclinato rimane al di sopra nell’intera sovrapposizione in pianta.",
+    "ja": "該当パネルの重力荷重を再生成してください。平面上の重なり範囲全体で傾斜シェルが上方にあれば、独立して支持された梁区画には床荷重が保持されます。",
+    "ko": "해당 패널의 중력하중을 다시 생성하세요. 평면상 겹치는 영역 전체에서 경사 쉘이 위에 있으면 독립 지지된 보 구획은 바닥하중을 유지합니다.",
+    "ru": "Сформируйте заново гравитационные нагрузки затронутых панелей. Балочная ячейка на независимых опорах сохраняет нагрузку от пола, если наклонная оболочка проходит выше неё во всей области перекрытия в плане.",
     "en": "Regenerate affected panel gravity loads. A separately supported beam bay can retain its floor load if the pitched shell clears it within the plan overlap.",
     "es": "Regenerá las cargas gravitatorias de paneles afectadas. Un paño de vigas apoyado independientemente puede conservar su carga de piso si la lámina inclinada lo despeja en el área superpuesta en planta.",
     "pt": "Gere novamente as cargas gravitacionais dos painéis afetados. Um painel de vigas com apoios independentes pode manter sua carga de piso se a casca inclinada estiver acima dele na sobreposição em planta.",

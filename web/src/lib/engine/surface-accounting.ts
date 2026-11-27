@@ -1,3 +1,4 @@
+import { shellRegionCoverage } from './shell-region-coverage';
 import polygonClipping, { type Ring } from 'polygon-clipping';
 import { orient2d } from 'robust-predicates';
 import { MIN_SHELL_REGION_PROJECTION, type ShellLoadSpec } from './shell-load-integration';
@@ -67,6 +68,9 @@ function clipSurfaceRegion(
   points: Vector[], normal: Vector, spec: ShellLoadSpec & { region: NonNullable<ShellLoadSpec['region']> },
 ): Vector[][][] | null {
   const { region, vary } = spec;
+  const coverage = shellRegionCoverage(points, region);
+  if (coverage === 'empty') return [];
+  if (coverage === 'whole') return [[points.map(p => sub(p, points[0]!))]];
   const projection = unit(region.normal);
   const denominator = dot(projection, normal);
   if (!Number.isFinite(denominator)) return null;
@@ -312,6 +316,7 @@ export function expectedSurfaceNodeForces(points: Vector[], spec: ShellLoadSpec)
   const geometry = surfaceGeometry(points);
   if (!geometry) return null;
   const { triangle, u, v, normal, jac, along, across } = geometry;
+  if (spec.region && shellRegionCoverage(points, spec.region) === 'whole') spec = { ...spec, region: undefined };
 
   const normalized = (direction: Vector) => norm(direction) === 0 ? zero() : unit(direction);
   const direction = spec.frame === 'local' ? normal : normalized(spec.frame ? spec.dir ?? [0, 0, -1] : [0, 0, -1]);

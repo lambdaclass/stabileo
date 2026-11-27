@@ -3,6 +3,7 @@ import type { Translations } from '../types';
 const id: Translations = {
   'svc.accountingMismatch': "Analisis ditolak. Kasus beban {case}, {component}. Nilai masukan {entered}, nilai rakitan {assembled}.",
   'svc.accountingUnsupported': "Analisis ditolak. Gaya dan momen {kind} {id} pada kasus beban {case} tidak dapat diperhitungkan.",
+  'svc.clippedPressureMass': "Analisis ditolak. Kasus {case} menggunakan tekanan pada sebagian cangkang #{id} sebagai massa. Buat mesh terpisah untuk area yang dibebani dan terapkan tekanan merata pada elemennya.",
   'svc.accountingSurfaceProjection': "Analisis ditolak. Pada kasus beban {case}, arah proyeksi wilayah beban sejajar atau hampir sejajar dengan elemen cangkang #{id}.",
   'svc.accountingArea': "Analisis ditolak. Pelat {plate} memiliki luas atau batas yang berbeda pada model penyelesaian. Luas yang ditetapkan {entered}, luas rakitan {assembled}.",
   'svc.accountingSweep': "Analisis ditolak. Busur tepi pelat {plate} berbeda pada model penyelesaian. Luas yang ditetapkan {entered}, luas rakitan {assembled}.",

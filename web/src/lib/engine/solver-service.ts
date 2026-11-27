@@ -1939,8 +1939,8 @@ export function notionalSourceLoads3D(
 
 export function massSourceWireLoads3D(model: ModelData, input: SolverInput3D, loads: Load[], leftHand: boolean, caseId: number): SolverLoad3D[] {
   const { loads: rows, sources } = recordedSolverLoads3D(model, loads, [], leftHand, true);
-  loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand, new Map(), true)
-    .verifyGenerated(caseId, loads, sources, undefined, load => load.type === 'distributed' || load.type === 'distributed3d');
+  loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand, new Map(), true,
+    load => load.type === 'distributed' || load.type === 'distributed3d').verifyGenerated(caseId, loads, sources);
   return rows;
 }
 

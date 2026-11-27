@@ -1026,8 +1026,8 @@ function independentDecks(model: GravityModel) {
     if (first !== undefined) for (const node of others) connection.join(first, node);
   };
   for (const { nodeI, nodeJ, type, offset } of model.elements.values()) {
-    const restrained = offset ? fixed : translations;
-    if (type !== 'truss' || !restrained.has(nodeI) || !restrained.has(nodeJ)) connection.join(nodeI, nodeJ);
+    const restrained = type === 'truss' && !offset ? translations : fixed;
+    if (!restrained.has(nodeI) || !restrained.has(nodeJ)) connection.join(nodeI, nodeJ);
   }
   for (const { nodeI, nodeJ } of model.connectors?.values() ?? []) connection.join(nodeI, nodeJ);
   for (const { cell } of gravityShellCells(model)) join(cell.nodes);

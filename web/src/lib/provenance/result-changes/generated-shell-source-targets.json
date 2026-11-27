@@ -15,6 +15,13 @@
     "solve.ok"
   ],
   "title": {
+    "ar": "التحقق من وصول الحمل السطحي إلى القشرة المقصودة",
+    "hi": "इच्छित शेल पर पृष्ठ भार के स्थानांतरण की जाँच",
+    "id": "Periksa penyaluran beban permukaan ke cangkang tujuan",
+    "it": "Verifica del carico superficiale sul guscio previsto",
+    "ja": "指定したシェルへの面荷重の伝達を検証",
+    "ko": "지정한 쉘로 전달되는 면하중 검증",
+    "ru": "Проверка передачи поверхностной нагрузки на заданную оболочку",
     "en": "Verify surface-load delivery on the intended shell",
     "es": "Verificar la transferencia de la carga superficial a la lámina prevista",
     "pt": "Verificar a transferência da carga superficial para a casca prevista",
@@ -25,6 +32,13 @@
     "zh": "核验面荷载传递到指定壳单元"
   },
   "explanation": {
+    "ar": "يتوقف التحليل إذا وصل الحمل السطحي إلى قشرة أخرى أو أعطى قوى غير صحيحة عند عقد الشبكة.",
+    "hi": "यदि पृष्ठ भार किसी दूसरे शेल पर पहुँचता है या मेश के किसी नोड पर गलत बल लगता है, तो विश्लेषण रुक जाता है।",
+    "id": "Analisis berhenti jika beban permukaan mencapai cangkang yang salah atau menghasilkan gaya yang salah pada simpul mesh.",
+    "it": "L’analisi si arresta se il carico raggiunge un altro guscio o produce forze errate nei singoli nodi della mesh.",
+    "ja": "別のシェルに面荷重が伝達された場合や、個々のメッシュ節点の力が誤っている場合は解析を停止します。",
+    "ko": "면하중이 다른 쉘에 전달되거나 개별 메시 절점의 힘이 잘못되면 해석을 중단합니다.",
+    "ru": "Расчёт останавливается, если нагрузка передана на другую оболочку или силы в отдельных узлах сетки неверны.",
     "en": "Analysis stops if a surface load reaches the wrong shell or applies the wrong forces at individual mesh nodes.",
     "es": "El análisis se detiene si una carga superficial llega a otra lámina o aplica fuerzas incorrectas en los nodos de malla.",
     "pt": "A análise é interrompida se uma carga superficial atingir outra casca ou aplicar forças incorretas nos nós da malha.",

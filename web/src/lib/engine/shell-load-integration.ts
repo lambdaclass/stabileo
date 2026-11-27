@@ -27,6 +27,7 @@
  *
  * Pure: no store, no engine.
  */
+import { shellRegionCoverage } from './shell-region-coverage';
 import { shellLocalAxes } from './shell-results';
 
 export const MIN_SHELL_REGION_PROJECTION = 1e-9;
@@ -302,6 +303,11 @@ export function shellLoadForces(kind: 'quad' | 'plate', pts: readonly ShellPoint
   const el = element(kind, pts);
   if (!el) return null;
   const n = el.X.length;
+  if (spec.region) {
+    const coverage = shellRegionCoverage(el.X, spec.region);
+    if (coverage === 'empty') return { forces: el.X.map(() => [0, 0, 0]), loadedArea: 0, area: el.area };
+    if (coverage === 'whole') spec = { ...spec, region: undefined };
+  }
   const { d, factor } = directionOf(el, spec);
   const vary = spec.vary ? { ...spec.vary, dir: unit(spec.vary.dir) } : undefined;
   const lo = vary ? Math.min(vary.c1, vary.c2) : -Infinity, hi = vary ? Math.max(vary.c1, vary.c2) : Infinity;
@@ -408,6 +414,11 @@ function loadedPieces(el: Element, spec: Pick<ShellLoadSpec, 'vary' | 'region'>)
 export function shellLoadExtent(kind: 'quad' | 'plate', pts: readonly ShellPoint[], spec: Pick<ShellLoadSpec, 'vary' | 'region'>): Vec3[][] {
   const el = element(kind, pts);
   if (!el) return [];
+  if (spec.region) {
+    const coverage = shellRegionCoverage(el.X, spec.region);
+    if (coverage === 'empty') return [];
+    if (coverage === 'whole') spec = { ...spec, region: undefined };
+  }
   if (spec.vary && spec.vary.c1 === spec.vary.c2) return [];
   const vary = spec.vary ? { ...spec.vary, dir: unit(spec.vary.dir) } : undefined;
   const lo = vary ? Math.min(vary.c1, vary.c2) : -Infinity, hi = vary ? Math.max(vary.c1, vary.c2) : Infinity;

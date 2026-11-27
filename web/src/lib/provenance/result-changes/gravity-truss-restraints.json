@@ -7,6 +7,13 @@
   "quantities": ["*", "solve.ok"],
   "requiresLoadRegeneration": true,
   "title": {
+    "ar": "مراعاة تقييد إزاحات طرفي قضيب الجملون في أحمال الجاذبية للبلاطات",
+    "hi": "पैनल गुरुत्व भार में ट्रस सिरों के स्थानांतरण अवरोध पहचानें",
+    "id": "Kenali kekangan translasi pada ujung batang rangka untuk beban gravitasi panel",
+    "it": "Riconoscere i vincoli di traslazione alle estremità delle aste reticolari per i carichi dei pannelli",
+    "ja": "パネル重力荷重でトラス端部の並進拘束を認識",
+    "ko": "패널 중력하중에서 트러스 양단의 병진 구속 인식",
+    "ru": "Учёт закреплений перемещений концов ферменного стержня при сборе нагрузок на панели",
     "en": "Recognize translationally restrained truss ends in panel gravity",
     "es": "Reconocer extremos de barras de celosía con traslaciones restringidas en las cargas de paños",
     "pt": "Reconhecer extremidades de barras de treliça com translações restringidas nas cargas de painéis",
@@ -17,6 +24,13 @@
     "zh": "面板重力荷载识别平移受约束的桁架杆端"
   },
   "explanation": {
+    "ar": "يمكن تحميل السطحين المستقلين عندما يربط بينهما قضيب جملون مركزي مقيّد الإزاحات عند طرفيه. راجع أحمال الجاذبية للبلاطات وأعد توليدها.",
+    "hi": "दोनों सिरों पर सभी स्थानांतरण अवरुद्ध होने पर संकेंद्रित ट्रस सदस्य स्वतंत्र डेकों पर भार लगाने देता है। पैनल गुरुत्व भार की समीक्षा कर उन्हें दोबारा बनाएँ।",
+    "id": "Batang rangka konsentris dengan semua translasi terkekang di kedua ujung memungkinkan dek independen dibebani masing-masing. Periksa dan buat ulang beban gravitasi panel.",
+    "it": "Un’asta reticolare centrata con tutte le traslazioni bloccate a entrambe le estremità consente il caricamento indipendente degli impalcati. Verificare e rigenerare i carichi gravitazionali dei pannelli.",
+    "ja": "両端の並進がすべて拘束された偏心のないトラス材でつながれていても、各床組に独立して載荷できます。パネルの重力荷重を確認し、再生成してください。",
+    "ko": "편심이 없는 트러스 부재의 양단에서 모든 병진이 구속되면 각 데크에 독립적으로 재하할 수 있습니다. 패널 중력하중을 검토하고 다시 생성하세요.",
+    "ru": "Центрированный ферменный стержень с закреплёнными поступательными перемещениями обоих концов допускает независимое нагружение настилов. Проверьте и заново сформируйте гравитационные нагрузки панелей.",
     "en": "A concentric truss between fully restrained translations no longer prevents independent deck loading. Review and regenerate panel gravity loads.",
     "es": "Una barra de celosía concéntrica con todas las traslaciones de sus extremos restringidas permite cargar los paños de forma independiente. Revisá y regenerá las cargas.",
     "pt": "Uma barra de treliça concêntrica com as translações de ambas as extremidades restringidas permite carregar os painéis de forma independente. Revise e gere novamente as cargas.",

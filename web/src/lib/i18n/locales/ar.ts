@@ -3,6 +3,7 @@ import type { Translations } from '../types';
 const ar: Translations = {
   'svc.accountingMismatch': "رُفض التحليل. حالة الحمل {case}، المركبة {component}. المُدخل {entered}، المُجمّع {assembled}.",
   'svc.accountingUnsupported': "رُفض التحليل. لا يمكن حساب قوى وعزوم {kind} {id} في حالة الحمل {case}.",
+  'svc.clippedPressureMass': "رُفض التحليل. تستخدم الحالة {case} ضغطاً على منطقة من القشرة رقم {id} كمصدر للكتلة. قسّم المساحة المحمّلة إلى عناصر منفصلة وطبّق عليها ضغطاً منتظماً.",
   'svc.accountingSurfaceProjection': "رُفض التحليل. في حالة الحمل {case}، اتجاه إسقاط منطقة الحمل موازٍ أو شبه موازٍ لعنصر القشرة رقم {id}.",
   'svc.accountingArea': "رُفض التحليل. مساحة اللوح {plate} أو حدوده مختلفة في نموذج الحل. المساحة المحددة {entered}، والمساحة المجمّعة {assembled}.",
   'svc.accountingSweep': "رُفض التحليل. مسار الحافة القوسية للوح {plate} مختلف في نموذج الحل. المساحة المحددة {entered}، والمساحة المجمّعة {assembled}.",

@@ -260,9 +260,14 @@ describe('use zones over two floors', () => {
     syncDefinedLoadsForAnalysis();
     const res = modelStore.solve3D(false, false, true);
     if (element === 'quad') {
-      const load = modelStore.loads.find(l => l.type === 'surface3d' && l.data.quadId === 1);
-      expect(res).toBe(surfaceRefusal(load!.data.caseId!, 1));
-      return;
+      const cell = modelStore.quads.get(1)!;
+      for (const id of cell.nodes) {
+        const { x, y } = modelStore.nodes.get(id)!;
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(6);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(5);
+      }
     }
     expect(typeof res, String(res)).not.toBe('string');
     const fz = (res as AnalysisResults3D).reactions.reduce((s, x) => s + x.fz, 0);
@@ -285,7 +290,7 @@ describe('use zones over two floors', () => {
       .toBeCloseTo(3 * (3 - 0.5) * (3.5 - 0.5), 5);
   });
 
-  (process.env.STABILEO_REPLAY_2607 ? it : it.skip)('known wrong result: #2607 a zone enclosing a trapezoid delivers its four whole-shell reactions', () => {
+  it('#2607 a zone enclosing a trapezoid delivers its four whole-shell reactions', () => {
     const nodes = [[0, 0], [4, 0], [3, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 3)) as [number, number, number, number];
     for (const node of nodes) modelStore.addSupport(node, 'fixed3d');
     modelStore.addQuad(nodes, 1, 0.15);
@@ -327,6 +332,8 @@ describe('use zones over two floors', () => {
     syncDefinedLoadsForAnalysis();
     const load = modelStore.loads.find(l => l.type === 'surface3d' && l.data.fromDef !== undefined);
     if (load?.type !== 'surface3d') throw new Error('Expected a zone surface load');
+    expect(clippedWidth).toBeLessThan(width);
+    expect(loadedForce(load.data)).toBeCloseTo(load.data.q * clippedWidth * height, 10);
     const caseId = load.data.caseId!;
     for (const combo of modelStore.model.combinations) modelStore.removeCombination(combo.id);
     if (route === 'notional') {

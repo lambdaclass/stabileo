@@ -238,7 +238,7 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       analysis('pdelta.results', res.results, out);
     });
     if (a === 'modal') guard('modal', () => {
-      const { input, densities } = dynamicInput();
+      const { input, densities } = dynamicInput('massOnly');
       const res = solveModal3D(input, densities, 6);
       collectContainment(res);
       if (typeof res === 'string') { out['modal.refusal'] = res; return; }
@@ -259,7 +259,7 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       const group = settings?.destinationGroup ?? 'B';
       const cs = previewCodeSpectrum({ zone, site } as never);
       if (isBlocked(cs)) { out['spectral.refusal'] = JSON.stringify(cs.blocked); return; }
-      const { input, densities } = dynamicInput();
+      const { input, densities } = dynamicInput('massOnly');
       const spectrum = { name: 'code', points: spectrumPoints(cs as never), inG: true };
       const modes = spectralModesFrom(modal as never);
       for (const direction of HORIZONTAL_DIRECTIONS) {

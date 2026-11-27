@@ -2,6 +2,7 @@ const es: Record<string, string> = {
   'svc.accountingMismatch': "Análisis rechazado. Caso de carga {case}, {component}. Valor ingresado {entered}, valor ensamblado {assembled}.",
   'svc.accountingLineEnd': "Análisis rechazado. Caso de carga {case}, extremo {end} de la barra {member}. La carga redistribuida llegó al nodo {actual}. Se esperaba el nodo {expected}.",
   'svc.accountingUnsupported': "Análisis rechazado. En el caso de carga {case} no se pueden contabilizar las fuerzas ni los momentos de {kind} {id}.",
+  'svc.clippedPressureMass': "Análisis rechazado. El caso {case} usa una presión regional sobre la lámina #{id} como masa. Mallá por separado el área cargada y asigná presión uniforme a sus celdas.",
   'svc.accountingSurfaceProjection': "Análisis rechazado. La región de carga del caso {case} se proyecta de canto o casi de canto sobre el elemento de superficie #{id}.",
   'svc.accountingArea': "Análisis rechazado. La placa {plate} tiene otra área o contorno en el solver. Área especificada {entered}, área ensamblada {assembled}.",
   'svc.accountingSweep': "Análisis rechazado. La placa {plate} tiene otro recorrido de borde curvo en el solver. Área especificada {entered}, área ensamblada {assembled}.",

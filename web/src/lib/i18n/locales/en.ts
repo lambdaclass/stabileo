@@ -2,6 +2,7 @@ const en: Record<string, string> = {
   'svc.accountingMismatch': "Analysis refused. Load case {case}, {component}. Entered {entered}, assembled {assembled}.",
   'svc.accountingLineEnd': "Analysis refused. Load case {case}, member {member} end {end}. Redistributed load reached node {actual}. Expected node {expected}.",
   'svc.accountingUnsupported': "Analysis refused. Load case {case} includes {kind} {id}, whose forces and moments cannot be accounted for.",
+  'svc.clippedPressureMass': "Analysis refused. Case {case} uses regional pressure on shell #{id} as mass. Mesh the loaded area separately and assign uniform pressure to its cells.",
   'svc.accountingSurfaceProjection': "Analysis refused. The load region in case {case} projects edge-on or nearly edge-on to shell #{id}.",
   'svc.accountingArea': "Analysis refused. Plate {plate} has a different area or boundary in the solver. Specified area {entered}, assembled area {assembled}.",
   'svc.accountingSweep': "Analysis refused. Plate {plate} has a different curved-edge sweep in the solver. Specified area {entered}, assembled area {assembled}.",

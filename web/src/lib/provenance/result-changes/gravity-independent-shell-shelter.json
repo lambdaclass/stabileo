@@ -9,6 +9,13 @@
   "quantities": ["*", "solve.ok"],
   "requiresLoadRegeneration": true,
   "title": {
+    "ar": "اشتراط خلوص موجب للحماية بقشرة مستقلة",
+    "hi": "स्वतंत्र शेल से पूर्ण आवरण के लिए धनात्मक दूरी आवश्यक",
+    "id": "Syaratkan jarak bebas positif untuk naungan cangkang independen",
+    "it": "Richiedere un distacco positivo per la copertura da parte di un guscio indipendente",
+    "ja": "独立したシェルによる遮蔽に正の離隔を要求",
+    "ko": "독립 쉘의 완전한 차폐에 양의 이격 요구",
+    "ru": "Положительный зазор для полного укрытия независимой оболочкой",
     "en": "Require positive clearance for independent shell cover",
     "es": "Exigir separación positiva para la cobertura de láminas independientes",
     "pt": "Exigir folga positiva para a cobertura por cascas independentes",
@@ -19,6 +26,13 @@
     "zh": "独立壳单元遮蔽需要正净距"
   },
   "explanation": {
+    "ar": "أعد توليد أحمال الجاذبية والثلوج للبلاطات. لكي تحمي القشرة المستقلة الفتحة بالكامل، يجب أن تبقى فوقها في كامل منطقة التداخل. إذا أبلغ المولّد عن تعرّض جزئي، فعيّن أحمال السقف والأرضية صراحةً.",
+    "hi": "पैनलों के गुरुत्व और हिम भार दोबारा बनाएँ। पूर्ण आवरण के लिए अलग समर्थित शेल पूरे अतिव्यापन में बे से ऊपर रहना चाहिए। यदि कुछ हिस्सा खुला है, तो छत और तल के भार स्पष्ट रूप से निर्दिष्ट करें।",
+    "id": "Buat ulang beban gravitasi panel dan beban salju. Cangkang bertumpu independen harus berada di atas petak di seluruh area tumpang tindih agar menaunginya sepenuhnya. Jika paparan beragam, tetapkan beban atap dan lantai secara eksplisit.",
+    "it": "Rigenerare i carichi gravitazionali dei pannelli e i carichi da neve. Il guscio indipendente deve restare sopra la campata in tutta la sovrapposizione per proteggerla interamente. In caso di esposizione mista, assegnare esplicitamente i carichi di copertura e di solaio.",
+    "ja": "パネルの重力荷重と積雪荷重を再生成してください。完全な遮蔽には、独立支持されたシェルが重なり範囲全体で梁区画より上方にある必要があります。露出が混在すると表示された場合は、屋根荷重と床荷重を明示的に指定してください。",
+    "ko": "패널 중력하중과 적설하중을 다시 생성하세요. 독립 지지된 쉘이 구획을 완전히 덮으려면 중첩 영역 전체에서 구획보다 위에 있어야 합니다. 노출 상태가 혼재한다는 메시지가 나오면 지붕하중과 바닥하중을 명시적으로 지정하세요.",
+    "ru": "Сформируйте заново гравитационные и снеговые нагрузки панелей. Для полного укрытия независимо опёртая оболочка должна проходить выше ячейки во всей области перекрытия. При смешанной экспозиции задайте нагрузки крыши и перекрытия явно.",
     "en": "Regenerate panel gravity and snow loads. An independently supported shell must clear the bay throughout their overlap to shelter it fully. If the generator reports mixed exposure, assign the roof and floor loads explicitly.",
     "es": "Regenerá las cargas gravitatorias de paneles y de nieve. Una lámina con apoyos independientes debe quedar por encima del paño en toda la superposición para cubrirlo por completo. Si el generador indica exposición mixta, asigná explícitamente las cargas de techo y piso.",
     "pt": "Gere novamente as cargas gravitacionais dos painéis e as cargas de neve. Uma casca com apoios independentes deve estar acima do painel em toda a sobreposição para cobri-lo por completo. Se o gerador indicar exposição mista, atribua explicitamente as cargas da cobertura e do piso.",

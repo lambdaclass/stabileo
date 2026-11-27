@@ -4,6 +4,7 @@ const fr: Translations = {
   'svc.accountingMismatch': "Analyse refusée. Cas de charge {case}, {component}. Valeur saisie {entered}, valeur assemblée {assembled}.",
   'svc.accountingLineEnd': "Analyse refusée. Cas de charge {case}, extrémité {end} de la barre {member}. La charge redistribuée a été appliquée au nœud {actual}. Le nœud attendu est {expected}.",
   'svc.accountingUnsupported': "Analyse refusée. Les forces et les moments de {kind} {id} dans le cas de charge {case} ne peuvent pas être comptabilisés.",
+  'svc.clippedPressureMass': "Analyse refusée. Le cas {case} utilise comme masse une pression régionale sur la coque nº {id}. Maillez séparément la surface chargée et appliquez une pression uniforme à ses éléments.",
   'svc.accountingSurfaceProjection': "Analyse refusée. Dans le cas de charge {case}, la direction de projection de la zone de charge est parallèle ou presque parallèle à la coque nº {id}.",
   'svc.accountingArea': "Analyse refusée. La plaque {plate} a une aire ou un contour différent dans le solveur. Aire spécifiée {entered}, aire assemblée {assembled}.",
   'svc.accountingSweep': "Analyse refusée. L’arc du bord de la plaque {plate} suit un autre tracé dans le solveur. Aire spécifiée {entered}, aire assemblée {assembled}.",

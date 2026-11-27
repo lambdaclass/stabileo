@@ -4,6 +4,7 @@ const tr: Translations = {
   'svc.accountingMismatch': "Analiz reddedildi. Yük durumu {case}, {component}. Girilen {entered}, birleştirilen {assembled}.",
   'svc.accountingLineEnd': "Analiz reddedildi. Yük durumu {case}, {member} numaralı elemanın {end} ucu. Yeniden dağıtılan yük {actual} düğümüne uygulandı. Beklenen düğüm {expected}.",
   'svc.accountingUnsupported': "Analiz reddedildi. {case} yük durumunda {kind} {id} için kuvvet ve moment hesabı yapılamıyor.",
+  'svc.clippedPressureMass': "Analiz reddedildi. {case} yük durumu, #{id} kabuğundaki bölgesel basıncı kütle olarak kullanıyor. Yüklü alanı ayrı ağlayın ve hücrelerine düzgün basınç uygulayın.",
   'svc.accountingSurfaceProjection': "Analiz reddedildi. {case} yük durumunda yük bölgesinin izdüşüm yönü {id} numaralı kabuğa paralel veya neredeyse paraleldir.",
   'svc.accountingArea': "Analiz reddedildi. Çözücüde {plate} plağının alanı veya sınırı farklı. Belirtilen alan {entered}, birleştirilen alan {assembled}.",
   'svc.accountingSweep': "Analiz reddedildi. Çözücüde {plate} plağının eğri kenar yayı farklı. Belirtilen alan {entered}, birleştirilen alan {assembled}.",

@@ -126,7 +126,7 @@ export function spectralCaseResults(): SpectralCases | string {
   let modal: ModalResult3D;
   const warnings: string[] = [];
   try {
-    const dyn = dynamicInput();
+    const dyn = dynamicInput('massOnly');
     input = dyn.input;
     const r = modalUntilMass((n) => solveModal3D(input, dyn.densities, n) as never, 12, PARTICIPATION_TARGET, 200, dirs.length ? dirs : ['x', 'y']);
     if (typeof r.result === 'string') return errorText(r.result, t('spectralCase.noModes'));

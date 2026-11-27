@@ -2,6 +2,7 @@ import type { Translations } from '../types';
 const it: Translations = {
   'svc.accountingMismatch': "Analisi rifiutata. Caso di carico {case}, {component}. Valore inserito {entered}, valore assemblato {assembled}.",
   'svc.accountingUnsupported': "Analisi rifiutata. Non è possibile contabilizzare forze e momenti di {kind} {id} nel caso di carico {case}.",
+  'svc.clippedPressureMass': "Analisi rifiutata. Il caso {case} usa come massa una pressione regionale sul guscio #{id}. Discretizzare separatamente la zona caricata e applicare una pressione uniforme ai suoi elementi.",
   'svc.accountingSurfaceProjection': "Analisi rifiutata. Nel caso di carico {case}, la direzione di proiezione della regione di carico è parallela o quasi parallela all’elemento di guscio #{id}.",
   'svc.accountingArea': "Analisi rifiutata. La piastra {plate} ha un’area o un contorno diverso nel solutore. Area specificata {entered}, area assemblata {assembled}.",
   'svc.accountingSweep': "Analisi rifiutata. Il bordo curvo della piastra {plate} segue un arco diverso nel solutore. Area specificata {entered}, area assemblata {assembled}.",

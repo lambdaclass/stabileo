@@ -6,6 +6,13 @@
   "when": { "all": ["space3D", "wholeSlabLoadDefinitions"] },
   "quantities": ["solve.ok"],
   "title": {
+    "ar": "التحقق من عناصر البلاطة والقوى العقدية بعد التجميع",
+    "hi": "स्लैब के लक्षित तत्त्वों और संयोजित नोड बलों की जाँच",
+    "id": "Periksa elemen pelat tujuan dan gaya nodal hasil perakitan",
+    "it": "Verifica degli elementi di solaio caricati e delle forze nodali assemblate",
+    "ja": "組み立て後のスラブ荷重の対象要素と節点力を検証",
+    "ko": "조립된 슬래브 하중의 대상 요소와 절점력 검증",
+    "ru": "Проверка нагруженных элементов плиты и собранных узловых сил",
     "en": "Check assembled slab targets and nodal forces",
     "es": "Verificar las celdas de losa y las fuerzas nodales ensambladas",
     "pt": "Verificar as células de laje e as forças nodais montadas",
@@ -16,6 +23,13 @@
     "zh": "检查已组装的楼板单元和节点力"
   },
   "explanation": {
+    "ar": "يتوقف التحليل إذا وصل حمل البلاطة إلى عنصر شبكة آخر أو كانت القوى المنقولة إلى عقده غير صحيحة.",
+    "hi": "स्लैब भार गलत मेश तत्त्व पर पहुँचने या उसके नोडों पर गलत बल लगने पर विश्लेषण रुक जाता है।",
+    "id": "Analisis berhenti jika beban pelat mencapai elemen mesh yang salah atau menyalurkan gaya yang keliru ke simpulnya.",
+    "it": "L’analisi si arresta se il carico del solaio raggiunge la cella sbagliata o trasmette forze errate ai suoi nodi.",
+    "ja": "スラブ荷重が別の要素に伝達された場合や、その節点に誤った力が伝達された場合は解析を停止します。",
+    "ko": "슬래브 하중이 잘못된 메시 요소에 전달되거나 그 절점에 잘못된 힘이 전달되면 해석을 중단합니다.",
+    "ru": "Расчёт останавливается, если нагрузка плиты передана на другой элемент сетки или силы в его узлах неверны.",
     "en": "Analysis stops if a slab load reaches the wrong mesh cell or delivers the wrong forces to its nodes.",
     "es": "El análisis se detiene si una carga de losa llega a otra celda o aplica fuerzas incorrectas en sus nodos.",
     "pt": "A análise é interrompida se uma carga de laje for para outra célula ou aplicar forças incorretas aos nós.",

@@ -3,6 +3,7 @@ import type { Translations } from '../types';
 const ja: Translations = {
   'svc.accountingMismatch': "解析を拒否しました。荷重ケース {case}、成分 {component}。入力値 {entered}、組立値 {assembled}。",
   'svc.accountingUnsupported': "解析を拒否しました。荷重ケース {case} の {kind} {id} の力とモーメントを集計できません。",
+  'svc.clippedPressureMass': "解析を拒否しました。荷重ケース {case} では、シェル要素 #{id} の領域に作用する圧力を質量として使用しています。載荷領域を個別にメッシュ分割し、その要素に等分布圧力を設定してください。",
   'svc.accountingSurfaceProjection': "解析を拒否しました。荷重ケース {case} の荷重領域の投影方向がシェル要素 #{id} に平行、またはほぼ平行です。",
   'svc.accountingArea': "解析を拒否しました。ソルバー内のプレート {plate} の面積または境界が異なります。指定面積 {entered}、組立面積 {assembled}。",
   'svc.accountingSweep': "解析を拒否しました。ソルバー内のプレート {plate} の円弧境界の経路が異なります。指定面積 {entered}、組立面積 {assembled}。",

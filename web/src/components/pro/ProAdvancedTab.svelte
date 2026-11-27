@@ -167,8 +167,8 @@
    * One builder for modal, spectral, time history and harmonic, so the four cannot disagree
    * about how heavy the structure is.
    */
-  function buildDynamicInput(): { input: any; densities: Map<number, number> } {
-    const d = dynamicInput();
+  function buildDynamicInput(usage: 'massOnly' | 'excitation' = 'excitation'): { input: any; densities: Map<number, number> } {
+    const d = dynamicInput(usage);
     massReport = d.report;
     return { input: d.input, densities: d.densities };
   }
@@ -273,7 +273,7 @@
     solving = true;
     modalElapsed = null;
     try {
-      const { input, densities } = buildDynamicInput();
+      const { input, densities } = buildDynamicInput('massOnly');
       let res: any;
       const t0 = performance.now();
       modalConstrained = (input.constraints?.length ?? 0) > 0;
@@ -367,7 +367,7 @@
         solving = false;
         return;
       }
-      const { input, densities } = buildDynamicInput();
+      const { input, densities } = buildDynamicInput('massOnly');
       // The code's spectrum, or one of the project's own (`ProUserSpectra.svelte`), taken as written.
       const user = spectralSource === 'code' ? null : modelStore.model.dynamics?.spectra?.find((s) => s.id === Number(spectralSource)) ?? null;
       const cs = codeSpectrum;

@@ -34,7 +34,7 @@ export function planModalResult(plan: WindModalLoads, liveParticipation: number)
   const leftHand = uiStore.axisConvention3D === 'leftHand';
   let input;
   try {
-    input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, leftHand, { expandMemberOffsets: false });
+    input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, leftHand, { expandMemberOffsets: false, massOnly: true });
   } catch (error) {
     if (error instanceof PlateAnalysisError) return { error: error.message };
     throw error;

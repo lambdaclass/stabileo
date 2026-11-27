@@ -22,7 +22,7 @@ import type { MassSourceReport } from '../engine/dynamics/mass-source';
  * (its supports enter at the first stage, so every case's displacement would too), the
  * pushover's load factor and the influence line. `uncut`: no member cut for a load.
  */
-export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) {
+export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boolean; massOnly?: boolean } = {}) {
   // A jointed model would solve as rigid on the centerline: refused, as Solve's advanced paths do.
   if (modelStore.hasSlidingJoints()) throw new Error(t('advanced.slidingUnsupported'));
   if (modelStore.hasJoint3D()) throw new Error(t('advanced.jointsUnsupported'));
@@ -49,13 +49,14 @@ export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boo
 }
 
 /** The dynamic input with the project's mass source, its densities, and what was taken as mass. */
-export function dynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport } {
+export function dynamicInput(usage: 'massOnly' | 'excitation' = 'excitation'): { input: any; densities: Map<number, number>; report: MassSourceReport } {
+  const input = centerlineInput({ massOnly: usage === 'massOnly' });
   const md = {
     nodes: modelStore.nodes, elements: modelStore.elements, supports: modelStore.supports,
     loads: modelStore.loads, materials: modelStore.materials, sections: modelStore.sections,
     quads: modelStore.quads, plates: modelStore.plates, constraints: modelStore.constraints,
     connectors: modelStore.connectors,
   };
-  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, centerlineInput(), uiStore.axisConvention3D === 'leftHand');
+  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, input, uiStore.axisConvention3D === 'leftHand');
   return { input: ms.input, densities: densitiesFor(ms.input, ms.densities), report: ms.report };
 }

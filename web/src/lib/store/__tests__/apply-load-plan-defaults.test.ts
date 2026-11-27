@@ -252,10 +252,19 @@ it('applied gravity on independently supported decks reaches both bearings', asy
   expect(plan.outcome, JSON.stringify(plan.blockedKeys)).toBe('READY');
   expect(applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf })).toBeUndefined();
   const loadCase = modelStore.model.loadCases.find(entry => entry.type === 'D')!;
+  for (const other of modelStore.model.loadCases.filter(c => c.id !== loadCase.id)) {
+    expect(modelStore.updateLoadCaseFields(other.id, { solve: false })).toBe(true);
+  }
   const combination = modelStore.addCombination('Bearing reactions', [{ caseId: loadCase.id, factor: 1 }]);
+  const checkBearings = (reactions: { nodeId: number; fz: number }[]) => {
+    const force = (ids: number[]) => reactions.filter(row => ids.includes(row.nodeId)).reduce((sum, row) => sum + row.fz, 0);
+    expect(reactions).toHaveLength(8);
+    expect(force(lower)).toBeCloseTo(60, 8);
+    expect(force(upper)).toBeCloseTo(10 * Math.sqrt(45), 8);
+  };
   for (const result of [modelStore.solve3D(false, false, true), await modelStore.solve3DAsync(false, false, true)]) {
     if (!result || typeof result === 'string') throw new Error(String(result));
-    expect(result.reactions.length).toBe(8);
+    checkBearings(result.reactions);
   }
   expect(modelStore.singleSolveInput3D(false, false, true)).toBeTruthy();
   expect(modelStore.buildSolverInput3D()).toBeTruthy();
@@ -266,10 +275,7 @@ it('applied gravity on independently supported decks reaches both bearings', asy
       await modelStore.solveCombinations3DParallel(false, false, true),
     ]) {
       if (!bundle || typeof bundle === 'string') throw new Error(String(bundle));
-      const { reactions } = bundle.perCombo.get(combination)!;
-      const force = (ids: number[]) => reactions.filter(row => ids.includes(row.nodeId)).reduce((sum, row) => sum + row.fz, 0);
-      expect(force(lower)).toBeCloseTo(60, 8);
-      expect(force(upper)).toBeCloseTo(10 * Math.sqrt(45), 8);
+      checkBearings(bundle.perCombo.get(combination)!.reactions);
     }
   }
 });

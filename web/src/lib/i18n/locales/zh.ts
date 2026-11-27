@@ -4,6 +4,7 @@ const zh: Translations = {
   'svc.accountingMismatch': "分析已拒绝。荷载工况 {case}，分量 {component}。输入值 {entered}，组装值 {assembled}。",
   'svc.accountingLineEnd': "分析已拒绝。荷载工况 {case}，构件 {member} 的 {end} 端。重新分配的荷载施加到了节点 {actual}，应施加到节点 {expected}。",
   'svc.accountingUnsupported': "分析已拒绝。无法核算荷载工况 {case} 中 {kind} {id} 的力和力矩。",
+  'svc.clippedPressureMass': "分析已拒绝。荷载工况 {case} 将壳单元 #{id} 上的区域压力用作质量。请对受载区域单独划分网格，并对其单元施加均布压力。",
   'svc.accountingSurfaceProjection': "分析已拒绝。荷载工况 {case} 中，荷载区域的投影方向与壳单元 #{id} 平行或近乎平行。",
   'svc.accountingArea': "分析已拒绝。求解器中板 {plate} 的面积或边界不同。指定面积 {entered}，组装面积 {assembled}。",
   'svc.accountingSweep': "分析已拒绝。求解器中板 {plate} 的弧边走向不同。指定面积 {entered}，组装面积 {assembled}。",

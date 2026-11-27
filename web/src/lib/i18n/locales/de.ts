@@ -4,6 +4,7 @@ const de: Translations = {
   'svc.accountingMismatch': "Berechnung abgelehnt. Lastfall {case}, {component}. Eingegeben {entered}, assembliert {assembled}.",
   'svc.accountingLineEnd': "Berechnung abgelehnt. Lastfall {case}, Stab {member}, Ende {end}. Die umgelagerte Last wirkt am Knoten {actual}. Erwartet wurde Knoten {expected}.",
   'svc.accountingUnsupported': "Berechnung abgelehnt. Kräfte und Momente von {kind} {id} im Lastfall {case} können nicht bilanziert werden.",
+  'svc.clippedPressureMass': "Berechnung abgelehnt. Lastfall {case} verwendet regionalen Druck auf Schale #{id} als Masse. Vernetzen Sie die belastete Fläche separat und weisen Sie ihren Elementen gleichmäßigen Druck zu.",
   'svc.accountingSurfaceProjection': "Berechnung abgelehnt. Im Lastfall {case} verläuft die Projektionsrichtung des Lastbereichs parallel oder nahezu parallel zur Schale #{id}.",
   'svc.accountingArea': "Berechnung abgelehnt. Platte {plate} hat eine andere Fläche oder Begrenzung im Rechenmodell. Vorgegebene Fläche {entered}, assemblierte Fläche {assembled}.",
   'svc.accountingSweep': "Berechnung abgelehnt. Platte {plate} hat einen anderen Bogenverlauf im Rechenmodell. Vorgegebene Fläche {entered}, assemblierte Fläche {assembled}.",

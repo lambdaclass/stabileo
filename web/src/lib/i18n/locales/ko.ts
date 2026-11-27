@@ -3,6 +3,7 @@ import type { Translations } from '../types';
 const ko: Translations = {
   'svc.accountingMismatch': "해석을 거부했습니다. 하중 케이스 {case}, 성분 {component}. 입력값 {entered}, 조립값 {assembled}.",
   'svc.accountingUnsupported': "해석을 거부했습니다. 하중 케이스 {case}의 {kind} {id}에 대한 힘과 모멘트를 집계할 수 없습니다.",
+  'svc.clippedPressureMass': "해석을 거부했습니다. 하중 케이스 {case}에서 쉘 요소 #{id}의 일부 영역에 작용하는 압력을 질량으로 사용합니다. 하중 영역을 별도로 분할하고 각 요소에 균일 압력을 적용하세요.",
   'svc.accountingSurfaceProjection': "해석을 거부했습니다. 하중 케이스 {case}에서 하중 영역의 투영 방향이 쉘 요소 #{id}와 평행하거나 거의 평행합니다.",
   'svc.accountingArea': "해석을 거부했습니다. 솔버의 판 {plate} 면적 또는 경계가 다릅니다. 지정 면적 {entered}, 조립 면적 {assembled}.",
   'svc.accountingSweep': "해석을 거부했습니다. 솔버의 판 {plate} 곡선 모서리 경로가 다릅니다. 지정 면적 {entered}, 조립 면적 {assembled}.",

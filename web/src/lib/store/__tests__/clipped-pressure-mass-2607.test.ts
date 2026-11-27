@@ -8,7 +8,6 @@ import { historyStore, modelStore, uiStore } from '..';
 import { dynamicInput } from '../dynamic-input';
 import { deserializeProject, serializeProject } from '../file';
 
-const witness = process.env.STABILEO_REPLAY_2607 ? it : it.skip;
 const rectangle = (left: number, right: number): Vec3[] =>
   [[left, -1, 0], [right, -1, 0], [right, 5, 0], [left, 5, 0]];
 
@@ -34,7 +33,7 @@ function fixture(spec: ShellLoadSpec, kind: 'quad' | 'plate' = 'quad', wall = fa
 describe('regional pressure as shell mass #2607', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; });
 
-  witness.each([0, 2])('known wrong result: #2607 half-shell starting at x=%s retains its static centroid and blocks uniform mass', left => {
+  it.each([0, 2])('#2607 half-shell starting at x=%s retains its static centroid and blocks uniform mass', left => {
     const { id, dead, assembled, extracted } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(left, left + 2) } });
     const saved = serializeProject();
     modelStore.clear();
@@ -49,17 +48,37 @@ describe('regional pressure as shell mass #2607', () => {
     const label = '#' + dead.id + ' (' + dead.name + ')';
     expect.soft(extracted).toThrow(refusal(label));
     expect.soft(assembled).toThrow(refusal(label));
+    expect(() => dynamicInput('massOnly')).toThrow(refusal('#' + dead.id));
     expect(dynamicInput).toThrow(refusal('#' + dead.id));
   });
 
-  witness.each(['plate', 'quad'] as const)('known wrong result: #2607 refuses a pressure with an opening on a %s', kind => {
+  it.each(['plate', 'quad'] as const)('#2607 refuses a pressure with an opening on a %s', kind => {
     const { id, dead, assembled } = fixture({ q: 1, region: { normal: [0, 0, 1], points: rectangle(-1, 5), holes: [rectangle(2, 3)] } }, kind);
     expect(assembled).toThrow(tp('svc.clippedPressureMass', { case: '#' + dead.id + ' (' + dead.name + ')', id }));
   });
 
-  witness.each(['global', 'local', 'projected'] as const)('known wrong result: #2607 horizontal %s wall pressure contributes zero mass', frame => {
+  it.each(['global', 'local', 'projected'] as const)('#2607 horizontal %s wall pressure contributes zero mass', frame => {
     const { assembled, dead } = fixture({ q: 1, frame, dir: [1, 0, 0], region: { normal: [0, 0, 1], points: rectangle(-1, 1) } }, 'quad', true);
     expect(assembled().report.addedT.get(dead.id)).toBe(0);
+    expect(dynamicInput('massOnly').report.addedT.get(dead.id)).toBe(0);
+    expect(() => dynamicInput('excitation')).toThrow(tp('svc.accountingSurfaceProjection', {
+      case: '#' + dead.id + ' (' + dead.name + ')', id: 1,
+    }));
+  });
+
+  it('refuses a clipped sign-changing pressure even when its resultant vanishes', () => {
+    const { id, dead, assembled } = fixture({
+      q: 0, vary: { dir: [1, 0, 0], c1: 0, q1: -1, c2: 2, q2: 1 },
+      region: { normal: [0, 0, 1], points: rectangle(0, 2) },
+    });
+    expect(assembled).toThrow(tp('svc.clippedPressureMass', { case: '#' + dead.id + ' (' + dead.name + ')', id }));
+  });
+
+  it('weighs a fully enclosed shell in a concave oblique region', () => {
+    const region = { normal: [1, 0, 1] as Vec3,
+      points: [[1, -1, 2], [7, -1, 2], [7, 2, 2], [8, 2, 2], [8, 5, 2], [1, 5, 2]] as Vec3[] };
+    const { assembled, dead } = fixture({ q: 1, region });
+    expect(assembled().report.addedT.get(dead.id)).toBeCloseTo(16 / G, 10);
   });
 
   it.each([
