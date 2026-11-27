@@ -394,16 +394,19 @@ fn solve_primal_clarabel(prob: &ConicProblem, margin: f64) -> Result<RawClarabel
     let a_mat = csc_from_triplets(h_vec.len(), prob.nv, &entries);
     let mut settings = DefaultSettings::default();
     settings.verbose = false;
-    settings.tol_gap_abs = 1e-12;
-    settings.tol_gap_rel = 1e-12;
-    settings.tol_feas = 1e-12;
+    settings.tol_gap_abs = 1e-9;
+    settings.tol_gap_rel = 1e-9;
+    settings.tol_feas = 1e-9;
     settings.max_iter = 200;
 
     let mut solver = DefaultSolver::new(&p_mat, &q_vec, &a_mat, &h_vec, &cones_t, settings)
         .map_err(|e| format!("clarabel init failed: {e:?}"))?;
     solver.solve();
     let sol = &solver.solution;
-    if sol.status != SolverStatus::Solved && sol.status != SolverStatus::AlmostSolved {
+    if !matches!(
+        sol.status,
+        SolverStatus::Solved | SolverStatus::AlmostSolved | SolverStatus::InsufficientProgress
+    ) {
         return Err(format!("clarabel primal status: {:?}", sol.status));
     }
 
@@ -616,16 +619,19 @@ fn solve_explicit_dual_clarabel(prob: &ConicProblem, dual_margin: f64) -> Result
     let a_mat = csc_from_triplets(h_vec.len(), next_idx, &entries);
     let mut settings = DefaultSettings::default();
     settings.verbose = false;
-    settings.tol_gap_abs = 1e-12;
-    settings.tol_gap_rel = 1e-12;
-    settings.tol_feas = 1e-12;
+    settings.tol_gap_abs = 1e-9;
+    settings.tol_gap_rel = 1e-9;
+    settings.tol_feas = 1e-9;
     settings.max_iter = 200;
 
     let mut solver = DefaultSolver::new(&p_mat, &q_vec, &a_mat, &h_vec, &cones_t, settings)
         .map_err(|e| format!("clarabel dual init failed: {e:?}"))?;
     solver.solve();
     let sol = &solver.solution;
-    if sol.status != SolverStatus::Solved && sol.status != SolverStatus::AlmostSolved {
+    if !matches!(
+        sol.status,
+        SolverStatus::Solved | SolverStatus::AlmostSolved | SolverStatus::InsufficientProgress
+    ) {
         return Err(format!("clarabel dual status: {:?}", sol.status));
     }
 

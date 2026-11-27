@@ -70,11 +70,24 @@ Clarabel (`0.11.1`, pure Rust, WASM-clean) solves all benchmark SOCPs in **0.07�
 
 ---
 
+### Building-Scale & Fine-Mesh Scaling (Sparse Markowitz Exact Projection)
+
+Replacing dense Gauss–Jordan with two-stage sparse Markowitz + singleton peeling ([`src/exact.rs`](src/exact.rs)) cut `08c` (`eq = 230`) certification time **36×** (`1,167 ms → 32.6 ms`) and scales cleanly to 10-story 3D buildings (**8×** larger than Stabileo's 120-member cap in `plastic_3d.rs`):
+
+| Case | Structure | `nv / eq / cones` | Certified `[lo, up]` | Clarabel | Sparse Certify | Lean `certcheck` | Bundle |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `12` | 4-story `2×2×4` 3D building (**84 members**, `N–My–Mz`) | `757 / 468 / 168` | `[8.11798, 8.11804]` | `10.2 ms` | `27.2 ms` | `4 ms` | — |
+| `14` | 6-story `3×3×6` 3D building (**240 members**, `N–My–Mz`) | `2161 / 1296 / 480` | `[6.22706, 6.22737]` | `53.2 ms` | `95.3 ms` | `10 ms` | — |
+| `15` | 8-story `4×4×8` 3D building (**520 members**, bending) | `4681 / 2760 / 1040` | `[5.50196, 5.50196]` | `86.7 ms` | `192.5 ms` | `16 ms` | — |
+| `16` | 8-story `4×4×8` 3D building (**520 members**, `N–My–Mz`) | `4681 / 2760 / 1040` | `[5.26321, 5.26568]` | `288.0 ms` | `268.3 ms` | `21 ms` | `1.6 MB` |
+| `18` | 10-story `5×5×10` 3D building (**960 members**, `N–My–Mz`) | `8641 / 5040 / 1920` | `[4.81243, 4.81988]` | `1612.2 ms` | `783.2 ms` | `39 ms` | `3.0 MB` |
+| `17` | 2D RC deep beam (`8×4` cells = **128 triangles**) | `640 / 403 / 513` | `[-24.88153, -24.88097]` | `5.6 ms` | `48.7 ms` | `4 ms` | `379 KB` |
+
 ## Honest Limitations (What This Does *Not* Certify)
 
 - **Rigid–perfectly-plastic mechanics only:** No second-order ($P\text{–}\Delta$) buckling, no concrete ductility/rotation-capacity check, no bar anchorage/development length, and no serviceability (cracking/deflection) verification. In real RC design, lower-bound stress-field certificates must be paired with detailing, minimum-rebar, and ductility/anchorage checks.
 - **Discrete sections for frames:** In this prototype, frame yield is checked at member ends (exact for nodal loads, matching unloaded straight members). Distributed member loads require piecewise polynomial Bernstein envelopes as in `PlasticSound.lean`.
-- **Exact rational Gauss–Jordan scaling:** Dense exact `BigRational` projection is fast for $m_{\text{eq}} \le 250$ (`0.25 ms` for frames, `~0.7–1.1 s` for 64–72-triangle 2D continuum meshes), but building-scale meshes ($m_{\text{eq}} > 1000$) will need sparse rational/dyadic LU or block-diagonal equilibrium parameterizations.
+- **Large 2D continuum meshes:** Sparse Markowitz certifies 128-triangle 2D continuum meshes (`eq = 403`) in `48.7 ms` and 960-member 3D frames (`eq = 5,040`) in `783 ms`. Very dense 2D continuum meshes ($> 1000$ triangles) would benefit further from an Airy stress-function parameterization eliminating interior-edge equilibrium rows by construction.
 
 ---
 

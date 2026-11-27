@@ -17,3 +17,4 @@ import Certify.BundleParse
 import Certify.EndToEnd
 import Certify.ConicCheck
 import Certify.ConicSound
+import Certify.DualCore

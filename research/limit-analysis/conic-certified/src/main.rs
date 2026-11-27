@@ -214,5 +214,40 @@ fn main() -> Result<(), String> {
         q_to_f64(&s_arch_s.obj_lo),
     );
 
+    // 6. Building-Scale 3D Multi-Story Frame Scaling (84 -> 240 -> 520 members) & Fine 2D RC Mesh (128 -> 200 triangles)
+    println!("\n=== Building-Scale & Fine-Mesh Scaling (Sparse Markowitz Rational Certification) ===");
+
+    let bldg_4 = building_3d_collapse(2, 2, 4, 6, 5, 4, 1, 5, qi(120), Some(qi(1800)), qi(80), Some(qi(1200)), "bldg-3d-2x2x4-84m-nmymz");
+    run_case(out_dir, "12-bldg-3d-2x2x4-84m-nmymz", &bldg_4)?;
+
+    let bldg_6_bend = building_3d_collapse(3, 3, 6, 6, 5, 4, 1, 5, qi(180), None, qi(100), None, "bldg-3d-3x3x6-240m-bending");
+    let s_b6_bend = run_case(out_dir, "13-bldg-3d-3x3x6-240m-bend", &bldg_6_bend)?;
+    let bldg_6_nm = building_3d_collapse(3, 3, 6, 6, 5, 4, 1, 5, qi(180), Some(qi(2400)), qi(100), Some(qi(1500)), "bldg-3d-3x3x6-240m-nmymz");
+    let s_b6_nm = run_case(out_dir, "14-bldg-3d-3x3x6-240m-nmymz", &bldg_6_nm)?;
+    println!(
+        "  -> FINDING (6-story 240-member 3D Building): Bending-only λ={:.4} vs coupled N-My-Mz λ={:.4} -> {:.1}% UNCONSERVATIVE OVERESTIMATE",
+        q_to_f64(&s_b6_bend.obj_lo),
+        q_to_f64(&s_b6_nm.obj_up),
+        (q_to_f64(&s_b6_bend.obj_lo) / q_to_f64(&s_b6_nm.obj_up) - 1.0) * 100.0
+    );
+
+    let bldg_8_bend = building_3d_collapse(4, 4, 8, 6, 5, 4, 1, 15, qi(260), None, qi(120), None, "bldg-3d-4x4x8-520m-bending");
+    let s_b8_bend = run_case(out_dir, "15-bldg-3d-4x4x8-520m-bend", &bldg_8_bend)?;
+    let bldg_8_nm = building_3d_collapse(4, 4, 8, 6, 5, 4, 1, 15, qi(260), Some(qi(3200)), qi(120), Some(qi(1800)), "bldg-3d-4x4x8-520m-nmymz");
+    let s_b8_nm = run_case(out_dir, "16-bldg-3d-4x4x8-520m-nmymz", &bldg_8_nm)?;
+    write_tampered_cases(out_dir, "16-bldg-3d-4x4x8-520m-nmymz", &bldg_8_nm, &s_b8_nm)?;
+    println!(
+        "  -> FINDING (8-story 520-member 3D Building, realistic gravity): Bending-only λ={:.4} vs coupled N-My-Mz λ={:.4} -> {:.1}% UNCONSERVATIVE OVERESTIMATE",
+        q_to_f64(&s_b8_bend.obj_lo),
+        q_to_f64(&s_b8_nm.obj_up),
+        (q_to_f64(&s_b8_bend.obj_lo) / q_to_f64(&s_b8_nm.obj_up) - 1.0) * 100.0
+    );
+
+    let bldg_10_nm = building_3d_collapse(5, 5, 10, 6, 5, 4, 1, 12, qi(320), Some(qi(4500)), qi(140), Some(qi(2200)), "bldg-3d-5x5x10-960m-nmymz");
+    run_case(out_dir, "18-bldg-3d-5x5x10-960m-nmymz", &bldg_10_nm)?;
+
+    let (rc_8x4, _, _) = rc_deep_beam_min_rebar(8, 4, qi(6), qf(195, 10), qf(205, 10), "rc-deep-beam-8x4-128tri");
+    run_case(out_dir, "17-rc-deep-beam-8x4-128tri", &rc_8x4)?;
+
     Ok(())
 }

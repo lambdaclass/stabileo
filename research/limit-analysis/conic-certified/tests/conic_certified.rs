@@ -48,20 +48,46 @@ fn analytical_and_lean_certified_benchmarks() {
     assert!(q_to_f64(&s_mh.obj_lo) > q_to_f64(&s_mc.obj_up));
     assert!(q_to_f64(&s_mc.obj_lo) > q_to_f64(&s_ms.obj_up));
 
-    // 7. If compiled Lean certcheck binary is present, verify a live bundle and reject a tampered one.
+    // 7. Building-scale sparse Markowitz test: 6-story 240-member 3D building with coupled N-My-Mz.
+    let p_bldg = building_3d_collapse(
+        3,
+        3,
+        6,
+        6,
+        5,
+        4,
+        1,
+        15,
+        qi(180),
+        Some(qi(2400)),
+        qi(100),
+        Some(qi(1500)),
+        "test-bldg-240m",
+    );
+    let s_bldg = solve_and_certify(&p_bldg).expect("240-member 3D building");
+    assert!(q_to_f64(&s_bldg.obj_lo) > 0.0);
+    assert!((q_to_f64(&s_bldg.obj_up) - q_to_f64(&s_bldg.obj_lo)) / q_to_f64(&s_bldg.obj_up) < 1e-3);
+
+    // 8. If compiled Lean certcheck binary is present, verify live bundles (RC + 240-member 3D building)
+    // and reject tampered copies.
     let certcheck = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../verify/.lake/build/bin/certcheck");
     if certcheck.exists() {
         let tmp = std::env::temp_dir();
         let valid_path = tmp.join("conic_test_valid.json");
+        let valid_bldg = tmp.join("conic_test_bldg240.json");
         let bad_path = tmp.join("conic_test_tampered.json");
         std::fs::write(&valid_path, export_bundle_json(&p_rc, &s_rc).unwrap()).unwrap();
+        std::fs::write(&valid_bldg, export_bundle_json(&p_bldg, &s_bldg).unwrap()).unwrap();
         let mut tampered = s_rc.clone();
         tampered.obj_lo = &s_rc.obj_lo + qf(1, 100);
         std::fs::write(&bad_path, export_bundle_json(&p_rc, &tampered).unwrap()).unwrap();
 
-        let ok_status = Command::new(&certcheck).arg(&valid_path).status().unwrap();
-        assert_eq!(ok_status.code(), Some(0), "certcheck must accept valid bundle");
+        let ok_status = Command::new(&certcheck)
+            .args([&valid_path, &valid_bldg])
+            .status()
+            .unwrap();
+        assert_eq!(ok_status.code(), Some(0), "certcheck must accept valid bundles");
         let bad_status = Command::new(&certcheck).arg(&bad_path).status().unwrap();
         assert_eq!(bad_status.code(), Some(1), "certcheck must reject tampered bundle");
     }

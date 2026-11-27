@@ -142,6 +142,20 @@ theorems=(
 	Certify.Conic.primal_sound
 	Certify.Conic.dual_sound
 	Certify.Conic.check_sound
+	# unified axiomatic structural mechanics core
+	Certify.DualCore.virtual_work_iff_equilibrium
+	Certify.DualCore.rigid_motion_equilibrium_necessary
+	Certify.DualCore.stiffness_annihilates_rigid
+	Certify.DualCore.maxwell_calladine
+	Certify.DualCore.stiffness_isSymm
+	Certify.DualCore.betti_reciprocity
+	Certify.DualCore.min_potential_energy
+	Certify.DualCore.prager_synge_pythagoras
+	Certify.DualCore.prager_synge_hypercircle_center
+	Certify.DualCore.total_continuum_algebraic_bound
+	Certify.DualCore.limit_analysis_weak_duality
+	Certify.DualCore.melan_le_koiter
+	Certify.DualCore.buckling_segment_of_endpoints
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

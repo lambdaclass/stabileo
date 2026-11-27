@@ -752,3 +752,186 @@ pub fn masonry_arch_collapse(
 
     prob
 }
+
+/// Multi-story 3D frame building (`bx × by` bays, `stories` floors):
+/// compares bending-only biaxial ellipses against coupled 3D `(N/Np)^2 + (My/Mpy)^2 + (Mz/Mpz)^2 ≤ 1`.
+/// Gravity loads scale by tributary weight (interior 4, edge 2, corner 1) so ground-floor interior
+/// columns accumulate full multi-story axial compression; lateral wind/seismic forces scale linearly
+/// with story elevation `iz`.
+pub fn building_3d_collapse(
+    bx: usize,
+    by: usize,
+    stories: usize,
+    lx: i64,
+    ly: i64,
+    h: i64,
+    p_lat_base: i64,
+    p_grav_unit: i64,
+    mp_col: Q,
+    np_col: Option<Q>,
+    mp_beam: Q,
+    np_beam: Option<Q>,
+    label: &str,
+) -> ConicProblem {
+    let mut prob = ConicProblem::new(label);
+    let lam = prob.add_var();
+    prob.obj.push((lam, qi(1)));
+
+    let nx = bx + 1;
+    let ny = by + 1;
+    let nid = |ix: usize, iy: usize, iz: usize| -> usize { (iz * ny + iy) * nx + ix };
+
+    let mut coords = Vec::with_capacity(nx * ny * (stories + 1));
+    for iz in 0..=stories {
+        for iy in 0..ny {
+            for ix in 0..nx {
+                coords.push((ix as i64 * lx, iy as i64 * ly, iz as i64 * h));
+            }
+        }
+    }
+
+    // Segments: (node_a, node_b, kind: 0=col, 1=x-beam, 2=y-beam)
+    let mut segs: Vec<(usize, usize, u8)> = Vec::new();
+    for iz in 0..stories {
+        for iy in 0..ny {
+            for ix in 0..nx {
+                segs.push((nid(ix, iy, iz), nid(ix, iy, iz + 1), 0));
+            }
+        }
+    }
+    for iz in 1..=stories {
+        for iy in 0..ny {
+            for ix in 0..bx {
+                segs.push((nid(ix, iy, iz), nid(ix + 1, iy, iz), 1));
+            }
+        }
+        for iy in 0..by {
+            for ix in 0..nx {
+                segs.push((nid(ix, iy, iz), nid(ix, iy + 1, iz), 2));
+            }
+        }
+    }
+
+    let n_segs = segs.len();
+    let mut f = Vec::with_capacity(n_segs);
+    let mut ma = Vec::with_capacity(n_segs);
+    let mut mb = Vec::with_capacity(n_segs);
+    for _ in 0..n_segs {
+        f.push([prob.add_var(), prob.add_var(), prob.add_var()]);
+        ma.push([prob.add_var(), prob.add_var(), prob.add_var()]);
+        mb.push([prob.add_var(), prob.add_var(), prob.add_var()]);
+    }
+
+    // Per-node incident segment lists for O(M) assembly instead of O(N*M).
+    let n_nodes = coords.len();
+    let mut inc_start: Vec<Vec<usize>> = vec![Vec::new(); n_nodes];
+    let mut inc_end: Vec<Vec<usize>> = vec![Vec::new(); n_nodes];
+
+    for (e, &(a, b, _)) in segs.iter().enumerate() {
+        inc_start[a].push(e);
+        inc_end[b].push(e);
+
+        let dx = coords[b].0 - coords[a].0;
+        let dy = coords[b].1 - coords[a].1;
+        let dz = coords[b].2 - coords[a].2;
+
+        let mut tx = vec![(ma[e][0], qi(1)), (mb[e][0], qi(1))];
+        if dy != 0 {
+            tx.push((f[e][2], qi(-dy)));
+        }
+        if dz != 0 {
+            tx.push((f[e][1], qi(dz)));
+        }
+        prob.add_eq(tx, Q::zero());
+
+        let mut ty = vec![(ma[e][1], qi(1)), (mb[e][1], qi(1))];
+        if dz != 0 {
+            ty.push((f[e][0], qi(-dz)));
+        }
+        if dx != 0 {
+            ty.push((f[e][2], qi(dx)));
+        }
+        prob.add_eq(ty, Q::zero());
+
+        let mut tz = vec![(ma[e][2], qi(1)), (mb[e][2], qi(1))];
+        if dx != 0 {
+            tz.push((f[e][1], qi(-dx)));
+        }
+        if dy != 0 {
+            tz.push((f[e][0], qi(dy)));
+        }
+        prob.add_eq(tz, Q::zero());
+    }
+
+    // Equilibrium at every free floor node (iz >= 1).
+    for iz in 1..=stories {
+        for iy in 0..ny {
+            for ix in 0..nx {
+                let node = nid(ix, iy, iz);
+                let wx: i64 = if ix == 0 || ix == bx { 1 } else { 2 };
+                let wy: i64 = if iy == 0 || iy == by { 1 } else { 2 };
+                let trib = wx * wy;
+                let pz = -p_grav_unit * trib;
+                let px = if ix == 0 { p_lat_base * (iz as i64) * wy } else { 0 };
+                let py = if iy == 0 { p_lat_base * (iz as i64) * wx } else { 0 };
+
+                for axis in 0..3 {
+                    let mut tf = Vec::new();
+                    let mut tm = Vec::new();
+                    for &e in &inc_start[node] {
+                        tf.push((f[e][axis], qi(1)));
+                        tm.push((ma[e][axis], qi(1)));
+                    }
+                    for &e in &inc_end[node] {
+                        tf.push((f[e][axis], qi(-1)));
+                        tm.push((mb[e][axis], qi(1)));
+                    }
+                    let load = match axis {
+                        0 => px,
+                        1 => py,
+                        _ => pz,
+                    };
+                    if load != 0 {
+                        tf.push((lam, qi(-load)));
+                    }
+                    prob.add_eq(tf, Q::zero());
+                    prob.add_eq(tm, Q::zero());
+                }
+            }
+        }
+    }
+
+    let inv_mp_col = mp_col.recip();
+    let inv_mp_beam = mp_beam.recip();
+    let inv_np_col = np_col.as_ref().map(|v| v.recip());
+    let inv_np_beam = np_beam.as_ref().map(|v| v.recip());
+
+    for (e, &(_, _, kind)) in segs.iter().enumerate() {
+        let (ax_i, b1_i, b2_i, inv_mp, inv_np) = match kind {
+            0 => (2, 0, 1, &inv_mp_col, inv_np_col.as_ref()),
+            1 => (0, 1, 2, &inv_mp_beam, inv_np_beam.as_ref()),
+            _ => (1, 0, 2, &inv_mp_beam, inv_np_beam.as_ref()),
+        };
+        for m_end in [ma[e], mb[e]] {
+            let mut body = vec![
+                Aff {
+                    terms: vec![(m_end[b1_i], inv_mp.clone())],
+                    constant: Q::zero(),
+                },
+                Aff {
+                    terms: vec![(m_end[b2_i], inv_mp.clone())],
+                    constant: Q::zero(),
+                },
+            ];
+            if let Some(inv_n) = inv_np {
+                body.push(Aff {
+                    terms: vec![(f[e][ax_i], inv_n.clone())],
+                    constant: Q::zero(),
+                });
+            }
+            prob.add_soc(vec![], qi(1), qi(1), body);
+        }
+    }
+
+    prob
+}
