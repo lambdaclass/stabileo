@@ -40,3 +40,5 @@ Current documents:
   CHOLMOD + NVIDIA GPU feasibility research for Dedaliano: architecture fit, realistic speed expectations, remote-server implications, and benchmark plan.
 - [lean_formal_verification.md](lean_formal_verification.md)
   Lean formal-verification research plan for the solver core, with ROI-ranked proof targets, theorem ladder, and phased implementation strategy.
+- [axiomatic_structural_mechanics_roadmap.md](axiomatic_structural_mechanics_roadmap.md)
+  Research roadmap (2026-11-27) evaluating axiomatic unification and Lean 4 formalization for civil/structural engineering: forced mechanics vs. empirical material/code boundaries, minimal virtual-work/convexity core, and utility-ranked tracks (certified SOCP limit analysis & stress-field design, Prager–Synge continuum error bounds, Lean-derived beam ODE mechanics, and a time-boxed 4-page unified Lean paper wired to Stabileo).
