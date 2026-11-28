@@ -5,7 +5,7 @@
 //   - syncNodes(), syncElements(), syncSupports(), syncLoads(), syncSelection()
 
 import { userVecParts } from '../axes/user-names';
-import { meshHidden, meshOnlyNodes, syncShellMembers } from './shell-members';
+import { shellContourActive, meshHidden, meshOnlyNodes, syncShellMembers } from './shell-members';
 import { shellLoadExtent, shellLoadSamples } from '../engine/shell-load-integration';
 import { distributedGlobalEnds } from '../engine/member-loads';
 import { pointGlobal } from '../engine/member-point-loads';
@@ -681,16 +681,6 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     disposeObject(group);
     ctx.shellGroups.delete(key);
   }
-}
-
-/** True when a shell result contour owns the shell face colours (so selection
- *  highlight must not repaint faces). */
-function shellContourActive(): boolean {
-  if (resultsStore.screen.diagram !== 'colorMap') return false;
-  const k = resultsStore.colorMapKind;
-  if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-  const r = resultsStore.screen.results3D;
-  return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
 }
 
 /** Tint selected shell groups (key = "p{id}"/"q{id}"), restore the rest.

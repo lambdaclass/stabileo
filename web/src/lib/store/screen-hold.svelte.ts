@@ -16,6 +16,7 @@ export interface ScreenView {
   fullEnvelope: FullEnvelope | null;
   fullEnvelope3D: FullEnvelope3D | null;
   showReactions: boolean;
+  overlayResults: AnalysisResults | null;
   overlayResults3D: AnalysisResults3D | null;
   overlayLabel: string;
   modeDisplacements: Displacement3D[] | null;
@@ -63,6 +64,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
     get envelopeActive() { const h = shown(); return h ? h.envelopeActive : live.envelopeActive; },
     get fullEnvelope() { const h = shown(); return h ? h.fullEnvelope : live.fullEnvelope; },
     get fullEnvelope3D() { const h = shown(); return h ? h.fullEnvelope3D : live.fullEnvelope3D; },
+    get overlayResults() { return (shown() ?? live).overlayResults; },
     get overlayResults3D() { return (shown() ?? live).overlayResults3D; },
     get overlayLabel() { return (shown() ?? live).overlayLabel; },
     get planarMode() { return (shown() ?? live).planarMode; },

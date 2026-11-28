@@ -149,7 +149,15 @@
 
   const elementLoads = $derived.by(() => {
     const out: Array<{ arrows: Array<{ d: string; head: string }>; line: string; label: string; lx: number; ly: number; span: number }> = [];
-    for (const l of model.distributedLoads ?? []) {
+    const totals = new Map<number, { element: number; qI: number; qJ: number }>();
+    for (const load of model.distributedLoads ?? []) {
+      const sum = totals.get(load.element) ?? { element: load.element, qI: 0, qJ: 0 };
+      sum.qI += load.qI;
+      sum.qJ += load.qJ ?? load.qI;
+      totals.set(load.element, sum);
+    }
+    for (const l of totals.values()) {
+      if (l.qI === 0 && l.qJ === 0) continue;
       if (!bar.elements.some((e) => e.index === l.element)) continue;
       const [ni, nj] = model.elements[l.element]!;
       const a = model.nodes[ni]!, b = model.nodes[nj]!;

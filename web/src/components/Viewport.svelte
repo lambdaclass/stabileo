@@ -320,7 +320,7 @@
     invalidate();
   });
   $effect(() => { resultsStore.influenceLine; influenceTool.envelope; invalidate(); });
-  $effect(() => { resultsStore.overlayResults; resultsStore.overlayLabel; invalidate(); });
+  $effect(() => { resultsStore.screen.overlayResults; resultsStore.screen.overlayLabel; invalidate(); });
   $effect(() => { resultsStore.movingLoadEnvelope; resultsStore.activeMovingLoadPosition; resultsStore.movingLoadShowEnvelope; invalidate(); });
   $effect(() => { resultsStore.modalResult; resultsStore.activeModeIndex; invalidate(); });
   $effect(() => { resultsStore.bucklingResult; resultsStore.activeBucklingMode; invalidate(); });
@@ -1418,14 +1418,14 @@
         } else {
           try {
             // Normal mode: overlay + main diagram
-            if (resultsStore.overlayResults && !exportFrame) {
+            if (resultsStore.screen.overlayResults && !exportFrame) {
               // Compute shared globalMax so both diagrams use the same scale
               const sharedMax = Math.max(
                 computeDiagramGlobalMax(shown, dkind),
-                computeDiagramGlobalMax(resultsStore.overlayResults, dkind),
+                computeDiagramGlobalMax(resultsStore.screen.overlayResults, dkind),
               );
               const overlayColors = { fill: 'rgba(255, 165, 0, 0.12)', stroke: 'rgba(255, 165, 0, 0.5)', text: 'rgba(255, 165, 0, 0.6)' };
-              drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              drawDiagrams(resultsStore.screen.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
               drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound, ...painted }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
             } else {
               // The certified ± beside the max label on screen only; a figure export stays as it was.
@@ -1468,13 +1468,13 @@
       if (resultsStore.showConstraintForces && !exportFrame) drawConstraintForces();
 
       // Overlay label
-      if (!exportFrame && resultsStore.overlayResults && resultsStore.overlayLabel) {
+      if (!exportFrame && resultsStore.screen.overlayResults && resultsStore.screen.overlayLabel) {
         const dt = dtNow();
         if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
           ctx.fillStyle = 'rgba(255, 165, 0, 0.7)';
           ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillText(t('viewport.overlay').replace('{label}', resultsStore.overlayLabel), 10, height - 15);
+          ctx.fillText(t('viewport.overlay').replace('{label}', resultsStore.screen.overlayLabel), 10, height - 15);
           ctx.textAlign = 'left';
         }
       }

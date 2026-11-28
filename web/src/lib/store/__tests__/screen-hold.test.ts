@@ -246,22 +246,26 @@ it('known wrong result: #1927 — a held spatial diagram retains its comparison 
 it.each(['modeShape', 'bucklingMode'] as const)('known wrong result: #1927 — a held %s keeps the selected displacement field', dt => {
   solvedCantilever3D();
   const r = resultsStore.results3D!;
-  const modes = [{ modeNumber: 1, frequency: 1, loadFactor: 1, displacements: r.displacements }];
+  const modes = [1, 2].map(n => ({ modeNumber: n, frequency: n, loadFactor: n, displacements: r.displacements.map(d => ({ ...d, ux: n * d.nodeId })) }));
   if (dt === 'modeShape') resultsStore.setModalResult3D({ modes } as never);
   else resultsStore.setBucklingResult3D({ modes } as never);
+  if (dt === 'modeShape') resultsStore.activeModeIndex = 1;
+  else resultsStore.activeBucklingMode = 1;
   editE(2);
   expect(resultsStore.screen.diagram).toBe(dt);
-  expect(resultsStore.screen.modeDisplacements).toEqual(modes[0]!.displacements);
+  expect(resultsStore.screen.modeDisplacements).toEqual(modes[1]!.displacements);
 });
 
 it.each(['modeShape', 'bucklingMode'] as const)('known wrong result: #1927 — a plane %s keeps its selected mode while held', async diagram => {
   const result = await solvedPortal();
-  const modes = [{ displacements: result.displacements }];
+  const modes = [1, 2].map(n => ({ displacements: result.displacements.map(d => ({ ...d, ux: n * d.nodeId })) }));
   if (diagram === 'modeShape') resultsStore.setModalResult({ modes } as never);
   else resultsStore.setBucklingResult({ modes } as never);
+  if (diagram === 'modeShape') resultsStore.activeModeIndex = 1;
+  else resultsStore.activeBucklingMode = 1;
   editE(2);
   expect(resultsStore.screen.diagram).toBe(diagram);
-  expect(resultsStore.screen.planarMode?.displacements).toEqual(result.displacements);
+  expect(resultsStore.screen.planarMode?.displacements).toEqual(modes[1]!.displacements);
 });
 
 it('known wrong result: #1927 — the held free body keeps the loads and supports of its reactions', async () => {
@@ -296,7 +300,7 @@ it('known wrong result: #1927 — review keeps member labels and point probes on
   expect(viewport).not.toMatch(/resultsStore\.get(?:ElementForces|Reaction|Displacement)\(/);
 });
 
-it.skip('known wrong result: #1927 — a held planar comparison retains both forces and label', async () => {
+it('known wrong result: #1927 — a held planar comparison retains both forces and label', async () => {
   const primary = await solvedPortal();
   const comparison = { ...primary, elementForces: primary.elementForces.slice(1) };
   resultsStore.setOverlay(comparison, 'reference load');
@@ -308,7 +312,7 @@ it.skip('known wrong result: #1927 — a held planar comparison retains both for
   expect(resultsStore.screen.overlayLabel).toBe('reference load');
 });
 
-it.skip('known wrong result: #1927 — a renewed planar free body displays its new loads and reactions', async () => {
+it('known wrong result: #1927 — a renewed planar free body displays its new loads and reactions', async () => {
   const previous = await solvedPortal();
   const removed = displayedLoads2D()[0]!.data.id;
   resultsStore.diagramType = 'despiece';
@@ -321,7 +325,7 @@ it.skip('known wrong result: #1927 — a renewed planar free body displays its n
   expect(resultsStore.screen.results?.reactions).not.toEqual(previous.reactions);
 });
 
-it.skip.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell %s invalidates a held field', kind => {
+it.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell %s invalidates a held field', kind => {
   solvedCantilever3D();
   const result = resultsStore.results3D!;
   const nodes = [0, 1, 2, 3].map((x) => modelStore.addNode(x + 5, x % 2, 0)) as [number, number, number, number];
@@ -335,7 +339,7 @@ it.skip.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell
   expect(resultsStore.screen.held).toBe(false);
 });
 
-it.skip.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong result: #1927 — an empty %s contour honors the mesh switch', async kind => {
+it.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong result: #1927 — an empty %s contour honors the mesh switch', async kind => {
   const { meshHidden } = await import('../../viewport3d/shell-members');
   const { viewState } = await import('../view-state.svelte');
   solvedCantilever3D();

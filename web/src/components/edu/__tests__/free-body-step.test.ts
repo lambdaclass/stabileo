@@ -261,12 +261,12 @@ it.each([NaN, Infinity, -Infinity])('known wrong result: #1927 — review withho
   expect(html).not.toContain('verif-incorrect');
 });
 
-it.skip.each([-5, 5])('known wrong result: #1927 — superposed loads with second intensity %s draw their resultant', async qI => {
+it.each([-5, 5])('known wrong result: #1927 — superposed loads with second intensity %s draw their resultant', async qI => {
   const model: ModelSpec = { nodes: [[0, 0], [2, 0]], elements: [[0, 1]], supports: [],
     distributedLoads: [{ element: 0, qI: -5 }, { element: 0, qI }] };
   const { render } = await import('svelte/server');
   const { default: Drawing } = await import('../FreeBodyStep.svelte');
-  const html = render(Drawing, { props: { model, bars: freeBodyBars(model), answers: {}, truth: null,
+  const html = render(Drawing, { props: { model, bars: [{ nodes: [0, 1], elements: [{ index: 0, forward: true }] }], answers: {}, truth: null,
     verif: {}, revealed: {}, exam: true, complete: false, canReveal: false } }).body;
   expect(html.includes('kN/m')).toBe(qI === -5);
   if (qI === -5) expect(html).toContain('-10 kN/m');

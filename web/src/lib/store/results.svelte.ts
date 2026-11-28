@@ -429,6 +429,7 @@ function createResultsStore() {
   const screen = createScreenHold({
     get results() { return api.results; },
     get results3D() { return api.results3D; },
+    get overlayResults(): AnalysisResults | null { return api.overlayResults; },
     get overlayResults3D(): AnalysisResults3D | null { return api.overlayResults3D; },
     get overlayLabel() { return overlayLabel; },
     get planeLoadView() { return planeLoadView(api.results); },
@@ -1168,7 +1169,7 @@ function createResultsStore() {
       if (!v) return;
       const valid: DiagramType[] = is3D
         ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
-        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
+        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
       if (valid.includes(v.diagram) || (v.diagram === 'none' && v.reactions)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       const cases = is3D ? perCase3D : perCase;
       const combos = is3D ? perCombo3D : perCombo;
