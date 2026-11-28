@@ -65,10 +65,10 @@ describe('the snow codes read the panel at the roof slope', () => {
     for (const r of ratios) expect(r).toBeCloseTo(ratios[0]!, 9);
     return ratios[0]!;
   };
-  it.skip.each([
+  it.each([
     ['us', { 'asce7-22-snow': { pg: 1 } }],
     ['eurocode', { 'en1991-1-3': { sk: 1, roof: 'monopitch' } }],
-    ['uk', { 'en1991-1-3-uk': { sk: 1, roof: 'monopitch' } }],
+    ['uk', { 'en1991-1-3-uk': { zone: 1, altitude: 100, roof: 'monopitch' } }],
     ['turkey', { 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } }],
   ] as const)('known wrong result: #2670 %s refuses a partial pitched surface over a snow panel', (family, inputs) => {
     const model = mesh([[[1, 0, 3], [2, 0, 3], [2, 1, 3], [1, 1, 3]], [[0, 0.25, 4], [10, 0.25, 5]]]);

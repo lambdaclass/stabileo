@@ -1,3 +1,4 @@
+import { EngineMessageError, msg } from '../../codes/message';
 import { physicalRoofRuns, snowCoordinate, samePhysicalPoint, collinearSnowMembers, connectedSnowMembers } from './physical-roof-geometry';
 export { snowCoordinate } from './physical-roof-geometry';
 import { roofMembers, type WindModel } from './wind-cases';
@@ -14,8 +15,8 @@ export function onSnowRoof(layout: GravityLayout, piece: { elementId: number; ro
   return only.has(piece.elementId) && (piece.roof || !layout.roof.has(piece.elementId));
 }
 
-export class SnowRoofPlaneRefusal extends Error {
-  constructor() { super('snow.refused.roofPlane'); }
+export class SnowRoofPlaneRefusal extends EngineMessageError {
+  constructor() { super(msg('snow.refused.roofPlane')); }
 }
 export function boundedSnowIntensity(qI: number, centre: number, qJ: number, referenceScale = 0) {
   const scale = Math.max(referenceScale, Math.abs(qI), Math.abs(qJ), Math.abs(centre));

@@ -1,5 +1,5 @@
 import { roofMembers, type WindModel } from './wind-cases';
-import { onSnowRoof, roofSurfaceModel, SNOW_INTENSITY_RELATIVE_ERROR, SnowRoofPlaneRefusal, type SnowPlane, type RoofGeometry } from './snow-roof-surfaces';
+import { onSnowRoof, roofSurfaceModel, SNOW_INTENSITY_RELATIVE_ERROR, type SnowPlane, type RoofGeometry } from './snow-roof-surfaces';
 import type { GravityLayout, GravityModel } from './plan-gravity';
 import { driftAndSlidingLoads, snowDriftRefusal, STEP_DRIFT_REFUSAL } from './snow-drift-loads';
 import { layoutSpans, layoutUnits, partialSnowPatterns } from './plan-spans';
@@ -44,7 +44,7 @@ export function surfaceSlopes(model: WindModel): Map<number, number> {
 /**
  * The slope every code-family snow plan reads its shape factor at: a member the slope of the roof
  * plane it carries (its own where it carries none), a panel the slope of the roof plane over its
- * centre, flat where none is over it or the planes over it are ambiguous.
+ * centre, flat where none is over it.
  */
 export function snowSlopes(model: WindModel, layout?: GravityLayout): {
   member: (id: number) => number; panel: (index: number) => number;
@@ -62,10 +62,7 @@ export function snowSlopes(model: WindModel, layout?: GravityLayout): {
   const panel = (index: number) => {
     let deg = cache.get(index);
     if (deg !== undefined) return deg;
-    deg = 0;
-    if (layout?.panels[index]) {
-      try { deg = surfaces.panel(index, layout).slope; } catch (error) { if (!(error instanceof SnowRoofPlaneRefusal)) throw error; }
-    }
+    deg = layout?.panels[index] ? surfaces.panel(index, layout).slope : 0;
     cache.set(index, deg);
     return deg;
   };
