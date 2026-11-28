@@ -275,6 +275,19 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     assert (request(:post, "/", body(%{"exercise" => exercise}), token) |> json_body(201))["data"]["exercise"] == exercise
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "refuses missing support arrays and out-of-model references in authored actions", %{token: token} do
+    spec = %{"id" => "a", "title" => "Beam", "difficulty" => "easy", "category" => "statics"}
+    model = %{"nodes" => [[0, 0], [2, 0]], "elements" => [[0, 1]]}
+
+    for invalid <- [model, Map.put(model, "supports", [%{"node" => 2, "type" => "fixed"}]),
+          Map.merge(model, %{"supports" => [], "nodalLoads" => [%{"node" => -1, "fy" => 1}]}),
+          Map.merge(model, %{"supports" => [], "distributedLoads" => [%{"element" => 1, "qI" => 1}]})] do
+      envelope = %{"stabileoExercise" => 1, "exercise" => Map.put(spec, "model", invalid)}
+      assert (request(:post, "/", body(%{"exercise" => envelope}), token) |> json_body(422))["details"]["exercise"]
+    end
+  end
+
   test "422 with the failing field", %{token: token} do
     body =
       request(:post, "/", body(%{"title" => " ", "closes_at" => nil}), token) |> json_body(422)
