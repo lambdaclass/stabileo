@@ -201,7 +201,7 @@ it('known wrong result: #1927 — an ineffective rigid reference withholds the m
   } finally { reference.mockRestore(); elastic.mockRestore(); }
 });
 
-it.skip('known wrong result: #1927 — unloading a span hinge restores the original member before the next increment', async () => {
+it('known wrong result: #1927 — unloading a span hinge restores the original member before the next increment', async () => {
   historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
   await modelStore.loadExample('simply-supported');
   const input = modelStore.buildSolverInput(false)!;
