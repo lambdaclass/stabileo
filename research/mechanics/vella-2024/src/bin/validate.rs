@@ -82,6 +82,11 @@ fn check_phase_sweep(sweep: &RatePoint, name: &str) -> Result<(), String> {
     check_rate_point(p)
 }
 
+fn check_sensitivity(x: &snap_symmetry_vella_2024::study::Sensitivity) -> Result<(), String> {
+    finite(&[x.value, x.amplification, x.envelope, x.t_snap, x.mu_snap], &format!("sensitivity {} = {} at {}", x.parameter, x.value, x.rate))?;
+    Ok(())
+}
+
 /// Every run the checks reduce over is present, snapped (its jump metrics are finite) and
 /// finite before anything is reduced.
 fn complete(s: &Study) -> Result<(), String> {
@@ -118,7 +123,7 @@ fn complete(s: &Study) -> Result<(), String> {
                 return Err(format!("sensitivity {parameter} at {rate}: expected each of {values:?} once"));
             }
             for x in rows {
-                finite(&[x.value, x.amplification, x.envelope, x.t_snap, x.mu_snap], &format!("sensitivity {parameter} = {} at {rate}", x.value))?;
+                check_sensitivity(x)?;
             }
         }
     }
@@ -448,6 +453,27 @@ mod tests {
     use snap_symmetry_vella_2024::study::richardson;
 
     #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_sensitivity_gains_are_bounded_by_the_phase_envelope() {
+        use snap_symmetry_vella_2024::study::Sensitivity;
+        for (gain, valid) in [(-f64::EPSILON, false), (0.0, true), (1.0, true), (1.0 + f64::EPSILON, false)] {
+            let row = Sensitivity { parameter: "hht".into(), value: -0.1, rate: 0.03, amplification: gain,
+                truncated: false, envelope: 1.0, t_snap: 1.0, mu_snap: 0.0 };
+            assert_eq!(check_sensitivity(&row).is_ok(), valid);
+        }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_common_mesh_drift_cannot_mask_an_edited_order() {
+        let fresh = study_of([9.0, 5.0, 4.0]);
+        let mut stored = study_of([9.0 + 1e-7, 5.0 + 1e-7, 4.0 + 1e-7]);
+        assert!(stale(&fresh, &stored).is_empty());
+        stored["omega"]["order"] = json!(2.0 + 1e-8);
+        assert!(!stale(&fresh, &stored).is_empty());
+    }
+
+    #[test]
     fn published_time_unit_matches_the_prescribed_solver_scale() {
         let evidence: Value = serde_json::from_str(include_str!("../../reference-results/study.json")).unwrap();
         let units = &evidence["units"];
@@ -532,12 +558,42 @@ mod tests {
         let pair = |x| json!({"omega2_symmetric": x, "omega2_antisymmetric": -195.0});
         assert!(!stale(&pair(-0.00008), &pair(0.00008)).is_empty());
     }
+    fn figure_samples() -> Figure2a {
+        use snap_symmetry_vella_2024::dynamics::Trace;
+        let period = SIMULATIONS.t_osc();
+        let rate = 0.0018 * SIMULATIONS.rate_factor(PAPER_ALPHA);
+        let t = vec![-1.0, 0.0, 1.0];
+        let time_s: Vec<_> = t.iter().map(|v| v * period).collect();
+        let travel: Vec<_> = time_s.iter().map(|v| v * 1.8).collect();
+        let mu: Vec<_> = t.iter().map(|v| -v * rate).collect();
+        Figure2a { truncated: false, rate_m_s: 0.0018, rate, mu_star: 0.0, paper_mu: mu.clone(), nominal_mu: mu.clone(),
+            paper_axis_mm: travel.clone(), travel_mm: travel, time_s, amplification: 1.0,
+            trace: Trace { t, mu, height: vec![-1.0, -0.5, 0.5], theta_min: vec![0.0; 3], theta_max: vec![0.0; 3], end_shortening: vec![0.0; 3] } }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_figure_requires_the_snap_and_physical_units() {
+        for mutation in ["missing jump", "missing angles", "nonfinite", "clock", "rate"] {
+            let mut f = figure_samples();
+            match mutation {
+                "missing jump" => {
+                    for channel in [&mut f.trace.t, &mut f.trace.mu, &mut f.trace.theta_min, &mut f.trace.theta_max,
+                        &mut f.trace.height, &mut f.trace.end_shortening, &mut f.time_s, &mut f.paper_mu, &mut f.nominal_mu,
+                        &mut f.paper_axis_mm, &mut f.travel_mm] { channel.pop(); }
+                }
+                "missing angles" => f.trace.theta_max.clear(),
+                "nonfinite" => f.trace.height[2] = f64::NAN,
+                "clock" => f.time_s[2] *= 2.0,
+                _ => f.rate *= 2.0,
+            }
+            assert!(figure_2a_rate(&[f]).is_err(), "{mutation}");
+        }
+    }
+
     #[test]
     fn review_incomplete_evidence_cannot_pass_reductions() {
-        use snap_symmetry_vella_2024::dynamics::Trace;
-        let valid = Figure2a { truncated: false, rate_m_s: 0.0018, rate: 1.0, mu_star: 0.0, paper_mu: vec![1.0, 0.0], nominal_mu: vec![1.0, 0.0], paper_axis_mm: vec![-1.8, 0.0],
-            time_s: vec![-1.0, 0.0], travel_mm: vec![-1.8, 0.0],
-            trace: Trace { t: vec![-1.0, 0.0], mu: vec![0.0018 / (PAPER_ALPHA.powi(2) * SIMULATIONS.length), 0.0], ..Trace::default() }, amplification: 1.0 };
+        let valid = figure_samples();
         assert!(figure_2a_rate(std::slice::from_ref(&valid)).unwrap() < 1e-14);
         let mut stationary = valid.clone();
         stationary.trace.mu.fill(0.0);

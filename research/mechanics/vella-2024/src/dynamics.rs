@@ -795,6 +795,41 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_initial_free_moments_balance_at_the_seeded_translations() {
+        let (s, eq) = start();
+        for one_end in [false, true] {
+            for imperfection in [0.0, 0.05] {
+                let settings = Settings { imperfection, one_end, ..s };
+                let mut it = integrator(&settings, &eq, Profile { speed: 0.0, ramp: 0.0, stop: f64::INFINITY }).unwrap();
+                let mut force = vec![0.0; it.q.len()];
+                it.assembler.assemble(&it.q, &mut force, |_, _, _| {});
+                for i in 1..s.n {
+                    let moment = force[i * DOFS + 2];
+                    assert!(moment.abs() < 1e-10, "moment at {i}: {moment}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_fold_origin_is_independent_of_the_recorded_tail() {
+        let (base, eq) = start();
+        for one_end in [false, true] {
+            let s = Settings { ramp: 10.0, after: 20.0, rate: 0.05, one_end, ..base };
+            let long = simulate(&s, &eq, 0.25, 0.26, &mut |_| false).unwrap();
+            let end = long.frames.iter().find(|f| Some(f.t) == long.outcome.t_end).unwrap();
+            let fold = end.mu.midpoint(long.frames.last().unwrap().mu);
+            assert!(fold < end.mu);
+            let long = simulate(&s, &eq, fold, 0.26, &mut |_| false).unwrap();
+            let short = simulate(&Settings { after: 0.0, ..s }, &eq, fold, 0.26, &mut |_| false).unwrap();
+            assert_eq!(long.outcome.t_snap, short.outcome.t_snap);
+            assert!(short.frames.last().unwrap().t < 0.0);
+        }
+    }
+
+    #[test]
     fn the_peak_is_committed_on_an_accepted_velocity_crossing() {
         let (s, eq) = start();
         let dt = 0.1 * T_OSC;

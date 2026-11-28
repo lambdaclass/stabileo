@@ -72,3 +72,14 @@ test('µ_A amplification uses its own peak even when both builds agree', () => {
   copy.outcome.amplificationFromMuA = copy.outcome.thetaDuringMuA / copy.outcome.thetaBeforeMuA;
   assert.deepEqual(compare(copy, copy), []);
 });
+
+import { mutations } from './replay-mutations.ts';
+
+for (const [name, mutate] of Object.entries(mutations)) {
+  test.skip('known wrong result: #2320 publication rejects ' + name, () => {
+    const bad = structuredClone(replay);
+    mutate(bad);
+    assert.ok(compare(bad, bad).length > 0);
+    assert.deepEqual(compare(replay, replay), []);
+  });
+}

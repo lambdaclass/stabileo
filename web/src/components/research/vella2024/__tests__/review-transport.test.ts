@@ -65,3 +65,48 @@ it('returns each failed worker initialization to its own request in reverse comp
   await first;
   expect(port.postMessage.mock.calls).toEqual([[{ requestId: 12, error: true }], [{ requestId: 11, error: true }]]);
 });
+
+import { mutations } from '../../../../../../research/mechanics/vella-2024/tests/replay-mutations';
+import { parseFigure } from '../protocol';
+
+it.skip.each(Object.entries(mutations))('known wrong result: #2320 playback rejects %s', (_, mutate) => {
+  const bad = structuredClone(replay);
+  mutate(bad);
+  expect(() => decodeRun(bad)).toThrow();
+});
+
+it.skip('known wrong result: #2320 rejects a typo among digitized Fig. 2c rows and a different header', () => {
+  const header = 'series,abs_mu_dot,amplification';
+  const valid = 'simulation,1,2';
+  expect(parseFigure([header, valid, '', 'experiment,1,3'].join('\n')).simulation).toEqual([[1,2]]);
+  expect(() => parseFigure([header, valid, 'simultion,2,3'].join('\n'))).toThrow(/row 3/);
+  expect(() => parseFigure(['series,amplification,abs_mu_dot', valid].join('\n'))).toThrow(/row 1/);
+});
+
+it.skip('known wrong result: #2320 shares a pending solver initialization and retries a rejected attempt', async () => {
+  vi.resetModules();
+  const port = { onmessage: async (_event: MessageEvent) => {}, postMessage: vi.fn() };
+  vi.stubGlobal('self', port);
+  const id = 'a'.repeat(64);
+  const init = vi.fn();
+  vi.doMock('/research-wasm/vella-2024/' + id + '/snap.js', () => ({
+    default: init, simulation_run: () => JSON.stringify(replay),
+  }));
+  let fail!: (e: Error) => void;
+  const fetchManifest = vi.fn().mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }))
+    .mockResolvedValue({ ok: true, json: async () => ({ build_id: id }) });
+  vi.stubGlobal('fetch', fetchManifest);
+  await import('../sim.worker');
+  const request = (requestId: number) => port.onmessage(new MessageEvent('message', { data: { requestId, settings: replay.settings } }));
+  const failed = Promise.all([request(1), request(2)]);
+  expect(fetchManifest).toHaveBeenCalledTimes(1);
+  fail(new Error('fetch failed'));
+  await failed;
+  expect(port.postMessage.mock.calls).toEqual([[{ requestId: 1, error: true }], [{ requestId: 2, error: true }]]);
+  await Promise.all([request(3), request(4)]);
+  await request(5);
+  expect(fetchManifest).toHaveBeenCalledTimes(2);
+  expect(init).toHaveBeenCalledTimes(1);
+  expect(port.postMessage.mock.calls.slice(2).map(([reply]) => [reply.requestId, reply.result?.outcome]))
+    .toEqual([3, 4, 5].map(id => [id, replay.outcome]));
+});

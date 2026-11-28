@@ -352,6 +352,10 @@ fn crossing(points: &[RatePoint], value: impl Fn(&RatePoint) -> f64) -> Result<f
     log_interpolate((a, r0), (b, r1), ASYMMETRIC).ok_or_else(|| "undefined rate at A = 2".into())
 }
 
+fn unseeded_peak(trace: &Trace) -> Result<f64, String> {
+    Ok(trace.theta_max.iter().chain(&trace.theta_min).fold(0.0f64, |m, v| m.max(v.abs())))
+}
+
 pub fn dynamics() -> Result<Dynamics, String> {
     let mut runs = Runs::default();
     let base = default_settings();
@@ -375,7 +379,7 @@ pub fn dynamics() -> Result<Dynamics, String> {
     let mut unseeded_truncated = vec![];
     for rate in [0.01, 0.03, 0.1, 0.3] {
         let sim = runs.run("unseeded", &Settings { rate, imperfection: 0.0, ..base }, &prepared)?;
-        let worst = sim.trace.theta_max.iter().chain(&sim.trace.theta_min).fold(0.0f64, |m, v| m.max(v.abs()));
+        let worst = unseeded_peak(&sim.trace)?;
         unseeded_truncated.push(sim.outcome.truncated);
         unseeded.push([rate, worst]);
     }
@@ -535,6 +539,20 @@ pub fn study() -> Result<Study, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn review_unseeded_peak_requires_finite_paired_observations() {
+        let base = Trace { t: vec![0.0], theta_min: vec![-0.25], theta_max: vec![0.1], ..Trace::default() };
+        assert_eq!(unseeded_peak(&base), Ok(0.25));
+        for field in ["theta_min", "theta_max", "t"] {
+            for values in [vec![], vec![f64::NAN]] {
+                let mut trace = base.clone();
+                *match field { "t" => &mut trace.t, "theta_max" => &mut trace.theta_max, _ => &mut trace.theta_min } = values;
+                assert!(unseeded_peak(&trace).is_err(), "{field}");
+            }
+        }
+    }
 
     #[test]
     fn both_natural_eigenvalues_must_give_real_positive_frequencies() {

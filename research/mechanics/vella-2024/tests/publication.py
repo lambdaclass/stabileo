@@ -131,9 +131,12 @@ class PublicationTest(unittest.TestCase):
             check.write_text("process.exit(0)")
             self.assertEqual(build("accepted"), 0)
             selected = manifest.read_bytes()
+            paths = [manifest.parent / json.loads(selected)["build_id"] / name for name in ("snap.js", "snap_bg.wasm")]
+            selected_files = [path.read_bytes() for path in paths]
             check.write_text("process.exit(1)")
             self.assertNotEqual(build("rejected"), 0)
             self.assertEqual(manifest.read_bytes(), selected)
+            self.assertEqual([path.read_bytes() for path in paths], selected_files)
             check.write_text("import {readFileSync} from 'node:fs'; import {join} from 'node:path';"
                              "if(readFileSync(join(process.argv[2],'snap.js'),'utf8').trim() !== 'next') process.exit(1);")
             self.assertEqual(build("next"), 0)
