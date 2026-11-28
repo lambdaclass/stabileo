@@ -525,7 +525,7 @@ test('@smoke known wrong result: #1927 — verifying a flat axial sketch records
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — editing a verified sketch invalidates the exported grade', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — editing a verified sketch invalidates the exported grade', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
   await verifyInitialFlatSketch(page);

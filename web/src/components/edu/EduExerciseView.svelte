@@ -101,7 +101,11 @@
   const sketchQuestions = $derived(exercise.diagramSketchQuestions ?? []);
   let sketchTouched = $state((exercise.diagramSketchQuestions ?? []).map((_, i) => !!saved.get(`sk:${i}`)?.sketch));
   let sketches = $state<Sketch[]>((exercise.diagramSketchQuestions ?? []).map((_, i) => saved.get(`sk:${i}`)?.sketch ?? emptySketch()));
-  let sketchVerdicts = $state<Array<SketchVerdict | null>>((exercise.diagramSketchQuestions ?? []).map(() => null));
+  let verifiedSketches = $state.raw<Array<{ drawing: Sketch; verdict: SketchVerdict } | null>>([]);
+  const sketchVerdicts = $derived(sketches.map((drawing, i) => {
+    const verified = verifiedSketches[i];
+    return verified?.drawing === drawing ? verified.verdict : null;
+  }));
 
   /** Whether the student may reveal an answer. Absent means yes, so every
    *  exercise written before the teacher could choose keeps working. */
@@ -113,10 +117,12 @@
   }
 
   function verifySketches() {
-    sketchVerdicts = sketchQuestions.map((_, i) => {
+    verifiedSketches = sketchQuestions.map((_, i) => {
       const truth = trueSamplesFor(i);
-      if (truth) sketchTouched[i] = true;
-      return truth ? gradeSketch(sketches[i], truth) : null;
+      if (!truth) return null;
+      sketchTouched[i] = true;
+      const drawing = sketches[i];
+      return { drawing, verdict: gradeSketch(drawing, truth) };
     });
   }
 
