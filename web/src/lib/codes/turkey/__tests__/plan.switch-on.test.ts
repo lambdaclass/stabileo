@@ -167,7 +167,7 @@ describe('TBDY 2018: what the code requires is always applied, and the summary i
 });
 
 describe('TBDY 2018 Eq. 4.9 horizontal forces and accidental moments after combination expansion', () => {
-  it.skip.each([{ x: true, y: true }, { x: true, y: false }, { x: false, y: true }])('known wrong result: #2670 covers both leading senses for $x, $y with the optional reversal off', directions => {
+  it.each([{ x: true, y: true }, { x: true, y: false }, { x: false, y: true }])('known wrong result: #2670 covers both leading senses for $x, $y with the optional reversal off', directions => {
     const i = input();
     const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, directions, orthogonal: false, eccentricity: false } } });
     expect(p.outcome).toBe('READY');
@@ -176,8 +176,7 @@ describe('TBDY 2018 Eq. 4.9 horizontal forces and accidental moments after combi
     const expected = new Set<string>();
     for (const axis of ['x', 'y'] as const) {
       if (!directions[axis]) continue;
-      const other = axis === 'x' ? 'y' : 'x';
-      for (const main of [1, -1]) for (const cross of directions[other] ? [0.3, -0.3] : [0]) for (const ecc of [-1, 1]) {
+      for (const main of [1, -1]) for (const cross of [0.3, -0.3]) for (const ecc of [-1, 1]) {
         expected.add([axis === 'x' ? main : cross, axis === 'y' ? main : cross, ecc].join('/'));
       }
     }
@@ -209,4 +208,19 @@ describe('TBDY 2018 Eq. 4.9 horizontal forces and accidental moments after combi
       }
     }
   });
+});
+
+it('identifies stored Turkish seismic combinations lacking their matching reverse with ordinary and composite cases', async () => {
+  const { modelFeatures } = await import('../../../provenance/model-features');
+  const origin = { code: 'ts500-2000-basis', rule: 'TBDY-4.12-Ez' };
+  for (const wrapped of [false, true]) {
+    for (const signs of [[1], [-1], [1, -1]]) {
+      const loadCases = [{ id: 1, type: 'D' }, { id: 2, type: 'E' }];
+      const records = signs.map((factor, k) => ({ id: 10 + k, type: '', generated: true, includes: [{ caseId: 1, factor: 0.66 }, { caseId: 2, factor }] }));
+      const combinations = records.map(c => ({ origin, factors: wrapped ? [{ caseId: c.id, factor: 1 }] : c.includes }));
+      const snapshot = { loadCases: wrapped ? [...loadCases, ...records] : loadCases, combinations };
+      expect(modelFeatures(snapshot).has('unpairedTurkishEarthquake')).toBe(signs.length === 1);
+      expect(modelFeatures({ ...snapshot, combinations: combinations.map(c => ({ ...c, origin: { ...origin, code: 'project' } })) }).has('unpairedTurkishEarthquake')).toBe(false);
+    }
+  }
 });

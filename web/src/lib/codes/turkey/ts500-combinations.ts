@@ -33,6 +33,7 @@ function build(ci: CombinationInputs, service: boolean): LoadCombinationSpec[] {
     out.push({
       id: `${id}${service ? '-k' : ''}`, terms, label,
       refs: [...refs, ...(withF !== raw ? [REF.fluid] : []), ...(service ? [REF.service] : [])], notes,
+      ...(terms.some(t => t.symbol === 'E') ? { requiredSeismicSenses: 'both' as const } : {}),
       ...(service ? { purpose: 'service' as const } : {}),
     });
   };

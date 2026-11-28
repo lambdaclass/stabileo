@@ -77,7 +77,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
-  'turkishBasisRain', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
+  'turkishBasisRain', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -398,6 +398,27 @@ function roofAttachmentConstraints(snapshot: FeatureSnapshot): Constraint3D[] {
 
 type FactorEvidence = { caseId?: number; factor?: number } | null;
 
+function hasUnpairedTurkishEarthquake(snapshot: FeatureSnapshot, earthquakeCases: ReadonlySet<number>): boolean {
+  if (!earthquakeCases.size || !Array.isArray(snapshot.combinations)) return false;
+  const cases = new Map((snapshot.loadCases ?? []).map(c => [c?.id, c]));
+  const signatures = new Set<string>(), pairs: string[] = [];
+  for (const item of snapshot.combinations) {
+    const combo = item as { origin?: { code?: string; rule?: string; edited?: boolean }; factors?: FactorEvidence[] } | null;
+    if (combo?.origin?.code !== 'ts500-2000-basis' || combo.origin.edited || !combo.origin.rule?.startsWith('TBDY-4.')) continue;
+    if (!Array.isArray(combo.factors)) continue;
+    const single = combo.factors.length === 1 ? combo.factors[0] : null;
+    const wrapper = single?.factor === 1 && single.caseId !== undefined ? cases.get(single.caseId) : undefined;
+    const terms = wrapper?.generated && Array.isArray(wrapper.includes) ? wrapper.includes : combo.factors;
+    if (!terms.some(t => t?.caseId !== undefined && earthquakeCases.has(t.caseId) && t.factor)) continue;
+    const signature = (sense: number) => JSON.stringify([combo.origin!.rule, terms.flatMap(t =>
+      t?.caseId !== undefined && typeof t.factor === 'number' && t.factor !== 0
+        ? [[t.caseId, t.factor * (earthquakeCases.has(t.caseId) ? sense : 1)]] : []).sort((a, b) => a[0]! - b[0]!)]);
+    signatures.add(signature(1));
+    pairs.push(signature(-1));
+  }
+  return pairs.some(key => !signatures.has(key));
+}
+
 function hasZeroOrOpposingFactors(factors: readonly FactorEvidence[]): boolean {
   const signs = new Map<number, number>();
   for (const term of factors) {
@@ -716,6 +737,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     return Array.isArray(factors) ? [factors as FactorEvidence[]] : [];
   });
   const earthquakeCases = new Set((s.loadCases ?? []).filter(c => c?.type === 'E').map(c => c.id));
+  if (hasUnpairedTurkishEarthquake(s, earthquakeCases)) f.add('unpairedTurkishEarthquake');
   const seismicFrameSetup = s.designData?.seismic != null || factorLists.some(factors =>
     factors.some(t => typeof t?.caseId === 'number' && earthquakeCases.has(t.caseId) && typeof t.factor === 'number' && t.factor !== 0));
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));

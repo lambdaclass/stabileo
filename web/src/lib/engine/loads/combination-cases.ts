@@ -311,6 +311,8 @@ export function expandCombinations(
   const retainedBySymbol = casesBySymbol(opts.retainedCases ?? []);
   const out: CaseCombination[] = [];
   for (const spec of specs) {
+    const senseOptions = __PUBLIC_FEATURES__.proPlatesUnified && spec.requiredSeismicSenses === 'both'
+      ? { ...opts, bothSenses: { ...opts.bothSenses, E: true } } : opts;
     const unresolvedGroup = (symbol: LoadSymbol, group: unknown) =>
       new EngineMessageError(msg('combos.refused.unresolvedGroup', { symbol, group: typeof group === 'string' ? group : '—' }));
     const namedGroups = new Map<LoadSymbol, Set<string>>();
@@ -401,7 +403,7 @@ export function expandCombinations(
           choice.allowPattern ||= opts.patternsInCompanions === true || action === varying;
         }
       }
-      return slots.map(slot => 'choices' in slot ? { ...slot, picks: choicePicks(slot, opts) } : slot);
+      return slots.map(slot => 'choices' in slot ? { ...slot, picks: choicePicks(slot, senseOptions) } : slot);
     };
     const missingDirections = new Map(actions.filter(action => isDirectional(action.symbol))
       .flatMap(action => action.cases.map(c => [c.id, c.name] as const)));
