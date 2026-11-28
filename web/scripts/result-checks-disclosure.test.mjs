@@ -133,7 +133,7 @@ test('known wrong result: #1928 a manual TS 498 case applies the reduction for i
   });
 });
 
-test.skip('known wrong result: #2670 uncertified results open the checks without a user action', async () => {
+test('uncertified results open the checks without a user action', async () => {
   const uncertified = `
     import { mount } from 'svelte';
     import Checks from '/src/components/ResultChecks.svelte';
