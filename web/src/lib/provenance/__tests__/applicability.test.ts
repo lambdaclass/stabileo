@@ -39,7 +39,7 @@ function model(over: Partial<FeatureSnapshot> = {}): FeatureSnapshot {
 const ids = (s: FeatureSnapshot, stamp: SolveStamp | null = null) => assessProject(s, stamp, s.analysisMode).changes.map((c) => c.id);
 
 describe('which registered changes concern a model', () => {
-  it.skip('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
+  it('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
     const change = 'incomplete-all-loads-batch';
     const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
     const geometry: Partial<FeatureSnapshot>[] = [
