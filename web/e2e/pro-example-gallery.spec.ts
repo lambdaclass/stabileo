@@ -43,3 +43,27 @@ if (!BUILD_FEATURES.proPlatesUnified) test.describe('@slow PRO example gallery',
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 60_000 }).toBe(197);
   });
 });
+
+test.describe('@slow example replacement in both galleries', () => {
+  test.fixme('known wrong result: #2670 cancelling the next example keeps the complete open model', async ({ pro: page }) => {
+    const openGallery = async () => {
+      await page.getByTestId('pr-project').click();
+      await page.getByTestId('pp-examples').click();
+      return page.getByTestId('pp-gallery');
+    };
+    const gallery = await openGallery();
+    const id = BUILD_FEATURES.proPlatesUnified ? 'pro-rc-house' : 'pro-plane-frame-seismic';
+    await gallery.locator('[data-example="' + id + '"] .pp-ex').click();
+    const memberCount = BUILD_FEATURES.proPlatesUnified ? 42 : 28;
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(memberCount);
+    const snapshot = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
+    const before = await snapshot();
+    const again = await openGallery();
+    await again.locator('[data-example="pro-simple-shed"] .pp-ex').click();
+    const confirm = again.getByTestId('pp-example-confirm');
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toHaveCount(0);
+    expect(await snapshot()).toEqual(before);
+  });
+});
