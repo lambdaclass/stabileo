@@ -1,7 +1,7 @@
 <script lang="ts">
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
-  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
+  import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { columnLabel, crosstiesText, tieLabel } from '../../../lib/rc-sheets/column-row';
   import { governingRatio, type SheetCode } from '../../../lib/rc-sheets/types';
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
@@ -18,11 +18,15 @@
   } = $props();
 
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
-  const f1 = (v: number) => fmt(v, 1);
   const f2 = (v: number) => fmt(v, 2);
-  const cm = (m: number) => Math.round(m * 100);
+  const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const COLS = 12;
-  const maxOf = (xs: number[]) => Math.max(0, ...xs.map(Math.abs));
+  function envelope(values: (number | undefined)[], signed = false) {
+    if (!values.length || !values.every((v): v is number => v !== undefined && Number.isFinite(v))) return '—';
+    const low = Math.min(...values), high = Math.max(...values);
+    if (!signed) return fmt(Math.max(Math.abs(low), Math.abs(high)), 1);
+    return low === high ? fmt(low, 1) : fmt(low, 1) + ' … ' + fmt(high, 1);
+  }
   const toggle = (key: string) => { openKey = openKey === key ? null : key; onpick(); };
   const typeOf = (r: VerticalRow) => t(r.family === 'wall' ? 'rcSheets.vtype.wall' : r.pier ? 'rcSheets.vtype.pierColumn' : 'rcSheets.vtype.column');
   const pierLines = (p: VerticalPier) => p.walls[0]?.verifications.filter((v) => v.label === 'rcSheets.v.pierPM' || v.label === 'rcSheets.v.forcesMissing') ?? [];
@@ -36,22 +40,22 @@
     <td class="ty">{typeOf(r)}</td>
     <td>{storeyLabel(r.level ?? '', t)}</td>
     {#if r.family === 'column'}
-      {@const cs = r.demand.cases}
+      {@const cs = r.demand.missing?.length ? [] : r.demand.cases}
       <td>{fmt(r.b * 100, 0)}×{fmt(r.h * 100, 0)}</td>
-      <td class="n">{f1(Math.max(0, ...cs.map((c) => c.pu)))}</td>
-      <td class="n" title="Mx · My">{f1(maxOf(cs.flatMap((c) => [c.mxTop, c.mxBot])))} · {f1(maxOf(cs.flatMap((c) => [c.myTop, c.myBot])))}</td>
-      <td class="n" title="Vx · Vy">{f1(maxOf(cs.map((c) => c.vx ?? 0)))} · {f1(maxOf(cs.map((c) => c.vy ?? 0)))}</td>
+      <td class="n">{envelope(cs.flatMap((c) => [c.puMin ?? c.pu, c.pu]), true)}</td>
+      <td class="n" title="Mx · My">{envelope(cs.flatMap((c) => [c.mxTop, c.mxBot]))} · {envelope(cs.flatMap((c) => [c.myTop, c.myBot]))}</td>
+      <td class="n" title="Vx · Vy">{envelope(cs.map((c) => c.vx))} · {envelope(cs.map((c) => c.vy))}</td>
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
       <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
       <td class="n">{fmt(r.pier ? r.verifications.find((v) => v.label === 'rcSheets.v.pierPM')?.ratio ?? governingRatio(r.verifications) : r.checks.ratio, 2)}</td>
     {:else}
-      {@const k = r.demand.combos}
+      {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}
       <td>{f2(r.length)} m × {fmt(r.thickness * 100, 0)}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.pu)))}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.mu)))}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.vu)))}</td>
+      <td class="n">{envelope(k.map((x) => x.pu), true)}</td>
+      <td class="n">{envelope(k.map((x) => x.mu))}</td>
+      <td class="n">{envelope(k.map((x) => x.vu))}</td>
       <td class="n">{fmt(r.req.rhoL * 100, 3)} · {fmt(r.req.rhoT * 100, 3)} %</td>
       <td>{a.curtains}× V Ø{a.vertical.diameter} c/{cm(a.vertical.spacing)}{a.boundary && a.boundary.count > 0 ? ` · ${a.boundary.count} Ø${a.boundary.diameter}` : ''}</td>
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>

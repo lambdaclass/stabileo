@@ -30,19 +30,25 @@ function cells(row: VerticalRow) {
   return Array.from(body.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g), m => m[1]!.replace(/<[^>]+>/g, '').trim().replace(/(\d),(\d)/g, '$1.$2'));
 }
 
-it.skip('known wrong result: #2670 — column demands retain signed end extrema and distinguish missing shear from zero', () => {
+it('column demands retain signed end extrema and distinguish missing shear from zero', () => {
   expect(cells(column([force])).slice(4, 7)).toEqual(['-200.0', '30.0 · 0.0', '0.0 · —']);
   expect(cells(column([{ ...force, pu: 100, puMin: -250, vy: 5 }])).slice(4, 7)).toEqual(['-250.0 … 100.0', '30.0 · 0.0', '0.0 · 5.0']);
+  const incomplete = column([force]);
+  incomplete.demand.missing = ['U2'];
+  expect(cells(incomplete).slice(4, 7)).toEqual(['—', '— · —', '— · —']);
   expect(cells(column([])).slice(4, 7)).toEqual(['—', '— · —', '— · —']);
 });
 
-it.skip('known wrong result: #2670 — wall demands distinguish missing combinations, tension and compression', () => {
+it('wall demands distinguish missing combinations, tension and compression', () => {
   expect(cells(wall([wallForce])).slice(4, 7)).toEqual(['-200.0', '30.0', '0.0']);
   expect(cells(wall([wallForce, { ...wallForce, pu: 60 }]))[4]).toBe('-200.0 … 60.0');
   expect(cells(wall([{ ...wallForce, pu: 60 }]))[4]).toBe('60.0');
+  const incomplete = wall([wallForce]);
+  incomplete.demand.missing = ['U2'];
+  expect(cells(incomplete).slice(4, 7)).toEqual(['—', '—', '—']);
   expect(cells(wall([])).slice(4, 7)).toEqual(['—', '—', '—']);
 });
 
-it.skip('known wrong result: #2670 — both adopted wall meshes retain millimetre resolution', () => {
+it('both adopted wall meshes retain millimetre resolution', () => {
   expect(cells(wall([wallForce])).slice(8, 10)).toEqual(['2× V Ø10 c/12.5', 'H Ø8 c/17.5']);
 });
