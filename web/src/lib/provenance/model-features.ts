@@ -93,7 +93,7 @@ export const FEATURE_IDS = [
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
-  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -731,6 +731,13 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
   if (['asce7-22-snow', 'en1991-1-3', 'en1991-1-3-uk', 'ts498-1997-snow'].includes(roles.snow?.adapterId ?? '')) f.add('familySnowAdapter');
+
+  const roofSelection = (roles.loads?.settings?.dialog as { roofCfg?: { occupancyKey?: string } } | undefined)?.roofCfg;
+  const parkingKey = 'tr_garage_2_5t';
+  if (roles.loads?.settings?.occupancyKey === parkingKey || roofSelection?.occupancyKey === parkingKey
+    || (Array.isArray(s.designData?.loadBasis?.derivation) && s.designData.loadBasis.derivation.some(note => (note?.params?.occupancy as { key?: string } | null)?.key === 'loads.tr.occ.tr_garage_2_5t'))) {
+    f.add('turkishParkingOccupancy');
+  }
 
   const released = new Set<number>();
   const sheared = new Set(values(s.sections).filter((x) => x.shearAreas != null).map((x) => x.id));

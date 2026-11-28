@@ -81,7 +81,7 @@ describe('TBDY 2018: n by occupancy', () => {
 });
 
 describe('TBDY 2018 Tablo 4.3 live load participation', () => {
-  it.skip.each([['tr_garage_2_5t', 0.30], ['tr_store', 0.60], ['tr_archive', 0.80]] as const)(
+  it.each([['tr_garage_2_5t', 0.30], ['tr_store', 0.60], ['tr_archive', 0.80]] as const)(
     'known wrong result: #2670 %s contributes its specified share of live load', (key, share) => {
       const p = run('turkey', key, 'tr_roof_occasional', { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' } });
       expect(p.levels[1]!.liveTotalKN).toBeGreaterThan(0);

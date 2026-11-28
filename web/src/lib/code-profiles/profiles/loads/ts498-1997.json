@@ -52,7 +52,7 @@
         {"key": "tr_corridor_public", "kind": "circulation", "q": 5, "noReduction": true, "tags": {"use": "assembly"}},
         {"key": "tr_stairs_public", "kind": "circulation", "q": 5, "noReduction": true, "tags": {"use": "assembly"}},
         {"key": "tr_stand_unfixed", "kind": "assembly", "q": 7.5, "noReduction": true, "tags": {"use": "assembly"}},
-        {"key": "tr_garage_2_5t", "kind": "parking", "q": 5, "noReduction": true, "tags": {"use": "assembly"}}
+        {"key": "tr_garage_2_5t", "kind": "parking", "q": 5, "noReduction": true, "tags": {"use": "residential"}}
       ]
     }
   }
