@@ -234,7 +234,7 @@ test('circular plate and hole coordinates keep their physical positions across a
   });
 });
 
-test.skip('known wrong result: #2670 selecting the named shell owner only selects that physical plate', async () => {
+test('selecting the named shell owner only selects that physical plate', async () => {
   await withComponent('test', circleEditor, async (page, url) => {
     await page.goto(url);
     await page.evaluate(() => window.circleEditor.prepareOwners());

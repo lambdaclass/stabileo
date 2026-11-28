@@ -56,6 +56,11 @@
       uiStore.setSelection(new Set(), new Set(), false, keys);
     }
   }
+  function selectOwner(id: number) {
+    if (__PUBLIC_FEATURES__.proPlatesUnified) uiStore.selectMode = 'shells';
+    uiStore.shellPickScope = 'plate';
+    uiStore.selectPlates([id]);
+  }
   const physicalCount = $derived.by(() => { void modelStore.model.groups; return physicalPlates().length; });
 
 
@@ -332,7 +337,7 @@
       {#if uiStore.selectedPlates.size === 0 && uiStore.selectedShells.size > 0}
         {@const owner = plateOfShell([...uiStore.selectedShells][0]!)}
         {#if owner !== null}
-          <button class="pro-btn" onclick={() => { uiStore.shellPickScope = 'plate'; uiStore.selectPlates([owner]); }} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
+          <button class="pro-btn" onclick={() => selectOwner(owner)} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
         {/if}
       {/if}
       <PlateList />
@@ -379,7 +384,7 @@
           {@const owner = plateOfShell([...uiStore.selectedShells][0]!)}
           <div class="pro-shells-actions-row">
             {#if owner !== null}
-              <button class="pk-btn" onclick={() => toScope('plate')} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
+              <button class="pk-btn" onclick={() => selectOwner(owner)} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
             {/if}
             {#if uiStore.selectedShells.size === 1}
               <button class="pk-btn" onclick={() => { uiStore.specSection = 'surfaces'; uiStore.proActiveTab = 'specifications'; }} data-testid="shell-open-spec">{t('plates.openSpecElement')}</button>
