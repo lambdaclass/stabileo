@@ -83,6 +83,14 @@ export interface LoadModelData extends GravityModel {
 
 export type DeadComponent = { labelKey: string } & ({ q: number; error?: undefined } | { q: null; error: EngineMessage });
 
+export function uniformOccupancy(entry: OccupancyEntry | undefined, key: string) {
+  if (!entry) return { ok: false, reason: msg('loadPlan.blocked.unknownOccupancy', { key }) } as const;
+  if (entry.uniformKNm2 === null) {
+    return { ok: false, reason: msg('loadPlan.blocked.occupancyCrossReference', { article: entry.seeArticle ?? '', occupancy: entry.labelKey }) } as const;
+  }
+  return { ok: true, entry, pressure: entry.uniformKNm2 } as const;
+}
+
 export function totalDeadPressure(components: readonly DeadComponent[]): number | null {
   let total = 0;
   for (const component of components) {
@@ -707,19 +715,13 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   if (codes.basis.family === 'cirsoc') refs.push(R101('3.1.1', 'definición de cargas permanentes'));
 
   // ── Live: Table 4.1 then §4.7.2 ──
-  const occ: OccupancyEntry | undefined = codes.loads.occupancy(input.occupancyKey);
-  if (!occ) {
-    blockedKeys.push(msg('loadPlan.blocked.unknownOccupancy', { key: input.occupancyKey }));
+  const occupancy = uniformOccupancy(codes.loads.occupancy(input.occupancyKey), input.occupancyKey);
+  if (!occupancy.ok) {
+    blockedKeys.push(occupancy.reason);
     return { ...empty, blockedKeys };
   }
-  if (occ.uniformKNm2 === null) {
-    blockedKeys.push(msg('loadPlan.blocked.occupancyCrossReference', {
-      article: occ.seeArticle ?? '', occupancy: occ.labelKey,
-    }));
-    return { ...empty, blockedKeys };
-  }
+  const { entry: occ, pressure: lo } = occupancy;
   refs.push(...occ.refs);
-  const lo = occ.uniformKNm2;
   derivation.push(msg('loadPlan.derivation.occupancy', {
     occupancy: msg(occ.labelKey), lo,
   }));

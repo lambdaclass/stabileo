@@ -29,7 +29,7 @@
   interface Props {
     rows: DeadRow[];
     /** The unreduced Lo of the chosen occupancy, for the §3.1.4 check. */
-    liveLo: number;
+    liveLo: number | null;
     /**
      * The §4.3.2 partition live load the floor takes, kN/m² (0: none). It is a live load and is
      * entered with the live load; here it only counts toward what §3.1.4 asks for.
@@ -51,7 +51,7 @@
 
   const resolved = $derived(rows.map(resolveDeadRow));
   const partitionQ = $derived(totalDeadPressure(resolved.filter((_, i) => rows[i]?.isPartition).map(r => r.component)));
-  const partition = $derived(partitionQ === null ? null : checkPartitionAllowance(liveLo, partitionQ, liveAllowance));
+  const partition = $derived(partitionQ === null || liveLo === null ? null : checkPartitionAllowance(liveLo, partitionQ, liveAllowance));
   /** Typed rows are assumptions and the panel says so once, not per row. */
   const anyAssumed = $derived(rows.some((r) => r.entryKey === null));
 

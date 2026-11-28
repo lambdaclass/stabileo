@@ -38,7 +38,7 @@
   import { MODAL_SEISMIC_ISSUE_URL, MODAL_SEISMIC_UNAVAILABLE } from '../../lib/engine/loads/seismic-generation';
   import ProWindDynamics from './ProWindDynamics.svelte';
   import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
-  import { totalDeadPressure } from '../../lib/engine/loads/load-plan';
+  import { totalDeadPressure, uniformOccupancy } from '../../lib/engine/loads/load-plan';
   import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
@@ -120,14 +120,15 @@
   const loadsCode = $derived(__PUBLIC_FEATURES__.proPlatesUnified ? loadCodeFor(regulationsStore.binding('loads')?.adapterId) as ImposedLoadCode | undefined : undefined);
   const occupancyTable = $derived(loadsCode?.occupancies?.() ?? OCCUPANCY_TABLE_2025);
   const occupancyEntry = $derived(occupancyTable.find(o => o.key === selectedOccupancy));
-  const occupancyQ = $derived(occupancyEntry?.uniformKNm2 ?? 0);
+  const liveOccupancy = $derived(uniformOccupancy(occupancyEntry, selectedOccupancy));
+  const occupancyQ = $derived(liveOccupancy.ok ? liveOccupancy.pressure : null);
   /*
    * §4.3.2 — the partition live load ("sobrecarga de repartición"), 0,75 kN/m² of floor at least.
    * A live load, entered here with Lo; it was a dead row of the build-up. The weight of known
    * partitions stays in the dead load (§3.1.4).
    */
   let partitionLive = $state(start.partitionLive);
-  const partitionAllowance = $derived((loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
+  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
   /** The bound loads code is CIRSOC 101's: its Tabla 3.1 build-up, §4.3.2 minimum and K_LL labels are shown; another code's are not. */
   const usesForeignLoads = __PUBLIC_FEATURES__.proPlatesUnified ? () => !!loadsCode && loadsCode.family !== 'cirsoc' : undefined;
   const partitionInput = $derived(loadsCode?.partitionInput ?? { kind: 'minimum' as const, min: PARTITION_LIVE_MINIMUM_KNM2 });
@@ -306,6 +307,7 @@
   let plan = $state<LoadPlan | null>(null);
   /** A load per area in the display units, with its unit. */
   const aq = (v: number, d = 2) => `${toQ(v, 'areaLoad').toFixed(d)} ${unitQ('areaLoad')}`;
+  const liveSummary = $derived(occupancyQ === null || !partitionAllowance ? t('autoLoad.nav.pending') : aq(occupancyQ + partitionAllowance.qKNm2));
   /** A section's heading: the bound code's name and the clause it stands on, both from its module. */
   function codeHead(role: 'basis' | 'loads' | 'snow' | 'wind' | 'seismic', section?: string): string {
     const m = loadCodeFor(regulationsStore.binding(role)?.adapterId);
@@ -630,7 +632,7 @@
     ] },
     { titleKey: 'autoLoad.nav.actions', items: [
       { id: 'dead', symbol: 'D', labelKey: 'autoLoad.nav.dead', on: true, status: totalDead === null ? t('autoLoad.blocked') : aq(totalDead) },
-      { id: 'live', symbol: 'L', labelKey: 'autoLoad.nav.live', on: true, status: aq(occupancyQ + partitionAllowance.qKNm2) },
+      { id: 'live', symbol: 'L', labelKey: 'autoLoad.nav.live', on: true, status: liveSummary },
       { id: 'roof', symbol: 'Lr', labelKey: 'autoLoad.roof.title', on: roofCfg.enabled,
         status: !roofCfg.enabled ? null : typeof autoRoofWeight === 'object' ? t('autoLoad.blocked') : lrNow ? (Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${f2(toQ(lrNow.lo, "areaLoad"))}–` : '') + f2(toQ(lrNow.hi, "areaLoad")) : t('autoLoad.roof.occupancyShort') },
       { id: 'wind', symbol: 'W', labelKey: 'autoLoad.wind', on: enableWind, status: enableWind ? navOf('wind', () => `V ${+toQ(windV, 'speed').toFixed(1)} ${unitQ('speed')}`) : null },
@@ -841,7 +843,7 @@
               <span class="al-sec-value" data-testid="dead-total">{totalDead === null ? t('autoLoad.blocked') : aq(totalDead)}</span>
             </div>
             <div class="al-pane-scroll" data-testid="al-dead-section">
-              <div class="al-pane-body"><ProDeadLoadBuilder bind:rows={deadRows} liveLo={occupancyQ} liveAllowance={partitionAllowance.qKNm2}
+              <div class="al-pane-body"><ProDeadLoadBuilder bind:rows={deadRows} liveLo={occupancyQ} liveAllowance={partitionAllowance?.qKNm2 ?? 0}
                 catalogue={!usesForeignLoads?.()} codeHint={!usesForeignLoads?.() ? null : tp('autoLoad.dead.codeHint', { code: codeHead('loads', 'dead') })} /></div>
             </div>
 
@@ -849,7 +851,7 @@
             <div class="al-pane-head">
               <h3><span class="al-head-sym">L</span>{t('autoLoad.liveLoads')}</h3>
               <span class="al-sec-code">{codeHead('loads', 'live')}</span>
-              <span class="al-sec-value" data-testid="live-total">{aq(occupancyQ + partitionAllowance.qKNm2)}</span>
+              <span class="al-sec-value" data-testid="live-total">{liveSummary}</span>
             </div>
             <div class="al-pane-scroll" data-testid="al-live-section">
               <div class="al-pane-body">
@@ -857,6 +859,7 @@
                   <OccupancySelect id="al-occupancy" value={selectedOccupancy} rows={occupancyTable}
                     formatPressure={aq} choose={key => { selectedOccupancy = key; }} />
                 </label>
+                {#if !liveOccupancy.ok}<p class="al-warn" data-testid="al-live-occupancy-error">{te(liveOccupancy.reason)}</p>{/if}
                 <div class="al-sub" data-testid="al-partition-live">
                   <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.live.partitionTitle') : tp('autoLoad.live.partitionTitleCode', { ref: loadsRef('partition') })}</span>
                   <label class="al-check">
@@ -876,7 +879,7 @@
                       </label>
                     {/if}
                   {/if}
-                  <p class="al-hint" data-testid="al-partition-live-note">{te(partitionAllowance.message)}</p>
+                  {#if partitionAllowance}<p class="al-hint" data-testid="al-partition-live-note">{te(partitionAllowance.message)}</p>{/if}
                 </div>
                 <div class="al-sub">
                   <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.live.reductionTitle') : tp('autoLoad.live.reductionTitleCode', { ref: loadsRef('reduction') })}</span>
