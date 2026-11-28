@@ -16,7 +16,7 @@
     "title": "Corrette le verifiche AISI S100 per profili formati a freddo"
   },
   "aluminium-weak-axis-shear": {
-    "explanation": "La verifica dell’alluminio EN 1999 non aveva una riga per il taglio lungo l’asse debole: un’asta sotto taglio laterale passava senza una verifica a taglio. Una nuova riga la verifica sulle parti parallele al taglio. Riguarda le aste in alluminio con taglio laterale.",
+    "explanation": "La verifica dell’alluminio EN 1999 non aveva una riga per il taglio che provoca flessione attorno all’asse debole: un’asta sotto taglio laterale passava senza una verifica a taglio. Una nuova riga la verifica sulle parti parallele al taglio. Riguarda le aste in alluminio con taglio laterale.",
     "title": "Alluminio: il taglio sull’asse debole viene verificato"
   },
   "ambiguous-engine-tables": {
@@ -96,7 +96,7 @@
     "title": "Instabilità 2D: aste il cui sforzo normale varia lungo di esse"
   },
   "buckling-3d-round-off-compression-refused": {
-    "explanation": "L’instabilità 3D scambiava per compressione lo sforzo normale di arrotondamento di un’asta non compressa, come faceva il 2D prima di #959. Su una mensola caricata solo trasversalmente, quello sforzo variava con l’orientamento del modello e la scala dei carichi, e l’analisi restituiva moltiplicatori critici da 1,49e-3 a 3,1e7, oppure rifiutava, a seconda della rotazione (#1548). Quando la compressione di ogni asta è entro l’arrotondamento del suo stesso allungamento, l’instabilità 3D e il suo certificato ora rifiutano come non determinabile, indicando la compressione maggiore, come fa il 2D. Un modello con una compressione risolta in qualche punto dà gli stessi moltiplicatori.",
+    "explanation": "L’instabilità 3D scambiava per compressione lo sforzo normale di arrotondamento di un’asta non compressa, come faceva il 2D prima di #959. Su una mensola caricata solo trasversalmente, quello sforzo variava con l’orientamento del modello e la scala dei carichi, e l’analisi restituiva moltiplicatori critici da 1,49e-3 a 3,1e7, oppure rifiutava, a seconda della rotazione (#1548). Quando la compressione di ogni asta è entro l’incertezza sullo sforzo normale ottenuta moltiplicando per EA/L l’incertezza sull’allungamento, l’instabilità 3D e il suo certificato ora rifiutano come non determinabile, indicando la compressione maggiore, come fa il 2D. Un modello con una compressione risolta in qualche punto dà gli stessi moltiplicatori.",
     "title": "L’instabilità 3D rifiuta un modello la cui unica compressione è errore di arrotondamento"
   },
   "buckling-3d-unresolved-mode-named": {
@@ -124,7 +124,7 @@
     "title": "I moltiplicatori di instabilità usano il fascio di rigidezza originale"
   },
   "buckling-round-off-member-kg-omitted": {
-    "explanation": "L’instabilità 2D e 3D costruiva la rigidezza geometrica dallo sforzo normale di ogni asta, comprese le aste il cui sforzo è solo arrotondamento in virgola mobile (una mensola caricata trasversalmente, per esempio). Accanto a una compressione reale poteva aggiungere un modo con moltiplicatore di circa 1e10 che compariva e spariva con l’orientamento, le unità e la scala dei carichi del modello (#982). Tali aste ora non contribuiscono alla rigidezza geometrica, il limite di arrotondamento (100 ε della maggiore scala di allungamento o di forza di estremità tra le aste accoppiate) non ha più una soglia assoluta di 1e-6 kN, quindi non dipende dalle unità, e un 1/λ inferiore a 100 ε del maggiore viene scartato come arrotondamento del calcolo degli autovalori. Se quelle aste, compresse dal loro intero arrotondamento, potessero abbassare il moltiplicatore critico di più dell’1 %, l’analisi viene rifiutata come non determinabile. Per effetto della compressione di quelle aste il moltiplicatore critico scende al massimo dell’1 %, altrimenti l’analisi viene rifiutata, e nei casi documentati solo per arrotondamento; una trazione lasciata fuori da Kg, fino a N = il suo limite, può abbassare il moltiplicatore critico di più dell’1 %, il che è conservativo; i moltiplicatori più alti non sono limitati; i modi spuri scompaiono, e una compressione inferiore a 1e-6 kN che supera il suo arrotondamento ora viene analizzata invece di essere rifiutata.",
+    "explanation": "L’instabilità 2D e 3D costruiva la rigidezza geometrica dallo sforzo normale di ogni asta, comprese le aste il cui sforzo è solo arrotondamento in virgola mobile (una mensola caricata trasversalmente, per esempio). Accanto a una compressione reale poteva aggiungere un modo con moltiplicatore di circa 1e10 che compariva e spariva con l’orientamento, le unità e la scala dei carichi del modello (#982). Tali aste ora non contribuiscono alla rigidezza geometrica, il limite di arrotondamento (100 ε della maggiore tra la scala di allungamento convertita in forza con EA/L e la scala di forza di estremità tra le aste accoppiate) non ha più una soglia assoluta di 1e-6 kN, quindi non dipende dalle unità, e un 1/λ inferiore a 100 ε del maggiore viene scartato come arrotondamento del calcolo degli autovalori. Se quelle aste, compresse dal loro intero arrotondamento, potessero abbassare il moltiplicatore critico di più dell’1 %, l’analisi viene rifiutata come non determinabile. Per effetto della compressione di quelle aste il moltiplicatore critico scende al massimo dell’1 %, altrimenti l’analisi viene rifiutata, e nei casi documentati solo per arrotondamento; una trazione lasciata fuori da Kg, fino a N = il suo limite, può abbassare il moltiplicatore critico di più dell’1 %, il che è conservativo; i moltiplicatori più alti non sono limitati; i modi spuri scompaiono, e una compressione inferiore a 1e-6 kN che supera il suo arrotondamento ora viene analizzata invece di essere rifiutata.",
     "title": "L’instabilità non prende più la rigidezza geometrica dagli sforzi normali di arrotondamento"
   },
   "bundled-rc-beam-bearing-design": {
@@ -288,7 +288,7 @@
     "title": "2D: un meccanismo dietro un connettore viene rifiutato"
   },
   "connectors-shear-and-dofs": {
-    "explanation": "I connettori di lunghezza finita con rigidezza a taglio ora portano il momento V·L, e i connettori sono assemblati sui gradi di libertà propri del modello (modelli solo di travatura reticolare, ingobbamento). Nodi mancanti, rigidezze non finite e molle a taglio finite senza gradi di libertà rotazionali vengono rifiutati.",
+    "explanation": "I connettori di lunghezza finita con rigidezza a taglio ora portano il momento V·L, e i connettori sono assemblati sui gradi di libertà propri del modello (modelli solo di travatura reticolare, ingobbamento). Nodi mancanti, rigidezze non finite e connettori di lunghezza non nulla con rigidezza a taglio senza gradi di libertà rotazionali vengono rifiutati.",
     "title": "Connettori: accoppiamento taglio–momento e gradi di libertà propri del modello"
   },
   "constraint-cut-plane": {
@@ -484,7 +484,7 @@
     "title": "Superata: i contatti di superficie congelati validano la geometria finale"
   },
   "gallery-slab-hard-walls": {
-    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: le rotazioni tangenziali al bordo sono vincolate oltre al movimento verticale, e il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
+    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: la pendenza tangenziale al bordo è vincolata, mentre la rotazione fisica attorno alla tangente resta libera oltre al movimento verticale, e il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
     "title": "La galleria pubblica dei solai usa appoggi semplici rigidi sulle pareti"
   },
   "generated-area-loads-headroom": {
@@ -684,7 +684,7 @@
     "title": "Richiedi la densità del materiale per la massa dinamica"
   },
   "invalid-static-shell-density": {
-    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era salvata come nulla. Inserisci una densità finita e non negativa e riesegui l’analisi.",
+    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era mancante (valore null). Inserisci una densità finita e non negativa e riesegui l’analisi.",
     "title": "Segnala la densità non valida nel peso proprio statico dei gusci"
   },
   "joint-weak-axis-moment": {
@@ -1024,7 +1024,7 @@
     "title": "Il collasso plastico 3D rifiuta un’asta senza un momento plastico utilizzabile"
   },
   "plastic-collapse-corrected": {
-    "explanation": "L’analisi plastica 2D sovrastimava il collasso e ignorava le cerniere che si scaricano; la 3D formava cerniere solo agli estremi delle aste (2,3× non sicuro). La 2D ora forma cerniere nei nodi con molle rotazionali, vincoli o connettori (un esempio 150 → 83,3); la plastica 3D rifiuta vincoli, connettori e molle.",
+    "explanation": "L’analisi plastica 2D sovrastimava il collasso e ignorava le cerniere che si scaricano; la 3D formava cerniere solo agli estremi delle aste (2,3× non sicuro). La 2D ora forma cerniere nei nodi con molle rotazionali, vincoli o connettori (un esempio 150 → 83,3); la plastica 3D rifiuta vincoli cinematici tra nodi, connettori e molle.",
     "title": "Collasso plastico corretto (non era sicuro)"
   },
   "plastic-exact-resource-budget-refused": {

@@ -7,12 +7,10 @@ import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
 
 const notices = readRegistry().changes;
 
-it.skip.each([
+it.each([
   ["nl", "steps.m.displacement.opt.axial.help", "de mechanische axiale rek is nul en de vrije thermische uitzetting blijft behouden"],
-  ["nl", "course.kinematics.dsm.rigid.help", "de mechanische axiale rek is nul en de vrije thermische uitzetting blijft behouden"],
+  ["nl", "course.kinematics.dsm.rigid.help", "is de mechanische axiale rek nul en de vrije thermische uitzetting blijft behouden"],
   ["nl", "course.kinematics.dm.introRigid", "de mechanische axiale rek is nul en de vrije thermische uitzetting blijft behouden"],
-  ["it", "steps.m.displacement.opt.axial.help", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
-  ["it", "course.kinematics.gic.switchToRigid", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
   ["it", "steps.m.displacement.opt.axial.help", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
   ["it", "course.kinematics.gic.switchToRigid", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
   ["it", "course.kinematics.dm.introRigid", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
@@ -67,7 +65,7 @@ it.skip.each([
   expect(allDictFor(locale)[key]).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
   ["nl", "aluminium-weak-axis-shear", "dwarskracht die buiging om de zwakke as veroorzaakt (bij een rechtopstaand I-profiel: dwarskracht evenwijdig aan de flenzen)"],
   ["nl", "buckling-3d-round-off-compression-refused", "binnen de krachtsonzekerheid uit de afrondfout van zijn verlenging maal EA/L"],
@@ -83,7 +81,7 @@ it.skip.each([
   expect(notices.find(change => change.id === id)?.explanation[locale]).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["it", "safety-advisories", "Fuori dal piano X–Z l’orientamento locale dei segmenti quasi verticali poteva essere errato. Nell’esempio nel piano Y–Z la rotazione di 90° scambiava Iy e Iz: nella semicirconferenza di 40 segmenti la freccia"],
   ["it", "safety-advisories", "lungo la direzione dell’eccitazione hanno lo stesso segno"],
   ["it", "safety-advisories", "il modello di ingresso è piano ed è stato convertito nel piano X–Z per il calcolo 3D, con la rotazione piana mappata sull’asse globale −Y"],
@@ -95,7 +93,7 @@ it.skip.each([
   ["nl", "stabileo-0-3-0", "Herhaalde berekeningen met dezelfde invoer, solverbuild en runtime geven bit voor bit dezelfde getallen"],
   ["nl", "research-tools-and-checking-our-tests", "Mediane doorlooptijd van de samenvoegwachtrij teruggebracht tot twintig minuten"],
   ["nl", "stabileo-0-6-0", "Verifieer elk gebruikt dynamisch resultaat onafhankelijk, inclusief verplaatsingen, staafkrachten en oplegreacties,"],
-  ["nl", "torsion-bredt-saint-venant", "Saint-Venant, nominale piek aan de stripoppervlakken: τmax ≈ ABS(T)·t / J"],
+  ["nl", "torsion-bredt-saint-venant", "Saint-Venant, nominale piek aan de stripoppervlakken: τmax ≈ |T|·t / J"],
   ["nl", "the-determinism-boundary", "Voor herleidbaarheid moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de combinatie, snede en staaf van het solverresultaat behouden. Ook dat resultaat heeft een beperking"],
   ["nl", "the-determinism-boundary", "vereist een gecontroleerde verwijzing naar het solverresultaat: combinatie, snede, element"],
   ["nl", "tiic-2026-second-place", "daarvoor moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de bijbehorende solveruitvoer behouden"],
@@ -114,7 +112,7 @@ it.skip.each([
   expect(JSON.stringify((slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug))?.i18n[locale])).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["docs/releases/v0.6.0.nl.md", "voor contacttractie wordt de trekkende normaalkracht"],
   ["docs/releases/v0.6.0.nl.md", "tellen vastgezette vrijheidsgraden"],
   ["docs/releases/v0.6.0.it.md", "i fallimenti delle analisi per fasi dei cavi"],

@@ -112,7 +112,7 @@ const words: Translations = {
   "course.influence.doc.sign.M": "Segno: M è positivo quando tende la fibra inferiore dell’asta (quella dal lato −z locale).",
   "course.influence.doc.sign.V": "Segno: V è positivo quando, sulla parte tra il nodo iniziale e il taglio, punta verso −z locale (verso il basso su una trave disegnata da sinistra a destra).",
   "course.influence.doc.sign.N": "Segno: N è positivo di trazione.",
-  "course.influence.doc.sign.uz": "Segno: uz è positivo verso l’alto e negativo verso il basso. Con il carico rivolto verso il basso la linea è per lo più negativa, ma può salire, ad esempio oltre un appoggio intermedio.",
+  "course.influence.doc.sign.uz": "Segno: uz è positivo verso l’alto e negativo verso il basso. Con un carico verso il basso il segno dipende dal punto di osservazione e dalla posizione del carico. Un carico tra gli appoggi può sollevare la punta dello sbalzo.",
   "course.influence.doc.sign.ux": "Segno: ux è positivo verso +X.",
   "course.influence.doc.sign.ry": "Segno: θ è positiva antioraria.",
   "course.influence.doc.defaulted": "Non c’era nessuna linea sullo schermo né un’asta selezionata, quindi si è preso il momento a metà della prima asta. Per un’altra sezione, usa lo strumento Linea d’influenza e il suo pulsante Spiegazione passo dopo passo.",

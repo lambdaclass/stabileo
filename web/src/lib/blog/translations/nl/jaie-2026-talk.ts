@@ -69,11 +69,11 @@ const body: PostBody = {
           "6"
         ],
         [
-          "D/C van het portaal vóór de correctie",
+          "D/C voor buiging in het midden van de ligger vóór de correctie",
           "1.10"
         ],
         [
-          "D/C van het portaal na de correctie",
+          "D/C voor buiging in het midden van de ligger na de correctie",
           "0.97"
         ]
       ]

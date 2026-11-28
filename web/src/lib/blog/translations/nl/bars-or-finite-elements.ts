@@ -271,7 +271,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Schuifvergrendeling (shear locking) is een klassiek voorbeeld van een element dat faalt. Een naïef geformuleerde vierhoek voor dikke platen wordt veel stijver dan hij zou moeten zijn wanneer de plaat dun is, en de vloer gedraagt zich alsof hij dikker is. Het MITC4-element in Stabileo bestaat om dit te voorkomen: het interpoleert de schuifrekken anders, zodat het element niet vergrendelt."
+      "t": "Schuifvergrendeling (shear locking) is een klassiek voorbeeld van een element dat faalt. Een naïef geformuleerde vierhoek voor dikke platen wordt veel stijver dan hij zou moeten zijn wanneer de plaat dun is, en de vloer gedraagt zich alsof hij dikker is. Bij plaatbuiging interpoleert MITC4 de dwarsschuifrekken om vergrendeling te voorkomen. De hier getoonde ligger draagt dwarskracht door membraanwerking in zijn vlak. Beoordeel zijn nauwkeurigheid aan de hand van de netverfijning."
     },
     {
       "k": "link",

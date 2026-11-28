@@ -83,7 +83,7 @@ const body: PostBody = {
       "items": [
         "Een resultaat dat door een nog openstaande fout kan worden beïnvloed, krijgt een waarschuwing met de naam van die fout, in je taal. Er blijft er één over: materieel niet-lineaire analyse is een secantmodel voor de hele staaf.",
         "Wanneer een temperatuurbelasting de uitzettingscoëfficiënt of de doorsnedehoogte niet vermeldt, staat in het resultaat welke waarde is aangenomen.",
-        "Wat geen oplossing heeft, wordt geweigerd: een moment op een knoop die niets kan laten draaien, een schaalbelasting op een element van een ander type, een grondcurve zonder de invoer die de verwijzing nodig heeft."
+        "Wat geen oplossing heeft, wordt geweigerd: een moment op een vrije rotatievrijheidsgraad zonder rotatiestijfheid, een schaalbelasting op een element van een ander type, een grondcurve zonder de invoer die de verwijzing nodig heeft."
       ]
     },
     {
@@ -94,7 +94,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "End-to-end-certificaten voor raamwerken en vakwerken: een onafhankelijke controleur bouwt de stijfheid en de belastingen opnieuw op uit het model en certificeert de verplaatsingen tegen het model, niet alleen tegen de matrices die de rekenkern heeft opgebouwd. Hij vond al drie gevallen waarin rekenkern en model verschilden.",
-        "Hetzelfde model geeft altijd dezelfde getallen, bit voor bit, en elk rapport, werkboek en CSV-bestand legt vast welke versie en welke gegevens het hebben voortgebracht.",
+        "Herhaalde berekeningen met dezelfde invoer, solverbuild en runtime geven bit voor bit dezelfde getallen, en elk rapport, werkboek en CSV-bestand legt vast welke versie en welke gegevens het hebben voortgebracht.",
         "Het betonontwerp volgens CIRSOC 201 komt uit één implementatie in de rekenkern.",
         "Schattingen van de netfout voor platen en schalen, getoond als schattingen, nooit als gecertificeerd."
       ]

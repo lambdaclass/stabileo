@@ -581,7 +581,7 @@ it.each([false, true])('known wrong result: #2595 — eccentric actions and a ze
 });
 
 describe.each([false, true])('compatibility reaction sketch, inextensible %s', inextensible => {
-  it.skip.each([0, 5e-6, -5e-6, 2e-5])('known wrong result: #2613 — retains the recovered couple %s under axial thrust', couple => {
+  it.each([0, 5e-6, -5e-6, 2e-5])('known wrong result: #2613 — retains the recovered couple %s under axial thrust', couple => {
     const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
     modelStore.addElement(base, tip, 'frame');
     modelStore.addSupport(base, 'fixed');

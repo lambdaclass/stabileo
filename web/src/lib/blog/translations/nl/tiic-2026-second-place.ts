@@ -30,7 +30,7 @@ const body: PostBody =  {
     },
     {
       "k": "p",
-      "t": "Namens Stabileo legden we uit hoe we AI in constructieberekening aanpakken: de agent helpt het model op te bouwen, te wijzigen en te documenteren, en de getallen komen van een geverifieerde solver waar de agent niet aan kan komen. De ingenieur die tekent, moet kunnen nagaan waar elk resultaat vandaan komt, en dat kan worden gegarandeerd als de berekening buiten het taalmodel blijft."
+      "t": "Namens Stabileo legden we uit hoe we AI in constructieberekening aanpakken: de agent helpt het model op te bouwen, te wijzigen en te documenteren, en de getallen komen van een geverifieerde solver waar de agent niet aan kan komen. De ingenieur die tekent, moet kunnen nagaan waar elk resultaat vandaan komt, daarvoor moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de bijbehorende solveruitvoer behouden."
     },
     {
       "k": "photo",

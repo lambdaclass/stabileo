@@ -55,7 +55,7 @@ const body: PostBody =  {
     {
       "k": "ul",
       "items": [
-        "Elk getal dat de agent noemt, is te herleiden tot een specifiek solverresultaat: combinatie, snede, element.",
+        "Elk getal dat de agent noemt, vereist een gecontroleerde verwijzing naar het solverresultaat: combinatie, snede, element.",
         "Elke AI-uitvoer wordt vóór het importeren gevalideerd tegen het modelschema en afgewezen als hij onjuist is opgebouwd of onbekende velden bevat.",
         "Als de AI-dienst uitvalt, blijven de solver, de editor en de normtoetsingen werken."
       ]
@@ -210,7 +210,7 @@ const body: PostBody =  {
     },
     {
       "k": "p",
-      "t": "De grens garandeert dat elke bewering van de agent herleidbaar is tot een solveruitvoer. Die garantie erft een beperking: de solver is betrouwbaar omdat hij uitgebreid is getest, maar zijn juistheid is niet formeel bewezen. Een testsuite, hoe grondig ook, dekt alleen de gevallen waar de auteurs aan hebben gedacht."
+      "t": "Voor herleidbaarheid moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de combinatie, snede en staaf van het solverresultaat behouden. Ook dat resultaat heeft een beperking: de solver is betrouwbaar omdat hij uitgebreid is getest, maar zijn juistheid is niet formeel bewezen. Een testsuite, hoe grondig ook, dekt alleen de gevallen waar de auteurs aan hebben gedacht."
     },
     {
       "k": "p",

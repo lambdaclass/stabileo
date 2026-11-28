@@ -1,0 +1,1 @@
+The planar compatibility worksheet now retains small support couples under large axial loads in both extensibility modes. Regenerate copied worksheets. Dutch and Italian engineering instructions now distinguish mechanical and thermal extension, the physical scope of the reported checks, and the dynamic responses requiring independent verification.

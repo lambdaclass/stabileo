@@ -164,7 +164,7 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Controles die binnen twintig minuten antwoord geven"
+      "t": "Mediane doorlooptijd van de samenvoegwachtrij teruggebracht tot twintig minuten"
     },
     {
       "k": "p",

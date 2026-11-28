@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Aste di telaio o elementi finiti? Due modelli, non due metodi",
-  "excerpt": "Per un’asta prismatica, il metodo della rigidezza è il caso particolare esatto del metodo degli elementi finiti. Ciò che cambia è il modello, e per una trave alta il modello a telaio dà una freccia dal 19 al 34% troppo piccola.",
+  "excerpt": "Per un’asta prismatica, il metodo della rigidezza è il caso particolare esatto del metodo degli elementi finiti. Ciò che cambia è il modello, e nei due esempi con L/h = 3 e 2 il modello di Eulero–Bernoulli sottostima la freccia dal 19 al 34%.",
   "blocks": [
     {
       "k": "p",

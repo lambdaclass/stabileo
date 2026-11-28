@@ -1702,7 +1702,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De 2D-belastingopbouw verplaatste de component langs de staaf van een belasting op een schuine staaf naar de eindknopen. Reacties en verplaatsingen waren juist, maar de staaf zag die belasting niet in zijn overspanning, dus zijn normaalkracht bleef constant op het gemiddelde van zijn ware eindwaarden: 26 % te laag aan de voet van een dakspar. Het diagram, de inspecteur, het rapport, de Excel-export en het ontwerp gebruikten allemaal die waarde. Een koppel op een staaf werd ook weggelaten wanneer een vlak model in 3D werd berekend."
+      "t": "De 2D-belastingopbouw verplaatste de component langs de staaf van een belasting op een schuine staaf naar de eindknopen. Reacties en verplaatsingen waren juist, maar de staaf zag die belasting niet in zijn overspanning, dus zijn normaalkracht bleef constant, bij de gelijkmatig verdeelde belasting uit dit voorbeeld op het gemiddelde van zijn ware eindwaarden: 26 % te laag aan de voet van een dakspar. Het diagram, de inspecteur, het rapport, de Excel-export en het ontwerp gebruikten allemaal die waarde. Een koppel op een staaf werd ook weggelaten wanneer een vlak model in 3D werd berekend."
     },
     {
       "k": "ul",

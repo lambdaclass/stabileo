@@ -112,7 +112,7 @@ const words: Translations = {
   "course.influence.doc.sign.M": "Teken: M is positief wanneer het de onderste vezel van de staaf op trek belast (die aan de lokale −z-zijde).",
   "course.influence.doc.sign.V": "Teken: V is positief wanneer ze, op het deel tussen de beginknoop en de snede, naar lokaal −z wijst (naar beneden bij een ligger getekend van links naar rechts).",
   "course.influence.doc.sign.N": "Teken: N is positief op trek.",
-  "course.influence.doc.sign.uz": "Teken: uz is positief omhoog en negatief naar beneden. Met de last naar beneden is de lijn grotendeels negatief, maar ze kan stijgen, bijvoorbeeld voorbij een tussenoplegging.",
+  "course.influence.doc.sign.uz": "Teken: uz is positief omhoog en negatief naar beneden. Bij een neerwaartse last hangt het teken af van het waarnemingspunt en de positie van de last. Een last tussen de opleggingen kan het uiteinde van een overstek optillen.",
   "course.influence.doc.sign.ux": "Teken: ux is positief naar +X.",
   "course.influence.doc.sign.ry": "Teken: θ is positief tegen de klok in.",
   "course.influence.doc.defaulted": "Er was geen lijn in beeld en geen staaf geselecteerd, dus het moment in het midden van de eerste staaf is genomen. Gebruik voor een andere doorsnede de tool Invloedslijn en zijn knop Stap-voor-stapuitleg.",

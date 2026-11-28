@@ -16,7 +16,7 @@
     "title": "AISI S100-toetsingen voor koudgevormd staal gecorrigeerd"
   },
   "aluminium-weak-axis-shear": {
-    "explanation": "De EN 1999-aluminiumcontrole had geen rij voor dwarskracht langs de zwakke as: een staaf onder zijdelingse dwarskracht slaagde zonder dwarskrachtcontrole. Een nieuwe rij toetst haar op de delen evenwijdig aan de dwarskracht. Het betreft aluminium staven met zijdelingse dwarskracht.",
+    "explanation": "De EN 1999-aluminiumcontrole had geen rij voor dwarskracht die buiging om de zwakke as veroorzaakt (bij een rechtopstaand I-profiel: dwarskracht evenwijdig aan de flenzen): een staaf onder zijdelingse dwarskracht slaagde zonder dwarskrachtcontrole. Een nieuwe rij toetst haar op de delen evenwijdig aan de dwarskracht. Het betreft aluminium staven met zijdelingse dwarskracht.",
     "title": "Aluminium: dwarskracht om de zwakke as wordt getoetst"
   },
   "ambiguous-engine-tables": {
@@ -100,7 +100,7 @@
     "title": "2D-knik: staven waarvan de normaalkracht langs de staaf varieert"
   },
   "buckling-3d-round-off-compression-refused": {
-    "explanation": "3D-knik hield de axiale afrondfout van een niet-gedrukte staaf voor druk, zoals 2D dat deed vóór #959. Bij een console die alleen dwars op zijn lengte belast is, veranderde die kracht met de oriëntatie en de belastingschaal van het model, en de berekening gaf belastingfactoren van 1.49e-3 tot 3.1e7, of werd geweigerd, afhankelijk van de rotatie (#1548). Wanneer de druk van elke staaf binnen de afrondfout van zijn eigen verlenging valt, weigeren 3D-knik en het bijbehorende certificaat nu als niet bepaalbaar, onder vermelding van de grootste druk, zoals 2D dat doet. Een model met ergens een opgeloste druk geeft dezelfde factoren.",
+    "explanation": "3D-knik hield de axiale afrondfout van een niet-gedrukte staaf voor druk, zoals 2D dat deed vóór #959. Bij een console die alleen dwars op zijn lengte belast is, veranderde die kracht met de oriëntatie en de belastingschaal van het model, en de berekening gaf belastingfactoren van 1.49e-3 tot 3.1e7, of werd geweigerd, afhankelijk van de rotatie (#1548). Wanneer de druk van elke staaf binnen de krachtsonzekerheid uit de afrondfout van zijn verlenging maal EA/L valt, weigeren 3D-knik en het bijbehorende certificaat nu als niet bepaalbaar, onder vermelding van de grootste druk, zoals 2D dat doet. Een model met ergens een opgeloste druk geeft dezelfde factoren.",
     "title": "3D-knik weigert een model waarvan de enige druk afrondfout is"
   },
   "buckling-3d-unresolved-mode-named": {
@@ -460,7 +460,7 @@
     "title": "Excentrische vloerbelastingzones worden geweigerd"
   },
   "footing-shear-lambda-s": {
-    "explanation": "De enkelrichtings- en ponsdwarskracht van fundering bevatten de schaaleffectfactor λs, en rij (a) wordt niet gebruikt zonder beugels. Het dwarskrachtdraagvermogen van funderingen kan lager uitkomen.",
+    "explanation": "De weerstanden van funderingen tegen eenrichtingsdwarskracht en pons bevatten de schaaleffectfactor λs, en rij (a) wordt niet gebruikt zonder beugels. Het dwarskrachtdraagvermogen van funderingen kan lager uitkomen.",
     "title": "Voetdwarskracht: schaaleffect λs"
   },
   "frame-thermal-alpha-depth": {
@@ -1156,7 +1156,7 @@
     "title": "Betonliggers met een vloer erop worden getoetst op buiging over de doorsnedehoogte, om de horizontale doorsnedeas"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "De ACI 318- en EN 1992-1-1-controles onder PRO andere normen lazen alleen buiging, dwarskracht en normaalkracht, zodat een gewapend-betonstaaf met grote torsie kon slagen (SA-2026-040). Zo'n staaf wordt nu als torsie niet getoetst gemarkeerd en slaagt niet: voor ACI 318 boven de drempel van 22.7.1.1 φ·0.083·λ·√f'c·Acp²/pcp, voor EN 1992 telkens wanneer hij torsie draagt. Voer die controles opnieuw uit op betonnen staven met torsie.",
+    "explanation": "De ACI 318- en EN 1992-1-1-controles onder PRO andere normen lazen alleen buiging, dwarskracht en normaalkracht, zodat een gewapend-betonstaaf met grote torsie kon slagen (SA-2026-040). Zo'n staaf wordt nu als torsie niet getoetst gemarkeerd en slaagt niet: voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht. Voor EN 1992 geldt dit telkens wanneer de staaf torsie draagt. Voer die controles opnieuw uit op betonnen staven met torsie.",
     "title": "ACI 318 en EN 1992: betonnen staven met torsie worden als niet getoetst gemarkeerd"
   },
   "rc-settled-seat-certification": {

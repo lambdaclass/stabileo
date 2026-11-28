@@ -68,7 +68,7 @@ const body: PostBody = {
         [
           "SA-2026-056",
           "Hoog",
-          "Onopgelost: de dynamica van gekoppelde gemengde raamwerk-schaalmodellen verandert bij gelijkwaardige modelbeschrijvingen. Verifieer de berekende dynamische staafkrachten en oplegreacties onafhankelijk voordat je ze gebruikt; er is geen conservatieve correctiefactor vastgesteld."
+          "Onopgelost: de dynamica van gekoppelde gemengde raamwerk-schaalmodellen verandert bij gelijkwaardige modelbeschrijvingen. Verifieer elk gebruikt dynamisch resultaat onafhankelijk, inclusief verplaatsingen, staafkrachten en oplegreacties, voordat je ze gebruikt; er is geen conservatieve correctiefactor vastgesteld."
         ],
         [
           "SA-2026-057",

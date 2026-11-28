@@ -9,3 +9,7 @@ The worksheet previously compared residual forces and residual moments with a si
 Two consecutive 4 m cantilever members with transverse loads ramping from zero to +5 × 10⁻¹⁰ and −5 × 10⁻¹⁰ kN/m have equal and opposite resultants. Their centroids are 4 m apart. The old worksheet reported zero support moment and confirmed equilibrium. The support moment is +4 × 10⁻⁹ kN·m in the lesson’s convention.
 
 The shared fixed-end action calculation recognized a small ramp as uniform and integrated its starting intensity over the entire member. It now integrates the supplied endpoint intensities and interval, and retains each nonzero point force or couple. Rebuild copied worksheets that use fixed-end actions, including the direct stiffness load vector, Cross, slope-deflection, displacement and compatibility lessons. Saved production solver results use their own assembly.
+
+## Recovered reactions in the worksheet
+
+In both axial extensibility modes a large axial load could hide a real, smaller support couple in the reaction sketch, table and comparison. The worksheet now displays the recovered values directly. The separate force and moment tolerances apply to equilibrium residuals. Regenerate any copied compatibility worksheet that combines forces and couples of very different magnitudes.

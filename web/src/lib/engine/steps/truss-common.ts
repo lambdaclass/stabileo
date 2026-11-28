@@ -170,7 +170,7 @@ export function reactionForces(pm: PlaneModel, comps: RComp[], known: Known | nu
     const v = known?.get(c.id);
     if (v === undefined) {
       out.push({ x: n.x, z: n.z, fx: c.dir === 'x' ? 1 : 0, fz: c.dir === 'z' ? 1 : 0, label: rPlain(pm, c.node, c.dir), color: 'unknown', dashed: true });
-    } else if (Math.abs(v) > EPS) {
+    } else if (v !== 0) {
       const sg = Math.sign(v);
       out.push({ x: n.x, z: n.z, fx: c.dir === 'x' ? sg : 0, fz: c.dir === 'z' ? sg : 0, label: `${rPlain(pm, c.node, c.dir)} = ${numText(Math.abs(v))} kN`, color: 'reaction' });
     }

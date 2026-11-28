@@ -1442,7 +1442,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Come capire se ti riguarda: il modello ha pilastri in calcestruzzo verificati con la CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione: 6, 10, 14, 18 o 22 barre dal progettista, oppure facce inserite a mano con un numero diverso di barre su facce opposte.",
-        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. Governa la minore delle due capacità. Una disposizione simmetrica è un’opzione di riprogettazione.",
+        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione.",
         "Stato: corretto nella 0.4.0, attivo su stabileo.com dal 25 ottobre 2026. Il motore calcola entrambi i segni e prende il più sfavorevole; le disposizioni simmetriche danno esattamente ciò che davano prima."
       ]
     },
@@ -1572,7 +1572,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "I segmenti rettilinei di un arco prendevano gli assi locali predefiniti di un’asta rettilinea, che per un’asta entro 2,56° dalla verticale assumono come riferimento l’asse X globale. In un arco fuori dal piano X–Z questo ruotava di 90° la sezione dei segmenti quasi verticali alle imposte: lì Iy e Iz erano scambiati. In una semicirconferenza di 40 segmenti nel piano Y–Z la freccia in chiave risultava inferiore del 15 %. Riguarda le travi curve del motore e gli archi disegnati con lo strumento arco della scheda Aste (PRO) quando un segmento è quasi verticale; le curve in pianta non sono interessate. Gli archi salvati prima prendono gli assi corretti all’apertura del progetto."
+      "t": "I segmenti rettilinei di un arco prendevano gli assi locali predefiniti di un’asta rettilinea, che per un’asta entro 2,56° dalla verticale assumono come riferimento l’asse X globale. Fuori dal piano X–Z l’orientamento locale dei segmenti quasi verticali poteva essere errato. Nell’esempio nel piano Y–Z la rotazione di 90° scambiava Iy e Iz: nella semicirconferenza di 40 segmenti la freccia in chiave risultava inferiore del 15 %. Riguarda le travi curve del motore e gli archi disegnati con lo strumento arco della scheda Aste (PRO) quando un segmento è quasi verticale; le curve in pianta non sono interessate. Gli archi salvati prima prendono gli assi corretti all’apertura del progetto."
     },
     {
       "k": "ext",
@@ -1636,7 +1636,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con la regola CQC, il taglio alla base riportato era ancora combinato con SRSS. I tagli modali alla base in una direzione hanno lo stesso segno, quindi il CQC dà più dell’SRSS: con due modi vicini il valore riportato era inferiore del 19 %. I fattori di partecipazione omettevano inoltre la massa che la matrice di massa consistente accoppia ai vincoli, il che sottostimava la risposta nei modelli con pochi elementi per pilastro."
+      "t": "Con la regola CQC, il taglio alla base riportato era ancora combinato con SRSS. I tagli modali alla base lungo la direzione dell’eccitazione hanno lo stesso segno, quindi il CQC dà più dell’SRSS: con due modi vicini il valore riportato era inferiore del 19 %. I fattori di partecipazione omettevano inoltre la massa che la matrice di massa consistente accoppia ai vincoli, il che sottostimava la risposta nei modelli con pochi elementi per pilastro."
     },
     {
       "k": "ul",
@@ -1685,7 +1685,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire se sei interessato: il modello è piano (tutti i nodi in un piano), è stato calcolato in modalità 3D e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
+        "Come capire se sei interessato: il modello di ingresso è piano ed è stato convertito nel piano X–Z per il calcolo 3D, con la rotazione piana mappata sull’asse globale −Y e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
         "Cosa fare: ricalcola i modelli interessati su stabileo.com e confronta con i risultati che hai già usato. Il rimedio indicato da questo bollettino prima della correzione non si applica più.",
         "Stato: corretto su stabileo.com il 21 ottobre 2026."
       ]
