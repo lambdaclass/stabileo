@@ -410,7 +410,11 @@ test('unresolved floor occupancy prevents load generation until the operator cho
           try {
             const url = new URL('/scripts/tests/fixtures/floor-occupancy.html', server.resolvedUrls.local[0]);
             url.searchParams.set('key', key);
-            await page.goto(url.href);
+            await page.addInitScript(features => { globalThis.__PUBLIC_FEATURES__ = features; }, featuresForMode(mode));
+            await Promise.race([
+              page.waitForEvent('pageerror').then(error => { throw error; }),
+              page.goto(url.href).then(() => page.getByTestId('al-preview-btn').waitFor()),
+            ]);
             await page.getByTestId('al-preview-btn').click();
             const apply = page.getByTestId('al-apply');
             await expect(page.getByTestId('al-blocked')).toBeVisible();
@@ -421,8 +425,10 @@ test('unresolved floor occupancy prevents load generation until the operator cho
             await page.getByTestId('al-nav-live').click();
             await page.getByTestId('al-occupancy').selectOption('vivienda');
             await page.getByTestId('al-preview-btn').click();
-            await expect(apply).toBeEnabled();
+            await expect(page.getByTestId('al-preview')).toBeVisible();
+            await expect(apply, await page.getByTestId('al-preview').innerText()).toBeEnabled();
             await apply.click();
+            await page.waitForFunction(() => window.floorApplyCompleted === true);
             const { live } = await page.evaluate(() => window.floorLoads());
             assert.ok(live.length > 0 && live.every(l => l.beam));
             const resultant = live.reduce((sum, l) => sum + (l.start + l.end) * (l.b - l.a) / 2, 0);

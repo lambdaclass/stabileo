@@ -5,12 +5,15 @@
     <main></main>
     <script type="module">
       import { mount } from 'svelte';
+      import { initSolver } from '../../../src/lib/engine/wasm-solver';
       import Dialog from '../../../src/components/pro/ProAutoLoadsDialog.svelte';
+      import { defaultRoofConfig } from '../../../src/components/pro/auto-loads-sections';
       import { modelStore, uiStore } from '../../../src/lib/store';
       import { regulationsStore } from '../../../src/lib/store/regulations.svelte';
       import { setLocale } from '../../../src/lib/i18n';
       import '../../../src/lib/i18n/full-dictionaries';
 
+      await initSolver();
       setLocale('en');
       modelStore.clear();
       uiStore.analysisMode = 'pro';
@@ -22,7 +25,7 @@
       const occupancyKey = new URL(location.href).searchParams.get('key') ?? 'saved-unknown';
       regulationsStore.configureRole('loads', {
         occupancyKey, tributaryWidth: 3, applyLiveReduction: false,
-        dialog: { deadRows: [], partitionLive: { on: false, q: 0 }, gravityMode: 'width' },
+        dialog: { roofCfg: { ...defaultRoofConfig(), enabled: false }, deadRows: [], partitionLive: { on: false, q: 0 }, gravityMode: 'width' },
       }, true);
       window.floorLoads = () => {
         const live = new Set(modelStore.loadCases.filter(c => c.type === 'L').map(c => c.id));
@@ -33,7 +36,7 @@
           })),
         };
       };
-      mount(Dialog, { target: document.querySelector('main'), props: { open: true, onclose() {} } });
+      mount(Dialog, { target: document.querySelector('main'), props: { open: true, onclose() { window.floorApplyCompleted = true; } } });
     </script>
   </body>
 </html>
