@@ -20,13 +20,15 @@ const MIN_STROKE = '#6fa8dc';
 const BAND = 'rgba(232, 112, 95, 0.12)';
 const PX = 60;
 
-export function drawIlEnvelope(env: AlongEnvelope, dc: Ctx): void {
-  if (env.globalMax < 1e-12) return;
+export function drawIlEnvelope(env: AlongEnvelope, dc: Ctx): boolean {
+  if (env.globalMax < 1e-12) return false;
+  let painted = false;
   const { ctx } = dc;
   const scale = PX / env.globalMax;
   const side = env.quantity === 'M' ? -1 : 1;
   const kind = env.quantity === 'M' ? 'moment' : 'force';
   for (const m of env.members) {
+    if (m.t.length < 2) continue;
     const e = dc.getElement(m.elementId);
     const ni = e && dc.getNode(e.nodeI), nj = e && dc.getNode(e.nodeJ);
     if (!ni || !nj) continue;
@@ -55,6 +57,7 @@ export function drawIlEnvelope(env: AlongEnvelope, dc: Ctx): void {
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.stroke();
+      painted = true;
     }
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
@@ -67,4 +70,5 @@ export function drawIlEnvelope(env: AlongEnvelope, dc: Ctx): void {
       ctx.fillText(`${fmtQ(vals[k], kind)} ${unitQ(kind)}`, pts[k].x - nx * 10 * dir, pts[k].y - ny * 10 * dir + 3);
     }
   }
+  return painted;
 }

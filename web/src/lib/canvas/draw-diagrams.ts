@@ -341,14 +341,28 @@ const ENVELOPE_COLORS: Record<DiagramKind, {
  * Draw envelope diagram with dual curves (max positive + max negative)
  * for all elements in the structure.
  */
+export function envelopeRangeAt(data: EnvelopeDiagramData, elementId: number, t: number): [number, number] | null {
+  const curve = data.elements.find(e => e.elementId === elementId);
+  if (!curve) return null;
+  const i = curve.tPositions.findIndex(x => x >= t);
+  if (i < 0 || t < curve.tPositions[0]!) return null;
+  const j = Math.max(0, i - 1);
+  const x0 = curve.tPositions[j]!, x1 = curve.tPositions[i]!;
+  const fraction = x1 === x0 ? 0 : (t - x0) / (x1 - x0);
+  const at = (values: number[]) => values[j]! * (1 - fraction) + values[i]! * fraction;
+  const lower = at(curve.negValues), upper = at(curve.posValues);
+  return data.kind === 'moment' ? [-upper, -lower] : [lower, upper];
+}
+
 export function drawEnvelopeDiagrams(
   envelopeData: EnvelopeDiagramData,
   dc: DrawContext,
   scaleMult: number = 1,
   showAllValues: boolean = false,
   towardLocalAxes: boolean = false,
-): void {
-  if (envelopeData.globalMax < 1e-10) return;
+): boolean {
+  let painted = false;
+  if (envelopeData.globalMax < 1e-10) return false;
 
   const DIAGRAM_PX = 60 * scaleMult;
   const scale = DIAGRAM_PX / envelopeData.globalMax;
@@ -402,6 +416,7 @@ export function drawEnvelopeDiagrams(
     const hasPos = elemEnv.posValues.some(v => v > 1e-6);
     if (hasPos) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenPos, colors.posFill, colors.posStroke);
+      painted = true;
       // Labels
       drawEnvelopeLabels(dc.ctx, envLabels, screenBaseline, screenPos, elemEnv.posValues, kind, colors.posText, showAllValues, envelopeData.globalMax);
     }
@@ -410,12 +425,14 @@ export function drawEnvelopeDiagrams(
     const hasNeg = elemEnv.negValues.some(v => v < -1e-6);
     if (hasNeg) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenNeg, colors.negFill, colors.negStroke);
+      painted = true;
       // Labels
       drawEnvelopeLabels(dc.ctx, envLabels, screenBaseline, screenNeg, elemEnv.negValues, kind, colors.negText, showAllValues, envelopeData.globalMax);
     }
   }
 
   if (!dc.labels) envLabels.flush(dc.ctx);
+  return painted;
 }
 
 function drawEnvelopeCurve(

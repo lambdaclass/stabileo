@@ -120,7 +120,7 @@ describe('2D diagram side convention', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — the moment probe reads both drawn envelope bounds in display sign', async () => {
+it('known wrong result: #1927 — the moment probe reads both drawn envelope bounds in display sign', async () => {
   const { envelopeRangeAt } = await import('../draw-diagrams');
   const data = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 0.5, 1],
     posValues: [0, 20, 0], negValues: [0, -10, 0] }], globalMax: 20 };
@@ -129,7 +129,7 @@ it.skip('known wrong result: #1927 — the moment probe reads both drawn envelop
   expect(envelopeRangeAt(data, 4, 0.5)).toBeNull();
 });
 
-it.skip('known wrong result: #1927 — the reaction renderer reports only visible painted forces', async () => {
+it('known wrong result: #1927 — the reaction renderer reports only visible painted forces', async () => {
   const { drawReactions } = await import('../../viewport/draw-entities');
   const canvas = new Proxy({}, { get: () => () => {} }) as CanvasRenderingContext2D;
   const reactions = [{ nodeId: 1, rx: 0, rz: 10, my: 0 }];

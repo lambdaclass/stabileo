@@ -92,7 +92,8 @@ export function drawDeformed(
   dc: DrawContext,
   _zoom: number,
   userScale: number,
-): void {
+): boolean {
+  let painted = false;
   const { ctx } = dc;
 
   const scale = userScale;
@@ -110,6 +111,7 @@ export function drawDeformed(
       ctx.lineTo(s.x, s.y);
     }
     ctx.stroke();
+    painted = true;
   }
 
   ctx.setLineDash([]);
@@ -127,5 +129,7 @@ export function drawDeformed(
     ctx.beginPath();
     ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
     ctx.fill();
+    painted = true;
   }
+  return painted;
 }
