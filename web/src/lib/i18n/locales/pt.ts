@@ -1332,6 +1332,7 @@ const pt: Translations = {
   'codes.aggregate.slabThickness': 'd_agg = {dagg} mm excede 1/3 da espessura da laje ({limit} mm).',
   'codes.cirsoc201.anchorage.lap': 'Emenda Classe {spliceClass} = {factor} × ℓd({ld} mm) = {lap} mm, não menor que {minimum} mm (Tabela 25.5.2.1).',
   'detailing.joint.assumedJd': 'Braço de alavanca interno adotado como jd = {ratio} d. O art. 15.4.1.1 exige as forças de tração e compressão geradas pela flexão sem prescrever como obter jd; este é um valor usual para seções retangulares, não um valor normativo.',
+  "detailing.joint.unsupported.orientation": "A verificação de cisalhamento do nó requer pilar vertical e vigas horizontais perpendiculares às faces. Verifique separadamente a ligação oblíqua ou inclinada.",
   'detailing.joint.unsupported.noIncidentBeams': 'Não há vigas chegando a este nó; não é possível montar o corpo livre.',
   'detailing.joint.unsupported.biaxial': 'Nó com vigas nas duas direções do plano. A verificação biaxial exige montar o cisalhamento em cada direção com a sua própria Aj e combinar os efeitos; não está implementada. Cisalhamento do nó NÃO VERIFICADO.',
   'detailing.joint.unsupported.equilibriumResidual': 'O corpo livre do nó não fecha: resíduo de equilíbrio de {residual} % da maior força contribuinte, contra um limite de {limit} %. Cisalhamento do nó NÃO VERIFICADO: um resultado obtido de um corpo livre que não fecha não é uma verificação.',

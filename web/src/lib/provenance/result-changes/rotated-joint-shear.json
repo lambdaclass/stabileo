@@ -1,0 +1,39 @@
+{
+  "id": "rotated-joint-shear",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "concreteMembers",
+      "cirsoc201"
+    ]
+  },
+  "title": {
+    "en": "Shear in rotated beam–column joints",
+    "es": "Corte en nudos viga–columna girados",
+    "pt": "Cisalhamento em nós viga–pilar girados",
+    "de": "Schub in gedrehten Rahmenknoten",
+    "fr": "Cisaillement des nœuds poutre-poteau tournés",
+    "tr": "Döndürülmüş kiriş-kolon birleşimlerinde kesme",
+    "hu": "Elforgatott gerenda–oszlop csomópontok nyírása",
+    "zh": "旋转梁柱节点的抗剪验算"
+  },
+  "explanation": {
+    "en": "Joint shear requires a vertical column and horizontal beams normal to its faces. Verify the inclined or skew connection separately.",
+    "de": "Der Knotenschubnachweis erfordert eine vertikale Stütze und horizontale, senkrecht zu den Stützenflächen anschließende Träger. Den schiefwinkligen oder geneigten Anschluss gesondert prüfen.",
+    "es": "El corte del nudo requiere una columna vertical y vigas horizontales perpendiculares a sus caras. Verificá por separado la unión oblicua o inclinada.",
+    "pt": "A verificação de cisalhamento do nó requer pilar vertical e vigas horizontais perpendiculares às faces. Verifique separadamente a ligação oblíqua ou inclinada.",
+    "fr": "La vérification du cisaillement du nœud exige un poteau vertical et des poutres horizontales perpendiculaires à ses faces. Vérifiez séparément la liaison oblique ou inclinée.",
+    "tr": "Birleşim kesme kontrolü için kolon düşey, kirişler yatay ve kolon yüzlerine dik olmalıdır. Eğik birleşimi ayrıca kontrol edin.",
+    "hu": "A csomóponti nyírás ellenőrzése függőleges oszlopot és az oszloplapokra merőleges vízszintes gerendákat igényel. A ferde csatlakozást külön ellenőrizze.",
+    "zh": "节点抗剪验算要求柱竖直，梁水平且垂直于柱面。请单独验算斜交或倾斜连接。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-rotated-joint-shear.md",
+    "heading": "Shear in rotated beam–column joints"
+  }
+}

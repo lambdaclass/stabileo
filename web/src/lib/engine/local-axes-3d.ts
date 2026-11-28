@@ -19,10 +19,10 @@ export interface LocalAxes3D {
  * reads this, or it judges a member the solve sees turned.
  */
 export function memberRoll(
-  e: { rollAngle?: number; sectionId: number },
+  e: { rollAngle?: number; sectionId?: number },
   sections: ReadonlyMap<number, { rotation?: number }> | undefined,
 ): number {
-  return (e.rollAngle ?? 0) + (sections?.get(e.sectionId)?.rotation ?? 0);
+  return (e.rollAngle ?? 0) + (e.sectionId === undefined ? 0 : sections?.get(e.sectionId)?.rotation ?? 0);
 }
 
 /** Global up (Z) — the auto-orient reference: local z aligns with up. */

@@ -10420,6 +10420,7 @@ const es: Record<string, string> = {
   'codes.cirsoc201.anchorage.lap': 'Empalme Clase {spliceClass} = {factor} × ℓd({ld} mm) = {lap} mm, no menor que {minimum} mm (Tabla 25.5.2.1).',
 
   'detailing.joint.assumedJd': 'Brazo elástico interno adoptado como jd = {ratio} d. El art. 15.4.1.1 requiere las fuerzas de tracción y compresión generadas por flexión sin prescribir cómo obtener jd; este es un valor habitual para secciones rectangulares, no un valor reglamentario.',
+  "detailing.joint.unsupported.orientation": "El corte del nudo requiere una columna vertical y vigas horizontales perpendiculares a sus caras. Verificá por separado la unión oblicua o inclinada.",
   'detailing.joint.unsupported.noIncidentBeams': 'No hay vigas incidentes en este nudo; no se puede plantear el cuerpo libre.',
   'detailing.joint.unsupported.biaxial': 'Nudo con vigas en ambas direcciones del plano. La verificación biaxial requiere plantear el corte en cada dirección con su propia Aj y combinar los efectos; no está implementada. Corte del nudo NO VERIFICADO.',
   'detailing.joint.unsupported.equilibriumResidual': 'El cuerpo libre del nudo no cierra: residuo de equilibrio {residual} % de la mayor fuerza contribuyente, contra un límite de {limit} %. Corte del nudo NO VERIFICADO: un resultado obtenido de un cuerpo libre que no cierra no es una verificación.',

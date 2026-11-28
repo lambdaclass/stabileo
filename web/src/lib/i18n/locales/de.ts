@@ -9947,6 +9947,7 @@ const de: Translations = {
   'codes.cirsoc201.anchorage.rowOther': 'Zeile für andere Fälle',
   'codes.cirsoc201.anchorage.lap': 'Übergreifungsstoß Klasse {spliceClass} = {factor} × ld({ld} mm) = {lap} mm, nicht weniger als {minimum} mm (Tabelle 25.5.2.1).',
   'detailing.joint.assumedJd': 'Innerer Hebelarm angenommen zu jd = {ratio} d. §15.4.1.1 verlangt die aus der Biegung entstehenden Zug- und Druckkräfte, ohne vorzuschreiben, wie jd zu bestimmen ist; dies ist ein für Rechteckquerschnitte üblicher Wert, kein normativer.',
+  "detailing.joint.unsupported.orientation": "Der Knotenschubnachweis erfordert eine vertikale Stütze und horizontale, senkrecht zu den Stützenflächen anschließende Träger. Den schiefwinkligen oder geneigten Anschluss gesondert prüfen.",
   'detailing.joint.unsupported.noIncidentBeams': 'In diesen Knoten münden keine Balken, daher kann der Freikörper nicht aufgestellt werden.',
   'detailing.joint.unsupported.biaxial': 'Knoten mit Balken in beiden Grundrissrichtungen. Der zweiachsige Nachweis erfordert, die Querkraft in jeder Richtung mit ihrem eigenen Aj anzusetzen und die Wirkungen zu kombinieren; er ist nicht umgesetzt. Knotenquerkraft NICHT NACHGEWIESEN.',
   'detailing.joint.unsupported.equilibriumResidual': 'Der Freikörper des Knotens schließt nicht: ein Gleichgewichtsrest von {residual} % der größten beteiligten Kraft gegenüber einer Grenze von {limit} %. Knotenquerkraft NICHT NACHGEWIESEN: Ein Ergebnis aus einem Freikörper, der nicht schließt, ist kein Nachweis.',

@@ -9948,6 +9948,7 @@ const fr: Translations = {
   'codes.cirsoc201.anchorage.rowOther': 'ligne des autres cas',
   'codes.cirsoc201.anchorage.lap': 'Recouvrement de classe {spliceClass} = {factor} × ld({ld} mm) = {lap} mm, au moins {minimum} mm (tableau 25.5.2.1).',
   'detailing.joint.assumedJd': 'Bras de levier élastique interne pris égal à jd = {ratio} d. Le §15.4.1.1 exige les efforts de traction et de compression générés par la flexion sans prescrire comment obtenir jd ; c\'est une valeur courante pour les sections rectangulaires, pas une valeur réglementaire.',
+  "detailing.joint.unsupported.orientation": "La vérification du cisaillement du nœud exige un poteau vertical et des poutres horizontales perpendiculaires à ses faces. Vérifiez séparément la liaison oblique ou inclinée.",
   'detailing.joint.unsupported.noIncidentBeams': 'Aucune poutre n\'aboutit à ce nœud, le corps libre ne peut donc pas être établi.',
   'detailing.joint.unsupported.biaxial': 'Nœud avec des poutres dans les deux directions du plan. La vérification biaxiale exige d\'établir le cisaillement dans chaque direction avec son propre Aj et de combiner les effets ; elle n\'est pas implémentée. Cisaillement du nœud NON VÉRIFIÉ.',
   'detailing.joint.unsupported.equilibriumResidual': 'Le corps libre du nœud ne se referme pas : un résidu d\'équilibre de {residual} % de la plus grande force contributive, pour une limite de {limit} %. Cisaillement du nœud NON VÉRIFIÉ : un résultat obtenu à partir d\'un corps libre qui ne se referme pas n\'est pas une vérification.',

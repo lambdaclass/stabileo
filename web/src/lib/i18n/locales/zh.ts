@@ -10088,6 +10088,7 @@ const zh: Translations = {
   "codes.cirsoc201.anchorage.rowOther": "其他情况所在行",
   "codes.cirsoc201.anchorage.lap": "{spliceClass} 级搭接 = {factor} × ld（{ld} mm）= {lap} mm，不小于 {minimum} mm（表 25.5.2.1）。",
   "detailing.joint.assumedJd": "内力臂按弹性取 jd = {ratio} d。§15.4.1.1 要求取弯曲产生的拉力和压力，但未规定如何得到 jd；此为矩形截面的常用值，不是规范值。",
+  "detailing.joint.unsupported.orientation": "节点抗剪验算要求柱竖直，梁水平且垂直于柱面。请单独验算斜交或倾斜连接。",
   "detailing.joint.unsupported.noIncidentBeams": "没有梁与该节点相连，因此无法建立隔离体。",
   "detailing.joint.unsupported.biaxial": "节点在平面两个方向都有梁。双向验算需要分别建立每个方向的剪力及其 Aj 并组合其效应；尚未实现。节点剪力未验证。",
   "detailing.joint.unsupported.equilibriumResidual": "节点隔离体不平衡：平衡残差为最大参与力的 {residual} %，限值为 {limit} %。节点剪力未验证：由不平衡的隔离体得到的结果不是验证。",

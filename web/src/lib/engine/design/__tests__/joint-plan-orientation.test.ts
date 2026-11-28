@@ -34,7 +34,7 @@ function joint(beamAngle: number, columnRoll: number, sectionRotation = 0, beamM
   });
 }
 
-it.skip.each([0, 90, 25, 26, 45, -45, 135])('known wrong result: #2242 joint shear demand and resistance at %s°', angle => {
+it.each([0, 90, 25, 26, 45, -45, 135])('#2242 joint shear demand and resistance at %s°', angle => {
   for (const result of [joint(angle, angle), joint(angle, 0, angle)]) {
     expect(result.map(row => row.check)).toEqual([expect.objectContaining({
       Vu: expect.closeTo(demand, 9), phiVn: expect.closeTo(cirsoc201UnconfinedCapacity, 9), status: 'FAIL',
@@ -42,7 +42,7 @@ it.skip.each([0, 90, 25, 26, 45, -45, 135])('known wrong result: #2242 joint she
   }
 });
 
-it.skip('known wrong result: #2242 reports a skew joint and still verifies a lightly loaded face-aligned joint', () => {
+it('reports a skew joint and still verifies a lightly loaded face-aligned joint', () => {
   expect(joint(45, 0).map(row => row.check.status)).toEqual(['UNSUPPORTED']);
   expect(joint(45, 45, 0, 1).map(row => row.check.status)).toEqual(['OK']);
 });

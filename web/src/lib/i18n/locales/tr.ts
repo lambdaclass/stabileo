@@ -9955,6 +9955,7 @@ const tr: Translations = {
   'codes.cirsoc201.anchorage.rowOther': 'diğer durumlar satırı',
   'codes.cirsoc201.anchorage.lap': '{spliceClass} sınıfı bindirme = {factor} × ld({ld} mm) = {lap} mm, en az {minimum} mm (Tablo 25.5.2.1).',
   'detailing.joint.assumedJd': 'İç elastik moment kolu jd = {ratio} d alındı. §15.4.1.1, eğilmenin ürettiği çekme ve basınç kuvvetlerini ister ancak jd\'nin nasıl bulunacağını belirtmez; bu, dikdörtgen kesitler için yaygın bir değerdir, yönetmelik değeri değildir.',
+  "detailing.joint.unsupported.orientation": "Birleşim kesme kontrolü için kolon düşey, kirişler yatay ve kolon yüzlerine dik olmalıdır. Eğik birleşimi ayrıca kontrol edin.",
   'detailing.joint.unsupported.noIncidentBeams': 'Bu birleşim bölgesine bağlanan kiriş yok, bu nedenle serbest cisim kurulamaz.',
   'detailing.joint.unsupported.biaxial': 'Her iki plan doğrultusunda kirişi olan birleşim bölgesi. İki eksenli kontrol, her doğrultudaki kesmenin kendi Aj\'si ile kurulmasını ve etkilerin birleştirilmesini gerektirir; uygulanmamıştır. Birleşim bölgesi kesmesi KONTROL EDİLMEDİ.',
   'detailing.joint.unsupported.equilibriumResidual': 'Birleşim bölgesi serbest cismi kapanmıyor: denge artığı, katkıda bulunan en büyük kuvvetin %{residual} kadarı, sınır %{limit}. Birleşim bölgesi kesmesi KONTROL EDİLMEDİ: kapanmayan bir serbest cisimden elde edilen sonuç bir kontrol değildir.',

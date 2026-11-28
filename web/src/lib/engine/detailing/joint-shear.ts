@@ -289,6 +289,7 @@ export function checkJointShear(opts: {
    * must be considered in each direction with its own A_j. Not implemented.
    */
   biaxial?: boolean;
+  unsupportedOrientation?: boolean;
 }): JointShearCheck {
   const area = effectiveJointArea(opts);
   const freeBody = jointFreeBody(opts.beams, opts.columnShear);
@@ -301,6 +302,7 @@ export function checkJointShear(opts: {
     unsupportedReason: reason, assumptions,
   });
 
+  if (opts.unsupportedOrientation) return fail(msg('detailing.joint.unsupported.orientation'));
   if (opts.beams.length === 0) {
     return fail(msg('detailing.joint.unsupported.noIncidentBeams'));
   }

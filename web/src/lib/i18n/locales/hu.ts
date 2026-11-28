@@ -9637,6 +9637,7 @@ const hu: Translations = {
   "codes.cirsoc201.anchorage.rowOther": "egyéb esetek sora",
   "codes.cirsoc201.anchorage.lap": "{spliceClass} osztályú toldás = {factor} × ld ({ld} mm) = {lap} mm, legalább {minimum} mm (25.5.2.1. táblázat).",
   "detailing.joint.assumedJd": "A belső rugalmas erőkar jd = {ratio} d értékkel van felvéve. A §15.4.1.1 a hajlítás által keltett húzó- és nyomóerők figyelembevételét írja elő anélkül, hogy megadná a jd meghatározását; ez a téglalap keresztmetszeteknél szokásos érték, nem szabványos.",
+  "detailing.joint.unsupported.orientation": "A csomóponti nyírás ellenőrzése függőleges oszlopot és az oszloplapokra merőleges vízszintes gerendákat igényel. A ferde csatlakozást külön ellenőrizze.",
   "detailing.joint.unsupported.noIncidentBeams": "Ebbe a csomópontba nem csatlakozik gerenda, ezért a szabad test nem állítható fel.",
   "detailing.joint.unsupported.biaxial": "Mindkét alaprajzi irányban gerendák csatlakoznak a csomóponthoz. A kétirányú ellenőrzéshez mindkét irányban fel kellene állítani a nyírást a saját Aj-vel, és össze kellene vonni a hatásokat; ez nincs megvalósítva. A csomópont nyírása NEM ELLENŐRZÖTT.",
   "detailing.joint.unsupported.equilibriumResidual": "A csomópont szabad teste nem záródik: az egyensúlyi maradék a legnagyobb közreműködő erő {residual} %-a, a {limit} %-os határral szemben. A csomópont nyírása NEM ELLENŐRZÖTT: a nem záródó szabad testből kapott eredmény nem ellenőrzés.",
