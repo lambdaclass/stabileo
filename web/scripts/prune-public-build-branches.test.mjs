@@ -158,3 +158,26 @@ test('known wrong result: #1928 inactive solve progress has no compiled effect d
   assert.doesNotMatch(prunePublicBuildBranches(contents, { ...off, proPlatesUnified: false }).code, /untrack/);
   assert.match(prunePublicBuildBranches(contents, { ...on, proPlatesUnified: true }).code, /untrack\(progress\)/);
 });
+
+for (const [name, program] of [
+  ['disabled statement between expressions', `const seen = [];
+    function run() {
+      seen.push('start')
+      if (__PUBLIC_FEATURES__.proRcSheets) { seen.push('optional') }
+      ['end'].forEach(item => seen.push(item))
+    }
+    run(); return seen;`],
+  ['selected method as callee', 'return (__PUBLIC_FEATURES__.proRcSheets ? a.read : b.read)();'],
+  ['selected method as tag', 'return (__PUBLIC_FEATURES__.proRcSheets ? a.read : b.read)`tag`;'],
+  ['nested selected method', 'return (__PUBLIC_FEATURES__.proRcSheets ? a.read : (__PUBLIC_FEATURES__.proRcSheets ? a.read : b.read))();'],
+]) {
+  test.skip('known wrong result: #2670 ' + name, () => {
+    const source = '<script>function probe(a, b) {' + program + '}</script>';
+    const object = { read() { return this === undefined; } };
+    for (const proRcSheets of [false, true]) {
+      const flags = { proRcSheets };
+      const run = script => Function('__PUBLIC_FEATURES__', '"use strict";' + script.slice(8, -9) + 'return probe;')(flags)(object, object);
+      assert.deepEqual(run(prunePublicBuildBranches(source, flags).code), run(source));
+    }
+  });
+}
