@@ -19,7 +19,7 @@ class PublishedTable(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'tip'):
             model.tip(case, {'result': data})
 
-    def test_complete_refinement_study_is_independent_of_the_generator(self):
+    def exports(self):
         data = model.load(model.CASE)
         native, mesh = [], []
         for c in data['cases']:
@@ -28,7 +28,44 @@ class PublishedTable(unittest.TestCase):
             result = {'loadFactor': 1, 'converged': True, 'results': {'displacements': [tip]}}
             native.append({'id': c['id'], 'result': result})
             if c['kind'] == 'force' and c['reference']:
-                mesh.extend({'id': c['id'], 'elements': n, 'tipNode': c['tipNode'], 'result': result} for n in (16, 32, 64))
+                for n in (16, 32, 64):
+                    nodes = [{**tip, 'nodeId': i} for i in range(1, n + 2)]
+                    solved = {**result, 'results': {'displacements': nodes}}
+                    mesh.append({'id': c['id'], 'elements': n, 'tipNode': n + 1, 'result': solved})
+        return data, native, mesh
+
+    @unittest.skip("known wrong result: #2505")
+    def test_reordering_native_rows_preserves_measurements(self):
+        _, native, mesh = self.exports()
+        self.assertEqual(model.evidence(native[::-1], mesh), model.evidence(native, mesh))
+
+    @unittest.skip("known wrong result: #2505")
+    def test_omitted_analytical_force_reference_and_study(self):
+        data, native, mesh = self.exports()
+        case = next(c for c in data['cases'] if c['kind'] == 'force' and c['reference'])
+        case['reference'] = None
+        original = model.load
+        with patch.object(model, 'load', side_effect=lambda p: data if p == model.CASE else original(p)):
+            with self.assertRaisesRegex(ValueError, 'force'):
+                model.evidence(native, [r for r in mesh if r['id'] != case['id']])
+
+    @unittest.skip("known wrong result: #2505")
+    def test_refinement_geometry_must_match_the_mesh_label(self):
+        for mutation in ('tip', 'coarse field', 'duplicate'):
+            _, native, mesh = self.exports()
+            coarse, _, fine = mesh[:3]
+            nodes = fine['result']['results']['displacements']
+            if mutation == 'tip':
+                fine['tipNode'] = coarse['tipNode']
+            elif mutation == 'coarse field':
+                fine.update(result=coarse['result'], tipNode=coarse['tipNode'])
+            else:
+                nodes[0] = nodes[1]
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'mesh'):
+                model.evidence(native, mesh)
+
+    def test_complete_refinement_study_is_independent_of_the_generator(self):
+        data, native, mesh = self.exports()
         original = model.load
         with patch.object(model, 'load', side_effect=lambda p: data if p == model.CASE else original(p)):
             expected = model.evidence(native, mesh)

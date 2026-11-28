@@ -44,6 +44,16 @@ class EvidenceFreshness(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'step'):
                     arch.evidence(run)
 
+    @unittest.skip("known wrong result: #2505")
+    def test_matching_exports_cannot_certify_an_unrelated_limit(self):
+        run = arch.load(arch.REPLAY)
+        for step in run['steps']:
+            step['loadFactor'] *= 2
+        original = arch.load
+        with patch.object(arch, 'load', side_effect=lambda p: run if p == arch.REPLAY else original(p)):
+            with self.assertRaisesRegex(ValueError, 'peak'):
+                arch.evidence(run)
+
     def test_frame_node_order_does_not_change_drift(self):
         run = arch.load(arch.REPLAY)
         run['frames'][0]['displacements'].reverse()

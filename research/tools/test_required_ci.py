@@ -206,6 +206,35 @@ for caller, event, route_only, expected in [
 print('ok online audit runs on research PRs without duplicating required jobs')
 
 class EvidenceExportTests(unittest.TestCase):
+    @unittest.skip("known wrong result: #2505")
+    def test_cqc_rejects_a_stale_mode_shape(self):
+        import json
+        import shutil
+        command = next(s['run'] for s in research['jobs']['engine-benchmarks']['steps']
+                       if 'CQC_VALIDATION_OUT=' in s.get('run', ''))
+        for stale in (False, True):
+            with self.subTest(stale=stale), tempfile.TemporaryDirectory() as tmp:
+                base = pathlib.Path(tmp)
+                folder = pathlib.Path('research/benchmarks/cqc-1981')
+                replay = folder / 'results/stabileo_results.json'
+                (base / replay.parent).mkdir(parents=True)
+                validation = folder / 'VALIDATION.json'
+                for path in (replay, validation):
+                    shutil.copy(root / path, base / path)
+                (base / 'research/tools').symlink_to(root / 'research/tools')
+                runner = base / 'nix'
+                runner.write_text('#!/bin/sh\ncp "$ORIGINAL/VALIDATION.json" "$CQC_VALIDATION_OUT"\n'
+                                  'if test -n "$CQC_REPLAY_OUTPUT"; then cp "$ORIGINAL/results/stabileo_results.json" "$CQC_REPLAY_OUTPUT"; fi\n')
+                runner.chmod(0o755)
+                if stale:
+                    stored = json.loads((base / replay).read_text())
+                    stored['results']['modal']['modes'][0]['displacements'][-1]['ux'] += 1
+                    (base / replay).write_text(json.dumps(stored))
+                attempt = subprocess.run(['bash', '-ec', command], cwd=base, capture_output=True,
+                                         env={**os.environ, 'RUNNER_TEMP': tmp, 'ORIGINAL': str(root / folder),
+                                              'PATH': tmp + ':' + os.environ['PATH']})
+                self.assertEqual(attempt.returncode == 0, not stale, attempt.stderr)
+
     def test_native_assertion_steps_detect_missing_tests(self):
         cases = {
             'Plastic collapse native assertions': ['plastic_collapse_benchmark::portal_combined_mechanism'],

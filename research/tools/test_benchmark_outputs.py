@@ -14,6 +14,21 @@ native = None
 
 
 class BenchmarkOutputs(unittest.TestCase):
+    @unittest.skip("known wrong result: #2505")
+    def test_recorded_generators_require_a_fresh_successful_export(self):
+        for name in ('dadeppo-arch-1975', 'lee-frame-1968', 'mattiasson-elastica'):
+            folder = root / 'research/benchmarks' / name
+            command = json.loads((folder / 'VALIDATION.json').read_text())['command']
+            with self.subTest(name=name):
+                probe = 'cargo() { return 17; }; python3() { touch validator-called; }; ' + command
+                called = self.base / 'validator-called'
+                called.unlink(missing_ok=True)
+                run = subprocess.run(['bash', '-c', probe], cwd=self.base, capture_output=True,
+                                     env={**os.environ, 'TMPDIR': str(self.base)})
+                self.assertEqual(run.returncode, 17, run.stderr)
+                self.assertFalse(called.exists())
+                self.assertIn('mktemp -d', command)
+
     def test_all_shell_sources_have_a_single_solve_outcome(self):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
         recorded = folder / 'results/stabileo_results.json'
