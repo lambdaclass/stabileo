@@ -271,3 +271,48 @@ it.each([-5, 5])('known wrong result: #1927 — superposed loads with second int
   expect(html.includes('kN/m')).toBe(qI === -5);
   if (qI === -5) expect(html).toContain('-10 kN/m');
 });
+
+it.skip.each([5, -5])('known wrong result: #1927 — renders one resultant for coincident interior actions %s', async fy => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0], [2, 0]], elements: [[0, 1], [1, 2]], supports: [{ node: 0, type: 'fixed' }],
+    nodalLoads: [{ node: 1, fy: 5, mz: 5 }, { node: 1, fy, mz: fy }] };
+  const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
+  const { render } = await import('svelte/server');
+  const { default: Drawing } = await import('../FreeBodyStep.svelte');
+  const html = render(Drawing, { props: { model, bars: [bar], answers: {}, truth: null, verif: {}, revealed: {}, exam: true, complete: false, canReveal: false } }).body;
+  expect(html.match(/class="load-label/g) ?? []).toHaveLength(fy > 0 ? 2 : 0);
+  if (fy > 0) {
+    expect(html).toContain('>10 kN<');
+    expect(html).toContain('>-10 kN·m<');
+  }
+});
+
+it.skip('known wrong result: #1927 — zero end actions have labels and no arrows', async () => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [] };
+  const bar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const answers = Object.fromEntries(freeBodyKeys([bar]).map(key => [key, '0']));
+  const { render } = await import('svelte/server');
+  const { default: Drawing } = await import('../FreeBodyStep.svelte');
+  const html = render(Drawing, { props: { model, bars: [bar], answers, truth: null, verif: {}, revealed: {}, exam: true, complete: false, canReveal: false } }).body;
+  expect(html).toContain('M = 0');
+  expect(html).toContain('Fy = 0');
+  expect(html).not.toContain('class="action-head');
+});
+
+it.skip('known wrong result: #1927 — a lightly loaded span requires its support reactions to balance', () => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'pinned' }, { node: 1, type: 'rollerX' }],
+    distributedLoads: [{ element: 0, qI: -0.08, qJ: -0.08 }] };
+  const bar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const truth = freeBodyTruth(model, [bar], solved(model))![0]!;
+  const zero = { Fx: 0, Fy: 0, M: 0 };
+  expect(truth.i.Fy).toBeCloseTo(0.04, 12);
+  expect(truth.j.Fy).toBeCloseTo(0.04, 12);
+  expect(studentBalanced(model, bar, { i: zero, j: zero }, truth)).toBe(false);
+  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+});
+
+it.each([-3, 3])('solved end actions balance an interior applied couple of %s', mz => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0], [2, 0]], elements: [[0, 1], [1, 2]], supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, mz }] };
+  const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
+  const truth = freeBodyTruth(model, [bar], solved(model))![0]!;
+  expect(residual(model, bar, truth, () => 0).m).toBeCloseTo(0, 12);
+});

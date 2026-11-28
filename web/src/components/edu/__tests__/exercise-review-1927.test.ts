@@ -123,3 +123,25 @@ it('known wrong result: #1927 — a timed hand-in retains its exercise revision'
   ex.model = { ...beam, distributedLoads: [{ element: 0, qI: -2, qJ: -2 }] };
   expect(gradeAttempt(ex, 1, saved)).toBeNull();
 });
+
+it.skip.each([false, true])('known wrong result: #1927 — sketches cantilever displacement normal to the member, vertical=%s', async vertical => {
+  const length = 3, load = 2;
+  const model: ModelSpec = { nodes: [[0, 0], vertical ? [0, length] : [length, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }],
+    nodalLoads: [vertical ? { node: 1, fx: -load } : { node: 1, fy: load }] };
+  const result = solveModel(model);
+  if (typeof result === 'string') throw new Error(result);
+  const data = specModelData(model);
+  const { effectiveBendingInertia } = await import('../../../lib/engine/solver-service');
+  const ei = 1000 * data.materials.get(1)!.e * effectiveBendingInertia(data.sections.get(1)!);
+  const tip = 1000 * load * length ** 3 / (3 * ei);
+  const samples = sketchTruth({ diagram: 'D' }, result, data)!;
+  expect(samples[0]).toBe(0);
+  expect(samples.at(-1)).toBeCloseTo(tip, 8);
+});
+
+it.skip('known wrong result: #1927 — a result station near the support stays distinct from the endpoint', async () => {
+  const ex = exercise();
+  ex.diagramQuestions = [{ question: 'Station', unit: 'kN·m', answer: { kind: 'at', t: 0.0004, element: 0, force: 'moment' } }];
+  const { explainAnswer } = await import('../exam-explain');
+  expect(explainAnswer(variantOf(ex), 'd:0')).toMatch(/0[.,]04 %/);
+});
