@@ -161,3 +161,56 @@ test('level loads, missing outlines and removed levels in the plate inventory', 
     });
   });
 });
+
+const circleEditor = `
+import { mount } from 'svelte';
+import Panel from '/src/components/pro/ProShellTab.svelte';
+import { modelStore, uiStore } from '/src/lib/store/index.ts';
+import { physicalPlates } from '/src/lib/store/physical-plates.ts';
+modelStore.clear();
+uiStore.analysisMode = 'pro';
+uiStore.unitSystem = 'SI';
+window.circleEditor = {
+  units: unit => { uiStore.unitSystem = unit; },
+  geometry: () => physicalPlates().map(p => p.group.members.nodes.map(id => {
+    const n = modelStore.nodes.get(id);
+    return [n.x, n.y, n.z];
+  })),
+};
+mount(Panel, { target: document.body });
+`;
+
+test.skip('known wrong result: #2670 circular plate and hole coordinates keep their physical positions across a units change', async () => {
+  await withComponent('test', circleEditor, async (page, url) => {
+    await page.goto(url);
+    await page.getByTestId('write-plate').click();
+    await page.getByTestId('write-corners-circle').click();
+    const centre = page.getByTestId('plate-circle-center');
+    const hole = page.getByTestId('plate-circle-hole-center');
+    await centre.fill('4; 2; 3');
+    await page.getByTestId('plate-circle-hole').check();
+    await hole.fill('4,5; 2; 3');
+    await page.evaluate(() => window.circleEditor.units('Imperial'));
+    assert.ok(Math.abs(Number((await centre.inputValue()).split(';')[0]) - 4 / 0.3048) < 0.00001);
+    assert.ok(Math.abs(Number((await hole.inputValue()).split(';')[0]) - 4.5 / 0.3048) < 0.00001);
+    await page.evaluate(() => window.circleEditor.units('SImm'));
+    await hole.fill('5000; 2000; bad');
+    await page.evaluate(() => window.circleEditor.units('SI'));
+    const submit = page.getByTestId('write-plate-card-submit');
+    await submit.click();
+    assert.deepEqual(await page.evaluate(() => window.circleEditor.geometry()), []);
+    await page.evaluate(() => window.circleEditor.units('SImm'));
+    await hole.fill('5000; 2000; 3000');
+    await page.evaluate(() => window.circleEditor.units('Imperial'));
+    await submit.click();
+    const [nodes] = await page.evaluate(() => window.circleEditor.geometry());
+    assert.equal(nodes?.length, 16);
+    for (const [cx, radius, ring] of [[4, 3, nodes.slice(0, 8)], [5, 0.5, nodes.slice(8)]]) {
+      for (const [i, [x, y, z]] of ring.entries()) {
+        assert.ok(Math.abs(x - cx - radius * Math.cos(i * Math.PI / 4)) < 1e-9);
+        assert.ok(Math.abs(y - 2 - radius * Math.sin(i * Math.PI / 4)) < 1e-9);
+        assert.equal(z, 3);
+      }
+    }
+  });
+});
