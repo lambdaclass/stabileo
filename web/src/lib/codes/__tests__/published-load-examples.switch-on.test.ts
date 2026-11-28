@@ -47,9 +47,6 @@ describe('EN 1991-1-4, the JRC six-storey building', () => {
 describe('EN 1998-1, JRC EUR 25204', () => {
   const g = 9.81, ag = 0.25 * g, m = 2362, lambda = 0.85;
   const levels = [{ z: 4, w: 408 }, { z: 7, w: 396 }, { z: 10, w: 396 }, { z: 13, w: 396 }, { z: 16, w: 396 }, { z: 19, w: 372 }];
-  it.skip('known wrong result: #2670 both JRC storey-force comparisons require all six entries', () => {
-    for (const shear of [2676, 3621]) expect(ecStoreyForces(shear, levels)).toHaveLength(6);
-  });
   for (const [dir, T, Fb, forces] of [
     ['X', 0.92, 2676, [162, 276, 394, 512, 630, 703]],
     ['Y', 0.68, 3621, [220, 373, 533, 692, 852, 951]],
@@ -57,7 +54,9 @@ describe('EN 1998-1, JRC EUR 25204', () => {
     it(`${dir}: T = ${T} s, Fb = ${Fb} kN and its storey forces`, () => {
       const sd = ecSpectrum(T, ag, SPECTRUM[1].B, 3);
       expect(sd * m * lambda / Fb).toBeCloseTo(1, 2);
-      ecStoreyForces(Fb, levels).forEach((f, k) => expect(f / forces[k]!).toBeCloseTo(1, 1));
+      const computed = ecStoreyForces(Fb, levels);
+      expect(computed).toHaveLength(forces.length);
+      computed.forEach((f, k) => expect(f / forces[k]!).toBeCloseTo(1, 1));
     });
   }
 });
@@ -80,15 +79,7 @@ describe('ASCE 7-22 flat roof snow, NFBA Frame Builder', () => {
 });
 
 describe('TBDY 2018, the Toros University example', () => {
-  const s = { ss: 0, s1: 0, fs: 1, f1: 1, sds: 0.683, sd1: 0.197, ta: 0.2 * 0.197 / 0.683, tb: 0.197 / 0.683, tl: 6 };
-  it.skip('known wrong result: #2670 the generated Toros spectrum gives both corner periods and the governing minimum shear', () => {
-    const result = designSpectrum('ZB', 0.683 / 0.9, 0.197 / 0.8);
-    expect(result.ta).toBeCloseTo(0.058, 3);
-    expect(result.tb).toBeCloseTo(0.288, 3);
-    const shear = baseShear(88.58 * 9.81, 0.01, 1, result.sds);
-    expect(shear.minimumGoverns).toBe(true);
-    expect(shear.vt).toBeCloseTo(23.74, 1);
-  });
+  const s = designSpectrum('ZB', 0.683 / 0.9, 0.197 / 0.8);
   it('TA = 0.058 s, TB = 0.288 s; at T = 0.47979 s Sae = 0.411 g, Ra = 8 and SaR = 0.051 g', () => {
     expect(s.ta).toBeCloseTo(0.058, 3);
     expect(s.tb).toBeCloseTo(0.288, 3);
@@ -101,6 +92,8 @@ describe('TBDY 2018, the Toros University example', () => {
     const r = baseShear(w, sae(0.47979, s) / 8, 1, 0.683);
     expect(r.vt).toBeCloseTo(44.6, 1);
     expect(r.minimumGoverns).toBe(false);
-    expect(0.04 * w * 0.683).toBeCloseTo(23.74, 1);
+    const atMinimum = baseShear(w, 0.01, 1, s.sds);
+    expect(atMinimum.minimumGoverns).toBe(true);
+    expect(atMinimum.vt).toBeCloseTo(23.74, 1);
   });
 });
