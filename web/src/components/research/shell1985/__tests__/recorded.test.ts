@@ -2,10 +2,10 @@ import { expect, it, vi } from 'vitest';
 import saved from '../../../../../../research/benchmarks/shell-obstacle-course/results/stabileo_results.json';
 
 for (const change of ['missing hemisphere', 'withheld cylinder', 'failed roof', 'missing roof displacement']) {
-  it.skip(`${change} in the recorded shell summary`, async () => {
+  it(`${change} in the recorded shell summary`, async () => {
     const rows = structuredClone(saved);
     const roof = rows.find(row => row.id === 'roof-16')!;
-    if (change === 'failed roof') Object.assign(roof, { pass: false, error: 0.03 });
+    if (change === 'failed roof') Object.assign(roof, { pass: false, value: -0.3024 * 1.03, error: 0.03 });
     if (change === 'missing roof displacement') Object.assign(roof, { pass: false, value: null, error: null });
     if (change === 'missing hemisphere') rows.splice(rows.findIndex(row => row.id === 'hemisphere-16'), 1);
     if (change === 'withheld cylinder') Object.assign(rows.find(row => row.id === 'cylinder-16')!, { error: null, value: null, refused: true });
@@ -33,7 +33,7 @@ for (const change of ['missing hemisphere', 'withheld cylinder', 'failed roof', 
   });
 }
 
-it.skip.each(['roof-16', 'cylinder-6', 'cylinder-16'])('withholds stale audit measurements for %s', async id => {
+it.each(['roof-16', 'cylinder-6', 'cylinder-16'])('withholds stale audit measurements for %s', async id => {
   const rows = structuredClone(saved);
   const row = rows.find(r => r.id === id)!;
   if (id === 'roof-16') Object.assign(row, { pass: true, error: 0.03 });

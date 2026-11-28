@@ -147,7 +147,7 @@ it('labels each mesh ceiling as a percentage in every locale', () => {
   }
 });
 
-it.skip.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-element force cases within their mesh budget', async ({ elements, relativeError }) => {
+it.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-element force cases within their mesh budget', async ({ elements, relativeError }) => {
   const rows = await runCases(undefined, undefined, elements);
   expect(rows.map(r => r.id)).toEqual(cases.map(c => c.id));
   for (const c of cases) {

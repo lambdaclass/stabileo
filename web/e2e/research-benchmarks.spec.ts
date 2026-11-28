@@ -181,7 +181,7 @@ test('@smoke retry solves the selected skew after initialization failure', async
   await expect(page.getByTestId('variant')).toContainText(/error/i);
   await page.unroute(wasm);
   await page.getByRole('button', { name: 'Run again' }).click();
-  await expect(page.getByTestId('variant')).toContainText('Stabileo');
+  await expect(page.getByTestId('variant')).toContainText('Stabileo 0.4234792 m');
   await page.getByRole('tab', { name: 'Results' }).click();
   await page.getByTestId('mitc4-parallelogram-out').getByRole('button').click();
   await expect(page.getByTestId('skew')).toHaveValue('45');

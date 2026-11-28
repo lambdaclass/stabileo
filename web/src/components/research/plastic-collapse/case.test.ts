@@ -120,7 +120,7 @@ describe('the recorded replay', () => {
   });
   it('fails the checks a wrong result would break', () => {
     const shifted = { ...replay, collapseFactor: replay.collapseFactor + 1e-3 };
-    expect(checks(shifted).filter(c => !c.passed).map(c => c.id)).toEqual(['collapse', 'equilibrium', 'corner']);
+    expect(checks(shifted).filter(c => !c.passed).map(c => c.id)).toEqual(['collapse', 'hinges', 'equilibrium', 'corner']);
     const wrongHinge = { ...replay, steps: replay.steps.map((s, i) => (i === 3 ? { ...s, hingesFormed: [{ ...s.hingesFormed![0], elementId: 2, end: 'start' }] } : s)) };
     expect(checks(wrongHinge).find(c => c.id === 'hinges')!.passed).toBe(false);
     const unyielded = { ...replay, steps: replay.steps.map(s => ({ ...s, hingesFormed: s.hingesFormed?.map(h => ({ ...h, momentY: 0 })) })) };
@@ -220,10 +220,10 @@ it.each(['beam', 'sway'] as const)('checks signed %s collapse actions independen
     { elementId: 1, end: 'end', momentY: leftColumnEnd },
     mode === 'beam' ? { elementId: 4, end: 'start', momentY: mp } : { elementId: 1, end: 'start', momentY: mp },
   ].map(h => ({ ...h, loadFactor: lambda }));
-  const rightVertical = (actions[0].myStart + actions[2].myStart + lambda * (p.horizontal * p.height + p.vertical * p.span / 2)) / p.span;
+  const rightVertical = (actions[3].myStart - actions[3].myEnd) / (p.span / 2);
   const reactions = [
-    { nodeId: 1, fx: (actions[0].myEnd - actions[0].myStart) / p.height, fz: lambda * p.vertical - rightVertical, my: actions[0].myStart },
-    { nodeId: 4, fx: (actions[2].myEnd - actions[2].myStart) / p.height, fz: rightVertical, my: actions[2].myStart },
+    { nodeId: 1, fx: (actions[0].myEnd - actions[0].myStart) / p.height, fz: lambda * p.vertical - rightVertical, my: -actions[0].myStart },
+    { nodeId: 4, fx: (actions[2].myEnd - actions[2].myStart) / p.height, fz: rightVertical, my: -actions[2].myStart },
   ];
   const r: Result = { collapseFactor: lambda, isMechanism: true, steps: [{ loadFactor: lambda, hingesFormed: formed, results: { displacements: [], elementForces: actions, reactions } }] };
   const verdict = (id: string) => checks(r, p).find(c => c.id === id)!.passed;
@@ -271,7 +271,7 @@ it('enforces the same support balance for equivalent collapse loads', () => {
   }
 });
 
-it.skip('known wrong result: #2505 — rejects a globally balanced horizontal reaction transfer between columns', () => {
+it('rejects a globally balanced horizontal reaction transfer between columns', () => {
   const result = structuredClone(replay);
   const reactions = result.steps[0].results.reactions!;
   reactions[0].fx += 1;
@@ -279,7 +279,7 @@ it.skip('known wrong result: #2505 — rejects a globally balanced horizontal re
   expect(checks(result).find(c => c.id === 'equilibrium')!.passed).toBe(false);
 });
 
-it.skip('known wrong result: #2505 — rejects a globally balanced transfer of vertical reactions and base moments', () => {
+it('rejects a globally balanced transfer of vertical reactions and base moments', () => {
   const result = structuredClone(replay);
   const [left, right] = result.steps[0].results.reactions!;
   left.fz -= 1;
@@ -288,7 +288,7 @@ it.skip('known wrong result: #2505 — rejects a globally balanced transfer of v
   expect(checks(result).find(c => c.id === 'equilibrium')!.passed).toBe(false);
 });
 
-it.skip('known wrong result: #2505 — requires event loads to follow the rescaled collapse path', () => {
+it('requires event loads to follow the rescaled collapse path', () => {
   const p = { ...PAPER, horizontal: 2 * PAPER.horizontal, vertical: 2 * PAPER.vertical };
   const result = structuredClone(replay);
   result.collapseFactor /= 2;

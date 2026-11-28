@@ -1,3 +1,4 @@
+import { expectFrame } from './research-ferrari-frame';
 import { expect, test } from '@playwright/test';
 import plateReplay from '../../research/benchmarks/navier-plate/results/stabileo_results.json' with { type: 'json' };
 import ferrariReplay from '../../research/stability/ferrari-sigmund-2025/results/stabileo_results.json' with { type: 'json' };
@@ -262,17 +263,22 @@ test('@smoke the Ferrari article uses the signed moment of the displayed live pa
 });
 
 for (const withFrame of [false, true]) {
-  test.skip(`@smoke stopping after buckling restores the completed path (streamed frame: ${withFrame})`, async ({ page }) => {
+  test(`@smoke stopping after buckling restores the completed path (streamed frame: ${withFrame})`, async ({ page }) => {
     const replayMoment = await selectOppositeMoment(page, withFrame);
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(page.getByTestId('ferrari-source')).toContainText(replayMoment);
     await expect(page.getByTestId('ferrari-source')).toContainText('Precomputed replay');
     await expect(page.getByTestId('ferrari-model')).toContainText(replayMoment);
+    const output = page.getByTestId('ferrari-experiment');
+    const step = Number(await output.getByRole('slider').inputValue());
+    await expect(output.getByRole('slider')).toHaveAttribute('max', String(ferrariReplay.frames.length - 1));
+    await expect(page.getByTestId('ferrari-buckling')).toHaveText('λ₁ = ' + new Intl.NumberFormat('en', { maximumFractionDigits: 6 }).format(ferrariReplay.lambda));
+    await expectFrame(page, ferrariReplay.frames[step].displacement);
   });
 }
 
 for (const preset of [0, 1]) {
-  test.skip(`@smoke Ferrari refuses an empty live path for preset ${preset}`, async ({ page }) => {
+  test(`@smoke Ferrari refuses an empty live path for preset ${preset}`, async ({ page }) => {
     await page.addInitScript(() => {
       window.Worker = class {
         onmessage?: (event: { data: { kind: string; lambda?: number } }) => void;
@@ -291,7 +297,7 @@ for (const preset of [0, 1]) {
   });
 }
 
-test.skip('known wrong result: #2505 — @smoke a failed custom portal solve clears the pending state', async ({ page }) => {
+test('@smoke a failed custom portal solve clears the pending state', async ({ page }) => {
   await page.route(/dedaliano_engine_bg[^/]*\.wasm/, route => route.abort());
   await page.goto('/en/research/benchmarks/plastic-collapse/');
   await page.getByTestId('height').fill('4');

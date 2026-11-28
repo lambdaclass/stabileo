@@ -56,9 +56,20 @@ export async function recompute(xi = shared.xi): Promise<Results> {
   await engine.initSolver();
   const solver = model();
   const densities = new Map([[1, 0]]);
-  const modal = engine.solveModal3D(solver, densities, shared.numModes);
+  const modal: Results['modal'] = engine.solveModal3D(solver, densities, shared.numModes);
+  if (modal.modes.length !== shared.numModes || !modal.modes.every(m => Number.isFinite(m.frequency) && m.frequency > 0
+    && Number.isFinite(m.effectiveMassX) && m.effectiveMassX > 0)) throw new Error('Incomplete CQC modal solution');
   const config = { solver, densities, modes: modal.modes, spectrum: shared.spectrum, direction: 'X' as const, xi };
-  return { modal, SRSS: engine.solveSpectral3D({ ...config, rule: 'SRSS' }), CQC: engine.solveSpectral3D({ ...config, rule: 'CQC' }) };
+  const spectrum = (rule: 'SRSS' | 'CQC') => {
+    const result: SpectrumResult = engine.solveSpectral3D({ ...config, rule });
+    const nodes = new Set(result.displacements.map(d => d.nodeId));
+    if (!Number.isFinite(result.baseShear) || result.displacements.length !== solver.nodes.size
+      || !result.displacements.every(d => Number.isFinite(d.ux)) || ![...solver.nodes.keys()].every(id => nodes.has(id))) {
+      throw new Error(`Incomplete ${rule} spectral solution`);
+    }
+    return result;
+  };
+  return { modal, SRSS: spectrum('SRSS'), CQC: spectrum('CQC') };
 }
 
 export function difference(actual: number, reference: number): number {

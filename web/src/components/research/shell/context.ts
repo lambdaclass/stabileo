@@ -43,7 +43,7 @@ export const metricKind = (row: PublishedRow) => {
 };
 const absoluteCurve = (row: PublishedRow) => row.metric === 'absolute difference' || row.metric === 'absolute';
 export const withinComparisonLimit = (row: PublishedRow, value: number) =>
-  metricKinds.get(row.metric) === 'strictRelative' ? value < row.tolerance : value <= row.tolerance;
+  metricKinds.get(row.metric) === 'strictRelative' ? row.tolerance === 0.02 && value < row.tolerance : value <= row.tolerance;
 
 export function comparisonShape(row: PublishedRow) {
   const kind = metricKind(row);
@@ -58,7 +58,7 @@ export function comparisonDifference(row: PublishedRow): number {
   const shape = comparisonShape(row);
   const kind = metricKind(row);
   if (shape === 'curve') {
-    if (row.samples === undefined) return absoluteCurve(row) ? row.observed : NaN;
+    if (!Array.isArray(row.samples)) return NaN;
     if (row.samples.length !== row.points || !row.samples.length) return NaN;
     let largest = 0;
     for (const p of row.samples) {

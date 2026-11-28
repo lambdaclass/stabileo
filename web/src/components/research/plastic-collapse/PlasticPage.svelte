@@ -133,7 +133,7 @@
         </label>
         <p data-testid="frame-lambda">λ = {nf(frame?.loadFactor ?? 0)}</p>
         {#if !result.isMechanism || result.warnings?.length}<p role="alert">{s.warning}: {result.warnings?.join('; ')}</p>{/if}
-      {:else}<p>{s.pending}</p>{/if}
+      {:else if running}<p>{s.pending}</p>{/if}
       {#if !changing}
       <h2>{s.comparison}</h2>
       <p data-testid="collapse-factor">Stabileo λ = {result ? nf(result.collapseFactor) : '—'}</p>

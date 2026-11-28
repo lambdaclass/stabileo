@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { type Frame, refinedInput } from '../case';
 
-it.skip.each([
+it.each([
   { loads: [1, 2, 3, 1], peakStep: 3, steps: [2, 3, 4] },
   { loads: [1.8, 1.6, 3, 1], peakStep: 1, steps: [1, 2, 4] },
 ])('publishes the first confirmed native-step peak at step $peakStep', async ({ loads: path, peakStep, steps }) => {

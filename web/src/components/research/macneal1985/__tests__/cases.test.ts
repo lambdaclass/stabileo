@@ -240,7 +240,7 @@ describe('element skew parameter', () => {
       expect(skewedCase(c, 0).input.loads).toEqual(regular.input.loads);
     }
   });
-  it.skip('known wrong result: #2505 — reruns the production engine on a gentler skew and keeps the Table 3 reference', async () => {
+  it('reruns the production engine on a gentler skew and keeps the Table 3 reference', async () => {
     const mesh = skewedCase(byId('mitc4-parallelogram-out'), 20);
     const node = Object.values(mesh.input.nodes).find(n => 'y' in n && n.y > 0 && Math.round(n.x) === 1)!;
     const width = Math.max(...Object.values(mesh.input.nodes).map(n => 'y' in n ? n.y as number : 0))

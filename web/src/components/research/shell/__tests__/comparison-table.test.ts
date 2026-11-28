@@ -14,7 +14,7 @@ it('an incomplete pair cannot certify a scalar or a curve', () => {
     expect(body).not.toContain('✓');
     expect(body).not.toMatch(/curve, [02] points/);
   }
-  expect(table({ points: 2 })).toContain('✓');
+  expect(table({ points: 2, samples: [[1, 1], [2, 2]] })).toContain('✓');
   expect(table({ reference: 1, computed: 1 })).toContain('✓');
 });
 
@@ -78,7 +78,7 @@ it('evaluates both absolute aliases from the supplied sample pairs', () => {
   }
 });
 
-it.skip('known wrong result: #2505 — enforces the strict shell accuracy limit on the measured error', () => {
+it('enforces the strict shell accuracy limit on the measured error', () => {
   const metric = 'relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)';
   for (const computed of [101, 102, 103]) {
     const html = table({ metric, reference: 100, computed, observed: (computed - 100) / 100, tolerance: 0.02 });
@@ -86,16 +86,16 @@ it.skip('known wrong result: #2505 — enforces the strict shell accuracy limit 
   }
 });
 
-it.skip('known wrong result: #2505 — requires the samples for both absolute curve aliases', () => {
+it('requires the samples for both absolute curve aliases', () => {
   for (const metric of ['absolute', 'absolute difference']) expect(table({ metric, points: 2 })).not.toContain('✓');
 });
 
-it.skip('known wrong result: #2505 — cannot widen the strict 2% shell metric by editing the row budget', () => {
+it('cannot widen the strict 2% shell metric by editing the row budget', () => {
   const metric = 'relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)';
   expect(table({ metric, reference: 100, computed: 103, observed: 0.03, tolerance: 0.04 })).not.toContain('✓');
 });
 
-it.skip('known wrong result: #2505 — names the maximum distance outside the error bar', () => {
+it('names the maximum distance outside the error bar', () => {
   expect(table({ metric: 'absolute distance outside the error bar, largest', points: 2,
     samples: [[1, 1, 3, 1], [2, 1, 3, 3]] })).toContain('outside the error bar');
 });

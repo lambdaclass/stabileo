@@ -334,24 +334,24 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     zh: '蜂窝：式 (23) 的 ν，软中心弹簧 k = 10⁻⁶',
   },
   'fig9-bulk': {
-    en: 'Bulk modulus B of the triangular lattice (Fig. 9, η = 0.01)',
-    es: 'Módulo volumétrico B de la red triangular (Fig. 9, η = 0.01)',
-    pt: 'Módulo volumétrico B da rede triangular (Fig. 9, η = 0.01)',
-    de: 'Kompressionsmodul B des Dreiecksgitters (Abb. 9, η = 0.01)',
-    fr: 'Module de compressibilité B du réseau triangulaire (fig. 9, η = 0.01)',
-    tr: 'Üçgen kafesin hacim modülü B (Şekil 9, η = 0.01)',
-    hu: 'A háromszögrács B térfogati modulusa (9. ábra, η = 0.01)',
-    zh: '三角形点阵的体积模量 B（图 9，η = 0.01）',
+    en: 'Bulk modulus B of the triangular lattice (Fig. 9, η = {eta})',
+    es: 'Módulo volumétrico B de la red triangular (Fig. 9, η = {eta})',
+    pt: 'Módulo volumétrico B da rede triangular (Fig. 9, η = {eta})',
+    de: 'Kompressionsmodul B des Dreiecksgitters (Abb. 9, η = {eta})',
+    fr: 'Module de compressibilité B du réseau triangulaire (fig. 9, η = {eta})',
+    tr: 'Üçgen kafesin hacim modülü B (Şekil 9, η = {eta})',
+    hu: 'A háromszögrács B térfogati modulusa (9. ábra, η = {eta})',
+    zh: '三角形点阵的体积模量 B（图 9，η = {eta}）',
   },
   'fig9-shear': {
-    en: 'Shear modulus G of the triangular lattice (Fig. 9, η = 0.01)',
-    es: 'Módulo de corte G de la red triangular (Fig. 9, η = 0.01)',
-    pt: 'Módulo de cisalhamento G da rede triangular (Fig. 9, η = 0.01)',
-    de: 'Schubmodul G des Dreiecksgitters (Abb. 9, η = 0.01)',
-    fr: 'Module de cisaillement G du réseau triangulaire (fig. 9, η = 0.01)',
-    tr: 'Üçgen kafesin kayma modülü G (Şekil 9, η = 0.01)',
-    hu: 'A háromszögrács G nyírási modulusa (9. ábra, η = 0.01)',
-    zh: '三角形点阵的剪切模量 G（图 9，η = 0.01）',
+    en: 'Shear modulus G of the triangular lattice (Fig. 9, η = {eta})',
+    es: 'Módulo de corte G de la red triangular (Fig. 9, η = {eta})',
+    pt: 'Módulo de cisalhamento G da rede triangular (Fig. 9, η = {eta})',
+    de: 'Schubmodul G des Dreiecksgitters (Abb. 9, η = {eta})',
+    fr: 'Module de cisaillement G du réseau triangulaire (fig. 9, η = {eta})',
+    tr: 'Üçgen kafesin kayma modülü G (Şekil 9, η = {eta})',
+    hu: 'A háromszögrács G nyírási modulusa (9. ábra, η = {eta})',
+    zh: '三角形点阵的剪切模量 G（图 9，η = {eta}）',
   },
   'fig5-periodic': {
     en: 'Foam ν, periodic mean against the Fig. 5 strip error bars (η = 0 … {last}; different protocols)',
@@ -391,5 +391,5 @@ export function comparisonNames(rows: { id: string; eta?: number; samples?: numb
   const last = etas.length ? nf(Math.max(...etas)) : '…';
   return Object.fromEntries(rows.map((r) => [r.id, r.eta !== undefined
     ? pick('strip').replace('{eta}', nf(r.eta))
-    : (comparisonLabels[r.id] ? pick(r.id).replace('{last}', last) : r.id)]));
+    : (comparisonLabels[r.id] ? pick(r.id).replace('{last}', last).replace('{eta}', nf(0.01)) : r.id)]));
 }

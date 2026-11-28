@@ -109,7 +109,7 @@ describe('plate builder', () => {
     expect(validPlate({ ...PAPER_PLATE, thickness: Number.NaN })).toBe(false);
     expect(validPlate({ ...PAPER_PLATE, n: 2 })).toBe(true);
   });
-  it.skip('known wrong result: #2505 — solves a built plate in production WASM with the load balanced by the reactions', () => {
+  it('solves a built plate in production WASM with the load balanced by the reactions', () => {
     const { input, center } = build('MITC4', 6, true, 0.2);
     const result = solve3D({ nodes: new Map(Object.entries(input.nodes).map(([k, v]) => [Number(k), v])), materials: new Map([[1, input.materials[1]]]), sections: new Map(), elements: new Map(), supports: new Map(Object.entries(input.supports).map(([k, v]) => [Number(k), v])), loads: input.loads, plates: new Map(), quads: new Map(Object.entries(input.quads).map(([k, v]) => [Number(k), v])) });
     expect(result.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(150, 6);

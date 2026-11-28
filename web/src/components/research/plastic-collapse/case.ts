@@ -152,6 +152,9 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
   const mode = possible.length === 1 ? possible[0] : null;
   const lambda = result.collapseFactor;
   const { moments, reactions } = collapseState(result);
+  const eventLoadsMatch = result.steps.length > 0 && result.steps.at(-1)!.loadFactor === lambda
+    && result.steps.every((step, i) => Number.isFinite(step.loadFactor) && step.loadFactor >= (i ? result.steps[i - 1].loadFactor : 0)
+      && step.hingesFormed?.every(h => h.loadFactor === step.loadFactor));
   const hingesMatch = !paper ? result.steps.every(s => !!s.hingesFormed?.length && s.hingesFormed.every(h => {
     if (!elements.some(e => e.id === h.elementId) || !['start', 'end'].includes(h.end)) return false;
     const node = hingeNode(h);
@@ -199,14 +202,16 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
   const equilibrium = (fx: number, fz: number, my: number) => paperEquilibrium(p)
     ? [fx, fz, my].every(x => Math.abs(x) < equilibriumTolerance)
     : relativeResidual({ fx, fz, my }, lambda, p) < RELATIVE_EQUILIBRIUM;
-  const columnsBalanced = [[1, 1], [3, 4]].every(([column, support]) => {
+  const columnsBalanced = [[1, 1, 2, 1], [3, 4, 4, -1]].every(([column, support, beam, direction]) => {
     const ends = moments.get(column), reaction = reactions.get(support);
-    return ends && reaction && equilibrium(reaction.fx - (ends.myEnd - ends.myStart) / p.height, 0, 0);
+    const half = moments.get(beam);
+    return ends && reaction && half && equilibrium(reaction.fx - (ends.myEnd - ends.myStart) / p.height,
+      reaction.fz - direction * (half.myEnd - half.myStart) / (p.span / 2), reaction.my + ends.myStart);
   });
   const list: { id: CheckId; passed: boolean }[] = [
     { id: 'collapse', passed: Math.abs(lambda - Math.min(...Object.values(bounds))) < tolerance },
     { id: 'mechanism', passed: result.isMechanism && !(result.warnings ?? []).length },
-    { id: 'hinges', passed: hingesMatch && hingesCarryForces && hingeSetMatches(hingeNodes, possible, moments, mp) },
+    { id: 'hinges', passed: eventLoadsMatch && hingesMatch && hingesCarryForces && hingeSetMatches(hingeNodes, possible, moments, mp) },
     { id: 'yield', passed: completeEvents && ends.length === 2 * elements.length && ends.every(m => Math.abs(m) <= mp * (1 + yieldTolerance)) && !yieldedOnTheWay },
     { id: 'equilibrium', passed: reactionsAtSupports && columnsBalanced && equilibrium(r.fx, r.fz, r.my) },
   ];

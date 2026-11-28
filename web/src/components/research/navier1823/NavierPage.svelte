@@ -201,7 +201,7 @@
     <p>{s.comparison}</p>
     <p data-testid="navier-closer">{s.closer}: {convergence(rows).map(item => `${item.n}×${item.n}: ${item.best ?? '—'}`).join('; ')}</p>
     <p data-testid="navier-reduction">{s.reduction}: {s.reductionDkt}: {dktReduction === null ? '—' : nf(dktReduction, 2)}×; {s.reductionHard}: {nf(reduction(replay.hard_rows, 'MITC4', mindlin)!, 2)}×</p>
-    <p>{s.difference}: 100 × (w / w<sub>0</sub> − 1)</p>
+    <p>{s.difference}: 100 × (w / w<sub>ref</sub> − 1)</p>
     <p data-testid="navier-checks">{fill(s.checksText, { passed: nf(passed, 0), total: nf(validation.checks.length, 0) })} <a href="https://github.com/lambdaclass/stabileo/blob/main/research/benchmarks/navier-plate/README.md">{s.readme}</a></p>
     <h2>{s.hardHeading}</h2>
     <p>{s.hardText}</p>
@@ -262,7 +262,7 @@
             <dt>{plateLabel}</dt><dd></dd>
             <dt>{s.centre}</dt><dd data-testid="navier-plate-centre">{plateRow ? nf(plateRow.center_mm) : '…'}</dd>
             {#if series}
-              <dt>{series.kind === 'kirchhoff' ? s.reference : s.mindlinReference}</dt><dd data-testid="navier-plate-series">{nf(series.mm)}</dd>
+              <dt>w<sub>ref</sub> · {series.kind === 'kirchhoff' ? s.reference : s.mindlinReference}</dt><dd data-testid="navier-plate-series">{nf(series.mm)}</dd>
               <dt>{s.difference}</dt><dd data-testid="navier-plate-difference">{plateRow ? signed(difference(plateRow, series.mm)) : '…'}</dd>
             {:else}
               <dt class="wide">{s.noSeries}</dt>

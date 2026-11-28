@@ -6,11 +6,17 @@ fn benchmark() -> Value {
 }
 
 fn first_peak(steps: &[EquilibriumStep]) -> Option<EquilibriumStep> {
-    steps.windows(3).find(|w| w[1].load_factor > w[0].load_factor && w[1].load_factor > w[2].load_factor).map(|w| w[1].clone())
+    let mut previous = 0.;
+    for pair in steps.windows(2) {
+        if pair[0].load_factor > previous && pair[0].load_factor > pair[1].load_factor {
+            return Some(pair[0].clone());
+        }
+        previous = pair[0].load_factor;
+    }
+    None
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn lee_frame_first_step_can_be_the_first_limit() {
     let steps: Vec<_> = [1.8, 1.6, 3., 1.].iter().enumerate().map(|(i, &load_factor)| EquilibriumStep {
         step: i + 1, load_factor, converged: true, iterations: 1, control_displacement: 0., displacements: Vec::new(),

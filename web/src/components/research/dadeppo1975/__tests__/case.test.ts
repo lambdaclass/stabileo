@@ -166,7 +166,7 @@ it('requires a finite endpoint load from the last converged step', () => {
   }
 });
 
-it.skip('known wrong result: #2505 — requires each crown frame to come from its full-path peak bracket', () => {
+it('requires each crown frame to come from its full-path peak bracket', () => {
   const prefixes = peakBracket(replay.steps).prefixes;
   const frames = prefixes.map(step => ({ ...replay.frames[0], step, loadFactor: replay.steps[step - 1].loadFactor })) as [Frame, Frame, Frame];
   expect(limitPoint(replay.steps, frames).loadFactor).toBe(replay.limitPoint.loadFactor);
@@ -177,7 +177,7 @@ it.skip('known wrong result: #2505 — requires each crown frame to come from it
   }
 });
 
-it.skip('known wrong result: #2505 — rejects a skipped, failed or nonfinite interior equilibrium', () => {
+it('rejects a skipped, failed or nonfinite interior equilibrium', () => {
   const frame = replay.frames[0];
   for (const change of [{ step: 16 }, { converged: false }, { loadFactor: NaN }]) {
     const steps = replay.steps.slice(0, frame.step);
@@ -188,7 +188,7 @@ it.skip('known wrong result: #2505 — rejects a skipped, failed or nonfinite in
   }
 });
 
-it.skip('known wrong result: #2505 — interpolates all three finite crown components at the peak', () => {
+it('interpolates all three finite crown components at the peak', () => {
   const steps = [1, 4, 3].map((loadFactor, i) => ({ step: i + 1, converged: true, loadFactor }));
   const frames = steps.map(({ step, loadFactor }) => ({
     step, loadFactor, displacements: [{ nodeId: benchmark.crownNode, ux: step, uz: -2 * step, ry: step ** 2 }],

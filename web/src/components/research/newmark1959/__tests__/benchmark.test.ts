@@ -72,7 +72,7 @@ describe('Newmark SDOF benchmark', () => {
     expect(live.measuredPeriod).toBeCloseTo(r.measuredPeriod, 10);
     live.u.forEach((u, i) => expect(Math.abs(u - r.u[i])).toBeLessThan(1e-10));
   });
-  it.skip('known wrong result: #2505 — has complete research translations with every placeholder filled', () => {
+  it('has complete research translations with every placeholder filled', () => {
     const values = { L: '1', E: '10', A: '0.01', rho: '300000', m: '1', k: '100', F: '1', omega: '10', T: '0.628319', i: '0', n: '80', t: '0', x: '2.5' };
     for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'] as const) {
       expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());

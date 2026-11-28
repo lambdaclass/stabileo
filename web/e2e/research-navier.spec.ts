@@ -102,7 +102,7 @@ test('@smoke Navier plate recomputes live and restores the replay', async ({ pag
   await expect(page.getByTestId('navier-source')).toHaveText('Precomputed replay (same solver)');
 });
 
-test.skip('known wrong result: #2505 — @smoke Navier plate solves the reader’s plate live with the production engine', async ({ page }) => {
+test('@smoke Navier plate solves the reader’s plate live with the production engine', async ({ page }) => {
   await open(page, 'en', 390, 844);
   await page.getByRole('radio', { name: 'DKT' }).click();
   await expect(page.getByTestId('navier-source')).toHaveText('Live result: your plate, computed in this browser', { timeout: 40_000 }); // slow-ok: The WASM worker loads the production engine before the first plate.

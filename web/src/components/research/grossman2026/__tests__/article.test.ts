@@ -41,12 +41,12 @@ it.each(OFFERED_LOCALES)('names every paper-against-Stabileo row in %s', (locale
   }
 });
 
-it.skip('known wrong result: #2505 — uses the periodic samples for the periodic eta range', () => {
+it('uses the periodic samples for the periodic eta range', () => {
   const periodic = comparisonRows.find(r => r.id === 'fig5-periodic')!;
   expect(comparisonNames([{ id: 'other', samples: [[0.9, 0]] }, periodic as { id: string }], 'en')['fig5-periodic']).toContain('0.45');
 });
 
-it.skip('known wrong result: #2505 — formats both disordered modulus coordinates in French', () => {
-  const names = comparisonNames(comparisonRows, 'fr');
+it('formats both disordered modulus coordinates in French', () => {
+  const names = comparisonNames(comparisonRows.map(row => ({ id: row.id! })), 'fr');
   for (const id of ['fig9-bulk', 'fig9-shear']) expect(names[id]).toContain('η = 0,01');
 });

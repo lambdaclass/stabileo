@@ -31,8 +31,8 @@ B = (sin 1, 0), with rotary actuators at both ends and a dead load q·Q(s) pushi
 - Each step is converged to a relative residual of 10⁻¹⁰. With the engine as of 2026-11-22 the
   earlier 10⁻⁷ accepted states that depend on how many increments reached them: the arch at
   Θ = 1, q = 2.5 came out 0.3 % off with 120 members, failing the mesh check, and the
-  committed evidence no longer reproduced. At 10⁻¹⁰ the results do not depend on the increments,
-  converge with the member length, and reproduce the recorded replay to 5·10⁻⁵.
+  committed evidence no longer reproduced. At 10⁻¹⁰ the tested increment sequences agree for this path, and the mesh study
+  reproduces the recorded replay to 5·10⁻⁵.
   Against the 2026-11-09 evidence in b329c679d, all five Figure 9(c) midpoint heights
   reproduce at their stored precision and the four Table 1 curvatures agree within 10⁻⁵ relative.
   The uniform-load bracket at Θ = 0.9, Δ = 0 moved from 4.246875 to 4.2470703125.

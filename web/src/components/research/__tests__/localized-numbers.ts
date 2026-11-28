@@ -7,7 +7,7 @@ export function numbers(text: string, locale: string): string[] {
   const superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   const token = new RegExp(`(?:(?<![0-9])[+−-])?${integer}(?:${escape(decimal)}\\d+)?(?:e[+−-]?\\d+)?(?:[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?`, 'gi');
   const references = /(?:section|sección|seção|abschnitt|bölüm|§|CC BY|python|numpy|scipy)\s*\d+(?:\.\d+)+|\d+(?:\.\d+)+\.?\s*(?:szakasz|fejezet|节|節|bölüm)/gi;
-  const prose = text.replace(references, ref => ref.replaceAll('.', ' '));
+  const prose = text.replace(references, ref => ref.replaceAll('.', ' ')).replace(/([+−])\s+(?=\d)/g, '$1');
   return (prose.match(token) ?? []).map(value => {
     const normalized = value.split(group).join('').replace(decimal, '.').replaceAll('−', '-');
     const power = normalized.match(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/);

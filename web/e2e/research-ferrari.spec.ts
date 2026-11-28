@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { canvas, expectFrame } from './research-ferrari-frame';
+import { test, expect } from '@playwright/test';
 import replay from '../../research/stability/ferrari-sigmund-2025/results/stabileo_results.json' with { type: 'json' };
 
 const disclaimer: Record<string, string> = {
@@ -6,22 +7,8 @@ const disclaimer: Record<string, string> = {
   es: 'Investigación, no una herramienta de diseño.',
   pt: 'Pesquisa, não uma ferramenta de projeto.',
 };
-const canvas = (page: Page) => page.locator('.sfv-canvas canvas');
-async function expectFrame(page: Page, displacement: number[]) {
-  // These diagnostics are written only after a WebGL render: fat frame lines submit triangles.
-  await expect.poll(async () => Number(await canvas(page).getAttribute('data-rendered-triangles'))).toBeGreaterThan(0);
-  const points = replay.nodes.map((v, i) => v + displacement[i]);
-  const xs = points.filter((_, i) => i % 2 === 0);
-  const ys = points.filter((_, i) => i % 2 === 1);
-  const expected = [Math.min(...xs), Math.min(...ys), 0, Math.max(...xs), Math.max(...ys), 0];
-  await expect.poll(async () => {
-    const actual: number[] = JSON.parse(await canvas(page).getAttribute('data-geometry-bounds') ?? '[]').flat();
-    return actual.length === 6 ? Math.max(...actual.map((v, i) => Math.abs(v - expected[i]))) : Infinity;
-  }).toBeLessThan(1e-5);
-}
-
 test.describe('Ferrari research', () => {
-  test.skip('known wrong result: #2505 — @slow replays production results, recomputes and can stop and restart', async ({ page }) => {
+  test('@slow replays production results, recomputes and can stop and restart', async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/en/research/stability/ferrari-sigmund-2025/');

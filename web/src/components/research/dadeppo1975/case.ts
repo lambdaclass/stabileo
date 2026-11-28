@@ -47,8 +47,12 @@ export const sampleStepsFor = (input: ArchInput) => Array.from({ length: input.m
 export const sampleSteps = sampleStepsFor(data.input);
 export const studyValue = (elements: Mesh, q: Quantity) => results.convergence.meshes.find(m => m.elements === elements)![q];
 
+function validateHistory(steps: Step[]) {
+  if (!steps.length || steps.some((s, i) => s.step !== i + 1 || s.converged !== true || !Number.isFinite(s.loadFactor))) throw new Error('Invalid equilibrium path');
+}
+
 export function compare(steps: Step[], maxSteps: number = data.input.maxSteps) {
-  if (!steps.length || steps.some(s => !s.converged || !Number.isFinite(s.loadFactor))) throw new Error('Invalid equilibrium path');
+  validateHistory(steps);
   const peak = Math.max(...steps.map(s => s.loadFactor));
   const difference = peak - data.reference;
   const relative = difference / data.reference;
@@ -58,6 +62,7 @@ export function compare(steps: Step[], maxSteps: number = data.input.maxSteps) {
 
 export function frameFor(run: Run, step: number, input: ArchInput = data.input): Frame {
   if (!run.converged || run.steps.length !== step) throw new Error(`Incomplete path at step ${step}`);
+  validateHistory(run.steps);
   const endpoint = run.steps.at(-1);
   if (!endpoint?.converged || endpoint.step !== step || !Number.isFinite(endpoint.loadFactor) || endpoint.loadFactor !== run.finalLoadFactor) throw new Error('Invalid endpoint load');
   const nodes = Object.values(input.solver.nodes);
@@ -91,7 +96,7 @@ export function peakBracket(steps: Step[]) {
 
 export function crownOf(frame: Frame, crownNode: number = data.crownNode): Crown {
   const d = frame.displacements.find(d => d.nodeId === crownNode);
-  if (!d || d.ry === undefined) throw new Error('Missing crown displacement');
+  if (!d || typeof d.ry !== 'number' || ![d.ux, d.uz, d.ry].every(Number.isFinite)) throw new Error('Missing crown displacement');
   return { uOverR: d.ux / data.radius, vOverR: -d.uz / data.radius, rotation: d.ry };
 }
 

@@ -63,8 +63,13 @@ export function viewer(frame?: Frame, input: LeeInput = data.input) {
   const values = nodes.map((_, i) => Math.hypot(displacement[2*i], displacement[2*i+1]));
   return { ...geometry, displayMode: 'field' as const, displacement, values, range: { min: 0, max: Math.max(1e-9, ...values) } };
 }
+export function firstPeakIndex(loads: number[], startsUnloaded: boolean) {
+  return loads.findIndex((load, i) => i + 1 < loads.length && load > loads[i + 1]
+    && (i ? load > loads[i - 1] : startsUnloaded && load > 0));
+}
+
 export function firstPeak(frames: Frame[]) {
-  const index = frames.findIndex((f,i) => i > 0 && i < frames.length-1 && f.load > frames[i-1].load && f.load > frames[i+1].load);
+  const index = firstPeakIndex(frames.map(f => f.load), frames[0]?.step === 1);
   return index < 0 ? null : frames[index];
 }
 const finestStep = (split: number) => data.convergence.cases.filter(c => c.split === split).reduce((a, b) => a.stepScale < b.stepScale ? a : b);

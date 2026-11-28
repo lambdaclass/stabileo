@@ -56,7 +56,7 @@ it('writes the comparison rows from the validation test, with beta left as a fai
 });
 
 for (const locale of PUBLIC_LOCALES) {
-  it.skip(`renders the model, the evidence and the comparison in ${locale}`, () => {
+  it(`renders the model, the evidence and the comparison in ${locale}`, () => {
     setLocale(locale);
     const s = translations[locale];
     const body = render(FerrariPage).body;

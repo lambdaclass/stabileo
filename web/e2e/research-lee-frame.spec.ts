@@ -90,7 +90,7 @@ test('Lee frame reruns the solver with a finer mesh', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-lee-split', '2');
   await expect(page.getByText(/Replay: 20. Selected model: 40 Euler/)).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Elements' })).toHaveValue('2');
-  await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 45/45', { timeout: 150_000 }); // slow-ok: 45 prefix runs of the 40-element path through the production WASM.
+  await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 90/90', { timeout: 150_000 }); // slow-ok: 45 prefix runs of the 40-element path through the production WASM.
   await expect(page.getByTestId('lee-native')).toHaveText('1.8581');
   await expect(page.getByTestId('lee-limit')).toHaveText('1.8581');
 });

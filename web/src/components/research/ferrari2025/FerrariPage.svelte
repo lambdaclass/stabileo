@@ -71,15 +71,18 @@
     stop(); moment = requested; failed = false; running = true; playback.follow = true;
     const active = new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' });
     worker = active;
+    let emitted = 0;
     active.onmessage = ({ data }: MessageEvent<{ kind: string; lambda?: number; frame?: Frame }>) => {
       if (worker !== active) return;
       if (data.kind === 'buckling' && data.lambda !== undefined) {
         lambda = data.lambda; displayedMoment = requested; frames = requested === MOMENTS[0] ? [replay.frames[0]] : []; source = 'live';
         playback.setCount(frames.length);
       } else if (data.kind === 'frame' && data.frame) {
+        emitted++;
         frames = [...frames, data.frame]; playback.setCount(frames.length);
       } else if (data.kind === 'done') {
-        if (source === 'live' && frames.length) completed = { frames, lambda, moment: displayedMoment, source: 'cached' };
+        if (source === 'live' && emitted > 0) completed = { frames, lambda, moment: displayedMoment, source: 'cached' };
+        else failed = true;
         stop();
       }
       else if (data.kind === 'error') { failed = true; stop(); }

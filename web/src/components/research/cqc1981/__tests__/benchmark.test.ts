@@ -99,7 +99,7 @@ it('evaluates the closed form for every damping ratio offered, matching the shar
   for (const xi of DAMPING) expect(closedForm(xi).SRSS).toBe(at.SRSS);
 });
 
-it.skip.each(DAMPING)('compares both roofs and base shear to the closed form at damping %s', async xi => {
+it.each(DAMPING)('compares both roofs and base shear to the closed form at damping %s', async xi => {
   const results = await recompute(xi);
   const reference = closedForm(xi);
   expect(Math.abs(difference(impliedRho(results), reference.rho))).toBeLessThan(benchmark.relativeTolerance * 100);
@@ -116,7 +116,7 @@ it.skip.each(DAMPING)('compares both roofs and base shear to the closed form at 
   }
 });
 
-it.skip.each(['modes', 'frequency', 'mass', 'SRSS', 'CQC'])('refuses incomplete %s results before returning a live calculation', async field => {
+it.each(['modes', 'frequency', 'mass', 'SRSS', 'CQC'])('refuses incomplete %s results before returning a live calculation', async field => {
   const engine = await import('../../../../lib/engine/wasm-solver');
   const data = structuredClone(replay.results);
   if (field === 'modes') data.modal.modes.pop();

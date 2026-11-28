@@ -38,7 +38,7 @@
         <tr>
           <th scope="row">{names[r.id ?? r.name] ?? r.name}{#if i === 0 || rows[i - 1].source !== r.source}<span class="src" lang="en">{r.source}</span>{/if}</th>
           {#if shape === 'curve'}
-            <td colspan="2" class="curve">{s.curve.replace('{n}', num(r.points!))}{#if !r.samples} · {s.recorded}{/if}</td>
+            <td colspan="2" class="curve">{(metricKind(r) === 'errorBar' ? s.errorBar : s.curve).replace('{n}', num(r.points!))}{#if !r.samples} · {s.recorded}{/if}</td>
           {:else}
             <td>{#if Number.isFinite(r.reference)}{@render value(r.reference!, r.unit ?? '')}{:else}{s.unavailable}{/if}</td>
             <td>{#if Number.isFinite(r.computed)}{@render value(r.computed!, r.unit ?? '')}{:else}{s.unavailable}{/if}</td>

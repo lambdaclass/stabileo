@@ -1,4 +1,4 @@
-import { SolveFailure, failureCode, frameFrom, refinedInput, splits, type Split } from './case';
+import { SolveFailure, failureCode, firstPeakIndex, frameFrom, refinedInput, splits, type Split } from './case';
 import { initSolver, solveArcLength } from '../../../lib/engine/wasm-solver';
 self.onmessage = async ({ data }: MessageEvent<{ split?: Split }>) => {
   try {
@@ -11,7 +11,7 @@ self.onmessage = async ({ data }: MessageEvent<{ split?: Split }>) => {
       const frame = frameFrom(result, step, input);
       if (peak === null) {
         const loads: number[] = result.steps.map((s: { loadFactor: number }) => s.loadFactor);
-        const i = loads.findIndex((load, k) => k > 0 && k + 1 < loads.length && load > loads[k - 1] && load > loads[k + 1]);
+        const i = firstPeakIndex(loads, true);
         if (i >= 0) {
           peak = loads[i];
           const peakStep = i + 1;
