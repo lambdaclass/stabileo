@@ -546,7 +546,7 @@ describe('edited projects with older provenance', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — a restored old plastic frame notice survives lost historical material assignments', async () => {
+it('known wrong result: #1927 — a restored old plastic frame notice survives lost historical material assignments', async () => {
   const store = createRecheckStore();
   const latest = store.capture()!;
   const stamp = { ...latest, id: 'original-frame', resultsVersion: 1, analyses: ['plastic' as const] };

@@ -579,8 +579,9 @@ describe('against real corpus files', () => {
 });
 
 
-it.skip('known wrong result: #1927 — a plain education beam cannot explain a changed support reaction', () => {
-  const entry = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+it('known wrong result: #1927 — a plain education beam cannot explain a changed support reaction', () => {
+  const registered = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const entry = { ...registered, quantities: declaredQuantities[registered.id]!.filter((q): q is string => typeof q === 'string') };
   const features = modelFeatures({ analysisMode: 'edu', supports: [[1, { nodeId: 1, type: 'pinned' }]] });
   const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
   expect(judge('plain education beam', { 'base.reactions[n1].rz': 1 }, { 'base.reactions[n1].rz': 2 }, applicable).kind).toBe('unexplained');

@@ -7,11 +7,13 @@
   "area": "analysis",
   "when": {
     "all": [
-      "educationWorkspace"
+      "educationProfileOrGuide"
     ]
   },
   "quantities": [
-    "*",
+    "displacements",
+    "elementForces",
+    "reactions",
     "solve.ok"
   ],
   "title": {
