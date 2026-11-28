@@ -98,6 +98,17 @@ class EvidenceFreshness(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'frame|node'):
                         arch.evidence(run)
 
+    @unittest.skip("known wrong result: #2505")
+    def test_repeated_uncontrolled_member_rotation_is_not_equilibrium_evidence(self):
+        run = arch.load(arch.REPLAY)
+        a, b = run['frames'][:2]
+        i = next(i for i, (x, y) in enumerate(zip(a['displacements'], b['displacements'])) if x['ry'] != y['ry'])
+        b['displacements'][i]['ry'] = a['displacements'][i]['ry']
+        original = arch.load
+        with patch.object(arch, 'load', side_effect=lambda path: run if path == arch.REPLAY else original(path)):
+            with self.assertRaisesRegex(ValueError, 'equilibrium'):
+                arch.evidence(run)
+
     def test_table_compares_rotation_magnitude(self):
         run = arch.load(arch.REPLAY)
         run['limitPoint']['crown']['rotation'] *= -1
