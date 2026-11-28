@@ -1,4 +1,4 @@
-import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation, torsionalLengthTrace } from '../../../codes/cirsoc301/trace-equations';
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /** The CIRSOC 301 calculation the engine emits (`cirsoc301_check.rs`), in English. See c301-es.ts. */
 const c301En: Record<string, string> = {
@@ -7,9 +7,9 @@ const c301En: Record<string, string> = {
   'c301.notEvaluated': '  NOT EVALUATED — {reason}',
 
   'c301.d.yieldTitle': '§D.2(a) — Yield on the gross section:',
-  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${tensileForceEquation('yield', '·10⁻³')}; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
+  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
   'c301.d.ruptureTitle': '§D.2(b) — Rupture on the effective net section:',
-  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${tensileForceEquation('rupture', '·10⁻³')}; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
+  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Governs: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (given)',
   'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = nominal hole width + 2 mm, J.3.3 / B.4.2.2)',
@@ -47,7 +47,7 @@ const c301En: Record<string, string> = {
   'c301.e.e4AngleSym': '  §E.4(b.2) equal-leg angle: Fex = {Fex}, Fez = {Fez}, H = {H} → Fe = {Fe} MPa  (Cw = 0)',
   'c301.e.e4AngleAsym': '  §E.4(b.3) least root of the cubic: Fex = {Fex}, Fey = {Fey}, Fez = {Fez} → Fe = {Fe} MPa  (E.4.6)',
   'c301.e.doubleAngle': '  Double angle: A = {A} mm², rx = {rx} mm, ry = {ry} mm, ri = {ri} mm; kL/rx = {KLrx}, (kL/r)o = {KLro}, a/ri = {ari} → (kL/r)m = {KLrm}  ({eq})',
-  'c301.e.pn': '  Pn = Fcr·Ag = {Fcr}·{Ag} = {Pn} kN; φPn = 0.85·Pn = {phiPn} kN  (E.1)',
+  'c301.e.pn': `  Pn = Fcr·Ag = ${compressionForce} = {Pn} kN; φPn = 0.85·Pn = {phiPn} kN  (E.1)`,
 
   'c301.f.titleStrong': '§F — Flexure, strong axis:',
   'c301.f.titleWeak': '§F — Flexure, weak axis:',
@@ -89,7 +89,7 @@ const c301En: Record<string, string> = {
   'c301.g.cvInelastic': '  Cv = 1.10·√(kv·E/Fy)/(h/tw) = {Cv}  (G.2.4)',
   'c301.g.cvElastic': '  Slender web: Cv = 1.51·E·kv/((h/tw)²·Fy) = {Cv}  (G.2.5)',
   'c301.g.angle': '  Angle leg (G.4): b = {b} mm, t = {t} mm, Aw = {Aw} mm², b/t = {bt}, limit {lim} → Cv = {Cv}  (kv = 1.2)',
-  'c301.g.vn': '  Vn = 0.6·Fy·Aw·Cv = 0.6·{Fy}·{Aw}·{Cv} = {Vn} kN; φVn = 0.90·Vn = {phiVn} kN',
+  'c301.g.vn': `  Vn = 0.6·Fy·Aw·Cv = 0.6·${shearForce} = {Vn} kN; φVn = 0.90·Vn = {phiVn} kN`,
   'c301.g6.title': '§G.6 — Shear along the weak axis (flanges):',
   'c301.g6.flanges': '  bf = {bf} mm, tf = {tf} mm, Aw = 2·bf·tf = {Aw} mm², b/tf = {bt}',
   'c301.g6.cv': '  kv = 1.2: 1.10·√(kv·E/Fy) = {lim1}, 1.37·√(kv·E/Fy) = {lim2} → Cv = {Cv}',

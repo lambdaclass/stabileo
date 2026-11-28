@@ -165,7 +165,7 @@ const words: Translations = {
   "course.second-order.doc.bk.modes.title": "Modi di instabilità",
   "course.second-order.doc.bk.modes.what": "Per un modo con spostamenti nodali, K(λᵢ) annulla il vettore nodale φ. Un modo interno può avere tutti gli spostamenti nodali nulli.",
   "course.second-order.doc.bk.keff.title": "Carico critico e lunghezza di libera inflessione di ogni asta",
-  "course.second-order.doc.bk.keff.why": "K è un fattore adimensionale: K·L è la lunghezza dell’asta appoggiata che si instabilizza sotto lo stesso carico dell’asta all’interno della struttura. Deriva dal λ₁ dell’intera struttura: con λ₁, EI e L fissati, K ∝ 1/√|N|, quindi un’asta poco compressa ha un K grande: non si instabilizza da sola, il resto la trascina.",
+  "course.second-order.doc.bk.keff.why": "K è un fattore adimensionale: K·L è la lunghezza dell’asta appoggiata che si instabilizza sotto lo stesso carico dell’asta all’interno della struttura. Deriva dal λ₁ dell’intera struttura: con λ₁, EI e L fissati, K ∝ 1/√|N|, quindi un’asta poco compressa ha un K grande: la sua partecipazione all’instabilità si valuta dalla forma modale.",
   "course.second-order.doc.bk.euler": "Lunghezza equivalente di Eulero (K = {K})",
   "course.second-order.doc.bk.compare.phi": "Confronto con l’instabilità del motore con la matrice consistente e {n} elementi per asta.",
   "course.second-order.doc.bk.compare.consistent": "Confronto con l’instabilità del motore, con la stessa matrice (elementi per asta: {n}).",

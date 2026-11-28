@@ -199,3 +199,7 @@ it('known wrong result: #2595 — tie diameter governs the square column drawing
 it('uses the smaller depth for column ties at every elevation', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.31, barDia: 20, perFace: 2 }), 0.31);
 });
+
+it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
+});

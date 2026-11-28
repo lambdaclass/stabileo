@@ -85,6 +85,7 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Portuguese refusal
   const cases = [...modelStore.loadCases.values()];
   const combo = { id: 1, name: 'one', factors: [{ caseId: cases[0].id, factor: 1 }] };
   for (const refusal of [validateAndSolve2D(model), await validateAndSolve2DAsync(model), solveCombinations2D(model, cases, [combo])]) {
+    expect(refusal).toContain('coordenadas espaciais');
     expect(refusal).toContain('diferem em ' + expectedUp.slice(1) + ' (2.000 m)');
   }
 });

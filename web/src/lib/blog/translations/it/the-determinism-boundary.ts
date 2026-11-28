@@ -235,7 +235,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "L’obiettivo è un solutore il cui nucleo numerico critico sia verificato formalmente. A quel punto il confine del determinismo diventerebbe una garanzia matematica: ogni numero citato in una relazione di calcolo risalirebbe a un calcolo dimostrato corretto."
+      "t": "L’obiettivo è un solutore il cui nucleo numerico critico sia verificato formalmente. La garanzia matematica riguarderebbe le proprietà dimostrate del codice verificato, sotto le ipotesi della prova. La scelta della combinazione di carico e la conversione delle unità nella relazione richiederebbero verifiche proprie."
     },
     {
       "k": "h",

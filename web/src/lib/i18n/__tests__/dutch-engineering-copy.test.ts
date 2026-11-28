@@ -28,7 +28,7 @@ it.each([
 
 it.each(['steel.tc.calc.yield', 'steel.tc.calc.rupture', 'c301.d.yield', 'c301.d.rupture', 'c301.e.pn', 'c301.g.vn'])(
   '%s converts the substituted newtons to kilonewtons', key => {
-    expect(nl[key]).toMatch(/\/1000 = \{\w+\} kN/);
+    expect(nl[key]).toMatch(/·10⁻³ = \{\w+\} kN/);
   },
 );
 

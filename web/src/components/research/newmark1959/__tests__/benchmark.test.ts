@@ -20,6 +20,12 @@ function checkModelDescription(template: string) {
   }
   expect(template).toContain('A = {A} m²');
   expect(template).toContain('m = ρAL/3 = {m} t');
+
+  const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
+  expect(rendered).toContain('3 m');
+  expect(rendered).toContain('7 kN');
+  expect(rendered).toContain(`${model.density} kg/m³`);
+  expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
 }
 
 it('known wrong result: #2595 — detects swapped mass and density', () => {
@@ -133,3 +139,8 @@ it.each([['{L} m', '{L} mm'], ['{L} m', '−{L} m'], ['MPa', 'GPa']])(
     expect(() => checkModelDescription(translations.it.description.replace(source, mutation))).toThrow();
   },
 );
+
+it('known wrong result: #2595 — the step load and member length keep their units', () => {
+  const swapped = translations.it.description.replace(/\{(L|F)\}/g, (_, key) => key === 'L' ? '{F}' : '{L}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});

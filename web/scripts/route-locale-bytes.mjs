@@ -76,7 +76,9 @@ export function localeBytes(code, moduleIds) {
       }
     } else if (node.type === 'ArrayExpression') {
       for (const item of node.elements) attribute(item, locale, resolve);
-    } else if ((node.type === 'Literal' && typeof node.value === 'string') || (node.type === 'TemplateLiteral' && !node.expressions.length)) {
+    } else if (node.type === 'TemplateLiteral' && node.expressions.length) {
+      for (const quasi of node.quasis) attribute(quasi, locale, resolve);
+    } else if ((node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateElement' || node.type === 'TemplateLiteral') {
       if (!literals.has(node)) literals.set(node, new Set());
       literals.get(node).add(locale);
     }

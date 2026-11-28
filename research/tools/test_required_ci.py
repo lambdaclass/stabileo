@@ -297,6 +297,11 @@ class TransitionMeterTest(unittest.TestCase):
             result = subprocess.run(['bash', '-eu', '-c', step['run']], cwd=scratch,
                                     env={**os.environ, 'METER_REV': 'missing', 'RUNNER_TEMP': scratch})
             self.assertEqual(result.returncode, 0)
+            inverted = step['run'].replace('if grep', 'if ! grep')
+            self.assertNotEqual(inverted, step['run'])
+            result = subprocess.run(['bash', '-eu', '-c', inverted], cwd=scratch,
+                                    env={**os.environ, 'METER_REV': 'missing', 'RUNNER_TEMP': scratch})
+            self.assertNotEqual(result.returncode, 0)
 
     def test_candidate_cannot_update_the_baseline(self):
         runner = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()

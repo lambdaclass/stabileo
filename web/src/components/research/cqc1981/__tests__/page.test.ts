@@ -71,6 +71,8 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
     'SRSS base shear', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement',
     'X effective mass sum', 'frequency 1', 'frequency 2',
   ]);
+  expect(checks).toHaveLength(9);
+  for (const check of checks) expect(check.tolerance).toBeLessThanOrEqual(1e-8);
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
   expect(paragraph).toMatch(/(?<![\d.])9(?![\d.])/);
@@ -103,4 +105,8 @@ it('known wrong result: #2613 — reads the entire decimal-comma mantissa', () =
 it('known wrong result: #2613 — replacing a frequency with another shear check invalidates the inventory', () => {
   const substituted = validation.checks.map(c => c.name === 'frequency 1' ? { ...c, name: 'CQC base shear' } : c);
   expect(() => checkRoofInventory(translations.en.tolerance, substituted)).toThrow();
+});
+
+it('known wrong result: #2595 — native CQC checks cannot all adopt a looser tolerance', () => {
+  expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
 });

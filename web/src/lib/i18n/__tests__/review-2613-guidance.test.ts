@@ -72,9 +72,9 @@ it.each([
   ["it", "end-to-end-certificates", "i modelli supportati di telai e reticoli"],
   ["it", "bars-or-finite-elements", "Per questi carichi e vincoli il modello a gusci prevede il 17,6%"],
   ["it", "bars-or-finite-elements", "di quello previsto dal modello a gusci"],
-  ["it", "stabileo-0-3-0", "Mensola di gusci curvi: mx nell’elemento adiacente all’incastro"],
+  ["it", "stabileo-0-3-0", "Mensola di gusci curvi: m_x nell’elemento adiacente all’incastro"],
   ["it", "safety-advisories", "mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione."],
-  ["it", "stabileo-0-5-0", "Riparti dal modello 3D originale per ricavare un nuovo taglio oppure risolvi direttamente quel modello originale in 3D."],
+  ["it", "stabileo-0-5-0", "Riparti dal modello 3D originale e risolvi un nuovo ritaglio, oppure risolvi direttamente quel modello originale in 3D."],
   ["it", "when-results-change", "sovrastimava il fattore per la compressione crescente verso l’estremità libera e lo sottostimava per il peso proprio con compressione maggiore presso l’incastro"],
   ["it", "verificacion-flexion-cirsoc-201", "il rapporto minimo è 1,4/fy e l’area minima è As,min = (1,4/fy)·bw·d, con fy in MPa"],
   ["nl", "safety-advisories", "temperatuurverschil van 20 °C over de doorsnedehoogte: eindmoment"],
@@ -94,7 +94,7 @@ it.each([
 });
 
 it.each([
-  ["it", "course.influence.doc.mb.fig", "La deformata della struttura liberata. Per la reazione, l’ordinata della linea d’influenza è la proiezione dello spostamento sulla direzione del carico mobile, con segno opposto."],
+  ["it", "course.influence.doc.mb.fig", "Deformata della struttura liberata e ordinate estreme della linea d’influenza. Per una reazione, imponendo +1 nel suo verso positivo, l’ordinata è l’opposto della proiezione dello spostamento sul verso del carico mobile."],
   ["nl", "course.influence.states.env", "Toets voor interactie in dezelfde doorsnede het gelijktijdige paar N en M uit elke combinatie. Een combinatie kan maatgevend zijn zonder een van beide afzonderlijke extremen te leveren."],
   ["nl", "course.dynamics.sdof.engine.how", "Bij één vrijheidsgraad leveren verschillende coëfficiëntenparen dezelfde demping als ze op dezelfde ξ = a₀/(2ω) + a₁ω/2 zijn gekalibreerd."],
   ["it", "course.dynamics.mass.cut.why", "lineare lungo l’asse e cubica in flessione"],
@@ -117,11 +117,11 @@ it.each([
   ["nl", "course.statics.fm.terms.bielaRedundant", "en de verlenging onder eenheidslast, L/EA, is de bijdrage van de staaf aan de flexibiliteitscoëfficiënt δᵢᵢ"],
   ["nl", "course.statics.fm.fund.how", "wordt een onbekende X. De selectievolgorde bepaalt de nummering X₁, X₂, …"],
   ["nl", "course.second-order.doc.bk.modes.what", "Voor een door knoopverplaatsingen weergegeven knikvorm geldt K(λᵢ)·φ = 0 met φ ≠ 0. Bij een inwendige knikvorm kunnen alle knoopverplaatsingen nul zijn."],
-  ["it", "steel.rows.prop.weakInertia.why", "Per l’instabilità flessionale confronta KL/r rispetto a entrambi gli assi: governa il rapporto maggiore."],
+  ["it", "steel.rows.prop.weakInertia.why", "Per l’instabilità flessionale confronta KL/r per entrambi gli assi: governa il rapporto maggiore."],
   ["it", "steel.e4.gap.torsionalUnbracedLength", "Quando manca una lunghezza torsionale specificata, il motore usa Lz = L, la lunghezza dell’asta."],
   ["it", "steel.workflow.clause.cbState", "nei casi ammessi si può usare Cb = 1. Per sezioni a simmetria singola in doppia curvatura occorre comunque verificare entrambe le ali."],
-  ["tr", "c301.d.rupture", "{Fu}·{Ae}/1000 = {Pn}"],
-  ["tr", "c301.d.yield", "{Fy}·{Ag}/1000 = {Pn}"],
+  ["tr", "c301.d.rupture", "{Fu}·{Ae}·10⁻³ = {Pn}"],
+  ["tr", "c301.d.yield", "{Fy}·{Ag}·10⁻³ = {Pn}"],
   ["tr", "c301.f.ltbInelastic", "Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn}"],
   ["tr", "c301.f.ltbElastic", "Mn = min(Mcr, Mp) = {Mn}"],
   ["nl", "steel.b41.c17", "volgens geval 17; de huidige berekening gebruikt de waarde voor dubbel symmetrische profielen en de classificatie blijft voorlopig totdat λp met de werkelijke hc/hp is getoetst)"],
@@ -144,7 +144,7 @@ it.each([
 });
 
 it.each([
-  ["it", "rc-other-codes-torsion-unchecked", "φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm),"],
+  ["it", "rc-other-codes-torsion-unchecked", "φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m."],
   ["it", "governing-envelope-true-peak", "Il massimo con segno può aumentare"],
   ["it", "snow-companion-basis", "Quando la neve è l’azione di accompagnamento si usa il carico su asta pf separato"],
   ["nl", "governing-envelope-true-peak", "Het maximum kan stijgen en het minimum met teken kan dalen. De absolute piekwaarde kan stijgen of gelijk blijven."],

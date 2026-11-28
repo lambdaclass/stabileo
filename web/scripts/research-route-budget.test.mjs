@@ -345,3 +345,27 @@ test('known wrong result: #2595 — regrouped Spanish bytes are compared with th
   assert.throws(() => check(10129), /research isolation/);
   assert.throws(() => check(70000), /research isolation/);
 });
+
+test('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
+  const code = 'export default {en:"hi",it:`edizione ${edition + "logic"}: città`}';
+  assert.equal(localeBytes(code, ['example.ts']).it, Buffer.byteLength('edizione : città'));
+});
+
+test('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
+  const { reviewPartitionedBaseline } = await import('./research-route-budget.mjs');
+  const snapshot = chunk => Object.fromEntries(Object.keys(baseline).map(route => [route, {
+    it: 0, nl: 0, shared: 0, sharedAlternative: 0, publicPayload: { it: 0, nl: 0 },
+    alternatives: { es: { bytes: chunk.total, localized: { it: chunk.italian, nl: 0 } } },
+  }]));
+  const compare = (before, after, mode) => reviewPartitionedBaseline(
+    { version: 3, routes: baseline, localized: before }, baseline, after, mode, {});
+  const base = snapshot({ total: 10000, italian: 0 });
+  for (const bad of [{ total: 70000 }, { total: NaN, italian: 0 }, { total: Infinity, italian: 0 },
+    { total: 1, italian: -1 }, { total: 1, italian: 2 }, { total: 1.5, italian: 1 }, { total: -1, italian: 0 }]) {
+    for (const mode of ['true', 'false']) {
+      assert.throws(() => compare(base, snapshot(bad), mode), /Invalid .* es dictionary measurement/);
+      assert.throws(() => compare(snapshot(bad), base, mode), /Invalid .* es dictionary measurement/);
+    }
+  }
+  for (const italian of [0, 10000]) compare(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true');
+});

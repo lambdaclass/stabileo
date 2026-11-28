@@ -484,7 +484,7 @@
     "title": "Superata: i contatti di superficie congelati validano la geometria finale"
   },
   "gallery-slab-hard-walls": {
-    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: la pendenza tangenziale al bordo è vincolata, mentre la rotazione fisica attorno alla tangente resta libera oltre al movimento verticale, e il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
+    "explanation": "La PR #1627 ha cambiato i dati della dimostrazione del solaio appoggiato su pareti: lo spostamento verticale è impedito (w = 0) e si annulla la componente tangenziale dell’inclinazione della normale alla piastra. La rotazione attorno alla normale al bordo nel piano è impedita, mentre è libera la rotazione attorno alla tangente. Il riferimento ora include la deformazione a taglio di Reissner–Mindlin. La sua freccia e il riferimento mostrato cambiano quindi insieme. Questa voce vale solo per la galleria pubblica del solaio su pilastri con le pareti selezionate; i vincoli dei pilastri e i progetti salvati non sono interessati da questa correzione dei dati della dimostrazione.",
     "title": "La galleria pubblica dei solai usa appoggi semplici rigidi sulle pareti"
   },
   "generated-area-loads-headroom": {
@@ -632,7 +632,7 @@
     "explanation": "Il solutore armonico diretto verifica la rigidezza a frequenza nulla in un sistema equilibrato numericamente. Ripeti le scansioni interessate che includono la frequenza nulla."
   },
   "harmonic-modal-or-direct-per-frequency": {
-    "explanation": "Una frequenza veniva risolta direttamente quando il residuo della sua risposta modale, che dipende dal carico, superava 10⁻², e la risposta modale veniva mantenuta sotto quel valore. Una somma di carichi poteva così essere risolta in un modo e ciascun carico nell’altro, per cui sovrapposizione e reciprocità fallivano, e le risposte modali mantenute si discostavano dalla soluzione diretta fino al 106 % in un nodo, con le parti immaginarie fino a 8,6 volte (#1537–#1541). Un modello con meno di 64 gradi di libertà liberi ora viene risolto direttamente a ogni frequenza; uno più grande mantiene la risposta modale solo dove i modi omessi sono limitati e risolve direttamente le altre frequenze, le stesse frequenze per ogni carico, e rifiuta una risposta modale mantenuta il cui residuo supera ancora 10⁻². Oltre 3000 gradi di libertà nessuna frequenza viene risolta di nuovo, e le frequenze vicine o superiori ai modi omessi portano ancora l’avviso HARM-TRUNCATION. I modelli piccoli ora danno lo stato stazionario esatto; quelli più grandi cambiano dove una frequenza viene ora risolta direttamente.",
+    "explanation": "Una frequenza veniva risolta direttamente quando il residuo della sua risposta modale, che dipende dal carico, superava 10⁻², e la risposta modale veniva mantenuta sotto quel valore. Una somma di carichi poteva così essere risolta in un modo e ciascun carico nell’altro, per cui sovrapposizione e reciprocità fallivano, e le risposte modali mantenute si discostavano dalla soluzione diretta fino al 106 % in un nodo, con le parti immaginarie fino a 8,6 volte (#1537–#1541). Un modello con meno di 64 gradi di libertà liberi ora viene risolto direttamente a ogni frequenza; uno più grande mantiene la risposta modale solo dove i modi omessi sono limitati e risolve direttamente le altre frequenze, le stesse frequenze per ogni carico, e rifiuta una risposta modale mantenuta il cui residuo supera ancora 10⁻². Oltre 3000 gradi di libertà nessuna frequenza viene risolta di nuovo, e le frequenze vicine o superiori ai modi omessi portano ancora l’avviso HARM-TRUNCATION. Per i modelli piccoli si risolve il sistema discretizzato completo a ogni frequenza campionata; quelli più grandi cambiano dove una frequenza viene ora risolta direttamente.",
     "title": "Analisi armonica: la sovrapposizione modale o la soluzione diretta si sceglie per modello e frequenza, mai per carico"
   },
   "harmonic-modal-residual-checked": {
@@ -684,7 +684,7 @@
     "title": "Richiedi la densità del materiale per la massa dinamica"
   },
   "invalid-static-shell-density": {
-    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era mancante (valore null). Inserisci una densità finita e non negativa e riesegui l’analisi.",
+    "explanation": "Una piastra o un guscio coperto da una regola di peso proprio ha una densità del materiale non valida. I risultati statici precedenti potevano omettere il suo peso proprio quando la densità era mancante (valore JSON null). Il valore zero numerico è ammesso. Inserisci una densità finita e non negativa e riesegui l’analisi.",
     "title": "Segnala la densità non valida nel peso proprio statico dei gusci"
   },
   "joint-weak-axis-moment": {
@@ -1128,7 +1128,7 @@
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia 22.7.1.1 φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm), per EN 1992 ogni volta che porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
+    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia applicabile della 22.7.1.1. Per le aste non precompresse a sforzo normale nullo la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {

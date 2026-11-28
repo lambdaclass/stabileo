@@ -87,23 +87,8 @@ function pickerValue(page: Page) {
 
 // ─── Detection, fallback, and the picker's contents ──────────────
 
-/**
- * Which browser locales are worth a browser, and which are worth a unit test.
- *
- * `offered-locales.test.ts` already drives detection for all three offered languages, six
- * regional variants and ELEVEN unsupported ones, against a stubbed navigator — the rule is
- * thoroughly covered there and costs milliseconds. What only a browser can add is that the app
- * RENDERS in the chosen language, and for that three offered languages plus one proof of the
- * fallback is the whole claim.
- *
- * So the smoke set is four, and the rest stay here as a fuller sweep outside it. That is a
- * deliberate budget, and it was measured: eleven of these in `@smoke` pushed
- * `rc-design.spec.ts` B15 — whose own solve is 4 s in isolation — past its sixty-second budget
- * on an already-loaded worker, the load sensitivity `fixtures.ts` documents. Removing redundancy
- * is the honest way to give it back; widening B15's budget would have been hiding it.
- */
 const SMOKE_DETECTION = [
-  ['en-US', 'en'], ['es-AR', 'es'], ['pt-BR', 'pt'], ['fr-FR', reach('fr')],
+  ['en-US', 'en'], ['es-AR', 'es'], ['pt-BR', 'pt'], ['fr-FR', reach('fr')], ['it-IT', reach('it')],
   // One proof that an unoffered language lands on English rather than a half-translated UI.
   ['ko-KR', 'en'],
 ] as const;

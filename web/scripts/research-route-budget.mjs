@@ -146,10 +146,10 @@ export function reviewPartitionedBaseline(previous, measured, localized, isolati
       if (!parts?.alternatives || !parts.publicPayload || !Number.isSafeInteger(parts.sharedAlternative) || !Number.isSafeInteger(parts.shared)) {
         throw new Error('Invalid ' + route + ' resource measurement');
       }
-      for (const chunk of Object.values(parts.alternatives)) {
+      for (const [locale, chunk] of Object.entries(parts.alternatives)) {
         const counts = measuredLocales.map(locale => chunk.localized?.[locale]);
         if (![chunk.bytes, ...counts].every(n => Number.isSafeInteger(n) && n >= 0) || counts.reduce((a, b) => a + b, 0) > chunk.bytes) {
-          throw new Error('Invalid ' + route + ' dictionary measurement');
+          throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
         }
       }
     }

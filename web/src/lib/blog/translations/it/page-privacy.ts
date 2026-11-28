@@ -36,7 +36,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "I calcoli girano sul tuo computer. Aprire e analizzare un modello e salvarlo automaticamente nel browser sono operazioni locali. Il modello viene trasmesso quando lo alleghi a un feedback o lo salvi nel cloud."
+      "t": "I calcoli girano sul tuo computer. Aprire e analizzare un modello e salvarlo automaticamente nel browser sono operazioni locali. Il modello viene trasmesso quando lo alleghi a un feedback o lo salvi nel cloud. Una richiesta AI invia al fornitore del modello linguistico la parte del modello pertinente."
     },
     {
       "k": "h",

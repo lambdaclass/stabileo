@@ -74,8 +74,8 @@ it.each([
   ["it", "buckling-3d-round-off-compression-refused", "entro l’incertezza sullo sforzo normale ottenuta moltiplicando per EA/L l’incertezza sull’allungamento"],
   ["it", "buckling-round-off-member-kg-omitted", "della maggiore tra la scala di allungamento convertita in forza con EA/L e la scala di forza di estremità"],
   ["it", "connectors-shear-and-dofs", "connettori di lunghezza non nulla con rigidezza a taglio senza gradi"],
-  ["it", "gallery-slab-hard-walls", "la pendenza tangenziale al bordo è vincolata, mentre la rotazione fisica attorno alla tangente resta libera"],
-  ["it", "invalid-static-shell-density", "quando la densità era mancante (valore null)"],
+  ["it", "gallery-slab-hard-walls", "lo spostamento verticale è impedito (w = 0) e si annulla la componente tangenziale dell’inclinazione della normale alla piastra. La rotazione attorno alla normale al bordo nel piano è impedita, mentre è libera la rotazione attorno alla tangente"],
+  ["it", "invalid-static-shell-density", "quando la densità era mancante (valore JSON null)"],
   ["it", "plastic-collapse-corrected", "la plastica 3D rifiuta vincoli cinematici tra nodi, connettori"],
 ] as const)('known wrong result: #2613 — notice %s / %s', (locale, id, expected) => {
   expect(notices.find(change => change.id === id)?.explanation[locale]).toContain(expected);

@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
 /**
@@ -1295,10 +1296,10 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.end': 'Barra {id}, extremidade {end}:',
   'steel.tc.calc.governingEnd': 'Governa barra {id}, extremidade {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Escoamento na seção bruta',
-  'steel.tc.calc.yield': 'φPn = 0,90·Fy·Ag = 0,90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0,90·Fy·Ag = 0,90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Área líquida efetiva, das ligações de extremidade do modelo',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Ruptura na seção líquida',
-  'steel.tc.calc.rupture': 'φPn = 0,75·Fu·Ae = 0,75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0,75·Fu·Ae = 0,75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Governa: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; razão = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-pt.ts).
   ...c301Pt,

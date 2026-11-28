@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "stabileo.com pubblica ogni modifica appena viene integrata, quindi la maggior parte di queste correzioni è già online, ciascuna dal giorno in cui è stata integrata. I progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti, nella lingua del lettore. Due correzioni non possono farlo: un modello 2D ricavato da 3D prima di #1295 si apre senza avviso, perché a essere sbagliato era il modello (SA-2026-035). Riparti dal modello 3D originale per ricavare un nuovo taglio oppure risolvi direttamente quel modello originale in 3D. Lo stesso vale per un rettangolo o un tubo importato da Excel o IFC prima di #1310 (SA-2026-039): importalo di nuovo."
+      "t": "stabileo.com pubblica ogni modifica appena viene integrata, quindi la maggior parte di queste correzioni è già online, ciascuna dal giorno in cui è stata integrata. I progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti, nella lingua del lettore. Due correzioni non possono farlo: un modello 2D ricavato da 3D prima di #1295 si apre senza avviso, perché a essere sbagliato era il modello (SA-2026-035). Riparti dal modello 3D originale e risolvi un nuovo ritaglio, oppure risolvi direttamente quel modello originale in 3D. Lo stesso vale per un rettangolo o un tubo importato da Excel o IFC prima di #1310 (SA-2026-039): importalo di nuovo."
     },
     {
       "k": "img",

@@ -73,6 +73,7 @@ function checkEquations(equations: string) {
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(equations).toContain('ξ = 5%');
+  expect(equations).toContain('Γ²Sa');
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
 }
 
@@ -116,4 +117,8 @@ it('known wrong result: #2595 — the reduced stiffness matrix carries its force
 
 it('known wrong result: #2613 — changing the damping unit invalidates the equations', () => {
   expect(() => checkEquations(translations.it.equations.replace('5%', '5‰'))).toThrow();
+});
+
+it('known wrong result: #2595 — modal base shear squares participation', () => {
+  expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
 });

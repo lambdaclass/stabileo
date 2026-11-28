@@ -64,7 +64,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-013",
-          "Mensola di gusci curvi: mx nell’elemento adiacente all’incastro (kN·m/m)",
+          "Mensola di gusci curvi: m_x nell’elemento adiacente all’incastro (kN·m/m)",
           "35,0",
           "0"
         ]

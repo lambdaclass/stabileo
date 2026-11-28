@@ -88,7 +88,7 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
         expect(notice).toContain('Dutch');
         expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
         expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
-        expect(notice).toContain('Other site languages display the English research content.');
+        expect(notice).toContain('Other languages display this page in English.');
       }
     } finally { setLocale(original); }
   },

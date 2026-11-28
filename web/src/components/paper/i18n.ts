@@ -61,7 +61,7 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     metaDescription: 'A teljes cikk angolul: egy szerkezetszámításra szolgáló MI-ügynök csak akkor megbízható, ha egy verifikált megoldót vezérel, és maga soha nem állít elő számot.',
   },
   it: {
-    venue: 'Presentato al 29.º Congresso argentino di ingegneria strutturale (JAIE 2026).',
+    venue: 'Presentato al 29º Congresso argentino di ingegneria strutturale (JAIE 2026).',
     download: 'Scarica il PDF',
     original: 'Originale in spagnolo (PDF)',
     language: 'Articolo in inglese. Il PDF originale è in spagnolo.',

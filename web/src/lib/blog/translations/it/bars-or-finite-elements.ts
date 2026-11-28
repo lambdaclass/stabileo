@@ -182,7 +182,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In quella trave da sola, non molto. In una struttura isostatica un errore di rigidezza influisce solo sulla freccia, e una trave alta 2 m comunque si inflette pochissimo. L’errore comincia a contare quando la rigidezza decide come si distribuiscono i carichi, cosa che accade in qualsiasi struttura iperstatica."
+      "t": "In quella trave da sola, non molto. In una struttura isostatica, per carichi statici al primo ordine, l’equilibrio determina le reazioni e le risultanti di sezione. Le frecce e le rotazioni dipendono dalla rigidezza, e le tensioni locali dalla rappresentazione della sezione. L’errore comincia a contare quando la rigidezza decide come si distribuiscono i carichi, cosa che accade in qualsiasi struttura iperstatica."
     },
     {
       "k": "p",

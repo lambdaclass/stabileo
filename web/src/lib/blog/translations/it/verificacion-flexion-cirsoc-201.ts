@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L’articolo 9.6.1.2 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
+      "t": "L’articolo 9.6.1.2 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d, con f'c e fy in MPa. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
     },
     {
       "k": "table",
@@ -131,7 +131,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Quindi l’acciaio compresso serve a restituire duttilità alla sezione e a recuperare il coefficiente. La capacità ne segue, come conseguenza."
+      "t": "La forza di compressione nelle barre, moltiplicata per il suo braccio rispetto alla risultante di trazione, contribuisce al momento nominale anche a φ invariato. La deformazione dell’acciaio teso determina separatamente la duttilità e il valore di φ."
     },
     {
       "k": "note",

@@ -15,3 +15,7 @@ The shared fixed-end action calculation recognized a small ramp as uniform and i
 In both axial extensibility modes a large axial load could hide a real, smaller support couple in the reaction sketch, table and comparison. The worksheet now displays the recovered values directly. The separate force and moment tolerances apply to equilibrium residuals. Regenerate any copied compatibility worksheet that combines forces and couples of very different magnitudes.
 
 Worksheet tables, point-load arrows and couple symbols also retain nonzero values below the former fixed display cutoffs. The plain-text and mathematical labels use scientific notation for small magnitudes.
+
+## Printed steel verification steps
+
+Regenerate a CIRSOC 301 verification report to update its printed equations. The steps now convert products of stress in MPa and area in mm² to kN. The lateral-torsional buckling steps identify the nominal bending resistance as the lesser of the calculated buckling resistance and the plastic moment. The same three-member portal gives identical numerical verification data before and after these changes.

@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
 /**
@@ -1297,10 +1298,10 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.end': 'Barra {id}, extremo {end}:',
   'steel.tc.calc.governingEnd': 'Gobierna barra {id}, extremo {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Fluencia en la sección bruta',
-  'steel.tc.calc.yield': 'φPn = 0,90·Fy·Ag = 0,90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0,90·Fy·Ag = 0,90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Área neta efectiva, de las uniones extremas del modelo',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Rotura en la sección neta',
-  'steel.tc.calc.rupture': 'φPn = 0,75·Fu·Ae = 0,75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0,75·Fu·Ae = 0,75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Gobierna: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; relación = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-es.ts).
   ...c301Es,

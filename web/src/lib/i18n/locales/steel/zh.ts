@@ -1,4 +1,4 @@
-import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation, torsionalLengthTrace } from '../../../codes/cirsoc301/trace-equations';
+import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
 
@@ -1221,18 +1221,18 @@ const steelZh: Translations = {
   "steel.tc.calc.end": "杆件 {id}，{end} 端：",
   "steel.tc.calc.governingEnd": "控制杆件 {id}，{end} 端：Ae = {Ae} mm²",
   "steel.tc.calc.yieldTitle": "§D.2(a) — 毛截面屈服",
-  "steel.tc.calc.yield": "φPn = 0.90·Fy·Ag = 0.90·{Fy}·{Ag}·10⁻³ = {phiPn} kN  (D.2.1)",
+  "steel.tc.calc.yield": `φPn = 0.90·Fy·Ag = 0.90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   "steel.tc.calc.aeTitle": "§D.3 — 有效净面积，依据模型中的端部连接",
   "steel.tc.calc.ruptureTitle": "§D.2(b) — 净截面断裂",
-  "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.rupture": `φPn = 0.75·Fu·Ae = 0.75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   "steel.tc.calc.governs": "控制：{which}，φPn = {phiPn} kN；Pu = {Pu} kN；比值 = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}；比值 = {ratio}",
   "c301.notEvaluated": "  未验算 — {reason}",
   "c301.d.yieldTitle": "§D.2(a) — 毛截面屈服：",
-  "c301.d.yield": `  Ag = {Ag} mm²；Pn = Fy·Ag = ${tensileForceEquation('yield', '·10⁻³')}；φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
+  "c301.d.yield": `  Ag = {Ag} mm²；Pn = Fy·Ag = ${yieldForce} = {Pn} kN；φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
   "c301.d.ruptureTitle": "§D.2(b) — 有效净截面断裂：",
-  "c301.d.rupture": `  Ae = {Ae} mm²；Pn = Fu·Ae = ${tensileForceEquation('rupture', '·10⁻³')}；φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
+  "c301.d.rupture": `  Ae = {Ae} mm²；Pn = Fu·Ae = ${ruptureForce} = {Pn} kN；φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
   "c301.d.governs": "  控制：{which}，φPn = {phiPn} kN",
   "c301.d.anGiven": "  An = {An} mm²（给定）",
   "c301.d.anHoles": "  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = 公称孔宽 + 2 mm, J.3.3 / B.4.2.2)",

@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
 /**
@@ -1291,10 +1292,10 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.end': 'Member {id}, end {end}:',
   'steel.tc.calc.governingEnd': 'Governs member {id}, end {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Yield on the gross section',
-  'steel.tc.calc.yield': 'φPn = 0.90·Fy·Ag = 0.90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0.90·Fy·Ag = 0.90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Effective net area, from the model end connections',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Rupture on the net section',
-  'steel.tc.calc.rupture': 'φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0.75·Fu·Ae = 0.75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,

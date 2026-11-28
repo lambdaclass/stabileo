@@ -775,9 +775,9 @@ const reinforcementRequired: Record<PublicLocale, string> = {
 };
 
 function checkCrossover(note: Block, locale: PublicLocale = 'en') {
-  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m/);
+  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/²³])/u);
   expect(note.k === 'p' && note.t).toContain(reinforcementRequired[locale]);
-  expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*4\/3/);
+  expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
 }
 
 it('known wrong result: #2595 — detects the obsolete reinforcement crossover', () => {
@@ -821,3 +821,9 @@ it('known wrong result: #2613 — the crossover exception uses the reinforcement
     expect(() => checkCrossover({ k: 'p', t: wrong })).toThrow();
   }
 });
+
+it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.1.2, §9.6.1.3, 4/30'])(
+  'known wrong result: #2595 — rejects an incomplete unit or fraction token in %s', text => {
+    expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
+  },
+);
