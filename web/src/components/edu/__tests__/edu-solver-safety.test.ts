@@ -236,3 +236,15 @@ it.each(['linear', 'pdelta'] as const)('known wrong result: #1927 — review cle
   expect.soft(resultsStore.screen.results).toBeNull();
   expect(toasts.at(-1)?.type).toBe('error');
 });
+
+it.skip.each(['pdelta', 'linear'] as const)('known wrong result: #1927 assigned %s excludes unassigned workspace self-weight', mode => {
+  eduStore.loadExercise({ id: 'assigned', solverType: mode } as never);
+  const previous = uiStore.includeSelfWeight;
+  try {
+    uiStore.includeSelfWeight = true;
+    const input = vi.spyOn(modelStore, 'buildSolverInput');
+    const linear = vi.spyOn(modelStore, 'solve').mockReturnValue(fakeResult());
+    solveForEdu();
+    expect(mode === 'pdelta' ? input.mock.calls[0]?.[0] : linear.mock.calls[0]?.[0]).toBe(false);
+  } finally { uiStore.includeSelfWeight = previous; }
+});

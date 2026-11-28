@@ -1,0 +1,89 @@
+import { beforeAll, expect, it, vi } from 'vitest';
+import { initSolver } from '../../../lib/engine/wasm-solver';
+import { i18n, setLocale } from '../../../lib/i18n';
+import { getExerciseSpecs } from '../exercise-data';
+import { gradeAttempt, examSubmission } from '../exam-grading';
+import { buildFromSpec, type ModelSpec, type EduExerciseSpec } from '../exercise-spec';
+import { formatAnswer, markNumber, remarkSubmission } from '../exercise-marking';
+import { exerciseRevision, solveModel, specModelData, variantOf } from '../exercise-variant';
+import { sketchTruth } from '../sketch-truth';
+
+beforeAll(async () => { await initSolver(); });
+const beam: ModelSpec = {
+  nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }, { node: 1, type: 'fixed' }],
+  distributedLoads: [{ element: 0, qI: -1, qJ: -1 }],
+};
+const exercise = (): EduExerciseSpec => ({
+  id: 'fixed', title: 'Beam', description: '', category: 'statics', difficulty: 'easy',
+  model: beam, characteristics: [], supports: [], diagramQuestions: [],
+});
+
+it.skip('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable stiffness', () => {
+  const result = solveModel(beam);
+  if (typeof result === 'string') throw new Error(result);
+  const model = specModelData(beam);
+  const q = { diagram: 'D' } as const;
+  const mid = sketchTruth(q, result, model)![20]!;
+  expect(Math.abs(mid)).toBeGreaterThan(0);
+  for (const incomplete of [{ ...model, materials: new Map() }, { ...model, sections: new Map() }]) {
+    expect(sketchTruth(q, result, incomplete)).toBeNull();
+    expect(sketchTruth({ diagram: 'M' }, result, incomplete)).toEqual(sketchTruth({ diagram: 'M' }, result, model));
+  }
+});
+
+it.skip.each(['hinge', 'section'])('known wrong result: #1927 unavailable %s cannot partially build an exercise', kind => {
+  const api = { addNode: vi.fn(() => 1), addElement: vi.fn(() => 1), addSupport: vi.fn(), addNodalLoad: vi.fn(), addDistributedLoad: vi.fn() };
+  const model: ModelSpec = kind === 'hinge' ? { ...beam, hinges: [{ element: 0, end: 'end' }] } : { ...beam, profile: 'IPE 300' };
+  expect(() => buildFromSpec(model, api)).toThrow();
+  expect(api.addNode).not.toHaveBeenCalled();
+  buildFromSpec(beam, api);
+  expect(api.addElement).toHaveBeenCalledTimes(1);
+});
+
+it.skip('known wrong result: #1927 a small nonzero answer must survive formatting and marking', () => {
+  for (const correct of [-0.004, 0.004]) {
+    expect(markNumber('0', correct, true)).toBe('incorrect');
+    expect(markNumber(formatAnswer(correct), correct, true)).toBe('correct');
+    expect(Number(formatAnswer(correct))).not.toBe(0);
+  }
+});
+
+it.skip('known wrong result: #1927 a signed extreme retains its sign through review', () => {
+  const spec = exercise();
+  spec.characteristics = [{ label: 'minimum', unit: 'kN·m', answer: { kind: 'extreme', force: 'moment', sign: 'min' } }];
+  const row = gradeAttempt(spec, 0, {})!.answers[0]!;
+  expect(Number(row.expected)).toBeLessThan(0);
+  for (const [answer, correct] of [[row.expected!, 1], [String(-Number(row.expected)), 0]] as const) {
+    expect(gradeAttempt(spec, 0, examSubmission(spec, 0, [{ ...row, answer }]))?.correct).toBe(correct);
+  }
+});
+
+it.skip('known wrong result: #1927 unavailable stress truth withholds a grade even for a blank answer', () => {
+  const spec = exercise();
+  spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
+  expect(gradeAttempt(spec, 0, {})).toBeNull();
+  spec.model.profile = 'IPE 300';
+  expect(gradeAttempt(spec, 0, {})?.correct).toBe(0);
+});
+
+it.skip('known wrong result: #1927 an unkeyed fixed submission cannot be regraded as blank', () => {
+  const spec = exercise();
+  spec.supports = [{ nodeIndex: 0, label: 'A', dofs: ['Ry'] }];
+  const submission = examSubmission(spec, 0, [{ label: 'A', answer: '2', outcome: 'correct' }]);
+  expect(remarkSubmission(spec, submission)).toBeNull();
+  expect(submission.answers[0]!.answer).toBe('2');
+});
+
+it.skip('known wrong result: #1927 the same catalog draw can be regraded in a second locale', () => {
+  const previous = i18n.locale;
+  try {
+    setLocale('en');
+    const built = () => getExerciseSpecs().find(s => s.id === 'cantilever-point')!;
+    const en = variantOf(built(), 42);
+    const submission = { ...examSubmission(en, 42, []), exerciseRevision: exerciseRevision(en) };
+    setLocale('es');
+    const es = variantOf(built(), 42);
+    expect(es.description).not.toBe(en.description);
+    expect(remarkSubmission(built(), submission)).not.toBeNull();
+  } finally { setLocale(previous); }
+});
