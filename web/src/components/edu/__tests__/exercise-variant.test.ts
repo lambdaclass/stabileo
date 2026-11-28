@@ -5,10 +5,10 @@ import { PARAMETRIC_HANDOUT } from './fixtures/handout';
 import { fromFile } from '../exercise-capture';
 import { getExerciseSpecs } from '../exercise-data';
 import type { EduExerciseSpec } from '../exercise-spec';
-import { seedFrom } from '../exercise-params';
+import { defaultVariant, drawVariant, seedFrom } from '../exercise-params';
 import {
   describeVariant, fillText, isParametric, kinematicsOf, lintVariants, normalizeLegajo, reactionDofsFor,
-  checkResolved, shapeOf, specModelData, shapeAnswer, solveModel, specNodeIds, studentSeed, variantOf,
+  playableVariant, checkResolved, shapeOf, specModelData, shapeAnswer, solveModel, specNodeIds, studentSeed, variantOf,
 } from '../exercise-variant';
 import { readDisplayedReaction } from '../edu-reactions';
 import { toExercise } from '../exercises';
@@ -297,4 +297,20 @@ it('known wrong result: #1927 — numeric fixed imports and the selected draw mu
   expect(() => playableVariant(fixed)).toThrow();
   expect(() => playableVariant({ ...fixed, questionsOnly: true })).toThrow();
   expect(() => playableVariant(beam(), 31)).not.toThrow();
+});
+
+it.skip('known wrong result: #1927 — an assigned singular geometry outside the import sample cannot enter practice or an exam', () => {
+  const params = { values: { L: { min: 1, max: 200, step: 1 } } };
+  const sampled = new Set([defaultVariant(params).values.L,
+    ...Array.from({ length: 50 }, (_, i) => drawVariant(params, seedFrom(`lint:${i}`)).values.L)]);
+  const seed = Array.from({ length: 201 }, (_, i) => i).find(i => !sampled.has(drawVariant(params, i).values.L))!;
+  const singular = drawVariant(params, seed).values.L!;
+  const ex = beam({ params, model: { nodes: [[0, 0], [`(L - ${singular}) * (L - ${singular})`, 0]], elements: [[0, 1]],
+    supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, fy: -1 }] },
+    supports: [], kinematicQuestion: undefined, diagramShapeQuestions: [], characteristics: [] });
+  expect(lintVariants(ex).problems).toEqual([]);
+  for (const questionsOnly of [false, true]) {
+    expect(() => playableVariant({ ...ex, questionsOnly }, seed)).toThrow();
+    expect(playableVariant({ ...ex, questionsOnly }, { values: { L: singular === 1 ? 2 : singular - 1 }, supports: {} }).model.nodes[1]).toEqual([1, 0]);
+  }
 });
