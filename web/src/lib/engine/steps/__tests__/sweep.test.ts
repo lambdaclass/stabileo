@@ -566,3 +566,15 @@ it('known wrong result: #1927 — each course example leaves its matrix comparis
     expect.soft(doc.steps.at(-1)?.blocks.some(block => block.kind === 'compare'), method.id).toBe(true);
   }
 });
+
+it.skip('known wrong result: #1927 — an unavailable plastic solver reports initialization for both teaching methods', async () => {
+  const engine = await import('../../wasm-solver');
+  const { vi } = await import('vitest');
+  const unavailable = vi.spyOn(engine, 'plasticLimit2D').mockImplementation(() => { throw new engine.PlasticSolverUnavailable(); });
+  try {
+    for (const method of allMethods().filter(m => ['plasticStatic', 'plasticKinematic'].includes(m.id))) {
+      await modelStore.loadExample(method.example);
+      expect(method.applies(context()!)).toEqual({ ok: false, reason: { key: 'pro.wasmNotReady' } });
+    }
+  } finally { unavailable.mockRestore(); }
+});

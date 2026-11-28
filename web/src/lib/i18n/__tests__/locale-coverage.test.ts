@@ -184,3 +184,15 @@ it.each([
   const notice = JSON.parse(readFileSync(join(import.meta.dirname, '../../provenance/result-changes/basic-plastic-2d-certified-limit.json'), 'utf8'));
   expect(notice.explanation[lang].toLowerCase()).toContain(history);
 });
+
+it.skip('known wrong result: #1927 — free-body instructions and timed writing and hand-in messages preserve their placeholders', () => {
+  const freeBody = Object.keys(en).filter(k => k === 'edu.signs' || k.startsWith('edu.fb.'));
+  const timed = ['conflictingSave', 'startWarning', 'timeLeft', 'saving', 'saved', 'unsaved', 'saveFailed', 'submit', 'submitWarning', 'submitNow', 'keepAnswering', 'submitFailed', 'autoSubmitted', 'lateSubmit', 'submittedAt', 'resultsLater', 'resultsLaterNoDate'].map(k => 'exam.' + k);
+  for (const code of ['ar', 'hi', 'id', 'it', 'ja', 'ko', 'ru']) {
+    for (const key of code === 'ar' ? freeBody : [...freeBody, ...timed, 'plastic.uncertified', 'plastic.uncertifiedToast']) {
+      const value = ALL_DICTS[code]![key];
+      expect(value, code + ' ' + key).toBeTruthy();
+      expect(names(value).sort()).toEqual(names(en[key]).sort());
+    }
+  }
+});
