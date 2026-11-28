@@ -60,6 +60,38 @@ it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s
   }
 });
 
+describe.skip('known wrong result: #2670 EN 1991-1-4 façade strips', () => {
+  const geometries = [
+    { storeys: 1, bay: 4, spacing: 4, forces: [4.783882104962, 4.783882104962] },
+    { storeys: 3, bay: 6, spacing: 3, forces: [6.517641991821, 13.035283983641, 13.701263955325, 7.183621963505] },
+    { storeys: 3, bay: 6, spacing: 4, forces: [9.527754097332, 19.055508194664, 22.223635477040, 11.111817738520] },
+    { storeys: 6, bay: 6, spacing: 3, forces: [8.356313354580, 16.712626709159, 17.097562194015, 18.692526425185, 19.971598262538, 20.754075954341, 10.377037977170] },
+  ];
+
+  for (const family of ['eurocode', 'uk'] as const) {
+    it.each(geometries)(`${family} gives each level its signed strip forces for $storeys storeys at $spacing m`, ({ storeys, bay, spacing, forces }) => {
+      const model = frame(storeys, bay, spacing);
+      const p = buildLoadPlan(input(family, { model, wind: { ...cirsocWind, enabled: true },
+        codeInputs: family === 'uk' ? { 'en1991-1-4-uk': { vbMap: 26, altitude: 0, terrain: 'III' } } : { 'en1991-1-4': { vb0: 26, terrain: 'III' } },
+      }));
+      expect(p.outcome).toBe('READY');
+      expect(p.cases.filter(c => c.type === 'W')).toHaveLength(4);
+      for (const axis of ['X', 'Y'] as const) for (const sign of [1, -1]) {
+        const dir = (sign > 0 ? '+' : '−') + axis;
+        const index = p.cases.findIndex(c => c.type === 'W' && c.nameParams?.dir === dir);
+        expect(index).toBeGreaterThanOrEqual(0);
+        const loads = p.nodal.filter(n => n.caseIndex === index && n.caseType === 'W');
+        const factor = sign * (family === 'uk' ? 1.226 / 1.25 : 1);
+        for (const [level, force] of forces.entries()) {
+          const nodes = loads.filter(n => model.nodes.get(n.nodeId)?.z === level * spacing);
+          const applied = nodes.reduce((sum, n) => sum + (axis === 'X' ? n.fx : n.fy), 0);
+          expect.soft(applied).toBeCloseTo(factor * force, 9);
+        }
+      }
+    });
+  }
+});
+
 describe('EN 1998 empirical period height range', () => {
   const plan = (height: number, t1?: number, model = frame(2, 6, height / 2)) => buildLoadPlan(input('eurocode', {
     model,
@@ -244,6 +276,11 @@ describe('EN 1991-1-1 §3.3.2(2)P: ψ or αn, not both', () => {
   }));
   const lOf = (p: ReturnType<typeof buildLoadPlan>, want: (c: (typeof p.combinations)[number]) => boolean) =>
     p.combinations.filter(want).map((c) => c.terms.find((t) => t.symbol === 'L')?.factor);
+  it.skip('known wrong result: #2670 every wind-leading reduction scenario has a live-load companion', () => {
+    for (const p of [run(true), run(true, 'interiorBeam'), run(false)]) {
+      expect(lOf(p, c => c.id.startsWith('6.10b-W')).some(f => f !== undefined)).toBe(true);
+    }
+  });
   it('a column under four floors: αn = 0,85 leads, and L accompanies at 1,5·0,7·Lo = 1,05·Lo, not 0,595·1,5·Lo', () => {
     const alpha = (2 + 2 * 0.7) / 4;
     const p = run(true);
