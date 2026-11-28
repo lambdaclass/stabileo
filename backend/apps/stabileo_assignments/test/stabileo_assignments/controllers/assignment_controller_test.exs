@@ -212,6 +212,18 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "rejects missing exercises and malformed authored envelopes before publication", %{token: token} do
+    id = create(token)["id"]
+    for invalid <- [%{}, %{"id" => " "}, %{"stabileoExercise" => 1, "exercise" => %{}},
+          %{"stabileoExercise" => 1, "exercise" => %{"id" => "incomplete", "model" => %{}}}] do
+      for {method, path, attrs} <- [{:post, "/", body(%{"exercise" => invalid})}, {:put, "/#{id}", %{"exercise" => invalid}}] do
+        result = request(method, path, attrs, token) |> json_body(422)
+        assert [_ | _] = result["details"]["exercise"]
+      end
+    end
+  end
+
   test "422 with the failing field", %{token: token} do
     body =
       request(:post, "/", body(%{"title" => " ", "closes_at" => nil}), token) |> json_body(422)

@@ -259,6 +259,48 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert read["data"]["submitted_at"] == nil
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "the first student read after grace reports the deadline as the hand-in", %{assignment: a, token: token} do
+    id = (start(a.code, token) |> json_body(200))["data"]["id"]
+    shift(id, :deadline_at, -31)
+    summary = (exam_request(:get, "/#{a.code}", %{}, token) |> json_body(200))["data"]["attempt"]
+    assert summary["submitted_at"] == summary["deadline_at"]
+    detail = (exam_request(:get, "/attempts/#{id}", %{}, token) |> json_body(200))["data"]
+    assert detail["submitted_at"] == summary["deadline_at"]
+    assert detail["closed"] and detail["reveal_allowed"]
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "student writes return the time after the acknowledged write", %{assignment: a, token: token} do
+    handler = {__MODULE__, make_ref()}
+    prefix = Repo.config()[:telemetry_prefix]
+    :ok = :telemetry.attach(handler, prefix ++ [:query], &__MODULE__.delay_write_response/4, self())
+    on_exit(fn -> :telemetry.detach(handler) end)
+
+    started = (start(a.code, token) |> json_body(200))["data"]
+    assert_response_clock(started)
+    id = started["id"]
+
+    for {method, suffix, revision} <- [{:put, "answers", 0}, {:post, "submit", 1}] do
+      data = exam_request(method, "/attempts/#{id}/#{suffix}", %{"revision" => revision, "answers" => %{}}, token) |> json_body(200)
+      assert_response_clock(data["data"])
+    end
+  end
+
+  def delay_write_response(_event, _measurements, metadata, pid) do
+    if self() == pid and metadata[:source] == "assignment_attempts" and
+         String.starts_with?(metadata.query, ["INSERT", "UPDATE"]) do
+      Process.sleep(1_010)
+      send(pid, {:written_at, DateTime.utc_now() |> DateTime.truncate(:second)})
+    end
+  end
+
+  defp assert_response_clock(data) do
+    assert_received {:written_at, written_at}
+    {:ok, reported, 0} = DateTime.from_iso8601(data["now"])
+    assert DateTime.compare(reported, written_at) != :lt
+  end
+
   test "422 with the failing field", %{assignment: a, token: token} do
     id = (start(a.code, token) |> json_body(200))["data"]["id"]
 
