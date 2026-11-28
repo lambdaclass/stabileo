@@ -180,7 +180,7 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     expect(() => readRegistry(copy)).toThrow(/stale/);
   });
 
-  it.skip('known wrong result: #2505 — a nested source archive uses only its own result-change history', () => {
+  it('a nested source archive uses only its own result-change history', () => {
     const { root, fragment, commit } = repo();
     const archived = readRegistry(root);
     writeOrderFile(root);
@@ -200,7 +200,7 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     expect(() => readRegistry(copy)).toThrow(/stale/);
   });
 
-  it.skip('known wrong result: #2505 — an empty export has no enclosing legacy or numbered revisions', () => {
+  it('an empty export has no enclosing legacy or numbered revisions', () => {
     const { root } = repo();
     const copy = mkdtempSync(join(root, 'export-'));
     expect(readRegistryAt('HEAD~1', root)?.currentResultsVersion).toBe(29);
