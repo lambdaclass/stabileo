@@ -755,6 +755,10 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
 
     const saved = saveState();
     let undoTrial: (() => void) | undefined;
+    const discardTrial = () => {
+      restoreState(saved);
+      undoTrial?.();
+    };
     const from = new Map(spanHinges().map(({ ref, h }) => [h, ref.t]));
     const arrived = new Set<number>();
     let ev: ReturnType<typeof evaluate>;
@@ -774,8 +778,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         }
       });
       if (unlock.length) {
-        restoreState(saved);
-        undoTrial?.();
+        discardTrial();
         for (const h of unlock) {
           const ref = hingeAt[h]!;
           ref.locked = false;
@@ -807,7 +810,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
           return !(Math.abs(moment - hinges[h].moment) <= 1e-13 * ref.mb.mp);
         });
         if (offYield) {
-          restoreState(saved);
+          discardTrial();
           historyUnavailable = true;
           unresolved = true;
           break eventLoop;
@@ -815,7 +818,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         break;
       }
       if (it >= MAX_MOVES) {
-        restoreState(saved);
+        discardTrial();
         historyUnavailable = true;
         unresolved = true;
         break eventLoop;
@@ -827,8 +830,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       }
       try { r = solve(work); } catch (error) {
         if (!singularIncrement(error)) throw error;
-        restoreState(saved);
-        undoTrial();
+        discardTrial();
         historyUnavailable = true;
         unresolved = true;
         break eventLoop;
@@ -837,8 +839,9 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     }
     const { unit, unitN, cand, dMin, stressed } = ev;
     if (!Number.isFinite(dMin)) { // nothing left that can yield
-      restoreState(saved);
-      if ([...from].some(([h, initial]) => hingeAt[h]?.t !== initial)) {
+      const movedInTrial = [...from].some(([h, initial]) => hingeAt[h]?.t !== initial);
+      discardTrial();
+      if (movedInTrial) {
         historyUnavailable = true;
         unresolved = true;
       }
