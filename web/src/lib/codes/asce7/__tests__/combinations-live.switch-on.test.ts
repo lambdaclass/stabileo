@@ -40,14 +40,14 @@ describe('ASCE 7-22 §2.3.1 and §2.3.6 strength combinations', () => {
     expect(labels(ci({ maxLoKNm2: 125 * PSF }))).toContain('1.2 D + 1.0 W + 1.0 L + 0.3 S');
   });
 
-  it.skip.each([[-5e-10, 0.5], [0, 0.5], [5e-10, 1]])('known wrong result: #2670 respects the companion-pressure limit with offset %s', (offset, factor) => {
+  it.each([[-5e-10, 0.5], [0, 0.5], [5e-10, 1]])('respects the companion-pressure limit with offset %s', (offset, factor) => {
     const input = ci({ maxLoKNm2: 100 * PSF + offset });
     expect(liveCompanion(input).factor).toBe(factor);
     const wind = asce7Strength(input).combinations.find(c => c.basic === 4 && c.terms.some(t => t.symbol === 'L'));
     expect(wind?.terms.find(t => t.symbol === 'L')?.factor).toBe(factor);
   });
 
-  it.skip.each(['F', 'H', 'T'] as const)('known wrong result: #2670 withholds incomplete strength rules for %s', symbol => {
+  it.each(['F', 'H', 'T'] as const)('withholds incomplete strength rules for %s', symbol => {
     expect(() => asce7Strength(ci({ present: { ...all, [symbol]: true } }))).toThrow('loads.asce7.combo.notCombined');
   });
 

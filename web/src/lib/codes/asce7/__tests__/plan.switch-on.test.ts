@@ -54,7 +54,7 @@ function input(over: Partial<LoadPlanInput> = {}): LoadPlanInput {
 describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
   const plan = buildLoadPlan(input());
 
-  it.skip.each(['F', 'H', 'T'] as const)('known wrong result: #2670 blocks automatic ultimate design with applied %s', symbol => {
+  it.each(['F', 'H', 'T'] as const)('blocks automatic ultimate design with applied %s', symbol => {
     const model = frame();
     const special = {
       F: { fluid: { levelZ: 3, gamma: 10, inside: { x: 2, y: 1 } } },
