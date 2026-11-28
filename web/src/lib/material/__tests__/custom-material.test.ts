@@ -1,3 +1,4 @@
+import { thermalAlphaOf } from '../../engine/thermal-alpha';
 import { assignMemberProfile } from '../assign-member-profile';
 import { PROFILE_FAMILIES } from '../../data/steel-profiles';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -129,7 +130,10 @@ describe('saving a hand-entered material', () => {
   it('restores the automatic family coefficient after setting and clearing alpha', () => {
     const automatic = { name: 'Automatic aluminium', e: 70000, nu: 0.3, rho: 27, userDefined: false };
     const id = modelStore.addMaterial(automatic);
-    for (const alpha of [0, undefined]) saveCustomMaterial({ ...automatic, kind: 'custom', alpha }, id);
+    for (const alpha of [0, undefined]) {
+      saveCustomMaterial({ ...automatic, kind: 'custom', alpha }, id);
+      expect(thermalAlphaOf(modelStore.materials.get(id)!)).toBe(alpha ?? 23e-6);
+    }
     expect(modelStore.materials.get(id)).toMatchObject({ userDefined: false });
     expect(modelStore.materials.get(id)?.alpha).toBeUndefined();
   });
@@ -260,4 +264,14 @@ it.each(['e', 'nu', 'rho', 'fy'] as const)('marks an edited legacy %s as authore
   assignMemberProfile(element, PROFILE_FAMILIES.IPN[0]!, 'AR');
   expect(modelStore.elements.get(element)?.materialId).toBe(id);
   expect(modelStore.materials.get(id)).toMatchObject({ [field]: material[field] / 2, userDefined: true });
+});
+
+it.skip('known wrong result: #2491 preserves independent concrete detailing on catalogue detachment', () => {
+  modelStore.clear();
+  const concrete = { name: 'Batch', gradeId: 'h30', e: 30000, nu: 0.2, rho: 25 };
+  const detailing = { maxAggregateSizeMm: 42, spacingMarginMm: 6, shotcrete: true };
+  const id = modelStore.addMaterial({ ...concrete, ...detailing });
+  saveCustomMaterial({ ...concrete, kind: 'custom', rho: 26 }, id);
+  expect(modelStore.materials.get(id)).toMatchObject({ ...detailing, rho: 26, userDefined: true });
+  expect(modelStore.materials.get(id)?.gradeId).toBeUndefined();
 });

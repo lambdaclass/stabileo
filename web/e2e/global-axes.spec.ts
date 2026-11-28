@@ -17,7 +17,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     });
     await openAdvancedFunction(page, 'whatif');
     await page.getByTestId('whatif-tab-loads').click();
-    await expect(page.getByRole('tabpanel')).toContainText('P=-7');
+    await expect(page.getByRole('tabpanel')).toContainText(/P=-7(?:[.,]0+)?\s*kN\b/);
     await page.getByTestId('adv-close').click();
     await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
     await openAdvancedFunction(page, 'whatif');

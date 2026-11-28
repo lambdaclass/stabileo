@@ -311,9 +311,16 @@ test('@slow inspecting Explore preserves verification and the solved model', asy
   await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
-  await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+  await page.evaluate(() => window.__stabileoActions.loadExample('rc-beam-flexure'));
   await page.evaluate(() => window.__stabileoActions.solve());
+  await page.evaluate(async () => {
+    await window.__stabileoActions.computeDemands();
+    await window.__stabileoActions.codeCheck();
+  });
+  const verified = () => page.evaluate(() => window.__stabileo.elementIds().map(id => window.__stabileo.displayRatio(id)));
+  expect((await verified()).some(v => typeof v === 'number' && Number.isFinite(v) && v > 0)).toBe(true);
   const publication = () => page.evaluate(() => [
+    window.__stabileo.elementIds().map(id => window.__stabileo.displayRatio(id)),
     window.__stabileo.analysisRevision(), window.__stabileo.modelVersion(), window.__stabileo.solveCount(),
   ]);
   const original = await publication();
@@ -334,6 +341,7 @@ for (const source of ['combination', 'moving train'] as const) {
       const file = JSON.parse(window.__stabileo.serializeProject());
       const tip = file.snapshot.nodes[1][1];
       if (source === 'moving train') {
+        tip.x = 4;
         tip.y = 3;
       } else {
         file.snapshot.loads = [3, -7].map((fx, i) => ({
@@ -359,6 +367,8 @@ for (const source of ['combination', 'moving train'] as const) {
     const labels = await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(el => {
       const ctx = (el as HTMLCanvasElement).getContext('2d')!;
       const labels = new Set<string>();
+      const clear = ctx.clearRect.bind(ctx);
+      ctx.clearRect = (...args) => { labels.clear(); clear(...args); };
       const draw = ctx.fillText.bind(ctx);
       ctx.fillText = (label, ...args) => { labels.add(label); draw(label, ...args); };
       (document.activeElement as HTMLElement)?.blur();
@@ -366,7 +376,8 @@ for (const source of ['combination', 'moving train'] as const) {
     });
     await page.keyboard.press('8');
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('axialColor');
-    const range = source === 'combination' ? /^-7\.0 kN \/ \+3\.0 kN$/ : /^-\d[.\d]* kN \/ \+\d[.\d]* kN$/;
-    await expect.poll(() => labels.evaluate(set => [...set])).toEqual(expect.arrayContaining([expect.stringMatching(range)]));
+    const expected = source === 'combination' ? '-7.0 kN / +3.0 kN' : '-60.0 kN / +60.0 kN';
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await labels.evaluate(set => [...set])).toContain(expected);
   });
 }

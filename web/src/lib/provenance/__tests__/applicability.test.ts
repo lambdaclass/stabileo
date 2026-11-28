@@ -306,8 +306,9 @@ describe('which registered changes concern a model', () => {
     const loads = kind === 'member' ? [{ type: 'thermal', data: { elementId: 1, dtGradientY: 10 } }]
       : [{ type: 'thermalQuad3d', data: { on: kind, quadId: 1, dtGradient: 10 } }];
     for (const userDefined of [true, false, undefined]) {
-      const snapshot = model({ elements: [member(1, 1, 'frame')], plates: [[1, { id: 1, materialId: 1 }]],
-        quads: [[1, { id: 1, materialId: 1 }]], materials: [[1, { ...STEEL, e: 70000, userDefined }]], loads });
+      const snapshot = model({ elements: [member(1, 1, 'frame')], plates: [[1, { id: 1, materialId: 2 }]],
+        quads: [[1, { id: 1, materialId: 3 }]], materials: (['member', 'plate', 'quad'] as const).map((target, i) =>
+          [i + 1, { ...STEEL, id: i + 1, e: 70000, userDefined: target === kind ? userDefined : userDefined === false }]), loads });
       expect(ids(snapshot).includes('custom-thermal-family')).toBe(userDefined !== false);
     }
   });

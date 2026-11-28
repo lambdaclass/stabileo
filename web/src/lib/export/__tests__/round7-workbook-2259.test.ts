@@ -130,6 +130,8 @@ it.each([undefined, false, true])('round trips the material selection and signed
     const material = modelStore.addMaterial({ name: 'Specimen', e: 173219, nu: 0.27, rho: 76, gradeId: 'iram-f36', userDefined, alpha });
     modelStore.updateElementMaterial(member, material);
     const sheets = Object.fromEntries(currentWorkbookSheets(2, { results: false }).map(s => [s.name, s.rows]));
+    modelStore.clear();
+    expect(modelStore.elements.has(member)).toBe(false);
     expect(applyWorkbook(sheets).problems).toEqual([]);
     const saved = modelStore.materials.get(modelStore.elements.get(member)!.materialId)!;
     expect([saved.gradeId, saved.userDefined, saved.alpha]).toEqual(['iram-f36', userDefined, alpha]);
@@ -157,7 +159,9 @@ for (const space of [false, true]) it('reopening a workbook preserves free therm
   modelStore.updateElementMaterial(member, material);
   modelStore.addThermalLoad(member, 20);
   const sheets = Object.fromEntries(currentWorkbookSheets(2, { results: false }).map(s => [s.name, s.rows]));
-  expect(applyWorkbook(sheets).problems).toEqual([]);
+  modelStore.clear();
+    expect(modelStore.elements.has(member)).toBe(false);
+    expect(applyWorkbook(sheets).problems).toEqual([]);
   const solveBar = () => {
     if (space) {
       const input = buildSolverInput3D(modelStore.model, false)!;
@@ -179,5 +183,29 @@ it('refuses an unknown grade at its workbook cell before applying the model', ()
   const { problems } = applyWorkbook({ Nodes: [['id','x','y','z'], [1,0,'',0]],
     Materials: [['id','name','E','nu','gradeId'], [1,'Test',173219,0.27,'unlisted-grade']] });
   expect(problems).toContainEqual(expect.objectContaining({ sheet: 'Materials', column: 'gradeId', row: 2, blocking: true }));
+  expect(modelStore.nodes.get(node)?.x).toBe(7);
+});
+
+it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 workbook preserves governing detailing inputs in %s', async mode => {
+  const { resolveAggregate, resolveSpacingMargin } = await import('../../store/detailing-project-inputs');
+  uiStore.analysisMode = mode;
+  modelStore.clear();
+  const member = modelStore.addElement(modelStore.addNode(0, 0), modelStore.addNode(4, 0));
+  const id = modelStore.addMaterial({ name: 'Batch', e: 30000, nu: 0.2, rho: 25, maxAggregateSizeMm: 42, spacingMarginMm: 6 });
+  modelStore.updateElementMaterial(member, id);
+  const sheets = Object.fromEntries(currentWorkbookSheets(2, { results: false }).map(s => [s.name, s.rows]));
+  modelStore.clear();
+  expect(applyWorkbook(sheets).problems).toEqual([]);
+  expect(modelStore.materials.get(modelStore.elements.get(member)!.materialId)).toMatchObject({ maxAggregateSizeMm: 42, spacingMarginMm: 6 });
+  expect(resolveAggregate()).toBe(42);
+  expect(resolveSpacingMargin()).toBe(6 / 1000);
+});
+
+it('refuses a mistyped material provenance at the cell before replacing the model', () => {
+  modelStore.clear();
+  const node = modelStore.addNode(7, 11);
+  const { problems } = applyWorkbook({ Nodes: [['id','x','y','z'], [1,0,'',0]],
+    Materials: [['id','name','E','nu','userDefined'], [1,'Test',173219,0.27,'yes']] });
+  expect(problems).toContainEqual(expect.objectContaining({ sheet: 'Materials', column: 'userDefined', row: 2, blocking: true }));
   expect(modelStore.nodes.get(node)?.x).toBe(7);
 });

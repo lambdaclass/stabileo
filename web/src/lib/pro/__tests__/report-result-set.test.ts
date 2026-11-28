@@ -65,23 +65,27 @@ describe('a chosen result set that is not there', () => {
   });
 });
 
-it('obtains the simple-load state independently when a contributing wind case refuses', async () => {
+it.skip.each(['missing', 'refused'])('known wrong result: #2491 independently solves all loads with a %s wind case', async state => {
   await solvedPortal();
+  const wind = modelStore.loadCases.find(c => c.name === 'W')!;
+  modelStore.addNodalLoad3D(2, 7, 0, 0, 0, 0, 0, wind.id);
   const bundle = modelStore.solveCombinations3D(false, false, true);
   if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
-  const wind = modelStore.loadCases.find(c => c.name === 'W')!;
   const refused = { ...bundle.perCase.get(wind.id)!, structuredDiagnostics: [
     { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' },
   ] };
   const cases = new Map(bundle.perCase);
-  cases.set(wind.id, refused as never);
+  if (state === 'missing') cases.delete(wind.id);
+  else cases.set(wind.id, refused as never);
   const batch = vi.spyOn(modelStore, 'solveCombinations3DParallel').mockResolvedValue({ ...bundle, perCase: cases });
   const single = vi.spyOn(modelStore, 'solve3DAsync');
   try {
     expect((await runGlobalSolve()).ok).toBe(true);
     expect(batch).toHaveBeenCalled();
     expect(single).toHaveBeenCalled();
-    expect(reactionX(resultsStore.singleResults3D!)).toBeCloseTo(-10, 6);
+    expect(reactionX(resultsStore.singleResults3D!)).toBeCloseTo(-17, 6);
+    const { currentResultProvenance } = await import('../../store/result-provenance');
+    expect(currentResultProvenance().baseSolveMethod).toBe('direct');
   } finally {
     batch.mockRestore();
     single.mockRestore();

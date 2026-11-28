@@ -79,12 +79,14 @@ it.each([false, true])('dispatches buckling exclusively to its workspace handler
 
 it('gives plastic analysis and its methods the same containment reason', async () => {
   const { stepBlockedReason } = await import('../open-step');
-  const { unavailableReasonKey } = await import('../catalog');
+
   const { uiStore } = await import('../../store');
   uiStore.analysisMode = '2d';
   const plastic = ADV_FUNCTIONS.find(f => f.id === 'plastic')!;
   const reason = unavailable(plastic, { is3D: false, members: 1, solved: true });
-  for (const id of plastic.steps) expect(reason && unavailableReasonKey[reason]).toBe(stepBlockedReason(id));
+  expect(reason).toBe('plastic');
+  expect(plastic.steps.length).toBeGreaterThan(0);
+  for (const id of plastic.steps) expect(stepBlockedReason(id)).toBe('knownIssue.PL-2D-INVARIANCE');
 });
 
 it('looks up pending functions with the same runtime tools policy as the launcher', async () => {

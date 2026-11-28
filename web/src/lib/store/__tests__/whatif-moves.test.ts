@@ -781,3 +781,51 @@ it.each(['2d', '3d'] as const)('rejects a split resolving to an occupied support
     reuse.mockRestore();
   }
 });
+
+it.skip.each(['2d','3d'] as const)('known wrong result: #2491 failed splits preserve accepted nodal placements in %s', mode => {
+  uiStore.analysisMode = mode;
+  modelStore.addNodalLoad(n3, 0, P);
+  whatIf.open();
+  whatIf.setLoadNode(0, n2);
+  whatIf.setSupportNode(s3, n2);
+  settle();
+  const split = vi.spyOn(modelStore, 'splitMember').mockReturnValue(null);
+  try {
+    whatIf.setLoadAlong(0, m1, 0.5);
+    whatIf.setSupportAlong(s3, m1, 0.5);
+    settle();
+    expect.soft(modelStore.loads[0]).toMatchObject({ data: { nodeId: n2 } });
+    expect(modelStore.supports.get(s3)?.nodeId).toBe(n2);
+  } finally { split.mockRestore(); }
+});
+
+it.skip.each(['2d','3d'] as const)('known wrong result: #2491 an unknown reaction prevents a peak in %s', mode => {
+  const reaction = (v: number) => ({ rx: v, rz: 0, fx: v, fy: 0, fz: 0 });
+  const response = mode === '2d' ? response2D : response3D;
+  for (const invalid of [NaN, Infinity]) {
+    const result = { reactions: [reaction(12), reaction(invalid)], displacements: [], elementForces: [] };
+    expect(response(result as never).reaction).toBeNaN();
+    expect(response({ ...result, reactions: [reaction(12)] } as never).reaction).toBe(12);
+  }
+});
+
+it.skip('known wrong result: #2491 named envelopes with the same label keep distinct Explore references', async () => {
+  const { computeEnvelope3D } = await import('../../engine/wasm-solver');
+  uiStore.analysisMode = '3d';
+  const r = { displacements: [], reactions: [], elementForces: [] };
+  const base = computeEnvelope3D([r])!;
+  resultsStore.setCombinationResults3D(new Map(), new Map([[1,r],[2,r]]), base);
+  resultsStore.activeView = 'envelope';
+  const show = (id: number, comboIds: number[]) => resultsStore.viewEnvelope3D(computeEnvelope3D([r]), 'Same', { id, comboIds });
+  show(1, [1]);
+  whatIf.open();
+  expect(whatIf.reference).not.toBeNull();
+  for (const [id, combos] of [[2,[1]], [1,[2]]] as const) {
+    show(id, [...combos]);
+    expect.soft(whatIf.reference).toBeNull();
+  }
+  resultsStore.viewEnvelope3D(null);
+  expect.soft(whatIf.reference).toBeNull();
+  show(1,[1]);
+  expect(whatIf.reference).not.toBeNull();
+});

@@ -48,13 +48,6 @@ async function checkDisplacement(workspace: '2d' | '3d', alpha: number | undefin
   const length = 4;
   const temperature = gradient ? 0 : 20;
   const material = modelStore.addMaterial({ name: 'Thermal specimen', userDefined: !edit, e: alpha === undefined ? 70000 : 30000, nu: 0.2, rho: 25, alpha });
-  if (edit) {
-    const before = modelStore.materials.get(material)!;
-    for (const declared of [0, undefined]) {
-      if (edit === 'basic') saveCustomMaterial({ ...before, kind: 'custom', alpha: declared }, material);
-      else modelStore.updateMaterial(material, { alpha: declared });
-    }
-  }
   const fixed = modelStore.addNode(0, 0, 0);
   const free = modelStore.addNode(length, 0, 0);
   const member = modelStore.addElement(fixed, free, 'frame');
@@ -64,6 +57,19 @@ async function checkDisplacement(workspace: '2d' | '3d', alpha: number | undefin
   modelStore.addSupport(fixed, workspace === '2d' ? 'fixed' : 'fixed3d');
   const load = modelStore.addThermalLoad(member, temperature, gradient);
   if (strain) modelStore.updateLoad(load, { strain });
+  if (edit) {
+    const before = modelStore.materials.get(material)!;
+    for (const declared of [0, undefined]) {
+      if (edit === 'basic') saveCustomMaterial({ ...before, kind: 'custom', alpha: declared }, material);
+      else modelStore.updateMaterial(material, { alpha: declared });
+      expect(modelStore.materials.get(material)?.alpha).toBe(declared);
+      if (declared === 0) {
+        const solved = workspace === '2d' ? modelStore.solve() : modelStore.solve3D();
+        if (!solved || typeof solved === 'string') throw Error(String(solved));
+        expect(solved.displacements.find(d => d.nodeId === free)?.ux).toBe(0);
+      }
+    }
+  }
   const project = JSON.stringify(buildProjectFile());
   modelStore.clear();
   expect(deserializeProject(project)).toBe(true);

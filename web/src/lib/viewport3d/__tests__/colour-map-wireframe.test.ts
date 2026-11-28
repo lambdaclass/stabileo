@@ -13,13 +13,14 @@
  * tests drive syncColorMap3D with no groups whatsoever and read the colour off
  * the batched mesh, which is the thing on screen.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { ElementsBatched } from '../../three/elements-batched';
-import { syncColorMap3D, type ResultsSyncContext } from '../results-sync';
+import { syncColorMap3D, syncVerificationLabels, type ResultsSyncContext } from '../results-sync';
 import { computeEnvelope3D } from '../../engine/wasm-solver';
-import { axialForceColor } from '../../three/selection-helpers';
+import * as visuals from '../../three/selection-helpers';
+import { COLORS, axialForceColor } from '../../three/selection-helpers';
 
 /** Two members, no hinges — so wireframe builds no groups for either. */
 function twoBarModel(): { tie: number; strut: number } {
@@ -130,12 +131,15 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     eb.upsert(tie, 0, 0, 0, 4, 0, 0);
     publishAxial([{ elementId: tie, n: -5 }]);
     const r = resultsStore.results3D!;
+    resultsStore.diagramType = 'axialColor';
+    syncColorMap3D(context(eb));
+    expect(eb.getBaseColor(tie)).toBe(COMPRESSION);
     const member = r.elementForces[0]!;
     resultsStore.setResults3D({ ...r, elementForces: [{ ...member, combined: { method, parts: [member] } }] });
     resultsStore.diagramType = 'axialColor';
     syncColorMap3D(context(eb));
     expect([TENSION, COMPRESSION]).not.toContain(eb.getBaseColor(tie));
-    expect(eb.getBaseColor(tie)).not.toBe(axialForceColor(0));
+    expect(eb.getBaseColor(tie)).toBe(COLORS.frameWire);
   });
 
   it('turning the map off restores the per-type base colour', () => {
@@ -183,4 +187,20 @@ it('paints both signs of the calculated envelope of two opposite axial tip loads
   batched.upsert(bar, 0, 0, 0, 4, 0, 0);
   syncColorMap3D(context(batched));
   expect(batched.getBaseColor(bar)).toBe(0x895a70);
+});
+
+it.skip('known wrong result: #2491 labels a visible frame whose axial record is absent', async () => {
+  const { t } = await import('../../i18n');
+  const { tie, strut } = twoBarModel();
+  const eb = new ElementsBatched();
+  eb.upsert(tie, 0, 0, 0, 4, 0, 0);
+  eb.upsert(strut, 4, 0, 0, 4, 0, 3);
+  publishAxial([{ elementId: tie, n: 5 }]);
+  resultsStore.diagramType = 'axialColor';
+  const label = vi.spyOn(visuals, 'createTextSpriteCached').mockImplementation(() => new THREE.Sprite());
+  try {
+    const ctx = context(eb);
+    syncVerificationLabels(ctx);
+    expect(label).toHaveBeenCalledWith(t('whatif.paint.axialUnavailable'), '#e8eef4', 32);
+  } finally { label.mockRestore(); }
 });

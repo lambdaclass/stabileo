@@ -114,12 +114,21 @@ describe('checking a report value by value', () => {
     expect(currentResultProvenance().baseSolveMethod).toBe('case-superposition');
     const screen = generateReportHtml(data!);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
+    const first = printedTables(screen).find(table => table.key === 'reactions')!.rows[0]!;
+    const original = first.cells[2]!;
+    const start = screen.indexOf('data-printed="reactions"');
+    const forged = screen.slice(0, start) + screen.slice(start).replace(`<td class="num">${original}</td>`, '<td class="num">10.10</td>');
+    expect(comparePrintedReport(forged, currentScopeRef())!.differences).toEqual([
+      expect.objectContaining({ table: 'reactions', row: first.label, printed: '10.10', recomputed: original }),
+    ]);
+    expect(comparePrintedReport(screen, currentScopeRef())!.compared).toBeGreaterThan(10);
     resultsStore.activeCaseId = 1;
     expect(comparePrintedReport(screen, { kind: 'single' })).toBeNull();
     resultsStore.activeCaseId = null;
     const restored = buildProReportData({ config: config('screen'), t });
     expect(restored?.results.reactions.reduce((sum, r) => sum + r.fx, 0)).toBeCloseTo(-10, 6);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
+    expect(comparePrintedReport(screen, currentScopeRef())!.compared).toBeGreaterThan(10);
   });
 
   it('a report of the displayed second-order solution is compared only while that solution is shown', () => {

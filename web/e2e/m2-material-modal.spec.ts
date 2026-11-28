@@ -407,4 +407,6 @@ test('@smoke rejecting a thermal coefficient restores the saved value', async ({
   await alpha.fill('1000');
   await alpha.press('Tab');
   await expect(alpha).toHaveValue('-5');
+  const materials = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.materials);
+  expect(new Map<number, { alpha: number }>(materials).get(1)?.alpha).toBe(-5 * 1e-6);
 });

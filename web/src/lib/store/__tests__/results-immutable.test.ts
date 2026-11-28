@@ -651,3 +651,46 @@ it.each(['2d', '3d', 'batch', 'fused'] as const)('uses the settlement dependency
     expect(shown?.displacements[0].ux ?? null).toBe(factor === 0 ? 2 : null);
   }
 });
+
+it.skip.each(['2d','3d'] as const)('known wrong result: #2491 a refused base permits switching the table and diagram to a healthy case in %s', mode => {
+  resultsStore.clear();
+  resultsStore.clear3D();
+  uiStore.analysisMode = mode;
+  uiStore.loadCasesEnabled = true;
+  const base = result(3, [refusal()]);
+  const cases = new Map([[1, result(17)]]);
+  if (mode === '2d') {
+    resultsStore.setResults(base as never);
+    resultsStore.setCombinationResults(cases as never, new Map(), null);
+  } else {
+    resultsStore.setResults3D(base as never);
+    resultsStore.setCombinationResults3D(cases as never, new Map(), null);
+  }
+  resultsStore.diagramType = 'axial';
+  for (const id of [null, 1, null]) {
+    resultsStore.activeCaseId = id;
+    const html = render(ResultsTable).body;
+    expect.soft(html).toContain('role="alert"');
+    expect.soft(html).toContain('id="results-case"');
+    expect.soft(resultsStore.screen.diagram).toBe(id ? 'axial' : 'none');
+    expect.soft(html.includes('<table')).toBe(!!id);
+  }
+});
+
+it.skip.each(['2d','3d'] as const)('known wrong result: #2491 a held envelope retires if a source later refuses in %s', async mode => {
+  const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  resultsStore.clear();
+  resultsStore.clear3D();
+  uiStore.analysisMode = mode;
+  const source = result(7);
+  if (mode === '3d') resultsStore.setCombinationResults3D(new Map(), new Map(), computeEnvelope3D([source as never]));
+  else resultsStore.setCombinationResults(new Map(), new Map(), computeEnvelope([{ ...source, displacements: [{ nodeId: 1, ux: 7, uz: 0, ry: 0 }] } as never]));
+  resultsStore.activeView = 'envelope';
+  resultsStore.diagramType = 'axial';
+  resultsStore.clear({ keepScreen: true });
+  expect(resultsStore.screen.held).toBe(true);
+  source.structuredDiagnostics.push(refusal());
+  expect(resultsStore.screen.held).toBe(false);
+  expect(resultsStore.screen.results ?? resultsStore.screen.results3D).toBeNull();
+});

@@ -13,6 +13,15 @@ test('@smoke an open material draft survives a replacement save callback', async
     await field.fill('0.271');
     await page.locator('#replace').evaluate((button: HTMLButtonElement) => button.click());
     await expect(field).toHaveValue('0.271');
+    await page.getByTestId('mat-form-name').fill('Callback specimen');
+    await page.getByTestId('mat-form-e').fill('31000');
+    await page.getByTestId('mat-form-rho').fill('25');
+    await page.getByTestId('mat-form-save').click();
+    const calls = await page.evaluate(() => JSON.parse(document.body.dataset.calls!));
+    expect(calls.old).toEqual([]);
+    expect(calls.replacement).toHaveLength(1);
+    expect(calls.replacement[0]).toBe(calls.saved);
+    expect(calls.saved).toBeGreaterThan(0);
     await page.locator('.preset-tabs button').first().click();
     await expect(field).toHaveCount(0);
     await page.locator('#replace').evaluate((button: HTMLButtonElement) => button.click());

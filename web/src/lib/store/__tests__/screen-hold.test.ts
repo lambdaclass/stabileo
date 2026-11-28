@@ -316,3 +316,23 @@ it.each(['2d', '3d', 'pro'] as const)('retires the thermal diagram as soon as al
   expect(resultsStore.hasAnyResults).toBe(false);
   expect(publish()).toBe(0);
 });
+
+it.skip('known wrong result: #2491 keeps only the selected factored plane loads with a reaction picture', async () => {
+  await solvedPortal();
+  const id = modelStore.addLoadCase('Independent', 'W');
+  const node = [...modelStore.nodes.keys()][1];
+  modelStore.addNodalLoad(node, 7, 0, 0, id);
+  const combo = modelStore.addCombination('Twice W', [{ caseId: id, factor: 2 }]);
+  const bundle = modelStore.solveCombinations(false);
+  if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
+  resultsStore.setCombinationResults(bundle.perCase, bundle.perCombo, bundle.envelope ?? null);
+  resultsStore.activeView = 'combo';
+  resultsStore.activeComboId = combo;
+  resultsStore.showReactions = true;
+  resultsStore.diagramType = 'moment';
+  const expected = [expect.objectContaining({ data: expect.objectContaining({ nodeId: node, fx: 14 }) })];
+  expect.soft(resultsStore.screen.reactionLoads2D).toEqual(expected);
+  modelStore.removeLoad(modelStore.loads.at(-1)!.data.id);
+  expect(resultsStore.screen.held).toBe(true);
+  expect(resultsStore.screen.reactionLoads2D).toEqual(expected);
+});
