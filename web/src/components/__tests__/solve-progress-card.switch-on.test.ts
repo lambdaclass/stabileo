@@ -4,6 +4,7 @@ import SolveProgressCard from '../SolveProgressCard.svelte';
 import { solveProgress } from '../../lib/store/solve-progress.svelte';
 import { setMeshProgress, endMeshProgress } from '../../lib/store/mesh-progress.svelte';
 import { fullScreenWorkspace } from '../../lib/store/fullscreen-workspace.svelte';
+import { uiStore } from '../../lib/store';
 import { setLocale } from '../../lib/i18n';
 
 const text = (html: string) => html.replace(/<!--[^>]*-->/g, '').replace(/<[^>]+>/g, '');
@@ -51,4 +52,28 @@ describe('the solve card', () => {
     expect(fullScreenWorkspace.open).toBe(false);
     expect(render(SolveProgressCard).body).toContain('data-testid="solve-progress-warnings"');
   });
+});
+
+it.skip.each([
+  { ok: true as const, warnings: 0 },
+  { ok: true as const, warnings: 12 },
+  { ok: false as const, warnings: 0, error: 'Refused example' },
+])('known wrong result: #2670 full-screen outcome $ok with $warnings warnings', outcome => {
+  const previous = uiStore.analysisMode;
+  const leave = fullScreenWorkspace.enter();
+  try {
+    uiStore.analysisMode = 'pro';
+    solveProgress.begin();
+    solveProgress.finish(outcome);
+    const html = render(SolveProgressCard).body;
+    expect(html.includes('data-testid="solve-progress-warnings"')).toBe(outcome.warnings > 0);
+    expect(html.includes('data-testid="solve-progress-diagnostics"')).toBe(!outcome.ok || outcome.warnings > 0);
+    if (!outcome.ok) expect(text(html)).toContain(outcome.error);
+    if (outcome.warnings) expect(text(html)).toContain(String(outcome.warnings));
+    expect(html).toContain('data-testid="solve-progress-done"');
+  } finally {
+    leave();
+    uiStore.analysisMode = previous;
+    solveProgress.dismiss();
+  }
 });
