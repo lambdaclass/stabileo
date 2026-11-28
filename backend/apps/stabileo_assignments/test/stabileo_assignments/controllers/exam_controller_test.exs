@@ -82,7 +82,8 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
       "category" => "beam",
       "model" => %{
         "nodes" => [[0, 0], [2, 0]],
-        "elements" => [[0, 1]]
+        "elements" => [[0, 1]],
+        "supports" => [%{"node" => 0, "type" => "fixed"}]
       },
       "kinematicQuestion" => %{"classification" => "hyperstatic", "degree" => 2},
       "diagramShapeQuestions" => [%{"diagram" => "M", "correct" => "quadratic"}],

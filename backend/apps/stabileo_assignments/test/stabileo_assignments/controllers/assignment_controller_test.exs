@@ -248,7 +248,12 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
   end
 
   test "a published model must connect pairs of coordinates by valid indices", %{token: token} do
-    model = %{"nodes" => [[0, 0], [2, 0]], "elements" => [[0, 1]]}
+    model = %{
+      "nodes" => [[0, 0], [2, 0]],
+      "elements" => [[0, 1]],
+      "supports" => [%{"node" => 0, "type" => "fixed"}]
+    }
+
     spec = %{"id" => "a", "title" => "Beam", "difficulty" => "easy", "category" => "statics"}
     envelope = fn m -> %{"stabileoExercise" => 1, "exercise" => Map.put(spec, "model", m)} end
     valid = body(%{"exercise" => envelope.(model)})
@@ -265,26 +270,47 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
-  test "publishes a span whose coordinate is drawn from the assignment parameters", %{token: token} do
+  test "publishes a span whose coordinate is drawn from the assignment parameters", %{
+    token: token
+  } do
     spec = %{
-      "id" => "span", "title" => "Span", "category" => "statics", "difficulty" => "easy",
+      "id" => "span",
+      "title" => "Span",
+      "category" => "statics",
+      "difficulty" => "easy",
       "params" => %{"values" => %{"L" => %{"min" => 3, "max" => 5, "step" => 1}}},
-      "model" => %{"nodes" => [[0, 0], ["L", 0]], "elements" => [[0, 1]], "supports" => [%{"node" => 0, "type" => "fixed"}]}
+      "model" => %{
+        "nodes" => [[0, 0], ["L", 0]],
+        "elements" => [[0, 1]],
+        "supports" => [%{"node" => 0, "type" => "fixed"}]
+      }
     }
+
     exercise = %{"stabileoExercise" => 1, "exercise" => spec}
-    assert (request(:post, "/", body(%{"exercise" => exercise}), token) |> json_body(201))["data"]["exercise"] == exercise
+
+    assert (request(:post, "/", body(%{"exercise" => exercise}), token)
+            |> json_body(201))["data"]["exercise"] == exercise
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "refuses missing support arrays and out-of-model references in authored actions", %{token: token} do
+  test "refuses missing support arrays and out-of-model references in authored actions", %{
+    token: token
+  } do
     spec = %{"id" => "a", "title" => "Beam", "difficulty" => "easy", "category" => "statics"}
     model = %{"nodes" => [[0, 0], [2, 0]], "elements" => [[0, 1]]}
 
-    for invalid <- [model, Map.put(model, "supports", [%{"node" => 2, "type" => "fixed"}]),
+    for invalid <- [
+          model,
+          Map.put(model, "supports", [%{"node" => 2, "type" => "fixed"}]),
           Map.merge(model, %{"supports" => [], "nodalLoads" => [%{"node" => -1, "fy" => 1}]}),
-          Map.merge(model, %{"supports" => [], "distributedLoads" => [%{"element" => 1, "qI" => 1}]})] do
+          Map.merge(model, %{
+            "supports" => [],
+            "distributedLoads" => [%{"element" => 1, "qI" => 1}]
+          })
+        ] do
       envelope = %{"stabileoExercise" => 1, "exercise" => Map.put(spec, "model", invalid)}
-      assert (request(:post, "/", body(%{"exercise" => envelope}), token) |> json_body(422))["details"]["exercise"]
+
+      assert (request(:post, "/", body(%{"exercise" => envelope}), token)
+              |> json_body(422))["details"]["exercise"]
     end
   end
 
