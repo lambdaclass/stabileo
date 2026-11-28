@@ -40,7 +40,7 @@ import * as wasmSolver from '../../engine/wasm-solver';
 import { DEFAULT_RUN_MS } from '../../engine/design/candidate-search';
 import qa8 from '../../templates/fixtures/rc-design-qa-8.json';
 import { detailFrame } from './detail-exterior-frame';
-import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithWorkerYields } from './span-fixture';
+import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithWorkerYields, physicalBeams } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 
@@ -297,7 +297,26 @@ describe('the span building with each column\'s section tied to the slab (0,2 m)
   it('no point joint, no notice, no memoria row, no IFC property, no open issue; the document is not held by it', async () => {
     building(0.2, { columnSide: 0.4, footprint: true });
     await yieldToEventLoop();
-    detailFrame(new Set(modelStore.elements.keys()));
+    detailSlabColumnJoint();
+    const contexts = verificationStore.contexts;
+    expect(new Set(contexts.keys())).toEqual(new Set(modelStore.elements.keys()));
+    const beamPieces = new Set<number>();
+    const columns = new Set<number>();
+    for (const [id, context] of contexts) {
+      expect(context.slabColumnJoint?.verdict, `joint evidence for element ${id}`).toBe('sectionRepresented');
+      if (context.elementType === 'column') columns.add(id);
+      else beamPieces.add(id);
+    }
+    const beamLines = physicalBeams();
+    expect(beamLines).toHaveLength(10);
+    expect(beamPieces).toEqual(new Set(beamLines.flatMap(beam => beam.elements)));
+    expect(columns.size).toBe(12);
+    const tied = new Set((modelStore.model.constraints ?? []).filter(c => c.type === 'rigidLink').map(c => c.masterNode));
+    for (const id of columns) {
+      const e = modelStore.elements.get(id)!;
+      const top = [modelStore.nodes.get(e.nodeI)!, modelStore.nodes.get(e.nodeJ)!].sort((a, b) => (b.z ?? 0) - (a.z ?? 0))[0]!;
+      expect(tied.has(top.id), `column footprint at node ${top.id}`).toBe(true);
+    }
     await yieldToEventLoop();
     const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
     expect(doc, 'document built').toBeTruthy();
@@ -308,6 +327,23 @@ describe('the span building with each column\'s section tied to the slab (0,2 m)
     expect([x.pointJoints.length, x.desk.d124, x.memoria, x.ifc.joint, x.certificates, x.openIssues]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(x.summaryKey).not.toBe('detailing.document.slabColumnPointJoint');
     expect(x.readiness).toBe(x.readinessWithout);
+    expect(doc!.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });
+    const documentedSteel = new Set(doc!.certificates.map(c => c.elementId));
+    const undetailed = [...columns].find(id => !documentedSteel.has(id));
+    expect(undetailed, 'a column outside the reinforcement selection').toBeDefined();
+    const remote = undetailed!;
+    const orientationIssues = verificationStore.orientationIssues;
+    const withIssue = new Map(contexts);
+    withIssue.set(remote, { ...contexts.get(remote)!, slabColumnJoint: { verdict: 'pointJoint', reasonKey: 'slabColumnJoint.point' } });
+    try {
+      verificationStore.setDemandData(withIssue, orientationIssues);
+      const held = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
+      expect(held?.slabColumnJoint?.verdict).toBe('pointJoint');
+      expect(held?.slabColumnJoint?.pointJoints.map(j => j.elementId)).toEqual([remote]);
+      expect(held?.openIssues?.filter(issue => issue.key === 'slabColumnJoint.point').flatMap(issue => issue.elementIds)).toEqual([remote]);
+    } finally {
+      verificationStore.setDemandData(new Map(contexts), orientationIssues);
+    }
   }, 300_000);
 });
 
