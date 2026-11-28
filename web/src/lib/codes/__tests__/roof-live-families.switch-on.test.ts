@@ -43,6 +43,17 @@ const plan = (family: LoadFamilyChoice, roof: LoadPlanInput['roof']) => buildLoa
 const lrOnBeams = (p: ReturnType<typeof plan>) => p.distributed.filter((d) => d.caseType === 'Lr').map((d) => -d.q);
 const cites = (p: ReturnType<typeof plan>, regulation: string, c: string) => p.refs.some((r) => r.regulation === regulation && r.clause.startsWith(c));
 
+it.skip.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
+  const roof = { use: 'maintenance' as const, dead: 0, slopeDeg: 0 };
+  const unspecified = plan(family, roof);
+  const light = plan(family, { ...roof, weight: 'light' });
+  const heavy = plan(family, { ...roof, weight: 'heavy' });
+  expect(unspecified.roofWeight).toBeUndefined();
+  expect(light.roofWeight).toBe('light');
+  expect(heavy.roofWeight).toBe('heavy');
+  expect(unspecified.distributed).toEqual(heavy.distributed);
+});
+
 describe('ASCE/SEI 7-22 §4.8.2', () => {
   it('is 20 psf up to 200 ft², 12 psf from 600 ft², and 1.2 − 0.001 At between', () => {
     expect(asce7RoofLive({ weight: 'heavy', atM2: 150 * FT2, slopePercent: 0 }).lr).toBeCloseTo(20 * PSF, 6);
