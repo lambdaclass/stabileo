@@ -143,7 +143,7 @@ test('footing and stair fields commit only explicit valid design values', async 
   });
 });
 
-test('only explicit controls switch or adopt layouts and every layout accepts a founding depth', { skip: 'known wrong result: #2670' }, async t => {
+test('only explicit controls switch or adopt layouts and every layout accepts a founding depth', async t => {
   const script = `
 import { mount } from 'svelte';
 import Layouts from '/src/components/pro/rc-sheets/RcFootingLayouts.svelte';
