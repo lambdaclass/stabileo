@@ -160,13 +160,13 @@ function createAttemptSession(deps: ExamSessionDeps) {
       try {
         a = await api.saveAnswers(attempt.id, sent.answers, sent.revision);
       } catch (e) {
-        if (disposed || !(e instanceof ApiError) || e.code !== 'stale_revision') throw e;
+        if (!(e instanceof ApiError) || e.code !== 'stale_revision') throw e;
         a = await api.attempt(attempt.id);
         if (a.revision !== sent.revision + 1 || canonicalJson(a.answers) !== canonicalJson(sent.answers)) throw e;
       }
       revision = Math.max(revision, a.revision);
-      if (disposed || frozen || phase !== 'running') return;
       pendingSave = null;
+      if (disposed || frozen || phase !== 'running') return;
       if (a.closed) {
         dirty = false;
         adopt(a);
@@ -349,6 +349,8 @@ function createAttemptSession(deps: ExamSessionDeps) {
     },
 
     dispose(): void {
+      if (disposed) return;
+      if (dirty && !frozen) void session.flush();
       disposed = true;
       stopTimers();
       if (lock.locked || !attempt) lock.release('left');

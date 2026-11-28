@@ -492,17 +492,22 @@ describe('during the attempt', () => {
 
 it('known wrong result: #1927 — an open attempt returned beyond grace submits its saved answers', async () => {
   const { api, d } = deps();
-  api.start.mockResolvedValueOnce(attempt({ deadline_at: iso(T0 - EXAM_GRACE_MS - 1) }));
+  const saved = { stabileoSubmission: 1, exerciseId: spec().id, exerciseTitle: 'Exam', student: '', submittedAt: iso(T0), answers: answer('last-saved').map(a => ({ ...a, revealed: false })) };
+  api.start.mockResolvedValueOnce(attempt({ answers: saved, deadline_at: iso(T0 - EXAM_GRACE_MS - 1) }));
   const session = createExamSession(d);
   await session.load(EXAM.code);
   await session.start();
   await vi.advanceTimersByTimeAsync(0);
   expect(api.submit).toHaveBeenCalledTimes(1);
+  expect(api.submit.mock.calls[0]![1].answers.answers).toEqual(saved.answers);
   expect(session.phase).toBe('closed');
 });
 
-it.skip.each(['dispose', 'switch'])('known wrong result: #1927 — %s drains the final edited revision', async action => {
-  const { s, api } = await running();
+it.each(['dispose', 'switch'])('known wrong result: #1927 — %s drains the final edited revision', async action => {
+  const { api, d } = deps();
+  const s = createExamSession(d);
+  await s.load(EXAM.code);
+  await s.start();
   s.update(answer('last edit'));
   if (action === 'dispose') s.dispose();
   else await s.load('OTHER');

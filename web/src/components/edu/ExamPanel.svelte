@@ -8,7 +8,7 @@
   import { t, tp } from '../../lib/i18n';
   import { createExamSession } from './exam-session.svelte';
   import { questionKeys } from './exam-grading';
-  import { variantOf } from './exercise-variant';
+  import { playableVariant } from './exercise-variant';
   import { toExercise, type EduExercise } from './exercises';
   import { leaveExamExercise, showExamExercise } from './exercise-session';
   import { formatWhen } from './exam-time';
@@ -35,7 +35,6 @@
     document.addEventListener('visibilitychange', onHide);
     return () => {
       document.removeEventListener('visibilitychange', onHide);
-      void session.flush();
       session.dispose();
     };
   });
@@ -48,7 +47,7 @@
     const spec = session.spec;
     if (!a || !spec || shownFor === a.id) return;
     try {
-      const variant = variantOf(spec, a.seed);
+      const variant = playableVariant(spec, a.seed);
       const ex = toExercise(variant);
       showExamExercise(ex);
       exercise = ex;
@@ -89,9 +88,11 @@
     }
   });
 
+  const canSubmit = $derived(!!exercise && !setupFailed && writingKeys.length > 0 && !session.busy);
+
   async function submitNow() {
     confirmSubmit = false;
-    await session.submit();
+    if (canSubmit) await session.submit();
   }
 </script>
 
@@ -138,14 +139,14 @@
       <span class="save" data-testid="exam-save-state" data-state={session.saveState}>
         {#if session.saveState === 'saving'}{t('exam.saving')}{:else if session.saveState === 'saved'}{t('exam.saved')}{:else if session.saveState === 'failed'}{t('exam.saveFailed')}{:else if session.saveState === 'pending'}{t('exam.unsaved')}{/if}
       </span>
-      <button class="primary" onclick={() => (confirmSubmit = true)} disabled={session.busy} data-testid="exam-submit">{t('exam.submit')}</button>
+      <button class="primary" onclick={() => (confirmSubmit = true)} disabled={!canSubmit} data-testid="exam-submit">{t('exam.submit')}</button>
     </div>
     {#if session.note === 'submitFailed'}<p class="warn" role="alert">{t('exam.submitFailed')}</p>{/if}
     {#if confirmSubmit}
       <div class="confirm" role="alertdialog" aria-labelledby="exam-submit-warn">
         <p id="exam-submit-warn">{tp('exam.submitWarning', { answered, total: writingKeys.length })}</p>
         <div class="row">
-          <button class="primary" onclick={submitNow} disabled={session.busy} data-testid="exam-submit-confirm">{t('exam.submitNow')}</button>
+          <button class="primary" onclick={submitNow} disabled={!canSubmit} data-testid="exam-submit-confirm">{t('exam.submitNow')}</button>
           <button class="ghost" onclick={() => (confirmSubmit = false)}>{t('exam.keepAnswering')}</button>
         </div>
       </div>

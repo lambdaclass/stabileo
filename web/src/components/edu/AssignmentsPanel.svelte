@@ -31,7 +31,7 @@
     error = '';
     try {
       const result = await allPages(assignmentsApi.list);
-      if (request === generation) items = result;
+      if (request === generation) items = result.sort((a, b) => b.inserted_at.localeCompare(a.inserted_at) || a.id.localeCompare(b.id));
     } catch (e) {
       if (request === generation) error = errorText(e);
     } finally {
@@ -48,10 +48,10 @@
     confirmDelete = null;
     try {
       await assignmentsApi.remove(a.id);
-      generation++;
-      loading = false;
+
       items = items.filter((x) => x.id !== a.id);
       if (openAttempts === a.id) openAttempts = null;
+      await load();
     } catch (e) {
       error = errorText(e);
     }
@@ -110,7 +110,7 @@
 </div>
 
 {#if editing}
-  <AssignDialog editing={editing} onclose={() => (editing = null)} ondone={(next) => { generation++; loading = false; items = items.map((x) => (x.id === next.id ? next : x)); }} />
+  <AssignDialog editing={editing} onclose={() => (editing = null)} ondone={(next) => { items = items.map((x) => (x.id === next.id ? next : x)); void load(); }} />
 {/if}
 
 <style>

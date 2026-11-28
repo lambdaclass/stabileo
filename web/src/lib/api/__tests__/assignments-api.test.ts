@@ -200,7 +200,7 @@ describe('examsApi', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — insertion ahead of a running teacher traversal cannot displace an existing attempt', async () => {
+it('known wrong result: #1927 — insertion ahead of a running teacher traversal cannot displace an existing attempt', async () => {
   const { allPages } = await import('../assignments');
   const rows = ['b', 'c', 'd'];
   let reads = 0;

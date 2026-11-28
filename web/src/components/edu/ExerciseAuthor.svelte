@@ -178,6 +178,10 @@
 
   function capture() {
     const r = captureModel(modelStore.model);
+    if (JSON.stringify(captured?.spec) !== JSON.stringify(r.spec)) {
+      bindings = [];
+      supportChoices = [];
+    }
     captured = r;
     warnings = r.warnings;
     keepLegacyParams = false;
@@ -296,6 +300,7 @@
     return {
       // Editing keeps the original id, so saving replaces rather than clones.
       id: editing?.id ?? (slug || `exercise-${Date.now()}`),
+      solverType: editing?.solverType,
       title: title.trim() || t('edu.author.untitled'),
       description: description.trim(),
       difficulty,

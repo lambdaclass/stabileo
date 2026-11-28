@@ -24,7 +24,7 @@ export interface AssignmentWithExercise extends Assignment {
 
 export interface AssignmentList {
   data: Assignment[];
-  meta: { total: number; limit: number; offset: number; max_assignments: number };
+  meta: { total: number; limit: number; offset: number; next_cursor?: string | null; max_assignments: number };
 }
 
 export interface AssignmentInput {
@@ -48,7 +48,7 @@ export interface OwnerAttempt {
 
 export interface OwnerAttemptList {
   data: OwnerAttempt[];
-  meta: { total: number; limit: number; offset: number };
+  meta: { total: number; limit: number; offset: number; next_cursor?: string | null };
 }
 
 export interface Exam {
@@ -87,6 +87,7 @@ export interface ListParams {
   search?: string;
   limit?: number;
   offset?: number;
+  cursor?: string;
   sort_by?: string;
   sort_dir?: 'asc' | 'desc';
 }
@@ -96,6 +97,7 @@ const EXAMS = '/api/v1/exams';
 
 export function listQuery(params: ListParams = {}): string {
   const q = new URLSearchParams();
+  if (params.cursor) q.set('cursor', params.cursor);
   const search = params.search?.trim();
   if (search) q.set('search', search);
   if (params.sort_by) q.set('sort_by', params.sort_by);
@@ -110,13 +112,21 @@ async function data<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, 
   return (await request<{ data: T }>(method, path, { body, auth: true })).data;
 }
 
-export async function allPages<T>(read: (params: ListParams) => Promise<{ data: T[]; meta: { total: number } }>): Promise<T[]> {
+export async function allPages<T extends { id: string }>(read: (params: ListParams) => Promise<{ data: T[]; meta: { total: number; next_cursor?: string | null } }>): Promise<T[]> {
   const items: T[] = [];
+  const seen = new Set<string>();
+  let cursor = 'start';
   for (;;) {
-    const page = await read({ offset: items.length, limit: 100 });
-    items.push(...page.data);
-    if (items.length >= page.meta.total) return items;
-    if (!page.data.length) throw new Error('Incomplete assignment list');
+    const page = await read({ cursor, limit: 100 });
+    for (const row of page.data) {
+      if (seen.has(row.id)) throw new Error('Duplicate assignment list row');
+      seen.add(row.id);
+      items.push(row);
+    }
+    const next = page.meta.next_cursor;
+    if (next === null || (next === undefined && items.length === page.meta.total)) return items;
+    if (!next || !page.data.length || next !== page.data.at(-1)?.id) throw new Error('Incomplete assignment list');
+    cursor = next;
   }
 }
 

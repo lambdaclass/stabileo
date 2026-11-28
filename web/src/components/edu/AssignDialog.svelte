@@ -35,8 +35,8 @@
     const name = title.trim();
     if (!name || name.length > 120) return t('exam.assign.errTitle');
     if (!Number.isInteger(duration) || duration < 1 || duration > 600) return t('exam.assign.errDuration');
-    const o = fromLocalInput(opens);
-    const c = fromLocalInput(closes);
+    const o = fromLocalInput(opens, editing?.opens_at);
+    const c = fromLocalInput(closes, editing?.closes_at);
     if (invalidOpens || (opens && !o)) return t('exam.assign.errInvalid');
     if (invalidCloses || (closes && !c)) return t('exam.assign.errCloses');
     if (o && c && Date.parse(c) <= Date.parse(o)) return t('exam.assign.errOrder');
@@ -62,8 +62,8 @@
     const fields = {
       title: title.trim(),
       duration_minutes: duration,
-      opens_at: fromLocalInput(opens),
-      closes_at: fromLocalInput(closes),
+      opens_at: fromLocalInput(opens, editing?.opens_at),
+      closes_at: fromLocalInput(closes, editing?.closes_at),
       reveal,
     };
     try {

@@ -14,7 +14,7 @@
   import { eduStore } from './edu-store.svelte';
   import ExerciseAuthor from './ExerciseAuthor.svelte';
   import type { EduExerciseSpec } from './exercise-spec';
-  import { isParametric, previewText, studentSeed, variantOf } from './exercise-variant';
+  import { isParametric, previewText, studentSeed, playableVariant } from './exercise-variant';
   import type { Variant } from './exercise-params';
   import { getExerciseSpecs } from './exercise-data';
   import { loadLibrary, removeFromLibrary, saveToLibrary, fromShareLink } from './exercise-library';
@@ -131,7 +131,7 @@
 
   function startVariant(spec: EduExerciseSpec, which?: number | Variant, legajo?: string) {
     try {
-      const exercise = toExercise(variantOf(spec, which), { legajo });
+      const exercise = toExercise(playableVariant(spec, which), { legajo });
       loadExercise(exercise);
       currentSpec = spec;
       eduStore.pending = null;

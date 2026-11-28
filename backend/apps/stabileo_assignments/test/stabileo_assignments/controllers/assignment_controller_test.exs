@@ -30,9 +30,9 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
   defp create(token, overrides \\ %{}),
     do: request(:post, "/", body(overrides), token) |> json_body(201) |> Map.fetch!("data")
 
-  @tag skip: "known wrong result: #1927"
   test "owner lists resume at the immutable row id", %{token: token} do
     existing = for _ <- 1..3, do: create(token)["id"]
+
     page = fn cursor ->
       request(:get, "/", %{"limit" => 1, "cursor" => cursor}, token) |> json_body(200)
     end

@@ -91,7 +91,7 @@
       {#each rows as a, i (i)}
         <tr>
           <td class="q">{a.label}</td>
-          <td class="a">{answerText(a.key, a.answer) || '—'}{#if a.unit && a.answer}<span class="u"> {a.unit}</span>{/if}</td>
+          <td class="a">{answerText(a.key, a.answer) || (a.sketch ? t('edu.sketch.curve') : '—')}{#if a.unit && a.answer}<span class="u"> {a.unit}</span>{/if}</td>
           <td class="o">
             <!-- Glyph AND colour: a marked table read on a projector, or by
                  anyone who does not separate red from green, still works. -->
@@ -104,7 +104,7 @@
             {/if}
             {#if a.revealed}<span class="rev">{t('edu.review.wasRevealed')}</span>{/if}
           </td>
-          {#if remark}<td class="a" data-testid="review-expected">{a.expected ?? '—'}</td>{/if}
+          {#if remark}<td class="a" data-testid="review-expected">{a.expected ?? '—'}{#if a.expected !== undefined && a.unit}<span class="u"> {a.unit}</span>{/if}</td>{/if}
         </tr>
       {/each}
     </tbody>

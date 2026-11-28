@@ -197,7 +197,7 @@ it('known wrong result: #1927 — review independently marks a legacy file with 
   expect(html).toContain('legacy entry');
 });
 
-it.skip('known wrong result: #1927 — review shows submitted sketches and units on blank numeric answers', async () => {
+it('known wrong result: #1927 — review shows submitted sketches and units on blank numeric answers', async () => {
   const { render } = await import('svelte/server');
   const { default: Review } = await import('../SubmissionReview.svelte');
   const base = { ...spec(), diagramSketchQuestions: [{ diagram: 'M' as const, elementIndex: 0 }] };

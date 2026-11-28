@@ -25,9 +25,10 @@ defmodule StabileoAssignments.Assignments do
         from(a in Assignment, where: a.account_id == ^account_id)
         |> search_title(params["search"])
 
-      {rows, meta} = Listing.paginate(query, params, @sortable, :inserted_at, default_dir: :desc)
-      counts = counts(Enum.map(rows, & &1.id), at)
-      {:ok, {Enum.map(rows, &{&1, Map.fetch!(counts, &1.id)}), meta}}
+      with {:ok, {rows, meta}} <- page(query, params, @sortable, :inserted_at, :desc) do
+        counts = counts(Enum.map(rows, & &1.id), at)
+        {:ok, {Enum.map(rows, &{&1, Map.fetch!(counts, &1.id)}), meta}}
+      end
     end
   end
 
@@ -141,7 +142,37 @@ defmodule StabileoAssignments.Assignments do
         )
         |> search_student(params["search"])
 
-      {:ok, Listing.paginate(query, params, @attempt_sortable, :started_at)}
+      page(query, params, @attempt_sortable, :started_at, :asc)
+    end
+  end
+
+  defp page(query, %{"cursor" => cursor} = params, _sortable, _sort, _dir) do
+    with {:ok, after_id} <- cursor_id(cursor) do
+      remaining = if after_id, do: where(query, [r], r.id > ^after_id), else: query
+      {rows, meta} = Listing.paginate(remaining, Map.take(params, ["limit"]), [:id], :id)
+      last = if length(rows) == meta.limit, do: List.last(rows)
+
+      id =
+        case last do
+          nil -> nil
+          {row, _account} -> row.id
+          row -> row.id
+        end
+
+      {:ok, {rows, Map.merge(meta, %{next_cursor: id, total: Repo.aggregate(query, :count)})}}
+    end
+  end
+
+  defp page(query, params, sortable, sort, dir) do
+    {:ok, Listing.paginate(query, params, sortable, sort, default_dir: dir)}
+  end
+
+  defp cursor_id("start"), do: {:ok, nil}
+
+  defp cursor_id(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, id} -> {:ok, id}
+      :error -> {:error, :not_found}
     end
   end
 

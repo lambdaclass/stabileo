@@ -115,6 +115,7 @@
   function verifySketches() {
     sketchVerdicts = sketchQuestions.map((_, i) => {
       const truth = trueSamplesFor(i);
+      if (truth) sketchTouched[i] = true;
       return truth ? gradeSketch(sketches[i], truth) : null;
     });
   }

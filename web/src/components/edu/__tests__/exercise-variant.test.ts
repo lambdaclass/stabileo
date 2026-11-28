@@ -251,7 +251,8 @@ it('known wrong result: #1927 — a vertical guide grades its reaction couple', 
   expect(ex.supports[0]!.dofs).toEqual(['Rx', 'M']);
   const result = solveModel(ex.model);
   if (typeof result === 'string') throw new Error(result);
-  expect(Math.abs(readDisplayedReaction(result, 1, 'M')!)).toBeCloseTo(2 * 3, 9);
+  expect(readDisplayedReaction(result, 2, 'Ry')).toBeCloseTo(2, 9);
+  expect(readDisplayedReaction(result, 1, 'M')).toBeCloseTo(2 * 3, 9);
 });
 
 it('known wrong result: #1927 — a large constant moment cannot hide a quadratic moment on another member', () => {
@@ -286,7 +287,7 @@ it.each(['linear', 'pdelta'] as const)('review verifies the authored nodal force
   expect(result.reactions[0]).toMatchObject({ rz: 3, my: -2 });
 });
 
-it.skip('known wrong result: #1927 — numeric fixed imports and the selected draw must be solvable', async () => {
+it('known wrong result: #1927 — numeric fixed imports and the selected draw must be solvable', async () => {
   const { toFile } = await import('../exercise-capture');
   const ex = variantOf(beam());
   const fixed = { ...ex, params: undefined, model: { ...ex.model, supports: [{ node: 0, type: 'pinned' as const }] } };

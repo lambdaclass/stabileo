@@ -41,6 +41,7 @@
     try {
       const full = await assignmentsApi.get(id);
       const all = await allPages(params => assignmentsApi.attempts(id, params));
+      all.sort((a, b) => a.started_at.localeCompare(b.started_at) || a.id.localeCompare(b.id));
       await initSolver();
       if (request !== generation) return;
       spec = exerciseFromEnvelope(full.exercise);
