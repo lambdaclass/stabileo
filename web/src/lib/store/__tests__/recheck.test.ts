@@ -554,3 +554,15 @@ it('known wrong result: #1927 — a restored old plastic frame notice survives l
   await vi.waitFor(() => expect(store.pending).toBe(false));
   expect(store.assessment?.changes.map(c => c.id)).toContain('plastic-mixed-grade-members');
 });
+
+it.each([false, true])('recovers the Education scope from the original guided workspace, later solve=%s', async later => {
+  const store = createRecheckStore();
+  const latest = store.capture()!;
+  const stamp = { ...latest, id: 'original-education', resultsVersion: 1, analyses: ['linear' as const] };
+  store.openProject({
+    solvedWith: later ? latest : stamp, supports: [[1, { id: 1, nodeId: 1, type: 'guidedX' }]],
+    pendingRecheckNotice: { stamp, features: ['plane2D', 'frameMembers', 'analysis:linear'] },
+  }, 'edu');
+  await vi.waitFor(() => expect(store.pending).toBe(false));
+  expect(store.assessment?.changes.map(c => c.id)).toContain('education-profile-and-guides');
+});

@@ -471,7 +471,6 @@ describe('consents and server switches', () => {
     const { authStore } = await load();
     on('GET /config', () => json(200, { user_login_enabled: true, terms_version: '2026-10-27', usage_telemetry_enabled: true, cloud_projects_enabled: false, assignments_enabled: true }));
     await authStore.init();
-    await authStore.ready();
     expect(authStore.termsVersion).toBe('2026-10-27');
     expect(authStore.usageTelemetryEnabled).toBe(true);
     expect(authStore.cloudProjectsEnabled).toBe(false);

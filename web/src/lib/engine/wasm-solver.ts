@@ -1320,8 +1320,12 @@ export interface PlasticLimitResult {
  * PL-2D-INVARIANCE refusal (#758). `mp`/`np` per element id; every frame needs a finite Mp,
  * Infinity or an omitted Np never yields axially, and a zero, negative or NaN capacity is refused.
  */
+export class PlasticSolverUnavailable extends Error {
+  constructor() { super('WASM solver not available.'); }
+}
+
 export function plasticLimit2D(solver: SolverInput, mp: Map<number, number>, np: Map<number, number>): PlasticLimitResult {
-  if (!wasmReady || !wasmPlasticLimit2d) throw new Error('WASM solver not available.');
+  if (!wasmReady || !wasmPlasticLimit2d) throw new PlasticSolverUnavailable();
   const frame = [...solver.elements.values()].find((e) => e.type === 'frame' && !Number.isFinite(mp.get(e.id)));
   if (frame) throw new Error(`element ${frame.id}: frame has no finite plastic moment`);
   const finite = (m: Map<number, number>) => {

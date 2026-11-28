@@ -108,6 +108,7 @@ describe('outrigger', () => {
       return result;
     } });
     expect(level).toBe(values.storeys);
+    for (const [z, drift] of points) expect(drift / (1000 * outriggerClosedForm(values, Math.round(z / values.storeyHeight)).drift)).toBeCloseTo(1, 9);
     expect(points.map(([z]) => z)).toEqual(Array.from({ length: values.storeys }, (_, k) => (k + 1) * values.storeyHeight));
   });
 

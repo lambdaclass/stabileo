@@ -21,6 +21,8 @@ describe('the PRO pushover payload on 3D steel examples (#1525)', () => {
       const properties = plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements);
       const byMember = capacitiesByMember(properties.moments);
       const p = plasticForSolve(properties, input);
+      const frames = (elements: typeof input.elements) => new Set([...elements.values()].filter(e => e.type === 'frame').map(e => e.id));
+      expect(frames(p.solver.elements), name).toEqual(frames(input.elements));
       for (const e of p.solver.elements.values()) {
         if (e.type !== 'frame') continue;
         const mp = p.mpOverrides[String(e.sectionId)];
