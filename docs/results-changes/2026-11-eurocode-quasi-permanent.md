@@ -1,0 +1,3 @@
+# Favorable actions in quasi-permanent combinations
+
+Regenerate service combinations for EN 1990 and its UK National Annex. When the project permits favorable variable actions to be absent, the quasi-permanent set now includes each compatible subset of actions with a nonzero quasi-permanent factor. Previously only maximal compatible sets were generated. For example, a favorable snow effect could cancel an adverse imposed floor load without an accompanying floor-only check. The previously generated sets keep their identifiers. When all compatible variable actions are requested, the previous set is retained.

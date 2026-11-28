@@ -166,8 +166,12 @@ export function serviceCombinations(family: EcFamily, ci: CombinationInputs, ctx
       });
     }
   }
-  companionSets(family, vars.filter((v) => has(v, 2)), false).forEach((set, k) => {
-    push(b, `6.16b-${k + 1}`, [...permanent(ci, 1), ...set.flatMap((v) => terms(v, 2))], 'service');
-  });
+  const quasi = vars.filter(v => has(v, 2));
+  const fullSets = companionSets(family, quasi, false);
+  const identifiers = new Map(fullSets.map((set, i) => [set.join('-'), String(i + 1)]));
+  for (const set of notActing ? companionSets(family, quasi, true) : fullSets) {
+    const id = identifiers.get(set.join('-')) ?? `omit-${quasi.filter(v => !set.includes(v)).join('-')}`;
+    push(b, `6.16b-${id}`, [...permanent(ci, 1), ...set.flatMap(v => terms(v, 2))], 'service');
+  }
   return b.out;
 }

@@ -75,7 +75,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'projectColumnEndZones', 'usStrengthBasis',
+  'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
@@ -732,6 +732,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const steelCode = roles.steel?.adapterId ?? null;
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
+  if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
   if (roles.basis?.adapterId === 'asce7-22-basis') f.add('usStrengthBasis');
   if (['asce7-22-snow', 'en1991-1-3', 'en1991-1-3-uk', 'ts498-1997-snow'].includes(roles.snow?.adapterId ?? '')) f.add('familySnowAdapter');
 

@@ -50,7 +50,7 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
     expect(seismic.map((c) => c.label).sort()).toEqual(['1.0 D + 1.0 E', '1.0 D + 1.0 E + 0.3 L']);
   });
 
-  it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 omits favorable quasi-permanent actions in %s', family => {
+  it.each(['eurocode', 'uk'] as const)('omits favorable quasi-permanent actions in %s', family => {
     const input = ci({ W: false });
     const context = { categories: new Set(['B'] as const), snowAltitudeM: 1001 };
     const service = serviceCombinations(family, { ...input, notActing: true }, context);

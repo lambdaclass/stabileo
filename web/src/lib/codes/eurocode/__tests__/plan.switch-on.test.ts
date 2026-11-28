@@ -43,7 +43,7 @@ function input(family: 'eurocode' | 'uk', over: Partial<LoadPlanInput> = {}): Lo
   };
 }
 
-it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 emits favorable-action omissions in the %s service plan', family => {
+it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s service plan', family => {
   const adapter = family === 'uk' ? 'en1991-1-3-uk' : 'en1991-1-3';
   for (const combinationSet of ['both', 'service'] as const) {
     const plan = buildLoadPlan(input(family, {
