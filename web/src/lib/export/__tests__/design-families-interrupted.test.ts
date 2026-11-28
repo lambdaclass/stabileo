@@ -56,6 +56,14 @@ it.each(['sync', 'worker'] as const)('known wrong result: #1927 — review withh
   expect(familyOf(report, 'column')).toMatchObject({ state: 'failed', designed: 0, errorKey: 'design.cmd.truncated', errorParams: { notReached: 0 } });
   expect(familyOf(report, 'column').processed).toBeGreaterThan(0);
   expect(familyOf(report, 'beam').errorParams?.notReached).toBe(verificationStore.runSummary!.notReached);
+  const beams = [...verificationStore.contexts.values()].filter(ctx => ctx.elementType === 'beam').length;
+  const beam = familyOf(report, 'beam');
+  expect(beams - beam.processed).toBeGreaterThan(0);
+  expect(beam.errorParams?.notReached).toBe(beams - beam.processed);
+  for (const f of ['column', 'beam'] as const) {
+    const r = familyOf(report, f);
+    expect(r.designed + r.refused + r.notModelled).toBe(r.processed);
+  }
 });
 
 it.each(['autoDesign', 'designAll'] as const)('known wrong result: #1927 — %s returns a translated interruption', async (command) => {
@@ -67,27 +75,4 @@ it.each(['autoDesign', 'designAll'] as const)('known wrong result: #1927 — %s 
     : designRunStore.autoDesign(verificationStore.contexts.keys(), { maxRunMs: 0 });
   expect(verificationStore.runSummary?.notReached).toBeGreaterThan(0);
   expect(result).toMatchObject({ ok: false, reasonKey: 'design.cmd.truncated' });
-});
-
-it.each(['sync', 'worker'] as const)('known wrong result: #1927 — every reached frame has a reported disposition in the %s batch', async entry => {
-  await ready('rc-qa-diagnostic');
-  let now = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
-  const adapter = designRunStore.currentAdapter()!;
-  const verify = adapter.verify.bind(adapter);
-  vi.spyOn(adapter, 'verify').mockImplementation((ctx, bars) => {
-    if (designRunStore.phase === 'autoDesign' && ctx.elementType === 'beam') now++;
-    return verify(ctx, bars);
-  });
-  const families = ['column', 'beam'] as const;
-  const report = entry === 'sync' ? designRunStore.designFamilies([...families], { maxRunMs: 0 })
-    : await designFamiliesWithWorkerYields([...families], { maxRunMs: 0 });
-  const beams = [...verificationStore.contexts.values()].filter(ctx => ctx.elementType === 'beam').length;
-  const beam = familyOf(report, 'beam');
-  expect(beams - beam.processed).toBeGreaterThan(0);
-  expect(beam.errorParams?.notReached).toBe(beams - beam.processed);
-  for (const f of families) {
-    const r = familyOf(report, f);
-    expect(r.designed + r.refused + r.notModelled).toBe(r.processed);
-  }
 });

@@ -33,8 +33,8 @@ it('known wrong result: #1927 — unlocking a moved trial retries at both accept
     trial = positions;
     const locked = result.elementForces.find(f => f.elementId === 2)!;
     const increment = 2 * Math.max(...result.elementForces.flatMap(f => [Math.abs(f.mStart), Math.abs(f.mEnd)]));
-    return { ...result, elementForces: result.elementForces.map(f => f === locked
-      ? { ...f, mStart: f.mStart - increment, mEnd: f.mEnd - increment } : f) };
+    Object.assign(locked, { mStart: locked.mStart - increment, mEnd: locked.mEnd - increment });
+    return result;
   });
   try {
     runLegacyPlasticCollapse();
