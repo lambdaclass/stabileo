@@ -448,7 +448,7 @@ function createResultsStore() {
     get fullEnvelope() { return api.fullEnvelope; },
     get fullEnvelope3D() { return api.fullEnvelope3D; },
     get showReactions() { return showReactions; },
-  }, (d, view) => (d === 'despiece' && !!view.results) || STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d));
+  }, (d, view) => (d === 'despiece' && !!(view.results || view.results3D)) || STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d));
 
   const api = {
     /** Wired in store/index.ts. Fired on every fresh-solve results publish
@@ -1168,7 +1168,7 @@ function createResultsStore() {
       _viewBeforeClear = null;
       if (!v) return;
       const valid: DiagramType[] = is3D
-        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
+        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'despiece']
         : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
       if (valid.includes(v.diagram) || (v.diagram === 'none' && v.reactions)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       const cases = is3D ? perCase3D : perCase;

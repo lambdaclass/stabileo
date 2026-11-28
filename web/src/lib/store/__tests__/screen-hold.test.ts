@@ -322,7 +322,10 @@ it('known wrong result: #1927 — a renewed planar free body displays its new lo
   expect(resultsStore.screen.held).toBe(false);
   expect(resultsStore.screen.diagram).toBe('despiece');
   expect(displayedLoads2D().some(l => l.data.id === removed)).toBe(false);
-  expect(resultsStore.screen.results?.reactions).not.toEqual(previous.reactions);
+  const independent = modelStore.solve(false, uiStore.drawPlane2D);
+  if (!independent || typeof independent === 'string') throw new Error(String(independent));
+  expect(resultsStore.screen.results!.reactions).toEqual(independent.reactions);
+  expect(independent.reactions).not.toEqual(previous.reactions);
 });
 
 it.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell %s invalidates a held field', kind => {
@@ -356,7 +359,7 @@ it.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong resul
   } finally { viewState.shellMesh = 'auto'; }
 });
 
-it.skip('known wrong result: #1927 — spatial free-body loads and reactions advance together', async () => {
+it('known wrong result: #1927 — spatial free-body loads and reactions advance together', async () => {
   const { loadsSignature } = await import('../../viewport3d/scene-sync');
   solvedCantilever3D();
   resultsStore.diagramType = 'despiece';
