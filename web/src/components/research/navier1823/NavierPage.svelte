@@ -25,6 +25,7 @@
   const comparison = published.checks as PublishedRow[];
   const DIVISIONS = Array.from({ length: (LIMITS.n.max - LIMITS.n.min) / LIMITS.n.step + 1 }, (_, i) => LIMITS.n.min + i * LIMITS.n.step);
 
+  const referenceDeflection = { symbol: 'w', subscript: 'ref' };
   const playback = new Playback(1300, 2200);
   let rows = $state<Row[]>(replay.rows);
   let source = $state<'replay' | 'live'>('replay');
@@ -174,6 +175,10 @@
   onDestroy(() => { worker?.terminate(); plateWorker?.terminate(); playback.dispose(); });
 </script>
 
+{#snippet referenceSymbol()}
+  <var translate="no">{referenceDeflection.symbol}<sub>{referenceDeflection.subscript}</sub></var>
+{/snippet}
+
 <svelte:window onpointerdown={() => playback.interact()} onkeydown={() => playback.interact()} />
 
 <ExperimentShell paperId="navier-plate" name={s.title} lead={s.lead} {locale} compactHeader citationRelation={common.benchmarkAfter}
@@ -201,7 +206,7 @@
     <p>{s.comparison}</p>
     <p data-testid="navier-closer">{s.closer}: {convergence(rows).map(item => `${item.n}×${item.n}: ${item.best ?? '—'}`).join('; ')}</p>
     <p data-testid="navier-reduction">{s.reduction}: {s.reductionDkt}: {dktReduction === null ? '—' : nf(dktReduction, 2)}×; {s.reductionHard}: {nf(reduction(replay.hard_rows, 'MITC4', mindlin)!, 2)}×</p>
-    <p>{s.difference}: 100 × (w / w<sub>ref</sub> − 1)</p>
+    <p>{s.difference}: 100 × (w / {@render referenceSymbol()} − 1)</p>
     <p data-testid="navier-checks">{fill(s.checksText, { passed: nf(passed, 0), total: nf(validation.checks.length, 0) })} <a href="https://github.com/lambdaclass/stabileo/blob/main/research/benchmarks/navier-plate/README.md">{s.readme}</a></p>
     <h2>{s.hardHeading}</h2>
     <p>{s.hardText}</p>
@@ -262,7 +267,7 @@
             <dt>{plateLabel}</dt><dd></dd>
             <dt>{s.centre}</dt><dd data-testid="navier-plate-centre">{plateRow ? nf(plateRow.center_mm) : '…'}</dd>
             {#if series}
-              <dt>w<sub>ref</sub> · {series.kind === 'kirchhoff' ? s.reference : s.mindlinReference}</dt><dd data-testid="navier-plate-series">{nf(series.mm)}</dd>
+              <dt>{@render referenceSymbol()} · {series.kind === 'kirchhoff' ? s.reference : s.mindlinReference}</dt><dd data-testid="navier-plate-series">{nf(series.mm)}</dd>
               <dt>{s.difference}</dt><dd data-testid="navier-plate-difference">{plateRow ? signed(difference(plateRow, series.mm)) : '…'}</dd>
             {:else}
               <dt class="wide">{s.noSeries}</dt>
