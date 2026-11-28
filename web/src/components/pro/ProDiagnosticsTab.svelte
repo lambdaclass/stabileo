@@ -6,7 +6,7 @@
   import { selectionOf, shellRef } from '../../lib/engine/model-findings';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
   import { diagnosticsWarning } from '../../lib/store/diagnostics-warning.svelte';
-  import { collectDiagnostics, groupDiagnostics, numbersMasked, withoutIssueRef } from '../../lib/pro/diagnostics-list';
+  import { collectDiagnostics, countReviewFindings, groupDiagnostics, numbersMasked, withoutIssueRef } from '../../lib/pro/diagnostics-list';
   import { postAnalysisLines, partLines, postAnalysisRows, postAnalysisHtml, type PostAnalysisLine } from '../../lib/engine/post-analysis';
   import { staticsRows } from '../../lib/store/statics-rows';
   import { instability } from '../../lib/store/instability.svelte';
@@ -94,7 +94,7 @@
   const warnings = $derived(counts.filter((d) => d.severity === 'warning'));
   const infos = $derived(counts.filter((d) => d.severity === 'info'));
   const hasAny = $derived(allDiagnostics.length > 0);
-  const toReview = $derived({ model: errors.length + warnings.length, results: notice.messages.length });
+  const toReview = $derived(countReviewFindings(counts, notice.messages));
 
   function severityIcon(s: SolverDiagnostic['severity']): string {
     if (s === 'error') return '\u2717';

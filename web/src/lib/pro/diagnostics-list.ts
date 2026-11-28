@@ -90,8 +90,14 @@ export { withoutIssueRef } from './diagnostic-text';
 
 export interface ReviewCount { model: number; results: number; total: number }
 
+export function countReviewFindings(findings: readonly SolverDiagnostic[], notices: readonly string[]): ReviewCount {
+  const results = new Set(notices);
+  const model = findings.filter(d => d.severity !== 'info' && !(d.code === 'known_issue' && results.has(d.message))).length;
+  return { model, results: results.size, total: model + results.size };
+}
+
 export function reviewCount(is3D: boolean): ReviewCount {
-  const model = groupDiagnostics(collectDiagnostics(is3D)).filter((g) => g.first.severity !== 'info').length;
-  const results = (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages.length;
-  return { model, results, total: model + results };
+  const groups = groupDiagnostics(collectDiagnostics(is3D));
+  const notices = is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues;
+  return countReviewFindings(groups.map(g => g.first), notices.messages);
 }

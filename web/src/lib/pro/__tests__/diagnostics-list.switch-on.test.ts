@@ -48,7 +48,7 @@ describe('the diagnostics list', () => {
   });
 });
 
-it.skip.each([false, true])('known wrong result: #2670 actionable known-issue notices count once in 3D=%s', is3D => {
+it.each([false, true])('actionable known-issue notices count once in 3D=%s', is3D => {
   modelStore.clear();
   resultsStore.clear();
   resultsStore.clear3D();
