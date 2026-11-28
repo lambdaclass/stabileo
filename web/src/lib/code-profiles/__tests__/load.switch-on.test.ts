@@ -228,3 +228,28 @@ describe('known wrong result: #2670 units of declared and inherited profile valu
     expect(resolve({ limits: { unit: 'm/s', rows: { A: [20], B: [30] } } }).wind.limits.rows).toEqual({ A: [20], B: [30] });
   });
 });
+
+describe.skip('known wrong result: #2670 profile validation precedes consumption', () => {
+  it.each([null, 1, {}, 'source'])('reports a malformed source list entry through the loader (%j)', entry => {
+    const doc = loads({ meta: meta('xs-loads', { sources: [entry] }) });
+    expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('meta.sources.0');
+  });
+
+  it('reports a malformed axis through validation and resolution', () => {
+    const doc: Doc = copy(en1992);
+    doc.beams.xuLimit.axes = [null];
+    expect(issuesOf(doc)).toContain('beams.xuLimit.axes.0');
+    expect(failure(() => resolveProfile(doc.meta.id, indexProfiles([doc]))).issues.map(i => i.path)).toContain('beams.xuLimit.axes.0');
+  });
+
+  it('requires a supported combination form', () => {
+    const doc = loads({ combinations: { form: 'genrated' } });
+    expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('combinations.form');
+  });
+
+  it.each([{}, { B: [0.7, 0.5, 0.3] }])('requires the psi rows used by the profile occupancies (%j)', rows => {
+    const doc: Doc = copy(loadsProfile('en-1990-1991'));
+    doc.combinations.psi.rows = rows;
+    expect(failure(() => resolveProfile(doc.meta.id, indexProfiles([doc]))).issues.map(i => i.path)).toContain('combinations.psi.rows.A');
+  });
+});
