@@ -999,7 +999,7 @@ const zh: Translations = {
   "advCat.fn.mohr.desc": "应力状态的莫尔圆：主应力及其方向。",
   "advCat.fn.cirsocFlex.desc": "按 CIRSOC 201 计算钢筋混凝土截面，使用您输入的数值。",
   "advCat.fn.whatif.desc": "用滑块改变荷载、E、A 和 I，观察结果如何随之变化。",
-  "advCat.fn.steps.desc": "所有方法都在您的模型上求解，按组排列，并说明各自的适用条件。",
+  "advCat.fn.steps.desc": "按组列出各方法，并说明每种方法的适用条件。",
   "advCat.fn.stepsStiffness.desc": "矩阵位移法，逐个矩阵讲解，适用于二维和三维。",
   "advCat.fn.stepsFlexibility.desc": "力法：选择多余未知力，写出变形协调方程。",
   "advCat.fn.stepsContinuous.desc": "连续梁的三弯矩方程与力矩分配法。",

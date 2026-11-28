@@ -26,6 +26,7 @@ import { recheckStore } from './recheck.svelte';
 import type { SolveStamp } from '../provenance/solve-stamp';
 import { scaledLoad } from '../model/loads/load-magnitudes';
 import { tick } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import { isInteriorSplit, modelStore } from './model.svelte';
 import { t as translate } from '../i18n';
 import { uiStore } from './ui.svelte';
@@ -68,12 +69,16 @@ let viewAtOpen: { showLoads: boolean; showLoads3D: boolean; hideLoadsWithDiagram
 /** A node moved, in the coordinates the reader sees (`shownCoords`). */
 let nodeShift = $state<Record<number, number[]>>({});
 /** The response before any change, for the panel's comparison. */
-let reference = $state.raw<Response | null>(null);
-let referenceSelection = $state('');
+const references = new SvelteMap<string, Response>();
+const solveContext = () => JSON.stringify([uiStore.analysisMode, uiStore.drawPlane2D, uiStore.axisConvention3D, uiStore.includeSelfWeight, uiStore.selfWeightCaseId]);
+let baselineContext = '';
 function resultSelection(): string {
   const view = resultsStore.activeView;
   const id = view === 'single' ? resultsStore.activeCaseId : view === 'combo' ? resultsStore.activeComboId : null;
-  return JSON.stringify([uiStore.analysisMode, uiStore.drawPlane2D, uiStore.axisConvention3D, uiStore.includeSelfWeight, uiStore.selfWeightCaseId, view, id, view === 'envelope' ? resultsStore.viewedEnvelopeKey : null]);
+  const run = resultsStore.movingLoadEnvelope;
+  const position = resultsStore.activeMovingLoadPosition;
+  const moving = run && [run.train, run.path, position, run.positions[position]?.refPosition, resultsStore.movingLoadShowEnvelope];
+  return JSON.stringify([moving, solveContext(), view, id, view === 'envelope' ? resultsStore.viewedEnvelopeKey : null]);
 }
 let appliedChange = false;
 let rebuilt = false;
@@ -393,12 +398,21 @@ function nextFrame(run: () => void): { cancel: () => void } {
   return { cancel: () => clearTimeout(id) };
 }
 
+function screenResponse(): Response | null {
+  const screen = resultsStore.screen;
+  const result = uiStore.is3DWorkspace ? screen.results3D : screen.results;
+  if (!result) return null;
+  const members = [...(resultsStore.screenModelFor(result)?.elements ?? screen.model?.elements ?? modelStore.elements).keys()];
+  if (uiStore.is3DWorkspace) return screen.results3D && response3D(screen.results3D, members);
+  return screen.results && response2D(screen.results, members, screen.envelopeActive ? screen.envelope2D : null);
+}
+
 function captureReference(): void {
-  if (!baseline || reference || appliedChange || ownVersion !== modelStore.modelVersion) return;
-  if (uiStore.is3DWorkspace) {
-    if (resultsStore.results3D) reference = response3D(resultsStore.results3D);
-  } else if (resultsStore.results) reference = response2D(resultsStore.results);
-  if (reference) referenceSelection = resultSelection();
+  if (!baseline || appliedChange || ownVersion !== modelStore.modelVersion || resultsStore.screen.held) return;
+  const selection = resultSelection();
+  if (references.has(selection) || solveContext() !== baselineContext) return;
+  const reference = screenResponse();
+  if (reference) references.set(selection, reference);
 }
 
 function pump(): void {
@@ -434,13 +448,14 @@ export const whatIf = {
   get loadNode() { return loadNode; },
   get supportNode() { return supportNode; },
   get nodeShift() { return nodeShift; },
-  get reference() { return referenceSelection === resultSelection() ? reference : null; },
+  get reference() { return references.get(resultSelection()) ?? null; },
   /** The response before any change: taken once, on the first results of an unchanged model. */
   captureReference,
+  screenResponse,
   async startReferenceSolve(): Promise<void> {
     captureReference();
     const session = baseline;
-    if (!session || reference || appliedChange || referenceSolve === session || liveSolveBusy()) return;
+    if (!session || references.size || appliedChange || referenceSolve === session || liveSolveBusy()) return;
     referenceSolve = session;
     try {
       const { runLiveCalc } = await import('../engine/live-calc');
@@ -477,7 +492,8 @@ export const whatIf = {
     nodeShift = {};
     loadAlong = {};
     supportAlong = {};
-    reference = null;
+    references.clear();
+    baselineContext = solveContext();
     appliedChange = false;
     rebuilt = false;
     acceptedLoads.clear();

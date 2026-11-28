@@ -7804,7 +7804,7 @@ const de: Translations = {
   'materials.aggregate': 'Nennwert des Größtkorns der Gesteinskörnung (mm)',
   'materials.aggregateShort': 'd_agg (mm)',
   'materials.alpha': 'Wärmeausdehnungskoeffizient',
-  'materials.workbookAlphaInvalid': "Koeffizient in der Arbeitsmappe (1/°C): |α| < 0.001 1/°C",
+  'materials.workbookAlphaInvalid': "Koeffizient in der Arbeitsmappe (1/°C): |α| < 0,001 1/°C",
   'whatif.nodeTag': "Knoten {id}",
   'whatif.memberTag': "Stab {id}",
   'whatif.thermalTerm': "{symbol} = {value}",

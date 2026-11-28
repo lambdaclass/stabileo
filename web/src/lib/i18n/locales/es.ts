@@ -8265,7 +8265,7 @@ const es: Record<string, string> = {
   'materials.aggregate': 'Tamaño máximo nominal del agregado grueso (mm)',
   'materials.aggregateShort': 'd_agg (mm)',
   'materials.alpha': 'Coeficiente de dilatación térmica',
-  'materials.workbookAlphaInvalid': "Coeficiente en la hoja (1/°C): |α| < 0.001 1/°C",
+  'materials.workbookAlphaInvalid': "Coeficiente en la hoja (1/°C): |α| < 0,001 1/°C",
   'whatif.nodeTag': "N{id}",
   'whatif.memberTag': "B{id}",
   'whatif.thermalTerm': "{symbol}={value}",

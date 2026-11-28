@@ -51,7 +51,7 @@ describe('applyGeneratedModel — undo', () => {
     for (const [id, material] of modelStore.materials) expect(material.id).toBe(id);
   });
 
-  it.skip('known wrong result: #2491 keeps an omitted coefficient when the supplied default declares zero', async () => {
+  it('known wrong result: #2491 keeps an omitted coefficient when the supplied default declares zero', async () => {
     const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
     const material = { ...modelStore.materials.get(1)! };
     delete material.alpha;
@@ -61,6 +61,32 @@ describe('applyGeneratedModel — undo', () => {
     });
     const first = [...modelStore.elements.values()][0]!;
     expect(modelStore.materials.get(first.materialId)).not.toHaveProperty('alpha');
+  });
+
+  it.each(['2d', '3d'] as const)('solves authored free expansion when the %s replay seed declares zero', async mode => {
+    const { uiStore } = await import('../ui.svelte');
+    const { solvePDelta, solvePDelta3D } = await import('../../engine/wasm-solver');
+    uiStore.analysisMode = mode;
+    const seed = { ...modelStore.materials.get(1)!, alpha: 0 };
+    const section = modelStore.sections.get(1)!;
+    for (const alpha of [undefined, 0]) {
+      const material = { ...seed };
+      if (alpha === undefined) Reflect.deleteProperty(material, 'alpha');
+      await modelStore.loadExample('thermal-bar', async () => ({
+        name: 'Thermal bar', materials: [material], sections: [section], combinations: [], loadCases: [], plates: [], quads: [], constraints: [],
+        nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
+        elements: [{ id: 1, nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, type: 'frame' }],
+        supports: [{ id: 1, nodeId: 1, type: mode === '2d' ? 'fixed' : 'fixed3d' }],
+        loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, dtGradient: 0 } }],
+      }), { defaults: { material: seed, section } });
+      const nonlinear = mode === '2d' ? solvePDelta(modelStore.buildSolverInput()!) : solvePDelta3D(modelStore.buildSolverInput3D()!);
+      expect(nonlinear.converged).toBe(true);
+      for (const result of [mode === '2d' ? modelStore.solve() : modelStore.solve3D(),
+        mode === '2d' ? await modelStore.solveAsync() : await modelStore.solve3DAsync(), nonlinear.results]) {
+        if (!result || typeof result === 'string') throw Error(String(result));
+        expect(result.displacements.find(d => d.nodeId === 2)?.ux).toBeCloseTo((alpha ?? 12e-6) * 20 * 4, 12);
+      }
+    }
   });
 
   it('retains the generated material even when its name and E match the initial steel', async () => {

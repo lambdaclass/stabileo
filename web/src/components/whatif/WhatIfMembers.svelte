@@ -85,7 +85,7 @@
             format={times} oninput={(v) => whatIf.setMember(el.id, fk.k, v)} />
         {/if}
       {/each}
-      {#if el.type !== 'truss' || !is3D}
+      {#if el.type !== 'truss'}
         {#each [{ end: 'i', label: t('whatif.hingeI') }, { end: 'j', label: t('whatif.hingeJ') }] as const as row (row.end)}
           <div class="wif-row">
             <span class="wif-label">{row.label}</span>

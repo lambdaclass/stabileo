@@ -315,8 +315,18 @@ describe('which registered changes concern a model', () => {
         loads: kind === 'member' ? [{ type: 'thermal', data: { elementId: 1, dtUniform: 20 } }]
           : [{ type: 'thermalQuad3d', data: { on: kind, quadId: 1, dtUniform: 20 } }],
       });
+      expect(ids(snapshot).includes('fixture-material-thermal-default')).toBe(alpha !== undefined && Math.abs(alpha) < 1e-3);
       expect(ids(snapshot).includes('signed-thermal-expansion')).toBe(alpha !== undefined && alpha <= 0);
     }
+  });
+
+  it('a heated later material does not flag an unused first material for fixture replay', () => {
+    const snapshot = model({
+      materials: [[1, { ...STEEL, alpha: 0 }], [2, { ...CONCRETE, alpha: 0 }]],
+      elements: [member(1, 2, 'frame')],
+      loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20 } }],
+    });
+    expect(ids(snapshot)).not.toContain('fixture-material-thermal-default');
   });
 
   it.each(['member', 'plate', 'quad'] as const)('flags the previous modulus assumption on a heated %s', kind => {

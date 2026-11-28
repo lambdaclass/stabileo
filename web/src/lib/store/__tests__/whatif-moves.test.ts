@@ -838,7 +838,7 @@ it('known wrong result: #2491 named envelopes with the same label keep distinct 
   expect(whatIf.reference).not.toBeNull();
 });
 
-it.skip('known wrong result: #2491 the unchanged moving position and envelope supply their own reference', () => {
+it('known wrong result: #2491 the unchanged moving position and envelope supply their own reference', () => {
   uiStore.analysisMode = '2d';
   const position = (ux: number) => ({ displacements: [{ nodeId: n1, ux, uz: 0 }], reactions: [], elementForces: [] });
   const positions = [3, 5].map((v, i) => ({ refPosition: i, results: position(v) }));
@@ -855,23 +855,33 @@ it.skip('known wrong result: #2491 the unchanged moving position and envelope su
   expect(whatIf.reference?.delta).toBe(8);
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a missing member cannot supply a whole-model peak in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 a missing member cannot supply a whole-model peak in %s', mode => {
   uiStore.analysisMode = mode;
-  const r = solve();
-  const partial = { ...r, elementForces: [] };
-  if (mode === '2d') resultsStore.setResults(partial);
-  else resultsStore.setResults3D({ reactions: [], displacements: [], elementForces: [] });
-  whatIf.open();
-  for (const k of ['moment','shear','axial'] as const) expect.soft(whatIf.reference?.[k]).toBeNaN();
+  const force = { elementId: m1, length: 4, nStart: 3, nEnd: 3, vStart: 0, vEnd: 0, mStart: 0, mEnd: 0,
+    vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, myStart: 0, myEnd: 0, mzStart: 0, mzEnd: 0, tStart: 0, tEnd: 0 };
+  for (const complete of [false, true]) {
+    const elementForces = complete ? [force, { ...force, elementId: m2 }] : [force];
+    const result = { displacements: [], reactions: [], elementForces };
+    if (mode === '2d') resultsStore.setResults(result as never);
+    else resultsStore.setResults3D(result as never);
+    whatIf.open();
+    for (const k of ['moment','shear','axial'] as const) {
+      if (complete) expect(whatIf.reference?.[k]).toBe(k === 'axial' ? 3 : 0);
+      else expect.soft(whatIf.reference?.[k]).toBeNaN();
+    }
+    whatIf.abandon();
+  }
 });
 
-it.skip('known wrong result: #2491 renders the node editor for a large mesh', async () => {
-  const { default: Nodes } = await import('../../../components/whatif/WhatIfNodes.svelte');
+it('known wrong result: #2491 renders the node editor for a large mesh', async () => {
+  const { default: Nodes, nodeEditorReach } = await import('../../../components/whatif/WhatIfNodes.svelte');
   whatIf.open();
   const snap = whatIf.baseline!;
   const nodes: typeof snap.nodes = Array.from({ length: 150000 }, (_, i) => [i + 1, { id: i + 1, x: i, y: 0, z: 0 }]);
   const get = vi.spyOn(whatIf, 'baseline', 'get').mockReturnValue({ ...snap, nodes });
   try {
+    expect(nodeEditorReach(nodes.map(([, n]) => n))).toBe((nodes.length - 1) / 2);
+    expect(nodeEditorReach([])).toBe(1);
     uiStore.selectNode(n1);
     expect(render(Nodes).body).toContain('data-testid="whatif-node-' + n1 + '"');
   } finally { get.mockRestore(); }

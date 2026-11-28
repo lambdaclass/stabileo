@@ -4760,10 +4760,11 @@ function createModelStore() {
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
       const first = json.materials.find(m => m.id === seed.id && m.name === seed.name && m.e === seed.e);
-      const useDefault = first && (options.defaults || !fixture) && Object.entries(first).every(([key, value]) => seed[key as keyof Material] === value);
-      const authored = first && !useDefault && typeof first.nu === 'number' && typeof first.rho === 'number'
-        ? { ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
-      const opts = { ...options, firstMaterialInstalled: !!(useDefault || authored) };
+      const bundledSteel = first && !fixture && !options.defaults && Object.entries(first).every(([key, value]) => defaultMaterial[key as keyof Material] === value);
+      const steelFields = bundledSteel ? { userDefined: defaultMaterial.userDefined, fy: defaultMaterial.fy, fu: defaultMaterial.fu } : {};
+      const authored = first && typeof first.nu === 'number' && typeof first.rho === 'number'
+        ? { ...steelFields, ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
+      const opts = { ...options, firstMaterialInstalled: !!authored };
       this.batch(() => {
         this.clear();
         if (opts.defaults) {

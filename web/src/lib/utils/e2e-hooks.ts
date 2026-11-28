@@ -711,7 +711,7 @@ export function installE2EHooks(): void {
     },
     freshMaxMoment: () => {
       const r = modelStore.solve(uiStore.includeSelfWeight, uiStore.drawPlane2D);
-      return r && typeof r !== 'string' ? response2D(r).moment : null;
+      return r && typeof r !== 'string' ? response2D(r, [...modelStore.elements.keys()]).moment : null;
     },
     verticalReaction3D: () => resultsStore.results3D?.reactions.reduce((sum, reaction) => sum + reaction.fz, 0) ?? null,
     verticalReaction2D: () => resultsStore.results?.reactions.reduce((sum, reaction) => sum + reaction.rz, 0) ?? null,

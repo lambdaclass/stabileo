@@ -7804,7 +7804,7 @@ const fr: Translations = {
   'materials.aggregate': 'Dimension nominale maximale des gros granulats (mm)',
   'materials.aggregateShort': 'd_agg (mm)',
   'materials.alpha': 'Coefficient de dilatation thermique',
-  'materials.workbookAlphaInvalid': "Coefficient dans le classeur (1/°C): |α| < 0.001 1/°C",
+  'materials.workbookAlphaInvalid': "Coefficient dans le classeur (1/°C): |α| < 0,001 1/°C",
   'whatif.nodeTag': "Nœud {id}",
   'whatif.memberTag': "Barre {id}",
   'whatif.thermalTerm': "{symbol} = {value}",

@@ -12,6 +12,10 @@
   let { showsPrimary = true, showsSecondary = false, inBar = false }: { showsPrimary?: boolean; showsSecondary?: boolean; inBar?: boolean } = $props();
   const is3D = $derived(uiStore.is3DWorkspace);
   const sets = $derived(is3D ? resultsStore.displaySets3D : resultsStore.displaySets2D);
+  function caseLabel(id: number) {
+    const lc = modelStore.loadCases.find(c => c.id === id);
+    return lc ? caseNameShown(lc) : resultCaseName(id, [], t('svc.settlementCase'), `${t('results.caseFallback')} `);
+  }
   const caseKeys = $derived([...sets.cases.keys()]);
   const comboKeys = $derived([...sets.combos.keys()]);
   const hasEnvelope = $derived(is3D ? resultsStore.fullEnvelope3D !== null : resultsStore.fullEnvelope !== null);
@@ -54,7 +58,7 @@
       }}>
       <option value="single">{t('results.simpleLoads')}</option>
       {#each caseKeys as caseId}
-        <option value={`case_${caseId}`}>{resultCaseName(caseId, modelStore.model.loadCases, t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
+        <option value={`case_${caseId}`}>{caseLabel(caseId)}</option>
       {/each}
       {#each comboKeys as comboId}
         {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}
@@ -84,8 +88,7 @@
           else resultsStore.setOverlay(resultsStore.fullEnvelope?.maxAbsResults ?? null, t('results.envelope'));
         } else if (val.startsWith('case_')) {
           const id = Number(val.replace('case_', ''));
-          const lc = modelStore.model.loadCases.find(c => c.id === id);
-          const label = (lc ? caseNameShown(lc) : undefined) ?? `${t('results.caseFallback')} ${id}`;
+          const label = caseLabel(id);
           if (is3D) {
             const r3d = resultsStore.displaySets3D.cases.get(id);
             if (r3d) resultsStore.setOverlay3D(r3d, label);
@@ -109,7 +112,7 @@
         <option value="none">{t('results.noComparison')}</option>
         <option value="single">{t('results.simpleLoads')}</option>
         {#each caseKeys as caseId}
-          <option value={`case_${caseId}`}>{resultCaseName(caseId, modelStore.model.loadCases, t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
+          <option value={`case_${caseId}`}>{caseLabel(caseId)}</option>
         {/each}
         {#each comboKeys as comboId}
           {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}

@@ -94,7 +94,7 @@ const ja: Translations = {
   'matEdit.fy': "降伏応力",
   'matEdit.alpha': "熱膨張",
   'matEdit.extra': "降伏と熱膨張",
-  'matEdit.fyHelp': "塑性解析と断面応力の計算に使用します。",
+  'matEdit.fyHelp': "塑性解析と、断面応力を降伏強度と比較するため（σ/fy）に使用します。",
   'matEdit.save': "保存",
   'matEdit.delete': "材料を削除",
   'matEdit.invent': "独自の材料を定義",

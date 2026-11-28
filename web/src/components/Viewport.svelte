@@ -830,7 +830,7 @@
     if (loadsVisible) {
     // A load is hidden with the node or member it stands on.
     // A reaction figure must carry the same applied loads as its selected result.
-    const figureLoads = reactionsNow() && resNow()
+    const figureLoads = (reactionsNow() || (!exportFrame && diagramActive && resultsStore.screen.scopedPlaneDiagram)) && resNow()
       ? (exportFrame ? displayedLoads2D() : resultsStore.screen.reactionLoads2D)
       : paintedModel.loads;
     const shownLoads = viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;

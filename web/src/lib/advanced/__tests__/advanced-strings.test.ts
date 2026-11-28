@@ -26,6 +26,9 @@ function surfaceKeys(): string[] {
   for (const f of SURFACE.flatMap((r) => files(r))) {
     const s = readFileSync(f, 'utf8');
     for (const m of s.matchAll(/\b(?:t|tp|tx|tAt)\(\s*['"]([a-zA-Z][\w-]*(?:\.[\w-]+)+)['"]/g)) keys.add(m[1]);
+    if (f.endsWith('WhatIfSupports.svelte')) {
+      for (const m of s.matchAll(/\bk:\s*'([^']+)'/g)) keys.add(m[1]);
+    }
     for (const m of s.matchAll(/(?:titleKey|helpKey|labelKey|textKey)\s*:\s*['"]([a-zA-Z][\w-]*(?:\.[\w-]+)+)['"]/g)) keys.add(m[1]);
   }
   for (const f of ADV_FUNCTIONS) keys.add(`advCat.fn.${f.id}.desc`);

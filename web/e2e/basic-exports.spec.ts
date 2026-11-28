@@ -33,7 +33,7 @@ function sheets(path: string): Record<string, string> {
 }
 
 test.describe('Básico exports', () => {
-  for (const space of [false, true]) test.skip(`@slow known wrong result: #2491 a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
+  for (const space of [false, true]) test(`@slow known wrong result: #2491 a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
     test.setTimeout(120_000);
     await openProject(page);
     await page.evaluate(() => window.__stabileoActions.loadModelData({

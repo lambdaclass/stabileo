@@ -132,6 +132,11 @@ export function envelopeMembers(
   ];
 }
 
+export function completeEnvelopeSelection(available: { cases: ReadonlyMap<number, unknown>; combos: ReadonlyMap<number, unknown> }, env: Pick<NamedEnvelope, 'comboIds' | 'caseIds'>): boolean {
+  const cases = env.caseIds ?? [];
+  return env.comboIds.length + cases.length > 0 && env.comboIds.every(id => available.combos.has(id)) && cases.every(id => available.cases.has(id));
+}
+
 /**
  * The envelope of a set of combinations (and, with `perCase`, load cases), or null when none of them
  * solved. An SRSS or ABS combination named among them is left out (`isMagnitudeCombination`).

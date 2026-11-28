@@ -94,7 +94,7 @@ const ko: Translations = {
   'matEdit.fy': "항복 응력",
   'matEdit.alpha': "열팽창",
   'matEdit.extra': "항복 및 열팽창",
-  'matEdit.fyHelp': "소성 해석과 단면 응력 계산에 사용합니다.",
+  'matEdit.fyHelp': "소성 해석과 단면 응력을 항복 강도와 비교하는 데 사용합니다(σ/fy).",
   'matEdit.save': "저장",
   'matEdit.delete': "재료 삭제",
   'matEdit.invent': "사용자 재료 정의",

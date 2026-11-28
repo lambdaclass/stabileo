@@ -16,7 +16,7 @@
   import { i18n, t } from '../lib/i18n';
   import { fmtQ, toQ, unitQ } from '../lib/store/display-units.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../lib/geometry/coordinate-system';
-  import { RESPONSE_QUANTITY, percentChange, response2D, response3D, type Response, type ResponseKey } from '../lib/whatif/response';
+  import { RESPONSE_QUANTITY, percentChange, type Response, type ResponseKey } from '../lib/whatif/response';
   import WhatIfLoads from './whatif/WhatIfLoads.svelte';
   import WhatIfMembers from './whatif/WhatIfMembers.svelte';
   import WhatIfSupports from './whatif/WhatIfSupports.svelte';
@@ -59,16 +59,8 @@
    * The answer next to the question. The numbers keep their last value between solves, like the
    * picture; the first results of the unchanged model are what each change is measured against.
    */
-  const live = $derived<Response | null>(is3D
-    ? (resultsStore.results3D ? response3D(resultsStore.results3D) : null)
-    : (resultsStore.results ? response2D(resultsStore.results) : null));
-  const shown = $derived.by(() => {
-    if (uiStore.liveCalcError) return null;
-    if (live) return live;
-    if (!resultsStore.screen.held) return null;
-    const { results, results3D } = resultsStore.screen;
-    return is3D ? (results3D && response3D(results3D)) : (results && response2D(results));
-  });
+  const shown = $derived(uiStore.liveCalcError ? null : whatIf.screenResponse());
+  const live = $derived(resultsStore.screen.held ? null : shown);
   onMount(() => { void whatIf.startReferenceSolve(); });
   $effect(() => { if (live) whatIf.captureReference(); });
   const boundKey = (k: ResponseKey, response: Response | null) => response?.componentEnvelopeBound && (k === 'moment' || k === 'shear') ? 'whatif.resp.' + k + 'Bound' : null;

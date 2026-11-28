@@ -12,6 +12,7 @@ export interface ScreenView {
   envelope3D: FullEnvelope3D | null;
   showReactions: boolean;
   reactionLoads2D: Load[];
+  scopedPlaneDiagram: boolean;
 }
 
 export interface ScreenModel {
@@ -39,6 +40,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
   };
 
   const view = {
+    get scopedPlaneDiagram() { return held()?.scopedPlaneDiagram ?? live.scopedPlaneDiagram; },
     get reactionLoads2D() { return held()?.reactionLoads2D ?? live.reactionLoads2D; },
     get model() { return held()?.model; },
     get held() { return held() !== null; },

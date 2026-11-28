@@ -14,7 +14,7 @@
   const entry = $derived(new Map(whatIf.baseline?.elements ?? []));
   const members = $derived([...entry.keys()].sort((a, b) => a - b));
   let picked = $state<number | null>(null);
-  const member = $derived(picked ?? along?.elementId);
+  const member = $derived(along?.elementId ?? picked ?? undefined);
   const value = $derived(along ? 'm:' + along.elementId : 'n:' + nodeId);
   function pick(select: HTMLSelectElement) {
     const kind = select.value[0];

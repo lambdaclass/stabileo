@@ -12,7 +12,7 @@
    */
   import { modelStore, resultsStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
-  import { envelopeOver, designComboIds, isMagnitudeCombination, scopeEdits, type NamedEnvelope, type EnvelopePurpose, type ResultScopes } from '../../lib/engine/result-scopes';
+  import { completeEnvelopeSelection, envelopeOver, designComboIds, isMagnitudeCombination, scopeEdits, type NamedEnvelope, type EnvelopePurpose, type ResultScopes } from '../../lib/engine/result-scopes';
 
   const PURPOSES: EnvelopePurpose[] = ['strength', 'service', 'other'];
 
@@ -28,9 +28,7 @@
   let editing = $state<number | null>(null);
   const available = $derived(resultsStore.displaySets3D);
   function canShow(env: NamedEnvelope) {
-    const caseIds = env.caseIds ?? [];
-    return env.comboIds.length + caseIds.length > 0 && env.comboIds.every(id => available.combos.has(id))
-      && caseIds.every(id => available.cases.has(id));
+    return completeEnvelopeSelection(available, env);
   }
 
   function write(next: ResultScopes) {
@@ -129,6 +127,7 @@
     {#if resultsStore.viewedEnvelopeName}
       <p class="rs-onscreen" data-testid="rs-onscreen">
         {tp('scopes.onScreen', { name: resultsStore.viewedEnvelopeName })}
+        {#if !resultsStore.fullEnvelope3D} · {t('pro.noResults')}{/if}
         <button class="pk-btn" onclick={backToActive}>{t('scopes.backToActive')}</button>
       </p>
     {/if}

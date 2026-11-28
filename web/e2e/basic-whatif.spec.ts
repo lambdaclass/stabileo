@@ -234,7 +234,7 @@ test('@slow two supports can use different stations on one member', async ({ pag
   expect(await positions()).toEqual([span / 2, span / 4]);
 });
 
-test.skip('@slow known wrong result: #2491 a plane truss has no bending end-condition selector', async ({ page }) => {
+test('@slow known wrong result: #2491 a plane truss has no bending end-condition selector', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions);
   await page.evaluate(() => window.__stabileoActions.loadExample('howe-truss'));
@@ -246,7 +246,7 @@ test.skip('@slow known wrong result: #2491 a plane truss has no bending end-cond
   await expect(member.locator('[data-testid^=whatif-end-]')).toHaveCount(0);
 });
 
-test.skip('@slow known wrong result: #2491 a refused cross-member midpoint keeps the accepted support slider', async ({ page }) => {
+test('@slow known wrong result: #2491 a refused cross-member midpoint keeps the accepted support slider', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions);
   await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));

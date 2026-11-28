@@ -1,0 +1,35 @@
+{
+  "id": "fixture-material-thermal-default",
+  "date": "2026-11-28",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "heatedFirstMaterialWithCoefficient"
+    ]
+  },
+  "title": {
+    "en": "Preserve the fixture material's thermal coefficient",
+    "es": "Conservar la dilatación térmica del material del ejemplo",
+    "pt": "Preservar o coeficiente térmico do material do exemplo",
+    "de": "Wärmeausdehnungskoeffizienten des Beispielmaterials beibehalten",
+    "fr": "Préserver le coefficient de dilatation du matériau de l’exemple",
+    "tr": "Örnek malzemenin ısıl genleşme katsayısını koru",
+    "zh": "保留示例材料的热膨胀系数"
+  },
+  "explanation": {
+    "en": "When replaying a fixture, an expansion coefficient on the default material could replace an omitted coefficient on the first material. Compare that material with the source fixture before using its thermal results.",
+    "es": "Al cargar un modelo de referencia, el coeficiente del material predeterminado podía sustituir un coeficiente omitido en el primer material. Compará ese material con el modelo de origen antes de usar los resultados térmicos.",
+    "pt": "Ao carregar um exemplo, o coeficiente do material padrão podia substituir um coeficiente omitido no primeiro material. Compare esse material com o exemplo original antes de usar os resultados térmicos.",
+    "de": "Beim Laden eines Beispiels konnte der Koeffizient des Standardmaterials einen fehlenden Wert beim ersten Material ersetzen. Vergleichen Sie dieses Material mit dem ursprünglichen Beispiel, bevor Sie die thermischen Ergebnisse verwenden.",
+    "fr": "Au chargement d’un exemple, le coefficient du matériau par défaut pouvait remplacer une valeur omise pour le premier matériau. Comparez ce matériau à celui de l’exemple d’origine avant d’utiliser les résultats thermiques.",
+    "tr": "Bir örnek yüklenirken ilk malzemede belirtilmeyen katsayının yerine varsayılan malzemenin katsayısı kullanılabiliyordu. Isıl sonuçları kullanmadan önce bu malzemeyi özgün örnekle karşılaştırın.",
+    "zh": "重新载入示例时，如果第一种材料未指定热膨胀系数，程序可能会采用默认材料的系数。使用温度荷载结果前，请将该材料与原始示例进行核对。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-fixture-material-thermal-default.md",
+    "heading": "Preserve the fixture material's thermal coefficient"
+  }
+}

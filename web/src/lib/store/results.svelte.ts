@@ -1,6 +1,7 @@
 import { displayedLoads2D } from './displayed-loads-2d';
 import type { Load } from './model.svelte';
-import type { NamedEnvelope } from '../engine/result-scopes';
+import { sumCombinationFactors } from '../engine/wasm-solver';
+import { completeEnvelopeSelection, envelopeOver, type NamedEnvelope } from '../engine/result-scopes';
 import { uiStore } from './ui.svelte';
 import { timeHistoryView } from './time-history-view.svelte';
 // Results store
@@ -93,6 +94,8 @@ const FUNCTION_DIAGRAMS: readonly DiagramType[] = ['modeShape', 'bucklingMode', 
 const STATIC_DIAGRAMS_2D: readonly DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
 const STATIC_DIAGRAMS_3D: readonly DiagramType[] = ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap'];
 
+type EnvelopeSelection = Pick<NamedEnvelope, 'name' | 'id' | 'comboIds' | 'caseIds'>;
+
 /**
  * The view an advanced function replaced when it opened.
  *
@@ -149,7 +152,7 @@ function createResultsStore() {
    */
   let _signOf: SignOf = () => 1;
   const drawn = (r: AnalysisResults): AnalysisResults => resultsToDrawnAxes(r, _signOf);
-  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean } | null = null;
+  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean; named?: EnvelopeSelection } | null = null;
   /** What an open advanced function replaced; see `HeldView`. Null when none is open. */
   let _held: HeldView | null = null;
   let deformedScale = $state<number>(1); // Scale factor for deformed shape (applied directly to displacements)
@@ -287,8 +290,9 @@ function createResultsStore() {
     if (!result || knownIssueResultDisposition(result).refused) return null;
     if (!anyRefused(cases)) return result;
     const definition = definitions.find(combo => combo.id === id);
-    const sources = definition?.factors.filter(f => f.factor !== 0);
-    if (!sources?.length) return null;
+    if (!definition?.factors.length) return null;
+    const terms = definition.method && definition.method !== 'linear' ? definition.factors : sumCombinationFactors(definition.factors);
+    const sources = terms.filter(f => f.factor !== 0);
     if (mayUseSettlementCase(result) && knownIssueResultDisposition(cases.get(SETTLEMENT_CASE_ID)).refused) return null;
     return sources.some(f => knownIssueResultDisposition(cases.get(f.caseId)).refused) ? null : result;
   }
@@ -357,16 +361,17 @@ function createResultsStore() {
   function screenEnvelope3D(): FullEnvelope3D | null {
     const named = liveViewedEnvelope3D();
     if (named) {
-      const valid = viewedEnvelope3D?.check?.valid(perCase3D, perCombo3D);
-      if (!envelopeRefused(named.maxAbsResults3D, valid, combosRefused3D)) return named;
+      if (!named.env) return null;
+      const valid = named.check?.valid(perCase3D, perCombo3D);
+      if (!envelopeRefused(named.env.maxAbsResults3D, valid, combosRefused3D)) return named.env;
       return null;
     }
     return comboRefused3D() ? null : envelope3D;
   }
-  const liveViewedEnvelope3D = () => viewedEnvelope3D && envelope3D && viewedEnvelope3D.over === envelope3D ? viewedEnvelope3D.env : null;
+  const liveViewedEnvelope3D = () => viewedEnvelope3D && viewedEnvelope3D.over === perCombo3D && viewedEnvelope3D.base === envelope3D ? viewedEnvelope3D : null;
   /** A named envelope on screen in place of the active one, valid only over the solve it was
    *  built from (`over`): any republish or clear makes it lapse without being reset. */
-  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D; name: string; key: string; over: FullEnvelope3D; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
+  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D | null; name: string; key: string; definition?: EnvelopeSelection; over: typeof perCombo3D; base: FullEnvelope3D | null; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
 
   // Governing-case provenance (which combo governs each element per force component)
   let governing2D = $state<Map<number, GoverningPerElement>>(new Map());
@@ -506,7 +511,7 @@ function createResultsStore() {
 
   function screenValidity(): () => boolean {
     if (activeView !== 'envelope') return () => true;
-    const named = liveViewedEnvelope3D() && viewedEnvelope3D;
+    const named = liveViewedEnvelope3D();
     const cases = perCase3D, combos = perCombo3D;
     const base = uiStore.is3DWorkspace ? baseCheck3D() : baseCheck2D();
     if (named?.check) {
@@ -522,6 +527,7 @@ function createResultsStore() {
     get results() { return api.results; },
     get results3D() { return api.results3D; },
     get diagram(): DiagramType { return api.diagramType; },
+    get scopedPlaneDiagram() { return !advancedOpen() && (activeView !== 'single' || activeCaseId !== null); },
     get reactionLoads2D(): Load[] { return api.results ? displayedLoads2D(api.results) : []; },
     get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
     get envelope2D() { return api.isEnvelopeActive ? api.fullEnvelope : movingLoadShowEnvelope ? api.movingLoadEnvelope?.fullEnvelope ?? null : null; },
@@ -1136,13 +1142,14 @@ function createResultsStore() {
 
     clear(opts: { keepScreen?: boolean } = {}) {
       if (opts.keepScreen) screen.keep(); else screen.release();
-      if (results || results3D) {
+      if (results || results3D || (activeView === 'envelope' && liveViewedEnvelope3D())) {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
           diagram: shown !== 'none' ? shown : _lastDiagramType,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
+          named: liveViewedEnvelope3D()?.definition,
           reactions: _held ? _held.showReactions : showReactions,
         };
       }
@@ -1234,7 +1241,13 @@ function createResultsStore() {
       if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       const cases = is3D ? perCase3D : perCase;
       const combos = is3D ? perCombo3D : perCombo;
-      if (v.view === 'envelope' && (is3D ? envelope3D : envelope)) {
+      if (v.view === 'envelope' && is3D && v.named) {
+        const available = this.displaySets3D;
+        const selected = completeEnvelopeSelection(available, v.named)
+          ? envelopeOver(available.combos, v.named.comboIds, available.cases, v.named.caseIds) : null;
+        this.viewEnvelope3D(selected, v.named.name, v.named);
+        this.activeView = 'envelope';
+      } else if (v.view === 'envelope' && (is3D ? envelope3D : envelope)) {
         this.activeView = 'envelope';
       } else if (v.view === 'combo' && v.comboId !== null && combos.has(v.comboId)) {
         activeComboId = v.comboId;
@@ -1335,16 +1348,20 @@ function createResultsStore() {
       return screenEnvelope3D();
     },
     get viewedEnvelopeName(): string | null {
-      return liveViewedEnvelope3D() ? viewedEnvelope3D!.name : null;
+      return liveViewedEnvelope3D()?.name ?? null;
     },
     /** Show a named envelope (built over the current solve) in place of the active one, or go back (`null`). */
     get viewedEnvelopeKey(): string | null {
-      return liveViewedEnvelope3D() ? viewedEnvelope3D!.key : null;
+      return liveViewedEnvelope3D()?.key ?? null;
     },
     viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Pick<NamedEnvelope, 'id' | 'comboIds' | 'caseIds'>) {
       if (env && envelope3D) screen.derivedFrom(env.maxAbsResults3D, envelope3D.maxAbsResults3D);
       const key = JSON.stringify([name, definition?.id, definition?.comboIds, definition?.caseIds ?? []]);
-      viewedEnvelope3D = env && envelope3D ? { env: freezeResult(env), name, key, over: envelope3D, check: envelopeCheck(env, perCase3D, perCombo3D) } : null;
+      viewedEnvelope3D = definition || (env && envelope3D) ? {
+        env: env && freezeResult(env), name, key, over: perCombo3D, base: envelope3D,
+        definition: definition && { name, id: definition.id, comboIds: [...definition.comboIds], caseIds: [...(definition.caseIds ?? [])] },
+        check: envelopeCheck(env, perCase3D, perCombo3D),
+      } : null;
       if (activeView === 'envelope') results3D = staticResults3D();
     },
 
@@ -1500,7 +1517,8 @@ function createResultsStore() {
       return knownIssueResultDisposition([singleResults, results, [...perCase.values()], [...perCombo.values()], envelope?.maxAbsResults, baseCheck2D()?.sources, overlayResults, pdeltaResult, modalResult, bucklingResult, plasticResult, spectralResult, movingLoadEnvelope, influenceLine]);
     },
     get knownIssues3D() {
-      return knownIssueResultDisposition([singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, baseCheck3D()?.sources, liveViewedEnvelope3D()?.maxAbsResults3D, liveViewedEnvelope3D() && viewedEnvelope3D?.check?.sources, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics]);
+      const named = activeView === 'envelope' ? liveViewedEnvelope3D() : null;
+      return knownIssueResultDisposition([singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, baseCheck3D()?.sources, named?.env?.maxAbsResults3D, named?.check?.sources, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics]);
     },
 
     get maxDisplacement(): number {

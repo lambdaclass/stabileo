@@ -45,7 +45,7 @@ it('requires complete ordered signed curves for an envelope member', () => {
   expect(bad(3, 2)).toBeNull();
 });
 
-it.skip.each(['moving', 'combination'])('known wrong result: #2491 the %s envelope axial summary matches the painted curves', source => {
+it.each(['moving', 'combination'])('known wrong result: #2491 the %s envelope axial summary matches the painted curves', source => {
   modelStore.clear();
   uiStore.analysisMode = '2d';
   const id = modelStore.addElement(modelStore.addNode(0,0), modelStore.addNode(1,0));

@@ -1,3 +1,18 @@
+<script module lang="ts">
+  export function nodeEditorReach(nodes: Iterable<{ x: number; y: number; z?: number }>): number {
+    const min = { x: Infinity, y: Infinity, z: Infinity };
+    const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+    for (const node of nodes) {
+      for (const axis of ['x', 'y', 'z'] as const) {
+        const value = node[axis] ?? 0;
+        min[axis] = Math.min(min[axis], value);
+        max[axis] = Math.max(max[axis], value);
+      }
+    }
+    return Math.max(1, (max.x - min.x) / 2, (max.y - min.y) / 2, (max.z - min.z) / 2);
+  }
+</script>
+
 <script lang="ts">
   import { untrack } from 'svelte';
   /**
@@ -21,11 +36,7 @@
   const listed = $derived(base.length <= MANY ? base : base.filter((n) => selected.has(n.id) || moved(n.id)));
 
   /* Half the model's size each way, and at least a metre, so a small frame still has room to move. */
-  const reach = $derived.by(() => {
-    if (!base.length) return 1;
-    const span = (k: 'x' | 'y' | 'z') => Math.max(...base.map((n) => n[k] ?? 0)) - Math.min(...base.map((n) => n[k] ?? 0));
-    return Math.max(1, 0.5 * Math.max(span('x'), span('y'), span('z')));
-  });
+  const reach = $derived(nodeEditorReach(base));
   const length = (v: number) => `${v > 0 ? '+' : ''}${fmtQ(v, 'length')} ${unitQ('length')}`;
 
   let expanded = $state<Set<number>>(new Set());

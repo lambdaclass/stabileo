@@ -18,7 +18,11 @@ function materials(page: Page): Promise<Mat[]> {
 
 async function displacements(page: Page) {
   await page.evaluate(() => window.__stabileoActions.solve());
-  return page.evaluate(() => window.__stabileo.nodeIds().map((id) => ({ id, ...window.__stabileo.nodeDisplacement(id)! })));
+  return page.evaluate(() => window.__stabileo.nodeIds().map(id => {
+    const displacement = window.__stabileo.nodeDisplacement(id);
+    if (!displacement) throw Error(`Missing displacement for node ${id}`);
+    return { id, ...displacement };
+  }));
 }
 
 test.describe('@smoke materials typed by hand in Basic', () => {

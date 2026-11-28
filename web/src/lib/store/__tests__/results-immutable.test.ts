@@ -695,7 +695,7 @@ it.each(['2d','3d'] as const)('known wrong result: #2491 a held envelope retires
   expect(resultsStore.screen.results ?? resultsStore.screen.results3D).toBeNull();
 });
 
-it.skip.each([true, false])('known wrong result: #2491 restores the named envelope after editing with contributor available=%s', async available => {
+it.each([true, false])('known wrong result: #2491 restores the named envelope after editing with contributor available=%s', async available => {
   const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   uiStore.analysisMode = '3d';
@@ -716,7 +716,7 @@ it.skip.each([true, false])('known wrong result: #2491 restores the named envelo
   expect(resultsStore.results3D?.displacements[0].ux).toBe(available ? 7 : undefined);
 });
 
-it.skip('known wrong result: #2491 switching from a refused named envelope shows a healthy case diagram', async () => {
+it('known wrong result: #2491 switching from a refused named envelope shows a healthy case diagram', async () => {
   const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   uiStore.analysisMode = '3d';
@@ -732,7 +732,7 @@ it.skip('known wrong result: #2491 switching from a refused named envelope shows
   expect(resultsStore.screen.diagram).toBe('axial');
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 canceled wind cannot withhold dead load in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 canceled wind cannot withhold dead load in %s', mode => {
   uiStore.analysisMode = mode;
   const id = modelStore.addCombination('D + W - W', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }]);
   const publish = mode === '2d' ? resultsStore.setCombinationResults : resultsStore.setCombinationResults3D;
