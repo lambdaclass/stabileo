@@ -195,3 +195,52 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
   }).toBe(false);
   expect(await moment()).toBe(90);
 });
+
+test.skip('@slow known wrong result: #1927 — both envelope branches are labelled on hover and click', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.evaluate(() => window.__stabileoActions.loadModelData({
+    name: 'Opposite tip loads',
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5 }],
+    sections: [{ id: 1, name: 'Beam', a: 0.01, iy: 0.0001, iz: 0.0001, j: 0.00001 }],
+    nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
+    loads: [-10, 5].map((fz, i) => ({ type: 'nodal', data: { id: i + 1, nodeId: 2, fx: 0, fz, my: 0, caseId: i + 1 } })),
+    plates: [], quads: [], constraints: [],
+    loadCases: [{ id: 1, name: 'Down', type: 'D' }, { id: 2, name: 'Up', type: 'L' }],
+    combinations: [1, 2].map(id => ({ id, name: 'Unit ' + id, factors: [{ caseId: id, factor: 1 }] })),
+  }));
+  await page.getByTestId('rb-cmd-load').click();
+  await page.locator('.combos-fold > summary').click();
+  await page.getByTestId('load-cases-toggle').check();
+  await page.getByTestId('selfweight-toggle').uncheck();
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
+  const labels = await page.evaluateHandle(() => {
+    const values = new Set<string>();
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      if (args[0].startsWith('M ')) values.add(args[0]);
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const midpoint = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  });
+  const check = async () => {
+    await expect.poll(() => labels.evaluate(values => [...values].flatMap(label => {
+      const match = /^M (Min|Max) = ([-\d.,]+) kN·m$/.exec(label);
+      return match ? [[match[1], Number(match[2]!.replace(',', '.'))]] : [];
+    }).sort())).toEqual([['Max', 5 * 2], ['Min', -10 * 2]]);
+  };
+  await page.mouse.move(midpoint.x, midpoint.y);
+  await check();
+  await page.mouse.click(midpoint.x, midpoint.y);
+  await page.mouse.move(midpoint.x, midpoint.y - 40);
+  await labels.evaluate(values => values.clear());
+  await page.mouse.move(midpoint.x + 3, midpoint.y - 41);
+  await check();
+});
