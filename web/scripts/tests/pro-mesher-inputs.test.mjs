@@ -395,3 +395,43 @@ mount(Chooser, {target: document.body, props: {family: window.currentFamily(), o
     assert.deepEqual(await page.evaluate(() => [window.currentFamily(), ...window.changes]), ['us', false, true]);
   });
 });
+
+test('unresolved floor occupancy prevents load generation until the operator chooses a uniform pressure', { skip: 'known wrong result: #2670' }, async t => {
+  for (const mode of ['production', 'test']) {
+    await t.test(mode, async t => {
+      const server = await createServer({ root, mode, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+      t.after(() => server.close());
+      await server.listen();
+      const browser = await chromium.launch();
+      t.after(() => browser.close());
+      for (const key of ['saved-unknown', 'balcon_otros']) {
+        await t.test(key, async () => {
+          const page = await browser.newPage();
+          try {
+            const url = new URL('/scripts/tests/fixtures/floor-occupancy.html', server.resolvedUrls.local[0]);
+            url.searchParams.set('key', key);
+            await page.goto(url.href);
+            await page.getByTestId('al-preview-btn').click();
+            const apply = page.getByTestId('al-apply');
+            await expect(page.getByTestId('al-blocked')).toBeVisible();
+            await expect(apply).toBeDisabled();
+            await apply.evaluate(button => button.click());
+            assert.deepEqual(await page.evaluate(() => window.floorLoads()), { total: 0, live: [] });
+            await page.getByTestId('al-back').click();
+            await page.getByTestId('al-nav-live').click();
+            await page.getByTestId('al-occupancy').selectOption('vivienda');
+            await page.getByTestId('al-preview-btn').click();
+            await expect(apply).toBeEnabled();
+            await apply.click();
+            const { live } = await page.evaluate(() => window.floorLoads());
+            assert.ok(live.length > 0 && live.every(l => l.beam));
+            const resultant = live.reduce((sum, l) => sum + (l.start + l.end) * (l.b - l.a) / 2, 0);
+            assert.equal(resultant, -24);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    });
+  }
+});
