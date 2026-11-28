@@ -30,7 +30,7 @@ mount(Panel, {target: document.body});
 `;
 
 
-test.skip('known wrong result: #2670 the foundation form assigns the tributary soil stiffness to every remeshed node', async () => {
+test('known wrong result: #2670 the foundation form assigns the tributary soil stiffness to every remeshed node', async () => {
   const modulus = 64;
   const checkMesh = (supports, step) => {
     const stations = Array.from({ length: 2 / step + 1 }, (_, index) => index * step);
