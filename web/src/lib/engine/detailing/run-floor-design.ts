@@ -624,6 +624,7 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
       });
     }
 
+    const openings = input.wallOpenings?.(ids);
     const design = designWall({
       wallId,
       length, height,
@@ -637,11 +638,10 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
       muOutOfPlane: Math.max(0, ...bottom.map((g) => Math.abs(g.stress.my))),
       muOutOfPlaneHorizontal: Math.max(0, ...group.map((g) => Math.abs(g.stress.mx))),
       ...(input.wallReinforcement?.(wallId) ? { provided: input.wallReinforcement(wallId)! } : {}),
-      openingCount: input.wallOpenings?.(ids).length ?? 0,
+      ...(openings?.length ? { openings: openings.map(({ offset: x, sill: y, width: w, height: h }) => ({ x, y, w, h })) } : {}),
       seismicRequired: input.seismicRequired,
     });
     walls.push(design);
-    wallGeometry[wallId] = { wallId, start: { x: start.x, y: start.y, z: baseZ }, end: { x: end.x, y: end.y, z: baseZ }, height, thickness, cover: input.cover, elementIds: ids, ...(input.wallOpenings?.(ids).length ? { openings: [...input.wallOpenings(ids)] } : {}) };
     const key = levelKey(baseZ);
     const wallGeom: WallGeometry = {
       wallId,
@@ -649,8 +649,9 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
       end: { x: end.x, y: end.y, z: baseZ },
       height, thickness, cover: input.cover,
       elementIds: ids,
-      ...(input.wallOpenings?.(ids).length ? { openings: [...input.wallOpenings(ids)] } : {}),
+      ...(openings?.length ? { openings: [...openings] } : {}),
     };
+    wallGeometry[wallId] = wallGeom;
     const entry: WallEntry = {
       wallId, design, elementIds: ids,
       geometry: wallGeom,

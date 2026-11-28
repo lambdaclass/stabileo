@@ -98,7 +98,7 @@ describe('known wrong result: #2655 wall axial tension', () => {
     expect(designWall({ ...base, pu: -1, openingCount: 0 }).axialFlexure.ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 opening geometry governs proposed and provided wall checks', () => {
+  it('known wrong result: #2670 opening geometry governs proposed and provided wall checks', () => {
     const wall = floor(0).walls[0]!;
     const openings = [{ x: 1, y: 1, w: 1, h: 1 }];
     for (const provided of [undefined, wall.reinforcement]) {

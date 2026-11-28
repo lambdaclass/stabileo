@@ -101,7 +101,7 @@ export function designWall(input: WallDesignInput): WallDesignResult {
   const minVertical = Math.min(sMax, Math.floor((curtains * area / asVertPerM) / 0.025) * 0.025);
   const minHorizontal = Math.min(sMax, Math.floor((curtains * area / asHorPerM) / 0.025) * 0.025);
   const edition = input.edition === '2005' ? '2005' : '2025';
-  const openingCount = input.openingCount ?? input.openings?.length ?? 0;
+  const openingCount = input.openings?.length ?? input.openingCount ?? 0;
   if (input.pu < 0 && openingCount > 0) throw new EngineMessageError(msg('wall.tensionAtOpenings'));
   // The person's bars, or the design's: the distributed minimum, boundary bars where the in-plane
   // moment needs them, and the opening bars.
