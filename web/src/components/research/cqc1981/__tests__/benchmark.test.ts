@@ -112,3 +112,7 @@ it('known wrong result: #2613 — rejects addition of squared modal base shears 
 it('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
 });
+
+it.skip('known wrong result: #2613 — changing the damping unit invalidates the equations', () => {
+  expect(() => checkEquations(translations.it.equations.replace('5%', '5‰'))).toThrow();
+});

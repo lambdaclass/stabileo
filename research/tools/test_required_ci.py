@@ -288,6 +288,17 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
+    @unittest.skip("known wrong result: #2613")
+    def test_partitioned_base_without_pr_revision(self):
+        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        with tempfile.TemporaryDirectory() as scratch:
+            base_scripts = pathlib.Path(scratch, 'route-main/web/scripts')
+            base_scripts.mkdir(parents=True)
+            (base_scripts / 'check-research-route-size.mjs').write_text('version: 3, routes: measured')
+            result = subprocess.run(['bash', '-eu', '-c', step['run']], cwd=scratch,
+                                    env={**os.environ, 'METER_REV': 'missing', 'RUNNER_TEMP': scratch})
+            self.assertEqual(result.returncode, 0)
+
     def test_candidate_cannot_update_the_baseline(self):
         runner = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
         commands = [line for line in runner.splitlines() if 'node "$meter"' in line]

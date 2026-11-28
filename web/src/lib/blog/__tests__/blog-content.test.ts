@@ -797,3 +797,11 @@ it('The Dutch three-roller example distinguishes free coordinates from mechanism
 it('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
   expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: provide at most 4/3 of the required reinforcement.' })).toThrow();
 });
+
+it.skip('known wrong result: #2613 — the crossover exception uses the reinforcement required by analysis', () => {
+  const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required by analysis.';
+  checkCrossover({ k: 'p', t: good });
+  for (const wrong of [good.replace('31.1', '31.5'), good.replace('reinforcement required by analysis', 'minimum reinforcement')]) {
+    expect(() => checkCrossover({ k: 'p', t: wrong })).toThrow();
+  }
+});

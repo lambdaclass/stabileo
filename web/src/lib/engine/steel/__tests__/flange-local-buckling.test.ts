@@ -209,3 +209,14 @@ it.each(['C', 'U'])('known wrong result: #2595 — %s needs a verified minimum w
     }
   }
 });
+
+it.skip.each(['C', 'U'])('known wrong result: #2613 — %s reports missing minimum modulus independently of classification', shape => {
+  const section = { shape, b: 0.1, tf: 0.01, fy: 235 };
+  for (const minimumSy of [undefined, 0, -1, NaN, Infinity]) {
+    const report = f62Report({ ...section, minimumSy });
+    expect(report.state).toBe('classified');
+    expect(report.syM3).toBeNull();
+    expect(report.missingKeys).toContain('steel.f62.missing.minimumSy');
+  }
+  expect(f62Report({ ...section, minimumSy: 1e-5 }).missingKeys).toEqual([]);
+});

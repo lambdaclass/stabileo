@@ -301,3 +301,14 @@ describe('presets fill topology, never a dimension', () => {
     expect(presetConnection('singleAngle1Line')).toMatchObject({ diameterMm: 16, lines: 1, connected: 'legH' });
   });
 });
+
+it.skip.each([62.5, 500])('known wrong result: #2613 — fractional connection length and shear-lag cap at %s mm', lengthMm => {
+  const end: EndConnection = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm };
+  const angle = { ...L100, b: 0.06, h: 0.025, t: 0.01, a: 0.00075 };
+  const result = ok(endNetArea(angle, end));
+  const raw = 1 - 25 / lengthMm;
+  expect(result.messages.find(m => m.key === 'steel.tc.calc.u')?.params).toMatchObject({
+    xBar: 25, L: lengthMm, raw, U: Math.min(0.9, raw),
+  });
+  expect(result.steps.find(row => row.includes('(D.3.2)'))).toContain(`≈ ${raw.toFixed(3)}`);
+});

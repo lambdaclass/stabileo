@@ -95,3 +95,8 @@ function scientificNumbers(paragraph: string) {
 it('known wrong result: #2613 — reads the entire decimal-comma mantissa', () => {
   expect(scientificNumbers('1,2 × 10⁻⁸')).toEqual([1.2e-8]);
 });
+
+it.skip('known wrong result: #2613 — replacing a frequency with another shear check invalidates the inventory', () => {
+  const substituted = validation.checks.map(c => c.name === 'frequency 1' ? { ...c, name: 'CQC base shear' } : c);
+  expect(() => checkRoofInventory(translations.en.tolerance, substituted)).toThrow();
+});

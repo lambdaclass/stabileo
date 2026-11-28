@@ -81,3 +81,11 @@ it.each(['nl', 'it'])('uses %s only when that earlier release has translated not
   expect(existsSync(resolve(repo, `docs/releases/v0.4.0.${locale}.md`))).toBe(true);
   expect(releaseNotesUrl(locale, '0.5.0')).toMatch(/v0\.5\.0\.md$/);
 });
+
+it.skip.each(['it', 'nl'])('known wrong result: #2613 — release links follow the actual %s publications', locale => {
+  for (const version of ['0.2.0', '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.99', '1.0.0']) {
+    const translated = `v${version}.${locale}.md`;
+    const file = existsSync(resolve(repo, 'docs/releases', translated)) ? translated : `v${version}.md`;
+    expect(releaseNotesUrl(locale, version).split('/').at(-1)).toBe(file);
+  }
+});

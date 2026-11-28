@@ -124,3 +124,27 @@ for (const [form, action] of [
     assert.equal(measured.nl, Buffer.byteLength('"nl"'));
   });
 }
+
+test.skip('known wrong result: #2613 — separate startup calls to the same selector charge both dictionaries', t => {
+  const { write, run, baseline } = publicDictionaryFixture(t);
+  write('src/labels.js', 'export default {}');
+  write('src/select.js', "import { loaders } from 'virtual:public-i18n'; export function select(locale) { return loaders[locale](); }");
+  write('src/index.js', "import {select} from './select.js'; select('nl'); select('it'); globalThis.app = () => import('./App.js');");
+  const result = run('--update');
+  assert.equal(result.status, 0, result.stderr);
+  const parts = JSON.parse(readFileSync(baseline)).localized['/en/'];
+  assert.deepEqual(parts.alternatives, {});
+  assert.equal(parts.it, Buffer.byteLength('"it"'));
+  assert.equal(parts.nl, Buffer.byteLength('"nl"'));
+});
+
+test.skip('known wrong result: #2613 — a dictionary used only in a tool detail is charged to that detail', t => {
+  const { write, run, baseline } = publicDictionaryFixture(t);
+  write('src/labels.js', 'export default {}');
+  write('src/components/tools/ToolViewer.svelte', "globalThis.detail = () => import('virtual:public-i18n/nl')");
+  const result = run('--update');
+  assert.equal(result.status, 0, result.stderr);
+  const { localized } = JSON.parse(readFileSync(baseline));
+  assert.equal(localized['/en/'].nl, 0);
+  assert.equal(localized['/en/tools/simply-supported-beam/'].nl, Buffer.byteLength('"nl"'));
+});

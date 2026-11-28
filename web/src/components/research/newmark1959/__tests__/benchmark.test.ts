@@ -123,3 +123,9 @@ it('known wrong result: #2613 — detects an interchange of length and area in t
   const swapped = translations.nl.description.replace(/\{(L|A)\}/g, (_, key) => key === 'L' ? '{A}' : '{L}');
   expect(() => checkModelDescription(swapped)).toThrow();
 });
+
+it.skip.each([['{L} m', '{L} mm'], ['{L} m', '−{L} m'], ['MPa', 'GPa']])(
+  'known wrong result: #2613 — rejects replacing %s with %s', (source, mutation) => {
+    expect(() => checkModelDescription(translations.it.description.replace(source, mutation))).toThrow();
+  },
+);
