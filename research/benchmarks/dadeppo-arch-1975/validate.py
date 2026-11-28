@@ -22,8 +22,9 @@ EXTRAPOLATION_CEILINGS = {
 }
 SOURCE = 'DaDeppo & Schmidt (1975), Table 1, as quoted by R. Schmidt (2000), J. Eng. Mech. 126(12), p. 1308'
 UNITS = {'loadFactor': '', 'uOverR': '', 'vOverR': '', 'rotation': 'rad'}
-COMMAND = ('DADEPPO_EXPORT=$PWD/fresh.json cargo test --release --manifest-path engine/Cargo.toml --test solver dadeppo_arch; '
-           'python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate fresh.json')
+COMMAND = ('run=$(mktemp -d) && '
+           'DADEPPO_EXPORT="$run/native.json" cargo test --locked --release --manifest-path engine/Cargo.toml --test solver dadeppo_arch && '
+           'python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate "$run/native.json"')
 
 
 def load(path):
@@ -101,6 +102,16 @@ def evidence(fresh):
     for run in (replay, fresh):
         if [s['step'] for s in run['steps']] != expected_steps or any(s['converged'] is not True or not math.isfinite(s['loadFactor']) for s in run['steps']):
             raise ValueError('Expected each converged load step once, in order')
+        samples = [s['loadFactor'] for s in run['steps']]
+        k = max(range(len(samples)), key=lambda i: (samples[i], i))
+        if not 0 < k < len(samples) - 1:
+            raise ValueError('Expected an interior peak')
+        before, largest, after = samples[k - 1:k + 2]
+        offset = (before - after) / (2 * (before - 2 * largest + after))
+        expected = largest - (before - after) * offset / 4
+        point = run['limitPoint']
+        if (point['peakStep'], point['offset'], point['loadFactor']) != (k + 1, offset, expected):
+            raise ValueError('Reported peak disagrees with the interpolated path')
     loads = [s['loadFactor'] for s in fresh['steps']]
     peak = max(loads)
     checks.append({'name': 'The path passes the limit point and descends', 'metric': 'final load / largest load',

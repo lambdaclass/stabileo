@@ -80,9 +80,10 @@ From the repository root:
 ```sh
 cargo test --locked --release --manifest-path engine/Cargo.toml --test validation mattiasson
 cargo test --locked --release --manifest-path engine/Cargo.toml --test validation corotational_benchmarks
-cargo run --locked --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- "${TMPDIR:-/tmp}/mattiasson-native.json" "${TMPDIR:-/tmp}/mattiasson-mesh.json"
-python3 -I research/benchmarks/mattiasson-elastica/validate.py check "${TMPDIR:-/tmp}/mattiasson-native.json" "${TMPDIR:-/tmp}/mattiasson-mesh.json"
-node research/benchmarks/mattiasson-elastica/wasm/check.mjs "${TMPDIR:-/tmp}/mattiasson-native.json"
+run=$(mktemp -d) &&
+cargo run --locked --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- "$run/native.json" "$run/mesh.json" &&
+python3 -I research/benchmarks/mattiasson-elastica/validate.py check "$run/native.json" "$run/mesh.json" &&
+node research/benchmarks/mattiasson-elastica/wasm/check.mjs "$run/native.json"
 python3 -I research/tools/catalog.py check --offline
 python -m unittest discover -s engine/tests/research_references -p test_elastica.py
 ```

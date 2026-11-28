@@ -1,5 +1,5 @@
 {
-  "command": "cargo run --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- <native.json> <mesh.json>; python3 -I research/benchmarks/mattiasson-elastica/validate.py generate <native.json> <mesh.json>",
+  "command": "run=$(mktemp -d) && cargo run --locked --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- \"$run/native.json\" \"$run/mesh.json\" && python3 -I research/benchmarks/mattiasson-elastica/validate.py generate \"$run/native.json\" \"$run/mesh.json\"",
   "case": "engine/tests/benchmarks/mattiasson_elastica.json",
   "checks": [
     {

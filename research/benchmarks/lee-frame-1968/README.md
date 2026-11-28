@@ -109,8 +109,9 @@ values are later solutions of the frame, not Lee (1968).
 Inside `nix develop`, run:
 
 ```
-LEE_REPLAY_OUTPUT=$PWD/fresh.json cargo test -p dedaliano-engine --release --test solver lee_frame -- --nocapture
-python3 -I research/benchmarks/lee-frame-1968/validate.py generate fresh.json
+run=$(mktemp -d) &&
+LEE_REPLAY_OUTPUT="$run/native.json" cargo test --locked --release --manifest-path engine/Cargo.toml --test solver lee_frame &&
+python3 -I research/benchmarks/lee-frame-1968/validate.py generate "$run/native.json"
 ```
 
 The page can rerun the path live with 20, 40 or 80 elements, refined in the browser exactly

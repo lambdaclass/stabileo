@@ -34,12 +34,10 @@ class PublishedTable(unittest.TestCase):
                     mesh.append({'id': c['id'], 'elements': n, 'tipNode': n + 1, 'result': solved})
         return data, native, mesh
 
-    @unittest.skip("known wrong result: #2505")
     def test_reordering_native_rows_preserves_measurements(self):
         _, native, mesh = self.exports()
         self.assertEqual(model.evidence(native[::-1], mesh), model.evidence(native, mesh))
 
-    @unittest.skip("known wrong result: #2505")
     def test_omitted_analytical_force_reference_and_study(self):
         data, native, mesh = self.exports()
         case = next(c for c in data['cases'] if c['kind'] == 'force' and c['reference'])
@@ -49,7 +47,6 @@ class PublishedTable(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'force'):
                 model.evidence(native, [r for r in mesh if r['id'] != case['id']])
 
-    @unittest.skip("known wrong result: #2505")
     def test_refinement_geometry_must_match_the_mesh_label(self):
         for mutation in ('tip', 'coarse field', 'duplicate'):
             _, native, mesh = self.exports()

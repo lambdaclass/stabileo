@@ -14,7 +14,6 @@ native = None
 
 
 class BenchmarkOutputs(unittest.TestCase):
-    @unittest.skip("known wrong result: #2505")
     def test_recorded_generators_require_a_fresh_successful_export(self):
         for name in ('dadeppo-arch-1975', 'lee-frame-1968', 'mattiasson-elastica'):
             folder = root / 'research/benchmarks' / name

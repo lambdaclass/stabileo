@@ -49,8 +49,9 @@ The previous version used an underived 1% tolerance on the limit load only; the 
 `validate.py` reads a fresh native export (`DADEPPO_EXPORT`) of the engine test and writes `VALIDATION.json`, `reference-results/published_comparison.json` and `reference-results/MANIFEST.json`. Its 18 checks are the four published values at 40 elements, the descending branch, for each quantity the observed order of mesh convergence (within 0.5 of 2), the Richardson limit against the published value within the 80-element grid-convergence index plus the rounding, the tolerance within 1.25 times its budget, and the committed replay against the fresh run (maximum |stored − fresh| / max(1, |stored|, |fresh|) ≤ 10⁻⁹). Each extrapolation check must also meet the ceiling from the previously accepted mesh study. The research workflow runs the engine test, then `validate.py check`, which fails when the committed files differ from a fresh run. The four published rows are what the page shows as the paper against Stabileo. Schmidt gives the rotation as β without units or sign convention; the comparison interprets β as radians.
 
 ```sh
-DADEPPO_EXPORT=$PWD/fresh.json cargo test --release --manifest-path engine/Cargo.toml --test solver dadeppo_arch
-python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate fresh.json
+run=$(mktemp -d) &&
+DADEPPO_EXPORT="$run/native.json" cargo test --locked --release --manifest-path engine/Cargo.toml --test solver dadeppo_arch &&
+python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate "$run/native.json"
 ```
 
 ## Data and replay

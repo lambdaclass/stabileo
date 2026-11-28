@@ -44,7 +44,6 @@ class EvidenceFreshness(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'step'):
                     arch.evidence(run)
 
-    @unittest.skip("known wrong result: #2505")
     def test_matching_exports_cannot_certify_an_unrelated_limit(self):
         run = arch.load(arch.REPLAY)
         for step in run['steps']:

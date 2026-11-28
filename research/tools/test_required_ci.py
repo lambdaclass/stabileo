@@ -206,7 +206,6 @@ for caller, event, route_only, expected in [
 print('ok online audit runs on research PRs without duplicating required jobs')
 
 class EvidenceExportTests(unittest.TestCase):
-    @unittest.skip("known wrong result: #2505")
     def test_cqc_rejects_a_stale_mode_shape(self):
         import json
         import shutil

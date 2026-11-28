@@ -10,8 +10,9 @@ from compare_evidence import differences
 
 CASE = ROOT / 'engine/tests/benchmarks/mattiasson_elastica.json'
 TABLE = HERE / 'reference-results/mattiasson-table.json'
-COMMAND = ('cargo run --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- <native.json> <mesh.json>; '
-           'python3 -I research/benchmarks/mattiasson-elastica/validate.py generate <native.json> <mesh.json>')
+COMMAND = ('run=$(mktemp -d) && '
+           'cargo run --locked --release --manifest-path research/benchmarks/mattiasson-elastica/Cargo.toml -- "$run/native.json" "$run/mesh.json" && '
+           'python3 -I research/benchmarks/mattiasson-elastica/validate.py generate "$run/native.json" "$run/mesh.json"')
 
 
 def load(path):
@@ -52,9 +53,10 @@ def evidence(native, mesh):
     data = load(CASE)
     cases = data['cases']
     tolerance = data['accuracyTolerance']
-    by_id = {r['id']: r for r in native}
-    if [r['id'] for r in native] != [c['id'] for c in cases]:
-        raise ValueError("Invalid benchmark data: [r['id'] for r in native] == [c['id'] for c in cases]")
+    by_id = replay_cases(native, [c['id'] for c in cases])
+    forces = [c for c in cases if c['kind'] == 'force' and c['reference']]
+    if sorted(c['parameter'] for c in forces) != [1, 2, 5, 10]:
+        raise ValueError('Incomplete analytical force references')
     checks = []
     full = sum(tip(c, by_id[c['id']]) is not None for c in cases)
     checks.append({'name': 'Every case reaches full load', 'metric': 'cases short of full load',
@@ -75,7 +77,6 @@ def evidence(native, mesh):
     meshes = (16, 32, 64)
     if sorted(m['elements'] for m in data['meshErrorCeilings']) != list(meshes):
         raise ValueError('Expected a ceiling for each refinement mesh')
-    forces = [c for c in cases if c['kind'] == 'force' and c['reference']]
     measured = {(r['id'], r['elements']): r for r in mesh}
     if len(measured) != len(mesh) or measured.keys() != {(c['id'], n) for c in forces for n in meshes}:
         raise ValueError('Expected a single measurement per force case and mesh')
@@ -84,7 +85,14 @@ def evidence(native, mesh):
         for elements in meshes:
             ceiling = ceilings[elements]
             row = measured[c['id'], elements]
-            values = tip(c, row, row['tipNode'])
+            end = elements + 1
+            if row['tipNode'] != end:
+                raise ValueError(f'Wrong tip for {elements}-element mesh')
+            if row.get('result'):
+                ids = [d['nodeId'] for d in row['result']['results']['displacements']]
+                if sorted(ids) != list(range(1, end + 1)):
+                    raise ValueError(f'Wrong displacement nodes for {elements}-element mesh')
+            values = tip(c, row, end)
             errors = [relative(values[i], c['reference'][i]) for i in range(2)] if values else [float('inf')] * 2
             observed = max(errors)
             checks.append({'name': f'PL²/EI = {c["parameter"]:g}: {elements} elements, larger component error', 'metric': 'relative difference',

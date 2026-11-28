@@ -11,8 +11,9 @@ from compare_evidence import differences
 
 CASE = ROOT / 'engine/tests/benchmarks/lee_frame.json'
 READING = HERE / 'reference-results/published-peaks.json'
-COMMAND = ('LEE_REPLAY_OUTPUT=<fresh.json> cargo test --release --manifest-path engine/Cargo.toml --test solver lee_frame; '
-           'python3 -I research/benchmarks/lee-frame-1968/validate.py generate <fresh.json>')
+COMMAND = ('run=$(mktemp -d) && '
+           'LEE_REPLAY_OUTPUT="$run/native.json" cargo test --locked --release --manifest-path engine/Cargo.toml --test solver lee_frame && '
+           'python3 -I research/benchmarks/lee-frame-1968/validate.py generate "$run/native.json"')
 
 
 def load(path):
