@@ -75,7 +75,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis',
+  'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
@@ -175,7 +175,7 @@ interface FeatureSnapshotFields {
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
-    rcSheets?: { adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    rcSheets?: { code?: string; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown }; covers?: unknown; site?: { phases?: unknown[] };
     specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
@@ -806,6 +806,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       || (Array.isArray(footing?.anchor) && footing.anchor.some(x => x === -1 || x === 1));
   }) || Object.values(s.designData?.rcSheets?.footingSetup ?? {}).some(setup =>
     setup?.balance === 'strap' || setup?.position === 'corner' || setup?.position === 'edge')) f.add('strappedFootings');
+  const sheetConcrete = s.designData?.rcSheets?.code;
+  if (['ec2', 'ec2-uk'].includes(s.designData?.foreignCodes?.concrete ?? '') ||
+      ['en1992-1-1', 'bs-en1992-1-1'].includes(sheetConcrete ?? '') || f.has('enServiceBasis')) f.add('ec2ColumnDesign');
   if (s.designData?.foreignCodes?.concrete === 'ec2-uk') f.add('ukConcreteDesign');
   if (unifiedPlates() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;

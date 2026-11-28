@@ -46,19 +46,22 @@ export function sectionResistance(x: number, s: PlaneSection, m: Mat, es: number
   const strain = (y: number) => (x <= h ? (m.ecu3 * (x - y)) / x : (m.ec3 * (x - y)) / (x - (3 * h) / 7));
   const sig = (e: number) => Math.max(-m.fyd, Math.min(m.fyd, es * e)) * 1000; // kPa
   const depth = Math.min(m.lambda * x, h);
-  const fc = m.eta * m.fcd * 1000 * b * depth;
-  if (reinforcementSheets() && s.bars) {
-    let n = fc;
-    let moment = fc * (h / 2 - depth / 2);
-    for (const bar of s.bars) {
-      const force = bar.as * sig(strain(h / 2 - bar.at));
-      n += force;
-      moment += force * bar.at;
-    }
-    return { n, m: moment };
+  const blockStress = m.eta * m.fcd * 1000;
+  const fc = blockStress * b * depth;
+  let n = fc;
+  let moment = fc * (h / 2 - depth / 2);
+  function addLayer(y: number, area: number) {
+    const force = area * (sig(strain(y)) - (y <= depth ? blockStress : 0));
+    n += force;
+    moment += force * (h / 2 - y);
   }
-  const f1 = (as / 2) * sig(strain(d2)), f2 = (as / 2) * sig(strain(h - d2));
-  return { n: fc + f1 + f2, m: fc * (h / 2 - depth / 2) + f1 * (h / 2 - d2) - f2 * (h / 2 - d2) };
+  if (reinforcementSheets() && s.bars) {
+    for (const bar of s.bars) addLayer(h / 2 - bar.at, bar.as);
+  } else {
+    addLayer(d2, as / 2);
+    addLayer(h - d2, as / 2);
+  }
+  return { n, m: moment };
 }
 
 /** Moment the section resists at axial force N (compression positive), kN·m; null when N is beyond it. */
