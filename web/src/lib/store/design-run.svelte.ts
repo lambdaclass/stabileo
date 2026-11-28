@@ -604,6 +604,7 @@ function createDesignRunStore() {
           let designed = 0;
           let refused = 0;
           let notModelled = 0;
+          let awaitingDetailing = 0;
           for (const id of ids) {
             const reached = run?.outcomes?.get(id);
             if (!reached) continue;
@@ -611,14 +612,17 @@ function createDesignRunStore() {
             const o = verificationStore.outcomeFor(id) ?? reached;
             if (o.outcome !== 'VERIFIED') refused += 1;
             else if (o.accepted && completion?.ok) designed += 1;
+            else if (o.accepted) awaitingDetailing += 1;
             else notModelled += 1;
           }
           const notReached = ids.filter(id => run?.unreached?.has(id)).length;
-          const failure = completion?.ok === false ? completion : undefined;
+          const failure = run?.unreached && notReached === 0
+            ? (awaitingDetailing ? fail('report.qty.noDetailing') : undefined)
+            : completion?.ok === false ? completion : undefined;
           families.push({
             family: f, state: failure ? 'failed' : 'designed',
-            processed, designed, refused, notModelled,
-            ...(failure && { errorKey: failure.reasonKey, errorParams: run?.unreached ? { notReached } : failure.params }),
+            processed, designed, refused, notModelled, ...(awaitingDetailing && { awaitingDetailing }),
+            ...(failure && { errorKey: failure.reasonKey, errorParams: notReached ? { notReached } : failure.params }),
           });
         }
       }

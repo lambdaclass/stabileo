@@ -28,7 +28,7 @@
   import { detailingStore } from '../../../lib/store/detailing.svelte';
   import { detailingAuthor } from '../../../lib/store/detailing-author.svelte';
   import { openRebar3D } from '../../../lib/store/rebar-open';
-  import { rebarWorkspace, selectedWorkspaceStatus, SOLID_KINDS } from '../../../lib/store/rebar-workspace.svelte';
+  import { rebarWorkspace, selectedWorkspaceStatus, selectedTorsionUnevaluated, SOLID_KINDS } from '../../../lib/store/rebar-workspace.svelte';
   import { filterScene, summariseScene, type SceneFilter } from '../../../lib/engine/detailing/scene-model';
   import { projectPhysicalFrame } from '../../../lib/store/physical-frame';
   import { membersFromModel } from '../../../lib/engine/detailing/member-geometry';
@@ -421,8 +421,7 @@
             lockedMembers={built?.scene.lockedMembers ?? []}
             status={selectedStatus}
             reason={selectedStatus && !selectedStatus.footing ? reasons.get(selectedStatus.elementId) ?? null : null}
-            torsionUnevaluated={selectedElementIds.some(
-              (id) => built?.scene.torsionUnevaluatedMembers.includes(id) ?? false)}
+            torsionUnevaluated={selectedTorsionUnevaluated(selectedStatus, built?.scene.torsionUnevaluatedMembers ?? [])}
           />
         </RebarInspector>
       </main>

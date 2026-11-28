@@ -489,7 +489,7 @@ it('known wrong result: #1927 — the selected footing cannot display the matchi
   } finally { rebarWorkspace.reset(); }
 });
 
-it.skip('known wrong result: #1927 — the torsion inspector resolves the frame owner at a shared footing ID', async () => {
+it('known wrong result: #1927 — the torsion inspector resolves the frame owner at a shared footing ID', async () => {
   const { selectedTorsionUnevaluated } = await import('../../../store/rebar-workspace.svelte');
   const frame = solid(5, { kind: 'column' });
   const footing = solid(5, { id: 'footing:5', kind: 'footing' });

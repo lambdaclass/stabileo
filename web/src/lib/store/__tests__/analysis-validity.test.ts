@@ -393,3 +393,36 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
     expect(doc.slabColumnJoint?.verdict).toBe('notApplicable');
   });
 });
+
+it('checks the complete tied building document against every designed physical member', async () => {
+  building(0.2, { columnSide: 0.4, footprint: true });
+  expect(designRunStore.computeDemands().ok).toBe(true);
+  expect(designRunStore.runCodeCheck().ok).toBe(true);
+  const columns = [...verificationStore.contexts].filter(([, c]) => c.elementType === 'column').map(([id]) => [id]);
+  const groups = [...columns, ...physicalBeams().map(b => b.elements)];
+  const reached = new Set<number>();
+  for (const ids of groups) {
+    await yieldToEventLoop();
+    const run = designRunStore.autoDesign(ids, { deferDetailing: true });
+    expect(run.ok, run.reasonKey).toBe(true);
+    for (const id of ids) {
+      expect(run.outcomes?.has(id), String(id)).toBe(true);
+      reached.add(id);
+    }
+  }
+  expect(reached).toEqual(new Set(modelStore.elements.keys()));
+  expect(detailingStore.generate(), detailingStore.lastError ?? '').toBeTruthy();
+  const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
+  expect(doc?.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });
+  const detailed = new Set(doc!.certificates.map(c => c.elementId));
+  for (const id of reached) {
+    const outcome = verificationStore.outcomeFor(id);
+    if (outcome?.accepted) expect(detailed.has(id), String(id)).toBe(true);
+  }
+  for (const cert of doc!.certificates) {
+    expect(reached.has(cert.elementId)).toBe(true);
+    expect(cert.certifiedHash).toBe(verificationStore.certifiedHashFor(cert.elementId));
+    expect(cert.provisional).toBe(verificationStore.outcomeFor(cert.elementId)?.outcome === 'PROVISIONAL_BIAXIAL');
+    expect(cert.loadSplit).toBeUndefined();
+  }
+}, 300_000);
