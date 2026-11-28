@@ -61,13 +61,13 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   assert.match(over.stderr, /nl resource size 1321349 exceeds 1321348/);
 });
 
-function publicDictionaryFixture(t) {
+function publicDictionaryFixture(t, registryActions = '') {
   return routeFixture(t, String.raw`
     config.plugins = [{
       name: 'public-locale-fixture',
       resolveId(id) { if (id === 'virtual:public-i18n' || id.startsWith('virtual:public-i18n/')) return '\0' + id; },
       load(id) {
-        if (id === '\0virtual:public-i18n') return "const unpackPublicDictionary = m => m.default; export const loaders = { nl: () => import('virtual:public-i18n/nl').then(unpackPublicDictionary), it: () => import('virtual:public-i18n/it').then(unpackPublicDictionary) };";
+        if (id === '\0virtual:public-i18n') return "const unpackPublicDictionary = m => m.default; export const loaders = { nl: () => import('virtual:public-i18n/nl').then(unpackPublicDictionary), it: () => import('virtual:public-i18n/it').then(unpackPublicDictionary) };" + ${JSON.stringify(registryActions)};
         if (id.startsWith('\0virtual:public-i18n/')) return 'export default {title:' + JSON.stringify(id.slice(-2)) + '}';
       }
     }];`);
@@ -154,3 +154,20 @@ test('known wrong result: #2613 — a dictionary used only in a tool detail is c
   assert.equal(localized['/en/'].nl, 0);
   assert.equal(localized['/en/tools/simply-supported-beam/'].nl, Buffer.byteLength('"nl"'));
 });
+
+for (const [path, registryActions, otherConsumer] of [
+  ['inside the registry', "loaders.it();", ''],
+  ['through a dynamic namespace', '', "import('virtual:public-i18n').then(m => m.loaders.it());"],
+]) {
+  test('known wrong result: #2613 — counts multiple dictionary selections ' + path, { skip: 'known wrong result: #2613' }, t => {
+    const { write, run, baseline } = publicDictionaryFixture(t, registryActions);
+    write('src/labels.js', 'export default {}');
+    write('src/index.js', "import { loaders } from 'virtual:public-i18n'; loaders['nl'](); globalThis.app = () => import('./App.js');" + otherConsumer);
+    const result = run('--update');
+    assert.equal(result.status, 0, result.stderr);
+    const parts = JSON.parse(readFileSync(baseline)).localized['/en/'];
+    assert.deepEqual(parts.alternatives, {});
+    assert.equal(parts.nl, Buffer.byteLength('"nl"'));
+    assert.equal(parts.it, Buffer.byteLength('"it"'));
+  });
+}
