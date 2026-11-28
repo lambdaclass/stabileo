@@ -3446,3 +3446,23 @@ fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
         assert_eq!(confirm_2d(&input.solver, &mp, &np, 1.0) == Confirmation::Exact, exact);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #370"]
+fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_references() {
+    let i = 0.06_f64.powi(2);
+    for (turn, expected) in [(0.0_f64, vec![]), (0.2, vec![1, 2])] {
+        let mut plane = make_beam(2, 2.0, E, 1.0, i, "fixed", None, vec![]);
+        let mut space = make_3d_beam(2, 2.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
+        let end = plane.nodes.get_mut("3").unwrap();
+        (end.x, end.z) = (1.0 + turn.cos(), turn.sin());
+        let end = space.nodes.get_mut("3").unwrap();
+        (end.x, end.y) = (1.0 + turn.cos(), turn.sin());
+        for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+            for diagnostics in [dedaliano_engine::known_issues::for_2d(&plane, analysis), for_3d(&space, analysis)] {
+                let ids: Vec<_> = diagnostics.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
+                assert_eq!(ids, expected);
+            }
+        }
+    }
+}
