@@ -8,7 +8,7 @@ import * as wasm from '../wasm-solver';
 
 beforeAll(wasm.initSolver);
 
-it.skip('known wrong result: #1927 — unlocking a moved trial retries at both accepted hinge coordinates', () => {
+it('known wrong result: #1927 — unlocking a moved trial retries at both accepted hinge coordinates', () => {
   uiStore.analysisMode = '2d';
   historyStore.clear();
   generate('mixed', 29);

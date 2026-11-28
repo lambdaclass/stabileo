@@ -21,7 +21,7 @@ import { getExerciseSpecs } from '../exercise-data';
 import { buildFromSpec, evaluateAnswer, lintExercise, type ResolvedExerciseSpec } from '../exercise-spec';
 import { isParametric, lintVariants, shapeOf, variantOf } from '../exercise-variant';
 import { supportCombos } from '../exercise-params';
-import { stressContext } from '../exercise-stress';
+import { sectionFromProfile, stressContext } from '../exercise-stress';
 import { solve } from '../../../lib/engine/wasm-solver';
 import { initSolver } from '../../../lib/engine/wasm-solver';
 import type { ElementForces } from '../../../lib/engine/types';
@@ -39,7 +39,16 @@ function solveSpec(spec: ResolvedExerciseSpec) {
   let nid = 0;
   let eid = 0;
 
+  let section = { id: 1, a: 0.0069, iz: 9.8e-5 };
+  let yieldStrength: number | undefined;
   const api = {
+    setMemberProperties: (profile?: string, fy?: number) => {
+      yieldStrength = fy;
+      if (!profile) return;
+      const assigned = sectionFromProfile(profile);
+      if (!assigned) throw new Error(profile);
+      section = { id: 1, a: assigned.a, iz: assigned.iy ?? assigned.iz };
+    },
     addNode: (x: number, y: number) => {
       const id = ++nid;
       nodes.set(id, { id, x, y });
@@ -67,8 +76,8 @@ function solveSpec(spec: ResolvedExerciseSpec) {
 
   const input = {
     nodes,
-    materials: new Map([[1, { id: 1, e: 200e6, nu: 0.3 }]]),
-    sections: new Map([[1, { id: 1, a: 0.0069, iz: 9.8e-5 }]]),
+    materials: new Map([[1, { id: 1, e: 200e6, nu: 0.3, fy: yieldStrength }]]),
+    sections: new Map([[1, section]]),
     elements,
     supports,
     loads,

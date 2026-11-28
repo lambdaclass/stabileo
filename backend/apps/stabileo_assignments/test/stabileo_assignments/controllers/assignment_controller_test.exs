@@ -55,6 +55,39 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     assert seen == Enum.sort(Enum.filter([added | existing], &(&1 > row["id"])))
   end
 
+  test "an attempt started between owner pages cannot displace existing attempts", %{token: token} do
+    assignment = create(token)
+
+    start = fn ->
+      {:ok, {attempt, _assignment}} = Exams.start(Factory.insert(:account), assignment["code"])
+      attempt.id
+    end
+
+    existing = for _ <- 1..3, do: start.()
+
+    page = fn cursor ->
+      request(:get, "/#{assignment["id"]}/attempts", %{"limit" => 1, "cursor" => cursor}, token)
+      |> json_body(200)
+    end
+
+    first = page.("start")
+    assert [row] = first["data"]
+    assert row["id"] == Enum.min(existing)
+    assert first["meta"]["next_cursor"] == row["id"]
+    added = start.()
+
+    rest =
+      Stream.unfold(row["id"], fn cursor ->
+        case page.(cursor)["data"] do
+          [] -> nil
+          [entry] -> {entry["id"], entry["id"]}
+        end
+      end)
+      |> Enum.take(4)
+
+    assert rest == Enum.sort(Enum.filter([added | existing], &(&1 > row["id"])))
+  end
+
   test "POST / creates and answers the assignment with its exercise", %{
     owner: owner,
     token: token
