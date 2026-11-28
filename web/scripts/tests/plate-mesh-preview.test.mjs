@@ -8,9 +8,11 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 
 for (const mode of ['production', 'test']) {
   test('the ' + mode + ' mesh dialog applies only its current preview and respects stored cell sizes', async t => {
-    const server = await createServer({ root, mode, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+    const server = await createServer({ root, mode, cacheDir: 'node_modules/.vite-plate-preview-' + mode, optimizeDeps: { entries: ['scripts/tests/fixtures/plate-mesh-preview.html'] }, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
     try {
       await server.listen();
+      await server.environments.client.warmupRequest('/src/components/pro/plates/PlateMeshDialog.svelte');
+      await server.environments.client.waitForRequestsIdle();
       const browser = await chromium.launch();
       try {
         const page = await browser.newPage();
@@ -33,12 +35,12 @@ for (const mode of ['production', 'test']) {
           await expect.poll(() => page.evaluate(() => window.previewFixture.cells()[1])).toBeGreaterThan(0);
           assert.equal(await page.evaluate(() => window.previewFixture.cells()[0]), 0);
         });
-        await t.test('identifies the refused panel and only meshes the other panel', { skip: 'known wrong result: #2670' }, async () => {
+        await t.test('identifies the refused panel and only meshes the other panel', async () => {
           await page.goto(url.href + '?refused=1');
           const failed = page.locator('tr.refused');
           await expect(failed).toContainText('West panel');
           const reason = await failed.locator('td').last().innerText();
-          assert.ok(reason.trim());
+          assert.equal(reason.trim(), 'invalid outline');
           await page.getByTestId('plate-mesh-apply').click();
           const report = mode === 'production' ? () => page.getByTestId('plate-mesh-result').innerText()
             : () => page.evaluate(() => window.previewFixture.refusal());

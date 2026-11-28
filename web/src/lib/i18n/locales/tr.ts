@@ -14457,6 +14457,8 @@ const tr: Translations = {
   'plates.meshKind.fromTriangles': 'üçgenlerden dörtgenler (yapısız)',
   'plates.meshKind.mixed': 'karışık: {n} üçgen',
   'plates.meshKind.tri': 'üçgenler',
+  "plates.refused.interrupted": "ağ uygulaması kesildi",
+  "plates.refused.localLoads": "mevcut eleman yükleri incelenmeli",
   'plates.refused.invalid': 'geçersiz kontur',
   'plates.refused.tooManyCells': 'bu boyutta çok fazla eleman',
   'plates.refused.cannotMesh': 'ağ oluşturucu bu konturun ağını oluşturamıyor',

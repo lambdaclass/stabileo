@@ -14990,6 +14990,8 @@ const es: Record<string, string> = {
   "plates.meshKind.fromTriangles": "cuadriláteros desde triángulos (no estructurada)",
   "plates.meshKind.mixed": "mixta: {n} triángulos",
   "plates.meshKind.tri": "triángulos",
+  "plates.refused.interrupted": "se interrumpió la aplicación de la malla",
+  "plates.refused.localLoads": "hay que revisar las cargas existentes en los elementos",
   "plates.refused.invalid": "contorno inválido",
   "plates.refused.tooManyCells": "demasiados elementos para este tamaño",
   "plates.refused.cannotMesh": "el mallador no puede con este contorno",

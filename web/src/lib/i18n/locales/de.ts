@@ -14456,6 +14456,8 @@ const de: Translations = {
   'plates.meshKind.fromTriangles': 'Vierecke aus Dreiecken (unstrukturiert)',
   'plates.meshKind.mixed': 'gemischt: {n} Dreiecke',
   'plates.meshKind.tri': 'Dreiecke',
+  "plates.refused.interrupted": "Netzübernahme unterbrochen",
+  "plates.refused.localLoads": "vorhandene Elementlasten prüfen",
   'plates.refused.invalid': 'ungültiger Umriss',
   'plates.refused.tooManyCells': 'zu viele Elemente bei dieser Größe',
   'plates.refused.cannotMesh': 'der Netzgenerator kann diesen Umriss nicht vernetzen',

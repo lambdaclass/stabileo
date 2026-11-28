@@ -15001,6 +15001,8 @@ const en: Record<string, string> = {
   "plates.meshKind.fromTriangles": "quadrilaterals from triangles (unstructured)",
   "plates.meshKind.mixed": "mixed: {n} triangles",
   "plates.meshKind.tri": "triangles",
+  "plates.refused.interrupted": "mesh application interrupted",
+  "plates.refused.localLoads": "existing element loads require review",
   "plates.refused.invalid": "invalid outline",
   "plates.refused.tooManyCells": "too many elements at this size",
   "plates.refused.cannotMesh": "the mesher cannot mesh this outline",

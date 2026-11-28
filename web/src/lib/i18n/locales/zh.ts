@@ -14514,6 +14514,8 @@ const zh: Translations = {
   "plates.meshKind.fromTriangles": "由三角形生成的四边形（非结构化）",
   "plates.meshKind.mixed": "混合：{n} 个三角形",
   "plates.meshKind.tri": "三角形",
+  "plates.refused.interrupted": "网格应用已中断",
+  "plates.refused.localLoads": "需要核查现有单元荷载",
   "plates.refused.invalid": "轮廓无效",
   "plates.refused.tooManyCells": "在此尺寸下单元过多",
   "plates.refused.cannotMesh": "网格生成器无法对该轮廓划分网格",

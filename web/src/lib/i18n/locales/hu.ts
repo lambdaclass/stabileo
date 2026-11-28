@@ -14027,6 +14027,8 @@ const hu: Translations = {
   "plates.meshKind.fromTriangles": "háromszögekből képzett négyszögek (rendezetlen)",
   "plates.meshKind.mixed": "vegyes: {n} háromszög",
   "plates.meshKind.tri": "háromszögek",
+  "plates.refused.interrupted": "a háló alkalmazása megszakadt",
+  "plates.refused.localLoads": "a meglévő elemterheket ellenőrizni kell",
   "plates.refused.invalid": "érvénytelen körvonal",
   "plates.refused.tooManyCells": "túl sok elem ezen a méreten",
   "plates.refused.cannotMesh": "a hálózó nem tudja hálózni ezt a körvonalat",

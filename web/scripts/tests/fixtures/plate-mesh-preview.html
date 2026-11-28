@@ -7,7 +7,9 @@
   import { modelStore, uiStore } from '../../../src/lib/store';
   import { applyPlateMeshes, createPlate, plateEntry, plateShellKeys, planPlateMesh, planPlateMeshes, setPlateMeshSpec } from '../../../src/lib/store/physical-plates';
   import { setLocale } from '../../../src/lib/i18n';
-  import '../../../src/lib/i18n/full-dictionaries';
+  import en from '../../../src/lib/i18n/locales/en';
+  import { registerDictionaries } from '../../../src/lib/i18n/store.svelte';
+  registerDictionaries({ en });
   setLocale('en');
   modelStore.clear();
   uiStore.analysisMode = 'pro';

@@ -1,5 +1,5 @@
 import { plateRemeshMessage } from '../engine/plate-analysis-refusal';
-import { tp } from '../i18n';
+import { t, tp } from '../i18n';
 import { plateEntry, type PlateMeshReport } from './physical-plates';
 
 export function plateMeshReportMessage(report: PlateMeshReport): string {
@@ -7,8 +7,8 @@ export function plateMeshReportMessage(report: PlateMeshReport): string {
   if (report.refused.length) parts.push(tp('plates.meshRefusedSome', { n: report.refused.length }));
   if (report.droppedLocalLoads) parts.push(tp('plates.localLoadsDropped', { n: report.droppedLocalLoads }));
   for (const { id, reason } of report.refused) {
-    const message = plateRemeshMessage(plateEntry(id)?.name ?? '#' + id, reason);
-    if (message) parts.push(message);
+    const name = plateEntry(id)?.name ?? '#' + id;
+    parts.push(plateRemeshMessage(name, reason) ?? `${name} (${t(`plates.refused.${reason}`)})`);
   }
   if (report.analysisBlock) parts.push(report.analysisBlock);
   return parts.join(' ');

@@ -14643,6 +14643,8 @@ const pt: Translations = {
   "plates.meshKind.fromTriangles": "quadriláteros a partir de triângulos (não estruturada)",
   "plates.meshKind.mixed": "mista: {n} triângulos",
   "plates.meshKind.tri": "triângulos",
+  "plates.refused.interrupted": "aplicação da malha interrompida",
+  "plates.refused.localLoads": "as cargas existentes nos elementos precisam de revisão",
   "plates.refused.invalid": "contorno inválido",
   "plates.refused.tooManyCells": "elementos demais para este tamanho",
   "plates.refused.cannotMesh": "o malhador não consegue com este contorno",

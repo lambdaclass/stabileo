@@ -14456,6 +14456,8 @@ const fr: Translations = {
   'plates.meshKind.fromTriangles': 'quadrangles issus de triangles (non structuré)',
   'plates.meshKind.mixed': 'mixte : {n} triangles',
   'plates.meshKind.tri': 'triangles',
+  "plates.refused.interrupted": "application du maillage interrompue",
+  "plates.refused.localLoads": "les charges existantes sur les éléments sont à vérifier",
   'plates.refused.invalid': 'contour invalide',
   'plates.refused.tooManyCells': 'trop d\'éléments pour cette taille',
   'plates.refused.cannotMesh': 'le mailleur ne peut pas mailler ce contour',
