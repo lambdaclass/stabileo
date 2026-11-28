@@ -32,7 +32,7 @@ it('draws a core\'s outline where its footing stands, not a dot', () => {
   expect((html.match(/<polygon/g) ?? []).length).toBe(1);
 });
 
-it.skip('known wrong result: #2670 the footing plan places every core vertex relative to its own support and the adjacent column', () => {
+it('known wrong result: #2670 the footing plan places every core vertex relative to its own support and the adjacent column', () => {
   const outline = [[-0.1, -0.1], [2.6, -0.1], [2.6, 0.1], [0.1, 0.1], [0.1, 2.6], [-0.1, 2.6]] as const;
   const core = { key: 'footing:p1', name: 'M1', demand: { at: { x: 1.25, y: 1.25, z: 0 }, pier: { outline: outline.map(([x,y]) => ({ x, y })) } } } as never;
   const html = render(RcPropertyLines, { props: { rows: [core, row('C6', 6, 5)] } }).body;

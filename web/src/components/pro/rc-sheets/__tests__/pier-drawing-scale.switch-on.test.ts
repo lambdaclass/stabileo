@@ -119,7 +119,7 @@ it('keeps single-curtain wall hooks separate from lapped U-bars', () => {
   expect(hooks.every(p => p.kind === 'polyline' && p.points.length === 3)).toBe(true);
 });
 
-it.skip('known wrong result: #2670 the column is centred on the first wall endpoint in every projection', () => {
+it('known wrong result: #2670 the column is centred on the first wall endpoint in every projection', () => {
   const centre = (points: [number, number][], axis: 0 | 1) => points.reduce((sum, p) => sum + p[axis], 0) / points.length;
   const detail = render(RcWallDetail, { props: { row, code: 'aci318-19' } }).body;
   const views = [...svgs(detail, 'rc-wall-plan'), ...svgs(detail, 'rc-wall-plan-detail')];
