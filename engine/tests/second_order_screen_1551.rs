@@ -877,7 +877,6 @@ fn symmetric_pin_based_portal_crosses_the_independent_sway_limit() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn unbraced_portal_compression_is_not_roundoff_against_its_shear_stiffness() {
     let unit = portal("pinned", 1.0, 0.0);
     let height = unit.nodes["2"].z - unit.nodes["1"].z;
@@ -890,11 +889,14 @@ fn unbraced_portal_compression_is_not_roundoff_against_its_shear_stiffness() {
     flexible.sections.get_mut("1").unwrap().as_y = Some(3.0 * load / shear_modulus);
     assert!(second_order(&solve_2d(&ordinary).unwrap().structured_diagnostics).is_empty());
     let solved = solve_2d(&flexible).unwrap();
-    assert!(second_order(&solved.structured_diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"));
+    let factor = [CombinationFactor { case_id: 1, factor: 1.0 }];
+    let combination = combine_results_refs(&factor, &[(1, &solved)]).unwrap();
+    for diagnostics in [&solved.structured_diagnostics, &combination.structured_diagnostics] {
+        assert!(second_order(diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"), "{diagnostics:?}");
+    }
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn unbraced_spatial_shear_member_cannot_clear_the_roundoff_screen() {
     let load = 0.5e-9 * PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
     let mut wire = serde_json::to_value(cantilever_3d(1, -load, E, 1.0, IDENTITY, [0.0; 3])).unwrap();
@@ -908,5 +910,9 @@ fn unbraced_spatial_shear_member_cannot_clear_the_roundoff_screen() {
     flexible.sections.get_mut("1").unwrap().as_y = Some(3.0 * load / shear_modulus);
     assert!(second_order(&solve_3d(&ordinary).unwrap().structured_diagnostics).is_empty());
     let solved = solve_3d(&flexible).unwrap();
-    assert!(second_order(&solved.structured_diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"));
+    let factor = [CombinationFactor { case_id: 1, factor: 1.0 }];
+    let combination = combine_results_3d_refs(&factor, &[(1, &solved)]).unwrap().unwrap();
+    for diagnostics in [&solved.structured_diagnostics, &combination.structured_diagnostics] {
+        assert!(second_order(diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"), "{diagnostics:?}");
+    }
 }

@@ -1053,7 +1053,14 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let l: f64 = bars.iter().map(|&i| length(&m.bars[i])).sum();
         std::f64::consts::PI.powi(2) * bars.iter().map(|&i| m.bars[i].ei_min).fold(f64::INFINITY, f64::min) / l.powi(2)
     };
-    let let_off = |bars: &[usize], n: f64| { let e = euler(bars); (n <= COMPRESSED * e).then(|| SECOND_ORDER_RATIO * n / (COMPRESSED * e)) };
+    let shear_ratio = |bars: &[usize]| bars.iter().map(|&i| {
+        let bar = &m.bars[i];
+        if bar.frame { bar.compression * bar.shear_compliance } else { 0.0 }
+    }).fold(0.0, nan_max);
+    let let_off = |bars: &[usize], n: f64| {
+        let ratio = n / euler(bars) + shear_ratio(bars);
+        (ratio <= COMPRESSED).then(|| SECOND_ORDER_RATIO * ratio / COMPRESSED)
+    };
     let (mut over, mut near, mut largest, mut unbounded) = (Vec::new(), Vec::new(), 0.0_f64, m.other_parts);
     let mut unbound = |bars: &[usize], n: f64, largest: &mut f64| match let_off(bars, n) {
         Some(r) => *largest = largest.max(r),
@@ -1095,11 +1102,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
                 n.min(first + n / 4.0)
             } else { n }
         } else { n };
-        let shear = chain.iter().map(|&i| {
-            let bar = &m.bars[i];
-            if bar.frame { bar.compression * bar.shear_compliance } else { 0.0 }
-        }).fold(0.0, nan_max);
-        let ratio = compression * k * k / euler(&chain) + shear;
+        let ratio = compression * k * k / euler(&chain) + shear_ratio(&chain);
         let ids = chain.iter().map(|&i| m.bars[i].id);
         largest = if ratio.is_nan() { f64::INFINITY } else { largest.max(ratio) };
         if !(ratio <= SECOND_ORDER_RATIO) {

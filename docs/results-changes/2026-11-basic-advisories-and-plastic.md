@@ -7,6 +7,8 @@ withheld.
 
 A planar truss roller whose slide direction is parallel to the bar restrains transverse motion. Rotating the bar and restraint together preserves its local pin-ended buckling reference, including in a load combination. An oblique slide can still permit transverse motion and keeps the unbounded warning.
 
+For an unbraced frame member, the compression round-off screen now compares the load with bending and shear stiffness together. The previous Euler-only comparison could suppress every warning even when compression reached one third of the column shear stiffness. The regression exercises a pinned-base planar portal and a spatial member with an axial support spring, plus their ordinary elastic controls and unit-factor combinations. Prior linear results for shear-flexible members with very small compression relative to the Euler load should be rechecked.
+
 
 For braced or clamped frames, the local second-order load ratio includes the member’s shear flexibility when a shear area is supplied. Load combinations carry the corrected ratio in both dimensions.
 
