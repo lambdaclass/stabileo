@@ -836,8 +836,8 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   if (input.roof) {
     const r = input.roof;
     const ownRoofLive = !!codes.loads.roofLive;
-    if (r.weight || ownRoofLive) roofWeight = r.weight ?? 'heavy';
-    else {
+    roofWeight = r.weight;
+    if (roofWeight === undefined && !ownRoofLive) {
       const w = roofWeightOf(input.model, layout, r.dead);
       roofWeight = w.weight;
       derivation.push(w.structure === null
@@ -847,6 +847,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
             weight: msg(`loads.cirsoc101.roofWeight.${w.weight}`),
           }));
     }
+    const calculationWeight = roofWeight ?? 'heavy';
     const slopePercent = Math.tan((r.slopeDeg * Math.PI) / 180) * 100;
     if (r.use === 'occupancy') {
       const roofOcc = codes.loads.occupancy(r.occupancyKey ?? '');
@@ -862,10 +863,10 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
             passengerGarage: roofOcc.assemblyKind === 'passengerGarage', publicAssembly: roofOcc.assemblyKind === 'publicAssembly',
             noReduction: roofOcc.noReduction === true }).lKNm2
         : rlo;
-      roofLoads = { dead: r.dead, use: 'occupancy', weight: roofWeight, slopePercent, lo: rlo, liveOf: reducedFor(roofOcc, rlo, uniform, layout.roofAreaOf) };
+      roofLoads = { dead: r.dead, use: 'occupancy', weight: calculationWeight, slopePercent, lo: rlo, liveOf: reducedFor(roofOcc, rlo, uniform, layout.roofAreaOf) };
       derivation.push(msg('loadPlan.derivation.roofOccupancy', { occupancy: msg(roofOcc.labelKey), lo: rlo, dead: round(r.dead, 3), n: layout.roof.size }));
     } else {
-      roofLoads = { dead: r.dead, use: 'maintenance', weight: roofWeight, slopePercent };
+      roofLoads = { dead: r.dead, use: 'maintenance', weight: calculationWeight, slopePercent };
       derivation.push(msg('loadPlan.derivation.roofDead', { dead: round(r.dead, 3), n: layout.roof.size + layout.roofQuads.size }));
     }
   }

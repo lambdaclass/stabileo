@@ -43,7 +43,7 @@ const plan = (family: LoadFamilyChoice, roof: LoadPlanInput['roof']) => buildLoa
 const lrOnBeams = (p: ReturnType<typeof plan>) => p.distributed.filter((d) => d.caseType === 'Lr').map((d) => -d.q);
 const cites = (p: ReturnType<typeof plan>, regulation: string, c: string) => p.refs.some((r) => r.regulation === regulation && r.clause.startsWith(c));
 
-it.skip.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
+it.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
   const roof = { use: 'maintenance' as const, dead: 0, slopeDeg: 0 };
   const unspecified = plan(family, roof);
   const light = plan(family, { ...roof, weight: 'light' });
