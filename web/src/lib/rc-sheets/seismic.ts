@@ -1,4 +1,4 @@
-import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, nominalMomentAt } from '../engine/design/seismic/capacity';
+import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, probableColumnMoments } from '../engine/design/seismic/capacity';
 import { faceLayout, groupsArea } from './bars';
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
 import type { Fmt } from './format';
@@ -110,8 +110,10 @@ export function columnSeismic(
   const conf = columnConfinementOf(d, c, a, ct);
   const puMax = Math.max(0, ...d.cases.map((k) => k.pu));
   const outline = { kind: 'rect' as const, b: d.b, h: d.h };
-  const mprX = probable?.x ?? nominalMomentAt(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, Math.PI / 2, puMax);
-  const mprY = probable?.y ?? nominalMomentAt(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, 0, puMax);
+  const axial = d.cases.map(k => k.pu);
+  const { x: mprX, y: mprY } = probable ?? probableColumnMoments(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, {
+    min: axial.length ? Math.min(...axial) : 0, max: axial.length ? Math.max(...axial) : 0,
+  });
   const ties = (legs: number) => ({ diameter: a.tieDia, legs, spacing: a.tieSpacing });
   const vx = Math.max(0, ...d.cases.map((k) => k.vx ?? 0)), vy = Math.max(0, ...d.cases.map((k) => k.vy ?? 0));
   const shX = columnCapacityShear({ b: d.b, h: d.h, d: d.h - c.cover - 0.02, fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprX, mprX], lu: d.lu, vu: vx, pu: puMax, ties: ties(2 + ct.x) });

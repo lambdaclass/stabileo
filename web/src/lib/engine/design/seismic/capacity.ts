@@ -22,7 +22,7 @@
  * kN, m, MPa; steel areas in cm² where noted.
  */
 import { computeFlexureCapacity } from '../../station-design-forces';
-import { interactionCurve, type Bar, type Outline } from '../../codes/argentina/cirsoc201-section';
+import { interactionCurve, type Bar, type Outline, type SectionPoint } from '../../codes/argentina/cirsoc201-section';
 import { shearFy, shearSqrtFc } from '../../codes/argentina/cirsoc201-basis';
 
 // ─── Beams ──────────────────────────────────────────────────────────
@@ -92,15 +92,35 @@ export function hoopSpacingFor(ve: number, vcZero: boolean, b: number, d: number
 /** Mn of a section at an axial load, kN·m, bending with compression toward `theta`; fy as given. */
 export function nominalMomentAt(outline: Outline, bars: readonly Bar[], fc: number, fy: number, theta: number, P: number): number {
   const curve = interactionCurve(outline, bars, { fc, fy, confinement: 'ties' }, theta, 60);
-  const pick = (p: { Mnx: number; Mny: number }) => Math.abs(Math.abs(Math.sin(theta)) > 0.5 ? p.Mnx : p.Mny);
+  return momentAtAxial(curve, Math.abs(Math.sin(theta)) > 0.5 ? 'Mnx' : 'Mny', P);
+}
+
+function momentAtAxial(curve: SectionPoint[], axis: 'Mnx' | 'Mny', P: number): number {
   let best = 0;
   for (let k = 1; k < curve.length; k++) {
     const a = curve[k - 1]!, b = curve[k]!;
     if ((a.Pn - P) * (b.Pn - P) > 0 || a.Pn === b.Pn) continue;
     const t = (P - a.Pn) / (b.Pn - a.Pn);
-    best = Math.max(best, pick(a) + t * (pick(b) - pick(a)));
+    best = Math.max(best, Math.abs(a[axis]) + t * (Math.abs(b[axis]) - Math.abs(a[axis])));
   }
   return best;
+}
+
+export function probableColumnMoments(
+  outline: Outline, bars: readonly Bar[], fc: number, probableFy: number, axial: { min: number; max: number },
+): { x: number; y: number } {
+  const maximum = (theta: number, axis: 'Mnx' | 'Mny') => {
+    const curve = interactionCurve(outline, bars, { fc, fy: probableFy, confinement: 'ties' }, theta, 60);
+    let peak = Math.max(momentAtAxial(curve, axis, axial.min), momentAtAxial(curve, axis, axial.max));
+    for (const point of curve) {
+      if (point.Pn >= axial.min && point.Pn <= axial.max) peak = Math.max(peak, Math.abs(point[axis]));
+    }
+    return peak;
+  };
+  return {
+    x: Math.max(maximum(Math.PI / 2, 'Mnx'), maximum(-Math.PI / 2, 'Mnx')),
+    y: Math.max(maximum(0, 'Mny'), maximum(Math.PI, 'Mny')),
+  };
 }
 
 export interface StrongColumnInput {

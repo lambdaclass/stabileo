@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkIntervals, member, section } from '../../engine/design/seismic/__tests__/column-probable-fixture';
 import { columnSeismic } from '../seismic';
 
-describe.skip('known wrong result: #2670 sheet column shear over the axial interval', () => {
+describe('known wrong result: #2670 sheet column shear over the axial interval', () => {
   it('reports the maximum attainable moment about each axis in the given range', () => {
     const cage = { corner: 20, nx: 1, ny: 1, dx: 20, dy: 20, tieDia: 10, tieSpacing: 0.15 };
     for (const { min, max, moment } of checkIntervals()) {

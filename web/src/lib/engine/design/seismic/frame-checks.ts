@@ -20,7 +20,7 @@ import type { SeismicDesignSettings, SeismicRole } from '../../../model/seismic-
 import { layersTotalArea, resolveBarGroups, resolveLayers, resolveColumnReinf } from '../../station-design-forces';
 import type { Bar, Outline } from '../../codes/argentina/cirsoc201-section';
 import {
-  beamCapacityShear, columnCapacityShear, columnConfinement, nominalMomentAt, probableMoment,
+  beamCapacityShear, columnCapacityShear, columnConfinement, nominalMomentAt, probableColumnMoments, probableMoment,
   seismicJointShear, strongColumn, type BeamCapacityResult, type JointConfinementKind,
 } from './capacity';
 
@@ -83,14 +83,14 @@ const beamDepths = (m: FrameMember, dia: number) => {
 
 type ColumnSection = NonNullable<FrameMember['section']>;
 
-const columnMnAt = (sec: ColumnSection, fc: number, fy: number, P: number, pick: 'least' | 'most'): number => {
+const columnMnAt = (sec: ColumnSection, fc: number, fy: number, P: number): number => {
   const a = nominalMomentAt(sec.outline, sec.bars, fc, fy, Math.PI / 2, P), b = nominalMomentAt(sec.outline, sec.bars, fc, fy, 0, P);
-  return pick === 'least' ? Math.min(a, b) : Math.max(a, b);
+  return Math.min(a, b);
 };
 
 /** The nominal moment a column brings to the strong-column sum (§18.7.3.2): the least about either axis under either end of its axial range, kN·m. */
 export function columnLeastMn(sec: ColumnSection, fc: number, fy: number, axial: { min: number; max: number }): number {
-  return Math.min(columnMnAt(sec, fc, fy, axial.min, 'least'), columnMnAt(sec, fc, fy, axial.max, 'least'));
+  return Math.min(columnMnAt(sec, fc, fy, axial.min), columnMnAt(sec, fc, fy, axial.max));
 }
 
 function unassessedMember(m: FrameMember): MemberSeismic {
@@ -165,7 +165,8 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
     if (m.kind !== 'column' || !m.section) continue;
     const ax = m.axial;
     if (!ax || !Number.isFinite(ax.min) || !Number.isFinite(ax.max) || ax.min > ax.max) continue;
-    colMn.set(m.id, { least: columnLeastMn(m.section, m.fc, m.fy, ax), most: Math.max(columnMnAt(m.section, m.fc, s.overstrength * m.fy, ax.min, 'most'), columnMnAt(m.section, m.fc, s.overstrength * m.fy, ax.max, 'most')) });
+    const probable = probableColumnMoments(m.section.outline, m.section.bars, m.fc, s.overstrength * m.fy, ax);
+    colMn.set(m.id, { least: columnLeastMn(m.section, m.fc, m.fy, ax), most: Math.max(probable.x, probable.y) });
   }
   const joints: JointSeismic[] = [];
   const fromBeamsAt = new Map<string, number>();
