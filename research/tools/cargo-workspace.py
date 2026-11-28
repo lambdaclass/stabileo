@@ -1,8 +1,11 @@
 import json
 from pathlib import Path
+import os
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import tomllib
 
 
@@ -58,5 +61,22 @@ def stage_workspace(root, primary, stage):
     print(staged_primary)
 
 
+def wasm_rustflags(package, stage):
+    with tempfile.TemporaryDirectory(dir=stage) as tmp:
+        probe = Path(tmp)
+        manifest = probe / 'Cargo.toml'
+        manifest.write_text('[package]\nname = "research_flags"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "lib.rs"\n[workspace]\n')
+        (probe / 'lib.rs').touch()
+        (probe / 'build.rs').write_text('fn main() { std::fs::write(std::env::var_os("RESEARCH_FLAGS_OUT").unwrap(), std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap()).unwrap(); }\n')
+        output = probe / 'flags'
+        subprocess.run(['cargo', 'check', '--quiet', '--offline', '--release', '--target', 'wasm32-unknown-unknown',
+                        '--manifest-path', str(manifest)], cwd=package, check=True,
+                       env={**os.environ, 'RESEARCH_FLAGS_OUT': str(output), 'CARGO_TARGET_DIR': str(probe / 'target')})
+        sys.stdout.buffer.write(output.read_bytes())
+
+
 if __name__ == '__main__':
-    stage_workspace(*(Path(arg).resolve() for arg in sys.argv[1:]))
+    if sys.argv[1] == '--wasm-rustflags':
+        wasm_rustflags(*(Path(arg).resolve() for arg in sys.argv[2:]))
+    else:
+        stage_workspace(*(Path(arg).resolve() for arg in sys.argv[1:]))
