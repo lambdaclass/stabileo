@@ -165,7 +165,8 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
     expect(minimumCover('wall', 'interior', 40)).toBe(0.045);
     expect(minimumCover('slab', 'exterior', 16)).toBe(0.035);
     expect(minimumCover('column', 'exterior', 20)).toBe(0.04);
-    expect(minimumCover('column', 'ground', 20, { control: false })).toBe(0.045);
+    expect(minimumCover('column', 'exterior', 20, { control: false })).toBe(0.045);
+    expect(minimumCover('column', 'ground', 20, { control: false })).toBe(0.060);
     expect(minimumCover('footing', 'ground', 16)).toBe(0.055);
     expect(minimumCover('footing', 'interior', 16, { control: false })).toBe(0.06);
   });
@@ -206,7 +207,7 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
   });
 });
 
-it.skip('known wrong result: #2670 — a foundation face on blinding takes its casting-condition row for every structural member', async () => {
+it('a foundation face on blinding takes its casting-condition row for every structural member', async () => {
   const { specifiedCoverMm } = await import('../../codes/cirsoc201/cover');
   const { modelFeatures } = await import('../../provenance/model-features');
   for (const kind of ['slab', 'beam', 'column', 'wall', 'footing'] as const) {

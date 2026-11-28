@@ -180,6 +180,7 @@ interface FeatureSnapshotFields {
   analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
   includeSelfWeight?: boolean;
   designData?: {
+    exposure?: Record<string, unknown>;
     columnEndZones?: boolean;
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
@@ -860,6 +861,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (steelChainEnd) f.add('steelStaggeredOrUnboltedWebEnd');
     }
   }
+  if (['beam', 'column', 'slab', 'wall'].some(kind => s.designData?.exposure?.[kind] === 'ground')) f.add('groundFacingMemberCover');
   if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
   if (concrete) {
     f.add('concreteMembers');

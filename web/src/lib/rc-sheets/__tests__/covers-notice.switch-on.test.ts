@@ -43,7 +43,7 @@ describe('a project that kept the program\'s old 25 mm covers', () => {
   it('says it plainly in Spanish: the value, its origin, cover + stirrup against the table, what follows, what the button changes and that it undoes', () => {
     const n = coversNotice(list, ES);
     expect(n.items[0]).toBe('Vigas: 25 mm (valor por defecto anterior del programa). La tabla pide recubrimiento + estribo ≥ máx(35; db + 5) mm; con estribo Ø8 y barras de hasta Ø25 quedan 25 + 8 = 33 mm, menos que 35 mm. Mínimo: 27 mm.');
-    expect(n.items[2]).toBe('Zapatas: 25 mm (valor por defecto anterior del programa). Hormigonadas contra el suelo, la tabla pide al menos 55 mm.');
+    expect(n.items[2]).toBe('Zapatas: 25 mm (valor por defecto anterior del programa). Base sobre hormigón de limpieza: el recubrimiento libre requerido es de 55 mm, sin contar la capa de limpieza.');
     expect(n.consequence).toBe('Hasta corregirlos, todas las filas que verifican esos recubrimientos dan «No verifica».');
     expect(n.change).toBe('El botón pasa vigas y columnas de 25 a 30 mm y zapatas de 25 a 55 mm en los datos de diseño del proyecto, y vuelve a dimensionar.');
     expect(n.undo).toBe('Se deshace en un solo paso con Deshacer.');
@@ -80,7 +80,7 @@ describe('covers the person stored', () => {
   });
 });
 
-it.skip('known wrong result: #2670 — the slab shortfall identifies the base on blinding and accepts a cover at its minimum', () => {
+it('the slab shortfall identifies the base on blinding and accepts a cover at its minimum', () => {
   for (const control of [true, false]) {
     const min = control ? 55 : 60;
     const project = withCovers({ slab: (min - 1) / 1000 });

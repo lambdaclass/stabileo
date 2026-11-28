@@ -8,6 +8,7 @@
    * retires the design it fed (`store/design-data.ts`), except the concrete, which is the model's.
    * Office templates carry it with the rest of the starting library.
    */
+  import { unifiedPlates } from '../../lib/features';
   import { modelStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import {
@@ -119,7 +120,7 @@
             <td>{t(`designData.kind.${k}`)}</td>
             <td>
               <select value={d.exposure[k]} onchange={(e) => setExposure(k, e.currentTarget.value as Exposure)}>
-                {#each EXPOSURES as x}<option value={x}>{t(`designData.exp.${x}`)}</option>{/each}
+                {#each EXPOSURES as x}<option value={x}>{t(unifiedPlates() && x === 'ground' ? 'designData.exp.foundationBase' : `designData.exp.${x}`)}</option>{/each}
               </select>
             </td>
             <td><input type="number" min="0" step="5" value={Math.round(d.covers[k] * 1000)} onchange={(e) => setCover(k, Number(e.currentTarget.value))} data-testid="design-data-cover-{k}" /> mm</td>

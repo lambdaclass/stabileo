@@ -2,6 +2,7 @@
  * What the sheets say about covers under CIRSOC 201-2025 Table 20.5.1.3.1: where each value comes
  * from, the table's arithmetic for it, and what the one action changes, in words.
  */
+import { foundationBaseCover } from '../codes/cirsoc201/cover';
 import { DESIGN_KINDS, largestBar, minimumCoverFor, withCirsocCovers, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
 
 /** The covers the program stored in every project before it kept only what someone stated, m. */
@@ -30,7 +31,7 @@ type MainBarMm = (dbMm: number, control: boolean) => number;
 
 function ruleOf(d: ProjectDesignData, kind: DesignKind, mainBarMm: MainBarMm): CoverRule {
   const control = d.executionControl !== false, add = control ? 0 : 5, dbAdd = control ? 5 : 10, db = largestBar(d, kind);
-  if (kind === 'footing') return { kind: 'ground' };
+  if (foundationBaseCover(kind, d.exposure[kind])) return { kind: 'ground' };
   if (d.exposure[kind] !== 'interior') return { kind: 'exposed' };
   if (kind === 'slab' || kind === 'wall') return { kind: 'mesh', db, base: 25 + add, dbAdd };
   const need = mainBarMm(db, control);
