@@ -27,7 +27,8 @@
     needsPlaneChoice, collapsedByPlane, cutsOn, projectOnto, sliceAt,
     type DrawPlane,
   } from '../lib/store/switch-2d';
-  import { moveCutToNewTab, openEmptyPlaneTab } from '../lib/store/workspace-switch';
+  import { keepEditedView, moveCutToNewTab } from '../lib/store/workspace-switch';
+  import { abandonView, beginView, markViewLanded } from '../lib/store/view-base.svelte';
   import { userComponent, along } from '../lib/axes/display';
   import { planeName, relabelAxes } from '../lib/axes/user-names';
   import { PROJECTION_COLLAPSE_ERROR } from '../lib/geometry/plane-projection';
@@ -86,8 +87,12 @@
     error = null;
   }
 
-  function apply() {
+  function apply(inNewTab = false) {
     error = null;
+    if (!inNewTab) {
+      keepEditedView();
+      beginView();
+    }
     const outcome = mode === 'project'
       ? projectOnto(plane)
       : offsetValid ? sliceAt(plane, offset!) : { ok: false as const, error: 'slice.noOffset' };
@@ -99,21 +104,18 @@
      * `switch2d.All elements collapse…` fallback.
      */
     if (!outcome.ok) {
+      abandonView();
       error = outcome.error === PROJECTION_COLLAPSE_ERROR ? 'slice.allCollapse' : outcome.error;
       return;
     }
-    moveCutToNewTab('2D');
+    if (inNewTab) moveCutToNewTab('2D');
+    else markViewLanded();
     close();
   }
 
   function close() {
     open = false;
     error = null;
-  }
-
-  function continueInNewTab() {
-    openEmptyPlaneTab();
-    close();
   }
 
   /** Format a distance the way the list and the field both read it. */
@@ -282,12 +284,12 @@
           {t('toolbar.planeModal.stay3d')}
         </button>
         <div class="s2d-footer-right">
-          <button class="s2d-btn s2d-quiet" onclick={continueInNewTab} data-testid="s2d-new-tab">
+          <button class="s2d-btn s2d-quiet" onclick={() => apply(true)} disabled={mode === 'slice' && !offsetValid} data-testid="s2d-new-tab">
             {t('switch2d.newTab')}
           </button>
             <button
               class="s2d-btn s2d-primary"
-              onclick={apply}
+              onclick={() => apply()}
               disabled={mode === 'slice' && !offsetValid}
               data-testid="s2d-apply"
             >

@@ -7,6 +7,8 @@ import type { SelfWeightLoad } from '../engine/analysis-settings';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import { hasBackup, needsPlaneChoice, restore3D, switchPlain } from './switch-2d';
 import { seedProStarterLibrary } from '../pro/pro-starter-library';
+import { tp } from '../i18n';
+import { beginView, markViewLanded, restoreBase, viewBase, viewBadge, viewEdited, type BaseMode } from './view-base.svelte';
 
 /** The three ways of working on one tab's model. Educational is not one of them: it keeps its own. */
 export type Workspace = 'plane' | 'space' | 'pro';
@@ -63,12 +65,18 @@ function carrySelfWeightToBasic(): void {
 
 /** Up to space: the same model, now with depth. A model cut out of a space one gets the original back. */
 export function enterSpace(): void {
+  const left = leaveView();
+  if (left) {
+    if (left.base === 'pro') viewProInBasic();
+    return;
+  }
   if (hasBackup()) restore3D();
   else uiStore.analysisMode = '3d';
 }
 
 /** Up to PRO: the same model. An empty one starts with PRO's material pair, as a new PRO tab does. */
 export function enterPro(): void {
+  if (leaveView()?.base === 'pro') return;
   const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
   resultsStore.clear();
   resultsStore.clear3D();
@@ -120,6 +128,67 @@ export function openBasicCopy(nameSuffix: string): void {
 }
 
 /**
+ * PRO seen in Basic 3D, in this tab: what Basic does not compute leaves the screen and stays in
+ * the tab's base, which comes back whole on the way up to PRO.
+ */
+export function viewProInBasic(): void {
+  const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
+  beginView();
+  const name = modelStore.model.name;
+  resultsStore.clear();
+  resultsStore.clear3D();
+  modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot()), analysisMode: '3d' });
+  modelStore.model.name = name;
+  uiStore.analysisMode = '3d';
+  uiStore.includeSelfWeight = weight?.on ?? true;
+  uiStore.selfWeightCaseId = weight?.caseId ?? null;
+  markViewLanded();
+}
+
+export function viewName(): string {
+  return viewBadge(viewBase.current?.mode, uiStore.analysisMode);
+}
+
+/** The view on screen goes to a tab of its own, to be edited there; this tab gets its base back. */
+export function moveViewToNewTab(): void {
+  if (!viewBase.current) return;
+  const derived = modelStore.snapshot();
+  const mode = uiStore.analysisMode;
+  const stats = uiStore.simplified2DMode ? uiStore.simplified2DStats : null;
+  const plane = uiStore.drawPlane2D;
+  const name = `${modelStore.model.name || ''} (${viewName()})`.trim();
+  restoreBase();
+  tabManager.openCopy(name, { ...derived, name }, mode);
+  if (stats) {
+    uiStore.drawPlane2D = plane;
+    uiStore.simplified2DMode = true;
+    uiStore.simplified2DStats = stats;
+  }
+}
+
+/**
+ * Back to the tab's own model. A view that was edited is not thrown away: it is kept in a tab of
+ * its own, named after it, whose name comes back so the caller can say where it went.
+ */
+export function leaveView(): { base: BaseMode; keptAs: string | null } | null {
+  const base = viewBase.current;
+  if (!base) return null;
+  const keptAs = keepEditedView();
+  restoreBase();
+  return { base: base.mode, keptAs };
+}
+
+/** An edited view is copied to a tab of its own before anything replaces it, and the user is told where. */
+export function keepEditedView(): string | null {
+  if (!viewEdited()) return null;
+  const name = `${modelStore.model.name || ''} (${viewName()})`.trim();
+  tabManager.keepCopy(name, { ...modelStore.snapshot(), name }, uiStore.analysisMode,
+    uiStore.simplified2DMode ? uiStore.simplified2DStats : null);
+  uiStore.toast(tp('view.keptInTab', { name }), 'info');
+  return name;
+}
+
+/**
  * A cut or projection just taken in place goes to a tab of its own, and this tab gets its space
  * model back: the 3D original is never replaced, so nothing has to be remembered to restore it.
  */
@@ -133,11 +202,4 @@ export function moveCutToNewTab(suffix: string): void {
   uiStore.drawPlane2D = plane;
   uiStore.simplified2DMode = true;
   uiStore.simplified2DStats = stats;
-}
-
-/** A new, empty plane tab; the space model stays where it is. Closing a tab is how a model is let go. */
-export function openEmptyPlaneTab(): void {
-  tabManager.createTab();
-  uiStore.drawPlane2D = 'xy';
-  uiStore.analysisMode = '2d';
 }

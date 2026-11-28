@@ -3,8 +3,8 @@
   import { modelStore } from '../../lib/store';
   import { proOnlyContent } from '../../lib/store/workspace-switch';
 
-  type Props = { target: 'space' | 'plane'; onCopy: () => void; onStay: () => void };
-  let { target, onCopy, onStay }: Props = $props();
+  type Props = { target: 'space' | 'plane'; onView: () => void; onCopy: () => void; onStay: () => void };
+  let { target, onView, onCopy, onStay }: Props = $props();
 
   const pro = proOnlyContent();
   const drops = [
@@ -42,8 +42,9 @@
 
     <div class="dg-actions">
       <button class="dg-btn" onclick={onStay} data-testid="pro-to-basic-stay">{t('downgrade.stay')}</button>
-      <button class="dg-btn dg-go" onclick={onCopy} data-testid="pro-to-basic-copy">
-        {target === 'space' ? t('downgrade.copySpace') : t('downgrade.copyPlane')}
+      <button class="dg-btn" onclick={onCopy} data-testid="pro-to-basic-copy">{t('downgrade.copy')}</button>
+      <button class="dg-btn dg-go" onclick={onView} data-testid="pro-to-basic-view">
+        {target === 'space' ? t('downgrade.viewSpace') : t('downgrade.viewPlane')}
       </button>
     </div>
   </div>

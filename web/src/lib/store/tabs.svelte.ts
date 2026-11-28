@@ -19,6 +19,7 @@ import { hydrateProjectProvenance } from './project-provenance';
 import { seedProStarterLibrary } from '../pro/pro-starter-library';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
+import { viewBase, type ViewBase } from './view-base.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
 import { tp } from '../i18n';
@@ -109,6 +110,8 @@ export interface TabState {
   design?: DesignTabState;
   /** The cut or projection this plane model was taken as, for the banner that says so. */
   simplified2D?: typeof uiStore.simplified2DStats;
+  /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
+  viewBase?: ViewBase;
 }
 
 let tabIdCounter = 0;
@@ -138,6 +141,7 @@ function createTabManager() {
       modelSnapshot: whatIf.baseline ?? modelStore.snapshot(),
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.simplified2DMode ? uiStore.simplified2DStats : null,
+      viewBase: viewBase.current ?? undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
       diagramType: resultsStore.diagramType,
@@ -237,6 +241,7 @@ function createTabManager() {
       resetSwitchBackup();
       uiStore.simplified2DMode = !!state.simplified2D;
       uiStore.simplified2DStats = state.simplified2D ?? null;
+      viewBase.adopt(state.viewBase);
 
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
@@ -642,11 +647,35 @@ function createTabManager() {
         redoKinds: [],
         detailingRef: undefined,
         design: undefined,
+        viewBase: undefined,
+        simplified2D: null,
       };
       tabs = [...updated, copy];
       activeTabId = copy.id;
       restoreState(copy);
       queueMicrotask(() => { _tabSwitching = false; });
+    },
+
+    /** A copy of the tab on screen with another model, added after the others; the tab on screen stays. */
+    keepCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode'], simplified2D: TabState['simplified2D'] = null): void {
+      const shown = captureCurrentState();
+      tabs = [...tabs, {
+        ...shown,
+        id: generateTabId(),
+        name,
+        modelSnapshot: snapshot,
+        analysisMode,
+        diagramType: 'none',
+        hadResults: false,
+        undoStack: [],
+        redoStack: [],
+        undoKinds: [],
+        redoKinds: [],
+        detailingRef: undefined,
+        design: undefined,
+        viewBase: undefined,
+        simplified2D,
+      }];
     },
 
     /** Open stored tabs after the current ones, leaving the active tab as it is. */

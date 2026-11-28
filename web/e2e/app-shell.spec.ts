@@ -303,29 +303,80 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(tabs(page)).toHaveCount(1);
   });
 
-  test('a Professional model with shells goes to Basic as a copy, and the PRO tab stays', async ({ page }) => {
+  const shells = (page: Page) => page.evaluate(() => window.__stabileo.shellCount());
+
+  async function openShellModel(page: Page) {
     await page.goto('/app/pro?e2e=1');
     await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
     await loadModel(page, 'mat-foundation');
+  }
+
+  test('a Professional model with shells is seen in Basic in the same tab, and comes back whole', async ({ page }) => {
+    await openShellModel(page);
     const before = await members(page);
+    const plates = await shells(page);
+    expect(plates).toBeGreaterThan(0);
 
     await page.getByTestId('ws-space').click();
     const dialog = page.getByTestId('pro-to-basic');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('pro-to-basic-drops')).toContainText(/56/);
-
     await dialog.getByTestId('pro-to-basic-stay').click();
     await expect(dialog).toHaveCount(0);
-    await expect(tabs(page)).toHaveCount(1);
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
 
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    await expect(page).toHaveURL(/\/app\/basic/);
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+    await expect(page.getByTestId('view-banner')).toBeVisible();
+    expect(await shells(page)).toBe(0);
+    expect(await members(page)).toBe(before);
+
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-mode-project').click();
+    await page.getByTestId('s2d-apply').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
+
+    await page.getByTestId('view-back').click();
+    await expect(page).toHaveURL(/\/app\/pro/);
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
+    await expect(page.getByTestId('view-banner')).toHaveCount(0);
+    expect(await shells(page)).toBe(plates);
+    expect(await members(page)).toBe(before);
+  });
+
+  test('to edit, the view moves to a new tab and this one is PRO again', async ({ page }) => {
+    await openShellModel(page);
+    const plates = await shells(page);
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
+
+    await page.evaluate(() => window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[0], -1, -1, 0));
+    await page.getByTestId('toast-view-to-tab').click();
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).nth(1)).toHaveAttribute('data-mode', '3D');
+    await expect(tabs(page).nth(1).locator('input')).toHaveValue(/PRO → 3D/);
+    expect(await page.evaluate(() => window.__stabileo.nodePos(window.__stabileo.nodeIds()[0])!.x)).toBe(-1);
+
+    await tabs(page).nth(0).click();
+    await expect(tabs(page).nth(0)).toHaveAttribute('data-mode', 'PRO');
+    expect(await shells(page)).toBe(plates);
+    expect(await page.evaluate(() => window.__stabileo.nodePos(window.__stabileo.nodeIds()[0])!.x)).toBe(0);
+  });
+
+  test('or straight to an editable copy, and the PRO tab stays', async ({ page }) => {
+    await openShellModel(page);
+    const before = await members(page);
     await page.getByTestId('ws-space').click();
     await page.getByTestId('pro-to-basic-copy').click();
     await expect(tabs(page)).toHaveCount(2);
     await expect(tabs(page).nth(1)).toHaveAttribute('data-mode', '3D');
     await expect(page).toHaveURL(/\/app\/basic/);
     expect(await members(page)).toBe(before);
-
     await tabs(page).nth(0).click();
     await expect(tabs(page).nth(0)).toHaveAttribute('data-mode', 'PRO');
     await expect(page).toHaveURL(/\/app\/pro/);

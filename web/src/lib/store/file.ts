@@ -19,6 +19,7 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
+import { viewBase } from './view-base.svelte';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
@@ -255,6 +256,17 @@ export function buildProjectFile(): DedalFile {
     selfWeightCaseId: statedSelfWeightCaseId(),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const base = viewBase.current;
+  if (base) {
+    Object.assign(file, plainDeepCopy({
+      snapshot: { ...base.snapshot, detailing: undefined },
+      appMode: base.mode === 'pro' ? 'pro' : 'basico',
+      analysisMode: base.mode,
+      includeSelfWeight: base.includeSelfWeight,
+      selfWeightCaseId: base.selfWeightCaseId,
+    }));
+    file.snapshot.detailing = base.snapshot.detailing;
+  }
   return file;
 }
 

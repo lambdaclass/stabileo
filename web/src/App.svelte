@@ -45,7 +45,7 @@
   import { markEngineReady, markEngineFailed } from './lib/store/engine-status.svelte';
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
   import { syncModelTabWithResults } from './lib/store/view-mode';
-  import { t, i18n, setLocale } from './lib/i18n';
+  import { t, tp, i18n, setLocale } from './lib/i18n';
   import { planeName } from './lib/axes/user-names';
   import { DRAW_PLANES } from './lib/geometry/plane-projection';
   import { LOCALE_NAMES } from './lib/i18n/offered';
@@ -87,8 +87,9 @@
   import { projectSettings } from './lib/store/project-settings.svelte';
   import {
     currentWorkspace, enterPlane, enterPro, enterSpace, leaveProInPlace, needsBasicCopy, openBasicCopy,
-    type Workspace,
+    viewProInBasic, moveViewToNewTab, viewName, type Workspace,
   } from './lib/store/workspace-switch';
+  import { viewBase, viewEdited } from './lib/store/view-base.svelte';
   import { shellLayout } from './lib/store/shell-layout.svelte';
 
   /**
@@ -765,6 +766,25 @@
     if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
     syncModeRoute();
   }
+
+  function viewInBasic() {
+    const target = downgradeTo;
+    downgradeTo = null;
+    viewProInBasic();
+    if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
+    syncModeRoute();
+  }
+
+  const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));
+
+  $effect(() => {
+    void modelStore.modelVersion;
+    untrack(() => {
+      if (!viewBase.current || viewBase.warned || !viewEdited()) return;
+      viewBase.warned = true;
+      uiStore.toast(tp('view.editedNote', { base: viewBaseName }), 'info', 'view-to-tab', true);
+    });
+  });
 
   function switchAppMode(target: AppMode) {
     const prev = currentAppMode;
@@ -2152,9 +2172,10 @@
         <!-- The colour map's scale. One component for both viewports: the ramp
              is defined once, so the legend that explains it should be too. -->
         <ColourScaleLegend />
-        {#if uiStore.simplified2DMode}
-          {@const st = uiStore.simplified2DStats}
-          <div class="simplified-banner">
+        {#if uiStore.simplified2DMode || viewBase.current}
+          {@const st = uiStore.simplified2DMode ? uiStore.simplified2DStats : null}
+          <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} data-testid="view-banner">
+            {#if viewBase.current}<span class="view-badge" data-testid="view-badge">{viewName()}</span>{/if}
             <!--
               A slice and a projection are different models with different
               things wrong with them, and the banner is the only place that
@@ -2166,8 +2187,10 @@
             <span>
               {#if st?.offset !== undefined && st.plane}
                 {t('switch2d.sliceBanner')} — {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
-              {:else}
+              {:else if uiStore.simplified2DMode}
                 {t('app.simplified2d.banner')}
+              {:else}
+                {tp('view.banner', { base: viewBaseName })}
               {/if}
             </span>
             {#if st}
@@ -2193,6 +2216,16 @@
                   <span data-testid="s2d-dropped-loads" data-count={st.droppedLoads}
                   >{' · '}{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
                 {/if}
+              </span>
+            {/if}
+            {#if viewBase.current}
+              <span class="view-actions">
+                <button class="view-btn" data-testid="view-back" onclick={() => switchWorkspace(viewBase.current?.mode === 'pro' ? 'pro' : 'space')}>
+                  {tp('view.backTo', { base: viewBaseName })}
+                </button>
+                <button class="view-btn" data-testid="view-edit-in-tab" onclick={() => { moveViewToNewTab(); syncModeRoute(); }}>
+                  {t('view.editInTab')}
+                </button>
               </span>
             {/if}
           </div>
@@ -2360,7 +2393,7 @@
   {/if}
   {#if __PUBLIC_FEATURES__.accounts && accountsEnabled}<AccountGateDialog /><FeedbackDialog />{/if}
   {#if downgradeTo}
-    <ProToBasicDialog target={downgradeTo} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
+    <ProToBasicDialog target={downgradeTo} onView={viewInBasic} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
   {/if}
   {#if uiStore.appMode === 'basico' || uiStore.appMode === 'pro'}
     {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />{/if}
@@ -2512,6 +2545,11 @@
         {#if toast.actionId === 'kinematic'}
           <button class="toast-action" onclick={() => { uiStore.showKinematicPanel = true; uiStore.dismissToast(toast.id); }}>
             {t('app.viewKinematic')}
+          </button>
+        {/if}
+        {#if toast.actionId === 'view-to-tab'}
+          <button class="toast-action" data-testid="toast-view-to-tab" onclick={() => { uiStore.dismissToast(toast.id); moveViewToNewTab(); syncModeRoute(); }}>
+            {t('view.editInTab')}
           </button>
         {/if}
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
@@ -2960,6 +2998,35 @@
     pointer-events: none;
   }
   .simplified-stats { font-weight: 400; opacity: 0.85; }
+  .view-badge {
+    padding: 0 6px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.25);
+    font-family: var(--st-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .view-actions { display: flex; gap: 4px; margin-left: 4px; pointer-events: auto; }
+  .simplified-banner.view-only {
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    border: 1px solid var(--st-hair-strong);
+    font-weight: 500;
+  }
+  .simplified-banner.view-only .view-btn { border-color: var(--st-hair-strong); }
+  .view-btn {
+    padding: 1px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.68rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .view-btn:hover { background: rgba(255, 255, 255, 0.15); }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 

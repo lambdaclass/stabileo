@@ -2,15 +2,16 @@
   import { tick } from 'svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { modelStore, uiStore } from '../lib/store';
-  import { is3DWorkspace } from '../lib/utils/workspace';
   import { t } from '../lib/i18n';
+  import { viewBase, viewBadge, type ViewBase } from '../lib/store/view-base.svelte';
 
   let tabBarEl: HTMLDivElement;
 
-  /** The mode a tab is in, as its badge reads it; the tab on screen answers from the live mode. */
-  function modeBadge(mode: string): string {
-    if (mode === 'pro') return 'PRO';
-    return is3DWorkspace(mode) ? '3D' : '2D';
+  /** The tab's badge: its mode, or its own model's mode then the one it is shown in ("PRO → 3D"). */
+  function modeBadge(tab: { id: string; analysisMode: string; viewBase?: ViewBase }): string {
+    const active = tab.id === tabManager.activeTabId;
+    const mode = active ? uiStore.analysisMode : tab.analysisMode;
+    return viewBadge((active ? viewBase.current : tab.viewBase)?.mode, mode);
   }
 
   function handleNameInput(tabId: string, e: Event) {
@@ -61,7 +62,7 @@
     <div
       class="tab"
       class:active={tab.id === tabManager.activeTabId}
-      data-mode={modeBadge(tab.id === tabManager.activeTabId ? uiStore.analysisMode : tab.analysisMode)}
+      data-mode={modeBadge(tab)}
       onclick={(e) => handleTabClick(tab.id, e)}
       role="tab"
       tabindex="0"
@@ -148,6 +149,7 @@
     font-family: var(--st-mono);
     font-size: 0.56rem;
     line-height: 1.5;
+    white-space: nowrap;
     color: var(--st-text-3);
   }
 

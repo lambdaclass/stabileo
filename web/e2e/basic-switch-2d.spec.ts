@@ -74,17 +74,14 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(droppedLoads).toBeVisible();
     expect(Number(await droppedLoads.getAttribute('data-count'))).toBeGreaterThan(0);
 
-    // The frame is a tab of its own; the building never left its tab.
+    // The frame is a view in the same tab, and the tab says what it is a view of.
     const tabs = page.locator('.tab-bar .tab');
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
-    await tabs.nth(0).click();
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.first()).toHaveAttribute('data-mode', '3D → 2D');
+    await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
-    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+    await expect(tabs.first()).toHaveAttribute('data-mode', '3D');
     await expect(page.locator('.simplified-banner')).toHaveCount(0);
-    // And the banner is the frame tab's, still there when it comes back.
-    await tabs.nth(1).click();
-    await expect(page.locator('.simplified-banner')).toContainText('Y = 10');
   });
 
   test('flags a cut that brings nothing to stand on', async ({ page }) => {
@@ -116,7 +113,7 @@ test.describe('switching a 3D model to 2D', () => {
     expect(projected).toBeGreaterThan(0);
     expect(projected).toBeLessThan(before);
 
-    await page.locator('.tab-bar .tab').nth(0).click();
+    await page.getByTestId('view-back').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
     await page.getByTestId('ws-plane').click();
     // Back to slice explicitly: the dialog remembers the mode across
@@ -128,16 +125,38 @@ test.describe('switching a 3D model to 2D', () => {
     await expect.poll(() => count(page)).toBeLessThan(projected);
   });
 
-  test('starts an empty plane tab, and leaves the model in its own', async ({ page }) => {
+  test('opens the cut in a new tab to edit it, and leaves the building in its own', async ({ page }) => {
     const before = await count(page);
     await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
     await page.getByTestId('s2d-new-tab').click();
-    await expect.poll(() => count(page)).toBe(0);
+    await expect.poll(() => count(page)).toBeLessThan(before);
     const tabs = page.locator('.tab-bar .tab');
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
+    await expect(page.getByTestId('view-badge')).toHaveCount(0);
     await tabs.nth(0).click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
+    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+  });
+
+  test('an edited cut goes to a tab of its own on the way back up, and the building comes back whole', async ({ page }) => {
+    const before = await count(page);
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-cut-10').click();
+    await page.getByTestId('s2d-apply').click();
+    await expect.poll(() => count(page)).toBeLessThan(before);
+    const id = await page.evaluate(() => window.__stabileo.nodeIds()[0]);
+    await page.evaluate((n) => window.__stabileoActions.moveNode(n, 0.5, 0.5, 0), id);
+    await expect(page.getByTestId('toast-view-to-tab')).toBeVisible();
+
+    await page.getByTestId('ws-space').click();
+    await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
+    const tabs = page.locator('.tab-bar .tab');
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
+    await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
   });
 });
 
