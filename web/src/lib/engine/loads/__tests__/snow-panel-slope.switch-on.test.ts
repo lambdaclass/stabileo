@@ -83,17 +83,17 @@ describe('the snow codes read the panel at the roof slope', () => {
     expect(result.cases.filter(c => c.type === 'S')).toEqual([]);
   });
 
-  it.skip('known wrong result: #2670 CIRSOC 104: Cs of a slippery roof at the roof slope', () => {
+  it('known wrong result: #2670 CIRSOC 104: Cs of a slippery roof at the roof slope', () => {
     const slippery = run('cirsoc', {}, true), rough = run('cirsoc', {}, false);
     expect(otherRefusals(slippery)).toEqual([]);
     expect(onPanels(slippery) / onPanels(rough)).toBeCloseTo(slopeFactor(SLOPE, 1, true), 6);
   });
-  it.skip('known wrong result: #2670 ASCE 7-22: Cs at the roof slope, and no low-slope minimum on it', () => {
+  it('known wrong result: #2670 ASCE 7-22: Cs at the roof slope, and no low-slope minimum on it', () => {
     const p = run('us', { 'asce7-22-snow': { pg: 20 * PSF, ce: 1, ct: 1, slippery: true } }, true);
     expect(otherRefusals(p)).toEqual([]);
     expect(onPanels(p)).toBeCloseTo(0.7 * 20 * PSF * slopeFactor(SLOPE, 1, true), 6);
   });
-  it.skip('known wrong result: #2670 EN 1991-1-3 and TS 498: flat up to 30°, the same value on the panel and the rafters', () => {
+  it('known wrong result: #2670 EN 1991-1-3 and TS 498: flat up to 30°, the same value on the panel and the rafters', () => {
     const ec = run('eurocode', { 'en1991-1-3': { sk: 1, roof: 'monopitch' } }, false);
     expect(onPanels(ec)).toBeCloseTo(0.8, 6);
     const tr = run('turkey', { 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } }, false);
