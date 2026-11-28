@@ -276,3 +276,43 @@ test('known wrong result: #1928 a saved floor occupancy outside the active table
   await occupancy.selectOption('vivienda');
   await expect(occupancy).toHaveValue('vivienda');
 });
+
+test.skip('known wrong result: #2670 ASCE edits preserve stored precision, wind overrides and invalid input', async () => {
+  const { withComponent } = await import('../component-browser-fixture.mjs');
+  const entry = `
+import { mount } from 'svelte';
+import Wind from '/src/components/pro/load-codes/asce7/Asce7WindInputs.svelte';
+import Seismic from '/src/components/pro/load-codes/asce7/Asce7SeismicInputs.svelte';
+import { setLocale } from '/src/lib/i18n';
+setLocale('en');
+window.edits = [];
+mount(Wind, {target: document.body, props: {value: {V: 30, ke: 0.85, kzt: 1.4}, onchange: v => window.edits.push(v)}});
+mount(Seismic, {target: document.body, props: {value: {s1: 0.5999996}, onchange: v => window.edits.push(v)}});
+`;
+  await withComponent('test', entry, async (page, url) => {
+    await page.goto(url);
+    const s1 = page.getByTestId('asce7-s1');
+    const elevation = page.getByRole('textbox', { name: /ground elevation/i });
+    const kzt = page.getByRole('textbox', { name: /Kzt/i });
+    const edits = () => page.evaluate(() => window.edits);
+    await s1.focus();
+    await s1.press('Tab');
+    await elevation.focus();
+    await elevation.press('Tab');
+    await kzt.fill('1.40');
+    await kzt.press('Tab');
+    assert.deepEqual(await edits(), []);
+    await expect(s1).toHaveValue('0.5999996');
+    await kzt.fill('1.4x');
+    await kzt.press('Tab');
+    await expect(kzt).toHaveAttribute('aria-invalid', 'true');
+    assert.deepEqual(await edits(), []);
+    await kzt.fill('');
+    await kzt.press('Tab');
+    assert.equal((await edits()).length, 1);
+    assert.equal((await edits())[0].kzt, undefined);
+    await elevation.fill('30');
+    await elevation.press('Tab');
+    assert.deepEqual((await edits())[1], { V: 30, kzt: 1.4, groundElevationM: 30, ke: undefined });
+  });
+});
