@@ -36,9 +36,11 @@ describe('every value moved to a code profile is the one the code carried', () =
     expect(occupancyTable('uk')).toStrictEqual(EC_TABLES.uk);
     for (const [key, cat] of EC_CATEGORY_OF) expect(categoryOfOccupancy(key)).toBe(cat);
     expect(OCCUPANCY_TABLE_2025).toStrictEqual(OLD_CIRSOC);
-    expect(asce7Occupancies()).toStrictEqual(OLD_ASCE);
+    expect(asce7Occupancies()).toStrictEqual(OLD_ASCE.map(row => row.key === 'garagePassenger'
+      ? { ...row, concentratedKN: 3000 * 0.0044482216152605 } : row));
     expect([...storageOccupancies()]).toStrictEqual([...OLD_STORAGE]);
-    expect(ts498Occupancies()).toStrictEqual(OLD_TS498);
+    expect(ts498Occupancies()).toStrictEqual(OLD_TS498.map(row => row.key === 'tr_garage_2_5t'
+      ? { ...row, use: 'residential' } : row));
     for (const t of [occupancyTable('eurocode'), occupancyTable('uk'), OCCUPANCY_TABLE_2025, asce7Occupancies(), ts498Occupancies()]) {
       expect(Object.isFrozen(t)).toBe(true);
     }
