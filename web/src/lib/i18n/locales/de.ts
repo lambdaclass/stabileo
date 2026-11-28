@@ -10443,6 +10443,7 @@ const de: Translations = {
   'footing.assumption.balancedProp': 'Gründung {footing}: Ihre Ausmitte in Querrichtung, {e} m, und das Moment am Wandfuß in Querrichtung werden von der am Kopf durch die Decke gehaltenen Wand ausgeglichen; sie wird zentrisch nachgewiesen, nur unter ihrer eigenen Last. Die Wand nimmt am Fuß M = {m} kN·m/m auf und die Decke eine Kraft von {h} kN/m.',
   'footing.assumption.wallSpreads': 'Gründung {footing}: Die getragene Wand, in ihrer Ebene steif, verteilt ihre Last entlang ihrer Länge; die Gründung wird unter dieser über ihre {B} m verteilten Last als Streifenfundament nachgewiesen.',
   'footing.ui.balanced': 'Ausmitte durch das Tragwerk ausgeglichen',
+  "footing.run.strapGeometry": "Die Geometrie der Koppelbalken kann das Fundament nicht ausgleichen. Auflagermitte und Lage der verbundenen Fundamente prüfen.",
   'footing.run.strapNoPartner': 'Gründung {footing}: Die Gründung, zu der ihr Koppelbalken führt, ist nicht im Modell; sie wird als ausmittig nachgewiesen.',
   'footing.run.strapNotToward': 'Gründung {footing}: Ihre Ausmitte zeigt nicht zur Gründung ihres Koppelbalkens; sie wird als ausmittig nachgewiesen.',
   'footing.assumption.pileBearing': 'Pfahlkopfplatte {footing}: Der Druck im Protokoll ist die Reaktion des am stärksten belasteten Pfahls in kN, verglichen mit seiner zulässigen Tragfähigkeit.',

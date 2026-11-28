@@ -10576,6 +10576,7 @@ const zh: Translations = {
   "footing.assumption.balancedProp": "基础 {footing}：其横向偏心 {e} m 以及墙脚横向弯矩由墙平衡，墙顶由楼板支撑；仅在自身荷载下作居中验算。墙脚承担 M = {m} kN·m/m，楼板承担 {h} kN/m 的力。",
   "footing.assumption.wallSpreads": "基础 {footing}：其所支承的墙在自身平面内刚度很大，会沿墙长扩散荷载；按该荷载分布在其 {B} m 长度上，作为墙下条形基础验算。",
   "footing.ui.balanced": "偏心由结构平衡",
+  "footing.run.strapGeometry": "系梁几何条件不能使基础平衡。请检查支承中心和相连基础的位置。",
   "footing.run.strapNoPartner": "基础 {footing}：其基础连梁通向的基础不在模型中，按偏心基础验算。",
   "footing.run.strapNotToward": "基础 {footing}：其偏心方向不指向其基础连梁所连接的基础，按偏心基础验算。",
   "footing.assumption.pileBearing": "桩承台 {footing}：记录中的压力是受力最大的桩的反力（单位 kN），对照其允许承载力。",

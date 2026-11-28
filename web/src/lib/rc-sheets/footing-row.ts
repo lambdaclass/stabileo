@@ -48,11 +48,12 @@ export function edgeResult(d: FootingDemand, r: FootingAnalysis, a: FootingAdopt
   bal.axes.forEach((x, i) => {
     const t = r.balanced[i]!;
     if (x.partner) {
-      const P1 = d.service ? Math.abs(d.service.N) : 0;
+      const P1 = d.service?.N ?? 0;
+      const R1 = P1 + r.balanced.reduce((sum, axis) => sum + axis.service, 0);
       const sec = x.partner.beam ? { b: x.partner.beam.b, h: x.partner.beam.h } : a.straps?.[x.axis] ?? defaults(x.axis);
       straps.push({
         axis: x.axis, partner: x.partner.name, partnerKey: x.partner.key, L: x.partner.L, e: x.along, b: sec.b, h: sec.h,
-        M: t.moment, V: t.force, factor: P1 > 0 ? (P1 + t.service) / P1 : 1, relief: t.relief, combo: t.combo, R1: P1 + t.service, P1,
+        M: t.moment, V: t.force, factor: P1 !== 0 ? R1 / P1 : 1, relief: t.relief, combo: t.combo, R1, P1, byCombo: t.byCombo,
         pull: t.service, ...(x.partner.permanent !== undefined ? { partnerPermanent: x.partner.permanent } : {}),
         ...(x.partner.beam ? { group: x.partner.beam.group } : {}),
       });
@@ -63,6 +64,7 @@ export function edgeResult(d: FootingDemand, r: FootingAnalysis, a: FootingAdopt
   return {
     position: bal.position, balance: e.balance, anchor: e.anchor, source: e.source, straps, ties,
     columnMoment: Math.max(free, tied),
+    ...(bal.invalidStrapGeometry ? { invalidStrapGeometry: true } : {}),
     unpartnered: e.balance === 'strap' ? bal.free : [],
   };
 }
@@ -71,6 +73,7 @@ function edgeChecks(ed: FootingEdgeResult, cr: Criteria, fmt: Fmt): CheckLine[] 
   const lim = tieLimits(cr);
   const out: CheckLine[] = [];
   const knm = (v: number) => `${fmt(v, 1)} kN·m`;
+  if (ed.invalidStrapGeometry) out.push(check('footing.run.strapGeometry', false));
   for (const k of ed.unpartnered) out.push(check('rcSheets.v.footStrapNoPartner', true, { demand: k.toUpperCase() }));
   out.push(...strapPullChecks(ed.straps, fmt));
   for (const t of ed.ties) {

@@ -82,7 +82,7 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'space3D', 'members', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
-  'concreteMembers', 'seismicFrameAssessment', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'jointDesigns', 'ukConcreteDesign', 'defaultDesignCovers',
+  'concreteMembers', 'seismicFrameAssessment', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'ukConcreteDesign', 'defaultDesignCovers',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
@@ -173,7 +173,7 @@ interface FeatureSnapshotFields {
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
-    rcSheets?: { adopted?: Record<string, unknown>; fixedPoints?: unknown };
+    rcSheets?: { adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown }; covers?: unknown; site?: { phases?: unknown[] };
     specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
@@ -795,6 +795,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       || (Array.isArray(footing.straps) && footing.straps.some(strap => typeof strap?.nodeId === 'number'));
   })) f.add('secondaryFootingReactions');
   if (['minX', 'maxX', 'minY', 'maxY'].some(side => s.designData?.propertyLines?.[side] === true)) f.add('savedFootingPropertyLines');
+  if (f.has('savedFootingPropertyLines') || values(s.footings).some(value => {
+    const footing = value as { straps?: unknown; anchor?: unknown } | null;
+    return (Array.isArray(footing?.straps) && footing.straps.length > 0)
+      || (Array.isArray(footing?.anchor) && footing.anchor.some(x => x === -1 || x === 1));
+  }) || Object.values(s.designData?.rcSheets?.footingSetup ?? {}).some(setup =>
+    setup?.balance === 'strap' || setup?.position === 'corner' || setup?.position === 'edge')) f.add('strappedFootings');
   if (s.designData?.foreignCodes?.concrete === 'ec2-uk') f.add('ukConcreteDesign');
   if (unifiedPlates() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;

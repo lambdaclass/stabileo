@@ -405,12 +405,11 @@ export interface StrapResult {
   partner: string; partnerKey: string;
   /** Between the columns, the footing's offset along the strap, m; its section, m. */
   L: number; e: number; b: number; h: number;
-  /** M = P1·e + |w| at the column, V = M/(L − e), kN·m and kN; R1/P1; the partner's relief, kN, not taken. */
   M: number; V: number; factor: number; relief: number; combo: string | null;
   /** Service: the reaction under the footing, kN. */
   R1: number; P1: number;
   /** Service: the strap's pull on the partner, kN, and the partner's permanent load that holds it down. */
-  pull?: number; partnerPermanent?: number;
+  pull?: number; partnerPermanent?: number; byCombo?: Record<string, number>;
   /** The model's strap member it is, when there is one. */
   group?: number;
   beam?: BeamRow; line?: LineLayout;
@@ -443,6 +442,7 @@ export interface TieResult {
 export interface TiePull { from: string; name: string; axis: 'x' | 'y'; toward: 1 | -1; height: number; byCombo: Record<string, number>; service: number }
 
 export interface FootingEdgeResult {
+  invalidStrapGeometry?: boolean;
   position: FootingPosition; balance: FootingBalance; anchor: [number, number]; source: FootingEdge['source'];
   straps: StrapResult[];
   ties: TieResult[];

@@ -10444,6 +10444,7 @@ const fr: Translations = {
   'footing.assumption.balancedProp': 'Fondation {footing} : son excentrement transversal, {e} m, et le moment transversal en pied de voile sont équilibrés par le voile retenu en tête par le plancher ; elle est vérifiée centrée, sous sa seule charge. Le voile reprend M = {m} kN·m/m en pied et le plancher un effort de {h} kN/m.',
   'footing.assumption.wallSpreads': 'Fondation {footing} : le voile qu\'elle porte, rigide dans son plan, répartit sa charge sur sa longueur ; elle est vérifiée sous cette charge répartie sur ses {B} m, comme une semelle filante.',
   'footing.ui.balanced': 'Excentrement équilibré par la structure',
+  "footing.run.strapGeometry": "La géométrie des longrines de redressement ne permet pas d’équilibrer la semelle. Vérifiez le centre de réaction et la position des semelles reliées.",
   'footing.run.strapNoPartner': 'Fondation {footing} : la fondation vers laquelle va sa longrine de redressement n\'est pas dans le modèle ; elle est vérifiée comme excentrée.',
   'footing.run.strapNotToward': 'Fondation {footing} : son excentrement n\'est pas dirigé vers la fondation de sa longrine de redressement ; elle est vérifiée comme excentrée.',
   'footing.assumption.pileBearing': 'Semelle sur pieux {footing} : la pression de l\'enregistrement est la réaction du pieu le plus chargé, en kN, comparée à sa capacité admissible.',

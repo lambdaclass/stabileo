@@ -13,10 +13,10 @@ export function edgeSteps(ed: FootingEdgeResult, fmt: Fmt): Step[] {
     { label: `rcSheets.footBal.${ed.balance}`, value: '' },
     ...ed.straps.flatMap((t): Step[] => [
       { label: 'rcSheets.s.footStrapGeom', formula: `${t.axis.toUpperCase()} → ${t.partner}: e · L`, value: `${cm(t.e)} · ${cm(t.L)} cm` },
-      { label: 'rcSheets.s.footStrapV', formula: 'V = (P1·e + |w|)/(L − e)', value: `${fmt(t.V, 1)} kN${t.combo ? ` (${t.combo})` : ''}` },
-      { label: 'rcSheets.s.footStrapM', formula: 'M = P1·e + |w|', value: `${fmt(t.M, 1)} kN·m` },
-      { label: 'rcSheets.s.footStrapR1', formula: 'R1 = P1 + V = P1·L/(L − e) (w = 0)', value: `${fmt(t.P1, 1)} → ${fmt(t.R1, 1)} kN (×${fmt(t.factor, 3)})` },
-      { label: 'rcSheets.s.footStrapRelief', formula: 'ΔR2 = (P1·e − |w|)/(L − e)', value: `${fmt(t.relief, 1)} kN` },
+      { label: 'rcSheets.s.footStrapV', formula: '|V| = |(R1·e − w)/L|', value: `${fmt(t.V, 1)} kN${t.combo ? ` (${t.combo})` : ''}` },
+      { label: 'rcSheets.s.footStrapM', formula: '|M| = |V·(L − e)|', value: `${fmt(t.M, 1)} kN·m` },
+      { label: 'rcSheets.s.footStrapR1', formula: 'R1 = P1 + ΣV', value: `${fmt(t.P1, 1)} → ${fmt(t.R1, 1)} kN (×${fmt(t.factor, 3)})` },
+      { label: 'rcSheets.s.footStrapRelief', formula: 'ΔR2 = V', value: `${fmt(t.relief, 1)} kN` },
       { label: 'rcSheets.s.footStrapSection', formula: 'h ≥ máx(L/8; hbase + 10 cm; 40 cm)', value: `${cm(t.b)} × ${cm(t.h)} cm` },
     ]),
     ...ed.ties.flatMap((t): Step[] => [

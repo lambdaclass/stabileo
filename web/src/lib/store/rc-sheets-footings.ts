@@ -11,6 +11,8 @@ import { columnOn } from '../model/foundation/generate';
 import { planHalf } from '../model/building/build-on-grid';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { footingDemands, type FootingPier } from '../rc-sheets/footing-demands';
+import { tiePulls, withPulls } from '../rc-sheets/footing-ties';
+import { strapDependencyOrder } from '../engine/foundation/strap-footing';
 import { withEdges } from '../rc-sheets/footing-edges';
 import { leverOf } from '../rc-sheets/footing-design';
 import { designStrap, strapDemand, type StrapLoad } from '../rc-sheets/footing-strap';
@@ -273,9 +275,22 @@ export const solutionsOf = (setup: Readonly<Record<string, FootingSetup>> | unde
 export interface FoundationStep { footing: number; footings: number; levelling: boolean; grouping?: true }
 
 export function* foundationRowsSteps(feet: readonly FootingDemand[], o: FoundationInput): Generator<FoundationStep, FootingRow[]> {
-  const rows = yield* layoutSteps(feet, o);
+  const redesign = (d: FootingDemand) => {
+    const f = footingRowOf(d, o.rules, o.adopted, o.sizing, o.columns, o.fmt);
+    o.redo(d.key, f.redo);
+    return f.row;
+  };
+  const balance = (rows: FootingRow[]) => {
+    const pulls = tiePulls(rows, (q, H, from) => q.column?.storey ?? Math.max(0, H - leverOf(from.demand, from.adopted.h)), feet);
+    const tied = pulls.size ? rows.map(r => {
+      const p = pulls.get(r.key);
+      return p ? redesign(withPulls(r.demand, p)) : r;
+    }) : rows;
+    return balanceStrapPartners(tied, redesign);
+  };
+  const rows = balance(yield* layoutSteps(feet, o));
   if (o.system !== 'auto' || !rows.some((r) => r.sizing.needs !== undefined)) return rows;
-  const piled = yield* layoutSteps(feet, { ...o, system: 'piles' });
+  const piled = balance(yield* layoutSteps(feet, { ...o, system: 'piles' }));
   return piled.map((r) => ({ ...r, verifications: [check('rcSheets.foundation.pilesChosen', true), ...r.verifications] }));
 }
 
@@ -402,6 +417,55 @@ function strapHolders(row: FootingRow): Array<{ row: FootingRow; s: StrapResult 
   return [...own, ...grouped];
 }
 
+function balanceStrapPartners(rows: FootingRow[], redesign: (d: FootingDemand) => FootingRow): FootingRow[] {
+  if (!rows.some(r => strapHolders(r).length)) return rows;
+  const membersOf = (d: FootingDemand) => d.group?.members ?? (d.carried ? [d, d.carried] : [d]);
+  const parents = new Map(rows.flatMap(r => membersOf(r.demand).map(d => [d.key, r.key] as const)));
+  const original = new Map(rows.map(r => [r.key, r]));
+  const result = new Map(original);
+  const links = new Map(rows.map(r => [r.key, membersOf(r.demand).flatMap(d => d.edge?.balance === 'strap'
+    ? d.edge.partners.flatMap(p => parents.get(p.key) ?? []) : [])]));
+  const order = strapDependencyOrder(links);
+  const refused = new Set(order.blocked);
+  const incoming = new Map<string, StrapResult[]>();
+  const adjust = (d: FootingDemand): FootingDemand => {
+    const straps = incoming.get(d.key);
+    if (!straps) return d;
+    const relief = (force: (s: StrapResult) => number) => straps.reduce((sum, s) => sum + force(s), 0);
+    return { ...d,
+      service: d.service && { ...d.service, N: d.service.N - relief(s => s.pull!) },
+      combos: d.combos.map(c => ({ ...c, N: c.N - relief(s => s.byCombo![c.combo]!) })),
+    };
+  };
+  for (const key of order.ordered) {
+    let r = original.get(key)!;
+    const d = r.demand;
+    const members = membersOf(d);
+    if (members.some(m => incoming.get(m.key)?.some(s => s.pull === undefined || !s.byCombo
+      || m.combos.some(c => s.byCombo![c.combo] === undefined)))) refused.add(key);
+    if (refused.has(key)) {
+      for (const next of links.get(key)!) refused.add(next);
+      continue;
+    }
+    if (members.some(m => incoming.has(m.key))) {
+      const updated = d.group ? { ...d, ...groupDemand({ ...d.group, members: members.map(adjust) }) }
+        : { ...adjust(d), ...(d.carried ? { carried: adjust(d.carried) } : {}) };
+      r = redesign(updated);
+      result.set(key, r);
+    }
+    for (const { s } of strapHolders(r)) {
+      if (!parents.has(s.partnerKey)) { refused.add(key); continue; }
+      const list = incoming.get(s.partnerKey) ?? [];
+      list.push(s);
+      incoming.set(s.partnerKey, list);
+    }
+  }
+  return rows.map(row => {
+    const r = result.get(row.key)!;
+    return refused.has(row.key) ? { ...r, status: 'fail', verifications: [check('footing.run.strapGeometry', false), ...r.verifications] } : r;
+  });
+}
+
 export interface StrapDesign { beam: BeamRow; line: LineLayout; b: number; h: number; group?: number; lineFrom: string; redo: (b: number, h: number, fc?: number) => { beam: BeamRow; line: LineLayout } }
 
 /**
@@ -435,7 +499,7 @@ export function designFootingStraps(rows: readonly FootingRow[], o: {
     const loads: StrapLoad[] = list.map(({ row, s }) => {
       const anchor = row.demand.edge!.anchor;
       const a = s.axis === 'x' ? anchor[0] : anchor[1];
-      return { demand: row.demand, lever: leverOf(row.demand, row.adopted.h), along: s.e, u: (a > 0 ? -1 : 1) as 1 | -1, axis: s.axis, L: s.L, reversed: !isOrigin(row) };
+      return { demand: row.demand, byCombo: s.byCombo, lever: leverOf(row.demand, row.adopted.h), along: s.e, u: (a > 0 ? -1 : 1) as 1 | -1, axis: s.axis, L: s.L, reversed: !isOrigin(row) };
     });
     const own = first.row.adopted.straps?.[first.s.axis];
     const section = base ? { b: base.b, h: base.h } : own ?? { b: first.s.b, h: first.s.h };

@@ -4872,6 +4872,7 @@ const pt: Translations = {
   'footing.assumption.balancedProp': 'Fundação {footing}: sua excentricidade transversal, {e} m, e o momento transversal da base da parede são equilibrados pela parede escorada pela laje no topo; é verificada centrada, só com sua carga. A parede resiste em sua base a M = {m} kN·m/m e a laje a uma força de {h} kN/m.',
   'footing.assumption.wallSpreads': 'Fundação {footing}: a parede que ela apoia, rígida no seu plano, distribui sua carga ao longo dela; é verificada com a carga distribuída nos seus {B} m, como uma sapata corrida sob parede.',
   'footing.ui.balanced': 'Excentricidade equilibrada pela estrutura',
+  "footing.run.strapGeometry": "A geometria das vigas de equilíbrio não equilibra a sapata. Verifique o centro de apoio e as sapatas ligadas.",
   'footing.run.strapNoPartner': 'Fundação {footing}: a fundação até a qual vai sua viga de equilíbrio não está no modelo; é verificada como excêntrica.',
   'footing.run.strapNotToward': 'Fundação {footing}: sua excentricidade não aponta para a fundação de sua viga de equilíbrio; é verificada como excêntrica.',
   'footing.assumption.pileBearing': 'Bloco {footing}: a pressão do registro é a reação da estaca mais carregada, em kN, frente à sua capacidade admissível.',

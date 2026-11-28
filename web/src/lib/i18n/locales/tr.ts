@@ -10451,6 +10451,7 @@ const tr: Translations = {
   'footing.assumption.balancedProp': 'Temel {footing}: enine {e} m kaçıklığı ve duvar tabanının enine momenti, üst ucundan döşemeyle tutulan duvar tarafından dengelenir; temel merkezi olarak, yalnızca kendi yükü altında kontrol edilir. Duvar tabanında M = {m} kN·m/m, döşeme ise {h} kN/m kuvvet alır.',
   'footing.assumption.wallSpreads': 'Temel {footing}: taşıdığı, kendi düzleminde rijit duvar yükünü boyunca yayar; temel, bu yükün {B} m genişliğine yayılmış hali altında duvar altı temeli olarak kontrol edilir.',
   'footing.ui.balanced': 'Kaçıklık yapı tarafından dengeleniyor',
+  "footing.run.strapGeometry": "Denge kirişi geometrisi temeli dengeleyemiyor. Tepki merkezini ve bağlı temellerin konumlarını denetleyin.",
   'footing.run.strapNoPartner': 'Temel {footing}: denge kirişinin uzandığı temel modelde yok; eksantrik olarak kontrol edilir.',
   'footing.run.strapNotToward': 'Temel {footing}: kaçıklığı denge kirişinin bağlandığı temele doğru değil; eksantrik olarak kontrol edilir.',
   'footing.assumption.pileBearing': 'Kazık başlığı {footing}: kayıttaki basınç, en çok yüklenen kazığın kN cinsinden tepkisidir ve emniyetli kapasitesiyle karşılaştırılır.',

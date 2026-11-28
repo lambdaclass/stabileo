@@ -185,7 +185,7 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
     if (!(k.N > 0)) continue;
     const f = fieldOf(bal.soilPlan, bal.soil(k, lever), lever);
     const t = bal.forces(k, lever);
-    t.moment.forEach((m, i) => { const b = balanced[i]!; b.byCombo[k.combo] = t.force[i]!; if (m > b.moment) { b.moment = m; b.force = t.force[i]!; b.combo = k.combo; } b.relief = Math.min(b.relief, t.relief[i]!); });
+    t.moment.forEach((m, i) => { const b = balanced[i]!; b.byCombo[k.combo] = t.force[i]!; if (Math.abs(m) > b.moment) { b.moment = Math.abs(m); b.force = Math.abs(t.force[i]!); b.combo = k.combo; } b.relief = Math.min(b.relief, t.relief[i]!); });
     const rx = faceReading(f, bal.facePlan, 'x', layers.dx), ry = faceReading(f, bal.facePlan, 'y', layers.dy);
     const fx = carriedX ? { mu: 0, vu: 0 } : rx, fy = carriedY ? { mu: 0, vu: 0 } : ry;
     cx = rx.cantilevers; cy = ry.cantilevers;

@@ -10125,6 +10125,7 @@ const hu: Translations = {
   "footing.assumption.balancedProp": "{footing} alap: a keresztirányú {e} m excentricitását és a falláb keresztirányú nyomatékát a fej felől a födém által megtámasztott fal egyensúlyozza; központosan van ellenőrizve, csak a saját terhe alatt. A fal M = {m} kN·m/m nyomatékot vesz fel a lábánál, a födém pedig {h} kN/m erőt.",
   "footing.assumption.wallSpreads": "{footing} alap: az általa hordott, síkjában merev fal a terhét maga mentén szétosztja; az alap ennek a {B} m-en szétosztott terhe alatt van ellenőrizve, sávalapként.",
   "footing.ui.balanced": "Az excentricitást a szerkezet egyensúlyozza",
+  "footing.run.strapGeometry": "A gerendák geometriája nem teszi lehetővé az alap kiegyensúlyozását. Ellenőrizze a reakció középpontját és a kapcsolt alapok helyét.",
   "footing.run.strapNoPartner": "{footing} alap: az alap, amelyhez az övgerendája fut, nincs a modellben; excentrikusként van ellenőrizve.",
   "footing.run.strapNotToward": "{footing} alap: az excentricitása nem az övgerendájának alapja felé mutat; excentrikusként van ellenőrizve.",
   "footing.assumption.pileBearing": "{footing} cölöpfejgerenda: a feljegyzésben szereplő feszültség a legjobban terhelt cölöp támaszereje kN-ban, a megengedett teherbírásával szemben.",

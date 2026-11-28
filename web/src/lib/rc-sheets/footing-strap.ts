@@ -1,3 +1,4 @@
+import { strapForces } from '../engine/foundation/strap-footing';
 import { shiftAt } from './footing-balance';
 import { lineRowStatus, type LineLayout } from './beam-line';
 import type { BeamContext, BeamComboForces, BeamDemand, BeamRow, SectionEnv } from './beam-row';
@@ -9,17 +10,12 @@ import { designKey, designMemo } from './design-memo';
 const PIER_STRAP_WIDTH = 0.6;
 
 /** One footing's offset taken by a strap: its column's loads, the offset along the strap and its length, m, and whether the beam runs from the partner to it. */
-export interface StrapLoad { demand: FootingDemand; lever: number; along: number; u: 1 | -1; axis: 'x' | 'y'; L: number; reversed: boolean }
+export interface StrapLoad { byCombo?: Readonly<Record<string, number>>; demand: FootingDemand; lever: number; along: number; u: 1 | -1; axis: 'x' | 'y'; L: number; reversed: boolean }
 
-/**
- * The strap's moment and shear from one combination of one footing, at x from its column: the
- * column's moment |w| and load P1 hog it to M = P1·e + |w| over the footing's centre, then the
- * end force V = M/(L − e) brings it back to nothing at the partner. The shear over the footing is
- * the footing's own, read by its one-way shear and punching; the beam takes V.
- */
-export function strapAt(P: number, w: number, e: number, L: number, x: number): { m: number; v: number } {
-  const M = P * e + Math.abs(w), V = M / (L - e);
-  return { m: x <= e ? -(Math.abs(w) + P * x) : -V * (L - x), v: V };
+export function strapAt(P: number, w: number, e: number, L: number, x: number, transfer = strapForces(P, [e], [w], [L]).force[0]!) {
+  const centreMoment = -transfer * (L - e);
+  const m = x < e ? w + (centreMoment - w) * x / e : -transfer * (L - x);
+  return { m: m === 0 ? 0 : m, v: transfer };
 }
 
 const sectionAt = (x: number, neg: number, combo: string | null, pos = 0): SectionEnv =>
@@ -40,8 +36,8 @@ export function strapDemand(o: { key: string; name: string; level?: string; L: n
     const k = l.demand.combos.find((q) => q.combo === combo);
     if (!k) return acc;
     const w = (l.axis === 'x' ? shiftAt(k, l.lever).x : shiftAt(k, l.lever).y) * l.u;
-    const s = strapAt(Math.abs(k.N), w, l.along, l.L, l.reversed ? L - x : x);
-    return { m: acc.m + s.m, v: acc.v + s.v };
+    const s = strapAt(k.N, w, l.along, l.L, l.reversed ? L - x : x, l.byCombo?.[combo]);
+    return { m: acc.m + s.m, v: acc.v + (l.reversed ? -s.v : s.v) };
   }, { m: 0, v: 0 });
   const baseAt = (x: number) => {
     const env = base?.env ?? [];
@@ -54,27 +50,29 @@ export function strapDemand(o: { key: string; name: string; level?: string; L: n
   const env = xs.map((x) => {
     const own = names.map((n) => at(n, x));
     const bx = baseAt(x);
-    const neg = Math.max(0, ...own.map((s) => -s.m)), v = Math.max(0, ...own.map((s) => s.v));
-    return { x, pos: bx.pos, neg: neg + bx.neg, v: v + bx.v };
+    const neg = Math.max(0, ...own.map((s) => -s.m)), v = Math.max(0, ...own.map((s) => Math.abs(s.v)));
+    return { x, pos: bx.pos + Math.max(0, ...own.map(s => s.m)), neg: neg + bx.neg, v: v + bx.v };
   });
   const x0 = o.halves[0], x1 = L - o.halves[1];
   const governing = (x: number) => names.reduce<{ combo: string | null; m: number }>((g, n) => { const m = -at(n, x).m; return m > g.m ? { combo: n, m } : g; }, { combo: null, m: 0 });
   const peak = env.reduce((p, q) => (q.neg > p.neg ? q : p), env[0]!);
+  const sag = env.reduce((p, q) => q.pos > p.pos ? q : p, env[0]!);
   const envAt = (x: number) => env.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p), env[0]!);
   const combos: BeamComboForces[] = names.map((n) => {
     const own = base?.combos.find((c) => c.combo === n);
-    const s0 = at(n, x0).m, sm = at(n, peak.x).m, s1 = at(n, x1).m;
+    const s0 = at(n, x0).m, sm = at(n, sag.pos > peak.neg ? sag.x : peak.x).m, s1 = at(n, x1).m;
+    const mPos = Math.max(0, ...xs.map(x => at(n, x).m));
     const mNeg = Math.max(0, ...xs.map((x) => -at(n, x).m));
     return {
       combo: n, mStart: s0 + (own?.mStart ?? 0), mSpan: sm + (own?.mSpan ?? 0), mEnd: s1 + (own?.mEnd ?? 0),
-      mPos: own?.mPos ?? 0, mNeg: mNeg + (own?.mNeg ?? 0), xNeg: peak.x, nStart: 0, nSpan: 0, nEnd: 0, v: at(n, x1).v + (own?.v ?? 0), nV: 0, t: own?.t ?? 0,
+      mPos: mPos + (own?.mPos ?? 0), mNeg: mNeg + (own?.mNeg ?? 0), xNeg: peak.x, xPos: sag.x, nStart: 0, nSpan: 0, nEnd: 0, v: at(n, x1).v + (own?.v ?? 0), nV: 0, t: own?.t ?? 0,
     };
   });
   const vu = env.reduce((p, q) => (q.v > p.v ? q : p), env[0]!);
   const g = governing(peak.x);
   const shared = {
     length: L, b: o.b, h: o.h,
-    start: sectionAt(x0, envAt(x0).neg, governing(x0).combo, envAt(x0).pos), span: sectionAt(peak.x, peak.neg, g.combo, peak.pos), end: sectionAt(x1, envAt(x1).neg, governing(x1).combo, envAt(x1).pos),
+    start: sectionAt(x0, envAt(x0).neg, governing(x0).combo, envAt(x0).pos), span: sectionAt(sag.pos > 0 ? sag.x : peak.x, sag.pos > 0 ? sag.neg : peak.neg, sag.pos > 0 ? governing(sag.x).combo : g.combo, sag.pos), end: sectionAt(x1, envAt(x1).neg, governing(x1).combo, envAt(x1).pos),
     negAny: { value: peak.neg, ...(g.combo ? { source: { combo: g.combo, x: peak.x } } : {}) }, nNegAny: 0,
     vu: { value: vu.v }, nAtV: 0, tu: base?.tu ?? { value: 0 }, combos, env,
     supportHalf: { start: o.halves[0], end: o.halves[1] },
