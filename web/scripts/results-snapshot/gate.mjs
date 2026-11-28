@@ -24,7 +24,9 @@
  * CI runs: `node scripts/results-snapshot/gate.mjs --base <sha>`.
  */
 import { compareFrozen, FROZEN_DIR } from './frozen.mjs';
-import { fieldCovered } from './applicability.mjs';
+import { fieldCovered, unexplainedDiff } from './applicability.mjs';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compareValues, formatCaseReport, parseSnapshot, FORMAT, FORMAT_ADDITIONS } from './compare.mjs';
 import { compareSources, readSourcesAt, readRegistryAt, DIR } from '../result-changes/registry.mjs';
@@ -35,8 +37,7 @@ export const FRAGMENT_DIR = 'changelog.d';
 export const FIXTURE_DIR = 'web/src/lib/templates/fixtures';
 export const CORPUS = 'web/src/lib/results-snapshot/corpus.ts';
 export const EQUIVALENCE_TEST = 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts';
-/** What compares, not what solves: the base checkout runs this build's, so both proofs read the engine entries alike. */
-export const EQUIVALENCE_HARNESS = [EQUIVALENCE_TEST, 'web/src/lib/results-snapshot/equivalence.ts', 'web/scripts/results-snapshot/applicability.mjs', 'web/scripts/results-snapshot/applicability.d.mts'];
+export const CAPTURE_TEST = 'web/src/lib/results-snapshot/__tests__/equivalence-capture.test.ts';
 
 /** A fixture's model inputs: its JSON without the names and descriptions it shows, keys sorted. */
 export function modelInputs(fixtureText) {
@@ -207,7 +208,7 @@ async function main(argv) {
   if (!r.ok) return 1;
   if (!r.equivalence?.length) return 0;
   const excuse = r.engineEntries?.length ? { entries: r.engineEntries, features: await readExampleFeatures(r.equivalence, base, at, root) } : undefined;
-  return proveEquivalence(r.equivalence, base, at, { solve: (tree, list) => solveIn(tree ?? root, list), baseTree: () => checkoutBase(base, root, git), excuse });
+  return proveEquivalence(r.equivalence, base, at, { solve: (tree, list) => solveIn(tree ?? root, list, tree ? CAPTURE_TEST : EQUIVALENCE_TEST), baseTree: () => checkoutBase(base, root, git), excuse });
 }
 
 /**
@@ -217,8 +218,8 @@ async function main(argv) {
  * request (`{ entries, features: { [file]: { base, head } } }`), a value may differ only where one
  * of them holds for the fixture solved and declares that value: saved models are told of those.
  */
-export async function proveEquivalence(cases, base, at, { solve, baseTree, excuse }) {
-  const { mkdtempSync, writeFileSync } = await import('node:fs');
+export async function proveEquivalence(cases, base, at, { solve, baseTree, excuse, comparators = revisionComparators }) {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const models = revisionModels(cases, base, at);
@@ -242,36 +243,55 @@ export async function proveEquivalence(cases, base, at, { solve, baseTree, excus
       const snapshot = join(dir, `${name}.${tag}.snapshot.json`);
       writeFileSync(fixture, model.fixture);
       writeFileSync(snapshot, at(rev, file));
-      return { case: name, definition: model.definition, fixture, snapshot, ...(excuse ? { excuse: { entries: excuse.entries, features: excuse.features[file]?.[rev === 'HEAD' ? 'head' : 'base'] ?? [] } } : {}) };
+      return { case: name, definition: model.definition, fixture, snapshot, output: join(dir, name + '.' + tag + '.captured.json'), ...(excuse ? { excuse: { entries: excuse.entries, features: excuse.features[file]?.[rev === 'HEAD' ? 'head' : 'base'] ?? [] } } : {}) };
     });
     const path = join(dir, `${rev === 'HEAD' ? 'head' : 'base'}.json`);
     writeFileSync(path, JSON.stringify(list));
     return path;
   };
-  const names = cases.map(({ file }) => file.slice(SNAPSHOT_DIR.length + 1, -'.json'.length)).join(', ');
-  if (await solve(null, listAt(base)) !== 0) {
-    console.error('FAIL: an examples-scoped entry suppresses the recheck notice, so this engine must give each example it explains its old numbers from its old inputs, and it does not. '
-      + 'This change moves results of saved models too: register it with an entry that has `when`.');
-    return 1;
-  }
-  const tree = await baseTree();
+  let tree;
   try {
-    if (await solve(tree.dir, listAt('HEAD')) !== 0) {
-      console.error(`FAIL: the ${base} engine does not give the committed numbers for the examples as they are now, so the engine changed for what the new inputs use. `
-        + 'Saved models using it move too: register this change with an entry that has `when`.');
-      return 1;
-    }
+    const oldInput = listAt(base);
+    if (await solve(null, oldInput) !== 0) return 1;
+    tree = await baseTree();
+    const contracts = await comparators(tree.dir);
+    if (!checkedCaptures(oldInput, contracts)) return 1;
+    const newInput = listAt('HEAD');
+    if (await solve(tree.dir, newInput) !== 0 || !checkedCaptures(newInput, contracts)) return 1;
+    console.log('Examples-only change proven for both revisions: ' + cases.map(c => c.file).join(', '));
+    return 0;
   } finally {
-    tree.dispose();
+    try { tree?.dispose(); } finally { rmSync(dir, { recursive: true, force: true }); }
   }
-  console.log(`Examples-only change proven: ${names} give the same numbers with the ${base} engine and this one, from both their ${base} and their new fixtures`
-    + (excuse ? `, but for what ${excuse.entries.map((e) => e.id).join(', ')} register for each fixture.` : '.'));
-  return 0;
 }
 
-function solveIn(tree, list) {
-  return import('node:child_process').then(({ spawnSync }) => spawnSync('npx', ['vitest', 'run', '--project', 'results', EQUIVALENCE_TEST.slice('web/'.length)],
-    { cwd: `${tree}/web`, env: { ...process.env, EXAMPLES_EQUIVALENCE: list }, stdio: 'inherit' }).status);
+async function revisionComparators(tree) {
+  const historical = await import(pathToFileURL(resolve(tree, 'web/scripts/results-snapshot/compare.mjs')).href);
+  return [{ parseSnapshot, compareValues }, historical];
+}
+
+function checkedCaptures(list, contracts) {
+  for (const item of JSON.parse(readFileSync(list, 'utf8'))) {
+    let values;
+    try { values = JSON.parse(readFileSync(item.output, 'utf8')); }
+    catch (error) { console.error('No readable capture for ' + item.case, error.message); return false; }
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return false;
+    const snapshot = readFileSync(item.snapshot, 'utf8');
+    for (const contract of contracts) {
+      const before = contract.parseSnapshot(snapshot);
+      const diff = unexplainedDiff(contract.compareValues(before.values, values), item.excuse);
+      if (diff.differs) {
+        console.error(formatCaseReport(item.case, diff));
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function solveIn(tree, list, driver) {
+  return import('node:child_process').then(({ spawnSync }) => spawnSync('npx', ['vitest', 'run', '--project', 'results', driver.slice('web/'.length)],
+    { cwd: `${tree}/web`, env: { ...process.env, EXAMPLES_GATE_CAPTURE: list }, stdio: 'inherit' }).status);
 }
 
 export function headEngineServesBase(changedPaths) {
@@ -296,7 +316,7 @@ async function checkoutBase(base, root, git) {
   else run('npm', ['ci'], join(dir, 'web'));
   if (headEngineServesBase(changed)) cpSync(join(root, 'web/src/lib/wasm'), join(dir, 'web/src/lib/wasm'), { recursive: true });
   else run('bash', ['scripts/wasm-cached.sh'], dir);
-  for (const harness of EQUIVALENCE_HARNESS) cpSync(join(root, harness), join(dir, harness));
+  cpSync(join(root, EQUIVALENCE_TEST), join(dir, CAPTURE_TEST), { force: false, errorOnExist: true });
   return { dir, dispose };
 }
 

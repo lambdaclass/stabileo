@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import spanAxial from '../../src/lib/provenance/result-changes/pdelta-span-axial.json';
 import { compareValues, mergeValues, flatten, storeNumber, serialiseSnapshot, parseSnapshot, RTOL, ATOL } from '../results-snapshot/compare.mjs';
 // @ts-expect-error plain JavaScript shared with the CI gate (no declaration file)
-import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, readExampleFeatures, modelInputs, proveEquivalence, headEngineServesBase, corpusCases, EQUIVALENCE_HARNESS, EQUIVALENCE_TEST } from '../results-snapshot/gate.mjs';
+import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, readExampleFeatures, modelInputs, proveEquivalence, headEngineServesBase, corpusCases, CAPTURE_TEST, EQUIVALENCE_TEST } from '../results-snapshot/gate.mjs';
 import { unexplainedDiff } from '../results-snapshot/applicability.mjs';
 
 describe('the tolerance', () => {
@@ -308,6 +308,8 @@ describe('the gate', () => {
   });
 });
 
+const testComparators = async () => [{ parseSnapshot, compareValues }, { parseSnapshot, compareValues }];
+
 describe('the examples-only equivalence proof, with both engines', () => {
   const base = 'base-sha';
   const IPN = '{"sections":[{"name":"IPN 300"}]}';
@@ -323,14 +325,15 @@ describe('the examples-only equivalence proof, with both engines', () => {
     let disposed = 0;
     const solve = async (tree: string | null, list: string) => {
       const { readFileSync } = await import('node:fs');
-      const items = JSON.parse(readFileSync(list, 'utf8')) as Array<{ fixture: string; snapshot: string }>;
+      const items = JSON.parse(readFileSync(list, 'utf8')) as Array<{ fixture: string; snapshot: string; output: string }>;
       return items.every((item) => {
         const call = { tree, fixture: readFileSync(item.fixture, 'utf8'), snapshot: readFileSync(item.snapshot, 'utf8') };
+        writeFileSync(item.output, JSON.stringify(parseSnapshot(call.snapshot).values));
         calls.push(call);
         return engine(call.tree, call.fixture, call.snapshot);
       }) ? 0 : 1;
     };
-    const code = await proveEquivalence(cases, base, at, { solve, baseTree: async () => ({ dir: 'base-tree', dispose: () => { disposed += 1; } }) });
+    const code = await proveEquivalence(cases, base, at, { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose: () => { disposed += 1; } }) });
     return { code, calls, disposed };
   };
 
@@ -408,18 +411,22 @@ describe('the proof reads the engine entries of the same pull request for the mo
     };
     const seen: Array<{ tree: string | null; excuse: unknown }> = [];
     const solve = async (tree: string | null, list: string) => {
-      for (const item of JSON.parse(readFileSync(list, 'utf8'))) seen.push({ tree, excuse: item.excuse });
+      for (const item of JSON.parse(readFileSync(list, 'utf8'))) {
+        writeFileSync(item.output, '{}');
+        seen.push({ tree, excuse: item.excuse });
+      }
       return 0;
     };
     const excuse = { entries: [covers], features: { 'web/results-snapshots/t.json': { base: ['defaultDesignCovers'], head: ['cirsoc201'] } } };
     const code = await proveEquivalence([{ file: 'web/results-snapshots/t.json', example: 't' }], base, (rev: string, path: string) => files[rev]?.[path] ?? null,
-      { solve, baseTree: async () => ({ dir: 'base-tree', dispose: () => {} }), excuse });
+      { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose: () => {} }), excuse });
     expect(code).toBe(0);
     expect(seen).toEqual([
       { tree: null, excuse: { entries: [covers], features: ['defaultDesignCovers'] } },
       { tree: 'base-tree', excuse: { entries: [covers], features: ['cirsoc201'] } },
     ]);
-    expect(EQUIVALENCE_HARNESS).toEqual(expect.arrayContaining([EQUIVALENCE_TEST, 'web/src/lib/results-snapshot/equivalence.ts', 'web/scripts/results-snapshot/applicability.mjs']));
+    expect(CAPTURE_TEST).toBe('web/src/lib/results-snapshot/__tests__/equivalence-capture.test.ts');
+    expect(CAPTURE_TEST).not.toBe(EQUIVALENCE_TEST);
   });
 });
 
@@ -517,6 +524,7 @@ it('known wrong result: #2670 both engines and applicability open the case belon
   const opening: unknown[] = [];
   const solve = async (_tree: string | null, list: string) => {
     const [item] = JSON.parse(readFileSync(list, 'utf8'));
+    writeFileSync(item.output, '{}');
     opening.push([item.definition, JSON.parse(readFileSync(item.fixture, 'utf8')), JSON.parse(readFileSync(item.snapshot, 'utf8'))]);
     return 0;
   };
@@ -524,7 +532,7 @@ it('known wrong result: #2670 both engines and applicability open the case belon
     [expect.objectContaining({ source: { example: 'old-model' }, workspace: '2d', design: false, advanced: [] }), { model: 1 }, { revision: 'old' }],
     [expect.objectContaining({ source: { example: 'new-model' }, workspace: 'pro', design: true, advanced: ['modal'] }), { model: 2 }, { revision: 'new' }],
   ];
-  expect(await proveEquivalence(cases, 'old', at, { solve, baseTree: async () => ({ dir: 'base-tree', dispose() {} }) })).toBe(0);
+  expect(await proveEquivalence(cases, 'old', at, { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose() {} }) })).toBe(0);
   expect(opening).toEqual(expected);
   const featureRequests: unknown[] = [];
   await readExampleFeatures(cases, 'old', at, '.', (requests: Array<{ key: string; case: unknown; fixture: unknown }>) => {
@@ -534,7 +542,7 @@ it('known wrong result: #2670 both engines and applicability open the case belon
   expect(featureRequests).toEqual(expected.map(row => row.slice(0, 2)));
 });
 
-describe.skip('known wrong result: #2670 a changed comparator cannot erase base snapshot assertions', () => {
+describe('known wrong result: #2670 a changed comparator cannot erase base snapshot assertions', () => {
   const file = 'web/results-snapshots/joint.json';
   const path = 'base.reactions[7].fz';
   const at = (_rev: string, key: string) => {
