@@ -5,6 +5,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { historyStore, modelStore, uiStore } from '../../store';
 import { plasticHistory2D } from '../plastic-collapse';
+import * as kinematics from '../plastic/kinematics';
+import * as planar from '../kinematic-2d';
 import * as diagrams from '../diagrams';
 import * as peaks from '../plastic/span-peaks';
 import * as wasm from '../wasm-solver';
@@ -197,4 +199,33 @@ it('known wrong result: #1927 — an ineffective rigid reference withholds the m
     expect(result.hinges).toEqual([]);
     expect(result.collapseFactor).toBeCloseTo(1925 / 27, 9);
   } finally { reference.mockRestore(); elastic.mockRestore(); }
+});
+
+it.skip('known wrong result: #1927 — unloading a span hinge restores the original member before the next increment', async () => {
+  historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
+  await modelStore.loadExample('simply-supported');
+  const input = modelStore.buildSolverInput(false)!;
+  const expected = [...input.elements.values()].map(e => [e.id, e.nodeI, e.nodeJ]);
+  let closed: number[][] | undefined, nodes: number[] | undefined, changedRotation = false;
+  const build = kinematics.buildKinematics;
+  const motion = vi.spyOn(kinematics, 'buildKinematics').mockImplementation((...args) => {
+    const model = build(...args);
+    if (changedRotation || args[1].length !== 1 || !(args[1][0].t > 0 && args[1][0].t < 1)) return model;
+    changedRotation = true;
+    return { ...model, rotation: model.rotation.map(row => row.map(value => -value)) };
+  });
+  const check = planar.analyzeKinematics;
+  const watch = vi.spyOn(planar, 'analyzeKinematics').mockImplementation((work, ...args) => {
+    if (changedRotation && !closed) {
+      closed = [...work.elements.values()].map(e => [e.id, e.nodeI, e.nodeJ]);
+      nodes = [...work.nodes.keys()];
+    }
+    return check(work, ...args);
+  });
+  try {
+    runPlasticCollapse();
+    expect(changedRotation).toBe(true);
+    expect(closed).toEqual(expected);
+    expect(nodes).toEqual([...input.nodes.keys()]);
+  } finally { watch.mockRestore(); motion.mockRestore(); }
 });
