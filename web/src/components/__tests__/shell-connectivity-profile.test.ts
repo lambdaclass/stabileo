@@ -10,7 +10,7 @@ import ProShellTab from '../pro/ProShellTab.svelte';
 
 afterEach(() => { modelStore.clear(); });
 
-function verifyShellConnections(checkPresence = false) {
+it('counts raw shells with unattached corners in the published shell panel', () => {
   modelStore.clear();
   const nodes = [[0, 0], [2, 0], [2, 2], [0, 2], [4, 0]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   const [a, b, c, d, e] = nodes as [number, number, number, number, number];
@@ -18,7 +18,7 @@ function verifyShellConnections(checkPresence = false) {
   const check = (count: number) => {
     const html = render(ProShellTab).body;
     const message = t('pro.shellWarnDisconnected').replace('{n}', String(count));
-    if (checkPresence) expect(/<div class="shell-warn(?: |")/.test(html)).toBe(count > 0 && !__PUBLIC_FEATURES__.proPlatesUnified);
+    expect(/<div class="shell-warn(?: |")/.test(html)).toBe(count > 0 && !__PUBLIC_FEATURES__.proPlatesUnified);
     expect(html.includes(message)).toBe(count > 0 && !__PUBLIC_FEATURES__.proPlatesUnified);
   };
   check(0);
@@ -34,11 +34,7 @@ function verifyShellConnections(checkPresence = false) {
   check(1);
   modelStore.addElement(e, a);
   check(0);
-}
-
-it('counts raw shells with unattached corners in the published shell panel', () => verifyShellConnections());
-
-it.skip('known wrong result: #2670 the disconnected warning disappears after connecting the final shell', () => verifyShellConnections(true));
+});
 
 it('shows the published raw shell inventory, plate status and mesh display default', () => {
   modelStore.clear();

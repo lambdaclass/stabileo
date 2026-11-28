@@ -9,7 +9,7 @@ import { shellLoadForces } from '../../lib/engine/shell-load-integration';
 const previousHelp = uiStore.inlineHelp;
 afterEach(() => { uiStore.inlineHelp = previousHelp; uiStore.clearSelection(); modelStore.clear(); });
 
-function verifySelectedPlate(kind: 'wall' | 'slab', checkResultant = false) {
+it.each(['wall', 'slab'] as const)('known wrong result: #1928 the selected %s describes the direction it applies and offers only supported mesh edits', kind => {
   for (const triangular of [false, true]) {
     modelStore.clear();
     const points = [[0, 0], [2, 0], [2, 2], [0, 2]].slice(0, triangular ? 3 : 4)
@@ -28,10 +28,8 @@ function verifySelectedPlate(kind: 'wall' | 'slab', checkResultant = false) {
     if (applied?.type !== 'surface3d') throw new Error('missing authored surface load');
     const equivalent = shellLoadForces(triangular ? 'plate' : 'quad', points, applied.data);
     if (!equivalent) throw new Error('missing equivalent forces');
-    if (checkResultant) {
-      expect(equivalent.forces).toHaveLength(triangular ? 3 : 4);
-      expect(equivalent.forces.reduce((sum, force) => sum + force[2], 0)).toBeCloseTo(triangular ? -4 : -8, 12);
-    }
+    expect(equivalent.forces).toHaveLength(triangular ? 3 : 4);
+    expect(equivalent.forces.reduce((sum, force) => sum + force[2], 0)).toBeCloseTo(triangular ? -4 : -8, 12);
     expect(equivalent.forces.every(([x, y, z]) => x === 0 && y === 0 && z < 0)).toBe(true);
     modelStore.addSurfaceLoad3D(mesh, 3, 1, triangular ? { on: 'plate' } : {});
     const direct = modelStore.addLoadCase('Element pressure', 'L');
@@ -47,11 +45,7 @@ function verifySelectedPlate(kind: 'wall' | 'slab', checkResultant = false) {
     expect.soft(html.includes('data-testid="plate-element-load-1"')).toBe(false);
     expect.soft(html.includes('data-testid="plate-element-load-' + direct + '"')).toBe(kind === 'slab' && Boolean(__PUBLIC_FEATURES__.proPlatesUnified));
   }
-}
-
-it.each(['wall', 'slab'] as const)('known wrong result: #1928 the selected %s describes the direction it applies and offers only supported mesh edits', kind => verifySelectedPlate(kind));
-
-it.skip.each(['wall', 'slab'] as const)('known wrong result: #2670 a selected %s conserves the triangular or quadrilateral pressure resultant', kind => verifySelectedPlate(kind, true));
+});
 
 it('known wrong result: #1928 the selected panel offers level loads only on a matching horizontal slab in the unified view', () => {
   modelStore.clear();
