@@ -142,3 +142,24 @@ it('ties both extrapolations to the common-scale native peak study', () => {
     expect(Math.abs(row.computed - expected)).toBeLessThan(REGRESSION);
   }
 });
+
+it.skip('known wrong result: #2505 — renders the undeformed geometry until a displacement field arrives', () => {
+  for (const split of [1, 2, 4] as const) {
+    const input = refinedInput(split);
+    expect(viewer(undefined, input)).toMatchObject({ values: null, displacement: null, displayMode: 'geometry' });
+    expect(viewer(undefined, input).xy).toHaveLength(2 * Object.keys(input.solver.nodes).length);
+  }
+});
+
+it.skip('known wrong result: #2505 — requires exactly one Lee displacement per mesh node', () => {
+  for (const split of [1, 2, 4] as const) {
+    const input = refinedInput(split);
+    const nodes = Object.values(input.solver.nodes).map(n => ({ nodeId: n.id, ux: 0, uz: -0.01 }));
+    const duplicate = { nodeId: loadNodeOf(split), ux: 0, uz: -0.02 };
+    const frame = (displacements: typeof nodes) => frameFrom({ converged: true, finalLoadFactor: 1, steps: [{ loadFactor: 1 }], results: { displacements } }, 1, input);
+    expect(point(frame(nodes), duplicate.nodeId)[0]).toBe(1);
+    for (const bad of [[duplicate, ...nodes], [...nodes, duplicate], [duplicate, ...nodes.slice(1)]]) {
+      expect(() => frame(bad)).toThrow('invalid');
+    }
+  }
+});

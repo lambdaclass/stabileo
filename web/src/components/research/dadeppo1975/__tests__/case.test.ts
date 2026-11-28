@@ -156,3 +156,23 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
     expect(archStrings('xx')).toBe(strings.en);
   });
 });
+
+it.skip('known wrong result: #2505 — requires a finite endpoint load from the last converged step', () => {
+  const frame = replay.frames[0];
+  const run = { converged: true, finalLoadFactor: frame.loadFactor, steps: replay.steps.slice(0, frame.step), results: { displacements: frame.displacements } };
+  expect(frameFor(run, frame.step)).toEqual(frame);
+  for (const load of [NaN, Infinity, run.finalLoadFactor + 1]) {
+    expect(() => frameFor({ ...run, finalLoadFactor: load }, frame.step)).toThrow();
+  }
+});
+
+it.skip('known wrong result: #2505 — requires each crown frame to come from its full-path peak bracket', () => {
+  const prefixes = peakBracket(replay.steps).prefixes;
+  const frames = prefixes.map(step => ({ ...replay.frames[0], step, loadFactor: replay.steps[step - 1].loadFactor })) as [Frame, Frame, Frame];
+  expect(limitPoint(replay.steps, frames).loadFactor).toBe(replay.limitPoint.loadFactor);
+  for (const i of [0, 1, 2]) {
+    const stale = [...frames] as typeof frames;
+    stale[i] = { ...frames[i], loadFactor: frames[i].loadFactor + 1 };
+    expect(() => limitPoint(replay.steps, stale)).toThrow();
+  }
+});
