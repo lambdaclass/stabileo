@@ -59,3 +59,17 @@ it('known wrong result: #1551 — modal-only projects omit the linear second-ord
   expect(changes(['modal'])).not.toContain(id);
   for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis])).toContain(id);
 });
+
+it.skip('known wrong result: #1551 — a pending member-screen notice survives older saved feature lists and partial stamps', () => {
+  const id = 'linear-second-order-critical-factor-2d';
+  const recorded = ['linear', 'pdelta', 'buckling', 'modal'];
+  const changes = (analyses: string[], tracked: string[], features: string[]) => assessProject(
+    {}, { resultsVersion: versionOf(id) - 1, analyses, recorded: tracked } as unknown as SolveStamp,
+    '2d', undefined, new Set(features),
+  ).changes.map(change => change.id);
+  const members = ['plane2D', 'members'];
+  for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis], recorded, members)).toContain(id);
+  expect(changes(['modal'], ['modal'], members)).toContain(id);
+  expect(changes(['modal'], recorded, [...members, 'linearScreenResult'])).not.toContain(id);
+  expect(changes(['linear'], recorded, ['plane2D'])).not.toContain(id);
+});
