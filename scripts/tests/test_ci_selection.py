@@ -600,7 +600,6 @@ exit 0
             (e2e / 'rc-design-visual.spec.ts').write_text("test('visual @slow', async () => {});\n")
             self.assertEqual(selection.discover_slow_specs(e2e), ('url-title.spec.ts', 'via-helper.spec.ts'))
 
-    @unittest.skip("known wrong result: #2670")
     def test_slow_discovery_follows_import_cycles_to_a_tag_behind_them(self):
         with tempfile.TemporaryDirectory() as tmp:
             e2e = Path(tmp)
