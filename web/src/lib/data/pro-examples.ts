@@ -170,10 +170,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
     // After the fixes and grades, which read the names as written; before the combinations,
     // which are named from the cases.
     localiseExampleNames(ex.nameKey);
-    if (generate) {
-      const refused = generate();
-      if (refused) throw new Error(`${ex.id}: the load generator refused: ${refused.map((m) => m.key).join(', ')}`);
-    }
+    generate?.(ex.nameKey);
     // A model written as code states its own self-weight rule; a fixture gets the example's.
     const stated = ex.source === 'code' ? modelStore.analysis?.selfWeight : undefined;
     const dead = stated?.[0]?.caseId ?? modelStore.model.loadCases.find((c) => (c.type || '').toUpperCase() === 'D')?.id;

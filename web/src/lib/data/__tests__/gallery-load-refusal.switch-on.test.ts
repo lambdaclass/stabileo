@@ -27,7 +27,7 @@ const reasons = [
   { key: 'loadPlan.blocked.meshPhysicalPlate', params: { id: 61 } },
 ];
 
-describe.skip('known wrong result: #2670 generated gallery load refusals', () => {
+describe('known wrong result: #2670 generated gallery load refusals', () => {
   it.each([['en', 'Could not generate loads'], ['es', 'No se pudieron generar las cargas']])(
     'shows both translated plate diagnostics for the named example in %s',
     async (language, heading) => {

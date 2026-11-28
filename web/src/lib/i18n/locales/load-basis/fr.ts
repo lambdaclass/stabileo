@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "pro.examples.loadGenerationRefused": "Impossible de générer les charges pour {example}. {reasons}",
   "loadPlan.warning.replacedDefinitions": "Le plan remplacera {n} définitions de charges de plancher qu’il a générées.",
   "loadPlan.warning.independentLoadsKept": "Le plan conserve {n} charges créées par d’autres outils dans les cas concernés.",
   "plates.meshFieldsKept": "Le maillage de {names} a été conservé. Le supprimer ou le remplacer ferait perdre une charge ou modifierait le matériau, l’épaisseur, l’excentrement ou la courbure d’une maille.",

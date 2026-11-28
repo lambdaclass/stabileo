@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "pro.examples.loadGenerationRefused": "Could not generate loads for {example}. {reasons}",
   "loadPlan.warning.replacedDefinitions": "The plan will replace {n} floor-load definitions that it generated.",
   "loadPlan.warning.independentLoadsKept": "The plan keeps {n} loads written by other tools in the affected cases.",
   "plates.meshFieldsKept": "The mesh of {names} was kept. Removing or replacing it would discard a load or change a cell’s material, thickness, offset or curvature.",

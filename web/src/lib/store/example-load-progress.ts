@@ -1,4 +1,4 @@
-export const generateExampleLoads: typeof import('./saved-loads').generateSavedLoads | undefined = undefined;
+export const generateExampleLoads: ((nameKey: string) => void) | undefined = undefined;
 
 export type LoadExampleModel = (beforeLoads?: () => Promise<void>) => Promise<void>;
 

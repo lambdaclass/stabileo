@@ -5,6 +5,8 @@
    * look at, without the editor. Nothing is saved. "Duplicate and edit" turns it into an ordinary
    * PRO tab, a copy saved as any other (`viewer-duplicate.ts`).
    */
+  import { unifiedPlates } from '../../lib/features';
+  import { runEngineActionAsync } from '../../lib/store/engine-action';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { viewState } from '../../lib/store/view-state.svelte';
@@ -36,7 +38,9 @@
 
   async function open(ex: ProExample) {
     gallery = false;
-    await ex.load();
+    if (unifiedPlates()) {
+      if (!await runEngineActionAsync(async () => { await ex.load(); return true; })) return;
+    } else await ex.load();
     window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
   }
 
