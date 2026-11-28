@@ -265,6 +265,17 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "publishes a span whose coordinate is drawn from the assignment parameters", %{token: token} do
+    spec = %{
+      "id" => "span", "title" => "Span", "category" => "statics", "difficulty" => "easy",
+      "params" => %{"values" => %{"L" => %{"min" => 3, "max" => 5, "step" => 1}}},
+      "model" => %{"nodes" => [[0, 0], ["L", 0]], "elements" => [[0, 1]], "supports" => [%{"node" => 0, "type" => "fixed"}]}
+    }
+    exercise = %{"stabileoExercise" => 1, "exercise" => spec}
+    assert (request(:post, "/", body(%{"exercise" => exercise}), token) |> json_body(201))["data"]["exercise"] == exercise
+  end
+
   test "422 with the failing field", %{token: token} do
     body =
       request(:post, "/", body(%{"title" => " ", "closes_at" => nil}), token) |> json_body(422)
