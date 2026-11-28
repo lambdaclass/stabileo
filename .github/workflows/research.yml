@@ -139,7 +139,7 @@ jobs:
           nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
       - name: Compare isolated Italian payloads with the pinned transition meter
         env:
-          METER_REV: 30dd216be66c9a5b23193ea2bd7b3e32909ec1a6
+          METER_REV: 0d3606faa256fa4b8ba9b3be35aa508301a65849
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
         run: |
           if ! jq -e 'has("publicLocales")' "$RUNNER_TEMP/route-main.json" >/dev/null; then
