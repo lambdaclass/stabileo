@@ -116,3 +116,8 @@ describe('Newmark SDOF benchmark', () => {
     }
   });
 });
+
+it.skip('known wrong result: #2613 — detects an interchange of length and area in the Newmark model', () => {
+  const swapped = translations.nl.description.replace(/\{(L|A)\}/g, (_, key) => key === 'L' ? '{A}' : '{L}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});

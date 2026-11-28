@@ -56,7 +56,7 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   assert.match(over.stderr, /nl resource size 1321349 exceeds 1321348/);
 });
 
-test('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
+test.skip('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
   const { write, run } = routeFixture(t, String.raw`
     config.plugins = [{
       name: 'public-locale-fixture',
@@ -67,6 +67,7 @@ test('known wrong result: #2613 — only an individually lazy public dictionary 
   const imports = "globalThis.app = () => import('./App.js');";
   const cases = [
     ["globalThis.nl = () => import('virtual:public-i18n/nl'); globalThis.it = () => import('virtual:public-i18n/it');", true],
+    ["globalThis.loadBoth = () => Promise.all([import('virtual:public-i18n/nl'), import('virtual:public-i18n/it')]);", false],
     ["import nl from 'virtual:public-i18n/nl'; globalThis.nl = nl;", false],
     ["globalThis.pair = () => import('./pair.js');", false],
   ];

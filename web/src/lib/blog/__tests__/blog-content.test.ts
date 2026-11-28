@@ -792,3 +792,7 @@ it('The Dutch three-roller example distinguishes free coordinates from mechanism
   expect(rows).toContainEqual(['3 · Stijfheidsmatrix', 'Gedetecteerde mechanismevormen', '1']);
   expect(rows).toContainEqual(['3 · Stijfheidsmatrix', 'Onverhinderde vrijheidsgraden', String(3 * 3 - 3)]);
 });
+
+it.skip('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
+  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: provide at most 4/3 of the required reinforcement.' })).toThrow();
+});

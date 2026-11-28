@@ -58,8 +58,7 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
   const paragraph = body.match(/<h2 id="checks"[^>]*>[^<]+<\/h2>\s*<p[^>]*>([^<]+)<\/p>/)?.[1] ?? '';
   checkRoofInventory(paragraph, validation.checks);
 
-  const displayed = [...paragraph.matchAll(/(\d+(?:\.\d+)?) × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)].map(([, mantissa, exponent]) =>
-    Number(`${mantissa}e${exponent.normalize('NFKC').replace('−', '-')}`));
+  const displayed = scientificNumbers(paragraph);
   const maximum = Math.max(...validation.checks.map(check => check.observed));
   expect(displayed).toEqual([validation.checks[0].tolerance, Number(maximum.toPrecision(2))]);
   expect(validation.checks.every(check => check.tolerance === displayed[0])).toBe(true);
@@ -86,4 +85,13 @@ it.each(['CQC', 'SRSS'])('known wrong result: #2595 — missing %s roof-node che
 
 it('known wrong result: #2595 — the roof inventory rejects an incorrect count in the paragraph', () => {
   expect(() => checkRoofInventory(translations.en.tolerance.replace('9 checks', '8 checks'), validation.checks)).toThrow();
+});
+
+function scientificNumbers(paragraph: string) {
+  return [...paragraph.matchAll(/(\d+(?:\.\d+)?) × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)].map(([, mantissa, exponent]) =>
+    Number(`${mantissa}e${exponent.normalize('NFKC').replace('−', '-')}`));
+}
+
+it.skip('known wrong result: #2613 — reads the entire decimal-comma mantissa', () => {
+  expect(scientificNumbers('1,2 × 10⁻⁸')).toEqual([1.2e-8]);
 });
