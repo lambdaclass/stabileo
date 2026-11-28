@@ -4,6 +4,10 @@
  * characteristic length and a long strip on Winkler springs against the infinite beam.
  */
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import RcFootingGroupSvg from '../../../components/pro/rc-sheets/RcFootingGroupSvg.svelte';
+import { groupPlans } from '../plans/footing-group-plans';
+import { t } from '../../i18n';
 import { CIRSOC_FOOTING_ANCHORAGE, rulesFor } from '../codes';
 import { analyseGroup, bandsAlong, characteristicLength, groupModulus, placeMembers } from '../footing-group';
 import { endFactor, winklerStrip } from '../footing-winkler';
@@ -132,4 +136,17 @@ describe('the characteristic length and a strip on springs', () => {
     expect(endFactor(2, 10, 2)).toBe(1);
     expect(endFactor(5, 10, 2)).toBe(1);
   });
+});
+
+it.skip('known wrong result: #2670 — the live and exported multi-row mat elevations identify their X projection', () => {
+  const members = [[0, 0], [0, 6], [6, 0], [6, 6]].map(([x, y], n) => column(n + 1, x!, y!, 600, 840));
+  const g: FootingGroup = { kind: 'mat', members, axis: 'x', reason: 'overlap' };
+  const row = rulesFor('cirsoc201-2025').footingRow(groupDemand(g), ctx, { B: 8, L: 8, h: 0.6, ex: 0, ey: 0, x: mesh, y: mesh }, fmt);
+  expect(new Set(row.group!.columns.map(c => c.y)).size).toBe(2);
+  const title = 'Projection onto the X–Z plane (all rows)';
+  const svg = render(RcFootingGroupSvg, { props: { row, code: 'cirsoc201-2025' } }).body;
+  expect(svg).toContain('aria-label="' + title + '"');
+  expect(svg).toContain('>' + title + '<');
+  const views = groupPlans(row, { scale: 25, group: 'mat', fmt, tr: t, code: 'cirsoc201-2025' });
+  expect(views.find(d => d.key.endsWith(':sec'))?.title).toBe(row.name + ' · ' + title);
 });
