@@ -22,7 +22,7 @@ function dictionaryAlternatives(code) {
   const declaration = module.body.find(statement => statement.type === 'ExportNamedDeclaration'
     && statement.declaration?.declarations?.some(binding => binding.id.name === 'loaders'));
   const table = declaration?.declaration.declarations.find(binding => binding.id.name === 'loaders')?.init;
-  if (table?.type !== 'ObjectExpression') return new Set();
+  if (table?.type !== 'ObjectExpression' || publicLoaderUses(module, 'loaders') !== 1) return new Set();
   const imports = new Set();
   for (const field of table.properties) {
     const locale = field.key?.name ?? field.key?.value;
@@ -63,7 +63,7 @@ function selectsOnce(statement, table) {
 
 function publicLoaderSelectorCount(module) {
   const imports = module.body.filter(statement => statement.source?.value === 'virtual:public-i18n');
-  if (imports.some(statement => statement.type === 'ExportAllDeclaration' || (statement.type === 'ExportNamedDeclaration'
+  if (!imports.length || imports.some(statement => statement.type === 'ExportAllDeclaration' || (statement.type === 'ExportNamedDeclaration'
     && statement.specifiers.some(specifier => specifier.local.name === 'loaders')))) return Infinity;
   const bindings = imports.filter(statement => statement.type === 'ImportDeclaration')
     .flatMap(statement => statement.specifiers.filter(specifier => specifier.type === 'ImportNamespaceSpecifier' || specifier.imported?.name === 'loaders'));
@@ -148,6 +148,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         if (id === '\0route-size-wasm') return 'export default "data:application/wasm;base64,AGFzbQEAAAA=";';
         if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
       }, moduleParsed(info) {
+        if (info.dynamicallyImportedIds.includes('\0virtual:public-i18n')) publicSelectors = Infinity;
         if (info.importedIds.includes('\0virtual:public-i18n')) publicSelectors += publicLoaderSelectorCount(info.ast);
       }, generateBundle }],
       build: { outDir, emptyOutDir: true, manifest: true }, logLevel: 'error',

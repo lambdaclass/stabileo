@@ -159,10 +159,11 @@ for (const [path, registryActions, otherConsumer] of [
   ['inside the registry', "loaders.it();", ''],
   ['through a dynamic namespace', '', "import('virtual:public-i18n').then(m => m.loaders.it());"],
 ]) {
-  test('known wrong result: #2613 — counts multiple dictionary selections ' + path, { skip: 'known wrong result: #2613' }, t => {
+  test('known wrong result: #2613 — counts multiple dictionary selections ' + path, t => {
     const { write, run, baseline } = publicDictionaryFixture(t, registryActions);
     write('src/labels.js', 'export default {}');
-    write('src/index.js', "import { loaders } from 'virtual:public-i18n'; loaders['nl'](); globalThis.app = () => import('./App.js');" + otherConsumer);
+    write('src/second.js', otherConsumer);
+    write('src/index.js', "import './second.js'; import { loaders } from 'virtual:public-i18n'; loaders['nl'](); globalThis.app = () => import('./App.js');");
     const result = run('--update');
     assert.equal(result.status, 0, result.stderr);
     const parts = JSON.parse(readFileSync(baseline)).localized['/en/'];
