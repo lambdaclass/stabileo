@@ -312,3 +312,29 @@ mod continuation_regressions {
         }
     }
 }
+
+#[cfg(test)]
+mod narrow_hysteresis {
+    use super::*;
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn closely_spaced_switches_cannot_masquerade_as_a_reversible_steep_segment() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let state = |height| State {
+            input: strip.model(PI / 2., Some(LENGTH / 2.), 1., 0.),
+            displacements: vec![Displacement { node_id: ELEMENTS / 2, ux: 0., uz: height, ry: 0. }],
+        };
+        let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP, HEIGHT_INCREMENT,
+            state(HEIGHT_INCREMENT), |s, load| {
+                let h = if load >= 0.8 * CYCLE_LOAD_STEP { -HEIGHT_INCREMENT }
+                    else if load <= 0.2 * CYCLE_LOAD_STEP { HEIGHT_INCREMENT } else { s.height() };
+                Ok(state(h))
+            }).unwrap();
+        let events = cycle["snaps"].as_array().unwrap();
+        assert_eq!(events.len(), 2, "{cycle}");
+        assert_eq!(events[0]["loading"], true);
+        assert_eq!(events[1]["loading"], false);
+        assert!(cycle["lost_at"].is_null());
+    }
+}
