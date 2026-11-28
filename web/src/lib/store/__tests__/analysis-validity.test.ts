@@ -297,7 +297,7 @@ describe('the span building with each column\'s section tied to the slab (0,2 m)
   it('no point joint, no notice, no memoria row, no IFC property, no open issue; the document is not held by it', async () => {
     building(0.2, { columnSide: 0.4, footprint: true });
     await yieldToEventLoop();
-    detailSlabColumnJoint();
+    detailFrame(new Set(modelStore.elements.keys()));
     await yieldToEventLoop();
     const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
     expect(doc, 'document built').toBeTruthy();

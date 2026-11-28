@@ -166,11 +166,12 @@
   {:else}
     <ul class="elements" data-testid="rebar-element-list">
       {#each filtered as e (e.footing?.id ?? e.elementId)}
+        {@const selected = e.footing ? selectedFooting === e.footing.id : !selectedFooting && selectedIds.has(e.elementId)}
         <li>
           <button
             type="button"
             class="element {rowClass(e.status)}"
-            class:selected={e.footing ? selectedFooting === e.footing.id : !selectedFooting && selectedIds.has(e.elementId)}
+            class:selected={selected}
             data-testid={`rebar-element-${e.footing?.id ?? e.elementId}`}
             onclick={() => rebarWorkspace.selectAndFocus(e.elementId, e.footing?.id)}
           >
@@ -185,7 +186,7 @@
             {/if}
             <span class="st">{t(`detailing.scene.status.${e.status}`)}</span>
           </button>
-          {#if !e.footing && reasons?.get(e.elementId) && selectedIds.has(e.elementId)}
+          {#if !e.footing && reasons?.get(e.elementId) && selected}
             <p class="reason">{reasons.get(e.elementId)}</p>
           {/if}
         </li>

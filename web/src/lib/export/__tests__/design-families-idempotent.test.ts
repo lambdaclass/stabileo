@@ -11,6 +11,7 @@ describe('the global command is the individual commands', () => {
   it('running it twice does not duplicate steel', async () => {
     await ready('pro-edificio-7p');
     let elapsed = 0;
+    expect((await designFamiliesWithWorkerYields(['column', 'beam', 'slab', 'wall'])).ok).toBe(true);
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => ++elapsed);
     try {
       // Two runs of ~20 s each, with a turn between them: back to back they were one 43 s

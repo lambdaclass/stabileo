@@ -610,8 +610,8 @@ function createDesignRunStore() {
             processed++;
             const o = verificationStore.outcomeFor(id) ?? reached;
             if (o.outcome !== 'VERIFIED') refused += 1;
-            else if (!o.accepted) notModelled += 1;
-            else if (completion?.ok) designed += 1;
+            else if (o.accepted && completion?.ok) designed += 1;
+            else notModelled += 1;
           }
           const notReached = ids.filter(id => run?.unreached?.has(id)).length;
           const failure = completion?.ok === false ? completion : undefined;

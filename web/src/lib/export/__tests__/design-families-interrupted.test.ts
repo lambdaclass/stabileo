@@ -69,7 +69,7 @@ it.each(['autoDesign', 'designAll'] as const)('known wrong result: #1927 — %s 
   expect(result).toMatchObject({ ok: false, reasonKey: 'design.cmd.truncated' });
 });
 
-it.skip.each(['sync', 'worker'] as const)('known wrong result: #1927 — every reached frame has a reported disposition in the %s batch', async entry => {
+it.each(['sync', 'worker'] as const)('known wrong result: #1927 — every reached frame has a reported disposition in the %s batch', async entry => {
   await ready('rc-qa-diagnostic');
   let now = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);

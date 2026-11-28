@@ -474,7 +474,7 @@ describe('a refusal outranks the failure it caused', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — the selected footing cannot display the matching frame reason', async () => {
+it('known wrong result: #1927 — the selected footing cannot display the matching frame reason', async () => {
   const { render } = await import('svelte/server');
   const { default: Panel } = await import('../../../../components/pro/design/RebarStatusPanel.svelte');
   const { rebarWorkspace } = await import('../../../store/rebar-workspace.svelte');
