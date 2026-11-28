@@ -27,11 +27,14 @@
       const level = plateLevelKey(p.physical.levelFrom, geo?.outer ?? []);
       return {
         id: p.id, name: p.name, wall: p.physical.kind === 'wall', level, z: zOf(level),
-        area: geo ? plateArea(geo) : 0, thickness: p.surface.thickness, state: plateMeshState(p, status),
+        area: geo ? plateArea(geo) : null, thickness: p.surface.thickness, state: plateMeshState(p, status),
       };
     }).sort((a, b) => a.z - b.z || Number(a.wall) - Number(b.wall) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   });
   const levelIds = $derived([...new Set(rows.map((r) => r.level))]);
+  $effect(() => {
+    if (level !== 'all' && !levelIds.includes(level)) level = 'all';
+  });
   const shown = $derived(rows.filter((r) => (kind === 'all' || (kind === 'wall') === r.wall) && (level === 'all' || r.level === level)));
   const groups = $derived(byLevel(shown));
   const counts = $derived({ all: rows.length, slab: rows.filter((r) => !r.wall).length, wall: rows.filter((r) => r.wall).length });
@@ -91,7 +94,7 @@
             <input type="checkbox" checked={selected.has(r.id)} onclick={(e) => { e.stopPropagation(); pick(r.id, true); }} aria-label={r.name} tabindex="-1" />
             <span class="pb-name">{r.name}</span>
             <span class="pb-kind">{t(r.wall ? 'plates.kind.wall' : 'plates.kind.slab')}</span>
-            <span class="pb-num">{fmtQ(r.area, 'planArea')} {unitQ('planArea')}</span>
+            <span class="pb-num">{r.area === null ? '—' : `${fmtQ(r.area, 'planArea')} ${unitQ('planArea')}`}</span>
             <span class="pb-num">{thicknessText(r.thickness)}</span>
             <span class="pb-state tone-{r.state.tone}" data-testid="plate-state-{r.id}">{r.state.text}</span>
           </div>

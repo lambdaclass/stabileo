@@ -3,7 +3,7 @@ import { byLevel, plateLevelKey } from '../plate-state';
 
 describe('the plates list by level', () => {
   it('lists a plate with no level at its outline\'s lowest elevation, not at +0', () => {
-    expect(plateLevelKey(undefined, [[0, 0, 3], [4, 0, 3], [4, 0, 6]])).toBe('z:3');
+    expect(plateLevelKey(undefined, [[0, 0, 5], [4, 0, 3], [4, 0, 6]])).toBe('z:3');
     expect(plateLevelKey('N1', [[0, 0, 3]])).toBe('N1');
   });
 
@@ -13,8 +13,4 @@ describe('the plates list by level', () => {
     expect(g.map((x) => x.level)).toEqual(['N0', 'z:0']);
     expect(g.map((x) => x.rows.map((r) => r.id))).toEqual([[1, 3], [2, 4]]);
   });
-});
-
-it.skip('known wrong result: #2670 finds the minimum away from the first outline vertex', () => {
-  expect(plateLevelKey(undefined, [[0, 0, 5], [4, 0, 3], [4, 0, 6]])).toBe('z:3');
 });

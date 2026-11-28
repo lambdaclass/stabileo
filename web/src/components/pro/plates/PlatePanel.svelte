@@ -99,6 +99,7 @@
     return [...modelStore.model.groups.values()].filter((d) => d.kind === 'floorLoad' && (d.data as unknown as FloorLoadDef | undefined)?.target?.by === 'level'
       && Math.abs(((d.data as unknown as FloorLoadDef).target as { z: number }).z - z) < 1e-3);
   });
+  const areaLoadCount = $derived(loads.length + elementLoads.length + levelLoads.length);
   const typologies = $derived(one ? TYPOLOGIES[one.physical.kind] ?? [] : []);
   function openInLoads() {
     if (!one) return;
@@ -245,8 +246,8 @@
         </details>
       {/if}
 
-      <details class="pp-block" open={loads.length + elementLoads.length > 0}>
-        <summary class="pp-label" data-testid="plate-loads-toggle">{t('plates.areaLoads')} ({loads.length + elementLoads.length})</summary>
+      <details class="pp-block" open={areaLoadCount > 0}>
+        <summary class="pp-label" data-testid="plate-loads-toggle">{t('plates.areaLoads')} ({areaLoadCount})</summary>
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           {#each elementLoads as l (l.caseId)}
             <div class="pp-line" data-testid="plate-element-load-{l.caseId}">
