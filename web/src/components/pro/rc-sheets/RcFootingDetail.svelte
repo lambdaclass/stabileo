@@ -9,6 +9,7 @@
   import { isBanded, meshText } from '../../../lib/rc-sheets/footing-mesh';
   import { FOOTING_BALANCES, FOOTING_POSITIONS, FOOTING_SOLUTIONS, type FootingAdopted, type FootingBalance, type FootingMesh, type FootingPosition, type FootingRow, type FootingSolution } from '../../../lib/rc-sheets/footing-types';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
+  import { commitNumber } from './number-edit';
   import RcFootingSvg from './RcFootingSvg.svelte';
   import RcFootingGroupSvg from './RcFootingGroupSvg.svelte';
 
@@ -16,15 +17,7 @@
   const DOWELS = [12, 16, 20, 25, 32];
 
   // A number box cleared or typed past its limits takes the nearest limit: a size or spacing of 0 would stall the drawings.
-  const num = (e: Event) => {
-    const el = e.currentTarget as HTMLInputElement | HTMLSelectElement;
-    const v = Number(el.value);
-    if (!(el instanceof HTMLInputElement)) return v;
-    const lo = Number(el.min), hi = Number(el.max);
-    const c = el.value.trim() !== '' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
-    if (c !== v) el.value = String(c);
-    return c;
-  };
+  const num = (e: Event) => Number((e.currentTarget as HTMLSelectElement).value);
   const copy = (): FootingAdopted => JSON.parse(JSON.stringify(row.adopted));
   const patch = (p: Partial<FootingAdopted>) => setAdopted(row.key, { ...copy(), ...p });
   const mesh = (dir: 'x' | 'y', p: Partial<FootingMesh>) => {
@@ -100,8 +93,8 @@
           <legend>{t('rcSheets.footFig.strap')} {st.axis.toUpperCase()} → {st.partner}</legend>
           {#if st.group === undefined}
             <label><span>b · h</span>
-              <input type="number" min="15" max="100" step="5" value={cmOf(st.b)} onchange={(e) => strapSize(st.axis, { b: num(e) / 100 })} />
-              <input type="number" min="25" max="250" step="5" value={cmOf(st.h)} onchange={(e) => strapSize(st.axis, { h: num(e) / 100 })} /><span>cm</span>
+              <input type="number" min="15" max="100" step="5" value={cmOf(st.b)} onchange={(e) => commitNumber(e.currentTarget, cmOf(st.b), value => strapSize(st.axis, { b: value / 100 }))} />
+              <input type="number" min="25" max="250" step="5" value={cmOf(st.h)} onchange={(e) => commitNumber(e.currentTarget, cmOf(st.h), value => strapSize(st.axis, { h: value / 100 }))} /><span>cm</span>
             </label>
           {:else}
             <span class="hint">{tp('rcSheets.foot.strapInModel', { name: st.line?.name ?? '' })}</span>
@@ -119,11 +112,11 @@
       <fieldset>
         <legend>{t('rcSheets.foot.size')}</legend>
         {#each [['B', 'B'], ['L', 'L'], ['h', 'h']] as const as [k, lab] (k)}
-          <label><span>{lab}</span><input type="number" min={k === 'h' ? 20 : 40} max={k === 'h' ? 250 : 1500} step="5" value={cmOf(row.adopted[k])} data-testid="rc-footing-{k}" onchange={(e) => patch({ [k]: num(e) / 100 })} /><span>cm</span></label>
+          <label><span>{lab}</span><input type="number" min={k === 'h' ? 20 : 40} max={k === 'h' ? 250 : 1500} step="5" value={cmOf(row.adopted[k])} data-testid="rc-footing-{k}" onchange={(e) => commitNumber(e.currentTarget, cmOf(row.adopted[k]), value => patch({ [k]: value / 100 }))} /><span>cm</span></label>
         {/each}
         <label><span>eB · eL</span>
-          <input type="number" min="-500" max="500" step="5" value={cmOf(row.adopted.ex)} onchange={(e) => patch({ ex: num(e) / 100 })} />
-          <input type="number" min="-500" max="500" step="5" value={cmOf(row.adopted.ey)} onchange={(e) => patch({ ey: num(e) / 100 })} /><span>cm</span>
+          <input type="number" min="-500" max="500" step="5" value={cmOf(row.adopted.ex)} onchange={(e) => commitNumber(e.currentTarget, cmOf(row.adopted.ex), value => patch({ ex: value / 100 }))} />
+          <input type="number" min="-500" max="500" step="5" value={cmOf(row.adopted.ey)} onchange={(e) => commitNumber(e.currentTarget, cmOf(row.adopted.ey), value => patch({ ey: value / 100 }))} /><span>cm</span>
         </label>
       </fieldset>
       {#each ['x', 'y'] as const as dir (dir)}
@@ -135,12 +128,12 @@
               {#each FOOTING_DIAMETERS as d (d)}<option value={d}>Ø{d}</option>{/each}
             </select>
             <span>c/</span>
-            <input type="number" min="5" max="40" step="2.5" value={cmOf(m.spacing)} aria-label={t('rcSheets.ed.spacing')} data-testid="rc-footing-s-{dir}" onchange={(e) => mesh(dir, { spacing: num(e) / 100 })} />
+            <input type="number" min="5" max="40" step="2.5" value={cmOf(m.spacing)} aria-label={t('rcSheets.ed.spacing')} data-testid="rc-footing-s-{dir}" onchange={(e) => commitNumber(e.currentTarget, cmOf(m.spacing), value => mesh(dir, { spacing: value / 100 }))} />
             <span>cm</span>
           </label>
           {#if isBanded(dir, row.adopted.B, row.adopted.L) && !row.group}
             <label><span>{t('rcSheets.foot.outer')}</span>
-              <input type="number" min="5" max="40" step="2.5" value={cmOf(m.outer ?? m.spacing)} onchange={(e) => mesh(dir, { outer: num(e) / 100 })} /><span>cm</span>
+              <input type="number" min="5" max="40" step="2.5" value={cmOf(m.outer ?? m.spacing)} onchange={(e) => commitNumber(e.currentTarget, cmOf(m.outer ?? m.spacing), value => mesh(dir, { outer: value / 100 }))} /><span>cm</span>
             </label>
           {/if}
         </fieldset>
@@ -154,7 +147,7 @@
               {#each FOOTING_DIAMETERS as d (d)}<option value={d}>Ø{d}</option>{/each}
             </select>
             <span>c/</span>
-            <input type="number" min="5" max="40" step="2.5" value={cmOf(tm.spacing)} aria-label={t('rcSheets.ed.spacing')} onchange={(e) => patch({ top: { ...tm, spacing: num(e) / 100 } })} />
+            <input type="number" min="5" max="40" step="2.5" value={cmOf(tm.spacing)} aria-label={t('rcSheets.ed.spacing')} onchange={(e) => commitNumber(e.currentTarget, cmOf(tm.spacing), value => patch({ top: { ...tm, spacing: value / 100 } }))} />
             <span>cm</span>
           </label>
         </fieldset>
@@ -170,7 +163,7 @@
                   {#each FOOTING_DIAMETERS as d (d)}<option value={d}>Ø{d}</option>{/each}
                 </select>
                 <span>c/</span>
-                <input type="number" min="5" max="40" step="2.5" value={cmOf(tm.spacing)} aria-label={t('rcSheets.ed.spacing')} onchange={(e) => patch({ tops: { ...(row.adopted.tops ?? {}), [dir]: { ...tm, spacing: num(e) / 100 } } })} />
+                <input type="number" min="5" max="40" step="2.5" value={cmOf(tm.spacing)} aria-label={t('rcSheets.ed.spacing')} onchange={(e) => commitNumber(e.currentTarget, cmOf(tm.spacing), value => patch({ tops: { ...(row.adopted.tops ?? {}), [dir]: { ...tm, spacing: value / 100 } } }))} />
                 <span>cm</span>
               </label>
             </fieldset>
@@ -188,7 +181,7 @@
         <fieldset>
           <legend>{t('rcSheets.foot.dowels')}</legend>
           <label>
-            <input type="number" min="4" max="40" step="1" value={dw.count} aria-label={t('rcSheets.ed.count')} onchange={(e) => patch({ dowels: { ...dw, count: num(e) } })} />
+            <input type="number" min="4" max="40" step="1" value={dw.count} aria-label={t('rcSheets.ed.count')} onchange={(e) => commitNumber(e.currentTarget, dw.count, value => patch({ dowels: { ...dw, count: value } }), true)} />
             <select value={dw.dia} aria-label={t('rcSheets.ed.dia')} onchange={(e) => patch({ dowels: { ...dw, dia: num(e) } })}>
               {#each DOWELS as d (d)}<option value={d}>Ø{d}</option>{/each}
             </select>

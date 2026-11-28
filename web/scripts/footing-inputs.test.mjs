@@ -68,10 +68,12 @@ const detailInputs = `
 import { mount } from 'svelte';
 import Footing from '/src/components/pro/rc-sheets/RcFootingDetail.svelte';
 import Stair from '/src/components/pro/rc-sheets/RcStairDetail.svelte';
-import { rulesFor } from '/src/lib/rc-sheets/codes.ts';
+import { rulesFor } from '/src/lib/rc-sheets/codes/index.ts';
+import { initSolver } from '/src/lib/engine/wasm-solver.ts';
 import { rcSheetsData } from '/src/lib/store/rc-sheets.svelte.ts';
 const ctx = { fc: 25, fy: 420, cover: 0.055, sizing: 'full', diameters: [10, 12, 16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } };
 const action = { Mx: 0, My: 0, Vx: 0, Vy: 0 };
+await initSolver();
 const footing = rulesFor('cirsoc201-2025').footingRow({
   key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: 0.4, h: 0.4 },
   service: { ...action, combo: 'D + L', N: 800 }, lateralLeftOut: 0, combos: [{ ...action, combo: 'U', N: 1100 }], soil: { name: 'S', allowable: 200 },
@@ -84,10 +86,12 @@ mount(Stair, { target: document.body, props: { get row() { return current(stair)
 globalThis.designEdits = () => ({ footing: current(footing).adopted, stair: current(stair).adopted, keys: Object.keys(rcSheetsData().adopted ?? {}) });
 `;
 
-test('footing and stair fields commit only explicit valid design values', { skip: 'known wrong result: #2670' }, async t => {
+test('footing and stair fields commit only explicit valid design values', async t => {
   await withComponent('test', detailInputs, async (page, url) => {
-    await page.goto(url);
-    await page.waitForFunction(() => typeof globalThis.designEdits === 'function');
+    await Promise.race([
+      page.waitForEvent('pageerror').then(error => { throw error; }),
+      page.goto(url).then(() => page.waitForFunction(() => typeof globalThis.designEdits === 'function')),
+    ]);
     const state = () => page.evaluate(() => globalThis.designEdits());
     const edit = async (field, text) => { await field.fill(text); await field.dispatchEvent('change'); };
     const foot = page.getByTestId('rc-footing-editor');
@@ -95,9 +99,11 @@ test('footing and stair fields commit only explicit valid design values', { skip
     for (const [index, axis] of ['ex', 'ey'].entries()) {
       await t.test('signed offset ' + axis, async () => {
         const field = coords.nth(index);
-        const prior = (await state()).footing[axis];
+        const { footing, keys } = await state();
+        const prior = footing[axis];
         for (const invalid of ['', '-501', '501']) {
           await edit(field, invalid);
+          assert.deepEqual((await state()).keys, keys);
           assert.equal((await state()).footing[axis], prior);
           assert.equal(Number(await field.inputValue()), prior * 100);
           assert.notEqual(await field.inputValue(), '');
