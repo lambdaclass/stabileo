@@ -152,7 +152,7 @@ describe('known wrong result: #2655 supplied boundary bars between two curtains'
 });
 
 describe('wall interaction in the calculation report', () => {
-  it.skip.each([-400, 400])('known wrong result: #2670 reports checked moments at signed axial load %s', pu => {
+  it.each([-400, 400])('reports checked moments at signed axial load %s', pu => {
     const run = floor(pu, true, true);
     const doc = buildDocumentModel({
       seriesId: 'wall', revision: { number: 1, at: '2026-11-28', author: 'test', detailingRevision: 1, demandRevision: 5 },
@@ -172,7 +172,7 @@ describe('wall interaction in the calculation report', () => {
     expect(render()).toContain(`— / ${check.phiMn.toFixed(1)} kN·m`);
   });
 
-  it.skip('known wrong result: #2670 reports pure tensile axial resistance in force units', () => {
+  it('reports pure tensile axial resistance in force units', () => {
     const run = floor(-400, true);
     const doc = buildDocumentModel({
       seriesId: 'wall', revision: { number: 1, at: '2026-11-28', author: 'test', detailingRevision: 1, demandRevision: 5 },

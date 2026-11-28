@@ -1029,6 +1029,7 @@ function wallRecord(args: {
   const axialFlexure: WallDesignRecord['axialFlexure'] = {
     status: design.axialFlexure.ok ? 'OK' : 'FAIL',
     pu: design.axialFlexure.pu,
+    mu: design.axialFlexure.mu,
     ...(design.axialFlexure.phiPn !== undefined ? { phiPn: design.axialFlexure.phiPn } : {}),
     phiMn: design.axialFlexure.phiMn ?? design.axialFlexure.mn,
     utilization: design.axialFlexure.utilization,
