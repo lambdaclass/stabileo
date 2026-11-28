@@ -81,8 +81,8 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
       "difficulty" => "easy",
       "category" => "beam",
       "model" => %{
-        "nodes" => [%{"id" => 1}, %{"id" => 2}],
-        "elements" => [%{"id" => 1, "nodeI" => 1, "nodeJ" => 2}]
+        "nodes" => [[0, 0], [2, 0]],
+        "elements" => [[0, 1]]
       },
       "kinematicQuestion" => %{"classification" => "hyperstatic", "degree" => 2},
       "diagramShapeQuestions" => [%{"diagram" => "M", "correct" => "quadratic"}],

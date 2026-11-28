@@ -247,7 +247,6 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
-  @tag skip: "known wrong result: #1927"
   test "a published model must connect pairs of coordinates by valid indices", %{token: token} do
     model = %{"nodes" => [[0, 0], [2, 0]], "elements" => [[0, 1]]}
     spec = %{"id" => "a", "title" => "Beam", "difficulty" => "easy", "category" => "statics"}

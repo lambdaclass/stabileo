@@ -62,20 +62,36 @@ defmodule StabileoRepo.Schemas.Assignment do
     |> validate_length(:title, max: 120)
     |> validate_number(:duration_minutes, greater_than_or_equal_to: 1, less_than_or_equal_to: 600)
     |> validate_inclusion(:reveal, @reveals)
-    |> validate_json_size(:exercise, @max_exercise_bytes)
     |> validate_change(:exercise, fn :exercise, value ->
-      if usable_exercise?(value),
-        do: [],
-        else: [exercise: "must identify an exercise or contain an authored model"]
+      cond do
+        byte_size(Jason.encode!(value)) > @max_exercise_bytes -> [exercise: "is too large"]
+        usable_exercise?(value) -> []
+        true -> [exercise: "must identify an exercise or contain an authored model"]
+      end
     end)
     |> validate_window()
   end
 
   def usable_exercise?(%{
         "stabileoExercise" => 1,
-        "exercise" => %{"model" => %{"nodes" => [_ | _], "elements" => [_ | _]}} = spec
+        "exercise" =>
+          %{"model" => %{"nodes" => [_ | _] = nodes, "elements" => [_ | _] = members}} = spec
       }) do
-    Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1]))
+    count = length(nodes)
+
+    Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1])) and
+      Enum.all?(nodes, fn
+        [x, y] -> is_number(x) and is_number(y)
+        _ -> false
+      end) and
+      Enum.all?(members, fn
+        [a, b] ->
+          is_integer(a) and is_integer(b) and a >= 0 and b >= 0 and a < count and b < count and
+            a != b
+
+        _ ->
+          false
+      end)
   end
 
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
