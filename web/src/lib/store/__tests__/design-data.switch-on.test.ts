@@ -223,3 +223,9 @@ it('a foundation face on blinding takes its casting-condition row for every stru
     expect(modelFeatures({ designData: { exposure: { [kind]: 'exterior' } } }).has('groundFacingMemberCover')).toBe(false);
   }
 });
+
+it.skip('known wrong result: #2670 the result registry accepts every feature emitted for a grounded slab', async () => {
+  const { FEATURE_IDS, modelFeatures } = await import('../../provenance/model-features');
+  const features = modelFeatures({ designData: { exposure: { slab: 'ground' } } });
+  expect([...features].filter(id => !FEATURE_IDS.includes(id))).toEqual([]);
+});
