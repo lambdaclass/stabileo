@@ -247,6 +247,25 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "a published model must connect pairs of coordinates by valid indices", %{token: token} do
+    model = %{"nodes" => [[0, 0], [2, 0]], "elements" => [[0, 1]]}
+    spec = %{"id" => "a", "title" => "Beam", "difficulty" => "easy", "category" => "statics"}
+    envelope = fn m -> %{"stabileoExercise" => 1, "exercise" => Map.put(spec, "model", m)} end
+    valid = body(%{"exercise" => envelope.(model)})
+    id = (request(:post, "/", valid, token) |> json_body(201))["data"]["id"]
+
+    for broken <- [
+          %{model | "nodes" => [%{"x" => 0}, [2, 0]]},
+          %{model | "elements" => [[0, 2]]},
+          %{model | "elements" => [[0, 0]]}
+        ] do
+      attrs = %{"exercise" => envelope.(broken)}
+      assert (request(:put, "/#{id}", attrs, token) |> json_body(422))["details"]["exercise"]
+      assert (request(:post, "/", body(attrs), token) |> json_body(422))["details"]["exercise"]
+    end
+  end
+
   test "422 with the failing field", %{token: token} do
     body =
       request(:post, "/", body(%{"title" => " ", "closes_at" => nil}), token) |> json_body(422)
