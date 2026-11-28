@@ -31,7 +31,7 @@ it('has a research dictionary for every offered locale', () => {
   for (const locale of OFFERED_LOCALES) expect(RESEARCH_DICTIONARIES).toHaveProperty(locale);
 });
 
-it.skip.each(Object.keys(RESEARCH_DICTIONARIES))('known wrong result: #2613 — distinguishes the comparison allowance from digitization uncertainty in %s', locale => {
+it.each(Object.keys(RESEARCH_DICTIONARIES))('known wrong result: #2613 — distinguishes the comparison allowance from digitization uncertainty in %s', locale => {
   const text = articleStrings(RESEARCH_DICTIONARIES[locale], locale).springsFoamComparison;
   const format = new Intl.NumberFormat(locale);
   expect(text).toContain(format.format(0.003));

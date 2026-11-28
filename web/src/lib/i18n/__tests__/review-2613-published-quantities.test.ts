@@ -7,6 +7,7 @@ import summary from '../../../components/research/feher2026/main-copy.json';
 import { translations as strip } from '../../../components/research/feher2026/strings';
 import { it as archIt } from '../../../components/research/heyman1966/strings-it';
 import { nl as archNl } from '../../../components/research/heyman1966/strings-nl';
+import { articleStrings as grossmanArticle } from '../../../components/research/grossman2026/article';
 import { STRINGS } from '../../../components/research/i18n';
 import { articleStrings } from '../../../components/research/riksCrisfield/article';
 import { toolTranslations } from '../../../components/tools/translations';
@@ -26,8 +27,8 @@ it.each([
   [archNl.summary.load, 'λmax × P'],
   [STRINGS.nl.springsRigidity, 'max |G|/k ≤ 10⁻⁶'],
   [STRINGS.it.springsRigidity, 'max |G|/k ≤ 10⁻⁶'],
-  [STRINGS.nl.springsFoamComparison, '±0.002'],
-  [STRINGS.it.springsFoamComparison, '±0.002'],
+  [grossmanArticle(STRINGS.nl, 'nl').springsFoamComparison, '±0,002'],
+  [grossmanArticle(STRINGS.it, 'it').springsFoamComparison, '±0,002'],
   [STRINGS.en.researchLanguages, 'This page'],
   [STRINGS.es.researchLanguages, 'Esta página'],
   [STRINGS.pt.researchLanguages, 'Esta página'],
