@@ -1,0 +1,5 @@
+### Fixed
+
+#### Include shear flexibility in the local second-order warning
+
+Linear frame results and load combinations now account for the section’s shear area when checking compressed braced and clamped members in 2D and 3D.

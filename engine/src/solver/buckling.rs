@@ -190,7 +190,7 @@ fn continuous_frame_bound(input: &SolverInput, system: &BucklingSystem2D, compre
         let (mat, sec) = (materials.get(&e.material_id)?, sections.get(&e.section_id)?);
         let modulus = mat.e * 1000.0;
         let bending = length.powi(2) / (std::f64::consts::PI.powi(2) * modulus * sec.iz);
-        let shear = sec.as_y.filter(|&area| area > 0.0).map_or(0.0, |area| 2.0 * (1.0 + mat.nu) / (modulus * area));
+        let shear = crate::element::shear_compliance(modulus, mat.nu, sec.as_y);
         let ratio = force * (bending + shear);
         if !ratio.is_finite() || ratio < 0.0 { return None; }
         local = local.max(ratio);

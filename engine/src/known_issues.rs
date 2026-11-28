@@ -933,6 +933,7 @@ pub(crate) struct ScreenBar {
     pub frame: bool,
     pub hinged: [bool; 2],
     pub ei_min: f64,
+    pub shear_compliance: f64,
     /// √(I_max/A): the larger radius of gyration, unlike `ei_min`.
     pub radius: f64,
     pub compression: f64,
@@ -1084,7 +1085,11 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
                 n.min(first + n / 4.0)
             } else { n }
         } else { n };
-        let ratio = compression * k * k / euler(&chain);
+        let shear = chain.iter().map(|&i| {
+            let bar = &m.bars[i];
+            if bar.frame { bar.compression * bar.shear_compliance } else { 0.0 }
+        }).fold(0.0, nan_max);
+        let ratio = compression * k * k / euler(&chain) + shear;
         let ids = chain.iter().map(|&i| m.bars[i].id);
         largest = if ratio.is_nan() { f64::INFINITY } else { largest.max(ratio) };
         if !(ratio <= SECOND_ORDER_RATIO) {
@@ -1281,9 +1286,12 @@ pub(crate) fn check_physical_band(found: &mut Vec<StructuredDiagnostic>, upper: 
 
 fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64>) -> ScreenModel {
     let bars = crate::ordered::values(&input.elements).map(|e| {
-        let (ei, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
-            .map_or((f64::NAN, f64::NAN), |(m, s)| (m.e * 1000.0 * s.iz, (s.iz / s.a).sqrt()));
-        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged: [e.hinge_start, e.hinge_end], ei_min: ei, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
+        let (ei, shear_compliance, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
+            .map_or((f64::NAN, f64::NAN, f64::NAN), |(m, s)| {
+                let modulus = m.e * 1000.0;
+                (modulus * s.iz, crate::element::shear_compliance(modulus, m.nu, s.as_y), (s.iz / s.a).sqrt())
+            });
+        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged: [e.hinge_start, e.hinge_end], ei_min: ei, shear_compliance, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
     }).collect();
     let square = |s: &&crate::types::SolverSupport| s.angle.is_none_or(|a| a == 0.0);
     ScreenModel {
@@ -1317,10 +1325,14 @@ pub fn second_order_3d(input: &SolverInput3D, loads: &[SolverLoad3D], r: &Analys
 
 fn screen_model_3d(input: &SolverInput3D, n: &std::collections::HashMap<usize, f64>) -> ScreenModel {
     let bars = crate::ordered::values(&input.elements).map(|e| {
-        let (ei, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
-            .map_or((f64::NAN, f64::NAN), |(m, s)| (m.e * 1000.0 * s.iy.min(s.iz), (s.iy.max(s.iz) / s.a).sqrt()));
+        let (ei, shear_compliance, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
+            .map_or((f64::NAN, f64::NAN, f64::NAN), |(m, s)| {
+                let modulus = m.e * 1000.0;
+                let shear = |area| crate::element::shear_compliance(modulus, m.nu, area);
+                (modulus * s.iy.min(s.iz), shear(s.as_y).max(shear(s.as_z)), (s.iy.max(s.iz) / s.a).sqrt())
+            });
         let hinged = [e.release_my_start || e.release_mz_start, e.release_my_end || e.release_mz_end];
-        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged, ei_min: ei, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
+        ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged, ei_min: ei, shear_compliance, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
     }).collect();
     let held = |s: &&crate::types::SolverSupport3D| s.rx && s.ry && s.rz && [s.kx, s.ky, s.kz].iter().all(Option::is_none) && s.is_inclined != Some(true);
     ScreenModel {

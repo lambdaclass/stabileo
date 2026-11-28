@@ -5,6 +5,9 @@ withheld.
 
 ## 2D second-order warning bounded by the critical load factor
 
+For braced or clamped frames, the local second-order load ratio includes the member’s shear flexibility when a shear area is supplied. Load combinations carry the corrected ratio in both dimensions.
+
+
 Results-change entry `linear-second-order-critical-factor-2d`, after `linear-second-order-warning`
 (#1551).
 

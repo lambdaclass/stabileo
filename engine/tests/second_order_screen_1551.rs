@@ -786,7 +786,6 @@ fn review_1927_a_physical_bound_covers_every_contributing_load_and_component() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn review_1927_pin_roller_shear_compliance_crosses_the_warning_boundary() {
     let inertia = 1e-4;
     let euler = PI.powi(2) * E * 1000.0 * inertia / 6.0_f64.powi(2);
