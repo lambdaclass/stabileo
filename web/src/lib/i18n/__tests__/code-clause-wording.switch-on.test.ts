@@ -6,6 +6,7 @@ import de from '../locales/de';
 import fr from '../locales/fr';
 import tr from '../locales/tr';
 import hu from '../locales/hu';
+import zh from '../locales/zh';
 import { SAME_AS_ENGLISH as SAME_DE } from '../locales/same-as-english/de';
 import { SAME_AS_ENGLISH as SAME_FR } from '../locales/same-as-english/fr';
 import { SAME_AS_ENGLISH as SAME_TR } from '../locales/same-as-english/tr';
@@ -13,6 +14,37 @@ import { SAME_AS_ENGLISH as SAME_HU } from '../locales/same-as-english/hu';
 
 const all = { es, en, pt, de, fr, tr, hu } as Record<string, Record<string, string>>;
 const each = (key: string) => Object.entries(all).map(([l, d]) => [l, d[key]!] as const);
+
+const clauseCases = [
+  [en, '7.5 cm or more', 'in bending', 'without significant axial tension'],
+  [es, '7,5 cm o más', 'en flexión', 'sin tracción axial significativa'],
+  [pt, '7,5 cm ou mais', 'em flexão', 'sem tração axial significativa'],
+  [de, '7,5 cm oder mehr', 'unter Biegung', 'ohne nennenswerten Längszug'],
+  [fr, '7,5 cm ou plus', 'fléchie', 'sans traction axiale significative'],
+  [hu, '7,5 cm-rel vagy többel', 'hajlított', 'tengelyirányú húzás nélkül'],
+  [tr, '7,5 cm veya daha fazla', 'eğilme', 'eksenel çekme olmadan'],
+  [zh, '达到 7.5 cm', '受弯', '无显著轴向拉力'],
+] as const;
+
+it.skip('known wrong result: #2670 cites the provisions for support-face moments and shear at d', () => {
+  for (const [dict] of clauseCases) {
+    expect(dict['rcSheets.opt.faces']).toMatch(/§9\.4\.2\.1.*§9\.4\.3\.2/);
+  }
+});
+
+it.skip('known wrong result: #2670 identifies offset dowels at the inclusive limit in every language', () => {
+  for (const [dict, threshold] of clauseCases) {
+    expect(dict['rcSheets.v.colOffset']).toContain(threshold);
+    expect(dict['rcSheets.v.colOffset']).toContain('§10.7.4.2');
+  }
+});
+
+it.skip('known wrong result: #2670 requires bending without significant axial tension for thin-slab crack control', () => {
+  for (const [dict, , bending, tension] of clauseCases) {
+    const claim = dict['rcSheets.ec2.s.crackThin']!;
+    for (const condition of [bending, tension, '200 mm', '§9.3']) expect(claim).toContain(condition);
+  }
+});
 
 describe('code clauses as the code words them', () => {
   it('ACI 318-19 §9.4.3.1 for face moments and §9.4.3.2 for shear at d, each cited', () => {
