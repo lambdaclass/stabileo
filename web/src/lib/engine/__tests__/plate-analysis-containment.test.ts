@@ -804,10 +804,29 @@ for (const [entry, solve] of directEntries) {
   });
 }
 
-it('known wrong result: #1928 a uniformly loaded spring floor keeps its analytical settlement and reaction', () => {
+function solvedSpringFloor() {
   const soil = springFloor();
   const result = modelStore.solve3D(false, false, true);
   if (!result || typeof result === 'string') throw Error(String(result));
+  return { result, soil };
+}
+
+function expectSpringResponse(result: AnalysisResults3D, soil: ReturnType<typeof springFloor>) {
   for (const point of result.displacements) expect(point.uz).toBeCloseTo(-1 / soil.ks, 10);
   expect(result.reactions.reduce((sum, row) => sum + row.fz, 0)).toBeCloseTo(2 * 2, 8);
+}
+
+it('known wrong result: #1928 a uniformly loaded spring floor keeps its analytical settlement and reaction', () => {
+  const { result, soil } = solvedSpringFloor();
+  expectSpringResponse(result, soil);
+});
+
+it.skip.each(['empty', 'partial', 'duplicate', 'foreign'])('known wrong result: #2670 rejects a spring response with %s node inventory', mutation => {
+  const { result, soil } = solvedSpringFloor();
+  const [first, ...rest] = result.displacements;
+  if (!first) throw new Error('Missing spring-floor displacement');
+  const replacements = {
+    empty: [], partial: rest, duplicate: [first, first, ...rest], foreign: [{ ...first, nodeId: -1 }, ...rest],
+  };
+  expect(() => expectSpringResponse({ ...result, displacements: replacements[mutation as keyof typeof replacements] }, soil)).toThrow();
 });
