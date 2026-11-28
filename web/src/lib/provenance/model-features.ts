@@ -92,7 +92,7 @@ export const FEATURE_IDS = [
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
-  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -1087,6 +1087,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (['W', 'Wa'].includes(type)) {
         f.add('generatedWindLoads');
         if ((t === 'distributed' || t === 'distributed3d') && typeof d.elementId === 'number') windMembers.add(d.elementId);
+      }
+      if (type === 'S' && t === 'distributed3d' && d.frame === 'global' && (nonZero(d.qZI) || nonZero(d.qZJ))) {
+        const member = elementById.get(d.elementId as number);
+        const start = member && nodeById.get(member.nodeI!);
+        const end = member && nodeById.get(member.nodeJ!);
+        if (start && end && (start.z ?? 0) !== (end.z ?? 0)) f.add('globalInclinedSnow');
       }
       if (type === 'E') generatedSeismic = true;
       if (['D', 'L', 'Lr'].includes(type)) {

@@ -1232,9 +1232,8 @@ export function snowWeightByLevel(
     if (L <= 0) continue;
     const span = (d.b ?? L) - (d.a ?? 0);
     const q = Math.abs((d.q + (d.qJ ?? d.q)) / 2);
-    // Per metre of member along local z or global Z: its vertical resultant is q over the span's
-    // horizontal projection; per metre of projection, the same.
-    out[nearest(((a.z ?? 0) + (b.z ?? 0)) / 2)]! += q * span * (Lh / L) * scale(d);
+    const verticalLength = d.frame === 'global' ? span : span * (Lh / L);
+    out[nearest(((a.z ?? 0) + (b.z ?? 0)) / 2)]! += q * verticalLength * scale(d);
   }
   for (const n of nodal) {
     if (n.caseType !== 'S' || n.caseIndex !== caseIndex) continue;

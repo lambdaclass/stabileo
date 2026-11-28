@@ -67,7 +67,7 @@ describe('INPRES-CIRSOC 103 [3.15]: the roof snow weighs in the seismic mass', (
     expect(shedding.factors.seismicWeight!.value - noSnow.factors.seismicWeight!.value).toBeCloseTo(0.2 * ps * 5 * 16, 6);
   });
 
-  it.skip.each([false, true])('known wrong result: #2670 integrate global snow along the member and projected snow in plan (reverse %s)', reverse => {
+  it.each([false, true])('known wrong result: #2670 integrate global snow along the member and projected snow in plan (reverse %s)', reverse => {
     const model = shed();
     model.nodes.set(3, { id: 3, x: 0, y: 0, z: 1 });
     model.nodes.set(5, { id: 5, x: 4, y: 0, z: 4 });
@@ -82,7 +82,6 @@ describe('INPRES-CIRSOC 103 [3.15]: the roof snow weighs in the seismic mass', (
 
   it('measures a case by its vertical resultant on the level nearest each member', () => {
     const m = shed();
-    // −2 kN/m along a rafter 8 m in plan, 8,246 m long: 16 kN vertical whatever the frame.
     const w = snowWeightByLevel(m, [{ elementId: 3, caseType: 'S', caseIndex: 0, q: -2 }], [{ nodeId: 5, caseType: 'S', caseIndex: 0, fx: 0, fy: 0, fz: -1 }], 0, [0, 5, 7]);
     expect(w[0]).toBe(0);
     expect(w[1]! + w[2]!).toBeCloseTo(-(-2) * Math.hypot(8, 2) * (8 / Math.hypot(8, 2)) + 1, 9);
