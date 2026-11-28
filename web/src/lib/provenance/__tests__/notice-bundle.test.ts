@@ -12,7 +12,7 @@ import { sharedBuild, SHARED_PLAIN_BUILD } from '../../utils/__tests__/shared-bu
 
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
 
-function checkLazyNotices(initial: string, allProduct: string, changes: typeof RESULT_CHANGES.changes) {
+async function checkLazyNotices(initial: string, allProduct: string, changes: typeof RESULT_CHANGES.changes) {
   for (const change of changes) {
     const entry = `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`;
     expect(allProduct.includes(entry), `duplicate registry entry: ${change.id}`).toBe(false);
@@ -21,10 +21,11 @@ function checkLazyNotices(initial: string, allProduct: string, changes: typeof R
       expect(initial).not.toContain(change.explanation[locale]);
       expect(initial).not.toContain(JSON.stringify(change.explanation[locale]).slice(1, -1));
     }
+    await setImmediate();
   }
 }
 
-it.skip('known wrong result: #2595 — checking localized release notices gives the build runner an event-loop turn', async () => {
+it('known wrong result: #2595 — checking localized release notices gives the build runner an event-loop turn', async () => {
   let serviced = false;
   const turn = setImmediate().then(() => { serviced = true; });
   await checkLazyNotices('', '', RESULT_CHANGES.changes.slice(0, 1));
