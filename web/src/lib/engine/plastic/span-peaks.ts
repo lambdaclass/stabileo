@@ -15,12 +15,13 @@ export function bendingStretches(loads: readonly SolverLoad[], id: number, L: nu
     if (l.type === 'pointOnElement' && l.data.elementId === id) breaks.add(Math.min(L, Math.max(0, l.data.a)));
   }
   for (const d of spans) { breaks.add(Math.max(0, Math.min(L, d.a))); breaks.add(Math.max(0, Math.min(L, d.b))); }
-  const qAt = (x: number) => spans.reduce((sum, d) => (x >= d.a && x <= d.b && d.b > d.a ? sum + d.qI + (d.qJ - d.qI) * (x - d.a) / (d.b - d.a) : sum), 0);
+  const qAt = (x: number, segment = x) => spans.reduce((sum, d) => (segment >= d.a && segment <= d.b && d.b > d.a ? sum + d.qI + (d.qJ - d.qI) * (x - d.a) / (d.b - d.a) : sum), 0);
   const sorted = [...breaks].sort((x, y) => x - y);
   for (let i = 0; i + 1 < sorted.length; i++) {
     const x0 = sorted[i], x1 = sorted[i + 1];
     if (x1 - x0 < 1e-12) continue;
-    const h = (x1 - x0) * 1e-9, q0 = qAt(x0 + h), q1 = qAt(x1 - h);
+    const mid = (x0 + x1) / 2;
+    const q0 = qAt(x0, mid), q1 = qAt(x1, mid);
     if (q0 * q1 < 0) breaks.add(x0 + (x1 - x0) * q0 / (q0 - q1));
   }
   const xs = [...breaks].sort((x, y) => x - y).filter((x, i, a) => i === 0 || x - a[i - 1] > 1e-12 * Math.max(1, L));
@@ -53,14 +54,19 @@ export function interiorMinimum(
   for (let i = 1; i < samples; i++) if (Number.isFinite(vs[i]) && (k < 0 || vs[i] < vs[k])) k = i;
   if (k < 0) return null;
   let a = ts[k - 1], b = ts[k + 1];
-  let c = b - GOLD * (b - a), d = a + GOLD * (b - a);
-  let fc = f(c), fd = f(d);
+  let t = ts[k], value = vs[k];
   for (let it = 0; it < 200 && b - a > 1e-13 * w; it++) {
-    if (fc <= fd) { b = d; d = c; fd = fc; c = b - GOLD * (b - a); fc = f(c); }
-    else { a = c; c = d; fc = fd; d = a + GOLD * (b - a); fd = f(d); }
+    const left = t - a > b - t;
+    const probe = t + (1 - GOLD) * ((left ? a : b) - t);
+    const candidate = f(probe);
+    if (candidate < value) {
+      if (left) b = t;
+      else a = t;
+      t = probe;
+      value = candidate;
+    } else if (left) a = probe;
+    else b = probe;
   }
-  let t = fc <= fd ? c : d;
-  let value = Math.min(fc, fd);
   for (let round = 0; round < 3; round++) {
     const h = Math.max(1e-6 * w, 4 * (b - a));
     let lo = Math.max(t0, t - h), hi = Math.min(t1, t + h);
