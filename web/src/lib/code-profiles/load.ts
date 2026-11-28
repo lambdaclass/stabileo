@@ -1,6 +1,6 @@
 import { siUnitOf, toSI, type Unit } from './units';
 import { validateProfile } from './validate';
-import type { CodeProfile, ProfileIssue, Source } from './types';
+import type { CodeProfile, ProfileIssue } from './types';
 
 type Obj = Record<string, unknown>;
 
@@ -54,8 +54,16 @@ export function mergeInto(parent: unknown, child: unknown, profileId?: string, p
 
 /** The child's meta is its own; only the sources add up, the child's replacing a parent's of the same id. */
 function mergeMeta(parent: Obj, child: Obj): Obj {
-  const sources = new Map<string, Source>();
-  for (const s of [...(parent.sources as Source[] ?? []), ...(child.sources as Source[] ?? [])]) sources.set(s.id, clone(s));
+  const sources = new Map<string, Obj>();
+  for (const meta of [parent, child]) {
+    if (meta.sources === undefined) continue;
+    const id = String(meta.id ?? '?');
+    if (!Array.isArray(meta.sources)) throw new ProfileError(id, [{ path: 'meta.sources', message: 'must be a list' }]);
+    for (const [i, source] of meta.sources.entries()) {
+      if (!isObj(source) || typeof source.id !== 'string') throw new ProfileError(id, [{ path: `meta.sources.${i}`, message: 'a source needs an id' }]);
+      sources.set(source.id, clone(source));
+    }
+  }
   return { ...clone(child), sources: [...sources.values()] };
 }
 

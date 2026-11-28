@@ -229,7 +229,7 @@ describe('known wrong result: #2670 units of declared and inherited profile valu
   });
 });
 
-describe.skip('known wrong result: #2670 profile validation precedes consumption', () => {
+describe('known wrong result: #2670 profile validation precedes consumption', () => {
   it.each([null, 1, {}, 'source'])('reports a malformed source list entry through the loader (%j)', entry => {
     const doc = loads({ meta: meta('xs-loads', { sources: [entry] }) });
     expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('meta.sources.0');
