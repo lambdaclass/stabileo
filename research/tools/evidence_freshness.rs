@@ -51,6 +51,15 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn measured_numbers_accept_integer_and_float_encodings() {
+        for (a, b) in [(json!(4), json!(4.0)), (json!(4.0), json!(4))] {
+            assert!(close(&a, &b, "checks[0].observed").is_ok());
+            assert!(close(&a, &json!(4.01), "checks[0].observed").is_err());
+        }
+    }
+
+    #[test]
     fn paper_fields_are_exact_even_within_solver_roundoff() {
         let row = json!({"reference": 4.2, "computed": 4.2, "tolerance": 0.06, "points": 10});
         for field in ["reference", "tolerance"] {

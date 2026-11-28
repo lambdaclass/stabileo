@@ -27,6 +27,52 @@ class PublishedEvidence(unittest.TestCase):
         self.assertFalse(catalog.valid_checks([{**curve, 'metric': 'relative typo'}], published=True))
         self.assertTrue(catalog.valid_checks([{**curve, 'metric': 'absolute difference in Y, largest'}], published=True))
 
+    @unittest.skip("known wrong result: #2505")
+    def test_figure_seven_checks_the_digitized_orientation_grid(self):
+        folder = root / 'metamaterials/grossman-2026/reference-results'
+        publication = json.loads((folder / 'published_comparison.json').read_text())
+        curve = next(c for c in publication['checks'] if c['id'] == 'fig7')
+        self.assertTrue(catalog.valid_checks([curve], published=True))
+        for theta in (curve['samples'][0][0], -1):
+            samples = [s[:] for s in curve['samples']]
+            samples[1][0] = theta
+            self.assertFalse(catalog.valid_checks([{**curve, 'samples': samples}], published=True))
+
+    @unittest.skip("known wrong result: #2505")
+    def test_shape_claims_distinguish_closest_state_from_fixed_angles(self):
+        folder = root / 'stability/feher-sipos-varkonyi-2026'
+        paper = next(p for p in json.loads((root / 'papers.json').read_text())['papers'] if p['id'] == folder.name)
+        match = json.loads((folder / 'VALIDATION.json').read_text())['figure_9c_matches']['4']
+        rows = json.loads((folder / 'reference-results/published_comparison.json').read_text())['checks']
+        fixed = next(r for r in rows if 'shape 4:' in r['name'])
+        self.assertFalse(fixed['passed'])
+        for term in ('closest', 'median', f"Δ = {match['delta']}", f"{fixed['observed']:.5f}", str(fixed['tolerance'])):
+            self.assertIn(term, paper['relevance'])
+
+    @unittest.skip("known wrong result: #2505")
+    def test_shape_angle_tolerance_is_documented_in_radians(self):
+        folder = root / 'stability/feher-sipos-varkonyi-2026'
+        rows = json.loads((folder / 'reference-results/published_comparison.json').read_text())['checks']
+        angle = next(r for r in rows if r['id'] == 'qlim-half-optimum-delta')
+        self.assertIn(f"{angle['tolerance']} {angle['unit']}", (folder / 'README.md').read_text())
+
+    @unittest.skip("known wrong result: #2505")
+    def test_shape_manifest_restores_every_required_generated_file(self):
+        import hashlib
+        import shutil
+        study = root / 'stability/feher-sipos-varkonyi-2026'
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            folder = Path(tmp) / 'reference'
+            shutil.copytree(study / 'reference-results', folder)
+            manifest = folder / 'MANIFEST.json'
+            for name in ('published_comparison.json', 'replay.json'):
+                stored = json.loads(manifest.read_text())
+                del stored['files_sha256'][name]
+                manifest.write_text(json.dumps(stored))
+                subprocess.run([__import__('sys').executable, study / 'record_manifest.py', manifest], check=True)
+                self.assertEqual(json.loads(manifest.read_text())['files_sha256'].get(name),
+                                 hashlib.sha256((folder / name).read_bytes()).hexdigest())
+
     def test_haukaas_reference_does_not_certify_naviers_paper(self):
         paper = next(p for p in json.loads((root / 'papers.json').read_text())['papers'] if p['implementation'] == 'benchmarks/navier-plate')
         self.assertEqual(paper['status'], 'numerically-validated')

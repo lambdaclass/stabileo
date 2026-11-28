@@ -54,6 +54,17 @@ class Isolation(unittest.TestCase):
                     )
                     self.assertEqual(bool(isolation.check(root)), forbidden)
 
+    @unittest.skip("known wrong result: #2505")
+    def test_split_manifest_paths_obey_the_import_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / 'Cargo.toml').write_text('[workspace]')
+            source = root / 'engine/tests/example.rs'
+            source.parent.mkdir(parents=True)
+            for tail, forbidden in [('README.md', True), ('reference-results/table.json', False)]:
+                source.write_text(f'include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/..", "/resea",\n "rch/a/b/", "{tail}",));')
+                self.assertEqual(bool(isolation.check(root)), forbidden)
+
     def test_engine_tests_may_include_only_reference_results_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
