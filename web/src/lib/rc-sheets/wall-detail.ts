@@ -50,6 +50,11 @@ export const columnTag = (c: Pick<WallPier['columns'][number], 'name' | 'outline
   return `${c.name} ${Math.round(b * 100)}×${Math.round(h * 100)}`;
 };
 
+export function wallUBarX(detail: WallDetail, end: number, along: number): number {
+  const fromFace = detail.cover + detail.ends.dia / 2000 + along;
+  return end === 0 ? fromFace : detail.length - fromFace;
+}
+
 export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const fam = family(code);
   const a = row.adopted, L = row.length, t = row.thickness, cover = row.cover;

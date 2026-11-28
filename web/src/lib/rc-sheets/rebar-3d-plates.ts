@@ -2,7 +2,7 @@ import { barPositions } from './slab-corner-integrity';
 import { dowelGroupOf, dowelGroups, dowelPlaces, type ColumnAxes } from './footing-dowels';
 import { footingDetail } from './footing-detail';
 import { pileDetail } from './pile-cap-detail';
-import { wallDetail, wallInward } from './wall-detail';
+import { wallDetail, wallInward, wallUBarX } from './wall-detail';
 import { SLAB_FACES, type SlabFace } from './slab-row';
 import { lineBars3d } from './rebar-3d-lines';
 import { ownStrapResults, packageShape, slabLayer, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
@@ -77,9 +77,9 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
   for (const z of grid.horizontals) {
     for (const y of det.horizontals.y) out.push(barOf(horizontal, laid(horizontal, f, (u, w) => [c + u, y - t / 2, z + w]), { ...base, kind: 'horizontal', tone: 'horizontal', set: `${r.key}:h:${y}` }));
     if (!ubar || det.horizontals.y.length < 2) continue;
-    const xe = c + hd / 2, y0 = det.horizontals.y[0]! - t / 2;
+    const y0 = det.horizontals.y[0]! - t / 2;
     for (const end of [0, 1]) {
-      const place = (u: number, w: number): [number, number, number] => [end === 0 ? xe + u : L - xe - u, y0 + w, z + hd];
+      const place = (u: number, w: number): [number, number, number] => [wallUBarX(det, end, u), y0 + w, z + hd];
       out.push(barOf(ubar, laid(ubar, f, place), { ...base, kind: 'ubar', tone: 'ubar' }));
     }
   }

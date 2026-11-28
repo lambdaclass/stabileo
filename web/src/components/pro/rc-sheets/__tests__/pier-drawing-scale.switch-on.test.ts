@@ -74,7 +74,7 @@ for (const lap of [0.4, 1.6]) {
   const placed = { ...row, hLap: lap };
   const bend = 0.025 + 0.008 / 2;
   const stations = [bend, bend + lap, L - bend, L - bend - lap];
-  it.skip('known wrong result: #2670 — wall detail projects both scheduled U-bar legs at lap ' + lap, () => {
+  it('wall detail projects both scheduled U-bar legs at lap ' + lap, () => {
     const html = render(RcWallDetail, { props: { row: placed, code: 'aci318-19' } }).body;
     const [elev] = svgs(html, 'rc-wall-elevation');
     const concrete = elev!.match(/<rect [^>]+/g)![0]!;
@@ -94,16 +94,27 @@ for (const lap of [0.4, 1.6]) {
     }
   });
 
-  it.skip('known wrong result: #2670 — exported section and elevation locate each U-bar leg at lap ' + lap, () => {
+  it('exported section and elevation locate each U-bar leg at lap ' + lap, () => {
     const section = wallSectionPrimitives(placed, wallOptions);
     const profiles = section.filter(p => p.kind === 'polyline' && p.layer === 'ST-ARM-HOR-Ø8');
     expect(profiles).toHaveLength(2);
     for (const [i, p] of profiles.entries()) {
       if (p.kind !== 'polyline') throw new Error(p.kind);
-      expect(p.points.map(q => Math.round(q.x))).toEqual([stations[2*i+1], stations[2*i], stations[2*i], stations[2*i+1]].map(x => Math.round(x! * 1000)));
+      const origin = stations[2 * i]!, tip = stations[2 * i + 1]!;
+      expect(p.points).toHaveLength(4);
+      for (const [j, x] of [tip, origin, origin, tip].entries()) expect(p.points[j]!.x / 1000).toBeCloseTo(x, 9);
     }
     const horizontal = wallElevationPrimitives(placed, wallOptions).filter(p => p.kind === 'line' && p.layer === 'ST-ARM-HOR-Ø8');
     for (const i of [0, 1]) expect(horizontal.some(p => p.kind === 'line'
-      && Math.abs(p.a.x / 1000 - stations[2*i]!) < 1e-9 && Math.abs(p.b.x / 1000 - stations[2*i+1]!) < 1e-9)).toBe(true);
+      && Math.abs(p.a.x / 1000 - stations[2 * i]!) < 1e-9 && Math.abs(p.b.x / 1000 - stations[2 * i + 1]!) < 1e-9)).toBe(true);
   });
 }
+
+it('keeps single-curtain wall hooks separate from lapped U-bars', () => {
+  const placed = { ...row, adopted: { ...row.adopted, curtains: 1 as const } };
+  const html = render(RcWallDetail, { props: { row: placed, code: 'aci318-19' } }).body;
+  expect(html).not.toContain('data-testid="rc-wall-elev-ends"');
+  const hooks = wallSectionPrimitives(placed, wallOptions).filter(p => p.kind === 'polyline' && p.layer === 'ST-ARM-HOR-Ø8');
+  expect(hooks).toHaveLength(2);
+  expect(hooks.every(p => p.kind === 'polyline' && p.points.length === 3)).toBe(true);
+});

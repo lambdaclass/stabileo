@@ -2,7 +2,7 @@
   /** A wall's bars in elevation and in a horizontal cut, as `rc-sheets/wall-detail.ts` lays them out, each kind switched on and off on its own. */
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { columnTag, firstLevel, wallDetail, wallLevels } from '../../../lib/rc-sheets/wall-detail';
+  import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../../../lib/rc-sheets/wall-detail';
   import type { WallRow } from '../../../lib/rc-sheets/wall-row';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
 
@@ -29,12 +29,12 @@
   const x0 = $derived(Math.min(0, ...ext.map((p) => p.x))), x1 = $derived(Math.max(d.length, ...ext.map((p) => p.x)));
   const y0 = $derived(Math.min(0, ...ext.map((p) => p.y))), y1 = $derived(Math.max(d.thickness, ...ext.map((p) => p.y)));
   const overview = $derived<View>({ id: 'all', k: (PW - 2 * PAD2) / Math.max(x1 - x0, 0.1), wx0: x0, wx1: x1, clip: false });
-  const uLeg = $derived(Math.min(d.ends.lap, d.length / 2));
+  const uX = (end: number, along: number) => wallUBarX(d, end, along);
   const details = $derived.by<View[]>(() => {
     if (d.thickness * overview.k >= MIN_T_PX) return [];
     const spans = d.columns.length
       ? d.columns.map((c) => [Math.min(...c.outline.map((p) => p.x)), Math.max(...c.outline.map((p) => p.x))] as const)
-      : [[0, Math.max(d.boundary?.length ?? 0, uLeg, d.cover)] as const];
+      : [[0, Math.max(d.boundary?.length ?? 0, uX(0, d.ends.lap), d.cover)] as const];
     return spans.map(([a, b], i) => {
       const wx0 = Math.max(x0, a - 0.3), wx1 = Math.min(x1, b + 0.3);
       return { id: `d${i}`, k: Math.min((PW - 2 * PAD2) / Math.max(wx1 - wx0, 0.1), DETAIL_H / Math.max(y1 - y0, 0.05)), wx0, wx1, clip: true };
@@ -49,8 +49,8 @@
   const ubar = (v: View, end: 0 | 1) => {
     if (d.horizontals.y.length < 2) return '';
     const [ya, yb] = [Y(v, d.horizontals.y[0]!), Y(v, d.horizontals.y[1]!)];
-    const xe = end === 0 ? X(v, d.cover + d.horizontals.dia / 2000) : X(v, d.length - d.cover - d.horizontals.dia / 2000);
-    const xl = end === 0 ? X(v, uLeg) : X(v, d.length - uLeg);
+    const xe = X(v, uX(end, 0));
+    const xl = X(v, uX(end, d.ends.lap));
     const r = Math.min(6, (yb - ya) / 2);
     const dir = end === 0 ? 1 : -1;
     return `M ${xl} ${ya} L ${xe + dir * r} ${ya} Q ${xe} ${ya} ${xe} ${ya + r} L ${xe} ${yb - r} Q ${xe} ${yb} ${xe + dir * r} ${yb} L ${xl} ${yb}`;
@@ -98,8 +98,9 @@
     {#if on.ends && d.ends.kind === 'ubar'}
       <g class="u" data-testid="rc-wall-elev-ends">
         {#each hLevels as y, i (i)}
-          <line x1={EX(d.cover)} y1={EY(y) - 2} x2={EX(d.cover + uLeg)} y2={EY(y) - 2} />
-          <line x1={EX(d.length - d.cover)} y1={EY(y) - 2} x2={EX(d.length - d.cover - uLeg)} y2={EY(y) - 2} />
+          {#each [0, 1] as end (end)}
+            <line x1={EX(uX(end, 0))} y1={EY(y) - 2} x2={EX(uX(end, d.ends.lap))} y2={EY(y) - 2} />
+          {/each}
         {/each}
       </g>
     {/if}
