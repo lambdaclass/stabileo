@@ -879,7 +879,10 @@ fn symmetric_pin_based_portal_crosses_the_independent_sway_limit() {
 #[test]
 #[ignore = "known wrong result: #1551"]
 fn unbraced_portal_compression_is_not_roundoff_against_its_shear_stiffness() {
-    let load = 1e-6;
+    let unit = portal("pinned", 1.0, 0.0);
+    let height = unit.nodes["2"].z - unit.nodes["1"].z;
+    let euler = PI.powi(2) * E * 1000.0 * unit.sections["1"].iz / height.powi(2);
+    let load = 0.5e-9 * euler;
     let ordinary = portal("pinned", load, 0.0);
     let mut flexible = ordinary.clone();
     let material = &ordinary.materials["1"];
@@ -887,5 +890,23 @@ fn unbraced_portal_compression_is_not_roundoff_against_its_shear_stiffness() {
     flexible.sections.get_mut("1").unwrap().as_y = Some(3.0 * load / shear_modulus);
     assert!(second_order(&solve_2d(&ordinary).unwrap().structured_diagnostics).is_empty());
     let solved = solve_2d(&flexible).unwrap();
+    assert!(second_order(&solved.structured_diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"));
+}
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn unbraced_spatial_shear_member_cannot_clear_the_roundoff_screen() {
+    let load = 0.5e-9 * PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
+    let mut wire = serde_json::to_value(cantilever_3d(1, -load, E, 1.0, IDENTITY, [0.0; 3])).unwrap();
+    wire["supports"]["1"]["rx"] = json!(false);
+    wire["supports"]["1"]["kx"] = json!(1000.0);
+    wire["loads"][0]["data"] = json!({"nodeId":2,"fx":-load,"fy":0.0,"fz":0.0,"mx":0.0,"my":0.0,"mz":0.0});
+    let ordinary: SolverInput3D = serde_json::from_value(wire).unwrap();
+    let mut flexible = ordinary.clone();
+    let material = &ordinary.materials["1"];
+    let shear_modulus = material.e * 1000.0 / (2.0 * (1.0 + material.nu));
+    flexible.sections.get_mut("1").unwrap().as_y = Some(3.0 * load / shear_modulus);
+    assert!(second_order(&solve_3d(&ordinary).unwrap().structured_diagnostics).is_empty());
+    let solved = solve_3d(&flexible).unwrap();
     assert!(second_order(&solved.structured_diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"));
 }
