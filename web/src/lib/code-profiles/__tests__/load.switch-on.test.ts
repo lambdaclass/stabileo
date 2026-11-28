@@ -253,3 +253,19 @@ describe('known wrong result: #2670 profile validation precedes consumption', ()
     expect(failure(() => resolveProfile(doc.meta.id, indexProfiles([doc]))).issues.map(i => i.path)).toContain('combinations.psi.rows.A');
   });
 });
+
+describe.skip('known wrong result: #2670 code profile survey boundaries', () => {
+  it('states where the ASCE companion factors apply', async () => {
+    const { default: guide } = await import('../../../../../docs/code-profiles/TEMPLATE.md?raw');
+    const row = guide.split('\n').find(line => line.startsWith('| Exceptions'))!;
+    for (const term of ['3a', '4a', '6', '100 psf', 'garages', 'public assembly']) expect.soft(row).toContain(term);
+    expect(guide).toContain('0.3 S');
+  });
+
+  it('qualifies the reduction, concrete block, strain and steel ratio examples', async () => {
+    const { default: guide } = await import('../../../../../docs/code-profiles/TEMPLATE.md?raw');
+    for (const term of ['αA ≤ 1', 'αA ≥ 0.6', 'C50/60', '(90 − fck)/100', '(fck − 50)/400', '(fck − 50)/200', 'εty + 0.003', 'NEd/(fyd·Ac)']) {
+      expect.soft(guide).toContain(term);
+    }
+  });
+});
