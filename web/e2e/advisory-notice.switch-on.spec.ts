@@ -1,3 +1,5 @@
+import type { Release } from '../src/lib/store/model.svelte';
+import type { Page } from '@playwright/test';
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, bootPro } from './fixtures';
 import { readRegistry } from '../scripts/result-changes/registry.mjs';
@@ -14,7 +16,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
   test.use({ recheckNotice: 'assert' });
 
-  const rel = { tx: false, ry: false, rz: false, my: false, mz: false, t: false };
+  const rel = { my: false, mz: false, t: false } satisfies Release;
 
   function shearProject(solvedWith?: object) {
     return {
@@ -41,7 +43,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     };
   }
 
-  test.skip('known wrong result: #2670 @smoke a refused linear rerun retains the acknowledged frame advisory and its old stamp', async ({ page }) => {
+  test('@smoke a refused linear rerun retains the acknowledged frame advisory and its old stamp', async ({ page }) => {
     await bootPro(page);
     const project = shearProject();
     project.snapshot.supports = [];
@@ -66,6 +68,13 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect(await stamp()).toEqual(before);
   });
 
+  async function expectCurrentLinearSolve(page: Page) {
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.solvedWith ?? null)).toMatchObject({
+      resultsVersion: readRegistry().currentResultsVersion,
+      analyses: expect.arrayContaining(['linear']),
+    });
+  }
+
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }]] as const) {
     test.describe(label, () => {
       test.use({ viewport, hasTouch: true, isMobile: true });
@@ -75,6 +84,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), shearProject())).toBe(true);
         const notice = page.getByTestId('recheck-notice');
         await expect(notice.locator('[data-advisory-id="issue-1569"]')).toBeVisible();
+        await page.getByTestId('recheck-ack').check();
         await page.getByTestId('recheck-later').click();
         await expect(notice).toBeHidden();
 
@@ -97,6 +107,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
         await page.getByTestId('recheck-banner-rerun').click();
         await expect(banner).toBeHidden({ timeout: 45_000 });
+        await expectCurrentLinearSolve(page);
         await expect(page.getByTestId('recheck-advisory-banner')).toHaveCount(0);
       });
     });
@@ -109,6 +120,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), project)).toBe(true);
     const notice = page.getByTestId('recheck-notice');
     await expect(notice.locator('[data-advisory-id="SA-2026-046"]')).toContainText('may be affected');
+    await page.getByTestId('recheck-ack').check();
     await page.getByTestId('recheck-later').click();
     await expect(notice).toBeHidden();
 
@@ -194,6 +206,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
           await expect(item).toBeVisible();
           if (imposed) await expect(item).not.toContainText('may be affected');
           else await expect(item).toContainText('may be affected');
+          await page.getByTestId('recheck-ack').check();
           await page.getByTestId('recheck-later').click();
           await expect(notice).toBeHidden();
 
@@ -218,6 +231,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
           await page.getByTestId('recheck-banner-rerun').click();
           await expect(banner).toBeHidden({ timeout: 45_000 });
+          await expectCurrentLinearSolve(page);
           await expect(advisory).toHaveCount(0);
         });
       }

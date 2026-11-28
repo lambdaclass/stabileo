@@ -1,6 +1,5 @@
 <script lang="ts">
   import { saveWorkspaceSettled, saveSession } from '../lib/store/file';
-  import { unifiedPlates } from '../lib/features';
   import { recheckStore } from '../lib/store/recheck.svelte';
   import { observeRecheckBoard, showLocalBanner } from '../lib/store/recheck-board-provider';
   import { rerunAnalysisAndDesign, recheckKey } from '../lib/actions/recheck';
@@ -23,7 +22,7 @@
 
   let reviewing = $state(false);
   let readIt = $state(false);
-  const needsAcknowledgement = $derived(!unifiedPlates() && recheckStore.noticeOpen && !readIt);
+  const needsAcknowledgement = $derived(recheckStore.noticeOpen && !readIt);
   $effect(() => {
     void recheckStore.assessment;
     readIt = false;
@@ -160,13 +159,11 @@
       <footer class="rc-footer">
         {#if regenerate}<p class="rc-stale" data-testid="recheck-regenerate">{tp('recheck.regenerateLoads', { button: t('autoLoad.autoGenBtn') })}</p>{/if}
         {#if resolve}<p class="rc-stale">{t('recheck.staleWarning')}</p>{/if}
-        {#if !__PUBLIC_FEATURES__.proPlatesUnified}
-          {#if recheckStore.noticeOpen}
-            <label class="rc-ack">
-              <input type="checkbox" disabled={!details} bind:checked={readIt} data-testid="recheck-ack" />
-              {t('recheck.ack')}
-            </label>
-          {/if}
+        {#if recheckStore.noticeOpen}
+          <label class="rc-ack">
+            <input type="checkbox" disabled={!details} bind:checked={readIt} data-testid="recheck-ack" />
+            {t('recheck.ack')}
+          </label>
         {/if}
         <div class="rc-actions">
           {#if recheckStore.noticeOpen}
