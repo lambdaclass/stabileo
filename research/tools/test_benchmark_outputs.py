@@ -28,6 +28,62 @@ class BenchmarkOutputs(unittest.TestCase):
                 self.assertFalse(called.exists())
                 self.assertIn('mktemp -d', command)
 
+    @unittest.skip("known wrong result: #2505")
+    def test_live_shell_scalar_requires_its_complete_field(self):
+        folder = self.benchmark('benchmarks/shell-obstacle-course')
+        checker = folder / 'wasm/check.mjs'
+        hook = 'const rows = await runCases();'
+        source = checker.read_text()
+        for mutation in ("delete r.displacement", "r.displacement[0] = r.displacement[1]",
+                         "r.displacement.find(d => d.nodeId === c.measurement.node)[c.measurement.component] *= 2"):
+            checker.write_text(source.replace(hook, hook + " const r = rows.find(r => r.id === 'roof-16'), c = cases.find(c => c.id === r.id); " + mutation + ";"))
+            with self.subTest(mutation=mutation):
+                self.reject(folder, 'displacement', folder / 'results', '--write')
+
+    @unittest.skip("known wrong result: #2505")
+    def test_replaying_the_recorded_roof_field_reproduces_its_error(self):
+        folder = self.benchmark('benchmarks/shell-obstacle-course')
+        checker = folder / 'wasm/check.mjs'
+        hook = 'const rows = await runCases();'
+        checker.write_text(checker.read_text().replace(hook, hook + """
+  const c = cases.find(c => c.id === 'roof-16'), row = rows.find(r => r.id === c.id);
+  const stored = JSON.parse(readFileSync(here + 'results/stabileo_results.json')).find(r => r.id === c.id);
+  row.displacement.find(d => d.nodeId === c.measurement.node)[c.measurement.component] = stored.value;
+  Object.assign(row, stored);
+"""))
+        self.control(folder, folder / 'results')
+
+    @unittest.skip("known wrong result: #2505")
+    def test_navier_input_key_order_is_immaterial(self):
+        folder = self.benchmark('benchmarks/navier-plate')
+        checker = folder / 'wasm/check.mjs'
+        hook = 'const built = m.build(c.family, c.n, false);'
+        checker.write_text(checker.read_text().replace(hook, hook + ' built.input = Object.fromEntries(Object.entries(built.input).reverse());'))
+        self.control(folder)
+
+    @unittest.skip("known wrong result: #2505")
+    def test_macneal_requires_both_distorted_in_plane_refusals(self):
+        folder = self.benchmark('benchmarks/macneal-harder-1985')
+        checker = folder / 'wasm/check.mjs'
+        hook = 'const rows = await runCases();'
+        checker.write_text(checker.read_text().replace(hook, """
+  for (const c of cases.filter(c => c.expectedRefusal)) {
+    cases.splice(cases.indexOf(c), 1);
+    native.splice(native.findIndex(r => r.id === c.id), 1);
+  }
+""" + hook))
+        self.reject(folder, 'required refusal', self.macneal_native(), '--write')
+
+    @unittest.skip("known wrong result: #2505")
+    def test_macneal_analytical_check_reads_the_corresponding_load(self):
+        folder = self.benchmark('benchmarks/macneal-harder-1985')
+        checker = folder / 'wasm/check.mjs'
+        hook = 'const rows = await runCases();'
+        checker.write_text(checker.read_text().replace(hook, hook + """
+  for (const load of cases.find(c => c.id === 'mitc4-regular-in').input.loads) load.data.fy *= 2;
+"""))
+        self.reject(folder, 'Timoshenko', self.macneal_native(), '--write')
+
     def test_all_shell_sources_have_a_single_solve_outcome(self):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
         recorded = folder / 'results/stabileo_results.json'
@@ -54,6 +110,24 @@ class BenchmarkOutputs(unittest.TestCase):
   [cases[a], cases[b]] = [cases[b], cases[a]];
 """))
         self.control(folder, folder / 'results', '--write')
+
+    @unittest.skip("known wrong result: #2505")
+    def test_portal_replay_requires_mechanism_and_event_reactions(self):
+        folder = self.benchmark('benchmarks/plastic-collapse')
+        path = folder / 'results/stabileo_results.json'
+        original = path.read_text()
+        self.control(folder)
+        for change in ('mechanism', 'reactions'):
+            data = json.loads(original)
+            result = data['result']
+            if change == 'mechanism':
+                result['isMechanism'] = False
+            else:
+                result['steps'][0]['results']['reactions'][0]['my'] += 1
+                result['steps'][1]['results']['reactions'][0]['my'] -= 1
+            path.write_text(json.dumps(data))
+            with self.subTest(change=change):
+                self.reject(folder, change, '--write')
 
     def test_portal_hinge_must_reach_the_section_capacity(self):
         folder = self.benchmark('benchmarks/plastic-collapse')

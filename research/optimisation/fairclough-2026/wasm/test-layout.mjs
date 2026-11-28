@@ -63,3 +63,49 @@ for (const weight of [1.66, 1.85]) {
     });
   }
 }
+
+test.skip('known wrong result: #2505 — inactive center forces cannot be hidden by the section cutoff', () => {
+  const weight = 1.66;
+  const layout = JSON.parse(recompute(weight));
+  const active = layout.edges.map((edge, i) => edge[1] === 4 ? i : -1).filter(i => i >= 0);
+  const angle = weight * Math.SQRT1_2;
+  const slope = Math.cos(angle) / (1 + Math.sin(angle));
+  const thrust = 0.5 / slope;
+  const qa = thrust / slope;
+  const theta = Math.atan(qa / thrust);
+  layout.curves = [];
+  for (const [i, index] of active.entries()) {
+    layout.forces[index] = i % 2 === 0 ? [thrust, qa, -0.5] : [0, 0, 0];
+    if (i % 2 === 0) {
+      const [x, y] = layout.nodes[layout.edges[index][0]];
+      layout.curves.push(Array.from({ length: 33 }, (_, j) => {
+        const t = j / 32, cosine = Math.cos(theta - angle * t);
+        return [x * (1 - t), y * (1 - t), Math.log(cosine / Math.cos(theta)) / weight, thrust / cosine];
+      }));
+    }
+  }
+  layout.volume = 2 * (qa - 0.5) / weight;
+  layout.nodes[4][2] = layout.curves[0][32][2];
+  assert.equal(validateLayout(layout, weight), layout);
+  layout.forces[active[1]][2] = 1;
+  assert.throws(() => validateLayout(layout, weight));
+});
+
+test.skip('known wrong result: #2505 — a redundant catenary between fixed supports cannot certify the optimum', () => {
+  const weight = 1.66;
+  const layout = JSON.parse(recompute(weight));
+  const [start, end] = layout.edges[0].map(i => layout.nodes[i]);
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+  const angle = weight * length / 2;
+  const thrust = 1;
+  const endForce = thrust * Math.tan(angle);
+  layout.forces[0] = [thrust, endForce, endForce];
+  layout.volume += 2 * endForce / weight;
+  layout.curves.unshift(Array.from({ length: 33 }, (_, i) => {
+    const t = i / 32;
+    const cosine = Math.cos(angle - weight * length * t);
+    return [start[0] + t * (end[0] - start[0]), start[1] + t * (end[1] - start[1]),
+      Math.log(cosine / Math.cos(angle)) / weight, thrust / cosine];
+  }));
+  assert.throws(() => validateLayout(layout, weight), /optimal volume/);
+});

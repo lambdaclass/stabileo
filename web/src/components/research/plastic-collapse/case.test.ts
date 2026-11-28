@@ -238,3 +238,34 @@ it.each(['beam', 'sway'] as const)('checks signed %s collapse actions independen
   reactions[0].fx += 2e-8 * lambda * p.horizontal;
   expect(verdict('equilibrium')).toBe(false);
 });
+
+it.skip('known wrong result: #2505 — distinguishes both sides of each portal transition independently of load normalization', () => {
+  for (const horizontal of [1, 2]) {
+    for (const [ratio, below, above] of [[0.75, 'sway', 'combined'], [3, 'combined', 'beam']] as const) {
+      const mode = (r: number) => governing({ ...PAPER, horizontal, vertical: r * horizontal });
+      expect(mode(ratio)).toBeNull();
+      expect(mode(ratio - 1e-8)).toBe(below);
+      expect(mode(ratio + 1e-8)).toBe(above);
+    }
+  }
+});
+
+it.skip('known wrong result: #2505 — enforces the same support balance for equivalent collapse loads', () => {
+  for (const scale of [1, 2]) {
+    const p = { ...PAPER, horizontal: PAPER.horizontal * scale, vertical: PAPER.vertical * scale };
+    const result = structuredClone(replay);
+    result.collapseFactor /= scale;
+    const equilibrated = () => checks(result, p).find(c => c.id === 'equilibrium')!.passed;
+    expect(equilibrated()).toBe(true);
+    result.steps[0].results.reactions![0].fx += 1e-7;
+    expect(equilibrated()).toBe(false);
+  }
+});
+
+it.skip('known wrong result: #2505 — rejects a globally balanced horizontal reaction transfer between columns', () => {
+  const result = structuredClone(replay);
+  const reactions = result.steps[0].results.reactions!;
+  reactions[0].fx += 1;
+  reactions[1].fx -= 1;
+  expect(checks(result).find(c => c.id === 'equilibrium')!.passed).toBe(false);
+});
