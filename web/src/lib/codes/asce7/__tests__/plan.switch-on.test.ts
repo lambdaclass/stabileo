@@ -51,6 +51,60 @@ function input(over: Partial<LoadPlanInput> = {}): LoadPlanInput {
   };
 }
 
+describe.skip('known wrong result: #2670 Table 12.2-1 governs generated seismic cases', () => {
+  const spectra = {
+    B: { sds: 0.2, sd1: 0.1, s1: 0.1 }, C: { sds: 0.4, sd1: 0.15, s1: 0.1 },
+    D: { sds: 1, sd1: 0.6, s1: 0.5 }, E: { sds: 1, sd1: 0.6, s1: 0.8 },
+    F: { sds: 1, sd1: 0.6, s1: 0.8, riskCategory: 'IV' },
+  };
+  const plan = (systemKey: string, category: keyof typeof spectra, feet: number) => buildLoadPlan(input({
+    model: frame(2, 6, feet * 0.3048 / 2), wind: undefined, snow: undefined,
+    codeInputs: { [ADAPTER.seismic]: { ...spectra[category], systemKey, r: 3, cd: 3, omega0: 3, tl: 8 } },
+  }));
+  const check = (systemKey: string, category: keyof typeof spectra, feet: number, allowed: boolean) => {
+    const p = plan(systemKey, category, feet);
+    if (allowed) {
+      expect(p.blockedKeys).toEqual([]);
+      expect(p.factors.baseShear?.value).toBeGreaterThan(0);
+      expect(p.nodal.some(n => n.caseType === 'E' && n.fx !== 0)).toBe(true);
+    } else {
+      expect(p.outcome).toBe('BLOCKED');
+      expect(p.blockedKeys.map(m => m.key)).toContain('loads.asce7.seismic.blocked.systemEligibility');
+      expect(p.factors.baseShear).toBeUndefined();
+      expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+      expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+    }
+  };
+
+  it.each(['steelNotDetailed', 'steelOMF', 'concreteIMF', 'ordinaryRCWallBearing', 'ordinaryRCWallFrame'])('checks both sides of the C/D boundary for %s', system => {
+    check(system, 'C', 30, true);
+    check(system, 'D', 30, false);
+  });
+  it('checks the B/C boundary for ordinary concrete moment frames and unverified custom coefficients', () => {
+    check('concreteOMF', 'B', 30, true);
+    check('concreteOMF', 'C', 30, false);
+    check('custom', 'D', 30, false);
+  });
+  it.each(['steelIMF', 'steelOCBF'])('checks the tabulated 35 ft limit for %s', system => {
+    check(system, 'D', 34.999, true);
+    check(system, 'D', 35, true);
+    check(system, 'D', 35.001, false);
+    check(system, 'E', 30, system === 'steelOCBF');
+    check(system, 'F', 30, false);
+  });
+  it.each(['steelEBF', 'steelSCBF', 'steelBRBF', 'specialRCWallBearing', 'specialRCWallFrame'])('uses each category’s height limit for %s', system => {
+    for (const category of ['D', 'E', 'F'] as const) {
+      const limit = category === 'F' ? 100 : 160;
+      check(system, category, limit - 0.001, true);
+      check(system, category, limit, true);
+      check(system, category, limit + 0.001, false);
+    }
+  });
+  it.each(['steelSMF', 'concreteSMF', 'dualSMFSCBF', 'dualSMFSpecialRCWall'])('retains the unlimited Table 12.2-1 row for %s', system => {
+    check(system, 'F', 161, true);
+  });
+});
+
 describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
   const plan = buildLoadPlan(input());
 
