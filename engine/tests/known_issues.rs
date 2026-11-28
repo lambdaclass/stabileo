@@ -3510,3 +3510,36 @@ fn plastic_review_1927_narrow_bending_bounds_do_not_prove_axial_admissibility() 
     assert!(safe.lambda <= capacity);
     assert_ne!(confirm_2d(&input.solver, &HashMap::from([(1, input.mp["1"])]), &HashMap::from([(1, capacity)]), 1.0), Confirmation::Exact);
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn an_arch_attachment_terminates_both_straight_dynamic_members() {
+    let input: ModalInput3D = serde_json::from_str(include_str!("fixtures/modal-arch-370.json")).unwrap();
+    let mut model = input.solver;
+    let frame = model.elements.remove("1").unwrap();
+    for (id, y) in [(10, -2.0), (11, 2.0)] {
+        let mut node = model.nodes["5"].clone();
+        node.id = id;
+        node.y = y;
+        model.nodes.insert(id.to_string(), node);
+        let mut member = frame.clone();
+        member.id = id;
+        member.node_i = 5;
+        member.node_j = id;
+        model.elements.insert(id.to_string(), member);
+    }
+    let section = model.sections.get_mut("1").unwrap();
+    section.iy = section.a * 0.12_f64.powi(2);
+    section.iz = section.iy;
+    let frame_ids = |ds: &[StructuredDiagnostic]| {
+        ds.iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS") && serde_json::to_value(d.element_kind).unwrap() == "frame")
+            .flat_map(|d| d.element_ids.iter().copied()).collect::<Vec<_>>()
+    };
+    let modal = dedaliano_engine::solver::modal::solve_modal_3d(&model, &input.densities, 2).unwrap();
+    assert_eq!(frame_ids(&modal.structured_diagnostics), vec![10, 11]);
+    for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
+        assert_eq!(frame_ids(&for_3d(&model, analysis)), vec![10, 11]);
+    }
+    model.curved_beams.clear();
+    assert!(frame_ids(&for_3d(&model, Analysis::Modal)).is_empty());
+}

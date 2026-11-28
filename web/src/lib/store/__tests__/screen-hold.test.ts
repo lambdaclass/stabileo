@@ -355,3 +355,24 @@ it.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong resul
     expect(meshHidden()).toBe(true);
   } finally { viewState.shellMesh = 'auto'; }
 });
+
+it.skip('known wrong result: #1927 — spatial free-body loads and reactions advance together', async () => {
+  const { loadsSignature } = await import('../../viewport3d/scene-sync');
+  solvedCantilever3D();
+  resultsStore.diagramType = 'despiece';
+  const previous = resultsStore.screen.results3D!.reactions;
+  const before = loadsSignature(false);
+  const id = modelStore.loads[0]!.data.id;
+  modelStore.updateLoad(id, { fy: 2 });
+  expect(resultsStore.screen.held).toBe(true);
+  expect(loadsSignature(false)).toBe(before);
+  expect(resultsStore.screen.results3D!.reactions).toEqual(previous);
+  const independent = modelStore.solve3D(false, false, false);
+  if (!independent || typeof independent === 'string') throw new Error(String(independent));
+  await runLiveCalc('3d', uiStore.axisConvention3D);
+  expect(resultsStore.screen.held).toBe(false);
+  expect(resultsStore.screen.diagram).toBe('despiece');
+  expect(loadsSignature(false)).not.toBe(before);
+  expect(resultsStore.screen.results3D!.reactions).toEqual(independent.reactions);
+  expect(independent.reactions).not.toEqual(previous);
+});
