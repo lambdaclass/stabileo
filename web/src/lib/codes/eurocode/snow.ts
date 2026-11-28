@@ -10,6 +10,10 @@ import { SNOW_ADAPTER, SNOW_DEFAULTS, type EcSnowInput, type SnowExposure, type 
 
 export const EXPOSURE_CE: Readonly<Record<SnowExposure, number>> = { windswept: 0.8, normal: 1.0, sheltered: 1.2 };
 
+export function snowCoefficients(family: EcFamily, exposure: SnowExposure, thermal: number) {
+  return family === 'uk' ? { ce: 1, ct: 1 } : { ce: EXPOSURE_CE[exposure], ct: thermal };
+}
+
 export function mu1(alphaDeg: number): number {
   if (alphaDeg <= 30) return 0.8;
   return alphaDeg < 60 ? 0.8 * (60 - alphaDeg) / 30 : 0;
@@ -32,7 +36,7 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   if (family === 'uk') {
     if (!(ci.zone! > 0) || ci.altitude === undefined) { blockedKeys.push(msg('loads.ec.blocked.ukSnow')); return false; }
     sk = ukGroundSnow(ci.zone!, ci.altitude);
-    refs.push(UK_NA_1991_1_3('NA.2.8', 'sk from zone and altitude'));
+    refs.push(UK_NA_1991_1_3('NA.2.8', 'sk from zone and altitude'), UK_NA_1991_1_3('NA.2.15'), UK_NA_1991_1_3('NA.2.16'));
     derivation.push(msg('loads.ec.snow.ukSk', { z: ci.zone!, a: round(Math.max(ci.altitude, 100), 0), sk: round(sk, 3) }));
   } else {
     if (!(ci.sk! >= 0)) { blockedKeys.push(msg('loads.ec.blocked.sk')); return false; }
@@ -45,7 +49,7 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   if (!geometry || roof.length === 0) { unsupportedKeys.push(msg(chosen ? 'snow.note.emptyRegion' : 'snow.note.noRoof')); return false; }
   // μ1 by the slope of each surface (`snowSlopes`): a panel the slope of the roof over it, flat when none.
   const slopes = snowSlopes(input.model, layout);
-  const ce = EXPOSURE_CE[ci.exposure], ct = ci.ct;
+  const { ce, ct } = snowCoefficients(family, ci.exposure, ci.ct);
   const nodes = input.model.nodes;
   const across = (p: { x: number; y: number }) => snowCoordinate([p.x, p.y], [geometry.origin.x, geometry.origin.y], geometry.direction);
   const span = (() => {

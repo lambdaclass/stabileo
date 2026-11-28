@@ -135,7 +135,7 @@ describe('Eurocode stack end to end', () => {
 });
 
 describe('UK stack end to end', () => {
-  it.skip.each([['windswept', 0.8], ['normal', 1], ['sheltered', 1.2]] as const)('known wrong result: #2670 applies the national snow coefficients on a %s roof', (exposure, enCe) => {
+  it.each([['windswept', 0.8], ['normal', 1], ['sheltered', 1.2]] as const)('applies the national snow coefficients on a %s roof', (exposure, enCe) => {
     for (const family of ['uk', 'eurocode'] as const) {
       const uk = family === 'uk';
       const adapter = uk ? 'en1991-1-3-uk' : 'en1991-1-3';
