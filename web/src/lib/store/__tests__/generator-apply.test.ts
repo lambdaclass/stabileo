@@ -84,7 +84,7 @@ describe('applyGeneratedModel — undo', () => {
       for (const result of [mode === '2d' ? modelStore.solve() : modelStore.solve3D(),
         mode === '2d' ? await modelStore.solveAsync() : await modelStore.solve3DAsync(), nonlinear.results]) {
         if (!result || typeof result === 'string') throw Error(String(result));
-        expect(result.displacements.find(d => d.nodeId === 2)?.ux).toBeCloseTo((alpha ?? 12e-6) * 20 * 4, 12);
+        expect(result.displacements.find((d: { nodeId: number }) => d.nodeId === 2)?.ux).toBeCloseTo((alpha ?? 12e-6) * 20 * 4, 12);
       }
     }
   });

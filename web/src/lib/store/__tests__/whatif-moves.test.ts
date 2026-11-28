@@ -1,3 +1,4 @@
+import { nodeEditorReach } from '../../whatif/node-editor-reach';
 /**
  * "What if?" moves things, not only scales them: a point load along its member, a nodal load to
  * another node, a support to another node, a node (and the members meeting it) to another place.
@@ -874,7 +875,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a missing member canno
 });
 
 it('known wrong result: #2491 renders the node editor for a large mesh', async () => {
-  const { default: Nodes, nodeEditorReach } = await import('../../../components/whatif/WhatIfNodes.svelte');
+  const { default: Nodes } = await import('../../../components/whatif/WhatIfNodes.svelte');
   whatIf.open();
   const snap = whatIf.baseline!;
   const nodes: typeof snap.nodes = Array.from({ length: 150000 }, (_, i) => [i + 1, { id: i + 1, x: i, y: 0, z: 0 }]);
