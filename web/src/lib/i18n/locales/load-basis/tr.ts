@@ -303,6 +303,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "depo, antrepo: n = 0,80",
   "loads.tr.snow.blocked.altitude": "Çizelge 4 için yapı yerinin yüksekliği girilmedi.",
   "loads.tr.snow.blocked.zone": "TS 498 kar bölgesi (I–IV) girilmedi.",
+  "loads.tr.snow.caseVariable": "Kar (TS 498, çatı boyunca değişen yük)",
   "loads.tr.snow.case": "Kar (TS 498, Pk = {pk} kN/m²)",
   "loads.tr.snow.derivation.noSnow": "Kar yağmayan yer: Pk = 0 (Çizelge 4, not); kar yüklemesi üretilmez.",
   "loads.tr.snow.derivation.pk": "{alpha}° eğimli çatı: m = {m} (Çizelge 3), planda Pk = {pk} kN/m².",

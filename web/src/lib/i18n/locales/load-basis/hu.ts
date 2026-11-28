@@ -306,6 +306,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "raktározás: n = 0,80",
   "loads.tr.snow.blocked.altitude": "Hiányzik a helyszín magassága a Çizelge 4-hez.",
   "loads.tr.snow.blocked.zone": "Hiányzik a TS 498 szerinti hózóna (I–IV).",
+  "loads.tr.snow.caseVariable": "Hó (TS 498, változó tetőteher)",
   "loads.tr.snow.case": "Hó (TS 498, Pk = {pk} kN/m²)",
   "loads.tr.snow.derivation.noSnow": "Havazás nélküli helyszín: Pk = 0 (Çizelge 4, megjegyzés), hóeset nem generálódik.",
   "loads.tr.snow.derivation.pk": "Tető, hajlás {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² alaprajzra vetítve.",

@@ -304,6 +304,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "Lager: n = 0,80",
   "loads.tr.snow.blocked.altitude": "Die Standorthöhe für Çizelge 4 fehlt.",
   "loads.tr.snow.blocked.zone": "Die Schneelastzone nach TS 498 (I bis IV) fehlt.",
+  "loads.tr.snow.caseVariable": "Schnee (TS 498, veränderliche Dachlast)",
   "loads.tr.snow.case": "Schnee (TS 498, Pk = {pk} kN/m²)",
   "loads.tr.snow.derivation.noSnow": "Standort ohne Schneefall: Pk = 0 (Çizelge 4, Fußnote), kein Schneelastfall.",
   "loads.tr.snow.derivation.pk": "Dach mit {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² im Grundriss.",

@@ -302,6 +302,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "储藏场所：n = 0.80",
   "loads.tr.snow.blocked.altitude": "缺少查表 4 所需的场地海拔。",
   "loads.tr.snow.blocked.zone": "缺少 TS 498 雪区（I 至 IV）。",
+  "loads.tr.snow.caseVariable": "雪荷载（TS 498，屋面压力随位置变化）",
   "loads.tr.snow.case": "雪荷载（TS 498，Pk = {pk} kN/m²）",
   "loads.tr.snow.derivation.noSnow": "场地无降雪：Pk = 0（表 4，注），不生成雪荷载工况。",
   "loads.tr.snow.derivation.pk": "屋面坡度 {alpha}°：m = {m}（表 3），平面投影上的 Pk = {pk} kN/m²。",

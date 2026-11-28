@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { TS498_SNOW } from '../family';
 import { planInput } from '../../__tests__/family-plan-helpers';
 import { gravityLayout, type GravityLayout } from '../../../engine/loads/plan-gravity';
 import { buildLoadPlan, type PlanSink } from '../../../engine/loads/load-plan';
+import { loadCodeFor } from '../../families';
 import { mesh } from '../../../engine/loads/__tests__/snow-surface-round2-fixture';
 
 function roof(mixed = false) {
@@ -15,11 +15,13 @@ function roof(mixed = false) {
 
 function applied(i: ReturnType<typeof roof>, layout?: GravityLayout) {
   const sink: PlanSink = { cases: [], nodal: [], distributed: [], refs: [], assumptions: [], derivation: [], unsupportedKeys: [], blockedKeys: [] };
-  expect(TS498_SNOW.plan(i, sink, layout)).toBe(true);
+  const adapter = loadCodeFor('ts498-1997-snow');
+  if (adapter?.role !== 'snow') throw Error('missing TS 498 snow adapter');
+  expect(adapter.plan(i, sink, layout)).toBe(true);
   return sink;
 }
 
-it.skip('known wrong result: #2670 a selected shared roof carrier receives no snow from a floor point', () => {
+it('known wrong result: #2670 a selected shared roof carrier receives no snow from a floor point', () => {
   const input = roof();
   const layout = gravityLayout(input.model, { mode: 'width', tributaryWidth: 1 });
   const carrier = [...layout.roof][0]!;
@@ -39,7 +41,7 @@ it.skip('known wrong result: #2670 a selected shared roof carrier receives no sn
   expect(applied(input, layout).nodal.map(n => n.nodeId)).toEqual([nodeI, nodeJ]);
 });
 
-it.skip.each([false, true])('known wrong result: #2670 names snow using only applied geometry-derived pressures, mixed=%s', mixed => {
+it.each([false, true])('known wrong result: #2670 names snow using only applied geometry-derived pressures, mixed=%s', mixed => {
   const input = roof(mixed);
   const plan = buildLoadPlan(input);
   expect(plan.blockedKeys).toEqual([]);
@@ -53,5 +55,15 @@ it.skip.each([false, true])('known wrong result: #2670 names snow using only app
     expect(pressures).toEqual(mixed ? [0.589, 0.95] : [0.589]);
     if (mixed) expect(snow!.nameParams?.pk).toBeUndefined();
     else expect(snow!.nameParams?.pk).toBe(0.589);
+  }
+});
+
+it('marks generated Turkish snow point loads for review when the original roof selection cannot be recovered', async () => {
+  const { modelFeatures } = await import('../../../provenance/model-features');
+  const roles = { snow: { adapterId: 'ts498-1997-snow' } };
+  for (const [type, tag, affected] of [['nodal3d', 'TS498', true], ['nodal3d', '', false], ['distributed3d', 'TS498', false]] as const) {
+    const snapshot = { regulations: { roles }, loadCases: [{ id: 2, type: 'S' }], loads: [{ type, data: { caseId: 2, nodeId: 1, fz: -4, generatedBy: tag } }] };
+    expect(modelFeatures(snapshot).has('turkishSnowPointLoads')).toBe(affected);
+    expect(modelFeatures({ ...snapshot, regulations: {} }).has('turkishSnowPointLoads')).toBe(false);
   }
 });

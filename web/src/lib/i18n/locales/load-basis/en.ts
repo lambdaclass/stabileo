@@ -302,6 +302,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "storage: n = 0.80",
   "loads.tr.snow.blocked.altitude": "The site altitude for Çizelge 4 is missing.",
   "loads.tr.snow.blocked.zone": "The TS 498 snow zone (I to IV) is missing.",
+  "loads.tr.snow.caseVariable": "Snow (TS 498, variable roof pressure)",
   "loads.tr.snow.case": "Snow (TS 498, Pk = {pk} kN/m²)",
   "loads.tr.snow.derivation.noSnow": "Site without snowfall: Pk = 0 (Çizelge 4, note) and no snow case is generated.",
   "loads.tr.snow.derivation.pk": "Roof at {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² on plan.",

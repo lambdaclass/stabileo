@@ -77,7 +77,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
-  'turkishBasisRain', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
+  'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -1166,6 +1166,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
         f.add('generatedWindLoads');
         if ((t === 'distributed' || t === 'distributed3d') && typeof d.elementId === 'number') windMembers.add(d.elementId);
       }
+      if (type === 'S' && t === 'nodal3d' && nonZero(d.fz) && (roles.snow?.adapterId === 'ts498-1997-snow' || loadNoteKeys.has('loads.tr.snow.derivation.pk0'))) f.add('turkishSnowPointLoads');
       if (type === 'S' && t === 'distributed3d' && d.frame === 'global' && (nonZero(d.qZI) || nonZero(d.qZJ))) {
         const member = elementById.get(d.elementId as number);
         const start = member && nodeById.get(member.nodeI!);

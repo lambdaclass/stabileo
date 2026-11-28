@@ -302,6 +302,7 @@ const messages: Translations = {
   "loads.tr.seismic.use.storage": "depósitos: n = 0,80",
   "loads.tr.snow.blocked.altitude": "Falta la altitud del sitio para Çizelge 4.",
   "loads.tr.snow.blocked.zone": "Falta la zona de nieve de TS 498 (I a IV).",
+  "loads.tr.snow.caseVariable": "Nieve (TS 498, presión variable en cubierta)",
   "loads.tr.snow.case": "Nieve (TS 498, Pk = {pk} kN/m²)",
   "loads.tr.snow.derivation.noSnow": "Sitio sin nevadas: Pk = 0 (Çizelge 4, nota) y no se genera caso de nieve.",
   "loads.tr.snow.derivation.pk": "Cubierta de {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² en planta.",
