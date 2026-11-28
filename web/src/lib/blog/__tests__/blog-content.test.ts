@@ -761,14 +761,30 @@ it.each([
   ].map(row => row.map(cell => cell.replace('.', decimal))));
 });
 
-function checkCrossover(note: Block) {
+const reinforcementRequired: Record<PublicLocale, string> = {
+  en: 'at least 4/3 of the reinforcement required by analysis',
+  es: 'al menos 4/3 de la armadura requerida por el análisis',
+  pt: 'pelo menos 4/3 da armadura exigida pela análise',
+  de: 'mindestens das 4/3-Fache der rechnerisch erforderlichen Bewehrung',
+  fr: 'au moins 4/3 de l’armature requise par le calcul',
+  hu: 'a számítás szerint szükséges vasalás legalább 4/3-át',
+  it: 'almeno 4/3 dell’armatura richiesta dall’analisi',
+  tr: 'analizle gereken donatının en az 4/3’ü',
+  zh: '不少于分析所需钢筋面积的 4/3',
+  nl: 'ten minste 4/3 van de volgens de analyse vereiste wapening',
+};
+
+function checkCrossover(note: Block, locale: PublicLocale = 'en') {
   expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m/);
-  expect(note.k === 'p' && note.t).toMatch(/(?:at least|al menos|pelo menos|mindestens das|au moins|legalább|almeno|en az|ten minste) 4\/3|不少于分析所需钢筋面积的 4\/3/);
+  expect(note.k === 'p' && note.t).toContain(reinforcementRequired[locale]);
   expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*4\/3/);
 }
 
 it('known wrong result: #2595 — detects the obsolete reinforcement crossover', () => {
-  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.5 kN·m. §9.6.1.2, §9.6.1.3, 4/3' })).toThrow();
+  const note = { k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2, §9.6.1.3: at least 4/3 of the reinforcement required by analysis' } as const;
+  checkCrossover(note);
+  expect(() => checkCrossover({ ...note, t: note.t.replace('31.1', '31.5') })).toThrow();
+  expect(() => checkCrossover(note, 'nl')).toThrow();
 });
 
 it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'] as const)(
@@ -778,7 +794,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'] as const)(
     const table = blocks.findIndex(block => block.k === 'table' && block.head.some(cell => /^As,m[ií]n \[cm²\]$/.test(cell)));
     expect(table).toBeGreaterThanOrEqual(0);
     const note = blocks[table + 1];
-    checkCrossover(note);
+    checkCrossover(note, locale);
   },
 );
 
@@ -798,7 +814,7 @@ it('known wrong result: #2613 — rejects an upper bound on reinforcement in the
   expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: provide at most 4/3 of the required reinforcement.' })).toThrow();
 });
 
-it.skip('known wrong result: #2613 — the crossover exception uses the reinforcement required by analysis', () => {
+it('known wrong result: #2613 — the crossover exception uses the reinforcement required by analysis', () => {
   const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required by analysis.';
   checkCrossover({ k: 'p', t: good });
   for (const wrong of [good.replace('31.1', '31.5'), good.replace('reinforcement required by analysis', 'minimum reinforcement')]) {

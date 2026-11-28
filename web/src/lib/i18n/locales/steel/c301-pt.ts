@@ -67,7 +67,7 @@ const c301Pt: Record<string, string> = {
   'c301.f.lr': '  FL = Fy − Fr = {FL} MPa; Lr = {Lr} mm ({eq}); Mr = FL·Sx = {Mr} kN·m (F.2.7)',
   'c301.f.ltbInelastic': `  Lp < Lb ≤ Lr → flambagem lateral com torção inelástica: ${inelasticBucklingMoment}  (F.2.2)`,
   'c301.f.ltbElastic': `  Lb > Lr → flambagem lateral com torção elástica: ${elasticBucklingMoment}  ({eq}, F.2.3)`,
-  'c301.f.f4Rpc': '  §F.4: admitindo uma seção simétrica, Sxt = Sxc = Sx, Myc = Fy·Sxc = {Myc} kN·m; Rpc = {Rpc} (F.4.9b); Rpc·Myc = {RM} kN·m  (F.4.1)',
+  'c301.f.f4Rpc': '  §F.4: admitindo uma seção simétrica em relação ao eixo de flexão, Sxt = Sxc = Sx, Myc = Fy·Sxc = {Myc} kN·m; Rpc = {Rpc} (F.4.9b); Rpc·Myc = {RM} kN·m  (F.4.1)',
   'c301.f.f4Lengths': '  rt = {rt} mm ({eq}); Lp = {Lp} mm (F.4.7); Lr = {Lr} mm (F.4.8); Lb = {Lb} mm',
   'c301.f.governsF4': '  §F.4: governa {name}, Mn = {Mn} kN·m',
   'c301.f.f5': '  §F.5: aw = {aw}; rt = {rt} mm; Lp = {Lp} mm (F.5.5a); Lr = {Lr} mm (F.5.5b); Lb = {Lb} mm',

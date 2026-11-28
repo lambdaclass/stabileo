@@ -119,7 +119,7 @@ test('known wrong result: #2613 — the transition runner and dependency install
   assert.doesNotMatch(runner, /"\$candidate\/\.github\/scripts\/|\$candidate\/web\/scripts\/check-research-route-size/);
 });
 
-test.skip('known wrong result: #2613 — an existing app locale grows by at most the isolation allowance', () => {
+test('known wrong result: #2613 — an existing app locale grows by at most the isolation allowance', () => {
   const app = '/app/basic';
   const check = growth => reviewRouteGrowth({ [app]: 6 }, { [app]: 6 + growth }, 'true', undefined,
     { [app]: { it: 0, nl: 6 } }, { [app]: { it: 0, nl: 6 + growth } });
@@ -127,7 +127,7 @@ test.skip('known wrong result: #2613 — an existing app locale grows by at most
   assert.throws(() => check(129), /nl resource/);
 });
 
-test.skip('known wrong result: #2613 — legacy totals still enforce the absolute app locale limit', async () => {
+test('known wrong result: #2613 — legacy totals still enforce the absolute app locale limit', async () => {
   const { reviewRouteBaseline } = await import('./research-route-budget.mjs');
   const app = '/app/basic', limit = 1321348;
   const check = size => reviewRouteBaseline({ routes: { [app]: 0 } }, { [app]: size },
@@ -136,7 +136,7 @@ test.skip('known wrong result: #2613 — legacy totals still enforce the absolut
   assert.throws(() => check(limit + 1), /nl resource/);
 });
 
-test.skip('known wrong result: #2613 — an oversized historical payload can be repaired at its cap', () => {
+test('known wrong result: #2613 — an oversized historical payload can be repaired at its cap', () => {
   const before = footprint(10546, 0), after = footprint(10545, 0);
   reviewRouteGrowth({ [route]: before.bytes }, { [route]: after.bytes }, 'true', undefined,
     { [route]: before.localeSizes }, { [route]: after.localeSizes });

@@ -118,16 +118,16 @@ it.each([
   ["nl", "course.statics.fm.fund.how", "wordt een onbekende X. De selectievolgorde bepaalt de nummering X₁, X₂, …"],
   ["nl", "course.second-order.doc.bk.modes.what", "Voor een door knoopverplaatsingen weergegeven knikvorm geldt K(λᵢ)·φ = 0 met φ ≠ 0. Bij een inwendige knikvorm kunnen alle knoopverplaatsingen nul zijn."],
   ["it", "steel.rows.prop.weakInertia.why", "Per l’instabilità flessionale confronta KL/r rispetto a entrambi gli assi: governa il rapporto maggiore."],
-  ["it", "steel.e4.gap.torsionalUnbracedLength", "Quando manca una lunghezza torsionale specificata, si usa la maggiore tra le lunghezze flessionali."],
+  ["it", "steel.e4.gap.torsionalUnbracedLength", "Quando manca una lunghezza torsionale specificata, il motore usa Lz = L, la lunghezza dell’asta."],
   ["it", "steel.workflow.clause.cbState", "nei casi ammessi si può usare Cb = 1. Per sezioni a simmetria singola in doppia curvatura occorre comunque verificare entrambe le ali."],
   ["tr", "c301.d.rupture", "{Fu}·{Ae}/1000 = {Pn}"],
   ["tr", "c301.d.yield", "{Fy}·{Ag}/1000 = {Pn}"],
   ["tr", "c301.f.ltbInelastic", "Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn}"],
   ["tr", "c301.f.ltbElastic", "Mn = min(Mcr, Mp) = {Mn}"],
-  ["nl", "steel.b41.c17", "volgens geval 17; de huidige berekening gebruikt de waarde voor dubbel symmetrische profielen)"],
+  ["nl", "steel.b41.c17", "volgens geval 17; de huidige berekening gebruikt de waarde voor dubbel symmetrische profielen en de classificatie blijft voorlopig totdat λp met de werkelijke hc/hp is getoetst)"],
   ["nl", "steel.checker.experimentalBody", "een experimentele toetser met benchmarks en gekoppelde normartikelen waarvoor professionele validatie nog ontbreekt"],
   ["nl", "steel.grades.note.shearModulusDerived", "G = E / (2·(1 + ν))"],
-  ["nl", "c301.f.f4Rpc", "§F.4: bij de aanname van een symmetrische doorsnede geldt Sxt = Sxc = Sx"],
+  ["nl", "c301.f.f4Rpc", "§F.4: bij symmetrie van de doorsnede om de buigas geldt Sxt = Sxc = Sx"],
   ["it", "steps.m.crossBeams.converged", "la massima correzione da distribuire è inferiore a 10⁻⁹ volte il maggiore valore assoluto tra i momenti di estremità dopo gli svincoli e le coppie applicate ai nodi liberi"],
   ["it", "steps.m.castigliano.help", "la condizione di spostamento vincolato nullo (∂U/∂Xⱼ = 0)"],
   ["it", "steps.m.castigliano.help", "in una isostatica la stessa derivata rispetto al carico (δ = ∂U/∂P)"],
@@ -162,12 +162,17 @@ it.each([
   expect(unfinishedProClaims(text, locale, { aboutPro: true })).toEqual(flagged ? [text] : []);
 });
 
-it.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing', 'compatibility-lesson-moment-balance'])(
+it.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing', 'compatibility-lesson-moment-balance'] as const)(
   'known wrong result: #2613 — new notice %s ships its Dutch recheck inline', id => {
     const file = new URL('../../provenance/result-changes/' + id + '.json', import.meta.url);
     const notice = JSON.parse(readFileSync(file, 'utf8'));
     expect(notice.title.nl?.trim()).toBeTruthy();
-    expect(notice.explanation.nl?.trim()).toBeTruthy();
+    const action = {
+      'compatibility-lesson-force-balance': 'Maak overgenomen rekenbladen opnieuw. Kleine axiale puntlasten',
+      'compatibility-lesson-moment-balance': 'Maak overgenomen rekenbladen opnieuw. Het evenwicht omvat de momenten',
+      'gallery-column-tie-spacing': 'Controleer de aanzichten en beugelafstanden',
+    } as const;
+    expect(notice.explanation.nl).toContain(action[id]);
   },
 );
 

@@ -2,7 +2,8 @@
   "id": "compatibility-lesson-moment-balance",
   "date": "2026-11-28",
   "prs": [
-    2595
+    2595,
+    2613
   ],
   "area": "analysis",
   "when": {
@@ -12,16 +13,16 @@
     ]
   },
   "title": {
-    "en": "Compatibility worksheets check support moments",
-    "it": "I fogli di compatibilità verificano i momenti vincolari",
-    "es": "La hoja de compatibilidad comprueba los momentos de reacción",
-    "pt": "A folha de compatibilidade verifica os momentos de reação",
-    "de": "Verträglichkeitsrechnung prüft die Auflagermomente",
-    "fr": "La feuille de compatibilité vérifie les moments de réaction",
-    "tr": "Uygunluk hesabında mesnet momentleri denetleniyor",
-    "hu": "A kompatibilitási munkalap ellenőrzi a támasznyomatékokat",
-    "zh": "协调法工作表检查支座反力矩",
-    "nl": "Compatibiliteitsberekeningen toetsen ook oplegmomenten"
+    "en": "Compatibility worksheets check global moment balance",
+    "it": "I fogli di compatibilità verificano l’equilibrio globale dei momenti",
+    "es": "Las hojas de compatibilidad comprueban el equilibrio global de momentos",
+    "pt": "As folhas de compatibilidade verificam o equilíbrio global de momentos",
+    "de": "Verträglichkeitsrechnung prüft das globale Momentengleichgewicht",
+    "fr": "Les feuilles de compatibilité vérifient l’équilibre global des moments",
+    "tr": "Uygunluk çalışma sayfaları genel moment dengesini denetler",
+    "hu": "A kompatibilitási munkalapok ellenőrzik a teljes szerkezet nyomatéki egyensúlyát",
+    "zh": "协调法工作表检查整体力矩平衡",
+    "nl": "Compatibiliteitsberekeningen toetsen het globale momentenevenwicht"
   },
   "explanation": {
     "en": "Rebuild copied worksheets. The equilibrium note now checks moments of loads and reactions about the same point and tests free forces and couples against separate scales. Small ramps retain their two intensities in all fixed-end worksheets. Reaction tables and sketches now display support couples independently of axial force.",

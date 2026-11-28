@@ -11,11 +11,15 @@ function checkTemplate(reference: string, template: string) {
 }
 
 function checkModelDescription(template: string) {
-  const rendered = fill(template, { L: String(model.length), A: String(model.area), rho: String(model.density), m: String(mass) });
-  expect(rendered).toMatch(new RegExp(`(?<![\\d.])${model.length} m(?!²)`));
-  expect(rendered).toContain(`A = ${model.area} m²`);
-  expect(rendered).toContain(`${model.density} kg/m³`);
-  expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
+  const quantities = { L: [model.length, 'm'], E: [model.e, 'MPa'], A: [model.area, 'm²'],
+    rho: [model.density, 'kg/m³'], m: [mass, 't'], k: [stiffness, 'kN/m'], F: [model.force, 'kN'] } as const;
+  for (const [key, [value, unit]] of Object.entries(quantities)) {
+    const rendered = fill(template, { [key]: String(value) });
+    expect(template).toMatch(new RegExp(`(?<![+−\\d.-])\\{${key}\\} ${unit}(?![a-zA-Z²³/])`));
+    expect(rendered).toContain(`${value} ${unit}`);
+  }
+  expect(template).toContain('A = {A} m²');
+  expect(template).toContain('m = ρAL/3 = {m} t');
 }
 
 it('known wrong result: #2595 — detects swapped mass and density', () => {
@@ -124,7 +128,7 @@ it('known wrong result: #2613 — detects an interchange of length and area in t
   expect(() => checkModelDescription(swapped)).toThrow();
 });
 
-it.skip.each([['{L} m', '{L} mm'], ['{L} m', '−{L} m'], ['MPa', 'GPa']])(
+it.each([['{L} m', '{L} mm'], ['{L} m', '−{L} m'], ['MPa', 'GPa']])(
   'known wrong result: #2613 — rejects replacing %s with %s', (source, mutation) => {
     expect(() => checkModelDescription(translations.it.description.replace(source, mutation))).toThrow();
   },

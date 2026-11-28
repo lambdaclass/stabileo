@@ -142,6 +142,9 @@ jobs:
           METER_REV: 061a3b8cd79bf06cd8b689e63b0157c0564c36a4
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
         run: |
+          if grep -Fq 'version: 3, routes: measured' route-main/web/scripts/check-research-route-size.mjs; then
+            exit 0
+          fi
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
           nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" route-main .
       - run: nix develop . -c node --test research/fracture/shauer-2025/wasm/check.test.mjs

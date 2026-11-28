@@ -47,7 +47,7 @@ it('known wrong result: #2595 — advisory release ranges agree with the rows on
   for (const [first, last, version] of [['001', '004', '0.2.0'], ['005', '020', '0.3.0']]) {
     expect(note).toContain(`da SA-2026-${first} a ${last} nella versione ${version}`);
     expect(rows.find(row => row[0] === 'SA-2026-' + last)?.[3]).toBe('Risolto nella ' + version);
-    expect(rows.find(row => row[0] === 'SA-2026-' + first)?.[3]).toMatch(/^Risolto/);
+    expect(rows.find(row => row[0] === 'SA-2026-' + first)?.[3]).toMatch(new RegExp('^Risolto nella ' + version.replaceAll('.', '\\.') + '(?:$| )'));
   }
 });
 

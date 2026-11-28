@@ -66,7 +66,11 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
 });
 
 function checkRoofInventory(paragraph: string, checks: typeof validation.checks) {
-  expect(checks).toHaveLength(9);
+  expect(checks.map(c => c.name).sort()).toEqual([
+    'CQC base shear', 'CQC roof 5 X displacement', 'CQC roof 6 X displacement',
+    'SRSS base shear', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement',
+    'X effective mass sum', 'frequency 1', 'frequency 2',
+  ]);
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
   expect(paragraph).toMatch(/(?<![\d.])9(?![\d.])/);
@@ -96,7 +100,7 @@ it('known wrong result: #2613 — reads the entire decimal-comma mantissa', () =
   expect(scientificNumbers('1,2 × 10⁻⁸')).toEqual([1.2e-8]);
 });
 
-it.skip('known wrong result: #2613 — replacing a frequency with another shear check invalidates the inventory', () => {
+it('known wrong result: #2613 — replacing a frequency with another shear check invalidates the inventory', () => {
   const substituted = validation.checks.map(c => c.name === 'frequency 1' ? { ...c, name: 'CQC base shear' } : c);
   expect(() => checkRoofInventory(translations.en.tolerance, substituted)).toThrow();
 });

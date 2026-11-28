@@ -78,6 +78,7 @@ describe('modalMechanismRefusal', () => {
     for (const locale of refusalLocales) {
       const text = teAt(m, locale);
       expectLocalized(m.key, locale, text, { count: 2, node: 7, dof: 'ux' });
+      expect(text, locale).toMatch(/(?<![ω\d])2(?!\d)/);
       expect(text, locale).toContain('7');
       expect(text, locale).toContain('ux');
       expect(text, locale).not.toContain('{');

@@ -54,18 +54,11 @@ function publicLoaderUses(node, name) {
   return uses;
 }
 
-function selectsLoaderAtEntry(statement, table) {
-  const assignment = statement.expression;
-  const fn = statement.type === 'ExportNamedDeclaration' ? statement.declaration
-    : assignment?.type === 'AssignmentExpression' && assignment.left.object?.name === 'globalThis' ? assignment.right : null;
-  if (!fn?.params || fn.params.length !== 1 || fn.params[0].type !== 'Identifier') return false;
-  const first = fn.body.body?.[0];
-  const value = fn.body.type !== 'BlockStatement' ? fn.body
-    : first?.type === 'ReturnStatement' ? first.argument
-    : first?.type === 'VariableDeclaration' && first.declarations.length === 1 ? first.declarations[0].init : null;
-  const member = value?.type === 'CallExpression' ? value.callee : value;
-  return member?.type === 'MemberExpression' && member.computed && member.object.name === table
-    && member.property.type === 'Identifier' && member.property.name === fn.params[0].name;
+function selectsOnce(statement, table) {
+  if (statement.type !== 'ExpressionStatement') return false;
+  const call = statement.expression;
+  return call.type === 'CallExpression' && call.callee.type === 'MemberExpression'
+    && call.callee.computed && call.callee.object.name === table;
 }
 
 function publicLoaderSelectorCount(module) {
@@ -77,7 +70,7 @@ function publicLoaderSelectorCount(module) {
   if (!bindings.length) return 0;
   if (bindings.length !== 1 || bindings[0].type !== 'ImportSpecifier') return Infinity;
   const name = bindings[0].local.name;
-  return publicLoaderUses(module, name) === 1 && module.body.some(statement => selectsLoaderAtEntry(statement, name)) ? 1 : Infinity;
+  return publicLoaderUses(module, name) === 1 && module.body.some(statement => selectsOnce(statement, name)) ? 1 : Infinity;
 }
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
@@ -95,13 +88,15 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const toolsChunks = new Set();
   const blogPostsChunks = new Set();
   const publicLocaleChunks = new Map();
-  const alwaysLoadedPublic = new Set();
+  const dictionaryImporters = new Map();
   let publicSelectors = 0;
   let alternatives = new Set();
   const chunkLocaleBytes = new Map();
   const localized = {};
   try {
     function generateBundle(_options, bundle) {
+      const moduleChunks = new Map(Object.values(bundle).flatMap(output =>
+        Object.keys(output.modules ?? {}).map(id => [id, output.fileName])));
       const staticImports = new Set(Object.values(bundle).flatMap(output => output.imports ?? []));
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {
@@ -119,10 +114,13 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
             }
             const id = locales[0];
             const importers = this.getModuleInfo(id).dynamicImporters;
+            dictionaryImporters.set(output.fileName, new Set(importers.map(importer => {
+              const file = moduleChunks.get(importer);
+              if (!file) throw new Error('Missing public dictionary importer ' + importer);
+              return file;
+            })));
             if (publicSelectors === 1 && alternatives.has(id.slice(1)) && importers.length === 1 && importers[0] === '\0virtual:public-i18n') {
               publicLocaleChunks.set(output.fileName, id.split('/').at(-1));
-            } else {
-              alwaysLoadedPublic.add(output.fileName);
             }
           }
         }
@@ -187,10 +185,19 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
           if (!relative.includes('..') && existsSync(join(outDir, relative)) && statSync(join(outDir, relative)).isFile()) files.add(relative);
         }
       }
-      for (const file of alwaysLoadedPublic) files.add(file);
+      const alternatives = new Map();
+      const additive = [];
+      for (const [file, importers] of dictionaryImporters) {
+        if (!files.has(file) && ![...importers].some(importer => files.has(importer))) continue;
+        if (publicLocaleChunks.has(file)) alternatives.set(file, publicLocaleChunks.get(file));
+        else {
+          files.add(file);
+          additive.push(file);
+        }
+      }
       const size = (file) => statSync(join(outDir, file)).size;
-      const measured = measureRouteFiles(files, publicLocaleChunks, size, chunkLocaleBytes);
-      for (const file of alwaysLoadedPublic) {
+      const measured = measureRouteFiles(files, alternatives, size, chunkLocaleBytes);
+      for (const file of additive) {
         for (const [locale, bytes] of Object.entries(chunkLocaleBytes.get(file) ?? {})) {
           measured.localeSizes.publicPayload[locale] = Math.max(measured.localeSizes.publicPayload[locale], bytes);
         }

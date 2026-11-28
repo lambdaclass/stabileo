@@ -10,7 +10,6 @@ class AdvisoryRows(unittest.TestCase):
         for cell in ["SA-2026-105", "[SA-2026-105](notice.md)", "**SA-2026-105**"]:
             self.assertEqual(rows(f"| {cell} | High | Recheck |"), [["SA-2026-105", "High", "Recheck"]])
 
-    @unittest.skip("known wrong result: #2613")
     def test_incomplete_table_stops_publication(self):
         header = "| ID | Severity | Action |\n|---|---|---|"
         valid = "| SA-2026-105 | High | Recheck |"

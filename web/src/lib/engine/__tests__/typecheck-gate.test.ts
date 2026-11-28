@@ -93,7 +93,7 @@ describe('compiler completion during the baseline check', () => {
   it.each([
     ['compiler exception', "throw new Error('internal compiler failure')"],
     ['compiler terminated by a signal', "process.kill(process.pid, 'SIGTERM')"],
-    ['project-wide error', "console.log('error TS5083: Cannot read file tsconfig.json'); process.exit(1)"],
+    ['project-wide error', "console.log('error TS5083: Cannot read file tsconfig.json'); process.exit(2)"],
   ])('rejects a %s after an allowed diagnostic', (_, termination) => {
     const { code, out } = runCompiler(termination);
     expect(code).toBe(2);

@@ -19,11 +19,21 @@ const NOTES_BASE = 'https://github.com/lambdaclass/stabileo/blob/main/docs/relea
 
 const NOTES_LOCALES = ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'];
 
+const NOTES_BY_RELEASE: Readonly<Record<string, readonly string[]>> = {
+  '0.2.0': ['es', 'pt'],
+  '0.3.0': ['es', 'pt'],
+  '0.4.0': ['es', 'pt', 'it', 'nl'],
+  '0.5.0': ['es', 'pt'],
+  '0.6.0': NOTES_LOCALES,
+  '0.6.1': NOTES_LOCALES,
+  '0.6.2': NOTES_LOCALES,
+  '0.6.3': NOTES_LOCALES,
+  '0.6.4': NOTES_LOCALES,
+};
+
 /** The release notes in the reader's language (English for any locale without a translation). */
 export function releaseNotesUrl(locale: string, version: string = RESULTS_CHANGED_IN): string {
-  const [major, minor] = version.split('.').map(Number);
-  const locales = major > 0 || minor >= 6 ? NOTES_LOCALES : version === '0.4.0' ? ['es', 'pt', 'it', 'nl'] : ['es', 'pt'];
-  const suffix = locales.includes(locale) ? `.${locale}` : '';
+  const suffix = Object.hasOwn(NOTES_BY_RELEASE, version) && NOTES_BY_RELEASE[version].includes(locale) ? `.${locale}` : '';
   return `${NOTES_BASE}/v${version}${suffix}.md`;
 }
 

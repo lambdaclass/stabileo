@@ -525,7 +525,7 @@ export const toolTranslations: Record<string, Record<string, string>> = {
   "tools.load": "Grootte van de belasting",
   "tools.loadType": "Type belasting",
   "tools.position": "Positie van de belasting vanaf links",
-  "tools.uniform": "Verdeelde belasting",
+  "tools.uniform": "Gelijkmatig verdeelde belasting",
   "tools.point": "Puntlast",
   "tools.ends": "Randvoorwaarden",
   "tools.fixedFixed": "Ingeklemd–ingeklemd",

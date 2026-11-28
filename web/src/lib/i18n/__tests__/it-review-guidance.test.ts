@@ -194,7 +194,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const)(
       const raw = 1 - offset / length;
       const values: Record<string, number> = { xBar: offset, L: length, raw, U: Math.min(raw, 0.9) };
       const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
-      expect(trace).toContain(`1 − ${offset}/${length} = ${raw}`);
+      expect(trace).toContain(`1 − ${offset}/${length} ≈ ${raw}`);
       checkCappedTrace(trace, values.U);
     }
   },

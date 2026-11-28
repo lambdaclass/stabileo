@@ -581,7 +581,7 @@ export const translations = {
     "solverConvergedFlag": "; solver geconvergeerd: ",
     "citationRelation": "”, benchmark van de methode van",
     "arcLengthSnapThroughRiksAndCrisfield": "Booglengtebenchmarks: Riks en Crisfield",
-    "methodText": "Belastingsturing stopt bij een horizontale raaklijn (dP/dv = 0) in dit belasting–verplaatsingsdiagram. De bolvormige booglengtevoorwaarde van Crisfield koppelt verplaatsings- en belastingincrementen: ‖Δu‖² + Δλ²‖f_ref‖² = Δs².",
+    "methodText": "Belastingsturing stopt bij een horizontale raaklijn (dP/dv = 0) in dit belasting–verplaatsingsdiagram. De bolvormige booglengtevoorwaarde van Crisfield gebruikt de getalswaarden in de gekozen solvereenheden met eenheidsgewicht voor de belastingterm: ‖Δu‖² + Δλ²‖f_ref‖² = Δs².",
     "modelsText": "Beide modellen zijn raamwerken met scharnierende voeten en een stijve top. Het historische flauwe raamwerk gebruikt zijn afgeleide van de energie inclusief buiging. Het slanke von Mises-raamwerk wordt vergeleken met het evenwicht van een axiaal vakwerk; de weergave passeert alleen het bovenste grenspunt, niet het volledige doorklappen of het onderste grenspunt.",
     "scopeText": "Dit is een methodebenchmark ten opzichte van analytisch evenwicht en native resultaten van de productieversie. Het reproduceert geen numeriek voorbeeld uit Riks (1979) of Crisfield (1981).",
     "accuracy": "Een geconvergeerde belastingomkering omsluit het bovenste grenspunt; een parabool door drie aangrenzende punten schat de positie. Elke maat heeft zijn eigen tolerantie in het casebestand. Een niet bereikt grenspunt wordt niet beoordeeld. Bij eenheidsgewicht voor de belastingterm geldt |Δλ| ≤ Δs / ‖f_ref‖; dit is een bemonsteringsgrens, geen bewering over nauwkeurigheid.",

@@ -63,7 +63,7 @@ export const it: Strings = {
     beta: 'Cerniera dei reni β',
     h: 'H/(w r)',
     hinges: 'Cerniere',
-    load: 'Carico di collasso P',
+    load: 'Carico di collasso λmax × P',
     kinematic: 'Ogni meccanismo a quattro cerniere',
     kinematicSkipped: 'enumerati fino a 40 conci',
     thrust: 'Spinta orizzontale H',

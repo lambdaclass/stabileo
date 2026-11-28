@@ -128,7 +128,7 @@ const body: PostBody =  {
         ],
         [
           "80",
-          "Gelijktijdige toetsingen behouden de maatgevende belastingen"
+          "Gelijktijdige toetsingen behouden de maatgevende snedekrachten en momenten"
         ],
         [
           "80",

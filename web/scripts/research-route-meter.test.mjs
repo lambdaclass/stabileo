@@ -45,6 +45,11 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   const legacy = run();
   assert.equal(legacy.status, 0, legacy.stderr);
   writeFileSync(baseline, JSON.stringify(original));
+  dictionary('x'.repeat(128));
+  assert.equal(run().status, 0);
+  dictionary('x'.repeat(129));
+  assert.match(run().stderr, /nl resource growth 129/);
+  writeFileSync(baseline, JSON.stringify({ routes: original.routes }));
   const limit = 1321348;
   const loaded = original.localized['/app/basic'].nl;
   dictionary('x'.repeat(limit - loaded));
@@ -87,8 +92,9 @@ test('known wrong result: #2613 — only an individually lazy public dictionary 
   assert.equal(pair.it, Buffer.byteLength('"it"'));
   const registry = "import { loaders } from 'virtual:public-i18n'; ";
   for (const [dispatch, exclusive] of [
-    ["globalThis.select = locale => loaders[locale]();", true],
-    ["export function select(locale) { const load = loaders[locale]; if (load) return load(); } globalThis.select = select;", true],
+    ["loaders[globalThis.locale]();", true],
+    ["globalThis.select = locale => loaders[locale]();", false],
+    ["export function select(locale) { const load = loaders[locale]; if (load) return load(); } globalThis.select = select;", false],
     ["globalThis.select = () => Promise.all([loaders.nl(), loaders.it()]);", false],
   ]) {
     write('src/index.js', imports + registry + dispatch);
@@ -125,7 +131,7 @@ for (const [form, action] of [
   });
 }
 
-test.skip('known wrong result: #2613 — separate startup calls to the same selector charge both dictionaries', t => {
+test('known wrong result: #2613 — separate startup calls to the same selector charge both dictionaries', t => {
   const { write, run, baseline } = publicDictionaryFixture(t);
   write('src/labels.js', 'export default {}');
   write('src/select.js', "import { loaders } from 'virtual:public-i18n'; export function select(locale) { return loaders[locale](); }");
@@ -138,7 +144,7 @@ test.skip('known wrong result: #2613 — separate startup calls to the same sele
   assert.equal(parts.nl, Buffer.byteLength('"nl"'));
 });
 
-test.skip('known wrong result: #2613 — a dictionary used only in a tool detail is charged to that detail', t => {
+test('known wrong result: #2613 — a dictionary used only in a tool detail is charged to that detail', t => {
   const { write, run, baseline } = publicDictionaryFixture(t);
   write('src/labels.js', 'export default {}');
   write('src/components/tools/ToolViewer.svelte', "globalThis.detail = () => import('virtual:public-i18n/nl')");

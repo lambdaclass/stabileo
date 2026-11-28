@@ -281,12 +281,12 @@ function render(ev: EngineEvent): [string, EngineMessage] {
     case 'transverse':
       return [`  Solo cordones transversales: Ae = A unida = ${mm2(ev.Aconn)} mm², U = 1  (D.3(2)(c), D.3.4)`, msg('steel.tc.calc.transverse', { Ae: r0(ev.Ae) })];
     case 'xBarWeld':
-      return [`  x̄ = ${mm(ev.xBar)} mm (Figura D.3.1), L = ${mm(ev.L, 0)} mm`, msg('steel.tc.calc.xBarWeld', { xBar: r1mm(ev.xBar), L: round(ev.L * 1000, 0) })];
+      return [`  x̄ = ${mm(ev.xBar)} mm (Figura D.3.1), L = ${String(ev.L * 1000)} mm`, msg('steel.tc.calc.xBarWeld', { xBar: r1mm(ev.xBar), L: ev.L * 1000 })];
     case 'u':
       return ['  ' + shearLagTrace(',', {
-        xBar: mm(ev.xBar), length: mm(ev.L, 0), raw: f3(ev.raw), capped: f3(ev.U),
+        xBar: mm(ev.xBar), length: String(ev.L * 1000), raw: f3(ev.raw), capped: f3(ev.U),
       }),
-        msg('steel.tc.calc.u', { xBar: r1mm(ev.xBar), L: round(ev.L * 1000, 0), raw: r3(ev.raw), U: r3(ev.U) })];
+        msg('steel.tc.calc.u', { xBar: r1mm(ev.xBar), L: ev.L * 1000, raw: r3(ev.raw), U: r3(ev.U) })];
     case 'uFloor':
       return [`  U ≥ A unida/Ag = ${mm2(ev.Aconn)}/${mm2(ev.Ag)} = ${f3(ev.U)}  (D.3, secciones abiertas)`, msg('steel.tc.calc.uFloor', { Aconn: r0(ev.Aconn), Ag: r0(ev.Ag), U: r3(ev.U) })];
     case 'hole':
@@ -300,8 +300,8 @@ function render(ev: EngineEvent): [string, EngineMessage] {
       return [`  Un solo bulon por fila: Ae = A neta de los elementos unidos = ${mm2(ev.Aconn)} − ${mm2(ev.deduct)} = ${mm2(ev.Ae)} mm²  (D.3(2)(a))`,
         msg('steel.tc.calc.oneBolt', { Aconn: r0(ev.Aconn), deduct: r0(ev.deduct), Ae: r0(ev.Ae) })];
     case 'xBarBolt':
-      return [`  x̄ = ${mm(ev.xBar)} mm (Figura D.3.1), L = (${ev.n} − 1)·${ev.pitch} = ${mm(ev.L, 0)} mm`,
-        msg('steel.tc.calc.xBarBolt', { xBar: r1mm(ev.xBar), n: ev.n, pitch: ev.pitch, L: round(ev.L * 1000, 0) })];
+      return [`  x̄ = ${mm(ev.xBar)} mm (Figura D.3.1), L = (${ev.n} − 1)·${ev.pitch} = ${String(ev.L * 1000)} mm`,
+        msg('steel.tc.calc.xBarBolt', { xBar: r1mm(ev.xBar), n: ev.n, pitch: ev.pitch, L: ev.L * 1000 })];
     case 'aeAn':
       return [`  Ae = An·U = ${mm2(ev.An)}·${f3(ev.U)} = ${mm2(ev.Ae)} mm²  (D.3(2)(a), D.3.1)`, msg('steel.tc.calc.aeAn', { An: r0(ev.An), U: r3(ev.U), Ae: r0(ev.Ae) })];
   }

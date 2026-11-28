@@ -15,9 +15,9 @@ it('known wrong result: #2595 — both ends complete each quarter turn in either
         expect(turn, [locale, mode, hand, arrow].join(' ')).toBeDefined();
         if (!turn) throw new Error('Missing rotation');
         const y = arrow === '↻' ? -1 : 1;
-        expect(turn.left.x).toBeCloseTo(0, 15);
-        expect(turn.right.x).toBeCloseTo(0, 15);
-        expect([turn.left.y, turn.left.z, turn.right.y, turn.right.z]).toEqual([-y, 0, y, 0]);
+        expect(turn.left.x).toBeCloseTo(3, 15);
+        expect(turn.right.x).toBeCloseTo(3, 15);
+        expect([turn.left.y, turn.left.z, turn.right.y, turn.right.z]).toEqual([1 - y, 0, 1 + y, 0]);
       }
     }
   } finally {

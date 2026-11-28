@@ -14,7 +14,7 @@ import { CHANGELOG } from '../../changelog';
 import { allDictFor } from '../locales/all';
 import { unfinishedProClaims } from '../pro-copy';
 
-it.skip.each([
+it.each([
   [exampleStrings.de['rc-column.p.mu'], 'Bemessungsbiegemoment Mu'],
   [exampleStrings.fr['rc-column.p.mu'], 'Moment fléchissant de calcul Mu'],
   [topoptStrings('it').checkNames[4], 'differenza assoluta'],
@@ -32,7 +32,7 @@ it.skip.each([
   [STRINGS.es.researchLanguages, 'Esta página'],
   [STRINGS.pt.researchLanguages, 'Esta página'],
   [STRINGS.zh.researchLanguages, '本页'],
-  [STRINGS.hu.researchLanguages, 'Ez az oldal'],
+  [STRINGS.hu?.researchLanguages, 'Ez az oldal'],
   [articleStrings('nl').methodText, 'eenheidsgewicht voor de belastingterm'],
   [toolTranslations.nl['tools.uniform'], 'Gelijkmatig verdeelde belasting'],
   [CHANGELOG.flatMap(entry => entry.i18n.nl.items).join('\n'), 'vereiste verankeringslengte van de omtrekstaven'],
@@ -40,7 +40,7 @@ it.skip.each([
   expect(value).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ['en', 'bending axis', 'provisional'], ['es', 'eje de flexión', 'provisional'],
   ['pt', 'eixo de flexão', 'provisória'], ['de', 'Biegeachse', 'vorläufig'],
   ['fr', 'axe de flexion', 'provisoire'], ['tr', 'eğilme eksenine', 'geçici'],
@@ -52,7 +52,7 @@ it.skip.each([
   expect(dict['steel.b41.c17']).toContain(classification);
 });
 
-it.skip.each([
+it.each([
   ['nl', 'PRO is beschikbaar in ontwikkelingslanden', false],
   ['nl', 'PRO is een bètaproduct.', true],
   ['it', 'IL MODULO AI DI PRO È IN BETA', false],
@@ -61,7 +61,7 @@ it.skip.each([
   expect(unfinishedProClaims(text, locale, { aboutPro: true })).toEqual(flagged ? [text] : []);
 });
 
-it.skip.each([
+it.each([
   ['1', 'nl', 'en-US', 'Klaar.'], ['1', 'en', 'nl-BE', 'Done.'],
   ['0', 'nl', 'en-US', 'Done.'], ['1', 'unknown', 'nl-BE', 'Klaar.'],
 ])('known wrong result: #2613 — OAuth completion uses manual preference %s %s with browser %s', (manual, stored, language, expected) => {
@@ -75,14 +75,14 @@ it.skip.each([
   expect(message.textContent).toContain(expected);
 });
 
-it.skip.each(['compatibility-lesson-force-balance', 'compatibility-lesson-moment-balance', 'f62-channel-minimum-modulus', 'gallery-column-tie-spacing'])(
+it.each(['compatibility-lesson-force-balance', 'compatibility-lesson-moment-balance', 'f62-channel-minimum-modulus', 'gallery-column-tie-spacing'])(
   'known wrong result: #2613 — %s identifies both delivering PRs', id => {
     const notice = JSON.parse(readFileSync(new URL('../../provenance/result-changes/' + id + '.json', import.meta.url), 'utf8'));
     expect(notice.prs).toEqual(expect.arrayContaining([2595, 2613]));
   },
 );
 
-it.skip.each([
+it.each([
   ['steel.assume.torsionalLengthIsMemberLength', 'Lz = L'],
   ['steel.e4.evaluatedI', 'Lz = L'],
   ['steel.e4.gap.torsionalUnbracedLength', 'Lz = L'],

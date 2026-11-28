@@ -180,8 +180,11 @@ describe('known wrong result: #2595 — small member actions retain their physic
     input.loads = [{ type: 'distributed', data: { elementId: member.id, qI: 0, qJ: -5e-10 } }];
     const ctx = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] } };
     const method = [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
-    if (method) expect(method.applies(ctx)).toEqual({ ok: true });
-    const blocks = method ? method.build!(ctx).steps : memberFixedEndBlocks(input);
+    if (id !== 'DSM') {
+      expect(method, id).toBeDefined();
+      expect(method!.applies(ctx)).toEqual({ ok: true });
+    }
+    const blocks = id === 'DSM' ? memberFixedEndBlocks(input) : method!.build!(ctx).steps;
     expect(JSON.stringify(blocks)).toContain('steps.fem.triangularUp');
   });
 });

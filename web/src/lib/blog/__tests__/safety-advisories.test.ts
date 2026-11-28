@@ -133,8 +133,30 @@ it('known wrong result: #2595 — release range checks cover every published adv
   expect([...releaseRangeLocales].sort()).toEqual(Object.keys(findPost('safety-advisories')!.i18n).sort());
 });
 
+const fixedReleaseRanges: Record<PublicLocale, string> = {
+  "en": "SA-2026-001 to 004 were fixed in version 0.2.0, SA-2026-005 to 020 in version 0.3.0",
+  "es": "SA-2026-001 a 004 están corregidos en la versión 0.2.0, SA-2026-005 a 020 en la versión 0.3.0",
+  "pt": "SA-2026-001 a 004 foram corrigidos na versão 0.2.0, SA-2026-005 a 020 na versão 0.3.0",
+  "de": "SA-2026-001 bis 004 wurden in Version 0.2.0 behoben, SA-2026-005 bis 020 in Version 0.3.0",
+  "fr": "SA-2026-001 à 004 ont été corrigés dans la version 0.2.0, SA-2026-005 à 020 dans la version 0.3.0",
+  "hu": "SA-2026-001–004 a 0.2.0-s, az SA-2026-005–020 a 0.3.0-s, az SA-2026-021–024 a 0.4.0-s, az SA-2026-025–047 pedig a 0.5.0-s verzióban javult",
+  "it": "sono stati corretti i difetti da SA-2026-001 a 004 nella versione 0.2.0 e da SA-2026-005 a 020 nella versione 0.3.0",
+  "tr": "SA-2026-001 ile 004 arası 0.2.0 sürümünde, SA-2026-005 ile 020 arası 0.3.0 sürümünde, SA-2026-021 ile 024 arası 0.4.0 sürümünde ve SA-2026-025 ile 047 arası 0.5.0 sürümünde iki istisna dışında düzeltildi",
+  "zh": "SA-2026-001 至 004 已在 0.2.0 版本中修复，SA-2026-005 至 020 已在 0.3.0 版本中修复",
+  "nl": "SA-2026-001 tot 004 zijn verholpen in versie 0.2.0 en SA-2026-005 tot 020 in versie 0.3.0"
+};
+
+function expectFixedReleaseRanges(text: string, locale: PublicLocale) {
+  expect(text).toContain(fixedReleaseRanges[locale]);
+}
+
 it.each(releaseRangeLocales)('known wrong result: #2595 — %s dates the first two advisory ranges to their releases', locale => {
   const blocks = findPost('safety-advisories')!.i18n[locale]!.blocks;
   const note = blocks.find(block => block.k === 'note')!;
-  expect(note.t).toMatch(/SA-2026-001.{1,12}004.{1,60}0\.2\.0.{1,30}SA-2026-005.{1,12}020.{1,60}0\.3\.0/);
+  expectFixedReleaseRanges(note.t, locale);
+});
+
+it('rejects a reversal of the published fix status', () => {
+  const reversed = fixedReleaseRanges.en.replace('were fixed', 'were not fixed');
+  expect(() => expectFixedReleaseRanges(reversed, 'en')).toThrow();
 });

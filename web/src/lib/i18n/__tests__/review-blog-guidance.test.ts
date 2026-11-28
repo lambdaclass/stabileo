@@ -25,6 +25,7 @@ it.each(['end-to-end-certificates', 'how-stabileo-checks-its-results'])(
     const nl = allDictFor('nl');
     const alt = figure?.k === 'img' ? figure.alt : '';
     expect(alt).toContain(nl['resultChecks.title']);
+    for (const key of ['certificate.certifiedAbs', 'certificate.e2eCertified']) expect(nl[key]).toContain('{abs}');
     expect(alt).toContain(nl['certificate.certifiedAbs'].replace('{abs}', '3,41e-16'));
     expect(alt).toContain(nl['certificate.e2eCertified'].replace('{abs}', '3,68e-15'));
   },

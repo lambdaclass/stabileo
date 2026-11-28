@@ -12,7 +12,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
   it: /\b(?:in (?:fase di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
-  nl: /in ontwikkeling|ontwikkelfase|wordt (?:nog )?ontwikkeld|\bb[eè]ta(?:versie|fase)?\b/i,
+  nl: /in ontwikkeling\b|ontwikkelfase|wordt (?:nog )?ontwikkeld|\bb[eè]ta(?:versie|fase|product)?\b/i,
 };
 
 const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
@@ -28,7 +28,7 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   nl: /ontwerp|dimensioneren|dimensionering|wapening|detaillering|kunstmatige intelligentie|\b(AI|KI)\b/i,
 };
 
-const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|RESTA|IN|PER)(?=\s|[.,;:!?]|$))/;
+const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|RESTA|IN|PER|DI)(?=\s|[.,;:!?]|$))/;
 
 function mentionsItalianAI(sentence: string): boolean {
   if (!/\bAI\b/.test(sentence)) return false;

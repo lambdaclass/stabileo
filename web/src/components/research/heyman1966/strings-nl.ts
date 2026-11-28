@@ -63,7 +63,7 @@ export const nl: Strings = {
     beta: 'Flankscharnier β',
     h: 'H/(w r)',
     hinges: 'Scharnieren',
-    load: 'Bezwijkbelasting P',
+    load: 'Bezwijkbelasting λmax × P',
     kinematic: 'Elk mechanisme met vier scharnieren',
     kinematicSkipped: 'opgesomd tot 40 wigstenen',
     thrust: 'Horizontale kracht H',

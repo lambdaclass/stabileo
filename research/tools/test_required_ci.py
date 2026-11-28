@@ -288,7 +288,6 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
-    @unittest.skip("known wrong result: #2613")
     def test_partitioned_base_without_pr_revision(self):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         with tempfile.TemporaryDirectory() as scratch:
@@ -301,29 +300,44 @@ class TransitionMeterTest(unittest.TestCase):
 
     def test_candidate_cannot_update_the_baseline(self):
         runner = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
-        commands = [line for line in runner.splitlines() if 'node "$meter"' in line]
-        self.assertEqual(len(commands), 2)
         with tempfile.TemporaryDirectory() as scratch:
             work = pathlib.Path(scratch)
-            for path, size in [('route-main/web', '100'), ('web', '1000')]:
-                (work / path).mkdir(parents=True)
-                (work / path / 'size').write_text(size)
-            meter = work / 'meter.mjs'
-            meter.write_text("""
+            base = work / 'base'
+            candidate = work / 'candidate'
+            for checkout in [base, candidate]:
+                (checkout / 'web/scripts').mkdir(parents=True)
+            (base / 'web/scripts/check-research-route-size.mjs').write_text('')
+            (base / 'web/size').write_text('100')
+            scripts = candidate / 'web/scripts'
+            (scripts / 'check-research-route-size.mjs').write_text("""
 import { readFileSync, writeFileSync } from 'node:fs';
 const baseline = process.argv[process.argv.indexOf('--baseline') + 1];
 const size = Number(readFileSync('size'));
 if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
-else if (size > Number(readFileSync(baseline))) process.exitCode = 1;
+else {
+  const before = readFileSync(baseline, 'utf8');
+  writeFileSync('observed-baseline', before);
+  if (size > Number(before)) process.exitCode = 1;
+}
 """)
-            script = '\n'.join(commands)
+            (scripts / 'research-route-meter.test.mjs').write_text('')
+            (candidate / 'web/src').mkdir()
+            (candidate / 'web/src/fixture.js').touch()
+            for name in ['package.json', 'package-lock.json']:
+                (candidate / 'web' / name).write_text('{}')
+            retry = candidate / '.github/scripts/retry-infra.sh'
+            retry.parent.mkdir(parents=True)
+            retry.write_text('#!/bin/sh\nexit 0\n')
+            retry.chmod(0o755)
+            subprocess.run(['git', 'init', '-q'], cwd=candidate, check=True)
+            subprocess.run(['git', 'add', '.'], cwd=candidate, check=True)
+            tree = subprocess.check_output(['git', 'write-tree'], cwd=candidate, text=True).strip()
             for size, status in [('1000', 1), ('100', 0)]:
-                (work / 'web/size').write_text(size)
-                result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
-                                        env={**os.environ, 'scratch': scratch, 'base': str(work / 'route-main'),
-                                             'candidate': str(work), 'meter': str(meter)})
+                (candidate / 'web/size').write_text(size)
+                result = subprocess.run(['bash', '-c', runner, 'runner', str(base), str(candidate)],
+                                        env={**os.environ, 'METER_REV': tree})
                 self.assertEqual(result.returncode, status)
-                self.assertEqual((work / 'main.json').read_text(), '100')
+                self.assertEqual((candidate / 'web/observed-baseline').read_text(), '100')
 
 
 if __name__ == '__main__':

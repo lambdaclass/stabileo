@@ -13,9 +13,15 @@ def sentences(paragraph, count):
 
 
 def rows(section, *, advisories=True):
-    table = [line.strip() for line in section.splitlines() if line.lstrip().startswith("|")]
+    lines = [line.strip() for line in section.splitlines() if line.strip()]
+    first = next((i for i, line in enumerate(lines) if "|" in line), len(lines))
+    table = lines[first:]
+    if any(not line.startswith("|") or not line.endswith("|") for line in table):
+        raise ValueError("Malformed release table row")
     if len(table) >= 2 and re.fullmatch(r"\|(?:\s*:?-+:?\s*\|)+", table[1]):
         table = table[2:]
+    if not table:
+        raise ValueError("Release table has no data rows")
     result = []
     for line in table:
         cells = [plain(cell.strip()) for cell in line[1:-1].split("|")]

@@ -152,6 +152,7 @@ export function f62Report(input: F62Input): F62Report {
     ? iMinor / bf
     : input.minimumSy != null && Number.isFinite(input.minimumSy) && input.minimumSy > 0 ? input.minimumSy : null;
 
+  const missingModulus = divisor === 1 && sy === null ? ['steel.f62.missing.minimumSy'] : [];
   const geometry = {
     bfM: bf, flangeSlenderness: lambdaF, slendernessFormula: 'bf/tf' as const,
     fcrMPa: fcr, syM3: sy,
@@ -163,7 +164,7 @@ export function f62Report(input: F62Input): F62Report {
     const branch: F62Branch = lambdaF <= lp ? 'notApplicableCompact' : lambdaF <= lr ? 'nonCompact' : 'slender';
     return {
       state: 'classified', branch, reasonKey: 'steel.f62.classified',
-      ...geometry, missingKeys: [],
+      ...geometry, missingKeys: missingModulus,
     };
   }
   return {
@@ -171,7 +172,7 @@ export function f62Report(input: F62Input): F62Report {
     branch: 'undetermined',
     reasonKey: 'steel.f62.classificationUnavailable',
     ...geometry,
-    missingKeys: ['steel.f62.missing.slendernessLimits'],
+    missingKeys: ['steel.f62.missing.slendernessLimits', ...missingModulus],
   };
 }
 

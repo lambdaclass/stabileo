@@ -85,6 +85,7 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
       const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
       expect(notice).toContain(italian);
       if (locale !== 'it') {
+        expect(notice).toContain('Dutch');
         expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
         expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
         expect(notice).toContain('Other site languages display the English research content.');
@@ -92,3 +93,11 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
     } finally { setLocale(original); }
   },
 );
+
+it('names Dutch in the Dutch Pastrana language notice', () => {
+  const original = publicI18n.locale;
+  try {
+    setLocale('nl');
+    expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages)).toContain('Nederlands');
+  } finally { setLocale(original); }
+});

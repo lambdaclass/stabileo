@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as engine from '../../../lib/engine/wasm-solver';
 import { defaults, type Outcome, type Values } from '../define';
-import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing } from '../rc-column';
+import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing, HEIGHT } from '../rc-column';
 import { outrigger, build as buildOutrigger, closedForm as outriggerClosedForm, coreInertia, CONCRETE_E } from '../outrigger';
 import { tower, cantileverRoots, closedForm as towerClosedForm, tube, STEEL } from '../tower';
 
@@ -185,10 +185,17 @@ function expectElevationSpacing(out: Ok, spacing: number) {
     const start = 2 * cells[i * 2], end = 2 * cells[i * 2 + 1];
     return category === 1 && xy[start + 1] === xy[end + 1] ? [xy[start + 1]] : [];
   });
-  expect(ties[1] - ties[0]).toBeCloseTo(spacing, 12);
+  expect(ties.length).toBeGreaterThan(1);
+  expect(ties[0]).toBeCloseTo(spacing / 2, 12);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
+  expect(ties.at(-1)! + spacing).toBeGreaterThanOrEqual(HEIGHT);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
 }
 
 it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
+});
+
+it('uses the smaller depth for column ties at every elevation', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.31, barDia: 20, perFace: 2 }), 0.31);
 });
