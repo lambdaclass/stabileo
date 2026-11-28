@@ -175,3 +175,46 @@ test('opening diagnostics from a failed solve leaves full-screen sheets', async 
     assert.deepEqual(await page.evaluate(() => globalThis.currentView()), [false, 'diagnostics', null]);
   });
 });
+
+const savedLiveOccupancy = `
+import { mount, unmount } from 'svelte';
+import Dialog from '/src/components/pro/ProAutoLoadsDialog.svelte';
+import '/src/lib/i18n/full-dictionaries.ts';
+import { modelStore, uiStore } from '/src/lib/store/index.ts';
+import { regulationsStore } from '/src/lib/store/regulations.svelte.ts';
+import { serializeProject, deserializeProject } from '/src/lib/store/file.ts';
+let instance;
+globalThis.reopenLive = async occupancyKey => {
+  if (instance) await unmount(instance);
+  modelStore.clear();
+  uiStore.analysisMode = 'pro';
+  uiStore.unitSystem = 'SI';
+  modelStore.addNode(0, 0);
+  regulationsStore.configureRole('loads', { occupancyKey, dialog: { partitionLive: { on: false, q: 0 } } }, true);
+  if (!deserializeProject(serializeProject())) throw Error('could not reopen occupancy');
+  instance = mount(Dialog, { target: document.body, props: { open: true, onclose() {} } });
+};
+`;
+
+test.skip('known wrong result: #2670 a saved occupancy without a uniform pressure never displays zero live load', async t => {
+  for (const mode of ['production', 'test']) {
+    await t.test(mode, async () => withComponent(mode, savedLiveOccupancy, async (page, url) => {
+      await page.goto(url);
+      await page.waitForFunction(() => !!globalThis.reopenLive);
+      for (const [occupancy, reason] of [['archived-occupancy', 'Unknown occupancy'], ['balcon_otros', '4.11'], ['vivienda', null]]) {
+        await page.evaluate(key => globalThis.reopenLive(key), occupancy);
+        await page.getByTestId('al-nav-live').click();
+        const status = await page.getByTestId('live-total').textContent();
+        assert.equal(status, await page.getByTestId('al-nav-status-live').textContent());
+        if (reason) {
+          assert.equal(status.trim(), 'pending');
+          assert.ok((await page.getByTestId('al-live-section').textContent()).includes(reason));
+          assert.equal(await page.getByTestId('al-partition-live-note').count(), 0);
+        } else {
+          assert.match(status, /2\.00/);
+          assert.equal(await page.getByTestId('al-live-occupancy-error').count(), 0);
+        }
+      }
+    }));
+  }
+});
