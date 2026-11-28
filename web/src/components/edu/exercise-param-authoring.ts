@@ -99,7 +99,7 @@ function coordinates(values: number[], bindings: ParamBinding[], kind: 'segX' | 
   if (!named.size) return values;
   return values.map((v) => {
     const j = st.findIndex((s) => Math.abs(s - v) <= EPS);
-    let constant = st[0]!;
+    let constant = st[0]! + (v - st[j]!);
     const names: string[] = [];
     for (let i = 0; i < j; i++) {
       const n = named.get(i);

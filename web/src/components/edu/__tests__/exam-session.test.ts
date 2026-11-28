@@ -515,7 +515,7 @@ it.each(['dispose', 'switch'])('known wrong result: #1927 — %s drains the fina
   expect(api.saveAnswers).toHaveBeenCalledWith('att-1', expect.objectContaining({ answers: answer('last edit') }), 0);
 });
 
-it.skip('known wrong result: #1927 — exit reconciles a failed save and then drains the latest revision', async () => {
+it('known wrong result: #1927 — exit reconciles a failed save and then drains the latest revision', async () => {
   const { api, d } = deps();
   api.saveAnswers.mockRejectedValueOnce(new Error('offline'))
     .mockImplementation(async (_id, answers, revision) => attempt({ answers, revision: revision + 1 }));
@@ -531,14 +531,14 @@ it.skip('known wrong result: #1927 — exit reconciles a failed save and then dr
   expect(examLock.locked).toBe(false);
 });
 
-it.skip('known wrong result: #1927 — malformed saved work prevents editing the attempt', async () => {
+it('known wrong result: #1927 — malformed saved work prevents editing the attempt', async () => {
   const { api, d } = deps();
   api.start.mockResolvedValueOnce(attempt({ answers: { damaged: true } }));
   const s = createExamSession(d);
   await s.load(EXAM.code);
   await s.start();
   expect(s.phase).toBe('unavailable');
-  expect(s.unavailable).toBeTruthy();
+  expect(s.unavailable).toBe('badSubmission');
   s.update(answer('B'));
   await s.flush();
   expect(api.saveAnswers).not.toHaveBeenCalled();

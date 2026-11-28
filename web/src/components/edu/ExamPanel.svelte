@@ -88,6 +88,7 @@
       case 'closed': return t('exam.unavailable.closed');
       case 'signinOff': return t('exam.unavailable.signinOff');
       case 'conflict': return t('exam.conflictingSave');
+      case 'badSubmission': return t('edu.review.errIncomplete');
       case 'badExercise': return t('exam.unavailable.badExercise');
       default: return t('exam.unavailable.error');
     }

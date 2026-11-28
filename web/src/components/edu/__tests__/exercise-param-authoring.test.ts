@@ -65,7 +65,7 @@ it('known wrong result: #1927 — choosing the original magnitude reproduces bot
   expect(resolveModel(model, { values: { q: 3 }, supports: {} }).distributedLoads).toEqual(drawn.distributedLoads);
 });
 
-it.skip('known wrong result: #1927 — changing a span preserves the drawn eccentricity', () => {
+it('known wrong result: #1927 — changing a span preserves the drawn eccentricity', () => {
   const drawn: ModelSpec = { ...overhang, nodes: [[0, 0], [4, 1], [4.0000005, 2]] };
   const binding = suggestBinding(drawn, { kind: 'segX', index: 0 }, []);
   const { model } = parametrize({ model: drawn, bindings: [binding], supportChoices: [] });

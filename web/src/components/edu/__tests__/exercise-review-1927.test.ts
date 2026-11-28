@@ -102,7 +102,7 @@ it('known wrong result: #1927 — numerical zero has a unit and cannot mask a no
   expect(markNumber(String(stressZero), 0, true, 'custom')).toBe('incorrect');
 });
 
-it.skip('known wrong result: #1927 — magnitude inputs must be nonnegative in both question groups', () => {
+it('known wrong result: #1927 — magnitude inputs must be nonnegative in both question groups', () => {
   const ex = exercise();
   const quantity = { kind: 'maxAbs', force: 'moment' } as const;
   ex.diagramQuestions = [{ question: 'Magnitude', unit: 'kN·m', answer: quantity }];
@@ -115,7 +115,7 @@ it.skip('known wrong result: #1927 — magnitude inputs must be nonnegative in b
   }
 });
 
-it.skip('known wrong result: #1927 — a timed hand-in retains its exercise revision', () => {
+it('known wrong result: #1927 — a timed hand-in retains its exercise revision', () => {
   const ex = exercise();
   const revision = exerciseRevision(variantOf(ex, 1));
   const saved = { ...examSubmission(ex, 7, []), exerciseRevision: revision };

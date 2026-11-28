@@ -127,9 +127,10 @@ describe('the teacher marks against the student\'s own variant', () => {
     expect(remarkSubmission(spec(), sub)).toBeNull();
   });
 
-  it('marks reactions with their sign and magnitudes without', () => {
+  it('requires nonnegative magnitudes and preserves the sign of reactions', () => {
     expect(markNumber('-10', 10, true)).toBe('incorrect');
-    expect(markNumber('-10', 10, false)).toBe('correct');
+    expect(markNumber('-10', 10, false)).toBe('incorrect');
+    expect(markNumber('10', -10, false)).toBe('correct');
     expect(markNumber('10,2', 10, true)).toBe('correct');
     expect(markNumber('', 10, true)).toBe('pending');
   });

@@ -52,7 +52,7 @@ export function withinTolerance(student: number, correct: number, unit?: string)
 export function markNumber(answer: string, correct: number | null, signed: boolean, unit?: string): Outcome {
   const v = readAnswer(answer);
   if (correct === null || !Number.isFinite(correct) || v === null) return 'pending';
-  return (signed ? withinTolerance(v, correct, unit) : withinTolerance(Math.abs(v), Math.abs(correct), unit)) ? 'correct' : 'incorrect';
+  return (signed || v >= 0) && withinTolerance(v, signed ? correct : Math.abs(correct), unit) ? 'correct' : 'incorrect';
 }
 
 export interface RemarkedAnswer extends SubmittedAnswer {

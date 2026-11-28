@@ -4,10 +4,10 @@ import { canonicalJson } from '../../lib/store/design-fingerprint';
 import { examLock, EXAM_GRACE_MS } from '../../lib/store/exam-lock.svelte';
 import type { EduExerciseSpec } from './exercise-spec';
 import type { SubmittedAnswer } from './exercise-submission';
-import { examSubmission, exerciseFromEnvelope, gradeAttempt, storedSubmission } from './exam-grading';
+import { blankAttempt, examSubmission, exerciseFromEnvelope, gradeAttempt, storedSubmission } from './exam-grading';
 
 export type ExamPhase = 'loading' | 'signin' | 'lobby' | 'running' | 'closed' | 'unavailable';
-export type ExamUnavailable = 'disabled' | 'notFound' | 'upcoming' | 'closed' | 'signinOff' | 'badExercise' | 'conflict' | 'error';
+export type ExamUnavailable = 'disabled' | 'notFound' | 'upcoming' | 'closed' | 'signinOff' | 'badExercise' | 'badSubmission' | 'conflict' | 'error';
 export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'failed';
 export type ExamNote = 'autoSubmitted' | 'lateSubmit' | 'submitFailed' | null;
 
@@ -94,6 +94,17 @@ function createAttemptSession(deps: ExamSessionDeps) {
     return true;
   }
 
+  function restoreAnswers(a: Attempt): boolean {
+    const submission = storedSubmission(a.answers);
+    if (!submission && !blankAttempt(a.answers)) {
+      fail(null);
+      unavailable = 'badSubmission';
+      return false;
+    }
+    answers = submission?.answers ?? [];
+    return true;
+  }
+
   function adopt(a: Attempt): void {
     if (disposed) return;
     if (!a.closed && !applyAttemptClock(a)) {
@@ -109,7 +120,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       return;
     }
     spec = parsed;
-    if (!dirty && (!frozen || canonicalJson(a.answers) !== canonicalJson(frozen.answers))) answers = storedSubmission(a.answers)?.answers ?? [];
+    if (!dirty && (!frozen || canonicalJson(a.answers) !== canonicalJson(frozen.answers)) && !restoreAnswers(a)) return;
     if (a.closed) {
       stopTimers();
       lock.release(a.submitted_at ? 'submitted' : 'deadline');
@@ -138,7 +149,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       const a = await api.attempt(attempt!.id);
       if (disposed) return;
       attempt = a;
-      answers = storedSubmission(a.answers)?.answers ?? [];
+      if (!restoreAnswers(a)) return;
     } catch {
       if (disposed) return;
       note = 'lateSubmit';
@@ -166,7 +177,12 @@ function createAttemptSession(deps: ExamSessionDeps) {
       }
       revision = Math.max(revision, a.revision);
       pendingSave = null;
-      if (disposed || frozen || phase !== 'running') return;
+      if (frozen || phase !== 'running') return;
+      if (disposed) {
+        dirty = !a.closed && canonicalJson(answers) !== canonicalJson(sent.answers.answers);
+        if (dirty) await write();
+        return;
+      }
       if (a.closed) {
         dirty = false;
         adopt(a);
@@ -228,7 +244,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       stopTimers();
       dirty = false;
       adopt(a);
-      if (!spec || unavailable === 'badExercise') return;
+      if (!spec || unavailable) return;
       saveState = 'saved';
       note = auto ? 'autoSubmitted' : null;
       phase = 'closed';

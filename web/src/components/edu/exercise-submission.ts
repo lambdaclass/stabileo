@@ -90,7 +90,8 @@ export function isSketch(v: unknown): v is Sketch {
   if (!v || typeof v !== 'object') return false;
   const { points, powers, vertices } = v as Sketch;
   return Array.isArray(points) && points.length >= 2
-    && points.every((p) => p && Number.isFinite(p.t) && Number.isFinite(p.value))
+    && points.every((p, i) => p && Number.isFinite(p.t) && Number.isFinite(p.value) && (i === 0 || points[i - 1]!.t < p.t))
+    && points[0]!.t === 0 && points[points.length - 1]!.t === 1
     && Array.isArray(powers) && powers.length === points.length - 1
     && powers.every((p) => SKETCH_POWERS.includes(p))
     && (vertices === undefined || (Array.isArray(vertices) && vertices.every((x) => x === 'start' || x === 'end')));

@@ -109,7 +109,7 @@ it.each(['sketch', 'variant'])('known wrong result: #1927 — review rejects dam
   expect(fromSubmissionCode(toSubmissionCode(sub as Submission)).ok).toBe(false);
 });
 
-it.skip.each([[[2, 3], false], [[0, 0.7, 0.5, 1], false], [[0, 0, 1], false], [[0.1, 1], false], [[0, 0.9], false], [[0, 0.5, 1], true]] as const)(
+it.each([[[2, 3], false], [[0, 0.7, 0.5, 1], false], [[0, 0, 1], false], [[0.1, 1], false], [[0, 0.9], false], [[0, 0.5, 1], true]] as const)(
   'known wrong result: #1927 — file and code validate sketch stations %j', (stations, valid) => {
     const sketch = { points: stations.map(t => ({ t, value: 0 })), powers: stations.slice(1).map(() => 'zero' as const) };
     const work = { ...SUB, answers: [{ ...SUB.answers[0]!, sketch }] };

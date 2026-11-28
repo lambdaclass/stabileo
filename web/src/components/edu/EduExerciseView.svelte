@@ -18,7 +18,7 @@
   } from './diagram-sketch';
   import { modelStore } from '../../lib/store';
   import { sketchTruth } from './sketch-truth';
-  import { formatAnswer, TOLERANCE, withinTolerance, readAnswer, markDegree } from './exercise-marking';
+  import { formatAnswer, TOLERANCE, withinTolerance, readAnswer, markDegree, markNumber } from './exercise-marking';
   import FreeBodyStep from './FreeBodyStep.svelte';
   import { freeBodyKeys, freeBodyLabel, freeBodyTruth, freeBodyUnit, parseFreeBodyKey } from './free-body-step';
 
@@ -462,9 +462,9 @@
 
       const correct = dq.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = dq.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct), dq.unit) : checkTolerance(studentVal, correct, dq.unit);
+      newVerif[i] = markNumber(diagramAnswers[i], correct, !dq.magnitude, dq.unit);
       if (newVerif[i] === 'incorrect') {
-        const hint = generateHint(studentVal, correct, dq.question, '');
+        const hint = generateHint(studentVal, dq.magnitude ? Math.abs(correct) : correct, dq.question, '');
         if (hint) diagramHints.push(hint);
       }
     }
@@ -497,9 +497,9 @@
 
       const correct = ch.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = ch.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct), ch.unit) : checkTolerance(studentVal, correct, ch.unit);
+      newVerif[i] = markNumber(charAnswers[i], correct, !ch.magnitude, ch.unit);
       if (newVerif[i] === 'incorrect') {
-        const hint = generateHint(studentVal, correct, ch.label, '');
+        const hint = generateHint(studentVal, ch.magnitude ? Math.abs(correct) : correct, ch.label, '');
         if (hint) charHints.push(hint);
       }
     }
