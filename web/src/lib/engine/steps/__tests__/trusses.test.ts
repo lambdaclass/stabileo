@@ -601,7 +601,7 @@ describe.each([false, true])('compatibility reaction sketch, inextensible %s', i
 });
 
 describe.each([false, true])('compatibility worksheet presentation, inextensible %s', inextensible => {
-  it.skip.each([
+  it.each([
     [0, '0', '0'],
     [5e-13, '-5 \\cdot 10^{-13}', '5·10⁻¹³'],
     [-1e-12, '10^{-12}', '1·10⁻¹²'],
@@ -625,7 +625,7 @@ describe.each([false, true])('compatibility worksheet presentation, inextensible
   });
 });
 
-it.skip('known wrong result: #2613 — formats the smallest finite worksheet value without rounding it to zero', () => {
+it('known wrong result: #2613 — formats the smallest finite worksheet value without rounding it to zero', () => {
   expect(num(Number.MIN_VALUE)).toBe('4.941 \\cdot 10^{-324}');
   expect(numText(-Number.MIN_VALUE)).toBe('−4.941·10⁻³²⁴');
 });

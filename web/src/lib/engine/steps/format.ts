@@ -8,11 +8,10 @@
 /** A number in KaTeX, with `sig` significant figures (trailing zeros dropped). */
 export function num(v: number, sig = 4): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
-  if (Math.abs(v) < 1e-12) return '0';
+  if (v === 0) return '0';
   const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const ms = trim((v / 10 ** e).toPrecision(sig));
+  if (a >= 1e6 || a < 0.001) {
+    const [ms, e] = scientific(v, sig);
     if (ms === '1') return `10^{${e}}`;
     if (ms === '-1') return `-10^{${e}}`;
     return `${ms} \\cdot 10^{${e}}`;
@@ -23,11 +22,11 @@ export function num(v: number, sig = 4): string {
 /** The same number as plain text (tables, captions). */
 export function numText(v: number, sig = 4): string {
   if (!Number.isFinite(v)) return '—';
-  if (Math.abs(v) < 1e-12) return '0';
+  if (v === 0) return '0';
   const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const m = trim((v / 10 ** e).toPrecision(sig)).replace('-', '−');
+  if (a >= 1e6 || a < 0.001) {
+    const [mantissa, e] = scientific(v, sig);
+    const m = mantissa.replace('-', '−');
     return `${m}·10${superscript(e)}`;
   }
   return trim(roundSig(v, sig)).replace('-', '−');
@@ -63,6 +62,11 @@ export function par(v: number, sig = 4): string {
 /** A signed term to append to a sum: "+ 3.2" or "- 3.2". */
 export function term(v: number, sig = 4): string {
   return v < 0 ? `- ${num(-v, sig)}` : `+ ${num(v, sig)}`;
+}
+
+function scientific(value: number, significantDigits: number): [string, number] {
+  const [mantissa, exponent] = value.toExponential(significantDigits - 1).split('e');
+  return [trim(mantissa), Number(exponent)];
 }
 
 function roundSig(v: number, sig: number): string {

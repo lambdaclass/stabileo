@@ -92,25 +92,25 @@ function k11Terms(cm: Compat): Tex {
  * the member end forces already known (shears, truss members) and the load,
  * plus the unknown N entering along the member axes, add up to zero.
  */
-function axialBlocks(pm: PlaneModel, cm: Compat, snap: (v: number) => number): Block[] {
+function axialBlocks(pm: PlaneModel, cm: Compat): Block[] {
   const out: Block[] = [{ kind: 'p', text: tx(`${P}compat.axialLead`) }, { kind: 'p', text: tx(`${P}compat.axialWhy`), detail: true }];
   const none: Known = new Map();
   for (const row of cm.axialRows) {
     const d = cm.all[row.dof];
     const dir = d.kind === 'ux' ? 'x' : 'z';
     const terms: ETerm[] = [...row.coefs].map(([id, c]) => ({ unk: `n${id}`, sym: nTex(pm, pm.members.get(id)!), coef: c }));
-    if (Math.abs(snap(row.known)) > 0) terms.push({ sym: '', val: row.known, coef: 1 });
+    if (row.known !== 0) terms.push({ sym: '', val: row.known, coef: 1 });
     const eq: Eq = { terms, formula: '' };
     const single = row.coefs.size === 1 ? [...row.coefs][0] : null;
     out.push({
       kind: 'calc', label: tx(`${P}compat.axialEq`, { n: nodeName(pm, d.node), d: dir }),
       formula: `\\textstyle\\sum F_${dir} = \\sum_k F^{(k)}_${dir} - P_{\\mathrm{${nodeName(pm, d.node)}}${dir}} = 0`,
-      subst: `${substTex(eq, none, snap)} = 0`,
-      result: single ? `\\boxed{${nTex(pm, pm.members.get(single[0])!)} = ${num(snap(cm.ends.get(single[0])!.Ni))}\\ ${KN}}` : `${substTex(eq, none, snap)} = 0`,
+      subst: `${substTex(eq, none)} = 0`,
+      result: single ? `\\boxed{${nTex(pm, pm.members.get(single[0])!)} = ${num(cm.ends.get(single[0])!.Ni)}\\ ${KN}}` : `${substTex(eq, none)} = 0`,
     });
   }
   const rigid = pm.memberOrder.filter((id) => cm.rigid.has(id));
-  out.push({ kind: 'calc', label: tx(`${P}compat.axialSolved`), formula: '\\mathbf C^{\\mathsf T}\\,\\mathbf N = -\\mathbf r', result: rigid.map((id) => `\\boxed{${nTex(pm, pm.members.get(id)!)} = ${num(snap(cm.ends.get(id)!.Ni))}\\ ${KN}}`).join(',\\ ') });
+  out.push({ kind: 'calc', label: tx(`${P}compat.axialSolved`), formula: '\\mathbf C^{\\mathsf T}\\,\\mathbf N = -\\mathbf r', result: rigid.map((id) => `\\boxed{${nTex(pm, pm.members.get(id)!)} = ${num(cm.ends.get(id)!.Ni)}\\ ${KN}}`).join(',\\ ') });
   return out;
 }
 
@@ -391,7 +391,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   steps.push({ title: tx(`${P}compat.PTitle`), blocks: Pb });
 
   // 8b. With the frame members rigid, their axial forces come from the joints.
-  if (on) steps.push({ title: tx(`${P}compat.axialTitle`), blocks: axialBlocks(pm, cm, value => value) });
+  if (on) steps.push({ title: tx(`${P}compat.axialTitle`), blocks: axialBlocks(pm, cm) });
 
   // 9. End forces, reactions, equilibrium.
   const eb: Block[] = [{ kind: 'p', text: tx(hasFrame ? `${P}compat.endsLeadFrame` : `${P}compat.endsLeadTruss`) }];
@@ -423,7 +423,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     if (s.ry) sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${at.map((m) => par(m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj)).join(' + ')} - ${par(l.my)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my)}\\ ${KNM}}` });
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }
-  eb.push(reactionTable(pm, comps, known, value => value, moments.size ? moments : undefined));
+  eb.push(reactionTable(pm, comps, known, undefined, moments.size ? moments : undefined));
   const rsk = freeBodySketch(pm, comps, known);
   rsk.couples = [...(rsk.couples ?? []), ...[...moments].filter(([, v]) => v !== 0).map(([node, v]) => { const nd = pm.nodes.get(node)!; return { x: nd.x, z: nd.z, m: v, label: `M_${nd.name} = ${numText(Math.abs(v))} kN·m`, color: 'reaction' as const }; })];
   eb.push({ kind: 'fig', sketch: rsk, caption: tx(`${P}reactionsFig`) });
@@ -452,7 +452,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
 
   // 10. Diagrams.
   const Nmap = new Map(members.map((m) => [m.id, cm.ends.get(m.id)!.Ni]));
-  const diag: Block[] = [memberForceTable(pm, pm.memberOrder, Nmap, value => value), { kind: 'fig', sketch: axialSketch(pm, Nmap, value => value), caption: tx(`${P}axialCaption`) }];
+  const diag: Block[] = [memberForceTable(pm, pm.memberOrder, Nmap), { kind: 'fig', sketch: axialSketch(pm, Nmap), caption: tx(`${P}axialCaption`) }];
   if (hasFrame) {
     const msk = sketchOf(pm);
     msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map((m) => ({ member: m.id, values: Array.from({ length: 21 }, (_, k) => [k / 20, momentAlong(pm, m, cm.ends.get(m.id)!, k / 20)] as [number, number]) })) };

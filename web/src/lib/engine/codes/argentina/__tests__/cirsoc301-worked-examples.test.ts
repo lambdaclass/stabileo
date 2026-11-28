@@ -352,7 +352,7 @@ describe('reported steel geometry', () => {
       const result = checkSteelCompression({ ...member, Lz, Kz: 1.25 }, 300);
       const step = result.messages.find(message => message.key === 'c301.e.torsionalLength');
       expect(step?.params).toMatchObject({ source, Lz: value, kz: 1.25 });
-      expect(result.steps).toContain(`  ${source} = ${value} m, kz = 1.25`);
+      expect(result.steps).toContain(`  Longitud torsional: ${source} = ${value} m, kz = 1.25`);
     },
   );
 });

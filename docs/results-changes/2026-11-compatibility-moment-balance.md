@@ -13,3 +13,5 @@ The shared fixed-end action calculation recognized a small ramp as uniform and i
 ## Recovered reactions in the worksheet
 
 In both axial extensibility modes a large axial load could hide a real, smaller support couple in the reaction sketch, table and comparison. The worksheet now displays the recovered values directly. The separate force and moment tolerances apply to equilibrium residuals. Regenerate any copied compatibility worksheet that combines forces and couples of very different magnitudes.
+
+Worksheet tables, point-load arrows and couple symbols also retain nonzero values below the former fixed display cutoffs. The plain-text and mathematical labels use scientific notation for small magnitudes.
