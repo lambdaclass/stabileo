@@ -389,13 +389,18 @@ async function holdEducationSolver(page: Page) {
 
 test('@smoke known wrong result: #1927 — leaving an ordinary library draw protects the new canvas', async ({ page }) => {
   const release = await holdEducationSolver(page);
-  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
-  await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(spec => {
+    localStorage.setItem('stabileo-edu-in-basic', '1');
+    localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec]));
+  }, EXERCISE.exercise);
+  await page.goto('/app/basic?e2e=1', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('rb-cmd-edu').click();
   await page.locator('.exercise-card-wrap .exercise-card').click();
-  await page.locator('.mode-toggle button').first().click();
+  await page.getByTestId('rb-cmd-load').click();
   await expect(page.locator('.edu-panel')).toHaveCount(0);
+  await page.evaluate(() => window.__stabileoActions.loadExample('two-story-frame'));
   const before = await page.evaluate(() => window.__stabileo.nodeIds());
-  expect(before).toEqual([]);
+  expect(before.length).toBeGreaterThan(EXERCISE.exercise.model.nodes.length);
   release();
   await page.waitForFunction(() => window.__stabileo?.solverReady?.());
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -438,4 +443,21 @@ test('@smoke known wrong result: #1927 — a failed Other data draw identifies t
   await draw('edu-other-data', seedFor(3));
   await expect(page.locator('.edu-exercise-container').getByRole('alert')).toContainText('5');
   await expect(page.locator('.edu-exercise-name')).toContainText('Span 5 m');
+});
+
+test('@smoke known wrong result: #1927 — practice checks the entered sign for both magnitude questions', async ({ page }) => {
+  const diagram = { question: 'Peak moment magnitude', unit: 'kN·m', answer: { kind: 'maxAbs', force: 'moment' } };
+  const envelope = { ...EXERCISE, exercise: { ...EXERCISE.exercise, diagramQuestions: [diagram] } };
+  await bootEducation(page, EDU_URL + '#edu-ex=' + Buffer.from(JSON.stringify(envelope)).toString('base64'));
+  const magnitude = Math.abs(EXERCISE.exercise.model.nodalLoads[0]!.fy * EXERCISE.exercise.model.nodes[1]![0]);
+  for (const step of ['diagrams', 'values']) {
+    await page.getByTestId('edu-step-' + step).click();
+    const section = page.locator('.step-section');
+    const input = section.locator('.char-input input').first();
+    for (const sign of [-1, 1]) {
+      await input.fill(String(sign * magnitude));
+      await section.locator('.verify-btn').last().click();
+      await expect(input).toHaveClass(sign < 0 ? /verif-incorrect/ : /verif-correct/);
+    }
+  }
 });

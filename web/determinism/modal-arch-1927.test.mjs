@@ -6,7 +6,7 @@ import * as engine from '../src/lib/wasm/dedaliano_engine.js';
 engine.initSync({ module: readFileSync(new URL('../src/lib/wasm/dedaliano_engine_bg.wasm', import.meta.url)) });
 
 for (const entry of ['solve_modal_3d', 'certify_modal_3d']) {
-  test.skip(`known wrong result: #1927 — ${entry} reports both straight members attached to the arch`, () => {
+  test(`known wrong result: #1927 — ${entry} reports both straight members attached to the arch`, () => {
     const input = JSON.parse(readFileSync(new URL('../../engine/tests/fixtures/modal-arch-370.json', import.meta.url), 'utf8'));
     const model = input.solver;
     const member = model.elements[1];
