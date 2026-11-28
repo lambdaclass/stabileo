@@ -316,3 +316,21 @@ it('known wrong result: #1927 — one requested subdivision still resolves the m
     expect(r.collapseFactor).toBeCloseTo(8 * MP / (10 * 6 ** 2), 9);
   }
 });
+
+it.skip.each(['guidedX', 'guidedZ'])('known wrong result: #758 — both ends at a %s joint form independently', support => {
+  const input = model([[1, 0, 0], [2, 4, 0], [3, 8, 0]], [[1, 1, 2], [2, 2, 3]],
+    [[1, 'pinned'], [2, support], [3, 'rollerX']], [q(1, -1), q(2, -1)]);
+  const atJoint = run(input).hinges.filter(h => h.kind === 'bending' &&
+    ((h.elementId === 1 && h.position === 1) || (h.elementId === 2 && h.position === 0)));
+  expect(atJoint.map(h => h.elementId).sort()).toEqual([1, 2]);
+});
+
+it.skip('known wrong result: #758 — splitting a uniform load at its peak retains one midspan hinge', () => {
+  const half = (a: number, b: number): SolverLoad => ({ type: 'distributed', data: { elementId: 1, qI: -10, qJ: -10, a, b } });
+  for (const loads of [[half(0, 3), half(3, 6)], [q(1, -10)]]) {
+    const r = run(model([[1, 0, 0], [2, 6, 0]], [[1, 1, 2]], [[1, 'pinned'], [2, 'rollerX']], loads));
+    expect(r.hinges).toHaveLength(1);
+    expect(r.hinges[0]!.x).toBeCloseTo(3, 9);
+    expect(r.collapseFactor).toBeCloseTo(8 * MP / (10 * 6 ** 2), 9);
+  }
+});

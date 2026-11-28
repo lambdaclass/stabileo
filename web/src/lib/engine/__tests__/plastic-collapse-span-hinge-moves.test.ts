@@ -138,3 +138,27 @@ describe('#758 — history evidence', () => {
     } finally { limit.mockRestore(); }
   });
 });
+
+it.skip('known wrong result: #758 — a singular trial split retains the independently certified limit', async () => {
+  historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
+  await modelStore.loadExample('portal-frame');
+  const minimum = peaks.interiorMinimum;
+  const solve = wasm.solve;
+  let trial = false, failed = 0;
+  const search = vi.spyOn(peaks, 'interiorMinimum').mockImplementation((...args) => {
+    const result = minimum(...args);
+    if (result && result.value < 0) trial = true;
+    return result;
+  });
+  const elastic = vi.spyOn(wasm, 'solve').mockImplementation((input, session) => {
+    if (trial) { failed++; throw new Error('singular stiffness'); }
+    return solve(input, session);
+  });
+  try {
+    const result = runPlasticCollapse()!.result;
+    expect(failed).toBeGreaterThan(0);
+    expect(result.historyUnavailable).toBe(true);
+    expect(result.steps).toEqual([]);
+    expect(result.collapseFactor).toBeCloseTo(1925 / 27, 9);
+  } finally { search.mockRestore(); elastic.mockRestore(); }
+});
