@@ -26,9 +26,10 @@
   const ended = $derived(!!p && (p.phase === 'done' || p.phase === 'failed'));
   const canDiagnose = $derived(uiStore.analysisMode === 'pro');
   const compact = $derived(fullScreenWorkspace.open);
+  const compactLine = $derived(compact && !(p?.phase === 'failed' || (ended && p && p.warnings > 0)));
   const mesh = $derived(meshProgress.now);
   const meshShare = $derived(mesh && mesh.total > 0 ? (mesh.phase === 'planning' ? 0 : 0.5) + 0.5 * Math.min(1, mesh.done / mesh.total) : 0);
-  function diagnose() { uiStore.proActiveTab = 'diagnostics'; solveProgress.dismiss(); }
+  function diagnose() { fullScreenWorkspace.closeAll(); uiStore.proActiveTab = 'diagnostics'; solveProgress.dismiss(); }
 </script>
 
 {#if p}
@@ -36,11 +37,11 @@
     <div class="spc-head">
       <strong>{t(`solveProgress.phase.${p.phase}`)}</strong>
       <span class="spc-time" aria-hidden="true" data-testid="solve-progress-elapsed">{secs(elapsed)} s</span>
-      {#if compact && ended}
+      {#if compactLine && ended}
         <button type="button" class="spc-btn spc-primary" onclick={() => solveProgress.dismiss()} data-testid="solve-progress-done">{t('solveProgress.done')}</button>
       {/if}
     </div>
-    {#if compact}
+    {#if compactLine}
       {#if !ended}<progress class:spc-busy={p.total === 0} max={p.total || undefined} value={p.total ? p.done : undefined} aria-label={t(`solveProgress.phase.${p.phase}`)}></progress>{/if}
     {:else if !ended}
       {#if p.phase === 'mesh' && mesh}

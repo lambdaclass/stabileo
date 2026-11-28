@@ -37,7 +37,7 @@ describe('the solve card', () => {
     expect(text(meshing)).toContain('Meshing: 54 of 63 plates');
   });
 
-  it('shrinks to one line while a full-screen workspace is open, and can still be closed', () => {
+  it('keeps its warning accessible inside and outside a full-screen workspace', () => {
     const leave = fullScreenWorkspace.enter();
     try {
       solveProgress.begin(0);
@@ -45,7 +45,7 @@ describe('the solve card', () => {
       const html = render(SolveProgressCard).body;
       expect(html).toContain('data-compact="true"');
       expect(html).toContain('data-testid="solve-progress-done"');
-      expect(html).not.toContain('data-testid="solve-progress-warnings"');
+      expect(html).toContain('data-testid="solve-progress-warnings"');
     } finally {
       leave();
     }
@@ -54,11 +54,11 @@ describe('the solve card', () => {
   });
 });
 
-it.skip.each([
+it.each([
   { ok: true as const, warnings: 0 },
   { ok: true as const, warnings: 12 },
   { ok: false as const, warnings: 0, error: 'Refused example' },
-])('known wrong result: #2670 full-screen outcome $ok with $warnings warnings', outcome => {
+])('full-screen outcome $ok with $warnings warnings', outcome => {
   const previous = uiStore.analysisMode;
   const leave = fullScreenWorkspace.enter();
   try {

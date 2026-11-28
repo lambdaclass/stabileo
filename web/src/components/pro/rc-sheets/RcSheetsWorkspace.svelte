@@ -132,7 +132,7 @@
     await tick();
     document.querySelector(`[data-testid="rc-row"][data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start' });
   }
-  $effect(() => fullScreenWorkspace.enter());
+  $effect(() => fullScreenWorkspace.enter(onclose));
 
   let head = $state<HTMLElement | null>(null);
   const FIT_STEPS = 3;

@@ -152,7 +152,7 @@ test('uncertified results open the checks without a user action', async () => {
   }
 });
 
-test.skip('known wrong result: #2670 opening diagnostics from a failed solve leaves full-screen sheets', async () => {
+test('opening diagnostics from a failed solve leaves full-screen sheets', async () => {
   const failed = `
     import { mount } from 'svelte';
     import Card from '/src/components/SolveProgressCard.svelte';
