@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { gravityLayout, type GravityModel } from '../plan-gravity';
+import { mesh } from './snow-surface-round2-fixture';
 import { snowSlopes } from '../snow-loads';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../load-plan';
 import { otherRefusals, planInput } from '../../../codes/__tests__/family-plan-helpers';
@@ -47,8 +48,8 @@ describe('the slope of a roof panel', () => {
 });
 
 describe('the snow codes read the panel at the roof slope', () => {
-  const run = (family: LoadFamilyChoice, codeInputs: LoadPlanInput['codeInputs'], slippery: boolean) => buildLoadPlan(planInput(family, {
-    model: shed(), tributaryWidth: 1, gravity: { mode: 'panels' }, codeInputs,
+  const run = (family: LoadFamilyChoice, codeInputs: LoadPlanInput['codeInputs'], slippery: boolean, model: LoadModelData = shed()) => buildLoadPlan(planInput(family, {
+    model, tributaryWidth: 1, gravity: { mode: 'panels' }, codeInputs,
     snow: { enabled: true, pg: 1, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'mono', slippery, partial: false } as LoadPlanInput['snow'],
   }));
   /** The balanced snow per m² of plan on the eaves' roof pieces: every piece loaded, and at one intensity. */
@@ -64,6 +65,19 @@ describe('the snow codes read the panel at the roof slope', () => {
     for (const r of ratios) expect(r).toBeCloseTo(ratios[0]!, 9);
     return ratios[0]!;
   };
+  it.skip.each([
+    ['us', { 'asce7-22-snow': { pg: 1 } }],
+    ['eurocode', { 'en1991-1-3': { sk: 1, roof: 'monopitch' } }],
+    ['uk', { 'en1991-1-3-uk': { sk: 1, roof: 'monopitch' } }],
+    ['turkey', { 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } }],
+  ] as const)('known wrong result: #2670 %s refuses a partial pitched surface over a snow panel', (family, inputs) => {
+    const model = mesh([[[1, 0, 3], [2, 0, 3], [2, 1, 3], [1, 1, 3]], [[0, 0.25, 4], [10, 0.25, 5]]]);
+    const result = run(family, inputs, false, model);
+    expect(result.blockedKeys).toContainEqual({ key: 'snow.refused.roofPlane' });
+    expect(result.outcome).toBe('BLOCKED');
+    expect(result.cases.filter(c => c.type === 'S')).toEqual([]);
+  });
+
   it('CIRSOC 104: Cs of a slippery roof at the roof slope', () => {
     const slippery = run('cirsoc', {}, true), rough = run('cirsoc', {}, false);
     expect(otherRefusals(slippery)).toEqual([]);
