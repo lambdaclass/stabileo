@@ -17,3 +17,28 @@ it.each(OFFERED_LOCALES)('known wrong result: #1928 the published reinforcement 
     expect(message).not.toMatch(/\{\w+\}/);
   }
 });
+
+it.skip.each(OFFERED_LOCALES)('known wrong result: #2670 retains every required result parameter in %s', async locale => {
+  await ensureLocale(locale);
+  const required = {
+    'project.adoptedReinforcementIgnored': [],
+    'wall.tensionRequiresBarLayout': [],
+    'wall.boundaryBarCount': [],
+    'wall.tensionAtOpenings': [],
+    'wall.tensionShearEdition': ['edition'],
+    'detailing.cutoff.unverified': ['element', 'x'],
+    'detailing.schedule.spliceNote': ['mark', 'length', 'stock'],
+  };
+  for (const [key, names] of Object.entries(required)) {
+    const template = tAt(key, locale);
+    expect.soft(template, key).not.toBe(key);
+    expect.soft(template, key).toBeTruthy();
+    const params = Object.fromEntries(names.map(name => [name, name + '-token']));
+    const rendered = teAt({ key, params }, locale);
+    for (const name of names) {
+      expect(template, key).toContain('{' + name + '}');
+      expect(rendered, key).toContain(params[name]);
+    }
+    expect(rendered).not.toMatch(/\{\w+\}/);
+  }
+});
