@@ -48,11 +48,11 @@ export function correlationFactor(hd: number): number {
   return hd >= 5 ? 1 : lerp(hd, 1, 5, 0.85, 1);
 }
 
-export function windwardReferenceHeight(z: number, h: number, b: number): number {
+export function windwardReferenceHeight(z: number, h: number, b: number, stripTop = z): number {
   if (h <= b) return h;
   if (z <= b) return b;
   if (h <= 2 * b || z >= h - b) return h;
-  return z;
+  return stripTop;
 }
 
 export const altitudeFactor = (altitudeM: number) => 1 + 0.001 * Math.max(altitudeM, 0);
@@ -116,19 +116,20 @@ export function planEcWind(family: EcFamily, input: LoadPlanInput, levels: Level
     const hd = h / d;
     const cpe = wallCoefficients(hd), f = correlationFactor(hd);
     derivation.push(msg('loads.ec.wind.cpe', { dir: axis.toUpperCase(), hd: round(hd, 3), d: round(d, 2), b: round(b, 2), cpeD: round(cpe.D, 3), cpeE: round(cpe.E, 3), f: round(f, 3) }));
-    const qe = (z: number) => peakPressure(windwardReferenceHeight(z, h, b), site);
-    const bandNet = (z0: number, z1: number) => {
-      const n = 8, step = (z1 - z0) / n;
-      let s = qe(z0) + qe(z1);
-      for (let k = 1; k < n; k++) s += (k % 2 ? 4 : 2) * qe(z0 + k * step);
-      const mean = z1 > z0 ? s * step / 3 / (z1 - z0) : qe(z0);
-      return cscd * f * (cpe.D * mean - cpe.E * qh);
-    };
-    const windLevels: WindLevel[] = elevated.map((lv, i) => {
-      const below = i === 0 ? base : elevated[i - 1]!.elevation;
-      const above = i === elevated.length - 1 ? lv.elevation : elevated[i + 1]!.elevation;
+    const breaks = h > 2 * b ? [b, h - b] : h > b ? [b] : [];
+    const receiving = inRegion.filter(l => l.elevation === base || l.elevation > base + 1e-6);
+    const windLevels: WindLevel[] = receiving.map((lv, i) => {
+      const below = receiving[i - 1]?.elevation ?? base;
+      const above = receiving[i + 1]?.elevation ?? lv.elevation;
       const z0 = (below + lv.elevation) / 2 - base, z1 = (lv.elevation + above) / 2 - base;
-      const net = bandNet(z0, z1);
+      let from = z0;
+      let windward = 0;
+      for (const to of [...breaks.filter(z => z > z0 && z < z1), z1]) {
+        const reference = windwardReferenceHeight((from + to) / 2, h, b, to);
+        windward += (to - from) * peakPressure(reference, site);
+        from = to;
+      }
+      const net = cscd * f * (cpe.D * windward / (z1 - z0) - cpe.E * qh);
       const force = net * b * (z1 - z0);
       derivation.push(msg('loadPlan.derivation.windLevel', { dir: axis.toUpperCase(), level: round(lv.elevation, 2), z0: round(z0, 2), z1: round(z1, 2), net: round(net, 3), force: round(force, 1) }));
       return { elevation: lv.elevation, nodeIds: lv.nodeIds, force, pressureForce: force };

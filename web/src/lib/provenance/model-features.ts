@@ -75,7 +75,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'ecEmpiricalPeriodHeight',
+  'ecEmpiricalPeriodHeight', 'ecFacadeWind',
   'turkishBasisRain', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
@@ -984,6 +984,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (cases.some(c => needsManualOccupancyReview(loadsCode, c.type, c.reduction))) f.add('manualOccupancyReduction');
   if (needsOccupancyReview(loadBasis)) f.add('possibleOccupancySubstitution');
   const loadNoteKeys = new Set(Array.isArray(loadBasis?.derivation) ? loadBasis.derivation.map(n => n?.key) : []);
+  if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
   if (loadNoteKeys.has('loads.ec.seismic.period')) {
     const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels : [];
     const elevations = levels.map(l => l?.elevation).filter((z): z is number => typeof z === 'number' && Number.isFinite(z));

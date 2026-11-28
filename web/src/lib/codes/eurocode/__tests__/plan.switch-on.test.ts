@@ -60,13 +60,25 @@ it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s
   }
 });
 
-describe.skip('known wrong result: #2670 EN 1991-1-4 façade strips', () => {
+describe('EN 1991-1-4 façade strips', () => {
   const geometries = [
     { storeys: 1, bay: 4, spacing: 4, forces: [4.783882104962, 4.783882104962] },
     { storeys: 3, bay: 6, spacing: 3, forces: [6.517641991821, 13.035283983641, 13.701263955325, 7.183621963505] },
     { storeys: 3, bay: 6, spacing: 4, forces: [9.527754097332, 19.055508194664, 22.223635477040, 11.111817738520] },
     { storeys: 6, bay: 6, spacing: 3, forces: [8.356313354580, 16.712626709159, 17.097562194015, 18.692526425185, 19.971598262538, 20.754075954341, 10.377037977170] },
   ];
+
+  it('keeps the upper half-band on the selected nodes when the foundation is outside the region', () => {
+    const model = frame(1, 4, 4);
+    const region = [5, 6, 7, 8];
+    const p = buildLoadPlan(input('eurocode', { model, wind: { ...cirsocWind, enabled: true, region },
+      codeInputs: { 'en1991-1-4': { vb0: 26, terrain: 'III' } },
+    }));
+    const index = p.cases.findIndex(c => c.type === 'W' && c.nameParams?.dir === '+X');
+    const loads = p.nodal.filter(n => n.caseType === 'W' && n.caseIndex === index);
+    expect(loads.map(n => n.nodeId).sort()).toEqual(region);
+    expect(loads.reduce((sum, n) => sum + n.fx, 0)).toBeCloseTo(4.783882104962, 9);
+  });
 
   for (const family of ['eurocode', 'uk'] as const) {
     it.each(geometries)(`${family} gives each level its signed strip forces for $storeys storeys at $spacing m`, ({ storeys, bay, spacing, forces }) => {
@@ -189,8 +201,8 @@ describe('Eurocode stack end to end', () => {
   it('the wind on each level is the net D − E pressure times the front, cs·cd = 1', () => {
     const w = p.cases.findIndex((c) => c.type === 'W');
     const total = p.nodal.filter((n) => n.caseType === 'W' && n.caseIndex === w).reduce((s, n) => s + n.fx, 0);
-    expect(total).toBeGreaterThan(0);
-    expect(p.factors.windQh!.value).toBeGreaterThan(0);
+    expect(total).toBeCloseTo(6.517641991821 + 13.035283983641 + 13.701263955325 + 7.183621963505, 9);
+    expect(p.factors.windQh!.value).toBeCloseTo(693.4102614727715, 9);
   });
 
   it('writes 6.10a, 6.10b, 6.12b and the service sets, each saying it is EN 1990', () => {
@@ -276,7 +288,7 @@ describe('EN 1991-1-1 §3.3.2(2)P: ψ or αn, not both', () => {
   }));
   const lOf = (p: ReturnType<typeof buildLoadPlan>, want: (c: (typeof p.combinations)[number]) => boolean) =>
     p.combinations.filter(want).map((c) => c.terms.find((t) => t.symbol === 'L')?.factor);
-  it.skip('known wrong result: #2670 every wind-leading reduction scenario has a live-load companion', () => {
+  it('every wind-leading reduction scenario has a live-load companion', () => {
     for (const p of [run(true), run(true, 'interiorBeam'), run(false)]) {
       expect(lOf(p, c => c.id.startsWith('6.10b-W')).some(f => f !== undefined)).toBe(true);
     }
