@@ -363,7 +363,7 @@ mount(Seismic, {target: document.body, props: {value: {s1: 0.5999996}, onchange:
   });
 });
 
-test('the load family selector retains the active family when a saved role refuses a switch', { skip: 'known wrong result: #2670' }, async () => {
+test('the load family selector retains the active family when a saved role refuses a switch', async () => {
   const { withComponent } = await import('../component-browser-fixture.mjs');
   const entry = `
 import { mount } from 'svelte';
