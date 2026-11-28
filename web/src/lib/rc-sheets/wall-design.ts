@@ -50,6 +50,19 @@ export interface WallReinforcementRatios {
   note: string;
 }
 
+export function wallBaseEdges<P extends { x: number; y: number; z?: number }>(
+  points: readonly P[], elevation: number, tolerance: number, along: (point: P) => number,
+) {
+  return points.flatMap((start, i) => {
+    const end = points[(i + 1) % points.length]!;
+    if (Math.abs((start.z ?? 0) - elevation) >= tolerance || Math.abs((end.z ?? 0) - elevation) >= tolerance) return [];
+    const a = along(start), b = along(end);
+    const width = Math.abs(b - a);
+    if (width === 0) return [];
+    return [{ start, end, width, u: (a + b) / 2, x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }];
+  });
+}
+
 /** P, M and V at a wall's base from its bottom strips; `sigma` is negative in compression and `pu` comes out positive. A strip read `dz` above the base carries its shear's moment down to it, M = Σ f·e + Σ V·dz. */
 export function wallBaseResultants(
   strips: ReadonlyArray<{ u: number; width: number; thickness: number; sigma: number; tau: number; dz?: number }>, centre: number,

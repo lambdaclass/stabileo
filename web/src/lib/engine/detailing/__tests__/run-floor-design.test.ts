@@ -219,7 +219,7 @@ describe('runFloorDesign — what it refuses to invent', () => {
     expect(supplied.walls[0].axialFlexure.mu).toBeGreaterThan(0);
   });
 
-  it.skip.each([4, 2, 3])('known wrong result: #2670 integrates the three-metre base with a %s m head', (head) => {
+  it.each([4, 2, 3])('integrates the three-metre base with a %s m head', (head) => {
     const nodes = new Map<number, FloorNode>([
       [1, { x: 0, y: 0, z: 0 }], [2, { x: 3, y: 0, z: 0 }],
       [3, { x: head, y: 0, z: 3 }], [4, { x: 0, y: 0, z: 3 }],

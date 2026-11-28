@@ -44,7 +44,7 @@ import type { Maturity } from '../../codes/maturity';
 import { msg, type EngineMessage } from '../../codes/message';
 import { designSlabPanel, type SlabDesignResult } from './slab-design';
 import { designWall, type WallDesignResult } from './wall-design';
-import { wallBaseResultants } from '../../rc-sheets/wall-design';
+import { wallBaseEdges, wallBaseResultants } from '../../rc-sheets/wall-design';
 import {
   familyHash, familyRecordId,
   FAMILY_RECORD_SCHEMA_VERSION, recordStatusFor,
@@ -591,7 +591,9 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
     const zs = all.map((p) => p.z ?? 0);
     const baseZ = Math.min(...zs);
     const height = Math.max(...zs) - baseZ;
-    const base = all.filter((p) => Math.abs((p.z ?? 0) - baseZ) < 1e-6);
+    const bottom = group.flatMap(piece =>
+      wallBaseEdges(piece.pts, baseZ, 1e-6, u).map(edge => ({ ...piece, edge })));
+    const base = bottom.flatMap(({ edge }) => [edge.start, edge.end]);
     let start = base[0], end = base[0];
     for (const p of base) {
       if (start === undefined || u(p) < u(start)) start = p;
@@ -608,14 +610,11 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
     }
     const thickness = Math.min(...group.map((g) => g.shell.thickness));
     const centre = (u(start) + u(end)) / 2;
-    const bottom = group.filter((g) => Math.abs(Math.min(...g.pts.map((p) => p.z ?? 0)) - baseZ) < 1e-6);
-
     const supplied = input.wallDemands?.get(first.shell.id);
-    const { pu, mu, vu } = wallBaseResultants(bottom.map((g) => {
-      const us = g.pts.map(u);
-      return { u: us.reduce((s, x) => s + x, 0) / us.length, width: Math.max(...us) - Math.min(...us), thickness: g.shell.thickness, sigma: g.stress.sigmaYy, tau: g.stress.tauXy };
-    }), centre);
-    const resolvedMoment = bottom.length > 1;
+    const { pu, mu, vu } = wallBaseResultants(bottom.map(({ shell, stress, edge }) => ({
+      u: edge.u, width: edge.width, thickness: shell.thickness, sigma: stress.sigmaYy, tau: stress.tauXy,
+    })), centre);
+    const resolvedMoment = new Set(bottom.map(piece => piece.shell.id)).size > 1;
     const demands = supplied ?? { pu, muInPlane: Math.abs(mu), vuInPlane: Math.abs(vu) };
     if (!supplied && !resolvedMoment) {
       unsupported.push({

@@ -56,7 +56,7 @@ describe('a beam over a wall', () => {
 });
 
 describe('wall sheet cut at the base', () => {
-  it.skip.each([4, 2, 3])('known wrong result: #2670 integrates a three-metre base with a %s m head', (head) => {
+  it.each([4, 2, 3])('integrates a three-metre base with a %s m head', (head) => {
     const points = [[0, 0], [3, 0], [head, 3], [0, 3]];
     const nodes = new Map(points.map(([x, z], i) => [i + 1, { id: i + 1, x: x!, y: 0, z: z! }]));
     for (const cells of [[[1, 2, 3, 4]], [[1, 2, 3], [3, 4, 1]]]) {

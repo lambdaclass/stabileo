@@ -4,7 +4,7 @@ import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel }
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { wallBaseResultants } from './wall-design';
+import { wallBaseEdges, wallBaseResultants } from './wall-design';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
 import type { ColumnCase, ColumnDemand, ColumnSway } from './column-row';
@@ -856,15 +856,19 @@ export function wallDemands(m: DemandInput): WallDemand[] {
     for (let k = 0; k < cuts.length - 1; k++) {
       const lo = cuts[k]!, hi = cuts[k + 1]!;
       const inside = geo.filter((x) => { const zc = x.pts.reduce((s, p) => s + zOf(p), 0) / x.pts.length; return zc > lo && zc < hi; });
-      const base = inside.filter((x) => Math.abs(Math.min(...x.pts.map(zOf)) - lo) < 1e-3);
+      const base = inside.flatMap(piece => {
+        const edges = wallBaseEdges(piece.pts, lo, 1e-3, uOf);
+        return edges.length ? [{ ...piece, edges }] : [];
+      });
       if (!base.length) continue;
-      const us = base.flatMap((x) => x.pts.map(uOf));
+      const cutPoints = base.flatMap(piece => piece.edges.flatMap(edge => [edge.start, edge.end]));
+      const us = cutPoints.map(uOf);
       const length = Math.max(...us) - Math.min(...us);
       const centre = (Math.max(...us) + Math.min(...us)) / 2;
       const thickness = Math.min(...inside.map((x) => x.t).filter((t) => t > 0));
       if (!(length > 0) || !(thickness > 0)) continue;
       const keys = new Set(inside.map((x) => x.key));
-      const baseNodes = [...new Set(base.flatMap((x) => nodesOf(x.kind, x.id)))].filter((nd) => Math.abs(zOf(m.nodes.get(nd)) - lo) < 1e-3);
+      const baseNodes = [...new Set(cutPoints.map(p => p.id))];
       const held = baseNodes.filter((nd) => m.supportNodes.has(nd) || framed.has(nd) || (shellsAt.get(nd) ?? []).some((x) => x.minZ < lo - 1e-3 || (!own.has(x.key) && x.flat)));
       const baseBy = new Map(base.map((x) => [x.key, x]));
       const combos: WallComboForces[] = [];
@@ -882,15 +886,21 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           muH = Math.max(muH, Math.abs(tensorAlong(row.global.moment, u, u)));
           const b = baseBy.get(key);
           if (!b) continue;
-          const bu = b.pts.map(uOf);
-          const width = Math.max(...bu) - Math.min(...bu);
           const dz = b.pts.reduce((s, p) => s + zOf(p), 0) / b.pts.length - lo;
-          strips.push({ u: bu.reduce((s, x) => s + x, 0) / bu.length, width, thickness: row.thickness, sigma: tensorAlong(row.global.stress, v, v), tau: tensorAlong(row.global.stress, u, v), dz });
-          const A = row.thickness * width, x = b.pts.reduce((s, p) => s + p.x, 0) / b.pts.length, y = b.pts.reduce((s, p) => s + p.y, 0) / b.pts.length;
-          const f = -tensorAlong(row.global.stress, v, v) * A;
-          const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * A, vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * A;
-          g.n += f; g.mx += f * y - vy * dz; g.my += -f * x + vx * dz;
-          g.vx += vx; g.vy += vy;
+          const sigma = tensorAlong(row.global.stress, v, v);
+          const tau = tensorAlong(row.global.stress, u, v);
+          for (const { width, u: midpoint, x, y } of b.edges) {
+            strips.push({ u: midpoint, width, thickness: row.thickness, sigma, tau, dz });
+            const area = row.thickness * width;
+            const f = -sigma * area;
+            const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area;
+            const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area;
+            g.n += f;
+            g.mx += f * y - vy * dz;
+            g.my += -f * x + vx * dz;
+            g.vx += vx;
+            g.vy += vy;
+          }
         }
         if (read.size < keys.size) { missing.push(set.name); continue; }
         const { pu, mu, vu } = wallBaseResultants(strips, centre);
@@ -898,7 +908,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
       }
       out.push({
         key: `wall:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(lo) : g.level,
-        length, height: hi - lo, thickness, baseElements: base.length, plan: basePlan(base.flatMap((x) => x.pts), uOf), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos,
+        length, height: hi - lo, thickness, baseElements: base.length, plan: basePlan(cutPoints, uOf), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos,
         ...(missing.length ? { missing } : {}),
       });
     }
