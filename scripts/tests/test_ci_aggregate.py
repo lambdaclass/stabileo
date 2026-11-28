@@ -33,6 +33,22 @@ class CiAggregate(unittest.TestCase):
                     caps = re.findall(r'--maxWorkers(?:=| +)([^ "\n]+)', result.stdout)
                     self.assertEqual(caps, [workers] if workers else [])
 
+    @unittest.skip('known wrong result: #2670')
+    def test_named_unit_targets_always_exercise_their_own_profiles(self):
+        for target, profiles in [
+            ('test.web.unit', ['production', 'test']),
+            ('test.web.unit.production', ['production']),
+            ('test.web.unit.switch-on', ['test']),
+        ]:
+            for override in ['production', 'test']:
+                with self.subTest(target=target, override=override):
+                    result = subprocess.run(
+                        ['make', '--no-print-directory', '--dry-run', target,
+                         'SHARD=1/8', f'UNIT_PROFILE={override}'],
+                        cwd=ROOT, check=True, capture_output=True, text=True,
+                    )
+                    self.assertEqual(re.findall(r'STABILEO_UNIT_PROFILE=(\w+)', result.stdout), profiles)
+
     def test_ci_vitest_jobs_limit_workers(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         for job in ['web-unit', 'web-unit-switch-on', 'timing-budgets']:
