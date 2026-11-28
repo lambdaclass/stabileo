@@ -495,10 +495,9 @@ test('@smoke known wrong result: #1927 — expired writes preserve the acknowled
   await context.close();
 });
 
-test('@smoke known wrong result: #1927 — verifying a flat axial sketch records the displayed verdict', async ({ browser }) => {
-  const context = await browser.newContext();
-  const spec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
-  const page = await person(context, new Backend(), TEACHER, [spec]);
+const flatSketchSpec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
+
+async function verifyInitialFlatSketch(page: Page) {
   await page.goto('/app/education?e2e=1');
   await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
   await page.getByTestId('edu-practice').click();
@@ -509,6 +508,12 @@ test('@smoke known wrong result: #1927 — verifying a flat axial sketch records
   await page.getByTestId('edu-step-diagrams').click();
   await expect(page.locator('.sketch-verdict .sv-ok')).toHaveCount(2);
   await expect(page.locator('.sketch-verdict')).toContainText('✓');
+}
+
+test('@smoke known wrong result: #1927 — verifying a flat axial sketch records the displayed verdict', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
+  await verifyInitialFlatSketch(page);
   await page.getByTestId('edu-step-handin').click();
   await page.locator('.handin-name input').fill('Flat sketch');
   await page.getByTestId('edu-handin-code').click();
@@ -517,6 +522,26 @@ test('@smoke known wrong result: #1927 — verifying a flat axial sketch records
   expect(data.answers.find((answer: { key: string }) => answer.key.startsWith('sk:'))).toMatchObject({
     outcome: 'correct', sketch: { points: expect.any(Array) },
   });
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — editing a verified sketch invalidates the exported grade', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
+  await verifyInitialFlatSketch(page);
+  await page.getByRole('button', { name: 'cte', exact: true }).click();
+  await page.getByTestId('edu-step-handin').click();
+  await page.locator('.handin-name input').fill('Changed sketch');
+  await page.getByTestId('edu-handin-code').click();
+  const encoded = await page.locator('.handin-code').inputValue();
+  const data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
+  expect(data.answers.find((row: { key: string }) => row.key === 'sk:0')).toMatchObject({
+    outcome: 'pending', sketch: { powers: ['constant'] },
+  });
+  await page.getByTestId('edu-step-diagrams').click();
+  await expect(page.locator('.sketch-verdict')).toHaveCount(0);
+  await page.locator('.verify-btn').filter({ hasText: /sketch|drawing/i }).last().click();
+  await expect(page.locator('.sketch-verdict .sv-bad')).toHaveCount(1);
   await context.close();
 });
 
