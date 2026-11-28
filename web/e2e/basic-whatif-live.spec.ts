@@ -177,7 +177,7 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
   };
   const moment = async () => {
     const label = await probe();
-    expect(label).toMatch(/^M = [\d.,]+ kN/);
+    expect(label).toMatch(/^M = [\d.,]+ kN·m\b/);
     return Number(label!.split(' ')[2]!.replace(',', '.'));
   };
   expect(await moment()).toBe(45);

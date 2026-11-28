@@ -82,13 +82,17 @@ class Backend {
     };
   }
 
-  async handle(route: Route): Promise<void> {
+  async handle(route: Route, beforeDelivery?: () => Promise<void>): Promise<void> {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname.replace(/^\/api\/v1/, '');
     const method = req.method();
     const body = req.postData() ? JSON.parse(req.postData()!) : {};
-    const json = (status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+    const json = async (status: number, data: unknown) => {
+      const body = JSON.stringify(data);
+      await beforeDelivery?.();
+      return route.fulfill({ status, contentType: 'application/json', body });
+    };
     const nowIso = new Date().toISOString();
 
     if (path === '/auth/config') {
@@ -469,6 +473,7 @@ test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual 
   await student.goto('/app/exam/' + code + '?e2e=1');
   await student.getByTestId('exam-start').click();
   await student.getByTestId('exam-start-confirm').click();
+  await expect(student.getByRole('alert')).toContainText(/exercise/i);
   await expect(student.getByTestId('exam-submit')).toBeDisabled();
   await context.close();
 });
@@ -577,8 +582,7 @@ for (const mutation of ['Edit', 'Delete']) {
     const handle = backend.handle.bind(backend);
     backend.handle = async route => {
       if (!intercepted && route.request().method() === 'GET' && new URL(route.request().url()).pathname.endsWith('/assignments')) {
-        intercepted = true;
-        await pending;
+        return handle(route, () => { intercepted = true; return pending; });
       }
       await handle(route);
     };
@@ -595,8 +599,43 @@ for (const mutation of ['Edit', 'Delete']) {
         await teacher.getByTestId('assign-save').click();
       } else await teacher.getByTestId('assignment-delete-confirm').click();
       await completed;
+      const delivered = teacher.waitForResponse(r => new URL(r.url()).pathname.endsWith('/assignments') && r.request().method() === 'GET');
       release();
+      await (await delivered).finished();
       await expect(teacher.getByTestId('assignment-row').filter({ hasText: 'Newly assigned' })).toBeVisible();
+      await expect(old).toHaveCount(0);
+      if (mutation === 'Edit') await expect(teacher.getByTestId('assignment-row').filter({ hasText: 'Renamed' })).toBeVisible();
     } finally { release(); await context.close(); }
   });
 }
+
+test.skip('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
+  await verifyInitialFlatSketch(page);
+  const field = page.locator('input.ds-val').first();
+  await field.fill('3');
+  await field.fill('');
+  await field.blur();
+  await expect(field).toHaveValue('3');
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — a teacher refreshes empty attempts and both assignment counts', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const context = await browser.newContext();
+  const teacher = await person(context, backend, TEACHER, []);
+  await teacher.goto('/app/education?e2e=1');
+  const row = teacher.getByTestId('assignment-row').filter({ hasText: SPEC.title });
+  await row.getByTestId('assignment-attempts').click();
+  const attempts = row.getByTestId('attempts-table');
+  const refresh = attempts.getByRole('button', { name: 'Refresh', exact: true });
+  await expect(refresh).toBeVisible();
+  const now = new Date().toISOString();
+  backend.attempts.set('new-attempt', { id: 'new-attempt', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
+    seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: {} });
+  await refresh.click();
+  await expect(attempts.getByTestId('attempt-row')).toHaveCount(1);
+  await expect(row.getByTestId('assignment-counts')).toContainText(/1.*1/);
+  await context.close();
+});

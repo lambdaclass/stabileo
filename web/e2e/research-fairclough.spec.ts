@@ -63,6 +63,8 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
         const hooks = (window as unknown as {__stabileo?: {hasAnalysisResults(): boolean; nodeCount():number}}).__stabileo;
         return hooks?.hasAnalysisResults() ? hooks.nodeCount() : 0;
       }), {timeout:60000}).toBe(129); // slow-ok: The editor initializes WASM and solves the imported 129-node gridshell before drawing results.
+      await page.getByTestId('rb-cmd-axial').click();
+      await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
       const reaction = await page.evaluate(() => (window as unknown as {__stabileo:{verticalReaction3D():number}}).__stabileo.verticalReaction3D());
       expect(Math.abs(reaction-result.engine.vertical_reaction)/Math.abs(result.engine.vertical_reaction)).toBeLessThan(1e-8);
     });

@@ -59,6 +59,7 @@ test.describe('explained step by step', () => {
           if (await page.getByTestId('steps-next').isDisabled()) break;
           await page.getByTestId('steps-next').click();
         }
+        await expect(page.getByTestId('steps-tab').last()).toHaveClass(/\bon\b/);
         await expect(page.getByTestId('steps-next')).toBeDisabled();
         await expect(doc.locator('.sb-compare')).toBeVisible();
         await page.getByTestId('steps-back').click();
