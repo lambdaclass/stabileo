@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { recheckStore, createRecheckStore } from '../recheck.svelte';
 import { RESULTS_VERSION } from '../../provenance/registry';
@@ -88,10 +87,10 @@ describe('recheckStore', () => {
       ];
       const sharedIds = [...common, ...lastPair, retained];
       const separateIds = [...common, retained, ...lastPair];
-      const landing = history === 'checkout' && execFileSync('git', ['log', '--first-parent', '--diff-merges=first-parent',
-        '--no-patch', '--diff-filter=A', '-1', '--format=%H', 'HEAD', '--', ':(top)web/src/lib/provenance/result-changes/gravity-retained-span-midpoint.json'],
-        { encoding: 'utf8' }).trim();
-      const shared = history === 'shared landing' || landing === '10048eec5d40719fe8d256f5477bfe7f91ea734a';
+      const sharedLanding = '10048eec5d40719fe8d256f5477bfe7f91ea734a';
+      const landing = process.env.RETAINED_SPAN_LANDING;
+      if (history === 'checkout') expect([sharedLanding, '108ae8a2d341b368bc41cba8fc5fa70172cfffb9']).toContain(landing);
+      const shared = history === 'shared landing' || (history === 'checkout' && landing === sharedLanding);
       const expectNotices = (afterHeadroom = false) => {
         const expected = (ids: string[]) => afterHeadroom ? ids.slice(1) : ids;
         const notices = store.assessment?.changes.map(c => c.id);
