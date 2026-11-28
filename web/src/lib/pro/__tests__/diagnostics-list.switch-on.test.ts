@@ -47,3 +47,26 @@ describe('the diagnostics list', () => {
     expect(groupDiagnostics(collectDiagnostics(true)).some((g) => g.first.code === 'known_issue'), 'a result notice is not also a model finding').toBe(false);
   });
 });
+
+it.skip.each([false, true])('known wrong result: #2670 actionable known-issue notices count once in 3D=%s', is3D => {
+  modelStore.clear();
+  resultsStore.clear();
+  resultsStore.clear3D();
+  const clean = { displacements: [], reactions: [], elementForces: [] };
+  const publish = (findings: unknown[]) => {
+    const result = { ...clean, structuredDiagnostics: findings } as never;
+    if (is3D) resultsStore.setResults3D(result);
+    else resultsStore.setResults(result);
+  };
+  try {
+    publish([]);
+    const base = reviewCount(is3D);
+    const known = { code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE', nodeIds: [121] };
+    publish([known]);
+    expect(collectDiagnostics(is3D)).toContainEqual(expect.objectContaining({ code: 'known_issue', nodeIds: [121] }));
+    expect(reviewCount(is3D)).toEqual({ model: base.model, results: base.results + 1, total: base.total + 1 });
+  } finally {
+    resultsStore.clear();
+    resultsStore.clear3D();
+  }
+});

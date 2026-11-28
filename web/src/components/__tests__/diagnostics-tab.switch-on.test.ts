@@ -8,9 +8,11 @@ const loose = (plate: string, nodes: string): SolverDiagnostic => ({
 
 const dof = (n: number): SolverDiagnostic => ({ source: 'solver', severity: 'warning', code: 'DOF_OVERCONSTRAINED', message: `DOF ${n} (node 121) is constrained twice`, nodeIds: [121] });
 
+let extra: SolverDiagnostic[] = [];
+
 vi.mock('../../lib/pro/diagnostics-list', async (original) => ({
   ...(await original<typeof import('../../lib/pro/diagnostics-list')>()),
-  collectDiagnostics: () => [loose('M2', '118'), loose('M3', '119'), loose('L4', '17, 27'), dof(648), dof(649)],
+  collectDiagnostics: () => [loose('M2', '118'), loose('M3', '119'), loose('L4', '17, 27'), dof(648), dof(649), ...extra],
 }));
 
 const { default: ProDiagnosticsTab } = await import('../pro/ProDiagnosticsTab.svelte');
@@ -42,4 +44,23 @@ describe('PRO Diagnostics', () => {
     expect(html).toContain('data-testid="diag-review-count" data-count="3"');
     expect(visible(html)).toContain('3 avisos para revisar (2 del modelo, 1 de los resultados)');
   });
+});
+
+it.skip('known wrong result: #2670 counts a linked result warning only in results and localizes the solver group heading', async () => {
+  await ensureLocale('es');
+  setLocale('es');
+  uiStore.analysisMode = 'pro';
+  resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [],
+    structuredDiagnostics: [{ code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE', nodeIds: [121] }] } as never);
+  try {
+    extra = [{ source: 'solver', severity: 'warning', code: 'known_issue', message: resultsStore.knownIssues3D.messages[0]!, nodeIds: [121] }];
+    const html = render(ProDiagnosticsTab).body;
+    expect(visible(html)).toContain('3 avisos para revisar (2 del modelo, 1 de los resultados)');
+    expect(visible(html)).toContain('El grado de libertad … (nodo …) está sujeto a … restricciones');
+  } finally {
+    extra = [];
+    resultsStore.clear3D();
+    uiStore.analysisMode = '2d';
+    setLocale('en');
+  }
 });
