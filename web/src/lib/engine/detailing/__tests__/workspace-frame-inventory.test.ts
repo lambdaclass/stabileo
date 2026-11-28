@@ -19,6 +19,6 @@ it('accepts a complete frame and bar inventory', () => {
   expectEveryFrameMemberAccounted(frames());
 });
 
-it.skip.each(['missing member', 'missing bar', 'wrong owner', 'ties only'] as const)('known wrong result: #2670 detects an incomplete scene with %s', issue => {
+it.each(['missing member', 'missing bar', 'wrong owner', 'ties only'] as const)('detects an incomplete scene with %s', issue => {
   expect(() => expectEveryFrameMemberAccounted(frames(issue))).toThrow();
 });

@@ -21,7 +21,7 @@
  * only a structural loss can breach them.
  */
 
-import { applyVariant, frameBarsInAssembly, RELEASED_CORE, ROLLED_BEAMS } from '../../engine/detailing/__tests__/helpers/workspace-scene';
+import { applyVariant, expectFrameProjection, frameBarsInAssembly, loadedFrameIds, RELEASED_CORE, ROLLED_BEAMS } from '../../engine/detailing/__tests__/helpers/workspace-scene';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { modelStore } from '../../store/model.svelte';
@@ -44,6 +44,7 @@ import '../../engine/design/adapters/unsupported-adapter';
 import { stateSuiteLateral } from '../../store/__tests__/suite-lateral';
 
 interface Built {
+  frameIds: number[];
   doc: DocumentModel;
   scene: SceneModel;
   members: ReturnType<typeof membersFromModel>['members'];
@@ -60,6 +61,7 @@ async function build(load: () => void | Promise<void>): Promise<Built> {
   verificationStore.clear();
 
   await load();
+  const frameIds = loadedFrameIds();
   // The reading of the beams' role in the lateral system this suite was written under (`suite-lateral.ts`).
   stateSuiteLateral();
   expect(isSolverReady(), 'real WASM solver, not the Vite stub').toBe(true);
@@ -88,7 +90,7 @@ async function build(load: () => void | Promise<void>): Promise<Built> {
     .map((id) => [id, verificationStore.outcomeFor(id)]));
   // Capture store-dependent evidence now: another fixture may replace the live model.
   return plainDeepCopy({
-    doc: doc!, scene: buildSceneModel(doc!, { members }), members, outcomes,
+    doc: doc!, scene: buildSceneModel(doc!, { members }), members, outcomes, frameIds,
     footingCount: modelStore.model.footings.size,
   });
 }
@@ -201,9 +203,8 @@ describe('the 7-storey building is more than column longitudinals', () => {
     const named = rolled.scene.provisionalMembers;
     for (const id of named) expect(ROLLED_BEAMS.rollBeams.ids, `member ${id} was turned`).toContain(id);
 
-    const frameIds = rolled.scene.solids
-      .filter((s) => s.kind === 'beam' || s.kind === 'column')
-      .flatMap((s) => s.elementIds);
+    const frameIds = rolled.frameIds;
+    expectFrameProjection(frameIds, rolled.doc, rolled.scene);
     expect(rolled.scene.solids.filter((s) => s.kind === 'beam').length).toBeGreaterThan(50);
 
     const inDoc = new Set(rolled.doc.assemblies.flatMap((a) => frameBarsInAssembly(a)).flatMap((b) => b.ownerElementIds));

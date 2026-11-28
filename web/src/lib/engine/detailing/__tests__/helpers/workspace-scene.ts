@@ -36,6 +36,7 @@ import { stateSuiteLateral } from '../../../../store/__tests__/suite-lateral';
 import { stateSuiteCovers } from '../../../../store/__tests__/suite-covers';
 
 export interface WorkspaceScene {
+  frameIds: number[];
   doc: DocumentModel;
   /** The UNFILTERED scene, which is what the viewport builds geometry from. */
   scene: SceneModel;
@@ -77,6 +78,23 @@ export function applyVariant(variant: Variant): void {
   }
 }
 
+export function loadedFrameIds() {
+  return [...modelStore.model.elements.values()].filter(e => e.type === 'frame').map(e => e.id);
+}
+
+export function expectFrameProjection(frameIds: readonly number[], doc: DocumentModel, scene: SceneModel) {
+  const sorted = (ids: readonly number[]) => [...ids].sort((a, b) => a - b);
+  const frames = scene.solids.filter(s => s.kind === 'beam' || s.kind === 'column');
+  expect(sorted(frames.flatMap(s => s.elementIds)), 'model frames reach the scene').toEqual(sorted(frameIds));
+  const key = (assembly: string, bar: string, owners: readonly number[]) => JSON.stringify([assembly, bar, sorted(owners)]);
+  const expected = doc.assemblies.flatMap(a => frameBarsInAssembly(a).map(b => key(a.id, b.id, b.ownerElementIds)));
+  const bars = scene.bars.filter(b => b.ownerScope === 'frame');
+  expect(bars.map(b => key(b.assemblyId, b.barId, b.elementIds)).sort(), 'document bars and owners reach the scene').toEqual(expected.sort());
+  const withMain = new Set(bars.filter(b => b.role === 'longitudinal').flatMap(b => b.elementIds));
+  const bare = new Set(scene.unreinforcedMembers);
+  expect(sorted(frameIds.filter(id => !withMain.has(id))), 'frames without main steel are named bare').toEqual(sorted([...bare]));
+}
+
 export function expectEveryFrameMemberAccounted(w: WorkspaceScene, turned: readonly number[] = []): void {
   const { doc, scene, outcomes } = w;
   const frameSolids = scene.solids.filter((s) => s.kind === 'beam' || s.kind === 'column');
@@ -84,12 +102,8 @@ export function expectEveryFrameMemberAccounted(w: WorkspaceScene, turned: reado
   expect(beams.size, 'the scene draws the beams').toBeGreaterThan(100);
   const frameBars = scene.bars.filter((b) => b.ownerScope === 'frame');
   const inScene = new Set(frameBars.flatMap((b) => b.elementIds));
-  const inDoc = new Set(doc.assemblies.flatMap(frameBarsInAssembly).flatMap((b) => b.ownerElementIds));
-  expect([...inDoc].filter((id) => !inScene.has(id)), 'document steel reaches the scene').toEqual([]);
-  const withMain = new Set(frameBars.filter((b) => b.role === 'longitudinal').flatMap((b) => b.elementIds));
+  expectFrameProjection(w.frameIds, doc, scene);
   const bare = new Set(scene.unreinforcedMembers);
-  expect([...beams].filter((id) => !withMain.has(id)).sort((a, b) => a - b), 'a beam without main steel is named bare')
-    .toEqual([...beams].filter((id) => bare.has(id)).sort((a, b) => a - b));
   for (const id of turned.length ? scene.provisionalMembers : []) expect(turned, `member ${id} was turned`).toContain(id);
   if (!turned.length) expect(scene.provisionalMembers).toEqual([]);
   let armed = 0;
@@ -150,6 +164,7 @@ async function compute(example: string, variant?: Variant): Promise<WorkspaceSce
   verificationStore.clear();
 
   await modelStore.loadExample(example);
+  const frameIds = loadedFrameIds();
   expect(isSolverReady(), 'real WASM solver, not the Vite stub').toBe(true);
   if (variant) applyVariant(variant);
   // The reading of the beams' role in the lateral system these suites were written under, and their covers.
@@ -206,7 +221,7 @@ async function compute(example: string, variant?: Variant): Promise<WorkspaceSce
   }
 
   await turn();
-  return { doc: doc!, scene: buildSceneModel(doc!, { members }), outcomes };
+  return { doc: doc!, scene: buildSceneModel(doc!, { members }), outcomes, frameIds };
 }
 
 const cache = new Map<string, Promise<WorkspaceScene>>();
