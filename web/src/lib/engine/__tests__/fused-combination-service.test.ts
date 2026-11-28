@@ -154,7 +154,7 @@ it('#2297 the reported seven factors preserve the unit case response', async () 
   await checkNamedQuadCancellation(issue2297Factors, [...issue2297Factors, -1]);
 });
 
-it.skip('known wrong result: #2670 every dispatched case needs a result even when no combination references it', async () => {
+it('known wrong result: #2670 every dispatched case needs a result even when no combination references it', async () => {
   const [first] = singleQuad();
   const standalone = { ...first!, id: 999, name: 'Listed standalone' };
   const cases = [first!, standalone];

@@ -3513,12 +3513,11 @@ async function solveCombinations3DParallelCore(
     if (hasShells && solveStep) await solveStep('shells', 0, caseInputs.length);
     for (const [k, ci] of caseInputs.entries()) {
       const result: AnalysisResults3D | undefined = caseResults.get(ci.caseId);
-      if (result) {
-        const mech = excitedMechanism3D(result);
-        if (mech) return t('svc.errorInCase3d').replace('{n}', loadCases.find((c) => c.id === ci.caseId)?.name ?? String(ci.caseId)).replace('{err}', mech);
-        if (hasShells) postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
-        perCase.set(ci.caseId, result);
-      }
+      if (!result) return t('svc.errorInCase3d').replace('{n}', ci.caseName).replace('{err}', t('pro.noResults'));
+      const mech = excitedMechanism3D(result);
+      if (mech) return t('svc.errorInCase3d').replace('{n}', loadCases.find((c) => c.id === ci.caseId)?.name ?? String(ci.caseId)).replace('{err}', mech);
+      if (hasShells) postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
+      perCase.set(ci.caseId, result);
       if (hasShells && solveStep) await solveStep('shells', k + 1, caseInputs.length);
     }
 
