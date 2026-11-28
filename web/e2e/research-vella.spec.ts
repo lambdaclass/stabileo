@@ -176,3 +176,22 @@ test('@smoke the live snap worker seeks a trace-only crossing and rejects missin
     await expect(app.getByRole('status')).toContainText('Integration stopped early');
   }
 });
+
+test.skip('@smoke known wrong result: #2320 — one-clamp shortening follows the angle in either control order', async ({ page }) => {
+  await page.addInitScript(() => {
+    Worker.prototype.postMessage = function (message) {
+      if (message.settings) document.documentElement.dataset.request = JSON.stringify(message.settings);
+    };
+  });
+  for (const angleFirst of [true, false]) {
+    await page.goto(PAGE);
+    const angle = () => page.locator('#snap-alpha').fill('0.35');
+    const clamp = () => page.getByRole('radio', { name: 'One clamp' }).click();
+    if (angleFirst) { await angle(); await clamp(); }
+    else { await clamp(); await angle(); }
+    const request = JSON.parse((await page.locator('html').getAttribute('data-request'))!);
+    expect(request.oneEnd).toBe(true);
+    expect(request.alpha).toBe(0.35);
+    expect(request.start * request.alpha ** 2).toBeCloseTo(0.2, 14);
+  }
+});

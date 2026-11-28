@@ -21,6 +21,35 @@ class PublicationTest(unittest.TestCase):
                 if check["id"].startswith("fig2c-amplitude"):
                     self.assertIn("|µ̇|", check["metric"])
 
+    @unittest.skip("known wrong result: #2320")
+    def test_crossings_use_the_same_interpolation_on_both_grids(self):
+        import csv
+        from math import log
+        root = Path(__file__).resolve().parents[1] / "reference-results"
+        with (root / "fig2c_digitized.csv").open() as source:
+            paper = [(float(r["abs_mu_dot"]), float(r["amplification"])) for r in csv.DictReader(source) if r["series"] == "simulation"]
+        study = json.loads((root / "study.json").read_text())["dynamics"]
+        curve = [(r["rate"], max(r["phase_amplifications"])) for r in study["one_end"]]
+        check = next(c for c in json.loads((root / "published_comparison.json").read_text())["checks"] if c["id"] == "fig2c-transition")
+        for key, points in [("reference", paper), ("computed", curve)]:
+            (lo, a), (hi, b) = next((p,q) for p,q in zip(points, points[1:]) if p[1] >= 2 > q[1])
+            self.assertAlmostEqual(check[key], lo * (hi/lo) ** (log(2/a)/log(b/a)), places=12)
+        self.assertFalse(check["passed"])
+        self.assertGreater(check["observed"], check["tolerance"])
+
+    @unittest.skip("known wrong result: #2320")
+    def test_rate_factor_range_covers_the_printed_experiments(self):
+        import csv
+        study = Path(__file__).resolve().parents[1]
+        root = study / "reference-results"
+        table = json.loads((root / "published.json").read_text())["table_s1"]["rows"]
+        ids = [5, 7, 9, 11, 12, 13, 14, 17, 19, 20, 24, 25, 26, 27, 28, 29, 30]
+        with (root / "fig2c_digitized.csv").open() as source:
+            rates = [float(r["abs_mu_dot"]) for r in csv.DictReader(source) if r["series"] == "experiment"]
+        factors = [rate / table[i-1][1] for rate, i in zip(rates, ids, strict=True)]
+        for path in [study / "README.md", study / "reference/paper-extraction.md"]:
+            self.assertIn(f"{min(factors):.2f}–{max(factors):.2f} s/m", path.read_text())
+
     def test_manifest_checks_generated_files(self):
         study = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory(dir=study) as temporary:

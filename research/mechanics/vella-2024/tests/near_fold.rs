@@ -51,3 +51,33 @@ fn a_reachable_fold_gives_an_early_snap_the_same_clock_with_no_playback_tail() {
         assert_eq!(short.outcome.t_end, long.outcome.t_end);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn playback_coordinates_resolve_shortening_and_preserve_fixed_supports() {
+    for one_end in [true, false] {
+        let settings = Settings { alpha: 0.005, n: 16, slenderness: 20000.0, rate: 0.3, dt: 0.01, one_end, ..default_settings() };
+        let run = page(&settings, &mut |_| false).unwrap();
+        for f in &run.frames {
+            let right = if one_end { settings.start } else { f.mu } * settings.alpha.powi(2) / 2.0;
+            let from_span = (1.0 - (f.x[settings.n] - f.x[0])) / settings.alpha.powi(2);
+            assert!((from_span - f.mu).abs() <= 4.0 * f64::EPSILON / settings.alpha.powi(2), "frame µ {from_span} vs {}", f.mu);
+            assert!((f.x[settings.n] - (1.0 - right)).abs() <= 4.0 * f64::EPSILON);
+            assert_eq!([f.z[0], f.z[settings.n]], [0.0; 2]);
+            assert_eq!(f.z[settings.n / 2], f.height);
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn balanced_seed_reproduces_the_requested_midpoint_angle() {
+    for one_end in [false, true] {
+        for (imperfection, phase) in [(0.05, 0.0), (-0.05, 0.7), (0.0, 0.0)] {
+            let settings = Settings { n: 12, rate: 0.3, one_end, imperfection, phase, ..default_settings() };
+            let run = page(&settings, &mut |_| false).unwrap();
+            let target = imperfection * phase.cos();
+            assert!((run.frames[0].theta - target).abs() < 1e-12, "{} vs {target}", run.frames[0].theta);
+        }
+    }
+}

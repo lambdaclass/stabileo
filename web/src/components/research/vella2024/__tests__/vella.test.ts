@@ -411,3 +411,18 @@ it('accepts worker replay only for the submitted settings', () => {
   expect(decodeRun(replay, replay.settings).settings).toEqual(replay.settings);
   expect(() => decodeRun(replay, { ...replay.settings, rate: 10 * replay.settings.rate })).toThrow('Unexpected snap-through settings');
 });
+
+it.skip('known wrong result: #2320 — each playback support stays at its prescribed height', () => {
+  for (const end of [0, replay.settings.n]) {
+    const sample = structuredClone(replay);
+    sample.frames[1].z[end] = 0.01;
+    expect(() => decodeRun(sample)).toThrow();
+    expect(() => decodeRun(sample, replay.settings)).toThrow();
+  }
+  expect(decodeRun(replay).frames[1].z[0]).toBe(0);
+});
+
+it.skip.each(Object.entries(snapCard))('known wrong result: #2320 — %s states the measured fast gain', (locale, card) => {
+  expect(card.hook).toContain('A < 2');
+  expect(translations[locale as keyof typeof translations].doesnt.join(' ')).toContain('A = 2');
+});
