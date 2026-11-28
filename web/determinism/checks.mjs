@@ -48,9 +48,8 @@ function plasticCollapseProblems(value) {
   const lo = c?.lambdaLower, hi = c?.lambdaUpper;
   const valid = r?.isMechanism === true && c?.certified === true
     && [factor, lo, hi].every(x => Number.isFinite(x) && x > 0) && lo <= hi
-    && c.solverCollapseFactor === factor && c.solverWithinBounds === (lo <= factor && factor <= hi)
-    && Number.isFinite(c.solverDeviation) && c.solverDeviation >= 0 && c.solverDeviation <= 1e-9
-    && Math.max(lo - factor, factor - hi, 0) / hi <= 1e-9 && hi - lo <= 1e-6 * factor;
+    && c.solverCollapseFactor === factor && c.solverWithinBounds === true && lo <= factor && factor <= hi
+    && c.solverDeviation === 0 && hi - lo <= 1e-6 * factor;
   return valid ? [] : ['2D plastic collapse not released at its certified factor (#758)'];
 }
 

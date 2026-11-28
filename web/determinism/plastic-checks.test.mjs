@@ -51,12 +51,13 @@ for (const dimension of ['2d', '3d']) {
       const b = 0.25, h = 0.5;
       Object.assign(input.sections[1], { materialId: 1, b, h });
       if (strength !== 'member') {
-        s.sections[2] = { ...s.sections[1], id: 2 };
-        input.sections[2] = { ...input.sections[1] };
-        s.elements[2].sectionId = 2;
+        s.sections = { 11: { ...s.sections[1], id: 11 }, 22: { ...s.sections[1], id: 22 } };
+        input.sections = { 11: { ...input.sections[1] }, 22: { ...input.sections[1] } };
+        s.elements[1].sectionId = 11;
+        s.elements[2].sectionId = 22;
       }
       const mp = strength === 'loaded override' ? 100 : 235 * 1000 * b * h ** 2 / 4;
-      input.mpOverrides = strength === 'member' ? null : { [strength === 'loaded override' ? 2 : 1]: spatial ? [100, 100] : 100 };
+      input.mpOverrides = strength === 'member' ? null : { [strength === 'loaded override' ? 22 : 11]: spatial ? [100, 100] : 100 };
       const wire = JSON.stringify(input);
       const out = plain(wasm['certify_plastic_' + dimension](wire));
       const exact = mp / 40;
@@ -90,7 +91,7 @@ for (const [name, factor] of [['parallel', 10], ['series', 8], ['partial', 1], [
 }
 
 for (const row of cases) {
-  test.skip('known wrong result: #758 ' + row.name + ' rejects consistent metadata outside its enclosure', () => {
+  test('known wrong result: #758 ' + row.name + ' rejects consistent metadata outside its enclosure', () => {
     const copy = structuredClone(row);
     const c = copy.value.certificate;
     const factor = c.lambdaUpper * (1 + 5e-10);
