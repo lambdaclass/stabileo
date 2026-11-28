@@ -200,6 +200,14 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     expect(() => readRegistry(copy)).toThrow(/stale/);
   });
 
+  it.skip('known wrong result: #2505 — an empty export has no enclosing legacy or numbered revisions', () => {
+    const { root } = repo();
+    const copy = mkdtempSync(join(root, 'export-'));
+    expect(readRegistryAt('HEAD~1', root)?.currentResultsVersion).toBe(29);
+    expect.soft(readRegistryAt('HEAD~1', copy)).toBeNull();
+    expect(readSourcesAt('HEAD', copy)).toBeNull();
+  });
+
   it('reads a commit from before the move in the single file it had', () => {
     const { root } = repo();
     expect(readRegistryAt('HEAD~1', root)).toMatchObject({ currentResultsVersion: 29 });
