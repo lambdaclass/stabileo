@@ -579,3 +579,20 @@ it.each([false, true])('known wrong result: #2595 — eccentric actions and a ze
   expect(moment?.kind === 'calc' && moment.result).toBe('0');
   expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(true);
 });
+
+describe.each([false, true])('compatibility reaction sketch, inextensible %s', inextensible => {
+  it.skip.each([0, 5e-6, -5e-6, 2e-5])('known wrong result: #2613 — retains the recovered couple %s under axial thrust', couple => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const blocks = compat.build!(ctx).steps.flatMap(s => s.blocks);
+    const fig = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
+    if (fig?.kind !== 'fig') throw new Error('Missing reaction diagram');
+    const reactions = fig.sketch.couples?.filter(c => c.color === 'reaction') ?? [];
+    expect(reactions).toHaveLength(couple === 0 ? 0 : 1);
+    if (couple !== 0) expect(reactions[0].m).toBeCloseTo(-couple, 14);
+  });
+});
