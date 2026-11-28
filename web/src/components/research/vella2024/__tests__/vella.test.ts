@@ -34,7 +34,8 @@ it('replays a seeded run that snaps asymmetrically with the start branch’s cri
 const JUMP = ['tSnap', 'muSnap', 'tEnd', 'thetaDuring', 'thetaDuringMuA', 'amplification', 'amplificationFromMuA'] as const;
 const noSnap = () => ({
   ...replay,
-  frames: replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0) })),
+  frames: replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0),
+    z: f.z.map((z, i) => i === replay.settings.n / 2 ? Math.min(z, 0) : z) })),
   trace: { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) },
   outcome: { ...replay.outcome, snapped: false, ...Object.fromEntries(JUMP.map(k => [k, null])) },
 });
@@ -162,9 +163,15 @@ it('labels every source in every locale with the same pages, equations and figur
 it('rejects contradicted outcomes and invalid jump magnitudes or intervals', () => {
   expect(() => decodeRun({ ...replay, outcome: noSnap().outcome })).toThrow('Invalid outcome');
   const zero = { ...replay.outcome, thetaBefore: 0, amplification: null };
-  expect(decodeRun({ ...replay, outcome: zero }).outcome.amplification).toBeNull();
+  expect(() => decodeRun({ ...replay, outcome: zero })).toThrow('Invalid outcome');
+  const quiet = structuredClone(replay);
+  for (const f of quiet.frames) if (f.t < 0) f.theta = 0;
+  quiet.trace.t.forEach((t, i) => {
+    if (i === 0 || quiet.trace.t[i - 1] < 0) quiet.trace.thetaMin[i] = quiet.trace.thetaMax[i] = 0;
+  });
+  expect(decodeRun({ ...quiet, outcome: { ...zero, thetaBeforeMuA: 0, amplificationFromMuA: null } }).outcome.amplification).toBeNull();
   expect(() => decodeRun({ ...replay, outcome: { ...zero, amplification: 0 } })).toThrow('Invalid outcome');
-  expect(decodeRun({ ...replay, outcome: { ...replay.outcome, tEnd: replay.outcome.tSnap, thetaDuring: 0, amplification: 0 } }).outcome.tEnd).toBe(replay.outcome.tSnap);
+  expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tEnd: replay.outcome.tSnap, thetaDuring: 0, amplification: 0 } })).toThrow('Invalid outcome');
   for (const key of ['amplification', 'amplificationFromMuA', 'thetaBefore', 'thetaDuring'])
     expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, [key]: -1 } })).toThrow('Invalid outcome');
   expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tEnd: replay.outcome.tSnap - 1 } })).toThrow('Invalid outcome');
@@ -195,7 +202,11 @@ it('uses the paper time coordinate even after the clamps stop', () => {
 
 it('identifies truncated phases and the sense of the first seeded crossing', () => {
   const d = study.dynamics;
-  expect(d).toHaveProperty('first_downward_crossing_A2');
+  const i = d.seeded.findIndex((p, i) => i > 0 && d.seeded[i - 1].amplification >= 2 && p.amplification < 2);
+  expect(i).toBeGreaterThan(0);
+  const [a, b] = d.seeded.slice(i - 1, i + 1);
+  const fraction = Math.log(2 / a.amplification) / Math.log(b.amplification / a.amplification);
+  expect(d.first_downward_crossing_A2).toBeCloseTo(a.rate * (b.rate / a.rate) ** fraction, 12);
   expect(d).toHaveProperty('truncated_settings');
   const records = d.truncated_settings;
   expect(records).toHaveLength(d.truncated_runs);
@@ -253,16 +264,14 @@ it('records paper shortening and the physical clamp through startup, coasting an
 });
 
 it('rejects a positive observed midpoint in a no-snap result', () => {
-  const frames = replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0) }));
-  const trace = { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) };
-  expect(decodeRun({ ...replay, frames, trace }).outcome.snapped).toBe(true);
-  expect(decodeRun({ ...noSnap(), frames, trace }).outcome.snapped).toBe(false);
+  const quiet = noSnap();
+  expect(decodeRun(quiet).outcome.snapped).toBe(false);
+  expect(() => decodeRun({ ...quiet, frames: quiet.frames.map((f, i) => ({ ...f, z: replay.frames[i].z })) })).toThrow();
   for (const source of ['frame', 'trace']) {
-    const trial = structuredClone({ ...replay, frames, trace });
-    if (source === 'frame') trial.frames[2].height = Number.EPSILON;
+    const trial = structuredClone(quiet);
+    if (source === 'frame') trial.frames[2].height = trial.frames[2].z[trial.settings.n / 2] = 1;
     else trial.trace.height[2] = Number.EPSILON;
-    expect(decodeRun(trial).outcome.snapped).toBe(true);
-    expect(() => decodeRun({ ...trial, outcome: noSnap().outcome })).toThrow('Invalid outcome');
+    expect(() => decodeRun(trial)).toThrow('Invalid outcome');
   }
 });
 
@@ -305,12 +314,13 @@ it('refuses negative physical speed', () => {
 });
 
 it('selects the solver crossing even between observations', () => {
-  const frames = replay.frames.map(f => ({ ...f, height: -1 }));
-  const trace = { ...replay.trace, height: replay.trace.height.map(() => -1) };
-  const tSnap = frames[2].t;
-  for (const rebound of [false,true]) {
-    if (rebound) frames[4].height = 1;
-    expect(snapFrame(decodeRun({ ...replay, frames, trace, outcome: { ...replay.outcome, tSnap } }))).toBe(2);
+  const run = decodeRun(replay);
+  const [left, right] = run.frames.slice(2, 4);
+  for (const [fraction, expected] of [[0.49, 2], [0.51, 3]]) {
+    const tSnap = left.t + fraction * (right.t - left.t);
+    expect(tSnap).toBeGreaterThan(left.t);
+    expect(tSnap).toBeLessThan(right.t);
+    expect(snapFrame({ frames: run.frames, outcome: { ...run.outcome, tSnap } })).toBe(expected);
   }
   for (const time of [frames[0].t - 1, frames.at(-1)!.t + 1])
     expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tSnap: time, tEnd: time } })).toThrow();
@@ -335,4 +345,41 @@ it('Chinese identifies the signed eigenvalue and both refinement endpoints', () 
 
 it('starts each forbidden no-snap field test from a valid result', () => {
   expect(decodeRun(noSnap()).outcome.snapped).toBe(false);
+});
+
+it('bounds the crossing by observed midpoint heights and prescribed shortening', () => {
+  const first = Math.min(replay.frames.find(f => f.height > 0)!.t, replay.trace.t[replay.trace.height.findIndex(h => h > 0)]);
+  for (const change of [{ tSnap: (first + replay.outcome.tEnd) / 2 }, { muSnap: replay.settings.start }, { muSnap: -1 }]) {
+    expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, ...change } })).toThrow();
+  }
+});
+
+it('requires matching terminal shortening and physical release speed', () => {
+  const changed = structuredClone(replay);
+  changed.frames.at(-1)!.mu += 1e-8;
+  expect.soft(() => decodeRun(changed)).toThrow();
+  for (const rateMS of [0, replay.rateMS * 1000]) expect.soft(() => decodeRun({ ...replay, rateMS })).toThrow();
+});
+
+it('requires finite nonempty fields for every recognized digitized row', () => {
+  for (const series of ['simulation', 'experiment']) for (const field of ['', ' ', 'bad', 'Infinity']) {
+    for (const row of [series + ',' + field + ',2', series + ',1,' + field])
+      expect.soft(() => parseFigure('series,rate,gain\n' + row)).toThrow(/row 2/);
+  }
+});
+
+it('labels the specific sensitivity sweep that stopped early', () => {
+  const row = study.dynamics.sensitivity[0];
+  const html = (truncated: boolean) => render(SnapChecks, { props: { s: translations.en, sensitivity: [{ ...row, truncated }] } }).body;
+  expect(html(true)).toMatch(/phase sweep stopped early/i);
+  expect(html(false)).not.toMatch(/phase sweep stopped early/i);
+});
+
+it.each(Object.entries(translations))('%s names the signed inverted-branch eigenvalue', (_, copy) => {
+  expect(copy.staticsResults).toContain('ω²');
+});
+
+it('describes both moving clamps and the measured refinement interval in Turkish', () => {
+  expect.soft(translations.tr.seedText).toContain('Her iki uç birlikte hareket ettirildiğinde ve başlangıç tohumu verilmediğinde');
+  expect(translations.tr.sensitivityText).toMatch(/0,005.*0,0025/);
 });

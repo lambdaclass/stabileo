@@ -10,3 +10,9 @@ it('marks a comparison with failing checks instead of showing it as passed', () 
   const full = render(VerificationSummary, { props: { reference: { kind: 'checks', passed: 3, total: 3 }, published: { kind: 'checks', passed: 2, total: 2 } } }).body;
   expect(full).not.toContain('✗');
 });
+
+it('requires a positive number of checks for a pass', () => {
+  const html = render(VerificationSummary, { props: { reference: { kind: 'checks', passed: 0, total: 0 }, published: { kind: 'none', why: 'unavailable' } } }).body;
+  expect(html).toContain('0 of 0');
+  expect(html).not.toContain('✓');
+});

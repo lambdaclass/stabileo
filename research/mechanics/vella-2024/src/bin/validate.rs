@@ -60,6 +60,14 @@ fn exact_values(actual: impl Iterator<Item=f64>, expected: &[f64]) -> bool {
     actual == expected
 }
 
+fn check_rate_point(p: &snap_symmetry_vella_2024::study::RunPoint) -> Result<(), String> {
+    if [p.amplification, p.amplification_from_mu_a, p.theta_before, p.theta_during].into_iter().any(|v| v < 0.0) {
+            return Err(format!("negative jump magnitude at rate {}", p.rate));
+        }
+        finite(&[p.amplification, p.amplification_from_mu_a, p.t_snap, p.mu_snap, p.theta_before, p.theta_during], &format!("rate point at {}", p.rate))?;
+    Ok(())
+}
+
 /// Every run the checks reduce over is present, snapped (its jump metrics are finite) and
 /// finite before anything is reduced.
 fn complete(s: &Study) -> Result<(), String> {
@@ -80,10 +88,7 @@ fn complete(s: &Study) -> Result<(), String> {
         }
     }
     for p in d.seeded.iter().chain(&d.one_end).map(|sweep| &sweep.point).chain(&d.one_end_unseeded) {
-        if [p.amplification, p.amplification_from_mu_a, p.theta_before, p.theta_during].into_iter().any(|v| v < 0.0) {
-            return Err(format!("negative jump magnitude at rate {}", p.rate));
-        }
-        finite(&[p.amplification, p.amplification_from_mu_a, p.t_snap, p.mu_snap, p.theta_before, p.theta_during], &format!("rate point at {}", p.rate))?;
+        check_rate_point(p)?;
     }
     if d.one_end_unseeded.iter().map(|p| p.rate).ne(RATES) {
         return Err("missing unseeded one-clamp control".into());
@@ -168,6 +173,12 @@ fn slow_amplifies(slow: f64) -> Result<Value, String> {
     Ok(row)
 }
 
+fn median(values: &[f64], id: &str) -> Result<f64, String> {
+    let mut sorted = finite(values, id)?;
+    sorted.sort_by(f64::total_cmp);
+    Ok(sorted[sorted.len()/2])
+}
+
 fn first_below(points: &[(f64, f64)], level: f64) -> f64 {
     points.iter().find(|p| p.1 < level).map(|p| p.0).unwrap_or(f64::NAN)
 }
@@ -249,9 +260,7 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
             let model = ours_at(curve, rate).ok_or_else(|| format!("{id}: no model bracket at {rate}"))?;
             Ok((model / paper - 1.0).abs())
         }).collect::<Result<Vec<_>, String>>()?;
-        let mut sorted = finite(&errors, id)?;
-        sorted.sort_by(f64::total_cmp);
-        Ok(check(id, metric, sorted[sorted.len()/2], 0.25,
+        Ok(check(id, metric, median(&errors, id)?, 0.25,
             "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)"))
     };
     let not_reproduced = vec![
@@ -452,6 +461,22 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn even_errors_use_the_middle_pair() {
+        assert_eq!(median(&[0.4, 0.1], "band"), Ok(0.25));
+        assert_eq!(median(&[0.4, 0.1, 0.3], "band"), Ok(0.3));
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn richardson_requires_all_fields_to_match() {
+        let fresh = study_of([9.0, 5.0, 4.0]);
+        let mut stored = fresh.clone();
+        stored["omega"]["stale"] = json!(true);
+        assert_eq!(stale(&fresh, &stored).len(), 1);
+    }
+
+    #[test]
     fn reductions_refuse_missing_and_non_finite_runs() {
         assert_eq!(largest(&[1.0, 3.0, 2.0], "x"), Ok(3.0));
         assert_eq!(least(&[1.0, 3.0, 2.0], "x"), Ok(1.0));
@@ -532,6 +557,29 @@ mod tests {
         assert!(slow_amplifies(-1.0).is_err());
         assert_eq!(slow_amplifies(10.0_f64.next_down()).unwrap()["passed"], false);
         assert_eq!(slow_amplifies(10.0).unwrap()["passed"], true);
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn phase_agreement_cannot_replace_the_measured_ratio() {
+        use snap_symmetry_vella_2024::study::RunPoint;
+        let mut p = RunPoint { truncated: false, rate: 1.0, amplification: 12.0, amplification_from_mu_a: 12.0,
+            t_snap: 1.0, mu_snap: 0.1, theta_before: 0.001, theta_during: 0.020 };
+        assert!(check_rate_point(&p).is_err());
+        p.amplification = p.theta_during / p.theta_before;
+        assert!(check_rate_point(&p).is_ok());
+        p.theta_before = 0.0;
+        assert!(check_rate_point(&p).is_err());
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn duplicate_interior_time_is_invalid() {
+        use snap_symmetry_vella_2024::dynamics::Trace;
+        let f = Figure2a { truncated: false, rate_m_s: 1.0, rate: 1.0, mu_star: 0.0, paper_mu: vec![], nominal_mu: vec![], paper_axis_mm: vec![],
+            time_s: vec![-1., -0.5, -0.5, 0.], travel_mm: vec![-1000., -500., -500., 0.],
+            trace: Trace { t: vec![-1.,-0.5,-0.5,0.], mu: vec![1.,0.5,0.5,0.], ..Trace::default() }, amplification: 1.0 };
+        assert!(figure_2a_rate(&[f]).is_err());
     }
 
     #[test]

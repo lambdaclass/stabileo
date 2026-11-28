@@ -31,3 +31,36 @@ test('a no-snap verdict cannot contain a positive midpoint', () => {
   for (const key of ['tSnap','muSnap','tEnd','thetaDuring','thetaDuringMuA','amplification','amplificationFromMuA']) copy.outcome[key] = null;
   assert.ok(compare(copy, copy).length);
 });
+
+test('publication binds the replay to the requested rate', () => {
+  const other = structuredClone(replay);
+  other.settings.rate *= 10;
+  assert.ok(compare(other, replay).includes('settings.rate'));
+});
+
+test('a jump ending between the two origins requires the measured µ_A peak', () => {
+  const copy = structuredClone(replay);
+  const i = copy.trace.mu.findIndex(mu => mu < copy.critical.muA);
+  assert.ok(copy.trace.t[i] < 0);
+  Object.assign(copy.outcome, { tSnap: copy.trace.t[i], tEnd: copy.trace.t[i] / 2,
+    thetaDuring: null, amplification: null, thetaDuringMuA: null, amplificationFromMuA: null });
+  assert.ok(compare(copy, copy).includes('outcome.thetaDuringMuA'));
+});
+
+test('two missing snap verdicts cannot agree', () => {
+  const copy = structuredClone(replay);
+  delete copy.outcome.snapped;
+  for (const key of ['tSnap','muSnap','tEnd','thetaDuring','thetaDuringMuA','amplification','amplificationFromMuA']) copy.outcome[key] = null;
+  copy.frames = copy.frames.filter(f => f.height <= 0);
+  copy.trace.height.fill(0);
+  assert.ok(compare(copy, copy).includes('outcome.snapped'));
+});
+
+test('µ_A amplification uses its own peak even when both builds agree', () => {
+  const copy = structuredClone(replay);
+  copy.outcome.thetaDuringMuA = 2 * copy.outcome.thetaDuring;
+  copy.outcome.amplificationFromMuA = copy.outcome.thetaDuring / copy.outcome.thetaBeforeMuA;
+  assert.ok(compare(copy, copy).includes('outcome.amplificationFromMuA'));
+  copy.outcome.amplificationFromMuA = copy.outcome.thetaDuringMuA / copy.outcome.thetaBeforeMuA;
+  assert.deepEqual(compare(copy, copy), []);
+});

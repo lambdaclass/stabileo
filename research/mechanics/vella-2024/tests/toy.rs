@@ -33,3 +33,11 @@ fn inverted_toy_crossing_satisfies_the_stiffness_equation() {
 fn a_run_that_exhausts_the_toy_horizon_returns_no_measurement() {
     assert_eq!(Toy::paper().run(1e-6, 1e-9, 0.0), None);
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn a_velocity_seed_can_have_gain_below_one() {
+    let t = Toy::paper();
+    assert!([0.3, 1.0, 3.0, 10.0, 100.0].iter().any(|&rate|
+        t.run(rate, 0.01, std::f64::consts::FRAC_PI_2).is_some_and(|(_, gain)| gain < 1.0)));
+}

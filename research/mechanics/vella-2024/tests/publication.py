@@ -14,9 +14,28 @@ class PublicationTest(unittest.TestCase):
         csv = (study / "reference-results/fig2c_digitized.csv").read_text().splitlines()
         self.assertEqual(csv[0], "series,abs_mu_dot,amplification")
         for file, group in [("VALIDATION.json", "not_reproduced"), ("reference-results/published_comparison.json", "checks")]:
-            for check in json.loads((study / file).read_text())[group]:
+            checks = json.loads((study / file).read_text())[group]
+            self.assertCountEqual([c["id"] for c in checks if c["id"].startswith("fig2c-amplitude")],
+                                  ["fig2c-amplitude", "fig2c-amplitude-one-end"])
+            for check in checks:
                 if check["id"].startswith("fig2c-amplitude"):
                     self.assertIn("|µ̇|", check["metric"])
+
+    def test_manifest_checks_generated_files(self):
+        study = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(dir=study) as temporary:
+            work = Path(temporary)
+            results = work / "reference-results"
+            shutil.copytree(study / "reference-results", results)
+            shutil.copy(study / "manifest.py", work)
+            for name in ("replay.json", "study.json", "published_comparison.json"):
+                with self.subTest(name=name):
+                    original = (results / name).read_bytes()
+                    (results / name).write_bytes(original + b" ")
+                    result = subprocess.run(["python3", work / "manifest.py"], capture_output=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(name.encode(), result.stderr)
+                    (results / name).write_bytes(original)
 
     def test_transition_inverts_the_published_curve(self):
         from math import log, exp
@@ -48,6 +67,7 @@ class PublicationTest(unittest.TestCase):
 
     def test_asymmetric_load_parameter_has_force_squared(self):
         text = (Path(__file__).resolve().parents[1] / "reference/paper-extraction.md").read_text()
+        self.assertIn("τ² = TL²/B", text)
         self.assertIn("Load parameter of the asymmetric solutions", text)
 
     def test_unseeded_maximum_agrees_with_validation_in_each_section(self):

@@ -31,6 +31,7 @@ fn both_ends_without_a_seed_stay_symmetric() {
     let sim = run(Settings { imperfection: 0.0, rate: 0.2, ..base() });
     assert!(sim.outcome.snapped);
     let worst = sim.frames.iter().map(|f| f.theta.abs()).fold(0.0, f64::max);
+    assert!(sim.trace.theta_min.iter().chain(&sim.trace.theta_max).all(|v| v.abs() < 1e-9));
     assert!(worst < 1e-9, "{worst}");
 }
 
@@ -128,5 +129,26 @@ fn peak_time_sets_braking_and_post_jump_duration() {
         let mu_star = prepared().1.mu_star;
         assert!((sim.trace.mu.last().unwrap() - (mu_star - s.rate * end)).abs() < 1e-12);
         assert!((sim.trace.t.last().unwrap() - end - s.after).abs() < 1e-12);
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn playback_retains_the_measured_jump_peak() {
+    for one_end in [false, true] {
+        let sim = run(Settings { one_end, ..base() });
+        let jump = sim.outcome.jump().unwrap();
+        assert!(sim.frames.iter().any(|f| f.t > 0.0 && f.t <= jump.t_end && f.theta.abs() == jump.theta_during));
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn prescribed_clamps_must_start_in_order() {
+    for one_end in [false, true] {
+        for start in [4.0_f64.next_down(), 4.0, 5.0] {
+            let s = Settings { alpha: 0.5, start, one_end, ..base() };
+            assert_eq!(s.validate().is_ok(), start < 4.0);
+        }
     }
 }

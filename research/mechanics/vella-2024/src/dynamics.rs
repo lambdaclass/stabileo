@@ -774,6 +774,28 @@ mod tests {
         (s, invert(&strip, &up, false).unwrap().1)
     }
 
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn the_peak_is_committed_on_an_accepted_velocity_crossing() {
+        let (s, eq) = start();
+        let dt = s.dt * T_OSC;
+        let mut it = integrator(&s, &eq, Profile { speed: s.rate * s.alpha.powi(2) / T_OSC, ramp: 0.0, stop: f64::INFINITY }).unwrap();
+        let mid = DOFS * (s.n / 2) + 1;
+        let mut t = 0.0;
+        let mut previous_velocity = it.v[mid];
+        while it.peak.is_none() && t < 2.0 {
+            t = it.advance(t, dt, &mut |it, now| {
+                if it.peak == Some(now) {
+                    assert!(previous_velocity > 0.0 && it.v[mid] <= 0.0, "velocity at the reported maximum: {}", it.v[mid]);
+                }
+                if let Some(peak) = it.peak { assert!(now >= peak); }
+                previous_velocity = it.v[mid];
+                Ok(())
+            }).map_err(|_| "step failed").unwrap();
+        }
+        assert!(it.peak.is_some());
+    }
+
     fn free_rows(it: &Integrator, x: &[f64]) -> Vec<f64> {
         (DOFS..DOFS * it.n).filter(|i| i % DOFS != 2).map(|i| it.mass[i].iter().map(|&(j, w)| w * x[j]).sum()).collect()
     }

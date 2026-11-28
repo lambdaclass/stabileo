@@ -86,6 +86,10 @@ pub struct Convergence {
     pub omega: Extrapolated,
 }
 
+fn natural_frequencies(s: &Spectrum) -> Result<(f64, f64), String> {
+    Ok((s.omega2_antisymmetric.sqrt(), s.omega2_symmetric.sqrt()))
+}
+
 pub fn convergence(alpha: f64, slenderness: f64, meshes: &[usize]) -> Result<Convergence, String> {
     let k = meshes.len();
     if k < 3 || !meshes[k - 3..].windows(2).all(|w| w[0].checked_mul(2) == Some(w[1])) {
@@ -97,7 +101,8 @@ pub fn convergence(alpha: f64, slenderness: f64, meshes: &[usize]) -> Result<Con
         let (_, c) = prepare(&strip, START)?;
         let quarter = natural(&strip, 0.25 * alpha * alpha)?;
         let s = spectrum(&strip, &mut Assembler::new(&strip), &quarter.q);
-        points.push(MeshPoint { n, mu_a: c.mu_a, mu_star: c.mu_star, omega_antisymmetric: s.omega2_antisymmetric.sqrt(), omega_symmetric: s.omega2_symmetric.sqrt() });
+        let (omega_antisymmetric, omega_symmetric) = natural_frequencies(&s)?;
+        points.push(MeshPoint { n, mu_a: c.mu_a, mu_star: c.mu_star, omega_antisymmetric, omega_symmetric });
     }
     let r = |f: &dyn Fn(&MeshPoint) -> f64| richardson(f(&points[k - 3]), f(&points[k - 2]), f(&points[k - 1])).ok_or("mesh differences do not support Richardson extrapolation");
     Ok(Convergence {
@@ -527,6 +532,17 @@ pub fn study() -> Result<Study, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn both_natural_eigenvalues_must_give_real_positive_frequencies() {
+        for x in [-1.0, 0.0, f64::INFINITY, f64::NAN, 1.0] {
+            for (a, s) in [(1.0, x), (x, 1.0)] {
+                let pair = Spectrum { omega2_antisymmetric: a, omega2_symmetric: s, ..Spectrum::default() };
+                assert_eq!(natural_frequencies(&pair).is_ok(), x == 1.0);
+            }
+        }
+    }
 
     #[test]
     fn a_phase_sweep_requires_an_excited_mode_and_starts_at_phase_zero() {

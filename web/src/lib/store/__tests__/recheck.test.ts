@@ -106,7 +106,14 @@ describe('recheckStore', () => {
       await vi.waitFor(() => expect(store.pending).toBe(false));
       expect(store.noticeOpen).toBe(false);
       store.reset();
-      if (history !== 'checkout') {
+      if (history === 'checkout') {
+        store.openProject(generated(131), 'pro');
+        await vi.waitFor(() => expect(store.pending).toBe(false));
+        const separate = registry.changes.find(c => c.id === retained)!.resultsVersion === 130;
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(separate ? lastPair : []);
+        expect(store.noticeOpen).toBe(separate);
+        store.reset();
+      } else {
         store.openProject(generated(RESULTS_VERSION - 1), 'pro');
         await vi.waitFor(() => expect(store.pending).toBe(false));
         expect(store.assessment?.changes.map(c => c.id)).toEqual(history === 'separate landings' ? lastPair : [...lastPair, retained]);
