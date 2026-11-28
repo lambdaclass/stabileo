@@ -166,11 +166,30 @@ const circleEditor = `
 import { mount } from 'svelte';
 import Panel from '/src/components/pro/ProShellTab.svelte';
 import { modelStore, uiStore } from '/src/lib/store/index.ts';
-import { physicalPlates } from '/src/lib/store/physical-plates.ts';
+import { applyPlateMeshes, createPlate, physicalPlates, plateShellKeys, planPlateMesh } from '/src/lib/store/physical-plates.ts';
+import en from '/src/lib/i18n/locales/en.ts';
+import { registerDictionaries, setLocale } from '/src/lib/i18n/store.svelte.ts';
+registerDictionaries({ en });
+setLocale('en');
 modelStore.clear();
 uiStore.analysisMode = 'pro';
 uiStore.unitSystem = 'SI';
 window.circleEditor = {
+  prepareOwners: () => {
+    for (const [x, name] of [[0,'West plate'],[4,'East plate']]) {
+      const outline = [[x,0],[x+2,0],[x+2,2],[x,2]].map(([x,y]) => modelStore.addNode(x,y,0));
+      const { id } = createPlate({ outline, materialId: 1, thickness: 0.15, name });
+      applyPlateMeshes([planPlateMesh(id)]);
+    }
+  },
+  selectShells: reverse => {
+    const ids = physicalPlates().map(p => p.id);
+    if (reverse) ids.reverse();
+    uiStore.shellPickScope = 'element';
+    uiStore.selectPlates([]);
+    uiStore.setSelection(new Set(), new Set(), false, new Set(ids.map(id => plateShellKeys(id)[0])));
+  },
+  selectedPlates: () => physicalPlates().filter(p => uiStore.selectedPlates.has(p.id)).map(p => p.name),
   units: unit => { uiStore.unitSystem = unit; },
   geometry: () => physicalPlates().map(p => p.group.members.nodes.map(id => {
     const n = modelStore.nodes.get(id);
@@ -212,5 +231,22 @@ test('circular plate and hole coordinates keep their physical positions across a
         assert.equal(z, 3);
       }
     }
+  });
+});
+
+test.skip('known wrong result: #2670 selecting the named shell owner only selects that physical plate', async () => {
+  await withComponent('test', circleEditor, async (page, url) => {
+    await page.goto(url);
+    await page.evaluate(() => window.circleEditor.prepareOwners());
+    for (const [reverse, name] of [[false, 'West plate'], [true, 'East plate']]) {
+      await page.evaluate(reverse => window.circleEditor.selectShells(reverse), reverse);
+      const button = page.getByTestId('shell-select-owner');
+      assert.match(await button.innerText(), new RegExp(name));
+      await button.click();
+      assert.deepEqual(await page.evaluate(() => window.circleEditor.selectedPlates()), [name]);
+    }
+    await page.evaluate(() => window.circleEditor.selectShells(false));
+    await page.getByTestId('plates-scope-plate').click();
+    assert.deepEqual(await page.evaluate(() => window.circleEditor.selectedPlates()), ['West plate', 'East plate']);
   });
 });
