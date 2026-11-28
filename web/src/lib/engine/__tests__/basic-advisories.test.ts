@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
 import { solveModal } from '../wasm-solver';
+import type { StructuredDiagnostic } from '../types';
 
 const FRAMES = ['portal-frame', 'two-story-frame', 'building-3story-dlw', 'frame-seismic', 'three-hinge-arch', 'thermal'];
 
@@ -44,26 +45,22 @@ describe('second-order screen on the Basic 2D frames (#1551)', () => {
 });
 
 describe('rotary inertia in modal analysis (#370)', () => {
-  it.each(FRAMES)('%s: modal analysis distinguishes mode uncertainty from deep members and nonlinear increments', async (name) => {
-    await load(name);
-    const modal = solveModal(modelStore.buildSolverInput(false)!, densities());
-    expect(modal.modes.length).toBeGreaterThan(0);
-    expect(knownIssues(modal as Diagnosed)).not.toContain('NL-DYNAMIC-GAPS');
-    expect(knownIssues(modal as Diagnosed)).not.toContain('NL-UNCONVERGED-INCREMENT');
-  }, 60_000);
-
-  it.skip('known wrong result: #370 — the polygonal arch reports its eight chords and clears them on a slender scaled copy', async () => {
-    await load('three-hinge-arch');
-    const input = modelStore.buildSolverInput(false)!;
-    for (const scale of [1, 4]) {
+  const frames = FRAMES.map(name => ({
+    name, scale: 1, deep: name === 'three-hinge-arch' ? [1, 2, 3, 4, 5, 6, 7, 8] : [],
+  }));
+  it.each([...frames, { name: 'three-hinge-arch', scale: 4, deep: [] }])(
+    'known wrong result: #370 — $name at scale $scale identifies the deep frame members in its modal result',
+    async ({ name, scale, deep }) => {
+      await load(name);
+      const input = modelStore.buildSolverInput(false)!;
       const nodes = new Map([...input.nodes].map(([id, n]) => [id, { ...n, x: n.x * scale, z: n.z * scale }]));
       const modal = solveModal({ ...input, nodes }, densities());
-      const warnings = (modal.structuredDiagnostics ?? []).filter((d: { phase?: string }) => d.phase === 'NL-DYNAMIC-GAPS');
       expect(modal.modes.length).toBeGreaterThan(0);
-      expect(warnings.map((d: { elementKind?: string; elementIds?: number[] }) => [d.elementKind, d.elementIds]))
-        .toEqual(scale === 1 ? [['frame', [1, 2, 3, 4, 5, 6, 7, 8]]] : []);
-    }
-  });
+      const gaps = ((modal.structuredDiagnostics ?? []) as StructuredDiagnostic[]).filter(d => d.phase === 'NL-DYNAMIC-GAPS');
+      expect(gaps.map(d => [d.elementKind, d.elementIds])).toEqual(deep.length ? [['frame', deep]] : []);
+      expect(knownIssues(modal as Diagnosed)).not.toContain('NL-UNCONVERGED-INCREMENT');
+    }, 60_000,
+  );
 
   it('#370 — modal WASM warns when slender members have no mode-specific bound', async () => {
     await load('portal-frame');
