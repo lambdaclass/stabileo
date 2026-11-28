@@ -71,6 +71,7 @@ test.describe('Básico exports', () => {
       ['case_1', ['10'], ['30']],
       ['combo_1', ['20', '90'], ['10', '30']],
     ] as const) {
+      if (planeLabels) await page.evaluate(() => window.__stabileoActions.setReactionView(false));
       await page.getByTestId('rb-cmd-momentY').click();
       await page.getByTestId('results-view-bar').locator('select').first().selectOption(set);
       const comparison = page.getByTestId('results-view-bar').locator('select').nth(1);
@@ -88,7 +89,7 @@ test.describe('Básico exports', () => {
             const match = /\b(F[xyz])=([+−-]?\d+(?:[.,]\d+)?)\s*kN\b/i.exec(label);
             return match ? [[match[1], Number(match[2].replace(',', '.').replace('−', '-'))]] : [];
           }));
-          expect(forces.sort()).toEqual(expected.map(value => ['Fy', Number(value)]).sort());
+          expect(forces.sort()).toEqual(expected.map(value => ['Fz', Number(value)]).sort());
         };
         await openAdvancedFunction(page, 'whatif');
         if (await page.getByTestId('whatif-show-loads').getAttribute('aria-pressed') === 'false') await page.getByTestId('whatif-show-loads').click();
