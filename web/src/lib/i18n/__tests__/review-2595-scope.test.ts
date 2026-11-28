@@ -21,7 +21,7 @@ it.skip.each([
   ['course.statics.err.count', /meno.*se.*stabile/i],
   ['course.statics.fm.fund.how', /componenti scalari.*Xᵢ/],
   ['course.statics.vw.why.relDisp', /risultante delle reazioni.*nulla.*compatibilità/],
-  ['steel.assume.torsionalLengthIsMemberLength', /profilati a I.*maggiore.*flessionali/],
+  ['steel.assume.torsionalLengthIsMemberLength', /lunghezza torsionale indicata.*Lz = L.*lunghezza dell’asta/],
   ['steel.workflow.geometry.blocked', /posizioni.*ala.*efficacia/],
   ['steel.rows.prop.weakInertia.why', /asse debole.*KL\/r.*entrambi/],
   ['generator.notice.bracingWithoutEaveBeams', /rigidezza.*dipende/],
@@ -100,6 +100,7 @@ it.skip.each([
   const dictionary = allDictFor(locale);
   expect(dictionary['c301.f.f4Rpc']).toContain(axis);
   expect(dictionary['steel.b41.c17']).toContain(provisional);
+  expect(dictionary['steel.e4.evaluatedI']).toContain('Lz = L');
 });
 
 it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(

@@ -331,6 +331,15 @@ describe('CIRSOC 301-2018 §E.4 — torsional and flexural-torsional buckling (c
     const ry = Math.sqrt(Iy / A), FeF = Math.PI ** 2 * 200_000 / (3 / ry) ** 2;
     const FcrF = 0.658 ** (235 / FeF) * 235;
     published(r.Fcr, Math.min(FcrT, FcrF), 1e-9);
+    const shorterFlexural = { ...p, Lx: p.L / 2, Ly: p.L / 3 };
+    const torsionalStep = (params: SteelDesignParams) => {
+      const result = checkSteelCompression(params, 300);
+      const message = result.messages.find(step => step.key === 'c301.e.e4Torsional');
+      if (!message) throw new Error('Missing E.4.4 stress');
+      return message.params?.Fe;
+    };
+    expect(torsionalStep(shorterFlexural)).toEqual(torsionalStep({ ...shorterFlexural, Lz: p.L }));
+    expect(torsionalStep(shorterFlexural)).not.toEqual(torsionalStep({ ...shorterFlexural, Lz: shorterFlexural.Lx }));
     const refused = checkSteelCompression({ ...p, J: undefined, Cw: undefined }, 300);
     expect(refused.notEvaluated).toBeTruthy();
   });
