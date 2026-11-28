@@ -136,6 +136,35 @@ if (BUILD_FEATURES.proRcSheets) {
     }
   });
 
+  test.skip('known wrong result: #2670 @smoke an open purchase order stops copying when its model changes', async ({ pro: page }) => {
+    await loadModel(page, 'rc-design-qa-8');
+    await solveModel(page);
+    await openPanel(page);
+    await design(page);
+    await page.getByTestId('rc-open-beam').click();
+    await page.getByTestId('rc-tab-schedule').click();
+    await page.getByTestId('rc-bbs-order').click();
+    const copy = page.getByTestId('rc-order-copy');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (value: string) => { document.body.dataset.lastOrder = value; },
+      } });
+    });
+    await copy.click();
+    await expect.poll(() => page.locator('body').getAttribute('data-last-order')).toMatch(/Ø|kg/);
+    await copy.evaluate(button => {
+      const app = window.__stabileo;
+      const node = app.elementEnds(app.elementIds()[0]!)!.j;
+      const pos = app.nodePosition(node)!;
+      window.__stabileoActions.moveNode(node, pos.x + 0.1, pos.y, pos.z);
+      delete document.body.dataset.lastOrder;
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await expect(page.getByTestId('rc-bbs-stale')).toBeVisible();
+    await expect.soft(copy).toBeDisabled();
+    expect(await page.locator('body').getAttribute('data-last-order')).toBeNull();
+  });
+
   test('@smoke every file that leaves the sheets is recorded, and says when the model moved on', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await solveModel(page);
