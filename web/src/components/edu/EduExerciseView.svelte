@@ -351,8 +351,8 @@
     );
   }
 
-  function checkTolerance(student: number, correct: number): VerifState {
-    return withinTolerance(student, correct) ? 'correct' : 'incorrect';
+  function checkTolerance(student: number, correct: number, unit: string): VerifState {
+    return withinTolerance(student, correct, unit) ? 'correct' : 'incorrect';
   }
 
   function generateHint(student: number, correct: number, label: string, dof: string): string | null {
@@ -387,7 +387,7 @@
           continue;
         }
 
-        newVerif[i][dof] = checkTolerance(studentVal, correct);
+        newVerif[i][dof] = checkTolerance(studentVal, correct, dof === 'M' ? 'kN·m' : 'kN');
         if (newVerif[i][dof] === 'incorrect') {
           const hint = generateHint(studentVal, correct, sup.label, dof);
           if (hint) hints.push(hint);
@@ -456,7 +456,7 @@
 
       const correct = dq.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = dq.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct)) : checkTolerance(studentVal, correct);
+      newVerif[i] = dq.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct), dq.unit) : checkTolerance(studentVal, correct, dq.unit);
       if (newVerif[i] === 'incorrect') {
         const hint = generateHint(studentVal, correct, dq.question, '');
         if (hint) diagramHints.push(hint);
@@ -491,7 +491,7 @@
 
       const correct = ch.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = ch.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct)) : checkTolerance(studentVal, correct);
+      newVerif[i] = ch.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct), ch.unit) : checkTolerance(studentVal, correct, ch.unit);
       if (newVerif[i] === 'incorrect') {
         const hint = generateHint(studentVal, correct, ch.label, '');
         if (hint) charHints.push(hint);

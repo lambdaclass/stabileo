@@ -34,18 +34,25 @@ export function markDegree(raw: string, expected: number): Outcome {
   return !Number.isSafeInteger(value) ? 'pending' : value === expected ? 'correct' : 'incorrect';
 }
 
-export function withinTolerance(student: number, correct: number): boolean {
+const siUnitsPerAnswerUnit = new Map([
+  ['kN', 1000], ['kN·m', 1000], ['MPa', 1_000_000], ['m³', 1],
+]);
+
+export function withinTolerance(student: number, correct: number, unit?: string): boolean {
+  if (correct === 0) {
+    const factor = unit === undefined ? undefined : siUnitsPerAnswerUnit.get(unit);
+    return Math.abs(student) <= (factor === undefined ? 0 : Number.EPSILON / factor);
+  }
   const abs = Math.abs(correct);
   if (student * correct < 0) return false;
   const tol = abs * TOLERANCE;
   return Math.abs(student - correct) <= tol;
 }
 
-/** Reactions keep their sign; diagram and characteristic values are marked on magnitude, as the exercise view does. */
-export function markNumber(answer: string, correct: number | null, signed: boolean): Outcome {
+export function markNumber(answer: string, correct: number | null, signed: boolean, unit?: string): Outcome {
   const v = readAnswer(answer);
   if (correct === null || !Number.isFinite(correct) || v === null) return 'pending';
-  return (signed ? withinTolerance(v, correct) : withinTolerance(Math.abs(v), Math.abs(correct))) ? 'correct' : 'incorrect';
+  return (signed ? withinTolerance(v, correct, unit) : withinTolerance(Math.abs(v), Math.abs(correct), unit)) ? 'correct' : 'incorrect';
 }
 
 export interface RemarkedAnswer extends SubmittedAnswer {
@@ -104,7 +111,7 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
         const s = ex.supports[n];
         if (!s) return null;
         const v = readDisplayedReaction(results, ids[s.nodeIndex] ?? null, dof as ReactionDof);
-        return { outcome: markNumber(a.answer, v, true), expected: fixed(v) };
+        return { outcome: markNumber(a.answer, v, true, a.unit), expected: fixed(v) };
       }
       case 'd':
       case 'c': {
@@ -112,7 +119,7 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
         if (!q) return null;
         const v = evaluateAnswer(q.answer, forces, ctx);
         const magnitude = asksMagnitude(q.answer);
-        return { outcome: markNumber(a.answer, v, !magnitude), expected: fixed(magnitude && v !== null ? Math.abs(v) : v) };
+        return { outcome: markNumber(a.answer, v, !magnitude, a.unit), expected: fixed(magnitude && v !== null ? Math.abs(v) : v) };
       }
       case 'k': {
         const k = ex.kinematicQuestion;
@@ -142,7 +149,7 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
       case 'fb': {
         const k = parseFreeBodyKey(a.key!);
         const v = k ? barTruth?.[k.bar]?.[k.end]?.[k.dof] ?? null : null;
-        return v === null ? null : { outcome: markNumber(a.answer, v, true), expected: fixed(v) };
+        return v === null ? null : { outcome: markNumber(a.answer, v, true, a.unit), expected: fixed(v) };
       }
       default:
         return null;

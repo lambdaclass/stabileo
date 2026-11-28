@@ -88,7 +88,7 @@ it('known wrong result: #1927 the same catalog draw can be regraded in a second 
   } finally { setLocale(previous); }
 });
 
-it.skip('known wrong result: #1927 — numerical zero has a unit and cannot mask a nonzero expected answer', () => {
+it('known wrong result: #1927 — numerical zero has a unit and cannot mask a nonzero expected answer', () => {
   const forceZero = Number.EPSILON / 1000;
   const stressZero = Number.EPSILON / 1000000;
   for (const [unit, zero] of [['kN', forceZero], ['kN·m', forceZero], ['MPa', stressZero], ['m³', Number.EPSILON]] as const) {

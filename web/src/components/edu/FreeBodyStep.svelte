@@ -53,7 +53,7 @@
         for (const dof of END_DOFS) {
           const key = freeBodyKey(b, end, dof);
           const v = num(answers[key]);
-          next[key] = markNumber(answers[key] ?? '', component(b, end, dof), true);
+          next[key] = markNumber(answers[key] ?? '', component(b, end, dof), true, freeBodyUnit(dof));
           if (next[key] === 'pending' || v === null) { entered = false; continue; }
           student[end][dof] = v;
           if (next[key] === 'incorrect') wrong = true;
