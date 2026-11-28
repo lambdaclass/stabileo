@@ -52,6 +52,7 @@ export const sharedSwitchOnUnitFiles = [
   'src/lib/store/__tests__/legacy-project-refusal-table.test.ts',
   'src/lib/data/__tests__/core-foundation.test.ts',
   'src/lib/engine/design/__tests__/beam-slab-plane.test.ts',
+  'src/lib/engine/design/__tests__/joint-plan-orientation.test.ts',
   'src/lib/store/__tests__/plate-offset-accounting.test.ts',
   'src/lib/store/__tests__/apply-load-plan-unmarked.test.ts',
   'src/lib/store/__tests__/clear-plate-fields.test.ts',
