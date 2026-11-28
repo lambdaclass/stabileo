@@ -7,6 +7,9 @@
  * the three offered languages.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { render } from 'svelte/server';
+import StepSketch from '../../../../components/steps/StepSketch.svelte';
+import { num, numText } from '../format';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
 import * as compatibility from '../truss-compatibility-solve';
@@ -595,4 +598,34 @@ describe.each([false, true])('compatibility reaction sketch, inextensible %s', i
     expect(reactions).toHaveLength(couple === 0 ? 0 : 1);
     if (couple !== 0) expect(reactions[0].m).toBeCloseTo(-couple, 14);
   });
+});
+
+describe.each([false, true])('compatibility worksheet presentation, inextensible %s', inextensible => {
+  it.skip.each([
+    [0, '0', '0'],
+    [5e-13, '-5 \\cdot 10^{-13}', '5·10⁻¹³'],
+    [-1e-12, '10^{-12}', '1·10⁻¹²'],
+    [5e-6, '-5 \\cdot 10^{-6}', '5·10⁻⁶'],
+  ] as const)('known wrong result: #2613 — displays the applied and recovered couple %s in SVG and table', (couple, tex, magnitude) => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+    const fig = blocks.find(block => block.kind === 'fig' && block.caption?.key === 'steps.trusses.reactionsFig');
+    const table = blocks.find(block => block.kind === 'table' && block.caption?.key === 'steps.trusses.reactionsCaption');
+    if (fig?.kind !== 'fig' || table?.kind !== 'table') throw new Error('Missing compatibility reactions');
+    expect(table.rows[0].at(-1)).toEqual({ tex });
+    const svg = render(StepSketch, { props: { sketch: { ...fig.sketch, forces: [] } } }).body;
+    for (const color of ['load', 'reaction']) {
+      expect(svg.includes('arrow-head c-' + color)).toBe(couple !== 0);
+    }
+    if (couple !== 0) expect(svg).toContain(magnitude + ' kN·m');
+  });
+});
+
+it.skip('known wrong result: #2613 — formats the smallest finite worksheet value without rounding it to zero', () => {
+  expect(num(Number.MIN_VALUE)).toBe('4.941 \\cdot 10^{-324}');
+  expect(numText(-Number.MIN_VALUE)).toBe('−4.941·10⁻³²⁴');
 });
