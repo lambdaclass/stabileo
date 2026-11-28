@@ -295,3 +295,59 @@ it('known wrong result: #1927 — review keeps member labels and point probes on
   expect.soft(viewport).not.toContain('const n = modelStore.model.nodes.get(nodeId), d = byId.get(nodeId)');
   expect(viewport).not.toMatch(/resultsStore\.get(?:ElementForces|Reaction|Displacement)\(/);
 });
+
+it.skip('known wrong result: #1927 — a held planar comparison retains both forces and label', async () => {
+  const primary = await solvedPortal();
+  const comparison = { ...primary, elementForces: primary.elementForces.slice(1) };
+  resultsStore.setOverlay(comparison, 'reference load');
+  const overlay = resultsStore.overlayResults;
+  editE(2);
+  expect(resultsStore.overlayResults).toBeNull();
+  expect(resultsStore.screen.results).toBe(primary);
+  expect(resultsStore.screen.overlayResults).toBe(overlay);
+  expect(resultsStore.screen.overlayLabel).toBe('reference load');
+});
+
+it.skip('known wrong result: #1927 — a renewed planar free body displays its new loads and reactions', async () => {
+  const previous = await solvedPortal();
+  const removed = displayedLoads2D()[0]!.data.id;
+  resultsStore.diagramType = 'despiece';
+  modelStore.removeLoad(removed);
+  expect(displayedLoads2D().some(l => l.data.id === removed)).toBe(true);
+  await runLiveCalc('2d', uiStore.axisConvention3D);
+  expect(resultsStore.screen.held).toBe(false);
+  expect(resultsStore.screen.diagram).toBe('despiece');
+  expect(displayedLoads2D().some(l => l.data.id === removed)).toBe(false);
+  expect(resultsStore.screen.results?.reactions).not.toEqual(previous.reactions);
+});
+
+it.skip.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell %s invalidates a held field', kind => {
+  solvedCantilever3D();
+  const result = resultsStore.results3D!;
+  const nodes = [0, 1, 2, 3].map((x) => modelStore.addNode(x + 5, x % 2, 0)) as [number, number, number, number];
+  const quad = modelStore.addQuad(nodes, 1, 0.2, { curved: true });
+  resultsStore.setResults3D(result);
+  resultsStore.diagramType = 'momentZ';
+  editE(2);
+  expect(resultsStore.screen.held).toBe(true);
+  if (kind === 'curvature') modelStore.setQuadCurved(quad, false);
+  else modelStore.updateQuadNodes(quad, [nodes[1], nodes[0], nodes[3], nodes[2]]);
+  expect(resultsStore.screen.held).toBe(false);
+});
+
+it.skip.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong result: #1927 — an empty %s contour honors the mesh switch', async kind => {
+  const { meshHidden } = await import('../../viewport3d/shell-members');
+  const { viewState } = await import('../view-state.svelte');
+  solvedCantilever3D();
+  resultsStore.diagramType = 'colorMap';
+  resultsStore.colorMapKind = kind;
+  resultsStore.stressShowShells = true;
+  uiStore.renderMode3D = 'wireframe';
+  viewState.shellMesh = 'hide';
+  try {
+    expect.soft(meshHidden()).toBe(true);
+    editE(2);
+    expect(resultsStore.screen.held).toBe(true);
+    expect(meshHidden()).toBe(true);
+  } finally { viewState.shellMesh = 'auto'; }
+});
