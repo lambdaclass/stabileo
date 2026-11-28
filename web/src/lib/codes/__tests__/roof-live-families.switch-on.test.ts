@@ -54,6 +54,16 @@ it.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 
   expect(unspecified.distributed).toEqual(heavy.distributed);
 });
 
+it.skip.each([
+  ['us', 20 * PSF], ['eurocode', 0.4], ['uk', 0.6], ['cirsoc', 0.96],
+] as const)('known wrong result: #2670 balances %s roof beam loads against the 36 m² plan area', (family, pressure) => {
+  const p = plan(family, { use: 'maintenance', dead: 1, slopeDeg: 0 });
+  const loads = p.distributed.filter(d => d.caseType === 'Lr');
+  expect(loads.map(d => d.elementId).sort()).toEqual([5, 6, 7, 8]);
+  const total = loads.reduce((force, load) => force - (load.q + (load.qJ ?? load.q)) / 2 * ((load.b ?? 6) - (load.a ?? 0)), 0);
+  expect(total).toBeCloseTo(pressure * 36, 9);
+});
+
 describe('ASCE/SEI 7-22 §4.8.2', () => {
   it('is 20 psf up to 200 ft², 12 psf from 600 ft², and 1.2 − 0.001 At between', () => {
     expect(asce7RoofLive({ weight: 'heavy', atM2: 150 * FT2, slopePercent: 0 }).lr).toBeCloseTo(20 * PSF, 6);
