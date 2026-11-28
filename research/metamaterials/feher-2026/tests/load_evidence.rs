@@ -123,3 +123,42 @@ fn next_steps_report_each_snap_load_against_its_paper_tolerance() {
     }
     assert_eq!(rows, expected);
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn cycle_heights_match_the_refined_retracing_equilibrium() {
+    let strip = Strip { a: 0.5, b: 0.5 };
+    let span = 0.75 * LENGTH;
+    let expected = loaded_height(&strip, span, 1.3, 0.05).unwrap();
+    let cycle = cut_strip_feher_2026::load_cycle(&strip, span, 1.4, 0.05, 10.).unwrap();
+    let measured: Vec<_> = cycle["points"].as_array().unwrap().iter().filter(|p| p[0] == 1.3).collect();
+    assert_eq!(measured.len(), 2);
+    for point in measured { assert!((point[1].as_f64().unwrap() - expected).abs() < 1e-7, "{point} vs {expected}"); }
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn one_increment_spanning_both_switches_preserves_both_brackets() {
+    let strip = Strip { a: 0.5, b: 0.5 };
+    let cycle = cut_strip_feher_2026::load_cycle(&strip, 0.5 * LENGTH, 4., 4., 10.).unwrap();
+    let events = cycle["snaps"].as_array().unwrap();
+    assert_eq!(events.len(), 2, "{cycle}");
+    assert_eq!(events[0]["loading"], true);
+    assert_eq!(events[1]["loading"], false);
+    assert!(events[0]["load"].as_f64().unwrap() > events[1]["load"].as_f64().unwrap());
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn every_recorded_directional_switch_has_a_comparison_row() {
+    let curves: Value = serde_json::from_str(include_str!("../reference-results/curves.json")).unwrap();
+    let evidence = comparison();
+    for case in curves.as_array().unwrap() {
+        for event in case["snaps"].as_array().unwrap() {
+            let direction = if event["loading"] == true { "through" } else { "back" };
+            let id = format!("snap-{direction}-{}-{}", case["span"].as_f64().unwrap() / LENGTH, case["b"]);
+            let row = evidence["checks"].as_array().unwrap().iter().find(|r| r["id"] == id).expect(&id);
+            assert_eq!(row["computed"], event["load"]);
+        }
+    }
+}
