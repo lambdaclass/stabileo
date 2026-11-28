@@ -84,7 +84,7 @@ it('the slab shortfall identifies the base on blinding and accepts a cover at it
   for (const control of [true, false]) {
     const min = control ? 55 : 60;
     const project = withCovers({ slab: (min - 1) / 1000 });
-    project.executionControl = control;
+    if (!control) project.executionControl = false;
     project.exposure = { ...project.exposure, slab: 'ground' };
     const list = coverShortfalls(project, { covers: project.covers }, mainBarCoverMm);
     expect(list.find(s => s.kind === 'slab')).toMatchObject({ minimum: min, rule: { kind: 'ground' } });
