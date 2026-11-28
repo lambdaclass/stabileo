@@ -200,7 +200,7 @@ describe('the formula catalog', () => {
   });
 });
 
-describe.skip('known wrong result: #2670 units of declared and inherited profile values', () => {
+describe('known wrong result: #2670 units of declared and inherited profile values', () => {
   it('converts both limits and the default of a wind input together with its unit', () => {
     const input = { key: 'speed', label: { en: 'Speed' }, cite: { clause: 'W' }, kind: 'number', unit: 'mph', min: 50, default: 100, max: 125 };
     const doc = loads({ wind: { inputs: [input] } });
