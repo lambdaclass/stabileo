@@ -29,6 +29,8 @@ function fixture(method: 'linear' | 'pdelta', tipLoad = 10, factor = 2) {
   const sec = modelStore.addSection(section);
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
   const member = modelStore.addElement(a, b, 'frame');
+  const weld = { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } as const;
+  modelStore.updateElement(member, { tensionConnection: { i: weld, j: weld } });
   modelStore.updateElementMaterial(member, mat);
   modelStore.updateElementSection(member, sec);
   modelStore.addSupport(a, 'fixed3d');
@@ -117,7 +119,7 @@ describe.each(['linear', 'pdelta'] as const)('known wrong result: #1928 %s maxim
     expectWithheld(member, 'otherCodes.skip.incompleteDemand');
   });
 
-  it.skip('known wrong result: #2670 — each force and steel table reads the factored demand', () => {
+  it('each force and steel table reads the factored demand', () => {
     function tableDemand(member: number, axial: number) {
       const props = { steelIds: new Set([member]) };
       const row = maxima().split('<tbody>')[1]!.split('</tr>')[0]!;
