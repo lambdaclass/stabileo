@@ -318,14 +318,17 @@ const MODELS: Record<string, () => Model> = {
   'pro-guyed-tower': guyedTower,
 };
 
-mkdirSync(OUT, { recursive: true });
-const only = process.argv.slice(2);
+const only = new Set(process.argv.slice(2));
 const texts: Array<[string, () => string]> = [
   ...Object.entries(MODELS).map(([id, build]) => [id, () => build().text()] as [string, () => string]),
   ...Object.entries(BUILDINGS),
 ];
+const available = new Set(texts.map(([id]) => id));
+const unknown = [...only].filter(id => !available.has(id));
+if (unknown.length) throw new Error(`Unknown example IDs: ${unknown.join(', ')}`);
+mkdirSync(OUT, { recursive: true });
 for (const [id, text0] of texts) {
-  if (only.length && !only.includes(id)) continue;
+  if (only.size && !only.has(id)) continue;
   const text = text0();
   const fileId = id === 'pro-steel-building-slabs' ? `${id}-generated` : id;
   writeFileSync(`${OUT}${fileId}.stabileo.txt`, text);

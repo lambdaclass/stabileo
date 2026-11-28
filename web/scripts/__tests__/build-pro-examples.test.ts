@@ -12,7 +12,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it.skip.each([
+it.each([
   ['mistyped-one', 'mistyped-two'],
   ['pro-plane-frame-seismic', 'mistyped-one', 'mistyped-two'],
 ])('known wrong result: #2670 reject the entire request for unknown example IDs (%s)', async (...ids) => {
@@ -22,7 +22,7 @@ it.skip.each([
   expect(writes).not.toHaveBeenCalled();
 });
 
-it.skip('known wrong result: #2670 write one explicitly requested example', async () => {
+it('known wrong result: #2670 write one explicitly requested example', async () => {
   process.argv = ['node', 'build-pro-examples.ts', 'pro-plane-frame-seismic'];
   await import('../build-pro-examples');
   expect(writes).toHaveBeenCalledTimes(1);
