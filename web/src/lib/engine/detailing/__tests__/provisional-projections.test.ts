@@ -217,9 +217,14 @@ describe('a provisional proposal, across every projection, on the released core'
   });
 });
 
-describe('a provisional proposal with the core founded', () => {
-  it.skip('known wrong result: #2670 names only turned beams and accounts for every frame member', async ({ task }) => {
-    expect(task.timeout).toBeLessThanOrEqual(30_000);
-    expectEveryFrameMemberAccounted(await workspaceScene('pro-edificio-7p', ROLLED_BEAMS), ROLLED_BEAMS.rollBeams.ids);
+describe('a provisional proposal with the core founded', { timeout: 30_000 }, () => {
+  let founded: Awaited<ReturnType<typeof workspaceScene>>;
+  beforeAll(async () => {
+    founded = await workspaceScene('pro-edificio-7p', ROLLED_BEAMS);
   }, 900_000);
+
+  it('names only turned beams and accounts for every frame member', ({ task }) => {
+    expect(task.timeout).toBeLessThanOrEqual(30_000);
+    expectEveryFrameMemberAccounted(founded, ROLLED_BEAMS.rollBeams.ids);
+  });
 });

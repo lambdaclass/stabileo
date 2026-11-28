@@ -209,9 +209,14 @@ describe('top assembly reinforcement, across every projection, on the released c
   });
 });
 
-describe('top assembly reinforcement with the core founded', () => {
-  it.skip('known wrong result: #2670 leaves no frame member with a cage and no main steel, and loses none on the way', async ({ task }) => {
-    expect(task.timeout).toBeLessThanOrEqual(60_000);
-    expectEveryFrameMemberAccounted(await workspaceScene('pro-edificio-7p'));
+describe('top assembly reinforcement with the core founded', { timeout: 60_000 }, () => {
+  let founded: Awaited<ReturnType<typeof workspaceScene>>;
+  beforeAll(async () => {
+    founded = await workspaceScene('pro-edificio-7p');
   }, 900_000);
+
+  it('leaves no frame member with a cage and no main steel, and loses none on the way', ({ task }) => {
+    expect(task.timeout).toBeLessThanOrEqual(60_000);
+    expectEveryFrameMemberAccounted(founded);
+  });
 });
