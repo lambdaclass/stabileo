@@ -1,3 +1,4 @@
+import { columnAxialRange } from './seismic';
 import { seismicFrameChecks, type FrameMember } from '../engine/design/seismic/frame-checks';
 import type { SeismicDesignSettings } from '../model/seismic-design';
 import type { BarGroup } from './types';
@@ -14,10 +15,10 @@ const layers = (g: readonly BarGroup[]) => g.filter((x) => x.count > 0).map((x, 
 
 /** The section a column row brings to its joints, with the axial range its strength is read under. */
 export function columnJointSection(r: ColumnRow, fc: number, fy: number, cover: number): { section: { outline: { kind: 'rect'; b: number; h: number }; bars: ReturnType<typeof columnBars> }; axial?: { min: number; max: number } } {
-  const a = r.adopted, pus = r.demand.cases.map((k) => k.pu);
+  const a = r.adopted;
   return {
     section: { outline: { kind: 'rect', b: r.b, h: r.h }, bars: columnBars(r.demand, a, { mat: { fc, fy }, cover, tieDia: a.tieDia, diameters: [], aggregate: r.aggregate }) },
-    ...(pus.length ? { axial: { min: Math.min(...pus), max: Math.max(...pus) } } : {}),
+    axial: columnAxialRange(r.demand.cases),
   };
 }
 

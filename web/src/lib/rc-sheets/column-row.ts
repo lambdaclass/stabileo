@@ -12,7 +12,7 @@ import { compressionLapMm, deriveCompressionDevelopment, deriveLap } from '../co
 import { mixedLap, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { mainCoverCheck } from './beam-row';
-import { columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
+import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
 import type { Fmt } from './format';
@@ -30,7 +30,7 @@ const SEISMIC_RHO_MAX = 0.06;
 export interface ColumnCase {
   combo: string;
   /** kN, positive in compression: the larger at the two ends, and the smaller (at the top). */
-  pu: number; puMin?: number;
+  pu: number; puMin?: number; axialRange?: { min: number; max: number };
   /** The part of `pu` the dead load gives, factored as in the combination, kN. */
   puD?: number;
   mxTop: number; mxBot: number; myTop: number; myBot: number;
@@ -575,7 +575,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
-    ...(seis ? { confinement: { lo: seis.lo, so: seis.so, ...(c.seismic?.gravity ? { lapAtFloor: true as const } : {}) } } : {}),
+    ...(seis?.mpr ? { confinement: { lo: seis.lo, so: seis.so, ...(c.seismic?.gravity ? { lapAtFloor: true as const } : {}) } } : {}),
     tieFloor: floor,
     ...(c.aggregate !== undefined ? { aggregate: c.aggregate } : {}),
   };
@@ -590,7 +590,9 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
  */
 function confineColumn(d: ColumnDemand, c: ColumnContext, start: ColumnAdopted, fmt: Fmt, fits: (a: ColumnAdopted) => boolean): { layout: ColumnAdopted; iterations: number; ok: boolean } {
   const seismic = { ...c, overstrength: c.seismic!.overstrength };
-  const high = highAxialColumn({ b: d.b, h: d.h, fc: c.mat.fc, pu: Math.max(0, ...d.cases.map((k) => k.pu)) });
+  const axial = columnAxialRange(d.cases);
+  if (!axial) return { layout: start, iterations: 0, ok: false };
+  const high = highAxialColumn({ b: d.b, h: d.h, fc: c.mat.fc, pu: axial.max });
   const floor = tieFloorOf(c);
   const ties = tieDiametersOf(c).filter((t) => t >= start.tieDia);
   const longMin = (a: ColumnAdopted) => Math.min(...layoutDias(a));
@@ -617,6 +619,7 @@ function confineColumn(d: ColumnDemand, c: ColumnContext, start: ColumnAdopted, 
           last = a;
           if (ct.hx > columnConfinementOf(d, c, a, ct).hxMax + 1e-6 || (high && ct.held < ct.perimeter)) continue;
           const run = columnSeismic(d, seismic, a, columnBars(d, a, c), ct, fmt, mpr.get(tieDia));
+          if (!run.mpr) return { layout: a, iterations, ok: false };
           mpr.set(tieDia, run.mpr);
           if (['rcSheets.v.seisColSo', 'rcSheets.v.seisColAsh', 'rcSheets.v.seisColVe', 'rcSheets.v.seisColHx'].every((l) => run.checks.find((v) => v.label === l)?.ok !== false)) return { layout: a, iterations, ok: true };
         }

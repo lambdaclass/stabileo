@@ -87,33 +87,50 @@ export function beamSeismic(
 }
 
 /** The hoop's legs across each side in the confinement zones: the crossties `x` across h (for the bars along b) and `y` across b, the largest spacing hx between held bars, m, and the perimeter bars held. */
+interface ColumnAxialCase {
+  pu: number;
+  puMin?: number;
+  axialRange?: { min: number; max: number };
+}
+
+export function columnAxialRange(cases: readonly ColumnAxialCase[]): { min: number; max: number } | undefined {
+  let min = Infinity, max = -Infinity;
+  for (const c of cases) {
+    const lowerEnd = c.puMin ?? c.pu;
+    const range = c.axialRange ?? { min: lowerEnd, max: c.pu };
+    if (![lowerEnd, c.pu, range.min, range.max].every(Number.isFinite) || lowerEnd > c.pu || range.min > range.max) return;
+    min = Math.min(min, lowerEnd, range.min);
+    max = Math.max(max, c.pu, range.max);
+  }
+  return min <= max ? { min, max } : undefined;
+}
+
 export interface ConfinedTies { x: number; y: number; hx: number; held: number; perimeter: number }
 
 /** §18.7.5 as the adopted hoops meet it: lo, so and Ash at the spacing in lo, with Table 18.7.5.4 (c) above 0.3·Ag·f'c. */
 export function columnConfinementOf(
-  d: { b: number; h: number; lu: number; cases: Array<{ pu: number }> }, c: { mat: { fc: number; fy: number }; cover: number },
+  d: { b: number; h: number; lu: number; cases: ColumnAxialCase[] }, c: { mat: { fc: number; fy: number }; cover: number },
   a: ColumnAdopted, ct: ConfinedTies,
 ) {
   const longMin = Math.min(...layoutDias(a));
-  const pu = Math.max(0, ...d.cases.map((k) => k.pu));
+  const pu = columnAxialRange(d.cases)?.max ?? NaN;
   return detailedColumnConfinement({ b: d.b, h: d.h, cover: c.cover, lu: d.lu, fc: c.mat.fc, fyt: c.mat.fy, longMinDiaMm: longMin, tieDiaMm: a.tieDia, legsB: 2 + ct.x, legsH: 2 + ct.y, hx: ct.hx, provided: { length: Math.max(d.b, d.h, d.lu / 6, 0.45), spacing: a.tieSpacing }, pu, nl: ct.held });
 }
 
 export function columnSeismic(
-  d: { b: number; h: number; lu: number; cases: Array<{ pu: number; vx?: number; vy?: number }> },
+  d: { b: number; h: number; lu: number; cases: Array<ColumnAxialCase & { vx?: number; vy?: number }> },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: ColumnAdopted, bars: Array<{ x: number; y: number; area: number }>, ct: ConfinedTies, fmt: Fmt, probable?: { x: number; y: number },
-): { checks: CheckLine[]; steps: Step[]; so: number; lo: number; mpr: { x: number; y: number } } {
+): { checks: CheckLine[]; steps: Step[] } & ({ so: number; lo: number; mpr: { x: number; y: number } } | { mpr?: undefined }) {
   const minDim = Math.min(d.b, d.h), Ag = d.b * d.h;
   const area = bars.reduce((s, b) => s + b.area, 0);
   const rho = area / Ag;
+  const axial = columnAxialRange(d.cases);
+  if (!axial) return { checks: [check('seisDes.issue.confinementUnassessed', false)], steps: [] };
   const conf = columnConfinementOf(d, c, a, ct);
-  const puMax = Math.max(0, ...d.cases.map((k) => k.pu));
+  const puMax = Math.max(0, axial.max);
   const outline = { kind: 'rect' as const, b: d.b, h: d.h };
-  const axial = d.cases.map(k => k.pu);
-  const { x: mprX, y: mprY } = probable ?? probableColumnMoments(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, {
-    min: axial.length ? Math.min(...axial) : 0, max: axial.length ? Math.max(...axial) : 0,
-  });
+  const { x: mprX, y: mprY } = probable ?? probableColumnMoments(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, axial);
   const ties = (legs: number) => ({ diameter: a.tieDia, legs, spacing: a.tieSpacing });
   const vx = Math.max(0, ...d.cases.map((k) => k.vx ?? 0)), vy = Math.max(0, ...d.cases.map((k) => k.vy ?? 0));
   const shX = columnCapacityShear({ b: d.b, h: d.h, d: d.h - c.cover - 0.02, fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprX, mprX], lu: d.lu, vu: vx, pu: puMax, ties: ties(2 + ct.x) });

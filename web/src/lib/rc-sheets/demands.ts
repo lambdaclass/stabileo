@@ -1,3 +1,4 @@
+import { computeDiagram3D } from '../engine/diagrams-3d';
 import { buildCriticalStations, extractForcesAtStation, type StationForces } from '../engine/station-forces';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
@@ -548,8 +549,13 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         const peak = (k: 'my' | 'mz') => stations.reduce<Station | undefined>((w, x) => (!w || Math.abs(x.s[k]) > Math.abs(w.s[k]) ? x : w), undefined);
         const inner = [peak('my'), peak('mz')].filter((x): x is Station => !!x && (Math.abs(x.s.my) > ends.mx + 1e-6 || Math.abs(x.s.mz) > ends.my + 1e-6))
           .map((x) => ({ pu: -x.s.n, mx: x.s.my, my: x.s.mz }));
+        const axialDiagrams = st.map(({ e }) => computeDiagram3D(by.get(e.id)!, 'axial'));
+        const axialRange = {
+          min: Math.min(...axialDiagrams.map(d => -d.maxValue)),
+          max: Math.max(...axialDiagrams.map(d => d.extrema === 'bounded' ? Math.abs(d.maxAbsValue) : -d.minValue)),
+        };
         cases.push({
-          combo: set.name, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n),
+          combo: set.name, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n), axialRange,
           ...(deadPu.length && set.deadFactors?.length === deadPu.length ? { puD: Math.max(0, deadPu.reduce((sum, p, i) => sum + set.deadFactors![i]! * p, 0)) } : {}),
           mxTop: t.my, mxBot: b.my, myTop: t.mz, myBot: b.mz, vx, vy, tu,
           ...(axes ? { base: cutOf(b, axes, bottom.forward ? 1 : -1) } : {}),

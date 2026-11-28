@@ -80,7 +80,7 @@ describe('wall sheet cut at the base', () => {
   });
 });
 
-it.skip('known wrong result: #2670 the seismic axial range includes a loaded middle column segment', () => {
+it('known wrong result: #2670 the seismic axial range includes a loaded middle column segment', () => {
   const nodes = new Map([0, 1, 2, 3].map(id => [id, { id, x: 0, y: 0, z: id }]));
   const elements = new Map([1, 2, 3].map(id => [id, { id, nodeI: id - 1, nodeJ: id, sectionId: 1 }]));
   const elementForces = [30, 100, 50].map((p, i) => ({

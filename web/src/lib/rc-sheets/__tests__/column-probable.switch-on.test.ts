@@ -9,13 +9,13 @@ describe('known wrong result: #2670 sheet column shear over the axial interval',
       const result = columnSeismic({ b: member.b, h: member.h, lu: member.L, cases: [{ pu: min }, { pu: max }] },
         { mat: member, cover: member.cover, overstrength: 1.25 }, cage, section.bars,
         { x: 2, y: 2, hx: 0.19, held: 8, perimeter: 8 }, (value, digits) => value.toFixed(digits));
-      expect.soft(result.mpr.x).toBeCloseTo(moment, 8);
-      expect.soft(result.mpr.y).toBeCloseTo(moment, 8);
+      expect.soft(result.mpr?.x).toBeCloseTo(moment, 8);
+      expect.soft(result.mpr?.y).toBeCloseTo(moment, 8);
     }
   });
 });
 
-describe.skip('known wrong result: #2670 one solved case spans the seismic interaction peak', () => {
+describe('known wrong result: #2670 one solved case spans the seismic interaction peak', () => {
   const cage = { corner: 20, nx: 1, ny: 1, dx: 20, dy: 20, tieDia: 10, tieSpacing: 0.15 };
   const assess = (cases: Array<{ pu: number; puMin?: number; axialRange?: { min: number; max: number } }>) =>
     columnSeismic({ b: member.b, h: member.h, lu: member.L, cases }, { mat: member, cover: member.cover, overstrength: 1.25 },
@@ -28,8 +28,9 @@ describe.skip('known wrong result: #2670 one solved case spans the seismic inter
   });
   it.each([{ cases: [] }, { cases: [{ pu: NaN }] }, { cases: [{ pu: 1, puMin: 2 }] }])(
     'withholds shear without an ordered finite axial range (%j)', ({ cases }) => {
-    const result = assess(cases);
-    expect(result.mpr).toBeUndefined();
-    expect(result.checks).toContainEqual(expect.objectContaining({ label: 'seisDes.issue.confinementUnassessed', ok: false }));
-  });
+      const result = assess(cases);
+      expect(result.mpr).toBeUndefined();
+      expect(result.checks).toContainEqual(expect.objectContaining({ label: 'seisDes.issue.confinementUnassessed', ok: false }));
+    },
+  );
 });
