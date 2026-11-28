@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import spanAxial from '../../src/lib/provenance/result-changes/pdelta-span-axial.json';
 import { compareValues, mergeValues, flatten, storeNumber, serialiseSnapshot, parseSnapshot, RTOL, ATOL } from '../results-snapshot/compare.mjs';
 // @ts-expect-error plain JavaScript shared with the CI gate (no declaration file)
-import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, modelInputs, proveEquivalence, headEngineServesBase, corpusCases, EQUIVALENCE_HARNESS, EQUIVALENCE_TEST } from '../results-snapshot/gate.mjs';
+import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, readExampleFeatures, modelInputs, proveEquivalence, headEngineServesBase, corpusCases, EQUIVALENCE_HARNESS, EQUIVALENCE_TEST } from '../results-snapshot/gate.mjs';
 import { unexplainedDiff } from '../results-snapshot/applicability.mjs';
 
 describe('the tolerance', () => {
@@ -500,3 +500,36 @@ for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snow
     expect(check({ ...entry, when: { all: ['snow', 'generatedLoads', 'analysis:linear'] } })).toBe(false);
   });
 }
+
+it.skip('known wrong result: #2670 both engines and applicability open the case belonging to each snapshot', async () => {
+  const file = 'web/results-snapshots/moving.json';
+  const corpus = 'web/src/lib/results-snapshot/corpus.ts';
+  const fixture = (id: string) => 'web/src/lib/templates/fixtures/' + id + '.json';
+  const baseCase = "{ name: 'moving', source: ex('old-model'), workspace: '2d', group: 'basic' }";
+  const headCase = "{ name: 'moving', source: ex('new-model'), workspace: 'pro', design: true, advanced: ['modal'], group: 'pro' }";
+  const files: Record<string, Record<string, string>> = {
+    old: { [corpus]: baseCase, [file]: '{"revision":"old"}', [EQUIVALENCE_TEST]: 'proof',
+      [fixture('old-model')]: '{"model":1}', [fixture('new-model')]: '{"model":99}' },
+    HEAD: { [corpus]: headCase, [file]: '{"revision":"new"}', [fixture('new-model')]: '{"model":2}' },
+  };
+  const at = (rev: string, path: string) => files[rev]?.[path] ?? null;
+  const cases = [{ file, example: 'new-model' }];
+  const opening: unknown[] = [];
+  const solve = async (_tree: string | null, list: string) => {
+    const [item] = JSON.parse(readFileSync(list, 'utf8'));
+    opening.push([item.definition, JSON.parse(readFileSync(item.fixture, 'utf8')), JSON.parse(readFileSync(item.snapshot, 'utf8'))]);
+    return 0;
+  };
+  const expected = [
+    [expect.objectContaining({ source: { example: 'old-model' }, workspace: '2d', design: false, advanced: [] }), { model: 1 }, { revision: 'old' }],
+    [expect.objectContaining({ source: { example: 'new-model' }, workspace: 'pro', design: true, advanced: ['modal'] }), { model: 2 }, { revision: 'new' }],
+  ];
+  expect(await proveEquivalence(cases, 'old', at, { solve, baseTree: async () => ({ dir: 'base-tree', dispose() {} }) })).toBe(0);
+  expect(opening).toEqual(expected);
+  const featureRequests: unknown[] = [];
+  await readExampleFeatures(cases, 'old', at, '.', (requests: Array<{ key: string; case: unknown; fixture: unknown }>) => {
+    for (const r of requests) featureRequests.push([r.case, r.fixture]);
+    return Object.fromEntries(requests.map(r => [r.key, []]));
+  });
+  expect(featureRequests).toEqual(expected.map(row => row.slice(0, 2)));
+});
