@@ -1256,7 +1256,9 @@ it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pr
 
 it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — the F.6 notice requires a steel channel in %s', analysisMode => {
   const id = 'f62-channel-minimum-modulus';
-  const mixed = model({ analysisMode, sections: [[1, { id: 1, shape: 'I' }], [2, { id: 2, shape: 'C' }]],
+  const steelI = { id: 1, shape: 'I' };
+  const nonSteelChannel = { id: 2, shape: 'C' };
+  const mixed = model({ analysisMode, sections: [[1, steelI], [2, nonSteelChannel]],
     elements: [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })] });
   expect(ids(mixed)).not.toContain(id);
   for (const [shape, affected] of [['U', true], ['C', true], ['I', false], ['H', false]] as const) {

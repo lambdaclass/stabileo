@@ -147,7 +147,7 @@ const body: PostBody = {
         ],
         [
           "56",
-          "Schuine 3D-opleggingen tellen inklemmingen in een gemeenschappelijk assenstelsel"
+          "Schuine 3D-opleggingen tellen vastgezette vrijheidsgraden in een gemeenschappelijk assenstelsel"
         ],
         [
           "58",

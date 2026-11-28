@@ -16,7 +16,7 @@ const words: Translations = {
   "course.kinematics.req.tooMany": "Er zijn {n} kinematische onbekenden en de uitwerking wordt getoond tot {max}. Probeer axiaal starre staven, die de verplaatsingen verminderen.",
   "course.kinematics.gic.title": "Kinematische onbekenden (graad van kinematische onbepaaldheid)",
   "course.kinematics.gic.what": "De graad van kinematische onbepaaldheid is het aantal knoopverplaatsingen dat nodig is om de doorgebogen vorm te beschrijven: de vrije rotaties n_θ plus de onafhankelijke verplaatsingen n_Δ.",
-  "course.kinematics.gic.rotTitle": "Knoproties, n_θ",
+  "course.kinematics.gic.rotTitle": "Knooprotaties, n_θ",
   "course.kinematics.gic.rotFree": "Knopen waarvan de rotatie onbekend is: {nodes}. In elk ervan roteren de stijf verbonden staven samen.",
   "course.kinematics.gic.rotNone": "Geen enkele knoop heeft een onbekende rotatie.",
   "course.kinematics.gic.rotHeld": "Knopen waarvan de rotatie door een inklemming wordt verhinderd: {nodes}.",

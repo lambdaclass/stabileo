@@ -5,3 +5,5 @@ export function tensileForceEquation(limit: 'yield' | 'rupture', conversion: '/1
 
 export const elasticBucklingMoment = 'Mn = min(Mcr, Mp) = {Mn} kN·m';
 export const inelasticBucklingMoment = 'Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn} kN·m';
+
+export const torsionalLengthTrace = '  {source} = {Lz} m, kz = {kz}';

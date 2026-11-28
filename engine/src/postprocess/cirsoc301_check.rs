@@ -53,6 +53,7 @@ pub struct Msg {
 /// A parameter: a number rounded for display, or text.
 pub enum P {
     N(f64, i32),
+    Input(f64),
     S(String),
 }
 
@@ -70,6 +71,7 @@ pub fn msg(key: &str, params: &[(&str, P)]) -> Msg {
     for (k, p) in params {
         let v = match p {
             P::N(x, d) => num(*x, *d),
+            P::Input(x) => Value::from(*x),
             P::S(s) => Value::String(s.clone()),
         };
         m.insert((*k).to_string(), v);
@@ -535,7 +537,7 @@ fn effective_net_area<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
         let mut u = raw.min(lit(0.9));
         st.push(
             "d.uShearLag",
-            &[("xBar", n(xb * 1000.0, 1)), ("L", n(len * 1000.0, 0)), ("raw", n(raw.mid(), 3)), ("U", n(u.mid(), 3))],
+            &[("xBar", P::Input(xb * 1000.0)), ("L", P::Input(len * 1000.0)), ("raw", n(raw.mid(), 3)), ("U", n(u.mid(), 3))],
         );
         if let Some(ac) = c.connected_area.filter(|a| *a > 0.0) {
             let lower: T = q(ex::<T>(ac), ex(ag)).min(ex(1.0));
@@ -810,7 +812,10 @@ fn torsional_buckling<T: Real>(
     let e: T = ex(m.e);
     let g: T = ex(m.g.unwrap_or(G_CIRSOC));
     let kz = m.kz.unwrap_or(1.0);
-    let lz = m.lz.unwrap_or(m.l);
+    let (lz, source) = m.lz.map_or((m.l, "Lz = L"), |length| (length, "Lz"));
+    let trace_length = |st: &mut Steps| {
+        st.push("e.torsionalLength", &[("source", s(source)), ("Lz", P::Input(lz)), ("kz", P::Input(kz))]);
+    };
     let kzl: T = ex::<T>(kz) * ex(lz);
     let (ky, kx) = (m.ky.unwrap_or(1.0), m.kx.unwrap_or(1.0));
     let j = m.j.unwrap_or(0.0);
@@ -825,6 +830,7 @@ fn torsional_buckling<T: Real>(
             return Ok(Torsional::None);
         }
         let fe = q(q(pi2::<T>() * e * ex(cw), kzl * kzl) + g * ex(j), ix + iy);
+        trace_length(st);
         st.push("e.e4Torsional", &[("Fe", n(fe.mid(), 1))]);
         return Ok(Torsional::Fe(fe));
     }
@@ -857,6 +863,7 @@ fn torsional_buckling<T: Real>(
         q(pi2::<T>() * e, (q(ex::<T>(ky) * ex(m.l), ry)).sq())
     };
     let fe = ftb_combine(fes, fez, hh);
+    trace_length(st);
     st.push("e.e4Ftb", &[("Fes", n(fes.mid(), 1)), ("Fez", n(fez.mid(), 1)), ("Fe", n(fe.mid(), 1))]);
     Ok(Torsional::Fe(fe))
 }

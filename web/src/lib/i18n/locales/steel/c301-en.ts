@@ -1,4 +1,4 @@
-import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation } from '../../../codes/cirsoc301/trace-equations';
+import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation, torsionalLengthTrace } from '../../../codes/cirsoc301/trace-equations';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /** The CIRSOC 301 calculation the engine emits (`cirsoc301_check.rs`), in English. See c301-es.ts. */
 const c301En: Record<string, string> = {
@@ -33,6 +33,7 @@ const c301En: Record<string, string> = {
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})',
   'c301.e.e4NotApplicable': '  §E.4: no J/Cw; does not apply to a doubly symmetric section with kz·Lz ≤ ky·L',
+  'c301.e.torsionalLength': torsionalLengthTrace,
   'c301.e.e4Torsional': '  §E.4 torsional buckling: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',
   'c301.e.e4Tee': '  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)',

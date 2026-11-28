@@ -258,7 +258,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche delle aste e le reazioni degli appoggi in tutti i modelli misti telaio–guscio vincolati interessati prima di usarle, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stabilito alcun coefficiente correttivo a favore di sicurezza.",
+        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche prima di usarle. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stabilito alcun coefficiente correttivo a favore di sicurezza.",
         "Il collasso plastico 2D resta rifiutato in attesa di #758, come descritto in SA-2026-044. Un limite inferiore 3D certificato non certifica la storia grezza delle cerniere.",
         "La time-history non fornisce le sollecitazioni dinamiche totali sui vincoli. Usa un’analisi indipendente che includa inerzia, smorzamento e carico sui vincoli. Le analisi dei cavi non supportate e il moto imposto non nullo dei vincoli nei flussi con cavi/time-history vengono rifiutati esplicitamente.",
         "I solutori spaziali a lunghezza d’arco e a controllo di spostamento non sono aggiunti. Gli avvisi e le restrizioni esistenti restano applicabili."

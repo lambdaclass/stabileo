@@ -680,9 +680,8 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2613"]
 fn reported_steel_geometry_retains_shear_lag_operands() {
-    for length in [62.5, 250.0, 500.0] {
+    for length in [62.5_f64, 250.0, 500.0] {
         let m = ipn180(json!({"tensionConnection": {"xBar": 0.025, "length": length / 1000.0}}));
         let result = check_tension(&m, -10.0);
         let step = result.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap();
@@ -695,10 +694,9 @@ fn reported_steel_geometry_retains_shear_lag_operands() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2613"]
 fn reported_steel_geometry_identifies_effective_torsional_input() {
     for (length, source, value) in [(None, "Lz = L", 6.0), (Some(4.0), "Lz", 4.0)] {
-        let m = ipn180(json!({"L": 6.0, "Lz": length, "kz": 1.25, "Kz": 1.25, "J": 20.1e-8, "Cw": 125900e-12}));
+        let m = ipn180(json!({"L": 6.0, "Lz": length, "Kz": 1.25, "J": 20.1e-8, "Cw": 125900e-12}));
         let result = check_compression(&m, 300.0);
         let step = result.steps.iter().find(|step| step.key == "c301.e.torsionalLength").unwrap();
         assert_eq!(step.params["source"], source);

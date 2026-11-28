@@ -1,4 +1,4 @@
-import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation } from '../../../codes/cirsoc301/trace-equations';
+import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation, torsionalLengthTrace } from '../../../codes/cirsoc301/trace-equations';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
 
@@ -27,7 +27,7 @@ const steelNl: Translations = {
   "steel.assume.ultimateStrengthInferred": "Voor de breuktoets is de opgegeven treksterkte Fu vereist.",
   "steel.assume.netAreaEqualsGross": "Ae volgt uit de opgegeven eindverbinding. De toets houdt rekening met gaten en de toepasselijke schuifvertragingsfactor.",
   "steel.assume.noPlasticMomentCap": "De buigtoets begrenst Mp tot 1,5·My waar F.2.1 of F.6.1 dat voorschrijft.",
-  "steel.assume.torsionalLengthIsMemberLength": "Torsieknik en buigtorsieknik (§E.4) nemen kz = 1 over de staaflengte (uiteinden verhinderd te wringen, welving vrij) en het dunwandige dwarskrachtmiddelpunt; een staaf waarvan de uiteinden kunnen wringen, heeft een grotere kz nodig.",
+  "steel.assume.torsionalLengthIsMemberLength": "§E.4 gebruikt de opgegeven torsielengte. Zonder opgave geldt Lz = L, de staaflengte. De standaardwaarde kz = 1 veronderstelt dat de uiteinden niet kunnen verdraaien en vrij kunnen welven. Controleer de eindvoorwaarden en de ligging van het dwarskrachtmiddelpunt.",
   "steel.assume.momentGradientIsUnity": "Cb = 1.0 waar F.1.1 niet toelaat het te berekenen (het vrije uiteinde van een console) of het segment geen momentenlijn heeft; elders wordt het uit de momentenlijn berekend.",
   "steel.assume.torsionalConstantZeroWhenAbsent": "Bij de berekening van Lr met de nulaanname vervalt de torsieterm. Voor de kiptoets volgens F.2.4c is een geldige J vereist; zonder die waarde blijft die toets onvolledig.",
   "steel.assume.noSectionClassification": "De doorsnede is niet ingedeeld (compact / niet-compact / slank).",
@@ -547,7 +547,7 @@ const steelNl: Translations = {
   "steel.e4.gap.torsionalConstant": "Torsieconstante J: E.4.3 gebruikt J in de teller, en deze doorsnede heeft er geen.",
   "steel.e4.gap.torsionalEndCondition": "Torsie-eindvoorwaarde: het artikel stelt kz = 1 wanneer de uiteinden verhinderd zijn te wringen en vrij kunnen welven, en het model legt niets vast over welvingssteun.",
   "steel.e4.gap.sectionClassification": "Indeling van de doorsnede: E.4.2(a) vereist dat de doorsnede compact of niet-compact is, en de tabellen van B.4.1 zijn afbeeldingen in de bron-PDF.",
-  "steel.e4.gap.torsionalUnbracedLength": "Onafgesteunde torsielengte: E.4 geldt voor een dubbel symmetrische open doorsnede wanneer die lengte groter is dan de buiglengte, en het model bevat één lengte.",
+  "steel.e4.gap.torsionalUnbracedLength": "Onafgesteunde torsielengte: E.4 geldt voor een dubbel symmetrische open doorsnede wanneer die lengte groter is dan de onafgesteunde buiglengte. Zonder opgegeven torsielengte gebruikt de berekening Lz = L, de staaflengte.",
   "steel.e4.gap.shearCentre": "Dwarskrachtmiddelpunt: r̄o en H worden daaruit opgebouwd, en de app kan het voor deze vorm niet plaatsen.",
   "steel.e4.notImplemented": "De toets op torsieknik of buigtorsieknik volgens E.4 kan maatgevend zijn. Bij ontbrekende doorsnede- of opleggegevens kan deze toets voor deze staaf niet worden voltooid. Zie het aangegeven ontbrekende gegeven.",
   "steel.f62.classified": "Tabel B.4.1b geval 14: λpf = 0.38·√(E/Fy), λrf = 1.00·√(E/Fy). De onderstaande tak is die welke de CIRSOC 301-toetsing toepast.",
@@ -1255,6 +1255,7 @@ const steelNl: Translations = {
   "c301.e.fcrInelastic": "  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})",
   "c301.e.fcrElastic": "  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})",
   "c301.e.e4NotApplicable": "  §E.4: geen J/Cw; is niet van toepassing op een dubbel symmetrische doorsnede met kz·Lz ≤ ky·L",
+  'c301.e.torsionalLength': torsionalLengthTrace,
   "c301.e.e4Torsional": "  §E.4 torsieknik: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)",
   "c301.e.e4Geometry": "  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)",
   "c301.e.e4Tee": "  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)",
@@ -1440,7 +1441,7 @@ const steelNl: Translations = {
   "steel.b41.c21": "Lijven van kokerdoorsneden",
   "steel.b41.c22": "Flenzen van kokerdoorsneden",
   "steel.b41.c23": "Ronde buizen",
-  "steel.e4.evaluatedI": "I-profiel met J en Cw: E.4.4 wordt beoordeeld met kz = 1 (wringing verhinderd en welving vrij aan de uiteinden) en de torsielengte gelijk aan de langere buiglengte, tenzij de staaf een eigen lengte opgeeft.",
+  "steel.e4.evaluatedI": "I-profiel met J en Cw: E.4.4 gebruikt de opgegeven torsieparameters. De standaardwaarden zijn kz = 1 (verdraaiing verhinderd, welving vrij aan de uiteinden) en Lz = L (staaflengte).",
   "steel.bracing.hint": "Verband per flens en lengtes per as. Punten in meters vanaf het begin van de staaf: de bovenflens is maatgevend onder positief moment, de onderflens onder negatief. Lx en Ly vervangen L in de buigknik om elke as. De gaten en de factor U van de nettodoorsnede worden opgegeven in de eindverbinding van de staaf.",
   "steel.bracing.top": "Afgesteunde punten van de bovenflens (m)",
   "steel.bracing.bottom": "Afgesteunde punten van de onderflens (m)",
