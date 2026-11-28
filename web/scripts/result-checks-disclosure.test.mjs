@@ -151,3 +151,27 @@ test('uncertified results open the checks without a user action', async () => {
     });
   }
 });
+
+test.skip('known wrong result: #2670 opening diagnostics from a failed solve leaves full-screen sheets', async () => {
+  const failed = `
+    import { mount } from 'svelte';
+    import Card from '/src/components/SolveProgressCard.svelte';
+    import { fullScreenWorkspace } from '/src/lib/store/fullscreen-workspace.svelte.ts';
+    import { solveProgress } from '/src/lib/store/solve-progress.svelte.ts';
+    import { uiStore } from '/src/lib/store/index.ts';
+    uiStore.analysisMode = 'pro';
+    const leave = fullScreenWorkspace.enter(() => leave());
+    solveProgress.begin();
+    solveProgress.finish({ ok: false, error: 'Refused example', warnings: 0 });
+    globalThis.currentView = () => [fullScreenWorkspace.open, uiStore.proActiveTab, solveProgress.now];
+    mount(Card, { target: document.body });
+  `;
+  await withComponent('test', failed, async (page, url) => {
+    await page.goto(url);
+    await page.getByTestId('solve-progress-done').waitFor();
+    const button = page.getByTestId('solve-progress-diagnostics');
+    assert.equal(await button.count(), 1);
+    await button.click();
+    assert.deepEqual(await page.evaluate(() => globalThis.currentView()), [false, 'diagnostics', null]);
+  });
+});
