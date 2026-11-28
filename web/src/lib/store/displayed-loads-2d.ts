@@ -22,7 +22,7 @@ import { selfWeightFor, selfWeightMemberLoads } from '../engine/self-weight';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import type { AnalysisResults } from '../engine/types';
 import { scaledLoad } from '../model/loads/load-magnitudes';
-import type { Load } from './model.svelte';
+import type { Load, LoadCombination } from './model.svelte';
 import type { DespieceNote } from './displayed-loads-3d';
 
 export type PlaneLoadSelection = { kind: 'case'; id: number } | { kind: 'combo'; id: number } | { kind: 'single' } | { kind: 'envelope' } | { kind: 'other' };
@@ -58,24 +58,30 @@ export function capturePlaneLoads(loads: Load[]): (selection: PlaneLoadSelection
   const weight = include ? selfWeightMemberLoads(model, [{ caseId: 0, ...GRAVITY_SELF_WEIGHT }], { plane: true, firstId }) : [];
   const analysis = modelStore.solveAnalysis(false, include);
   const weightedCases = new Set(model.loadCases.filter(lc => selfWeightFor({ analysis }, lc, include).length > 0).map(lc => lc.id));
-  const combinations = new Map(model.combinations.map(c => [c.id, c.factors.map(f => ({ ...f }))]));
+  const combinations = new Map(model.combinations.map(c => [c.id, { factors: c.factors.map(f => ({ ...f })) }]));
   return selection => {
     if (selection.kind === 'single') return [...loads, ...weight];
     if (selection.kind !== 'case' && selection.kind !== 'combo') return [];
-    const terms = selection.kind === 'case' ? [{ caseId: selection.id, factor: 1 }] : combinations.get(selection.id) ?? [];
-    const factors = new Map(sumCombinationFactors(terms).map(({ caseId, factor }) => [caseId, factor]));
-    const out: Load[] = [];
-    for (const load of loads) {
-      const k = factors.get(load.data.caseId ?? 1) ?? 0;
-      if (k !== 0) out.push(k === 1 ? load : scaledLoad(load, k));
-    }
-    for (const [caseId, k] of factors) {
-      if (k === 0 || !weightedCases.has(caseId)) continue;
-      for (const load of weight) {
-        const factored = scaledLoad(load, k);
-        out.push({ ...factored, data: { ...factored.data, caseId } } as Load);
-      }
-    }
-    return out;
+    const combo = selection.kind === 'combo' ? combinations.get(selection.id) : undefined;
+    if (selection.kind === 'combo' && !combo) return [];
+    return factoredPlaneLoads(selection, combo, loads, weightedCases, weight);
   };
+}
+
+function factoredPlaneLoads(w: Extract<PlaneLoadSelection, { id: number }>, combo: Pick<LoadCombination, 'factors'> | undefined, loads: Load[], weightedCases: Set<number>, weight: Load[]): Load[] {
+  const factors = new Map(sumCombinationFactors(combo?.factors ?? [{ caseId: w.id, factor: 1 }])
+    .map(({ caseId, factor }) => [caseId, factor]));
+  const out: Load[] = [];
+  for (const load of loads) {
+    const k = factors.get(load.data.caseId ?? 1) ?? 0;
+    if (k !== 0) out.push(k === 1 ? load : scaledLoad(load, k));
+  }
+  for (const [caseId, k] of factors) {
+    if (k === 0 || !weightedCases.has(caseId)) continue;
+    for (const load of weight) {
+      const factored = scaledLoad(load, k);
+      out.push({ ...factored, data: { ...factored.data, caseId } } as Load);
+    }
+  }
+  return out;
 }
