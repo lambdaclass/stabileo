@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from '../../../../web/node_modules/vite/dist/node/index.js';
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 
 const here = new URL('../', import.meta.url);
 const write = process.argv.includes('--write');
@@ -31,7 +32,7 @@ try {
   let builderDifferences = 0;
   for (const c of fixture.cases) {
     const built = m.build(c.family, c.n, false);
-    if (built.center !== c.center || JSON.stringify(built.input) !== JSON.stringify(c.input)) builderDifferences++;
+    if (built.center !== c.center || !isDeepStrictEqual(built.input, c.input)) builderDifferences++;
   }
   check('plate builder (TypeScript) against the six engine-owned fixture cases: cases that differ', builderDifferences, 0);
 

@@ -4,7 +4,7 @@
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import { Playback } from '../shell/playback.svelte';
   import { fill, plasticLocale, ps } from './i18n';
-  import { run, viewer, cumulativeStep, mechanisms, events, checks, cornerMoment, fixed, governing, isPaper, PAPER, place, DEFORM_SCALE, type Portal, type Result } from './case';
+  import { run, viewer, cumulativeStep, mechanisms, events, checks, cornerMoment, fixed, governing, isPaper, paperEquilibrium, PAPER, place, DEFORM_SCALE, type Portal, type Result } from './case';
   import replay from '../../../../../research/benchmarks/plastic-collapse/results/stabileo_results.json';
   const s = $derived(ps());
   const locale = $derived(plasticLocale());
@@ -27,7 +27,7 @@
   const list = $derived(result && !changing ? checks(result, solved) : []);
   const passed = $derived(list.filter(c => c.passed).length);
   const nf = (n: number, dp = 6) => fixed(n, locale, dp);
-  const shown = $derived({ span: nf(solved.span, 0), height: nf(solved.height, Number.isInteger(solved.height) ? 0 : 1), mp: nf(solved.mp, 0), horizontal: nf(solved.horizontal, 0), vertical: nf(solved.vertical, Number.isInteger(solved.vertical) ? 0 : 1) });
+  const shown = $derived({ span: nf(params.span, 0), height: nf(params.height, Number.isInteger(params.height) ? 0 : 1), mp: nf(params.mp, 0), horizontal: nf(params.horizontal, 0), vertical: nf(params.vertical, Number.isInteger(params.vertical) ? 0 : 1) });
   const label = (m: 'beam' | 'sway' | 'combined') => s[m];
   function setParams(next: Partial<Portal>) {
     params = { ...params, ...next };
@@ -100,7 +100,7 @@
     <p>{s.provenance} <a href="https://shop.elsevier.com/books/plastic-theory-of-structures/horne/978-0-08-022737-5">{s.publisher}</a> {s.provenanceEnd}</p>
     <h2 id="checks">{s.checksHeading}</h2>
     <ul class="checks">{#each list as check (check.id)}
-      <li data-testid="check" data-passed={check.passed}><span aria-hidden="true">{check.passed ? '✓' : '✗'}</span> {check.id === 'hinges' && mode === null ? s.tie : check.id === 'hinges' && mode === 'beam' ? s.hingesBeam : check.id === 'hinges' && mode === 'sway' ? s.hingesSway : check.id === 'equilibrium' && !isPaper(solved) ? s.equilibriumVariant : fill(s.checks[check.id], { corner: nf(cornerMoment(result?.collapseFactor ?? NaN, solved)) })} <strong>{check.passed ? s.passed : s.failed}</strong></li>
+      <li data-testid="check" data-passed={check.passed}><span aria-hidden="true">{check.passed ? '✓' : '✗'}</span> {check.id === 'hinges' && mode === null ? s.tie : check.id === 'hinges' && mode === 'beam' ? s.hingesBeam : check.id === 'hinges' && mode === 'sway' ? s.hingesSway : check.id === 'equilibrium' && !paperEquilibrium(solved) ? s.equilibriumVariant : fill(s.checks[check.id], { corner: nf(cornerMoment(result?.collapseFactor ?? NaN, solved)) })} <strong>{check.passed ? s.passed : s.failed}</strong></li>
     {/each}</ul>
     <h2>{s.scope}</h2>
     <ul>{#each s.limits as limit}<li>{limit}</li>{/each}</ul>

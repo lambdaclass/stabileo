@@ -153,7 +153,7 @@ describe('the recorded replay', () => {
     const zeroLoads = { ...replay, steps: replay.steps.map(s => ({ ...s, loadFactor: 0 })) };
     expect(checks(zeroLoads).filter(c => !c.passed).map(c => c.id)).toEqual(['hinges']);
     const reversedCorner = { ...replay, steps: replay.steps.map(s => ({ ...s, results: { ...s.results, elementForces: s.results.elementForces!.map(f => (f.elementId === 1 ? { ...f, myEnd: -f.myEnd } : f)) } })) };
-    expect(checks(reversedCorner).filter(c => !c.passed).map(c => c.id)).toEqual(['corner']);
+    expect(checks(reversedCorner).filter(c => !c.passed).map(c => c.id)).toEqual(['equilibrium', 'corner']);
   });
 });
 
@@ -222,12 +222,21 @@ it.each(['beam', 'sway'] as const)('checks signed %s collapse actions independen
   ].map(h => ({ ...h, loadFactor: lambda }));
   const rightVertical = (actions[0].myStart + actions[2].myStart + lambda * (p.horizontal * p.height + p.vertical * p.span / 2)) / p.span;
   const reactions = [
-    { nodeId: 1, fx: -lambda * p.horizontal, fz: lambda * p.vertical - rightVertical, my: actions[0].myStart },
-    { nodeId: 4, fx: 0, fz: rightVertical, my: actions[2].myStart },
+    { nodeId: 1, fx: (actions[0].myEnd - actions[0].myStart) / p.height, fz: lambda * p.vertical - rightVertical, my: actions[0].myStart },
+    { nodeId: 4, fx: (actions[2].myEnd - actions[2].myStart) / p.height, fz: rightVertical, my: actions[2].myStart },
   ];
   const r: Result = { collapseFactor: lambda, isMechanism: true, steps: [{ loadFactor: lambda, hingesFormed: formed, results: { displacements: [], elementForces: actions, reactions } }] };
   const verdict = (id: string) => checks(r, p).find(c => c.id === id)!.passed;
   expect(checks(r, p).filter(c => !c.passed)).toEqual([]);
+  if (mode === 'sway') {
+    expect(reactions[0].fx).toBe(-lambda * p.horizontal / 2);
+    expect(reactions[1].fx).toBe(reactions[0].fx);
+    reactions[0].fx *= 2;
+    reactions[1].fx = 0;
+    expect(verdict('equilibrium')).toBe(false);
+    reactions[0].fx /= 2;
+    reactions[1].fx = reactions[0].fx;
+  }
   if (mode === 'beam') {
     actions[1].myStart *= -1;
     expect(verdict('hinges')).toBe(false);
@@ -239,7 +248,7 @@ it.each(['beam', 'sway'] as const)('checks signed %s collapse actions independen
   expect(verdict('equilibrium')).toBe(false);
 });
 
-it.skip('known wrong result: #2505 — distinguishes both sides of each portal transition independently of load normalization', () => {
+it('distinguishes both sides of each portal transition independently of load normalization', () => {
   for (const horizontal of [1, 2]) {
     for (const [ratio, below, above] of [[0.75, 'sway', 'combined'], [3, 'combined', 'beam']] as const) {
       const mode = (r: number) => governing({ ...PAPER, horizontal, vertical: r * horizontal });
@@ -250,7 +259,7 @@ it.skip('known wrong result: #2505 — distinguishes both sides of each portal t
   }
 });
 
-it.skip('known wrong result: #2505 — enforces the same support balance for equivalent collapse loads', () => {
+it('enforces the same support balance for equivalent collapse loads', () => {
   for (const scale of [1, 2]) {
     const p = { ...PAPER, horizontal: PAPER.horizontal * scale, vertical: PAPER.vertical * scale };
     const result = structuredClone(replay);
@@ -262,7 +271,7 @@ it.skip('known wrong result: #2505 — enforces the same support balance for equ
   }
 });
 
-it.skip('known wrong result: #2505 — rejects a globally balanced horizontal reaction transfer between columns', () => {
+it('rejects a globally balanced horizontal reaction transfer between columns', () => {
   const result = structuredClone(replay);
   const reactions = result.steps[0].results.reactions!;
   reactions[0].fx += 1;

@@ -28,7 +28,6 @@ class BenchmarkOutputs(unittest.TestCase):
                 self.assertFalse(called.exists())
                 self.assertIn('mktemp -d', command)
 
-    @unittest.skip("known wrong result: #2505")
     def test_live_shell_scalar_requires_its_complete_field(self):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
         checker = folder / 'wasm/check.mjs'
@@ -40,9 +39,9 @@ class BenchmarkOutputs(unittest.TestCase):
             with self.subTest(mutation=mutation):
                 self.reject(folder, 'displacement', folder / 'results', '--write')
 
-    @unittest.skip("known wrong result: #2505")
     def test_replaying_the_recorded_roof_field_reproduces_its_error(self):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
+        self.control(folder, folder / 'results', '--write')
         checker = folder / 'wasm/check.mjs'
         hook = 'const rows = await runCases();'
         checker.write_text(checker.read_text().replace(hook, hook + """
@@ -53,7 +52,6 @@ class BenchmarkOutputs(unittest.TestCase):
 """))
         self.control(folder, folder / 'results')
 
-    @unittest.skip("known wrong result: #2505")
     def test_navier_input_key_order_is_immaterial(self):
         folder = self.benchmark('benchmarks/navier-plate')
         checker = folder / 'wasm/check.mjs'
@@ -61,7 +59,6 @@ class BenchmarkOutputs(unittest.TestCase):
         checker.write_text(checker.read_text().replace(hook, hook + ' built.input = Object.fromEntries(Object.entries(built.input).reverse());'))
         self.control(folder)
 
-    @unittest.skip("known wrong result: #2505")
     def test_macneal_requires_both_distorted_in_plane_refusals(self):
         folder = self.benchmark('benchmarks/macneal-harder-1985')
         checker = folder / 'wasm/check.mjs'
@@ -74,7 +71,6 @@ class BenchmarkOutputs(unittest.TestCase):
 """ + hook))
         self.reject(folder, 'required refusal', self.macneal_native(), '--write')
 
-    @unittest.skip("known wrong result: #2505")
     def test_macneal_analytical_check_reads_the_corresponding_load(self):
         folder = self.benchmark('benchmarks/macneal-harder-1985')
         checker = folder / 'wasm/check.mjs'
@@ -111,7 +107,6 @@ class BenchmarkOutputs(unittest.TestCase):
 """))
         self.control(folder, folder / 'results', '--write')
 
-    @unittest.skip("known wrong result: #2505")
     def test_portal_replay_requires_mechanism_and_event_reactions(self):
         folder = self.benchmark('benchmarks/plastic-collapse')
         path = folder / 'results/stabileo_results.json'

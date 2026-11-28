@@ -8,7 +8,7 @@ const web = new URL('../../../../web/', import.meta.url);
 await init({ module_or_path: readFileSync(new URL('public/research-wasm/fairclough-2026/gridshell_fairclough_2026_bg.wasm', web)) });
 const server = await createServer({ root: web.pathname, configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 after(() => server.close());
-const { validateLayout, paperComparison } = await server.ssrLoadModule('/src/components/research/fairclough2026/model.ts');
+const { assessLayout, validateLayout, paperRow } = await server.ssrLoadModule('/src/components/research/fairclough2026/model.ts');
 
 test('recovery at the requested weight checks both elevations and the section areas', () => {
   for (const weight of [0.5, 1.66, 1.85, 2.2]) {
@@ -25,13 +25,17 @@ test('recovery at the requested weight checks both elevations and the section ar
 test('a paper disagreement retains the solved volume and a failed comparison', () => {
   const weight = 1.85;
   const layout = JSON.parse(recompute(weight));
-  const published = JSON.parse(readFileSync(new URL('../reference-results/published_comparison.json', import.meta.url))).checks;
-  const row = published.find(r => Number(r.id.slice('table1-v5-'.length)) === weight);
-  layout.volume = row.reference + 2 * row.tolerance;
-  assert.throws(() => validateLayout(layout, weight), /volume/);
-  const comparison = paperComparison(layout, weight);
-  assert.equal(comparison.computed, layout.volume);
-  assert.equal(comparison.passed, false);
+  const row = paperRow(weight);
+  const original = row.reference;
+  try {
+    row.reference = layout.volume + 2 * row.tolerance;
+    const assessed = assessLayout(layout, weight);
+    assert.equal(assessed.layout, layout);
+    assert.equal(assessed.comparison.computed, layout.volume);
+    assert.equal(assessed.comparison.passed, false);
+  } finally {
+    row.reference = original;
+  }
 });
 
 test('omitted weight solves the paper case and invalid explicit weights are refused', () => {
@@ -64,7 +68,7 @@ for (const weight of [1.66, 1.85]) {
   }
 }
 
-test.skip('known wrong result: #2505 — inactive center forces cannot be hidden by the section cutoff', () => {
+test('inactive center forces cannot be hidden by the section cutoff', () => {
   const weight = 1.66;
   const layout = JSON.parse(recompute(weight));
   const active = layout.edges.map((edge, i) => edge[1] === 4 ? i : -1).filter(i => i >= 0);
@@ -91,7 +95,7 @@ test.skip('known wrong result: #2505 — inactive center forces cannot be hidden
   assert.throws(() => validateLayout(layout, weight));
 });
 
-test.skip('known wrong result: #2505 — a redundant catenary between fixed supports cannot certify the optimum', () => {
+test('a redundant catenary between fixed supports cannot certify the optimum', () => {
   const weight = 1.66;
   const layout = JSON.parse(recompute(weight));
   const [start, end] = layout.edges[0].map(i => layout.nodes[i]);

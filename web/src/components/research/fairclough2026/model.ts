@@ -28,6 +28,16 @@ export function validateLayout(value: unknown, unitWeight = PAPER_UNIT_WEIGHT): 
     || !v.edges.every(([a, b], i) => a === result.layout.edges[i][0] && b === result.layout.edges[i][1])) throw new Error('Invalid five-node ground structure');
   let fx = 0, fy = 0, fz = 1;
   let volume = 0;
+  for (const [i, [start, end]] of v.edges.entries()) {
+    const [thrust, qa, qb] = v.forces[i];
+    if (thrust <= 1e-5 && Math.max(Math.abs(thrust), Math.abs(qa), Math.abs(qb)) > 1e-5) throw new Error('Non-negligible force on an inactive edge');
+    if (end !== 4) continue;
+    const [ax, ay] = v.nodes[start], [bx, by] = v.nodes[end];
+    const length = Math.hypot(bx - ax, by - ay);
+    fx += thrust * (bx - ax) / length;
+    fy += thrust * (by - ay) / length;
+    fz += qb;
+  }
   const active = v.edges.map(([start, end], i) => ({ start, end, force: v.forces[i] })).filter(edge => edge.force[0] > 1e-5);
   if (active.length !== v.curves.length) throw new Error('Missing active member curve');
   active.forEach(({ start, end, force: [thrust, qa, qb] }, i) => {
@@ -43,11 +53,6 @@ export function validateLayout(value: unknown, unitWeight = PAPER_UNIT_WEIGHT): 
     const weight = qa - thrust * endSlope;
     if (Math.abs(qa + qb - weight) > 1e-8 * Math.max(1, Math.abs(weight))) throw new Error('Inconsistent member self-weight');
     volume += weight / unitWeight;
-    if (end === 4) {
-      fx += thrust * (b[0] - a[0]) / length;
-      fy += thrust * (b[1] - a[1]) / length;
-      fz += qb;
-    }
     for (const [sample, point] of curve.entries()) {
       const t = sample / (curve.length - 1);
       const cosine = Math.cos(theta - unitWeight * length * t);
@@ -61,6 +66,10 @@ export function validateLayout(value: unknown, unitWeight = PAPER_UNIT_WEIGHT): 
   });
   if (Math.max(Math.abs(fx), Math.abs(fy), Math.abs(fz)) > 1e-8) throw new Error('Free node violates equilibrium');
   if (!Number.isFinite(volume) || Math.abs(volume - v.volume) > 1e-8 * v.volume) throw new Error('Inconsistent catenary volume');
+  const [corner, center] = [v.nodes[0], v.nodes[4]];
+  const sine = Math.sin(unitWeight * Math.hypot(center[0] - corner[0], center[1] - corner[1]));
+  const minimumVolume = 2 * sine / (unitWeight * (1 - sine));
+  if (Math.abs(v.volume - minimumVolume) > 1e-8 * minimumVolume) throw new Error('Layout differs from optimal volume');
   if (unitWeight !== PAPER_UNIT_WEIGHT) return v;
   function matches(actual: unknown, expected: unknown): boolean {
     if (typeof expected === 'number') return typeof actual === 'number' && Number.isFinite(actual) && Math.abs(actual - expected) <= 1e-8 * Math.max(1, Math.abs(expected));
@@ -81,6 +90,11 @@ export function paperComparison(layout: Layout, weight: number) {
   if (!row) return null;
   const observed = Math.abs(layout.volume - row.reference);
   return { ...row, computed: layout.volume, observed, passed: observed <= row.tolerance };
+}
+
+export function assessLayout(value: unknown, weight: number) {
+  const layout = validateLayout(value, weight);
+  return { layout, weight, comparison: paperComparison(layout, weight) };
 }
 
 export function viewerData(curves: number[][][], plan: boolean) {

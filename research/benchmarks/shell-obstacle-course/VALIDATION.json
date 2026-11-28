@@ -9,7 +9,8 @@
       "observed": 0.015559672949233772,
       "tolerance": 0.02,
       "relation": "<",
-    "passed": true
+      "passed": true,
+      "displacement": -0.30710524509984827
     },
     {
       "id": "roof-8",
@@ -18,7 +19,8 @@
       "observed": 0.006868072987872953,
       "tolerance": 0.02,
       "relation": "<",
-    "passed": true
+      "passed": true,
+      "displacement": -0.30447690527153276
     },
     {
       "id": "roof-12",
@@ -27,16 +29,18 @@
       "observed": 0.0016068494649317255,
       "tolerance": 0.02,
       "relation": "<",
-    "passed": true
+      "passed": true,
+      "displacement": -0.30288591127819536
     },
     {
       "id": "roof-16",
       "metric": "Scordelis–Lo roof 16×16 (WASM): relative error of signed u_z against −0.3024",
       "kind": "relative",
-      "observed": 0.00008445507141296993,
+      "observed": 8.445507141296993e-05,
       "tolerance": 0.02,
       "relation": "<",
-    "passed": true
+      "passed": true,
+      "displacement": -0.3024255392135953
     },
     {
       "id": "cylinder-32",
@@ -45,7 +49,7 @@
       "observed": 0.010063143404593133,
       "tolerance": 0.02,
       "relation": "<",
-    "passed": true
+      "passed": true
     },
     {
       "id": "cylinder-convergence",
@@ -54,16 +58,16 @@
       "observed": 0.649911727448644,
       "tolerance": 1,
       "relation": "<",
-    "passed": true
+      "passed": true
     },
     {
       "id": "parity",
       "metric": "Roof and cylinder browser meshes: largest relative difference between WASM and native values",
       "kind": "relative",
       "observed": 0,
-      "tolerance": 1e-8,
+      "tolerance": 1e-08,
       "relation": "<=",
-    "passed": true
+      "passed": true
     },
     {
       "id": "hemisphere-refusals",
@@ -72,7 +76,7 @@
       "observed": 0,
       "tolerance": 0,
       "relation": "<=",
-    "passed": true
+      "passed": true
     },
     {
       "id": "builders",
@@ -81,7 +85,7 @@
       "observed": 1.225585385327558e-16,
       "tolerance": 1e-12,
       "relation": "<=",
-    "passed": true
+      "passed": true
     }
   ]
 }

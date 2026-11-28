@@ -61,24 +61,35 @@ try {
   const relative = (value, reference) => Math.abs(value - reference) / Math.abs(reference);
   const check = (metric, observed, limit) => ({ metric, observed, tolerance: limit, passed: observed <= limit });
 
-  const regular = caseOf('mitc4-regular-out');
-  const e = regular.input.materials['1'].e * 1000, nu = regular.input.materials['1'].nu, t = regular.input.quads['1'].thickness;
-  const xs = Object.values(regular.input.nodes).map(n => n.x), ys = Object.values(regular.input.nodes).map(n => n.y);
-  const length = Math.max(...xs) - Math.min(...xs), width = Math.max(...ys) - Math.min(...ys);
-  const shear = length / (5 / 6 * e / (2 * (1 + nu)) * width * t);
-  const timoshenko = { 'mitc4-regular-out': length ** 3 / (3 * e * width * t ** 3 / 12) + shear, 'mitc4-regular-in': length ** 3 / (3 * e * t * width ** 3 / 12) + shear };
+  function timoshenko(c) {
+    const { nodes, materials, quads, loads } = c.input;
+    const e = materials['1'].e * 1000, nu = materials['1'].nu, t = quads['1'].thickness;
+    const xs = Object.values(nodes).map(n => n.x), ys = Object.values(nodes).map(n => n.y);
+    const length = Math.max(...xs) - Math.min(...xs), width = Math.max(...ys) - Math.min(...ys);
+    const outOfPlane = c.measurement.component === 'uz';
+    const inertia = (outOfPlane ? width * t ** 3 : t * width ** 3) / 12;
+    const force = loads.reduce((sum, load) => {
+      assert.equal(load.type, 'nodal');
+      assert.ok(c.measurement.nodes.includes(load.data.nodeId));
+      return sum + load.data[outOfPlane ? 'fz' : 'fy'];
+    }, 0);
+    const shear = length / (5 / 6 * e / (2 * (1 + nu)) * width * t);
+    return force * (length ** 3 / (3 * e * inertia) + shear);
+  }
 
   const checks = [];
   for (const c of cases.filter(c => c.expectedPass)) {
     checks.push(check(`${c.id}: relative error of the WASM result against its ${c.element === 'frame' ? 'Euler–Bernoulli' : 'Table 3'} reference ${c.reference}`, byId(c.id).error, tolerance));
   }
-  for (const [id, value] of Object.entries(timoshenko)) {
+  for (const id of ['mitc4-regular-out', 'mitc4-regular-in']) {
+    const value = timoshenko(caseOf(id));
     checks.push(check(`${id}: Timoshenko beam theory (shear factor 5/6) from the case inputs against the printed Table 3 value ${caseOf(id).reference}`, Math.abs(value - caseOf(id).reference), caseOf(id).referenceRounding));
   }
   for (const c of cases.filter(c => !c.expectedPass && !c.expectedRefusal)) {
     checks.push(check(`${c.id}: documented failure (#798) pinned as a regression to ${c.nativeBounds.pinnedValue}, not an accuracy pass`, relative(byId(c.id).value, c.nativeBounds.pinnedValue), c.nativeBounds.relativeTolerance));
   }
   const withheld = cases.filter(c => c.expectedRefusal);
+  assert.deepEqual(withheld.map(c => c.id).sort(), ['mitc4-parallelogram-in', 'mitc4-trapezoidal-in'], 'required refusal cases');
   checks.push(check(`${withheld.map(c => c.id).join(', ')}: cases not withheld by both native and WASM with known issue #798 (SH-MITC4-DISTORTION)`, withheld.filter(c => !(byId(c.id).refused && native.find(r => r.id === c.id).refused)).length, 0));
   checks.push(check('computed cantilever and frame cases: largest relative difference between WASM and native values', parity, 1e-8));
   checks.push(check(`roof-16 (shared shell obstacle course input): relative error of the WASM midside deflection against Table 5(a) ${roofCase.reference}`, relative(roof, roofCase.reference), tolerance));

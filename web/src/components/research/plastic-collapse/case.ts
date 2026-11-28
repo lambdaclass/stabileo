@@ -41,12 +41,21 @@ export function mechanisms(p: Portal = PAPER): Record<Mechanism, number> {
   const { mp, horizontal: h, vertical: v, span: l, height } = p;
   return { beam: 8 * mp / (v * l), sway: 4 * mp / (h * height), combined: 6 * mp / (h * height + v * l / 2) };
 }
-function lowestMechanisms(bounds: Record<Mechanism, number>): Mechanism[] {
-  const minimum = Math.min(...Object.values(bounds));
-  return (Object.keys(bounds) as Mechanism[]).filter(key => bounds[key] - minimum <= portal.tolerance);
+function lowestMechanisms(p: Portal): Mechanism[] {
+  const horizontalWork = p.horizontal * p.height;
+  const verticalWork = p.vertical * p.span;
+  const at = (transition: number) => Math.abs(verticalWork - transition) <= Number.EPSILON * Math.max(verticalWork, transition);
+  if (at(horizontalWork)) return ['sway', 'combined'];
+  if (at(4 * horizontalWork)) return ['combined', 'beam'];
+  if (verticalWork < horizontalWork) return ['sway'];
+  return [verticalWork > 4 * horizontalWork ? 'beam' : 'combined'];
 }
+
+export const paperEquilibrium = (p: Portal) => p.height === PAPER.height && p.span === PAPER.span && p.mp === PAPER.mp
+  && p.vertical * PAPER.horizontal === p.horizontal * PAPER.vertical;
+
 export function governing(p: Portal = PAPER): Mechanism | null {
-  const modes = lowestMechanisms(mechanisms(p));
+  const modes = lowestMechanisms(p);
   return modes.length === 1 ? modes[0] : null;
 }
 export function compare(result: Result, p: Portal = PAPER) {
@@ -139,7 +148,7 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
   const { tolerance, yieldTolerance, equilibriumTolerance } = portal;
   const paper = isPaper(p);
   const bounds = mechanisms(p);
-  const possible = lowestMechanisms(bounds);
+  const possible = lowestMechanisms(p);
   const mode = possible.length === 1 ? possible[0] : null;
   const lambda = result.collapseFactor;
   const { moments, reactions } = collapseState(result);
@@ -187,12 +196,19 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
   }
   const corner = moments.get(1)?.myEnd ?? NaN;
   const r = reactionsAtSupports ? residual(result, p) : { fx: NaN, fz: NaN, my: NaN };
+  const equilibrium = (fx: number, fz: number, my: number) => paperEquilibrium(p)
+    ? [fx, fz, my].every(x => Math.abs(x) < equilibriumTolerance)
+    : relativeResidual({ fx, fz, my }, lambda, p) < RELATIVE_EQUILIBRIUM;
+  const columnsBalanced = [[1, 1], [3, 4]].every(([column, support]) => {
+    const ends = moments.get(column), reaction = reactions.get(support);
+    return ends && reaction && equilibrium(reaction.fx - (ends.myEnd - ends.myStart) / p.height, 0, 0);
+  });
   const list: { id: CheckId; passed: boolean }[] = [
     { id: 'collapse', passed: Math.abs(lambda - Math.min(...Object.values(bounds))) < tolerance },
     { id: 'mechanism', passed: result.isMechanism && !(result.warnings ?? []).length },
     { id: 'hinges', passed: hingesMatch && hingesCarryForces && hingeSetMatches(hingeNodes, possible, moments, mp) },
     { id: 'yield', passed: completeEvents && ends.length === 2 * elements.length && ends.every(m => Math.abs(m) <= mp * (1 + yieldTolerance)) && !yieldedOnTheWay },
-    { id: 'equilibrium', passed: reactionsAtSupports && (paper ? [r.fx, r.fz, r.my].every(x => Math.abs(x) < equilibriumTolerance) : relativeResidual(r, lambda, p) < RELATIVE_EQUILIBRIUM) },
+    { id: 'equilibrium', passed: reactionsAtSupports && columnsBalanced && equilibrium(r.fx, r.fz, r.my) },
   ];
   if (mode === 'combined') list.push({ id: 'corner', passed: Math.abs(corner - cornerMoment(lambda, p)) < tolerance && Math.abs(3 * mp + corner - lambda * v * l / 2) < tolerance });
   return list;

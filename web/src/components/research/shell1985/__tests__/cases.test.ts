@@ -19,13 +19,16 @@ describe('shell obstacle course evidence', () => {
     for (const c of cases) {
       expect(() => compare(c, [])).toThrow();
       expect(() => compare(c, [{ nodeId: c.measurement.node, [c.measurement.component]: NaN }])).toThrow();
+      const field = (value: number) => Object.values(c.input.nodes).map(n => ({
+        nodeId: n.id, ux: 0, uy: 0, uz: 0, [c.measurement.component]: n.id === c.measurement.node ? value : 0,
+      }));
       const direction = c.id.startsWith('hemisphere') ? 1 : -1;
-      expect(compare(c, [{ nodeId: c.measurement.node, [c.measurement.component]: direction * c.reference }]).pass).toBe(true);
+      expect(compare(c, field(direction * c.reference)).pass).toBe(true);
       expect(responseRatio(c, signedReference(c))).toBe(1);
       expect(responseRatio(c, -signedReference(c))).toBe(-1);
       // A response of the right size in the wrong direction fails.
-      expect(compare(c, [{ nodeId: c.measurement.node, [c.measurement.component]: -direction * c.reference }]).pass).toBe(false);
-      expect(compare(c, [{ nodeId: c.measurement.node, [c.measurement.component]: .85 * direction * c.reference }]).pass).toBe(false);
+      expect(compare(c, field(-direction * c.reference)).pass).toBe(false);
+      expect(compare(c, field(.85 * direction * c.reference)).pass).toBe(false);
     }
   });
   it('recognizes only the expected containment refusal', () => {

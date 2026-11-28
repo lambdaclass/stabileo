@@ -32,7 +32,7 @@ function maxRelative(a, b, at = '$') {
 
 const server = await createServer({ root: new URL('../../../../web/', import.meta.url).pathname, server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
-  const { cases, runCases, finest, signedReference } = await server.ssrLoadModule('/src/components/research/shell1985/cases.ts');
+  const { cases, runCases, finest, signedReference, compare } = await server.ssrLoadModule('/src/components/research/shell1985/cases.ts');
   const { roofInput, cylinderInput } = await server.ssrLoadModule('/src/components/research/shell1985/builders.ts');
   const fixture = JSON.parse(readFileSync(new URL('../../../../engine/tests/benchmarks/shell_obstacle_course.json', import.meta.url), 'utf8'));
   const rows = await runCases();
@@ -67,6 +67,8 @@ try {
       assert.ok(!measurement.refused && measurement.failure == null, `${c.id}: expected successful solve`);
       signedError(measurement, c);
     }
+    const measured = compare(c, row.displacement);
+    assert.equal(measured.value, row.value, `${c.id}: displacement at the measurement node`);
     assert.ok(Math.abs(previous.value - row.value) <= 1e-9 * Math.abs(row.value), `${c.id}: recorded displacement`);
     assert.ok(row.value !== null && Number.isFinite(row.value), `${row.id}: ${row.failure}`);
     assert.equal(row.pass, ref.pass, `${row.id}: WASM/native pass mismatch`);
@@ -93,7 +95,7 @@ try {
     passed: Number.isFinite(observed) && observed >= 0 && (relation === '<' ? observed < tolerance : relation === '<=' && observed <= tolerance),
   });
   const checks = [
-    ...cases.filter(c => c.group === 'roof').map(c => check(c.id, `Scordelis–Lo roof ${c.mesh}×${c.mesh} (WASM): relative error of signed u_z against −0.3024`, 'relative', byId(c.id).error, c.tolerance, '<')),
+    ...cases.filter(c => c.group === 'roof').map(c => ({ displacement: byId(c.id).value, ...check(c.id, `Scordelis–Lo roof ${c.mesh}×${c.mesh} (WASM): relative error of signed u_z against −0.3024`, 'relative', byId(c.id).error, c.tolerance, '<') })),
     check('cylinder-32', 'Pinched cylinder 32×32 (native): relative error of signed u_y against −1.8248e-5', 'relative', cylinderError, 0.02, '<'),
     check('cylinder-convergence', 'Pinched cylinder 6, 8, 12, 16 (WASM) and 32 (native): largest ratio of successive relative errors, must be below 1', 'ratio', convergence, 1, '<'),
     check('parity', 'Roof and cylinder browser meshes: largest relative difference between WASM and native values', 'relative', parity, 1e-8, '<='),
@@ -135,7 +137,14 @@ try {
     const committed = JSON.parse(readFileSync(paths.validation, 'utf8'));
     assert.deepEqual(committed.checks.map(c => [c.id, c.metric, c.kind, c.passed, c.tolerance, c.relation]), checks.map(c => [c.id, c.metric, c.kind, c.passed, c.tolerance, c.relation]), 'VALIDATION.json is stale: rerun with --write');
     for (const [i, c] of checks.entries()) {
-      const was = committed.checks[i].observed;
+      const stored = committed.checks[i];
+      const was = stored.observed;
+      if ('displacement' in c) {
+        const mesh = cases.find(mesh => mesh.id === c.id);
+        signedError({ value: stored.displacement, error: was, pass: stored.passed }, mesh);
+        assert.ok(Math.abs(stored.displacement - c.displacement) <= 1e-9 * Math.abs(c.displacement), `${c.id}: committed displacement`);
+        continue;
+      }
       assert.ok(Number.isFinite(was) && Number.isFinite(c.observed) && Math.abs(was - c.observed) <= Math.max(1e-9 * Math.abs(c.observed), 1e-15), `${c.id}: committed ${was}, recomputed ${c.observed}`);
     }
     assert.equal(readFileSync(paths.references, 'utf8'), json(references), 'references.json is stale: rerun with --write');

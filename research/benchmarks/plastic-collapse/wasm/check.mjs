@@ -55,6 +55,7 @@ try {
     const recorded = replay.steps[index].results;
     for (const [field, key, model, components] of [
       ['displacements', 'nodeId', portal.input.solver.nodes, ['ux', 'uz']],
+      ['reactions', 'nodeId', Object.values(portal.input.solver.supports).map(s => ({ id: s.nodeId })), ['fx', 'fz', 'my']],
       ['elementForces', 'elementId', portal.input.solver.elements, ['myStart', 'myEnd']],
     ]) {
       const actual = byModelId(step.results[field], key, model);
@@ -65,6 +66,7 @@ try {
           const difference = Math.abs(value[component] - reference.get(id)[component]);
           assert.ok(Number.isFinite(difference), component);
           if (field === 'displacements') du = Math.max(du, difference);
+          else if (field === 'reactions') assert.ok(difference < portal.equilibriumTolerance, `portal reactions ${component} at support ${id}, event ${index}`);
           else assert.ok(difference <= portal.mp * portal.yieldTolerance, component);
         }
       }
@@ -72,7 +74,9 @@ try {
   });
   list.push(check('WASM against the committed native replay: largest nodal ux/uz difference over every hinge event (m)', du, 1e-9));
   list.push(check('WASM against the committed native replay: |λ difference|', Math.abs(lambda - replay.collapseFactor), portal.tolerance));
-  assert.ok(pageVerdicts(result, PAPER).every(c => c.passed));
+  for (const output of [result, replay]) {
+    for (const c of pageVerdicts(output, PAPER)) assert.ok(c.passed, `portal ${c.id}`);
+  }
 
   const sweep = [
     { ...PAPER, vertical: 0.5 * PAPER.horizontal }, { ...PAPER, vertical: 1 * PAPER.horizontal }, { ...PAPER, vertical: 4 * PAPER.horizontal },

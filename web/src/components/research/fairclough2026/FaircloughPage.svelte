@@ -7,7 +7,7 @@
   import { Playback } from '../shell/playback.svelte';
   import { rs, researchLocale } from '../i18n';
   import { fs } from './i18n';
-  import { editorHash, paperComparison, paperRow, unitWeightOf, validateLayout, viewerData, PAPER_UNIT_WEIGHT, type Layout } from './model';
+  import { assessLayout, editorHash, paperRow, unitWeightOf, viewerData, PAPER_UNIT_WEIGHT } from './model';
   import { num } from '../shell/format';
   import result from '../../../../../research/optimisation/fairclough-2026/results/stabileo_results.json';
   import reference from '../../../../../research/optimisation/fairclough-2026/reference-results/five-node.json';
@@ -20,10 +20,11 @@
   const comparison = published.checks;
   const paperReference = paperRow(PAPER_UNIT_WEIGHT)?.reference;
   const comparisonNames = $derived(Object.fromEntries(comparison.map(r => [r.id, text.rowName.replace('{pg}', num(unitWeightOf(r.id), { dp: 2 }))])));
-  let layout = $state<Layout>(result.layout);
+  let assessed = $state(assessLayout(result.layout, PAPER_UNIT_WEIGHT));
+  const layout = $derived(assessed.layout);
   let unitWeight = $state(PAPER_UNIT_WEIGHT);
-  let computedWeight = $state(PAPER_UNIT_WEIGHT);
-  const selectedComparison = $derived(paperComparison(layout, computedWeight));
+  const computedWeight = $derived(assessed.weight);
+  const selectedComparison = $derived(assessed.comparison);
   const atPaper = $derived(computedWeight === PAPER_UNIT_WEIGHT);
   let plan = $state(false);
   let author = $state(false);
@@ -39,13 +40,13 @@
   const view = $derived(viewerData(author ? referenceCurves : layout.curves,plan));
   const format = (v:number) => new Intl.NumberFormat(researchLocale(), {maximumSignificantDigits:10}).format(v);
   function stop() { playback.interact(); worker?.terminate(); worker = undefined; busy = false; if (source === 'live') source = hasLive ? 'cached' : 'replay'; }
-  function restart() { stop(); failed = false; layout = result.layout; unitWeight = PAPER_UNIT_WEIGHT; computedWeight = PAPER_UNIT_WEIGHT; hasLive = false; source = 'replay'; author = false; playback.play(); }
+  function restart() { stop(); failed = false; assessed = assessLayout(result.layout, PAPER_UNIT_WEIGHT); unitWeight = PAPER_UNIT_WEIGHT; hasLive = false; source = 'replay'; author = false; playback.play(); }
   function run() {
     stop(); failed = false; busy = true; author = false;
     const requested = unitWeight;
     worker = new Worker(new URL('./solve.worker.ts',import.meta.url), {type:'module'});
     worker.onmessage = (event) => {
-      try { layout = validateLayout(event.data.layout, requested); computedWeight = requested; hasLive = true; source = 'cached'; }
+      try { assessed = assessLayout(event.data.layout, requested); hasLive = true; source = 'cached'; }
       catch { failed = true; source = hasLive ? 'cached' : 'replay'; }
       worker?.terminate(); worker = undefined; busy = false;
     };
