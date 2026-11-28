@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import RcWallDetail from '../RcWallDetail.svelte';
 import RcPierSection from '../RcPierSection.svelte';
+import { wallElevationPrimitives, wallSectionPrimitives, type WallPlanOptions } from '../../../../lib/rc-sheets/plans/wall-detail';
+import { makeFmt } from '../../../../lib/rc-sheets/format';
 import type { WallRow } from '../../../../lib/rc-sheets/wall-row';
 import type { WallAdopted } from '../../../../lib/rc-sheets/types';
 
@@ -65,3 +67,43 @@ describe('a pier drawn whole', () => {
     expect(html).toContain('C1 40×60');
   });
 });
+
+const wallOptions: WallPlanOptions = { code: 'aci318-19', scale: 25, fmt: makeFmt('.'), tr: key => key, group: 'wall' };
+
+for (const lap of [0.4, 1.6]) {
+  const placed = { ...row, hLap: lap };
+  const bend = 0.025 + 0.008 / 2;
+  const stations = [bend, bend + lap, L - bend, L - bend - lap];
+  it.skip('known wrong result: #2670 — wall detail projects both scheduled U-bar legs at lap ' + lap, () => {
+    const html = render(RcWallDetail, { props: { row: placed, code: 'aci318-19' } }).body;
+    const [elev] = svgs(html, 'rc-wall-elevation');
+    const concrete = elev!.match(/<rect [^>]+/g)![0]!;
+    const origin = num(concrete, 'x'), scale = num(concrete, 'width') / L;
+    const ends = elev!.split('data-testid="rc-wall-elev-ends"')[1]!.split('</g>')[0]!.match(/<line [^>]+/g)!;
+    const actual = ends.slice(0, 2).flatMap(line => ['x1', 'x2'].map(attr => (num(line, attr) - origin) / scale));
+    for (const [i, station] of stations.entries()) expect(actual[i]).toBeCloseTo(station, 9);
+    for (const svg of [...svgs(html, 'rc-wall-plan'), ...svgs(html, 'rc-wall-plan-detail')]) {
+      const conc = svg.match(/<rect [^>]+class="conc[^>]+/g)![0]!;
+      const origin = num(conc, 'x'), scale = num(svg, 'data-scale');
+      const paths = svg.split('data-testid="rc-wall-plan-ends"')[1]!.split('</g>')[0]!.match(/<path d="[^"]+"/g)!;
+      expect(paths).toHaveLength(2);
+      for (const [i, path] of paths.entries()) {
+        const x = Number(path.split('M ')[1]!.split(' ')[0]);
+        expect((x - origin) / scale).toBeCloseTo(stations[2 * i + 1]!, 9);
+      }
+    }
+  });
+
+  it.skip('known wrong result: #2670 — exported section and elevation locate each U-bar leg at lap ' + lap, () => {
+    const section = wallSectionPrimitives(placed, wallOptions);
+    const profiles = section.filter(p => p.kind === 'polyline' && p.layer === 'ST-ARM-HOR-Ø8');
+    expect(profiles).toHaveLength(2);
+    for (const [i, p] of profiles.entries()) {
+      if (p.kind !== 'polyline') throw new Error(p.kind);
+      expect(p.points.map(q => Math.round(q.x))).toEqual([stations[2*i+1], stations[2*i], stations[2*i], stations[2*i+1]].map(x => Math.round(x! * 1000)));
+    }
+    const horizontal = wallElevationPrimitives(placed, wallOptions).filter(p => p.kind === 'line' && p.layer === 'ST-ARM-HOR-Ø8');
+    for (const i of [0, 1]) expect(horizontal.some(p => p.kind === 'line'
+      && Math.abs(p.a.x / 1000 - stations[2*i]!) < 1e-9 && Math.abs(p.b.x / 1000 - stations[2*i+1]!) < 1e-9)).toBe(true);
+  });
+}
