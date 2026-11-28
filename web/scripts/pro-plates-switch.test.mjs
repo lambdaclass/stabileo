@@ -1142,3 +1142,13 @@ test('known wrong result: #1928 physical review styling and foreign seed calls s
     });
   }
 });
+
+test('published saved-project checks exclude the draft ASCE seismic catalogue', { skip: 'known wrong result: #2670' }, async () => {
+  const entry = resolve(root, 'src/lib/provenance/model-features.ts');
+  const result = await build({ root, logLevel: 'silent', build: { write: false, lib: { entry, formats: ['es'] } } });
+  const chunks = (Array.isArray(result) ? result[0] : result).output.filter(item => item.type === 'chunk');
+  assert.ok(chunks.length > 0);
+  for (const chunk of chunks) {
+    assert.deepEqual(Object.entries(chunk.modules).filter(([id, mod]) => id.endsWith('/asce7/seismic-systems.ts') && mod.renderedLength > 0).map(([id]) => id), []);
+  }
+});
