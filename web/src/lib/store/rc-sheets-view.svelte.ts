@@ -67,6 +67,13 @@ export function sheetsStale(): boolean {
   return !!s && !!sheetsRun.rows && !sameInputs(s, stampNow());
 }
 
+export function currentSheetRows(rows: SheetRows): boolean {
+  const stamp = sheetsRun.stamp;
+  if (!resultsStore.results3D || sheetsRun.rows !== rows || !stamp) return false;
+  const current = stampNow();
+  return sameInputs(stamp, current) && stamp.adopted === current.adopted;
+}
+
 let runId = 0;
 
 /**

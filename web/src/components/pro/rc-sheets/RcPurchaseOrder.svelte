@@ -7,6 +7,8 @@
   import { SHEET_FAMILIES } from '../../../lib/rc-sheets/types';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
 
+  import { currentSheetRows } from '../../../lib/store/rc-sheets-view.svelte';
+
   let { rows, schedule }: { rows: SheetRows; schedule: BendingSchedule } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const o = $derived(purchaseOrder(rows, schedule, rows.levels ?? []));
@@ -15,6 +17,7 @@
   const families = $derived(SHEET_FAMILIES.filter((f) => o.total.byFamily[f]));
   let copied = $state(false);
   async function copy() {
+    if (!currentSheetRows(rows)) return;
     await navigator.clipboard.writeText(orderText(o, (k, p) => (p ? tp(k, p) : t(k)), fmt));
     copied = true;
     setTimeout(() => (copied = false), 1500);
@@ -25,7 +28,7 @@
   <div class="bar">
     <strong>{t('rcSheets.order.title')}</strong>
     <span class="dim">{tp('rcSheets.order.note', { waste: fmt(o.waste * 100, 0), length: o.stockLength })}</span>
-    <button type="button" class="rcs-btn" onclick={copy} data-testid="rc-order-copy">{copied ? t('rcSheets.order.copied') : t('rcSheets.order.copy')}</button>
+    <button type="button" class="rcs-btn" disabled={!currentSheetRows(rows)} onclick={copy} data-testid="rc-order-copy">{copied ? t('rcSheets.order.copied') : t('rcSheets.order.copy')}</button>
   </div>
   <table class="tbl" data-testid="rc-order-table">
     <thead><tr>
