@@ -16,7 +16,7 @@ export const EXPLAIN_KEYS = [
 const force = (f: (typeof FORCES)[number]) => t(`exam.force.${f}`);
 const where = (elements?: number[]) =>
   elements?.length ? tp('exam.explain.members', { list: elements.map((e) => e + 1).join(', ') }) : t('exam.explain.allMembers');
-const position = (x: number) => `${formatParam(Math.round(x * 1000) / 10)} %`;
+const position = (x: number) => `${formatParam(x * 100)} %`;
 
 function describe(a: AnswerSpec): string {
   switch (a.kind) {

@@ -124,7 +124,7 @@ it('known wrong result: #1927 — a timed hand-in retains its exercise revision'
   expect(gradeAttempt(ex, 1, saved)).toBeNull();
 });
 
-it.skip.each([false, true])('known wrong result: #1927 — sketches cantilever displacement normal to the member, vertical=%s', async vertical => {
+it.each([false, true])('known wrong result: #1927 — sketches cantilever displacement normal to the member, vertical=%s', async vertical => {
   const length = 3, load = 2;
   const model: ModelSpec = { nodes: [[0, 0], vertical ? [0, length] : [length, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }],
     nodalLoads: [vertical ? { node: 1, fx: -load } : { node: 1, fy: load }] };
@@ -139,7 +139,7 @@ it.skip.each([false, true])('known wrong result: #1927 — sketches cantilever d
   expect(samples.at(-1)).toBeCloseTo(tip, 8);
 });
 
-it.skip('known wrong result: #1927 — a result station near the support stays distinct from the endpoint', async () => {
+it('known wrong result: #1927 — a result station near the support stays distinct from the endpoint', async () => {
   const ex = exercise();
   ex.diagramQuestions = [{ question: 'Station', unit: 'kN·m', answer: { kind: 'at', t: 0.0004, element: 0, force: 'moment' } }];
   const { explainAnswer } = await import('../exam-explain');

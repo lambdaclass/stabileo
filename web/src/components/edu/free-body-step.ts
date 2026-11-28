@@ -170,6 +170,6 @@ export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Rec
     shearScale = Math.max(shearScale, Math.abs(ux * Fy - uy * Fx));
     momentScale = Math.max(momentScale, Math.abs(M), arm * Math.abs(ux * Fy - uy * Fx));
   }
-  const tol = (scale: number) => TOLERANCE * scale + 0.1;
+  const tol = (scale: number) => TOLERANCE * scale;
   return Math.abs(axial) <= tol(axialScale) && Math.abs(shear) <= tol(shearScale) && Math.abs(moment) <= tol(momentScale);
 }

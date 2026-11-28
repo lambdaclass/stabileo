@@ -272,7 +272,7 @@ it.each([-5, 5])('known wrong result: #1927 — superposed loads with second int
   if (qI === -5) expect(html).toContain('-10 kN/m');
 });
 
-it.skip.each([5, -5])('known wrong result: #1927 — renders one resultant for coincident interior actions %s', async fy => {
+it.each([5, -5])('known wrong result: #1927 — renders one resultant for coincident interior actions %s', async fy => {
   const model: ModelSpec = { nodes: [[0, 0], [1, 0], [2, 0]], elements: [[0, 1], [1, 2]], supports: [{ node: 0, type: 'fixed' }],
     nodalLoads: [{ node: 1, fy: 5, mz: 5 }, { node: 1, fy, mz: fy }] };
   const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
@@ -286,7 +286,7 @@ it.skip.each([5, -5])('known wrong result: #1927 — renders one resultant for c
   }
 });
 
-it.skip('known wrong result: #1927 — zero end actions have labels and no arrows', async () => {
+it('known wrong result: #1927 — zero end actions have labels and no arrows', async () => {
   const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [] };
   const bar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
   const answers = Object.fromEntries(freeBodyKeys([bar]).map(key => [key, '0']));
@@ -298,7 +298,7 @@ it.skip('known wrong result: #1927 — zero end actions have labels and no arrow
   expect(html).not.toContain('class="action-head');
 });
 
-it.skip('known wrong result: #1927 — a lightly loaded span requires its support reactions to balance', () => {
+it('known wrong result: #1927 — a lightly loaded span requires its support reactions to balance', () => {
   const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'pinned' }, { node: 1, type: 'rollerX' }],
     distributedLoads: [{ element: 0, qI: -0.08, qJ: -0.08 }] };
   const bar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };

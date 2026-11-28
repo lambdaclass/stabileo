@@ -129,7 +129,7 @@
       const tip = outward ? { x: p.x + d.x * ARROW, y: p.y + d.y * ARROW } : p;
       const far = outward ? tip : tail;
       const state = stateOf(dof, v);
-      glyphs.push({
+      if (v !== 0) glyphs.push({
         d: `M${tail.x},${tail.y} L${tip.x},${tip.y}`, head: arrowHead(tip, d.x, d.y), state, tag: dof,
         tx: dof === 'Fx' ? far.x : far.x + (blockRight ? -5 : 5), ty: dof === 'Fx' ? far.y - 5 : far.y + (d.y > 0 === outward ? 10 : -2),
         anchor: dof === 'Fx' ? 'middle' : blockRight ? 'end' : 'start',
@@ -139,7 +139,7 @@
     const key = freeBodyKey(b, end, 'M');
     const v = num(answers[key]);
     const mState = stateOf('M', v);
-    glyphs.push({ ...couple(p, Math.atan2(out.y, out.x), v === null || v >= 0), state: mState, tag: '', tx: 0, ty: 0, anchor: 'start' });
+    if (v !== 0) glyphs.push({ ...couple(p, Math.atan2(out.y, out.x), v === null || v >= 0), state: mState, tag: '', tx: 0, ty: 0, anchor: 'start' });
     lines.push({ text: v === null ? 'M ?' : `M = ${fmt(v)}`, state: mState });
     const block: Block = { x: p.x + (blockRight ? 20 : -20), y: blockUp ? p.y - 52 : p.y + 30, anchor: blockRight ? 'start' : 'end', lines };
     return { glyphs, block };
@@ -198,15 +198,22 @@
     const inside = bar.nodes.slice(1, -1);
     const loads: Array<{ d: string; head: string; label: string; lx: number; ly: number }> = [];
     const supports: Pt[] = [];
+    const totals = new Map<number, { fx: number; fy: number; mz: number }>();
+    for (const load of model.nodalLoads ?? []) {
+      const sum = totals.get(load.node) ?? { fx: 0, fy: 0, mz: 0 };
+      sum.fx += load.fx ?? 0;
+      sum.fy += load.fy ?? 0;
+      sum.mz += load.mz ?? 0;
+      totals.set(load.node, sum);
+    }
     for (const node of inside) {
       const p = at(model.nodes[node]!);
-      for (const l of model.nodalLoads ?? []) {
-        if (l.node !== node) continue;
-        const fx = l.fx ?? 0, fy = l.fy ?? 0, mag = Math.hypot(fx, fy);
-        if (l.mz) loads.push({
-          ...couple(p, -Math.PI / 2, l.mz < 0), label: `${formatParam(-l.mz)} kN·m`, lx: p.x + 22, ly: p.y + 24,
-        });
-        if (mag === 0) continue;
+      const { fx, fy, mz } = totals.get(node) ?? { fx: 0, fy: 0, mz: 0 };
+      const mag = Math.hypot(fx, fy);
+      if (mz) loads.push({
+        ...couple(p, -Math.PI / 2, mz < 0), label: `${formatParam(-mz)} kN·m`, lx: p.x + 22, ly: p.y + 24,
+      });
+      if (mag > 0) {
         const d = { x: fx / mag, y: -fy / mag };
         const tail = { x: p.x - d.x * ARROW, y: p.y - d.y * ARROW };
         loads.push({ d: `M${tail.x},${tail.y} L${p.x},${p.y}`, head: arrowHead(p, d.x, d.y), label: `${fmt(mag)} kN`, lx: tail.x, ly: tail.y - 4 });

@@ -2,7 +2,6 @@ import type { AnalysisResults } from '../../lib/engine/types';
 import type { Element, Material, Node, Section } from '../../lib/store/model.svelte';
 import { computeDisplacementAt } from '../../lib/engine/diagrams';
 import { effectiveBendingInertia } from '../../lib/engine/solver-service';
-import { get2DDisplayDisplacementVertical } from '../../lib/geometry/coordinate-system';
 import { solverBendingForces2D } from '../../lib/engine/transverse-sign-2d';
 import { diagramValueAsShown } from './exercise-spec';
 import type { DiagramSketchQuestion } from './exercise-spec';
@@ -38,7 +37,10 @@ export function sketchTruth(q: DiagramSketchQuestion, results: AnalysisResults |
   const sec = model.sections.get(elem.sectionId);
   const EI = mat && sec ? mat.e * 1000 * effectiveBendingInertia(sec) : undefined;
   if (EI === undefined || !Number.isFinite(EI) || EI <= 0) return null;
-  const recovery = solverBendingForces2D(ef, nj.x - ni.x, nj.y - ni.y);
+  const dx = nj.x - ni.x, dy = nj.y - ni.y;
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return null;
+  const recovery = solverBendingForces2D(ef, dx, dy);
   return Array.from({ length: SKETCH_STATIONS }, (_, k) => {
     const disp = computeDisplacementAt(
       at(k),
@@ -48,6 +50,6 @@ export function sketchTruth(q: DiagramSketchQuestion, results: AnalysisResults |
       ef.length, ef.hingeStart, ef.hingeEnd,
       EI, recovery.qI, recovery.qJ, recovery.pointLoads, recovery.distributedLoads,
     );
-    return get2DDisplayDisplacementVertical(disp) * 1000;
+    return (dx * disp.uz - dy * disp.ux) * 1000 / length;
   });
 }
