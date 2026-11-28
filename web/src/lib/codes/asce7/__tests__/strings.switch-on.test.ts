@@ -38,3 +38,7 @@ describe('ASCE 7-22 strings', () => {
     }
   });
 });
+
+it.skip('known wrong result: #2670 includes Hungarian and Chinese ASCE keys and interpolation checks', () => {
+  expect(Object.keys(dicts)).toEqual(expect.arrayContaining(['hu', 'zh']));
+});

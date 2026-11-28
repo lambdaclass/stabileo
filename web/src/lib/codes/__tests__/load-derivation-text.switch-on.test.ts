@@ -43,3 +43,7 @@ it.each([
   expect(label).toContain('3d');
   expect(label).not.toContain('c + 3d');
 });
+
+it.skip.each([...locales, { lang: 'zh', dict: zh }])('known wrong result: #2670 $lang owns its punching-width explanation', ({ dict }) => {
+  expect(Object.hasOwn(dict, 'rcSheets.ec2.v.punchingRho')).toBe(true);
+});
