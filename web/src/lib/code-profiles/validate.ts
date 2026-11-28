@@ -197,6 +197,10 @@ function checkRc(c: Checker, doc: Obj) {
   c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc']);
   c.require(doc, 'beams.linkMaxSpacing', 'val');
   if (at(doc, 'beams.xuLimit') !== undefined) c.require(doc, 'beams.xuLimit', 'table');
+  if (at(doc, 'beams.highStrengthDuctilityNumerator') !== undefined) {
+    c.require(doc, 'beams.highStrengthDuctilityNumerator', 'val');
+    c.range(doc, 'beams.highStrengthDuctilityNumerator', Number.MIN_VALUE, 1);
+  }
   c.require(doc, 'shear', 'formula', ['shear.variableStrut']);
   if (at(doc, 'punching.vmax') !== undefined) c.require(doc, 'punching.vmax', 'formula', ['punching.vmax']);
   c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea']);

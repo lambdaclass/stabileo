@@ -14,10 +14,12 @@ import {
 
 describe('every value moved to a code profile is the one the code carried', () => {
   it('EN 1992-1-1 and its UK annex: the parameters the reinforcement sheets and the EC2 design read', () => {
-    expect(EC2_RECOMMENDED).toStrictEqual(OLD_EC2_RECOMMENDED);
-    expect(EC2_UK).toStrictEqual(OLD_EC2_UK);
-    expect(EC2_SET).toStrictEqual({ p: OLD_EC2_RECOMMENDED, uk: false, ...EC2_SET_EXTRAS });
-    expect(UK_SET).toStrictEqual({ p: OLD_EC2_UK, uk: true, ...UK_SET_EXTRAS });
+    const recommended = { ...OLD_EC2_RECOMMENDED, highStrengthDuctilityNumerator: (1 - 0.54) / 1.25 };
+    const uk = { ...OLD_EC2_UK, highStrengthDuctilityNumerator: 1 - 0.4 };
+    expect(EC2_RECOMMENDED).toStrictEqual(recommended);
+    expect(EC2_UK).toStrictEqual(uk);
+    expect(EC2_SET).toStrictEqual({ p: recommended, uk: false, ...EC2_SET_EXTRAS });
+    expect(UK_SET).toStrictEqual({ p: uk, uk: true, ...UK_SET_EXTRAS });
   });
 
   it('EN 1990 and its UK annex: ψ by action, γ, ξ and the action of each symbol', () => {

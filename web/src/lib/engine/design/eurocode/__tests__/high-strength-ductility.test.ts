@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { ec2FlexuralSteel } from '../ec2-beam';
 import { EC2_RECOMMENDED, EC2_UK } from '../ec2-params';
 
-it.skip.each([
+it.each([
   [EC2_RECOMMENDED, 90, 0.34, true], [EC2_RECOMMENDED, 90, 0.32, false],
   [EC2_UK, 55, 0.55, false], [EC2_UK, 55, 0.58, true],
 ] as const)('known wrong result: #2670 %o at C%s and x/d=%s needs compression steel: %s', (p, fc, ratio, needs) => {

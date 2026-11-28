@@ -1,4 +1,4 @@
-import { EC2_RECOMMENDED, EC2_UK, ec2Material, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
+import { EC2_RECOMMENDED, EC2_UK, ec2Material, ec2NeutralAxisLimit, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2SheetExtrasOf } from '../../code-profiles/adapters/ec2';
 import { rcProfile } from '../../code-profiles/registry';
@@ -68,7 +68,7 @@ export function momentCapacity(N: number, s: Shape, layers: readonly Layer[], m:
   return { mrd: resultant(x, s, layers, m).m, x };
 }
 
-export const xuLimit = (fck: number, p: Ec2Params) => (fck <= 50 ? p.xuLimitLow : p.xuLimitHigh);
+export const xuLimit = ec2NeutralAxisLimit;
 
 export interface FlexReq { as: number; as2: number; x: number; z: number; ms: number; mlim: number }
 
