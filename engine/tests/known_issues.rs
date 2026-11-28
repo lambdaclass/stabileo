@@ -3449,8 +3449,18 @@ fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
 
 #[test]
 fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_references() {
+    check_rafters(&[(0.0, vec![]), (0.2, vec![1, 2])]);
+}
+
+#[test]
+#[ignore = "known wrong result: #370"]
+fn a_nonzero_knee_whose_cosine_rounds_to_one_separates_dynamic_members() {
+    check_rafters(&[(1e-8, vec![1, 2])]);
+}
+
+fn check_rafters(cases: &[(f64, Vec<usize>)]) {
     let i = 0.06_f64.powi(2);
-    for (turn, expected) in [(0.0_f64, vec![]), (0.2, vec![1, 2])] {
+    for (turn, expected) in cases {
         let mut plane = make_beam(2, 2.0, E, 1.0, i, "fixed", None, vec![]);
         let mut space = make_3d_beam(2, 2.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
         let end = plane.nodes.get_mut("3").unwrap();
@@ -3460,7 +3470,7 @@ fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_reference
         for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
             for diagnostics in [dedaliano_engine::known_issues::for_2d(&plane, analysis), for_3d(&space, analysis)] {
                 let ids: Vec<_> = diagnostics.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
-                assert_eq!(ids, expected);
+                assert_eq!(&ids, expected);
             }
         }
     }
