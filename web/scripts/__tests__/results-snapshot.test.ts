@@ -313,8 +313,8 @@ describe('the examples-only equivalence proof, with both engines', () => {
   const IPN = '{"sections":[{"name":"IPN 300"}]}';
   const SHS = '{"sections":[{"name":"SHS 100"}]}';
   const files: Record<string, Record<string, string>> = {
-    [base]: { 'web/results-snapshots/torsion-beam.json': '{"v":1}', 'web/src/lib/templates/fixtures/torsion.json': IPN, 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts': 'proof' },
-    HEAD: { 'web/results-snapshots/torsion-beam.json': '{"v":2}', 'web/src/lib/templates/fixtures/torsion.json': SHS },
+    [base]: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 'torsion-beam', source: ex('torsion'), workspace: '3d' }", 'web/results-snapshots/torsion-beam.json': '{"v":1}', 'web/src/lib/templates/fixtures/torsion.json': IPN, 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts': 'proof' },
+    HEAD: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 'torsion-beam', source: ex('torsion'), workspace: '3d' }", 'web/results-snapshots/torsion-beam.json': '{"v":2}', 'web/src/lib/templates/fixtures/torsion.json': SHS },
   };
   const at = (rev: string, path: string) => files[rev]?.[path] ?? null;
   const cases = [{ file: 'web/results-snapshots/torsion-beam.json', example: 'torsion' }];
@@ -403,8 +403,8 @@ describe('the proof reads the engine entries of the same pull request for the mo
     const { readFileSync } = await import('node:fs');
     const base = 'base-sha';
     const files: Record<string, Record<string, string>> = {
-      [base]: { 'web/results-snapshots/t.json': '{"v":1}', 'web/src/lib/templates/fixtures/t.json': '{"a":1}', [EQUIVALENCE_TEST]: 'proof' },
-      HEAD: { 'web/results-snapshots/t.json': '{"v":2}', 'web/src/lib/templates/fixtures/t.json': '{"a":2}' },
+      [base]: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 't', source: ex('t'), workspace: '3d' }", 'web/results-snapshots/t.json': '{"v":1}', 'web/src/lib/templates/fixtures/t.json': '{"a":1}', [EQUIVALENCE_TEST]: 'proof' },
+      HEAD: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 't', source: ex('t'), workspace: '3d' }", 'web/results-snapshots/t.json': '{"v":2}', 'web/src/lib/templates/fixtures/t.json': '{"a":2}' },
     };
     const seen: Array<{ tree: string | null; excuse: unknown }> = [];
     const solve = async (tree: string | null, list: string) => {
@@ -501,7 +501,7 @@ for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snow
   });
 }
 
-it.skip('known wrong result: #2670 both engines and applicability open the case belonging to each snapshot', async () => {
+it('known wrong result: #2670 both engines and applicability open the case belonging to each snapshot', async () => {
   const file = 'web/results-snapshots/moving.json';
   const corpus = 'web/src/lib/results-snapshot/corpus.ts';
   const fixture = (id: string) => 'web/src/lib/templates/fixtures/' + id + '.json';

@@ -221,8 +221,8 @@ export async function proveEquivalence(cases, base, at, { solve, baseTree, excus
   const { mkdtempSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const fixtureOf = (example) => `${FIXTURE_DIR}/${example}.json`;
-  const missing = cases.filter(({ file, example }) => [base, 'HEAD'].some((rev) => at(rev, file) === null || at(rev, fixtureOf(example)) === null));
+  const models = revisionModels(cases, base, at);
+  const missing = cases.filter(({ file }) => [base, 'HEAD'].some(rev => !models[rev][file] || at(rev, file) === null));
   if (missing.length) {
     console.error(`FAIL: an examples-scoped entry lists examples with no snapshot or fixture at ${base} or HEAD: ${missing.map((c) => c.file).join(', ')}. `
       + 'Nothing then proves the engine gives them the same numbers before and after: add the corpus case in its own pull request first.');
@@ -234,14 +234,15 @@ export async function proveEquivalence(cases, base, at, { solve, baseTree, excus
   }
   const dir = mkdtempSync(join(tmpdir(), 'examples-equivalence-'));
   const listAt = (rev) => {
-    const list = cases.map(({ file, example }) => {
+    const list = cases.map(({ file }) => {
+      const model = models[rev][file];
       const name = file.slice(SNAPSHOT_DIR.length + 1, -'.json'.length);
       const tag = rev === 'HEAD' ? 'head' : 'base';
       const fixture = join(dir, `${name}.${tag}.fixture.json`);
       const snapshot = join(dir, `${name}.${tag}.snapshot.json`);
-      writeFileSync(fixture, at(rev, fixtureOf(example)));
+      writeFileSync(fixture, model.fixture);
       writeFileSync(snapshot, at(rev, file));
-      return { case: name, fixture, snapshot, ...(excuse ? { excuse: { entries: excuse.entries, features: excuse.features[file]?.[rev === 'HEAD' ? 'head' : 'base'] ?? [] } } : {}) };
+      return { case: name, definition: model.definition, fixture, snapshot, ...(excuse ? { excuse: { entries: excuse.entries, features: excuse.features[file]?.[rev === 'HEAD' ? 'head' : 'base'] ?? [] } } : {}) };
     });
     const path = join(dir, `${rev === 'HEAD' ? 'head' : 'base'}.json`);
     writeFileSync(path, JSON.stringify(list));
@@ -313,7 +314,7 @@ export function corpusCases(text) {
     const snowRoof = /source: \{ snowRoof: '([^']+)' \}/.exec(line)?.[1];
     if (!name || !workspace || (!example && !ded && !snowRoof)) continue;
     const advanced = /advanced: \[([^\]]*)\]/.exec(line)?.[1];
-    cases[`${SNAPSHOT_DIR}/${name}.json`] = { name, workspace, source: example ? { example } : ded ? { ded } : { snowRoof }, design: /design: true/.test(line), advanced: advanced ? [...advanced.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [], group: 'basic', covers: '' };
+    cases[`${SNAPSHOT_DIR}/${name}.json`] = { name, workspace, source: example ? { example } : ded ? { ded } : { snowRoof }, design: /design: true/.test(line), advanced: advanced ? [...advanced.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [], group: /group: '(basic|loads|pro|design)'/.exec(line)?.[1] ?? 'basic', covers: '' };
   }
   return cases;
 }
@@ -333,12 +334,25 @@ export async function readCaseFeatures(files, base, at, root) {
 }
 
 /** The features of each listed example as it was at `base` and as it is now, opened by this build: what decides which engine entries reach each. */
-export async function readExampleFeatures(cases, base, at, root) {
-  const headCases = corpusCases(at('HEAD', CORPUS));
-  const features = await readFeatures(cases.flatMap(({ file, example }) => ['base', 'head'].map((side) => {
-    const fixture = at(side === 'base' ? base : 'HEAD', `${FIXTURE_DIR}/${example}.json`);
-    if (fixture === null || !headCases[file]) throw new Error(`No opened fixture for ${file} at ${side}`);
-    return { key: `${file}#${side}`, case: headCases[file], fixture: JSON.parse(fixture) };
+function revisionModels(cases, base, at) {
+  return Object.fromEntries([base, 'HEAD'].map(rev => {
+    const corpus = corpusCases(at(rev, CORPUS));
+    const models = cases.map(({ file }) => {
+      const definition = corpus[file];
+      const example = definition?.source.example;
+      const fixture = example ? at(rev, FIXTURE_DIR + '/' + example + '.json') : null;
+      return [file, fixture === null ? null : { definition, fixture }];
+    });
+    return [rev, Object.fromEntries(models)];
+  }));
+}
+
+export async function readExampleFeatures(cases, base, at, root, open = readFeatures) {
+  const models = revisionModels(cases, base, at);
+  const features = await open(cases.flatMap(({ file }) => ['base', 'head'].map(side => {
+    const model = models[side === 'base' ? base : 'HEAD'][file];
+    if (!model) throw new Error('No opened fixture for ' + file + ' at ' + side);
+    return { key: file + '#' + side, case: model.definition, fixture: JSON.parse(model.fixture) };
   })), root);
   return Object.fromEntries(cases.map(({ file }) => [file, { base: features[`${file}#base`], head: features[`${file}#head`] }]));
 }
