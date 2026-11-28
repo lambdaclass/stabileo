@@ -100,7 +100,7 @@ it.each(['de', 'fr'] as const)('known wrong result: #2595 — %s uses the same f
 
 function checkFlangeLimits(dictionary: Record<string, string>) {
   const coefficients = (key: string) => dictionary[key]!.match(/\d+[.,]\d+(?=·?√)/g);
-  expect(coefficients('steel.f62.classified')).toHaveLength(2);
+  expect(coefficients('steel.f62.classified')).toEqual(['0,38', '1,00']);
   expect(coefficients('steel.f62.classified')).toEqual(coefficients('steel.f62.missing.slendernessLimits'));
 }
 
@@ -137,10 +137,12 @@ it('known wrong result: #2595 — the clockwise instruction rejects the opposite
 });
 
 function checkAdvisoryRow(current: string, prior: string) {
-  expect(current.split('|')[1]).toBe(prior.split('|')[1]);
+  const cells = prior.split('|');
+  expect(cells[3].trim()).not.toBe('');
+  expect(current.split('|').slice(1, 4)).toEqual(cells.slice(1, 4));
 }
 
-it.skip.each([106, 107])('known wrong result: #2595 — removing the scope of advisory %s fails the release comparison', id => {
+it.each([106, 107])('known wrong result: #2595 — removing the scope of advisory %s fails the release comparison', id => {
   const prior = readFileSync(new URL('../../../../../docs/releases/v0.6.3.it.md', import.meta.url), 'utf8')
     .split('\n').find(line => line.startsWith('| [SA-2026-' + id + ']'))!;
   const cells = prior.split('|');
@@ -148,7 +150,7 @@ it.skip.each([106, 107])('known wrong result: #2595 — removing the scope of ad
   expect(() => checkAdvisoryRow(cells.join('|'), prior)).toThrow();
 });
 
-it.skip.each(['de', 'fr'] as const)('known wrong result: #2595 — %s cannot swap the Case 14 limits in both messages', locale => {
+it.each(['de', 'fr'] as const)('known wrong result: #2595 — %s cannot swap the Case 14 limits in both messages', locale => {
   const dictionary = { ...allDictFor(locale) };
   for (const key of ['steel.f62.classified', 'steel.f62.missing.slendernessLimits']) {
     dictionary[key] = dictionary[key].replace(/0,38|1,00/g, value => value === '0,38' ? '1,00' : '0,38');

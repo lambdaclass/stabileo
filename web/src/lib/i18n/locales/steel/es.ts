@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
 /**
@@ -1296,10 +1297,10 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.end': 'Barra {id}, extremo {end}:',
   'steel.tc.calc.governingEnd': 'Gobierna barra {id}, extremo {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Fluencia en la sección bruta',
-  'steel.tc.calc.yield': 'φPn = 0,90·Fy·Ag = 0,90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0,90·Fy·Ag = 0,90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Área neta efectiva, de las uniones extremas del modelo',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Rotura en la sección neta',
-  'steel.tc.calc.rupture': 'φPn = 0,75·Fu·Ae = 0,75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0,75·Fu·Ae = 0,75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Gobierna: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; relación = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-es.ts).
   ...c301Es,
@@ -1319,14 +1320,14 @@ const steelEs: Record<string, string> = {
   'steel.b41.c14': 'Alas de secciones doble Te y canales en flexión alrededor del eje débil',
   'steel.b41.c15': 'Almas de secciones Te',
   'steel.b41.c16': 'Almas de secciones doble Te con doble simetría y de canales',
-  'steel.b41.c17': 'Almas de secciones doble Te con simple simetría (λp con hc/hp; aquí el de doble simetría)',
+  'steel.b41.c17': 'Almas de secciones doble Te con simple simetría (Con el límite de doble simetría: clasificación provisional hasta evaluar λp con hc/hp)',
   'steel.b41.c18': 'Alas de tubos rectangulares y cuadrados de espesor uniforme',
   'steel.b41.c19': 'Platabandas y placas diafragma entre líneas de bulones o soldaduras',
   'steel.b41.c20': 'Almas de tubos rectangulares y cuadrados',
   'steel.b41.c21': 'Almas de secciones cajón',
   'steel.b41.c22': 'Alas de secciones cajón',
   'steel.b41.c23': 'Tubos de sección circular',
-  'steel.e4.evaluatedI': 'Doble te con J y Cw: E.4.4 se evalúa con kz = 1 (torsión impedida y alabeo libre en los extremos) y la longitud torsional igual a la mayor de las flexionales, salvo que la barra declare otra.',
+  'steel.e4.evaluatedI': 'Perfil I con J y Cw: E.4.4 usa los parámetros torsionales indicados. Por defecto, kz = 1 (torsión impedida y alabeo libre en los extremos) y Lz = L (longitud de la barra).',
   'steel.bracing.hint': 'Arriostramiento por ala y longitudes por eje. Puntos en metros desde el inicio de la barra: el ala superior gobierna con momento positivo, la inferior con negativo. Lx y Ly reemplazan L en el pandeo flexional de cada eje. Los agujeros y el factor U de la sección neta se declaran en la unión extrema de la barra.',
   'steel.bracing.top': 'Puntos arriostrados del ala superior (m)',
   'steel.bracing.bottom': 'Puntos arriostrados del ala inferior (m)',

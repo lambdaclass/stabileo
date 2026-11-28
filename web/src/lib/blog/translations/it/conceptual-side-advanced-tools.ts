@@ -150,7 +150,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Uno studente che impara la formula del grado e non vede mai fallire la condizione sufficiente se ne va con una regola incompleta e non lo sa. È difficile da mostrare alla lavagna, perché l’esempio che la smentisce sembra un errore di battitura. Qui sta su una sola schermata, con il numero e la contraddizione affiancati."
+      "t": "Il meccanismo con GH = 0 mostra perché il solo conteggio non basta a stabilire la stabilità. È difficile da mostrare alla lavagna, perché l’esempio che la smentisce sembra un errore di battitura. Qui sta su una sola schermata, con il numero e la contraddizione affiancati."
     },
     {
       "k": "p",

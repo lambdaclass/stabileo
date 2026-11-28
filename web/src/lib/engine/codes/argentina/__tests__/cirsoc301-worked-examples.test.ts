@@ -12,9 +12,11 @@
  * The checker's axis naming is the opposite of the app's: `Iz` is the STRONG axis, `Iy` the weak.
  */
 
+import { teAt } from '../../../../i18n/engine-text';
+import { ensureLocale } from '../../../../i18n';
 import { describe, it, expect } from 'vitest';
 import {
-  checkSteelCompression, checkSteelFlexure, checkSteelShear, type SteelDesignParams,
+  checkSteelCompression, checkSteelFlexure, checkSteelShear, checkSteelTension, type SteelDesignParams,
 } from '../cirsoc301';
 
 /** |actual − printed| / printed within `rel`, with a message that says by how much. */
@@ -124,6 +126,26 @@ describe('INTI CIRSOC 301-2018, Ejemplo 14 — beams in flexure and shear (Ej. 1
     L: 5, Lb: 0,
     ...p,
   });
+
+  it('known wrong result: #2595 — the rendered rupture calculation converts MPa times mm² to kN', async () => {
+    await ensureLocale('tr');
+    const result = checkSteelTension(ipn180({ Fu: 400, tensionConnection: { An: 1000e-6, U: 1 } }), 100);
+    const line = result.messages.find(step => step.key === 'c301.d.rupture');
+    if (!line) throw new Error('Missing rupture calculation');
+    expect(result.phiPn).toBeCloseTo(0.75 * 400 * 1000 / 1000, 12);
+    expect(teAt(line, 'tr')).toMatch(/400[.,\d]*·1[.,]?000·10⁻³ = 400[.,\d]* kN/);
+  });
+
+  it.each([[5, 1.14, 'Elastic'], [2.5, 1.298, 'Inelastic']] as const)(
+    'known wrong result: #2595 — at Lb = %s the Turkish buckling trace reports the reduced moment', async (Lb, Cb, branch) => {
+      await ensureLocale('tr');
+      const result = checkSteelFlexure(ipn180({ Lb, Cb, Cw: 5924e-12, loadPosition: 'topFlange' }), 37.5, 'strong');
+      const line = result.messages.find(step => step.key === 'c301.f.ltb' + branch);
+      if (!line) throw new Error('Missing buckling calculation');
+      expect(result.Mn).toBeLessThan(result.Mp);
+      expect(teAt(line, 'tr')).toMatch(/Mn = min\(.+, Mp\) = [\d.,]+ kN·m/);
+    },
+  );
 
   /**
    * Case I-A (continuously braced): compact flange (λf = 3,94 < 11,09) and web (20,6 < 109,6);

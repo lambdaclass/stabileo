@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
         [
           "CIRSOC 201 — calcestruzzo armato",
           "Travi e pilastri: flessione, pressoflessione, taglio e armatura minima; sezioni, diagrammi di interazione e solai dal motore",
-          "Disponibile in PRO. Flessione e taglio delle travi certificati; pressoflessione e solai testati, non certificati. 3 articoli su 5 verificati con gli esempi INTI-CIRSOC 201-2005"
+          "Disponibile in PRO. Flessione e taglio delle travi: controlla l’esito del certificato del singolo risultato; pressoflessione e solai testati, non certificati. 3 articoli su 5 verificati con gli esempi INTI-CIRSOC 201-2005"
         ],
         [
           "CIRSOC 201-2025 — dettagli costruttivi",
@@ -36,7 +36,7 @@ const body: StandingPage['i18n']['en'] = {
         [
           "CIRSOC 301-2018 — acciaio",
           "Trazione, compressione (instabilità flessionale e flesso-torsionale), flessione e taglio",
-          "Disponibile, etichettato sperimentale fino a una revisione indipendente. Certificato; 10 articoli su 14 verificati con gli esempi INTI-CIRSOC 301-2018"
+          "Disponibile, etichettato sperimentale fino a una revisione indipendente. Verifica il certificato del singolo risultato prima di utilizzarlo; 10 articoli su 14 verificati con gli esempi INTI-CIRSOC 301-2018"
         ],
         [
           "CIRSOC 301-2018 J — collegamenti",

@@ -30,6 +30,7 @@ const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(
 
 function mentionsItalianAI(sentence: string): boolean {
   if (!/\bAI\b/.test(sentence)) return false;
+  if (/\bL[’']AI\b/i.test(sentence)) return true;
   return sentence !== sentence.toLocaleUpperCase('it') || ITALIAN_AI_HEADING.test(sentence);
 }
 

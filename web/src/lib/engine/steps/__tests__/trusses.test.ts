@@ -576,7 +576,7 @@ it.each([false, true])('known wrong result: #2595 — eccentric actions and a ze
 });
 
 describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %s', inextensible => {
-  it.skip.each([
+  it.each([
     [10000, 10, -9.999995, true],
     [0, 10, -9.999995, true],
     [10000, 10, -10, false],

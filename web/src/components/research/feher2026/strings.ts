@@ -499,7 +499,7 @@ const it: Strings = {
   lost: 'Il solutore non ha trovato un equilibrio vicino a Θ = {t}, Δ = {d} e ha interrotto il tracciamento. Una possibile interpretazione fisica è lo scatto della lamina.',
   back: 'La lamina è tornata come arco: questo rettangolo non aggira la cuspide.',
   inverted: 'La lamina è finita invertita, senza salti.',
-  jumped: 'La lamina è saltata vicino a Θ = {t}, Δ = {d}: questo percorso attraversa la piega, quindi la forma cambia con uno scatto.',
+  jumped: 'Vicino a Θ = {t}, Δ = {d} la soluzione calcolata cambia ramo. Uno scatto fisico della lamina è una possibile interpretazione.',
   computedCorner: 'Calcolato con l’angolo opposto in',
   staleResult: 'Si mostrano i risultati precedenti. Ricalcola per ottenere i risultati delle impostazioni attuali.',
 };

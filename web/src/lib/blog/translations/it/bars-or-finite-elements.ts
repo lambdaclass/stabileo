@@ -182,7 +182,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In quella trave da sola, non molto. In una struttura isostatica un errore di rigidezza influisce solo sulla freccia, e una trave alta 2 m comunque si inflette pochissimo. L’errore comincia a contare quando la rigidezza decide come si distribuiscono i carichi, cosa che accade in qualsiasi struttura iperstatica."
+      "t": "In quella trave da sola, non molto. In una struttura isostatica, per carichi statici al primo ordine, l’equilibrio determina le reazioni e le risultanti di sezione. Le frecce e le rotazioni dipendono dalla rigidezza, e le tensioni locali dalla rappresentazione della sezione. L’errore comincia a contare quando la rigidezza decide come si distribuiscono i carichi, cosa che accade in qualsiasi struttura iperstatica."
     },
     {
       "k": "p",
@@ -242,7 +242,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Con i gusci ne prende il 17,6%, il 58% in più di quanto preveda il modello a telaio. Il carico in più che il modello a telaio assegna alla parete lunga viene tolto a quella corta, che finisce progettata per meno taglio di quello che porterà davvero."
+      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Con i gusci ne prende il 17,6%, il 58% in più di quanto preveda il modello a telaio. Queste sono le previsioni dei due modelli. Il modello a telaio assegna alla parete corta un taglio di progetto minore."
     },
     {
       "k": "h",

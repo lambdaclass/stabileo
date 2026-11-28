@@ -1,3 +1,4 @@
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /**
  * El cálculo CIRSOC 301 que emite el motor (`engine/src/postprocess/cirsoc301_check.rs`), en
@@ -11,9 +12,9 @@ const c301Es: Record<string, string> = {
 
   // §D
   'c301.d.yieldTitle': '§D.2(a) — Fluencia en la sección bruta:',
-  'c301.d.yield': '  Ag = {Ag} mm²; Pn = Fy·Ag = {Fy}·{Ag} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)',
+  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
   'c301.d.ruptureTitle': '§D.2(b) — Rotura en la sección neta efectiva:',
-  'c301.d.rupture': '  Ae = {Ae} mm²; Pn = Fu·Ae = {Fu}·{Ae} = {Pn} kN; φPn = 0,75·Pn = {phiPn} kN  (D.2.2)',
+  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0,75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Gobierna: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (dada)',
   'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = ancho nominal del agujero + 2 mm, J.3.3 / B.4.2.2)',
@@ -51,7 +52,7 @@ const c301Es: Record<string, string> = {
   'c301.e.e4AngleSym': '  §E.4(b.2) ángulo de alas iguales: Fex = {Fex}, Fez = {Fez}, H = {H} → Fe = {Fe} MPa  (Cw = 0)',
   'c301.e.e4AngleAsym': '  §E.4(b.3) menor raíz de la cúbica: Fex = {Fex}, Fey = {Fey}, Fez = {Fez} → Fe = {Fe} MPa  (E.4.6)',
   'c301.e.doubleAngle': '  Doble ángulo: A = {A} mm², rx = {rx} mm, ry = {ry} mm, ri = {ri} mm; kL/rx = {KLrx}, (kL/r)o = {KLro}, a/ri = {ari} → (kL/r)m = {KLrm}  ({eq})',
-  'c301.e.pn': '  Pn = Fcr·Ag = {Fcr}·{Ag} = {Pn} kN; φPn = 0,85·Pn = {phiPn} kN  (E.1)',
+  'c301.e.pn': `  Pn = Fcr·Ag = ${compressionForce} = {Pn} kN; φPn = 0,85·Pn = {phiPn} kN  (E.1)`,
 
   // §F
   'c301.f.titleStrong': '§F — Flexión, eje fuerte:',
@@ -71,9 +72,9 @@ const c301Es: Record<string, string> = {
   'c301.f.plateau': '  Lb ≤ Lp → Mn = Mp = {Mp} kN·m  (F.2.2(a))',
   'c301.f.x1': '  X1 = (π/Sx)·√(E·G·J·A/2) = {X1} MPa (F.2.4c); X2 = {X2} MPa⁻² (F.2.4d; Cw dado: {cw})',
   'c301.f.lr': '  FL = Fy − Fr = {FL} MPa; Lr = {Lr} mm ({eq}); Mr = FL·Sx = {Mr} kN·m (F.2.7)',
-  'c301.f.ltbInelastic': '  Lp < Lb ≤ Lr → pandeo lateral-torsional inelastico: Mn = Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)] ≤ Mp = {Mn} kN·m  (F.2.2)',
-  'c301.f.ltbElastic': '  Lb > Lr → pandeo lateral-torsional elástico: Mn = Mcr ≤ Mp = {Mn} kN·m  ({eq}, F.2.3)',
-  'c301.f.f4Rpc': '  §F.4: suponiendo una sección simétrica, Sxt = Sxc = Sx, Myc = Fy·Sxc = {Myc} kN·m; Rpc = {Rpc} (F.4.9b); Rpc·Myc = {RM} kN·m  (F.4.1)',
+  'c301.f.ltbInelastic': `  Lp < Lb ≤ Lr → pandeo lateral-torsional inelastico: ${inelasticBucklingMoment}  (F.2.2)`,
+  'c301.f.ltbElastic': `  Lb > Lr → pandeo lateral-torsional elástico: ${elasticBucklingMoment}  ({eq}, F.2.3)`,
+  'c301.f.f4Rpc': '  §F.4: suponiendo una sección simétrica respecto del eje de flexión, Sxt = Sxc = Sx, Myc = Fy·Sxc = {Myc} kN·m; Rpc = {Rpc} (F.4.9b); Rpc·Myc = {RM} kN·m  (F.4.1)',
   'c301.f.f4Lengths': '  rt = {rt} mm ({eq}); Lp = {Lp} mm (F.4.7); Lr = {Lr} mm (F.4.8); Lb = {Lb} mm',
   'c301.f.governsF4': '  §F.4: gobierna {name}, Mn = {Mn} kN·m',
   'c301.f.f5': '  §F.5: aw = {aw}; rt = {rt} mm; Lp = {Lp} mm (F.5.5a); Lr = {Lr} mm (F.5.5b); Lb = {Lb} mm',
@@ -95,7 +96,7 @@ const c301Es: Record<string, string> = {
   'c301.g.cvInelastic': '  Cv = 1,10·√(kv·E/Fy)/(h/tw) = {Cv}  (G.2.4)',
   'c301.g.cvElastic': '  Alma esbelta: Cv = 1,51·E·kv/((h/tw)²·Fy) = {Cv}  (G.2.5)',
   'c301.g.angle': '  Ala de ángulo (G.4): b = {b} mm, t = {t} mm, Aw = {Aw} mm², b/t = {bt}, límite {lim} → Cv = {Cv}  (kv = 1,2)',
-  'c301.g.vn': '  Vn = 0,6·Fy·Aw·Cv = 0,6·{Fy}·{Aw}·{Cv} = {Vn} kN; φVn = 0,90·Vn = {phiVn} kN',
+  'c301.g.vn': `  Vn = 0,6·Fy·Aw·Cv = 0,6·${shearForce} = {Vn} kN; φVn = 0,90·Vn = {phiVn} kN`,
   'c301.g6.title': '§G.6 — Corte según el eje débil (alas):',
   'c301.g6.flanges': '  bf = {bf} mm, tf = {tf} mm, Aw = 2·bf·tf = {Aw} mm², b/tf = {bt}',
   'c301.g6.cv': '  kv = 1,2: 1,10·√(kv·E/Fy) = {lim1}, 1,37·√(kv·E/Fy) = {lim2} → Cv = {Cv}',

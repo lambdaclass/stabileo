@@ -148,11 +148,6 @@ export function e4Applicability(input: E4Input): E4Verdict {
   if (input.shearCentreKnown === false || !SHEAR_CENTRE_SHAPES.has(shape ?? '')) {
     gaps.push('shearCentre');
   }
-  /*
-   * A doubly symmetric I with J and Cw is checked by E.4.4 (`cirsoc301.ts`): kz = 1, «extremos con
-   * la torsión impedida y el alabeo libre», and the torsional length the longer flexural one unless
-   * the member states its own; both are stated as assumptions, not missing data.
-   */
   if ((shape === 'I' || shape === 'H') && gaps.length === 0) {
     return { applicable: true, scope: 'inScope', reasonKey: 'steel.e4.evaluatedI', gaps: [] };
   }

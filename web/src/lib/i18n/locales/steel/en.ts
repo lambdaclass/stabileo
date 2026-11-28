@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
 /**
@@ -1290,10 +1291,10 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.end': 'Member {id}, end {end}:',
   'steel.tc.calc.governingEnd': 'Governs member {id}, end {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Yield on the gross section',
-  'steel.tc.calc.yield': 'φPn = 0.90·Fy·Ag = 0.90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0.90·Fy·Ag = 0.90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Effective net area, from the model end connections',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Rupture on the net section',
-  'steel.tc.calc.rupture': 'φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0.75·Fu·Ae = 0.75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
@@ -1313,14 +1314,14 @@ const steelEn: Record<string, string> = {
   'steel.b41.c14': 'Flanges of I-shapes and channels bent about the minor axis',
   'steel.b41.c15': 'Stems of tees',
   'steel.b41.c16': 'Webs of doubly symmetric I-shapes and of channels',
-  'steel.b41.c17': 'Webs of singly symmetric I-shapes (λp with hc/hp; here the doubly symmetric one)',
+  'steel.b41.c17': 'Webs of singly symmetric I-shapes (Using the doubly symmetric limit: provisional classification until λp is evaluated with hc/hp)',
   'steel.b41.c18': 'Flanges of rectangular and square tubes of uniform thickness',
   'steel.b41.c19': 'Cover plates and diaphragm plates between lines of bolts or welds',
   'steel.b41.c20': 'Webs of rectangular and square tubes',
   'steel.b41.c21': 'Webs of box sections',
   'steel.b41.c22': 'Flanges of box sections',
   'steel.b41.c23': 'Round tubes',
-  'steel.e4.evaluatedI': 'I-shape with J and Cw: E.4.4 is evaluated with kz = 1 (twist prevented and warping free at the ends) and the torsional length equal to the longer flexural one, unless the member states its own.',
+  'steel.e4.evaluatedI': 'I-section with J and Cw: E.4.4 uses the specified torsional parameters. The defaults are kz = 1 (twist restrained, warping free at the ends) and Lz = L (member length).',
   'steel.bracing.hint': 'Bracing per flange and lengths per axis. Points in metres from the start of the member: the top flange governs under positive moment, the bottom one under negative. Lx and Ly replace L in the flexural buckling about each axis. The holes and the U factor of the net section are stated in the member\'s end connection.',
   'steel.bracing.top': 'Braced points of the top flange (m)',
   'steel.bracing.bottom': 'Braced points of the bottom flange (m)',

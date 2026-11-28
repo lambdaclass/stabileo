@@ -193,6 +193,6 @@ it('known wrong result: #2595 — tie diameter governs the square column drawing
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
 });
 
-it.skip('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
+it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
 });

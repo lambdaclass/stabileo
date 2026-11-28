@@ -8443,7 +8443,7 @@ const pt: Translations = {
   'svc.unstableAllRollersX': 'Estrutura instável: todos os apoios são móveis horizontais (sem restrição em X).',
   'svc.unstableAllRollersY': 'Estrutura instável: todos os apoios são móveis verticais (sem restrição em Z).',
   'svc.unstableCollinearRollers': 'Estrutura instável: todos os apoios são colineares e móveis — restrição insuficiente.',
-  'svc.zeroLength2dButZ': 'A barra {n} tem comprimento zero em 2D mas seus nós diferem em Z ({dz} m). Este é um modelo 3D — mude para Stabileo 3D para analisá-lo.',
+  'svc.zeroLength2dButZ': 'A barra {n} tem comprimento zero em 2D mas, nas coordenadas espaciais, seus nós diferem em Z ({dz} m). Este é um modelo 3D — mude para Stabileo 3D para analisá-lo.',
   'svc.zeroLengthElement': 'A barra {n} tem comprimento zero (os nós {ni} e {nj} coincidem).',
   'switch2d.allCollapse': 'Todas as barras colapsam ou ficam duplicadas nesta projeção. Use o modo 3D.',
   'switch2d.constraintsCoupled': "Uma restrição deste corte vincula um movimento no plano a um fora dele (uma MPC linear com termos em ambos, ou uma conexão excêntrica deslocada para fora do plano). Um modelo 2D não tem movimentos fora do plano, então não consegue manter esse vínculo e os resultados 2D estariam errados. Resolva em 3D.",

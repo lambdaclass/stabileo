@@ -1,3 +1,4 @@
+import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
 /**
@@ -1294,10 +1295,10 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.end': 'Barra {id}, extremidade {end}:',
   'steel.tc.calc.governingEnd': 'Governa barra {id}, extremidade {end}: Ae = {Ae} mm²',
   'steel.tc.calc.yieldTitle': '§D.2(a) — Escoamento na seção bruta',
-  'steel.tc.calc.yield': 'φPn = 0,90·Fy·Ag = 0,90·{Fy}·{Ag} = {phiPn} kN  (D.2.1)',
+  'steel.tc.calc.yield': `φPn = 0,90·Fy·Ag = 0,90·${yieldForce} = {phiPn} kN  (D.2.1)`,
   'steel.tc.calc.aeTitle': '§D.3 — Área líquida efetiva, das ligações de extremidade do modelo',
   'steel.tc.calc.ruptureTitle': '§D.2(b) — Ruptura na seção líquida',
-  'steel.tc.calc.rupture': 'φPn = 0,75·Fu·Ae = 0,75·{Fu}·{Ae} = {phiPn} kN  (D.2.2)',
+  'steel.tc.calc.rupture': `φPn = 0,75·Fu·Ae = 0,75·${ruptureForce} = {phiPn} kN  (D.2.2)`,
   'steel.tc.calc.governs': 'Governa: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; razão = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-pt.ts).
   ...c301Pt,
@@ -1317,14 +1318,14 @@ const steelPt: Record<string, string> = {
   'steel.b41.c14': 'Mesas de perfis I e canais em flexão em torno do eixo de menor inércia',
   'steel.b41.c15': 'Almas de seções tê',
   'steel.b41.c16': 'Almas de perfis I duplamente simétricos e de canais',
-  'steel.b41.c17': 'Almas de perfis I monossimétricos (λp com hc/hp; aqui o duplamente simétrico)',
+  'steel.b41.c17': 'Almas de perfis I monossimétricos (Com o limite de dupla simetria: classificação provisória até avaliar λp com hc/hp)',
   'steel.b41.c18': 'Mesas de tubos retangulares e quadrados de espessura uniforme',
   'steel.b41.c19': 'Chapas de cobertura e diafragmas entre linhas de parafusos ou soldas',
   'steel.b41.c20': 'Almas de tubos retangulares e quadrados',
   'steel.b41.c21': 'Almas de seções caixão',
   'steel.b41.c22': 'Mesas de seções caixão',
   'steel.b41.c23': 'Tubos de seção circular',
-  'steel.e4.evaluatedI': 'Perfil I com J e Cw: E.4.4 é avaliado com kz = 1 (torção impedida e empenamento livre nas extremidades) e o comprimento torcional igual ao maior dos flexionais, salvo se a barra declarar outro.',
+  'steel.e4.evaluatedI': 'Perfil I com J e Cw: E.4.4 usa os parâmetros de torção informados. Por padrão, kz = 1 (torção impedida e empenamento livre nas extremidades) e Lz = L (comprimento da barra).',
   'steel.bracing.hint': 'Contraventamento por mesa e comprimentos por eixo. Pontos em metros desde o início da barra: a mesa superior governa com momento positivo, a inferior com negativo. Lx e Ly substituem L na flambagem por flexão de cada eixo. Os furos e o fator U da seção líquida são declarados na ligação de extremidade da barra.',
   'steel.bracing.top': 'Pontos travados da mesa superior (m)',
   'steel.bracing.bottom': 'Pontos travados da mesa inferior (m)',

@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Una volta risolto il modello, ogni pilastro porta una reazione verticale di 90 kN e l’equilibrio globale è esatto: ΣRz = 180 kN = q·L. Il momento governante nella trave è Mu = 80,8 kN·m a metà campata. La verifica a flessione CIRSOC 201 della trave 25×40 con 3Ø16 dà una capacità di φMn = 73,3 kN·m, quindi la trave non supera la verifica."
+      "t": "Una volta risolto il modello, ogni pilastro porta una reazione verticale di 90 kN e è soddisfatto l’equilibrio delle forze verticali: ΣRz = 180 kN = q·L. Il momento governante nella trave è Mu = 80,8 kN·m a metà campata. La verifica a flessione CIRSOC 201 della trave 25×40 con 3Ø16 dà una capacità di φMn = 73,3 kN·m, quindi la trave non supera la verifica."
     },
     {
       "k": "img",
@@ -235,7 +235,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "L’obiettivo è un solutore il cui nucleo numerico critico sia verificato formalmente. A quel punto il confine del determinismo diventerebbe una garanzia matematica: ogni numero citato in una relazione di calcolo risalirebbe a un calcolo dimostrato corretto."
+      "t": "L’obiettivo è un solutore il cui nucleo numerico critico sia verificato formalmente. La garanzia matematica riguarderebbe le proprietà dimostrate del codice verificato, sotto le ipotesi della prova. La scelta della combinazione di carico e la conversione delle unità nella relazione richiederebbero verifiche proprie."
     },
     {
       "k": "h",

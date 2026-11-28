@@ -65,6 +65,8 @@ export function italianCopyBytes(code, moduleIds, parse) {
       for (const prop of node.properties) if (propertyName(prop) !== undefined) count(prop.value);
     } else if (node.type === 'ArrayExpression') {
       for (const item of node.elements) if (item) count(item);
+    } else if (node.type === 'TemplateLiteral') {
+      for (const quasi of node.quasis) literals.add(quasi);
     } else if (node.type === 'Literal' && typeof node.value === 'string') {
       literals.add(node);
     }

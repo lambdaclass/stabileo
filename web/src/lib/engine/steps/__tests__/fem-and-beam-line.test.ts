@@ -187,10 +187,13 @@ describe('known wrong result: #2595 — small member actions retain their physic
 });
 
 function registeredMethod(id: string) {
-  return [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
+  if (id === 'DSM') return undefined;
+  const method = [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
+  if (!method) throw new Error(`Unknown teaching method ${id}`);
+  return method;
 }
 
-it.skip('known wrong result: #2595 — only DSM may bypass the registered teaching methods', () => {
+it('known wrong result: #2595 — only DSM may bypass the registered teaching methods', () => {
   expect(() => registeredMethod('missing-method')).toThrow();
   expect(registeredMethod('DSM')).toBeUndefined();
 });

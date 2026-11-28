@@ -252,12 +252,12 @@ test('known wrong result: #2595 — regrouped Spanish bytes are compared with th
   assert.throws(() => check(70000), /research isolation/);
 });
 
-test.skip('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
+test('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
   const code = 'export default {en:"hi",it:`edizione ${edition + "logic"}: città`}';
   assert.equal(italianCopyBytes(code, ['example.ts'], parseAst), Buffer.byteLength('edizione : città'));
 });
 
-test.skip('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
+test('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const snapshot = chunk => ({ routes: baseline, italian: { '/en/': 0, '/app/basic': 0 },
     publicLocales: { en: { total: 90000, italian: 0 }, es: chunk } });

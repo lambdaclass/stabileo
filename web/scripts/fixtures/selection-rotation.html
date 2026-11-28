@@ -20,8 +20,8 @@
         uiStore.axisConvention3D = hand;
         for (const arrow of ['↻', '↺']) {
           modelStore.clear();
-          const left = modelStore.addNode(-1, 0, 0);
-          const right = modelStore.addNode(1, 0, 0);
+          const left = modelStore.addNode(3, 2, 0);
+          const right = modelStore.addNode(5, 2, 0);
           uiStore.setSelection(new Set([left, right]), new Set());
           uiStore.contextMenu = { x: 0, y: 0 };
           await tick();

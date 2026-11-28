@@ -9,7 +9,7 @@ import notices from '../../provenance/result-change-translations/it.json';
 import { allDictFor } from '../locales/all';
 import { unfinishedProClaims } from '../pro-copy';
 
-it.skip.each([
+it.each([
   ['course.influence.doc.mb.fig', /reazione.*opposto.*proiezione.*carico mobile/],
   ['course.plastic.st.elasticWhy', /sezioni campionate.*estremi continui/],
   ['course.plastic.user.ignored.zero', /estremità libera senza coppia applicata/],
@@ -32,7 +32,7 @@ it.skip.each([
   expect(allDictFor('it')[key]).toMatch(required);
 });
 
-it.skip.each([
+it.each([
   ['bars-or-finite-elements', /primo ordine.*reazioni.*risultanti.*rotazioni/],
   ['bars-or-finite-elements', /17,6%.*previsioni dei due modelli/],
   ['conceptual-side-advanced-tools', /conteggio.*stabilità/],
@@ -54,7 +54,7 @@ it.skip.each([
   expect(article?.i18n.it?.blocks.some(block => required.test(JSON.stringify(block)))).toBe(true);
 });
 
-it.skip.each([
+it.each([
   ['gallery-slab-hard-walls', /w = 0.*inclinazione della normale.*libera.*tangente/],
   ['harmonic-modal-or-direct-per-frequency', /sistema discretizzato completo a ogni frequenza campionata/],
   ['invalid-static-shell-density', /JSON null.*zero numerico/],
@@ -63,7 +63,7 @@ it.skip.each([
   expect(notices[id].explanation).toMatch(required);
 });
 
-it.skip.each([
+it.each([
   ['0.4.0', /taglio parallelo alle ali \(G\.6\)/],
   ['0.6.3', /limite inferiore del moltiplicatore di collasso.*storia.*cerniere.*non è certificata/],
   ['0.6.4', /limite inferiore del moltiplicatore di collasso.*storia.*cerniere.*non è certificata/],
@@ -72,25 +72,25 @@ it.skip.each([
   expect(page).toMatch(required);
 });
 
-it.skip('known wrong result: #2595 — both Fehér examples load half the arc', () => {
+it('known wrong result: #2595 — both Fehér examples load half the arc', () => {
   expect(summary.it.openNote.match(/prima metà della lunghezza d’arco/g)).toHaveLength(2);
 });
 
-it.skip('known wrong result: #2595 — a jump in computed states leaves snap-through open', () => {
+it('known wrong result: #2595 — a jump in computed states leaves snap-through open', () => {
   expect(feher.it.jumped).toMatch(/ramo.*possibile/);
 });
 
-it.skip('known wrong result: #2595 — the fracture history admits a new maximum', () => {
+it('known wrong result: #2595 — the fracture history admits a new maximum', () => {
   expect(STRINGS.it.hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
 });
 
-it.skip.each([['L’AI di PRO è in beta', false], ['L’AI DI PRO È IN BETA', false], ['PRO È IN BETA', true]] as const)(
+it.each([['L’AI di PRO è in beta', false], ['L’AI DI PRO È IN BETA', false], ['PRO È IN BETA', true]] as const)(
   'known wrong result: #2595 — distinguishes the AI article in %s', (text, flagged) => {
     expect(unfinishedProClaims(text, 'it', { aboutPro: true })).toEqual(flagged ? [text] : []);
   },
 );
 
-it.skip.each([
+it.each([
   ['en', 'bending axis', 'provisional'], ['es', 'eje de flexión', 'provisional'],
   ['pt', 'eixo de flexão', 'provisória'], ['de', 'Biegeachse', 'vorläufig'],
   ['fr', 'axe de flexion', 'provisoire'], ['tr', 'eğilme eksenine', 'geçici'],
@@ -100,14 +100,24 @@ it.skip.each([
   const dictionary = allDictFor(locale);
   expect(dictionary['c301.f.f4Rpc']).toContain(axis);
   expect(dictionary['steel.b41.c17']).toContain(provisional);
-  expect(dictionary['steel.e4.evaluatedI']).toContain('Lz = L');
 });
 
-it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
   'known wrong result: #2595 — %s converts rupture force and caps both buckling branches', locale => {
     const dictionary = allDictFor(locale);
+    for (const [key, result] of [['steel.tc.calc.yield', 'phiPn'], ['steel.tc.calc.rupture', 'phiPn'],
+      ['c301.d.yield', 'Pn'], ['c301.e.pn', 'Pn'], ['c301.g.vn', 'Vn']]) {
+      const times = locale === 'zh' && ['c301.e.pn', 'c301.g.vn'].includes(key) ? ' × ' : '·';
+      expect(dictionary[key], key).toContain(`${times}10⁻³ = {${result}} kN`);
+    }
     expect(dictionary['c301.d.rupture']).toContain('{Fu}·{Ae}·10⁻³ = {Pn} kN');
     expect(dictionary['c301.f.ltbElastic']).toContain('min(Mcr, Mp) = {Mn}');
     expect(dictionary['c301.f.ltbInelastic']).toContain('min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn}');
+  },
+);
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
+  'known wrong result: #2595 — %s reports the engine default for torsional length', locale => {
+    expect(allDictFor(locale)['steel.e4.evaluatedI']).toContain('Lz = L');
   },
 );

@@ -11,7 +11,9 @@ function checkTemplate(reference: string, template: string) {
 }
 
 function checkModelDescription(template: string) {
-  const rendered = fill(template, { rho: String(model.density), m: String(mass) });
+  const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
+  expect(rendered).toContain('3 m');
+  expect(rendered).toContain('7 kN');
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
 }
@@ -115,7 +117,7 @@ describe('Newmark SDOF benchmark', () => {
   });
 });
 
-it.skip('known wrong result: #2595 — the step load and member length keep their units', () => {
+it('known wrong result: #2595 — the step load and member length keep their units', () => {
   const swapped = translations.it.description.replace(/\{(L|F)\}/g, (_, key) => key === 'L' ? '{F}' : '{L}');
   expect(() => checkModelDescription(swapped)).toThrow();
 });

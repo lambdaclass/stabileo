@@ -55,8 +55,13 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   if (!base.italian || !base.publicLocales) {
     throw new Error("Measure the base revision with this meter and --update before comparing the candidate.");
   }
-  const byLocale = groups => new Map(Object.entries(groups).flatMap(([group, chunk]) =>
-    group.split('+').map(locale => [locale, chunk])));
+  const byLocale = groups => new Map(Object.entries(groups).flatMap(([group, chunk]) => {
+    if (!Number.isSafeInteger(chunk?.total) || !Number.isSafeInteger(chunk?.italian)
+      || chunk.italian < 0 || chunk.italian > chunk.total) {
+      throw new Error(`invalid public chunk byte counts for ${group}`);
+    }
+    return group.split('+').map(locale => [locale, chunk]);
+  }));
   const baseLocales = byLocale(base.publicLocales);
   const candidateLocales = byLocale(candidate.publicLocales);
   const shipped = baseLocales.has('it');
