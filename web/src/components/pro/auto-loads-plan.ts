@@ -139,7 +139,7 @@ export function roleSettingsOf(m: AutoLoadsMemory): Array<[RegulationRole, Recor
       occupancyKey: m.selectedOccupancy,
       dead: m.deadRows.map(deadComponent),
       tributaryWidth: m.tributaryWidth, applyLiveReduction: m.applyLiveReduction, reductionElementKind: m.reductionElementKind, floorsSupported: m.floorsSupported,
-      dialog: copy({ deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
+      dialog: copy({ enabledRoles: { wind: m.enableWind, snow: m.snowCfg.enabled, seismic: m.enableSeismic }, deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
     }],
     ...(m.enableWind ? [['wind', {
       basicSpeed: m.windV, exposure: m.windExposure, enclosure: m.windEnclosure,

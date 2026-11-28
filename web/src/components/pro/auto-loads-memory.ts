@@ -286,5 +286,9 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     if (typeof d?.seismicDirectionZ === 'boolean') m.seismicDirectionZ = d.seismicDirectionZ;
     m.enableSeismic = available.seismic;
   }
+  const enabled = loads?.dialog?.enabledRoles;
+  if (enabled?.wind === false) m.enableWind = false;
+  if (enabled?.snow === false) m.snowCfg.enabled = false;
+  if (enabled?.seismic === false) m.enableSeismic = false;
   return m;
 }

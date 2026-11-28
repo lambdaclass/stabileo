@@ -12,7 +12,7 @@ beforeEach(() => {
   modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles };
 });
 
-it.skip.each([[false, false, false], [false, true, true], [true, false, true], [true, true, false], [true, true, true]])(
+it.each([[false, false, false], [false, true, true], [true, false, true], [true, true, false], [true, true, true]])(
   'known wrong result: #2670 restore generation choices wind %s snow %s seismic %s',
   (wind, snow, seismic) => {
     const available = { wind: true, seismic: true };
