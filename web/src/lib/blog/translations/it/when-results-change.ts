@@ -25,7 +25,7 @@ const body: PostBody = {
       "items": [
         "la versione con cui è entrata, la sua data e le sue pull request;",
         "quali modelli riguarda, scritto come caratteristiche del modello: un modello piano con vincoli, un’analisi di instabilità 2D con carichi lungo le aste, un’asta in calcestruzzo verificata secondo CIRSOC 201;",
-        "un titolo e una spiegazione per l’ingegnere in ciascuna delle sei lingue dell’app, con cosa ricontrollare;",
+        "un titolo e una spiegazione per l’ingegnere in ciascuna lingua offerta, con cosa ricontrollare;",
         "un link alla descrizione completa: un bollettino, una nota di modifica dei risultati o il registro delle modifiche."
       ]
     },

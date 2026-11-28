@@ -125,7 +125,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Il valore che governa un’asta e l’inviluppo 2D leggono il picco reale del diagramma, non la più vicina delle 21 sezioni: possono salire, dello 0,23 % sotto un carico triangolare e dell’1,05 % sotto un breve carico parziale nei casi documentati, e non scendono mai.",
+        "Il valore che governa un’asta e l’inviluppo 2D leggono il picco reale del diagramma, non la più vicina delle 21 sezioni: il modulo del picco può salire, dello 0,23 % sotto un carico triangolare e dell’1,05 % sotto un breve carico parziale nei casi documentati, senza mai diminuire in modulo. Un minimo con segno può diventare più negativo.",
         "I meccanismi vengono rifiutati anziché risolti: dietro un collegamento rigido o un diaframma in 2D, dietro un connettore in 2D (#1415), e nell’analisi modale, che prima scartava il modo a frequenza zero e restituiva gli altri come completi, compreso un meccanismo che scorre lungo vincoli inclinati.",
         "L’analisi non lineare di materiale 3D risolve telai con e senza costante di ingobbamento, e nodi raggiunti solo da aste reticolari, invece di bloccarsi o rifiutarli; i modelli che si risolvevano prima danno gli stessi numeri.",
         "Gli autovalori ripetuti mantengono la loro molteplicità, e i risultati statici e modali verificano il proprio equilibrio e la propria ortogonalità prima di essere mostrati.",

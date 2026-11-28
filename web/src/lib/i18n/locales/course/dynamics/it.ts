@@ -44,7 +44,7 @@ const words: Translations = {
   "course.dynamics.sdof.regime.overdamped": "Sovrasmorzato",
   "course.dynamics.sdof.regime.is.undamped": "Con ξ = 0 il sistema oscilla senza perdere ampiezza.",
   "course.dynamics.sdof.regime.is.underdamped": "Con 0 < ξ < 1 il sistema è sottosmorzato: oscilla con ampiezza decrescente. Le strutture reali si comportano così. Valori come ξ tra 0,02 e 0,10 illustrano soltanto alcune strutture: lo smorzamento dipende dalla struttura e dall’ampiezza della risposta, e può essere inferiore a 0,02.",
-  "course.dynamics.sdof.regime.is.critical": "Con ξ = 1 lo smorzamento è critico: la massa torna a riposo il più in fretta possibile senza oscillare.",
+  "course.dynamics.sdof.regime.is.critical": "Con ξ = 1 lo smorzamento è critico: è la soglia tra risposta libera oscillante e non oscillante.",
   "course.dynamics.sdof.regime.is.overdamped": "Con ξ > 1 il sistema è sovrasmorzato: ritorna lentamente a riposo senza oscillare.",
   "course.dynamics.sdof.damp.wdLabel": "Pulsazione smorzata",
   "course.dynamics.sdof.damp.decLabel": "Decremento logaritmico",

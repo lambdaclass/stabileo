@@ -48,7 +48,7 @@ const body: StandingPage['i18n']['en'] = {
         "SA-2026-005 – 020 sono stati risolti nella versione 0.3.0.",
         "SA-2026-021 – 024 sono stati risolti nella versione 0.4.0.",
         "SA-2026-025 – 047 sono stati pubblicati con la versione 0.5.0 e risolti in essa con due eccezioni. Per SA-2026-040 la verifica a torsione resta incompleta. Per SA-2026-044 il collasso plastico 2D resta rifiutato finché non si chiude #758.",
-        "L’app avvisa una volta quando i risultati possono essere cambiati, e i progetti salvati prima di una modifica che li riguarda chiedono una nuova verifica quando si aprono."
+        "L’app avvisa una volta quando i risultati possono essere cambiati, e i progetti salvati prima di una modifica che li riguarda possono chiedere una nuova verifica quando si aprono. Due casi possono riaprirsi senza avviso: per SA-2026-035 ricrea il taglio 2D dal modello 3D; per SA-2026-039 reimporta le sezioni."
       ]
     },
     {

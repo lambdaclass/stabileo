@@ -1,12 +1,17 @@
+import { COLUMN_TIE_DIAMETERS, columnTieBarFactor, columnTieSpacing } from '../../../codes/cirsoc201/transverse-spacing';
+
 import type { RegulationEdition } from '../../../codes/regulation';
-import { columnTieBarFactor, columnTieSpacing, COLUMN_TIE_DIAMETERS } from '../../../codes/cirsoc201/transverse-spacing';
+import { CIRSOC201_DESIGN_EDITION } from '../../codes/argentina/cirsoc201-basis';
 
 export function cirsoc201ColumnTies(edition: RegulationEdition) {
   return {
-    longitudinalBarDiameters: columnTieBarFactor(edition),
-    tieDiameters: COLUMN_TIE_DIAMETERS,
-    maxSpacing(longDiameterMm: number, tieDiameterMm: number, leastDimensionM: number) {
-      return columnTieSpacing(edition, longDiameterMm, tieDiameterMm, leastDimensionM).spacing;
+    edition,
+    barFactor: columnTieBarFactor(edition),
+    tieFactor: COLUMN_TIE_DIAMETERS,
+    spacing(longDiameterMm: number, tieDiameterMm: number, leastDimension: number) {
+      return columnTieSpacing(edition, longDiameterMm, tieDiameterMm, leastDimension);
     },
-  };
+  } as const;
 }
+
+export const columnTies2025 = cirsoc201ColumnTies(CIRSOC201_DESIGN_EDITION);

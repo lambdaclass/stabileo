@@ -172,7 +172,15 @@ it('publishes the Hungarian 0.6.1 article with every block and its safety data w
 
 it('known wrong result: #2595 — the Italian release summary fits search results with both open checks', () => {
   const excerpt = findPost('stabileo-0-5-0')!.i18n.it!.excerpt;
-  expect(excerpt).toMatch(/torsione.*?incompleta \(SA-2026-040\)/);
-  expect(excerpt).toMatch(/collasso plastico 2D.*?rifiutato \(SA-2026-044\)/);
+  for (const status of italianOpenChecks) expect(excerpt).toMatch(status);
   expect(excerpt.length).toBeLessThanOrEqual(300);
+});
+
+const italianOpenChecks = [/verifica a torsione ancora incompleta \(SA-2026-040\)/, /collasso plastico 2D rifiutato \(SA-2026-044\)/];
+
+it.each([
+  [0, 'verifica a torsione non più incompleta (SA-2026-040)'],
+  [1, 'collasso plastico 2D non è più rifiutato (SA-2026-044)'],
+] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, reversed) => {
+  expect(reversed).not.toMatch(italianOpenChecks[index]);
 });

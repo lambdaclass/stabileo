@@ -1,0 +1,11 @@
+# Moment balance in the compatibility lesson
+
+The equilibrium note could accept an incorrect reaction couple. On a fixed cantilever, changing only the support couple preserves the two global force sums and every free-joint residual. The worksheet now also takes moments of the external loads and reactions about the first node. It integrates the first moment of distributed loads even when their resultant force is zero.
+
+The worksheet previously compared residual forces and residual moments with a single numerical scale. A large applied couple could mask a residual force, or a large axial force could mask a residual moment. Each residual now uses generalized loads with matching units. Regenerate copied compatibility worksheets to see the moment check for both extensible and inextensible members.
+
+## Fixed-end actions of small loads
+
+Two consecutive 4 m cantilever members with transverse loads ramping from zero to +5 × 10⁻¹⁰ and −5 × 10⁻¹⁰ kN/m have equal and opposite resultants. Their centroids are 4 m apart. The old worksheet reported zero support moment and confirmed equilibrium. The support moment is +4 × 10⁻⁹ kN·m in the lesson’s convention.
+
+The shared fixed-end action calculation recognized a small ramp as uniform and integrated its starting intensity over the entire member. It now integrates the supplied endpoint intensities and interval, and retains each nonzero point force or couple. Rebuild copied worksheets that use fixed-end actions, including the direct stiffness load vector, Cross, slope-deflection, displacement and compatibility lessons. Saved production solver results use their own assembly.

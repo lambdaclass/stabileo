@@ -44,7 +44,7 @@ it.each([
   ["generator.assume.latticeBasesPinnedNoOutOfPlane", "dai vincoli traslazionali alla base"],
   ["generator.webPattern.pratt", "carichi gravitazionali"],
   ["generator.webPattern.howe", "carichi gravitazionali"],
-  ["c301.d.uShearLag", "U = min(1 − x̄/L, 0,9)"],
+  ["c301.d.uShearLag", "U = min(1 − x̄/L; 0,9)"],
   ["steel.grades.subtitle", "sola scelta della classe"],
   ["steel.e4.gap.warpingConstant", "la sezione selezionata non la dichiara"],
   ["steel.e4.notImplemented", "per questa selezione"],
@@ -207,7 +207,7 @@ it.each(['de', 'fr'] as const)('known wrong result: #2595 — %s prints the deci
 });
 
 function checkCappedTrace(trace: string, expected: number) {
-  const match = /U = min\(1 − x̄\/L, 0[.,]9\) = (\d+(?:[.,]\d+)?)\s+\(D\.3\.2\)$/.exec(trace);
+  const match = /U = min\(1 − x̄\/L(?:; 0,9|, 0\.9)\) = (\d+(?:[.,]\d+)?)\s+\(D\.3\.2\)$/.exec(trace);
   expect(match).not.toBeNull();
   expect(Number(match![1].replace(',', '.'))).toBe(expected);
 }

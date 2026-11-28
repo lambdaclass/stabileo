@@ -36,7 +36,7 @@ describe('single angle bolted on one leg — D.3(2)(a), B.4.2.2', () => {
     expect(raw).toBeGreaterThan(0.9);
     expect(r.U).toBe(0.9);
     const trace = r.steps.find(line => line.includes('(D.3.2)'));
-    expect(trace).toContain(`= ${raw.toFixed(3)}. U = min(1 − x̄/L, 0,9) = ${r.U.toFixed(3)}`);
+    expect(trace).toContain(`= ${raw.toFixed(3)}. U = min(1 − x̄/L; 0,9) = ${r.U.toFixed(3)}`);
   });
 
   it('An with the +2 mm hole, x̄ of the angle, U = 1 − x̄/L', () => {

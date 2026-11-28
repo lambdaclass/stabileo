@@ -10,7 +10,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   fr: /développement|\bb[eê]ta\b/i,
   tr: /geliştirme aşamas|geliştiriliyor|\bbeta\b/i,
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
-  it: /sviluppo|\bbeta\b/i,
+  it: /\b(?:in (?:fase di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
   nl: /in ontwikkeling|ontwikkelfase|wordt ontwikkeld|\bb[eè]ta(?:versie|fase)?\b/i,
 };
@@ -23,14 +23,16 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   fr: /dimensionnement|ferraillage|armature|\bIA\b/i,
   tr: /tasarım|donatı|yapay zek|\bYZ\b/i,
   hu: /[Mm]éretez|[Vv]asal|[Rr]észletez|[Mm]esterséges intelligenci|\b(MI|AI)\b/,
-  it: /dimensionament|progettazione|progetto (?:secondo norma|normativo)|armatur|intelligenza artificiale|\bIA\b|\b(?:modulo|assistente|funzion[ei]|strument[oi]) AI(?=\s*(?:[.,;:!?]|$)|\s+(?:è|sono|in beta)(?=\s|[.,;:!?]|$))/i,
+  it: /dimensionament|progettazione|progetto (?:secondo norma|normativo)|armatur|intelligenza artificiale|\bIA\b/i,
   zh: /设计|配筋|详图|人工智能|\bAI\b/,
   nl: /ontwerp|dimensioneren|dimensionering|wapening|detaillering|kunstmatige intelligentie|\b(AI|KI)\b/i,
 };
 
-function sentenceNamesItalianAI(sentence: string): boolean {
-  if (sentence !== sentence.toUpperCase() || /[’']AI\b/.test(sentence)) return /\bAI\b/.test(sentence);
-  return /\bAI(?=\s+(?:È|IN|PER)(?=\s|[.,;:!?]|$)|[.,;:!?]|$)/.test(sentence);
+const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|IN|PER)(?=\s|[.,;:!?]|$))/;
+
+function mentionsItalianAI(sentence: string): boolean {
+  if (!/\bAI\b/.test(sentence)) return false;
+  return sentence !== sentence.toLocaleUpperCase('it') || ITALIAN_AI_HEADING.test(sentence);
 }
 
 function sentences(text: string): string[] {
@@ -50,6 +52,6 @@ function sentences(text: string): string[] {
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
   return sentences(text).filter(
     (s) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
-      !(locale === 'it' && sentenceNamesItalianAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
+      !(locale === 'it' && mentionsItalianAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
   );
 }

@@ -12,7 +12,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Certificato significa che ogni risultato porta un limite sul proprio errore numerico calcolato in aritmetica degli intervalli; non significa che il modello sia giusto né che un ingegnere lo abbia rivisto. Gli esempi pubblicati sono gli esempi svolti INTI-CIRSOC."
+      "t": "Usa il limite sull’errore numerico calcolato in aritmetica degli intervalli solo se compare sul singolo risultato. Quando la certificazione fallisce il risultato è indicato come non certificato. La certificazione non significa che il modello sia giusto né che un ingegnere lo abbia rivisto. Gli esempi pubblicati sono gli esempi svolti INTI-CIRSOC."
     },
     {
       "k": "table",

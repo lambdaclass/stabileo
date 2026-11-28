@@ -1,0 +1,40 @@
+{
+  "id": "compatibility-lesson-moment-balance",
+  "date": "2026-11-28",
+  "prs": [
+    2595
+  ],
+  "area": "analysis",
+  "when": {
+    "any": [
+      "lesson:compatibility",
+      "lesson:fixed-end-actions"
+    ]
+  },
+  "title": {
+    "en": "Compatibility worksheets check support moments",
+    "it": "I fogli di compatibilità verificano i momenti vincolari",
+    "es": "La hoja de compatibilidad comprueba los momentos de reacción",
+    "pt": "A folha de compatibilidade verifica os momentos de reação",
+    "de": "Verträglichkeitsrechnung prüft die Auflagermomente",
+    "fr": "La feuille de compatibilité vérifie les moments de réaction",
+    "tr": "Uygunluk hesabında mesnet momentleri denetleniyor",
+    "hu": "A kompatibilitási munkalap ellenőrzi a támasznyomatékokat",
+    "zh": "协调法工作表检查支座反力矩"
+  },
+  "explanation": {
+    "en": "Rebuild copied worksheets. The equilibrium note now checks moments of loads and reactions about the same point and tests free forces and couples against separate scales. Small ramps retain their two intensities in all fixed-end worksheets.",
+    "it": "Rigenera i fogli copiati. La nota di equilibrio verifica i momenti dei carichi e delle reazioni rispetto allo stesso polo e usa scale distinte per forze e coppie ai nodi liberi. In tutti i fogli con azioni di incastro perfetto i piccoli carichi lineari conservano entrambe le intensità di estremità.",
+    "es": "Regenera las hojas copiadas. La nota de equilibrio comprueba los momentos de cargas y reacciones respecto de un mismo punto y usa escalas distintas para fuerzas y pares en los nudos libres. Todas las hojas de empotramiento perfecto conservan las dos intensidades de las cargas lineales pequeñas.",
+    "pt": "Gere novamente as folhas copiadas. A nota de equilíbrio verifica os momentos das cargas e reações em relação ao mesmo ponto e usa escalas distintas para forças e momentos nos nós livres. Todas as folhas de engastamento perfeito preservam as duas intensidades das pequenas cargas lineares.",
+    "de": "Erstellen Sie kopierte Arbeitsblätter erneut. Der Gleichgewichtsnachweis bildet die Momente der Lasten und Auflagerreaktionen um denselben Punkt und prüft Kräfte und Momente an freien Knoten mit getrennten Bezugsgrößen. Alle Arbeitsblätter mit Einspannkräften berücksichtigen bei kleinen linear veränderlichen Lasten beide Endwerte.",
+    "fr": "Régénérez les feuilles copiées. La vérification prend les moments des charges et des réactions par rapport au même point et utilise des échelles distinctes pour les forces et les couples aux nœuds libres. Toutes les feuilles utilisant les efforts d’encastrement conservent les deux intensités des petites charges linéaires.",
+    "tr": "Kopyalanan çalışma sayfalarını yeniden oluşturun. Denge denetimi yüklerin ve tepkilerin momentlerini aynı noktaya göre alır ve serbest düğümlerdeki kuvvetler ve momentler için ayrı ölçekler kullanır. Ankastre uç kuvvetlerini kullanan tüm çalışma sayfalarında küçük doğrusal yayılı yüklerin her iki uç değeri korunur.",
+    "hu": "Készítse el újra a másolt munkalapokat. Az egyensúlyi ellenőrzés a terhek és a reakciók nyomatékát ugyanarra a pontra számítja, a szabad csomópontok erőit és nyomatékait pedig külön skálán vizsgálja. A befogási erőket használó munkalapok a kis lineárisan változó terhek mindkét végértékét figyelembe veszik.",
+    "zh": "请重新生成已复制的工作表。平衡检查对荷载和支座反力取同一点的力矩，并分别按力和力矩的尺度检查自由节点的残差。 所有使用固端力的工作表都保留微小线性分布荷载两端的强度。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-compatibility-moment-balance.md",
+    "heading": "Moment balance in the compatibility lesson"
+  }
+}

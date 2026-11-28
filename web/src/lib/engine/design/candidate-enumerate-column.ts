@@ -81,7 +81,7 @@ export function buildColumnLongOptions(ctx: MemberContext): ColumnLongOption[] {
 
 /** Maximum tie spacing for the edition designed to (`columnTieSpacing`). */
 export function maxTieSpacing(cornerDia: number, tieDia: number, b: number, h: number, edition: RegulationEdition): number {
-  return cirsoc201ColumnTies(edition).maxSpacing(cornerDia, tieDia, Math.min(b, h));
+  return cirsoc201ColumnTies(edition).spacing(cornerDia, tieDia, Math.min(b, h)).spacing;
 }
 
 /** Ordered tie options for a given longitudinal diameter. */

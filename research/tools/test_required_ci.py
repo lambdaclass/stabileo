@@ -285,5 +285,32 @@ class ResearchCacheTests(unittest.TestCase):
         print('ok research caches invalidate for their own inputs, and every engine change for all of them')
 
 
+
+class TransitionMeterTest(unittest.TestCase):
+    def test_candidate_cannot_update_the_baseline(self):
+        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        commands = [line for line in step['run'].splitlines() if 'node "$meter"' in line]
+        with tempfile.TemporaryDirectory() as scratch:
+            work = pathlib.Path(scratch)
+            for path, size in [('route-main/web', '100'), ('web', '1000')]:
+                (work / path).mkdir(parents=True)
+                (work / path / 'size').write_text(size)
+            meter = work / 'meter.mjs'
+            meter.write_text("""
+import { readFileSync, writeFileSync } from 'node:fs';
+const baseline = process.argv[process.argv.indexOf('--baseline') + 1];
+const size = Number(readFileSync('size'));
+if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
+else if (size > Number(readFileSync(baseline))) process.exitCode = 1;
+""")
+            script = 'nix() { shift 3; "$@"; }\n' + '\n'.join(commands)
+            for size, status in [('1000', 1), ('100', 0)]:
+                (work / 'web/size').write_text(size)
+                result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
+                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'meter': str(meter)})
+                self.assertEqual(result.returncode, status)
+                self.assertEqual((work / 'route-partition.json').read_text(), '100')
+
+
 if __name__ == '__main__':
     unittest.main()

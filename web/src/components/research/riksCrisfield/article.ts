@@ -468,7 +468,7 @@ export const translations = {
     "scopeText": "Questo è un benchmark di metodo rispetto all’equilibrio analitico e ai risultati nativi di produzione. Non riproduce un esempio numerico di Riks (1979) o di Crisfield (1981).",
     "accuracy": "Un’inversione di carico convergente racchiude il limite superiore; una parabola per tre punti adiacenti ne stima la posizione. Ogni metrica ha la propria tolleranza nel file del caso. Un limite non raggiunto non viene valutato. L’incremento del moltiplicatore dei carichi Δλ con lo stesso peso unitario soddisfa |Δλ| ≤ Δs / ‖f_ref‖; è un limite di campionamento, non una dichiarazione di accuratezza.",
     "isolation": "Ogni fotogramma di spostamento è un calcolo di produzione indipendente con l’intero prefisso dei passi verificato. Il confronto nativo/WASM verifica iterazioni, convergenza e spostamenti. Questi casi 2D simmetrici non validano la biforcazione né il comportamento 3D. Ricerca, non uno strumento di progetto.",
-    "downwardLoadAgainstDownwardApexDisplacementOrange": "Carico P (kN) / Spostamento del colmo v (m)",
+    "downwardLoadAgainstDownwardApexDisplacementOrange": "Carico P (kN) e spostamento del colmo v (m), entrambi positivi verso il basso",
     "formula": "L₀ = √(a² + h²); y = h − v; L = √(a² + y²); β = atan(y/a) − atan(h/a). P = 2EA(1 − L/L₀)y/L; U = EA(L−L₀)²/L₀ + 3EIβ²/L₀; P_frame = P − 6EI a β/(L₀L²)."
   },
   "zh": {

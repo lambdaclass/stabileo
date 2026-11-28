@@ -68,6 +68,8 @@ it.each([['−20', '+20'], ['−20', '20'], ['10⁻⁸', '10⁸']])('distinguish
 });
 
 function checkEquations(equations: string) {
+  expect(equations).toContain('M = diag(10, 10) t');
+  expect(equations).toContain('K = [[1020, −20], [−20, 1230]] kN/m');
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
@@ -105,4 +107,8 @@ it('matches the closed form through the real production WASM boundary', async ()
 it('known wrong result: #2613 — rejects addition of squared modal base shears in the correlation equation', () => {
   const source = translations.nl.impliedNote;
   expect(numbers(source.replace('V_CQC² − V_SRSS²', 'V_CQC² + V_SRSS²'))).not.toEqual(numbers(source));
+});
+
+it('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
+  expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
 });

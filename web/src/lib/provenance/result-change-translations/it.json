@@ -320,8 +320,8 @@
     "title": "Analisi 3D co-rotazionale con grandi rotazioni attorno a più assi"
   },
   "corotational-member-load-frame": {
-    "explanation": "I solutori corotazionali 2D/3D e di percorso piano ora ruotano le forze e i momenti di incastro perfetto meccanici permanenti dalle coordinate di riferimento prima di combinarli con le azioni elastiche di estremità. Le azioni termiche di autodeformazione restano nel riferimento attuale dell’asta; i rifiuti termici non lineari pubblici non cambiano. Ricontrolla le sollecitazioni delle aste sotto carichi meccanici sulle aste quando la corda o il telaio spaziale ruota (#1952; SA-2026-061).",
-    "title": "Le azioni di estremità dei carichi permanenti sono espresse nel riferimento finale dell’asta"
+    "explanation": "I solutori corotazionali 2D/3D e di percorso piano ora ruotano le forze e i momenti di incastro perfetto dei carichi meccanici a direzione fissa nel riferimento globale dalle coordinate di riferimento prima di combinarli con le azioni elastiche di estremità. Le azioni termiche di autodeformazione restano nel riferimento attuale dell’asta; i rifiuti termici non lineari pubblici non cambiano. Ricontrolla le sollecitazioni delle aste sotto carichi meccanici sulle aste quando la corda o il telaio spaziale ruota (#1952; SA-2026-061).",
+    "title": "Le azioni di estremità dei carichi meccanici a direzione fissa nel riferimento globale sono espresse nel riferimento finale dell’asta"
   },
   "curved-frame-shear-centre-refusal": {
     "explanation": "L’analisi corotazionale spaziale ora rifiuta le sezioni di telaio curvo usate con eccentricità del centro di taglio, perché il solutore omette l’accoppiamento flesso-torsionale.",
@@ -508,7 +508,7 @@
     "title": "Conversioni degli input per assi globali"
   },
   "governing-envelope-true-peak": {
-    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. I valori determinanti e i picchi dell’inviluppo possono aumentare; non diminuiscono mai.",
+    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo.",
     "title": "Il valore determinante di un’asta e l’inviluppo 2D leggono il vero picco del diagramma, non la stazione più vicina"
   },
   "gravity-attached-rafter-gaps": {
@@ -708,7 +708,7 @@
     "title": "L’analisi lineare avverte quando la compressione può amplificare i suoi momenti oltre il 10 % e sospende le verifiche dell’acciaio"
   },
   "linear-small-displacement-warning": {
-    "explanation": "L’analisi lineare assume piccoli spostamenti, ma restituiva rotazioni di molti radianti senza avviso, ad esempio 75 rad in un nodo quasi libero (#1446). Una soluzione statica ora avvisa (LIN-SMALL-DISPLACEMENT) quando la rotazione nodale supera 0,1 rad oppure il rapporto adimensionale tra spostamento relativo degli estremi e lunghezza dell’asta supera 0,1, e una combinazione di carico quando lo fanno le sue stesse rotazioni o l’ha fatto un’asta di uno dei suoi casi: 0,1 rad è un limite di controllo: oltre di esso i termini che la teoria del primo ordine trascura, come l’accorciamento della corda 1 − cos θ ≈ 0,5 %, potrebbero non essere più trascurabili e la variazione di geometria va controllata. I valori numerici non cambiano. L’esempio della trave a torsione 3D ruota di 0,45 rad e ora mostra l’avviso.",
+    "explanation": "L’analisi lineare assume piccoli spostamenti, ma restituiva rotazioni di molti radianti senza avviso, ad esempio 75 rad in un nodo quasi libero (#1446). Una soluzione statica ora avvisa (LIN-SMALL-DISPLACEMENT) quando la rotazione nodale supera 0,1 rad oppure il rapporto adimensionale tra spostamento relativo degli estremi e lunghezza dell’asta supera 0,1, e una combinazione di carico quando lo fanno le sue stesse rotazioni o l’ha fatto un’asta di uno dei suoi casi: 0,1 rad è un limite di controllo: oltre di esso i termini che la teoria del primo ordine trascura, come l’accorciamento relativo della proiezione della corda sull’asse originale 1 − cos θ ≈ 0,5 %, potrebbero non essere più trascurabili e la variazione di geometria va controllata. I valori numerici non cambiano. L’esempio della trave a torsione 3D ruota di 0,45 rad e ora mostra l’avviso.",
     "title": "L’analisi lineare avvisa quando una rotazione supera 0,1 rad"
   },
   "linear-span-rotation-warning": {
@@ -908,7 +908,7 @@
     "title": "Il P-Delta usa correzioni di equilibrio sotto rotazione"
   },
   "pdelta-span-axial": {
-    "explanation": "P-Delta usava lo sforzo normale medio di ogni asta del telaio. I carichi assiali distribuiti o concentrati fanno variare quella forza lungo la luce, il che poteva sottostimare l’amplificazione e riportare un risultato stabile oltre il carico critico discreto corretto (#1329, SA-2026-055). Il solutore, le sollecitazioni geometriche di estremità e il certificato ora integrano la distribuzione della forza in 2D e 3D; PD-SPAN-AXIAL è rimosso. Rieseguisci le analisi P-Delta interessate e le verifiche derivate, e controlla la convergenza della mesh. Cambiano gli spostamenti P-Delta, le sollecitazioni di estremità delle aste, le reazioni vincolari, B₂ e la diagnostica dei carichi di luce; i risultati lineari no. Gli esempi PRO inclusi interessati sono 3d-portal-frame, 3d-tower e pro-crane-hangar, i cui pilastri portano il peso proprio assiale. Il solutore didattico consistente ora usa la stessa integrazione sulla luce. L’avviso di ricontrollo include tutti i progetti P-Delta a telaio perché il peso proprio generato può non comparire nei carichi di asta salvati. La reazione Fx massima della cartella di lavoro del capannone con gru passa da 23,033548451025997 a 23,03318028125302 kN; tutti i casi lineari, le combinazioni e gli inviluppi restano invariati. I costruttori pubblici in Rust della rigidezza geometrica basati sulle forze ora convertono la media delle forze di estremità nella media lungo la lunghezza e includono la stessa integrazione sulla luce prima della rotazione dei vincoli inclinati e della riduzione dei vincoli; l’applicazione usava già i costruttori corretti basati sugli spostamenti. Anche Validation-04 usa combinazioni P-Delta: la reazione Fx massima della sua cartella di lavoro al nodo 6007 nella combinazione 319 passa da 514,3256888047089 a 514,3288411696504 kN. Le sue 72 celle modificate appartengono tutte a combinazioni del secondo ordine: estremi di spostamenti e rotazioni, estremi delle sollecitazioni nelle aste, reazioni e residui e riepiloghi statici derivati. Tutti i 22 casi lineari restano invariati; la statica dei casi lineari di main e del ramo, ricalcolata, è identica bit per bit sulle sette baseline verificate. La revisione degli estremi ripristina N_delta = (n_start + n_end)/2 - (F_i - F_j)/2, comprese le forze assiali nodali equivalenti di ogni carico di luce e concentrato a entrambi gli estremi. Un carico di estremità non ha termine di luce variabile, ma la media di estremità recuperata differisce dalla forza interna. Nella mensola di 4 m con spinta −P in punta (P = 3 000 kN), un ulteriore carico +P alla base lascia N = -P (voce di traslazione del telaio -900 kN/m, reticolare -750); +P all’estremità annulla la spinta (entrambe le voci zero). La modifica aca7eb07a respinta dava -450 e -375 kN/m per entrambi gli estremi. Otto regressioni in forma chiusa corrette confrontano l’assemblaggio delle forze e quello indipendente degli spostamenti per telai e reticolari in 2D e 3D. La regressione di centratura degli estremi in aca7eb07a esisteva solo su questo ramo non integrato, mai su main né in un rilascio. L’assemblaggio degli spostamenti dell’applicazione gestisce già correttamente questi casi di estremità.",
+    "explanation": "P-Delta usava lo sforzo normale medio di ogni asta del telaio. I carichi assiali distribuiti o concentrati fanno variare quella forza lungo la luce, il che poteva sottostimare l’amplificazione e riportare un risultato stabile oltre il carico critico discreto corretto (#1329, SA-2026-055). Il solutore, le sollecitazioni geometriche di estremità e il certificato ora integrano la distribuzione della forza in 2D e 3D; PD-SPAN-AXIAL è rimosso. Riesegui le analisi P-Delta interessate e le verifiche derivate, e controlla la convergenza della mesh. Cambiano gli spostamenti P-Delta, le sollecitazioni di estremità delle aste, le reazioni vincolari, B₂ e la diagnostica dei carichi di luce; i risultati lineari no. Gli esempi PRO inclusi interessati sono 3d-portal-frame, 3d-tower e pro-crane-hangar, i cui pilastri portano il peso proprio assiale. Il solutore didattico consistente ora usa la stessa integrazione sulla luce. L’avviso di ricontrollo include tutti i progetti P-Delta a telaio perché il peso proprio generato può non comparire nei carichi di asta salvati. La reazione Fx massima della cartella di lavoro del capannone con gru passa da 23,033548451025997 a 23,03318028125302 kN; tutti i casi lineari, le combinazioni e gli inviluppi restano invariati. I costruttori pubblici in Rust della rigidezza geometrica basati sulle forze ora convertono la media delle forze di estremità nella media lungo la lunghezza e includono la stessa integrazione sulla luce prima della rotazione dei vincoli inclinati e della riduzione dei vincoli; l’applicazione usava già i costruttori corretti basati sugli spostamenti. Anche Validation-04 usa combinazioni P-Delta: la reazione Fx massima della sua cartella di lavoro al nodo 6007 nella combinazione 319 passa da 514,3256888047089 a 514,3288411696504 kN. Le sue 72 celle modificate appartengono tutte a combinazioni del secondo ordine: estremi di spostamenti e rotazioni, estremi delle sollecitazioni nelle aste, reazioni e residui e riepiloghi statici derivati. Tutti i 22 casi lineari restano invariati; la statica dei casi lineari di main e del ramo, ricalcolata, è identica bit per bit sulle sette baseline verificate. La revisione degli estremi ripristina N_delta = (n_start + n_end)/2 - (F_i - F_j)/2, comprese le forze assiali nodali equivalenti di ogni carico di luce e concentrato a entrambi gli estremi. Un carico di estremità non ha termine di luce variabile, ma la media di estremità recuperata differisce dalla forza interna. Nella mensola di 4 m con spinta −P in punta (P = 3 000 kN), un ulteriore carico +P alla base lascia N = -P (voce di traslazione del telaio -900 kN/m, reticolare -750); +P all’estremità annulla la spinta (entrambe le voci zero). La modifica aca7eb07a respinta dava -450 e -375 kN/m per entrambi gli estremi. Otto regressioni in forma chiusa corrette confrontano l’assemblaggio delle forze e quello indipendente degli spostamenti per telai e reticolari in 2D e 3D. La regressione di centratura degli estremi in aca7eb07a esisteva solo su questo ramo non integrato, mai su main né in un rilascio. L’assemblaggio degli spostamenti dell’applicazione gestisce già correttamente questi casi di estremità.",
     "title": "Il P-Delta integra lo sforzo normale variabile sotto carichi sulla campata dell’asta"
   },
   "perforated-plate-grid": {
@@ -916,7 +916,7 @@
     "title": "Le mesh rettangolari delle piastre mantengono i loro quadrilateri alle stazioni condivise"
   },
   "perforated-plate-grid-withdrawn": {
-    "explanation": "La PR #2509 ha annullato l’integrazione unificata delle piastre PRO (#2365). Il suo metodo di aggiungere linee di griglia rettangolari ai nodi condivisi attorno alle aperture non è più in vigore. Rieseguisci le analisi di piastre interessate eseguite con PRO unificato.",
+    "explanation": "La PR #2509 ha annullato l’integrazione unificata delle piastre PRO (#2365). Il suo metodo di aggiungere linee di griglia rettangolari ai nodi condivisi attorno alle aperture non è più in vigore. Riesegui le analisi di piastre interessate eseguite con PRO unificato.",
     "title": "Modifica unificata alla griglia rettangolare delle piastre PRO ritirata"
   },
   "physical-plate-remesh": {
@@ -940,7 +940,7 @@
     "explanation": "L’analisi elastica piana rifiuta il modello quando un gruppo di aste collegate può ruotare attorno a un nodo comune senza deformarsi. Ripeti le analisi interessate."
   },
   "planar-generated-span-endpoints": {
-    "explanation": "Rieseguisci le analisi plastiche piane. I carichi distribuiti alle divisioni delle cerniere usano ora l’effettiva geometria dei figli. Le verifiche cinematiche non valide o non disponibili generano errori invece di produrre candidati al collasso. Meccanismi, fattori di collasso e storie possono cambiare; nessun limite di accettazione è cambiato.",
+    "explanation": "Riesegui le analisi plastiche piane. I carichi distribuiti alle divisioni delle cerniere usano ora l’effettiva geometria dei figli. Le verifiche cinematiche non valide o non disponibili generano errori invece di produrre candidati al collasso. Meccanismi, fattori di collasso e storie possono cambiare; nessun limite di accettazione è cambiato.",
     "title": "I carichi plastici piani seguono gli estremi geometrici delle aste"
   },
   "planar-member-chord-rotation": {
@@ -980,7 +980,7 @@
     "title": "Gli stati di prova e di recupero piani non lineari concordano"
   },
   "planar-point-couple-aliases": {
-    "explanation": "Una coppia concentrata piana usa ora il campo del momento non nullo quando l’altro alias è zero. Valori in conflitto o non validi fermano il calcolo. Rieseguisci le analisi interessate.",
+    "explanation": "Una coppia concentrata piana usa ora il campo del momento non nullo quando l’altro alias è zero. Valori in conflitto o non validi fermano il calcolo. Riesegui le analisi interessate.",
     "title": "Alias legacy delle coppie concentrate piane"
   },
   "planar-point-load-projection-refusal": {
@@ -988,7 +988,7 @@
     "title": "Carichi concentrati piani senza una proiezione utilizzabile sull’asta"
   },
   "planar-remapped-load-integrals": {
-    "explanation": "Rieseguisci le analisi con carichi parziali sulle aste. Gli intervalli più stretti di 1e-10 della lunghezza dell’asta vengono rifiutati, con l’asta e l’intervallo identificati. I carichi non vengono mai scartati né convertiti in forze o coppie. Prima, carichi molto stretti potevano sparire mentre le verifiche di equilibrio passavano (#2222). I carichi parziali supportati sopravvivono alla suddivisione con intensità interpolate ed estremi parziali esatti; i risultati dipendenti possono cambiare.",
+    "explanation": "Riesegui le analisi con carichi parziali sulle aste. Gli intervalli più stretti di 1e-10 della lunghezza dell’asta vengono rifiutati, con l’asta e l’intervallo identificati. I carichi non vengono mai scartati né convertiti in forze o coppie. Prima, carichi molto stretti potevano sparire mentre le verifiche di equilibrio passavano (#2222). I carichi parziali supportati sopravvivono alla suddivisione con intensità interpolate ed estremi parziali esatti; i risultati dipendenti possono cambiare.",
     "title": "Gli intervalli di carico sull’asta sotto il limite vengono rifiutati"
   },
   "planar-spatial-distributed-load-component": {
@@ -996,7 +996,7 @@
     "explanation": "L’analisi Base nel piano XY può trattare carichi distribuiti spaziali rappresentabili usando i valori di qY alle estremità e i limiti originari del tratto caricato. Nei piani XZ e YZ si usa qZ. I carichi con componenti non rappresentabili nel piano vengono ancora rifiutati."
   },
   "planar-start-couple-without-projection": {
-    "explanation": "Una coppia piana pura all’inizio di un’asta spaziale senza proiezione utilizzabile agisce ora sul nodo iniziale attorno alla normale del piano di carico. Rieseguisci le analisi interessate.",
+    "explanation": "Una coppia piana pura all’inizio di un’asta spaziale senza proiezione utilizzabile agisce ora sul nodo iniziale attorno alla normale del piano di carico. Riesegui le analisi interessate.",
     "title": "Coppie iniziali piane su aste spaziali"
   },
   "plane-masked-support-settlements": {
@@ -1032,11 +1032,11 @@
     "title": "La certificazione plastica esatta rifiuta un eccessivo lavoro di costruzione LP"
   },
   "plastic-exact-storage-accounting": {
-    "explanation": "I certificati plastici ora sommano la memoria esatta e in virgola mobile sovrapposta e controllano la crescita dei rami razionali prima delle operazioni di eliminazione. Il contatore del lavoro di pivot non rifiuta più modelli a poca memoria come la griglia di 24 aste. I rifiuti per risorse nominano la quantità superata e il limite. Rieseguisci i certificati rifiutati in precedenza; nessuna tolleranza numerica cambia.",
+    "explanation": "I certificati plastici ora sommano la memoria esatta e in virgola mobile sovrapposta e controllano la crescita dei rami razionali prima delle operazioni di eliminazione. Il contatore del lavoro di pivot non rifiuta più modelli a poca memoria come la griglia di 24 aste. I rifiuti per risorse nominano la quantità superata e il limite. Riesegui i certificati rifiutati in precedenza; nessuna tolleranza numerica cambia.",
     "title": "La certificazione plastica esatta tiene conto della memoria sovrapposta e della crescita razionale"
   },
   "plastic-mechanism-refusal-propagation": {
-    "explanation": "Rieseguisci i certificati plastici. L’eliminazione esatta dei meccanismi ora conserva i rifiuti di risorse invece di trattarli come meccanismi mancanti. L’app etichetta anche come esterno ogni fattore fuori dall’intervallo certificato, comprese le piccole deviazioni. Gli estremi dei certificati e i limiti di risorse restano invariati.",
+    "explanation": "Riesegui i certificati plastici. L’eliminazione esatta dei meccanismi ora conserva i rifiuti di risorse invece di trattarli come meccanismi mancanti. L’app etichetta anche come esterno ogni fattore fuori dall’intervallo certificato, comprese le piccole deviazioni. Gli estremi dei certificati e i limiti di risorse restano invariati.",
     "title": "I rifiuti di risorse dei meccanismi plastici si propagano e le letture degli intervalli usano estremi esatti"
   },
   "plastic-nightly-model-and-candidate-budgets": {
@@ -1068,15 +1068,15 @@
     "title": "Rigenerazione conforme delle piastre in PRO unificato ritirata"
   },
   "prescribed-and-inclined-equilibrium": {
-    "explanation": "Rieseguisci le analisi con cedimenti imposti o vincoli inclinati. Un moto imposto non nullo non viene più scartato sotto una soglia assoluta. I riepiloghi di equilibrio trasformano ogni nodo inclinato prima di sommare, conservando i carichi sugli altri nodi (#761, PR #1940).",
+    "explanation": "Riesegui le analisi con cedimenti imposti o vincoli inclinati. Un moto imposto non nullo non viene più scartato sotto una soglia assoluta. I riepiloghi di equilibrio trasformano ogni nodo inclinato prima di sommare, conservando i carichi sugli altri nodi (#761, PR #1940).",
     "title": "Cedimenti imposti e somme di forze inclinate mantengono i valori piccoli"
   },
   "prescribed-master-motion": {
-    "explanation": "Le analisi per fasi, di fondazione, di contatto e non lineari includono ora il moto imposto del master del vincolo negli spostamenti degli slave e nell’equilibrio (#2008). Le analisi di cavi con elementi cavo e le time history rifiutano il moto imposto dei vincoli che non implementano. Rieseguisci le analisi interessate.",
+    "explanation": "Le analisi per fasi, di fondazione, di contatto e non lineari includono ora il moto imposto del master del vincolo negli spostamenti degli slave e nell’equilibrio (#2008). Le analisi di cavi con elementi cavo e le time history rifiutano il moto imposto dei vincoli che non implementano. Riesegui le analisi interessate.",
     "title": "Conserva il moto imposto dei master nelle soluzioni vincolate"
   },
   "prescribed-motion-equilibrium": {
-    "explanation": "I calcoli statici completamente vincolati, sparsi e iterativi usano ogni movimento imposto non nullo dei vincoli nell’equilibrio (#2227). Rieseguisci le analisi interessate, comprese le analisi P-Delta che partono dalla soluzione statica.",
+    "explanation": "I calcoli statici completamente vincolati, sparsi e iterativi usano ogni movimento imposto non nullo dei vincoli nell’equilibrio (#2227). Riesegui le analisi interessate, comprese le analisi P-Delta che partono dalla soluzione statica.",
     "title": "I piccoli movimenti imposti dei vincoli entrano nell’equilibrio statico"
   },
   "producer-wire-metadata": {
@@ -1084,7 +1084,7 @@
     "explanation": "Le righe di materiali, sezioni e appoggi provenienti da Stabileo possono contenere i metadati previsti. Il solutore legge le stesse proprietà strutturali con o senza questi metadati."
   },
   "provided-torsion-stirrups": {
-    "explanation": "La verifica del calcestruzzo controlla ora capacità a torsione e passo delle staffe fisse o progettate anche senza un’allocazione longitudinale fissa della torsione. Le gabbie insufficienti non superano la verifica. L’altezza di dimensionamento a flessione resta con le quantità di acciaio richiesto; providedDepth registra le barre effettivamente verificate. Rieseguisci i progetti in calcestruzzo salvati e rivedi staffe e mancate verifiche a torsione (SA-2026-068, #2141; PR #2080).",
+    "explanation": "La verifica del calcestruzzo controlla ora capacità a torsione e passo delle staffe fisse o progettate anche senza un’allocazione longitudinale fissa della torsione. Le gabbie insufficienti non superano la verifica. L’altezza di dimensionamento a flessione resta con le quantità di acciaio richiesto; providedDepth registra le barre effettivamente verificate. Riesegui i progetti in calcestruzzo salvati e rivedi staffe e mancate verifiche a torsione (SA-2026-068, #2141; PR #2080).",
     "title": "La torsione verifica ogni gabbia di staffe restituita"
   },
   "quad-self-weight-roundoff": {
@@ -1108,7 +1108,7 @@
     "title": "Verifica dei dettagli costruttivi di travi e pilastri in c.a."
   },
   "rc-drawn-hoop-verification": {
-    "explanation": "Le verifiche sismiche controllano ora diametro, numero di bracci e passo in tutta ogni zona di staffe disegnata. Le esportazioni di progetto riportano un’asta in calcestruzzo come aperta quando la sua verifica di resistenza non è disponibile. Rieseguisci le verifiche interessate e rigenera le esportazioni.",
+    "explanation": "Le verifiche sismiche controllano ora diametro, numero di bracci e passo in tutta ogni zona di staffe disegnata. Le esportazioni di progetto riportano un’asta in calcestruzzo come aperta quando la sua verifica di resistenza non è disponibile. Riesegui le verifiche interessate e rigenera le esportazioni.",
     "title": "Verifica di telai in c.a. dalle zone di staffe disegnate"
   },
   "rc-drawn-joint-and-corner-verification": {
@@ -1124,7 +1124,7 @@
     "title": "Verifica a altezza finale dei disegni sostitutivi delle travi"
   },
   "rc-flanged-beams-designed-about-depth": {
-    "explanation": "Una trave in posizione verticale con un solaio gettato sopra veniva rifiutata come biassiale per il momento nel piano che l’azione di diaframma del solaio le trasmette. Ora viene progettata rispetto alla sua altezza, e il momento nel piano è quello del diaframma, come dice il dettaglio. Una trave ruotata attorno al proprio asse, o senza solaio, mantiene la verifica biassiale.",
+    "explanation": "Una trave con l’altezza della sezione orientata verticalmente con un solaio gettato sopra veniva rifiutata come biassiale per il momento nel piano che l’azione di diaframma del solaio le trasmette. Ora viene progettata rispetto alla sua altezza, e il momento nel piano è quello del diaframma, come dice il dettaglio. Una trave ruotata attorno al proprio asse, o senza solaio, mantiene la verifica biassiale.",
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
@@ -1132,15 +1132,15 @@
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {
-    "explanation": "Il progetto automatico controlla la gabbia scelta rispetto alle posizioni finali delle barre delle travi che si incrociano prima di certificarla. Un rifiuto può rimuovere un’ostruzione o una continuazione, quindi l’esecuzione ricontrolla le gabbie rimanenti. Rieseguisci il progetto automatico e rivedi i rilievi riportati.",
+    "explanation": "Il progetto automatico controlla la gabbia scelta rispetto alle posizioni finali delle barre delle travi che si incrociano prima di certificarla. Un rifiuto può rimuovere un’ostruzione o una continuazione, quindi l’esecuzione ricontrolla le gabbie rimanenti. Riesegui il progetto automatico e rivedi i rilievi riportati.",
     "title": "Verifica delle travi in c.a. rispetto agli appoggi incrociati assestati"
   },
   "rc-torsion-evidence": {
-    "explanation": "Le verifiche attive CIRSOC 201 a torsione e taglio possono ora bloccare la verifica quando la resistenza del calcestruzzo valutata o l’armatura in una sezione di taglio non possono sostenere l’approvazione. Rieseguisci le verifiche delle aste in calcestruzzo interessate e rivedi i messaggi di rifiuto. Per le verifiche a taglio interessate, le barre disegnate nella stessa sezione possono sostanziare insieme l’area di acciaio accreditata e l’altezza utile.",
+    "explanation": "Le verifiche attive CIRSOC 201 a torsione e taglio possono ora bloccare la verifica quando la resistenza del calcestruzzo valutata o l’armatura in una sezione di taglio non possono sostenere l’approvazione. Riesegui le verifiche delle aste in calcestruzzo interessate e rivedi i messaggi di rifiuto. Per le verifiche a taglio interessate, le barre disegnate nella stessa sezione possono sostanziare insieme l’area di acciaio accreditata e l’altezza utile.",
     "title": "Evidenza di verifica a torsione e taglio CIRSOC"
   },
   "rc-torsion-shear-containment": {
-    "explanation": "Alcune verifiche CIRSOC 201 di taglio, torsione e staffe sismiche bloccano ora la verifica. La verifica a torsione longitudinale copre anche i tagli di barre tra le sezioni campionate. Il progetto automatico trattiene il certificato quando la gabbia scelta ha un’altezza a taglio non supportata. Rieseguisci le verifiche delle aste in calcestruzzo interessate e rivedi i messaggi di rifiuto.",
+    "explanation": "Alcune verifiche CIRSOC 201 di taglio, torsione e staffe sismiche bloccano ora la verifica. La verifica a torsione longitudinale copre anche i tagli di barre tra le sezioni campionate. Il progetto automatico trattiene il certificato quando la gabbia scelta ha un’altezza a taglio non supportata. Riesegui le verifiche delle aste in calcestruzzo interessate e rivedi i messaggi di rifiuto.",
     "title": "Rifiuti di verifica di taglio, torsione e staffe sismiche del calcestruzzo"
   },
   "reduced-stiffness-rank": {
@@ -1148,11 +1148,11 @@
     "explanation": "Il solutore rifiuta i modelli quando l’arrotondamento della rigidezza ridotta può nascondere un meccanismo. Ripeti le analisi salvate e le verifiche cinematiche che dipendevano dalla rigidezza indeterminata. Nelle analisi non lineari il rango viene verificato sulla rigidezza fisica prima di aggiungere i vincoli rotazionali artificiali."
   },
   "released-basis-pivoting": {
-    "explanation": "Candidati di svincolo quasi paralleli potevano amplificare l’incertezza di direzione. Le verifiche condivise ora scelgono direzioni indipendenti per pivoting e mantengono l’incertezza di normalizzazione. Rieseguisci i telai spaziali con più svincoli di estremità in un nodo; i momenti realmente non supportati restano rifiutati (#2074).",
+    "explanation": "Candidati di svincolo quasi paralleli potevano amplificare l’incertezza di direzione. Le verifiche condivise ora scelgono direzioni indipendenti per pivoting e mantengono l’incertezza di normalizzazione. Riesegui i telai spaziali con più svincoli di estremità in un nodo; i momenti realmente non supportati restano rifiutati (#2074).",
     "title": "Selezione della base delle rotazioni svincolate"
   },
   "released-load-work": {
-    "explanation": "Rotazioni e cambi di unità potevano rifiutare a torto un carico il cui lavoro virtuale su una rotazione svincolata è zero. Le verifiche condivise ora includono l’incertezza di direzione e di assemblaggio dei carichi. I momenti non supportati sopra il limite di arrotondamento derivato continuano a essere rifiutati. I modelli con svincoli di estremità delle aste usano il solutore ordinario e le sue verifiche per le analisi di Winkler senza molle di fondazione e le analisi di contatto senza elementi di contatto. Le verifiche iniziali dei momenti nodali non lineari condividono il calcolo del lavoro limitato. Un certificato di rotazione svincolata si applica solo ai momenti; le forze traslazionali e i carichi di ingobbamento restano soggetti alle verifiche dei carichi orfani. Rieseguisci i modelli interessati; gli avvisi esistenti di condizionamento e risposta restano applicabili (#2023). Le trasformazioni trasversali e dei carichi concentrati delle reticolari oblique ora portano la loro incertezza aritmetica e di telaio. Le verifiche dei momenti nodali sommano esattamente per nodo, ammettendo l’annullamento esatto e rifiutando i residui non supportati non nulli (#2074).",
+    "explanation": "Rotazioni e cambi di unità potevano rifiutare a torto un carico il cui lavoro virtuale su una rotazione svincolata è zero. Le verifiche condivise ora includono l’incertezza di direzione e di assemblaggio dei carichi. I momenti non supportati sopra il limite di arrotondamento derivato continuano a essere rifiutati. I modelli con svincoli di estremità delle aste usano il solutore ordinario e le sue verifiche per le analisi di Winkler senza molle di fondazione e le analisi di contatto senza elementi di contatto. Le verifiche iniziali dei momenti nodali non lineari condividono il calcolo del lavoro limitato. Un certificato di rotazione svincolata si applica solo ai momenti; le forze traslazionali e i carichi di ingobbamento restano soggetti alle verifiche dei carichi orfani. Riesegui i modelli interessati; gli avvisi esistenti di condizionamento e risposta restano applicabili (#2023). Le trasformazioni trasversali e dei carichi concentrati delle reticolari oblique ora portano la loro incertezza aritmetica e di telaio. Le verifiche dei momenti nodali sommano esattamente per nodo, ammettendo l’annullamento esatto e rifiutando i residui non supportati non nulli (#2074).",
     "title": "Carichi compatibili sulle rotazioni svincolate"
   },
   "released-tip-mechanisms": {
@@ -1164,11 +1164,11 @@
     "title": "Rendi idempotente la sostituzione di Carichi automatici"
   },
   "repeated-case-factor-consumers": {
-    "explanation": "Il recupero delle tensioni nei gusci, le verifiche dei carichi applicati e i casi generati risolvono ora i fattori ripetuti di ciascun caso prima di applicarli. Rieseguisci le combinazioni interessate e rivedi i risultati.",
+    "explanation": "Il recupero delle tensioni nei gusci, le verifiche dei carichi applicati e i casi generati risolvono ora i fattori ripetuti di ciascun caso prima di applicarli. Riesegui le combinazioni interessate e rivedi i risultati.",
     "title": "I fattori di caso ripetuti usano somme esatte in tutti i calcoli di combinazione"
   },
   "repeated-combination-case-screening": {
-    "explanation": "Quando un caso di carico compare più di una volta in una combinazione, lo screening e la sovrapposizione usano la somma dei suoi fattori. Rieseguisci le combinazioni interessate e rivedi le loro risposte, le diagnostiche del secondo ordine e dei gusci.",
+    "explanation": "Quando un caso di carico compare più di una volta in una combinazione, lo screening e la sovrapposizione usano la somma dei suoi fattori. Riesegui le combinazioni interessate e rivedi le loro risposte, le diagnostiche del secondo ordine e dei gusci.",
     "title": "Lo screening delle combinazioni conta ogni caso di carico una volta"
   },
   "repeated-combination-pattern-ranking": {

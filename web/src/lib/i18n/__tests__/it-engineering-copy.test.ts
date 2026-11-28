@@ -39,7 +39,7 @@ it.each([
   ['conn.checkState.exceeded', /^Limite superato$/],
   ['joint.state.exceeded', /^Limite superato$/],
   ['steel.tc.weldNoHoles', /saldato con fori richiede una verifica indipendente/],
-  ['steel.tc.calc.u', /min\(1 − x̄\/L, 0,9\)/],
+  ['steel.tc.calc.u', /min\(1 − x̄\/L; 0,9\)/],
   ['stress.sigmaBiaxHelp', /Mz·y\/Iz − My·z\/Iy/],
   ['stress.fiberYZ3dHelp', /altezza.*z locale.*larghezza.*y locale/s],
   ['teach.unitsNote', /y in cm[, ]/],

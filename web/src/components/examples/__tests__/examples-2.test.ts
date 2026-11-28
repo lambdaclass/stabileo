@@ -176,6 +176,10 @@ it.each([
   [0.33, 20, 0.32],
 ])('known wrong result: #2595 — 2025 column of width %s with bar diameter %s', (b, barDia, spacing) => {
   const out = run(rcColumn, { b, barDia });
+  expectElevationSpacing(out, spacing);
+});
+
+function expectElevationSpacing(out: Ok, spacing: number) {
   const { xy, cells, values } = out.views.elevation;
   const ties = values.flatMap((category, i) => {
     const start = 2 * cells[i * 2], end = 2 * cells[i * 2 + 1];
@@ -183,4 +187,8 @@ it.each([
   });
   expect(ties[1] - ties[0]).toBeCloseTo(spacing, 12);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
+}
+
+it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
 });

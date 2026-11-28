@@ -15,7 +15,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Stato dopo la versione 0.6.0: sono stati corretti i difetti da SA-2026-001 a 004 nella versione 0.2.0 e da SA-2026-005 a 020 nella versione 0.3.0, da SA-2026-021 a 024 nella versione 0.4.0 e da SA-2026-025 a 047 nella versione 0.5.0, con due eccezioni. Per SA-2026-040 la verifica a torsione resta incompleta. Per SA-2026-044 il collasso plastico 2D resta rifiutato finché #758 non si chiude. SA-2026-048 è stato corretto dopo la versione 0.5.0 ed è su stabileo.com dall’8 novembre 2026. SA-2026-049, SA-2026-050, SA-2026-051, SA-2026-052 e SA-2026-053 sono stati corretti dopo la versione 0.5.0 e sono su stabileo.com dal 9 novembre 2026. Pubblicarli fa parte di come verifichiamo i risultati, non è segno che siano ancora aperti. Un bollettino conta come corretto quando la correzione è online su stabileo.com, non quando la modifica esiste. Finché un bollettino è aperto, usa il suo rimedio e controlla a mano il risultato interessato prima di firmare. Da SA-2026-054 a SA-2026-063 le correzioni sono incluse nella 0.6.0, tranne SA-2026-056: verifica in modo indipendente le sollecitazioni dinamiche interessate prima di usarle."
+      "t": "Stato dopo la versione 0.6.0: sono stati corretti i difetti da SA-2026-001 a 004 nella versione 0.2.0 e da SA-2026-005 a 020 nella versione 0.3.0, da SA-2026-021 a 024 nella versione 0.4.0 e da SA-2026-025 a 047 nella versione 0.5.0, con due eccezioni. Per SA-2026-040 la verifica a torsione resta incompleta. Per SA-2026-044 il collasso plastico 2D resta rifiutato finché #758 non si chiude. SA-2026-048 è stato corretto dopo la versione 0.5.0 ed è su stabileo.com dall’8 novembre 2026. SA-2026-049, SA-2026-050, SA-2026-051, SA-2026-052 e SA-2026-053 sono stati corretti dopo la versione 0.5.0 e sono su stabileo.com dal 9 novembre 2026. Pubblicarli fa parte di come verifichiamo i risultati, non è segno che siano ancora aperti. Un bollettino conta come corretto quando la correzione è online su stabileo.com, non quando la modifica esiste. Finché un bollettino è aperto, usa il suo rimedio e controlla a mano il risultato interessato prima di firmare. Da SA-2026-054 a SA-2026-063 le correzioni sono incluse nella 0.6.0, tranne SA-2026-056: verifica in modo indipendente i risultati dinamici interessati prima di usarle."
     },
     {
       "k": "note",
@@ -886,7 +886,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-068",
-          "La torsione poteva risultare verificata con staffe progettate inadeguate (#2141). Riesegui le verifiche di progetto del calcestruzzo e rivedi la capacità trasversale effettiva, il passo delle staffe e i fallimenti a torsione. Un’armatura longitudinale non verificata non è una gabbia che verifica.",
+          "La torsione poteva risultare verificata con un’armatura trasversale insufficiente nei disegni esecutivi (#2141). Riesegui le verifiche di progetto del calcestruzzo e controlla sui disegni di armatura l’area e il passo delle staffe. Con quei dati verifica la capacità trasversale effettiva e gli esiti a torsione. Un’armatura longitudinale non verificata non è una gabbia che verifica.",
           "Alta",
           "Risolto nella 0.6.1"
         ],
@@ -1360,7 +1360,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-019",
-          "IPE 300 incastrata a entrambi gli estremi, gradiente di 20 °C: momento di estremità",
+          "IPE 300 incastrata a entrambi gli estremi, differenza di temperatura di 20 °C tra le flange: momento di estremità",
           "14,04",
           "9,76",
           "kN·m"
@@ -1702,7 +1702,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il costruttore dei carichi 2D spostava ai nodi di estremità la componente lungo l’asta di un carico su un’asta inclinata. Reazioni e spostamenti erano giusti, ma l’asta non vedeva quel carico lungo la sua campata, quindi il suo sforzo normale restava costante alla media dei suoi veri valori di estremità: inferiore del 26 % alla base di un puntone di falda. Il diagramma, l’ispettore, la relazione, l’esportazione in Excel e il progetto usavano tutti quel valore. Una coppia applicata su un’asta veniva inoltre ignorata quando un modello piano era calcolato in 3D."
+      "t": "Il costruttore dei carichi 2D spostava ai nodi di estremità la componente lungo l’asta di un carico su un’asta inclinata. Reazioni e spostamenti erano giusti, ma l’asta non vedeva quel carico lungo la sua campata, quindi il suo sforzo normale restava costante. Per un carico assiale uniforme coincideva con la media dei veri valori di estremità: inferiore del 26 % alla base di un puntone di falda. Il diagramma, l’ispettore, la relazione, l’esportazione in Excel e il progetto usavano tutti quel valore. Una coppia applicata su un’asta veniva inoltre ignorata quando un modello piano era calcolato in 3D."
     },
     {
       "k": "ul",

@@ -529,3 +529,47 @@ it.each([true, false])('known wrong result: #2595 — balances two small axial p
   const row = compat.build!(ctx).steps.flatMap(step => step.blocks).find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.compat.globalCheck');
   expect(row?.kind === 'calc' && row.result).toBe('0, \\qquad 0');
 });
+
+describe.each([false, true])('planar equilibrium, inextensible %s', inextensible => {
+  it.each([
+    ['forceResidual', 0, 100, 0.99e-6, true],
+    ['forceResidual', 0, 100, 1e-6, false],
+    ['momentResidual', 100, 0, 0.99e-6, true],
+    ['momentResidual', 100, 0, 1e-6, false],
+    ['supportCouple', 0, 0, 0.99e-9, true],
+    ['supportCouple', 0, 0, 1e-9, false],
+    ['supportCouple', 0, 0, 0, true],
+  ] as const)('known wrong result: #2595 — %s with axial load %s, couple %s and error %s', (quantity, axial, couple, error, ok) => {
+    const base = modelStore.addNode(3, 2), tip = modelStore.addNode(7, 2);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, axial, 0, couple);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    if (quantity === 'supportCouple') solved.reactions.get(base)!.my += error;
+    else solved[quantity] = error;
+    const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+      expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(ok);
+      expect(blocks.some(b => b.kind === 'note' && b.tone === 'warn')).toBe(!ok);
+    } finally {
+      injected.mockRestore();
+    }
+  });
+});
+
+it.each([false, true])('known wrong result: #2595 — eccentric actions and a zero-resultant span load balance about the base, inextensible %s', inextensible => {
+  const base = modelStore.addNode(3, 2), tip = modelStore.addNode(7, 5);
+  const bar = modelStore.addElement(base, tip, 'frame');
+  modelStore.addSupport(base, 'fixed');
+  modelStore.addNodalLoad(tip, 1, -2, 3);
+  modelStore.addPointLoadOnElement(bar, 1, 2, { px: 3, my: -4 });
+  modelStore.addDistributedLoad(bar, -2, 2, undefined, false);
+  const ctx = { ...ctxNow(), options: { inextensible } };
+  expect(compat.applies(ctx)).toEqual({ ok: true });
+  const blocks = compat.build!(ctx).steps.flatMap(s => s.blocks);
+  const moment = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+  expect(moment?.kind === 'calc' && moment.result).toBe('0');
+  expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(true);
+});
