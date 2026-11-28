@@ -53,6 +53,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
     });
   });
 
+}
+
+if (BUILD_FEATURES.proPlatesUnified && BUILD_FEATURES.proRcSheets) {
   test.describe('@smoke design data with design off', () => {
     test('the sheets and the building edit the covers, the steel and the seismic data the sheets read', async ({ pro: page }) => {
       await page.getByTestId('pro-settings').click();

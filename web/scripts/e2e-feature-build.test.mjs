@@ -192,7 +192,7 @@ for (const enabled of [false, true]) {
   }
 }
 
-test.skip('known wrong result: #2670 Playwright collects the RC-sheet design-data journey only when both switches are active', () => {
+test('Playwright collects the RC-sheet design-data journey only when both switches are active', () => {
   for (const profile of ['production', 'development', 'test']) {
     const listing = execFileSync(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test',
       'e2e/design-data.switch-on.spec.ts', '--project=smoke', '--list', '--pass-with-no-tests', '--reporter=line'], {
