@@ -403,8 +403,8 @@ typecheck.web.svelte:
 	$(NIX_RUN) bash -c "cd web && npm run check:gate"
 
 .PHONY: test.web.unit.production test.web.unit.switch-on
-test.web.unit.production: UNIT_PROFILE = production
-test.web.unit.switch-on: UNIT_PROFILE = test
+test.web.unit.production: override UNIT_PROFILE = production
+test.web.unit.switch-on: override UNIT_PROFILE = test
 
 ifneq ($(SHARD),)
 test.web.unit:

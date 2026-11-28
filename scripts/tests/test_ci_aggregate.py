@@ -33,7 +33,6 @@ class CiAggregate(unittest.TestCase):
                     caps = re.findall(r'--maxWorkers(?:=| +)([^ "\n]+)', result.stdout)
                     self.assertEqual(caps, [workers] if workers else [])
 
-    @unittest.skip('known wrong result: #2670')
     def test_named_unit_targets_always_exercise_their_own_profiles(self):
         for target, profiles in [
             ('test.web.unit', ['production', 'test']),
