@@ -30,6 +30,31 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
   defp create(token, overrides \\ %{}),
     do: request(:post, "/", body(overrides), token) |> json_body(201) |> Map.fetch!("data")
 
+  @tag skip: "known wrong result: #1927"
+  test "owner lists resume at the immutable row id", %{token: token} do
+    existing = for _ <- 1..3, do: create(token)["id"]
+    page = fn cursor ->
+      request(:get, "/", %{"limit" => 1, "cursor" => cursor}, token) |> json_body(200)
+    end
+
+    first = page.("start")
+    assert [row] = first["data"]
+    assert row["id"] == Enum.min(existing)
+    assert first["meta"]["next_cursor"] == row["id"]
+    added = create(token)["id"]
+
+    seen =
+      Stream.unfold(row["id"], fn cursor ->
+        case page.(cursor)["data"] do
+          [] -> nil
+          [entry] -> {entry["id"], entry["id"]}
+        end
+      end)
+      |> Enum.take(4)
+
+    assert seen == Enum.sort(Enum.filter([added | existing], &(&1 > row["id"])))
+  end
+
   test "POST / creates and answers the assignment with its exercise", %{
     owner: owner,
     token: token

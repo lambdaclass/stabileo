@@ -199,3 +199,17 @@ describe('examsApi', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+it.skip('known wrong result: #1927 — insertion ahead of a running teacher traversal cannot displace an existing attempt', async () => {
+  const { allPages } = await import('../assignments');
+  const rows = ['b', 'c', 'd'];
+  let reads = 0;
+  const result = await allPages(async (params) => {
+    if (++reads === 2) rows.unshift('a');
+    if (reads > 5) throw new Error('Cursor did not advance');
+    const start = params.cursor && params.cursor !== 'start' ? rows.indexOf(params.cursor) + 1 : params.offset ?? 0;
+    const ids = rows.slice(start, start + 1);
+    return { data: ids.map(id => ({ id })), meta: { total: rows.length, next_cursor: ids.at(-1) ?? null } };
+  });
+  expect(result.map(row => row.id)).toEqual(['b', 'c', 'd']);
+});
