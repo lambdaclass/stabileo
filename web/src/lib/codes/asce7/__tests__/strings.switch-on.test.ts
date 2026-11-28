@@ -8,18 +8,19 @@ import pt from '../../../i18n/locales/pt';
 import de from '../../../i18n/locales/de';
 import fr from '../../../i18n/locales/fr';
 import tr from '../../../i18n/locales/tr';
+import hu from '../../../i18n/locales/hu';
+import zh from '../../../i18n/locales/zh';
+import type { Locale } from '../../../i18n/offered';
 import { asce7Occupancies } from '../live-loads';
 import { PERIOD_PARAMETERS, SYSTEMS } from '../seismic';
 
-const LANGS = ['es', 'en', 'pt', 'de', 'fr', 'tr'];
-const dicts = { es, en, pt, de, fr, tr } as Record<string, Record<string, string>>;
-const table = new Proxy({} as Record<string, Record<string, string>>, { get: (_, k: string) => (en as Record<string, string>)[k] === undefined ? undefined : Object.fromEntries(LANGS.map((l) => [l, dicts[l]![k]!])) });
+const dicts = { es, en, pt, de, fr, tr, hu, zh } satisfies Record<Locale, Record<string, string>>;
 const here = fileURLToPath(new URL('.', import.meta.url));
 const sources = [join(here, '..'), join(here, '../../../../components/pro/load-codes/asce7')]
   .flatMap((dir) => readdirSync(dir).filter((f) => /\.(ts|svelte)$/.test(f)).map((f) => readFileSync(join(dir, f), 'utf8')));
 
 describe('ASCE 7-22 strings', () => {
-  it('every key the module and its inputs name is in the locale files, in the six languages, with the same parameters', () => {
+  it.each(Object.entries(dicts))('%s supplies every ASCE key with its parameters', (locale, dict) => {
     const named = new Set(sources.flatMap((s) => [...s.matchAll(/'(loads\.asce7\.[A-Za-z0-9.]+[A-Za-z0-9])'/g)].map((m) => m[1]!)));
     const keys = [
       ...named,
@@ -28,17 +29,11 @@ describe('ASCE 7-22 strings', () => {
       ...Object.keys(PERIOD_PARAMETERS).map((k) => `loads.asce7.period.${k}`),
       ...['all', 'cases13', 'case1'].map((k) => `loads.asce7.ui.caseSet.${k}`),
     ];
+    const params = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
     for (const k of keys) {
-      expect(table[k], k).toBeDefined();
-      const params = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
-      for (const l of LANGS) {
-        expect(table[k]![l], `${k} ${l}`).toBeTruthy();
-        expect(params(table[k]![l]!), `${k} ${l}`).toBe(params(table[k]!.en!));
-      }
+      expect(en[k], k).toBeTruthy();
+      expect(dict[k], `${locale}: ${k}`).toBeTruthy();
+      expect(params(dict[k]!), `${locale}: ${k}`).toEqual(params(en[k]!));
     }
   });
-});
-
-it.skip('known wrong result: #2670 includes Hungarian and Chinese ASCE keys and interpolation checks', () => {
-  expect(Object.keys(dicts)).toEqual(expect.arrayContaining(['hu', 'zh']));
 });
