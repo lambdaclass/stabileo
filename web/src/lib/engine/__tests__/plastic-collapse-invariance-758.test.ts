@@ -269,8 +269,7 @@ describe('the Basic "Portal Frame" example through the Plastic collapse action',
     expect(job.name).toBe('certify_plastic_2d');
     const { certificate: c } = callCertify(job.name, job.args) as { certificate: { certified: boolean; lambdaLower: number; lambdaUpper: number } };
     expect(c.certified).toBe(true);
-    expect(c.lambdaLower).toBeLessThanOrEqual(1925 / 27 * (1 + 1e-12));
-    expect(c.lambdaUpper).toBeGreaterThanOrEqual(1925 / 27 * (1 - 1e-12));
+    checkPortalEnclosure(job.args[0] as string, c, 540n, 1925n, 27n);
     expect(c.lambdaUpper - c.lambdaLower).toBeLessThanOrEqual(1e-6 * c.lambdaUpper);
   });
 
@@ -285,7 +284,8 @@ describe('the Basic "Portal Frame" example through the Plastic collapse action',
       expect(run.result.isMechanism && !run.result.unresolved).toBe(true);
       const job = certifyJobOf(run.result)!;
       const { certificate: c } = callCertify(job.name, job.args) as { certificate: { certified: boolean; lambdaLower: number; lambdaUpper: number } };
-      expect(c.certified && c.lambdaLower <= beam * (1 + 1e-12) && beam <= c.lambdaUpper * (1 + 1e-12)).toBe(true);
+      expect(c.certified).toBe(true);
+      checkPortalEnclosure(job.args[0] as string, c, 630n, 550n, 9n);
     } finally {
       uiStore.includeSelfWeight = false;
     }
@@ -299,3 +299,30 @@ it('#758 — the public action withholds unconfirmed numerical steps', async () 
   modelStore.addConstraint({ type: 'equalDOF', masterNode: 1, slaveNode: 2, dofs: [0] });
   expect(() => runPlasticCollapse()).toThrow(PlasticWithheld);
 });
+
+function fractionOf(value: number): [bigint, bigint] {
+  expect(Number.isFinite(value) && value > 0).toBe(true);
+  const bits = new DataView(new ArrayBuffer(8));
+  bits.setFloat64(0, value);
+  const word = bits.getBigUint64(0);
+  const exponent = Number((word >> 52n) & 2047n);
+  const fraction = word & ((1n << 52n) - 1n);
+  const significand = exponent ? fraction + (1n << 52n) : fraction;
+  const power = Math.max(exponent, 1) - 1075;
+  return [significand << BigInt(Math.max(0, power)), 1n << BigInt(Math.max(0, -power))];
+}
+
+function checkPortalEnclosure(json: string, certificate: { lambdaLower: number; lambdaUpper: number }, qLL: bigint, numerator: bigint, denominator: bigint) {
+  const wire = JSON.parse(json);
+  const check = (bounds: typeof certificate, n: bigint, d: bigint) => {
+    const [lo, ld] = fractionOf(bounds.lambdaLower), [hi, hd] = fractionOf(bounds.lambdaUpper);
+    expect(lo * d <= n * ld).toBe(true);
+    expect(hi * d >= n * hd).toBe(true);
+  };
+  const [column, cd] = fractionOf(wire.mpOverrides[2]), [beam, bd] = fractionOf(wire.mpOverrides[3]);
+  check(certificate, 8n * (column * bd + beam * cd), qLL * cd * bd);
+  wire.mpOverrides = { 2: 1687.5, 3: 3125 };
+  const nominal = callCertify('certify_plastic_2d', [JSON.stringify(wire)]) as { certificate: typeof certificate & { certified: boolean } };
+  expect(nominal.certificate.certified).toBe(true);
+  check(nominal.certificate, numerator, denominator);
+}

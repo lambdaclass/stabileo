@@ -65,6 +65,7 @@ export function interiorMinimum(
     const h = Math.max(1e-6 * w, 4 * (b - a));
     let lo = Math.max(t0, t - h), hi = Math.min(t1, t + h);
     let slo = slope(lo, value), shi = slope(hi, value);
+    if ((lo === t0 && slo === 0 && Number.isFinite(f(lo))) || (hi === t1 && shi === 0 && Number.isFinite(f(hi)))) return null;
     if (!(slo * shi < 0)) break;
     for (let it = 0; it < 100 && hi - lo > 1e-15 * w; it++) {
       const mid = (lo + hi) / 2, sm = slope(mid, value);

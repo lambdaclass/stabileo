@@ -308,6 +308,10 @@ function axialPeakStations(loads: readonly SolverLoad[], id: number, L: number):
   return [...out].filter((x) => x >= 0 && x <= L);
 }
 
+function singularIncrement(error: unknown): boolean {
+  return /mechanism|singular|instab/i.test(error instanceof Error ? error.message : String(error));
+}
+
 interface Stretch extends BendingStretch { hinge: number | null }
 
 interface Member {
@@ -587,6 +591,30 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     rotations.length = 0; rotations.push(...s.rotations);
   };
 
+  function trialRollback() {
+    const nodes = new Map(work.nodes);
+    const elements = new Map([...work.elements].map(([id, element]) => [id, { ...element }]));
+    const loads = work.loads;
+    const nextIds = { ...ids };
+    const geometry = members.map(mb => ({
+      pieces: mb.pieces.slice(), splitNodes: mb.splitNodes.slice(), hinged: mb.hinged.slice(),
+      positions: mb.stretches.map(stretch => stretch.hinge),
+    }));
+    const refs = hingeAt.map(ref => ref && { ...ref });
+    const unloaded = hinges.map(hinge => hinge.unloadedAt);
+    return () => {
+      Object.assign(work, { nodes, elements, loads });
+      Object.assign(ids, nextIds);
+      members.forEach((mb, i) => {
+        const { pieces, splitNodes, hinged, positions } = geometry[i]!;
+        Object.assign(mb, { pieces, splitNodes, hinged });
+        mb.stretches.forEach((stretch, j) => { stretch.hinge = positions[j]!; });
+      });
+      hingeAt.splice(0, hingeAt.length, ...refs);
+      hinges.forEach((hinge, h) => { hinge.unloadedAt = unloaded[h]; });
+    };
+  }
+
   const spanHinges = () => hingeAt.flatMap((ref, h) => (ref?.stretch && !ref.mb.yielded ? [{ ref, h }] : []));
 
   /**
@@ -719,24 +747,25 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       const msg = (e as Error)?.message ?? String(e);
       // The engine has its own mechanism detection (a hinged node free to rotate, a singular
       // stiffness), finer than the kinematic count: its verdict is a mechanism.
-      if (/mechanism|singular|instab/i.test(msg)) { if (closeUnloading()) continue; isMechanism = true; break; }
+      if (singularIncrement(e)) { if (closeUnloading()) continue; isMechanism = true; break; }
       throw new Error(`Plastic collapse: the solve after ${hinges.length} hinge(s) failed although the `
         + `structure is not a mechanism — ${msg}`);
     }
     let efOf = new Map(r.elementForces.map((ef) => [ef.elementId, ef]));
 
     const saved = saveState();
+    let undoTrial: (() => void) | undefined;
     const from = new Map(spanHinges().map(({ ref, h }) => [h, ref.t]));
     const arrived = new Set<number>();
     let ev: ReturnType<typeof evaluate>;
     for (let it = 0; ; it++) {
       const values = stationValues(efOf);
       const scale = Math.max(1e-300, ...values.flatMap(row => row.u.map(Math.abs)));
-      let unlocked = false;
+      const unlock: number[] = [];
       hingeAt.forEach((ref, h) => {
         if (!ref?.locked || ref.mb.yielded) return;
         const m = valueAt('moment', ref.mb.pieces, efOf, ref.t) * Math.sign(hinges[h].moment);
-        if (m > 1e-6 * scale) { ref.locked = false; release(ref.mb, ref.t); unlocked = true; }
+        if (m > 1e-6 * scale) unlock.push(h);
         else if (m < -1e-6 * scale) {
           for (const k of ref.run) ref.mb.hinged[k] = false;
           if (ref.stretch) ref.stretch.hinge = null;
@@ -744,7 +773,16 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
           hingeAt[h] = null;
         }
       });
-      if (unlocked) { restoreState(saved); continue eventLoop; }
+      if (unlock.length) {
+        restoreState(saved);
+        undoTrial?.();
+        for (const h of unlock) {
+          const ref = hingeAt[h]!;
+          ref.locked = false;
+          release(ref.mb, ref.t);
+        }
+        continue eventLoop;
+      }
       for (const p of toMp(r, efOf, arrived)) addIncrement(p.coef, p.r, p.efOf);
       ev = evaluate(efOf, values);
       if (!Number.isFinite(ev.dMin)) break;
@@ -783,10 +821,18 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         break eventLoop;
       }
       restoreState(saved);
+      undoTrial ??= trialRollback();
       for (const m of moves) {
         if (m.k >= 0) { arrive(m.ref, m.k); arrived.add(m.h); } else moveHinge(m.ref, m.t);
       }
-      r = solve(work);
+      try { r = solve(work); } catch (error) {
+        if (!singularIncrement(error)) throw error;
+        restoreState(saved);
+        undoTrial();
+        historyUnavailable = true;
+        unresolved = true;
+        break eventLoop;
+      }
       efOf = new Map(r.elementForces.map((ef) => [ef.elementId, ef]));
     }
     const { unit, unitN, cand, dMin, stressed } = ev;
@@ -878,7 +924,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       .filter((e) => e.type !== 'truss' && (e.nodeI === nodeId || e.nodeJ === nodeId)).length;
     /* A fixed support or a rotational spring holds the joint: each member end there is its own hinge. */
     const rotationHeld = (nodeId: number) => [...work.supports.values()]
-      .some((s) => s.nodeId === nodeId && (s.type === 'fixed' || (s.type === 'spring' && (s.kz ?? 0) > 0)));
+      .some((s) => s.nodeId === nodeId && (s.type === 'fixed' || s.type === 'guidedX' || s.type === 'guidedZ' || (s.type === 'spring' && (s.kz ?? 0) > 0)));
     const claimed = new Set<number>([...arrived].flatMap((h) => {
       const ref = hingeAt[h];
       const k = ref?.run[0];

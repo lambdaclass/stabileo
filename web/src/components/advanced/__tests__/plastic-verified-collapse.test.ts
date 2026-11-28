@@ -96,7 +96,8 @@ describe('the collapse plateau follows the mechanism along the chosen axis', () 
     expect(await plateau({ kind: 'node', node: 1, dof: 'ux' })).toBe(0);
     expect(await plateau({ kind: 'node', node: 1, dof: 'ry' })).toBe(0);
     expect(formedLast).toBeGreaterThanOrEqual(0);
-    expect(r.hinges[formedLast]).toMatchObject({ elementId: last.hingesFormed[eventIndex]!.elementId, kind: 'bending' });
+    const event = last.hingesFormed[eventIndex]!;
+    expect(r.hinges[formedLast]).toMatchObject({ elementId: event.elementId, kind: 'bending', step: event.step, position: event.position, x: event.x });
     expect(last.rotations[formedLast]).toBe(0);
     const k = r.hinges.map((h, i) => ({ h, i })).filter(({ h }) => h.kind === 'bending' && h.unloadedAt === undefined).findIndex(({ i }) => i === formedLast);
     expect(await plateau({ kind: 'hinge', hinge: formedLast })).toBe(Math.sign(view.hinges[k].theta));

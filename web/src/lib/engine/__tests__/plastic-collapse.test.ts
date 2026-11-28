@@ -317,7 +317,7 @@ it('known wrong result: #1927 — one requested subdivision still resolves the m
   }
 });
 
-it.skip.each(['guidedX', 'guidedZ'])('known wrong result: #758 — both ends at a %s joint form independently', support => {
+it.each(['guidedX', 'guidedZ'])('known wrong result: #758 — both ends at a %s joint form independently', support => {
   const input = model([[1, 0, 0], [2, 4, 0], [3, 8, 0]], [[1, 1, 2], [2, 2, 3]],
     [[1, 'pinned'], [2, support], [3, 'rollerX']], [q(1, -1), q(2, -1)]);
   const atJoint = run(input).hinges.filter(h => h.kind === 'bending' &&
@@ -325,7 +325,7 @@ it.skip.each(['guidedX', 'guidedZ'])('known wrong result: #758 — both ends at 
   expect(atJoint.map(h => h.elementId).sort()).toEqual([1, 2]);
 });
 
-it.skip('known wrong result: #758 — splitting a uniform load at its peak retains one midspan hinge', () => {
+it('known wrong result: #758 — splitting a uniform load at its peak retains one midspan hinge', () => {
   const half = (a: number, b: number): SolverLoad => ({ type: 'distributed', data: { elementId: 1, qI: -10, qJ: -10, a, b } });
   for (const loads of [[half(0, 3), half(3, 6)], [q(1, -10)]]) {
     const r = run(model([[1, 0, 0], [2, 6, 0]], [[1, 1, 2]], [[1, 'pinned'], [2, 'rollerX']], loads));

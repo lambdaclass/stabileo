@@ -139,7 +139,7 @@ describe('#758 — history evidence', () => {
   });
 });
 
-it.skip('known wrong result: #758 — a singular trial split retains the independently certified limit', async () => {
+it('known wrong result: #758 — a singular trial split retains the independently certified limit', async () => {
   historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
   await modelStore.loadExample('portal-frame');
   const minimum = peaks.interiorMinimum;
