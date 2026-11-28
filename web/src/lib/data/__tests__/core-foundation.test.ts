@@ -3,19 +3,19 @@ import { assessProject } from '../../provenance/applicability';
 import { initSolver } from '../../engine/wasm-solver';
 import { modelStore, uiStore } from '../../store';
 import { PRO_EXAMPLES } from '../pro-examples';
-import fixture from '../../templates/fixtures/pro-edificio-7p.json';
 
 beforeAll(async () => { await initSolver(); });
 
 function expectCoreFoundation() {
-  const nodes = new Map(fixture.nodes.map(n => [n.id, n]));
-  const base = Math.min(...fixture.supports.map(s => nodes.get(s.nodeId)!.z));
+  const nodes = modelStore.nodes;
+  const base = Math.min(...Array.from(nodes.values(), n => n.z ?? 0));
+  const elevation = (id: number) => nodes.get(id)!.z ?? 0;
   const held = new Map([...modelStore.supports.values()].map(s => [s.nodeId, s.type]));
-  const wallFeet = fixture.quads.filter(q => new Set(q.nodes.map(id => nodes.get(id)!.z)).size > 1)
-    .flatMap(q => q.nodes.filter(id => nodes.get(id)!.z === base));
+  const wallFeet = [...modelStore.quads.values()].filter(q => new Set(q.nodes.map(elevation)).size > 1)
+    .flatMap(q => q.nodes.filter(id => elevation(id) === base));
   expect(new Set(wallFeet)).toEqual(new Set([1, 118, 119, 120]));
   for (const id of wallFeet) expect(held.get(id), String(id)).toBe('fixed3d');
-  expect([...held.keys()].some(id => nodes.get(id) && nodes.get(id)!.z > base)).toBe(false);
+  expect([...held.keys()].some(id => elevation(id) > base)).toBe(false);
 }
 
 it.each(['fixture', 'gallery'] as const)('known wrong result: #1928 the seven-storey core stands on its foundation through the %s loader', async source => {
@@ -29,7 +29,7 @@ it.each(['fixture', 'gallery'] as const)('known wrong result: #1928 the seven-st
   expectCoreFoundation();
 });
 
-it.skip.each(['all', 'one foot'] as const)('known wrong result: #2670 detects loss of %s of the loaded core with all its supports retained', async loss => {
+it.each(['all', 'one foot'] as const)('detects loss of %s of the loaded core with all its supports retained', async loss => {
   await modelStore.loadExample('pro-edificio-7p');
   for (const [id, q] of modelStore.quads) {
     if (loss === 'all' || q.nodes.includes(118)) modelStore.quads.delete(id);
