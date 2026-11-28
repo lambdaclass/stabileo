@@ -990,3 +990,13 @@ fn the_public_limit_releases_the_governing_tie_with_redundant_paths() {
         assert_eq!(result.lambda, 10.0);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn released_incremental_factor_is_inside_its_own_certificate() {
+    let input = plastic(portal(4.0, 6.0, 1.0, 1.0));
+    let output = certify_plastic_2d(&input).unwrap();
+    let lo = output.certificate.lambda_lower.unwrap();
+    let up = output.certificate.lambda_upper.unwrap();
+    assert!((lo..=up).contains(&output.results.collapse_factor), "{} outside [{lo}, {up}]", output.results.collapse_factor);
+}
