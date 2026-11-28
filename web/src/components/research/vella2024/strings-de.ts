@@ -17,7 +17,7 @@ export const de: Strings = {
   seedText: 'Asymmetrie braucht einen Keim. In den Simulationen der Arbeit entsteht er, indem nur eine Einspannung bewegt wird: deren Beschleunigung regt die antisymmetrische Form an. Hier erhält der Startzustand standardmäßig θ₀ = {seed} rad seiner tiefsten antisymmetrischen Eigenform und beide Einspannungen bewegen sich auseinander; das Protokoll mit einer Einspannung ist einen Klick entfernt. Mit beiden Einspannungen und ohne Keim bleibt der Streifen bis auf {unseeded} rad symmetrisch, wie die Arbeit für ihre Simulationen berichtet.',
 
   staticsHeading: 'Statischer Pfad und Stabilität (Schritte 1 und 2)',
-  staticsResults: 'Im flachen Grenzfall (α = 0,02, L/h = 2 × 10⁴) sind unsere über 24, 48 und 96 Elemente extrapolierten µ_A und µ* gleich {muAShallow} und {muStarShallow}: {muAShallowErr} und {muStarShallowErr} von 1/4 und vom exakten Umkehrpunkt 0,247050 aus Gl. (S15). Die tiefste Schwingung des natürlichen Zustands bei µ = 1/4 ist antisymmetrisch mit ω = {omega}, {omegaErr} von √3348,04 = 57,862 der Arbeit. Beim α = π/12 der Arbeit ist die flache Theorie nicht mehr exakt: µ_A = {muA} und µ* = {muStar} (extrapoliert; {muAPct} und {muStarPct} unter den flachen Werten). Die Reihenfolge ist die der Arbeit: Die antisymmetrische Instabilität kommt zuerst, {gap} über dem Umkehrpunkt. Auf dem ganzen umgestülpten Ast ist die antisymmetrische Frequenz die tiefste; sie wird bei µ_A null, die symmetrische bei µ*.',
+  staticsResults: 'Im flachen Grenzfall (α = 0,02, L/h = 2 × 10⁴) sind unsere über 24, 48 und 96 Elemente extrapolierten µ_A und µ* gleich {muAShallow} und {muStarShallow}: {muAShallowErr} und {muStarShallowErr} von 1/4 und vom exakten Umkehrpunkt 0,247050 aus Gl. (S15). Die tiefste Schwingung des natürlichen Zustands bei µ = 1/4 ist antisymmetrisch mit ω = {omega}, {omegaErr} von √3348,04 = 57,862 der Arbeit. Beim α = π/12 der Arbeit ist die flache Theorie nicht mehr exakt: µ_A = {muA} und µ* = {muStar} (extrapoliert; {muAPct} und {muStarPct} unter den flachen Werten). Die Reihenfolge ist die der Arbeit: Die antisymmetrische Instabilität kommt zuerst, {gap} über dem Umkehrpunkt. Auf dem gesamten umgestülpten Ast ist der antisymmetrische Eigenwert ω² der niedrigste. Bei µ_A wechselt er ins Negative, sodass die Störung exponentiell wächst. Der symmetrische Eigenwert erreicht bei µ* null.',
   showStability: 'Stabilitätsdiagramm zeigen',
   showMode: 'Kritische Form zeigen',
 
@@ -162,6 +162,7 @@ export const de: Strings = {
   backToPaper: 'Zurück zur Einstellung der Wiedergabe',
   run: 'Live neu berechnen', stop: 'Anhalten', restart: 'Neu starten',
   computing: 'Berechnung mit Stabileo… (Statik, dann Dynamik)',
+  truncatedSweep: 'Der Phasendurchlauf endete vorzeitig',
   truncated: 'Die Integration endete vorzeitig. Die Wiedergabe endet beim letzten berechneten Bild.',
   error: 'Der Rechenkern konnte nicht geladen werden oder nicht abschließen. Das vorherige Ergebnis bleibt.',
   stale: 'Die Einstellungen wurden geändert. Die Einstellungen des angezeigten Ergebnisses stehen oben unter „Berechnet mit“.',

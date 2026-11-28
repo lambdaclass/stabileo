@@ -17,7 +17,7 @@ export const es: Strings = {
   seedText: 'La asimetría necesita una semilla. En las simulaciones del artículo viene de mover un solo empotramiento: su aceleración excita el modo antisimétrico. Acá, por defecto, el estado inicial lleva θ₀ = {seed} rad de su modo de vibración antisimétrico más bajo y se separan ambos empotramientos; el protocolo de un solo empotramiento está a un clic. Con ambos empotramientos y sin semilla, la lámina sigue simétrica hasta {unseeded} rad, como informa el artículo para sus simulaciones.',
 
   staticsHeading: 'Camino estático y estabilidad (pasos 1 y 2)',
-  staticsResults: 'En el límite rebajado (α = 0,02, L/h = 2 × 10⁴) nuestros µ_A y µ*, extrapolados con 24, 48 y 96 elementos, son {muAShallow} y {muStarShallow}: a {muAShallowErr} y {muStarShallowErr} de 1/4 y del pliegue exacto 0,247050 de la Ec. (S15). La vibración más baja del estado natural en µ = 1/4 es antisimétrica, con ω = {omega}, a {omegaErr} de √3348,04 = 57,862 del artículo. Con el α = π/12 del artículo la teoría rebajada ya no es exacta: µ_A = {muA} y µ* = {muStar} (extrapolados; {muAPct} y {muStarPct} por debajo de los valores rebajados). El orden es el del artículo: la inestabilidad antisimétrica llega primero, {gap} por encima del pliegue. En toda la rama invertida la frecuencia antisimétrica es la más baja; se anula en µ_A, y la simétrica en µ*.',
+  staticsResults: 'En el límite rebajado (α = 0,02, L/h = 2 × 10⁴) nuestros µ_A y µ*, extrapolados con 24, 48 y 96 elementos, son {muAShallow} y {muStarShallow}: a {muAShallowErr} y {muStarShallowErr} de 1/4 y del pliegue exacto 0,247050 de la Ec. (S15). La vibración más baja del estado natural en µ = 1/4 es antisimétrica, con ω = {omega}, a {omegaErr} de √3348,04 = 57,862 del artículo. Con el α = π/12 del artículo la teoría rebajada ya no es exacta: µ_A = {muA} y µ* = {muStar} (extrapolados; {muAPct} y {muStarPct} por debajo de los valores rebajados). El orden es el del artículo: la inestabilidad antisimétrica llega primero, {gap} por encima del pliegue. En toda la rama invertida, el valor propio antisimétrico ω² es el menor. Cruza por cero en µ_A y se vuelve negativo, lo que indica crecimiento exponencial. El valor propio simétrico llega a cero en µ*.',
   showStability: 'Mostrar el diagrama de estabilidad',
   showMode: 'Mostrar el modo crítico',
 
@@ -162,6 +162,7 @@ export const es: Strings = {
   backToPaper: 'Volver al ajuste de la reproducción',
   run: 'Recalcular en vivo', stop: 'Detener', restart: 'Reiniciar',
   computing: 'Calculando con Stabileo… (estática y después dinámica)',
+  truncatedSweep: 'El barrido de fases terminó antes de tiempo',
   truncated: 'La integración terminó antes de tiempo. La reproducción termina en el último fotograma calculado.',
   error: 'El cálculo no pudo cargarse o completarse. El resultado anterior sigue disponible.',
   stale: 'Los ajustes cambiaron. «Calculado con» indica arriba los ajustes del resultado mostrado.',

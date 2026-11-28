@@ -35,7 +35,7 @@
     {
       "id": "symmetric-protocol",
       "metric": "both clamps, no seed, rates 0.01-0.3: largest |theta| (rad), round-off amplified, against a seed of 1e-3",
-      "observed": 6.874496739974146e-10,
+      "observed": 6.7631451183863e-10,
       "passed": true,
       "source": "paper p. 2 and p. 14: both ends moved gives no asymmetry",
       "tolerance": 1e-6
@@ -75,7 +75,7 @@
     {
       "id": "fig2a-rate",
       "metric": "Fig. 2a runs: abs(0.001 * slope_mm_s / rate_m_s - 1), largest error for measured clamp travel and prescribed shortening, -1 <= t/T_osc <= 0",
-      "observed": 5.67323965583455e-14,
+      "observed": 1.9106938253798944e-13,
       "passed": true,
       "source": "units",
       "tolerance": 1e-9

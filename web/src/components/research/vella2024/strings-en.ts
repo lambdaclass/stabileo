@@ -16,7 +16,7 @@ export const en = {
   seedText: 'Asymmetry needs a seed. In the paper’s simulations it comes from moving only one clamp: its acceleration excites the antisymmetric mode. Here the default seeds the start state with θ₀ = {seed} rad of its lowest antisymmetric vibration mode and moves both clamps apart; the one-clamp protocol is one click away. With both clamps and no seed the strip stays symmetric to {unseeded} rad, as the paper reports for its simulations.',
 
   staticsHeading: 'Static path and stability (steps 1 and 2)',
-  staticsResults: 'In the shallow limit (α = 0.02, L/h = 2 × 10⁴) our µ_A and µ*, extrapolated over 24, 48 and 96 elements, are {muAShallow} and {muStarShallow}: {muAShallowErr} and {muStarShallowErr} from 1/4 and from the exact fold 0.247050 of Eq. (S15). The lowest vibration of the natural state at µ = 1/4 is antisymmetric with ω = {omega}, {omegaErr} from the paper’s √3348.04 = 57.862. At the paper’s α = π/12 the shallow theory is no longer exact: µ_A = {muA} and µ* = {muStar} (extrapolated; {muAPct} and {muStarPct} below the shallow values). The order is the paper’s: the antisymmetric instability comes first, {gap} above the fold. On the whole inverted branch the antisymmetric frequency is the lowest; it reaches zero at µ_A while the symmetric one reaches zero at µ*.',
+  staticsResults: 'In the shallow limit (α = 0.02, L/h = 2 × 10⁴) our µ_A and µ*, extrapolated over 24, 48 and 96 elements, are {muAShallow} and {muStarShallow}: {muAShallowErr} and {muStarShallowErr} from 1/4 and from the exact fold 0.247050 of Eq. (S15). The lowest vibration of the natural state at µ = 1/4 is antisymmetric with ω = {omega}, {omegaErr} from the paper’s √3348.04 = 57.862. At the paper’s α = π/12 the shallow theory is no longer exact: µ_A = {muA} and µ* = {muStar} (extrapolated; {muAPct} and {muStarPct} below the shallow values). The order is the paper’s: the antisymmetric instability comes first, {gap} above the fold. Along the inverted branch the antisymmetric eigenvalue ω² is the lowest. It crosses zero at µ_A and becomes negative, giving exponential growth. The symmetric eigenvalue reaches zero at µ*.',
   showStability: 'Show the stability diagram',
   showMode: 'Show the critical mode',
 
@@ -161,6 +161,7 @@ export const en = {
   backToPaper: 'Back to the replay’s setting',
   run: 'Recompute live', stop: 'Stop', restart: 'Restart',
   computing: 'Computing with Stabileo… (statics, then the dynamics)',
+  truncatedSweep: 'Phase sweep stopped early',
   truncated: 'Integration stopped early. Playback ends at the last computed frame.',
   error: 'The solver could not load or complete. The previous result remains.',
   stale: 'Settings changed. “Computed with” above identifies the settings for this result.',

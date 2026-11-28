@@ -20,12 +20,17 @@ it('reports the two Fig. 2c comparison-band envelope errors in the release note'
 });
 
 it.each([[2, 0], [2.5, 0], [3, 1], [5, 1], [9, 2]])('seeks the nearest frame for a trace-only snap at %s', (time, expected) => {
-  const frames = [0, 5, 10].map((t, i) => ({ ...replay.frames[i], t, height: 0 }));
+  const mu = replay.outcome.muSnap;
+  const frames = [0, 5, 10].map((t, i) => ({
+    ...replay.frames[i], t, mu, height: 0, theta: 0, z: replay.frames[i].z.map(() => 0),
+  }));
   const trace = {
-    t: [0, time, 10], mu: [1, 1, 1], thetaMin: [0, 0, 0], thetaMax: [0, 0, 0],
+    t: [0, time, 10], mu: [mu, mu, mu], thetaMin: [0, 0, 0], thetaMax: [0, 0, 0],
     height: [0, Number.EPSILON, 0],
   };
-  expect(snapFrame(decodeRun({ ...replay, frames, trace, outcome: { ...replay.outcome, tSnap: time, tEnd: 10 } }))).toBe(expected);
+  const outcome = { ...replay.outcome, tSnap: time, tEnd: 10, thetaBefore: 0, thetaBeforeMuA: 0,
+    thetaDuring: 0, thetaDuringMuA: 0, amplification: null, amplificationFromMuA: null };
+  expect(snapFrame(decodeRun({ ...replay, frames, trace, outcome }))).toBe(expected);
 });
 
 it.each(['truncated', 'steps', 'newtonIterations'])('refuses invalid run metadata in %s', field => {

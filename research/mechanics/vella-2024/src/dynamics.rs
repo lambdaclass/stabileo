@@ -56,6 +56,7 @@ impl Settings {
             || self.slenderness < 10.0
             || !(1e-4..=5.0).contains(&self.rate)
             || !(0.27..=5.0).contains(&self.start)
+            || self.start * self.alpha.powi(2) >= 1.0
             || !(0.0..=50.0).contains(&self.ramp)
             || self.imperfection.abs() > 0.1
             || !(1e-4..=0.1).contains(&self.dt)
@@ -335,12 +336,19 @@ struct Integrator {
     after: f64,
 }
 
+#[derive(Debug, PartialEq)]
+enum Step {
+    Accepted,
+    SplitAt(f64),
+    Retry,
+}
+
 impl Integrator {
     fn free(&self, i: usize) -> bool {
         (DOFS..DOFS * self.n).contains(&i)
     }
 
-    fn step(&mut self, t: f64, end: f64) -> Result<bool, String> {
+    fn step(&mut self, t: f64, end: f64) -> Result<Step, String> {
         let (n, beta) = (self.n, self.beta);
         let h = end - t;
         let size = self.q.len();
@@ -401,24 +409,24 @@ impl Integrator {
             }
         }
         if !converged || !plausible(&self.q, &q1, n) {
-            return Ok(false);
+            return Ok(Step::Retry);
         }
         let gamma = self.gamma;
         let mid = DOFS * (n / 2) + 1;
+        for i in (DOFS..DOFS * n).filter(|i| i % DOFS != 2) {
+            a1[i] = (q1[i] - predicted[i]) / (beta * h * h);
+        }
         let velocity = self.v[mid] + h * ((1.0 - gamma) * self.acc[mid] + gamma * a1[mid]);
         if self.peak.is_none() && q1[mid] > 0.0 && self.v[mid] > 0.0 && velocity <= 0.0 {
             let root = t + h * self.v[mid] / (self.v[mid] - velocity);
-            let peak = if root <= t + self.margin && self.q[mid] > 0.0 { t }
-                else if root >= end - self.margin { end } else { root };
-            self.peak = Some(peak);
-            self.motion.profile.stop = self.motion.profile.stop.min(peak);
-            if peak < end {
-                return Ok(false);
+            if h > 2.0 * self.margin && root < end - self.margin {
+                return Ok(Step::SplitAt(root.max(t + self.margin)));
             }
+            self.peak = Some(end);
+            self.motion.profile.stop = self.motion.profile.stop.min(end);
         }
         self.assembler.assemble(&q1, &mut self.force, |_, _, _| {});
         for i in (DOFS..DOFS * n).filter(|i| i % DOFS != 2) {
-            a1[i] = (q1[i] - predicted[i]) / (beta * h * h);
             self.v[i] += h * ((1.0 - gamma) * self.acc[i] + gamma * a1[i]);
         }
         self.v[0] = velocities[0];
@@ -426,7 +434,7 @@ impl Integrator {
         self.acc = a1;
         self.q = q1;
         self.f_old.copy_from_slice(&self.force);
-        Ok(true)
+        Ok(Step::Accepted)
     }
 
     /// Brings the clamps to their velocities and accelerations just after t. A jump Δ in a
@@ -481,11 +489,6 @@ impl Integrator {
         while let Some((t1, depth)) = pending.pop() {
             let t1 = self.peak.map_or(t1, |peak| t1.min(peak + self.after));
             if now >= t1 { continue; }
-            if let Some(peak) = self.peak.filter(|&peak| now < peak && peak < t1) {
-                pending.push((t1, depth));
-                pending.push((peak, depth));
-                continue;
-            }
             if let Some(tau) = self.motion.transition_in(now, t1, margin) {
                 pending.push((t1, depth));
                 pending.push((tau, depth));
@@ -493,19 +496,21 @@ impl Integrator {
             }
             let end = if self.peak.is_some_and(|p| t1 == p || t1 == p + self.after) { t1 }
                 else { self.motion.snap(now, t1, margin) };
-            let previous_peak = self.peak;
-            if self.step(now, end)? {
-                now = end;
-                self.jump(now)?;
-                accepted(self, now)?;
-            } else if previous_peak != self.peak {
-                self.jump(now)?;
-                pending.push((t1, depth));
-            } else if depth >= 8 {
-                return Err(Halt::Newton(now));
-            } else {
-                pending.push((t1, depth + 1));
-                pending.push((0.5 * (now + t1), depth + 1));
+            match self.step(now, end)? {
+                Step::Accepted => {
+                    now = end;
+                    self.jump(now)?;
+                    accepted(self, now)?;
+                }
+                Step::SplitAt(root) => {
+                    pending.push((t1, depth));
+                    pending.push((root, depth));
+                }
+                Step::Retry if depth >= 8 => return Err(Halt::Newton(now)),
+                Step::Retry => {
+                    pending.push((t1, depth + 1));
+                    pending.push((0.5 * (now + t1), depth + 1));
+                }
             }
         }
         Ok(now)
@@ -630,6 +635,8 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
     let keep = 48;
     let mut samples = vec![Sample::at(&strip, &integrator.q, clock(0.0), mu_at(0.0, &free), 0)];
     let mut crossed = false;
+    let mut during_frame: Option<Frame> = None;
+    let mut end_frame = None;
 
     let mut truncated = false;
     let mut t = 0.0;
@@ -646,6 +653,13 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
             let mu = mu_at(now, &integrator.motion.profile);
             let sample = Sample::at(&strip, &integrator.q, clock(now), mu, step + 1);
             crossed |= sample.height > 0.0;
+            if mu < mu_star && integrator.peak.is_none_or(|peak| now <= peak)
+                && during_frame.as_ref().is_none_or(|f| sample.theta.abs() > f.theta.abs()) {
+                during_frame = Some(frame(&strip, &integrator.q, sample.t, mu));
+            }
+            if integrator.peak == Some(now) {
+                end_frame = Some(frame(&strip, &integrator.q, sample.t, mu));
+            }
             samples.push(sample);
             Ok(())
         });
@@ -684,6 +698,12 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
     let last = samples.last().unwrap();
     if frames.last().is_none_or(|f| f.t != last.t) {
         frames.push(frame(&strip, &integrator.q, last.t, last.mu));
+    }
+
+    for peak_frame in end_frame.into_iter().chain(during_frame.filter(|_| integrator.peak.is_some())) {
+        if let Err(index) = frames.binary_search_by(|f| f.t.total_cmp(&peak_frame.t)) {
+            frames.insert(index, peak_frame);
+        }
     }
 
     let profile = &integrator.motion.profile;
@@ -775,17 +795,19 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn the_peak_is_committed_on_an_accepted_velocity_crossing() {
         let (s, eq) = start();
-        let dt = s.dt * T_OSC;
+        let dt = 0.1 * T_OSC;
         let mut it = integrator(&s, &eq, Profile { speed: s.rate * s.alpha.powi(2) / T_OSC, ramp: 0.0, stop: f64::INFINITY }).unwrap();
         let mid = DOFS * (s.n / 2) + 1;
         let mut t = 0.0;
+        let mut checked = false;
         let mut previous_velocity = it.v[mid];
         while it.peak.is_none() && t < 2.0 {
             t = it.advance(t, dt, &mut |it, now| {
-                if it.peak == Some(now) {
+                if it.peak.is_some() && !checked {
+                    assert_eq!(it.peak, Some(now));
+                    checked = true;
                     assert!(previous_velocity > 0.0 && it.v[mid] <= 0.0, "velocity at the reported maximum: {}", it.v[mid]);
                 }
                 if let Some(peak) = it.peak { assert!(now >= peak); }
@@ -793,7 +815,31 @@ mod tests {
                 Ok(())
             }).map_err(|_| "step failed").unwrap();
         }
-        assert!(it.peak.is_some());
+        assert!(checked);
+    }
+
+    #[test]
+    fn a_converged_displacement_correction_cannot_hide_a_velocity_crossing() {
+        let (s, _) = start();
+        let eq = natural(&s.strip(), s.start * s.alpha.powi(2)).unwrap();
+        let mut it = integrator(&s, &eq, Profile { speed: 0.0, ramp: 0.0, stop: f64::INFINITY }).unwrap();
+        let mid = DOFS * (s.n / 2) + 1;
+        let h = s.dt * T_OSC;
+        it.acc.fill(0.0);
+        it.v[mid] = it.increment / (4.0 * h);
+        let mut target = it.q.clone();
+        let acceleration = -2.0 * it.v[mid] / (h * it.gamma);
+        target[mid] += h * it.v[mid] + it.beta * h * h * acceleration;
+        it.assembler.assemble(&target, &mut it.force, |_, _, _| {});
+        for i in DOFS..DOFS * it.n {
+            let inertia: f64 = it.mass[i].iter().filter(|(j, _)| *j == mid).map(|(_, m)| m * acceleration).sum();
+            it.f_old[i] = (inertia + (1.0 + it.alpha) * it.force[i]) / it.alpha;
+        }
+        let old = it.q.clone();
+        let Step::SplitAt(root) = it.step(0.0, h).unwrap() else { panic!("expected a bracketed velocity crossing"); };
+        assert!(0.0 < root && root < h);
+        assert_eq!(it.q, old);
+        assert_eq!(it.peak, None);
     }
 
     fn free_rows(it: &Integrator, x: &[f64]) -> Vec<f64> {
@@ -853,7 +899,7 @@ mod tests {
             assert!(times.contains(&tau), "no substep ends at {} dt: {times:?}", tau / dt);
         }
         let mut it = integrator(&s, &eq, profile).unwrap();
-        assert!(it.step(0.0, profile.ramp).unwrap());
+        assert_eq!(it.step(0.0, profile.ramp).unwrap(), Step::Accepted);
         let before = free_rows(&it, &it.acc);
         it.jump(profile.ramp).unwrap();
         let after = free_rows(&it, &it.acc);
@@ -877,7 +923,7 @@ mod tests {
         probe.v.clone_from(&it.v);
         probe.acc.clone_from(&it.acc);
         probe.f_old.clone_from(&it.f_old);
-        assert!(probe.step(t, 3.0 * dt).unwrap());
+        assert_eq!(probe.step(t, 3.0 * dt).unwrap(), Step::Accepted);
         let moving = probe.v.clone();
         t = it.advance(t, dt, &mut |_, _| Ok(())).map_err(|_| "step failed").unwrap();
         assert_eq!(t, 3.0 * dt);

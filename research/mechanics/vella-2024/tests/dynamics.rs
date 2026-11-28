@@ -133,7 +133,6 @@ fn peak_time_sets_braking_and_post_jump_duration() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn playback_retains_the_measured_jump_peak() {
     for one_end in [false, true] {
         let sim = run(Settings { one_end, ..base() });
@@ -143,7 +142,6 @@ fn playback_retains_the_measured_jump_peak() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn prescribed_clamps_must_start_in_order() {
     for one_end in [false, true] {
         for start in [4.0_f64.next_down(), 4.0, 5.0] {

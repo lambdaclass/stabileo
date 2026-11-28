@@ -61,11 +61,25 @@ fn exact_values(actual: impl Iterator<Item=f64>, expected: &[f64]) -> bool {
 }
 
 fn check_rate_point(p: &snap_symmetry_vella_2024::study::RunPoint) -> Result<(), String> {
-    if [p.amplification, p.amplification_from_mu_a, p.theta_before, p.theta_during].into_iter().any(|v| v < 0.0) {
-            return Err(format!("negative jump magnitude at rate {}", p.rate));
-        }
-        finite(&[p.amplification, p.amplification_from_mu_a, p.t_snap, p.mu_snap, p.theta_before, p.theta_during], &format!("rate point at {}", p.rate))?;
+    if p.theta_before <= 0.0 || p.amplification != p.theta_during / p.theta_before {
+        return Err(format!("undefined or inconsistent measured amplification at {}", p.rate));
+    }
+    if [p.amplification, p.amplification_from_mu_a, p.theta_during].into_iter().any(|v| v < 0.0) {
+        return Err(format!("negative jump magnitude at rate {}", p.rate));
+    }
+    finite(&[p.amplification, p.amplification_from_mu_a, p.t_snap, p.mu_snap, p.theta_before, p.theta_during], &format!("rate point at {}", p.rate))?;
     Ok(())
+}
+
+fn check_phase_sweep(sweep: &RatePoint, name: &str) -> Result<(), String> {
+    let p = &sweep.point;
+    if sweep.phase_amplifications.iter().any(|&gain| gain < 0.0) {
+        return Err(format!("{name}: negative phase amplification at {}", p.rate));
+    }
+    if largest(&sweep.phase_amplifications, name)? != sweep.envelope || sweep.phase_amplifications[0] != p.amplification {
+        return Err(format!("{name}: inconsistent phase envelope at {}", p.rate));
+    }
+    check_rate_point(p)
 }
 
 /// Every run the checks reduce over is present, snapped (its jump metrics are finite) and
@@ -78,16 +92,10 @@ fn complete(s: &Study) -> Result<(), String> {
             return Err(format!("{name}: rates {rates:?}, expected {RATES:?}"));
         }
         for sweep in points {
-            let p = &sweep.point;
-            if sweep.phase_amplifications.iter().any(|&gain| gain < 0.0) {
-                return Err(format!("{name}: negative phase amplification at {}", p.rate));
-            }
-            if largest(&sweep.phase_amplifications, name)? != sweep.envelope || sweep.phase_amplifications[0] != p.amplification {
-                return Err(format!("{name}: inconsistent phase envelope at {}", p.rate));
-            }
+            check_phase_sweep(sweep, name)?;
         }
     }
-    for p in d.seeded.iter().chain(&d.one_end).map(|sweep| &sweep.point).chain(&d.one_end_unseeded) {
+    for p in &d.one_end_unseeded {
         check_rate_point(p)?;
     }
     if d.one_end_unseeded.iter().map(|p| p.rate).ne(RATES) {
@@ -147,11 +155,20 @@ fn figure_2a_rate(figures: &[Figure2a]) -> Result<f64, String> {
     let mm_per_mu = 1000.0 * PAPER_ALPHA.powi(2) * SIMULATIONS.length;
     let mut errors = Vec::new();
     for f in figures {
+        let count = f.trace.t.len();
+        if [f.time_s.len(), f.travel_mm.len(), f.trace.mu.len()].into_iter().any(|len| len != count) {
+            return Err("figure 2a: inconsistent sample counts".into());
+        }
+        for times in [&f.trace.t, &f.time_s] {
+            if times.iter().any(|v| !v.is_finite()) || times.windows(2).any(|w| w[1] <= w[0]) {
+                return Err("figure 2a: time did not advance".into());
+            }
+        }
         let window: Vec<usize> = (0..f.trace.t.len()).filter(|&i| (-1.0..=0.0).contains(&f.trace.t[i])).collect();
-        let (&a, _) = window.first().zip(window.last()).filter(|(a, b)| a < b).ok_or("figure 2a: no constant-speed window")?;
-        for &b in &window[1..] {
+        if window.len() < 2 { return Err("figure 2a: no constant-speed window".into()); }
+        for pair in window.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
             let duration = f.time_s[b] - f.time_s[a];
-            if duration <= 0.0 { return Err("figure 2a: time did not advance".into()); }
             let clamp_mm = (f.trace.mu[a] - f.trace.mu[b]) * mm_per_mu;
             for distance_mm in [f.travel_mm[b] - f.travel_mm[a], clamp_mm] {
                 let slope_mm_s = distance_mm / duration;
@@ -176,7 +193,8 @@ fn slow_amplifies(slow: f64) -> Result<Value, String> {
 fn median(values: &[f64], id: &str) -> Result<f64, String> {
     let mut sorted = finite(values, id)?;
     sorted.sort_by(f64::total_cmp);
-    Ok(sorted[sorted.len()/2])
+    let middle = sorted.len() / 2;
+    Ok(if sorted.len().is_multiple_of(2) { sorted[middle - 1].midpoint(sorted[middle]) } else { sorted[middle] })
 }
 
 fn first_below(points: &[(f64, f64)], level: f64) -> f64 {
@@ -278,15 +296,14 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
             json!({"rate": rate, "paper": a, "one_end": o, "one_end_error": o.map(|v| v / a - 1.0), "envelope": e, "envelope_error": e.map(|v| v / a - 1.0)})
         })
         .collect();
-    let median = |key: &str| {
-        let mut v: Vec<f64> = rows.iter().filter_map(|r| r[key].as_f64()).map(f64::abs).collect();
-        v.sort_by(f64::total_cmp);
-        v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
+    let median_error = |key: &str| {
+        let errors: Vec<_> = rows.iter().filter_map(|r| r[key].as_f64()).map(f64::abs).collect();
+        median(&errors, key)
     };
     let differences = json!({
         "toy_critical_rate": {"paper": pv("toy", "critical_rate"), "ours": toy.critical_rate, "relative": toy.critical_rate / pv("toy", "critical_rate") - 1.0,
             "note": "ours integrates (S74)-(S75) and bisects on whether min f < 0; the paper's 0.0961 comes from the near-saddle-node reduction (S87)-(S92)"},
-        "figure_2c": {"rows": rows, "median_abs_error_one_end": median("one_end_error"), "median_abs_error_envelope": median("envelope_error"),
+        "figure_2c": {"rows": rows, "median_abs_error_one_end": median_error("one_end_error")?, "median_abs_error_envelope": median_error("envelope_error")?,
             "paper_first_rate_below_2": first_below(&figure, ASYMMETRIC), "ours_one_end_first_rate_below_2": first_below(&one_end, ASYMMETRIC),
             "ours_seeded_transition": d.transition, "ours_envelope_transition": d.transition_envelope},
     });
@@ -309,6 +326,10 @@ const CROSSING_TOLERANCE: f64 = 1e-4;
 
 /// The bands are justified in the README (Evidence); `passed` and every non-number must match exactly.
 fn compare(a: &Value, b: &Value, path: &str, band: Option<f64>, out: &mut Vec<String>) {
+    compare_fields(a, b, path, band, None, out);
+}
+
+fn compare_fields(a: &Value, b: &Value, path: &str, band: Option<f64>, richardson: Option<(f64, f64)>, out: &mut Vec<String>) {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => {
             let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
@@ -330,13 +351,9 @@ fn compare(a: &Value, b: &Value, path: &str, band: Option<f64>, out: &mut Vec<St
             let observed_band = x.get("tolerance").and_then(Value::as_f64).filter(|_| x.contains_key("observed")).map(|t| 1e-3 * t);
             for (k, v) in x.iter().filter(|(k, _)| y.contains_key(*k)) {
                 let path = format!("{path}.{k}");
-                if let Some(bands) = extrapolation_bands(x, y, k) {
-                    for (field, band) in [("value", None), ("order", Some(bands.0)), ("correction", Some(bands.1))] {
-                        compare(&v[field], &y[k][field], &format!("{path}.{field}"), band, out);
-                    }
-                    continue;
-                }
                 let band = match k.as_str() {
+                    "order" => richardson.map(|b| b.0),
+                    "correction" => richardson.map(|b| b.1),
                     "observed" => observed_band,
                     "tolerance" | "truncated_runs" | "runs" => Some(0.0),
                     _ => {
@@ -347,7 +364,7 @@ fn compare(a: &Value, b: &Value, path: &str, band: Option<f64>, out: &mut Vec<St
                         band
                     },
                 };
-                compare(v, &y[k], &path, band, out);
+                compare_fields(v, &y[k], &path, band, extrapolation_bands(x, y, k), out);
             }
         }
         _ if a == b => {}
@@ -461,14 +478,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn even_errors_use_the_middle_pair() {
         assert_eq!(median(&[0.4, 0.1], "band"), Ok(0.25));
         assert_eq!(median(&[0.4, 0.1, 0.3], "band"), Ok(0.3));
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn richardson_requires_all_fields_to_match() {
         let fresh = study_of([9.0, 5.0, 4.0]);
         let mut stored = fresh.clone();
@@ -560,20 +575,19 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn phase_agreement_cannot_replace_the_measured_ratio() {
         use snap_symmetry_vella_2024::study::RunPoint;
         let mut p = RunPoint { truncated: false, rate: 1.0, amplification: 12.0, amplification_from_mu_a: 12.0,
             t_snap: 1.0, mu_snap: 0.1, theta_before: 0.001, theta_during: 0.020 };
-        assert!(check_rate_point(&p).is_err());
+        let sweep = |point: RunPoint| RatePoint { phase_amplifications: [point.amplification; PHASES], envelope: point.amplification, point };
+        assert!(check_phase_sweep(&sweep(p.clone()), "seeded").is_err());
         p.amplification = p.theta_during / p.theta_before;
-        assert!(check_rate_point(&p).is_ok());
+        assert!(check_phase_sweep(&sweep(p.clone()), "one_end").is_ok());
         p.theta_before = 0.0;
         assert!(check_rate_point(&p).is_err());
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn duplicate_interior_time_is_invalid() {
         use snap_symmetry_vella_2024::dynamics::Trace;
         let f = Figure2a { truncated: false, rate_m_s: 1.0, rate: 1.0, mu_star: 0.0, paper_mu: vec![], nominal_mu: vec![], paper_axis_mm: vec![],

@@ -87,6 +87,9 @@ pub struct Convergence {
 }
 
 fn natural_frequencies(s: &Spectrum) -> Result<(f64, f64), String> {
+    if ![s.omega2_antisymmetric, s.omega2_symmetric].into_iter().all(|v| v.is_finite() && v > 0.0) {
+        return Err("nonpositive or nonfinite natural-state squared frequency".into());
+    }
     Ok((s.omega2_antisymmetric.sqrt(), s.omega2_symmetric.sqrt()))
 }
 
@@ -534,7 +537,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn both_natural_eigenvalues_must_give_real_positive_frequencies() {
         for x in [-1.0, 0.0, f64::INFINITY, f64::NAN, 1.0] {
             for (a, s) in [(1.0, x), (x, 1.0)] {

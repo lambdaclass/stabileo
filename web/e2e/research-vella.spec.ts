@@ -113,7 +113,7 @@ test('@smoke only the pending snap request can update playback or report a failu
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(PAGE);
   const app = page.locator('.snap-app');
-  await page.getByRole('button', { name: 'Try |µ̇| = 0.3' }).click();
+  await app.getByRole('button', { name: 'Recompute live' }).click();
   await reply(0);
   await expect(app).toHaveAttribute('data-source', 'live');
   await app.getByRole('button', { name: 'Recompute live' }).click();
@@ -134,30 +134,42 @@ test('@smoke only the pending snap request can update playback or report a failu
 test('@smoke the live snap worker seeks a trace-only crossing and rejects missing completion metadata', async ({ page, context }) => {
   const crossing = replay.trace.height.findIndex(height => height > 0);
   const trace = { ...replay.trace, height: replay.trace.height.map((h, i) => i === crossing ? h : Math.min(h, 0)) };
-  const frames = [replay.frames[0], ...[trace.t[crossing], trace.t.at(-1)!].map(t => ({ ...replay.frames[0], t }))];
-  frames[frames.length - 1].height = trace.height.at(-1)!;
+  const frames = [replay.frames[0], replay.frames.filter(f => f.t < replay.outcome.tSnap).at(-1)!, replay.frames.at(-1)!]
+    .map(f => ({ ...f, height: Math.min(f.height, 0), z: f.z.map((z, i) => i === replay.settings.n / 2 ? Math.min(z, 0) : z) }));
   const sample = { ...replay, frames, trace };
   await context.route('**/research-wasm/vella-2024/*/snap.js', route => route.fulfill({
     contentType: 'application/javascript',
     body: `const run = ${JSON.stringify(sample)};
-      let first = true;
+      let attempt = 0;
       export default function init() {}
       export function simulation_run(settings) {
-        run.settings = JSON.parse(settings);
-        if (first) run.outcome.truncated = true;
-        else delete run.outcome.truncated;
-        first = false;
-        return JSON.stringify(run);
+        const result = structuredClone(run);
+        result.settings = JSON.parse(settings);
+        result.outcome.truncated = true;
+        switch (attempt++) {
+          case 1: delete result.outcome.truncated; break;
+          case 2: result.frames.at(-1).mu += 1; break;
+          case 3: result.rateMS *= 1000; break;
+          case 4: result.outcome.muSnap = result.settings.start; break;
+          case 5: result.outcome.tSnap = result.outcome.tEnd; break;
+          case 6: result.outcome.thetaBefore = 0; result.outcome.amplification = null; break;
+          case 7: result.frames[0].z[result.settings.n / 2] = 1; break;
+          case 8: result.settings.rate *= 10; result.rateMS *= 10; break;
+        }
+        return JSON.stringify(result);
       }`,
   }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(PAGE);
   const app = page.locator('.snap-app');
-  await page.getByRole('button', { name: 'Try |µ̇| = 0.3' }).click();
+  await app.getByRole('button', { name: 'Recompute live' }).click();
   await expect(app).toHaveAttribute('data-source', 'live');
   await expect(app).toHaveAttribute('data-step', '1');
   await expect(app.getByRole('status')).toContainText('Integration stopped early');
-  await app.getByRole('button', { name: 'Recompute live' }).click();
-  await expect(app.getByRole('alert')).toBeVisible();
-  await expect(app.getByRole('status')).toContainText('Integration stopped early');
+  for (let invalid = 1; invalid <= 8; invalid++) {
+    await app.getByRole('button', { name: 'Recompute live' }).click();
+    await expect(app.getByRole('alert')).toBeVisible();
+    await expect(app).toHaveAttribute('data-busy', 'false');
+    await expect(app.getByRole('status')).toContainText('Integration stopped early');
+  }
 });

@@ -17,7 +17,7 @@ export const fr: Strings = {
   seedText: 'L’asymétrie a besoin d’un germe. Dans les simulations de l’article, il vient du déplacement d’un seul encastrement : son accélération excite le mode antisymétrique. Ici, par défaut, l’état initial reçoit θ₀ = {seed} rad de son plus bas mode de vibration antisymétrique et les deux encastrements s’écartent ; le protocole à un encastrement est à un clic. Avec les deux encastrements et sans germe, la lame reste symétrique à {unseeded} rad près, comme l’article l’indique pour ses simulations.',
 
   staticsHeading: 'Chemin statique et stabilité (étapes 1 et 2)',
-  staticsResults: 'Dans la limite surbaissée (α = 0,02, L/h = 2 × 10⁴), nos µ_A et µ*, extrapolés sur 24, 48 et 96 éléments, valent {muAShallow} et {muStarShallow} : à {muAShallowErr} et {muStarShallowErr} de 1/4 et du pli exact 0,247050 de l’éq. (S15). La plus basse vibration de l’état naturel en µ = 1/4 est antisymétrique, avec ω = {omega}, à {omegaErr} de √3348,04 = 57,862 de l’article. Avec l’α = π/12 de l’article, la théorie surbaissée n’est plus exacte : µ_A = {muA} et µ* = {muStar} (extrapolés ; {muAPct} et {muStarPct} sous les valeurs surbaissées). L’ordre est celui de l’article : l’instabilité antisymétrique vient d’abord, {gap} au-dessus du pli. Sur toute la branche inversée, la fréquence antisymétrique est la plus basse ; elle s’annule en µ_A, la symétrique en µ*.',
+  staticsResults: 'Dans la limite surbaissée (α = 0,02, L/h = 2 × 10⁴), nos µ_A et µ*, extrapolés sur 24, 48 et 96 éléments, valent {muAShallow} et {muStarShallow} : à {muAShallowErr} et {muStarShallowErr} de 1/4 et du pli exact 0,247050 de l’éq. (S15). La plus basse vibration de l’état naturel en µ = 1/4 est antisymétrique, avec ω = {omega}, à {omegaErr} de √3348,04 = 57,862 de l’article. Avec l’α = π/12 de l’article, la théorie surbaissée n’est plus exacte : µ_A = {muA} et µ* = {muStar} (extrapolés ; {muAPct} et {muStarPct} sous les valeurs surbaissées). L’ordre est celui de l’article : l’instabilité antisymétrique vient d’abord, {gap} au-dessus du pli. Sur toute la branche inversée, la valeur propre antisymétrique ω² est la plus basse. Elle passe par zéro en µ_A et devient négative, signe de croissance exponentielle. La valeur propre symétrique atteint zéro en µ*.',
   showStability: 'Afficher le diagramme de stabilité',
   showMode: 'Afficher le mode critique',
 
@@ -162,6 +162,7 @@ export const fr: Strings = {
   backToPaper: 'Revenir au réglage de la relecture',
   run: 'Recalculer en direct', stop: 'Arrêter', restart: 'Recommencer',
   computing: 'Calcul avec Stabileo… (statique, puis dynamique)',
+  truncatedSweep: 'Le balayage des phases s’est arrêté prématurément',
   truncated: 'L’intégration s’est arrêtée prématurément. La lecture s’arrête à la dernière image calculée.',
   error: 'Le calcul n’a pas pu se charger ou aboutir. Le résultat précédent reste affiché.',
   stale: 'Les réglages ont changé. « Calculé avec » indique ci-dessus les réglages du résultat affiché.',

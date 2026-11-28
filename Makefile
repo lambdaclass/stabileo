@@ -1020,7 +1020,7 @@ test.research.vella: validate.research.vella
 	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
 
 evidence.research.vella:
-	python3 -B $(VELLA_DIR)/manifest.py
+	python3 -B $(VELLA_DIR)/manifest.py --inputs
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin replay -- $(VELLA_DIR)/reference-results/replay.json
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate -- --write
 	python3 -B $(VELLA_DIR)/manifest.py --outputs

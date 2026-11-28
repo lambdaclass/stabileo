@@ -16,7 +16,7 @@ self.onmessage = async (event: MessageEvent<SnapRequest>) => {
       await module.default({ module_or_path: `${bundle}snap_bg.wasm` });
       wasm = module;
     }
-    const result = decodeRun(JSON.parse(wasm!.simulation_run(JSON.stringify(settings))));
+    const result = decodeRun(JSON.parse(wasm!.simulation_run(JSON.stringify(settings))), settings);
     self.postMessage({ requestId, result } satisfies SnapReply);
   } catch {
     self.postMessage({ requestId, error: true } satisfies SnapReply);

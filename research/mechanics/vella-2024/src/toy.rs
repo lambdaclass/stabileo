@@ -138,7 +138,7 @@ impl Toy {
         let h = 1e-3;
         let mut tau = 0.0;
         let mut least = f64::INFINITY;
-        let mut peak: f64 = psi_a0.abs();
+        let mut peak: f64 = y[2].abs();
         let mut after = f64::INFINITY;
         while tau < after {
             let k1 = rhs(tau, &y);

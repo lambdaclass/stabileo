@@ -17,7 +17,7 @@ export const hu: Strings = {
   seedText: 'Az aszimmetriához csíra kell. A cikk szimulációiban ez abból ered, hogy csak az egyik befogást mozgatják: annak gyorsulása gerjeszti az antiszimmetrikus alakot. Itt alapértelmezésben a kezdőállapot θ₀ = {seed} rad-ot kap a legalacsonyabb antiszimmetrikus rezgésalakjából, és mindkét befogás távolodik; az egybefogásos protokoll egy kattintásnyira van. Mindkét befogással és csíra nélkül a szalag {unseeded} rad pontossággal szimmetrikus marad, ahogy a cikk a saját szimulációiról közli.',
 
   staticsHeading: 'Statikus pálya és stabilitás (1. és 2. lépés)',
-  staticsResults: 'Lapos határesetben (α = 0,02, L/h = 2 × 10⁴) a 24, 48 és 96 elemre extrapolált µ_A és µ* értékeink {muAShallow} és {muStarShallow}: {muAShallowErr} és {muStarShallowErr} eltérés 1/4-től, illetve az (S15) egyenlet pontos 0,247050 visszafordulási pontjától. A természetes állapot legalacsonyabb rezgése µ = 1/4-nél antiszimmetrikus, ω = {omega}, {omegaErr} eltéréssel a cikk √3348,04 = 57,862 értékétől. A cikk α = π/12 szögénél a lapos elmélet már nem egzakt: µ_A = {muA} és µ* = {muStar} (extrapolálva; {muAPct}, illetve {muStarPct} a lapos értékek alatt). A sorrend a cikké: az antiszimmetrikus instabilitás jön előbb, {gap}-dal a visszafordulási pont fölött. A teljes kifordított ágon az antiszimmetrikus frekvencia a legalacsonyabb; µ_A-nál lesz nulla, a szimmetrikus µ*-nál.',
+  staticsResults: 'Lapos határesetben (α = 0,02, L/h = 2 × 10⁴) a 24, 48 és 96 elemre extrapolált µ_A és µ* értékeink {muAShallow} és {muStarShallow}: {muAShallowErr} és {muStarShallowErr} eltérés 1/4-től, illetve az (S15) egyenlet pontos 0,247050 visszafordulási pontjától. A természetes állapot legalacsonyabb rezgése µ = 1/4-nél antiszimmetrikus, ω = {omega}, {omegaErr} eltéréssel a cikk √3348,04 = 57,862 értékétől. A cikk α = π/12 szögénél a lapos elmélet már nem egzakt: µ_A = {muA} és µ* = {muStar} (extrapolálva; {muAPct}, illetve {muStarPct} a lapos értékek alatt). A sorrend a cikké: az antiszimmetrikus instabilitás jön előbb, {gap}-dal a visszafordulási pont fölött. A teljes kifordított ágon az antiszimmetrikus ω² sajátérték a legkisebb. A µ_A pontban áthalad a nullán és negatívvá válik, ami exponenciális növekedést jelez. A szimmetrikus sajátérték a µ* pontban éri el a nullát.',
   showStability: 'A stabilitási diagram megjelenítése',
   showMode: 'A kritikus alak megjelenítése',
 
@@ -162,6 +162,7 @@ export const hu: Strings = {
   backToPaper: 'Vissza a visszajátszás beállításához',
   run: 'Újraszámolás élőben', stop: 'Leállítás', restart: 'Újraindítás',
   computing: 'Számítás a Stabileóval… (statika, majd dinamika)',
+  truncatedSweep: 'A fázisvizsgálat idő előtt véget ért',
   truncated: 'Az integrálás idő előtt leállt. A lejátszás az utolsó kiszámított képkockánál ér véget.',
   error: 'A számítás nem töltődött be vagy nem fejeződött be. Az előző eredmény megmarad.',
   stale: 'A beállítások megváltoztak. A megjelenített eredmény beállításai fent, a „Számítva ezzel” sorban láthatók.',

@@ -35,9 +35,9 @@ fn a_run_that_exhausts_the_toy_horizon_returns_no_measurement() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn a_velocity_seed_can_have_gain_below_one() {
     let t = Toy::paper();
-    assert!([0.3, 1.0, 3.0, 10.0, 100.0].iter().any(|&rate|
-        t.run(rate, 0.01, std::f64::consts::FRAC_PI_2).is_some_and(|(_, gain)| gain < 1.0)));
+    let (_, velocity_seed) = t.run(1.0, 0.01, std::f64::consts::FRAC_PI_2).unwrap();
+    assert!(velocity_seed > 0.0 && velocity_seed < 1.0);
+    assert_eq!(t.run(1.0, 0.01, 0.0).unwrap().1, 1.0);
 }

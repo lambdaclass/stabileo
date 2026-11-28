@@ -123,18 +123,19 @@
     if (!worker) worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
     const active = worker;
     const requestId = ++latestRequestId;
+    const requested = $state.snapshot(settings);
     active.onmessage = (event: MessageEvent<SnapReply>) => {
       if (!busy || worker !== active || event.data.requestId !== latestRequestId) return;
       busy = false;
       try {
         if ('error' in event.data) throw new Error();
-        run = decodeRun(event.data.result);
+        run = decodeRun(event.data.result, requested);
         source = 'live';
         showFromStart();
       } catch { failed = true; }
     };
     active.onerror = () => { if (worker === active) { failed = true; cancel(); } };
-    active.postMessage({ requestId, settings: $state.snapshot(settings) } satisfies SnapRequest);
+    active.postMessage({ requestId, settings: requested } satisfies SnapRequest);
   }
   function restart() { playback.seek(0); playback.play(); }
   function backToPaper() {

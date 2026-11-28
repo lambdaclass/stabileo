@@ -40,10 +40,18 @@ test('publication binds the replay to the requested rate', () => {
 
 test('a jump ending between the two origins requires the measured µ_A peak', () => {
   const copy = structuredClone(replay);
-  const i = copy.trace.mu.findIndex(mu => mu < copy.critical.muA);
-  assert.ok(copy.trace.t[i] < 0);
-  Object.assign(copy.outcome, { tSnap: copy.trace.t[i], tEnd: copy.trace.t[i] / 2,
+  const end = copy.frames.find(f => f.mu < copy.critical.muA && f.t < 0);
+  assert.ok(end);
+  Object.assign(copy.outcome, { tSnap: end.t, tEnd: end.t,
     thetaDuring: null, amplification: null, thetaDuringMuA: null, amplificationFromMuA: null });
+  assert.ok(compare(copy, copy).includes('outcome.thetaDuringMuA'));
+  copy.frames = [end];
+  copy.trace = Object.fromEntries(Object.keys(copy.trace).map(key => [key, [end[key] ?? 0]]));
+  for (const mu of [copy.critical.muA, copy.critical.muA + Number.EPSILON]) {
+    end.mu = copy.trace.mu[0] = mu;
+    assert.deepEqual(compare(copy, copy), []);
+  }
+  end.mu = copy.trace.mu[0] = copy.critical.muA - Number.EPSILON;
   assert.ok(compare(copy, copy).includes('outcome.thetaDuringMuA'));
 });
 

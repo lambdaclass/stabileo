@@ -3,7 +3,7 @@
   import type { Strings } from './strings-en';
 
   type Row = { id: string; reference?: number; computed?: number; relative?: boolean; observed: number; tolerance: number; passed: boolean; source: string };
-  type Sensitivity = { parameter: string; value: number; rate: number; amplification: number; envelope: number };
+  type Sensitivity = { parameter: string; value: number; rate: number; amplification: number; envelope: number; truncated: boolean };
   let { s, rows = [], sensitivity = [] }: { s: Strings; rows?: Row[]; sensitivity?: Sensitivity[] } = $props();
 
   const show = (v: number) => (Math.abs(v) >= 1 ? num(v, { sig: 6 }) : num(v, { sig: 4 }));
@@ -35,7 +35,7 @@
         {#each parameters as p}
           {#each sensitivity.filter(x => x.parameter === p && x.rate === rates[0]) as row}
             <tr><th scope="row">{s.settingNames[p] ?? p}</th><td>{num(row.value, { sig: 3 })}</td>
-              {#each rates as r}{@const x = sensitivity.find(x => x.parameter === p && x.rate === r && x.value === row.value)}<td>{num(x?.amplification ?? NaN, { sig: 3 })}</td><td>{num(x?.envelope ?? NaN, { sig: 3 })}</td>{/each}</tr>
+              {#each rates as r}{@const x = sensitivity.find(x => x.parameter === p && x.rate === r && x.value === row.value)}<td>{num(x?.amplification ?? NaN, { sig: 3 })}</td><td>{num(x?.envelope ?? NaN, { sig: 3 })}{#if x?.truncated} · {s.truncatedSweep}{/if}</td>{/each}</tr>
           {/each}
         {/each}
       </tbody>

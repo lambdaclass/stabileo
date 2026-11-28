@@ -14,10 +14,10 @@ export const tr: Strings = {
   model: 'Kontrol parametresi µ = ΔL/(α²L), makalenin Denk. (1)’idir. Basık sınırda ters durum µ_A = 1/4’te antisimetrik bir moda karşı kararlılığını yitirir ve µ* ≈ 0,247’de bir dönüm noktası (eyer-düğüm) vardır; iki sayı da Ek §II’deki uzamaz kirişten gelir. Basık kemer teorisi analitik referans değerlerini verir. Bağımsız sonlu eleman simülasyonunda şerit, Stabileo üretim çözücüsünün {n} adet ko-rotasyonel çerçeve elemanıdır; büyük dönmeler için geometrik olarak tamdır ve makalenin simüle ettiği şeridi kullanır (L = 108 mm, h = 0,0508 mm, dolayısıyla EA·L²/EI = 12(L/h)² = 5,4 × 10⁷). Uzunluklar L, kuvvetler EI/L², zaman t* = L²√(ρA/EI) birimindedir; |µ̇| bırakma hızı, T_osc = {period} t* başına µ’deki azalmadır.',
   staticsMethod: 'Statik. Doğal durum, ankastre uçları ±α’ya döndürüp birbirine yaklaştırarak elde edilir. Üretim çözücüsünün yay uzunluğu yöntemiyle izlenen aşağı doğru bir orta yük, onu limit noktasından geçirerek ters duruma taşır. Ardından uç kısalması üzerinde yay uzunluğu, ters dalı µ_A’dan ve dönüm noktasından geçerek izler. Her denge, orta yükseklik kontrol değişkeni olarak simetrik alt uzayda 10⁻⁶ EI/L²’ye yeniden yakınsatılır. µ_A, antisimetrik hareketlerle sınırlı teğet rijitliğin pozitif tanımlı olmaktan çıktığı yer; µ*, dal boyunca en küçük kısalmadır.',
   dynamicsMethod: 'Dinamik. Çözücünün zaman integrasyonu doğrusaldır; bu nedenle bu deney kendi doğrusal olmayan integrasyonunu getirir: üretim elemanının iç kuvveti ve teğeti üzerinde Newton iterasyonlu HHT-α (α = −0,1), doğrusal enterpole edilen eksen için tutarlı kütle (makalenin kiriş denklemindeki gibi dönme ataleti yok), bant çözümleri ve Newton başarısız olduğunda adımın yarıya bölünmesi. Yavaş modlardaki sayısal sönümü ihmal edilebilir düzeydedir (periyot başına 100 adımda genliğin adım başına yaklaşık 1,6 × 10⁻⁷’sini kaybeder; bu, yaklaşık 2,5 × 10⁻⁶’lık eşdeğer sönüm oranına karşılık gelir), şeridin çok hızlı eksenel titreşimlerini ise giderir. Ankastre uçlar µ₀ = {start}’daki ters durumdan başlar ve makaledeki motor gibi 0,01 s’de sabit bir hıza ivmelenir. Adımlar, uçların ivmelenmeye başladığı ya da ivmelenmeyi bıraktığı anda tam olarak biter; yarıya bölünmüş bir adımınkiler de dahil, kabul edilen her alt adım sıçramanın ve en büyük açıların belirlenmesinde hesaba katılır.',
-  seedText: 'Asimetri bir tohuma ihtiyaç duyar. Makalenin simülasyonlarında tohum yalnızca bir ankastre ucun hareketinden gelir: ivmesi antisimetrik modu uyarır. Burada varsayılan olarak başlangıç durumuna en düşük antisimetrik titreşim modundan θ₀ = {seed} rad eklenir ve iki uç birlikte ayrılır; tek uç protokolü bir tık uzaktadır. İki uç ve tohum olmadan şerit, makalenin simülasyonları için bildirdiği gibi {unseeded} rad’a kadar simetrik kalır.',
+  seedText: 'Asimetri bir tohuma ihtiyaç duyar. Makalenin simülasyonlarında tohum yalnızca bir ankastre ucun hareketinden gelir: ivmesi antisimetrik modu uyarır. Burada varsayılan olarak başlangıç durumuna en düşük antisimetrik titreşim modundan θ₀ = {seed} rad eklenir ve iki uç birlikte ayrılır; tek uç protokolü bir tık uzaktadır. Her iki uç birlikte hareket ettirildiğinde ve başlangıç tohumu verilmediğinde şerit, makalenin simülasyonları için bildirdiği gibi {unseeded} rad’a kadar simetrik kalır.',
 
   staticsHeading: 'Statik yol ve kararlılık (1. ve 2. adımlar)',
-  staticsResults: 'Basık sınırda (α = 0,02, L/h = 2 × 10⁴) 24, 48 ve 96 elemanla ekstrapole edilen µ_A ve µ* değerlerimiz {muAShallow} ve {muStarShallow}’dir: 1/4’ten ve Denk. (S15)’in tam dönüm noktası 0,247050’den {muAShallowErr} ve {muStarShallowErr} uzakta. µ = 1/4’te doğal durumun en düşük titreşimi antisimetriktir; ω = {omega}, makalenin √3348,04 = 57,862 değerinden {omegaErr} uzakta. Makaledeki α = π/12’de basık teori artık tam değildir: µ_A = {muA} ve µ* = {muStar} (ekstrapole; basık değerlerin {muAPct} ve {muStarPct} altında). Sıra makaledekiyle aynıdır: antisimetrik kararsızlık önce gelir, dönüm noktasının {gap} üstünde. Ters dalın tamamında antisimetrik frekans en düşük olandır; µ_A’da sıfıra iner, simetrik olan ise µ*’da.',
+  staticsResults: 'Basık sınırda (α = 0,02, L/h = 2 × 10⁴) 24, 48 ve 96 elemanla ekstrapole edilen µ_A ve µ* değerlerimiz {muAShallow} ve {muStarShallow}’dir: 1/4’ten ve Denk. (S15)’in tam dönüm noktası 0,247050’den {muAShallowErr} ve {muStarShallowErr} uzakta. µ = 1/4’te doğal durumun en düşük titreşimi antisimetriktir; ω = {omega}, makalenin √3348,04 = 57,862 değerinden {omegaErr} uzakta. Makaledeki α = π/12’de basık teori artık tam değildir: µ_A = {muA} ve µ* = {muStar} (ekstrapole; basık değerlerin {muAPct} ve {muStarPct} altında). Sıra makaledekiyle aynıdır: antisimetrik kararsızlık önce gelir, dönüm noktasının {gap} üstünde. Ters dalın tamamında antisimetrik özdeğer ω² en küçüktür. µ_A’da sıfırı geçip negatif olur ve pertürbasyon üstel olarak büyür. Simetrik özdeğer µ*’da sıfıra ulaşır.',
   showStability: 'Kararlılık diyagramını göster',
   showMode: 'Kritik modu göster',
 
@@ -34,7 +34,7 @@ export const tr: Strings = {
   rows: {
     'order-mu-a': 'µ_A ağ yakınsama mertebesi, |p − 2|',
     'order-mu-star': 'µ* ağ yakınsama mertebesi, |p − 2|',
-    'order-shallow-omega': 'Sığ kemerin doğal frekansı, |p − 2|',
+    'order-shallow-omega': 'Sığ kemerin doğal frekansı için yakınsama mertebesi hatası, |p − 2|',
     'asymmetric-first': 'Kararsızlık sırası, µ*/µ_A',
     'symmetric-protocol': 'Başlangıç kusuru olmadan simetrik bırakma, en büyük |θ| (rad)',
     'slow-amplifies': 'Başlangıç kusuruyla yavaş bırakma, 1/min(A)',
@@ -90,7 +90,7 @@ export const tr: Strings = {
   envelopeColumn: 'faz üzerinden en büyük',
   sensitivityTable: { setting: 'Ayar', value: 'Değer' },
   settingNames: { dt: 'Zaman adımı Δt/T_osc', hht: 'HHT α', imperfection: 'Tohum θ₀ (rad)', n: 'Eleman sayısı', start: 'Başlangıç µ₀' },
-  sensitivityText: 'Δt’yi 0,005 T_osc’nin altında yarıya indirmek A’yı {dt} değiştirir; −0,05 ile −0,3 arasındaki HHT α’sı daha az değiştirir. Sabit fazdaki A ağla birlikte değişir (|µ̇| = 0,03’te 48’den 96 elemana {meshPhase}), çünkü sıçramadaki salınım fazı µ_A, µ* ve frekanslarla birlikte kayar; faz üzerinden en büyük A {meshEnvelope} değişir. A tohumun büyüklüğüne neredeyse bağlı değildir (Denk. 2 onu böler; makalenin Şek. 2b’sindeki ek grafik de bunu gösterir), ama başlangıç µ₀ aynı faz üzerinden onu değiştirir.',
+  sensitivityText: 'Δt’yi 0,005 T_osc’den 0,0025 T_osc’ye indirmek A’yı {dt} değiştirir; −0,05 ile −0,3 arasındaki HHT α’sı daha az değiştirir. Sabit fazdaki A ağla birlikte değişir (|µ̇| = 0,03’te 48’den 96 elemana {meshPhase}), çünkü sıçramadaki salınım fazı µ_A, µ* ve frekanslarla birlikte kayar; faz üzerinden en büyük A {meshEnvelope} değişir. A tohumun büyüklüğüne neredeyse bağlı değildir (Denk. 2 onu böler; makalenin Şek. 2b’sindeki ek grafik de bunu gösterir), ama başlangıç µ₀ aynı faz üzerinden onu değiştirir.',
 
   reproducesHeading: 'Bu neyi yeniden üretiyor, neyi üretmiyor',
   reproduces: [
@@ -162,6 +162,7 @@ export const tr: Strings = {
   backToPaper: 'Tekrar oynatımın ayarına dön',
   run: 'Canlı yeniden hesapla', stop: 'Durdur', restart: 'Yeniden başlat',
   computing: 'Stabileo ile hesaplanıyor… (önce statik, sonra dinamik)',
+  truncatedSweep: 'Faz taraması erken durdu',
   truncated: 'İntegrasyon erken durdu. Oynatma, hesaplanan son karede sona erer.',
   error: 'Çözücü yüklenemedi veya tamamlanamadı. Önceki sonuç duruyor.',
   stale: 'Ayarlar değişti. Gösterilen sonucun ayarları yukarıdaki “Hesaplama ayarları” satırında yer alır.',

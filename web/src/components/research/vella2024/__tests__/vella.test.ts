@@ -32,13 +32,18 @@ it('replays a seeded run that snaps asymmetrically with the start branch’s cri
 });
 
 const JUMP = ['tSnap', 'muSnap', 'tEnd', 'thetaDuring', 'thetaDuringMuA', 'amplification', 'amplificationFromMuA'] as const;
-const noSnap = () => ({
-  ...replay,
-  frames: replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0),
-    z: f.z.map((z, i) => i === replay.settings.n / 2 ? Math.min(z, 0) : z) })),
-  trace: { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) },
-  outcome: { ...replay.outcome, snapped: false, ...Object.fromEntries(JUMP.map(k => [k, null])) },
-});
+const noSnap = () => {
+  const times = new Set(replay.trace.t);
+  const last = replay.frames.filter(f => f.t < replay.outcome.tSnap && times.has(f.t)).at(-1)!;
+  const end = replay.trace.t.indexOf(last.t) + 1;
+  return {
+    ...replay,
+    frames: replay.frames.filter(f => f.t <= last.t),
+    trace: { t: replay.trace.t.slice(0, end), mu: replay.trace.mu.slice(0, end), height: replay.trace.height.slice(0, end),
+      thetaMin: replay.trace.thetaMin.slice(0, end), thetaMax: replay.trace.thetaMax.slice(0, end) },
+    outcome: { ...replay.outcome, snapped: false, ...Object.fromEntries(JUMP.map(k => [k, null])) },
+  };
+};
 
 it('decodes a run without a snap as an explicit no-snap outcome, with no snap frame', () => {
   const run = decodeRun(noSnap());
@@ -108,7 +113,7 @@ it('keeps the evidence consistent with what the page states', () => {
       expect(['fig2c-amplitude', 'fig2c-amplitude-one-end']).toContain(c.id);
       const rows = validation.differences.figure_2c.rows.filter(r => r.rate >= 0.04 && r.rate <= 0.1);
       const errors = rows.map(r => Math.abs(c.id === 'fig2c-amplitude' ? r.envelope_error : r.one_end_error)).sort((a, b) => a - b);
-      expect(c.observed).toBeCloseTo(errors[Math.floor(errors.length / 2)], 12);
+      expect(c.observed).toBeCloseTo((errors[Math.floor((errors.length - 1) / 2)] + errors[Math.floor(errors.length / 2)]) / 2, 12);
       continue;
     }
     const observed = c.relative ? Math.abs(c.computed / c.reference - 1) : Math.abs(c.computed - c.reference);
@@ -166,7 +171,7 @@ it('rejects contradicted outcomes and invalid jump magnitudes or intervals', () 
   expect(() => decodeRun({ ...replay, outcome: zero })).toThrow('Invalid outcome');
   const quiet = structuredClone(replay);
   for (const f of quiet.frames) if (f.t < 0) f.theta = 0;
-  quiet.trace.t.forEach((t, i) => {
+  quiet.trace.t.forEach((_, i) => {
     if (i === 0 || quiet.trace.t[i - 1] < 0) quiet.trace.thetaMin[i] = quiet.trace.thetaMax[i] = 0;
   });
   expect(decodeRun({ ...quiet, outcome: { ...zero, thetaBeforeMuA: 0, amplificationFromMuA: null } }).outcome.amplification).toBeNull();
@@ -266,7 +271,9 @@ it('records paper shortening and the physical clamp through startup, coasting an
 it('rejects a positive observed midpoint in a no-snap result', () => {
   const quiet = noSnap();
   expect(decodeRun(quiet).outcome.snapped).toBe(false);
-  expect(() => decodeRun({ ...quiet, frames: quiet.frames.map((f, i) => ({ ...f, z: replay.frames[i].z })) })).toThrow();
+  const clipped = { ...replay, outcome: quiet.outcome, frames: replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0) })),
+    trace: { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) } };
+  expect(() => decodeRun(clipped)).toThrow('Invalid frames');
   for (const source of ['frame', 'trace']) {
     const trial = structuredClone(quiet);
     if (source === 'frame') trial.frames[2].height = trial.frames[2].z[trial.settings.n / 2] = 1;
@@ -322,7 +329,7 @@ it('selects the solver crossing even between observations', () => {
     expect(tSnap).toBeLessThan(right.t);
     expect(snapFrame({ frames: run.frames, outcome: { ...run.outcome, tSnap } })).toBe(expected);
   }
-  for (const time of [frames[0].t - 1, frames.at(-1)!.t + 1])
+  for (const time of [run.frames[0].t - 1, run.frames.at(-1)!.t + 1])
     expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tSnap: time, tEnd: time } })).toThrow();
 });
 
@@ -349,7 +356,13 @@ it('starts each forbidden no-snap field test from a valid result', () => {
 
 it('bounds the crossing by observed midpoint heights and prescribed shortening', () => {
   const first = Math.min(replay.frames.find(f => f.height > 0)!.t, replay.trace.t[replay.trace.height.findIndex(h => h > 0)]);
-  for (const change of [{ tSnap: (first + replay.outcome.tEnd) / 2 }, { muSnap: replay.settings.start }, { muSnap: -1 }]) {
+  const samples = [...replay.frames, ...replay.trace.t.map((t, i) => ({ t, mu: replay.trace.mu[i] }))];
+  const upper = Math.min(...samples.filter(p => p.t <= replay.outcome.tSnap).map(p => p.mu));
+  const lower = Math.max(...samples.filter(p => p.t >= replay.outcome.tSnap).map(p => p.mu));
+  for (const muSnap of [lower, upper]) {
+    expect(decodeRun({ ...replay, outcome: { ...replay.outcome, muSnap } }).outcome.muSnap).toBe(muSnap);
+  }
+  for (const change of [{ tSnap: (first + replay.outcome.tEnd) / 2 }, { muSnap: upper + Number.EPSILON }, { muSnap: lower - Number.EPSILON }]) {
     expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, ...change } })).toThrow();
   }
 });
@@ -382,4 +395,19 @@ it.each(Object.entries(translations))('%s names the signed inverted-branch eigen
 it('describes both moving clamps and the measured refinement interval in Turkish', () => {
   expect.soft(translations.tr.seedText).toContain('Her iki uç birlikte hareket ettirildiğinde ve başlangıç tohumu verilmediğinde');
   expect(translations.tr.sensitivityText).toMatch(/0,005.*0,0025/);
+});
+
+it('each measured angle bounds every observation in its own window', () => {
+  for (const [before, during, gain] of [
+    ['thetaBefore', 'thetaDuring', 'amplification'],
+    ['thetaBeforeMuA', 'thetaDuringMuA', 'amplificationFromMuA'],
+  ] as const) {
+    expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, [before]: 0, [gain]: null } })).toThrow('Invalid outcome');
+    expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, [during]: 0, [gain]: 0 } })).toThrow('Invalid outcome');
+  }
+});
+
+it('accepts worker replay only for the submitted settings', () => {
+  expect(decodeRun(replay, replay.settings).settings).toEqual(replay.settings);
+  expect(() => decodeRun(replay, { ...replay.settings, rate: 10 * replay.settings.rate })).toThrow('Unexpected snap-through settings');
 });

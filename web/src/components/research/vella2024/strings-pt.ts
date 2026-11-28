@@ -17,7 +17,7 @@ export const pt: Strings = {
   seedText: 'A assimetria precisa de uma semente. Nas simulações do artigo ela vem de mover um só engaste: sua aceleração excita o modo antissimétrico. Aqui, por padrão, o estado inicial recebe θ₀ = {seed} rad do seu modo de vibração antissimétrico mais baixo e os dois engastes se separam; o protocolo de um engaste está a um clique. Com os dois engastes e sem semente, a lâmina continua simétrica até {unseeded} rad, como o artigo relata para suas simulações.',
 
   staticsHeading: 'Caminho estático e estabilidade (passos 1 e 2)',
-  staticsResults: 'No limite abatido (α = 0,02, L/h = 2 × 10⁴) nossos µ_A e µ*, extrapolados com 24, 48 e 96 elementos, são {muAShallow} e {muStarShallow}: a {muAShallowErr} e {muStarShallowErr} de 1/4 e da dobra exata 0,247050 da Eq. (S15). A vibração mais baixa do estado natural em µ = 1/4 é antissimétrica, com ω = {omega}, a {omegaErr} de √3348,04 = 57,862 do artigo. Com o α = π/12 do artigo a teoria abatida já não é exata: µ_A = {muA} e µ* = {muStar} (extrapolados; {muAPct} e {muStarPct} abaixo dos valores abatidos). A ordem é a do artigo: a instabilidade antissimétrica vem primeiro, {gap} acima da dobra. Em todo o ramo invertido a frequência antissimétrica é a mais baixa; ela se anula em µ_A, e a simétrica em µ*.',
+  staticsResults: 'No limite abatido (α = 0,02, L/h = 2 × 10⁴) nossos µ_A e µ*, extrapolados com 24, 48 e 96 elementos, são {muAShallow} e {muStarShallow}: a {muAShallowErr} e {muStarShallowErr} de 1/4 e da dobra exata 0,247050 da Eq. (S15). A vibração mais baixa do estado natural em µ = 1/4 é antissimétrica, com ω = {omega}, a {omegaErr} de √3348,04 = 57,862 do artigo. Com o α = π/12 do artigo a teoria abatida já não é exata: µ_A = {muA} e µ* = {muStar} (extrapolados; {muAPct} e {muStarPct} abaixo dos valores abatidos). A ordem é a do artigo: a instabilidade antissimétrica vem primeiro, {gap} acima da dobra. Em todo o ramo invertido, o autovalor antissimétrico ω² é o menor. Ele cruza o zero em µ_A e se torna negativo, indicando crescimento exponencial. O autovalor simétrico chega a zero em µ*.',
   showStability: 'Mostrar o diagrama de estabilidade',
   showMode: 'Mostrar o modo crítico',
 
@@ -162,6 +162,7 @@ export const pt: Strings = {
   backToPaper: 'Voltar ao ajuste da reprodução',
   run: 'Recalcular ao vivo', stop: 'Parar', restart: 'Reiniciar',
   computing: 'Calculando com o Stabileo… (estática e depois dinâmica)',
+  truncatedSweep: 'A varredura de fases terminou antes do previsto',
   truncated: 'A integração terminou antes do previsto. A reprodução termina no último quadro calculado.',
   error: 'O cálculo não pôde ser carregado ou concluído. O resultado anterior continua disponível.',
   stale: 'Os ajustes mudaram. Os ajustes do resultado exibido aparecem acima em “Calculado com”.',
