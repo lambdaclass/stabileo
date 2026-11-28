@@ -106,3 +106,56 @@ for (const mode of ['production', 'development']) {
     });
   });
 }
+
+const plateInventory = `
+import { mount } from 'svelte';
+import Browser from '/src/components/pro/plates/PlateBrowser.svelte';
+import Panel from '/src/components/pro/plates/PlatePanel.svelte';
+import { modelStore, uiStore } from '/src/lib/store/index.ts';
+import { createPlate, deletePlate } from '/src/lib/store/physical-plates.ts';
+modelStore.clear();
+uiStore.analysisMode = 'pro';
+uiStore.unitSystem = 'SI';
+const make = z => {
+  const outline = [[0,0],[2,0],[2,2],[0,2]].map(([x,y]) => modelStore.addNode(x,y,z));
+  const { id } = createPlate({ outline, materialId: 1, thickness: 0.2 });
+  return { id, outline };
+};
+const low = make(0), high = make(3);
+uiStore.selectPlates([high.id]);
+const load = modelStore.addGroup('Level pressure', 'floorLoad', {}, { data: { target: { by: 'level', z: 3 }, caseId: 1, q: 1.5, distribution: 'slab' } });
+globalThis.inventory = { low: low.id, high: high.id, load, removeHigh: () => deletePlate(high.id), breakLow: () => modelStore.nodes.delete(low.outline[1]) };
+mount(Browser, { target: document.body });
+mount(Panel, { target: document.body });
+`;
+
+test.skip('known wrong result: #2670 level loads, missing outlines and removed levels in the plate inventory', async t => {
+  await withComponent('test', plateInventory, async (page, url) => {
+    await page.goto(url);
+    await page.waitForFunction(() => !!globalThis.inventory);
+    const ids = await page.evaluate(() => ({ low: inventory.low, high: inventory.high, load: inventory.load }));
+    const row = id => page.getByTestId('plate-row-' + id);
+    await t.test('the only load is counted and expanded on its slab', async () => {
+      const summary = page.getByTestId('plate-loads-toggle');
+      assert.match(await summary.textContent(), /\(1\)/);
+      assert.equal(await summary.evaluate(el => el.parentElement.open), true);
+      assert.ok(await page.getByTestId('plate-level-load-' + ids.load).isVisible());
+    });
+    await t.test('removing the filtered level restores the remaining plate', async () => {
+      const level = page.getByTestId('plate-filter-level');
+      await level.selectOption('z:3');
+      assert.equal(await row(ids.low).count(), 0);
+      assert.equal(await row(ids.high).count(), 1);
+      await page.evaluate(() => inventory.removeHigh());
+      assert.equal(await level.count(), 0);
+      assert.equal(await row(ids.low).count(), 1);
+    });
+    await t.test('an unresolved outline has no measured zero area', async () => {
+      await page.goto(url);
+      const area = row(ids.low).locator('.pb-num').first();
+      assert.match(await area.textContent(), /4/);
+      await page.evaluate(() => inventory.breakLow());
+      assert.equal((await area.textContent()).trim(), '—');
+    });
+  });
+});
