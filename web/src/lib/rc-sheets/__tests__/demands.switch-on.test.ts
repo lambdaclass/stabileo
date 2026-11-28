@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AnalysisResults3D } from '../../engine/types-3d';
-import { wallDemands, wideBeamShear } from '../demands';
+import { columnDemands, wallDemands, wideBeamShear } from '../demands';
 
 describe('a slab on posts in one-way shear', () => {
   it('averages the shear across a cut by the width each element covers, not by how many there are', () => {
@@ -78,4 +78,18 @@ describe('wall sheet cut at the base', () => {
       expect(wall?.baseElements).toBe(1);
     }
   });
+});
+
+it.skip('known wrong result: #2670 the seismic axial range includes a loaded middle column segment', () => {
+  const nodes = new Map([0, 1, 2, 3].map(id => [id, { id, x: 0, y: 0, z: id }]));
+  const elements = new Map([1, 2, 3].map(id => [id, { id, nodeI: id - 1, nodeJ: id, sectionId: 1 }]));
+  const elementForces = [30, 100, 50].map((p, i) => ({
+    elementId: i + 1, length: 1, nStart: -p, nEnd: -p,
+    vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, mxStart: 0, mxEnd: 0,
+    myStart: 0, myEnd: 0, mzStart: 0, mzEnd: 0,
+  }));
+  const [row] = columnDemands({ nodes, elements, sections: new Map([[1, { id: 1, b: 0.5, h: 0.5 }]]),
+    supportNodes: new Set([0]), shells: { nodes }, groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1, 2, 3], quads: [], plates: [] }],
+    sets: [{ name: 'E1', result: { elementForces } as AnalysisResults3D }] });
+  expect(row?.cases[0]).toMatchObject({ puMin: 30, pu: 50, axialRange: { min: 30, max: 100 } });
 });
