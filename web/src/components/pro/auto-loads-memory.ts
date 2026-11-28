@@ -22,7 +22,8 @@ import { defaultSnowConfig, type SnowConfig } from '../../lib/engine/loads/snow-
 import { loadCodeFor } from '../../lib/codes/families';
 import type { ProjectRegulations, RegulationRole } from '../../lib/codes/roles';
 import { PARTITION_LIVE_MINIMUM_KNM2, type ElementKind } from '../../lib/codes/cirsoc101/live-loads';
-import { deadComponentLoad, findDeadEntry } from '../../lib/codes/cirsoc101/dead-loads';
+import { deadComponent } from './dead-row';
+import { LEGACY_PARTITION_DEAD_ROW } from '../../lib/codes/cirsoc101/dead-loads';
 import type { ImposedLoadCode } from '../../lib/codes/families/load-codes';
 import type { Enclosure, Exposure, ServiceRecurrence } from '../../lib/codes/cirsoc102/wind';
 import type { SeismicZone, SiteClass, DestinationGroup, OccupancyProbability } from '../../lib/codes/cirsoc103/spectrum';
@@ -88,7 +89,7 @@ export interface AutoLoadsMemory {
 export interface PartitionLiveSetting { on: boolean; q: number }
 
 /** The dead row older projects saved for the §4.3.2 minimum, when it was loaded as dead. */
-export const LEGACY_PARTITION_DEAD_ROW = 'tabiques_minimo_432';
+export { LEGACY_PARTITION_DEAD_ROW } from '../../lib/codes/cirsoc101/dead-loads';
 
 /*
  * The dead load's default is a real build-up rather than an empty list, because an empty one is a
@@ -133,9 +134,8 @@ function familyPartition(m: ImposedLoadCode): PartitionLiveSetting {
 export function typedDeadRows(rows: DeadRow[]): DeadRow[] {
   return rows.map((r) => {
     if (r.entryKey === null) return r;
-    const e = findDeadEntry(r.entryKey);
-    const q = e ? deadComponentLoad(e, { thicknessM: r.thickness, onBattens: r.onBattens }).qKNm2 : 0;
-    return { ...r, entryKey: null, q: Math.round(q * 1e6) / 1e6, isPartition: false };
+    const { q } = deadComponent(r);
+    return q === null ? r : { ...r, entryKey: null, q };
   });
 }
 

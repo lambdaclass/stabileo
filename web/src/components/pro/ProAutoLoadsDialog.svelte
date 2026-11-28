@@ -38,6 +38,7 @@
   import { MODAL_SEISMIC_ISSUE_URL, MODAL_SEISMIC_UNAVAILABLE } from '../../lib/engine/loads/seismic-generation';
   import ProWindDynamics from './ProWindDynamics.svelte';
   import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
+  import { totalDeadPressure } from '../../lib/engine/loads/load-plan';
   import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
@@ -110,7 +111,9 @@
   let deadRows = $state<DeadRow[]>(start.deadRows);
 
   const deadComponents = $derived(deadRows.map(deadComponent));
-  const totalDead = $derived(deadComponents.reduce((s, c) => s + c.q, 0));
+  const totalDead = $derived(totalDeadPressure(deadComponents));
+
+  const deadError = $derived(deadComponents.find(c => c.error)?.error);
 
   // ─── Live load config ──────────────────
   let selectedOccupancy = $state(start.selectedOccupancy);
@@ -349,7 +352,9 @@
   const autoRoofWeight = $derived(open && roofCfg.enabled && !roofCfg.weight
     ? (() => {
         try {
-          return roofWeightFor(loadPlanModel(), { mode: gravityMode, slab: gravitySlab, spanAxis: gravitySpan, loadEveryPanel: gravityLoadEveryPanel }, tributaryWidth, roofCfg.dead ?? totalDead);
+          const pressure = roofCfg.dead ?? totalDead;
+          if (pressure === null) return deadError;
+          return roofWeightFor(loadPlanModel(), { mode: gravityMode, slab: gravitySlab, spanAxis: gravitySpan, loadEveryPanel: gravityLoadEveryPanel }, tributaryWidth, pressure);
         } catch (error) {
           const message = engineFailureMessage(error);
           if (!message) throw error;
@@ -603,7 +608,7 @@
   // ─── The navigation: each section, and what it comes to ─────────
   // CIRSOC 104's preview: another family's snow is read off its own inputs, in its pane.
   const snowNow = $derived(snowCfg.enabled && (!__PUBLIC_FEATURES__.proPlatesUnified || !CODE_INPUTS[codeAdapter('snow')]) ? snowPreview(snowCfg, snowRoof) : null);
-  const lrNow = $derived(roofCfg.enabled && roofCfg.use === 'maintenance' && typeof autoRoofWeight !== 'object' ? roofLrRange(roofCfg, totalDead, snowRoof?.slopeDeg ?? windRoofSlope, autoRoofWeight, loadsCode) : null);
+  const lrNow = $derived(totalDead !== null && roofCfg.enabled && roofCfg.use === 'maintenance' && typeof autoRoofWeight !== 'object' ? roofLrRange(roofCfg, totalDead, snowRoof?.slopeDeg ?? windRoofSlope, autoRoofWeight, loadsCode) : null);
   const specialOn = $derived([special.thermal.on && 'T', special.soil.on && 'H', special.fluid.on && 'F'].filter(Boolean) as string[]);
   const f2 = (v: number) => v.toFixed(2);
   /** Wind and seismic beside their section, from the code's own inputs when it has them; null when it has them and they are still empty. */
@@ -624,7 +629,7 @@
         status: regulationsStore.pendingNeedsLoadRegeneration ? t('autoLoad.nav.pending') : null },
     ] },
     { titleKey: 'autoLoad.nav.actions', items: [
-      { id: 'dead', symbol: 'D', labelKey: 'autoLoad.nav.dead', on: true, status: aq(totalDead) },
+      { id: 'dead', symbol: 'D', labelKey: 'autoLoad.nav.dead', on: true, status: totalDead === null ? t('autoLoad.blocked') : aq(totalDead) },
       { id: 'live', symbol: 'L', labelKey: 'autoLoad.nav.live', on: true, status: aq(occupancyQ + partitionAllowance.qKNm2) },
       { id: 'roof', symbol: 'Lr', labelKey: 'autoLoad.roof.title', on: roofCfg.enabled,
         status: !roofCfg.enabled ? null : typeof autoRoofWeight === 'object' ? t('autoLoad.blocked') : lrNow ? (Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${f2(toQ(lrNow.lo, "areaLoad"))}–` : '') + f2(toQ(lrNow.hi, "areaLoad")) : t('autoLoad.roof.occupancyShort') },
@@ -833,7 +838,7 @@
             <div class="al-pane-head">
               <h3><span class="al-head-sym">D</span>{t('autoLoad.deadLoads')}</h3>
               <span class="al-sec-code">{codeHead('loads', 'dead')}</span>
-              <span class="al-sec-value" data-testid="dead-total">{aq(totalDead)}</span>
+              <span class="al-sec-value" data-testid="dead-total">{totalDead === null ? t('autoLoad.blocked') : aq(totalDead)}</span>
             </div>
             <div class="al-pane-scroll" data-testid="al-dead-section">
               <div class="al-pane-body"><ProDeadLoadBuilder bind:rows={deadRows} liveLo={occupancyQ} liveAllowance={partitionAllowance.qKNm2}
@@ -916,7 +921,9 @@
               {#if lrNow}<span class="al-sec-value" data-testid="al-roof-lr">Lr {Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${toQ(lrNow.lo, 'areaLoad').toFixed(2)}–` : ''}{aq(lrNow.hi)}</span>{/if}
             </div>
             <div class="al-pane-scroll">
-              {#if roofCfg.enabled}
+              {#if roofCfg.enabled && totalDead === null && deadError}
+                <p role="alert">{te(deadError)}</p>
+              {:else if roofCfg.enabled && totalDead !== null}
                 <ProRoofLoadSection bind:config={roofCfg} floorDead={totalDead} modelSlopeDeg={snowRoof?.slopeDeg ?? windRoofSlope} autoWeight={autoRoofWeight} code={loadsCode} />
               {:else}
                 <div class="al-pane-body"><p class="al-hint">{t('autoLoad.roof.off')}</p></div>

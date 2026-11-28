@@ -8142,6 +8142,7 @@ const es: Record<string, string> = {
   'loadPlan.blocked.windRoleUnusable': 'Se pidieron cargas de viento pero no hay un reglamento de viento utilizable.',
   'loadPlan.blocked.seismicRoleUnusable': 'Se pidieron cargas sísmicas pero no hay un reglamento sísmico utilizable.',
   'loadPlan.blocked.roofDeadWithoutFloors': "La cubierta toma la carga permanente de los pisos, y este modelo no tiene pisos: indicá la carga permanente de la cubierta (chapa, correas, aislación) en la sección Techo.",
+  "loadPlan.blocked.unknownDeadEntry": "Carga permanente de catálogo desconocida «{key}». Elimine la fila o sustitúyala por una presión especificada.",
   'loadPlan.blocked.unknownOccupancy': 'Destino desconocido «{key}».',
   'loadPlan.blocked.occupancyCrossReference': 'Este destino remite al artículo {article} en lugar de dar un valor. Ingresar la carga manualmente.',
   'loadPlan.unsupported.verbatim': '{text}',

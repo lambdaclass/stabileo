@@ -7680,6 +7680,7 @@ const fr: Translations = {
   'loadPlan.blocked.windRoleUnusable': 'Des charges de vent ont été demandées mais aucune norme de vent utilisable n\'est affectée.',
   'loadPlan.blocked.seismicRoleUnusable': 'Des charges sismiques ont été demandées mais aucune norme sismique utilisable n\'est affectée.',
   'loadPlan.blocked.roofDeadWithoutFloors': "La toiture reprend la charge permanente des planchers, et ce modèle n’a pas de plancher : indiquez la charge permanente propre de la toiture (bac, pannes, isolation) dans la section Toiture.",
+  "loadPlan.blocked.unknownDeadEntry": "Charge permanente inconnue « {key} ». Supprimez la ligne ou remplacez-la par une charge surfacique spécifiée.",
   'loadPlan.blocked.unknownOccupancy': 'Usage inconnu « {key} ».',
   'loadPlan.blocked.occupancyCrossReference': 'Cet usage renvoie à l\'article {article} au lieu de donner une valeur. Saisissez la charge manuellement.',
   'loadPlan.unsupported.verbatim': '{text}',

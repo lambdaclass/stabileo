@@ -81,11 +81,15 @@ export interface LoadModelData extends GravityModel {
 
 // ─── Inputs ──────────────────────────────────────────────────────
 
-export interface DeadComponent {
-  /** i18n key naming the component, e.g. `loads.dead.piso_porcelanato`. */
-  labelKey: string;
-  /** Area load, kPa. */
-  q: number;
+export type DeadComponent = { labelKey: string } & ({ q: number; error?: undefined } | { q: null; error: EngineMessage });
+
+export function totalDeadPressure(components: readonly DeadComponent[]): number | null {
+  let total = 0;
+  for (const component of components) {
+    if (component.q === null) return null;
+    total += component.q;
+  }
+  return total;
 }
 
 /**
@@ -699,7 +703,8 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   derivation.push(msg('loadPlan.derivation.basis', { regulation: optionLabel(loadsOpt) }));
 
   // ── Dead ──
-  const deadTotal = input.dead.reduce((s, d) => s + d.q, 0);
+  const deadTotal = totalDeadPressure(input.dead);
+  if (deadTotal === null) return { ...empty, blockedKeys: input.dead.flatMap(d => d.error ? [d.error] : []) };
   if (codes.basis.family === 'cirsoc') refs.push(R101('3.1.1', 'definición de cargas permanentes'));
 
   // ── Live: Table 4.1 then §4.7.2 ──

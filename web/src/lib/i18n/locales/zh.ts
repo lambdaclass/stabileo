@@ -7849,6 +7849,7 @@ const zh: Translations = {
   "loadPlan.blocked.windRoleUnusable": "已请求风荷载，但未指定可用的风荷载规范。",
   "loadPlan.blocked.seismicRoleUnusable": "已请求地震作用，但未指定可用的地震规范。",
   "loadPlan.blocked.roofDeadWithoutFloors": "屋面承担各楼层的恒荷载，而此模型没有楼层：请在屋面部分输入屋面自身的恒荷载（屋面板、檩条、保温层）。",
+  "loadPlan.blocked.unknownDeadEntry": "未知永久荷载条目“{key}”。请删除该行，或替换为明确指定的面荷载。",
   "loadPlan.blocked.unknownOccupancy": "未知的使用类别“{key}”。",
   "loadPlan.blocked.occupancyCrossReference": "此使用类别指向第 {article} 条，而未给出数值。请手动输入荷载。",
   "loadPlan.unsupported.verbatim": "{text}",

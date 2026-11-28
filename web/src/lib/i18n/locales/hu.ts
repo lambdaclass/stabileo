@@ -7375,6 +7375,7 @@ const hu: Translations = {
   "loadPlan.blocked.windRoleUnusable": "Szélterhet kértek, de nincs használható szélteher-előírás hozzárendelve.",
   "loadPlan.blocked.seismicRoleUnusable": "Szeizmikus terhet kértek, de nincs használható szeizmikus előírás hozzárendelve.",
   "loadPlan.blocked.roofDeadWithoutFloors": "A tető a szintek állandó terhét veszi át, ebben a modellben pedig nincsenek szintek: adja meg a tető saját állandó terhét (fedés, szelemenek, hőszigetelés) a Tető szakaszban.",
+  "loadPlan.blocked.unknownDeadEntry": "Ismeretlen állandóteher-tétel: „{key}”. Törölje a sort vagy adjon meg helyette felületi terhet.",
   "loadPlan.blocked.unknownOccupancy": "Ismeretlen használati mód: \"{key}\".",
   "loadPlan.blocked.occupancyCrossReference": "Ez a használati mód értéket nem ad meg, hanem a(z) {article}. cikkre hivatkozik. Adja meg a terhet kézzel.",
   "loadPlan.unsupported.verbatim": "{text}",

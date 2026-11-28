@@ -4458,6 +4458,7 @@ const pt: Translations = {
   'loadPlan.blocked.roleUnusable': 'O papel «{role}» ({name}) não é utilizável: selecione uma norma e complete os seus ajustes.',
   'loadPlan.blocked.seismicRoleUnusable': 'Foram pedidas cargas sísmicas, mas não há uma norma sísmica utilizável.',
   'loadPlan.blocked.roofDeadWithoutFloors': "A cobertura toma a carga permanente dos pisos, e este modelo não tem pisos: indique a carga permanente da cobertura (telha, terças, isolamento) na seção Cobertura.",
+  "loadPlan.blocked.unknownDeadEntry": "Carga permanente de catálogo desconhecida «{key}». Remova a linha ou substitua-a por uma pressão especificada.",
   'loadPlan.blocked.unknownOccupancy': 'Uso desconhecido «{key}».',
   'loadPlan.blocked.windRoleUnusable': 'Foram pedidas cargas de vento, mas não há uma norma de vento utilizável.',
   'loadPlan.derivation.basis': 'Base de cálculo: {regulation}.',

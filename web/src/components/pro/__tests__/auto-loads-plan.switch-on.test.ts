@@ -10,7 +10,7 @@ import { modelStore } from '../../../lib/store/model.svelte';
 import { regulationsStore } from '../../../lib/store/regulations.svelte';
 import { bindRole, defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '../../../lib/codes/roles';
 import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from '../auto-loads-memory';
-import { planInputOf, roleSettingsOf, deadComponent } from '../auto-loads-plan';
+import { planInputOf, roleSettingsOf } from '../auto-loads-plan';
 
 const BOTH = { wind: true, seismic: true };
 
@@ -73,7 +73,7 @@ describe('the plan the settings build', () => {
     expect(on.wind!.senses).toEqual(['+y', '-y']);
     expect(on.wind!.directions).toEqual({ x: false, y: true });
     expect(on.seismic!.code).toMatchObject({ zone: 3, site: 'SC', group: 'A', elastic: true });
-    expect(on.dead).toEqual([deadComponent(everything().deadRows[0]!)]);
+    expect(on.dead).toEqual([{ labelKey: 'loads.dead.custom', q: 1.5 }]);
     const off = planInputOf(autoLoadsDefaults(defaultRegulations()), ctx());
     expect([off.wind, off.snow, off.seismic, off.thermal]).toEqual([undefined, undefined, undefined, undefined]);
   });

@@ -8149,6 +8149,7 @@ const en: Record<string, string> = {
   'loadPlan.blocked.windRoleUnusable': 'Wind loads were requested but no usable wind code is assigned.',
   'loadPlan.blocked.seismicRoleUnusable': 'Seismic loads were requested but no usable seismic code is assigned.',
   'loadPlan.blocked.roofDeadWithoutFloors': "The roof takes the floors' dead load, and this model has no floors: enter the roof's own dead load (sheeting, purlins, insulation) in the Roof section.",
+  "loadPlan.blocked.unknownDeadEntry": "Unknown permanent load entry “{key}”. Remove the row or replace it with a specified pressure.",
   'loadPlan.blocked.unknownOccupancy': 'Unknown occupancy "{key}".',
   'loadPlan.blocked.occupancyCrossReference': 'This occupancy refers to article {article} instead of giving a value. Enter the load manually.',
   'loadPlan.unsupported.verbatim': '{text}',

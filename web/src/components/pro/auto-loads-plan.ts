@@ -5,22 +5,15 @@
  *
  * Pure: no store.
  */
-import type { LoadPlanInput } from '../../lib/engine/loads/load-plan';
+import { totalDeadPressure, type LoadPlanInput } from '../../lib/engine/loads/load-plan';
 import type { LoadCombinationSpec } from '../../lib/codes/cirsoc101/combinations';
 import type { ProjectRegulations, RegulationRole } from '../../lib/codes/roles';
 import type { WindDynamics } from '../../lib/engine/loads/wind-dynamics';
-import { deadComponentLoad, findDeadEntry } from '../../lib/codes/cirsoc101/dead-loads';
+import { deadComponent } from './dead-row';
+export { deadComponent } from './dead-row';
 import { snowPg } from '../../lib/engine/loads/snow-config';
 import type { AutoLoadsMemory } from './auto-loads-memory';
-import type { DeadRow, WindStructureConfig } from './auto-loads-sections';
-
-/** One dead row's component, kN/m². */
-export function deadComponent(row: DeadRow): { labelKey: string; q: number } {
-  if (row.entryKey === null) return { labelKey: 'loads.dead.custom', q: row.q };
-  const entry = findDeadEntry(row.entryKey);
-  if (!entry) return { labelKey: 'loads.dead.custom', q: 0 };
-  return { labelKey: entry.labelKey, q: deadComponentLoad(entry, { thicknessM: row.thickness, onBattens: row.onBattens }).qKNm2 };
-}
+import type { WindStructureConfig } from './auto-loads-sections';
 
 /** What the wind acts on, as the plan reads it. */
 export function windStructurePlan(w: WindStructureConfig): NonNullable<LoadPlanInput['wind']>['structure'] {
@@ -55,8 +48,9 @@ export interface PlanContext {
 
 export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput {
   const dead = m.deadRows.map(deadComponent);
-  const totalDead = dead.reduce((s, c) => s + c.q, 0);
+  const totalDead = totalDeadPressure(dead);
   const { special, roofCfg, snowCfg, windDirs } = m;
+  const roofDead = roofCfg.dead ?? totalDead;
   return {
     regulations: ctx.roles,
     ...(__PUBLIC_FEATURES__.proPlatesUnified && ctx.codeInputs ? { codeInputs: ctx.codeInputs } : {}),
@@ -72,8 +66,8 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
       ...(special.soil.sideOn ? { side: { x: special.soil.sideX, y: special.soil.sideY } } : {}) } : undefined,
     fluid: special.fluid.on ? { levelZ: special.fluid.levelZ, gamma: special.fluid.gamma,
       ...(special.fluid.insideOn ? { inside: { x: special.fluid.insideX, y: special.fluid.insideY } } : {}) } : undefined,
-    roof: roofCfg.enabled ? {
-      use: roofCfg.use, dead: roofCfg.dead ?? totalDead, deadFromFloors: roofCfg.dead === null,
+    roof: roofCfg.enabled && roofDead !== null ? {
+      use: roofCfg.use, dead: roofDead, deadFromFloors: roofCfg.dead === null,
       // Absent unless chosen: the plan weighs the roof's structure with its cladding (§4.8.1,
       // `roofWeightOf`); the dead load alone took a concrete roof with light finishes for light.
       ...(roofCfg.weight ? { weight: roofCfg.weight } : {}),
