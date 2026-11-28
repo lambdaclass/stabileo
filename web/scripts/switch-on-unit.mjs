@@ -29,6 +29,7 @@ export const switchOnUnitFiles = [
 ];
 
 export const sharedSwitchOnUnitFiles = [
+  'src/lib/engine/design/eurocode/__tests__/column-net-section.test.ts',
   'src/components/pro/__tests__/auto-loads-actions.test.ts',
   'src/components/pro/__tests__/dead-row-resolution.test.ts',
   'src/lib/sheets/details/__tests__/compression-lap-profile.test.ts',
