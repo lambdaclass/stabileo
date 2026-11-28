@@ -207,3 +207,20 @@ describe('the footing a strap runs to (GA §12)', () => {
     expect(v.capacity).toBe('—');
   });
 });
+
+it.skip.each([25, -25, 50, 75, 0])('known wrong result: #2670 the footing and its partner share one signed transfer for w=%s', w => {
+  const P = 100, L = 5.5, e = 0.5;
+  const { force, relief } = strapForces(P, [e], [w], [L]);
+  expect(force[0]).toBe(relief[0]);
+  expect((P + force[0]!) * e - relief[0]! * L).toBeCloseTo(w, 10);
+  expect(strapAt(P, w, e, L, 0).m).toBeCloseTo(w, 10);
+  expect(strapAt(P, w, e, L, e).m).toBeCloseTo(w - P * e, 10);
+  expect(strapAt(P, w, e, L, L).m).toBe(0);
+});
+
+it.skip('known wrong result: #2670 two straps act through the same bearing resultant', () => {
+  const P = 100, e = [0.5, 0.25], L = [5.5, 4.25], w = [25, -10];
+  const transfers = strapForces(P, e, w, L);
+  const R = P + transfers.force.reduce((sum, force) => sum + force, 0);
+  for (const [i, arm] of L.entries()) expect(R * e[i]! - transfers.relief[i]! * arm).toBeCloseTo(w[i]!, 10);
+});

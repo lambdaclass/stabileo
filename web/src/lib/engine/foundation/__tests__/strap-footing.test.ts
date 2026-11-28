@@ -91,3 +91,19 @@ describe('a footing balanced by a strap beam', () => {
     expect(a.balanced[0]!.m).toBeCloseTo(62, 9);
   });
 });
+
+it.skip.each([25, -25, 50, 75, 0])('known wrong result: #2670 balanced vertical force and moment at both straps ends for a shift of %s', w => {
+  const L = 5.5, e = 0.5;
+  const points = new Map([[10, { x: 0, y: 0 }], [20, { x: L, y: 0 }]]);
+  const edge = r(100, -100, 0, -w);
+  edge.cases![0]!.my = w;
+  const partner = r(200, -200);
+  const adjusted = strapAdjust(pair(e), points, new Map([[10, edge], [20, partner]]));
+  expect(adjusted.refused).toEqual([]);
+  for (const key of ['factored', 'cases'] as const) {
+    const before = edge[key]![0]!, other = partner[key]![0]!;
+    const left = adjusted.reactions.get(10)![key]![0]!, right = adjusted.reactions.get(20)![key]![0]!;
+    expect(left.fz + right.fz).toBeCloseTo(before.fz + other.fz, 10);
+    expect(left.my + right.my - e * left.fz - L * right.fz).toBeCloseTo(before.my + other.my - L * other.fz, 10);
+  }
+});
