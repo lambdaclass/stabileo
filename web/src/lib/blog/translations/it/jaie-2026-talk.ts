@@ -58,7 +58,7 @@ const body: PostBody = {
         ],
         [
           "Rapporto tra l’area maggiore e quella minore",
-          "1.80"
+          "1,80"
         ],
         [
           "Esecuzioni concordi su Mu = 207 kN·m",
@@ -70,11 +70,11 @@ const body: PostBody = {
         ],
         [
           "D/C del telaio a portale prima della correzione",
-          "1.10"
+          "1,10"
         ],
         [
           "D/C del telaio a portale dopo la correzione",
-          "0.97"
+          "0,97"
         ]
       ]
     },

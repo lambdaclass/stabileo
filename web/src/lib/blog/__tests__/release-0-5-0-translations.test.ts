@@ -176,9 +176,9 @@ it('known wrong result: #2595 — the Italian release summary fits search result
   expect(excerpt.length).toBeLessThanOrEqual(300);
 });
 
-const italianOpenChecks = [/torsione.*?incompleta \(SA-2026-040\)/, /collasso plastico 2D.*?rifiutato \(SA-2026-044\)/];
+const italianOpenChecks = [/verifica a torsione ancora incompleta \(SA-2026-040\)/, /collasso plastico 2D rifiutato \(SA-2026-044\)/];
 
-it.skip.each([
+it.each([
   [0, 'verifica a torsione non più incompleta (SA-2026-040)'],
   [1, 'collasso plastico 2D non è più rifiutato (SA-2026-044)'],
 ] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, reversed) => {

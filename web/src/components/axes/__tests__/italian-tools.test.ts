@@ -56,7 +56,7 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — the external stabi
   expect(validateAndSolve2D(modelStore.model)).toContain('nessun vincolo verticale');
 });
 
-it.skip.each(['+Z', '+Y'] as const)('known wrong result: #2595 — stable loaded frame with %s up solves', up => {
+it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — stable loaded frame with %s up solves', up => {
   axesStore.choice = { ...DEFAULT_AXES, up };
   const left = modelStore.addNode(0, 0), right = modelStore.addNode(4, 0);
   modelStore.addElement(left, right, 'frame');
@@ -70,7 +70,7 @@ it.skip.each(['+Z', '+Y'] as const)('known wrong result: #2595 — stable loaded
   expect([...result.reactions.values()].reduce((sum, r) => sum + r.rz, 0)).toBeCloseTo(1, 12);
 });
 
-it.skip.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Portuguese refusal identifies the differing spatial coordinate with %s up', async up => {
+it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Portuguese refusal identifies the differing spatial coordinate with %s up', async up => {
   setLocale('pt');
   await ensureLocale('pt');
   axesStore.choice = { ...DEFAULT_AXES, up };

@@ -16,17 +16,23 @@
     await setLocale(locale);
     for (const mode of ['2d', '3d', 'pro', 'edu']) {
       uiStore.analysisMode = mode;
-      for (const arrow of ['↻', '↺']) {
-        modelStore.clear();
-        const left = modelStore.addNode(-1, 0, 0);
-        const right = modelStore.addNode(1, 0, 0);
-        uiStore.setSelection(new Set([left, right]), new Set());
-        uiStore.contextMenu = { x: 0, y: 0 };
-        await tick();
-        const button = [...document.querySelectorAll('.ctx-item')].find(item => item.textContent.includes(arrow));
-        button.click();
-        const { y, z } = modelStore.nodes.get(right);
-        turns.push({ locale, mode, arrow, y, z });
+      for (const hand of ['leftHand', 'rightHand']) {
+        uiStore.axisConvention3D = hand;
+        for (const arrow of ['↻', '↺']) {
+          modelStore.clear();
+          const left = modelStore.addNode(-1, 0, 0);
+          const right = modelStore.addNode(1, 0, 0);
+          uiStore.setSelection(new Set([left, right]), new Set());
+          uiStore.contextMenu = { x: 0, y: 0 };
+          await tick();
+          const button = [...document.querySelectorAll('.ctx-item')].find(item => item.textContent.includes(arrow));
+          button.click();
+          const coords = id => {
+            const { x, y, z } = modelStore.nodes.get(id);
+            return { x, y, z };
+          };
+          turns.push({ locale, mode, hand, arrow, left: coords(left), right: coords(right) });
+        }
       }
     }
   }

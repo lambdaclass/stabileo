@@ -133,7 +133,7 @@ describe('number format', () => {
   });
 });
 
-describe.skip('known wrong result: #2595 — small member actions retain their physical load shape', () => {
+describe('known wrong result: #2595 — small member actions retain their physical load shape', () => {
   it.each([false, true])('balances the couple of two opposed ramps, inextensible %s', inextensible => {
     const base = modelStore.addNode(0, 0), mid = modelStore.addNode(4, 0), tip = modelStore.addNode(8, 0);
     modelStore.addSupport(base, 'fixed');

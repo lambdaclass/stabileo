@@ -767,7 +767,7 @@ const it: Record<Key, string> = {
   level: 'Livello',
   lives: 'Vite',
   streak: 'Serie',
-  livesLeft: '{n} vite rimaste',
+  livesLeft: 'Vite rimaste: {n}',
   points: '+{n} punti',
   levelUp: 'Livello {n}!',
   right: 'Giusto.',

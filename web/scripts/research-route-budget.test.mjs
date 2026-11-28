@@ -183,7 +183,7 @@ test('known wrong result: #2595 — shared bytes inside the largest public chunk
   const route = '/en/';
   const snapshot = (total, copy) => ({
     routes: { [route]: total }, italian: { [route]: total - 90000 },
-    publicLocales: { en: { total: 90000, italian: 0 }, it: { total, italian: copy } },
+    publicLocales: { en: { total: 90000, italian: 0 }, es: { total, italian: copy } },
   });
   const base = snapshot(100000, 40000);
   const allowances = { [route]: { bytes: 20000, italianBytes: 20000 } };
@@ -227,7 +227,7 @@ test('the app footprint counts diagram game strings loaded separately from the g
   assert.ok(!files.has('game.js'));
 });
 
-test.skip('known wrong result: #2595 — Italian rollout bytes cannot be spent twice', async () => {
+test('known wrong result: #2595 — Italian rollout bytes cannot be spent twice', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/app/basic';
   const snapshot = copy => ({
@@ -239,7 +239,7 @@ test.skip('known wrong result: #2595 — Italian rollout bytes cannot be spent t
   assert.throws(() => check(129), /research isolation/);
 });
 
-test.skip('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
+test('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const route = '/en/';
   const snapshot = (spanish, group) => ({

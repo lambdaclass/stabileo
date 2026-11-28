@@ -7,7 +7,7 @@ import reference from '../../../../../../research/form-finding/pastrana-2026/ref
 import frames from '../../../../../../research/form-finding/pastrana-2026/results/stabileo_results.json';
 import { setLocale, publicI18n, PUBLIC_LOCALES } from '../../../../lib/i18n/store.svelte';
 import { rs, researchLocale } from '../../i18n';
-import { paperTextLocale } from '../../text-locale';
+import { paperLanguageNotice, paperTextLocale } from '../../text-locale';
 const baseline = frames.at(-1)!;
 
 describe('four-cable model handoff', () => {
@@ -68,7 +68,7 @@ describe('four-cable model handoff', () => {
         setLocale(locale);
         expect(paperTextLocale('pastrana-2026')).toBe(['es', 'pt', 'hu', 'it', 'zh'].includes(locale) ? locale : 'en');
         expect(researchLocale()).toBe(locale);
-        expect(rs().researchLanguages.length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
+        expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages).length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
         expect(rs().formExportNote.length).toBeGreaterThan(locale === 'zh' ? 25 : 60);
@@ -77,13 +77,18 @@ describe('four-cable model handoff', () => {
   });
 });
 
-it.skip.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
+it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
   'known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, italian) => {
     const original = publicI18n.locale;
     try {
       setLocale(locale);
-      expect(rs().researchLanguages).toContain(italian);
-      if (locale !== 'it') expect(rs().researchLanguages).toMatch(/English.*Spanish.*Portuguese.*Hungarian.*Italian.*Chinese/);
+      const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
+      expect(notice).toContain(italian);
+      if (locale !== 'it') {
+        expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
+        expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
+        expect(notice).toContain('Other site languages display the English research content.');
+      }
     } finally { setLocale(original); }
   },
 );

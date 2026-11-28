@@ -234,7 +234,7 @@ const it: Strings = {
   limits: 'Questo è un modello di equilibrio ribassato e inestensibile. Il salto collega stati di equilibrio; non simula la dinamica dello scatto né riproduce misure di laboratorio. L’arc-length nel motore di produzione rifiuta spostamenti imposti e carichi termici, quindi non viene usato per questo percorso guidato dalla curvatura. Sono coperti solo disegni centrati e piccoli accorciamenti delle estremità.',
   evidence: 'A una larghezza stimolata del 70%, l’articolo dà α/√ε = {threshold} (arXiv v2 pagina 3, dopo l’Eq. 2). La sovrapposizione è rigenerata dal software ad angolo ridotto degli autori nel record Zenodo 18256271, con licenza CC-BY-4.0. È un riferimento numerico, non una validazione sperimentale.',
   checks: 'Validazione e fonti',
-  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Curva Zenodo: errore relativo massimo', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'Raffinamento della mesh e dei modi', "Euler f0 relative error": 'Primo carico di Eulero', "Euler f1 relative error": 'Secondo carico di Eulero'} as Record<string, string>,
+  checkLabels: {"max relative threshold error against 31 Zenodo software outputs": 'Curva Zenodo: errore relativo massimo', "64 elements / 16 modes vs 96 elements / 24 modes: max relative threshold change": 'Raffinamento della mesh e dei modi', "Euler f0 relative error": 'Errore relativo sul primo carico di Eulero', "Euler f1 relative error": 'Errore relativo sul secondo carico di Eulero'} as Record<string, string>,
   publishedValue: 'Soglia pubblicata a larghezza 70%',
   width: 'Larghezza stimolata γ',
   compression: 'Accorciamento delle estremità ε',

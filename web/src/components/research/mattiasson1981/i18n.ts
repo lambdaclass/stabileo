@@ -308,7 +308,7 @@ export const strings = {
     "noReference": "Campione della risposta",
     "handoff": "L’editor riceve geometria e carichi; seleziona l’analisi corotazionale.",
     "force": "Forza di punta",
-    "moment": "Momento di punta (1 rad)",
+    "moment": "Momento di punta (rotazione di 1 rad)",
     "interrupted": "Fermato; i passi calcolati restano disponibili.",
     "incomplete": "Passo di carico incompleto",
     "invalid": "Spostamento mancante o non finito",

@@ -531,7 +531,7 @@ it.each([true, false])('known wrong result: #2595 — balances two small axial p
 });
 
 describe.each([false, true])('planar equilibrium, inextensible %s', inextensible => {
-  it.skip.each([
+  it.each([
     ['forceResidual', 0, 100, 0.99e-6, true],
     ['forceResidual', 0, 100, 1e-6, false],
     ['momentResidual', 100, 0, 0.99e-6, true],
@@ -559,7 +559,7 @@ describe.each([false, true])('planar equilibrium, inextensible %s', inextensible
   });
 });
 
-it.skip.each([false, true])('known wrong result: #2595 — eccentric actions and a zero-resultant span load balance about the base, inextensible %s', inextensible => {
+it.each([false, true])('known wrong result: #2595 — eccentric actions and a zero-resultant span load balance about the base, inextensible %s', inextensible => {
   const base = modelStore.addNode(3, 2), tip = modelStore.addNode(7, 5);
   const bar = modelStore.addElement(base, tip, 'frame');
   modelStore.addSupport(base, 'fixed');

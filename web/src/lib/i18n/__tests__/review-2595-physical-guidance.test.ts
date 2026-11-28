@@ -14,7 +14,7 @@ import { unfinishedProClaims } from '../pro-copy';
 
 const italian = allDictFor('it');
 
-it.skip.each([
+it.each([
   ["course.plastic.doc.sectionsLead","coppia applicata rende discontinuo"],
   ["course.plastic.sec.joint","momento continuo"],
   ["course.plastic.doc.compareNote","picco tra due sezioni"],
@@ -42,7 +42,7 @@ it.skip.each([
   expect(italian[key]).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["bars-or-finite-elements","it","massimo può trovarsi in campata"],
   ["page-cirsoc","it","singolo risultato"],
   ["safety-advisories","it","differenza di temperatura di 20 °C tra le flange"],
@@ -65,7 +65,7 @@ it.skip.each([
   expect(JSON.stringify(page?.i18n[locale])).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["changelog.d/italian-language.md","Switching languages"],
   ["docs/releases/v0.4.0.it.md","Rigenera i carichi interessati"],
   ["docs/releases/v0.6.2.it.md","verifica le forze delle pareti trasferite alla fondazione"],
@@ -75,7 +75,7 @@ it.skip.each([
   expect(readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8')).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["corotational-member-load-frame","explanation","it","dei carichi meccanici a direzione fissa nel riferimento globale"],
   ["corotational-member-load-frame","title","it","carichi meccanici a direzione fissa nel riferimento globale"],
   ["governing-envelope-true-peak","explanation","it","Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo."],
@@ -87,11 +87,11 @@ it.skip.each([
   expect(notice?.[field][locale]).toContain(expected);
 });
 
-it.skip('known wrong result: #2595 — shell envelopes omit the displaced case', () => {
+it('known wrong result: #2595 — shell envelopes omit the displaced case', () => {
   expect(ADVISORIES.find(a => a.id === 'SA-2026-047')?.title.it).toContain('gli inviluppi tenevano conto solo delle tensioni');
 });
 
-it.skip.each([
+it.each([
   ["en","assuming a symmetric section"],
   ["es","suponiendo una sección simétrica"],
   ["pt","admitindo uma seção simétrica"],
@@ -105,7 +105,7 @@ it.skip.each([
   expect(allDictFor(locale)['c301.f.f4Rpc']).toContain(phrase);
 });
 
-it.skip.each([
+it.each([
   ['1 remaining life', gameStrings.it.livesLeft.replace('{n}', '1'), 'Vite rimaste: 1'],
   ['first Euler error', biggins.it.checkLabels['Euler f0 relative error'], 'Errore relativo sul primo'],
   ['second Euler error', biggins.it.checkLabels['Euler f1 relative error'], 'Errore relativo sul secondo'],
@@ -116,8 +116,9 @@ it.skip.each([
   expect(actual).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ['PRO supporta lo sviluppo di modelli.', false],
+  ['Stiamo sviluppando modelli con PRO.', false],
   ['Stiamo ancora sviluppando il piano PRO.', true],
   ['L’assistente AI integrato è in beta.', false],
   ['PRO è in beta per dare accesso ai modelli.', true],
@@ -125,7 +126,7 @@ it.skip.each([
   expect(unfinishedProClaims(sentence, 'it', { aboutPro: true })).toEqual(flagged ? [sentence] : []);
 });
 
-it.skip.each(['de', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'en', 'zh'] as const)(
+it.each(['de', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'en', 'zh'] as const)(
   'known wrong result: #2595 — %s distinguishes the shear-lag argument separator from a decimal mark', locale => {
     const cap = ['en', 'zh'].includes(locale) ? 'min(1 − x̄/L, 0.9)' : 'min(1 − x̄/L; 0,9)';
     for (const key of ['c301.d.uShearLag', 'steel.tc.calc.u']) expect(allDictFor(locale)[key]).toContain(cap);

@@ -42,7 +42,7 @@ describe('the Basic course units return with their review fixes', () => {
     expect(ids(frame(), v, ['linear', 'plastic'])).not.toContain('basic-plastic-closes-unloading-hinges-returns');
   });
 
-  it('writes each returning entry in the eight languages', () => {
+  it('writes each returning entry in all public languages', () => {
     for (const c of RESULT_CHANGES.changes.filter((x) => x.id.endsWith('-returns'))) {
       const e = c as unknown as { title: Record<string, string>; explanation: Record<string, string> };
       for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh']) {

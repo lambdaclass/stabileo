@@ -1093,7 +1093,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       it: {
         title: 'Stabileo Research, Strumenti e l’app in tedesco, francese e turco',
         items: [
-          'Le tensioni dei gusci solidi di gusci fuori dal piano X–Y ora sono corrette; l’app ti chiede di rieseguire i progetti interessati.',
+          'Le tensioni dei gusci solidi fuori dal piano X–Y ora sono corrette; l’app ti chiede di rieseguire i progetti interessati.',
           'Il motore è testato con verifiche di invarianza a ogni modifica e con modelli casuali ogni notte; tre presunti errori del motore si sono rivelati modelli di prova sbagliati, e ogni benchmark ora richiede due riferimenti indipendenti, verifiche del modello e uno studio di convergenza.',
           'Piastre come oggetti fisici discretizzate quando risolvi, aste curve come pezzi unici, modelli DXF su più livelli e zone d’uso per piano con i loro carichi variabili.',
           'Esportazioni scelte in base a ciò che ne esce (risultati, relazione di calcolo, disegni e IFC), e la relazione di calcolo anche in Word, con le sue figure.',

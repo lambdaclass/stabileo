@@ -1,4 +1,4 @@
-import { planeLettersShown } from '../axes/user-names';
+import { planeLettersShown, relabelAxes } from '../axes/user-names';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
 import { LoadVector, scaleAssembledMagnitudes3D, zero, type MemberLinePieces, type Wrench } from './accounting-math';
@@ -615,7 +615,7 @@ function preflightModel2D(model: ModelData): { error: string | null; connectedNo
       if (L2d < 1e-6) {
         const dz = Math.abs((nj.z ?? 0) - (ni.z ?? 0));
         if (dz > 1e-6) {
-          return { error: t('svc.zeroLength2dButZ').replace('{n}', String(elem.id)).replace('{dz}', dz.toFixed(3)), connectedNodes };
+          return { error: relabelAxes(t('svc.zeroLength2dButZ')).replace('{n}', String(elem.id)).replace('{dz}', dz.toFixed(3)), connectedNodes };
         }
         return { error: t('svc.zeroLengthElement').replace('{n}', String(elem.id)).replace('{ni}', String(elem.nodeI)).replace('{nj}', String(elem.nodeJ)), connectedNodes };
       }

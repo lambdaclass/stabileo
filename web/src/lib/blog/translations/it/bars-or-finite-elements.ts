@@ -257,7 +257,7 @@ const body: PostBody = {
       "items": [
         "Una piastra a fungo. Come si divide il momento tra la fascia sul pilastro e la fascia centrale, e quanto se ne concentra sopra ciascun pilastro, è un’informazione bidimensionale. Un graticcio di travi può approssimarla, ma quell’informazione non è nel modello.",
         "Una parete con aperture. Un elemento di telaio ha una sola sezione in ogni punto del suo asse, quindi una finestra in mezzo alla parete non ha dove andare.",
-        "Il nodo. In un modello a telaio il nodo trave-pilastro è un punto, quindi il momento massimo compare sulla linea d’asse. In realtà il nodo è grande quanto il pilastro e la sezione che si progetta è quella sulla faccia del pilastro.",
+        "Il nodo. In un modello a telaio il nodo trave-pilastro è un punto, quindi il momento di estremità è riferito all’asse del pilastro. Il massimo può trovarsi in campata. Quando la norma consente la verifica alla faccia del pilastro, occorre ricavare il momento in quella sezione.",
         "Un carico concentrato vicino a un appoggio. In quella zona le sezioni piane non restano piane, per lo stesso motivo della trave alta."
       ]
     },

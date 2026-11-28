@@ -68,6 +68,8 @@ it.each([['−20', '20'], ['10⁻⁸', '10⁸']])('known wrong result: #2595 —
 });
 
 function checkEquations(equations: string) {
+  expect(equations).toContain('M = diag(10, 10) t');
+  expect(equations).toContain('K = [[1020, −20], [−20, 1230]] kN/m');
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
@@ -102,6 +104,6 @@ it('matches the closed form through the real production WASM boundary', async ()
   }
 });
 
-it.skip('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
+it('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
 });

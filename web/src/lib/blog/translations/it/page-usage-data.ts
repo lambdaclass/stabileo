@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Quali dati di utilizzo anonimi invia Stabileo",
-  "description": "L’elenco completo dei dati di utilizzo anonimi che Stabileo invia, cosa non invia mai e come disattivarli.",
+  "title": "Quali dati di utilizzo invia Stabileo",
+  "description": "L’elenco completo degli eventi anonimi e dei dati di utilizzo associati all’account che Stabileo registra, cosa non invia mai e come disattivarli.",
   "eyebrow": "Privacy",
-  "lead": "Con un account, Stabileo condivide dati di utilizzo anonimi dal momento in cui lo crei; senza account, solo se lo scegli. Puoi cambiarlo in qualsiasi momento in Impostazioni o nel tuo profilo. Ci dice quali strumenti vengono usati e quali falliscono, così possiamo decidere cosa migliorare per primo. Questo è l’elenco completo di ciò che viene inviato.",
+  "lead": "Con un account, Stabileo condivide dati di utilizzo anonimi dal momento in cui lo crei; senza account, solo se lo scegli. Puoi cambiarlo in qualsiasi momento in Impostazioni o nel tuo profilo. Ci dice quali strumenti vengono usati e quali falliscono, così possiamo decidere cosa migliorare per primo. Gli eventi sugli strumenti sono anonimi. Con la stessa preferenza attiva, al tuo account vengono associati la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività.",
   "blocks": [
     {
       "k": "h",
@@ -39,7 +39,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Gli eventi vengono conservati fino a tredici mesi e analizzati in forma aggregata."
+      "t": "Gli eventi anonimi vengono conservati fino a tredici mesi e analizzati in forma aggregata."
     },
     {
       "k": "h",

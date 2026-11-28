@@ -12,6 +12,7 @@ import { num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
 import { sketchOf } from './sketch';
+import { momentAbout, type Act } from './cuts-statics';
 import { fixedEnd, fixedEndBlocks } from './fem';
 import type { ETerm, Eq, Known } from './truss-common';
 import {
@@ -113,13 +114,45 @@ function axialBlocks(pm: PlaneModel, cm: Compat, snap: (v: number) => number): B
   return out;
 }
 
+function equilibriumScales(pm: PlaneModel, cm: Compat) {
+  const scale = { force: forceScale(pm), moment: 1 };
+  const include = (dof: Dof, value: number) => {
+    const unit = dof.kind === 'ry' ? 'moment' : 'force';
+    scale[unit] = Math.max(scale[unit], Math.abs(value));
+  };
+  cm.all.forEach((dof, i) => {
+    include(dof, cm.QjAll[i]);
+    include(dof, cm.QeAll[i]);
+  });
+  cm.dofs.forEach((dof, i) => include(dof, cm.Q[i]));
+  return scale;
+}
+
+function appliedActions(pm: PlaneModel): Act[] {
+  const actions = pm.nodalLoads.map(l => ({ ...pm.nodes.get(l.node)!, fx: l.fx, fz: l.fz, m: l.my }));
+  for (const load of pm.memberLoads) {
+    if (load.kind === 'thermal') continue;
+    const member = pm.members.get(load.member)!;
+    const start = pm.nodes.get(member.i)!;
+    const length = load.kind === 'dist' ? load.b - load.a : 0;
+    const transverse = load.kind === 'dist' ? length * (load.qa + load.qb) / 2 : load.p;
+    const axial = load.kind === 'point' ? load.px : 0;
+    const couple = load.kind === 'dist' ? length ** 2 * (load.qa + 2 * load.qb) / 6 : load.m;
+    actions.push({
+      ...start, x: start.x + load.a * member.c, z: start.z + load.a * member.s,
+      fx: member.c * axial - member.s * transverse, fz: member.s * axial + member.c * transverse, m: couple,
+    });
+  }
+  return actions;
+}
+
 export function buildCompat(ctx: MethodContext): StepDoc {
   const { pm, ref } = ctx;
   const asked = inextOn(ctx);
   const cm = compatSolve(pm, asked)!;
   const on = cm.inext === 'on';
-  const S = Math.max(1, ...cm.Q.map(Math.abs), ...cm.QjAll.map(Math.abs), ...cm.QeAll.map(Math.abs), forceScale(pm));
-  const snap = snapper(S);
+  const scales = equilibriumScales(pm, cm);
+  const snap = snapper(Math.max(scales.force, scales.moment));
   const members = pm.memberOrder.map((id) => pm.members.get(id)!);
   const hasFrame = members.some((m) => cm.kinds.get(m.id) !== 'truss');
   const n = cm.dofs.length, M = cm.coords.length;
@@ -396,20 +429,23 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   rsk.couples = [...(rsk.couples ?? []), ...[...moments].filter(([, v]) => Math.abs(snap(v)) > 0).map(([node, v]) => { const nd = pm.nodes.get(node)!; return { x: nd.x, z: nd.z, m: v, label: `M_${nd.name} = ${numText(Math.abs(snap(v)))} kN·m`, color: 'reaction' as const }; })];
   eb.push({ kind: 'fig', sketch: rsk, caption: tx(`${P}reactionsFig`) });
   // Global equilibrium of the whole structure: reactions against every load, span loads included.
-  let gx = 0, gz = 0;
-  for (const l of pm.nodalLoads) { gx += l.fx; gz += l.fz; }
-  for (const l of pm.memberLoads) {
-    const m = pm.members.get(l.member)!;
-    if (l.kind === 'dist') { const R = ((l.qa + l.qb) / 2) * (l.b - l.a); gx += -m.s * R; gz += m.c * R; }
-    else if (l.kind === 'point') { gx += -m.s * l.p + m.c * l.px; gz += m.c * l.p + m.s * l.px; }
-  }
-  let rx = 0, rz = 0;
-  for (const r of cm.reactions.values()) { rx += r.rx; rz += r.rz; }
-  const totalX = snap(rx + gx), totalZ = snap(rz + gz);
-  const globallyBalanced = totalX === 0 && totalZ === 0;
-  eb.push({ kind: 'calc', label: tx(`${P}compat.globalCheck`), formula: '\\textstyle\\sum R_x + \\sum P_x = 0, \\qquad \\sum R_z + \\sum P_z = 0', subst: `${par(snap(rx))} + ${par(snap(gx))}, \\qquad ${par(snap(rz))} + ${par(snap(gz))}`, result: `${num(totalX)}, \\qquad ${num(totalZ)}`, check: globallyBalanced ? '= 0\\ \\checkmark' : undefined });
+  const origin = pm.nodes.get(pm.nodeOrder[0])!;
+  const loads = appliedActions(pm);
+  const reactions = [...cm.reactions].map(([node, r]) => ({ ...pm.nodes.get(node)!, fx: r.rx, fz: r.rz, m: r.my }));
+  const totals = (actions: Act[]) => actions.reduce((sum, action) => ({
+    x: sum.x + action.fx, z: sum.z + action.fz, m: sum.m + momentAbout(action, origin.x, origin.z),
+  }), { x: 0, z: 0, m: 0 });
+  const load = totals(loads), reaction = totals(reactions);
+  const snapForce = snapper(scales.force);
+  const snapMoment = snapper(Math.max(scales.moment, ...loads.map(a => Math.abs(momentAbout(a, origin.x, origin.z)))));
+  const totalX = snapForce(reaction.x + load.x), totalZ = snapForce(reaction.z + load.z);
+  const totalM = snapMoment(reaction.m + load.m);
+  const forcesBalanced = totalX === 0 && totalZ === 0;
+  const globallyBalanced = forcesBalanced && totalM === 0;
+  eb.push({ kind: 'calc', label: tx(`${P}compat.globalCheck`), formula: '\\textstyle\\sum R_x + \\sum P_x = 0, \\qquad \\sum R_z + \\sum P_z = 0', subst: `${par(snapForce(reaction.x))} + ${par(snapForce(load.x))}, \\qquad ${par(snapForce(reaction.z))} + ${par(snapForce(load.z))}`, result: `${num(totalX)}, \\qquad ${num(totalZ)}`, check: forcesBalanced ? '= 0\\ \\checkmark' : undefined });
+  eb.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `\\textstyle\\sum M_{\\mathrm{${origin.name}}} = 0`, subst: `${par(snapMoment(reaction.m))} + ${par(snapMoment(load.m))}`, result: num(totalM), check: totalM === 0 ? '= 0\\ \\checkmark' : undefined });
   eb.push({ kind: 'p', text: tx(`${P}compat.residual`, { force: numText(cm.forceResidual, 2), moment: numText(cm.momentResidual, 2) }) });
-  const balanced = cm.forceResidual < 1e-6 * S && cm.momentResidual < 1e-6 * S;
+  const balanced = cm.forceResidual < 1e-6 * scales.force && cm.momentResidual < 1e-6 * scales.moment;
   if (!balanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.residualBad`) });
   if (!globallyBalanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.globalUnbalanced`) });
   if (balanced && globallyBalanced) eb.push({ kind: 'note', tone: 'ok', text: tx(`${P}compat.residualOk`) });

@@ -189,6 +189,6 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
 }
 
-it.skip('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
+it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
 });

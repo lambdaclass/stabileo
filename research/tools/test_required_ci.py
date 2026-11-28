@@ -284,7 +284,6 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
-    @unittest.skip("known wrong result: #2595")
     def test_candidate_cannot_update_the_baseline(self):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         commands = [line for line in step['run'].splitlines() if 'node "$meter"' in line]
@@ -302,11 +301,12 @@ if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
 else if (size > Number(readFileSync(baseline))) process.exitCode = 1;
 """)
             script = 'nix() { shift 3; "$@"; }\n' + '\n'.join(commands)
-            result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
-                                    env={**os.environ, 'RUNNER_TEMP': scratch, 'meter': str(meter)})
-            self.assertEqual(result.returncode, 1)
-            self.assertEqual((work / 'route-partition.json').read_text(), '100')
-
+            for size, status in [('1000', 1), ('100', 0)]:
+                (work / 'web/size').write_text(size)
+                result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
+                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'meter': str(meter)})
+                self.assertEqual(result.returncode, status)
+                self.assertEqual((work / 'route-partition.json').read_text(), '100')
 
 
 if __name__ == '__main__':

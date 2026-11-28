@@ -41,7 +41,7 @@ it('shows every number the page reports from the replay, in tables', () => {
   expect(cell('cqc-deficit')).toBe('−18.02');
 });
 
-it('renders the page, shell and metadata language in all eight locales', () => {
+it('renders the page, shell and metadata language in all public locales', () => {
   for (const locale of PUBLIC_LOCALES) {
     setLocale(locale);
     const { body } = render(CqcPage);
@@ -67,6 +67,10 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
 });
 
 function checkRoofInventory(paragraph: string, checks: typeof validation.checks) {
+  expect(checks).toHaveLength(9);
+  const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
+  expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
+  expect(paragraph).toMatch(/(?<![\d.])9(?![\d.])/);
   const roofNodes = [...new Set(checks.flatMap(check => check.name.match(/roof (\d+) X displacement/)?.[1] ?? []))];
   for (const node of roofNodes) {
     expect(paragraph).toMatch(new RegExp(`(?<![\\d.])${node}(?![\\d.])`));
@@ -74,12 +78,12 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
   for (const rule of ['SRSS', 'CQC']) expect(paragraph).toContain(rule);
 }
 
-it.skip.each(['CQC', 'SRSS'])('known wrong result: #2595 — missing %s roof-node check invalidates the nine-check claim', rule => {
+it.each(['CQC', 'SRSS'])('known wrong result: #2595 — missing %s roof-node check invalidates the nine-check claim', rule => {
   setLocale('en');
   const paragraph = translations.en.tolerance;
   expect(() => checkRoofInventory(paragraph, validation.checks.filter(check => check.name !== rule + ' roof 6 X displacement'))).toThrow();
 });
 
-it.skip('known wrong result: #2595 — the roof inventory rejects an incorrect count in the paragraph', () => {
+it('known wrong result: #2595 — the roof inventory rejects an incorrect count in the paragraph', () => {
   expect(() => checkRoofInventory(translations.en.tolerance.replace('9 checks', '8 checks'), validation.checks)).toThrow();
 });

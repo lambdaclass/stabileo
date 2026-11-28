@@ -89,7 +89,7 @@ it('uses decimal commas in the Italian determinism comparison tables', () => {
 it.each([
   ["buckling-axial-from-elongation", "explanation", "rigidezza geometrica dei gusci entra nell’assemblaggio globale"],
   ["concurrent-check-demands", "explanation", "la lunghezza non controventata dell’ala inferiore"],
-  ["corotational-member-load-frame", "title", "Le azioni di estremità dei carichi permanenti sono espresse nel riferimento finale dell’asta"],
+  ["corotational-member-load-frame", "title", "Le azioni di estremità dei carichi meccanici a direzione fissa nel riferimento globale sono espresse nel riferimento finale dell’asta"],
   ["ground-motion-coupled-mass", "explanation", "include il contributo di forza −M_fr·r_r·a_g(t) per accelerazione uniforme del suolo"],
   ["withheld-pdelta-equilibrium-forces", "title", "un residuo fisico entro la tolleranza"],
   ["withheld-pdelta-equilibrium-forces", "explanation", "Un residuo fisico entro la tolleranza conserva"],

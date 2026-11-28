@@ -69,7 +69,7 @@ it('known wrong result: #2595 — Materials help distinguishes the template head
   expect(italian[rho.helpKey!]).toMatch(/densità di massa.*kg\/m³/);
 });
 
-const clockwise = /orario.*↻/;
+const clockwise = /\borario\b.*↻/;
 
 it.each([
   ['tooltip.supFixed.desc', /ux.*uz.*uy/i],
@@ -128,6 +128,6 @@ it.each(PUBLIC_LOCALES)('%s labels both signs of selection rotation', locale => 
   expect(dictionary['ctx.rotate90ccw']).toContain('↺');
 });
 
-it.skip('known wrong result: #2595 — the clockwise instruction rejects the opposite written direction', () => {
+it('known wrong result: #2595 — the clockwise instruction rejects the opposite written direction', () => {
   expect('antiorario ↻').not.toMatch(clockwise);
 });

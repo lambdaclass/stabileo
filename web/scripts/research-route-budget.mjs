@@ -55,8 +55,15 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   if (!base.italian || !base.publicLocales) {
     throw new Error("Measure the base revision with this meter and --update before comparing the candidate.");
   }
+  const byLocale = groups => new Map(Object.entries(groups).flatMap(([group, chunk]) =>
+    group.split('+').map(locale => [locale, chunk])));
+  const baseLocales = byLocale(base.publicLocales);
+  const candidateLocales = byLocale(candidate.publicLocales);
+  const shipped = baseLocales.has('it');
+  const remaining = Object.fromEntries(Object.entries(allowances).map(([route, allowance]) =>
+    [route, shipped ? { ...allowance, bytes: allowance.bytes - (allowance.italianBytes ?? 0), italianBytes: 0 } : allowance]));
   const copyGrowth = Object.fromEntries(routeGrowth(base.italian, candidate.italian).map(row => [row.route, row.growth]));
-  const rows = reviewRouteGrowth(base.routes, candidate.routes, isolation, allowances, copyGrowth);
+  const rows = reviewRouteGrowth(base.routes, candidate.routes, isolation, remaining, copyGrowth);
   if (isolation === 'false') return rows;
 
   function maxima(locales) {
@@ -68,8 +75,8 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   }
   const before = maxima(base.publicLocales);
   const after = maxima(candidate.publicLocales);
-  for (const [locale, chunk] of Object.entries(candidate.publicLocales)) {
-    const previous = base.publicLocales[locale];
+  for (const [locale, chunk] of candidateLocales) {
+    const previous = baseLocales.get(locale);
     const beforeOther = previous ? previous.total - previous.italian : before.other;
     const publicOtherGrowth = chunk.total - chunk.italian - beforeOther;
     const marginalCopy = previous ? chunk.italian - previous.italian
@@ -78,7 +85,10 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
       const restOtherGrowth = row.growth - copyGrowth[row.route] - (after.other - before.other);
       const italianLimit = allowances[row.route]?.italianBytes ?? 0;
       const restCopyGrowth = copyGrowth[row.route] - ((after.total - after.other) - (before.total - before.other));
-      if (italianLimit && restCopyGrowth + marginalCopy > italianLimit) {
+      if (shipped && (copyGrowth[row.route] > RESEARCH_ISOLATION_BYTES || restCopyGrowth + marginalCopy > RESEARCH_ISOLATION_BYTES)) {
+        throw new Error(`${row.route}: research isolation: ${locale} exceeds the accepted Italian footprint by more than ${RESEARCH_ISOLATION_BYTES} bytes`);
+      }
+      if (!shipped && italianLimit && restCopyGrowth + marginalCopy > italianLimit) {
         throw new Error(`${row.route}: research isolation: ${locale} Italian copy exceeds ${italianLimit} bytes`);
       }
       const limit = RESEARCH_ISOLATION_BYTES + (allowances[row.route]?.bytes ?? 0) - (allowances[row.route]?.italianBytes ?? 0);
