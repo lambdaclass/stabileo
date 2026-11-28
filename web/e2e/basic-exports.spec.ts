@@ -32,7 +32,7 @@ function sheets(path: string): Record<string, string> {
 }
 
 test.describe('Básico exports', () => {
-  for (const space of [false, true]) test(`a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
+  for (const space of [false, true]) test(`@slow a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
     test.setTimeout(120_000);
     await openProject(page);
     await page.evaluate(() => window.__stabileoActions.loadModelData({
@@ -57,12 +57,30 @@ test.describe('Básico exports', () => {
     if (space) await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.evaluate(() => window.__stabileoActions.solve());
 
+    const planeLabels = space ? null : await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(canvas => {
+      const context = (canvas as HTMLCanvasElement).getContext('2d')!;
+      const labels = new Set<string>();
+      const clear = context.clearRect.bind(context);
+      const draw = context.fillText.bind(context);
+      context.clearRect = (...args) => { labels.clear(); clear(...args); };
+      context.fillText = (label, ...args) => { labels.add(label); draw(label, ...args); };
+      return labels;
+    });
     for (const [set, expected, absent] of [
       ['case_1', ['10'], ['30']],
       ['combo_1', ['20', '90'], ['10', '30']],
     ] as const) {
       await page.getByTestId('rb-cmd-momentY').click();
       await page.getByTestId('results-view-bar').locator('select').first().selectOption(set);
+      if (planeLabels) {
+        await page.evaluate(() => window.__stabileoActions.setReactionView(true));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const forces = await planeLabels.evaluate(labels => [...labels].flatMap(label => {
+          const match = /F[yz]=([0-9]+(?:[.,][0-9]+)?)\s*kN\b/i.exec(label);
+          return match ? [Number(match[1].replace(',', '.'))] : [];
+        }));
+        expect(forces.sort((a, b) => a - b)).toEqual(expected.map(Number));
+      }
       await page.getByTestId('hdr-project').click();
       await page.getByTestId('export-drawings').click();
       await page.getByTestId('view-export-format-svg').click();
