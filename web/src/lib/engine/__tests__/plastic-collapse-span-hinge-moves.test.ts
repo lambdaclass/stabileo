@@ -164,7 +164,7 @@ it('known wrong result: #758 — a singular trial split retains the independentl
   } finally { search.mockRestore(); elastic.mockRestore(); }
 });
 
-it.skip('known wrong result: #1927 — an ineffective rigid reference withholds the moved hinge history', async () => {
+it('known wrong result: #1927 — an ineffective rigid reference withholds the moved hinge history', async () => {
   historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
   await modelStore.loadExample('portal-frame');
   const originalNodes = new Set(modelStore.buildSolverInput(false)!.nodes.keys());
