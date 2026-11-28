@@ -78,3 +78,13 @@ for (const dimension of ['2d', '3d']) {
     });
   }
 }
+
+const axialCases = JSON.parse(readFileSync(new URL('../../engine/tests/fixtures/plastic-review-1927.json', import.meta.url)));
+for (const [name, factor] of [['parallel', 10], ['series', 8], ['partial', 1], ['restrained', Math.SQRT2]]) {
+  test.skip('known wrong result: #758 certified axial limit for ' + name, () => {
+    const r = plain(wasm.plastic_limit_2d(JSON.stringify(axialCases[name])));
+    assert.equal(r.confirmation.kind, 'exact');
+    assert.equal(r.lambdaUpper, factor);
+    assert.equal(r.lambda, name === 'restrained' ? Math.SQRT2 - Number.EPSILON : factor);
+  });
+}

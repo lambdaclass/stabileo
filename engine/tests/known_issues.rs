@@ -3404,3 +3404,49 @@ fn modal_reports_only_authored_member_references_370() {
 fn certified_modal_reports_only_authored_member_references_370() {
     check_modal_member_references_370(|s, densities| dedaliano_engine::certify::modal::certify_modal_3d(s, densities, 2).unwrap().results);
 }
+
+fn plastic_review_fixture(name: &str) -> dedaliano_engine::solver::plastic_limit::LimitInput {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    serde_json::from_value(cases[name].clone()).unwrap()
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_redundant_paths_can_govern_together() {
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    for (name, expected) in [("parallel", 10.0), ("series", 8.0)] {
+        let r = certified_limit_2d(&plastic_review_fixture(name)).unwrap();
+        assert_eq!((r.lambda, r.lambda_upper), (expected, expected));
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_restrained_diagonal_encloses_the_exact_square_root() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    let r = certified_limit_2d(&plastic_review_fixture("restrained")).unwrap();
+    assert!(q(r.lambda).unwrap().pow(2) < qi(2));
+    assert!(q(r.lambda_upper).unwrap().pow(2) > qi(2));
+    assert_eq!(r.lambda.next_up(), r.lambda_upper);
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_short_diagonal_load_leaves_the_bending_limit_governing() {
+    use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
+    let r = certified_limit_2d(&plastic_review_fixture("partial")).unwrap();
+    assert_eq!((r.lambda, r.lambda_upper), (1.0, 1.0));
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let input = plastic_review_fixture("width");
+    for (spread, exact) in [(0.4e-6, true), (0.9e-6, false)] {
+        let mp = HashMap::from([(1, 1.0 + spread)]);
+        let np = HashMap::from([(1, 1.0 - spread)]);
+        assert_eq!(confirm_2d(&input.solver, &mp, &np, 1.0) == Confirmation::Exact, exact);
+    }
+}
