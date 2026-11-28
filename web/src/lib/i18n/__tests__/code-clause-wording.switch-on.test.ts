@@ -26,20 +26,20 @@ const clauseCases = [
   [zh, '达到 7.5 cm', '受弯', '无显著轴向拉力'],
 ] as const;
 
-it.skip('known wrong result: #2670 cites the provisions for support-face moments and shear at d', () => {
+it('cites the provisions for support-face moments and shear at d', () => {
   for (const [dict] of clauseCases) {
     expect(dict['rcSheets.opt.faces']).toMatch(/§9\.4\.2\.1.*§9\.4\.3\.2/);
   }
 });
 
-it.skip('known wrong result: #2670 identifies offset dowels at the inclusive limit in every language', () => {
+it('identifies offset dowels at the inclusive limit in every language', () => {
   for (const [dict, threshold] of clauseCases) {
     expect(dict['rcSheets.v.colOffset']).toContain(threshold);
     expect(dict['rcSheets.v.colOffset']).toContain('§10.7.4.2');
   }
 });
 
-it.skip('known wrong result: #2670 requires bending without significant axial tension for thin-slab crack control', () => {
+it('requires bending without significant axial tension for thin-slab crack control', () => {
   for (const [dict, , bending, tension] of clauseCases) {
     const claim = dict['rcSheets.ec2.s.crackThin']!;
     for (const condition of [bending, tension, '200 mm', '§9.3']) expect(claim).toContain(condition);
@@ -47,28 +47,13 @@ it.skip('known wrong result: #2670 requires bending without significant axial te
 });
 
 describe('code clauses as the code words them', () => {
-  it('ACI 318-19 §9.4.3.1 for face moments and §9.4.3.2 for shear at d, each cited', () => {
-    for (const [l, s] of each('rcSheets.opt.faces')) {
-      expect(s, l).toContain('§9.4.3.1');
-      expect(s, l).toContain('§9.4.3.2');
-      expect(s.indexOf('§9.4.3.1'), l).toBeLessThan(s.indexOf('§9.4.3.2'));
-    }
-  });
-  it('ACI 318-19 §10.7.4.1: separate dowels from an offset of 75 mm or more, the limit included', () => {
-    expect(en['rcSheets.v.colOffset']).toContain('7.5 cm or more');
-    expect(es['rcSheets.v.colOffset']).toContain('7,5 cm o más');
+  it('does not exclude the threshold for separate dowels', () => {
     for (const [l, s] of each('rcSheets.v.colOffset')) expect(s, l).not.toMatch(/more than|más de|mais de|über 7|plus de|cm.den fazla|több mint/);
   });
   it('EN 1991-1-4 Table 4.1, terrain IV: at least 15 % covered, by buildings of average height over 15 m', () => {
     expect(en['loads.ec.terrain.IV']).toBe('at least 15 % covered by buildings whose average height exceeds 15 m');
     expect(es['loads.ec.terrain.IV']).toContain('altura media');
     for (const [l, s] of each('loads.ec.terrain.IV')) expect(s, l).not.toMatch(/^(over|más del|mais de|über|plus de|%15’ten fazlası|több mint)/);
-  });
-  it('EN 1992-1-1 §7.3.3(1): the exemption names its conditions, not the thickness alone', () => {
-    for (const [l, s] of each('rcSheets.ec2.s.crackThin')) {
-      expect(s, l).toContain('200 mm');
-      expect(s, l).toContain('§9.3');
-    }
   });
   it('the French status for generous reinforcement does not read as "wide"', () => {
     expect(fr['rcSheets.status.warn']).not.toBe('Large');
