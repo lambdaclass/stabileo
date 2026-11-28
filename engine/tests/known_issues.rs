@@ -3483,3 +3483,33 @@ fn check_rafters(cases: &[(f64, Vec<usize>)]) {
         }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_guided_apex_combines_two_diagonal_capacities() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("diagonalPair")).unwrap();
+    assert!(q(r.lambda).unwrap().pow(2) <= qi(2));
+    assert!(q(r.lambda_upper).unwrap().pow(2) >= qi(2));
+    assert_eq!(r.lambda.next_up(), r.lambda_upper);
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_restrained_partial_load_uses_its_physical_station_range() {
+    let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("stationRange")).unwrap();
+    assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn plastic_review_1927_narrow_bending_bounds_do_not_prove_axial_admissibility() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation};
+    let mut input = plastic_review_fixture("width");
+    let capacity = 1.0 - 0.4e-6;
+    input.np.insert("1".into(), capacity);
+    input.mp.insert("1".into(), 1.0 + 0.4e-6);
+    let safe = certified_limit_2d(&input).unwrap();
+    assert!(safe.lambda <= capacity);
+    assert_ne!(confirm_2d(&input.solver, &HashMap::from([(1, input.mp["1"])]), &HashMap::from([(1, capacity)]), 1.0), Confirmation::Exact);
+}
