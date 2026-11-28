@@ -54,6 +54,29 @@ function input(over: Partial<LoadPlanInput> = {}): LoadPlanInput {
 describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
   const plan = buildLoadPlan(input());
 
+  it.skip.each(['F', 'H', 'T'] as const)('known wrong result: #2670 blocks automatic ultimate design with applied %s', symbol => {
+    const model = frame();
+    const special = {
+      F: { fluid: { levelZ: 3, gamma: 10, inside: { x: 2, y: 1 } } },
+      H: { soil: { gradeZ: 3, gamma: 18, k: 0.5, surcharge: 0, side: { x: 2, y: 1 } } },
+      T: { thermal: { dtUniform: 10, dtGradient: 0 } },
+    }[symbol];
+    const source = input({ occupancyKey: 'residentialPrivate',
+      model: { ...model, quads: new Map([[501, { id: 501, nodes: [1, 2, 6, 5], thickness: 0.2, materialId: 1 }]]) },
+      ...special,
+    });
+    for (const combinationSet of ['both', 'ultimate'] as const) {
+      const plan = buildLoadPlan({ ...source, combinationSet });
+      expect(plan.blockedKeys).toContainEqual({ key: 'loads.asce7.combo.notCombined', params: { symbols: symbol } });
+      expect(plan.outcome).toBe('BLOCKED');
+      expect(plan.combinations).toEqual([]);
+    }
+    const project = { id: 'user', terms: [{ symbol, factor: 1 }], label: symbol, refs: [], notes: [] };
+    const manual = buildLoadPlan({ ...source, projectCombinations: [project] });
+    expect(manual.cases.some(c => c.type === symbol)).toBe(true);
+    expect(manual.combinations.map(c => c.label)).toContain(symbol);
+  });
+
   it('refuses offices by name under §4.4: their 2,000 lb concentrated load is not placed', () => {
     expect(plan.outcome).toBe('BLOCKED');
     expect(plan.blockedKeys.map((m) => m.key)).toEqual(['loads.asce7.blocked.concentratedLive']);
