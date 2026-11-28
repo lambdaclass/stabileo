@@ -123,6 +123,16 @@ class Backend {
       this.assignments.set(id, a);
       return json(201, { data: { ...this.owner(a), exercise: a.exercise } });
     }
+    if ((m = path.match(/^\/assignments\/([^/]+)$/)) && (method === 'DELETE' || method === 'PUT')) {
+      const a = this.assignments.get(m[1]!);
+      if (!a || a.owner_id !== me.id) return json(404, { error: 'not_found' });
+      if (method === 'DELETE') {
+        this.assignments.delete(m[1]!);
+        return json(200, { data: { id: a.id, ...this.counts(a) } });
+      }
+      Object.assign(a, body);
+      return json(200, { data: this.owner(a) });
+    }
     if ((m = path.match(/^\/assignments\/([^/]+)$/)) && method === 'GET') {
       const a = this.assignments.get(m[1]!);
       return a && a.owner_id === me.id ? json(200, { data: { ...this.owner(a), exercise: a.exercise } }) : json(404, { error: 'not_found', message: 'nope' });
@@ -217,7 +227,7 @@ function sketchAssignment() {
   const exercise = { ...SPEC, diagramSketchQuestions: [{ diagram: 'M', elementIndex: 0 }] };
   backend.assignments.set('asg', { id: 'asg', code, title: exercise.title, owner_id: TEACHER.id,
     exercise: { stabileoExercise: 1, exercise }, duration_minutes: 45,
-    opens_at: new Date().toISOString(), closes_at: null, reveal: 'on_submit' });
+    opens_at: new Date().toISOString(), inserted_at: new Date(0).toISOString(), closes_at: null, reveal: 'on_submit' });
   return { backend, code };
 }
 
@@ -524,3 +534,43 @@ test('@smoke known wrong result: #1927 — recapturing a fixed support clears al
   await expect(page.getByTestId('param-support-0-rollerX')).not.toBeChecked();
   await context.close();
 });
+
+for (const mutation of ['Edit', 'Delete']) {
+  test.skip(`@smoke known wrong result: #1927 — ${mutation} retains assignments from an overlapping refresh`, async ({ browser }) => {
+    const { backend } = sketchAssignment();
+    const context = await browser.newContext();
+    const teacher = await person(context, backend, TEACHER, [SPEC]);
+    await teacher.goto('/app/education?e2e=1');
+    const old = teacher.getByTestId('assignment-row').filter({ hasText: SPEC.title });
+    await expect(old).toBeVisible();
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let started!: () => void;
+    const reading = new Promise<void>(resolve => { started = resolve; });
+    let intercepted = false;
+    await teacher.route('**/api/v1/assignments?**', async route => {
+      if (!intercepted) {
+        intercepted = true;
+        started();
+        await pending;
+      }
+      await route.fallback();
+    });
+    try {
+      await teacher.getByTestId('edu-assign').click();
+      await teacher.getByTestId('assign-name').fill('Newly assigned');
+      await teacher.getByTestId('assign-save').click();
+      await teacher.getByTestId('assign-dialog').getByRole('button', { name: 'Close' }).click();
+      await reading;
+      await old.getByRole('button', { name: mutation, exact: true }).click();
+      const completed = teacher.waitForResponse(r => r.url().endsWith('/assignments/asg') && r.request().method() === (mutation === 'Edit' ? 'PUT' : 'DELETE'));
+      if (mutation === 'Edit') {
+        await teacher.getByTestId('assign-name').fill('Renamed');
+        await teacher.getByTestId('assign-save').click();
+      } else await teacher.getByTestId('assignment-delete-confirm').click();
+      await completed;
+      release();
+      await expect(teacher.getByTestId('assignment-row').filter({ hasText: 'Newly assigned' })).toBeVisible();
+    } finally { release(); await context.close(); }
+  });
+}
