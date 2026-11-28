@@ -376,3 +376,66 @@ test.describe('@smoke Education — authoring', () => {
     await expect(page.locator('.submit-row input[type=file]')).toHaveCount(0);
   });
 });
+
+async function holdEducationSolver(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/dedaliano_engine_bg[^/]*\.wasm/, async route => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
+test.skip('@smoke known wrong result: #1927 — leaving an ordinary library draw protects the new canvas', async ({ page }) => {
+  const release = await holdEducationSolver(page);
+  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
+  await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  await page.locator('.mode-toggle button').first().click();
+  await expect(page.locator('.edu-panel')).toHaveCount(0);
+  const before = await page.evaluate(() => window.__stabileo.nodeIds());
+  expect(before).toEqual([]);
+  release();
+  await page.waitForFunction(() => window.__stabileo?.solverReady?.());
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => window.__stabileo.nodeIds())).toEqual(before);
+});
+
+test.skip('@smoke known wrong result: #1927 — teacher review retries independent marking when the engine becomes ready', async ({ page }) => {
+  const release = await holdEducationSolver(page);
+  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
+  await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
+  const file = { stabileoSubmission: 1, exerciseId: EXERCISE.exercise.id, exerciseTitle: EXERCISE.exercise.title,
+    student: 'Student', submittedAt: '2026-01-01T00:00:00Z', answers: [{ key: 'r:0:Ry', label: 'Ry', answer: '0', outcome: 'correct' }] };
+  await page.locator('.submit-code').fill(Buffer.from(JSON.stringify(file)).toString('base64'));
+  await page.getByTestId('edu-open-code').click();
+  await expect(page.locator('.review').getByRole('status')).toBeVisible();
+  await expect(page.locator('.review .score')).toHaveCount(0);
+  release();
+  await expect(page.getByTestId('review-remarked')).toBeVisible();
+  await expect(page.locator('.review .score')).toContainText('0 / 3');
+});
+
+test.skip('@smoke known wrong result: #1927 — a failed Other data draw identifies the variant still on screen', async ({ page }) => {
+  const { drawVariant } = await import('../src/components/edu/exercise-draw');
+  const spec = { ...PARAMETRIC_HANDOUT.exercise, model: { ...PARAMETRIC_HANDOUT.exercise.model, nodes: [[0, 0], ['L - 3', 0]] } };
+  const seeds = Array.from({ length: 100 }, (_, i) => i);
+  const seedFor = (length: number) => seeds.find(seed => drawVariant(spec.params, seed).values.L === length)!;
+  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), spec);
+  await page.goto(EDU_URL + '?e2e=1');
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  const draw = async (testId: string, seed: number) => {
+    expect(Number.isInteger(seed)).toBe(true);
+    await page.getByTestId(testId).evaluate((button, seed) => {
+      const random = Math.random;
+      Math.random = () => seed / 2 ** 32;
+      try { (button as HTMLElement).click(); } finally { Math.random = random; }
+    }, seed);
+  };
+  await draw('edu-practice', seedFor(5));
+  await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  await draw('edu-other-data', seedFor(3));
+  await expect(page.locator('.edu-exercise-container').getByRole('alert')).toContainText('5');
+  await expect(page.locator('.edu-exercise-name')).toContainText('Span 5 m');
+});
