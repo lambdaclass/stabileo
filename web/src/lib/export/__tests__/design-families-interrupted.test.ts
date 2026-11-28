@@ -68,3 +68,26 @@ it.each(['autoDesign', 'designAll'] as const)('known wrong result: #1927 — %s 
   expect(verificationStore.runSummary?.notReached).toBeGreaterThan(0);
   expect(result).toMatchObject({ ok: false, reasonKey: 'design.cmd.truncated' });
 });
+
+it.skip.each(['sync', 'worker'] as const)('known wrong result: #1927 — every reached frame has a reported disposition in the %s batch', async entry => {
+  await ready('rc-qa-diagnostic');
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const adapter = designRunStore.currentAdapter()!;
+  const verify = adapter.verify.bind(adapter);
+  vi.spyOn(adapter, 'verify').mockImplementation((ctx, bars) => {
+    if (designRunStore.phase === 'autoDesign' && ctx.elementType === 'beam') now++;
+    return verify(ctx, bars);
+  });
+  const families = ['column', 'beam'] as const;
+  const report = entry === 'sync' ? designRunStore.designFamilies([...families], { maxRunMs: 0 })
+    : await designFamiliesWithWorkerYields([...families], { maxRunMs: 0 });
+  const beams = [...verificationStore.contexts.values()].filter(ctx => ctx.elementType === 'beam').length;
+  const beam = familyOf(report, 'beam');
+  expect(beams - beam.processed).toBeGreaterThan(0);
+  expect(beam.errorParams?.notReached).toBe(beams - beam.processed);
+  for (const f of families) {
+    const r = familyOf(report, f);
+    expect(r.designed + r.refused + r.notModelled).toBe(r.processed);
+  }
+});

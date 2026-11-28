@@ -285,3 +285,15 @@ it.each(['linear', 'pdelta'] as const)('review verifies the authored nodal force
   if (typeof result === 'string') throw new Error(result);
   expect(result.reactions[0]).toMatchObject({ rz: 3, my: -2 });
 });
+
+it.skip('known wrong result: #1927 — numeric fixed imports and the selected draw must be solvable', async () => {
+  const { toFile } = await import('../exercise-capture');
+  const ex = variantOf(beam());
+  const fixed = { ...ex, params: undefined, model: { ...ex.model, supports: [{ node: 0, type: 'pinned' as const }] } };
+  expect(lintVariants(fixed).checked).toBe(1);
+  expect(fromFile(toFile(fixed)).ok).toBe(false);
+  const { playableVariant } = await import('../exercise-variant');
+  expect(() => playableVariant(fixed)).toThrow();
+  expect(() => playableVariant({ ...fixed, questionsOnly: true })).toThrow();
+  expect(() => playableVariant(beam(), 31)).not.toThrow();
+});

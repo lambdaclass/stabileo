@@ -196,3 +196,14 @@ it('known wrong result: #1927 — review independently marks a legacy file with 
   expect.soft(html).not.toContain(tp('edu.review.remarkFailed', {}));
   expect(html).toContain('legacy entry');
 });
+
+it.skip('known wrong result: #1927 — review shows submitted sketches and units on blank numeric answers', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Review } = await import('../SubmissionReview.svelte');
+  const base = { ...spec(), diagramSketchQuestions: [{ diagram: 'M' as const, elementIndex: 0 }] };
+  const { emptySketch } = await import('../diagram-sketch');
+  const submission = examSubmission(base, 5, [{ key: 'sk:0', label: 'M', answer: '', outcome: 'pending', sketch: emptySketch() }]);
+  const html = render(Review, { props: { submission, spec: base, onclose() {} } }).body;
+  expect(html).toContain(tp('edu.sketch.curve', {}));
+  expect(html).toMatch(/data-testid="review-expected"[^>]*>[^<]*[-+\d.]+[\s\S]{0,100}kN/);
+});

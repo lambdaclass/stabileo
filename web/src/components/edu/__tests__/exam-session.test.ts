@@ -500,3 +500,12 @@ it('known wrong result: #1927 — an open attempt returned beyond grace submits 
   expect(api.submit).toHaveBeenCalledTimes(1);
   expect(session.phase).toBe('closed');
 });
+
+it.skip.each(['dispose', 'switch'])('known wrong result: #1927 — %s drains the final edited revision', async action => {
+  const { s, api } = await running();
+  s.update(answer('last edit'));
+  if (action === 'dispose') s.dispose();
+  else await s.load('OTHER');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(api.saveAnswers).toHaveBeenCalledWith('att-1', expect.objectContaining({ answers: answer('last edit') }), 0);
+});

@@ -825,3 +825,30 @@ fn review_1927_pin_roller_shear_compliance_crosses_the_warning_boundary() {
         }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn rotated_truss_roller_uses_the_actual_transverse_restraint() {
+    use dedaliano_engine::solver::assembly::inclined_rotation_matrix_2d;
+    let length = 4.0_f64;
+    let inertia = 1e-4;
+    let critical = PI.powi(2) * E * 1000.0 * inertia / length.powi(2);
+    for angle in [0.0_f64, 0.6] {
+        let [[x, z], _] = inclined_rotation_matrix_2d(angle);
+        for (ratio, delta) in [(0.04, 0.0), (0.08, 0.0), (0.08, 0.2)] {
+            let p = ratio * critical;
+            let mut m = serde_json::to_value(braced_2d(p, "inclinedRoller")).unwrap();
+            m["nodes"].as_object_mut().unwrap().remove("2");
+            m["nodes"]["3"] = json!({"id":3,"x":length*x,"z":length*z});
+            m["elements"].as_object_mut().unwrap().remove("2");
+            m["elements"]["1"]["nodeJ"] = json!(3);
+            m["elements"]["1"]["type"] = json!("truss");
+            m["sections"]["1"]["iz"] = json!(inertia);
+            m["supports"]["2"]["angle"] = json!(angle + delta);
+            m["loads"] = json!([{"type":"nodal","data":{"nodeId":3,"fx":-p*x,"fz":-p*z,"my":0}}]);
+            let r = solve_2d(&serde_json::from_value(m).unwrap()).unwrap();
+            let expected = if delta != 0.0 { unbounded() } else if ratio == 0.08 { warned(vec![1]) } else { vec![] };
+            assert_eq!(second_order(&r.structured_diagnostics), expected);
+        }
+    }
+}

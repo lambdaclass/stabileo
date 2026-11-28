@@ -424,3 +424,29 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await studentContext.close();
   });
 });
+
+test.skip('@smoke known wrong result: #1927 — assigning an edited exercise keeps its P-delta solver', async ({ browser }) => {
+  const backend = new Backend();
+  const context = await browser.newContext();
+  const teacher = await person(context, backend, TEACHER, [{ ...SPEC, solverType: 'pdelta' }]);
+  await teacher.goto('/app/education?e2e=1');
+  await teacher.locator('.card-act', { hasText: 'Edit' }).first().click();
+  await teacher.getByTestId('edu-author-assign').click();
+  await teacher.getByTestId('assign-save').click();
+  await expect(teacher.getByTestId('assign-link')).toBeVisible();
+  expect([...backend.assignments.values()][0]?.exercise).toMatchObject({ exercise: { solverType: 'pdelta' } });
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — a failed assigned draw blocks manual submission', async ({ browser }) => {
+  const { backend, code } = sketchAssignment();
+  const row = backend.assignments.get('asg')!;
+  row.exercise = { stabileoExercise: 1, exercise: { ...SPEC, model: { ...SPEC.model, supports: [SPEC.model.supports[0]] } } };
+  const context = await browser.newContext();
+  const student = await person(context, backend, STUDENT, []);
+  await student.goto('/app/exam/' + code + '?e2e=1');
+  await student.getByTestId('exam-start').click();
+  await student.getByTestId('exam-start-confirm').click();
+  await expect(student.getByTestId('exam-submit')).toBeDisabled();
+  await context.close();
+});
