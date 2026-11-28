@@ -119,3 +119,20 @@ describe('2D diagram side convention', () => {
     expect(def[0]).toBe(-on[0]);
   });
 });
+
+it.skip('known wrong result: #1927 — the moment probe reads both drawn envelope bounds in display sign', async () => {
+  const { envelopeRangeAt } = await import('../draw-diagrams');
+  const data = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 0.5, 1],
+    posValues: [0, 20, 0], negValues: [0, -10, 0] }], globalMax: 20 };
+  expect(envelopeRangeAt(data, 3, 0.5)).toEqual([-20, 10]);
+  expect(envelopeRangeAt(data, 3, 0.25)).toEqual([-10, 5]);
+  expect(envelopeRangeAt(data, 4, 0.5)).toBeNull();
+});
+
+it.skip('known wrong result: #1927 — the reaction renderer reports only visible painted forces', async () => {
+  const { drawReactions } = await import('../../viewport/draw-entities');
+  const canvas = new Proxy({}, { get: () => () => {} }) as CanvasRenderingContext2D;
+  const reactions = [{ nodeId: 1, rx: 0, rz: 10, my: 0 }];
+  expect(drawReactions(canvas, reactions, () => null)).toBe(false);
+  expect(drawReactions(canvas, reactions, () => ({ x: 1, y: 2 }))).toBe(true);
+});
