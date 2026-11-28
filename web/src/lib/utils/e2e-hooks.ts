@@ -212,6 +212,7 @@ export interface StabileoTestHooks {
   diagramType(): string;
   /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
   /** What the 2D viewport draws this frame: a diagram or not, whether it is the held picture, and its largest |M|. */
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
   /** The largest |M| of a fresh plane solve of the model as it is now, outside the stores. */
@@ -530,6 +531,7 @@ export interface StabileoTestActions {
    * section that genuinely cannot carry its demand — not a state written into a store.
    */
   updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
   setLiveCalc(enabled: boolean): void;
   /**
    * One combination adding every load case at 1,0, as the combinations table would.
@@ -700,7 +702,8 @@ export function installE2EHooks(): void {
     armedKinds: () => [...uiStore.selectKinds].sort(),
     diagramType: () => String(resultsStore.diagramType),
     /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
-    hasDrawnResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
+    hasDrawnResults: () => viewportCanvas()?.dataset.paintedResults === 'true',
+    hasAnalysisResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
     screenFrame: () => {
       const paint = viewportCanvas()?.dataset;
       const diagram = paint?.paintedDiagram ?? 'none';
@@ -954,6 +957,7 @@ export function installE2EHooks(): void {
       return true;
     },
     setLiveCalc: (enabled: boolean) => { uiStore.liveCalc = enabled; },
+    updateLoad: (id, data) => modelStore.updateLoad(id, data),
     updateSection: (id: number, data: unknown) => {
       modelStore.updateSection(id, data as never);
     },

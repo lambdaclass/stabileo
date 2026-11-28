@@ -588,6 +588,7 @@
     const shown = resNow();
     const probe = import.meta.env.VITE_E2E === '1' && !exportFrame && new URLSearchParams(location.search).has('e2e');
     if (probe) {
+      canvas.dataset.paintedResults = 'false';
       canvas.dataset.paintedDiagram = 'none';
       delete canvas.dataset.paintedMoment;
       canvas.dataset.paintedHold = String(resultsStore.screen.held);
@@ -792,6 +793,7 @@
         if (viewVisibility.isElementHidden(elem.id)) continue;
         const color = colorMapOverrides.get(elem.id);
         ctx.globalAlpha = color ? resultOpacity : 1;
+        if (probe && color) canvas.dataset.paintedResults = 'true';
         drawElement(elem, color, nodeBarCount);
       }
     }
@@ -1193,6 +1195,7 @@
         worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
         ...modeDrawGeometry(mode.result, drawnModel),
       };
+      if (probe && mode.displacements.length) canvas.dataset.paintedResults = 'true';
       drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, mdt === 'modeShape' ? '#4ecdc4' : '#e96941');
     }
 
@@ -1216,6 +1219,7 @@
         const animScale = resultsStore.animateDeformed && !exportFrame
           ? scale * Math.sin(performance.now() / (500 / resultsStore.animSpeed))
           : scale;
+        if (probe && shown.displacements.length) canvas.dataset.paintedResults = 'true';
         drawDeformed(shown, makeDrawContext(), uiStore.zoom, animScale);
         drawDeformedValues(animScale);
       } else if (dt === 'despiece') {
@@ -1353,6 +1357,7 @@
           }
           if (!exportFrame) overlayLabels.flush(ctx!);
         }
+        if (probe && fbMembers.length) canvas.dataset.paintedResults = 'true';
         drawFreeBody({
           ctx: ctx!,
           toScreen: (p) => uiStore.worldToScreen(p.x, p.y),
@@ -1381,6 +1386,7 @@
         const dkind = dt as DiagramKind;
         const painted = probe ? {
           onDiagramPainted: (d: { maxAbsValue: number }) => {
+            canvas.dataset.paintedResults = 'true';
             canvas.dataset.paintedDiagram = dkind;
             if (dkind === 'moment') canvas.dataset.paintedMoment = String(Math.max(
               Number(canvas.dataset.paintedMoment ?? 0), Math.abs(d.maxAbsValue),
@@ -1396,6 +1402,7 @@
           const envData = dkind === 'moment' ? envSrc.moment
                         : dkind === 'shear'  ? envSrc.shear
                         :                       envSrc.axial;
+          if (probe && envData.globalMax >= 1e-10) canvas.dataset.paintedResults = 'true';
           drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(), resultsStore.drawPositiveTowardLocalAxes);
           // Draw envelope legend
           if (!exportFrame) {
@@ -1439,6 +1446,7 @@
           }
         }
       } else if (dt === 'influenceLine' && resultsStore.influenceLine) {
+        if (probe) canvas.dataset.paintedResults = 'true';
         drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
       } else if (dt === 'plasticHinges' && resultsStore.plasticResult
         && !drawPlasticCourseLayer({ ctx, worldToScreen: (wx, wy) => uiStore.worldToScreen(wx, wy) }, makeDrawContext(),
@@ -1447,6 +1455,7 @@
          * The step's accumulated moment diagram, on one scale for every step so
          * it visibly grows toward collapse, then the hinges formed so far.
          */
+        if (probe) canvas.dataset.paintedResults = 'true';
         const pr = resultsStore.plasticResult;
         const stepRes = pr.steps[resultsStore.plasticStep]?.results;
         if (stepRes) {
@@ -1464,7 +1473,10 @@
 
       // Draw reactions when results exist and toggle is on. In despiece the
       // free-body overlay already draws each reaction ONCE — don't double them.
-      if (reactionsNow() && dtNow() !== 'despiece') drawReactions();
+      if (reactionsNow() && dtNow() !== 'despiece') {
+        if (probe && shown.reactions.some(r => r.rx || r.rz || r.my)) canvas.dataset.paintedResults = 'true';
+        drawReactions();
+      }
       if (resultsStore.showConstraintForces && !exportFrame) drawConstraintForces();
 
       // Overlay label

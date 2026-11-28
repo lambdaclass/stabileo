@@ -101,7 +101,7 @@
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
-  import { meshHidden } from '../lib/viewport3d/shell-members';
+  import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
   import { createTimelapseView } from '../lib/viewport3d/build-timelapse-view';
   import { createTimelapseCompositor } from '../lib/viewport3d/timelapse-compositor';
@@ -988,6 +988,13 @@
       nodesInstanced.setPixelRatio(renderer.getPixelRatio());
       if (toneDirty) { toneDirty = false; applyCategoryTones(); }
       renderer.render(scene, camera);
+      if (import.meta.env.VITE_E2E === '1') {
+        let painted = resultsCtx.colorMapApplied;
+        resultsParent.traverseVisible(object => {
+          if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Sprite) painted = true;
+        });
+        renderer.domElement.dataset.paintedResults = String(painted || shellContourActive());
+      }
       splitView?.render();
       drawFreeBody3D();
       if (timelapseInfo && timelapseFrame) composeTimelapse(timelapseInfo);

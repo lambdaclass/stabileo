@@ -485,7 +485,7 @@ test('@smoke known wrong result: #1927 — expired writes preserve the acknowled
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — verifying a flat axial sketch records the displayed verdict', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — verifying a flat axial sketch records the displayed verdict', async ({ browser }) => {
   const context = await browser.newContext();
   const spec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
   const page = await person(context, new Backend(), TEACHER, [spec]);
@@ -500,14 +500,14 @@ test.skip('@smoke known wrong result: #1927 — verifying a flat axial sketch re
   await page.locator('.handin-name input').fill('Flat sketch');
   await page.getByTestId('edu-handin-code').click();
   const encoded = await page.locator('.handin-code').inputValue();
-  const data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')).submission;
+  const data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
   expect(data.answers.find((answer: { key: string }) => answer.key.startsWith('sk:'))).toMatchObject({
     outcome: 'correct', sketch: { points: expect.any(Array) },
   });
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — recapturing a fixed support clears alternatives for the former pin', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — recapturing a fixed support clears alternatives for the former pin', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, []);
   await page.goto('/app/education?e2e=1');

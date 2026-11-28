@@ -97,7 +97,7 @@ test.describe('@slow plastic collapse, explained', () => {
 });
 
 test.describe('@slow plastic collapse the exact certificate does not confirm', () => {
-  test.skip('known wrong result: #1927 — withholds the numerical trace and identifies the refusal', async ({ page }) => {
+  test('known wrong result: #1927 — withholds the numerical trace and identifies the refusal', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
     await page.evaluate(async () => {

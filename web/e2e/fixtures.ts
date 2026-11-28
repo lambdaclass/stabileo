@@ -98,6 +98,7 @@ export interface TestHooks {
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
   freshMaxMoment(): number | null;
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
   designRunId(): string | null;
   displayStatus(id: number): string;
   displayRatio(id: number): number | null;
@@ -176,6 +177,7 @@ export interface TestHooks {
 export interface TestActions {
   setLiveCalc(enabled: boolean): void;
   updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string): Promise<void>;
   tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
