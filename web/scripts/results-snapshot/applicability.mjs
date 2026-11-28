@@ -18,7 +18,8 @@ export function conditionAllowsResult(w, path) {
   return conditionGroups(w).every(g => g.some(f => !f.startsWith('analysis:') || f === feature));
 }
 
-export function fieldCovered(entry, path, features) {
+export function fieldCovered(entry, path, features, removed = false) {
+  if (removed && !(Array.isArray(entry.removedPaths) && entry.removedPaths.includes(path))) return false;
   if (!Array.isArray(features) || !entry.when || typeof entry.when !== 'object' || Array.isArray(entry.when) || !Array.isArray(entry.quantities)) return false;
   const family = resultFamily(path);
   const loadResult = ['generatedLoads', 'snowDerivation', 'snowResult'].includes(family);
@@ -48,11 +49,14 @@ export function fieldCovered(entry, path, features) {
 export function unexplainedDiff(diff, excuse) {
   const entries = (excuse?.entries ?? []).filter((e) => e.scope !== 'examples');
   const features = excuse?.features ?? [];
-  const explained = (path) => entries.find((e) => fieldCovered(e, path, features));
   const by = new Set();
-  const keep = (path) => { const e = explained(path); if (e) by.add(e.id); return !e; };
+  const keep = (path, removed = false) => {
+    const entry = entries.find(e => fieldCovered(e, path, features, removed));
+    if (entry) by.add(entry.id);
+    return !entry;
+  };
   const changed = diff.changed.filter((c) => keep(c.path));
-  const removed = diff.removed.filter(keep);
-  const added = diff.added.filter(keep);
+  const removed = diff.removed.filter(path => keep(path, true));
+  const added = diff.added.filter(path => keep(path));
   return { changed, removed, added, differs: changed.length > 0 || removed.length > 0 || added.length > 0, explainedBy: [...by] };
 }

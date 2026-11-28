@@ -93,7 +93,7 @@ describe('the gate', () => {
   const breaking = { file: 'changelog.d/a.md', text: '### BREAKING (results)\n#### A (2026-10-28)\n' };
   const moved = [{ file: 'web/results-snapshots/c.json', base: snap({ v: 1 }), head: snap({ v: 1.01 }) }];
 
-  it.skip.each([false, true])('known wrong result: #2670 snapshot removal needs explicit authorization (whole file %s)', (wholeFile) => {
+  it.each([false, true])('known wrong result: #2670 snapshot removal needs explicit authorization (whole file %s)', (wholeFile) => {
     const path = 'base.reactions[n7].fz';
     const other = 'base.reactions[n8].fz';
     const example = { file: 'web/results-snapshots/c.json', base: snap({ [path]: 1 }), head: wholeFile ? null : snap({}) };
@@ -107,7 +107,7 @@ describe('the gate', () => {
     expect(check([path])).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 example equivalence preserves a missing reaction even when its value can change', () => {
+  it('known wrong result: #2670 example equivalence preserves a missing reaction even when its value can change', () => {
     const first = 'base.reactions[n7].fz';
     const second = 'base.reactions[n8].fz';
     const diff = compareValues({ [first]: 1, [second]: 2 }, {});
@@ -482,7 +482,7 @@ const knownWrongArrayPath = it;
 
 for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snowDerivation[1].params.axis']) for (const change of ['changed', 'removed', 'added']) {
   knownWrongArrayPath(`known wrong result: #2095 bracketed snow derivation applicability ${path} ${change}`, () => {
-    const entry = { id: 'snow', area: 'loads', when: { all: ['snow', 'generatedLoads'] }, quantities: ['*'] };
+    const entry = { id: 'snow', area: 'loads', when: { all: ['snow', 'generatedLoads'] }, quantities: ['*'], removedPaths: [path] };
     const features = ['snow', 'members', 'space3D', 'generatedLoads'];
     const check = (notice = entry, opened = features) => decide({
       snapshots: [{ file: 'web/results-snapshots/snow.json', base: { values: change === 'added' ? {} : { [path]: 'before' } }, head: { values: change === 'removed' ? {} : { [path]: 'after' } } }],
@@ -492,6 +492,7 @@ for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snow
       caseFeatures: { 'web/results-snapshots/snow.json': opened },
     }).ok;
     expect(check()).toBe(true);
+    expect(check({ ...entry, removedPaths: [] })).toBe(change !== 'removed');
     expect(check(entry, features.filter(f => f !== 'generatedLoads'))).toBe(false);
     expect(check(entry, features.filter(f => f !== 'snow'))).toBe(false);
     expect(check({ ...entry, area: 'analysis' })).toBe(false);

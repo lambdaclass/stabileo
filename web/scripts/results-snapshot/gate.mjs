@@ -102,13 +102,13 @@ export function decide({ snapshots, baseRegistry, headRegistry, baseVersions, he
   }
   for (const s of snapshots) {
     if (s.base === null) continue; // a new case: coverage, not a change
-    if (s.head === null) { changed.push({ file: s.file, paths: Object.keys(s.base.values ?? {}), report: `✗ ${s.file}: snapshot deleted` }); continue; }
+    if (s.head === null) { changed.push({ file: s.file, paths: Object.keys(s.base.values ?? {}), removed: Object.keys(s.base.values ?? {}), report: `✗ ${s.file}: snapshot deleted` }); continue; }
     const exact = s.file.startsWith(`${FROZEN_DIR}/`);
     const diff = (exact ? compareFrozen : compareValues)(s.base.values ?? {}, s.head.values ?? {});
     const added = diff.added.filter((path) => (exact || !newlyRecorded(path, s.base.format ?? 1, s.head.format ?? 1, format, formatAdditions)));
     const counted = { ...diff, added };
     if (counted.changed.length || counted.removed.length || counted.added.length) {
-      changed.push({ file: s.file, paths: [...counted.changed.map((c) => c.path), ...counted.removed, ...counted.added], report: formatCaseReport(s.file, counted) });
+      changed.push({ file: s.file, paths: [...counted.changed.map((c) => c.path), ...counted.removed, ...counted.added], removed: counted.removed, report: formatCaseReport(s.file, counted) });
     }
   }
   const exampleEntries = entries.filter((e) => e.scope === 'examples');
@@ -138,7 +138,8 @@ export function decide({ snapshots, baseRegistry, headRegistry, baseVersions, he
   if (entries.length === 0) missing.push(`no new entry in ${REGISTRY}`);
   for (const c of changed) {
     if (listed.has(caseExample[c.file])) continue;
-    const uncovered = c.paths.filter((path) => !entries.some((entry) => entry.scope !== 'examples' && fieldCovered(entry, path, caseFeatures[c.file])));
+    const removed = new Set(c.removed);
+    const uncovered = c.paths.filter((path) => !entries.some((entry) => entry.scope !== 'examples' && fieldCovered(entry, path, caseFeatures[c.file], removed.has(path))));
     if (!c.paths.length || uncovered.length) missing.push(`no applicable entry can explain ${c.file}: ${uncovered.join(', ') || 'deleted coverage'}`);
   }
 
