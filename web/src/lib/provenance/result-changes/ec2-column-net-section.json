@@ -21,14 +21,14 @@
     "zh": "按混凝土净面积计算的 EC2 柱承载力"
   },
   "explanation": {
-    "en": "Recheck EC2 columns. The former compression block counted concrete in areas occupied by reinforcement and could overstate resistance.",
-    "es": "Revisá las columnas EC2. El bloque contaba hormigón en el área ocupada por el acero y podía sobrestimar la resistencia.",
-    "pt": "Verifique novamente os pilares EC2. O bloco contava concreto na área ocupada pelo aço e podia superestimar a resistência.",
-    "de": "EC2-Stützen erneut nachweisen. Beton in der Bewehrungsfläche konnte den berechneten Widerstand erhöhen.",
-    "fr": "Revérifiez les poteaux EC2. Le béton compté dans l’aire des armatures pouvait majorer la résistance.",
-    "tr": "EC2 kolonlarını yeniden kontrol edin. Donatı alanında da beton sayılması dayanımı artırabiliyordu.",
-    "hu": "Ellenőrizze újra az EC2-oszlopokat. A vasalás helyén is figyelembe vett beton túlbecsülhette az ellenállást.",
-    "zh": "请复核 EC2 柱。原计算在钢筋所占面积内重复计入混凝土，可能高估承载力。"
+    "en": "Recheck EC2 columns. The former compression block counted concrete in areas occupied by reinforcement and could overstate resistance. Check both bending senses for asymmetric cages.",
+    "es": "Revisá las columnas EC2. El bloque contaba hormigón en el área ocupada por el acero y podía sobrestimar la resistencia. Verificá ambos sentidos de flexión con armaduras asimétricas.",
+    "pt": "Verifique novamente os pilares EC2. O bloco contava concreto na área ocupada pelo aço e podia superestimar a resistência. Verifique os dois sentidos da flexão em armaduras assimétricas.",
+    "de": "EC2-Stützen erneut nachweisen. Beton in der Bewehrungsfläche konnte den berechneten Widerstand erhöhen. Bei asymmetrischer Bewehrung beide Biegerichtungen prüfen.",
+    "fr": "Revérifiez les poteaux EC2. Le béton compté dans l’aire des armatures pouvait majorer la résistance. Vérifiez les deux sens de flexion des cages asymétriques.",
+    "tr": "EC2 kolonlarını yeniden kontrol edin. Donatı alanında da beton sayılması dayanımı artırabiliyordu. Asimetrik donatıda her iki eğilme yönünü kontrol edin.",
+    "hu": "Ellenőrizze újra az EC2-oszlopokat. A vasalás helyén is figyelembe vett beton túlbecsülhette az ellenállást. Aszimmetrik vasalásnál ellenőrizze mindkét hajlítási irányt.",
+    "zh": "请复核 EC2 柱。原计算在钢筋所占面积内重复计入混凝土，可能高估承载力。 对于非对称配筋，请复核两个弯曲方向。"
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-ec2-column-net-section.md",

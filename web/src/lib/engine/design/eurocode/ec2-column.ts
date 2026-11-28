@@ -139,15 +139,30 @@ function endPair(f: { M: number; ends?: [number, number] }): [number, number] {
   return Math.abs(f.M) > Math.abs(a2) + 1e-9 ? [f.M, f.M] : [a1, a2];
 }
 
+function reflectedPlane(plane: Ec2ColumnPlane): Ec2ColumnPlane | undefined {
+  if (!plane.bars) return;
+  const layers = new Map<number, number>();
+  for (const bar of plane.bars) layers.set(bar.at, (layers.get(bar.at) ?? 0) + bar.as);
+  if ([...layers].every(([at, area]) => layers.get(-at) === area)) return;
+  return { ...plane, bars: plane.bars.map(bar => ({ at: -bar.at, as: bar.as })) };
+}
+
+function faceEndPair(f: Ec2ColumnDemand['planes'][number], sign: number): [number, number] {
+  const station = sign * f.M;
+  if (!f.ends) return [station, station];
+  const a = sign * f.ends[0], b = sign * f.ends[1];
+  return station > Math.max(a, b) ? [station, station] : [Math.min(a, b), Math.max(a, b)];
+}
+
 /**
  * The demands that read differently: a demand is its N and each plane's end pair, so two stations
  * of one combination with the same axial force (a column loaded at its ends) are one reading.
  */
-export function distinctDemands(demands: readonly Ec2ColumnDemand[]): Ec2ColumnDemand[] {
+export function distinctDemands(demands: readonly Ec2ColumnDemand[], reflected: readonly (Ec2ColumnPlane | undefined)[] = []): Ec2ColumnDemand[] {
   const seen = new Set<string>();
   const key = (v: number) => (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(12));
   return demands.filter((d) => {
-    const k = [key(d.N), ...d.planes.flatMap((pl) => endPair(pl).map(key))].join('|');
+    const k = [key(d.N), ...d.planes.flatMap((pl, k) => reflected[k] ? [...faceEndPair(pl, 1), ...faceEndPair(pl, -1)].map(String) : endPair(pl).map(key))].join('|');
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -156,14 +171,17 @@ export function distinctDemands(demands: readonly Ec2ColumnDemand[]): Ec2ColumnD
 
 function planeReading(
   pl: Ec2ColumnPlane, f: { M: number; ends?: [number, number] }, N: number, imperfect: boolean,
-  i: Ec2ColumnInput, m: Mat, d2: number, asTotal: number, asPlane: number,
+  i: Ec2ColumnInput, m: Mat, d2: number, asTotal: number, asPlane: number, face?: 1 | -1,
 ): Ec2PlaneReading {
   const p = i.params, ac = i.planes[0]!.b * i.planes[0]!.h, comp = N > 0;
-  const [a1, a2] = endPair(f);
+  const [a1, a2] = face ? faceEndPair(f, face) : endPair(f);
   const ei = comp && imperfect ? pl.l0 / 400 : 0, e0 = Math.max(pl.h / 30, 0.02);
-  const sgn = a2 < 0 ? -1 : 1;
-  const M02 = Math.abs(a2) + N * ei, M01 = sgn * a1 + N * ei;
-  const rm = i.braced && M02 > 0 ? M01 / M02 : 1;
+  const M02 = (face ? a2 : Math.abs(a2)) + N * ei;
+  const orientedFirst = face === undefined && a2 < 0 ? -a1 : a1;
+  const M01 = orientedFirst + N * ei;
+  const largest = Math.abs(M01) > Math.abs(M02) ? M01 : M02;
+  const smaller = largest === M02 ? M01 : M02;
+  const rm = i.braced && largest !== 0 ? smaller / largest : 1;
   const n = N / (ac * m.fcd * 1000);
   const lambda = pl.l0 / (pl.h / Math.sqrt(12));
   const A = 1 / (1 + 0.2 * pl.phiEf), C = i.braced ? 1.7 - rm : 0.7;
@@ -177,7 +195,7 @@ function planeReading(
     const e2 = (kr * kphi * (m.eyd / (0.45 * (pl.h - d2))) * pl.l0 * pl.l0) / 10;
     M2 = N * e2;
   }
-  const floor = comp && imperfect ? N * e0 : 0;
+  const floor = comp && imperfect && M02 >= 0 ? N * e0 : 0;
   const MEd = !slender ? Math.max(M02, floor)
     : !i.braced ? Math.max(M02 + M2, floor)
     : Math.max(M02, Math.max(0.6 * M02 + 0.4 * M01, 0.4 * M02) + M2, M01 + M2 / 2, floor);
@@ -195,11 +213,19 @@ export function biaxialExponent(nRatio: number): number {
   return 2;
 }
 
-function demandReading(i: Ec2ColumnInput, dem: Ec2ColumnDemand, m: Mat, d2: number, asTotal: number, asPlanes: number[]): Ec2DemandReading {
+function demandReading(i: Ec2ColumnInput, dem: Ec2ColumnDemand, m: Mat, d2: number, asTotal: number, asPlanes: number[], reflected: readonly (Ec2ColumnPlane | undefined)[]): Ec2DemandReading {
   let worst: Ec2DemandReading | null = null;
   const variants = i.planes.length === 1 ? [0] : [0, 1];
   for (const v of variants) {
-    const planes = i.planes.map((pl, k) => planeReading(pl, dem.planes[k] ?? { M: 0 }, dem.N, k === v, i, m, d2, asTotal, asPlanes[k]!));
+    const planes = i.planes.map((pl, k) => {
+      const forces = dem.planes[k] ?? { M: 0 };
+      const opposite = reflected[k];
+      const read = (plane: Ec2ColumnPlane, face?: 1 | -1) =>
+        planeReading(plane, forces, dem.N, k === v, i, m, d2, asTotal, asPlanes[k]!, face);
+      if (!opposite) return read(pl);
+      const forward = read(pl, 1), reverse = read(opposite, -1);
+      return ratioOf(reverse) > ratioOf(forward) ? reverse : forward;
+    });
     const ratios = planes.map(ratioOf);
     let r: Ec2DemandReading = { u: Math.max(...ratios), planes, biaxial: false, demand: dem };
     if (planes.length === 2 && ratios.every(Number.isFinite)) {
@@ -227,8 +253,9 @@ export function ec2ColumnSolve(i: Ec2ColumnInput): Ec2ColumnResult {
   const d2 = i.provided?.d2 ?? i.cover + (i.linkDia + i.barDia / 2) / 1000;
   const nMax = Math.max(0, ...i.demands.map((d) => d.N));
   const asMin = Math.max((p.colMinN * nMax) / (m.fyd * 1000), p.colMinAbs * ac), asMax = p.colMaxRatio * ac;
-  const demands = distinctDemands(i.demands);
-  const readAt = (as: number, planes?: number[]) => demands.map((d) => demandReading(i, d, m, d2, as, planes ?? i.planes.map((pl) => pl.as ?? as)));
+  const reflected = reinforcementSheets() ? i.planes.map(reflectedPlane) : [];
+  const demands = distinctDemands(i.demands, reflected);
+  const readAt = (as: number, planes?: number[]) => demands.map((d) => demandReading(i, d, m, d2, as, planes ?? i.planes.map((pl) => pl.as ?? as), reflected));
   const worst = (rs: Ec2DemandReading[]) => rs.reduce((a, b) => (b.u > a.u ? b : a));
   if (i.provided) {
     const readings = readAt(i.provided.asTotal, i.planes.map((pl) => pl.as ?? i.provided!.asTotal));
@@ -238,7 +265,7 @@ export function ec2ColumnSolve(i: Ec2ColumnInput): Ec2ColumnResult {
   let lead = 0;
   const ok = (as: number) => {
     const planes = i.planes.map((pl) => pl.as ?? as);
-    const fails = (k: number) => demandReading(i, demands[k]!, m, d2, as, planes).u > 1 + 1e-9;
+    const fails = (k: number) => demandReading(i, demands[k]!, m, d2, as, planes, reflected).u > 1 + 1e-9;
     if (fails(lead)) return false;
     for (let k = 0; k < demands.length; k++) if (k !== lead && fails(k)) { lead = k; return false; }
     return true;

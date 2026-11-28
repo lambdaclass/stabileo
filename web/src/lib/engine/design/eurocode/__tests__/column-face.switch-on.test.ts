@@ -10,7 +10,7 @@ function read(demands: Ec2ColumnDemand[], mirror = false, biaxial = false) {
     fck: 30, fyk: 500, params: EC2_RECOMMENDED, braced: true, provided: { asTotal: 0.0035, d2: 0.04 }, demands }).governing;
 }
 
-it.skip.each([false, true])('known wrong result: #2670 resolves both EC2 compressed faces with reflected cage %s', mirror => {
+it.each([false, true])('resolves both EC2 compressed faces with reflected cage %s', mirror => {
   const sign = mirror ? -1 : 1;
   const strong = read([{ N: 0, planes: [{ M: sign * 100 }] }], mirror);
   const weak = read([{ N: 0, planes: [{ M: -sign * 100 }] }], mirror);
@@ -20,7 +20,7 @@ it.skip.each([false, true])('known wrong result: #2670 resolves both EC2 compres
   expect(weak.u).toBeGreaterThan(1);
 });
 
-it.skip.each([false, true])('known wrong result: #2670 retains a smaller reversed moment at an end or station (interior %s)', interior => {
+it.each([false, true])('retains a smaller reversed moment at an end or station (interior %s)', interior => {
   const ends: [number, number] = interior ? [200, 200] : [200, -100];
   const demands = [200, -100].map(M => ({ N: 0, planes: [{ M, ends }] }));
   const worst = read(demands);
@@ -28,7 +28,7 @@ it.skip.each([false, true])('known wrong result: #2670 retains a smaller reverse
   expect(worst.planes[0]?.MEd).toBe(100);
 });
 
-it.skip('known wrong result: #2670 selects the compressed face independently in each EC2 bending plane', () => {
+it('selects the compressed face independently in each EC2 bending plane', () => {
   const combined = read([{ N: 0, planes: [{ M: 100 }, { M: -100 }] }], false, true);
   expect(combined.biaxial).toBe(true);
   expect(combined.u).toBeCloseTo(100 / 386.062465 + 100 / 75.675072, 7);
