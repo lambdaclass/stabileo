@@ -4,6 +4,8 @@
  * Qk, which acts alone for local verifications (6.2.1(4)), is said beside a plan that stays ready.
  */
 import { describe, expect, it } from 'vitest';
+import { applyLoadPlan } from '../../store/apply-load-plan';
+import { modelStore } from '../../store/model.svelte';
 import { findAsce7Occupancy } from '../asce7/live-loads';
 import { buildLoadPlan } from '../../engine/loads/load-plan';
 import { otherRefusals, planInput } from './family-plan-helpers';
@@ -25,7 +27,7 @@ describe('concentrated live loads by family', () => {
     expect(home.blockedKeys.map((m) => m.key)).not.toContain('loads.asce7.blocked.concentratedLive');
   });
 
-  it.skip('known wrong result: #2670 passenger garages require a concentrated vehicle load', () => {
+  it('known wrong result: #2670 passenger garages require a concentrated vehicle load', () => {
     const row = findAsce7Occupancy('garagePassenger')!;
     expect(row.concentratedKN).toBeCloseTo(3000 * 4.4482216152605 / 1000, 10);
     const p = buildLoadPlan(planInput('us', { occupancyKey: row.key }));
@@ -34,8 +36,13 @@ describe('concentrated live loads by family', () => {
       params: { occupancy: { key: row.labelKey }, force: 13.34 },
     });
     expect(p.outcome).toBe('BLOCKED');
-    expect(p.cases).toEqual([]);
-    expect(p.combinations).toEqual([]);
+    const cases = JSON.parse(JSON.stringify(modelStore.model.loadCases));
+    const combinations = JSON.parse(JSON.stringify(modelStore.combinations));
+    const refusal = applyLoadPlan(p, { clearExisting: true, bothSenses: true, nameOf: key => key });
+    expect(refusal?.key).toBe('loads.asce7.blocked.concentratedLive');
+    expect(modelStore.loads).toEqual([]);
+    expect(modelStore.model.loadCases).toEqual(cases);
+    expect(modelStore.combinations).toEqual(combinations);
   });
 
   it('TS 498: its table has no concentrated load, so nothing is refused for one', () => {

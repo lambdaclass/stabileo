@@ -36,7 +36,7 @@
         {"key": "diningRooms", "kind": "assembly", "q": 100, "assembly": "publicAssembly"},
         {"key": "fireEscapes", "kind": "circulation", "q": 100},
         {"key": "fireEscapesDwellings", "kind": "circulation", "q": 40},
-        {"key": "garagePassenger", "kind": "parking", "q": 40, "assembly": "passengerGarage", "see": "4.10.1"},
+        {"key": "garagePassenger", "kind": "parking", "q": 40, "Q": 3000, "assembly": "passengerGarage", "see": "4.10.1"},
         {"key": "garageTrucks", "kind": "parking", "q": null, "assembly": "truckGarage", "see": "4.10.2"},
         {"key": "hospitalOperating", "kind": "health", "q": 60, "Q": 1000},
         {"key": "hospitalPatient", "kind": "health", "q": 40, "Q": 1000},
