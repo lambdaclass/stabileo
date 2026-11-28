@@ -139,7 +139,7 @@ jobs:
           nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-route-meter.test.mjs scripts/research-route-partitions.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
       - name: Check measured translation allowances with the pinned transition meter
         env:
-          METER_REV: 219de44e6528c632fdd8629ceba04b9bfdfa0dc2
+          METER_REV: b8f3f92540b6b623976efd1e2ec9082d0ae5ded4
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
         run: |
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
