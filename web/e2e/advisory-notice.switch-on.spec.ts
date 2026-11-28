@@ -41,6 +41,31 @@ if (BUILD_FEATURES.proPlatesUnified) {
     };
   }
 
+  test.skip('known wrong result: #2670 @smoke a refused linear rerun retains the acknowledged frame advisory and its old stamp', async ({ page }) => {
+    await bootPro(page);
+    const project = shearProject();
+    project.snapshot.supports = [];
+    expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), project)).toBe(true);
+    const notice = page.getByTestId('recheck-notice');
+    await expect(notice.locator('[data-advisory-id="issue-1569"]')).toBeVisible();
+    const later = page.getByTestId('recheck-later');
+    const rerun = page.getByTestId('recheck-rerun');
+    await expect(later).toBeDisabled();
+    await expect(rerun).toBeDisabled();
+    await page.getByTestId('recheck-ack').check();
+    await expect(later).toBeEnabled();
+    await expect(rerun).toBeEnabled();
+    await later.click();
+    await openBoard(page);
+    const stamp = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.solvedWith ?? null);
+    const before = await stamp();
+    await page.getByTestId('recheck-banner-rerun').click();
+    await expect(page.getByTestId('solve-progress')).toHaveAttribute('data-phase', 'failed');
+    await expect(page.getByTestId('recheck-advisory-banner')).toContainText('#1569');
+    expect((await page.evaluate(() => window.__stabileo.recheck())).stale).toBe(true);
+    expect(await stamp()).toEqual(before);
+  });
+
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }]] as const) {
     test.describe(label, () => {
       test.use({ viewport, hasTouch: true, isMobile: true });
