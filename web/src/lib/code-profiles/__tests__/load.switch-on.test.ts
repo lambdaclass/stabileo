@@ -199,3 +199,32 @@ describe('the formula catalog', () => {
     expect(FORMULAS['shear.variableStrut']!.expression).toMatch(/^VRd,c = \[max\(\(crdc\/γc\)·k·\(100·ρl·fck\)\^\(1\/3\); vmin·k\^1\.5·fck\^0\.5\) \+ k1·σcp\]·bw·d;/);
   });
 });
+
+describe.skip('known wrong result: #2670 units of declared and inherited profile values', () => {
+  it('converts both limits and the default of a wind input together with its unit', () => {
+    const input = { key: 'speed', label: { en: 'Speed' }, cite: { clause: 'W' }, kind: 'number', unit: 'mph', min: 50, default: 100, max: 125 };
+    const doc = loads({ wind: { inputs: [input] } });
+    const resolved = resolveProfile('xs-loads', indexProfiles([doc])) as LoadsProfile;
+    expect(resolved.wind!.inputs[0]).toMatchObject({ unit: 'm/s', min: 22.352, default: 44.704, max: 55.88 });
+    expect(input.default).toBe(100);
+  });
+
+  it('requires new occupancy readings when an annex changes their units', () => {
+    const parent = loads();
+    const child = { meta: meta('child', { extends: 'xs-loads' }), imposed: { occupancies: { units: { q: 'psf' } } } };
+    const resolve = (doc: unknown) => resolveProfile('child', indexProfiles([parent, doc])) as LoadsProfile;
+    expect(() => resolve(child)).toThrow(ProfileError);
+    const rows = [{ key: 'office', kind: 'office', q: 100, Q: 3 }];
+    const revised = resolve({ ...child, imposed: { occupancies: { ...child.imposed.occupancies, rows } } });
+    expect(revised.imposed.occupancies.rows[0]).toMatchObject({ q: 100 * PSF, Q: 3 });
+  });
+
+  it('preserves measurement units in scalar and keyed-table annex patches', () => {
+    const parent = loads({ wind: { speed: { unit: 'mph', v: 100, cite: { clause: 'W' } },
+      limits: { unit: 'mph', columns: ['limit'], rows: { A: [100], B: [50] }, cite: { clause: 'W' } } } });
+    const resolve = (wind: Doc) => resolveProfile('child', indexProfiles([parent, { meta: meta('child', { extends: 'xs-loads' }), wind }])) as LoadsProfile & { wind: Doc };
+    expect(() => resolve({ speed: { unit: 'm/s' } })).toThrow(ProfileError);
+    expect(() => resolve({ limits: { unit: 'm/s', rows: { A: [20] } } })).toThrow(ProfileError);
+    expect(resolve({ limits: { unit: 'm/s', rows: { A: [20], B: [30] } } }).wind.limits.rows).toEqual({ A: [20], B: [30] });
+  });
+});
