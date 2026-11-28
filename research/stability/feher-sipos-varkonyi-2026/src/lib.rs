@@ -196,6 +196,18 @@ impl State {
         d
     }
 
+    fn displacement_vector(&self, dofs: &DofNumbering) -> Vec<f64> {
+        let mut u = vec![0.0; dofs.n_total];
+        for d in &self.displacements {
+            for (local, value) in [d.ux, d.uz, d.ry].into_iter().enumerate() {
+                if let Some(&i) = dofs.map.get(&(d.node_id, local)) {
+                    u[i] = value;
+                }
+            }
+        }
+        u
+    }
+
     pub fn lowest_stiffness(&self) -> Option<f64> {
         self.critical_mode().map(|(value, _)| value)
     }
@@ -205,14 +217,7 @@ impl State {
     pub fn critical_mode(&self) -> Option<(f64, Vec<Displacement>)> {
         let dofs = DofNumbering::build_2d(&self.input);
         let (n, nf) = (dofs.n_total, dofs.n_free);
-        let mut u = vec![0.0; n];
-        for d in &self.displacements {
-            for (local, value) in [d.ux, d.uz, d.ry].into_iter().enumerate() {
-                if let Some(&i) = dofs.map.get(&(d.node_id, local)) {
-                    u[i] = value;
-                }
-            }
-        }
+        let u = self.displacement_vector(&dofs);
         let mut f = vec![0.0; n];
         let mut k = vec![0.0; n * n];
         assemble_corotational_public(&self.input, &dofs, &u, &mut f, &mut k);

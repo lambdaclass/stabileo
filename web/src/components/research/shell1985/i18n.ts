@@ -3,21 +3,51 @@ import validation from '../../../../../research/benchmarks/shell-obstacle-course
 import references from '../../../../../research/benchmarks/shell-obstacle-course/reference-results/references.json';
 import { card } from './card';
 
-const roofValue = recorded.find(row => row.id === 'roof-16')!.value!;
-const roofReference = references.references.find(row => row.group === 'roof')!.signedReference;
+const groups = ['roof', 'cylinder', 'hemisphere'] as const;
+type Group = typeof groups[number];
+type Labels = Record<Group | 'pending' | 'withheld' | 'unavailable' | 'pass' | 'fail', string>;
 
-function auditText(locale: string, template: string) {
-  const value = new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(roofValue);
-  const difference = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(100 * Math.abs(roofValue / roofReference - 1));
+function recordedRow(group: Group) {
+  const matches = recorded.filter(row => row.id === group + '-16');
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function outcome(row: ReturnType<typeof recordedRow>): 'pending' | 'withheld' | 'pass' | 'fail' {
+  if (!row) return 'pending';
+  if (row.refused) return 'withheld';
+  if (!Number.isFinite(row.value) || !Number.isFinite(row.error)) return 'pending';
+  return row.pass ? 'pass' : 'fail';
+}
+
+function auditText(locale: string, template: string, labels: Labels) {
+  const row = recordedRow('roof');
+  const state = outcome(row);
+  const reference = references.references.find(row => row.group === 'roof')?.signedReference;
+  if (state === 'withheld' || state === 'pending') return labels.roof + ' · ' + (state === 'withheld' && row?.issue !== 798 ? labels.unavailable : labels[state]);
+  if (!reference || !Number.isFinite(reference)) return labels.pending;
+  const roof = row!.value!;
+  const value = new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(roof);
+  const difference = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(100 * Math.abs(roof / reference - 1));
   return template.replace('{roof}', value).replace('{difference}', difference);
 }
 
-function recordedVerdict(locale: string, template: string) {
-  const finest = recorded.filter(row => row.id.endsWith('-16'));
+function recordedVerdict(locale: string, labels: Labels, template: string, descriptions: readonly string[]) {
+  const states = groups.map(group => outcome(recordedRow(group)));
+  const score = states.includes('pending') ? labels.pending : states.filter(state => state === 'pass').length + '/' + groups.length;
   const percent = new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return template.replace('{score}', `${finest.filter(row => row.pass).length}/${finest.length}`)
-    .replace('{cylinder16}', percent.format(finest.find(row => row.id === 'cylinder-16')!.error!))
-    .replace('{cylinder32}', percent.format(validation.checks.find(c => c.id === 'cylinder-32')!.observed));
+  const cylinder = recordedRow('cylinder')?.error;
+  const native = validation.checks.find(c => c.id === 'cylinder-32')?.observed;
+  const converges = validation.checks.find(c => c.id === 'cylinder-convergence')?.passed === true;
+  const details = groups.map((group, i) => {
+    const state = states[i];
+    if (group === 'roof' && state === 'pass') return descriptions[i];
+    if (group === 'hemisphere' && state === 'withheld' && recordedRow(group)?.issue === 798) return descriptions[i];
+    if (group === 'cylinder' && state === 'fail' && converges && typeof cylinder === 'number' && typeof native === 'number' && Number.isFinite(native)) {
+      return descriptions[i].replace('{cylinder16}', percent.format(cylinder)).replace('{cylinder32}', percent.format(native));
+    }
+    return labels[group] + ' · ' + (state === 'withheld' && recordedRow(group)?.issue !== 798 ? labels.unavailable : labels[state]);
+  });
+  return template.replace('{score}', score).replace('{cases}', details.join(' · '));
 }
 
 const en = {
@@ -26,6 +56,7 @@ const en = {
   referenceLabel: 'Validation checks (native and WebAssembly)',
   publishedWhy: 'Not compared: the paper is not open access and we could not inspect its tables',
   running: 'Running production engine… {k}/{n}',
+  unavailable: 'Result unavailable',
   pending: 'Not computed',
   summary: 'Cases passing at 16 × 16',
   subset: 'Live MITC4 results · strict 2% accuracy target · headline meshes 16 × 16',
@@ -69,7 +100,11 @@ const en = {
   meshHeading: 'Change the mesh',
   meshText: 'Mesh divisions N set an N × N quarter roof or one-eighth cylinder, from 2 to 20. For 6, 8, 12 and 16 the page solves the engine-owned case file; for any other N it builds the same model in the browser with a port of the test builders, which a unit test holds to every case in the file, and solves it at once. The hemisphere keeps the three meshes of its case file.',
   verdictHeading: 'Verdicts',
-  verdictText: recordedVerdict('en', 'A row passes when its relative error, direction included, is strictly below 2%. That limit is the policy of Stabileo’s benchmark pages, not a tolerance from the paper. Recorded validation (16 × 16): {score}. The headline counts the 16 × 16 meshes: the roof passes; the cylinder converges but is still {cylinder16} off at 16 × 16 (it reaches {cylinder32} at 32 × 32, in native CI only); the engine withholds the hemisphere (#798). A withheld row has no value or error and never passes.'),
+  get verdictText(): string { return recordedVerdict('en', this, 'A row passes when its relative error, direction included, is strictly below 2%. That limit is the policy of Stabileo’s benchmark pages, not a tolerance from the paper. Recorded validation (16 × 16): {score}. The headline counts the 16 × 16 meshes: {cases}. A withheld row has no value or error and never passes.', [
+    'the roof passes',
+    'the cylinder converges but is still {cylinder16} off at 16 × 16 (it reaches {cylinder32} at 32 × 32, in native CI only)',
+    'the engine withholds the hemisphere (#798)'
+  ]); },
   validationHeading: 'Validation',
   validationText: 'CI runs the browser meshes natively and in WebAssembly. The 32 × 32 cylinder convergence check runs only natively. The accuracy failures of the coarser cylinder meshes are not among them; they stay visible in the results.',
   check: 'Check',
@@ -85,7 +120,7 @@ const en = {
   paperText: 'We could not inspect the tables of Belytschko et al. (1985): the article is not open access. The roof reference 0.3024 is the normalization value of MacNeal and Harder (1985), Table 5(a), p. 11, which gives 0.0940 for their own hemisphere loading; the cylinder reference |u_y| = 1.8248 × 10⁻⁵ (u_y = −1.8248 × 10⁻⁵) is inherited from the engine tests.',
   findingsHeading: 'Findings',
   auditLink: '#810 · test-model correction',
-  auditText: auditText('en', ': the audit found errors in the roof and cylinder test models, not in the engine: an artificial pin at the roof crown, incomplete symmetry restraints at corners and missing tributary loads. The corrected roof reaches {roof} at 16 × 16 ({difference}%); the cylinder error falls from 37.9% at 6 × 6 to 6.8% at 16 × 16 and 1.0% at 32 × 32.'),
+  get auditText(): string { return auditText('en', ': the audit found errors in the roof and cylinder test models, not in the engine: an artificial pin at the roof crown, incomplete symmetry restraints at corners and missing tributary loads. The corrected roof reaches {roof} at 16 × 16 ({difference}%); the cylinder error falls from 37.9% at 6 × 6 to 6.8% at 16 × 16 and 1.0% at 32 × 32.', this); },
   ledgerBefore: 'The ',
   ledgerLink: 'findings ledger',
   ledgerMiddle: ' records the accuracy and model limitations. The ',
@@ -112,6 +147,7 @@ const es: ShellStrings = {
   referenceLabel: 'Verificaciones (nativo y WebAssembly)',
   publishedWhy: 'No comparado: el artículo no es de acceso abierto y no pudimos revisar sus tablas',
   running: 'Ejecutando el motor de producción… {k}/{n}',
+  unavailable: 'Resultado no disponible',
   pending: 'Sin calcular',
   summary: 'Casos que cumplen en 16 × 16',
   subset: 'Resultados MITC4 en vivo · objetivo estricto del 2% · mallas del titular: 16 × 16',
@@ -155,7 +191,11 @@ const es: ShellStrings = {
   meshHeading: 'Cambiá la malla',
   meshText: 'Las divisiones de malla N definen un cuarto de cubierta o un octavo de cilindro de N × N, de 2 a 20. Para 6, 8, 12 y 16 la página resuelve el archivo de casos del motor; para cualquier otro N genera el mismo modelo en el navegador con una adaptación de los generadores de los tests, que un test unitario contrasta con cada caso del archivo, y lo resuelve al instante. El hemisferio conserva las tres mallas de su archivo de casos.',
   verdictHeading: 'Veredictos',
-  verdictText: recordedVerdict('es', 'Una fila cumple cuando su error relativo, con sentido incluido, es estrictamente menor que el 2%. Ese límite es la política de las páginas de ensayos de Stabileo, no una tolerancia del artículo. Validación registrada (16 × 16): {score}. El titular cuenta las mallas de 16 × 16: la cubierta cumple; el cilindro converge pero a 16 × 16 todavía está a {cylinder16} (llega a {cylinder32} con 32 × 32, solo en la CI nativa); el motor retiene el hemisferio (#798). Una fila retenida no tiene valor ni error y nunca cumple.'),
+  get verdictText(): string { return recordedVerdict('es', this, 'Una fila cumple cuando su error relativo, con sentido incluido, es estrictamente menor que el 2%. Ese límite es la política de las páginas de ensayos de Stabileo, no una tolerancia del artículo. Validación registrada (16 × 16): {score}. El titular cuenta las mallas de 16 × 16: {cases}. Una fila retenida no tiene valor ni error y nunca cumple.', [
+    'la cubierta cumple',
+    'el cilindro converge pero a 16 × 16 todavía está a {cylinder16} (llega a {cylinder32} con 32 × 32, solo en la CI nativa)',
+    'el motor retiene el hemisferio (#798)'
+  ]); },
   validationHeading: 'Validación',
   validationText: 'La CI resuelve las mallas del navegador en código nativo y en WebAssembly. La comprobación de convergencia del cilindro de 32 × 32 solo se ejecuta en código nativo. Las fallas de precisión de las mallas más gruesas del cilindro no están entre ellas; siguen a la vista en los resultados.',
   check: 'Verificación',
@@ -171,7 +211,7 @@ const es: ShellStrings = {
   paperText: 'No pudimos revisar las tablas de Belytschko et al. (1985): el artículo no es de acceso abierto. La referencia de la cubierta, 0,3024, es el valor de normalización de MacNeal y Harder (1985), tabla 5(a), p. 11, que da 0,0940 para su propia carga del hemisferio; la referencia del cilindro, |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵), viene de los tests del motor.',
   findingsHeading: 'Hallazgos',
   auditLink: '#810 · corrección del modelo de prueba',
-  auditText: auditText('es', ': la auditoría encontró errores en los modelos de prueba de la cubierta y del cilindro, no en el motor: un apoyo artificial en la clave de la cubierta, restricciones de simetría incompletas en las esquinas y cargas tributarias faltantes. La cubierta corregida llega a {roof} con 16 × 16 ({difference}%); el error del cilindro baja de 37,9% con 6 × 6 a 6,8% con 16 × 16 y 1,0% con 32 × 32.'),
+  get auditText(): string { return auditText('es', ': la auditoría encontró errores en los modelos de prueba de la cubierta y del cilindro, no en el motor: un apoyo artificial en la clave de la cubierta, restricciones de simetría incompletas en las esquinas y cargas tributarias faltantes. La cubierta corregida llega a {roof} con 16 × 16 ({difference}%); el error del cilindro baja de 37,9% con 6 × 6 a 6,8% con 16 × 16 y 1,0% con 32 × 32.', this); },
   ledgerBefore: 'El ',
   ledgerLink: 'registro de hallazgos',
   ledgerMiddle: ' documenta las limitaciones de precisión y de modelo. El ',
@@ -196,6 +236,7 @@ const pt: ShellStrings = {
   referenceLabel: 'Verificações (nativo e WebAssembly)',
   publishedWhy: 'Não comparado: o artigo não é de acesso aberto e não pudemos consultar suas tabelas',
   running: 'Executando o motor de produção… {k}/{n}',
+  unavailable: 'Resultado indisponível',
   pending: 'Não calculado',
   summary: 'Casos aprovados em 16 × 16',
   subset: 'Resultados MITC4 ao vivo · meta estrita de 2% · malhas do resumo: 16 × 16',
@@ -239,7 +280,11 @@ const pt: ShellStrings = {
   meshHeading: 'Mude a malha',
   meshText: 'As divisões da malha N definem um quarto de cobertura ou um oitavo de cilindro de N × N, de 2 a 20. Para 6, 8, 12 e 16 a página resolve o arquivo de casos do motor; para qualquer outro N ela gera o mesmo modelo no navegador com uma adaptação dos geradores dos testes, que um teste unitário confronta com cada caso do arquivo, e o resolve na hora. O hemisfério mantém as três malhas do seu arquivo de casos.',
   verdictHeading: 'Vereditos',
-  verdictText: recordedVerdict('pt', 'Uma linha passa quando seu erro relativo, com o sentido incluído, é estritamente menor que 2%. Esse limite é a política das páginas de testes do Stabileo, não uma tolerância do artigo. Validação registrada (16 × 16): {score}. O resumo conta as malhas de 16 × 16: a cobertura passa; o cilindro converge, mas com 16 × 16 ainda está a {cylinder16} (chega a {cylinder32} com 32 × 32, apenas na CI nativa); o motor retém o hemisfério (#798). Uma linha retida não tem valor nem erro e nunca passa.'),
+  get verdictText(): string { return recordedVerdict('pt', this, 'Uma linha passa quando seu erro relativo, com o sentido incluído, é estritamente menor que 2%. Esse limite é a política das páginas de testes do Stabileo, não uma tolerância do artigo. Validação registrada (16 × 16): {score}. O resumo conta as malhas de 16 × 16: {cases}. Uma linha retida não tem valor nem erro e nunca passa.', [
+    'a cobertura passa',
+    'o cilindro converge, mas com 16 × 16 ainda está a {cylinder16} (chega a {cylinder32} com 32 × 32, apenas na CI nativa)',
+    'o motor retém o hemisfério (#798)'
+  ]); },
   validationHeading: 'Validação',
   validationText: 'A CI resolve as malhas do navegador em código nativo e em WebAssembly. A verificação de convergência do cilindro de 32 × 32 só é executada em código nativo. As falhas de precisão das malhas mais grossas do cilindro não estão entre elas; continuam visíveis nos resultados.',
   check: 'Verificação',
@@ -255,7 +300,7 @@ const pt: ShellStrings = {
   paperText: 'Não pudemos consultar as tabelas de Belytschko et al. (1985): o artigo não é de acesso aberto. A referência da cobertura, 0,3024, é o valor de normalização de MacNeal e Harder (1985), tabela 5(a), p. 11, que dá 0,0940 para o seu próprio carregamento do hemisfério; a referência do cilindro, |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵), vem dos testes do motor.',
   findingsHeading: 'Achados',
   auditLink: '#810 · correção do modelo de teste',
-  auditText: auditText('pt', ': a auditoria encontrou erros nos modelos de teste da cobertura e do cilindro, não no motor: um apoio artificial na cumeeira da cobertura, restrições de simetria incompletas nos cantos e cargas tributárias faltantes. A cobertura corrigida chega a {roof} com 16 × 16 ({difference}%); o erro do cilindro cai de 37,9% com 6 × 6 para 6,8% com 16 × 16 e 1,0% com 32 × 32.'),
+  get auditText(): string { return auditText('pt', ': a auditoria encontrou erros nos modelos de teste da cobertura e do cilindro, não no motor: um apoio artificial na cumeeira da cobertura, restrições de simetria incompletas nos cantos e cargas tributárias faltantes. A cobertura corrigida chega a {roof} com 16 × 16 ({difference}%); o erro do cilindro cai de 37,9% com 6 × 6 para 6,8% com 16 × 16 e 1,0% com 32 × 32.', this); },
   ledgerBefore: 'O ',
   ledgerLink: 'registro de achados',
   ledgerMiddle: ' documenta as limitações de precisão e de modelo. O ',
@@ -280,6 +325,7 @@ const de: ShellStrings = {
   referenceLabel: 'Validierungsprüfungen (nativ und WebAssembly)',
   publishedWhy: 'Nicht verglichen: Der Artikel ist nicht frei zugänglich, seine Tabellen konnten wir nicht einsehen',
   running: 'Produktions-Engine läuft… {k}/{n}',
+  unavailable: 'Ergebnis nicht verfügbar',
   pending: 'Nicht berechnet',
   summary: 'Bestandene Fälle bei 16 × 16',
   subset: 'MITC4-Ergebnisse live · strenges Genauigkeitsziel 2 % · Netze der Übersicht: 16 × 16',
@@ -323,7 +369,11 @@ const de: ShellStrings = {
   meshHeading: 'Das Netz ändern',
   meshText: 'Die Netzteilung N legt ein N × N-Viertel des Dachs oder -Achtel des Zylinders fest, von 2 bis 20. Für 6, 8, 12 und 16 löst die Seite die Falldatei der Engine; für jedes andere N erzeugt sie dasselbe Modell im Browser mit einer Portierung der Testgeneratoren, die ein Unit-Test an jedem Fall der Datei prüft, und löst es sofort. Die Halbkugel behält die drei Netze ihrer Falldatei.',
   verdictHeading: 'Bewertung',
-  verdictText: recordedVerdict('de', 'Eine Zeile besteht, wenn ihr relativer Fehler, Richtung eingeschlossen, echt unter 2 % liegt. Diese Grenze ist die Regel der Benchmark-Seiten von Stabileo, keine Toleranz aus dem Artikel. Gespeichertes Prüfergebnis (16 × 16): {score}. Die Übersicht zählt die 16 × 16-Netze: Das Dach besteht; der Zylinder konvergiert, liegt bei 16 × 16 aber noch {cylinder16} daneben (bei 32 × 32 sind es {cylinder32}, nur in der nativen CI); die Halbkugel hält die Engine zurück (#798). Eine zurückgehaltene Zeile hat weder Wert noch Fehler und besteht nie.'),
+  get verdictText(): string { return recordedVerdict('de', this, 'Eine Zeile besteht, wenn ihr relativer Fehler, Richtung eingeschlossen, echt unter 2 % liegt. Diese Grenze ist die Regel der Benchmark-Seiten von Stabileo, keine Toleranz aus dem Artikel. Gespeichertes Prüfergebnis (16 × 16): {score}. Die Übersicht zählt die 16 × 16-Netze: {cases}. Eine zurückgehaltene Zeile hat weder Wert noch Fehler und besteht nie.', [
+    'Das Dach besteht',
+    'der Zylinder konvergiert, liegt bei 16 × 16 aber noch {cylinder16} daneben (bei 32 × 32 sind es {cylinder32}, nur in der nativen CI)',
+    'die Halbkugel hält die Engine zurück (#798)'
+  ]); },
   validationHeading: 'Validierung',
   validationText: 'Die CI berechnet die Browsernetze nativ und mit WebAssembly. Die Konvergenzprüfung des 32 × 32-Zylindernetzes läuft nur nativ. Die Genauigkeitsfehler der gröberen Zylindernetze gehören nicht dazu; sie bleiben in den Ergebnissen sichtbar.',
   check: 'Prüfung',
@@ -339,7 +389,7 @@ const de: ShellStrings = {
   paperText: 'Die Tabellen von Belytschko et al. (1985) konnten wir nicht einsehen: Der Artikel ist nicht frei zugänglich. Die Dachreferenz 0,3024 ist der Normierungswert von MacNeal und Harder (1985), Tabelle 5(a), S. 11, die für ihre eigene Belastung der Halbkugel 0,0940 angeben; die Zylinderreferenz |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵) stammt aus den Engine-Tests.',
   findingsHeading: 'Befunde',
   auditLink: '#810 · Korrektur des Testmodells',
-  auditText: auditText('de', ': Das Audit fand Fehler in den Testmodellen von Dach und Zylinder, nicht in der Engine: ein künstliches Lager im Dachscheitel, unvollständige Symmetrielagerungen an den Ecken und fehlende Einzugslasten. Das korrigierte Dach erreicht {roof} bei 16 × 16 ({difference} %); der Fehler des Zylinders sinkt von 37,9 % bei 6 × 6 auf 6,8 % bei 16 × 16 und 1,0 % bei 32 × 32.'),
+  get auditText(): string { return auditText('de', ': Das Audit fand Fehler in den Testmodellen von Dach und Zylinder, nicht in der Engine: ein künstliches Lager im Dachscheitel, unvollständige Symmetrielagerungen an den Ecken und fehlende Einzugslasten. Das korrigierte Dach erreicht {roof} bei 16 × 16 ({difference} %); der Fehler des Zylinders sinkt von 37,9 % bei 6 × 6 auf 6,8 % bei 16 × 16 und 1,0 % bei 32 × 32.', this); },
   ledgerBefore: 'Die ',
   ledgerLink: 'Befundliste',
   ledgerMiddle: ' dokumentiert die Genauigkeits- und Modellgrenzen. Das ',
@@ -364,6 +414,7 @@ const fr: ShellStrings = {
   referenceLabel: 'Vérifications de validation (natif et WebAssembly)',
   publishedWhy: 'Non comparé : l’article n’est pas en libre accès et nous n’avons pas pu consulter ses tableaux',
   running: 'Exécution du moteur de production… {k}/{n}',
+  unavailable: 'Résultat indisponible',
   pending: 'Non calculé',
   summary: 'Cas réussis en 16 × 16',
   subset: 'Résultats MITC4 en direct · objectif strict de 2 % · maillages du bilan : 16 × 16',
@@ -407,7 +458,11 @@ const fr: ShellStrings = {
   meshHeading: 'Modifier le maillage',
   meshText: 'Les divisions N définissent un quart de toit ou un huitième de cylindre de N × N, de 2 à 20. Pour 6, 8, 12 et 16, la page résout le fichier de cas du moteur ; pour tout autre N, elle construit le même modèle dans le navigateur avec un portage des générateurs des tests, qu’un test unitaire confronte à chaque cas du fichier, et le résout aussitôt. L’hémisphère conserve les trois maillages de son fichier de cas.',
   verdictHeading: 'Verdicts',
-  verdictText: recordedVerdict('fr', 'Une ligne est réussie lorsque son erreur relative, sens compris, est strictement inférieure à 2 %. Cette limite est la règle des pages de cas tests de Stabileo, pas une tolérance de l’article. Résultat de validation enregistré (16 × 16): {score}. Le bilan compte les maillages 16 × 16 : le toit réussit ; le cylindre converge mais reste à {cylinder16} en 16 × 16 (il atteint {cylinder32} en 32 × 32, uniquement dans la CI native) ; le moteur retient l’hémisphère (#798). Une ligne retenue n’a ni valeur ni erreur et n’est jamais réussie.'),
+  get verdictText(): string { return recordedVerdict('fr', this, 'Une ligne est réussie lorsque son erreur relative, sens compris, est strictement inférieure à 2 %. Cette limite est la règle des pages de cas tests de Stabileo, pas une tolérance de l’article. Résultat de validation enregistré (16 × 16): {score}. Le bilan compte les maillages 16 × 16 : {cases}. Une ligne retenue n’a ni valeur ni erreur et n’est jamais réussie.', [
+    'le toit réussit',
+    'le cylindre converge mais reste à {cylinder16} en 16 × 16 (il atteint {cylinder32} en 32 × 32, uniquement dans la CI native)',
+    'le moteur retient l’hémisphère (#798)'
+  ]); },
   validationHeading: 'Validation',
   validationText: 'La CI calcule les maillages du navigateur en natif et en WebAssembly. Le contrôle de convergence du cylindre en 32 × 32 est uniquement natif. Les échecs de précision des maillages plus grossiers du cylindre n’en font pas partie ; ils restent visibles dans les résultats.',
   check: 'Vérification',
@@ -423,7 +478,7 @@ const fr: ShellStrings = {
   paperText: 'Nous n’avons pas pu consulter les tableaux de Belytschko et al. (1985) : l’article n’est pas en libre accès. La référence du toit, 0,3024, est la valeur de normalisation de MacNeal et Harder (1985), tableau 5(a), p. 11, qui donnent 0,0940 pour leur propre chargement de l’hémisphère ; la référence du cylindre, |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵), provient des tests du moteur.',
   findingsHeading: 'Constats',
   auditLink: '#810 · correction du modèle de test',
-  auditText: auditText('fr', ' : l’audit a trouvé des erreurs dans les modèles de test du toit et du cylindre, pas dans le moteur : un appui artificiel au faîte du toit, des conditions de symétrie incomplètes aux coins et des charges tributaires manquantes. Le toit corrigé atteint {roof} en 16 × 16 ({difference} %) ; l’erreur du cylindre passe de 37,9 % en 6 × 6 à 6,8 % en 16 × 16 et 1,0 % en 32 × 32.'),
+  get auditText(): string { return auditText('fr', ' : l’audit a trouvé des erreurs dans les modèles de test du toit et du cylindre, pas dans le moteur : un appui artificiel au faîte du toit, des conditions de symétrie incomplètes aux coins et des charges tributaires manquantes. Le toit corrigé atteint {roof} en 16 × 16 ({difference} %) ; l’erreur du cylindre passe de 37,9 % en 6 × 6 à 6,8 % en 16 × 16 et 1,0 % en 32 × 32.', this); },
   ledgerBefore: 'Le ',
   ledgerLink: 'registre des constats',
   ledgerMiddle: ' documente les limites de précision et de modèle. Le ',
@@ -448,6 +503,7 @@ const tr: ShellStrings = {
   referenceLabel: 'Doğrulama kontrolleri (yerel ve WebAssembly)',
   publishedWhy: 'Karşılaştırılmadı: makale açık erişimli değil ve tablolarını inceleyemedik',
   running: 'Üretim motoru çalışıyor… {k}/{n}',
+  unavailable: 'Sonuç kullanılamıyor',
   pending: 'Hesaplanmadı',
   summary: '16 × 16 ağda geçen durumlar',
   subset: 'Canlı MITC4 sonuçları · katı %2 doğruluk hedefi · özetteki ağlar: 16 × 16',
@@ -491,7 +547,11 @@ const tr: ShellStrings = {
   meshHeading: 'Ağı değiştirin',
   meshText: 'Ağ bölünmesi N, 2’den 20’ye kadar N × N’lik bir çeyrek çatı ya da sekizde bir silindir tanımlar. 6, 8, 12 ve 16 için sayfa motorun durum dosyasını çözer; diğer her N için aynı modeli, test oluşturucularının bir uyarlamasıyla tarayıcıda kurar ve hemen çözer. Bir birim testi bu uyarlamayı dosyadaki her durumla karşılaştırır. Yarım küre, durum dosyasındaki üç ağı korur.',
   verdictHeading: 'Sonuçlar',
-  verdictText: recordedVerdict('tr', 'Bir satır, yön dahil bağıl hatası kesin olarak %2’nin altındaysa geçer. Bu sınır Stabileo kıyaslama sayfalarının kuralıdır, makaleden gelen bir tolerans değildir. Kayıtlı doğrulama sonucu (16 × 16): {score}. Özet 16 × 16 ağları sayar: çatı geçer; silindir yakınsar ama 16 × 16’da hâlâ {cylinder16} uzaktadır (32 × 32’de {cylinder32}’a iner, yalnızca yerel CI’da); yarım küreyi motor vermez (#798). Verilmeyen bir satırın değeri ve hatası yoktur ve asla geçmez.'),
+  get verdictText(): string { return recordedVerdict('tr', this, 'Bir satır, yön dahil bağıl hatası kesin olarak %2’nin altındaysa geçer. Bu sınır Stabileo kıyaslama sayfalarının kuralıdır, makaleden gelen bir tolerans değildir. Kayıtlı doğrulama sonucu (16 × 16): {score}. Özet 16 × 16 ağları sayar: {cases}. Verilmeyen bir satırın değeri ve hatası yoktur ve asla geçmez.', [
+    'çatı geçer',
+    'silindir yakınsar ama 16 × 16’da hâlâ {cylinder16} uzaktadır (32 × 32’de {cylinder32}’a iner, yalnızca yerel CI’da)',
+    'yarım küreyi motor vermez (#798)'
+  ]); },
   validationHeading: 'Doğrulama',
   validationText: 'CI, tarayıcı ağlarını hem yerel kodla hem de WebAssembly ile çözer. Silindirin 32 × 32 yakınsama kontrolü yalnızca yerel kodla çalışır. Daha kaba silindir ağlarının doğruluk başarısızlıkları bunlar arasında değildir; sonuçlarda görünür kalırlar.',
   check: 'Kontrol',
@@ -507,7 +567,7 @@ const tr: ShellStrings = {
   paperText: 'Belytschko et al. (1985) tablolarını inceleyemedik: makale açık erişimli değil. Çatı referansı 0,3024, MacNeal ve Harder’ın (1985) Tablo 5(a), s. 11’deki normalleştirme değeridir; aynı tablo kendi yarım küre yüklemeleri için 0,0940 verir. Silindir referansı |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵) motor testlerinden gelir.',
   findingsHeading: 'Bulgular',
   auditLink: '#810 · test modeli düzeltmesi',
-  auditText: auditText('tr', ': denetim, hataları motorda değil çatı ve silindir test modellerinde buldu: çatı tepesinde yapay bir mesnet, köşelerde eksik simetri mesnetleri ve eksik etki alanı yükleri. Düzeltilmiş çatı 16 × 16’da {roof}’ya ulaşır (%{difference}); silindirin hatası 6 × 6’da %37,9’dan 16 × 16’da %6,8’e ve 32 × 32’de %1,0’a düşer.'),
+  get auditText(): string { return auditText('tr', ': denetim, hataları motorda değil çatı ve silindir test modellerinde buldu: çatı tepesinde yapay bir mesnet, köşelerde eksik simetri mesnetleri ve eksik etki alanı yükleri. Düzeltilmiş çatı 16 × 16’da {roof}’ya ulaşır (%{difference}); silindirin hatası 6 × 6’da %37,9’dan 16 × 16’da %6,8’e ve 32 × 32’de %1,0’a düşer.', this); },
   ledgerBefore: '',
   ledgerLink: 'Bulgu kaydı',
   ledgerMiddle: ' doğruluk ve model sınırlamalarını belgeler. ',
@@ -532,6 +592,7 @@ const hu: ShellStrings = {
   referenceLabel: 'Validációs ellenőrzések (natív és WebAssembly)',
   publishedWhy: 'Nincs összevetve: a cikk nem szabadon hozzáférhető, a táblázatait nem tudtuk megnézni',
   running: 'Az éles számítómotor fut… {k}/{n}',
+  unavailable: 'Nincs elérhető eredmény',
   pending: 'Nincs kiszámítva',
   summary: 'Megfelelő esetek 16 × 16-os hálón',
   subset: 'Élő MITC4-eredmények · szigorú 2%-os pontossági cél · az összesítés hálói: 16 × 16',
@@ -575,7 +636,11 @@ const hu: ShellStrings = {
   meshHeading: 'A háló módosítása',
   meshText: 'Az N hálófelosztás N × N-es negyed tetőt vagy nyolcad hengert ad meg 2 és 20 között. 6, 8, 12 és 16 esetén az oldal a számítómotor esetfájlját oldja meg; minden más N esetén ugyanazt a modellt a tesztgenerátorok átiratával a böngészőben építi fel, és azonnal megoldja. Egy egységteszt az átiratot a fájl minden esetével összeveti. A félgömb megtartja esetfájljának három hálóját.',
   verdictHeading: 'Értékelés',
-  verdictText: recordedVerdict('hu', 'Egy sor akkor felel meg, ha relatív hibája az irányt is beleértve szigorúan 2% alatt van. Ez a határ a Stabileo benchmarkoldalainak szabálya, nem a cikkből származó tűrés. Rögzített ellenőrzési eredmény (16 × 16): {score}. Az összesítés a 16 × 16-os hálókat számolja: a tető megfelel; a henger konvergál, de 16 × 16-nál még {cylinder16}-kal eltér (32 × 32-nél {cylinder32}, csak a natív CI-ban); a félgömböt a számítómotor visszatartja (#798). A visszatartott sornak nincs értéke és hibája, és sosem felel meg.'),
+  get verdictText(): string { return recordedVerdict('hu', this, 'Egy sor akkor felel meg, ha relatív hibája az irányt is beleértve szigorúan 2% alatt van. Ez a határ a Stabileo benchmarkoldalainak szabálya, nem a cikkből származó tűrés. Rögzített ellenőrzési eredmény (16 × 16): {score}. Az összesítés a 16 × 16-os hálókat számolja: {cases}. A visszatartott sornak nincs értéke és hibája, és sosem felel meg.', [
+    'a tető megfelel',
+    'a henger konvergál, de 16 × 16-nál még {cylinder16}-kal eltér (32 × 32-nél {cylinder32}, csak a natív CI-ban)',
+    'a félgömböt a számítómotor visszatartja (#798)'
+  ]); },
   validationHeading: 'Validálás',
   validationText: 'A CI a böngészőben elérhető hálókat natív kóddal és WebAssemblyvel is megoldja. A henger 32 × 32-es konvergenciavizsgálata csak natív kóddal fut. A durvább hengerhálók pontossági hibái nincsenek köztük; azok az eredményekben láthatók maradnak.',
   check: 'Ellenőrzés',
@@ -591,7 +656,7 @@ const hu: ShellStrings = {
   paperText: 'Belytschko et al. (1985) táblázatait nem tudtuk megnézni: a cikk nem szabadon hozzáférhető. A tető 0,3024-es referenciája MacNeal és Harder (1985) normalizáló értéke (5(a) táblázat, 11. o.), akik saját félgömbterhelésükre 0,0940-et adnak meg; a henger |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵)-es referenciája a számítómotor tesztjeiből származik.',
   findingsHeading: 'Megállapítások',
   auditLink: '#810 · a tesztmodell javítása',
-  auditText: auditText('hu', ': az audit nem a számítómotorban, hanem a tető és a henger tesztmodelljében talált hibákat: mesterséges megtámasztást a tető gerincén, hiányos szimmetriamegtámasztásokat a sarkokban és a csomópontokhoz tartozó területekből számított csomóponti terhek hiányát. A javított tető 16 × 16-nál {roof}-ot ér el ({difference}%); a henger hibája 6 × 6-nál 37,9%-ról 16 × 16-nál 6,8%-ra, 32 × 32-nél 1,0%-ra csökken.'),
+  get auditText(): string { return auditText('hu', ': az audit nem a számítómotorban, hanem a tető és a henger tesztmodelljében talált hibákat: mesterséges megtámasztást a tető gerincén, hiányos szimmetriamegtámasztásokat a sarkokban és a csomópontokhoz tartozó területekből számított csomóponti terhek hiányát. A javított tető 16 × 16-nál {roof}-ot ér el ({difference}%); a henger hibája 6 × 6-nál 37,9%-ról 16 × 16-nál 6,8%-ra, 32 × 32-nél 1,0%-ra csökken.', this); },
   ledgerBefore: 'A ',
   ledgerLink: 'megállapítások jegyzéke',
   ledgerMiddle: ' rögzíti a pontossági és modellkorlátokat. Az ',
@@ -616,6 +681,7 @@ const zh: ShellStrings = {
   referenceLabel: '验证检查（原生与 WebAssembly）',
   publishedWhy: '未比较：该论文不是开放获取，我们无法查看其表格',
   running: '生产环境计算引擎运行中… {k}/{n}',
+  unavailable: '无可用结果',
   pending: '未计算',
   summary: '16 × 16 网格下通过的算例',
   subset: 'MITC4 实时结果 · 严格的 2% 精度目标 · 概要中的网格：16 × 16',
@@ -659,7 +725,11 @@ const zh: ShellStrings = {
   meshHeading: '改变网格',
   meshText: '网格划分数 N 定义 N × N 的四分之一屋面或八分之一圆柱，取值 2 到 20。对于 6、8、12 和 16，本页求解计算引擎的算例文件；对于其他 N，本页用测试生成器的移植版本在浏览器中构建同一模型并立即求解，单元测试会将该移植版本与文件中的每个算例逐一核对。半球保留其算例文件中的三个网格。',
   verdictHeading: '结论',
-  verdictText: recordedVerdict('zh', '当一行的相对误差（包含方向）严格小于 2% 时判为通过。该限值是 Stabileo 基准页面的规则，并非论文中的容差。已记录的验证结果（16 × 16）：{score}。概要统计 16 × 16 网格：屋面通过；圆柱收敛，但在 16 × 16 时仍偏差 {cylinder16}（在 32 × 32 时达到 {cylinder32}，仅在原生 CI 中）；半球被计算引擎暂不提供（#798）。暂不提供的行没有数值和误差，永远不算通过。'),
+  get verdictText(): string { return recordedVerdict('zh', this, '当一行的相对误差（包含方向）严格小于 2% 时判为通过。该限值是 Stabileo 基准页面的规则，并非论文中的容差。已记录的验证结果（16 × 16）：{score}。概要统计 16 × 16 网格： {cases}。暂不提供的行没有数值和误差，永远不算通过。', [
+    '屋面通过',
+    '圆柱收敛，但在 16 × 16 时仍偏差 {cylinder16}（在 32 × 32 时达到 {cylinder32}，仅在原生 CI 中）',
+    '半球被计算引擎暂不提供（#798）'
+  ]); },
   validationHeading: '验证',
   validationText: 'CI 在原生环境和 WebAssembly 中计算浏览器所用的网格。圆柱的 32 × 32 收敛性检查仅在原生环境中运行。较粗圆柱网格的精度未通过不在其中；它们在结果中仍然可见。',
   check: '检查',
@@ -675,7 +745,7 @@ const zh: ShellStrings = {
   paperText: '我们无法查看 Belytschko et al.（1985）的表格：该文章不是开放获取。屋面参考值 0.3024 是 MacNeal 和 Harder（1985）表 5(a)（第 11 页）的归一化值，他们对自己的半球加载给出 0.0940；圆柱参考值 |u_y| = 1.8248 × 10⁻⁵ (u_y = −1.8248 × 10⁻⁵) 来自计算引擎的测试。',
   findingsHeading: '发现',
   auditLink: '#810 · 测试模型修正',
-  auditText: auditText('zh', '：审查发现的错误在屋面和圆柱的测试模型中，而不在计算引擎中：屋面顶部的人为支座、角点处不完整的对称约束以及缺失的按节点分担面积计算的节点荷载。修正后的屋面在 16 × 16 时达到 {roof}（{difference}%）；圆柱误差从 6 × 6 的 37.9% 降到 16 × 16 的 6.8% 和 32 × 32 的 1.0%。'),
+  get auditText(): string { return auditText('zh', '：审查发现的错误在屋面和圆柱的测试模型中，而不在计算引擎中：屋面顶部的人为支座、角点处不完整的对称约束以及缺失的按节点分担面积计算的节点荷载。修正后的屋面在 16 × 16 时达到 {roof}（{difference}%）；圆柱误差从 6 × 6 的 37.9% 降到 16 × 16 的 6.8% 和 32 × 32 的 1.0%。', this); },
   ledgerBefore: '',
   ledgerLink: '问题记录',
   ledgerMiddle: '记载了精度和模型方面的局限。',

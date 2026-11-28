@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-test.skip('@smoke known wrong result: #2505 a rejected plate replaces a pending solve and its analytical result', async ({ page }) => {
+test('@smoke a rejected plate replaces a pending solve and its analytical result', async ({ page }) => {
   await page.addInitScript(() => {
     window.Worker = class { postMessage() {} terminate() {} } as unknown as typeof Worker;
   });
   await page.goto('/en/research/benchmarks/navier-plate/');
+  await page.getByRole('radio', { name: 'Hard' }).click();
   const mesh = page.getByTestId('navier-n');
   await mesh.selectOption('8');
   await expect(page.getByTestId('navier-plate-series')).toBeVisible();

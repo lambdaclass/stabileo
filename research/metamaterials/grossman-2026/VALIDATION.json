@@ -250,10 +250,10 @@
     {
       "category": "paper",
       "metric": "max absolute difference",
-      "name": "Fig. 9 at eta = 0: B = sqrt(3)/2, G = sqrt(3)/4",
-      "observed": 0.0026954037844385548,
+      "name": "Fig. 9 at eta = 0.01: bulk and shear moduli, mean over ten periodic realizations",
+      "observed": 0.002453641228498449,
       "passed": true,
-      "source": "https://doi.org/10.1103/17sg-gzhl — Fig. 9 at eta = 0: B = sqrt(3)/2, G = sqrt(3)/4",
+      "source": "https://doi.org/10.1103/17sg-gzhl — Fig. 9 at eta = 0.01: bulk and shear moduli, mean over ten periodic realizations",
       "tolerance": 0.005,
       "id": "fig9"
     },

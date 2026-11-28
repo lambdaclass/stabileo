@@ -77,7 +77,7 @@ it('publishes a page without German copy without /de/, and one with it under /de
   for (const locale of ALL) expect(supportsResearchRoute('/tools', locale)).toBe(true);
 });
 
-it.skip('known wrong result: #2505 — published descriptions identify the statistic, load and model scope', () => {
+it('published descriptions identify the statistic, load and model scope', () => {
   const terms = {
     en: ['median', 'checks', 'normalized', 'straight cantilever'],
     es: ['medianas', 'comprobaciones', 'normalizado', 'viga recta'],

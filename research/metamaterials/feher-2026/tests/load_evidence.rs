@@ -111,21 +111,32 @@ fn next_steps_report_each_snap_load_against_its_paper_tolerance() {
     let next = readme.split_once("## Next\n").unwrap().1.split("\n## ").next().unwrap();
     let rows: Vec<_> = next.lines().filter(|line| line.starts_with("| Snap-")).collect();
     let evidence = comparison();
-    let mut expected = Vec::new();
-    for check in evidence["checks"].as_array().unwrap().iter().filter(|c| c["unit"] == "N") {
-        let name = check["name"].as_str().unwrap().replace(", a = 0.5", "");
-        let paper = check["reference"].as_f64().unwrap();
-        let measured = check["computed"].as_f64().unwrap();
-        let difference = (paper - measured).abs();
-        let tolerance = check["tolerance"].as_f64().unwrap();
-        let mark = if difference > tolerance { " ✗" } else { "" };
-        expected.push(format!("| {name} | {paper:.3} N | {measured:.2} N | {difference:.3} N{mark} | {tolerance} N |"));
-    }
+    let expected: Vec<_> = evidence["checks"].as_array().unwrap().iter()
+        .filter(|c| c["unit"] == "N").map(snap_line).collect();
     assert_eq!(rows, expected);
 }
 
+fn snap_line(check: &Value) -> String {
+    let name = check["name"].as_str().unwrap().replace(", a = 0.5", "");
+    let paper = check["reference"].as_f64();
+    let computed = check["computed"].as_f64();
+    let tolerance = check["tolerance"].as_f64().unwrap();
+    let quantity = |value: Option<f64>, precision: usize| {
+        value.map_or_else(|| "unresolved".into(), |n| format!("{n:.precision$} N"))
+    };
+    let difference = paper.zip(computed).map(|(p, c)| (p - c).abs());
+    let mark = if difference.is_some_and(|n| n > tolerance) { " ✗" } else { "" };
+    format!("| {name} | {} | {} | {}{mark} | {tolerance} N |",
+        quantity(paper, 3), quantity(computed, 2), quantity(difference, 3))
+}
+
 #[test]
-#[ignore = "known wrong result: #2505"]
+fn missing_computed_snap_load_is_presented_as_unresolved() {
+    let row = serde_json::json!({"name":"Snap-back", "reference":1., "computed":null, "tolerance":0.06});
+    assert_eq!(snap_line(&row), "| Snap-back | 1.000 N | unresolved | unresolved | 0.06 N |");
+}
+
+#[test]
 fn cycle_heights_match_the_refined_retracing_equilibrium() {
     let strip = Strip { a: 0.5, b: 0.5 };
     let span = 0.75 * LENGTH;
@@ -137,7 +148,6 @@ fn cycle_heights_match_the_refined_retracing_equilibrium() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn one_increment_spanning_both_switches_preserves_both_brackets() {
     let strip = Strip { a: 0.5, b: 0.5 };
     let cycle = cut_strip_feher_2026::load_cycle(&strip, 0.5 * LENGTH, 4., 4., 10.).unwrap();
@@ -149,7 +159,6 @@ fn one_increment_spanning_both_switches_preserves_both_brackets() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn every_recorded_directional_switch_has_a_comparison_row() {
     let curves: Value = serde_json::from_str(include_str!("../reference-results/curves.json")).unwrap();
     let evidence = comparison();

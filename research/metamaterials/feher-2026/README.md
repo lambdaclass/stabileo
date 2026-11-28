@@ -83,6 +83,7 @@ branch (red) gives its snap-through and snap-back loads.
 |---|---|---|---|---|
 | B = 0.5L, b = 0.2 | unloaded height (measured) | No zero-load marker | 125.8 mm | — |
 | B = 0.5L, b = 0.2 | snap-through load | 2.98 N | 2.85 N | −4.3 % |
+| B = 0.5L, b = 0.2 | snap-back load | 0.44 N | 0.30 N | −32.1 % |
 | B = 0.5L, b = 0.5 | unloaded height (measured) | No zero-load marker | 125.7 mm | — |
 | B = 0.5L, b = 0.5 | snap-through load | 2.22 N | 2.05 N | −7.7 % |
 | B = 0.5L, b = 0.5 | snap-back load | 0.96 N | 0.95 N | −1.4 % |
@@ -117,7 +118,7 @@ with the same variable bending stiffness (Eqs. 2–3) and self-weight by shootin
 the strip, the horizontal force and the clamp moment found by Newton so that the tangent is
 horizontal and the strip reaches B/2 at midspan, reached by continuation in cut depth and weight
 from the uncut, weightless strip. It shares no code with the engine. The production frame's
-unloaded midpoint height agrees with it within 1.6·10⁻⁴ relative in all six cases of Figures 10
+unloaded midpoint height matches it with less than 1.62·10⁻⁴ relative error in all six cases of Figures 10
 and 11, and within 1.6·10⁻⁴ with 1 N at midspan (B = 0.5L, b = 0.5). The tolerance, 10⁻³, is a
 budget for 136 straight members with one section each and lumped weight, an O(h²) error with
 h = L/136. Each step now converges to a relative residual of 10⁻¹⁰ (it was 10⁻⁷): as in the
@@ -163,6 +164,7 @@ rule near the cut corners. All cases have a = 0.5.
 | Row | Paper | Stabileo | Difference | Tolerance |
 |---|---:|---:|---:|---:|
 | Snap-through load, B = 0.5L, b = 0.2 | 2.977 N | 2.85 N | 0.127 N ✗ | 0.06 N |
+| Snap-back load, B = 0.5L, b = 0.2 | 0.442 N | 0.30 N | 0.142 N ✗ | 0.06 N |
 | Snap-through load, B = 0.5L, b = 0.5 | 2.221 N | 2.05 N | 0.171 N ✗ | 0.06 N |
 | Snap-back load, B = 0.5L, b = 0.5 | 0.963 N | 0.95 N | 0.013 N | 0.06 N |
 | Snap-through load, B = 0.75L, b = 0.2 | 1.637 N | 1.55 N | 0.087 N ✗ | 0.06 N |

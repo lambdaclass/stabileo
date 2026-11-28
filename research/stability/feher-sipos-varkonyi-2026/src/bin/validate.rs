@@ -149,8 +149,8 @@ fn main() {
         optimum.map(|o| o.1), 1.36, Budget::Absolute(0.0125 / 2. + 0.01 / 2.), "Sec. 3.2.1 p.19; half the search spacing plus half the last printed decimal"));
     let kappa = |theta, delta, d| curvature_at(96, theta, delta, d, 2.5).ok().map(|(k, _)| k);
     published_checks.push(published("kappa-uniform-0.96-0", "Largest curvature at q = 2.5, uniform load, Θ = 0.96, Δ = 0", "1/L", kappa(0.96, 0.0, Distribution::Uniform), 2.1, Budget::Relative(0.05), "Table 1 p.20"));
-    published_checks.push(published("kappa-half-0.96-0", "Largest curvature at q = 2.5, load on half the span, Θ = 0.96, Δ = 0, reached after a snap", "1/L", kappa(0.96, 0.0, Distribution::Asymmetric), 7.6, Budget::Relative(0.05), "Table 1 p.20"));
-    published_checks.push(published("kappa-uniform-0.64-1.16", "Largest curvature at q = 2.5, uniform load, Θ = 0.64, Δ = 1.16, reached after a snap", "1/L", kappa(0.64, 1.16, Distribution::Uniform), 11.7, Budget::Relative(0.05), "Table 1 p.20"));
+    published_checks.push(published("kappa-half-0.96-0", "Largest curvature at q = 2.5, load on half the span, Θ = 0.96, Δ = 0", "1/L", kappa(0.96, 0.0, Distribution::Asymmetric), 7.6, Budget::Relative(0.05), "Table 1 p.20"));
+    published_checks.push(published("kappa-uniform-0.64-1.16", "Largest curvature at q = 2.5, uniform load, Θ = 0.64, Δ = 1.16", "1/L", kappa(0.64, 1.16, Distribution::Uniform), 11.7, Budget::Relative(0.05), "Table 1 p.20"));
     published_checks.push(published("kappa-half-0.64-1.16", "Largest curvature at q = 2.5, load on half the span, Θ = 0.64, Δ = 1.16", "1/L", kappa(0.64, 1.16, Distribution::Asymmetric), 3.35, Budget::Relative(0.05), "Table 1 p.20"));
 
     let validation = json!({

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import plateReplay from '../../research/benchmarks/navier-plate/results/stabileo_results.json' with { type: 'json' };
+import ferrariReplay from '../../research/stability/ferrari-sigmund-2025/results/stabileo_results.json' with { type: 'json' };
 import archReplay from '../../research/benchmarks/dadeppo-arch-1975/results/stabileo_results.json' with { type: 'json' };
 import arch from '../../engine/tests/benchmarks/dadeppo_arch.json' with { type: 'json' };
 
@@ -23,9 +24,11 @@ test('@smoke stopping a portal update restores its model', async ({ page }) => {
   const original = await height.inputValue();
   const description = await page.getByTestId('model').innerText();
   await height.fill('4');
-  await expect(page.getByTestId('model')).toHaveText(description);
+  await expect(page.getByTestId('model')).not.toHaveText(description);
+  await expect(page.getByTestId('model')).toContainText('4 m');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(height).toHaveValue(original);
+  await expect(page.getByTestId('model')).toHaveText(description);
 });
 
 test('@smoke mesh links respect the running Mattiasson mesh', async ({ page }) => {
@@ -91,23 +94,38 @@ for (const elements of [20, 80] as const) {
   test(`@smoke matching the ${elements}-element arch peak alone cannot certify the descending branch`, async ({ page }) => {
     const { loadFactor, uOverR, vOverR, rotation } = archReplay.convergence.meshes.find(mesh => mesh.elements === elements)!;
     const maxSteps = elements === 80 ? arch.input.maxSteps / 2 : arch.input.maxSteps;
-    const frame = { step: maxSteps, loadFactor, displacements: Array.from({ length: elements + 1 }, (_, i) => ({ nodeId: i, ux: 0, uz: 0, ry: 0 })) };
-    const steps = Array.from({ length: maxSteps }, (_, i) => ({ step: i + 1, converged: true, loadFactor: i === maxSteps - 1 ? loadFactor * 0.99 : loadFactor }));
+    const displacements = Array.from({ length: elements + 1 }, (_, nodeId) => ({ nodeId, ux: 0, uz: 0, ry: 0 }));
+    const peakStep = 52;
     const crown = { uOverR, vOverR, rotation };
     await page.addInitScript(data => {
       window.Worker = class {
         onmessage?: (event: { data: unknown }) => void;
         postMessage() {
-          for (const step of [20, 60, data.frame.step]) this.onmessage?.({ data: { frame: { ...data.frame, step }, steps: data.steps } });
-          this.onmessage?.({ data: { limit: data.limit, done: true } });
+          const end = document.documentElement.dataset.shallowDescent ? 0.99 : 0.9;
+          const drop = 1 / data.peakStep ** 2;
+          const steps = Array.from({ length: data.maxSteps }, (_, i) => {
+            const step = i + 1;
+            const distance = step - data.peakStep;
+            const fraction = distance <= 0 ? 1 - (distance / data.peakStep) ** 2
+              : 1 - drop - (1 - end - drop) * (distance - 1) / (data.maxSteps - data.peakStep - 1);
+            return { step, converged: true, loadFactor: data.loadFactor * fraction };
+          });
+          for (const step of [20, 60, data.maxSteps]) {
+            const frame = { step, loadFactor: steps[step - 1].loadFactor, displacements: data.displacements };
+            this.onmessage?.({ data: { frame, steps } });
+          }
+          this.onmessage?.({ data: { limit: { loadFactor: data.loadFactor, peakStep: data.peakStep, offset: 0, crown: data.crown }, done: true } });
         }
         terminate() {}
       } as unknown as typeof Worker;
-    }, { frame, steps, limit: { loadFactor, crown, peakStep: 52 } });
+    }, { displacements, maxSteps, loadFactor, peakStep, crown });
     await page.goto('/en/research/benchmarks/dadeppo-arch-1975/');
     const controls = page.locator('.controls');
     await controls.locator('select').first().selectOption(String(elements));
     await expect(controls.locator('option[value="400"]')).toContainText(String(maxSteps));
+    await controls.locator('button').first().click();
+    await expect(page.getByTestId('arch-verdict')).toContainText('descending branch reached');
+    await page.evaluate(() => { document.documentElement.dataset.shallowDescent = 'true'; });
     await controls.locator('button').first().click();
     await expect(page.getByTestId('arch-verdict')).toHaveText('Outside tolerance');
     await page.getByRole('button', { name: 'Inspect the arch near its peak (step 60)' }).click();
@@ -214,17 +232,18 @@ test('@smoke a pending portal has no governing result for the requested ratio', 
   await expect(page.getByTestId('collapse-factor')).toBeVisible();
 });
 
-async function selectOppositeMoment(page: import('@playwright/test').Page) {
-  await page.addInitScript(() => {
+async function selectOppositeMoment(page: import('@playwright/test').Page, withFrame = false) {
+  await page.addInitScript(frame => {
     window.Worker = class {
       onmessage?: (event: { data: unknown }) => void;
       postMessage(model: { loads: { data: { my: number } }[] }) {
         document.documentElement.dataset.ferrariMoment = String(model.loads[0].data.my);
         this.onmessage?.({ data: { kind: 'buckling', lambda: 1 } });
+        if (frame) this.onmessage?.({ data: { kind: 'frame', frame } });
       }
       terminate() {}
     } as unknown as typeof Worker;
-  });
+  }, withFrame ? ferrariReplay.frames[1] : null);
   await page.goto('/en/research/stability/ferrari-sigmund-2025/');
   const moments = page.getByTestId('ferrari-sign');
   const replayMoment = await moments.locator('option:checked').innerText();
@@ -242,9 +261,12 @@ test('@smoke the Ferrari article uses the signed moment of the displayed live pa
   await selectOppositeMoment(page);
 });
 
-test.skip('@smoke known wrong result: #2505 stopping after buckling restores the completed path', async ({ page }) => {
-  const replayMoment = await selectOppositeMoment(page);
-  await page.getByRole('button', { name: 'Stop', exact: true }).click();
-  await expect(page.getByTestId('ferrari-source')).toContainText(replayMoment);
-  await expect(page.getByTestId('ferrari-model')).toContainText(replayMoment);
-});
+for (const withFrame of [false, true]) {
+  test(`@smoke stopping after buckling restores the completed path (streamed frame: ${withFrame})`, async ({ page }) => {
+    const replayMoment = await selectOppositeMoment(page, withFrame);
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(page.getByTestId('ferrari-source')).toContainText(replayMoment);
+    await expect(page.getByTestId('ferrari-source')).toContainText('Precomputed replay');
+    await expect(page.getByTestId('ferrari-model')).toContainText(replayMoment);
+  });
+}

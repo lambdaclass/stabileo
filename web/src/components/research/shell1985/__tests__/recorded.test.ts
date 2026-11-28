@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import saved from '../../../../../../research/benchmarks/shell-obstacle-course/results/stabileo_results.json';
 
 for (const change of ['missing hemisphere', 'withheld cylinder', 'failed roof', 'missing roof displacement']) {
-  it.skip(`known wrong result: #2505 — ${change} in the recorded shell summary`, async () => {
+  it(`${change} in the recorded shell summary`, async () => {
     const rows = structuredClone(saved);
     const roof = rows.find(row => row.id === 'roof-16')!;
     if (change === 'failed roof') Object.assign(roof, { pass: false, error: 0.03 });
@@ -17,7 +17,10 @@ for (const change of ['missing hemisphere', 'withheld cylinder', 'failed roof', 
         expect(en.verdictText).toContain(en.pending);
         expect(en.verdictText).not.toContain('1/2');
       }
-      if (change === 'withheld cylinder') expect(en.verdictText).not.toContain('0.0%');
+      if (change === 'withheld cylinder') {
+        expect(en.verdictText).toContain(en.cylinder + ' · ' + en.unavailable);
+        expect(en.verdictText).not.toContain('0.0%');
+      }
       if (change === 'failed roof') {
         expect(en.verdictText).toContain('0/3');
         expect(en.verdictText).toContain(en.fail);

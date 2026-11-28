@@ -120,7 +120,11 @@ test('@smoke Navier plate solves the reader’s plate live with the production e
   await page.getByTestId('navier-t').selectOption('0.2');
   await expect(page.getByTestId('navier-plate-centre')).not.toHaveText('…', { timeout: 20_000 });
   expect(number(await page.getByTestId('navier-plate-centre').textContent())).toBeLessThan(replay.hard_rows[2].center_mm / 5);
-  await page.getByRole('button', { name: 'Back to the paper’s meshes' }).click();
+  const thicknessRatio = replay.parameters.thickness / 0.2;
+  const thickMindlin = reference * thicknessRatio ** 3 + (mindlin - reference) * thicknessRatio;
+  const thick = number(await page.getByTestId('navier-plate-centre').textContent());
+  expect(Math.abs(thick / thickMindlin - 1)).toBeLessThan(replay.parameters.tolerance_relative);
+  await page.getByRole('button', { name: 'Back to the benchmark meshes' }).click();
   await expect(page.getByTestId('navier-source')).toHaveText('Precomputed replay (same solver)');
 });
 
@@ -130,6 +134,9 @@ test('@smoke Navier article links set the plate', async ({ page }) => {
   await expect(page.getByTestId('navier-n')).toHaveValue('2');
   await expect(page.getByTestId('navier-plate')).toContainText('No series reference');
   await expect(page.getByTestId('navier-plate-centre')).not.toHaveText('…', { timeout: 40_000 }); // slow-ok: first live solve loads the engine.
+  const live = await page.getByTestId('navier-plate-centre').textContent();
+  expect(live).toMatch(/^[+−-]?\d+(?:[.,]\d+)?$/);
+  expect(Number.isFinite(number(live))).toBe(true);
 });
 
 test('@smoke Navier plate stopped before the first result says so and shows no live rows', async ({ page }) => {

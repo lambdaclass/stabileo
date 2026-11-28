@@ -2,7 +2,7 @@ import { card } from './card';
 
 const en = {
   ...card.en,
-  validationDescription: 'The Research workflow solves every case natively and through the production WebAssembly build, and writes its checks to VALIDATION.json; all of them must pass. They cover the regular and frame cases against their references, Timoshenko beam theory against Table 3, the roof against Table 5, native against WebAssembly, the two distorted out-of-plane values pinned as regressions (not counted as accurate) and the two in-plane cases, which both builds must withhold.',
+  paperMeshes: 'Paper meshes', validationDescription: 'The Research workflow solves the straight cantilever and frame cases natively and through the production WebAssembly build, and writes its checks to VALIDATION.json; all of them must pass. They cover the regular and frame cases against their references, Timoshenko beam theory against Table 3, the roof against Table 5, native against WebAssembly, the two distorted out-of-plane values pinned as regressions (not counted as accurate) and the two in-plane cases, which both builds must withhold.',
   validationHeading: 'What CI checks',
   variant: 'Live result at {deg}°',
   skewHint: 'The paper uses 45°; 0° is the regular mesh. Each change reruns the production engine.',
@@ -102,7 +102,7 @@ type Strings = typeof en;
 
 const es: Strings = {
   ...card.es,
-  validationDescription: 'El flujo de Research resuelve cada caso en nativo y con la versión WebAssembly de producción, y escribe sus controles en VALIDATION.json; todos tienen que aprobarse. Cubren los casos regulares y de pórtico frente a sus referencias, la teoría de vigas de Timoshenko frente a la Tabla 3, la cubierta frente a la Tabla 5, nativo frente a WebAssembly, los dos valores distorsionados fuera del plano fijados como regresión (no cuentan como precisos) y los dos casos en el plano, que ambas versiones deben retener.',
+  paperMeshes: 'Mallas del artículo', validationDescription: 'El flujo de Research resuelve los casos de la viga recta en voladizo y del pórtico en nativo y con la versión WebAssembly de producción, y escribe sus controles en VALIDATION.json; todos tienen que aprobarse. Cubren los casos regulares y de pórtico frente a sus referencias, la teoría de vigas de Timoshenko frente a la Tabla 3, la cubierta frente a la Tabla 5, nativo frente a WebAssembly, los dos valores distorsionados fuera del plano fijados como regresión (no cuentan como precisos) y los dos casos en el plano, que ambas versiones deben retener.',
   validationHeading: 'Qué controla la CI',
   variant: 'Resultado en vivo a {deg}°',
   skewHint: 'El artículo usa 45°; 0° es la malla regular. Cada cambio vuelve a ejecutar el motor de producción.',
@@ -200,7 +200,7 @@ const es: Strings = {
 
 const pt: Strings = {
   ...card.pt,
-  validationDescription: 'O fluxo do Research resolve cada caso em nativo e com a versão WebAssembly de produção e grava suas verificações em VALIDATION.json; todas precisam passar. Elas cobrem os casos regulares e de pórtico frente às suas referências, a teoria de vigas de Timoshenko frente à Tabela 3, a cobertura frente à Tabela 5, nativo frente a WebAssembly, os dois valores distorcidos fora do plano fixados como regressão (não contam como precisos) e os dois casos no plano, que as duas versões devem reter.',
+  paperMeshes: 'Malhas do artigo', validationDescription: 'O fluxo do Research resolve os casos da viga reta em balanço e do pórtico em nativo e com a versão WebAssembly de produção e grava suas verificações em VALIDATION.json; todas precisam passar. Elas cobrem os casos regulares e de pórtico frente às suas referências, a teoria de vigas de Timoshenko frente à Tabela 3, a cobertura frente à Tabela 5, nativo frente a WebAssembly, os dois valores distorcidos fora do plano fixados como regressão (não contam como precisos) e os dois casos no plano, que as duas versões devem reter.',
   validationHeading: 'O que a CI verifica',
   variant: 'Resultado ao vivo a {deg}°',
   skewHint: 'O artigo usa 45°; 0° é a malha regular. Cada mudança executa de novo o motor de produção.',
@@ -298,7 +298,7 @@ const pt: Strings = {
 
 const de: Strings = {
   ...card.de,
-  validationDescription: 'Der Research-Workflow rechnet jeden Fall nativ und mit dem WebAssembly-Build der Produktion und schreibt seine Prüfungen in VALIDATION.json; alle müssen bestehen. Sie umfassen die regelmäßigen Fälle und die Rahmenfälle gegen ihre Referenzen, die Timoshenko-Balkentheorie gegen Tabelle 3, das Dach gegen Tabelle 5, nativ gegen WebAssembly, die beiden verzerrten Werte aus der Ebene als festgehaltene Regression (nicht als genau gezählt) und die beiden Fälle in der Ebene, die beide Builds zurückhalten müssen.',
+  paperMeshes: 'Netze der Veröffentlichung', validationDescription: 'Der Research-Workflow rechnet den geraden Kragträger und die Rahmenfälle nativ und mit dem WebAssembly-Build der Produktion und schreibt seine Prüfungen in VALIDATION.json; alle müssen bestehen. Sie umfassen die regelmäßigen Fälle und die Rahmenfälle gegen ihre Referenzen, die Timoshenko-Balkentheorie gegen Tabelle 3, das Dach gegen Tabelle 5, nativ gegen WebAssembly, die beiden verzerrten Werte aus der Ebene als festgehaltene Regression (nicht als genau gezählt) und die beiden Fälle in der Ebene, die beide Builds zurückhalten müssen.',
   validationHeading: 'Was die CI prüft',
   variant: 'Live-Ergebnis bei {deg}°',
   skewHint: 'Der Artikel verwendet 45°; 0° ist das regelmäßige Netz. Jede Änderung rechnet die Produktions-Engine neu.',
@@ -396,7 +396,7 @@ const de: Strings = {
 
 const fr: Strings = {
   ...card.fr,
-  validationDescription: 'Le workflow Research calcule chaque cas en natif et avec la version WebAssembly de production, et écrit ses vérifications dans VALIDATION.json ; toutes doivent réussir. Elles couvrent les cas réguliers et de poutre face à leurs références, la théorie de Timoshenko face au tableau 3, la toiture face au tableau 5, le natif face au WebAssembly, les deux valeurs distordues hors plan figées comme régressions (non comptées comme exactes) et les deux cas dans le plan, que les deux versions doivent retenir.',
+  paperMeshes: 'Maillages de l’article', validationDescription: 'Le workflow Research calcule les cas de la console droite et du portique en natif et avec la version WebAssembly de production, et écrit ses vérifications dans VALIDATION.json ; toutes doivent réussir. Elles couvrent les cas réguliers et de poutre face à leurs références, la théorie de Timoshenko face au tableau 3, la toiture face au tableau 5, le natif face au WebAssembly, les deux valeurs distordues hors plan figées comme régressions (non comptées comme exactes) et les deux cas dans le plan, que les deux versions doivent retenir.',
   validationHeading: 'Ce que vérifie la CI',
   variant: 'Résultat en direct à {deg}°',
   skewHint: 'L’article utilise 45° ; 0° est le maillage régulier. Chaque changement relance le moteur de production.',
@@ -494,7 +494,7 @@ const fr: Strings = {
 
 const tr: Strings = {
   ...card.tr,
-  validationDescription: 'Research iş akışı her durumu yerel olarak ve üretim WebAssembly sürümüyle çözer ve denetimlerini VALIDATION.json dosyasına yazar; hepsinin geçmesi gerekir. Denetimler düzgün ve çerçeve durumlarını referanslarına, Timoshenko kiriş teorisini Tablo 3’e, çatıyı Tablo 5’e, yerel sonucu WebAssembly’ye karşı karşılaştırır; düzlem dışı iki bozulmuş değeri gerileme olarak sabitler (doğru sayılmazlar) ve iki sürümün de alıkoyması gereken iki düzlem içi durumu kapsar.',
+  paperMeshes: 'Makaledeki ağlar', validationDescription: 'Research iş akışı düz ankastre kiriş ve çerçeve örneklerini yerel olarak ve üretim WebAssembly sürümüyle çözer ve denetimlerini VALIDATION.json dosyasına yazar; hepsinin geçmesi gerekir. Denetimler düzgün ve çerçeve durumlarını referanslarına, Timoshenko kiriş teorisini Tablo 3’e, çatıyı Tablo 5’e, yerel sonucu WebAssembly’ye karşı karşılaştırır; düzlem dışı iki bozulmuş değeri gerileme olarak sabitler (doğru sayılmazlar) ve iki sürümün de alıkoyması gereken iki düzlem içi durumu kapsar.',
   validationHeading: 'CI neyi denetler',
   variant: '{deg}° için canlı sonuç',
   skewHint: 'Makale 45° kullanır; 0° düzgün ağdır. Her değişiklik üretim motorunu yeniden çalıştırır.',
@@ -519,7 +519,7 @@ const tr: Strings = {
   definitionLink: 'Motorun durum dosyası',
   definitionDescription: ' girdileri, ölçüm noktalarını, işaretli referansları, beklenen sonuçları ve kaynakları içerir. Yerel testler ve bu sayfa onu okur. Bu sonuçları hiçbir araştırma çözücüsü sağlamaz.',
   accuracyHeading: 'Doğruluk ölçütü',
-  accuracyDescription: 'Stabileo’da bağıl hata < %2 olmalıdır. Makalede ≤ %2 için A (s. 14), %2’nin üstünden %10’a kadar B verilir. Sonuçlar ve referanslar global eksenlerde işaretli yer değiştirme veya dönmelerdir; yanlış yöndeki bir tepki başarısız olur. Makale kabuk referanslarını dört basamakla verir; karar son basamağın yarım birimi içinde bir yerde değişecekse satırda sınırda yazar, %1,99 ile düzlem dışı düzgün durumdaki gibi. Research iş akışı aynı durumları yerel olarak ve WebAssembly’de çalıştırır, aynı değerleri ve kararları ister ve her durumun beklenen sonucunu sabitler. Motorun alıkoyduğu bir durumun değeri ve hatası yoktur ve hiçbir zaman geçti sayılmaz.',
+  accuracyDescription: 'Stabileo’da bağıl hata < %2 olmalıdır. Makalede ≤ %2 için A (s. 14), %2’nin üstünden %10’a kadar B verilir. Sonuçlar ve referanslar global eksenlerde işaretli yer değiştirme veya dönmelerdir; yanlış yöndeki bir tepki başarısız olur. Makale kabuk referanslarını dört basamakla verir; karar son basamağın yarım birimi içinde bir yerde değişecekse satırda sınırda yazar, %1,99 ile düzlem dışı düzgün durumdaki gibi. Research iş akışı aynı durumları yerel olarak ve WebAssembly’de çalıştırır, aynı değerleri ve kararları ister ve düz ankastre kiriş ve çerçeve örneklerinin beklenen sonucunu sabitler. Motorun alıkoyduğu bir durumun değeri ve hatası yoktur ve hiçbir zaman geçti sayılmaz.',
   limitationsHeading: 'Bilinen sınırlamalar',
   limitationsBefore: 'Bozulmuş ağlardaki düşük mertebeli elemanlar kilitlenebilir; başarısız veya sonucu verilmeyen durumlar sayımda kalır. ',
   ledgerLink: 'Motor test kaydı',
@@ -592,7 +592,7 @@ const tr: Strings = {
 
 const hu: Strings = {
   ...card.hu,
-  validationDescription: 'A Research munkafolyamat minden esetet natívan és az éles WebAssembly-változattal is megold, és ellenőrzéseit a VALIDATION.json fájlba írja; mindegyiknek teljesülnie kell. Ezek a szabályos és a keretes eseteket a referenciáikkal, a Timoshenko-féle rúdelméletet a 3. táblázattal, a tetőt az 5. táblázattal, a natív eredményt a WebAssemblyvel vetik össze, a két torzított, síkra merőleges értéket regresszióként rögzítik (nem számítanak pontosnak), és ellenőrzik a két síkbeli esetet, amelyet mindkét változatnak vissza kell tartania.',
+  paperMeshes: 'A cikk hálói', validationDescription: 'A Research munkafolyamat az egyenes konzol és a keret eseteit natívan és az éles WebAssembly-változattal is megold, és ellenőrzéseit a VALIDATION.json fájlba írja; mindegyiknek teljesülnie kell. Ezek a szabályos és a keretes eseteket a referenciáikkal, a Timoshenko-féle rúdelméletet a 3. táblázattal, a tetőt az 5. táblázattal, a natív eredményt a WebAssemblyvel vetik össze, a két torzított, síkra merőleges értéket regresszióként rögzítik (nem számítanak pontosnak), és ellenőrzik a két síkbeli esetet, amelyet mindkét változatnak vissza kell tartania.',
   validationHeading: 'Mit ellenőriz a CI',
   variant: 'Élő eredmény {deg}°-nál',
   skewHint: 'A cikk 45°-ot használ; 0° a szabályos háló. Minden változtatás újrafuttatja az éles számítómotort.',
@@ -690,7 +690,7 @@ const hu: Strings = {
 
 const zh: Strings = {
   ...card.zh,
-  validationDescription: 'Research 工作流在原生环境和生产环境的 WebAssembly 版本中求解每个算例，并把检查写入 VALIDATION.json；所有检查都必须通过。检查内容包括：规则算例和框架算例对照各自的参考值，Timoshenko 梁理论对照表 3，屋顶对照表 5，原生结果对照 WebAssembly，两个畸变网格平面外数值作为回归值固定（不计为精确），以及两个版本都必须扣留的两个面内算例。',
+  paperMeshes: '论文网格', validationDescription: 'Research 工作流在原生环境和生产环境的 WebAssembly 版本中求解直悬臂梁和框架算例，并把检查写入 VALIDATION.json；所有检查都必须通过。检查内容包括：规则算例和框架算例对照各自的参考值，Timoshenko 梁理论对照表 3，屋顶对照表 5，原生结果对照 WebAssembly，两个畸变网格平面外数值作为回归值固定（不计为精确），以及两个版本都必须扣留的两个面内算例。',
   validationHeading: 'CI 检查什么',
   variant: '{deg}° 的实时结果',
   skewHint: '论文使用 45°；0° 为规则网格。每次改动都会重新运行生产环境计算引擎。',

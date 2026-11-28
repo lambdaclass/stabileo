@@ -54,7 +54,11 @@ pub fn linear_modes(n: usize, area: f64) -> (Vec<f64>, Vec<f64>) {
 
 fn normalized_mode(n: usize, mode: &[f64]) -> Vec<f64> {
     let scale = mode[3 * n + 2];
-    mode.iter().map(|x| x / scale).collect()
+    assert!(scale.is_finite() && scale != 0., "buckling mode has no finite corner normalization");
+    let normalized: Vec<_> = mode.iter().map(|x| x / scale).collect();
+    let norm_squared: f64 = normalized.iter().map(|v| v * v).sum();
+    assert!(norm_squared.is_finite(), "nonfinite normalized mode or modal projection norm");
+    normalized
 }
 
 pub fn branch_load(n: usize, area: f64, theta: f64, guess: f64) -> f64 {
@@ -139,7 +143,9 @@ pub fn coefficients(n: usize, area: f64, h: f64, guess: f64) -> Coefficients {
 }
 
 fn fitted_coefficients(ct: &[f64], cx: &[f64]) -> Coefficients {
-    Coefficients { lambda: ct[1], alpha: ct[2] / ct[1], beta: ct[3] / ct[1], alpha_modal: cx[2] / cx[1], beta_modal: cx[3] / cx[1] }
+    let fit = Coefficients { lambda: ct[1], alpha: ct[2] / ct[1], beta: ct[3] / ct[1], alpha_modal: cx[2] / cx[1], beta_modal: cx[3] / cx[1] };
+    assert!([fit.lambda, fit.alpha, fit.beta, cx[1], fit.alpha_modal, fit.beta_modal].iter().all(|x| x.is_finite()), "nonfinite Koiter coefficient");
+    fit
 }
 
 #[cfg(test)]
@@ -147,7 +153,6 @@ mod displacement_tests {
     use super::*;
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn finite_modes_must_admit_unit_corner_rotation() {
         for scale in [0., f64::from_bits(1)] {
             assert!(std::panic::catch_unwind(|| normalized_mode(0, &[1., 0., scale])).is_err());
@@ -156,7 +161,6 @@ mod displacement_tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn modal_fit_with_finite_corner_coefficients_rejects_nonfinite_ratios() {
         let fit = [0., 1., 2., 3.];
         for bad in [[0., 0., 2., 3.], [0., 1., f64::NAN, 3.], [0., 1., 2., f64::INFINITY]] {

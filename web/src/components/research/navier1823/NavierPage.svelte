@@ -52,7 +52,7 @@
     : selected ? { geometry: mesh(index), values: selected.values, name: `${selected.family} ${selected.n} × ${selected.n}`, top: parameters.reference_mm } : null);
   const phase = $derived(runState(source, running, error !== null, rows.length));
   const status = $derived(view === 'plate'
-    ? (plateBusy ? s.plateRunning : plateStopped ? s.cancelled : plateError ? s.failed : s.plateLive)
+    ? (plateError ? s.failed : plateBusy ? s.plateRunning : plateStopped ? s.cancelled : s.plateLive)
     : phase === 'partial' ? fill(s.partial, { k: nf(rows.length, 0), n: nf(cases.length, 0) }) : s[phase]);
   const viewerLabel = $derived(shown ? fill(s.viewerLabel, { mesh: shown.name, min: nf(Math.min(...shown.values), 4), max: nf(Math.max(...shown.values), 4) }) : '');
   const mindlin = parameters.mindlin_reference_mm;
@@ -120,7 +120,6 @@
     playback.seek(cases.length - 1);
   }
   function solvePlate() {
-    if (!validPlate(plate)) return;
     stop();
     view = 'plate';
     plateBusy = true;
@@ -241,23 +240,24 @@
         <button onclick={finest}>{s.try}</button>
       </div>
       {#if view === 'paper' && error}<p role="alert">{s.error}: {s.errors[error]}</p>{/if}
-      {#if view === 'plate' && (series?.mm ?? navierCenter(parameters.terms, plate.thickness)) > 1000 * plate.thickness}<p data-testid="navier-small-deflection">{s.smallDeflection}</p>{/if}
+      {#if view === 'plate' && plateError !== 'input' && (series?.mm ?? navierCenter(parameters.terms, plate.thickness)) > 1000 * plate.thickness}<p data-testid="navier-small-deflection">{s.smallDeflection}</p>{/if}
       {#if view === 'plate' && plateError}<p role="alert">{s.error}: {s.errors[plateError]}</p>{/if}
       <section class="plate" aria-labelledby="navier-plate-heading">
         <h2 id="navier-plate-heading">{s.plateHeading}</h2>
-        <Segmented label={s.element} options={[{ id: 'DKT', label: 'DKT' }, { id: 'MITC4', label: 'MITC4' }]} bind:value={plate.family} onchange={solvePlate} />
-        <Segmented label={s.support} options={[{ id: 'soft', label: s.soft }, { id: 'hard', label: s.hard }]} bind:value={support} onchange={() => { plate.hard = support === 'hard'; solvePlate(); }} />
+        <Segmented label={s.element} options={[{ id: 'DKT', label: 'DKT' }, { id: 'MITC4', label: 'MITC4' }]} bind:value={plate.family} onchange={() => setParams({ family: plate.family })} />
+        <Segmented label={s.support} options={[{ id: 'soft', label: s.soft }, { id: 'hard', label: s.hard }]} bind:value={support} onchange={() => setParams({ support })} />
         <ParamRow id="navier-n" name={s.divisions}>
-          <select id="navier-n" data-testid="navier-n" value={plate.n} onchange={e => { plate.n = Number(e.currentTarget.value); solvePlate(); }}>
+          <select id="navier-n" data-testid="navier-n" value={plate.n} onchange={e => setParams({ n: e.currentTarget.value })}>
             {#each DIVISIONS as n (n)}<option value={n}>{n} × {n}</option>{/each}
           </select>
         </ParamRow>
         <ParamRow id="navier-t" name={s.thickness} unit="m">
-          <select id="navier-t" data-testid="navier-t" value={plate.thickness} onchange={e => { plate.thickness = Number(e.currentTarget.value); solvePlate(); }}>
+          <select id="navier-t" data-testid="navier-t" value={plate.thickness} onchange={e => setParams({ t: e.currentTarget.value })}>
             {#each THICKNESSES as t (t)}<option value={t}>{nf(t, 2)}</option>{/each}
           </select>
         </ParamRow>
         {#if view === 'plate'}
+          {#if plateError !== 'input'}
           <dl class="plate-result" data-testid="navier-plate">
             <dt>{plateLabel}</dt><dd></dd>
             <dt>{s.centre}</dt><dd data-testid="navier-plate-centre">{plateRow ? nf(plateRow.center_mm) : '…'}</dd>
@@ -268,6 +268,7 @@
               <dt class="wide">{s.noSeries}</dt>
             {/if}
           </dl>
+          {/if}
           <button onclick={backToPaper}>{s.backToPaper}</button>
         {/if}
       </section>

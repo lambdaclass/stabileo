@@ -1,3 +1,4 @@
+import published from '../../research/benchmarks/lee-frame-1968/reference-results/published_comparison.json' with { type: 'json' };
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -35,6 +36,11 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
   await expect(page.getByTestId('lee-native')).toHaveText('1.8658');
   const comparison = page.locator('#comparison');
   await expect(comparison.locator('tbody tr')).toHaveCount(3);
+  for (const [i, row] of published.checks.entries()) {
+    const delta = Math.abs(row.computed - row.reference);
+    const formatted = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 }).format(delta);
+    await expect(comparison.locator('tbody tr').nth(i).locator('td').nth(2)).toHaveText(formatted + ' kN');
+  }
   await expect(comparison).toContainText('First peak load, 20 elements, against the Figure 10 reading');
   await expect(comparison).toContainText('Galvão (2000)');
   await expect(comparison.locator('.bad')).toHaveCount(0);
@@ -72,8 +78,17 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
 test('Lee frame reruns the solver with a finer mesh', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (request, options?) {
+      if (request && 'split' in request) document.documentElement.dataset.leeSplit = String(request.split);
+      return send.call(this, request, options ?? []);
+    };
+  });
   await page.goto(URL('en'));
   await page.getByRole('button', { name: '40 elements', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-lee-split', '2');
+  await expect(page.getByText(/Replay: 20. Selected model: 40 Euler/)).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Elements' })).toHaveValue('2');
   await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 45/45', { timeout: 150_000 }); // slow-ok: 45 prefix runs of the 40-element path through the production WASM.
   await expect(page.getByTestId('lee-native')).toHaveText('1.8581');

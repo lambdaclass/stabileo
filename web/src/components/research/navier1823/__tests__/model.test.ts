@@ -235,7 +235,10 @@ it('rejects conflicting duplicate nodes in either order', () => {
   const { input, center } = build('MITC4', 4, true);
   const field = Object.values(input.nodes).map(n => ({ nodeId: n.id, uz: 0 }));
   const duplicate = { nodeId: center, uz: -1 };
-  expect(downward(input, field)).toHaveLength(field.length);
+  const ordered = [...field].sort((a, b) => a.nodeId - b.nodeId);
+  ordered[0].uz = -0.002;
+  ordered[1].uz = 0.001;
+  expect(downward(input, [...ordered].reverse())).toEqual([2, -1, ...ordered.slice(2).map(() => -0)]);
   for (const records of [[duplicate, ...field], [...field, duplicate]]) {
     expect(() => downward(input, records)).toThrow();
   }

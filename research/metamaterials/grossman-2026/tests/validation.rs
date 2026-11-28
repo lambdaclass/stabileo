@@ -58,14 +58,23 @@ impl Checks {
     }
 }
 
-fn fig9_mean_at(panel: &serde_json::Value, _eta: f64) -> Option<f64> {
-    panel["mean_line"][0][1].as_f64()
+fn fig9_mean_at(panel: &serde_json::Value, eta: f64) -> Option<f64> {
+    let start = panel["mean_line"].as_array()?.first()?;
+    let coordinate = start[0].as_f64()?;
+    let precision = 1e-3 * 0.5;
+    ((coordinate - eta).abs() <= precision).then(|| start[1].as_f64()).flatten()
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn figure_nine_never_attributes_an_ordinate_to_an_unsampled_disorder() {
     let figures: serde_json::Value = serde_json::from_str(include_str!("../reference-results/paper_figures_vector.json")).unwrap();
+    let precision: f64 = 0.5e-3;
+    for sign in [-1., 1.] {
+        for (x, expected) in [(precision, Some(1.)), (precision.next_up(), None)] {
+            let panel = serde_json::json!({"mean_line": [[sign * x, 1.]]});
+            assert_eq!(fig9_mean_at(&panel, 0.), expected);
+        }
+    }
     for key in ["B", "G"] {
         let panel = &figures["fig9"][key];
         assert_eq!(fig9_mean_at(panel, 0.), None);
@@ -349,6 +358,40 @@ fn read_json(rel: &str) -> serde_json::Value {
     serde_json::from_str(&std::fs::read_to_string(dir().join(rel)).unwrap()).unwrap()
 }
 
+fn figure_nine(c: &mut Checks, figures: &serde_json::Value) {
+    let eta = 0.01;
+    let mut bulk = 0.;
+    let mut shear = 0.;
+    for seed in 0..10 {
+        let mut network = spec(tri(1., 1.));
+        network.eta = eta;
+        network.seed = seed;
+        let response = periodic(network, 26).isotropic;
+        bulk += response.bulk / 10.;
+        shear += response.shear / 10.;
+    }
+    let mut errors = Vec::new();
+    for (key, id, name, computed) in [("B", "fig9-bulk", "Bulk modulus B", bulk), ("G", "fig9-shear", "Shear modulus G", shear)] {
+        let reference = fig9_mean_at(&figures["fig9"][key], eta).expect("Figure 9 has no mean at the requested disorder");
+        errors.push((reference - computed).abs());
+        c.paper_value(id, &format!("{name}, periodic mean at η = 0.01"), "Fig. 9, first plotted mean (PDF vector data); ten periodic realizations", reference, computed, 5e-3);
+    }
+    c.at_most("Fig. 9 at eta = 0.01: bulk and shear moduli, mean over ten periodic realizations", "max absolute difference", finite_max(errors), 5e-3);
+}
+
+#[test]
+fn figure_nine_published_means_match_the_disordered_model() {
+    let mut c = Checks::default();
+    figure_nine(&mut c, &read_json("reference-results/paper_figures_vector.json"));
+    assert!(c.0[0].passed);
+    println!("Figure 9 evidence {}", serde_json::json!([c.0[0], c.1]));
+    let published = read_json("reference-results/published_comparison.json");
+    for row in c.1 {
+        let committed = published["checks"].as_array().unwrap().iter().find(|r| r["id"] == row["id"]).unwrap();
+        assert!(rows_match(committed, &row), "stale Figure 9 row {}", row["id"]);
+    }
+}
+
 fn part_b(c: &mut Checks) {
     let mut samples = Vec::new();
     // B1. Supplemental Eq. (9) is the affine result with equal-weight bonds (k_e = k / l_e^2).
@@ -416,12 +459,7 @@ fn part_b(c: &mut Checks) {
         c.paper_curve(id, &format!("Honeycomb Poisson's ratio, k_radial = {kr:e} (l = 0.05 ... 0.95)"), "Eq. (23), p. 7", samples, "absolute difference in ν, largest", worst, tol);
     }
 
-    let triangular = periodic(spec(tri(1.0, 1.0)), 4);
-    let b0 = fig9_mean_at(&v["fig9"]["B"], 0.).unwrap();
-    let g0 = fig9_mean_at(&v["fig9"]["G"], 0.).unwrap();
-    c.at_most("Fig. 9 at eta = 0: B = sqrt(3)/2, G = sqrt(3)/4", "max absolute difference", finite_max([(b0 - triangular.isotropic.bulk).abs(), (g0 - triangular.isotropic.shear).abs()]), 5e-3);
-    c.paper_value("fig9-bulk", "Bulk modulus B of the perfect triangular lattice (η = 0)", "Fig. 9, mean line at η = 0 (PDF vector data)", b0, triangular.isotropic.bulk, 5e-3);
-    c.paper_value("fig9-shear", "Shear modulus G of the perfect triangular lattice (η = 0)", "Fig. 9, mean line at η = 0 (PDF vector data)", g0, triangular.isotropic.shear, 5e-3);
+    figure_nine(c, &v);
 
     // B6. Foam: exact periodic moduli, 10 samples of 26 x 26 cells per eta, against the paper's
     // simulations (Fig. 5, digitised markers and error bars) and statements (p. 6).

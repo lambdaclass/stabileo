@@ -130,9 +130,10 @@ pub const HEIGHT_INCREMENT: f64 = 10.0;
 
 fn advance(state: &State, strip: &Strip, span: f64, load: f64) -> Result<State, String> {
     let model = strip.model(PI / 2.0, Some(span), 1.0, load);
-    state.go(model.clone(), 2)
-        .or_else(|_| state.go(model.clone(), 50))
-        .or_else(|_| equilibrate(state.go(model, 1)?))
+    for increments in [2, 50, 1, 4, 8, 16, 32] {
+        if let Ok(next) = state.go(model.clone(), increments).and_then(equilibrate) { return Ok(next); }
+    }
+    Err(format!("no refined strip equilibrium at load {load}"))
 }
 
 fn equilibrate(mut state: State) -> Result<State, String> {
@@ -209,8 +210,28 @@ pub fn loaded_height(strip: &Strip, span: f64, load: f64, step: f64) -> Result<f
 pub fn load_cycle(strip: &Strip, span: f64, max_load: f64, step: f64, jump: f64) -> Result<serde_json::Value, String> {
     load_steps(max_load, step)?;
     if max_load < 0.0 || !jump.is_finite() || jump <= 0.0 { return Err("invalid load cycle".into()); }
-    let start = prepare(strip, span)?;
-    trace_cycle(strip, span, max_load, step, jump, start, |s, load| advance(s, strip, span, load))
+    let start = equilibrate(prepare(strip, span)?)?;
+    trace_cycle(strip, span, max_load, step.min(CYCLE_LOAD_STEP), jump, start, |s, load| advance(s, strip, span, load))
+}
+
+fn cycle_step(state: &State, bracket: [f64; 2], jump: f64, depth: usize, snaps: &mut Vec<serde_json::Value>,
+              solve: &impl Fn(&State, f64) -> Result<State, String>) -> Result<State, (&'static str, serde_json::Value)> {
+    let [from, to] = bracket;
+    let loading = to > from;
+    let next = solve(state, to).map_err(|_| ("unresolved_step", json!({ "bracket": bracket, "loading": loading })))?;
+    if (next.height() - state.height()).abs() <= jump { return Ok(next); }
+    let unresolved = || ("unresolved_switch", json!({
+        "bracket": bracket, "loading": loading, "from": state.height(), "to": next.height()
+    }));
+    let returned = solve(&next, from).map_err(|_| unresolved())?;
+    if (returned.height() - state.height()).abs() > jump {
+        snaps.push(json!({ "load": to, "bracket": bracket, "from": state.height(), "to": next.height(), "loading": loading }));
+        return Ok(next);
+    }
+    if depth == 0 { return Err(unresolved()); }
+    let middle = 0.5 * (from + to);
+    let half = cycle_step(state, [from, middle], jump, depth - 1, snaps, solve)?;
+    cycle_step(&half, [middle, to], jump, depth - 1, snaps, solve)
 }
 
 fn trace_cycle(strip: &Strip, span: f64, max_load: f64, step: f64, jump: f64, mut s: State,
@@ -218,36 +239,23 @@ fn trace_cycle(strip: &Strip, span: f64, max_load: f64, step: f64, jump: f64, mu
     let steps = load_steps(max_load, step)?;
     let mut points = vec![[0.0, s.height()]];
     let mut snaps = vec![];
-    let mut lost = serde_json::Value::Null;
     let mut unresolved = None;
     'cycle: for loading in [true, false] {
         for k in 1..=steps {
             let index = if loading { k } else { steps - k };
             let next = (step * index as f64).min(max_load);
-            let Ok(n) = solve(&s, next) else {
-                lost = json!(next);
-                break 'cycle;
-            };
-            if (n.height() - s.height()).abs() > jump {
-                let previous = points.last().unwrap()[0];
-                match solve(&n, previous) {
-                    Ok(returned) if (returned.height() - s.height()).abs() > jump => {
-                        snaps.push(json!({"load": next, "from": s.height(), "to": n.height(), "loading": loading}));
-                    }
-                    Ok(_) => {}
-                    Err(_) => {
-                        unresolved = Some(json!({"bracket": [previous, next], "loading": loading, "from": s.height(), "to": n.height()}));
-                        lost = json!(next);
-                        break 'cycle;
-                    }
-                }
+            match cycle_step(&s, [points.last().unwrap()[0], next], jump, 8, &mut snaps, &solve) {
+                Ok(state) => s = state,
+                Err(failure) => { unresolved = Some(failure); break 'cycle; }
             }
-            s = n;
             points.push([next, s.height()]);
         }
     }
-    let mut cycle = json!({"a": strip.a, "b": strip.b, "span": span, "points": points, "snaps": snaps, "lost_at": lost});
-    if let Some(event) = unresolved { cycle["unresolved_switch"] = event; }
+    let mut cycle = json!({"a": strip.a, "b": strip.b, "span": span, "points": points, "snaps": snaps, "lost_at": null});
+    if let Some((reason, details)) = unresolved {
+        cycle["lost_at"] = details["bracket"][1].clone();
+        cycle[reason] = details;
+    }
     Ok(cycle)
 }
 
@@ -317,19 +325,38 @@ mod continuation_regressions {
 mod narrow_hysteresis {
     use super::*;
 
-    #[test]
-    #[ignore = "known wrong result: #2505"]
-    fn closely_spaced_switches_cannot_masquerade_as_a_reversible_steep_segment() {
-        let strip = Strip { a: 0.5, b: 0.5 };
-        let state = |height| State {
+    fn state(strip: &Strip, height: f64) -> State {
+        State {
             input: strip.model(PI / 2., Some(LENGTH / 2.), 1., 0.),
             displacements: vec![Displacement { node_id: ELEMENTS / 2, ux: 0., uz: height, ry: 0. }],
-        };
+        }
+    }
+
+    #[test]
+    fn a_reversible_discontinuity_remains_unresolved_at_the_subdivision_limit() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        for jump in [HEIGHT_INCREMENT, HEIGHT_INCREMENT.next_up()] {
+            let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP, HEIGHT_INCREMENT,
+                state(&strip, 0.), |_, load| Ok(state(&strip, if load == 0. { 0. } else { jump }))).unwrap();
+            if jump == HEIGHT_INCREMENT {
+                assert!(cycle["lost_at"].is_null());
+            } else {
+                assert_eq!(cycle["unresolved_switch"]["loading"], true);
+                assert_eq!(cycle["unresolved_switch"]["bracket"][0], 0.);
+                assert!(cycle["lost_at"].as_f64().unwrap() < CYCLE_LOAD_STEP);
+            }
+            assert_eq!(cycle["snaps"], json!([]));
+        }
+    }
+
+    #[test]
+    fn closely_spaced_switches_cannot_masquerade_as_a_reversible_steep_segment() {
+        let strip = Strip { a: 0.5, b: 0.5 };
         let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP, HEIGHT_INCREMENT,
-            state(HEIGHT_INCREMENT), |s, load| {
+            state(&strip, HEIGHT_INCREMENT), |s, load| {
                 let h = if load >= 0.8 * CYCLE_LOAD_STEP { -HEIGHT_INCREMENT }
                     else if load <= 0.2 * CYCLE_LOAD_STEP { HEIGHT_INCREMENT } else { s.height() };
-                Ok(state(h))
+                Ok(state(&strip, h))
             }).unwrap();
         let events = cycle["snaps"].as_array().unwrap();
         assert_eq!(events.len(), 2, "{cycle}");

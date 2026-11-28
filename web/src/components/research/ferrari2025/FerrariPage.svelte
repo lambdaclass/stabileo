@@ -23,6 +23,7 @@
   let moment = $state(MOMENTS[0]);
   let displayedMoment = $state(MOMENTS[0]);
   let source = $state<'replay' | 'live' | 'cached'>('replay');
+  let completed = { frames: replay.frames as Frame[], lambda: replay.lambda, moment: MOMENTS[0], source: 'replay' as 'replay' | 'cached' };
   let running = $state(false);
   let failed = $state(false);
   let worker: Worker | null = null;
@@ -52,13 +53,17 @@
     playback.interact();
     worker?.terminate();
     worker = null;
-    running = false;
-    moment = displayedMoment;
-    if (source === 'live') source = 'cached';
+    if (running) {
+      frames = completed.frames; lambda = completed.lambda;
+      displayedMoment = completed.moment; source = completed.source;
+      playback.setCount(frames.length);
+    }
+    moment = displayedMoment; running = false;
   }
   function restart() {
     stop(); failed = false; moment = displayedMoment = MOMENTS[0];
     frames = replay.frames; lambda = replay.lambda; source = 'replay';
+    completed = { frames, lambda, moment, source };
     playback.setCount(frames.length); playback.seek(0); playback.play();
   }
   function run() {
@@ -73,7 +78,10 @@
         playback.setCount(frames.length);
       } else if (data.kind === 'frame' && data.frame) {
         frames = [...frames, data.frame]; playback.setCount(frames.length);
-      } else if (data.kind === 'done') stop();
+      } else if (data.kind === 'done') {
+        if (source === 'live' && frames.length) completed = { frames, lambda, moment: displayedMoment, source: 'cached' };
+        stop();
+      }
       else if (data.kind === 'error') { failed = true; stop(); }
     };
     active.onerror = () => { if (worker === active) { failed = true; stop(); } };

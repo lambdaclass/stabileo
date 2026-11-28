@@ -11,7 +11,7 @@ fn close(a: f64, b: f64) -> bool {
 }
 
 fn check(metric: String, observed: f64, tolerance: f64) -> Value {
-    json!({"metric": metric, "observed": observed, "tolerance": tolerance, "passed": observed < tolerance})
+    json!({"metric": metric, "relation": "<", "observed": observed, "tolerance": tolerance, "passed": observed < tolerance})
 }
 
 #[test]

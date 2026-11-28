@@ -82,7 +82,7 @@
   verification={{ reference: { kind: 'checks', passed: validation.checks.filter(c => c.passed).length, total: validation.checks.length, href: `https://github.com/lambdaclass/stabileo/blob/${BUILD_COMMIT}/research/benchmarks/lee-frame-1968/VALIDATION.json` } }} referenceLabel={s.validationLabel}
   comparison={publishedRows.checks} comparisonNames={rowNames}>
   {#snippet article()}
-    <h2>{s.model}</h2><p>{s.description}</p><p>{s.method}</p>
+    <h2>{s.model}</h2><p>{fill(s.description, { n: String(Object.keys(input.solver.elements).length) })}</p><p>{s.method}</p>
     <h2>{s.referenceHeading}</h2><p>{s.provenance}</p>
     <p><a href="https://doi.org/10.1155/2020/3613892">{s.sourceLabel}</a></p>
     <h2>{s.convergenceHeading}</h2>

@@ -236,14 +236,17 @@ fn a_failed_check_preserves_both_evidence_files() {
     std::fs::create_dir_all(folder.join("reference-results")).unwrap();
     let paths = [folder.join("VALIDATION.json"), folder.join("reference-results/published_comparison.json")];
     for path in &paths { std::fs::write(path, "previous").unwrap(); }
-    let pass = json!({"checks": [{"passed": true}]});
-    let fail = json!({"checks": [{"passed": false}]});
-    for (validation, published) in [(&fail, &pass), (&pass, &fail)] {
+    let pass = read_root("VALIDATION.json");
+    let complete = read("published_comparison.json");
+    let mut failed_check = pass.clone();
+    failed_check["checks"][0]["passed"] = json!(false);
+    let mut failed_comparison = complete.clone();
+    failed_comparison["checks"][0]["passed"] = json!(false);
+    for (validation, published) in [(&failed_check, &complete), (&pass, &failed_comparison)] {
         let outcome = std::panic::catch_unwind(|| publish(folder.to_str().unwrap(), validation, published));
         assert!(outcome.is_err());
         for path in &paths { assert_eq!(std::fs::read_to_string(path).unwrap(), "previous"); }
     }
-    let complete = read("published_comparison.json");
     publish(folder.to_str().unwrap(), &pass, &complete);
     for (path, expected) in paths.iter().zip([pass, complete]) {
         assert_eq!(serde_json::from_slice::<Value>(&std::fs::read(path).unwrap()).unwrap(), expected);

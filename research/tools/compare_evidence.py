@@ -34,11 +34,14 @@ def differences(committed, fresh, path='$', budget=None):
                 allowed = observation_budget(fresh)
             elif isinstance(value, int):
                 allowed = 0
-            if key == 'passed' and value is True and fresh[key] is True:
+            if key == 'passed' and isinstance(value, bool) and value is fresh[key]:
                 for label, row in [('committed', committed), ('fresh', fresh)]:
                     observed, tolerance = row.get('observed'), row.get('tolerance')
-                    if number(observed) and number(tolerance) and observed > tolerance:
-                        found.append(f'{path}.passed: {label} observation {observed} exceeds {tolerance}')
+                    if number(observed) and number(tolerance):
+                        relation = row.get('relation', '<=')
+                        within = observed < tolerance if relation == '<' else observed <= tolerance
+                        if relation not in ('<', '<=') or within != row['passed']:
+                            found.append(f'{path}.passed: {label} verdict disagrees with {observed} {relation} {tolerance}')
             found.extend(differences(value, fresh[key], f'{path}.{key}', allowed))
         return found
     if isinstance(committed, list) and isinstance(fresh, list):

@@ -1,4 +1,8 @@
 use crate::{bend, Distribution, Setting, State};
+use dedaliano_engine::linalg::lu::lu_solve;
+use dedaliano_engine::solver::assembly::assemble_load_vector_2d;
+use dedaliano_engine::solver::corotational::assemble_corotational_public;
+use dedaliano_engine::solver::dof::DofNumbering;
 use serde_json::{json, Value};
 
 pub const ELEMENTS: usize = 60;
@@ -69,15 +73,74 @@ impl std::fmt::Display for PathError {
     }
 }
 
-fn load_arch(state: &State, target: Setting) -> Result<State, PathError> {
-    load_arch_with(state, target, |s, to| s.advance(to, 4).or_else(|_| s.advance(to, 40)))
+fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
+    let dofs = DofNumbering::build_2d(&upper.input);
+    let (n, nf) = (dofs.n_total, dofs.n_free);
+    let unit = crate::model(upper.n, Setting { q: 1., ..target }, upper.chord, upper.distribution);
+    let load = assemble_load_vector_2d(&unit, &unit.loads, &dofs, &[]);
+    let middle = dofs.map[&(upper.n / 2, 1)];
+    let mut u = upper.displacement_vector(&dofs);
+    let mut q = upper.setting.q;
+    let height_step = STEP / 8.;
+    for _ in 0..32 {
+        let previous = u.clone();
+        let previous_q = q;
+        let height = previous[middle] - height_step;
+        if height <= 0. { return false; }
+        let mut converged = false;
+        for _ in 0..crate::MAX_ITERATIONS {
+            let mut internal = vec![0.; n];
+            let mut k = vec![0.; n * n];
+            assemble_corotational_public(&upper.input, &dofs, &u, &mut internal, &mut k);
+            let mut residual: Vec<_> = (0..nf).map(|i| q * load[i] - internal[i]).collect();
+            residual.push(height - u[middle]);
+            if residual.iter().all(|r| r.abs() <= crate::TOLERANCE) {
+                if q > target.q || q < 0. || (0..=upper.n).any(|node| {
+                    let x = dofs.map[&(node, 0)];
+                    let z = dofs.map[&(node, 1)];
+                    (u[x] - previous[x]).hypot(u[z] - previous[z]) > SNAP
+                }) { return false; }
+                let mut energy = 0.;
+                let mut magnitude = 0.;
+                for i in 0..nf {
+                    for j in 0..nf {
+                        let term = (u[i] - previous[i]) * k[i * n + j] * (u[j] - previous[j]);
+                        energy += term;
+                        magnitude += term.abs();
+                    }
+                }
+                if q < previous_q && energy < -f64::EPSILON * (nf * nf) as f64 * magnitude { return true; }
+                converged = true;
+                break;
+            }
+            let size = nf + 1;
+            let mut bordered = vec![0.; size * size];
+            for i in 0..nf {
+                bordered[i * size..i * size + nf].copy_from_slice(&k[i * n..i * n + nf]);
+                bordered[i * size + nf] = -load[i];
+            }
+            bordered[nf * size + middle] = 1.;
+            let Some(change) = lu_solve(&mut bordered, &mut residual, size) else { return false };
+            for i in 0..nf { u[i] += change[i]; }
+            q += change[nf];
+        }
+        if !converged { return false; }
+    }
+    false
 }
 
-fn load_arch_with(state: &State, target: Setting, advance: impl Fn(&State, Setting) -> Result<State, String>) -> Result<State, PathError> {
-    let mut inverted_intervals = Vec::new();
+fn load_arch(state: &State, target: Setting) -> Result<State, PathError> {
+    load_arch_with(state, target, upper_branch_loses_stability, |s, to| s.advance(to, 4).or_else(|_| s.advance(to, 40)))
+}
+
+fn load_arch_with(state: &State, target: Setting, loses_stability: impl Fn(&State, Setting) -> bool, advance: impl Fn(&State, Setting) -> Result<State, String>) -> Result<State, PathError> {
+    let mut inversions = Vec::<(f64, f64)>::new();
+    let mut upper = state.clone();
     let mut corroborated = false;
+    let mut examined = None;
     for pieces in 1..=32 {
         let mut current = state.clone();
+        let mut inverted = None;
         for i in 1..=pieces {
             let q = state.setting.q + (target.q - state.setting.q) * i as f64 / pieces as f64;
             let Ok(next) = advance(&current, Setting { q, ..target }) else { break };
@@ -85,17 +148,24 @@ fn load_arch_with(state: &State, target: Setting, advance: impl Fn(&State, Setti
             if !landed.stable { break; }
             if landed.y_mid <= 0. || current.jump_to(&next) > SNAP {
                 if landed.y_mid < 0. && current.snapshot().y_mid > 0. {
-                    let interval = (current.setting.q, next.setting.q);
-                    corroborated |= inverted_intervals.iter().any(|&(lo, hi)| interval.0 < hi && lo < interval.1);
-                    inverted_intervals.push(interval);
+                    inverted = Some((current.setting.q, next.setting.q));
                 }
                 break;
             }
+            if next.setting.q > upper.setting.q { upper = next.clone(); }
             current = next;
             if i == pieces { return Ok(current); }
         }
+        if let Some((lo, hi)) = inverted {
+            corroborated |= inversions.iter().any(|&(a, b)| a < hi && lo < b);
+            inversions.push((lo, hi));
+        }
+        if corroborated && (inverted.is_some() || pieces == 32) && examined != Some(upper.setting.q) {
+            if loses_stability(&upper, target) { return Err(PathError::StartSnaps); }
+            examined = Some(upper.setting.q);
+        }
     }
-    Err(if corroborated { PathError::StartSnaps } else { PathError::StartUnsolved })
+    Err(PathError::StartUnsolved)
 }
 
 /// The path of Section 3.4 with the far corner of the rectangle at
@@ -166,7 +236,7 @@ fn start_recovers_when_a_full_increment_fails_but_half_steps_converge() {
     let start = Setting { theta: 1.0, delta: 0.0, q: 0.0 };
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let target = Setting { q: LOAD_STEP, ..start };
-    let result = load_arch_with(&arch, target, |s, to| {
+    let result = load_arch_with(&arch, target, upper_branch_loses_stability, |s, to| {
         if to.q - s.setting.q > LOAD_STEP / 2.0 { return Err("full increment failed".into()); }
         s.advance(to, 4)
     }).unwrap();
@@ -181,7 +251,7 @@ fn start_rejects_an_indefinite_positive_height_landing() {
     let mut unstable = arch.clone();
     for material in unstable.input.materials.values_mut() { material.e = -material.e; }
     assert!(unstable.snapshot().y_mid > 0. && !unstable.snapshot().stable);
-    let result = load_arch_with(&arch, start, |_, _| Ok(unstable.clone()));
+    let result = load_arch_with(&arch, start, upper_branch_loses_stability, |_, _| Ok(unstable.clone()));
     assert_eq!(result.err(), Some(PathError::StartUnsolved));
 }
 
@@ -192,12 +262,15 @@ fn start_recognizes_repeat_inversion_after_a_failed_full_increment() {
     let mut inverted = arch.clone();
     for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
     assert!(inverted.snapshot().stable && inverted.snapshot().y_mid < 0.);
-    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, |s, to| {
+    let advance = |s: &State, to: Setting| {
         if to.q - s.setting.q >= LOAD_STEP { return Err("full increment failed".into()); }
         let mut next = inverted.clone();
         next.setting = to;
         Ok(next)
-    });
+    };
+    let target = Setting { q: LOAD_STEP, ..start };
+    assert_eq!(load_arch_with(&arch, target, upper_branch_loses_stability, advance).err(), Some(PathError::StartUnsolved));
+    let result = load_arch_with(&arch, target, |_, _| true, advance);
     assert_eq!(result.err(), Some(PathError::StartSnaps));
 }
 
@@ -207,7 +280,7 @@ fn start_with_only_one_inversion_is_unresolved() {
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let mut inverted = arch.clone();
     for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
-    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, |_, to| {
+    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, upper_branch_loses_stability, |_, to| {
         if to.q != LOAD_STEP { return Err("refinement failed".into()); }
         let mut next = inverted.clone();
         next.setting = to;
@@ -217,13 +290,12 @@ fn start_with_only_one_inversion_is_unresolved() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
     let start = Setting { theta: 1., delta: 0., q: 0. };
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let mut inverted = arch.clone();
     for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
-    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, |s, to| {
+    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, upper_branch_loses_stability, |s, to| {
         if to.q - s.setting.q < LOAD_STEP / 2. { return Err("no converged refinement".into()); }
         let mut next = inverted.clone();
         next.setting = to;

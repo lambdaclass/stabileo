@@ -146,3 +146,15 @@ it('labels each mesh ceiling as a percentage in every locale', () => {
     expect(text.solverDescription).toContain(meshErrorCeilings.map(c => format.format(c.relativeError)).join('/'));
   }
 });
+
+it.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-element force cases within their mesh budget', async ({ elements, relativeError }) => {
+  const rows = await runCases(undefined, undefined, elements);
+  for (const c of cases.filter(c => c.kind === 'force' && c.reference)) {
+    const row = rows.find(r => r.id === c.id)!;
+    const nodes = row.displacement!.map(d => d.nodeId).sort((a, b) => a - b);
+    expect(nodes).toEqual(Array.from({ length: elements + 1 }, (_, i) => i + 1));
+    const tip = row.displacement!.find(d => d.nodeId === elements + 1)!;
+    expect([row.u, row.v]).toEqual([-tip.ux / c.length, -tip.uz / c.length]);
+    expect(Math.max(...row.errors!)).toBeLessThanOrEqual(relativeError);
+  }
+});

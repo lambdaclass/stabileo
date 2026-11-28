@@ -86,6 +86,13 @@ for (const locale of PUBLIC_LOCALES) {
     expect(groups[0]).toContain(s.checksLabel);
     expect(groups[1]).toContain(rs().againstPaper);
     expect(groups[1]).toContain(`3 ${rs().of} 4 ${rs().checksPass}`);
+    const printed = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 });
+    for (const row of comparison.checks) {
+      const rendered = [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].find(m => m[1].includes(s.rows[row.id]))![1];
+      const cells = [...rendered.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(m => text(m[1]));
+      expect(cells[0]).toContain(printed.format(row.reference));
+      expect(cells[1]).toContain(printed.format(row.computed));
+    }
     const critical = comparison.checks.find(r => r.id === 'lambda-numerical')!;
     const criticalRow = [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].find(m => m[1].includes(s.rows[critical.id]))![1];
     const cells = [...criticalRow.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(m => m[1].replace(/<!--.*?-->/gs, ''));

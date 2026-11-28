@@ -16,8 +16,10 @@ fn validate_at(dir: &str) {
     }
     let beta = comparison["checks"].as_array().unwrap().iter().find(|r| r["id"] == "beta-closed").unwrap();
     assert_eq!(beta["reference"], paper["closed_form"]["beta"]);
-    assert!(beta["observed"].as_f64().unwrap() > beta["tolerance"].as_f64().unwrap());
-    assert_eq!(beta["passed"], false);
+    let reference = beta["reference"].as_f64().unwrap();
+    let error = (beta["computed"].as_f64().unwrap() - reference).abs() / reference.abs();
+    assert_eq!(beta["observed"], error);
+    assert_eq!(beta["passed"], error <= beta["tolerance"].as_f64().unwrap());
     for (file, record) in [("VALIDATION.json", validation), ("reference-results/published_comparison.json", comparison)] {
         let path = std::path::Path::new(dir).join(file);
         let bytes = serde_json::to_string_pretty(&record).unwrap() + "\n";

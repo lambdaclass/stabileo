@@ -127,13 +127,12 @@ fn fresh_observation(recorded: &serde_json::Value, fresh: &serde_json::Value) ->
 
 #[test]
 fn stale_zero_cannot_erase_measured_iteration_errors() {
-    let validation: serde_json::Value = serde_json::from_str(include_str!("../VALIDATION.json")).unwrap();
-    let row = &validation["checks"][1];
-    let mut stale = row.clone();
-    stale["observed"] = serde_json::json!(0);
-    assert!(row["observed"].as_f64().unwrap() > 0.0);
-    assert!(!fresh_observation(&stale, row));
-    assert!(fresh_observation(row, row));
+    let fresh = serde_json::json!({"name": "iteration", "metric": "difference", "observed": 1e-12});
+    let mut zero = fresh.clone();
+    zero["observed"] = serde_json::json!(0);
+    assert!(!fresh_observation(&zero, &fresh));
+    assert!(fresh_observation(&zero, &zero));
+    assert!(fresh_observation(&fresh, &fresh));
 }
 
 #[test]

@@ -26,19 +26,20 @@ fn row(id: &str, name: String, source: String, unit: &str, reference: Option<f64
 }
 
 fn observed_switch(cycle: &Value, back: bool) -> Option<f64> {
-    cycle["snaps"].as_array()?.iter().find_map(|event| {
+    let mut events = cycle["snaps"].as_array()?.iter().filter_map(|event| {
         let loading = event["loading"].as_bool()?;
         let downward = event["to"].as_f64()? < event["from"].as_f64()?;
         (loading != back && downward == loading).then(|| event["load"].as_f64()).flatten()
-    })
+    });
+    let first = events.next();
+    assert!(events.next().is_none(), "multiple switches in the same direction require separate comparisons");
+    first
 }
 
 fn paper_extremum(points: &[Value], back: bool) -> Option<f64> {
     let loads = points.iter().map(|p| p[0].as_f64().unwrap());
     if back { loads.reduce(f64::min) } else { loads.reduce(f64::max) }
 }
-
-const SWITCHES: [(f64, f64, bool); 5] = [(0.5, 0.2, false), (0.5, 0.5, false), (0.5, 0.5, true), (0.75, 0.2, false), (0.75, 0.2, true)];
 
 fn switch_id(span: f64, b: f64, back: bool) -> String {
     format!("{}-{span}-{b}", if back { "snap-back" } else { "snap-through" })
@@ -49,7 +50,14 @@ fn reproduced(rows: &[Value]) -> bool {
     for span in [0.5, 0.75] {
         for b in [0.2, 0.5, 0.8] { expected.push(format!("height-{span}-{b}")); }
     }
-    expected.extend(SWITCHES.map(|(span, b, back)| switch_id(span, b, back)));
+    let digitized: Value = serde_json::from_str(include_str!("../../reference-results/fig10_11_digitized.json")).unwrap();
+    for panel in digitized["panels"].as_array().unwrap() {
+        if !panel["unstable_curve"].as_array().unwrap().is_empty() {
+            for back in [false, true] {
+                expected.push(switch_id(panel["B_over_L"].as_f64().unwrap(), panel["b"].as_f64().unwrap(), back));
+            }
+        }
+    }
     rows.len() == expected.len() && expected.iter().all(|id| rows.iter().any(|r| r["id"] == id.as_str()
         && r["passed"] == true && r["observed"].is_number()))
 }
@@ -85,14 +93,18 @@ fn main() {
     let reference = exact::height(&strip, 0.5 * LENGTH, 1.0).unwrap();
     checks.push(check("elastica-loaded-0.5-0.5", "B = 0.5L, a = 0.5, b = 0.5, self-weight and 1 N at midspan: midpoint height against the inextensible elastica, relative difference", ((ours - reference) / reference).abs(), 1e-3));
 
-    for (span, b, back) in SWITCHES {
+    for panel in digitized["panels"].as_array().unwrap() {
+        let span = panel["B_over_L"].as_f64().unwrap();
+        let b = panel["b"].as_f64().unwrap();
         let cycle = load_cycle(&Strip { a: CUT, b }, span * LENGTH, 4.0, CYCLE_LOAD_STEP, HEIGHT_INCREMENT).unwrap();
-        let computed = observed_switch(&cycle, back);
-        let panel = digitized["panels"].as_array().unwrap().iter().find(|p| p["B_over_L"] == json!(span) && p["b"] == json!(b)).unwrap();
-        let reference = paper_extremum(panel["unstable_curve"].as_array().unwrap(), back);
-        let kind = if back { "Snap-back load" } else { "Snap-through load" };
-        rows.push(row(&switch_id(span, b, back), format!("{kind}, B = {span}L, a = {CUT}, b = {b}"),
-            format!("{SOURCE}, {}, end of the unstable branch, digitized", figure(span, b)), "N", reference, computed, LOAD_TOLERANCE));
+        for back in [false, true] {
+            let computed = observed_switch(&cycle, back);
+            let reference = paper_extremum(panel["unstable_curve"].as_array().unwrap(), back);
+            if computed.is_none() && reference.is_none() { continue; }
+            let kind = if back { "Snap-back load" } else { "Snap-through load" };
+            rows.push(row(&switch_id(span, b, back), format!("{kind}, B = {span}L, a = {CUT}, b = {b}"),
+                format!("{SOURCE}, {}, end of the unstable branch, digitized", figure(span, b)), "N", reference, computed, LOAD_TOLERANCE));
+        }
     }
 
     let validation = json!({

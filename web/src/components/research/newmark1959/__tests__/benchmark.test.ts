@@ -94,3 +94,13 @@ it('bounds the coarse trace by the actual phase separation of two cosines', () =
   const r = replay.runs.find(r => r.ratio === ratio)!;
   expect(() => summarize(ratio, r.time, r.u.map(() => 0))).toThrow();
 });
+
+it('checks both sides of the strict coarse phase-lag bound with a measured period', () => {
+  const coarse = replay.runs.at(-1)!;
+  const summary = summarize(coarse.ratio, coarse.time, coarse.u);
+  const bound = phaseLagBound(coarse.ratio);
+  for (const maxError of [bound * (1 - Number.EPSILON), bound, bound * (1 + Number.EPSILON)]) {
+    const checks = evaluate([{ ...summary, maxError }]);
+    expect(checks.find(c => c.metric.includes('phase-lag bound'))?.passed).toBe(maxError < bound);
+  }
+});

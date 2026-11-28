@@ -108,7 +108,7 @@
   {#snippet app()}
     <div class="benchmark-pane" {lang}>
       <p role="status" class="mh-summary" data-testid="benchmark-summary">
-        {#if busy}{s.running}{:else if rows.length === cases.length}<span data-testid="summary-shell">{s.shells}{punct(':')}{tallyText(tally.shell)}</span><span class="mh-sep" aria-hidden="true">{" · "}</span><span data-testid="summary-frame">{s.frames}{punct(':')}{tallyText(tally.frame)}</span>{:else}{s.computing}{/if}
+        {#if busy}{s.running}{:else if rows.length === cases.length}<span>{s.paperMeshes}</span> <span data-testid="summary-shell">{s.shells}{punct(':')}{tallyText(tally.shell)}</span><span class="mh-sep" aria-hidden="true">{" · "}</span><span data-testid="summary-frame">{s.frames}{punct(':')}{tallyText(tally.frame)}</span>{:else}{s.computing}{/if}
       </p>
       {#if failure}<p role="alert">{s.failed}: {failure}</p>{/if}
       <PaneTabs tabs={[{ id: 'viewer', label: s.viewer }, { id: 'results', label: s.results }]} bind:active={tab} />

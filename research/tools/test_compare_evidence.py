@@ -42,6 +42,15 @@ class CompareEvidenceTests(unittest.TestCase):
         for a, b in [(bad, good), (good, bad), (bad, bad)]:
             self.assertTrue(module.differences(a, b))
 
+    def test_each_observation_has_its_own_verdict_at_strict_and_inclusive_limits(self):
+        for relation in ['<', '<=']:
+            for observed in [0.99, 1, 1.01]:
+                passed = observed < 1 if relation == '<' else observed <= 1
+                row = dict(relation=relation, observed=observed, tolerance=1, passed=passed)
+                self.assertEqual(module.differences(row, dict(row)), [])
+                incorrect = {**row, 'passed': not passed}
+                self.assertTrue(module.differences(incorrect, dict(incorrect)))
+
     def test_identical_evidence_matches(self):
         self.assertEqual(module.differences(EVIDENCE, copy.deepcopy(EVIDENCE)), [])
 
