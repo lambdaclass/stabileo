@@ -59,6 +59,30 @@ it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s
   }
 });
 
+describe.skip('known wrong result: #2670 EN 1998 empirical period height range', () => {
+  const plan = (height: number, t1?: number) => buildLoadPlan(input('eurocode', {
+    model: frame(2, 6, height / 2),
+    seismic: { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: false } },
+    codeInputs: { 'en1998-1': { agR: 0.1, groundType: 'C', q: 3, periodSystem: 'other', t1 } },
+  }));
+
+  it.each([40.001, 50])('withholds seismic cases and forces above the empirical height range at %s m', height => {
+    const p = plan(height);
+    expect(p.outcome).toBe('BLOCKED');
+    expect(p.blockedKeys.map(m => m.key)).toContain('loads.ec.seismic.periodHeight');
+    expect(p.factors.baseShear).toBeUndefined();
+    expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+    expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+  });
+
+  it.each([[39.999, undefined], [40, undefined], [50, 0.9]] as const)('retains in-range periods and independently supplied periods at %s m', (height, t1) => {
+    const p = plan(height, t1);
+    expect(p.outcome).toBe('READY');
+    expect(p.factors.baseShear?.value).toBeGreaterThan(0);
+    expect(p.nodal.some(n => n.caseType === 'E' && n.fx !== 0)).toBe(true);
+  });
+});
+
 describe('Eurocode stack end to end', () => {
   const p = buildLoadPlan(input('eurocode', {
     combinationSet: 'both',
