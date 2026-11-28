@@ -90,6 +90,46 @@ test.describe('@smoke PRO click selection and the quick editor', () => {
       await expect(page.getByTestId('plate-mesh-dialog').locator('h3')).toHaveText(/^Mesh (?!\d+ plates$)/);
       await expect(page.getByTestId('plate-mesh-plan')).toBeVisible();
     });
+    test.skip('known wrong result: #2670 double-click a quad: its nodes, turning it over, and meshing it', { tag: '@switch-on' }, async ({ pro: page }) => {
+      await loadModel(page, 'mat-foundation');
+      await page.getByTestId('pr-select').click();
+      await page.getByTestId('select-mode-shells').click();
+      const quads = await page.evaluate(() => window.__stabileo.entityData('setting', 'quads') as Array<[number, { nodes: number[] }]>);
+      let target: { id: number; nodes: number[]; x: number; y: number } | null = null;
+      for (const [id, q] of quads) {
+        const ps = await Promise.all(q.nodes.map((n) => pos(page, n)));
+        if (ps.some((p) => !p)) continue;
+        const x = ps.reduce((s, p) => s + p!.x, 0) / 4, y = ps.reduce((s, p) => s + p!.y, 0) / 4;
+        if (x > 40 && x < 860 && y > 180 && y < 840) { target = { id, nodes: q.nodes, x, y }; break; }
+      }
+      expect(target).not.toBeNull();
+      const t0 = target!;
+      await page.mouse.dblclick(t0.x, t0.y);
+      const card = page.getByTestId('quick-edit');
+      await expect(card.getByTestId('qe-shell-nodes')).toHaveValue(t0.nodes.join(', '));
+      await card.getByTestId('qe-flip').click();
+      const [n0, n1, n2, n3] = t0.nodes;
+      await expect(card.getByTestId('qe-shell-nodes')).toHaveValue([n0, n3, n2, n1].join(', '));
+      const ownerId = await page.evaluate(quad => {
+        const groups: [number, { members: { quads?: number[] } }][] = JSON.parse(window.__stabileo.serializeProject()).snapshot.groups;
+        return groups.find(([, g]) => g.members.quads?.includes(quad))?.[0];
+      }, t0.id);
+      const plates = () => page.evaluate(() => window.__stabileo.plates());
+      const before = await plates();
+      const owner = before.find(p => p.id === ownerId);
+      expect(owner).toBeDefined();
+      await card.getByTestId('qe-mesh-plate').click();
+      await expect(page.getByTestId('plate-mesh-dialog')).toBeVisible();
+      await expect(page.getByTestId('plate-mesh-dialog').locator('h3')).toHaveText('Mesh ' + owner!.name);
+      await expect(page.getByTestId('plate-mesh-plan')).toBeVisible();
+      const size = page.getByTestId('plate-mesh-size');
+      await size.fill('1');
+      await size.press('Tab');
+      await page.getByTestId('plate-mesh-apply').click();
+      await expect.poll(async () => (await plates()).find(p => p.id === ownerId)?.shells ?? 0).toBeGreaterThan(owner!.shells);
+      const others = (rows: typeof before) => rows.filter(p => p.id !== ownerId).map(p => [p.id, p.shells]);
+      expect(others(await plates())).toEqual(others(before));
+    });
   } else {
     test('double-click a quad: its nodes, turning it over, and meshing it', async ({ pro: page }) => {
       await loadModel(page, 'mat-foundation');

@@ -241,6 +241,34 @@ test.describe('@smoke story drift is checked on the seismic cases', () => {
     await expect.poll(async () => panel.innerText()).not.toBe(before);
     await expect(checks).toHaveAttribute('open', '');
   });
+  test.skip('known wrong result: #2670 the generated seismic cases reach the drift table, against Tabla 6.4', async ({ pro: page }) => {
+    await loadSeismicFloor(page);
+    await openSeismicLoadGenerator(page);
+    await dwellingFloorLoads(page);
+    await page.getByTestId('al-preview-btn').click();
+    await page.getByTestId('al-apply').click();
+    await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+    const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+    expect(names.filter(name => name.startsWith('Seismic ')).sort()).toEqual(['Seismic X', 'Seismic Y']);
+    await expectGeneratedSeismicStoryLoads(page);
+    await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+    await page.getByTestId('pr-stage-analyse').click();
+    const checks = page.getByTestId('pro-panel').getByTestId('result-checks');
+    await expect(checks.getByTestId('result-checks-toggle')).toContainText(/not certified/i);
+    await expect(checks).toHaveAttribute('open', '');
+    await page.getByTestId('res-tab-drift').click();
+    const panel = page.getByTestId('drift-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-testid^="drift-table-"]').first()).toBeVisible();
+    await expect(panel).toContainText(/Table 6\.4/);
+    await expect(panel).toContainText('Seismic X');
+    await expect(panel).toContainText('Seismic Y');
+    // ND relaxes the limit: the basis line follows the choice.
+    const before = await panel.innerText();
+    await page.getByTestId('drift-cond-ND').click();
+    await expect.poll(async () => panel.innerText()).not.toBe(before);
+    await expect(checks).toHaveAttribute('open', '');
+  });
 });
 
 test.describe('@smoke the project states its own combination rules', () => {
