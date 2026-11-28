@@ -88,3 +88,15 @@ for (const [name, factor] of [['parallel', 10], ['series', 8], ['partial', 1], [
     assert.equal(r.lambda, name === 'restrained' ? Math.SQRT2 - Number.EPSILON : factor);
   });
 }
+
+for (const row of cases) {
+  test.skip('known wrong result: #758 ' + row.name + ' rejects consistent metadata outside its enclosure', () => {
+    const copy = structuredClone(row);
+    const c = copy.value.certificate;
+    const factor = c.lambdaUpper * (1 + 5e-10);
+    copy.value.results.collapseFactor = c.solverCollapseFactor = factor;
+    c.solverWithinBounds = false;
+    c.solverDeviation = (factor - c.lambdaUpper) / c.lambdaUpper;
+    assert.ok(requirementProblems([copy]).some(p => p.startsWith(row.name + ':')));
+  });
+}
