@@ -33,7 +33,9 @@ for (const locale of BUILD_PUBLIC_LOCALES) for (const viewport of [{ width: 360,
     await expect(popup).toHaveURL(/app\/basic\?e2e=1#data=2\./);
     type Hooks = { hasAnalysisResults(): boolean; nodePos(id: number): { x: number; y: number; z: number } };
     await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60000 }).toBe(true); // slow-ok: The editor initializes WASM and solves the imported cable model before drawing results.
-    await popup.getByTestId('rb-cmd-axial').click();
+    const axial = popup.getByTestId('rb-cmd-axial');
+    if (!(await axial.isVisible())) await popup.getByTestId('rb-cluster-results').click();
+    await axial.click();
     await expect.poll(() => popup.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
     const center = await popup.evaluate(() => (window as unknown as { __stabileo: Hooks }).__stabileo.nodePos(1));
     expect(center.z).toBeCloseTo(-0.5, 12);

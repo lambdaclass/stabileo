@@ -527,7 +527,7 @@
             <div class="qrow" data-testid="param-row-{i}">
               <div class="row">
                 <input type="text" class="pname" bind:value={b.name} aria-label={t('edu.params.name')}
-                  oninput={() => { b.range.label = b.name; variantLint = null; }} data-testid="param-name-{i}" />
+                  oninput={(event) => { b.range.label = event.currentTarget.value; variantLint = null; }} data-testid="param-name-{i}" />
                 <span class="target">{targetLabel(b.target)}</span>
                 <button class="btn-del" onclick={() => { bindings = bindings.filter((_, k) => k !== i); variantLint = null; }} aria-label="✕">✕</button>
               </div>

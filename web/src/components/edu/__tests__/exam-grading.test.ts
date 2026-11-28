@@ -87,18 +87,22 @@ describe("the teacher's browser grades again from the seed and the stored answer
   });
 
   it('marks a drawn diagram again from the drawing it carries', () => {
-    const base = getExerciseSpecs().find((s) => (s.diagramSketchQuestions ?? []).length > 0);
-    expect(base, 'a built-in exercise that asks for a drawing').toBeDefined();
-    if (!base) return;
+    const base: EduExerciseSpec = { id: 'zero-axial', title: 'Cantilever', description: '', category: 'statics', difficulty: 'easy',
+      characteristics: [], diagramQuestions: [],
+      model: { nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, fy: -1 }] },
+      supports: [], diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
     const ex = variantOf(base, 0);
     const res = solveModel(ex.model);
     if (typeof res === 'string') throw new Error(res);
     const truth = sketchTruth(ex.diagramSketchQuestions![0]!, res, specModelData(ex.model))!;
-    const flat = { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: ['constant' as const] };
-    const drawn = { key: 'sk:0', label: 'sk', answer: '', outcome: 'pending' as const, sketch: flat };
-    const g = gradeAttempt(base, 0, examSubmission(base, 0, [drawn]))!;
-    const row = g.answers.find((x) => x.key === 'sk:0')!;
-    expect(row.outcome).toBe(truth.every((v) => Math.abs(v) < 1e-9) ? 'correct' : 'incorrect');
+    expect(truth.length).toBeGreaterThan(0);
+    expect(truth.every(v => v === 0)).toBe(true);
+    for (const power of ['zero', 'constant'] as const) {
+      const flat = { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: [power] };
+      const drawn = { key: 'sk:0', label: 'sk', answer: '', outcome: 'pending' as const, sketch: flat };
+      const g = gradeAttempt(base, 0, examSubmission(base, 0, [drawn]))!;
+      expect(g.answers.find(x => x.key === 'sk:0')?.outcome).toBe(power === 'zero' ? 'correct' : 'incorrect');
+    }
   });
 
   it('explains how each answer comes out, in words', () => {

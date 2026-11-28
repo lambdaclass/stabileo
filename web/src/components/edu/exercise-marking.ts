@@ -86,6 +86,15 @@ export function formatAnswer(value: number): string {
 
 const fixed = (v: number | null) => (v === null || !Number.isFinite(v) ? undefined : formatAnswer(v));
 
+export function matchingSubmissionSpec(candidates: EduExerciseSpec[], sub: Submission): EduExerciseSpec | null {
+  return candidates.find(spec => {
+    if (spec.id !== sub.exerciseId) return false;
+    if (!sub.exerciseRevision) return true;
+    try { return matchesExerciseRevision(variantOf(spec, submissionVariant(spec, sub).which), sub.exerciseRevision); }
+    catch { return false; }
+  }) ?? null;
+}
+
 /** Rebuilds the variant the submission was made against, solves it and marks every keyed answer again. Null when it cannot. */
 export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark | null {
   if (spec.questionsOnly) return null;

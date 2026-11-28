@@ -15011,7 +15011,7 @@ const zh: Translations = {
   "exam.privacy": "老师会看到您的姓名和电子邮件，以及您的答案和得分。",
   "exam.notYetOpen": "尚未开放。开放时间：{when}。",
   "exam.start": "开始",
-  "exam.startWarning": "一旦开始就开始计时：您有 {n} 分钟，关闭页面也会继续计时。在此期间，此窗口中 Stabileo 的其他工具会被锁定。",
+  "exam.startWarning": "一旦开始就开始计时：您有 {n} 分钟，关闭页面也会继续计时。仅在考试界面打开时，此窗口中的其他工具会被锁定。",
   "exam.startNow": "立即开始",
   "exam.timeLeft": "剩余时间",
   "exam.saving": "正在保存…",
@@ -15110,6 +15110,8 @@ const zh: Translations = {
   "wind.other.minimumSignCase": "风荷载 {dir}，实体标牌最小值 {c}（§4.8）",
   'edu.params.invalidVariant': '此变体含有本作业不允许的参数值或支座。',
   'edu.params.supportLimit': '此练习超过了 {limit} 种支座组合的上限。',
+  "edu.builder.memberProperties": "此编辑器无法设置杆件属性。",
+  "edu.builder.hinge": "此编辑器无法设置指定的铰接。",
 };
 
 export default zh;

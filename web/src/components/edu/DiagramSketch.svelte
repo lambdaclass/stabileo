@@ -220,7 +220,8 @@
             class="ds-val"
             type="number"
             value={Number(p.value.toFixed(3))}
-            oninput={(e) => setValue(i, (e.target as HTMLInputElement).value)}
+            oninput={(e) => setValue(i, e.currentTarget.value)}
+            onblur={(e) => { if (readAnswer(e.currentTarget.value) === null) e.currentTarget.value = String(Number(p.value.toFixed(3))); }}
           />
           <span class="ds-unit">{unit}</span>
           {#if i > 0 && i < sketch.points.length - 1}

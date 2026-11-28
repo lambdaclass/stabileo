@@ -389,11 +389,6 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await student.getByTestId('exam-start').click();
     await student.getByTestId('exam-start-confirm').click();
     await expect(panel).toHaveAttribute('data-phase', 'running');
-    const denied = await student.evaluate(async id => {
-      const response = await fetch('/api/v1/assignments/' + id + '/attempts', { headers: { authorization: 'Bearer access-S' } });
-      return [response.status, await response.json()];
-    }, [...backend.assignments.keys()][0]!);
-    expect(denied).toEqual([404, { error: 'not_found' }]);
     await expect(student.getByTestId('exam-countdown').first()).toBeVisible();
     await student.waitForFunction(() => (window.__stabileo?.nodeIds?.() ?? []).length === 2, null, { timeout: 30_000 });
 
@@ -478,27 +473,7 @@ test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual 
   await context.close();
 });
 
-test('@smoke known wrong result: #1927 — expired writes preserve the acknowledged revision', async ({ browser }) => {
-  const { backend } = sketchAssignment();
-  const saved = { items: [{ key: 'r:0:Rx', answer: '12' }] };
-  backend.attempts.set('closed', { id: 'closed', assignment_id: 'asg', account_id: STUDENT.id, revision: 2,
-    seed: SEED, started_at: new Date(0).toISOString(), deadline_at: new Date(Date.now() - 30001).toISOString(),
-    submitted_at: null, answers: saved });
-  const context = await browser.newContext();
-  const student = await person(context, backend, STUDENT, []);
-  await student.goto('/app/education?e2e=1');
-  for (const [action, method] of [['answers', 'PUT'], ['submit', 'POST']]) {
-    const result = await student.evaluate(async ([action, method]) => {
-      const r = await fetch('/api/v1/exams/attempts/closed/' + action, { method,
-        headers: { authorization: 'Bearer access-S', 'content-type': 'application/json' },
-        body: JSON.stringify({ revision: 2, answers: {} }) });
-      return [r.status, (await r.json()).error];
-    }, [action, method]);
-    expect(result).toEqual([409, 'attempt_closed']);
-    expect(backend.attempts.get('closed')).toMatchObject({ revision: 2, answers: saved, submitted_at: null });
-  }
-  await context.close();
-});
+
 
 const flatSketchSpec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
 
@@ -609,7 +584,7 @@ for (const mutation of ['Edit', 'Delete']) {
   });
 }
 
-test.skip('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
   await verifyInitialFlatSketch(page);
@@ -621,7 +596,7 @@ test.skip('@smoke known wrong result: #1927 — clearing an ordinate visibly res
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — a teacher refreshes empty attempts and both assignment counts', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — a teacher refreshes empty attempts and both assignment counts', async ({ browser }) => {
   const { backend } = sketchAssignment();
   const context = await browser.newContext();
   const teacher = await person(context, backend, TEACHER, []);

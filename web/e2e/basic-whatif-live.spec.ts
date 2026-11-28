@@ -157,7 +157,7 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
     const captured: string[] = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(...args) {
-      if (args[0].startsWith('M = ')) captured.push(args[0]);
+      if (/kN·m\b/.test(args[0])) captured.push(args[0]);
       return fillText.apply(this, args);
     };
     return captured;
@@ -173,12 +173,15 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
       }));
     });
     await page.clock.runFor(32);
-    return labels.evaluate(values => values.at(-1));
+    return labels.evaluate(values => [...values]);
   };
   const moment = async () => {
-    const label = await probe();
+    const values = await probe();
+    const label = values.find(value => value.startsWith('M = '));
     expect(label).toMatch(/^M = [\d.,]+ kN·m\b/);
-    return Number(label!.split(' ')[2]!.replace(',', '.'));
+    const moment = Number(label!.split(' ')[2]!.replace(',', '.'));
+    expect(values.some(value => /^[-+\d.,]+ kN·m\b/.test(value) && Number(value.split(' ')[0]!.replace(',', '.')) === moment), JSON.stringify(values)).toBe(true);
+    return moment;
   };
   expect(await moment()).toBe(45);
   await page.evaluate(() => window.__stabileoActions.updateLoad(1, { qI: -20, qJ: -20 }));

@@ -11,8 +11,8 @@
   import { initSolver } from '../../lib/engine/wasm-solver';
   import SubmissionReview from './SubmissionReview.svelte';
 
-  interface Props { assignment: Assignment }
-  let { assignment }: Props = $props();
+  interface Props { assignment: Assignment; oncounts?: (id: string, started: number, submitted: number) => void }
+  let { assignment, oncounts }: Props = $props();
 
   type Status = 'submitted' | 'closed' | 'open';
   interface Row { attempt: OwnerAttempt; grade: Grade | null }
@@ -34,7 +34,7 @@
     s === 'submitted' ? t('exam.attempt.submitted') : s === 'closed' ? t('exam.attempt.closed') : t('exam.attempt.open');
 
   let generation = 0;
-  async function load(id: string) {
+  async function load(id: string, refresh = false) {
     const request = ++generation;
     loading = true;
     error = '';
@@ -44,6 +44,7 @@
       all.sort((a, b) => a.started_at.localeCompare(b.started_at) || a.id.localeCompare(b.id));
       await initSolver();
       if (request !== generation) return;
+      if (refresh) oncounts?.(id, all.length, all.filter(a => a.submitted_at).length);
       spec = exerciseFromEnvelope(full.exercise);
       rows = all.map((a) => ({
         attempt: a,
@@ -83,12 +84,12 @@
     <p class="warn" role="alert">{error}</p>
   {:else}
     {#if !spec}<p class="warn">{t('exam.unavailable.badExercise')}</p>{/if}
+    <button class="act" onclick={() => load(assignment.id, true)}>{t('exam.refresh')}</button>
     {#if rows.length === 0}
       <p class="muted">{t('exam.mine.noAttempts')}</p>
     {:else}
       <div class="tools">
         <button class="act" onclick={exportCsv} data-testid="attempts-csv">{t('exam.mine.exportCsv')}</button>
-        <button class="act" onclick={() => load(assignment.id)}>{t('exam.refresh')}</button>
       </div>
       <p class="note">{t('exam.mine.gradedHere')}</p>
       <div class="scroll">

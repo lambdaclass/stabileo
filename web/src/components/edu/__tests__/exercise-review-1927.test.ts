@@ -1,10 +1,10 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { initSolver } from '../../../lib/engine/wasm-solver';
-import { i18n, setLocale } from '../../../lib/i18n';
+import { i18n, setLocale, t } from '../../../lib/i18n';
 import { getExerciseSpecs } from '../exercise-data';
 import { gradeAttempt, examSubmission } from '../exam-grading';
 import { buildFromSpec, type ModelSpec, type EduExerciseSpec } from '../exercise-spec';
-import { formatAnswer, markNumber, remarkSubmission } from '../exercise-marking';
+import { formatAnswer, markNumber, matchingSubmissionSpec, remarkSubmission } from '../exercise-marking';
 import { exerciseRevision, solveModel, specModelData, variantOf } from '../exercise-variant';
 import { sketchTruth } from '../sketch-truth';
 
@@ -34,7 +34,11 @@ it('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable st
 it.each(['hinge', 'section'])('known wrong result: #1927 unavailable %s cannot partially build an exercise', kind => {
   const api = { addNode: vi.fn(() => 1), addElement: vi.fn(() => 1), addSupport: vi.fn(), addNodalLoad: vi.fn(), addDistributedLoad: vi.fn() };
   const model: ModelSpec = kind === 'hinge' ? { ...beam, hinges: [{ element: 0, end: 'end' }] } : { ...beam, profile: 'IPE 300' };
-  expect(() => buildFromSpec(model, api)).toThrow();
+  const previous = i18n.locale;
+  try {
+    setLocale('es');
+    expect(() => buildFromSpec(model, api)).toThrow(t(kind === 'hinge' ? 'edu.builder.hinge' : 'edu.builder.memberProperties'));
+  } finally { setLocale(previous); }
   expect(api.addNode).not.toHaveBeenCalled();
   buildFromSpec(beam, api);
   expect(api.addElement).toHaveBeenCalledTimes(1);
@@ -144,4 +148,14 @@ it('known wrong result: #1927 — a result station near the support stays distin
   ex.diagramQuestions = [{ question: 'Station', unit: 'kN·m', answer: { kind: 'at', t: 0.0004, element: 0, force: 'moment' } }];
   const { explainAnswer } = await import('../exam-explain');
   expect(explainAnswer(variantOf(ex), 'd:0')).toMatch(/0[.,]04 %/);
+});
+
+it('reviews the matching built-in revision when the library has an edited copy of the same exercise', () => {
+  const original = exercise();
+  const edited = { ...original, model: { ...original.model, nodes: [[0, 0], [8, 0]] as [number, number][] } };
+  const file = { ...examSubmission(original, 0, []), exerciseRevision: exerciseRevision(variantOf(original)) };
+  expect(matchingSubmissionSpec([edited, original], file)).toBe(original);
+  expect(matchingSubmissionSpec([edited], file)).toBeNull();
+  expect(matchingSubmissionSpec([original], { ...file, exerciseId: 'different' })).toBeNull();
+  expect(matchingSubmissionSpec([edited, original], examSubmission(original, 0, []))).toBe(edited);
 });

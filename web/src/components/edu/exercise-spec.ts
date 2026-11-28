@@ -79,9 +79,9 @@ export interface EduExerciseAPI {
  */
 export function buildFromSpec(model: ModelSpec, api: EduExerciseAPI): void {
   const needsSection = !!model.profile || model.fy !== undefined;
-  if (needsSection && !api.setMemberProperties) throw new Error('Exercise builder cannot assign member properties');
+  if (needsSection && !api.setMemberProperties) throw new Error(t('edu.builder.memberProperties'));
   if (model.hinges?.some(h => !model.truss?.includes(h.element)) && !api.addHinge) {
-    throw new Error('Exercise builder cannot apply the assigned hinge');
+    throw new Error(t('edu.builder.hinge'));
   }
   if (needsSection) api.setMemberProperties!(model.profile, model.fy);
   const nodeIds = model.nodes.map(([x, y]) => api.addNode(x, y));

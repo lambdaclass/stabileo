@@ -387,7 +387,7 @@ async function holdEducationSolver(page: Page) {
   return release;
 }
 
-test.skip('@smoke known wrong result: #1927 — leaving an ordinary library draw protects the new canvas', async ({ page }) => {
+test('@smoke known wrong result: #1927 — leaving an ordinary library draw protects the new canvas', async ({ page }) => {
   const release = await holdEducationSolver(page);
   await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
   await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
@@ -402,7 +402,7 @@ test.skip('@smoke known wrong result: #1927 — leaving an ordinary library draw
   expect(await page.evaluate(() => window.__stabileo.nodeIds())).toEqual(before);
 });
 
-test.skip('@smoke known wrong result: #1927 — teacher review retries independent marking when the engine becomes ready', async ({ page }) => {
+test('@smoke known wrong result: #1927 — teacher review retries independent marking when the engine becomes ready', async ({ page }) => {
   const release = await holdEducationSolver(page);
   await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
   await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
@@ -417,7 +417,7 @@ test.skip('@smoke known wrong result: #1927 — teacher review retries independe
   await expect(page.locator('.review .score')).toContainText('0 / 3');
 });
 
-test.skip('@smoke known wrong result: #1927 — a failed Other data draw identifies the variant still on screen', async ({ page }) => {
+test('@smoke known wrong result: #1927 — a failed Other data draw identifies the variant still on screen', async ({ page }) => {
   const { drawVariant } = await import('../src/components/edu/exercise-draw');
   const spec = { ...PARAMETRIC_HANDOUT.exercise, model: { ...PARAMETRIC_HANDOUT.exercise.model, nodes: [[0, 0], ['L - 3', 0]] } };
   const seeds = Array.from({ length: 100 }, (_, i) => i);

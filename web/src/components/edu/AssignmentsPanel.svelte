@@ -104,7 +104,7 @@
           </div>
         </div>
       {/if}
-      {#if openAttempts === a.id}<AttemptsTable assignment={a} />{/if}
+      {#if openAttempts === a.id}<AttemptsTable assignment={a} oncounts={(id, started, submitted) => { items = items.map(item => item.id === id ? { ...item, attempt_count: started, submitted_count: submitted } : item); }} />{/if}
     </div>
   {/each}
 </div>

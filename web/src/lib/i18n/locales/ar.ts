@@ -3778,6 +3778,21 @@ const ar: Translations = {
   "svc.savedPlaneRequired": "اختر مستوى الرسم قبل تحليل هذا المشروع المحفوظ.",
   "svc.engine.invalidInputField": "الحقل {path} مفقود أو يحتوي على قيمة غير مدعومة.",
   "svc.engine.nonFiniteNumber": "أدخل عددًا منتهيًا في الحقل {path} (القيمة الواردة: {value}).",
+  "edu.signs": "الإشارات الموجبة: Rx →، Ry ↑، M ↻",
+  "edu.fb.step": "الجسم الحر",
+  "edu.fb.title": "الخطوة {n} — مخططات الجسم الحر",
+  "edu.fb.intro": "اعزل كل قضيب بقطع طرفيه قرب العقدتين، ثم أدخل القوى والعزوم التي تؤثر بها كل عقدة على القضيب. تبقى أحمال العقدة ومساندها مع العقدة.",
+  "edu.fb.map": "المنشأ مع تمييز القضيب المختار",
+  "edu.fb.bar": "القضيب {n} ({a}–{b})",
+  "edu.fb.node": "العقدة {n}",
+  "edu.fb.signs": "الإشارات الموجبة: Fx →، Fy ↑، M ↻، كما في ردود الأفعال",
+  "edu.fb.reactionKnown": "رد الفعل عند المسند",
+  "edu.fb.verify": "تحقق من الأجسام الحرة",
+  "edu.fb.hintBalanced": "{bar}: المخطط متزن، لكن توزيع القوى يختلف عن توزيعها في المنشأ. راجع ما يحمله كل طرف.",
+  "edu.fb.hintUnbalanced": "{bar}: المخطط غير متزن. اجمع القوى في اتجاهي x وy والعزوم مع أحمال القضيب.",
+  "edu.fb.hintSome": "{bar}: بعض القيم غير صحيحة. أدخل القيم الست للتحقق من الاتزان.",
+  "edu.builder.memberProperties": "يتعذر على هذا المحرر تعيين خصائص القضيب.",
+  "edu.builder.hinge": "يتعذر على هذا المحرر تطبيق المفصل المحدد.",
 } as const satisfies Record<string, string>;
 
 export default ar;

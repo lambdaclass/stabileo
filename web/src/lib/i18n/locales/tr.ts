@@ -4675,7 +4675,7 @@ const tr: Translations = {
   'edu.author.edit': 'düzenle',
   'edu.author.delete': 'sil',
   'edu.ex11Title': 'IPE 300 profilinde bileşik gerilmeler',
-  'edu.ex11Desc': 'Ucunda 40 kN taşıyan 3 m\'lik konsol, IPE 300 kesit. En büyük momenti ve ankastre uçtaki gerilmeleri bulun: en üst lifteki normal gerilme, tarafsız eksendeki kayma gerilmesi ve von Mises eşdeğer gerilmesi. Von Mises gerilmesini en üst lifte hesaplayın.',
+  'edu.ex11Desc': 'Ucunda 40 kN taşıyan 3 m\'lik konsol, IPE 300 kesit. Eğilme momentinin en büyük mutlak değerini ve ankastre uçtaki gerilmeleri bulun: en üst lifteki normal gerilme, tarafsız eksendeki kayma gerilmesi ve von Mises eşdeğer gerilmesi. Von Mises gerilmesini en üst lifte hesaplayın.',
   'edu.ex11SupportA': 'A ankastre mesnedi',
   'edu.ex11Profile': 'Profil',
   'edu.author.srcDraw': 'Çiz',
@@ -4865,7 +4865,7 @@ const tr: Translations = {
   'edu.ex6Desc': 'Tüm uzunluğu boyunca 6 kN/m düzgün yayılı yük taşıyan 5 m konsol kiriş. Ankastre mesnetteki tepkiyi bulun.',
   'edu.ex6SupportA': 'A ankastre mesnedi (x=0)',
   'edu.ex7Title': 'Basit kafes kiriş — Üçgen',
-  'edu.ex7Desc': 'Tepesinde 20 kN düşey yük bulunan üçgen kafes kiriş (4 m taban, 3 m yükseklik). Mesnet tepkilerini ve en büyük eksenel kuvveti bulun.',
+  'edu.ex7Desc': 'Tepesinde 20 kN düşey yük bulunan üçgen kafes kiriş (4 m taban, 3 m yükseklik). Mesnet tepkilerini ve eksenel kuvvetin en büyük mutlak değerini bulun.',
   'edu.ex7SupportA': 'A mesnedi (0,0)',
   'edu.ex7SupportB': 'B mesnedi (4,0)',
   'edu.ex7Nmax': 'Nmax (çubuklar)',
@@ -12322,9 +12322,9 @@ const tr: Translations = {
   'edu.ex2DescP': 'Tüm uzunluğu boyunca {q} kN/m düzgün yayılı yük taşıyan {L} m basit mesnetli kiriş. Tepkileri bulun, V ve M diyagramlarını çizin ve en büyük değerleri belirleyin.',
   'edu.ex3DescP': 'Tabanları ankastre, tek açıklıklı ({L} m), tek katlı ({h} m yükseklik) çerçeve. Sol üst düğümde {H} kN yatay yük. Tabanlardaki tepkileri bulun.',
   'edu.ex4DescP': 'Serbest ucunda {P} kN tekil yük bulunan {L} m konsol kiriş. Ankastre mesnetteki tepkileri bulun, kesme kuvveti ile momentin en büyük mutlak değerlerini belirleyin.',
-  'edu.ex7DescP': 'Tepesinde {P} kN düşey yük bulunan üçgen kafes kiriş ({b} m taban, {h} m yükseklik). Mesnet tepkilerini ve en büyük eksenel kuvveti bulun.',
+  'edu.ex7DescP': 'Tepesinde {P} kN düşey yük bulunan üçgen kafes kiriş ({b} m taban, {h} m yükseklik). Mesnet tepkilerini ve eksenel kuvvetin en büyük mutlak değerini bulun.',
   'edu.ex9DescP': 'Ortasında {P} kN tekil yük bulunan {L} m basit mesnetli kiriş. Dikdörtgen kesit b=200 mm, h=400 mm. Mukavemet momentini W = bh²/6 ve en büyük eğilme gerilmesini σ = M/W hesaplayın.',
-  'edu.ex11DescP': 'Ucunda {P} kN taşıyan {L} m\'lik konsol, IPE 300 kesit. En büyük momenti ve ankastre uçtaki gerilmeleri bulun: en üst lifteki normal gerilme, tarafsız eksendeki kayma gerilmesi ve von Mises eşdeğer gerilmesi. Von Mises gerilmesini en üst lifte hesaplayın.',
+  'edu.ex11DescP': 'Ucunda {P} kN taşıyan {L} m\'lik konsol, IPE 300 kesit. Eğilme momentinin en büyük mutlak değerini ve ankastre uçtaki gerilmeleri bulun: en üst lifteki normal gerilme, tarafsız eksendeki kayma gerilmesi ve von Mises eşdeğer gerilmesi. Von Mises gerilmesini en üst lifte hesaplayın.',
   'edu.lint.whereCharacteristic': 'karakteristik değer {k} ({label})',
   'edu.lint.whereDiagram': 'diyagram sorusu {k}',
   'edu.lint.tOutside': '{where}: t = {t}, [0, 1] aralığının dışında',
@@ -15393,6 +15393,8 @@ const tr: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Üçgen rüzgâr taşıyıcıları rüzgâr yönüne göre simetrik olmalıdır; bu paylaşım izdüşüm basıncının ağırlık merkezini koruyamadığı için diğer üçgen planlar desteklenmez.",
   "wind.pressure.carrierPartitionUnresolved": "Bu çubuklar için fiziksel rüzgâr yük alanı paylaşımı belirlenemiyor.",
   "wind.other.minimumSignCase": "Rüzgâr {dir}, dolu levha asgari yükü {c} (§4.8)",
+  "edu.builder.memberProperties": "Bu düzenleyici çubuk özelliklerini atayamıyor.",
+  "edu.builder.hinge": "Bu düzenleyici belirtilen mafsalı uygulayamıyor.",
 };
 
 export default tr;

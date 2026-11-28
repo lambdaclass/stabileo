@@ -14,10 +14,11 @@
   import { eduStore } from './edu-store.svelte';
   import ExerciseAuthor from './ExerciseAuthor.svelte';
   import type { EduExerciseSpec } from './exercise-spec';
-  import { isParametric, previewText, studentSeed, playableVariant } from './exercise-variant';
+  import { describeVariant, isParametric, previewText, studentSeed, playableVariant } from './exercise-variant';
   import type { Variant } from './exercise-params';
   import { getExerciseSpecs } from './exercise-data';
   import { loadLibrary, removeFromLibrary, saveToLibrary, fromShareLink } from './exercise-library';
+  import { matchingSubmissionSpec } from './exercise-marking';
   import SubmissionReview from './SubmissionReview.svelte';
   import FieldHelp from './FieldHelp.svelte';
   import { fromSubmissionCode, fromSubmissionFile, type Submission } from './exercise-submission';
@@ -81,9 +82,8 @@
 
   $effect(() => {
     library = loadLibrary();
-    if (!location.hash.includes('edu-ex=')) return;
     let mounted = true;
-    void initSolver().then(() => { if (mounted) openSharedExercise(); }, () => { if (mounted) linkNotice = t('edu.engineNotReady'); });
+    if (location.hash.includes('edu-ex=')) void initSolver().then(() => { if (mounted) openSharedExercise(); }, () => { if (mounted) linkNotice = t('edu.engineNotReady'); });
     return () => { mounted = false; variantRequest++; };
   });
 
@@ -156,9 +156,6 @@
     startVariant(spec, studentSeed(spec.id, legajo), legajo);
   }
 
-  function findSpec(id: string): EduExerciseSpec | null {
-    return library.find((s) => s.id === id) ?? getExerciseSpecs().find((s) => s.id === id) ?? null;
-  }
 
   function handleAuthored(spec: EduExerciseSpec) {
     const { library: next } = saveToLibrary(spec);
@@ -410,7 +407,7 @@
       <div class="exercise-section">
         <h3 class="section-title">{t('edu.review.open')}</h3>
         {#if openedSubmission}
-          <SubmissionReview submission={openedSubmission} spec={findSpec(openedSubmission.exerciseId)} onclose={() => (openedSubmission = null)} />
+          <SubmissionReview submission={openedSubmission} spec={matchingSubmissionSpec([...library, ...getExerciseSpecs()], openedSubmission)} onclose={() => (openedSubmission = null)} />
         {:else}
           <p class="edu-subtitle">{t('edu.review.openHint')}</p>
 
@@ -483,6 +480,7 @@
         {/if}
       </div>
 
+      {#if openError}<p class="edu-link-notice" role="alert">{openError}{#if currentSpec && eduStore.exercise?.variant} · {t('edu.review.variant')}: {describeVariant(currentSpec, eduStore.exercise.variant)}{/if}</p>{/if}
       {#key eduStore.exerciseKey}
         <EduExerciseView exercise={eduStore.exercise!} />
       {/key}

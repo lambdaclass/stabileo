@@ -4666,7 +4666,7 @@ const fr: Translations = {
   'edu.author.edit': 'modifier',
   'edu.author.delete': 'supprimer',
   'edu.ex11Title': 'Contraintes combinées sur un IPE 300',
-  'edu.ex11Desc': 'Une console de 3 m portant 40 kN à son extrémité, section IPE 300. Déterminez le moment maximal et les contraintes à l\'encastrement : la contrainte normale en fibre extrême supérieure, la contrainte de cisaillement à l\'axe neutre et la contrainte équivalente de von Mises. Évaluez la contrainte de von Mises à la fibre extrême supérieure.',
+  'edu.ex11Desc': 'Une console de 3 m portant 40 kN à son extrémité, section IPE 300. Déterminez la valeur absolue maximale du moment fléchissant et les contraintes à l\'encastrement : la contrainte normale en fibre extrême supérieure, la contrainte de cisaillement à l\'axe neutre et la contrainte équivalente de von Mises. Évaluez la contrainte de von Mises à la fibre extrême supérieure.',
   'edu.ex11SupportA': 'Encastrement A',
   'edu.ex11Profile': 'Profilé',
   'edu.author.srcDraw': 'Dessiner',
@@ -4856,7 +4856,7 @@ const fr: Translations = {
   'edu.ex6Desc': 'Poutre en console de 5 m avec une charge uniformément répartie de 6 kN/m sur toute sa longueur. Déterminez la réaction à l\'encastrement.',
   'edu.ex6SupportA': 'Encastrement A (x=0)',
   'edu.ex7Title': 'Treillis simple — triangle',
-  'edu.ex7Desc': 'Treillis triangulaire (base de 4 m, hauteur de 3 m) avec une charge verticale de 20 kN au sommet. Déterminez les réactions d\'appui et l\'effort normal maximal.',
+  'edu.ex7Desc': 'Treillis triangulaire (base de 4 m, hauteur de 3 m) avec une charge verticale de 20 kN au sommet. Déterminez les réactions d\'appui et l\'effort normal de plus grande valeur absolue.',
   'edu.ex7SupportA': 'Appui A (0,0)',
   'edu.ex7SupportB': 'Appui B (4,0)',
   'edu.ex7Nmax': 'Nmax (barres)',
@@ -12313,9 +12313,9 @@ const fr: Translations = {
   'edu.ex2DescP': 'Poutre de {L} m sur appuis simples avec une charge uniformément répartie de {q} kN/m sur toute sa longueur. Déterminez les réactions, tracez les diagrammes V et M, et indiquez les valeurs maximales.',
   'edu.ex3DescP': 'Portique à une travée ({L} m) et un niveau ({h} m de hauteur) avec pieds encastrés. Charge horizontale de {H} kN au nœud supérieur gauche. Déterminez les réactions aux pieds.',
   'edu.ex4DescP': 'Poutre en console de {L} m avec une charge ponctuelle de {P} kN à l\'extrémité libre. Déterminez les réactions à l\'encastrement ainsi que les valeurs absolues maximales de l\'effort tranchant et du moment.',
-  'edu.ex7DescP': 'Treillis triangulaire (base de {b} m, hauteur de {h} m) avec une charge verticale de {P} kN au sommet. Déterminez les réactions d\'appui et l\'effort normal maximal.',
+  'edu.ex7DescP': 'Treillis triangulaire (base de {b} m, hauteur de {h} m) avec une charge verticale de {P} kN au sommet. Déterminez les réactions d\'appui et l\'effort normal de plus grande valeur absolue.',
   'edu.ex9DescP': 'Poutre sur appuis simples de {L} m avec une charge ponctuelle de {P} kN au centre. Section rectangulaire b=200 mm, h=400 mm. Calculez le module de résistance W = bh²/6 et la contrainte de flexion maximale σ = M/W.',
-  'edu.ex11DescP': 'Une console de {L} m portant {P} kN à son extrémité, section IPE 300. Déterminez le moment maximal et les contraintes à l\'encastrement : la contrainte normale en fibre extrême supérieure, la contrainte de cisaillement à l\'axe neutre et la contrainte équivalente de von Mises. Évaluez la contrainte de von Mises à la fibre extrême supérieure.',
+  'edu.ex11DescP': 'Une console de {L} m portant {P} kN à son extrémité, section IPE 300. Déterminez la valeur absolue maximale du moment fléchissant et les contraintes à l\'encastrement : la contrainte normale en fibre extrême supérieure, la contrainte de cisaillement à l\'axe neutre et la contrainte équivalente de von Mises. Évaluez la contrainte de von Mises à la fibre extrême supérieure.',
   'edu.lint.whereCharacteristic': 'valeur caractéristique {k} ({label})',
   'edu.lint.whereDiagram': 'question de diagramme {k}',
   'edu.lint.tOutside': '{where} : t = {t} est hors de [0, 1]',
@@ -15393,6 +15393,8 @@ const fr: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Les porteurs de vent triangulaires doivent être symétriques par rapport à la direction du vent ; les autres plans triangulaires ne sont pas pris en charge car cette partition ne préserve pas le centre de pression projeté.",
   "wind.pressure.carrierPartitionUnresolved": "La partition physique des zones tributaires du vent ne peut pas être déterminée pour ces barres.",
   "wind.other.minimumSignCase": "Vent {dir}, minimum du panneau plein {c} (§4.8)",
+  "edu.builder.memberProperties": "Cet éditeur ne peut pas attribuer les propriétés de la barre.",
+  "edu.builder.hinge": "Cet éditeur ne peut pas appliquer l’articulation indiquée.",
 };
 
 export default fr;

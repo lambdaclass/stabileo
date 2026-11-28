@@ -11,6 +11,8 @@
    * in the file was produced on the student's own machine, and a teacher who
    * assumes otherwise would be trusting it for something it cannot carry.
    */
+  import { onMount } from 'svelte';
+  import { initSolver, isSolverReady } from '../../lib/engine/wasm-solver';
   import { t, tp } from '../../lib/i18n';
   import { scoreOf, type Submission } from './exercise-submission';
   import type { EduExerciseSpec } from './exercise-spec';
@@ -25,7 +27,12 @@
   }
   let { submission, spec, onclose }: Props = $props();
 
-  const remark = $derived(spec ? remarkSubmission(spec, submission) : null);
+  let engineReady = $state(isSolverReady());
+  let engineFailed = $state(false);
+  onMount(() => {
+    if (spec && !engineReady) void initSolver().then(() => { engineReady = true; }, () => { engineFailed = true; });
+  });
+  const remark = $derived(engineReady && spec ? remarkSubmission(spec, submission) : null);
   const rows = $derived<RemarkedAnswer[]>(remark?.answers ?? submission.answers.map((a) => ({ ...a, recorded: a.outcome })));
   const score = $derived(scoreOf({ ...submission, answers: rows }));
   const variantText = $derived(spec && remark?.variant ? describeVariant(spec, remark.variant) : '');
@@ -55,6 +62,9 @@
     <div><span class="k">{t('edu.review.when')}</span> <span class="v">{when}</span></div>
   </div>
 
+  {#if spec && !engineReady}
+    <p role="status">{t(engineFailed ? 'edu.engineNotReady' : 'exam.loading')}</p>
+  {:else}
   <div class="score" class:all-right={score.correct === score.total}>
     {score.correct} / {score.total} {t('edu.review.correct')}
     {#if score.answered < score.total}
@@ -65,6 +75,8 @@
     {/if}
   </div>
 
+  {/if}
+
   {#if remark}
     <p class="note" data-testid="review-remarked">
       {t('edu.review.remarked')}
@@ -74,7 +86,7 @@
     {#if remark.seedMismatch}<p class="note warn">{t('edu.review.seedMismatch')}</p>{/if}
   {:else if spec === null}
     <p class="note">{t('edu.review.unknownExercise')}</p>
-  {:else if spec}
+  {:else if spec && engineReady}
     <p class="note warn" role="alert">{t('edu.review.remarkFailed')}</p>
   {/if}
 

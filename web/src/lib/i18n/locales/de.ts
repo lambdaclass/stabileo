@@ -15393,6 +15393,8 @@ const de: Translations = {
   "wind.pressure.triangularCentroidUnsupported": "Dreieckige Windlastträger müssen zur Windrichtung symmetrisch sein; andere dreieckige Grundrisse werden nicht unterstützt, da diese Aufteilung den Schwerpunkt des projizierten Drucks nicht erhält.",
   "wind.pressure.carrierPartitionUnresolved": "Die physische Lasteinzugsaufteilung des Windes kann für diese Stäbe nicht bestimmt werden.",
   "wind.other.minimumSignCase": "Wind {dir}, Mindestlast für geschlossenes Schild {c} (§4.8)",
+  "edu.builder.memberProperties": "Dieser Editor kann die Stabeigenschaften nicht zuweisen.",
+  "edu.builder.hinge": "Dieser Editor kann das angegebene Gelenk nicht setzen.",
 };
 
 export default de;
