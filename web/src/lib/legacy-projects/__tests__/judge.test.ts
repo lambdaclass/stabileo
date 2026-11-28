@@ -336,13 +336,13 @@ describe('against real corpus files', () => {
           'soft-rotation-not-orphan', 'linear-small-displacement-warning', 'harmonic-modal-or-direct-per-frequency', 'combined-shell-stresses', 'linear-stability-refusals', 'harmonic-omitted-modes', 'linear-pin-coupling',
           'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'independent-applied-force-checks', 'compensated-applied-force-totals',
           ...plateWithdrawals,
-          'reduced-stiffness-rank',
+          'reduced-stiffness-rank', 'incomplete-all-loads-batch',
           ...(includeSSI ? ['ssi-support-reactions'] : []),
         ]));
         if (includeSSI) {
-        if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
+        if (mainFirst) expect(opened.changes.slice(-17).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', 'incomplete-all-loads-batch', ...plateWithdrawals]));
         } else {
-        if (mainFirst) expect(opened.changes.slice(-15).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
+        if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', 'incomplete-all-loads-batch', ...plateWithdrawals]));
         }
         const then = readResults(`v0.4.0/${entry.results}`);
         const stress = Object.keys(then).find((k) => /^base\.quadStresses\[[^\]]+\]\.sigmaXx$/.test(k))!;
@@ -567,11 +567,11 @@ describe('against real corpus files', () => {
 it('preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
   const { createHash } = await import('node:crypto');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
-  const { join } = await import('node:path');
+  const { basename, join } = await import('node:path');
   const folder = mkdtempSync(join(import.meta.dirname, '../../templates/fixtures/test-replay-'));
   const material = { id: 1, name: 'Acero A36', e: 200000, nu: 0.3, rho: 76, fy: 310, alpha: -5e-6 };
   const bytes = Buffer.from(JSON.stringify({ materials: [material] }));
-  const id = folder.split('/').at(-1) + '/unrecorded';
+  const id = basename(folder) + '/unrecorded';
   const blob = createHash('sha1').update('blob ' + bytes.length + '\x00').update(bytes).digest('hex');
   try {
     writeFileSync(join(folder, 'unrecorded.json'), bytes);

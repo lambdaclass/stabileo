@@ -11,10 +11,6 @@
       "combinations"
     ]
   },
-  "quantities": [
-    "linear",
-    "resultSummary"
-  ],
   "title": {
     "en": "Recalculate all loads when a spatial batch omitted a requested case",
     "es": "Recalcular todas las cargas si falta un caso solicitado",
