@@ -243,10 +243,6 @@
     "explanation": "In een model met schalen verloor een belastingsgeval dat naast zijn belastingen een opleggingsverplaatsing oplegde, al zijn plaat- en quadspanningen, en telden de combinaties en omhullenden alleen de schaalspanningen van de andere gevallen op (#1673). Dat geval rapporteert nu zijn schaalspanningen en de combinaties nemen ze mee. Elke combinatie van een model met quads vermeldt nu ook de knoopspanningen van haar quads; geen enkele andere waarde verandert.",
     "title": "Een belastingsgeval met een opgelegde verplaatsing behoudt zijn schaalspanningen"
   },
-  "compatibility-lesson-force-balance": {
-    "explanation": "Maak overgenomen rekenbladen opnieuw. Kleine axiale puntlasten tellen nu mee in de oplegreacties. Als de getoonde krachtensom afwijkt van nul, verschijnt een waarschuwing.",
-    "title": "De compatibiliteitsles controleert het globale krachtenevenwicht"
-  },
   "compensated-applied-force-totals": {
     "explanation": "Samenvattingen van aangebrachte krachten gebruiken nu gecompenseerde Neumaier-sommatie in elke dimensie en elke berekening die onafhankelijk evenwicht rapporteert. Zich opheffende grote knoopkrachten wissen een kleine kracht in een andere knoop niet meer uit en veroorzaken geen vals onevenwicht meer. Reacties en acceptatiegrenzen zijn ongewijzigd. Voer betrokken berekeningen opnieuw uit. Deze melding vereist constructieve stijfheid en ofwel aangebrachte acties (inclusief expliciet eigen gewicht) ofwel een krachtproducerende berekeningsgeschiedenis. Onbekende geschiedenissen blijven gedekt; een onbelast raamwerk met alleen modale analyse krijgt haar niet meer.",
     "title": "Zich opheffende aangebrachte krachten behouden kleine resultanten"
@@ -495,10 +491,6 @@
     "explanation": "Vervangen door validatie op samengestelde tractie. De uiteindelijke regel controleert de samengestelde veerkracht met teken en de uiteindelijke opening. Actieve bevroren contacten moeten druk dragen die consistent is met de penetratie binnen de contacttolerantie; ongeldige toestanden geven contact_state_invalid. Samengestelde oppervlaktetrek wordt geweigerd in plaats van op nul geklemd. Eerdere wijzigingen in de kabelwerkwijze blijven van kracht (#432, #417; PR #1921).",
     "title": "Vervangen: bevroren oppervlaktecontacten valideren de uiteindelijke geometrie"
   },
-  "gallery-column-tie-spacing": {
-    "explanation": "Controleer de aanzichten en beugelafstanden die u uit het openbare kolomvoorbeeld hebt overgenomen. Voor de grens op basis van de diameter van de langswapening gebruikte het voorbeeld de oudere editie.",
-    "title": "Het kolomvoorbeeld gebruikt de beugelafstand volgens de editie van 2025"
-  },
   "gallery-slab-hard-walls": {
     "explanation": "PR #1627 wijzigde de invoer van de demo van de op wanden opgelegde vloer: de verticale verplaatsing en de rotatie om de in het plaatvlak gelegen randnormaal zijn verhinderd. Rotatie om de randraaklijn is vrij, en de referentie bevat nu Reissner–Mindlin-afschuifvervorming. De doorbuiging en de getoonde referentie veranderen daardoor samen. Deze vermelding geldt alleen voor de openbare galerij van de vloer op kolommen met wanden geselecteerd; kolomopleggingen en opgeslagen projecten worden niet beïnvloed door deze correctie van de demo-invoer.",
     "title": "De openbare vloergalerij gebruikt harde eenvoudige opleggingen op wanden"
@@ -524,7 +516,7 @@
     "title": "Invoerconversies voor globale assen"
   },
   "governing-envelope-true-peak": {
-    "explanation": "In vlakke modellen met combinaties en belastingen langs staven werden het maatgevende moment, de dwarskracht of de normaalkracht van een staaf en de omhullende op 21 stations langs de staaf gelezen. Een piek tussen twee stations werd te laag gelezen: 0.23 % onder een driehoeksbelasting en 1.05 % onder een korte gedeeltelijke belasting, en een combinatie die tussen stations piekte, kon de maatgevende titel verliezen aan een combinatie die dat niet deed. Beide nemen nu de ware piek: beide zijden van elke puntlast en de stationaire punten van het diagram tussen belastingdiscontinuïteiten. Maatgevende waarden en omhullendepieken kunnen stijgen; ze dalen nooit.",
+    "explanation": "In vlakke modellen met combinaties en belastingen langs staven werden het maatgevende moment, de dwarskracht of de normaalkracht van een staaf en de omhullende op 21 stations langs de staaf gelezen. Een piek tussen twee stations werd te laag gelezen: 0.23 % onder een driehoeksbelasting en 1.05 % onder een korte gedeeltelijke belasting, en een combinatie die tussen stations piekte, kon de maatgevende titel verliezen aan een combinatie die dat niet deed. Beide nemen nu de ware piek: beide zijden van elke puntlast en de stationaire punten van het diagram tussen belastingdiscontinuïteiten. Het maximum kan stijgen en het minimum met teken kan dalen. De absolute piekwaarde kan stijgen of gelijk blijven.",
     "title": "De maatgevende waarde van een staaf en de 2D-omhullende lezen de ware piek van het diagram, niet het dichtstbijzijnde station"
   },
   "gravity-attached-rafter-gaps": {
@@ -832,7 +824,7 @@
     "title": "Ruimere singulariteitsdrempel; modale berekeningen met massaloze vrijheidsgraden"
   },
   "modal-mechanism-refused": {
-    "explanation": "Eigenvormen met ω² op of onder 1e-10 rad²/s² (bij positieve ω² een periode van meer dan een week, bij nul geen eindige periode en bij negatieve ω² geen reële trillingsperiode) werden zonder een woord overgeslagen, zodat een constructie die een mechanisme is, zoals een staaf met een momentscharnier aan het ene uiteinde en een vrij ander uiteinde, zijn andere eigenvormen teruggaf alsof ze volledig waren: 3 van de 12 gevraagde eigenvormen in #338, met een lage massaparticipatie en zonder diagnose, en een spectrale analyse combineerde die onvolledige set (SA-2026-032). Modale analyse weigert zo'n model nu wanneer het mechanisme massa in een richting verplaatst, en noemt het; een nulmodus die er geen verplaatst (een kolom die vrij om zijn as kan draaien) wordt bij de weggelaten eigenvormen vermeld. Modellen zonder mechanisme geven dezelfde eigenvormen, behalve een stabiele constructie die zacht genoeg is voor een eigenvorm onder 1e-3 Hz, die er vroeger een verloor en hem nu behoudt, en een vrije draaiing neemt niet langer de plaats in van een gevraagde eigenvorm.",
+    "explanation": "Eigenvormen met ω² op of onder 1e-10 rad²/s² (bij positieve ω² een periode van meer dan een week, bij nul geen eindige periode en bij negatieve ω² geen reële trillingsperiode) werden zonder een woord overgeslagen, zodat een constructie die een mechanisme is, zoals een staaf met een momentscharnier aan het ene uiteinde en een vrij ander uiteinde, zijn andere eigenvormen teruggaf alsof ze volledig waren: 3 van de 12 gevraagde eigenvormen in #338, met een lage massaparticipatie en zonder diagnose, en een spectrale analyse combineerde die onvolledige set (SA-2026-032). Modale analyse weigert zo'n model nu wanneer het mechanisme massa in een richting verplaatst, en noemt het; een nulmodus die er geen verplaatst (een kolom die vrij om zijn as kan draaien) wordt bij de weggelaten eigenvormen vermeld. Modellen zonder mechanisme geven dezelfde eigenvormen, behalve bij zeer lage frequenties: de engine liet positieve eigenwaarden met ω² ≤ 1e-10 rad²/s² weg en de app filterde daarnaast eigenfrequenties onder 1e-3 Hz. Die stabiele eigenvormen blijven nu behouden, en een vrije draaiing neemt niet langer de plaats in van een gevraagde eigenvorm.",
     "title": "Modale analyse weigert een mechanisme in plaats van zijn nulmodus weg te laten"
   },
   "modal-physical-mass-range": {
@@ -1284,7 +1276,7 @@
     "title": "Seismische massa behoudt verdiepingen die door schijven zijn gedefinieerd"
   },
   "seismic-member-mass": {
-    "explanation": "Onderverdeling van knopen kon gegenereerde seismische belastingen verschuiven. De statische planner gebruikt de fysieke massa en meldt niet-ondersteunde niveaus. Genereer E-belastingen opnieuw en herhaal berekeningen, combinaties en ontwerptoetsingen (#2208, #2209).",
+    "explanation": "Het onderverdelen van staven door tussenknopen toe te voegen kon gegenereerde seismische belastingen verschuiven. De statische planner gebruikt de fysieke massa en meldt niet-ondersteunde niveaus. Genereer E-belastingen opnieuw en herhaal berekeningen, combinaties en ontwerptoetsingen (#2208, #2209).",
     "title": "Gegenereerde seismische acties volgen de fysieke massa"
   },
   "seismic-modal-generation-unavailable": {

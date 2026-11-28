@@ -56,22 +56,44 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   assert.match(over.stderr, /nl resource size 1321349 exceeds 1321348/);
 });
 
-test.skip('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
-  const { write, run } = routeFixture(t, String.raw`
+test('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
+  const { write, run, baseline } = routeFixture(t, String.raw`
     config.plugins = [{
       name: 'public-locale-fixture',
-      resolveId(id) { if (id.startsWith('virtual:public-i18n/')) return '\0' + id; },
-      load(id) { if (id.startsWith('\0virtual:public-i18n/')) return 'export default {title:' + JSON.stringify(id.slice(-2)) + '}'; }
+      resolveId(id) { if (id === 'virtual:public-i18n' || id.startsWith('virtual:public-i18n/')) return '\0' + id; },
+      load(id) {
+        if (id === '\0virtual:public-i18n') return "const unpackPublicDictionary = m => m.default; export const loaders = { nl: () => import('virtual:public-i18n/nl').then(unpackPublicDictionary), it: () => import('virtual:public-i18n/it').then(unpackPublicDictionary) };";
+        if (id.startsWith('\0virtual:public-i18n/')) return 'export default {title:' + JSON.stringify(id.slice(-2)) + '}';
+      }
     }];`);
   write('src/labels.js', 'export default {}');
   const imports = "globalThis.app = () => import('./App.js');";
   const cases = [
     ["globalThis.nl = () => import('virtual:public-i18n/nl'); globalThis.it = () => import('virtual:public-i18n/it');", true],
-    ["globalThis.loadBoth = () => Promise.all([import('virtual:public-i18n/nl'), import('virtual:public-i18n/it')]);", false],
     ["import nl from 'virtual:public-i18n/nl'; globalThis.nl = nl;", false],
     ["globalThis.pair = () => import('./pair.js');", false],
   ];
   write('src/pair.js', "export {default as it} from 'virtual:public-i18n/it'; export {default as nl} from 'virtual:public-i18n/nl';");
+  write('src/index.js', imports + "globalThis.loadBoth = () => Promise.all([import('virtual:public-i18n/nl'), import('virtual:public-i18n/it')]);");
+  const together = run('--update');
+  assert.equal(together.status, 0, together.stderr);
+  const pair = JSON.parse(readFileSync(baseline, 'utf8')).localized['/en/'];
+  assert.deepEqual(pair.alternatives, {});
+  assert.equal(pair.nl, Buffer.byteLength('"nl"'));
+  assert.equal(pair.it, Buffer.byteLength('"it"'));
+  const registry = "import { loaders } from 'virtual:public-i18n'; ";
+  for (const [dispatch, exclusive] of [
+    ["globalThis.select = locale => loaders[locale]();", true],
+    ["globalThis.select = () => Promise.all([loaders.nl(), loaders.it()]);", false],
+  ]) {
+    write('src/index.js', imports + registry + dispatch);
+    const result = run('--update');
+    assert.equal(result.status, 0, result.stderr);
+    const measured = JSON.parse(readFileSync(baseline, 'utf8')).localized['/en/'];
+    assert.deepEqual(Object.keys(measured.alternatives).sort(), exclusive ? ['it', 'nl'] : []);
+    assert.equal(measured.it, Buffer.byteLength('"it"'));
+    assert.equal(measured.nl, Buffer.byteLength('"nl"'));
+  }
   for (const [entry, exclusive] of cases) {
     write('src/index.js', imports + entry);
     const result = run('--update');

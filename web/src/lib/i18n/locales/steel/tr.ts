@@ -1,3 +1,4 @@
+import { elasticBucklingMoment, inelasticBucklingMoment, tensileForceEquation } from '../../../codes/cirsoc301/trace-equations';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
 
@@ -1348,9 +1349,9 @@ const steelTr: Translations = {
   'c301.demand': '  {what} = {value}; oran = {ratio}',
   'c301.notEvaluated': '  DEĞERLENDİRİLMEDİ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Brüt kesitte akma:',
-  'c301.d.yield': '  Ag = {Ag} mm²; Pn = Fy·Ag = {Fy}·{Ag} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)',
+  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${tensileForceEquation('yield', '/1000')}; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
   'c301.d.ruptureTitle': '§D.2(b) — Etkin net kesitte kırılma:',
-  'c301.d.rupture': '  Ae = {Ae} mm²; Pn = Fu·Ae = {Fu}·{Ae} = {Pn} kN; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)',
+  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${tensileForceEquation('rupture', '/1000')}; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Belirleyici: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (verilen)',
   'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = nominal delik genişliği + 2 mm, J.3.3 / B.4.2.2)',
@@ -1404,8 +1405,8 @@ const steelTr: Translations = {
   'c301.f.plateau': '  Lb ≤ Lp → Mn = Mp = {Mp} kN·m  (F.2.2(a))',
   'c301.f.x1': '  X1 = (π/Sx)·√(E·G·J·A/2) = {X1} MPa (F.2.4c); X2 = {X2} MPa⁻² (F.2.4d; verilen Cw: {cw})',
   'c301.f.lr': '  FL = Fy − Fr = {FL} MPa; Lr = {Lr} mm ({eq}); Mr = FL·Sx = {Mr} kN·m (F.2.7)',
-  'c301.f.ltbInelastic': '  Lp < Lb ≤ Lr → elastik olmayan yanal burulmalı burkulma: Mn = Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)] ≤ Mp = {Mn} kN·m  (F.2.2)',
-  'c301.f.ltbElastic': '  Lb > Lr → elastik yanal burulmalı burkulma: Mn = Mcr ≤ Mp = {Mn} kN·m  ({eq}, F.2.3)',
+  'c301.f.ltbInelastic': `  Lp < Lb ≤ Lr → elastik olmayan yanal burulmalı burkulma: ${inelasticBucklingMoment}  (F.2.2)`,
+  'c301.f.ltbElastic': `  Lb > Lr → elastik yanal burulmalı burkulma: ${elasticBucklingMoment}  ({eq}, F.2.3)`,
   'c301.f.f4Rpc': '  §F.4: simetrik kesit varsayımıyla, Sxt = Sxc = Sx, Myc = Fy·Sxc = {Myc} kN·m; Rpc = {Rpc} (F.4.9b); Rpc·Myc = {RM} kN·m  (F.4.1)',
   'c301.f.f4Lengths': '  rt = {rt} mm ({eq}); Lp = {Lp} mm (F.4.7); Lr = {Lr} mm (F.4.8); Lb = {Lb} mm',
   'c301.f.governsF4': '  §F.4: {name} belirleyici, Mn = {Mn} kN·m',

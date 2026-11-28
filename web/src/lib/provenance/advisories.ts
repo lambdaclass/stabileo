@@ -114,7 +114,7 @@ export const ADVISORIES: readonly Advisory[] = [
       hu: 'A kis elmozdulások ellenőrzése figyelmen kívül hagyta a rúd nyírásból adódó hajlásszögét és a felszabadított végnél fellépő hőmérsékleti görbületet: a 0,1 rad-nál jobban elforduló támaszközre nem érkezett figyelmeztetés.',
       it: 'La verifica dei piccoli spostamenti non rilevava la pendenza di taglio di un’asta e la curvatura termica a un’estremità svincolata: una campata che ruotava oltre 0,1 rad non veniva segnalata.',
       zh: '小位移检查遗漏了杆件的剪切斜率以及杆端释放处的温度曲率：跨度转角超过 0.1 rad 时没有给出警告。',
-      nl: 'De controle op kleine verplaatsingen miste de dwarskrachthelling van een staaf en de thermische kromming bij een vrijgemaakt uiteinde: een overspanning die meer dan 0,1 rad draaide kreeg geen waarschuwing.',
+      nl: 'De controle op kleine verplaatsingen miste de bijdrage van afschuifvervorming aan de helling van de staaf en de thermische kromming bij een vrijgemaakt uiteinde: een overspanning die meer dan 0,1 rad draaide kreeg geen waarschuwing.',
     },
   },
 ];

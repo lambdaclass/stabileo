@@ -10,7 +10,7 @@
 
   let { frames, showsReference }: { frames: Frame[]; showsReference: boolean } = $props();
   const strings = $derived(rs());
-  const historyUpdate = 'H = max(0, H_prev, ψ)';
+  const historyUpdate = 'H = max(0, H_prev, ψ⁺)';
 </script>
 
 <h2>{strings.paperShows}</h2>

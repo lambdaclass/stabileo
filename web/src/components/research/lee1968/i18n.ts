@@ -121,7 +121,7 @@ export const strings = {
   it: {
     sourceLabel: 'de Souza, Vanalli & de Luz (2020), §3.3: modello dalla Figura 9, percorso con vincoli incernierati nella Figura 10',
     title: 'Telaio di Lee (1968)',
-    lead: 'Un telaio a L incernierato tracciato fino al suo primo punto limite con il solutore corotazionale a lunghezza d’arco di produzione di Stabileo.',
+    lead: 'Un telaio a L incernierato tracciato oltre il primo punto limite con il solutore corotazionale a lunghezza d’arco di produzione di Stabileo.',
     model: 'Un esempio', description: 'Due aste di 120 cm unite rigidamente all’angolo, con cerniere ai due estremi esterni, con un carico concentrato verso il basso a 24 cm dall’angolo (§3.3, Figura 9). Venti elementi di telaio di Eulero–Bernoulli; E = 720 kN/cm², A = 6 cm², I = 2 cm⁴. Gli input usano metri, kN e MPa. Materiale elastico, angolo rigido, nessuna deformazione a taglio.',
     method: 'Il vincolo sferico a lunghezza d’arco segue l’equilibrio oltre il picco. Ogni forma mostrata è lo stato finale di un’esecuzione del solutore di produzione che termina a quel passo. Questo ripete del lavoro perché l’API restituisce solo l’ultimo vettore completo di spostamenti. Non si usa alcun nuovo solutore.',
     reference: 'Figura 10, letta a occhio', codeWhy: 'Nessun codice dell’autore usato: il modello è costruito dalle dimensioni del §3.3 e della Figura 9.', paperWhy: 'Il primo picco della curva con vincoli incernierati nella Figura 10, circa 1.83 kN letto a occhio, quindi la differenza è data al percento più vicino.',

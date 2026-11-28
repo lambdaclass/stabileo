@@ -11,7 +11,7 @@
 
   mount(ContextMenu, { target: document.querySelector('#menu') });
   const turns = [];
-  for (const locale of ['en', 'zh', 'it']) {
+  for (const locale of ['en', 'zh', 'it', 'nl']) {
     await ensureLocale(locale);
     await setLocale(locale);
     for (const mode of ['2d', '3d', 'pro', 'edu']) {

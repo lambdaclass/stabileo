@@ -508,7 +508,7 @@
     "title": "Conversioni degli input per assi globali"
   },
   "governing-envelope-true-peak": {
-    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo.",
+    "explanation": "Nei modelli piani con combinazioni e carichi lungo le aste, il momento, il taglio o lo sforzo normale determinante di un’asta e l’inviluppo venivano letti in 21 stazioni lungo di essa. Un picco tra due stazioni veniva letto troppo basso: dello 0,23 % con un carico triangolare e dell’1,05 % con un breve carico parziale, e una combinazione che raggiungeva il picco tra le stazioni poteva perdere il titolo di determinante a favore di una che non lo raggiungeva. Entrambi ora prendono il vero picco: entrambi i lati di ogni carico concentrato e i punti stazionari del diagramma tra le discontinuità del carico. Il modulo del picco può aumentare o restare uguale. Il minimo con segno può diventare più negativo. Il massimo con segno può aumentare.",
     "title": "Il valore determinante di un’asta e l’inviluppo 2D leggono il vero picco del diagramma, non la stazione più vicina"
   },
   "gravity-attached-rafter-gaps": {
@@ -1128,7 +1128,7 @@
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia 22.7.1.1 φ·0.083·λ·√f'c·Acp²/pcp, per EN 1992 ogni volta che porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
+    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia 22.7.1.1 φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm), per EN 1992 ogni volta che porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {
@@ -1324,7 +1324,7 @@
     "title": "Rifiuta la neve concomitante ambigua o non disponibile"
   },
   "snow-companion-basis": {
-    "explanation": "Le combinazioni concomitanti ora scelgono il carico su asta pf separato invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
+    "explanation": "Quando la neve è l’azione di accompagnamento si usa il carico su asta pf separato invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
     "title": "Neve su copertura piana nelle combinazioni concomitanti"
   },
   "snow-crossing-profile": {

@@ -134,12 +134,12 @@ const body: PostBody = {
           "Mátrixos módszer, varázslóként"
         ],
         [
-          "Hajlékonysági módszer",
+          "Erőmódszer",
           courseMethodCounts.flexibility,
           "Erőmódszer, varázslóként"
         ],
         [
-          "Folytatólagos gerendák",
+          "Folytatólagos tartók",
           courseMethodCounts.continuous,
           "Háromnyomatéki egyenlet (Clapeyron); nyomatékosztás (Hardy Cross)"
         ],
@@ -174,7 +174,7 @@ const body: PostBody = {
           "Kinematikai módszer; statikai módszer (visszatartva a #758 javításáig)"
         ],
         [
-          "Szerkezetdinamika",
+          "Szerkezeti dinamika",
           courseMethodCounts.dynamics,
           "Egy szabadságfok; több szabadságfok modális felbontással; megoszló tömeg"
         ]

@@ -161,7 +161,7 @@ const body: PostBody = {
       "k": "ol",
       "items": [
         "Vormt de dunne wand één gesloten cel? Gebruik Bredt met Aₘ binnen de middellijn. Bepaal bij meerdere cellen de afzonderlijke schuifstromen uit evenwicht en gelijke verwringing per lengte-eenheid.",
-        "Is hij open? Saint-Venant, en de dikte komt in de derde macht voor: de dikste wand is maatgevend.",
+        "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning T·t/J is het grootst in de dikste strip.",
         "Is hij cirkelvormig? Cauchy, en die is exact. Als je ook Bredt gebruikt, verwacht dan dat die te laag uitkomt.",
         "Is welving verhinderd? Dan is Saint-Venant alleen niet genoeg."
       ]

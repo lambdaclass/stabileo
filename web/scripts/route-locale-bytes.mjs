@@ -1,3 +1,4 @@
+import ts from 'typescript';
 import { parseAst } from 'rollup/parseAst';
 
 export const measuredLocales = ['it', 'nl'];
@@ -9,6 +10,33 @@ function dictionaryLocale(id) {
 
 function propertyName(property) {
   if (property.type === 'Property' && !property.computed) return property.key.name ?? property.key.value;
+}
+
+function moduleReferences(code, names) {
+  const file = 'chunk.js';
+  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const options = { allowJs: true, noLib: true, noResolve: true };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = path => path === file ? source : undefined;
+  const checker = ts.createProgram([file], options, host).getTypeChecker();
+  const symbols = new Set();
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (names.has(declaration.name.text)) symbols.add(checker.getSymbolAtLocation(declaration.name));
+    }
+  }
+  const positions = new Set();
+  function visit(node) {
+    if (ts.isIdentifier(node) && names.has(node.text)) {
+      const symbol = ts.isShorthandPropertyAssignment(node.parent)
+        ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
+      if (symbol && symbols.has(symbol)) positions.add(node.getStart(source));
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return positions;
 }
 
 export function localeBytes(code, moduleIds) {
@@ -80,10 +108,12 @@ export function localeBytes(code, moduleIds) {
     visit(program, true);
   }
   const attributed = new Set([...resolved.values()].flatMap(names => [...names]));
+  let references;
   function checkUse(node) {
     if (!node?.type) return;
     if (node.type === 'Identifier' && attributed.has(node.name) && !dataReferences.has(node.start)) {
-      attribute(bindings.get(node.name), 'shared', true);
+      references ??= moduleReferences(code, attributed);
+      if (references.has(node.start)) attribute(bindings.get(node.name), 'shared', true);
     }
     if (node.type === 'Property' && !node.computed) return checkUse(node.value);
     if (node.type === 'MemberExpression' && !node.computed) return checkUse(node.object);

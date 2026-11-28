@@ -57,21 +57,46 @@ function checkLocaleGrowth(route, locale, limit, before, after, allowance) {
     if (dictionary > total) throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
     return total - dictionary;
   }
-  const dictionary = after?.alternatives?.[locale]?.localized[locale];
-  if (dictionaryLimit !== undefined && dictionary > dictionaryLimit) {
-    throw new Error(`${route} ${locale} public dictionary size ${dictionary} exceeds ${dictionaryLimit} bytes`);
-  }
   const current = outsideDictionary(after);
   const growth = current - outsideDictionary(before);
+  if (allowance.introduction && before?.alternatives?.[locale] && growth > RESEARCH_ISOLATION_BYTES) {
+    throw new Error(`${route} ${locale} resource growth ${growth} exceeds the existing footprint (research isolation)`);
+  }
   if (growth > limit) throw new Error(`${route} ${locale} resource growth ${growth} exceeds ${limit} bytes`);
   if (allowance.introduction && current > limit) {
     throw new Error(`${route} ${locale} resource size ${current} exceeds ${limit} bytes`);
   }
 }
 
+function publicDictionaryCredit(route, parts, limits) {
+  if (!limits) return 0;
+  if (!parts?.alternatives) throw new Error(`Missing ${route} public dictionary measurements`);
+  for (const [locale, cap] of Object.entries(limits)) {
+    const size = parts.publicPayload?.[locale];
+    if (!Number.isSafeInteger(size) || size < 0) throw new Error(`Invalid ${route} ${locale} public dictionary measurement`);
+    if (size > cap) throw new Error(`${route} ${locale} public dictionary size ${size} exceeds ${cap} bytes`);
+  }
+  let largest = 0, largestWithoutCopy = 0;
+  for (const [locale, chunk] of Object.entries(parts.alternatives)) {
+    const copy = Object.hasOwn(limits, locale) ? chunk.localized?.[locale] : 0;
+    if (![copy, chunk.bytes].every(n => Number.isSafeInteger(n) && n >= 0) || copy > chunk.bytes) {
+      throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
+    }
+    if (copy > limits[locale]) throw new Error(`${route} ${locale} public dictionary size ${copy} exceeds ${limits[locale]} bytes`);
+    largest = Math.max(largest, chunk.bytes);
+    largestWithoutCopy = Math.max(largestWithoutCopy, chunk.bytes - copy);
+  }
+  return largest - largestWithoutCopy;
+}
+
 export function checkResearchIsolation(rows, allowances = {}, beforeLocales, afterLocales) {
   const limit = (route) => RESEARCH_ISOLATION_BYTES + (allowances[route]?.bytes ?? 0);
-  const grown = rows.filter((r) => r.growth > limit(r.route));
+  const grown = rows.filter(r => {
+    const caps = allowances[r.route]?.publicDictionaryLimits;
+    const credit = publicDictionaryCredit(r.route, afterLocales?.[r.route], caps)
+      - publicDictionaryCredit(r.route, beforeLocales?.[r.route], caps);
+    return r.growth - credit > limit(r.route);
+  });
   if (grown.length) {
     throw new Error(grown.map((r) => `${r.route} grew: ${r.before} -> ${r.after} bytes (${limit(r.route)} byte tolerance${allowances[r.route] ? `, with ${allowances[r.route].bytes} allowed for ${allowances[r.route].reason}` : ''}, research isolation: the change touches research code shipped to the browser)`).join('\n'));
   }
@@ -134,8 +159,11 @@ export function reviewPartitionedBaseline(previous, measured, localized, isolati
 
 export function reviewRouteBaseline(previous, measured, localized, isolation = process.env.RESEARCH_ISOLATION, allowances = shippedAllowances()) {
   if (previous.version !== undefined) return reviewPartitionedBaseline(previous, measured, localized, isolation, allowances);
+  if (isolation !== 'false') for (const route of Object.keys(measured)) {
+    publicDictionaryCredit(route, localized?.[route], allowances[route]?.publicDictionaryLimits);
+  }
   const sharedOnly = Object.fromEntries(Object.entries(allowances).map(([route, entry]) => [
-    route, { ...entry, localeLimits: undefined, bytes: entry.bytes - Object.values(entry.localeLimits ?? {}).reduce((sum, n) => sum + n, 0) },
+    route, { ...entry, publicDictionaryLimits: undefined, localeLimits: undefined, bytes: entry.bytes - Object.values(entry.localeLimits ?? {}).reduce((sum, n) => sum + n, 0) },
   ]));
   return reviewRouteGrowth(previous.routes, measured, isolation, sharedOnly);
 }

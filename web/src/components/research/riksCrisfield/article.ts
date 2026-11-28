@@ -570,7 +570,7 @@ export const translations = {
     "done": "Live berekening voltooid.",
     "xLabel": "Verplaatsing van de top v (m)",
     "yLabel": "Belasting P (kN)",
-    "shallowCase": "Weergave van het historische starre raamwerk",
+    "shallowCase": "Weergave van het historische ondiepe raamwerk",
     "vonMisesCase": "Von Mises-geometrie: slank raamwerk",
     "displacementMagnitude": "Grootte van de verplaatsing",
     "viewerDescription": "Verplaatsing van het raamwerk met twee staven langs het booglengtepad",

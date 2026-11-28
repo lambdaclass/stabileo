@@ -163,7 +163,7 @@ const words: Translations = {
   "course.second-order.doc.bk.mode": "Eigenvorm",
   "course.second-order.doc.bk.modeCaption": "Eigenvorm {k}, λ = {lambda} (vorm, niet op schaal).",
   "course.second-order.doc.bk.modes.title": "Knikvormen",
-  "course.second-order.doc.bk.modes.what": "Voor elke λᵢ is een vector φ ≠ 0 waarvoor K(λᵢ)·φ = 0 de vorm waarin de constructie knikt.",
+  "course.second-order.doc.bk.modes.what": "Voor een door knoopverplaatsingen weergegeven knikvorm geldt K(λᵢ)·φ = 0 met φ ≠ 0. Bij een inwendige knikvorm kunnen alle knoopverplaatsingen nul zijn.",
   "course.second-order.doc.bk.keff.title": "Kniklast en kniklengte van elke staaf",
   "course.second-order.doc.bk.keff.why": "K is een dimensieloze factor: K·L is de lengte van de scharnierend opgelegde kolom die onder dezelfde last knikt als de staaf in de constructie. Ze volgt uit de λ₁ van de hele constructie: met λ₁, EI en L vast geldt K ∝ 1/√|N|, dus een licht gedrukte staaf heeft een grote K: hij knikt niet uit zichzelf, de rest sleept hem mee.",
   "course.second-order.doc.bk.euler": "Eulertoetsing (K = {K})",

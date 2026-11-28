@@ -17,8 +17,19 @@ it('known wrong result: #2595 — 0.4.0 separates coincident CIRSOC H.1 actions 
   expect(limitations).toMatch(/EC3 §6\.3\.3[^.]*parziale/);
 });
 
-it.each(Object.keys(exampleStrings))('known wrong result: #2595 — %s describes the example’s 2025 tie spacing', locale => {
-  expect(exampleStrings[locale]['rc-column.about']).toMatch(/16[^.。]*48/);
+it.each([
+  ["en", "Tie spacing is the smallest of 16 bar diameters, 48 tie diameters and the least column dimension."],
+  ["es", "La separación de estribos es la menor entre 16 diámetros de barra, 48 diámetros de estribo y la menor dimensión de la columna."],
+  ["pt", "O espaçamento dos estribos é o menor entre 16 diâmetros de barra, 48 diâmetros de estribo e a menor dimensão do pilar."],
+  ["de", "Der Bügelabstand ist das Kleinste aus 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleinsten Stützenabmessung."],
+  ["fr", "L’espacement des cadres est le plus petit de 16 diamètres de barre, 48 diamètres de cadre et la plus petite dimension du poteau."],
+  ["tr", "Etriye aralığı 16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür."],
+  ["hu", "A kengyeltávolság a 16 betonacél-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb."],
+  ["it", "Il passo delle staffe è il minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro."],
+  ["zh", "箍筋间距取 16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值。"],
+  ["nl", "De beugelafstand is de kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting."],
+] as const)('known wrong result: #2595 — %s describes the example’s 2025 tie spacing', (locale, rule) => {
+  expect(exampleStrings[locale]['rc-column.about']).toContain(rule);
 });
 
 it.each([

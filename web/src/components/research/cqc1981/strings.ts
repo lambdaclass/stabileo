@@ -262,9 +262,9 @@ export const translations: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu'
   },
   nl: {
     srss: 'SRSS', cqc: 'CQC',
-    title: 'Dicht bij elkaar liggende vormen: SRSS en CQC',
+    title: 'Dicht bij elkaar liggende eigenfrequenties: SRSS en CQC',
     metaTitle: 'SRSS en CQC (1981) — Stabileo Research',
-    metaDescription: 'Dicht bij elkaar liggende trillingsvormen van een gebouw vergeleken met een gesloten referentieoplossing.',
+    metaDescription: 'Dicht bij elkaar liggende eigenfrequenties van een gebouw vergeleken met een gesloten referentieoplossing.',
     lead: 'Een kleine 3D-schuifgebouwidealisatie, opgelost met de modale en responsspectrum-engine van de productieversie.',
     citation: '”, illustratie van de methode gebaseerd op',
     model: 'Het voorbeeld', description: 'Vier ingeklemde kolommen van 3 m hoog op een plattegrond van 4 × 3 m. Elk dakknoop draagt 5 t in X. Dakrotaties en Y/Z-verplaatsingen zijn verhinderd; gelijke-X-voorwaarden koppelen elk dwarspaar. Twee axiale dakstaven koppelen de twee overgebleven coördinaten. Dit is onze illustratie van de methode, niet het oorspronkelijke gebouw uit het artikel.',

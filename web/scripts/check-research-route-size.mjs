@@ -9,12 +9,58 @@
  * Every route counts the largest per-language public dictionary chunk, which it loads lazily: a reader loads one.
  */
 import { localeBytes, measureRouteFiles } from './route-locale-bytes.mjs';
+import { parseAst } from 'rollup/parseAst';
 import { build as viteBuild } from 'vite';
 import { pathToFileURL } from 'node:url';
 import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { growthTable, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, reviewRouteBaseline, routeChunkFiles, routeGrowth } from './research-route-budget.mjs';
+
+function dictionaryAlternatives(code) {
+  const module = parseAst(code);
+  const declaration = module.body.find(statement => statement.type === 'ExportNamedDeclaration'
+    && statement.declaration?.declarations?.some(binding => binding.id.name === 'loaders'));
+  const table = declaration?.declaration.declarations.find(binding => binding.id.name === 'loaders')?.init;
+  if (table?.type !== 'ObjectExpression') return new Set();
+  const imports = new Set();
+  for (const field of table.properties) {
+    const locale = field.key?.name ?? field.key?.value;
+    const loader = field.value;
+    const call = loader?.body;
+    const dynamic = call?.callee?.object;
+    if (field.type !== 'Property' || field.computed || loader?.type !== 'ArrowFunctionExpression' || loader.params.length
+      || call?.type !== 'CallExpression' || call.callee.computed || call.callee.property?.name !== 'then' || call.arguments.length !== 1
+      || call.arguments[0].name !== 'unpackPublicDictionary' || dynamic?.type !== 'ImportExpression'
+      || dynamic.source.value !== 'virtual:public-i18n/' + locale) return new Set();
+    imports.add(dynamic.source.value);
+  }
+  const outsideTable = code.slice(0, table.start) + code.slice(table.end);
+  if (outsideTable.includes('virtual:public-i18n/')) return new Set();
+  return imports;
+}
+
+function selectsOnePublicLoader(module) {
+  const bindings = module.body.filter(statement => statement.type === 'ImportDeclaration' && statement.source.value === 'virtual:public-i18n')
+    .flatMap(statement => statement.specifiers.filter(specifier => specifier.type === 'ImportNamespaceSpecifier' || specifier.imported?.name === 'loaders'));
+  if (!bindings.length) return true;
+  if (bindings.length !== 1 || bindings[0].type !== 'ImportSpecifier') return false;
+  const name = bindings[0].local.name;
+  let uses = 0, selections = 0;
+  function visit(node, fn) {
+    if (!node?.type || node.type === 'ImportDeclaration') return;
+    if (node.type === 'Identifier' && node.name === name) uses++;
+    if (['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(node.type)) fn = node;
+    if (node.type === 'MemberExpression' && node.object.name === name && node.computed && node.property.type === 'Identifier'
+      && fn?.params.some(param => param.type === 'Identifier' && param.name === node.property.name)) selections++;
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) child.forEach(item => visit(item, fn));
+      else if (child?.type) visit(child, fn);
+    }
+  }
+  visit(module);
+  return uses === 1 && selections === 1;
+}
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
   const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } = files;
@@ -31,6 +77,9 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const toolsChunks = new Set();
   const blogPostsChunks = new Set();
   const publicLocaleChunks = new Map();
+  const alwaysLoadedPublic = new Set();
+  let singleSelection = true;
+  let alternatives = new Set();
   const chunkLocaleBytes = new Map();
   const localized = {};
   try {
@@ -50,7 +99,13 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
                 output.imports.length || output.dynamicImports.length) {
               throw new Error(`Expected a dedicated lazy public dictionary for ${locales.join(', ')}`);
             }
-            publicLocaleChunks.set(output.fileName, locales[0].split('/').at(-1));
+            const id = locales[0];
+            const importers = this.getModuleInfo(id).dynamicImporters;
+            if (singleSelection && alternatives.has(id.slice(1)) && importers.length === 1 && importers[0] === '\0virtual:public-i18n') {
+              publicLocaleChunks.set(output.fileName, id.split('/').at(-1));
+            } else {
+              alwaysLoadedPublic.add(output.fileName);
+            }
           }
         }
         if (output.type === 'chunk' && Object.keys(output.modules).some((id) => id.includes('/components/research/') || /\/research\/.*\.json$/.test(id))) {
@@ -69,12 +124,15 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         if (id.includes('dedaliano_engine_bg.wasm')) return '\0route-size-wasm';
         if (id.includes('wasm/dedaliano_engine') && id.endsWith('.js')) return '\0route-size-engine';
       }, transform(code, id) {
+        if (id === '\0virtual:public-i18n') alternatives = dictionaryAlternatives(code);
         if (id.endsWith('/lib/engine/wasm-solver.ts')) {
           return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
         }
       }, load(id) {
         if (id === '\0route-size-wasm') return 'export default "data:application/wasm;base64,AGFzbQEAAAA=";';
         if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
+      }, moduleParsed(info) {
+        if (info.importedIds.includes('\0virtual:public-i18n') && !selectsOnePublicLoader(info.ast)) singleSelection = false;
       }, generateBundle }],
       build: { outDir, emptyOutDir: true, manifest: true }, logLevel: 'error',
     });
@@ -111,8 +169,15 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
           if (!relative.includes('..') && existsSync(join(outDir, relative)) && statSync(join(outDir, relative)).isFile()) files.add(relative);
         }
       }
+      for (const file of alwaysLoadedPublic) files.add(file);
       const size = (file) => statSync(join(outDir, file)).size;
-      return measureRouteFiles(files, publicLocaleChunks, size, chunkLocaleBytes);
+      const measured = measureRouteFiles(files, publicLocaleChunks, size, chunkLocaleBytes);
+      for (const file of alwaysLoadedPublic) {
+        for (const [locale, bytes] of Object.entries(chunkLocaleBytes.get(file) ?? {})) {
+          measured.localeSizes.publicPayload[locale] = Math.max(measured.localeSizes.publicPayload[locale], bytes);
+        }
+      }
+      return measured;
     }
     const landing = footprint(false), app = footprint(true);
     const footprints = { '/en/': landing, '/es/': landing, '/pt/': landing,

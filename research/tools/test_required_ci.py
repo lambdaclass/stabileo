@@ -154,7 +154,8 @@ measured = [step for step in route if 'check-research-route-size.mjs' in step.ge
 def check_transition_meter():
     step = next(s for s in route if 'transition' in s.get('name', '').lower())
     assert re.fullmatch(r'[0-9a-f]{40}', step['env']['METER_REV'])
-    assert '.github/scripts/check-initial-locale-budget.sh route-main .' in step['run']
+    assert 'git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh"' in step['run']
+    assert 'bash "$RUNNER_TEMP/transition-meter.sh" route-main .' in step['run']
     script = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
     assert 'git -C "$candidate" archive "$METER_REV" web/scripts' in script
     assert script.count('node "$meter"') == 2
@@ -288,8 +289,9 @@ class ResearchCacheTests(unittest.TestCase):
 
 class TransitionMeterTest(unittest.TestCase):
     def test_candidate_cannot_update_the_baseline(self):
-        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
-        commands = [line for line in step['run'].splitlines() if 'node "$meter"' in line]
+        runner = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
+        commands = [line for line in runner.splitlines() if 'node "$meter"' in line]
+        self.assertEqual(len(commands), 2)
         with tempfile.TemporaryDirectory() as scratch:
             work = pathlib.Path(scratch)
             for path, size in [('route-main/web', '100'), ('web', '1000')]:
@@ -303,13 +305,14 @@ const size = Number(readFileSync('size'));
 if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
 else if (size > Number(readFileSync(baseline))) process.exitCode = 1;
 """)
-            script = 'nix() { shift 3; "$@"; }\n' + '\n'.join(commands)
+            script = '\n'.join(commands)
             for size, status in [('1000', 1), ('100', 0)]:
                 (work / 'web/size').write_text(size)
                 result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
-                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'meter': str(meter)})
+                                        env={**os.environ, 'scratch': scratch, 'base': str(work / 'route-main'),
+                                             'candidate': str(work), 'meter': str(meter)})
                 self.assertEqual(result.returncode, status)
-                self.assertEqual((work / 'route-partition.json').read_text(), '100')
+                self.assertEqual((work / 'main.json').read_text(), '100')
 
 
 if __name__ == '__main__':

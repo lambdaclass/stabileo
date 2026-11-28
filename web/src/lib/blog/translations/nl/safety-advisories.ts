@@ -814,7 +814,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-056",
-          "Beperkte 3D-raamwerk- en schaalmodellen: harmonische resultaten en resultaten van geforceerde tijdsdomeinanalyse veranderen bij gelijkwaardige beschrijvingen; de omvang buiten het behouden model is niet vastgesteld",
+          "3D-raamwerk- en schaalmodellen met kinematische koppelingen: harmonische resultaten en resultaten van geforceerde tijdsdomeinanalyse veranderen bij gelijkwaardige beschrijvingen; de omvang buiten het behouden model is niet vastgesteld",
           "Hoog",
           "Onopgelost — onafhankelijke verificatie vereist"
         ],
@@ -832,7 +832,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-059",
-          "Geavanceerde webanalyses konden kabels zonder waarschuwing drukweerstand geven (P-Delta-herhaling: −4.599884347090908 kN); controleer kabelbelastingen uit geavanceerde analyses, directe analyse en onderwijswizards",
+          "Geavanceerde webanalyses konden kabels zonder waarschuwing drukweerstand geven (P-Delta-herhaling: −4.599884347090908 kN); controleer de berekende normaalkrachten op druk in kabels die alleen trek kunnen opnemen bij geavanceerde analyses, directe analyse en onderwijswizards",
           "Hoog",
           "Verholpen in 0.6.0"
         ],
@@ -856,7 +856,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-063",
-          "Beperkte gefaseerde en niet-lineaire analyses lieten voorgeschreven masterbeweging vallen; kabel en tijdsdomeinanalyse weigeren nu niet-ondersteunde oplegbeweging. Bestaande algemene waarschuwingen voor dynamica blijven los van deze weglating staan",
+          "Gefaseerde en niet-lineaire analyses met kinematische koppelingen lieten voorgeschreven masterbeweging vallen; kabel en tijdsdomeinanalyse weigeren nu niet-ondersteunde oplegbeweging. Bestaande algemene waarschuwingen voor dynamica blijven los van deze weglating staan",
           "Hoog",
           "Verholpen in 0.6.0"
         ],
@@ -1360,7 +1360,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-019",
-          "IPE 300 aan beide uiteinden ingeklemd, gradiënt van 20 °C: eindmoment",
+          "IPE 300 aan beide uiteinden ingeklemd, temperatuurverschil van 20 °C over de doorsnedehoogte: eindmoment",
           "14,04",
           "9,76",
           "kN·m"
@@ -1742,7 +1742,7 @@ const body: PostBody = {
       "items": [
         "SA-2026-001: gegenereerde CIRSOC 101-, 102- en 103-combinaties en -belastingen aan de onveilige kant (in één voorbeeld was de normaalkracht van een kolom 29 % te laag).",
         "SA-2026-002: CIRSOC 201- en ACI 318-betontoetsingen overschatten het draagvermogen (φMn tot 18 % te hoog).",
-        "SA-2026-003: staal-, koudgevormd-staal- en verbindingstoetsingen overschatten het draagvermogen (lijfdwarskracht tot 60 % te hoog).",
+        "SA-2026-003: staal-, koudgevormd-staal- en verbindingstoetsingen overschatten het draagvermogen (de dwarskrachtweerstand van het lijf werd tot 60 % overschat).",
         "SA-2026-004: berekeningen die een deel van het model negeerden (tijdsdomeinanalyse van grondbeweging verloor tot de helft van de aardbevingsbelasting; 3D plastisch bezwijken tot 2,3 keer onveilig)."
       ]
     },

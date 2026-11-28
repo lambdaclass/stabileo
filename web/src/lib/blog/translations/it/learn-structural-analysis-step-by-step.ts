@@ -134,7 +134,7 @@ const body: PostBody = {
           "Metodo matriciale, come procedura guidata"
         ],
         [
-          "Metodo della flessibilità",
+          "Metodo delle forze",
           courseMethodCounts.flexibility,
           "Metodo delle forze, come procedura guidata"
         ],
@@ -174,7 +174,7 @@ const body: PostBody = {
           "Metodo cinematico; metodo statico (entrambi disattivati fino alla correzione di #758)"
         ],
         [
-          "Dinamica strutturale",
+          "Dinamica delle strutture",
           courseMethodCounts.dynamics,
           "Un grado di libertà; più gradi di libertà per decomposizione modale; massa distribuita"
         ]

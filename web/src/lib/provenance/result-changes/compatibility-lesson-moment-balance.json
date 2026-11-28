@@ -20,7 +20,8 @@
     "fr": "La feuille de compatibilité vérifie les moments de réaction",
     "tr": "Uygunluk hesabında mesnet momentleri denetleniyor",
     "hu": "A kompatibilitási munkalap ellenőrzi a támasznyomatékokat",
-    "zh": "协调法工作表检查支座反力矩"
+    "zh": "协调法工作表检查支座反力矩",
+    "nl": "Compatibiliteitsberekeningen toetsen ook oplegmomenten"
   },
   "explanation": {
     "en": "Rebuild copied worksheets. The equilibrium note now checks moments of loads and reactions about the same point and tests free forces and couples against separate scales. Small ramps retain their two intensities in all fixed-end worksheets.",
@@ -31,7 +32,8 @@
     "fr": "Régénérez les feuilles copiées. La vérification prend les moments des charges et des réactions par rapport au même point et utilise des échelles distinctes pour les forces et les couples aux nœuds libres. Toutes les feuilles utilisant les efforts d’encastrement conservent les deux intensités des petites charges linéaires.",
     "tr": "Kopyalanan çalışma sayfalarını yeniden oluşturun. Denge denetimi yüklerin ve tepkilerin momentlerini aynı noktaya göre alır ve serbest düğümlerdeki kuvvetler ve momentler için ayrı ölçekler kullanır. Ankastre uç kuvvetlerini kullanan tüm çalışma sayfalarında küçük doğrusal yayılı yüklerin her iki uç değeri korunur.",
     "hu": "Készítse el újra a másolt munkalapokat. Az egyensúlyi ellenőrzés a terhek és a reakciók nyomatékát ugyanarra a pontra számítja, a szabad csomópontok erőit és nyomatékait pedig külön skálán vizsgálja. A befogási erőket használó munkalapok a kis lineárisan változó terhek mindkét végértékét figyelembe veszik.",
-    "zh": "请重新生成已复制的工作表。平衡检查对荷载和支座反力取同一点的力矩，并分别按力和力矩的尺度检查自由节点的残差。 所有使用固端力的工作表都保留微小线性分布荷载两端的强度。"
+    "zh": "请重新生成已复制的工作表。平衡检查对荷载和支座反力取同一点的力矩，并分别按力和力矩的尺度检查自由节点的残差。 所有使用固端力的工作表都保留微小线性分布荷载两端的强度。",
+    "nl": "Maak overgenomen rekenbladen opnieuw. Het evenwicht omvat de momenten van belastingen en reacties om hetzelfde punt. Vrije krachten en koppels worden elk tegen hun eigen schaal getoetst. Kleine lineair verlopende belastingen behouden hun beide eindintensiteiten in de berekeningen van inklemmingskrachten."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-compatibility-moment-balance.md",

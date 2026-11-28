@@ -223,7 +223,7 @@ const body: PostBody =  {
     {
       "k": "ul",
       "items": [
-        "Globaal evenwicht: ΣR + ΣF_applied = 0 voor reacties en aangelegde krachten in dezelfde assen, ongeacht geometrie, materialen of opleggingen.",
+        "Statisch evenwicht: ΣR + ΣF_applied = 0 voor reacties en aangelegde krachten in dezelfde assen, ongeacht geometrie, materialen of opleggingen. Bij dynamisch evenwicht tellen ook traagheid en demping mee.",
         "Symmetrie van de stijfheidsmatrix: K = Kᵀ per constructie.",
         "Positieve definietheid van de gereduceerde elastische stijfheidsmatrix van een stabiel, voldoende ondersteund lineair model met positieve staafstijfheden.",
         "Invariantie onder starrelichaamstransformaties: bij een gezamenlijke verschuiving of rotatie van de geometrie, belastingen, oplegrichtingen en lokale assen blijven de lokale snedekrachten gelijk."
@@ -235,7 +235,7 @@ const body: PostBody =  {
     },
     {
       "k": "note",
-      "t": "Het doel is een solver waarvan de kritieke numerieke kern formeel is geverifieerd. Op dat punt zou de determinismegrens een wiskundige garantie worden: elk getal dat in een rekenrapport wordt genoemd, zou herleidbaar zijn tot een bewezen juiste berekening."
+      "t": "Het doel is een solver waarvan de kritieke numerieke kern formeel is geverifieerd. Op dat punt zou de determinismegrens een wiskundige garantie worden: de garantie zou gelden voor de bewerkingen en invoer die het bewijs omvat. De selectie van resultaten voor een rapport vergt een eigen controle."
     },
     {
       "k": "h",

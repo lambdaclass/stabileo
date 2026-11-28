@@ -62,7 +62,7 @@ const words: Translations = {
   "course.kinematics.dm.stiff.fullNote": "Staaf aan beide uiteinden ingeklemd. Δ⊥ is de relatieve verplaatsing dwars op de staaf; ψ = Δ⊥/L is de rotatie van haar koorde.",
   "course.kinematics.dm.stiff.fullCaption": "Staven met beide uiteinden stijf.",
   "course.kinematics.dm.stiff.threeNote": "Staaf met uiteinde j scharnierend: haar moment is nul (of het aangebrachte koppel), dus de rotatie van dat uiteinde is niet nodig.",
-  "course.kinematics.dm.stiff.threeWhy": "Het scharnierende uiteinde vrijmaken draagt de helft van zijn moment over aan het andere: 4EI/L − (2EI/L)·½ = 3EI/L. Dat is de aangepaste stijfheid.",
+  "course.kinematics.dm.stiff.threeWhy": "De momentcorrectie bij vrijgave is tegengesteld aan het vrij te geven eindmoment. De helft van die correctie wordt op het vastgehouden andere uiteinde overgedragen: 4EI/L − (2EI/L)·½ = 3EI/L. Dat is de aangepaste stijfheid.",
   "course.kinematics.dm.stiff.threeCaption": "Staven met één scharnierend uiteinde (aangepaste stijfheid).",
   "course.kinematics.dm.stiff.released": "Scharnierend uiteinde",
   "course.kinematics.dm.stiff.releasedAt": "bij {n}",

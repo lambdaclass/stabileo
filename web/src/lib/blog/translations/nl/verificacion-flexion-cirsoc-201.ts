@@ -98,7 +98,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De reductiefactor voor sterkte wordt onderwezen als 0,90 voor buiging en daarna als constante behandeld. Dat is hij niet. Hij komt uit de rek in het trekstaal in de uiterste toestand, en de module zegt dat in stap 9: εt ≥ 5‰ → trekgestuurd → φ = 0,90. Breng meer staal in de doorsnede en εt daalt, en φ daalt mee."
+      "t": "De reductiefactor voor sterkte wordt onderwezen als 0,90 voor buiging en daarna als constante behandeld. Dat is hij niet. Hij komt uit de rek in het trekstaal in de uiterste toestand, en de module zegt dat in stap 9: εt ≥ 5‰ → trekgestuurd → φ = 0,90. Breng meer staal in de doorsnede en εt kan dalen. φ blijft 0,90 zolang de doorsnede trekgestuurd is en begint pas in het overgangsgebied te dalen."
     },
     {
       "k": "table",

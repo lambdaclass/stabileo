@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Per le verifiche delle aste servono dati completi nelle sezioni"
+          "Le verifiche delle aste richiedono sollecitazioni concomitanti complete in ogni sezione. La 0.6.1 poteva accettare dati incompleti. Verifica in modo indipendente o ricalcola con la 0.6.2 o successiva"
         ],
         [
           "80",

@@ -242,7 +242,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Con i gusci ne prende il 17,6%, il 58% in più di quanto preveda il modello a telaio. Il carico in più che il modello a telaio assegna alla parete lunga viene tolto a quella corta, che finisce progettata per meno taglio di quello che porterà davvero."
+      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Per questi carichi e vincoli il modello a gusci prevede il 17,6%, il 58% in più di quanto preveda il modello a telaio. Il carico in più che il modello a telaio assegna alla parete lunga viene tolto a quella corta, che finisce progettata per meno taglio di quello previsto dal modello a gusci."
     },
     {
       "k": "h",

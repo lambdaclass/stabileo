@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -24,9 +24,9 @@ const WEB = resolve(new URL('../../../..', import.meta.url).pathname);
 const SCRIPT = resolve(WEB, 'scripts/typecheck.mjs');
 
 /** Run the gate and return its exit code and combined output. */
-function runGate(env: Record<string, string>): { code: number; out: string } {
+function runGate(env: Record<string, string>, script = SCRIPT): { code: number; out: string } {
   try {
-    const out = execFileSync(process.execPath, [SCRIPT], {
+    const out = execFileSync(process.execPath, [script], {
       cwd: WEB, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, ...env },
     });
@@ -65,8 +65,8 @@ describe('the typecheck gate cannot report a false green', () => {
 });
 
 describe('compiler completion during the baseline check', () => {
-  const baseline = JSON.parse(readFileSync(resolve(WEB, 'scripts/typecheck-baseline.json'), 'utf8'));
-  const { file, code, message } = baseline.entries[0];
+  const entry = { file: 'src/example.ts', code: 'TS2322', message: 'Fixture diagnostic.', count: 1 };
+  const { file, code, message } = entry;
   const diagnostic = JSON.stringify(`${file}(1,1): error ${code}: ${message}\n`);
 
   function runCompiler(termination: string) {
@@ -74,7 +74,13 @@ describe('compiler completion during the baseline check', () => {
     try {
       const compiler = resolve(dir, 'tsc.cjs');
       writeFileSync(compiler, `require('fs').writeSync(1, ${diagnostic});\n${termination}`);
-      return runGate({ STABILEO_TYPECHECK_TSC: compiler });
+      const scripts = resolve(dir, 'scripts');
+      mkdirSync(scripts);
+      const script = resolve(scripts, 'typecheck.mjs');
+      cpSync(SCRIPT, script);
+      cpSync(resolve(WEB, 'scripts/typecheck-projects'), resolve(scripts, 'typecheck-projects'), { recursive: true });
+      writeFileSync(resolve(scripts, 'typecheck-baseline.json'), JSON.stringify({ total: 1, entries: [entry] }));
+      return runGate({ STABILEO_TYPECHECK_TSC: compiler }, script);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

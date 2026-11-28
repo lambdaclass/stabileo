@@ -18,7 +18,7 @@ import { allDictFor } from '../locales/all';
 
 const registry = readRegistry().changes;
 
-it.skip.each([
+it.each([
   ["docs/releases/v0.4.0.nl.md", "Ze combineerde eindkrachten en eindmomenten uit verschillende belastinggevallen en meldde een"],
   ["docs/releases/v0.4.0.nl.md", "buigend moment van 320,59 kN·m op een ligger met een omhullendepiek van 49,16 kN·m"],
   ["docs/releases/v0.4.0.nl.md", "modale resultaten, spectra of tijdsdomeinanalyses steunden. Genereer seismische en windbelastingen uit de getroffen modale stappen opnieuw en herhaal de afhankelijke analyses."],
@@ -36,7 +36,7 @@ it.skip.each([
   expect(readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8')).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   [exampleStrings.nl["rc-column.p.pu"], "Rekenwaarde normaalkracht Pu"],
   [exampleStrings.nl["rc-column.p.mu"], "Rekenwaarde buigend moment Mu"],
   [exampleStrings.it["earthquake-frame.about"], "smorzamento di Rayleigh calibrato sulle prime due frequenze modali"],
@@ -47,6 +47,8 @@ it.skip.each([
   [riser.nl.checkLabels["T16 step 3: V(e2) per element vs reference Figure 16-13 data [N, max abs over 134 elements]"], "maximale absolute afwijking over 134 elementen"],
   [strip.it.strip, "Lamina deformata"],
   [strip.nl.strip, "Vervormde strip"],
+  [strip.it.halfShort, 'Prima metà dell’arco'],
+  [strip.nl.halfShort, 'Eerste helft van de booglengte'],
   [strip.it.half, "carico sulla prima metà della lunghezza d’arco"],
   [strip.it.optimumRow, "massimo, carico sulla prima metà della lunghezza d’arco"],
   [strip.nl.half, "belasting op de eerste helft van de booglengte"],
@@ -58,15 +60,15 @@ it.skip.each([
   [STRINGS.nl.damageLimitation, "Bij negatieve schade wordt de berekende stijfheid groter dan de onbeschadigde stijfheid."],
   [lee.it.lead, "tracciato oltre il primo punto limite"],
   [riks.nl.shallowCase, "het historische ondiepe raamwerk"],
-  [JSON.stringify(CHANGELOG), "piekmomenten en momenten op de kwartpunten van elk zijdelings ongeschoord staafsegment"],
-  [JSON.stringify(CHANGELOG), "calcola la risposta a ciascuna frequenza di eccitazione richiesta"],
-  [JSON.stringify(CHANGELOG), "berekent de respons bij elke gevraagde excitatiefrequentie"],
-  [JSON.stringify(ADVISORIES), "de bijdrage van afschuifvervorming aan de helling van de staaf"],
+  [CHANGELOG.flatMap(entry => entry.i18n.nl.items).join('\n'), "piekmomenten en momenten op de kwartpunten van elk zijdelings ongeschoord staafsegment"],
+  [CHANGELOG.flatMap(entry => entry.i18n.it.items).join('\n'), "calcola la risposta a ciascuna frequenza di eccitazione richiesta"],
+  [CHANGELOG.flatMap(entry => entry.i18n.nl.items).join('\n'), "berekent de respons bij elke gevraagde excitatiefrequentie"],
+  [ADVISORIES.map(advisory => advisory.title.nl).join('\n'), "de bijdrage van afschuifvervorming aan de helling van de staaf"],
 ] as const)('known wrong result: #2613 — published label agrees with its engineering quantity', (label, expected) => {
   expect(label).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["it", "end-to-end-certificates", "i modelli supportati di telai e reticoli"],
   ["it", "bars-or-finite-elements", "Per questi carichi e vincoli il modello a gusci prevede il 17,6%"],
   ["it", "bars-or-finite-elements", "di quello previsto dal modello a gusci"],
@@ -91,10 +93,12 @@ it.skip.each([
   expect(JSON.stringify(page?.i18n[locale])).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["it", "course.influence.doc.mb.fig", "La deformata della struttura liberata. Per la reazione, l’ordinata della linea d’influenza è la proiezione dello spostamento sulla direzione del carico mobile, con segno opposto."],
   ["nl", "course.influence.states.env", "Toets voor interactie in dezelfde doorsnede het gelijktijdige paar N en M uit elke combinatie. Een combinatie kan maatgevend zijn zonder een van beide afzonderlijke extremen te leveren."],
   ["nl", "course.dynamics.sdof.engine.how", "Bij één vrijheidsgraad leveren verschillende coëfficiëntenparen dezelfde demping als ze op dezelfde ξ = a₀/(2ω) + a₁ω/2 zijn gekalibreerd."],
+  ["it", "course.dynamics.mass.cut.why", "lineare lungo l’asse e cubica in flessione"],
+  ["it", "steps.m.so-buckling-phi.help", "non annullano necessariamente il determinante"],
   ["nl", "course.dynamics.sdof.damp.wdLabel", "Gedempte cirkelfrequentie (rad/s)"],
   ["nl", "course.dynamics.mdof.orth.tableCaption", "K_i/M_i = ω_i²"],
   ["nl", "course.dynamics.mdof.mass.guyan.why", "vergelijk de frequenties met die van het volledige consistente massamodel als een eigenvorm door rotaties wordt gedomineerd."],
@@ -114,7 +118,7 @@ it.skip.each([
   ["nl", "course.statics.fm.fund.how", "wordt een onbekende X. De selectievolgorde bepaalt de nummering X₁, X₂, …"],
   ["nl", "course.second-order.doc.bk.modes.what", "Voor een door knoopverplaatsingen weergegeven knikvorm geldt K(λᵢ)·φ = 0 met φ ≠ 0. Bij een inwendige knikvorm kunnen alle knoopverplaatsingen nul zijn."],
   ["it", "steel.rows.prop.weakInertia.why", "Per l’instabilità flessionale confronta KL/r rispetto a entrambi gli assi: governa il rapporto maggiore."],
-  ["it", "steel.e4.gap.torsionalUnbracedLength", "Per questa asta manca una lunghezza torsionale specificata: in sua assenza si usa la maggiore tra le lunghezze flessionali."],
+  ["it", "steel.e4.gap.torsionalUnbracedLength", "Quando manca una lunghezza torsionale specificata, si usa la maggiore tra le lunghezze flessionali."],
   ["it", "steel.workflow.clause.cbState", "nei casi ammessi si può usare Cb = 1. Per sezioni a simmetria singola in doppia curvatura occorre comunque verificare entrambe le ali."],
   ["tr", "c301.d.rupture", "{Fu}·{Ae}/1000 = {Pn}"],
   ["tr", "c301.d.yield", "{Fy}·{Ag}/1000 = {Pn}"],
@@ -139,8 +143,9 @@ it.skip.each([
   expect(allDictFor(locale)[key]).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ["it", "rc-other-codes-torsion-unchecked", "φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm),"],
+  ["it", "governing-envelope-true-peak", "Il massimo con segno può aumentare"],
   ["it", "snow-companion-basis", "Quando la neve è l’azione di accompagnamento si usa il carico su asta pf separato"],
   ["nl", "governing-envelope-true-peak", "Het maximum kan stijgen en het minimum met teken kan dalen. De absolute piekwaarde kan stijgen of gelijk blijven."],
   ["nl", "modal-mechanism-refused", "behalve bij zeer lage frequenties: de engine liet positieve eigenwaarden met ω² ≤ 1e-10 rad²/s² weg en de app filterde daarnaast eigenfrequenties onder 1e-3 Hz. Die stabiele eigenvormen blijven nu behouden"],
@@ -149,7 +154,7 @@ it.skip.each([
   expect(registry.find(change => change.id === id)?.explanation[locale]).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ['nl', 'PRO wordt nog ontwikkeld', true],
   ['it', 'L’ASSISTENTE AI RESTA IN BETA', false],
   ['it', 'PRO È IN BETA', true],
@@ -157,7 +162,7 @@ it.skip.each([
   expect(unfinishedProClaims(text, locale, { aboutPro: true })).toEqual(flagged ? [text] : []);
 });
 
-it.skip.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing', 'compatibility-lesson-moment-balance'])(
+it.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing', 'compatibility-lesson-moment-balance'])(
   'known wrong result: #2613 — new notice %s ships its Dutch recheck inline', id => {
     const file = new URL('../../provenance/result-changes/' + id + '.json', import.meta.url);
     const notice = JSON.parse(readFileSync(file, 'utf8'));
@@ -166,7 +171,7 @@ it.skip.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing'
   },
 );
 
-it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'])(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'])(
   'known wrong result: #2613 — %s converts tensile forces to kN and caps the nominal buckling moment', locale => {
     const dict = allDictFor(locale);
     expect.soft(dict['c301.d.yield']).toMatch(/\{Fy\}·\{Ag\}(?:\/1000|·10⁻³) = \{Pn\} kN/);
@@ -176,7 +181,7 @@ it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl'])(
   },
 );
 
-it.skip.each(['105', '106', '107'])('known wrong result: #2613 — Dutch 0.6.4 retains the linked remediation for SA-2026-%s', number => {
+it.each(['105', '106', '107'])('known wrong result: #2613 — Dutch 0.6.4 retains the linked remediation for SA-2026-%s', number => {
   const row = (version: string) => readFileSync(new URL('../../../../../docs/releases/v' + version + '.nl.md', import.meta.url), 'utf8')
     .split('\n').find(line => line.startsWith('| [SA-2026-' + number + ']'));
   expect(row('0.6.3')).toBeTruthy();

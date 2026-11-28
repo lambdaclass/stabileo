@@ -82,13 +82,13 @@ test('each shipped landing dictionary is capped at its measured translated bytes
   }
 });
 
-test.skip('known wrong result: #2613 — shadowed parameters do not spend the dictionary budget twice', () => {
+test('known wrong result: #2613 — shadowed parameters do not spend the dictionary budget twice', () => {
   const dictionary = 'const nl="tekst"; const table={en:"text",nl}; publish(table);';
   assert.equal(localeBytes(dictionary + 'function f(nl){log(nl)}', ['labels.js']).nl, Buffer.byteLength('"tekst"'));
   assert.equal(localeBytes(dictionary + 'function f(){log(nl)}', ['labels.js']).nl, 0);
 });
 
-test.skip('known wrong result: #2613 — the largest dictionary may grow up to its independent cap', () => {
+test('known wrong result: #2613 — the largest dictionary may grow up to its independent cap', () => {
   const before = footprint(0, 0, false);
   for (const size of [5000, 10545, 10546]) {
     const after = footprint(size, 0);
@@ -99,7 +99,7 @@ test.skip('known wrong result: #2613 — the largest dictionary may grow up to i
   }
 });
 
-test.skip('known wrong result: #2613 — legacy comparisons still enforce absolute caps below a larger dictionary', async () => {
+test('known wrong result: #2613 — legacy comparisons still enforce absolute caps below a larger dictionary', async () => {
   const { reviewRouteBaseline } = await import('./research-route-budget.mjs');
   const totals = { [route]: 15000 };
   for (const size of [10545, 10546]) {
@@ -110,7 +110,7 @@ test.skip('known wrong result: #2613 — legacy comparisons still enforce absolu
   }
 });
 
-test.skip('known wrong result: #2613 — the transition runner and dependency installer come from the meter revision', async () => {
+test('known wrong result: #2613 — the transition runner and dependency installer come from the meter revision', async () => {
   const { readFileSync } = await import('node:fs');
   const read = name => readFileSync(new URL('../../' + name, import.meta.url), 'utf8');
   const workflow = read('.github/workflows/research.yml');

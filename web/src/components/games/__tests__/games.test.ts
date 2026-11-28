@@ -132,7 +132,11 @@ it.each(['nl', 'it'] as const)('known wrong result: #2613 — renders the games 
   setPublicLocale(locale);
   expect(hubStrings[locale].title).toBe(locale === 'nl' ? 'Spellen' : 'Giochi');
   expect(GAMES[0].copy[locale].title).toBe(gameStrings[locale].title);
-  expect(render(GamesPage, { props: { path: '/games' } }).body).toContain(hubStrings[locale].title);
+  const body = render(GamesPage, { props: { path: '/games' } }).body;
+  expect(body).toContain(hubStrings[locale].title);
+  const card = [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .some(([, attributes, contents]) => attributes.includes(`href="/${locale}/games/diagram-game/"`) && contents.includes(gameStrings[locale].title));
+  expect(card).toBe(true);
 });
 
 it('known wrong result: #2595 — the Italian games hub renders its own heading and diagram game card', () => {

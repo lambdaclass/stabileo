@@ -11,7 +11,9 @@ function checkTemplate(reference: string, template: string) {
 }
 
 function checkModelDescription(template: string) {
-  const rendered = fill(template, { rho: String(model.density), m: String(mass) });
+  const rendered = fill(template, { L: String(model.length), A: String(model.area), rho: String(model.density), m: String(mass) });
+  expect(rendered).toMatch(new RegExp(`(?<![\\d.])${model.length} m(?!²)`));
+  expect(rendered).toContain(`A = ${model.area} m²`);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
 }
@@ -117,7 +119,7 @@ describe('Newmark SDOF benchmark', () => {
   });
 });
 
-it.skip('known wrong result: #2613 — detects an interchange of length and area in the Newmark model', () => {
+it('known wrong result: #2613 — detects an interchange of length and area in the Newmark model', () => {
   const swapped = translations.nl.description.replace(/\{(L|A)\}/g, (_, key) => key === 'L' ? '{A}' : '{L}');
   expect(() => checkModelDescription(swapped)).toThrow();
 });

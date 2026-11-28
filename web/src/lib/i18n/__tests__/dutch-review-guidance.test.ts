@@ -135,6 +135,11 @@ it('#2613 — all worked advisory ratios use Dutch decimal commas', () => {
 it('#2613 — Dutch buckling coefficients retain decimal magnitudes in every row', () => {
   const table = (locale: 'en' | 'nl') => findPost('when-results-change')!.i18n[locale]!.blocks
     .filter(b => b.k === 'table').find(b => b.caption?.includes('SA-2026-042'))!;
+  expect(table('nl').rows.map(row => row[0])).toEqual([
+    "Console, druk oplopend van 0 bij de inklemming tot P aan de top",
+    "Console, drukkracht P aan de top en een tegengestelde normaalkracht P op halve overspanning: druk P alleen van halve overspanning tot de top",
+    "Euler's zware kolom, druk het grootst bij de inklemming",
+  ]);
   expect(table('nl').rows.map(row => row.slice(1))).toEqual(table('en').rows.map(row => row.slice(1).map(cell => cell.replaceAll('.', ',').replace(/\s*%/g, ' %'))));
 });
 

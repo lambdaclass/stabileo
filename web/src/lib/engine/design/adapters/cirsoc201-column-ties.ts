@@ -1,9 +1,8 @@
 import { COLUMN_TIE_DIAMETERS, columnTieBarFactor, columnTieSpacing } from '../../../codes/cirsoc201/transverse-spacing';
-
 import type { RegulationEdition } from '../../../codes/regulation';
 import { CIRSOC201_DESIGN_EDITION } from '../../codes/argentina/cirsoc201-basis';
 
-export function cirsoc201ColumnTies(edition: RegulationEdition) {
+export function cirsoc201ColumnTies<Edition extends RegulationEdition>(edition: Edition) {
   return {
     edition,
     barFactor: columnTieBarFactor(edition),

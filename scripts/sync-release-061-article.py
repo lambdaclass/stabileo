@@ -12,12 +12,18 @@ def sentences(paragraph, count):
     return "".join(re.split(r"(?<=。)|(?<=\. )", paragraph)[:count]).rstrip()
 
 
-def rows(section):
-    return [
-        [plain(cell.strip()) for cell in line.split("|")[1:-1]]
-        for line in section.splitlines()
-        if re.match(r"^\| (?:\[SA-|\d+ \|)", line)
-    ]
+def rows(section, *, advisories=True):
+    table = [line.strip() for line in section.splitlines() if line.lstrip().startswith("|")]
+    if len(table) >= 2 and re.fullmatch(r"\|(?:\s*:?-+:?\s*\|)+", table[1]):
+        table = table[2:]
+    result = []
+    for line in table:
+        cells = [plain(cell.strip()) for cell in line[1:-1].split("|")]
+        pattern, width = (r"SA-\d{4}-\d{3}", 3) if advisories else (r"\d+", 2)
+        if not line.endswith("|") or not re.fullmatch(pattern, cells[0]) or len(cells) != width or not all(cells):
+            raise ValueError(f"Malformed release table row: {line}")
+        result.append(cells)
+    return result
 
 
 def sync(root, locale):
@@ -41,7 +47,7 @@ def sync(root, locale):
     body["excerpt"] = sentences(introduction["t"], 2)
     note["t"] = plain(advisories.split("\n\n")[1])
     advisory_table["rows"] = rows(advisories)
-    changes_table["rows"] = rows(changes)
+    changes_table["rows"] = rows(changes, advisories=False)
     other_changes["t"] = sentences(plain(other.split("\n\n")[1]), 3)
     limitations_list["items"] = [
         plain(line[2:]) for line in limitations.splitlines() if line.startswith("- ")

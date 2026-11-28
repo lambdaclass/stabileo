@@ -478,8 +478,14 @@ describe('compatibility-matrix method, inextensible frame members', () => {
 
 it.each(['portal-frame', 'truss'])('known wrong result: #2595 — separate free force and moment residuals on %s', async name => {
   const ctx = await example(name);
-  const report = txtsOf(compat.build!(ctx)).find(text => text.key === 'steps.trusses.compat.residual');
-  expect(report?.params).toEqual({ force: expect.any(String), moment: expect.any(String) });
+  const solved = compatibility.compatSolve(ctx.pm)!;
+  const injected = vi.spyOn(compatibility, 'compatSolve').mockReturnValue({ ...solved, forceResidual: 0.12, momentResidual: 0.34 });
+  try {
+    const report = txtsOf(compat.build!(ctx)).find(text => text.key === 'steps.trusses.compat.residual');
+    expect(report?.params).toEqual({ force: '0.12', moment: '0.34' });
+  } finally {
+    injected.mockRestore();
+  }
 });
 
 describe.each([false, true])('global force balance with inextensible option %s', inextensible => {

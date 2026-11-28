@@ -763,6 +763,7 @@ it.each([
 
 function checkCrossover(note: Block) {
   expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m/);
+  expect(note.k === 'p' && note.t).toMatch(/(?:at least|al menos|pelo menos|mindestens das|au moins|legalább|almeno|en az|ten minste) 4\/3|不少于分析所需钢筋面积的 4\/3/);
   expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*4\/3/);
 }
 
@@ -793,6 +794,6 @@ it('The Dutch three-roller example distinguishes free coordinates from mechanism
   expect(rows).toContainEqual(['3 · Stijfheidsmatrix', 'Onverhinderde vrijheidsgraden', String(3 * 3 - 3)]);
 });
 
-it.skip('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
+it('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
   expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: provide at most 4/3 of the required reinforcement.' })).toThrow();
 });

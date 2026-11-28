@@ -120,13 +120,10 @@ it.each(['nl', 'it'])('#2613 — the refusal oracle detects English fallback in 
 
 it('known wrong result: #2613 — a dropped time and unit invalidate a non-finite time-history refusal', () => {
   const key = 'pro.th.refusal.nonFinite';
-  const dict = allDictFor('nl');
-  const original = dict[key];
-  try {
-    dict[key] = original.replace('{time} s', '');
-    const params = { step: 12, time: 0.024 };
-    expect(() => expectLocalized(key, 'nl', dict[key].replace('{step}', '12'), params)).toThrow();
-  } finally {
-    dict[key] = original;
-  }
+  const params = { step: 12, time: 0.024 };
+  const rendered = teAt({ key, params }, 'nl');
+  expectLocalized(key, 'nl', rendered, params);
+  const withoutTime = rendered.replace('0,024 s', '');
+  expect(withoutTime).not.toBe(rendered);
+  expect(() => expectLocalized(key, 'nl', withoutTime, params)).toThrow();
 });

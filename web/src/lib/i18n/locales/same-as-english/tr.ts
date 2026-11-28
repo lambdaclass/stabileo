@@ -37,8 +37,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'blog.tag.cirsoc',
   'blog.title',
   'c301.d.aeBase',
-  'c301.d.rupture',
-  'c301.d.yield',
   'c301.e.chsQ',
   'c301.e.e4Fcr',
   'c301.e.e4Geometry',

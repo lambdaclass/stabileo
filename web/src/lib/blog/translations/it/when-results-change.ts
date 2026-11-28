@@ -279,7 +279,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "L’instabilità 2D sovrastimava il fattore delle aste la cui compressione cresce lungo di esse",
+          "L’instabilità 2D sovrastimava il fattore per la compressione crescente verso l’estremità libera e lo sottostimava per il peso proprio con compressione maggiore presso l’incastro",
           "Alta"
         ]
       ]

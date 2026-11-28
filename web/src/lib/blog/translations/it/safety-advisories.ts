@@ -1442,7 +1442,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Come capire se ti riguarda: il modello ha pilastri in calcestruzzo verificati con la CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione: 6, 10, 14, 18 o 22 barre dal progettista, oppure facce inserite a mano con un numero diverso di barre su facce opposte.",
-        "Cosa fare: in una versione precedente alla correzione, usa disposizioni simmetriche (4, 8, 12, 16, 20 o 24 barre, oppure facce opposte uguali), oppure verifica il pilastro anche con le barre specchiate: governa la minore delle due capacità.",
+        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. Governa la minore delle due capacità. Una disposizione simmetrica è un’opzione di riprogettazione.",
         "Stato: corretto nella 0.4.0, attivo su stabileo.com dal 25 ottobre 2026. Il motore calcola entrambi i segni e prende il più sfavorevole; le disposizioni simmetriche danno esattamente ciò che davano prima."
       ]
     },

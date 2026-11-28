@@ -316,25 +316,31 @@ test('the app footprint counts diagram game strings loaded separately from the g
 });
 
 test('known wrong result: #2595 — Italian rollout bytes cannot be spent twice', async () => {
-  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
   const route = '/app/basic';
-  const snapshot = copy => ({
-    routes: { [route]: 10000 + copy }, italian: { [route]: copy },
-    publicLocales: { 'es+it': { total: 1000 + copy, italian: copy } },
-  });
-  const check = growth => comparePartitions(snapshot(2000), snapshot(2000 + growth), 'true');
+  const snapshot = copy => measureRouteFiles(['app.js'], new Map([['dict.js', 'it']]),
+    file => file === 'dict.js' ? 1000 : 9000 + copy, new Map([['app.js', { it: copy, nl: 0 }]]));
+  const base = snapshot(2000);
+  const check = growth => {
+    const candidate = snapshot(2000 + growth);
+    reviewRouteGrowth({ [route]: base.bytes }, { [route]: candidate.bytes }, 'true', undefined,
+      { [route]: base.localeSizes }, { [route]: candidate.localeSizes });
+  };
   check(128);
   assert.throws(() => check(129), /research isolation/);
 });
 
 test('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
-  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const { measureRouteFiles } = await import('./route-locale-bytes.mjs');
   const route = '/en/';
-  const snapshot = (spanish, group) => ({
-    routes: { [route]: 90000 }, italian: { [route]: 0 },
-    publicLocales: { en: { total: 90000, italian: 0 }, [group]: { total: spanish, italian: 0 } },
-  });
-  const check = size => comparePartitions(snapshot(10000, 'es'), snapshot(size, 'es+it'), 'true', {});
+  const snapshot = (spanish, file) => measureRouteFiles([], new Map([['en.js', 'en'], [file, 'es']]),
+    name => name === file ? spanish : 90000, new Map());
+  const base = snapshot(10000, 'es.js');
+  const check = size => {
+    const candidate = snapshot(size, 'es-renamed.js');
+    reviewRouteGrowth({ [route]: base.bytes }, { [route]: candidate.bytes }, 'true',
+      { [route]: { bytes: 0, localeLimits: { it: 0, nl: 0 } } }, { [route]: base.localeSizes }, { [route]: candidate.localeSizes });
+  };
   check(10128);
   assert.throws(() => check(10129), /research isolation/);
   assert.throws(() => check(70000), /research isolation/);

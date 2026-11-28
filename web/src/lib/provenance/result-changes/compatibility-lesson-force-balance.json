@@ -19,7 +19,8 @@
     "fr": "La leçon de compatibilité vérifie l’équilibre global des forces",
     "tr": "Uygunluk dersi genel kuvvet dengesini denetler",
     "hu": "A kompatibilitási lecke ellenőrzi az erők globális egyensúlyát",
-    "zh": "协调法课程检查整体力平衡"
+    "zh": "协调法课程检查整体力平衡",
+    "nl": "De compatibiliteitsles controleert het globale krachtenevenwicht"
   },
   "explanation": {
     "en": "Rebuild copied worksheets. Small axial point loads now contribute to reactions. A nonzero displayed force sum triggers a warning.",
@@ -30,7 +31,8 @@
     "fr": "Régénérez les feuilles de calcul copiées. Les petites charges axiales ponctuelles contribuent aux réactions. Une somme des forces affichée non nulle déclenche un avertissement.",
     "tr": "Kopyalanan çalışma sayfalarını yeniden oluşturun. Küçük eksenel tekil yükler mesnet tepkilerine katılır. Gösterilen kuvvet toplamı sıfırdan farklıysa uyarı verilir.",
     "hu": "Készítse el újra a kimásolt munkalapokat. A kis tengelyirányú koncentrált erők beleszámítanak a támaszerőkbe. Ha a kijelzett erőösszeg nem nulla, figyelmeztetés jelenik meg.",
-    "zh": "请重新生成已抄录的计算表。微小轴向集中荷载现已计入支座反力。若显示的力之和不为零，将给出警告。"
+    "zh": "请重新生成已抄录的计算表。微小轴向集中荷载现已计入支座反力。若显示的力之和不为零，将给出警告。",
+    "nl": "Maak overgenomen rekenbladen opnieuw. Kleine axiale puntlasten tellen nu mee in de oplegreacties. Als de getoonde krachtensom afwijkt van nul, verschijnt een waarschuwing."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-column-example-and-compatibility.md",

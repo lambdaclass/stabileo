@@ -40,7 +40,7 @@ const body: StandingPage['i18n']['en'] = {
   "faq": [
     {
       "q": "Wat is het beste gratis alternatief voor SAP2000?",
-      "a": "Dat hangt ervan af waarvoor je SAP2000 gebruikt. Voor browsergebaseerde 2D- en 3D-berekeningen van raamwerken, vakwerken en schalen zonder iets te installeren is Stabileo gratis en open source. Voor gescripte niet-lineaire onderzoeksberekeningen is OpenSees de al lang bestaande open-sourceoptie."
+      "a": "Dat hangt ervan af waarvoor je SAP2000 gebruikt. Voor browsergebaseerde 2D- en 3D-berekeningen van raamwerken en vakwerken is Stabileo gratis en open source. Gebruik PRO 3D om vloeren en wanden met hun volledige schaalnet mee te rekenen. Voor gescripte niet-lineaire onderzoeksberekeningen is OpenSees de al lang bestaande open-sourceoptie."
     },
     {
       "q": "Kan ik Stabileo gebruiken in plaats van een licentie voor SAP2000 of ETABS te betalen?",
