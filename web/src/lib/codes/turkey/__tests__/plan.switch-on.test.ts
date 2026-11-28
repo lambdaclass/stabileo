@@ -118,7 +118,7 @@ describe('TBDY 2018: what the code requires is always applied, and the summary i
     return buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, ct, system, systemY } } });
   }
 
-  it.skip('known wrong result: #2670 a saved coefficient cannot override either prescribed frame period', () => {
+  it('a saved coefficient cannot override either prescribed frame period', () => {
     const p = withCoefficient(0.2, 'A11', 'A14');
     const reference = withCoefficient(undefined, 'A11', 'A14');
     expect(p.outcome).toBe('READY');
@@ -128,14 +128,14 @@ describe('TBDY 2018: what the code requires is always applied, and the summary i
     expect(p.nodal).toEqual(reference.nodal);
   });
 
-  it.skip.each([undefined, NaN, Infinity, -0.01, 0, 0.07000000001])('known wrong result: #2670 refuses wall Ct %s outside Eq. 4.28a', ct => {
+  it.each([undefined, NaN, Infinity, -0.01, 0, 0.07000000001])('refuses wall Ct %s outside Eq. 4.28a', ct => {
     const p = withCoefficient(ct, 'A11', 'A12');
     expect(p.outcome).toBe('BLOCKED');
     expect(p.blockedKeys).toContainEqual({ key: 'loads.tr.seismic.blocked.ct', params: { system: 'A12' } });
     expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
   });
 
-  it.skip.each([0.04, 0.07])('known wrong result: #2670 uses the permitted Ct %s only on the wall axis', ct => {
+  it.each([0.04, 0.07])('uses the permitted Ct %s only on the wall axis', ct => {
     const p = withCoefficient(ct, 'A11', 'A12');
     expect(p.outcome).toBe('READY');
     const axes = (p.seismic as TbdyPlanDetail).tbdy.byAxis;

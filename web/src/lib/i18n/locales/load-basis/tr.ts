@@ -266,7 +266,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "Mağazalar",
   "loads.tr.occ.tr_theatre_cinema": "Tiyatro ve sinemalar",
   "loads.tr.occ.tr_workshop_light": "Hafif ağırlıklı atölyeler",
-  "loads.tr.seismic.blocked.ct": "{system} sisteminde deprem yükleri perdelerle karşılanır: Ct, perde alanlarıyla Denk. 4.28'den bulunur. Ct girin.",
+  "loads.tr.seismic.blocked.ct": "{system} sisteminde deprem yükleri perdelerle karşılanır: Ct, perde alanlarıyla Denk. 4.28'den bulunur. Ct girin. (0 < Ct ≤ 0,07).",
   "loads.tr.seismic.blocked.height": "{system} sistemi için izin verilen BYS ≥ {min}, bina BYS {bys} (Tablo 4.1).",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m, BYS 1'dir: yüksek bina, TBDY Bölüm 13'e göre.",
   "loads.tr.seismic.blocked.limitedFrame": "{system} süneklik düzeyi sınırlı çerçeveler yalnız DTS 3 ve 4'te kullanılır (4.3.4.3); bina DTS {dts}.",

@@ -265,7 +265,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "商店",
   "loads.tr.occ.tr_theatre_cinema": "剧院和电影院",
   "loads.tr.occ.tr_workshop_light": "轻型作业车间",
-  "loads.tr.seismic.blocked.ct": "体系 {system} 由墙承担地震作用。应根据墙的面积按式 4.28 计算 Ct，请输入 Ct。",
+  "loads.tr.seismic.blocked.ct": "体系 {system} 由墙承担地震作用。应根据墙的面积按式 4.28 计算 Ct，请输入 Ct。 (0 < Ct ≤ 0.07).",
   "loads.tr.seismic.blocked.height": "体系 {system} 要求 BYS ≥ {min}，而该建筑为 BYS {bys}（表 4.1）。",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m 对应 BYS 1，为高层建筑，适用 TBDY 第 13 章。",
   "loads.tr.seismic.blocked.limitedFrame": "有限延性框架 {system} 仅适用于 DTS 3 和 4（4.3.4.3）。该建筑为 DTS {dts}。",

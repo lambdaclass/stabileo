@@ -9,7 +9,7 @@ import { occupancyUse } from './ts498-loads';
 import { TBDY } from './refs';
 import {
   IMPORTANCE, MASS_PARTICIPATION, SNOW_IN_MASS, baseShear, designClass, designSpectrum, dtsGroup, empiricalPeriod,
-  empiricalPeriodAllowed, equivalentMethodAllowed, findSystem, heightClass, ra, sae, storeyForces, systemRefusal,
+  empiricalPeriodAllowed, equivalentMethodAllowed, findSystem, heightClass, periodCoefficient, ra, sae, storeyForces, systemRefusal,
   type Dts, type Spectrum, type SystemRow,
 } from './tbdy-spectrum';
 
@@ -100,7 +100,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
 
   sink.refs.push(TBDY('4.7.3.4', 'Denk. 4.27'));
   const periodOf = (s: SystemRow): { t: number; tpa: number; capped: boolean; ct: number } | null => {
-    const ct = ti.ct ?? s.ct;
+    const ct = periodCoefficient(s, ti.ct);
     if (ct === null) { block('loads.tr.seismic.blocked.ct', { system: s.key }); return null; }
     const tpa = empiricalPeriod(ct, hn);
     if (ti.tp! > 0) return { t: Math.min(ti.tp!, 1.4 * tpa), tpa, capped: ti.tp! > 1.4 * tpa, ct };

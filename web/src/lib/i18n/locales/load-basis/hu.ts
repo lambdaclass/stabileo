@@ -269,7 +269,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "Üzletek",
   "loads.tr.occ.tr_theatre_cinema": "Színházak és mozik",
   "loads.tr.occ.tr_workshop_light": "Könnyűipari műhelyek",
-  "loads.tr.seismic.blocked.ct": "A(z) {system} rendszer a földrengési terheket falakkal veszi fel: a Ct a 4.28. egyenletből adódik a falak területével. Adja meg a Ct-t.",
+  "loads.tr.seismic.blocked.ct": "A(z) {system} rendszer a földrengési terheket falakkal veszi fel: a Ct a 4.28. egyenletből adódik a falak területével. Adja meg a Ct-t. (0 < Ct ≤ 0,07).",
   "loads.tr.seismic.blocked.height": "A(z) {system} rendszer BYS ≥ {min} értéket enged meg, az épület pedig BYS {bys} (Tablo 4.1).",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m esetén BYS 1: magas épület, amelyet a TBDY a Bölüm 13-ban tárgyal.",
   "loads.tr.seismic.blocked.limitedFrame": "A korlátozott duktilitású {system} keretek csak DTS 3 és 4 esetén alkalmazhatók (4.3.4.3); az épület DTS {dts}.",

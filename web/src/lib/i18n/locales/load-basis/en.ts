@@ -265,7 +265,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "Stores",
   "loads.tr.occ.tr_theatre_cinema": "Theatres and cinemas",
   "loads.tr.occ.tr_workshop_light": "Light workshops",
-  "loads.tr.seismic.blocked.ct": "System {system} carries its seismic loads in walls: Ct comes from eq. 4.28 with the walls' area. Give Ct.",
+  "loads.tr.seismic.blocked.ct": "System {system} carries its seismic loads in walls: Ct comes from eq. 4.28 with the walls' area. Give Ct. (0 < Ct ≤ 0.07).",
   "loads.tr.seismic.blocked.height": "System {system} allows BYS ≥ {min} and the building is BYS {bys} (Tablo 4.1).",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m is BYS 1: a tall building, which TBDY treats in Bölüm 13.",
   "loads.tr.seismic.blocked.limitedFrame": "Limited ductility frames {system} are used only in DTS 3 and 4 (4.3.4.3); the building is DTS {dts}.",

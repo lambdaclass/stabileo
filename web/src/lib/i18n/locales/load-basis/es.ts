@@ -265,7 +265,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "Comercios",
   "loads.tr.occ.tr_theatre_cinema": "Teatros y cines",
   "loads.tr.occ.tr_workshop_light": "Talleres livianos",
-  "loads.tr.seismic.blocked.ct": "El sistema {system} lleva sus cargas sísmicas en tabiques: Ct sale de la ec. 4.28 con el área de los tabiques. Ingresá Ct.",
+  "loads.tr.seismic.blocked.ct": "El sistema {system} lleva sus cargas sísmicas en tabiques: Ct sale de la ec. 4.28 con el área de los tabiques. Ingresá Ct. (0 < Ct ≤ 0,07).",
   "loads.tr.seismic.blocked.height": "El sistema {system} admite BYS ≥ {min} y el edificio es BYS {bys} (Tablo 4.1).",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m es BYS 1: un edificio alto, que TBDY trata en la Bölüm 13.",
   "loads.tr.seismic.blocked.limitedFrame": "Los pórticos de ductilidad limitada {system} se usan solo en DTS 3 y 4 (4.3.4.3); el edificio es DTS {dts}.",

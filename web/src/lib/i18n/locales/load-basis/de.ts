@@ -267,7 +267,7 @@ const messages: Translations = {
   "loads.tr.occ.tr_store": "Geschäfte",
   "loads.tr.occ.tr_theatre_cinema": "Theater und Kinos",
   "loads.tr.occ.tr_workshop_light": "Leichte Werkstätten",
-  "loads.tr.seismic.blocked.ct": "System {system} trägt die Erdbebenlasten über Wände: Ct folgt aus Gl. 4.28 mit der Wandfläche. Geben Sie Ct ein.",
+  "loads.tr.seismic.blocked.ct": "System {system} trägt die Erdbebenlasten über Wände: Ct folgt aus Gl. 4.28 mit der Wandfläche. Geben Sie Ct ein. (0 < Ct ≤ 0,07).",
   "loads.tr.seismic.blocked.height": "System {system} erlaubt BYS ≥ {min}, das Gebäude ist BYS {bys} (Tablo 4.1).",
   "loads.tr.seismic.blocked.highRise": "HN = {hn} m ergibt BYS 1: ein Hochhaus, das TBDY in Bölüm 13 behandelt.",
   "loads.tr.seismic.blocked.limitedFrame": "Rahmen begrenzter Duktilität {system} nur in DTS 3 und 4 (4.3.4.3); das Gebäude ist DTS {dts}.",
