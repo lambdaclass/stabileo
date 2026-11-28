@@ -13,6 +13,7 @@ export function numbers(text: string, locale: string): string[] {
     const power = normalized.match(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/);
     if (!power) return String(Number(normalized));
     const exponent = [...power[0]].map(c => c === '⁻' ? '-' : c === '⁺' ? '+' : superscripts.indexOf(c)).join('');
-    return String(Number(normalized.slice(0, power.index)) ** Number(exponent));
+    const base = Number(normalized.slice(0, power.index));
+    return String((base < 0 ? -1 : 1) * Math.abs(base) ** Number(exponent));
   });
 }

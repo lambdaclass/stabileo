@@ -58,6 +58,8 @@ export function compare(steps: Step[], maxSteps: number = data.input.maxSteps) {
 
 export function frameFor(run: Run, step: number, input: ArchInput = data.input): Frame {
   if (!run.converged || run.steps.length !== step) throw new Error(`Incomplete path at step ${step}`);
+  const endpoint = run.steps.at(-1);
+  if (!endpoint?.converged || endpoint.step !== step || !Number.isFinite(endpoint.loadFactor) || endpoint.loadFactor !== run.finalLoadFactor) throw new Error('Invalid endpoint load');
   const nodes = Object.values(input.solver.nodes);
   if (nodes.some(n => !run.results.displacements.some(d => d.nodeId === n.id && Number.isFinite(d.ux) && Number.isFinite(d.uz)))) throw new Error('Missing or non-finite displacement');
   return { step, loadFactor: run.finalLoadFactor, displacements: run.results.displacements };
@@ -94,7 +96,8 @@ export function crownOf(frame: Frame, crownNode: number = data.crownNode): Crown
 }
 
 export function limitPoint(steps: Step[], frames: [Frame, Frame, Frame], crownNode: number = data.crownNode): LimitPoint {
-  const { offset, loadFactor, peakStep } = peakBracket(steps);
+  const { offset, loadFactor, peakStep, prefixes } = peakBracket(steps);
+  if (frames.some((f, i) => f.step !== prefixes[i] || f.loadFactor !== steps[f.step - 1].loadFactor)) throw new Error('Crown frame differs from the peak path');
   const [a, b, c] = frames.map(f => crownOf(f, crownNode));
   const at = (q: keyof Crown) => b[q] + offset * (c[q] - a[q]) / 2 + offset * offset * (c[q] - 2 * b[q] + a[q]) / 2;
   return { loadFactor, peakStep, offset, crown: { uOverR: at('uOverR'), vOverR: at('vOverR'), rotation: at('rotation') } };

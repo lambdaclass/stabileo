@@ -107,7 +107,8 @@ def valid_checks(checks, published=False):
         return isinstance(value, str) and bool(value.strip())
 
     def matches_observation(c, expected):
-        return expected <= c["tolerance"] and math.isclose(c["observed"], expected, rel_tol=1e-9)
+        within = expected < c["tolerance"] and c["observed"] < c["tolerance"] if c["metric"] in PUBLISHED_METRICS["strictRelative"] else expected <= c["tolerance"]
+        return within and math.isclose(c["observed"], expected, rel_tol=1e-9)
 
     def paper_row(c):
         if not text(c.get("name")) or not text(c.get("source")) or not isinstance(c.get("unit", ""), str):
@@ -132,7 +133,7 @@ def valid_checks(checks, published=False):
                     distances.append(max(0, lo - value, value - hi))
                 elif metric == "absolute difference in Y, largest" and c.get("id") == "fig7" and c.get("orientation_unit") == "rad" and len(sample) == 3:
                     distances.append(abs(sample[2] - sample[1]))
-                elif c.get("id") != "fig7" and (metric in PUBLISHED_METRICS["paired"] or metric == "absolute difference") and len(sample) == 2:
+                elif c.get("id") != "fig7" and (metric in PUBLISHED_METRICS["paired"] or metric in ("absolute", "absolute difference")) and len(sample) == 2:
                     distances.append(abs(sample[1] - sample[0]))
                 else:
                     return False
@@ -143,7 +144,7 @@ def valid_checks(checks, published=False):
             return False
         if metric in PUBLISHED_METRICS["absolute"]:
             expected = abs(computed - reference)
-        elif metric in PUBLISHED_METRICS["relative"] and reference != 0:
+        elif (metric in PUBLISHED_METRICS["relative"] or metric in PUBLISHED_METRICS["strictRelative"]) and reference != 0:
             expected = abs(computed - reference) / abs(reference)
         else:
             return False

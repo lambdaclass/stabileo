@@ -39,6 +39,7 @@ export function frameFrom(result: { converged: boolean; steps: unknown[]; finalL
   if (!result.converged || result.steps.length !== step) throw new SolveFailure('incomplete');
   const displacement = result.results.displacements;
   if (result.steps.some(s => !s || typeof s !== 'object' || !('loadFactor' in s) || !Number.isFinite(s.loadFactor))) throw new SolveFailure('invalid');
+  if (displacement.length !== Object.keys(input.solver.nodes).length) throw new SolveFailure('invalid');
   const endpoint = result.steps.at(-1) as { loadFactor: number } | undefined;
   if (endpoint?.loadFactor !== result.finalLoadFactor || !Number.isFinite(result.finalLoadFactor) || Object.values(input.solver.nodes).some(n => {
     const d = displacement.find(d => d.nodeId === n.id);
@@ -52,12 +53,15 @@ export function point(frame: Frame, loadNode: number = data.loadNode): [number, 
 }
 export function viewer(frame?: Frame, input: LeeInput = data.input) {
   const nodes = Object.values(input.solver.nodes);
+  const geometry = { xy: nodes.flatMap(n => [n.x, n.z]), cells: Object.values(input.solver.elements).flatMap(e => [e.nodeI - 1, e.nodeJ - 1]) };
+  if (!frame) return { ...geometry, displayMode: 'geometry' as const, displacement: null, values: null, range: { min: 0, max: 0 } };
+  const byNode = new Map(frame.displacement.map(d => [d.nodeId, d]));
   const displacement = nodes.flatMap(n => {
-    const d = frame?.displacement.find(d => d.nodeId === n.id);
-    return [d?.ux ?? 0, d?.uz ?? 0];
+    const d = byNode.get(n.id)!;
+    return [d.ux, d.uz];
   });
   const values = nodes.map((_, i) => Math.hypot(displacement[2*i], displacement[2*i+1]));
-  return { xy: nodes.flatMap(n => [n.x, n.z]), cells: Object.values(input.solver.elements).flatMap(e => [e.nodeI-1,e.nodeJ-1]), displacement, values, range: { min: 0, max: Math.max(1e-9,...values) } };
+  return { ...geometry, displayMode: 'field' as const, displacement, values, range: { min: 0, max: Math.max(1e-9, ...values) } };
 }
 export function firstPeak(frames: Frame[]) {
   const index = frames.findIndex((f,i) => i > 0 && i < frames.length-1 && f.load > frames[i-1].load && f.load > frames[i+1].load);

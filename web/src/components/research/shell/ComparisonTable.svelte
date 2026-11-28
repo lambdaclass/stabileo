@@ -3,7 +3,7 @@
    * The paper's numbers next to Stabileo's and their difference, one row per check of the
    * experiment's published_comparison.json. Rows are the evidence CI checked, never retyped.
    */
-  import { comparisonDifference, comparisonShape, comparisonPasses, metricKind, type PublishedRow } from './context';
+  import { comparisonDifference, comparisonShape, comparisonPasses, withinComparisonLimit, metricKind, type PublishedRow } from './context';
   import { comparisonStrings } from './comparison-strings';
   import { num } from './format';
   import Sci from './Sci.svelte';
@@ -44,7 +44,7 @@
             <td>{#if Number.isFinite(r.computed)}{@render value(r.computed!, r.unit ?? '')}{:else}{s.unavailable}{/if}</td>
           {/if}
           <td>{#if Number.isFinite(difference)}{@render gap(difference, r)}{:else}{s.unavailable}{/if}</td>
-          <td><span class={passed ? 'ok' : 'bad'} aria-label={passed ? s.within : Number.isFinite(difference) && difference > r.tolerance ? s.outside : s.unavailable}>{passed ? '✓' : '✗'}</span> {@render gap(r.tolerance, r)}</td>
+          <td><span class={passed ? 'ok' : 'bad'} aria-label={passed ? s.within : Number.isFinite(difference) && !withinComparisonLimit(r, difference) ? s.outside : s.unavailable}>{passed ? '✓' : '✗'}</span> {@render gap(r.tolerance, r)}</td>
         </tr>
       {/each}
     </tbody>

@@ -11,8 +11,7 @@
   "relative": [
     "relative",
     "relative error",
-    "relative difference",
-    "relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)"
+    "relative difference"
   ],
   "paired": [
     "absolute difference in Y, largest",
@@ -21,5 +20,8 @@
   "errorBar": [
     "absolute distance outside the error bar",
     "absolute distance outside the error bar, largest"
+  ],
+  "strictRelative": [
+    "relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)"
   ]
 }

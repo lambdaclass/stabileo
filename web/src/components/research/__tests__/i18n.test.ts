@@ -115,6 +115,6 @@ it('preserves signs and signed superscript exponents across locales', () => {
   expect(numbers('10⁻⁹', 'en')).not.toEqual(numbers('10⁹', 'es'));
 });
 
-it.skip('known wrong result: #2505 — preserves the leading sign on an even negative superscript power', () => {
+it('preserves the leading sign on an even negative superscript power', () => {
   expect(numbers('−10⁻² +10⁻²', 'en')).toEqual(['-0.01', '0.01']);
 });

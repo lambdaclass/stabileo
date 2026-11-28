@@ -63,14 +63,14 @@ it('rejects scalar fields for curve metrics and unrecognized scalar metrics', ()
   expect(table({ metric: 'absolute difference', reference: 1, computed: 1, samples: [[0, 0]] })).not.toContain('✓');
 });
 
-it.skip('known wrong result: #2505 — requires the samples behind a published curve maximum', () => {
+it('requires the samples behind a published curve maximum', () => {
   for (const metric of ['absolute difference in Y, largest', 'absolute distance outside the error bar, largest']) {
     expect(table({ metric, points: 2 })).toContain('aria-label="Unavailable"');
     expect(table({ metric, points: 2 })).not.toContain('✓');
   }
 });
 
-it.skip('known wrong result: #2505 — evaluates both absolute aliases from the supplied sample pairs', () => {
+it('evaluates both absolute aliases from the supplied sample pairs', () => {
   for (const metric of ['absolute', 'absolute difference']) {
     const fields = { metric, points: 2, samples: [[3, 4], [2, 2]], observed: 1, tolerance: 1 };
     expect(table(fields)).toContain('✓');
@@ -78,7 +78,7 @@ it.skip('known wrong result: #2505 — evaluates both absolute aliases from the 
   }
 });
 
-it.skip('known wrong result: #2505 — enforces the strict shell accuracy limit on the measured error', () => {
+it('enforces the strict shell accuracy limit on the measured error', () => {
   const metric = 'relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)';
   for (const computed of [101, 102, 103]) {
     const html = table({ metric, reference: 100, computed, observed: (computed - 100) / 100, tolerance: 0.02 });

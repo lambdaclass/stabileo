@@ -51,7 +51,7 @@ describe('Lee frame', () => {
     replay.frames.forEach((f, i) => expect(f.step).toBe(i + 1));
     expect(replay.frames.at(-1)!.load).toBeLessThan(peak.load * .5);
     expect(viewer(peak).displacement).toHaveLength(42);
-    expect(viewer(peak).values[12]).toBeCloseTo(Math.hypot(...[0, 1].map(k => viewer(peak).displacement[24 + k])), 15);
+    expect(viewer(peak).values![12]).toBeCloseTo(Math.hypot(...[0, 1].map(k => viewer(peak).displacement![24 + k])), 15);
   });
 
   it('pins the mesh and step study shown on the page', () => {
@@ -143,7 +143,7 @@ it('ties both extrapolations to the common-scale native peak study', () => {
   }
 });
 
-it.skip('known wrong result: #2505 — renders the undeformed geometry until a displacement field arrives', () => {
+it('renders the undeformed geometry until a displacement field arrives', () => {
   for (const split of [1, 2, 4] as const) {
     const input = refinedInput(split);
     expect(viewer(undefined, input)).toMatchObject({ values: null, displacement: null, displayMode: 'geometry' });
@@ -151,7 +151,7 @@ it.skip('known wrong result: #2505 — renders the undeformed geometry until a d
   }
 });
 
-it.skip('known wrong result: #2505 — requires exactly one Lee displacement per mesh node', () => {
+it('requires exactly one Lee displacement per mesh node', () => {
   for (const split of [1, 2, 4] as const) {
     const input = refinedInput(split);
     const nodes = Object.values(input.solver.nodes).map(n => ({ nodeId: n.id, ux: 0, uz: -0.01 }));
