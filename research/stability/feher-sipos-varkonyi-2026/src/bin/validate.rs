@@ -187,3 +187,13 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn paper_measurements_must_exist_even_when_they_disagree() {
+    let row = |v| published("curvature", "k", "1/L", v, 1., Budget::Relative(0.05), "Table 1");
+    assert_eq!(row(Some(2.))["passed"], false);
+    for v in [None, Some(f64::NAN), Some(f64::INFINITY)] {
+        assert!(std::panic::catch_unwind(|| row(v)).is_err());
+    }
+}

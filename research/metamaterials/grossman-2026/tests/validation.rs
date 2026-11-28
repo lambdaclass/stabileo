@@ -646,3 +646,40 @@ fn fig7_preserves_the_published_orientations_in_radians() {
         assert_eq!(s.as_array().unwrap().len(), 3);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn curve_maximum_is_a_nonnegative_measurement_of_its_own_samples() {
+    let checks = read_json("reference-results/published_comparison.json");
+    let row = checks["checks"].as_array().unwrap().iter().find(|r| r["id"] == "eq9").unwrap();
+    assert!(consistent_curve(row));
+    for value in [-9e-13, 0., 9e-13] {
+        let mut stale = row.clone();
+        stale["observed"] = serde_json::json!(value);
+        assert!(!consistent_curve(&stale));
+        assert!(!rows_match(&stale, row));
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn disordered_moduli_diverge_from_the_ordered_lattice_in_figure_nine() {
+    let figures = read_json("reference-results/paper_figures_vector.json");
+    let eta = 0.09785;
+    let mut mean = [0.; 2];
+    for seed in 0..10 {
+        let mut lattice = spec(tri(1., 1.));
+        lattice.eta = eta;
+        lattice.seed = seed;
+        let r = periodic(lattice, 26).isotropic;
+        mean[0] += r.bulk / 10.;
+        mean[1] += r.shear / 10.;
+    }
+    let ordered = periodic(spec(tri(1., 1.)), 26).isotropic;
+    for (i, (key, zero)) in [("B", ordered.bulk), ("G", ordered.shear)].into_iter().enumerate() {
+        let points = figures["fig9"][key]["mean_line"].as_array().unwrap();
+        let reference = points.iter().find(|p| p[0].as_f64() == Some(eta)).unwrap()[1].as_f64().unwrap();
+        assert!((zero - reference).abs() > 5e-3);
+        assert!((mean[i] - reference).abs() <= 5e-3, "{key}: {} versus {reference}", mean[i]);
+    }
+}

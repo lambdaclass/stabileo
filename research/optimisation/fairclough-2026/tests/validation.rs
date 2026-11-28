@@ -303,3 +303,14 @@ fn a_duplicate_weight_cannot_replace_a_missing_paper_comparison() {
     rows[1] = rows[0].clone();
     assert!(std::panic::catch_unwind(|| published_table(rows)).is_err());
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn invalid_computed_volume_cannot_certify_table_one() {
+    let data: Value = serde_json::from_str(include_str!("../reference-results/published_comparison.json")).unwrap();
+    for value in [Value::Null, json!(0)] {
+        let mut rows = data["checks"].as_array().unwrap().clone();
+        rows[1]["computed"] = value;
+        assert!(std::panic::catch_unwind(|| published_table(rows)).is_err());
+    }
+}

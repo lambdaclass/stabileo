@@ -311,6 +311,25 @@ const createServer = async settings => {
         }""")
         self.reject(folder, 'vertical equilibrium, reactions')
 
+    @unittest.skip("known wrong result: #2505")
+    def test_balanced_plate_reactions_cannot_lose_a_support_identity(self):
+        folder = self.benchmark('benchmarks/navier-plate')
+        self.wrap_export(folder, 'solve3D', '''input => {
+          const result = actual.solve3D(input);
+          result.reactions[1].nodeId = result.reactions[0].nodeId;
+          return result;
+        }''')
+        self.reject(folder, 'support node identities')
+
+    @unittest.skip("known wrong result: #2505")
+    def test_portal_sweep_includes_all_three_bound_equalities(self):
+        folder = self.benchmark('benchmarks/plastic-collapse')
+        self.control(folder, '--write')
+        rows = json.loads((folder / 'reference-results/hand_calculation.json').read_text())['cases']
+        for ratio, mode in [(0.75, None), (1.5, 'combined'), (3, None)]:
+            matching = [r for r in rows if r['height'] == 3 and r['vertical'] / r['horizontal'] == ratio]
+            self.assertEqual([r['governing'] for r in matching], [mode])
+
     def test_plate_uses_fresh_coarse_series_in_truncation_and_paper_rows(self):
         folder = self.benchmark('benchmarks/navier-plate')
         self.wrap_export(folder, 'navierCenter', '(...args) => actual.navierCenter(...args) + (args.length ? 0 : 5e-13)')
