@@ -62,10 +62,14 @@ class Backend {
     return { ...rest, ...this.counts(a) };
   }
 
+  expired(x: Row, now: number) {
+    return now > Date.parse(x.deadline_at as string) + 30_000;
+  }
+
   studentAttempt(x: Row) {
     const a = this.assignments.get(x.assignment_id as string)!;
     const now = Date.now();
-    const closed = !!x.submitted_at || now > Date.parse(x.deadline_at as string) + 30_000;
+    const closed = !!x.submitted_at || this.expired(x, now);
     const reveal = a.reveal === 'on_submit' && closed;
     const envelope = a.exercise as { stabileoExercise: number; exercise: typeof SPEC };
     const exercise = reveal ? envelope : { ...envelope, questionsOnly: true, exercise: {
@@ -140,6 +144,7 @@ class Backend {
       const x = this.attempts.get(m[1]!);
       if (!x || x.account_id !== me.id) return json(404, { error: 'not_found', message: 'nope' });
       if (x.submitted_at) return json(409, { error: 'attempt_submitted', message: 'submitted' });
+      if (this.expired(x, Date.now())) return json(409, { error: 'attempt_closed' });
       if (body.revision !== x.revision) return json(409, { error: 'stale_revision' });
       x.revision = Number(x.revision) + 1;
       if (body.answers) x.answers = body.answers;
@@ -458,7 +463,7 @@ test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual 
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — expired writes preserve the acknowledged revision', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — expired writes preserve the acknowledged revision', async ({ browser }) => {
   const { backend } = sketchAssignment();
   const saved = { items: [{ key: 'r:0:Rx', answer: '12' }] };
   backend.attempts.set('closed', { id: 'closed', assignment_id: 'asg', account_id: STUDENT.id, revision: 2,
@@ -477,5 +482,45 @@ test.skip('@smoke known wrong result: #1927 — expired writes preserve the ackn
     expect(result).toEqual([409, 'attempt_closed']);
     expect(backend.attempts.get('closed')).toMatchObject({ revision: 2, answers: saved, submitted_at: null });
   }
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — verifying a flat axial sketch records the displayed verdict', async ({ browser }) => {
+  const context = await browser.newContext();
+  const spec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
+  const page = await person(context, new Backend(), TEACHER, [spec]);
+  await page.goto('/app/education?e2e=1');
+  await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
+  await page.getByTestId('edu-practice').click();
+  await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  await page.getByTestId('edu-step-diagrams').click();
+  await page.locator('.sketch-block + button, .verify-btn').filter({ hasText: /sketch|drawing/i }).last().click();
+  await expect(page.locator('.sketch-verdict')).toContainText('✓');
+  await page.getByTestId('edu-step-handin').click();
+  await page.locator('.handin-name input').fill('Flat sketch');
+  await page.getByTestId('edu-handin-code').click();
+  const encoded = await page.locator('.handin-code').inputValue();
+  const data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')).submission;
+  expect(data.answers.find((answer: { key: string }) => answer.key.startsWith('sk:'))).toMatchObject({
+    outcome: 'correct', sketch: { points: expect.any(Array) },
+  });
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — recapturing a fixed support clears alternatives for the former pin', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, []);
+  await page.goto('/app/education?e2e=1');
+  await page.locator('.edu-author-btn').click();
+  await page.locator('.src-tab', { hasText: /Example/i }).click();
+  const load = page.locator('.btn-primary', { hasText: /^\s*Load\s*$/ });
+  await load.click();
+  await page.getByTestId('author-params').locator('summary').click();
+  await page.getByTestId('param-support-0-rollerX').check();
+  await expect(page.getByTestId('param-support-0-pinned')).toBeChecked();
+  await page.locator('.author select').filter({ has: page.locator('option[value="cantilever-point"]') }).selectOption('cantilever-point');
+  await load.click();
+  await expect(page.getByTestId('param-support-0-fixed')).toBeChecked();
+  await expect(page.getByTestId('param-support-0-rollerX')).not.toBeChecked();
   await context.close();
 });
