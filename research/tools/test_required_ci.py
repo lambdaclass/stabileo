@@ -255,6 +255,19 @@ class EvidenceExportTests(unittest.TestCase):
                                              env={**os.environ, 'RUNNER_TEMP': tmp, 'PATH': tmp + ':' + os.environ['PATH']})
                         self.assertEqual(run.returncode == 0, missing is None)
 
+    @unittest.skip("known wrong result: #2505")
+    def test_omitted_export_probe_observes_an_intervening_stale_restore(self):
+        from unittest.mock import patch
+        command = next(step for step in research['jobs']['engine-benchmarks']['steps']
+                       if step.get('name', '').startswith('CQC 1981 production modal'))
+        amended = command['run'].replace('          ', '').splitlines()
+        exporter = next(i for i, line in enumerate(amended) if 'CQC_VALIDATION_OUT=' in line)
+        amended.insert(exporter + 1, 'cp "$RUNNER_TEMP/cqc-committed.json" research/benchmarks/cqc-1981/VALIDATION.json')
+        probe = type(self)('test_missing_export_cannot_certify_committed_results')
+        with patch.dict(command, run='\n'.join(amended)):
+            verdict = probe.run()
+        self.assertTrue(verdict.failures, 'a stale restore went undetected by the omitted-export probe')
+
     def test_missing_export_cannot_certify_committed_results(self):
         cases = [
             ('engine-benchmarks', 'research/benchmarks/cqc-1981/VALIDATION.json', 'CQC_VALIDATION_OUT='),
