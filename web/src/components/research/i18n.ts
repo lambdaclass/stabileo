@@ -1,5 +1,5 @@
 import { springTranslations } from './grossman2026/translations';
-import { shauerLocales } from './shauer2025/locales';
+import { historyUpdate, shauerLocales } from './shauer2025/locales';
 import { galleryStrings } from './gallery-i18n';
 import { publicI18n } from '../../lib/i18n/store.svelte';
 
@@ -796,7 +796,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "at fixed",
     drivingEnergy: "Driving energy",
     positiveStrains: "over the positive principal strains, with σ",
-    hybridModel: "the undamaged principal stresses. This reference-code hybrid split degrades the whole elastic stress. In mixed strain states a positive principal strain can pair with negative stress, giving negative driving energy and potentially negative damage. History mode clamps the driving energy to its nonnegative previous maximum; it does not impose nodal damage bounds.",
+    hybridModel: `the undamaged principal stresses. This reference-code hybrid split degrades the whole elastic stress. In mixed strain states a positive principal strain can pair with negative stress, giving negative driving energy and potentially negative damage. History mode updates the maximum as ${historyUpdate}. It imposes no bounds on nodal damage.`,
     alternatingSolution: "Alternating solution",
     solvePerStep: "per load step: solve",
     currentDamage: "with the current d, then d with the new",
@@ -1265,7 +1265,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "con valor fijo de",
     drivingEnergy: "Energía impulsora",
     positiveStrains: "sobre las deformaciones principales positivas, con σ",
-    hybridModel: "las tensiones principales sin daño. Esta formulación híbrida del código degrada toda la tensión elástica. En estados mixtos, una deformación principal positiva puede corresponder a una tensión negativa, dando energía impulsora negativa y posible daño negativo. El modo histórico limita esa energía a su máximo previo no negativo; no impone cotas al daño nodal.",
+    hybridModel: `las tensiones principales sin daño. Esta formulación híbrida del código degrada toda la tensión elástica. En estados mixtos, una deformación principal positiva puede corresponder a una tensión negativa, dando energía impulsora negativa y posible daño negativo. El modo histórico actualiza el máximo según ${historyUpdate}. No impone cotas al daño nodal.`,
     alternatingSolution: "Solución alternada",
     solvePerStep: "por paso de carga: resolver",
     currentDamage: "con el d actual, luego d con el nuevo",
@@ -1734,7 +1734,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "com valor fixo de",
     drivingEnergy: "Energia motriz",
     positiveStrains: "sobre as deformações principais positivas, com σ",
-    hybridModel: "as tensões principais sem dano. Esta formulação híbrida do código degrada toda a tensão elástica. Em estados mistos, uma deformação principal positiva pode corresponder a uma tensão negativa, dando energia motriz negativa e possível dano negativo. O modo histórico limita essa energia ao máximo anterior não negativo; não impõe limites ao dano nodal.",
+    hybridModel: `as tensões principais sem dano. Esta formulação híbrida do código degrada toda a tensão elástica. Em estados mistos, uma deformação principal positiva pode corresponder a uma tensão negativa, dando energia motriz negativa e possível dano negativo. O modo histórico atualiza o máximo segundo ${historyUpdate}. Não impõe limites ao dano nodal.`,
     alternatingSolution: "Solução alternada",
     solvePerStep: "por passo de carga: resolver",
     currentDamage: "com o d atual, depois d com o novo",
@@ -2203,7 +2203,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "dato",
     drivingEnergy: "Energia motrice",
     positiveStrains: "sulle deformazioni principali positive, con σ",
-    hybridModel: "le tensioni principali non danneggiate. Questa divisione ibrida del codice di riferimento degrada l’intera tensione elastica. In stati di deformazione misti una deformazione principale positiva può accoppiarsi a una tensione negativa, dando energia motrice negativa e potenzialmente danno negativo. La modalità storia aggiorna il massimo come Hₙ = max(Hₙ₋₁, ψₙ), con H₀ = 0; non impone limiti al danno nodale.",
+    hybridModel: `le tensioni principali non danneggiate. Questa divisione ibrida del codice di riferimento degrada l’intera tensione elastica. In stati di deformazione misti una deformazione principale positiva può accoppiarsi a una tensione negativa, dando energia motrice negativa e potenzialmente danno negativo. La modalità storia aggiorna il massimo secondo ${historyUpdate}. Non impone limiti al danno nodale.`,
     alternatingSolution: "Soluzione alternata",
     solvePerStep: "per passo di carico: risolvi",
     currentDamage: "con il d corrente, poi d con il nuovo",
@@ -2672,7 +2672,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "在固定",
     drivingEnergy: "驱动能",
     positiveStrains: "对正主应变求和，其中 σ",
-    hybridModel: "为未受损的主应力。这种参考代码的混合分解会使整个弹性应力退化。在混合应变状态下，正的主应变可能对应负的应力，从而得到负的驱动能，并可能产生负的损伤。历史模式把驱动能限制为其先前最大值（非负）；它不对节点损伤施加界限。",
+    hybridModel: `为未受损的主应力。这种参考代码的混合分解会使整个弹性应力退化。在混合应变状态下，正的主应变可能对应负的应力，从而得到负的驱动能，并可能产生负的损伤。历史模式按 ${historyUpdate} 更新最大值，不对节点损伤施加界限。`,
     alternatingSolution: "交替求解",
     solvePerStep: "每个荷载步：求解",
     currentDamage: "（用当前的 d），再求解 d（用新的",
@@ -3141,7 +3141,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh', ResearchStrings> 
     atFixed: "rögzített",
     drivingEnergy: "Hajtóenergia",
     positiveStrains: "a pozitív fő alakváltozásokra összegezve, ahol σ",
-    hybridModel: "a károsodatlan főfeszültségek. A referenciakód hibrid felbontása a teljes rugalmas feszültséget degradálja. Vegyes alakváltozási állapotokban egy pozitív fő alakváltozáshoz negatív feszültség is tartozhat, ami negatív hajtóenergiát és akár negatív károsodást is eredményezhet. A történetmód a hajtóenergiát a korábbi, nemnegatív maximumára korlátozza; a csomóponti károsodásra nem ír elő korlátokat.",
+    hybridModel: `a károsodatlan főfeszültségek. A referenciakód hibrid felbontása a teljes rugalmas feszültséget degradálja. Vegyes alakváltozási állapotokban egy pozitív fő alakváltozáshoz negatív feszültség is tartozhat, ami negatív hajtóenergiát és akár negatív károsodást is eredményezhet. A történetmód a maximumot a következő szabály szerint frissíti: ${historyUpdate}. A csomóponti károsodásra nem ír elő korlátokat.`,
     alternatingSolution: "Váltakozó megoldás",
     solvePerStep: "teherlépésenként előbb",
     currentDamage: "számítása az aktuális d-vel, majd d számítása az új",

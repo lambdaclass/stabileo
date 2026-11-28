@@ -13,3 +13,7 @@ The shared fixed-end action calculation recognized a small ramp as uniform and i
 ## Support couples under axial load
 
 In the planar compatibility lesson, apply a 10,000 kN axial force along a cantilever and opposing nodal couples of +10 and −9.999995 kN·m. The axial force acts along the line through the support, so moment equilibrium requires a support couple of −0.000005 kN·m. The old worksheet could show zero in the reaction table and omit the couple from the sketch even when it confirmed equilibrium. It compared the moment with a display threshold derived from the axial load. Reaction calculations, tables, sketches and comparisons now scale each quantity in its own units for either axial-deformation option. Regenerate any copied worksheets that combine large forces and small couples.
+
+## Printed steel verification steps
+
+Regenerate a CIRSOC 301 verification report to update its printed equations. The steps now convert products of stress in MPa and area in mm² to kN. The lateral-torsional buckling steps identify the nominal bending resistance as the lesser of the calculated buckling resistance and the plastic moment. The same three-member portal gives identical numerical verification data before and after these changes.
