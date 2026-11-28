@@ -76,3 +76,25 @@ it('publishes a page without German copy without /de/, and one with it under /de
   expect(researchLocales('/research/unknown-paper')).toEqual(['en']);
   for (const locale of ALL) expect(supportsResearchRoute('/tools', locale)).toBe(true);
 });
+
+it.skip('known wrong result: #2505 — published descriptions identify the statistic, load and model scope', () => {
+  const terms = {
+    en: ['median', 'checks', 'normalized', 'straight cantilever'],
+    es: ['medianas', 'comprobaciones', 'normalizado', 'viga recta'],
+    pt: ['medianas', 'verificações', 'normalizado', 'viga reta'],
+    de: ['medianen', 'prüfungen', 'normierte', 'kragträger'],
+    fr: ['médianes', 'vérification', 'normalisé', 'console droite'],
+    tr: ['medyan', 'kontrolü', 'normalize', 'ankastre kiriş'],
+    hu: ['mediánja', 'ellenőrzése', 'normált', 'egyenes konzol'],
+    zh: ['中位数', '检验', '归一化', '直悬臂梁'],
+  };
+  for (const locale of Object.keys(terms) as (keyof typeof terms)[]) {
+    const [median, heading, normalized, cantilever] = terms[locale];
+    expect(shape[locale].tableIntro.toLowerCase()).toContain(median);
+    expect(shape[locale].why.items[0].title.toLowerCase()).toContain(heading);
+    expect(fairclough[locale].unitWeight.toLowerCase()).toContain(normalized);
+    expect(macneal[locale].validationDescription.toLowerCase()).toContain(cantilever);
+    expect(lee[locale].description).toContain('{n}');
+  }
+  expect(shape.de.half).toContain('erste Hälfte der Bogenlänge');
+});
