@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { wideBeamShear } from '../demands';
+import type { AnalysisResults3D } from '../../engine/types-3d';
+import { wallDemands, wideBeamShear } from '../demands';
 
 describe('a slab on posts in one-way shear', () => {
   it('averages the shear across a cut by the width each element covers, not by how many there are', () => {
@@ -51,5 +52,30 @@ describe('a beam over a wall', () => {
     const { beamDemands } = await import('../demands');
     const along = { ...input([1, 2]), shells: { nodes, quads: new Map([quad(1, [4, 7, 2, 1]), quad(2, [7, 5, 3, 2])]) } };
     expect(beamDemands(along as never).map((d) => d.length)).toEqual([8]);
+  });
+});
+
+describe('wall sheet cut at the base', () => {
+  it.skip.each([4, 2, 3])('known wrong result: #2670 integrates a three-metre base with a %s m head', (head) => {
+    const points = [[0, 0], [3, 0], [head, 3], [0, 3]];
+    const nodes = new Map(points.map(([x, z], i) => [i + 1, { id: i + 1, x: x!, y: 0, z: z! }]));
+    for (const cells of [[[1, 2, 3, 4]], [[1, 2, 3], [3, 4, 1]]]) {
+      const shells = cells.map((ns, i) => ({ id: i + 20, nodes: ns, thickness: 0.2 }));
+      const triangles = cells.length === 2;
+      const map = new Map(shells.map(s => [s.id, s]));
+      const ids = shells.map(s => s.id);
+      const stresses = shells.map(s => ({ elementId: s.id, sigmaXx: -1000, sigmaYy: -1000, tauXy: 0, mx: 0, my: 0, mxy: 0 }));
+      const result = { [triangles ? 'plateStresses' : 'quadStresses']: stresses } as unknown as AnalysisResults3D;
+      const [wall] = wallDemands({
+        nodes, elements: new Map(), sections: new Map(), supportNodes: new Set([1, 2]),
+        shells: { nodes, [triangles ? 'plates' : 'quads']: map }, sets: [{ name: 'U', result }],
+        groups: [{ id: 1, name: 'W', kind: 'wall', elements: [], plates: triangles ? ids : [], quads: triangles ? [] : ids }],
+      });
+      expect(wall?.combos[0]?.pu).toBeCloseTo(600, 9);
+      expect(wall?.combos[0]?.mu).toBeCloseTo(0, 9);
+      expect(wall?.combos[0]?.global?.my).toBeCloseTo(-900, 9);
+      expect(wall?.length).toBe(3);
+      expect(wall?.baseElements).toBe(1);
+    }
   });
 });
