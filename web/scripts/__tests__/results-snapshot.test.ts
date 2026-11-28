@@ -93,6 +93,30 @@ describe('the gate', () => {
   const breaking = { file: 'changelog.d/a.md', text: '### BREAKING (results)\n#### A (2026-10-28)\n' };
   const moved = [{ file: 'web/results-snapshots/c.json', base: snap({ v: 1 }), head: snap({ v: 1.01 }) }];
 
+  it.skip.each([false, true])('known wrong result: #2670 snapshot removal needs explicit authorization (whole file %s)', (wholeFile) => {
+    const path = 'base.reactions[n7].fz';
+    const other = 'base.reactions[n8].fz';
+    const example = { file: 'web/results-snapshots/c.json', base: snap({ [path]: 1 }), head: wholeFile ? null : snap({}) };
+    const entry = { id: 'reactions', when: {}, quantities: ['reactions'] };
+    const check = (removedPaths?: string[]) => decide({
+      snapshots: [example], fragments: [breaking], baseRegistry: registry, caseFeatures,
+      headRegistry: { ...registry, unnumbered: [{ ...entry, removedPaths }] },
+    }).ok;
+    expect(check()).toBe(false);
+    expect(check([other])).toBe(false);
+    expect(check([path])).toBe(true);
+  });
+
+  it.skip('known wrong result: #2670 example equivalence preserves a missing reaction even when its value can change', () => {
+    const first = 'base.reactions[n7].fz';
+    const second = 'base.reactions[n8].fz';
+    const diff = compareValues({ [first]: 1, [second]: 2 }, {});
+    const entry = { id: 'reactions', when: {}, quantities: ['reactions'] };
+    const features = ['analysis:linear'];
+    expect(unexplainedDiff(diff, { entries: [entry], features }).removed).toEqual([first, second]);
+    expect(unexplainedDiff(diff, { entries: [{ ...entry, removedPaths: [second] }], features }).removed).toEqual([first]);
+  });
+
   it.each([
     ['pro-3d-portal-frame', 1.006424741],
     ['pro-3d-tower', 1.000275385],
