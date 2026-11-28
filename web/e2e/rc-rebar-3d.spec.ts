@@ -4,7 +4,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
   test.use({ appLocale: 'es' });
 
-  test.skip('known wrong result: #2670 @smoke solo hides a split contour and restores its canvas on exit', async ({ pro: page }) => {
+  test('@smoke solo hides a split contour and restores its canvas on exit', async ({ pro: page }) => {
     await loadModel(page, 'rc-qa-diagnostic-shells');
     await solveModel(page);
     await page.getByTestId('pr-stage-model').click();

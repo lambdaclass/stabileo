@@ -4384,7 +4384,8 @@
     axisLabelSprites = _addAxisLabels(scene);
   }
   /** The view split in two (PRO, not on a phone): this view on the left, the other half beside it. */
-  const splitOn = $derived(viewState.split && uiStore.analysisMode === 'pro' && !uiStore.isMobile);
+  const splitOn = $derived(viewState.split && uiStore.analysisMode === 'pro' && !uiStore.isMobile
+    && (!__PUBLIC_FEATURES__.proRcSheets || !sceneHost.solo));
   let splitView: { render: () => void } | undefined = $state();
 </script>
 
