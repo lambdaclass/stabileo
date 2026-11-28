@@ -179,9 +179,18 @@ describe('known wrong result: #2595 — small member actions retain their physic
     const member = [...input.elements.values()][0];
     input.loads = [{ type: 'distributed', data: { elementId: member.id, qI: 0, qJ: -5e-10 } }];
     const ctx = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] } };
-    const method = [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
+    const method = registeredMethod(id);
     if (method) expect(method.applies(ctx)).toEqual({ ok: true });
     const blocks = method ? method.build!(ctx).steps : memberFixedEndBlocks(input);
     expect(JSON.stringify(blocks)).toContain('steps.fem.triangularUp');
   });
+});
+
+function registeredMethod(id: string) {
+  return [...frameMethods, ...displacementMethods, ...continuousMethods, ...trussMethods].find(m => m.id === id);
+}
+
+it.skip('known wrong result: #2595 — only DSM may bypass the registered teaching methods', () => {
+  expect(() => registeredMethod('missing-method')).toThrow();
+  expect(registeredMethod('DSM')).toBeUndefined();
 });

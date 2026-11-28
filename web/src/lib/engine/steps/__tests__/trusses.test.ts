@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
+import { num } from '../format';
 import * as compatibility from '../truss-compatibility-solve';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
@@ -572,4 +573,31 @@ it.each([false, true])('known wrong result: #2595 — eccentric actions and a ze
   const moment = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
   expect(moment?.kind === 'calc' && moment.result).toBe('0');
   expect(blocks.some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk')).toBe(true);
+});
+
+describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %s', inextensible => {
+  it.skip.each([
+    [10000, 10, -9.999995, true],
+    [0, 10, -9.999995, true],
+    [10000, 10, -10, false],
+    [10000, 0, 0.99e-9, false],
+    [10000, 0, 1.01e-9, true],
+  ] as const)('known wrong result: #2595 — axial %s and opposing couples %s and %s', (axial, fixed, free, visible) => {
+    const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, 0, 0, fixed);
+    modelStore.addNodalLoad(tip, axial, 0, free);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    expect(compat.applies(ctx)).toEqual({ ok: true });
+    const blocks = compat.build!(ctx).steps.flatMap(step => step.blocks);
+    const fig = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
+    if (fig?.kind !== 'fig') throw new Error('Missing support diagram');
+    const couples = fig.sketch.couples?.filter(c => c.color === 'reaction') ?? [];
+    expect(couples).toHaveLength(visible ? 1 : 0);
+    if (visible) expect(couples[0].m).toBeCloseTo(-(fixed + free), 12);
+    const table = blocks.find(b => b.kind === 'table' && b.caption?.key === 'steps.trusses.reactionsCaption');
+    if (table?.kind !== 'table') throw new Error('Missing reaction table');
+    expect(table.rows[0].at(-1)).toEqual({ tex: num(visible ? -(fixed + free) : 0) });
+  });
 });

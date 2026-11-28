@@ -92,3 +92,20 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
     } finally { setLocale(original); }
   },
 );
+
+
+it.skip.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
+  'known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, italian) => {
+    const original = publicI18n.locale;
+    try {
+      setLocale(locale);
+      const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
+      expect(notice).toContain(italian);
+      if (locale !== 'it') {
+        expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
+        expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
+        expect(notice).toContain('Other languages display this page in English.');
+      }
+    } finally { setLocale(original); }
+  },
+);

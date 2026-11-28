@@ -775,3 +775,9 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh'] as const)(
     checkCrossover(note);
   },
 );
+
+it.skip.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.1.2, §9.6.1.3, 4/30'])(
+  'known wrong result: #2595 — rejects an incomplete unit or fraction token in %s', text => {
+    expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
+  },
+);

@@ -107,3 +107,7 @@ it('matches the closed form through the real production WASM boundary', async ()
 it('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
 });
+
+it.skip('known wrong result: #2595 — modal base shear squares participation', () => {
+  expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
+});

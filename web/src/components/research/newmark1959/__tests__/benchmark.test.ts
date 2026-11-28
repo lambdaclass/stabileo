@@ -114,3 +114,8 @@ describe('Newmark SDOF benchmark', () => {
     }
   });
 });
+
+it.skip('known wrong result: #2595 — the step load and member length keep their units', () => {
+  const swapped = translations.it.description.replace(/\{(L|F)\}/g, (_, key) => key === 'L' ? '{F}' : '{L}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});

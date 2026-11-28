@@ -87,3 +87,7 @@ it.each(['CQC', 'SRSS'])('known wrong result: #2595 — missing %s roof-node che
 it('known wrong result: #2595 — the roof inventory rejects an incorrect count in the paragraph', () => {
   expect(() => checkRoofInventory(translations.en.tolerance.replace('9 checks', '8 checks'), validation.checks)).toThrow();
 });
+
+it.skip('known wrong result: #2595 — native CQC checks cannot all adopt a looser tolerance', () => {
+  expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
+});

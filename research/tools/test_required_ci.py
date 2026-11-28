@@ -284,6 +284,17 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
+    @unittest.skip("known wrong result: #2595")
+    def test_inverting_the_transition_condition_skips_the_required_comparison(self):
+        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        original = step['run']
+        try:
+            step['run'] = original.replace('if ! jq', 'if jq')
+            with self.assertRaises(AssertionError):
+                self.test_candidate_cannot_update_the_baseline()
+        finally:
+            step['run'] = original
+
     def test_candidate_cannot_update_the_baseline(self):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         commands = [line for line in step['run'].splitlines() if 'node "$meter"' in line]

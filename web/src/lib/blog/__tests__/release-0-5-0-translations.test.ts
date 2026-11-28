@@ -184,3 +184,7 @@ it.each([
 ] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, reversed) => {
   expect(reversed).not.toMatch(italianOpenChecks[index]);
 });
+
+it.skip('known wrong result: #2595 — the torsion status cannot be negated by its prefix', () => {
+  expect('Non c’è più alcuna verifica a torsione ancora incompleta (SA-2026-040)').not.toMatch(italianOpenChecks[0]);
+});
