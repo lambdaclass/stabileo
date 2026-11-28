@@ -18,7 +18,7 @@ globalThis.actions = {
 };
 `;
 
-test('unapplied property-line picks belong to their original project and saved sides', { skip: 'known wrong result: #2670' }, async t => {
+test('unapplied property-line picks belong to their original project and saved sides', async t => {
   await withComponent('test', fixture, async (page, url) => {
     const action = name => page.evaluate(name => globalThis.actions[name](), name);
     const chip = page.getByTestId('rc-property-chip-minX');
