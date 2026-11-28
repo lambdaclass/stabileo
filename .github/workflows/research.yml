@@ -139,7 +139,7 @@ jobs:
           nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-route-meter.test.mjs scripts/research-route-partitions.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
       - name: Check measured translation allowances with the pinned transition meter
         env:
-          METER_REV: 2c23720d7215ad520934cc1d09ebea5c929a2037
+          METER_REV: 7957270ea93c3c3f5557fb85fbf141c01b6761ba
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
         run: |
           if grep -Fq 'version: 3, routes: measured' route-main/web/scripts/check-research-route-size.mjs; then
