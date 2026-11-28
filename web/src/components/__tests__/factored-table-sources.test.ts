@@ -6,20 +6,22 @@ import TensionRuptureTable from '../pro/steel/TensionRuptureTable.svelte';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../lib/store';
 import { initSolver } from '../../lib/engine/wasm-solver';
 import { publishCombinations3D } from '../../lib/store/active-results';
+import { fmtQ } from '../../lib/store/display-units.svelte';
 import { t } from '../../lib/i18n';
 import { referenceContext } from '../../lib/engine/__tests__/helpers/issue-2096-reference';
 
 beforeAll(async () => { await initSolver(); });
-beforeEach(() => {
+function resetFixture() {
   modelStore.clear();
   resultsStore.clear();
   historyStore.clear();
   modelStore.setResultScopes(null);
   uiStore.analysisMode = 'pro';
-});
+}
+beforeEach(resetFixture);
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
-function fixture(method: 'linear' | 'pdelta') {
+function fixture(method: 'linear' | 'pdelta', tipLoad = 10, factor = 2) {
   const ctx = referenceContext('steel');
   const { id: _material, ...material } = ctx.material;
   const { id: _section, ...section } = ctx.section;
@@ -32,8 +34,8 @@ function fixture(method: 'linear' | 'pdelta') {
   modelStore.addSupport(a, 'fixed3d');
   for (const combo of [...modelStore.combinations]) modelStore.removeCombination(combo.id);
   const load = modelStore.model.loadCases[0]!.id;
-  modelStore.addNodalLoad3D(b, 10, 0, -10, 0, 0, 0, load);
-  const combo = modelStore.addCombination('Factored test load', [{ caseId: load, factor: 2 }]);
+  modelStore.addNodalLoad3D(b, tipLoad, 0, -tipLoad, 0, 0, 0, load);
+  const combo = modelStore.addCombination('Factored test load', [{ caseId: load, factor }]);
   modelStore.setAnalysis({ perCombination: method });
   return { member, combo };
 }
@@ -113,6 +115,36 @@ describe.each(['linear', 'pdelta'] as const)('known wrong result: #1928 %s maxim
     expect(bundle.perCombo.delete(missing)).toBe(true);
     publishCombinations3D(bundle);
     expectWithheld(member, 'otherCodes.skip.incompleteDemand');
+  });
+
+  it.skip('known wrong result: #2670 — each force and steel table reads the factored demand', () => {
+    function tableDemand(member: number, axial: number) {
+      const props = { steelIds: new Set([member]) };
+      const row = maxima().split('<tbody>')[1]!.split('</tr>')[0]!;
+      const values = Array.from(row.matchAll(/<td[^>]*>([^<]*)<\/td>/g), match => match[1]);
+      expect(values[1]).toBe(fmtQ(axial, 'force'));
+      const rupture = render(TensionRuptureTable, { props }).body.split('data-testid="tc-result-' + member + '"')[1]!;
+      const tension = rupture.match(/<td class="num[^"]*">([^<]*)<\/td>/)![1];
+      expect(tension).toBe(axial.toFixed(1));
+      const steel = render(SteelResultsTable, { props }).body;
+      const ratio = steel.split('data-testid="steel-result-ratio-' + member + '"')[1]!.match(/>([^<]*)</)![1]!;
+      expect(ratio).toMatch(/^\d+ %$/);
+      return ratio;
+    }
+
+    const { member, combo } = fixture(method);
+    solveSingle();
+    publish();
+    const factored = tableDemand(member, 20);
+    modelStore.removeCombination(combo);
+    resultsStore.clear3D();
+    solveSingle();
+    expect(tableDemand(member, 10)).not.toBe(factored);
+    resetFixture();
+    const independent = fixture(method, 20, 1);
+    solveSingle();
+    publish();
+    expect(tableDemand(independent.member, 20)).toBe(factored);
   });
 
   it('reports the active combination and permits the signed single solve with no project combinations', () => {
