@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../engine/loads/load-plan';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
+import { modelFeatures } from '../../../provenance/model-features';
 import { ADAPTER } from '../inputs';
 import { designPressure, kz, wallCp } from '../wind';
 import { otherRefusals } from '../../__tests__/family-plan-helpers';
@@ -51,14 +52,14 @@ function input(over: Partial<LoadPlanInput> = {}): LoadPlanInput {
   };
 }
 
-describe.skip('known wrong result: #2670 Table 12.2-1 governs generated seismic cases', () => {
+describe('Table 12.2-1 governs generated seismic cases', () => {
   const spectra = {
     B: { sds: 0.2, sd1: 0.1, s1: 0.1 }, C: { sds: 0.4, sd1: 0.15, s1: 0.1 },
     D: { sds: 1, sd1: 0.6, s1: 0.5 }, E: { sds: 1, sd1: 0.6, s1: 0.8 },
     F: { sds: 1, sd1: 0.6, s1: 0.8, riskCategory: 'IV' },
   };
   const plan = (systemKey: string, category: keyof typeof spectra, feet: number) => buildLoadPlan(input({
-    model: frame(2, 6, feet * 0.3048 / 2), wind: undefined, snow: undefined,
+    model: frame(2, 6, feet * 0.3048 / 2), occupancyKey: 'residentialPrivate', wind: undefined, snow: undefined,
     codeInputs: { [ADAPTER.seismic]: { ...spectra[category], systemKey, r: 3, cd: 3, omega0: 3, tl: 8 } },
   }));
   const check = (systemKey: string, category: keyof typeof spectra, feet: number, allowed: boolean) => {
@@ -75,6 +76,20 @@ describe.skip('known wrong result: #2670 Table 12.2-1 governs generated seismic 
       expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
     }
   };
+
+  it('rechecks archived categories and heights with the same row limits as generation', () => {
+    for (const [systemKey, sdc, height, affected] of [
+      ['steelNotDetailed', 'C', 10, false], ['steelNotDetailed', 'D', 10, true],
+      ['steelSCBF', 'F', 30.48, false], ['steelSCBF', 'F', 30.49, true],
+      ['steelSMF', 'F', 60, false], ['custom', 'D', 10, true],
+    ] as const) {
+      const levels = [{ elevation: 8 }, { elevation: height + 8 }];
+      const derivation = [{ key: 'loads.asce7.seismic.derivation.category', params: { sdc } }];
+      const snapshot = { designData: { loadBasis: { levels, derivation } },
+        regulations: { roles: { seismic: { adapterId: 'asce7-22-seismic', settings: { codeInput: { systemKey } } } } } };
+      expect(modelFeatures(snapshot).has('unverifiedUsSeismicSystem'), [systemKey, sdc, height].join(' ')).toBe(affected);
+    }
+  });
 
   it.each(['steelNotDetailed', 'steelOMF', 'concreteIMF', 'ordinaryRCWallBearing', 'ordinaryRCWallFrame'])('checks both sides of the C/D boundary for %s', system => {
     check(system, 'C', 30, true);

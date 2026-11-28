@@ -9,6 +9,7 @@ import {
   IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, REF_SEIS, SYSTEMS, designCategory, distributionExponent, responseCoefficient,
   upperLimitCu, verticalDistribution, type SeismicSystem,
 } from './seismic';
+import { systemPermitted } from './seismic-systems';
 import { PSF } from './refs';
 
 export const STORAGE_SHARE = 0.25;
@@ -37,7 +38,7 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const key = ci.systemKey ?? SEISMIC_DEFAULTS.systemKey;
   const sys: SeismicSystem | undefined = key === 'custom'
     ? (ci.r! > 0 && ci.cd! > 0 && ci.omega0! > 0 ? { r: ci.r!, cd: ci.cd!, omega0: ci.omega0! } : undefined)
-    : SYSTEMS[key];
+    : Object.hasOwn(SYSTEMS, key) ? SYSTEMS[key] : undefined;
   if (!sys) { blockedKeys.push(msg('loads.asce7.seismic.blocked.noSystem', { system: key })); return none; }
   const period = PERIOD_PARAMETERS[ci.periodKey ?? SEISMIC_DEFAULTS.periodKey] ?? PERIOD_PARAMETERS.other!;
   const rc = ci.riskCategory ?? SEISMIC_DEFAULTS.riskCategory;
@@ -48,7 +49,7 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   derivation.push(msg(mce ? 'loads.asce7.seismic.derivation.mce' : 'loads.asce7.seismic.derivation.design', {
     sms: round(ci.sms ?? 0, 3), sm1: round(ci.sm1 ?? 0, 3), sds: round(sds, 3), sd1: round(sd1, 3), site: ci.siteClass ?? SEISMIC_DEFAULTS.siteClass,
   }));
-  derivation.push(msg('loads.asce7.seismic.derivation.category', { rc, ie, sdc, r: sys.r, cd: sys.cd, omega0: sys.omega0, rho }));
+  derivation.push(msg('loads.asce7.seismic.derivation.category', { rc, ie, sdc, systemKey: key, r: sys.r, cd: sys.cd, omega0: sys.omega0, rho }));
 
   const dirs = ci.directions ?? SEISMIC_DEFAULTS.directions;
   if (!dirs.x && !dirs.y) { blockedKeys.push(msg('loads.tr.noDirection')); return none; }
@@ -60,6 +61,13 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofShare = roofKey ? (storageOccupancies().has(roofKey) ? STORAGE_SHARE : 0) : share;
   const top = Math.max(...elevated.map((l) => l.elevation), base);
+  const hn = top - base;
+  if (!systemPermitted(key, sdc, base, top)) {
+    blockedKeys.push(msg('loads.asce7.seismic.blocked.systemEligibility', {
+      system: msg(`loads.asce7.system.${key}`), sdc, height: hn,
+    }));
+    return none;
+  }
   // §12.7.2(2): partitions in the floor loads, or a partition weight typed here, bring at least the minimum.
   const partition = (input.partitionLive ?? 0) > 0 || (ci.partitionKNm2 ?? 0) > 0 ? Math.max(ci.partitionKNm2 ?? 0, PARTITION_MIN_KNM2) : 0;
   const snowCase = cases.findIndex((c) => c.type === 'S' && c.nameKey === 'snow.case.balanced');
@@ -80,7 +88,6 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const W = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(W > 0)) { unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return none; }
 
-  const hn = top - base;
   const ta = period.ct * Math.pow(hn, period.x);
   const cu = upperLimitCu(sd1);
   const t = ci.computedT !== undefined && ci.computedT > 0 ? Math.min(ci.computedT, cu * ta) : ta;

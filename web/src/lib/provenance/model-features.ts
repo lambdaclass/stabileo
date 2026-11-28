@@ -1,3 +1,4 @@
+import { systemPermitted, type Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
@@ -75,7 +76,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'ecEmpiricalPeriodHeight', 'ecFacadeWind',
+  'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
   'turkishBasisRain', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
@@ -984,6 +985,18 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (cases.some(c => needsManualOccupancyReview(loadsCode, c.type, c.reduction))) f.add('manualOccupancyReduction');
   if (needsOccupancyReview(loadBasis)) f.add('possibleOccupancySubstitution');
   const loadNoteKeys = new Set(Array.isArray(loadBasis?.derivation) ? loadBasis.derivation.map(n => n?.key) : []);
+  const usCategory = Array.isArray(loadBasis?.derivation)
+    ? loadBasis.derivation.find(note => note?.key === 'loads.asce7.seismic.derivation.category')?.params : undefined;
+  if (usCategory && usCategory.sdc !== 'A') {
+    const saved = roles.seismic?.settings?.codeInput as { systemKey?: string } | undefined;
+    const key = usCategory.systemKey ?? saved?.systemKey;
+    const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels.map(l => l?.elevation) : [];
+    const z = levels.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (typeof key !== 'string' || typeof usCategory.sdc !== 'string' || !/^[B-F]$/.test(usCategory.sdc) ||
+        !z.length || z.length !== levels.length || !systemPermitted(key, usCategory.sdc as Sdc, Math.min(...z), Math.max(...z))) {
+      f.add('unverifiedUsSeismicSystem');
+    }
+  }
   if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
   if (loadNoteKeys.has('loads.ec.seismic.period')) {
     const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels : [];

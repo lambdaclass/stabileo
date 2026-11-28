@@ -25,6 +25,7 @@ describe('ASCE 7-22 strings', () => {
     const keys = [
       ...named,
       ...asce7Occupancies().map((o) => o.labelKey),
+      'loads.asce7.seismic.blocked.systemEligibility',
       ...Object.keys(SYSTEMS).map((k) => `loads.asce7.system.${k}`), 'loads.asce7.system.custom',
       ...Object.keys(PERIOD_PARAMETERS).map((k) => `loads.asce7.period.${k}`),
       ...['all', 'cases13', 'case1'].map((k) => `loads.asce7.ui.caseSet.${k}`),
