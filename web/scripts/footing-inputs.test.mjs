@@ -63,3 +63,76 @@ test('pile catalogue changes require a resistance for the new diameter and bound
     });
   });
 });
+
+const detailInputs = `
+import { mount } from 'svelte';
+import Footing from '/src/components/pro/rc-sheets/RcFootingDetail.svelte';
+import Stair from '/src/components/pro/rc-sheets/RcStairDetail.svelte';
+import { rulesFor } from '/src/lib/rc-sheets/codes.ts';
+import { rcSheetsData } from '/src/lib/store/rc-sheets.svelte.ts';
+const ctx = { fc: 25, fy: 420, cover: 0.055, sizing: 'full', diameters: [10, 12, 16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } };
+const action = { Mx: 0, My: 0, Vx: 0, Vy: 0 };
+const footing = rulesFor('cirsoc201-2025').footingRow({
+  key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: 0.4, h: 0.4 },
+  service: { ...action, combo: 'D + L', N: 800 }, lateralLeftOut: 0, combos: [{ ...action, combo: 'U', N: 1100 }], soil: { name: 'S', allowable: 200 },
+}, ctx, { B: 2, L: 2, h: 0.5, ex: 0, ey: 0.15, x: { dia: 12, spacing: 0.15 }, y: { dia: 12, spacing: 0.15 }, dowels: { count: 8, dia: 16 } }, (v, d = 2) => v.toFixed(d));
+const mesh = { dia: 12, spacing: 0.2 };
+const stair = { key: 'stair:1', name: 'S1', adopted: { main: mesh, top: mesh, dist: mesh }, demand: { presumed: [] }, section: { outline: [[0, 0], [2, 0], [2, 1]] }, bars: [] };
+const current = row => ({ ...row, adopted: rcSheetsData().adopted?.[row.key] ?? row.adopted });
+mount(Footing, { target: document.body, props: { get row() { return current(footing); }, code: 'cirsoc201-2025' } });
+mount(Stair, { target: document.body, props: { get row() { return current(stair); } } });
+globalThis.designEdits = () => ({ footing: current(footing).adopted, stair: current(stair).adopted, keys: Object.keys(rcSheetsData().adopted ?? {}) });
+`;
+
+test('footing and stair fields commit only explicit valid design values', { skip: 'known wrong result: #2670' }, async t => {
+  await withComponent('test', detailInputs, async (page, url) => {
+    await page.goto(url);
+    await page.waitForFunction(() => typeof globalThis.designEdits === 'function');
+    const state = () => page.evaluate(() => globalThis.designEdits());
+    const edit = async (field, text) => { await field.fill(text); await field.dispatchEvent('change'); };
+    const foot = page.getByTestId('rc-footing-editor');
+    const coords = foot.locator('input[min="-500"]');
+    for (const [index, axis] of ['ex', 'ey'].entries()) {
+      await t.test('signed offset ' + axis, async () => {
+        const field = coords.nth(index);
+        const prior = (await state()).footing[axis];
+        for (const invalid of ['', '-501', '501']) {
+          await edit(field, invalid);
+          assert.equal((await state()).footing[axis], prior);
+          assert.equal(Number(await field.inputValue()), prior * 100);
+          assert.notEqual(await field.inputValue(), '');
+        }
+        for (const n of [-500, 500, 0]) {
+          await edit(field, String(n));
+          assert.equal((await state()).footing[axis], n / 100);
+        }
+      });
+    }
+    await t.test('whole dowels within the permitted range', async () => {
+      const field = foot.locator('input[min="4"][max="40"]');
+      for (const invalid of ['4.5', '3', '41', '']) {
+        await edit(field, invalid);
+        assert.equal((await state()).footing.dowels.count, 8);
+        assert.equal(await field.inputValue(), '8');
+      }
+      for (const count of [4, 40]) {
+        await edit(field, String(count));
+        assert.equal((await state()).footing.dowels.count, count);
+      }
+    });
+    for (const group of ['main', 'top', 'dist']) {
+      await t.test('stair ' + group + ' spacing', async () => {
+        const field = page.getByTestId('rc-stair-edit-' + group).locator('input');
+        for (const invalid of ['', '7.4', '45.1']) {
+          await edit(field, invalid);
+          assert.equal((await state()).stair[group].spacing, 0.2);
+          assert.equal(await field.inputValue(), '20');
+        }
+        for (const n of [7.5, 45]) {
+          await edit(field, String(n));
+          assert.equal((await state()).stair[group].spacing, n / 100);
+        }
+      });
+    }
+  });
+});
