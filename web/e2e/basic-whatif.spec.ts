@@ -233,3 +233,36 @@ test('@slow two supports can use different stations on one member', async ({ pag
   await expect(sliders.nth(1)).toHaveValue(String(span / 4));
   expect(await positions()).toEqual([span / 2, span / 4]);
 });
+
+test.skip('@slow known wrong result: #2491 a plane truss has no bending end-condition selector', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions);
+  await page.evaluate(() => window.__stabileoActions.loadExample('howe-truss'));
+  await openAdvancedFunction(page, 'whatif');
+  await page.getByTestId('whatif-tab-members').click();
+  const member = page.getByTestId('whatif-member-1');
+  await member.getByRole('button').first().click();
+  await expect(member.locator('input[type=range]').first()).toBeVisible();
+  await expect(member.locator('[data-testid^=whatif-end-]')).toHaveCount(0);
+});
+
+test.skip('@slow known wrong result: #2491 a refused cross-member midpoint keeps the accepted support slider', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions);
+  await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+  await openAdvancedFunction(page, 'whatif');
+  await page.getByTestId('whatif-tab-supports').click();
+  const places = page.locator('select[data-testid^=whatif-supportnode-]');
+  const sliders = page.locator('input[data-testid^=whatif-supportnode-]');
+  await places.first().selectOption('m:1');
+  await expect(places.first()).toHaveValue('m:1');
+  await places.nth(1).selectOption('m:2');
+  await expect(places.nth(1)).toHaveValue('m:2');
+  const span = Number(await sliders.first().getAttribute('max'));
+  await places.first().selectOption('m:2');
+  await expect(places.first()).toHaveValue('m:1');
+  await expect(sliders.first()).toHaveAttribute('max', String(span));
+  await sliders.first().press('ArrowLeft');
+  await expect(places.first()).toHaveValue('m:1');
+  await expect(sliders.first()).toHaveValue(String(span / 2 - span / 200));
+});

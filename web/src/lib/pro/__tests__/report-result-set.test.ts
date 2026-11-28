@@ -68,10 +68,12 @@ describe('a chosen result set that is not there', () => {
 it.each(['missing', 'refused'])('known wrong result: #2491 independently solves all loads with a %s wind case', async state => {
   await solvedPortal();
   const wind = modelStore.loadCases.find(c => c.name === 'W')!;
+  const earlier = resultsStore.displaySets3D.cases.get(wind.id)!;
+  expect(reactionX(earlier)).toBeCloseTo(-10, 6);
   modelStore.addNodalLoad3D(2, 7, 0, 0, 0, 0, 0, wind.id);
   const bundle = modelStore.solveCombinations3D(false, false, true);
   if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
-  const refused = { ...bundle.perCase.get(wind.id)!, structuredDiagnostics: [
+  const refused = { ...earlier, structuredDiagnostics: [
     { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' },
   ] };
   const cases = new Map(bundle.perCase);

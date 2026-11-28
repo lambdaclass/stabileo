@@ -18,7 +18,7 @@ function materials(page: Page): Promise<Mat[]> {
 
 async function displacements(page: Page) {
   await page.evaluate(() => window.__stabileoActions.solve());
-  return page.evaluate(() => window.__stabileo.nodeIds().map((id) => window.__stabileo.nodeDisplacement(id)!));
+  return page.evaluate(() => window.__stabileo.nodeIds().map((id) => ({ id, ...window.__stabileo.nodeDisplacement(id)! })));
 }
 
 test.describe('@smoke materials typed by hand in Basic', () => {
@@ -123,9 +123,11 @@ test.describe('@smoke materials typed by hand in Basic', () => {
     await page.getByTestId('dt-tab-elements').click();
     for (const id of members) await page.getByTestId(`elem-material-${id}`).selectOption(String(created.id));
     const after = await displacements(page);
-    for (const [i, d] of after.entries()) {
-      expect(d.ux).toBeCloseTo(2 * before[i]!.ux, 9);
-      expect(d.uz).toBeCloseTo(2 * before[i]!.uz, 9);
+    const byId = new Map(after.map(d => [d.id, d]));
+    expect([...byId.keys()].sort()).toEqual(before.map(d => d.id).sort());
+    for (const d of before) {
+      expect(byId.get(d.id)!.ux).toBeCloseTo(2 * d.ux!, 9);
+      expect(byId.get(d.id)!.uz).toBeCloseTo(2 * d.uz!, 9);
     }
   });
 });

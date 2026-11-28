@@ -46,6 +46,7 @@ describe('the Advanced panel speaks words, not keys', () => {
   it('collects the panel’s keys', () => {
     expect(KEYS).toContain('pro.custom3d');
     expect(KEYS).toContain('whatif.supportType');
+    expect(KEYS).toContain('pro.rollerYZ');
     expect(KEYS.length).toBeGreaterThan(400);
     expect(KEYS).toContain('advCat.search.placeholder');
     expect(KEYS).toContain('steps.m.so-buckling-kg.title');

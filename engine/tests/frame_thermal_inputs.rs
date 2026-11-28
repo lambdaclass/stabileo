@@ -391,7 +391,14 @@ fn issue_2656_free_thermal_gradient_reverses_rotation_on_every_member_solve() {
         ];
         let plane_tip = plane_results.map(|r| r.displacements.iter().find(|n| n.node_id == 2).unwrap().ry);
         let space_tip = space_results.map(|r| r.displacements.iter().find(|n| n.node_id == 3).unwrap().ry);
-        [plane_tip, space_tip].concat()
+        let mut space = fixed_3d(STEEL, IPE_A, IPE_I_STRONG, IPE_I_WEAK, "frame", json!({"dtUniform": 0.0, "dtGradientY": dt, "dtGradientZ": 0.0, "alpha": alpha, "depthY": IPE_H}));
+        space.supports.remove("2");
+        let about_z = [
+            solve_3d(&space).unwrap(),
+            dedaliano_engine::solver::linear::prepare_static_3d(&space).unwrap().solve_loads(&space.loads).unwrap(),
+            solve_pdelta_3d(&space, 30, 1e-10).unwrap().results,
+        ].map(|r| r.displacements.iter().find(|n| n.node_id == 3).unwrap().rz);
+        [plane_tip, space_tip, about_z].concat()
     };
     let alpha = 5e-6;
     for ((positive, negative), zero) in rotations(alpha).into_iter().zip(rotations(-alpha)).zip(rotations(0.0)) {

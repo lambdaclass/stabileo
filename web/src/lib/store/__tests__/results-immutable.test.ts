@@ -694,3 +694,51 @@ it.each(['2d','3d'] as const)('known wrong result: #2491 a held envelope retires
   expect(resultsStore.screen.held).toBe(false);
   expect(resultsStore.screen.results ?? resultsStore.screen.results3D).toBeNull();
 });
+
+it.skip.each([true, false])('known wrong result: #2491 restores the named envelope after editing with contributor available=%s', async available => {
+  const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  uiStore.analysisMode = '3d';
+  const publish = (value: number, include: boolean) => {
+    const chosen = result(value) as never, other = result(value * 3) as never;
+    const combos = new Map([[2, other]]);
+    if (include) combos.set(1, chosen);
+    resultsStore.setCombinationResults3D(new Map(), combos, computeEnvelope3D([...combos.values()]));
+    return computeEnvelope3D([chosen])!;
+  };
+  resultsStore.viewEnvelope3D(publish(4, true), 'Working', { id: 8, comboIds: [1] });
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D?.displacements[0].ux).toBe(4);
+  resultsStore.clear();
+  publish(7, available);
+  resultsStore.restoreView(true);
+  expect.soft(resultsStore.viewedEnvelopeName).toBe('Working');
+  expect(resultsStore.results3D?.displacements[0].ux).toBe(available ? 7 : undefined);
+});
+
+it.skip('known wrong result: #2491 switching from a refused named envelope shows a healthy case diagram', async () => {
+  const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  uiStore.analysisMode = '3d';
+  const good = result(7) as never;
+  const base = computeEnvelope3D([good])!;
+  resultsStore.setCombinationResults3D(new Map([[1, good]]), new Map(), base);
+  resultsStore.viewEnvelope3D({ ...base, maxAbsResults3D: result(9, [refusal()]) as never }, 'Refused');
+  resultsStore.activeView = 'envelope';
+  resultsStore.diagramType = 'axial';
+  expect(resultsStore.results3D).toBeNull();
+  resultsStore.activeCaseId = 1;
+  expect(resultsStore.results3D?.displacements[0].ux).toBe(7);
+  expect(resultsStore.screen.diagram).toBe('axial');
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 canceled wind cannot withhold dead load in %s', mode => {
+  uiStore.analysisMode = mode;
+  const id = modelStore.addCombination('D + W - W', [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }]);
+  const publish = mode === '2d' ? resultsStore.setCombinationResults : resultsStore.setCombinationResults3D;
+  const dead = result(3) as never, wind = result(5, [refusal()]) as never;
+  publish.call(resultsStore, new Map([[1, dead], [2, wind]]), new Map([[id, dead]]), null);
+  resultsStore.activeComboId = id;
+  resultsStore.activeView = 'combo';
+  expect((mode === '2d' ? resultsStore.results : resultsStore.results3D)?.displacements[0].ux).toBe(3);
+});

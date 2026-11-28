@@ -51,6 +51,18 @@ describe('applyGeneratedModel — undo', () => {
     for (const [id, material] of modelStore.materials) expect(material.id).toBe(id);
   });
 
+  it.skip('known wrong result: #2491 keeps an omitted coefficient when the supplied default declares zero', async () => {
+    const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
+    const material = { ...modelStore.materials.get(1)! };
+    delete material.alpha;
+    g.json.materials[0] = material;
+    await modelStore.loadExample('authored', async () => g.json, {
+      defaults: { material: { ...material, alpha: 0 }, section: modelStore.sections.get(1)! },
+    });
+    const first = [...modelStore.elements.values()][0]!;
+    expect(modelStore.materials.get(first.materialId)).not.toHaveProperty('alpha');
+  });
+
   it('retains the generated material even when its name and E match the initial steel', async () => {
     const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
     const material = g.json.materials[0];

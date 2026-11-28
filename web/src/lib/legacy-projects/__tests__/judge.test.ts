@@ -10,7 +10,7 @@ import { initSolver, solveSSI3D } from '../../engine/wasm-solver';
 import type { ResultChange } from '../../provenance/registry';
 import { RESULT_CHANGES, RESULT_CHANGES as CURRENT_RESULT_CHANGES } from '../../provenance/full-registry';
 import {
-  againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
+  CORPUS_DIR, againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
   readCorpusText, readManifest, readResults, resultFingerprint, savedFixture, unexplainedMessage,
 } from '../legacy';
 import type { Values } from '../capture-results';
@@ -581,6 +581,15 @@ it('preserves the explicit strength and unit weight of an unrecorded fixture wit
     writeFileSync(join(folder, 'unrecorded.json'), bytes);
     const replay = await savedFixture(id, blob, 'v0.2.0').fixture();
     expect(replay).toEqual({ materials: [material] });
+    const recorded = readManifest('v0.2.0').examples[0]!;
+    expect(recorded.fixtureBlob).not.toBe(blob);
+    const path = new URL('fixtures/' + recorded.example + '@' + blob + '.json', CORPUS_DIR);
+    writeFileSync(path, bytes, { flag: 'wx' });
+    try {
+      expect(await savedFixture(recorded.example, blob, 'v0.2.0').fixture()).toEqual({ materials: [material] });
+    } finally {
+      rmSync(path);
+    }
   } finally {
     rmSync(folder, { recursive: true });
   }

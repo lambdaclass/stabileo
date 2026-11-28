@@ -11,7 +11,7 @@ for (const mode of ['2d', '3d'] as const) {
           solvedWith: stamp, drawPlane2D: 'xy',
           nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 4, y: 0, z: 0 }]],
           elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: {}, releaseJ: {} }]],
-          materials: [[1, { id: 1, name: 'Thermal specimen', userDefined: true, e: alpha === undefined ? 70000 : 30000, nu: 0.2, rho: 25, alpha }]],
+          materials: [[1, { id: 1, name: 'Thermal specimen', userDefined: true, e: alpha === undefined ? 70000 : 30000, nu: 0.2, rho: 25, ...(alpha === undefined ? {} : { alpha }) }]],
           sections: [[1, { id: 1, name: 'Section', a: 0.01, iy: 1e-4, iz: 1e-4, j: 1e-4 }]],
           supports: [[1, { id: 1, nodeId: 1, type: mode === '2d' ? 'fixed' : 'fixed3d' }]],
           loads: [{ type: 'thermal', data: { id: 1, elementId: 1, dtUniform: 20, dtGradient: 0 } }],

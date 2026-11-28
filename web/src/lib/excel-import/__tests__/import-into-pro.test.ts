@@ -36,8 +36,11 @@ describe('an Excel import in PRO', () => {
       workbook.Materials = aoa(['id', 'name', 'E [MPa]', 'nu', 'rho [kN/m³]'], [1, 'Acero A36', e, 0.27, 76]);
       expect(applyWorkbook(workbook).problems).toEqual([]);
       const member = [...modelStore.elements.values()][0]!;
-      assignMemberProfile(member.id, PROFILE_FAMILIES.IPN[0]!, 'AR');
+      const profile = PROFILE_FAMILIES.IPN[0]!;
+      expect(modelStore.sections.get(member.sectionId)?.name).toBe('IPE 300');
+      assignMemberProfile(member.id, profile, 'AR');
       const assigned = modelStore.elements.get(member.id)!;
+      expect(modelStore.sections.get(assigned.sectionId)?.name).toBe(profile.name);
       expect(modelStore.materials.get(assigned.materialId)).toMatchObject({ name: 'Acero A36', e, nu: 0.27, rho: 76 });
     }
   });

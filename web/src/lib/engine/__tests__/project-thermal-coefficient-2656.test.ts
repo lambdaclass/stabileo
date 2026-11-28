@@ -79,9 +79,9 @@ async function checkDisplacement(workspace: '2d' | '3d', alpha: number | undefin
   const nonlinear = secondOrder
     ? (workspace === '2d' ? solvePDelta(modelStore.buildSolverInput()!) : solvePDelta3D(modelStore.buildSolverInput3D()!))
     : null;
-  if (nonlinear) expect(nonlinear.converged).toBe(true);
-  const result: AnalysisResults | AnalysisResults3D | string | null = nonlinear
-    ? nonlinear.results
+  if (secondOrder) expect(nonlinear?.converged).toBe(true);
+  const result: AnalysisResults | AnalysisResults3D | string | null = secondOrder
+    ? nonlinear!.results
     : workspace === '2d'
     ? (worker ? await modelStore.solveAsync() : modelStore.solve())
     : (worker ? await modelStore.solve3DAsync() : modelStore.solve3D());

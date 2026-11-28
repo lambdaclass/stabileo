@@ -145,9 +145,10 @@ describe.each(['sequential', 'parallel'])('the %s combination publication', rout
       modelStore.updateSupport(support.id, { uplift: true });
       modelStore.adoptAnalysis({ combinationMethod: 'solveEach' });
     }
+    let magnitude: number | undefined;
     if (method === 'pdelta') {
       modelStore.adoptAnalysis({ perCombination: 'pdelta' });
-      const magnitude = modelStore.addCombination('ABS', [{ caseId: dead, factor: 1 }]);
+      magnitude = modelStore.addCombination('ABS', [{ caseId: dead, factor: 1 }]);
       modelStore.updateCombination(magnitude, { method: 'abs' });
     }
     const b = route === 'parallel'
@@ -160,6 +161,7 @@ describe.each(['sequential', 'parallel'])('the %s combination publication', rout
     if (method === 'pdelta') expect(own.secondOrder?.converged).toBe(true);
     const settlement = b.perCase.get(SETTLEMENT_CASE_ID)!;
     expect(uz(settlement, mid)).toBeCloseTo(SETTLE, 9);
+    if (magnitude !== undefined) expect(b.perCombo.has(magnitude)).toBe(true);
     const cases = new Map(b.perCase).set(SETTLEMENT_CASE_ID, {
       ...settlement, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }],
     });
@@ -168,5 +170,10 @@ describe.each(['sequential', 'parallel'])('the %s combination publication', rout
     resultsStore.activeView = 'combo';
     if (method === 'linear') expect(resultsStore.results3D).toBeNull();
     else expect(resultsStore.results3D?.displacements.find(d => d.nodeId === mid)?.uz).toBeCloseTo(SETTLE, 9);
+    if (magnitude !== undefined) {
+      resultsStore.activeComboId = magnitude;
+      expect(resultsStore.results3D).toBeNull();
+      expect(resultsStore.displaySets3D.combos.has(magnitude)).toBe(false);
+    }
   });
 });

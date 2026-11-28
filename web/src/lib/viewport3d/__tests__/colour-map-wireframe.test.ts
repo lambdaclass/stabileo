@@ -201,6 +201,7 @@ it('known wrong result: #2491 labels a visible frame whose axial record is absen
   try {
     const ctx = context(eb);
     syncVerificationLabels(ctx);
-    expect(label).toHaveBeenCalledWith(t('whatif.paint.axialUnavailable'), '#e8eef4', 32);
+    expect(label.mock.calls).toEqual([[t('whatif.paint.axialUnavailable'), '#e8eef4', 32]]);
+    expect(ctx.verificationLabelsGroup?.children.map(s => s.position.toArray())).toEqual([[4, 0.15, 1.5]]);
   } finally { label.mockRestore(); }
 });

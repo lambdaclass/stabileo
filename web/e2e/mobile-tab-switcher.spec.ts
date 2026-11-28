@@ -94,8 +94,18 @@ for (const width of [360, 390]) {
       await expect(rows.nth(1)).toContainText('Beam B');
       await expect(rows.nth(1).getByTestId('tab-switcher-rename')).toBeFocused();
 
-      page.once('dialog', (d) => d.accept());
-      await rows.nth(3).getByTestId('tab-switcher-close').tap();
+      const close = rows.first().getByTestId('tab-switcher-close');
+      for (const accept of [false, true]) {
+        const handled = page.waitForEvent('dialog').then(async dialog => {
+          expect(dialog.type()).toBe('confirm');
+          if (accept) await dialog.accept(); else await dialog.dismiss();
+        });
+        await Promise.all([handled, close.tap()]);
+        if (!accept) {
+          await expect(rows).toHaveCount(4);
+          expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(nodes);
+        }
+      }
       await expect(rows).toHaveCount(3);
       await expect(trigger).toHaveAttribute('data-count', '3');
 
@@ -105,7 +115,7 @@ for (const width of [360, 390]) {
       await expect(trigger).toBeFocused();
 
       await trigger.tap();
-      await rows.nth(1).getByTestId('tab-switcher-tab').tap();
+      await rows.first().getByTestId('tab-switcher-tab').tap();
       await expect(trigger).toContainText('Beam B');
       expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
 

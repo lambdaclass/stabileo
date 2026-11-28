@@ -35,7 +35,11 @@ function solve() {
   if (!r || typeof r === 'string') throw new Error(String(r));
   return r;
 }
-const rz = (r: ReturnType<typeof solve>, node: number) => r.reactions.find((x) => x.nodeId === node)?.rz ?? 0;
+function rz(r: ReturnType<typeof solve>, node: number) {
+  const reaction = r.reactions.find(x => x.nodeId === node);
+  expect(reaction).toBeDefined();
+  return reaction!.rz;
+}
 const settle = () => vi.advanceTimersByTime(40);
 
 beforeEach(() => {
@@ -784,7 +788,8 @@ it.each(['2d', '3d'] as const)('rejects a split resolving to an occupied support
 
 it.each(['2d','3d'] as const)('known wrong result: #2491 failed splits preserve accepted nodal placements in %s', mode => {
   uiStore.analysisMode = mode;
-  modelStore.addNodalLoad(n3, 0, P);
+  if (mode === '3d') modelStore.addNodalLoad3D(n3, 0, 0, P, 0, 0, 0);
+  else modelStore.addNodalLoad(n3, 0, P);
   whatIf.open();
   whatIf.setLoadNode(0, n2);
   whatIf.setSupportNode(s3, n2);
@@ -794,6 +799,7 @@ it.each(['2d','3d'] as const)('known wrong result: #2491 failed splits preserve 
     whatIf.setLoadAlong(0, m1, 0.5);
     whatIf.setSupportAlong(s3, m1, 0.5);
     settle();
+    expect(split).toHaveBeenCalled();
     expect.soft(modelStore.loads[0]).toMatchObject({ data: { nodeId: n2 } });
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n2);
   } finally { split.mockRestore(); }
@@ -830,4 +836,43 @@ it('known wrong result: #2491 named envelopes with the same label keep distinct 
   expect.soft(whatIf.reference).toBeNull();
   show(1,[1]);
   expect(whatIf.reference).not.toBeNull();
+});
+
+it.skip('known wrong result: #2491 the unchanged moving position and envelope supply their own reference', () => {
+  uiStore.analysisMode = '2d';
+  const position = (ux: number) => ({ displacements: [{ nodeId: n1, ux, uz: 0 }], reactions: [], elementForces: [] });
+  const positions = [3, 5].map((v, i) => ({ refPosition: i, results: position(v) }));
+  resultsStore.setMovingLoadEnvelope({ elements: new Map(), positions, fullEnvelope: { maxAbsResults: position(8) }, train: {}, path: [] } as never);
+  whatIf.open();
+  resultsStore.movingLoadShowEnvelope = false;
+  for (const i of [0, 1, 0]) {
+    resultsStore.activeMovingLoadPosition = i;
+    whatIf.captureReference();
+    expect.soft(whatIf.reference?.delta).toBe(positions[i].results.displacements[0].ux);
+  }
+  resultsStore.movingLoadShowEnvelope = true;
+  whatIf.captureReference();
+  expect(whatIf.reference?.delta).toBe(8);
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a missing member cannot supply a whole-model peak in %s', mode => {
+  uiStore.analysisMode = mode;
+  const r = solve();
+  const partial = { ...r, elementForces: [] };
+  if (mode === '2d') resultsStore.setResults(partial);
+  else resultsStore.setResults3D({ reactions: [], displacements: [], elementForces: [] });
+  whatIf.open();
+  for (const k of ['moment','shear','axial'] as const) expect.soft(whatIf.reference?.[k]).toBeNaN();
+});
+
+it.skip('known wrong result: #2491 renders the node editor for a large mesh', async () => {
+  const { default: Nodes } = await import('../../../components/whatif/WhatIfNodes.svelte');
+  whatIf.open();
+  const snap = whatIf.baseline!;
+  const nodes: typeof snap.nodes = Array.from({ length: 150000 }, (_, i) => [i + 1, { id: i + 1, x: i, y: 0, z: 0 }]);
+  const get = vi.spyOn(whatIf, 'baseline', 'get').mockReturnValue({ ...snap, nodes });
+  try {
+    uiStore.selectNode(n1);
+    expect(render(Nodes).body).toContain('data-testid="whatif-node-' + n1 + '"');
+  } finally { get.mockRestore(); }
 });

@@ -114,6 +114,7 @@ describe('checking a report value by value', () => {
     expect(currentResultProvenance().baseSolveMethod).toBe('case-superposition');
     const screen = generateReportHtml(data!);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
+    expect(comparePrintedReport(screen, { kind: 'combo', id: modelStore.combinations[0]!.id })).toBeNull();
     const first = printedTables(screen).find(table => table.key === 'reactions')!.rows[0]!;
     const original = first.cells[2]!;
     const start = screen.indexOf('data-printed="reactions"');

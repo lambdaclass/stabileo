@@ -213,3 +213,14 @@ it('refuses a mistyped material provenance at the cell before replacing the mode
   expect(problems).toContainEqual(expect.objectContaining({ sheet: 'Materials', column: 'userDefined', row: 2, blocking: true }));
   expect(modelStore.nodes.get(node)?.x).toBe(7);
 });
+
+it('blocks an otherwise valid alpha expressed per Fahrenheit degree before replacing the model', () => {
+  modelStore.clear();
+  const node = modelStore.addNode(7, 11);
+  const sheets = { Nodes: [['id', 'x', 'y', 'z'], [1, 0, '', 0]],
+    Materials: [['id', 'name', 'E', 'nu', 'alpha [1/°F]'], [1, 'Test', 173219, 0.27, 0.00001]] };
+  expect(applyWorkbook(sheets).problems).toContainEqual(expect.objectContaining({
+    sheet: 'Materials', column: 'alpha', blocking: true, message: expect.stringContaining('1/°C'),
+  }));
+  expect(modelStore.nodes.get(node)?.x).toBe(7);
+});

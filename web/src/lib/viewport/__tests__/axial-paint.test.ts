@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { resultsStore } from '../../store';
+import { whatIf } from '../../store/whatif.svelte';
+import { modelStore, uiStore, resultsStore } from '../../store';
 import { axialPaintLabel, axialPaintRange, envelopeAxialRanges, signedAxialRange } from '../axial-paint';
 
 it('retains both signs below the first fixed display digit', () => {
@@ -42,4 +43,17 @@ it('requires complete ordered signed curves for an envelope member', () => {
   expect(bad(NaN, 3)).toBeNull();
   expect(bad(-2, Infinity)).toBeNull();
   expect(bad(3, 2)).toBeNull();
+});
+
+it.skip.each(['moving', 'combination'])('known wrong result: #2491 the %s envelope axial summary matches the painted curves', source => {
+  modelStore.clear();
+  uiStore.analysisMode = '2d';
+  const id = modelStore.addElement(modelStore.addNode(0,0), modelStore.addNode(1,0));
+  const initial = { displacements: [], reactions: [], elementForces: [] };
+  const axial = { elements: [{ elementId: id, tPositions: [0, 1], posValues: [0, 3], negValues: [-9, 0] }] };
+  const env = { axial, maxAbsResults: initial };
+  if (source === 'moving') resultsStore.setMovingLoadEnvelope({ elements: new Map(), positions: [{ refPosition: 0, results: initial }], fullEnvelope: env, train: {}, path: [] } as never);
+  else { resultsStore.setCombinationResults(new Map(), new Map([[1, initial]]), env as never); resultsStore.activeView = 'envelope'; }
+  whatIf.open();
+  try { expect(whatIf.reference?.axial).toBe(9); } finally { whatIf.abandon(); resultsStore.clear(); }
 });

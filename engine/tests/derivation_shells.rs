@@ -1167,15 +1167,14 @@ fn shell_coefficient_boundary(family: &str) {
         }
     }
     load = thermal(1, 0.0, 20.0);
-    let mut reference = None;
+    let thickness = 0.2;
     for alpha in [0.000999, -0.000999, 0.0] {
         load.alpha = Some(alpha);
         s.loads = vec![variant(load.clone())];
         for result in [solve_3d(&s).unwrap(), prepared.solve_loads(&s.loads).unwrap()] {
             let rotation = result.displacements.iter().find(|d| d.node_id == 2).unwrap().ry;
-            let positive = *reference.get_or_insert(rotation);
-            assert!(positive.abs() > 1e-9, "{family}: {positive}");
-            assert!((rotation - (alpha / 0.000999) * positive).abs() < 1e-9, "{family} {alpha}: {rotation}");
+            let expected = alpha * load.dt_gradient * (pts[1][0] - pts[0][0]) / thickness;
+            assert!((rotation - expected).abs() < 1e-9, "{family} {alpha}: {rotation} vs {expected}");
         }
     }
     for alpha in [-0.5, -0.001, 0.001, 0.01, f64::NAN, f64::INFINITY] {
