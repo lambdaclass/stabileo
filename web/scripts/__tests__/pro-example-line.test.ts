@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Model } from '../pro-examples/model';
 
-it.skip.each([false, true])('known wrong result: #2670 weld existing bracket and subdivision stations into the example line (reverse %s)', reverse => {
+it.each([false, true])('known wrong result: #2670 weld existing bracket and subdivision stations into the example line (reverse %s)', reverse => {
   for (const dz of [0, 1]) {
     const m = new Model('test', []);
     const point = (x: number) => ({ x, y: 0, z: dz * x });
@@ -16,7 +16,7 @@ it.skip.each([false, true])('known wrong result: #2670 weld existing bracket and
   }
 });
 
-it.skip('known wrong result: #2670 preserve uniform subdivisions on a fresh example line', () => {
+it('known wrong result: #2670 preserve uniform subdivisions on a fresh example line', () => {
   const m = new Model('test', []);
   const ids = m.line({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 6 }, 1, 1, 2);
   expect(ids.map(id => m.nodes.get(m.members.get(id)!.j)!.z)).toEqual([3, 6]);
