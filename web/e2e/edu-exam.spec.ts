@@ -505,6 +505,9 @@ test('@smoke known wrong result: #1927 — verifying a flat axial sketch records
   await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
   await page.getByTestId('edu-step-diagrams').click();
   await page.locator('.sketch-block + button, .verify-btn').filter({ hasText: /sketch|drawing/i }).last().click();
+  await expect(page.getByTestId('edu-step-values')).toHaveAttribute('aria-selected', 'true');
+  await page.getByTestId('edu-step-diagrams').click();
+  await expect(page.locator('.sketch-verdict .sv-ok')).toHaveCount(2);
   await expect(page.locator('.sketch-verdict')).toContainText('✓');
   await page.getByTestId('edu-step-handin').click();
   await page.locator('.handin-name input').fill('Flat sketch');
