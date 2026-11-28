@@ -49,8 +49,12 @@ pub fn linear_modes(n: usize, area: f64) -> (Vec<f64>, Vec<f64>) {
     }
     let linear = vector(n, &buckling_system_2d(&input).unwrap().linear.displacements);
     let mode = vector(n, &solve_buckling_2d(&input, 1).unwrap().modes[0].displacements);
+    (linear, normalized_mode(n, &mode))
+}
+
+fn normalized_mode(n: usize, mode: &[f64]) -> Vec<f64> {
     let scale = mode[3 * n + 2];
-    (linear, mode.iter().map(|x| x / scale).collect())
+    mode.iter().map(|x| x / scale).collect()
 }
 
 pub fn branch_load(n: usize, area: f64, theta: f64, guess: f64) -> f64 {
@@ -131,12 +135,36 @@ pub fn coefficients(n: usize, area: f64, h: f64, guess: f64) -> Coefficients {
     let b: Vec<f64> = xis.iter().zip(&loads).map(|(x, l)| x * l).collect();
     let ct = interpolate(&thetas, &a);
     let cx = interpolate(&xis, &b);
+    fitted_coefficients(&ct, &cx)
+}
+
+fn fitted_coefficients(ct: &[f64], cx: &[f64]) -> Coefficients {
     Coefficients { lambda: ct[1], alpha: ct[2] / ct[1], beta: ct[3] / ct[1], alpha_modal: cx[2] / cx[1], beta_modal: cx[3] / cx[1] }
 }
 
 #[cfg(test)]
 mod displacement_tests {
     use super::*;
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn finite_modes_must_admit_unit_corner_rotation() {
+        for scale in [0., f64::from_bits(1)] {
+            assert!(std::panic::catch_unwind(|| normalized_mode(0, &[1., 0., scale])).is_err());
+        }
+        assert_eq!(normalized_mode(0, &[2., 0., -2.]), [-1., 0., 1.]);
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn modal_fit_with_finite_corner_coefficients_rejects_nonfinite_ratios() {
+        let fit = [0., 1., 2., 3.];
+        for bad in [[0., 0., 2., 3.], [0., 1., f64::NAN, 3.], [0., 1., 2., f64::INFINITY]] {
+            assert!(std::panic::catch_unwind(|| fitted_coefficients(&fit, &bad)).is_err());
+            assert!(std::panic::catch_unwind(|| fitted_coefficients(&bad, &fit)).is_err());
+        }
+        assert_eq!(fitted_coefficients(&fit, &fit).beta_modal, 3.);
+    }
 
     #[test]
     fn modal_vectors_require_one_finite_triplet_per_model_node() {

@@ -214,11 +214,14 @@ test('@smoke a pending portal has no governing result for the requested ratio', 
   await expect(page.getByTestId('collapse-factor')).toBeVisible();
 });
 
-test('@smoke the Ferrari article uses the signed moment of the displayed live path', async ({ page }) => {
+async function selectOppositeMoment(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
     window.Worker = class {
       onmessage?: (event: { data: unknown }) => void;
-      postMessage() { this.onmessage?.({ data: { kind: 'buckling', lambda: 1 } }); }
+      postMessage(model: { loads: { data: { my: number } }[] }) {
+        document.documentElement.dataset.ferrariMoment = String(model.loads[0].data.my);
+        this.onmessage?.({ data: { kind: 'buckling', lambda: 1 } });
+      }
       terminate() {}
     } as unknown as typeof Worker;
   });
@@ -229,6 +232,19 @@ test('@smoke the Ferrari article uses the signed moment of the displayed live pa
   await moments.selectOption({ index: 1 });
   const opposite = await moments.locator('option:checked').innerText();
   expect(opposite).not.toBe(replayMoment);
+  expect(Number(await page.locator('html').getAttribute('data-ferrari-moment'))).toBe(Number(await moments.inputValue()));
   await expect(page.getByTestId('ferrari-source')).toContainText(opposite);
   await expect(page.getByTestId('ferrari-model')).toContainText(opposite);
+  return replayMoment;
+}
+
+test('@smoke the Ferrari article uses the signed moment of the displayed live path', async ({ page }) => {
+  await selectOppositeMoment(page);
+});
+
+test.skip('@smoke known wrong result: #2505 stopping after buckling restores the completed path', async ({ page }) => {
+  const replayMoment = await selectOppositeMoment(page);
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByTestId('ferrari-source')).toContainText(replayMoment);
+  await expect(page.getByTestId('ferrari-model')).toContainText(replayMoment);
 });
