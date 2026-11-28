@@ -69,7 +69,7 @@ mount(Panel, {target: document.body});
 `;
 
 for (const mode of ['production', 'development']) {
-  test.skip(`known wrong result: #2670 ${mode} footing and pile-cap placement uses the applicable property lines`, async () => {
+  test(`known wrong result: #2670 ${mode} footing and pile-cap placement uses the applicable property lines`, async () => {
     const sheets = featuresForMode(mode).proRcSheets;
     await withComponent(mode, propertyLineProject, async (page, url) => {
       for (const kind of ['isolated', 'pileCap']) {

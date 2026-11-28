@@ -18,10 +18,10 @@ import type { Footing } from '../footing';
 import type { PhysicalData } from '../physical/types';
 import { levelAt } from '../physical/recognize';
 import { declare, nextName } from '../building/declare';
-import { sheetAnchors } from './sheet-anchors';
-import { axisAnchors, inwardFooting, type PropertyLines } from './support-axes';
+import { inwardFooting } from './support-axes';
 
-export type { PropertyLines };
+export type { PropertyLines } from './support-axes';
+export { anchorsFor } from './sheet-anchors';
 
 const TOL = 1e-3;
 
@@ -47,15 +47,6 @@ export function columnOn(nodeId: number): number | undefined {
     if (dz > 0 && s > 2 && (!best || s > best.s)) best = { id: e.id, s };
   }
   return best?.id;
-}
-
-/** Where each node's footing is held: against the property lines it stands on, inward. */
-export function anchorsFor(nodeIds: number[], lines: PropertyLines): Map<number, [number, number]> {
-  if (sheetAnchors) return sheetAnchors(nodeIds, lines);
-  return axisAnchors(nodeIds.flatMap(id => {
-    const point = modelStore.nodes.get(id);
-    return point ? [point] : [];
-  }), lines);
 }
 
 /** Footings under the nodes given, one each, in one undo step. Returns their ids. */

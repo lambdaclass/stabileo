@@ -102,7 +102,7 @@ describe('foundations in the model', () => {
   });
 });
 
-it.skip('known wrong result: #2670 selected boundaries include every flush column face', () => {
+it('known wrong result: #2670 selected boundaries include every flush column face', () => {
   modelStore.clear();
   const points = [[0.15, 0, 0.3], [0.25, 5, 0.5], [6, 2.5, 0.4]];
   const bases = points.map(([x, y, side]) => {
