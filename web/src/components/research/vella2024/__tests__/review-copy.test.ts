@@ -36,7 +36,7 @@ it('names the mesh refinement comparison in Chinese', () => {
 });
 
 it('states the starting step of the Chinese halving comparison', () => {
-  expect(translations.zh.sensitivityText).toContain('在 Δt 低于 0.005 T_osc 时再将 Δt 减半，A 变化 {dt}');
+  expect(translations.zh.sensitivityText).toContain('将 Δt 从 0.005 T_osc 减半至 0.0025 T_osc，A 变化 {dt}');
 });
 
 it('says that Eq. (2) divides out the seed magnitude in Hungarian', () => {

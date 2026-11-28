@@ -250,7 +250,7 @@ fn converge(strip: &Strip, assembler: &mut Assembler, state: &Equilibrium, contr
     for _ in 0..60 {
         let (mut force, k) = assembler.dense(&q);
         force[mid] += clamps.load;
-        let norm = (DOFS..DOFS * n).map(|i| force[i].abs()).fold(0.0f64, f64::max);
+        let norm = crate::residual_norm(&force[DOFS..DOFS * n])?;
         let on_height = control.is_none_or(|(h, _)| (q[mid] - h).abs() <= 1e-13);
         let stalled = norm <= 10.0 * tolerance && norm > 0.5 * previous;
         if on_height && (norm <= tolerance || stalled) {

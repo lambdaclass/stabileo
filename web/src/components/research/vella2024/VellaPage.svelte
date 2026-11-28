@@ -220,11 +220,11 @@
     <h3 id="internal-checks">{s.referenceLabel}</h3>
     <table class="internal-checks">
       <thead><tr><th>{s.table.quantity}</th><th>{s.table.ours}</th><th>{s.tolerance}</th></tr></thead>
-      <tbody>{#each own as c}<tr><th scope="row" lang="en">{c.metric}</th><td>{c.passed ? '✓' : '✗'} {num(c.observed, { sig: 4 })}</td><td>{num(c.tolerance, { sig: 4 })}</td></tr>{/each}</tbody>
+      <tbody>{#each own as c}<tr><th scope="row">{s.rows[c.id]}</th><td>{c.passed ? '✓' : '✗'} {num(c.observed, { sig: 4 })}</td><td>≤ {num(c.tolerance, { sig: 4 })}</td></tr>{/each}</tbody>
     </table>
     <h3>{s.differencesHeading}</h3>
     <p>{fill(s.toyRate, { paper: num(diff.toy_critical_rate.paper, { dp: 4 }), ours: num(diff.toy_critical_rate.ours, { dp: 4 }), diff: `+${pct(diff.toy_critical_rate.relative)}` })}</p>
-    <p>{fill(s.figureCompare, { oneEnd: pct(diff.figure_2c.median_abs_error_one_end), envelope: pct(diff.figure_2c.median_abs_error_envelope), paperBelow: num(diff.figure_2c.paper_first_rate_below_2, { sig: 2 }), oursBelow: num(diff.figure_2c.ours_one_end_first_rate_below_2, { sig: 2 }) })}</p>
+    <p>{fill(s.figureCompare, { oneEnd: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude-one-end')!.observed), envelope: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude')!.observed), paperBelow: num(diff.figure_2c.paper_first_rate_below_2, { sig: 2 }), oursBelow: num(diff.figure_2c.ours_one_end_first_rate_below_2, { sig: 2 }) })}</p>
     <p>{s.experiments}</p>
     <h2>{s.sensitivityHeading}</h2>
     <p>{s.sensitivityIntro}</p>
@@ -282,14 +282,14 @@
         {/if}
         <dl class="summary">
           {#if run.outcome.snapped}
-            <dt>{s.summary.amplification}</dt><dd>{run.outcome.amplification === null ? `— (${s.summary.before} = 0)` : num(run.outcome.amplification, { sig: 3 })}</dd>
+            <dt>{s.summary.amplification}</dt><dd>{run.outcome.amplification === null ? (run.outcome.thetaBefore === 0 ? `— (${s.summary.before} = 0)` : '—') : num(run.outcome.amplification, { sig: 3 })}</dd>
             <dt>{s.summary.verdict}</dt><dd>{run.outcome.amplification === null ? '—' : belowThreshold ? s.summary.symmetric : s.summary.asymmetric}</dd>
             <dt>{s.summary.snapAt}</dt><dd>{fill('t = {t} T_osc, µ = {mu}', { t: num(run.outcome.tSnap!, { dp: 2 }), mu: num(run.outcome.muSnap!, { dp: 4 }) })}</dd>
           {:else}
             <dt>{s.summary.verdict}</dt><dd data-no-snap>{s.summary.noSnap}</dd>
           {/if}
           <dt>{s.summary.before}</dt><dd>{num(run.outcome.thetaBefore, { sig: 3 })} rad</dd>
-          {#if run.outcome.snapped}<dt>{s.summary.during}</dt><dd>{num(run.outcome.thetaDuring!, { sig: 3 })} rad</dd>{/if}
+          {#if run.outcome.snapped}<dt>{s.summary.during}</dt><dd>{run.outcome.thetaDuring === null ? '—' : `${num(run.outcome.thetaDuring, { sig: 3 })} rad`}</dd>{/if}
           <dt>{s.summary.critical}</dt><dd>{num(run.critical.muA, { dp: 4 })} · {num(run.critical.muStar, { dp: 4 })}</dd>
           <dt>{s.summary.physical}</dt><dd>{num(run.rateMS * 1000, { sig: 3 })} mm/s</dd>
         </dl>

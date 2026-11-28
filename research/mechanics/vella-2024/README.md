@@ -15,7 +15,7 @@ page, the paper's own inconsistencies and our assumptions are in
 |---|---|---|
 | Geometrically exact planar beam | production 2D co-rotational frame (Crisfield B-matrix), `assemble_corotational_public` | yes, unchanged, for every internal force and tangent |
 | Static path through limit points | production arc-length `solve_arc_length_from` (loads and prescribed support motion from a start state); `solve_corotational_2d_from` | yes, for both static paths |
-| Stability of an equilibrium | engine `linalg` (Cholesky, LU, Jacobi); no symmetric/antisymmetric split | split and inertia count written here |
+| Stability of an equilibrium | engine `linalg` (Cholesky, LU, Jacobi); no symmetric/antisymmetric split | mirror split and positive-definiteness test |
 | Nonlinear implicit dynamics | **missing**: `solver::time_integration` is linear (constant K, Newmark/HHT); research crates have none (`benchmarks/newmark-1959` is the linear SDOF) | **written here** |
 | Consistent mass under large rotation | `frame_consistent_mass` is the Hermite mass in local axes, which depends on the element's orientation | a configuration-independent mass written here |
 | Elastica with clamps at an angle | `stability/feher-sipos-varkonyi-2026` (quasi-static strip on the same element) | same model idea, own code |
@@ -53,7 +53,7 @@ floor of the internal force).
   Linux CI the inverted path ran on to µ = 0.6 where on macOS it turned back at µ ≈ 0.39. Points
   at fixed heights differ between platforms by round-off only, so they can be stored as evidence.
 - µ_A: bisection on the midpoint height for the sign change of the antisymmetric tangent
-  (Sylvester's inertia of an LDLᵀ); µ*: golden-section search for the least shortening along the
+  (positive definiteness by Cholesky factorization); µ*: golden-section search for the least shortening along the
   branch parametrised by the midpoint height. Their heights are stored in αL, the unit of the
   diagram's branches, and `validate` checks them against the heights where the drawn branch's
   antisymmetric and symmetric ω² cross zero.
@@ -85,11 +85,11 @@ floor of the internal force).
   has not ended by then.
 - Amplification: Eq. (2), t = 0 where µ = µ* (our µ* for the same α and mesh), the jump ending at
   the first maximum of the midpoint height after it crosses the clamps' line. A run ends `after`
-  T_osc (1 by default) after that maximum has been observed, whatever the stopper did; braking
+  T_osc (1 by default) after the interpolated zero of the midpoint velocity at that maximum, whatever the stopper did; braking
   never starts the end timer. A run whose midpoint never crosses reports no snap (`snapped: false`,
   every jump value null); a crossing whose first maximum is not observed, or a Newton failure
   before the jump has ended, is an error, never a truncated result.
-  The crossing time is interpolated between the last nonpositive and first positive height and shortening is evaluated from the clamp law there. If either pre-jump angle maximum is exactly zero, its amplification ratio is undefined (`null`), including when the strip snapped. The final frame is the last accepted state.
+  The crossing time is interpolated between the last nonpositive and first positive height and shortening is evaluated from the clamp law there. If either pre-jump angle maximum is exactly zero, its amplification ratio is undefined (`null`), including when the strip snapped. Each ratio uses its own postcritical peak; an empty measurement window has no peak or ratio. A release that never reaches the fold cannot supply a fold-relative time and is refused. The final frame is the last accepted state.
 
 ## Results
 
@@ -138,7 +138,7 @@ The analytic shallow values computed here: τ* = 8.98682 (paper 8.987), τ_fold 
 Both envelopes take the maximum A over twelve phases of the same nonzero initial modal seed. The one-clamp runs start at ΔL/L = 0.2. In the separate zero-seed control, the moving clamp alone excites the asymmetric mode. Each envelope’s individual phase ratios are stored in phase order in `phase_amplifications`.
 
 Replay (default): |µ̇| = 0.01 (4.31 mm/s for the paper's strip), seed 10⁻³ rad, A = 34.4, snap at
-µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 7.065 × 10⁻¹⁰ rad at
+µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 6.874 × 10⁻¹⁰ rad at
 |µ̇| = 0.01–0.3 (round-off, amplified at slow rates). Fig. 2a's rates on the one-clamp protocol:
 1.8 mm/s (|µ̇| = 0.0042) gives A = 175, 246.6 mm/s (|µ̇| = 0.572) gives A = 1.07.
 
@@ -152,7 +152,7 @@ Its linear shortening extrapolation is `nominal_mu = mu_star − rate × t`. At 
 0.005 T_osc = 8.59 × 10⁻⁵ s.
 
 **Against Fig. 2c (simulations).** The largest A over phase falls below 2 at |µ̇| ≈
-0.161 by log-rate interpolation. Using the first sampled rate below 2 for both curves gives 0.20 for the envelope and 0.1855 for the digitized paper simulations. The model brackets this crossing between 0.15 and 0.20, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
+0.158 by log–log interpolation. Using the first sampled rate below 2 for both curves gives 0.20 for the envelope and 0.1855 for the digitized paper simulations. The model brackets this crossing between 0.15 and 0.20, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
 At the same rates the envelopes span 2.9–10.1 for two clamps and 3.4–10.5 for one clamp.
 The paper/model ratios are 2.9–4.2 and 3.4–5.2, respectively.
 Across the 49 sampled paper rates up to |µ̇| = 0.3 the median absolute relative differences
@@ -178,6 +178,8 @@ when the strip reaches the amplification region (mesh, start); the largest A ove
 
 
 ### Toy model
+
+Toy amplification divides the peak antisymmetric displacement by the prescribed seed amplitude. The initial displacement also depends on the seed phase. A trajectory that reaches the integration time limit before completing the post-crossing interval supplies no amplification or minimum stiffness.
 
 β = 0.110 and L₀C = 0.655 (p. 20) give µ*vM = 0.24628 (paper 0.247, −0.29 %, from the three-digit
 rounding of β and L₀C), µ_A^vM = 0.24935 (0.25), angular frequencies at µ = ¼ of ω√(m/k)/α =
@@ -229,7 +231,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
 - Mesh: observed order within 0.2 of 2. Time step: amplification changes by less than 2 % from
   Δt = 0.005 to 0.0025 T_osc.
 - Both clamps without a seed: largest |θ| below 10⁻⁶ rad (a thousandth of the default seed); the
-  observed maximum of 7.065 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
+  observed maximum of 6.874 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
 - Bifurcation order: µ*/µ_A ≤ 0.995 at α = π/12 (observed 0.9879).
 - Critical heights: 10⁻⁴ αL between h_A, h* and the heights where the drawn branch's ω²_A and ω²_S
   cross zero, read by linear interpolation between branch points 0.002 αL apart (5 % of that
@@ -246,7 +248,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   measured at 8 × 10⁻¹² before the snap and 2 × 10⁻¹⁰ after it (the asymmetry has grown 34 times
   by then). Before the snap: 10⁻⁹ on θ, h, t and µ, 1.5 × 10⁻⁷ on the node coordinates (stored
   rounded to 10⁻⁷). From the snap onward the band is 10⁻⁶ for angles, heights and node coordinates. Time and shortening retain the 10⁻⁹ band throughout frames and traces. Outcome: 10⁻⁸ absolute plus 10⁻⁶ relative; critical points 10⁻⁹.
-  Both sides must be finite numbers (a `null` from a non-finite Rust value never passes), `snapped`
+  Both sides must be finite numbers (a `null` from a non-finite Rust value never passes), `snapped` and `truncated`
   must agree, and without a snap every jump value must be `null` on both sides.
 - Evidence files are compared with a fresh run (`validate` without `--write`), which lists every
   number that moved. Numbers: 10⁻⁸ absolute plus 10⁻⁶ relative. They are converged equilibria,
@@ -254,7 +256,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   round-off amplified through Newton and the integrator: raising the dynamics' Newton floor by 37 %
   moved every dynamic number by at most 10⁻⁷ relative, and on Linux CI the Fig. 2c transition moved
   by 7 × 10⁻⁹. The absolute floor covers numbers that are round-off themselves, such as the
-  7.065 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
+  6.874 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
   bands from their conditioning instead:
   - A check's `observed` is a difference of close numbers; it may move by 10⁻³ of that check's
     tolerance, which cannot turn a verdict unless it sits within 0.1 % of the threshold.

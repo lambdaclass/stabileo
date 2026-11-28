@@ -3,7 +3,7 @@
     {
       "id": "order-mu-a",
       "metric": "alpha = pi/12: observed order of convergence of mu_A over 24/48/96 elements, distance from 2",
-      "observed": 0.02890191214429838,
+      "observed": 0.028901807533211032,
       "passed": true,
       "source": "mesh study",
       "tolerance": 0.2
@@ -27,7 +27,7 @@
     {
       "id": "asymmetric-first",
       "metric": "alpha = pi/12, 96 elements: mu* / mu_A (below 1: the antisymmetric instability comes first)",
-      "observed": 0.9879099764505992,
+      "observed": 0.9879099765397809,
       "passed": true,
       "source": "paper p. 2, Fig. 1c",
       "tolerance": 0.995
@@ -35,7 +35,7 @@
     {
       "id": "symmetric-protocol",
       "metric": "both clamps, no seed, rates 0.01-0.3: largest |theta| (rad), round-off amplified, against a seed of 1e-3",
-      "observed": 7.065105324762521e-10,
+      "observed": 6.874496739974146e-10,
       "passed": true,
       "source": "paper p. 2 and p. 14: both ends moved gives no asymmetry",
       "tolerance": 1e-6
@@ -67,7 +67,7 @@
     {
       "id": "critical-heights",
       "metric": "alpha = pi/12, 48 elements: |h_A - h where omega2_antisymmetric crosses zero| and |h* - h where omega2_symmetric crosses zero| along the drawn inverted branch, in alpha L (linear interpolation between points 0.002 apart)",
-      "observed": 4.054468029979219e-6,
+      "observed": 4.054417291315948e-6,
       "passed": true,
       "source": "diagram",
       "tolerance": 0.0001
@@ -125,10 +125,10 @@
       "tolerance": 1e-12
     },
     {
-      "computed": 0.2500392867690624,
+      "computed": 0.25003928678108567,
       "id": "mu-a-fe",
       "metric": "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu_A",
-      "observed": 0.00015714707624958635,
+      "observed": 0.00015714712434267142,
       "passed": true,
       "reference": 0.25,
       "relative": true,
@@ -236,9 +236,9 @@
     "figure_2c": {
       "median_abs_error_envelope": 0.360563107732746,
       "median_abs_error_one_end": 0.4817227804126275,
-      "ours_envelope_transition": 0.16084751658504906,
+      "ours_envelope_transition": 0.15833316931063268,
       "ours_one_end_first_rate_below_2": 0.15,
-      "ours_seeded_transition": 0.03784601553866758,
+      "ours_seeded_transition": 0.035702603137615405,
       "paper_first_rate_below_2": 0.1855,
       "rows": [
         {
@@ -645,7 +645,7 @@
   "not_reproduced": [
     {
       "id": "fig2c-amplitude",
-      "metric": "Fig. 2c simulations, 0.04 <= mu_dot <= 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)",
+      "metric": "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)",
       "observed": 0.7308589805107242,
       "passed": false,
       "source": "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
@@ -653,7 +653,7 @@
     },
     {
       "id": "fig2c-amplitude-one-end",
-      "metric": "Fig. 2c simulations, 0.04 <= mu_dot <= 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2",
+      "metric": "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2",
       "observed": 0.7657845463245581,
       "passed": false,
       "source": "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",

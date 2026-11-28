@@ -62,11 +62,17 @@ impl Toy {
     /// The natural (largest) or inverted (smallest) root of (S60).
     pub fn equilibrium(&self, mu: f64, inverted: bool) -> Option<f64> {
         let (_, psi_fold) = self.fold();
-        let (lo, hi) = if inverted { (-10.0, psi_fold) } else { (0.0, 10.0) };
-        let (g_lo, g_hi) = (self.gradient(lo, mu), self.gradient(hi, mu));
-        if g_lo.signum() == g_hi.signum() {
-            return None;
+        if !mu.is_finite() { return None; }
+        let (mut lo, mut hi) = if inverted { (-10.0, psi_fold) } else { (0.0, 10.0) };
+        if inverted && mu < self.fold().0 { return None; }
+        while if inverted { self.gradient(lo, mu) > 0.0 } else { self.gradient(hi, mu) < 0.0 } {
+            if inverted { lo *= 2.0; } else { hi *= 2.0; }
         }
+        let (g_lo, g_hi) = (self.gradient(lo, mu), self.gradient(hi, mu));
+        if !g_lo.is_finite() || !g_hi.is_finite() { return None; }
+        if g_lo == 0.0 { return Some(lo); }
+        if g_hi == 0.0 { return Some(hi); }
+        if g_lo.signum() == g_hi.signum() { return None; }
         let (mut a, mut b) = (lo, hi);
         for _ in 0..200 {
             let m = 0.5 * (a + b);
@@ -76,15 +82,23 @@ impl Toy {
     }
 
     /// µ_A^vM: where f vanishes on the inverted branch.
-    pub fn mu_a(&self) -> f64 {
-        let (fold, _) = self.fold();
-        let g = |mu: f64| self.f(self.equilibrium(mu, true).unwrap(), mu);
-        let (mut a, mut b) = (fold + 1e-9, 5.0);
+    pub fn mu_a(&self) -> Option<f64> {
+        let (mut a, psi) = self.fold();
+        let value = |mu| {
+            let f = self.f(self.equilibrium(mu, true)?, mu);
+            f.is_finite().then_some(f)
+        };
+        let start = self.f(psi, a);
+        if !start.is_finite() || start > 0.0 { return None; }
+        if start == 0.0 { return Some(a); }
+        let mut b = a + 1.0;
+        while value(b)? < 0.0 { b = a + 2.0 * (b - a); }
         for _ in 0..200 {
             let m = 0.5 * (a + b);
-            if g(m) < 0.0 { a = m } else { b = m }
+            if m == a || m == b { break; }
+            if value(m)? < 0.0 { a = m } else { b = m }
         }
-        0.5 * (a + b)
+        Some(0.5 * (a + b))
     }
 
     /// Angular frequencies about the natural state in units of α√(k/m), the inverse of the time
@@ -105,8 +119,8 @@ impl Toy {
 
     /// Integrates (S74)–(S75) (RK4, τ in periods) from the inverted equilibrium at µ_i with its
     /// quasi-static velocity, µ = µ_i − rate·τ, until ψ_S settles past the natural side.
-    /// Returns the least value of f(ψ_S; µ) met and max |ψ_A|/|ψ_A(0)|.
-    pub fn run(&self, rate: f64, psi_a0: f64, phase: f64) -> (f64, f64) {
+    pub fn run(&self, rate: f64, psi_a0: f64, phase: f64) -> Option<(f64, f64)> {
+        if !rate.is_finite() || rate <= 0.0 || !psi_a0.is_finite() || psi_a0 == 0.0 || !phase.is_finite() { return None; }
         let t = self.t_osc();
         let k = t * t;
         let mu_i = self.fold().0 + 0.6;
@@ -139,26 +153,30 @@ impl Toy {
             }
             tau += h;
             let mu = mu_i - rate * tau;
-            least = least.min(self.f(y[0], mu));
+            let stiffness = self.f(y[0], mu);
+            if !stiffness.is_finite() || !y.iter().all(|v| v.is_finite()) { return None; }
+            least = least.min(stiffness);
             peak = peak.max(y[2].abs());
             if after.is_infinite() && y[0] > 0.0 {
                 after = tau + 1.0;
             }
-            if tau > 1e5 {
-                break;
+            if tau >= 1e5 && tau < after {
+                return None;
             }
         }
-        (least, peak / psi_a0.abs())
+        let gain = peak / psi_a0.abs();
+        gain.is_finite().then_some((least, gain))
     }
 
     /// The rate at which the trajectory just grazes f = 0 (bisection on the sign of min f).
-    pub fn critical_rate(&self) -> f64 {
+    pub fn critical_rate(&self) -> Option<f64> {
         let (mut slow, mut fast) = (0.01f64, 1.0f64);
+        if self.run(slow, 1e-9, 0.0)?.0 >= 0.0 || self.run(fast, 1e-9, 0.0)?.0 <= 0.0 { return None; }
         for _ in 0..40 {
             let m = (slow * fast).sqrt();
-            if self.run(m, 1e-9, 0.0).0 < 0.0 { slow = m } else { fast = m }
+            if self.run(m, 1e-9, 0.0)?.0 < 0.0 { slow = m } else { fast = m }
         }
-        (slow * fast).sqrt()
+        Some((slow * fast).sqrt())
     }
 }
 

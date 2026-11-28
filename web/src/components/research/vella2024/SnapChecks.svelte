@@ -8,7 +8,7 @@
 
   const show = (v: number) => (Math.abs(v) >= 1 ? num(v, { sig: 6 }) : num(v, { sig: 4 }));
   const relative = (r: Row) => r.relative !== false;
-  const difference = (r: Row) => (r.observed < 1e-12 ? '0' : relative(r) ? `${num(100 * r.observed, { sig: 2 })} %` : `${num(r.observed, { sig: 2 })} ${s.absolute}`);
+  const difference = (r: Row) => (r.observed === 0 ? '0' : r.observed < 1e-12 ? `${(relative(r) ? 100 * r.observed : r.observed).toExponential(1)} ${relative(r) ? '%' : s.absolute}` : relative(r) ? `${num(100 * r.observed, { sig: 2 })} %` : `${num(r.observed, { sig: 2 })} ${s.absolute}`);
   const parameters = $derived([...new Set(sensitivity.map(x => x.parameter))]);
   const rates = $derived([...new Set(sensitivity.map(x => x.rate))]);
   const page = (source: string) => source.replace(/^arXiv:2312\.13908v2 /, '').replace(/, read off the figure.*$/, '');

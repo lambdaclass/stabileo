@@ -82,7 +82,6 @@ fn review_only_bracketed_roots_and_converging_meshes_supply_values() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn the_natural_branch_starts_at_the_analytic_limit() {
     assert_eq!(shallow::tau_at(0.16666, false), None);
     assert_eq!(shallow::tau_at(1.0/6.0, false), Some(0.0));
@@ -91,13 +90,14 @@ fn the_natural_branch_starts_at_the_analytic_limit() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn indefinite_zero_pivot_matrix_is_not_two_negative_modes() {
-    assert_eq!(snap_symmetry_vella_2024::spectrum::negative_count(&[0.,1.,1.,0.], 2), 1);
+    use snap_symmetry_vella_2024::spectrum::positive_definite;
+    assert!(!positive_definite(vec![0.,1.,1.,0.], 2));
+    assert!(!positive_definite(vec![1.,1.,1.,1.], 2));
+    assert!(positive_definite(vec![2.,1.,1.,2.], 2));
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn settling_refuses_a_nonfinite_midpoint_load() {
     let strip = Strip { n: 8, alpha: 0.26, slenderness: 2126.0 };
     let mut state = natural(&strip, 0.6 * strip.alpha.powi(2)).unwrap();

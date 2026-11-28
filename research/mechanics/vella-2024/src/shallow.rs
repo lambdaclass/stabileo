@@ -3,13 +3,17 @@ use std::f64::consts::PI;
 
 /// µ = ΔL/(α²L) on a symmetric equilibrium with compressive force τ² (Eq. S15).
 pub fn mu(tau: f64) -> f64 {
+    if tau.abs() < 0.05 {
+        let x = tau * tau;
+        return 1.0/6.0 + x * (1.0/180.0 + x * (1.0/5040.0 + x/151200.0));
+    }
     let s = (0.5 * tau).sin();
     (tau - tau.sin()) / (4.0 * tau * s * s)
 }
 
 /// Midpoint height ζ(0)/α of the symmetric equilibrium (Eq. S14 at x = 0).
 pub fn height(tau: f64) -> f64 {
-    (0.25 * tau).tan() / tau
+    if tau == 0.0 { 0.25 } else { (0.25 * tau).tan() / tau }
 }
 
 fn bisect(f: impl Fn(f64) -> f64, mut a: f64, mut b: f64) -> f64 {
@@ -35,7 +39,7 @@ pub fn fold() -> (f64, f64) {
 
 /// τ on the natural (0, 2π) or inverted (2π, τ_fold) branch at a given µ.
 pub fn tau_at(mu_value: f64, inverted: bool) -> Option<f64> {
-    let (lo, hi) = if inverted { (2.0 * PI + 1e-9, fold().0) } else { (1e-6, 2.0 * PI - 1e-9) };
+    let (lo, hi) = if inverted { (2.0 * PI + 1e-9, fold().0) } else { (0.0, 2.0 * PI - 1e-9) };
     let residual = |t| mu(t) - mu_value;
     let (a, b) = (residual(lo), residual(hi));
     if a == 0.0 { return Some(lo); }

@@ -23,9 +23,9 @@ it.each([[2, 0], [2.5, 0], [3, 1], [5, 1], [9, 2]])('seeks the nearest frame for
   const frames = [0, 5, 10].map((t, i) => ({ ...replay.frames[i], t, height: 0 }));
   const trace = {
     t: [0, time, 10], mu: [1, 1, 1], thetaMin: [0, 0, 0], thetaMax: [0, 0, 0],
-    height: [0, Number.EPSILON, 1],
+    height: [0, Number.EPSILON, 0],
   };
-  expect(snapFrame(decodeRun({ ...replay, frames, trace }))).toBe(expected);
+  expect(snapFrame(decodeRun({ ...replay, frames, trace, outcome: { ...replay.outcome, tSnap: time, tEnd: 10 } }))).toBe(expected);
 });
 
 it.each(['truncated', 'steps', 'newtonIterations'])('refuses invalid run metadata in %s', field => {

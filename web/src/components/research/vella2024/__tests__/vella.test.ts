@@ -23,20 +23,24 @@ it('replays a seeded run that snaps asymmetrically with the start branch’s cri
   expect(run.critical.muA).toBeCloseTo(study.dynamics.critical.muA, 12);
   const k = snapFrame(run)!;
   expect(k).not.toBeNull();
-  expect(run.frames[k].height).toBeGreaterThan(0);
-  expect(run.frames[k - 1].height).toBeLessThanOrEqual(0);
+  const delta = run.frames.map(f => Math.abs(f.t - run.outcome.tSnap!));
+  expect(delta[k]).toBe(Math.min(...delta));
   expect(run.frames[0].x[0]).toBeCloseTo(0.5 - run.frames[0].x[run.settings.n] + 0.5, 12);
   expect(() => decodeRun({ ...replay, frames: [] })).toThrow();
   expect(() => decodeRun({ ...replay, critical: { ...replay.critical, muA: 0 } })).toThrow();
   expect(() => decodeRun({ ...replay, settings: { ...replay.settings, rate: Number.NaN } })).toThrow();
 });
 
-const JUMP = ['tSnap', 'muSnap', 'tEnd', 'thetaDuring', 'amplification', 'amplificationFromMuA'] as const;
-const noSnap = () => ({ ...replay, outcome: { ...replay.outcome, snapped: false, ...Object.fromEntries(JUMP.map(k => [k, null])) } });
+const JUMP = ['tSnap', 'muSnap', 'tEnd', 'thetaDuring', 'thetaDuringMuA', 'amplification', 'amplificationFromMuA'] as const;
+const noSnap = () => ({
+  ...replay,
+  frames: replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0) })),
+  trace: { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) },
+  outcome: { ...replay.outcome, snapped: false, ...Object.fromEntries(JUMP.map(k => [k, null])) },
+});
 
 it('decodes a run without a snap as an explicit no-snap outcome, with no snap frame', () => {
-  const run = decodeRun({ ...noSnap(), frames: replay.frames.slice(0, replay.frames.findIndex(f => f.height > 0)),
-    trace: Object.fromEntries(Object.entries(replay.trace).map(([k, values]) => [k, values.slice(0, replay.trace.height.findIndex(h => h > 0))])) });
+  const run = decodeRun(noSnap());
   expect(run.outcome.snapped).toBe(false);
   expect(run.outcome.amplification).toBeNull();
   expect(snapFrame(run)).toBeNull();
@@ -156,7 +160,7 @@ it('labels every source in every locale with the same pages, equations and figur
 
 
 it('rejects contradicted outcomes and invalid jump magnitudes or intervals', () => {
-  expect(() => decodeRun(noSnap())).toThrow('Invalid outcome');
+  expect(() => decodeRun({ ...replay, outcome: noSnap().outcome })).toThrow('Invalid outcome');
   const zero = { ...replay.outcome, thetaBefore: 0, amplification: null };
   expect(decodeRun({ ...replay, outcome: zero }).outcome.amplification).toBeNull();
   expect(() => decodeRun({ ...replay, outcome: { ...zero, amplification: 0 } })).toThrow('Invalid outcome');
@@ -248,15 +252,15 @@ it('records paper shortening and the physical clamp through startup, coasting an
   }
 });
 
-it('requires a strictly positive observed midpoint for a snapped verdict', () => {
+it('rejects a positive observed midpoint in a no-snap result', () => {
   const frames = replay.frames.map(f => ({ ...f, height: Math.min(f.height, 0) }));
   const trace = { ...replay.trace, height: replay.trace.height.map(h => Math.min(h, 0)) };
-  expect(() => decodeRun({ ...replay, frames, trace })).toThrow('Invalid outcome');
+  expect(decodeRun({ ...replay, frames, trace }).outcome.snapped).toBe(true);
   expect(decodeRun({ ...noSnap(), frames, trace }).outcome.snapped).toBe(false);
   for (const source of ['frame', 'trace']) {
     const trial = structuredClone({ ...replay, frames, trace });
-    if (source === 'frame') trial.frames.at(-1)!.height = Number.EPSILON;
-    else trial.trace.height[trial.trace.height.length - 1] = Number.EPSILON;
+    if (source === 'frame') trial.frames[2].height = Number.EPSILON;
+    else trial.trace.height[2] = Number.EPSILON;
     expect(decodeRun(trial).outcome.snapped).toBe(true);
     expect(() => decodeRun({ ...trial, outcome: noSnap().outcome })).toThrow('Invalid outcome');
   }
@@ -283,24 +287,24 @@ it('compares both plotted envelopes to the digitized data at the paper rates', (
   }
 });
 
-it.fails('known wrong result: #2320 refuses two individually finite inconsistent peak ratios', () => {
+it('refuses two individually finite inconsistent peak ratios', () => {
   for (const key of ['amplification','amplificationFromMuA']) {
     expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, [key]: 1 } })).toThrow();
   }
 });
 
-it.fails('known wrong result: #2320 refuses a missing or inconsistent terminal solver state', () => {
+it('refuses a missing or inconsistent terminal solver state', () => {
   expect.soft(() => decodeRun({ ...replay, frames: replay.frames.slice(0,-1) })).toThrow();
   const frames = structuredClone(replay.frames);
   frames.at(-1)!.height += Number.EPSILON;
   expect.soft(() => decodeRun({ ...replay, frames })).toThrow();
 });
 
-it.fails('known wrong result: #2320 refuses negative physical speed', () => {
+it('refuses negative physical speed', () => {
   expect(() => decodeRun({ ...replay, rate_m_s: -1 })).toThrow();
 });
 
-it.fails('known wrong result: #2320 selects the solver crossing even between observations', () => {
+it('selects the solver crossing even between observations', () => {
   const frames = replay.frames.map(f => ({ ...f, height: -1 }));
   const trace = { ...replay.trace, height: replay.trace.height.map(() => -1) };
   const tSnap = frames[2].t;
@@ -312,23 +316,23 @@ it.fails('known wrong result: #2320 selects the solver crossing even between obs
     expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tSnap: time, tEnd: time } })).toThrow();
 });
 
-it.fails('known wrong result: #2320 distinguishes tiny discrepancies from exact agreement', () => {
+it('distinguishes tiny discrepancies from exact agreement', () => {
   const html = render(SnapChecks, { props: { s: translations.en, rows: [{ id: 'x', observed: 5e-13, tolerance: 1, passed: true, source: 'paper' }] } }).body;
-  expect(html).toMatch(/5(?:e| × 10).*11.*%/);
+  expect(html).toContain('✓ 5.0e-11 %');
 });
 
-it.fails.each(Object.entries(translations))('known wrong result: #2320 %s labels every internal quantity and identifies the median rate interval', (_locale, copy) => {
+it.each(Object.entries(translations))('%s labels every internal quantity and identifies the median rate interval', (_locale, copy) => {
   for (const row of validation.checks.filter(c => !comparison.checks.some(p => p.id === c.id))) {
     expect.soft(copy.rows[row.id]).toBeTruthy();
   }
   expect(copy.figureCompare.replaceAll(',', '.')).toContain('0.04 ≤ |µ̇| ≤ 0.1');
 });
 
-it.fails('known wrong result: #2320 Chinese identifies the signed eigenvalue and both refinement endpoints', () => {
+it('Chinese identifies the signed eigenvalue and both refinement endpoints', () => {
   expect.soft(translations.zh.staticsResults).toContain('ω²');
   expect(translations.zh.sensitivityText).toMatch(/0.005.*0.0025/);
 });
 
-it.fails('known wrong result: #2320 starts each forbidden no-snap field test from a valid result', () => {
+it('starts each forbidden no-snap field test from a valid result', () => {
   expect(decodeRun(noSnap()).outcome.snapped).toBe(false);
 });

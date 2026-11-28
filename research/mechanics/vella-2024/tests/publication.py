@@ -9,7 +9,6 @@ import unittest
 
 
 class PublicationTest(unittest.TestCase):
-    @unittest.skip("known wrong result: #2320")
     def test_rate_magnitude_has_the_same_label_in_inputs_and_verdicts(self):
         study = Path(__file__).resolve().parents[1]
         csv = (study / "reference-results/fig2c_digitized.csv").read_text().splitlines()
@@ -19,7 +18,6 @@ class PublicationTest(unittest.TestCase):
                 if check["id"].startswith("fig2c-amplitude"):
                     self.assertIn("|µ̇|", check["metric"])
 
-    @unittest.skip("known wrong result: #2320")
     def test_transition_inverts_the_published_curve(self):
         from math import log, exp
         study = Path(__file__).resolve().parents[1]
@@ -29,14 +27,12 @@ class PublicationTest(unittest.TestCase):
         self.assertAlmostEqual(rate, rows["ours_envelope_transition"], places=12)
         self.assertIn(f"{rate:.3f} by log", (study / "README.md").read_text())
 
-    @unittest.skip("known wrong result: #2320")
     def test_evidence_refuses_modified_paper_inputs_before_any_generator(self):
         study = Path(__file__).resolve().parents[1]
-        with tempfile.TemporaryDirectory(dir=study / "target") as temp:
+        with tempfile.TemporaryDirectory(dir=study) as temp:
             work = Path(temp)
             shutil.copytree(study / "reference-results", work / "reference-results")
-            if (study / "manifest.py").exists():
-                shutil.copy(study / "manifest.py", work)
+            shutil.copy(study / "manifest.py", work)
             inputs = work / "reference-results"
             manifest = (inputs / "MANIFEST.json").read_bytes()
             for name in ("published.json", "fig2c_digitized.csv"):
@@ -50,7 +46,6 @@ class PublicationTest(unittest.TestCase):
                     self.assertEqual((inputs / "MANIFEST.json").read_bytes(), manifest)
                     (inputs / name).write_bytes(original)
 
-    @unittest.skip("known wrong result: #2320")
     def test_asymmetric_load_parameter_has_force_squared(self):
         text = (Path(__file__).resolve().parents[1] / "reference/paper-extraction.md").read_text()
         self.assertIn("Load parameter of the asymmetric solutions", text)

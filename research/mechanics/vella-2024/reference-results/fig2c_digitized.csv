@@ -1,4 +1,4 @@
-series,mu_dot,amplification
+series,abs_mu_dot,amplification
 experiment,0.0131,36.12
 experiment,0.0299,39.08
 experiment,0.0405,26.73

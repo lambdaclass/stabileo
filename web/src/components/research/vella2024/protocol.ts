@@ -16,7 +16,7 @@ export type Settings = {
 export type Frame = { t: number; mu: number; theta: number; height: number; x: number[]; z: number[] };
 
 export type Outcome = {
-  snapped: boolean; tSnap: number | null; muSnap: number | null; tEnd: number | null; thetaBefore: number; thetaBeforeMuA: number; thetaDuring: number | null;
+  snapped: boolean; tSnap: number | null; muSnap: number | null; tEnd: number | null; thetaBefore: number; thetaBeforeMuA: number; thetaDuring: number | null; thetaDuringMuA: number | null;
   amplification: number | null; amplificationFromMuA: number | null; steps: number; newtonIterations: number; truncated: boolean;
 };
 
@@ -53,21 +53,31 @@ export function decodeRun(value: unknown): SnapRun {
   const t = r.trace;
   const k = t?.t?.length ?? 0;
   if (!k || !(['t', 'mu', 'thetaMin', 'thetaMax', 'height'] as const).every(key => numbers(t[key], k))) throw new Error('Invalid trace');
+  const last = r.frames[r.frames.length - 1];
+  if (last.t !== t.t[k - 1] || last.height !== t.height[k - 1]
+    || r.frames.some((f, i) => i > 0 && f.t <= r.frames[i - 1].t)
+    || t.t.some((time, i) => i > 0 && time <= t.t[i - 1])) throw new Error('Invalid final state or time series');
   const o = r.outcome;
   const magnitude = (v: unknown) => finite(v) && v >= 0;
   const count = (v: number) => Number.isSafeInteger(v) && v >= 0;
   if (!o || typeof o.snapped !== 'boolean' || typeof o.truncated !== 'boolean' || !count(o.steps) || !count(o.newtonIterations)
     || !magnitude(o.thetaBefore) || !magnitude(o.thetaBeforeMuA)) throw new Error('Invalid outcome');
-  const ratio = (v: number | null, before: number) => before === 0 ? v === null : magnitude(v);
-  if (o.snapped !== (snapFrame(r) !== null)) throw new Error('Invalid outcome');
+  const ratio = (gain: number | null, before: number, during: number | null) => {
+    if (during === null || before === 0) return gain === null;
+    return magnitude(during) && magnitude(gain) && gain === during / before;
+  };
   if (o.snapped) {
-    if (!finite(o.tSnap) || !finite(o.muSnap) || !finite(o.tEnd) || o.tEnd < o.tSnap || !magnitude(o.thetaDuring)
-      || !ratio(o.amplification, o.thetaBefore) || !ratio(o.amplificationFromMuA, o.thetaBeforeMuA)) throw new Error('Invalid outcome');
-  } else if ([o.tSnap, o.muSnap, o.tEnd, o.thetaDuring, o.amplification, o.amplificationFromMuA].some(v => v !== null)) throw new Error('Invalid outcome');
+    if (!finite(o.tSnap) || o.tSnap < r.frames[0].t || !finite(o.muSnap) || !finite(o.tEnd) || o.tEnd < o.tSnap || o.tEnd > last.t
+      || !(o.tEnd <= 0 ? o.thetaDuring === null : magnitude(o.thetaDuring))
+      || !(o.thetaDuringMuA === null && o.tEnd <= 0 || magnitude(o.thetaDuringMuA))
+      || !ratio(o.amplification, o.thetaBefore, o.thetaDuring)
+      || !ratio(o.amplificationFromMuA, o.thetaBeforeMuA, o.thetaDuringMuA)) throw new Error('Invalid outcome');
+  } else if ([o.tSnap, o.muSnap, o.tEnd, o.thetaDuring, o.thetaDuringMuA, o.amplification, o.amplificationFromMuA].some(v => v !== null)
+    || r.frames.some(f => f.height > 0) || t.height.some(h => h > 0)) throw new Error('Invalid outcome');
   const m = r.mode;
   if (!m || !(['x', 'z', 'dx', 'dz'] as const).every(key => numbers(m[key], nodes))) throw new Error('Invalid mode');
   const rateMS = (r as { rate_m_s?: number }).rate_m_s ?? r.rateMS;
-  if (!finite(rateMS)) throw new Error('Invalid rate');
+  if (!finite(rateMS) || rateMS < 0) throw new Error('Invalid rate');
   return { settings: s, critical: c, frames: r.frames, trace: t, outcome: o, mode: m, rateMS };
 }
 
@@ -102,12 +112,9 @@ export const logValue = (range: readonly [number, number], steps: number, step: 
   return Number(v.toFixed(digits));
 };
 
-export function snapFrame({ frames, trace }: Pick<SnapRun, 'frames' | 'trace'>): number | null {
-  const crossingFrame = frames.findIndex(frame => frame.height > 0);
-  if (crossingFrame >= 0) return crossingFrame;
-  const sample = trace.height.findIndex(height => height > 0);
-  if (sample < 0) return null;
-  const time = trace.t[sample];
+export function snapFrame({ frames, outcome }: Pick<SnapRun, 'frames' | 'outcome'>): number | null {
+  const time = outcome.tSnap;
+  if (!outcome.snapped || time === null) return null;
   return frames.reduce((nearest, frame, i) =>
     Math.abs(frame.t - time) < Math.abs(frames[nearest].t - time) ? i : nearest, 0);
 }

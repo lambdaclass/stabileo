@@ -63,24 +63,25 @@ fn each_one_clamp_rate_carries_the_maximum_of_the_seeded_phase_runs() {
 fn straight_strip_assembles_unit_bending_and_the_rectangular_axial_rigidity() {
     let strip = Strip { n: 4, ..default_settings().strip() };
     let n = strip.n as f64;
+    let rectangular_rigidity = 12.0 * strip.slenderness * strip.slenderness;
     let mut assembler = Assembler::new(&strip);
     let size = assembler.size();
     let (_, k) = assembler.dense(&vec![0.0; size]);
     assert_eq!(k[2 * size + DOFS + 2], 2.0 * n);
-    assert_eq!(k[DOFS], -(12.0 * strip.slenderness.powi(2)) * n);
+    assert_eq!(k[DOFS], -rectangular_rigidity * n);
     for scale in [1.0, 2.0] {
         let clamps = Clamps { load: 3.0, ..Clamps::symmetric(0.0) };
         let model = strip.input_with(clamps, 0.0, false, scale);
         let e = dedaliano_engine::types::units::ModulusMPa::from_mpa(model.materials["0"].e).to_internal().in_kn_per_m2();
         assert_eq!(e * model.sections["0"].iz, scale);
-        assert_eq!(e * model.sections["0"].a, scale * (12.0 * strip.slenderness.powi(2)));
+        assert_eq!(e * model.sections["0"].a, scale * rectangular_rigidity);
         assert_eq!(serde_json::to_value(model.loads).unwrap()[0]["data"]["fz"], -clamps.load * scale);
     }
 }
 
 #[test]
 fn finite_seed_toy_trajectory_obeys_the_s52_potential_and_s73_masses() {
-    let (least, amplification) = Toy::paper().run(0.1, 0.1, 0.0);
+    let (least, amplification) = Toy::paper().run(0.1, 0.1, 0.0).unwrap();
     assert!((amplification - 1.5421927447902124).abs() < 2e-6, "{amplification}");
     assert!((least + 0.01947399873410017).abs() < 1e-8, "{least}");
 }

@@ -331,11 +331,17 @@ pub fn first_downward_bracket(points: &[(f64, f64)]) -> Result<[(f64, f64); 2], 
         .map(|w| [w[0], w[1]]).ok_or_else(|| "missing downward crossing of A = 2".into())
 }
 
+pub fn log_interpolate((x0, y0): (f64, f64), (x1, y1): (f64, f64), x: f64) -> Option<f64> {
+    if ![x0, y0, x1, y1, x].into_iter().all(|v| v.is_finite() && v > 0.0)
+        || x0 == x1 || !(x0.min(x1)..=x0.max(x1)).contains(&x) { return None; }
+    let fraction = (x.ln() - x0.ln()) / (x1.ln() - x0.ln());
+    Some((y0.ln() + fraction * (y1.ln() - y0.ln())).exp())
+}
+
 fn crossing(points: &[RatePoint], value: impl Fn(&RatePoint) -> f64) -> Result<f64, String> {
     let curve: Vec<_> = points.iter().map(|p| (p.point.rate, value(p))).collect();
     let [(r0, a), (r1, b)] = first_downward_bracket(&curve)?;
-    let fraction = (a - ASYMMETRIC) / (a - b);
-    Ok((r0.ln() + fraction * (r1.ln() - r0.ln())).exp())
+    log_interpolate((a, r0), (b, r1), ASYMMETRIC).ok_or_else(|| "undefined rate at A = 2".into())
 }
 
 pub fn dynamics() -> Result<Dynamics, String> {
@@ -447,14 +453,19 @@ pub struct ToyResults {
     pub amplification: Vec<[f64; 2]>,
 }
 
-pub fn toy() -> ToyResults {
+pub fn toy() -> Result<ToyResults, String> {
     let t = Toy::paper();
     let (s, a) = t.frequencies(0.25);
     let amplification = [0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2, 0.3]
         .iter()
-        .map(|&r| [r, (0..25).map(|k| t.run(r, 0.01, 2.0 * PI * k as f64 / 25.0).1).fold(0.0, f64::max)])
-        .collect();
-    ToyResults { toy: t, mu_star: t.fold().0, mu_a: t.mu_a(), omega_symmetric: s, omega_antisymmetric: a, t_osc: t.t_osc(), critical_rate: t.critical_rate(), amplification }
+        .map(|&r| {
+            let peak = (0..25).try_fold(0.0_f64, |peak, k| {
+                t.run(r, 0.01, 2.0 * PI * k as f64 / 25.0).map(|(_, gain)| peak.max(gain))
+            }).ok_or_else(|| format!("incomplete toy trajectory at rate {r}"))?;
+            Ok([r, peak])
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(ToyResults { toy: t, mu_star: t.fold().0, mu_a: t.mu_a().ok_or("unbracketed toy stiffness crossing")?, omega_symmetric: s, omega_antisymmetric: a, t_osc: t.t_osc(), critical_rate: t.critical_rate().ok_or("undefined toy critical rate")?, amplification })
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -499,7 +510,7 @@ pub fn study() -> Result<Study, String> {
         paper: convergence(PAPER_ALPHA, SIMULATIONS.slenderness(), &[24, 48, 96]).map_err(|e| format!("paper mesh study: {e}"))?,
         diagram: diagram(PAPER_ALPHA, MESH).map_err(|e| format!("diagram: {e}"))?,
         dynamics: dynamics().map_err(|e| format!("dynamics: {e}"))?,
-        toy: toy(),
+        toy: toy()?,
         units: Units {
             t_osc_over_t_star: crate::dynamics::T_OSC,
             time_unit_simulations: SIMULATIONS.time_unit(),

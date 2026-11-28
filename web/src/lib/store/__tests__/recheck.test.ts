@@ -80,13 +80,27 @@ describe('recheckStore', () => {
       store.openProject(solved as never, 'pro');
       await vi.waitFor(() => expect(store.pending).toBe(false));
       expect(store.noticeOpen).toBe(true);
-      const retainedLandedFirst = history === 'separate landings';
-      const expectedNoticeIds = [
+      const common = [
         'generated-area-loads-headroom', 'snow-panel-geometry', 'concentrated-live-actions', 'gravity-width-mass',
         'gravity-stations-and-exact-coverage', 'gravity-coverage-decisions', 'gravity-exact-ownership',
-        'gravity-local-deck-coverage', ...(retainedLandedFirst ? [retained, ...lastPair] : [...lastPair, retained]),
+        'gravity-local-deck-coverage',
       ];
-      expect(store.assessment?.changes.map(c => c.id)).toEqual(expectedNoticeIds);
+      const sharedIds = [...common, ...lastPair, retained];
+      const separateIds = [...common, retained, ...lastPair];
+      const expectNotices = (afterHeadroom = false) => {
+        const expected = (ids: string[]) => afterHeadroom ? ids.slice(1) : ids;
+        const notices = store.assessment?.changes.map(c => c.id);
+        if (history === 'checkout') {
+          const versions = [retained, ...lastPair].map(id => registry.changes.find(c => c.id === id)!.resultsVersion);
+          expect([
+            { versions: [114, 114, 114], notices: expected(sharedIds) },
+            { versions: [130, 133, 133], notices: expected(separateIds) },
+          ]).toContainEqual({ versions, notices });
+        } else {
+          expect(notices).toEqual(expected(history === 'separate landings' ? separateIds : sharedIds));
+        }
+      };
+      expectNotices();
       store.reset();
       store.openProject({ ...solved, designData: { loadBasis: { resultsVersion: RESULTS_VERSION } } } as never, 'pro');
       await vi.waitFor(() => expect(store.pending).toBe(false));
@@ -95,7 +109,7 @@ describe('recheckStore', () => {
       if (history !== 'checkout') {
         store.openProject(generated(RESULTS_VERSION - 1), 'pro');
         await vi.waitFor(() => expect(store.pending).toBe(false));
-        expect(store.assessment?.changes.map(c => c.id)).toEqual(retainedLandedFirst ? lastPair : [...lastPair, retained]);
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(history === 'separate landings' ? lastPair : [...lastPair, retained]);
         store.reset();
       }
       const headroom = RESULT_CHANGES.changes.find((c) => c.id === 'generated-area-loads-headroom')!.resultsVersion;
@@ -105,7 +119,7 @@ describe('recheckStore', () => {
       store.reset();
       store.openProject(generated(headroom), 'pro');
       await vi.waitFor(() => expect(store.pending).toBe(false));
-      expect(store.assessment?.changes.map(c => c.id)).toEqual(expectedNoticeIds.filter(id => id !== 'generated-area-loads-headroom'));
+      expectNotices(true);
       expect(store.noticeOpen).toBe(true);
       store.reset();
       const { designData: _basis, ...unstamped } = generated() as unknown as Record<string, unknown>;

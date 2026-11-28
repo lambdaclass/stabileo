@@ -5,7 +5,7 @@ fn toy_constants_reproduce_the_published_bifurcations_and_frequencies() {
     let t = Toy::paper();
     let (fold, _) = t.fold();
     assert!((fold / 0.247 - 1.0).abs() < 5e-3, "{fold}");
-    assert!((t.mu_a() / 0.25 - 1.0).abs() < 5e-3);
+    assert!((t.mu_a().unwrap() / 0.25 - 1.0).abs() < 5e-3);
     let (s, a) = t.frequencies(0.25);
     assert!((s - 0.663).abs() < 1e-3, "{s}");
     assert!((a / 0.734 - 1.0).abs() < 5e-3, "{a}");
@@ -15,24 +15,21 @@ fn toy_constants_reproduce_the_published_bifurcations_and_frequencies() {
 #[test]
 fn the_toy_amplifies_only_below_a_critical_rate() {
     let t = Toy::paper();
-    let c = t.critical_rate();
+    let c = t.critical_rate().unwrap();
     assert!(c > 0.09 && c < 0.12, "{c}");
-    assert!(t.run(0.5 * c, 1e-9, 0.0).0 < 0.0);
-    assert!(t.run(2.0 * c, 1e-9, 0.0).0 > 0.0);
+    assert!(t.run(0.5 * c, 1e-9, 0.0).unwrap().0 < 0.0);
+    assert!(t.run(2.0 * c, 1e-9, 0.0).unwrap().0 > 0.0);
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn inverted_toy_crossing_satisfies_the_stiffness_equation() {
     let toy = Toy::new(0.110, 5.0);
-    let mu = toy.mu_a();
+    let mu = toy.mu_a().unwrap();
     assert!(mu > 5.0);
     assert!(toy.f(toy.equilibrium(mu, true).unwrap(), mu).abs() < 1e-12);
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn a_run_that_exhausts_the_toy_horizon_returns_no_measurement() {
-    let value = serde_json::to_value(Toy::paper().run(1e-6, 1e-9, 0.0)).unwrap();
-    assert!(!value.is_array());
+    assert_eq!(Toy::paper().run(1e-6, 1e-9, 0.0), None);
 }

@@ -13,7 +13,6 @@ fn a_one_clamp_release_samples_both_precritical_windows_inside_its_first_step() 
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn the_two_jump_ratios_use_their_own_peak_windows() {
     let settings = Settings { n: 24, rate: 0.3, one_end: true, dt: 0.01, ..default_settings() };
     let run = page(&settings, &mut |_| false).unwrap();
@@ -29,4 +28,12 @@ fn the_two_jump_ratios_use_their_own_peak_windows() {
         assert_eq!(o[ratio].as_f64(), Some(during / peak(critical, true)));
     }
     assert_ne!(run.outcome.theta_before, run.outcome.theta_before_mu_a);
+}
+
+#[test]
+fn braking_before_the_fold_refuses_a_fold_relative_replay() {
+    for one_end in [false, true] {
+        let s = Settings { n: 12, start: 0.27, rate: 0.001, imperfection: 0.1, dt: 0.02, one_end, ..default_settings() };
+        assert!(page(&s, &mut |_| false).unwrap_err().contains("before the fold time origin"));
+    }
 }

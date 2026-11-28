@@ -22,7 +22,7 @@ mesh: {elements: 48, type: production 2D co-rotational Euler-Bernoulli frame; re
 solver:
   element: dedaliano_engine::solver::corotational::assemble_corotational_public
   statics: dedaliano_engine::solver::corotational::solve_corotational_2d_from and solver::arc_length::solve_arc_length_from, re-converged on the symmetric subspace with height control
-  stability: tangent restricted to mirror-symmetric and antisymmetric subspaces; Sylvester inertia; Jacobi (engine linalg) for spectra
+  stability: tangent restricted to mirror-symmetric and antisymmetric subspaces; positive-definiteness test; Jacobi (engine linalg) for spectra
   dynamics: research HHT-alpha (alpha = -0.1), Newton, banded LU, step halving, dt = 0.005 T_osc
   mass: consistent mass of linearly interpolated centreline positions; no rotary inertia
 tolerances:

@@ -121,7 +121,7 @@ for c in crosses:
 points.sort()
 with open(sys.argv[2], "w", newline="") as f:
     w = csv.writer(f)
-    w.writerow(["series", "mu_dot", "amplification"])
+    w.writerow(["series", "abs_mu_dot", "amplification"])
     for s, m, a in points:
         w.writerow([s, f"{m:.4f}", f"{a:.2f}"])
 print(f"frame x {left}-{right} y {top}-{bottom}; ticks x {ticks_x}; y {ticks_y}; marker area {single}; {len(points)} points")

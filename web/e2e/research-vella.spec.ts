@@ -135,6 +135,7 @@ test('@smoke the live snap worker seeks a trace-only crossing and rejects missin
   const crossing = replay.trace.height.findIndex(height => height > 0);
   const trace = { ...replay.trace, height: replay.trace.height.map((h, i) => i === crossing ? h : Math.min(h, 0)) };
   const frames = [replay.frames[0], ...[trace.t[crossing], trace.t.at(-1)!].map(t => ({ ...replay.frames[0], t }))];
+  frames[frames.length - 1].height = trace.height.at(-1)!;
   const sample = { ...replay, frames, trace };
   await context.route('**/research-wasm/vella-2024/*/snap.js', route => route.fulfill({
     contentType: 'application/javascript',

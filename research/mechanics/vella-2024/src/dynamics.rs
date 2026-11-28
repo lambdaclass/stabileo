@@ -87,7 +87,7 @@ impl Profile {
     }
 
     fn braking(&self) -> f64 {
-        if self.ramp > 0.0 { self.speed_at_stop() / self.acceleration() } else { 0.0 }
+        self.ramp
     }
 
     /// Instants where the clamp's acceleration or (zero ramp) velocity changes.
@@ -103,13 +103,14 @@ impl Profile {
         let past = |b: f64| if before { t > b } else { t >= b };
         let removed = |t: f64| if ramp > 0.0 && t < ramp { 0.5 * a * t * t } else { speed * (t - 0.5 * ramp) };
         let (v0, braking) = (self.speed_at_stop(), self.braking());
+        let deceleration = if braking > 0.0 { v0 / braking } else { 0.0 };
         let d = if t <= 0.0 {
             0.0
         } else if t <= stop {
             removed(t)
         } else {
             let tau = (t - stop).min(braking);
-            removed(stop) + v0 * tau - 0.5 * a * tau * tau
+            removed(stop) + v0 * tau - 0.5 * deceleration * tau * tau
         };
         let (v, acc) = if !past(0.0) {
             (0.0, 0.0)
@@ -118,7 +119,7 @@ impl Profile {
         } else if past(stop + braking) {
             (0.0, 0.0)
         } else {
-            (v0 - a * (t - stop), -a)
+            (v0 - deceleration * (t - stop), -deceleration)
         };
         (d, v, acc)
     }
@@ -163,6 +164,7 @@ pub struct Outcome {
     pub theta_before: f64,
     pub theta_before_mu_a: f64,
     pub theta_during: Option<f64>,
+    pub theta_during_mu_a: Option<f64>,
     /// Eq. (2): theta_during / theta_before.
     pub amplification: Option<f64>,
     /// The same with t = 0 at µ = µ_A instead of µ*.
@@ -329,6 +331,8 @@ struct Integrator {
     band: Band,
     residual: Vec<f64>,
     iterations: usize,
+    peak: Option<f64>,
+    after: f64,
 }
 
 impl Integrator {
@@ -336,7 +340,6 @@ impl Integrator {
         (DOFS..DOFS * self.n).contains(&i)
     }
 
-    /// One step from t to `end`; on failure the state is left unchanged.
     fn step(&mut self, t: f64, end: f64) -> Result<bool, String> {
         let (n, beta) = (self.n, self.beta);
         let h = end - t;
@@ -365,7 +368,7 @@ impl Integrator {
                     band.add(i - DOFS, j - DOFS, c * k);
                 }
             });
-            let mut norm = 0.0f64;
+
             let mut scale = 0.0f64;
             for i in DOFS..DOFS * n {
                 let r = i - DOFS;
@@ -377,12 +380,10 @@ impl Integrator {
                     }
                 }
                 self.residual[r] = -(inertia + c * self.force[i] - self.alpha * self.f_old[i]);
-                norm = norm.max(self.residual[r].abs());
+
                 scale = scale.max(inertia.abs());
             }
-            if !norm.is_finite() {
-                break;
-            }
+            let norm = crate::residual_norm(&self.residual)?;
             if norm <= self.floor + 1e-12 * scale {
                 converged = true;
                 break;
@@ -390,10 +391,9 @@ impl Integrator {
             if self.band.solve(&mut self.residual).is_err() {
                 break;
             }
-            let mut du = 0.0f64;
+            let du = crate::residual_norm(&self.residual)?;
             for i in DOFS..DOFS * n {
                 q1[i] += self.residual[i - DOFS];
-                du = du.max(self.residual[i - DOFS].abs());
             }
             if du <= self.increment {
                 converged = true;
@@ -403,8 +403,20 @@ impl Integrator {
         if !converged || !plausible(&self.q, &q1, n) {
             return Ok(false);
         }
-        self.assembler.assemble(&q1, &mut self.force, |_, _, _| {});
         let gamma = self.gamma;
+        let mid = DOFS * (n / 2) + 1;
+        let velocity = self.v[mid] + h * ((1.0 - gamma) * self.acc[mid] + gamma * a1[mid]);
+        if self.peak.is_none() && q1[mid] > 0.0 && self.v[mid] > 0.0 && velocity <= 0.0 {
+            let root = t + h * self.v[mid] / (self.v[mid] - velocity);
+            let peak = if root <= t + self.margin && self.q[mid] > 0.0 { t }
+                else if root >= end - self.margin { end } else { root };
+            self.peak = Some(peak);
+            self.motion.profile.stop = self.motion.profile.stop.min(peak);
+            if peak < end {
+                return Ok(false);
+            }
+        }
+        self.assembler.assemble(&q1, &mut self.force, |_, _, _| {});
         for i in (DOFS..DOFS * n).filter(|i| i % DOFS != 2) {
             a1[i] = (q1[i] - predicted[i]) / (beta * h * h);
             self.v[i] += h * ((1.0 - gamma) * self.acc[i] + gamma * a1[i]);
@@ -467,16 +479,28 @@ impl Integrator {
         let mut now = t;
         let mut pending = vec![(t + h, 0u32)];
         while let Some((t1, depth)) = pending.pop() {
+            let t1 = self.peak.map_or(t1, |peak| t1.min(peak + self.after));
+            if now >= t1 { continue; }
+            if let Some(peak) = self.peak.filter(|&peak| now < peak && peak < t1) {
+                pending.push((t1, depth));
+                pending.push((peak, depth));
+                continue;
+            }
             if let Some(tau) = self.motion.transition_in(now, t1, margin) {
                 pending.push((t1, depth));
                 pending.push((tau, depth));
                 continue;
             }
-            let end = self.motion.snap(now, t1, margin);
+            let end = if self.peak.is_some_and(|p| t1 == p || t1 == p + self.after) { t1 }
+                else { self.motion.snap(now, t1, margin) };
+            let previous_peak = self.peak;
             if self.step(now, end)? {
                 now = end;
                 self.jump(now)?;
                 accepted(self, now)?;
+            } else if previous_peak != self.peak {
+                self.jump(now)?;
+                pending.push((t1, depth));
             } else if depth >= 8 {
                 return Err(Halt::Newton(now));
             } else {
@@ -569,6 +593,8 @@ fn integrator(settings: &Settings, start: &Equilibrium, profile: Profile) -> Res
         band: Band::new(nf, 2 * DOFS - 1),
         residual: vec![0.0; nf],
         iterations: 0,
+        peak: None,
+        after: settings.after * T_OSC,
     };
     integrator.jump(0.0)?;
     Ok(integrator)
@@ -581,22 +607,22 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
     let dt = settings.dt * T_OSC;
     let s0 = start.clamps.shortening();
     let mu_at = |t: f64, profile: &Profile| (s0 - profile.at(t, true).0) / a2;
-    let when = |target: f64| {
+    let when = |target: f64, profile: &Profile| {
         let (mut lo, mut hi) = (0.0, 1.0);
-        while mu_at(hi, &free) > target {
+        while mu_at(hi, profile) > target {
             hi *= 2.0;
         }
         for _ in 0..200 {
             let m = 0.5 * (lo + hi);
-            if mu_at(m, &free) > target { lo = m } else { hi = m }
+            if mu_at(m, profile) > target { lo = m } else { hi = m }
         }
         0.5 * (lo + hi)
     };
-    let t_star = when(mu_star);
-    let t_a = when(mu_a);
+    let t_star = when(mu_star, &free);
+    let t_a = when(mu_a, &free);
     let clock = |t: f64| (t - t_star) / T_OSC;
 
-    let mut integrator = integrator(settings, start, Profile { stop: when(STOPPER), ..free })?;
+    let mut integrator = integrator(settings, start, Profile { stop: when(STOPPER, &free), ..free })?;
     let fine = (0.125 / settings.dt).round().max(1.0) as usize;
     let coarse = (((settings.start - mu_star) / settings.rate) / 60.0).max(0.125);
     let mut frames: Vec<Frame> = vec![frame(&strip, &integrator.q, clock(0.0), mu_at(0.0, &free))];
@@ -604,39 +630,28 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
     let keep = 48;
     let mut samples = vec![Sample::at(&strip, &integrator.q, clock(0.0), mu_at(0.0, &free), 0)];
     let mut crossed = false;
-    let mut ended = false;
-    let mut end_time = f64::INFINITY;
+
     let mut truncated = false;
     let mut t = 0.0;
     let mut step = 0usize;
-    while t < end_time {
+    while integrator.peak.is_none_or(|peak| t < peak + integrator.after) {
         if step > 3_000_000 {
             return Err("too many steps".into());
         }
         if cancel(mu_at(t, &integrator.motion.profile)) {
             return Err("stopped".into());
         }
-        let after = settings.after * T_OSC;
         let h = if t == 0.0 && t_a > 0.0 && t_a <= dt { 0.5 * t_a } else { dt };
         let result = integrator.advance(t, h, &mut |integrator, now| {
             let mu = mu_at(now, &integrator.motion.profile);
             let sample = Sample::at(&strip, &integrator.q, clock(now), mu, step + 1);
-            let falling = samples.last().is_some_and(|last| sample.height < last.height);
             crossed |= sample.height > 0.0;
             samples.push(sample);
-            if crossed && falling && !ended {
-                ended = true;
-                end_time = now + after;
-            }
-            if ended && now < integrator.motion.profile.stop {
-                integrator.motion.profile.stop = now;
-                integrator.jump(now)?;
-            }
             Ok(())
         });
         match result {
             Ok(reached) => t = reached,
-            Err(Halt::Newton(_)) if ended => {
+            Err(Halt::Newton(at)) if integrator.peak.is_some_and(|peak| at >= peak) => {
                 truncated = true;
                 break;
             }
@@ -658,7 +673,7 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
             }
         }
         let profile = integrator.motion.profile;
-        if !ended && t > profile.stop + profile.braking() + REST * T_OSC {
+        if integrator.peak.is_none() && t > profile.stop + profile.braking() + REST * T_OSC {
             if crossed {
                 return Err("the jump did not end while the clamps were at rest".into());
             }
@@ -671,7 +686,16 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
         frames.push(frame(&strip, &integrator.q, last.t, last.mu));
     }
 
-    let mut outcome = outcome(&samples, clock(t_a), step, integrator.iterations, |time| mu_at(t_star + time * T_OSC, &integrator.motion.profile))?;
+    let profile = &integrator.motion.profile;
+    if last.mu > mu_star {
+        return Err("release ended before the fold time origin was reached".into());
+    }
+    let actual_fold = when(mu_star, profile);
+    let shift = clock(actual_fold);
+    for s in &mut samples { s.t -= shift; }
+    for f in &mut frames { f.t -= shift; }
+    let peak = integrator.peak.map(|p| clock(p) - shift);
+    let mut outcome = outcome(&samples, mu_star, mu_a, peak, step, integrator.iterations, |time| mu_at(actual_fold + time * T_OSC, profile))?;
     outcome.truncated = truncated;
     let trace = bin(&samples, 1500, step);
     Ok(Simulation { settings: *settings, frames, trace, outcome })
@@ -695,9 +719,9 @@ fn bin(samples: &[Sample], count: usize, steps: usize) -> Trace {
     trace
 }
 
-fn outcome(samples: &[Sample], t_a: f64, steps: usize, newton_iterations: usize, mu_at: impl Fn(f64) -> f64) -> Result<Outcome, String> {
-    let before = samples.iter().filter(|s| s.t < 0.0).map(|s| s.theta.abs()).fold(0.0, f64::max);
-    let before_a = samples.iter().filter(|s| s.t < t_a).map(|s| s.theta.abs()).fold(0.0, f64::max);
+fn outcome(samples: &[Sample], mu_star: f64, mu_a: f64, peak: Option<f64>, steps: usize, newton_iterations: usize, mu_at: impl Fn(f64) -> f64) -> Result<Outcome, String> {
+    let before = samples.iter().filter(|s| s.mu > mu_star).map(|s| s.theta.abs()).fold(0.0, f64::max);
+    let before_a = samples.iter().filter(|s| s.mu > mu_a).map(|s| s.theta.abs()).fold(0.0, f64::max);
     let mut outcome = Outcome {
         snapped: false,
         t_snap: None,
@@ -706,6 +730,7 @@ fn outcome(samples: &[Sample], t_a: f64, steps: usize, newton_iterations: usize,
         theta_before: before,
         theta_before_mu_a: before_a,
         theta_during: None,
+        theta_during_mu_a: None,
         amplification: None,
         amplification_from_mu_a: None,
         steps,
@@ -715,16 +740,8 @@ fn outcome(samples: &[Sample], t_a: f64, steps: usize, newton_iterations: usize,
     let Some(k) = samples.iter().position(|s| s.height > 0.0) else {
         return Ok(outcome);
     };
-    let mut e = k;
-    while e + 1 < samples.len() && samples[e + 1].height >= samples[e].height {
-        e += 1;
-    }
-    if e + 1 == samples.len() {
-        return Err("the midpoint height had not passed its first maximum after the crossing".into());
-    }
-    let t_end = samples[e].t;
-    let max_abs = |from: f64| samples.iter().filter(|s| s.t > from && s.t <= t_end).map(|s| s.theta.abs()).fold(0.0, f64::max);
-    let during = max_abs(0.0);
+    let t_end = peak.ok_or("the midpoint height had not passed its first maximum after the crossing")?;
+    let max_abs = |critical: f64| samples.iter().filter(|s| s.mu < critical && s.t <= t_end).map(|s| s.theta.abs()).reduce(f64::max);
     let previous = &samples[k.checked_sub(1).ok_or("unbracketed midpoint crossing")?];
     let fraction = -previous.height / (samples[k].height - previous.height);
     outcome.snapped = true;
@@ -733,9 +750,11 @@ fn outcome(samples: &[Sample], t_a: f64, steps: usize, newton_iterations: usize,
     outcome.mu_snap = Some(mu_at(crossing));
 
     outcome.t_end = Some(t_end);
-    outcome.theta_during = Some(during);
-    outcome.amplification = (before > 0.0).then(|| during / before).filter(|v| v.is_finite());
-    outcome.amplification_from_mu_a = (before_a > 0.0).then(|| max_abs(t_a) / before_a).filter(|v| v.is_finite());
+    let ratio = |peak: Option<f64>, denominator: f64| peak.filter(|_| denominator > 0.0).map(|v| v / denominator).filter(|v| v.is_finite());
+    outcome.theta_during = max_abs(mu_star);
+    outcome.theta_during_mu_a = max_abs(mu_a);
+    outcome.amplification = ratio(outcome.theta_during, before);
+    outcome.amplification_from_mu_a = ratio(outcome.theta_during_mu_a, before_a);
     Ok(outcome)
 }
 
@@ -869,7 +888,7 @@ mod tests {
     fn review_snapped_with_zero_pre_fold_angle_has_no_ratio() {
         let samples: Vec<_> = [(-1., -1.), (0.5, -0.5), (1., 0.5), (2., 1.), (3., 0.5)].into_iter()
             .enumerate().map(|(step, (t, height))| Sample { end_shortening: 1.0, t, height, mu: 1.0, theta: 0.0, step }).collect();
-        let result = outcome(&samples, -0.5, 4, 4, |_| 1.0).unwrap();
+        let result = outcome(&samples, 2., 3., Some(2.), 4, 4, |_| 1.0).unwrap();
         assert!(result.snapped);
         assert_eq!(result.amplification, None);
         assert_eq!(result.amplification_from_mu_a, None);
@@ -878,7 +897,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn interrupted_acceleration_brakes_over_the_full_ramp() {
         let p = Profile { speed: 2.0, ramp: 2.0, stop: 1.0 };
         assert_eq!(p.at(2.0, false), (1.25, 0.5, -0.5));
@@ -886,11 +904,10 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn jump_windows_need_measured_samples_after_each_critical_shortening() {
         let samples: Vec<_> = [(-3., -1., 3.), (-2., -0.5, 5.), (-1., 1., 7.), (-0.5, 0.5, 2.)].into_iter()
             .enumerate().map(|(step, (t, height, theta))| Sample { end_shortening: 1.0, t, height, mu: -t, theta, step }).collect();
-        let o = outcome(&samples, -2.5, 3, 3, |t| -t).unwrap();
+        let o = outcome(&samples, 0., 2.5, Some(-1.), 3, 3, |t| -t).unwrap();
         assert!(o.snapped);
         assert_eq!(o.theta_during, None);
         assert_eq!(o.amplification, None);
@@ -898,11 +915,20 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
+    fn each_origin_has_its_own_precritical_and_jump_peak() {
+        let samples: Vec<_> = [(-3., -1., 2.), (-2., -0.8, 4.), (-1., -0.5, 8.), (0., 0., 3.), (1., 1., 6.)]
+            .into_iter().enumerate().map(|(step, (t, height, theta))| Sample { end_shortening: -t, t, height, mu: -t, theta, step }).collect();
+        let o = outcome(&samples, 0., 2., Some(1.), 4, 4, |t| -t).unwrap();
+        assert_eq!((o.theta_before, o.theta_before_mu_a), (8., 2.));
+        assert_eq!((o.theta_during, o.theta_during_mu_a), (Some(6.), Some(8.)));
+        assert_eq!((o.amplification, o.amplification_from_mu_a), (Some(0.75), Some(4.)));
+    }
+
+    #[test]
     fn newton_rejects_a_nonfinite_force_row() {
         let (s, eq) = start();
         let mut it = integrator(&s, &eq, Profile { speed: 0.0, ramp: 0.0, stop: 1.0 }).unwrap();
         it.f_old[DOFS] = f64::NAN;
-        assert!(!it.step(0.0, s.dt * T_OSC).unwrap_or(false));
+        assert_eq!(it.step(0.0, s.dt * T_OSC), Err("nonfinite equilibrium residual".into()));
     }
 }

@@ -1,5 +1,5 @@
 use serde_json::{json, Map, Value};
-use snap_symmetry_vella_2024::study::{first_downward_bracket, study, BranchPoint, Figure2a, RatePoint, Study, ASYMMETRIC, PAPER_ALPHA, PHASES, RATES};
+use snap_symmetry_vella_2024::study::{first_downward_bracket, log_interpolate, study, BranchPoint, Figure2a, RatePoint, Study, ASYMMETRIC, PAPER_ALPHA, PHASES, RATES};
 use snap_symmetry_vella_2024::units::SIMULATIONS;
 use std::{fs, path::Path};
 
@@ -7,18 +7,17 @@ fn check(id: &str, metric: &str, observed: f64, tolerance: f64, source: &str) ->
     json!({"id": id, "metric": metric, "observed": observed, "tolerance": tolerance, "passed": observed <= tolerance, "source": source})
 }
 
-fn published(id: &str, metric: &str, reference: f64, computed: f64, relative: bool, tolerance: f64, source: &str) -> Value {
+fn published(id: &str, metric: &str, reference: f64, computed: f64, relative: bool, tolerance: f64, source: &str) -> Result<Value, String> {
     let observed = if relative { (computed / reference - 1.0).abs() } else { (computed - reference).abs() };
-    json!({"id": id, "metric": metric, "reference": reference, "computed": computed, "relative": relative, "observed": observed,
-           "tolerance": tolerance, "passed": observed <= tolerance, "source": source})
+    finite(&[reference, computed, observed, tolerance], id)?;
+    Ok(json!({"id": id, "metric": metric, "reference": reference, "computed": computed, "relative": relative, "observed": observed,
+           "tolerance": tolerance, "passed": observed <= tolerance, "source": source}))
 }
 
 /// Our amplification at `rate`, interpolated on log µ̇ in a rate sweep.
 fn ours_at(points: &[(f64, f64)], rate: f64) -> Option<f64> {
-    points.windows(2).find(|w| w[0].0 <= rate && rate <= w[1].0).map(|w| {
-        let f = (rate.ln() - w[0].0.ln()) / (w[1].0.ln() - w[0].0.ln());
-        (w[0].1.ln() + f * (w[1].1.ln() - w[0].1.ln())).exp()
-    })
+    points.windows(2).find(|w| w[0].0 <= rate && rate <= w[1].0)
+        .and_then(|w| log_interpolate(w[0], w[1], rate))
 }
 
 fn figure_2c(root: &Path) -> Vec<(f64, f64)> {
@@ -72,12 +71,18 @@ fn complete(s: &Study) -> Result<(), String> {
         }
         for sweep in points {
             let p = &sweep.point;
+            if sweep.phase_amplifications.iter().any(|&gain| gain < 0.0) {
+                return Err(format!("{name}: negative phase amplification at {}", p.rate));
+            }
             if largest(&sweep.phase_amplifications, name)? != sweep.envelope || sweep.phase_amplifications[0] != p.amplification {
                 return Err(format!("{name}: inconsistent phase envelope at {}", p.rate));
             }
         }
     }
     for p in d.seeded.iter().chain(&d.one_end).map(|sweep| &sweep.point).chain(&d.one_end_unseeded) {
+        if [p.amplification, p.amplification_from_mu_a, p.theta_before, p.theta_during].into_iter().any(|v| v < 0.0) {
+            return Err(format!("negative jump magnitude at rate {}", p.rate));
+        }
         finite(&[p.amplification, p.amplification_from_mu_a, p.t_snap, p.mu_snap, p.theta_before, p.theta_during], &format!("rate point at {}", p.rate))?;
     }
     if d.one_end_unseeded.iter().map(|p| p.rate).ne(RATES) {
@@ -138,15 +143,29 @@ fn figure_2a_rate(figures: &[Figure2a]) -> Result<f64, String> {
     let mut errors = Vec::new();
     for f in figures {
         let window: Vec<usize> = (0..f.trace.t.len()).filter(|&i| (-1.0..=0.0).contains(&f.trace.t[i])).collect();
-        let (&a, &b) = window.first().zip(window.last()).filter(|(a, b)| a < b).ok_or("figure 2a: no constant-speed window")?;
-        let duration = f.time_s[b] - f.time_s[a];
-        let clamp_mm = (f.trace.mu[a] - f.trace.mu[b]) * mm_per_mu;
-        for distance_mm in [f.travel_mm[b] - f.travel_mm[a], clamp_mm] {
-            let slope_mm_s = distance_mm / duration;
-            errors.push((0.001 * slope_mm_s / f.rate_m_s - 1.0).abs());
+        let (&a, _) = window.first().zip(window.last()).filter(|(a, b)| a < b).ok_or("figure 2a: no constant-speed window")?;
+        for &b in &window[1..] {
+            let duration = f.time_s[b] - f.time_s[a];
+            if duration <= 0.0 { return Err("figure 2a: time did not advance".into()); }
+            let clamp_mm = (f.trace.mu[a] - f.trace.mu[b]) * mm_per_mu;
+            for distance_mm in [f.travel_mm[b] - f.travel_mm[a], clamp_mm] {
+                let slope_mm_s = distance_mm / duration;
+                errors.push((0.001 * slope_mm_s / f.rate_m_s - 1.0).abs());
+            }
         }
     }
     largest(&errors, "figure 2a slope")
+}
+
+fn slow_amplifies(slow: f64) -> Result<Value, String> {
+    let inverse = 1.0 / slow;
+    if slow <= 0.0 || !slow.is_finite() || !inverse.is_finite() {
+        return Err("undefined inverse slow-run amplification".into());
+    }
+    let mut row = check("slow-amplifies", "seeded, rates <= 0.01: 1 / least amplification", inverse, 0.1,
+        "paper Fig. 2c: large A at slow rates");
+    row["passed"] = json!(slow >= 10.0);
+    Ok(row)
 }
 
 fn first_below(points: &[(f64, f64)], level: f64) -> f64 {
@@ -162,18 +181,18 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
     let omega_published = (-pv("shallow", "lambda2_natural_mu_quarter")).sqrt();
     let toy = &s.toy;
     let mut published_checks = vec![
-        published("tau-asymmetric", "shallow theory: tau* with tan(tau*/2) = tau*/2", pv("shallow", "tau_asymmetric"), a.tau_asymmetric, false, 5e-4, &src("shallow", "tau_asymmetric")),
-        published("tau-fold", "shallow theory: tau at the fold of Eq. (S15)", pv("shallow", "tau_fold"), a.tau_fold, false, 5e-4, &src("shallow", "tau_fold")),
-        published("mu-star-analytic", "shallow theory: mu* at the fold of Eq. (S15)", pv("shallow", "mu_star"), a.mu_star, false, 5e-4, &src("shallow", "mu_star")),
-        published("mu-a-analytic", "shallow theory: mu(tau*) = mu_A", pv("shallow", "mu_a"), a.mu_a, false, 1e-12, &src("shallow", "mu_a")),
-        published("mu-a-fe", "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu_A", pv("shallow", "mu_a"), s.shallow.mu_a.value, true, 3e-4, &src("shallow", "mu_a")),
-        published("mu-star-fe", "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu* against the exact fold of Eq. (S15)", a.mu_star, s.shallow.mu_star.value, true, 3e-4, &src("shallow", "mu_star")),
-        published("omega-fe", "FE, alpha = 0.02, natural state at mu = 1/4: lowest (antisymmetric) frequency against sqrt(3348.04)", omega_published, s.shallow.omega.value, true, 3e-4, &src("shallow", "lambda2_natural_mu_quarter")),
-        published("toy-mu-star", "toy model, beta = 0.110, L0C = 0.655: mu*vM (S65)", pv("toy", "mu_star"), toy.mu_star, true, 5e-3, &src("toy", "mu_star")),
-        published("toy-mu-a", "toy model: mu_A^vM", pv("toy", "mu_a"), toy.mu_a, true, 5e-3, &src("toy", "mu_a")),
-        published("toy-omega-lower", "toy model at mu = 1/4: lower angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_A/t_osc; symmetric by our linearisation)", pv("toy", "omega_lower"), toy.omega_symmetric, false, 1e-3, &src("toy", "omega_lower")),
-        published("toy-omega-upper", "toy model at mu = 1/4: upper angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_S/t_osc; antisymmetric)", pv("toy", "omega_upper"), toy.omega_antisymmetric, true, 5e-3, &src("toy", "omega_upper")),
-        published("toy-t-osc", "toy model: t_osc = 2 pi / omega_lower (S80), in units of sqrt(m/k)/alpha", pv("toy", "t_osc"), toy.t_osc, true, 1e-3, &src("toy", "t_osc")),
+        published("tau-asymmetric", "shallow theory: tau* with tan(tau*/2) = tau*/2", pv("shallow", "tau_asymmetric"), a.tau_asymmetric, false, 5e-4, &src("shallow", "tau_asymmetric"))?,
+        published("tau-fold", "shallow theory: tau at the fold of Eq. (S15)", pv("shallow", "tau_fold"), a.tau_fold, false, 5e-4, &src("shallow", "tau_fold"))?,
+        published("mu-star-analytic", "shallow theory: mu* at the fold of Eq. (S15)", pv("shallow", "mu_star"), a.mu_star, false, 5e-4, &src("shallow", "mu_star"))?,
+        published("mu-a-analytic", "shallow theory: mu(tau*) = mu_A", pv("shallow", "mu_a"), a.mu_a, false, 1e-12, &src("shallow", "mu_a"))?,
+        published("mu-a-fe", "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu_A", pv("shallow", "mu_a"), s.shallow.mu_a.value, true, 3e-4, &src("shallow", "mu_a"))?,
+        published("mu-star-fe", "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu* against the exact fold of Eq. (S15)", a.mu_star, s.shallow.mu_star.value, true, 3e-4, &src("shallow", "mu_star"))?,
+        published("omega-fe", "FE, alpha = 0.02, natural state at mu = 1/4: lowest (antisymmetric) frequency against sqrt(3348.04)", omega_published, s.shallow.omega.value, true, 3e-4, &src("shallow", "lambda2_natural_mu_quarter"))?,
+        published("toy-mu-star", "toy model, beta = 0.110, L0C = 0.655: mu*vM (S65)", pv("toy", "mu_star"), toy.mu_star, true, 5e-3, &src("toy", "mu_star"))?,
+        published("toy-mu-a", "toy model: mu_A^vM", pv("toy", "mu_a"), toy.mu_a, true, 5e-3, &src("toy", "mu_a"))?,
+        published("toy-omega-lower", "toy model at mu = 1/4: lower angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_A/t_osc; symmetric by our linearisation)", pv("toy", "omega_lower"), toy.omega_symmetric, false, 1e-3, &src("toy", "omega_lower"))?,
+        published("toy-omega-upper", "toy model at mu = 1/4: upper angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_S/t_osc; antisymmetric)", pv("toy", "omega_upper"), toy.omega_antisymmetric, true, 5e-3, &src("toy", "omega_upper"))?,
+        published("toy-t-osc", "toy model: t_osc = 2 pi / omega_lower (S80), in units of sqrt(m/k)/alpha", pv("toy", "t_osc"), toy.t_osc, true, 1e-3, &src("toy", "t_osc"))?,
     ];
     let d = &s.dynamics;
     let order = |e: f64| (e - 2.0).abs();
@@ -201,7 +220,7 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
         check("order-shallow-omega", "alpha = 0.02: observed order of convergence of the natural frequency, distance from 2", order(s.shallow.omega.order), 0.2, "mesh study"),
         check("asymmetric-first", "alpha = pi/12, 96 elements: mu* / mu_A (below 1: the antisymmetric instability comes first)", s.paper.meshes.last().map(|m| m.mu_star / m.mu_a).unwrap(), 0.995, "paper p. 2, Fig. 1c"),
         check("symmetric-protocol", "both clamps, no seed, rates 0.01-0.3: largest |theta| (rad), round-off amplified, against a seed of 1e-3", unseeded, 1e-6, "paper p. 2 and p. 14: both ends moved gives no asymmetry"),
-        check("slow-amplifies", "seeded, rates <= 0.01: 1 / least amplification", 1.0 / slow, 0.1, "paper Fig. 2c: large A at slow rates"),
+        slow_amplifies(slow)?,
         check("fast-symmetric", "seeded, rates >= 0.3: largest amplification / 2", fast / ASYMMETRIC, 1.0, "paper Fig. 2c: A ~ 1 at fast rates"),
         check("dt", "amplification change from dt = 0.005 to 0.0025 T_osc, rates 0.03 and 0.1", dt_change, 0.02, "time-step study"),
         check("critical-heights", "alpha = pi/12, 48 elements: |h_A - h where omega2_antisymmetric crosses zero| and |h* - h where omega2_symmetric crosses zero| along the drawn inverted branch, in alpha L (linear interpolation between points 0.002 apart)", heights, CROSSING_TOLERANCE, "diagram"),
@@ -219,29 +238,27 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
         "fig2c-transition", "Fig. 2c: first sampled rate below A = 2 after a downward crossing, paper simulations and twelve-phase model envelope",
         paper[1], model[1], true, 0.2,
         "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
-    );
+    )?;
     transition["paper_bracket"] = json!(paper);
     transition["model_bracket"] = json!(model);
     published_checks.push(transition);
     checks.extend(published_checks.iter().cloned());
     let band: Vec<(f64, f64)> = figure.iter().copied().filter(|p| (0.04..=0.1).contains(&p.0)).collect();
-    let median_in_band = |ours: &[(f64, f64)]| {
-        let mut v: Vec<f64> = band.iter().filter_map(|&(r, a)| ours_at(ours, r).map(|o| (o / a - 1.0).abs())).collect();
-        v.sort_by(f64::total_cmp);
-        v[v.len() / 2]
+    let amplitude_comparison = |id: &str, metric: &str, curve: &[(f64, f64)]| -> Result<Value, String> {
+        let errors = band.iter().map(|&(rate, paper)| {
+            let model = ours_at(curve, rate).ok_or_else(|| format!("{id}: no model bracket at {rate}"))?;
+            Ok((model / paper - 1.0).abs())
+        }).collect::<Result<Vec<_>, String>>()?;
+        let mut sorted = finite(&errors, id)?;
+        sorted.sort_by(f64::total_cmp);
+        Ok(check(id, metric, sorted[sorted.len()/2], 0.25,
+            "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)"))
     };
-    let fig = "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)";
     let not_reproduced = vec![
-        json!({"id": "fig2c-amplitude", "metric": "Fig. 2c simulations, 0.04 <= mu_dot <= 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)",
-               "observed": median_in_band(&envelope), "tolerance": 0.25, "passed": median_in_band(&envelope) <= 0.25, "source": fig}),
-        json!({"id": "fig2c-amplitude-one-end", "metric": "Fig. 2c simulations, 0.04 <= mu_dot <= 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2",
-               "observed": median_in_band(&one_end), "tolerance": 0.25, "passed": median_in_band(&one_end) <= 0.25, "source": fig}),
-        {
-            let observed = (toy.critical_rate / pv("toy", "critical_rate") - 1.0).abs();
-            json!({"id": "toy-critical-rate", "metric": "toy model critical rate: |ours / paper - 1|; ours integrates (S74)-(S75) and bisects on whether the trajectory reaches f < 0, the paper's comes from the near-saddle-node reduction (S87)-(S92)",
-                   "reference": pv("toy", "critical_rate"), "computed": toy.critical_rate, "relative": true,
-                   "observed": observed, "tolerance": 0.01, "passed": observed <= 0.01, "source": src("toy", "critical_rate")})
-        },
+        amplitude_comparison("fig2c-amplitude", "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)", &envelope)?,
+        amplitude_comparison("fig2c-amplitude-one-end", "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2", &one_end)?,
+        published("toy-critical-rate", "toy model critical rate: |ours / paper - 1|; ours integrates (S74)-(S75) and bisects on whether the trajectory reaches f < 0, the paper's comes from the near-saddle-node reduction (S87)-(S92)",
+            pv("toy", "critical_rate"), toy.critical_rate, true, 0.01, &src("toy", "critical_rate"))?,
     ];
     let rows: Vec<Value> = figure
         .iter()
@@ -265,6 +282,9 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
             "ours_seeded_transition": d.transition, "ours_envelope_transition": d.transition_envelope},
     });
     published_checks.extend(not_reproduced.iter().cloned());
+    for c in checks.iter().chain(&not_reproduced) {
+        if c["observed"].as_f64().is_none() { return Err(format!("undefined comparison {}", c["id"])); }
+    }
     assert!(not_reproduced.iter().all(|c| c["passed"] == false), "a comparison listed as not reproduced now passes: move it to the checks");
     let validation = json!({
         "checks": checks,
@@ -309,7 +329,7 @@ fn compare(a: &Value, b: &Value, path: &str, band: Option<f64>, out: &mut Vec<St
                 }
                 let band = match k.as_str() {
                     "observed" => observed_band,
-                    "truncated_runs" | "runs" => Some(0.0),
+                    "tolerance" | "truncated_runs" | "runs" => Some(0.0),
                     _ => {
                         let band = spectrum_band(x, y, k);
                         if band.is_some() && v.as_f64().unwrap().signum() != y[k].as_f64().unwrap().signum() {
@@ -498,28 +518,23 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn comparison_budgets_are_exact() {
         assert!(!stale(&json!({"tolerance": 1e-12}), &json!({"tolerance": 1e-8})).is_empty());
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn a_nonfinite_unreproduced_comparison_is_an_error() {
-        let result = std::panic::catch_unwind(|| published("toy-critical-rate", "rate", 1.0, f64::NAN, true, 0.01, "toy"));
-        assert!(result.is_err());
+        assert!(published("toy-critical-rate", "rate", 1.0, f64::NAN, true, 0.01, "toy").is_err());
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn negative_seed_amplification_is_refused() {
-        let slow = -1.0;
-        let row = check("slow-amplifies", "least amplification", 1.0 / slow, 0.1, "toy");
-        assert_ne!(row["passed"], true);
+        assert!(slow_amplifies(-1.0).is_err());
+        assert_eq!(slow_amplifies(10.0_f64.next_down()).unwrap()["passed"], false);
+        assert_eq!(slow_amplifies(10.0).unwrap()["passed"], true);
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn catch_up_cannot_hide_a_stationary_interior_sample() {
         use snap_symmetry_vella_2024::dynamics::Trace;
         let length = 0.0018 / (PAPER_ALPHA.powi(2) * SIMULATIONS.length);

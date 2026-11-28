@@ -1009,16 +1009,21 @@ evidence.research.heyman:
 	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(HEYMAN_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
 
 VELLA_DIR = research/mechanics/vella-2024
-.PHONY: test.research.vella evidence.research.vella
-test.research.vella:
-	python3 -B -I $(VELLA_DIR)/tests/publication.py
-	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
+.PHONY: test.research.vella validate.research.vella evidence.research.vella
+validate.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate
 
+test.research.vella: validate.research.vella
+	$(NIX_RUN) node --test $(VELLA_DIR)/tests/parity.mjs
+	python3 -B -I $(VELLA_DIR)/tests/publication.py
+	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
+
 evidence.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin replay -- $(VELLA_DIR)/reference-results/replay.json
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate -- --write
-	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(VELLA_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
+	python3 -B $(VELLA_DIR)/manifest.py --outputs
 
 .PHONY: test.engine.reactions-wasm
 test.engine.reactions-wasm: wasm

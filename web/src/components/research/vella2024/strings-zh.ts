@@ -17,7 +17,7 @@ export const zh: Strings = {
   seedText: '不对称需要一个种子。在论文的模拟中，它来自只移动一个夹具：其加速度激发了反对称模态。这里默认给初始状态加上其最低阶反对称振动模态、幅值 θ₀ = {seed} rad 的扰动，并把两个夹具同时拉开；单夹具方案只需点击一下即可切换。两个夹具同时移动且没有种子时，钢条保持对称，误差在 {unseeded} rad 以内，与论文对其模拟的报告一致。',
 
   staticsHeading: '静力路径与稳定性（第 1 步和第 2 步）',
-  staticsResults: '在浅拱极限下（α = 0.02，L/h = 2 × 10⁴），我们用 24、48 和 96 个单元外推得到的 µ_A 和 µ* 分别为 {muAShallow} 和 {muStarShallow}：与 1/4 以及式 (S15) 的精确折叠点 0.247050 分别相差 {muAShallowErr} 和 {muStarShallowErr}。自然状态在 µ = 1/4 时的最低阶振动是反对称的，ω = {omega}，与论文的 √3348.04 = 57.862 相差 {omegaErr}。在论文的 α = π/12 下，浅拱理论不再精确：µ_A = {muA}，µ* = {muStar}（外推值；比浅拱值分别低 {muAPct} 和 {muStarPct}）。顺序与论文一致：反对称失稳先出现，比折叠点高 {gap}。在整个倒置分支上，反对称频率最低；它在 µ_A 处降为零，而对称频率在 µ* 处降为零。',
+  staticsResults: '在浅拱极限下（α = 0.02，L/h = 2 × 10⁴），我们用 24、48 和 96 个单元外推得到的 µ_A 和 µ* 分别为 {muAShallow} 和 {muStarShallow}：与 1/4 以及式 (S15) 的精确折叠点 0.247050 分别相差 {muAShallowErr} 和 {muStarShallowErr}。自然状态在 µ = 1/4 时的最低阶振动是反对称的，ω = {omega}，与论文的 √3348.04 = 57.862 相差 {omegaErr}。在论文的 α = π/12 下，浅拱理论不再精确：µ_A = {muA}，µ* = {muStar}（外推值；比浅拱值分别低 {muAPct} 和 {muStarPct}）。顺序与论文一致：反对称失稳先出现，比折叠点高 {gap}。在整个倒置分支上，反对称模态的特征值 ω² 最低；它在 µ_A 处穿过零点后变为负值，扰动随时间呈指数增长。对称模态的特征值在 µ* 处降为零。',
   showStability: '显示稳定性图',
   showMode: '显示临界模态',
 
@@ -32,6 +32,16 @@ export const zh: Strings = {
   checksIntro: '我们能计算的每个已发表数值，并附其在 arXiv:2312.13908v2 中的页码。除非另有标注，差值均为相对差；容差为最后一位印出数字的一半，或所述的建模偏差。标 ✗ 的行是我们未能复现的对照；它们计入页面顶部的徽章。',
   table: { quantity: '量', paper: '论文', ours: 'Stabileo', difference: '差值', source: '出处' },
   rows: {
+    'order-mu-a': 'µ_A 的网格收敛阶误差 |p − 2|',
+    'order-mu-star': 'µ* 的网格收敛阶误差 |p − 2|',
+    'order-shallow-omega': '浅拱固有频率的收敛阶误差 |p − 2|',
+    'asymmetric-first': '失稳顺序 µ*/µ_A',
+    'symmetric-protocol': '无初始扰动的对称释放，最大 |θ|（rad）',
+    'slow-amplifies': '有初始扰动的慢速释放，1/min(A)',
+    'fast-symmetric': '有初始扰动的快速释放，最大 A/2',
+    'dt': '时间步长减半时 A 的相对变化',
+    'critical-heights': '临界高度 h/(αL) 的最大误差',
+    'fig2a-rate': '由夹具位移和缩短量得到的最大相对速度误差',
     'tau-asymmetric': '不对称解的 τ*',
     'tau-fold': '折叠点处的 τ',
     'mu-star-analytic': 'µ*，浅拱理论（式 S15）',
@@ -72,7 +82,7 @@ export const zh: Strings = {
   absolute: '绝对值',
   differencesHeading: '我们的不同之处',
   toyRate: '简化模型的临界速率：论文由鞍结点附近的渐近约化给出 |µ̇_c| ≈ {paper}；对简化模型的方程 (S74)–(S75) 积分，并按轨迹是否进入 f < 0 做二分，得到 {ours}（{diff}）。',
-  figureCompare: '图 2c，模拟。我们从图中（精确到像素）读取论文的数据点，并在相同的 |µ̇| 处对我们的扫描结果插值，直到 0.3：两条曲线均取十二个初始相位中的最大 A。单夹具从 ΔL/L = 0.2 开始移动时，中位差为 {oneEnd}；双夹具移动时为 {envelope}。论文的数据点在 |µ̇| ≈ {paperBelow} 处首次降到 A = 2 以下；我们的在 ≈ {oursBelow} 处（单夹具）。',
+  figureCompare: '图 2c，模拟。我们从图中（精确到像素）读取论文的数据点，并在相同的 |µ̇| 处对我们的扫描结果插值，直到 0.3：两条曲线均取十二个初始相位中的最大 A。在 0.04 ≤ |µ̇| ≤ 0.1 范围内，单夹具从 ΔL/L = 0.2 开始移动时的绝对相对差中位数为 {oneEnd}；双夹具移动时为 {envelope}。论文的数据点在 |µ̇| ≈ {paperBelow} 处首次降到 A = 2 以下；我们的在 ≈ {oursBelow} 处（单夹具）。',
   experiments: '表 S1（30 个实验）按 |µ̇| = 2.358 s/m × |ΔL̇| 换算速率后绘出，这是我们对论文单位的理解（图 2c 中的叉号正位于此处；该图的上方坐标轴意味着 2.50 s/m）。实验在这里不是数值目标。',
 
   sensitivityHeading: '敏感性',
@@ -80,7 +90,7 @@ export const zh: Strings = {
   envelopeColumn: '各相位中的最大值',
   sensitivityTable: { setting: '设置', value: '取值' },
   settingNames: { dt: '时间步 Δt/T_osc', hht: 'HHT α', imperfection: '种子 θ₀ (rad)', n: '单元数', start: '初始 µ₀' } as Record<string, string>,
-  sensitivityText: '在 Δt 低于 0.005 T_osc 时再将 Δt 减半，A 变化 {dt}；HHT α 在 −0.05 到 −0.3 之间变化时，A 的变化更小。单一相位下的 A 随网格变化（|µ̇| = 0.03 时从 48 到 96 个单元变化 {meshPhase}），因为突跳时振荡的相位随 µ_A、µ* 和频率而变化；各相位中的最大 A 变化 {meshEnvelope}。A 几乎不依赖种子的大小（式 2 把它约去了，正如论文图 2b 的插图所示），但初始 µ₀ 会通过同一相位改变它。',
+  sensitivityText: '将 Δt 从 0.005 T_osc 减半至 0.0025 T_osc，A 变化 {dt}；HHT α 在 −0.05 到 −0.3 之间变化时，A 的变化更小。单一相位下的 A 随网格变化（|µ̇| = 0.03 时从 48 到 96 个单元变化 {meshPhase}），因为突跳时振荡的相位随 µ_A、µ* 和频率而变化；各相位中的最大 A 变化 {meshEnvelope}。A 几乎不依赖种子的大小（式 2 把它约去了，正如论文图 2b 的插图所示），但初始 µ₀ 会通过同一相位改变它。',
 
   reproducesHeading: '复现了什么，没有复现什么',
   reproduces: [

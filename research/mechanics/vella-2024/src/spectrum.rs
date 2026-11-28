@@ -118,31 +118,8 @@ pub fn frequency(k_sub: &[f64], m_sub: &[f64], m: usize, t: usize) -> (f64, Vec<
     (w2, mode)
 }
 
-/// Number of negative eigenvalues of a symmetric matrix (Sylvester's inertia of an LDLᵀ
-/// factorisation without pivoting; a vanishing pivot counts as negative).
-pub fn negative_count(a: &[f64], m: usize) -> usize {
-    let mut l = a.to_vec();
-    let mut d = vec![0.0; m];
-    let mut count = 0;
-    for j in 0..m {
-        let mut s = l[j * m + j];
-        for k in 0..j {
-            s -= l[j * m + k] * l[j * m + k] * d[k];
-        }
-        d[j] = s;
-        if s <= 0.0 || s.is_nan() {
-            count += 1;
-        }
-        let pivot = if s == 0.0 { f64::MIN_POSITIVE } else { s };
-        for i in j + 1..m {
-            let mut t = l[i * m + j];
-            for k in 0..j {
-                t -= l[i * m + k] * l[j * m + k] * d[k];
-            }
-            l[i * m + j] = t / pivot;
-        }
-    }
-    count
+pub fn positive_definite(mut matrix: Vec<f64>, n: usize) -> bool {
+    matrix.iter().all(|value| value.is_finite()) && cholesky_decompose(&mut matrix, n)
 }
 
 /// Whether the tangent restricted to the symmetric (+1) or antisymmetric (−1) free DOFs is
@@ -151,7 +128,7 @@ pub fn mirror_stable(strip: &Strip, assembler: &mut Assembler, q: &[f64], parity
     let size = assembler.size();
     let (_, k) = assembler.dense(q);
     let (basis, _) = mirror_basis(strip.n, parity);
-    negative_count(&project(&k, size, &basis), basis.len()) == 0
+    positive_definite(project(&k, size, &basis), basis.len())
 }
 
 /// Lowest eigenvalue of the tangent restricted to the antisymmetric free DOFs.

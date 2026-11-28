@@ -76,12 +76,13 @@ fn a_run_without_time_after_the_jump_still_ends_at_its_first_height_maximum() {
         let full = run(Settings { rate, one_end, imperfection: if one_end { 0.0 } else { 1e-3 }, ..base() }).outcome.jump().unwrap();
         assert_eq!(o.amplification, full.amplification, "µ̇ = {rate}, one end {one_end}");
         assert_eq!(o.t_end, full.t_end);
+        assert_eq!(sim.trace.t.last().copied(), Some(o.t_end));
     }
 }
 
 #[test]
 fn a_stopper_reached_before_the_snap_does_not_end_the_jump_window() {
-    let sim = run(Settings { rate: 3.0, after: 0.0, ..base() });
+    let sim = run(Settings { rate: 3.0, after: base().dt * 2.0, ..base() });
     let o = sim.outcome.jump().unwrap();
     assert!(o.mu_snap < STOPPER, "the clamps should have started braking before the crossing: {o:?}");
     assert!(o.t_end > o.t_snap, "{o:?}");
@@ -110,7 +111,7 @@ fn review_crossing_and_terminal_frame_follow_accepted_states() {
 
 #[test]
 fn review_jump_window_matches_independent_height_peak() {
-    let sim = run(Settings { after: 0.0, ..base() });
+    let sim = run(Settings { after: base().dt * 2.0, ..base() });
     let trace = &sim.trace;
     let k = trace.height.windows(3).position(|w| w[1] > 0.0 && w[0] <= w[1] && w[1] > w[2]).unwrap() + 1;
     let jump = sim.outcome.jump().unwrap();
@@ -119,7 +120,6 @@ fn review_jump_window_matches_independent_height_peak() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2320"]
 fn peak_time_sets_braking_and_post_jump_duration() {
     for one_end in [false, true] {
         let s = Settings { ramp: 0.0, after: 0.4, one_end, ..base() };
