@@ -1,3 +1,4 @@
+import { constantAngle } from './tests/angle-fixture.mjs';
 import assert from 'node:assert/strict';
 import { compare, JUMP, near, PRE, POST } from './parity.mjs';
 import fs from 'node:fs';
@@ -45,6 +46,7 @@ assert.throws(() => simulation_run('{}'));
   perturbed.frames[1].theta += 1e-7;
   assert.deepEqual(compare(perturbed, inverted), ['frame 1 theta']);
   inverted.trace.thetaMax[0] = 0;
+  inverted.trace.thetaMin[0] = 0;
   const atLimit = structuredClone(inverted);
   atLimit.trace.thetaMax[0] = PRE.value;
   assert.deepEqual(compare(atLimit, inverted), []);
@@ -52,7 +54,35 @@ assert.throws(() => simulation_run('{}'));
   assert.deepEqual(compare(atLimit, inverted), ['trace.thetaMax[0]']);
 }
 
+function checkInitialRotation(run) {
+  const { n, alpha } = run.settings;
+  const { x, z, theta } = run.frames[0];
+  const chords = Array.from({ length: n }, (_, i) => [x[i + 1] - x[i], z[i + 1] - z[i]]);
+  const angles = chords.map(([dx, dz]) => Math.atan2(dz, dx));
+  const rhs = angles.slice(1).map((angle, i) => 3 * (angles[i] + angle));
+  rhs[0] -= alpha;
+  rhs[n - 2] += alpha;
+  const diag = Array(n - 1).fill(4);
+  for (let i = 1; i < n - 1; i++) {
+    diag[i] -= 1 / diag[i - 1];
+    rhs[i] -= rhs[i - 1] / diag[i - 1];
+  }
+  for (let i = n - 2; i >= 0; i--) rhs[i] = (rhs[i] - (rhs[i + 1] ?? 0)) / diag[i];
+  const shortest = Math.min(...chords.map(([dx, dz]) => Math.hypot(dx, dz)));
+  const chordError = Math.asin(Math.SQRT2 * 1e-7 / shortest);
+  assert.ok(Math.abs(theta - rhs[n / 2 - 1]) <= 3 * chordError, 'initial angle at fixed translations');
+}
+
 for (const oneEnd of [true, false]) {
+  const early = { ...replay.settings, n: 12, start: 0.27, rate: 3, ramp: 5, imperfection: 0.1, dt: 0.02, oneEnd };
+  const tail = JSON.parse(simulation_run(JSON.stringify({ ...early, after: 5 })));
+  checkInitialRotation(tail);
+  const short = JSON.parse(simulation_run(JSON.stringify({ ...early, after: 0 })));
+  assert.ok(short.outcome.snapped && short.outcome.tEnd < 0 && short.frames.at(-1).mu > short.critical.muStar);
+  assert.equal(short.outcome.tSnap, tail.outcome.tSnap);
+  assert.equal(short.outcome.tEnd, tail.outcome.tEnd);
+  assert.deepEqual(compare(short, short), []);
+
   const trial = JSON.parse(simulation_run(JSON.stringify({ ...replay.settings, n: 24, rate: 0.7, dt: 0.1, ramp: 0, oneEnd })));
   assert.ok(trial.outcome.snapped);
   assert.ok(trial.frames.some(f => f.t > 0 && f.t <= trial.outcome.tEnd && Math.abs(f.theta) === trial.outcome.thetaDuring));
@@ -122,24 +152,22 @@ assert.ok(Number.isFinite(earlyFold.outcome.amplification) && Number.isFinite(ea
 
 
 {
-  const zero = structuredClone(replay);
-  Object.assign(zero.outcome, { thetaBefore: 0, thetaBeforeMuA: 0, amplification: null, amplificationFromMuA: null });
+  const zero = constantAngle(replay, 0);
   assert.ok(zero.outcome.snapped);
   assert.deepEqual(compare(zero, zero), []);
-  zero.outcome.thetaDuringMuA = 2 * zero.outcome.thetaDuring;
-  for (const [angle, during, ratio] of [['thetaBefore', 'thetaDuring', 'amplification'], ['thetaBeforeMuA', 'thetaDuringMuA', 'amplificationFromMuA']]) {
+  const tiny = constantAngle(replay, Number.EPSILON);
+  assert.deepEqual(compare(tiny, tiny), []);
+  for (const ratio of ['amplification', 'amplificationFromMuA']) {
     const finite = structuredClone(zero);
     finite.outcome[ratio] = 0;
-    assert.deepEqual(compare(finite, finite), [`outcome.${ratio}`]);
-    assert.deepEqual(compare(finite, zero), [`outcome.${ratio}`]);
-    assert.deepEqual(compare(zero, finite), [`outcome.${ratio}`]);
-    const tiny = structuredClone(zero);
-    tiny.outcome[angle] = Number.EPSILON;
-    assert.deepEqual(compare(tiny, zero), [`outcome.${ratio}`]);
-    assert.deepEqual(compare(zero, tiny), [`outcome.${ratio}`]);
-    tiny.outcome[ratio] = tiny.outcome[during] / tiny.outcome[angle];
-    assert.deepEqual(compare(tiny, tiny), []);
-    assert.deepEqual(compare(finite, tiny), [`outcome.${ratio}`]);
+    for (const [a, b] of [[finite, finite], [finite, zero], [zero, finite]]) {
+      assert.deepEqual(compare(a, b), ['outcome.' + ratio]);
+    }
+    const missing = structuredClone(tiny);
+    missing.outcome[ratio] = null;
+    assert.deepEqual(compare(missing, missing), ['outcome.' + ratio]);
+    const ratios = ['outcome.amplification', 'outcome.amplificationFromMuA'];
+    for (const [a, b] of [[tiny, zero], [zero, tiny], [finite, tiny]]) assert.deepEqual(compare(a, b), ratios);
   }
 }
 

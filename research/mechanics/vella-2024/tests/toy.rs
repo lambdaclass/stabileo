@@ -13,7 +13,7 @@ fn toy_constants_reproduce_the_published_bifurcations_and_frequencies() {
 }
 
 #[test]
-fn the_toy_amplifies_only_below_a_critical_rate() {
+fn the_toy_reaches_negative_stiffness_below_the_critical_rate() {
     let t = Toy::paper();
     let c = t.critical_rate().unwrap();
     assert!(c > 0.09 && c < 0.12, "{c}");

@@ -295,6 +295,7 @@ pub struct Sensitivity {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Figure2a {
+    pub t_snap: f64,
     pub truncated: bool,
     pub rate_m_s: f64,
     pub rate: f64,
@@ -353,6 +354,11 @@ fn crossing(points: &[RatePoint], value: impl Fn(&RatePoint) -> f64) -> Result<f
 }
 
 fn unseeded_peak(trace: &Trace) -> Result<f64, String> {
+    if trace.t.is_empty() || trace.t.len() != trace.theta_min.len() || trace.t.len() != trace.theta_max.len()
+        || !trace.t.iter().chain(&trace.theta_min).chain(&trace.theta_max).all(|v| v.is_finite())
+        || trace.theta_min.iter().zip(&trace.theta_max).any(|(lo, hi)| lo > hi) {
+        return Err("incomplete unseeded angle extrema".into());
+    }
     Ok(trace.theta_max.iter().chain(&trace.theta_min).fold(0.0f64, |m, v| m.max(v.abs())))
 }
 
@@ -420,6 +426,7 @@ pub fn dynamics() -> Result<Dynamics, String> {
         let paper_axis_mm = time_s.iter().map(|seconds| seconds * rate_m_s * 1000.0).collect();
         let nominal_mu = sim.trace.t.iter().map(|t| mu_star - rate * t).collect();
         figure_2a.push(Figure2a {
+            t_snap: sim.outcome.jump()?.t_snap,
             truncated: sim.outcome.truncated,
             rate_m_s,
             rate,
@@ -541,7 +548,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn review_unseeded_peak_requires_finite_paired_observations() {
         let base = Trace { t: vec![0.0], theta_min: vec![-0.25], theta_max: vec![0.1], ..Trace::default() };
         assert_eq!(unseeded_peak(&base), Ok(0.25));

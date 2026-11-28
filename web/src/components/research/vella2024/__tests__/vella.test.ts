@@ -182,7 +182,7 @@ it('rejects contradicted outcomes and invalid jump magnitudes or intervals', () 
   expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tEnd: replay.outcome.tSnap - 1 } })).toThrow('Invalid outcome');
 });
 
-it.skip('known wrong result: #2320 publishes each paper verdict and both sampling brackets', () => {
+it('publishes each paper verdict and both sampling brackets', () => {
   expect(comparison.checks.filter(c => !c.passed)).toEqual(validation.not_reproduced);
   const transition = comparison.checks.find(c => c.id === 'fig2c-transition')!;
   const bracket = (pairs: number[][]) => {
@@ -377,7 +377,7 @@ it('requires matching terminal shortening and physical release speed', () => {
 it('requires finite nonempty fields for every recognized digitized row', () => {
   for (const series of ['simulation', 'experiment']) for (const field of ['', ' ', 'bad', 'Infinity']) {
     for (const row of [series + ',' + field + ',2', series + ',1,' + field])
-      expect.soft(() => parseFigure('series,rate,gain\n' + row)).toThrow(/row 2/);
+      expect.soft(() => parseFigure('series,abs_mu_dot,amplification\n' + row)).toThrow(/row 2/);
   }
 });
 

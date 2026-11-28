@@ -1,4 +1,4 @@
-import type { SnapRun } from '../../../../web/src/components/research/vella2024/protocol';
+import type { SnapRun } from '../observations';
 
 export const mutations: Record<string, (r: SnapRun) => void> = {
   'missing seeded peaks'(r) {
@@ -18,6 +18,12 @@ export const mutations: Record<string, (r: SnapRun) => void> = {
       f.z[r.settings.n / 2] = -Math.abs(f.z[r.settings.n / 2]);
     }
     r.trace.height = r.trace.height.map(h => -Math.abs(h));
+  },
+  'missing inverted midpoint'(r) {
+    r.outcome.tSnap = r.frames[0].t;
+    r.outcome.muSnap = r.frames[0].mu;
+    for (const f of r.frames) f.height = f.z[r.settings.n / 2] = 1;
+    r.trace.height.fill(1);
   },
   'premature crossing'(r) {
     r.outcome.tSnap = r.frames[0].t;

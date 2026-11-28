@@ -1,3 +1,5 @@
+import { constantAngle } from './angle-fixture.mjs';
+import { mutations } from '../../../../web/src/components/research/vella2024/__tests__/replay-mutations.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +17,7 @@ test('publication requires the same completion verdict', () => {
 
 for (const [angle, ratio] of [['thetaBefore','amplification'], ['thetaBeforeMuA','amplificationFromMuA']]) {
   test(`publication rejects negative ${angle} even inside the parity band`, () => {
-    const zero = structuredClone(replay);
+    const zero = constantAngle(replay, 0);
     Object.assign(zero.outcome, { [angle]: 0, [ratio]: null });
     assert.deepEqual(compare(zero, zero), []);
     const invalid = structuredClone(zero);
@@ -45,14 +47,18 @@ test('a jump ending between the two origins requires the measured µ_A peak', ()
   Object.assign(copy.outcome, { tSnap: end.t, tEnd: end.t,
     thetaDuring: null, amplification: null, thetaDuringMuA: null, amplificationFromMuA: null });
   assert.ok(compare(copy, copy).includes('outcome.thetaDuringMuA'));
-  copy.frames = [end];
-  copy.trace = Object.fromEntries(Object.keys(copy.trace).map(key => [key, [end[key] ?? 0]]));
-  for (const mu of [copy.critical.muA, copy.critical.muA + Number.EPSILON]) {
-    end.mu = copy.trace.mu[0] = mu;
-    assert.deepEqual(compare(copy, copy), []);
+  const sample = constantAngle(replay, 0);
+  const first = { ...end, t: end.t - 1, theta: 0, height: -1 };
+  const last = { ...end, t: end.t / 2, theta: 0, height: 1 };
+  sample.frames = [first, last];
+  Object.assign(sample.outcome, { tSnap: end.t, tEnd: last.t, thetaDuring: null, thetaDuringMuA: null });
+  for (const mu of [sample.critical.muA, sample.critical.muA + Number.EPSILON, sample.critical.muA - Number.EPSILON]) {
+    first.mu = last.mu = sample.outcome.muSnap = mu;
+    sample.trace = { t: [first.t, last.t], mu: [mu,mu], thetaMin: [0,0], thetaMax: [0,0], height: [-1,1] };
+    first.x = last.x = Array.from({ length: sample.settings.n + 1 }, (_, i) => i / sample.settings.n * (1 - mu * sample.settings.alpha ** 2));
+    if (mu >= sample.critical.muA) assert.deepEqual(compare(sample, sample), []);
+    else assert.ok(compare(sample, sample).includes('outcome.thetaDuringMuA'));
   }
-  end.mu = copy.trace.mu[0] = copy.critical.muA - Number.EPSILON;
-  assert.ok(compare(copy, copy).includes('outcome.thetaDuringMuA'));
 });
 
 test('two missing snap verdicts cannot agree', () => {
@@ -70,13 +76,12 @@ test('µ_A amplification uses its own peak even when both builds agree', () => {
   copy.outcome.amplificationFromMuA = copy.outcome.thetaDuring / copy.outcome.thetaBeforeMuA;
   assert.ok(compare(copy, copy).includes('outcome.amplificationFromMuA'));
   copy.outcome.amplificationFromMuA = copy.outcome.thetaDuringMuA / copy.outcome.thetaBeforeMuA;
-  assert.deepEqual(compare(copy, copy), []);
+  assert.ok(compare(copy, copy).includes('peak exceeds recorded extrema'));
 });
 
-import { mutations } from './replay-mutations.ts';
 
 for (const [name, mutate] of Object.entries(mutations)) {
-  test.skip('known wrong result: #2320 publication rejects ' + name, () => {
+  test('publication rejects ' + name, () => {
     const bad = structuredClone(replay);
     mutate(bad);
     assert.ok(compare(bad, bad).length > 0);

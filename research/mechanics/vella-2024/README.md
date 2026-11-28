@@ -77,10 +77,10 @@ floor of the internal force).
   impulse response). Every accepted substep, including those of a halved step, is a sample for
   the snap time, the jump's end and the largest angles; the trace drawn on the page bins whole
   steps of Δt, so it does not depend on how many substeps a platform needed.
-- Protocol: start on the inverted branch at µ₀ = 0.6; the clamp(s) accelerate over 0.01 s (SM p. 7)
+- The default two-clamp run starts on the inverted branch at µ₀ = 0.6. The one-clamp preset starts at the study’s ΔL/L = 0.2. The moving clamps accelerate over 0.01 s (SM p. 7)
   to the release rate |µ̇| (decrease of µ per T_osc = 0.108 t*, SM p. 12; µ itself decreases, so
   the signed µ̇ is negative); both clamps with the lowest antisymmetric vibration mode as a seed of
-  midpoint angle θ₀ = 10⁻³ rad (default), or one clamp without a seed (the paper's simulations).
+  nominal midpoint angle θ₀ = 10⁻³ rad (default), or one clamp without a seed (the paper's simulations). The initial translations follow the prescribed modal displacement. At those translations the solver balances all free nodal moments before computing acceleration. The resulting midpoint angle enters the measured gain.
   The moving clamp brakes over 0.01 s once the jump has ended, or from µ = 0.02 (the stopper) if it
   has not ended by then.
 - Amplification: Eq. (2), t = 0 where µ = µ* (our µ* for the same α and mesh), the jump ending at
@@ -109,7 +109,7 @@ paper's Fig. 1c survives at the experimental angle. On the whole inverted branch
 antisymmetric ω² stays below the symmetric one; the antisymmetric one crosses zero at µ_A, the
 symmetric one at µ*. The two curves do not cross each other on that branch.
 
-The analytic shallow values computed here: τ* = 8.98682 (paper 8.987), τ_fold = 9.20318 (9.203),
+The first asymmetric bifurcation solves tan(τ/2) = τ/2 in (2π, 3π). The analytic shallow values computed here: τ* = 8.98682 (paper 8.987), τ_fold = 9.20318 (9.203),
 µ* = 0.2470500 (0.247), µ(τ*) = 1/4 exactly.
 
 ### Step 3, dynamics
@@ -150,8 +150,8 @@ The paper’s horizontal time axis is stored separately in `paper_axis_mm = 1000
 Its linear shortening extrapolation is `nominal_mu = mu_star − rate × t`. At 246.6 mm/s the clamp moves 0.02118 mm per
 0.005 T_osc = 8.59 × 10⁻⁵ s.
 
-**Against Fig. 2c (simulations).** The largest A over phase falls below 2 at |µ̇| ≈
-0.158 by log–log interpolation. Using the first sampled rate below 2 for both curves gives 0.20 for the envelope and 0.1855 for the digitized paper simulations. The model brackets this crossing between 0.15 and 0.20, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
+**Against Fig. 2c (simulations).** The two-clamp envelope over phase falls below 2 at |µ̇| ≈
+0.158 by log–log interpolation. Using the first sampled rate below 2 for both curves gives 0.15 for the one-moving-clamp envelope and 0.1855 for the digitized paper simulations, a 19.1 % discrepancy. The one-clamp model brackets this crossing between 0.12 and 0.15, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
 At the same rates the envelopes span 2.9–10.1 for two clamps and 3.4–10.5 for one clamp.
 The paper/model ratios are 2.9–4.2 and 3.4–5.2, respectively.
 Across the 49 sampled paper rates up to |µ̇| = 0.3 the median absolute relative differences
@@ -165,10 +165,10 @@ shows for the toy model, so only the envelope is a fair comparison. Row-by-row n
 
 | Setting | Values | A at phase 0 | Largest A over phase |
 |---|---|---|---|
-| Δt / T_osc | 0.02, 0.01, 0.005, 0.0025 | 6.69, 6.55, 6.51, 6.50 / 1.05–1.04 | 15.32–15.39 / 2.63–2.64 |
-| HHT α | −0.05 … −0.3 | 6.51 ± 0.002 / 1.042 | 15.38 / 2.635 |
-| Seed θ₀ | 10⁻⁴ … 3 × 10⁻³ (10⁻²) | 6.52–6.43 (5.69) / 1.04 | 15.48–14.68 (10.6) / 2.63 (2.58) |
-| Elements | 24, 48, 96 | 2.67, 6.51, 8.41 / 1.00, 1.04, 1.06 | 15.60, 15.38, 14.98 / 2.76, 2.64, 2.65 |
+| Δt / T_osc | 0.02, 0.01, 0.005, 0.0025 | 6.69, 6.55, 6.51, 6.50 / 1.05–1.04 | 15.32–15.38 / 2.633–2.635 |
+| HHT α | −0.05 … −0.3 | 6.510–6.513 / 1.042 | 15.38 / 2.635 |
+| Seed θ₀ | 10⁻⁴ … 3 × 10⁻³ (10⁻²) | 6.52–6.43 (5.69) / 1.04 | 15.48–14.68 (10.6) / 2.64–2.63 (2.58) |
+| Elements | 24, 48, 96 | 2.67, 6.51, 8.41 / 1.00, 1.04, 1.06 | 15.60, 15.38, 14.98 / 2.76, 2.63, 2.65 |
 | Start µ₀ | 0.4, 0.6, 1.0, 2.92 | 18.7, 6.5, 15.7, 7.4 / 4.6, 1.0, 1.4, 3.1 | 18.7, 15.4, 15.7, 17.7 / 4.6, 2.6, 3.5, 3.3 |
 
 A at a single phase is sensitive to anything that shifts the phase of the antisymmetric oscillation
@@ -194,8 +194,7 @@ of 0.1052 against the paper's 0.0961 from its near-saddle-node reduction (+9.4 %
 Reproduced, within the stated tolerances: the shallow theory's µ_A, µ*, τ*, τ_fold; our
 finite-element µ_A, µ* and the natural frequency 57.86 in the shallow limit; the toy model's
 constants, frequencies and t_osc; Fig. 2c’s first sampled envelope rate below A = 2 (within 20 %); the bifurcation order at α = π/12; the qualitative rate effect
-(slow releases amplify a small asymmetry by tens, fast ones snap symmetrically, both ends without a
-seed stay symmetric).
+(slow releases amplify a small asymmetry by tens, fast releases stay below twofold amplification, and moving both ends without a seed preserves symmetry to the stated tolerance).
 
 Not reproduced: the amplification factors of Fig. 2c in the comparison band; the toy model's critical
 rate (about 10 % off); the experiments (no laboratory comparison is claimed); the paper's DER code,
@@ -209,7 +208,7 @@ orders, bifurcation order, symmetry without a seed, the rate effect, time step, 
 heights against the branch's eigenvalue crossings, the Fig. 2a rate against its travel and time)
 and 13 against
 numbers in the paper (all 16 paper verdicts appear in `reference-results/published_comparison.json`), including the
-rate at which Fig. 2c's amplification falls below 2 (0.20 against 0.1855, within 20 %, the spread of
+rate at which Fig. 2c's amplification falls below 2 (one moving clamp, 0.15 against 0.1855, within 20 %, the spread of
 the paper's own points around A = 2). `not_reproduced` lists the comparisons we fail, each with its
 number and the tolerance it would need: Fig. 2c's amplitudes between |µ̇| = 0.04 and 0.1 (median
 |A_ours/A_paper − 1| = 0.73 for the largest A over phase, 0.77 for the one-clamp envelope, against 0.25) and the
@@ -236,7 +235,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   cross zero, read by linear interpolation between branch points 0.002 αL apart (5 % of that
   step; observed 4.1 × 10⁻⁶). The old heights, in L, were off by the factor α = π/12 and fail it
   by 0.10.
-- Fig. 2a speed uses a relative tolerance of 10⁻⁹. Over the same pre-fold window, the validator
+- Fig. 2a requires aligned finite channels through the observed snap. Its dimensional time and rate use the simulated strip’s oscillation period. The speed check uses a relative tolerance of 10⁻⁹. Over the same pre-fold window, the validator
   compares both the slope of measured end-node travel and the speed derived from prescribed
   shortening with the prescribed speed in m/s.
 - Before reducing, `validate` checks that every run it reduces over is present (the 17 rates of
@@ -244,7 +243,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   all), snapped, and finite; a missing run or a NaN fails instead of vanishing in a max or min.
 - **WASM parity** (`check-wasm.mjs`, run by `build.sh`): the WASM build gives the same bits on
   every host, and differs from the native `replay.json` only through the last bits of libm,
-  measured at 8 × 10⁻¹² before the snap and 2 × 10⁻¹⁰ after it (the asymmetry has grown 34 times
+  measured across frame scalars and trace channels at 2.42 × 10⁻¹¹ before the snap and 4.34 × 10⁻¹⁰ after it (the asymmetry has grown 34 times
   by then). Before the snap: 10⁻⁹ on θ, h, t and µ, 1.5 × 10⁻⁷ on the node coordinates (stored
   rounded to 10⁻⁷). From the snap onward the band is 10⁻⁶ for angles, heights and node coordinates. Time and shortening retain the 10⁻⁹ band throughout frames and traces. Outcome: 10⁻⁸ absolute plus 10⁻⁶ relative; critical points 10⁻⁹.
   Both sides must be finite numbers (a `null` from a non-finite Rust value never passes), `snapped` and `truncated`
@@ -268,7 +267,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
     d₂ = 0.075 against values of 57; on Linux CI the order moved by 3 × 10⁻⁶ and the correction by
     1.4 × 10⁻⁷). Their band is twice the first-order propagation of the three mesh values' actual
     drift through d₁ and d₂, plus 10⁻¹² relative; the mesh values themselves are compared under
-    the usual band, so a stale order with unchanged inputs still fails.
+    the usual band. Each stored value, order and correction must also agree with its own mesh triplet.
 
   - The truncated-run count, identities and affected summaries must match exactly. A platform-dependent Newton failure changes the evidence and requires review. Spectral values within the paired numerical band of zero are marked in `unresolved_signs`. A change of sign is always reported.
 
@@ -278,7 +277,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
 ## Reproduce
 
 ```sh
-make test.research.vella        # cargo test, then validate against the stored evidence
+make test.research.vella        # validate the stored evidence, then run the publication and Rust tests
 make evidence.research.vella    # replay.json, study.json, VALIDATION.json, published_comparison.json, MANIFEST
 research/mechanics/vella-2024/build.sh   # the page's WASM bundle; checks it against replay.json
 node research/mechanics/vella-2024/thumbnail.mjs   # the gallery thumbnail from replay.json

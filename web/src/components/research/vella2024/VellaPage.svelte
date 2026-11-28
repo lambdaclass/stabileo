@@ -155,10 +155,13 @@
     playback.setCount(run.frames.length);
     playback.seek(step < 0 ? (snapFrame(run) ?? 0) : step);
   }
+  function protocolSettings(oneEnd: boolean) {
+    return { oneEnd, imperfection: oneEnd ? 0 : PAPER.imperfection, start: oneEnd ? d.one_end_start : PAPER.start };
+  }
   function setParams(params: Record<string, number | string | boolean>) {
     const next = { ...PAPER };
     if (typeof params.rate === 'number') next.rate = params.rate;
-    if (params.oneEnd === true) { next.oneEnd = true; next.imperfection = 0; }
+    if (params.oneEnd === true) Object.assign(next, protocolSettings(true));
     settings = next;
     tab = 'snap';
     if (sameSettings(next, PAPER)) backToPaper(); else compute();
@@ -166,8 +169,7 @@
   function setProtocol(id: string) {
     const one = id === 'one';
     if (one === settings.oneEnd) return;
-    settings.oneEnd = one;
-    settings.imperfection = one ? 0 : PAPER.imperfection;
+    Object.assign(settings, protocolSettings(one));
     compute();
   }
 
@@ -240,7 +242,7 @@
   {/snippet}
   {#snippet app()}
     <div lang={publicI18n.locale} class="snap-app" bind:this={host} data-source={source} data-step={playback.shown} data-tab={tab}
-      data-rate={run.settings.rate} data-alpha={run.settings.alpha} data-one-end={run.settings.oneEnd} data-amplification={run.outcome.amplification}
+      data-rate={run.settings.rate} data-alpha={run.settings.alpha} data-one-end={run.settings.oneEnd} data-seed={run.settings.imperfection} data-start={run.settings.start} data-amplification={run.outcome.amplification}
       data-snapped={snapped} data-below-threshold={belowThreshold} data-stale={stale} data-busy={busy}
       onpointerdowncapture={() => playback.interact()} onkeydowncapture={() => playback.interact()} onwheelcapture={() => playback.interact()} role="group" aria-label={s.title}>
       <PaneTabs label={s.tabsLabel} tabs={[{ id: 'snap', label: s.tabs.snap }, { id: 'stability', label: s.tabs.stability }, { id: 'rates', label: s.tabs.rates }]}

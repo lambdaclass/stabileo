@@ -1,37 +1,7 @@
-import { endsAfterMuA } from '../../../../../research/mechanics/vella-2024/jump-window';
 import { strip, shallow } from '../../../../../research/mechanics/vella-2024/reference-results/published.json';
 
-export type Settings = {
-  alpha: number;
-  n: number;
-  slenderness: number;
-  rate: number;
-  start: number;
-  oneEnd: boolean;
-  ramp: number;
-  imperfection: number;
-  phase: number;
-  dt: number;
-  hht: number;
-  after: number;
-};
-
-export type Frame = { t: number; mu: number; theta: number; height: number; x: number[]; z: number[] };
-
-export type Outcome = {
-  snapped: boolean; tSnap: number | null; muSnap: number | null; tEnd: number | null; thetaBefore: number; thetaBeforeMuA: number; thetaDuring: number | null; thetaDuringMuA: number | null;
-  amplification: number | null; amplificationFromMuA: number | null; steps: number; newtonIterations: number; truncated: boolean;
-};
-
-export type SnapRun = {
-  settings: Settings;
-  critical: { muA: number; muStar: number; heightA: number; heightStar: number };
-  frames: Frame[];
-  trace: { t: number[]; mu: number[]; thetaMin: number[]; thetaMax: number[]; height: number[] };
-  outcome: Outcome;
-  mode: { x: number[]; z: number[]; dx: number[]; dz: number[] };
-  rateMS: number;
-};
+import { endsAfterMuA, observationError, type Settings, type SnapRun } from './observations';
+export type { Frame, Outcome, Settings, SnapRun } from './observations';
 
 export type SnapRequest = { requestId: number; settings: Settings };
 export type SnapReply = { requestId: number; result: SnapRun } | { requestId: number; error: true };
@@ -47,37 +17,6 @@ const numbers = (a: unknown, length?: number) => Array.isArray(a) && a.every(fin
 const lengthM = strip.length_m.value;
 const periodS = shallow.t_osc.value * lengthM ** 2 / strip.thickness_simulations_m.value
   * Math.sqrt(12 * strip.density_kg_m3.value / strip.young_modulus_pa.value);
-
-function validateObservations(r: SnapRun) {
-  const { frames, trace, outcome: o, critical: c } = r;
-  const check = (valid: boolean) => { if (!valid) throw new Error('Invalid outcome'); };
-  const checkPeak = (t: number, mu: number, startMu: number, angle: number) => {
-    for (const [origin, before, during] of [
-      [c.muStar, o.thetaBefore, o.thetaDuring], [c.muA, o.thetaBeforeMuA, o.thetaDuringMuA],
-    ] as const) {
-      if (mu > origin) check(before >= angle);
-      if (o.tEnd !== null && t <= o.tEnd && startMu < origin) check(during !== null && during >= angle);
-    }
-  };
-  const checkCrossing = (t: number, mu: number, height: number) => {
-    if (!o.snapped) { check(height <= 0); return; }
-    const time = o.tSnap!;
-    const shortening = o.muSnap!;
-    if (height > 0) check(time <= t);
-    if (t <= time) check(mu >= shortening);
-    if (t >= time) check(mu <= shortening);
-  };
-  for (const f of frames) {
-    checkCrossing(f.t, f.mu, f.height);
-    checkPeak(f.t, f.mu, f.mu, Math.abs(f.theta));
-  }
-  trace.t.forEach((time, i) => {
-    checkCrossing(time, trace.mu[i], trace.height[i]);
-    check(trace.thetaMin[i] <= trace.thetaMax[i]);
-    checkPeak(time, trace.mu[i], i ? trace.mu[i - 1] : frames[0].mu,
-      Math.max(Math.abs(trace.thetaMin[i]), Math.abs(trace.thetaMax[i])));
-  });
-}
 
 export function decodeRun(value: unknown, requested?: Settings): SnapRun {
   const r = value as SnapRun & { rate_m_s?: number; rateMS?: number };
@@ -114,7 +53,8 @@ export function decodeRun(value: unknown, requested?: Settings): SnapRun {
       || !ratio(o.amplification, o.thetaBefore, o.thetaDuring)
       || !ratio(o.amplificationFromMuA, o.thetaBeforeMuA, o.thetaDuringMuA)) throw new Error('Invalid outcome');
   } else if ([o.tSnap, o.muSnap, o.tEnd, o.thetaDuring, o.thetaDuringMuA, o.amplification, o.amplificationFromMuA].some(v => v !== null)) throw new Error('Invalid outcome');
-  validateObservations(r);
+  const problem = observationError(r);
+  if (problem) throw new Error('Invalid outcome: ' + problem);
   const m = r.mode;
   if (!m || !(['x', 'z', 'dx', 'dz'] as const).every(key => numbers(m[key], nodes))) throw new Error('Invalid mode');
   const rateMS = (r as { rate_m_s?: number }).rate_m_s ?? r.rateMS;
@@ -179,10 +119,12 @@ export function envelopeCurve(points: { rate: number; envelope: number }[]): [nu
 
 export function parseFigure(csv: string) {
   const series = { simulation: [] as [number, number][], experiment: [] as [number, number][] };
-  csv.trimEnd().split('\n').slice(1).forEach((line, index) => {
+  const [header, ...rows] = csv.trimEnd().split(/\r?\n/);
+  if (header !== 'series,abs_mu_dot,amplification') throw new Error('Invalid Figure 2c header at row 1');
+  rows.forEach((line, index) => {
+    if (!line.trim()) return;
     const [name, ...fields] = line.split(',');
-    if (name !== 'simulation' && name !== 'experiment') return;
-    if (fields.length !== 2 || fields.some(v => !v.trim() || !Number.isFinite(Number(v)))) {
+    if ((name !== 'simulation' && name !== 'experiment') || fields.length !== 2 || fields.some(v => !v.trim() || !Number.isFinite(Number(v)))) {
       throw new Error('Invalid Figure 2c data at row ' + (index + 2));
     }
     series[name].push([Number(fields[0]), Number(fields[1])]);

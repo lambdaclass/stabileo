@@ -1,4 +1,4 @@
-import { endsAfterMuA } from './jump-window.ts';
+import { endsAfterMuA, observationError } from '../../../web/src/components/research/vella2024/observations.ts';
 
 export const PRE = { coordinate: 1.5e-7, value: 1e-9 };
 export const POST = { coordinate: 1e-6, value: 1e-6 };
@@ -27,9 +27,8 @@ export function compare(run, reference) {
   check(typeof run.outcome.snapped === 'boolean' && run.outcome.snapped === reference.outcome.snapped, 'outcome.snapped');
   check(typeof run.outcome.truncated === 'boolean' && run.outcome.truncated === reference.outcome.truncated, 'outcome.truncated');
   for (const specimen of [run, reference]) {
-    if (!specimen.outcome.snapped && (specimen.frames.some(f => f.height > 0) || specimen.trace?.height?.some(h => h > 0))) {
-      problems.push('positive height in no-snap replay');
-    }
+    const error = observationError(specimen);
+    if (error && !problems.includes(error)) problems.push(error);
   }
   for (const key of ['thetaBefore', 'thetaBeforeMuA']) check(run.outcome[key] >= 0 && reference.outcome[key] >= 0 && near(run.outcome[key], reference.outcome[key], 1e-8, 1e-6), `outcome.${key}`);
   const windows = [endsAfterMuA(run), endsAfterMuA(reference)];

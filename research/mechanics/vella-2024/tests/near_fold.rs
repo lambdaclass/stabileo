@@ -37,3 +37,17 @@ fn braking_before_the_fold_refuses_a_fold_relative_replay() {
         assert!(page(&s, &mut |_| false).unwrap_err().contains("before the fold time origin"));
     }
 }
+
+#[test]
+fn a_reachable_fold_gives_an_early_snap_the_same_clock_with_no_playback_tail() {
+    for one_end in [false, true] {
+        let s = Settings { n: 12, start: 0.27, rate: 3.0, ramp: 5.0, imperfection: 0.1, dt: 0.02, one_end, after: 0.0, ..default_settings() };
+        let short = page(&s, &mut |_| false).unwrap();
+        let long = page(&Settings { after: 5.0, ..s }, &mut |_| false).unwrap();
+        assert!(short.outcome.snapped && short.frames.last().unwrap().mu > short.critical.mu_star);
+        assert!(long.frames.last().unwrap().mu < long.critical.mu_star);
+        assert!(short.outcome.t_end.unwrap() < 0.0);
+        assert_eq!(short.outcome.t_snap, long.outcome.t_snap);
+        assert_eq!(short.outcome.t_end, long.outcome.t_end);
+    }
+}

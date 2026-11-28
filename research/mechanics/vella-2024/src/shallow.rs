@@ -25,7 +25,6 @@ fn bisect(f: impl Fn(f64) -> f64, mut a: f64, mut b: f64) -> f64 {
     0.5 * (a + b)
 }
 
-/// τ* with tan(τ*/2) = τ*/2 in (2π, 3π): the only force at which asymmetric equilibria exist.
 pub fn tau_asymmetric() -> f64 {
     bisect(|t| (0.5 * t).tan() - 0.5 * t, 2.0 * PI + 1e-9, 3.0 * PI - 1e-9)
 }

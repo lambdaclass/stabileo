@@ -36,7 +36,7 @@ fn both_ends_without_a_seed_stay_symmetric() {
 }
 
 #[test]
-fn slow_release_amplifies_the_seed_and_fast_release_does_not() {
+fn slow_release_amplifies_the_seed_and_fast_release_stays_below_two() {
     let slow = run(Settings { rate: 0.01, ..base() });
     let fast = run(Settings { rate: 0.3, ..base() });
     let (slow, fast) = (slow.outcome.jump().unwrap(), fast.outcome.jump().unwrap());

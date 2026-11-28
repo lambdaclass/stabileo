@@ -20,17 +20,22 @@ fn ours_at(points: &[(f64, f64)], rate: f64) -> Option<f64> {
         .and_then(|w| log_interpolate(w[0], w[1], rate))
 }
 
-fn figure_2c(root: &Path) -> Vec<(f64, f64)> {
-    fs::read_to_string(root.join("reference-results/fig2c_digitized.csv"))
-        .unwrap()
-        .lines()
-        .skip(1)
-        .filter(|l| l.starts_with("simulation"))
-        .map(|l| {
-            let c: Vec<f64> = l.split(',').skip(1).map(|v| v.parse().unwrap()).collect();
-            (c[0], c[1])
-        })
-        .collect()
+fn simulation_points(csv: &str) -> Result<Vec<(f64, f64)>, String> {
+    let mut lines = csv.lines();
+    if lines.next() != Some("series,abs_mu_dot,amplification") {
+        return Err("invalid Figure 2c header at row 1".into());
+    }
+    let mut points = Vec::new();
+    for (i, line) in lines.enumerate().filter(|(_, line)| !line.trim().is_empty()) {
+        let invalid = || format!("invalid Figure 2c data at row {}", i + 2);
+        let mut fields = line.split(',');
+        let name = fields.next().ok_or_else(invalid)?;
+        let mut number = || fields.next().and_then(|s| s.trim().parse::<f64>().ok()).filter(|x| x.is_finite()).ok_or_else(invalid);
+        let point = (number()?, number()?);
+        if fields.next().is_some() || !matches!(name, "experiment" | "simulation") { return Err(invalid()); }
+        if name == "simulation" { points.push(point); }
+    }
+    Ok(points)
 }
 
 /// The values of an expected, non-empty group of runs, refused if any is missing or not finite.
@@ -83,6 +88,9 @@ fn check_phase_sweep(sweep: &RatePoint, name: &str) -> Result<(), String> {
 }
 
 fn check_sensitivity(x: &snap_symmetry_vella_2024::study::Sensitivity) -> Result<(), String> {
+    if x.amplification < 0.0 || x.amplification > x.envelope {
+        return Err(format!("sensitivity {} gain outside its phase envelope", x.parameter));
+    }
     finite(&[x.value, x.amplification, x.envelope, x.t_snap, x.mu_snap], &format!("sensitivity {} = {} at {}", x.parameter, x.value, x.rate))?;
     Ok(())
 }
@@ -161,13 +169,23 @@ fn figure_2a_rate(figures: &[Figure2a]) -> Result<f64, String> {
     let mut errors = Vec::new();
     for f in figures {
         let count = f.trace.t.len();
-        if [f.time_s.len(), f.travel_mm.len(), f.trace.mu.len()].into_iter().any(|len| len != count) {
+        if count == 0 || [&f.time_s, &f.travel_mm, &f.trace.mu, &f.trace.height, &f.trace.theta_min, &f.trace.theta_max, &f.trace.end_shortening,
+            &f.paper_axis_mm, &f.paper_mu, &f.nominal_mu].iter().any(|a| a.len() != count || !a.iter().all(|v| v.is_finite())) {
             return Err("figure 2a: inconsistent sample counts".into());
         }
         for times in [&f.trace.t, &f.time_s] {
             if times.iter().any(|v| !v.is_finite()) || times.windows(2).any(|w| w[1] <= w[0]) {
                 return Err("figure 2a: time did not advance".into());
             }
+        }
+        if f.time_s.iter().zip(&f.trace.t).any(|(seconds, t)| *seconds != t * SIMULATIONS.t_osc())
+            || f.rate != f.rate_m_s * SIMULATIONS.rate_factor(PAPER_ALPHA) {
+            return Err("figure 2a: inconsistent physical units".into());
+        }
+        let crossing = f.trace.height.iter().position(|&h| h > 0.0);
+        if !crossing.is_some_and(|i| i > 0 && f.trace.t[i - 1] <= f.t_snap && f.t_snap <= f.trace.t[i])
+            || f.trace.theta_min.iter().zip(&f.trace.theta_max).any(|(lo, hi)| lo > hi) {
+            return Err("figure 2a: missing snap bracket or invalid angle extrema".into());
         }
         let window: Vec<usize> = (0..f.trace.t.len()).filter(|&i| (-1.0..=0.0).contains(&f.trace.t[i])).collect();
         if window.len() < 2 { return Err("figure 2a: no constant-speed window".into()); }
@@ -260,16 +278,17 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
         check("critical-heights", "alpha = pi/12, 48 elements: |h_A - h where omega2_antisymmetric crosses zero| and |h* - h where omega2_symmetric crosses zero| along the drawn inverted branch, in alpha L (linear interpolation between points 0.002 apart)", heights, CROSSING_TOLERANCE, "diagram"),
         check("fig2a-rate", "Fig. 2a runs: abs(0.001 * slope_mm_s / rate_m_s - 1), largest error for measured clamp travel and prescribed shortening, -1 <= t/T_osc <= 0", rate_units, 1e-9, "units"),
     ];
-    let figure = figure_2c(root);
+    let csv = fs::read_to_string(root.join("reference-results/fig2c_digitized.csv")).map_err(|e| e.to_string())?;
+    let figure = simulation_points(&csv)?;
     let curve = |points: &[RatePoint]| -> Vec<_> {
         points.iter().map(|p| (p.point.rate, p.envelope)).collect()
     };
     let one_end = curve(&d.one_end);
     let envelope = curve(&d.seeded);
     let paper = first_downward_bracket(&figure)?.map(|(rate, _)| rate);
-    let model = first_downward_bracket(&envelope)?.map(|(rate, _)| rate);
+    let model = first_downward_bracket(&one_end)?.map(|(rate, _)| rate);
     let mut transition = published(
-        "fig2c-transition", "Fig. 2c: first sampled rate below A = 2 after a downward crossing, paper simulations and twelve-phase model envelope",
+        "fig2c-transition", "Fig. 2c: first sampled rate below A = 2 after a downward crossing, paper simulations and one-moving-clamp twelve-phase model envelope",
         paper[1], model[1], true, 0.2,
         "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
     )?;
@@ -370,6 +389,19 @@ fn compare_fields(a: &Value, b: &Value, path: &str, band: Option<f64>, richardso
                     },
                 };
                 compare_fields(v, &y[k], &path, band, extrapolation_bands(x, y, k), out);
+                if let Some(field) = mesh_field(k).filter(|_| x.contains_key("meshes")) {
+                    for record in [x, y] {
+                        let values = mesh_triplet(record, field);
+                        let estimate = values.and_then(|[a,b,c]| snap_symmetry_vella_2024::study::richardson(a,b,c));
+                        let Some(e) = estimate else { out.push(format!("{path}: invalid mesh triplet")); break; };
+                        for (name, computed) in [("order", e.order), ("value", e.value), ("correction", e.correction)] {
+                            let field_path = format!("{path}.{name}:");
+                            if record[k][name].as_f64() != Some(computed) && !out.iter().any(|e| e.starts_with(&field_path)) {
+                                out.push(format!("{field_path} inconsistent with mesh triplet"));
+                            }
+                        }
+                    }
+                }
             }
         }
         _ if a == b => {}
@@ -390,17 +422,22 @@ fn spectrum_band(x: &Map<String, Value>, y: &Map<String, Value>, key: &str) -> O
     Some(1e-8 + 1e-6 * scale)
 }
 
+fn mesh_field(key: &str) -> Option<&str> {
+    match key { "mu_a" | "mu_star" => Some(key), "omega" => Some("omega_antisymmetric"), _ => None }
+}
+
+fn mesh_triplet(record: &Map<String, Value>, field: &str) -> Option<[f64; 3]> {
+    let rows = record.get("meshes")?.as_array()?;
+    let [.., a, b, c] = rows.as_slice() else { return None; };
+    Some([a[field].as_f64()?, b[field].as_f64()?, c[field].as_f64()?])
+}
+
 /// Bands for the Richardson order and correction of `key` in a mesh study: the first-order
 /// propagation of the three mesh values' actual drift through d₁ = f₂ − f₁ and d₂ = f₃ − f₂,
 /// doubled, plus round-off. The mesh values themselves are compared under the usual band.
 fn extrapolation_bands(x: &Map<String, Value>, y: &Map<String, Value>, key: &str) -> Option<(f64, f64)> {
-    let field = match key {
-        "mu_a" | "mu_star" => key,
-        "omega" => "omega_antisymmetric",
-        _ => return None,
-    };
-    let values = |m: &Map<String, Value>| -> Option<Vec<f64>> { m.get("meshes")?.as_array()?.iter().rev().take(3).rev().map(|p| p[field].as_f64()).collect() };
-    let (f, g) = (values(x)?, values(y)?);
+    let field = mesh_field(key)?;
+    let (f, g) = (mesh_triplet(x, field)?, mesh_triplet(y, field)?);
     let drift: Vec<f64> = f.iter().zip(&g).map(|(a, b)| (a - b).abs()).collect();
     let (d1, d2) = (f[1] - f[0], f[2] - f[1]);
     let order = x.get(key)?["order"].as_f64()?;
@@ -453,7 +490,6 @@ mod tests {
     use snap_symmetry_vella_2024::study::richardson;
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn review_sensitivity_gains_are_bounded_by_the_phase_envelope() {
         use snap_symmetry_vella_2024::study::Sensitivity;
         for (gain, valid) in [(-f64::EPSILON, false), (0.0, true), (1.0, true), (1.0 + f64::EPSILON, false)] {
@@ -464,13 +500,21 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn review_common_mesh_drift_cannot_mask_an_edited_order() {
         let fresh = study_of([9.0, 5.0, 4.0]);
         let mut stored = study_of([9.0 + 1e-7, 5.0 + 1e-7, 4.0 + 1e-7]);
         assert!(stale(&fresh, &stored).is_empty());
         stored["omega"]["order"] = json!(2.0 + 1e-8);
         assert!(!stale(&fresh, &stored).is_empty());
+    }
+
+    #[test]
+    fn digitized_rows_must_have_a_known_series_even_between_valid_simulations() {
+        let header = "series,abs_mu_dot,amplification";
+        let data = |name: &str| format!("{header}\nsimulation,1,2\n{name},2,3\nsimulation,3,4");
+        assert_eq!(simulation_points(&data("experiment")).unwrap(), [(1.0, 2.0), (3.0, 4.0)]);
+        assert!(simulation_points(&data("simultion")).unwrap_err().contains("row 3"));
+        assert!(simulation_points("different header").unwrap_err().contains("row 1"));
     }
 
     #[test]
@@ -566,15 +610,14 @@ mod tests {
         let time_s: Vec<_> = t.iter().map(|v| v * period).collect();
         let travel: Vec<_> = time_s.iter().map(|v| v * 1.8).collect();
         let mu: Vec<_> = t.iter().map(|v| -v * rate).collect();
-        Figure2a { truncated: false, rate_m_s: 0.0018, rate, mu_star: 0.0, paper_mu: mu.clone(), nominal_mu: mu.clone(),
+        Figure2a { t_snap: 0.5, truncated: false, rate_m_s: 0.0018, rate, mu_star: 0.0, paper_mu: mu.clone(), nominal_mu: mu.clone(),
             paper_axis_mm: travel.clone(), travel_mm: travel, time_s, amplification: 1.0,
             trace: Trace { t, mu, height: vec![-1.0, -0.5, 0.5], theta_min: vec![0.0; 3], theta_max: vec![0.0; 3], end_shortening: vec![0.0; 3] } }
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
-    fn review_figure_requires_the_snap_and_physical_units() {
-        for mutation in ["missing jump", "missing angles", "nonfinite", "clock", "rate"] {
+    fn figure_2a_requires_trace_coverage_through_snap() {
+        for mutation in ["missing jump", "missing angles", "nonfinite", "snap time"] {
             let mut f = figure_samples();
             match mutation {
                 "missing jump" => {
@@ -584,11 +627,21 @@ mod tests {
                 }
                 "missing angles" => f.trace.theta_max.clear(),
                 "nonfinite" => f.trace.height[2] = f64::NAN,
-                "clock" => f.time_s[2] *= 2.0,
-                _ => f.rate *= 2.0,
+                _ => f.t_snap = f.trace.t[0],
             }
             assert!(figure_2a_rate(&[f]).is_err(), "{mutation}");
         }
+    }
+
+    #[test]
+    fn figure_2a_uses_the_strip_period_and_speed_conversion() {
+        let valid = figure_samples();
+        let mut wrong_clock = valid.clone();
+        wrong_clock.time_s[2] *= 2.0;
+        assert!(figure_2a_rate(&[wrong_clock]).is_err());
+        let mut wrong_rate = valid;
+        wrong_rate.rate *= 2.0;
+        assert!(figure_2a_rate(&[wrong_rate]).is_err());
     }
 
     #[test]
@@ -645,20 +698,20 @@ mod tests {
 
     #[test]
     fn duplicate_interior_time_is_invalid() {
-        use snap_symmetry_vella_2024::dynamics::Trace;
-        let f = Figure2a { truncated: false, rate_m_s: 1.0, rate: 1.0, mu_star: 0.0, paper_mu: vec![], nominal_mu: vec![], paper_axis_mm: vec![],
-            time_s: vec![-1., -0.5, -0.5, 0.], travel_mm: vec![-1000., -500., -500., 0.],
-            trace: Trace { t: vec![-1.,-0.5,-0.5,0.], mu: vec![1.,0.5,0.5,0.], ..Trace::default() }, amplification: 1.0 };
+        let mut f = figure_samples();
+        f.trace.t[1] = f.trace.t[0];
+        f.time_s[1] = f.time_s[0];
         assert!(figure_2a_rate(&[f]).is_err());
     }
 
     #[test]
     fn catch_up_cannot_hide_a_stationary_interior_sample() {
-        use snap_symmetry_vella_2024::dynamics::Trace;
-        let length = 0.0018 / (PAPER_ALPHA.powi(2) * SIMULATIONS.length);
-        let f = Figure2a { truncated: false, rate_m_s: 0.0018, rate: 1.0, mu_star: 0.0, paper_mu: vec![], nominal_mu: vec![], paper_axis_mm: vec![],
-            time_s: vec![-1., -0.5, 0.], travel_mm: vec![-1.8,-1.8,0.],
-            trace: Trace { t: vec![-1.,-0.5,0.], mu: vec![length, length, 0.], ..Trace::default() }, amplification: 1.0 };
+        let mut f = figure_samples();
+        let mid = f.time_s[0] / 2.0;
+        f.time_s.insert(1, mid);
+        f.trace.t.insert(1, -0.5);
+        for channel in [&mut f.travel_mm, &mut f.trace.mu, &mut f.trace.height, &mut f.trace.theta_min, &mut f.trace.theta_max,
+            &mut f.paper_axis_mm, &mut f.nominal_mu, &mut f.paper_mu, &mut f.trace.end_shortening] { channel.insert(1, channel[0]); }
         assert!(figure_2a_rate(&[f]).unwrap() >= 1.0);
     }
 }

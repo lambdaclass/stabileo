@@ -32,8 +32,8 @@ export const tr: Strings = {
   checksIntro: 'Hesaplayabildiğimiz her yayımlanmış sayı, arXiv:2312.13908v2’deki sayfasıyla. Aksi belirtilmedikçe farklar görelidir; tolerans basılı son basamağın yarısı veya belirtilen modelleme sapmasıdır. ✗ işaretli satırlar yeniden üretemediğimiz karşılaştırmalardır; sayfanın üstündeki göstergede başarısız sayılır.',
   table: { quantity: 'Büyüklük', paper: 'Makale', ours: 'Stabileo', difference: 'Fark', source: 'Kaynak' },
   rows: {
-    'order-mu-a': 'µ_A ağ yakınsama mertebesi, |p − 2|',
-    'order-mu-star': 'µ* ağ yakınsama mertebesi, |p − 2|',
+    'order-mu-a': 'µ_A ağ yakınsama mertebesi hatası, |p − 2|',
+    'order-mu-star': 'µ* ağ yakınsama mertebesi hatası, |p − 2|',
     'order-shallow-omega': 'Sığ kemerin doğal frekansı için yakınsama mertebesi hatası, |p − 2|',
     'asymmetric-first': 'Kararsızlık sırası, µ*/µ_A',
     'symmetric-protocol': 'Başlangıç kusuru olmadan simetrik bırakma, en büyük |θ| (rad)',

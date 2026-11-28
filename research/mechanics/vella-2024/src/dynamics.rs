@@ -555,7 +555,26 @@ fn integrator(settings: &Settings, start: &Equilibrium, profile: Profile) -> Res
     motion.set(&mut q, n, 0.0);
     let mut acc = vec![0.0; size];
     let mut force = vec![0.0; size];
-    assembler.assemble(&q, &mut force, |_, _, _| {});
+    let free_rotation = |i: usize| (DOFS..DOFS * n).contains(&i) && i % DOFS == 2;
+    let mut rotations = Band::new(n - 1, 1);
+    assembler.assemble(&q, &mut force, |i, j, k| {
+        if free_rotation(i) && free_rotation(j) {
+            rotations.add(i / DOFS - 1, j / DOFS - 1, k);
+        }
+    });
+    let moment_limit = 128.0 * f64::EPSILON * n as f64 * (1.0 + strip.alpha);
+    let balanced = |force: &[f64]| (1..n).map(|i| force[i * DOFS + 2]).all(|m| m.abs() <= moment_limit);
+    if !balanced(&force) {
+        let mut correction: Vec<_> = (1..n).map(|i| -force[i * DOFS + 2]).collect();
+        rotations.solve(&mut correction)?;
+        for (i, delta) in (1..n).zip(correction) {
+            q[i * DOFS + 2] += delta;
+        }
+        assembler.assemble(&q, &mut force, |_, _, _| {});
+    }
+    if !balanced(&force) {
+        return Err("unbalanced free moment at the initial state".into());
+    }
     let nf = DOFS * (n - 1);
     {
         let mut m = Band::new(nf, 2 * DOFS - 1);
@@ -707,7 +726,7 @@ fn integrate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f64, 
     }
 
     let profile = &integrator.motion.profile;
-    if last.mu > mu_star {
+    if mu_at(profile.stop + profile.braking(), profile) > mu_star {
         return Err("release ended before the fold time origin was reached".into());
     }
     let actual_fold = when(mu_star, profile);
@@ -795,7 +814,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn review_initial_free_moments_balance_at_the_seeded_translations() {
         let (s, eq) = start();
         for one_end in [false, true] {
@@ -813,7 +831,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2320"]
     fn review_fold_origin_is_independent_of_the_recorded_tail() {
         let (base, eq) = start();
         for one_end in [false, true] {

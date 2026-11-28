@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { recheckStore, createRecheckStore } from '../recheck.svelte';
 import { RESULTS_VERSION } from '../../provenance/registry';
@@ -87,18 +88,18 @@ describe('recheckStore', () => {
       ];
       const sharedIds = [...common, ...lastPair, retained];
       const separateIds = [...common, retained, ...lastPair];
+      const landing = history === 'checkout' && execFileSync('git', ['log', '--first-parent', '--diff-merges=first-parent',
+        '--no-patch', '--diff-filter=A', '-1', '--format=%H', 'HEAD', '--', ':(top)web/src/lib/provenance/result-changes/gravity-retained-span-midpoint.json'],
+        { encoding: 'utf8' }).trim();
+      const shared = history === 'shared landing' || landing === '10048eec5d40719fe8d256f5477bfe7f91ea734a';
       const expectNotices = (afterHeadroom = false) => {
         const expected = (ids: string[]) => afterHeadroom ? ids.slice(1) : ids;
         const notices = store.assessment?.changes.map(c => c.id);
         if (history === 'checkout') {
           const versions = [retained, ...lastPair].map(id => registry.changes.find(c => c.id === id)!.resultsVersion);
-          expect([
-            { versions: [114, 114, 114], notices: expected(sharedIds) },
-            { versions: [130, 133, 133], notices: expected(separateIds) },
-          ]).toContainEqual({ versions, notices });
-        } else {
-          expect(notices).toEqual(expected(history === 'separate landings' ? separateIds : sharedIds));
+          expect(versions).toEqual(shared ? [114, 114, 114] : [130, 133, 133]);
         }
+        expect(notices).toEqual(expected(shared ? sharedIds : separateIds));
       };
       expectNotices();
       store.reset();
@@ -109,9 +110,8 @@ describe('recheckStore', () => {
       if (history === 'checkout') {
         store.openProject(generated(131), 'pro');
         await vi.waitFor(() => expect(store.pending).toBe(false));
-        const separate = registry.changes.find(c => c.id === retained)!.resultsVersion === 130;
-        expect(store.assessment?.changes.map(c => c.id)).toEqual(separate ? lastPair : []);
-        expect(store.noticeOpen).toBe(separate);
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(shared ? [] : lastPair);
+        expect(store.noticeOpen).toBe(!shared);
         store.reset();
       } else {
         store.openProject(generated(RESULTS_VERSION - 1), 'pro');

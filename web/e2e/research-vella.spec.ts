@@ -42,17 +42,20 @@ test('@smoke research snap-through: a fast live release snaps symmetrically, and
   await expect(app).toHaveAttribute('data-below-threshold', 'false');
 });
 
-test.skip('known wrong result: #2320 @smoke research snap-through: the one-clamp protocol recomputes live without a seed', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(PAGE);
-  const app = page.locator('.snap-app');
-  await app.getByRole('radio', { name: 'One clamp' }).click();
-  await expect(app).toHaveAttribute('data-source', 'live', { timeout: 60000 }); // slow-ok: the WASM worker runs statics and dynamics in the browser.
-  await expect(app).toHaveAttribute('data-one-end', 'true');
-  await expect(app.locator('#snap-seed')).toBeDisabled();
-  await expect(app).toHaveAttribute('data-start', String(study.dynamics.one_end_start));
-  await expect(app).toHaveAttribute('data-seed', '0');
-});
+for (const entry of ['radio', 'experiment link'] as const) {
+  test(`@smoke the one-clamp ${entry} computes the study protocol without a seed`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(PAGE);
+    const app = page.locator('.snap-app');
+    const control = entry === 'radio' ? app.getByRole('radio', { name: 'One clamp' }) : page.getByRole('button', { name: 'Try the one-clamp protocol' });
+    await control.click();
+    await expect(app).toHaveAttribute('data-source', 'live', { timeout: 60000 }); // slow-ok: the WASM worker runs statics and dynamics in the browser.
+    await expect(app).toHaveAttribute('data-one-end', 'true');
+    await expect(app.locator('#snap-seed')).toBeDisabled();
+    await expect(app).toHaveAttribute('data-start', String(study.dynamics.one_end_start));
+    await expect(app).toHaveAttribute('data-seed', '0');
+  });
+}
 
 test('@smoke research snap-through: Stop during a live run keeps the shown result and marks the settings as not computed', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -133,7 +136,7 @@ test('@smoke only the pending snap request can update playback or report a failu
   await expect(app.getByRole('alert')).toBeVisible();
 });
 
-test.skip('known wrong result: #2320 @smoke the live snap worker seeks a trace-only crossing and rejects missing completion metadata', async ({ page, context }) => {
+test('@smoke the live snap worker seeks a trace-only crossing and rejects missing completion metadata', async ({ page, context }) => {
   const frames = [replay.frames[0], replay.frames.filter(f => f.t < replay.outcome.tSnap).at(-1)!, replay.frames.at(-1)!];
   const sample = { ...replay, frames };
   await context.route('**/research-wasm/vella-2024/*/snap.js', route => route.fulfill({
@@ -153,8 +156,8 @@ test.skip('known wrong result: #2320 @smoke the live snap worker seeks a trace-o
           case 5: result.outcome.tSnap = result.outcome.tEnd; break;
           case 6: result.outcome.thetaBefore = 0; result.outcome.amplification = null; break;
           case 7: result.frames[0].z[result.settings.n / 2] = 1; break;
-          case 9: result.outcome.tEnd = result.frames.at(-1).t; break;
           case 8: result.settings.rate *= 10; result.rateMS *= 10; break;
+          case 9: result.outcome.tEnd = result.frames.at(-1).t; break;
         }
         return JSON.stringify(result);
       }`,
