@@ -57,6 +57,10 @@ const files = profileSourceFiles(PRO_DIRS, /\.(?:ts|svelte)$/);
 const staticKeys = new Set<string>();
 const dynamicPrefixes = new Set<string>();
 function harvestKeys(src: string, staticKeys: Set<string>, dynamicPrefixes: Set<string>) {
+  for (const [, , stem] of src.matchAll(/\btpn\(\s*(['"`])([\w.-]+)\1\s*,/g)) {
+    staticKeys.add(`${stem}.one`);
+    staticKeys.add(`${stem}.other`);
+  }
   for (const m of src.matchAll(/\bt[ep]?\(\s*'([^']+)'/g)) staticKeys.add(m[1]);
   for (const m of src.matchAll(/(?:labelKey|titleKey|key|reasonKey|refusedKey)\s*:\s*'([a-z][\w.]*\.[\w.]+)'/gi)) {
     staticKeys.add(m[1]);
@@ -69,7 +73,7 @@ function harvestKeys(src: string, staticKeys: Set<string>, dynamicPrefixes: Set<
 
 for (const file of files) harvestKeys(readProfileSource(file), staticKeys, dynamicPrefixes);
 
-it.skip('known wrong result: #2670 harvests both plural forms used only through the counted translator', () => {
+it('harvests both plural forms used only through the counted translator', () => {
   const found = new Set<string>();
   harvestKeys(`tpn('wall.piers', count); tpn("slab.bars", count); t('wall.name')`, found, new Set());
   expect([...found].sort()).toEqual(['slab.bars.one', 'slab.bars.other', 'wall.name', 'wall.piers.one', 'wall.piers.other']);
