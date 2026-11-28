@@ -57,11 +57,17 @@ Native production-engine run (all nine checks passed):
 
 ```sh
 python3 research/benchmarks/cqc-1981/reference.py
-CQC_REPLAY_OUTPUT="$PWD/research/benchmarks/cqc-1981/results/stabileo_results.json" \
-CQC_VALIDATION_OUT="$PWD/research/benchmarks/cqc-1981/VALIDATION.json" \
-  nix develop -c cargo test -p dedaliano-engine --test solver cqc_1981 -- --nocapture
-nix develop -c make typecheck.web
-make test.web.unit
+set -eu
+run=$(mktemp -d)
+base=research/benchmarks/cqc-1981
+jq '.checks = []' "$base/VALIDATION.json" > "$run/validation.json"
+CQC_REPLAY_OUTPUT="$run/replay.json" CQC_VALIDATION_OUT="$run/validation.json" \
+  make test.engine.targeted TEST=solver FILTER=cqc_1981
+jq -e '(.checks | length == 9) and all(.checks[]; .passed == true)' "$run/validation.json"
+python3 -I research/tools/compare_evidence.py "$base/VALIDATION.json" "$run/validation.json"
+python3 -I research/tools/compare_evidence.py "$base/results/stabileo_results.json" "$run/replay.json"
+make typecheck.web
+make test.web.unit.production FILE=src/components/research/cqc1981
 ```
 
 The page at `/research/benchmarks/cqc-1981` loads that native-engine replay,

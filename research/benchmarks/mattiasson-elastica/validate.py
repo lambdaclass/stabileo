@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -27,6 +28,9 @@ def tip(case, row, node=None):
     tips = [d for d in result['results']['displacements'] if d['nodeId'] == target]
     if len(tips) != 1:
         raise ValueError(f'Expected one displacement for tip {target}')
+    nodes = [d['nodeId'] for d in result['results']['displacements']]
+    if sorted(nodes) != list(range(1, target + 1)):
+        raise ValueError(f'Wrong displacement nodes for mesh ending at {target}')
     d = tips[0]
     return -d['ux'] / case['length'], -d['uz'] / case['length']
 
@@ -57,6 +61,12 @@ def evidence(native, mesh):
     forces = [c for c in cases if c['kind'] == 'force' and c['reference']]
     if sorted(c['parameter'] for c in forces) != [1, 2, 5, 10]:
         raise ValueError('Incomplete analytical force references')
+    moments = [c for c in cases if c['kind'] == 'moment']
+    if len(moments) != 1 or moments[0]['parameter'] != 1:
+        raise ValueError('Expected the one-radian tip moment')
+    ref = moments[0]['reference']
+    if not isinstance(ref, list) or len(ref) != 2 or not all(type(x) in (float, int) and math.isfinite(x) and x != 0 for x in ref):
+        raise ValueError('Incomplete analytical moment reference')
     checks = []
     full = sum(tip(c, by_id[c['id']]) is not None for c in cases)
     checks.append({'name': 'Every case reaches full load', 'metric': 'cases short of full load',
@@ -88,10 +98,6 @@ def evidence(native, mesh):
             end = elements + 1
             if row['tipNode'] != end:
                 raise ValueError(f'Wrong tip for {elements}-element mesh')
-            if row.get('result'):
-                ids = [d['nodeId'] for d in row['result']['results']['displacements']]
-                if sorted(ids) != list(range(1, end + 1)):
-                    raise ValueError(f'Wrong displacement nodes for {elements}-element mesh')
             values = tip(c, row, end)
             errors = [relative(values[i], c['reference'][i]) for i in range(2)] if values else [float('inf')] * 2
             observed = max(errors)

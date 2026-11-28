@@ -47,7 +47,7 @@ parameters.
 
 - **Thin-plate (Kirchhoff) series**, 100 × 100 odd terms: 1.2837481142 mm. 400 × 400 terms move it
   by 2.6e-11 mm. The centre sine factors alternate; summing their absolute values would be wrong.
-- **Reissner–Mindlin series, hard simple support**, shear correction κ = 5/6, G = E/2(1 + ν),
+- **Reissner–Mindlin series, hard simple support**, shear correction κ = 5/6, G = E / [2(1 + ν)],
   1000 × 1000 odd terms: 1.288120842251 mm (+0.341% over thin plate). The shear term is
   16q/(π⁴κGt) Σ sin(mπ/2) sin(nπ/2) / [mn(m²/a² + n²/b²)]. 2000 × 2000 terms move it by 7e-13 mm.
 
@@ -57,7 +57,7 @@ thickness other than 0.1 m the page evaluates the Reissner–Mindlin series with
 DKT is a thin-plate element and converges to the Kirchhoff series at second order. MITC4 includes
 transverse shear; with only uz restrained at the edges (soft support) it solves a different problem
 with an edge boundary layer: its centre deflection keeps rising above both series under refinement
-(32×32: 1.305399 mm, 64×64: 1.310611 mm), at first order. Neither series is its reference, so the
+(32×32: 1.305399 mm, 64×64: 1.310611 mm). Neither series is its reference, so the
 4×4 and 8×8 "closer to the thin-plate series" result is a sign crossover, not accuracy, and the
 page says so. No published soft-support reference is used. With hard support MITC4 converges at
 second order to the Reissner–Mindlin series.

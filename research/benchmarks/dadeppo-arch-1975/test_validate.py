@@ -53,7 +53,6 @@ class EvidenceFreshness(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'peak'):
                 arch.evidence(run)
 
-    @unittest.skip("known wrong result: #2505")
     def test_repeated_displacement_field_disagrees_with_numbered_equilibrium(self):
         run = arch.load(arch.REPLAY)
         for frame in run['frames'][1:]:
@@ -63,7 +62,6 @@ class EvidenceFreshness(unittest.TestCase):
             with self.assertRaises(ValueError):
                 arch.evidence(run)
 
-    @unittest.skip("known wrong result: #2505")
     def test_all_medium_mesh_quantities_agree_with_the_reported_peak(self):
         for _, key, _ in arch.QUANTITIES:
             run = arch.load(arch.REPLAY)

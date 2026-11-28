@@ -114,6 +114,8 @@ def valid_checks(checks, published=False):
         if not text(c.get("name")) or not text(c.get("source")) or not isinstance(c.get("unit", ""), str):
             return False
         metric = c["metric"]
+        if c.get("id") == "fig7" and metric != "absolute difference in Y, largest":
+            return False
         curve_metric = metric in PUBLISHED_METRICS["errorBar"] or metric in PUBLISHED_METRICS["paired"]
         if curve_metric or "samples" in c or "points" in c:
             if "reference" in c or "computed" in c:

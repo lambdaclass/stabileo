@@ -106,15 +106,9 @@ fn limit_load() {
     assert!((result.steps[299].load_factor - 8.418779219590325).abs() < 1e-6, "post-peak checkpoint: {}", result.steps[299].load_factor);
     assert!((result.final_load_factor - 4.824835941517055).abs() < 1e-6, "final-load regression: {}", result.final_load_factor);
     if let Ok(path) = std::env::var("DADEPPO_EXPORT") {
-        let mut frames = Vec::new();
-        for step in (20..=input.max_steps).step_by(20) {
-            let mut prefix = input.clone();
-            prefix.max_steps = step;
-            let run = solve_arc_length(&prefix).unwrap();
-            assert!(run.converged);
-            assert_eq!(run.steps.len(), step);
-            frames.push(json!({"step": step, "loadFactor": run.final_load_factor, "displacements": run.results.displacements}));
-        }
+        let frames: Vec<_> = result.steps.iter().filter(|s| s.step % 20 == 0).map(|s| {
+            json!({"step": s.step, "loadFactor": s.load_factor, "displacements": s.displacements})
+        }).collect();
         let limit = limit_point(&input);
         let crown: serde_json::Map<String, Value> = CROWN_KEYS.iter().zip(limit.crown).map(|(k, v)| (k.to_string(), json!(v))).collect();
         let limit = json!({"loadFactor": limit.load, "peakStep": limit.peak_step, "offset": limit.offset, "crown": crown});

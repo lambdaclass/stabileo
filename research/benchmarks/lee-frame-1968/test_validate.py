@@ -31,7 +31,6 @@ class LeeEvidence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'selector'):
                 lee.evidence(self.run)
 
-    @unittest.skip("known wrong result: #2505")
     def test_promised_ninety_step_path_is_independent_of_configured_length(self):
         self.case['input']['maxSteps'] -= 1
         self.run['frames'].pop()
@@ -39,7 +38,6 @@ class LeeEvidence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '90'):
                 lee.evidence(self.run)
 
-    @unittest.skip("known wrong result: #2505")
     def test_nearly_equal_scales_cannot_certify_refinement(self):
         for data in (self.case['convergence']['cases'], self.run['study']):
             data[1]['stepScale'] = 0.999999

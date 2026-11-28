@@ -124,6 +124,8 @@ def evidence(fresh):
         q20, q40, q80 = (m[key] for m in meshes)
         if key == 'rotation':
             q20, q40, q80 = abs(q20), abs(q40), abs(q80)
+        if not math.isclose(computed[key], q40, rel_tol=1e-9):
+            raise ValueError(f'40-element mesh and reported limit disagree on {key}')
         order = observed_order(q20, q40, q80)
         if order is None:
             checks.extend(unconverged(name, reference[key]))
@@ -150,6 +152,10 @@ def evidence(fresh):
             field = frame['displacements']
             if len(field) != len(node_ids) or {d['nodeId'] for d in field} != node_ids:
                 raise ValueError(f"Wrong displacement nodes at frame {frame['step']}")
+            equilibrium = run['steps'][frame['step'] - 1]
+            control = next(d['ux'] for d in field if d['nodeId'] == 1)
+            if frame['loadFactor'] != equilibrium['loadFactor'] or control != equilibrium['controlDisplacement']:
+                raise ValueError(f"Frame disagrees with equilibrium at step {frame['step']}")
             if not all(math.isfinite(d[key]) for d in field for key in ('ux', 'uz', 'ry')):
                 raise ValueError(f"Nonfinite displacement at frame {frame['step']}")
     drift = max(max_relative(replay['steps'], fresh['steps']), max_relative(replay['frames'], fresh['frames']),

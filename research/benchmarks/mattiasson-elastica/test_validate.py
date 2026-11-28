@@ -12,7 +12,7 @@ spec.loader.exec_module(model)
 class PublishedTable(unittest.TestCase):
     def test_each_tip_is_measured_once(self):
         d = {'nodeId': 8, 'ux': 1, 'uz': -2}
-        data = {'converged': True, 'loadFactor': 1, 'results': {'displacements': [d]}}
+        data = {'converged': True, 'loadFactor': 1, 'results': {'displacements': [{**d, 'nodeId': i} for i in range(1, 9)]}}
         case = {'tipNode': 8, 'length': 1}
         self.assertEqual(model.tip(case, {'result': data}), (-1, 2))
         data['results']['displacements'].append({**d, 'uz': 0})
@@ -25,7 +25,7 @@ class PublishedTable(unittest.TestCase):
         for c in data['cases']:
             u, v = c['reference'] or (0, 0)
             tip = {'nodeId': c['tipNode'], 'ux': -u*c['length'], 'uz': -v*c['length']}
-            result = {'loadFactor': 1, 'converged': True, 'results': {'displacements': [tip]}}
+            result = {'loadFactor': 1, 'converged': True, 'results': {'displacements': [{**tip, 'nodeId': i} for i in range(1, c['tipNode'] + 1)]}}
             native.append({'id': c['id'], 'result': result})
             if c['kind'] == 'force' and c['reference']:
                 for n in (16, 32, 64):
@@ -38,7 +38,6 @@ class PublishedTable(unittest.TestCase):
         _, native, mesh = self.exports()
         self.assertEqual(model.evidence(native[::-1], mesh), model.evidence(native, mesh))
 
-    @unittest.skip("known wrong result: #2505")
     def test_base_run_requires_every_displacement(self):
         _, native, mesh = self.exports()
         result = native[0]['result']['results']
@@ -46,7 +45,6 @@ class PublishedTable(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'mesh'):
             model.evidence(native, mesh)
 
-    @unittest.skip("known wrong result: #2505")
     def test_moment_case_requires_both_analytical_components(self):
         data, native, mesh = self.exports()
         moment = next(c for c in data['cases'] if c['kind'] == 'moment')

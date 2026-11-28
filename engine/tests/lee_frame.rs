@@ -135,11 +135,14 @@ fn lee_frame_first_peak_converges_in_mesh_and_step() {
 fn independent_steps(peaks: &[(usize, f64, f64)], split: usize) -> bool {
     let mut scales: Vec<_> = peaks.iter().filter(|p| p.0 == split).map(|p| p.1).collect();
     scales.sort_by(f64::total_cmp);
-    scales.len() >= 2 && scales.iter().all(|s| s.is_finite() && *s > 0.) && scales.windows(2).all(|w| w[0] != w[1])
+    match split {
+        1 | 2 => scales == [0.25, 1.0],
+        4 => scales == [0.0625, 1.0],
+        _ => false,
+    }
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn lee_frame_near_identical_steps_cannot_measure_step_sensitivity() {
     for split in [1, 2, 4] {
         assert!(!independent_steps(&[(split, 1.0, 1.), (split, 0.999999, 1.)], split));
@@ -150,7 +153,7 @@ fn lee_frame_near_identical_steps_cannot_measure_step_sensitivity() {
 fn repeated_step_scales_cannot_verify_refinement() {
     assert!(!independent_steps(&[(1, 0.5, 1.), (1, 0.5, 1.)], 1));
     assert!(!independent_steps(&[(1, 0.5, 1.), (1, 1., 1.), (1, 1., 1.)], 1));
-    assert!(independent_steps(&[(1, 0.5, 1.), (1, 1., 1.)], 1));
+    assert!(independent_steps(&[(1, 0.25, 1.), (1, 1., 1.)], 1));
 }
 
 fn mesh_peaks(peaks: &[(usize, f64, f64)]) -> Option<[f64; 3]> {

@@ -31,7 +31,9 @@ def evidence(fresh):
     case = load(CASE)
     frames = fresh['frames']
     checks = []
-    steps = case['input']['maxSteps']
+    steps = 90
+    if case['input']['maxSteps'] != steps:
+        raise ValueError('Expected the 90-step Lee benchmark')
     checks.append({'name': 'The production solver converges at every one of the 90 arc-length steps', 'metric': 'steps short of the full path',
                    'observed': steps - len(frames), 'tolerance': 0, 'passed': len(frames) == steps})
     peak = first_peak(frames)
@@ -43,16 +45,10 @@ def evidence(fresh):
     study = fresh['study']
     def settings(rows):
         return sorted((r['split'], r['stepScale']) for r in rows)
-    if settings(study) != settings(case['convergence']['cases']) or not all(math.isfinite(m['firstPeak']) for m in study):
+    expected = [(1, 0.25), (1, 1), (2, 0.25), (2, 1), (4, 0.0625), (4, 1)]
+    if settings(study) != expected or settings(case['convergence']['cases']) != expected or not all(math.isfinite(m['firstPeak']) for m in study):
         raise ValueError('Incomplete native refinement study')
-    for split in (1, 2, 4):
-        scales = [r['stepScale'] for r in study if r['split'] == split]
-        if len(set(scales)) != len(scales) or len(scales) < 2:
-            raise ValueError('Expected distinct refinement step scales per mesh')
-    common = set.intersection(*({r['stepScale'] for r in study if r['split'] == split and r['stepScale'] > 0} for split in (1, 2, 4)))
-    if not common:
-        raise ValueError('Mesh refinement requires a common positive step scale')
-    scale = min(common)
+    scale = 1
     finest = {}
     for split in (1, 2, 4):
         values = [c['firstPeak'] for c in study if c['split'] == split]

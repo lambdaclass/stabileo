@@ -37,6 +37,13 @@ def differences(committed, fresh, path='$', budget=None):
             if key == 'passed' and isinstance(value, bool) and value is fresh[key]:
                 for label, row in [('committed', committed), ('fresh', fresh)]:
                     observed, tolerance = row.get('observed'), row.get('tolerance')
+                    if row['passed']:
+                        for field in ('observed', 'tolerance'):
+                            datum = row.get(field)
+                            if not number(datum) or not math.isfinite(datum):
+                                message = f'{path}.{field}: passing result requires a finite number'
+                                if message not in found and committed.get(field) == fresh.get(field):
+                                    found.append(message)
                     if number(observed) and number(tolerance):
                         relation = row.get('relation', '<=')
                         within = observed < tolerance if relation == '<' else observed <= tolerance

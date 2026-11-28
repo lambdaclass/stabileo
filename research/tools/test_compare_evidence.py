@@ -35,7 +35,6 @@ class CompareEvidenceTests(unittest.TestCase):
             self.assertFalse(module.differences(row, {**row, 'observed': 9e-10}))
             self.assertTrue(module.differences(row, {**row, 'observed': 2e-9}))
 
-    @unittest.skip("known wrong result: #2505")
     def test_missing_measurements_cannot_pass_on_both_sides(self):
         for field in ('observed', 'tolerance'):
             row = {'observed': 0, 'tolerance': 1, 'passed': True, field: None}
@@ -70,7 +69,7 @@ class CompareEvidenceTests(unittest.TestCase):
         self.assertTrue(module.differences(EVIDENCE, fresh))
 
     def test_measurements_and_paper_constants_have_independent_budgets(self):
-        row = {'passed': True, 'reference': 0.002, 'computed': 0.001, 'tolerance': 0.05}
+        row = {'passed': True, 'reference': 0.002, 'computed': 0.001, 'observed': 0.001, 'tolerance': 0.05}
         for key, value in [('reference', 0.002000000000001), ('computed', 0.003),
                            ('computed', 0.001000000002), ('tolerance', 0.050000000000001)]:
             with self.subTest(key=key, value=value):

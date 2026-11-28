@@ -33,6 +33,15 @@ pub fn close(fresh: &Value, stored: &Value, path: &str) -> Result<(), String> {
             .enumerate()
             .try_for_each(|(i, (x, y))| close(x, y, &format!("{path}[{i}]"))),
         (Value::Object(a), Value::Object(b)) if a.len() == b.len() => {
+            for row in [fresh, stored] {
+                if let Some(passed) = row["passed"].as_bool() {
+                    let within = row["observed"].as_f64().zip(row["tolerance"].as_f64())
+                        .is_some_and(|(value, limit)| value <= limit);
+                    if within != passed {
+                        return Err(format!("{path}: verdict disagrees with measurement"));
+                    }
+                }
+            }
             for (key, x) in a {
                 let field = format!("{path}.{key}");
                 let y = b.get(key).ok_or_else(|| format!("{field} missing"))?;
@@ -51,7 +60,6 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn numeric_drift_cannot_cross_a_verdict_boundary() {
         let fresh = json!({"observed": 0.04999999, "tolerance": 0.05, "passed": true});
         let stored = json!({"observed": 0.05000001, "tolerance": 0.05, "passed": true});
