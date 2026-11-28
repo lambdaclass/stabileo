@@ -164,3 +164,18 @@ it.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-el
     } else if (c.reference) expect(Math.max(...row.errors!)).toBeLessThanOrEqual(relativeError);
   }
 });
+
+it.skip('known wrong result: #2505 — applies the selected force mesh accuracy ceiling to the live tip', async () => {
+  const { refined } = await import('../cases');
+  for (const mesh of meshErrorCeilings) {
+    const model = refined(c, mesh.elements);
+    const out = output();
+    out.results.displacements = Object.values(model.input.nodes).map(n => ({ ...out.results.displacements[0], nodeId: n.id }));
+    const tip = out.results.displacements.at(-1)!;
+    const exact = tip.ux;
+    tip.ux = exact * (1 + mesh.relativeError / 2);
+    expect(compare(model, out).pass).toBe(true);
+    tip.ux = exact * (1 + (mesh.relativeError + tolerance) / 2);
+    expect(compare(model, out).pass).toBe(false);
+  }
+});

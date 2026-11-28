@@ -68,6 +68,18 @@ fn figure(span: f64, b: f64) -> String {
     format!("Figure {}({panel}) p. 9", if span == 0.5 { 10 } else { 11 })
 }
 
+fn assess_bracket(comparison: &mut Value, event: Option<&Value>) {
+    let computed = comparison["computed"].as_f64();
+    if let Some(e) = event {
+        let from = e["bracket"][0].as_f64().unwrap();
+        let to = e["bracket"][1].as_f64().unwrap();
+        assert_eq!(computed, Some((from + to) / 2.));
+        assert_eq!(e["uncertainty"], (to - from).abs() / 2.);
+        comparison["bracket"] = e["bracket"].clone();
+        comparison["uncertainty"] = e["uncertainty"].clone();
+    }
+}
+
 fn main() {
     let write = std::env::args().any(|a| a == "--write");
     let digitized: Value = serde_json::from_str(&std::fs::read_to_string(format!("{HERE}/reference-results/fig10_11_digitized.json")).unwrap()).unwrap();
@@ -118,14 +130,7 @@ fn main() {
             let kind = if back { "Snap-back load" } else { "Snap-through load" };
             let mut comparison = row(&switch_id(span, b, back), format!("{kind}, B = {span}L, a = {CUT}, b = {b}"),
                 format!("{SOURCE}, {}, end of the unstable branch, digitized", figure(span, b)), "N", reference, computed, LOAD_TOLERANCE);
-            if let Some(e) = event {
-                let from = e["bracket"][0].as_f64().unwrap();
-                let to = e["bracket"][1].as_f64().unwrap();
-                assert_eq!(computed, Some((from + to) / 2.));
-                assert_eq!(e["uncertainty"], (to - from).abs() / 2.);
-                comparison["bracket"] = e["bracket"].clone();
-                comparison["uncertainty"] = e["uncertainty"].clone();
-            }
+            assess_bracket(&mut comparison, event);
             switches.push(comparison);
         }
     }
@@ -202,4 +207,19 @@ fn publication_reports_all_required_verdicts() {
 fn one_passing_snap_is_not_a_complete_comparison() {
     let single = row("snap-back-0.5-0.5", String::new(), String::new(), "N", Some(1.), Some(1.), 0.);
     assert!(!reproduced(&[single]));
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn a_snap_interval_straddling_the_limit_has_no_definite_verdict() {
+    for (a, b, expected) in [(0.045, 0.065, "unresolved"), (-0.065, -0.045, "unresolved"),
+                              (0.04, 0.06, "pass"), (0.061, 0.065, "fail")] {
+        for bracket in [[a,b], [b,a]] {
+            let mut comparison = row("snap", String::new(), String::new(), "N", Some(0.), Some((a+b)/2.), LOAD_TOLERANCE);
+            let event = json!({"bracket": bracket, "uncertainty": (b-a).abs()/2.});
+            assess_bracket(&mut comparison, Some(&event));
+            let status = if comparison["status"] == "unresolved" { "unresolved" } else if comparison["passed"] == true { "pass" } else { "fail" };
+            assert_eq!(status, expected);
+        }
+    }
 }

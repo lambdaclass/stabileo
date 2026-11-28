@@ -14,6 +14,18 @@ native = None
 
 
 class BenchmarkOutputs(unittest.TestCase):
+    @unittest.skip("known wrong result: #2505")
+    def test_reversing_newmark_force_preserves_both_error_bounds(self):
+        import contextlib
+        import io
+        import runpy
+        with contextlib.redirect_stdout(io.StringIO()):
+            reference = runpy.run_path(str(root / 'research/benchmarks/newmark-1959/reference.py'))
+        for amplitude in [reference['amplitude'], 0.]:
+            for positive, negative in zip(reference['run_bounds'](amplitude), reference['run_bounds'](-amplitude)):
+                for key in ['phaseLagBound', 'uncappedPhaseLagBound']:
+                    self.assertEqual(positive[key], negative[key])
+
     def test_recorded_generators_require_a_fresh_successful_export(self):
         for name in ('dadeppo-arch-1975', 'lee-frame-1968', 'mattiasson-elastica'):
             folder = root / 'research/benchmarks' / name

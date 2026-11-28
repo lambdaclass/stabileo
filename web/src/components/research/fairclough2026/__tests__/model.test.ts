@@ -116,3 +116,27 @@ it('pairs the fixed-weight article volume with its own Table 1 row after reorder
     rows.reverse();
   }
 });
+
+it.skip('known wrong result: #2505 — retains a lightly loaded opposite pair carrying significant end forces', () => {
+  const weight = 1.85;
+  const layout = structuredClone(result.layout);
+  const length = Math.hypot(...layout.nodes[0].slice(0, 2));
+  const angle = weight * length;
+  const endSlope = Math.cos(angle) / (1 + Math.sin(angle));
+  const startSlope = 1 / endSlope;
+  layout.volume = 2 * Math.sin(angle) / (weight * (1 - Math.sin(angle)));
+  layout.nodes[4][2] = Math.log(startSlope) / weight;
+  layout.curves = [];
+  layout.forces = layout.edges.map(([start, end]) => {
+    if (end !== 4) return [0, 0, 0];
+    const thrust = start % 2 === 0 ? 0.9e-5 : 0.5 / endSlope - 0.9e-5;
+    const theta = Math.atan(startSlope);
+    layout.curves.push(Array.from({length: 33}, (_, i) => {
+      const t = i / 32;
+      const cos = Math.cos(theta - angle * t);
+      return [layout.nodes[start][0] * (1 - t), layout.nodes[start][1] * (1 - t), Math.log(cos / Math.cos(theta)) / weight, thrust / cos];
+    }));
+    return [thrust, thrust * startSlope, -thrust * endSlope];
+  });
+  expect(validateLayout(layout, weight)).toBe(layout);
+});

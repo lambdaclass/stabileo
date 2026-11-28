@@ -50,3 +50,19 @@ it('formats both disordered modulus coordinates in French', () => {
   const names = comparisonNames(comparisonRows.map(row => ({ id: row.id! })), 'fr');
   for (const id of ['fig9-bulk', 'fig9-shear']) expect(names[id]).toContain('η = 0,01');
 });
+
+it.skip('known wrong result: #2505 — assigns the measured eta to the named Fig. 9 modulus', () => {
+  for (const id of ['fig9-bulk', 'fig9-shear']) {
+    const original = comparisonNames([{ id }], 'fr')[id];
+    expect(comparisonNames([{id, eta: 0.02}], 'fr')[id]).toBe(original.replace('0,01', '0,02'));
+  }
+  expect(springTranslations.de.springsFoamComparison).not.toContain('aufwärts gerichteten Fehlerbalken');
+  expect(springTranslations.fr.springsFoamComparison).not.toContain('barres d’erreur ascendantes');
+});
+
+it.skip('known wrong result: #2505 — separates Hungarian tuple coordinates from decimal commas', () => {
+  const s = RESEARCH_DICTIONARIES.hu;
+  expect(s.springsOrderedConvention).toContain('(1; 0,5; 0)');
+  expect(s.springsTryOrdered).toContain('(1; 0,5)');
+  expect(s.springsTryEqualWeight).toContain('(2; 0,5)');
+});

@@ -353,3 +353,22 @@ fn descending_samples_and_repeated_inversion_cannot_certify_the_limit_load() {
     let actual = path_with(1., 0., 2.5, Distribution::Asymmetric, 60).unwrap_err();
     assert_eq!(actual.code(), "start_unsolved");
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn descending_coarse_trace_keeps_finer_load_subdivisions_available() {
+    let start = Setting { theta: 1., delta: 0., q: 0. };
+    let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
+    let mut inverted = arch.clone();
+    for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
+    let target = Setting { q: LOAD_STEP, ..start };
+    for recover in [false, true] {
+        let result = load_arch_with(&arch, target, |_, _| if recover { UpperStart::Descending } else { UpperStart::Unresolved }, |s, to| {
+            let mut next = if recover && to.q - s.setting.q <= LOAD_STEP / 3. + f64::EPSILON { arch.clone() } else { inverted.clone() };
+            next.setting = to;
+            Ok(next)
+        });
+        if recover { assert_eq!(result.unwrap().setting.q, target.q); }
+        else { assert_eq!(result.err(), Some(PathError::UnresolvedInversion)); }
+    }
+}

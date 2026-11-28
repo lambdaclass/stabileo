@@ -63,6 +63,10 @@ fn normalized_mode(n: usize, mode: &[f64]) -> Vec<f64> {
 
 pub fn branch_load(n: usize, area: f64, theta: f64, guess: f64) -> f64 {
     let g = |lambda: f64| corner_rotation(n, area, lambda, theta) - theta;
+    root_load(theta, guess, g)
+}
+
+fn root_load(theta: f64, guess: f64, g: impl Fn(f64) -> f64) -> f64 {
     let step = 0.01 * guess;
     let (mut a, mut fa) = (guess, g(guess));
     let (mut b, mut fb) = (guess + step, g(guess + step));
@@ -200,4 +204,12 @@ mod spring_tests {
             assert_eq!(entries[0].2 * theta, load.my);
         }
     }
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn discontinuous_rotation_cannot_supply_a_free_branch_load() {
+    let jump = std::panic::catch_unwind(|| root_load(0., 1., |q| if q < 1.005 { -0.001 } else { 0.001 }));
+    assert!(jump.is_err());
+    assert_eq!(root_load(0., 1., |q| q - 1.005), 1.005);
 }

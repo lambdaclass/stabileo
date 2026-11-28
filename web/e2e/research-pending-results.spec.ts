@@ -304,3 +304,34 @@ test('@smoke a failed custom portal solve clears the pending state', async ({ pa
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText('No precomputed run available', { exact: true })).toHaveCount(0);
 });
+
+test.skip('known wrong result: #2505 — @smoke Fairclough withholds the previous comparison while solving and after rejecting a layout', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      onmessage?: (message: {data: unknown}) => void;
+      postMessage() { window.addEventListener('invalid-layout', () => this.onmessage?.({data: {layout: {volume: -1}}}), {once: true}); }
+      terminate() {}
+    } as unknown as typeof Worker;
+  });
+  await page.goto('/en/research/optimisation/fairclough-2026/');
+  const comparison = page.locator('.experiment table');
+  await expect(comparison).toBeVisible();
+  await page.locator('.rs-xlink').filter({hasText: '1.65'}).click();
+  await expect(comparison).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('invalid-layout')));
+  await expect(page.getByRole('alert')).toContainText('validation');
+  await expect(comparison).toHaveCount(0);
+  await page.getByRole('button', {name: 'Restart replay', exact: true}).click();
+  await expect(comparison).toBeVisible();
+});
+
+test.skip('known wrong result: #2505 — @smoke a pending height change never draws the old portal', async ({ page }) => {
+  await page.route(/dedaliano_engine_bg[^/]*\.wasm/, () => {});
+  await page.route('**/viewer/viewer.js', route => route.fulfill({contentType: 'text/javascript', body:
+    'export function mountScalarFieldViewer(el,p){const update=v=>{el.dataset.xy=JSON.stringify(v.xy)};update(p);return {update,destroy(){}}}'}));
+  await page.goto('/en/research/benchmarks/plastic-collapse/');
+  const viewer = page.locator('.rs-viewer-host');
+  await expect(viewer).toHaveAttribute('data-xy', /3/);
+  await page.getByTestId('height').fill('4');
+  await expect(viewer).toHaveAttribute('data-xy', /4,4,4/);
+});

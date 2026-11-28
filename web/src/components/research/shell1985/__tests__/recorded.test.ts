@@ -49,3 +49,24 @@ it.each(['roof-16', 'cylinder-6', 'cylinder-16'])('withholds stale audit measure
     vi.resetModules();
   }
 });
+
+it.skip.each(['missing', 'fail', 'pass'])('known wrong result: #2505 — reports the native-only cylinder verdict for %s evidence', async status => {
+  const validation = structuredClone((await vi.importActual<{default: typeof import('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json')}>('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json')).default);
+  const checks = validation.checks;
+  const cylinder = checks.find(c => c.id === 'cylinder-32')!;
+  if (status === 'missing') checks.splice(checks.indexOf(cylinder), 1);
+  if (status === 'fail') {
+    cylinder.displacement = -1.8248e-5 * 1.03;
+    cylinder.observed = Math.abs(cylinder.displacement / -1.8248e-5 - 1);
+    cylinder.passed = false;
+  }
+  vi.resetModules();
+  vi.doMock('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json', () => ({default: validation}));
+  try {
+    const { strings } = await import('../i18n');
+    for (const s of Object.values(strings)) expect(s.nativeOnly[0][1]).toContain(status === 'missing' ? s.pending : s[status as 'pass' | 'fail']);
+  } finally {
+    vi.doUnmock('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json');
+    vi.resetModules();
+  }
+});

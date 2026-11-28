@@ -187,3 +187,13 @@ fn lee_frame_mesh_ratio_holds_the_step_scale_fixed() {
     cases[2].1 = 0.25;
     assert_eq!(mesh_peaks(&cases), None);
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn lee_frame_flat_first_peak_preserves_the_first_frame() {
+    let steps: Vec<_> = [1., 2., 2., 1., 3., 1.].iter().enumerate().map(|(i, &load_factor)| EquilibriumStep {
+        step: i + 1, load_factor, converged: true, iterations: 1, control_displacement: 0., displacements: Vec::new(),
+    }).collect();
+    assert_eq!(first_peak(&steps).unwrap().step, 2);
+    assert!(first_peak(&steps[..3]).is_none());
+}

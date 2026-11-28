@@ -164,3 +164,7 @@ export function downward(input: Wire, displacements: { nodeId: number; uz: numbe
     return -1000 * uz;
   });
 }
+
+export function fieldRange(values: number[], reference: number) {
+  return { min: 0, max: Math.max(reference, ...values) };
+}

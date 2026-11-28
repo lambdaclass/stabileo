@@ -411,6 +411,54 @@ mod narrow_hysteresis {
     }
 
     #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn off_centre_loop_below_the_height_limit_is_visible_in_both_directions() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let solve = |s: &State, q| Ok(state(&strip,
+            if q >= 0.040 { -3. } else if q <= 0.035 { 3. } else { s.height() }));
+        assert!(retraced_step(&state(&strip, 3.), 0., CYCLE_LOAD_STEP, solve).is_err());
+        let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP,
+            HEIGHT_INCREMENT, state(&strip, 3.), solve).unwrap();
+        let snaps = cycle["snaps"].as_array().unwrap();
+        assert_eq!(snaps.len(), 2);
+        for (snap, threshold) in snaps.iter().zip([0.040, 0.035]) {
+            let a = snap["bracket"][0].as_f64().unwrap();
+            let b = snap["bracket"][1].as_f64().unwrap();
+            assert!((a.min(b)..=a.max(b)).contains(&threshold));
+        }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn failed_confirmation_cannot_narrow_the_last_verified_bracket() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let mut events = Vec::new();
+        let returned = std::cell::Cell::new(false);
+        let result = cycle_step(&state(&strip, 0.), [0., 1.], HEIGHT_INCREMENT, 1, &mut events, &|s, q| {
+            if s.height() >= 20. && q == 0. { returned.set(true); }
+            if returned.get() && q == 1. { return Err("confirmation failed".into()); }
+            Ok(state(&strip, if s.height() >= 20. || q == 1. { 20. + q } else { q }))
+        });
+        assert!(returned.get());
+        assert!(result.is_err() || events[0]["bracket"] == json!([0., 1.]));
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn inner_reverse_failure_reports_the_trial_endpoint() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let mut events = Vec::new();
+        let failure = cycle_step(&state(&strip, 0.), [0., 1.], HEIGHT_INCREMENT, 2, &mut events, &|s, q| {
+            if s.height() == 20.5 && q == 0.25 { return Err("inner reverse failed".into()); }
+            Ok(state(&strip, if s.height() >= 20. || q >= 0.4 { 20. + q } else { q }))
+        }).err().unwrap();
+        assert_eq!(failure.1["bracket"], json!([0., 0.5]));
+        assert_eq!(failure.1["from"], 0.);
+        assert_eq!(failure.1["to"], 20.5);
+        assert!(events.is_empty());
+    }
+
+    #[test]
     fn small_hysteresis_is_visible_from_both_load_paths() {
         let strip = Strip { a: 0.5, b: 0.5 };
         let solve = |s: &State, load: f64| Ok(state(&strip,

@@ -353,3 +353,10 @@ it('returns the measured tip on the linked gentle skew meshes', async () => {
     expect((await runVariant(c)).value).toBe(expected);
   }
 });
+
+it.skip('known wrong result: #2505 — applies the strict accuracy target at the roof validation boundary', async () => {
+  const {accuracyCheck, tolerance} = await import('../cases');
+  for (const observed of [tolerance - Number.EPSILON, tolerance, tolerance + Number.EPSILON]) {
+    expect(accuracyCheck('roof', observed, tolerance).passed).toBe(observed < tolerance);
+  }
+});

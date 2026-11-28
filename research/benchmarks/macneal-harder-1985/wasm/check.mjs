@@ -10,7 +10,7 @@ const here = new URL('../', import.meta.url);
 const COMMAND = 'node research/benchmarks/macneal-harder-1985/wasm/check.mjs <native results> [--write]';
 const server = await createServer({ root: new URL('../../../../web/', import.meta.url).pathname, server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
-  const { cases, runCases, tolerance } = await server.ssrLoadModule('/src/components/research/macneal1985/cases.ts');
+  const { cases, runCases, tolerance, accuracyCheck } = await server.ssrLoadModule('/src/components/research/macneal1985/cases.ts');
   const engine = await server.ssrLoadModule('/src/lib/engine/wasm-solver.ts');
   const table3 = new Map([['in', 0.1081], ['out', 0.4321]]);
   const rows = await runCases();
@@ -92,7 +92,7 @@ try {
   assert.deepEqual(withheld.map(c => c.id).sort(), ['mitc4-parallelogram-in', 'mitc4-trapezoidal-in'], 'required refusal cases');
   checks.push(check(`${withheld.map(c => c.id).join(', ')}: cases not withheld by both native and WASM with known issue #798 (SH-MITC4-DISTORTION)`, withheld.filter(c => !(byId(c.id).refused && native.find(r => r.id === c.id).refused)).length, 0));
   checks.push(check('computed cantilever and frame cases: largest relative difference between WASM and native values', parity, 1e-8));
-  checks.push(check(`roof-16 (shared shell obstacle course input): relative error of the WASM midside deflection against Table 5(a) ${roofCase.reference}`, relative(roof, roofCase.reference), tolerance));
+  checks.push(accuracyCheck(`roof-16 (shared shell obstacle course input): relative error of the WASM midside deflection against Table 5(a) ${roofCase.reference}`, relative(roof, roofCase.reference), tolerance));
 
   const SOURCE = { beam: 'MacNeal & Harder (1985), Table 3, p. 10 (geometry Fig. 4, p. 7)', roof: 'MacNeal & Harder (1985), Table 5(a), p. 11 (normalization value; model Fig. 8, p. 8)' };
   const TOL = 'relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)';

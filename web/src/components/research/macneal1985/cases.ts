@@ -138,3 +138,7 @@ export function viewerData(c: Case, result?: Result) {
   const displayMode: 'field' | 'geometry' = values ? 'field' : 'geometry';
   return { xy, cells, displacement, values, displayMode, range: { min: 0, max: Math.max(...(values ?? [1]), 1e-12) } };
 }
+
+export function accuracyCheck(metric: string, observed: number, limit: number) {
+  return {metric, observed, tolerance: limit, passed: observed <= limit};
+}

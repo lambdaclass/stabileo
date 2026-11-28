@@ -10,7 +10,7 @@
   import { Playback } from '../shell/playback.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import type { PublishedRow } from '../shell/context';
-  import { parameters, cases, mesh, geometry, build, difference, convergence, reduction, runState, navierCenter, seriesFor, validPlate, LIMITS, THICKNESSES, PAPER_PLATE, type Family, type Plate, type Row } from './model';
+  import { fieldRange, parameters, cases, mesh, geometry, build, difference, convergence, reduction, runState, navierCenter, seriesFor, validPlate, LIMITS, THICKNESSES, PAPER_PLATE, type Family, type Plate, type Row } from './model';
   import type { WorkerError } from './solve.worker';
   import replay from '../../../../../research/benchmarks/navier-plate/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/navier-plate/VALIDATION.json';
@@ -230,7 +230,7 @@
     <div class="navier" bind:this={host}>
       <p class="status" data-testid="navier-source" role="status" aria-live="polite">{status}</p>
       {#if shown}
-        <StabileoViewer plane="plan" {...shown.geometry} values={shown.values} range={{ min: 0, max: Math.max(shown.top, ...shown.values) }} title={s.field} ariaLabel={viewerLabel} unit="mm" {showMesh} {locale} height="var(--navier-viewer-h)" editorButton={false} oninteract={() => playback.interact()} />
+        <StabileoViewer plane="plan" {...shown.geometry} values={shown.values} range={fieldRange(shown.values, shown.top)} title={s.field} ariaLabel={viewerLabel} unit="mm" {showMesh} {locale} height="var(--navier-viewer-h)" editorButton={false} oninteract={() => playback.interact()} />
       {/if}
       {#if view === 'paper' && selected}
         <label class="step">{s.step}: {selected.family} {selected.n} × {selected.n}
