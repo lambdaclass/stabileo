@@ -1,5 +1,5 @@
 import { FORMULAS } from './formulas';
-import { isUnit, type Unit } from './units';
+import { isUnit, scalarMagnitude, scalarUnit, type Unit } from './units';
 import { PROFILE_SCHEMA_VERSION, STATUSES, type ProfileIssue } from './types';
 
 type Obj = Record<string, unknown>;
@@ -35,6 +35,14 @@ class Checker {
     if (!isObj(x)) return;
     if ('status' in x && !(STATUSES as readonly unknown[]).includes(x.status)) this.fail(join(path, 'status'), `unknown status "${String(x.status)}"`);
     if ('unit' in x && !isUnit(x.unit)) this.fail(join(path, 'unit'), `unknown unit "${String(x.unit)}"`);
+    if ('v' in x) {
+      const expected = scalarUnit(path);
+      const unit = x.unit === undefined ? '-' : x.unit;
+      if (!isNum(x.v)) this.fail(path, 'must be a finite number');
+      else if (isUnit(unit) && scalarMagnitude(x.v, unit, expected) === undefined) {
+        this.fail(join(path, 'unit'), `must be convertible to ${expected} with a finite magnitude`);
+      }
+    }
     if ('v' in x && !('cite' in x)) this.fail(path, 'a value needs a cite');
     if ('cite' in x) {
       if (Array.isArray(x.cite)) x.cite.forEach((c, i) => this.cite(c, join(join(path, 'cite'), i)));

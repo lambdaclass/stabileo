@@ -236,11 +236,11 @@ describe('known wrong result: #2670 profile validation precedes consumption', ()
     expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('meta.sources.0');
   });
 
-  it.skip.each([
+  it.each([
     ['resistance.gammaC', 'lbf'], ['resistance.alphaCC', 'm/s'], ['beams.maxRatio', 'kN'],
     ['beams.linkMaxSpacing', 'mm'], ['columns.rhoMax', 'MPa'], ['columns.minBarDia', 'kN'],
     ['materials.steel.es', '-'],
-  ])('known wrong result: #2670 rejects incompatible units at %s before exposing normalized constants', (path, unit) => {
+  ])('rejects incompatible units at %s before exposing normalized constants', (path, unit) => {
     const parent: Doc = copy(en1992);
     const [group, key, leaf] = path.split('.') as [string, string, string?];
     const target = leaf ? parent[group][key][leaf] : parent[group][key];
@@ -249,7 +249,7 @@ describe('known wrong result: #2670 profile validation precedes consumption', ()
     expect(failure(() => resolveProfile(parent.meta.id, indexProfiles([parent]))).issues.map(i => i.path)).toContain(path + '.unit');
   });
 
-  it.skip('known wrong result: #2670 expresses equivalent dimensional inputs in the units used by the RC reader', () => {
+  it('expresses equivalent dimensional inputs in the units used by the RC reader', () => {
     const parent: Doc = copy(en1992);
     parent.materials.steel.es = { ...parent.materials.steel.es, v: 200e6, unit: 'kN/m2' };
     parent.columns.minBarDia = { ...parent.columns.minBarDia, v: 0.016, unit: 'm' };
@@ -260,7 +260,7 @@ describe('known wrong result: #2670 profile validation precedes consumption', ()
     expect(rc.resistance).toMatchObject({ gammaC: { v: 1.5, unit: '-' } });
   });
 
-  it.skip('known wrong result: #2670 checks dimensions of load factors and physical wind density in inherited profiles', () => {
+  it('checks dimensions of load factors and physical wind density in inherited profiles', () => {
     const parent = loads();
     const child = { meta: meta('annex', { extends: 'xs-loads' }), wind: { density: { v: 1.25, unit: 'm', cite: { clause: 'W' } } } };
     const error = failure(() => resolveProfile('annex', indexProfiles([parent, child])));

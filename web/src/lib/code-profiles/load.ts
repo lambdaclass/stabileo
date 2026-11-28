@@ -1,4 +1,4 @@
-import { siUnitOf, toSI, type Unit } from './units';
+import { scalarMagnitude, scalarUnit, siUnitOf, toSI, type Unit } from './units';
 import { validateProfile } from './validate';
 import type { CodeProfile, ProfileIssue } from './types';
 
@@ -77,11 +77,15 @@ function scaled(values: unknown, unit: Unit): unknown {
   return Array.isArray(values) ? values.map((v) => scaled(v, unit)) : typeof values === 'number' ? toSI(values, unit) : values;
 }
 
-function normalize(x: unknown): void {
-  if (Array.isArray(x)) { x.forEach(normalize); return; }
+function normalize(x: unknown, path = ''): void {
+  if (Array.isArray(x)) { x.forEach((value, index) => normalize(value, `${path}.${index}`)); return; }
   if (!isObj(x)) return;
   const unit = x.unit as Unit | undefined;
-  if (unit && siUnitOf(unit) !== unit) {
+  if (unit && typeof x.v === 'number') {
+    const expected = scalarUnit(path);
+    x.v = scalarMagnitude(x.v, unit, expected);
+    x.unit = expected;
+  } else if (unit && siUnitOf(unit) !== unit) {
     for (const key of magnitudeKeys) if (key in x) x[key] = scaled(x[key], unit);
     if (isObj(x.rows)) x.rows = Object.fromEntries(Object.entries(x.rows).map(([k, r]) => [k, scaled(r, unit)]));
     x.unit = siUnitOf(unit);
@@ -94,7 +98,7 @@ function normalize(x: unknown): void {
     }
     x.units = { q: siUnitOf(u.q), Q: siUnitOf(u.Q) };
   }
-  for (const [k, v] of Object.entries(x)) if (k !== 'meta') normalize(v);
+  for (const [k, v] of Object.entries(x)) if (k !== 'meta') normalize(v, path ? `${path}.${k}` : k);
 }
 
 /** The profile's raw documents by `meta.id`. Two documents with the same id are an error. */
