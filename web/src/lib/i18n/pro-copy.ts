@@ -26,10 +26,11 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   zh: /设计|配筋|详图|人工智能|\bAI\b/,
 };
 
+const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|IN|PER)(?=\s|[.,;:!?]|$))/;
+
 function mentionsItalianAI(sentence: string): boolean {
   if (!/\bAI\b/.test(sentence)) return false;
-  return sentence !== sentence.toLocaleUpperCase('it') ||
-    /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|IN BETA|PER)(?=\s|[.,;:!?]|$))/.test(sentence);
+  return sentence !== sentence.toLocaleUpperCase('it') || ITALIAN_AI_HEADING.test(sentence);
 }
 
 function sentences(text: string): string[] {
