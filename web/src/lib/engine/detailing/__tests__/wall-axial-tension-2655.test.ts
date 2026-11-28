@@ -98,6 +98,20 @@ describe('known wrong result: #2655 wall axial tension', () => {
     expect(designWall({ ...base, pu: -1, openingCount: 0 }).axialFlexure.ok).toBe(true);
   });
 
+  it.skip('known wrong result: #2670 opening geometry governs proposed and provided wall checks', () => {
+    const wall = floor(0).walls[0]!;
+    const openings = [{ x: 1, y: 1, w: 1, h: 1 }];
+    for (const provided of [undefined, wall.reinforcement]) {
+      const input = { ...wall.input, provided, openingCount: 0, openings };
+      expect(() => designWall({ ...input, pu: -1 })).toThrow('wall.tensionAtOpenings');
+      for (const pu of [0, 1]) {
+        const check = designWall({ ...input, pu }).checks.find(c => c.category.startsWith('Openings'));
+        expect(check?.ok).toBe(provided === undefined);
+      }
+      expect(designWall({ ...input, openings: [], pu: -1 }).axialFlexure.ok).toBe(true);
+    }
+  });
+
   it('blocks the unsupported edition only when both tension and shear act', () => {
     const base = { ...floor(0).walls[0]!.input, edition: '2005' as const };
     expect(() => designWall({ ...base, pu: -1, vuInPlane: 1 })).toThrow('wall.tensionShearEdition');
