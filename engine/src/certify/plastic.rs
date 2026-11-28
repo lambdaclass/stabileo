@@ -1866,7 +1866,7 @@ fn collapse_is_certified(out: &CertifiedPlastic2D) -> bool {
     let (r, c) = (&out.results, &out.certificate);
     let (Some(lo), Some(up)) = (c.lambda_lower, c.lambda_upper) else { return false };
     let lambda = r.collapse_factor;
-    r.is_mechanism && c.certified && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
+    r.is_mechanism && c.certified && lo <= lambda && lambda <= up && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
 }
 
 /// `certify_plastic_2d` without the #758 refusal; it exists only in the engine's unit-test build.

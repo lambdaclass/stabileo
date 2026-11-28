@@ -55,6 +55,7 @@ fn assert_released(inp: &PlasticInput, exact: f64) {
     let out = certify_plastic_2d(inp).expect("an exactly certified collapse factor is released");
     let (lo, up) = (out.certificate.lambda_lower.unwrap(), out.certificate.lambda_upper.unwrap());
     assert!(out.certificate.certified && lo <= up);
+    assert!(lo <= out.results.collapse_factor && out.results.collapse_factor <= up, "{} outside [{lo}, {up}]", out.results.collapse_factor);
     assert!(out.results.is_mechanism && (out.results.collapse_factor - exact).abs() <= 1e-9 * exact, "{} vs {exact}", out.results.collapse_factor);
     assert!(up - lo <= 1e-6 * exact && lo <= exact * (1.0 + 1e-12) && exact <= up * (1.0 + 1e-12), "[{lo}, {up}] vs {exact}");
 }
@@ -615,8 +616,10 @@ fn issue_758_exact_certificate_rejects_the_unresolved_load_factors() {
         vec![SolverLoad::PointOnElement(SolverPointLoadOnElement { element_id: 1, a: 5e-10, p: -5e8, px: None, my: None }), nodal(2, 0.0, -1.0)],
     );
     let mp = HashMap::from([(1, 1.0)]);
-    let exact = 1.0 / (1.0 + 5e8 * 5e-10);
-    assert_eq!(confirm_2d(&cantilever, &mp, &HashMap::new(), exact), Confirmation::Exact);
+    let exact: f64 = 1.0 / (1.0 + 5e8 * 5e-10);
+    let safe = exact.next_down();
+    assert_eq!(confirm_2d(&cantilever, &mp, &HashMap::new(), safe), Confirmation::Exact);
+    assert!(matches!(confirm_2d(&cantilever, &mp, &HashMap::new(), exact), Confirmation::Bracketed { lower, upper, .. } if lower == safe && upper == exact));
     assert!(matches!(confirm_2d(&cantilever, &mp, &HashMap::new(), 1.0), Confirmation::Contradicted { reason, lower } if reason.contains("bounds the collapse factor") && lower <= exact && lower >= exact * (1.0 - 1e-6)));
 
     let bar = make_input(
@@ -802,7 +805,7 @@ fn issue_758_certified_entry_releases_only_what_the_exact_certificate_confirms()
     let portal_mp = mp(&[(1, 1687.5), (2, 3125.0), (3, 1687.5)]);
     let r = certified_limit_2d(&LimitInput { solver: portal.clone(), mp: portal_mp.clone(), np: HashMap::new() }).unwrap();
     assert_eq!(r.confirmation, Confirmation::Exact);
-    assert!((r.lambda - 1925.0 / 27.0).abs() <= 1e-9 * r.lambda, "{}", r.lambda);
+    assert!((r.lambda - 1925.0 / 27.0).abs() <= 1e-9 * (1925.0 / 27.0), "{}", r.lambda);
     let mut hinges: Vec<(usize, f64)> = r.hinges.iter().map(|h| (h.element_id, (h.position * 1e6).round() / 1e6)).collect();
     hinges.sort_by(|a, b| a.partial_cmp(b).unwrap());
     assert_eq!(hinges, vec![(1, 1.0), (2, 0.5), (3, 1.0)], "{:?}", r.hinges);
@@ -867,15 +870,15 @@ fn issue_758_certified_entry_releases_only_what_the_exact_certificate_confirms()
 
 #[test]
 fn issue_2658_shared_section_cantilevers_use_the_loaded_material_2d() {
-    for idle_grade in [FY, 2.0 * FY] {
+    for (idle_grade, loaded_grade) in [(FY, FY), (2.0 * FY, FY), (FY, 2.0 * FY)] {
         let s = make_input(
             vec![(1, 0.0, 0.0), (2, -4.0, 0.0), (3, 4.0, 0.0)], vec![(1, E, 0.3), (2, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
             vec![(1, "frame", 1, 2, 1, 1, false, false), (2, "frame", 1, 3, 2, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(3, 0.0, -10.0)],
         );
         let mut input = plastic_rect(s);
         input.materials.insert("1".into(), PlasticMaterialData { fy: Some(idle_grade) });
-        input.materials.insert("2".into(), PlasticMaterialData { fy: Some(FY) });
-        assert_released(&input, MP / 40.0);
+        input.materials.insert("2".into(), PlasticMaterialData { fy: Some(loaded_grade) });
+        assert_released(&input, (loaded_grade / FY) * MP / 40.0);
         assert_containment(solve_plastic_2d(&input), "PL-2D-INVARIANCE");
     }
 }
@@ -992,7 +995,6 @@ fn the_public_limit_releases_the_governing_tie_with_redundant_paths() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn released_incremental_factor_is_inside_its_own_certificate() {
     let input = plastic(portal(4.0, 6.0, 1.0, 1.0));
     let output = certify_plastic_2d(&input).unwrap();
