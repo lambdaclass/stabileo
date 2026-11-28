@@ -62,7 +62,7 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
             model.nodal[e.ni][0] += &centre * &e.dx;
             model.nodal[e.ni][1] += &centre * &e.dz;
             let field = fields.entry(e.id).or_default();
-            field.envelope += qa.abs().max(qb.abs()) * &e.l2;
+            field.envelope += qa.abs().max(qb.abs()) * width(&lo).max(width(&hi)) * &e.l2;
             if !model.restrained[e.ni][0] || !model.restrained[e.ni][1] {
                 field.resultant_radius += (left - right).abs() / qi(2);
             }
@@ -153,18 +153,18 @@ pub(super) fn restrained_spans(input: &SolverInput) -> bool {
 }
 
 pub(super) fn restrained_limit(model: &PlasticModel, fields: &HashMap<usize, AxialField>, np: &HashMap<usize, f64>) -> Result<(f64, f64), String> {
-    use crate::certify::exact::{to_f64_down, to_f64_up};
+    use crate::certify::exact::sqrt_f64_bounds;
     let mut limit: Option<Q> = None;
     for e in &model.elems {
         let (Some(field), Some(capacity)) = (fields.get(&e.id), np.get(&e.id)) else { continue };
         let capacity = q(*capacity).filter(|v| v.is_positive()).ok_or("invalid axial yield force")?;
-        let length = e.l.as_ref().ok_or("irrational length in a restrained axial span")?;
+        if !field.envelope.is_zero() { return Err("the restrained span has uncertain load stations".into()); }
         let (min, max) = extrema(field.clone(), e, &Q::one(), Q::zero())?;
         if min < max {
-            let factor = qi(2) * capacity * length / (max - min);
+            let factor = (qi(2) * capacity / (max - min)).pow(2) * &e.l2;
             limit = Some(match limit { Some(v) => v.min(factor), None => factor });
         }
     }
     let limit = limit.ok_or("the restrained bars have no finite axial yield limit under these loads")?;
-    Ok((to_f64_down(&limit).ok_or("axial limit out of range")?, to_f64_up(&limit).ok_or("axial limit out of range")?))
+    sqrt_f64_bounds(&limit)
 }

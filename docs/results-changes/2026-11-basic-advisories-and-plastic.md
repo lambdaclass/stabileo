@@ -113,3 +113,5 @@ The factor and upper endpoint of a confirmed bending result come from the checke
 outward. The numerical linear program proposes the mechanism and hinge locations. For the two
 diagonal cantilevers with unit horizontal arms in `two_independent_partial_diagonals_publish_the_checked_interval`,
 the released interval is [1, 1]. Previously both reported endpoints were 0.9999999999999991.
+
+For redundant planar trusses with rational member lengths, projecting the joint-equilibrium capacity inequalities onto the load multiplier gives the governing combined capacity. Full-span axial loading of a restrained diagonal uses directed bounds on the square root of its squared factor. For partial loading on an irrational-length member the bending certificate bounds the axial demand over the loaded interval. Bending confirmation now applies the release width to the complete interval.

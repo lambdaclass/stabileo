@@ -716,6 +716,7 @@ pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usiz
     if model.elems.len() != free_translations + eq.null.len() {
         return Ok(None);
     }
+    let mut rational_rows = Some(Vec::new());
     let mut fixed_limit: Option<Q> = None;
     let mut paths = Vec::new();
     for (index, element) in model.elems.iter().enumerate() {
@@ -725,6 +726,17 @@ pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usiz
         let force = axial(&eq.xp);
         let basis: Vec<Q> = eq.null.iter().map(|v| axial(v)).collect();
         let capacity2 = &capacity * &capacity * &element.l2;
+        if let (Some(rows), Some(length)) = (&mut rational_rows, &element.l) {
+            let bound = &capacity * length;
+            let mut row = basis.clone();
+            row.push(force.clone());
+            let mut opposite: Vec<_> = row.iter().map(|x| -x).collect();
+            row.push(bound.clone());
+            opposite.push(bound);
+            rows.extend([row, opposite]);
+        } else {
+            rational_rows = None;
+        }
         if basis.iter().all(Zero::is_zero) {
             if !force.is_zero() {
                 let limit = capacity2 / (&force * &force);
@@ -733,6 +745,14 @@ pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usiz
         } else {
             paths.push((basis, force, capacity2));
         }
+    }
+    if let Some(rows) = rational_rows.filter(|_| !eq.null.is_empty()) {
+        let Some(projected) = project_axial_constraints(rows, eq.null.len(), 2) else { return Ok(None) };
+        let limit = projected.iter().filter(|row| row[0].is_positive()).map(|row| &row[1] / &row[0]).min();
+        return limit.map(|value| Ok((
+            to_f64_down(&value).ok_or("axial limit out of range")?,
+            to_f64_up(&value).ok_or("axial limit out of range")?,
+        ))).transpose();
     }
     let Some(squared) = fixed_limit else { return Ok(None) };
     if !paths.iter().all(|(_, force, capacity2)| force * force * &squared <= *capacity2) {
@@ -749,12 +769,13 @@ pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usiz
             positive.push(bound - force);
             rows.extend([positive, negative]);
         }
-        if !axial_constraints_feasible(rows, eq.null.len()) { return Ok(None); }
+        let Some(projected) = project_axial_constraints(rows, eq.null.len(), 1) else { return Ok(None) };
+        if projected.iter().any(|row| row[0].is_negative()) { return Ok(None); }
     }
     Ok(Some(super::exact::sqrt_f64_bounds(&squared)?))
 }
 
-fn axial_constraints_feasible(mut rows: Vec<Vec<Q>>, variables: usize) -> bool {
+fn project_axial_constraints(mut rows: Vec<Vec<Q>>, variables: usize, retained: usize) -> Option<Vec<Vec<Q>>> {
     use super::plastic_budget::{EXACT_CELL_BYTES, MAX_EXACT_BITS, MAX_EXACT_WORKSPACE_BYTES};
     for remaining in (1..=variables).rev() {
         let (mut lower, mut upper, mut next) = (Vec::new(), Vec::new(), Vec::new());
@@ -768,19 +789,19 @@ fn axial_constraints_feasible(mut rows: Vec<Vec<Q>>, variables: usize) -> bool {
             }
         }
         let count = next.len().saturating_add(lower.len().saturating_mul(upper.len()));
-        if count.saturating_mul(remaining).saturating_mul(EXACT_CELL_BYTES) > MAX_EXACT_WORKSPACE_BYTES / 2 {
-            return false;
+        if count.saturating_mul(remaining - 1 + retained).saturating_mul(EXACT_CELL_BYTES) > MAX_EXACT_WORKSPACE_BYTES / 2 {
+            return None;
         }
         for lo in &lower {
             for hi in &upper {
                 let row: Vec<Q> = lo.iter().zip(hi).map(|(l, u)| l + u).collect();
-                if row.iter().any(|v| v.numer().bits().max(v.denom().bits()) > MAX_EXACT_BITS) { return false; }
+                if row.iter().any(|v| v.numer().bits().max(v.denom().bits()) > MAX_EXACT_BITS) { return None; }
                 next.push(row);
             }
         }
         rows = next;
     }
-    rows.iter().all(|row| !row[0].is_negative())
+    Some(rows)
 }
 
 fn equilibrium_equation_count(model: &PlasticModel) -> usize {
@@ -1855,11 +1876,15 @@ pub fn certify_plastic_2d(input: &PlasticInput) -> Result<CertifiedPlastic2D, St
     out
 }
 
+pub(crate) fn narrow_collapse_interval(lo: f64, up: f64, lambda: f64) -> bool {
+    lambda.is_finite() && lambda > 0.0 && lo <= up && up - lo <= 1e-6 * lambda
+}
+
 fn collapse_is_certified(out: &CertifiedPlastic2D) -> bool {
     let (r, c) = (&out.results, &out.certificate);
     let (Some(lo), Some(up)) = (c.lambda_lower, c.lambda_upper) else { return false };
     let lambda = r.collapse_factor;
-    r.is_mechanism && c.certified && c.solver_deviation.is_some_and(|d| d <= 1e-9) && lambda.is_finite() && lambda > 0.0 && up - lo <= 1e-6 * lambda
+    r.is_mechanism && c.certified && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
 }
 
 /// `certify_plastic_2d` without the #758 refusal; it exists only in the engine's unit-test build.

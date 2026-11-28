@@ -283,7 +283,7 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
     }
     if lower > up { return Err(format!("inconsistent static and kinematic bounds [{lower}, {up}]")); }
     let contradicted = lambda > up * (1.0 + 1e-7) || lambda < lower * (1.0 - 1e-6);
-    if !contradicted && lower >= lambda * (1.0 - 1e-6) && lambda >= up * (1.0 - 1e-6) {
+    if !contradicted && crate::certify::plastic::narrow_collapse_interval(lower, up, lambda) && lower >= lambda * (1.0 - 1e-6) && lambda >= up * (1.0 - 1e-6) {
         return Ok(FactorCheck::Bending { lower, upper: up });
     }
     let lower = lower * (1.0 - 1e-9);

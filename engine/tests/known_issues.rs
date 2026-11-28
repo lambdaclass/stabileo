@@ -3411,7 +3411,6 @@ fn plastic_review_fixture(name: &str) -> dedaliano_engine::solver::plastic_limit
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_redundant_paths_can_govern_together() {
     use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
     for (name, expected) in [("parallel", 10.0), ("series", 8.0)] {
@@ -3421,7 +3420,6 @@ fn plastic_review_1927_redundant_paths_can_govern_together() {
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_restrained_diagonal_encloses_the_exact_square_root() {
     use dedaliano_engine::certify::exact::{q, qi};
     use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
@@ -3432,7 +3430,6 @@ fn plastic_review_1927_restrained_diagonal_encloses_the_exact_square_root() {
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_short_diagonal_load_leaves_the_bending_limit_governing() {
     use dedaliano_engine::solver::plastic_limit::certified_limit_2d;
     let r = certified_limit_2d(&plastic_review_fixture("partial")).unwrap();
@@ -3440,7 +3437,6 @@ fn plastic_review_1927_short_diagonal_load_leaves_the_bending_limit_governing() 
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
     let input = plastic_review_fixture("width");
