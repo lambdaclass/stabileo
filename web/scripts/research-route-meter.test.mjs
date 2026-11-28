@@ -56,8 +56,8 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   assert.match(over.stderr, /nl resource size 1321349 exceeds 1321348/);
 });
 
-test('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
-  const { write, run, baseline } = routeFixture(t, String.raw`
+function publicDictionaryFixture(t) {
+  return routeFixture(t, String.raw`
     config.plugins = [{
       name: 'public-locale-fixture',
       resolveId(id) { if (id === 'virtual:public-i18n' || id.startsWith('virtual:public-i18n/')) return '\0' + id; },
@@ -66,6 +66,10 @@ test('known wrong result: #2613 — only an individually lazy public dictionary 
         if (id.startsWith('\0virtual:public-i18n/')) return 'export default {title:' + JSON.stringify(id.slice(-2)) + '}';
       }
     }];`);
+}
+
+test('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
+  const { write, run, baseline } = publicDictionaryFixture(t);
   write('src/labels.js', 'export default {}');
   const imports = "globalThis.app = () => import('./App.js');";
   const cases = [
@@ -101,3 +105,21 @@ test('known wrong result: #2613 — only an individually lazy public dictionary 
     if (!exclusive) assert.match(result.stderr, /dedicated lazy public dictionary/);
   }
 });
+
+for (const [form, action] of [
+  ['callback', "globalThis.select = () => Promise.all(['nl', 'it'].map(locale => loaders[locale]()));"],
+  ['loop', "globalThis.select = locale => { for (locale of ['nl', 'it']) loaders[locale](); };"],
+  ['helper', "const get = locale => loaders[locale](); globalThis.select = () => Promise.all([get('nl'), get('it')]);"],
+]) {
+  test(`a single action that batches dictionaries through a ${form} charges both downloads`, { skip: 'known wrong result: #2613' }, t => {
+    const { write, run, baseline } = publicDictionaryFixture(t);
+    write('src/labels.js', 'export default {}');
+    write('src/index.js', "import { loaders } from 'virtual:public-i18n'; globalThis.app = () => import('./App.js');" + action);
+    const result = run('--update');
+    assert.equal(result.status, 0, result.stderr);
+    const measured = JSON.parse(readFileSync(baseline, 'utf8')).localized['/en/'];
+    assert.deepEqual(measured.alternatives, {});
+    assert.equal(measured.it, Buffer.byteLength('"it"'));
+    assert.equal(measured.nl, Buffer.byteLength('"nl"'));
+  });
+}
