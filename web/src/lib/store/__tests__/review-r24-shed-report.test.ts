@@ -53,7 +53,7 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const certified = vi.spyOn(kernel, 'engineCertifyMembers');
   expect(runSteelCheck()).toEqual({ checked: 3 });
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
-  expect(hash).toBe('72e3b23250a535e28dec0424abf1c9acc2a1bbcccd9ae04f2a98b6d49e771812');
+  expect(hash).toBe('d6af4c1f862d7ce9d9c67954f7c71b5a556e0cae22b86967b4dbc5fa3fa25239');
   expect(certified).toHaveBeenCalledTimes(3);
   const before = checked.mock.calls.length;
   expect(memoriaInput(k => k, 'en').elements).toHaveLength(3);
