@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withComponent } from './component-browser-fixture.mjs';
 
-const fixture = ¤
+const fixture = `
 import { mount } from 'svelte';
 import Lines from '/src/components/pro/rc-sheets/RcPropertyLines.svelte';
 import { historyStore, modelStore } from '/src/lib/store/index.ts';
@@ -16,7 +16,7 @@ globalThis.actions = {
   reload() { modelStore.restore(modelStore.snapshot()); },
   saved() { return designData().propertyLines ?? {}; },
 };
-¤;
+`;
 
 test('unapplied property-line picks belong to their original project and saved sides', { skip: 'known wrong result: #2670' }, async t => {
   await withComponent('test', fixture, async (page, url) => {
