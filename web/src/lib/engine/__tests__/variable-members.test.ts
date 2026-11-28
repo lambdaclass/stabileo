@@ -155,7 +155,7 @@ describe('variable-section members', () => {
 
 });
 
-it.skip.each([false,true])('known wrong result: #2491 a collapsed envelope retains its independent contributors (parallel=%s)', async parallel => {
+it.each([false,true])('known wrong result: #2491 a collapsed envelope retains its independent contributors (parallel=%s)', async parallel => {
   const { resultsStore, uiStore } = await import('../../store');
   uiStore.analysisMode = 'pro';
   const { b } = cantilever(3);
@@ -172,7 +172,7 @@ it.skip.each([false,true])('known wrong result: #2491 a collapsed envelope retai
   expect(resultsStore.fullEnvelope3D?.maxAbsResults3D.reactions[0].fz).toBeCloseTo(P, 10);
 });
 
-it.skip('known wrong result: #2491 a named variable envelope follows its combination dependencies across publication', async () => {
+it('known wrong result: #2491 a named variable envelope follows its combination dependencies across publication', async () => {
   const { resultsStore, uiStore } = await import('../../store');
   const { envelopeOver } = await import('../result-scopes');
   uiStore.analysisMode = 'pro';

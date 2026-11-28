@@ -10,7 +10,7 @@ const it: Translations = {
   'materials.alphaHelp': "Dilatazione termica in 10⁻⁶/°C. Se vuoto, si usa la famiglia nota (calcestruzzo 10, acciaio 12, alluminio 23). Per una famiglia sconosciuta il solutore assume 12 e lo segnala. Per un materiale definito dall’utente senza classe di catalogo, E non determina la famiglia.",
   'whatif.paint.axialUnavailable': "Sforzi assiali con segno non disponibili",
   'whatif.resp.shearBound': "Limite superiore del taglio risultante (inviluppi delle componenti)",
-  'whatif.resp.momentBound': "Limite superiore del momento risultante (inviluppi delle componenti)",
+  'whatif.resp.momentBound': "Limite superiore del momento flettente risultante (inviluppi delle componenti)",
   'advCat.group.analysis': "Analisi strutturale",
   'advCat.group.moving': "Linee di influenza e carichi mobili",
   'advCat.group.sections': "Aste, sezioni e tensioni",

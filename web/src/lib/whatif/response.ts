@@ -17,7 +17,14 @@ export const RESPONSE_QUANTITY: Record<ResponseKey, Quantity> = {
   delta: 'displacement', moment: 'moment', shear: 'force', axial: 'force', reaction: 'force',
 };
 
-const peak = (values: Iterable<number>) => { let m = 0; for (const v of values) if (Number.isFinite(v) && Math.abs(v) > m) m = Math.abs(v); return m; };
+function peak(values: Iterable<number>): number {
+  let maximum = 0;
+  for (const value of values) {
+    if (!Number.isFinite(value)) return NaN;
+    maximum = Math.max(maximum, Math.abs(value));
+  }
+  return maximum;
+}
 
 export function response2D(r: AnalysisResults): Response {
   const along = (kind: 'moment' | 'shear' | 'axial') =>

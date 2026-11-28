@@ -1,7 +1,7 @@
 const es: Record<string, string> = {
   'whatif.paint.axialUnavailable': "Esfuerzos axiales con signo no disponibles",
   'whatif.resp.shearBound': "Cota superior del corte resultante (envolventes por componente)",
-  'whatif.resp.momentBound': "Cota superior del momento resultante (envolventes por componente)",
+  'whatif.resp.momentBound': "Cota superior del momento flector resultante (envolventes por componente)",
   'svc.accountingMismatch': "Análisis rechazado. Caso de carga {case}, {component}. Valor ingresado {entered}, valor ensamblado {assembled}.",
   'svc.accountingLineEnd': "Análisis rechazado. Caso de carga {case}, extremo {end} de la barra {member}. La carga redistribuida llegó al nodo {actual}. Se esperaba el nodo {expected}.",
   'svc.accountingUnsupported': "Análisis rechazado. En el caso de carga {case} no se pueden contabilizar las fuerzas ni los momentos de {kind} {id}.",

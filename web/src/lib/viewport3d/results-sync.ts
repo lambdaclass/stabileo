@@ -642,14 +642,14 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
 
   const axial = resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D;
   if (!axial && (resultsStore.screen.diagram !== 'verification' || (!verificationStore.hasResults && !verificationStore.hasDemandData))) return;
-  const mixedLabels = new Map<number, { text: string; color: string }>();
+  const forces = new Map(axial ? axial.elementForces.map(ef => [ef.elementId, ef] as const) : []);
   const axialRange3D = axialRangeReader();
-  if (axial) for (const ef of axial.elementForces) {
-    const range = axialRange3D(ef);
-    if (!range || range.mixed) mixedLabels.set(ef.elementId, {
-      text: range ? axialPaintLabel(range, uiStore.unitSystem) : t('whatif.paint.axialUnavailable'), color: '#e8eef4',
-    });
-  }
+  const axialLabel = (id: number) => {
+    const ef = forces.get(id);
+    const range = ef && axialRange3D(ef);
+    if (range && !range.mixed) return null;
+    return { text: range ? axialPaintLabel(range, uiStore.unitSystem) : t('whatif.paint.axialUnavailable'), color: '#e8eef4' };
+  };
 
   const project2D = projectFlag();
 
@@ -660,7 +660,7 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
   // would appear only on the handful of members that happen to have a group.
   forEachElementVisual(ctx, (id) => {
     const v = axial ? null : verificationStore.memberVerdict(id);
-    const label = v ? verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label : mixedLabels.get(id);
+    const label = v ? verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label : axialLabel(id);
     if (!label) return;
 
     const elem = modelStore.elements.get(id);

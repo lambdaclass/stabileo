@@ -65,7 +65,7 @@ describe('a chosen result set that is not there', () => {
   });
 });
 
-it.skip.each(['missing', 'refused'])('known wrong result: #2491 independently solves all loads with a %s wind case', async state => {
+it.each(['missing', 'refused'])('known wrong result: #2491 independently solves all loads with a %s wind case', async state => {
   await solvedPortal();
   const wind = modelStore.loadCases.find(c => c.name === 'W')!;
   modelStore.addNodalLoad3D(2, 7, 0, 0, 0, 0, 0, wind.id);
@@ -82,7 +82,7 @@ it.skip.each(['missing', 'refused'])('known wrong result: #2491 independently so
   try {
     expect((await runGlobalSolve()).ok).toBe(true);
     expect(batch).toHaveBeenCalled();
-    expect(single).toHaveBeenCalled();
+    expect.soft(single).toHaveBeenCalled();
     expect(reactionX(resultsStore.singleResults3D!)).toBeCloseTo(-17, 6);
     const { currentResultProvenance } = await import('../../store/result-provenance');
     expect(currentResultProvenance().baseSolveMethod).toBe('direct');

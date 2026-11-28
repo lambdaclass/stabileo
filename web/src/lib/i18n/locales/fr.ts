@@ -3,7 +3,7 @@ import type { Translations } from '../types';
 const fr: Translations = {
   'whatif.paint.axialUnavailable': "Efforts axiaux signés indisponibles",
   'whatif.resp.shearBound': "Borne supérieure de l’effort tranchant résultant (enveloppes des composantes)",
-  'whatif.resp.momentBound': "Borne supérieure du moment résultant (enveloppes des composantes)",
+  'whatif.resp.momentBound': "Borne supérieure du moment fléchissant résultant (enveloppes des composantes)",
   'svc.accountingMismatch': "Analyse refusée. Cas de charge {case}, {component}. Valeur saisie {entered}, valeur assemblée {assembled}.",
   'svc.accountingLineEnd': "Analyse refusée. Cas de charge {case}, extrémité {end} de la barre {member}. La charge redistribuée a été appliquée au nœud {actual}. Le nœud attendu est {expected}.",
   'svc.accountingUnsupported': "Analyse refusée. Les forces et les moments de {kind} {id} dans le cas de charge {case} ne peuvent pas être comptabilisés.",

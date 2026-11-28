@@ -7,7 +7,7 @@
 
   let { nodeId, along, nodes, onNode, onAlong, testid }: {
     nodeId: number; along: Along | undefined; nodes: number[];
-    onNode: (id: number) => void; onAlong: (elementId: number, t: number) => void; testid: string;
+    onNode: (id: number) => void; onAlong: (elementId: number, t: number) => false | void; testid: string;
   } = $props();
 
   /* The members as they were on entry: a cut the session made is not a member to place on. */
@@ -52,7 +52,7 @@
           if (!nodes.includes(endpoint)) return false;
           onNode(endpoint);
           picked = null;
-        } else onAlong(member, v / span);
+        } else return onAlong(member, v / span);
       }} testid="{testid}-along" />
   {/if}
 {/if}

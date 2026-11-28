@@ -317,7 +317,7 @@ it.each(['2d', '3d', 'pro'] as const)('retires the thermal diagram as soon as al
   expect(publish()).toBe(0);
 });
 
-it.skip('known wrong result: #2491 keeps only the selected factored plane loads with a reaction picture', async () => {
+it('known wrong result: #2491 keeps only the selected factored plane loads with a reaction picture', async () => {
   await solvedPortal();
   const id = modelStore.addLoadCase('Independent', 'W');
   const node = [...modelStore.nodes.keys()][1];

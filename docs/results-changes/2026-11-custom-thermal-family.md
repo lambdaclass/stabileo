@@ -13,7 +13,7 @@ A separate material import defect could discard the properties of the first work
 
 ## Thermal portal snapshot
 
-The fixture heats member 2 between (0, 4) and (5, 4) m. Its ungraded material has no α. The former modulus lookup selected the concrete value in FAMILY_ALPHA. The new path reports the engine assumption. Free extension αΔTL changes from 10 × 10⁻⁶ × 30 × 5 = 0.0015 m to 12 × 10⁻⁶ × 30 × 5 = 0.0018 m. Free curvature αΔT/h likewise changes from 0.00020 to 0.00024 m⁻¹ for its 10 °C gradient and 0.5 m depth. With fixed supports and unchanged stiffness, linearity predicts a factor of 1.2 for every response. Independently, the new restrained beam extension from the nodal translations is 0.001795769348 m. Subtracting the free extension and multiplying by EA/L (30,000,000 × 0.1 / 5 kN/m) gives −2.53839 kN, the reported compression.
+The fixture heats member 2 between (0, 4) and (5, 4) m. Its ungraded material has no α. The former modulus lookup selected the concrete value in FAMILY_ALPHA. The new path reports the engine assumption. Free extension αΔTL changes from 10 × 10⁻⁶ × 30 × 5 = 0.0015 m to 12 × 10⁻⁶ × 30 × 5 = 0.0018 m. Free curvature αΔT/h likewise changes from 0.00020 to 0.00024 m⁻¹ for its 10 °C gradient and 0.5 m depth. With n1 fixed, rotation allowed at n4, and unchanged stiffness, linearity predicts a factor of 1.2 for every response. Independently, the new restrained beam extension from the nodal translations is 0.001795769348 m. Subtracting the free extension and multiplying by EA/L (30,000,000 × 0.1 / 5 kN/m) gives −2.53839 kN, the reported compression.
 
 | Field | Previous | Regenerated | Hand check (previous × 1.2) | Reason |
 | --- | ---: | ---: | ---: | --- |

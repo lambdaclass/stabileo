@@ -1,3 +1,4 @@
+import { hasSettlement, SETTLEMENT_CASE_ID } from './settlement-case';
 import { errorText } from '../utils/error-text';
 import { knownIssueRefusal, knownIssueResultDisposition } from './known-issues';
 /**
@@ -466,11 +467,13 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
       // The rows a solve reads are PRO's; elsewhere the older switch (`analysisFor`).
       legacySelfWeight: uiStore.includeSelfWeight && !(isPro && modelStore.model.analysis?.selfWeight),
     });
-    const caseIds = [...comboResult.perCase.keys()];
-    const factors = caseIds.map((caseId) => ({ caseId, factor: listedFactors?.get(caseId) ?? 1 })).filter((f) => f.factor !== 0);
+    const factors = [...(listedFactors ?? [])].filter(([, factor]) => factor !== 0).map(([caseId, factor]) => ({ caseId, factor }));
+    if (hasSettlement(modelStore.supports.values())) factors.push({ caseId: SETTLEMENT_CASE_ID, factor: 1 });
     let firstCaseResult;
-    const direct = listedFactors === null || factors.length === 0 ||
-      factors.some(({ caseId }) => knownIssueResultDisposition(comboResult.perCase.get(caseId)).refused);
+    const direct = listedFactors === null || factors.length === 0 || factors.some(({ caseId }) => {
+      const result = comboResult.perCase.get(caseId);
+      return !result || knownIssueResultDisposition(result).refused;
+    });
     if (direct) {
       const single = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
       if (isStale() || modelStore.modelVersion !== solveEpoch) return stale;

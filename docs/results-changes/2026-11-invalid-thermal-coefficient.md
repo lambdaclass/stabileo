@@ -6,4 +6,4 @@ In a replay of a saved 4 m bar heated by 20 °C, the earlier project adapter sub
 
 Direct native and WASM shell solves and prepared load sessions now enforce the same limits. Earlier versions could return displacements from a triangular, four-node, nine-node or curved shell with an out-of-range coefficient. Re-run affected shell analyses after correcting the input.
 
-Explore also applies the spatial section multiplier to both bending inertias and the torsion constant. Re-run any spatial Explore comparison made with the former I control. For a session multiplier of two the former control doubled only Iy. The revised control doubles Iy, Iz and a known J together.
+Explore also applies the spatial section multiplier to both bending inertias. Re-run any spatial Explore comparison made with the former I control. For a session multiplier of two the former control doubled only Iy. The revised control doubles Iy and Iz and keeps the torsion constant J fixed.

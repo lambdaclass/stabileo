@@ -266,10 +266,10 @@ it.each(['e', 'nu', 'rho', 'fy'] as const)('marks an edited legacy %s as authore
   expect(modelStore.materials.get(id)).toMatchObject({ [field]: material[field] / 2, userDefined: true });
 });
 
-it.skip('known wrong result: #2491 preserves independent concrete detailing on catalogue detachment', () => {
+it('known wrong result: #2491 preserves independent concrete detailing on catalogue detachment', () => {
   modelStore.clear();
-  const concrete = { name: 'Batch', gradeId: 'h30', e: 30000, nu: 0.2, rho: 25 };
-  const detailing = { maxAggregateSizeMm: 42, spacingMarginMm: 6, shotcrete: true };
+  const concrete = { name: 'Batch', gradeId: 'cirsoc-h30', e: 30000, nu: 0.2, rho: 25 };
+  const detailing = { maxAggregateSizeMm: 12, spacingMarginMm: 6, shotcrete: true };
   const id = modelStore.addMaterial({ ...concrete, ...detailing });
   saveCustomMaterial({ ...concrete, kind: 'custom', rho: 26 }, id);
   expect(modelStore.materials.get(id)).toMatchObject({ ...detailing, rho: 26, userDefined: true });

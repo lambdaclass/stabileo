@@ -1,7 +1,7 @@
 const en: Record<string, string> = {
   'whatif.paint.axialUnavailable': "Signed axial forces unavailable",
   'whatif.resp.shearBound': "Upper bound on resultant shear (component envelopes)",
-  'whatif.resp.momentBound': "Upper bound on resultant moment (component envelopes)",
+  'whatif.resp.momentBound': "Upper bound on resultant bending moment (component envelopes)",
   'svc.accountingMismatch': "Analysis refused. Load case {case}, {component}. Entered {entered}, assembled {assembled}.",
   'svc.accountingLineEnd': "Analysis refused. Load case {case}, member {member} end {end}. Redistributed load reached node {actual}. Expected node {expected}.",
   'svc.accountingUnsupported': "Analysis refused. Load case {case} includes {kind} {id}, whose forces and moments cannot be accounted for.",

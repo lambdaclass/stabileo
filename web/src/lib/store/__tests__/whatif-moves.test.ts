@@ -15,7 +15,7 @@ import { whatIf } from '../whatif.svelte';
 import { fmtQ, unitQ, displayUnits } from '../display-units.svelte';
 import { loadLabel } from '../../whatif/load-label';
 import type { AnalysisResults3D } from '../../engine/types-3d';
-import { response2D, response3D } from '../../whatif/response';
+import { percentChange, response2D, response3D } from '../../whatif/response';
 
 const P = -12;
 let n1 = 0, n2 = 0, n3 = 0, m1 = 0, m2 = 0, s1 = 0, s3 = 0;
@@ -440,10 +440,10 @@ it('summarizes the transverse resultants of a space cantilever', () => {
   resultsStore.setResults3D({ ...result, elementForces: [shearPair] });
   expect(response3D(resultsStore.results3D!).shear).toBeCloseTo(Math.hypot(20, 20), 12);
   const html = render(WhatIfPanel).body;
-  expect(html).toMatch(/Upper bound on resultant moment/);
+  expect(html).toMatch(/Upper bound on resultant bending moment/);
   expect(html).toMatch(/Upper bound on resultant shear/);
   const momentRow = html.split('data-testid="whatif-resp-moment"')[1].split('</tr>')[0];
-  expect(momentRow).toMatch(/resultant moment/i);
+  expect(momentRow).toMatch(/resultant bending moment/i);
   expect(momentRow).not.toMatch(/[▲▼]/);
   for (const method of ['abs', 'srss'] as const) {
     const combined = { ...member, combined: { method, parts: [member, member] } };
@@ -782,7 +782,7 @@ it.each(['2d', '3d'] as const)('rejects a split resolving to an occupied support
   }
 });
 
-it.skip.each(['2d','3d'] as const)('known wrong result: #2491 failed splits preserve accepted nodal placements in %s', mode => {
+it.each(['2d','3d'] as const)('known wrong result: #2491 failed splits preserve accepted nodal placements in %s', mode => {
   uiStore.analysisMode = mode;
   modelStore.addNodalLoad(n3, 0, P);
   whatIf.open();
@@ -799,17 +799,19 @@ it.skip.each(['2d','3d'] as const)('known wrong result: #2491 failed splits pres
   } finally { split.mockRestore(); }
 });
 
-it.skip.each(['2d','3d'] as const)('known wrong result: #2491 an unknown reaction prevents a peak in %s', mode => {
+it.each(['2d','3d'] as const)('known wrong result: #2491 an unknown reaction prevents a peak in %s', mode => {
   const reaction = (v: number) => ({ rx: v, rz: 0, fx: v, fy: 0, fz: 0 });
   const response = mode === '2d' ? response2D : response3D;
   for (const invalid of [NaN, Infinity]) {
     const result = { reactions: [reaction(12), reaction(invalid)], displacements: [], elementForces: [] };
-    expect(response(result as never).reaction).toBeNaN();
+    const unavailable = response(result as never).reaction;
+    expect(unavailable).toBeNaN();
+    expect(percentChange(12, unavailable)).toBeNull();
     expect(response({ ...result, reactions: [reaction(12)] } as never).reaction).toBe(12);
   }
 });
 
-it.skip('known wrong result: #2491 named envelopes with the same label keep distinct Explore references', async () => {
+it('known wrong result: #2491 named envelopes with the same label keep distinct Explore references', async () => {
   const { computeEnvelope3D } = await import('../../engine/wasm-solver');
   uiStore.analysisMode = '3d';
   const r = { displacements: [], reactions: [], elementForces: [] };

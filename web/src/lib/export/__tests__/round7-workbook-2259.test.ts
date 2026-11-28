@@ -160,8 +160,8 @@ for (const space of [false, true]) it('reopening a workbook preserves free therm
   modelStore.addThermalLoad(member, 20);
   const sheets = Object.fromEntries(currentWorkbookSheets(2, { results: false }).map(s => [s.name, s.rows]));
   modelStore.clear();
-    expect(modelStore.elements.has(member)).toBe(false);
-    expect(applyWorkbook(sheets).problems).toEqual([]);
+  expect(modelStore.elements.has(member)).toBe(false);
+  expect(applyWorkbook(sheets).problems).toEqual([]);
   const solveBar = () => {
     if (space) {
       const input = buildSolverInput3D(modelStore.model, false)!;
@@ -186,7 +186,7 @@ it('refuses an unknown grade at its workbook cell before applying the model', ()
   expect(modelStore.nodes.get(node)?.x).toBe(7);
 });
 
-it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 workbook preserves governing detailing inputs in %s', async mode => {
+it.each(['2d', 'pro'] as const)('known wrong result: #2491 workbook preserves governing detailing inputs in %s', async mode => {
   const { resolveAggregate, resolveSpacingMargin } = await import('../../store/detailing-project-inputs');
   uiStore.analysisMode = mode;
   modelStore.clear();
@@ -198,6 +198,10 @@ it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 workbook preserv
   expect(applyWorkbook(sheets).problems).toEqual([]);
   expect(modelStore.materials.get(modelStore.elements.get(member)!.materialId)).toMatchObject({ maxAggregateSizeMm: 42, spacingMarginMm: 6 });
   expect(resolveAggregate()).toBe(42);
+  const { minClearSpacingInLayer } = await import('../../codes/cirsoc201/spacing');
+  const rule = minClearSpacingInLayer('2025', { barDiameterMm: 12, maxAggregateSizeMm: resolveAggregate() });
+  expect(rule.governedBy).toBe('aggregate');
+  expect(rule.minClear).toBeCloseTo(4 * 42 / 3 / 1000, 12);
   expect(resolveSpacingMargin()).toBe(6 / 1000);
 });
 

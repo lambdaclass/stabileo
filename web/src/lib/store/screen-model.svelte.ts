@@ -3,6 +3,8 @@ import { uiStore } from './ui.svelte';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 import type { ScreenModel } from './screen-hold.svelte';
 
+import { capturePlaneLoads } from './displayed-loads-2d';
+
 const current = $derived.by((): ScreenModel => {
   void modelStore.modelVersion;
   const nodes = new Map([...modelStore.nodes].map(([id, node]) => [id, { ...node }]));
@@ -24,7 +26,7 @@ const current = $derived.by((): ScreenModel => {
     space && [uiStore.viewportPresentation3D, uiStore.axisConvention3D, shellCollections,
       [...elements], [...sections], [...materials], loads],
   ]);
-  return { geometry, nodes, elements, sections, materials, loads };
+  return { geometry, nodes, elements, sections, materials, loads, planeLoads: space ? undefined : capturePlaneLoads(loads) };
 });
 
 export const screenModel = () => current;

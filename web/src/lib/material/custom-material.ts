@@ -82,7 +82,8 @@ export function saveCustomMaterial(choice: CustomMaterialChoice, id: number | nu
   if (!original.gradeId && original.userDefined !== false) {
     modelStore.updateMaterial(id, { ...fields, fy: fields.fy, alpha: fields.alpha, userDefined: true });
   } else {
-    modelStore.updateMaterial(id, { replacement: { ...fields, userDefined: true } });
+    const { maxAggregateSizeMm, spacingMarginMm, shotcrete } = original;
+    modelStore.updateMaterial(id, { replacement: { ...fields, userDefined: true, maxAggregateSizeMm, spacingMarginMm, shotcrete } });
   }
   return id;
 }

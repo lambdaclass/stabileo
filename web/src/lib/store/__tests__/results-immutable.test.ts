@@ -652,7 +652,7 @@ it.each(['2d', '3d', 'batch', 'fused'] as const)('uses the settlement dependency
   }
 });
 
-it.skip.each(['2d','3d'] as const)('known wrong result: #2491 a refused base permits switching the table and diagram to a healthy case in %s', mode => {
+it.each(['2d','3d'] as const)('known wrong result: #2491 a refused base permits switching the table and diagram to a healthy case in %s', mode => {
   resultsStore.clear();
   resultsStore.clear3D();
   uiStore.analysisMode = mode;
@@ -677,7 +677,7 @@ it.skip.each(['2d','3d'] as const)('known wrong result: #2491 a refused base per
   }
 });
 
-it.skip.each(['2d','3d'] as const)('known wrong result: #2491 a held envelope retires if a source later refuses in %s', async mode => {
+it.each(['2d','3d'] as const)('known wrong result: #2491 a held envelope retires if a source later refuses in %s', async mode => {
   const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   resultsStore.clear();

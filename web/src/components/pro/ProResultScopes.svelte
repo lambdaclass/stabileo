@@ -90,7 +90,7 @@
     if (!canShow(env)) return;
     const e = envelopeOver(available.combos, env.comboIds, available.cases, env.caseIds ?? []);
     if (!e) return;
-    resultsStore.viewEnvelope3D(e, env.name);
+    resultsStore.viewEnvelope3D(e, env.name, env);
     resultsStore.activeView = 'envelope';
   }
 

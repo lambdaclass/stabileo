@@ -204,7 +204,7 @@ test('@slow a support station slider cannot select an occupied endpoint', async 
   await expect(place).toHaveValue(/^n:/);
 });
 
-test.skip('@slow known wrong result: #2491 two supports can use different stations on one member', async ({ page }) => {
+test('@slow two supports can use different stations on one member', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions);
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));

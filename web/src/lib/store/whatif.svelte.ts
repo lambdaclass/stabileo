@@ -73,7 +73,7 @@ let referenceSelection = $state('');
 function resultSelection(): string {
   const view = resultsStore.activeView;
   const id = view === 'single' ? resultsStore.activeCaseId : view === 'combo' ? resultsStore.activeComboId : null;
-  return JSON.stringify([uiStore.analysisMode, uiStore.drawPlane2D, uiStore.axisConvention3D, uiStore.includeSelfWeight, uiStore.selfWeightCaseId, view, id]);
+  return JSON.stringify([uiStore.analysisMode, uiStore.drawPlane2D, uiStore.axisConvention3D, uiStore.includeSelfWeight, uiStore.selfWeightCaseId, view, id, view === 'envelope' ? resultsStore.viewedEnvelopeKey : null]);
 }
 let appliedChange = false;
 let rebuilt = false;
@@ -235,6 +235,25 @@ function supportDestinationFree(id: number, destination: number | Along): boolea
   return !occupied;
 }
 
+type Placement = number | Along;
+let acceptedLoads = new Map<number, Placement>();
+let acceptedSupports = new Map<number, Placement>();
+
+function placements(nodes: Record<number, number>, stations: Record<number, Along>) {
+  const saved = new Map<number, Placement>(Object.entries(nodes).map(([id, node]) => [Number(id), node]));
+  for (const [id, station] of Object.entries(stations)) saved.set(Number(id), { ...station });
+  return saved;
+}
+
+function restorePlacement(id: number, accepted: Map<number, Placement>, nodes: Record<number, number>, stations: Record<number, Along>) {
+  const previous = accepted.get(id);
+  delete nodes[id];
+  delete stations[id];
+  if (typeof previous === 'number') nodes[id] = previous;
+  else if (previous) stations[id] = { ...previous };
+  accepted.delete(id);
+}
+
 function placeAlong(): boolean {
   splitStations.clear();
   const m = modelStore.model;
@@ -266,8 +285,11 @@ function placeAlong(): boolean {
       for (const [t, nodeId] of nodes) splitStations.set(nodeId, { elementId, t });
       for (const placement of list) placement.place(nodes.get(placement.t)!);
     } catch {
-      for (const edits of [loadAlong, supportAlong]) {
-        for (const [key, along] of Object.entries(edits)) if (along.elementId === elementId) delete edits[Number(key)];
+      for (const [key, along] of Object.entries(loadAlong)) {
+        if (along.elementId === elementId) restorePlacement(Number(key), acceptedLoads, loadNode, loadAlong);
+      }
+      for (const [key, along] of Object.entries(supportAlong)) {
+        if (along.elementId === elementId) restorePlacement(Number(key), acceptedSupports, supportNode, supportAlong);
       }
       uiStore.toast(translate('whatif.invalidPlacement'), 'error');
       return false;
@@ -276,8 +298,7 @@ function placeAlong(): boolean {
   const occupied = new Set([...m.supports.values()].filter(s => !destinations.has(s.id)).map(s => s.nodeId));
   for (const [id, nodeId] of destinations) {
     if (occupied.has(nodeId)) {
-      delete supportAlong[id];
-      delete supportNode[id];
+      restorePlacement(id, acceptedSupports, supportNode, supportAlong);
       uiStore.toast(translate('whatif.invalidPlacement'), 'error');
       return false;
     }
@@ -302,10 +323,12 @@ function apply(): void {
   while (!placeAlong()) {
     let conflicting: [string, number] | undefined;
     while ((conflicting = Object.entries(supportNode).find(([id, node]) => !supportDestinationFree(Number(id), node)))) {
-      delete supportNode[Number(conflicting[0])];
+      restorePlacement(Number(conflicting[0]), acceptedSupports, supportNode, supportAlong);
     }
     rebuild(snap);
   }
+  acceptedLoads = placements(loadNode, loadAlong);
+  acceptedSupports = placements(supportNode, supportAlong);
   appliedChange = whatIf.changed;
   ownVersion = modelStore.modelVersion;
   if (uiStore.analysisMode === 'pro') {
@@ -457,6 +480,8 @@ export const whatIf = {
     reference = null;
     appliedChange = false;
     rebuilt = false;
+    acceptedLoads.clear();
+    acceptedSupports.clear();
     splitStations.clear();
     originalMembers = new Map(baseline.elements);
     entryLengths = new Map([...modelStore.elements.keys()].map(id => [id, memberLength(id)]));
@@ -563,18 +588,20 @@ export const whatIf = {
   get loadAlong() { return loadAlong; },
   get supportAlong() { return supportAlong; },
   /** A nodal load carried onto a member, at `t` of its length from node I. */
-  setLoadAlong(i: number, elementId: number, t: number) {
+  setLoadAlong(i: number, elementId: number, t: number): false | void {
     const load = baseline?.loads[i];
-    if (!load || (load.type !== 'nodal' && load.type !== 'nodal3d') || !validStation(elementId, t)) return;
+    if (!load || (load.type !== 'nodal' && load.type !== 'nodal3d') || !validStation(elementId, t)) return false;
     delete loadNode[i];
     loadAlong[i] = { elementId, t };
     schedule();
+    return undefined;
   },
-  setSupportAlong(id: number, elementId: number, t: number) {
-    if (!baseline?.supports.some(([key]) => key === id) || !validStation(elementId, t) || !supportDestinationFree(id, { elementId, t })) return;
+  setSupportAlong(id: number, elementId: number, t: number): false | void {
+    if (!baseline?.supports.some(([key]) => key === id) || !validStation(elementId, t) || !supportDestinationFree(id, { elementId, t })) return false;
     delete supportNode[id];
     supportAlong[id] = { elementId, t };
     schedule();
+    return undefined;
   },
 
   /** Whether the canvas draws the loads, with or without a diagram on screen. */

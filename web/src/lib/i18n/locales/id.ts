@@ -11,7 +11,7 @@ const id: Translations = {
   'materials.alphaHelp': "Muai termal dalam 10⁻⁶/°C. Jika kosong, gunakan kelompok material yang diketahui (beton 10, baja 12, aluminium 23). Jika kelompok tidak diketahui, perhitungan menggunakan 12 dan melaporkan asumsi ini. Untuk material buatan pengguna tanpa mutu katalog, E tidak menentukan kelompok material.",
   'whatif.paint.axialUnavailable': "Tanda gaya aksial tidak tersedia",
   'whatif.resp.shearBound': "Batas atas gaya geser resultan (selubung komponen)",
-  'whatif.resp.momentBound': "Batas atas momen resultan (selubung komponen)",
+  'whatif.resp.momentBound': "Batas atas momen lentur resultan (selubung komponen)",
   'advCat.group.analysis': "Analisis struktur",
   'advCat.group.moving': "Garis pengaruh dan beban bergerak",
   'advCat.group.sections': "Batang, penampang dan tegangan",

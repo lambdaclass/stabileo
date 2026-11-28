@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   /**
    * Moving the geometry: each node by an offset along the axes the reader sees, which moves every
    * member that meets it. A node picked on the canvas opens here, and a model of more than a few
@@ -31,9 +32,10 @@
   $effect(() => {
     const s = selected;
     if (s.size === 0 || s.size > 4) return;
-    const next = new Set(expanded);
+    const current = untrack(() => expanded);
+    const next = new Set(current);
     for (const id of s) next.add(id);
-    if (next.size !== expanded.size) expanded = next;
+    if (next.size !== current.size) expanded = next;
   });
   function toggle(id: number) {
     const next = new Set(expanded);

@@ -8,7 +8,7 @@ export { shouldEmbedFlat2DModelIn3D } from './model-embedding';
 import { MemberLoadIntervalError, validateMemberLoadInterval } from './member-span-loads';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 import { knownIssueRefusal } from './known-issues';
-import { recordEnvelopeSources } from './envelope-sources';
+import { recordEnvelopeSources, transferEnvelopeSources } from './envelope-sources';
 import { isContainmentRefusal, refusedWithCode } from './containment-error';
 // Solver service — pure functions extracted from model.svelte.ts
 // Each function takes a ModelData parameter instead of accessing reactive store state.
@@ -2646,10 +2646,17 @@ function pruneComboBundle3D(
 ): typeof bundle {
   if (!modelHasMemberOffsets(model.elements.values()) && !modelHasShellOffsets(model.plates, model.quads) && !modelHasJoints3D(model.elements.values())) return bundle;
   const ids = new Set(model.nodes.keys());
-  for (const [k, r] of bundle.perCase) bundle.perCase.set(k, pruneHelperNodeResults(r, ids));
-  for (const [k, r] of bundle.perCombo) bundle.perCombo.set(k, preserveSettlementDependency(r, pruneHelperNodeResults(r, ids)));
+  const published = new Map<object, object>();
+  for (const results of [bundle.perCase, bundle.perCombo]) {
+    for (const [key, raw] of results) {
+      const result = preserveSettlementDependency(raw, pruneHelperNodeResults(raw, ids));
+      published.set(raw, result);
+      results.set(key, result);
+    }
+  }
   if (bundle.envelope?.maxAbsResults3D) {
     bundle.envelope.maxAbsResults3D = pruneHelperNodeResults(bundle.envelope.maxAbsResults3D, ids);
+    transferEnvelopeSources(bundle.envelope, bundle.envelope, published);
   }
   return bundle;
 }
@@ -2698,8 +2705,15 @@ function withDeclaredInactiveBundle<B extends { perCase: Map<number, AnalysisRes
   if (!b || typeof b === 'string') return b;
   // Variable members back to one member each, the envelope with them (`variable-members.ts`).
   const exp = variableExpansionFor(model);
-  const map = (m: Map<number, AnalysisResults3D>) => new Map([...m].map(([k, r]) => [k, preserveSettlementDependency(r, withDeclaredInactive(collapseVariableResults(r, exp), model))]));
-  return { ...b, perCase: map(b.perCase), perCombo: map(b.perCombo), ...(exp && b.envelope ? { envelope: collapseVariableEnvelope(b.envelope, exp) } : {}) };
+  const published = new Map<object, object>();
+  const map = (results: Map<number, AnalysisResults3D>) => new Map([...results].map(([id, raw]) => {
+    const result = preserveSettlementDependency(raw, withDeclaredInactive(collapseVariableResults(raw, exp), model));
+    published.set(raw, result);
+    return [id, result] as const;
+  }));
+  const perCase = map(b.perCase), perCombo = map(b.perCombo);
+  const envelope = b.envelope && transferEnvelopeSources(b.envelope, collapseVariableEnvelope(b.envelope, exp), published);
+  return { ...b, perCase, perCombo, ...(envelope ? { envelope } : {}) };
 }
 
 /**

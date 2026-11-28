@@ -71,7 +71,6 @@
 {#each containment.messages as message}
   <div role="alert" class="containment-banner">{message}</div>
 {/each}
-{#if !containment.refused || resultsStore.independentSelection}
 <!--
   Which load state the table describes.
   
@@ -125,6 +124,7 @@
     </select>
   </div>
 {/if}
+{#if !containment.refused || resultsStore.independentSelection}
 <div class="results-sub-tabs">
   <button class:active={resultsSubTab === 'displacements'} onclick={() => resultsSubTab = 'displacements'}>{t('resultsTable.displacements')}</button>
   <button class:active={resultsSubTab === 'reactions'} onclick={() => resultsSubTab = 'reactions'}>{t('resultsTable.reactions')}</button>

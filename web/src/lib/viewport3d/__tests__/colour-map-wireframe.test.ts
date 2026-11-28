@@ -189,7 +189,7 @@ it('paints both signs of the calculated envelope of two opposite axial tip loads
   expect(batched.getBaseColor(bar)).toBe(0x895a70);
 });
 
-it.skip('known wrong result: #2491 labels a visible frame whose axial record is absent', async () => {
+it('known wrong result: #2491 labels a visible frame whose axial record is absent', async () => {
   const { t } = await import('../../i18n');
   const { tie, strut } = twoBarModel();
   const eb = new ElementsBatched();

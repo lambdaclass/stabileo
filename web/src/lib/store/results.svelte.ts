@@ -1,3 +1,6 @@
+import { displayedLoads2D } from './displayed-loads-2d';
+import type { Load } from './model.svelte';
+import type { NamedEnvelope } from '../engine/result-scopes';
 import { uiStore } from './ui.svelte';
 import { timeHistoryView } from './time-history-view.svelte';
 // Results store
@@ -279,11 +282,11 @@ function createResultsStore() {
   let unstableCombinations3D = $state<number[]>([]);
   let envelope3D = $state.raw<FullEnvelope3D | null>(null);
   const anyRefused = (...maps: ReadonlyMap<number, unknown>[]) => maps.some(m => [...m.values()].some(r => knownIssueResultDisposition(r).refused));
-  function selectableCombo<T extends object>(cases: Map<number, T>, combos: Map<number, T>, id: number): T | null {
+  function selectableCombo<T extends object>(cases: Map<number, T>, combos: Map<number, T>, id: number, definitions = modelStore.combinations): T | null {
     const result = combos.get(id);
     if (!result || knownIssueResultDisposition(result).refused) return null;
     if (!anyRefused(cases)) return result;
-    const definition = modelStore.combinations.find(combo => combo.id === id);
+    const definition = definitions.find(combo => combo.id === id);
     const sources = definition?.factors.filter(f => f.factor !== 0);
     if (!sources?.length) return null;
     if (mayUseSettlementCase(result) && knownIssueResultDisposition(cases.get(SETTLEMENT_CASE_ID)).refused) return null;
@@ -296,16 +299,23 @@ function createResultsStore() {
     return check?.cases === cases && check.envelope === envelope ? check : undefined;
   }
 
+  const sourceIds = new WeakMap<object, ReadonlyMap<object, number[]>>();
   function envelopeCheck<T extends object>(envelope: object | null, cases: Map<number, T>, combos: Map<number, T>) {
     const sources = envelopeSources(envelope);
     if (!sources?.length) return;
     const used = new Set(sources);
-    const caseIds = [...cases].filter(([, value]) => used.has(value)).map(([id]) => id);
-    const comboIds = [...combos].filter(([, value]) => used.has(value)).map(([id]) => id);
+    const ids = (map: Map<number, T>) => new Set([
+      ...[...map].filter(([, value]) => used.has(value)).map(([id]) => id),
+      ...sources.flatMap(source => sourceIds.get(map)?.get(source) ?? []),
+    ]);
+    const caseIds = [...ids(cases)], comboIds = [...ids(combos)];
+    const definitions = modelStore.combinations.filter(c => comboIds.includes(c.id)).map(c => ({
+      ...c, factors: c.factors.map(f => ({ ...f })),
+    }));
     const valid = (publishedCases: Map<number, T>, publishedCombos: Map<number, T>) =>
       sources.every(source => !knownIssueResultDisposition(source).refused) &&
       caseIds.every(id => publishedCases.has(id) && !knownIssueResultDisposition(publishedCases.get(id)).refused) &&
-      comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id) !== null);
+      comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null);
     return { sources, valid };
   }
 
@@ -356,7 +366,7 @@ function createResultsStore() {
   const liveViewedEnvelope3D = () => viewedEnvelope3D && envelope3D && viewedEnvelope3D.over === envelope3D ? viewedEnvelope3D.env : null;
   /** A named envelope on screen in place of the active one, valid only over the solve it was
    *  built from (`over`): any republish or clear makes it lapse without being reset. */
-  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D; name: string; over: FullEnvelope3D; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
+  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D; name: string; key: string; over: FullEnvelope3D; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
 
   // Governing-case provenance (which combo governs each element per force component)
   let governing2D = $state<Map<number, GoverningPerElement>>(new Map());
@@ -494,15 +504,30 @@ function createResultsStore() {
   const staticUnder2D = (): void => { results = _held ? _held.results : staticResults2D(); };
   const staticUnder3D = (): void => { results3D = _held ? _held.results3D : staticResults3D(); };
 
+  function screenValidity(): () => boolean {
+    if (activeView !== 'envelope') return () => true;
+    const named = liveViewedEnvelope3D() && viewedEnvelope3D;
+    const cases = perCase3D, combos = perCombo3D;
+    const base = uiStore.is3DWorkspace ? baseCheck3D() : baseCheck2D();
+    if (named?.check) {
+      const check = named.check;
+      return () => check.valid(cases, combos);
+    }
+    if (!named && base) return base.valid;
+    const sources = uiStore.is3DWorkspace ? [...cases.values(), ...combos.values()] : [...perCase.values(), ...perCombo.values()];
+    return () => !knownIssueResultDisposition(sources).refused;
+  }
+
   const screen = createScreenHold({
     get results() { return api.results; },
     get results3D() { return api.results3D; },
     get diagram(): DiagramType { return api.diagramType; },
+    get reactionLoads2D(): Load[] { return api.results ? displayedLoads2D(api.results) : []; },
     get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
     get envelope2D() { return api.isEnvelopeActive ? api.fullEnvelope : movingLoadShowEnvelope ? api.movingLoadEnvelope?.fullEnvelope ?? null : null; },
     get envelope3D() { return api.fullEnvelope3D; },
     get showReactions() { return showReactions; },
-  }, (d) => STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d));
+  }, (d) => STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d), screenValidity);
 
   const api = {
     /** Wired in store/index.ts. Fired on every fresh-solve results publish
@@ -569,7 +594,9 @@ function createResultsStore() {
       const space = uiStore.is3DWorkspace;
       if (advancedOpen()) return false;
       const namedSelection = space && activeView === 'envelope' && liveViewedEnvelope3D() !== null;
-      if (!namedSelection && !(space ? combosRefused3D() : combosRefused2D())) return false;
+      const selectedBeyondBase = activeView === 'combo' || activeView === 'envelope' || activeCaseId !== null;
+      const baseRefused = selectedBeyondBase && knownIssueResultDisposition(space ? singleResults3D : singleResults).refused;
+      if (!baseRefused && !namedSelection && !(space ? combosRefused3D() : combosRefused2D())) return false;
       const result = space ? this.results3D : this.results;
       return !!result && result === (space ? staticResults3D() : staticResults2D());
     },
@@ -1311,8 +1338,13 @@ function createResultsStore() {
       return liveViewedEnvelope3D() ? viewedEnvelope3D!.name : null;
     },
     /** Show a named envelope (built over the current solve) in place of the active one, or go back (`null`). */
-    viewEnvelope3D(env: FullEnvelope3D | null, name = '') {
-      viewedEnvelope3D = env && envelope3D ? { env: freezeResult(env), name, over: envelope3D, check: envelopeCheck(env, perCase3D, perCombo3D) } : null;
+    get viewedEnvelopeKey(): string | null {
+      return liveViewedEnvelope3D() ? viewedEnvelope3D!.key : null;
+    },
+    viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Pick<NamedEnvelope, 'id' | 'comboIds' | 'caseIds'>) {
+      if (env && envelope3D) screen.derivedFrom(env.maxAbsResults3D, envelope3D.maxAbsResults3D);
+      const key = JSON.stringify([name, definition?.id, definition?.comboIds, definition?.caseIds ?? []]);
+      viewedEnvelope3D = env && envelope3D ? { env: freezeResult(env), name, key, over: envelope3D, check: envelopeCheck(env, perCase3D, perCombo3D) } : null;
       if (activeView === 'envelope') results3D = staticResults3D();
     },
 
@@ -1327,8 +1359,19 @@ function createResultsStore() {
       _onComboPublish?.(pc, pco, '3d');
       if (_normalise3D) {
         const n = _normalise3D;
-        pc = new Map([...pc].map(([k, r]) => [k, n(r)]));
-        pco = new Map([...pco].map(([k, r]) => [k, preserveSettlementDependency(r, n(r))]));
+        const normalize = (input: Map<number, AnalysisResults3D>) => {
+          const originalIds = new Map<object, number[]>();
+          const published = new Map<number, AnalysisResults3D>();
+          for (const [id, source] of input) {
+            const result = preserveSettlementDependency(source, n(source));
+            if (source !== result) originalIds.set(source, [...(originalIds.get(source) ?? []), id]);
+            published.set(id, result);
+          }
+          sourceIds.set(published, originalIds);
+          return published;
+        };
+        pc = normalize(pc);
+        pco = normalize(pco);
         if (_normaliseEnvelope3D && env) env = _normaliseEnvelope3D(env);
       }
       if (env && check) envelopeChecks.set(pco, { cases: pc, envelope: env, sources: check.sources, valid: () => check.valid(pc, pco) });
@@ -1476,6 +1519,7 @@ function createResultsStore() {
     get screen() { return screen.view; },
     /** Drop the held picture: the re-solve it waited for failed or will not come. */
     releaseScreen() { screen.release(); },
+    screenModelFor(result: object): ScreenModel | undefined { return screen.modelFor(result); },
     _setScreenModel(reader: () => ScreenModel) { screen.setModelReader(reader); },
   };
   return api;
