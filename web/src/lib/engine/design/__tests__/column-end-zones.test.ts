@@ -15,6 +15,16 @@ describe('column end zones', () => {
     expect(endZoneFor({ ...(ctx as object), material: {} } as never, 0.25)).toBeUndefined();
   });
 
+  it.skip.each([[2.998, 0.5], [3, 0.5], [3.002, 0.501]])('known wrong result: #2670 covers the full confinement length at clear height %s', (L, length) => {
+    const ctx = { material: { columnEndZones: true }, section: { b: 0.3, h: 0.3 }, L } as never;
+    expect(endZoneFor(ctx, 0.25)?.endLength).toBe(length);
+  });
+
+  it.skip.each([[0.2 - 1e-12, 0.075], [0.2, 0.1], [0.2 + 1e-12, 0.1]])('known wrong result: #2670 fits whole tie-grid intervals within half of %s', (spacing, expected) => {
+    const ctx = { material: { columnEndZones: true }, section: { b: 0.3, h: 0.3 }, L: 3 } as never;
+    expect(endZoneFor(ctx, spacing)?.endSpacing).toBe(expected);
+  });
+
   it('the shear at the ends is read with the denser ties', () => {
     const stations = {
       elementId: 1, length: 3, stationTs: [0, 0.5, 1],
