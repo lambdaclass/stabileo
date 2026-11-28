@@ -110,6 +110,46 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert closed["exercise"] == envelope
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 legacy parameter ranges persist through reveal", %{
+    assignment: a,
+    token: token
+  } do
+    legacy = %{"id" => "beam-1", "params" => %{"L" => [7, 11]}, "private" => "marking"}
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: legacy])
+    writing = (start(a.code, token) |> json_body(200))["data"]
+    assert writing["exercise"] == Map.take(legacy, ["id", "params"])
+    path = "/attempts/#{writing["id"]}/submit"
+
+    assert (exam_request(:post, path, %{"revision" => 0}, token)
+            |> json_body(200))["data"]["exercise"] == legacy
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 only answer objects may replace an autosave", %{
+    assignment: a,
+    token: token
+  } do
+    id = (start(a.code, token) |> json_body(200))["data"]["id"]
+    path = "/attempts/#{id}"
+    answers = %{"r" => "kept"}
+
+    exam_request(:put, path <> "/answers", %{"answers" => answers, "revision" => 0}, token)
+    |> json_body(200)
+
+    for {method, suffix} <- [{:put, "/answers"}, {:post, "/submit"}],
+        bad <- ["", " ", nil, [], 0, false] do
+      exam_request(method, path <> suffix, %{"answers" => bad, "revision" => 1}, token)
+      |> json_body(422)
+
+      saved = Repo.get!(AssignmentAttempt, id)
+      assert {saved.answers, saved.revision, saved.submitted_at} == {answers, 1, nil}
+    end
+
+    assert (exam_request(:post, path <> "/submit", %{"revision" => 1}, token)
+            |> json_body(200))["data"]["answers"] == answers
+  end
+
   test "409 assignment_not_open before opens_at and assignment_closed after closes_at", %{
     assignment: a,
     token: token

@@ -91,6 +91,48 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     assert handed.answers == saved.answers
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 deletion counts the start it waits for", %{
+    owner: owner,
+    student: student
+  } do
+    {:ok, {a, _}} =
+      Assignments.create(owner, %{
+        "title" => "Exam",
+        "exercise" => %{},
+        "duration_minutes" => 10,
+        "reveal" => "on_submit"
+      })
+
+    {:ok, task} =
+      Repo.transaction(fn ->
+        {:ok, _} = Exams.start(student, a.code)
+
+        {:ok, _} =
+          Exams.submit(
+            student,
+            Repo.one!(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id)).id,
+            %{"revision" => 0}
+          )
+
+        deleting = Task.async(fn -> Assignments.delete(owner, a.id) end)
+
+        assert Enum.any?(1..500, fn _ ->
+                 %{rows: [[waiting]]} =
+                   Repo.query!(
+                     "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))"
+                   )
+
+                 unless waiting, do: Process.sleep(10)
+                 waiting
+               end)
+
+        deleting
+      end)
+
+    assert {:ok, {_, %{attempts: 1, submitted: 1}}} = Task.await(task)
+  end
+
   test "creates racing at the limit stop at 100", %{owner: owner} do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 

@@ -99,6 +99,9 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
         "client_score" => 0.5
       })
 
+    denied = request(:get, "/#{data["id"]}/attempts", %{}, log_in(student)) |> json_body(404)
+    assert denied["error"] == "not_found"
+
     body = request(:get, "/#{data["id"]}/attempts", %{}, token) |> json_body(200)
     assert [row] = body["data"]
     assert Enum.sort(Map.keys(row)) == @attempt_keys
