@@ -55,12 +55,18 @@ export interface MemberSeismic {
   issues: string[];
 }
 
-export interface JointSeismic {
+interface JointMembers {
   nodeId: number; direction: 'X' | 'Y'; columns: number[]; beams: number[];
+}
+
+type AssessedJoint = JointMembers & {
+  missingColumns?: undefined;
   strongColumn: ReturnType<typeof strongColumn> & { roof: boolean };
   shear: ReturnType<typeof seismicJointShear> & { confinement: JointConfinementKind };
   ok: boolean;
 }
+
+export type JointSeismic = AssessedJoint | (JointMembers & { ok: false; missingColumns: number[] });
 
 export interface SeismicReport { members: MemberSeismic[]; joints: JointSeismic[] }
 
@@ -172,7 +178,8 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
   const fromBeamsAt = new Map<string, number>();
   for (const [node, beams] of beamsAt) {
     const cols = (colsAt.get(node) ?? []).filter((c) => byId.get(c)!.role === 'primary');
-    if (cols.length === 0 || cols.some(id => !colMn.has(id))) continue;
+    if (!cols.length) continue;
+    const missingColumns = cols.filter(id => !colMn.has(id));
     const p = i.nodes.get(node)!;
     for (const dir of ['X', 'Y'] as const) {
       const along = beams.filter((b) => {
@@ -181,6 +188,10 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
         return dir === 'X' ? Math.abs(o.x - p.x) > Math.abs(o.y - p.y) : Math.abs(o.y - p.y) >= Math.abs(o.x - p.x);
       });
       if (along.length === 0) continue;
+      if (missingColumns.length) {
+        joints.push({ nodeId: node, direction: dir, columns: cols, beams: along, ok: false, missingColumns });
+        continue;
+      }
       const endOf = (b: number) => (byId.get(b)!.nodeI === node ? 0 : 1);
       // One beam hogging (its negative, with slab) and the other sagging: the larger pairing.
       const neg = along.map((b) => beamOut.get(b)!.mnNeg[endOf(b)]), pos = along.map((b) => beamOut.get(b)!.mnPos[endOf(b)]);

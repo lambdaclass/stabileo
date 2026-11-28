@@ -13,11 +13,11 @@ type P = { id: number; x: number; y: number; z?: number };
 const layers = (g: readonly BarGroup[]) => g.filter((x) => x.count > 0).map((x, row) => ({ count: x.count, diameter: x.dia, row }));
 
 /** The section a column row brings to its joints, with the axial range its strength is read under. */
-export function columnJointSection(r: ColumnRow, fc: number, fy: number, cover: number): { section: { outline: { kind: 'rect'; b: number; h: number }; bars: ReturnType<typeof columnBars> }; axial: { min: number; max: number } } {
+export function columnJointSection(r: ColumnRow, fc: number, fy: number, cover: number): { section: { outline: { kind: 'rect'; b: number; h: number }; bars: ReturnType<typeof columnBars> }; axial?: { min: number; max: number } } {
   const a = r.adopted, pus = r.demand.cases.map((k) => k.pu);
   return {
     section: { outline: { kind: 'rect', b: r.b, h: r.h }, bars: columnBars(r.demand, a, { mat: { fc, fy }, cover, tieDia: a.tieDia, diameters: [], aggregate: r.aggregate }) },
-    axial: { min: pus.length ? Math.min(...pus) : 0, max: pus.length ? Math.max(...pus) : 0 },
+    ...(pus.length ? { axial: { min: Math.min(...pus), max: Math.max(...pus) } } : {}),
   };
 }
 
@@ -61,16 +61,20 @@ export function frameJoints(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
 /** Strong column–weak beam (18.7.3.2) and joint shear (18.8.4) at the top joint of each column storey, through the frame checks the design runs. */
 export function jointChecks(columns: ColumnRow[], beams: BeamRow[], nodes: ReadonlyMap<number, P>, fmt: Fmt, c: JointContext): ColumnRow[] {
   const { joints, columnId } = frameJoints(columns, beams, nodes, c);
+  const columnNames = new Map([...columnId].map(([r, id]) => [id, r.name]));
   return columns.map((r) => {
     const top = r.demand.nodes?.top, id = columnId.get(r);
     const mine = joints.filter((j) => j.nodeId === top && id !== undefined && j.columns.includes(id));
     if (!mine.length) return r;
-    const below = mine.filter((j) => !j.strongColumn.roof);
+    const assessed = mine.filter(j => !j.missingColumns);
+    const missing = mine.flatMap(j => j.missingColumns ?? []);
+    const below = assessed.filter((j) => !j.strongColumn.roof);
     const scwb = below.length ? below.reduce((w, j) => (j.strongColumn.utilization > w.strongColumn.utilization ? j : w)) : null;
-    const shear = mine.reduce((w, j) => (j.shear.utilization > w.shear.utilization ? j : w));
+    const shear = assessed.length ? assessed.reduce((w, j) => (j.shear.utilization > w.shear.utilization ? j : w)) : undefined;
     const extra: CheckLine[] = [
+      ...(missing.length ? [check('seisDes.issue.jointUnassessed', false, { demand: [...new Set(missing)].map(id => columnNames.get(id)).join(', ') })] : []),
       ...(scwb ? [check('rcSheets.v.seisScwb', scwb.strongColumn.ok, { clause: '§18.7.3.2', demand: `${fmt(c.settings.strongColumn)}·ΣMnb = ${fmt(scwb.strongColumn.required)} kN·m`, capacity: `ΣMnc = ${fmt(scwb.strongColumn.sumColumns)} kN·m`, ratio: scwb.strongColumn.utilization })] : []),
-      check('rcSheets.v.seisJoint', shear.shear.utilization <= 1 + 1e-6, { clause: '§18.8.4', demand: `Vj = ${fmt(shear.shear.vj)} kN`, capacity: `${fmt(shear.shear.phiVn)} kN`, ratio: ratioOf(shear.shear.vj, shear.shear.phiVn) }),
+      ...(shear ? [check('rcSheets.v.seisJoint', shear.shear.utilization <= 1 + 1e-6, { clause: '§18.8.4', demand: `Vj = ${fmt(shear.shear.vj)} kN`, capacity: `${fmt(shear.shear.phiVn)} kN`, ratio: ratioOf(shear.shear.vj, shear.shear.phiVn) })] : []),
     ];
     const fail = extra.some((x) => !x.ok);
     return { ...r, verifications: [...r.verifications, ...extra], status: fail ? 'fail' : r.status, checks: { ...r.checks, ok: r.checks.ok && !fail } };

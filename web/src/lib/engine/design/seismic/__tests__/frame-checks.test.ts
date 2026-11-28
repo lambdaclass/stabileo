@@ -50,6 +50,7 @@ describe('a seismic portal by hand', () => {
 
   it('checks each column-top joint with the beam yielding at λo·fy', () => {
     const j = r.joints.find((x) => x.nodeId === 2 && x.direction === 'X')!;
+    if (j.missingColumns) throw new Error('Expected an assessed joint');
     expect(j.shear.T).toBeCloseTo(494.6, 0);
     const mpr = Math.max(b.beam!.mprNeg[0], b.beam!.mprPos[0]);
     expect(j.shear.vj).toBeCloseTo(494.6 - mpr / 3, 0);
@@ -145,7 +146,7 @@ it.each(['primary', 'secondary'] as const)('known wrong result: #2216 a %s colum
   expect(checked.confinement).toBeUndefined();
 });
 
-describe.skip('known wrong result: #2670 connected primary columns have an explicit joint disposition', () => {
+describe('known wrong result: #2670 connected primary columns have an explicit joint disposition', () => {
   it.each([undefined, { min: NaN, max: 3 }, { min: 4, max: 3 }])('identifies the column with missing axial evidence %j', axial => {
     const missing = { ...column(7, 2, 5), axial };
     const report = seismicFrameChecks({

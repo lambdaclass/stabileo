@@ -101,7 +101,7 @@ describe('§10.7.4.1: a column face offset 75 mm or more takes separate dowels',
   });
 });
 
-it.skip('known wrong result: #2670 empty sheet station evidence cannot become a zero-force joint', () => {
+it('known wrong result: #2670 empty sheet station evidence cannot become a zero-force joint', () => {
   const r = columnRow(upper, ctx, undefined, f);
   const axial = (cases: ColumnCase[]) =>
     columnJointSection({ ...r, demand: { ...r.demand, cases } }, ctx.mat.fc, ctx.mat.fy, ctx.cover).axial;

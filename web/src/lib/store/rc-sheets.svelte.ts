@@ -879,7 +879,7 @@ function jointAwareRedesign(r: ColumnRow, columns: readonly ColumnRow[], beams: 
   const framing = beams.filter((b) => b.demand.line?.startNode === top || b.demand.line?.endNode === top);
   redesigners.set(r.key, ((x: never, o?: RedesignWith) => {
     const row = own(x, o) as ColumnRow;
-    const joint = check(near.map((c) => (c.key === r.key ? row : c)), framing).find((c) => c.key === r.key)?.verifications.find((v) => v.label === 'rcSheets.v.seisJoint');
+    const joint = check(near.map((c) => (c.key === r.key ? row : c)), framing).find((c) => c.key === r.key)?.verifications.find((v) => v.label === 'seisDes.issue.jointUnassessed' || v.label === 'rcSheets.v.seisJoint');
     return joint ? { ...row, verifications: [...row.verifications, joint], ...(joint.ok ? {} : { status: 'fail' as const, checks: { ...row.checks, ok: false } }) } : row;
   }) as Redesign);
 }
@@ -897,12 +897,14 @@ function strongColumns(columns: ColumnRow[], beams: BeamRow[], c: JointContext, 
     const byId = new Map([...columnId].map(([r, id]) => [id, r]));
     let grown = false;
     for (const j of joints) {
+      if (j.missingColumns) continue;
       const sc = j.strongColumn;
       if (sc.ok || sc.roof || sc.sumColumns <= 1e-9) continue;
       for (const id of j.columns) {
         const r = byId.get(id);
         if (!r || r.isAdopted) continue;
         const own = columnJointSection(r, c.fc(r), c.fy, c.cover);
+        if (!own.axial) continue;
         const want = columnLeastMn(own.section, c.fc(r), c.fy, own.axial) * (sc.required / sc.sumColumns) * 1.01;
         if (want > (minMn.get(r.key) ?? 0) + 1e-3) { minMn.set(r.key, want); grown = true; }
       }

@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "seisDes.issue.jointUnassessed": "Nœud non vérifié. Contrôlez la section et les efforts normaux des poteaux indiqués.",
   "seisDes.issue.reinforcementUnassessed": "Le contrôle de l’élément primaire exige sa section et ses armatures. Vérifiez les dispositions parasismiques.",
   "seisDes.issue.confinementUnassessed": "Confinement non vérifié. Vérifiez les efforts axiaux enregistrés et la disposition des cadres avant de détailler le poteau.",
   "detailing.cutoff.unverified": "Poutre {element}, x = {x} m. La résistance locale au cisaillement et les armatures ne justifient pas un arrêt de barre ici.",

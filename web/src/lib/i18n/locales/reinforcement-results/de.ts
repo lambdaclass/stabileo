@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "seisDes.issue.jointUnassessed": "Knoten nicht nachgewiesen. Prüfen Sie Querschnitt und Normalkräfte der aufgeführten Stützen.",
   "seisDes.issue.reinforcementUnassessed": "Das primäre Bauteil kann ohne Querschnitt und Bewehrung nicht geprüft werden. Prüfen Sie die Erdbebendetails.",
   "seisDes.issue.confinementUnassessed": "Umschnürung ungeprüft. Prüfen Sie die erfassten Normalkräfte und die Bügelanordnung vor der Bewehrungsplanung der Stütze.",
   "detailing.cutoff.unverified": "Träger {element}, x = {x} m. Der örtliche Querkraftwiderstand und die Bewehrung weisen das Stabende hier nicht nach.",

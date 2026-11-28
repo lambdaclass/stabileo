@@ -196,6 +196,11 @@ export function seismicMemberCheckRows(m: MemberSeismic): CheckRow[] {
 
 /** A joint of a seismic frame: strong column and joint shear, as substitutes. */
 export function seismicJointCheckRows(j: JointSeismic): CheckRow[] {
+  if (j.missingColumns) return [row({
+    key: 'seisDes.issue.jointUnassessed', title: 'Joint checks unavailable for the listed columns',
+    clause: '§18.7.3.2, §18.8.4', formula: '', inputs: j.missingColumns.map(id => ({ symbol: 'ID', value: '#' + id })),
+    ratio: null, status: 'unsupported', location: 'N' + j.nodeId + ' ' + j.direction,
+  })];
   const sc = j.strongColumn, sh = j.shear;
   return [
     substitute({
