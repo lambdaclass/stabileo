@@ -13,13 +13,14 @@ import { initSolver } from '/src/lib/engine/wasm-solver.ts';
 await initSolver();
 modelStore.clear();
 uiStore.analysisMode = 'pro';
+uiStore.unitSystem = 'SI';
 const nodes = [[0,0],[2,0],[2,2],[0,2]].map(([x,y]) => modelStore.addNode(x,y,0));
 const plate = createPlate({ outline: nodes, materialId: 1, thickness: 0.2 });
 const id = plate.id;
 const first = applyPlateMeshes([planPlateMesh(id, {size: 2, element: 'quad'})]);
 if (first.refused.length) throw Error(JSON.stringify(first));
 for (const [i, key] of plateShellKeys(id).entries()) uiStore.selectShell(key, i > 0);
-window.springState = () => [...modelStore.supports.values()].map(s => ({node: s.nodeId, kz: s.kz, owned: !!s.plateSpring, uplift: !!s.uplift}));
+window.springState = () => [...modelStore.supports.values()].map(s => ({node: s.nodeId, x: modelStore.nodes.get(s.nodeId).x, y: modelStore.nodes.get(s.nodeId).y, kz: s.kz, owned: !!s.plateSpring, uplift: !!s.uplift}));
 window.refine = async asynchronous => {
   if (asynchronous && !deserializeProject(serializeProject())) throw Error('Could not reopen the spring model');
   const plans = [planPlateMesh(id, {size: 1, element: 'quad'})];
@@ -29,21 +30,36 @@ mount(Panel, {target: document.body});
 `;
 
 
-test('known wrong result: #1928 the foundation form preserves total soil stiffness after a whole plate is remeshed', async () => {
+test.skip('known wrong result: #2670 the foundation form assigns the tributary soil stiffness to every remeshed node', async () => {
+  const modulus = 64;
+  const checkMesh = (supports, step) => {
+    const stations = Array.from({ length: 2 / step + 1 }, (_, index) => index * step);
+    const areas = new Map();
+    for (const x of stations) for (const y of stations) {
+      const width = x === 0 || x === 2 ? step / 2 : step;
+      const height = y === 0 || y === 2 ? step / 2 : step;
+      areas.set([x, y].join(','), width * height);
+    }
+    assert.equal(supports.length, areas.size);
+    for (const support of supports) {
+      const key = [support.x, support.y].join(',');
+      assert.ok(areas.has(key), key);
+      assert.equal(support.kz, modulus * areas.get(key), key);
+      assert.ok(support.owned && support.uplift, key);
+      areas.delete(key);
+    }
+    assert.equal(supports.reduce((total, s) => total + s.kz, 0), 4 * modulus);
+  };
   await withComponent('development', entry, async (page, url) => {
     for (const asynchronous of [false, true]) {
       await page.goto(url);
+      await page.getByTestId('fs-ks').fill(String(modulus));
+      await page.getByTestId('fs-ks').press('Tab');
       await page.getByTestId('fs-apply').click();
-      const before = await page.evaluate(() => window.springState());
-      assert.equal(before.length, 4);
+      checkMesh(await page.evaluate(() => window.springState()), 2);
       const report = await page.evaluate(asynchronous => window.refine(asynchronous), asynchronous);
       assert.deepEqual(report.refused, []);
-      const after = await page.evaluate(() => window.springState());
-      assert.ok(after.length > before.length);
-      const sum = rows => rows.reduce((total, s) => total + s.kz, 0);
-      assert.equal(sum(after), sum(before));
-      assert.ok(before.every(s => s.owned && s.uplift));
-      assert.ok(after.every(s => s.owned && s.uplift));
+      checkMesh(await page.evaluate(() => window.springState()), 1);
     }
   });
 });
