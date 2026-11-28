@@ -43,6 +43,22 @@ function input(family: 'eurocode' | 'uk', over: Partial<LoadPlanInput> = {}): Lo
   };
 }
 
+it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 emits favorable-action omissions in the %s service plan', family => {
+  const adapter = family === 'uk' ? 'en1991-1-3-uk' : 'en1991-1-3';
+  for (const combinationSet of ['both', 'service'] as const) {
+    const plan = buildLoadPlan(input(family, {
+      combinationSet,
+      snow: { enabled: true, pg: 0, source: '', terrain: 'B', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false },
+      codeInputs: { [adapter]: { sk: 1, zone: 3, altitude: 1001 } },
+    }));
+    expect(plan.blockedKeys).toEqual([]);
+    expect(plan.cases.some(c => c.type === 'S')).toBe(true);
+    const service = plan.combinations.filter(c => c.purpose === 'service');
+    expect(service.map(c => c.label)).toContain('1.0 D');
+    expect(service.map(c => c.label)).toContain('1.0 D + 0.3 L');
+  }
+});
+
 describe('Eurocode stack end to end', () => {
   const p = buildLoadPlan(input('eurocode', {
     combinationSet: 'both',

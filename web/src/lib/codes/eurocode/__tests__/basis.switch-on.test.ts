@@ -50,6 +50,21 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
     expect(seismic.map((c) => c.label).sort()).toEqual(['1.0 D + 1.0 E', '1.0 D + 1.0 E + 0.3 L']);
   });
 
+  it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 omits favorable quasi-permanent actions in %s', family => {
+    const input = ci({ W: false });
+    const context = { categories: new Set(['B'] as const), snowAltitudeM: 1001 };
+    const service = serviceCombinations(family, { ...input, notActing: true }, context);
+    expect(find(service, { D: 1 })).toBeDefined();
+    expect(find(service, { D: 1, L: 0.3 })).toBeDefined();
+    if (family === 'eurocode') {
+      expect(find(service, { D: 1, S: 0.2 })).toBeDefined();
+      expect(find(service, { D: 1, S: 0.2, L: 0.3 })).toBeDefined();
+    }
+    const allActing = serviceCombinations(family, { ...input, notActing: false }, context);
+    expect(find(allActing, { D: 1 })).toBeUndefined();
+    expect(find(allActing, family === 'uk' ? { D: 1, L: 0.3 } : { D: 1, L: 0.3, S: 0.2 })).toBeDefined();
+  });
+
   it('service: characteristic 6.14b, frequent 6.15b, quasi-permanent 6.16b', () => {
     const s = serviceCombinations('eurocode', ci(), { categories: new Set(['B']) });
     expect(find(s, { D: 1, L: 1, S: 0.5, W: 0.6 })).toBeDefined();
