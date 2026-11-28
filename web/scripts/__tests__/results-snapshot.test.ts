@@ -3,7 +3,7 @@
  * the committed format, and when a pull request must register a result change.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import spanAxial from '../../src/lib/provenance/result-changes/pdelta-span-axial.json';
 import { compareValues, mergeValues, flatten, storeNumber, serialiseSnapshot, parseSnapshot, RTOL, ATOL } from '../results-snapshot/compare.mjs';
 // @ts-expect-error plain JavaScript shared with the CI gate (no declaration file)
@@ -532,4 +532,38 @@ it('known wrong result: #2670 both engines and applicability open the case belon
     return Object.fromEntries(requests.map(r => [r.key, []]));
   });
   expect(featureRequests).toEqual(expected.map(row => row.slice(0, 2)));
+});
+
+describe.skip('known wrong result: #2670 a changed comparator cannot erase base snapshot assertions', () => {
+  const file = 'web/results-snapshots/joint.json';
+  const path = 'base.reactions[7].fz';
+  const at = (_rev: string, key: string) => {
+    if (key === 'web/src/lib/results-snapshot/corpus.ts') return "{ name: 'joint', source: ex('joint'), workspace: '3d' }";
+    if (key === file) return JSON.stringify({ values: { [path]: 12 } });
+    if (key.endsWith('fixtures/joint.json')) return '{}';
+    if (key === EQUIVALENCE_TEST) return 'proof';
+    return null;
+  };
+  const weakened = { parseSnapshot, compareValues: () => compareValues({}, {}) };
+  const original = { parseSnapshot, compareValues };
+  const entry = { id: 'forces', when: { all: ['analysis:linear'] }, area: 'solver', quantities: ['reactions.fz'] };
+  const run = (on: 'head' | 'base', output: Record<string, number> | null, entries: object[] = []) => proveEquivalence(
+    [{ file, example: 'joint' }], 'old', at, {
+      baseTree: async () => ({ dir: 'base-tree', dispose() {} }),
+      comparators: async () => [weakened, original],
+      excuse: { entries, features: { [file]: { base: ['analysis:linear'], head: ['analysis:linear'] } } },
+      solve: async (tree: string | null, list: string) => {
+        const [item] = JSON.parse(readFileSync(list, 'utf8'));
+        const fresh = (tree === null ? 'head' : 'base') === on ? output : { [path]: 12 };
+        if (fresh && item.output) writeFileSync(item.output, JSON.stringify(fresh));
+        return 0;
+      },
+    });
+  it.each(['head', 'base'] as const)('still checks historical fields on the %s engine', async engine => {
+    expect.soft(await run(engine, { [path]: 11 })).toBe(1);
+    expect.soft(await run(engine, {}, [entry])).toBe(1);
+    expect.soft(await run(engine, null)).toBe(1);
+    expect.soft(await run(engine, { [path]: 11 }, [entry])).toBe(0);
+    expect.soft(await run(engine, { [path]: 12 })).toBe(0);
+  });
 });
