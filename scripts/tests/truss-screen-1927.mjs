@@ -53,3 +53,19 @@ for (const result of [engine.solve_2d(separated), ...mixed.combinationResults.sl
   assert.ok(findings(result).some(d => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED'));
   assert.equal(bound(result), undefined);
 }
+for (const fraction of [0.74, 0.76]) {
+  for (const flexible of [false, true]) {
+    const models = JSON.parse(readFileSync(prefix + '-shear-' + fraction + '-' + flexible + '.json', 'utf8'));
+    const expected = flexible && fraction > 0.75 ? 'LIN-SECOND-ORDER' : 'LIN-SECOND-ORDER-NEAR';
+    for (const [i, solver] of models.entries()) {
+      const dim = i + 2;
+      const direct = engine[`solve_${dim}d`](solver);
+      const multi = engine[`solve_multi_case_${dim}d`]({
+        solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
+      });
+      for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
+        assert.ok(findings(result).some(d => d.phase === expected), dim + 'D ' + expected);
+      }
+    }
+  }
+}

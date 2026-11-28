@@ -784,3 +784,45 @@ fn review_1927_a_physical_bound_covers_every_contributing_load_and_component() {
         assert_eq!(bound(&result), None);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn review_1927_pin_roller_shear_compliance_crosses_the_warning_boundary() {
+    let inertia = 1e-4;
+    let euler = PI.powi(2) * E * 1000.0 * inertia / 6.0_f64.powi(2);
+    let shear_area = 3.0 * euler * 2.0 * (1.0 + 0.3) / (E * 1000.0);
+    for fraction in [0.74, 0.76] {
+        let load = fraction * SECOND_ORDER_RATIO * euler;
+        for flexible in [false, true] {
+            let mut plane = braced_2d(load, "rollerX");
+            let mut space = braced_3d(load);
+            plane.loads = serde_json::from_value(json!([{"type":"nodal","data":{"nodeId":3,"fx":-load,"fz":0,"my":0}}])).unwrap();
+            space.loads = serde_json::from_value(json!([{"type":"nodal","data":{"nodeId":3,"fx":-load,"fy":0,"fz":0,"mx":0,"my":0,"mz":0}}])).unwrap();
+            space.supports = serde_json::from_value(json!({"1":{"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":false,"rrz":false},"2":{"nodeId":3,"rx":false,"ry":true,"rz":true,"rrx":false,"rry":false,"rrz":false}})).unwrap();
+            for s in plane.sections.values_mut() {
+                s.iz = inertia;
+                s.as_y = flexible.then_some(shear_area);
+            }
+            for s in space.sections.values_mut() {
+                s.iy = inertia;
+                s.iz = inertia;
+                s.as_z = flexible.then_some(shear_area);
+            }
+            if let Ok(path) = std::env::var("TRUSS_SCREEN_1927_CASES") {
+                std::fs::write(format!("{path}-shear-{fraction}-{flexible}.json"), json!([plane, space]).to_string()).unwrap();
+            }
+            let r = solve_2d(&plane).unwrap();
+            let s = solve_3d(&space).unwrap();
+            let expected = if flexible && fraction > 0.75 { warned(vec![1, 2]) } else { near(vec![1, 2]) };
+            let factor = [CombinationFactor { case_id: 1, factor: 1.0 }];
+            let c = combine_results_refs(&factor, &[(1, &r)]).unwrap();
+            let sc = combine_results_3d_refs(&factor, &[(1, &s)]).unwrap().unwrap();
+            for result in [&r.structured_diagnostics, &s.structured_diagnostics] {
+                assert_eq!(second_order(result), expected, "flexible={flexible} fraction={fraction}");
+            }
+            for result in [&c.structured_diagnostics, &sc.structured_diagnostics] {
+                assert!(second_order(result).iter().any(|(phase, _)| phase == &expected[0].0));
+            }
+        }
+    }
+}
