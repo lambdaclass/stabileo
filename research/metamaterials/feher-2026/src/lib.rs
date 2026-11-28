@@ -350,6 +350,45 @@ mod narrow_hysteresis {
     }
 
     #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn small_hysteresis_is_visible_from_both_load_paths() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let solve = |s: &State, load: f64| Ok(state(&strip,
+            if load >= 0.8 { -3. } else if load <= 0.2 { 3. } else { s.height() }));
+        assert!(retraced_step(&state(&strip, 3.), 0., 1., solve).is_err());
+        let cycle = trace_cycle(&strip, LENGTH / 2., 1., 1., HEIGHT_INCREMENT, state(&strip, 3.), solve).unwrap();
+        let events = cycle["snaps"].as_array().unwrap();
+        assert_eq!(events.len(), 2);
+        for (event, threshold) in events.iter().zip([0.8, 0.2]) {
+            let lo = event["bracket"][0].as_f64().unwrap();
+            let hi = event["bracket"][1].as_f64().unwrap();
+            assert!((lo.min(hi)..=lo.max(hi)).contains(&threshold));
+            assert!((hi - lo).abs() < 0.01);
+            assert_eq!(event["load"], (lo + hi) / 2.);
+            assert_eq!(event["uncertainty"], (hi - lo).abs() / 2.);
+        }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn coarse_basin_change_or_failed_predictor_can_recover_continuously() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        for fails in [true, false] {
+            let cycle = trace_cycle(&strip, LENGTH / 2., 1., 1., HEIGHT_INCREMENT, state(&strip, 0.), |s, q| {
+                if s.height() > 10. { return Ok(state(&strip, 20. + q)); }
+                if (s.height() - q).abs() > 0.6 {
+                    if fails { return Err("coarse predictor failed".into()); }
+                    return Ok(state(&strip, 20. + q));
+                }
+                Ok(state(&strip, q))
+            }).unwrap();
+            assert_eq!(cycle["snaps"], json!([]));
+            assert!(cycle["lost_at"].is_null());
+            assert_eq!(cycle["points"], json!([[0., 0.], [1., 1.], [0., 0.]]));
+        }
+    }
+
+    #[test]
     fn closely_spaced_switches_cannot_masquerade_as_a_reversible_steep_segment() {
         let strip = Strip { a: 0.5, b: 0.5 };
         let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP, HEIGHT_INCREMENT,

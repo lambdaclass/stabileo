@@ -146,6 +146,13 @@ fn empty_digitized_branch_has_no_limit_in_either_direction() {
 }
 
 #[test]
+#[ignore = "known wrong result: #2505"]
+fn an_incomplete_smooth_cycle_cannot_be_compared_as_having_no_switch() {
+    let cycle = json!({"points": [[0., 1.]], "snaps": [], "lost_at": 0.05});
+    assert!(std::panic::catch_unwind(|| observed_switch(&cycle, false)).is_err());
+}
+
+#[test]
 fn a_measured_directional_switch_has_one_verdict() {
     let cycle = json!({"points": [[0., 20.], [1., -10.]], "snaps": [{"load":1., "from":20., "to":-10., "loading":true}]});
     assert_eq!(observed_switch(&cycle, false), Some(1.));
