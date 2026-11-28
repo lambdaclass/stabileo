@@ -64,3 +64,12 @@ it('known wrong result: #1927 — choosing the original magnitude reproduces bot
   const { model } = parametrize({ model: drawn, bindings: [binding], supportChoices: [] });
   expect(resolveModel(model, { values: { q: 3 }, supports: {} }).distributedLoads).toEqual(drawn.distributedLoads);
 });
+
+it.skip('known wrong result: #1927 — changing a span preserves the drawn eccentricity', () => {
+  const drawn: ModelSpec = { ...overhang, nodes: [[0, 0], [4, 1], [4.0000005, 2]] };
+  const binding = suggestBinding(drawn, { kind: 'segX', index: 0 }, []);
+  const { model } = parametrize({ model: drawn, bindings: [binding], supportChoices: [] });
+  for (const L of [4, 5]) {
+    expect(resolveModel(model, { values: { L }, supports: {} }).nodes).toEqual([[0, 0], [L, 1], [L + (4.0000005 - 4), 2]]);
+  }
+});

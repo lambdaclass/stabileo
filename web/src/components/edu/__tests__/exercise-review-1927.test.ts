@@ -101,3 +101,25 @@ it('known wrong result: #1927 — numerical zero has a unit and cannot mask a no
   expect(markNumber(String(forceZero), 0, true, 'MPa')).toBe('incorrect');
   expect(markNumber(String(stressZero), 0, true, 'custom')).toBe('incorrect');
 });
+
+it.skip('known wrong result: #1927 — magnitude inputs must be nonnegative in both question groups', () => {
+  const ex = exercise();
+  const quantity = { kind: 'maxAbs', force: 'moment' } as const;
+  ex.diagramQuestions = [{ question: 'Magnitude', unit: 'kN·m', answer: quantity }];
+  ex.characteristics = [{ label: 'Magnitude', unit: 'kN·m', answer: quantity }];
+  const reference = gradeAttempt(ex, 5, {})!;
+  expect(reference.answers).toHaveLength(2);
+  for (const sign of [-1, 1]) {
+    const rows = reference.answers.map(a => ({ ...a, answer: String(sign * Number(a.expected)) }));
+    expect(gradeAttempt(ex, 5, examSubmission(ex, 5, rows))?.correct).toBe(sign > 0 ? 2 : 0);
+  }
+});
+
+it.skip('known wrong result: #1927 — a timed hand-in retains its exercise revision', () => {
+  const ex = exercise();
+  const revision = exerciseRevision(variantOf(ex, 1));
+  const saved = { ...examSubmission(ex, 7, []), exerciseRevision: revision };
+  expect(gradeAttempt(ex, 1, saved)?.submission.exerciseRevision).toBe(revision);
+  ex.model = { ...beam, distributedLoads: [{ element: 0, qI: -2, qJ: -2 }] };
+  expect(gradeAttempt(ex, 1, saved)).toBeNull();
+});
