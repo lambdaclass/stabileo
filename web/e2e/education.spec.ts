@@ -457,6 +457,7 @@ test('@smoke known wrong result: #1927 — practice checks the entered sign for 
     for (const sign of [-1, 1]) {
       await input.fill(String(sign * magnitude));
       await section.locator('.verify-btn').last().click();
+      await page.getByTestId('edu-step-' + step).click();
       await expect(input).toHaveClass(sign < 0 ? /verif-incorrect/ : /verif-correct/);
     }
   }
