@@ -169,6 +169,14 @@ export interface FeatureContext {
   analysesRecorded?: readonly string[];
 }
 
+export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureContext): void {
+  const recorded = ctx.analysesRecorded ?? LEGACY_RECORDED_ANALYSES;
+  const run = ctx.analysesRun;
+  const possible = run == null || ['linear', 'pdelta', 'buckling'].some(kind => run.includes(kind) || !recorded.includes(kind));
+  if (features.has('members') && possible) features.add('linearScreenResult');
+  else features.delete('linearScreenResult');
+}
+
 interface Offset3 { x?: number; y?: number; z?: number }
 
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
@@ -986,7 +994,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   // Analyses: what the stamp recorded, plus what the model itself implies; nothing recorded: all.
   const run = ctx.analysesRun;
-  if (run == null || run.some(k => k === 'linear' || k === 'pdelta' || k === 'buckling')) f.add('linearScreenResult');
+  applyMemberScreenEvidence(f, ctx);
   if (run?.includes('harmonic')) f.add('recordedHarmonic');
   if (run == null) {
     for (const k of ANALYSIS_KINDS) f.add(`analysis:${k}`);

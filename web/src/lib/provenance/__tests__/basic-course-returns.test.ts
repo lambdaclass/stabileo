@@ -60,7 +60,7 @@ it('known wrong result: #1551 — modal-only projects omit the linear second-ord
   for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis])).toContain(id);
 });
 
-it.skip('known wrong result: #1551 — a pending member-screen notice survives older saved feature lists and partial stamps', () => {
+it('known wrong result: #1551 — a pending member-screen notice survives older saved feature lists and partial stamps', () => {
   const id = 'linear-second-order-critical-factor-2d';
   const recorded = ['linear', 'pdelta', 'buckling', 'modal'];
   const changes = (analyses: string[], tracked: string[], features: string[]) => assessProject(
