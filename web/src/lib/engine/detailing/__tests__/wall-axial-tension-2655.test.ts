@@ -1,3 +1,5 @@
+import { buildDocumentModel } from '../document-model';
+import { renderReportHtml } from '../document-render';
 import { describe, expect, it } from 'vitest';
 import { runFloorDesign, type FloorNode, type FloorShell } from '../run-floor-design';
 import { checkWallAxialFlexure, designWall } from '../wall-design';
@@ -146,5 +148,38 @@ describe('known wrong result: #2655 supplied boundary bars between two curtains'
       const provided = { ...wall.reinforcement, boundary: { count, diameter: 16 } };
       expect(() => designWall({ ...wall.input, pu: -400, provided })).toThrow('wall.boundaryBarCount');
     }
+  });
+});
+
+describe('wall interaction in the calculation report', () => {
+  it.skip.each([-400, 400])('known wrong result: #2670 reports checked moments at signed axial load %s', pu => {
+    const run = floor(pu, true, true);
+    const doc = buildDocumentModel({
+      seriesId: 'wall', revision: { number: 1, at: '2026-11-28', author: 'test', detailingRevision: 1, demandRevision: 5 },
+      assemblies: run.assemblies, laps: [], certificates: [], regulations: [{ id: 'cirsoc-201', edition: '2025' }],
+    });
+    const record = doc.assemblies.flatMap(a => a.families).find(r => r.family === 'wall')!;
+    if (record.family !== 'wall') throw new Error('wall record required');
+    const check = record.axialFlexure;
+    const render = () => renderReportHtml(doc, { projectName: 'wall', locale: 'en' }, key => key);
+    const expected = `50.0 / ${check.phiMn.toFixed(1)} kN·m (${check.utilization.toFixed(2)})`;
+    expect(render()).toContain(`<th>Pu</th><td>${pu.toFixed(1)} kN</td>`);
+    expect(render()).toContain(expected);
+    expect(check).toMatchObject({ mu: 50 });
+    Reflect.deleteProperty(check, 'mu');
+    expect(render()).toContain(expected);
+    record.demands[0]!.muInPlane = 100;
+    expect(render()).toContain(`— / ${check.phiMn.toFixed(1)} kN·m`);
+  });
+
+  it.skip('known wrong result: #2670 reports pure tensile axial resistance in force units', () => {
+    const run = floor(-400, true);
+    const doc = buildDocumentModel({
+      seriesId: 'wall', revision: { number: 1, at: '2026-11-28', author: 'test', detailingRevision: 1, demandRevision: 5 },
+      assemblies: run.assemblies, laps: [], certificates: [], regulations: [{ id: 'cirsoc-201', edition: '2025' }],
+    });
+    const html = renderReportHtml(doc, { projectName: 'wall', locale: 'es' }, key => key);
+    expect(html).toContain('<th>Pu</th><td>-400.0 kN</td>');
+    expect(html).toContain('<th>|Pu| / φPn</th><td>400.0 / ');
   });
 });
