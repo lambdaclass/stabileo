@@ -23,7 +23,9 @@
   import { planeDistributedLoad, planeGlobalAngle, planeGlobalValue, twoD } from '../lib/axes/display';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
+  import { overGizmo } from '../lib/axes/gizmo-press';
   let axesHit2D: HTMLButtonElement | undefined = $state();
+  let gizmoHover = $state(false);
   import { projectNode, to2D, to3D } from '../lib/geometry/plane-projection';
   import { placementStore } from '../lib/store/placement.svelte';
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
@@ -2429,6 +2431,7 @@
   }
 
   function handleMouseMove(e: MouseEvent) {
+    gizmoHover = uiStore.showAxes && overGizmo(e, axesHit2D);
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -2784,6 +2787,7 @@
   }
 
   function getCursor(): string {
+    if (gizmoHover) return 'pointer';
     switch (uiStore.currentTool) {
       case 'pan': return isPanning ? 'grabbing' : 'grab';
       case 'select':
@@ -3336,6 +3340,7 @@
     onmousemove={(e) => { touchInput = false; handleMouseMove(e); }}
     onmouseup={handleMouseUp}
     onmouseleave={(e) => { forgetGizmoPress(axesHit2D); handleMouseUp(e); }}
+    onpointerleave={() => { gizmoHover = false; }}
     ondblclick={handleDblClick}
     onwheel={handleWheel}
     oncontextmenu={handleContextMenu}
@@ -3353,6 +3358,10 @@
   ></canvas>
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes}
     <button type="button" class="axes-hit-2d" bind:this={axesHit2D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-2d" onclick={() => { axesStore.pickerOpen = true; }}></button>
+    <span class="axes-affordance" class:hover={gizmoHover} aria-hidden="true">
+      <span class="axes-affordance-icon"><Icon name="pencil" size={11} /></span>
+      <span class="axes-affordance-label">{t('axes.open')}</span>
+    </span>
   {/if}
 
   <div class="viewport-controls" class:view-dock={!uiStore.isMobile} style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
@@ -3463,4 +3472,50 @@
     z-index: 2;
   }
   .axes-hit-2d:hover, .axes-hit-2d:focus-visible { border-color: var(--st-interactive); }
+  .axes-affordance {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 76px;
+    height: 76px;
+    border: 1px solid var(--st-hair);
+    border-radius: var(--st-radius);
+    pointer-events: none;
+    z-index: 2;
+    transition: border-color 0.12s, background-color 0.12s;
+  }
+  .axes-affordance.hover {
+    border-color: var(--st-interactive);
+    background: color-mix(in srgb, var(--st-interactive) 9%, transparent);
+  }
+  .axes-affordance-icon {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--st-surface-2) 85%, transparent);
+    color: var(--st-text-3);
+  }
+  .axes-affordance.hover .axes-affordance-icon { color: var(--st-interactive); }
+  .axes-affordance-label {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    padding: 2px 7px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    background: var(--st-surface);
+    color: var(--st-text);
+    font-size: 0.68rem;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  .axes-affordance.hover .axes-affordance-label { opacity: 1; transform: none; }
 </style>
