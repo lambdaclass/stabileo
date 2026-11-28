@@ -38,6 +38,25 @@ class PublishedTable(unittest.TestCase):
         _, native, mesh = self.exports()
         self.assertEqual(model.evidence(native[::-1], mesh), model.evidence(native, mesh))
 
+    @unittest.skip("known wrong result: #2505")
+    def test_base_run_requires_every_displacement(self):
+        _, native, mesh = self.exports()
+        result = native[0]['result']['results']
+        result['displacements'] = result['displacements'][-1:]
+        with self.assertRaisesRegex(ValueError, 'mesh'):
+            model.evidence(native, mesh)
+
+    @unittest.skip("known wrong result: #2505")
+    def test_moment_case_requires_both_analytical_components(self):
+        data, native, mesh = self.exports()
+        moment = next(c for c in data['cases'] if c['kind'] == 'moment')
+        original = model.load
+        for reference in (None, [1], [1, None]):
+            moment['reference'] = reference
+            with self.subTest(reference=reference), patch.object(model, 'load', side_effect=lambda p: data if p == model.CASE else original(p)):
+                with self.assertRaisesRegex(ValueError, 'moment'):
+                    model.evidence(native, mesh)
+
     def test_omitted_analytical_force_reference_and_study(self):
         data, native, mesh = self.exports()
         case = next(c for c in data['cases'] if c['kind'] == 'force' and c['reference'])

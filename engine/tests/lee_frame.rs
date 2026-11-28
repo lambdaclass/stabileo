@@ -139,6 +139,14 @@ fn independent_steps(peaks: &[(usize, f64, f64)], split: usize) -> bool {
 }
 
 #[test]
+#[ignore = "known wrong result: #2505"]
+fn lee_frame_near_identical_steps_cannot_measure_step_sensitivity() {
+    for split in [1, 2, 4] {
+        assert!(!independent_steps(&[(split, 1.0, 1.), (split, 0.999999, 1.)], split));
+    }
+}
+
+#[test]
 fn repeated_step_scales_cannot_verify_refinement() {
     assert!(!independent_steps(&[(1, 0.5, 1.), (1, 0.5, 1.)], 1));
     assert!(!independent_steps(&[(1, 0.5, 1.), (1, 1., 1.), (1, 1., 1.)], 1));

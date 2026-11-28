@@ -51,6 +51,16 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn numeric_drift_cannot_cross_a_verdict_boundary() {
+        let fresh = json!({"observed": 0.04999999, "tolerance": 0.05, "passed": true});
+        let stored = json!({"observed": 0.05000001, "tolerance": 0.05, "passed": true});
+        assert!(close(&fresh, &stored, "row").is_err());
+        assert!(close(&stored, &fresh, "row").is_err());
+        assert!(close(&fresh, &fresh, "row").is_ok());
+    }
+
+    #[test]
     fn measured_numbers_accept_integer_and_float_encodings() {
         for (a, b) in [(json!(4), json!(4.0)), (json!(4.0), json!(4))] {
             assert!(close(&a, &b, "checks[0].observed").is_ok());

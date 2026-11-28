@@ -20,6 +20,10 @@ class PublishedEvidence(unittest.TestCase):
         for metric in ('absolute distance outside the error bar, largest', 'absolute difference in Y, largest'):
             self.assertFalse(catalog.valid_checks([{**row, 'metric': metric, 'computed': 1, 'reference': 1}], published=True))
 
+    @unittest.skip("known wrong result: #2505")
+    def test_scalar_cannot_replace_figure_seven(self):
+        self.assertFalse(catalog.valid_checks([{**row, 'id': 'fig7', 'computed': 1, 'reference': 1}], published=True))
+
     def test_unrecognized_metrics_cannot_certify_scalars_or_oriented_samples(self):
         for metric in ('relative typo', 'absolute typo'):
             self.assertFalse(catalog.valid_checks([{**row, 'reference': 1, 'computed': 1, 'metric': metric}], published=True))

@@ -35,6 +35,13 @@ class CompareEvidenceTests(unittest.TestCase):
             self.assertFalse(module.differences(row, {**row, 'observed': 9e-10}))
             self.assertTrue(module.differences(row, {**row, 'observed': 2e-9}))
 
+    @unittest.skip("known wrong result: #2505")
+    def test_missing_measurements_cannot_pass_on_both_sides(self):
+        for field in ('observed', 'tolerance'):
+            row = {'observed': 0, 'tolerance': 1, 'passed': True, field: None}
+            with self.subTest(field=field):
+                self.assertTrue(module.differences(row, row))
+
     def test_drift_cannot_hide_an_observation_over_its_limit(self):
         good = {'metric': 'relative difference', 'passed': True, 'tolerance': 1e-8, 'observed': 9.9e-9}
         bad = {**good, 'observed': 1.05e-8}
