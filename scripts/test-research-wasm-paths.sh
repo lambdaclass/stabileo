@@ -12,6 +12,11 @@ for checkout in first second-checkout; do
   cp "$repo/research/remap-rust-paths.sh" "$root/research/"
   mkdir -p "$root/research/tools"
   cp "$repo/research/tools/cargo-workspace.py" "$root/research/tools/"
+  mkdir -p "$root/browser/.cargo"
+  cat > "$root/browser/.cargo/config.toml" <<'TOML'
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", "research_config_witness"]
+TOML
   cat > "$root/browser/Cargo.toml" <<'TOML'
 [package]
 name = "research_witness"
@@ -30,6 +35,8 @@ version = "0.0.0"
 edition = "2021"
 TOML
   cat > "$root/solver/src/lib.rs" <<'RS'
+#[cfg(all(target_arch = "wasm32", not(research_config_witness)))]
+compile_error!("known wrong result: #2670 missing configured target rustflags");
 #[inline(never)]
 pub fn read(i: usize) -> u8 { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/location.rs")).as_bytes()[i] }
 
@@ -51,16 +58,24 @@ RS
   (
     cd "$root/browser"
     source "$root/research/remap-rust-paths.sh"
+    if [[ ${RUN_KNOWN_WRONG:-} != 2670 ]]; then
+      export RUSTFLAGS="--cfg research_config_witness"
+    fi
     cargo generate-lockfile --offline
-    research_workspace "$root/browser" "$root/staging"
+    research_workspace "$root/browser" "$scratch/stage-for-$checkout"
     cd "$wasm_crate"
     CARGO_TARGET_DIR="$root/target" cargo build --offline --release --target wasm32-unknown-unknown
   )
 done
 artifacts=target/wasm32-unknown-unknown/release
 cmp "$scratch/first/$artifacts/research_witness.wasm" "$scratch/second-checkout/$artifacts/research_witness.wasm"
+shopt -s nullglob
 first=("$scratch/first/$artifacts/deps"/libsolver-*.rlib)
 second=("$scratch/second-checkout/$artifacts/deps"/libsolver-*.rlib)
+if (( ${#first[@]} != 1 || ${#second[@]} != 1 )); then
+  printf 'Expected one solver rlib per build; found %s and %s\n' "${#first[@]}" "${#second[@]}" >&2
+  exit 1
+fi
 if [[ ${first[0]##*/} != ${second[0]##*/} ]]; then
   printf 'Different dependency identities: %s and %s\n' "${first[0]##*/}" "${second[0]##*/}" >&2
   exit 1
