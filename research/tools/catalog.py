@@ -137,6 +137,11 @@ def valid_checks(checks, published=False):
                     distances.append(abs(sample[1] - sample[0]))
                 else:
                     return False
+            if c.get("id") == "fig7":
+                with open(os.path.join(ROOT, "metamaterials/grossman-2026/reference-results/paper_figures_vector.json"), encoding="utf-8") as source:
+                    grid = json.load(source)["fig7"]["calculation_line"]
+                if [s[:2] for s in samples] != grid:
+                    return False
             expected = max(distances)
             return matches_observation(c, expected)
         reference, computed = c.get("reference"), c.get("computed")

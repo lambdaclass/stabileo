@@ -15,7 +15,7 @@ pub fn close(fresh: &Value, stored: &Value, path: &str) -> Result<(), String> {
                         | "stabileo"
                 )
             );
-            if measured && a.is_f64() && b.is_f64() {
+            if measured && (a.is_f64() || b.is_f64()) {
                 let (x, y) = (a.as_f64().unwrap(), b.as_f64().unwrap());
                 if (x - y).abs() <= 1e-12 + 1e-6 * y.abs() {
                     return Ok(());
@@ -51,7 +51,6 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn measured_numbers_accept_integer_and_float_encodings() {
         for (a, b) in [(json!(4), json!(4.0)), (json!(4.0), json!(4))] {
             assert!(close(&a, &b, "checks[0].observed").is_ok());

@@ -16,6 +16,6 @@ if hashlib.sha256(path.with_name(reference).read_bytes()).hexdigest() != manifes
     raise ValueError(f'{reference} differs from the recorded digitization')
 manifest['files_sha256'].update({
     name: hashlib.sha256(path.with_name(name).read_bytes()).hexdigest()
-    for name in manifest['files_sha256'] if name != reference
+    for name in ('replay.json', 'published_comparison.json')
 })
 path.write_text(json.dumps(manifest, indent=2) + '\n')

@@ -34,6 +34,11 @@ def differences(committed, fresh, path='$', budget=None):
                 allowed = observation_budget(fresh)
             elif isinstance(value, int):
                 allowed = 0
+            if key == 'passed' and value is True and fresh[key] is True:
+                for label, row in [('committed', committed), ('fresh', fresh)]:
+                    observed, tolerance = row.get('observed'), row.get('tolerance')
+                    if number(observed) and number(tolerance) and observed > tolerance:
+                        found.append(f'{path}.passed: {label} observation {observed} exceeds {tolerance}')
             found.extend(differences(value, fresh[key], f'{path}.{key}', allowed))
         return found
     if isinstance(committed, list) and isinstance(fresh, list):

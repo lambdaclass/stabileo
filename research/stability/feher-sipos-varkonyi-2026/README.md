@@ -86,7 +86,7 @@ which the page shows as the paper-against-Stabileo table, failures included.
 
 **Tolerances.** Heights from Figure 9(c): 0.008 strip lengths, twice the drawn line width
 (about 0.004) to cover reading a digitized curve at a point that has to be located along its arc.
-Values of Section 3.2 and Table 1: 5 % relative. The text prints the limit loads with two
+Limit loads and curvatures in Section 3.2 and Table 1 use a 5 % relative tolerance. The optimum clamp angle uses an absolute tolerance of 0.01125 rad. The text prints the limit loads with two
 significant figures behind "≈" (≈ −4.2 is ±1.2 % from rounding alone) and Table 1 with two
 decimals; the remainder covers the paper's own unstated discretization and our load and Δ step
 (limit loads are bracketed by bisection on q, the optimum by steps of 0.0125 in Δ).

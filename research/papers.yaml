@@ -470,8 +470,9 @@ papers:
   complexity: low
   relevance: Section 3 on the production co-rotational frame, which gained prescribed rotations and
     continued analyses for it. The five shapes of Figure 9(c), digitized from the open preprint
-    (arXiv:2509.12916v1), lie on our computed actuator path within 0.005, at the points Figure 9(b)
-    labels; the symmetric limit loads and curvature of Section 3.2 agree within 2%. The half-span-load
+    (arXiv:2509.12916v1), have median distances below 0.005 strip lengths from the closest states on our
+    computed actuator path. Shape 4 matches most closely at Δ = 1.18. At the marked Δ = 1.30 its
+    midpoint-height error is 0.01054 strip lengths, exceeding the tolerance of 0.008. The symmetric limit loads and curvature of Section 3.2 agree within 2%. The half-span-load
     values and the two Table 1 entries reached after a snap are open; the latter and the equilibrium
     surface of Figure 9(a) need arc-length with prescribed rotations. The 14 comparisons with the paper,
     failures included, are in reference-results/published_comparison.json (8 pass).

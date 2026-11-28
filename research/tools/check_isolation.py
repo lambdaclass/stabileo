@@ -6,7 +6,7 @@ import sys
 DATA = re.compile(r"research/(?:papers\.json|[^/]+/[^/]+/(?:VALIDATION\.json|results/stabileo_results\.json|reference-results/[^/]+\.(?:csv|json)))$")
 ENGINE_TEST_DATA = re.compile(r"research/[^/]+/[^/]+/reference-results/[^/]+\.json$")
 QUOTED = re.compile(r'''["'`]([^"'`\n]+)["'`]''')
-ENGINE_MANIFEST_PATH = re.compile(r'(concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*")(/[^"\n]*)"')
+ENGINE_MANIFEST_PATH = re.compile(r'concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)((?:\s*,\s*"[^"\n]*")+)(?:\s*,)?\s*\)')
 
 
 def check(root):
@@ -19,7 +19,7 @@ def check(root):
             source = path.read_text()
             if tree == "engine" and path.suffix == ".rs" and "CARGO_MANIFEST_DIR" in source:
                 source = ENGINE_MANIFEST_PATH.sub(
-                    lambda m: m[1] + str((root / "engine" / m[2][1:]).resolve()) + '"', source
+                    lambda m: '"' + str(pathlib.Path(str(root / "engine") + "".join(re.findall(r'"([^"]*)"', m[1]))).resolve()) + '"' + '\n' * m[0].count('\n'), source
                 )
             for line, text in enumerate(source.splitlines(), 1):
                 for raw in QUOTED.findall(text):
