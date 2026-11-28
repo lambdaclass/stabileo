@@ -96,7 +96,7 @@ the results corpus, so no snapshot moves for this entry.
 
 For a planar truss under nodal forces, the engine can also confirm axial collapse by joint
 equilibrium. At the reported factor the exact force field must satisfy every axial capacity.
-At least one member must reach its capacity with an axial force that every equilibrium field
+One sufficient proof is a member reaching capacity with an axial force that every equilibrium field
 shares. When redundant paths exist, the check searches their equilibrium null space for a capacity-feasible distribution at that load. A larger load would exceed that capacity. This preserves the yielded-truss result from
 #2608 without relying on the step history to certify its factor.
 
@@ -123,4 +123,4 @@ outward. The numerical linear program proposes the mechanism and hinge locations
 diagonal cantilevers with unit horizontal arms in `two_independent_partial_diagonals_publish_the_checked_interval`,
 the released interval is [1, 1]. Previously both reported endpoints were 0.9999999999999991.
 
-For redundant planar trusses with rational member lengths, projecting the joint-equilibrium capacity inequalities onto the load multiplier gives the governing combined capacity. Full-span axial loading of a restrained diagonal uses directed bounds on the square root of its squared factor. For partial loading on an irrational-length member the bending certificate bounds the axial demand over the loaded interval. Bending confirmation now applies the release width to the complete interval.
+For redundant planar trusses, projecting the joint-equilibrium capacity inequalities onto the load multiplier gives the governing combined capacity. Directed length bounds enclose both capacity projections for irrational member lengths. A fully restrained partial load with explicit physical stations uses its exact force range. The incremental proposal must stay within the statically admissible load. Full-span axial loading of a restrained diagonal uses directed bounds on the square root of its squared factor. For partial loading on an irrational-length member the bending certificate bounds the axial demand over the loaded interval. Bending confirmation now applies the release width to the complete interval.

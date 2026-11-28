@@ -13,6 +13,7 @@ struct Change {
 
 #[derive(Clone, Default)]
 pub(super) struct AxialField {
+    physical_stations: bool,
     start_share: Q,
     envelope: Q,
     resultant_radius: Q,
@@ -22,6 +23,16 @@ pub(super) struct AxialField {
 pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<HashMap<usize, AxialField>, String> {
     let mut fields = HashMap::<usize, AxialField>::new();
     let members: HashMap<_, _> = model.elems.iter().map(|e| (e.id, e)).collect();
+    let restrained = restrained_spans(input);
+    let mut fractional_ends = std::collections::HashSet::new();
+    if restrained {
+        for load in &input.loads {
+            let SolverLoad::AxialDistributed(load) = load else { continue };
+            if load.b.is_none_or(|b| members.get(&load.element_id).is_none_or(|e| {
+                b == (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt()
+            })) { fractional_ends.insert(load.element_id); }
+        }
+    }
     for load in &input.loads {
         let SolverLoad::AxialDistributed(load) = load else { continue };
         if load.q_i == 0.0 && load.q_j == 0.0 { continue; }
@@ -41,6 +52,12 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
         if start == end { continue; }
         let qa = q(load.q_i).ok_or("non-finite axial load")?;
         let qb = q(load.q_j).ok_or("non-finite axial load")?;
+        if restrained && !fractional_ends.contains(&e.id) {
+            let field = fields.entry(e.id).or_default();
+            field.physical_stations = true;
+            field.add_span(q(start).unwrap(), q(end).unwrap(), qa, qb);
+            continue;
+        }
         let (a, b) = if start == 0.0 && end == geometric_length {
             (Q::zero(), Q::one())
         } else if let Some(length) = &e.l {
@@ -78,15 +95,21 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
         }
         let field = fields.entry(e.id).or_default();
         field.start_share += share_i * &e.l2;
-        let slope = (&qb - &qa) * &e.l2 / width;
-        let start = field.changes.entry(a).or_default();
-        start.intensity += qa * &e.l2;
-        start.slope += &slope;
-        let end = field.changes.entry(b).or_default();
-        end.intensity -= qb * &e.l2;
-        end.slope -= slope;
+        field.add_span(a, b, qa * &e.l2, qb * &e.l2);
     }
     Ok(fields)
+}
+
+impl AxialField {
+    fn add_span(&mut self, a: Q, b: Q, qa: Q, qb: Q) {
+        let slope = (&qb - &qa) / (&b - &a);
+        let start = self.changes.entry(a).or_default();
+        start.intensity += qa;
+        start.slope += &slope;
+        let end = self.changes.entry(b).or_default();
+        end.intensity -= qb;
+        end.slope -= slope;
+    }
 }
 
 pub(super) fn resultant_perturbations(model: &PlasticModel, fields: &HashMap<usize, AxialField>) -> Vec<(usize, Q, Q)> {
@@ -161,7 +184,8 @@ pub(super) fn restrained_limit(model: &PlasticModel, fields: &HashMap<usize, Axi
         if !field.envelope.is_zero() { return Err("the restrained span has uncertain load stations".into()); }
         let (min, max) = extrema(field.clone(), e, &Q::one(), Q::zero())?;
         if min < max {
-            let factor = (qi(2) * capacity / (max - min)).pow(2) * &e.l2;
+            let scale = if field.physical_stations { Q::one() } else { e.l2.clone() };
+            let factor = (qi(2) * capacity / (max - min)).pow(2) * scale;
             limit = Some(match limit { Some(v) => v.min(factor), None => factor });
         }
     }

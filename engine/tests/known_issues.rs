@@ -3440,7 +3440,7 @@ fn plastic_review_1927_short_diagonal_load_leaves_the_bending_limit_governing() 
 fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
     let input = plastic_review_fixture("width");
-    for (spread, exact) in [(0.4e-6, true), (0.9e-6, false)] {
+    for (spread, exact) in [(0.0, true), (0.4e-6, false), (0.9e-6, false)] {
         let mp = HashMap::from([(1, 1.0 + spread)]);
         let np = HashMap::from([(1, 1.0 - spread)]);
         assert_eq!(confirm_2d(&input.solver, &mp, &np, 1.0) == Confirmation::Exact, exact);
@@ -3485,7 +3485,6 @@ fn check_rafters(cases: &[(f64, Vec<usize>)]) {
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_guided_apex_combines_two_diagonal_capacities() {
     use dedaliano_engine::certify::exact::{q, qi};
     let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("diagonalPair")).unwrap();
@@ -3495,14 +3494,12 @@ fn plastic_review_1927_guided_apex_combines_two_diagonal_capacities() {
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_restrained_partial_load_uses_its_physical_station_range() {
     let r = dedaliano_engine::solver::plastic_limit::certified_limit_2d(&plastic_review_fixture("stationRange")).unwrap();
     assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn plastic_review_1927_narrow_bending_bounds_do_not_prove_axial_admissibility() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation};
     let mut input = plastic_review_fixture("width");

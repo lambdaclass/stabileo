@@ -716,63 +716,45 @@ pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usiz
     if model.elems.len() != free_translations + eq.null.len() {
         return Ok(None);
     }
-    let mut rational_rows = Some(Vec::new());
-    let mut fixed_limit: Option<Q> = None;
-    let mut paths = Vec::new();
+    let mut rows = Vec::new();
+    let mut squared_limit: Option<Q> = None;
     for (index, element) in model.elems.iter().enumerate() {
         let Some(&capacity) = capacities.get(&element.id) else { continue };
         let capacity = q(capacity).filter(|v| v.is_positive()).ok_or("invalid axial yield force")?;
         let axial = |field: &[Q]| &field[3 * index] * &element.dx + &field[3 * index + 1] * &element.dz;
         let force = axial(&eq.xp);
-        let basis: Vec<Q> = eq.null.iter().map(|v| axial(v)).collect();
-        let capacity2 = &capacity * &capacity * &element.l2;
-        if let (Some(rows), Some(length)) = (&mut rational_rows, &element.l) {
-            let bound = &capacity * length;
-            let mut row = basis.clone();
-            row.push(force.clone());
-            let mut opposite: Vec<_> = row.iter().map(|x| -x).collect();
-            row.push(bound.clone());
-            opposite.push(bound);
-            rows.extend([row, opposite]);
-        } else {
-            rational_rows = None;
-        }
-        if basis.iter().all(Zero::is_zero) {
+        let capacity2 = capacity.pow(2) * &element.l2;
+        if eq.null.is_empty() {
             if !force.is_zero() {
-                let limit = capacity2 / (&force * &force);
-                fixed_limit = Some(match fixed_limit { Some(v) => v.min(limit), None => limit });
+                let squared = capacity2 / force.pow(2);
+                squared_limit = Some(match squared_limit { Some(previous) => previous.min(squared), None => squared });
             }
+            continue;
+        }
+        let (inner, outer) = if let Some(length) = &element.l {
+            let bound = capacity * length;
+            (bound.clone(), bound)
         } else {
-            paths.push((basis, force, capacity2));
-        }
+            let (lo, hi) = super::exact::sqrt_f64_bounds(&capacity2)?;
+            (q(lo).ok_or("invalid inner capacity")?, q(hi).ok_or("invalid outer capacity")?)
+        };
+        let mut positive: Vec<Q> = eq.null.iter().map(|v| axial(v)).collect();
+        positive.push(force);
+        let mut negative: Vec<Q> = positive.iter().map(|v| -v).collect();
+        positive.extend([inner.clone(), outer.clone()]);
+        negative.extend([inner, outer]);
+        rows.extend([positive, negative]);
     }
-    if let Some(rows) = rational_rows.filter(|_| !eq.null.is_empty()) {
-        let Some(projected) = project_axial_constraints(rows, eq.null.len(), 2) else { return Ok(None) };
-        let limit = projected.iter().filter(|row| row[0].is_positive()).map(|row| &row[1] / &row[0]).min();
-        return limit.map(|value| Ok((
-            to_f64_down(&value).ok_or("axial limit out of range")?,
-            to_f64_up(&value).ok_or("axial limit out of range")?,
-        ))).transpose();
+    if eq.null.is_empty() {
+        return squared_limit.as_ref().map(super::exact::sqrt_f64_bounds).transpose();
     }
-    let Some(squared) = fixed_limit else { return Ok(None) };
-    if !paths.iter().all(|(_, force, capacity2)| force * force * &squared <= *capacity2) {
-        let mut rows = Vec::new();
-        for (basis, force, capacity2) in paths {
-            let upper2 = capacity2 / &squared;
-            let bound = match super::exact::sqrt_exact(&upper2) {
-                Some(bound) => bound,
-                None => q(super::exact::sqrt_f64_bounds(&upper2)?.0).ok_or("non-finite axial capacity")?,
-            };
-            let mut negative: Vec<Q> = basis.iter().map(|v| -v).collect();
-            negative.push(&bound + &force);
-            let mut positive = basis;
-            positive.push(bound - force);
-            rows.extend([positive, negative]);
-        }
-        let Some(projected) = project_axial_constraints(rows, eq.null.len(), 1) else { return Ok(None) };
-        if projected.iter().any(|row| row[0].is_negative()) { return Ok(None); }
-    }
-    Ok(Some(super::exact::sqrt_f64_bounds(&squared)?))
+    let Some(projected) = project_axial_constraints(rows, eq.null.len(), 3) else { return Ok(None) };
+    let limit = |bound: usize| projected.iter().filter(|row| row[0].is_positive()).map(|row| &row[bound] / &row[0]).min();
+    let (Some(inner), Some(outer)) = (limit(1), limit(2)) else { return Ok(None) };
+    Ok(Some((
+        to_f64_down(&inner).ok_or("axial limit out of range")?,
+        to_f64_up(&outer).ok_or("axial limit out of range")?,
+    )))
 }
 
 fn project_axial_constraints(mut rows: Vec<Vec<Q>>, variables: usize, retained: usize) -> Option<Vec<Vec<Q>>> {

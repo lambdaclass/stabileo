@@ -32,10 +32,11 @@ describe('plastic collapse under loads along members', () => {
     ]);
     input.nodes.set(3, { id: 3, x: 2, z: 0 });
     for (const id of [2, 3]) input.elements.set(id, { ...input.elements.get(id)!, nodeI: 2, nodeJ: 3 });
-    for (const pathCapacity of [5, 6]) {
+    for (const pathCapacity of [4, 5, 6]) {
       const value = plasticLimit2D(input, new Map(), new Map([[1, 10], [2, pathCapacity], [3, pathCapacity]]));
       expect(value.confirmation.kind).toBe('exact');
-      expect([value.lambda, value.lambdaUpper]).toEqual([10, 10]);
+      const capacity = Math.min(10, 2 * pathCapacity);
+      expect([value.lambda, value.lambdaUpper]).toEqual([capacity, capacity]);
     }
   });
 

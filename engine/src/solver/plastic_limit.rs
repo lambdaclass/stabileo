@@ -166,10 +166,11 @@ enum FactorCheck {
 impl FactorCheck {
     fn confirmation(self, proposed: f64) -> Confirmation {
         match self {
-            Self::Bending { .. } => Confirmation::Exact,
+            Self::Bending { lower, .. } if proposed <= lower => Confirmation::Exact,
+            Self::Bending { lower, upper } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} exceeds the statically admissible factor {lower}") },
             Self::Contradicted { lower, reason } => Confirmation::Contradicted { lower, reason },
             Self::Bracketed { lower, upper, reason } => Confirmation::Bracketed { lower, upper, reason },
-            Self::Axial { lower, upper } if lower <= proposed && proposed <= upper => Confirmation::Exact,
+            Self::Axial { lower, .. } if lower == proposed => Confirmation::Exact,
             Self::Axial { lower, upper } => Confirmation::Contradicted { lower, reason: format!("the exact axial collapse factor is enclosed by [{lower}, {upper}]") },
         }
     }
