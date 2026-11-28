@@ -79,3 +79,17 @@ describe('covers the person stored', () => {
     expect(n.items[1]).toBe('Tabiques: 25 mm (guardado en el proyecto). A la intemperie o en contacto con el suelo, la tabla pide al menos 35 mm.');
   });
 });
+
+it.skip('known wrong result: #2670 — the slab shortfall identifies the base on blinding and accepts a cover at its minimum', () => {
+  for (const control of [true, false]) {
+    const min = control ? 55 : 60;
+    const project = withCovers({ slab: (min - 1) / 1000 });
+    project.executionControl = control;
+    project.exposure = { ...project.exposure, slab: 'ground' };
+    const list = coverShortfalls(project, { covers: project.covers }, mainBarCoverMm);
+    expect(list.find(s => s.kind === 'slab')).toMatchObject({ minimum: min, rule: { kind: 'ground' } });
+    expect(coversNotice(list, EN).items.join(' ')).toMatch(/blinding/);
+    project.covers.slab = min / 1000;
+    expect(coverShortfalls(project, { covers: project.covers }, mainBarCoverMm).some(s => s.kind === 'slab')).toBe(false);
+  }
+});

@@ -205,3 +205,20 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
     expect(concreteFc({ fy: 25 })).toBe(25);
   });
 });
+
+it.skip('known wrong result: #2670 — a foundation face on blinding takes its casting-condition row for every structural member', async () => {
+  const { specifiedCoverMm } = await import('../../codes/cirsoc201/cover');
+  const { modelFeatures } = await import('../../provenance/model-features');
+  for (const kind of ['slab', 'beam', 'column', 'wall', 'footing'] as const) {
+    for (const control of [true, false]) {
+      for (const diameter of [16, 20]) {
+        expect(specifiedCoverMm({ element: kind, exposure: 'ground', dbMm: diameter, control })).toBe(control ? 55 : 60);
+        expect(minimumCover(kind, 'ground', diameter, { control })).toBe(control ? 0.055 : 0.06);
+        if (kind !== 'footing') expect(minimumCover(kind, 'exterior', diameter, { control }))
+          .toBe(((diameter === 16 ? 35 : 40) + (control ? 0 : 5)) / 1000);
+      }
+    }
+    expect(modelFeatures({ designData: { exposure: { [kind]: 'ground' } } }).has('groundFacingMemberCover')).toBe(kind !== 'footing');
+    expect(modelFeatures({ designData: { exposure: { [kind]: 'exterior' } } }).has('groundFacingMemberCover')).toBe(false);
+  }
+});
