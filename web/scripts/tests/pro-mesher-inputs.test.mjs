@@ -396,7 +396,7 @@ mount(Chooser, {target: document.body, props: {family: window.currentFamily(), o
   });
 });
 
-test('unresolved floor occupancy prevents load generation until the operator chooses a uniform pressure', { skip: 'known wrong result: #2670' }, async t => {
+test('unresolved floor occupancy prevents load generation until the operator chooses a uniform pressure', async t => {
   for (const mode of ['production', 'test']) {
     await t.test(mode, async t => {
       const server = await createServer({ root, mode, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
