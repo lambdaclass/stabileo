@@ -118,3 +118,20 @@ it('keeps single-curtain wall hooks separate from lapped U-bars', () => {
   expect(hooks).toHaveLength(2);
   expect(hooks.every(p => p.kind === 'polyline' && p.points.length === 3)).toBe(true);
 });
+
+it.skip('known wrong result: #2670 the column is centred on the first wall endpoint in every projection', () => {
+  const centre = (points: [number, number][], axis: 0 | 1) => points.reduce((sum, p) => sum + p[axis], 0) / points.length;
+  const detail = render(RcWallDetail, { props: { row, code: 'aci318-19' } }).body;
+  const views = [...svgs(detail, 'rc-wall-plan'), ...svgs(detail, 'rc-wall-plan-detail')];
+  expect(views.length).toBeGreaterThan(1);
+  for (const svg of views) {
+    const wall = svg.match(/<rect\b[^>]*class="conc[^"]*"[^>]*>/)![0];
+    const column = polygon(svg, 'rc-wall-plan-column');
+    expect(centre(column, 0)).toBeCloseTo(num(wall, 'x'), 6);
+    expect(centre(column, 1)).toBeCloseTo(num(wall, 'y') + num(wall, 'height') / 2, 6);
+  }
+  const whole = render(RcPierSection, { props: { name: 'M1 + C1', walls: [row], code: 'aci318-19' } }).body;
+  const wall = polygon(whole, 'rc-pier-section-wall'), column = polygon(whole, 'rc-pier-section-column');
+  expect(centre(column, 0)).toBeCloseTo(centre(wall, 0), 6);
+  expect(centre(column, 1)).toBeCloseTo(Math.max(...wall.map(p => p[1])), 6);
+});
