@@ -334,3 +334,16 @@ it('known wrong result: #758 — splitting a uniform load at its peak retains on
     expect(r.collapseFactor).toBeCloseTo(8 * MP / (10 * 6 ** 2), 9);
   }
 });
+
+it.skip('known wrong result: #1927 — identical span loads only form hinges at capacities actually reached', () => {
+  for (const extra of [0, 0.00005]) {
+    const frame = model([[1, 0, 0], [2, 6, 0], [3, 0, 2], [4, 6, 2]], [[1, 1, 2], [2, 3, 4]],
+      [[1, 'pinned'], [2, 'rollerX'], [3, 'pinned'], [4, 'rollerX']], [q(1, -10), q(2, -10)]);
+    const capacities = { mp: (id: number) => MP + (id === 2 ? extra : 0), np: () => Infinity };
+    for (const compute of [plasticHistory2D, plasticCollapse2D]) {
+      const result = compute(frame, capacities);
+      expect(result.collapseFactor).toBeCloseTo(8 * MP / (10 * 36), 9);
+      expect(result.hinges.map(h => h.elementId).sort()).toEqual(extra === 0 ? [1, 2] : [1]);
+    }
+  }
+});
