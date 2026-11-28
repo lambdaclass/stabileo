@@ -15962,6 +15962,7 @@ const hu: Translations = {
   "rcSheets.structPlan.unplaced.one": "A szint {n} elemének nincs helye a modellben, ezért nem rajzolódik ki.",
   "rcSheets.structPlan.unplaced.other": "A szint {n} elemének nincs helye a modellben, ezért nem rajzolódnak ki.",
   "rcSheets.planFig.title": "{level} · födémvasalás alaprajzban",
+  "rcSheets.planFig.missingLevel": "Nincs födémterv ehhez a szinthez: {level}.",
   "rcSheets.planFig.bottom": "Alsó vasak",
   "rcSheets.planFig.top": "Felső vasak",
   "rcSheets.planFig.base": "Alsó alapháló",

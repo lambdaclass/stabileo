@@ -16082,6 +16082,7 @@ const pt: Translations = {
   "rcSheets.structPlan.unplaced.one": "{n} elemento deste nível não tem posição no modelo e não é desenhado.",
   "rcSheets.structPlan.unplaced.other": "{n} elementos deste nível não têm posição no modelo e não são desenhados.",
   "rcSheets.planFig.title": "{level} · armadura das lajes em planta",
+  "rcSheets.planFig.missingLevel": "Não há planta de lajes para {level}.",
   "rcSheets.planFig.bottom": "Inferiores",
   "rcSheets.planFig.top": "Superiores",
   "rcSheets.planFig.base": "Malha base inferior",

@@ -16015,6 +16015,7 @@ const zh: Translations = {
   "rcSheets.structPlan.unplaced.one": "此层有 {n} 个构件在模型中没有位置，未绘制。",
   "rcSheets.structPlan.unplaced.other": "此层有 {n} 个构件在模型中没有位置，未绘制。",
   "rcSheets.planFig.title": "{level} · 楼板钢筋平面",
+  "rcSheets.planFig.missingLevel": "{level} 没有楼板图。",
   "rcSheets.planFig.bottom": "底部钢筋",
   "rcSheets.planFig.top": "顶部钢筋",
   "rcSheets.planFig.base": "底部基础钢筋网",

@@ -6,7 +6,7 @@
   import { dowelsText } from '../../../lib/rc-sheets/footing-dowels';
   import { adoptAll, downloadRcSheets, type SheetRow, type SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
-  import { designSheets, followSheetEdits, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
+  import { currentSheetRows, designSheets, followSheetEdits, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
   import RcSeismicNotice from './RcSeismicNotice.svelte';
@@ -36,6 +36,7 @@
   import { criteriaOf } from '../../../lib/rc-sheets/criteria';
   import { levelOfStorey, storeyLabel, storeyOf, storeysUp, type StoreyFamily } from '../../../lib/rc-sheets/storeys';
   import RcScheduleView from './RcScheduleView.svelte';
+  import { drawableLevels } from '../../../lib/rc-sheets/plans/sheets';
   import RcPlansExport from './RcPlansExport.svelte';
   import { rebarView, showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
   import type { ElementRef } from '../../../lib/rc-sheets/schedule/views';
@@ -94,7 +95,7 @@
   const planFamily = $derived(tab === 'beam' || tab === 'vertical' ? tab : null);
   const structPlan = $derived(planFamily && structView === 'plan' && level ? structurePlanOf(planFamily, levelOfStorey(planFamily === 'beam' ? 'line' : 'column', level, order) ?? level, rows) : null);
   $effect(() => { if (planFamily && structView === 'plan' && !schedule && !level && levels.length) level = levels[0]!; });
-  const levelPlan = $derived(rows.slabPlan.find((p) => p.level === levelOfStorey('slab', level, order)) ?? rows.slabPlan[0]);
+  const levelPlan = $derived(level ? rows.slabPlan.find((p) => p.level === levelOfStorey('slab', level, order)) : rows.slabPlan[0]);
   const f1 = (v: number) => fmt(v, 1);
   const f2 = (v: number) => fmt(v, 2);
 
@@ -107,7 +108,14 @@
   const pick = () => { highlight = []; };
   const matShare = $derived.by(() => { void modelStore.designData; return criteriaOf(designData().designOptions?.criteria).footingMatShare; });
   const matCover = $derived.by(() => { if (footingView.some((r) => r.group?.kind === 'mat')) return null; const c = footingCover(footingView); return c && c.share > matShare ? c : null; });
-  const drawable = $derived(rows.line.length + rows.column.length + rows.wall.length + rows.slabPlan.length + rows.footing.length > 0);
+  const planLevels = $derived(drawableLevels({ ...rows, footing: footingView }));
+  const drawable = $derived(Object.values(planLevels).some(levels => levels.length));
+  const drawable3D = $derived(rows.line.length + rows.column.length + rows.wall.length + rows.slabPlan.length + footingView.length > 0
+    || rows.stair.some(row => !row.unsupported && row.demand.place));
+  const proposals = $derived(shown.filter((r): r is Exclude<ListRow, { family: 'punching' }> => r.family !== 'punching'));
+  function adoptShown() {
+    if (!schedule && currentSheetRows(rows)) adoptAll(proposals);
+  }
   async function openFromSchedule(el: ElementRef, marks: string[]) {
     const plan = el.key.startsWith('slabplan:');
     schedule = false;
@@ -182,10 +190,10 @@
       </label>
       <label class="rcw-ctl" title={t('rcSheets.onlyFailing')}><input type="checkbox" bind:checked={failingOnly} aria-label={t('rcSheets.onlyFailing')} /> <span class="wide">{t('rcSheets.onlyFailing')}</span><span class="narrow">✗</span></label>
       <label class="rcw-ctl" title={t('rcSheets.onlyEdited')}><input type="checkbox" bind:checked={editedOnly} aria-label={t('rcSheets.onlyEdited')} data-testid="rc-only-edited" /> <span class="wide">{t('rcSheets.onlyEdited')}</span><span class="narrow">✎</span></label>
+      <button type="button" class="rcs-btn" title={t('rcSheets.adoptAll')} onclick={adoptShown} disabled={!proposals.length || !currentSheetRows(rows)}><span class="wide">{t('rcSheets.adoptAll')}</span><span class="narrow">{t('rcSheets.adoptAllShort')}</span></button>
       {/if}
-      <button type="button" class="rcs-btn" title={t('rcSheets.adoptAll')} onclick={() => adoptAll(shown.filter((r): r is Exclude<ListRow, { family: 'punching' }> => r.family !== 'punching'))} disabled={!shown.length}><span class="wide">{t('rcSheets.adoptAll')}</span><span class="narrow">{t('rcSheets.adoptAllShort')}</span></button>
       <button type="button" class="rcs-btn" title={t('rcSheets.plans.export')} onclick={() => (plansOpen = true)} disabled={!sheetsRun.rows || !drawable} data-testid="rc-plans-export"><span class="wide">{t('rcSheets.plans.export')}</span><span class="narrow">{t('rcSheets.plans.exportShort')}</span></button>
-      <button type="button" class="rcs-btn" onclick={() => { rebarView.row = null; rebarView.level = ''; rebarView.on = true; onclose(); }} disabled={!drawable} data-testid="rc-view-3d-all">{t('rcSheets.r3d.title')}</button>
+      <button type="button" class="rcs-btn" onclick={() => { rebarView.row = null; rebarView.level = ''; rebarView.on = true; onclose(); }} disabled={!drawable3D} data-testid="rc-view-3d-all">{t('rcSheets.r3d.title')}</button>
       <button type="button" class="rcs-btn" title={t('rcSheets.export')} onclick={() => downloadRcSheets(rows, t)} data-testid="rc-export-workbook" disabled={stale || !rows.beam.length && !rows.column.length && !rows.slab.length && !rows.wall.length && !rows.punching.length && !rows.footing.length && !rows.stair.length}><span class="wide">{t('rcSheets.export')}</span><span class="narrow">{t('rcSheets.exportShort')}</span></button>
     </div>
     <button type="button" class="rcs-btn rcw-close" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-close">✕</button>
@@ -234,7 +242,7 @@
         {#if matCover}<p class="rcw-mat" data-testid="rc-footing-mat">{tp('rcSheets.foot.matCover', { share: Math.round(matCover.share * 100), limit: Math.round(matShare * 100), footings: Math.round(matCover.footings), plan: Math.round(matCover.plan) })}</p>{/if}
       {/if}
       {#if tab === 'slab' && slabView === 'plan'}
-        {#if levelPlan}{#key levelPlan.level}<RcSlabPlan plan={levelPlan} {highlight} />{/key}{/if}
+        {#if levelPlan}{#key levelPlan.level}<RcSlabPlan plan={levelPlan} {highlight} />{/key}{:else}<p class="hint" data-testid="rc-slab-plan-missing">{tp('rcSheets.planFig.missingLevel', { level: storeyLabel(level, t) })}</p>{/if}
       {:else if structPlan}
         {#key `${structPlan.family}:${structPlan.level}`}<RcStructurePlan plan={structPlan} onopen={openFromPlan} />{/key}
       {:else if tab === 'vertical'}

@@ -16276,6 +16276,7 @@ const de: Translations = {
   "rcSheets.structPlan.unplaced.one": "{n} Bauteil dieses Geschosses hat keine Lage im Modell und wird nicht gezeichnet.",
   "rcSheets.structPlan.unplaced.other": "{n} Bauteile dieses Geschosses haben keine Lage im Modell und werden nicht gezeichnet.",
   "rcSheets.planFig.title": "{level} · Plattenbewehrung im Grundriss",
+  "rcSheets.planFig.missingLevel": "Kein Deckenplan für {level}.",
   "rcSheets.planFig.bottom": "Untere Stäbe",
   "rcSheets.planFig.top": "Obere Stäbe",
   "rcSheets.planFig.base": "Untere Grundbewehrung",

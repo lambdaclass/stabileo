@@ -34,9 +34,13 @@ interface Stamp {
   foundation: string;
 }
 
-export const sheetsRun = $state<{ rows: SheetRows | null; stamp: Stamp | null; readonly progress: SheetProgress | null }>({
-  rows: null, stamp: null, get progress() { return sheetsProgress.now; },
-});
+class SheetRun {
+  rows = $state<SheetRows | null>(null);
+  stamp = $state.raw<Stamp | null>(null);
+  get progress() { return sheetsProgress.now; }
+}
+
+export const sheetsRun = new SheetRun();
 const setProgress = (p: SheetProgress | null) => {
   if (!p) sheetsProgress.startedAt = null;
   else if (!sheetsProgress.now) sheetsProgress.startedAt = performance.now();

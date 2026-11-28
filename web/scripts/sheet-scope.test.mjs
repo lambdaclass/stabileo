@@ -22,7 +22,7 @@ const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, diameters: [8, 10, 12, 16]
 const fmt = (v, d = 2) => v.toFixed(d);
 const code = 'cirsoc201-2025';
 const spec = { riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic', finishes: 1, live: 5 };
-const stair = stairRow({ key: 'stair:s', name: 'S1', level: 'Stair only', source: 'desk', spec, place: null, quads: [], presumed: [] }, { ...ctx.mat, cover: ctx.cover, diameters: ctx.diameters }, undefined, fmt, code);
+const stair = stairRow({ key: 'stair:s', name: 'S1', level: 'Stair only', source: 'desk', spec, place: { x: 0, y: 0, z: 0, dir: { x: 1, y: 0 } }, quads: [], presumed: [] }, { ...ctx.mat, cover: ctx.cover, diameters: ctx.diameters }, undefined, fmt, code);
 const slabs = ['N1', 'N2'].map(level => rulesFor(code).slabRow({
   key: 'slab:' + level, name: level, level, lx: 4, ly: 5, h: 0.15, bounds: { x0: 0, x1: 4, y0: 0, y1: 5, z: 3 },
   m: Object.fromEntries(['topX','topY','bottomX','bottomY'].map(face => [face, { value: 6 }])),
@@ -32,9 +32,17 @@ let component;
 globalThis.openSheet = async mode => {
   if (component) await unmount(component);
   modelStore.clear();
-  resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [] });
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(2, 0, 0);
+  modelStore.addElement(a, b, 'frame');
+  modelStore.addSupport(a, 'fixed3d');
+  for (const combo of [...modelStore.combinations]) modelStore.removeCombination(combo.id);
+  modelStore.addNodalLoad3D(b, 3, 0, 0, 0, 0, 0, modelStore.model.loadCases[0].id);
+  const solved = modelStore.solve3D(false, false, true);
+  if (!solved || typeof solved === 'string') throw new Error(String(solved));
+  resultsStore.setResults3D(solved);
   await designSheets();
-  const rows = { ...sheetsRun.rows, levels: ['N0','N1','N2'], stair: mode === 'slab' ? [] : [stair], ...(mode === 'slab' ? { slab: slabs, slabPlan: [plan] } : {}) };
+  const rows = { ...sheetsRun.rows, line: [], beam: [], column: [], wall: [], footing: [], levels: ['N0','N1','N2'], stair: mode === 'slab' ? [] : [stair], ...(mode === 'slab' ? { slab: slabs, slabPlan: [plan] } : {}) };
+  if (mode === 'unplaced') rows.stair = [{ ...stair, demand: { ...stair.demand, place: null } }];
   if (mode === 'unsupported') rows.stair = [{ ...stair, unsupported: true }];
   sheetsRun.rows = rows;
   component = mode === 'plans'
@@ -49,7 +57,7 @@ globalThis.editThenAdopt = () => {
 globalThis.adoptedKeys = () => Object.keys(rcSheetsData().adopted ?? {});
 `;
 
-test('concrete workspace scope follows the selected storey, drawable rows and current visible proposals', { skip: 'known wrong result: #2670' }, async t => {
+test('concrete workspace scope follows the selected storey, drawable rows and current visible proposals', async t => {
   await withComponent('test', fixture, async (page, url) => {
     await Promise.race([
       page.waitForEvent('pageerror').then(error => { throw error; }),
@@ -64,6 +72,9 @@ test('concrete workspace scope follows the selected storey, drawable rows and cu
       assert.equal(await page.getByTestId('rc-view-3d-all').isEnabled(), true);
       await page.getByTestId('rc-plans-export').click();
       assert.equal(await page.getByTestId('rc-plans-level').getAttribute('data-level'), 'Stair only');
+      await open('unplaced');
+      assert.equal(await page.getByTestId('rc-plans-export').isEnabled(), true);
+      assert.equal(await page.getByTestId('rc-view-3d-all').isDisabled(), true);
       await open('unsupported');
       assert.equal(await page.getByTestId('rc-plans-export').isDisabled(), true);
       assert.equal(await page.getByTestId('rc-view-3d-all').isDisabled(), true);

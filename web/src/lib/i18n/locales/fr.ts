@@ -16276,6 +16276,7 @@ const fr: Translations = {
   "rcSheets.structPlan.unplaced.one": "{n} élément de ce niveau n'a pas de position dans le modèle et n'est pas dessiné.",
   "rcSheets.structPlan.unplaced.other": "{n} éléments de ce niveau n'ont pas de position dans le modèle et ne sont pas dessinés.",
   "rcSheets.planFig.title": "{level} · armatures des dalles en plan",
+  "rcSheets.planFig.missingLevel": "Aucun plan de dalle pour {level}.",
   "rcSheets.planFig.bottom": "Barres inférieures",
   "rcSheets.planFig.top": "Barres supérieures",
   "rcSheets.planFig.base": "Treillis de base inférieur",

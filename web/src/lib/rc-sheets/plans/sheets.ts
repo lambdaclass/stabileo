@@ -44,6 +44,17 @@ export const DEFAULT_PLAN_SCALES: PlanScales = { elevation: 20, plan: 50 };
 /** `structure`: each family's level plans, drawn ahead of its elements when families are asked for. */
 export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[] }
 
+export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
+  const levels = (items: ReadonlyArray<{ level?: string }>) => items.map(r => r.level ?? '');
+  return {
+    beam: levels(rows.line),
+    vertical: levels([...rows.column, ...rows.wall]),
+    slab: levels(rows.slabPlan.filter(p => p.packages.length)),
+    footing: levels((rows.footing ?? []).filter(r => !r.uncovered && r.B > 0)),
+    stair: levels((rows.stair ?? []).filter(r => !r.unsupported)),
+  };
+}
+
 /** The families and levels to draw (all levels when `levels` is null), or one element by its row key. */
 export interface PlanSelection { families: readonly PlanFamily[]; levels: readonly string[] | null; element?: string }
 

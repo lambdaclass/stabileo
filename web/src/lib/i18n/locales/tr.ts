@@ -16277,6 +16277,7 @@ const tr: Translations = {
   "rcSheets.structPlan.unplaced.one": "Bu kattaki {n} elemanın modelde konumu yok ve çizilmiyor.",
   "rcSheets.structPlan.unplaced.other": "Bu kattaki {n} elemanın modelde konumu yok ve çizilmiyor.",
   "rcSheets.planFig.title": "{level} · döşeme donatısı planda",
+  "rcSheets.planFig.missingLevel": "{level} için döşeme planı yok.",
   "rcSheets.planFig.bottom": "Alt donatı",
   "rcSheets.planFig.top": "Üst donatı",
   "rcSheets.planFig.base": "Alt temel ağ",

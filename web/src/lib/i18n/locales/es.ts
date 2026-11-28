@@ -16429,6 +16429,7 @@ const es: Record<string, string> = {
   "rcSheets.structPlan.unplaced.one": "{n} elemento de este nivel no tiene posición en el modelo y no se dibuja.",
   "rcSheets.structPlan.unplaced.other": "{n} elementos de este nivel no tienen posición en el modelo y no se dibujan.",
   "rcSheets.planFig.title": "{level} · armadura de losas en planta",
+  "rcSheets.planFig.missingLevel": "No hay plano de losas para {level}.",
   "rcSheets.planFig.bottom": "Inferiores",
   "rcSheets.planFig.top": "Superiores",
   "rcSheets.planFig.base": "Malla base inferior",

@@ -16440,6 +16440,7 @@ const en: Record<string, string> = {
   "rcSheets.structPlan.unplaced.one": "{n} element of this level has no place in the model and is not drawn.",
   "rcSheets.structPlan.unplaced.other": "{n} elements of this level have no place in the model and are not drawn.",
   "rcSheets.planFig.title": "{level} · slab bars in plan",
+  "rcSheets.planFig.missingLevel": "No slab drawing for {level}.",
   "rcSheets.planFig.bottom": "Bottom bars",
   "rcSheets.planFig.top": "Top bars",
   "rcSheets.planFig.base": "Bottom base mesh",
