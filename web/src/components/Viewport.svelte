@@ -3359,7 +3359,7 @@
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes}
     <button type="button" class="axes-hit-2d" bind:this={axesHit2D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-2d" onclick={() => { axesStore.pickerOpen = true; }}></button>
     <span class="axes-affordance" class:hover={gizmoHover} aria-hidden="true">
-      <span class="axes-affordance-icon"><Icon name="pencil" size={11} /></span>
+      <span class="axes-affordance-caret"></span>
       <span class="axes-affordance-label">{t('axes.open')}</span>
     </span>
   {/if}
@@ -3478,44 +3478,44 @@
     bottom: 8px;
     width: 76px;
     height: 76px;
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
+    border: 1px solid transparent;
+    border-radius: 10px;
     pointer-events: none;
     z-index: 2;
-    transition: border-color 0.12s, background-color 0.12s;
+    transition: background 0.15s, border-color 0.15s;
   }
   .axes-affordance.hover {
-    border-color: var(--st-interactive);
-    background: color-mix(in srgb, var(--st-interactive) 9%, transparent);
+    border-color: var(--st-hair-strong);
+    background: color-mix(in srgb, var(--st-surface-3) 18%, transparent);
   }
-  .axes-affordance-icon {
+  .axes-affordance-caret {
     position: absolute;
-    top: 3px;
-    right: 3px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 17px;
-    height: 17px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--st-surface-2) 85%, transparent);
+    right: 6px;
+    bottom: 6px;
+    width: 0;
+    height: 0;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    border-top: 4px solid currentColor;
     color: var(--st-text-3);
+    opacity: 0.75;
   }
-  .axes-affordance.hover .axes-affordance-icon { color: var(--st-interactive); }
+  .axes-affordance.hover .axes-affordance-caret { color: var(--st-text); opacity: 1; }
   .axes-affordance-label {
     position: absolute;
     left: 0;
     bottom: calc(100% + 6px);
-    padding: 2px 7px;
+    padding: 6px 8px;
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);
     background: var(--st-surface);
-    color: var(--st-text);
-    font-size: 0.68rem;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    color: var(--st-text-2);
+    font-size: 0.66rem;
+    line-height: 1.4;
     white-space: nowrap;
     opacity: 0;
-    transform: translateY(3px);
-    transition: opacity 0.12s, transform 0.12s;
+    transition: opacity 0.12s;
   }
-  .axes-affordance.hover .axes-affordance-label { opacity: 1; transform: none; }
+  .axes-affordance.hover .axes-affordance-label { opacity: 1; transition-delay: 0.35s; }
 </style>

@@ -146,9 +146,6 @@
     <rect x="3.5" y="11.5" width="8" height="8" rx="1" />
     <rect x="12.5" y="4.5" width="8" height="8" rx="1" stroke-dasharray="2 1.6" />
     <path d="M8 9.5V7.5a2 2 0 0 1 2-2h1M9.5 4l1.8 1.5-1.8 1.5" />
-  {:else if name === 'pencil'}
-    <path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />
-    <path d="M13.5 7l3.5 3.5" />
   {:else if name === 'edit'}
     <!-- Scissors over a member: cut, merge and clean up are edits to what is drawn. -->
     <circle cx="6" cy="18" r="2.4" />

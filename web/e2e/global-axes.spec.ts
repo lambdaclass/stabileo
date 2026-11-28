@@ -53,7 +53,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     const mark = p.locator('.axes-affordance');
     const cx = triad.x + triad.width / 2, cy = triad.y + triad.height / 2;
     await expect(mark).toBeVisible();
-    await expect(mark.locator('.axes-affordance-icon')).toBeVisible();
+    await expect(mark.locator('.axes-affordance-caret')).toBeAttached();
     await expect(mark).not.toHaveClass(/hover/);
 
     await p.mouse.move(cx, cy);
@@ -66,7 +66,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     expect(await cursorAt(cx, cy)).not.toBe('pointer');
   }
 
-  test('@smoke the triad shows it can be clicked: a pencil at rest, a frame, a hand and its name under the pointer', async ({ pro: page }) => {
+  test('@smoke the triad shows it can be clicked: a caret at rest; a highlight, a hand and its name under the pointer', async ({ pro: page }) => {
     await triadAffordance(page, 'axes-open-3d');
   });
 
