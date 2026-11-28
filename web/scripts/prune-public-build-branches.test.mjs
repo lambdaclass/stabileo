@@ -171,7 +171,7 @@ for (const [name, program] of [
   ['selected method as tag', 'return (__PUBLIC_FEATURES__.proRcSheets ? a.read : b.read)`tag`;'],
   ['nested selected method', 'return (__PUBLIC_FEATURES__.proRcSheets ? a.read : (__PUBLIC_FEATURES__.proRcSheets ? a.read : b.read))();'],
 ]) {
-  test.skip('known wrong result: #2670 ' + name, () => {
+  test('known wrong result: #2670 ' + name, () => {
     const source = '<script>function probe(a, b) {' + program + '}</script>';
     const object = { read() { return this === undefined; } };
     for (const proRcSheets of [false, true]) {

@@ -104,13 +104,15 @@ export function prunePublicBuildBranches(content, features) {
       && node.consequent.type === 'BlockStatement' && node.consequent.body.every(statement => statement.type === 'ExpressionStatement')) {
       const flags = new Set();
       if (value(node.test, flags) === false && flags.size && [...flags].every(key => ['proPlatesUnified', 'proRcSheets'].includes(key))) {
-        remove(node.start, node.end);
+        changes.push([node.start, node.end, ';']);
         return;
       }
     }
     const chosen = selectedBranch(node);
     if (chosen) {
-      changes.push([node.start, chosen.start, '('], [chosen.end, node.end, ')']);
+      const needsValue = parent?.callee === node || parent?.tag === node
+        || (parent?.type === 'UnaryExpression' && ['typeof', 'delete'].includes(parent.operator));
+      changes.push([node.start, chosen.start, needsValue ? '(0, ' : '('], [chosen.end, node.end, ')']);
       scriptChoices(chosen);
       return;
     }
