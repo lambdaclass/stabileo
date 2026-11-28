@@ -7,6 +7,11 @@
  */
 import { BEAM_BAR_RANGE, COLUMN_BAR_RANGE, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, DEFAULT_TIE_DIAMETERS, listIn } from './types';
 
+export function slabBarRun(span: number, cover: number) {
+  const length = span - 2 * cover;
+  return length > 0 ? { start: cover, end: span - cover, length } : null;
+}
+
 /** The decimals of a formula or a value in a comma locale: section numbers (§9.7.3) and thousands are left as they are. */
 export const localizeDecimals = (s: string | undefined, comma: boolean): string =>
   (s && comma ? s.replace(/(?<![\d.§])(\d+)\.(\d+)(?![\d.])/g, '$1,$2') : s ?? '');

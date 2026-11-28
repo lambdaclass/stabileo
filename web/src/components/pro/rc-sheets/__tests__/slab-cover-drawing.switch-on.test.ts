@@ -14,7 +14,7 @@ function attr(tag: string, key: string) {
   return Number(value![1]);
 }
 
-it.skip('known wrong result: #2670 both ends of each slab layer have the specified clear cover in plan and section', () => {
+it('known wrong result: #2670 both ends of each slab layer have the specified clear cover in plan and section', () => {
   for (const cover of [0.025, 0.065]) {
     const row = rulesFor('cirsoc201-2025').slabRow(demand, { mat: { fc: 25, fy: 420 }, cover, diameters: [12] }, adopted, makeFmt('.'));
     const html = render(RcSlabLayers, { props: { row, cover } }).body;
@@ -38,4 +38,11 @@ it.skip('known wrong result: #2670 both ends of each slab layer have the specifi
       }
     }
   }
+});
+
+it.each([0.049, 0.05, 0.051])('only draws an axial run with positive length at end cover %s m', cover => {
+  const row = rulesFor('cirsoc201-2025').slabRow({ ...demand, lx: 0.1 }, { mat: { fc: 25, fy: 420 }, cover, diameters: [12] }, adopted, makeFmt('.'));
+  const html = render(RcSlabLayers, { props: { row, cover } }).body;
+  expect(html.includes('data-testid="rc-slab-plan-topX"')).toBe(2 * cover < row.lx);
+  expect(html.includes('data-testid="rc-slab-plan-topY"')).toBe(true);
 });

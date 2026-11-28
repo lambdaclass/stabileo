@@ -15,7 +15,7 @@ import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
-import { layerPositions } from '../view-helpers';
+import { layerPositions, slabBarRun } from '../view-helpers';
 import type { LevelPlan, SlabPackage } from '../slab-plan';
 import { firstLevel, wallDetail, wallLevels, type WallDetail } from '../wall-detail';
 import type { WallRow } from '../wall-row';
@@ -168,8 +168,9 @@ export function slabLayer(r: SlabRow, f: SlabFace, cover: number, R: BendRules):
   const m = r.adopted[f];
   if (!m.dia || m.spacing <= 0) return null;
   const alongX = f.endsWith('X');
-  const len = (alongX ? r.lx : r.ly) - 2 * cover;
-  if (len <= 0) return null;
+  const run = slabBarRun(alongX ? r.lx : r.ly, cover);
+  if (!run) return null;
+  const len = run.length;
   const legs = r.h - 2 * cover;
   const shape = f.startsWith('top') && legs > hookLeg(90, m.dia, R.mandrel(m.dia, 'longitudinal'), 0)
     ? { pts: [[0, -legs], [0, 0], [len, 0], [len, -legs]] as Array<[number, number]>, mandrel: R.mandrel(m.dia, 'longitudinal'), dia: m.dia }
