@@ -960,6 +960,7 @@ fn review_1927_a_soft_transverse_spring_can_govern_at_tiny_member_compression() 
     plane["loads"] = json!([{"type":"nodal","data":{"nodeId":3,"fx":-spring*length/2.0,"fz":0,"my":0}}]);
     let mut space = plane.clone();
     for n in space["nodes"].as_object_mut().unwrap().values_mut() { n["y"] = json!(0); }
+    space["elements"]["1"] = json!({"id":1,"type":"truss","nodeI":1,"nodeJ":3,"materialId":1,"sectionId":1});
     space["sections"]["1"]["iy"] = json!(1000);
     space["sections"]["1"]["j"] = json!(1);
     space["supports"] = json!({"1":{"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true},
