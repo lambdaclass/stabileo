@@ -116,15 +116,12 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
         }
         if (historical.has('educationWorkspace') || analysisMode === 'edu') historical.add('educationProfileOrGuide');
       }
+      const savedFeatures = [...new Set([...historical, ...currentFeatures])]
+        .filter(feature => feature !== UNVERIFIED_SEISMIC_FEATURE || currentFeatures.has(feature));
       outstanding = pending ? {
-        memberAssignmentEvidence: true,
+        ...(savedFeatures.includes('frameMembers') || savedFeatures.includes('educationWorkspace') ? { memberAssignmentEvidence: true as const } : {}),
         stamp: original,
-        // Save current applicability before loading, so failed downloads followed by
-        // an automatic solve cannot erase newly relevant warnings on reload.
-        features: [...new Set([
-          ...historical,
-          ...currentFeatures,
-        ])].filter(feature => feature !== UNVERIFIED_SEISMIC_FEATURE || currentFeatures.has(feature)),
+        features: savedFeatures,
       } : undefined;
       loadFailed = false;
       assessment = {
