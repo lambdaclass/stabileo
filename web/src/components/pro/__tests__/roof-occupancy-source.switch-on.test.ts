@@ -13,7 +13,7 @@ function offered(code?: ImposedLoadCode) {
   return [...select!.matchAll(/<option value="([^"]+)"([^>]*)>/g)].filter(row => !row[2]!.includes('disabled')).map(row => row[1]);
 }
 
-it.skip('known wrong result: #2670 a foreign roof selector offers only the bound code’s supported roof rows', () => {
+it('known wrong result: #2670 a foreign roof selector offers only the bound code’s supported roof rows', () => {
   const { roofOccupancies, ...general } = TS498_LOADS;
   const keys = roofOccupancies!().filter(o => o.uniformKNm2 !== null).map(o => o.key);
   expect(keys.length).toBeGreaterThan(0);

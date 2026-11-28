@@ -38,8 +38,9 @@
   let { config = $bindable(), floorDead, modelSlopeDeg, autoWeight, code }: Props = $props();
 
   const foreign = $derived(__PUBLIC_FEATURES__.proPlatesUnified && !!code && code.family !== 'cirsoc');
-  const roofRows = $derived((foreign ? code?.roofOccupancies?.() : undefined)?.filter((o) => o.uniformKNm2 !== null)
-    ?? OCCUPANCY_TABLE_2025.filter((o) => o.category === 'roof' && o.uniformKNm2 !== null && !o.key.startsWith('cubierta_usual') && o.key !== 'azotea_inaccesible' && o.key !== 'cubierta_otras'));
+  const roofRows = $derived(foreign
+    ? (code?.roofOccupancies?.() ?? code?.occupancies?.().filter(o => o.category === 'roof') ?? []).filter(o => o.uniformKNm2 !== null)
+    : OCCUPANCY_TABLE_2025.filter((o) => o.category === 'roof' && o.uniformKNm2 !== null && !o.key.startsWith('cubierta_usual') && o.key !== 'azotea_inaccesible' && o.key !== 'cubierta_otras'));
   const weighted = $derived(!foreign || !code?.roofLive);
   const dead = $derived(config.dead ?? floorDead);
   const autoWeightError = $derived(typeof autoWeight === 'object' ? autoWeight : undefined);
