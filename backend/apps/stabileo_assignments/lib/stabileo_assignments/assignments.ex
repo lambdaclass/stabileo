@@ -114,15 +114,17 @@ defmodule StabileoAssignments.Assignments do
   end
 
   defp delete_locked(account, id) do
-    with {:ok, assignment} <- fetch(account, id, lock: true) do
-      attempts = from(t in AssignmentAttempt, where: t.assignment_id == ^assignment.id)
-      StabileoAssignments.Exams.finalize_expired(attempts, now())
-      {count, submitted} = Repo.delete_all(select(attempts, [t], t.submitted_at))
+    case fetch(account, id, lock: true) do
+      {:ok, assignment} ->
+        attempts = from(t in AssignmentAttempt, where: t.assignment_id == ^assignment.id)
+        StabileoAssignments.Exams.finalize_expired(attempts, now())
+        {count, submitted} = Repo.delete_all(select(attempts, [t], t.submitted_at))
 
-      {Repo.delete!(assignment),
-       %{attempts: count, submitted: Enum.count(submitted, &(not is_nil(&1)))}}
-    else
-      {:error, reason} -> Repo.rollback(reason)
+        {Repo.delete!(assignment),
+         %{attempts: count, submitted: Enum.count(submitted, &(not is_nil(&1)))}}
+
+      {:error, reason} ->
+        Repo.rollback(reason)
     end
   end
 
