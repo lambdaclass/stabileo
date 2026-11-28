@@ -1,4 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import { i18n } from '../../i18n';
+import RcStairSvg from '../../../components/pro/rc-sheets/RcStairSvg.svelte';
+import { stairSectionPrimitives } from '../plans/stair-detail';
 import { makeFmt } from '../format';
 import { stairRow, stairSection, type StairDemand } from '../stair-row';
 
@@ -194,3 +198,27 @@ describe('a stair through the sheets\' outputs', () => {
     expect(Math.max(...bars.flatMap((b) => b.segments.flat().map((p) => Math.abs(p[0] - 2))))).toBeLessThanOrEqual(0.6 + 1e-9);
   });
 });
+
+for (const locale of ['en', 'es'] as const) {
+  it.skip('known wrong result: #2670 — identifies each stair distribution group in the section in ' + locale, () => {
+    const previous = i18n.locale;
+    try {
+      i18n.locale = locale;
+      const stair = stairRow(demand(), ctx, { ...r.proposed, dist: { dia: 8, spacing: 0.125 } }, fmt, 'cirsoc201-2025');
+      const groups = stair.bars.filter(b => b.rows);
+      expect(groups.map(b => b.role)).toEqual(['dist', 'distTop']);
+      const html = render(RcStairSvg, { props: { row: stair } }).body;
+      const labels = Array.from(html.matchAll(/<text[^>]*>([^<]*)<\/text>/g), m => m[1]!);
+      const spacing = locale === 'es' ? '12,5' : '12.5';
+      const drawing = stairSectionPrimitives(stair, { fmt: makeFmt(locale === 'es' ? ',' : '.'), tr: k => k, scale: 25 });
+      for (const group of groups) {
+        const callout = group.mark + ' Ø8 c/' + spacing;
+        expect(labels.filter(s => s.includes(callout))).toHaveLength(1);
+        expect(drawing.some(p => p.kind === 'text' && p.text.includes(group.mark + ' · Ø8 c/' + spacing))).toBe(true);
+      }
+      expect(html.match(/data-testid="rc-stair-dist"/g)).toHaveLength(groups.reduce((n, b) => n + b.rows!.length, 0));
+    } finally {
+      i18n.locale = previous;
+    }
+  });
+}
