@@ -39,6 +39,23 @@ function model(over: Partial<FeatureSnapshot> = {}): FeatureSnapshot {
 const ids = (s: FeatureSnapshot, stamp: SolveStamp | null = null) => assessProject(s, stamp, s.analysisMode).changes.map((c) => c.id);
 
 describe('which registered changes concern a model', () => {
+  it.skip('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
+    const change = 'incomplete-all-loads-batch';
+    const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
+    const geometry: Partial<FeatureSnapshot>[] = [
+      { elements: [member(1, 1, 'frame')] },
+      { plates: [[1, { id: 1 }]] },
+      { quads: [[1, { id: 1 }]] },
+      { connectors: [[1, { kShear: 1 }]] },
+    ];
+    expect(ids(model({ combinations }))).not.toContain(change);
+    for (const structure of geometry) {
+      expect(ids(model({ ...structure, combinations }))).toContain(change);
+      expect(ids(model(structure))).not.toContain(change);
+      expect(ids(model({ ...structure, combinations, analysisMode: '2d' }))).not.toContain(change);
+    }
+  });
+
   it('#2460 and #2461 scope plate remesh notices and their declared result changes', () => {
     const entry = RESULT_CHANGES.changes.find(change => change.id === 'physical-plate-remesh')!;
     const surface = { loops: [4], materialId: 1, thickness: 0.2, mesh: { size: 2, element: 'quad', followMembers: false } };
