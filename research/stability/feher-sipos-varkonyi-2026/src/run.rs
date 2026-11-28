@@ -215,3 +215,19 @@ fn start_with_only_one_inversion_is_unresolved() {
     });
     assert_eq!(result.err(), Some(PathError::StartUnsolved));
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
+    let start = Setting { theta: 1., delta: 0., q: 0. };
+    let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
+    let mut inverted = arch.clone();
+    for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
+    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, |s, to| {
+        if to.q - s.setting.q < LOAD_STEP / 2. { return Err("no converged refinement".into()); }
+        let mut next = inverted.clone();
+        next.setting = to;
+        Ok(next)
+    });
+    assert_eq!(result.err(), Some(PathError::StartUnsolved));
+}
