@@ -4,7 +4,7 @@ import type { ClauseRef } from '../regulation';
 import { roofMembers } from '../../engine/loads/wind-cases';
 import type { GravityLayout } from '../../engine/loads/plan-gravity';
 import { snowSlopes } from '../../engine/loads/snow-loads';
-import type { LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
+import type { LoadPlanInput, PlanSink, PlannedDistributed, PlannedNodal } from '../../engine/loads/load-plan';
 import { ADAPTER, codeInput, SNOW_DEFAULTS, type Asce7SnowInput, type RiskCategory } from './inputs';
 import { A7, PSF } from './refs';
 
@@ -70,18 +70,14 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   const p = r.balanced;
   const index = cases.length;
   cases.push({ existingId: null, type: 'S', nameKey: 'snow.case.balanced', nameParams: { ps: +p.toFixed(3), pf: +r.pf.toFixed(3) } });
-  // §12.7.2(4) weighs pf, not the sloped balanced load each piece carries: each piece keeps its ratio.
-  const flat = new WeakMap<object, number>();
-  sink.snowFlat = { caseIndex: index, pf: r.pf, ratio: flat };
-  const put = (d: { elementId: number; q: number; qJ?: number; a?: number; b?: number; frame?: 'projected' }, p: number) => {
-    const x = { ...d, caseType: 'S' as const, caseIndex: index };
-    distributed.push(x);
-    flat.set(x, r.pf / p);
-  };
-  const pushNode = (n: Omit<(typeof nodal)[number], 'caseType' | 'caseIndex'>, p: number) => {
-    const x = { ...n, caseType: 'S' as const, caseIndex: index };
-    nodal.push(x);
-    flat.set(x, r.pf / p);
+  const flat = { caseIndex: index, pf: r.pf, distributed: [] as PlannedDistributed[], nodal: [] as PlannedNodal[] };
+  sink.snowFlat = flat;
+  const snowCase = { caseType: 'S' as const, caseIndex: index };
+  const line = (elementId: number, wI: number, wJ: number | undefined, pressure: number, a?: number, b?: number) => {
+    const load = (p: number): PlannedDistributed => ({ ...snowCase, elementId, frame: 'projected',
+      q: -p * wI, ...(wJ !== undefined ? { qJ: -p * wJ } : {}), ...(a !== undefined ? { a, b } : {}) });
+    flat.distributed.push(load(flat.pf));
+    if (pressure > 0) distributed.push(load(pressure));
   };
   const finish = () => {
     // The surfaces of another slope than the roof's, each with its own Cs and pm.
@@ -97,19 +93,20 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
     for (const pc of layout.pieces) {
       if (!mine(pc.elementId, pc.roof)) continue;
       const q = pOf(pc.elementId, pc.panel);
-      if (q > 0) put({ elementId: pc.elementId, q: -q * pc.wI, qJ: -q * pc.wJ, ...(pc.a !== undefined ? { a: pc.a, b: pc.b } : {}), frame: 'projected' }, q);
+      line(pc.elementId, pc.wI, pc.wJ, q, pc.a, pc.b);
     }
     for (const wm of layout.widthMembers) {
       if (chosen ? !chosen.has(wm.elementId) : !layout.roof.has(wm.elementId)) continue;
       const q = pOf(wm.elementId);
-      if (!(q > 0)) continue;
-      if (!wm.spans) { put({ elementId: wm.elementId, q: -q * input.tributaryWidth, frame: 'projected' }, q); continue; }
-      for (const s of wm.spans) put({ elementId: wm.elementId, q: -q * s.width, a: s.t0 * wm.length, b: s.t1 * wm.length, frame: 'projected' }, q);
+      if (!wm.spans) line(wm.elementId, input.tributaryWidth, undefined, q);
+      else for (const s of wm.spans) line(wm.elementId, s.width, undefined, q, s.t0 * wm.length, s.t1 * wm.length);
     }
     for (const pt of layout.points) {
       if (!mine(pt.elementId, pt.roof)) continue;
       const q = pOf(pt.elementId, pt.panel);
-      if (q > 0) pushNode({ nodeId: pt.nodeId, fx: 0, fy: 0, fz: -q * pt.w, carrier: pt.elementId }, q);
+      const node = { ...snowCase, nodeId: pt.nodeId, fx: 0, fy: 0, carrier: pt.elementId };
+      flat.nodal.push({ ...node, fz: -flat.pf * pt.w });
+      if (q > 0) nodal.push({ ...node, fz: -q * pt.w });
     }
     return finish();
   }
@@ -119,11 +116,12 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
     const L = Math.hypot(m.dx, m.dy, m.dz);
     if (L < 1e-9) continue;
     const pm = pOf(m.id);
+    flat.distributed.push({ ...snowCase, elementId: m.id, frame: 'projected', q: -flat.pf * input.tributaryWidth });
     if (!(pm > 0)) continue;
     const cos = m.lh / L, wq = pm * input.tributaryWidth;
-    put({ elementId: m.id, q: -wq * cos * cos }, pm);
+    distributed.push({ ...snowCase, elementId: m.id, q: -wq * cos * cos });
     const fAx = -wq * m.lh * (m.dz / L);
-    if (Math.abs(fAx) > 1e-9) for (const id of [e.nodeI, e.nodeJ]) pushNode({ nodeId: id, fx: (fAx / 2) * (m.dx / L), fy: (fAx / 2) * (m.dy / L), fz: (fAx / 2) * ((Z(b) - Z(a)) / L) }, pm);
+    if (Math.abs(fAx) > 1e-9) for (const id of [e.nodeI, e.nodeJ]) nodal.push({ ...snowCase, nodeId: id, fx: (fAx / 2) * (m.dx / L), fy: (fAx / 2) * (m.dy / L), fz: (fAx / 2) * ((Z(b) - Z(a)) / L) });
   }
   return finish();
 }

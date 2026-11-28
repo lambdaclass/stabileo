@@ -380,8 +380,7 @@ export interface PlanSink {
    * "cubiertas que no permitan la evacuación de la nieve" of INPRES-CIRSOC 103 Tabla 3.3.
    */
   snowRetains?: boolean;
-  /** Set by a snow module whose seismic weight reads the flat-roof load: its case, pf unrounded, and pf over the load each planned item carries. */
-  snowFlat?: { caseIndex: number; pf: number; ratio: WeakMap<object, number> };
+  snowFlat?: { caseIndex: number; pf: number; distributed: PlannedDistributed[]; nodal: PlannedNodal[] };
 }
 
 export type SeismicPlanSink = PlanSink & { surface: PlannedSurface[]; levelRefusals: EngineMessage[] };

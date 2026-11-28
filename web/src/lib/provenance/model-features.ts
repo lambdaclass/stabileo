@@ -75,7 +75,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'turkishBasisRain', 'turkishSeismicCode',
+  'turkishBasisRain', 'turkishSeismicCode', 'usSnowMassBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -734,6 +734,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
+  if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
   if (roles.seismic?.adapterId === 'tbdy2018') f.add('turkishSeismicCode');
   if (roles.basis?.adapterId === 'ts500-2000-basis' && s.loadCases?.some(c => c?.type?.toUpperCase() === 'R')) f.add('turkishBasisRain');
   if (roles.basis?.adapterId === 'asce7-22-basis') f.add('usStrengthBasis');

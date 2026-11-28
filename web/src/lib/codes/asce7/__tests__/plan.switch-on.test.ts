@@ -155,7 +155,7 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(over - under).toBeGreaterThan(0.2 * SNOW_IN_W_LIMIT_KNM2 * 30);
   });
 
-  it.skip.each(['width', 'panels'] as const)('known wrong result: #2670 counts flat-roof snow mass on a zero-Cs roof in %s mode', mode => {
+  it.each(['width', 'panels'] as const)('counts flat-roof snow mass on a zero-Cs roof in %s mode', mode => {
     const run = (pg: number, cs: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate',
       tributaryWidth: 1.5, gravity: { mode },
       codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1, roofSlopeDeg: 60, cs } },
