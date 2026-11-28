@@ -81,7 +81,7 @@ defmodule StabileoRepo.Schemas.Assignment do
 
     Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1])) and
       Enum.all?(nodes, fn
-        [x, y] -> is_number(x) and is_number(y)
+        [x, y] -> coordinate?(x) and coordinate?(y)
         _ -> false
       end) and
       Enum.all?(members, fn
@@ -97,6 +97,7 @@ defmodule StabileoRepo.Schemas.Assignment do
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
   def usable_exercise?(%{"id" => id}), do: nonblank?(id)
   def usable_exercise?(_), do: false
+  defp coordinate?(value), do: is_number(value) or nonblank?(value)
   defp nonblank?(value), do: is_binary(value) and String.trim(value) != ""
 
   defp validate_window(changeset) do

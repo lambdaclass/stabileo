@@ -265,7 +265,6 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
-  @tag skip: "known wrong result: #1927"
   test "publishes a span whose coordinate is drawn from the assignment parameters", %{token: token} do
     spec = %{
       "id" => "span", "title" => "Span", "category" => "statics", "difficulty" => "easy",
