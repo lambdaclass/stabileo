@@ -3980,13 +3980,6 @@
     return `${t(shellComponentLabelKey(c))} = ${fmt(v)} ${meta.unit}${span}`;
   }
 
-  function shellContourActive(): boolean {
-    if (resultsStore.diagramType !== 'colorMap') return false;
-    const k = resultsStore.colorMapKind;
-    if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-    const r = resultsStore.results3D;
-    return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-  }
 
   function applyHoverColor(data: { type: string; id: number }) {
     if (data.type === 'node') {

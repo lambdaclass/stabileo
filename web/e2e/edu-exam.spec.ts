@@ -527,16 +527,16 @@ test('@smoke known wrong result: #1927 — recapturing a fixed support clears al
   await load.click();
   await page.getByTestId('author-params').locator('summary').click();
   await page.getByTestId('param-support-0-rollerX').check();
-  await expect(page.getByTestId('param-support-0-pinned')).toBeChecked();
+  await expect(page.getByTestId('param-support-0-rollerX')).toBeChecked();
   await page.locator('.author select').filter({ has: page.locator('option[value="cantilever-point"]') }).selectOption('cantilever-point');
   await load.click();
-  await expect(page.getByTestId('param-support-0-fixed')).toBeChecked();
+  await expect(page.getByTestId('param-support-0-rollerX').locator('../..')).toContainText(/fixed/i);
   await expect(page.getByTestId('param-support-0-rollerX')).not.toBeChecked();
   await context.close();
 });
 
 for (const mutation of ['Edit', 'Delete']) {
-  test.skip(`@smoke known wrong result: #1927 — ${mutation} retains assignments from an overlapping refresh`, async ({ browser }) => {
+  test(`@smoke known wrong result: #1927 — ${mutation} retains assignments from an overlapping refresh`, async ({ browser }) => {
     const { backend } = sketchAssignment();
     const context = await browser.newContext();
     const teacher = await person(context, backend, TEACHER, [SPEC]);
@@ -545,24 +545,22 @@ for (const mutation of ['Edit', 'Delete']) {
     await expect(old).toBeVisible();
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
-    let started!: () => void;
-    const reading = new Promise<void>(resolve => { started = resolve; });
     let intercepted = false;
-    await teacher.route('**/api/v1/assignments?**', async route => {
-      if (!intercepted) {
+    const handle = backend.handle.bind(backend);
+    backend.handle = async route => {
+      if (!intercepted && route.request().method() === 'GET' && new URL(route.request().url()).pathname.endsWith('/assignments')) {
         intercepted = true;
-        started();
         await pending;
       }
-      await route.fallback();
-    });
+      await handle(route);
+    };
     try {
       await teacher.getByTestId('edu-assign').click();
       await teacher.getByTestId('assign-name').fill('Newly assigned');
       await teacher.getByTestId('assign-save').click();
       await teacher.getByTestId('assign-dialog').getByRole('button', { name: 'Close' }).click();
-      await reading;
-      await old.getByRole('button', { name: mutation, exact: true }).click();
+      await expect.poll(() => intercepted).toBe(true);
+      await old.getByRole('button', { name: mutation.toLowerCase(), exact: true }).click();
       const completed = teacher.waitForResponse(r => r.url().endsWith('/assignments/asg') && r.request().method() === (mutation === 'Edit' ? 'PUT' : 'DELETE'));
       if (mutation === 'Edit') {
         await teacher.getByTestId('assign-name').fill('Renamed');

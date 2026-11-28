@@ -57,5 +57,5 @@ it('known wrong result: #1551 — modal-only projects omit the linear second-ord
   const id = 'linear-second-order-critical-factor-2d';
   const changes = (analyses: string[]) => assessProject(frame(), { resultsVersion: versionOf(id) - 1, analyses } as unknown as SolveStamp, '2d').changes.map(c => c.id);
   expect(changes(['modal'])).not.toContain(id);
-  expect(changes(['linear'])).toContain(id);
+  for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis])).toContain(id);
 });

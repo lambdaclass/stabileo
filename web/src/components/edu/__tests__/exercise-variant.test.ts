@@ -299,7 +299,7 @@ it('known wrong result: #1927 — numeric fixed imports and the selected draw mu
   expect(() => playableVariant(beam(), 31)).not.toThrow();
 });
 
-it.skip('known wrong result: #1927 — an assigned singular geometry outside the import sample cannot enter practice or an exam', () => {
+it('known wrong result: #1927 — an assigned singular geometry outside the import sample cannot enter practice or an exam', () => {
   const params = { values: { L: { min: 1, max: 200, step: 1 } } };
   const sampled = new Set([defaultVariant(params).values.L,
     ...Array.from({ length: 50 }, (_, i) => drawVariant(params, seedFrom(`lint:${i}`)).values.L)]);
@@ -309,7 +309,7 @@ it.skip('known wrong result: #1927 — an assigned singular geometry outside the
     supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, fy: -1 }] },
     supports: [], kinematicQuestion: undefined, diagramShapeQuestions: [], characteristics: [] });
   expect(lintVariants(ex).problems).toEqual([]);
-  for (const questionsOnly of [false, true]) {
+  for (const questionsOnly of [undefined, true] as const) {
     expect(() => playableVariant({ ...ex, questionsOnly }, seed)).toThrow();
     expect(playableVariant({ ...ex, questionsOnly }, { values: { L: singular === 1 ? 2 : singular - 1 }, supports: {} }).model.nodes[1]).toEqual([1, 0]);
   }

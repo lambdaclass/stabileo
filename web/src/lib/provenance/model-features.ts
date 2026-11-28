@@ -986,7 +986,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   // Analyses: what the stamp recorded, plus what the model itself implies; nothing recorded: all.
   const run = ctx.analysesRun;
-  if (run == null || run.some(k => k === 'linear' || k === 'pdelta')) f.add('linearScreenResult');
+  if (run == null || run.some(k => k === 'linear' || k === 'pdelta' || k === 'buckling')) f.add('linearScreenResult');
   if (run?.includes('harmonic')) f.add('recordedHarmonic');
   if (run == null) {
     for (const k of ANALYSIS_KINDS) f.add(`analysis:${k}`);
