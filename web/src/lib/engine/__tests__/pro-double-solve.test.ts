@@ -1,10 +1,3 @@
-// PR [10] PART 2 — PRO solve no longer runs a redundant baseline single solve.
-//
-// Before: globalSolve3D's PRO branch ran a full single-case solve AND then the
-// combination solve (which already returns per-case results) — an extra full
-// solve every time. After: it runs combinations directly and falls back to a
-// single solve ONLY when the combination path fails.
-//
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { runGlobalSolve } from '../live-calc';
 import { modelStore } from '../../store/model.svelte';
