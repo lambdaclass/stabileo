@@ -16286,7 +16286,7 @@ const de: Translations = {
   "rcSheets.planFig.checks.one": "Geprüfter Streifen mit der vom Feld geforderten Fläche: {ok} von {n}",
   "rcSheets.planFig.checks.other": "Geprüfte Streifen mit der von den Feldern geforderten Fläche: {ok} von {n}",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m zu wenig",
-  "rcSheets.planFig.reachShort": "Position {mark}: reicht {length} cm über die Auflagerkante und braucht {needed} cm",
+  "rcSheets.planFig.reachShort": "Position {mark} ({station}): reicht {length} cm über die Auflagerkante und braucht {needed} cm",
   "rcSheets.planFig.anchorShort": "Position {mark}: die Hakenverankerung braucht {needed} cm, der Randbalken bietet {available} cm",
   "rcSheets.planFig.bendAt": "Aufgebogene Stäbe steigen bei {oneWay}·ln von der Auflagerkante in einachsig gespannten und bei {twoWay}·ln in zweiachsig gespannten Feldern auf, gebogen über einen Biegedorn von 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} Außenecken auf Randbalken oder Wänden: obere und untere Bewehrung in beiden Richtungen auf einem Quadrat der Seite {side} der größeren lichten Spannweite, mit der größten unteren Bewehrung des Feldes ({clause}).",

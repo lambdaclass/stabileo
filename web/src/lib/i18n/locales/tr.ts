@@ -16287,7 +16287,7 @@ const tr: Translations = {
   "rcSheets.planFig.checks.one": "Döşemesinin istediği alana sahip kontrol edilen şerit: {n} şeridin {ok} tanesi",
   "rcSheets.planFig.checks.other": "Döşemelerin istediği alana sahip kontrol edilen şeritler: {n} şeridin {ok} tanesi",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m yetersiz",
-  "rcSheets.planFig.reachShort": "Poz {mark}: mesnet yüzünü {length} cm geçiyor, {needed} cm gerekiyor",
+  "rcSheets.planFig.reachShort": "Poz {mark} ({station}): mesnet yüzünü {length} cm geçiyor, {needed} cm gerekiyor",
   "rcSheets.planFig.anchorShort": "Poz {mark}: kancalı ankraj {needed} cm istiyor, kenar kirişi {available} cm veriyor",
   "rcSheets.planFig.bendAt": "Pilyeler tek doğrultuda çalışan döşemelerde mesnet yüzünden {oneWay}·ln, çift doğrultuda çalışanlarda {twoWay}·ln uzaklıkta kalkar ve 9·db mandrele bükülür ({clause}).",
   "rcSheets.planFig.corners": "Kenar kirişleri veya perdeler üzerinde {n} dış köşe: daha büyük serbest açıklığın {side}'i kenarlı bir karede, iki doğrultuda üst ve alt donatı, panelin en büyük alt donatısıyla ({clause}).",

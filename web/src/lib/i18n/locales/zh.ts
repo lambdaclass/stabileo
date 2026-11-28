@@ -16025,7 +16025,7 @@ const zh: Translations = {
   "rcSheets.planFig.checks.one": "经校核的板带所配面积满足其板格要求：{ok} / {n}",
   "rcSheets.planFig.checks.other": "经校核的板带所配面积满足板格要求：{ok} / {n}",
   "rcSheets.planFig.short": "{where}（{face}）：{provided} < {required} cm²/m，不足",
-  "rcSheets.planFig.reachShort": "编号 {mark}：伸过支承面 {length} cm，需要 {needed} cm",
+  "rcSheets.planFig.reachShort": "编号 {mark} ({station})：伸过支承面 {length} cm，需要 {needed} cm",
   "rcSheets.planFig.anchorShort": "编号 {mark}：弯钩锚固需要 {needed} cm，而边梁提供 {available} cm",
   "rcSheets.planFig.bendAt": "弯起钢筋在单向板中于距支承面 {oneWay}·ln 处上弯，在双向板中于 {twoWay}·ln 处上弯，弯曲采用 9·db 的弯芯直径 ({clause})。",
   "rcSheets.planFig.corners": "边梁或墙上有 {n} 个外角：在边长为较长净跨 {side} 的方形范围内，双向布置顶部和底部钢筋，底部钢筋取该板格的最大底部配筋 ({clause})。",

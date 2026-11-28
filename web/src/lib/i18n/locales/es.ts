@@ -16439,7 +16439,7 @@ const es: Record<string, string> = {
   "rcSheets.planFig.checks.one": "Franja verificada con el área que pide su paño: {ok} de {n}",
   "rcSheets.planFig.checks.other": "Franjas verificadas con el área que piden los paños: {ok} de {n}",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m",
-  "rcSheets.planFig.reachShort": "Posición {mark}: pasa {length} cm la cara del apoyo y necesita {needed} cm",
+  "rcSheets.planFig.reachShort": "Posición {mark} ({station}): pasa {length} cm la cara del apoyo y necesita {needed} cm",
   "rcSheets.planFig.anchorShort": "Posición {mark}: el anclaje con gancho pide {needed} cm y la viga de borde da {available} cm",
   "rcSheets.planFig.bendAt": "Las dobladas suben a {oneWay}·ln de la cara del apoyo en losas en una dirección y a {twoWay}·ln en losas cruzadas, dobladas sobre un mandril de 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} esquinas exteriores sobre vigas o tabiques de borde: malla superior e inferior en las dos direcciones, en un cuadrado de lado {side} de la luz libre mayor, con la mayor armadura inferior del paño ({clause}).",

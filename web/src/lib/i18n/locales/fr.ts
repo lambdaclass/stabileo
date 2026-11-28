@@ -16286,7 +16286,7 @@ const fr: Translations = {
   "rcSheets.planFig.checks.one": "Bande vérifiée ayant la section exigée par son panneau : {ok} sur {n}",
   "rcSheets.planFig.checks.other": "Bandes vérifiées ayant la section exigée par les panneaux : {ok} sur {n}",
   "rcSheets.planFig.short": "{where} ({face}) : {provided} < {required} cm²/m insuffisant",
-  "rcSheets.planFig.reachShort": "Repère {mark} : dépasse le nu de l'appui de {length} cm et en demande {needed}",
+  "rcSheets.planFig.reachShort": "Repère {mark} ({station}) : dépasse le nu de l'appui de {length} cm et en demande {needed}",
   "rcSheets.planFig.anchorShort": "Repère {mark} : l'ancrage avec crochet demande {needed} cm et la poutre de rive en offre {available}",
   "rcSheets.planFig.bendAt": "Les barres relevées remontent à {oneWay}·ln du nu de l'appui dans les dalles portant dans un sens et à {twoWay}·ln dans les dalles portant dans deux sens, pliées sur un mandrin de 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} angles extérieurs sur poutres ou voiles de rive : nappes supérieure et inférieure dans les deux directions sur un carré de côté {side} de la plus grande portée libre, avec la plus forte armature inférieure du panneau ({clause}).",

@@ -16450,7 +16450,7 @@ const en: Record<string, string> = {
   "rcSheets.planFig.checks.one": "Strip checked holding the area its panel requires: {ok} of {n}",
   "rcSheets.planFig.checks.other": "Strips checked holding the area the panels require: {ok} of {n}",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m short",
-  "rcSheets.planFig.reachShort": "Mark {mark}: runs {length} cm past the support face and needs {needed} cm",
+  "rcSheets.planFig.reachShort": "Mark {mark} ({station}): runs {length} cm past the support face and needs {needed} cm",
   "rcSheets.planFig.anchorShort": "Mark {mark}: the hooked anchorage needs {needed} cm and the edge beam gives {available} cm",
   "rcSheets.planFig.bendAt": "Bent bars rise at {oneWay}·ln from the support face in one-way panels and at {twoWay}·ln in two-way panels, bent on a 9·db mandrel ({clause}).",
   "rcSheets.planFig.corners": "{n} exterior corners on edge beams or walls: top and bottom bars both ways over a square of side {side} of the longer clear span, with the panel's largest bottom steel ({clause}).",

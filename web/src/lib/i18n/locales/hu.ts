@@ -15972,7 +15972,7 @@ const hu: Translations = {
   "rcSheets.planFig.checks.one": "A mezője által megkövetelt keresztmetszettel ellenőrzött sáv: {ok} / {n}",
   "rcSheets.planFig.checks.other": "A mezők által megkövetelt keresztmetszettel ellenőrzött sávok: {ok} / {n}",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m hiány",
-  "rcSheets.planFig.reachShort": "{mark} pozíció: {length} cm-rel nyúlik túl a támasz síkján, és {needed} cm kell",
+  "rcSheets.planFig.reachShort": "{mark} ({station}) pozíció: {length} cm-rel nyúlik túl a támasz síkján, és {needed} cm kell",
   "rcSheets.planFig.anchorShort": "{mark} pozíció: a kampós lehorgonyzáshoz {needed} cm kell, a szélső gerenda {available} cm-t ad",
   "rcSheets.planFig.bendAt": "A felhajlított vasak egy irányban teherhordó mezőkben a támasz síkjától {oneWay}·ln, két irányban teherhordókban {twoWay}·ln távolságban emelkednek fel, 9·db átmérőjű hajlítótüskén hajlítva ({clause}).",
   "rcSheets.planFig.corners": "{n} külső sarok szélső gerendákon vagy falakon: felső és alsó vasak mindkét irányban, a nagyobb szabad fesztáv {side} oldalú négyzetén, a mező legnagyobb alsó vasalásával ({clause}).",

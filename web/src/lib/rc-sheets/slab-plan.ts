@@ -130,6 +130,10 @@ export interface PlanIntegrity { x: number; y: number; dir: PlanDir; bars: numbe
 
 export interface PlanPanel { key: string; name: string; rect: PlanRect; h: number; status: SlabRow['status'] }
 
+export function sufficientReach(reach: SlabPackage['reach'][number]): boolean {
+  return reach.length >= reach.needed - 1e-6;
+}
+
 export interface LevelPlan {
   level: string;
   panels: PlanPanel[];
@@ -576,7 +580,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   const usedDias = [...new Set(packages.map((pk) => pk.bars.dia))].sort((p, q) => p - q);
   const closest = (dia: number) => Math.min(...packages.filter((pk) => pk.bars.dia === dia).map((pk) => pk.bars.spacing));
   const anchorage = usedDias.map((dia) => ({ dia, ld: ld(dia, false, hMin, closest(dia)), ldTop: ld(dia, true, hMin, closest(dia)), ldh: ldh(dia), lap: lap(dia, true, hMin, closest(dia)) }));
-  const ok = checks.every((x) => x.ok) && packages.every((pk) => pk.reach.every((r) => r.length >= r.needed - 1e-6) && (!pk.anchor || pk.anchor.ok));
+  const ok = checks.every((x) => x.ok) && packages.every((pk) => pk.reach.every(sufficientReach) && (!pk.anchor || pk.anchor.ok));
   return {
     level, panels: panels.map((p) => ({ key: p.key, name: p.name, rect: p.rect, h: p.h, status: p.row.status })), beams: geom.beams, columns: geom.columns,
     supports, packages, ...(uniform ? { baseMesh: bottomMeshes[0] } : {}), checks, anchorage, cantilevers, integrity, bent: c.bent, rules: { reach: code.topReach, clause: code.clause, bendAt: bends, ...(code.corners ? { corners: code.corners } : {}), ...(code.integrity ? { integrity: code.integrity } : {}) }, ok,

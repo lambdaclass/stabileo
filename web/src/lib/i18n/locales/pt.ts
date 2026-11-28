@@ -16092,7 +16092,7 @@ const pt: Translations = {
   "rcSheets.planFig.checks.one": "Faixa verificada com a área que seu painel pede: {ok} de {n}",
   "rcSheets.planFig.checks.other": "Faixas verificadas com a área que os painéis pedem: {ok} de {n}",
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m faltam",
-  "rcSheets.planFig.reachShort": "Posição {mark}: passa {length} cm da face do apoio e precisa de {needed} cm",
+  "rcSheets.planFig.reachShort": "Posição {mark} ({station}): passa {length} cm da face do apoio e precisa de {needed} cm",
   "rcSheets.planFig.anchorShort": "Posição {mark}: a ancoragem com gancho pede {needed} cm e a viga de borda dá {available} cm",
   "rcSheets.planFig.bendAt": "As barras dobradas sobem a {oneWay}·ln da face do apoio nas lajes armadas em uma direção e a {twoWay}·ln nas lajes armadas em cruz, dobradas sobre um mandril de 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} cantos externos sobre vigas ou paredes de borda: malha superior e inferior nas duas direções, em um quadrado de lado {side} do maior vão livre, com a maior armadura inferior do painel ({clause}).",

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
-import RcSlabPlan from '../../../../components/pro/rc-sheets/RcSlabPlan.svelte';
+import RcSlabPlan from '../../../components/pro/rc-sheets/RcSlabPlan.svelte';
 import { makeFmt } from '../format';
 import type { SlabDemand } from '../slab-row';
 import { slabPlan, type LevelGeometry, type PlanBeam } from '../slab-plan';
@@ -74,7 +74,7 @@ function slabSheet() {
   return render(RcSlabPlan, { props: { plan: sheet } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 
-it.skip('known wrong result: #2670 — minimum anchorage lengths on a slab sheet round upward to millimetres', () => {
+it('minimum anchorage lengths on a slab sheet round upward to millimetres', () => {
   const html = slabSheet();
   const table = html.split('<table').at(-1)!;
   expect(Array.from(table.matchAll(/<td\b[^>]*>([^<]*)<\/td>/g), m => m[1])).toEqual(['16', '324', '325', '180', '500']);
@@ -82,7 +82,7 @@ it.skip('known wrong result: #2670 — minimum anchorage lengths on a slab sheet
   expect(html).toMatch(/P99[^<]+needs 32.4 cm[^<]+32.3 cm/);
 });
 
-it.skip('known wrong result: #2670 — both deficient ends identify their support coordinates and actual shortfall', () => {
+it('both deficient ends identify their support coordinates and actual shortfall', () => {
   const html = slabSheet();
   const shortages = Array.from(html.matchAll(/<p[^>]*data-testid="rc-plan-short"[^>]*>([^<]*P99[^<]*)<\/p>/g), m => m[1]!);
   expect(shortages).toHaveLength(2);
