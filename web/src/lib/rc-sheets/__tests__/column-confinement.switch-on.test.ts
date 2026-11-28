@@ -1,3 +1,4 @@
+import { columnJointSection } from '../joints';
 import { describe, it, expect } from 'vitest';
 import { columnRow, confinedFaceBars, confinedTies, type ColumnCase, type ColumnDemand } from '../column-row';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
@@ -98,4 +99,12 @@ describe('§10.7.4.1: a column face offset 75 mm or more takes separate dowels',
   it('not below it', () => {
     expect(offset(0.07)).toBeUndefined();
   });
+});
+
+it.skip('known wrong result: #2670 empty sheet station evidence cannot become a zero-force joint', () => {
+  const r = columnRow(upper, ctx, undefined, f);
+  const axial = (cases: ColumnCase[]) =>
+    columnJointSection({ ...r, demand: { ...r.demand, cases } }, ctx.mat.fc, ctx.mat.fy, ctx.cover).axial;
+  expect(axial([])).toBeUndefined();
+  expect(axial(light(0))).toEqual({ min: 0, max: 0 });
 });
