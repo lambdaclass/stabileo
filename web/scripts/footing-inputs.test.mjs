@@ -142,3 +142,42 @@ test('footing and stair fields commit only explicit valid design values', async 
     }
   });
 });
+
+test('only explicit controls switch or adopt layouts and every layout accepts a founding depth', { skip: 'known wrong result: #2670' }, async t => {
+  const script = `
+import { mount } from 'svelte';
+import Layouts from '/src/components/pro/rc-sheets/RcFootingLayouts.svelte';
+import { rcSheetsData } from '/src/lib/store/rc-sheets.svelte.ts';
+import { footingPreview } from '/src/lib/store/rc-sheets-footing-preview.svelte.ts';
+footingPreview.compare = true;
+const systems = ['auto','footings','strips','mat','piles'];
+const layouts = systems.map(system => ({ system, rows: [], summary: { share: 0.3, concrete: 10, steel: 500, count: { footing: 4, strip: 0, mat: 0, cap: 0 }, failing: 0, needs: null } }));
+globalThis.adoptedSystem = () => rcSheetsData().foundationSystem ?? null;
+mount(Layouts, { target: document.body, props: { layouts, preview: 'auto', get adopted() { return globalThis.adoptedSystem(); } } });
+`;
+  await withComponent('test', script, async (page, url) => {
+    const get = name => page.getByTestId('rc-foundation-' + name);
+    const saved = () => page.evaluate(() => globalThis.adoptedSystem());
+    await page.goto(url);
+    await t.test('clicking non-control cells leaves the preview and adopted layout unchanged', async () => {
+      for (const system of ['footings','strips','mat','piles']) {
+        await get('layout-' + system).locator('td').nth(2).click();
+        assert.equal(await get('view-auto').getAttribute('aria-pressed'), 'true');
+        assert.equal(await saved(), null);
+      }
+    });
+    await t.test('every chosen layout has depth, and only piles offer pile settings', async () => {
+      for (const system of ['auto','footings','strips','mat','piles']) {
+        await get('view-' + system).click();
+        assert.equal(await get('view-' + system).getAttribute('aria-pressed'), 'true');
+        assert.equal(await get('depth').count(), 1, system);
+        assert.equal(await get('depth').isEnabled(), true);
+        for (const field of ['piles', 'pile-diameter', 'pile-length', 'pile-layers'])
+          assert.equal(await get(field).count(), system === 'piles' ? 1 : 0);
+        assert.equal(await saved(), null);
+      }
+      await get('adopt-mat').click();
+      assert.equal(await saved(), 'mat');
+    });
+  });
+});
