@@ -9,7 +9,8 @@
     "all": [
       "space3D",
       "concreteMembers",
-      "cirsoc201"
+      "cirsoc201",
+      "rotatedConcreteJoint"
     ]
   },
   "title": {

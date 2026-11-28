@@ -4,6 +4,9 @@ import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
+import { memberRoll } from '../engine/local-axes-3d';
+import { classifyElement } from '../engine/codes/argentina/cirsoc201';
+import { physicalKindIndex } from '../model/physical';
 import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
 import { SHELL_OFFSET_EXPANSION_THRESHOLD } from '../engine/shell-offsets';
 import { fromLoadPlan, loadGenerationOwner } from '../model/loads/generation-owner';
@@ -88,7 +91,7 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'space3D', 'members', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
-  'concreteMembers', 'seismicFrameAssessment', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'ukConcreteDesign', 'defaultDesignCovers',
+  'concreteMembers', 'seismicFrameAssessment', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
@@ -116,6 +119,7 @@ interface Elem {
   id: number; type?: string; behaviour?: string; materialId: number; sectionId?: number; nodeI: number; nodeJ: number;
   releaseI?: object; releaseJ?: object;
   hingeStart?: boolean; hingeEnd?: boolean;
+  rollAngle?: number; localYx?: number; localYy?: number; localYz?: number;
   semiRigid?: unknown; reinforcement?: unknown;
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
@@ -147,7 +151,7 @@ interface FeatureSnapshotFields {
   nodes?: Entries<{ x: number; y: number; z?: number }>;
   materials?: Entries<Mat>;
   elements?: Entries<Elem>;
-  sections?: Entries<{ id: number; a?: number; shearAreas?: unknown }>;
+  sections?: Entries<{ id: number; a?: number; shearAreas?: unknown; rotation?: number }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
   supports?: Entries<Sup>;
   loads?: FeatureLoad[];
@@ -263,6 +267,33 @@ export { fromLoadPlan } from '../model/loads/generation-owner';
 
 function hasLoadType(load: FeatureLoad): load is FeatureLoad & { type: string } {
   return typeof load.type === 'string';
+}
+
+function hasRotatedConcreteJoint(s: FeatureSnapshot, members: Elem[]): boolean {
+  if (members.length < 2) return false;
+  const nodes = new Map(s.nodes), sections = new Map(s.sections);
+  const declared = physicalKindIndex((s.groups ?? []).flatMap(([id, g]) =>
+    g?.kind === PHYSICAL_GROUP_KIND && g.members && typeof g.data === 'object' && g.data
+      ? [{ id, kind: g.kind, members: g.members, data: g.data as Record<string, unknown> }] : []));
+  const columns = new Map<number, boolean>(), beams = new Map<number, boolean>();
+  for (const e of members) {
+    const a = nodes.get(e.nodeI), b = nodes.get(e.nodeJ);
+    if (!a || !b || e.type === 'truss' || e.type === 'cable') continue;
+    const zA = a.z ?? 0, zB = b.z ?? 0;
+    const x = b.x - a.x, y = b.y - a.y;
+    const kind = declared.get(e.id);
+    const role = kind === 'column' || kind === 'beam' ? kind : classifyElement(a.x, a.y, zA, b.x, b.y, zB);
+    if (role === 'column' && zA !== zB) {
+      const top = zB > zA ? e.nodeJ : e.nodeI;
+      const customAxes = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined;
+      columns.set(top, !!columns.get(top) || x !== 0 || y !== 0 || memberRoll(e, sections) % 180 !== 0 || customAxes);
+    }
+    if (role === 'beam') {
+      const skew = (x !== 0 && y !== 0) || zA !== zB;
+      for (const end of [e.nodeI, e.nodeJ]) beams.set(end, !!beams.get(end) || skew);
+    }
+  }
+  return [...columns].some(([node, rotated]) => beams.has(node) && (rotated || beams.get(node)));
 }
 
 function hasShortOffAxisStrap(s: FeatureSnapshot, nodeById: ReadonlyMap<number, { x: number; y: number }>): boolean {
@@ -832,6 +863,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
   if (concrete) {
     f.add('concreteMembers');
+    if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
     if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');
     if (concreteCode === null || concreteCode.startsWith('cirsoc')) f.add('cirsoc201');
     if (concreteCode === 'aci-aisc') f.add('aci318');
