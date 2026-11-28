@@ -545,3 +545,12 @@ describe('edited projects with older provenance', () => {
     expect(store.noticeOpen).toBe(true);
   });
 });
+
+it.skip('known wrong result: #1927 — a restored old plastic frame notice survives lost historical material assignments', async () => {
+  const store = createRecheckStore();
+  const latest = store.capture()!;
+  const stamp = { ...latest, id: 'original-frame', resultsVersion: 1, analyses: ['plastic' as const] };
+  store.openProject({ solvedWith: latest, pendingRecheckNotice: { stamp, features: ['plane2D', 'members', 'frameMembers', 'analysis:plastic'] } }, '2d');
+  await vi.waitFor(() => expect(store.pending).toBe(false));
+  expect(store.assessment?.changes.map(c => c.id)).toContain('plastic-mixed-grade-members');
+});
