@@ -18,12 +18,13 @@ export interface PresumedPile {
 export const PRESUMED_PILE_RANGE = { diameter: { min: 0.3, max: 1.5, default: 0.5 }, length: { min: 3, max: 50, default: 12 }, capacity: { min: 100, max: 10000, default: 600 } } as const;
 
 export const MORE_PILES_MAX = 5;
+export const PILE_LAYER_DEPTH = { min: 0.1, max: 200 } as const;
 
 export const presumedPileOf = (p: Partial<PresumedPile> | undefined): PresumedPile => {
   const pick = (k: 'diameter' | 'length' | 'capacity') => { const v = p?.[k], r = PRESUMED_PILE_RANGE[k]; return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max ? v : r.default; };
   const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   const layers = Array.isArray(p?.layers)
-    ? p!.layers.filter((l): l is PileLayer => !!l && num(l.to, 0.1, 200) && num(l.shaft, 0, 2000) && num(l.tip, 0, 50000)).sort((a, b) => a.to - b.to)
+    ? p!.layers.filter((l): l is PileLayer => !!l && num(l.to, PILE_LAYER_DEPTH.min, PILE_LAYER_DEPTH.max) && num(l.shaft, 0, 2000) && num(l.tip, 0, 50000)).sort((a, b) => a.to - b.to)
     : [];
   const R = PRESUMED_PILE_RANGE, diameter = pick('diameter');
   const more = Array.isArray(p?.more)

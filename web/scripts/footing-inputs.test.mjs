@@ -7,15 +7,17 @@ import { mount, tick } from 'svelte';
 import Layouts from '/src/components/pro/rc-sheets/RcFootingLayouts.svelte';
 import { patchDesignData, designData } from '/src/lib/store/design-data.ts';
 import { pileSpecs } from '/src/lib/store/rc-sheets-footings.ts';
+import { footingPreview } from '/src/lib/store/rc-sheets-footing-preview.svelte.ts';
 globalThis.resetPiles = async (diameter, depth) => {
   patchDesignData({ presumedPile: { diameter, length: 12, capacity: 800, layers: depth ? [{ to: depth, shaft: 40, tip: 0 }] : [] } });
+  footingPreview.pilesOpen = true;
   await tick();
 };
 globalThis.pileState = () => ({ specs: pileSpecs().map(p => [p.diameter, p.capacity]), layers: designData().presumedPile.layers ?? [] });
 mount(Layouts, { target: document.body, props: { layouts: [], adopted: null, preview: 'piles' } });
 `;
 
-test.skip('known wrong result: #2670 pile catalogue changes require a resistance for the new diameter and bounded strata', async t => {
+test('pile catalogue changes require a resistance for the new diameter and bounded strata', async t => {
   await withComponent('test', piles, async (page, url) => {
     await page.goto(url);
     await page.waitForFunction(() => typeof globalThis.resetPiles === 'function');
@@ -23,7 +25,6 @@ test.skip('known wrong result: #2670 pile catalogue changes require a resistance
     const reset = (d, z) => page.evaluate(([diameter, depth]) => globalThis.resetPiles(diameter, depth), [d, z]);
     const state = () => page.evaluate(() => globalThis.pileState());
     await reset(0.4, 0);
-    await page.getByTestId('rc-foundation-piles').locator('summary').first().click();
     for (const diameter of [0.4, 1.5]) {
       await t.test('explicit resistance when adding to diameter ' + diameter, async () => {
         await reset(diameter, 0);
