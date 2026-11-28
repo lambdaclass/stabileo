@@ -962,10 +962,7 @@ fn norm(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
-/// Frame members as the physical members they belong to: chains of frame elements through nodes no
-/// other element, support or hinge touches, turning there by less than acos(`straight`), so 1 keeps
-/// them collinear. Each chain is its element indices.
-fn member_chains(m: &ScreenModel, straight: f64) -> Vec<Vec<usize>> {
+fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
     let mut at: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for (i, b) in m.bars.iter().enumerate() {
         for n in b.ends {
@@ -984,7 +981,7 @@ fn member_chains(m: &ScreenModel, straight: f64) -> Vec<Vec<usize>> {
         let (pa, pb, here) = (p(a)?, p(b)?, *m.position.get(&node)?);
         let (u, v) = (sub(pa, here), sub(pb, here));
         let cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (norm(u) * norm(v));
-        (cos < -straight.min(1.0 - 1e-9)).then_some((i, j))
+        (cos < -(1.0 - 1e-9)).then_some((i, j))
     };
     let mut seen = vec![false; m.bars.len()];
     let mut chains = Vec::new();
@@ -1050,7 +1047,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         None => unbounded = true,
     };
     let mut local_unbounded = false;
-    let mut chains = member_chains(m, 1.0);
+    let mut chains = member_chains(m);
     chains.extend(m.bars.iter().enumerate().filter(|(_, bar)| !bar.frame).map(|(i, _)| vec![i]));
     for chain in chains {
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
@@ -1354,16 +1351,12 @@ fn is_dynamic(analysis: Analysis) -> bool {
 
 pub const ROTARY_INERTIA_DEPTH: f64 = 0.045;
 
-/// cos 30°: a curved beam's segments (18° each for a half circle in the default 10) stay one member
-/// for the rotary-inertia length, a frame knee (60° or more) does not.
-const SMOOTH_TURN_COS: f64 = 0.866_025_403_784_438_6;
-
 fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, has_curved: bool) -> Vec<StructuredDiagnostic> {
     let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
     };
-    let mut deep: Vec<usize> = member_chains(m, SMOOTH_TURN_COS).into_iter().filter(|chain| {
+    let mut deep: Vec<usize> = member_chains(m).into_iter().filter(|chain| {
         let l: f64 = chain.iter().map(|&i| length(&m.bars[i])).sum();
         let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
         !(r <= ROTARY_INERTIA_DEPTH * l)

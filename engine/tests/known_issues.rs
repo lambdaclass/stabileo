@@ -3448,7 +3448,6 @@ fn plastic_review_1927_bending_confirmation_checks_the_whole_width() {
 }
 
 #[test]
-#[ignore = "known wrong result: #370"]
 fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_references() {
     let i = 0.06_f64.powi(2);
     for (turn, expected) in [(0.0_f64, vec![]), (0.2, vec![1, 2])] {
