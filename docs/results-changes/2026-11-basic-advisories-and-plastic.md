@@ -124,3 +124,7 @@ diagonal cantilevers with unit horizontal arms in `two_independent_partial_diago
 the released interval is [1, 1]. Previously both reported endpoints were 0.9999999999999991.
 
 For redundant planar trusses, projecting the joint-equilibrium capacity inequalities onto the load multiplier gives the governing combined capacity. Directed length bounds enclose both capacity projections for irrational member lengths. A fully restrained partial load with explicit physical stations uses its exact force range. The incremental proposal must stay within the statically admissible load. Full-span axial loading of a restrained diagonal uses directed bounds on the square root of its squared factor. For partial loading on an irrational-length member the bending certificate bounds the axial demand over the loaded interval. Bending confirmation now applies the release width to the complete interval.
+
+Straight dynamic members terminate at authored arch attachments, including midway along the arch. The rotary-inertia diagnostic identifies the straight members separately at these joints.
+
+The incremental history records simultaneous hinges only where section demand reaches its capacity at the accepted load. A missing admissible correction withholds the hinge history. Unloading removes the obsolete interior split before subsequent movement or load integration.

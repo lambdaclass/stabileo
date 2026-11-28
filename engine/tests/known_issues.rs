@@ -3512,7 +3512,6 @@ fn plastic_review_1927_narrow_bending_bounds_do_not_prove_axial_admissibility() 
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn an_arch_attachment_terminates_both_straight_dynamic_members() {
     let input: ModalInput3D = serde_json::from_str(include_str!("fixtures/modal-arch-370.json")).unwrap();
     let mut model = input.solver;

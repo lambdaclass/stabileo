@@ -494,7 +494,7 @@ pub fn for_2d_loads(input: &SolverInput, loads: &[SolverLoad], analysis: Analysi
         out.push(diagnostic("CERT-MECHANISM"));
     }
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), Vec::new(), false)); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), Vec::new(), &[])); }
     if analysis == Analysis::Plastic { out.push(diagnostic("PL-2D-INVARIANCE")); }
     out.extend(loads_2d(loads));
     out
@@ -507,7 +507,7 @@ pub fn for_3d(input: &SolverInput3D, analysis: Analysis) -> Vec<StructuredDiagno
     if analysis == Analysis::Buckling { out.push(diagnostic("BU-ACCURACY")); }
 
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), deep_curved_beams(input), !input.curved_beams.is_empty())); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), deep_curved_beams(input), &input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end]).collect::<Vec<_>>())); }
     if analysis == Analysis::Plastic && !input.curved_beams.is_empty() { out.push(diagnostic("PL-3D-INVARIANCE")); }
     if analysis == Analysis::Modal { out.push(diagnostic("MD-ORTHOGONALITY")); }
     out.extend(model_3d(input));
@@ -998,7 +998,7 @@ fn buckling_chain_joint(a: [f64; 3], joint: [f64; 3], b: [f64; 3]) -> bool {
     dot(u, v) / (norm(u) * norm(v)) < -(1.0 - 1e-9)
 }
 
-fn member_chains(m: &ScreenModel, join: impl Fn([f64; 3], [f64; 3], [f64; 3]) -> bool) -> Vec<Vec<usize>> {
+fn member_chains(m: &ScreenModel, boundaries: &std::collections::HashSet<usize>, join: impl Fn([f64; 3], [f64; 3], [f64; 3]) -> bool) -> Vec<Vec<usize>> {
     let mut at: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for (i, b) in m.bars.iter().enumerate() {
         for n in b.ends {
@@ -1007,7 +1007,7 @@ fn member_chains(m: &ScreenModel, join: impl Fn([f64; 3], [f64; 3], [f64; 3]) ->
     }
     let passes = |node: usize| -> Option<(usize, usize)> {
         let here = at.get(&node)?;
-        if here.len() != 2 || m.supported.contains(&node) { return None; }
+        if here.len() != 2 || m.supported.contains(&node) || boundaries.contains(&node) { return None; }
         let (i, j) = (here[0], here[1]);
         let (a, b) = (&m.bars[i], &m.bars[j]);
         if !a.frame || !b.frame || i == j { return None; }
@@ -1089,7 +1089,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
     let (mut over, mut near, mut largest, mut unbounded) = (Vec::new(), Vec::new(), 0.0_f64, m.other_parts);
 
     let mut local_unbounded = false;
-    let mut chains = member_chains(m, buckling_chain_joint);
+    let mut chains = member_chains(m, &Default::default(), buckling_chain_joint);
     chains.extend(m.bars.iter().enumerate().filter(|(_, bar)| !bar.frame).map(|(i, _)| vec![i]));
     for chain in chains {
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
@@ -1397,18 +1397,18 @@ fn is_dynamic(analysis: Analysis) -> bool {
 
 pub const ROTARY_INERTIA_DEPTH: f64 = 0.045;
 
-fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, has_curved: bool) -> Vec<StructuredDiagnostic> {
+fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, attachments: &[usize]) -> Vec<StructuredDiagnostic> {
     let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
     };
-    let mut deep: Vec<usize> = member_chains(m, strictly_between_on_line).into_iter().filter(|chain| {
+    let mut deep: Vec<usize> = member_chains(m, &attachments.iter().copied().collect(), strictly_between_on_line).into_iter().filter(|chain| {
         let l: f64 = chain.iter().map(|&i| length(&m.bars[i])).sum();
         let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
         !(r <= ROTARY_INERTIA_DEPTH * l)
     }).flatten().map(|i| m.bars[i].id).collect();
     if deep.is_empty() && curved.is_empty() {
-        return if has_curved || m.bars.iter().any(|bar| bar.frame) {
+        return if !attachments.is_empty() || m.bars.iter().any(|bar| bar.frame) {
             vec![diagnostic("NL-DYNAMIC-MODES")]
         } else {
             Vec::new()
