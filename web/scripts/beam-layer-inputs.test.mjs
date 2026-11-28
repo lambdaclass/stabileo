@@ -17,7 +17,7 @@ mount(Editor, { target: document.body, props: {
 } });
 `;
 
-test('second longitudinal layers accept a diameter only when bars exist', { skip: 'known wrong result: #2670' }, async t => {
+test('second longitudinal layers accept a diameter only when bars exist', async t => {
   await withComponent('test', fixture, async (page, url) => {
     for (const [i, face, first] of [[0, 'bottom', { count: 3, dia: 12 }], [1, 'top', { count: 2, dia: 16 }]]) {
       await t.test(face, async () => {
