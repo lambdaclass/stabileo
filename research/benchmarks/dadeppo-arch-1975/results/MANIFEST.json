@@ -1,10 +1,10 @@
 {
   "solver": "dedaliano_engine::solver::arc_length::solve_arc_length",
   "command": "DADEPPO_EXPORT=<absolute replay path> make test.engine.targeted TEST=solver FILTER=\"dadeppo_arch --release\"",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "case_sha256": "212675790754d1f7bd4835dc808883c5fd635cb761e1ff6a3e5206c5ccee84e8",
   "files_sha256": {
-    "stabileo_results.json": "72140526380dfc9b0412472eb763ee5f73abd0488affdc6afefef2af004e647e"
+    "stabileo_results.json": "1d74c8e8aeb4fa2845960dce2bcbbd91f1ef8cd8497c12e4b56a260227bf45b8"
   },
   "peak": {
     "controlDisplacement": 0.011943911657297523,

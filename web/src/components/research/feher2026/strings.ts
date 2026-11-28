@@ -68,7 +68,7 @@ const en = {
   atPaper: 'Showing the paper’s case: Section 3.4.',
   changed: 'Changed from the paper: {list}.',
   cornerShort: 'far corner',
-  startLost: 'The arch at Θ = 1, Δ = 0 cannot carry this load: it snaps while it is loaded, before the path starts. Try a lower q.',
+  startLost: 'The solver could not verify a stable starting arch at this load (Θ = 1, Δ = 0). The path was withheld. Try a lower q.',
 
   caseLabel: 'View',
   tabs: { strip: 'Strip', path: 'Path' },
@@ -165,7 +165,7 @@ const es: Strings = {
   atPaper: 'Se muestra el caso del artículo: sección 3.4.',
   changed: 'Cambiado respecto del artículo: {list}.',
   cornerShort: 'esquina lejana',
-  startLost: 'El arco en Θ = 1, Δ = 0 no resiste esta carga: salta mientras se carga, antes de que empiece el camino. Probá con un q menor.',
+  startLost: 'El cálculo no pudo verificar un arco inicial estable con esta carga (Θ = 1, Δ = 0). Se retuvo la trayectoria. Probá con un q menor.',
 
   caseLabel: 'Vista',
   tabs: { strip: 'Lámina', path: 'Camino' },
@@ -261,7 +261,7 @@ const pt: Strings = {
   atPaper: 'Mostrando o caso do artigo: seção 3.4.',
   changed: 'Alterado em relação ao artigo: {list}.',
   cornerShort: 'canto distante',
-  startLost: 'O arco em Θ = 1, Δ = 0 não suporta esta carga: salta enquanto é carregado, antes de o caminho começar. Experimente um q menor.',
+  startLost: 'O cálculo não conseguiu verificar um arco inicial estável com esta carga (Θ = 1, Δ = 0). A trajetória foi retida. Experimente um q menor.',
 
   caseLabel: 'Vista',
   tabs: { strip: 'Lâmina', path: 'Caminho' },
@@ -357,7 +357,7 @@ const hu: Strings = {
   atPaper: 'A cikk esete látható: 3.4. szakasz.',
   changed: 'A cikkhez képest módosítva: {list}.',
   cornerShort: 'távoli sarok',
-  startLost: 'A Θ = 1, Δ = 0 helyzetű ív nem bírja ezt a terhet: terhelés közben átpattan, még az út kezdete előtt. Próbáljon kisebb q-t.',
+  startLost: 'A megoldó ezen a terhen nem tudott stabil kezdőívet igazolni (Θ = 1, Δ = 0), így a pályát nem közli. Próbáljon kisebb q-t.',
 
   caseLabel: 'Nézet',
   tabs: { strip: 'Csík', path: 'Út' },
@@ -453,7 +453,7 @@ const zh: Strings = {
   atPaper: '显示论文的算例：第 3.4 节。',
   changed: '与论文相比已更改：{list}。',
   cornerShort: '远端角点',
-  startLost: 'Θ = 1、Δ = 0 处的拱无法承受该荷载：在加载过程中就会突跳，早于路径开始。请尝试较小的 q。',
+  startLost: '求解器未能验证该荷载下的稳定初始拱形（Θ = 1，Δ = 0），因此未给出路径。请尝试较小的 q。',
 
   caseLabel: '视图',
   tabs: { strip: '板条', path: '路径' },
@@ -549,7 +549,7 @@ const de: Strings = {
   atPaper: 'Gezeigt wird der Fall des Artikels: Abschnitt 3.4.',
   changed: 'Gegenüber dem Artikel geändert: {list}.',
   cornerShort: 'ferne Ecke',
-  startLost: 'Der Bogen bei Θ = 1, Δ = 0 kann diese Last nicht tragen: Er schlägt schon beim Belasten durch, bevor der Pfad beginnt. Versuchen Sie ein kleineres q.',
+  startLost: 'Der Löser konnte bei dieser Last keinen stabilen Anfangsbogen nachweisen (Θ = 1, Δ = 0). Der Pfad wurde zurückgehalten. Versuchen Sie ein kleineres q.',
 
   caseLabel: 'Ansicht',
   tabs: { strip: 'Streifen', path: 'Pfad' },
@@ -645,7 +645,7 @@ const fr: Strings = {
   atPaper: 'Cas de l’article affiché : section 3.4.',
   changed: 'Modifié par rapport à l’article : {list}.',
   cornerShort: 'coin éloigné',
-  startLost: 'L’arc à Θ = 1, Δ = 0 ne peut pas porter cette charge : il claque pendant le chargement, avant le début du chemin. Essayez un q plus faible.',
+  startLost: 'Le solveur n’a pas pu vérifier un arc initial stable sous cette charge (Θ = 1, Δ = 0). Le trajet est suspendu. Essayez un q plus faible.',
 
   caseLabel: 'Vue',
   tabs: { strip: 'Lame', path: 'Chemin' },
@@ -741,7 +741,7 @@ const tr: Strings = {
   atPaper: 'Makaledeki durum gösteriliyor: Bölüm 3.4.',
   changed: 'Makaleye göre değişenler: {list}.',
   cornerShort: 'uzak köşe',
-  startLost: 'Θ = 1, Δ = 0’daki kemer bu yükü taşıyamıyor: yol başlamadan, yüklenirken ani sıçrama yapıyor. Daha küçük bir q deneyin.',
+  startLost: 'Çözücü bu yükte kararlı bir başlangıç kemeri doğrulayamadı (Θ = 1, Δ = 0). Yol sonucu verilmedi. Daha düşük bir q deneyin.',
 
   caseLabel: 'Görünüm',
   tabs: { strip: 'Şerit', path: 'Yol' },

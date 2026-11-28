@@ -20,6 +20,7 @@ Page: `/research/metamaterials/grossman-2026` (web/src/components/research/gross
 | Supplemental Eq. (9), Fig. 4: ordered lattices | Exact (Cauchy-Born) moduli of the periodic lattice | Equal to 7.1e-15 for spring constants k ∝ 1/l^2 (see Open questions) |
 | Fig. 7: Young's modulus of the (3, 2) lattice against orientation | Same, times the area of one triangle | Max difference 6.0e-4 over the 741 points of the line (vector data) |
 | Fig. 9, first plotted mean at eta ≈ 0.01 | B and G averaged over ten periodic 26 × 26 realizations | Absolute tolerance 0.005 for each modulus |
+| Fig. 9, η = 0.09785 | Ten periodic 26 × 26 realizations give B = 0.842829 and G = 0.429860. The digitized means are 0.81475 and 0.41921. | Both differences exceed 0.005. See `reference-results/fig9_disorder.json`. |
 
 Not reproduced: the simulation dots of Fig. 7 (the paper does not say how its strip measures
 Young's modulus; our reading, vertical force through mid-height over width and strain, does not reproduce those dots), and the theory curves of Figs. 8 and 9 for eta > 0 (the paper's mean-field method;

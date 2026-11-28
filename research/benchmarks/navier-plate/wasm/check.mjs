@@ -21,6 +21,9 @@ try {
   let equilibrium = 0;
   const solve = input => {
     const result = engine.solve3D(m.toSolverInput(input));
+    const expected = Object.values(input.supports).map(s => s.nodeId).sort((a, b) => a - b);
+    assert.deepEqual(result.reactions.map(r => r.nodeId).sort((a, b) => a - b), expected, 'support node identities');
+    assert.ok(result.reactions.every(r => Number.isFinite(r.fz)), 'nonfinite support reaction');
     const reaction = result.reactions.reduce((sum, r) => sum + r.fz, 0);
     equilibrium = Math.max(equilibrium, Math.abs(reaction - totalLoad));
     return m.downward(input, result.displacements);

@@ -20,7 +20,7 @@
       "group": "hemisphere",
       "component": "ux",
       "signedReference": 0.185,
-      "provenance": "Engine test convention of shell_benchmark.rs::benchmark_hemisphere_hole_convergence (quarter loads ±2). MacNeal and Harder (1985), Table 5(b), p. 11, normalize their loading by 0.0940; the conventions are not reconciled here. Belytschko et al. (1985) tables not inspected."
+      "provenance": "Engine test convention of shell_benchmark.rs::benchmark_hemisphere_hole_convergence (quarter loads ±2). MacNeal and Harder (1985), Table 5(b), p. 11, give 0.0940 as the reference displacement; the conventions are not reconciled here. Belytschko et al. (1985) tables not inspected."
     }
   ]
 }

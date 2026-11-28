@@ -386,5 +386,11 @@ pub fn optimum_limit_load(n: usize, theta: f64, range: (f64, f64), step: f64, di
         .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap())
 }
 
+pub fn record_build() {
+    if let Some(path) = std::env::var_os("FEHER_BUILD_RECORD") {
+        std::fs::write(path, env!("FEHER_TOOLCHAIN")).unwrap();
+    }
+}
+
 pub mod run;
 pub mod wasm;

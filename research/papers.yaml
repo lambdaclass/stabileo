@@ -1204,7 +1204,7 @@ papers:
   relevance: 'One portal with our own dimensions, checked against independent hand derivations of the
     beam, sway and combined mechanism bounds by the virtual-work method that Horne presents (cited as
     background; no page or equation numbers checked). The load ratio and height are page parameters;
-    CI checks our example and five variants. Publisher attribution: M. R. Horne; Crossref book record
+    CI checks our example and eight variants, including all three mechanism-bound equalities. Publisher attribution: M. R. Horne; Crossref book record
     omits authors.'
   status: numerically-validated
   stage: first-version

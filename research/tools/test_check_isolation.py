@@ -55,7 +55,6 @@ class Isolation(unittest.TestCase):
                     self.assertEqual(bool(isolation.check(root)), forbidden)
 
 
-    @unittest.skip("known wrong result: #2505")
     def test_split_manifest_paths_obey_the_import_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

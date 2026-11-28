@@ -12,7 +12,6 @@ native = os.environ.get('SHELL_OBSTACLE_RESULTS')
 
 
 class NativeEvidence(unittest.TestCase):
-    @unittest.skip("known wrong result: #2505")
     def test_corrupted_measurements_are_rejected_on_the_real_parity_path(self):
         if native:
             results = Path(native)

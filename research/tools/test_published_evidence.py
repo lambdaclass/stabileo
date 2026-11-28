@@ -67,13 +67,31 @@ class PublishedEvidence(unittest.TestCase):
             folder = Path(tmp) / 'reference'
             shutil.copytree(study / 'reference-results', folder)
             manifest = folder / 'MANIFEST.json'
+            receipt = Path(tmp) / 'build'
+            receipt.write_text('rustc test, fixture-target')
             for name in ('published_comparison.json', 'replay.json'):
                 stored = json.loads(manifest.read_text())
                 del stored['files_sha256'][name]
                 manifest.write_text(json.dumps(stored))
-                subprocess.run([__import__('sys').executable, study / 'record_manifest.py', manifest], check=True)
+                subprocess.run([__import__('sys').executable, study / 'record_manifest.py', manifest, receipt, receipt], check=True)
                 self.assertEqual(json.loads(manifest.read_text())['files_sha256'].get(name),
                                  hashlib.sha256((folder / name).read_bytes()).hexdigest())
+
+    def test_shape_manifest_refuses_different_builds(self):
+        import shutil
+        study = root / 'stability/feher-sipos-varkonyi-2026'
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            folder = Path(tmp) / 'reference'
+            shutil.copytree(study / 'reference-results', folder)
+            manifest = folder / 'MANIFEST.json'
+            before = manifest.read_bytes()
+            replay, validation = (Path(tmp) / name for name in ('replay', 'validate'))
+            replay.write_text('rustc configured, target-one')
+            validation.write_text('rustc configured, target-two')
+            attempt = subprocess.run([__import__('sys').executable, study / 'record_manifest.py', manifest, replay, validation], capture_output=True)
+            self.assertNotEqual(attempt.returncode, 0)
+            self.assertIn(b'inconsistent compiler or target', attempt.stderr)
+            self.assertEqual(manifest.read_bytes(), before)
 
     def test_haukaas_reference_does_not_certify_naviers_paper(self):
         paper = next(p for p in json.loads((root / 'papers.json').read_text())['papers'] if p['implementation'] == 'benchmarks/navier-plate')
@@ -101,7 +119,6 @@ class PublishedEvidence(unittest.TestCase):
         measurement['observed'] = measurement['computed'] - measurement['reference']
         self.assertTrue(catalog.valid_checks([measurement], published=True))
 
-    @unittest.skip("known wrong result: #2505")
     def test_regenerating_shape_evidence_records_the_toolchain_and_run_date(self):
         with tempfile.TemporaryDirectory(dir=root) as scratch:
             folder = Path(scratch)

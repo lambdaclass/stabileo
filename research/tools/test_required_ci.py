@@ -255,7 +255,28 @@ class EvidenceExportTests(unittest.TestCase):
                                              env={**os.environ, 'RUNNER_TEMP': tmp, 'PATH': tmp + ':' + os.environ['PATH']})
                         self.assertEqual(run.returncode == 0, missing is None)
 
-    @unittest.skip("known wrong result: #2505")
+    def test_documented_cqc_reproduction_requires_both_fresh_outputs(self):
+        import shutil
+        study = pathlib.Path('research/benchmarks/cqc-1981')
+        readme = (root / study / 'README.md').read_text()
+        command = readme.split('## Reproduce', 1)[1].split('```sh\n', 1)[1].split('```', 1)[0]
+        for omitted in ['', 'validation', 'replay']:
+            with self.subTest(omitted=omitted), tempfile.TemporaryDirectory() as tmp:
+                base = pathlib.Path(tmp)
+                shutil.copytree(root / study, base / study)
+                (base / 'research/tools').symlink_to(root / 'research/tools')
+                (base / 'engine').symlink_to(root / 'engine')
+                stub = base / 'make'
+                stub.write_text('#!/bin/sh\nset -eu\n'
+                                'if test -n "${CQC_VALIDATION_OUT:-}" && test "$OMITTED" != validation; then cp "$SOURCE/VALIDATION.json" "$CQC_VALIDATION_OUT"; fi\n'
+                                'if test -n "${CQC_REPLAY_OUTPUT:-}" && test "$OMITTED" != replay; then cp "$SOURCE/results/stabileo_results.json" "$CQC_REPLAY_OUTPUT"; fi\n')
+                stub.chmod(0o755)
+                (base / 'nix').symlink_to(stub)
+                result = subprocess.run(['bash', '-c', command], cwd=base, capture_output=True,
+                                        env={**os.environ, 'PATH': tmp + ':' + os.environ['PATH'], 'TMPDIR': tmp,
+                                             'SOURCE': str(root / study), 'OMITTED': omitted})
+                self.assertEqual(result.returncode == 0, omitted == '', result.stderr)
+
     def test_omitted_export_probe_observes_an_intervening_stale_restore(self):
         from unittest.mock import patch
         command = next(step for step in research['jobs']['engine-benchmarks']['steps']
@@ -269,31 +290,48 @@ class EvidenceExportTests(unittest.TestCase):
         self.assertTrue(verdict.failures, 'a stale restore went undetected by the omitted-export probe')
 
     def test_missing_export_cannot_certify_committed_results(self):
-        cases = [
-            ('engine-benchmarks', 'research/benchmarks/cqc-1981/VALIDATION.json', 'CQC_VALIDATION_OUT='),
-            ('engine-benchmarks', 'research/benchmarks/newmark-1959/VALIDATION.json', 'NEWMARK_VALIDATION_OUT='),
-            ('koiter', 'VALIDATION.json', 'cargo test --release --locked'),
-            ('koiter', 'reference-results/published_comparison.json', 'cargo test --release --locked'),
-        ]
-        for job, path, exporter in cases:
-            with self.subTest(job=job, path=path), tempfile.TemporaryDirectory() as tmp:
-                lines = [line.strip() for step in research['jobs'][job]['steps']
-                         for line in step.get('run', '').splitlines()]
-                copy = next(i for i, line in enumerate(lines) if line.startswith(f'cp {path} '))
-                run = next(i for i, line in enumerate(lines) if line.startswith(exporter))
-                compare = next(i for i, line in enumerate(lines) if 'compare_evidence.py' in line and line.endswith(' ' + path))
-                self.assertLess(copy, run)
-                self.assertLess(run, compare)
-                outputs = [path] if job != 'koiter' else ['VALIDATION.json', 'reference-results/published_comparison.json']
-                for output in outputs:
-                    target = pathlib.Path(tmp, output)
-                    target.parent.mkdir(exist_ok=True, parents=True)
-                    source = root / ('research/stability/ferrari-sigmund-2025' if job == 'koiter' else '') / output
-                    target.write_bytes(source.read_bytes())
-                command = '\n'.join(lines[copy:run] + ['true', lines[compare].replace(' -I research/tools/', ' -I "$GITHUB_WORKSPACE"/research/tools/')])
-                attempt = subprocess.run(['bash', '-ec', command], cwd=tmp, capture_output=True,
-                                         env={**os.environ, 'RUNNER_TEMP': tmp, 'GITHUB_WORKSPACE': str(root)})
-                self.assertNotEqual(attempt.returncode, 0, attempt.stdout)
+        import shutil
+        for name in ('cqc-1981', 'newmark-1959', 'ferrari-sigmund-2025'):
+            koiter = name == 'ferrari-sigmund-2025'
+            folder = pathlib.Path('research', 'stability' if koiter else 'benchmarks', name)
+            outputs = ['VALIDATION.json']
+            if koiter:
+                outputs.append('reference-results/published_comparison.json')
+                steps = research['jobs']['koiter']['steps']
+                first = next(i for i, s in enumerate(steps) if s.get('name') == 'Keep the committed evidence for comparison')
+                steps = steps[first:]
+            else:
+                prefix = name.split('-')[0].upper()
+                steps = [next(s for s in research['jobs']['engine-benchmarks']['steps'] if prefix + '_VALIDATION_OUT=' in s.get('run', ''))]
+                if prefix == 'CQC':
+                    outputs.append('results/stabileo_results.json')
+            for omitted in [None, *outputs]:
+                with self.subTest(name=name, omitted=omitted), tempfile.TemporaryDirectory() as tmp:
+                    base = pathlib.Path(tmp)
+                    study = base / folder
+                    study.mkdir(parents=True)
+                    for output in outputs:
+                        target = study / output
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(root / folder / output, target)
+                    (base / 'research/tools').symlink_to(root / 'research/tools')
+                    executable = base / ('cargo' if koiter else 'nix')
+                    stub = ['#!/bin/sh', 'set -eu']
+                    if koiter:
+                        stub.append('test "${UPDATE_FERRARI:-}" = 1 || exit 0')
+                    for output in outputs:
+                        dest = output if koiter else ('$CQC_REPLAY_OUTPUT' if output.startswith('results/') else '$' + prefix + '_VALIDATION_OUT')
+                        stub.append(f'if test "$OMITTED" != "{output}"; then cp "$SOURCE/{output}" "{dest}"; fi')
+                    executable.write_text('\n'.join(stub) + '\n')
+                    executable.chmod(0o755)
+                    env = {**os.environ, 'SOURCE': str(root / folder), 'OMITTED': omitted or '',
+                           'RUNNER_TEMP': tmp, 'GITHUB_WORKSPACE': tmp, 'PATH': tmp + ':' + os.environ['PATH']}
+                    for step in steps:
+                        attempt = subprocess.run(['bash', '-eo', 'pipefail', '-c', step['run']], cwd=study if koiter else base,
+                                                 capture_output=True, env={**env, **step.get('env', {})})
+                        if attempt.returncode:
+                            break
+                    self.assertEqual(attempt.returncode == 0, omitted is None, attempt.stderr)
 
 
 class ResearchCacheTests(unittest.TestCase):

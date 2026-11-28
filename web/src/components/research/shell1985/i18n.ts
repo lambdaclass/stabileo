@@ -24,6 +24,17 @@ function outcome(row: ReturnType<typeof recordedRow>, group: Group): 'pending' |
   return passes ? 'pass' : 'fail';
 }
 
+function nativeCylinderError() {
+  const matches = validation.checks.filter(c => c.id === 'cylinder-32');
+  const row = matches[0];
+  const reference = references.references.find(r => r.group === 'cylinder')?.signedReference;
+  if (matches.length !== 1 || !reference || typeof row.displacement !== 'number' || !Number.isFinite(row.displacement)
+    || !Number.isFinite(row.observed) || row.tolerance !== references.accuracyTolerance) return undefined;
+  const error = Math.abs(row.displacement / reference - 1);
+  return Math.abs(error - row.observed) <= Number.EPSILON * Math.max(1, error) && row.passed === (error < row.tolerance)
+    ? error : undefined;
+}
+
 function auditText(locale: string, template: string, labels: Labels) {
   const row = recordedRow('roof');
   const state = outcome(row, 'roof');
@@ -40,10 +51,9 @@ function auditText(locale: string, template: string, labels: Labels) {
     if (status === 'pending' || status === 'withheld') return labels.cylinder + ' · ' + labels[status];
     errors.push(cylinder!.error!);
   }
-  const native = validation.checks.filter(c => c.id === 'cylinder-32');
-  if (native.length !== 1 || !Number.isFinite(native[0].observed) || native[0].observed < 0
-    || native[0].tolerance !== references.accuracyTolerance || native[0].passed !== (native[0].observed < native[0].tolerance)) return labels.cylinder + ' · ' + labels.pending;
-  errors.push(native[0].observed);
+  const native = nativeCylinderError();
+  if (native === undefined) return labels.cylinder + ' · ' + labels.pending;
+  errors.push(native);
   const nf = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return template.replace('{roof}', value).replace('{difference}', difference)
     .replace('{c6}', nf.format(100 * errors[0])).replace('{c16}', nf.format(100 * errors[1])).replace('{c32}', nf.format(100 * errors[2]));
@@ -54,7 +64,7 @@ function recordedVerdict(locale: string, labels: Labels, template: string, descr
   const score = states.includes('pending') ? labels.pending : states.filter(state => state === 'pass').length + '/' + groups.length;
   const percent = new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const cylinder = recordedRow('cylinder')?.error;
-  const native = validation.checks.find(c => c.id === 'cylinder-32')?.observed;
+  const native = nativeCylinderError();
   const converges = validation.checks.find(c => c.id === 'cylinder-convergence')?.passed === true;
   const details = groups.map((group, i) => {
     const state = states[i];

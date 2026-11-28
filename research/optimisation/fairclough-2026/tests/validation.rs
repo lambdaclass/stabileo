@@ -13,9 +13,16 @@ const TABLE_ONE: [(f64, f64); 7] = [
 ];
 
 fn published_table(table: Vec<Value>) -> Value {
-    let reproduced = table.len() == TABLE_ONE.len() && TABLE_ONE.iter().all(|(weight, _)| {
+    let reproduced = table.len() == TABLE_ONE.len() && TABLE_ONE.iter().all(|(weight, printed)| {
         let id = format!("table1-v5-{weight:.2}");
-        table.iter().any(|r| r["id"] == id && r["passed"] == true)
+        table.iter().any(|r| {
+            let Some(value) = r["computed"].as_f64() else { return false };
+            let error = (value - printed).abs();
+            r["id"] == id && r["reference"].as_f64() == Some(*printed)
+                && r["tolerance"].as_f64() == Some(0.00005)
+                && r["observed"].as_f64() == Some(error)
+                && r["passed"] == true && error <= 0.00005
+        })
     });
     assert!(reproduced, "incomplete or failed published comparisons: {table:?}");
     json!({"reproduced_published_results": reproduced, "checks": table})
@@ -23,7 +30,7 @@ fn published_table(table: Vec<Value>) -> Value {
 
 #[test]
 fn every_paper_row_must_pass_before_publication() {
-    let rows: Vec<_> = TABLE_ONE.iter().map(|(weight, _)| json!({"id": format!("table1-v5-{weight:.2}"), "passed": true})).collect();
+    let rows: Vec<_> = TABLE_ONE.iter().map(|(weight, volume)| json!({"id": format!("table1-v5-{weight:.2}"), "computed": volume, "reference": volume, "observed": 0., "tolerance": 0.00005, "passed": true})).collect();
     let accepted = published_table(rows.clone());
     assert_eq!(accepted["reproduced_published_results"], true);
     let mut extra = rows.clone();
@@ -305,7 +312,6 @@ fn a_duplicate_weight_cannot_replace_a_missing_paper_comparison() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn invalid_computed_volume_cannot_certify_table_one() {
     let data: Value = serde_json::from_str(include_str!("../reference-results/published_comparison.json")).unwrap();
     for value in [Value::Null, json!(0)] {

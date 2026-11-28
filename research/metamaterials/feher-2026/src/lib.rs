@@ -167,16 +167,47 @@ fn equilibrate(mut state: State) -> Result<State, String> {
     Err("strip equilibrium could not be refined".into())
 }
 
-fn retraced_step(state: &State, from: f64, to: f64, solve: impl Fn(&State, f64) -> Result<State, String>) -> Result<State, String> {
+enum Step {
+    Continuous(State),
+    Hysteretic(State),
+    LargeReversible(State),
+    ForwardFailure(String),
+    ReverseFailure(State),
+}
+
+fn probe_step(state: &State, from: f64, to: f64, jump: f64, solve: &impl Fn(&State, f64) -> Result<State, String>) -> Step {
     let mid = 0.5 * (from + to);
-    let middle = solve(state, mid)?;
-    let next = solve(&middle, to)?;
-    let returned = solve(&next, from)?;
-    if (next.height() - state.height()).abs() <= HEIGHT_INCREMENT
-        && (returned.height() - state.height()).abs() < 1e-7 {
-        Ok(next)
+    let middle = solve(state, mid);
+    let endpoint = match &middle {
+        Ok(s) => solve(s, to).or_else(|_| solve(state, to)),
+        Err(_) => solve(state, to),
+    };
+    let next = match endpoint {
+        Ok(s) => s,
+        Err(e) => return Step::ForwardFailure(e),
+    };
+    let Ok(reverse_middle) = solve(&next, mid) else { return Step::ReverseFailure(next) };
+    let Ok(returned) = solve(&reverse_middle, from) else { return Step::ReverseFailure(next) };
+    let end_mismatch = (returned.height() - state.height()).abs() >= 1e-7;
+    let mid_mismatch = match middle {
+        Ok(s) => (reverse_middle.height() - s.height()).abs() >= 1e-7,
+        Err(e) if !end_mismatch => return Step::ForwardFailure(e),
+        Err(_) => false,
+    };
+    if end_mismatch || mid_mismatch {
+        Step::Hysteretic(next)
+    } else if (next.height() - state.height()).abs() > jump {
+        Step::LargeReversible(next)
     } else {
-        Err(format!("initial equilibrium branch could not be verified at {from}:{to} reverse drift={}", returned.height()-state.height()))
+        Step::Continuous(next)
+    }
+}
+
+fn retraced_step(state: &State, from: f64, to: f64, solve: impl Fn(&State, f64) -> Result<State, String>) -> Result<State, String> {
+    match probe_step(state, from, to, HEIGHT_INCREMENT, &solve) {
+        Step::Continuous(next) => Ok(next),
+        Step::ForwardFailure(reason) => Err(reason),
+        _ => Err(format!("initial equilibrium branch could not be verified at {from}:{to}")),
     }
 }
 
@@ -218,18 +249,51 @@ fn cycle_step(state: &State, bracket: [f64; 2], jump: f64, depth: usize, snaps: 
               solve: &impl Fn(&State, f64) -> Result<State, String>) -> Result<State, (&'static str, serde_json::Value)> {
     let [from, to] = bracket;
     let loading = to > from;
-    let next = solve(state, to).map_err(|_| ("unresolved_step", json!({ "bracket": bracket, "loading": loading })))?;
-    if (next.height() - state.height()).abs() <= jump { return Ok(next); }
-    let unresolved = || ("unresolved_switch", json!({
+    let middle = 0.5 * (from + to);
+    let unresolved = |next: &State| ("unresolved_switch", json!({
         "bracket": bracket, "loading": loading, "from": state.height(), "to": next.height()
     }));
-    let returned = solve(&next, from).map_err(|_| unresolved())?;
-    if (returned.height() - state.height()).abs() > jump {
-        snaps.push(json!({ "load": to, "bracket": bracket, "from": state.height(), "to": next.height(), "loading": loading }));
-        return Ok(next);
+    match probe_step(state, from, to, jump, solve) {
+        Step::Continuous(next) => return Ok(next),
+        Step::ReverseFailure(next) => return Err(unresolved(&next)),
+        Step::Hysteretic(mut high) => {
+            let mut refined = None;
+            let (mut low_load, mut high_load) = (from, to);
+            let mut trial = middle;
+            for _ in 0..depth {
+                match probe_step(refined.as_ref().unwrap_or(state), low_load, trial, jump, solve) {
+                    Step::Continuous(s) => {
+                        let left = refined.insert(s);
+                        low_load = trial;
+                        match probe_step(left, low_load, high_load, jump, solve) {
+                            Step::Continuous(s) if high_load == to => return Ok(s),
+                            Step::Continuous(s) => return cycle_step(&s, [high_load, to], jump, depth - 1, snaps, solve),
+                            Step::Hysteretic(s) => high = s,
+                            Step::ReverseFailure(s) => return Err(unresolved(&s)),
+                            _ => {}
+                        }
+                    }
+                    Step::Hysteretic(s) => {
+                        high = s;
+                        high_load = trial;
+                    }
+                    Step::ReverseFailure(s) => return Err(unresolved(&s)),
+                    Step::ForwardFailure(_) | Step::LargeReversible(_) => {
+                        trial = 0.5 * (low_load + trial);
+                        continue;
+                    }
+                }
+                trial = 0.5 * (low_load + high_load);
+            }
+            snaps.push(json!({ "load": 0.5 * (low_load + high_load), "uncertainty": (high_load - low_load).abs() / 2.,
+                "bracket": [low_load, high_load], "from": refined.as_ref().unwrap_or(state).height(), "to": high.height(), "loading": loading }));
+            if high_load == to { return Ok(high); }
+            return cycle_step(&high, [high_load, to], jump, depth.saturating_sub(1), snaps, solve);
+        }
+        Step::LargeReversible(next) if depth == 0 => return Err(unresolved(&next)),
+        Step::ForwardFailure(_) if depth == 0 => return Err(("unresolved_step", json!({ "bracket": bracket, "loading": loading }))),
+        _ => {}
     }
-    if depth == 0 { return Err(unresolved()); }
-    let middle = 0.5 * (from + to);
     let half = cycle_step(state, [from, middle], jump, depth - 1, snaps, solve)?;
     cycle_step(&half, [middle, to], jump, depth - 1, snaps, solve)
 }
@@ -302,17 +366,14 @@ mod continuation_regressions {
             displacements: vec![Displacement { node_id: ELEMENTS / 2, ux: 0., uz: height, ry: 0. }],
         };
         for loading in [false, true] {
-            let calls = std::cell::Cell::new(0);
-            let cycle = trace_cycle(&strip, LENGTH / 2., 1., 1., HEIGHT_INCREMENT, state(0.), |_, _| {
-                let i = calls.get();
-                calls.set(i + 1);
-                match (loading, i) {
-                    (false, 0) => Ok(state(0.)),
-                    (true, 0) | (false, 1) => Ok(state(2. * HEIGHT_INCREMENT)),
-                    _ => Err("no reverse equilibrium".into()),
-                }
-            }).unwrap();
             let bracket = if loading { [0., 1.] } else { [1., 0.] };
+            let finished_first_probe = std::cell::Cell::new(false);
+            let cycle = trace_cycle(&strip, LENGTH / 2., 1., 1., HEIGHT_INCREMENT, state(0.), |s, q| {
+                if s.height() == 20. { return Err("no reverse equilibrium".into()); }
+                let fail_reverse = loading || finished_first_probe.get();
+                if q == 0. { finished_first_probe.set(true); }
+                Ok(state(if fail_reverse && q == bracket[1] { 20. } else { 0. }))
+            }).unwrap();
             assert_eq!(cycle["unresolved_switch"]["bracket"], json!(bracket));
             assert_eq!(cycle["unresolved_switch"]["loading"], loading);
             assert_eq!(cycle["lost_at"], bracket[1]);
@@ -350,7 +411,6 @@ mod narrow_hysteresis {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn small_hysteresis_is_visible_from_both_load_paths() {
         let strip = Strip { a: 0.5, b: 0.5 };
         let solve = |s: &State, load: f64| Ok(state(&strip,
@@ -370,7 +430,6 @@ mod narrow_hysteresis {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn coarse_basin_change_or_failed_predictor_can_recover_continuously() {
         let strip = Strip { a: 0.5, b: 0.5 };
         for fails in [true, false] {

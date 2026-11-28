@@ -80,18 +80,20 @@ try {
 
   const sweep = [
     { ...PAPER, vertical: 0.5 * PAPER.horizontal }, { ...PAPER, vertical: 1 * PAPER.horizontal }, { ...PAPER, vertical: 4 * PAPER.horizontal },
+    ...[0.75, 1.5, 3].map(ratio => ({ ...PAPER, vertical: ratio * PAPER.horizontal })),
     { ...PAPER, height: 2.5 }, { ...PAPER, height: 5 },
   ];
   const hand = [{ case: 'our example', ...PAPER, bounds: mechanisms(PAPER), governing: governing(PAPER) }];
   for (const p of sweep) {
     const res = await run(p);
     const mode = governing(p);
-    assert.ok(mode, `tie at ${JSON.stringify(p)}`);
-    const name = `V/H = ${p.vertical / p.horizontal}, h = ${p.height} m (${mode} governs)`;
-    list.push(check(`${name}: |λ − lowest hand bound|`, Math.abs(res.collapseFactor - mechanisms(p)[mode]), portal.tolerance));
+    const bounds = mechanisms(p);
+    const label = mode ? `${mode} governs` : 'tied governing mechanisms';
+    const name = `V/H = ${p.vertical / p.horizontal}, h = ${p.height} m (${label})`;
+    list.push(check(`${name}: |λ − lowest hand bound|`, Math.abs(res.collapseFactor - Math.min(...Object.values(bounds))), portal.tolerance));
     list.push(check(`${name}: largest equilibrium residual relative to λH, λV and λ(Hh + VL/2)`, relativeResidual(residual(res, p), res.collapseFactor, p), RELATIVE_EQUILIBRIUM));
     const failing = pageVerdicts(res, p).filter(c => !c.passed).map(c => c.id);
-    list.push(check(`${name}: page checks failing (mechanism, hinge set of the ${mode} mechanism, yield, equilibrium${mode === 'combined' ? ', corner' : ''})`, failing.length, 0));
+    list.push(check(`${name}: page checks failing (mechanism, hinge set of the ${mode ?? 'tied'} mechanism, yield, equilibrium${mode === 'combined' ? ', corner' : ''})`, failing.length, 0));
     hand.push({ case: name, ...p, bounds: mechanisms(p), governing: mode });
   }
 

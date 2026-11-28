@@ -992,9 +992,10 @@ test.research.feher:
 	$(NIX_RUN) cargo test --locked -p dedaliano-engine --test validation corotational_prescribed
 
 evidence.research.feher:
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write
-	$(NIX_RUN) python3 -I research/stability/feher-sipos-varkonyi-2026/record_manifest.py $(FEHER_DIR)/reference-results/MANIFEST.json
+	@set -eu; records=$$(mktemp -d); trap 'rm -rf "$$records"' EXIT; \
+	FEHER_BUILD_RECORD="$$records/replay" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json; \
+	FEHER_BUILD_RECORD="$$records/validate" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write; \
+	$(NIX_RUN) python3 -I research/stability/feher-sipos-varkonyi-2026/record_manifest.py $(FEHER_DIR)/reference-results/MANIFEST.json "$$records/replay" "$$records/validate"
 
 HEYMAN_DIR = research/mechanics/heyman-1966
 .PHONY: test.research.heyman evidence.research.heyman

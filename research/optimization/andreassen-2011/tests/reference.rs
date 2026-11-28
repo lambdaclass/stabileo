@@ -120,6 +120,7 @@ fn authors_iterations() {
 fn fresh_observation(recorded: &serde_json::Value, fresh: &serde_json::Value) -> bool {
     let a = recorded["observed"].as_f64().unwrap();
     let b = fresh["observed"].as_f64().unwrap();
+    if a < 0.0 || b < 0.0 { return false; }
     if fresh["metric"] == "exact" || a == 0.0 || b == 0.0 { return a == b; }
     let budget = if fresh["name"].as_str().unwrap().starts_with("ft") { 2.1e-11 } else { 1e-15 };
     (a - b).abs() <= budget
@@ -147,7 +148,6 @@ fn observation_freshness_distinguishes_zero_and_each_roundoff_budget() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn negative_iteration_error_cannot_pass_freshness() {
     let row = |v: f64| serde_json::json!({"name": "ft1", "metric": "absolute error", "observed": v});
     assert!(!fresh_observation(&row(-1e-12), &row(1e-12)));

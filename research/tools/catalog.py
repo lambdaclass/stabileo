@@ -99,7 +99,7 @@ with open(os.path.join(os.path.dirname(__file__), "../../web/src/components/rese
     PUBLISHED_METRICS = json.load(metric_file)
 
 
-def valid_checks(checks, published=False):
+def valid_checks(checks, published=False, implementation=None):
     def finite_number(value):
         return type(value) in (int, float) and math.isfinite(value)
 
@@ -114,7 +114,8 @@ def valid_checks(checks, published=False):
         if not text(c.get("name")) or not text(c.get("source")) or not isinstance(c.get("unit", ""), str):
             return False
         metric = c["metric"]
-        if c.get("id") == "fig7" and metric != "absolute difference in Y, largest":
+        figure_seven = implementation in (None, "metamaterials/grossman-2026") and c.get("id") == "fig7"
+        if figure_seven and metric != "absolute difference in Y, largest":
             return False
         curve_metric = metric in PUBLISHED_METRICS["errorBar"] or metric in PUBLISHED_METRICS["paired"]
         if curve_metric or "samples" in c or "points" in c:
@@ -133,13 +134,13 @@ def valid_checks(checks, published=False):
                     if lo > hi:
                         return False
                     distances.append(max(0, lo - value, value - hi))
-                elif metric == "absolute difference in Y, largest" and c.get("id") == "fig7" and c.get("orientation_unit") == "rad" and len(sample) == 3:
+                elif metric == "absolute difference in Y, largest" and figure_seven and c.get("orientation_unit") == "rad" and len(sample) == 3:
                     distances.append(abs(sample[2] - sample[1]))
-                elif c.get("id") != "fig7" and (metric in PUBLISHED_METRICS["paired"] or metric in ("absolute", "absolute difference")) and len(sample) == 2:
+                elif not figure_seven and (metric in PUBLISHED_METRICS["paired"] or metric in ("absolute", "absolute difference")) and len(sample) == 2:
                     distances.append(abs(sample[1] - sample[0]))
                 else:
                     return False
-            if c.get("id") == "fig7":
+            if figure_seven:
                 with open(os.path.join(ROOT, "metamaterials/grossman-2026/reference-results/paper_figures_vector.json"), encoding="utf-8") as source:
                     grid = json.load(source)["fig7"]["calculation_line"]
                 if [s[:2] for s in samples] != grid:
@@ -254,7 +255,7 @@ def check_entry(p, errors):
             with open(comparison) as f:
                 evidence = json.load(f)
             checks = evidence.get("checks", [])
-            if not valid_checks(checks, published=True):
+            if not valid_checks(checks, published=True, implementation=impl):
                 errors.append(f"{pid}: published comparison needs passing checks, each with a name, source, metric, tolerance and either the paper value (reference) and ours (computed) whose difference is the observed value, or a point count for a curve")
     for c in p.get("code") or []:
         if not valid_code_url(c.get("url")):

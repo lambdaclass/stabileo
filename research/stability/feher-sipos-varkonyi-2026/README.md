@@ -27,7 +27,7 @@ B = (sin 1, 0), with rotary actuators at both ends and a dead load q·Q(s) pushi
 - The actuators then move in steps of 0.02 rad (`solve_corotational_2d_from`).
 - Stability is the positive definiteness of the tangent on the free DOFs; its lowest eigenvalue
   comes from inverse iteration on the engine's dense Cholesky factor.
-- The native replay and paper comparison were regenerated on 2026-11-27. The reference manifest records the compiler, target and file hashes.
+- The native replay and paper comparison are produced by the evidence target. The reference manifest records the run date, the compiler and target reported by both binaries, and the file hashes.
 - Each step is converged to a relative residual of 10⁻¹⁰. With the engine as of 2026-11-22 the
   earlier 10⁻⁷ accepted states that depend on how many increments reached them: the arch at
   Θ = 1, q = 2.5 came out 0.3 % off with 120 members, failing the mesh check, and the
@@ -38,9 +38,7 @@ B = (sin 1, 0), with rotary actuators at both ends and a dead load q·Q(s) pushi
   The uniform-load bracket at Θ = 0.9, Δ = 0 moved from 4.246875 to 4.2470703125.
   The half-span limit-load bracket changed from 2.3654296875 to 2.365625 (8.3·10⁻⁵ relative).
 - A path starts only from the loaded arch. The load goes on in steps of 0.25 from the unloaded
-  strip, and a movement over 0.05 triggers load-step refinement. A converged inversion must recur
-  over a smaller interval on a stable lower branch to return `start_snaps`. A continuous refined
-  path can proceed; an unconfirmed transition or failed solve returns `start_unsolved`. The previous test, a single solve to the full load and
+  strip, and a movement over 0.05 triggers load-step refinement. After repeated stable inversions, height-controlled continuation refines the turning region and attempts to recover a stable upper equilibrium at the requested load. If its limit load remains unbounded, the path returns `start_unsolved`. The exported diagnostic records an observed numerical inversion separately. The previous test, a single solve to the full load and
   a positive midpoint height, let a near-flat post-snap state through at 120 members, half-span
   load and q = 4, so the page would have run a path from it.
 
@@ -63,7 +61,7 @@ comparison table, one collapsible item per open difference says where it comes f
 | q = 1.5 | comes back as an arch: the cusp has moved |
 | q = 3 or 3.5 | the path meets a fold and stops |
 | q = 4 | snaps on the first leg |
-| q = 2.5 on half the span | the arch snaps while it is loaded (q_lim ≈ 2.37), before the path starts |
+| q = 2.5 on half the span | the computed loading path inverts before the rectangle starts. The solver withholds the path because the upper-branch capacity remains unverified |
 
 ## Running
 

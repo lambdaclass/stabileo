@@ -36,14 +36,14 @@ fn the_half_span_load_runs_and_reports_its_distribution() {
 #[test]
 fn an_arch_that_snaps_while_loaded_is_reported_before_the_path() {
     let e = run::path_with(1.3, 1.3, 2.5, Distribution::Asymmetric, 60).unwrap_err();
-    assert_eq!(e, run::PathError::StartSnaps);
+    assert_eq!(e, run::PathError::UnresolvedInversion);
 }
 
 #[test]
 fn a_start_past_the_limit_load_never_runs_a_path() {
     for elements in [20, 40, 60, 80, 100, 120] {
         let e = run::path_with(1.3, 1.3, 4.0, Distribution::Asymmetric, elements).unwrap_err();
-        assert_eq!(e, run::PathError::StartSnaps, "{elements}");
+        assert_eq!(e, run::PathError::UnresolvedInversion, "{elements}");
     }
     assert_eq!(run::PathError::StartUnsolved.code(), "start_unsolved");
 }

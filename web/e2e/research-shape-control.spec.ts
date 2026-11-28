@@ -64,7 +64,7 @@ test.describe('Optional research shape controls and language', () => {
     const app = page.locator('.shape-app');
     await expect(app).toHaveAttribute('data-stale', 'false');
     await app.getByRole('radio', { name: 'half span' }).click();
-    await expect(app).toContainText('cannot carry this load', { timeout: 60000 }); // slow-ok: the shape-control WASM worker loads before it refuses the start.
+    await expect(app).toContainText('could not verify a stable starting arch at this load', { timeout: 60000 }); // slow-ok: the shape-control WASM worker loads before it refuses the start.
     await expect(app).toHaveAttribute('data-stale', 'true');
     await expect(app).toHaveAttribute('data-load', '2.5');
     await app.getByRole('button', { name: 'Back to the paper' }).click();

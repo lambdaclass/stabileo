@@ -168,6 +168,8 @@ fn every_recorded_directional_switch_has_a_comparison_row() {
             let id = format!("snap-{direction}-{}-{}", case["span"].as_f64().unwrap() / LENGTH, case["b"]);
             let row = evidence["checks"].as_array().unwrap().iter().find(|r| r["id"] == id).expect(&id);
             assert_eq!(row["computed"], event["load"]);
+            assert_eq!(row["bracket"], event["bracket"]);
+            assert_eq!(row["uncertainty"], event["uncertainty"]);
         }
     }
 }

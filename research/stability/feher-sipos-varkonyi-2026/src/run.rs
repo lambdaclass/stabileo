@@ -45,8 +45,7 @@ fn frame(s: &State) -> Value {
 pub enum PathError {
     CornerOutOfRange,
     LoadOrMeshOutOfRange,
-    /// The arch at (1, 0) does not carry the load: it snaps while being loaded.
-    StartSnaps,
+    UnresolvedInversion,
     /// The solver itself failed while loading the arch at (1, 0).
     StartUnsolved,
 }
@@ -56,7 +55,7 @@ impl PathError {
         match self {
             PathError::CornerOutOfRange => "corner_out_of_range",
             PathError::LoadOrMeshOutOfRange => "load_or_mesh_out_of_range",
-            PathError::StartSnaps => "start_snaps",
+            PathError::UnresolvedInversion => "start_unsolved",
             PathError::StartUnsolved => "start_unsolved",
         }
     }
@@ -67,13 +66,19 @@ impl std::fmt::Display for PathError {
         f.write_str(match self {
             PathError::CornerOutOfRange => "corner out of range",
             PathError::LoadOrMeshOutOfRange => "load or mesh out of range",
-            PathError::StartSnaps => "the arch at (1, 0) snaps under this load",
+            PathError::UnresolvedInversion => "the computed path inverted before the upper-branch load could be verified",
             PathError::StartUnsolved => "the solver failed while loading the arch at (1, 0)",
         })
     }
 }
 
-fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
+enum UpperStart {
+    Candidate(State),
+    Descending,
+    Unresolved,
+}
+
+fn trace_upper_start(upper: &State, target: Setting) -> UpperStart {
     let dofs = DofNumbering::build_2d(&upper.input);
     let (n, nf) = (dofs.n_total, dofs.n_free);
     let unit = crate::model(upper.n, Setting { q: 1., ..target }, upper.chord, upper.distribution);
@@ -81,12 +86,14 @@ fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
     let middle = dofs.map[&(upper.n / 2, 1)];
     let mut u = upper.displacement_vector(&dofs);
     let mut q = upper.setting.q;
-    let height_step = STEP / 8.;
+    let mut height_step = STEP / 8.;
+    let mut prior = (u.clone(), q);
+    let mut refinements = 0;
     for _ in 0..32 {
         let previous = u.clone();
         let previous_q = q;
         let height = previous[middle] - height_step;
-        if height <= 0. { return false; }
+        if height <= 0. { return UpperStart::Unresolved; }
         let mut converged = false;
         for _ in 0..crate::MAX_ITERATIONS {
             let mut internal = vec![0.; n];
@@ -95,11 +102,26 @@ fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
             let mut residual: Vec<_> = (0..nf).map(|i| q * load[i] - internal[i]).collect();
             residual.push(height - u[middle]);
             if residual.iter().all(|r| r.abs() <= crate::TOLERANCE) {
-                if q > target.q || q < 0. || (0..=upper.n).any(|node| {
+                if !q.is_finite() || q < 0. || (0..=upper.n).any(|node| {
                     let x = dofs.map[&(node, 0)];
                     let z = dofs.map[&(node, 1)];
                     (u[x] - previous[x]).hypot(u[z] - previous[z]) > SNAP
-                }) { return false; }
+                }) { return UpperStart::Unresolved; }
+                if q >= target.q {
+                    let ratio = (target.q - previous_q) / (q - previous_q);
+                    if !(0. ..=1.).contains(&ratio) { return UpperStart::Unresolved; }
+                    let mut seed = upper.clone();
+                    seed.setting = target;
+                    seed.input = crate::model(seed.n, target, seed.chord, seed.distribution);
+                    for d in &mut seed.displacements {
+                        let value = |component| {
+                            let j = dofs.map[&(d.node_id, component)];
+                            previous[j] + ratio * (u[j] - previous[j])
+                        };
+                        [d.ux, d.uz, d.ry] = [value(0), value(1), value(2)];
+                    }
+                    return UpperStart::Candidate(seed);
+                }
                 let mut energy = 0.;
                 let mut magnitude = 0.;
                 for i in 0..nf {
@@ -109,7 +131,15 @@ fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
                         magnitude += term.abs();
                     }
                 }
-                if q < previous_q && energy < -f64::EPSILON * (nf * nf) as f64 * magnitude { return true; }
+                if q < previous_q && energy < -f64::EPSILON * (nf * nf) as f64 * magnitude {
+                    if refinements == 8 { return UpperStart::Descending; }
+                    u.clone_from(&prior.0);
+                    q = prior.1;
+                    height_step *= 0.5;
+                    refinements += 1;
+                } else {
+                    prior = (previous, previous_q);
+                }
                 converged = true;
                 break;
             }
@@ -120,20 +150,20 @@ fn upper_branch_loses_stability(upper: &State, target: Setting) -> bool {
                 bordered[i * size + nf] = -load[i];
             }
             bordered[nf * size + middle] = 1.;
-            let Some(change) = lu_solve(&mut bordered, &mut residual, size) else { return false };
+            let Some(change) = lu_solve(&mut bordered, &mut residual, size) else { return UpperStart::Unresolved };
             for i in 0..nf { u[i] += change[i]; }
             q += change[nf];
         }
-        if !converged { return false; }
+        if !converged { return UpperStart::Unresolved; }
     }
-    false
+    if refinements > 0 { UpperStart::Descending } else { UpperStart::Unresolved }
 }
 
 fn load_arch(state: &State, target: Setting) -> Result<State, PathError> {
-    load_arch_with(state, target, upper_branch_loses_stability, |s, to| s.advance(to, 4).or_else(|_| s.advance(to, 40)))
+    load_arch_with(state, target, trace_upper_start, |s, to| s.advance(to, 4).or_else(|_| s.advance(to, 40)))
 }
 
-fn load_arch_with(state: &State, target: Setting, loses_stability: impl Fn(&State, Setting) -> bool, advance: impl Fn(&State, Setting) -> Result<State, String>) -> Result<State, PathError> {
+fn load_arch_with(state: &State, target: Setting, trace: impl Fn(&State, Setting) -> UpperStart, advance: impl Fn(&State, Setting) -> Result<State, String>) -> Result<State, PathError> {
     let mut inversions = Vec::<(f64, f64)>::new();
     let mut upper = state.clone();
     let mut corroborated = false;
@@ -161,7 +191,18 @@ fn load_arch_with(state: &State, target: Setting, loses_stability: impl Fn(&Stat
             inversions.push((lo, hi));
         }
         if corroborated && (inverted.is_some() || pieces == 32) && examined != Some(upper.setting.q) {
-            if loses_stability(&upper, target) { return Err(PathError::StartSnaps); }
+            match trace(&upper, target) {
+                UpperStart::Candidate(seed) => {
+                    if let Ok(found) = advance(&seed, target) {
+                        let result = found.snapshot();
+                        if found.setting.q == target.q && result.stable && result.y_mid > 0. && seed.jump_to(&found) <= SNAP {
+                            return Ok(found);
+                        }
+                    }
+                }
+                UpperStart::Descending => return Err(PathError::UnresolvedInversion),
+                UpperStart::Unresolved => {}
+            }
             examined = Some(upper.setting.q);
         }
     }
@@ -236,7 +277,7 @@ fn start_recovers_when_a_full_increment_fails_but_half_steps_converge() {
     let start = Setting { theta: 1.0, delta: 0.0, q: 0.0 };
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let target = Setting { q: LOAD_STEP, ..start };
-    let result = load_arch_with(&arch, target, upper_branch_loses_stability, |s, to| {
+    let result = load_arch_with(&arch, target, trace_upper_start, |s, to| {
         if to.q - s.setting.q > LOAD_STEP / 2.0 { return Err("full increment failed".into()); }
         s.advance(to, 4)
     }).unwrap();
@@ -251,7 +292,7 @@ fn start_rejects_an_indefinite_positive_height_landing() {
     let mut unstable = arch.clone();
     for material in unstable.input.materials.values_mut() { material.e = -material.e; }
     assert!(unstable.snapshot().y_mid > 0. && !unstable.snapshot().stable);
-    let result = load_arch_with(&arch, start, upper_branch_loses_stability, |_, _| Ok(unstable.clone()));
+    let result = load_arch_with(&arch, start, trace_upper_start, |_, _| Ok(unstable.clone()));
     assert_eq!(result.err(), Some(PathError::StartUnsolved));
 }
 
@@ -269,9 +310,9 @@ fn start_recognizes_repeat_inversion_after_a_failed_full_increment() {
         Ok(next)
     };
     let target = Setting { q: LOAD_STEP, ..start };
-    assert_eq!(load_arch_with(&arch, target, upper_branch_loses_stability, advance).err(), Some(PathError::StartUnsolved));
-    let result = load_arch_with(&arch, target, |_, _| true, advance);
-    assert_eq!(result.err(), Some(PathError::StartSnaps));
+    assert_eq!(load_arch_with(&arch, target, trace_upper_start, advance).err(), Some(PathError::StartUnsolved));
+    let result = load_arch_with(&arch, target, |_, _| UpperStart::Descending, advance);
+    assert_eq!(result.err(), Some(PathError::UnresolvedInversion));
 }
 
 #[test]
@@ -280,7 +321,7 @@ fn start_with_only_one_inversion_is_unresolved() {
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let mut inverted = arch.clone();
     for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
-    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, upper_branch_loses_stability, |_, to| {
+    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, trace_upper_start, |_, to| {
         if to.q != LOAD_STEP { return Err("refinement failed".into()); }
         let mut next = inverted.clone();
         next.setting = to;
@@ -295,7 +336,7 @@ fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
     let mut inverted = arch.clone();
     for d in &mut inverted.displacements { d.uz = -d.uz; d.ry = -d.ry; }
-    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, upper_branch_loses_stability, |s, to| {
+    let result = load_arch_with(&arch, Setting { q: LOAD_STEP, ..start }, trace_upper_start, |s, to| {
         if to.q - s.setting.q < LOAD_STEP / 2. { return Err("no converged refinement".into()); }
         let mut next = inverted.clone();
         next.setting = to;
@@ -305,7 +346,6 @@ fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn descending_samples_and_repeated_inversion_cannot_certify_the_limit_load() {
     let load = |h: f64| 1. - (h - 0.5).powi(2);
     let target = 0.9;

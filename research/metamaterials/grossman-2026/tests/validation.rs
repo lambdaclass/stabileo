@@ -129,7 +129,9 @@ fn records_match(a: &[Check], b: &[Check]) -> bool {
 }
 
 fn consistent_curve(row: &serde_json::Value) -> bool {
-    let Some(samples) = row.get("samples") else { return true };
+    let Some(samples) = row.get("samples") else {
+        return !matches!(row["id"].as_str(), Some("eq9" | "fig7" | "honey-3" | "honey-6" | "fig5-periodic"));
+    };
     let Some(samples) = samples.as_array() else { return false };
     if samples.len() < 2 || row["points"].as_u64() != Some(samples.len() as u64) { return false; }
     let mut worst = 0.0_f64;
@@ -146,7 +148,7 @@ fn consistent_curve(row: &serde_json::Value) -> bool {
     }
     let (Some(tolerance), Some(observed)) = (row["tolerance"].as_f64(), row["observed"].as_f64()) else { return false };
     row["passed"].as_bool() == Some(worst <= tolerance)
-        && (observed - worst).abs() <= 1e-12 + 1e-8 * worst.abs()
+        && observed == worst
 }
 
 fn rows_match(a: &serde_json::Value, b: &serde_json::Value) -> bool {
@@ -648,11 +650,13 @@ fn fig7_preserves_the_published_orientations_in_radians() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn curve_maximum_is_a_nonnegative_measurement_of_its_own_samples() {
     let checks = read_json("reference-results/published_comparison.json");
     let row = checks["checks"].as_array().unwrap().iter().find(|r| r["id"] == "eq9").unwrap();
     assert!(consistent_curve(row));
+    let mut missing = row.clone();
+    missing.as_object_mut().unwrap().remove("samples");
+    assert!(!consistent_curve(&missing));
     for value in [-9e-13, 0., 9e-13] {
         let mut stale = row.clone();
         stale["observed"] = serde_json::json!(value);
@@ -662,7 +666,6 @@ fn curve_maximum_is_a_nonnegative_measurement_of_its_own_samples() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn disordered_moduli_diverge_from_the_ordered_lattice_in_figure_nine() {
     let figures = read_json("reference-results/paper_figures_vector.json");
     let eta = 0.09785;
@@ -676,10 +679,17 @@ fn disordered_moduli_diverge_from_the_ordered_lattice_in_figure_nine() {
         mean[1] += r.shear / 10.;
     }
     let ordered = periodic(spec(tri(1., 1.)), 26).isotropic;
+    let mut comparison = Checks::default();
     for (i, (key, zero)) in [("B", ordered.bulk), ("G", ordered.shear)].into_iter().enumerate() {
         let points = figures["fig9"][key]["mean_line"].as_array().unwrap();
         let reference = points.iter().find(|p| p[0].as_f64() == Some(eta)).unwrap()[1].as_f64().unwrap();
         assert!((zero - reference).abs() > 5e-3);
-        assert!((mean[i] - reference).abs() <= 5e-3, "{key}: {} versus {reference}", mean[i]);
+        comparison.paper_value(key, key, "Figure 9 mean line at η = 0.09785, ten periodic realizations", reference, mean[i], 5e-3);
+        assert!((mean[i] - reference).abs() < (zero - reference).abs());
+    }
+    let stored = read_json("reference-results/fig9_disorder.json");
+    assert_eq!(stored.as_array().unwrap().len(), comparison.1.len());
+    for (i, measured) in comparison.1.iter().enumerate() {
+        assert!(rows_match(&stored[i], measured), "stale high-disorder comparison: {measured}");
     }
 }

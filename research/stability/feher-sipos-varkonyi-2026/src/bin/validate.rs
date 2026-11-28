@@ -21,10 +21,12 @@ fn published(id: &str, name: &str, unit: &str, computed: Option<f64>, reference:
         Budget::Absolute(limit) => ("absolute difference", limit, 1.0),
         Budget::Relative(limit) => ("relative difference", limit, reference.abs()),
     };
-    let observed = computed.map(|c| (c - reference).abs() / scale).unwrap_or(f64::INFINITY);
+    let computed = computed.filter(|v| v.is_finite()).unwrap_or_else(|| panic!("{id}: missing paper measurement"));
+    let observed = (computed - reference).abs() / scale;
+    assert!(observed.is_finite(), "{id}: nonfinite discrepancy");
     json!({
         "id": id, "name": name, "unit": unit, "metric": metric, "computed": computed, "reference": reference,
-        "observed": if observed.is_finite() { json!(observed) } else { json!(null) },
+        "observed": observed,
         "tolerance": tolerance, "passed": observed <= tolerance, "source": format!("{SOURCE}, {where_}")
     })
 }
@@ -186,10 +188,10 @@ fn main() {
     if stale || !failed.is_empty() {
         std::process::exit(1);
     }
+    if write { shape_control_feher_2026::record_build(); }
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn paper_measurements_must_exist_even_when_they_disagree() {
     let row = |v| published("curvature", "k", "1/L", v, 1., Budget::Relative(0.05), "Table 1");
     assert_eq!(row(Some(2.))["passed"], false);

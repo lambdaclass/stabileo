@@ -84,7 +84,8 @@ class BenchmarkOutputs(unittest.TestCase):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
         recorded = folder / 'results/stabileo_results.json'
         original = json.loads(recorded.read_text())
-        native_dir = folder / 'results'
+        native_dir = self.base / 'native'
+        shutil.copytree(folder / 'results', native_dir)
         self.control(folder, native_dir, '--write')
         for case, change, diagnostic in [
             ('hemisphere-4', {'value': 1, 'pass': True}, 'hemisphere-refusals'),
@@ -94,6 +95,12 @@ class BenchmarkOutputs(unittest.TestCase):
             with self.subTest(case=case):
                 recorded.write_text(json.dumps([{**r, **change} if r['id'] == case else r for r in original]))
                 self.reject(folder, diagnostic, native_dir, '--write')
+                recorded.write_text(json.dumps(original))
+                file = native_dir / (case + '.json')
+                clean = file.read_bytes()
+                file.write_text(json.dumps({**json.loads(clean), **change}))
+                self.reject(folder, diagnostic, native_dir, '--write')
+                file.write_bytes(clean)
 
     def test_cylinder_convergence_uses_mesh_order(self):
         folder = self.benchmark('benchmarks/shell-obstacle-course')
@@ -311,7 +318,6 @@ const createServer = async settings => {
         }""")
         self.reject(folder, 'vertical equilibrium, reactions')
 
-    @unittest.skip("known wrong result: #2505")
     def test_balanced_plate_reactions_cannot_lose_a_support_identity(self):
         folder = self.benchmark('benchmarks/navier-plate')
         self.wrap_export(folder, 'solve3D', '''input => {
@@ -321,7 +327,6 @@ const createServer = async settings => {
         }''')
         self.reject(folder, 'support node identities')
 
-    @unittest.skip("known wrong result: #2505")
     def test_portal_sweep_includes_all_three_bound_equalities(self):
         folder = self.benchmark('benchmarks/plastic-collapse')
         self.control(folder, '--write')

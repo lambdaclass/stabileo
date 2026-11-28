@@ -154,7 +154,9 @@ def evidence(fresh):
                 raise ValueError(f"Wrong displacement nodes at frame {frame['step']}")
             equilibrium = run['steps'][frame['step'] - 1]
             control = next(d['ux'] for d in field if d['nodeId'] == 1)
-            if frame['loadFactor'] != equilibrium['loadFactor'] or control != equilibrium['controlDisplacement']:
+            state = [[d[k] for k in ('ux', 'uz', 'ry')] for d in sorted(field, key=lambda d: d['nodeId'])]
+            if (frame['loadFactor'] != equilibrium['loadFactor'] or control != equilibrium['controlDisplacement']
+                    or state != equilibrium.get('equilibriumField')):
                 raise ValueError(f"Frame disagrees with equilibrium at step {frame['step']}")
             if not all(math.isfinite(d[key]) for d in field for key in ('ux', 'uz', 'ry')):
                 raise ValueError(f"Nonfinite displacement at frame {frame['step']}")

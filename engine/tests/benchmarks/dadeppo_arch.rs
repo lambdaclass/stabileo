@@ -109,12 +109,21 @@ fn limit_load() {
         let frames: Vec<_> = result.steps.iter().filter(|s| s.step % 20 == 0).map(|s| {
             json!({"step": s.step, "loadFactor": s.load_factor, "displacements": s.displacements})
         }).collect();
+        let steps: Vec<_> = result.steps.iter().map(|s| {
+            let mut row = json!(s);
+            if s.step % 20 == 0 {
+                let mut nodes: Vec<_> = s.displacements.iter().collect();
+                nodes.sort_by_key(|d| d.node_id);
+                row["equilibriumField"] = json!(nodes.iter().map(|d| [d.ux, d.uz, d.ry]).collect::<Vec<_>>());
+            }
+            row
+        }).collect();
         let limit = limit_point(&input);
         let crown: serde_json::Map<String, Value> = CROWN_KEYS.iter().zip(limit.crown).map(|(k, v)| (k.to_string(), json!(v))).collect();
         let limit = json!({"loadFactor": limit.load, "peakStep": limit.peak_step, "offset": limit.offset, "crown": crown});
         let [coarse, medium, fine] = mesh_study();
         let convergence = json!({"gciSafetyFactor": GCI_SAFETY_FACTOR, "meshes": [study_row(20, &coarse), study_row(40, &medium), study_row(80, &fine)]});
-        std::fs::write(path, serde_json::to_string(&json!({"frames": frames, "steps": result.steps, "limitPoint": limit, "convergence": convergence})).unwrap() + "\n").unwrap();
+        std::fs::write(path, serde_json::to_string(&json!({"frames": frames, "steps": steps, "limitPoint": limit, "convergence": convergence})).unwrap() + "\n").unwrap();
     }
 }
 

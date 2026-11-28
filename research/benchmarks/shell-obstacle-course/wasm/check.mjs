@@ -70,6 +70,7 @@ try {
     const measured = compare(c, row.displacement);
     assert.equal(measured.value, row.value, `${c.id}: displacement at the measurement node`);
     assert.ok(Math.abs(previous.value - row.value) <= 1e-9 * Math.abs(row.value), `${c.id}: recorded displacement`);
+    assert.ok(Math.abs(previous.value - ref.value) <= 1e-9 * Math.abs(ref.value), `${c.id}: recorded native displacement`);
     assert.ok(row.value !== null && Number.isFinite(row.value), `${row.id}: ${row.failure}`);
     assert.equal(row.pass, ref.pass, `${row.id}: WASM/native pass mismatch`);
     assert.ok(Math.abs(row.value - ref.value) <= Math.max(Math.abs(ref.value) * 1e-8, 1e-12), `${row.id}: WASM/native value mismatch`);
@@ -96,7 +97,7 @@ try {
   });
   const checks = [
     ...cases.filter(c => c.group === 'roof').map(c => ({ displacement: byId(c.id).value, ...check(c.id, `Scordelis–Lo roof ${c.mesh}×${c.mesh} (WASM): relative error of signed u_z against −0.3024`, 'relative', byId(c.id).error, c.tolerance, '<') })),
-    check('cylinder-32', 'Pinched cylinder 32×32 (native): relative error of signed u_y against −1.8248e-5', 'relative', cylinderError, 0.02, '<'),
+    { displacement: cylinder32.value, ...check('cylinder-32', 'Pinched cylinder 32×32 (native): relative error of signed u_y against −1.8248e-5', 'relative', cylinderError, 0.02, '<') },
     check('cylinder-convergence', 'Pinched cylinder 6, 8, 12, 16 (WASM) and 32 (native): largest ratio of successive relative errors, must be below 1', 'ratio', convergence, 1, '<'),
     check('parity', 'Roof and cylinder browser meshes: largest relative difference between WASM and native values', 'relative', parity, 1e-8, '<='),
     check('hemisphere-refusals', 'Hemisphere 4, 8, 16: meshes not withheld by both runtimes with known issue #798 (SH-MITC4-DISTORTION)', 'count', notRefused, 0, '<='),
@@ -114,7 +115,7 @@ try {
         provenance: {
           roof: 'Inherited from shell_benchmark.rs. Equals the normalization value of MacNeal and Harder (1985), Table 5(a), p. 11 (theoretical value 0.3086 quoted there from Scordelis and Lo). Belytschko et al. (1985) tables not inspected.',
           cylinder: 'Inherited from shell_benchmark.rs and solid_shell_locking.rs. Not checked against a published table here; Belytschko et al. (1985) tables not inspected.',
-          hemisphere: 'Engine test convention of shell_benchmark.rs::benchmark_hemisphere_hole_convergence (quarter loads ±2). MacNeal and Harder (1985), Table 5(b), p. 11, normalize their loading by 0.0940; the conventions are not reconciled here. Belytschko et al. (1985) tables not inspected.',
+          hemisphere: 'Engine test convention of shell_benchmark.rs::benchmark_hemisphere_hole_convergence (quarter loads ±2). MacNeal and Harder (1985), Table 5(b), p. 11, give 0.0940 as the reference displacement; the conventions are not reconciled here. Belytschko et al. (1985) tables not inspected.',
         }[group],
       };
     }),
@@ -140,9 +141,13 @@ try {
       const stored = committed.checks[i];
       const was = stored.observed;
       if ('displacement' in c) {
-        const mesh = cases.find(mesh => mesh.id === c.id);
+        const mesh = fixed.find(mesh => mesh.id === c.id);
         signedError({ value: stored.displacement, error: was, pass: stored.passed }, mesh);
         assert.ok(Math.abs(stored.displacement - c.displacement) <= 1e-9 * Math.abs(c.displacement), `${c.id}: committed displacement`);
+        continue;
+      }
+      if (c.id === 'parity') {
+        assert.ok(Number.isFinite(was) && was >= 0 && was <= c.tolerance, 'recorded parity exceeds its budget');
         continue;
       }
       assert.ok(Number.isFinite(was) && Number.isFinite(c.observed) && Math.abs(was - c.observed) <= Math.max(1e-9 * Math.abs(c.observed), 1e-15), `${c.id}: committed ${was}, recomputed ${c.observed}`);
