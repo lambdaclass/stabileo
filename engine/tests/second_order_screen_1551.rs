@@ -916,3 +916,61 @@ fn unbraced_spatial_shear_member_cannot_clear_the_roundoff_screen() {
         assert!(second_order(diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"), "{diagnostics:?}");
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn review_1927_unloaded_segment_supplies_the_chain_shear_compliance() {
+    let area = 1e-8;
+    let load = E * 1000.0 * area / (2.0 * (1.0 + 0.3));
+    let mut plane = braced_2d(load, "rollerX");
+    let mut space = braced_3d(load);
+    space.supports.get_mut("2").unwrap().rx = false;
+    let mut section = plane.sections["1"].clone();
+    section.id = 2;
+    section.as_y = Some(area);
+    plane.sections.insert("2".into(), section);
+    let mut section = space.sections["1"].clone();
+    section.id = 2;
+    section.as_z = Some(area);
+    space.sections.insert("2".into(), section);
+    plane.elements.get_mut("2").unwrap().section_id = 2;
+    space.elements.get_mut("2").unwrap().section_id = 2;
+    if let Ok(path) = std::env::var("TRUSS_SCREEN_1927_CASES") {
+        std::fs::write(format!("{path}-unloaded-shear.json"), json!([plane, space]).to_string()).unwrap();
+    }
+    let r = solve_2d(&plane).unwrap();
+    let s = solve_3d(&space).unwrap();
+    for diagnostics in [&r.structured_diagnostics, &s.structured_diagnostics] {
+        assert_eq!(second_order(diagnostics), warned(vec![1, 2]));
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn review_1927_a_soft_transverse_spring_can_govern_at_tiny_member_compression() {
+    let length = 6.0;
+    let spring = 1.0;
+    let mut plane = serde_json::to_value(braced_2d(0.0, "spring")).unwrap();
+    plane["nodes"].as_object_mut().unwrap().remove("2");
+    plane["elements"].as_object_mut().unwrap().remove("2");
+    plane["elements"]["1"]["nodeJ"] = json!(3);
+    plane["elements"]["1"]["type"] = json!("truss");
+    plane["sections"]["1"]["iz"] = json!(1000);
+    plane["supports"]["2"]["ky"] = json!(spring);
+    plane["loads"] = json!([{"type":"nodal","data":{"nodeId":3,"fx":-spring*length/2.0,"fz":0,"my":0}}]);
+    let mut space = plane.clone();
+    for n in space["nodes"].as_object_mut().unwrap().values_mut() { n["y"] = json!(0); }
+    space["sections"]["1"]["iy"] = json!(1000);
+    space["sections"]["1"]["j"] = json!(1);
+    space["supports"] = json!({"1":{"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true},
+        "2":{"nodeId":3,"rx":false,"ry":true,"rz":false,"kz":spring,"rrx":true,"rry":true,"rrz":true}});
+    space["loads"] = json!([{"type":"nodal","data":{"nodeId":3,"fx":-spring*length/2.0,"fy":0,"fz":0,"mx":0,"my":0,"mz":0}}]);
+    if let Ok(path) = std::env::var("TRUSS_SCREEN_1927_CASES") {
+        std::fs::write(format!("{path}-spring-chord.json"), json!([plane, space]).to_string()).unwrap();
+    }
+    let r = solve_2d(&serde_json::from_value(plane).unwrap()).unwrap();
+    let s = solve_3d(&serde_json::from_value(space).unwrap()).unwrap();
+    assert!(second_order(&r.structured_diagnostics).contains(&warned(vec![])[0]));
+    assert!((r.result_summary.unwrap().second_order_ratio.unwrap() - 0.5).abs() < 1e-9);
+    assert_eq!(second_order(&s.structured_diagnostics), unbounded());
+}
