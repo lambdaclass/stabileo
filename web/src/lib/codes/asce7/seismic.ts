@@ -66,9 +66,9 @@ export function upperLimitCu(sd1: number): number {
 type Sdc = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 const rank = (s: Sdc) => 'ABCDEF'.indexOf(s);
 
-export function designCategory(sds: number, sd1: number, s1: number | undefined, rc: RiskCategory): Sdc {
+export function designCategory(sds: number, sd1: number, s1: number, rc: RiskCategory): Sdc {
   const iv = rc === 'IV';
-  if (s1 !== undefined && s1 >= 0.75) return iv ? 'F' : 'E';
+  if (s1 >= 0.75) return iv ? 'F' : 'E';
   const bySds: Sdc = sds < 0.167 ? 'A' : sds < 0.33 ? (iv ? 'C' : 'B') : sds < 0.5 ? (iv ? 'D' : 'C') : 'D';
   const bySd1: Sdc = sd1 < 0.067 ? 'A' : sd1 < 0.133 ? (iv ? 'C' : 'B') : sd1 < 0.2 ? (iv ? 'D' : 'C') : 'D';
   return rank(bySds) >= rank(bySd1) ? bySds : bySd1;
