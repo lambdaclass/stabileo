@@ -52,6 +52,19 @@ describe('rotary inertia in modal analysis (#370)', () => {
     expect(knownIssues(modal as Diagnosed)).not.toContain('NL-UNCONVERGED-INCREMENT');
   }, 60_000);
 
+  it.skip('known wrong result: #370 — the polygonal arch reports its eight chords and clears them on a slender scaled copy', async () => {
+    await load('three-hinge-arch');
+    const input = modelStore.buildSolverInput(false)!;
+    for (const scale of [1, 4]) {
+      const nodes = new Map([...input.nodes].map(([id, n]) => [id, { ...n, x: n.x * scale, z: n.z * scale }]));
+      const modal = solveModal({ ...input, nodes }, densities());
+      const warnings = (modal.structuredDiagnostics ?? []).filter((d: { phase?: string }) => d.phase === 'NL-DYNAMIC-GAPS');
+      expect(modal.modes.length).toBeGreaterThan(0);
+      expect(warnings.map((d: { elementKind?: string; elementIds?: number[] }) => [d.elementKind, d.elementIds]))
+        .toEqual(scale === 1 ? [['frame', [1, 2, 3, 4, 5, 6, 7, 8]]] : []);
+    }
+  });
+
   it('#370 — modal WASM warns when slender members have no mode-specific bound', async () => {
     await load('portal-frame');
     const modal = solveModal(modelStore.buildSolverInput(false)!, densities());
