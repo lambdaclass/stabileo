@@ -638,6 +638,7 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
       muOutOfPlane: Math.max(0, ...bottom.map((g) => Math.abs(g.stress.my))),
       muOutOfPlaneHorizontal: Math.max(0, ...group.map((g) => Math.abs(g.stress.mx))),
       ...(input.wallReinforcement?.(wallId) ? { provided: input.wallReinforcement(wallId)! } : {}),
+      openingCount: openings?.length ?? 0,
       ...(openings?.length ? { openings: openings.map(({ offset: x, sill: y, width: w, height: h }) => ({ x, y, w, h })) } : {}),
       seismicRequired: input.seismicRequired,
     });
