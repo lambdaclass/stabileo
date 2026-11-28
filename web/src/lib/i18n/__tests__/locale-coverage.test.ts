@@ -167,7 +167,7 @@ it('known wrong result: #1551 — review publishes the continuous bound and comb
   }
 });
 
-it.skip.each([
+it.each([
   ['en', 'uniform transverse load', 'normal stress at the upper', 'absolute', 'hinge history'],
   ['es', 'carga transversal uniforme', 'normal en la fibra extrema superior', 'absolutos', 'historial de rótulas'],
   ['pt', 'carga transversal uniforme', 'normal na fibra extrema superior', 'absolutos', 'histórico de rótulas'],
