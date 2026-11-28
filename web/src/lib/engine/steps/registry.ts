@@ -85,7 +85,21 @@ const methods: ExplainedMethod[] = [];
 
 /** Methods register themselves from methods/index.ts. */
 export function registerMethods(list: ExplainedMethod[]): void {
-  for (const m of list) {
+  for (const entry of list) {
+    const build = entry.build;
+    const m: ExplainedMethod = build ? { ...entry, build(ctx) {
+      const doc = build(ctx);
+      const last = doc.steps.at(-1);
+      if (!last || last.blocks.some(block => block.kind === 'compare')) return doc;
+      for (let i = doc.steps.length - 2; i >= 0; i--) {
+        const comparison = doc.steps[i]!.blocks.filter(block => block.kind === 'compare').at(-1);
+        if (comparison) {
+          last.blocks = [...last.blocks, comparison];
+          break;
+        }
+      }
+      return doc;
+    } } : entry;
     const at = methods.findIndex((x) => x.id === m.id);
     if (at >= 0) methods[at] = m; else methods.push(m);
   }

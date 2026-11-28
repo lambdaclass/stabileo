@@ -70,7 +70,7 @@ export interface Sketch {
 
 /** An empty sketch over a member: a flat line the student then shapes. */
 export function emptySketch(): Sketch {
-  return { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: ['constant'], vertices: ['start'] };
+  return { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: ['zero'], vertices: ['start'] };
 }
 
 /**

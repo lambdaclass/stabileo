@@ -84,7 +84,7 @@
     if (!location.hash.includes('edu-ex=')) return;
     let mounted = true;
     void initSolver().then(() => { if (mounted) openSharedExercise(); }, () => { if (mounted) linkNotice = t('edu.engineNotReady'); });
-    return () => { mounted = false; };
+    return () => { mounted = false; variantRequest++; };
   });
 
   function openSharedExercise() {
@@ -118,7 +118,10 @@
 
   const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+  let variantRequest = 0;
+
   function openSpec(spec: EduExerciseSpec) {
+    variantRequest++;
     openError = '';
     if (isParametric(spec)) {
       prepareExerciseCanvas();
@@ -129,8 +132,11 @@
     return startVariant(spec);
   }
 
-  function startVariant(spec: EduExerciseSpec, which?: number | Variant, legajo?: string) {
+  async function startVariant(spec: EduExerciseSpec, which?: number | Variant, legajo?: string) {
+    const request = ++variantRequest;
     try {
+      await initSolver();
+      if (request !== variantRequest) return false;
       const exercise = toExercise(playableVariant(spec, which), { legajo });
       loadExercise(exercise);
       currentSpec = spec;
@@ -138,7 +144,7 @@
       openError = '';
       return true;
     } catch (e) {
-      openError = e instanceof Error ? e.message : String(e);
+      if (request === variantRequest) openError = e instanceof Error ? e.message : String(e);
       return false;
     }
   }
@@ -237,9 +243,9 @@
 
   /** Open a draft the way a student will get it, without saving it first. */
   let previewCanvas: ReturnType<typeof modelStore.snapshot> | null = null;
-  function previewAsStudent(spec: EduExerciseSpec, variant?: Variant) {
+  async function previewAsStudent(spec: EduExerciseSpec, variant?: Variant) {
     const original = modelStore.snapshot();
-    if (!(variant ? startVariant(spec, variant) : openSpec(spec))) return;
+    if (!await (variant ? startVariant(spec, variant) : openSpec(spec))) return;
     previewCanvas = original;
     previewingSpec = spec;
     editingSpec = spec;
@@ -258,6 +264,7 @@
   }
 
   function goBack() {
+    variantRequest++;
     eduStore.clearExercise();
     eduStore.pending = null;
     currentSpec = null;

@@ -33,7 +33,7 @@ export function plasticApplies(ctx: MethodContext): Applicability {
   const { input, pm } = ctx;
   const frames = [...pm.members.values()].filter((m) => !m.truss);
   if (!frames.length) return no('course.plastic.req.frames');
-  if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return no('course.plastic.req.links');
+  if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return { ok: false, reason: tx('course.plastic.req.links'), issue: 758 };
   for (const s of pm.supports.values()) if (s.type === 'spring') return no('course.plastic.req.springs');
   if (input.loads.some((l) => l.type === 'pointOnElement' && Math.abs(l.data.my ?? 0) > 1e-12)) return no('course.plastic.req.couples');
   if (!input.loads.some((l) => l.type === 'nodal' || l.type === 'pointOnElement' || l.type === 'distributed')) return no('course.plastic.req.loads');

@@ -186,7 +186,9 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
   expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
   expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
   expect(await moment()).toBe(45);
-  await page.clock.runFor(1000);
-  await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(false);
+  await expect.poll(async () => {
+    await page.clock.runFor(64);
+    return page.evaluate(() => window.__stabileo.screenFrame().held);
+  }).toBe(false);
   expect(await moment()).toBe(90);
 });

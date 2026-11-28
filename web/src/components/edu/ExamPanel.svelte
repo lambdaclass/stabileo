@@ -8,6 +8,7 @@
   import { t, tp } from '../../lib/i18n';
   import { createExamSession } from './exam-session.svelte';
   import { questionKeys } from './exam-grading';
+  import { initSolver } from '../../lib/engine/wasm-solver';
   import { playableVariant } from './exercise-variant';
   import { toExercise, type EduExercise } from './exercises';
   import { leaveExamExercise, showExamExercise } from './exercise-session';
@@ -46,18 +47,22 @@
     const a = session.attempt;
     const spec = session.spec;
     if (!a || !spec || shownFor === a.id) return;
-    try {
+    let current = true;
+    exercise = null;
+    expectedKeys = [];
+    setupFailed = false;
+    void initSolver().then(() => {
+      if (!current) return;
       const variant = playableVariant(spec, a.seed);
       const ex = toExercise(variant);
       showExamExercise(ex);
       exercise = ex;
       expectedKeys = questionKeys(variant);
       shownFor = a.id;
-      setupFailed = false;
-    } catch {
-      setupFailed = true;
-      exercise = null;
-    }
+    }).catch(() => {
+      if (current) setupFailed = true;
+    });
+    return () => { current = false; };
   });
 
   function signIn() {

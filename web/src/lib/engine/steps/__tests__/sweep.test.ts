@@ -558,7 +558,7 @@ it('known wrong result: #2223 — beam 22 influence zones refuse visibly without
   expect(problems(method, doc, {})).toEqual([]);
 });
 
-it.skip('known wrong result: #1927 — each course example leaves its matrix comparison on the final step', async () => {
+it('known wrong result: #1927 — each course example leaves its matrix comparison on the final step', async () => {
   for (const method of allMethods().filter(m => !m.wizard && m.build)) {
     await modelStore.loadExample(method.example);
     const ctx = context()!;
