@@ -37,6 +37,7 @@ export function sketchTruth(q: DiagramSketchQuestion, results: AnalysisResults |
   const mat = model.materials.get(elem.materialId);
   const sec = model.sections.get(elem.sectionId);
   const EI = mat && sec ? mat.e * 1000 * effectiveBendingInertia(sec) : undefined;
+  if (EI === undefined || !Number.isFinite(EI) || EI <= 0) return null;
   const recovery = solverBendingForces2D(ef, nj.x - ni.x, nj.y - ni.y);
   return Array.from({ length: SKETCH_STATIONS }, (_, k) => {
     const disp = computeDisplacementAt(

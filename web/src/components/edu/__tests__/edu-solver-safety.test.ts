@@ -237,7 +237,7 @@ it.each(['linear', 'pdelta'] as const)('known wrong result: #1927 — review cle
   expect(toasts.at(-1)?.type).toBe('error');
 });
 
-it.skip.each(['pdelta', 'linear'] as const)('known wrong result: #1927 assigned %s excludes unassigned workspace self-weight', mode => {
+it.each(['pdelta', 'linear'] as const)('known wrong result: #1927 assigned %s excludes unassigned workspace self-weight', mode => {
   eduStore.loadExercise({ id: 'assigned', solverType: mode } as never);
   const previous = uiStore.includeSelfWeight;
   try {

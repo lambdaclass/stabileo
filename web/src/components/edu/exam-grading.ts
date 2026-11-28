@@ -54,7 +54,7 @@ export function gradeAttempt(spec: EduExerciseSpec, seed: number, stored: unknow
     student,
   };
   const remark = remarkSubmission(spec, submission);
-  if (!remark) return null;
+  if (!remark || remark.answers.some(a => a.expected === undefined)) return null;
   const answers = remark.answers;
   const correct = answers.filter((a) => a.outcome === 'correct').length;
   const total = answers.length;

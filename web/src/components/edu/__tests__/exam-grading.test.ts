@@ -128,7 +128,7 @@ it.each([null, [], { typo: true }, { ...examSubmission(spec(), 1, []), submitted
 });
 
 it('known wrong result: #1927 — displayed expected reactions round-trip through the grader', () => {
-  const input = { ...spec(), params: undefined, model: { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, fy: -0.012 }] }, supports: [{ label: 'A', nodeIndex: 0, dofs: ['Ry'] }] } as EduExerciseSpec;
+  const input = { ...spec(), characteristics: [], diagramQuestions: [], diagramShapeQuestions: [], diagramSketchQuestions: [], kinematicQuestion: undefined, params: undefined, model: { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 1, fy: -0.012 }] }, supports: [{ label: 'A', nodeIndex: 0, dofs: ['Ry'] }] } as EduExerciseSpec;
   const row = gradeAttempt(input, 1, {})!.answers.find(a => a.key === 'r:0:Ry')!;
   const again = gradeAttempt(input, 1, examSubmission(input, 1, [{ ...row, answer: row.expected! }]))!;
   expect(again.answers.find(a => a.key === row.key)?.outcome).toBe('correct');

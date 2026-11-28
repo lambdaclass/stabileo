@@ -1,9 +1,9 @@
-import { exerciseRevision } from './exercise-variant';
+import { matchesExerciseRevision } from './exercise-variant';
 import { assignedAnswers } from './exercise-questions';
 import type { ElementForces } from '../../lib/engine/types';
 import { t } from '../../lib/i18n';
 import type { Variant } from './exercise-params';
-import { evaluateAnswer, type EduExerciseSpec, type ReactionDof } from './exercise-spec';
+import { asksMagnitude, evaluateAnswer, type EduExerciseSpec, type ReactionDof } from './exercise-spec';
 import type { Submission, SubmittedAnswer } from './exercise-submission';
 import { stressContext } from './exercise-stress';
 import { readDisplayedReaction } from './edu-reactions';
@@ -37,7 +37,7 @@ export function markDegree(raw: string, expected: number): Outcome {
 export function withinTolerance(student: number, correct: number): boolean {
   const abs = Math.abs(correct);
   if (student * correct < 0) return false;
-  const tol = abs > 0.01 ? abs * TOLERANCE : 0.005;
+  const tol = abs * TOLERANCE;
   return Math.abs(student - correct) <= tol;
 }
 
@@ -86,7 +86,8 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
   if (isParametric(spec) && which === undefined) return null;
   let ex;
   try { ex = variantOf(spec, which); } catch { return null; }
-  if (sub.exerciseRevision !== undefined && sub.exerciseRevision !== exerciseRevision(ex)) return null;
+  if (sub.exerciseRevision !== undefined && !matchesExerciseRevision(ex, sub.exerciseRevision)) return null;
+  if (!isParametric(spec) && sub.answers.length && sub.answers.every(a => !a.key)) return null;
   const results = solveModel(ex.model, ex.solverType);
   if (typeof results === 'string') return null;
   const forces = results.elementForces as ElementForces[];
@@ -110,7 +111,8 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
         const q = kind === 'd' ? ex.diagramQuestions[n] : ex.characteristics[n];
         if (!q) return null;
         const v = evaluateAnswer(q.answer, forces, ctx);
-        return { outcome: markNumber(a.answer, v, false), expected: fixed(v === null ? null : Math.abs(v)) };
+        const magnitude = asksMagnitude(q.answer);
+        return { outcome: markNumber(a.answer, v, !magnitude), expected: fixed(magnitude && v !== null ? Math.abs(v) : v) };
       }
       case 'k': {
         const k = ex.kinematicQuestion;
@@ -131,9 +133,10 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
       }
       case 'sk': {
         const q = ex.diagramSketchQuestions?.[n];
-        const truth = q && a.sketch ? sketchTruth(q, results, specModelData(ex.model)) : null;
+        const truth = q ? sketchTruth(q, results, specModelData(ex.model)) : null;
         if (!truth) return null;
-        const v = gradeSketch(a.sketch!, truth);
+        if (!a.sketch) return { outcome: 'pending', expected: t(`edu.sketch.power.${degreeOfSamples(truth)}`) };
+        const v = gradeSketch(a.sketch, truth);
         return { outcome: v.curveOk && v.powersOk ? 'correct' : 'incorrect', expected: t(`edu.sketch.power.${degreeOfSamples(truth)}`) };
       }
       case 'fb': {
@@ -149,7 +152,8 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
   let changed = 0;
   const answers = assignedAnswers(ex, sub.answers).map((a): RemarkedAnswer => {
     // A submission is the student's own file or request: an outcome the solver did not mark again earns nothing.
-    const m = a.revealed ? { outcome: 'incorrect' as const } : mark(a) ?? { outcome: 'pending' as const };
+    const checked = mark(a);
+    const m = { expected: checked?.expected, outcome: a.revealed ? 'incorrect' as const : checked?.outcome ?? 'pending' as const };
     if (m.outcome !== a.outcome) changed++;
     return { ...a, outcome: m.outcome, expected: m.expected, recorded: a.outcome };
   });

@@ -78,7 +78,12 @@ export interface EduExerciseAPI {
  * moved.
  */
 export function buildFromSpec(model: ModelSpec, api: EduExerciseAPI): void {
-  if (model.profile || model.fy !== undefined) api.setMemberProperties?.(model.profile, model.fy);
+  const needsSection = !!model.profile || model.fy !== undefined;
+  if (needsSection && !api.setMemberProperties) throw new Error('Exercise builder cannot assign member properties');
+  if (model.hinges?.some(h => !model.truss?.includes(h.element)) && !api.addHinge) {
+    throw new Error('Exercise builder cannot apply the assigned hinge');
+  }
+  if (needsSection) api.setMemberProperties!(model.profile, model.fy);
   const nodeIds = model.nodes.map(([x, y]) => api.addNode(x, y));
   const truss = new Set(model.truss ?? []);
   const elementIds = model.elements.map(([i, j], k) =>
@@ -89,7 +94,7 @@ export function buildFromSpec(model: ModelSpec, api: EduExerciseAPI): void {
     const key = `${h.element}:${h.end}`;
     if (truss.has(h.element) || hinged.has(key)) continue;
     hinged.add(key);
-    api.addHinge?.(elementIds[h.element], h.end);
+    api.addHinge!(elementIds[h.element], h.end);
   }
   for (const s of model.supports) api.addSupport(nodeIds[s.node], s.type);
   for (const l of model.nodalLoads ?? []) {
@@ -143,6 +148,11 @@ export type AnswerSpec =
    * coming from the same solver the professional mode uses.
    */
   | { kind: 'stress'; measure: StressMeasure; element: number; t: number };
+
+export function asksMagnitude(spec: AnswerSpec | undefined): boolean {
+  if (spec?.kind === 'scaled') return spec.factor >= 0 && asksMagnitude(spec.of);
+  return spec?.kind === 'maxAbs' || (spec?.kind === 'stress' && ['vonMises', 'tauMax'].includes(spec.measure));
+}
 
 /** Which stress a question asks about. */
 export type StressMeasure = 'sigmaMax' | 'sigmaMin' | 'tauMax' | 'vonMises';

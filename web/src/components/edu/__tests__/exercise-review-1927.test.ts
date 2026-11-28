@@ -15,10 +15,10 @@ const beam: ModelSpec = {
 };
 const exercise = (): EduExerciseSpec => ({
   id: 'fixed', title: 'Beam', description: '', category: 'statics', difficulty: 'easy',
-  model: beam, characteristics: [], supports: [], diagramQuestions: [],
+  model: { ...beam }, characteristics: [], supports: [], diagramQuestions: [],
 });
 
-it.skip('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable stiffness', () => {
+it('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable stiffness', () => {
   const result = solveModel(beam);
   if (typeof result === 'string') throw new Error(result);
   const model = specModelData(beam);
@@ -31,7 +31,7 @@ it.skip('known wrong result: #1927 loaded fixed-fixed deflection needs recoverab
   }
 });
 
-it.skip.each(['hinge', 'section'])('known wrong result: #1927 unavailable %s cannot partially build an exercise', kind => {
+it.each(['hinge', 'section'])('known wrong result: #1927 unavailable %s cannot partially build an exercise', kind => {
   const api = { addNode: vi.fn(() => 1), addElement: vi.fn(() => 1), addSupport: vi.fn(), addNodalLoad: vi.fn(), addDistributedLoad: vi.fn() };
   const model: ModelSpec = kind === 'hinge' ? { ...beam, hinges: [{ element: 0, end: 'end' }] } : { ...beam, profile: 'IPE 300' };
   expect(() => buildFromSpec(model, api)).toThrow();
@@ -40,7 +40,7 @@ it.skip.each(['hinge', 'section'])('known wrong result: #1927 unavailable %s can
   expect(api.addElement).toHaveBeenCalledTimes(1);
 });
 
-it.skip('known wrong result: #1927 a small nonzero answer must survive formatting and marking', () => {
+it('known wrong result: #1927 a small nonzero answer must survive formatting and marking', () => {
   for (const correct of [-0.004, 0.004]) {
     expect(markNumber('0', correct, true)).toBe('incorrect');
     expect(markNumber(formatAnswer(correct), correct, true)).toBe('correct');
@@ -48,7 +48,7 @@ it.skip('known wrong result: #1927 a small nonzero answer must survive formattin
   }
 });
 
-it.skip('known wrong result: #1927 a signed extreme retains its sign through review', () => {
+it('known wrong result: #1927 a signed extreme retains its sign through review', () => {
   const spec = exercise();
   spec.characteristics = [{ label: 'minimum', unit: 'kN·m', answer: { kind: 'extreme', force: 'moment', sign: 'min' } }];
   const row = gradeAttempt(spec, 0, {})!.answers[0]!;
@@ -58,7 +58,7 @@ it.skip('known wrong result: #1927 a signed extreme retains its sign through rev
   }
 });
 
-it.skip('known wrong result: #1927 unavailable stress truth withholds a grade even for a blank answer', () => {
+it('known wrong result: #1927 unavailable stress truth withholds a grade even for a blank answer', () => {
   const spec = exercise();
   spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
   expect(gradeAttempt(spec, 0, {})).toBeNull();
@@ -66,7 +66,7 @@ it.skip('known wrong result: #1927 unavailable stress truth withholds a grade ev
   expect(gradeAttempt(spec, 0, {})?.correct).toBe(0);
 });
 
-it.skip('known wrong result: #1927 an unkeyed fixed submission cannot be regraded as blank', () => {
+it('known wrong result: #1927 an unkeyed fixed submission cannot be regraded as blank', () => {
   const spec = exercise();
   spec.supports = [{ nodeIndex: 0, label: 'A', dofs: ['Ry'] }];
   const submission = examSubmission(spec, 0, [{ label: 'A', answer: '2', outcome: 'correct' }]);
@@ -74,7 +74,7 @@ it.skip('known wrong result: #1927 an unkeyed fixed submission cannot be regrade
   expect(submission.answers[0]!.answer).toBe('2');
 });
 
-it.skip('known wrong result: #1927 the same catalog draw can be regraded in a second locale', () => {
+it('known wrong result: #1927 the same catalog draw can be regraded in a second locale', () => {
   const previous = i18n.locale;
   try {
     setLocale('en');

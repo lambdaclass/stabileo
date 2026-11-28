@@ -43,6 +43,7 @@ export function solveForEdu(): void {
   // The exam room never solves on screen: its answers are marked from the stored spec after it closes.
   if (examLock.room) return;
   const exercise = eduStore.exercise;
+  const includeSelfWeight = exercise ? false : uiStore.includeSelfWeight;
   const usePDelta = exercise?.solverType === 'pdelta';
 
   function refuse(message: string) {
@@ -55,7 +56,7 @@ export function solveForEdu(): void {
 
   if (usePDelta) {
     try {
-      const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
+      const input = modelStore.buildSolverInput(includeSelfWeight);
       if (!input) {
         refuse(t('results.emptyModelError'));
         return;
@@ -66,7 +67,7 @@ export function solveForEdu(): void {
       return;
     }
   } else {
-    r = modelStore.solve(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+    r = modelStore.solve(includeSelfWeight, uiStore.drawPlane2D);
   }
 
   // Hard errors (validation failures, mechanisms, solver errors) stay visible.

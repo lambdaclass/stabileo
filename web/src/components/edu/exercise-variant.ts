@@ -142,8 +142,18 @@ export function variantOf(spec: EduExerciseSpec, which?: number | Variant): Reso
 }
 
 export function exerciseRevision(ex: ResolvedExerciseSpec): string {
-  const { seed: _seed, ...assigned } = ex;
-  return exactHash(assigned);
+  const { id, model, solverType, kinematicQuestion, diagramShapeQuestions, diagramSketchQuestions, freeBody, supports, characteristics, diagramQuestions } = ex;
+  return exactHash({
+    id, model, solverType, kinematicQuestion, diagramShapeQuestions, diagramSketchQuestions, freeBody,
+    supports: supports.map(({ nodeIndex, dofs }) => ({ nodeIndex, dofs })),
+    characteristics: characteristics.map(({ answer, unit }) => ({ answer, unit })),
+    diagramQuestions: diagramQuestions.map(({ answer, unit }) => ({ answer, unit })),
+  });
+}
+
+export function matchesExerciseRevision(ex: ResolvedExerciseSpec, revision: string): boolean {
+  const { seed: _seed, ...legacy } = ex;
+  return exerciseRevision(ex) === revision || exactHash(legacy) === revision;
 }
 
 const EDU_MATERIAL: Material = { id: 1, name: 'Acero A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250, fu: 400 };

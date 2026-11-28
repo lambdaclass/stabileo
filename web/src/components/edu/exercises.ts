@@ -17,6 +17,7 @@ export interface DiagramQuestion {
   question: string;
   /** Function that extracts the correct answer from element forces */
   getCorrect: (forces: ElementForces[]) => number | null;
+  magnitude?: boolean;
   unit: string;
 }
 
@@ -75,6 +76,7 @@ export interface EduExercise {
     unit: string;
     /** Function that extracts the correct value from element forces */
     getCorrect: (forces: ElementForces[]) => number | null;
+  magnitude?: boolean;
   }>;
   /** Questions about diagrams (Step 2) — the solver computes answers from results */
   diagramQuestions: DiagramQuestion[];
@@ -102,7 +104,7 @@ export interface ExerciseSection {
 }
 
 import { getExerciseSpecs } from './exercise-data';
-import { buildFromSpec, evaluateAnswer, type AnswerContext, type EduExerciseSpec, type ResolvedExerciseSpec } from './exercise-spec';
+import { buildFromSpec, evaluateAnswer, asksMagnitude, type AnswerContext, type EduExerciseSpec, type ResolvedExerciseSpec } from './exercise-spec';
 import { stressContext } from './exercise-stress';
 import { exerciseRevision, shapeAnswer } from './exercise-variant';
 
@@ -129,11 +131,13 @@ export function toExercise(spec: ResolvedExerciseSpec, who: { legajo?: string } 
     characteristics: spec.characteristics.map((c) => ({
       label: c.label,
       unit: c.unit,
+      magnitude: asksMagnitude(c.answer),
       getCorrect: (forces) => spec.questionsOnly ? null : evaluateAnswer(c.answer, forces, stressCtx()),
     })),
     diagramQuestions: spec.diagramQuestions.map((q) => ({
       question: q.question,
       unit: q.unit,
+      magnitude: asksMagnitude(q.answer),
       getCorrect: (forces) => spec.questionsOnly ? null : evaluateAnswer(q.answer, forces, stressCtx()),
     })),
     kinematicQuestion: spec.kinematicQuestion,

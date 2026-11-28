@@ -356,7 +356,7 @@
 
   function generateHint(student: number, correct: number, label: string, dof: string): string | null {
     const abs = Math.abs(correct);
-    const tol = abs > 0.01 ? abs * TOLERANCE : 0.1;
+    const tol = abs * TOLERANCE;
     if (Math.abs(student - correct) <= tol) return null;
 
     const prefix = dof ? `${label}, ${reactionDofLabel(dof)}` : label;
@@ -455,7 +455,7 @@
 
       const correct = dq.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = checkTolerance(Math.abs(studentVal), Math.abs(correct));
+      newVerif[i] = dq.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct)) : checkTolerance(studentVal, correct);
       if (newVerif[i] === 'incorrect') {
         const hint = generateHint(studentVal, correct, dq.question, '');
         if (hint) diagramHints.push(hint);
@@ -470,7 +470,7 @@
     const correct = exercise.diagramQuestions[idx].getCorrect(results.elementForces);
     if (correct === null || !Number.isFinite(correct)) return;
     revealedDiagrams = revealedDiagrams.map((v, j) => j === idx ? true : v);
-    diagramAnswers = diagramAnswers.map((v, j) => j === idx ? formatAnswer(Math.abs(correct)) : v);
+    diagramAnswers = diagramAnswers.map((v, j) => j === idx ? formatAnswer(exercise.diagramQuestions[idx].magnitude ? Math.abs(correct) : correct) : v);
     diagramVerif = diagramVerif.map((v, j) => j === idx ? 'correct' as VerifState : v);
     diagramHints = diagramHints.filter(h => !h.startsWith(exercise.diagramQuestions[idx].question));
   }
@@ -490,7 +490,7 @@
 
       const correct = ch.getCorrect(results.elementForces);
       if (correct === null || !Number.isFinite(correct)) { newVerif[i] = 'pending'; continue; }
-      newVerif[i] = checkTolerance(Math.abs(studentVal), Math.abs(correct));
+      newVerif[i] = ch.magnitude ? checkTolerance(Math.abs(studentVal), Math.abs(correct)) : checkTolerance(studentVal, correct);
       if (newVerif[i] === 'incorrect') {
         const hint = generateHint(studentVal, correct, ch.label, '');
         if (hint) charHints.push(hint);
@@ -505,7 +505,7 @@
     const correct = exercise.characteristics[idx].getCorrect(results.elementForces);
     if (correct === null || !Number.isFinite(correct)) return;
     revealedChars = revealedChars.map((v, j) => j === idx ? true : v);
-    charAnswers = charAnswers.map((v, j) => j === idx ? formatAnswer(Math.abs(correct)) : v);
+    charAnswers = charAnswers.map((v, j) => j === idx ? formatAnswer(exercise.characteristics[idx].magnitude ? Math.abs(correct) : correct) : v);
     charVerif = charVerif.map((v, j) => j === idx ? 'correct' as VerifState : v);
     charHints = charHints.filter(h => !h.startsWith(exercise.characteristics[idx].label));
   }
