@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { historyStore, modelStore, uiStore } from '../../store';
 import { plasticHistory2D } from '../plastic-collapse';
+import * as diagrams from '../diagrams';
 import * as peaks from '../plastic/span-peaks';
 import * as wasm from '../wasm-solver';
 import { memberPlasticMoments, runPlasticCollapse } from '../../actions/plastic';
@@ -161,4 +162,39 @@ it('known wrong result: #758 — a singular trial split retains the independentl
     expect(result.steps).toEqual([]);
     expect(result.collapseFactor).toBeCloseTo(1925 / 27, 9);
   } finally { search.mockRestore(); elastic.mockRestore(); }
+});
+
+it.skip('known wrong result: #1927 — an ineffective rigid reference withholds the moved hinge history', async () => {
+  historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
+  await modelStore.loadExample('portal-frame');
+  const originalNodes = new Set(modelStore.buildSolverInput(false)!.nodes.keys());
+  const rigidFields = new WeakSet<object>();
+  const solve = wasm.solve;
+  const elastic = vi.spyOn(wasm, 'solve').mockImplementation((input, session) => {
+    const result = solve(input, session);
+    for (const node of input.nodes.keys()) {
+      if (originalNodes.has(node)) continue;
+      const pieces = [...input.elements.values()].filter(e => e.nodeI === node || e.nodeJ === node);
+      if (pieces.length !== 2 || pieces.some(e => e.nodeI === node ? e.hingeStart : e.hingeEnd)) continue;
+      for (const ef of result.elementForces) {
+        if (pieces.some(e => e.id === ef.elementId)) rigidFields.add(ef);
+      }
+    }
+    return result;
+  });
+  const valueAt = diagrams.computeDiagramValueAt;
+  let zeroReferences = 0;
+  const reference = vi.spyOn(diagrams, 'computeDiagramValueAt').mockImplementation((...args) => {
+    if (args[0] === 'moment' && rigidFields.has(args[2])) { zeroReferences++; return 0; }
+    return valueAt(...args);
+  });
+  try {
+    const result = runPlasticCollapse()!.result;
+    expect(zeroReferences).toBeGreaterThan(0);
+    expect(result.historyUnavailable).toBe(true);
+    expect(result.withheld).toBeFalsy();
+    expect(result.steps).toEqual([]);
+    expect(result.hinges).toEqual([]);
+    expect(result.collapseFactor).toBeCloseTo(1925 / 27, 9);
+  } finally { reference.mockRestore(); elastic.mockRestore(); }
 });
