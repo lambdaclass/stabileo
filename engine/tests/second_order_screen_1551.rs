@@ -875,3 +875,17 @@ fn symmetric_pin_based_portal_crosses_the_independent_sway_limit() {
         assert_eq!(phases, expected);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1551"]
+fn unbraced_portal_compression_is_not_roundoff_against_its_shear_stiffness() {
+    let load = 1e-6;
+    let ordinary = portal("pinned", load, 0.0);
+    let mut flexible = ordinary.clone();
+    let material = &ordinary.materials["1"];
+    let shear_modulus = material.e * 1000.0 / (2.0 * (1.0 + material.nu));
+    flexible.sections.get_mut("1").unwrap().as_y = Some(3.0 * load / shear_modulus);
+    assert!(second_order(&solve_2d(&ordinary).unwrap().structured_diagnostics).is_empty());
+    let solved = solve_2d(&flexible).unwrap();
+    assert!(second_order(&solved.structured_diagnostics).iter().any(|(phase, _)| phase == "LIN-SECOND-ORDER" || phase == "LIN-SECOND-ORDER-UNBOUNDED"));
+}
