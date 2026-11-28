@@ -58,7 +58,7 @@ test.describe('Optional research shape controls and language', () => {
     await expect(page.locator('#shape-q')).toHaveValue('2.5');
   });
 
-  test('@smoke research shape control: an arch that cannot carry the load leaves the previous run marked as not current', async ({ page }) => {
+  test('@smoke research shape control: an unresolved starting arch leaves the previous run marked as not current', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     const app = page.locator('.shape-app');

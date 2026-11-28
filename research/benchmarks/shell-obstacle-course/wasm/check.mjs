@@ -147,7 +147,7 @@ try {
         continue;
       }
       if (c.id === 'parity') {
-        assert.ok(Number.isFinite(was) && was >= 0 && was <= c.tolerance, 'recorded parity exceeds its budget');
+        assert.ok(Number.isFinite(was) && was >= 0 && was <= c.tolerance, `parity: committed ${was} is outside [0, ${c.tolerance}]`);
         continue;
       }
       assert.ok(Number.isFinite(was) && Number.isFinite(c.observed) && Math.abs(was - c.observed) <= Math.max(1e-9 * Math.abs(c.observed), 1e-15), `${c.id}: committed ${was}, recomputed ${c.observed}`);
