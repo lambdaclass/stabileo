@@ -7,6 +7,7 @@ import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations, type RegulationRole } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
 import { designSpectrum, SPECTRUM } from '../seismic';
+import { modelFeatures } from '../../../provenance/model-features';
 
 function frame(storeys = 3, bay = 6, h = 3): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
@@ -59,9 +60,9 @@ it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s
   }
 });
 
-describe.skip('known wrong result: #2670 EN 1998 empirical period height range', () => {
-  const plan = (height: number, t1?: number) => buildLoadPlan(input('eurocode', {
-    model: frame(2, 6, height / 2),
+describe('EN 1998 empirical period height range', () => {
+  const plan = (height: number, t1?: number, model = frame(2, 6, height / 2)) => buildLoadPlan(input('eurocode', {
+    model,
     seismic: { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: false } },
     codeInputs: { 'en1998-1': { agR: 0.1, groundType: 'C', q: 3, periodSystem: 'other', t1 } },
   }));
@@ -73,6 +74,27 @@ describe.skip('known wrong result: #2670 EN 1998 empirical period height range',
     expect(p.factors.baseShear).toBeUndefined();
     expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
     expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+  });
+
+  it('uses the building height including a top level without participating mass', () => {
+    const model = frame(2, 6, 10);
+    model.nodes.set(13, { id: 13, x: 0, y: 0, z: 50 });
+    model.materials.set(2, { id: 2, rho: 0 });
+    model.elements.set(17, { id: 17, nodeI: 9, nodeJ: 13, materialId: 2, sectionId: 1 });
+    const p = plan(50, undefined, model);
+    const independent = plan(50, 0.9, model);
+    expect(independent.blockedKeys).toEqual([]);
+    expect(independent.levels.at(-1)).toMatchObject({ elevation: 50, weightKN: 0 });
+    expect(p.blockedKeys.map(m => m.key)).toContain('loads.ec.seismic.periodHeight');
+    expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+  });
+
+  it.each([[50, 1, true], [40, 1, false], [30, 0, true]] as const)('identifies affected saved empirical periods at %s m', (elevation, weightKN, affected) => {
+    const levels = [{ elevation: 0, weightKN: 1 }, { elevation, weightKN }];
+    for (const key of ['loads.ec.seismic.period', 'loads.ec.seismic.periodTyped']) {
+      const features = modelFeatures({ designData: { loadBasis: { levels, derivation: [{ key }] } } });
+      expect(features.has('ecEmpiricalPeriodHeight')).toBe(affected && key === 'loads.ec.seismic.period');
+    }
   });
 
   it.each([[39.999, undefined], [40, undefined], [50, 0.9]] as const)('retains in-range periods and independently supplied periods at %s m', (height, t1) => {

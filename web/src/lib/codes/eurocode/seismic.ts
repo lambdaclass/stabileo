@@ -117,13 +117,16 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const elevated = levels.filter((l) => l.elevation > base && l.weightKN > 0);
   const W = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(W > 0)) { unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return none; }
-  const H = Math.max(...elevated.map((l) => l.elevation)) - base;
+  const H = levels[topIndex]!.elevation - base;
   const p = SPECTRUM[ci.spectrumType][ci.groundType];
   const gammaI = ci.gammaI ?? GAMMA_I[ci.importance];
   const ag = gammaI * ci.agR!;
   const typed = ci.t1 !== undefined && ci.t1 > 0;
+  if (!typed && H > 40) {
+    blockedKeys.push(msg('loads.ec.seismic.periodHeight', { h: H }));
+    return none;
+  }
   const T1 = typed ? ci.t1! : approximatePeriod(ci.periodSystem, H);
-  if (!typed && H > 40) unsupportedKeys.push(msg('loads.ec.seismic.periodHeight', { h: round(H, 1) }));
   const limit = Math.min(4 * p.TC, 2);
   if (T1 > limit) { blockedKeys.push(msg('loads.ec.blocked.lateralForceMethod', { t1: round(T1, 3), limit: round(limit, 3) })); return none; }
   assumptions.push(msg('loads.ec.seismic.regularAssumed'));
