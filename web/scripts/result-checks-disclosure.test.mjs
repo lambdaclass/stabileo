@@ -132,3 +132,22 @@ test('known wrong result: #1928 a manual TS 498 case applies the reduction for i
     }
   });
 });
+
+test.skip('known wrong result: #2670 uncertified results open the checks without a user action', async () => {
+  const uncertified = `
+    import { mount } from 'svelte';
+    import Checks from '/src/components/ResultChecks.svelte';
+    import { certificateStore } from '/src/lib/store/certificate.svelte.ts';
+    certificateStore.shown = () => ({ status: 'done', certificate: { status: 'uncertified', reason: 'fixture' } });
+    mount(Checks, { target: document.body });
+  `;
+  for (const profile of ['production', 'test']) {
+    await withComponent(profile, uncertified, async (page, url) => {
+      await page.goto(url);
+      const checks = page.getByTestId('result-checks');
+      await checks.getByTestId('certificate-status').waitFor({ state: 'attached' });
+      assert.equal(await checks.evaluate(el => el.open), true, profile);
+      assert.ok(await checks.getByTestId('certificate-status').isVisible());
+    });
+  }
+});
