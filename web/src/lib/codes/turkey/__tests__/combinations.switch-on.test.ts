@@ -3,7 +3,7 @@
  * (snow is a live load) and 9.1 (Pk + W/2 or W + Pk/2).
  */
 import { describe, it, expect } from 'vitest';
-import { TS500_BASIS } from '../family';
+import { loadCodeFor } from '../../families';
 import { presentSymbols } from '../../../engine/loads/combination-cases';
 import { ts500Service, ts500Strength } from '../ts500-combinations';
 import type { CombinationInputs } from '../../cirsoc101/combinations';
@@ -13,10 +13,12 @@ const present = (over: Partial<CombinationInputs['present']> = {}): CombinationI
 const labels = (ci: CombinationInputs) => ts500Strength(ci).combinations.map((c) => c.label);
 
 describe('TS 500 §6.2.6 and TBDY §4.4.4', () => {
-  it.skip.each(['strength', 'service'] as const)('known wrong result: #2670 refuses automatic %s rules for a stored rain case', mode => {
+  it.each(['strength', 'service'] as const)('refuses automatic %s rules for a stored rain case', mode => {
+    const basis = loadCodeFor('ts500-2000-basis');
+    if (basis?.role !== 'basis') throw new Error('Missing TS 500 basis');
     const cases = [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Rain', type: 'R' }];
-    expect(() => TS500_BASIS[mode]({ present: presentSymbols(cases) })).toThrow('loads.tr.combo.rainUnsupported');
-    expect(() => TS500_BASIS[mode]({ present: presentSymbols(cases.slice(0, 1)) })).not.toThrow();
+    expect(() => basis[mode]({ present: presentSymbols(cases) })).toThrow('loads.tr.combo.rainUnsupported');
+    expect(() => basis[mode]({ present: presentSymbols(cases.slice(0, 1)) })).not.toThrow();
   });
 
   it('gravity only', () => {

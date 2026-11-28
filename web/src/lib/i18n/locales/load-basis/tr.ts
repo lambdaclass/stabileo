@@ -222,6 +222,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "ASCE 7-22 ile rüzgâr yalnız kapalı veya kısmen kapalı binalar için üretilir; bacalar, kuleler ve tabelalar (Bölüm 29) uygulanmadı.",
   "loads.asce7.case.seismicOrth": "Deprem {dir} %100 + {other} %30",
   "loads.asce7.case.seismicOrthEcc": "Deprem {dir} %100 + {other} %30 (dışmerkezlik {sign}%{e})",
+  "loads.tr.combo.rainUnsupported": "Otomatik TS 500 birleşimleri yağmur yükünü (R) kapsamaz. Bu yük durumunu içeren proje birleşimleri tanımlayın.",
   "loads.tr.combo.fluidInSeismic": "Akışkan basıncı TS 500 6.2.6 (e) uyarınca G + Q + 0,2 S + E birleşimine de 1,4 F ile eklenir; TBDY 4.4.4 bunu belirtmez.",
   "loads.tr.combo.notActing": "Eşlik eden hareketli yük etkimeyebileceğinden aynı birleşim bu yük olmadan (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Olağan çatı (§4.8.2): At = {at} m², R1 = {r1}; F = {f}, R2 = {r2}; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². R1 R2 ≤ 0,6 olduğunda alt sınır geçerlidir.",

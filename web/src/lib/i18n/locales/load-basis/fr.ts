@@ -222,6 +222,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "Avec l’ASCE 7-22 le vent n’est généré que pour les bâtiments fermés ou partiellement fermés ; cheminées, tours et panneaux (chap. 29) ne sont pas implémentés.",
   "loads.asce7.case.seismicOrth": "Séisme {dir} 100 % + {other} 30 %",
   "loads.asce7.case.seismicOrthEcc": "Séisme {dir} 100 % + {other} 30 % (excentricité {sign}{e} %)",
+  "loads.tr.combo.rainUnsupported": "Les combinaisons automatiques TS 500 ne couvrent pas la pluie (R). Définissez des combinaisons de projet incluant ce cas.",
   "loads.tr.combo.fluidInSeismic": "Le fluide entre avec 1,4 F aussi dans G + Q + 0,2 S + E, selon TS 500 6.2.6 (e) ; la TBDY 4.4.4 ne le nomme pas.",
   "loads.tr.combo.notActing": "La même combinaison sans la charge variable d'accompagnement, qui peut ne pas agir (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Toiture courante (§4.8.2) : At = {at} m², R1 = {r1} ; F = {f}, R2 = {r2} ; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². Le minimum s’applique lorsque R1 R2 ≤ 0,6.",

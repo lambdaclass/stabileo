@@ -221,6 +221,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "Com a ASCE 7-22 o vento é gerado só para edifícios fechados ou parcialmente fechados; chaminés, torres e placas (Cap. 29) não estão implementados.",
   "loads.asce7.case.seismicOrth": "Sismo {dir} 100 % + {other} 30 %",
   "loads.asce7.case.seismicOrthEcc": "Sismo {dir} 100 % + {other} 30 % (excentricidade {sign}{e} %)",
+  "loads.tr.combo.rainUnsupported": "As combinações automáticas da TS 500 não incluem chuva (R). Defina combinações de projeto que incluam esse caso.",
   "loads.tr.combo.fluidInSeismic": "O fluido entra com 1,4 F também em G + Q + 0,2 S + E, por TS 500 6.2.6 (e); a TBDY 4.4.4 não o menciona.",
   "loads.tr.combo.notActing": "A mesma combinação sem a carga variável acompanhante, que pode não estar atuando (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Cobertura comum (§4.8.2): At = {at} m², R1 = {r1}; F = {f}, R2 = {r2}; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². O mínimo rege quando R1 R2 ≤ 0,6.",

@@ -221,6 +221,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "With ASCE 7-22 wind is generated only for enclosed or partially enclosed buildings; chimneys, towers and signs (Ch. 29) are not implemented.",
   "loads.asce7.case.seismicOrth": "Seismic {dir} 100 % + {other} 30 %",
   "loads.asce7.case.seismicOrthEcc": "Seismic {dir} 100 % + {other} 30 % ({sign}{e} % eccentricity)",
+  "loads.tr.combo.rainUnsupported": "Automatic TS 500 combinations cannot include rain (R). Define project combinations that cover the rain case.",
   "loads.tr.combo.fluidInSeismic": "The fluid enters at 1.4 F in G + Q + 0.2 S + E too, by TS 500 6.2.6 (e); TBDY 4.4.4 does not name it.",
   "loads.tr.combo.notActing": "The same combination without the companion variable load, which may not be acting (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Ordinary roof (§4.8.2): At = {at} m², R1 = {r1}; F = {f}, R2 = {r2}; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². The minimum governs when R1 R2 ≤ 0.6.",

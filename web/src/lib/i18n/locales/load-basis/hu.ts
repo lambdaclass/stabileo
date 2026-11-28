@@ -225,6 +225,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "Az ASCE 7-22 szerint szélteher csak zárt vagy részben zárt épületekre generálódik; a kémények, tornyok és táblák (29. fejezet) nincsenek megvalósítva.",
   "loads.asce7.case.seismicOrth": "Földrengés {dir} 100 % + {other} 30 %",
   "loads.asce7.case.seismicOrthEcc": "Földrengés {dir} 100 % + {other} 30 % ({sign}{e} % külpontosság)",
+  "loads.tr.combo.rainUnsupported": "Az automatikus TS 500 kombinációk nem tartalmazzák az esőterhet (R). Adjon meg ezt a terhelési esetet tartalmazó projektkombinációkat.",
   "loads.tr.combo.fluidInSeismic": "A folyadék 1,4 F-fel a G + Q + 0,2 S + E kombinációba is belép, a TS 500 6.2.6 (e) szerint; a TBDY 4.4.4 nem említi.",
   "loads.tr.combo.notActing": "Ugyanez a kombináció a kísérő esetleges teher nélkül, amely nem feltétlenül működik (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Szokásos tető (§4.8.2): At = {at} m², R1 = {r1}; F = {f}, R2 = {r2}; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². A minimum akkor mértékadó, ha R1 R2 ≤ 0,6.",

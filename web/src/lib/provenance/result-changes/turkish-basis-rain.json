@@ -1,0 +1,37 @@
+{
+  "id": "turkish-basis-rain",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "turkishBasisRain"
+    ]
+  },
+  "title": {
+    "en": "Rain in TS 500 combinations",
+    "es": "Lluvia en combinaciones TS 500",
+    "de": "Regen in TS-500-Kombinationen",
+    "fr": "Pluie dans les combinaisons TS 500",
+    "pt": "Chuva nas combinações TS 500",
+    "tr": "TS 500 birleşimlerinde yağmur",
+    "hu": "Esőteher a TS 500 kombinációkban",
+    "zh": "TS 500 组合中的雨荷载"
+  },
+  "explanation": {
+    "en": "Automatic TS 500 combinations cannot include rain (R). Define project combinations that cover the rain case.",
+    "es": "Las combinaciones automáticas de TS 500 no incluyen lluvia (R). Definí combinaciones de proyecto que incluyan ese caso.",
+    "de": "Automatische TS-500-Kombinationen berücksichtigen Regen (R) nicht. Projektkombinationen für diesen Lastfall festlegen.",
+    "fr": "Les combinaisons automatiques TS 500 ne couvrent pas la pluie (R). Définissez des combinaisons de projet incluant ce cas.",
+    "pt": "As combinações automáticas da TS 500 não incluem chuva (R). Defina combinações de projeto que incluam esse caso.",
+    "tr": "Otomatik TS 500 birleşimleri yağmur yükünü (R) kapsamaz. Bu yük durumunu içeren proje birleşimleri tanımlayın.",
+    "hu": "Az automatikus TS 500 kombinációk nem tartalmazzák az esőterhet (R). Adjon meg ezt a terhelési esetet tartalmazó projektkombinációkat.",
+    "zh": "TS 500 自动组合不涵盖雨荷载 (R)。请定义包含该工况的项目组合。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-turkish-basis-rain.md",
+    "heading": "Rain in TS 500 combinations"
+  }
+}

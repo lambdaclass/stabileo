@@ -223,6 +223,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "Mit ASCE 7-22 wird Wind nur für geschlossene oder teilweise geschlossene Gebäude erzeugt; Schornsteine, Türme und Schilder (Kap. 29) sind nicht umgesetzt.",
   "loads.asce7.case.seismicOrth": "Erdbeben {dir} 100 % + {other} 30 %",
   "loads.asce7.case.seismicOrthEcc": "Erdbeben {dir} 100 % + {other} 30 % (Exzentrizität {sign}{e} %)",
+  "loads.tr.combo.rainUnsupported": "Automatische TS-500-Kombinationen berücksichtigen Regen (R) nicht. Projektkombinationen für diesen Lastfall festlegen.",
   "loads.tr.combo.fluidInSeismic": "Die Flüssigkeit geht mit 1,4 F auch in G + Q + 0,2 S + E ein, nach TS 500 6.2.6 (e); TBDY 4.4.4 nennt sie nicht.",
   "loads.tr.combo.notActing": "Dieselbe Kombination ohne die begleitende veränderliche Last, die nicht wirken muss (TS 500 6.2.6).",
   "loads.asce7.roofLive": "Gewöhnliches Dach (§4.8.2): At = {at} m², R1 = {r1}; F = {f}, R2 = {r2}; Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m². Das Minimum gilt bei R1 R2 ≤ 0,6.",

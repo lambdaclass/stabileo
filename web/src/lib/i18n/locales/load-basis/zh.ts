@@ -221,6 +221,7 @@ const messages: Translations = {
   "loads.asce7.wind.unsupported.otherStructure": "按 ASCE 7-22 仅为封闭或部分封闭建筑生成风荷载。尚未实现烟囱、塔架及标牌（第 29 章）。",
   "loads.asce7.case.seismicOrth": "地震 {dir} 100% + {other} 30%",
   "loads.asce7.case.seismicOrthEcc": "地震 {dir} 100% + {other} 30%（{sign}{e}% 偏心）",
+  "loads.tr.combo.rainUnsupported": "TS 500 自动组合不涵盖雨荷载 (R)。请定义包含该工况的项目组合。",
   "loads.tr.combo.fluidInSeismic": "按 TS 500 6.2.6(e)，流体作用也以 1.4 F 计入 G + Q + 0.2 S + E。TBDY 4.4.4 未提到流体作用。",
   "loads.tr.combo.notActing": "同一组合也考虑不计可能未作用的伴随可变荷载（TS 500 6.2.6）。",
   "loads.asce7.roofLive": "普通屋面（§4.8.2）：At = {at} m²，R1 = {r1}。F = {f}，R2 = {r2}。Lr = max(12 psf, 20 psf · R1 R2) = {lr} kN/m²。当 R1 R2 ≤ 0.6 时，最小值控制。",
