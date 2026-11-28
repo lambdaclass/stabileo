@@ -918,7 +918,6 @@ fn unbraced_spatial_shear_member_cannot_clear_the_roundoff_screen() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn review_1927_unloaded_segment_supplies_the_chain_shear_compliance() {
     let area = 1e-8;
     let load = E * 1000.0 * area / (2.0 * (1.0 + 0.3));
@@ -946,7 +945,6 @@ fn review_1927_unloaded_segment_supplies_the_chain_shear_compliance() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn review_1927_a_soft_transverse_spring_can_govern_at_tiny_member_compression() {
     let length = 6.0;
     let spring = 1.0;

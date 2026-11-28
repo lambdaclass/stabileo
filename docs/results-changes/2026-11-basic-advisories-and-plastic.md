@@ -5,6 +5,8 @@ withheld.
 
 ## 2D second-order warning bounded by the critical load factor
 
+For a shear-flexible chain, the largest compression and the largest shear compliance may occur on different pieces. The chain uses their product and peak compression in its Euler term. An unbraced compressed member keeps the global check pending even below the member round-off threshold. Sliding parallel to a straight frame at a rotation-fixed support preserves transverse restraint.
+
 A planar truss roller whose slide direction is parallel to the bar restrains transverse motion. Rotating the bar and restraint together preserves its local pin-ended buckling reference, including in a load combination. An oblique slide can still permit transverse motion and keeps the unbounded warning.
 
 For an unbraced frame member, the compression round-off screen now compares the load with bending and shear stiffness together. The previous Euler-only comparison could suppress every warning even when compression reached one third of the column shear stiffness. The regression exercises a pinned-base planar portal and a spatial member with an axial support spring, plus their ordinary elastic controls and unit-factor combinations. Prior linear results for shear-flexible members with very small compression relative to the Euler load should be rechecked.

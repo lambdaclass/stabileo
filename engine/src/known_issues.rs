@@ -959,7 +959,7 @@ pub(crate) struct ScreenModel {
     pub position: std::collections::HashMap<usize, [f64; 3]>,
     pub supported: std::collections::HashSet<usize>,
     pub translations: std::collections::HashMap<usize, TranslationRestraint>,
-    pub clamped: std::collections::HashSet<usize>,
+    pub rotation_fixed: std::collections::HashSet<usize>,
     pub other_parts: bool,
 }
 
@@ -1064,27 +1064,30 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let chord = sub(*pb, *pa);
         ends.iter().all(|node| m.translations.get(node).is_some_and(|s| s.holds_transverse(chord)))
     };
-    let clamped = |chain: &[usize]| chain.iter().any(|&i| {
-        let b = &m.bars[i];
-        (0..2).any(|k| m.clamped.contains(&b.ends[k]) && !b.hinged[k])
+    let clamp = |chain: &[usize]| chain.iter().find_map(|&i| {
+        let bar = &m.bars[i];
+        bar.ends.iter().zip(bar.hinged).find_map(|(node, released)| {
+            if released || !m.rotation_fixed.contains(node) { return None; }
+            let restraint = m.translations.get(node)?;
+            if matches!(restraint, TranslationRestraint::Cartesian([true, true, true])) { return Some(false); }
+            chain.iter().all(|&i| {
+                let [a, b] = m.bars[i].ends;
+                m.position.get(&a).zip(m.position.get(&b)).is_some_and(|(&a, &b)| restraint.holds_transverse(sub(b, a)))
+            }).then_some(true)
+        })
     });
     let euler = |bars: &[usize]| {
         let l: f64 = bars.iter().map(|&i| length(&m.bars[i])).sum();
         std::f64::consts::PI.powi(2) * bars.iter().map(|&i| m.bars[i].ei_min).fold(f64::INFINITY, f64::min) / l.powi(2)
     };
-    let shear_ratio = |bars: &[usize]| bars.iter().map(|&i| {
-        let bar = &m.bars[i];
-        if bar.frame { bar.compression * bar.shear_compliance } else { 0.0 }
-    }).fold(0.0, nan_max);
+    let compliance = |bars: &[usize]| bars.iter().filter(|&&i| m.bars[i].frame)
+        .map(|&i| m.bars[i].shear_compliance).fold(0.0, nan_max);
     let let_off = |bars: &[usize], n: f64| {
-        let ratio = n / euler(bars) + shear_ratio(bars);
+        let ratio = n * (1.0 / euler(bars) + compliance(bars));
         (ratio <= COMPRESSED).then(|| SECOND_ORDER_RATIO * ratio / COMPRESSED)
     };
     let (mut over, mut near, mut largest, mut unbounded) = (Vec::new(), Vec::new(), 0.0_f64, m.other_parts);
-    let mut unbound = |bars: &[usize], n: f64, largest: &mut f64| match let_off(bars, n) {
-        Some(r) => *largest = largest.max(r),
-        None => unbounded = true,
-    };
+
     let mut local_unbounded = false;
     let mut chains = member_chains(m, buckling_chain_joint);
     chains.extend(m.bars.iter().enumerate().filter(|(_, bar)| !bar.frame).map(|(i, _)| vec![i]));
@@ -1092,16 +1095,20 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
         if n <= 0.0 { continue; }
         let frame = m.bars[chain[0]].frame;
-        let k = if frame && clamped(&chain) {
+        let k = if let Some(sliding) = frame.then(|| clamp(&chain)).flatten() {
+            if sliding {
+                if let Some(r) = let_off(&chain, n) { largest = largest.max(r); }
+            }
             2.0
         } else if braced(&chain) {
             1.0
         } else {
             if !frame && let_off(&chain, n).is_none() { local_unbounded = true; }
-            unbound(&chain, n, &mut largest);
+            unbounded = true;
+            if let Some(r) = let_off(&chain, n) { largest = largest.max(r); }
             continue;
         };
-        let compression = if frame && k == 1.0 && chain.len() > 1 {
+        let compression = if frame && k == 1.0 && chain.len() > 1 && compliance(&chain) == 0.0 {
             let ends = chain_ends(m, &chain);
             let start = m.position[&ends[0]];
             let span = norm(sub(m.position[&ends[1]], start));
@@ -1121,7 +1128,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
                 n.min(first + n / 4.0)
             } else { n }
         } else { n };
-        let ratio = compression * k * k / euler(&chain) + shear_ratio(&chain);
+        let ratio = compression * k * k / euler(&chain) + n * compliance(&chain);
         let ids = chain.iter().map(|&i| m.bars[i].id);
         largest = if ratio.is_nan() { f64::INFINITY } else { largest.max(ratio) };
         if !(ratio <= SECOND_ORDER_RATIO) {
@@ -1339,7 +1346,7 @@ fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64
             } else { return None };
             Some((s.node_id, restraint))
         }).collect(),
-        clamped: input.supports.values().filter(square).filter(|s| s.support_type == "fixed").map(|s| s.node_id).collect(),
+        rotation_fixed: input.supports.values().filter(square).filter(|s| crate::solver::support::support_dofs_2d(s)[2].restrained).map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty(),
     }
 }
@@ -1371,7 +1378,6 @@ fn screen_model_3d(input: &SolverInput3D, n: &std::collections::HashMap<usize, f
         let hinged = [e.release_my_start || e.release_mz_start, e.release_my_end || e.release_mz_end];
         ScreenBar { id: e.id, ends: [e.node_i, e.node_j], frame: e.elem_type == "frame", hinged, ei_min: ei, shear_compliance, radius, compression: n.get(&e.id).copied().unwrap_or(0.0) }
     }).collect();
-    let held = |s: &&crate::types::SolverSupport3D| s.rx && s.ry && s.rz && [s.kx, s.ky, s.kz].iter().all(Option::is_none) && s.is_inclined != Some(true);
     ScreenModel {
         bars,
         position: input.nodes.values().map(|n| (n.id, [n.x, n.y, n.z])).collect(),
@@ -1379,7 +1385,7 @@ fn screen_model_3d(input: &SolverInput3D, n: &std::collections::HashMap<usize, f
         translations: input.supports.values().filter(|s| s.is_inclined != Some(true)).map(|s| {
             (s.node_id, TranslationRestraint::Cartesian([s.rx && s.kx.is_none(), s.ry && s.ky.is_none(), s.rz && s.kz.is_none()]))
         }).collect(),
-        clamped: input.supports.values().filter(held).filter(|s| s.rrx && s.rry && s.rrz && [s.krx, s.kry, s.krz].iter().all(Option::is_none)).map(|s| s.node_id).collect(),
+        rotation_fixed: input.supports.values().filter(|s| s.is_inclined != Some(true) && s.rrx && s.rry && s.rrz && [s.krx, s.kry, s.krz].iter().all(Option::is_none)).map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty() || !input.plates.is_empty() || !input.quads.is_empty()
             || !input.quad9s.is_empty() || !input.solid_shells.is_empty() || !input.curved_shells.is_empty() || !input.curved_beams.is_empty(),
     }

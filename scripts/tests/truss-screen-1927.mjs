@@ -64,7 +64,30 @@ for (const fraction of [0.74, 0.76]) {
         solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
       });
       for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
-        assert.ok(findings(result).some(d => d.phase === expected), dim + 'D ' + expected);
+        const ids = result === multi.combinationResults[0].results && expected === 'LIN-SECOND-ORDER' ? [] : [1, 2];
+        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds ?? []]), [[expected, ids]]);
+      }
+    }
+  }
+}
+
+for (const kind of ['unloaded-shear', 'spring-chord']) {
+  const models = JSON.parse(readFileSync(prefix + '-' + kind + '.json', 'utf8'));
+  for (const [i, solver] of models.entries()) {
+    const dim = i + 2;
+    const direct = engine[`solve_${dim}d`](solver);
+    const multi = engine[`solve_multi_case_${dim}d`]({
+      solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
+    });
+    for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
+      if (kind === 'unloaded-shear') {
+        const ids = result === multi.combinationResults[0].results ? [] : [1, 2];
+        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds ?? []]), [['LIN-SECOND-ORDER', ids]]);
+      } else if (dim === 3) {
+        assert.deepEqual(findings(result).map(d => d.phase), ['LIN-SECOND-ORDER-UNBOUNDED']);
+      } else {
+        assert.ok(findings(result).some(d => d.phase === 'LIN-SECOND-ORDER'));
+        assert.ok(Math.abs(result.resultSummary.secondOrderRatio - 0.5) < 1e-9);
       }
     }
   }
