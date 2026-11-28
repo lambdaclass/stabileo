@@ -75,6 +75,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
+  'projectColumnEndZones',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
@@ -170,6 +171,7 @@ interface FeatureSnapshotFields {
   analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
   includeSelfWeight?: boolean;
   designData?: {
+    columnEndZones?: boolean;
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
@@ -782,6 +784,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (steelChainEnd) f.add('steelStaggeredOrUnboltedWebEnd');
     }
   }
+  if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
   if (concrete) {
     f.add('concreteMembers');
     if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');

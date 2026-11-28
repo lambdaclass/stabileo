@@ -104,11 +104,11 @@ describe('the end zone the project asks for', () => {
     expect(columnEndZone(0.25, 0.25, 2.4, 0.15)).toEqual({ endLength: 0.45, endSpacing: 0.075 });
   });
 
-  it.skip.each([[2.998, 0.5], [3, 0.5], [3.002, 0.501]])('known wrong result: #2670 covers the full confinement length in the sheet at %s', (clear, length) => {
+  it.each([[2.998, 0.5], [3, 0.5], [3.002, 0.501]])('covers the full confinement length in the sheet at %s', (clear, length) => {
     expect(columnEndZone(0.3, 0.3, clear, 0.25).endLength).toBe(length);
   });
 
-  it.skip.each([0.04996, 0.05, 0.05004])('known wrong result: #2670 preserves a controlling spacing of %s in the sheet', spacing => {
+  it.each([0.04996, 0.05, 0.05004])('preserves a controlling spacing of %s in the sheet', spacing => {
     expect(columnEndZone(0.3, 0.3, 3, spacing).endSpacing).toBe(Math.min(0.05, spacing));
   });
 
