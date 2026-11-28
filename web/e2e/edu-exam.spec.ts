@@ -103,8 +103,12 @@ class Backend {
     let m: RegExpMatchArray | null;
     if (path === '/assignments' && method === 'GET') {
       const data = [...this.assignments.values()].filter((a) => a.owner_id === me.id).map((a) => this.owner(a));
-      const offset = Number(url.searchParams.get('offset') ?? 0);
-      return json(200, { data: data.slice(offset, offset + 1), meta: { total: data.length, limit: 1, offset, max_assignments: 100 } });
+      const cursor = url.searchParams.get('cursor');
+      const ordered = cursor ? data.sort((a, b) => String(a.id).localeCompare(String(b.id))) : data;
+      const offset = cursor && cursor !== 'start' ? ordered.findIndex(row => row.id === cursor) + 1 : Number(url.searchParams.get('offset') ?? 0);
+      const page = ordered.slice(offset, offset + 1);
+      return json(200, { data: page, meta: { total: data.length, limit: 1, offset, max_assignments: 100,
+        ...(cursor ? { next_cursor: page.at(-1)?.id ?? null } : {}) } });
     }
     if (path === '/assignments' && method === 'POST') {
       const id = `asg-${this.assignments.size + 1}`;
@@ -304,6 +308,9 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await expect(student.locator('#exam-submit-warn')).toContainText('1 of 5');
     await student.locator('#exam-submit-warn').locator('..').getByRole('button').last().click();
     await student.getByTestId('edu-step-diagrams').click();
+    await student.getByTestId('exam-submit').click();
+    await expect(student.locator('#exam-submit-warn')).toContainText('1 of 5');
+    await student.locator('#exam-submit-warn').locator('..').getByRole('button').last().click();
     await student.locator('.ds-add').click();
     await student.getByTestId('exam-submit').click();
     await expect(student.locator('#exam-submit-warn')).toContainText('2 of 5');
@@ -425,7 +432,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
   });
 });
 
-test.skip('@smoke known wrong result: #1927 — assigning an edited exercise keeps its P-delta solver', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — assigning an edited exercise keeps its P-delta solver', async ({ browser }) => {
   const backend = new Backend();
   const context = await browser.newContext();
   const teacher = await person(context, backend, TEACHER, [{ ...SPEC, solverType: 'pdelta' }]);
@@ -438,7 +445,7 @@ test.skip('@smoke known wrong result: #1927 — assigning an edited exercise kee
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 — a failed assigned draw blocks manual submission', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual submission', async ({ browser }) => {
   const { backend, code } = sketchAssignment();
   const row = backend.assignments.get('asg')!;
   row.exercise = { stabileoExercise: 1, exercise: { ...SPEC, model: { ...SPEC.model, supports: [SPEC.model.supports[0]] } } };
@@ -448,5 +455,27 @@ test.skip('@smoke known wrong result: #1927 — a failed assigned draw blocks ma
   await student.getByTestId('exam-start').click();
   await student.getByTestId('exam-start-confirm').click();
   await expect(student.getByTestId('exam-submit')).toBeDisabled();
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 — expired writes preserve the acknowledged revision', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const saved = { items: [{ key: 'r:0:Rx', answer: '12' }] };
+  backend.attempts.set('closed', { id: 'closed', assignment_id: 'asg', account_id: STUDENT.id, revision: 2,
+    seed: SEED, started_at: new Date(0).toISOString(), deadline_at: new Date(Date.now() - 30001).toISOString(),
+    submitted_at: null, answers: saved });
+  const context = await browser.newContext();
+  const student = await person(context, backend, STUDENT, []);
+  await student.goto('/app/education?e2e=1');
+  for (const [action, method] of [['answers', 'PUT'], ['submit', 'POST']]) {
+    const result = await student.evaluate(async ([action, method]) => {
+      const r = await fetch('/api/v1/exams/attempts/closed/' + action, { method,
+        headers: { authorization: 'Bearer access-S', 'content-type': 'application/json' },
+        body: JSON.stringify({ revision: 2, answers: {} }) });
+      return [r.status, (await r.json()).error];
+    }, [action, method]);
+    expect(result).toEqual([409, 'attempt_closed']);
+    expect(backend.attempts.get('closed')).toMatchObject({ revision: 2, answers: saved, submitted_at: null });
+  }
   await context.close();
 });

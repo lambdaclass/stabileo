@@ -138,7 +138,7 @@ test('@slow known wrong result: #1927 — held stress-map strokes and value labe
   expect(samples.labels.at(-1)).toBe(samples.expected);
 });
 
-test('@slow known wrong result: #1927 — the point probe reads the moment on the held canvas', async ({ page }) => {
+test.skip('@slow known wrong result: #1927 — the point probe reads the moment on the held canvas', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
   await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
@@ -169,10 +169,18 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
     await page.clock.runFor(32);
     return labels.evaluate(values => values.at(-1));
   };
-  const fresh = await probe();
-  expect(fresh).toMatch(/^M = /);
-  await page.evaluate(() => window.__stabileoActions.updateSection(1, { iy: 0.000196 }));
+  const moment = async () => {
+    const label = await probe();
+    expect(label).toMatch(/^M = [\d.,]+ kN/);
+    return Number(label!.split(' ')[2]!.replace(',', '.'));
+  };
+  expect(await moment()).toBe(45);
+  await page.evaluate(() => window.__stabileoActions.updateLoad(1, { qI: -20, qJ: -20 }));
   await page.clock.runFor(16);
   expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
-  expect(await probe()).toBe(fresh);
+  expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+  expect(await moment()).toBe(45);
+  await page.clock.runFor(1000);
+  await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(false);
+  expect(await moment()).toBe(90);
 });

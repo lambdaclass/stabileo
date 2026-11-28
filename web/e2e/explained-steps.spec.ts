@@ -54,13 +54,13 @@ test.describe('explained step by step', () => {
         await expect(page.getByTestId('steps-error')).toHaveCount(0);
         const n = await page.getByTestId('steps-tab').count();
         expect(n).toBeGreaterThan(1);
-        let compared = false;
+
         for (let k = 0; k < n; k++) {
+          if (await page.getByTestId('steps-next').isDisabled()) break;
           await page.getByTestId('steps-next').click();
-          if (await doc.locator('.sb-compare').count()) compared = true;
         }
         await expect(page.getByTestId('steps-next')).toBeDisabled();
-        expect(compared, `${id} compares with the matrix method`).toBe(true);
+        await expect(doc.locator('.sb-compare')).toBeVisible();
         await page.getByTestId('steps-back').click();
         await expect(page.getByTestId('steps-catalog')).toBeVisible();
       });
