@@ -473,3 +473,18 @@ describe('a refusal outranks the failure it caused', () => {
     }
   });
 });
+
+it.skip('known wrong result: #1927 — the selected footing cannot display the matching frame reason', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Panel } = await import('../../../../components/pro/design/RebarStatusPanel.svelte');
+  const { rebarWorkspace } = await import('../../../store/rebar-workspace.svelte');
+  const footing = solid(5, { id: 'footing:5', kind: 'footing', reinforced: true });
+  const report = reportElementStatus(scene([footing, solid(5, { kind: 'column' })]), new Map());
+  const reasons = new Map([[5, 'Frame-only verification reason']]);
+  try {
+    rebarWorkspace.selectAndFocus(5, footing.id);
+    expect(render(Panel, { props: { report, reasons, selectedFooting: footing.id } }).body).not.toContain(reasons.get(5));
+    rebarWorkspace.selectAndFocus(5);
+    expect(render(Panel, { props: { report, reasons } }).body).toContain(reasons.get(5));
+  } finally { rebarWorkspace.reset(); }
+});
