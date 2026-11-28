@@ -88,6 +88,7 @@ test('known wrong result: #2613 — only an individually lazy public dictionary 
   const registry = "import { loaders } from 'virtual:public-i18n'; ";
   for (const [dispatch, exclusive] of [
     ["globalThis.select = locale => loaders[locale]();", true],
+    ["export function select(locale) { const load = loaders[locale]; if (load) return load(); } globalThis.select = select;", true],
     ["globalThis.select = () => Promise.all([loaders.nl(), loaders.it()]);", false],
   ]) {
     write('src/index.js', imports + registry + dispatch);
@@ -111,7 +112,7 @@ for (const [form, action] of [
   ['loop', "globalThis.select = locale => { for (locale of ['nl', 'it']) loaders[locale](); };"],
   ['helper', "const get = locale => loaders[locale](); globalThis.select = () => Promise.all([get('nl'), get('it')]);"],
 ]) {
-  test(`a single action that batches dictionaries through a ${form} charges both downloads`, { skip: 'known wrong result: #2613' }, t => {
+  test(`a single action that batches dictionaries through a ${form} charges both downloads`, t => {
     const { write, run, baseline } = publicDictionaryFixture(t);
     write('src/labels.js', 'export default {}');
     write('src/index.js', "import { loaders } from 'virtual:public-i18n'; globalThis.app = () => import('./App.js');" + action);

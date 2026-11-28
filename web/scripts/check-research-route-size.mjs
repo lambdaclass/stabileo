@@ -40,26 +40,44 @@ function dictionaryAlternatives(code) {
   return imports;
 }
 
-function selectsOnePublicLoader(module) {
-  const bindings = module.body.filter(statement => statement.type === 'ImportDeclaration' && statement.source.value === 'virtual:public-i18n')
-    .flatMap(statement => statement.specifiers.filter(specifier => specifier.type === 'ImportNamespaceSpecifier' || specifier.imported?.name === 'loaders'));
-  if (!bindings.length) return true;
-  if (bindings.length !== 1 || bindings[0].type !== 'ImportSpecifier') return false;
-  const name = bindings[0].local.name;
-  let uses = 0, selections = 0;
-  function visit(node, fn) {
-    if (!node?.type || node.type === 'ImportDeclaration') return;
-    if (node.type === 'Identifier' && node.name === name) uses++;
-    if (['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(node.type)) fn = node;
-    if (node.type === 'MemberExpression' && node.object.name === name && node.computed && node.property.type === 'Identifier'
-      && fn?.params.some(param => param.type === 'Identifier' && param.name === node.property.name)) selections++;
-    for (const child of Object.values(node)) {
-      if (Array.isArray(child)) child.forEach(item => visit(item, fn));
-      else if (child?.type) visit(child, fn);
+function publicLoaderUses(node, name) {
+  if (!node?.type || node.type === 'ImportDeclaration') return 0;
+  if (node.type === 'Identifier') return Number(node.name === name);
+  let uses = 0;
+  for (const child of Object.values(node)) {
+    if (Array.isArray(child)) {
+      for (const item of child) uses += publicLoaderUses(item, name);
+    } else if (child?.type) {
+      uses += publicLoaderUses(child, name);
     }
   }
-  visit(module);
-  return uses === 1 && selections === 1;
+  return uses;
+}
+
+function selectsLoaderAtEntry(statement, table) {
+  const assignment = statement.expression;
+  const fn = statement.type === 'ExportNamedDeclaration' ? statement.declaration
+    : assignment?.type === 'AssignmentExpression' && assignment.left.object?.name === 'globalThis' ? assignment.right : null;
+  if (!fn?.params || fn.params.length !== 1 || fn.params[0].type !== 'Identifier') return false;
+  const first = fn.body.body?.[0];
+  const value = fn.body.type !== 'BlockStatement' ? fn.body
+    : first?.type === 'ReturnStatement' ? first.argument
+    : first?.type === 'VariableDeclaration' && first.declarations.length === 1 ? first.declarations[0].init : null;
+  const member = value?.type === 'CallExpression' ? value.callee : value;
+  return member?.type === 'MemberExpression' && member.computed && member.object.name === table
+    && member.property.type === 'Identifier' && member.property.name === fn.params[0].name;
+}
+
+function publicLoaderSelectorCount(module) {
+  const imports = module.body.filter(statement => statement.source?.value === 'virtual:public-i18n');
+  if (imports.some(statement => statement.type === 'ExportAllDeclaration' || (statement.type === 'ExportNamedDeclaration'
+    && statement.specifiers.some(specifier => specifier.local.name === 'loaders')))) return Infinity;
+  const bindings = imports.filter(statement => statement.type === 'ImportDeclaration')
+    .flatMap(statement => statement.specifiers.filter(specifier => specifier.type === 'ImportNamespaceSpecifier' || specifier.imported?.name === 'loaders'));
+  if (!bindings.length) return 0;
+  if (bindings.length !== 1 || bindings[0].type !== 'ImportSpecifier') return Infinity;
+  const name = bindings[0].local.name;
+  return publicLoaderUses(module, name) === 1 && module.body.some(statement => selectsLoaderAtEntry(statement, name)) ? 1 : Infinity;
 }
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
@@ -78,7 +96,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const blogPostsChunks = new Set();
   const publicLocaleChunks = new Map();
   const alwaysLoadedPublic = new Set();
-  let singleSelection = true;
+  let publicSelectors = 0;
   let alternatives = new Set();
   const chunkLocaleBytes = new Map();
   const localized = {};
@@ -101,7 +119,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
             }
             const id = locales[0];
             const importers = this.getModuleInfo(id).dynamicImporters;
-            if (singleSelection && alternatives.has(id.slice(1)) && importers.length === 1 && importers[0] === '\0virtual:public-i18n') {
+            if (publicSelectors === 1 && alternatives.has(id.slice(1)) && importers.length === 1 && importers[0] === '\0virtual:public-i18n') {
               publicLocaleChunks.set(output.fileName, id.split('/').at(-1));
             } else {
               alwaysLoadedPublic.add(output.fileName);
@@ -132,7 +150,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         if (id === '\0route-size-wasm') return 'export default "data:application/wasm;base64,AGFzbQEAAAA=";';
         if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
       }, moduleParsed(info) {
-        if (info.importedIds.includes('\0virtual:public-i18n') && !selectsOnePublicLoader(info.ast)) singleSelection = false;
+        if (info.importedIds.includes('\0virtual:public-i18n')) publicSelectors += publicLoaderSelectorCount(info.ast);
       }, generateBundle }],
       build: { outDir, emptyOutDir: true, manifest: true }, logLevel: 'error',
     });
