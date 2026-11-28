@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../engine/loads/load-plan';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
+import type { TbdyPlanDetail } from '../tbdy-seismic';
 import { storeyWind, C_GENERAL } from '../ts498-wind';
 
 function frame(): LoadModelData {
@@ -112,6 +113,36 @@ describe('the Turkish stack, end to end', () => {
 });
 
 describe('TBDY 2018: what the code requires is always applied, and the summary is the main axis\'s', () => {
+  function withCoefficient(ct: number | undefined, system: string, systemY = system) {
+    const i = input();
+    return buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, ct, system, systemY } } });
+  }
+
+  it.skip('known wrong result: #2670 a saved coefficient cannot override either prescribed frame period', () => {
+    const p = withCoefficient(0.2, 'A11', 'A14');
+    const reference = withCoefficient(undefined, 'A11', 'A14');
+    expect(p.outcome).toBe('READY');
+    const axes = (p.seismic as TbdyPlanDetail).tbdy.byAxis;
+    expect(axes.x!.tpa).toBeCloseTo(0.1 * 12 ** 0.75, 9);
+    expect(axes.y!.tpa).toBeCloseTo(0.07 * 12 ** 0.75, 9);
+    expect(p.nodal).toEqual(reference.nodal);
+  });
+
+  it.skip.each([undefined, NaN, Infinity, -0.01, 0, 0.07000000001])('known wrong result: #2670 refuses wall Ct %s outside Eq. 4.28a', ct => {
+    const p = withCoefficient(ct, 'A11', 'A12');
+    expect(p.outcome).toBe('BLOCKED');
+    expect(p.blockedKeys).toContainEqual({ key: 'loads.tr.seismic.blocked.ct', params: { system: 'A12' } });
+    expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+  });
+
+  it.skip.each([0.04, 0.07])('known wrong result: #2670 uses the permitted Ct %s only on the wall axis', ct => {
+    const p = withCoefficient(ct, 'A11', 'A12');
+    expect(p.outcome).toBe('READY');
+    const axes = (p.seismic as TbdyPlanDetail).tbdy.byAxis;
+    expect(axes.x!.tpa).toBeCloseTo(0.1 * 12 ** 0.75, 9);
+    expect(axes.y!.tpa).toBeCloseTo(ct * 12 ** 0.75, 9);
+  });
+
   it('a project saved with the 100/30 combination or the ±5 % eccentricity turned off still gets both (4.4.2.1, 4.5.10.2)', () => {
     const i = input();
     const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, orthogonal: false, eccentricity: false } } });
