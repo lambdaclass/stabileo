@@ -166,3 +166,21 @@ it('known wrong result: #1551 — review publishes the continuous bound and comb
     expect.soft(change.explanation[lang], lang).toContain(combination);
   }
 });
+
+it.skip.each([
+  ['en', 'uniform transverse load', 'normal stress at the upper', 'absolute', 'hinge history'],
+  ['es', 'carga transversal uniforme', 'normal en la fibra extrema superior', 'absolutos', 'historial de rótulas'],
+  ['pt', 'carga transversal uniforme', 'normal na fibra extrema superior', 'absolutos', 'histórico de rótulas'],
+  ['de', 'quer zur stabachse', 'normalspannung in der oberen randfaser', 'beträge', 'gelenkverlauf'],
+  ['fr', 'charge transversale uniforme', 'normale en fibre extrême supérieure', 'valeurs absolues', 'historique des rotules'],
+  ['tr', 'düzgün yayılı enine yük', 'üst lifteki normal gerilme', 'mutlak', 'mafsal geçmişi'],
+  ['hu', 'egyenletes keresztirányú', 'normálfeszültséget a felső szélső szálban', 'abszolút', 'csuklók kialakulása'],
+  ['zh', '横向均布荷载', '上缘纤维的正应力', '绝对值', '塑性铰形成过程'],
+] as const)('known wrong result: #1927 — %s identifies the load direction, stress fiber and magnitude convention', (lang, transverse, fiber, magnitude, history) => {
+  const d = ALL_DICTS[lang];
+  expect.soft(d['exam.explain.shape']!.toLowerCase()).toContain(transverse);
+  for (const k of ['edu.ex11Desc', 'edu.ex11DescP']) expect.soft(d[k]!.toLowerCase()).toContain(fiber);
+  expect.soft(d['edu.ex4DescP']!.toLowerCase()).toContain(magnitude);
+  const notice = JSON.parse(readFileSync(join(import.meta.dirname, '../../provenance/result-changes/basic-plastic-2d-certified-limit.json'), 'utf8'));
+  expect(notice.explanation[lang].toLowerCase()).toContain(history);
+});
