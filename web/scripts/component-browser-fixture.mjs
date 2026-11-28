@@ -12,6 +12,7 @@ export async function withComponent(mode, script, check) {
   let browser, server;
   try {
     server = await createServer({
+      optimizeDeps: { entries: [], include: ['svelte', 'svelte/internal/client', 'svelte/internal/disclose-version', 'three'] },
       root, mode, cacheDir, logLevel: 'error',
       server: { host: '127.0.0.1', port: 0 },
       plugins: [{

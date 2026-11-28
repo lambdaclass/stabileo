@@ -277,23 +277,25 @@ test('known wrong result: #1928 a saved floor occupancy outside the active table
   await expect(occupancy).toHaveValue('vivienda');
 });
 
-test.skip('known wrong result: #2670 ASCE edits preserve stored precision, wind overrides and invalid input', async () => {
+test('known wrong result: #2670 ASCE edits preserve stored precision, wind overrides and invalid input', async () => {
   const { withComponent } = await import('../component-browser-fixture.mjs');
   const entry = `
 import { mount } from 'svelte';
 import Wind from '/src/components/pro/load-codes/asce7/Asce7WindInputs.svelte';
 import Seismic from '/src/components/pro/load-codes/asce7/Asce7SeismicInputs.svelte';
-import { setLocale } from '/src/lib/i18n';
+import '/src/lib/i18n/full-dictionaries';
+import { setLocale, ensureLocale } from '/src/lib/i18n';
 setLocale('en');
+await ensureLocale('en');
 window.edits = [];
 mount(Wind, {target: document.body, props: {value: {V: 30, ke: 0.85, kzt: 1.4}, onchange: v => window.edits.push(v)}});
 mount(Seismic, {target: document.body, props: {value: {s1: 0.5999996}, onchange: v => window.edits.push(v)}});
 `;
   await withComponent('test', entry, async (page, url) => {
-    await page.goto(url);
+    await page.goto(url, { waitUntil: 'commit' });
     const s1 = page.getByTestId('asce7-s1');
-    const elevation = page.getByRole('textbox', { name: /ground elevation/i });
-    const kzt = page.getByRole('textbox', { name: /Kzt/i });
+    const elevation = page.getByTestId('asce7-wind').locator('label.a7-field').filter({ hasText: 'Ke =' }).locator('input');
+    const kzt = page.getByTestId('asce7-wind').getByPlaceholder('1', { exact: true });
     const edits = () => page.evaluate(() => window.edits);
     await s1.focus();
     await s1.press('Tab');
@@ -306,6 +308,7 @@ mount(Seismic, {target: document.body, props: {value: {s1: 0.5999996}, onchange:
     await kzt.fill('1.4x');
     await kzt.press('Tab');
     await expect(kzt).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('alert')).toContainText('1.4x');
     assert.deepEqual(await edits(), []);
     await kzt.fill('');
     await kzt.press('Tab');
