@@ -362,3 +362,36 @@ mount(Seismic, {target: document.body, props: {value: {s1: 0.5999996}, onchange:
     assert.deepEqual((await edits())[1], { V: 30, kzt: 1.4, groundElevationM: 30, ke: undefined });
   });
 });
+
+test('the load family selector retains the active family when a saved role refuses a switch', { skip: 'known wrong result: #2670' }, async () => {
+  const { withComponent } = await import('../component-browser-fixture.mjs');
+  const entry = `
+import { mount } from 'svelte';
+import Chooser from '/src/components/pro/load-codes/LoadFamilyChooser.svelte';
+import { modelStore } from '/src/lib/store/model.svelte';
+import { regulationsStore } from '/src/lib/store/regulations.svelte';
+import { defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '/src/lib/codes/roles';
+import { loadFamilyOfRegulations } from '/src/lib/codes/families/stacks';
+const restored = defaultRegulations();
+const save = roles => { modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles }; };
+save({ ...restored, concrete: { ...restored.concrete, adapterId: 'unknown-saved-concrete' } });
+window.repairRole = () => save(restored);
+window.currentFamily = () => loadFamilyOfRegulations(regulationsStore.roles);
+window.changes = [];
+mount(Chooser, {target: document.body, props: {family: window.currentFamily(), onchange: applied => window.changes.push(applied)}});
+`;
+  await withComponent('test', entry, async (page, url) => {
+    await page.goto(url);
+    const select = page.getByTestId('al-family');
+    await expect(select).toHaveValue('cirsoc');
+    await select.selectOption('us');
+    await expect(page.getByTestId('al-family-error')).toBeVisible();
+    assert.deepEqual(await page.evaluate(() => [window.currentFamily(), ...window.changes]), ['cirsoc', false]);
+    await expect(select).toHaveValue('cirsoc');
+    await page.evaluate(() => window.repairRole());
+    await select.selectOption('us');
+    await expect(select).toHaveValue('us');
+    await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+    assert.deepEqual(await page.evaluate(() => [window.currentFamily(), ...window.changes]), ['us', false, true]);
+  });
+});
