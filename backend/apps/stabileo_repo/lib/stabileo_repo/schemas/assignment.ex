@@ -1,5 +1,5 @@
 defmodule StabileoRepo.Schemas.Assignment do
-  @moduledoc "`exercise` is opaque to the server: it is stored and handed back, never read."
+  @moduledoc "Stores the authored exercise. Student responses project its questions until reveal."
 
   use StabileoRepo.Schema
   import Ecto.Changeset

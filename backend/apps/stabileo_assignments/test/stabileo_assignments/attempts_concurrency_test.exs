@@ -91,7 +91,6 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     assert handed.answers == saved.answers
   end
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 deletion counts the start it waits for", %{
     owner: owner,
     student: student

@@ -110,7 +110,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert closed["exercise"] == envelope
   end
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 legacy parameter ranges persist through reveal", %{
     assignment: a,
     token: token
@@ -125,7 +124,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
             |> json_body(200))["data"]["exercise"] == legacy
   end
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 only answer objects may replace an autosave", %{
     assignment: a,
     token: token

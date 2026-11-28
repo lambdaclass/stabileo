@@ -41,14 +41,14 @@ defmodule StabileoRepo.Schemas.AssignmentAttempt do
 
   def answers_changeset(attempt, attrs) do
     attempt
-    |> cast(attrs, [:answers])
+    |> cast(attrs, [:answers], empty_values: [])
     |> validate_required([:answers])
     |> Assignment.validate_json_size(:answers, @max_answers_bytes)
   end
 
   def submit_changeset(attempt, attrs, submitted_at) do
     attempt
-    |> cast(attrs, [:answers, :client_score])
+    |> cast(attrs, [:answers, :client_score], empty_values: [])
     |> validate_required([:answers])
     |> Assignment.validate_json_size(:answers, @max_answers_bytes)
     |> validate_number(:client_score, greater_than_or_equal_to: 0, less_than_or_equal_to: 1)

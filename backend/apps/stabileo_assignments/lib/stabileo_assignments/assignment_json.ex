@@ -91,6 +91,16 @@ defmodule StabileoAssignments.AssignmentJSON do
     %{"stabileoExercise" => 1, "questionsOnly" => true, "exercise" => prompts}
   end
 
+  defp questions(%{"id" => id, "params" => params}) when is_map(params) do
+    ranges =
+      for {name, [lo, hi]} <- params,
+          is_number(lo) and is_number(hi),
+          into: %{},
+          do: {name, [lo, hi]}
+
+    %{"id" => id, "params" => ranges}
+  end
+
   defp questions(legacy) when is_map(legacy), do: Map.take(legacy, ["id"])
   defp questions(_), do: %{}
 

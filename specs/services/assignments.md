@@ -4,7 +4,7 @@
 
 1. **Anyone signed in can create an assignment.** There is no teacher role yet. A student must be signed in to take one, because the attempt is tied to the account.
 2. **Grading and the lock run in the browser, and the server trusts neither.** The solver is WASM in the browser, so the student's browser receives the exercise and could solve it with any tool. The server stores the answers and a `client_score` that is informational only. The teacher's view grades again from the stored answers and seed. This keeps homework and in-class exams honest enough. It is not proctoring.
-3. **The lock fails open, and the server never blocks a model.** Locking Stabileo's tools during an attempt happens only in the browser. It lasts at most until `deadline_at`, and it is lifted on submit, at the deadline, on any error reaching the backend, and when the flag is off. Nothing on the server stops a user from opening or editing their own model.
+3. **The lock fails open, and the server never blocks a model.** Locking Stabileo's tools during an attempt happens only in the browser. Answer entry ends at `deadline_at`. The lock lifts on submit, at the end of the network grace period, on any error reaching the backend, and when the flag is off. Nothing on the server stops a user from opening or editing their own model.
 4. **The server picks the seed.** A 32-bit unsigned seed from `:crypto.strong_rand_bytes/1`, fixed when the attempt starts, so a student cannot choose their variant. There is one attempt per student per assignment and no retake; the owner cannot reset one yet.
 5. **The deadline is set when the attempt starts.** `deadline_at = min(started_at + duration_minutes, closes_at)`. Later edits to `duration_minutes` or `closes_at` do not move existing deadlines. Autosave and submit get 30 seconds of grace after `deadline_at` for the network.
 6. **Past the deadline, the last autosave is the attempt.** A submit after the grace answers 409 `attempt_closed` and leaves the last autosave in place, and the server records the deadline as the hand-in time. Teacher reads and the retention job finalize expired attempts without a student request.
@@ -81,7 +81,8 @@ All 429s are `{"error": "rate_limited"}` with `retry-after`. 403 is always `assi
 | `DELETE /assignments/:id` | Deletes the assignment and its attempts | — | — |
 | `POST /exams/:code/start` | An attempt: seed, start, deadline | With its assignment | Start and submit times in the owner's attempt list |
 | `PUT .../answers`, `POST .../submit` | Answers, client score, submit time | With its assignment | The answers as text in the owner's attempt list and the student's results |
-| Reads | Nothing | — | The student's name and email in the owner's attempt list |
+| Owner assignment list, detail and attempts reads | Finalize expired attempts at their deadline | With the assignment | Owner counts and hand-in times |
+| Student reads | Nothing | — | The student's name and email in the owner's attempt list |
 
 The admin site shows nothing from these tables.
 
@@ -132,7 +133,7 @@ None beyond ownership: an assignment belongs to the account that created it, an 
 - `assignment_attempts`: uniqueness. Unique index on `(assignment_id, account_id)`; start inserts with `ON CONFLICT DO NOTHING` and reads the row back, so two starts at once return the same attempt and seed. `attempts_concurrency_test.exs` races eight starts on real connections and expects one row and one attempt id.
 - `assignments.code`: uniqueness. Unique index; a colliding code is drawn again.
 - `assignments`: at most 100 per account; `create` takes a transaction-scoped advisory lock on `assignments:<account_id>` before counting, as projects do.
-- `assignment_attempts`, state: autosave and submit lock the attempt row (`FOR UPDATE`) and check `submitted_at` and the deadline under the lock, so a second submit, or an autosave racing it, cannot change a submitted attempt. Before the submit, the last autosave wins.
+- `assignment_attempts`, state: autosave and submit lock the attempt row (`FOR UPDATE`) and check `submitted_at` and the deadline under the lock, so a second submit, or an autosave racing it, cannot change a submitted attempt. The first accepted write advances the revision. A competing write with the same revision receives 409 `stale_revision`.
 - `assignments.exercise`, state across tables: `PUT` locks the assignment row (`FOR UPDATE`) before checking for attempts, and start reads it `FOR SHARE`, so an attempt cannot begin on an exercise that is being replaced.
 
 No idempotency keys: start is idempotent by the unique index, and the rest are last-write-wins or guarded by `submitted_at`.

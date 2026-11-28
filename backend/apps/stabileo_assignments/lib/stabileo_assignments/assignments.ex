@@ -107,11 +107,20 @@ defmodule StabileoAssignments.Assignments do
   end
 
   def delete(%Account{} = account, id) do
-    with :ok <- enabled(),
-         {:ok, assignment} <- fetch(account, id) do
-      {assignment, counts} = with_counts(assignment)
-      {:ok, deleted} = Repo.delete(assignment)
-      {:ok, {deleted, counts}}
+    with :ok <- enabled() do
+      Repo.transaction(fn ->
+        case fetch(account, id, lock: true) do
+          {:ok, assignment} ->
+            attempts = from(t in AssignmentAttempt, where: t.assignment_id == ^assignment.id)
+            StabileoAssignments.Exams.finalize_expired(attempts, now())
+            {count, submitted} = Repo.delete_all(select(attempts, [t], t.submitted_at))
+            deleted = Repo.delete!(assignment)
+            {deleted, %{attempts: count, submitted: Enum.count(submitted, &(not is_nil(&1)))}}
+
+          {:error, reason} ->
+            Repo.rollback(reason)
+        end
+      end)
     end
   end
 
