@@ -876,4 +876,33 @@ mod tests {
         let invalid = Outcome { amplification: Some(f64::NAN), amplification_from_mu_a: Some(1.0), ..result };
         assert!(invalid.jump().is_err());
     }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn interrupted_acceleration_brakes_over_the_full_ramp() {
+        let p = Profile { speed: 2.0, ramp: 2.0, stop: 1.0 };
+        assert_eq!(p.at(2.0, false), (1.25, 0.5, -0.5));
+        assert_eq!(p.at(3.0, false), (1.5, 0.0, 0.0));
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn jump_windows_need_measured_samples_after_each_critical_shortening() {
+        let samples: Vec<_> = [(-3., -1., 3.), (-2., -0.5, 5.), (-1., 1., 7.), (-0.5, 0.5, 2.)].into_iter()
+            .enumerate().map(|(step, (t, height, theta))| Sample { end_shortening: 1.0, t, height, mu: -t, theta, step }).collect();
+        let o = outcome(&samples, -2.5, 3, 3, |t| -t).unwrap();
+        assert!(o.snapped);
+        assert_eq!(o.theta_during, None);
+        assert_eq!(o.amplification, None);
+        assert_eq!(o.amplification_from_mu_a, Some(7.0/3.0));
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn newton_rejects_a_nonfinite_force_row() {
+        let (s, eq) = start();
+        let mut it = integrator(&s, &eq, Profile { speed: 0.0, ramp: 0.0, stop: 1.0 }).unwrap();
+        it.f_old[DOFS] = f64::NAN;
+        assert!(!it.step(0.0, s.dt * T_OSC).unwrap_or(false));
+    }
 }

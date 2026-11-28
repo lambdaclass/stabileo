@@ -80,10 +80,7 @@ describe('recheckStore', () => {
       store.openProject(solved as never, 'pro');
       await vi.waitFor(() => expect(store.pending).toBe(false));
       expect(store.noticeOpen).toBe(true);
-      const versionOf = (id: string) => registry.changes.find(c => c.id === id)!.resultsVersion;
-      const retainedLandedFirst = history === 'checkout'
-        ? versionOf(retained) < versionOf(lastPair[0])
-        : history === 'separate landings';
+      const retainedLandedFirst = history === 'separate landings';
       const expectedNoticeIds = [
         'generated-area-loads-headroom', 'snow-panel-geometry', 'concentrated-live-actions', 'gravity-width-mass',
         'gravity-stations-and-exact-coverage', 'gravity-coverage-decisions', 'gravity-exact-ownership',
@@ -95,6 +92,12 @@ describe('recheckStore', () => {
       await vi.waitFor(() => expect(store.pending).toBe(false));
       expect(store.noticeOpen).toBe(false);
       store.reset();
+      if (history !== 'checkout') {
+        store.openProject(generated(RESULTS_VERSION - 1), 'pro');
+        await vi.waitFor(() => expect(store.pending).toBe(false));
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(retainedLandedFirst ? lastPair : [...lastPair, retained]);
+        store.reset();
+      }
       const headroom = RESULT_CHANGES.changes.find((c) => c.id === 'generated-area-loads-headroom')!.resultsVersion;
       store.openProject(generated(headroom - 1), 'pro');
       await vi.waitFor(() => expect(store.pending).toBe(false));

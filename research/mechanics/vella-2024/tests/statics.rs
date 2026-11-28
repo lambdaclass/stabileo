@@ -80,3 +80,27 @@ fn review_only_bracketed_roots_and_converging_meshes_supply_values() {
         assert_eq!(serde_json::to_value(r).unwrap()["value"].is_number(), valid);
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn the_natural_branch_starts_at_the_analytic_limit() {
+    assert_eq!(shallow::tau_at(0.16666, false), None);
+    assert_eq!(shallow::tau_at(1.0/6.0, false), Some(0.0));
+    assert!(shallow::mu(1e-6) >= 1.0/6.0);
+    assert!(shallow::tau_at((1.0f64/6.0).next_up(), false).unwrap() > 0.0);
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn indefinite_zero_pivot_matrix_is_not_two_negative_modes() {
+    assert_eq!(snap_symmetry_vella_2024::spectrum::negative_count(&[0.,1.,1.,0.], 2), 1);
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn settling_refuses_a_nonfinite_midpoint_load() {
+    let strip = Strip { n: 8, alpha: 0.26, slenderness: 2126.0 };
+    let mut state = natural(&strip, 0.6 * strip.alpha.powi(2)).unwrap();
+    state.clamps.load = f64::NAN;
+    assert!(settle(&strip, &mut Assembler::new(&strip), &state).is_err());
+}

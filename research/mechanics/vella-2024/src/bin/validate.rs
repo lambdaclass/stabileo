@@ -496,4 +496,36 @@ mod tests {
             assert!(!exact_values(repeated.into_iter(), expected));
         }
     }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn comparison_budgets_are_exact() {
+        assert!(!stale(&json!({"tolerance": 1e-12}), &json!({"tolerance": 1e-8})).is_empty());
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn a_nonfinite_unreproduced_comparison_is_an_error() {
+        let result = std::panic::catch_unwind(|| published("toy-critical-rate", "rate", 1.0, f64::NAN, true, 0.01, "toy"));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn negative_seed_amplification_is_refused() {
+        let slow = -1.0;
+        let row = check("slow-amplifies", "least amplification", 1.0 / slow, 0.1, "toy");
+        assert_ne!(row["passed"], true);
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2320"]
+    fn catch_up_cannot_hide_a_stationary_interior_sample() {
+        use snap_symmetry_vella_2024::dynamics::Trace;
+        let length = 0.0018 / (PAPER_ALPHA.powi(2) * SIMULATIONS.length);
+        let f = Figure2a { truncated: false, rate_m_s: 0.0018, rate: 1.0, mu_star: 0.0, paper_mu: vec![], nominal_mu: vec![], paper_axis_mm: vec![],
+            time_s: vec![-1., -0.5, 0.], travel_mm: vec![-1.8,-1.8,0.],
+            trace: Trace { t: vec![-1.,-0.5,0.], mu: vec![length, length, 0.], ..Trace::default() }, amplification: 1.0 };
+        assert!(figure_2a_rate(&[f]).unwrap() >= 1.0);
+    }
 }

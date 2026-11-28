@@ -174,6 +174,7 @@ it('publishes each paper verdict and both sampling brackets', () => {
     return [pairs[k - 1][0], pairs[k][0]];
   };
   expect(transition).toMatchObject({
+    passed: true,
     reference: bracket(parseFigure(figureCsv).simulation)[1],
     computed: bracket(study.dynamics.seeded.map(p => [p.rate, p.envelope]))[1],
     paper_bracket: bracket(parseFigure(figureCsv).simulation),
@@ -262,6 +263,8 @@ it('requires a strictly positive observed midpoint for a snapped verdict', () =>
 });
 
 it('compares both plotted envelopes to the digitized data at the paper rates', () => {
+  const points = parseFigure(figureCsv).simulation.filter(([rate]) => rate <= 0.3);
+  expect(validation.differences.figure_2c.rows.map(r => [r.rate, r.paper])).toEqual(points);
   for (const [sweep, key] of [[study.dynamics.one_end, 'one_end'], [study.dynamics.seeded, 'envelope']] as const) {
     const curve = envelopeCurve(sweep);
     for (const [i, p] of sweep.entries()) expect(curve[i]).toEqual([p.rate, Math.max(...p.phase_amplifications)]);
@@ -275,6 +278,57 @@ it('compares both plotted envelopes to the digitized data at the paper rates', (
       const [r0, a0] = curve[Math.max(0, i - 1)];
       const expected = r1 === row.rate ? a1 : a0 * (a1 / a0) ** (Math.log(row.rate / r0) / Math.log(r1 / r0));
       expect(row[key]).toBeCloseTo(expected, 10);
+      expect(row[`${key}_error`]).toBeCloseTo(expected / row.paper - 1, 10);
     }
   }
+});
+
+it.fails('known wrong result: #2320 refuses two individually finite inconsistent peak ratios', () => {
+  for (const key of ['amplification','amplificationFromMuA']) {
+    expect.soft(() => decodeRun({ ...replay, outcome: { ...replay.outcome, [key]: 1 } })).toThrow();
+  }
+});
+
+it.fails('known wrong result: #2320 refuses a missing or inconsistent terminal solver state', () => {
+  expect.soft(() => decodeRun({ ...replay, frames: replay.frames.slice(0,-1) })).toThrow();
+  const frames = structuredClone(replay.frames);
+  frames.at(-1)!.height += Number.EPSILON;
+  expect.soft(() => decodeRun({ ...replay, frames })).toThrow();
+});
+
+it.fails('known wrong result: #2320 refuses negative physical speed', () => {
+  expect(() => decodeRun({ ...replay, rate_m_s: -1 })).toThrow();
+});
+
+it.fails('known wrong result: #2320 selects the solver crossing even between observations', () => {
+  const frames = replay.frames.map(f => ({ ...f, height: -1 }));
+  const trace = { ...replay.trace, height: replay.trace.height.map(() => -1) };
+  const tSnap = frames[2].t;
+  for (const rebound of [false,true]) {
+    if (rebound) frames[4].height = 1;
+    expect(snapFrame(decodeRun({ ...replay, frames, trace, outcome: { ...replay.outcome, tSnap } }))).toBe(2);
+  }
+  for (const time of [frames[0].t - 1, frames.at(-1)!.t + 1])
+    expect(() => decodeRun({ ...replay, outcome: { ...replay.outcome, tSnap: time, tEnd: time } })).toThrow();
+});
+
+it.fails('known wrong result: #2320 distinguishes tiny discrepancies from exact agreement', () => {
+  const html = render(SnapChecks, { props: { s: translations.en, rows: [{ id: 'x', observed: 5e-13, tolerance: 1, passed: true, source: 'paper' }] } }).body;
+  expect(html).toMatch(/5(?:e| × 10).*11.*%/);
+});
+
+it.fails.each(Object.entries(translations))('known wrong result: #2320 %s labels every internal quantity and identifies the median rate interval', (_locale, copy) => {
+  for (const row of validation.checks.filter(c => !comparison.checks.some(p => p.id === c.id))) {
+    expect.soft(copy.rows[row.id]).toBeTruthy();
+  }
+  expect(copy.figureCompare.replaceAll(',', '.')).toContain('0.04 ≤ |µ̇| ≤ 0.1');
+});
+
+it.fails('known wrong result: #2320 Chinese identifies the signed eigenvalue and both refinement endpoints', () => {
+  expect.soft(translations.zh.staticsResults).toContain('ω²');
+  expect(translations.zh.sensitivityText).toMatch(/0.005.*0.0025/);
+});
+
+it.fails('known wrong result: #2320 starts each forbidden no-snap field test from a valid result', () => {
+  expect(decodeRun(noSnap()).outcome.snapped).toBe(false);
 });

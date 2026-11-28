@@ -23,6 +23,13 @@ fn figure_2a_shortening_and_travel_follow_the_clamps_into_the_hold() {
         }
         let travel = run["travel_mm"].as_array().unwrap();
         assert_eq!(travel.len(), accepted.len());
+        assert!(travel.windows(2).any(|w| w[0] != w[1]));
+        let alpha = snap_symmetry_vella_2024::study::PAPER_ALPHA;
+        let length = snap_symmetry_vella_2024::units::SIMULATIONS.length;
+        for (distance, mu) in travel.iter().zip(accepted) {
+            let expected = (run["mu_star"].as_f64().unwrap() - mu.as_f64().unwrap()) * alpha.powi(2) * length * 1000.0;
+            assert!((distance.as_f64().unwrap() - expected).abs() < 1e-12);
+        }
         assert_eq!(travel.last(), travel.iter().rev().nth(1));
     }
 }
@@ -60,13 +67,13 @@ fn straight_strip_assembles_unit_bending_and_the_rectangular_axial_rigidity() {
     let size = assembler.size();
     let (_, k) = assembler.dense(&vec![0.0; size]);
     assert_eq!(k[2 * size + DOFS + 2], 2.0 * n);
-    assert_eq!(k[DOFS], -strip.axial_stiffness() * n);
+    assert_eq!(k[DOFS], -(12.0 * strip.slenderness.powi(2)) * n);
     for scale in [1.0, 2.0] {
         let clamps = Clamps { load: 3.0, ..Clamps::symmetric(0.0) };
         let model = strip.input_with(clamps, 0.0, false, scale);
         let e = dedaliano_engine::types::units::ModulusMPa::from_mpa(model.materials["0"].e).to_internal().in_kn_per_m2();
         assert_eq!(e * model.sections["0"].iz, scale);
-        assert_eq!(e * model.sections["0"].a, scale * strip.axial_stiffness());
+        assert_eq!(e * model.sections["0"].a, scale * (12.0 * strip.slenderness.powi(2)));
         assert_eq!(serde_json::to_value(model.loads).unwrap()[0]["data"]["fz"], -clamps.load * scale);
     }
 }

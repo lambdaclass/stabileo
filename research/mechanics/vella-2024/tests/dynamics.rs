@@ -117,3 +117,16 @@ fn review_jump_window_matches_independent_height_peak() {
     assert!(jump.t_snap < trace.t[trace.height.iter().position(|v| *v > 0.0).unwrap()]);
     assert!(trace.t[k-1] < jump.t_end && jump.t_end <= trace.t[k+1]);
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn peak_time_sets_braking_and_post_jump_duration() {
+    for one_end in [false, true] {
+        let s = Settings { ramp: 0.0, after: 0.4, one_end, ..base() };
+        let sim = run(s);
+        let end = sim.outcome.jump().unwrap().t_end;
+        let mu_star = prepared().1.mu_star;
+        assert!((sim.trace.mu.last().unwrap() - (mu_star - s.rate * end)).abs() < 1e-12);
+        assert!((sim.trace.t.last().unwrap() - end - s.after).abs() < 1e-12);
+    }
+}

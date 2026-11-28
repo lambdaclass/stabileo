@@ -20,3 +20,19 @@ fn the_toy_amplifies_only_below_a_critical_rate() {
     assert!(t.run(0.5 * c, 1e-9, 0.0).0 < 0.0);
     assert!(t.run(2.0 * c, 1e-9, 0.0).0 > 0.0);
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn inverted_toy_crossing_satisfies_the_stiffness_equation() {
+    let toy = Toy::new(0.110, 5.0);
+    let mu = toy.mu_a();
+    assert!(mu > 5.0);
+    assert!(toy.f(toy.equilibrium(mu, true).unwrap(), mu).abs() < 1e-12);
+}
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn a_run_that_exhausts_the_toy_horizon_returns_no_measurement() {
+    let value = serde_json::to_value(Toy::paper().run(1e-6, 1e-9, 0.0)).unwrap();
+    assert!(!value.is_array());
+}

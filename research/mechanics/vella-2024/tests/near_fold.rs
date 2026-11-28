@@ -11,3 +11,22 @@ fn a_one_clamp_release_samples_both_precritical_windows_inside_its_first_step() 
     let jump = run.outcome.jump().unwrap();
     assert!(jump.amplification.is_finite() && jump.amplification_from_mu_a.is_finite());
 }
+
+#[test]
+#[ignore = "known wrong result: #2320"]
+fn the_two_jump_ratios_use_their_own_peak_windows() {
+    let settings = Settings { n: 24, rate: 0.3, one_end: true, dt: 0.01, ..default_settings() };
+    let run = page(&settings, &mut |_| false).unwrap();
+    let trace = &run.trace;
+    let end = run.outcome.t_end.unwrap();
+    let peak = |critical: f64, before: bool| (0..trace.mu.len())
+        .filter(|&i| if before { trace.mu[i] > critical } else { trace.mu[i] < critical && trace.t[i] <= end })
+        .map(|i| trace.theta_min[i].abs().max(trace.theta_max[i].abs())).reduce(f64::max).unwrap();
+    let o = serde_json::to_value(&run.outcome).unwrap();
+    for (critical, numerator, ratio) in [(run.critical.mu_star,"thetaDuring","amplification"), (run.critical.mu_a,"thetaDuringMuA","amplificationFromMuA")] {
+        let during = peak(critical, false);
+        assert_eq!(o[numerator].as_f64(), Some(during));
+        assert_eq!(o[ratio].as_f64(), Some(during / peak(critical, true)));
+    }
+    assert_ne!(run.outcome.theta_before, run.outcome.theta_before_mu_a);
+}
