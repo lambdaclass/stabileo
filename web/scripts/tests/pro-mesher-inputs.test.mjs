@@ -153,7 +153,7 @@ for (const unified of [false, true]) {
             assert.equal(await page.evaluate(() => window.mesherFixture.unified), unified);
           }
 
-          async function mesh({ framed, hole }) {
+          async function mesh({ framed, hole, changeUnits = false }) {
             const page = await browser.newPage();
             try {
               await openMesher(page, framed);
@@ -165,6 +165,10 @@ for (const unified of [false, true]) {
                 await page.getByTestId('ms-circle').check();
                 await page.getByTestId('ms-center').fill(framed ? '7; 2; -8' : '7; 8; 2');
               }
+              if (changeUnits) await page.evaluate(async () => {
+                const { uiStore } = await import('/src/lib/store/index.ts');
+                uiStore.unitSystem = 'Imperial';
+              });
               const apply = page.getByTestId('ms-apply');
               await expect(apply).toBeEnabled();
               await apply.click();
@@ -181,6 +185,36 @@ for (const unified of [false, true]) {
               await page.close();
             }
           }
+
+          function checkBoundary(cells, hole) {
+            const edges = new Map();
+            for (const cell of cells) for (const [i, a] of cell.entries()) {
+              const b = cell[(i + 1) % cell.length];
+              const key = [JSON.stringify(a), JSON.stringify(b)].sort().join('|');
+              if (edges.has(key)) edges.delete(key);
+              else edges.set(key, [a, b]);
+            }
+            const boundary = [...edges.values()].flat();
+            const onSide = ([x, y]) => x === 0 || x === 4 || y === 0 || y === 4;
+            const ring = hole ? boundary.filter(p => !onSide(p)) : boundary;
+            const unique = new Set(ring.map(p => JSON.stringify(p)));
+            assert.ok(unique.size >= 8, 'the circular boundary must exist in the applied mesh');
+            for (const [x, y, z] of ring) {
+              assert.ok(Math.abs(Math.hypot(x - (hole ? 3 : 7), y - (hole ? 3 : 8)) - (hole ? 0.5 : 3)) < 1e-8);
+              assert.equal(z, hole ? 0 : 2);
+            }
+            if (hole) for (const corner of [[0,0,0], [4,0,0], [4,4,0], [0,4,0]]) {
+              assert.ok(boundary.some(p => p.every((v, i) => v === corner[i])));
+            }
+          }
+
+          await t.test('keeps the physical circles when units change before Apply', { skip: 'known wrong result: #2670' }, async () => {
+            for (const hole of [false, true]) checkBoundary(await mesh({ framed: false, hole, changeUnits: true }), hole);
+          });
+
+          await t.test('each applied boundary belongs to the requested circle', { skip: 'known wrong result: #2670' }, async () => {
+            for (const hole of [false, true]) checkBoundary(await mesh({ framed: false, hole }), hole);
+          });
 
           for (const hole of [false, true]) {
             await t.test(hole ? 'circular hole' : 'circular outline', async () => {
