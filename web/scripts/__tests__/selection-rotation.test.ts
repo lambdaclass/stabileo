@@ -14,8 +14,8 @@ it('known wrong result: #2595 — both ends complete each quarter turn in either
         const turn = turns.find(t => t.locale === locale && t.mode === mode && t.hand === hand && t.arrow === arrow);
         expect(turn, [locale, mode, hand, arrow].join(' ')).toBeDefined();
         if (!turn) throw new Error('Missing rotation');
-        expect((turn.left.x + turn.right.x) / 2).toBeCloseTo(4, 15);
-        expect((turn.left.y + turn.right.y) / 2).toBeCloseTo(2, 15);
+        expect((turn.left.x + turn.right.x) / 2).toBeCloseTo(3, 15);
+        expect((turn.left.y + turn.right.y) / 2).toBeCloseTo(1, 15);
         const y = arrow === '↻' ? -1 : 1;
         expect(turn.left.x).toBeCloseTo(3, 15);
         expect(turn.right.x).toBeCloseTo(3, 15);
