@@ -72,7 +72,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     {:ok, {a, _}} =
       Assignments.create(owner, %{
         "title" => "Exam",
-        "exercise" => %{},
+        "exercise" => %{"id" => "beam-1"},
         "duration_minutes" => 10,
         "reveal" => "on_submit"
       })
@@ -98,7 +98,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     {:ok, {a, _}} =
       Assignments.create(owner, %{
         "title" => "Exam",
-        "exercise" => %{},
+        "exercise" => %{"id" => "beam-1"},
         "duration_minutes" => 10,
         "reveal" => "on_submit"
       })
@@ -142,7 +142,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
           id: Ecto.UUID.generate(),
           account_id: owner.id,
           title: "T#{i}",
-          exercise: %{},
+          exercise: %{"id" => "beam-1"},
           duration_minutes: 10,
           opens_at: now,
           reveal: "on_submit",
@@ -157,7 +157,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
       race(6, fn i ->
         Assignments.create(owner, %{
           "title" => "R#{i}",
-          "exercise" => %{},
+          "exercise" => %{"id" => "beam-1"},
           "duration_minutes" => 10,
           "reveal" => "on_submit"
         })

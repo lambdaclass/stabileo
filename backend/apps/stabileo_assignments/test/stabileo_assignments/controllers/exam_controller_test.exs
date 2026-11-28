@@ -77,6 +77,13 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
   } do
     exercise = %{
       "id" => "beam",
+      "title" => "Cantilever",
+      "difficulty" => "easy",
+      "category" => "beam",
+      "model" => %{
+        "nodes" => [%{"id" => 1}, %{"id" => 2}],
+        "elements" => [%{"id" => 1, "nodeI" => 1, "nodeJ" => 2}]
+      },
       "kinematicQuestion" => %{"classification" => "hyperstatic", "degree" => 2},
       "diagramShapeQuestions" => [%{"diagram" => "M", "correct" => "quadratic"}],
       "characteristics" => [
@@ -241,26 +248,31 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
 
     shift(id, :deadline_at, -31)
 
-    body =
-      exam_request(
-        :post,
-        "/attempts/#{id}/submit",
-        %{"revision" => 0, "answers" => %{"r1" => "late"}},
-        token
-      )
-      |> json_body(409)
+    for {method, suffix} <- [{:put, "answers"}, {:post, "submit"}] do
+      body =
+        exam_request(
+          method,
+          "/attempts/#{id}/#{suffix}",
+          %{"revision" => 1, "answers" => %{"r1" => "late"}},
+          token
+        )
+        |> json_body(409)
 
-    assert body["error"] == "attempt_closed"
-    assert Repo.get!(AssignmentAttempt, id).answers == %{"r1" => "kept"}
+      assert body["error"] == "attempt_closed"
+      saved = Repo.get!(AssignmentAttempt, id)
+      assert {saved.revision, saved.answers, saved.submitted_at} == {1, %{"r1" => "kept"}, nil}
+    end
 
     read = exam_request(:get, "/attempts/#{id}", %{}, token) |> json_body(200)
     assert read["data"]["closed"] == true
     assert read["data"]["reveal_allowed"] == true
-    assert read["data"]["submitted_at"] == nil
+    assert read["data"]["submitted_at"] == read["data"]["deadline_at"]
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "the first student read after grace reports the deadline as the hand-in", %{assignment: a, token: token} do
+  test "the first student read after grace reports the deadline as the hand-in", %{
+    assignment: a,
+    token: token
+  } do
     id = (start(a.code, token) |> json_body(200))["data"]["id"]
     shift(id, :deadline_at, -31)
     summary = (exam_request(:get, "/#{a.code}", %{}, token) |> json_body(200))["data"]["attempt"]
@@ -270,11 +282,16 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert detail["closed"] and detail["reveal_allowed"]
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "student writes return the time after the acknowledged write", %{assignment: a, token: token} do
+  test "student writes return the time after the acknowledged write", %{
+    assignment: a,
+    token: token
+  } do
     handler = {__MODULE__, make_ref()}
     prefix = Repo.config()[:telemetry_prefix]
-    :ok = :telemetry.attach(handler, prefix ++ [:query], &__MODULE__.delay_write_response/4, self())
+
+    :ok =
+      :telemetry.attach(handler, prefix ++ [:query], &__MODULE__.delay_write_response/4, self())
+
     on_exit(fn -> :telemetry.detach(handler) end)
 
     started = (start(a.code, token) |> json_body(200))["data"]
@@ -282,7 +299,15 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     id = started["id"]
 
     for {method, suffix, revision} <- [{:put, "answers", 0}, {:post, "submit", 1}] do
-      data = exam_request(method, "/attempts/#{id}/#{suffix}", %{"revision" => revision, "answers" => %{}}, token) |> json_body(200)
+      data =
+        exam_request(
+          method,
+          "/attempts/#{id}/#{suffix}",
+          %{"revision" => revision, "answers" => %{}},
+          token
+        )
+        |> json_body(200)
+
       assert_response_clock(data["data"])
     end
   end
@@ -337,6 +362,9 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
         ] do
       assert exam_request(method, path, params, other) |> json_body(404) |> Map.get("error") ==
                "not_found"
+
+      persisted = Repo.get!(AssignmentAttempt, id)
+      assert {persisted.revision, persisted.answers, persisted.submitted_at} == {0, %{}, nil}
     end
 
     saved = Repo.get!(AssignmentAttempt, id)

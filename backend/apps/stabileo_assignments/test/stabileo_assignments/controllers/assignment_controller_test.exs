@@ -44,11 +44,17 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     added = create(token)["id"]
 
     seen =
-      Stream.unfold(row["id"], fn cursor ->
-        case page.(cursor)["data"] do
-          [] -> nil
-          [entry] -> {entry["id"], entry["id"]}
-        end
+      Stream.unfold(Map.fetch!(first["meta"], "next_cursor"), fn
+        nil ->
+          nil
+
+        cursor ->
+          response = page.(cursor)
+
+          case response["data"] do
+            [] -> nil
+            [entry] -> {entry["id"], Map.fetch!(response["meta"], "next_cursor")}
+          end
       end)
       |> Enum.take(4)
 
@@ -77,11 +83,17 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     added = start.()
 
     rest =
-      Stream.unfold(row["id"], fn cursor ->
-        case page.(cursor)["data"] do
-          [] -> nil
-          [entry] -> {entry["id"], entry["id"]}
-        end
+      Stream.unfold(Map.fetch!(first["meta"], "next_cursor"), fn
+        nil ->
+          nil
+
+        cursor ->
+          response = page.(cursor)
+
+          case response["data"] do
+            [] -> nil
+            [entry] -> {entry["id"], Map.fetch!(response["meta"], "next_cursor")}
+          end
       end)
       |> Enum.take(4)
 
@@ -145,7 +157,9 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     assert Repo.get(AssignmentAttempt, attempt.id) == nil
   end
 
-  test "GET /:id/attempts lists students with seed, answers and score", %{token: token} do
+  test "GET /:id/attempts lists student identities, seeds and answers for independent grading", %{
+    token: token
+  } do
     data = create(token)
     student = Factory.insert(:account, name: "Ada", email: "ada-ctrl@example.com")
     {:ok, {attempt, _}} = Exams.start(student, data["code"])
@@ -212,12 +226,21 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     end
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "rejects missing exercises and malformed authored envelopes before publication", %{token: token} do
+  test "rejects missing exercises and malformed authored envelopes before publication", %{
+    token: token
+  } do
     id = create(token)["id"]
-    for invalid <- [%{}, %{"id" => " "}, %{"stabileoExercise" => 1, "exercise" => %{}},
-          %{"stabileoExercise" => 1, "exercise" => %{"id" => "incomplete", "model" => %{}}}] do
-      for {method, path, attrs} <- [{:post, "/", body(%{"exercise" => invalid})}, {:put, "/#{id}", %{"exercise" => invalid}}] do
+
+    for invalid <- [
+          %{},
+          %{"id" => " "},
+          %{"stabileoExercise" => 1, "exercise" => %{}},
+          %{"stabileoExercise" => 1, "exercise" => %{"id" => "incomplete", "model" => %{}}}
+        ] do
+      for {method, path, attrs} <- [
+            {:post, "/", body(%{"exercise" => invalid})},
+            {:put, "/#{id}", %{"exercise" => invalid}}
+          ] do
         result = request(method, path, attrs, token) |> json_body(422)
         assert [_ | _] = result["details"]["exercise"]
       end

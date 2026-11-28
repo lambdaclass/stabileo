@@ -63,8 +63,25 @@ defmodule StabileoRepo.Schemas.Assignment do
     |> validate_number(:duration_minutes, greater_than_or_equal_to: 1, less_than_or_equal_to: 600)
     |> validate_inclusion(:reveal, @reveals)
     |> validate_json_size(:exercise, @max_exercise_bytes)
+    |> validate_change(:exercise, fn :exercise, value ->
+      if usable_exercise?(value),
+        do: [],
+        else: [exercise: "must identify an exercise or contain an authored model"]
+    end)
     |> validate_window()
   end
+
+  def usable_exercise?(%{
+        "stabileoExercise" => 1,
+        "exercise" => %{"model" => %{"nodes" => [_ | _], "elements" => [_ | _]}} = spec
+      }) do
+    Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1]))
+  end
+
+  def usable_exercise?(%{"stabileoExercise" => _}), do: false
+  def usable_exercise?(%{"id" => id}), do: nonblank?(id)
+  def usable_exercise?(_), do: false
+  defp nonblank?(value), do: is_binary(value) and String.trim(value) != ""
 
   defp validate_window(changeset) do
     opens_at = get_field(changeset, :opens_at)

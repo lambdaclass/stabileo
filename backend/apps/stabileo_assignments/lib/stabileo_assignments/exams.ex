@@ -119,6 +119,7 @@ defmodule StabileoAssignments.Exams do
 
   defp insert(assignment, account_id, now) do
     with :ok <- window_open(assignment, now),
+         true <- Assignment.usable_exercise?(assignment.exercise),
          {:ok, _} <-
            %AssignmentAttempt{}
            |> AssignmentAttempt.start_changeset(%{
@@ -130,6 +131,9 @@ defmodule StabileoAssignments.Exams do
            })
            |> Repo.insert(on_conflict: :nothing, conflict_target: [:assignment_id, :account_id]) do
       {:ok, Repo.get_by!(AssignmentAttempt, assignment_id: assignment.id, account_id: account_id)}
+    else
+      false -> {:error, {:validation, %{exercise: ["cannot be opened"]}}}
+      error -> error
     end
   end
 
