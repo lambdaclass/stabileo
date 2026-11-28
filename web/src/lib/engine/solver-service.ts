@@ -2,7 +2,7 @@ import { accountingCaseSources, accountingMemberPieces, accountingProjection, ac
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
 import { assembledMagnitudes3D, LoadVector, scaleAssembledMagnitudes3D, zero, type MemberLinePieces, type Wrench } from './accounting-math';
 import { accountCombination, accountLoads2D, accountSource3D, accountWeight2D, hasGeneratedSource, weightSource3D, type CheckedSource3D, loadAccounting3D, loadCaseBatches, verifyFactoredSurfaceNode, verifyScenarioSurfaceLoads } from './load-accounting';
-import { accountPlateGeometry, SolveAccountingError } from './plate-accounting';
+import { accountPlateGeometry, accountingOffsetLayout, useOriginalAccountingGeometry, SolveAccountingError } from './plate-accounting';
 import { mapModelNodeToSolver3D, shouldEmbedFlat2DModelIn3D } from './model-embedding';
 export { shouldEmbedFlat2DModelIn3D } from './model-embedding';
 import { MemberLoadIntervalError, validateMemberLoadInterval } from './member-span-loads';
@@ -1927,10 +1927,8 @@ function verifySelfWeightLoads3D(
   }
 }
 
-const inputsWithOriginalShellNodes = new WeakSet<SolverInput3D>();
-
 function plateMeasures(model: ModelData, input: SolverInput3D) {
-  return accountPlateGeometry(model[accountingSource] ?? model, input, inputsWithOriginalShellNodes.has(input) ? 'original' : 'expanded');
+  return accountPlateGeometry(model[accountingSource] ?? model, input, accountingOffsetLayout(input));
 }
 
 export function notionalSourceLoads3D(
@@ -2187,7 +2185,7 @@ function buildStructuralInput3D(
   // Stiffness modifiers, through solve-only sections, before offsets split any member.
   applyStiffnessModifiers(input, model);
 
-  if (expandOffsets === false || project2DToXZ) inputsWithOriginalShellNodes.add(input);
+  if (expandOffsets === false || project2DToXZ) useOriginalAccountingGeometry(input);
   if (expandOffsets !== false) {
     // Member/shell offsets are a genuine-3D concept (an offset of a flat-2D
     // embed is ill-defined), so they expand only on the non-embedded path.

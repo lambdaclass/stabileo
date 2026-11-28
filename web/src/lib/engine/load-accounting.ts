@@ -18,7 +18,7 @@ import { accountSurface, expectedSurfaceNodeForces } from './surface-accounting'
 import type { ShellLoadSpec } from './shell-load-integration';
 import { quadGaussSamples } from './solver-shells';
 import { selfWeightDirection, type SelfWeightSource } from './self-weight';
-import { SolveAccountingError, type PlateMeasure } from './plate-accounting';
+import { accountingOffsetLayout, SolveAccountingError, type OffsetLayout, type PlateMeasure } from './plate-accounting';
 
 type Frame = 'xy' | 'xz' | 'space';
 const coordinateComponents = ['X', 'Y', 'Z'];
@@ -254,7 +254,7 @@ function wrenchForModel(model: ModelData): Wrench {
   return new Wrench(model[accountingMemberPieces]);
 }
 
-function enteredLoads(model: ModelData, loads: readonly Load[], frame: Frame, leftHand: boolean, caseId: number, definitions: ReadonlySet<number>, onNodes: (id: number) => boolean = () => false): Wrench {
+function enteredLoads(model: ModelData, loads: readonly Load[], frame: Frame, leftHand: boolean, caseId: number, definitions: ReadonlySet<number>, offsetLayout: OffsetLayout = 'expanded'): Wrench {
   const out = wrenchForModel(model);
   const at = (id: number): Vector => {
     const node = model.nodes.get(id);
@@ -318,7 +318,7 @@ function enteredLoads(model: ModelData, loads: readonly Load[], frame: Frame, le
     const originalI = model.nodes.get(member.nodeI), originalJ = model.nodes.get(member.nodeJ);
     if (!originalI || !originalJ) unsupported(model, caseId, load.type, d.id);
     const drawnChord = sub(xyz(originalJ), xyz(originalI));
-    const spatial = frame === 'space' ? memberFrame3D(model, onNodes(member.id) ? { ...member, offset: undefined } : member) : null;
+    const spatial = frame === 'space' ? memberFrame3D(model, offsetLayout === 'original' ? { ...member, offset: undefined } : member) : null;
     if (frame === 'space' && !spatial) unsupported(model, caseId, load.type, d.id);
     const start = spatial?.ni ?? at(member.nodeI), end = spatial?.nj ?? at(member.nodeJ);
     const axis = unit(sub(end, start)), length = norm(sub(end, start));
@@ -648,7 +648,7 @@ type GeneratedMeasure = { measure: () => Wrench; nodeId?: number };
 function generatedExpected(
   model: ModelData, loads: readonly Load[], frame: 'xz' | 'space', leftHand: boolean, caseId: number, factor: number,
   select: (load: Load) => boolean = hasGeneratedSource,
-  onNodes?: (id: number) => boolean,
+  offsetLayout?: OffsetLayout,
 ) {
   const groups = new Map<Load, Load[]>();
   for (const load of loads) {
@@ -662,10 +662,10 @@ function generatedExpected(
   for (const [original, group] of groups) {
     const first = group[0]!;
     const measure = () => {
-      if (group.length === 1 && factor === 1) return enteredLoads(model, group, frame, leftHand, caseId, new Set(), onNodes);
+      if (group.length === 1 && factor === 1) return enteredLoads(model, group, frame, leftHand, caseId, new Set(), offsetLayout);
       const expected = new Wrench();
       for (const load of group) {
-        expected.addScaled(enteredLoads(model, [load], frame, leftHand, caseId, new Set(), onNodes), factor);
+        expected.addScaled(enteredLoads(model, [load], frame, leftHand, caseId, new Set(), offsetLayout), factor);
       }
       return expected;
     };
@@ -757,8 +757,7 @@ export function loadAccounting3D(
   }
 
   const frame = embedded ? 'xz' : 'space';
-  // An input built without expanding the offsets carries each member, and its loads, on its nodes.
-  const onNodes = (id: number) => { const w = input.elements.get(id), m = source.elements.get(id); return !!w && !!m && !!m.offset && w.nodeI === m.nodeI && w.nodeJ === m.nodeJ; };
+  const offsetLayout = accountingOffsetLayout(input);
   type CaseMeasure = {
     totals: Wrench; names: Set<string>; slabs: Map<number, Map<string, SlabCell>>; generated: Map<Load, GeneratedMeasure>;
   };
@@ -769,12 +768,12 @@ export function loadAccounting3D(
     const batch = pressures.get(caseId) ?? new Map<number, SlabSource>();
     const definitions = new Set(batch.keys());
     const authoredLoads = authored.get(caseId) ?? [];
-    const totals = enteredLoads(source, authoredLoads, frame, leftHand, caseId, definitions, onNodes);
+    const totals = enteredLoads(source, authoredLoads, frame, leftHand, caseId, definitions, offsetLayout);
     const names = new Set([...batch.values()].map(slab => slab.name));
     const rule = effects?.cases.get(caseId);
     const ratio = rule?.ratio ?? 1;
     const slabs = new Map<number, Map<string, SlabCell>>();
-    const receipts = generatedExpected(source, authoredLoads, frame, leftHand, caseId, ratio, hasGeneratedSource, onNodes);
+    const receipts = generatedExpected(source, authoredLoads, frame, leftHand, caseId, ratio, hasGeneratedSource, offsetLayout);
     for (const [id, slab] of batch) {
       totals.addScaled(slab.expected, 1);
       addSlabSource(slabs, id, slab.cells, ratio);
@@ -786,7 +785,7 @@ export function loadAccounting3D(
       const { fromDef, on, quadId } = intent.baseline;
       const cell = slabs.get(fromDef)?.get(slabCell(on, quadId));
       if (!cell) continue;
-      cell.expected.addScaled(enteredLoads(source, [load], frame, leftHand, caseId, definitions, onNodes), ratio);
+      cell.expected.addScaled(enteredLoads(source, [load], frame, leftHand, caseId, definitions, offsetLayout), ratio);
       const points = cell.nodeIds.map(nodeId => xyz(source.nodes.get(nodeId) ?? unsupported(model, caseId, 'node', nodeId)));
       const baseline = expectedSurfaceNodeForces(points, intent.baseline);
       if (!baseline) unsupported(model, caseId, load.type, quadId);
@@ -798,8 +797,8 @@ export function loadAccounting3D(
     result.addScaled(totals, ratio);
     const generated = effects?.generated.get(caseId);
     if (generated) {
-      result.addScaled(enteredLoads(source, generated, frame, leftHand, caseId, definitions, onNodes), 1);
-      for (const [load, receipt] of generatedExpected(source, generated, frame, leftHand, caseId, 1, () => true, onNodes)) {
+      result.addScaled(enteredLoads(source, generated, frame, leftHand, caseId, definitions, offsetLayout), 1);
+      for (const [load, receipt] of generatedExpected(source, generated, frame, leftHand, caseId, 1, () => true, offsetLayout)) {
         receipts.set(load, receipt);
       }
     }
@@ -902,7 +901,7 @@ export function loadAccounting3D(
       checkedSource?: (source: CheckedSource3D) => void,
     ): Wrench {
       const { totals, names } = !checkAuthored
-        ? { totals: enteredLoads(model, loads, frame, leftHand, caseId, new Set()), names: [] }
+        ? { totals: enteredLoads(model, loads, frame, leftHand, caseId, new Set(), offsetLayout), names: [] }
         : effects && !effects.targets.has(caseId)
           ? { totals: new Wrench(), names: [] }
           : expected(caseId);

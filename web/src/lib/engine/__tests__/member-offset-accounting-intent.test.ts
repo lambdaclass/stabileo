@@ -23,13 +23,13 @@ function model() {
   return { data: modelStore.model, member, a };
 }
 
-it.skip.each([true, false])('known wrong result: #2670 account for the authored load arm despite missing wire expansion (plate cases %s)', plateCases => {
+it.each([true, false])('known wrong result: #2670 account for the authored load arm despite missing wire expansion (plate cases %s)', plateCases => {
   const { data } = model();
   vi.spyOn(offsets, 'expandMemberOffsets').mockReturnValue(new Set());
   expect(() => buildSolverInput3D(data, false, false, { plateCases })).toThrow(SolveAccountingError);
 });
 
-it.skip('known wrong result: #2670 respect the intentional offset mode in both directions', () => {
+it('known wrong result: #2670 respect the intentional offset mode in both directions', () => {
   const { data, member, a } = model();
   const expanded = buildSolverInput3D(data);
   expect(expanded?.elements.get(member)?.nodeI).toBeDefined();

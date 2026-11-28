@@ -6,7 +6,17 @@ import type { ModelData } from './solver-service';
 import type { SolverInput3D } from './types-3d';
 import { add, agrees, cross, dot, mul, norm, polygonMeasure, roundoff, sub, Sum, unit, xyz, zero, type Vector } from './accounting-math';
 
-type OffsetLayout = 'original' | 'expanded';
+export type OffsetLayout = 'original' | 'expanded';
+const originalGeometryInputs = new WeakSet<SolverInput3D>();
+
+export function useOriginalAccountingGeometry(input: SolverInput3D) {
+  originalGeometryInputs.add(input);
+}
+
+export function accountingOffsetLayout(input: SolverInput3D): OffsetLayout {
+  return originalGeometryInputs.has(input) ? 'original' : 'expanded';
+}
+
 type PlateGroup = NonNullable<ModelData['groups']> extends Map<number, infer Group> ? Group : never;
 type Edge = { a: Vector; b: Vector; from: number; to: number; count: number };
 type Interval = { start: number; end: number; a: Vector };
