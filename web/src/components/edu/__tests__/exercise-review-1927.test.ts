@@ -87,3 +87,17 @@ it('known wrong result: #1927 the same catalog draw can be regraded in a second 
     expect(remarkSubmission(built(), submission)).not.toBeNull();
   } finally { setLocale(previous); }
 });
+
+it.skip('known wrong result: #1927 — numerical zero has a unit and cannot mask a nonzero expected answer', () => {
+  const forceZero = Number.EPSILON / 1000;
+  const stressZero = Number.EPSILON / 1000000;
+  for (const [unit, zero] of [['kN', forceZero], ['kN·m', forceZero], ['MPa', stressZero], ['m³', Number.EPSILON]] as const) {
+    for (const sign of [-1, 1]) {
+      expect(markNumber(String(sign * zero), 0, true, unit)).toBe('correct');
+      expect(markNumber(String(sign * zero * 2), 0, true, unit)).toBe('incorrect');
+      expect(markNumber('0', sign * zero, true, unit)).toBe('incorrect');
+    }
+  }
+  expect(markNumber(String(forceZero), 0, true, 'MPa')).toBe('incorrect');
+  expect(markNumber(String(stressZero), 0, true, 'custom')).toBe('incorrect');
+});
