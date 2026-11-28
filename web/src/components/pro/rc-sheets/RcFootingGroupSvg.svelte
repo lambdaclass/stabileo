@@ -26,7 +26,7 @@
   const secW = $derived(2 * PAD + row.B * ks + 24), secH = $derived(2 * PAD + (row.h + above + below) * ks);
   const legXs = (c: (typeof det.cages)[number]) => [...new Set(c.legs.map((q) => Math.round(q.x * 1000) / 1000))];
   const leg = (pts: Array<[number, number]>) => Math.abs(pts.find((q) => Math.abs(q[1]) > 1e-9)?.[1] ?? 0);
-  const cut = $derived([...det.layers, ...det.drops.flatMap((d) => d.layers)].filter((l) => l.dir === 'x'));
+  const projectedLayers = $derived([...det.layers, ...det.drops.flatMap((d) => d.layers)].filter((l) => l.dir === 'x'));
 </script>
 
 <figure class="rft" data-testid="rc-footing-group-figure">
@@ -58,12 +58,14 @@
       <text x={PAD - 8} y={PY(0)} class="lbl" transform="rotate(-90 {PAD - 8} {PY(0)})">L = {cm(row.L)}</text>
       <text x={PX(0)} y={planH - 6} class="lbl small">X {meshText(row.adopted.x)}{row.adopted.tops?.x ? ` / ${meshText(row.adopted.tops.x)}` : ''} · Y {meshText(row.adopted.y)}{row.adopted.tops?.y ? ` / ${meshText(row.adopted.tops.y)}` : ''}</text>
     </svg>
-    <svg width={secW} height={secH} viewBox="0 0 {secW} {secH}" role="img" aria-label={t('rcSheets.footFig.section')} data-testid="rc-footing-group-section">
+    <figure class="projection">
+      <figcaption>{t('rcSheets.footFig.projectionX')}</figcaption>
+    <svg width={secW} height={secH} viewBox="0 0 {secW} {secH}" role="img" aria-label={t('rcSheets.footFig.projectionX')} data-testid="rc-footing-group-section">
       <rect x={SX(-row.B / 2)} y={SZ(row.h)} width={row.B * ks} height={row.h * ks} class="conc" />
       {#each det.drops as d (d.key)}<rect x={SX(d.rect.x0)} y={SZ(0)} width={(d.rect.x1 - d.rect.x0) * ks} height={d.hd * ks} class="conc" />{/each}
       {#each det.cages as c (c.key)}{#each legXs(c) as x (x)}<line x1={SX(x)} y1={SZ(c.z0)} x2={SX(x)} y2={SZ(row.h - c.z0)} class="leg-s" />{/each}{/each}
       {#each g.columns as c (c.key)}<rect x={SX(c.x - c.b / 2)} y={SZ(row.h + above)} width={c.b * ks} height={above * ks} class="col" />{/each}
-      {#each cut as l, i (i)}
+      {#each projectedLayers as l, i (i)}
         {@const u = leg(l.shape.pts) * (l.face === 'top' ? -1 : 1)}
         <polyline points="{SX(l.from)},{SZ(l.z + u)} {SX(l.from)},{SZ(l.z)} {SX(l.to)},{SZ(l.z)} {SX(l.to)},{SZ(l.z + u)}" class="bar x" class:top={l.face === 'top'} />
       {/each}
@@ -71,11 +73,13 @@
       <text x={SX(-row.B / 2) - 4} y={SZ(row.h / 2)} class="lbl small right">h {cm(row.h)}</text>
       <text x={SX(row.B / 2) + 2} y={SZ(0) - 2} class="lbl small left">z {fmt(row.founding, 2)}</text>
     </svg>
+    </figure>
   </div>
 </figure>
 
 <style>
   .rft { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); max-width: 100%; overflow-x: auto; }
+  .projection { margin: 0; }
   figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .rft-views { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
   .conc { fill: var(--st-surface-3); stroke: var(--st-text-2); stroke-width: 1; }

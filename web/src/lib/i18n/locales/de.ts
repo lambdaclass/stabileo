@@ -16463,6 +16463,7 @@ const de: Translations = {
   "rcSheets.foot.written": "{name}: Abmessungen ins Modell übernommen",
   "rcSheets.footFig.plan": "Grundriss",
   "rcSheets.footFig.section": "Schnitt in X",
+  "rcSheets.footFig.projectionX": "Projektion auf die X–Z-Ebene (alle Reihen)",
   "rcSheets.footFig.title": "Fundament {name}",
   "rcSheets.footFig.cover": "Betondeckung",
   "rcSheets.bbs.kind.footingX": "Unten in X",

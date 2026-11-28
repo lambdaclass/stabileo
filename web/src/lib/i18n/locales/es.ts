@@ -16616,6 +16616,7 @@ const es: Record<string, string> = {
   "rcSheets.foot.written": "{name}: dimensiones llevadas al modelo",
   "rcSheets.footFig.plan": "Planta",
   "rcSheets.footFig.section": "Corte según X",
+  "rcSheets.footFig.projectionX": "Proyección sobre el plano X–Z (todas las filas)",
   "rcSheets.footFig.title": "Base {name}",
   "rcSheets.footFig.cover": "Recubrimiento",
   "rcSheets.bbs.kind.footingX": "Inferior según X",

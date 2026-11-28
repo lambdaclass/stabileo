@@ -16464,6 +16464,7 @@ const tr: Translations = {
   "rcSheets.foot.written": "{name}: boyutlar modele aktarıldı",
   "rcSheets.footFig.plan": "Plan görünüşü",
   "rcSheets.footFig.section": "X doğrultusunda kesit",
+  "rcSheets.footFig.projectionX": "X–Z düzlemine izdüşüm (tüm sıralar)",
   "rcSheets.footFig.title": "Temel {name}",
   "rcSheets.footFig.cover": "Paspayı",
   "rcSheets.bbs.kind.footingX": "X doğrultusunda alt",

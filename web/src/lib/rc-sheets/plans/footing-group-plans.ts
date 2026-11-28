@@ -46,7 +46,6 @@ export function groupPlanPrimitives(row: FootingRow, det: GroupDetail, o: Footin
   return ps;
 }
 
-/** The section along X through the footing's centroid: its thickness at the founding level, the columns cut by it with their pedestals, the bars along X with their hooks and the bars along Y cut. */
 export function groupSectionPrimitives(row: FootingRow, det: GroupDetail, o: FootingPlanOptions): Primitive[] {
   const s = o.scale, B = row.B * K, H = row.h * K, ped = row.pedestal * K, g = row.group!;
   const ps: Primitive[] = [rect(HORM, -B / 2, 0, B / 2, H)];
@@ -83,7 +82,7 @@ export function groupPlans(row: FootingRow, o: FootingPlanOptions): DrawingInput
   const el = scheduleElements({ line: [], column: [], slab: [], wall: [], footing: [row] }, { code: o.code, slabCover: 0.02 });
   return [
     framed(`${row.key}:plan`, `${o.tr('rcSheets.footFig.title', { name: row.name })} · ${o.tr('rcSheets.footFig.plan')}`, groupPlanPrimitives(row, det, o), o.scale, o.group),
-    framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.section')}`, groupSectionPrimitives(row, det, o), o.scale, o.group),
+    framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.projectionX')}`, groupSectionPrimitives(row, det, o), o.scale, o.group),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), scheduleOf(el, { code: o.code, scope: 'element' }).rows, scheduleLayer, o, o.group),
   ];
 }

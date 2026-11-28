@@ -16147,6 +16147,7 @@ const hu: Translations = {
   "rcSheets.foot.written": "{name}: a méretek átkerültek a modellbe",
   "rcSheets.footFig.plan": "Alaprajz",
   "rcSheets.footFig.section": "Metszet X irányban",
+  "rcSheets.footFig.projectionX": "Vetület az X–Z síkra (minden sor)",
   "rcSheets.footFig.title": "{name} alap",
   "rcSheets.footFig.cover": "Betonfedés",
   "rcSheets.bbs.kind.footingX": "Alsó, X irányban",

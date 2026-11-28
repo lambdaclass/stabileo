@@ -16202,6 +16202,7 @@ const zh: Translations = {
   "rcSheets.foot.written": "{name}：尺寸已写入模型",
   "rcSheets.footFig.plan": "平面",
   "rcSheets.footFig.section": "沿 X 的剖面",
+  "rcSheets.footFig.projectionX": "X–Z 平面投影（所有排）",
   "rcSheets.footFig.title": "基础 {name}",
   "rcSheets.footFig.cover": "保护层",
   "rcSheets.bbs.kind.footingX": "沿 X 的底筋",

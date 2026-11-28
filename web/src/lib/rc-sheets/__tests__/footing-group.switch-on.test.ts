@@ -138,7 +138,7 @@ describe('the characteristic length and a strip on springs', () => {
   });
 });
 
-it.skip('known wrong result: #2670 — the live and exported multi-row mat elevations identify their X projection', () => {
+it('the live and exported multi-row mat elevations identify their X projection', () => {
   const members = [[0, 0], [0, 6], [6, 0], [6, 6]].map(([x, y], n) => column(n + 1, x!, y!, 600, 840));
   const g: FootingGroup = { kind: 'mat', members, axis: 'x', reason: 'overlap' };
   const row = rulesFor('cirsoc201-2025').footingRow(groupDemand(g), ctx, { B: 8, L: 8, h: 0.6, ex: 0, ey: 0, x: mesh, y: mesh }, fmt);

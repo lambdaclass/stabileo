@@ -16627,6 +16627,7 @@ const en: Record<string, string> = {
   "rcSheets.foot.written": "{name}: dimensions written to the model",
   "rcSheets.footFig.plan": "Plan",
   "rcSheets.footFig.section": "Section along X",
+  "rcSheets.footFig.projectionX": "Projection onto the X–Z plane (all rows)",
   "rcSheets.footFig.title": "Footing {name}",
   "rcSheets.footFig.cover": "Cover",
   "rcSheets.bbs.kind.footingX": "Bottom along X",

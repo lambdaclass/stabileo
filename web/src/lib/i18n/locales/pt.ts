@@ -16269,6 +16269,7 @@ const pt: Translations = {
   "rcSheets.foot.written": "{name}: dimensões levadas ao modelo",
   "rcSheets.footFig.plan": "Planta",
   "rcSheets.footFig.section": "Corte segundo X",
+  "rcSheets.footFig.projectionX": "Projeção no plano X–Z (todas as filas)",
   "rcSheets.footFig.title": "Sapata {name}",
   "rcSheets.footFig.cover": "Cobrimento",
   "rcSheets.bbs.kind.footingX": "Inferior segundo X",

@@ -16463,6 +16463,7 @@ const fr: Translations = {
   "rcSheets.foot.written": "{name} : dimensions reportées dans le modèle",
   "rcSheets.footFig.plan": "Vue en plan",
   "rcSheets.footFig.section": "Coupe selon X",
+  "rcSheets.footFig.projectionX": "Projection sur le plan X–Z (toutes les rangées)",
   "rcSheets.footFig.title": "Semelle {name}",
   "rcSheets.footFig.cover": "Enrobage",
   "rcSheets.bbs.kind.footingX": "Inférieure selon X",
