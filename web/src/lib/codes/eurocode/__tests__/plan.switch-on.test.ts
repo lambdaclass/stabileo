@@ -135,6 +135,22 @@ describe('Eurocode stack end to end', () => {
 });
 
 describe('UK stack end to end', () => {
+  it.skip.each([['windswept', 0.8], ['normal', 1], ['sheltered', 1.2]] as const)('known wrong result: #2670 applies the national snow coefficients on a %s roof', (exposure, enCe) => {
+    for (const family of ['uk', 'eurocode'] as const) {
+      const uk = family === 'uk';
+      const adapter = uk ? 'en1991-1-3-uk' : 'en1991-1-3';
+      const p = buildLoadPlan(input(family, {
+        codeInputs: { [adapter]: { zone: 3, altitude: 205, sk: 0.7, exposure, ct: 0.75 } },
+        snow: { enabled: true, pg: 0, source: '', terrain: 'B', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false },
+      }));
+      expect(p.outcome).toBe('READY');
+      const loads = p.distributed.filter(d => d.caseType === 'S');
+      expect(loads).toHaveLength(4);
+      for (const load of loads) expect(load.q).toBeCloseTo(-3 * 0.8 * 0.7 * (uk ? 1 : enCe * 0.75), 9);
+      if (uk) expect(p.refs.map(r => r.clause)).toEqual(expect.arrayContaining(['NA.2.15', 'NA.2.16']));
+    }
+  });
+
   it('UK combinations and the snow from zone and altitude', () => {
     const p = buildLoadPlan(input('uk', {
       codeInputs: { 'en1991-1-3-uk': { zone: 3, altitude: 205 } },
