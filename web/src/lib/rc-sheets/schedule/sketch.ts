@@ -1,3 +1,4 @@
+import { centimetres } from '../format';
 /**
  * The sketch beside a schedule row: the bar folded flat in its bending plane, each leg dimensioned,
  * fitted to a box of its own (a 15 cm tie leg and a 7 m bar share no scale worth drawing at).
@@ -63,7 +64,7 @@ export function fitSketch(d: Diagram, box: SketchBox): { d: string; legs: Array<
   };
   const labels = labelledLegs(d).filter((l) => !box.text || orthogonal(l));
   const sideOf = (l: RcShapeLeg) => (l.horizontal ? (l.at.y >= cy - 1e-9 ? 'above' as const : 'below' as const) : (l.at.x < cx - 1e-9 ? 'left' as const : 'right' as const));
-  const digits = Math.max(1, ...labels.map((l) => String(Math.round(l.lengthM * 100)).length));
+  const digits = Math.max(1, ...labels.map((l) => centimetres(l.lengthM).length));
   const tw = box.text ? digits * box.text.char + 4 : 0, th = box.text ? box.text.h + 3 : 0;
   const room = (side: 'above' | 'below' | 'left' | 'right', size: number) => (labels.some((l) => sideOf(l) === side) ? size : 0);
   const left = box.pad + room('left', tw), right = box.pad + room('right', tw), top = box.pad + room('above', th), bottom = box.pad + room('below', th);

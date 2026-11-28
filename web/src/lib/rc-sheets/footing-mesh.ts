@@ -1,3 +1,4 @@
+import { centimetres } from './format';
 import { barArea, roundDown } from './bars';
 import type { FootingAnchorage } from './footing-design';
 import type { FootingAdopted, FootingMesh } from './footing-types';
@@ -60,10 +61,9 @@ export function meshArea(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex
   return { count: s.positions.length, area: s.positions.length * one, band: s.inBand * one };
 }
 
-const cmText = (s: number) => String(Math.round(s * 1000) / 10);
 
 export const meshText = (m: FootingMesh): string => (m.dia > 0
-  ? `Ø${m.dia} c/${cmText(m.spacing)}${m.outer ? ` (${cmText(m.outer)})` : ''}${m.bands?.count ? ` + ${m.bands.at.length}×${m.bands.count}Ø${m.dia}` : ''}`
+  ? `Ø${m.dia} c/${centimetres(m.spacing)}${m.outer ? ` (${centimetres(m.outer)})` : ''}${m.bands?.count ? ` + ${m.bands.at.length}×${m.bands.count}Ø${m.dia}` : ''}`
   : '—');
 
 /**

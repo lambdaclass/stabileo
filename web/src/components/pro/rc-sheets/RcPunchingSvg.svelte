@@ -5,7 +5,7 @@
    * and the lines of stirrups when the concrete alone does not carry the shear.
    */
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
-  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
+  import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { PunchingFigure } from '../../../lib/rc-sheets/punching-row';
   import { ringPath } from '../../../lib/rc-sheets/view-helpers';
   import { freeSides } from '../../../lib/rc-sheets/punching-bars';
@@ -31,7 +31,7 @@
 
   const ring = (off: number, rounded: boolean): string => ringPath({ bx, by, off, rounded, free, X, Y, k });
   const lines = $derived(fig.reinforcement ? Array.from({ length: fig.reinforcement.lines }, (_, i) => fig.reinforcement!.spacing / 2 + i * fig.reinforcement!.spacing) : []);
-  const cm = (m: number) => fmt(m * 100, 0);
+  const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const offLabel = $derived(fig.rounded ? `2d = ${cm(fig.offset)} cm` : `d/2 = ${cm(fig.offset)} cm`);
   const ties = (n: number, half: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -half / 2 + (i * half) / (n - 1)));
   const integrityX = $derived(fig.integrity ? ties(fig.integrity.bars, by) : []);

@@ -1,3 +1,4 @@
+import { centimetres } from '../format';
 /** The bending schedule written out: a workbook sheet, CSV, and BVBS records for bending machines. */
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
@@ -19,7 +20,7 @@ export const kindKey = (k: PieceKind): string => (LINE_KINDS.includes(k) ? `rcSh
 
 /** The legs as a schedule writes them in text: a, b, c… in cm between the intersections of their centrelines, then the laps. */
 export const shapeText = (s: BarShape): string =>
-  legLengths(s).map((l, i) => `${String.fromCharCode(97 + (i % 26))}=${Math.round(l * 100)}`).join(' ') + (s.laps ? ` + ${s.laps.count}×${Math.round(s.laps.length * 100)}` : '');
+  legLengths(s).map((l, i) => `${String.fromCharCode(97 + (i % 26))}=${centimetres(l)}`).join(' ') + (s.laps ? ` + ${s.laps.count}×${centimetres(s.laps.length)}` : '');
 
 /** The sums under a table, in its Ø, count and total length columns (kg and kg with waste right of the length). */
 function summary(s: BendingSchedule, tr: Tr, col: { dia: number; count: number; length: number }): Array<Array<string | number>> {
