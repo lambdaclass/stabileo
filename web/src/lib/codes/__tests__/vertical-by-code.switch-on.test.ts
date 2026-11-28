@@ -47,6 +47,17 @@ describe('EN 1998-1: by avg against 0,25 g, or as typed', () => {
     expect(keys(p)).toContain('loads.ec.seismic.verticalBelow');
     expect(p.combinations.some((c) => c.id.includes('Ez'))).toBe(false);
   });
+  it.skip('known wrong result: #2670 each vertical sign accompanies a nonzero horizontal earthquake', () => {
+    const p = buildLoadPlan(planInput('eurocode', { codeInputs: ci(0.4), seismic: SEISMIC_ON(false) }));
+    const roots = p.combinations.filter(c => c.id.endsWith('+Ez')).map(c => c.id.slice(0, -3)).sort();
+    expect(roots.length).toBeGreaterThan(0);
+    for (const suffix of ['-Ez', '+0.3Ez', '-0.3Ez']) {
+      expect(p.combinations.filter(c => c.id.endsWith(suffix)).map(c => c.id.slice(0, -suffix.length)).sort()).toEqual(roots);
+    }
+    const reference = p.cases.findIndex(c => c.type === 'E' && c.group === 'EH' && c.nameKey === 'loads.ec.seismicCase30');
+    expect(reference).toBeGreaterThanOrEqual(0);
+    expect(p.nodal.filter(n => n.caseType === 'E' && n.caseIndex === reference).reduce((sum, n) => sum + n.fx, 0)).toBeGreaterThan(0);
+  });
   it('above it: on by default, eq. 4.18–4.20 with the plateau 2,5·avg/1,5 on G', () => {
     const p = buildLoadPlan(planInput('eurocode', { codeInputs: ci(0.4), seismic: SEISMIC_ON(false) }));
     const avg = 0.9 * 0.4, kv = avg * 2.5 / 1.5;

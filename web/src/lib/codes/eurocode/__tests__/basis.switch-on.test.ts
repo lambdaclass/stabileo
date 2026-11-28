@@ -44,6 +44,22 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
     expect(combinations.filter((c) => f(c, 'Lr')).every((c) => f(c, 'Lr') === 1.5)).toBe(true);
   });
 
+  it.skip('known wrong result: #2670 wind, seismic and leading roof actions are present and compatible', () => {
+    const { combinations } = strengthCombinations('eurocode', ci({ E: true, Lr: true }));
+    const wind = combinations.filter(c => f(c, 'W'));
+    const seismic = combinations.filter(c => f(c, 'E'));
+    const roof = combinations.filter(c => c.id.startsWith('6.10b-Lr-'));
+    expect(wind.length).toBeGreaterThan(0);
+    expect(seismic.length).toBeGreaterThan(0);
+    expect(roof.length).toBeGreaterThan(0);
+    for (const c of seismic) expect(f(c, 'W')).toBe(0);
+    for (const c of roof) {
+      expect(f(c, 'Lr')).toBe(1.5);
+      expect(f(c, 'W')).toBe(0);
+      expect(f(c, 'S')).toBe(0);
+    }
+  });
+
   it('6.12b: G + AEd + ψ2·Q, ψ2 = 0,3 for category A, snow ψ2 = 0 below 1000 m', () => {
     const { combinations } = strengthCombinations('eurocode', ci({ E: true }), { categories: new Set(['A']) });
     const seismic = combinations.filter((c) => f(c, 'E'));
