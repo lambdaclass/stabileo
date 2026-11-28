@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { beamSteel, seismicFrameChecks, type FrameMember } from '../frame-checks';
 import { probableMoment } from '../capacity';
+import { seismicJointCheckRows } from '../../check-rows-families';
 import { defaultSeismicDesign } from '../../../../model/seismic-design';
 
 const nodes = new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 0, y: 0, z: 3 }], [3, { x: 6, y: 0, z: 0 }], [4, { x: 6, y: 0, z: 3 }]]);
@@ -142,4 +143,32 @@ it.each(['primary', 'secondary'] as const)('known wrong result: #2216 a %s colum
   expect(checked.ok).toBe(role === 'secondary');
   expect(checked.issues).toEqual(role === 'secondary' ? [] : ['seisDes.issue.reinforcementUnassessed']);
   expect(checked.confinement).toBeUndefined();
+});
+
+describe.skip('known wrong result: #2670 connected primary columns have an explicit joint disposition', () => {
+  it.each([undefined, { min: NaN, max: 3 }, { min: 4, max: 3 }])('identifies the column with missing axial evidence %j', axial => {
+    const missing = { ...column(7, 2, 5), axial };
+    const report = seismicFrameChecks({
+      nodes: new Map([...nodes, [5, { x: 0, y: 0, z: 6 }]]),
+      members: [column(1, 1, 2), missing, column(2, 3, 4), beam], settings: defaultSeismicDesign(),
+    });
+    const joint = report.joints.find(j => j.nodeId === 2 && j.direction === 'X');
+    expect(joint).toMatchObject({ ok: false, columns: [1, 7], beams: [3], missingColumns: [7] });
+    expect(joint).not.toHaveProperty('strongColumn');
+    expect(joint).not.toHaveProperty('shear');
+    const rows = seismicJointCheckRows(joint!);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'unsupported', location: 'N2 X', ratio: null });
+    expect(rows[0]?.inputs).toContainEqual(expect.objectContaining({ value: '#7' }));
+    expect(report.joints.find(j => j.nodeId === 4)).toHaveProperty('shear');
+  });
+  it('can assess a zero axial interval and ignores an unassessed secondary column', () => {
+    const secondary = { ...column(7, 2, 5), role: 'secondary' as const, axial: undefined };
+    const report = seismicFrameChecks({
+      nodes: new Map([...nodes, [5, { x: 0, y: 0, z: 6 }]]),
+      members: [{ ...column(1, 1, 2), axial: { min: 0, max: 0 } }, secondary, beam],
+      settings: defaultSeismicDesign(),
+    });
+    expect(report.joints.find(j => j.nodeId === 2)).toMatchObject({ columns: [1], shear: expect.any(Object) });
+  });
 });
