@@ -1,5 +1,6 @@
 import { EngineMessageError } from '../codes/message';
-import { systemPermitted, type Sdc } from '../codes/asce7/seismic-systems';
+import { systemPermitted } from '../codes/families/international-load-codes';
+import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';

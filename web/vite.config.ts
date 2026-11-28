@@ -106,6 +106,9 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
         if (features.proPlatesUnified && importer && id.endsWith('/wall-foundation') && resolve(dirname(importer), id) === resolve(__dirname, 'src/lib/model/foundation/wall-foundation')) {
           return resolve(__dirname, 'src/lib/model/foundation/active-wall-foundation.ts');
         }
+        if (features.proPlatesUnified && importer && id.endsWith('/international-load-codes') && resolve(dirname(importer), id) === resolve(__dirname, 'src/lib/codes/families/international-load-codes')) {
+          return resolve(__dirname, 'src/lib/codes/families/active-international-load-codes.ts');
+        }
         if (features.proPlatesUnified && importer && id.endsWith('/occupancy-tables') && resolve(dirname(importer), id) === resolve(__dirname, 'src/lib/codes/families/occupancy-tables')) {
           return resolve(__dirname, 'src/lib/codes/families/active-occupancy-tables.ts');
         }

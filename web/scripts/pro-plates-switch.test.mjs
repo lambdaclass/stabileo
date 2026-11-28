@@ -1143,7 +1143,7 @@ test('known wrong result: #1928 physical review styling and foreign seed calls s
   }
 });
 
-test('published saved-project checks exclude the draft ASCE seismic catalogue', { skip: 'known wrong result: #2670' }, async () => {
+test('published saved-project checks exclude the draft ASCE seismic catalogue', async () => {
   const entry = resolve(root, 'src/lib/provenance/model-features.ts');
   const result = await build({ root, logLevel: 'silent', build: { write: false, lib: { entry, formats: ['es'] } } });
   const chunks = (Array.isArray(result) ? result[0] : result).output.filter(item => item.type === 'chunk');
