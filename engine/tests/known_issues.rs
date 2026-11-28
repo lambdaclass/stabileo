@@ -3453,7 +3453,6 @@ fn straight_rafters_meeting_at_a_shallow_knee_keep_both_rotary_inertia_reference
 }
 
 #[test]
-#[ignore = "known wrong result: #370"]
 fn a_nonzero_knee_whose_cosine_rounds_to_one_separates_dynamic_members() {
     check_rafters(&[(1e-8, vec![1, 2])]);
 }
@@ -3467,10 +3466,19 @@ fn check_rafters(cases: &[(f64, Vec<usize>)]) {
         (end.x, end.z) = (1.0 + turn.cos(), turn.sin());
         let end = space.nodes.get_mut("3").unwrap();
         (end.x, end.y) = (1.0 + turn.cos(), turn.sin());
-        for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
-            for diagnostics in [dedaliano_engine::known_issues::for_2d(&plane, analysis), for_3d(&space, analysis)] {
-                let ids: Vec<_> = diagnostics.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
-                assert_eq!(&ids, expected);
+        for oblique in [false, true] {
+            if oblique {
+                for node in plane.nodes.values_mut() { node.z += node.x / 2.0; }
+                for node in space.nodes.values_mut() {
+                    node.y += node.x / 2.0;
+                    node.z += node.x / 4.0;
+                }
+            }
+            for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+                for diagnostics in [dedaliano_engine::known_issues::for_2d(&plane, analysis), for_3d(&space, analysis)] {
+                    let ids: Vec<_> = diagnostics.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
+                    assert_eq!(&ids, expected);
+                }
             }
         }
     }

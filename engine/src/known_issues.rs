@@ -977,7 +977,28 @@ fn norm(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
-fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
+fn strictly_between_on_line(a: [f64; 3], joint: [f64; 3], b: [f64; 3]) -> bool {
+    use crate::certify::exact::{q, Q};
+    let fraction = |i: usize| -> Option<Q> {
+        Some((q(joint[i])? - q(a[i])?) / (q(b[i])? - q(a[i])?))
+    };
+    let mut varying = (0..3).filter(|&i| a[i] != b[i]);
+    let Some(first) = varying.next() else { return false };
+    if !(0..3).all(|i| {
+        if a[i] == b[i] { joint[i] == a[i] }
+        else { a[i].min(b[i]) < joint[i] && joint[i] < a[i].max(b[i]) }
+    }) { return false; }
+    let Some(second) = varying.next() else { return true };
+    let Some(t) = fraction(first) else { return false };
+    std::iter::once(second).chain(varying).all(|i| fraction(i).is_some_and(|v| v == t))
+}
+
+fn buckling_chain_joint(a: [f64; 3], joint: [f64; 3], b: [f64; 3]) -> bool {
+    let (u, v) = (sub(a, joint), sub(b, joint));
+    dot(u, v) / (norm(u) * norm(v)) < -(1.0 - 1e-9)
+}
+
+fn member_chains(m: &ScreenModel, join: impl Fn([f64; 3], [f64; 3], [f64; 3]) -> bool) -> Vec<Vec<usize>> {
     let mut at: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for (i, b) in m.bars.iter().enumerate() {
         for n in b.ends {
@@ -994,9 +1015,7 @@ fn member_chains(m: &ScreenModel) -> Vec<Vec<usize>> {
         if hinged(a) || hinged(b) { return None; }
         let p = |bar: &ScreenBar| { let other = if bar.ends[0] == node { bar.ends[1] } else { bar.ends[0] }; m.position.get(&other).copied() };
         let (pa, pb, here) = (p(a)?, p(b)?, *m.position.get(&node)?);
-        let (u, v) = (sub(pa, here), sub(pb, here));
-        let cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (norm(u) * norm(v));
-        (cos < -(1.0 - 1e-9)).then_some((i, j))
+        join(pa, here, pb).then_some((i, j))
     };
     let mut seen = vec![false; m.bars.len()];
     let mut chains = Vec::new();
@@ -1067,7 +1086,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         None => unbounded = true,
     };
     let mut local_unbounded = false;
-    let mut chains = member_chains(m);
+    let mut chains = member_chains(m, buckling_chain_joint);
     chains.extend(m.bars.iter().enumerate().filter(|(_, bar)| !bar.frame).map(|(i, _)| vec![i]));
     for chain in chains {
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
@@ -1377,7 +1396,7 @@ fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, has_curved: bool) -> Vec<
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
     };
-    let mut deep: Vec<usize> = member_chains(m).into_iter().filter(|chain| {
+    let mut deep: Vec<usize> = member_chains(m, strictly_between_on_line).into_iter().filter(|chain| {
         let l: f64 = chain.iter().map(|&i| length(&m.bars[i])).sum();
         let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
         !(r <= ROTARY_INERTIA_DEPTH * l)
