@@ -1,3 +1,4 @@
+import { DIAGRAM_EXTREMA_UNAVAILABLE } from "./member-diagram";
 /**
  * Plastic collapse of a plane frame, step by step.
  *
@@ -501,7 +502,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       const { mb, t, run, stretch } = ref!;
       unrelease(mb, t);
       for (const k of run) mb.hinged[k] = false;
-      if (stretch) stretch.hinge = null;
+      if (stretch) removeSpanSplit(ref!);
       hinges[h].unloadedAt = lambda;
       hingeAt[h] = null;
     }
@@ -635,7 +636,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       try { rigid = solve(work); } finally { release(mb, t); }
       const efRigid = new Map(rigid.elementForces.map((ef) => [ef.elementId, ef]));
       const m = valueAt('moment', mb.pieces, efRigid, t);
-      if (Math.abs(m) < 1e-12 * mb.mp) continue;
+      if (!(Math.abs(m) >= 1e-12 * mb.mp)) return null;
       parts.push({ coef: gap / m, r: rigid, efOf: efRigid }, { coef: -gap / m, r, efOf });
     }
     return parts;
@@ -651,7 +652,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
   };
 
   /** Span hinge h reaches the end of its stretch, station k: the member is whole there again and the hinge is that station's. */
-  const arrive = (ref: HingeRef, k: number) => {
+  function removeSpanSplit(ref: HingeRef) {
     const { mb } = ref;
     const li = mb.pieces.findIndex((p) => Math.abs(p.t1 - ref.t) < 1e-9);
     const left = mb.pieces[li], right = mb.pieces[li + 1];
@@ -666,6 +667,11 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     mb.pieces.splice(li, 2, { id: left.id, t0: left.t0, t1: right.t1 });
     ref.stretch!.hinge = null;
     ref.stretch = undefined;
+  }
+
+  const arrive = (ref: HingeRef, k: number) => {
+    const { mb } = ref;
+    removeSpanSplit(ref);
     ref.run = [k];
     mb.hinged[k] = true;
     if (!ref.locked) release(mb, mb.t[k]);
@@ -730,7 +736,15 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         dMin = Math.min(dMin, peak.value);
       }
     });
-    return { unit, unitN, cand, dMin, stressed };
+    const atYield = cand.filter(c => {
+      if (c.d > dMin * (1 + EPS_EVENT) + 1e-12) return false;
+      const i = members.indexOf(c.m);
+      const demand = c.kind === 'span' ? c.before + dMin * c.perUnit
+        : c.axial ? c.m.accN[c.k] + dMin * unitN[i][c.k] : c.m.acc[c.k] + dMin * unit[i][c.k];
+      const capacity = c.kind === 'station' && c.axial ? c.m.np : c.m.mp;
+      return Math.abs(Math.abs(demand) - capacity) <= 1e-13 * capacity;
+    });
+    return { unit, unitN, cand: atYield, dMin, stressed };
   };
 
   let historyUnavailable = false;
@@ -766,19 +780,22 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       const values = stationValues(efOf);
       const scale = Math.max(1e-300, ...values.flatMap(row => row.u.map(Math.abs)));
       const unlock: number[] = [];
+      const unloading: number[] = [];
       hingeAt.forEach((ref, h) => {
         if (!ref?.locked || ref.mb.yielded) return;
         const m = valueAt('moment', ref.mb.pieces, efOf, ref.t) * Math.sign(hinges[h].moment);
         if (m > 1e-6 * scale) unlock.push(h);
-        else if (m < -1e-6 * scale) {
+        else if (m < -1e-6 * scale) unloading.push(h);
+      });
+      if (unlock.length || unloading.length) {
+        discardTrial();
+        for (const h of unloading) {
+          const ref = hingeAt[h]!;
           for (const k of ref.run) ref.mb.hinged[k] = false;
-          if (ref.stretch) ref.stretch.hinge = null;
+          if (ref.stretch) removeSpanSplit(ref);
           hinges[h].unloadedAt = lambda;
           hingeAt[h] = null;
         }
-      });
-      if (unlock.length) {
-        discardTrial();
         for (const h of unlock) {
           const ref = hingeAt[h]!;
           ref.locked = false;
@@ -786,11 +803,18 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         }
         continue eventLoop;
       }
-      for (const p of toMp(r, efOf, arrived)) addIncrement(p.coef, p.r, p.efOf);
+      const correction = toMp(r, efOf, arrived);
+      if (!correction) {
+        discardTrial();
+        historyUnavailable = true;
+        unresolved = true;
+        break eventLoop;
+      }
+      for (const p of correction) addIncrement(p.coef, p.r, p.efOf);
       ev = evaluate(efOf, values);
       if (!Number.isFinite(ev.dMin)) break;
       const dMin = ev.dMin;
-      const atMpNow = new Set(ev.cand.flatMap((c) => (c.kind === 'station' && !c.axial && c.d <= dMin * (1 + EPS_EVENT) + 1e-12 ? [`${c.m.id}:${c.k}`] : [])));
+      const atMpNow = new Set(ev.cand.flatMap((c) => (c.kind === 'station' && !c.axial ? [`${c.m.id}:${c.k}`] : [])));
       const moves = spanHinges().flatMap(({ ref, h }) => {
         const { mb, stretch } = ref;
         const i = members.indexOf(mb);
@@ -805,7 +829,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       });
       if (!moves.length) {
         const offYield = hingeAt.some((ref, h) => {
-          if (!ref?.locked || !from.has(h) || ref.mb.yielded) return false;
+          if (!ref || !from.has(h) || ref.mb.yielded) return false;
           const moment = accAt('moment', ref.mb, ref.t) + dMin * valueAt('moment', ref.mb.pieces, efOf, ref.t);
           return !(Math.abs(moment - hinges[h].moment) <= 1e-13 * ref.mb.mp);
         });
@@ -864,7 +888,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       return [{ hinge: h, from: t0 * ref.mb.L, to: ref.t * ref.mb.L }];
     });
 
-    const events = cand.filter((c) => c.d <= dMin * (1 + EPS_EVENT) + 1e-12);
+    const events = cand;
     const formed: PlasticCollapseHinge[] = [];
     const traced: PlasticStepTrace['events'] = [];
     const record = (ref: HingeRef | null, perUnit: number, before: number, limit: number) => {
@@ -1042,7 +1066,16 @@ function withCanonicalSpans(input: SolverInput): SolverInput {
 
 export function plasticCollapse2D(input: SolverInput, opts: PlasticCollapseOptions): PlasticCollapseResult {
   const original = withCanonicalSpans(input);
-  const { unresolved: historyUnresolved, ...history } = plasticHistory2D(original, opts);
+  let result: PlasticCollapseResult;
+  try {
+    result = plasticHistory2D(original, opts);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
+    const { degree } = checkedKinematics(original, 'initial');
+    result = { steps: [], hinges: [], collapseFactor: 0, isMechanism: false, unloaded: false, unresolved: true,
+      historyUnavailable: true, degree, redundancy: Math.max(0, degree) };
+  }
+  const { unresolved: historyUnresolved, ...history } = result;
   const lambda = history.collapseFactor;
   const settled = history.isMechanism;
   let collapseFactor = lambda;
@@ -1064,7 +1097,7 @@ export function plasticCollapse2D(input: SolverInput, opts: PlasticCollapseOptio
       unresolved = true;
     } else {
       collapseFactor = lp.lambda;
-      if (!(settled && lambda >= lp.lambda * (1 - 1e-6) && lambda <= lp.lambda * (1 + 1e-7))) limit = { lambda: lp.lambda, historyLambda: lambda };
+      if (!history.historyUnavailable && !(settled && lambda >= lp.lambda * (1 - 1e-6) && lambda <= lp.lambda * (1 + 1e-7))) limit = { lambda: lp.lambda, historyLambda: lambda };
       isMechanism = true;
       unresolved = false;
     }

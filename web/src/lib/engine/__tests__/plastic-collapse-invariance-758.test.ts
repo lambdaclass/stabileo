@@ -227,12 +227,7 @@ describe('#758: the certified plastic collapse factor is invariant under renumbe
   for (const [name, make] of refused) {
     it(`${name}: not confirmed by the exact certificate, withheld under every transform`, () => {
       for (const [what, m] of variants(make())) {
-        let r: ReturnType<typeof run> | null = null;
-        try { r = run(m); } catch (err) {
-          expect(err).toBeInstanceOf(Error);
-          expect((err as Error).message).toMatch(/reduced stiffness|rank.*indeterminate/i);
-          continue;
-        }
+        const r = run(m);
         expect(r.withheld && r.unresolved && !r.isMechanism, `${name} ${what}`).toBe(true);
       }
     });

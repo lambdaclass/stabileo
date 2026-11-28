@@ -335,7 +335,7 @@ it('known wrong result: #758 — splitting a uniform load at its peak retains on
   }
 });
 
-it.skip('known wrong result: #1927 — identical span loads only form hinges at capacities actually reached', () => {
+it('known wrong result: #1927 — identical span loads only form hinges at capacities actually reached', () => {
   for (const extra of [0, 0.00005]) {
     const frame = model([[1, 0, 0], [2, 6, 0], [3, 0, 2], [4, 6, 2]], [[1, 1, 2], [2, 3, 4]],
       [[1, 'pinned'], [2, 'rollerX'], [3, 'pinned'], [4, 'rollerX']], [q(1, -10), q(2, -10)]);
