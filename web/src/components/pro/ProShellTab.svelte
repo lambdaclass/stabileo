@@ -18,7 +18,7 @@
   import WriteCard from './WriteCard.svelte';
   import Icon from '../ribbon/Icon.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { fromDisplay } from '../../lib/utils/units';
+  import { displayLengthPoint, originPoint, readLengthPoint } from '../../lib/model/edit/length-point';
 
   /* The two creators' state is gone with them — see the note on `newNodeIds`.
      Three corners make a triangle and four make a quad, so one set serves. */
@@ -155,19 +155,14 @@
   });
 
   let circle = $state(false);
-  let circleCenter = $state('0; 0; 0'), circleRadius = $state(3);
-  let circleHole = $state(false), holeCenter = $state('0; 0; 0'), holeRadius = $state(0.5);
-  /** A point typed as "x; y; z" in the display units, decimal comma or point, in SI. */
-  const point = (s: string): [number, number, number] | null => {
-    const v = s.split(/[;\s]+/).filter(Boolean).map((x) => Number(x.replace(',', '.')));
-    return v.length === 3 && v.every(Number.isFinite) ? (v.map((x) => fromDisplay(x, 'length', uiStore.unitSystem)) as [number, number, number]) : null;
-  };
+  let circleCenter = $state(originPoint), circleRadius = $state(3);
+  let circleHole = $state(false), holeCenter = $state(originPoint), holeRadius = $state(0.5);
   function cornersAs(v: 3 | 4 | 'outline') { circle = false; drawState.plateCorners = v; }
 
   function addShell() {
     newError = null;
     if (__PUBLIC_FEATURES__.proPlatesUnified && circle) {
-      const c = point(circleCenter), h = point(holeCenter);
+      const c = circleCenter.position, h = holeCenter.position;
       const r = c && (!circleHole || h) ? createCircularPlate({ center: c, radius: circleRadius, ...(circleHole ? { hole: { center: h!, radius: holeRadius } } : {}), materialId: drawState.plateMaterialId, thickness: drawState.plateThickness }) : null;
       if (!r || 'problem' in r) { newError = t('plates.circle.invalid'); return; }
       uiStore.selectMode = 'shells';
@@ -257,11 +252,11 @@
           {#if __PUBLIC_FEATURES__.proPlatesUnified}<button type="button" class:on={circle} aria-pressed={circle} onclick={() => (circle = true)} data-testid="write-corners-circle">{t('drawBar.circle')}</button>{/if}
         </div>
         {#if __PUBLIC_FEATURES__.proPlatesUnified && circle}
-          <label>{t('plates.circle.center')} <input type="text" class="node-input outline-input" placeholder="x; y; z" bind:value={circleCenter} data-testid="plate-circle-center" /></label>
+          <label>{t('plates.circle.center')} <input type="text" class="node-input outline-input" placeholder="x; y; z" value={displayLengthPoint(circleCenter, uiStore.unitSystem)} oninput={e => circleCenter = readLengthPoint(e.currentTarget.value, uiStore.unitSystem, true)} data-testid="plate-circle-center" /></label>
           <label>{t('plates.circle.radius')} <QuantityInput min={0.01} bind:value={circleRadius} quantity="length" cls="node-input" testid="plate-circle-radius" /></label>
           <label><input type="checkbox" bind:checked={circleHole} data-testid="plate-circle-hole" /> {t('plates.circle.hole')}</label>
           {#if circleHole}
-            <label>{t('plates.circle.holeCenter')} <input type="text" class="node-input outline-input" placeholder="x; y; z" bind:value={holeCenter} data-testid="plate-circle-hole-center" /></label>
+            <label>{t('plates.circle.holeCenter')} <input type="text" class="node-input outline-input" placeholder="x; y; z" value={displayLengthPoint(holeCenter, uiStore.unitSystem)} oninput={e => holeCenter = readLengthPoint(e.currentTarget.value, uiStore.unitSystem, true)} data-testid="plate-circle-hole-center" /></label>
             <label>{t('plates.circle.holeRadius')} <QuantityInput min={0.01} bind:value={holeRadius} quantity="length" cls="node-input" testid="plate-circle-hole-radius" /></label>
           {/if}
         {:else}

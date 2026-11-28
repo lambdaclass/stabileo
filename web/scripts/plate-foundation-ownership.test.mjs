@@ -180,7 +180,7 @@ window.circleEditor = {
 mount(Panel, { target: document.body });
 `;
 
-test.skip('known wrong result: #2670 circular plate and hole coordinates keep their physical positions across a units change', async () => {
+test('circular plate and hole coordinates keep their physical positions across a units change', async () => {
   await withComponent('test', circleEditor, async (page, url) => {
     await page.goto(url);
     await page.getByTestId('write-plate').click();

@@ -28,6 +28,8 @@ export async function withComponent(mode, script, check) {
       }],
     });
     await server.listen();
+    await server.environments.client.warmupRequest(path);
+    await server.environments.client.waitForRequestsIdle();
     browser = await chromium.launch();
     const page = await browser.newPage();
     await page.addInitScript(features => { globalThis.__PUBLIC_FEATURES__ = features; }, featuresForMode(mode));

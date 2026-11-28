@@ -9,12 +9,18 @@ import { withProductionFeatures } from '../public-features-test-fixture.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const fixture = '/scripts/tests/fixtures/pro-mesher-inputs.html';
 
+async function startMesher(server) {
+  await server.listen();
+  await server.environments.client.warmupRequest('/src/components/pro/ProMesher.svelte');
+  await server.environments.client.waitForRequestsIdle();
+}
+
 test('the unified PRO mesher validates all drawn boundaries', async (t) => {
   const features = { ...featuresForMode('production'), proPlatesUnified: true };
   await withProductionFeatures(features, async configFile => {
     const server = await createServer({ root, configFile, mode: 'production', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
     t.after(() => server.close());
-    await server.listen();
+    await startMesher(server);
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const url = new URL(fixture, server.resolvedUrls.local[0]);
@@ -139,7 +145,7 @@ for (const unified of [false, true]) {
     const production = { ...featuresForMode('production'), globalAxes: true, proPlatesUnified: unified };
     await withProductionFeatures(production, async configFile => {
       const server = await createServer({ root, configFile, mode: 'production', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-      await server.listen();
+      await startMesher(server);
       try {
         const browser = await chromium.launch();
         try {
@@ -177,7 +183,7 @@ for (const unified of [false, true]) {
                 return [...modelStore.quads.values(), ...modelStore.plates.values()].map(shell =>
                   shell.nodes.map(id => {
                     const { x, y, z } = modelStore.nodes.get(id);
-                    return [x, y, z];
+                    return [x, y, z ?? 0];
                   })
                 );
               });
@@ -197,28 +203,31 @@ for (const unified of [false, true]) {
             const boundary = [...edges.values()].flat();
             const onSide = ([x, y]) => x === 0 || x === 4 || y === 0 || y === 4;
             const ring = hole ? boundary.filter(p => !onSide(p)) : boundary;
-            const unique = new Set(ring.map(p => JSON.stringify(p)));
-            assert.ok(unique.size >= 8, 'the circular boundary must exist in the applied mesh');
-            for (const [x, y, z] of ring) {
-              assert.ok(Math.abs(Math.hypot(x - (hole ? 3 : 7), y - (hole ? 3 : 8)) - (hole ? 0.5 : 3)) < 1e-8);
-              assert.equal(z, hole ? 0 : 2);
-            }
+            const count = hole ? 8 : 40;
+            const cx = hole ? 3 : 7, cy = hole ? 3 : 8, radius = hole ? 0.5 : 3;
+            const vertices = Array.from({ length: count }, (_, i) => [
+              cx + radius * Math.cos(2 * Math.PI * i / count),
+              cy + radius * Math.sin(2 * Math.PI * i / count),
+              hole ? 0 : 2,
+            ]);
+            const expected = hole ? vertices.concat(vertices.map((a, i) =>
+              a.map((v, j) => (v + vertices[(i + 1) % count][j]) / 2))) : vertices;
+            const close = (a, b) => a.every((v, j) => Math.abs(v - b[j]) < 1e-8);
+            for (const p of expected) assert.ok(ring.some(q => close(p, q)), `missing boundary point ${p}`);
+            for (const p of ring) assert.ok(expected.some(q => close(p, q)), `unexpected boundary point ${p}`);
             if (hole) for (const corner of [[0,0,0], [4,0,0], [4,4,0], [0,4,0]]) {
               assert.ok(boundary.some(p => p.every((v, i) => v === corner[i])));
             }
           }
 
-          await t.test('keeps the physical circles when units change before Apply', { skip: 'known wrong result: #2670' }, async () => {
+          await t.test('keeps the physical circles when units change before Apply', async () => {
             for (const hole of [false, true]) checkBoundary(await mesh({ framed: false, hole, changeUnits: true }), hole);
-          });
-
-          await t.test('each applied boundary belongs to the requested circle', { skip: 'known wrong result: #2670' }, async () => {
-            for (const hole of [false, true]) checkBoundary(await mesh({ framed: false, hole }), hole);
           });
 
           for (const hole of [false, true]) {
             await t.test(hole ? 'circular hole' : 'circular outline', async () => {
               const canonical = await mesh({ framed: false, hole });
+              checkBoundary(canonical, hole);
               assert.ok(canonical.length > 0);
               if (!hole) assert.ok(canonical.flat().every(([, , z]) => z === 2));
               const transformed = await mesh({ framed: true, hole });
