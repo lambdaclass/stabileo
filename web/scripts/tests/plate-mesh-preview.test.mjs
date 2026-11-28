@@ -33,6 +33,22 @@ for (const mode of ['production', 'test']) {
           await expect.poll(() => page.evaluate(() => window.previewFixture.cells()[1])).toBeGreaterThan(0);
           assert.equal(await page.evaluate(() => window.previewFixture.cells()[0]), 0);
         });
+        await t.test('identifies the refused panel and only meshes the other panel', { skip: 'known wrong result: #2670' }, async () => {
+          await page.goto(url.href + '?refused=1');
+          const failed = page.locator('tr.refused');
+          await expect(failed).toContainText('West panel');
+          const reason = await failed.locator('td').last().innerText();
+          assert.ok(reason.trim());
+          await page.getByTestId('plate-mesh-apply').click();
+          const report = mode === 'production' ? () => page.getByTestId('plate-mesh-result').innerText()
+            : () => page.evaluate(() => window.previewFixture.refusal());
+          await expect.poll(report).toContain('1 could not be meshed');
+          await expect.poll(report).toContain('West panel');
+          await expect.poll(report).toContain(reason.trim());
+          const [west, east] = await page.evaluate(() => window.previewFixture.ownerCells());
+          assert.equal(west, 0);
+          assert.ok(east > 0);
+        });
         await t.test('mixed and wholly refused batches keep the refusal visible', async () => {
           await page.goto(url.href + '?refused=2');
           await expect(page.locator('tr.refused')).toHaveCount(2);

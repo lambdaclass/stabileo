@@ -5,7 +5,7 @@
   import { mount, tick } from 'svelte';
   import Dialog from '../../../src/components/pro/plates/PlateMeshDialog.svelte';
   import { modelStore, uiStore } from '../../../src/lib/store';
-  import { applyPlateMeshes, createPlate, plateEntry, planPlateMesh, planPlateMeshes, setPlateMeshSpec } from '../../../src/lib/store/physical-plates';
+  import { applyPlateMeshes, createPlate, plateEntry, plateShellKeys, planPlateMesh, planPlateMeshes, setPlateMeshSpec } from '../../../src/lib/store/physical-plates';
   import { setLocale } from '../../../src/lib/i18n';
   import '../../../src/lib/i18n/full-dictionaries';
   setLocale('en');
@@ -14,7 +14,7 @@
   const query = new URLSearchParams(location.search);
   const ids = [0, 3].map((z, index) => {
     const outline = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x, y, z));
-    const id = createPlate({ outline, materialId: 1, thickness: 0.15 }).id;
+    const id = createPlate({ name: ['West panel', 'East panel'][index], outline, materialId: 1, thickness: 0.15 }).id;
     if (index < Number(query.get('refused'))) modelStore.updateNode(outline[2], 2, 2, z + 1);
     return id;
   });
@@ -47,6 +47,7 @@
       testid('plate-mesh-apply').click();
       return disabled;
     },
+    ownerCells: () => ids.map(id => plateShellKeys(id).length),
     cells: () => [modelStore.quads.size, modelStore.plates.size],
   };
   mount(Dialog, { target: document.querySelector('main'), props: { ids, onclose: () => { window.previewFixture.closed = true; } } });
