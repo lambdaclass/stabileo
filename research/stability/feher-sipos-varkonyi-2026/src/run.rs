@@ -303,3 +303,13 @@ fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
     });
     assert_eq!(result.err(), Some(PathError::StartUnsolved));
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn descending_samples_and_repeated_inversion_cannot_certify_the_limit_load() {
+    let load = |h: f64| 1. - (h - 0.5).powi(2);
+    let target = 0.9;
+    assert!(load(0.) < target && load(1.1) < load(0.) && load(0.5) > target);
+    let actual = path_with(1., 0., 2.5, Distribution::Asymmetric, 60).unwrap_err();
+    assert_eq!(actual.code(), "start_unsolved");
+}

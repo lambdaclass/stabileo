@@ -14,3 +14,13 @@ test('a continuous steep upper branch starts, confirmed inversion and nonconverg
   assert.equal(start(2.5, 60).code, 'start_snaps');
   assert.equal(start(4, 80).code, 'start_snaps');
 });
+
+test.skip('known wrong result: #2505: an unbounded turning load refuses the start and retains the numerical inversion evidence', async () => {
+  const folder = resolve(process.env.SHAPE_BUNDLE ?? 'web/public/research-wasm/feher-sipos-varkonyi-2026');
+  const { default: init, simulation_run } = await import(pathToFileURL(resolve(folder, 'shape.js')).href);
+  await init({ module_or_path: await readFile(resolve(folder, 'shape_bg.wasm')) });
+  const result = JSON.parse(simulation_run(1, 0, 2.5, true, 60));
+  assert.equal(result.code, 'start_unsolved');
+  assert.equal(result.observedInversion, true);
+  assert.equal(result.frames, undefined);
+});
