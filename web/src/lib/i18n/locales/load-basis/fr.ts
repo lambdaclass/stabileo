@@ -42,6 +42,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "La classe de sol A à E manque (EN 1998-1 tableau 3.1).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s dépasse min(4 TC ; 2,0 s) = {limit} s : la méthode des forces latérales ne s’applique pas (EN 1998-1 §4.3.3.2.1(2)). Une analyse modale est nécessaire.",
   "loads.ec.blocked.q": "Le coefficient de comportement q manque (EN 1998-1 §3.2.2.5), au moins 1.",
+  "loads.ec.blocked.shellSnow": "La neige automatique ne couvre pas les panneaux de toiture en coques exposés. Définissez explicitement les charges de neige sur la toiture.",
   "loads.ec.blocked.sk": "La charge de neige caractéristique au sol sk manque (EN 1991-1-3 §4.1, d’après la carte nationale).",
   "loads.ec.blocked.terrain": "La catégorie de terrain manque (EN 1991-1-4 tableau 4.1).",
   "loads.ec.blocked.ukSnow": "La zone de neige (figure NA.1) ou l’altitude du site pour sk manque (Annexe nationale du Royaume-Uni).",

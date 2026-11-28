@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "Hiányzik az A–E talajtípus (EN 1998-1, 3.1. táblázat).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s meghaladja a min(4 TC; 2,0 s) = {limit} s értéket: az oldalerő-módszer nem alkalmazható (EN 1998-1 §4.3.3.2.1(2)). Modális analízis szükséges.",
   "loads.ec.blocked.q": "Hiányzik a q viselkedési tényező (EN 1998-1 §3.2.2.5), legalább 1.",
+  "loads.ec.blocked.shellSnow": "Az automatikus hóteher nem fedi le a fedetlen héj tetőpaneleket. Adja meg külön a tető hóterheit.",
   "loads.ec.blocked.sk": "Hiányzik a talajszinti hóteher karakterisztikus értéke, sk (EN 1991-1-3 §4.1, a nemzeti térképről).",
   "loads.ec.blocked.terrain": "Hiányzik a terepkategória (EN 1991-1-4, 4.1. táblázat).",
   "loads.ec.blocked.ukSnow": "Hiányzik a hózóna (NA.1. ábra) vagy a helyszín magassága az sk-hoz (brit nemzeti melléklet).",

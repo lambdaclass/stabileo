@@ -1,3 +1,4 @@
+import { EngineMessageError } from '../codes/message';
 import { systemPermitted, type Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
@@ -13,7 +14,7 @@ import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAut
 import { DRAW_PLANES, isDrawPlane, type DrawPlane } from '../geometry/plane-projection';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
-import { hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
+import { gravityLayout, hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
 import type { Constraint3D } from '../engine/types-3d';
 import { PLANAR_LINE_COMPONENT_CUTOFF, trussComponentBelowCutoff } from '../engine/member-loads';
 import { POINT_END_TOL } from '../engine/member-point-loads';
@@ -77,7 +78,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
-  'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
+  'ecShellRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -365,6 +366,18 @@ function plateAnalysisModel(s: FeatureSnapshot): PlateAnalysisModel {
     quads: shells(s.quads),
     constraints: s.constraints,
     groups,
+  };
+}
+
+function savedGravityModel(s: FeatureSnapshot): GravityModel {
+  const geometry = plateAnalysisModel(s);
+  return {
+    nodes: new Map([...geometry.nodes].map(([id, node]) => [id, { id, ...node }])),
+    elements: new Map(values(s.elements).map(e => [e.id, {
+      id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type === 'truss' ? 'truss' : 'frame',
+    }])),
+    quads: new Map([...geometry.quads ?? []].map(([id, q]) => [id, { id, nodes: [...q.nodes] }])),
+    supports: geometrySupports(s), constraints: roofAttachmentConstraints(s),
   };
 }
 
@@ -1019,6 +1032,15 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       f.add('unverifiedUsSeismicSystem');
     }
   }
+  if (quads.length && (loadNoteKeys.has('loads.ec.snow.basis') ||
+    (['en1991-1-3', 'en1991-1-3-uk'].includes(roles.snow?.adapterId ?? '') && roles.snow?.settings?.enabled === true))) {
+    try {
+      if (gravityLayout(savedGravityModel(s), { mode: 'width', tributaryWidth: 1 }).roofQuads.size) f.add('ecShellRoofSnow');
+    } catch (error) {
+      if (!(error instanceof EngineMessageError)) throw error;
+      f.add('ecShellRoofSnow');
+    }
+  }
   if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
   if (loadNoteKeys.has('loads.ec.seismic.period')) {
     const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels : [];
@@ -1231,15 +1253,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (gravityMode !== 'width' && (hasShellGravity || (memberGravity && (gravityMode === 'panels' || inferredPanelMode)))) f.add('generatedPanelGravity');
   const widthMode = gravityMode === 'width' || (gravityMode !== 'panels' && !inferredPanelMode);
   if (!widthMode && f.has('generatedPanelGravityShells') && quads.length && elements.length) {
-    const geometry = plateAnalysisModel(s);
-    if (hasBoundedRafterGap({
-      nodes: new Map([...geometry.nodes].map(([id, node]) => [id, { id, ...node }])),
-      elements: new Map(elements.map(element => [element.id, {
-        id: element.id, nodeI: element.nodeI, nodeJ: element.nodeJ, type: element.type === 'truss' ? 'truss' : 'frame',
-      }])),
-      quads: new Map([...geometry.quads ?? []].map(([id, shell]) => [id, { id, nodes: [...shell.nodes] }])),
-      supports: geometrySupports(s), constraints: roofAttachmentConstraints(s),
-    })) f.add('roofShellFrameLinks');
+    if (hasBoundedRafterGap(savedGravityModel(s))) f.add('roofShellFrameLinks');
   }
   if (widthMode && (memberGravity || generatedSeismic)) f.add('generatedWidthGravity');
   const floorDefs = values(s.groups).filter(g => g?.kind === 'floorLoad');

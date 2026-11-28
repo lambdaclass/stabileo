@@ -41,6 +41,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "缺少 A 至 E 的场地类别（EN 1998-1 表 3.1）。",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s 超过 min(4 TC，2.0 s) = {limit} s，不适用侧向力法（EN 1998-1 §4.3.3.2.1(2)）。需进行模态分析。",
   "loads.ec.blocked.q": "缺少行为系数 q（EN 1998-1 §3.2.2.5），其值至少为 1。",
+  "loads.ec.blocked.shellSnow": "自动雪荷载无法覆盖外露的屋面壳单元。请显式定义屋面雪荷载。",
   "loads.ec.blocked.sk": "缺少地面雪荷载特征值 sk（EN 1991-1-3 §4.1，取自国家区划图）。",
   "loads.ec.blocked.terrain": "缺少地貌类别（EN 1991-1-4 表 4.1）。",
   "loads.ec.blocked.ukSnow": "缺少雪区（图 NA.1）或计算 sk 所需的场地海拔（英国国家附件）。",

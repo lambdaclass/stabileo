@@ -3,7 +3,7 @@ import { roofMembers } from '../../engine/loads/wind-cases';
 import { roofGeometry, snowSlopes } from '../../engine/loads/snow-loads';
 import { snowCoordinate } from '../../engine/loads/snow-roof-surfaces';
 import { SNOW_PATTERNS } from '../../engine/loads/load-plan-snow';
-import { widthSpans, type GravityLayout } from '../../engine/loads/plan-gravity';
+import { gravityLayout, widthSpans, type GravityLayout } from '../../engine/loads/plan-gravity';
 import type { LoadPlanInput, PlannedDistributed, PlannedNodal, PlanSink } from '../../engine/loads/load-plan';
 import { EN1991_1_3, UK_NA_1991_1_3, type EcFamily } from './refs';
 import { SNOW_ADAPTER, SNOW_DEFAULTS, type EcSnowInput, type SnowExposure, type UkSnowInput } from './inputs';
@@ -43,8 +43,15 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
     if (ci.sk === 0) { derivation.push(msg('loads.ec.snow.skZero')); return false; }
     sk = ci.sk!;
   }
+  const chosen = input.snow.roof ? new Set(input.snow.roof) : undefined;
+  if (!chosen && input.model.quads?.size) {
+    const ownership = layout ?? gravityLayout(input.model, { mode: 'width', tributaryWidth: input.tributaryWidth });
+    if (ownership.roofQuads.size) {
+      blockedKeys.push(msg('loads.ec.blocked.shellSnow'));
+      return false;
+    }
+  }
   const geometry = roofGeometry(input.model);
-  const chosen = input.snow?.roof ? new Set(input.snow.roof) : undefined;
   const roof = roofMembers(input.model, chosen);
   if (!geometry || roof.length === 0) { unsupportedKeys.push(msg(chosen ? 'snow.note.emptyRegion' : 'snow.note.noRoof')); return false; }
   // μ1 by the slope of each surface (`snowSlopes`): a panel the slope of the roof over it, flat when none.

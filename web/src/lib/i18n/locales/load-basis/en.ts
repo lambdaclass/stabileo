@@ -41,6 +41,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "The ground type A to E is missing (EN 1998-1 Table 3.1).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s exceeds min(4 TC; 2.0 s) = {limit} s: the lateral force method does not apply (EN 1998-1 §4.3.3.2.1(2)). A modal analysis is needed.",
   "loads.ec.blocked.q": "The behavior factor q is missing (EN 1998-1 §3.2.2.5), at least 1.",
+  "loads.ec.blocked.shellSnow": "Automatic roof snow cannot cover exposed shell panels. Define the shell roof snow loads explicitly.",
   "loads.ec.blocked.sk": "The characteristic ground snow load sk is missing (EN 1991-1-3 §4.1, from the national map).",
   "loads.ec.blocked.terrain": "The terrain category is missing (EN 1991-1-4 Table 4.1).",
   "loads.ec.blocked.ukSnow": "The snow zone (Figure NA.1) or the site altitude for sk is missing (UK National Annex).",

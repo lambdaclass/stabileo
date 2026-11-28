@@ -41,6 +41,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "Falta el tipo de terreno A a E (EN 1998-1 Tabla 3.1).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s supera min(4 TC; 2,0 s) = {limit} s: el método de fuerzas laterales no se aplica (EN 1998-1 §4.3.3.2.1(2)). Hace falta un análisis modal.",
   "loads.ec.blocked.q": "Falta el coeficiente de comportamiento q (EN 1998-1 §3.2.2.5), al menos 1.",
+  "loads.ec.blocked.shellSnow": "La nieve automática no cubre los paneles de cubierta modelados con láminas expuestas. Definí explícitamente las cargas de nieve de la cubierta.",
   "loads.ec.blocked.sk": "Falta la carga de nieve característica sobre el terreno sk (EN 1991-1-3 §4.1, del mapa nacional).",
   "loads.ec.blocked.terrain": "Falta la categoría de terreno (EN 1991-1-4 Tabla 4.1).",
   "loads.ec.blocked.ukSnow": "Faltan la zona de nieve (Figura NA.1) o la altitud del sitio para sk (NA del Reino Unido).",

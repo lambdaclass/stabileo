@@ -6,7 +6,7 @@ import { mesh } from '../../../engine/loads/__tests__/snow-surface-round2-fixtur
 
 for (const family of ['eurocode', 'uk'] as const) {
   for (const mode of ['width', 'panels'] as const) {
-    it.skip.each([false, true])('known wrong result: #2670 ' + family + ' ' + mode + ' refuses an automatic shell roof, separate member present=%s', beam => {
+    it.each([false, true])('known wrong result: #2670 ' + family + ' ' + mode + ' refuses an automatic shell roof, separate member present=%s', beam => {
       const model = mesh([]);
       for (const [i, [x, y]] of [[0, 0], [4, 0], [4, 4], [0, 4], [10, 0], [14, 0]].entries()) {
         model.nodes.set(i + 1, { id: i + 1, x: x!, y: y!, z: 4 });
@@ -41,3 +41,16 @@ for (const family of ['eurocode', 'uk'] as const) {
     });
   }
 }
+
+it('recognizes an exposed shell roof with saved Eurocode snow settings', async () => {
+  const { modelFeatures } = await import('../../../provenance/model-features');
+  const base = mesh([[[0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3]]]);
+  const geometry = { nodes: [...base.nodes], elements: [...base.elements], quads: [[1, { id: 1, nodes: [1, 2, 3, 4] }]] as Array<[number, {id: number; nodes: number[]}]> };
+  for (const code of ['en1991-1-3', 'en1991-1-3-uk', 'ts498-1997-snow']) {
+    for (const enabled of [true, false]) {
+      const regulations = { roles: { snow: { adapterId: code, settings: { enabled } } } };
+      expect(modelFeatures({ ...geometry, regulations }).has('ecShellRoofSnow')).toBe(enabled && code.startsWith('en'));
+      expect(modelFeatures({ ...geometry, regulations, quads: [] }).has('ecShellRoofSnow')).toBe(false);
+    }
+  }
+});

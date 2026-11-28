@@ -42,6 +42,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "A ile E arası zemin sınıfı eksik (EN 1998-1 Tablo 3.1).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s, min(4 TC; 2,0 s) = {limit} s değerini aşıyor: yanal kuvvet yöntemi uygulanamaz (EN 1998-1 §4.3.3.2.1(2)). Modal analiz gerekir.",
   "loads.ec.blocked.q": "Davranış katsayısı q eksik (EN 1998-1 §3.2.2.5), en az 1.",
+  "loads.ec.blocked.shellSnow": "Otomatik kar yükü açıkta kalan kabuk çatı panellerini kapsamaz. Çatı kar yüklerini açıkça tanımlayın.",
   "loads.ec.blocked.sk": "Karakteristik zemin kar yükü sk eksik (EN 1991-1-3 §4.1, ulusal haritadan).",
   "loads.ec.blocked.terrain": "Arazi kategorisi eksik (EN 1991-1-4 Tablo 4.1).",
   "loads.ec.blocked.ukSnow": "Kar bölgesi (Şekil NA.1) veya sk için saha rakımı eksik (Birleşik Krallık Ulusal Eki).",

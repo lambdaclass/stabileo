@@ -43,6 +43,7 @@ const messages: Translations = {
   "loads.ec.blocked.groundType": "Die Baugrundklasse A bis E fehlt (EN 1998-1 Tabelle 3.1).",
   "loads.ec.blocked.lateralForceMethod": "T1 = {t1} s überschreitet min(4 TC; 2,0 s) = {limit} s: das vereinfachte Antwortspektrenverfahren ist nicht anwendbar (EN 1998-1 §4.3.3.2.1(2)). Eine modale Analyse ist erforderlich.",
   "loads.ec.blocked.q": "Der Verhaltensbeiwert q fehlt (EN 1998-1 §3.2.2.5), mindestens 1.",
+  "loads.ec.blocked.shellSnow": "Die automatische Schneelast erfasst freiliegende Dachschalen nicht. Die Schneelasten auf diesen Dächern müssen ausdrücklich angesetzt werden.",
   "loads.ec.blocked.sk": "Die charakteristische Schneelast auf dem Boden sk fehlt (EN 1991-1-3 §4.1, aus der nationalen Karte).",
   "loads.ec.blocked.terrain": "Die Geländekategorie fehlt (EN 1991-1-4 Tabelle 4.1).",
   "loads.ec.blocked.ukSnow": "Die Schneezone (Bild NA.1) oder die Geländehöhe für sk fehlt (britischer Nationaler Anhang).",
