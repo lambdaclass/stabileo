@@ -827,7 +827,6 @@ fn review_1927_pin_roller_shear_compliance_crosses_the_warning_boundary() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1551"]
 fn rotated_truss_roller_uses_the_actual_transverse_restraint() {
     use dedaliano_engine::solver::assembly::inclined_rotation_matrix_2d;
     let length = 4.0_f64;
@@ -850,5 +849,29 @@ fn rotated_truss_roller_uses_the_actual_transverse_restraint() {
             let expected = if delta != 0.0 { unbounded() } else if ratio == 0.08 { warned(vec![1]) } else { vec![] };
             assert_eq!(second_order(&r.structured_diagnostics), expected);
         }
+    }
+}
+
+#[test]
+fn symmetric_pin_based_portal_crosses_the_independent_sway_limit() {
+    let model = portal("pinned", 1.0, 0.0);
+    let column = &model.sections["1"];
+    let beam = &model.sections["2"];
+    let height = model.nodes["2"].z - model.nodes["1"].z;
+    let span = model.nodes["3"].x - model.nodes["2"].x;
+    let spring = 6.0 * beam.iz / span / (1.0 + 24.0 * beam.iz * height / (column.a * span.powi(3)));
+    let beta = spring * height / column.iz;
+    let (mut lo, mut hi) = (0.0, PI / 2.0);
+    for _ in 0..60 {
+        let x = (lo + hi) / 2.0;
+        if x * x.tan() < beta { lo = x; } else { hi = x; }
+    }
+    let critical = E * 1000.0 * column.iz * ((lo + hi) / (2.0 * height)).powi(2);
+    for (multiplier, expected) in [(0.98, near(vec![])), (1.02, warned(vec![]))] {
+        let load = critical * dedaliano_engine::known_issues::SECOND_ORDER_RATIO * multiplier;
+        let r = solve_2d(&portal("pinned", load, 0.0)).unwrap();
+        let mut phases = second_order(&r.structured_diagnostics);
+        phases.retain(|(phase, _)| phase != "LIN-SECOND-ORDER-UNBOUNDED");
+        assert_eq!(phases, expected);
     }
 }

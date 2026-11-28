@@ -53,7 +53,7 @@ describe('the Basic course units return with their review fixes', () => {
   });
 });
 
-it.skip('known wrong result: #1551 — modal-only projects omit the linear second-order notice', () => {
+it('known wrong result: #1551 — modal-only projects omit the linear second-order notice', () => {
   const id = 'linear-second-order-critical-factor-2d';
   const changes = (analyses: string[]) => assessProject(frame(), { resultsVersion: versionOf(id) - 1, analyses } as unknown as SolveStamp, '2d').changes.map(c => c.id);
   expect(changes(['modal'])).not.toContain(id);

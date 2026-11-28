@@ -939,11 +939,26 @@ pub(crate) struct ScreenBar {
     pub compression: f64,
 }
 
+pub(crate) enum TranslationRestraint {
+    Cartesian([bool; 3]),
+    PlanarSlide([f64; 2]),
+}
+
+impl TranslationRestraint {
+    fn holds_transverse(&self, chord: [f64; 3]) -> bool {
+        match self {
+            Self::Cartesian(held) => (0..3).all(|axis| held[axis] || (chord[axis] != 0.0 && (0..3).all(|j| j == axis || chord[j] == 0.0))),
+            Self::PlanarSlide([x, z]) => chord[1] == 0.0 && (chord[0] != 0.0 || chord[2] != 0.0)
+                && x * chord[2] == z * chord[0],
+        }
+    }
+}
+
 pub(crate) struct ScreenModel {
     pub bars: Vec<ScreenBar>,
     pub position: std::collections::HashMap<usize, [f64; 3]>,
     pub supported: std::collections::HashSet<usize>,
-    pub translations: std::collections::HashMap<usize, [bool; 3]>,
+    pub translations: std::collections::HashMap<usize, TranslationRestraint>,
     pub clamped: std::collections::HashSet<usize>,
     pub other_parts: bool,
 }
@@ -1028,9 +1043,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let [a, b] = ends.as_slice() else { return false };
         let (Some(pa), Some(pb)) = (m.position.get(a), m.position.get(b)) else { return false };
         let chord = sub(*pb, *pa);
-        ends.iter().all(|node| m.translations.get(node).is_some_and(|held| {
-            (0..3).all(|axis| held[axis] || (chord[axis] != 0.0 && (0..3).all(|j| j == axis || chord[j] == 0.0)))
-        }))
+        ends.iter().all(|node| m.translations.get(node).is_some_and(|s| s.holds_transverse(chord)))
     };
     let clamped = |chain: &[usize]| chain.iter().any(|&i| {
         let b = &m.bars[i];
@@ -1295,9 +1308,14 @@ fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64
         bars,
         position: input.nodes.values().map(|n| (n.id, [n.x, 0.0, n.z])).collect(),
         supported: input.supports.values().map(|s| s.node_id).collect(),
-        translations: input.supports.values().filter(square).filter(|s| s.support_type != "inclinedRoller").map(|s| {
-            let [x, z, _] = crate::solver::support::support_dofs_2d(s).map(|d| d.restrained);
-            (s.node_id, [x, true, z])
+        translations: input.supports.values().filter_map(|s| {
+            let restraint = if s.support_type == "inclinedRoller" {
+                TranslationRestraint::PlanarSlide(crate::solver::assembly::inclined_rotation_matrix_2d(s.angle.unwrap_or_default())[0])
+            } else if square(&s) {
+                let [x, z, _] = crate::solver::support::support_dofs_2d(s).map(|d| d.restrained);
+                TranslationRestraint::Cartesian([x, true, z])
+            } else { return None };
+            Some((s.node_id, restraint))
         }).collect(),
         clamped: input.supports.values().filter(square).filter(|s| s.support_type == "fixed").map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty(),
@@ -1337,7 +1355,7 @@ fn screen_model_3d(input: &SolverInput3D, n: &std::collections::HashMap<usize, f
         position: input.nodes.values().map(|n| (n.id, [n.x, n.y, n.z])).collect(),
         supported: input.supports.values().map(|s| s.node_id).collect(),
         translations: input.supports.values().filter(|s| s.is_inclined != Some(true)).map(|s| {
-            (s.node_id, [s.rx && s.kx.is_none(), s.ry && s.ky.is_none(), s.rz && s.kz.is_none()])
+            (s.node_id, TranslationRestraint::Cartesian([s.rx && s.kx.is_none(), s.ry && s.ky.is_none(), s.rz && s.kz.is_none()]))
         }).collect(),
         clamped: input.supports.values().filter(held).filter(|s| s.rrx && s.rry && s.rrz && [s.krx, s.kry, s.krz].iter().all(Option::is_none)).map(|s| s.node_id).collect(),
         other_parts: !input.constraints.is_empty() || !input.connectors.is_empty() || !input.plates.is_empty() || !input.quads.is_empty()

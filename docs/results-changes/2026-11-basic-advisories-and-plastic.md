@@ -5,6 +5,9 @@ withheld.
 
 ## 2D second-order warning bounded by the critical load factor
 
+A planar truss roller whose slide direction is parallel to the bar restrains transverse motion. Rotating the bar and restraint together preserves its local pin-ended buckling reference, including in a load combination. An oblique slide can still permit transverse motion and keeps the unbounded warning.
+
+
 For braced or clamped frames, the local second-order load ratio includes the member’s shear flexibility when a shear area is supplied. Load combinations carry the corrected ratio in both dimensions.
 
 

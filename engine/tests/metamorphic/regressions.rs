@@ -1031,6 +1031,7 @@ fn issue_758_certified_invariance(transform: &str, limit: Limit758) -> Vec<Strin
                 }
             };
             let Some(base) = check("base".into(), issue_758_limit(&c, limit), &mut failures) else { continue };
+            assert!(!base, "{corpus} {}: recorded baseline requires PL-2D-INVARIANCE", c.name);
             let mut released = Vec::new();
             let unsupported = if matches!(transform, "rotation" | "mirror") {
                 match (corpus, c.name.as_str()) {
