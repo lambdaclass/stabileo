@@ -9,6 +9,15 @@ fn first_peak(steps: &[EquilibriumStep]) -> Option<EquilibriumStep> {
     steps.windows(3).find(|w| w[1].load_factor > w[0].load_factor && w[1].load_factor > w[2].load_factor).map(|w| w[1].clone())
 }
 
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn lee_frame_first_step_can_be_the_first_limit() {
+    let steps: Vec<_> = [1.8, 1.6, 3., 1.].iter().enumerate().map(|(i, &load_factor)| EquilibriumStep {
+        step: i + 1, load_factor, converged: true, iterations: 1, control_displacement: 0., displacements: Vec::new(),
+    }).collect();
+    assert_eq!(first_peak(&steps).unwrap().step, 1);
+}
+
 fn refined(data: &Value, split: usize, step_scale: f64, max_steps: usize) -> ArcLengthInput {
     let mut input = data["input"].clone();
     let solver = &input["solver"];
