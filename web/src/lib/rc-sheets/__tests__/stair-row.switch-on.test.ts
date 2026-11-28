@@ -200,7 +200,7 @@ describe('a stair through the sheets\' outputs', () => {
 });
 
 for (const locale of ['en', 'es'] as const) {
-  it.skip('known wrong result: #2670 — identifies each stair distribution group in the section in ' + locale, () => {
+  it('identifies each stair distribution group in the section in ' + locale, () => {
     const previous = i18n.locale;
     try {
       i18n.locale = locale;

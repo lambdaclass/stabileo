@@ -10,5 +10,7 @@ export function makeFmt(decimal: ',' | '.'): Fmt {
 
 export const decimalFor = (locale: string): ',' | '.' => (['en', 'zh', 'ja', 'ko', 'hi'].includes(locale) ? '.' : ',');
 
-export const centimetres = (metres: number, decimal: ',' | '.' = '.'): string =>
-  String(Math.round(metres * 1000) / 10).replace('.', decimal);
+export function centimetres(metres: number, decimal: ',' | '.' | Fmt = '.'): string {
+  const cm = Math.round(metres * 1000) / 10;
+  return typeof decimal === 'function' ? decimal(cm, Number.isInteger(cm) ? 0 : 1) : String(cm).replace('.', decimal);
+}

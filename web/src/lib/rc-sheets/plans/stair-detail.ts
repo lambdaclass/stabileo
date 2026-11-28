@@ -9,6 +9,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
+import { centimetres } from '../format';
 import type { StairRow } from '../stair-row';
 import type { SheetCode } from '../types';
 import { HORM, TEXTO, arm, cm, dim, framed, label, pt, type ArmLayer, type PlanCtx } from './draw';
@@ -29,9 +30,9 @@ export function stairSectionPrimitives(row: StairRow, c?: PlanCtx): Primitive[] 
     if (b.rows) { for (const p of b.rows) ps.push({ kind: 'circle', layer: a, c: P(p), r: b.dia / 2, fill: true, dia: b.dia }); continue; }
     ps.push({ kind: 'polyline', layer: a, points: b.shape.pts.map(P), dia: b.dia });
     const m = b.shape.pts[Math.floor((b.shape.pts.length - 1) / 2)]!;
-    ps.push(label(pt(m[0] * K + 40, m[1] * K + 40), `${b.mark} · ${b.count} Ø${b.dia} c/${Math.round(b.spacing * 1000) / 10}`, 2));
+    ps.push(label(pt(m[0] * K + 40, m[1] * K + 40), `${b.mark} · ${b.count} Ø${b.dia} c/${centimetres(b.spacing, c?.fmt ?? '.')}`, 2));
   }
-  const d = row.bars.filter((b) => b.rows).map((b) => `${b.mark} · Ø${b.dia} c/${Math.round(b.spacing * 1000) / 10}`);
+  const d = row.bars.filter((b) => b.rows).map((b) => `${b.mark} · Ø${b.dia} c/${centimetres(b.spacing, c?.fmt ?? '.')}`);
   const low = Math.min(...row.section.outline.map((q) => q[1])) * K;
   if (d.length) ps.push(label(pt(0, c ? low - 20 * c.scale : -row.section.tl * K - 300), d.join('   '), 2));
   if (c) ps.push(...stairDimensions(row, c));
