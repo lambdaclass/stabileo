@@ -226,3 +226,28 @@ test('the app footprint counts diagram game strings loaded separately from the g
   assert.ok(!files.has('game-loader.js'));
   assert.ok(!files.has('game.js'));
 });
+
+test.skip('known wrong result: #2595 — Italian rollout bytes cannot be spent twice', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/app/basic';
+  const snapshot = copy => ({
+    routes: { [route]: 10000 + copy }, italian: { [route]: copy },
+    publicLocales: { 'es+it': { total: 1000 + copy, italian: copy } },
+  });
+  const check = growth => comparePartitions(snapshot(2000), snapshot(2000 + growth), 'true');
+  check(128);
+  assert.throws(() => check(129), /research isolation/);
+});
+
+test.skip('known wrong result: #2595 — regrouped Spanish bytes are compared with the Spanish footprint', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const route = '/en/';
+  const snapshot = (spanish, group) => ({
+    routes: { [route]: 90000 }, italian: { [route]: 0 },
+    publicLocales: { en: { total: 90000, italian: 0 }, [group]: { total: spanish, italian: 0 } },
+  });
+  const check = size => comparePartitions(snapshot(10000, 'es'), snapshot(size, 'es+it'), 'true', {});
+  check(10128);
+  assert.throws(() => check(10129), /research isolation/);
+  assert.throws(() => check(70000), /research isolation/);
+});

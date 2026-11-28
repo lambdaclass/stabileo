@@ -101,3 +101,7 @@ it('matches the closed form through the real production WASM boundary', async ()
     }
   }
 });
+
+it.skip('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
+  expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
+});

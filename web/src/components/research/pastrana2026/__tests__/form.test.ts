@@ -76,3 +76,14 @@ describe('four-cable model handoff', () => {
     } finally { setLocale(original); }
   });
 });
+
+it.skip.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
+  'known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, italian) => {
+    const original = publicI18n.locale;
+    try {
+      setLocale(locale);
+      expect(rs().researchLanguages).toContain(italian);
+      if (locale !== 'it') expect(rs().researchLanguages).toMatch(/English.*Spanish.*Portuguese.*Hungarian.*Italian.*Chinese/);
+    } finally { setLocale(original); }
+  },
+);

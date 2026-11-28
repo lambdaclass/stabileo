@@ -69,13 +69,15 @@ it('known wrong result: #2595 — Materials help distinguishes the template head
   expect(italian[rho.helpKey!]).toMatch(/densità di massa.*kg\/m³/);
 });
 
+const clockwise = /orario.*↻/;
+
 it.each([
   ['tooltip.supFixed.desc', /ux.*uz.*uy/i],
   ['tooltip.supPinned.desc', /ux.*uz.*uy/i],
   ['tooltip.supRollerX.desc', /uz.*uy/i],
   ['tooltip.supRollerY.desc', /ux.*uz.*uy/i],
   ['tooltip.supSpring.desc', /kx.*kz.*ky/i],
-  ['ctx.rotate90cw', /orario.*↻/],
+  ['ctx.rotate90cw', clockwise],
   ['ctx.rotate90ccw', /antiorario.*↺/],
   ...['results.measureUtilisation', 'results.resistance', 'tooltip.diagColorMap.desc', 'pro.varStressRatio', 'demo.results.stressDesc'].map(key => [key, /σvm\/fy/] as const),
   ['design.status.fail', /^Non verifica$/],
@@ -124,4 +126,8 @@ it.each(PUBLIC_LOCALES)('%s labels both signs of selection rotation', locale => 
   const dictionary = allDictFor(locale);
   expect(dictionary['ctx.rotate90cw']).toContain('↻');
   expect(dictionary['ctx.rotate90ccw']).toContain('↺');
+});
+
+it.skip('known wrong result: #2595 — the clockwise instruction rejects the opposite written direction', () => {
+  expect('antiorario ↻').not.toMatch(clockwise);
 });
