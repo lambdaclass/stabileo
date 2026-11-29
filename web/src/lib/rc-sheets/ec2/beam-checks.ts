@@ -1,7 +1,7 @@
 import { barArea, faceLayout, meshArea, proposeMesh } from '../bars';
 import type { BarGroup, MeshBars } from '../types';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
-import { GAMMA_G, maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
+import { maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
 
 const KPA = 1000;
 
@@ -31,16 +31,25 @@ export function interactionStrut(T: number, V: number, g: TorsionGeom, vMax: (co
   return lo;
 }
 
-export interface CrackRead { sigma: number; s: number; sMax: number; dia: number; diaMax: number; ok: boolean; used: boolean }
+export interface CrackRead { sigma: number; s: number; sMax: number; dia: number; diaMax: number; ok: boolean; used: boolean; noService: boolean }
 
-export function crackFace(groups: readonly BarGroup[], b: number, h: number, d: number, cover: number, sd: number, req: number, m: Mat, used: boolean): CrackRead {
+export function crackedSteelStress(ms: number, as: number, b: number, d: number, m: Mat, creep: number): number {
+  if (!(as > 0) || !(ms > 0)) return 0;
+  const ae = m.es / (m.ecm / (1 + creep)), rho = as / (b * d);
+  const x = ae * rho * d * (Math.sqrt(1 + 2 / (ae * rho)) - 1);
+  return ms / (as * (d - x / 3)) / KPA;
+}
+
+export function crackFace(groups: readonly BarGroup[], b: number, h: number, d: number, cover: number, sd: number, tension: boolean, ms: number | null, creep: number, m: Mat, used: boolean): CrackRead {
   const first = groups.find((g) => g.count > 0) ?? { count: 0, dia: 10 };
-  const provided = groups.reduce((s, g) => s + g.count * barArea(g.dia), 0);
+  const provided = groups.reduce((s, g) => s + g.count * barArea(g.dia), 0) * 1e-4;
   const lay = faceLayout([first], b, cover, sd);
   const s = (first.count > 1 ? (lay.clear[0] ?? 0) + first.dia / 1000 : b) * 1000;
-  const sigma = provided > 0 ? (m.fyd * Math.min(1, req / provided)) / GAMMA_G : 0;
+  const checked = used && tension;
+  const noService = checked && ms === null;
+  const sigma = checked && ms !== null ? crackedSteelStress(ms, provided, b, d, m, creep) : 0;
   const sMax = maxBarSpacing(sigma), diaMax = modifiedMaxDia(sigma, m, h, d);
-  return { sigma, s, sMax, dia: first.dia, diaMax, ok: !used || s <= sMax + 1e-6 || first.dia <= diaMax + 1e-6, used };
+  return { sigma, s, sMax, dia: first.dia, diaMax, ok: !checked || (!noService && (s <= sMax + 1e-6 || first.dia <= diaMax + 1e-6)), used, noService };
 }
 
 export interface Skin { mesh: MeshBars; area: number; perFace: number; sMax: number; sigma: number; ok: boolean }

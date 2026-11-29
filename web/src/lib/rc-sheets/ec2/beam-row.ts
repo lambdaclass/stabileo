@@ -8,6 +8,7 @@ import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, ty
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
+import { combinedStates, resolved, type DeflectionSettings, type Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 12;
 const GUESS_DIA = 16;
@@ -129,6 +130,16 @@ export function shearSteel(a: BeamAdopted, hogging: boolean): number {
   })) * 1e-4;
 }
 
+function serviceMoments(d: BeamDemand, c: BeamContext): { moment: Record<'top' | 'bottom', number | null>; creep: number } {
+  const own = d as BeamDemand & Serviceable, given = (c as BeamContext & { deflection?: DeflectionSettings }).deflection;
+  const settings = resolved(given, own.service);
+  if (own.serviceOff || !own.service) return { moment: { top: null, bottom: null }, creep: settings.creep };
+  const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
+  const ms = Math.max(0, ...spans.map((x) => combinedStates(x, resolved(given, x).sustained).sustained.m));
+  const cantilever = d.ends?.start.kind === 'free' || d.ends?.end.kind === 'free';
+  return { moment: cantilever ? { top: ms, bottom: null } : { top: null, bottom: ms }, creep: settings.creep };
+}
+
 function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, req: BeamReq, m: Mat): BeamEval {
   const sd = a.stirrups.dia, p = set.p;
   const flex = flexChecks(set, d, c, a, m);
@@ -136,12 +147,14 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, re
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const maxOk = SECTION_NAMES.every((s) => groupsArea(barsAt(a, s).bottom) <= req.asMax + 1e-6 && groupsArea(barsAt(a, s).top) <= req.asMax + 1e-6);
-  const reqAt = (s: SectionName, sign: 'pos' | 'neg') => Math.max(0, ...req.bySection.filter((x) => x.section === s && x.sign === sign).map((x) => x.req));
+  const sv = serviceMoments(d, c);
   const worstCrack = (face: 'top' | 'bottom', used: boolean) => {
+    const sign = face === 'bottom' ? 'pos' : 'neg';
     const all = SECTION_NAMES.map((s) => {
       const groups = barsAt(a, s)[face];
       const dd = d.h - faceLayout(groups, d.b, c.cover, sd).centroidFromFace;
-      return crackFace(groups, d.b, d.h, dd, c.cover, sd, reqAt(s, face === 'bottom' ? 'pos' : 'neg'), m, used);
+      const tension = req.items.some((x) => x.section === s && x.sign === sign && x.mu > 1e-6);
+      return crackFace(groups, d.b, d.h, dd, c.cover, sd, tension, sv.moment[face], sv.creep, m, used);
     });
     return all.find((x) => !x.ok) ?? all.reduce((w, x) => (x.sigma > w.sigma ? x : w));
   };
@@ -166,7 +179,7 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, re
   };
   const shearOk = req.vEd <= cap.vrd + 1e-6;
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
-  const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && maxOk && crackBottom.ok && crackTop.ok && shearOk && Object.values(ok).every(Boolean);
+  const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && maxOk && (crackBottom.ok || crackBottom.noService) && (crackTop.ok || crackTop.noService) && shearOk && Object.values(ok).every(Boolean);
   return { flex, xd, fitBottom, fitTop, areaBottom, areaTop, maxOk, crackBottom, crackTop, vrd: cap.vrd, vrdMax: cap.vrdMax, shearOk, perLegProvided, rhoW, ok, alProvided, alSpacing, all };
 }
 
@@ -193,9 +206,9 @@ function improve(a: BeamAdopted, e: BeamEval, req: BeamReq, d: BeamDemand, c: Be
   else if (pos.length || !e.areaBottom) next.bottom = bumpFace(next.bottom, d, c, sd);
   if (neg.some((f) => !f.ductile)) next.bottom = bumpFace(next.bottom, d, c, sd);
   else if (neg.length || !e.areaTop) next.top = bumpFace(next.top, d, c, sd);
-  if (!e.crackBottom.ok) next.bottom = finerFace(next.bottom, d, c, sd);
+  if (!e.crackBottom.ok && !e.crackBottom.noService) next.bottom = finerFace(next.bottom, d, c, sd);
   else if (!e.fitBottom) next.bottom = proposeBeamFace(groupsArea(next.bottom), d.b, d.h, c.cover, sd, LONG(c));
-  if (!e.crackTop.ok) next.top = finerFace(next.top, d, c, sd);
+  if (!e.crackTop.ok && !e.crackTop.noService) next.top = finerFace(next.top, d, c, sd);
   else if (!e.fitTop) next.top = proposeBeamFace(groupsArea(next.top), d.b, d.h, c.cover, sd, LONG(c));
   if (!e.ok.legs) next.stirrups.legs = req.legs;
   if (!e.ok.spacing) next.stirrups.spacing = roundDown(req.sMax);

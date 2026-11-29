@@ -12,7 +12,8 @@ const demand = (t: number): BeamDemand => ({
   key: 'beam:1:0', name: 'V1', length: 5, b: 0.3, h: 0.6,
   start: sec(0, 0), span: sec(2.5, 40), end: sec(5, 0),
   negAny: { value: 0 }, nNegAny: 0, vu: { value: 100 }, nAtV: 0, tu: { value: t }, combos: [combo(t)],
-});
+  service: { dead: { k: 0, m: 40 }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
+} as BeamDemand);
 const cage = (stirrups: BeamAdopted['stirrups'], torsionLong?: BeamAdopted['torsionLong']): BeamAdopted => ({ bottom: [{ count: 4, dia: 16 }], top: [{ count: 2, dia: 16 }], stirrups, ...(torsionLong ? { torsionLong } : {}) });
 const heavy = { dia: 12, legs: 2, spacing: 0.075 }, light = { dia: 8, legs: 2, spacing: 0.15 };
 const row = (t: number, a: BeamAdopted) => rulesFor('en1992-1-1').beamRow(demand(t), ctx, a, fmt);

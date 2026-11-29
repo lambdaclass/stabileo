@@ -13,7 +13,8 @@ type ReqItem = BeamReq['items'][number];
 export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, m: Mat, fmt: Fmt): CheckLine[] {
   const f2 = (v: number) => fmt(v);
   const faceMax = Math.max(...(['start', 'span', 'end'] as const).flatMap((s) => [groupsArea(barsAt(a, s).bottom), groupsArea(barsAt(a, s).top)]));
-  const cr = [e.crackBottom, ...(req.top > 0 ? [e.crackTop] : [])].reduce((w, x) => (!x.ok ? x : w));
+  const read = [e.crackBottom, e.crackTop].filter((x) => !x.noService);
+  const cr = read.length ? read.reduce((w, x) => (!x.ok ? x : w)) : null;
   return [
     ...e.flex.filter((x) => x.mu > 1e-6).map((x) => check(x.sign === 'pos' ? `rcSheets.v.flexPos.${x.section}` : `rcSheets.v.flexNeg.${x.section}`, x.ok, {
       clause: '6.1, 3.1.7(3)', demand: `${f2(x.mu)} kN·m`, capacity: `${f2(x.phiMn)} kN·m`, ratio: ratioOf(x.mu, x.phiMn),
@@ -26,9 +27,10 @@ export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: B
     check('rcSheets.ec2.v.asMax', e.maxOk, { clause: '9.2.1.1(3)', demand: `${f2(faceMax)} cm²`, capacity: `≤ ${f2(req.asMax)} cm²`, ratio: ratioOf(faceMax, req.asMax) }),
     check('rcSheets.v.fitBottom', e.fitBottom, { clause: '8.2(2)' }),
     check('rcSheets.v.fitTop', e.fitTop, { clause: '8.2(2)' }),
-    check('rcSheets.ec2.v.crack', e.crackBottom.ok && e.crackTop.ok, {
+    ...(e.crackBottom.noService || e.crackTop.noService ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
+    ...(cr ? [check('rcSheets.ec2.v.crack', read.every((x) => x.ok), {
       clause: '7.3.3(2)', demand: `σs = ${fmt(cr.sigma, 0)} MPa; s = ${fmt(cr.s, 0)} mm; Ø${cr.dia}`, capacity: `s ≤ ${fmt(cr.sMax, 0)} mm | Ø ≤ ${fmt(cr.diaMax, 1)} mm`,
-    }),
+    })] : []),
     check('rcSheets.v.shear', e.shearOk, { clause: '6.2.2(1), 6.2.3(3)', demand: `${f2(req.vEd)} kN`, capacity: `${f2(e.vrd)} kN`, ratio: ratioOf(req.vEd, e.vrd) }),
     check('rcSheets.ec2.v.linkMin', e.ok.linkMin, { clause: '9.2.2(5)', demand: `ρw,min = ${fmt(req.shear.rhoWMin * 1000, 3)} ‰`, capacity: `ρw = ${fmt(e.rhoW * 1000, 3)} ‰`, ratio: ratioOf(req.shear.rhoWMin, e.rhoW) }),
     check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: req.neglect ? '9.2.2(6)' : '9.2.2(6), 9.2.3(3)', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(req.sMax * 100, 1)} cm` }),
@@ -209,11 +211,14 @@ function torsionSteps(d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, 
 }
 
 function crackSteps(req: BeamReq, e: BeamEval, f: Fmt): StepGroup {
-  const face = (label: string, c: BeamEval['crackBottom']): Step[] => (c.used ? [
-    { label, formula: 'σs = fyd·(As,req/As,prov)/γG, γG = 1.35', value: `${f(c.sigma, 0)} MPa` },
+  const face = (label: string, c: BeamEval['crackBottom']): Step[] => (!c.used ? [] : c.noService ? [
+    { label, formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm', value: '—', ok: false },
+    { label: 'rcSheets.ec2.s.crackNoService', value: '' },
+  ] : [
+    { label, formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm', value: `${f(c.sigma, 0)} MPa` },
     { label: 'rcSheets.ec2.s.crackSpacing', formula: `s ≤ s,max (Tab. 7.3N, wk = 0.3 mm)`, value: `${f(c.s, 0)} ≤ ${f(c.sMax, 0)} mm`, ok: c.s <= c.sMax + 1e-6 },
     { label: 'rcSheets.ec2.s.crackDia', formula: 'Ø ≤ φs*·(fct,eff/2.9)·kc·hcr/(2(h − d)) (Tab. 7.2N, 7.6N)', value: `Ø${c.dia} ≤ ${f(c.diaMax, 1)} mm`, ok: c.dia <= c.diaMax + 1e-6 },
-  ] : []);
+  ]);
   return {
     title: 'rcSheets.ec2.g.crack',
     steps: [
