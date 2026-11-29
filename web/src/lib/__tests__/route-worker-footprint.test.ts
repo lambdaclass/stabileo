@@ -1,7 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const budget = await import(new URL('../../../scripts/research-route-budget.mjs', import.meta.url).href);
+const webRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 async function measure(worker: boolean, options: {
   switches?: { research: boolean; tools: boolean };
@@ -34,32 +37,36 @@ async function measure(worker: boolean, options: {
     'assets/solver-worker-fixture.js': 'import("/assets/worker-dependency.js");',
     'assets/worker-dependency.js': '"worker implementation";',
   };
-  const logs: string[] = [];
-  const source = readFileSync(new URL('../../../scripts/check-research-route-size.mjs', import.meta.url), 'utf8')
-    .replace(/^import .*;\n/gm, '');
-  const names = ['build', 'readFileSync', 'writeFileSync', 'appendFileSync', 'mkdtempSync', 'rmSync', 'statSync', 'existsSync', 'tmpdir', 'join', 'process', 'console', ...Object.keys(budget)];
-  const relative = (path: string) => path.replace('/fixture/', '');
-  const run = new Function(...names, `return (async () => {${source}})();`);
-  const process = { argv: ['node', 'check', '--ceiling', 'ceiling.json'], env: options.env ?? {}, exitCode: 0 };
-  await run(
-    async (config: { plugins: { configResolved?: (resolved: unknown) => void }[] }) => {
-      for (const plugin of config.plugins) plugin.configResolved?.({
-        env: options.env ?? {},
-        define: Object.fromEntries(Object.entries(switches).map(([key, value]) => [`__PUBLIC_FEATURES__.${key}`, JSON.stringify(value)])),
-      });
-    },
-    (path: string) => path.endsWith('manifest.json') ? JSON.stringify(manifest) : path === 'ceiling.json' ? JSON.stringify({ routes: Object.fromEntries([
+  const artifact = mkdtempSync(join(webRoot, 'node_modules', '.route-fixture-'));
+  try {
+    const dist = join(artifact, 'dist');
+    for (const [file, contents] of Object.entries(files)) {
+      const path = join(dist, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, contents);
+    }
+    mkdirSync(join(dist, '.vite'));
+    writeFileSync(join(dist, '.vite/manifest.json'), JSON.stringify(manifest));
+    const chunks = Object.keys(files).filter(file => file.endsWith('.js')).map(fileName => ({ fileName, modules: {} }));
+    const define = Object.fromEntries(Object.entries(switches).map(([key, value]) => [`__PUBLIC_FEATURES__.${key}`, JSON.stringify(value)]));
+    writeFileSync(join(artifact, 'chunks.json'), JSON.stringify({ chunks, define }));
+    const routes = Object.fromEntries([
       '/en/', '/es/', '/pt/', '/app/basic', '/app/education', '/app/pro', '/en/research/', '/en/tools/',
       '/en/tools/simply-supported-beam/', '/en/tools/continuous-beam/', '/en/tools/beam-frame/', '/en/tools/mohr-2d/',
-    ].map(route => [route, options.ceilings?.[route] ?? 10000])) }) : files[relative(path)],
-    () => {}, () => {}, () => '/fixture', () => {},
-    (path: string) => ({ size: Buffer.byteLength(files[relative(path)]), isFile: () => true }),
-    (path: string) => relative(path) in files,
-    () => '/tmp', (...parts: string[]) => parts.join('/'),
-    process,
-    { log: (text: string) => logs.push(text) }, ...Object.values(budget),
-  );
-  return { logs, files, exitCode: process.exitCode };
+    ].map(route => [route, options.ceilings?.[route] ?? 10000]));
+    const ceiling = join(artifact, 'ceiling.json');
+    const report = join(artifact, 'report.md');
+    writeFileSync(ceiling, JSON.stringify({ routes }));
+    const result = spawnSync(process.execPath, [
+      '--import', './scripts/read-route-artifact.mjs', 'scripts/check-research-route-size.mjs',
+      '--ceiling', ceiling, '--report', report,
+    ], { cwd: webRoot, env: { ...process.env, ...options.env, ROUTE_ARTIFACT: artifact }, encoding: 'utf8' });
+    if (result.error) throw result.error;
+    if (!existsSync(report)) throw new Error(result.stderr || `Route measurement exited with ${result.status}`);
+    return { logs: result.stdout.trimEnd().split('\n'), files, exitCode: result.status };
+  } finally {
+    rmSync(artifact, { recursive: true, force: true });
+  }
 }
 
 describe('route worker footprint', () => {
