@@ -17,10 +17,13 @@ export interface Cutoff {
 
 /** The larger |V| of the two stations either side of x: between samples the shear is not known to be lower. None read, none allowed. */
 export function cutoffStations<T extends { x: number }>(stations: readonly T[], x: number): T[] {
-  if (stations.length === 0) return [];
-  const sorted = [...stations].sort((a, b) => a.x - b.x);
-  const after = sorted.findIndex((s) => s.x >= x - 1e-9);
-  return after < 0 ? [sorted[sorted.length - 1]!] : after === 0 ? [sorted[0]!] : [sorted[after - 1]!, sorted[after]!];
+  let before = -Infinity, after = Infinity;
+  for (const station of stations) {
+    if (station.x <= x) before = Math.max(before, station.x);
+    if (station.x >= x) after = Math.min(after, station.x);
+  }
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return [];
+  return stations.filter(station => station.x === before || station.x === after);
 }
 
 export function cutoffPosition(theoretical: number, d: number, diameterMm: number, towardEnd: boolean): number {
@@ -57,6 +60,10 @@ export function evaluateCutoff(opts: {
   const c = (id: string, label?: string) => clause('cirsoc-201', opts.edition, id, label);
   const baseRefs = [c('9.7.3.3', 'prolongación más allá del punto de corte')];
 
+  const required = cutoffPosition(opts.theoretical, opts.d, opts.diameterMm, opts.towardEnd);
+  if (!(Number.isFinite(actual) && Number.isFinite(required) && (opts.towardEnd ? actual >= required : actual <= required))) {
+    return { theoretical: opts.theoretical, actual, legality: 'illegal', refs: baseRefs, note: `§9.7.3.3: Δx < max(d, 12db) = ${ext * 1000} mm` };
+  }
   if (!opts.inTensionZone) {
     return {
       theoretical: opts.theoretical, actual, legality: 'notInTension', refs: baseRefs,

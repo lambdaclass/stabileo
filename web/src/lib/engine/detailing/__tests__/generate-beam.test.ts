@@ -369,11 +369,12 @@ describe('beam bar generation', () => {
   });
 });
 
-function cutoffBeam(v: number, options: { moment?: number; spike?: number; reverse?: boolean; unloaded?: boolean } = {}) {
+function cutoffBeam(v: number, options: { moment?: number; spike?: number; reverse?: boolean; unloaded?: boolean; shortExtension?: boolean } = {}) {
   const xCut = options.reverse ? 4.5 : 1.5, stations: MomentStation[] = [];
   for (let i = 0; i <= 120; i++) {
     const x = i / 20;
-    const m = options.unloaded && Math.abs(x - xCut) < 0.45 ? 0 : (options.moment ?? 20) * (1 - ((x - 3) / 3) ** 2);
+    const fraction = options.shortExtension ? 1 - ((x - 3) / 3) ** 2 : 0.3 + 0.7 * Math.max(0, 1 - Math.abs(x - 3) / 1.5);
+    const m = options.unloaded && Math.abs(x - xCut) < 0.45 ? 0 : (options.moment ?? 20) * fraction;
     stations.push({ x, v: (x === 3 && options.spike !== undefined) || x === options.spike ? 900 : v, axialCompression: 0, mPos: m, mNeg: 0 });
   }
   const ties = { diameter: 8, spacing: 0.15, legs: 2 };
@@ -383,6 +384,9 @@ function cutoffBeam(v: number, options: { moment?: number; spike?: number; rever
 }
 
 describe('local cutoff alternatives', () => {
+  it.each([false,true])('withholds shear credit when an edited end lacks its extension, reversed %s', reverse => {
+    expect(cutoffBeam(100, { shortExtension: true, reverse }).legality).toBe('illegal');
+  });
   it('known wrong result: #2670 distinguishes a compression face, ordinary shear and continuing double area', () => {
     expect(cutoffBeam(155, { unloaded: true }).legality).toBe('notInTension');
     expect(cutoffBeam(100).legality).toBe('lowShear');

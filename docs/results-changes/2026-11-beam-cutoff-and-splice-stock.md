@@ -25,3 +25,5 @@ When the cutoff relies on additional stirrups, the assembly checks each installe
 ## Offcut before splicing
 
 A 14 m unspliced mark uses at least two 12 m stock lengths. Their 10 m difference precedes the lap allowance. Until the fabricated lengths are known, the schedule identifies this remainder as a pre-splice estimate on the mark and on any total that includes it. Marks cut entirely from single stock lengths keep their numerical offcuts. Regenerate saved schedules containing overlength marks.
+
+An edited termination needs the full signed extension at the placed location. At a concentrated load, compare shear on both sides of the jump before crediting the termination. A tension cutoff outside the interval where shear is available cannot be certified. Recheck earlier cutoff schedules against the placed bar ends and the full shear envelope.
