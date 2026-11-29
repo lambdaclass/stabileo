@@ -90,6 +90,23 @@ describe('the project design data', () => {
     expect(migrateDesignData({ wallBarDiaMm: 20, wallDiametersMm: [8, 25, 10] })).toMatchObject({ wallDiametersMm: [8, 10], wallBarDiaMm: 10 });
   });
 
+  it.skip.each([10, 12])('known wrong result: #2670 — reopens an explicit Ø%s stirrup and Ø16 wall bar', stirrupDiaMm => {
+    const snap = modelStore.snapshot();
+    for (const lists of [{}, { stirrupDiametersMm: [8, 10, 12], wallDiametersMm: [8, 12, 16] }]) {
+      modelStore.restore({ ...snap, designData: { version: 1, ...lists, stirrupDiaMm, wallBarDiaMm: 16 } });
+      for (const reopen of [
+        () => modelStore.restore(JSON.parse(JSON.stringify(modelStore.snapshot()))),
+        () => { const template = templateFromProject('Legacy'); modelStore.clear(); applyTemplate(template); },
+      ]) {
+        reopen();
+        expect(verifyOptions().stirrupDia).toBe(stirrupDiaMm);
+        expect(designContextOptions().stirrupDia).toBe(stirrupDiaMm);
+        expect(wallBarDiameterMm()).toBe(16);
+        expect(storedDesignData()).toMatchObject(lists);
+      }
+    }
+  });
+
   it('a new footing takes the footing cover', () => {
     patchDesignData({ covers: { ...defaultDesignData().covers, footing: 0.075 } });
     const n = modelStore.addNode(0, 0, 0);
