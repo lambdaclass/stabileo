@@ -136,3 +136,5 @@ The incremental history records simultaneous hinges only where section demand re
 For a braced pin-ended member, the local ratio includes both the Euler contribution and the supplied shear flexibility, including for a truss. Once a clamp restrains rotation and transverse translation, reversing the member leaves its physical bound unchanged. An identity load combination carries the source case's member diagnostics. A planar roller whose declared slide angle matches the chord counts as transverse restraint.
 
 In the rotary-inertia screen, connector and multipoint-constraint endpoints interrupt a continuous span in the same way as an intermediate support. Check each resulting span against the depth criterion.
+
+The 2D limit certificate now bounds the signed axial field on diagonals with partial loads. A purely axially loaded fixed-free frame uses the force integrated from its free end. For a bar restrained at both ends the certificate uses the force range after redistribution, including tapered loads ending at an irrational member length. Zero intensity spans preserve the nodal truss certificate.

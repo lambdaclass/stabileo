@@ -93,6 +93,13 @@ for (const [name, factor] of [['parallel', 10], ['series', 8], ['partial', 1], [
   });
 }
 
+test('an unloaded span preserves the parallel truss limit', () => {
+  const wire = structuredClone(axialCases.parallel);
+  wire.solver.loads.push({ type: 'axialDistributed', data: { elementId: 1, qI: 0, qJ: 0 } });
+  const result = plain(wasm.plastic_limit_2d(JSON.stringify(wire)));
+  assert.deepEqual([result.confirmation.kind, result.lambda, result.lambdaUpper], ['exact', 10, 10]);
+});
+
 for (const row of cases) {
   test('known wrong result: #758 ' + row.name + ' rejects consistent metadata outside its enclosure', () => {
     const copy = structuredClone(row);

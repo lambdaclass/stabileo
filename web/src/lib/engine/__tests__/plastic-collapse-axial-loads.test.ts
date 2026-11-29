@@ -73,7 +73,7 @@ describe('plastic collapse under loads along members', () => {
     }
   });
 
-  it.skip('known wrong result: #1927 — a diagonal partial span alone governs first axial yield at capacity divided by its resultant', () => {
+  it('known wrong result: #1927 — a diagonal partial span alone governs first axial yield at capacity divided by its resultant', () => {
     for (const sign of [-1, 1]) {
       const input = model(1, [1], 'frame', [[1, 'fixed']], [
         { type: 'axialDistributed', data: { elementId: 1, a: 0.125, b: 0.875, qI: sign, qJ: sign } },
@@ -148,7 +148,6 @@ describe('plastic collapse under loads along members', () => {
 
   it('a truss yields where |N| peaks inside it, not at its ends', () => {
     // Fixed at both ends, 4 m, q_x = 10 → −10 kN/m over [1.8, 2.2]: the load's resultant is 0,
-    // the ends carry N = 1/15 and midspan N = −14/15. With Np = 1, λc = 15/14 (it was 15).
     const m = model(4, [1], 'truss', [[1, 'fixed'], [2, 'fixed']], [
       { type: 'axialDistributed', data: { elementId: 1, qI: 10, qJ: -10, a: 1.8, b: 2.2 } },
     ]);

@@ -1049,7 +1049,6 @@ fn review_bending_confirmation_requires_published_endpoint() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_axial_signed_tail_under_perpendicular_tip_force() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
     for (i, j) in [(2, 1), (1, 2)] {
@@ -1068,7 +1067,6 @@ fn review_axial_signed_tail_under_perpendicular_tip_force() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_axial_taper_to_irrational_restrained_end() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
     use dedaliano_engine::certify::exact::{q, qi};
@@ -1088,14 +1086,17 @@ fn review_axial_taper_to_irrational_restrained_end() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_axial_parallel_truss_ignores_zero_effect_span() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
     let fixtures: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
     let mut input: LimitInput = serde_json::from_value(fixtures["parallel"].clone()).unwrap();
-    for (qa, qb, a, b) in [(0.0, 0.0, None, None), (1.0, -1.0, Some(0.5), Some(0.5))] {
-        input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: qa, q_j: qb, a, b }));
+    for (a, b) in [(None, None), (Some(0.25), Some(0.75))] {
+        input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
         let r = certified_limit_2d(&input).unwrap();
         assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
     }
+    input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 1.0, q_j: -1.0, a: Some(0.5), b: Some(0.5) }));
+    let error = dedaliano_engine::solver::plastic_limit::limit_analysis_2d_input(&input).unwrap_err();
+    assert!(error.contains("below the relative geometry limit"), "{error}");
+    assert!(certified_limit_2d(&input).is_err());
 }
