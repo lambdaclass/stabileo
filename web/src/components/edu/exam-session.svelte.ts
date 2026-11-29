@@ -308,17 +308,17 @@ function createAttemptSession(deps: ExamSessionDeps) {
     if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
     busy = true;
     dirty = false;
-    if (!frozen) {
-      const body = JSON.parse(JSON.stringify(payload())) as Record<string, unknown>;
-      let clientScore: number | null = null;
-      try { if (attempt.exercise.questionsOnly !== true) clientScore = score(spec, attempt.seed, body); } catch { clientScore = null; }
-      frozen = clientScore === null ? { answers: body } : { answers: body, client_score: clientScore };
-    }
-    const final = frozen;
-    const sentRevision = revision;
-    const competing = pendingSave;
     const id = attempt.id;
     try {
+      if (!frozen) {
+        const body = JSON.parse(JSON.stringify(payload())) as Record<string, unknown>;
+        let clientScore: number | null = null;
+        try { if (attempt.exercise.questionsOnly !== true) clientScore = score(spec, attempt.seed, body); } catch { clientScore = null; }
+        frozen = clientScore === null ? { answers: body } : { answers: body, client_score: clientScore };
+      }
+      const final = frozen;
+      const sentRevision = revision;
+      const competing = pendingSave;
       let a: Attempt;
       try {
         a = await api.submit(id, { ...final, revision: sentRevision });
