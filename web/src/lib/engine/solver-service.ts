@@ -615,7 +615,7 @@ function preflightModel2D(model: ModelData): { error: string | null; connectedNo
       if (L2d < 1e-6) {
         const dz = Math.abs((nj.z ?? 0) - (ni.z ?? 0));
         if (dz > 1e-6) {
-          return { error: relabelAxes(t('svc.zeroLength2dButZ')).replace('{n}', String(elem.id)).replace('{dz}', dz.toFixed(3)), connectedNodes };
+          return { error: relabelAxes(t('svc.zeroLength2dButZ')).replace('{n}', String(elem.id)).replace('{dz}', dz.toPrecision(4)), connectedNodes };
         }
         return { error: t('svc.zeroLengthElement').replace('{n}', String(elem.id)).replace('{ni}', String(elem.nodeI)).replace('{nj}', String(elem.nodeJ)), connectedNodes };
       }

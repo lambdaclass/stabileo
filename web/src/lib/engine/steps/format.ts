@@ -6,13 +6,13 @@
  */
 
 /** A number in KaTeX, with `sig` significant figures (trailing zeros dropped). */
-export function num(v: number, sig = 4): string {
+export function num(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
-  if (Math.abs(v) < 1e-12) return '0';
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
   const a = Math.abs(v);
   const e = Math.floor(Math.log10(a));
   if (e >= 6 || e <= -4) {
-    const ms = trim((v / 10 ** e).toPrecision(sig));
+    const ms = trim(Number(v.toExponential().split('e')[0]).toPrecision(sig));
     if (ms === '1') return `10^{${e}}`;
     if (ms === '-1') return `-10^{${e}}`;
     return `${ms} \\cdot 10^{${e}}`;
@@ -21,13 +21,13 @@ export function num(v: number, sig = 4): string {
 }
 
 /** The same number as plain text (tables, captions). */
-export function numText(v: number, sig = 4): string {
+export function numText(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return '—';
-  if (Math.abs(v) < 1e-12) return '0';
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
   const a = Math.abs(v);
   const e = Math.floor(Math.log10(a));
   if (e >= 6 || e <= -4) {
-    const m = trim((v / 10 ** e).toPrecision(sig)).replace('-', '−');
+    const m = trim(Number(v.toExponential().split('e')[0]).toPrecision(sig)).replace('-', '−');
     return `${m}·10${superscript(e)}`;
   }
   return trim(roundSig(v, sig)).replace('-', '−');

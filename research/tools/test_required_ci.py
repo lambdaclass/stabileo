@@ -170,7 +170,7 @@ assert measured and all('if' not in step for step in measured)
 assert measured[0]['env']['RESEARCH_ISOLATION'] == '${{ steps.scope.outputs.research }}'
 assert not any(line.strip().startswith('cp ') for line in measured[0]['run'].splitlines())
 assert '.github/scripts/route-size-from-base.sh route-main .' in measured[0]['run']
-assert 'node .route-base/check-research-route-size.mjs' in measured[0]['run']
+assert 'node .route-base/check-research-route-size.mjs' in measured[1]['run']
 assert 'product-route-growth-budgets.json' not in measured[0]['run']
 assert 'force_routes' not in jobs['research'].get('with', {})
 assert 'FORCE_ROUTES' not in scope['env']
@@ -284,7 +284,6 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
-    @unittest.skip("known wrong result: #2595")
     def test_base_decision_precedes_candidate_tests(self):
         base = next(i for i, s in enumerate(route) if 'route-main.json' in s.get('run', '') and '--update' in s['run'])
         candidate = next(i for i, s in enumerate(route) if 'node --test scripts/research-route-budget.test.mjs' in s.get('run', ''))
@@ -297,7 +296,7 @@ class TransitionMeterTest(unittest.TestCase):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         original = step['run']
         try:
-            step['run'] = original.replace('if ! jq', 'if jq')
+            step['run'] = original.replace('"$BASE_PARTITIONED" != true', '"$BASE_PARTITIONED" = true')
             with self.assertRaises(AssertionError):
                 self.test_candidate_cannot_update_the_baseline()
         finally:
@@ -329,17 +328,29 @@ nix() { shift 3; "$@"; }
             retry.parent.mkdir(parents=True)
             retry.write_text('#!/bin/sh\nexit 0\n')
             retry.chmod(0o755)
-            (work / 'route-main.json').write_text('{}')
+            base = next(s for s in route if s.get('id') == 'route_base')
+            self.assertEqual(step['env']['BASE_PARTITIONED'], '${{ steps.route_base.outputs.partitioned }}')
+            predicate = base['run'].split('--update"\n')[1]
+            def decision(baseline):
+                (work / 'route-main.json').write_text(baseline)
+                output = work / 'step-output'
+                output.write_text('')
+                subprocess.run(['bash', '-e', '-c', predicate], cwd=work, check=True,
+                               env={**os.environ, 'RUNNER_TEMP': scratch, 'GITHUB_OUTPUT': str(output)})
+                return output.read_text().strip().removeprefix('partitioned=')
+            partitioned = decision('{}')
+            (work / 'route-main.json').write_text('{"publicLocales": {}}')
             for size, status in [('1000', 1), ('100', 0)]:
                 (work / 'web/size').write_text(size)
                 result = subprocess.run(['bash', '-e', '-c', script], cwd=work,
-                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'METER_REV': step['env']['METER_REV']})
+                                        env={**os.environ, 'RUNNER_TEMP': scratch, 'BASE_PARTITIONED': partitioned, 'METER_REV': step['env']['METER_REV']})
                 self.assertEqual(result.returncode, status)
                 self.assertEqual((work / 'route-partition.json').read_text(), '100')
             (work / 'route-partition.json').unlink()
-            (work / 'route-main.json').write_text('{"publicLocales": {}}')
+            partitioned = decision('{"publicLocales": {}}')
+            (work / 'route-main.json').write_text('{}')
             subprocess.run(['bash', '-e', '-c', script], cwd=work, check=True,
-                           env={**os.environ, 'RUNNER_TEMP': scratch, 'METER_REV': step['env']['METER_REV']})
+                           env={**os.environ, 'RUNNER_TEMP': scratch, 'BASE_PARTITIONED': partitioned, 'METER_REV': step['env']['METER_REV']})
             self.assertFalse((work / 'route-partition.json').exists())
 
 

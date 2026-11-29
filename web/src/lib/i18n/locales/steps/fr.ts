@@ -596,6 +596,7 @@ const stepsFr: Translations = {
   'steps.trusses.req.noCutFor': 'La barre {m} ne peut pas être coupée avec seulement deux autres de sorte que la coupe divise le treillis et que les trois ne concourent pas en un point. Sélectionnez une autre barre ou essayez la méthode des nœuds.',
   'steps.trusses.req.supportTypeCompat': 'L\'appui au nœud {n} n\'est ni encastré, ni articulé, ni à rouleau.',
   'steps.trusses.req.trussSpanLoad': 'La barre de treillis {m} porte des charges sur sa longueur ; dans un treillis, les charges s\'appliquent aux nœuds.',
+  "steps.trusses.req.axialDistributedCompat": "Une barre porte une charge axiale répartie. La feuille de compatibilité restitue l’effort normal uniquement pour les charges nodales et ponctuelles sur la barre. Consultez le diagramme des efforts de l’analyse linéaire.",
   'steps.trusses.req.momentAtPin': 'Le nœud {n} reçoit un moment appliqué mais aucune barre liée rigidement pour le reprendre.',
   'steps.trusses.req.tooManyDofs': 'La structure a {n} déplacements inconnus et la méthode est présentée jusqu\'à {max}.',
 

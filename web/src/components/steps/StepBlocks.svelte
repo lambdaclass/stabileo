@@ -35,10 +35,11 @@
    */
   function unitScales(rows: { unit: string; method: number; matrix: number }[]): Map<string, number> {
     const out = new Map<string, number>();
-    for (const r of rows) out.set(r.unit, Math.max(out.get(r.unit) ?? 0, Math.abs(r.method), Math.abs(r.matrix)));
+    for (const r of rows) out.set(r.unit, Math.max(out.get(r.unit) ?? 0, Math.abs(r.method), Number.isFinite(r.matrix) ? Math.abs(r.matrix) : 0));
     return out;
   }
   const diffOf = (a: number, b: number, scale: number, short: boolean) => {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return '—';
     const d = a - b;
     if (scale < 1e-9) return '0';
     const rel = Math.abs(d) / scale;
@@ -117,9 +118,9 @@
             {@const sc = scales.get(r.unit) ?? 0}
             {#if narrow}
               <!-- On a narrow panel the unit goes with the name, once, and the difference is its share. -->
-              <tr><th><MathEquation equation={r.label} /> <span class="sb-unit">{r.unit}</span></th><td>{numText(r.method)}</td><td>{numText(r.matrix)}</td><td>{diffOf(r.method, r.matrix, sc, true)}</td></tr>
+              <tr><th><MathEquation equation={r.label} /> <span class="sb-unit">{r.unit}</span></th><td>{numText(r.method, 4, 0)}</td><td>{numText(r.matrix, 4, 0)}</td><td>{diffOf(r.method, r.matrix, sc, true)}</td></tr>
             {:else}
-              <tr><th><MathEquation equation={r.label} /></th><td>{numText(r.method)} {r.unit}</td><td>{numText(r.matrix)} {r.unit}</td><td>{diffOf(r.method, r.matrix, sc, false)}</td></tr>
+              <tr><th><MathEquation equation={r.label} /></th><td>{numText(r.method, 4, 0)} {r.unit}</td><td>{numText(r.matrix, 4, 0)} {r.unit}</td><td>{diffOf(r.method, r.matrix, sc, false)}</td></tr>
             {/if}
           {/each}
         </tbody>

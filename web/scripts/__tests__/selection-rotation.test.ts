@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createResponsiveFixtureRenderer } from '../responsive-fixture';
 
-it.skip('known wrong result: #2595 — both ends complete each quarter turn in either handedness', async () => {
+it('known wrong result: #2595 — both ends complete each quarter turn in either handedness', async () => {
   const renderer = await createResponsiveFixtureRenderer();
   try {
     const html = await renderer.render('selection-rotation', 900);

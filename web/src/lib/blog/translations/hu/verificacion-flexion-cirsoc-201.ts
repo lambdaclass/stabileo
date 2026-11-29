@@ -42,7 +42,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": `A váltópont Mu = 31,1 kN·m-nél van. Ez a példa a §9.6.1.2 szerinti minimumot használja. Ha a §9.6.1.3 kivétele alkalmazható, minden keresztmetszetben elegendő a számítás szerint szükséges vasalás legalább 4/3-át biztosítani. Érdemes tudni, hogy egy gerenda a váltópont melyik oldalán áll, mielőtt a vasalásáról vitatkozunk. A fenti előzetes méretezési táblázat d = ${(minimumSteelExampleDepthMm / 10).toLocaleString('hu-HU')} cm értéket feltételez; a kiválasztott vasalás tényleges d értékével az ellenőrzést meg kell ismételni.`
+      "t": `A váltópont Mu = 31,1 kN·m-nél van. Ez a példa a §9.6.1.2 szerinti minimumot használja. A §9.6.1.3 kivétele csak akkor alkalmazható, ha minden keresztmetszetben rendelkezésre áll az ott számítás szerint szükséges vasalás legalább 4/3-a. Érdemes tudni, hogy egy gerenda a váltópont melyik oldalán áll, mielőtt a vasalásáról vitatkozunk. A fenti előzetes méretezési táblázat d = ${(minimumSteelExampleDepthMm / 10).toLocaleString('hu-HU')} cm értéket feltételez; a kiválasztott vasalás tényleges d értékével az ellenőrzést meg kell ismételni.`
     },
     {
       "k": "h",

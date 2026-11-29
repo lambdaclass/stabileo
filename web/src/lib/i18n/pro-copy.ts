@@ -10,7 +10,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   fr: /développement|\bb[eê]ta\b/i,
   tr: /geliştirme aşamas|geliştiriliyor|\bbeta\b/i,
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
-  it: /\b(?:in (?:fase di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
+  it: /\b(?:in (?:(?:corso|fase) di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
 };
 
@@ -22,16 +22,18 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   fr: /dimensionnement|ferraillage|armature|\bIA\b/i,
   tr: /tasarım|donatı|yapay zek|\bYZ\b/i,
   hu: /[Mm]éretez|[Vv]asal|[Rr]észletez|[Mm]esterséges intelligenci|\b(MI|AI)\b/,
-  it: /dimensionament|progettazione|progetto (?:secondo norma|normativo)|armatur|intelligenza artificiale|\bIA\b/i,
+  it: /dimensionament|progettazione|progetto (?:secondo norma|normativo)|armatur/i,
   zh: /设计|配筋|详图|人工智能|\bAI\b/,
 };
 
-const ITALIAN_AI_HEADING = /\b(?:MODULO|ASSISTENTE|FUNZION[EI]|STRUMENT[OI]) AI(?:$|[.,;:!?]|\s+(?:È|SONO|IN|PER)(?=\s|[.,;:!?]|$))/;
+const italianAISubject = String.raw`(?:\b(?:modulo|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
+const aiBeforeClaim = new RegExp(italianAISubject + String.raw`(?:\s+di PRO)?(?:\s+(?:è|sono|ancora|attualmente|in))*\s*$`, 'i');
+const aiAfterClaim = new RegExp(String.raw`^\s+(?:(?:il|la|lo)\s+|l[’'])?` + italianAISubject, 'i');
 
-function mentionsItalianAI(sentence: string): boolean {
-  if (!/\bAI\b/.test(sentence)) return false;
-  if (/\bL[’']AI\b/i.test(sentence)) return true;
-  return sentence !== sentence.toLocaleUpperCase('it') || ITALIAN_AI_HEADING.test(sentence);
+function unfinishedItalianAI(sentence: string): boolean {
+  const claim = UNFINISHED.it.exec(sentence);
+  return !!claim && (aiBeforeClaim.test(sentence.slice(0, claim.index))
+    || aiAfterClaim.test(sentence.slice(claim.index + claim[0].length)));
 }
 
 function sentences(text: string): string[] {
@@ -51,6 +53,6 @@ function sentences(text: string): string[] {
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
   return sentences(text).filter(
     (s) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
-      !(locale === 'it' && mentionsItalianAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
+      !(locale === 'it' && unfinishedItalianAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
   );
 }

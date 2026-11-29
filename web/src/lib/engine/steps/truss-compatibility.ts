@@ -11,6 +11,7 @@ import { tx } from './doc';
 import { num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
+import { memberDiagram } from '../member-diagram';
 import { sketchOf } from './sketch';
 import { momentAbout, type Act } from './cuts-statics';
 import { fixedEnd, fixedEndBlocks } from './fem';
@@ -39,6 +40,9 @@ export function compatApplies(ctx: MethodContext): Applicability {
   if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return refuse(`${P}req.constraints`);
   if (hasSpecialSupports(pm)) return refuse('steps.req.special');
   if (hasThermal(pm)) return refuse('steps.req.thermal');
+  if (input.loads.some(l => l.type === 'axialDistributed' && (l.data.qI !== 0 || l.data.qJ !== 0))) {
+    return refuse('steps.trusses.req.axialDistributedCompat');
+  }
   for (const s of pm.supports.values()) {
     if (!['fixed', 'pinned', 'rollerX', 'rollerZ'].includes(s.type)) return refuse(`${P}req.supportTypeCompat`, { n: nodeName(pm, s.node) });
   }
@@ -409,7 +413,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   const known: Known = new Map();
   const moments = new Map<number, number>();
   for (const c of comps) { const r = cm.reactions.get(c.node)!; known.set(c.id, c.dir === 'x' ? r.rx : r.rz); }
-  for (const s of pm.supports.values()) if (s.ry) moments.set(s.node, snapMoment(cm.reactions.get(s.node)!.my));
+  for (const s of pm.supports.values()) if (s.ry) moments.set(s.node, cm.reactions.get(s.node)!.my);
   for (const s of [...pm.supports.values()].sort((a, b) => pm.nodeOrder.indexOf(a.node) - pm.nodeOrder.indexOf(b.node))) {
     const at = membersAt(pm, s.node);
     const nm = nodeName(pm, s.node);
@@ -425,7 +429,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     const sub: Block[] = [];
     if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${contrib('x')} - ${par(snapForce(l.fx))}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(snapForce(r.rx))}\\ ${KN}}` });
     if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${contrib('z')} - ${par(snapForce(l.fz))}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(snapForce(r.rz))}\\ ${KN}}` });
-    if (s.ry) sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${at.map((m) => par(snapMoment(m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj))).join(' + ')} - ${par(snapMoment(l.my))}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(snapMoment(r.my))}\\ ${KNM}}` });
+    if (s.ry) sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${at.map((m) => par(snapMoment(m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj))).join(' + ')} - ${par(snapMoment(l.my))}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }
   eb.push(reactionTable(pm, comps, known, snapForce, moments.size ? moments : undefined));
@@ -433,7 +437,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   for (const [node, moment] of moments) {
     if (moment === 0) continue;
     const { x, z, name } = pm.nodes.get(node)!;
-    (rsk.couples ??= []).push({ x, z, m: moment, label: `M_${name} = ${numText(Math.abs(moment))} kN·m`, color: 'reaction' });
+    (rsk.couples ??= []).push({ x, z, m: moment, label: `M_${name} = ${numText(Math.abs(moment), 4, 0)} kN·m`, color: 'reaction' });
   }
   eb.push({ kind: 'fig', sketch: rsk, caption: tx(`${P}reactionsFig`) });
   // Global equilibrium of the whole structure: reactions against every load, span loads included.
@@ -459,8 +463,19 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   steps.push({ title: tx(`${P}compat.endsTitle`), blocks: eb });
 
   // 10. Diagrams.
+  const sectionForces = members.map(m => {
+    const points = loadsOn(pm, m.id).flatMap(load => load.kind === 'point' && load.px ? [{ a: load.a, jump: -load.px }] : []);
+    const curve = memberDiagram(m.L, cm.ends.get(m.id)!.Ni, 0, [], points);
+    const values = curve.cuts.flatMap((t): [number, number][] => {
+      const left = curve.value({ t }), right = curve.value({ t, right: true });
+      return left === right ? [[t, left]] : [[t, left], [t, right]];
+    });
+    return { member: m.id, values };
+  });
   const Nmap = new Map(members.map((m) => [m.id, cm.ends.get(m.id)!.Ni]));
-  const diag: Block[] = [memberForceTable(pm, pm.memberOrder, Nmap, snapForce), { kind: 'fig', sketch: axialSketch(pm, Nmap, snapForce), caption: tx(`${P}axialCaption`) }];
+  const diag: Block[] = sectionForces.some(row => row.values.length > 2)
+    ? [{ kind: 'fig', sketch: { ...sketchOf(pm), diagram: { color: 'diagram', marks: true, unit: 'kN', members: sectionForces } }, caption: tx('steps.frames.axial.caption') }]
+    : [memberForceTable(pm, pm.memberOrder, Nmap, snapForce), { kind: 'fig', sketch: axialSketch(pm, Nmap, snapForce), caption: tx(`${P}axialCaption`) }];
   if (hasFrame) {
     const msk = sketchOf(pm);
     msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map((m) => ({ member: m.id, values: Array.from({ length: 21 }, (_, k) => [k / 20, snapMoment(momentAlong(pm, m, cm.ends.get(m.id)!, k / 20))] as [number, number]) })) };
@@ -473,23 +488,22 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   if (ref) {
     for (const [k, d] of cm.all.entries()) {
       const u = ref.displacements.get(d.node);
-      if (!u) continue;
-      if (d.kind === 'ry') rows.push({ label: depTex(k), method: cm.u[k], matrix: u.ry, unit: 'rad' });
-      else rows.push({ label: depTex(k), method: cm.u[k] * 1000, matrix: (d.kind === 'ux' ? u.ux : u.uz) * 1000, unit: 'mm' });
+      if (d.kind === 'ry') rows.push({ label: depTex(k), method: cm.u[k], matrix: u?.ry ?? NaN, unit: 'rad' });
+      else rows.push({ label: depTex(k), method: cm.u[k] * 1000, matrix: ((d.kind === 'ux' ? u?.ux : u?.uz) ?? NaN) * 1000, unit: 'mm' });
     }
     for (const m of members) {
-      rows.push({ label: nTex(pm, m), method: snapForce(cm.ends.get(m.id)!.Ni), matrix: snapForce(ref.axial.get(m.id) ?? NaN), unit: 'kN' });
+      rows.push({ label: nTex(pm, m), method: cm.ends.get(m.id)!.Ni, matrix: ref.axial.get(m.id) ?? NaN, unit: 'kN' });
       const em = ref.endMoments.get(m.id);
-      if (cm.kinds.get(m.id) !== 'truss' && em) {
-        if (!m.hingeI) rows.push({ label: forceMeaning(pm, m, 1), method: snapMoment(cm.ends.get(m.id)!.Mi), matrix: snapMoment(em.Mi), unit: 'kN·m' });
-        if (!m.hingeJ) rows.push({ label: forceMeaning(pm, m, 2), method: snapMoment(cm.ends.get(m.id)!.Mj), matrix: snapMoment(em.Mj), unit: 'kN·m' });
+      if (cm.kinds.get(m.id) !== 'truss') {
+        if (!m.hingeI) rows.push({ label: forceMeaning(pm, m, 1), method: cm.ends.get(m.id)!.Mi, matrix: em?.Mi ?? NaN, unit: 'kN·m' });
+        if (!m.hingeJ) rows.push({ label: forceMeaning(pm, m, 2), method: cm.ends.get(m.id)!.Mj, matrix: em?.Mj ?? NaN, unit: 'kN·m' });
       }
     }
     for (const c of comps) {
       const r = ref.reactions.get(c.node);
-      rows.push({ label: rTex(pm, c.node, c.dir), method: snapForce(known.get(c.id)!), matrix: snapForce(r ? (c.dir === 'x' ? r.rx : r.rz) : NaN), unit: 'kN' });
+      rows.push({ label: rTex(pm, c.node, c.dir), method: known.get(c.id)!, matrix: r ? (c.dir === 'x' ? r.rx : r.rz) : NaN, unit: 'kN' });
     }
-    for (const [node, v] of moments) rows.push({ label: `M_{\\mathrm{${nodeName(pm, node)}}}`, method: v, matrix: snapMoment(ref.reactions.get(node)?.my ?? NaN), unit: 'kN·m' });
+    for (const [node, v] of moments) rows.push({ label: `M_{\\mathrm{${nodeName(pm, node)}}}`, method: v, matrix: ref.reactions.get(node)?.my ?? NaN, unit: 'kN·m' });
   }
   steps.push({ title: tx('steps.common.compare'), blocks: [{ kind: 'compare', rows, caption: tx(`${P}compareCaption`) }, { kind: 'p', text: tx(on ? `${P}compat.compareNoteInext` : `${P}compat.compareNote`) }] });
 

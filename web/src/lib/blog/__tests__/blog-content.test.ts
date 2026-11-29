@@ -756,6 +756,19 @@ it.each([
   ].map(row => row.map(cell => cell.replace('.', decimal))));
 });
 
+const minimumSteelException = {
+  it: /solo se tutte le sezioni contengono almeno 4\/3/,
+  en: /only if every section provides at least 4\/3/,
+  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3/,
+  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3/,
+  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3/,
+  fr: /ne s’applique que si chaque section contient au moins 4\/3/,
+  hu: /csak akkor alkalmazható, ha minden keresztmetszetben.*legalább 4\/3/,
+  it: /solo se in ogni sezione.*almeno 4\/3/,
+  tr: /ancak her kesitte.*en az 4\/3.*sağlanırsa/,
+  zh: /仅在所有截面.*均不少于.*4\/3.*时适用/,
+};
+
 function checkCrossover(note: Block) {
   expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/²³])/u);
   expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
@@ -773,6 +786,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh'] as const)(
     expect(table).toBeGreaterThanOrEqual(0);
     const note = blocks[table + 1];
     checkCrossover(note);
+    expect(note.k === 'p' && note.t).toMatch(minimumSteelException[locale]);
   },
 );
 
@@ -782,10 +796,11 @@ it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.
   },
 );
 
-it.skip('known wrong result: #2595 — the reinforcement exception is a lower bound at every section', () => {
+it('known wrong result: #2595 — the reinforcement exception is a lower bound at every section', () => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n.en!.blocks;
   const note = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
   if (note?.k !== 'p') throw new Error('Missing reinforcement exception');
   checkCrossover(note);
-  expect(() => checkCrossover({ ...note, t: note.t.replace('at least', 'at most') })).toThrow();
+  expect(note.t).toMatch(minimumSteelException.en);
+  expect(note.t.replace('at least', 'at most')).not.toMatch(minimumSteelException.en);
 });

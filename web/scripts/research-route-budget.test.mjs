@@ -163,18 +163,20 @@ test('known wrong result: #2595 — Italian copy cannot fund unrelated route gro
 test('credits only literal Italian copy in the emitted chunk', () => {
   const data = '"è"';
   const mixed = `export const labels = {en:{text:"shared"},it:{text:${data},run:()=>"logic"}};`;
-  assert.equal(italianCopyBytes(mixed, ['labels.ts'], parseAst), Buffer.byteLength(data));
-  assert.equal(italianCopyBytes('export const obj = {it:"unrelated"}', ['other.ts'], parseAst), 0);
+  assert.equal(italianCopyBytes(mixed, { 'labels.ts': {} }, parseAst), Buffer.byteLength(data));
+  assert.equal(italianCopyBytes('export const obj = {it:"unrelated"}', { 'other.ts': {} }, parseAst), 0);
   const dedicated = `export default {title:${data},values:[${data}]};`;
-  assert.equal(italianCopyBytes(dedicated, ['/app/src/lib/i18n/locales/steel/it.ts'], parseAst), 2 * Buffer.byteLength(data));
-  assert.equal(italianCopyBytes(dedicated, ['/app/src/lib/i18n/locales/steel/it.ts', 'other.ts'], parseAst), 0);
+  assert.equal(italianCopyBytes(dedicated, { '/app/src/lib/i18n/locales/steel/it.ts': { code: dedicated } }, parseAst), 2 * Buffer.byteLength(data));
+  const helper = 'const extra = {debug:"other"};';
+  const modules = { '/app/src/lib/i18n/locales/steel/it.ts': { code: dedicated }, 'other.ts': { code: helper } };
+  assert.equal(italianCopyBytes(dedicated + helper, modules, parseAst), 2 * Buffer.byteLength(data));
 });
 
 test('known wrong result: #2595 — a static Italian dictionary binding is counted once', () => {
   const copy = '"città"';
   for (const map of ['{en, it}', '{en, it:it}']) {
     const source = `const en={}, it={label:${copy}}; export const a=${map}, b=${map};`;
-    assert.equal(italianCopyBytes(source, ['labels.ts'], parseAst), Buffer.byteLength(copy));
+    assert.equal(italianCopyBytes(source, { 'labels.ts': {} }, parseAst), Buffer.byteLength(copy));
   }
 });
 
@@ -254,7 +256,7 @@ test('known wrong result: #2595 — regrouped Spanish bytes are compared with th
 
 test('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
   const code = 'export default {en:"hi",it:`edizione ${edition + "logic"}: città`}';
-  assert.equal(italianCopyBytes(code, ['example.ts'], parseAst), Buffer.byteLength('edizione : città'));
+  assert.equal(italianCopyBytes(code, { 'example.ts': {} }, parseAst), Buffer.byteLength('edizione : città'));
 });
 
 test('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
@@ -272,20 +274,20 @@ test('known wrong result: #2595 — rejects invalid public chunks on either side
   for (const italian of [0, 10000]) comparePartitions(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true', {});
 });
 
-test.skip('known wrong result: #2595 — missing Spanish measurement blocks a flat route total', async () => {
+test('known wrong result: #2595 — missing Spanish measurement blocks a flat route total', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const en = { total: 200, italian: 0 }, es = { total: 100, italian: 0 };
   const snapshot = publicLocales => ({ routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales });
   assert.throws(() => comparePartitions(snapshot({ en, es }), snapshot({ en }), 'true', {}), /missing.*es/);
 });
 
-test.skip('known wrong result: #2595 — mixed chunk retains only its emitted Italian dictionary literals', () => {
+test('known wrong result: #2595 — mixed chunk retains only its emitted Italian dictionary literals', () => {
   const dictionary = 'const d={label:"città"};', helper = 'const h={label:"helper"};';
   const modules = { '/app/src/lib/i18n/locales/it.ts': { code: dictionary }, 'helper.js': { code: helper } };
   assert.equal(italianCopyBytes(dictionary + helper, modules, parseAst), Buffer.byteLength('"città"'));
 });
 
-test.skip('known wrong result: #2595 — only the exclusive Italian dynamic import earns app dictionary credit', async () => {
+test('known wrong result: #2595 — only the exclusive Italian dynamic import earns app dictionary credit', async () => {
   const { italianAppFiles } = await import('./research-route-budget.mjs');
   const key = 'src/lib/i18n/locales/browser/it.ts';
   const graph = {

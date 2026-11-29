@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Una modifica architettonica elimina un pilastro interno del piano terra. L’azione di modifica lo cancella con una validazione di integrità strutturale, e il modello viene risolto di nuovo; l’equilibrio globale vale prima e dopo (ΣRz = 1500 kN). Le travi che poggiavano su quel pilastro ora hanno una luce di 10 m e, insieme alle travi allineate sopra, raccolgono il vincolo perso. Sei travi superano D/C = 1."
+      "t": "Una modifica architettonica elimina un pilastro interno del piano terra. L’azione di modifica lo cancella con una validazione di integrità strutturale, e il modello viene risolto di nuovo; l’equilibrio verticale vale prima e dopo (ΣRz = 1500 kN). Le travi che poggiavano su quel pilastro ora hanno una luce di 10 m e, insieme alle travi allineate sopra, raccolgono il vincolo perso. Sei travi superano D/C = 1."
     },
     {
       "k": "table",

@@ -1325,7 +1325,7 @@ const steelPt: Record<string, string> = {
   'steel.b41.c21': 'Almas de seções caixão',
   'steel.b41.c22': 'Mesas de seções caixão',
   'steel.b41.c23': 'Tubos de seção circular',
-  'steel.e4.evaluatedI': 'Perfil I com J e Cw: E.4.4 usa os parâmetros de torção informados. Por padrão, kz = 1 (torção impedida e empenamento livre nas extremidades) e Lz = L (comprimento da barra).',
+  'steel.e4.evaluatedI': 'Perfil I duplamente simétrico com J e Cw: E.4.4 usa os parâmetros de torção informados. Por padrão, kz = 1 (torção impedida e empenamento livre nas extremidades) e Lz = L (comprimento da barra).',
   'steel.bracing.hint': 'Contraventamento por mesa e comprimentos por eixo. Pontos em metros desde o início da barra: a mesa superior governa com momento positivo, a inferior com negativo. Lx e Ly substituem L na flambagem por flexão de cada eixo. Os furos e o fator U da seção líquida são declarados na ligação de extremidade da barra.',
   'steel.bracing.top': 'Pontos travados da mesa superior (m)',
   'steel.bracing.bottom': 'Pontos travados da mesa inferior (m)',

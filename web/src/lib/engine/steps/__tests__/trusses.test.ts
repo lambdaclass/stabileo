@@ -580,7 +580,7 @@ describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %
     [10000, 10, -9.999995, true],
     [0, 10, -9.999995, true],
     [10000, 10, -10, false],
-    [10000, 0, 0.99e-9, false],
+    [10000, 0, 0.99e-9, true],
     [10000, 0, 1.01e-9, true],
   ] as const)('known wrong result: #2595 — axial %s and opposing couples %s and %s', (axial, fixed, free, visible) => {
     const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
@@ -603,9 +603,9 @@ describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %
 });
 
 describe.each([false, true])('compatibility section and support results, inextensible %s', inextensible => {
-  function cantilever() {
+  function cantilever(reverse = false) {
     const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
-    const bar = modelStore.addElement(base, tip, 'frame');
+    const bar = modelStore.addElement(reverse ? tip : base, reverse ? base : tip, 'frame');
     modelStore.addSupport(base, 'fixed');
     return { base, tip, bar };
   }
@@ -616,7 +616,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     return compat.build!(settings).steps.flatMap(s => s.blocks);
   }
 
-  it.skip.each([10, -10])('known wrong result: #2595 — axial diagram jumps across a midspan force of %s', px => {
+  it.each([10, -10])('known wrong result: #2595 — axial diagram jumps across a midspan force of %s', px => {
     const { bar } = cantilever();
     modelStore.addPointLoadOnElement(bar, 2, 0, { px });
     const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.unit === 'kN');
@@ -625,24 +625,40 @@ describe.each([false, true])('compatibility section and support results, inexten
     ]);
   });
 
-  it.skip('known wrong result: #2595 — two opposing couples preserve the support reaction in every output', () => {
+  it('known wrong result: #2595 — two opposing couples preserve the support reaction in every output', () => {
     const { base, tip } = cantilever();
-    const fixed = 10000, free = -9999.999995;
+    const free = 10000, fixed = -9999.999995;
     modelStore.addNodalLoad(base, 0, 0, fixed);
     modelStore.addNodalLoad(tip, 0, 0, free);
     const expected = -(fixed + free);
-    const blocks = worksheet();
+    const ctx = ctxNow();
+    const method = compatibility.compatSolve(ctx.pm, inextensible)!.reactions.get(base)!.my;
+    const matrix = ctx.ref!.reactions.get(base)!.my;
+    expect(num(method)).toBe(num(expected));
+    expect(num(matrix)).toBe(num(expected));
+    const blocks = worksheet(ctx);
     const figure = blocks.find(b => b.kind === 'fig' && b.caption?.key === 'steps.trusses.reactionsFig');
-    expect(figure?.kind === 'fig' && figure.sketch.couples?.find(c => c.color === 'reaction')?.m).toBeCloseTo(expected, 12);
+    expect(figure?.kind === 'fig' && figure.sketch.couples?.find(c => c.color === 'reaction')?.m).toBe(method);
     const table = blocks.find(b => b.kind === 'table' && b.caption?.key === 'steps.trusses.reactionsCaption');
     expect(table?.kind === 'table' && table.rows[0].at(-1)).toEqual({ tex: num(expected) });
     const compare = blocks.find(b => b.kind === 'compare');
-    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.method).toBeCloseTo(expected, 12);
-    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.matrix).toBeCloseTo(expected, 12);
+    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.method).toBe(method);
+    expect(compare?.kind === 'compare' && compare.rows.at(-1)?.matrix).toBe(matrix);
   });
 
-  it.skip('known wrong result: #2595 — missing reference moments retain both expected end rows', () => {
-    const { bar, tip } = cantilever();
+  it('preserves cancellation of two directly applied support couples', () => {
+    const { base } = cantilever();
+    modelStore.addNodalLoad(base, 0, 0, 10000);
+    modelStore.addNodalLoad(base, 0, 0, -9999.999995);
+    const expected = -(10000 - 9999.999995);
+    const rows = worksheet().find(b => b.kind === 'compare');
+    expect(rows?.kind === 'compare' && rows.rows.at(-1)?.method).toBeCloseTo(expected, 12);
+    expect(rows?.kind === 'compare' && rows.rows.at(-1)?.matrix).toBeCloseTo(expected, 12);
+  });
+
+  it.each(['fixed', 'start', 'end'] as const)('known wrong result: #2595 — missing reference moments retain unreleased ends, release %s', release => {
+    const { bar, tip } = cantilever(release === 'start');
+    if (release !== 'fixed') modelStore.toggleHinge(bar, release);
     modelStore.addNodalLoad(tip, 0, -1);
     const ctx = ctxNow();
     const comparison = () => {
@@ -654,6 +670,6 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(ctx.ref!.endMoments.delete(bar)).toBe(true);
     const incomplete = comparison();
     expect(incomplete.map(r => r.label)).toEqual(complete.map(r => r.label));
-    expect(incomplete.filter(r => Number.isNaN(r.matrix))).toHaveLength(2);
+    expect(incomplete.filter(r => Number.isNaN(r.matrix))).toHaveLength(release === 'fixed' ? 2 : 1);
   });
 });

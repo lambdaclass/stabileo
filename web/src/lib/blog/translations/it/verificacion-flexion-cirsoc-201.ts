@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L’articolo 9.6.1.2 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d, con f'c e fy in MPa. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
+      "t": "L’articolo 9.6.1.2 della CIRSOC 201-2025 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d, con f'c e fy in MPa. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
     },
     {
       "k": "table",
@@ -42,7 +42,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il punto di incrocio è a Mu = 31,1 kN·m. Qui si adotta il minimo di §9.6.1.2 in tutte le sezioni. Dove si applica l’eccezione di §9.6.1.3, si può invece fornire in ogni sezione almeno 4/3 dell’armatura richiesta dall’analisi. Conviene sapere da che parte dell’incrocio si trova una trave prima di discutere della sua armatura."
+      "t": "Il punto di incrocio è a Mu = 31,1 kN·m. Qui si adotta il minimo di §9.6.1.2 in tutte le sezioni. L’eccezione di §9.6.1.3 si applica solo se tutte le sezioni contengono almeno 4/3 dell’armatura richiesta dall’analisi. Conviene sapere da che parte dell’incrocio si trova una trave prima di discutere della sua armatura."
     },
     {
       "k": "h",

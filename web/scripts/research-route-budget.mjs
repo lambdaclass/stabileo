@@ -64,6 +64,9 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   }));
   const baseLocales = byLocale(base.publicLocales);
   const candidateLocales = byLocale(candidate.publicLocales);
+  for (const locale of baseLocales.keys()) {
+    if (!candidateLocales.has(locale)) throw new Error(`missing public locale measurement for ${locale}`);
+  }
   const shipped = baseLocales.has('it');
   const remaining = Object.fromEntries(Object.entries(allowances).map(([route, allowance]) =>
     [route, shipped ? { ...allowance, bytes: allowance.bytes - (allowance.italianBytes ?? 0), italianBytes: 0 } : allowance]));
@@ -152,4 +155,23 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   }
   for (const [key, lazy] of roots) visit(key, lazy);
   return files;
+}
+
+export function italianAppFiles(manifest) {
+  const italian = key => key === 'src/lib/i18n/locales/browser/it.ts' || key === 'virtual:app-i18n/it';
+  const reachable = (roots, skipItalian) => {
+    const files = new Set(), seen = new Set();
+    function visit(key) {
+      if (seen.has(key)) return;
+      seen.add(key);
+      const chunk = manifest[key];
+      files.add(chunk.file);
+      for (const dep of chunk.imports ?? []) visit(dep);
+      for (const dep of chunk.dynamicImports ?? []) if (!skipItalian || !italian(dep)) visit(dep);
+    }
+    roots.forEach(visit);
+    return files;
+  };
+  const other = reachable(['index.html'], true);
+  return new Set([...reachable(Object.keys(manifest).filter(italian), false)].filter(file => !other.has(file)));
 }

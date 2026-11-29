@@ -11,11 +11,11 @@ function children(node, visit) {
   }
 }
 
-export function italianCopyBytes(code, moduleIds, parse) {
-  const dedicated = moduleIds.length > 0 && moduleIds.every(id =>
-    /\/lib\/i18n\/locales\/(?:[^/]+\/)*it\.ts$/.test(id) || /^\0virtual:(?:app|public)-i18n\/it$/.test(id));
-  if (!dedicated && !/\bit\b/.test(code)) return 0;
+const dictionaryId = id => /\/lib\/i18n\/locales\/(?:[^/]+\/)*it\.ts$/.test(id)
+  || /^\0virtual:(?:app|public)-i18n\/it$/.test(id);
 
+function copyLiterals(code, dedicated, parse, owned = new Map()) {
+  if (!dedicated && !owned.size && !/\bit\b/.test(code)) return [];
   const ast = parse(code);
   const bindings = new Map();
   const eligible = new Set();
@@ -59,20 +59,48 @@ export function italianCopyBytes(code, moduleIds, parse) {
   }
   for (const name of references) if (bindings.has(name)) copy.add(bindings.get(name));
 
-  const literals = new Set();
-  function count(node) {
+  const literals = new Map();
+  function count(node, path, fromCopy) {
     if (node.type === 'ObjectExpression') {
-      for (const prop of node.properties) if (propertyName(prop) !== undefined) count(prop.value);
+      for (const prop of node.properties) {
+        const key = propertyName(prop);
+        if (key !== undefined) count(prop.value, [...path, key], fromCopy);
+      }
     } else if (node.type === 'ArrayExpression') {
-      for (const item of node.elements) if (item) count(item);
+      node.elements.forEach((item, i) => { if (item) count(item, [...path, i], fromCopy); });
     } else if (node.type === 'TemplateLiteral') {
-      for (const quasi of node.quasis) literals.add(quasi);
+      node.quasis.forEach((quasi, i) => add(quasi, [...path, i], quasi.value.cooked, fromCopy));
     } else if (node.type === 'Literal' && typeof node.value === 'string') {
-      literals.add(node);
+      add(node, path, node.value, fromCopy);
     }
   }
-  for (const value of copy) count(value);
-  let bytes = 0;
-  for (const literal of literals) bytes += Buffer.byteLength(code.slice(literal.start, literal.end));
-  return bytes;
+  function add(node, path, value, fromCopy) {
+    if (literals.has(node.start)) return;
+    const key = JSON.stringify([path, value]);
+    const remaining = owned.get(key) ?? 0;
+    if (!fromCopy && remaining === 0) return;
+    if (remaining) owned.set(key, remaining - 1);
+    literals.set(node.start, { key, bytes: Buffer.byteLength(code.slice(node.start, node.end)) });
+  }
+  for (const value of copy) count(value, [], true);
+  if (owned.size) {
+    function match(node) {
+      if (node.type === 'ObjectExpression') count(node, [], false);
+      children(node, match);
+    }
+    match(ast);
+  }
+  return [...literals.values()];
+}
+
+export function italianCopyBytes(code, modules, parse) {
+  const ids = Object.keys(modules);
+  const dedicated = ids.length > 0 && ids.every(dictionaryId);
+  const owned = new Map();
+  if (!dedicated) for (const id of ids.filter(dictionaryId)) {
+    const rendered = modules[id]?.code;
+    if (!rendered) continue;
+    for (const { key } of copyLiterals(rendered, true, parse)) owned.set(key, (owned.get(key) ?? 0) + 1);
+  }
+  return copyLiterals(code, dedicated, parse, owned).reduce((total, literal) => total + literal.bytes, 0);
 }

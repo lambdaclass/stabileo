@@ -139,8 +139,8 @@ it.each(releaseRangeLocales)('known wrong result: #2595 — %s dates the first t
   expect(note.t).toMatch(releaseRange);
 });
 
-const releaseRange = /SA-2026-001.{1,12}004.{1,60}0\.2\.0.{1,30}SA-2026-005.{1,12}020.{1,60}0\.3\.0/;
-it.skip.each([['0.3.0', '0.3.01'], ['020', '0200']])(
+const releaseRange = /SA-2026-001(?!\d).{1,12}004(?!\d).{1,60}0\.2\.0(?!\d|\.\d).{1,30}SA-2026-005(?!\d).{1,12}020(?!\d).{1,60}0\.3\.0(?!\d|\.\d)/;
+it.each([['0.3.0', '0.3.01'], ['020', '0200']])(
   'known wrong result: #2595 — rejects incomplete release range tokens %s', (valid, invalid) => {
     const note = findPost('safety-advisories')!.i18n.it!.blocks.find(b => b.k === 'note')!;
     expect(note.t.replace(valid, invalid)).not.toMatch(releaseRange);

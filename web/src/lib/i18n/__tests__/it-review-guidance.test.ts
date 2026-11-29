@@ -215,7 +215,7 @@ it('known wrong result: #2595 — detects the uncapped substitution in the gover
   expect(() => checkCappedTrace('U = min(1 − x̄/L, 0.9) = 0.95  (D.3.2)', 0.9)).toThrow();
 });
 
-it.skip('known wrong result: #2595 — the OAuth callback honors an explicit Italian selection', () => {
+it('known wrong result: #2595 — the OAuth callback honors an explicit Italian selection', () => {
   const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {

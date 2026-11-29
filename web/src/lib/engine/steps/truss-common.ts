@@ -243,7 +243,7 @@ export function reactionTable(pm: PlaneModel, comps: RComp[], known: Known, snap
     const cx = comps.find((c) => c.node === node && c.dir === 'x');
     const cz = comps.find((c) => c.node === node && c.dir === 'z');
     const row: Cell[] = [nodeName(pm, node), cx ? { tex: num(snap(known.get(cx.id) ?? 0)) } : '—', cz ? { tex: num(snap(known.get(cz.id) ?? 0)) } : '—'];
-    if (displayMoments) row.push(displayMoments.has(node) ? { tex: num(displayMoments.get(node)!) } : '—');
+    if (displayMoments) row.push(displayMoments.has(node) ? { tex: num(displayMoments.get(node)!, 4, 0) } : '—');
     return row;
   });
   const head: Cell[] = [tx('steps.common.support'), { tex: `R_x\\ [${KN}]` }, { tex: `R_z\\ [${KN}]` }];

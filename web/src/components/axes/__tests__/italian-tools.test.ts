@@ -90,7 +90,7 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Portuguese refusal
   }
 });
 
-it.skip.each(['+Z', '+Y'] as const)('known wrong result: #2595 — the refused submillimetre offset is visible with %s up', async up => {
+it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — the refused submillimetre offset is visible with %s up', async up => {
   setLocale('pt');
   await ensureLocale('pt');
   axesStore.choice = { ...DEFAULT_AXES, up };

@@ -33,7 +33,7 @@ it.each([
 });
 
 it('known wrong result: #2595 — the next plastic event includes axial and bending yield', () => {
-  const text = Object.values(allDictFor('it')).find(text => text.includes('Mp − |M|'));
+  const text = allDictFor('it')['course.plastic.trace.help'];
   expect(text).toMatch(/minimo.*flessione.*sforzo normale.*Np/);
 });
 
@@ -117,7 +117,7 @@ it.each([
   expect(unfinishedProClaims(text, 'it', { aboutPro: true })).toEqual(flagged ? [text] : []);
 });
 
-it.skip.each([
+it.each([
   ['course.dynamics.mdof.part.caption', /rᵀMr.*coordinate attive/],
   ['course.dynamics.mass.lumped.why', /inerzia nulla nel sistema assemblato/],
   ['course.plastic.trace.collapse', /stima incrementale/i],

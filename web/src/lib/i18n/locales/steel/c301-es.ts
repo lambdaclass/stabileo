@@ -17,7 +17,7 @@ const c301Es: Record<string, string> = {
   'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0,75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Gobierna: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (dada)',
-  'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = ancho nominal del agujero + 2 mm, J.3.3 / B.4.2.2)',
+  'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = dimensión nominal del agujero perpendicular a la tracción + 2 mm, J.3.3 / B.4.2.2)',
   'c301.d.uGiven': '  U = {U} (dado)',
   'c301.d.allConnected': '  Todos los elementos unidos: Ae = An  (D.3(1))',
   'c301.d.plateWeld': '  Chapa con cordones longitudinales: L = {L} mm, w = {w} mm → U = {U}  (D.3.5)',

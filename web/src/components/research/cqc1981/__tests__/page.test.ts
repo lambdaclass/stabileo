@@ -68,7 +68,10 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
 
 function checkRoofInventory(paragraph: string, checks: typeof validation.checks) {
   expect(checks).toHaveLength(9);
-  for (const check of checks) expect(check.tolerance).toBeLessThanOrEqual(1e-8);
+  for (const check of checks) {
+    expect(check.tolerance).toBeLessThanOrEqual(1e-8);
+    expect(Math.abs(check.observed)).toBeLessThanOrEqual(check.tolerance);
+  }
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
   expect(paragraph).toMatch(/(?<![\d.])9(?![\d.])/);
@@ -93,7 +96,7 @@ it('known wrong result: #2595 — native CQC checks cannot all adopt a looser to
   expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
 });
 
-it.skip('known wrong result: #2595 — an observed native error must meet its tolerance', () => {
+it('known wrong result: #2595 — an observed native error must meet its tolerance', () => {
   const checks = validation.checks.map((check, i) => i === 0 ? { ...check, observed: 0.01 } : check);
   expect(() => checkRoofInventory(translations.en.tolerance, checks)).toThrow();
 });

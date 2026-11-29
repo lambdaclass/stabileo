@@ -17,3 +17,9 @@ In the planar compatibility lesson, apply a 10,000 kN axial force along a cantil
 ## Printed steel verification steps
 
 Regenerate a CIRSOC 301 verification report to update its printed equations. The steps now convert products of stress in MPa and area in mm² to kN. The lateral-torsional buckling steps identify the nominal bending resistance as the lesser of the calculated buckling resistance and the plastic moment. The same three-member portal gives identical numerical verification data before and after these changes.
+
+## Section forces and reference comparisons
+
+A frame carrying an axial point load has different section forces on either side of the load. The compatibility worksheet now plots both values at the load position. For distributed axial loads, use the linear analysis force diagram. The worksheet refuses these loads because converting them to end loads loses the distribution along the member.
+
+Regenerate worksheets with opposing couples to see the raw support reaction in the table, sketch and reference comparison. Missing reference data now leave the expected end rows visible with an unavailable value.

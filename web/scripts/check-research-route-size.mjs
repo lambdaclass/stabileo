@@ -13,7 +13,7 @@ import { build } from 'vite';
 import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { comparePartitions, growthTable, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
+import { comparePartitions, growthTable, italianAppFiles, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
 
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const baselinePath = arg('--baseline');
@@ -50,7 +50,7 @@ try {
     }, generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {
-          italianByFile.set(output.fileName, italianCopyBytes(output.code, Object.keys(output.modules), code => this.parse(code)));
+          italianByFile.set(output.fileName, italianCopyBytes(output.code, output.modules, code => this.parse(code)));
         }
         if (output.type === 'chunk' && isBlogPostsChunk(Object.keys(output.modules))) blogPostsChunks.add(output.fileName);
         if (output.type === 'chunk' && Object.keys(output.modules).some((id) => id.includes('/components/tools/') || id.includes('/components/examples/') || id.includes('/components/diagram-game/') || id.includes('/components/games/'))) toolsChunks.add(output.fileName);
@@ -68,6 +68,7 @@ try {
   const manifest = JSON.parse(readFileSync(join(outDir, '.vite/manifest.json'), 'utf8'));
   const appEntry = Object.keys(manifest).find((key) => manifest[key].name === 'App');
   if (!appEntry) throw new Error('missing App entry');
+  const lazyItalian = italianAppFiles(manifest);
   function footprint(app, feature = null, detail = null) {
     const loader = Object.keys(manifest).find(key => manifest[key].name === 'load-app');
     const roots = [['index.html', false]];
@@ -106,7 +107,7 @@ try {
     const largestWithoutItalian = Math.max(0, ...publicFiles.map(file => size(file) - italianBytes(file)));
     return {
       total: rest.reduce((sum, file) => sum + size(file), largest),
-      italian: rest.reduce((sum, file) => sum + italianBytes(file), largest - largestWithoutItalian),
+      italian: rest.reduce((sum, file) => sum + (app && !lazyItalian.has(file) ? 0 : italianBytes(file)), largest - largestWithoutItalian),
     };
   }
   const landing = footprint(false), app = footprint(true);
