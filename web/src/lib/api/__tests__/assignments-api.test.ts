@@ -209,7 +209,7 @@ it('known wrong result: #1927 — insertion ahead of a running teacher traversal
     if (reads > 5) throw new Error('Cursor did not advance');
     const start = params.cursor && params.cursor !== 'start' ? rows.indexOf(params.cursor) + 1 : params.offset ?? 0;
     const ids = rows.slice(start, start + 1);
-    return { data: ids.map(id => ({ id })), meta: { total: rows.length, next_cursor: ids.at(-1) ?? null } };
+    return { data: ids.map(id => ({ id })), meta: { total: rows.length, remaining: rows.length - start, next_cursor: ids.at(-1) ?? null } };
   });
   expect(result.map(row => row.id)).toEqual(['b', 'c', 'd']);
 });
@@ -233,4 +233,17 @@ it('known wrong result: #1927 an explicitly terminal first page must match its o
   const read = (total: number) => async () => ({ data: [{ id: 'a' }], meta: { total, next_cursor: null } });
   await expect(allPages(read(1))).resolves.toEqual([{ id: 'a' }]);
   await expect(allPages(read(2))).rejects.toMatchObject({ code: 'assignment_list_incomplete' });
+});
+
+it.fails('known wrong result: #1927 — a later terminal page must hold every row remaining after its cursor', async () => {
+  const { allPages } = await import('../assignments');
+  const rows = ['a', 'b', 'c'];
+  const read = (served: number) => async (params: { cursor?: string }) => {
+    const start = params.cursor === 'start' ? 0 : rows.indexOf(params.cursor!) + 1;
+    const ids = start === 0 ? rows.slice(0, 1) : rows.slice(start, start + served);
+    const last = start === 0 ? ids.at(-1) : null;
+    return { data: ids.map(id => ({ id })), meta: { total: rows.length, remaining: rows.length - start, next_cursor: last } };
+  };
+  await expect(allPages(read(2))).resolves.toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+  await expect(allPages(read(1))).rejects.toMatchObject({ code: 'assignment_list_incomplete' });
 });
