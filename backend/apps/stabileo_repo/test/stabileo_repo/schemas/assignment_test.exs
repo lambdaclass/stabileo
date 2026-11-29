@@ -20,6 +20,30 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
+  @tag skip: "known wrong result: #1927"
+  test "the timer admits the same binary64 parameter grid as the student's browser" do
+    spec = %{
+      "id" => "wire-range",
+      "title" => "Beam",
+      "difficulty" => "easy",
+      "category" => "beam",
+      "model" => %{
+        "nodes" => [[0, 0], ["L - 9007199254740994", 0]],
+        "elements" => [[0, 1]],
+        "supports" => [%{"node" => 0, "type" => "fixed"}]
+      },
+      "params" => %{
+        "values" => %{
+          "L" => %{"min" => 9_007_199_254_740_993, "max" => 9_007_199_254_740_996, "step" => 2}
+        }
+      }
+    }
+
+    envelope = %{"stabileoExercise" => 1, "exercise" => spec}
+    refute Assignment.usable_variant?(envelope, 1)
+    assert Assignment.usable_variant?(envelope, 4)
+  end
+
   test "inserts with the required fields and keeps the exercise as sent" do
     account = Factory.insert(:account)
 
