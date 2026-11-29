@@ -3816,6 +3816,11 @@ const ja: Translations = {
   "plastic.uncertifiedToast": "塑性崩壊荷重係数は推定値です。厳密な極限解析による確認は得られていません。",
   "edu.builder.memberProperties": "このエディターでは部材の特性を設定できません。",
   "edu.builder.hinge": "このエディターでは指定のヒンジを設定できません。",
+  "exam.privacy": "教員には解答と得点のほか、氏名とメールアドレスが表示されます。",
+  "exam.score": "{total} 問中 {correct} 問正解（{pct}%）",
+  "exam.cannotGrade": "このブラウザーでは今回の解答を採点できませんでした。",
+  "knownIssue.NL-DYNAMIC-MODES": "曲げの回転慣性を省略すると、曲げ振動数を過大評価することがあります。誤差は振動モードに依存します。動的応答を検証してください。",
+  "knownIssue.NL-UNCONVERGED-INCREMENT": "材料非線形解析は、増分ステップが収束しなくても続行される場合があります。収束を独立に確認してください。",
 } as const satisfies Record<string, string>;
 
 export default ja;

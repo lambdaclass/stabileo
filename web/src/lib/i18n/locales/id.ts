@@ -3826,6 +3826,11 @@ const id: Translations = {
   "plastic.uncertifiedToast": "Faktor keruntuhan plastis adalah perkiraan yang belum dikonfirmasi oleh analisis batas eksak.",
   "edu.builder.memberProperties": "Editor ini tidak dapat menetapkan properti batang.",
   "edu.builder.hinge": "Editor ini tidak dapat memasang sendi yang ditentukan.",
+  "exam.privacy": "Guru Anda akan melihat nama dan email Anda beserta jawaban dan nilai Anda.",
+  "exam.score": "{correct} dari {total} benar ({pct}%)",
+  "exam.cannotGrade": "Jawaban pada percobaan ini tidak dapat dinilai di peramban ini.",
+  "knownIssue.NL-DYNAMIC-MODES": "Mengabaikan inersia rotasi akibat lentur dapat menghasilkan frekuensi lentur yang terlalu tinggi. Galat bergantung pada ragam getar. Periksa respons dinamis.",
+  "knownIssue.NL-UNCONVERGED-INCREMENT": "Analisis material nonlinier dapat berlanjut setelah suatu inkremen gagal mencapai konvergensi. Periksa konvergensi secara independen.",
 } as const satisfies Record<string, string>;
 
 export default id;

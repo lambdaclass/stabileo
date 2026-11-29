@@ -3823,6 +3823,11 @@ const ko: Translations = {
   "plastic.uncertifiedToast": "소성붕괴 하중계수는 엄밀한 한계해석으로 확인되지 않은 추정값입니다.",
   "edu.builder.memberProperties": "이 편집기로는 부재 속성을 지정할 수 없습니다.",
   "edu.builder.hinge": "이 편집기로는 지정한 힌지를 적용할 수 없습니다.",
+  "exam.privacy": "교사는 답안 및 점수와 함께 이름과 이메일 주소를 볼 수 있습니다.",
+  "exam.score": "{total}문제 중 {correct}문제 정답({pct}%)",
+  "exam.cannotGrade": "이 브라우저에서 이번 답안을 채점할 수 없습니다.",
+  "knownIssue.NL-DYNAMIC-MODES": "휨 회전관성을 생략하면 휨 진동수를 과대평가할 수 있습니다. 오차는 진동 모드에 따라 달라집니다. 동적 응답을 검증하세요.",
+  "knownIssue.NL-UNCONVERGED-INCREMENT": "재료 비선형 해석은 증분 단계가 수렴하지 않아도 계속될 수 있습니다. 수렴 여부를 독립적으로 확인하세요.",
 } as const satisfies Record<string, string>;
 
 export default ko;

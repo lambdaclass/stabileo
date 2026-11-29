@@ -41,7 +41,7 @@ function multiCaseProblems(v) {
  */
 const statusCheck = (v) => (certifiedStatus(v?.certificate) ? [] : ['certificate not certified']);
 
-function plasticCollapseProblems(value) {
+function plasticCollapseProblems(value, reference) {
   const r = value?.results;
   const c = value?.certificate;
   const factor = r?.collapseFactor;
@@ -49,6 +49,7 @@ function plasticCollapseProblems(value) {
   const valid = r?.isMechanism === true && c?.certified === true
     && [factor, lo, hi].every(x => Number.isFinite(x) && x > 0) && lo <= hi
     && c.solverCollapseFactor === factor && c.solverWithinBounds === true && lo <= factor && factor <= hi
+    && lo <= reference && reference <= hi && Math.abs(factor - reference) <= Number.EPSILON * reference
     && c.solverDeviation === 0 && hi - lo <= 1e-6 * factor;
   return valid ? [] : ['2D plastic collapse not released at its certified factor (#758)'];
 }
@@ -68,8 +69,8 @@ export const MUST_CERTIFY = [
     return out;
   }],
   [/^plastic-.*\/certify_plastic_3d$/, (v) => (v?.certificate?.certified === true ? [] : ['plastic certificate not certified'])],
-  [/^plastic-2d-portal\/certify_plastic_2d$/, plasticCollapseProblems],
-  [/^plastic-2d-continuous\/certify_plastic_2d$/, plasticCollapseProblems],
+  [/^plastic-2d-portal\/certify_plastic_2d$/, v => plasticCollapseProblems(v, 6 * 843.75 / (4 + 3))],
+  [/^plastic-2d-continuous\/certify_plastic_2d$/, v => plasticCollapseProblems(v, 16 * 843.75 / (2 * 6 ** 2))],
   [/\/certify_multi_case_[23]d$/, multiCaseProblems],
   [/\/certify_steel_multi_case_[23]d$/, (v) => {
     const out = multiCaseProblems(v?.analysis).map((p) => `analysis: ${p}`);

@@ -5224,7 +5224,7 @@ const en: Record<string, string> = {
   'edu.fb.bar': 'Bar {n} ({a}–{b})',
   'edu.fb.node': 'Joint {n}',
   'edu.fb.signs': 'Positive: Fx →, Fy ↑, M ↻, the same signs as the reactions',
-  'edu.fb.reactionKnown': 'reaction (step 1)',
+  'edu.fb.reactionKnown': 'support reaction',
   'edu.fb.verify': 'Verify free bodies',
   'edu.fb.hintBalanced': '{bar}: your diagram balances, but it does not share the forces the way the structure does. Check what each end takes.',
   'edu.fb.hintUnbalanced': '{bar}: your diagram does not balance. Add up forces in x, forces in y and moments together with the bar\'s loads.',

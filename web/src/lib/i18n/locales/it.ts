@@ -3837,5 +3837,10 @@ const it: Translations = {
   "plastic.uncertifiedToast": "Il moltiplicatore di collasso plastico è una stima non confermata dall’analisi limite esatta.",
   "edu.builder.memberProperties": "L’editor non può assegnare le proprietà dell’asta.",
   "edu.builder.hinge": "L’editor non può applicare la cerniera specificata.",
+  "exam.privacy": "Il docente vedrà il tuo nome e la tua email insieme alle risposte e al punteggio.",
+  "exam.score": "{correct} risposte corrette su {total} ({pct}%)",
+  "exam.cannotGrade": "Non è stato possibile correggere questa prova nel browser.",
+  "knownIssue.NL-DYNAMIC-MODES": "Trascurare l’inerzia rotazionale flessionale può sovrastimare le frequenze flessionali. L’errore dipende dal modo di vibrare. Verificare la risposta dinamica.",
+  "knownIssue.NL-UNCONVERGED-INCREMENT": "L’analisi non lineare del materiale può proseguire dopo un incremento senza convergenza. Verificare la convergenza in modo indipendente.",
 };
 export default it;

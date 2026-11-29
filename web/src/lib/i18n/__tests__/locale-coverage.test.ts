@@ -185,7 +185,7 @@ it.each([
   expect(notice.explanation[lang].toLowerCase()).toContain(history);
 });
 
-it.skip('known wrong result: #1927 — free-body instructions and timed writing and hand-in messages preserve their placeholders', () => {
+it('known wrong result: #1927 — free-body instructions and timed writing and hand-in messages preserve their placeholders', () => {
   const freeBody = Object.keys(en).filter(k => k === 'edu.signs' || k.startsWith('edu.fb.'));
   const timed = ['refresh', 'loading', 'duration', 'minutes', 'opens', 'closes', 'noClose', 'notYetOpen', 'start', 'startNow', 'revealOnSubmit', 'revealAfterClose', 'conflictingSave', 'startWarning', 'timeLeft', 'saving', 'saved', 'unsaved', 'saveFailed', 'submit', 'submitWarning', 'submitNow', 'keepAnswering', 'submitFailed', 'autoSubmitted', 'lateSubmit', 'submittedAt', 'resultsLater', 'resultsLaterNoDate'].map(k => 'exam.' + k);
   for (const code of ['ar', 'hi', 'id', 'it', 'ja', 'ko', 'ru']) {
@@ -197,7 +197,7 @@ it.skip('known wrong result: #1927 — free-body instructions and timed writing 
   }
 });
 
-it.skip('known wrong result: #1927 — localized questions identify magnitude, station and room lifetime', () => {
+it('known wrong result: #1927 — localized questions identify magnitude, station and room lifetime', () => {
   for (const [lang, axial, moment] of [['de', 'max |N|', 'max |M|'], ['zh', '轴力的最大绝对值', '弯矩的最大绝对值']]) {
     for (const suffix of ['', 'P']) {
       expect.soft(ALL_DICTS[lang]![`edu.ex7Desc${suffix}`]).toContain(axial);
