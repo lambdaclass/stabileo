@@ -302,3 +302,25 @@ it.each(['x', 'y'] as const)('known wrong result: #2670 the two supported edges 
     expect(code.check(beamInput({ ...span, member: 'slab', service: undefined, settings: {} }), f).ok).toBe(false);
   }
 });
+
+describe('known wrong result: #2670 actual supported length of a slab edge', () => {
+  const rect = { x0: 0, x1: 4, y0: 0, y1: 4 };
+  const beam = { x1: 0, x2: 4, y1: 0, y2: 0, kind: 'beam' as const, b: 0.4, h: 0.2 };
+  const wall = { ...beam, x2: 1, kind: 'wall' as const, b: 0.2 };
+  it.skip('credits the wall on its own metre and the beam on the other three', () => {
+    for (const beams of [[beam, wall], [wall, beam]]) {
+      const edge = slabEdges(rect, 0.2, [], { beams, columns: [] }).y0;
+      expect(edge.kind).toBe('beam');
+      expect(edge.alpha).toBeCloseTo((10 + 3 * 0.4 / 2) / 4, 10);
+    }
+  });
+
+  it.skip('uses the union for both beam coverage and continuity at the half-edge boundary', () => {
+    for (const [length, held] of [[1.99, false], [2, true], [2.01, true]] as const) {
+      const member = { ...beam, x2: length }, neighbour = { x0: 0, x1: length, y0: -4, y1: 0 };
+      const edge = slabEdges(rect, 0.2, [neighbour, neighbour], { beams: [member, member], columns: [] }).y0;
+      expect(edge.continuous).toBe(held);
+      expect(edge.kind).toBe(held ? 'beam' : 'free');
+    }
+  });
+});
