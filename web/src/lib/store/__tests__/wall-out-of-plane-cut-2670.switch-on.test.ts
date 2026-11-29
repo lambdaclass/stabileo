@@ -33,7 +33,7 @@ function cantilever(load: { fx: number; fy: number }, reversed = false) {
 }
 
 describe('a wall\'s global cut balances a load normal to its plane', () => {
-  it.skip.each([false, true])('known wrong result: #2670 carries the out-of-plane shear and overturning moment to the base (nodes reversed: %s)', (reversed) => {
+  it.each([false, true])('carries the out-of-plane shear and overturning moment to the base (nodes reversed: %s)', (reversed) => {
     const g = cantilever({ fx: 0, fy: P }, reversed);
     expect(g.vy).toBeCloseTo(-P, 1);
     expect(g.mx).toBeCloseTo(P * H, 0);

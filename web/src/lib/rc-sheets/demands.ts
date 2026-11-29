@@ -965,15 +965,16 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           const dz = b.pts.reduce((s, p) => s + zOf(p), 0) / b.pts.length - lo;
           const sigma = tensorAlong(row.global.stress, v, v);
           const tau = tensorAlong(row.global.stress, u, v);
+          const plate = plateTraction(row.global, b.axes!.ez, v);
           for (const { width, u: midpoint, x, y } of b.edges) {
             strips.push({ u: midpoint, width, thickness: row.thickness, sigma, tau, dz });
             const area = row.thickness * width;
             const f = -sigma * area;
-            const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area;
-            const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area;
+            const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area + plate.force[0] * width;
+            const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area + plate.force[1] * width;
             g.n += f;
-            g.mx += f * y - vy * dz;
-            g.my += -f * x + vx * dz;
+            g.mx += f * y - vy * dz + plate.couple[0] * width;
+            g.my += -f * x + vx * dz + plate.couple[1] * width;
             g.vx += vx;
             g.vy += vy;
           }
@@ -990,6 +991,15 @@ export function wallDemands(m: DemandInput): WallDemand[] {
     }
   }
   return out;
+}
+
+function plateTraction(global: NonNullable<ShellCentreRow['global']>, normal: V3, v: V3): { force: V3; couple: V3 } {
+  const q = global.shear ? -(global.shear[0] * v[0] + global.shear[1] * v[1] + global.shear[2] * v[2]) : 0;
+  const mv: V3 = [tensorAlong(global.moment, [1, 0, 0], v), tensorAlong(global.moment, [0, 1, 0], v), tensorAlong(global.moment, [0, 0, 1], v)];
+  return {
+    force: [q * normal[0], q * normal[1], q * normal[2]],
+    couple: [normal[1] * mv[2] - normal[2] * mv[1], normal[2] * mv[0] - normal[0] * mv[2], normal[0] * mv[1] - normal[1] * mv[0]],
+  };
 }
 
 function basePlan(pts: readonly Pt[], uOf: (p: Pt) => number): { x1: number; y1: number; x2: number; y2: number } {
