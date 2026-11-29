@@ -29,7 +29,7 @@
   </div>
   <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp']} testid="building-slab-typology" />
   <div class="bs-grid">
-    <label>{t('building.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(sl.thickness * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.thickness = v / 100; }} data-testid="building-slab-thickness" /></label>
+    <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(sl.thickness * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.thickness = v / 100; }} data-testid="building-slab-thickness" /></label>
   </div>
   <Hint text={t('building.slabs.meshAtSolveHint')} />
   {#if meshes.waiting.length}<p class="pk-hint" data-testid="building-slabs-waiting">{tp('building.slabs.waiting', { n: meshes.waiting.length })}</p>{/if}

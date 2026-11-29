@@ -740,11 +740,12 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
 
 /**
  * In the solid and sections views a slab of a detailed type is drawn as built (`slab-detail.ts`),
- * so its equivalent plate is shown only as a ghost, still there to be picked; elsewhere it is
- * drawn as before.
+ * so its equivalent plate is shown only as a ghost, still there to be picked; elsewhere, and in
+ * the plan view, which draws the plan of formwork instead, it is drawn as before.
  */
-function ghostDetailedSlabs(ctx: SceneSyncContext): void {
-  const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid');
+export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
+  if (!ctx.initialized) return;
+  const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
   const keys = new Set<string>();
   if (on) {
     for (const id of detailedSlabIds()) {

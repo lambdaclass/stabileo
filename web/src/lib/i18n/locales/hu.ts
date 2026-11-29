@@ -6181,7 +6181,7 @@ const hu: Translations = {
   "building.col.drawHint": "Rajzolja meg az oszlopokat téglalapként a rajzon, vagy vegye fel egy kattintással a körvonaluk belsejébe: felveszi ezt a keresztmetszetet, és a szint szintjétől a födémjéig tart.",
   "building.beam.drawHint": "Rajzolja meg a gerendákat téglalapként egyik támasztól a másikig, vagy vegye fel egy kattintással egy fal két vonala közé: felveszi ezt a szélességet, a szint födémjére kerül, és ahhoz az oszlophoz, falhoz vagy gerendához kapcsolódik, amelyet a vége elér.",
   "building.slab.draw": "Födémek rajzolása alaprajzban",
-  "building.slab.drawHint": "Rajzoljon minden födémet téglalapként: az emelet mennyezetére kerül, az oldalain lévő gerendákra támaszkodik, és jelzi, mely oldalai szabadok.",
+  "building.slab.drawHint": "Kattintson egy gerendákkal vagy falakkal körülzárt mezőbe, vagy rajzoljon téglalapot vagy sokszöget: a födém a szint födémsíkjára kerül, az oldalai menti gerendákra támaszkodik, és jelzi, mely oldalai szabadok.",
   "building.wall.draw": "Falak rajzolása alaprajzban",
   "building.wall.drawHint": "Rajzoljon minden falat téglalapként: a rövid oldal a vastagsága; az emelettől a mennyezetéig tart, eléri az érintett oszlopokat, és hálóját megosztja velük és a síkjában lévő gerendákkal.",
   "building.rampTitle": "Rámpa",

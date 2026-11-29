@@ -6546,7 +6546,7 @@ const pt: Translations = {
   "building.col.drawHint": "Desenhe cada pilar como um retângulo sobre a planta de fundo, ou capture-o com um clique dentro do contorno: ele toma essa seção e vai do pavimento ao seu teto.",
   "building.beam.drawHint": "Desenhe cada viga como um retângulo de um apoio ao outro, ou capture-a com um clique entre as duas linhas de uma parede: ela toma essa largura, vai no teto do pavimento e se une ao pilar, parede ou viga a que chega cada extremidade.",
   'building.slab.draw': 'Desenhar lajes na planta',
-  'building.slab.drawHint': 'Desenhe cada laje como um retângulo: ela vai no teto do pavimento, apoia-se nas vigas dos seus lados e avisa quais lados ficam livres.',
+  "building.slab.drawHint": "Clique dentro de um painel fechado por vigas ou paredes, ou desenhe um retângulo ou um polígono: vai no teto do pavimento, apoia-se nas vigas dos seus lados e avisa quais lados ficam livres.",
   'building.wall.draw': 'Desenhar paredes na planta',
   'building.wall.drawHint': 'Desenhe cada parede como um retângulo: o lado curto é a espessura; vai do pavimento ao seu teto, chega aos pilares que toca e compartilha a malha com eles e com as vigas do seu plano.',
   'building.rampTitle': 'Rampa',

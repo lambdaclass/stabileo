@@ -6471,7 +6471,7 @@ const tr: Translations = {
   "building.col.drawHint": "Her kolonu çizim üzerinde bir dikdörtgen olarak çizin ya da konturunun içine tek tıkla yakalayın: o kesiti alır ve katın seviyesinden tavanına uzanır.",
   "building.beam.drawHint": "Her kirişi bir mesnetten diğerine bir dikdörtgen olarak çizin ya da bir duvarın iki çizgisi arasına tek tıkla yakalayın: o genişliği alır, katın tavanına yerleşir ve her ucun ulaştığı kolona, perdeye ya da kirişe bağlanır.",
   'building.slab.draw': 'Döşemeleri planda çiz',
-  'building.slab.drawHint': 'Her döşemeyi bir dikdörtgen olarak çizin: katın tavanına yerleşir, kenarlarındaki kirişlere oturur ve hangi kenarların serbest kaldığını bildirir.',
+  "building.slab.drawHint": "Kirişler veya perdelerle kapalı bir gözün içine tıklayın ya da bir dikdörtgen veya çokgen çizin: döşeme katın tavanına gelir, kenarlarındaki kirişlere oturur ve hangi kenarların serbest kaldığını söyler.",
   'building.wall.draw': 'Perdeleri planda çiz',
   'building.wall.drawHint': 'Her perdeyi bir dikdörtgen olarak çizin: kısa kenarı kalınlığıdır; kattan tavanına kadar uzanır, dokunduğu kolonlara ulaşır ve ağını onlarla ve düzlemindeki kirişlerle paylaşır.',
   'building.rampTitle': 'Rampa',

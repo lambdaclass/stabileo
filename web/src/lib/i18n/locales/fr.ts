@@ -6464,7 +6464,7 @@ const fr: Translations = {
   "building.col.drawHint": "Dessinez chaque poteau comme un rectangle sur le fond de plan, ou capturez-le d'un clic dans son contour : il prend cette section et va du niveau de l'étage à son plafond.",
   "building.beam.drawHint": "Dessinez chaque poutre comme un rectangle d'un appui à l'autre, ou capturez-la d'un clic entre les deux lignes d'un mur : elle prend cette largeur, se place au plafond de l'étage et s'attache au poteau, voile ou poutre qu'atteint chaque extrémité.",
   'building.slab.draw': 'Dessiner des dalles en plan',
-  'building.slab.drawHint': 'Dessinez chaque dalle comme un rectangle : elle va au plafond de l’étage, s’appuie sur les poutres de ses côtés et signale les côtés libres.',
+  "building.slab.drawHint": "Cliquez dans un panneau fermé par des poutres ou des voiles, ou dessinez un rectangle ou un polygone : la dalle va au plafond de l'étage, s'appuie sur les poutres de ses côtés et indique quels côtés restent libres.",
   'building.wall.draw': 'Dessiner des voiles en plan',
   'building.wall.drawHint': 'Dessinez chaque voile comme un rectangle : le petit côté est son épaisseur ; il va de l’étage à son plafond, rejoint les poteaux qu’il touche et partage son maillage avec eux et avec les poutres de son plan.',
   'building.rampTitle': 'Rampe',

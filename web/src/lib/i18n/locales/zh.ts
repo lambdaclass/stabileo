@@ -6880,7 +6880,7 @@ const zh: Translations = {
   "building.col.drawHint": "在底图上将每根柱画成矩形，或在其轮廓内单击一次进行捕获：柱取该截面，从本楼层延伸到其顶板。",
   "building.beam.drawHint": "将每根梁画成从一个支承到另一个支承的矩形，或在墙的两条线之间单击一次进行捕获：梁取该宽度，位于本楼层顶板，并连接到每端所到达的柱、墙或梁。",
   "building.slab.draw": "在平面上绘制楼板",
-  "building.slab.drawHint": "将每块楼板绘制为矩形：位于楼层顶部，支承在其各边的梁上，并提示哪些边是自由边。",
+  "building.slab.drawHint": "在由梁或墙围成的板格内单击，或绘制矩形或多边形：楼板位于该楼层顶面，支承在其各边的梁上，并提示哪些边为自由边。",
   "building.wall.draw": "在平面上绘制墙",
   "building.wall.drawHint": "将每面墙绘制为矩形：短边为其厚度；从楼层延伸到其顶部，连接到其接触的柱，并与这些柱及其平面内的梁共享网格。",
   "building.rampTitle": "坡道",

@@ -7131,7 +7131,7 @@ const es: Record<string, string> = {
   "building.col.drawHint": "Dibujá cada columna como un rectángulo sobre la plantilla, o capturala con un clic dentro de su contorno: toma esa sección y va de la planta a su techo.",
   "building.beam.drawHint": "Dibujá cada viga como un rectángulo de un apoyo al otro, o capturala con un clic entre las dos líneas de un muro: toma ese ancho, va en el techo de la planta y se une a la columna, tabique o viga a la que llega cada extremo.",
   'building.slab.draw': 'Dibujar losas en planta',
-  'building.slab.drawHint': 'Dibujá cada losa como un rectángulo: va en el techo de la planta, se apoya en las vigas de sus lados y avisa qué lados quedan libres.',
+  "building.slab.drawHint": "Hacé clic dentro de un paño cerrado por vigas o tabiques, o dibujá un rectángulo o un polígono: va en el techo de la planta, se apoya en las vigas de sus lados y avisa qué lados quedan libres.",
   'building.wall.draw': 'Dibujar tabiques en planta',
   'building.wall.drawHint': 'Dibujá cada tabique como un rectángulo: el lado corto es su espesor, va de la planta a su techo, llega a las columnas que toca y comparte su malla con ellas y con las vigas de su plano.',
   'building.rampTitle': 'Rampa',
