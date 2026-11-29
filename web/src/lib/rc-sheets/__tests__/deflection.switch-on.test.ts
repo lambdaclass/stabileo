@@ -267,3 +267,38 @@ it('evaluates the governing deflection between stations under an eccentric point
   expect(curve.at(peak.displacement).k).toBeCloseTo(P*a*distanceFromRight*(L*L-a*a-distanceFromRight**2)/(6*L), 10);
   expect(peak.moment).toBe(a);
 });
+
+it.skip.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['TS500', ts500Deflection(MECH)], ['EC2', ec2Deflection(MECH)]] as const)('known wrong result: #2670 %s checks upward service deflections at their full magnitude', (_, code) => {
+  for (const supports of ['none', 'fragile'] as const) {
+    const input = (sign: number, k: number) => beamInput({ service: svc({ k: sign * 0.2 * k, m: 0 }, { k: -sign * k, m: 0 }), settings: { supports, sustained: 1, always: true } });
+    const up = code.check(input(1, 10000), f), down = code.check(input(-1, 10000), f);
+    expect(up.line.ratio).toBeCloseTo(down.line.ratio!, 10);
+    expect(up.ok).toBe(false);
+    expect(code.check(input(1, 10), f).ok).toBe(true);
+  }
+});
+
+it.skip('known wrong result: #2670 selects the upward peak of a simply supported beam', () => {
+  const curve = chordCurve([0, 3, 6], [0, -90, 0], 6);
+  expect(governingChordStations([curve])).toEqual({ displacement: 3, moment: 3 });
+  expect(curve.at(3).k).toBeCloseTo(-90 * 6 ** 2 / 12, 9);
+});
+
+it.skip.each([[ACI, 0.125], [CIRSOC, 0.12]] as const)('known wrong result: #2670 bumps the governing slab table floor at a discontinuous edge (%o)', (code, floor) => {
+  const slab = (h: number, bareEdges: number) => beamInput({ member: 'slab', settings: {}, service: undefined, section: { ...beamInput().section, h }, twoWay: { lnLong: 3, lnShort: 2.7, alphaFm: 1, exterior: true, edgeBeams: false, bareEdges, flat: false, continuousShare: 0 } });
+  expect(code.check(slab(floor, 0), f).ok).toBe(true);
+  expect(code.check(slab(floor * 1.1 - 0.0001, 1), f).ok).toBe(false);
+  expect(code.check(slab(floor * 1.1, 1), f).ok).toBe(true);
+});
+
+it.skip.each(['x', 'y'] as const)('known wrong result: #2670 the two supported edges determine the one-way %s span', dir => {
+  const free = { continuous: false, kind: 'free' as const, alpha: 0, half: 0 };
+  const held = { continuous: false, kind: 'beam' as const, alpha: 1, half: 0.1 };
+  const ed = { x0: free, x1: free, y0: free, y1: free, [dir + '0']: held, [dir + '1']: { ...held, continuous: true } };
+  expect(slabSpanInput({ lx: dir === 'x' ? 6 : 4, ly: dir === 'x' ? 4 : 6, oneWay: true }, ed)).toMatchObject({ L: 6, ends: 'oneEnd' });
+  const span = slabSpanInput({ lx: 4, ly: 6, oneWay: false }, undefined);
+  expect(span.L).toBe(6);
+  for (const code of [ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)]) {
+    expect(code.check(beamInput({ ...span, member: 'slab', service: undefined, settings: {} }), f).ok).toBe(false);
+  }
+});
