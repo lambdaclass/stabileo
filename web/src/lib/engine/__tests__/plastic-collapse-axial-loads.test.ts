@@ -42,14 +42,16 @@ describe('plastic collapse under loads along members', () => {
           expect(hinge.x).toBe(a);
           expect(hinge.loadFactor).toBeCloseTo(factor, 14);
         }
-        if (analyze === plasticCollapse2D && result.withheld) {
-          expect(() => plasticLimit2D(input, new Map([[1, 3]]), new Map())).toThrow();
+        if (analyze === plasticCollapse2D) {
+          expect(result.withheld).toBe(true);
+          expect(() => plasticLimit2D(input, new Map([[1, 3]]), new Map())).toThrow(/PL-2D-INVARIANCE/);
           expect(result.isMechanism).toBe(false);
           continue;
         }
+        expect(result.collapseFactor).toBeCloseTo(factor, 14);
         const mechanism = collapseMechanism(input, result)!;
         expect(mechanism).not.toBeNull();
-        expect(factor * dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * mechanism.hinges.reduce((sum, h) => sum + Math.abs(h.theta), 0), 14);
+        expect(result.collapseFactor * dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * mechanism.hinges.reduce((sum, h) => sum + Math.abs(h.theta), 0), 14);
       }
     }
   });

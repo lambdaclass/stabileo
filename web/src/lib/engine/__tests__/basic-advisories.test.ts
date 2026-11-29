@@ -31,6 +31,8 @@ describe('second-order screen on the Basic 2D frames (#1551)', () => {
     const combos = modelStore.solveCombinations(false);
     expect(combos && typeof combos !== 'string').toBe(true);
     if (!combos || typeof combos === 'string') return;
+    expect([...combos.perCase.keys()]).toEqual(modelStore.loadCases.map(c => c.id));
+    expect([...combos.perCombo.keys()]).toEqual(modelStore.combinations.map(c => c.id));
     for (const r of [...combos.perCase.values(), ...combos.perCombo.values(), combos.envelope.maxAbsResults]) {
       expect(r).toBeTruthy();
       expect(secondOrder(r as Diagnosed)).toEqual([]);
@@ -41,6 +43,9 @@ describe('second-order screen on the Basic 2D frames (#1551)', () => {
     await load('portal-second-order');
     const single = modelStore.solve(false);
     expect(secondOrder(single as Diagnosed)).toContain('LIN-SECOND-ORDER');
+    const combos = modelStore.solveCombinations(false);
+    expect(combos && typeof combos !== 'string' && [...combos.perCombo].map(([id, r]) => [id, secondOrder(r)]))
+      .toEqual([1, 2, 3, 4].map(id => [id, ['LIN-SECOND-ORDER']]));
   }, 60_000);
 });
 
@@ -95,9 +100,14 @@ describe('an advisory is shown once', () => {
   }, 60_000);
 
   it('the Advanced panel does not render the known-issue messages', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('../../../components/toolbar/ToolbarAdvanced.svelte', import.meta.url), 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '');
-    expect(source).not.toMatch(/knownIssues3?D?\)?\.messages/);
+    await load('portal-frame');
+    const clean = modelStore.solve(false);
+    expect(typeof clean).not.toBe('string');
+    resultsStore.setResults({ ...(clean as object), structuredDiagnostics: [{ code: 'known_issue', severity: 'warning', phase: 'NL-3', value: 426, message: 'ENGINE' }] } as never);
+    expect(resultsStore.knownIssues.messages.join(' ')).toContain('#426');
+    const { default: Advanced } = await import('../../../components/toolbar/ToolbarAdvanced.svelte');
+    const html = render(Advanced).body;
+    expect(html).toContain('button');
+    expect(html).not.toContain('#426');
   });
 });

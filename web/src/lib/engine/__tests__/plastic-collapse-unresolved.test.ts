@@ -19,7 +19,7 @@ vi.mock('../plastic/lp', async (orig) => {
   };
 });
 
-import { plasticHistory2D } from '../plastic-collapse';
+import { plasticCollapse2D, plasticHistory2D } from '../plastic-collapse';
 import { verifiedCollapse, collapseVerdict } from '../../../components/advanced/plastic/user-compare';
 import type { SolverInput } from '../types';
 
@@ -43,6 +43,10 @@ describe('a mechanism the consistency check cannot accept', () => {
   it('an infeasible consistency program with no hinge to close is unresolved, not a verified collapse', () => {
     lp.forceInfeasible = true;
     const r = plasticHistory2D(propped(), { mp: () => 100, np: () => Infinity });
+    const checked = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });
+    expect(checked.limit).toEqual({ lambda: checked.collapseFactor, historyLambda: r.collapseFactor });
+    expect(verifiedCollapse(checked)).toBe(true);
+    expect(checked.collapseFactor).toBeCloseTo((6 + 4 * Math.sqrt(2)) * 100 / (10 * 6 ** 2), 12);
     lp.forceInfeasible = false;
     expect(r.unresolved).toBe(true);
     expect(verifiedCollapse(r)).toBe(false);
