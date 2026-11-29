@@ -19,7 +19,8 @@ const DIAGRAM_KIND = { N: 'axial', V: 'shear', M: 'moment' } as const;
 
 /** The real diagram a sketch question asks for, sampled along its member; the deflection in mm, as the viewport draws it. */
 export function sketchTruth(q: DiagramSketchQuestion, results: AnalysisResults | null, model: SketchModel): number[] | null {
-  const ef = results?.elementForces?.[q.elementIndex ?? 0];
+  const elementId = [...model.elements.keys()][q.elementIndex ?? 0];
+  const ef = elementId === undefined ? undefined : results?.elementForces?.find((f) => f.elementId === elementId);
   if (!results || !ef) return null;
   const at = (k: number) => k / (SKETCH_STATIONS - 1);
   const which = q.diagram;

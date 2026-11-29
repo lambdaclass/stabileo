@@ -308,7 +308,7 @@ it('ambiguous comma grouping cannot silently change the force by three orders of
   } finally { setLocale(previous); }
 });
 
-it.skip('known wrong result: #1927 a sketch is graded against its own member row, never the row in its array slot', () => {
+it('a sketch is graded against its own member row, never the row in its array slot', () => {
   const frame: ModelSpec = {
     nodes: [[0, 0], [4, 0], [8, 0]], elements: [[0, 1], [1, 2]],
     supports: [{ node: 0, type: 'fixed' }, { node: 2, type: 'pinned' }],
