@@ -5,6 +5,7 @@ const messages: Translations = {
   "seisDes.issue.reinforcementUnassessed": "Birincil eleman, kesit ve donatı bilgileri olmadan doğrulanamaz. Deprem detaylandırmasını gözden geçirin.",
   "seisDes.issue.confinementUnassessed": "Sargı doğrulanmadı. Kolonu detaylandırmadan önce kayıtlı eksenel kuvvetleri ve etriye düzenini kontrol edin.",
   "detailing.cutoff.unverified": "Kiriş {element}, x = {x} m. Yerel kesme dayanımı ve donatı, çubuğun burada sonlandırılabileceğini doğrulamıyor.",
+  "detailing.schedule.beforeSplice": "Ek öncesi {length} m",
   "detailing.schedule.spliceNote": "{mark} işaretli donatı ({length} m) {stock} m'lik ticari boydan uzun ve bindirme gerektirir.",
   'project.adoptedReinforcementIgnored': "Bu sürüm projede kayıtlı kabul edilmiş donatıyı dikkate almaz ve tasarım donatısını kullanır.",
   'wall.curtainCover': "Çapraz donatılar verilen pas payıyla perdeye sığmıyor. Kalınlığı, pas payını, donatı çaplarını ve sıra sayısını kontrol edin.",

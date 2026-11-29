@@ -5,6 +5,7 @@ const messages: Translations = {
   "seisDes.issue.reinforcementUnassessed": "Le contrôle de l’élément primaire exige sa section et ses armatures. Vérifiez les dispositions parasismiques.",
   "seisDes.issue.confinementUnassessed": "Confinement non vérifié. Vérifiez les efforts axiaux enregistrés et la disposition des cadres avant de détailler le poteau.",
   "detailing.cutoff.unverified": "Poutre {element}, x = {x} m. La résistance locale au cisaillement et les armatures ne justifient pas un arrêt de barre ici.",
+  "detailing.schedule.beforeSplice": "{length} m avant raccordement",
   "detailing.schedule.spliceNote": "La position {mark} ({length} m) dépasse la barre commerciale de {stock} m et demande un recouvrement.",
   'project.adoptedReinforcementIgnored': "Cette version ignore les armatures adoptées enregistrées dans le projet et utilise les armatures de dimensionnement.",
   'wall.curtainCover': "Les barres croisées ne tiennent pas dans le voile avec cet enrobage. Vérifiez l’épaisseur, l’enrobage, les diamètres et le nombre de nappes.",

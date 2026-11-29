@@ -5,6 +5,7 @@ const messages: Translations = {
   "seisDes.issue.reinforcementUnassessed": "No se puede verificar el miembro primario sin su sección y armadura. Revisá el detallado sísmico.",
   "seisDes.issue.confinementUnassessed": "Confinamiento sin verificar. Compruebe los esfuerzos axiales registrados y la disposición de las ataduras antes de detallar la columna.",
   "detailing.cutoff.unverified": "Viga {element}, x = {x} m. La resistencia local al corte y la armadura no justifican terminar la barra aquí.",
+  "detailing.schedule.beforeSplice": "{length} m antes del empalme",
   "detailing.schedule.spliceNote": "La marca {mark} ({length} m) excede la barra comercial de {stock} m y requiere empalme.",
   'project.adoptedReinforcementIgnored': "Esta versión ignora la armadura adoptada guardada en el proyecto y usa la armadura de diseño.",
   'wall.curtainCover': "Las barras cruzadas no caben en el muro con el recubrimiento especificado. Revise el espesor, el recubrimiento, los diámetros y el número de cortinas.",

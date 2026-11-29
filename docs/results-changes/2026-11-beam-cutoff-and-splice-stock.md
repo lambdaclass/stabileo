@@ -21,3 +21,7 @@ A through bar formed across one or more joints now carries the identities of its
 The assembly also examines both physical ends of every final longitudinal bar, including beams that originally had no cutoffs. A locked through-bar cut inside the clear span cannot inherit the approval of its original support end. A declared lap must retain both pieces over the declared interval at the specified separation. An unverified termination blocks issue of the assembly.
 
 When the cutoff relies on additional stirrups, the assembly checks each installed tie interval for three quarters of the effective depth along the terminated bar. It uses the installed pitch and the smaller bounding tie area, reserves the required excess, and verifies resistance at changes in actions or reinforcement. Missing ties, excessive spacing or insufficient residual resistance anywhere in that length withhold approval.
+
+## Offcut before splicing
+
+A 14 m unspliced mark uses at least two 12 m stock lengths. Their 10 m difference precedes the lap allowance. Until the fabricated lengths are known, the schedule identifies this remainder as a pre-splice estimate on the mark and on any total that includes it. Marks cut entirely from single stock lengths keep their numerical offcuts. Regenerate saved schedules containing overlength marks.

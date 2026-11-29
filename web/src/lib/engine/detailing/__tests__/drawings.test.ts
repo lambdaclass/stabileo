@@ -369,7 +369,7 @@ describe('bar bending schedule', () => {
     expect(s.rows[0].offcutM).toBeCloseTo(7, 6);
   });
 
-  it.skip('known wrong result: #2670 overlength remainder is provisional until the splice is detailed', () => {
+  it('known wrong result: #2670 overlength remainder is provisional until the splice is detailed', () => {
     const s = buildSchedule(assignMarks([straight('a', -0.25, 14, 20)]));
     const workbook = scheduleToAoa(s, buildTitleBlock({ sheetNumber: '1', title: 'Barras', assembly: assembly(), clauses }));
     expect(workbook.flat().join(' ')).toMatch(/excede la barra comercial/);

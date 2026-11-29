@@ -5,6 +5,7 @@ const messages: Translations = {
   "seisDes.issue.reinforcementUnassessed": "Az elsődleges elem ellenőrzéséhez szükséges a szelvény és a vasalás. Ellenőrizze a földrengési részleteket.",
   "seisDes.issue.confinementUnassessed": "A körülzárás nincs igazolva. Az oszlop vasalásának részletezése előtt ellenőrizze a rögzített normálerőket és a kengyelek elrendezését.",
   "detailing.cutoff.unverified": "{element} gerenda, x = {x} m. A helyi nyírási ellenállás és a vasalás alapján a betonacél itt nem végződhet igazoltan.",
+  "detailing.schedule.beforeSplice": "{length} m a toldás előtt",
   "detailing.schedule.spliceNote": "A(z) {mark} jelű vas ({length} m) hosszabb a {stock} m-es kereskedelmi szálnál, toldás kell.",
   'project.adoptedReinforcementIgnored': "Ez a verzió figyelmen kívül hagyja a projektben mentett, elfogadott vasalást, és a méretezett vasalást használja.",
   'wall.curtainCover': "A keresztező rudak az előírt betonfedéssel nem férnek el a falban. Ellenőrizze a vastagságot, a betonfedést, a rúdátmérőket és a hálók számát.",

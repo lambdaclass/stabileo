@@ -909,6 +909,8 @@ export type ScheduleTable = StockTable<BarPath['role'], BarPath['purpose']>;
 
 /** Schedule as rows of strings, ready for XLSX or CSV. */
 export function scheduleToAoa(s: ScheduleTable, title: TitleBlock, locale = 'es'): (string | number)[][] {
+  const offcutCell = (value: ScheduleRow['offcutM']) => typeof value === 'number' ? +value.toFixed(2)
+    : teAt({ key: 'detailing.schedule.beforeSplice', params: { length: +value.beforeSpliceM.toFixed(2) } }, locale);
   const out: (string | number)[][] = [
     [title.title],
     ['Reglamento', title.codeEdition],
@@ -934,12 +936,12 @@ export function scheduleToAoa(s: ScheduleTable, title: TitleBlock, locale = 'es'
       (r.ownerElementIds ?? []).join(', '), (r.zoneIds ?? []).join(', '),
       r.diameterMm, r.shape, r.quantity,
       +r.cuttingLengthM.toFixed(3), +r.totalLengthM.toFixed(2),
-      +r.massKg.toFixed(1), r.stockBars, +r.offcutM.toFixed(2)]);
+      +r.massKg.toFixed(1), r.stockBars, offcutCell(r.offcutM)]);
   }
   out.push([]);
   out.push([h('total'), '', '', '', '', '', '', s.totals.quantity, '',
     +s.totals.totalLengthM.toFixed(2), +s.totals.massKg.toFixed(1),
-    s.totals.stockBars, +s.totals.wasteM.toFixed(2)]);
+    s.totals.stockBars, offcutCell(s.totals.wasteM)]);
   out.push([]);
   out.push([h('byDiameter')]);
   out.push([h('diameter'), h('quantity'), h('mass'), h('stockBars')]);
