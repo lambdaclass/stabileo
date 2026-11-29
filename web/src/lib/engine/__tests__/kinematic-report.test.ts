@@ -695,3 +695,23 @@ it('shows the elastic rank refusal for a tied truss without reporting a mechanis
     }
   }
 });
+
+describe.skip('known wrong result: #1927 — guide restraints in the report and member explanation', () => {
+  for (const [guide, translation] of [['guidedX', 'uz'], ['guidedZ', 'ux']] as const) {
+    for (const member of ['frame', 'truss'] as const) {
+      it(`shows the active ${guide} restraints on a ${member}`, () => {
+        const report = getReport({
+          nodes: [[1, 0, 0], [2, 6, 0]],
+          elements: [[1, 1, 2, member, member === 'frame']],
+          supports: [[1, 1, guide], [2, 2, 'pinned']],
+        });
+        const expected = member === 'frame' ? [translation, 'θy'] : [translation];
+        const row = report.supportDetails.find(support => support.nodeId === 1);
+        expect(row?.restrained).toEqual(expected);
+        expect(report.totalR).toBe(2 + expected.length);
+        expect(getElemAnalysis(report, 1).nodeIInfo.support?.restrained).toEqual(expected);
+        if (member === 'frame') expect(report.hingeDetails[0]).toMatchObject({ ci: 1, hasRotRestraint: true });
+      });
+    }
+  }
+});
