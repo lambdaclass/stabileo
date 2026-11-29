@@ -10,10 +10,10 @@ import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
 import { physicalGroups } from '../../store/physical';
-import { physicalPlates } from '../../store/physical-plates';
 import { laidExtent } from '../underlay';
 import { panelsAt, insidePolygon } from './slab-panels';
 import { beamShape } from './edit-physical';
+import { slabOutlines } from './slab-outlines';
 
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
@@ -114,14 +114,6 @@ function beamsTogether(levels: readonly Level[], out: BuildingIssue[]) {
       else if (-overlap > 1e-3 && -overlap < 0.3) out.push({ kind: 'beamNearlyMeets', severity: 'warn', name, elements: els, ...(level ? { level } : {}) });
     }
   }
-}
-
-/** A slab's outline in plan, with the elevation of its nodes. */
-function slabOutlines(): Array<{ name: string; pts: Array<{ x: number; y: number }>; z: number; rise: number; edges: string[]; typology?: string }> {
-  return physicalPlates().filter((e) => e.physical.kind === 'slab').flatMap((e) => {
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-    return ns.length >= 3 ? [{ name: e.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: e.surface.rise ?? 0, edges: e.physical.edges ?? [], ...(e.physical.typology ? { typology: e.physical.typology } : {}) }] : [];
-  });
 }
 
 /** The panels closed by beams and walls at `z` that no slab covers: their outline and a point inside. */

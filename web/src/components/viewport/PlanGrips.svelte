@@ -13,7 +13,7 @@
   import { columnsAtLevel, type P2 } from '../../lib/model/building/draw-on-plan';
   import { slabFraming } from '../../lib/model/building/slab-on-plan';
   import { supportCorners, supportsAtLevel } from '../../lib/model/building/plan-supports';
-  import { physicalPlates } from '../../lib/store/physical-plates';
+  import { slabOutlines } from '../../lib/model/building/slab-outlines';
   import { beamShape, moveElements, replaceBeam, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
 
   let { project }: { project: (x: number, y: number, z: number) => { x: number; y: number } } = $props();
@@ -68,11 +68,10 @@
     if (picked.length !== 1) return [];
     const g = picked[0]!;
     if (g.physical.kind === 'slab') {
-      const e = physicalPlates().find((p) => p.id === g.id);
-      const ns = (e?.group.members.nodes ?? []).slice(0, e?.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-      if (ns.length < 3) return [];
-      const z = ns[0]!.z ?? 0;
-      return slabFraming(ns.map((n) => ({ x: n.x, y: n.y })), z).map((ed) => ({ pts: [ed.a, ed.b], z, kind: ed.support === 'free' ? 'free' as const : 'held' as const }));
+      const o = slabOutlines().find((x) => x.id === g.id);
+      if (!o) return [];
+      const z = o.z;
+      return slabFraming(o.pts, z).map((ed) => ({ pts: [ed.a, ed.b], z, kind: ed.support === 'free' ? 'free' as const : 'held' as const }));
     }
     if (g.physical.kind === 'beam') {
       const sh = beamShape(g);

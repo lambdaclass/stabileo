@@ -8,10 +8,11 @@
 import { modelStore, type ModelGroup } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { physicalGroups } from '../../store/physical';
-import { deletePlate, physicalPlates, plateEntry, setPlateProperties, setPlateRise } from '../../store/physical-plates';
+import { deletePlate, plateEntry, setPlateProperties, setPlateRise } from '../../store/physical-plates';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
 import { placeSlabOnPlan } from './slab-on-plan';
+import { slabOutlines } from './slab-outlines';
 import { panelAround } from './slab-panels';
 import { seatSlabSystem, DEFAULT_RIBS, type Ribs } from './slab-systems';
 import type { Level } from '../grid';
@@ -263,14 +264,6 @@ export function copyBeams(list: readonly Picked[], d: P2): number {
   return n;
 }
 
-/** A slab's outline in plan and its level's elevation. */
-function slabOutline(id: number): { pts: P2[]; z: number } | null {
-  const e = physicalPlates().find((p) => p.id === id);
-  if (!e) return null;
-  const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-  return ns.length >= 3 ? { pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0 } : null;
-}
-
 /** The slabs that have a side along the beam: the two a beam between panels parts. */
 export function slabsAlong(g: Picked): number[] {
   const sh = beamShape(g);
@@ -280,16 +273,14 @@ export function slabsAlong(g: Picked): number[] {
   const off = (p: P2) => Math.abs((p.x - sh.a.x) * -u.y + (p.y - sh.a.y) * u.x);
   const t = (p: P2) => (p.x - sh.a.x) * u.x + (p.y - sh.a.y) * u.y;
   const tol = sh.width / 2 + 0.02;
-  return physicalPlates().filter((e) => {
-    if (e.physical.kind !== 'slab') return false;
-    const o = slabOutline(e.id);
-    if (!o || Math.abs(o.z - sh.z) > 1e-6) return false;
+  return slabOutlines().filter((o) => {
+    if (Math.abs(o.z - sh.z) > 1e-6) return false;
     return o.pts.some((p, k) => {
       const q = o.pts[(k + 1) % o.pts.length]!;
       const [t0, t1] = [t(p), t(q)].sort((x, y) => x - y);
       return off(p) < tol && off(q) < tol && Math.min(t1!, L) - Math.max(t0!, 0) > 0.1;
     });
-  }).map((e) => e.id);
+  }).map((o) => o.id);
 }
 
 /**
@@ -304,11 +295,16 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
       if (!fresh) continue;
       const pair = g.physical.kind === 'beam' ? slabsAlong(g) : [];
       const mid = g.physical.kind === 'beam' ? (() => { const s = beamShape(g)!; return { p: { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 }, level: s.level }; })() : null;
-      const kept = keep !== undefined && pair.includes(keep) ? physicalPlates().find((e) => e.id === keep) : undefined;
+      const keptOutline = keep !== undefined && pair.includes(keep) ? slabOutlines().find((o) => o.id === keep) : undefined;
+      const keptGroup = keptOutline ? modelStore.model.groups.get(keptOutline.id) : undefined;
       removeMembers(fresh);
       n++;
-      if (!kept || pair.length < 2 || !mid) continue;
-      const props = { ...kept.surface, name: kept.name, typology: kept.physical.typology, rise: kept.surface.rise, ribs: (kept.physical as { ribs?: Ribs & { direction?: 'x' | 'y' } }).ribs };
+      if (!keptOutline || !keptGroup || pair.length < 2 || !mid) continue;
+      const physical = (keptGroup.data ?? {}) as unknown as PhysicalData & { ribs?: Ribs & { direction?: 'x' | 'y' }; surface?: { materialId?: number } };
+      const firstShell = (keptGroup.members.quads ?? [])[0];
+      const materialId = physical.surface?.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
+      const props = { thickness: keptOutline.thickness || 0.15, materialId, name: keptOutline.name, typology: keptOutline.typology, rise: keptOutline.rise, ribs: physical.ribs };
+      const kept = { physical };
       for (const id of pair) { const s = modelStore.model.groups.get(id); if (s) removeMembers(s); }
       const outline = panelAround(mid.p, mid.level.z);
       if (!outline) continue;
@@ -370,7 +366,7 @@ export function setFixedPoint(list: readonly Picked[], fp: [number, number]): nu
  * beams moved; one undo step.
  */
 export function fitEdgeBeams(slabId: number): number {
-  const slabs = new Map(physicalPlates().filter((e) => e.physical.kind === 'slab').map((e) => [e.id, e.surface]));
+  const slabs = new Map(slabOutlines().map((o) => [o.id, o]));
   if (!slabs.has(slabId)) return 0;
   let n = 0;
   modelStore.batch(() => {
