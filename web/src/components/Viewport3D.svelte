@@ -44,6 +44,9 @@
   import { storeyAt } from '../lib/model/storeys';
   import { viewCategories, type ViewCategory } from '../lib/store/view-categories.svelte';
   import { syncUnderlays } from '../lib/three/underlay-3d';
+  import { tracked } from '../lib/model/building/drafting-input';
+  import { buildSlabSymbols } from '../lib/three/slab-symbols';
+  import { physicalPlates } from '../lib/store/physical-plates';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
@@ -2023,6 +2026,28 @@
     invalidate();
   });
 
+  // The slabs' symbols on the storey's ceiling, in the plan view (PRO).
+  let slabSymbolsGroup: THREE.Group | null = null;
+  $effect(() => {
+    void modelStore.modelVersion; void modelStore.model.groups;
+    const on = uiStore.analysisMode === 'pro' && uiStore.planView3D;
+    const ceiling = on ? storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling : null;
+    if (!scene) return;
+    if (slabSymbolsGroup) { scene.remove(slabSymbolsGroup); disposeObject(slabSymbolsGroup); slabSymbolsGroup = null; }
+    const z = ceiling?.z ?? (on ? uiStore.nodeCreateZ : null);
+    if (z === null) { invalidate(); return; }
+    const list = physicalPlates().flatMap((e) => {
+      const d = e.group.data as { kind?: string; typology?: string; ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
+      if (d?.kind !== 'slab') return [];
+      const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
+      if (ns.length < 3 || ns.some((n) => Math.abs((n.z ?? 0) - z) > 1e-6)) return [];
+      return [{ outline: ns.map((n) => ({ x: n.x, y: n.y })), z: z + (e.surface.rise ?? 0), ...(d.typology ? { typology: d.typology } : {}), ...(d.ribs ? { ribs: d.ribs } : {}), ...(e.surface.rise ? { rise: e.surface.rise } : {}) }];
+    });
+    slabSymbolsGroup = buildSlabSymbols(list);
+    if (slabSymbolsGroup) scene.add(slabSymbolsGroup);
+    invalidate();
+  });
+
   // The use zones over their floors, coloured by use, state or intensity (PRO).
   let useZonesGroup: THREE.Group | null = null;
   $effect(() => {
@@ -2356,7 +2381,16 @@
   const visibleNodes = () => inPlan('node', shownNodes());
   const visibleElements = () => inPlan('element', shownElements());
   let columnSnapCache: { key: string; points: ReturnType<typeof columnSnapPoints>; beams: ReturnType<typeof beamSnapPoints>; nodes: Array<{ x: number; y: number }> } | null = null;
+  /** Where the pointer rested on a snap point, and since when: half a second there picks it up for tracking. */
+  let resting: { x: number; y: number; since: number } | null = null;
+  function restOn(p: { x: number; y: number }) {
+    const now = performance.now();
+    if (!resting || Math.hypot(resting.x - p.x, resting.y - p.y) > 1e-6) { resting = { x: p.x, y: p.y, since: now }; return; }
+    if (now - resting.since > 450) planDraw.acquire({ x: p.x, y: p.y });
+  }
+  let trackLines: Array<{ from: { x: number; y: number }; axis: 'x' | 'y' }> = [];
   function planDrawPoint(e: MouseEvent): { x: number; y: number; mode?: string; label?: string } | null {
+    trackLines = [];
     const ground = getGroundIntersection(e);
     if (!ground || !camera || !container) return null;
     if (planDraw.capturing) return { x: ground.x, y: ground.y };
@@ -2385,8 +2419,12 @@
       else if (hit) offer(hit.x, hit.y, hit.mode, `osnap.${hit.mode}`);
     }
     const b = best as { x: number; y: number; d: number; mode: string; label: string } | null;
-    if (b) return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) };
+    if (b) { restOn(b); return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) }; }
     if (near) return { x: near.x, y: near.y, mode: 'nearest', label: t('osnap.nearest') };
+    if (planDraw.aids.track && planDraw.acquired.length) {
+      const tr = tracked(ground, planDraw.acquired, tol);
+      if (tr.lines.length) { trackLines = tr.lines; return { x: tr.p.x, y: tr.p.y, mode: 'tracking', label: t('aids.track') }; }
+    }
     if (sn.axes && modelStore.grid) {
       const hit = snapToAxes(modelStore.grid, ground.x, ground.y, tol);
       if (hit?.kind === 'intersection') return { x: hit.x, y: hit.y, mode: 'intersection', label: hit.label };
@@ -2395,7 +2433,7 @@
     if (sn.grid) { const s = uiStore.snapWorld3D(ground.x, ground.y, z); return { x: s.x, y: s.y, mode: 'grid' }; }
     return free;
   }
-  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }> } | null>(null);
+  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }> } | null>(null);
   let planHintFrame = 0;
   let planHintEvent: MouseEvent | null = null;
   let planLast: { cx: number; cy: number; p: { x: number; y: number; mode?: string; label?: string } | null } | null = null;
@@ -2424,7 +2462,24 @@
     const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
     const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
     const free = planDraw.slabEdges.filter((ed) => ed.support === 'free').map((ed) => { const a = projectToScreen(ed.a.x, ed.a.y, z), b = projectToScreen(ed.b.x, ed.b.y, z); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }; });
-    planHint = { snap, outlines, frames, mx: cx - rect.left, my: cy - rect.top, text, free };
+    // Tracking lines across the view through the points picked up, and the polar ray from the last point.
+    const far = 1e3;
+    const guides = trackLines.map((l) => {
+      const a = l.axis === 'x' ? projectToScreen(l.from.x, l.from.y - far, z) : projectToScreen(l.from.x - far, l.from.y, z);
+      const b = l.axis === 'x' ? projectToScreen(l.from.x, l.from.y + far, z) : projectToScreen(l.from.x + far, l.from.y, z);
+      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    });
+    const lastPt = planDraw.points[planDraw.points.length - 1];
+    if (planDraw.aids.polar && lastPt && h && planDraw.typing) {
+      const deg = Math.atan2(h.y - lastPt.y, h.x - lastPt.x) * 180 / Math.PI;
+      if (Math.abs(deg / planDraw.aids.polarStep - Math.round(deg / planDraw.aids.polarStep)) < 1e-6) {
+        const a = projectToScreen(lastPt.x, lastPt.y, z), d = Math.hypot(h.x - lastPt.x, h.y - lastPt.y) || 1;
+        const b = projectToScreen(lastPt.x + (h.x - lastPt.x) / d * far, lastPt.y + (h.y - lastPt.y) / d * far, z);
+        guides.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    const acquired = planDraw.acquired.map((q) => { const s = projectToScreen(q.x, q.y, z); return { x: s.x, y: s.y }; });
+    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, free };
   }
   $effect(() => {
     void planDraw.points; void planDraw.typed; void planDraw.column.b; void planDraw.column.h; void planDraw.column.angle; void planDraw.column.fixedPoint;
@@ -4631,6 +4686,8 @@
   {/snippet}
   {#if planDraw.active && planHint}
     <svg class="node-hint plan-draw-hint" aria-hidden="true" data-testid="plan-draw-hint">
+      {#each planHint.guides as g, i (i)}<line class="pd-guide" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} data-testid="plan-draw-guide" />{/each}
+      {#each planHint.acquired as q, i (i)}<path class="pd-acq" d="M {q.x - 4} {q.y} h 8 M {q.x} {q.y - 4} v 8" />{/each}
       {#each planHint.frames as f, i (i)}<polygon class="pd-frames" points={f} data-testid="plan-draw-frames" />{/each}
       {#each planHint.outlines as o, i (i)}<polygon points={o} data-testid="plan-draw-outline" />{/each}
       {#each planHint.free as f, i (i)}<line class="pd-free" x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} data-testid="plan-draw-free-edge" />{/each}
@@ -4962,6 +5019,8 @@
   .node-hint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
   .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; }
   .plan-draw-hint polygon { fill: color-mix(in srgb, var(--st-accent) 18%, transparent); stroke: var(--st-accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .plan-draw-hint .pd-guide { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1; stroke-dasharray: 2 4; }
+  .plan-draw-hint .pd-acq { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1.5; }
   .plan-draw-hint polygon.pd-frames { fill: color-mix(in srgb, var(--st-ok, #3fb68b) 22%, transparent); stroke: var(--st-ok, #3fb68b); stroke-width: 2; stroke-dasharray: none; }
   .vp-plan-draw { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); z-index: 7; }
   .nh-member { stroke: var(--st-accent); stroke-width: 6; stroke-linecap: round; opacity: 0.45; }

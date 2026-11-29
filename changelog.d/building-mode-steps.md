@@ -1,0 +1,48 @@
+### Changed
+#### The Building panel in steps, drawn on the stories' templates (2026-11-29)
+
+The Building panel is a row of steps, as in Basic mode: Project, Stories, Columns and walls, Beams,
+Slabs, Stairs and ramps, and Review. Each step says when it is done and what it is missing, and a (?)
+beside them explains the workflow in place of the Building card.
+
+Project sets the material of each kind of element (columns, walls, beams, slabs, foundations) and can
+apply it to what is already drawn. Stories is one table: name, height, elevation, template, similar
+to, dead and live floor loads, and rigid diaphragm. A height changed moves the levels above, a story
+can be inserted or removed, and a template laid on one story can be used on others. Only the
+template of the story being modeled is drawn. The axes are optional and come after the levels.
+
+Columns and walls are one tool: a rectangle more than five times as long as it is thick is a wall,
+and the bar says which it will be before the click. Concrete and timber columns take their section
+from the drawing; steel and composite columns take a profile from the catalog, placed by its fixed
+point, with the profile's outline shown before the click. The column list shows each column's first and last story, which can be
+changed.
+
+A beam's typology now changes the model. A dropped beam (the default), an edge beam or a
+post-tensioned one shares its top with the slab's; a flat beam is as deep as the slab; an inverted
+one stands on it; one below the slab, steel or timber, carries it under its underside and does not
+take it as a flange. Only the depth is set: the width comes from the drawing. Beams go along X, Y or
+free, and steel beams and diagonal braces take catalog profiles.
+
+A slab is placed by a click inside the panel its beams and walls close, or drawn as a rectangle or a
+polygon, and a hole is cut in it the same way. Its top sits at the story's level. A joist or waffle
+slab is modeled with the stiffness of its ribs, with their weight made up as a load, and drawn in
+plan with its ribs. A rise or drop moves the next slabs and beams up or down from the level, and the
+plan marks it.
+
+Stairs and ramps are drawn by their walking line, from one story's floor to its ceiling or between
+other levels. Each side is a flight of steps or a stretch of ramp (R switches it) and each corner a
+landing. While it is drawn the panel shows it in section, with its risers, treads, slopes, the levels
+of its landings, and what fails the riser, tread, Blondel or slope limits; a flight's risers and the
+first and last riser can be set by hand. Each flight is designed as a stair, and the beams it lands
+on are cut so it bears on them.
+
+Review lists what looks unfinished: a beam with a free end, a column on nothing, a slab with a free
+edge, a story with nothing on it.
+
+While drawing, the status bar has AutoCAD's drafting aids: object snap (F3) with the template's and
+the model's points, ortho (F8), polar angles (F10) with their step, object tracking (F11), and a
+fixed X or Y direction. A point can be typed as a length, as `@dx;dy` from the last point, as
+`length<angle`, or as `x;y`.
+
+Copying to other stories moved to Transform. The between-axes placing, the Tools tab, the scope
+widget in the corner and the Building card are gone.

@@ -481,6 +481,18 @@ export function createCircularPlate(o: { center: Vec3; radius: number; hole?: { 
   return out;
 }
 
+/** The offset that puts a plate's `face` on its nodes, for a thickness. */
+const faceOffset = (face: PlateSurface['face'], thickness: number, rise = 0) =>
+  face ? { frame: 'global' as const, x: 0, y: 0, z: rise + (face === 'top' ? -1 : 1) * thickness / 2 } : undefined;
+
+/** Every shell of a plate offset so its face lies on its nodes, unless the shell was offset by hand. */
+function seatPlateFace(quads: readonly number[], plates: readonly number[], surface: PlateSurface, force = false): void {
+  const off = faceOffset(surface.face, surface.thickness, surface.rise);
+  if (!off) return;
+  for (const q of quads) if (force || !modelStore.quads.get(q)?.offset) modelStore.setShellOffset('quad', q, off);
+  for (const q of plates) if (force || !modelStore.plates.get(q)?.offset) modelStore.setShellOffset('plate', q, off);
+}
+
 /** Change a plate's material or thickness, on its definition and its shells; one undo step. */
 export function setPlateProperties(id: number, props: { materialId?: number; thickness?: number }): void {
   const e = plateEntry(id);
@@ -492,6 +504,7 @@ export function setPlateProperties(id: number, props: { materialId?: number; thi
     const ids = shellIdsOf(e.group);
     for (const q of ids.quads) modelStore.updateQuad(q, props);
     for (const q of ids.plates) modelStore.updatePlate(q, props);
+    if (props.thickness !== undefined && e.surface.face) seatPlateFace(ids.quads, ids.plates, { ...e.surface, thickness: props.thickness }, true);
   });
 }
 
@@ -1405,6 +1418,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
       for (const t of r.plates) modelStore.setShellOffset('plate', t, e.surface.offset);
     }
+    seatPlateFace(r.quads, r.plates, e.surface);
     writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
       supported: supports.map(support => support.nodeId),
       supportIds: supports.map(support => support.id),

@@ -75,6 +75,14 @@ export interface PlateSurface {
   edgeSupports?: Array<{ from: number; to: number; type: string }>;
   /** Foundation springs k = ks · A at the nodes of its mesh, made again with every mesh. */
   springs?: { ks: number; uplift: boolean; holdHorizontal: boolean };
+  /**
+   * The face of a horizontal plate that lies on its nodes: `top` for a slab whose top is the
+   * storey's level (its shells offset half their thickness down), `bottom` the other way. Absent:
+   * the mid-surface.
+   */
+  face?: 'top' | 'bottom';
+  /** A slab raised (or lowered, negative) from its storey's level, m: its face goes there, on the same nodes. */
+  rise?: number;
   /** Set when the current mesh was made: what it was made from, and what it is. */
   meshed?: {
     signature: string; cells: number; quality: MeshQuality;

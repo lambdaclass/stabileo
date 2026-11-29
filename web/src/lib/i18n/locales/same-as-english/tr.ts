@@ -417,4 +417,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'rcSheets.cut.unplanned',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'aids.dir.x',
+  'aids.dir.y',
+  'planDraw.slabMode.panel',
 ];
