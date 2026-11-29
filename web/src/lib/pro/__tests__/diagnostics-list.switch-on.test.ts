@@ -39,7 +39,11 @@ describe('the diagnostics list', () => {
     const clean = { displacements: [], reactions: [], elementForces: [] };
     const known = { code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE' };
     resultsStore.setResults3D({ ...clean, structuredDiagnostics: [known] } as never);
-    expect(reviewCount(true).results).toBe(1);
+    const before = groupDiagnostics(collectDiagnostics(true)).filter((g) => g.first.severity !== 'info').length;
+    const count = reviewCount(true);
+    expect(count.results).toBe(1);
+    expect(count.model).toBe(before);
+    expect(count.total).toBe(count.model + count.results);
     expect(groupDiagnostics(collectDiagnostics(true)).some((g) => g.first.code === 'known_issue'), 'a result notice is not also a model finding').toBe(false);
   });
 });

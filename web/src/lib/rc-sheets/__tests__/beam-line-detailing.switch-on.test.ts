@@ -300,6 +300,7 @@ describe('a line longer than a stock bar', () => {
     for (const v of SCHEDULE_VIEWS) expect(scheduleView(s, v).total.kg, v).toBeCloseTo(s.total.kg, 9);
     const d = s.byDiameter.find(x => x.dia === b.bars.dia)!;
     expect(d.stockBars * 12).toBeGreaterThanOrEqual(b.bars.count * b.length);
+    expect(d.stockBars).toBeGreaterThanOrEqual(rows.reduce((n, r) => n + Math.ceil(r.total / Math.floor(12 / r.unitLength + 1e-9)), 0));
   });
 });
 
