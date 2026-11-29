@@ -77,9 +77,10 @@ it.skip('known wrong result: #2670 retains alternative roof actions and the sust
   ensurePhysicalModel(); syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
   const D = modelStore.loadCases.find(c => c.type === 'D')!.id, L = modelStore.loadCases.find(c => c.type === 'L')!.id;
   const S = modelStore.addLoadCase('Snow', 'S'), R = modelStore.addLoadCase('Rain', 'R');
-  const id = modelStore.elements[0]!.id;
-  modelStore.addDistributedLoad3D(id, 0, 0, -12, -12, undefined, undefined, S);
-  modelStore.addDistributedLoad3D(id, 0, 0, -7, -7, undefined, undefined, R);
+  for (const id of modelStore.elements.keys()) {
+    modelStore.addDistributedLoad3D(id, 0, 0, -12, -12, undefined, undefined, S);
+    modelStore.addDistributedLoad3D(id, 0, 0, -7, -7, undefined, undefined, R);
+  }
   const add = (rule: string, name: string, caseId: number, factor: number) => modelStore.addCombination(name, [{caseId: D, factor: 1}, {caseId: L, factor: 0.3}, {caseId, factor}], { code: 'en1990', family: 'eurocode', edition: '2002', rule, purpose: 'service' });
   add('6.14b-snow-1', 'Characteristic snow', S, 1);
   add('6.14b-rain-1', 'Characteristic rain', R, 1);
