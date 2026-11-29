@@ -17,7 +17,7 @@ describe('a strip proposal whose bars cannot be anchored in any overhang it may 
   const ldh = 8;
   const code = { ...CIRSOC_ONE_WAY, anchorage: { ...CIRSOC_FOOTING_ANCHORAGE, ldh: () => ldh } };
 
-  it.skip('known wrong result: #2670 does not report the sizing as reached', () => {
+  it('does not report the sizing as reached', () => {
     const p = proposeGroup(g, ctx, code)!;
     const r = analyseGroup(g, ctx, p.adopted, code);
     expect(r.anchorage.ld).toBe(ldh);

@@ -330,7 +330,7 @@ export function proposeFooting(d: FootingDemand, c: FootingContext, code: Footin
       const unanchored = across && !across.anchorage.ok ? across : [r.x, r.y].find((q) => !q.anchorage.ok && grows[q.dir]);
       if (!thicknessHolds(r)) h += STEP_H;
       else if (unanchored) { if (unanchored.dir === 'x') B += STEP_H; else L += STEP_H; }
-      else return { adopted: a, from: 'loads', reached: true };
+      else return { adopted: a, from: 'loads', reached: r.x.anchorage.ok && r.y.anchorage.ok };
     }
     if (B > MAX_PLAN || L > MAX_PLAN || h > MAX_H) break;
   }

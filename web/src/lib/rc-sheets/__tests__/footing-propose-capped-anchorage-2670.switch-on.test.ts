@@ -13,7 +13,7 @@ const d: FootingDemand = {
 
 describe('a footing capped across x, where the x bars cannot be anchored at the cap', () => {
   for (const max of [0.6, 0.8]) {
-    it.skip(`known wrong result: #2670 does not report the sizing as reached at B ≤ ${max} m`, () => {
+    it(`does not report the sizing as reached at B ≤ ${max} m`, () => {
       const p = proposeFooting(d, ctx, code, { axis: 'x', max })!;
       const r = analyseFooting(d, ctx, p.adopted, code);
       expect(p.adopted.B).toBeLessThanOrEqual(max + 1e-9);
