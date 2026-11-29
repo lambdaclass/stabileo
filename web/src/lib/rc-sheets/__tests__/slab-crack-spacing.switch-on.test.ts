@@ -26,3 +26,14 @@ describe('crack control of one-way slabs', () => {
     expect(failing.verifications.find((v) => v.label === 'rcSheets.v.slabSpacing')!.ok).toBe(false);
   });
 });
+
+it.skip('known wrong result: #2670 — the default slab row rejects a 280 mm adopted main spacing at 45 mm cover', () => {
+  const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.045, diameters: [8,10,12] };
+  for (const row of [slabRow, slabRowFor(ACI_SLAB_ROW)]) {
+    const a = row(d,ctx,undefined,f).proposed;
+    for (const [spacing, ok] of [[0.26749,true],[0.2675,true],[0.26751,false],[0.28,false]] as const) {
+      const r = row(d,ctx,{ ...a, bottomX: { ...a.bottomX, spacing } },f);
+      expect(r.verifications.find(v => v.label === 'rcSheets.v.slabSpacing')?.ok).toBe(ok);
+    }
+  }
+});
