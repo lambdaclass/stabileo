@@ -166,8 +166,8 @@ enum FactorCheck {
 impl FactorCheck {
     fn confirmation(self, proposed: f64) -> Confirmation {
         match self {
-            Self::Bending { lower, .. } if proposed <= lower => Confirmation::Exact,
-            Self::Bending { lower, upper } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} exceeds the statically admissible factor {lower}") },
+            Self::Bending { lower, .. } if proposed == lower => Confirmation::Exact,
+            Self::Bending { lower, upper } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} differs from the published statically admissible factor {lower}") },
             Self::Contradicted { lower, reason } => Confirmation::Contradicted { lower, reason },
             Self::Bracketed { lower, upper, reason } => Confirmation::Bracketed { lower, upper, reason },
             Self::Axial { lower, .. } if lower == proposed => Confirmation::Exact,

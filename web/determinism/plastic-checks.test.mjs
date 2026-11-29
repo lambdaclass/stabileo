@@ -104,7 +104,7 @@ for (const row of cases) {
 }
 
 for (const [dim, fixture] of [['2d', 'plastic-2d-portal'], ['3d', 'plastic-3d-cantilever']]) {
-  test.skip('known wrong result: #1927 missing plastic material ' + dim, () => {
+  test('known wrong result: #1927 missing plastic material ' + dim, () => {
     const input = structuredClone(fixtures[fixture]);
     input.solver.elements[1].materialId = 2;
     input.solver.materials[2] = { ...input.solver.materials[1], id: 2 };

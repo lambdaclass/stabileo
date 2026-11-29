@@ -1855,14 +1855,13 @@ fn collapse_2d(input: &PlasticInput, solver: Option<&PlasticResult>) -> PlasticC
 /// Run the incremental plastic solver and certify its collapse load factor.
 /// Released from PL-2D-INVARIANCE (#758) only where its exact bounds meet to 1e-6 at the solver's factor.
 pub fn certify_plastic_2d(input: &PlasticInput) -> Result<CertifiedPlastic2D, String> {
-    super::finite::check_input(input)?;
-    let out = certify_plastic_2d_body(input);
+    let out = certify_plastic_2d_body(input)?;
     let mut diagnostics = crate::known_issues::for_2d(&input.solver, crate::known_issues::Analysis::Plastic);
-    if out.as_ref().is_ok_and(collapse_is_certified) {
+    if collapse_is_certified(&out) {
         diagnostics.retain(|d| d.phase.as_deref() != Some("PL-2D-INVARIANCE"));
     }
     crate::known_issues::refuse(&diagnostics)?;
-    out
+    Ok(out)
 }
 
 pub(crate) fn narrow_collapse_interval(lo: f64, up: f64, lambda: f64) -> bool {

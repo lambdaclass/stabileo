@@ -3594,7 +3594,6 @@ fn review_1927_restrained_irrational_end_station_bounds_the_force_range() {
 }
 
 #[test]
-#[ignore = "known wrong result: #370"]
 fn review_attached_truss_has_no_bending_rotary_inertia_advisory() {
     let mut planar = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
     let mut spatial = beam3d();

@@ -1019,7 +1019,6 @@ fn released_incremental_factor_is_inside_its_own_certificate() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_missing_plastic_material_2d() {
     let mut input = plastic_rect(make_input(
         vec![(1, 0.0, 0.0), (2, 4.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
@@ -1036,7 +1035,6 @@ fn review_missing_plastic_material_2d() {
 }
 
 #[test]
-#[ignore = "known wrong result: #758"]
 fn review_bending_confirmation_requires_published_endpoint() {
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
     let beam = make_input(
