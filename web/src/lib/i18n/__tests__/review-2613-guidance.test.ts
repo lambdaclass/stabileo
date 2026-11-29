@@ -200,7 +200,7 @@ it.each([
   expect(row('0.6.4')).toBe(row('0.6.3'));
 });
 
-it.skip.each([
+it.each([
   ["en", "axial and transverse", "member line load"],
   ["es", "axial y transversal", "carga lineal"],
   ["pt", "axial e transversal", "carga linear"],

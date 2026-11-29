@@ -144,7 +144,7 @@
     "title": "Kabels met eigen gewicht dragen de trek van hun doorhang"
   },
   "cancelling-generated-load-terms": {
-    "explanation": "De belastingcontrole neemt de bijdragen mee die elkaar in een voorspankabelbelasting opheffen. De vlakke belastingassemblage behoudt beide staafasprojecties van een aan de assen uitgelijnde globale belasting wanneer een van beide projecties de bestaande afkapgrens overschrijdt.",
+    "explanation": "De belastingcontrole neemt de bijdragen mee die elkaar in een voorspankabelbelasting opheffen. De vlakke belastingassemblage behoudt de axiale en dwarse component in het lokale assenstelsel van de staaf van een aan de assen uitgelijnde globale belasting wanneer een van beide projecties de bestaande afkapgrens overschrijdt.",
     "title": "Zich opheffende termen in voorspankabel- en vlakke belastingen"
   },
   "canonical-model-aliases": {
@@ -1364,7 +1364,7 @@
     "title": "Dubbelzinnige of niet-beschikbare begeleidende sneeuw weigeren"
   },
   "snow-companion-basis": {
-    "explanation": "Begeleidende combinaties kiezen nu aparte pf-staafbelasting in plaats van door de helling gereduceerde dakensneeuw. Fysieke sneeuw blijft in hoofd- en seismische combinaties en in de massa. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en toetsingen opnieuw uit. (#2211).",
+    "explanation": "Als sneeuw de begeleidende belasting is, volgt de lijnlast op de staaf uit de sneeuwdruk op een plat dak p_f, in plaats van uit de voor de dakhelling gereduceerde sneeuwbelasting. Fysieke sneeuw blijft in hoofd- en seismische combinaties en in de massa. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en toetsingen opnieuw uit. (#2211).",
     "title": "Sneeuw op een plat dak in begeleidende combinaties"
   },
   "snow-crossing-profile": {
