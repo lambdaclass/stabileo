@@ -38,12 +38,13 @@ Brazil's hazard stops at 0.15 g, so this is its upper bound.
 
 | Country | Factor sum | How |
 |---|---|---|
-| Germany, France, Spain | 2.85 | expression 6.10 |
+| Germany, France, Spain | 2.85 | expression 6.10 (Germany checked: 6.10a/b forbidden) |
 | Brazil | 2.80 | 1.4G + 1.4Q |
 | Italy | 2.80 | structural permanent 1.3, non-structural 1.5 |
 | United Kingdom | 2.75 | ξ = 0.925 |
 | Netherlands, Norway, Sweden class 3 | 2.70 | |
 | Belgium | 2.65 | 6.10a/b with ξ = 0.85 (industry fiche, to confirm) |
+| Poland, Hungary | 2.65 | 6.10a/b with ξ = 0.85 (university notes, to confirm) |
 | EN recommended, Finland | 2.65 | |
 | Denmark, consequence class 2 | 2.50 | |
 | Sweden, safety class 2 | 2.46 | γd = 0.91 |

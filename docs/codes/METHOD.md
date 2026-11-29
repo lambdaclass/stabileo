@@ -59,6 +59,13 @@ or more, weighted by how faithful each is to the official text. The rule and the
 value `checked` until its sources reach the weight. When sources disagree the official text rules, and the
 disagreement is written down: it usually reveals an amendment one copy lacks.
 
+Sources count only when they are independent and were actually read:
+- a reproduction of the official text adds no weight beside the official text itself;
+- two titles or chapters of one code are one source;
+- a search-engine summary or a value recalled from memory counts zero;
+- a national annex supported only by university notes stays to confirm, whatever their total, until an official or
+  legal text of the annex is read.
+
 ### Filling what a code leaves out
 
 Every code descends from others; the graph in [README.md](README.md#how-the-codes-derive-from-each-other) and `web/src/lib/codes/lineage.ts`
