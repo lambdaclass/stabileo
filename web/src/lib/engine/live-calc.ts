@@ -22,6 +22,7 @@ import { physicalPlates, platesNeedingMesh, preparePlatesForAnalysis, preparePla
 import { noteBaseSolveInput } from '../store/result-provenance';
 import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
 import { analysisBlockMessage } from '../store/analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralOrSay } from '../actions/solve';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
@@ -141,6 +142,7 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
       return;
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   const isStale = nextSolveGuard();
   try {
@@ -387,6 +389,7 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
       return { ok: false, error };
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   // Supersede any in-flight solve (live calc or an earlier manual solve).
   cancelPendingLiveCalc?.();

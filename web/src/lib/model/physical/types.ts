@@ -15,7 +15,7 @@ export const TYPOLOGIES: Record<string, readonly string[]> = {
   beam: ['dropped', 'flat', 'inverted', 'below', 'edge', 'postTensioned', 'foundation', 'tie', 'strap', 'boundary', 'steel', 'timber'],
   column: ['concrete', 'steel', 'composite', 'timber'],
   brace: ['steel', 'timber'],
-  slab: ['solid', 'joist', 'waffle', 'hollowCore', 'composite', 'postTensioned', 'pending', 'ramp'],
+  slab: ['solid', 'joist', 'waffle', 'hollowCore', 'composite', 'postTensioned', 'onGrade', 'pending', 'ramp'],
   wall: ['concrete', 'masonry', 'basement'],
 };
 

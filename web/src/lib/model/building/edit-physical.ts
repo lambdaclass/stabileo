@@ -322,7 +322,7 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
 }
 
 /** Give the elements the type being drawn: beams their typology and depth (or profile), slabs their thickness, type and rise. */
-export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: 'x' | 'y'; materialId: number; rise?: number } | null): number {
+export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: 'x' | 'y'; materialId: number; rise?: number; deck?: string } | null): number {
   let n = 0;
   modelStore.batch(() => {
     for (const g of list) {
@@ -332,7 +332,8 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
       if (g.physical.kind === 'slab' && slab) {
         setPlateProperties(g.id, { thickness: slab.thickness, materialId: slab.materialId });
         const now = modelStore.model.groups.get(g.id)!;
-        modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology });
+        const precast = slab.typology === 'hollowCore' || slab.typology === 'composite' ? { precast: { depth: slab.thickness, ...(slab.deck ? { deck: slab.deck } : {}), ...((now.data as { precast?: { loadId?: number } } | undefined)?.precast?.loadId !== undefined ? { loadId: (now.data as { precast: { loadId: number } }).precast.loadId } : {}) } } : {};
+        modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology, ...precast });
         seatSlabSystem(g.id, slab.typology, slab.ribs, slab.direction);
         if (slab.rise !== undefined) { setPlateRise(g.id, slab.rise); fitEdgeBeams(g.id); }
         n++;

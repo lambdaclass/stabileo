@@ -1,0 +1,211 @@
+/**
+ * The building's slabs and stairs as they are built, to scale, for the solid and sections views: a
+ * joist slab's topping and its ribs one way, a waffle's ribs both ways, a hollow-core floor's
+ * planks with their cores, a composite slab's concrete over the deck's ribs with the steel sheet
+ * drawn under it, and a stair's steps on its waist. The analysis keeps the equivalent plate; this
+ * is only what is seen, and it is not pickable.
+ */
+import * as THREE from 'three';
+import type { P2 } from '../model/building/draw-on-plan';
+import { ink3 } from '../theme/ink';
+
+export interface SlabDetailSpec {
+  outline: P2[];
+  /** The slab's top, m. */
+  top: number;
+  typology: string;
+  thickness: number;
+  ribs?: { h: number; c: number; spacing: number; rib: number; direction?: 'x' | 'y' };
+  /** A hollow-core plank's width and its cores, m. */
+  hollowCore?: { width: number; cores: number; diameter: number };
+  /** Solid parts of the full depth, as a waffle's drop panels: rectangles in plan. */
+  zones?: Array<{ outline: Array<[number, number]>; thickness: number }>;
+  /** The direction a one-way slab spans, when it has no ribs to say it. */
+  direction?: 'x' | 'y';
+  /** A composite slab's deck: its rib height, pitch and the rib's width at the bottom and top, m. */
+  deck?: { height: number; pitch: number; bottom: number; top: number };
+}
+
+export interface StairDetailSpec { a: P2; b: P2; zA: number; zB: number; risers: number; width: number }
+
+/** Whether a slab of this typology is drawn as built rather than as its plate. */
+export const DETAILED_SLABS: ReadonlySet<string> = new Set(['joist', 'waffle', 'hollowCore', 'composite']);
+
+const CONCRETE = () => ink3(0x9ea7ae), STEEL = () => ink3(0x6f9bd1);
+
+/** Triangles gathered into one geometry. */
+class Soup {
+  pos: number[] = [];
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) { this.pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); }
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) { this.tri(a, b, c); this.tri(a, c, d); }
+  /** A box on the plan from `p` to `q`, `w` wide, from `z0` up to `z1`. */
+  box(p: P2, q: P2, w: number, z0: number, z1: number) {
+    const L = Math.hypot(q.x - p.x, q.y - p.y);
+    if (L < 1e-6 || w <= 0 || z1 <= z0) return;
+    const n = { x: -(q.y - p.y) / L * w / 2, y: (q.x - p.x) / L * w / 2 };
+    const c = [[p, -1], [q, -1], [q, 1], [p, 1]].map(([pt, s]) => ({ x: (pt as P2).x + n.x * (s as number), y: (pt as P2).y + n.y * (s as number) }));
+    const lo = c.map((v) => new THREE.Vector3(v.x, v.y, z0)), hi = c.map((v) => new THREE.Vector3(v.x, v.y, z1));
+    this.quad(lo[0]!, lo[3]!, lo[2]!, lo[1]!); this.quad(hi[0]!, hi[1]!, hi[2]!, hi[3]!);
+    for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; this.quad(lo[k]!, lo[j]!, hi[j]!, hi[k]!); }
+  }
+  /** Any geometry, moved by `m`, added as triangles. */
+  add(geo: THREE.BufferGeometry, m: THREE.Matrix4) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const p = g.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); this.pos.push(v.x, v.y, v.z); }
+    if (g !== geo) g.dispose();
+    geo.dispose();
+  }
+  mesh(color: number): THREE.Mesh | null {
+    if (!this.pos.length) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    m.userData.noPick = true;
+    m.raycast = () => {};
+    return m;
+  }
+}
+
+/** The chords of a polygon along lines parallel to `along`, at offset `c` across it. */
+export function slabChords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[P2, P2]> {
+  const hits: number[] = [];
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i]!, b = outline[(i + 1) % outline.length]!;
+    const [ac, bc, aa, ba] = along === 'x' ? [a.y, b.y, a.x, b.x] : [a.x, b.x, a.y, b.y];
+    if ((ac > c) === (bc > c)) continue;
+    hits.push(aa + ((c - ac) / (bc - ac)) * (ba - aa));
+  }
+  hits.sort((p, q) => p - q);
+  const out: Array<[P2, P2]> = [];
+  for (let i = 0; i + 1 < hits.length; i += 2) out.push(along === 'x' ? [{ x: hits[i]!, y: c }, { x: hits[i + 1]!, y: c }] : [{ x: c, y: hits[i]! }, { x: c, y: hits[i + 1]! }]);
+  return out;
+}
+
+/** A solid slab of the outline, from `z0` up to `z1`. */
+function slabOf(s: Soup, outline: readonly P2[], z0: number, z1: number) {
+  const shape = new THREE.Shape(outline.map((p) => new THREE.Vector2(p.x, p.y)));
+  s.add(new THREE.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z0));
+}
+
+/** A cross-section in (across, up) carried along a chord from `p` to `q`. */
+function sectionAlong(s: Soup, shape: THREE.Shape, p: P2, q: P2, z0: number) {
+  const L = Math.hypot(q.x - p.x, q.y - p.y);
+  if (L < 1e-6) return;
+  const u = { x: (q.x - p.x) / L, y: (q.y - p.y) / L }, v = { x: -u.y, y: u.x };
+  const m = new THREE.Matrix4().set(v.x, 0, u.x, p.x, v.y, 0, u.y, p.y, 0, 1, 0, z0, 0, 0, 0, 1);
+  s.add(new THREE.ExtrudeGeometry(shape, { depth: L, bevelEnabled: false, curveSegments: 10 }), m);
+}
+
+/** The parts of a chord along `d` at offset `c` outside the solid zones. */
+function outsideZones(p: P2, q: P2, d: 'x' | 'y', c: number, zones: ReadonlyArray<{ x0: number; x1: number; y0: number; y1: number }>): Array<[P2, P2]> {
+  const at = (v: number): P2 => (d === 'x' ? { x: v, y: c } : { x: c, y: v });
+  let parts: Array<[number, number]> = [[d === 'x' ? Math.min(p.x, q.x) : Math.min(p.y, q.y), d === 'x' ? Math.max(p.x, q.x) : Math.max(p.y, q.y)]];
+  for (const z of zones) {
+    const [a0, a1, b0, b1] = d === 'x' ? [z.y0, z.y1, z.x0, z.x1] : [z.x0, z.x1, z.y0, z.y1];
+    if (c < a0 || c > a1) continue;
+    parts = parts.flatMap(([u, v]) => [[u, Math.min(v, b0)], [Math.max(u, b1), v]] as Array<[number, number]>).filter(([u, v]) => v - u > 1e-3);
+  }
+  return parts.map(([u, v]) => [at(u), at(v)]);
+}
+
+function bounds(outline: readonly P2[]) {
+  const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
+  const b = bounds(spec.outline), top = spec.top;
+  if (spec.typology === 'joist' || spec.typology === 'waffle') {
+    const r = spec.ribs;
+    if (!r || r.spacing < 0.05) return;
+    slabOf(concrete, spec.outline, top - r.c, top);
+    const dirs: Array<'x' | 'y'> = spec.typology === 'waffle' ? ['x', 'y'] : [r.direction ?? 'x'];
+    const zones = (spec.zones ?? []).map((z) => { const xs = z.outline.map(([x]) => x), ys = z.outline.map(([, y]) => y); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), t: z.thickness }; });
+    for (const d of dirs) {
+      const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
+      for (let c = lo + r.spacing / 2; c < hi; c += r.spacing) {
+        for (const [p, q] of slabChords(spec.outline, c, d)) for (const [pp, qq] of outsideZones(p, q, d, c, zones)) concrete.box(pp, qq, r.rib, top - r.h, top - r.c);
+      }
+    }
+    for (const z of zones) concrete.box({ x: z.x0, y: (z.y0 + z.y1) / 2 }, { x: z.x1, y: (z.y0 + z.y1) / 2 }, z.y1 - z.y0, top - z.t, top - r.c);
+    return;
+  }
+  if (spec.typology === 'hollowCore') {
+    const h = spec.thickness, hc = spec.hollowCore ?? { width: 1.2, cores: 6, diameter: Math.min(0.7 * spec.thickness, 0.15) };
+    const d = spec.ribs?.direction ?? spec.direction ?? 'x';
+    const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
+    for (let s0 = lo; s0 < hi - 0.05; s0 += hc.width) {
+      const w = Math.min(hc.width, hi - s0) - 0.01, cc = s0 + w / 2 + 0.005;
+      for (const [p, q] of slabChords(spec.outline, cc, d)) {
+        const shape = new THREE.Shape();
+        shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(w / 2, h); shape.lineTo(-w / 2, h); shape.closePath();
+        const n = Math.max(1, Math.round(hc.cores * w / hc.width)), pitch = w / n, rr = Math.min(hc.diameter, pitch * 0.8) / 2;
+        for (let k = 0; k < n; k++) { const hole = new THREE.Path(); hole.absarc(-w / 2 + pitch * (k + 0.5), h / 2, rr, 0, Math.PI * 2, true); shape.holes.push(hole); }
+        sectionAlong(concrete, shape, p, q, top - h);
+      }
+    }
+    return;
+  }
+  if (spec.typology === 'composite') {
+    const dk = spec.deck ?? { height: 0.06, pitch: 0.2, bottom: 0.06, top: 0.11 };
+    const d = spec.ribs?.direction ?? spec.direction ?? 'x';
+    slabOf(concrete, spec.outline, top - spec.thickness + dk.height, top);
+    const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
+    const base = top - spec.thickness;
+    for (let c = lo + dk.pitch / 2; c < hi; c += dk.pitch) {
+      for (const [p, q] of slabChords(spec.outline, c, d)) {
+        const rib = new THREE.Shape();
+        rib.moveTo(-dk.bottom / 2, 0); rib.lineTo(dk.bottom / 2, 0); rib.lineTo(dk.top / 2, dk.height); rib.lineTo(-dk.top / 2, dk.height); rib.closePath();
+        sectionAlong(concrete, rib, p, q, base);
+        // The sheet under the rib: its bottom and its two webs, as lines along the chord.
+        const L = Math.hypot(q.x - p.x, q.y - p.y), u = { x: (q.x - p.x) / L, y: (q.y - p.y) / L }, v = { x: -u.y, y: u.x };
+        for (const [x0, z0, x1, z1] of [[-dk.bottom / 2, 0, dk.bottom / 2, 0], [-dk.bottom / 2, 0, -dk.top / 2, dk.height], [dk.bottom / 2, 0, dk.top / 2, dk.height]] as const) {
+          for (const pt of [p, q]) lines.push(pt.x + v.x * x0, pt.y + v.y * x0, base + z0 - 0.002, pt.x + v.x * x1, pt.y + v.y * x1, base + z1 - 0.002);
+        }
+      }
+    }
+  }
+}
+
+/** A flight's steps over the line of its waist, carried across its width. */
+function stairDetail(f: StairDetailSpec, s: Soup) {
+  if (f.risers < 1) return;
+  const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
+  if (L < 1e-6) return;
+  const r = (f.zB - f.zA) / f.risers, t = f.risers > 1 ? L / (f.risers - 1) : L;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  for (let i = 0; i < f.risers; i++) {
+    shape.lineTo(i * t, (i + 1) * r);
+    if (i < f.risers - 1) shape.lineTo((i + 1) * t, (i + 1) * r);
+  }
+  shape.closePath();
+  const u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L }, v = { x: -u.y, y: u.x };
+  const o = { x: f.a.x - v.x * f.width / 2, y: f.a.y - v.y * f.width / 2 };
+  // Shape x along the flight, y up, extruded across it.
+  const m = new THREE.Matrix4().set(u.x, 0, v.x, o.x, u.y, 0, v.y, o.y, 0, 1, 0, f.zA, 0, 0, 0, 1);
+  s.add(new THREE.ExtrudeGeometry(shape, { depth: f.width, bevelEnabled: false }), m);
+}
+
+export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[]): THREE.Group | null {
+  if (!slabs.length && !stairs.length) return null;
+  const concrete = new Soup(), lines: number[] = [];
+  for (const s of slabs) slabDetail(s, concrete, lines);
+  for (const f of stairs) stairDetail(f, concrete);
+  const group = new THREE.Group();
+  group.name = 'buildingDetail';
+  group.userData.noPick = true;
+  const c = concrete.mesh(CONCRETE());
+  if (c) group.add(c);
+  if (lines.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3));
+    const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: STEEL() }));
+    l.raycast = () => {};
+    group.add(l);
+  }
+  return group.children.length ? group : null;
+}

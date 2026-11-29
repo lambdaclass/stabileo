@@ -112,7 +112,7 @@ describe('moving, deleting and assigning', () => {
     const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
     const before = loads();
     assignType([byName(name)], null, { thickness: 0.15, typology: 'waffle', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
-    expect(loads()).toBe(before + 1);
+    expect(loads(), 'the ribs\' weight, and its relief over each of the four drop panels').toBe(before + 5);
     expect((byName(name).data as { ribs?: unknown }).ribs).toBeDefined();
     assignType([byName(name)], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
     expect(loads()).toBe(before);

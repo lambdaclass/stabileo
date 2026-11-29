@@ -90,8 +90,9 @@ export function planSymbols(floor: number, ceiling: number): THREE.Group | null 
   const slabs = buildSlabSymbols(slabsAt(ceiling), releasedEnds().filter((r) => Math.abs(r.z - ceiling) < 1e-6), planLoadSymbols(ceiling), ceiling);
   if (slabs) group.add(slabs);
   const named = cutAndNamed(ceiling);
+  const drops = physicalPlates().flatMap((e) => (e.surface.zones ?? []).filter(() => { const n = modelStore.nodes.get((e.group.members.nodes ?? [])[0] ?? -1); return n && Math.abs((n.z ?? 0) - ceiling) < 1e-6; }).map((z) => z.outline.map(([x, y]) => ({ x, y }))));
   const dashed = boundariesAt(ceiling).flatMap((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)); return p && q ? [[{ x: p.x, y: p.y }, { x: q.x, y: q.y }] as [P2, P2]] : []; });
-  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), dashed, z: ceiling - 0.004 });
+  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), dashed, drops, z: ceiling - 0.004 });
   if (marks) group.add(marks);
   return group.children.length ? group : null;
 }

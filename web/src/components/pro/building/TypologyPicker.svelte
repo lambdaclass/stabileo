@@ -46,6 +46,7 @@
           {:else if ty === 'hollowCore'}<rect class="el" x="2" y="8" width="36" height="12" />{#each [8, 16, 24, 32] as x}<circle class="ctx" cx={x} cy="14" r="3" />{/each}
           {:else if ty === 'composite'}<rect class="el" x="2" y="8" width="36" height="6" /><path class="ctx-l" d="M2 18h6l3-4h6l3 4h6l3-4h6l3 4" />
           {:else if ty === 'postTensioned'}<rect class="el" x="2" y="8" width="36" height="12" /><path class="ctx-l" d="M3 11Q20 26 37 11" />
+          {:else if ty === 'onGrade'}<rect class="el" x="2" y="8" width="36" height="7" /><line class="gnd" x1="2" y1="15" x2="38" y2="15" />{#each [6, 14, 22, 30] as x}<line class="gnd" x1={x} y1="15" x2={x - 4} y2="21" />{/each}
           {:else if ty === 'pending'}<rect class="ctx" x="2" y="9" width="36" height="9" stroke-dasharray="2 2" /><text class="tp-q" x="20" y="16.5">?</text>
           {:else}<path class="el" d="M2 24L38 8v5L2 27z" /><line class="gnd" x1="2" y1="27" x2="38" y2="27" />{/if}
         {:else if kind === 'wall'}

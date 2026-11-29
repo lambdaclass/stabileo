@@ -32,6 +32,7 @@ import { designEverything, type DeskReport, type DeskRunOptions } from './design
 import { publishCombinations3D } from './active-results';
 import { syncDefinedLoadsForAnalysis } from './defined-loads';
 import { analysisBlockMessage } from './analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralCaseResults } from './spectral-cases';
 import { physicalGroups } from './physical';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
@@ -86,6 +87,7 @@ export function solveForDesign(): boolean {
     return false;
   }
   syncDefinedLoadsForAnalysis();
+  syncSubgradeSprings();
   const isPro = uiStore.analysisMode === 'pro';
   const left = uiStore.axisConvention3D === 'leftHand';
   const r = modelStore.solve3D(uiStore.includeSelfWeight, left, isPro);
