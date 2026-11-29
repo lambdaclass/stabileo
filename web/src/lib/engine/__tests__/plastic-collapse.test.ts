@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { plasticCollapse2D, plasticHistory2D } from '../plastic-collapse';
 import { solve } from '../wasm-solver';
-import { computeDiagramValueAt } from '../diagrams';
+import { computeDiagramValueAt, computeElementDiagram } from '../diagrams';
 import type { SolverInput, SolverLoad } from '../types';
 
 const MP = 100;
@@ -190,8 +190,8 @@ describe('one hinge where two members meet', () => {
 describe('a span load: its hinge is one section, at the peak of the moment, and GH + 1 hinges at most', () => {
   const peakRatio = (r: ReturnType<typeof plasticHistory2D>, mp: (id: number) => number, k: number) => {
     expect(r.steps[k].results.elementForces.map(ef => ef.elementId).sort()).toEqual([1, 2, 3]);
-    return Math.max(...r.steps[k].results.elementForces.flatMap((ef) =>
-      Array.from({ length: 2001 }, (_, i) => Math.abs(computeDiagramValueAt('moment', i / 2000, ef)) / mp(ef.elementId))));
+    return Math.max(...r.steps[k].results.elementForces.map(ef =>
+      Math.abs(computeElementDiagram('moment', ef, 0, 0, ef.length, 0).maxAbsValue) / mp(ef.elementId)));
   };
   const closed = (r: ReturnType<typeof plasticHistory2D>) => r.hinges.filter((h) => h.unloadedAt !== undefined).length;
   const hinge = (h: { elementId: number; x: number; loadFactor: number }) => ({ m: h.elementId, x: h.x, lambda: h.loadFactor });
@@ -318,11 +318,11 @@ it.each([-1, 1])('known wrong result: #758 — the unloading column reaches its 
   checkPortalReversal(force, false);
 });
 
-it.skip.each([-1, 1])('known wrong result: #1927 an independent high-moment cantilever preserves portal reversal %s', force => {
+it.each([-1, 1])('known wrong result: #1927 an independent high-moment cantilever preserves portal reversal %s', force => {
   checkPortalReversal(force, true);
 });
 
-it.skip('known wrong result: #1927 cancelling distributed loads preserve the single constant-moment hinge', () => {
+it('known wrong result: #1927 cancelling distributed loads preserve the single constant-moment hinge', () => {
   const couple: SolverLoad = { type: 'nodal', data: { nodeId: 2, fx: 0, fz: 0, my: 8 } };
   const m = model([[1, 0, 0], [2, 0.25, 0]], [[1, 1, 2]], [[1, 'fixed']], [couple]);
   m.materials.get(1)!.e = 1;

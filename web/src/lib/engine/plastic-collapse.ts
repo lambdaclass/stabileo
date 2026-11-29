@@ -807,12 +807,13 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     let ev: ReturnType<typeof evaluate>;
     for (let it = 0; ; it++) {
       const values = stationValues(efOf);
-      const scale = Math.max(1e-300, ...values.flatMap(row => row.u.map(Math.abs)));
       const unlock: number[] = [];
       const unloading: number[] = [];
       hingeAt.forEach((ref, h) => {
         if (!ref?.locked || ref.mb.yielded) return;
-        const m = (ref.face ? values[members.indexOf(ref.mb)].u[ref.run[0]] : valueAt('moment', ref.mb.pieces, efOf, ref.t)) * Math.sign(hinges[h].moment);
+        const increments = values[members.indexOf(ref.mb)].u;
+        const scale = Math.max(Math.abs(hinges[h].moment / hinges[h].loadFactor), ...increments.map(Math.abs));
+        const m = (ref.face ? increments[ref.run[0]] : valueAt('moment', ref.mb.pieces, efOf, ref.t)) * Math.sign(hinges[h].moment);
         if (m > 1e-6 * scale) unlock.push(h);
         else if (m < -1e-6 * scale) unloading.push(h);
       });
@@ -1011,9 +1012,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       const atMp = (k0: number, k1: number) => {
         const a = mb.t[k0], b = mb.t[k1];
         if (a === b || Math.sign(mb.acc[k0]) !== Math.sign(mb.acc[k1])) return false;
-        const loaded = original.loads.some(l => l.type === 'distributed' && l.data.elementId === mb.id
-          && (l.data.qI !== 0 || l.data.qJ !== 0)
-          && (l.data.a ?? 0) < b * mb.L && (l.data.b ?? mb.L) > a * mb.L);
+        const loaded = mb.stretches.some(st => st.loaded && st.t0 < b && st.t1 > a);
         return !loaded && accAt('shear', mb, (a + b) / 2) === 0;
       };
       const runs: number[][] = [];

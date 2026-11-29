@@ -8,14 +8,14 @@ export interface BendingStretch { t0: number; t1: number; loaded: boolean }
 
 export function bendingStretches(loads: readonly SolverLoad[], id: number, L: number): BendingStretch[] {
   const spans = loads.flatMap((l) => (l.type === 'distributed' && l.data.elementId === id
-    && (Math.abs(l.data.qI) > 1e-12 || Math.abs(l.data.qJ) > 1e-12)
+    && (l.data.qI !== 0 || l.data.qJ !== 0)
     ? [{ qI: l.data.qI, qJ: l.data.qJ, a: l.data.a ?? 0, b: l.data.b ?? L }] : []));
   const breaks = new Set<number>([0, L]);
   for (const l of loads) {
     if (l.type === 'pointOnElement' && l.data.elementId === id) breaks.add(Math.min(L, Math.max(0, l.data.a)));
   }
   for (const d of spans) { breaks.add(Math.max(0, Math.min(L, d.a))); breaks.add(Math.max(0, Math.min(L, d.b))); }
-  const qAt = (x: number, segment = x) => spans.reduce((sum, d) => (segment >= d.a && segment <= d.b && d.b > d.a ? sum + d.qI + (d.qJ - d.qI) * (x - d.a) / (d.b - d.a) : sum), 0);
+  const qAt = (x: number, segment = x) => spans.reduce((sum, d) => (segment >= d.a && segment <= d.b && d.b > d.a ? sum + (d.qI + (d.qJ - d.qI) * ((x - d.a) / (d.b - d.a))) : sum), 0);
   const sorted = [...breaks].sort((x, y) => x - y);
   for (let i = 0; i + 1 < sorted.length; i++) {
     const x0 = sorted[i], x1 = sorted[i + 1];
@@ -24,11 +24,11 @@ export function bendingStretches(loads: readonly SolverLoad[], id: number, L: nu
     const q0 = qAt(x0, mid), q1 = qAt(x1, mid);
     if (q0 * q1 < 0) breaks.add(x0 + (x1 - x0) * q0 / (q0 - q1));
   }
-  const xs = [...breaks].sort((x, y) => x - y).filter((x, i, a) => i === 0 || x - a[i - 1] > 1e-12 * Math.max(1, L));
+  const xs = [...breaks].sort((x, y) => x - y);
   const out: BendingStretch[] = [];
   for (let i = 0; i + 1 < xs.length; i++) {
     const mid = (xs[i] + xs[i + 1]) / 2;
-    out.push({ t0: xs[i] / L, t1: xs[i + 1] / L, loaded: Math.abs(qAt(mid)) > 1e-12 });
+    out.push({ t0: xs[i] / L, t1: xs[i + 1] / L, loaded: qAt(xs[i], mid) !== 0 || qAt(xs[i + 1], mid) !== 0 });
   }
   return out;
 }
