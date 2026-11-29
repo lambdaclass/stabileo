@@ -21,7 +21,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Toiture utilisée comme {occupancy} : {lo} kN/m² comme charge d'exploitation L, réductible comme celle des planchers ; charge permanente de {dead} kN/m² sur {n} barres.",
   "loadPlan.derivation.thermalSensesCode": "T dans les deux sens : le ΔT et le gradient saisis, et leur inverse, comme deux cas pris un à la fois dans chaque combinaison avec T.",
   "loadPlan.derivation.soilCode": "Poussée des terres (H) : p = K (γ z + q) avec K = {k}, γ = {gamma} kN/m³ et q = {q} kN/m² sous +{z} m ; {total} kN sur les coques verticales. K, γ et le niveau sont des données du projet.",
-  "building.slabs.cannotSimplify": "Le maillage de {names} ne peut pas être remplacé par un seul panneau sans modifier les propriétés des coques ou les charges. Le maillage existant est conservé.",
+  "building.slabs.cannotSimplify": "Un seul panneau ne peut conserver la géométrie, les connexions, les propriétés ou les charges de {names}. Le maillage existant est conservé.",
   "regulations.name.en1991_1_3": "Eurocode — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

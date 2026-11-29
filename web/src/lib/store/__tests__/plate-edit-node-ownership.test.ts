@@ -115,7 +115,7 @@ it.each([applyPlateMeshes, applyPlateMeshesAsync])('clearing a physical plate me
   expect(modelStore.nodes.has(slaveNode)).toBe(true);
 });
 
-it('simplifying a deferred slab erases an authored link and point mass', () => {
+it('refuses to disconnect an authored link and point mass on a deferred slab', () => {
   modelStore.clear();
   const panel = [[0, 0], [4, 0], [4, 4], [0, 4]].map(([x,y]) => modelStore.addNode(x!, y!)) as [number, number, number, number];
   const quad = modelStore.addQuad(panel, 1, 0.15);
@@ -130,7 +130,7 @@ it('simplifying a deferred slab erases an authored link and point mass', () => {
   modelStore.setMassSource({ kind: 'custom', factors: [], points });
   expect(modelFeatures(modelStore.snapshot())).toContain('plateMeshRigidLinks');
   expect(modelFeatures(modelStore.snapshot())).toContain('physicalPlatePointMasses');
-  expect(simplifySlabs([id]).slabs).toBe(1);
+  expect(simplifySlabs([id])).toEqual({ slabs: 0, removedNodes: 0, refused: ['L1'] });
   expect(modelStore.model.constraints).toContainEqual(link);
   expect(modelStore.nodes.has(slaveNode)).toBe(true);
   expect(modelStore.model.massSource?.points).toEqual(points);

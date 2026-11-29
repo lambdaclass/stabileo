@@ -22,7 +22,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Dach genutzt als {occupancy}: {lo} kN/m² als Nutzlast L, abminderbar wie die der Geschosse; ständige Last {dead} kN/m² auf {n} Stäben.",
   "loadPlan.derivation.thermalSensesCode": "T in beiden Richtungen: das eingegebene ΔT und der Gradient sowie ihre Umkehrung, als zwei Lastfälle, die in jeder Kombination mit T einzeln angesetzt werden.",
   "loadPlan.derivation.soilCode": "Erddruck (H): p = K (γ z + q) mit K = {k}, γ = {gamma} kN/m³ und q = {q} kN/m² unterhalb +{z} m; {total} kN auf die vertikalen Schalen. K, γ und die Höhe sind Projektangaben.",
-  "building.slabs.cannotSimplify": "Das Netz von {names} lässt sich nicht durch ein einzelnes Feld ersetzen, ohne Schaleneigenschaften oder Lasten zu ändern. Das vorhandene Netz bleibt erhalten.",
+  "building.slabs.cannotSimplify": "Ein einzelnes Feld kann Geometrie, Anschlüsse, Eigenschaften oder Lasten von {names} nicht erhalten. Das vorhandene Netz bleibt bestehen.",
   "regulations.name.en1991_1_3": "Eurocode — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

@@ -20,7 +20,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Roof used as {occupancy}: {lo} kN/m² as live load L, reducible as the floors' is; dead {dead} kN/m² on {n} members.",
   "loadPlan.derivation.thermalSensesCode": "T in both senses: the ΔT and gradient typed, and their reverse, as two cases taken one at a time in each combination with T.",
   "loadPlan.derivation.soilCode": "Soil pressure (H): p = K (γ z + q) with K = {k}, γ = {gamma} kN/m³ and q = {q} kN/m² below +{z} m; {total} kN on the vertical shells. K, γ and the level are the project's.",
-  "building.slabs.cannotSimplify": "The mesh of {names} cannot be replaced by one panel without changing its shell properties or loads. The existing mesh has been kept.",
+  "building.slabs.cannotSimplify": "A single panel cannot preserve the mesh geometry, connections, properties or loads of {names}. The existing mesh was kept.",
   "regulations.name.en1991_1_3": "Eurocode — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

@@ -21,7 +21,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Tető használata: {occupancy}: {lo} kN/m² hasznos teherként L, a födémekéhez hasonlóan csökkenthető; állandó {dead} kN/m² {n} rúdon.",
   "loadPlan.derivation.thermalSensesCode": "T mindkét irányban: a megadott ΔT és gradiens, valamint ezek fordítottja, két esetként, a T-t tartalmazó kombinációkban egyenként véve.",
   "loadPlan.derivation.soilCode": "Talajnyomás (H): p = K (γ z + q), K = {k}, γ = {gamma} kN/m³ és q = {q} kN/m² a +{z} m szint alatt; {total} kN a függőleges héjakon. K, γ és a szint a projekt adatai.",
-  "building.slabs.cannotSimplify": "A(z) {names} hálója nem vonható össze egyetlen panelbe a héjtulajdonságok vagy terhek megváltoztatása nélkül. A meglévő háló megmaradt.",
+  "building.slabs.cannotSimplify": "A(z) {names} geometriája, kapcsolatai, tulajdonságai vagy terhei egyetlen panelben nem őrizhetők meg. A meglévő háló megmaradt.",
   "regulations.name.en1991_1_3": "Eurocode — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

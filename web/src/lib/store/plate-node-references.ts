@@ -1,8 +1,8 @@
 import { constraintNodes } from '../engine/steel/unbraced-length';
 import { modelStore } from './model.svelte';
 
-export function plateNodeReferences(): Set<number> {
-  const nodes = modelStore.referencedNodeIds();
+export function plateNodeReferences(constraints = modelStore.constraints): Set<number> {
+  const nodes = modelStore.referencedNodeIds(constraints);
   for (const force of modelStore.model.dynamics?.timeHistory?.forces ?? []) nodes.add(force.nodeId);
   for (const node of modelStore.nodes.values()) if (node.name) nodes.add(node.id);
   return nodes;

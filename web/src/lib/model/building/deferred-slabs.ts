@@ -13,9 +13,11 @@ import { modelStore } from '../../store/model.svelte';
 import { physicalGroups } from '../../store/physical';
 import { designData } from '../../store/design-data';
 import { meshQuad } from '../edit/mesh-region';
-import { mergeCollinear } from '../edit/merge-collinear';
+import { mergeCollinear, mergeConflict } from '../edit/merge-collinear';
 import type { PhysicalData } from '../physical/types';
-import type { Load } from '../../store/model.svelte';
+import type { Element, Load } from '../../store/model.svelte';
+import { panelTiling } from './panel-tiling';
+import { footprintOwners } from './footprint-link-owners';
 import { canonicalExactJson } from '../../provenance/exact-hash';
 import { plateNodeReferences, retainedPlateNodes } from '../../store/plate-node-references';
 import { columnFootprintsAt, footprintGrid, outsideFootprints, tieFootprints, releaseFootprintLinks } from './column-footprints';
@@ -91,6 +93,52 @@ function panelLoads(quads: readonly number[]): QuadLoad[] | null {
   return byCell.get(quads[0]!) ?? [];
 }
 
+type Tiling = NonNullable<ReturnType<typeof panelTiling>>;
+
+function samePanelSide(node: number, a: number[], sidesA: Tiling['sides'], b: number[], sidesB: Tiling['sides']): boolean {
+  return !!sidesA.get(node)?.some(i => sidesB.get(node)?.some(j =>
+    a[i] === b[(j + 1) % 4] && a[(i + 1) % 4] === b[j]));
+}
+
+function canReplacePanel(group: Deferred, tiling: Tiling, planned: Map<number, { panel: number[]; tiling: Tiling }>, owners: Set<number>): boolean {
+  const { intermediate, sides } = tiling;
+  const constraints = modelStore.constraints.filter(link => {
+    if (link.type !== 'rigidLink') return true;
+    const links = footprintOwners(link);
+    return !links.length || !links.every(id => owners.has(id));
+  });
+  const held = plateNodeReferences(constraints);
+  for (const support of modelStore.supports.values()) held.add(support.nodeId);
+  for (const load of modelStore.loads) if ('nodeId' in load.data) held.add(load.data.nodeId);
+  for (const g of modelStore.model.groups.values()) for (const id of g.members.nodes ?? []) held.add(id);
+  const panel = group.physical.meshAtSolve.panel;
+  for (const cell of modelStore.quads.values()) {
+    const adjacent = planned.get(cell.id);
+    if (adjacent?.tiling === tiling) continue;
+    for (const n of cell.nodes) {
+      if (intermediate.has(n) && !(adjacent && samePanelSide(n, panel, sides, adjacent.panel, adjacent.tiling.sides))) return false;
+    }
+  }
+  for (const cell of modelStore.plates.values()) for (const n of cell.nodes) held.add(n);
+  if ([...intermediate].some(id => held.has(id))) return false;
+
+  const beams = new Map<number, Element[]>();
+  for (const e of modelStore.elements.values()) {
+    for (const [node, other] of [[e.nodeI, e.nodeJ], [e.nodeJ, e.nodeI]] as const) {
+      if (!intermediate.has(node)) continue;
+      if (!sides.get(node)?.some(side => sides.get(other)?.includes(side))) return false;
+      const pair = beams.get(node) ?? [];
+      pair.push(e);
+      beams.set(node, pair);
+    }
+  }
+  for (const [id, pair] of beams) {
+    const from = pair.find(e => e.nodeJ === id), to = pair.find(e => e.nodeI === id);
+    if (pair.length !== 2 || !from || !to || mergeConflict(from, to)) return false;
+  }
+  return true;
+}
+
 /**
  * Put meshed slabs back to one shell per panel: the panel's corners, the material, thickness and
  * offset of its shells, the surface and thermal loads they carried (the same per square metre on
@@ -101,18 +149,23 @@ export function simplifySlabs(ids?: readonly number[]): { slabs: number; removed
   const out = { slabs: 0, removedNodes: 0, refused: [] as string[] };
   const meshed = deferred().filter(g => g.physical.meshAtSolve.meshed && (!ids || ids.includes(g.id)));
   if (meshed.length === 0) return out;
+  const planned = new Map<number, { panel: number[]; tiling: Tiling }>();
+  const owners = new Set(meshed.map(g => g.id));
   const plans = meshed.flatMap(g => {
     const quads = g.members.quads ?? [];
     const panel = g.physical.meshAtSolve.panel;
     const valid = quads.length > 0 && !g.members.plates?.length && quads.every(id => modelStore.quads.has(id))
       && panel.length === 4 && panel.every(id => modelStore.nodes.has(id));
-    const loads = valid ? panelLoads(quads) : null;
-    if (!loads) {
+    const tiling = valid ? panelTiling(panel, quads.map(id => modelStore.quads.get(id)!), modelStore.nodes) : null;
+    const loads = tiling ? panelLoads(quads) : null;
+    if (!loads || !tiling || quads.some(id => planned.has(id))) {
       out.refused.push(g.name);
       return [];
     }
-    return [{ g, quads, panel, loads, first: modelStore.quads.get(quads[0]!)! }];
+    for (const id of quads) planned.set(id, { panel, tiling });
+    return [{ g, quads, panel, tiling, loads, first: modelStore.quads.get(quads[0]!)! }];
   });
+  for (const { g, tiling } of plans) if (!canReplacePanel(g, tiling, planned, owners)) out.refused.push(g.name);
   if (out.refused.length) return out;
   modelStore.batch(() => {
     for (const { g, quads, panel, loads, first } of plans) {

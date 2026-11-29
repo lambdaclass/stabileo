@@ -21,7 +21,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Çatı {occupancy} olarak kullanılıyor: hareketli yük L olarak {lo} kN/m², katlarınki gibi azaltılabilir; {n} çubukta ölü yük {dead} kN/m².",
   "loadPlan.derivation.thermalSensesCode": "T her iki yönde: girilen ΔT ve gradyan ile bunların tersi, T içeren her kombinasyonda birer birer alınan iki durum olarak.",
   "loadPlan.derivation.soilCode": "Zemin basıncı (H): +{z} m'nin altında K = {k}, γ = {gamma} kN/m³ ve q = {q} kN/m² ile p = K (γ z + q); düşey kabuklarda {total} kN. K, γ ve kot projeye aittir.",
-  "building.slabs.cannotSimplify": "{names} ağı, kabuk özellikleri veya yükleri değişmeden tek panele dönüştürülemiyor. Mevcut ağ korundu.",
+  "building.slabs.cannotSimplify": "Tek bir panel {names} ağının geometrisini, bağlantılarını, özelliklerini veya yüklerini koruyamıyor. Mevcut ağ korundu.",
   "regulations.name.en1991_1_3": "Eurokod — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

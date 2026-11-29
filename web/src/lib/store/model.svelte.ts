@@ -2881,9 +2881,9 @@ function createModelStore() {
     },
 
     /** Node ids named by constraints, connectors, footings and point masses. */
-    referencedNodeIds(): Set<number> {
+    referencedNodeIds(constraints?: readonly Constraint3D[]): Set<number> {
       const out = new Set<number>();
-      for (const c of this.constraints) {
+      for (const c of constraints ?? this.constraints) {
         const x = c as unknown as { masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId: number }> };
         for (const n of [x.masterNode, x.slaveNode, ...(x.slaveNodes ?? []), ...(x.terms ?? []).map((t) => t.nodeId)]) if (typeof n === 'number') out.add(n);
       }

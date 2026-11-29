@@ -20,7 +20,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "Cubierta con destino {occupancy}: {lo} kN/m² como sobrecarga L, reducible como la de los pisos; permanente {dead} kN/m² en {n} barras.",
   "loadPlan.derivation.thermalSensesCode": "T en ambos sentidos: el ΔT y el gradiente indicados, y su inverso, como dos estados tomados de a uno en cada combinación con T.",
   "loadPlan.derivation.soilCode": "Empuje del suelo (H): p = K (γ z + q) con K = {k}, γ = {gamma} kN/m³ y q = {q} kN/m² bajo el nivel +{z} m; {total} kN sobre las placas verticales. K, γ y el nivel son datos del proyecto.",
-  "building.slabs.cannotSimplify": "No se puede reemplazar la malla de {names} por un solo paño sin cambiar sus propiedades o cargas. Se conservó la malla existente.",
+  "building.slabs.cannotSimplify": "Un solo paño no puede conservar la geometría, las conexiones, las propiedades o las cargas de {names}. Se conservó la malla existente.",
   "regulations.name.en1991_1_3": "Eurocódigo — EN 1991-1-3 ({edition})",
   "regulations.name.en1990Uk": "BS EN 1990 + UK NA ({edition})",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 + UK NA ({edition})",

@@ -20,7 +20,7 @@ const messages: Translations = {
   "loadPlan.derivation.roofOccupancyCode": "屋面用作 {occupancy}：活荷载 L 为 {lo} kN/m²，可按楼面规则折减。恒荷载为 {dead} kN/m²，作用于 {n} 个杆件。",
   "loadPlan.derivation.thermalSensesCode": "温度作用 T 考虑正反两个方向：按输入的 ΔT 和温度梯度及其反向分别生成工况。每项含 T 的组合一次只取其中一个。",
   "loadPlan.derivation.soilCode": "土压力（H）：标高 +{z} m 以下采用 p = K (γ z + q)，其中 K = {k}，γ = {gamma} kN/m³，q = {q} kN/m²。在竖向壳单元上合计 {total} kN。K、γ 和标高采用项目值。",
-  "building.slabs.cannotSimplify": "若将 {names} 的网格替换为单个板块，壳属性或荷载将发生变化。已保留现有网格。",
+  "building.slabs.cannotSimplify": "单个板块无法保留 {names} 的几何、连接、属性或荷载。已保留现有网格。",
   "regulations.name.en1991_1_3": "欧洲规范 EN 1991-1-3（{edition}）",
   "regulations.name.en1990Uk": "BS EN 1990 及英国国家附件（{edition}）",
   "regulations.name.en1991_1_1Uk": "BS EN 1991-1-1 及英国国家附件（{edition}）",

@@ -121,6 +121,11 @@ function thermalKey(elementId: number): string {
 const hasTendon = (elementId: number) =>
   modelStore.loads.some((l) => l.type === 'prestress3d' && l.data.elementId === elementId);
 
+export function mergeConflict(a: Element, b: Element, busy?: () => boolean): RefuseReason | null {
+  return whyNot(a, b) ?? (busy?.() ? 'nodeBusy' : null) ?? (thermalKey(a.id) !== thermalKey(b.id) ? 'thermal' : null)
+    ?? (hasTendon(a.id) || hasTendon(b.id) ? 'prestress' : null);
+}
+
 export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: ReadonlySet<number>): MergeReport {
   const report: MergeReport = { merged: [], removedNodes: 0, refused: {}, reinforcementDropped: 0 };
   const refuse = (r: RefuseReason) => { report.refused[r] = (report.refused[r] ?? 0) + 1; };
@@ -143,8 +148,7 @@ export function mergeCollinear(elementIds: Iterable<number>, preserveNodes?: Rea
     const f = modelStore.elements.get(cand)!;
     // Not collinear: a corner, not a refusal.
     if (1 - dot(direction(e), direction(f)) > ANGLE_TOL) return null;
-    const why = whyNot(e, f) ?? (preserveNodes?.has(e.nodeJ) || nodeIsBusy(e.nodeJ) ? 'nodeBusy' : null) ?? (thermalKey(e.id) !== thermalKey(f.id) ? 'thermal' : null)
-      ?? (hasTendon(e.id) || hasTendon(f.id) ? 'prestress' : null);
+    const why = mergeConflict(e, f, () => !!preserveNodes?.has(e.nodeJ) || nodeIsBusy(e.nodeJ));
     if (why) { refuse(why); return null; }
     return cand;
   };

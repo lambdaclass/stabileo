@@ -58,12 +58,23 @@ it('preserves load origin and multiplicity over simplification and subdivision',
   expect(modelStore.loads.every(l => 'generatedBy' in l.data && l.data.generatedBy === 'plan')).toBe(true);
 });
 
-function loadedFootprint() {
+function loadedFootprint(edit = 'thermal') {
   const { id, panel, cells } = panelMesh();
   const node = modelStore.addNode(0, 0, -3);
   const section = modelStore.addSection({ ...modelStore.sections.get(1)!, b: 0.3, h: 0.3 });
   modelStore.updateElement(modelStore.addElement(node, panel[0]), { sectionId: section });
-  modelStore.addThermalLoadQuad3D(cells[cells.length - 1]!, 1, 0, 1);
+  if (edit === 'thermal') modelStore.addThermalLoadQuad3D(cells[cells.length - 1]!, 1, 0, 1);
+  if (edit === 'point load') {
+    const n = [...modelStore.nodes.values()].find(p => p.x === 1 && p.y === 2)!.id;
+    modelStore.addNodalLoad3D(n, 0, 0, -5, 0, 0, 0, 1);
+  }
+  if (edit === 'gap') {
+    const q = cells.find(id => modelStore.quads.get(id)!.nodes.every(n => {
+      const { x, y } = modelStore.nodes.get(n)!;
+      return x > 0 && x < 4 && y > 0 && y < 4;
+    }))!;
+    modelStore.removeQuad(q);
+  }
   expect(slabsWithoutFootprints()).toContain(id);
   return id;
 }
@@ -75,12 +86,12 @@ it('preserves a loaded mesh when solve preparation requests column footprints', 
   expect(modelStore.snapshot()).toEqual(before);
 });
 
-it.each(['3d', 'pro'] as const)('stops the %s solve before replacing a loaded slab', async mode => {
+it.each((['3d', 'pro'] as const).flatMap(mode => ['thermal', 'point load', 'gap'].map(edit => ({ mode, edit }))))('stops the $mode solve before replacing a slab with $edit', async ({ mode, edit }) => {
   const previous = uiStore.analysisMode;
   uiStore.analysisMode = mode;
   try {
     for (const perCombination of ['linear', 'pdelta'] as const) {
-      loadedFootprint();
+      loadedFootprint(edit);
       modelStore.setAnalysis({ combinationMethod: 'solveEach', perCombination });
       const before = modelStore.snapshot();
       expect(solveForDesign()).toBe(false);
@@ -106,7 +117,7 @@ it('identifies the retained deferred panel after subdivision and simplification'
   expect(modelFeatures(modelStore.snapshot())).toContain('deferredSlabPanels');
 });
 
-it.skip.each(['missing', 'overlap', 'balanced gap and overlap'] as const)('known wrong result: #2670 — preserves a panel with a %s cell', mode => {
+it.each(['missing', 'overlap', 'balanced gap and overlap'] as const)('known wrong result: #2670 — preserves a panel with a %s cell', mode => {
   const { id, cells } = panelMesh();
   const interior = cells.filter(id => modelStore.quads.get(id)!.nodes.every(n => {
     const { x, y } = modelStore.nodes.get(n)!;
@@ -124,7 +135,7 @@ it.skip.each(['missing', 'overlap', 'balanced gap and overlap'] as const)('known
   expect(modelStore.snapshot()).toEqual(before);
 });
 
-it.skip.each(['point load', 'point support', 'frame', 'point mass'] as const)('known wrong result: #2670 — retains the connection to an off-centre %s', kind => {
+it.each(['point load', 'point support', 'frame', 'point mass'] as const)('known wrong result: #2670 — retains the connection to an off-centre %s', kind => {
   const { panel } = panelMesh();
   const n = [...modelStore.nodes.values()].find(p => p.x === 1 && p.y === 2)!.id;
   const base = modelStore.addNode(0, 0, -3);
@@ -139,4 +150,17 @@ it.skip.each(['point load', 'point support', 'frame', 'point mass'] as const)('k
   expect(modelStore.snapshot()).toEqual(before);
   expect(simplifySlabs().slabs).toBe(0);
   expect(modelStore.snapshot()).toEqual(before);
+});
+
+it('simplifies adjacent intact panels together and retains their shared edge', () => {
+  const { id, panel } = panelMesh();
+  const right = [panel[1], modelStore.addNode(8, 0, 0), modelStore.addNode(8, 4, 0), panel[2]] as [number, number, number, number];
+  const quad = modelStore.addQuad(right, 1, 0.15);
+  const other = modelStore.addGroup('L2', 'physicalMember', { quads: [quad] }, {
+    data: { kind: 'slab', provenance: 'declared', meshAtSolve: { size: 1, meshed: false, panel: right } },
+  });
+  expect(meshDeferredSlabs().slabs).toBe(1);
+  expect(simplifySlabs([id])).toMatchObject({ slabs: 0, refused: ['L1'] });
+  expect(simplifySlabs([id, other])).toMatchObject({ slabs: 2, refused: [] });
+  expect([...modelStore.quads.values()].map(q => q.nodes)).toEqual([panel, right]);
 });
