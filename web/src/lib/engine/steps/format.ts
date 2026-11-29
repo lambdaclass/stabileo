@@ -9,28 +9,20 @@
 export function num(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
   if (v === 0 || Math.abs(v) < zeroBelow) return '0';
-  const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const ms = trim(Number(v.toExponential().split('e')[0]).toPrecision(sig));
-    if (ms === '1') return `10^{${e}}`;
-    if (ms === '-1') return `-10^{${e}}`;
-    return `${ms} \\cdot 10^{${e}}`;
-  }
-  return trim(roundSig(v, sig));
+  const { digits, exponent } = decimalParts(v, sig);
+  if (exponent === undefined) return digits;
+  if (digits === '1') return `10^{${exponent}}`;
+  if (digits === '-1') return `-10^{${exponent}}`;
+  return `${digits} \\cdot 10^{${exponent}}`;
 }
 
 /** The same number as plain text (tables, captions). */
 export function numText(v: number, sig = 4, zeroBelow = 1e-12): string {
   if (!Number.isFinite(v)) return '—';
   if (v === 0 || Math.abs(v) < zeroBelow) return '0';
-  const a = Math.abs(v);
-  const e = Math.floor(Math.log10(a));
-  if (e >= 6 || e <= -4) {
-    const m = trim(Number(v.toExponential().split('e')[0]).toPrecision(sig)).replace('-', '−');
-    return `${m}·10${superscript(e)}`;
-  }
-  return trim(roundSig(v, sig)).replace('-', '−');
+  const { digits, exponent } = decimalParts(v, sig);
+  const text = digits.replace('-', '−');
+  return exponent === undefined ? text : `${text}·10${superscript(exponent)}`;
 }
 
 const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -65,12 +57,15 @@ export function term(v: number, sig = 4): string {
   return v < 0 ? `- ${num(-v, sig)}` : `+ ${num(v, sig)}`;
 }
 
-function roundSig(v: number, sig: number): string {
-  const a = Math.abs(v);
-  // Integers up to 6 digits keep all their digits (4889, not 4889.0 or 4890).
-  if (Number.isInteger(v) && a < 1e6) return String(v);
-  const digits = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
-  return v.toFixed(Math.min(digits, 100));
+function decimalParts(v: number, sig: number): { digits: string; exponent?: number } {
+  const order = Number(v.toExponential().split('e')[1]);
+  if (order >= 6 || order <= -4) {
+    const [mantissa, exponent] = v.toExponential(sig - 1).split('e');
+    return { digits: trim(mantissa!), exponent: Number(exponent) };
+  }
+  if (Number.isInteger(v)) return { digits: String(v) };
+  const places = Math.max(0, Math.min(100, sig - 1 - order));
+  return { digits: trim(v.toFixed(places)) };
 }
 
 function trim(s: string): string {

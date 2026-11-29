@@ -27,3 +27,5 @@ Regenerate worksheets with opposing couples to see the raw support reaction in t
 ## Concentrated couples in the bending diagram
 
 Regenerate planar compatibility worksheets that include a concentrated member couple. The diagram now includes both bending moments at the exact load station. Previously it joined neighboring samples across the jump. Support-couple derivations also retain the operand precision needed to see cancellation.
+
+Worksheet equations and tables now format the mantissa and exponent together. In earlier Italian PR builds, a value immediately below a power of ten could be printed one order of magnitude too large. Regenerate copied worksheets that used scientific notation.

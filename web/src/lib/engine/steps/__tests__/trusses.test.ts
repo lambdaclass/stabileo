@@ -483,7 +483,7 @@ it.each(['portal-frame', 'truss'])('known wrong result: #2595 — separate free 
   expect(report?.params).toEqual({ force: expect.any(String), moment: expect.any(String) });
 });
 
-it.skip.each([
+it.each([
   [9999999.999999998, '9.9999999999999981', 6, '⁶'],
   [10000000, '1', 7, '⁷'],
   [10000000.000000002, '1.0000000000000002', 7, '⁷'],
@@ -672,7 +672,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-1) - (-0.99999999999)');
   });
 
-  it.skip('known wrong result: #2595 — scientific support operands on a decade boundary retain their scale', () => {
+  it('known wrong result: #2595 — scientific support operands on a decade boundary retain their scale', () => {
     const { base, tip } = cantilever();
     const applied = -9999999.999999998;
     modelStore.addNodalLoad(base, 0, 0, applied);
