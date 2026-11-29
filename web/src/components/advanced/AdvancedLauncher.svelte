@@ -7,7 +7,7 @@
   import { t, tp } from '../../lib/i18n';
   import { tAt } from '../../lib/i18n/store.svelte';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
-  import { ADV_FUNCTIONS, ADV_GROUPS, offered, ownerOfMethod, linkedMethods, unavailable, unavailableReasonKey, type AdvFunction, type AdvGroupId } from '../../lib/advanced/catalog';
+  import { ADV_FUNCTIONS, ADV_GROUPS, offered, ownerOfMethod, linkedMethods, refusal, unavailable, unavailableReasonKey, type AdvFunction, type AdvGroupId } from '../../lib/advanced/catalog';
   import { buildIndex, fold, search, type SearchDoc } from '../../lib/advanced/search';
   import { advancedList } from '../../lib/advanced/panel-state.svelte';
   import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
@@ -72,8 +72,11 @@
   }
 
   const ownerOf = (e: Entry) => (e.kind === 'fn' ? e.fn : e.owner);
-  const blockedReason = (e: Entry) => e.kind === 'step' ? stepBlockedReason(e.method)
-    : unavailable(ownerOf(e), modelState) === 'plane' ? 'advanced.only2d' : null;
+  const refusalKey = (f: AdvFunction) => {
+    const why = refusal(f, modelState);
+    return why ? unavailableReasonKey[why] : null;
+  };
+  const blockedReason = (e: Entry) => e.kind === 'step' ? stepBlockedReason(e.method) : refusalKey(ownerOf(e));
   const blocked = (e: Entry) => blockedReason(e) !== null;
 
   function open(e: Entry): void {
@@ -105,8 +108,7 @@
 
 {#snippet card(fn: AdvFunction)}
   {@const reason = reasonOf(fn)}
-  {@const plane = unavailable(fn, modelState) === 'plane'}
-  <button type="button" class="ac-card" class:muted={!!reason} disabled={plane} onclick={() => open({ kind: 'fn', fn })}
+  <button type="button" class="ac-card" class:muted={!!reason} disabled={refusalKey(fn) !== null} onclick={() => open({ kind: 'fn', fn })}
     data-testid="adv-fn-{fn.id}" title={reason ?? undefined}>
     <span class="ac-thumb"><AdvThumb id={fn.thumb} /></span>
     <span class="ac-text">

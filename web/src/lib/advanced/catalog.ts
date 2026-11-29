@@ -190,6 +190,11 @@ export function unavailable(f: AdvFunction, state: { is3D: boolean; members: num
   return null;
 }
 
+export function refusal(f: AdvFunction, state: { is3D: boolean; members: number; solved: boolean }): Exclude<AdvUnavailable, 'plastic'> | null {
+  const why = unavailable(f, state);
+  return why === 'plastic' ? null : why;
+}
+
 export const unavailableReasonKey = {
   plastic: 'knownIssue.PL-2D-INVARIANCE',
   plane: 'advanced.only2d',

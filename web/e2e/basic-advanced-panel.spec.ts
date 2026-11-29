@@ -103,8 +103,10 @@ for (const solved of ['2d', '3d'] as const) {
       other: mode === '2d' ? window.__stabileo.verticalReaction2D() : window.__stabileo.verticalReaction3D(),
     }), solved);
     await expect.poll(slots).toEqual({ active: false, other: expect.any(Number) });
-    await openAdvancedFunction(page, 'stress');
-    await expect(page.locator('.toast-error').getByText('Solve first', { exact: true })).toBeVisible();
+    const sections = page.getByTestId('adv-group-toggle-sections');
+    if (await sections.getAttribute('aria-expanded') === 'false') await sections.click();
+    await expect(page.getByTestId('adv-fn-stress')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-stress')).toHaveText('Solve first');
     await expect(page.getByTestId('adv-launcher')).toBeVisible();
     await expect(page.getByTestId('adv-running')).toHaveCount(0);
     expect(await slots()).toEqual({ active: false, other: expect.any(Number) });
@@ -178,7 +180,6 @@ test('@smoke an empty model cannot start plastic analysis from the method catalo
 
 test.describe('@smoke functions that need a structure or current results', () => {
   test('cannot start from a card or a search hit without them, and start once they exist', async ({ page }) => {
-    test.fail(true, 'known wrong result: PR #2491 review, a function refused for a missing structure or results stays enabled');
     await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });

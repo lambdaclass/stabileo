@@ -96,7 +96,7 @@
   import InfluencePanel from '../advanced/InfluencePanel.svelte';
   import LoadStatesPanel from '../advanced/LoadStatesPanel.svelte';
   import { mohrPanel, openMohr, closeMohr } from '../../lib/mohr/panel.svelte';
-  import { advFunction, unavailable, unavailableReasonKey } from '../../lib/advanced/catalog';
+  import { advFunction, refusal, unavailable, unavailableReasonKey } from '../../lib/advanced/catalog';
   import { advancedList } from '../../lib/advanced/panel-state.svelte';
   import AdvancedLauncher from '../advanced/AdvancedLauncher.svelte';
   import { dispatchSecondOrder } from '../../lib/advanced/second-order-dispatch';
@@ -577,11 +577,13 @@
   function openFunction(id: string): void {
     const fn = advFunction(id);
     if (!fn) return;
-    const reason = unavailable(fn, { is3D, members: modelStore.elements.size, solved: hasCurrentResults() });
-    if (reason && reason !== 'plastic') {
-      uiStore.toast(t(unavailableReasonKey[reason]), 'error');
+    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults() };
+    const refused = refusal(fn, state);
+    if (refused) {
+      uiStore.toast(t(unavailableReasonKey[refused]), 'error');
       return;
     }
+    const reason = unavailable(fn, state);
     advancedList.reveal(fn.group);
     noteOpening();
     selectedSecondOrder = !is3D && (id === 'buckling' || id === 'pdelta') ? id : null;

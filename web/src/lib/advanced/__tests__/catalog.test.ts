@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../../engine/steps/methods';
 import { allMethods, methodsIn } from '../../engine/steps/registry';
-import { ADV_FUNCTIONS, ADV_GROUPS, linkedMethods, ownerOfMethod, unavailable } from '../catalog';
+import { ADV_FUNCTIONS, ADV_GROUPS, linkedMethods, ownerOfMethod, refusal, unavailable } from '../catalog';
 import { DICTS, LOCALES } from './dictionaries';
 
 const toolbar = readFileSync(new URL('../../../components/toolbar/ToolbarAdvanced.svelte', import.meta.url), 'utf8');
@@ -69,6 +69,19 @@ describe('advanced functions catalog', () => {
     expect(unavailable(plastic, { is3D: false, members: 0, solved: false })).toBe('model');
     expect(unavailable(despiece, { is3D: false, members: 3, solved: false })).toBe('results');
     expect(unavailable(despiece, { is3D: true, members: 3, solved: true })).toBeNull();
+  });
+
+  it('refuses every unavailable function except plastic, whose withheld notice is its answer', () => {
+    const states = [false, true].flatMap(is3D => [0, 3].flatMap(members => [false, true].map(solved => ({ is3D, members, solved }))));
+    for (const f of ADV_FUNCTIONS) for (const state of states) {
+      const why = unavailable(f, state);
+      expect(refusal(f, state), `${f.id} ${JSON.stringify(state)}`).toBe(why === 'plastic' ? null : why);
+    }
+    const stress = ADV_FUNCTIONS.find((f) => f.id === 'stress')!;
+    expect(refusal(stress, { is3D: false, members: 0, solved: false })).toBe('model');
+    expect(refusal(stress, { is3D: false, members: 3, solved: false })).toBe('results');
+    expect(refusal(stress, { is3D: false, members: 3, solved: true })).toBeNull();
+    expect(refusal(ADV_FUNCTIONS.find((f) => f.id === 'plastic')!, { is3D: false, members: 3, solved: true })).toBeNull();
   });
 });
 
