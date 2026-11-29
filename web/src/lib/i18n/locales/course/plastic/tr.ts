@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'yükün ortası',
   'course.plastic.kin.positionTitle': 'Yayılı yük altında mafsalın konumu',
   'course.plastic.kin.positionLead': 'Yayılı yük altında mafsalın nerede oluşacağı önceden bilinmez. Yükün ortasından başlanır, momentler çizilir ve mafsal momentin en büyük olduğu noktaya taşınır; bu, mafsal yerinde kalana kadar sürer.',
-  'course.plastic.kin.positionWhy': 'Bu, dλ/dx = 0 koşuluna eşdeğerdir: aranan noktada kesme kuvveti sıfırdır ve moment Mp değerine eşittir.',
+  'course.plastic.kin.positionWhy': 'Aranan nokta açıklığın düzgün bir iç noktasıysa bu, dλ/dx = 0 koşuluna eşdeğerdir: orada kesme kuvveti sıfırdır ve moment Mp değerine eşittir. Nokta tekil bir yükün üstüne düşerse kesme kuvveti orada sıfır olmadan sıçramayla işaret değiştirir.',
   'course.plastic.kin.checkLead': 'En küçük λ için momentler çizilir: mafsallarda işaretiyle Mp, diğer yerlerde dengenin verdiği değerler. |M| hiçbir yerde Mp değerini aşmıyorsa mekanizma göçme mekanizmasıdır.',
 
   'course.plastic.st.s1': 'Hiperstatiklik ve kritik kesitler',
@@ -147,7 +147,7 @@ const words: Translations = {
   'course.plastic.mech.axialNote': `Bazı çubuklar eksenel kuvvetle aktı: onların ${axialPlasticWork} işi de denkleme girer; denklem burada yazılmıyor.`,
   'course.plastic.mech.vwLead': 'Bu mekanizmayla virtüel iş:',
   'course.plastic.mech.vwAgree': "Adım adım hesap λ ≈ {lambda} verdi.",
-  'course.plastic.mech.vwDiffer': 'Uyuşmuyorlar: şekildeki mekanizma adım adım hesabın ulaştığı mekanizma değil. λc değerini kullanmadan önce modeli kontrol edin.',
+  'course.plastic.mech.vwDiffer': 'Uyuşmuyorlar: iki kontrol birbiriyle çelişiyor. λc değerini kullanmadan önce mafsal konumlarını ve iç ile dış işi kontrol edin.',
 
   'course.plastic.user.title': 'Bir mekanizma önerin',
   'course.plastic.user.help': 'GH + 1 mafsal, mafsallar bağımsız serbestlikler olduğu sürece tam mekanizmanın sayısıdır: o zaman hiperstatik bilinmeyen kalmaz ve momentler yalnızca dengeden çıkar. Bir mekanizma kısmi (yerel) de olabilir: yapının bir bölümünü hareket ettirirken başka yerde hiperstatik bilinmeyenler kalır, bu yüzden denge tek başına bütün momentleri vermez. Bir mafsal kümesinin tam, kısmi ya da birden fazla serbestlik dereceli olması yalnızca sayıya değil, hangi serbestliklerin bağımsız olduğuna, kaç hiperstatik bilinmeyen kaldığına ve mekanizmanın boyutuna bağlıdır. Virtüel işle her mekanizma bir üst sınır olan bir λ verir (kinematik teorem). Bu λ için momentler hiçbir yerde Mp değerini aşmıyorsa λ aynı zamanda bir alt sınırdır (statik teorem) ve dolayısıyla göçme yüküdür (teklik).',

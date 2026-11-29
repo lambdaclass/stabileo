@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. GH = 0 ve yapı kinematik olarak stabil ise statik yeterlidir; GH > 0 ise GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
+  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. Yapı kinematik olarak stabil ise GH = 0 olduğunda statik yeterlidir, GH > 0 olduğunda GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
   'course.statics.gh.legend.frame': 'm = {m} çubuk, r = {r} mesnet tepkisi (bir yay bir tepki sayılır), her birinde üç denklem (ΣFx, ΣFz, ΣM) bulunan n = {n} düğüm ve iç mafsalların serbest bıraktığı c = {c} koşul.',
   'course.statics.gh.legend.truss': 'm = {mb} çubuk, r = {r} mesnet tepkisi ve n = {nb} düğüm. Kafes kirişte her düğüm iki denklem verir (ΣFx, ΣFz), çünkü bütün kuvvetler düğümden geçer.',
   'course.statics.gh.legend.mixed': 'm = {m} çerçeve çubuğu ve m_b = {mb} pandül çubuk (pandül çubuğun tek bilinmeyeni eksenel kuvvetidir), r = {r} mesnet tepkisi, üç denklemli n = {n} düğüm, yalnızca pandül çubukların ulaştığı iki denklemli n_b = {nb} düğüm ve c = {c} mafsal koşulu.',

@@ -136,7 +136,7 @@ const words: Translations = {
   "course.influence.doc.ord.title": "Ordinate della linea",
   "course.influence.doc.ord.intro": "La tabella dà le ordinate nei nodi e da entrambi i lati della sezione (− con il carico appena prima, + appena dopo).",
   "course.influence.doc.ord.member": "Asta",
-  "course.influence.doc.ord.jump": "Nella sezione la linea ha un salto: vale {left} con il carico appena prima e {right} appena dopo. Il salto è il carico unitario che passa da un lato del taglio all’altro.",
+  "course.influence.doc.ord.jump": "Nella sezione la linea ha un salto: vale {left} con il carico appena prima e {right} appena dopo. Il salto nasce dal passaggio del carico unitario da un lato del taglio all’altro; la sua ampiezza è la componente del carico lungo l’asse dell’asta per N, o perpendicolare a esso per V.",
   "course.influence.doc.ord.check": "Ogni ordinata è l’effetto di P = 1 in quel punto. Verifica rispetto alla soluzione diretta alle ordinate estreme:",
   "course.influence.doc.read.title": "Come si legge",
   "course.influence.doc.read.sign": "Un’ordinata positiva significa che un carico in quel punto, nel verso del carico unitario, produce un effetto positivo; una negativa, un effetto negativo. Dove la linea è zero il carico non ha influenza sull’effetto.",

@@ -128,7 +128,7 @@ const words: Translations = {
   'course.kinematics.dsm.rigid.conditionsCaption': 'Sabit boy koşulları',
   'course.kinematics.dsm.rigid.dependent': 'Bağımlı yer değiştirmeler',
   'course.kinematics.dsm.rigid.tCaption': 'u_f = u⁰ + T·q: her serbest serbestlik derecesi bağımsızlar cinsinden. u⁰ mesnet çökmelerinden ve ısıl uzamalardan gelir; bunlar yoksa sıfırdır.',
-  'course.kinematics.dsm.rigid.reduce': "u_f = u⁰ + T·q ifadesini K_ff·u_f = F içine koyup Tᵀ ile çarpmak, kuvvetlerin her bağımsız yer değiştirmedeki virtüel işidir. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  'course.kinematics.dsm.rigid.reduce': "u_f = u⁰ + T·q ifadesini K_ff·u_f = F içine koyup Tᵀ ile çarpmak, kuvvetlerin her bağımsız yer değiştirmedeki virtüel işidir. Her uzamaz çubuk için (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0; burada K_ax bu çubukların EA/L eksenel rijitliğidir; uzayabilen çubuklar indirgenmiş matriste EA/L katkılarını korur.",
   'course.kinematics.dsm.rigid.kCaption': 'İndirgenmiş matris K* = Tᵀ·K_ff·T.',
   'course.kinematics.dsm.rigid.fCaption': 'İndirgenmiş yükler F* = Tᵀ·(F − K_ff·u⁰).',
   'course.kinematics.dsm.rigid.solve': 'K*·q = F* çözülür ve bütün serbestlik dereceleri u_f = u⁰ + T·q ile bulunur.',

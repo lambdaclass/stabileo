@@ -119,7 +119,7 @@ const words: Translations = {
   "course.kinematics.dsm.rigid.conditionsCaption": "Állandó hosszra vonatkozó feltételek",
   "course.kinematics.dsm.rigid.dependent": "Függő elmozdulások",
   "course.kinematics.dsm.rigid.tCaption": "u_f = u⁰ + T·q: minden szabad szabadságfok a függetlenek függvényében. Az u⁰ a támaszsüllyedésekből és a hőmérsékleti megnyúlásokból adódik; nélkülük nulla.",
-  "course.kinematics.dsm.rigid.reduce": "Az u_f = u⁰ + T·q behelyettesítése a K_ff·u_f = F egyenletbe és Tᵀ-vel szorzás az erők virtuális munkája az egyes független elmozdulásokon. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  "course.kinematics.dsm.rigid.reduce": "Az u_f = u⁰ + T·q behelyettesítése a K_ff·u_f = F egyenletbe és Tᵀ-vel szorzás az erők virtuális munkája az egyes független elmozdulásokon. Minden nyúlásmentes rúdra (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0, ahol K_ax e rudak EA/L tengelyirányú merevsége; a nyúló rudak EA/L-je megmarad a redukált mátrixban.",
   "course.kinematics.dsm.rigid.kCaption": "Redukált mátrix K* = Tᵀ·K_ff·T.",
   "course.kinematics.dsm.rigid.fCaption": "Redukált terhek F* = Tᵀ·(F − K_ff·u⁰).",
   "course.kinematics.dsm.rigid.solve": "A K*·q = F* egyenletet megoldjuk, és minden szabadságfok az u_f = u⁰ + T·q összefüggésből adódik.",

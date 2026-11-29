@@ -20,7 +20,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Csak kör keresztmetszetre, ott viszont pontos: ez az egyetlen eset, amelyben a keresztmetszetek síkok maradnak. A feszültség a sugárral lineárisan nő, a belső felületen mért minimumtól a külső felületen mért maximumig.",
-        "Bredt, τ = T / (2·Aₘ·t). Egyetlen zárt, vékony falú cellára. Zárt, vékony falú keresztmetszetekre. A csavarónyomatékot egy nyírási folyam viseli, amely a bezárt terület körül kering. Aₘ a fal középvonala által bezárt terület, nem a külső felületé; a kettő összekeverése gyakori hiba.",
+        "Bredt, τ = T / (2·Aₘ·t). Egyetlen zárt, vékony falú cellára; többcellás keresztmetszetnél minden cella nyírási folyamát meg kell határozni. A csavarónyomatékot egy nyírási folyam viseli, amely a bezárt terület körül kering. Aₘ a fal középvonala által bezárt terület, nem a külső felületé; a kettő összekeverése gyakori hiba.",
         "Saint-Venant, τmax ≈ |T|·t / J, ahol J = (1/3)·Σb·t³. Nyitott, vékony falú keresztmetszetekre. Zárt út híján a folyamnak a vastagságon belül kell visszafordulnia, ezért szerepel a vastagság a köbön."
       ]
     },
@@ -160,7 +160,7 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "Zárt kört alkot a fal? Bredt, a középvonalon mért Aₘ-mel.",
+        "Egyetlen zárt, vékony falú cellát alkot a fal? Bredt, a középvonalon mért Aₘ-mel. Többcellás keresztmetszetnél minden cella nyírási folyamát meg kell határozni.",
         "Nyitott? Saint-Venant, és a vastagság a köbön szerepel: a legvastagabb fal a mértékadó.",
         "Körszelvény? Használja a pontos körszelvény-megoldást. A Bredt-becslést az ellenőrzött pont feszültségével vesse össze.",
         "Gátolt az öblösödés? Akkor a Saint-Venant-elmélet önmagában nem elég."

@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  "course.statics.gh.what": "Il grado di iperstaticità GH conta quante forze sono in sovrappiù: le reazioni e le forze nelle aste incognite meno le equazioni di equilibrio disponibili. Con GH = 0 e una struttura cinematicamente stabile basta la statica; con GH > 0 servono GH equazioni di congruenza. Il solo conteggio non dimostra la stabilità.",
+  "course.statics.gh.what": "Il grado di iperstaticità GH conta quante forze sono in sovrappiù: le reazioni e le forze nelle aste incognite meno le equazioni di equilibrio disponibili. Se la struttura è cinematicamente stabile, con GH = 0 basta la statica e con GH > 0 servono GH equazioni di congruenza. Il solo conteggio non dimostra la stabilità.",
   "course.statics.gh.legend.frame": "m = {m} aste, r = {r} reazioni (una molla conta come una reazione), n = {n} nodi con tre equazioni ciascuno (ΣFx, ΣFz, ΣM) e c = {c} condizioni svincolate da cerniere interne.",
   "course.statics.gh.legend.truss": "m = {mb} aste, r = {r} reazioni e n = {nb} nodi. In una travatura reticolare ogni nodo dà due equazioni (ΣFx, ΣFz), perché ogni forza passa per esso.",
   "course.statics.gh.legend.mixed": "m = {m} aste di telaio e m_b = {mb} bielle (una biella ha una sola incognita, il suo sforzo normale), r = {r} reazioni, n = {n} nodi con tre equazioni, n_b = {nb} nodi raggiunti solo da bielle, con due, e c = {c} condizioni di cerniera.",

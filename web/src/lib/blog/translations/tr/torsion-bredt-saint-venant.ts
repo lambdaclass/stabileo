@@ -20,7 +20,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Yalnızca dairesel kesitler için ve orada tamdır: düzlem kesitlerin düzlem kaldığı tek durumdur. Gerilme yarıçapla doğrusal olarak artar; iç yüzde en küçük, dış yüzde en büyük değerini alır.",
-        "Bredt, τ = T / (2·Aₘ·t). Tek hücreli kapalı ince cidarlı kesitler için. Kapalı ince cidarlı kesitler için. Burulma momenti, çevrelenen alanın etrafında dolaşan bir kayma akışıyla taşınır. Aₘ, cidarın dış yüzünün değil orta çizgisinin çevrelediği alandır; ikisini karıştırmak yaygın bir hatadır.",
+        "Bredt, τ = T / (2·Aₘ·t). Tek hücreli kapalı ince cidarlı kesitler için; çok hücreli kesitlerde her hücrenin kayma akışı ayrıca bulunmalıdır. Burulma momenti, çevrelenen alanın etrafında dolaşan bir kayma akışıyla taşınır. Aₘ, cidarın dış yüzünün değil orta çizgisinin çevrelediği alandır; ikisini karıştırmak yaygın bir hatadır.",
         "Saint-Venant, τmax ≈ |T|·t / J, J = (1/3)·Σb·t³ ile. Açık ince cidarlı kesitler için. Kapalı bir yol olmadığından akış kalınlık boyunca kendi üzerine dönmek zorundadır; kalınlığın küp olarak yer almasının nedeni budur."
       ]
     },
@@ -153,7 +153,7 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "Cidar kapalı bir devre oluşturuyor mu? Bredt; Aₘ orta çizgi üzerinde ölçülür.",
+        "Cidar tek bir kapalı ince cidarlı hücre oluşturuyor mu? Bredt; Aₘ orta çizgi üzerinde ölçülür. Çok hücreli kesitlerde her hücrenin kayma akışı ayrıca bulunmalıdır.",
         "Açık mı? Saint-Venant; kalınlık küp olarak girer: en kalın cidar belirleyicidir.",
         "Kesit dairesel mi? Daire için kesin çözümü kullanın. Bredt tahminini kontrol edilen noktadaki gerilmeyle karşılaştırın.",
         "Çarpılma engelleniyor mu? O zaman tek başına Saint-Venant yetmez."

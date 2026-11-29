@@ -119,7 +119,7 @@ const words: Translations = {
   "course.kinematics.dsm.rigid.conditionsCaption": "Voorwaarden van constante lengte",
   "course.kinematics.dsm.rigid.dependent": "Afhankelijke verplaatsingen",
   "course.kinematics.dsm.rigid.tCaption": "u_f = u⁰ + T·q: elke vrije vrijheidsgraad uitgedrukt in de onafhankelijke. u⁰ komt van opleggingszettingen en thermische verlengingen; zonder die is het nul.",
-  "course.kinematics.dsm.rigid.reduce": "Het invullen van u_f = u⁰ + T·q in K_ff·u_f = F en vermenigvuldigen met Tᵀ is de virtuele arbeid van de krachten door elke onafhankelijke verplaatsing. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  "course.kinematics.dsm.rigid.reduce": "Het invullen van u_f = u⁰ + T·q in K_ff·u_f = F en vermenigvuldigen met Tᵀ is de virtuele arbeid van de krachten door elke onafhankelijke verplaatsing. Voor elke onrekbare staaf geldt (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0, met K_ax de axiale stijfheid EA/L van die staven; rekbare staven houden hun EA/L in de gereduceerde matrix.",
   "course.kinematics.dsm.rigid.kCaption": "Gereduceerde matrix K* = Tᵀ·K_ff·T.",
   "course.kinematics.dsm.rigid.fCaption": "Gereduceerde belastingen F* = Tᵀ·(F − K_ff·u⁰).",
   "course.kinematics.dsm.rigid.solve": "K*·q = F* wordt opgelost en elke vrijheidsgraad volgt uit u_f = u⁰ + T·q.",

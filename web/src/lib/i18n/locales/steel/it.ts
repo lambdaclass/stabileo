@@ -94,7 +94,7 @@ const steelIt: Translations = {
   "generator.problem.negative": "Il valore non può essere negativo.",
   "generator.problem.heightPositive": "L’altezza deve essere maggiore di zero.",
   "generator.problem.widthPositive": "La larghezza deve essere maggiore di zero.",
-  "generator.problem.depthPositive": "L’altezza della sezione deve essere maggiore di zero.",
+  "generator.problem.depthPositive": "La distanza tra i correnti o gli strati deve essere maggiore di zero.",
   "generator.problem.plateauExceedsSpan": "Il tratto piano non può essere lungo quanto la luce.",
   "generator.problem.archNeedsRise": "Un arco senza freccia è una retta di raggio infinito.",
   "generator.problem.portalNeedsRise": "Un portale a falde ha bisogno di un’altezza al colmo.",

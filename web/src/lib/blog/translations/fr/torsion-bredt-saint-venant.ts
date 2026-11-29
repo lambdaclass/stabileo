@@ -20,7 +20,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Uniquement pour les sections circulaires, et là elle est exacte : c'est le seul cas où les sections planes restent planes. La contrainte croît linéairement avec le rayon, d'un minimum sur la face intérieure à un maximum sur la face extérieure.",
-        "Bredt, τ = T / (2·Aₘ·t). Pour une cellule fermée unique à paroi mince. Pour les sections fermées à parois minces. Le moment de torsion est repris par un flux de cisaillement qui circule autour de l'aire enfermée. Aₘ est l'aire délimitée par la ligne moyenne de la paroi, et non par sa face extérieure ; confondre les deux est une erreur courante.",
+        "Bredt, τ = T / (2·Aₘ·t). Pour une cellule fermée unique à paroi mince ; une section multicellulaire exige le flux de cisaillement de chaque cellule. Le moment de torsion est repris par un flux de cisaillement qui circule autour de l'aire enfermée. Aₘ est l'aire délimitée par la ligne moyenne de la paroi, et non par sa face extérieure ; confondre les deux est une erreur courante.",
         "Saint-Venant, τmax ≈ |T|·t / J avec J = (1/3)·Σb·t³. Pour les sections ouvertes à parois minces. Faute de contour fermé, le flux doit revenir sur lui-même dans l'épaisseur, ce qui explique que l'épaisseur apparaisse au cube."
       ]
     },
@@ -153,7 +153,7 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "La paroi forme-t-elle un circuit fermé ? Bredt, avec Aₘ mesurée sur la ligne moyenne.",
+        "La paroi forme-t-elle une seule cellule fermée à paroi mince ? Bredt, avec Aₘ mesurée sur la ligne moyenne. Une section multicellulaire exige le flux de cisaillement de chaque cellule.",
         "Est-elle ouverte ? Saint-Venant, et l'épaisseur intervient au cube : la paroi la plus épaisse est déterminante.",
         "Section circulaire ? Utilisez la solution circulaire exacte. Comparez la valeur de Bredt à la contrainte au point à vérifier.",
         "Le gauchissement est-il empêché ? Alors Saint-Venant seule ne suffit pas."

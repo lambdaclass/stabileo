@@ -595,7 +595,7 @@ const stepsDe: Translations = {
   'steps.trusses.req.noCut': 'Es wurde kein Schnitt durch drei Stäbe gefunden, der das Fachwerk in zwei Teile trennt und lösbare Unbekannte hinterlässt.',
   'steps.trusses.req.noCutFor': 'Der Stab {m} lässt sich nicht zusammen mit nur zwei anderen so schneiden, dass der Schnitt das Fachwerk trennt und sich die drei nicht in einem Punkt schneiden. Wählen Sie einen anderen Stab oder versuchen Sie das Knotenpunktverfahren.',
   'steps.trusses.req.supportTypeCompat': 'Das Auflager am Knoten {n} ist weder eingespannt noch gelenkig noch verschieblich.',
-  "steps.trusses.req.axialDistributedCompat": "Ein Stab trägt eine axiale Streckenlast. Das Arbeitsblatt zur Verträglichkeitsmethode ermittelt die Normalkraft nur für Knotenlasten und Einzellasten am Stab. Verwenden Sie das Kraftdiagramm der linearen Analyse.",
+  "steps.trusses.req.axialDistributedCompat": "Ein Stab trägt eine axiale Streckenlast. Das Arbeitsblatt zur Verträglichkeitsmethode ermittelt die Normalkraft nur, wenn die Stablasten keinen verteilten axialen Anteil haben; verteilte Querlasten sind zulässig. Verwenden Sie das Kraftdiagramm der linearen Analyse.",
   'steps.trusses.req.trussSpanLoad': 'Der Fachwerkstab {m} trägt Lasten entlang seiner Länge; in einem Fachwerk greifen die Lasten an den Knoten an.',
   'steps.trusses.req.momentAtPin': 'Am Knoten {n} greift ein Moment an, aber kein biegesteif angeschlossener Stab nimmt es auf.',
   'steps.trusses.req.tooManyDofs': 'Das Tragwerk hat {n} unbekannte Verschiebungen, und das Verfahren wird bis {max} dargestellt.',

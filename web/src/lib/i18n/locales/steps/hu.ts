@@ -595,7 +595,7 @@ const stepsHu: Translations = {
   "steps.trusses.req.noCut": "Nem található olyan, három rudat elvágó metszet, amely kettéosztja a rácsos tartót, és megoldható ismeretleneket hagy.",
   "steps.trusses.req.noCutFor": "A(z) {m} rúd nem metszhető el csak két másikkal együtt úgy, hogy a metszet kettéossza a rácsos tartót, és a három rúd ne találkozzon egy pontban. Jelöljön ki másik rudat, vagy próbálja ki a csomóponti módszert.",
   "steps.trusses.req.supportTypeCompat": "A(z) {n}. csomópont támasza nem befogás, nem csuklós és nem görgős támasz.",
-  "steps.trusses.req.axialDistributedCompat": "Az egyik rúdon megoszló tengelyirányú teher hat. A kompatibilitási munkalap csak csomóponti és rúdon ható koncentrált terhek esetén adja meg a normálerőt. Használja a lineáris analízis igénybevételi ábráját.",
+  "steps.trusses.req.axialDistributedCompat": "Az egyik rúdon megoszló tengelyirányú teher hat. A kompatibilitási munkalap csak akkor adja meg a normálerőt, ha a rúdterheknek nincs megoszló tengelyirányú összetevője; a megoszló keresztirányú terhek megengedettek. Használja a lineáris analízis igénybevételi ábráját.",
   "steps.trusses.req.trussSpanLoad": "A(z) {m}. rácsrúd a hossza mentén is terhelt; rácsos tartóban a terhek a csomópontokban hatnak.",
   "steps.trusses.req.momentAtPin": "A(z) {n}. csomóponton nyomaték működik, de nem csatlakozik hozzá merev kapcsolattal rúd, amely felvenné.",
   "steps.trusses.req.tooManyDofs": "A szerkezetnek {n} ismeretlen elmozdulása van, a módszer legfeljebb {max}-ig jeleníthető meg.",

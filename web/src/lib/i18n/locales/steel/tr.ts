@@ -368,7 +368,7 @@ const steelTr: Translations = {
   'generator.hint.roofBracing': 'Çatı düzleminde bir rüzgar kirişi. Aşıkların yerini tutmaz: yalnızca uç açıklıkları çaprazlamak iç çerçeveleri yanal tutulmasız bırakır.',
   'generator.ui.trussBracing': 'Kafes kirişler arası düşey çaprazlama',
   'generator.notice.bracingIncomplete': 'Seçilen çaprazlama tam bir yük yolu oluşturmuyor. Yol şudur: çatı düzlemi → kafes kirişler arası düşey çaprazlama → saçak hattı → saçak kirişleri → çaprazlı cephe → zemin. Yalnızca çatı düzlemini çaprazlamak, hâlâ kayan bir plağı üçgenler; yalnızca düşey çaprazlama ise çatıyı zemine ulaşmayan bir saçak hattına bağlar. Yine de oluşturulur: geometri geçerlidir ve kendi yönteminizle çaprazlayabilirsiniz.',
-  'generator.notice.bracingWithoutEaveBeams': 'Çaprazlama sistemi tam ancak saçak kirişleri yok: tepki zemine yalnızca çaprazlı açıklıklarda ulaşır ve ölçülen boyuna rijitlik bir mertebe düşer.',
+  'generator.notice.bracingWithoutEaveBeams': 'Çaprazlama sistemi tam ancak saçak kirişleri yok: tepki zemine yalnızca çaprazlı açıklıklarda ulaşır ve boyuna rijitlik belirgin biçimde düşebilir; ne kadar düşeceği geometriye, kesitlere ve çaprazlama düzenine bağlıdır.',
   'generator.hint.trussBracing': 'Komşu kafes kirişler arasında, her açıklıkta üç düzlemde düşey çaprazlar: iki saçak ve orta istasyon. Çatı düzlemini saçak hattına indiren budur.',
   'generator.assume.trussBracingTiesRoofToBearing': 'Kafes kirişler arası düşey çaprazlama: bina boyunca düşey düzlemlerde, bir çerçevenin üst başlığını sonraki çerçevenin oturma hattına bağlayan iki ucu mafsallı çaprazlar. Çatı düzlemini saçağa indiren eleman budur; hiçbir birleşim tasarlanmaz.',
   'generator.ui.material': 'Malzeme',

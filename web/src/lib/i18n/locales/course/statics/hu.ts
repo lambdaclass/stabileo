@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  "course.statics.gh.what": "A GH statikai határozatlansági fok azt számolja meg, hány erő marad megoldatlanul: az ismeretlen támaszerők és rúderők száma mínusz a rendelkezésre álló egyensúlyi egyenletek száma. GH = 0 és kinematikailag stabil szerkezet esetén a statika elegendő; GH > 0 esetén GH darab kompatibilitási egyenletre van szükség. Maga a szám még nem bizonyítja a stabilitást.",
+  "course.statics.gh.what": "A GH statikai határozatlansági fok azt számolja meg, hány erő marad megoldatlanul: az ismeretlen támaszerők és rúderők száma mínusz a rendelkezésre álló egyensúlyi egyenletek száma. Kinematikailag stabil szerkezetnél GH = 0 esetén a statika elegendő, GH > 0 esetén pedig GH darab kompatibilitási egyenletre van szükség. Maga a szám még nem bizonyítja a stabilitást.",
   "course.statics.gh.legend.frame": "m = {m} rúd, r = {r} támaszerő (a rugó egy támaszerőnek számít), n = {n} csomópont, mindegyikben három egyenlettel (ΣFx, ΣFz, ΣM), és c = {c} feltétel, amelyet a belső csuklók megszüntetnek.",
   "course.statics.gh.legend.truss": "m = {mb} rúd, r = {r} támaszerő és n = {nb} csomópont. Rácsos tartóban minden csomópont két egyenletet ad (ΣFx, ΣFz), mert minden erő átmegy rajta.",
   "course.statics.gh.legend.mixed": "m = {m} keretrúd és m_b = {mb} kéterős rúd (a kéterős rúdnak egyetlen ismeretlenje van, a normálereje), r = {r} támaszerő, n = {n} csomópont három egyenlettel, n_b = {nb} csomópont, amelybe csak kéterős rudak futnak be, kettővel, és c = {c} csuklófeltétel.",

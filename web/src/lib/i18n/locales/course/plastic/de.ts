@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'Mitte der Last',
   'course.plastic.kin.positionTitle': 'Lage des Gelenks unter einer Streckenlast',
   'course.plastic.kin.positionLead': 'Unter einer Streckenlast ist die Lage des Gelenks nicht im Voraus bekannt. Man beginnt in der Mitte der Last, zeichnet die Momente und verschiebt das Gelenk zum Punkt des größten Moments, bis es liegen bleibt.',
-  'course.plastic.kin.positionWhy': 'Das entspricht dλ/dx = 0: Im gesuchten Punkt verschwindet die Querkraft und das Moment ist gleich Mp.',
+  'course.plastic.kin.positionWhy': 'Liegt der gesuchte Punkt glatt im Feld, entspricht das dλ/dx = 0: Dort verschwindet die Querkraft und das Moment ist gleich Mp. Fällt er auf eine Einzellast, wechselt die Querkraft dort sprunghaft das Vorzeichen, ohne null zu werden.',
   'course.plastic.kin.checkLead': 'Für das kleinste λ werden die Momente gezeichnet: Mp mit Vorzeichen in den Gelenken, im Übrigen das, was das Gleichgewicht ergibt. Überschreitet |M| nirgends Mp, ist der Mechanismus der maßgebende.',
 
   'course.plastic.st.s1': 'Unbestimmtheit und kritische Querschnitte',
@@ -147,7 +147,7 @@ const words: Translations = {
   'course.plastic.mech.axialNote': `Einige Stäbe sind unter Normalkraft geflossen: Ihre Arbeit ${axialPlasticWork} gehört ebenfalls in die Gleichung, die hier nicht aufgestellt wird.`,
   'course.plastic.mech.vwLead': 'Virtuelle Arbeit mit diesem Mechanismus:',
   'course.plastic.mech.vwAgree': "Die schrittweise Berechnung ergab λ ≈ {lambda}.",
-  'course.plastic.mech.vwDiffer': 'Sie stimmen nicht überein: Der Mechanismus in der Abbildung ist nicht der der schrittweisen Berechnung. Prüfen Sie das Modell, bevor Sie λc verwenden.',
+  'course.plastic.mech.vwDiffer': 'Sie stimmen nicht überein: Die beiden Kontrollen widersprechen sich. Prüfen Sie vor der Verwendung von λc die Gelenklagen sowie die innere und die äußere Arbeit.',
 
   'course.plastic.user.title': 'Mechanismus vorschlagen',
   'course.plastic.user.help': 'GH + 1 Gelenke ergeben einen vollständigen Mechanismus, sofern die Gelenke unabhängige Freigaben sind: Dann bleibt keine Überzählige, und die Momente folgen allein aus dem Gleichgewicht. Ein Mechanismus kann auch ein Teilmechanismus (lokal) sein: Er bewegt einen Teil des Tragwerks, während anderswo Überzählige bleiben, sodass das Gleichgewicht allein nicht alle Momente liefert. Ob eine Gelenkmenge vollständig, partiell oder mehrfach beweglich ist, hängt davon ab, welche Freigaben unabhängig sind, wie viele Überzählige bleiben und welche Dimension der Mechanismus hat, nicht von der Anzahl allein. Über die virtuelle Arbeit liefert jeder Mechanismus ein λ, das eine obere Schranke ist (kinematischer Satz). Bleiben die Momente bei diesem λ überall unter Mp, ist es auch eine untere Schranke (statischer Satz) und damit die Traglast (Eindeutigkeit).',

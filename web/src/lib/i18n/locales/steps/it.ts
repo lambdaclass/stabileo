@@ -598,7 +598,7 @@ const stepsIt: Translations = {
   "steps.trusses.req.noCut": "Non è stato trovato alcun taglio attraverso tre aste che divida la travatura in due e lasci incognite risolvibili.",
   "steps.trusses.req.noCutFor": "L’asta {m} non può essere tagliata insieme ad altre due sole in modo che il taglio divida la travatura e le tre non concorrano in un punto. Seleziona un’altra asta o prova il metodo dei nodi.",
   "steps.trusses.req.supportTypeCompat": "Il vincolo nel nodo {n} non è un incastro, una cerniera o un carrello.",
-  "steps.trusses.req.axialDistributedCompat": "Un’asta porta un carico assiale distribuito. La scheda di compatibilità ricostruisce lo sforzo normale solo per carichi nodali o puntuali sull’asta. Consulta il diagramma degli sforzi dell’analisi lineare.",
+  "steps.trusses.req.axialDistributedCompat": "Un’asta porta un carico assiale distribuito. La scheda di compatibilità ricostruisce lo sforzo normale solo quando i carichi sull’asta non hanno una componente assiale distribuita; i carichi trasversali distribuiti sono ammessi. Consulta il diagramma degli sforzi dell’analisi lineare.",
   "steps.trusses.req.trussSpanLoad": "L’asta di travatura reticolare {m} porta carichi lungo la sua lunghezza; in una travatura reticolare i carichi vanno nei nodi.",
   "steps.trusses.req.momentAtPin": "Il nodo {n} porta un momento applicato ma nessuna asta collegata rigidamente che lo assorba.",
   "steps.trusses.req.tooManyDofs": "La struttura ha {n} spostamenti incogniti e il metodo si mostra fino a {max}.",

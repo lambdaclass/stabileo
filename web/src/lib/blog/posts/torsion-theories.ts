@@ -44,7 +44,7 @@ export const torsionTheories: Post = {
             'Saint-Venant, τmax ≈ |T|·t / J con J = (1/3)·Σb·t³. Para pared delgada abierta. Sin circuito cerrado, el flujo tiene que darse vuelta sobre sí mismo cruzando el espesor, y por eso el espesor entra al cubo.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant suele presentarse como la teoría "de las secciones abiertas", pero es la teoría general, y las otras dos son casos particulares suyos con solución cerrada. En una sección circular su solución coincide exactamente con Cauchy, porque por simetría circular la sección no alabea. En pared delgada cerrada, su solución es la de Bredt.' },
+        { k: 'note', t: 'Saint-Venant suele presentarse como la teoría "de las secciones abiertas", pero es la teoría general, y las otras dos son casos particulares suyos con solución cerrada. En una sección circular su solución coincide exactamente con Cauchy, porque por simetría circular la sección no alabea. En una sola celda cerrada de pared delgada, la fórmula de Bredt aproxima su solución.' },
 
         { k: 'h', t: "Pico exterior y promedio en el espesor" },
         { k: 'p', t: "En un tubo circular la tensión exacta crece linealmente con el radio. Bredt aproxima el promedio en una pared delgada. La tabla compara esa aproximación con la tensión exacta en la cara exterior, τₒ." },
@@ -89,7 +89,7 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            '¿La pared forma un circuito cerrado? Bredt, con Aₘ medida sobre la línea media.',
+            '¿La pared forma una sola celda cerrada de pared delgada? Bredt, con Aₘ medida sobre la línea media. Una sección multicelular requiere el flujo de corte de cada celda.',
             '¿Es abierta? Saint-Venant, y el espesor entra al cubo: gobierna la pared más gruesa.',
             "¿Es circular? Usá la solución circular exacta. Compará la estimación de Bredt con la tensión en la cara que querés verificar.",
             '¿Está impedido el alabeo? Entonces Saint-Venant sola no alcanza.',
@@ -119,7 +119,7 @@ export const torsionTheories: Post = {
             'Saint-Venant, τmax ≈ |T|·t / J with J = (1/3)·Σb·t³. For open thin-walled sections. With no closed path, the flow has to turn back on itself across the thickness, which is why thickness appears cubed.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant is often presented as "the open-section theory", but it is the general theory, and the other two are special cases of it with closed-form solutions. On a circular section its solution matches Cauchy exactly, because circular symmetry means the section does not warp. On a thin closed wall, its solution is Bredt’s.' },
+        { k: 'note', t: 'Saint-Venant is often presented as "the open-section theory", but it is the general theory, and the other two are special cases of it with closed-form solutions. On a circular section its solution matches Cauchy exactly, because circular symmetry means the section does not warp. On a single thin-walled closed cell, Bredt’s formula approximates its solution.' },
 
         { k: 'h', t: "Outer peak and through-wall mean" },
         { k: 'p', t: "For a circular tube, the exact shear stress varies linearly with radius. Bredt approximates the mean in a thin wall. The table compares that approximation with the exact stress at the outside surface, τₒ." },
@@ -164,7 +164,7 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            'Does the wall form a closed circuit? Bredt, with Aₘ measured on the mid-line.',
+            'Does the wall form a single thin-walled closed cell? Bredt, with Aₘ measured on the mid-line. A multicell section needs the shear flow of each cell.',
             'Is it open? Saint-Venant, and thickness enters cubed: the thickest wall governs.',
             "Is it circular? Use the exact circular solution. Compare the Bredt estimate with the required stress at the wall location of interest.",
             'Is warping restrained? Then Saint-Venant alone is not enough.',
@@ -194,7 +194,7 @@ export const torsionTheories: Post = {
             'Saint-Venant, τmax ≈ |T|·t / J com J = (1/3)·Σb·t³. Para seções abertas de parede fina. Sem um circuito fechado, o fluxo precisa voltar sobre si mesmo ao longo da espessura, e por isso a espessura aparece elevada ao cubo.',
           ],
         },
-        { k: 'note', t: 'Saint-Venant costuma ser apresentada como "a teoria das seções abertas", mas é a teoria geral, e as outras duas são casos particulares dela com solução fechada. Numa seção circular, a solução coincide exatamente com a de Cauchy, porque, por simetria circular, a seção não empena. Em seção fechada de parede fina, a solução é a de Bredt.' },
+        { k: 'note', t: 'Saint-Venant costuma ser apresentada como "a teoria das seções abertas", mas é a teoria geral, e as outras duas são casos particulares dela com solução fechada. Numa seção circular, a solução coincide exatamente com a de Cauchy, porque, por simetria circular, a seção não empena. Em uma única célula fechada de parede fina, a fórmula de Bredt aproxima a sua solução.' },
 
         { k: 'h', t: "Pico externo e média na espessura" },
         { k: 'p', t: "Em um tubo circular a tensão exata varia linearmente com o raio. Bredt aproxima a média em uma parede fina. A tabela compara essa aproximação com a tensão exata na face externa, τₒ." },
@@ -239,7 +239,7 @@ export const torsionTheories: Post = {
         {
           k: 'ol',
           items: [
-            'A parede forma um circuito fechado? Bredt, com Aₘ medida sobre a linha média.',
+            'A parede forma uma única célula fechada de parede fina? Bredt, com Aₘ medida sobre a linha média. Uma seção multicelular exige o fluxo de cisalhamento de cada célula.',
             'É aberta? Saint-Venant, e a espessura aparece elevada ao cubo: governa a parede mais grossa.',
             "É circular? Use a solução circular exata. Compare a estimativa de Bredt com a tensão na face a verificar.",
             'O empenamento está impedido? Então Saint-Venant sozinha não basta.',

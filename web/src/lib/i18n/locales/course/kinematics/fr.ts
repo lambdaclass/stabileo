@@ -128,7 +128,7 @@ const words: Translations = {
   'course.kinematics.dsm.rigid.conditionsCaption': 'Conditions de longueur constante',
   'course.kinematics.dsm.rigid.dependent': 'Déplacements dépendants',
   'course.kinematics.dsm.rigid.tCaption': 'u_f = u⁰ + T·q : chaque degré de liberté libre en fonction des indépendants. u⁰ provient des tassements d’appui et des dilatations thermiques ; sans eux il est nul.',
-  'course.kinematics.dsm.rigid.reduce': "Remplacer u_f = u⁰ + T·q dans K_ff·u_f = F et multiplier par Tᵀ revient au travail virtuel des forces dans chaque déplacement indépendant. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  'course.kinematics.dsm.rigid.reduce': "Remplacer u_f = u⁰ + T·q dans K_ff·u_f = F et multiplier par Tᵀ revient au travail virtuel des forces dans chaque déplacement indépendant. Pour chaque barre inextensible, (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0, où K_ax est la rigidité axiale EA/L de ces barres ; les barres extensibles conservent leur EA/L dans la matrice réduite.",
   'course.kinematics.dsm.rigid.kCaption': 'Matrice réduite K* = Tᵀ·K_ff·T.',
   'course.kinematics.dsm.rigid.fCaption': 'Charges réduites F* = Tᵀ·(F − K_ff·u⁰).',
   'course.kinematics.dsm.rigid.solve': 'On résout K*·q = F* et tous les degrés de liberté suivent de u_f = u⁰ + T·q.',

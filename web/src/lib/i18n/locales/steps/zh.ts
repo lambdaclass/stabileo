@@ -598,7 +598,7 @@ const stepsZh: Translations = {
   "steps.trusses.req.noCut": "未找到可将桁架截为两部分、且所余未知量可解的三杆截面。",
   "steps.trusses.req.noCutFor": "杆件 {m} 无法仅与另外两根杆件一起截断，使截面将桁架分开且三杆不交于一点。请选择其他杆件，或尝试结点法。",
   "steps.trusses.req.supportTypeCompat": "节点 {n} 处的支座不是固定支座、固定铰支座或可动铰支座。",
-  "steps.trusses.req.axialDistributedCompat": "杆件承受轴向分布荷载。协调法计算单仅能恢复节点荷载及杆上集中荷载作用下的轴力。请查看线性分析的内力图。",
+  "steps.trusses.req.axialDistributedCompat": "杆件承受轴向分布荷载。仅当杆上荷载没有轴向分布分量时，协调法计算单才能恢复轴力；横向分布荷载可以使用。请查看线性分析的内力图。",
   "steps.trusses.req.trussSpanLoad": "桁架杆件 {m} 沿杆长承受荷载；在桁架中荷载应作用在结点上。",
   "steps.trusses.req.momentAtPin": "节点 {n} 作用有力矩，但没有刚接杆件来承受。",
   "steps.trusses.req.tooManyDofs": "该结构有 {n} 个未知位移，本方法最多演示到 {max} 个。",

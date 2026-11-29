@@ -136,7 +136,7 @@ const words: Translations = {
   "course.influence.doc.ord.title": "Ordinaten van de lijn",
   "course.influence.doc.ord.intro": "De tabel geeft de ordinaten in de knopen en aan beide zijden van de doorsnede (− met de last net ervoor, + net erna).",
   "course.influence.doc.ord.member": "Staaf",
-  "course.influence.doc.ord.jump": "In de doorsnede springt de lijn: ze is {left} met de last net ervoor en {right} net erna. De sprong is de eenheidslast die van de ene kant van de snede naar de andere gaat.",
+  "course.influence.doc.ord.jump": "In de doorsnede springt de lijn: ze is {left} met de last net ervoor en {right} net erna. De sprong ontstaat doordat de eenheidslast van de ene kant van de snede naar de andere gaat; de grootte is de component van de last langs de staafas voor N, of loodrecht erop voor V.",
   "course.influence.doc.ord.check": "Elke ordinaat is het effect van P = 1 in dat punt. Controle met de directe berekening bij de uiterste ordinaten:",
   "course.influence.doc.read.title": "Hoe lees je haar",
   "course.influence.doc.read.sign": "Een positieve ordinaat betekent dat een last in dat punt, in de zin van de eenheidslast, een positief effect geeft; een negatieve, een negatief effect. Waar de lijn nul is heeft de last geen invloed op het effect.",

@@ -6,7 +6,7 @@ const body: PostBody = {
   "blocks": [
     {
       "k": "p",
-      "t": "Bereken getroffen belastinggevallen, combinaties en volledige niet-lineaire of gefaseerde verlopen opnieuw. Vergelijk verplaatsingen, staafkrachten, reacties en ontwerpsnedekrachten en -momenten met de resultaten die je al gebruikte. Beoordeel geleverde berekeningen en de dimensionering die erop is gebaseerd. Volg bij elk veiligheidsbericht de getroffen invoer en de te nemen actie. Een weigering of een niet beschikbare grootheid geeft geen vervangend antwoord: het is geen nulbelasting en geen geslaagde toetsing."
+      "t": "Bereken getroffen belastinggevallen, combinaties en volledige niet-lineaire of gefaseerde verlopen opnieuw. Vergelijk verplaatsingen, staafkrachten, reacties en ontwerpsnedekrachten en -momenten met de resultaten die je al gebruikte. Beoordeel geleverde berekeningen en de dimensionering die erop is gebaseerd. Volg bij elk veiligheidsbericht de getroffen invoer en de te nemen actie. Een weigering of een niet beschikbare grootheid geeft geen vervangend antwoord en geen geslaagde toetsing; een ontbrekende snedekracht of een ontbrekend moment mag je in een ontwerptoetsing niet als nul aannemen."
     },
     {
       "k": "note",

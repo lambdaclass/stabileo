@@ -333,7 +333,7 @@ const steelZh: Translations = {
   "generator.hint.roofBracing": "屋面平面内的风桁架。它不能代替檩条：只在端部柱间设支撑，会使中间的刚架没有侧向约束。",
   "generator.ui.trussBracing": "桁架间的竖向支撑",
   "generator.notice.bracingIncomplete": "所选支撑没有构成完整的荷载传递路径。路径为：屋面平面 → 桁架间竖向支撑 → 檐口线 → 檐梁 → 设支撑的墙 → 地面。只给屋面平面设支撑，会使一个仍会滑动的平面形成三角形；只设竖向支撑，会把屋面系到一条到不了地面的檐口线上。仍会生成：几何是有效的，您也可以按自己的方式设置支撑。",
-  "generator.notice.bracingWithoutEaveBeams": "支撑体系完整，但没有檐梁：反力只在设有支撑的柱间传到地面，实测纵向刚度下降一个数量级。",
+  "generator.notice.bracingWithoutEaveBeams": "支撑体系完整，但没有檐梁：反力只在设有支撑的柱间传到地面，纵向刚度可能明显下降，降幅取决于几何、截面和支撑布置。",
   "generator.hint.trussBracing": "相邻桁架之间的竖向交叉撑，每个柱间设三个平面：两侧檐口和中间位置。屋面平面的荷载靠它传到檐口线。",
   "generator.assume.trussBracingTiesRoofToBearing": "桁架间的竖向支撑：沿建筑纵向，在竖向平面内设置两端铰接的交叉撑，把一榀刚架的上弦与下一榀刚架的支承线连接起来。屋面平面的荷载靠这一构件传到檐口；不设计连接。",
   "generator.ui.material": "材料",

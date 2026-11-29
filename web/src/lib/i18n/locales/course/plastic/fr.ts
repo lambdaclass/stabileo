@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'milieu de la charge',
   'course.plastic.kin.positionTitle': 'Position de la rotule sous une charge répartie',
   'course.plastic.kin.positionLead': 'Sous une charge répartie, on ne sait pas d\'avance où se forme la rotule. On part du milieu de la charge, on trace les moments et on déplace la rotule au point de moment maximal, jusqu\'à ce qu\'elle ne bouge plus.',
-  'course.plastic.kin.positionWhy': 'Cela revient à écrire dλ/dx = 0 : au point cherché, l\'effort tranchant s\'annule et le moment vaut Mp.',
+  'course.plastic.kin.positionWhy': 'Si le point cherché est un point régulier de la travée, cela revient à écrire dλ/dx = 0 : l\'effort tranchant s\'y annule et le moment vaut Mp. S\'il tombe sur une charge concentrée, l\'effort tranchant y change de signe par un saut sans s\'annuler.',
   'course.plastic.kin.checkLead': 'Pour le plus petit λ, on trace les moments : Mp avec son signe dans les rotules et, ailleurs, ce que donne l\'équilibre. Si |M| ne dépasse Mp nulle part, le mécanisme est celui de ruine.',
 
   'course.plastic.st.s1': 'Hyperstaticité et sections critiques',
@@ -147,7 +147,7 @@ const words: Translations = {
   'course.plastic.mech.axialNote': `Certaines barres se sont plastifiées en effort normal : leur travail ${axialPlasticWork} entre aussi dans l'équation, qui n'est pas écrite ici.`,
   'course.plastic.mech.vwLead': 'Travaux virtuels avec ce mécanisme :',
   'course.plastic.mech.vwAgree': "Le calcul pas à pas a donné λ ≈ {lambda}.",
-  'course.plastic.mech.vwDiffer': 'Ils ne concordent pas : le mécanisme de la figure n’est pas celui du calcul pas à pas. Vérifiez le modèle avant d’utiliser λc.',
+  'course.plastic.mech.vwDiffer': 'Ils ne concordent pas : les deux vérifications se contredisent. Avant d’utiliser λc, contrôlez la position des rotules ainsi que le travail intérieur et le travail extérieur.',
 
   'course.plastic.user.title': 'Proposer un mécanisme',
   'course.plastic.user.help': 'GH + 1 rotules est le compte d\'un mécanisme complet, à condition que les rotules soient des libérations indépendantes : il ne reste alors aucune inconnue hyperstatique et les moments découlent de l\'équilibre seul. Un mécanisme peut aussi être partiel (local) : il met en mouvement une partie de la structure tandis que des inconnues hyperstatiques restent ailleurs, et l\'équilibre seul ne donne pas tous les moments. Qu\'un ensemble de rotules soit complet, partiel ou à plusieurs degrés de liberté dépend des libérations indépendantes, du nombre d\'inconnues hyperstatiques restantes et de la dimension du mécanisme, pas du seul compte. Par les travaux virtuels, chaque mécanisme donne un λ qui est une borne supérieure (théorème cinématique). Si, pour ce λ, les moments ne dépassent Mp nulle part, c\'est aussi une borne inférieure (théorème statique) et donc la charge de ruine (unicité).',

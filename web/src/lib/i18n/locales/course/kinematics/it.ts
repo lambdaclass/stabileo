@@ -119,7 +119,7 @@ const words: Translations = {
   "course.kinematics.dsm.rigid.conditionsCaption": "Condizioni di lunghezza costante ",
   "course.kinematics.dsm.rigid.dependent": "Spostamenti dipendenti ",
   "course.kinematics.dsm.rigid.tCaption": "u_f = u⁰ + T·q: ogni grado di libertà libero in funzione di quelli indipendenti. u⁰ deriva dai cedimenti vincolari e dagli allungamenti termici; senza di essi è nullo. ",
-  "course.kinematics.dsm.rigid.reduce": "Sostituire u_f = u⁰ + T·q in K_ff·u_f = F e moltiplicare per Tᵀ equivale al lavoro virtuale delle forze per ogni spostamento indipendente. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  "course.kinematics.dsm.rigid.reduce": "Sostituire u_f = u⁰ + T·q in K_ff·u_f = F e moltiplicare per Tᵀ equivale al lavoro virtuale delle forze per ogni spostamento indipendente. Per ogni asta inestensibile, (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0, con K_ax la rigidezza assiale EA/L di quelle aste; le aste estensibili conservano il proprio EA/L nella matrice ridotta.",
   "course.kinematics.dsm.rigid.kCaption": "Matrice ridotta K* = Tᵀ·K_ff·T. ",
   "course.kinematics.dsm.rigid.fCaption": "Carichi ridotti F* = Tᵀ·(F − K_ff·u⁰). ",
   "course.kinematics.dsm.rigid.solve": "Si risolve K*·q = F* e ogni grado di libertà segue da u_f = u⁰ + T·q. ",

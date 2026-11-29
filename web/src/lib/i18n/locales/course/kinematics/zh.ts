@@ -119,7 +119,7 @@ const words: Translations = {
   "course.kinematics.dsm.rigid.conditionsCaption": "等长条件",
   "course.kinematics.dsm.rigid.dependent": "相关位移",
   "course.kinematics.dsm.rigid.tCaption": "u_f = u⁰ + T·q：每个自由度用独立自由度表示。u⁰ 来自支座沉降和热伸长；若无这些则为零。",
-  "course.kinematics.dsm.rigid.reduce": "把 u_f = u⁰ + T·q 代入 K_ff·u_f = F 并乘以 Tᵀ，就是各力在每个独立位移上的虚功. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  "course.kinematics.dsm.rigid.reduce": "把 u_f = u⁰ + T·q 代入 K_ff·u_f = F 并乘以 Tᵀ，就是各力在每个独立位移上的虚功. 对每根不可伸长杆件，(δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0，其中 K_ax 为这些杆件的轴向刚度 EA/L；可伸长杆件在缩减矩阵中保留其 EA/L。",
   "course.kinematics.dsm.rigid.kCaption": "降阶矩阵 K* = Tᵀ·K_ff·T。",
   "course.kinematics.dsm.rigid.fCaption": "降阶荷载 F* = Tᵀ·(F − K_ff·u⁰)。",
   "course.kinematics.dsm.rigid.solve": "求解 K*·q = F*，每个自由度由 u_f = u⁰ + T·q 得出。",

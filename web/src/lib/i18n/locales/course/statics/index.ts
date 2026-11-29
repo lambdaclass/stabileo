@@ -3,7 +3,7 @@ import { esFm, enFm, ptFm } from './fm';
 import { esVw, enVw, ptVw } from './vw';
 
 export const es: Translations = {
-  'course.statics.gh.what': 'El grado de hiperestaticidad GH cuenta cuántas fuerzas sobran: las incógnitas de vínculo y de barra menos las ecuaciones de equilibrio que se pueden plantear. Con GH = 0 y una estructura cinemáticamente estable la estática alcanza; con GH > 0 hacen falta GH ecuaciones de compatibilidad. La cuenta sola no prueba la estabilidad.',
+  'course.statics.gh.what': 'El grado de hiperestaticidad GH cuenta cuántas fuerzas sobran: las incógnitas de vínculo y de barra menos las ecuaciones de equilibrio que se pueden plantear. Si la estructura es cinemáticamente estable, con GH = 0 la estática alcanza y con GH > 0 hacen falta GH ecuaciones de compatibilidad. La cuenta sola no prueba la estabilidad.',
   'course.statics.gh.legend.frame': 'm = {m} barras, r = {r} reacciones (un resorte cuenta como una reacción), n = {n} nodos con tres ecuaciones cada uno (ΣFx, ΣFz, ΣM) y c = {c} condiciones que liberan las rótulas internas.',
   'course.statics.gh.legend.truss': 'm = {mb} barras, r = {r} reacciones y n = {nb} nodos. En un reticulado cada nodo da dos ecuaciones (ΣFx, ΣFz), porque todas las fuerzas pasan por él.',
   'course.statics.gh.legend.mixed': 'm = {m} barras de pórtico y m_b = {mb} bielas (una biela tiene una sola incógnita, su esfuerzo axil), r = {r} reacciones, n = {n} nodos con tres ecuaciones, n_b = {nb} nodos a los que llegan solo bielas, con dos, y c = {c} condiciones de rótula.',
@@ -37,7 +37,7 @@ export const es: Translations = {
 };
 
 export const en: Translations = {
-  'course.statics.gh.what': 'The degree of static indeterminacy GH counts how many forces are left over: the unknown reactions and member forces minus the equilibrium equations available. With GH = 0 and a kinematically stable structure, statics is enough; with GH > 0 you need GH compatibility equations. The count alone does not prove stability.',
+  'course.statics.gh.what': 'The degree of static indeterminacy GH counts how many forces are left over: the unknown reactions and member forces minus the equilibrium equations available. If the structure is kinematically stable, statics is enough with GH = 0, and GH > 0 requires GH compatibility equations. The count alone does not prove stability.',
   'course.statics.gh.legend.frame': 'm = {m} members, r = {r} reactions (a spring counts as one reaction), n = {n} joints with three equations each (ΣFx, ΣFz, ΣM) and c = {c} conditions released by internal hinges.',
   'course.statics.gh.legend.truss': 'm = {mb} members, r = {r} reactions and n = {nb} joints. In a truss each joint gives two equations (ΣFx, ΣFz), because every force passes through it.',
   'course.statics.gh.legend.mixed': 'm = {m} frame members and m_b = {mb} two-force members (a two-force member has a single unknown, its axial force), r = {r} reactions, n = {n} joints with three equations, n_b = {nb} joints reached only by two-force members, with two, and c = {c} hinge conditions.',
@@ -71,7 +71,7 @@ export const en: Translations = {
 };
 
 export const pt: Translations = {
-  'course.statics.gh.what': 'O grau de hiperestaticidade GH conta quantas forças sobram: as incógnitas de vínculo e de barra menos as equações de equilíbrio disponíveis. Com GH = 0 e uma estrutura cinematicamente estável a estática basta; com GH > 0 são necessárias GH equações de compatibilidade. A contagem sozinha não prova a estabilidade.',
+  'course.statics.gh.what': 'O grau de hiperestaticidade GH conta quantas forças sobram: as incógnitas de vínculo e de barra menos as equações de equilíbrio disponíveis. Se a estrutura é cinematicamente estável, com GH = 0 a estática basta e com GH > 0 são necessárias GH equações de compatibilidade. A contagem sozinha não prova a estabilidade.',
   'course.statics.gh.legend.frame': 'm = {m} barras, r = {r} reações (uma mola conta como uma reação), n = {n} nós com três equações cada um (ΣFx, ΣFz, ΣM) e c = {c} condições liberadas pelas rótulas internas.',
   'course.statics.gh.legend.truss': 'm = {mb} barras, r = {r} reações e n = {nb} nós. Numa treliça cada nó dá duas equações (ΣFx, ΣFz), porque todas as forças passam por ele.',
   'course.statics.gh.legend.mixed': 'm = {m} barras de pórtico e m_b = {mb} bielas (uma biela tem uma única incógnita, seu esforço normal), r = {r} reações, n = {n} nós com três equações, n_b = {nb} nós aos quais chegam só bielas, com duas, e c = {c} condições de rótula.',

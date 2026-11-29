@@ -20,7 +20,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Alleen voor cirkelvormige doorsneden, en daar is ze exact: het is het enige geval waarin vlakke doorsneden vlak blijven. De spanning groeit lineair met de straal, van een minimum aan de binnenzijde tot een maximum aan de buitenzijde.",
-        "Bredt, τ = T / (2·Aₘ·t). Voor gesloten dunwandige doorsneden. Het wringend moment wordt gedragen door een schuifstroom die rond het ingesloten oppervlak circuleert. Aₘ is het oppervlak dat door de middellijn van de wand wordt ingesloten, niet door de buitenzijde; die twee door elkaar halen is een veelgemaakte fout.",
+        "Bredt, τ = T / (2·Aₘ·t). Voor één gesloten dunwandige cel; een meercellige doorsnede vraagt de schuifstroom van elke cel. Het wringend moment wordt gedragen door een schuifstroom die rond het ingesloten oppervlak circuleert. Aₘ is het oppervlak dat door de middellijn van de wand wordt ingesloten, niet door de buitenzijde; die twee door elkaar halen is een veelgemaakte fout.",
         "Saint-Venant, nominale piek aan de stripoppervlakken: τmax ≈ |T|·t / J met J = (1/3)·Σb·t³. Voor open dunwandige doorsneden. Zonder gesloten pad moet de stroom over de dikte op zichzelf terugkeren, en daarom komt de dikte in de derde macht voor."
       ]
     },

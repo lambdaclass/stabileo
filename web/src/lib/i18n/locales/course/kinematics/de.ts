@@ -128,7 +128,7 @@ const words: Translations = {
   'course.kinematics.dsm.rigid.conditionsCaption': 'Bedingungen konstanter Länge',
   'course.kinematics.dsm.rigid.dependent': 'Abhängige Verschiebungen',
   'course.kinematics.dsm.rigid.tCaption': 'u_f = u⁰ + T·q: jeder freie Freiheitsgrad durch die unabhängigen ausgedrückt. u⁰ stammt aus Stützensenkungen und Temperaturdehnungen; ohne sie ist es null.',
-  'course.kinematics.dsm.rigid.reduce': "u_f = u⁰ + T·q in K_ff·u_f = F einsetzen und mit Tᵀ multiplizieren ergibt die virtuelle Arbeit der Kräfte bei jeder unabhängigen Verschiebung. (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0 (EA/L).",
+  'course.kinematics.dsm.rigid.reduce': "u_f = u⁰ + T·q in K_ff·u_f = F einsetzen und mit Tᵀ multiplizieren ergibt die virtuelle Arbeit der Kräfte bei jeder unabhängigen Verschiebung. Für jeden dehnstarren Stab gilt (δu_j − δu_i)·n = 0 ⇒ Tᵀ K_ax T = 0, mit K_ax der Dehnsteifigkeit EA/L dieser Stäbe; dehnbare Stäbe behalten ihr EA/L in der reduzierten Matrix.",
   'course.kinematics.dsm.rigid.kCaption': 'Reduzierte Matrix K* = Tᵀ·K_ff·T.',
   'course.kinematics.dsm.rigid.fCaption': 'Reduzierte Lasten F* = Tᵀ·(F − K_ff·u⁰).',
   'course.kinematics.dsm.rigid.solve': 'K*·q = F* wird gelöst, und alle Freiheitsgrade folgen aus u_f = u⁰ + T·q.',

@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Avec GH = 0 et une structure cinématiquement stable, la statique suffit ; avec GH > 0, il faut GH équations de compatibilité. Le compte seul ne prouve pas la stabilité.',
+  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Si la structure est cinématiquement stable, la statique suffit avec GH = 0, et il faut GH équations de compatibilité avec GH > 0. Le compte seul ne prouve pas la stabilité.',
   'course.statics.gh.legend.frame': 'm = {m} barres, r = {r} réactions (un ressort compte pour une réaction), n = {n} nœuds avec trois équations chacun (ΣFx, ΣFz, ΣM) et c = {c} conditions libérées par les rotules internes.',
   'course.statics.gh.legend.truss': 'm = {mb} barres, r = {r} réactions et n = {nb} nœuds. Dans un treillis, chaque nœud fournit deux équations (ΣFx, ΣFz), car toutes les forces passent par lui.',
   'course.statics.gh.legend.mixed': 'm = {m} barres de portique et m_b = {mb} bielles (une bielle n\'a qu\'une inconnue, son effort normal), r = {r} réactions, n = {n} nœuds avec trois équations, n_b = {nb} nœuds où n\'aboutissent que des bielles, avec deux, et c = {c} conditions de rotule.',

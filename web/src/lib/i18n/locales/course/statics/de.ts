@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Der Grad der statischen Unbestimmtheit GH zählt, wie viele Kräfte überzählig sind: die unbekannten Auflager- und Stabkräfte abzüglich der verfügbaren Gleichgewichtsbedingungen. Bei GH = 0 und kinematisch stabilem Tragwerk genügt die Statik; bei GH > 0 sind GH Verträglichkeitsbedingungen nötig. Die Abzählung allein beweist keine Stabilität.',
+  'course.statics.gh.what': 'Der Grad der statischen Unbestimmtheit GH zählt, wie viele Kräfte überzählig sind: die unbekannten Auflager- und Stabkräfte abzüglich der verfügbaren Gleichgewichtsbedingungen. Ist das Tragwerk kinematisch stabil, genügt bei GH = 0 die Statik, und bei GH > 0 sind GH Verträglichkeitsbedingungen nötig. Die Abzählung allein beweist keine Stabilität.',
   'course.statics.gh.legend.frame': 'm = {m} Stäbe, r = {r} Auflagerreaktionen (eine Feder zählt als eine Reaktion), n = {n} Knoten mit je drei Gleichungen (ΣFx, ΣFz, ΣM) und c = {c} Bedingungen, die von den inneren Gelenken gelöst werden.',
   'course.statics.gh.legend.truss': 'm = {mb} Stäbe, r = {r} Auflagerreaktionen und n = {nb} Knoten. Im Fachwerk liefert jeder Knoten zwei Gleichungen (ΣFx, ΣFz), weil alle Kräfte durch ihn gehen.',
   'course.statics.gh.legend.mixed': 'm = {m} Rahmenstäbe und m_b = {mb} Pendelstäbe (ein Pendelstab hat nur eine Unbekannte, seine Normalkraft), r = {r} Auflagerreaktionen, n = {n} Knoten mit drei Gleichungen, n_b = {nb} Knoten, an die nur Pendelstäbe anschließen, mit zwei, und c = {c} Gelenkbedingungen.',

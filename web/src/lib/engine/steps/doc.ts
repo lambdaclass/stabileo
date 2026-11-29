@@ -90,6 +90,6 @@ export function comparisonScales(rows: CompareRow[]): Map<string, number> {
  */
 export function compareNoteFor(rows: CompareRow[]): Txt {
   const scale = comparisonScales(rows);
-  const agree = rows.every((r) => Number.isFinite(r.method) && Number.isFinite(r.matrix) && Math.abs(r.method - r.matrix) <= 1e-6 * Math.max(scale.get(r.unit) ?? 0, 1e-9));
+  const agree = rows.length > 0 && rows.every((r) => Number.isFinite(r.method) && Number.isFinite(r.matrix) && Math.abs(r.method - r.matrix) <= 1e-6 * Math.max(scale.get(r.unit) ?? 0, 1e-9));
   return tx(agree ? 'steps.common.compareExact' : 'steps.common.compareNote');
 }

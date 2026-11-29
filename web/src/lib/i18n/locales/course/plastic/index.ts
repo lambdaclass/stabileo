@@ -84,7 +84,7 @@ export const es: Translations = {
   'course.plastic.kin.midLoad': 'centro de la carga',
   'course.plastic.kin.positionTitle': 'Posición de la rótula bajo carga distribuida',
   'course.plastic.kin.positionLead': 'Bajo una carga distribuida no se sabe de antemano dónde se forma la rótula. Se empieza en el centro de la carga, se trazan los momentos y la rótula se mueve al punto donde el momento es máximo, hasta que deja de moverse.',
-  'course.plastic.kin.positionWhy': 'Es lo mismo que pedir dλ/dx = 0: en el punto buscado el corte se anula y el momento vale Mp.',
+  'course.plastic.kin.positionWhy': 'Si el punto buscado es un punto regular del tramo, es lo mismo que pedir dλ/dx = 0: ahí el corte se anula y el momento vale Mp. Si cae sobre una carga concentrada, el corte cambia de signo con un salto sin anularse.',
   'course.plastic.kin.checkLead': 'Para el menor λ se trazan los momentos: Mp con su signo en las rótulas y, en el resto, lo que dé el equilibrio. Si en ningún punto |M| supera Mp, el mecanismo es el de colapso.',
 
   'course.plastic.st.s1': 'Hiperestaticidad y secciones críticas',
@@ -150,7 +150,7 @@ export const es: Translations = {
   'course.plastic.mech.axialNote': `Hay barras que fluyeron por esfuerzo axil: su trabajo ${axialPlasticWork} también entra en la ecuación, que acá no se escribe.`,
   'course.plastic.mech.vwLead': 'Trabajos virtuales con este mecanismo:',
   'course.plastic.mech.vwAgree': "El paso a paso dio λ ≈ {lambda}.",
-  'course.plastic.mech.vwDiffer': 'No coinciden: el mecanismo que muestra la figura no es el del paso a paso. Revisá el modelo antes de usar λc.',
+  'course.plastic.mech.vwDiffer': 'No coinciden: las dos comprobaciones no concuerdan. Antes de usar λc revisá la posición de las rótulas y el trabajo interno y externo.',
 
   'course.plastic.user.title': 'Proponé un mecanismo',
   'course.plastic.user.help': 'GH + 1 rótulas es la cuenta de un mecanismo completo, siempre que las rótulas sean liberaciones independientes: entonces no queda ninguna incógnita hiperestática y los momentos salen solo del equilibrio. Un mecanismo también puede ser parcial (local): mueve una parte de la estructura mientras quedan incógnitas hiperestáticas en otra, así que el equilibrio solo no da todos los momentos. Que un conjunto de rótulas sea completo, parcial o tenga más de un grado de libertad depende de qué liberaciones son independientes, cuántas incógnitas hiperestáticas quedan y la dimensión del mecanismo, no solo de la cuenta. Por trabajos virtuales cada mecanismo da un λ que es cota superior (teorema cinemático). Si con ese λ los momentos no superan Mp en ningún punto, también es cota inferior (teorema estático) y por lo tanto la carga de colapso (unicidad).',
@@ -267,7 +267,7 @@ export const en: Translations = {
   'course.plastic.kin.midLoad': 'middle of the load',
   'course.plastic.kin.positionTitle': 'Position of the hinge under a distributed load',
   'course.plastic.kin.positionLead': 'Under a distributed load the hinge position is not known in advance. It starts at the middle of the load, the moments are drawn and the hinge moves to the point of peak moment, until it stays put.',
-  'course.plastic.kin.positionWhy': 'This amounts to dλ/dx = 0: at that point the shear vanishes and the moment equals Mp.',
+  'course.plastic.kin.positionWhy': 'If the point is a smooth interior point of the span, this amounts to dλ/dx = 0: the shear vanishes there and the moment equals Mp. If it falls on a concentrated load, the shear changes sign there with a jump instead of vanishing.',
   'course.plastic.kin.checkLead': 'For the smallest λ the moments are drawn: Mp with its sign at the hinges and, elsewhere, whatever equilibrium gives. If |M| stays within Mp everywhere, the mechanism is the collapse mechanism.',
 
   'course.plastic.st.s1': 'Indeterminacy and critical sections',
@@ -333,7 +333,7 @@ export const en: Translations = {
   'course.plastic.mech.axialNote': `Some members yielded axially: their work ${axialPlasticWork} also enters the equation, which is not written here.`,
   'course.plastic.mech.vwLead': 'Virtual work with this mechanism:',
   'course.plastic.mech.vwAgree': "The step-by-step analysis gave λ ≈ {lambda}.",
-  'course.plastic.mech.vwDiffer': 'They differ: the mechanism in the figure is not the one the step-by-step analysis reached. Check the model before using λc.',
+  'course.plastic.mech.vwDiffer': 'They differ: the two checks disagree. Before using λc, check the hinge locations and the internal and external work.',
 
   'course.plastic.user.title': 'Propose a mechanism',
   'course.plastic.user.help': 'GH + 1 hinges is the count of a complete mechanism, provided the hinges are independent releases: then no redundant is left and the moments follow from equilibrium alone. A mechanism can also be partial (local): it moves part of the structure while redundants remain elsewhere, so equilibrium alone does not give every moment. Whether a set of hinges is complete, partial or has more than one degree of freedom depends on which releases are independent, how many redundants remain and the dimension of the mechanism, not on the count alone. By virtual work each mechanism gives a λ that is an upper bound (kinematic theorem). If at that λ the moments stay within Mp everywhere, it is also a lower bound (static theorem) and therefore the collapse load (uniqueness).',
@@ -450,7 +450,7 @@ export const pt: Translations = {
   'course.plastic.kin.midLoad': 'centro da carga',
   'course.plastic.kin.positionTitle': 'Posição da rótula sob carga distribuída',
   'course.plastic.kin.positionLead': 'Sob uma carga distribuída não se sabe de antemão onde a rótula se forma. Começa-se no centro da carga, traçam-se os momentos e a rótula passa ao ponto de momento máximo, até que ela não se mova mais.',
-  'course.plastic.kin.positionWhy': 'Equivale a pedir dλ/dx = 0: no ponto procurado o cortante se anula e o momento vale Mp.',
+  'course.plastic.kin.positionWhy': 'Se o ponto procurado é um ponto regular do vão, equivale a pedir dλ/dx = 0: ali o cortante se anula e o momento vale Mp. Se cai sobre uma carga concentrada, o cortante muda de sinal com um salto sem se anular.',
   'course.plastic.kin.checkLead': 'Para o menor λ traçam-se os momentos: Mp com seu sinal nas rótulas e, no resto, o que o equilíbrio der. Se em nenhum ponto |M| ultrapassa Mp, o mecanismo é o de colapso.',
 
   'course.plastic.st.s1': 'Hiperestaticidade e seções críticas',
@@ -516,7 +516,7 @@ export const pt: Translations = {
   'course.plastic.mech.axialNote': `Algumas barras escoaram por esforço normal: seu trabalho ${axialPlasticWork} também entra na equação, que aqui não é escrita.`,
   'course.plastic.mech.vwLead': 'Trabalhos virtuais com este mecanismo:',
   'course.plastic.mech.vwAgree': "O passo a passo deu λ ≈ {lambda}.",
-  'course.plastic.mech.vwDiffer': 'Não coincidem: o mecanismo da figura não é o do passo a passo. Revise o modelo antes de usar λc.',
+  'course.plastic.mech.vwDiffer': 'Não coincidem: as duas verificações não concordam. Antes de usar λc revise a posição das rótulas e o trabalho interno e externo.',
 
   'course.plastic.user.title': 'Proponha um mecanismo',
   'course.plastic.user.help': 'GH + 1 rótulas é a contagem de um mecanismo completo, desde que as rótulas sejam liberações independentes: então não resta nenhuma incógnita hiperestática e os momentos saem só do equilíbrio. Um mecanismo também pode ser parcial (local): move uma parte da estrutura enquanto restam incógnitas hiperestáticas em outra, então o equilíbrio sozinho não dá todos os momentos. Se um conjunto de rótulas é completo, parcial ou tem mais de um grau de liberdade depende de quais liberações são independentes, de quantas incógnitas hiperestáticas restam e da dimensão do mecanismo, não só da contagem. Por trabalhos virtuais cada mecanismo dá um λ que é limite superior (teorema cinemático). Se com esse λ os momentos não ultrapassam Mp em nenhum ponto, ele também é limite inferior (teorema estático) e portanto a carga de colapso (unicidade).',

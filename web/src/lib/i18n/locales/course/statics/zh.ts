@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  "course.statics.gh.what": "超静定次数 GH 统计多出多少个力：未知反力与杆件内力数减去可用的平衡方程数。GH = 0 且结构几何不变时，静力学即足够；GH > 0 时需要 GH 个协调方程。仅凭计数并不能证明结构稳定。",
+  "course.statics.gh.what": "超静定次数 GH 统计多出多少个力：未知反力与杆件内力数减去可用的平衡方程数。若结构几何不变，GH = 0 时静力学即足够，GH > 0 时需要 GH 个协调方程。仅凭计数并不能证明结构稳定。",
   "course.statics.gh.legend.frame": "m = {m} 根杆件，r = {r} 个反力（一个弹簧计作一个反力），n = {n} 个结点，每个有三个方程 (ΣFx, ΣFz, ΣM)，c = {c} 个由中间铰释放的条件。",
   "course.statics.gh.legend.truss": "m = {mb} 根杆件，r = {r} 个反力，n = {nb} 个结点。在桁架中每个结点给出两个方程 (ΣFx, ΣFz)，因为所有力都通过该结点。",
   "course.statics.gh.legend.mixed": "m = {m} 根框架杆件，m_b = {mb} 根二力杆（二力杆只有一个未知量，即其轴力），r = {r} 个反力，n = {n} 个有三个方程的结点，n_b = {nb} 个仅有二力杆汇交、有两个方程的结点，c = {c} 个铰条件。",
