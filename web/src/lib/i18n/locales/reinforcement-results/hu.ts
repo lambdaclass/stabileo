@@ -7,6 +7,7 @@ const messages: Translations = {
   "detailing.cutoff.unverified": "{element} gerenda, x = {x} m. A helyi nyírási ellenállás és a vasalás alapján a betonacél itt nem végződhet igazoltan.",
   "detailing.schedule.spliceNote": "A(z) {mark} jelű vas ({length} m) hosszabb a {stock} m-es kereskedelmi szálnál, toldás kell.",
   'project.adoptedReinforcementIgnored': "Ez a verzió figyelmen kívül hagyja a projektben mentett, elfogadott vasalást, és a méretezett vasalást használja.",
+  'wall.curtainCover': "A keresztező rudak az előírt betonfedéssel nem férnek el a falban. Ellenőrizze a vastagságot, a betonfedést, a rúdátmérőket és a hálók számát.",
   'wall.boundaryBarCount': "A fal mindkét végén adja meg a peremvasak számát nemnegatív egész számként.",
   'wall.tensionAtOpenings': "Nyílásos fal húzási ellenőrzéséhez szükséges a nettó keresztmetszet és az azon átmenő folytonos vasalás.",
   'wall.tensionRequiresBarLayout': "Együttes húzás és hajlítás esetén szükséges a függőleges vasalás kiosztása.",

@@ -1,3 +1,4 @@
+import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
 import { wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
@@ -31,13 +32,17 @@ function evaluate(d: WallDemand, c: WallContext, t: Ts500Mat, a: WallAdopted): E
   const rhoL = rhoOf(a.vertical, a.curtains, d.thickness), rhoT = rhoOf(a.horizontal, a.curtains, d.thickness);
   const r = { vertical: a.vertical, horizontal: a.horizontal, curtains: a.curtains, ...(a.boundary && a.boundary.count > 0 ? { boundary: a.boundary } : {}) };
   const inPlane: RectSection = { b: d.length, h: d.thickness, bars: wallVerticalBars(d.length, d.thickness, c.cover, r) };
-  const hd = a.horizontal.diameter / 1000, vd = a.vertical.diameter / 1000;
-  const yv = d.thickness / 2 - c.cover - hd - vd / 2;
-  const strip: RectSection = { b: 1, h: d.thickness, bars: (a.curtains === 2 ? [-yv, yv] : [0]).map((y) => ({ x: 0, y, area: barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing })) };
-  const dh = a.curtains === 2 ? d.thickness - c.cover - hd / 2 : d.thickness / 2;
+  const centres = wallCurtainLayout(d.thickness, c.cover, a);
+  const strip: RectSection = { b: 1, h: d.thickness, bars: centres.vertical.map(y => ({ x: 0, y, area: barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing })) };
+  const dh = wallStripDepth(d.thickness, centres.horizontal);
   const mrH = stripCapacity({ b: 1, h: d.thickness, layers: [{ depth: dh, area: barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing }] }, t, 0);
   const pm = d.combos.map((k) => atAxial(inPlane, t, 0, k.pu, Math.abs(k.mu)));
-  const out = d.combos.map((k) => Math.max(atAxial(strip, t, Math.PI / 2, k.pu / Math.max(d.length, 1e-6), Math.abs(k.muV)), Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0));
+  const out = d.combos.map(k => {
+    const axial = k.pu / Math.max(d.length, 1e-6), moment = Math.abs(k.muV);
+    const vertical = atAxial(strip, t, Math.PI / 2, axial, moment);
+    const reverse = centres.vertical.length === 1 && centres.vertical[0] !== 0 ? atAxial(strip, t, -Math.PI / 2, axial, moment) : vertical;
+    return Math.max(vertical, reverse, Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0);
+  });
   const sw = a.horizontal.spacing > 0 ? a.curtains * barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing : 0;
   const vr = d.combos.map((k) => Math.min(0.8 * vcrOf(t, d.thickness, dv, k.pu, d.length * d.thickness) + sw * t.fyd * 1000 * dv, vmaxOf(t, d.thickness, dv)));
   const shear = d.combos.map((k, i) => ratioOf(k.vu, vr[i]!));

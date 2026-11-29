@@ -7,6 +7,7 @@ const messages: Translations = {
   "detailing.cutoff.unverified": "Beam {element}, x = {x} m. The local shear resistance and reinforcement do not establish that the bar may end here.",
   "detailing.schedule.spliceNote": "Mark {mark} ({length} m) is longer than the {stock} m stock bar and needs a splice.",
   'project.adoptedReinforcementIgnored': "This build ignores the adopted reinforcement saved in the project and uses the designed reinforcement.",
+  'wall.curtainCover': "The wall cannot contain the crossing bars with the specified cover. Review thickness, cover, bar sizes and number of curtains.",
   'wall.boundaryBarCount': "Enter a whole number of boundary bars, zero or more, at each end of the wall.",
   'wall.tensionAtOpenings': "Wall tension at openings requires a net section and the continuous reinforcement through that section.",
   'wall.tensionRequiresBarLayout': "Combined tension and bending require the vertical bar layout.",

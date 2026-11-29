@@ -11,6 +11,7 @@
  * with As > 0.02·Ac (9.6.4(1), spacing 9.5.3(3)) and at least four links per m² between the two
  * curtains (9.6.4(2)). TS 500: the edge U-bars lapped as 9.3 asks.
  */
+import { wallCurtainLayout } from './wall-curtain-layout';
 import { wallVerticalBars } from './wall-member';
 import { barArea } from './bars';
 import { tieDiaFor, tieSpacingLimit } from './column-row';
@@ -58,12 +59,11 @@ export function wallUBarX(detail: WallDetail, end: number, along: number): numbe
 export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const fam = family(code);
   const a = row.adopted, L = row.length, t = row.thickness, cover = row.cover;
-  const hd = a.horizontal.diameter / 1000;
   const bars = wallVerticalBars(L, t, cover, a);
   const curtains = a.curtains === 2 ? 2 : 1;
   const verticals = bars.map((b) => ({ x: b.x + L / 2, y: b.y + t / 2, dia: b.boundary ? a.boundary!.diameter : a.vertical.diameter, boundary: !!b.boundary }))
     .filter((v) => !inPierColumn(row.pier, v.x, v.y));
-  const hy = curtains === 2 ? [cover + hd / 2, t - cover - hd / 2] : [t / 2];
+  const hy = wallCurtainLayout(t, cover, a).fromFace;
   const notes: WallDetailNote[] = [];
 
   const seis = row.seismic;

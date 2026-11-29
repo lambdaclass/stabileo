@@ -1,5 +1,6 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
+import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
 import { wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
@@ -24,11 +25,16 @@ function inPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: numbe
 interface OutRead { u: number; lambda: number; lambdaLim: number; slender: boolean; mEd: number; mrd: number }
 
 function outOfPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: number, muV: number, muH: number): { v: OutRead; h: number } {
-  const t = d.thickness, hd = a.horizontal.diameter / 1000, vd = a.vertical.diameter / 1000;
+  const t = d.thickness, centres = wallCurtainLayout(t, c.cover, a);
   const nSigned = N / Math.max(d.length, 1e-6), n = Math.max(0, nSigned);
-  const yV = c.cover + hd + vd / 2, yH = c.cover + hd / 2;
   const asV = barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing, asH = barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing;
-  const layersV: Layer[] = a.curtains === 2 ? [{ y: yV, area: asV }, { y: t - yV, area: asV }] : [{ y: t / 2, area: asV }];
+  const capacity = (ys: number[], area: number, axial: number) => {
+    const layers = (sign: number): Layer[] => ys.map(y => ({ y: t / 2 + sign * y, area }));
+    const first = momentCapacity(axial, { b: 1, h: t }, layers(1), m);
+    if (!first || ys.length !== 1 || ys[0] === 0) return first;
+    const reverse = momentCapacity(axial, { b: 1, h: t }, layers(-1), m);
+    return !reverse || reverse.mrd < first.mrd ? reverse : first;
+  };
   const l0 = d.height, lambda = (l0 * Math.sqrt(12)) / t;
   const nu = n / (t * m.fcd * KPA);
   const lambdaLim = nu > 0 ? (20 * 0.7 * 1.1 * 0.7) / Math.sqrt(nu) : Number.POSITIVE_INFINITY;
@@ -37,16 +43,15 @@ function outOfPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: nu
   if (slender) {
     const phiEf = ec2CreepCoefficient(m.fck, t * 1000);
     const beta = 0.35 + m.fck / 200 - lambda / 150, kphi = Math.max(1, 1 + beta * phiEf);
-    const dd = a.curtains === 2 ? t - yV : t / 2;
+    const dd = wallStripDepth(t, centres.vertical);
     mEd = muV + n * (l0 / 400) + n * ((kphi * m.eyd) / (0.45 * dd)) * (l0 * l0) / 10;
   }
   mEd = Math.max(mEd, n * Math.max(t / 30, 0.02));
-  const capV = momentCapacity(nSigned, { b: 1, h: t }, layersV, m);
+  const capV = capacity(centres.vertical, asV, nSigned);
   const v = { lambda, lambdaLim, slender, mEd, mrd: capV?.mrd ?? 0, u: !capV ? Number.POSITIVE_INFINITY : mEd > 1e-9 ? mEd / Math.max(capV.mrd, 1e-9) : 0 };
   let h = 0;
   if (muH > 1e-6) {
-    const layersH: Layer[] = a.curtains === 2 ? [{ y: t - yH, area: asH }, { y: yH, area: asH }] : [{ y: t / 2, area: asH }];
-    const capH = momentCapacity(0, { b: 1, h: t }, layersH, m);
+    const capH = capacity(centres.horizontal, asH, 0);
     h = capH && capH.mrd > 1e-9 ? muH / capH.mrd : Number.POSITIVE_INFINITY;
   }
   return { v, h };

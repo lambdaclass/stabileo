@@ -42,6 +42,7 @@
  * Pure: no store, no runes, no i18n.
  */
 
+import { wallCurtainLayout } from '../../rc-sheets/wall-curtain-layout';
 import { wallVerticalBars } from '../../rc-sheets/wall-member';
 import {
   buildStraightBarWithHooks, type BarPath, type Point3,
@@ -352,7 +353,6 @@ export function generateWallBars(
   const bars: BarPath[] = [];
   const r = design.reinforcement;
   const vDia = r?.vertical.diameter ?? barDiameterMm, hDia = r?.horizontal.diameter ?? barDiameterMm;
-  const dv = vDia / 1000, dh = hDia / 1000;
 
   const dx = geometry.end.x - geometry.start.x;
   const dy = geometry.end.y - geometry.start.y;
@@ -366,13 +366,6 @@ export function generateWallBars(
   const ny = ux;
 
   const curtains = r?.curtains ?? wallCurtains(geometry.thickness);
-  // Horizontal bars sit OUTSIDE the verticals: they are the outer curtain in a wall, which
-  // is what gives the verticals their cover and lets the horizontals be tied to them.
-  const halfT = geometry.thickness / 2;
-  const offsets = curtains === 2
-    ? [-(halfT - geometry.cover - dh / 2), halfT - geometry.cover - dh / 2]
-    : [(dv + dh) / 2];
-
   const ANCHOR = 0.15;
   const openings = geometry.openings ?? [];
   const z0 = geometry.start.z;
@@ -391,6 +384,7 @@ export function generateWallBars(
     curtains, vertical: { diameter: vDia, spacing: design.verticalSpacing },
     horizontal: { diameter: hDia, spacing: design.horizontalSpacing },
   };
+  const centres = wallCurtainLayout(geometry.thickness, geometry.cover, layout);
   for (const bar of wallVerticalBars(length, geometry.thickness, geometry.cover, layout)) {
     const s = length / 2 + bar.x;
     const diameter = bar.boundary ? layout.boundary!.diameter : vDia;
@@ -401,8 +395,7 @@ export function generateWallBars(
       { x: 0, y: 0, z: 1 }, { x: nx, y: ny, z: 0 }));
   }
 
-  for (const [c, off] of offsets.entries()) {
-    const vOff = off - Math.sign(off || 1) * (dv + dh) / 2;
+  for (const [c, off] of centres.horizontal.entries()) {
     // ── Horizontal (distributed shear) reinforcement, cut at the openings ──
     const nH = Math.max(1, Math.floor(geometry.height / design.horizontalSpacing));
     for (let j = 0; j < nH; j++) {
@@ -415,6 +408,7 @@ export function generateWallBars(
     // ── Bars beside each opening (§11.7.5.1), a development length past its corners ──
     if (r?.openings && r.openings.count > 0) {
       const od = r.openings.diameter, ld = 40 * od / 1000, gap = Math.max(0.05, 2 * od / 1000);
+      const vOff = centres.verticalAt(od)[c]!;
       openings.forEach((o, k) => {
         const per = Math.max(1, Math.ceil(r.openings!.count / curtains));
         for (let i = 0; i < per; i++) {

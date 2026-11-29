@@ -52,7 +52,7 @@ describe('wall detailing', () => {
   });
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s wall detail places both 20 mm bars inside 50 mm cover', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s wall detail places both 20 mm bars inside 50 mm cover', code => {
   const adopted = { vertical: { diameter: 20, spacing: 0.2 }, horizontal: { diameter: 20, spacing: 0.2 }, curtains: 1 as const };
   const row = { ...wall({ t: 0.15, adopted }), cover: 0.05 };
   const detail = wallDetail(row, code);
