@@ -121,11 +121,11 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    color: #cfd6e4;
+    color: var(--st-text);
     background: color-mix(in srgb, var(--st-text) 6%, transparent);
     border: 1px solid #3a4256;
   }
-  .pfa:hover { background: color-mix(in srgb, var(--st-text) 14%, transparent); color: #fff; }
+  .pfa:hover { background: color-mix(in srgb, var(--st-text) 14%, transparent); color: var(--st-text); }
   .pfa:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
   .bar {

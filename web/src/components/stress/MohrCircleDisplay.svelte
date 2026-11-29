@@ -177,7 +177,7 @@
   .ssp-mohr-svg {
     width: 200px;
     height: 200px;
-    background: rgba(19, 33, 45, 0.3);
+    background: color-mix(in srgb, var(--st-surface-2) 30%, transparent);
     border-radius: 6px;
     border: 1px solid color-mix(in srgb, var(--st-blue) 40%, transparent);
   }

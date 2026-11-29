@@ -465,3 +465,6 @@
 }
 :root[data-theme='light'] .pro-panel,
 :root[data-theme='light'] .st-pro-surface { color-scheme: light; }
+/* Some translated strings carry an inline colour chosen for the dark ground. */
+:root[data-theme='light'] [style*='color:#ddd'] { color: var(--st-text) !important; }
+:root[data-theme='light'] [style*='color:#4ecdc4'] { color: var(--st-value) !important; }

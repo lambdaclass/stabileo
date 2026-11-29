@@ -159,7 +159,7 @@
     z-index: 90;
     width: min(240px, calc(100vw - 60px));
     max-height: calc(100% - 80px);
-    background: rgba(19, 33, 45, 0.96);
+    background: color-mix(in srgb, var(--st-surface-2) 96%, transparent);
     border: 1px solid var(--st-hair-strong);
     border-radius: 8px;
     backdrop-filter: blur(8px);

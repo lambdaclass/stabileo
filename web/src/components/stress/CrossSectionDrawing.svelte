@@ -1479,7 +1479,7 @@
     font-size: 0.55rem;
     border: 1px solid var(--st-surface-3);
     border-radius: 3px;
-    background: rgba(19, 33, 45, 0.8);
+    background: color-mix(in srgb, var(--st-surface-2) 80%, transparent);
     color: var(--st-text-3);
     cursor: pointer;
     padding: 0;
@@ -1542,7 +1542,7 @@
     pointer-events: none;
     /* Enough to lift the figure off the model behind it, with no blur: the
        structure stays readable, and the section belongs to a member on it. */
-    background: rgba(8, 16, 22, 0.82);
+    background: color-mix(in srgb, var(--st-bg) 82%, transparent);
   }
   /* Give the interactive parts their events back. */
   .ssp-cross-wrap.maximized :global(.ssp-svg-toggles),

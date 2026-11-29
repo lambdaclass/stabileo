@@ -557,3 +557,40 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(page).toHaveURL(/\/app\/pro/);
   });
 });
+
+test.describe('@smoke the light theme', () => {
+  const cornerPixel = (page: Page, selector: string) => page.evaluate((sel) => {
+    const c = [...document.querySelectorAll<HTMLCanvasElement>(sel)].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const probe = document.createElement('canvas');
+    probe.width = 1; probe.height = 1;
+    const g = probe.getContext('2d')!;
+    g.drawImage(c, 4, c.height - 4, 1, 1, 0, 0, 1, 1);
+    return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, selector);
+
+  test('Settings turns the whole editor light, the drawing included, and it stays after a reload', async ({ page }) => {
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    const canvas = '.viewport2d-wrapper canvas';
+    expect(Math.max(...await cornerPixel(page, canvas)), 'the drawing starts on the dark ground').toBeLessThan(60);
+
+    await page.getByTestId('rb-settings').click();
+    await page.getByTestId('cfg-theme').selectOption('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(async () => Math.min(...await cornerPixel(page, canvas)), { message: 'the drawing is redrawn on a light ground' }).toBeGreaterThan(200);
+
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    await page.getByTestId('ws-space').click();
+    await loadModel(page, '3d-portal-frame');
+    const scene = '.viewport3d-wrapper canvas';
+    await expect.poll(async () => Math.min(...await cornerPixel(page, scene)), { message: 'the 3D scene is light too' }).toBeGreaterThan(200);
+
+    if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
+    await page.getByTestId('cfg-theme').selectOption('dark');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+    await expect.poll(async () => Math.max(...await cornerPixel(page, scene))).toBeLessThan(60);
+  });
+});

@@ -65,11 +65,11 @@
     position: absolute;
     right: 12px;
     bottom: 64px;
-    background: rgba(20, 24, 38, 0.82);
+    background: color-mix(in srgb, var(--st-surface) 88%, transparent);
     border: 1px solid color-mix(in srgb, var(--st-text) 12%, transparent);
     border-radius: 6px;
     padding: 8px 10px;
-    color: #e6e9f0;
+    color: var(--st-text);
     font-size: 12px;
     pointer-events: none;
     z-index: 20;

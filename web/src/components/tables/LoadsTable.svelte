@@ -329,7 +329,7 @@
     font-size: 0.75rem;
     color: var(--st-text-2);
     cursor: pointer;
-    background: rgba(19, 33, 45, 0.4);
+    background: color-mix(in srgb, var(--st-surface-2) 40%, transparent);
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
     margin-bottom: 0.3rem;

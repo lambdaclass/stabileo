@@ -338,7 +338,7 @@
     right: 8px;
     z-index: 110;
     width: 240px;
-    background: rgba(19, 33, 45, 0.96);
+    background: color-mix(in srgb, var(--st-surface-2) 96%, transparent);
     border: 1px solid var(--st-surface-3);
     border-radius: 8px;
     backdrop-filter: blur(8px);

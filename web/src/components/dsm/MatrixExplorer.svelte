@@ -311,7 +311,7 @@
     border: 1px solid var(--st-surface-3);
     border-radius: 0 0 4px 4px;
     padding: 8px;
-    background: rgba(19, 33, 45, 0.4);
+    background: color-mix(in srgb, var(--st-surface-2) 40%, transparent);
     margin-top: -1px;
   }
 
@@ -353,6 +353,6 @@
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
     padding: 8px;
-    background: rgba(19, 33, 45, 0.3);
+    background: color-mix(in srgb, var(--st-surface-2) 30%, transparent);
   }
 </style>

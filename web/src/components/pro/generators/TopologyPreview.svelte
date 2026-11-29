@@ -91,16 +91,16 @@
   svg { flex: 1 1 auto; width: 100%; min-height: 0; display: block; padding: 4px; box-sizing: border-box; }
   .footprint { fill: rgba(120, 160, 200, 0.07); stroke: rgba(120, 160, 200, 0.28); stroke-width: 0.02; }
   .node { fill: var(--st-text); }
-  .support { fill: #8fa0b4; }
+  .support { fill: var(--st-text-3); }
   /* A fixed base is filled solid and hatched by a darker stroke — distinguishable from a
      pinned bearing without relying on colour alone. */
-  .support.fixed { fill: #cdd8e4; stroke: #46586c; stroke-width: 0.02; }
+  .support.fixed { fill: var(--st-text-2); stroke: var(--st-bg); stroke-width: 0.02; }
   .legend {
     display: flex; flex-wrap: wrap; gap: 8px;
     padding: 3px 6px; border-top: 1px solid #17324f;
-    font-size: 0.64rem; color: #9ab;
+    font-size: 0.64rem; color: var(--st-text-2);
   }
   .item { display: inline-flex; align-items: center; gap: 3px; }
   .swatch { width: 9px; height: 3px; border-radius: 1px; }
-  .n { color: #cde; font-variant-numeric: tabular-nums; }
+  .n { color: var(--st-text); font-variant-numeric: tabular-nums; }
 </style>
