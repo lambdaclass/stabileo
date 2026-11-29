@@ -871,10 +871,14 @@ fn issue_758_plastic_input(c: &Case2) -> PlasticInput {
 type Limit758 = fn(&dedaliano_engine::solver::plastic_limit::LimitInput) -> Result<dedaliano_engine::solver::plastic_limit::LimitResult, String>;
 
 fn issue_758_limit(c: &Case2, limit: Limit758) -> Result<f64, String> {
+    issue_758_bounds(c, limit).map(|(lambda, _)| lambda)
+}
+
+fn issue_758_bounds(c: &Case2, limit: Limit758) -> Result<(f64, f64), String> {
     let inp = issue_758_plastic_input(c);
     let by_member = plastic::member_plastic_moments(&inp);
     let mp = c.s.elements.values().filter(|e| e.elem_type == "frame").map(|e| (e.id.to_string(), by_member[&e.id])).collect();
-    limit(&dedaliano_engine::solver::plastic_limit::LimitInput { solver: c.s.clone(), mp, np: Default::default() }).map(|l| l.lambda)
+    limit(&dedaliano_engine::solver::plastic_limit::LimitInput { solver: c.s.clone(), mp, np: Default::default() }).map(|l| (l.lambda, l.lambda_upper))
 }
 
 fn issue_758_public_entry_is_withheld(c: &Case2) {
@@ -1004,17 +1008,17 @@ fn issue_758_certified_invariance(transform: &str, limit: Limit758) -> Vec<Strin
     let mut outcomes = Vec::new();
     let mut failures = Vec::new();
     for (c, hand) in issue_758_certified_cases() {
-        let mut got = vec![issue_758_limit(&c, limit)];
+        let mut got = vec![issue_758_bounds(&c, limit)];
         for seed in 0..8u64 {
-            got.push(variant(&c, seed).and_then(|v| issue_758_limit(&v, limit)));
+            got.push(variant(&c, seed).and_then(|v| issue_758_bounds(&v, limit)));
         }
         for (k, r) in got.iter().enumerate() {
             match r {
-                Ok(l) if (l - hand).abs() <= 1e-9 * hand => {}
-                r => failures.push(format!("{} {transform}/{k}: expected {hand}, got {r:?}", c.name)),
+                Ok((l, u)) if l <= u && (l - hand).abs() <= 1e-9 * hand && (u - hand).abs() <= 1e-9 * hand => {}
+                r => failures.push(format!("{} {transform}/{k}: expected {hand} for both bounds, got {r:?}", c.name)),
             }
         }
-        outcomes.push(format!("{}: {hand} by hand, {transform} {:?}", c.name, got.iter().map(|r| r.as_ref().ok().copied()).collect::<Vec<_>>()));
+        outcomes.push(format!("{}: {hand} by hand, {transform} {:?}", c.name, got.iter().map(|r| r.as_ref().ok().map(|b| b.0)).collect::<Vec<_>>()));
     }
     for corpus in [20754, 20749] {
         for c in crate::corpus::cases_2d(crate::corpus::Tier::Nightly, corpus) {
