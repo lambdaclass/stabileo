@@ -610,7 +610,7 @@ const nl: Strings = {
   convention: 'Hoe Θ en Δ zich verhouden tot de raaklijnen aan de uiteinden is vastgesteld aan de hand van de figuren. Θ is het halve verschil van de raaklijnen en Δ hun som: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Met deze lezing vallen de vormen van figuur 9(c) op de hoeken van de rechthoek, waar figuur 9(b) ze aanduidt; met Δ als halve som zouden ze halverwege de zijden vallen.',
   runHeading: 'Wat de berekening laat zien',
   runText: 'Elke bemonsterde toestand is stabiel en geen enkele springt weg van zijn buur: de hoogte van het midden gaat soepel van y(1/2) = {start} bij de boog naar {end} bij de omgekeerde vorm, bij dezelfde inklemhoeken.',
-  cusp: 'De rechthoek moet om de spits heen lopen, bij (Θ, Δ) = (1.2, 1.2). Met de verre hoek bij Δ = 0.6 komt de strip terug als boog. Bij Θ = 1.05 vond de solver geen nabijgelegen evenwicht. Een mogelijke vouw kan het stoppen verklaren.',
+  cusp: 'De rechthoek moet om de spits heen lopen, bij (Θ, Δ) = (1.2, 1.2). Met de verre hoek bij Δ = 0.6 komt de strip terug als boog. Bij Θ = 1.05 vond de solver geen nabijgelegen evenwicht. Een mogelijke vouw kan het stoppen verklaren: bij een vouw kan de strip doorklappen, en die sprong volgt de solver niet.',
   tryBelow: 'Probeer Δ = 0.6',
   tryFold: 'Probeer Θ = 1.05',
   limitsHeading: 'Beperkingen',
@@ -636,7 +636,7 @@ const nl: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Tijdschriftversie',
 
-  interactive: 'De app opent met het geval van het artikel. De schuifregelaars veranderen de belasting, hoe die is verdeeld, het aantal staven en de verre hoek van de rechthoek, en na het bevestigen van een wijziging begint de berekening opnieuw; “Terug naar het artikel” herstelt paragraaf 3.4. Onder een lichtere belasting verschuift de spits en brengt dezelfde rechthoek de boog terug; onder een zwaardere vond de solver geen nabijgelegen evenwicht. Een mogelijke vouw kan het stoppen verklaren.',
+  interactive: 'De app opent met het geval van het artikel. De schuifregelaars veranderen de belasting, hoe die is verdeeld, het aantal staven en de verre hoek van de rechthoek, en na het bevestigen van een wijziging begint de berekening opnieuw; “Terug naar het artikel” herstelt paragraaf 3.4. Onder een lichtere belasting verschuift de spits en brengt dezelfde rechthoek de boog terug; onder een zwaardere vond de solver geen nabijgelegen evenwicht. Een mogelijke vouw kan het stoppen verklaren: bij een vouw kan de strip doorklappen, en die sprong volgt de solver niet.',
   tryLight: 'Probeer q = 1.5',
   tryHeavy: 'Probeer q = 4',
   why: {
