@@ -96,19 +96,31 @@ export interface SlabPlaced { created: number; groupId?: number; edges: SlabEdge
  * beam's line through its nodes, so the slab's mesh takes the beam's nodes; a free side stays where
  * it was drawn. Declared one physical slab with the support of each side.
  */
-export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
+/**
+ * The sides a slab drawn on its level would rest on and the outline it would take, or why it would
+ * be refused; nothing is made, so a caller can check before it opens an undo step.
+ */
+export function slabOutlineOnPlan(d: Pick<SlabOnPlan, 'corners' | 'level' | 'thickness'>): { edges: SlabEdge[]; corners: P2[] } | { edges: SlabEdge[]; refused: 'size' | 'shape' } {
   const z = d.level.z;
   const edges = slabFraming(d.corners, z);
   const xs = d.corners.map((p) => p.x), ys = d.corners.map((p) => p.y);
-  if (Math.max(...xs) - Math.min(...xs) < 0.1 || Math.max(...ys) - Math.min(...ys) < 0.1 || d.thickness < 0.01) return { created: 0, edges, refused: 'size' };
+  if (Math.max(...xs) - Math.min(...xs) < 0.1 || Math.max(...ys) - Math.min(...ys) < 0.1 || d.thickness < 0.01) return { edges, refused: 'size' };
   const lines = edges.map((e) => e.line ?? { a: e.a, b: e.b });
   const corners = lines.map((l, k) => meet(lines[(k + lines.length - 1) % lines.length]!, l) ?? d.corners[k]!);
   const area = (ps: readonly P2[]) => ps.reduce((sum, p, k) => { const q = ps[(k + 1) % ps.length]!; return sum + p.x * q.y - q.x * p.y; }, 0) / 2;
   const before = area(d.corners), after = area(corners);
-  // Checked before anything is made, so a refusal leaves no nodes and no undo step behind.
   if (Math.sign(after) !== Math.sign(before) || Math.abs(after) < 0.01 || corners.some((p, k) => Math.hypot(p.x - corners[(k + 1) % corners.length]!.x, p.y - corners[(k + 1) % corners.length]!.y) < 0.05)) {
-    return { created: 0, edges, refused: 'shape' };
+    return { edges, refused: 'shape' };
   }
+  return { edges, corners };
+}
+
+export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
+  const z = d.level.z;
+  // Checked before anything is made, so a refusal leaves no nodes and no undo step behind.
+  const pre = slabOutlineOnPlan(d);
+  if ('refused' in pre) return { created: 0, edges: pre.edges, refused: pre.refused };
+  const { edges, corners } = pre;
   const out: SlabPlaced = { created: 0, edges };
   modelStore.batch(() => {
     const had = new Set(modelStore.nodes.keys());

@@ -9,7 +9,7 @@ import {
   beamAxis, beamFromFaces, beamFromRect, footprintAt, footprintCorners, footprintFromCorners, footprintFromSide,
   placeBeamOnPlan, placeBraceOnPlan, placeColumnOnPlan, rectCorners, type Footprint, type P2, type PlanPlaced,
 } from '../model/building/draw-on-plan';
-import { framingAt, placeSlabOnPlan, slabFraming, type FramingAt, type SlabEdge } from '../model/building/slab-on-plan';
+import { framingAt, placeSlabOnPlan, slabFraming, slabOutlineOnPlan, type FramingAt, type SlabEdge } from '../model/building/slab-on-plan';
 import { insidePolygon, panelAround, panelsAt } from '../model/building/slab-panels';
 import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
 import { physicalPlates, setPlateHoles } from './physical-plates';
@@ -382,18 +382,21 @@ function commit(pts: P2[]) {
     const outline = slab.mode === 'panel' ? panelAround(pts[0]!, ceiling.z) : slab.mode === 'rect' ? rectCorners(pts[0]!, pts[1]!) : pts;
     if (!outline || outline.length < 3) { uiStore.toast(t(slab.mode === 'panel' ? 'planDraw.refused.noPanel' : 'planDraw.refused.shape'), 'error'); return; }
     if (slab.mode === 'hole') { cutHole(outline, ceiling.z); return; }
-    const r = placeSlabOnPlan({ corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) });
+    const spec = { corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) };
+    const pre = slabOutlineOnPlan(spec);
+    if ('refused' in pre) { uiStore.toast(t(`planDraw.refused.${pre.refused}`), 'error'); return; }
+    // One click, one undo step: the slab, what seats its type and the beams fitted to it.
+    let r!: ReturnType<typeof placeSlabOnPlan>;
+    modelStore.batch(() => {
+      r = placeSlabOnPlan(spec);
+      if (r.groupId === undefined) return;
+      const g = modelStore.model.groups.get(r.groupId);
+      if (g && (slab.typology === 'hollowCore' || slab.typology === 'composite')) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
+      if (g && slab.typology === 'onGrade') modelStore.setGroupData(r.groupId, { ...(modelStore.model.groups.get(r.groupId)!.data ?? {}), subgrade: slab.subgrade });
+      seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
+      fitEdgeBeams(r.groupId);
+    });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
-    if (r.groupId !== undefined && (slab.typology === 'hollowCore' || slab.typology === 'composite')) {
-      const g = modelStore.model.groups.get(r.groupId);
-      if (g) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
-    }
-    if (r.groupId !== undefined && slab.typology === 'onGrade') {
-      const g = modelStore.model.groups.get(r.groupId);
-      if (g) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), subgrade: slab.subgrade });
-    }
-    if (r.groupId !== undefined) seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
-    if (r.groupId !== undefined) fitEdgeBeams(r.groupId);
     if (r.groupId !== undefined && slab.typology === 'joist' && slab.mode === 'panel') askJoistDirection(r.groupId, ceiling.z);
     const free = r.edges.filter((e) => e.support === 'free').length;
     if (free) uiStore.toast(tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }), 'info');
