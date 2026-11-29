@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { defaultDesignData, migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
-import { minClearSpacing, setBeamAggregate } from '../bars';
+import { beamFaceWithBars, minClearSpacing, setBeamAggregate } from '../bars';
 import { columnLayout, rowClear } from '../column-layout';
 import { columnRow, type ColumnDemand } from '../column-row';
 import { minClear } from '../ec2/basis';
@@ -54,4 +54,15 @@ describe('the largest aggregate of the design data', () => {
     expect(ok(ec2(col, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(true);
     expect(ok(ec2(col, { ...ctx, aggregate: 32 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
   });
+});
+
+it.skip('known wrong result: #2670 all five beam bars and four aggregate gaps must fit one layer', () => {
+  const select = (inner: number) => beamFaceWithBars(15, 5, inner + 0.05 + 0.016, 0.025, 8, [20]);
+  setBeamAggregate(16);
+  expect(select(0.234)).toEqual([{ count: 5, dia: 20 }]);
+  setBeamAggregate(32);
+  expect(select(0.234)).toBeNull();
+  const exact = 5 * 0.02 + 4 * (4 / 3) * 0.032;
+  expect(select(exact - 0.001)).toBeNull();
+  expect(select(exact)).toEqual([{ count: 5, dia: 20 }]);
 });
