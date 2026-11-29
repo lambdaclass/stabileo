@@ -346,3 +346,30 @@ it('known wrong result: #2670 checks EC2 required compression steel on the high-
   expect(run(0.00075, 0.0003).group.steps[0]!.formula).toContain('7.16a');
   expect(run(0.0015, 0.0015).ok).toBe(false);
 });
+
+it.skip.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500', ts500Deflection(MECH)]] as const)('known wrong result: #2670 %s uses the flanged neutral axis for each bending direction', (code, rules) => {
+  for (const sign of [-1, 1]) for (const steel of [0.0008, 0.005]) {
+    const section = { b: 0.3, h: 0.6, d: 0.55, dPrime: 0.05, As: steel, AsPrime: steel, AsReq: steel, flange: { bf: 0.9, hf: 0.12 } };
+    const input = beamInput({ section, settings: { always: true, supports: 'none', creep: 0 }, service: svc({ k: sign * 500, m: sign * 300 }, zero) });
+    const result = rules.check(input, f);
+    const E = code === 'EC2' ? 22000 * (33 / 10) ** 0.3 : code === 'TS500' ? 3250 * 5 + 14000 : 4700 * 5;
+    const fr = code === 'EC2' ? 0.3 * 25 ** (2 / 3) : code === 'TS500' ? 0.35 * 5 : 0.62 * 5;
+    const yc = (0.3 * 0.6 * 0.3 + 0.6 * 0.12 * 0.06) / (0.3 * 0.6 + 0.6 * 0.12);
+    const Ig = 0.3 * 0.6 ** 3 / 12 + 0.3 * 0.6 * (0.3 - yc) ** 2 + 0.6 * 0.12 ** 3 / 12 + 0.6 * 0.12 * (0.06 - yc) ** 2;
+    const Mcr = fr * 1000 * Ig / (sign > 0 ? 0.6 - yc : yc);
+    expect(result.group.steps.find(s => s.label.endsWith('.mcr'))?.value).toContain(f(Mcr, 1) + ' kN·m');
+    const cells = 12000, dy = 0.6 / cells, n = 200000 / E;
+    let area = 2 * n * steel, first = n * steel * 0.6, second = n * steel * (0.05 ** 2 + 0.55 ** 2);
+    let kd = 0;
+    for (let i = 0; i < cells; i++) {
+      const y = (i + 0.5) * dy, width = (sign > 0 ? y < 0.12 : y > 0.48) ? 0.9 : 0.3;
+      if (i === 1000 || i === 11000) { const barY = i * dy; area -= steel; first -= steel * barY; second -= steel * barY ** 2; }
+      const da = width * dy;
+      area += da; first += da * y; second += da * (y ** 2 + dy ** 2 / 12);
+      kd = first / area;
+      if ((i + 1) * dy >= kd) break;
+    }
+    const Icr = second - area * kd ** 2;
+    expect(result.group.steps.find(s => s.label.endsWith('.icr'))?.value).toContain(f(Icr * 1e8, 0));
+  }
+});
