@@ -12017,7 +12017,7 @@ const zh: Translations = {
   "spec.surfaces.open": "所选 {n} 个壳的规格",
   "spec.analysis.shear": "剪切变形",
   "spec.analysis.shearOn": "杆件考虑剪切变形，采用其截面的剪切面积",
-  "spec.analysis.shearHint": "关闭时，所有杆件只考虑弯曲变形，无论其截面是否有剪切面积。",
+  "spec.analysis.shearHint": "关闭时，无论截面是否有剪切面积，所有杆件均不考虑剪切变形；轴向、弯曲和扭转变形仍然保留。",
   "spec.analysis.beamTorsion": "混凝土梁的扭转",
   "spec.analysis.beamTorsionFactor": "J 的系数",
   "spec.analysis.beamTorsionHint": "取 1 时，梁以整个截面抵抗扭转。系数较小时（开裂梁通常取 0.1 到 0.2），与楼板连接的梁的协调扭转在分析中传给楼板，梁和楼板按这种重分配进行设计（CIRSOC 201-2025，22.7.3.2）。适用于在杆件行为中没有自身系数的梁。",

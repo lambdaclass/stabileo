@@ -11558,7 +11558,7 @@ const hu: Translations = {
   "spec.surfaces.open": "A {n} kijelölt héj specifikációi",
   "spec.analysis.shear": "Nyírási alakváltozás",
   "spec.analysis.shearOn": "A rudak figyelembe veszik a nyírási alakváltozást a keresztmetszetük nyírt területeivel",
-  "spec.analysis.shearHint": "Kikapcsolva minden rúd csak hajlítással deformálódik, akár van a keresztmetszetének nyírt területe, akár nincs.",
+  "spec.analysis.shearHint": "Kikapcsolva egyetlen rúdnak sincs nyírási alakváltozása, akár van a keresztmetszetének nyírt területe, akár nincs; a normálirányú, hajlítási és csavarási alakváltozás megmarad.",
   "spec.analysis.beamTorsion": "Betongerendák csavarása",
   "spec.analysis.beamTorsionFactor": "Tényező J-n",
   "spec.analysis.beamTorsionHint": "1 esetén a gerenda a teljes keresztmetszetével áll ellen a csavarásnak. Kisebb tényezővel (berepedt gerendánál 0,1–0,2 szokásos) a födémbe csatlakozó gerenda kompatibilitási csavarása az analízisben a födémre száll át, és a gerendát és a födémet erre az átrendeződésre méretezzük (CIRSOC 201-2025, 22.7.3.2). Azokra a gerendákra érvényes, amelyeknek a Rúdviselkedésben nincs saját tényezőjük.",

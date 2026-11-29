@@ -12445,7 +12445,7 @@ const es: Record<string, string> = {
   'spec.surfaces.open': "Especificaciones de las {n} placas seleccionadas",
   'spec.analysis.shear': "Deformación por corte",
   'spec.analysis.shearOn': "Las barras se deforman por corte según las áreas de corte de su sección",
-  'spec.analysis.shearHint': "Apagado, todas las barras se deforman sólo por flexión, tengan o no áreas de corte sus secciones.",
+  'spec.analysis.shearHint': "Apagado, ninguna barra tiene deformación por corte, tengan o no áreas de corte sus secciones; se mantienen las deformaciones axil, por flexión y por torsión.",
   'spec.analysis.beamTorsion': 'Torsión de las vigas de hormigón',
   'spec.analysis.beamTorsionFactor': 'Factor sobre J',
   'spec.analysis.beamTorsionHint': 'Con 1, la viga resiste a torsión con toda su sección. Con un factor menor (0,1 a 0,2 es lo habitual para una viga fisurada), la torsión de compatibilidad de una viga unida a una losa pasa a la losa en el análisis, y viga y losa se diseñan para esa redistribución (CIRSOC 201-2025, 22.7.3.2). Vale para las vigas que no tienen un factor propio en Comportamiento de barra.',

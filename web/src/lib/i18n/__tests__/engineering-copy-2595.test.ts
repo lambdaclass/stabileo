@@ -38,13 +38,13 @@ const TORSION: Record<(typeof LOCALES)[number], RegExp> = {
 describe.each(LOCALES)('%s rigid-member and shear copy (#2595)', (locale) => {
   const dict = allDictFor(locale);
 
-  it.fails('known wrong result: #2595 axially rigid members keep their length apart from the imposed thermal elongation', () => {
+  it('axially rigid members keep their length apart from the imposed thermal elongation', () => {
     for (const key of ['dm.introRigid', 'gic.switchToRigid', 'gic.transCountRigid', 'dsm.rigid.help']) {
       expect(dict[`course.kinematics.${key}`], key).toMatch(/αΔTL|α·ΔT·L/);
     }
   });
 
-  it.fails('known wrong result: #2595 turning shear deformation off keeps axial and torsional deformation', () => {
+  it('turning shear deformation off keeps axial and torsional deformation', () => {
     expect(dict['spec.analysis.shearHint']).toMatch(AXIAL[locale]);
     expect(dict['spec.analysis.shearHint']).toMatch(TORSION[locale]);
   });

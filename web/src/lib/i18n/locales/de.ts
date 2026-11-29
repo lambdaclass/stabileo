@@ -11914,7 +11914,7 @@ const de: Translations = {
   'spec.surfaces.open': 'Spezifikationen der {n} ausgewählten Schalen',
   'spec.analysis.shear': 'Schubverformung',
   'spec.analysis.shearOn': 'Stäbe berücksichtigen die Schubverformung mit den Schubflächen ihrer Querschnitte',
-  'spec.analysis.shearHint': 'Wenn ausgeschaltet, verformt sich jeder Stab nur durch Biegung, unabhängig davon, ob sein Querschnitt Schubflächen hat.',
+  'spec.analysis.shearHint': 'Wenn ausgeschaltet, verformt sich kein Stab durch Schub, unabhängig davon, ob sein Querschnitt Schubflächen hat; Längs-, Biege- und Torsionsverformung bleiben erhalten.',
   'spec.analysis.beamTorsion': 'Torsion von Betonbalken',
   'spec.analysis.beamTorsionFactor': 'Faktor auf J',
   'spec.analysis.beamTorsionHint': 'Bei 1 widersteht ein Balken der Torsion mit seinem ganzen Querschnitt. Mit einem kleineren Faktor (0,1 bis 0,2 ist für einen gerissenen Balken üblich) geht die Verträglichkeitstorsion eines in eine Decke einbindenden Balkens in der Berechnung auf die Decke über, und Balken und Decke werden für diese Umlagerung bemessen (CIRSOC 201-2025, 22.7.3.2). Gilt für Balken ohne eigenen Faktor unter „Stabverhalten“.',

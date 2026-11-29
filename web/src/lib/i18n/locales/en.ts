@@ -12456,7 +12456,7 @@ const en: Record<string, string> = {
   'spec.surfaces.open': "Specifications of the {n} selected shells",
   'spec.analysis.shear': "Shear deformation",
   'spec.analysis.shearOn': 'Members include shear deformation, using their sections\' shear areas',
-  'spec.analysis.shearHint': 'When off, every member deforms in bending only, whether or not its section has shear areas.',
+  'spec.analysis.shearHint': 'When off, no member takes shear deformation, whether or not its section has shear areas; axial, bending and torsional deformation remain.',
   'spec.analysis.beamTorsion': 'Torsion of concrete beams',
   'spec.analysis.beamTorsionFactor': 'Factor on J',
   'spec.analysis.beamTorsionHint': 'At 1, a beam resists torsion with its whole section. With a smaller factor (0.1 to 0.2 is usual for a cracked beam), the compatibility torsion of a beam framed into a slab passes to the slab in the analysis, and beam and slab are designed for that redistribution (CIRSOC 201-2025, 22.7.3.2). It applies to beams with no factor of their own in Member behaviour.',

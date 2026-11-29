@@ -11923,7 +11923,7 @@ const tr: Translations = {
   'spec.surfaces.open': 'Seçili {n} kabuğun özellikleri',
   'spec.analysis.shear': 'Kayma şekil değiştirmesi',
   'spec.analysis.shearOn': 'Çubuklar, kesitlerinin kesme alanlarını kullanarak kayma şekil değiştirmesini içerir',
-  'spec.analysis.shearHint': 'Kapalıyken, kesitinin kesme alanı olsun ya da olmasın her çubuk yalnızca eğilmeyle şekil değiştirir.',
+  'spec.analysis.shearHint': 'Kapalıyken, kesitinin kesme alanı olsun ya da olmasın hiçbir çubukta kayma şekil değiştirmesi olmaz; eksenel, eğilme ve burulma şekil değiştirmeleri kalır.',
   'spec.analysis.beamTorsion': 'Betonarme kirişlerin burulması',
   'spec.analysis.beamTorsionFactor': 'J katsayısı',
   'spec.analysis.beamTorsionHint': '1 değerinde kiriş burulmaya tüm kesitiyle karşı koyar. Daha küçük bir katsayıyla (çatlamış kiriş için 0,1 ila 0,2 olağandır), döşemeye bağlanan bir kirişin uygunluk burulması analizde döşemeye aktarılır ve kiriş ile döşeme bu yeniden dağılım için boyutlandırılır (CIRSOC 201-2025, 22.7.3.2). Çubuk davranışında kendi katsayısı olmayan kirişlere uygulanır.',

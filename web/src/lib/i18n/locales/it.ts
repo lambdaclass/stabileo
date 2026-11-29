@@ -12006,7 +12006,7 @@ const it: Translations = {
   'spec.surfaces.open': "Specifiche dei {n} gusci selezionati",
   'spec.analysis.shear': "Deformazione a taglio",
   'spec.analysis.shearOn': "Le aste includono la deformazione a taglio, con le aree a taglio delle loro sezioni",
-  'spec.analysis.shearHint': "Quando è disattivata, ogni asta si deforma solo per flessione, che la sua sezione abbia o no aree a taglio.",
+  'spec.analysis.shearHint': "Quando è disattivata, nessuna asta si deforma a taglio, che la sua sezione abbia o no aree a taglio; restano le deformazioni assiale, flessionale e torsionale.",
   'spec.analysis.beamTorsion': "Torsione delle travi in calcestruzzo",
   'spec.analysis.beamTorsionFactor': "Fattore su J",
   'spec.analysis.beamTorsionHint': "Con 1, una trave resiste a torsione con tutta la sua sezione. Con un fattore minore (da 0,1 a 0,2 è usuale per una trave fessurata), nell’analisi la torsione di compatibilità di una trave collegata a un solaio passa al solaio, e trave e solaio sono progettati per quella ridistribuzione (CIRSOC 201-2025, 22.7.3.2). Vale per le travi senza un fattore proprio in Comportamento dell’asta.",

@@ -11914,7 +11914,7 @@ const fr: Translations = {
   'spec.surfaces.open': 'Spécifications des {n} coques sélectionnées',
   'spec.analysis.shear': 'Déformation d\'effort tranchant',
   'spec.analysis.shearOn': 'Les barres incluent la déformation d\'effort tranchant, avec les aires de cisaillement de leurs sections',
-  'spec.analysis.shearHint': 'Désactivée, chaque barre se déforme en flexion seule, que sa section ait ou non des aires de cisaillement.',
+  'spec.analysis.shearHint': 'Désactivée, aucune barre ne se déforme par cisaillement, que sa section ait ou non des aires de cisaillement ; les déformations axiale, de flexion et de torsion restent.',
   'spec.analysis.beamTorsion': 'Torsion des poutres en béton',
   'spec.analysis.beamTorsionFactor': 'Coefficient sur J',
   'spec.analysis.beamTorsionHint': 'À 1, une poutre résiste à la torsion avec toute sa section. Avec un coefficient plus faible (0,1 à 0,2 est courant pour une poutre fissurée), la torsion de compatibilité d\'une poutre liée à une dalle passe à la dalle dans l\'analyse, et la poutre et la dalle sont dimensionnées pour cette redistribution (CIRSOC 201-2025, 22.7.3.2). S\'applique aux poutres sans coefficient propre dans Comportement des barres.',

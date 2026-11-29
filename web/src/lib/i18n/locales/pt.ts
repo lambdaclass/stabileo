@@ -11846,7 +11846,7 @@ const pt: Translations = {
   'spec.surfaces.open': "Especificações das {n} placas selecionadas",
   'spec.analysis.shear': "Deformação por cortante",
   'spec.analysis.shearOn': "As barras se deformam por cortante segundo as áreas de cortante da sua seção",
-  'spec.analysis.shearHint': "Desligado, todas as barras se deformam só por flexão, tenham ou não áreas de cortante as suas seções.",
+  'spec.analysis.shearHint': "Desligado, nenhuma barra tem deformação por cortante, tenham ou não áreas de cortante as suas seções; as deformações axial, por flexão e por torção continuam.",
   'spec.analysis.beamTorsion': 'Torção das vigas de concreto',
   'spec.analysis.beamTorsionFactor': 'Fator sobre J',
   'spec.analysis.beamTorsionHint': 'Com 1, a viga resiste à torção com toda a seção. Com um fator menor (0,1 a 0,2 é o usual para uma viga fissurada), a torção de compatibilidade de uma viga ligada a uma laje passa para a laje na análise, e viga e laje são dimensionadas para essa redistribuição (CIRSOC 201-2025, 22.7.3.2). Vale para as vigas sem fator próprio em Comportamento da barra.',
