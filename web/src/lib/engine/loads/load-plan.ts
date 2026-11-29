@@ -151,7 +151,7 @@ export interface LoadPlanInput {
    * How area loads reach the structure (`plan-gravity.ts`): by the real tributary area of the
    * panels the beams close, or with `tributaryWidth` on every beam. Absent: the width.
    */
-  gravity?: { mode: 'panels' | 'width'; slab?: 'twoWay' | 'oneWay'; spanAxis?: 'x' | 'y'; loadEveryPanel?: boolean };
+  gravity?: { mode: 'panels' | 'width'; slab?: 'twoWay' | 'oneWay'; slabSpanM?: number; spanAxis?: 'x' | 'y'; loadEveryPanel?: boolean };
   /**
    * The roof's own loads (`plan-area-loads.ts`): its superimposed dead load and either the roof
    * live load Lr of §4.8.1 (`maintenance`) or the live load of an occupancy (`occupancy`, §4.8.2).
@@ -738,9 +738,12 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     ...levelsRaw.map((l) => l.planAreaM2 / Math.max(1, l.nodeIds.length / 4)),
   );
 
+  const slab = input.reductionElementKind !== 'other' ? undefined
+    : input.gravity && (input.gravity.slab === 'oneWay' || input.gravity.mode === 'width' && input.gravity.slabSpanM !== undefined) ? { kind: 'oneWay' as const, spanM: input.gravity.slabSpanM }
+    : input.gravity?.mode === 'panels' && input.gravity.slab === 'twoWay' ? { kind: 'other' as const } : undefined;
   let liveDesign = lo;
   if (input.applyLiveReduction) {
-    const red = codes.loads.reduce({ occupancyKey: input.occupancyKey,
+    const red = codes.loads.reduce({ slab, occupancyKey: input.occupancyKey,
       loKNm2: lo, tributaryAreaM2, elementKind: input.reductionElementKind,
       floorsSupported: input.floorsSupported,
       // Structured, not sniffed from the label: `garaje_camiones` is a garage but not a
@@ -819,7 +822,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   const widthArea = new Map(layout.widthMembers.map((m) => [m.elementId, widthSpans(m, input.tributaryWidth).reduce((s, w) => s + w.width * (w.t1 - w.t0), 0) * m.horizontalLength]));
   const reducedFor = (entry: OccupancyEntry, loKNm2: number, _uniform: number, areas: Map<number, number>) => (elementId: number): number => {
     if (!input.applyLiveReduction) return loKNm2;
-    return codes.loads.reduce({ occupancyKey: entry.key,
+    return codes.loads.reduce({ slab, occupancyKey: entry.key,
       loKNm2, tributaryAreaM2: (panelMode ? areas.get(elementId) : widthArea.get(elementId)) ?? 0, elementKind: input.reductionElementKind,
       floorsSupported: input.floorsSupported,
       passengerGarage: entry.assemblyKind === 'passengerGarage', publicAssembly: entry.assemblyKind === 'publicAssembly',
@@ -865,7 +868,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
       roofOccupancy = roofOcc;
       refs.push(...roofOcc.refs, ...(ownRoofLive ? [] : [clause('cirsoc-101', '2025', '4.8.2', 'cubiertas para propósitos especiales')]));
       const uniform = input.applyLiveReduction
-        ? codes.loads.reduce({ occupancyKey: roofOcc.key, loKNm2: rlo, tributaryAreaM2, elementKind: input.reductionElementKind, floorsSupported: 1,
+        ? codes.loads.reduce({ slab, occupancyKey: roofOcc.key, loKNm2: rlo, tributaryAreaM2, elementKind: input.reductionElementKind, floorsSupported: 1,
             passengerGarage: roofOcc.assemblyKind === 'passengerGarage', publicAssembly: roofOcc.assemblyKind === 'publicAssembly',
             noReduction: roofOcc.noReduction === true }).lKNm2
         : rlo;

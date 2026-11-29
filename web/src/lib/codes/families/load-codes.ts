@@ -55,6 +55,8 @@ export interface CombinationCode extends CodeModule {
 
 type RoofLoadItem = { caseType: string; caseIndex?: number; roof?: true };
 
+export type SlabReductionBasis = { kind: 'oneWay'; spanM?: number } | { kind: 'other' };
+
 export interface ImposedLoadCode extends CodeModule {
   role: 'loads';
   occupancy(key: string): OccupancyEntry | undefined;
@@ -66,6 +68,7 @@ export interface ImposedLoadCode extends CodeModule {
   generationBlockers(input: { occupancies: readonly OccupancyEntry[]; roof: boolean }): { messages: EngineMessage[]; refs: ClauseRef[]; notes?: EngineMessage[] };
   reduce(o: {
     loKNm2: number; tributaryAreaM2: number; elementKind: ElementKind; floorsSupported: number;
+    slab?: SlabReductionBasis;
     passengerGarage: boolean; publicAssembly: boolean; noReduction: boolean;
     /** The occupancy the load is of, where the code reduces by use. */
     occupancyKey?: string;

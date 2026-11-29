@@ -59,7 +59,7 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
     occupancyKey: m.selectedOccupancy,
     partitionLive: m.partitionLive.on ? m.partitionLive.q : 0,
     tributaryWidth: m.tributaryWidth,
-    gravity: { mode: m.gravityMode, slab: m.gravitySlab, spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
+    gravity: { mode: m.gravityMode, slab: m.gravitySlab, ...(m.slabSpanM !== undefined ? { slabSpanM: m.slabSpanM } : {}), spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
     patterns: m.livePatterns,
     thermal: special.thermal.on ? { dtUniform: special.thermal.dt, dtGradient: special.thermal.grad } : undefined,
     soil: special.soil.on ? { gradeZ: special.soil.gradeZ, gamma: special.soil.gamma, k: special.soil.k, surcharge: special.soil.surcharge, permanent: special.soil.permanent,
@@ -133,7 +133,7 @@ export function roleSettingsOf(m: AutoLoadsMemory): Array<[RegulationRole, Recor
       occupancyKey: m.selectedOccupancy,
       dead: m.deadRows.map(deadComponent),
       tributaryWidth: m.tributaryWidth, applyLiveReduction: m.applyLiveReduction, reductionElementKind: m.reductionElementKind, floorsSupported: m.floorsSupported,
-      dialog: copy({ enabledRoles: { wind: m.enableWind, snow: m.snowCfg.enabled, seismic: m.enableSeismic }, deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
+      dialog: copy({ enabledRoles: { wind: m.enableWind, snow: m.snowCfg.enabled, seismic: m.enableSeismic }, deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, ...(m.slabSpanM !== undefined ? { slabSpanM: m.slabSpanM } : {}), gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
     }],
     ...(m.enableWind ? [['wind', {
       basicSpeed: m.windV, exposure: m.windExposure, enclosure: m.windEnclosure,

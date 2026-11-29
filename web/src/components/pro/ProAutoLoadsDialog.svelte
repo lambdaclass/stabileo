@@ -152,6 +152,7 @@
     const span = (k: 'x' | 'y') => Math.max(...ns.map((n) => n[k])) - Math.min(...ns.map((n) => n[k]));
     return { h: Math.max(...ns.map((n) => n.z ?? 0)), least: Math.min(span('x'), span('y')) || Math.max(span('x'), span('y')) };
   });
+  let slabSpan = $state<number | null>(start.slabSpanM ?? null);
   let gravitySlab = $state<'twoWay' | 'oneWay'>(start.gravitySlab);
   let gravityLoadEveryPanel = $state(start.gravityLoadEveryPanel);
   let gravitySpan = $state<'x' | 'y'>(start.gravitySpan);
@@ -408,7 +409,7 @@
   function memoryNow(): AutoLoadsMemory {
     return $state.snapshot({
       genCombos, comboSet, comboSource, bothSenses, patternsInCompanions, selectedOccupancy, tributaryWidth, applyLiveReduction,
-      reductionElementKind, floorsSupported, deadRows, partitionLive, gravityMode, gravitySlab, gravitySpan, gravityLoadEveryPanel,
+      reductionElementKind, floorsSupported, deadRows, partitionLive, gravityMode, gravitySlab, ...(slabSpan === null ? {} : { slabSpanM: slabSpan }), gravitySpan, gravityLoadEveryPanel,
       roofCfg, livePatterns, special, enableWind, windV, windExposure, windEnclosure, windAltitude, windKzt, windKztSurveyed,
       windRoofSlope, windDyn, windDirs, windCaseSet, windService, windStructure, snowCfg, enableSeismic, seismicZone, siteClass,
       destinationGroup, systemKey, periodSystem, regularity, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
@@ -472,7 +473,7 @@
     selectedOccupancy = m.selectedOccupancy; tributaryWidth = m.tributaryWidth;
     applyLiveReduction = m.applyLiveReduction; reductionElementKind = m.reductionElementKind;
     floorsSupported = m.floorsSupported;
-    deadRows = m.deadRows; partitionLive = m.partitionLive; gravityMode = m.gravityMode; gravitySlab = m.gravitySlab; gravitySpan = m.gravitySpan; gravityLoadEveryPanel = m.gravityLoadEveryPanel;
+    deadRows = m.deadRows; partitionLive = m.partitionLive; gravityMode = m.gravityMode; gravitySlab = m.gravitySlab; slabSpan = m.slabSpanM ?? null; gravitySpan = m.gravitySpan; gravityLoadEveryPanel = m.gravityLoadEveryPanel;
     roofCfg = m.roofCfg; livePatterns = m.livePatterns; special = m.special;
     enableWind = m.enableWind; windV = m.windV; windExposure = m.windExposure; windEnclosure = m.windEnclosure;
     windAltitude = m.windAltitude; windKzt = m.windKzt; windKztSurveyed = m.windKztSurveyed;
@@ -896,6 +897,11 @@
                           {/each}
                         </select>
                       </label>
+                      {#if __PUBLIC_FEATURES__.proPlatesUnified && regulationsStore.binding('loads')?.adapterId === 'asce7-22-loads' && reductionElementKind === 'other' && (gravityMode === 'width' || gravitySlab === 'oneWay')}
+                        <label class="al-field"><span class="al-label">{t('loads.asce7.ui.slabSpan')}</span>
+                          <QuantityInput bind:value={slabSpan} nullable quantity="length" testid="al-slab-span" />
+                        </label>
+                      {/if}
                       <label class="al-field"><span class="al-label">{t('autoLoad.floorsSupported')}</span>
                         <input type="number" step="1" min="1" bind:value={floorsSupported} data-testid="al-floors" />
                       </label>

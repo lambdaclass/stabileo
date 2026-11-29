@@ -35,9 +35,20 @@ function everything(): AutoLoadsMemory {
   };
 }
 
+const ctx = () => ({ roles: regulationsStore.roles, model: { nodes: new Map(), elements: new Map(), sections: new Map(), materials: new Map(), loadCases: [] } as never });
+
 beforeEach(() => { modelStore.clear(); });
 
 describe('what the generator saves', () => {
+  it('carries the authored one-way slab span through role settings, reopen and plan preparation', () => {
+    const m = { ...everything(), gravitySlab: 'oneWay' as const, slabSpanM: 4 };
+    const roles = defaultRegulations();
+    for (const [role, settings] of roleSettingsOf(m)) roles[role] = { ...roles[role], settings };
+    const reopened = autoLoadsMemory(roles, BOTH);
+    expect(reopened.slabSpanM).toBe(4);
+    expect(planInputOf(reopened, ctx()).gravity).toMatchObject({ slab: 'oneWay', slabSpanM: 4 });
+  });
+
   it('is what it opens on, every value, when wind, snow and the earthquake are bound', () => {
     const roles = defaultRegulations();
     roles.seismic = { ...bindRole('seismic', 'inpres103-2018'), state: 'applied', appliedAtRevision: 0 };
@@ -65,7 +76,6 @@ describe('what the generator saves', () => {
 });
 
 describe('the plan the settings build', () => {
-  const ctx = () => ({ roles: regulationsStore.roles, model: { nodes: new Map(), elements: new Map(), sections: new Map(), materials: new Map(), loadCases: [] } as never });
 
   it('asks for what is on and nothing that is off', () => {
     const on = planInputOf(everything(), ctx());

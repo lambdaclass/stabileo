@@ -51,6 +51,7 @@ export interface AutoLoadsMemory {
   partitionLive: PartitionLiveSetting;
   gravityMode: GravityMode;
   gravitySlab: 'twoWay' | 'oneWay';
+  slabSpanM?: number;
   gravitySpan: 'x' | 'y';
   /** Load also the panels `plan-gravity.ts` finds are no deck. */
   gravityLoadEveryPanel: boolean;
@@ -242,6 +243,7 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     }
     if (d?.gravityMode) m.gravityMode = d.gravityMode;
     if (d?.gravitySlab) m.gravitySlab = d.gravitySlab;
+    if (typeof d?.slabSpanM === 'number') m.slabSpanM = d.slabSpanM;
     if (d?.gravitySpan) m.gravitySpan = d.gravitySpan;
     if (typeof d?.gravityLoadEveryPanel === 'boolean') m.gravityLoadEveryPanel = d.gravityLoadEveryPanel;
     if (d?.roofCfg) m.roofCfg = d.roofCfg;

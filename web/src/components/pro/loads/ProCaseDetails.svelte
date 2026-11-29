@@ -83,6 +83,8 @@
   const loadsBinding = $derived(regulationsStore.binding('loads'));
   /** m² (SI), typed in the project's units; empty is no area yet. */
   let area = $state<number | null>(lc.reduction?.tributaryAreaM2 ?? null);
+  let slabKind = $state(lc.reduction?.slab?.kind ?? '');
+  let slabSpan = $state<number | null>(lc.reduction?.slab?.kind === 'oneWay' ? lc.reduction.slab.spanM ?? null : null);
   let kind = $state(lc.reduction?.elementKind ?? 'interiorBeam');
   let floors = $state(String(lc.reduction?.floorsSupported ?? 1));
   // Lo and the row's exclusions: the occupancy stated, else the project's (the generator's).
@@ -91,10 +93,13 @@
     ?? (imposedCode?.role === 'loads' ? imposedCode.defaultOccupancy : undefined) ?? 'vivienda'));
   const occupancies = $derived(occupancyTableFor(loadsBinding?.adapterId).filter(row => row.uniformKNm2 !== null));
   const reductionRefused = $derived(caseReductionRefusal(lc.type, holdsGeneratorReducedLoads(modelStore.loads, lc.id, loadsBinding?.settings as Record<string, unknown> | undefined)));
+  const slab = $derived(kind !== 'other' || loadsBinding?.adapterId !== 'asce7-22-loads' ? undefined
+    : slabKind === 'other' ? { kind: 'other' as const }
+    : slabKind === 'oneWay' ? { kind: 'oneWay' as const, spanM: slabSpan ?? undefined } : undefined);
   const reductionPreview = $derived.by(() => {
     const a = area, f = parseDecimal(floors);
     if (!imposedCode || imposedCode.role !== 'loads' || a === null || f === null) return null;
-    const r = caseReduction(imposedCode, { occupancy: imposedCode.occupancy(occupancyKey), tributaryAreaM2: a, elementKind: kind as ElementKind, floorsSupported: f });
+    const r = caseReduction(imposedCode, { slab, occupancy: imposedCode.occupancy(occupancyKey), tributaryAreaM2: a, elementKind: kind as ElementKind, floorsSupported: f });
     return r && { ...r, area: a, floors: Math.max(1, Math.round(f)) };
   });
   const KINDS = ['interiorColumn', 'exteriorColumnNoCantilever', 'edgeColumnWithCantilever', 'cornerColumnWithCantilever', 'edgeBeamNoCantilever', 'interiorBeam', 'other'];
@@ -222,6 +227,12 @@
       <select bind:value={kind} data-testid="cd-red-kind">
         {#each KINDS as k (k)}<option value={k}>{t(`autoLoad.elementKind.${k}`)}</option>{/each}
       </select>
+      {#if __PUBLIC_FEATURES__.proPlatesUnified && kind === 'other' && loadsBinding?.adapterId === 'asce7-22-loads'}
+        <select bind:value={slabKind} aria-label={t('loads.asce7.ui.slabType')} data-testid="cd-red-slab">
+          <option value="">—</option><option value="oneWay">{t('floorLoad.oneWay')}</option><option value="other">{t('loads.asce7.ui.nonOneWay')}</option>
+        </select>
+        {#if slabKind === 'oneWay'}<label>{t('loads.asce7.ui.slabSpan')} <QuantityInput bind:value={slabSpan} nullable quantity="length" testid="cd-red-span" /></label>{/if}
+      {/if}
       <label>A<sub>T</sub> <QuantityInput bind:value={area} nullable quantity="planArea" cls="cd-num" testid="cd-red-area" /></label>
       <label>{t('autoLoad.floorsSupported')} <input type="text" class="cd-num" bind:value={floors} data-testid="cd-red-floors" /></label>
     </div>
@@ -232,7 +243,7 @@
       <p class="cd-hint" data-testid="cd-red-preview">{tp('caseDetails.reductionRatio', { r: reductionPreview.ratio.toFixed(3) })} {tp('caseDetails.reductionLo', { lo: reductionPreview.lo })} {te(reductionPreview.reason)}</p>
     {/if}
     <div class="cd-row">
-      <button class="pk-btn" disabled={!reductionPreview || reductionRefused !== null} onclick={() => reductionPreview && update({ reduction: { ratio: reductionPreview.ratio, tributaryAreaM2: reductionPreview.area, elementKind: kind, floorsSupported: reductionPreview.floors, occupancyKey, occupancyReviewed: true } })} data-testid="cd-red-apply">{t('caseDetails.reductionApply')}</button>
+      <button class="pk-btn" disabled={!reductionPreview || reductionRefused !== null} onclick={() => reductionPreview && update({ reduction: { ...(slab ? { slab } : {}), ratio: reductionPreview.ratio, tributaryAreaM2: reductionPreview.area, elementKind: kind, floorsSupported: reductionPreview.floors, occupancyKey, occupancyReviewed: true } })} data-testid="cd-red-apply">{t('caseDetails.reductionApply')}</button>
       {#if lc.reduction}<button class="pk-btn" onclick={() => update({ reduction: undefined })} data-testid="cd-red-clear">{t('caseDetails.reductionClear')}</button>
         <span class="cd-hint">{tp('caseDetails.reductionOn', { r: lc.reduction.ratio.toFixed(3) })}</span>{/if}
     </div>
