@@ -374,7 +374,7 @@ it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500
   }
 });
 
-it.skip.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 withholds an ambiguous roof load sum for a beam and slab', rules => {
+it.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 withholds an ambiguous roof load sum for a beam and slab', rules => {
   for (const member of ['beam', 'slab'] as const) {
     const base = beamInput({ member, settings: { always: true } });
     const service = svc({ k: 10, m: 2 }, zero, { k: 5, m: 1 });

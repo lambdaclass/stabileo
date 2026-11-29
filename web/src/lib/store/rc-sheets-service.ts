@@ -12,7 +12,7 @@ import { combineResults3D } from '../engine/wasm-solver';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
-import { cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
+import { DEFAULT_SUSTAINED, cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
 import type { BeamDemand } from '../rc-sheets/beam-row';
 import type { SlabDemand, SlabFace } from '../rc-sheets/slab-row';
 import type { LevelGeometry } from '../rc-sheets/slab-plan';
@@ -23,6 +23,7 @@ const GROUPS: readonly Group[] = ['dead', 'live', 'roof'];
 const TYPES: Record<Group, readonly string[]> = { dead: ['D'], live: ['L'], roof: ['LR', 'S', 'R'] };
 
 export interface ServiceGroups {
+  combined?: true;
   results: Partial<Record<Group, AnalysisResults3D>>;
   names: Record<Group, string>;
   psiCombo?: number;
@@ -53,6 +54,7 @@ export function sustainedShare(): number | undefined {
 /** Each load group summed at 1.0 from the cases solved apart; null without them or without a dead case. */
 export function serviceGroups(): ServiceGroups | null {
   const perCase = resultsStore.perCase3D;
+  if (modelStore.loadCases.some(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c))) return null;
   if (!perCase.size) return null;
   const results: ServiceGroups['results'] = {};
   const names = { dead: '', live: '', roof: '' };
@@ -67,6 +69,53 @@ export function serviceGroups(): ServiceGroups | null {
   if (!results.dead) return null;
   const psi = sustainedShare();
   return { results, names, ...(psi !== undefined ? { psiCombo: psi } : {}) };
+}
+
+function roofServiceGroups(european: boolean, liveShare?: number): ServiceGroups[] {
+  const cases = modelStore.loadCases.filter(c => !isCompositeCase(c));
+  const roof = cases.filter(c => TYPES.roof.includes(c.type.toUpperCase()));
+  if (!roof.length) return [];
+  const perCase = resultsStore.perCase3D;
+  const gravity = cases.filter(c => GROUPS.some(g => TYPES[g].includes(c.type.toUpperCase())));
+  const ids = new Set(gravity.map(c => c.id));
+  if (gravity.some(c => !perCase.has(c.id))) return [];
+  const dead = gravity.filter(c => c.type === 'D'), live = gravity.filter(c => c.type === 'L');
+  const serviceIds = new Set((modelStore.resultScopes?.envelopes ?? []).filter(e => e.purpose === 'service').flatMap(e => e.comboIds));
+  const service = modelStore.combinations.filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
+  const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
+  if (!dead.length || !roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.id && f.factor !== 0)))) return [];
+  const sustained = service.filter(c => c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.16b'));
+  const permanent = dead.map(c => ({caseId: c.id, factor: 1}));
+  const psi = liveShare ?? sustainedShare() ?? DEFAULT_SUSTAINED;
+  const quasi = sustained.map(c => ({ name: c.name, factors: c.factors.map(f => liveShare !== undefined && live.some(l => l.id === f.caseId) ? { ...f, factor: liveShare } : f) }));
+  if (!quasi.length && !european) quasi.push({ name: `D + ${psi} L`, factors: [...permanent, ...live.map(c => ({caseId: c.id, factor: psi}))] });
+  const solve = (factors: Array<{caseId: number; factor: number}>) => combineResults3D(factors.filter(f => f.factor !== 0), perCase, modelStore.plates) as AnalysisResults3D | null;
+  const D = solve(permanent);
+  if (!D) return [];
+  const out: ServiceGroups[] = [];
+  for (const t of total) {
+    const T = resultsStore.perCombo3D.get(t.id) ?? solve(t.factors);
+    if (!T) return [];
+    for (const q of quasi) {
+      const S = solve(q.factors);
+      if (!S) return [];
+      out.push({ combined: true, results: { dead: D, live: S, roof: T }, names: {dead: dead.map(c => c.name).join(' + '), live: q.name, roof: t.name} });
+    }
+  }
+  return out;
+}
+
+function commonShape(values: number[][]) {
+  const magnitude = (v: number[]) => v.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  const reference = values.reduce((best, v) => magnitude(v) > magnitude(best) ? v : best, [] as number[]);
+  const peak = magnitude(reference);
+  if (!peak) return true;
+  const index = reference.findIndex(x => Math.abs(x) === peak);
+  return values.every(v => {
+    const factor = v[index]! / reference[index]!;
+    const scale = Math.max(1, magnitude(v));
+    return v.every((value, i) => Math.abs(value - factor * reference[i]!) <= 1e-10 * scale);
+  });
 }
 
 const ZERO: LoadState = { k: 0, m: 0 };
@@ -89,7 +138,7 @@ const onSprings = (n: number) => [...modelStore.supports.values()].some((s) => s
  * A span's load groups where the total sags most: each group's chord deflection times EI there,
  * and its moment where the total sagging moment peaks (at the root of a cantilever, as hogging).
  */
-function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, names: ServiceGroups['names'], psiCombo: number | undefined): ServiceSpan | null {
+function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, sets: ServiceGroups): ServiceSpan | null {
   const root = d.ends?.start.kind === 'free' ? 'end' : d.ends?.end.kind === 'free' ? 'start' : undefined;
   const curve = (g: Group) => {
     const env = own[g]?.env;
@@ -99,7 +148,15 @@ function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, nam
   };
   const curves = GROUPS.map(curve);
   if (!curves[0]) return null;
-  const peaks = governingChordStations(curves.filter(c => c !== null));
+  const {names, psiCombo} = sets;
+  const active = curves.filter(c => c !== null);
+  if (sets.combined) {
+    const xs = [...new Set(active.flatMap(c => c.xs))];
+    if (active.length !== GROUPS.length || !commonShape(active.map(c => xs.map(x => c.at(x).moment)))) return null;
+  }
+  const peakCurve = sets.combined ? active.reduce((best, c) => Math.abs(c.at(governingChordStations([c]).moment).moment) >
+    Math.abs(best.at(governingChordStations([best]).moment).moment) ? c : best) : active[0]!;
+  const peaks = governingChordStations(sets.combined ? [peakCurve] : active);
   const xm = root === 'start' ? 0 : root === 'end' ? d.length : peaks.moment;
   const state = (i: number): LoadState => {
     const c = curves[i];
@@ -107,7 +164,7 @@ function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, nam
     const m = c.at(xm).moment;
     return { k: c.at(peaks.displacement).k, m: root ? -m : m };
   };
-  return { dead: state(0), live: state(1), roof: state(2), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
+  return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
 }
 
 /** A panel's sag at each of its nodes, m, positive down, from the reference its edges call for. */
@@ -175,9 +232,10 @@ function slabService(
     return [k, panelSag({ nodes: xy, shells, uz }, nodes, d.bounds!, reference, root)];
   })) as Record<Group, Map<number, number> | null>;
   if (!sags.dead) return null;
+  if (sets.combined && (!GROUPS.every(k => sags[k] && own[k]) || !commonShape(GROUPS.map(k => nodes.map(id => sags[k]!.get(id) ?? 0))))) return null;
   let at = nodes[0]!, best = -Infinity;
   for (const id of nodes) {
-    const tot = GROUPS.reduce((s, k) => s + (sags[k]?.get(id) ?? 0), 0);
+    const tot = sets.combined ? Math.max(...GROUPS.map(k => Math.abs(sags[k]?.get(id) ?? 0))) : GROUPS.reduce((s, k) => s + (sags[k]?.get(id) ?? 0), 0);
     if (Math.abs(tot) > best) { best = Math.abs(tot); at = id; }
   }
   const dir = root ? (root.startsWith('x') ? 'X' : 'Y') : null;
@@ -186,7 +244,7 @@ function slabService(
   const eiPerM = mat.e * 1000 * (d.h ** 3) / 12;
   const momentOf = (k: Group) => (root && own[k] ? rootMoment(own[k]!, root) : null) ?? own[k]?.m[face].value ?? 0;
   const state = (k: Group): LoadState => (sags[k] ? { k: (sags[k]!.get(at) ?? 0) * eiPerM, m: momentOf(k) } : ZERO);
-  return { dead: state('dead'), live: state('live'), roof: state('roof'), names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
+  return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), strip: { face, reference } };
 }
 
 /**
@@ -194,32 +252,48 @@ function slabService(
  * slab, its edges; or marked as on the ground. Without the cases solved apart a demand gets edges
  * only, and its check reads the depth tables alone.
  */
-export function attachService(input: DemandInput, beams: readonly BeamDemand[], slabs: readonly SlabDemand[], levels: readonly LevelGeometry[], thickness: (g: DemandGroup) => number | null): void {
-  const sets = serviceGroups();
-  const ground = groundSlabs(input.groups.filter((g) => g.kind !== 'wall'), input);
-  const one = (g: Group): DemandSet[] => (sets?.results[g] ? [{ name: g, result: sets.results[g]! }] : []);
-  const byKey = <T extends { key: string }>(list: readonly T[]) => new Map(list.map((x) => [x.key, x]));
-  const beamBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(beamDemands({ ...input, sets: one(g), faces: false })) : new Map()])) as Record<Group, Map<string, BeamDemand>>;
-  for (const d of beams) {
-    const s = d as BeamDemand & Serviceable;
-    const ends = [d.line?.startNode, d.line?.endNode].filter((n): n is number => n !== undefined);
-    if (ends.length === 2 && ends.every((n) => ground.nodes.has(n) || onSprings(n))) { s.serviceOff = true; continue; }
-    const sv = sets ? beamService(d, Object.fromEntries(GROUPS.map((g) => [g, beamBy[g].get(d.key)])) as Partial<Record<Group, BeamDemand>>, sets.names, sets.psiCombo) : null;
-    if (sv) s.service = sv;
+export function attachService(input: DemandInput, beams: readonly BeamDemand[], slabs: readonly SlabDemand[], levels: readonly LevelGeometry[], thickness: (g: DemandGroup) => number | null, european = false, liveShare?: number): void {
+  const normal = serviceGroups(), plans = normal ? [normal] : roofServiceGroups(european, liveShare);
+  const roofNames = modelStore.loadCases.filter(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c)).map(c => c.name).join(', ');
+  for (const member of [...beams, ...slabs] as Serviceable[]) {
+    delete member.serviceOff;
+    if (roofNames) member.service = { dead: ZERO, live: ZERO, roof: ZERO, names: { dead: '', live: '', roof: roofNames } };
+    else delete member.service;
   }
-  const slabBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(slabDemands({ ...input, sets: one(g) }, thickness)) : new Map()])) as Record<Group, Map<string, SlabDemand>>;
-  const groupOf = new Map(input.groups.map((g) => [`slab:${g.id}`, g]));
-  for (const d of slabs) {
-    const s = d as SlabDemand & Serviceable;
-    if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
-    const geom = levels.find((l) => l.level === (d.level ?? ''));
-    const b = d.bounds;
-    if (b && geom) {
-      const others = slabs.filter((o) => o !== d && (o.level ?? '') === (d.level ?? '') && o.bounds && Math.abs(o.bounds.z - b.z) < 0.05).map((o) => o.bounds!);
-      s.edges = slabEdges(b, d.h, others, geom);
+  const variants = new Map<Serviceable, ServiceSpan[]>();
+  const record = (s: Serviceable, sv: ServiceSpan | null) => {
+    if (sv) variants.set(s, [...(variants.get(s) ?? []), sv]);
+  };
+  const ground = groundSlabs(input.groups.filter((g) => g.kind !== 'wall'), input);
+  for (const sets of plans.length ? plans : [null]) {
+    const one = (g: Group): DemandSet[] => (sets?.results[g] ? [{ name: g, result: sets.results[g]! }] : []);
+    const byKey = <T extends { key: string }>(list: readonly T[]) => new Map(list.map((x) => [x.key, x]));
+    const beamBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(beamDemands({ ...input, sets: one(g), faces: false })) : new Map()])) as Record<Group, Map<string, BeamDemand>>;
+    for (const d of beams) {
+      const s = d as BeamDemand & Serviceable;
+      const ends = [d.line?.startNode, d.line?.endNode].filter((n): n is number => n !== undefined);
+      if (ends.length === 2 && ends.every((n) => ground.nodes.has(n) || onSprings(n))) { s.serviceOff = true; continue; }
+      const sv = sets ? beamService(d, Object.fromEntries(GROUPS.map((g) => [g, beamBy[g].get(d.key)])) as Partial<Record<Group, BeamDemand>>, sets) : null;
+      record(s, sv);
     }
-    const g = groupOf.get(d.key);
-    const sv = sets && g ? slabService(d, g, input, s.edges, sets, Object.fromEntries(GROUPS.map((k) => [k, slabBy[k].get(d.key)])) as Partial<Record<Group, SlabDemand>>) : null;
-    if (sv) s.service = sv;
+    const slabBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(slabDemands({ ...input, sets: one(g) }, thickness)) : new Map()])) as Record<Group, Map<string, SlabDemand>>;
+    const groupOf = new Map(input.groups.map((g) => [`slab:${g.id}`, g]));
+    for (const d of slabs) {
+      const s = d as SlabDemand & Serviceable;
+      if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
+      const geom = levels.find((l) => l.level === (d.level ?? ''));
+      const b = d.bounds;
+      if (b && geom) {
+        const others = slabs.filter((o) => o !== d && (o.level ?? '') === (d.level ?? '') && o.bounds && Math.abs(o.bounds.z - b.z) < 0.05).map((o) => o.bounds!);
+        s.edges = slabEdges(b, d.h, others, geom);
+      }
+      const g = groupOf.get(d.key);
+      const sv = sets && g ? slabService(d, g, input, s.edges, sets, Object.fromEntries(GROUPS.map((k) => [k, slabBy[k].get(d.key)])) as Partial<Record<Group, SlabDemand>>) : null;
+      record(s, sv);
+    }
+  }
+  for (const [member, alternatives] of variants) {
+    if (alternatives.length !== plans.length || alternatives.some(s => s.strip?.face !== alternatives[0]?.strip?.face)) continue;
+    member.service = normal ? alternatives[0] : { ...alternatives[0]!, alternatives };
   }
 }

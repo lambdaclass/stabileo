@@ -542,7 +542,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const groupsRev = modelStore.model.groups;
   const crit = criteriaOf(dd.designOptions?.criteria);
   const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
-  const optsKey = JSON.stringify({ ...opts, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
+  const european = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const liveShare = dd.designOptions?.deflection?.sustained;
+  const optsKey = JSON.stringify({ ...opts, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
     const input = demandInput(sets, dead, opts);
@@ -561,7 +563,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       const zs = slabs.filter((d) => (d.level ?? '') === name && d.bounds).map((d) => d.bounds!.z);
       return levelGeometry(input, name, zs.length ? zs.reduce((a, z) => a + z, 0) / zs.length : 0);
     });
-    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) : null; });
+    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) : null; }, european, liveShare);
     dem = { beams, columns, slabs, levels, walls, punching, groupsRev, opts: optsKey };
     demandCache.set(key, dem);
   }

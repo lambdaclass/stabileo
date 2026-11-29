@@ -71,7 +71,7 @@ describe('deflections in the sheets', () => {
   }, 300000);
 });
 
-it.skip('known wrong result: #2670 retains alternative roof actions and the sustained snow factor from solved service combinations', async () => {
+it('known wrong result: #2670 retains alternative roof actions and the sustained snow factor from solved service combinations', async () => {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await modelStore.loadExample('rc-beam-flexure');
   ensurePhysicalModel(); syncDefinedLoadsForAnalysis(); recognizePhysicalElements();

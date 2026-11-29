@@ -31,6 +31,8 @@ export interface LoadState { k: number; m: number }
 
 /** The unfactored response of a span by load group: dead, live, and roof live, snow and rain. */
 export interface ServiceSpan {
+  states?: { sustained: LoadState; total: LoadState };
+  alternatives?: ServiceSpan[];
   dead: LoadState; live: LoadState; roof: LoadState;
   /** The load cases of each group, as the steps name them. */
   names: { dead: string; live: string; roof: string };
@@ -131,6 +133,22 @@ export interface DeflectionCode {
   check(x: DeflectionInput, fmt: Fmt): DeflectionOutcome;
 }
 
+function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
+  return { check(input, fmt) {
+    const s = input.service;
+    if (s?.alternatives?.length) {
+      return s.alternatives.map(service => checkOne({ ...input, service }, fmt)).reduce((worst, next) =>
+        (!next.ok && worst.ok) || (next.ok === worst.ok && (next.line.ratio ?? 0) > (worst.line.ratio ?? 0)) ? next : worst);
+    }
+    if (s && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || s.names.roof)) {
+      const result = checkOne({ ...input, service: undefined }, fmt);
+      if (!result.ok) result.group.steps.push({ label: 'rcSheets.s.defl.roofCases', value: s.names.roof, ok: false });
+      return result;
+    }
+    return checkOne(input, fmt);
+  } };
+}
+
 const ES = 200000;
 const XI: Record<LoadMonths, number> = { 3: 1.0, 6: 1.2, 12: 1.4, 60: 2.0 };
 
@@ -146,6 +164,7 @@ export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpa
 
 /** The sustained and total states: D + ψ·L, and D + L + (Lr, S, R) at 1.0. */
 export function combinedStates(sv: ServiceSpan, psi: number): { dead: LoadState; sustained: LoadState; total: LoadState } {
+  if (sv.states) return { dead: sv.dead, ...sv.states };
   const add = (...xs: Array<[LoadState, number]>): LoadState => ({ k: xs.reduce((s, [x, f]) => s + f * x.k, 0), m: xs.reduce((s, [x, f]) => s + f * x.m, 0) });
   return { dead: sv.dead, sustained: add([sv.dead, 1], [sv.live, psi]), total: add([sv.dead, 1], [sv.live, 1], [sv.roof, 1]) };
 }
@@ -234,6 +253,7 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
 
 function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
+  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${n.dead}; S = ${n.live}; T = ${n.roof}`, value: '' };
   return {
     label: `rcSheets.s.defl.loads.${s.sustainedFrom}`,
     formula: `D = ${n.dead || '—'}; L = ${n.live || '—'}${n.roof ? `; Lr/S/R = ${n.roof}` : ''}`,
@@ -290,8 +310,7 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc'): DeflectionCode {
   const cirsoc = edition === 'cirsoc';
   const T = (en: string, es: string) => (cirsoc ? es : en);
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f);
       const sec = x.section;
@@ -342,14 +361,12 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         line: check('rcSheets.v.deflection', ok, { clause, demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 /** EN 1992-1-1 §7.4: the span-to-depth ratio of §7.4.2 (Table 7.4N), else the interpolation of §7.4.3 (7.18) with the effective modulus for creep, against span/250 (§7.4.1(4)) and, under brittle partitions, span/500 after construction (§7.4.1(5)). */
 export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
       const fck = x.fc, fyk = x.fy;
@@ -413,8 +430,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
         line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : total)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 /**
@@ -424,8 +440,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
  * deflection is always calculated. Each line says it is to be confirmed with the text.
  */
 export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
       let min: { h: number; formula: string } | null = null;
@@ -478,8 +493,7 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         line: check('rcSheets.ts500.u.deflection', ok, { clause: '13.2', demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 type Ctx = { deflection?: DeflectionSettings; mat: { fc: number; fy: number }; cover: number; diameters: readonly number[] };
