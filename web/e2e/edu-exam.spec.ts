@@ -321,6 +321,51 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await context.close();
   });
 
+  test.skip('@smoke known wrong result: #1927 a navigation during the detailing read retries the saved workspace', async ({ browser }) => {
+    const { code, backend } = sketchAssignment();
+    backend.assignments.get('asg')!.reveal = 'after_close';
+    const context = await browser.newContext();
+    const student = await person(context, backend, STUDENT, []);
+    await student.clock.install();
+    await student.goto('/app/basic?e2e=1');
+    await student.waitForFunction(() => !!window.__stabileoActions);
+    await student.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+    const saved = await student.locator('.tab.active .tab-name').inputValue();
+    expect(saved).toBeTruthy();
+    await student.clock.fastForward(31_000);
+    await student.waitForFunction(name => localStorage.getItem('stabileo-workspace')?.includes(name), saved);
+    await student.evaluate(() => {
+      const workspace = JSON.parse(localStorage.getItem('stabileo-workspace')!);
+      workspace.tabs[0].detailingRef = 'pending-detailing';
+      localStorage.setItem('stabileo-workspace', JSON.stringify(workspace));
+    });
+    await student.goto('/app/exam/' + code + '?e2e=1');
+    await expect(student.getByTestId('exam-start')).toBeVisible();
+    await expect.soft(student.getByTestId('exam-panel')).toContainText('Your results are not available yet.');
+    await student.evaluate(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function(key) {
+        const req = get.call(this, key);
+        if (this.name === 'detailing') {
+          IDBObjectStore.prototype.get = get;
+          document.body.dataset.interruptedRestore = 'true';
+          history.pushState(null, '', '/app/basic?e2e=1&retry=1');
+          dispatchEvent(new PopStateEvent('popstate'));
+        }
+        return req;
+      };
+      sessionStorage.setItem('stabileo.exam.steps.v2', JSON.stringify({ title: 'Handoff beam', solverType: 'linear',
+        model: { nodes: [[0, 0], [3, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }] } }));
+      history.pushState(null, '', '/app/basic?e2e=1');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(student.locator('body')).toHaveAttribute('data-interrupted-restore', 'true');
+    await expect(student.locator('.tab.active .tab-name')).toHaveValue('Handoff beam');
+    await expect(student.locator('.tab:not(.active) .tab-name')).toHaveValue(saved);
+    expect(await student.evaluate(() => sessionStorage.getItem('stabileo.exam.steps.v2'))).toBeNull();
+    await context.close();
+  });
+
   test('known wrong result: #1927 — preview preserves the teacher canvas and saves automatic variant shapes', async ({ browser }) => {
     const context = await browser.newContext();
     const teacher = await person(context, new Backend(), TEACHER, [{ ...SPEC, diagramShapeQuestions: [{ diagram: 'M', correct: 'constant' }] }]);

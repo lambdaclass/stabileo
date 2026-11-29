@@ -334,3 +334,38 @@ test.describe('@smoke Basic on a phone: create and edit in the sheet', () => {
     await expect(row.getByTestId('tool-mode-edit')).toHaveCount(0);
   });
 });
+
+test.skip('@smoke known wrong result: #1927 a visible member retains its diagram after hiding one endpoint', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBe(1);
+  await page.evaluate(() => window.__stabileoActions.selectNodes([1]));
+  const box = (await page.locator('.viewport2d-wrapper > canvas').boundingBox())!;
+  await page.mouse.click(box.x + 20, box.y + 20, { button: 'right' });
+  await page.getByTestId('ctx-view-hide').click();
+  await expect(page.getByTestId('hidden-items-chip')).toBeVisible();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => window.__stabileo.diagramMembers())).toBe(1);
+});
+
+test.skip('@smoke known wrong result: #1927 clicking a held node selects the displayed ID', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBe(1);
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+  const before = await page.evaluate(() => window.__stabileo.nodeScreenPos(2)!);
+  await page.evaluate(() => {
+    const { x, y, z } = window.__stabileo.nodePos(2)!;
+    window.__stabileoActions.moveNode(2, x - 2, y, z);
+  });
+  await page.clock.runFor(16);
+  expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
+  await page.mouse.click(before.x, before.y);
+  expect(await page.evaluate(() => window.__stabileo.selectedNodeIds())).toEqual([2]);
+});
