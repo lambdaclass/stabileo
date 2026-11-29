@@ -170,6 +170,15 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
   }
 }
 
+async function publishCasesOnly3D(leftHand: boolean, isPro: boolean, isStale: () => boolean): Promise<string | null> {
+  const cases = await modelStore.solveCasesOnly3D(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
+  if (isStale()) return t('results.editedDuringSolve');
+  if (typeof cases === 'string') return cases;
+  if ([...cases.values()].some(r => hasInvalid3DDisplacements(r.displacements))) return t('results.numericError3d');
+  resultsStore.setCombinationResults3D(cases, new Map(), null);
+  return null;
+}
+
 async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promise<void> {
   if (!isWasmReady()) {
     initSolver().catch((err) => {
@@ -208,8 +217,15 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
    * large, but re-solving a combination's view to the unit-factor loads would
    * show a different state under the same controls.
    */
+  if (!modelStore.model.combinations.length) {
+    if (uiStore.showLoadCasePicker && modelStore.loadCases.length) {
+      const error = await publishCasesOnly3D(axisConvention === 'leftHand', isPro, isStale);
+      if (!isStale() && error) uiStore.liveCalcError = error;
+    }
+    return;
+  }
   const v = resultsStore.pendingView;
-  if (v && modelStore.model.combinations.length > 0 && (v.view !== 'single' || v.caseId !== null)) {
+  if (v && (v.view !== 'single' || v.caseId !== null)) {
     const combo = hasNonlinearBehaviour(modelStore.model)
       ? await modelStore.solveCombinations3DParallel(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, undefined, { isCancelled: isStale })
       : modelStore.solveCombinations3D(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro);
@@ -246,8 +262,8 @@ async function liveCalc2D(isStale: () => boolean): Promise<void> {
 
   // Auto-solve combinations if defined (sync single WASM call — the model
   // cannot drift while it runs, so no extra stale check is needed here)
-  if (modelStore.model.combinations.length > 0) {
-    const combo = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+  if (modelStore.model.combinations.length || (uiStore.showLoadCasePicker && modelStore.loadCases.length)) {
+    const combo = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
     if (typeof combo === 'string' || !combo) {
       uiStore.liveCalcError = errorText(combo, t('results.emptyModelError'));
       return;
@@ -534,7 +550,13 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     return { ok: false, error };
   }
 
-  return runSingleSolve();
+  const single = await runSingleSolve();
+  if (isStale()) return stale;
+  if (!single.ok || !uiStore.showLoadCasePicker || !modelStore.loadCases.length) return single;
+  const error = await publishCasesOnly3D(leftHand, isPro, isStale);
+  if (!error) return single;
+  if (!isStale()) uiStore.toast(error, 'error');
+  return failed(error);
 }
 
 async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome> {
@@ -566,8 +588,8 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
   // Auto-solve combinations if defined
   let comboText = '';
   let combinationsLeftOut: string | null = null;
-  if (modelStore.model.combinations.length > 0) {
-    const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+  if (modelStore.model.combinations.length || (uiStore.showLoadCasePicker && modelStore.loadCases.length)) {
+    const comboResult = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
     if (typeof comboResult === 'string') combinationsLeftOut = knownIssueRefusal(comboResult) ?? localizeEngineText(comboResult);
     else if (!comboResult) combinationsLeftOut = t('results.emptyModelError');
     else {

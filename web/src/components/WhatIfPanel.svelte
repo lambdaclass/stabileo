@@ -49,7 +49,7 @@
     { key: 'moment', label: `|${is3D ? 'My' : F2D.moment}|`, title: t('whatif.paint.moment'), diagram: 'colorMap', kind: is3D ? 'momentY' : 'moment' },
     { key: 'ratio', label: 'σ/fy', title: t('whatif.paint.ratio'), diagram: 'colorMap', kind: 'stressRatio' },
   ]);
-  const painting = (p: Paint) => resultsStore.diagramType === p.diagram && (!p.kind || resultsStore.colorMapKind === p.kind);
+  const painting = (p: Paint) => resultsStore.screen.diagram === p.diagram && (!p.kind || resultsStore.colorMapKind === p.kind);
   function paint(p: Paint) {
     if (p.kind) resultsStore.colorMapKind = p.kind;
     showDiagram(p.diagram);
@@ -85,11 +85,11 @@
   /* Results off leaves the structure and its loads alone; on again brings back the last diagram. */
   let lastDiagram: DiagramType | null = null;
   let lastReactions = false;
-  const resultsOn = $derived(resultsStore.diagramType !== 'none' || resultsStore.showReactions);
+  const resultsOn = $derived(resultsStore.screen.diagram !== 'none' || resultsStore.screen.showReactions);
   function toggleResults() {
     if (resultsOn) {
-      lastDiagram = resultsStore.diagramType;
-      lastReactions = resultsStore.showReactions;
+      lastDiagram = resultsStore.screen.diagram;
+      lastReactions = resultsStore.screen.showReactions;
       showDiagram('none');
       resultsStore.showReactions = false;
     } else {

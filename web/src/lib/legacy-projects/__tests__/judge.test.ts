@@ -601,11 +601,30 @@ it('known wrong result: #2491 preserves the explicit strength and unit weight of
   }
 });
 
-it.skip.each(['custom-thermal-family', 'signed-thermal-expansion', 'invalid-thermal-coefficient'])('known wrong result: #2491 %s cannot explain a dead-load reaction in a thermally loaded project', id => {
+it.each(['custom-thermal-family', 'signed-thermal-expansion', 'invalid-thermal-coefficient'])('known wrong result: #2491 %s cannot explain a dead-load reaction in a thermally loaded project', id => {
   const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id] };
   const before = { 'solve.ok': true, 'case[1].reactions[n1].rz': 10, 'case[2].reactions[n1].rz': 5 };
   const after = { ...before, 'case[1].reactions[n1].rz': 3 };
   expect(judge('Dead and temperature', before, after, [entry]).kind).toBe('unexplained');
   expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') },
     'case[1].reactions[n1].rz', ['analysis:linear', ...entry.when!.any!])).toBe(false);
+});
+
+it('limits a signed coefficient change to the heated physical case and its nonzero combination', () => {
+  const id = 'signed-thermal-expansion';
+  const resultScopes = new Set<string>();
+  const snapshot = {
+    materials: [[1, { id: 1, e: 200000, alpha: -5e-6 }]],
+    elements: [[1, { id: 1, materialId: 1, nodeI: 1, nodeJ: 2 }]],
+    loadCases: [{ id: 1, name: 'Dead' }, { id: 2, name: 'Temperature' }],
+    loads: [{ type: 'thermal', data: { elementId: 1, caseId: 2, dtUniform: 20 } }],
+    combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }] }, { id: 4, factors: [{ caseId: 2, factor: 0 }] }],
+  } as FeatureSnapshot;
+  const features = [...modelFeatures(snapshot, { resultScopes }), ...resultScopes];
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id], resultScopes: [...resultScopes] };
+  for (const [scope, covered] of [['case[1]', false], ['case[2]', true], ['combo[3]', true], ['combo[4]', false], ['base', true]] as const) {
+    const path = scope + '.reactions[n1].rz';
+    expect(judge(scope, { [path]: 4 }, { [path]: 9 }, [entry]).kind).toBe(covered ? 'explained' : 'unexplained');
+    expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') }, path, features)).toBe(covered);
+  }
 });

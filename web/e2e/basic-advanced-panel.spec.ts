@@ -110,7 +110,10 @@ for (const solved of ['2d', '3d'] as const) {
     await page.evaluate(mode => window.__stabileoActions.showWorkspace(mode), solved);
     await page.evaluate(() => window.__stabileoActions.solve());
     await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
-    await openAdvancedFunction(page, 'stress');
+    await openAdvancedList(page);
+    const group = page.getByTestId('adv-group-toggle-sections');
+    if (await group.getAttribute('aria-expanded') === 'false') await group.click();
+    await page.getByTestId('adv-launcher').locator('.ac-title').filter({ hasText: /^section analysis$/i }).click();
     await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'stress');
     expect(await page.evaluate(() => window.__stabileo.viewportPick().selectMode)).toBe('stress');
   });

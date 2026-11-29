@@ -828,14 +828,14 @@
       : loadsDrawn2D(uiStore.showLoads, uiStore.hideLoadsWithDiagram, diagramActive);
 
     // Draw all loads (nodal, distributed, point, thermal) if visible
-    if (loadsVisible) {
     // A load is hidden with the node or member it stands on.
     // A reaction figure must carry the same applied loads as its selected result.
     const figureLoads = (reactionsNow() || (!exportFrame && diagramActive && resultsStore.screen.scopedPlaneDiagram)) && resNow()
       ? (exportFrame ? displayedLoads2D() : resultsStore.screen.reactionLoads2D)
       : paintedModel.loads;
-    const shownLoads = viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;
+    const shownLoads = !loadsVisible ? [] : viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;
 
+    if (loadsVisible) {
     // Draw nodal loads (grouped by node for stacked labels)
     {
       const nodalByNode = new Map<number, Array<{ type: string; data: any }>>();
@@ -948,7 +948,7 @@
     // Draw selected load highlights
     if (!exportFrame && uiStore.selectedLoads.size > 0) {
       for (const loadId of uiStore.selectedLoads) {
-        const load = paintedModel.loads.find(l => l.data.id === loadId);
+        const load = shownLoads.find(l => l.data.id === loadId);
         if (!load) continue;
         let hx = 0, hy = 0;
         if (load.type === 'nodal') {

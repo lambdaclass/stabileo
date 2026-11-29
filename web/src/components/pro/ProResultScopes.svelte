@@ -126,8 +126,11 @@
     <h4 class="pk-heading rs-sub">{t('scopes.envelopes')}</h4>
     {#if resultsStore.viewedEnvelopeName}
       <p class="rs-onscreen" data-testid="rs-onscreen">
-        {tp('scopes.onScreen', { name: resultsStore.viewedEnvelopeName })}
-        {#if !resultsStore.fullEnvelope3D} · {t('pro.noResults')}{/if}
+        {#if resultsStore.activeView === 'envelope' && resultsStore.screen.envelopeActive && resultsStore.results3D}
+          {tp('scopes.onScreen', { name: resultsStore.viewedEnvelopeName })}
+        {:else}
+          {resultsStore.viewedEnvelopeName}{#if !resultsStore.fullEnvelope3D} · {t('pro.noResults')}{/if}
+        {/if}
         <button class="pk-btn" onclick={backToActive}>{t('scopes.backToActive')}</button>
       </p>
     {/if}
@@ -143,7 +146,7 @@
         <button class="pk-btn" class:on={editing === env.id} onclick={() => (editing = editing === env.id ? null : env.id)}>
           {tp('scopes.nCombos', { n: env.comboIds.length })}{#if env.caseIds?.length} · {tp('scopes.nCases', { n: env.caseIds.length })}{/if}
         </button>
-        <button class="pk-btn" disabled={!canShow(env)} onclick={() => show(env)} title={canShow(env) ? '' : t('scopes.solveFirst')} data-testid="rs-show">{t('scopes.show')}</button>
+        <button class="pk-btn" disabled={!canShow(env)} onclick={() => show(env)} title={canShow(env) ? '' : t(env.comboIds.length || env.caseIds?.length ? 'scopes.solveFirst' : 'scopes.chooseSources')} data-testid="rs-show">{t('scopes.show')}</button>
         <button class="pk-btn pk-btn-icon" onclick={() => removeEnvelope(env.id)} aria-label={t('scopes.remove')}>×</button>
       </div>
       {#if editing === env.id}

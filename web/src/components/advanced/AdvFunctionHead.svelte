@@ -29,6 +29,9 @@
       {#each steps as m (m)}
         <button class="afh-step" disabled={!!stepBlockedReason(m)} title={stepBlockedReason(m) ? t(stepBlockedReason(m)!) : undefined} onclick={() => openStepMethod(m)} data-testid="adv-related-{m}"><Prose text={t(`steps.m.${m}.title`)} /> <span aria-hidden="true">›</span></button>
       {/each}
+      {#if fn.id === 'plastic'}
+        <a href="/blog/safety-advisories">{t('landing.verifAdvisories')} · SA-2026-044</a>
+      {/if}
     </div>
   </details>
 {/if}

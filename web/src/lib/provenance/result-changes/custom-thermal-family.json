@@ -10,8 +10,12 @@
       "assumedThermalFamily"
     ]
   },
+  "quantityScope": "thermalLoads",
   "quantities": [
-    "*"
+    "reactions",
+    "displacements",
+    "elementForces",
+    "resultSummary"
   ],
   "title": {
     "en": "Recheck the thermal coefficient of ungraded materials",

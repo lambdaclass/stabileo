@@ -108,7 +108,7 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     expect([TENSION, COMPRESSION]).not.toContain(eb.getBaseColor(tie));
   });
 
-  it.skip('known wrong result: #2491 paints and summarizes signed envelope curves for both members', async () => {
+  it('known wrong result: #2491 paints and summarizes signed envelope curves for both members', async () => {
     const { tie, strut } = twoBarModel();
     const eb = new ElementsBatched();
     eb.upsert(tie, 0, 0, 0, 4, 0, 0);
@@ -117,7 +117,12 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     const r = resultsStore.results3D!;
     const elements = [{ elementId: tie, tPositions: [0, 1], posValues: [3, 4], negValues: [0, 0] },
       { elementId: strut, tPositions: [0, 1], posValues: [2, 1], negValues: [-7, -3] }];
-    resultsStore.setCombinationResults3D(new Map(), new Map([[1, r]]), { axial: { kind: 'axial', globalMax: 7, elements }, maxAbsResults3D: r } as never);
+    const component = (value: number) => ({ elements: elements.map(e => ({ ...e,
+      posValues: [Math.max(0, value), 0], negValues: [0, Math.min(0, value)] })) });
+    resultsStore.setCombinationResults3D(new Map(), new Map([[1, r]]), {
+      axial: { kind: 'axial', globalMax: 7, elements }, momentY: component(3), momentZ: component(-4),
+      shearY: component(-8), shearZ: component(15), maxAbsResults3D: r,
+    } as never);
     resultsStore.activeView = 'envelope';
     resultsStore.diagramType = 'axialColor';
     syncColorMap3D(context(eb));
@@ -125,8 +130,7 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     expect(eb.getBaseColor(strut)).toBe(0x895a70);
     uiStore.analysisMode = '3d';
     const { whatIf } = await import('../../store/whatif.svelte');
-    expect(whatIf.screenResponse()?.axial).toBe(7);
-    expect(whatIf.screenResponse()?.componentEnvelopeBound).toBe(true);
+    expect(whatIf.screenResponse()).toMatchObject({ axial: 7, moment: 5, shear: 17, componentEnvelopeBound: true });
   });
 
   it.each(['abs', 'srss'] as const)('does not color an unsigned %s envelope as tension', method => {

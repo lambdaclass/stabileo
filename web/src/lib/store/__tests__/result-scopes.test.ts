@@ -183,7 +183,7 @@ describe('"all" leaves out the service combinations a code wrote, everywhere', (
   });
 });
 
-it.skip('known wrong result: #2491 distinguishes empty and unavailable named envelopes from a displayed envelope', async () => {
+it('known wrong result: #2491 distinguishes empty and unavailable named envelopes from a displayed envelope', async () => {
   const { render } = await import('svelte/server');
   const { default: Scopes } = await import('../../../components/pro/ProResultScopes.svelte');
   const { t, tp } = await import('../../i18n');

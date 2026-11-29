@@ -6,7 +6,7 @@ import { runGlobalSolve, runLiveCalc } from '../../engine/live-calc';
 beforeAll(initSolver);
 afterEach(() => { resultsStore.clear(); resultsStore.forgetView(); modelStore.clear(); });
 
-it.skip.each([false, true])('known wrong result: #2491 spatial cases survive manual and live solves without combinations (one-way member=%s)', async nonlinear => {
+it.each([false, true])('known wrong result: #2491 spatial cases survive manual and live solves without combinations (one-way member=%s)', async nonlinear => {
   modelStore.clear();
   uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
@@ -38,6 +38,12 @@ it.skip.each([false, true])('known wrong result: #2491 spatial cases survive man
   await runLiveCalc('pro', uiStore.axisConvention3D);
   expect(resultsStore.activeCaseId).toBe(wind);
   check(-9, 0);
+  resultsStore.activeCaseId = null;
+  modelStore.addNodalLoad3D(b, 0, 0, -2, 0, 0, 0, 1);
+  await runLiveCalc('pro', uiStore.axisConvention3D);
+  check(-9, 13);
+  resultsStore.activeCaseId = 1;
+  check(0, 13);
   expect(resultsStore.envelope3D).toBeNull();
   expect(resultsStore.perCombo3D.size).toBe(0);
 });

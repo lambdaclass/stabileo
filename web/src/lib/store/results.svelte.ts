@@ -1,14 +1,14 @@
 import { displayedLoads2D } from './displayed-loads-2d';
 import type { Load } from './model.svelte';
 import { sumCombinationFactors } from '../engine/wasm-solver';
-import { completeEnvelopeSelection, envelopeOver, type NamedEnvelope } from '../engine/result-scopes';
+import { completeEnvelopeSelection, envelopeOver, isMagnitudeCombination, type NamedEnvelope } from '../engine/result-scopes';
 import { uiStore } from './ui.svelte';
 import { timeHistoryView } from './time-history-view.svelte';
 // Results store
 
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { mayUseSettlementCase, preserveSettlementDependency } from '../engine/combination-sources';
-import { envelopeSources } from '../engine/envelope-sources';
+import { envelopeCases, envelopeSources } from '../engine/envelope-sources';
 import { carryCertifyJob } from '../engine/certify-tags';
 import { modelStore, type AnalysisResults, type InfluenceLineResult, type Section, type Material } from './model.svelte';
 import type { ElementForces, FullEnvelope, ConstraintForce, SolverDiagnostic, SolveTimings } from '../engine/types';
@@ -153,7 +153,7 @@ function createResultsStore() {
    */
   let _signOf: SignOf = () => 1;
   const drawn = (r: AnalysisResults): AnalysisResults => resultsToDrawnAxes(r, _signOf);
-  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean; named?: EnvelopeSelection } | null = null;
+  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean; named?: { name: string; definition?: EnvelopeSelection } } | null = null;
   /** What an open advanced function replaced; see `HeldView`. Null when none is open. */
   let _held: HeldView | null = null;
   let deformedScale = $state<number>(1); // Scale factor for deformed shape (applied directly to displacements)
@@ -304,21 +304,31 @@ function createResultsStore() {
     return check?.cases === cases && check.envelope === envelope ? check : undefined;
   }
 
+  const attachedSources = new WeakMap<object, { cases: Map<number, object>; combos: Map<number, object> }>();
   const sourceIds = new WeakMap<object, ReadonlyMap<object, number[]>>();
   function envelopeCheck<T extends object>(envelope: object | null, cases: Map<number, T>, combos: Map<number, T>) {
     const sources = envelopeSources(envelope);
-    if (!sources?.length) return;
+    if (!envelope || !sources?.length) return;
     const used = new Set(sources);
     const ids = (map: Map<number, T>) => new Set([
       ...[...map].filter(([, value]) => used.has(value)).map(([id]) => id),
       ...sources.flatMap(source => sourceIds.get(map)?.get(source) ?? []),
     ]);
     const caseIds = [...ids(cases)], comboIds = [...ids(combos)];
+    const attached = attachedSources.get(envelope);
+    const sameSources = <R extends object>(previous: ReadonlyMap<number, object>, current: Map<number, R>) =>
+      [...previous].every(([id, source]) => current.get(id) === source || sourceIds.get(current)?.get(source)?.includes(id));
+    const inputs = envelopeCases(envelope);
+    const currentBatch = (!inputs || sameSources(inputs, cases))
+      && (!attached || (sameSources(attached.cases, cases) && sameSources(attached.combos, combos)));
+    if (!attached && (caseIds.length || comboIds.length)) attachedSources.set(envelope, {
+      cases: new Map(caseIds.map(id => [id, cases.get(id)!])), combos: new Map(comboIds.map(id => [id, combos.get(id)!])),
+    });
     const definitions = modelStore.combinations.filter(c => comboIds.includes(c.id)).map(c => ({
       ...c, factors: c.factors.map(f => ({ ...f })),
     }));
     const valid = (publishedCases: Map<number, T>, publishedCombos: Map<number, T>) =>
-      sources.every(source => !knownIssueResultDisposition(source).refused) &&
+      currentBatch && (!inputs || [...inputs.values()].every(source => !knownIssueResultDisposition(source).refused)) && sources.every(source => !knownIssueResultDisposition(source).refused) &&
       caseIds.every(id => publishedCases.has(id) && !knownIssueResultDisposition(publishedCases.get(id)).refused) &&
       comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null);
     return { sources, valid };
@@ -357,7 +367,12 @@ function createResultsStore() {
   function envelopeRefused(result: unknown, sourcesValid: boolean | undefined, bundleRefused: () => boolean) {
     return knownIssueResultDisposition(result).refused || (sourcesValid === undefined ? bundleRefused() : !sourcesValid);
   }
-  const comboRefused2D = () => envelopeRefused(envelope?.maxAbsResults, baseCheck2D()?.valid(), combosRefused2D);
+  const planeCombos = () => {
+    const unsupported = modelStore.combinations.filter(isMagnitudeCombination);
+    return unsupported.some(c => perCombo.has(c.id))
+      ? new Map([...perCombo].filter(([id]) => !unsupported.some(c => c.id === id))) : perCombo;
+  };
+  const comboRefused2D = () => planeCombos() !== perCombo || envelopeRefused(envelope?.maxAbsResults, baseCheck2D()?.valid(), combosRefused2D);
   const comboRefused3D = () => envelopeRefused(envelope3D?.maxAbsResults3D, baseCheck3D()?.valid(), combosRefused3D);
   function screenEnvelope3D(): FullEnvelope3D | null {
     const named = liveViewedEnvelope3D();
@@ -442,7 +457,7 @@ function createResultsStore() {
   /** The static results the current view selects, from what the store holds. */
   const staticResults2D = (): AnalysisResults | null => {
     if (activeView === 'envelope') return comboRefused2D() ? null : envelope?.maxAbsResults ?? null;
-    if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase, perCombo, activeComboId);
+    if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase, planeCombos(), activeComboId);
     return activeCaseId === null ? singleResults : perCase.get(activeCaseId) ?? null;
   };
   const staticResults3D = (): AnalysisResults3D | null => {
@@ -536,11 +551,16 @@ function createResultsStore() {
     get showReactions() { return showReactions; },
   }, (d) => STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d), screenValidity);
 
+  function namedSelection() {
+    const named = liveViewedEnvelope3D();
+    return named ? { name: named.name, definition: named.definition } : undefined;
+  }
+
   function updatePendingScope() {
     if (!_viewBeforeClear) return;
     _viewBeforeClear = {
       ..._viewBeforeClear, view: activeView, caseId: activeCaseId, comboId: activeComboId,
-      named: activeView === 'envelope' ? liveViewedEnvelope3D()?.definition : undefined,
+      named: activeView === 'envelope' ? namedSelection() : undefined,
     };
     screen.release();
   }
@@ -566,7 +586,7 @@ function createResultsStore() {
 
     get results() {
       if (activeView === 'envelope' && !advancedOpen()) return staticResults2D();
-      if (results && activeView === 'combo' && !advancedOpen() && combosRefused2D() && results !== staticResults2D()) return null;
+      if (activeView === 'combo' && !advancedOpen()) return staticResults2D();
       return knownIssueResultDisposition(results).refused ? null : results;
     },
     /** True when ANY result of any kind is present. Used by the mutation hook
@@ -612,7 +632,8 @@ function createResultsStore() {
       const namedSelection = space && activeView === 'envelope' && liveViewedEnvelope3D() !== null;
       const selectedBeyondBase = activeView === 'combo' || activeView === 'envelope' || activeCaseId !== null;
       const baseRefused = selectedBeyondBase && knownIssueResultDisposition(space ? singleResults3D : singleResults).refused;
-      if (!baseRefused && !namedSelection && !(space ? combosRefused3D() : combosRefused2D())) return false;
+      const refusedEnvelope = space ? comboRefused3D() : comboRefused2D();
+      if (!baseRefused && !namedSelection && !refusedEnvelope && !(space ? combosRefused3D() : combosRefused2D())) return false;
       const result = space ? this.results3D : this.results;
       return !!result && result === (space ? staticResults3D() : staticResults2D());
     },
@@ -671,10 +692,10 @@ function createResultsStore() {
       const sets = uiStore.is3DWorkspace ? this.displaySets3D : this.displaySets2D;
       return !!(sets.cases.size || sets.combos.size || (uiStore.is3DWorkspace ? this.fullEnvelope3D : this.fullEnvelope));
     },
-    get displaySets2D() { return displaySets(perCase, perCombo); },
+    get displaySets2D() { return displaySets(perCase, planeCombos()); },
     get displaySets3D() { return displaySets(perCase3D, perCombo3D); },
     get perCase(): Map<number, AnalysisResults> { return anyRefused(perCase) ? noResults() : perCase; },
-    get perCombo(): Map<number, AnalysisResults> { return combosRefused2D() ? noResults() : perCombo; },
+    get perCombo(): Map<number, AnalysisResults> { return combosRefused2D() ? noResults() : planeCombos(); },
     get envelope() { return comboRefused2D() ? null : envelope; },
     get hasMultipleSolvedCases() { return (uiStore.is3DWorkspace ? perCase3D : perCase).size > 1; },
     get activeView() { return activeView; },
@@ -1164,7 +1185,7 @@ function createResultsStore() {
           diagram: shown === 'none' ? diagramHiddenBySwitch ?? shown : shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
-          named: liveViewedEnvelope3D()?.definition,
+          named: namedSelection(),
           reactions: _held ? _held.showReactions : showReactions,
         };
       }
@@ -1258,16 +1279,18 @@ function createResultsStore() {
       else if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       if (v.view === 'envelope' && is3D && v.named) {
         const available = this.displaySets3D;
-        const selected = completeEnvelopeSelection(available, v.named)
-          ? envelopeOver(available.combos, v.named.comboIds, available.cases, v.named.caseIds) : null;
-        this.viewEnvelope3D(selected, v.named.name, v.named);
+        const definition = v.named.definition;
+        const selected = definition && completeEnvelopeSelection(available, definition)
+          ? envelopeOver(available.combos, definition.comboIds, available.cases, definition.caseIds) : null;
+        this.viewEnvelope3D(selected, v.named.name, definition);
         this.activeView = 'envelope';
       } else if (v.view === 'envelope') {
         this.activeView = 'envelope';
       } else if (v.view === 'combo' && v.comboId !== null) {
         activeComboId = v.comboId;
         this.activeView = 'combo';
-      } else if (v.caseId !== null) {
+      } else if (v.view === 'single') {
+        this.activeView = 'single';
         this.activeCaseId = v.caseId;
       }
       showReactions = v.reactions;
@@ -1373,7 +1396,7 @@ function createResultsStore() {
     viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Pick<NamedEnvelope, 'id' | 'comboIds' | 'caseIds'>) {
       if (env && envelope3D) screen.derivedFrom(env.maxAbsResults3D, envelope3D.maxAbsResults3D);
       const key = JSON.stringify([name, definition?.id, definition?.comboIds, definition?.caseIds ?? []]);
-      viewedEnvelope3D = definition || (env && envelope3D) ? {
+      viewedEnvelope3D = name || definition || (env && envelope3D) ? {
         env: env && freezeResult(env), name, key, over: perCombo3D, base: envelope3D,
         definition: definition && { name, id: definition.id, comboIds: [...definition.comboIds], caseIds: [...(definition.caseIds ?? [])] },
         check: envelopeCheck(env, perCase3D, perCombo3D),

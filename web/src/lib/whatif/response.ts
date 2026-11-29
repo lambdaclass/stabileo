@@ -4,7 +4,7 @@
  * peak is not) and support reaction.
  */
 import type { AnalysisResults, FullEnvelope } from '../engine/types';
-import type { AnalysisResults3D } from '../engine/types-3d';
+import type { AnalysisResults3D, EnvelopeDiagramData3D, FullEnvelope3D } from '../engine/types-3d';
 import { computeElementDiagram, envelopeExtrema } from '../engine/diagrams';
 import { computeGlobalMax3D, transverseResultantMax3D } from '../engine/diagrams-3d';
 import { get2DDisplayDisplacementVertical } from '../geometry/coordinate-system';
@@ -58,19 +58,33 @@ export function response2D(result: AnalysisResults, rows?: ResponseRows, envelop
   };
 }
 
-export function response3D(r: AnalysisResults3D, rows?: ResponseRows, envelope = false): Response {
+function spatialEnvelopePeak(diagram: EnvelopeDiagramData3D | undefined, expected: readonly number[]): number {
+  if (!diagram || !covers(expected, diagram.elements.map(e => e.elementId))) return NaN;
+  return peak(diagram.elements.map(e => {
+    const n = e.tPositions.length;
+    if (!n || !e.tPositions.every(Number.isFinite) || e.posValues.length !== n || e.negValues.length !== n) return NaN;
+    return Math.max(peak(e.posValues), peak(e.negValues));
+  }));
+}
+
+export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envelope?: FullEnvelope3D | null): Response {
+  const r = envelope?.maxAbsResults3D ?? result;
   const expected = rows?.members ?? [];
   const ef = r.elementForces;
   const complete = covers(expected, ef.map(f => f.elementId));
-  const moment = transverseResultantMax3D(ef, 'moment');
-  const shear = transverseResultantMax3D(ef, 'shear');
+  const resultant = (kind: 'moment' | 'shear') => envelope ? {
+    maximum: Math.hypot(spatialEnvelopePeak(kind === 'moment' ? envelope.momentY : envelope.shearY, expected),
+      spatialEnvelopePeak(kind === 'moment' ? envelope.momentZ : envelope.shearZ, expected)), bounded: true,
+  } : transverseResultantMax3D(ef, kind);
+  const moment = resultant('moment');
+  const shear = resultant('shear');
   return {
     ...(envelope || r.magnitude ? { nodalEnvelopeBound: true } : {}),
     delta: nodalPeak(rows?.nodes, r.displacements, d => Math.hypot(d.ux, d.uy, d.uz)),
     ...(r.magnitude || moment.bounded || shear.bounded ? { componentEnvelopeBound: true } : {}),
-    moment: complete ? moment.maximum : NaN,
-    shear: complete ? shear.maximum : NaN,
-    axial: complete ? computeGlobalMax3D(ef, 'axial') : NaN,
+    moment: envelope || complete ? moment.maximum : NaN,
+    shear: envelope || complete ? shear.maximum : NaN,
+    axial: envelope ? spatialEnvelopePeak(envelope.axial, expected) : complete ? computeGlobalMax3D(ef, 'axial') : NaN,
     reaction: nodalPeak(rows?.supports, r.reactions, x => Math.hypot(x.fx, x.fy, x.fz)),
   };
 }

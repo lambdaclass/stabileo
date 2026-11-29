@@ -404,7 +404,7 @@ function screenResponse(): Response | null {
   const result = uiStore.is3DWorkspace ? screen.results3D : screen.results;
   if (!result) return null;
   const rows = (resultsStore.screenModelFor(result) ?? screen.model ?? screenModel()).responseRows;
-  if (uiStore.is3DWorkspace) return screen.results3D && response3D(screen.results3D, rows, screen.envelopeActive);
+  if (uiStore.is3DWorkspace) return screen.results3D && response3D(screen.results3D, rows, screen.envelopeActive ? screen.envelope3D : null);
   return screen.results && response2D(screen.results, rows, screen.envelopeActive ? screen.envelope2D : null);
 }
 

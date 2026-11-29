@@ -11,7 +11,7 @@
     ]
   },
   "quantities": [
-    "*"
+    "solve.ok"
   ],
   "title": {
     "en": "Check the units of out-of-range thermal expansion coefficients",

@@ -778,7 +778,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 preserves missing comb
   }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 restores refused all-loads and isolates envelope refusal in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 restores refused all-loads and isolates envelope refusal in %s', mode => {
   resultsStore.clear();
   resultsStore.forgetView();
   uiStore.analysisMode = mode;
@@ -802,7 +802,7 @@ it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 restores refused 
   expect(resultsStore.screen.diagram).toBe('axial');
 });
 
-it.skip('known wrong result: #2491 an unnamed contributor list cannot restore a different envelope', async () => {
+it('known wrong result: #2491 an unnamed contributor list cannot restore a different envelope', async () => {
   const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   uiStore.analysisMode = '3d';

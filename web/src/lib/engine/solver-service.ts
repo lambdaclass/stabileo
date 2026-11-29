@@ -1516,6 +1516,36 @@ function solveCombinations2DCore(
   }
 }
 
+function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
+  const perCase = new Map<number, AnalysisResults>();
+
+  for (const lc of loadCases) {
+    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
+    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
+    if (typeof result === 'string') {
+      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
+    }
+    if (result) perCase.set(lc.id, result);
+  }
+
+  return perCase;
+}
+
+export function solveCasesOnly2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
+  const refusal = modelInputRefusal(model) ?? preflightModel2D(model).error;
+  if (refusal) return refusal;
+  const settled = hasSettlement(model.supports.values());
+  const forces = settled ? { ...model, supports: withoutSettlement(model.supports) } : model;
+  const perCase = solveIndividualCases2D(forces, loadCases, includeSelfWeight);
+  if (typeof perCase === 'string') return perCase;
+  if (settled) {
+    const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
+    if (!settlement || typeof settlement === 'string') return settlement ?? t('svc.emptyModel');
+    perCase.set(SETTLEMENT_CASE_ID, settlement);
+  }
+  return { perCase, perCombo: new Map<number, AnalysisResults>(), envelope: null };
+}
+
 /** Fallback: solve cases individually (used when the model needs per-case
  *  features — constraints/connectors/sliding joints — or when the multi-case
  *  WASM call fails). */
@@ -1525,18 +1555,8 @@ function solveCombinations2DFallback(
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
 ): { perCase: Map<number, AnalysisResults>; perCombo: Map<number, AnalysisResults>; envelope: FullEnvelope } | string | null {
-  const perCase = new Map<number, AnalysisResults>();
-
-  for (const lc of loadCases) {
-    // Filter loads for this case instead of mutating model.loads
-    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
-    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
-    if (typeof result === 'string') {
-      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
-    }
-    if (result) perCase.set(lc.id, result);
-  }
-
+  const perCase = solveIndividualCases2D(model, loadCases, includeSelfWeight);
+  if (typeof perCase === 'string') return perCase;
   const missing = missingCombinationCaseRefusal(perCase.keys(), combinations);
   if (missing) return missing;
   if (perCase.size === 0) return t('svc.noLoadsApplied');
@@ -2268,7 +2288,7 @@ export function imposedRefusal(model: ModelData): string | null {
  * Validation + wire-input construction for a 3D solve (shared by the sync and
  * async solve paths). Returns the solver input, or an error string, or null.
  */
-function prepareSolve3D(model: ModelData, includeSelfWeight = false, leftHand = false, countSolve = true): SolverInput3D | string | null {
+function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
   // Counts app-side structural-solve dispatches (the sync and worker paths both
   // route through here exactly once) so browser tests can assert that a
   // reinforcement-only edit triggers none. Not part of the solver.
@@ -2370,7 +2390,7 @@ function prepareSolve3D(model: ModelData, includeSelfWeight = false, leftHand = 
   const disconnected = connectivityRefusal([], connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
 
-  const input = buildSolveInput3D(model, includeSelfWeight, leftHand);
+  const input = buildSolveInput3D(model, includeSelfWeight, leftHand, { plateCases });
   if (!input) return t('svc.emptyModel');
   if (typeof input === 'string') return input;
   return unheldMomentRefusal3D(input) ?? jRefusal3D(input) ?? input;
@@ -2583,10 +2603,10 @@ export function validateAndSolve3D(model: ModelData, includeSelfWeight = false, 
  * main-thread solver when Workers are unavailable. Same result shape and
  * string-error semantics as validateAndSolve3D.
  */
-export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeight = false, leftHand = false, options: NonlinearSolveOptions = {}): Promise<AnalysisResults3D | string | null> {
+export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, options: NonlinearSolveOptions = {}, plateCases?: readonly number[]): Promise<AnalysisResults3D | string | null> {
   checkSolveCancelled(options);
   if (hasNonlinearBehaviour(model)) model = snapshotNonlinearModel(model);
-  const input = prepareSolve3D(model, includeSelfWeight, leftHand);
+  const input = prepareSolve3D(model, includeSelfWeight, leftHand, true, plateCases);
   if (input === null || typeof input === 'string') return input;
 
   if (hasNonlinearBehaviour(model)) {
@@ -2755,6 +2775,36 @@ function resolveCombinationModel3D(
   const caseIds = new Set(solving.map(c => c.id));
   model = withCaseEffects(model, loadCases, { includeSelfWeight, leftHand }, caseIds);
   return magnitudeRefusal3D(model, resolved, loadCases) ?? { model, solving, resolved };
+}
+
+export async function solveCasesOnly3D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean,
+  spectral: ReadonlyMap<number, AnalysisResults3D> | undefined, options: NonlinearSolveOptions) {
+  const refusal = combinationPreflight3D(model, loadCases, []);
+  if (refusal) return refusal;
+  const prepared = resolveCombinationModel3D(model, loadCases, [], includeSelfWeight, leftHand);
+  if (typeof prepared === 'string') return prepared;
+  const settled = hasSettlement(prepared.model.supports.values());
+  const supports = settled ? withoutSettlement(prepared.model.supports) : prepared.model.supports;
+  const perCase = new Map<number, AnalysisResults3D>();
+  const loads = loadCaseBatches(prepared.model.loads);
+  for (const lc of prepared.solving) {
+    checkSolveCancelled(options);
+    if (lc.spectral) {
+      const result = spectral?.get(lc.id);
+      if (result) perCase.set(lc.id, result);
+      continue;
+    }
+    const caseModel = { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] };
+    const result = await validateAndSolve3DAsync(caseModel, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id]);
+    if (!result || typeof result === 'string') return tp('svc.errorInCase3d', { n: lc.name, err: result ?? t('svc.emptyModel') });
+    perCase.set(lc.id, result);
+  }
+  if (settled) {
+    const settlement = await validateAndSolve3DAsync({ ...prepared.model, loads: [] }, [], leftHand, options, []);
+    if (!settlement || typeof settlement === 'string') return settlement ?? t('svc.emptyModel');
+    perCase.set(SETTLEMENT_CASE_ID, settlement);
+  }
+  return perCase;
 }
 
 export function solveCombinations3D(

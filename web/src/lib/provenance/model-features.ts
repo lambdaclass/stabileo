@@ -79,7 +79,7 @@ export const FEATURE_IDS = [
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
-  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'uncombinedLoadCases', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -131,6 +131,7 @@ interface FeatureSnapshotFields {
   loads?: FeatureLoad[];
   loadCases?: Array<{
     id: number; name?: string; type?: string; spectral?: unknown; alternatives?: string; axisNamed?: boolean;
+    reference?: boolean; solve?: boolean;
     group?: string; snowBasis?: 'flatRoof'; generated?: boolean; autoLoadsRetired?: true;
     includes?: ReadonlyArray<{ caseId?: number; factor: number }>; reduction?: { ratio: number }; notional?: unknown;
   }>;
@@ -159,6 +160,7 @@ export interface FeatureSnapshot extends FeatureSnapshotFields {
 }
 
 export interface FeatureContext {
+  resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
   drawPlane2D?: DrawPlane;
@@ -747,6 +749,14 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (pressureSigns.get(source) === -sign) f.add('opposedShellPressures');
     pressureSigns.set(source, sign);
   };
+  const thermalCases = new Map<string, Set<number>>();
+  const noteThermal = (feature: 'assumedThermalFamily' | 'nonpositiveThermalCoefficient', id: number) => {
+    f.add(feature);
+    if (!ctx.resultScopes) return;
+    const ids = thermalCases.get(feature) ?? new Set<number>();
+    ids.add(id);
+    thermalCases.set(feature, ids);
+  };
   for (const l of loads) {
     const t = hasLoadType(l) ? l.type : '';
     const d = l.data ?? {};
@@ -817,12 +827,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       const material = materialId === undefined ? undefined : materials.get(materialId);
       const alpha = material?.alpha;
       if (material && alpha === undefined && thermalAlphaOf(material) === undefined && thermalAlphaOf({ ...material, userDefined: false }) !== undefined) {
-        f.add('assumedThermalFamily');
+        noteThermal('assumedThermalFamily', (d.caseId ?? 1) as number);
       }
       if (alpha !== undefined) {
         if (materialId === 1 && isValidThermalAlpha(alpha)) f.add('heatedFirstMaterialWithCoefficient');
         if (!isValidThermalAlpha(alpha)) f.add('invalidThermalCoefficient');
-        else if (alpha <= 0) f.add('nonpositiveThermalCoefficient');
+        else if (alpha <= 0) noteThermal('nonpositiveThermalCoefficient', (d.caseId ?? 1) as number);
       }
     }
     if (t === 'thermal') f.add('memberThermalLoads');
@@ -844,6 +854,27 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (['D', 'L', 'Lr'].includes(type)) {
         if (t === 'surface3d') shellGravity = true;
         if (t === 'distributed3d' || t === 'distributed') memberGravity = true;
+      }
+    }
+  }
+  if (ctx.resultScopes && thermalCases.size) {
+    const composite = (c: typeof cases[number]) => c.includes?.length || c.notional || c.reduction;
+    const simpleCases = !cases.some(composite);
+    for (const [feature, ids] of thermalCases) {
+      for (const id of ids) {
+        const source = cases.find(c => c.id === id);
+        if (source && (source.spectral || composite(source))) continue;
+        ctx.resultScopes.add(feature + ':case[' + id + ']');
+        if (!simpleCases) continue;
+        if (!source?.reference && source?.solve !== false) {
+          ctx.resultScopes.add(feature + ':base');
+        }
+        for (const value of Array.isArray(s.combinations) ? s.combinations : []) {
+          const combo = value as { id?: number; factors?: { caseId: number; factor: number }[] };
+          if (!Array.isArray(combo?.factors)) continue;
+          const terms = combo.factors.filter(row => row?.caseId === id && row.factor !== 0);
+          if (terms.length === 1 && Number.isFinite(terms[0].factor)) ctx.resultScopes.add(feature + ':combo[' + combo.id + ']');
+        }
       }
     }
   }
@@ -913,6 +944,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (types.has('E') || cases.some((c) => c.spectral) || s.massSource) f.add('seismic');
   if (types.has('S')) f.add('snow');
   if (types.has('W') || types.has('Wa')) f.add('wind');
+  if (cases.length && Array.isArray(s.combinations) && !s.combinations.length) f.add('uncombinedLoadCases');
   const combos = (Array.isArray(s.combinations) && s.combinations.length > 0) || (Array.isArray(s.combinationRules) && s.combinationRules.length > 0);
   if (loadPlanInCompositeCase) f.add('loadPlanInCompositeCase');
   if (cases.some(c => c.autoLoadsRetired === true)) f.add('retiredAutoLoadsCases');

@@ -32,7 +32,7 @@ for (const width of [360, 390]) {
   test.describe(`@smoke tabs on a ${width} px phone`, () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
 
-    test.skip('known wrong result: #2491 switch, create, rename and close from the dropdown; the header fits', async ({ page }) => {
+    test('switch, create, rename and close from the dropdown; the header fits', async ({ page }) => {
       await page.goto('/app/basic?e2e=1');
       await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 30_000 });
       await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));

@@ -41,7 +41,7 @@ import declaredQuantities from 'virtual:result-change-quantities';
 import { resultValues, type Values } from './capture-results';
 import { compareValues, formatCaseReport, parseSnapshot, storeNumber, type SnapshotDiff } from '../../../scripts/results-snapshot/compare.mjs';
 import { compareLegacy } from './vector-floor';
-import { conditionAllowsResult } from '../../../scripts/results-snapshot/applicability.mjs';
+import { conditionAllowsResult, scopeAllowsQuantity } from '../../../scripts/results-snapshot/applicability.mjs';
 
 export type Workspace = '2d' | '3d' | 'pro';
 
@@ -237,8 +237,9 @@ export async function openSession(text: string, opts: { beforeOpen?: (session: R
 export async function assessedChanges(): Promise<ResultChange[]> {
   await recheckStore.retry();
   if (recheckStore.loadFailed || recheckStore.pending) throw new Error('the re-check assessment did not complete');
-  const features = modelFeatures(modelStore.snapshot(), { analysisMode: uiStore.analysisMode, analysesRun: ['linear'], analysesRecorded: ANALYSIS_KINDS });
-  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
+  const resultScopes = new Set<string>();
+  const features = modelFeatures(modelStore.snapshot(), { resultScopes, analysisMode: uiStore.analysisMode, analysesRun: ['linear'], analysesRecorded: ANALYSIS_KINDS });
+  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, resultScopes: [...resultScopes], quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
 }
 
 /**
@@ -430,8 +431,8 @@ export function resultFingerprint(values: Values): string {
  * file must open as the same model whatever the solver does. `*` covers a result set's values,
  * not whether the solve refuses, raises an error or finds a combination unstable.
  */
-export function declaresMove(change: Pick<ResultChange, 'quantities' | 'when'>, path: string, results?: { before: string; after: string }): boolean {
-  if (!conditionAllowsResult(change.when ?? {}, path)) return false;
+export function declaresMove(change: Pick<ResultChange, 'quantities' | 'when'> & { quantityScope?: string; resultScopes?: string[] }, path: string, results?: { before: string; after: string }): boolean {
+  if (!scopeAllowsQuantity(change, path, change.resultScopes) || !conditionAllowsResult(change.when ?? {}, path)) return false;
   const declared = (change.quantities ?? []).flatMap((q) => typeof q === 'string' ? [q]
     : results?.before && results.after && q.before === results.before && q.after === results.after ? [q.quantity] : []);
   if (path === 'solve.ok' || path === 'unstableCombinations') return declared.includes(path);

@@ -67,7 +67,7 @@ import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from 
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
 import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
-import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
+import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCasesOnly2D, solveCasesOnly3D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
 import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
@@ -4561,6 +4561,12 @@ function createModelStore() {
       if (load) (load.data as any).caseId = caseId;
     },
 
+    solveLoadSets2D(includeSelfWeight: boolean, drawPlane: DrawPlane) {
+      if (model.combinations.length) return this.solveCombinations(includeSelfWeight, drawPlane);
+      const mapped = mappedSolveModel(drawPlane, includeSelfWeight);
+      return typeof mapped === 'string' ? mapped : solveCasesOnly2D(mapped, model.loadCases, includeSelfWeight);
+    },
+
     /** Solve all load cases and combine. Returns per-case + per-combo + envelope results. */
     solveCombinations(includeSelfWeight = false, drawPlane: DrawPlane = uiStore.drawPlane2D): { perCase: Map<number, AnalysisResults>; perCombo: Map<number, AnalysisResults>; envelope: FullEnvelope } | string | null {
       const mapped = mappedSolveModel(drawPlane, includeSelfWeight);
@@ -4635,6 +4641,12 @@ function createModelStore() {
         if (err instanceof Error && err.name === 'AbortError') return t('results.editedDuringSolve');
         throw err;
       }
+    },
+
+    solveCasesOnly3D(includeSelfWeight: boolean, leftHand: boolean, isPro: boolean, spectral: Map<number, AnalysisResults3D> | undefined, options: NonlinearSolveOptions) {
+      if (this.hasSlidingJoints()) return t('advanced.sliding3dUnsupported');
+      const analysisModel = analysisModel3D(isPro, includeSelfWeight);
+      return typeof analysisModel === 'string' ? analysisModel : solveCasesOnly3D(analysisModel, model.loadCases, includeSelfWeight, leftHand, spectral, options);
     },
 
     solveCombinations3D(includeSelfWeight = false, leftHand = false, isPro = false, spectral?: Map<number, AnalysisResults3D>): { perCase: Map<number, AnalysisResults3D>; perCombo: Map<number, AnalysisResults3D>; envelope: FullEnvelope3D; unstable?: number[] } | string | null {

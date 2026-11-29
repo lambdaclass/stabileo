@@ -186,6 +186,7 @@ test.describe('explained step by step', () => {
     const titles = launcher.locator('button[data-testid^=adv-fn-] .ac-title');
     expect(await titles.count()).toBeGreaterThan(cards.length);
     await expect(launcher.locator('button[data-testid^=adv-fn-][data-testid*=envelope i]')).toHaveCount(0);
+    await expect(page.getByTestId('adv-fn-loadStates').locator('.ac-title')).toHaveText(/^(Load cases and envelopes|Estados de carga y envolventes|Casos de carga e envoltórias)$/i);
     await expect(launcher.locator('button[data-testid^=adv-fn-]:not([data-testid=adv-fn-loadStates]) .ac-title')
       .filter({ hasText: /envelope|envolvente|envoltória/i })).toHaveCount(0);
   });

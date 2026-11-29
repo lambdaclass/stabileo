@@ -71,8 +71,10 @@
     panel?.querySelector<HTMLButtonElement>(`[data-tab-id="${id}"] .mts-rename`)?.focus();
   }
 
+  const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229;
+
   function onInputKeydown(id: string, e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (composing(e)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       void finishRename(id, (e.currentTarget as HTMLInputElement).value);
@@ -84,7 +86,7 @@
   }
 
   function onWindowKeydown(e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (composing(e)) return;
     if (open && e.key === 'Escape') {
       e.stopPropagation();
       closePanel();

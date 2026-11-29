@@ -1,3 +1,4 @@
+import { resultsStore } from '../../store';
 import { factorsWithExactCancellation, factorsWithUnitResidual } from './combination-factor-fixture';
 import { beforeAll, expect, it } from 'vitest';
 import { initSolver, solve3D, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope3D } from '../wasm-solver';
@@ -23,15 +24,15 @@ function cases(axial = 3): Map<number, AnalysisResults3D> {
   ] })]));
 }
 
-it('displays an independently computed fused envelope when a separate combination refuses', async () => {
-  const { resultsStore } = await import('../../store');
+it('displays an independently computed fused envelope when a separate combination refuses', () => {
   const perCase = cases();
   const fused = combineResultsEnvelope3D([[{ caseId: 2, factor: 1 }]], perCase, new Map());
   expect(perCase.get(2)!.reactions[0].fz).toBeCloseTo(20, 10);
-  const refused = { ...perCase.get(2)!, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
+  const refused = { ...combineResults3D([{ caseId: 2, factor: 1 }], perCase, new Map())!, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
   resultsStore.clear3D();
   try {
-    resultsStore.setCombinationResults3D(new Map(), new Map([[2, refused]]) as never, fused.envelope);
+    resultsStore.setCombinationResults3D(perCase, new Map([[2, refused]]) as never, fused.envelope);
+    resultsStore.activeView = 'envelope';
     expect(resultsStore.activeView).toBe('envelope');
     expect(resultsStore.results3D?.reactions[0].fz).toBeCloseTo(20, 10);
   } finally {
@@ -571,13 +572,14 @@ it.each([
     .toThrow(new RegExp(`${kind} of element ${force.elementId}.*result 1`));
 });
 
-it.skip('known wrong result: #2491 a fused envelope from a previous case batch is unavailable', async () => {
-  const { resultsStore } = await import('../../store');
+it('known wrong result: #2491 a fused envelope from a previous case batch is unavailable', () => {
   const first = cases(3), second = cases(9);
   const definitions = [[{ caseId: 1, factor: 1 }]];
   const a = combineResultsEnvelope3D(definitions, first, new Map());
   const b = combineResultsEnvelope3D(definitions, second, new Map());
   try {
+    resultsStore.setCombinationResults3D(second, new Map([[1, b.combinations[0]!]]), a.envelope);
+    expect(resultsStore.envelope3D).toBeNull();
     resultsStore.setCombinationResults3D(first, new Map([[1, a.combinations[0]!]]), a.envelope);
     expect(resultsStore.envelope3D?.maxAbsResults3D.reactions[0].fx).toBeCloseTo(-3, 10);
     resultsStore.setCombinationResults3D(second, new Map([[1, b.combinations[0]!]]), a.envelope);

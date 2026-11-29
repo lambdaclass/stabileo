@@ -10,8 +10,12 @@
       "nonpositiveThermalCoefficient"
     ]
   },
+  "quantityScope": "thermalLoads",
   "quantities": [
-    "*"
+    "reactions",
+    "displacements",
+    "elementForces",
+    "resultSummary"
   ],
   "title": {
     "en": "Use declared zero and negative thermal expansion coefficients",

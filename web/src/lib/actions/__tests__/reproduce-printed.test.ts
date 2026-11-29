@@ -152,7 +152,7 @@ describe('checking a report value by value', () => {
     resultsStore.setPDeltaResult3D(secondOrder);
     const screen = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
     expect(comparePrintedReport(screen, { kind: 'combo', id: modelStore.combinations[0]!.id })).toBeNull();
-    const ux = secondOrder.results.displacements.find(d => d.nodeId === 2)!.ux;
+    const ux = secondOrder.results.displacements.find((d: { nodeId: number }) => d.nodeId === 2)!.ux;
     expect(tipX(screen)).toBe(Math.abs(ux) < 0.001 ? ux.toExponential(2) : ux.toFixed(6));
     expect(tipX(screen)).not.toBe(tipX(linear));
     expect(resultsStore.singleResults3D).not.toBe(resultsStore.results3D);

@@ -180,11 +180,11 @@ it('names the placement modes, groups and numbered destinations in every languag
   }
 });
 
-it.skip('known wrong result: #2491 explains the stress comparison using the yield strength', () => {
+it('known wrong result: #2491 explains the stress comparison using the yield strength', () => {
   for (const [locale, dict] of Object.entries(ALL_DICTS)) expect.soft(dict['matEdit.fyHelp'], locale).toContain('σ/fy');
 });
 
-it.skip('known wrong result: #2491 describes effective lengths for compression members and redundant forces in Korean', () => {
+it('known wrong result: #2491 describes effective lengths for compression members and redundant forces in Korean', () => {
   const compression = { en: 'compression', es: 'comprimid', pt: 'comprimid', fr: 'comprim', de: 'Druck', hu: 'nyomott',
     tr: 'basınç', zh: '受压', ar: 'المضغوط', hi: 'संपीड़', id: 'tekan', it: 'compress', ja: '圧縮', ko: '압축', ru: 'сжат' };
   for (const [locale, term] of Object.entries(compression)) {

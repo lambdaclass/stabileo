@@ -696,7 +696,7 @@ export function drawNodalLoad(
 
     labels.block({ x1: screen.x, y1: screen.y, x2: screen.x, y2: screen.y - arrowLen * dir });
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.vertical}=${plainQuantity(Math.abs(vertical), 'force', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.vertical}=${plainQuantity(vertical, 'force', 2, canvasUnitSystem())}`,
       colour: color,
       font: '12px sans-serif',
       box: {
@@ -725,7 +725,7 @@ export function drawNodalLoad(
 
     labels.block({ x1: screen.x, y1: screen.y, x2: screen.x - arrowLen * dir, y2: screen.y });
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.horizontal}=${plainQuantity(Math.abs(loadData.fx), 'force', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.horizontal}=${plainQuantity(loadData.fx, 'force', 2, canvasUnitSystem())}`,
       colour: color,
       /*
        * A horizontal force is drawn as a horizontal arrow, so its value has
@@ -756,7 +756,7 @@ export function drawNodalLoad(
     drawMomentSymbol(ctx, screen.x, screen.y, moment, color, r, K);
 
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${plainQuantity(Math.abs(moment), 'moment', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${plainQuantity(moment, 'moment', 2, canvasUnitSystem())}`,
       colour: color,
       font: '12px sans-serif',
       box: {

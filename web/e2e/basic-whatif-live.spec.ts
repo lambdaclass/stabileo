@@ -83,10 +83,11 @@ test('@slow releasing a held diagram clears the idle canvas without a replacemen
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
-  const clean = await page.locator('.viewport2d-wrapper canvas').first().evaluate(async el => {
+  await page.keyboard.press('g');
+  const clean = await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(async el => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const canvas = el as HTMLCanvasElement;
-    return canvas.toDataURL();
+    return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
   });
   await page.evaluate(() => window.__stabileoActions.solve());
   await page.getByTestId('rb-cmd-momentY').click();
@@ -95,14 +96,6 @@ test('@slow releasing a held diagram clears the idle canvas without a replacemen
   const repainted = await canvas.evaluate(async (el, clean) => {
     const surface = el as HTMLCanvasElement;
     const context = surface.getContext('2d')!;
-    const reference = new Image();
-    reference.src = clean;
-    await reference.decode();
-    const plain = document.createElement('canvas');
-    plain.width = reference.width;
-    plain.height = reference.height;
-    const baseline = plain.getContext('2d')!;
-    baseline.drawImage(reference, 0, 0);
     const { clearRect, stroke, moveTo, lineTo } = context;
     let lastPaint = performance.now();
     let path: DOMPoint[] = [], samples: DOMPoint[] = [];
@@ -121,7 +114,11 @@ test('@slow releasing a held diagram clears the idle canvas without a replacemen
       await frame();
       await frame();
       while (performance.now() - lastPaint < 350) await frame();
-      const held = pixels(context), expected = pixels(baseline);
+      const held = pixels(context);
+      const expected = samples.map(({ x, y }) => {
+        const offset = 4 * (Math.floor(y) * clean.width + Math.floor(x));
+        return Array.from(clean.data.slice(offset, offset + 4)).join(',');
+      });
       const pending = window.__stabileo.screenFrame().held && !!document.querySelector('.viewport2d-wrapper .pending-result');
       window.__stabileoActions.releaseScreen();
       await frame();
@@ -410,7 +407,7 @@ for (const source of ['combination', 'moving train'] as const) {
   });
 }
 
-test.skip('@slow known wrong result: #2491 Explore identifies the held paint and results', async ({ page }) => {
+test('@slow known wrong result: #2491 Explore identifies the held paint and results', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));

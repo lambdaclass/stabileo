@@ -127,8 +127,8 @@ function runSolve2D(): SolveOutcome {
     let comboText = '';
     // Basic with load cases off shows no combinations: none are solved.
     try {
-      if (modelStore.model.combinations.length > 0 && uiStore.showLoadCasePicker) {
-        const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+      if (uiStore.showLoadCasePicker && modelStore.loadCases.length > 0) {
+        const comboResult = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
         if (typeof comboResult === 'string' || !comboResult) {
           const error = errorText(comboResult, t('results.emptyModelError'));
           uiStore.toast(error, 'error');
@@ -136,7 +136,7 @@ function runSolve2D(): SolveOutcome {
         }
         if (comboResult && typeof comboResult !== 'string') {
           resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
-          comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
+          if (comboResult.perCombo.size) comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
         }
       }
     } finally {

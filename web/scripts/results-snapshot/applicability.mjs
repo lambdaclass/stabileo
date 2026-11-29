@@ -18,7 +18,15 @@ export function conditionAllowsResult(w, path) {
   return conditionGroups(w).every(g => g.some(f => !f.startsWith('analysis:') || f === feature));
 }
 
+export function scopeAllowsQuantity(entry, path, features) {
+  if (!entry.quantityScope) return true;
+  if (path.includes('.resultSummary.') && !/\.resultSummary\.(displacement[XYZ]|displacementResultant|rotation|reactionResultant)\.(minValue|maxValue)$/.test(path)) return false;
+  const scope = path.split('.')[0];
+  return entry.quantityScope === 'thermalLoads' && entry.when?.any?.some(feature => features?.includes(feature + ':' + scope)) === true;
+}
+
 export function fieldCovered(entry, path, features) {
+  if (!scopeAllowsQuantity(entry, path, features)) return false;
   if (!Array.isArray(features) || !entry.when || typeof entry.when !== 'object' || Array.isArray(entry.when) || !Array.isArray(entry.quantities)) return false;
   const family = resultFamily(path);
   const loadResult = ['generatedLoads', 'snowDerivation', 'snowResult'].includes(family);

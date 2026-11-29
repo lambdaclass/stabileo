@@ -1672,7 +1672,10 @@ export function combineResultsEnvelope3D(
     combinations, cases, plateThicknesses: [...plates].map(([id, p]) => [id, p.thickness]),
   });
   const combined = results.map((result, index) => result == null ? null : recordCombinedCases(results3DFromWasm(result), combinations[index]!));
-  return { combinations: combined, envelope: recordEnvelopeSources(envelope, combined.filter(result => result !== null)) };
+  const used = new Set(combinations.flatMap((factors, i) => combined[i]
+    ? sumCombinationFactors(factors).filter(f => f.factor !== 0).map(f => f.caseId) : []));
+  const sources = new Map([...perCase].filter(([id]) => used.has(id)));
+  return { combinations: combined, envelope: recordEnvelopeSources(envelope, combined.filter(result => result !== null), sources) };
 }
 
 /** Compute 2D envelope via WASM. JsValue in/out — no JSON round trip. */

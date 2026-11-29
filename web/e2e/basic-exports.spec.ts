@@ -33,7 +33,7 @@ function sheets(path: string): Record<string, string> {
 }
 
 test.describe('Básico exports', () => {
-  for (const space of [false, true]) test.skip(`@slow known wrong result: #2491 a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
+  for (const space of [false, true]) test(`@slow known wrong result: #2491 a ${space ? '3D' : '2D'} reaction figure uses the selected case and combination loads`, async ({ page }) => {
     test.setTimeout(120_000);
     await openProject(page);
     await page.evaluate(() => window.__stabileoActions.loadModelData({
@@ -128,10 +128,15 @@ test.describe('Básico exports', () => {
         await checkForces();
         const previous = (await planeLabels.jsonValue()).frame;
         await page.evaluate(() => window.__stabileoActions.setReactionView(true));
-        await expect.poll(() => planeLabels.evaluate(({ labels, frame }, previous) =>
-          frame > previous && labels.some(label => /^Rz=/.test(label.text) && label.color === '#00e676'), previous)).toBe(true);
+        const reaction = set === 'case_1' ? 10 : 2 * settlementMoment / 4;
+        await expect.poll(() => planeLabels.evaluate(({ labels, frame }, { previous, reaction }) =>
+          frame > previous && labels.some(label => label.text === 'Rz=' + reaction.toFixed(2) + ' kN' && label.color === '#00e676'),
+          { previous, reaction })).toBe(true);
         await checkForces();
+        const beforeSelection = (await planeLabels.jsonValue()).frame;
         await page.evaluate(() => window.__stabileoActions.selectLoad(2));
+        expect(await page.evaluate(() => window.__stabileo.selectionByKind().loads)).toEqual([2]);
+        await expect.poll(() => planeLabels.evaluate(state => state.frame)).toBeGreaterThan(beforeSelection);
         await expect.poll(() => planeLabels.evaluate(state => state.highlights)).toBe(set === 'case_1' ? 0 : 1);
       }
       await page.getByTestId('hdr-project').click();
