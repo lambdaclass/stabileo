@@ -125,7 +125,7 @@ export async function allPages<T extends { id: string }>(read: (params: ListPara
       items.push(row);
     }
     const next = page.meta.next_cursor;
-    if (next === null || (next === undefined && items.length === page.meta.total)) return items;
+    if (next == null && (items.length === page.meta.total || (next === null && cursor !== 'start'))) return items;
     if (!next || !page.data.length || next !== page.data.at(-1)?.id) throw new ApiError(502, 'assignment_list_incomplete', t('exam.list.incomplete'));
     cursor = next;
   }

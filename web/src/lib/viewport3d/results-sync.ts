@@ -451,10 +451,17 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
 type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
 
+function hasDrawnVertices(geometry: THREE.BufferGeometry | null): boolean {
+  if (!geometry) return false;
+  const available = geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0;
+  const { start, count } = geometry.drawRange;
+  return Math.max(0, start) < Math.min(available, start + count);
+}
+
 export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D | null): boolean {
   if (!layer) return false;
   const submitted = ({ object, material, geometry }: RenderedItem) => {
-    if (!material.visible || material.opacity <= 0 || !geometry || geometry.drawRange.count <= 0) return false;
+    if (!material.visible || material.opacity <= 0 || !hasDrawnVertices(geometry)) return false;
     for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
       if (ancestor === layer) return true;
     }
@@ -466,7 +473,7 @@ export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D 
 export function renderedShellContour(lists: RenderedLists): boolean {
   const contour = ({ object, material, geometry }: RenderedItem) =>
     object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&
-    material.vertexColors && geometry?.hasAttribute('color') && geometry.drawRange.count > 0;
+    material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry);
   return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
 }
 

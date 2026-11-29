@@ -18,6 +18,7 @@
  *
  * A material without fy is analysed with 250 MPa, and said so too.
  */
+import { sourceSectionId } from './types-3d';
 import type { Section, Material, Element } from '../store/model.svelte';
 import { resolveCanonicalSection, isGeometryBacked } from '../section/canonical';
 import { analyzeSectionPlastic } from './wasm-solver';
@@ -118,10 +119,9 @@ export function plasticMoments(
       continue;
     }
     const section = sections.get(e.sectionId);
-    if (!section) continue;
     const material = materials.get(e.materialId);
     const declared = material?.fy;
-    if (!material || declared !== undefined && (!Number.isFinite(declared) || declared <= 0)) {
+    if (!section || !material || declared !== undefined && (!Number.isFinite(declared) || declared <= 0)) {
       throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error',
         elementIds: [e.id], value: e.sectionId, message: `Invalid plastic capacity for member ${e.id}` }));
     }
@@ -135,6 +135,16 @@ export function plasticMoments(
     });
   }
   return [...groups.values()];
+}
+
+export function capacityForSection<M extends SectionMp>(moments: M[]) {
+  const pairs = new Map(moments.map(m => [`${m.sectionId}/${m.materialId}`, m]));
+  return (e: { id: number; sectionId: number; materialId: number }, sourceSectionId = e.sectionId): M => {
+    const capacity = pairs.get(`${sourceSectionId}/${e.materialId}`);
+    if (!capacity) throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error',
+      elementIds: [e.id], value: sourceSectionId, message: `Missing plastic capacity for member ${e.id}, section ${sourceSectionId}` }));
+    return capacity;
+  };
 }
 
 export function capacitiesByMember<M extends SectionMp>(moments: M[]): Map<number, M> {
@@ -202,12 +212,11 @@ export function plasticMaterials(moments: SectionMp[]) {
 
 export function plasticWireSections<
   E extends { id: number; sectionId: number; materialId: number },
-  S extends { id: number; a: number; iz: number },
+  S extends { id: number; a: number; iz: number; [sourceSectionId]?: number },
   M extends SectionMp,
   V extends number | [number, number],
 >(input: { elements: Map<number, E>; sections: Map<number, S> }, moments: M[], value: (m: M) => V) {
-  const byMember = capacitiesByMember(moments);
-  const byPair = new Map(moments.map(m => [`${m.sectionId}/${m.materialId}`, m]));
+  const capacity = capacityForSection(moments);
   const elements = new Map(input.elements);
   const elastic = new Map(input.sections);
   const sections: Record<string, S & { materialId: number }> = {};
@@ -217,9 +226,9 @@ export function plasticWireSections<
   for (const id of elastic.keys()) nextId = Math.max(nextId, id);
   for (const e of elements.values()) {
     const key = `${e.sectionId}/${e.materialId}`;
-    const m = byMember.get(e.id) ?? byPair.get(key);
     const section = elastic.get(e.sectionId);
-    if (!section || !m || m.materialId !== e.materialId) throw new Error(`Missing plastic capacity for member ${e.id}`);
+    const m = capacity(e, section?.[sourceSectionId]);
+    if (!section) throw new Error(`Missing plastic capacity for member ${e.id}`);
     let id = ids.get(key);
     if (id === undefined) {
       id = sections[e.sectionId] ? ++nextId : e.sectionId;

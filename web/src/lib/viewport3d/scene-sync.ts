@@ -757,6 +757,7 @@ export function loadsSignature(project2D: boolean): string {
     const n = id != null ? model.nodes.get(id) : undefined;
     return n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
   };
+  const positions = (ids: readonly number[]) => JSON.stringify(ids.map(np));
   for (const load of model.loads) {
     const d = load.data as unknown as Record<string, number | undefined>;
     parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1, model.loadCases));
@@ -770,7 +771,7 @@ export function loadsSignature(project2D: boolean): string {
       || load.type === 'thermal' || load.type === 'prestress3d') {
       const elem = model.elements.get(d.elementId as number);
       // element endpoints + (for distributed3d) the local frame that orients qY/qZ
-      parts.push(elem ? np(elem.nodeI) + np(elem.nodeJ) : '_',
+      parts.push(elem ? positions([elem.nodeI, elem.nodeJ]) : '_',
         elem?.localYx ?? '', elem?.localYy ?? '', elem?.localYz ?? '', elem?.rollAngle ?? '',
         // A rigid end offset moves the segment a member load is drawn on.
         elem?.offset ? JSON.stringify(elem.offset) : '',
@@ -779,7 +780,7 @@ export function loadsSignature(project2D: boolean): string {
         (d as { frame?: string }).frame ?? '', (d as { qXI?: number }).qXI ?? '', (d as { qXJ?: number }).qXJ ?? '');
     } else if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
       const shell = (d as { on?: string }).on === 'plate' ? model.plates.get(d.quadId as number) : model.quads.get(d.quadId as number);
-      parts.push(shell ? shell.nodes.map((nid: number) => np(nid)).join('') : '_');
+      parts.push(shell ? positions(shell.nodes) : '_');
     }
   }
   // Load zones: their name and their outline where it is.

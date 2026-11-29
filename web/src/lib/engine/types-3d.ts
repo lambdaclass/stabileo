@@ -15,7 +15,10 @@ export interface SolverNode3D {
 
 // ─── Section ─────────────────────────────────────────────────────
 
+export const sourceSectionId = Symbol('sourceSectionId');
+
 export interface SolverSection3D {
+  [sourceSectionId]?: number;
   id: number;
   name?: string;
   a: number;   // m² — cross-section area

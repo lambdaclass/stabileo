@@ -9,7 +9,7 @@
  * confirms it (engine `plastic_limit_2d`).
  */
 import { modelStore, uiStore } from '../store';
-import { plasticMoments, capacitiesByMember, plasticMaterials, plasticWireSections, type SectionMp } from '../engine/plastic-moments';
+import { plasticMoments, capacityForSection, plasticMaterials, plasticWireSections, type SectionMp } from '../engine/plastic-moments';
 import { plasticCollapse2D, type PlasticCollapseResult } from '../engine/plastic-collapse';
 import { advancedRefusal2D, variableRefusal2D } from '../engine/solver-service';
 import { t } from '../i18n';
@@ -51,17 +51,14 @@ export function runPlasticCollapse(): PlasticRun | null {
   if (!input) return null;
   const refusal = variableRefusal2D(modelStore.model) ?? advancedRefusal2D(input);
   if (refusal) throw new Error(refusal);
-  const capacities = capacitiesByMember(mps);
+  const capacity = capacityForSection(mps);
   const mp = memberPlasticMoments(input, mps);
   const result = plasticCollapse2D(input, {
     mp: (id) => mp.get(id) ?? Infinity,
     np: (id) => {
       const e = input.elements.get(id)!;
-      const capacity = capacities.get(id);
-      if (!capacity) throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error', elementIds: [id],
-        value: e.sectionId, message: `Missing plastic capacity for member ${id}` }));
       const a = input.sections.get(e.sectionId)?.a ?? 0;
-      return capacity.fy * 1000 * a;
+      return capacity(e).fy * 1000 * a;
     },
   });
   if (result.unloaded) throw new Error(t('advanced.plasticNoLoads'));
@@ -95,13 +92,6 @@ function tagPlasticCertificate(result: object, input: SolverInput, moments: Sect
 }
 
 export function memberPlasticMoments(input: SolverInput, moments = plasticMoments(modelStore.sections, modelStore.materials, modelStore.elements)): Map<number, number> {
-  const byMember = capacitiesByMember(moments);
-  return new Map([...input.elements.values()].filter(e => e.type === 'frame').map(e => {
-    const capacity = byMember.get(e.id);
-    if (!capacity || capacity.materialId !== e.materialId) {
-      throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error', elementIds: [e.id],
-        value: e.sectionId, message: `No matching plastic capacity for member ${e.id}, section ${e.sectionId}, material ${e.materialId}` }));
-    }
-    return [e.id, capacity.mp];
-  }));
+  const capacity = capacityForSection(moments);
+  return new Map([...input.elements.values()].filter(e => e.type === 'frame').map(e => [e.id, capacity(e).mp]));
 }

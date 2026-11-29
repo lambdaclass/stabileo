@@ -517,10 +517,9 @@ function createResultsStore() {
       diagramType = v;
       if (v !== 'none') {
         _lastDiagramType = v;
-        // Picked while a re-solve is pending: that is the view to come back to.
-        if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
         _onDiagramShown?.();
       }
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
       screen.pick(v);
     },
     get deformedScale() { return deformedScale; },
@@ -1085,7 +1084,7 @@ function createResultsStore() {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
-          diagram: shown !== 'none' || showReactions ? shown : _lastDiagramType,
+          diagram: shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
           reactions: _held ? _held.showReactions : showReactions,
@@ -1176,7 +1175,7 @@ function createResultsStore() {
       const valid: DiagramType[] = is3D
         ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'despiece']
         : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
-      if (valid.includes(v.diagram) || (v.diagram === 'none' && v.reactions)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
+      if (valid.includes(v.diagram) || v.diagram === 'none') { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       const cases = is3D ? perCase3D : perCase;
       const combos = is3D ? perCombo3D : perCombo;
       if (v.view === 'envelope' && (is3D ? envelope3D : envelope)) {

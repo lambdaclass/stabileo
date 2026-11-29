@@ -62,7 +62,7 @@ describe('loadsSignature', () => {
   });
 });
 
-it.skip.each(['member', 'shell'] as const)('known wrong result: #1927 distinct ordered %s positions invalidate load arrows', kind => {
+it.each(['member', 'shell'] as const)('known wrong result: #1927 distinct ordered %s positions invalidate load arrows', kind => {
   const a = modelStore.addNode(0, 0, 1);
   const b = modelStore.addNode(23, 0, 5);
   if (kind === 'member') {

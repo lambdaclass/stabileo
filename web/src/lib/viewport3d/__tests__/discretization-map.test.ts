@@ -99,7 +99,7 @@ it('known wrong result: #1927 — a reaction cannot paint a missing or culled me
   expect(renderedResultLayer(submitted, diagram)).toBe(true);
 });
 
-it.skip.each(['indexed', 'nonindexed'])('known wrong result: #1927 empty %s draw ranges cannot paint a result', async kind => {
+it.each(['indexed', 'nonindexed'])('known wrong result: #1927 empty %s draw ranges cannot paint a result', async kind => {
   const { renderedShellContour, renderedResultLayer } = await import('../results-sync');
   const mesh = face(square(1));
   applyShellNodalColors(mesh, [1, 2, 3, 4], { min: 0, max: 4 }, true);
