@@ -26,7 +26,7 @@ function publishWithFailedCase() {
   );
 }
 
-it.fails('known wrong result: #2491 a combination over a case that failed to solve is not selectable', () => {
+it('a combination over a case that failed to solve is not selectable', () => {
   publishWithFailedCase();
   resultsStore.activeView = 'combo';
   resultsStore.activeComboId = ab;
@@ -42,7 +42,7 @@ it('a combination that does not use the failed case is still selectable', () => 
   expect(resultsStore.displaySets3D.combos.has(onlyA)).toBe(true);
 });
 
-it.fails('known wrong result: #2491 the first combination selected after a publish skips one over a failed case', () => {
+it('the first combination selected after a publish skips one over a failed case', () => {
   publishWithFailedCase();
   expect(resultsStore.activeComboId).toBe(onlyA);
 });
@@ -61,7 +61,7 @@ it('a refused envelope or combination is withheld in the envelope and combinatio
   expect(resultsStore.results3D).not.toBeNull();
 });
 
-it.fails('known wrong result: #2491 a named envelope whose sources are not in the solve keeps the base refusal', () => {
+it('a named envelope whose sources are not in the solve keeps the base refusal', () => {
   resultsStore.setResults3D(clean() as never);
   resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, { ...clean(), ...refusal }]]) as never, new Map() as never, null);
   const env = recordEnvelopeSources({ maxAbsResults3D: clean() } as never, [clean()]);

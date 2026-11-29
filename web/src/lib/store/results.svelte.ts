@@ -286,19 +286,21 @@ function createResultsStore() {
   let unstableCombinations3D = $state<number[]>([]);
   let envelope3D = $state.raw<FullEnvelope3D | null>(null);
   const anyRefused = (...maps: ReadonlyMap<number, unknown>[]) => maps.some(m => [...m.values()].some(r => knownIssueResultDisposition(r).refused));
+  const caseRefusals = new WeakMap<object, ReadonlyMap<number, string>>();
+  const casesRefused = (cases: ReadonlyMap<number, unknown>) => !!caseRefusals.get(cases)?.size || anyRefused(cases);
+  const caseRefused = (cases: ReadonlyMap<number, unknown>, id: number) => !!caseRefusals.get(cases)?.has(id) || knownIssueResultDisposition(cases.get(id)).refused;
   function selectableCombo<T extends object>(cases: Map<number, T>, combos: Map<number, T>, id: number, definitions = modelStore.combinations): T | null {
     const result = combos.get(id);
     if (!result || knownIssueResultDisposition(result).refused) return null;
-    if (!anyRefused(cases)) return result;
+    if (!casesRefused(cases)) return result;
     const definition = definitions.find(combo => combo.id === id);
     if (!definition?.factors.length) return null;
     const terms = definition.method && definition.method !== 'linear' ? definition.factors : sumCombinationFactors(definition.factors);
     const sources = terms.filter(f => f.factor !== 0);
-    if (mayUseSettlementCase(result) && knownIssueResultDisposition(cases.get(SETTLEMENT_CASE_ID)).refused) return null;
-    return sources.some(f => knownIssueResultDisposition(cases.get(f.caseId)).refused) ? null : result;
+    if (mayUseSettlementCase(result) && caseRefused(cases, SETTLEMENT_CASE_ID)) return null;
+    return sources.some(f => caseRefused(cases, f.caseId)) ? null : result;
   }
 
-  const caseRefusals = new WeakMap<Map<number, AnalysisResults3D>, ReadonlyMap<number, string>>();
   const envelopeChecks = new WeakMap<object, { cases: object; envelope: object; sources: readonly object[]; comboIds?: readonly number[]; valid: () => boolean }>();
   function publishedEnvelopeCheck(envelope: object | null, cases: object, combos: object) {
     const check = envelopeChecks.get(combos);
@@ -333,8 +335,9 @@ function createResultsStore() {
     }));
     const valid = (publishedCases: Map<number, T>, publishedCombos: Map<number, T>) =>
       currentBatch && (!inputs || [...inputs.values()].every(source => !knownIssueResultDisposition(source).refused)) && sources.every(source => !knownIssueResultDisposition(source).refused) &&
-      caseIds.every(id => publishedCases.has(id) && !knownIssueResultDisposition(publishedCases.get(id)).refused) &&
-      comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null);
+      caseIds.every(id => publishedCases.has(id) && !caseRefused(publishedCases, id)) &&
+      comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null) &&
+      (!independent || !!inputs || !(casesRefused(publishedCases) || anyRefused(publishedCombos)));
     const identified = currentBatch && !independent;
     return { sources, valid, comboIds: identified ? comboIds : undefined, caseIds: identified ? caseIds : undefined };
   }
@@ -345,7 +348,7 @@ function createResultsStore() {
     activeView = 'single';
     if (single && !knownIssueResultDisposition(single).refused) return single;
     for (const [id, result] of cases) {
-      if (knownIssueResultDisposition(result).refused) continue;
+      if (caseRefused(cases, id)) continue;
       activeCaseId = id;
       return result;
     }
@@ -358,15 +361,15 @@ function createResultsStore() {
     return envelopeResult;
   }
   function displaySets<T extends object>(cases: Map<number, T>, combos: Map<number, T>) {
-    if (!anyRefused(cases, combos)) return { cases, combos };
+    if (!casesRefused(cases) && !anyRefused(combos)) return { cases, combos };
     return {
-      cases: new Map([...cases].filter(([, result]) => !knownIssueResultDisposition(result).refused)),
+      cases: new Map([...cases].filter(([id]) => !caseRefused(cases, id))),
       combos: new Map([...combos].filter(([id]) => selectableCombo(cases, combos, id))),
     };
   }
   const noResults = () => freezeResult(new Map<number, never>());
   const combosRefused2D = () => anyRefused(perCase, perCombo);
-  const combosRefused3D = () => !!caseRefusals.get(perCase3D)?.size || anyRefused(perCase3D, perCombo3D);
+  const combosRefused3D = () => casesRefused(perCase3D) || anyRefused(perCombo3D);
   const baseCheck2D = () => publishedEnvelopeCheck(envelope, perCase, perCombo);
   const baseCheck3D = () => publishedEnvelopeCheck(envelope3D, perCase3D, perCombo3D);
   function envelopeRefused(result: unknown, sourcesValid: boolean | undefined, bundleRefused: () => boolean) {
@@ -1390,7 +1393,7 @@ function createResultsStore() {
       const messages = ids.flatMap(id => refused?.has(id) ? [refused.get(id)!] : []);
       return messages.length ? { refused: true, messages: [...disposition.messages, ...messages] } : disposition;
     },
-    get perCase3D(): Map<number, AnalysisResults3D> { return caseRefusals.has(perCase3D) || anyRefused(perCase3D) ? noResults() : perCase3D; },
+    get perCase3D(): Map<number, AnalysisResults3D> { return casesRefused(perCase3D) ? noResults() : perCase3D; },
     get perCombo3D(): Map<number, AnalysisResults3D> { return combosRefused3D() ? noResults() : perCombo3D; },
     get unstableCombinations3D(): readonly number[] { return unstableCombinations3D; },
     get envelope3D() { return comboRefused3D() ? null : envelope3D; },
