@@ -65,6 +65,7 @@ it.each(locales)('known wrong result: #2595 — %s release and recheck agree on 
     ['modal-physical-mass-range', /mass matrix|matriz de masa|matriz de massa|Massenmatrix|matrice de masse|kütle matrisi|tömegmátrix|matrice di massa|质量矩阵/i],
   ] as const) {
     const title = registry.find(change => change.id === id)!.title[locale];
+    if (!title) throw new Error(`Missing ${locale} title for ${id}`);
     expect(title).toMatch(subject);
     expect(rows.some(row => row.includes(title))).toBe(true);
     expect(release).toContain('[' + title + ']');

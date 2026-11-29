@@ -4,6 +4,12 @@ import { rs } from '../i18n';
 import { topoptStrings } from '../andreassen2011/i18n';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
+function numbers(s: string, locale: string): string[] {
+  const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find(part => part.type === 'decimal')?.value;
+  const normalized = decimal === ',' ? s.replace(/(?<=\d),(?=\d)/g, '.') : s;
+  return normalized.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
+}
+
 it('attributes reset parameters to reference code in every public locale', () => {
   const original = publicI18n.locale;
   try {
@@ -20,11 +26,6 @@ it('attributes reset parameters to reference code in every public locale', () =>
 
 it('preserves numeric values and interpolation tokens in research translations', () => {
   const original = publicI18n.locale;
-  const numbers = (s: string, locale: string) => {
-    const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find(part => part.type === 'decimal')?.value;
-    const normalized = decimal === ',' ? s.replace(/(?<=\d),(?=\d)/g, '.') : s;
-    return normalized.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
-  };
   const placeholders = (s: string) => s.match(/\{\w+\}/g)?.sort() ?? [];
   try {
     setLocale('en');
@@ -47,16 +48,11 @@ it('preserves numeric values and interpolation tokens in research translations',
 
 it('preserves topology article numbers and translates every research string', () => {
   const english = topoptStrings('en');
-  const numbers = (s: string, locale: string) => {
-    const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find(part => part.type === 'decimal')?.value;
-    const normalized = decimal === ',' ? s.replace(/(?<=\d),(?=\d)/g, '.') : s;
-    return normalized.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
-  };
   for (const locale of PUBLIC_LOCALES.filter((l) => l !== 'en')) {
     const translated = topoptStrings(locale);
     expect(Object.keys(translated).sort()).toEqual(Object.keys(english).sort());
     for (const key of Object.keys(english) as (keyof typeof english)[]) {
-      expect(numbers(String(translated[key])), `${locale}.${key}`).toEqual(numbers(String(english[key])));
+      expect(numbers(String(translated[key]), locale), `${locale}.${key}`).toEqual(numbers(String(english[key]), 'en'));
     }
     expect(translated.overview).not.toBe(english.overview);
     expect(translated.title).not.toBe(english.title);
