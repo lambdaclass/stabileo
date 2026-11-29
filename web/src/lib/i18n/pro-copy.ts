@@ -27,13 +27,19 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
 };
 
 const italianAISubject = String.raw`(?:\b(?:modulo|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
-const aiBeforeClaim = new RegExp(italianAISubject + String.raw`(?:\s+di PRO)?(?:\s+(?:è|sono|ancora|attualmente|in))*\s*$`, 'i');
+const aiModifier = String.raw`(?:\s+(?:di PRO|integrat[oaie]|per (?:il|la|lo) \p{L}+))*`;
+const aiBeforeClaim = new RegExp(italianAISubject + aiModifier + String.raw`(?:\s+(?:è|sono|ancora|attualmente|in))*\s*$`, 'iu');
 const aiAfterClaim = new RegExp(String.raw`^\s+(?:(?:il|la|lo)\s+|l[’'])?` + italianAISubject, 'i');
 
-function unfinishedItalianAI(sentence: string): boolean {
-  const claim = UNFINISHED.it.exec(sentence);
-  return !!claim && (aiBeforeClaim.test(sentence.slice(0, claim.index))
-    || aiAfterClaim.test(sentence.slice(claim.index + claim[0].length)));
+const italianPredicates = new RegExp(UNFINISHED.it.source, 'gi');
+
+function allItalianClaimsConcernAI(sentence: string): boolean {
+  for (const claim of sentence.matchAll(italianPredicates)) {
+    const before = sentence.slice(0, claim.index);
+    const after = sentence.slice(claim.index + claim[0].length);
+    if (!aiBeforeClaim.test(before) && !aiAfterClaim.test(after)) return false;
+  }
+  return true;
 }
 
 function sentences(text: string): string[] {
@@ -53,6 +59,6 @@ function sentences(text: string): string[] {
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
   return sentences(text).filter(
     (s) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
-      !(locale === 'it' && unfinishedItalianAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
+      !(locale === 'it' && allItalianClaimsConcernAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
   );
 }

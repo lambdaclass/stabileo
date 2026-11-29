@@ -125,7 +125,7 @@ it.each([
   expect(allDictFor('it')[key]).toMatch(condition);
 });
 
-it.skip('known wrong result: #2595 — a later unfinished PRO predicate retains its own subject', () => {
+it('known wrong result: #2595 — a later unfinished PRO predicate retains its own subject', () => {
   const claim = 'L’AI è in beta e il piano PRO è in corso di sviluppo';
   expect(unfinishedProClaims(claim, 'it', { aboutPro: true })).toEqual([claim]);
 });
