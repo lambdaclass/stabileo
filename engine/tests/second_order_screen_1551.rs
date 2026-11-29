@@ -1099,7 +1099,13 @@ fn review_1927_vertical_truss_on_a_vertical_slide_is_braced() {
 
 struct ScreenAllocationProbe;
 const DIAGNOSTIC_BYTES: usize = 32_749;
-static DIAGNOSTIC_COPIES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+thread_local! {
+    static DIAGNOSTIC_COPIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn diagnostic_copies() -> usize {
+    DIAGNOSTIC_COPIES.with(std::cell::Cell::get)
+}
 
 #[global_allocator]
 static SCREEN_ALLOCATOR: ScreenAllocationProbe = ScreenAllocationProbe;
@@ -1107,7 +1113,7 @@ static SCREEN_ALLOCATOR: ScreenAllocationProbe = ScreenAllocationProbe;
 unsafe impl std::alloc::GlobalAlloc for ScreenAllocationProbe {
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
         if layout.size() == DIAGNOSTIC_BYTES {
-            DIAGNOSTIC_COPIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let _ = DIAGNOSTIC_COPIES.try_with(|copies| copies.set(copies.get() + 1));
         }
         std::alloc::System.alloc(layout)
     }
@@ -1120,13 +1126,12 @@ unsafe impl std::alloc::GlobalAlloc for ScreenAllocationProbe {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_diagnostic_copy_probe_counts_only_the_screening_thread() {
-    let before = DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed);
+    let before = diagnostic_copies();
     std::thread::spawn(|| std::hint::black_box(vec![0u8; DIAGNOSTIC_BYTES])).join().unwrap();
-    assert_eq!(DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed), before);
+    assert_eq!(diagnostic_copies(), before);
     let here = std::hint::black_box(vec![0u8; DIAGNOSTIC_BYTES]);
-    assert_eq!(DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed), before + 1);
+    assert_eq!(diagnostic_copies(), before + 1);
     drop(here);
 }
 
@@ -1145,9 +1150,9 @@ fn review8_screen_partitions_the_linear_result_without_copying_unrelated_diagnos
     let input: SolverInput = serde_json::from_value(value).unwrap();
     let mut result = solve_2d(&input).unwrap();
     result.solver_diagnostics.push(SolverDiagnostic {category: "test".into(), severity: "info".into(), message: "x".repeat(DIAGNOSTIC_BYTES)});
-    let before = DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed);
+    let before = diagnostic_copies();
     let (diagnostics, ratio) = dedaliano_engine::known_issues::second_order_2d(&input, &input.loads, &result);
-    assert_eq!(DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed), before);
+    assert_eq!(diagnostic_copies(), before);
     assert_eq!(second_order(&diagnostics), second_order(&result.structured_diagnostics));
     assert_eq!(Some(ratio), result.result_summary.unwrap().second_order_ratio);
 }
