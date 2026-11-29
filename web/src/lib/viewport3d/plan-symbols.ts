@@ -1,7 +1,7 @@
 /**
  * Everything the plan view of a storey draws over the model, as a plan of formwork: the slabs of
  * its ceiling (crossed, ribbed, raised), the beams' released ends and the loads drawn there, the
- * concrete columns and walls cut through hatched, each column and beam named with its size (a
+ * concrete columns and walls cut through hatched (a composite one with its steel profile inside), each column and beam named with its size (a
  * steel one with its profile), and the stairs that start on its floor with their risers and arrow.
  */
 import * as THREE from 'three';
@@ -15,6 +15,7 @@ import { releasedEnds, beamShape } from '../model/building/edit-physical';
 import { planLoadSymbols } from '../model/building/load-on-plan';
 import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
 import { familyOfMaterial } from '../model/building/typology-defaults';
+import { profileOutline } from '../model/building/catalogue-section';
 import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
 import type { P2 } from '../model/building/draw-on-plan';
 
@@ -37,8 +38,8 @@ const familyOf = (materialId: number | undefined) => {
 };
 
 /** The columns and walls standing up to `ceiling`, and the beams on it: hatch for the concrete ones, a label for each. */
-function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[] } {
-  const hatch: P2[][] = [], labels: PlanLabel[] = [];
+function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[]; profiles: P2[][] } {
+  const hatch: P2[][] = [], labels: PlanLabel[] = [], profiles: P2[][] = [];
   const groups = new Map(physicalGroups().map((g) => [g.name, g]));
   for (const s of supportsAtLevel(ceiling)) {
     if (s.kind === 'beam') continue;
@@ -48,6 +49,8 @@ function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[] } {
     if (fam === 'concrete') hatch.push(supportCorners(s));
     if (s.kind !== 'column' || !s.name) continue;
     const sec = el ? modelStore.sections.get(el.sectionId) : undefined;
+    const steel = sec?.composite ? profileOutline(sec.composite.profile) : null;
+    if (steel) { const v = { x: -s.u.y, y: s.u.x }; profiles.push(steel.map(([x, y]) => ({ x: s.center.x + s.u.x * x + v.x * y, y: s.center.y + s.u.y * x + v.y * y }))); }
     const size = fam === 'steel' ? sec?.name ?? '' : `${cm(s.hu * 2)}×${cm(s.hv * 2)}`;
     labels.push({ at: { x: s.center.x + s.hu + 0.25, y: s.center.y + s.hv + 0.2 }, text: `${s.name} ${size}`.trim(), color: COLOR[fam] });
   }
@@ -62,7 +65,7 @@ function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[] } {
     const off = sh.width / 2 + 0.2;
     labels.push({ at: { x: (sh.a.x + sh.b.x) / 2 + v.x * off, y: (sh.a.y + sh.b.y) / 2 + v.y * off }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
   }
-  return { hatch, labels };
+  return { hatch, labels, profiles };
 }
 
 /** The stairs and ramps whose foot is on `floor`, laid out again from what they were drawn with. */

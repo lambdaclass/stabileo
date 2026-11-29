@@ -125,6 +125,21 @@ describe('a storey\'s floor loads and diaphragm, from the table', () => {
   });
 });
 
+describe('a column drawn on one below', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('continues it: one more span with its name, up to the new level', () => {
+    column(0, 0, 'N0', 'N1');
+    column(0, 0, 'N1', 'N2');
+    const cols = [...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+    expect(cols).toHaveLength(1);
+    expect((cols[0]!.data as { levelTo?: string }).levelTo).toBe('N2');
+    expect(cols[0]!.members.elements).toHaveLength(2);
+    column(5, 0, 'N1', 'N2');
+    expect([...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column')).toHaveLength(2);
+  });
+});
+
 describe('the review', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 

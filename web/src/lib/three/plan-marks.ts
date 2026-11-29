@@ -1,6 +1,6 @@
 /**
  * What a plan of formwork draws over the elements, for the plan view: concrete cut through hatched,
- * each element's name and size beside it, and a stair's risers with the arrow that goes up it (a
+ * a composite column's steel profile inside its concrete, each element's name and size beside it, and a stair's risers with the arrow that goes up it (a
  * ramp's arrow with its slope). Lines drawn over the model, not pickable.
  */
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { createTextSprite } from './selection-helpers';
 /** Text in model units, as a plan of formwork writes it: about 15 cm high. */
 const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
 
-const HATCH = 0x9aa4ad, STAIR = 0xc8d2da;
+const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x8fb6e6;
 
 function lines(pts: number[], color: number, order = 5, opacity = 1): THREE.LineSegments {
   const geo = new THREE.BufferGeometry();
@@ -47,8 +47,9 @@ export function hatchChords(outline: readonly P2[], step: number): Array<[P2, P2
 export interface PlanLabel { at: P2; text: string; color: string }
 export interface StairMark { layout: CirculationLayout; width: number; up: string }
 
-export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; z: number }): THREE.Group | null {
-  if (!o.hatch.length && !o.labels.length && !o.stairs.length) return null;
+export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; profiles?: P2[][]; z: number }): THREE.Group | null {
+  const profiles = o.profiles ?? [];
+  if (!o.hatch.length && !o.labels.length && !o.stairs.length && !profiles.length) return null;
   const group = new THREE.Group();
   group.name = 'planMarks';
   group.userData.noPick = true;
@@ -60,6 +61,11 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
       for (const [a, b] of hatchChords(out, step)) pts.push(a.x, a.y, z, b.x, b.y, z);
     }
     group.add(lines(pts, HATCH, 6, 0.9));
+  }
+  if (profiles.length) {
+    const pts: number[] = [];
+    for (const out of profiles) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
+    group.add(lines(pts, STEEL, 7));
   }
   for (const l of o.labels) {
     const s = textLabel(l.text, l.color);

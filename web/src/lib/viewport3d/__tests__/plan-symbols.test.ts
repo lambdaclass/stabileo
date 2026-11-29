@@ -8,6 +8,7 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../../model/bui
 import { layoutCirculation } from '../../model/building/circulation';
 import { placeCirculation } from '../../model/building/circulation-on-plan';
 import { hatchChords } from '../../three/plan-marks';
+import { compositeSection } from '../../model/building/catalogue-section';
 import { planSymbols } from '../plan-symbols';
 import type { Level } from '../../model/grid';
 
@@ -36,5 +37,16 @@ describe('the plan of formwork over a storey', () => {
     expect(texts).toBeGreaterThanOrEqual(4);
     expect(marks.children.filter((c) => c instanceof THREE.LineSegments).length).toBeGreaterThanOrEqual(2);
     expect(sprites(planSymbols(3, 3)!.getObjectByName('planMarks')!).length, 'the stair starts on the floor below, its arrow not on the top level').toBe(texts - 1);
+  });
+
+  it('draws a composite column\'s steel profile inside its hatched concrete', () => {
+    const concrete = modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 } as never);
+    const sectionId = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: concrete })!;
+    placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.4, 0.4, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: concrete, sectionId });
+    const marks = planSymbols(0, 3)!.getObjectByName('planMarks')!;
+    const steel = marks.children.find((c) => c instanceof THREE.LineSegments && ((c as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHex() === 0x8fb6e6) as THREE.LineSegments | undefined;
+    expect(steel).toBeDefined();
+    const pos = steel!.geometry.getAttribute('position');
+    expect(pos.count, 'the twelve sides of the H').toBe(24);
   });
 });

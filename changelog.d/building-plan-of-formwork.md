@@ -10,3 +10,7 @@ and a ramp's arrow carries its slope. Labels are written in model units, as on a
 A one-way slab placed by a click in its panel then asks for the beam it rests on, and its joists run
 across that beam. A steel or composite column placed by its fixed point turns by 90° with R, and a
 column can be drawn up to the top level, whatever it is, from «to».
+
+A column drawn over one on the story below continues it, as in CYPECAD: one more span with the same
+name, up to the new level. A composite column cut in plan shows its steel profile inside the hatched
+concrete.
