@@ -123,3 +123,28 @@ describe('the end zone the project asks for', () => {
     expect(columnEndZone(0.4, 0.4, 3, 0.075).endSpacing).toBe(0.05);
   });
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 distributes residual space and closes both sides of the joint under %s', code => {
+  const r = row({ s: 0.2, joint: 0.6, tieMax: 0.2 });
+  r.demand.lu = 3.001;
+  const l = columnTieLayout(r, code);
+  const spans = tieSegments(l);
+  for (const z of spans) {
+    const ys = within(l.ties, z.from, z.to);
+    expect(ys.length).toBeGreaterThan(1);
+    expect(ys[0]! - z.from).toBeLessThanOrEqual(z.spacing / 2 + 1e-9);
+    expect(z.to - ys.at(-1)!).toBeLessThanOrEqual(z.spacing / 2 + 1e-9);
+    const g = gaps(ys);
+    expect(Math.max(...g)).toBeLessThanOrEqual(z.spacing + 1e-9);
+    expect(Math.min(...g)).toBeGreaterThan(z.spacing / 2);
+  }
+});
+
+it.skip('known wrong result: #2670 retains the confinement and clause at equally spaced end and middle zones', () => {
+  const l = columnTieLayout(row({ s: 0.1, dia: 20, seismic: { lo: 0.5, so: 0.1 } }), 'aci318-19');
+  const seg = tieSegments(l);
+  expect(seg.map(z => [z.kind, !!z.confined, z.clause])).toEqual([
+    ['end', true, '§18.7.5.1, §18.7.5.3'], ['middle', false, '§18.7.5.5'],
+    ['end', true, '§18.7.5.1, §18.7.5.3'], ['joint', true, '§18.8.3.1'],
+  ]);
+});
