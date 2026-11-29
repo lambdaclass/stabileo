@@ -93,7 +93,7 @@ export const FEATURE_IDS = [
   'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
   'concreteMembers', 'seismicFrameAssessment', 'seismicSheetDesign', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
-  'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
+  'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -180,6 +180,7 @@ interface FeatureSnapshotFields {
   analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
   includeSelfWeight?: boolean;
   designData?: {
+    stairs?: unknown[]; architecture?: { walls?: unknown[]; rooms?: unknown[] };
     stirrupDiaMm?: number; wallBarDiaMm?: number;
     exposure?: Record<string, unknown>;
     columnEndZones?: boolean;
@@ -965,6 +966,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       || p.some(id => triangleThickness.get(id)?.thickness !== surface.thickness)) f.add('physicalDesignThickness');
     if (surface.springs != null) f.add('physicalPlateSprings');
     physicalPlates.add(entry[0]);
+    if (surface.loops.length > 1) f.add('plateOpeningLoops');
     if (surface.loops.length > 1 && Array.isArray(surface.arcMids)) {
       const end = surface.loops.reduce((sum, count) => sum + count, 0);
       if (surface.arcMids.some(i => Number.isInteger(i) && i >= surface.loops[0]! && i < end)) f.add('curvedPlateOpenings');
@@ -1145,6 +1147,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('addedAuthoredLoadRefusal');
   }
   const loads = featureLoads(s.loads);
+  const arch = s.designData?.architecture;
+  if (s.designData?.stairs?.length || arch?.walls?.length || arch?.rooms?.length
+    || loads.some(load => loadGenerationOwner(load.data?.generatedBy) === 'plan')) f.add('loadProducerHistory');
   if (loads.some(l => loadGenerationOwner(l.data?.generatedBy) === 'independent') ||
     values(s.groups).some(g => g?.kind === 'floorLoad' && loadGenerationOwner((g.data as { generatedBy?: unknown } | undefined)?.generatedBy) === 'independent')) f.add('independentlyGeneratedLoads');
   const storedLoads = rawStoredLoads === s.loads ? loads : featureLoads(rawStoredLoads);

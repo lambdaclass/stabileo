@@ -5,12 +5,9 @@
   "area": "analysis",
   "when": {
     "all": [
-      "curvedPlateOpenings"
+      "plateOpeningLoops"
     ]
   },
-  "quantities": [
-    "*"
-  ],
   "changelog": {
     "file": "docs/results-changes/2026-11-plate-edit-node-ownership.md",
     "heading": "Curved openings during plate edits"

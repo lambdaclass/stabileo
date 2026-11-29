@@ -5,7 +5,8 @@
   "area": "loads",
   "when": {
     "any": [
-      "independentlyGeneratedLoads"
+      "independentlyGeneratedLoads",
+      "loadProducerHistory"
     ]
   },
   "title": {

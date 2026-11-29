@@ -156,7 +156,7 @@ it.each(['deserializeProject', 'loadProject', 'loadFile'] as const)('a wind-rele
   expect(recheckStore.assessment?.changes.map(c => c.id)).toContain('plate-curved-opening-edits');
 });
 
-it.skip.each(['deserializeProject','loadProject','loadFile'] as const)('known wrong result: #2670 — %s warns after the last stair load and opening curve were lost', async opener => {
+it.each(['deserializeProject','loadProject','loadFile'] as const)('known wrong result: #2670 — %s warns after the last stair load and opening curve were lost', async opener => {
   modelStore.clear();
   uiStore.analysisMode = 'pro';
   const nodes = (xy: number[][]) => xy.map(([x,y]) => modelStore.addNode(x!,y!,0));
@@ -166,7 +166,7 @@ it.skip.each(['deserializeProject','loadProject','loadFile'] as const)('known wr
   if ('problem' in plate) throw Error(plate.problem);
   recheckStore.noteSolved('linear');
   const project = JSON.parse(serializeProject());
-  project.snapshot.designData = { ...project.snapshot.designData, version: 1, stairs: [{ id: 'S1' }] };
+  project.snapshot.designData = { ...project.snapshot.designData, version: 1, stairs: [{ id: 'S1', name: 'E1', riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 1, landingTop: 1, ends: 'monolithic', finishes: 1, live: 5 }] };
   project.snapshot.solvedWith.resultsVersion = RESULT_CHANGES.changes.find(c => c.id === 'wind-two-part-moments')!.resultsVersion;
   const text = JSON.stringify(project);
   openModel();
