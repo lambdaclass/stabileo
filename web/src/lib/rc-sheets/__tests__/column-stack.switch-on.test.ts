@@ -5,6 +5,11 @@
  * elevation drawing the crank.
  */
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import RcColumnElevation from '../../../components/pro/rc-sheets/RcColumnElevation.svelte';
+import { columnTieLayout } from '../column-ties';
+import { columnBars3d } from '../rebar-3d-columns';
+import { WORLD } from '../rebar-3d-geometry';
 import { columnRow, columnSplice, type ColumnDemand } from '../column-row';
 import { mixedLap, stackOver, stackStep, CRANK_LIMIT } from '../column-stack';
 import { columnRow as ts500Column } from '../ts500/column';
@@ -111,5 +116,39 @@ describe('the pattern a storey keeps from the one below', () => {
     const heavy = columnRow(storey(0.5, 3000, 260), ctx, undefined, f, { pattern, fromBelow: true });
     expect(heavy.status).not.toBe('fail');
     expect(heavy.adopted).toMatchObject({ corner: 25, nx: 1, ny: 1, inner: { nx: 1, ny: 1, dia: 25 } });
+  });
+});
+
+describe('intermediate face bars in a column elevation', () => {
+  const cage: ColumnAdopted = { corner: 20, nx: 1, dx: 12, ny: 0, dy: 12, tieDia: 8, tieSpacing: 0.15 };
+  const code = 'cirsoc201-2025' as const;
+  const opts = { scale: 25, fmt: f, tr: (k: string) => k, code, endZones: false, group: 'g' };
+  const low = columnRow({ ...storey(0.4, 900, 15), key: 'column:1:0' }, ctx, cage, f);
+  const upper = (onFooting = false) => columnRow(storey(0.4, 700, 10), ctx, cage, f, { fromBelow: true, onFooting });
+
+  it.skip.each([false, true])('known wrong result: #2670 exported face-bar pieces overlap through the actual lap, footing %s', onFooting => {
+    const row = upper(onFooting), lap = columnTieLayout(row, code).lap!;
+    const lines = columnElevationPrimitives(row, opts).flatMap(p => p.kind === 'line' && p.dia === 12 && p.a.x === 200 && p.b.x === 200 ? [p] : []);
+    expect(lines.some(p => p.a.y === lap.from * 1000 && p.b.y > lap.to * 1000)).toBe(true);
+    expect(lines.some(p => p.a.y <= lap.from * 1000 && p.b.y === lap.to * 1000)).toBe(true);
+  });
+
+  it.skip('known wrong result: #2670 the visible middle bar gets separate incoming and outgoing paths', () => {
+    const row = upper(), html = render(RcColumnElevation, { props: { row, code } }).body;
+    const incoming = [...html.matchAll(/<polyline\b[^>]*data-testid="rc-elev-lap-bar"[^>]*>/g)];
+    expect(incoming).toHaveLength(3);
+    const ys = incoming.map(m => m[0].match(/points="([^"]+)"/)![1]!.trim().split(/\s+/).at(-1)!.split(',')[1]);
+    expect(new Set(ys).size).toBe(1);
+  });
+
+  it('the three-dimensional cage laps the two middle bars through the upper joint', () => {
+    const row = upper(), rows = [low, row], opts = { code, slabCover: 0.02, endZones: false };
+    const bars = columnBars3d(rows, low, WORLD, opts, rulesFor(code).bends).filter(b => b.dia === 12 && b.kind === 'cranked');
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) {
+      const last = bar.segments.at(-1)!.at(-1)!;
+      expect(last[0]).toBeCloseTo(0, 9);
+      expect(last[2]).toBeCloseTo(low.length + columnTieLayout(row, code).jointBottom + row.lap!.length, 9);
+    }
   });
 });
