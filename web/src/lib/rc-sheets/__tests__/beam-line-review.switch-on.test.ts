@@ -152,3 +152,42 @@ it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-20
     expect(fabricationReady(bendingSchedule({ line: [r], column: [], slab: [], wall: [] }, { code, slabCover: ctx.cover }))).toBe(ok);
   }
 });
+
+it.skip('known wrong result: #2670 bases a lap on the surrounding bars, including another mark in the same layer', () => {
+  const cage = { top: { count: 2, dia: 20 }, bottom: { count: 2, dia: 16 }, spanBottom: [], supportTop: [{ count: 4, dia: 20 }, { count: 4, dia: 20 }] };
+  const data = rows({ L: 17, w: 6 });
+  const code = { ...CIRSOC_LINE, development: () => 15 };
+  const narrow = beamLine(data, ctx, cage, fmt, code);
+  const bare = beamLine(data, ctx, { ...cage, supportTop: [] }, fmt, code);
+  const lap = (line: typeof bare) => line.splices.filter(s => s.mark === line.bars.find(b => b.face === 'top' && b.kind === 'continuous')!.mark);
+  expect(lap(bare).length).toBeGreaterThan(0);
+  expect(lap(narrow).length).toBeGreaterThan(0);
+  expect(lap(narrow)[0]!.length).toBeGreaterThan(lap(bare)[0]!.length);
+});
+
+it.skip('known wrong result: #2670 uses the axial force and provided hoops at each cutoff', () => {
+  const data = rows({ L: 8, w: 5 });
+  for (const s of data[0]!.demand.env!) Object.assign(s, { pos: 10, neg: 10, v: 90, nV: -150 });
+  const cage = { top: { count: 2, dia: 16 }, bottom: { count: 2, dia: 16 }, spanBottom: [{ count: 2, dia: 16 }], supportTop: [], stirrups: [{ dia: 8, spacing: 0.15, legs: 2 }] };
+  const code = { ...CIRSOC_LINE, shear: (_c: unknown, q: { nc?: number }, st: { spacing: number }) => ({ design: q.nc === -150 || st.spacing > 0.15 ? 100 : 160, nominal: 200 }) };
+  const cut = beamLine(data, ctx, cage, fmt, code);
+  expect(cut.cutoffs).toHaveLength(0);
+  expect(cut.bars.find(b => b.kind === 'span')).toMatchObject({ from: 0, to: 8 });
+  for (const s of data[0]!.demand.env!) s.nV = 0;
+  expect(beamLine(data, ctx, cage, fmt, code).cutoffs.length).toBeGreaterThan(0);
+});
+
+it.skip('known wrong result: #2670 requires seismic lap intervals outside the end zones and close hoops across the entire splice', () => {
+  const cage = { top: { count: 2, dia: 16 }, bottom: { count: 2, dia: 16 }, spanBottom: [], supportTop: [], stirrups: [{ dia: 10, legs: 2, spacing: 0.2 }] };
+  const c = { ...ctx, seismic: { overstrength: 1.25 } };
+  const run = (n: number, L: number, spacing: number) => {
+    const data = rows({ spans: n, L, w: 3 });
+    return beamLine(data, c, { ...cage, stirrups: data.map(() => ({ ...cage.stirrups[0]!, spacing })) }, fmt);
+  };
+  const sparse = run(1, 16, 0.2);
+  expect(sparse.splices.length).toBeGreaterThan(0);
+  expect(sparse.verifications.find(v => v.label === 'rcSheets.v.lineSplices')?.ok).toBe(false);
+  const joints = run(8, 2, 0.1);
+  expect(joints.verifications.find(v => v.label === 'rcSheets.v.lineSplices')?.ok).toBe(false);
+  expect(run(1, 8, 0.1).splices).toHaveLength(0);
+});
