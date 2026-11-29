@@ -826,7 +826,7 @@ const stepsTr: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Kesim yöntemiyle iç kuvvetler (segment başına N, V ve M)',
-  'steps.m.cuts.help': 'Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu yerdeki en büyük veya en küçük moment de bulunur. İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır.',
+  'steps.m.cuts.help': 'Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu durağan noktalardaki moment de bulunur; bu moment yalnızca kesme kuvveti işaret değiştirdiğinde en büyük veya en küçük değerdir. İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır.',
   'steps.m.cuts.requires': 'ankastre, sabit mafsallı veya kayıcı mesnetli, yay, mesnet çökmesi veya sıcaklık yükü içermeyen, en çok 30 çubuklu ve eğilen çubuklardan oluşan bir düzlem (2B) çerçeve veya kiriş.',
   'steps.cuts.req.tooMany': 'Modelde {n} çubuk var; belgenin okunabilir kalması için bu adım adım çözüm en çok {max} çubuğu işler.',
   'steps.cuts.req.truss': '{m} çubuğu bir kafes çubuğu. Bu yöntem eğilen çubuklarla çalışır; kafes kirişlerin Kafes kirişler grubunda kendi yöntemleri vardır.',
@@ -910,12 +910,12 @@ const stepsTr: Translations = {
   'steps.cuts.ml.H': 'Eksenel tekil yük [kN]',
   'steps.cuts.ml.C': 'Kuvvet çifti [kN·m]',
   'steps.cuts.ml.caption': 'Çubuktaki yükler kendi eksenlerinde, I\'dan ölçülerek: w ve P −y yönünde, H J\'ye doğru, C saat yönünün tersine. R bir yayılı yükün bileşkesi, x̄ ise ağırlık merkezinin konumudur.',
-  'steps.cuts.tab.title': 'Uçlardaki ve tepe noktalarındaki değerler ve karşılaştırma',
+  'steps.cuts.tab.title': 'Uçlardaki ve durağan noktalardaki değerler ve karşılaştırma',
   'steps.cuts.tab.where': 'Nokta',
   'steps.cuts.tab.endI': '{n} ucu',
   'steps.cuts.tab.endJ': '{n} ucu',
   'steps.cuts.tab.extreme': 'M için durağan nokta (V = 0). V işaret değiştirirse ekstremum oluşur.',
-  'steps.cuts.tab.caption': 'Her çubuğun uçlarında ve segmentler içindeki moment maksimum veya minimumlarında N, V ve M.',
+  'steps.cuts.tab.caption': 'Her çubuğun uçlarında ve segmentler içindeki momentin durağan noktalarında (V = 0) N, V ve M; bu noktalar yalnızca V işaret değiştirdiğinde maksimum veya minimumdur.',
   'steps.cuts.tab.compareStatics': 'Tepkiler dengeden geldiği için bu değerler yalnızca statiğe bağlıdır ve yuvarlama dışında matris yöntemiyle örtüşür.',
   'steps.cuts.tab.compareRef': 'Başlangıç verilerinin bir kısmı (tepkiler veya çubuk uç kuvvetleri) matris çözümünden geldi; bu yüzden örtüşme beklenir. Karşılaştırma, kesimlerin bu çözümün iç kuvvetlerini tüm yapı boyunca yeniden ürettiğini doğrular.',
   'steps.cuts.dia.intro': 'Diyagramlar her segmentin yasalarından çizilir. Her biri, değerin pozitif olduğu yerde çubuğun −y tarafına çizilir; böylece moment çekmedeki lifin tarafında yer alır.',

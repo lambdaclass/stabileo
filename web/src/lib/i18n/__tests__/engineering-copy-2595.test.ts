@@ -72,7 +72,7 @@ const STATIONARY: Record<(typeof LOCALES)[number], RegExp> = {
 describe.each(LOCALES)('%s method-of-sections table (#2595)', (locale) => {
   const dict = allDictFor(locale);
 
-  it.fails('known wrong result: #2595 interior points where V = 0 are called stationary points, not maxima or minima', () => {
+  it('interior points where V = 0 are called stationary points, not maxima or minima', () => {
     for (const key of ['steps.cuts.tab.title', 'steps.cuts.tab.caption', 'steps.m.cuts.help']) {
       expect(dict[key], key).toMatch(STATIONARY[locale]);
     }

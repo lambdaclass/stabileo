@@ -826,7 +826,7 @@ const stepsDe: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Schnittgrößen nach dem Schnittprinzip (N, V und M je Abschnitt)',
-  'steps.m.cuts.help': 'Schneidet jeden Stab an einer beliebigen Stelle im Abstand x von seinem Anfang und stellt das Gleichgewicht des Teils zwischen diesem Ende und dem Schnitt auf. So ergeben sich N(x), V(x) und M(x) abschnittsweise, mit ihren Werten an den Enden und dem größten oder kleinsten Moment dort, wo die Querkraft verschwindet. Bei einem statisch bestimmten Tragwerk werden zuerst die Auflagerreaktionen aus dem Gleichgewicht ermittelt; bei einem unbestimmten werden sie aus der Matrizenberechnung übernommen.',
+  'steps.m.cuts.help': 'Schneidet jeden Stab an einer beliebigen Stelle im Abstand x von seinem Anfang und stellt das Gleichgewicht des Teils zwischen diesem Ende und dem Schnitt auf. So ergeben sich N(x), V(x) und M(x) abschnittsweise, mit ihren Werten an den Enden und dem Moment an den stationären Punkten, wo die Querkraft verschwindet; ein Maximum oder Minimum ist es nur bei Vorzeichenwechsel der Querkraft. Bei einem statisch bestimmten Tragwerk werden zuerst die Auflagerreaktionen aus dem Gleichgewicht ermittelt; bei einem unbestimmten werden sie aus der Matrizenberechnung übernommen.',
   'steps.m.cuts.requires': 'ein ebener (2D) Rahmen oder Balken aus biegebeanspruchten Stäben, auf eingespannten, gelenkigen oder verschieblichen Auflagern, ohne Federn, Setzungen oder Temperaturlasten und mit höchstens 30 Stäben.',
   'steps.cuts.req.tooMany': 'Das Modell hat {n} Stäbe; diese Schritt-für-Schritt-Lösung umfasst bis zu {max}, damit das Dokument lesbar bleibt.',
   'steps.cuts.req.truss': 'Der Stab {m} ist ein Fachwerkstab. Dieses Verfahren arbeitet mit biegebeanspruchten Stäben; für Fachwerke gibt es eigene Verfahren in der Gruppe Fachwerke.',
@@ -910,12 +910,12 @@ const stepsDe: Translations = {
   'steps.cuts.ml.H': 'Einzellast axial [kN]',
   'steps.cuts.ml.C': 'Einzelmoment [kN·m]',
   'steps.cuts.ml.caption': 'Lasten am Stab in seinen Achsen, ab I gemessen: w und P in Richtung −y, H in Richtung J, C gegen den Uhrzeigersinn. R ist die Resultierende einer Streckenlast und x̄ die Lage ihres Schwerpunkts.',
-  'steps.cuts.tab.title': 'Werte an den Enden und an den Extremstellen sowie Vergleich',
+  'steps.cuts.tab.title': 'Werte an den Enden und an den stationären Punkten sowie Vergleich',
   'steps.cuts.tab.where': 'Stelle',
   'steps.cuts.tab.endI': 'Ende {n}',
   'steps.cuts.tab.endJ': 'Ende {n}',
   'steps.cuts.tab.extreme': 'Stationärer Punkt von M (V = 0). Ein Extremum liegt bei Vorzeichenwechsel von V vor.',
-  'steps.cuts.tab.caption': 'N, V und M an den Enden jedes Stabes und an den Maxima oder Minima des Moments innerhalb der Abschnitte.',
+  'steps.cuts.tab.caption': 'N, V und M an den Enden jedes Stabes und an den stationären Punkten des Moments innerhalb der Abschnitte (V = 0), die nur bei Vorzeichenwechsel von V Maxima oder Minima sind.',
   'steps.cuts.tab.compareStatics': 'Da die Auflagerreaktionen aus dem Gleichgewicht stammen, hängen diese Werte nur von der Statik ab und stimmen bis auf Rundungen mit dem Matrizenverfahren überein.',
   'steps.cuts.tab.compareRef': 'Ein Teil der Ausgangsdaten (die Auflagerreaktionen oder die Stabendkräfte) stammt aus der Matrizenberechnung, daher ist Übereinstimmung zu erwarten. Der Vergleich bestätigt, dass die Schnitte die Schnittgrößen dieser Lösung im ganzen Tragwerk wiedergeben.',
   'steps.cuts.dia.intro': 'Die Zustandslinien werden aus den Gesetzen jedes Abschnitts gezeichnet. Jede wird dort, wo der Wert positiv ist, auf der −y-Seite des Stabes aufgetragen, sodass das Moment auf der Seite der gezogenen Faser liegt.',

@@ -826,7 +826,7 @@ const stepsFr: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Efforts internes par coupures (N, V et M par segment)',
-  'steps.m.cuts.help': 'Coupe chaque barre dans une section quelconque située à une distance x de son origine et écrit l\'équilibre du tronçon compris entre cette extrémité et la coupure. On obtient ainsi N(x), V(x) et M(x) segment par segment, avec leurs valeurs aux extrémités et le moment maximal ou minimal là où l\'effort tranchant s\'annule. Pour une structure isostatique, elle détermine d\'abord les réactions par l\'équilibre ; pour une structure hyperstatique, elle les reprend du calcul matriciel.',
+  'steps.m.cuts.help': 'Coupe chaque barre dans une section quelconque située à une distance x de son origine et écrit l\'équilibre du tronçon compris entre cette extrémité et la coupure. On obtient ainsi N(x), V(x) et M(x) segment par segment, avec leurs valeurs aux extrémités et le moment aux points stationnaires où l\'effort tranchant s\'annule, maximal ou minimal seulement là où l\'effort tranchant change de signe. Pour une structure isostatique, elle détermine d\'abord les réactions par l\'équilibre ; pour une structure hyperstatique, elle les reprend du calcul matriciel.',
   'steps.m.cuts.requires': 'un portique ou une poutre plan (2D) à barres fléchies, sur appuis encastrés, articulés ou à rouleau, sans ressorts, tassements ni charges thermiques, et avec au plus 30 barres.',
   'steps.cuts.req.tooMany': 'Le modèle a {n} barres ; ce pas à pas en traite jusqu\'à {max} pour que le document reste lisible.',
   'steps.cuts.req.truss': 'La barre {m} est une barre de treillis. Cette méthode s\'applique aux barres fléchies ; les treillis ont leurs propres méthodes dans le groupe Treillis.',
@@ -910,12 +910,12 @@ const stepsFr: Translations = {
   'steps.cuts.ml.H': 'Charge ponctuelle axiale [kN]',
   'steps.cuts.ml.C': 'Couple [kN·m]',
   'steps.cuts.ml.caption': 'Charges sur la barre dans ses axes, mesurées depuis I : w et P vers −y, H vers J, C dans le sens antihoraire. R est la résultante d\'une charge répartie et x̄ la position de son centre de gravité.',
-  'steps.cuts.tab.title': 'Valeurs aux extrémités et aux pics, et comparaison',
+  'steps.cuts.tab.title': 'Valeurs aux extrémités et aux points stationnaires, et comparaison',
   'steps.cuts.tab.where': 'Point',
   'steps.cuts.tab.endI': 'Extrémité {n}',
   'steps.cuts.tab.endJ': 'Extrémité {n}',
   'steps.cuts.tab.extreme': 'Point stationnaire de M (V = 0). Il s’agit d’un extremum si V change de signe.',
-  'steps.cuts.tab.caption': 'N, V et M aux extrémités de chaque barre et aux maxima ou minima du moment à l\'intérieur des segments.',
+  'steps.cuts.tab.caption': 'N, V et M aux extrémités de chaque barre et aux points stationnaires du moment à l\'intérieur des segments (V = 0), qui ne sont des maxima ou minima que là où V change de signe.',
   'steps.cuts.tab.compareStatics': 'Comme les réactions proviennent de l\'équilibre, ces valeurs ne dépendent que de la statique et concordent avec la méthode matricielle aux arrondis près.',
   'steps.cuts.tab.compareRef': 'Une partie des données de départ (les réactions ou les efforts aux extrémités des barres) provient du calcul matriciel, donc la concordance est attendue. La comparaison confirme que les coupures reproduisent les efforts internes de cette solution sur toute la structure.',
   'steps.cuts.dia.intro': 'Les diagrammes sont tracés à partir des lois de chaque segment. Chacun est représenté du côté −y de la barre là où la valeur est positive, de sorte que le moment se trouve du côté de la fibre tendue.',
