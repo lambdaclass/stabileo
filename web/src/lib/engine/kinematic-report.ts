@@ -79,9 +79,10 @@ export interface NodeConstraintInfo {
 
 // ─── Per-DOF breakdown interfaces ────────────────────────────────
 
-export type DofLabel = 'ux' | 'uz' | 'θy';
+export type DofLabel = 'ux' | 'uz' | 'u_n' | 'θy';
 
 export function kinDofSymbol(d: DofLabel): string {
+  if (d === 'u_n') return d;
   return d === 'ux' ? TWO_D_DISPLACEMENT_LABELS.horizontal : d === 'uz' ? TWO_D_DISPLACEMENT_LABELS.vertical : TWO_D_DISPLACEMENT_LABELS.rotation;
 }
 
@@ -245,11 +246,27 @@ export function generateKinematicReport(
 
   // Support details
   const planeDofs: DofLabel[] = ['ux', 'uz', 'θy'];
+  const prescribed = new Map<number, Set<number>>();
   const supportDetails = Array.from(input.supports.values(), (support): PlaneSupportDetail => {
     const mask = supportReactionDofs(support);
     const ignoredRotation = mask[2] && count.rotationNotCounted.has(support.nodeId);
     const restrained = planeDofs.filter((dof, index) => mask[index] && !(dof === 'θy' && ignoredRotation));
-    let shown = support.type === 'inclinedRoller' ? 'u_n' : kinDofList(restrained);
+    const angle = (support.angle ?? 0) % Math.PI;
+    let shown = kinDofList(restrained);
+    if (support.type === 'inclinedRoller') {
+      const normal = angle === 0 ? 'uz' : Math.abs(angle) === Math.PI / 2 ? 'ux' : 'u_n';
+      restrained[0] = normal;
+      shown = normal === 'u_n'
+        ? `u_n = ${(-Math.sin(angle)).toPrecision(4)}·${kinDofSymbol('ux')} + ${Math.cos(angle).toPrecision(4)}·${kinDofSymbol('uz')}`
+        : kinDofSymbol(normal);
+    }
+    if (support.type !== 'spring') {
+      const directions = prescribed.get(support.nodeId) ?? new Set<number>();
+      if (mask[0]) directions.add(0);
+      if (mask[1]) directions.add(support.type === 'inclinedRoller' ? ((angle + Math.PI / 2) % Math.PI + Math.PI) % Math.PI : Math.PI / 2);
+      if (mask[2] && !ignoredRotation) directions.add(Infinity);
+      prescribed.set(support.nodeId, directions);
+    }
     if (ignoredRotation) {
       const note = t('kin.rotNotCountedTrussNode');
       shown = shown ? `${shown} — ${note}` : `${kinDofSymbol('θy')} — ${note}`;
@@ -353,7 +370,12 @@ export function generateKinematicReport(
   const mechanismModes = kinResult.mechanismModes;
   const mechanismNodes = kinResult.mechanismNodes;
   const hasHiddenMechanism = degree >= 0 && mechanismModes > 0;
-  const nFreeDofs = 3 * count.nFrameNodes + 2 * count.nTrussNodes - totalR;
+  let rigid = 0;
+  for (const directions of prescribed.values()) {
+    const rotation = Number(directions.has(Infinity));
+    rigid += rotation + Math.min(2, directions.size - rotation);
+  }
+  const nFreeDofs = 3 * count.nFrameNodes + 2 * count.nTrussNodes - rigid;
 
   // ── Step 2 (cont.): Classification — now informed by rank analysis ──
 
@@ -520,13 +542,14 @@ export function generateKinematicReport3D(input: SolverInput3D): KinematicReport
   const rankRefusal = kin.rankAnalysis === 'indeterminate' ? kin.diagnosis : undefined;
   const { classification, classificationText } = classifyReport(degree, hasHiddenMechanism, mechanismModes, rankRefusal);
 
-  const dofsPerNode = isPureTruss ? 3 : 6;
-  let restrained = 0;
+  let rigid = 0;
   for (const sup of input.supports.values()) {
-    const { translations, rotations } = supportRestraints3D(sup);
-    restrained += translations.length + (isPureTruss ? 0 : rotations.length);
+    const translations = [sup.rx, sup.ry, sup.rz];
+    rigid += translations.filter(Boolean).length;
+    if (sup.isInclined && [sup.normalX, sup.normalY, sup.normalZ].some((component, i) => component && !translations[i])) rigid++;
+    if (!count.nodes.get(sup.nodeId)?.trussOnly) rigid += [sup.rrx, sup.rry, sup.rrz].filter(Boolean).length;
   }
-  const nFreeDofs = Math.max(0, nNodes * dofsPerNode - restrained);
+  const nFreeDofs = Math.max(0, 6 * nFrameNodes + 3 * nTrussNodes - rigid);
 
   const unconstrainedDofs: UnconstrainedDofDetail[] = kin.unconstrainedDofs.map((ud) => {
     const dofName = DOF_LABEL_KEY[shownDof(ud.dof)] ? t(DOF_LABEL_KEY[shownDof(ud.dof)]) : ud.dof;
@@ -653,9 +676,9 @@ function connectionDofFilter(
   hingedAtSharedNode: boolean,
 ): Set<DofLabel> {
   if (connType === 'truss' || hingedAtSharedNode) {
-    return new Set<DofLabel>(['ux', 'uz']);
+    return new Set<DofLabel>(['ux', 'uz', 'u_n']);
   }
-  return new Set<DofLabel>(['ux', 'uz', 'θy']);
+  return new Set<DofLabel>(['ux', 'uz', 'u_n', 'θy']);
 }
 
 /**
@@ -798,8 +821,8 @@ function buildDofBreakdown(
   const needed = isFrame ? 3 : 2;
 
   // Accumulate sources per DOF, per node
-  const sourcesI: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'θy': [] };
-  const sourcesJ: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'θy': [] };
+  const sourcesI: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'u_n': [], 'θy': [] };
+  const sourcesJ: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'u_n': [], 'θy': [] };
 
   // Process each end
   const ends: Array<{ nId: number; isHinged: boolean; info: NodeConstraintInfo; acc: Record<DofLabel, DofConstraintSource[]> }> = [
@@ -810,8 +833,8 @@ function buildDofBreakdown(
   for (const end of ends) {
     // DOFs that can exit the element at this node
     const exitDofs: Set<DofLabel> = isFrame
-      ? (end.isHinged ? new Set<DofLabel>(['ux', 'uz']) : new Set<DofLabel>(['ux', 'uz', 'θy']))
-      : new Set<DofLabel>(['ux', 'uz']);
+      ? (end.isHinged ? new Set<DofLabel>(['ux', 'uz', 'u_n']) : new Set<DofLabel>(['ux', 'uz', 'u_n', 'θy']))
+      : new Set<DofLabel>(['ux', 'uz', 'u_n']);
 
     // 1. Direct support
     if (end.info.support) {
@@ -820,7 +843,7 @@ function buildDofBreakdown(
       for (const dof of effective) {
         end.acc[dof].push({
           fromNodeId: end.nId,
-          label: `${end.info.support.type} ${t('kin.atNode')} ${end.nId}`,
+          label: `${end.info.support.type}${dof === 'u_n' ? ' (' + end.info.support.restrainedDofs + ')' : ''} ${t('kin.atNode')} ${end.nId}`,
           viaElems: [],
         });
       }
@@ -836,7 +859,7 @@ function buildDofBreakdown(
         for (const dof of res.effectiveDofs) {
           end.acc[dof].push({
             fromNodeId: end.nId,
-            label: `${res.support.type} ${t('kin.atNode')} ${res.support.nodeId}`,
+            label: `${res.support.type}${dof === 'u_n' ? ' (' + res.support.restrainedDofs + ')' : ''} ${t('kin.atNode')} ${res.support.nodeId}`,
             viaElems: res.chain,
           });
         }
@@ -844,8 +867,10 @@ function buildDofBreakdown(
     }
   }
 
+  if (sourcesI.u_n.length || sourcesJ.u_n.length) dofLabels.push('u_n');
+
   // Combine per DOF from both nodes + deduplicate by (supportNodeId, dof)
-  const combined: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'θy': [] };
+  const combined: Record<DofLabel, DofConstraintSource[]> = { 'ux': [], 'uz': [], 'u_n': [], 'θy': [] };
   for (const dof of dofLabels) {
     const seen = new Set<string>();
     for (const src of [...sourcesI[dof], ...sourcesJ[dof]]) {
@@ -959,7 +984,7 @@ function buildDofBreakdown(
   // Summary derived from the element's classification status (consistent with badge).
   // Using status instead of raw constraint counts avoids inconsistencies between
   // the per-DOF display and the aggregate count from countEffectiveConstraints().
-  const freeDofs = lines.filter(l => l.sources.length === 0).map(l => l.dof);
+  const freeDofs = lines.filter(l => l.sources.length === 0 && (!combined.u_n.length || l.dof === 'θy')).map(l => l.dof);
   let summary: string;
   if (status === 'mechanism') {
     if (freeDofs.length > 0) {

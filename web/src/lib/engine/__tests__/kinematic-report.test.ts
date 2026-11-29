@@ -716,7 +716,7 @@ describe('known wrong result: #1927 — guide restraints in the report and membe
   }
 });
 
-it.skip('known wrong result: #1927 a tip spring adds a reaction but leaves its displacement unknown', () => {
+it('A tip spring adds a reaction but leaves its displacement unknown', () => {
   const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
     supports: [[1, 1, 'fixed'], [2, 2, 'spring', 0, 50]] });
   expect(generateKinematicReport(input)?.nFreeDofs).toBe(3);
@@ -724,8 +724,8 @@ it.skip('known wrong result: #1927 a tip spring adds a reaction but leaves its d
   expect(generateKinematicReport(input)?.nFreeDofs).toBe(2);
 });
 
-it.skip.each([[0, 'uz'], [Math.PI / 2, 'ux'], [Math.PI / 4, 'u_n']] as const)(
-  'known wrong result: #1927 a roller at %s transmits its normal through a frame chain', (angle, direction) => {
+it.each([[0, 'uz'], [Math.PI / 2, 'ux'], [Math.PI / 4, 'u_n']] as const)(
+  'A roller at %s transmits its normal through a frame chain', (angle, direction) => {
     const input = makeInput({ nodes: [[1, 0, 0], [2, 2, 0], [3, 4, 0]],
       elements: [[1, 1, 2, 'frame'], [2, 2, 3, 'frame']], supports: [[1, 1, 'fixed'], [2, 3, 'inclinedRoller']] });
     input.supports.get(2)!.angle = angle;
@@ -737,7 +737,7 @@ it.skip.each([[0, 'uz'], [Math.PI / 2, 'ux'], [Math.PI / 4, 'u_n']] as const)(
     }
   });
 
-it.skip('known wrong result: #1927 spatial springs leave the translations of a truss tip free', () => {
+it('Spatial springs leave the translations of a truss tip free', () => {
   const input: SolverInput3D = {
     nodes: new Map([[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 4, y: 0, z: 0 }]]),
     materials: new Map([[1, { id: 1, e: STEEL_E, nu: 0.3 }]]),
