@@ -20,7 +20,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
-  @tag skip: "known wrong result: #1927"
   @tag :review8
   test "known wrong result: #1927 selecting a parameter does not parse each unused value" do
     params = %{"values" => %{"L" => %{"min" => 0, "max" => 10_000, "step" => 1}}}

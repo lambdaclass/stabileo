@@ -85,7 +85,8 @@ defmodule StabileoRepo.Schemas.Assignment do
         Map.get(spec, "params", %{}),
         length(model["supports"])
       ) and
-      usable_questions?(spec, model)
+      usable_questions?(spec, model) and
+      (map_size(names) != 0 or StabileoRepo.ExerciseVariant.valid?(spec, 0))
   end
 
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
@@ -135,14 +136,15 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   defp nodal_load?(%{"node" => id} = row, n, names),
     do:
-      index?(id, n) and Enum.any?(~w(fx fy mz), &Map.has_key?(row, &1)) and
+      index?(id, n) and Map.drop(row, ~w(node fx fy mz)) == %{} and
+        Enum.any?(~w(fx fy mz), &Map.has_key?(row, &1)) and
         Enum.all?(Map.take(row, ~w(fx fy mz)), fn {_, value} -> coordinate?(value, names) end)
 
   defp nodal_load?(_, _, _), do: false
 
   defp distributed_load?(%{"element" => id, "qI" => start} = row, m, names),
     do:
-      index?(id, m) and coordinate?(start, names) and
+      index?(id, m) and Map.drop(row, ~w(element qI qJ)) == %{} and coordinate?(start, names) and
         coordinate?(Map.get(row, "qJ", start), names)
 
   defp distributed_load?(_, _, _), do: false

@@ -110,18 +110,13 @@ defmodule StabileoRepo.ExerciseVariant do
 
     n = div(last - first, stride)
 
-    if n <= 10_000 do
-      values =
-        Enum.map(0..n, fn i ->
-          {value, ""} = Float.parse("#{first + i * stride}e#{exponent}")
-          value
-        end)
+    value_at = fn i ->
+      {value, ""} = Float.parse("#{first + i * stride}e#{exponent}")
+      value
+    end
 
-      if increasing?(values) do
-        {:ok, Enum.at(values, div(random * (n + 1), 0x100000000))}
-      else
-        :error
-      end
+    if n <= 10_000 and distinct_grid?(value_at, 0, n, stride, exponent) do
+      {:ok, value_at.(div(random * (n + 1), 0x100000000))}
     else
       :error
     end
@@ -129,8 +124,38 @@ defmodule StabileoRepo.ExerciseVariant do
 
   defp range_value(_, _), do: :error
 
-  defp increasing?(values),
-    do: Enum.all?(Enum.chunk_every(values, 2, 1, :discard), fn [a, b] -> a < b end)
+  defp distinct_grid?(_, i, i, _, _), do: true
+
+  defp distinct_grid?(value, i, j, stride, exponent) do
+    a = value.(i)
+    b = value.(j)
+    <<left::64>> = <<a::float>>
+    <<right::64>> = <<b::float>>
+    bin = max(band(left >>> 52, 0x7FF), band(right >>> 52, 0x7FF))
+    power = max(bin, 1) - 1075
+    step = stride * Integer.pow(10, max(exponent, 0)) * Integer.pow(2, max(-power, 0))
+    spacing = Integer.pow(2, max(power, 0)) * Integer.pow(10, max(-exponent, 0))
+
+    cond do
+      a == b ->
+        false
+
+      j == i + 1 or step > spacing ->
+        true
+
+      left >>> 52 != right >>> 52 ->
+        mid = div(i + j, 2)
+
+        distinct_grid?(value, i, mid, stride, exponent) and
+          distinct_grid?(value, mid, j, stride, exponent)
+
+      step < spacing ->
+        abs(right - left) == j - i
+
+      true ->
+        Enum.all?(i..min(i + 2, j - 1), fn k -> value.(k) < value.(k + 1) end)
+    end
+  end
 
   defp evaluate(v, _) when is_number(v), do: v * 1.0
 

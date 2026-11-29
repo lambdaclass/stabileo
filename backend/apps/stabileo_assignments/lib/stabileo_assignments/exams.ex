@@ -48,12 +48,13 @@ defmodule StabileoAssignments.Exams do
 
   def student_response({attempt, assignment}, clock) do
     Repo.transaction(fn ->
-      case by_code(assignment.code, lock: true) do
-        {:ok, {current, _owner}} when current.id == assignment.id ->
-          StabileoAssignments.AssignmentJSON.attempt({attempt, current}, clock.())
-
-        _ ->
-          Repo.rollback(:not_found)
+      with {:ok, {current, _owner}} when current.id == assignment.id <-
+             by_code(assignment.code, lock: true),
+           %{id: id} = latest when id == attempt.id <- attempt_for(current.id, attempt.account_id) do
+        at = clock.()
+        StabileoAssignments.AssignmentJSON.attempt({finalize_read(latest, at), current}, at)
+      else
+        _ -> Repo.rollback(:not_found)
       end
     end)
   end

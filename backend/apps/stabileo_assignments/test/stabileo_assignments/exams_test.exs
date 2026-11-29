@@ -39,7 +39,6 @@ defmodule StabileoAssignments.ExamsTest do
 
   defp at(minutes), do: DateTime.add(@opens, minutes, :minute)
 
-  @tag skip: "known wrong result: #1927"
   @tag :review8
   test "known wrong result: #1927 the response serializes the latest committed answers", %{
     owner: owner,
@@ -57,7 +56,6 @@ defmodule StabileoAssignments.ExamsTest do
     assert data.closed and data.reveal_allowed
   end
 
-  @tag skip: "known wrong result: #1927"
   @tag :review8
   test "known wrong result: #1927 the response clock finalizes the hand-in after grace", %{
     owner: owner,
@@ -80,7 +78,6 @@ defmodule StabileoAssignments.ExamsTest do
   end
 
   for kind <- [:nodal, :distributed, :deterministic] do
-    @tag skip: "known wrong result: #1927"
     @tag :review8
     test "known wrong result: #1927 #{kind} validation precedes publication and start", %{
       owner: owner,
@@ -491,7 +488,7 @@ defmodule StabileoAssignments.ExamsTest do
       assert Exams.reveal_allowed?(a, submitted, DateTime.add(at(150), 31))
 
       {:ok, _} = Exams.submit(late, running.id, %{"revision" => 0}, at(80))
-      assert Exams.reveal_allowed?(a, submitted, DateTime.add(moved, 31))
+      assert Exams.reveal_allowed?(a, submitted, at(80))
     end
   end
 end

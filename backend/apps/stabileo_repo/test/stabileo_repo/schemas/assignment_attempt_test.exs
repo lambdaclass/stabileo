@@ -88,6 +88,22 @@ defmodule StabileoRepo.Schemas.AssignmentAttemptTest do
     assert {:error, changeset} = start(%{valid_attrs(a, s) | seed: 7})
     assert %{assignment_id: ["has already been taken"]} = errors_on(changeset)
     assert Repo.aggregate(AssignmentAttempt, :count) == 1
+    assert {:ok, _} = start(valid_attrs(a, Factory.insert(:account)))
+
+    {:ok, other} =
+      %Assignment{}
+      |> Assignment.create_changeset(%{
+        account_id: a.account_id,
+        code: "M7Q2M9XWPA",
+        title: a.title,
+        exercise: a.exercise,
+        duration_minutes: a.duration_minutes,
+        opens_at: a.opens_at,
+        reveal: a.reveal
+      })
+      |> Repo.insert()
+
+    assert {:ok, _} = start(valid_attrs(other, s))
   end
 
   test "answers must be a JSON object of at most 64 KiB", %{assignment: a, student: s} do
@@ -96,10 +112,21 @@ defmodule StabileoRepo.Schemas.AssignmentAttemptTest do
     assert %{answers: ["is invalid"]} =
              errors_on(AssignmentAttempt.answers_changeset(attempt, %{answers: "x"}))
 
-    big = %{"a" => String.duplicate("x", AssignmentAttempt.max_answers_bytes())}
+    for size <- [65_536, 65_537] do
+      object = %{"a" => String.duplicate("x", size - byte_size(Jason.encode!(%{"a" => ""})))}
+      assert byte_size(Jason.encode!(object)) == size
 
-    assert %{answers: ["is too large"]} =
-             errors_on(AssignmentAttempt.answers_changeset(attempt, %{answers: big}))
+      for changeset <- [
+            AssignmentAttempt.answers_changeset(attempt, %{answers: object}),
+            AssignmentAttempt.submit_changeset(attempt, %{answers: object}, @started)
+          ] do
+        if size == 65_536 do
+          assert changeset.valid?
+        else
+          assert %{answers: ["is too large"]} = errors_on(changeset)
+        end
+      end
+    end
 
     {:ok, saved} =
       attempt
