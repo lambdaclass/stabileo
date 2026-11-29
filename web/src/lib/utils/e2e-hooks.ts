@@ -465,7 +465,7 @@ export interface StabileoTestHooks {
 export interface StabileoTestActions {
   /** Test-only fault injection: append a runtime warning to already solved results. */
   seedSelfCheckWarning(count?: number, cases?: number): void;
-  loadExample(name: string): Promise<void>;
+  loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
   /** Move a node, as editing its coordinates in the node table does: an undo step, then the move. */
   moveNode(id: number, x: number, y: number, z: number): void;
   /**
@@ -968,7 +968,14 @@ export function installE2EHooks(): void {
       all.forEach((k, i) => uiStore.selectShell(k, i > 0));
     },
     toggleBarLock: (barId: string) => { detailingStore.toggleLock(barId); },
-    loadExample: async (name: string) => { await modelStore.loadExample(name); },
+    loadExample: async (name: string, source?: 'publishedGallery') => {
+      if (source === 'publishedGallery') {
+        const { publishedBuildingExamples } = await import('../data/pro-examples');
+        const example = publishedBuildingExamples.find(item => item.id === name);
+        if (!example) throw new Error(`Unknown published building ${name}`);
+        await example.load();
+      } else await modelStore.loadExample(name);
+    },
     moveNode: (id: number, x: number, y: number, z: number) => { historyStore.pushState(); modelStore.updateNode(id, x, y, z); },
     loadModelData: (json: Record<string, unknown>) => {
       modelStore.clear();

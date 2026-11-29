@@ -23,7 +23,44 @@ if (BUILD_FEATURES.proRcSheets) {
     await ws.getByTestId('rc-tab-slab').click();
     await expect(ws.getByTestId('rc-row').first()).toBeVisible();
     await expect(ws.getByTestId('rc-row').filter({ hasText: 'Fails' })).toHaveCount(0);
+    const balconies = await page.evaluate(() => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+        groups: [number, { members: { nodes?: number[]; quads?: number[] }; data?: { kind?: string } }][];
+        nodes: [number, { x: number; y: number; z?: number }][];
+        quads: [number, { nodes: number[] }][];
+      };
+      const nodes = new Map(snap.nodes), quads = new Map(snap.quads);
+      return snap.groups.flatMap(([id, group]) => {
+        if (group.data?.kind !== 'slab') return [];
+        const ids = group.members.nodes?.length ? group.members.nodes : (group.members.quads ?? []).flatMap(q => quads.get(q)!.nodes);
+        const points = ids.map(n => nodes.get(n)!);
+        const xs = points.map(n => n.x), ys = points.map(n => n.y);
+        if (Math.min(...xs) !== 16 || Math.max(...xs) !== 18 || Math.min(...ys) !== 0 || Math.max(...ys) !== 10) return [];
+        const levels = [...new Set(points.map(n => n.z ?? 0))];
+        return levels.length === 1 ? [{ id, level: levels[0]! }] : [];
+      }).sort((a, b) => a.level - b.level);
+    });
+    expect(balconies.map(b => b.level)).toEqual([3.5, 6.5, 9.5, 12.5, 15.5, 18.5, 21.5]);
+    for (const { id } of balconies) {
+      const balcony = ws.locator(`[data-testid="rc-row"][data-key="slab:${id}"]`);
+      await expect(balcony).toHaveCount(1);
+      await balcony.click();
+      const deflection = ws.getByTestId('rc-checks').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Deflection', exact: true }) });
+      await expect(deflection.locator('.st')).toHaveText('✓');
+      const demand = /^Δ = ([\d.]+) mm$/.exec((await deflection.locator('td.n').nth(0).innerText()).trim());
+      expect(demand).not.toBeNull();
+      const limit = (2 - 0.30 / 2) * 1000 / 240;
+      await expect(deflection.locator('td.n').nth(1)).toHaveText(`≤ ℓ/240 = ${limit.toFixed(1)} mm`);
+      expect(Number(demand![1])).toBeGreaterThan(0);
+      expect(Number(demand![1])).toBeLessThanOrEqual(Number(limit.toFixed(1)));
+    }
     await page.keyboard.press('Escape');
+  }
+
+  async function expectNoFootings(page: Page): Promise<void> {
+    expect(await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.footings ?? [])).toHaveLength(0);
+    await expect(page.getByTestId('rc-open-footing')).toBeDisabled();
+    await expect(page.getByTestId('rc-open-footing').locator('.cnt')).toHaveText('—');
   }
 
   async function designSeismic(page: Page): Promise<void> {
@@ -46,23 +83,33 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-vertical')).toBeEnabled();
   }
 
-  test('@slow the gallery\'s seven-storey building designs with the seismic provisions and no row fails', async ({ pro: page }) => {
+  test('@slow the seven-storey example designs with the seismic provisions and no row fails', async ({ pro: page }) => {
     test.setTimeout(300_000);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 60_000 }).toBe(true);
-    await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-examples').click();
-    await page.getByTestId('pp-gallery').locator('[data-example="pro-edificio-7p"] .pp-ex').click();
+    if (BUILD_FEATURES.proPlatesUnified) {
+      await page.evaluate(() => window.__stabileoActions.loadExample('pro-edificio-7p', 'publishedGallery'));
+    } else {
+      await page.getByTestId('pr-project').click();
+      await page.getByTestId('pp-examples').click();
+      await page.getByTestId('pp-gallery').locator('[data-example="pro-edificio-7p"] .pp-ex').click();
+    }
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 60_000 }).toBeGreaterThan(0);
     await solveModel(page);
 
     await designSeismic(page);
 
-    for (const f of ['beam', 'vertical', 'footing']) {
+    await slabsHold(page);
+    await expectNoFootings(page);
+    for (const f of ['beam', 'vertical']) {
       const open = page.getByTestId(`rc-open-${f}`);
-      if (!(await open.isEnabled())) continue;
+      await expect(open).toBeEnabled();
+      await open.click();
+      const family = page.getByTestId('rc-sheets-workspace');
+      await expect(family.getByTestId(`rc-table-${f}`)).toBeVisible();
+      await expect(family.getByTestId('rc-row').first()).toBeVisible();
+      await page.keyboard.press('Escape');
       await expect(open, `${f} rows`).toContainText(/\b0 failing/);
     }
-    await slabsHold(page);
 
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
@@ -81,7 +128,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await releaseCore(page);
     await solveModel(page);
     await designSeismic(page);
-    for (const f of ['beam', 'footing']) await expect(page.getByTestId(`rc-open-${f}`), `${f} rows`).toContainText(/\b0 failing/);
+    await expectNoFootings(page);
+    await expect(page.getByTestId('rc-open-beam')).toBeEnabled();
+    await expect(page.getByTestId('rc-open-beam')).toContainText(/\b0 failing/);
     await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
     await slabsHold(page);
 
