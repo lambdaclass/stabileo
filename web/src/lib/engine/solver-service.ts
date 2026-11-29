@@ -1516,21 +1516,6 @@ function solveCombinations2DCore(
   }
 }
 
-function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
-  const perCase = new Map<number, AnalysisResults>();
-
-  for (const lc of loadCases) {
-    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
-    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
-    if (typeof result === 'string') {
-      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
-    }
-    if (result) perCase.set(lc.id, result);
-  }
-
-  return perCase;
-}
-
 export function solveCasesOnly2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
   const refusal = modelInputRefusal(model) ?? preflightModel2D(model).error;
   if (refusal) return refusal;
@@ -1549,6 +1534,21 @@ export function solveCasesOnly2D(model: ModelData, loadCases: LoadCase[], includ
 /** Fallback: solve cases individually (used when the model needs per-case
  *  features — constraints/connectors/sliding joints — or when the multi-case
  *  WASM call fails). */
+function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
+  const perCase = new Map<number, AnalysisResults>();
+
+  for (const lc of loadCases) {
+    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
+    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
+    if (typeof result === 'string') {
+      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
+    }
+    if (result) perCase.set(lc.id, result);
+  }
+
+  return perCase;
+}
+
 function solveCombinations2DFallback(
   model: ModelData,
   loadCases: LoadCase[],

@@ -15,7 +15,9 @@
     "reactions",
     "displacements",
     "elementForces",
-    "resultSummary"
+    "resultSummary",
+    "equilibrium",
+    "diagnosticCodes"
   ],
   "title": {
     "en": "Recheck the thermal coefficient of ungraded materials",
