@@ -99,14 +99,14 @@ function publishWithRefusedPresentCase() {
   resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, clean()]]) as never, new Map() as never, null, [], new Map([[b, 'case B refused']]));
 }
 
-it.fails('known wrong result: #2491 an active case the latest solve refused is withheld', () => {
+it('an active case the latest solve refused is withheld', () => {
   publishWithRefusedPresentCase();
   resultsStore.activeCaseId = b;
   expect(resultsStore.activeCaseId).toBe(b);
   expect(resultsStore.results3D).toBeNull();
 });
 
-it.fails('known wrong result: #2491 a case restored after a re-solve that refused it is withheld', () => {
+it('a case restored after a re-solve that refused it is withheld', () => {
   resultsStore.setResults3D(clean() as never);
   resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, clean()]]) as never, new Map() as never, null);
   resultsStore.activeCaseId = b;

@@ -289,6 +289,7 @@ function createResultsStore() {
   const caseRefusals = new WeakMap<object, ReadonlyMap<number, string>>();
   const casesRefused = (cases: ReadonlyMap<number, unknown>) => !!caseRefusals.get(cases)?.size || anyRefused(cases);
   const caseRefused = (cases: ReadonlyMap<number, unknown>, id: number) => !!caseRefusals.get(cases)?.has(id) || knownIssueResultDisposition(cases.get(id)).refused;
+  const selectableCase = <T,>(cases: ReadonlyMap<number, T>, id: number): T | null => caseRefused(cases, id) ? null : cases.get(id) ?? null;
   function selectableCombo<T extends object>(cases: Map<number, T>, combos: Map<number, T>, id: number, definitions = modelStore.combinations): T | null {
     const result = combos.get(id);
     if (!result || knownIssueResultDisposition(result).refused) return null;
@@ -347,8 +348,9 @@ function createResultsStore() {
     activeCaseId = null;
     activeView = 'single';
     if (single && !knownIssueResultDisposition(single).refused) return single;
-    for (const [id, result] of cases) {
-      if (caseRefused(cases, id)) continue;
+    for (const id of cases.keys()) {
+      const result = selectableCase(cases, id);
+      if (!result) continue;
       activeCaseId = id;
       return result;
     }
@@ -471,12 +473,12 @@ function createResultsStore() {
   const staticResults2D = (): AnalysisResults | null => {
     if (activeView === 'envelope') return comboRefused2D() ? null : envelope?.maxAbsResults ?? null;
     if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase, planeCombos(), activeComboId);
-    return activeCaseId === null ? singleResults : perCase.get(activeCaseId) ?? null;
+    return activeCaseId === null ? singleResults : selectableCase(perCase, activeCaseId);
   };
   const staticResults3D = (): AnalysisResults3D | null => {
     if (activeView === 'envelope') return screenEnvelope3D()?.maxAbsResults3D ?? null;
     if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase3D, perCombo3D, activeComboId);
-    return activeCaseId === null ? singleResults3D : perCase3D.get(activeCaseId) ?? null;
+    return activeCaseId === null ? singleResults3D : selectableCase(perCase3D, activeCaseId);
   };
 
   /** Whether `d` has something to draw in the given dimension, with the store as it is. */
