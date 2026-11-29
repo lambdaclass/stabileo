@@ -40,6 +40,9 @@
   import { syncUnderlays } from '../lib/three/underlay-3d';
   import { tracked } from '../lib/model/building/drafting-input';
   import { planSymbols } from '../lib/viewport3d/plan-symbols';
+  import { buildingDetailSpecs } from '../lib/viewport3d/building-detail';
+  import { buildBuildingDetail } from '../lib/three/slab-detail';
+  import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
@@ -2001,11 +2004,22 @@
     invalidate();
   });
 
+  // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
+  let detailGroup: THREE.Group | null = null;
+  $effect(() => {
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs;
+    const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid');
+    if (!scene) return;
+    if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
+    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }
+    invalidate();
+  });
+
   // The use zones over their floors, coloured by use, state or intensity (PRO).
   let useZonesGroup: THREE.Group | null = null;
   $effect(() => {
     const mode = uiStore.analysisMode === 'pro' ? useZoneMap.mode : 'off';
-    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone');
+    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !(g.data as { internal?: boolean } | undefined)?.internal);
     const nodes = modelStore.nodes;
     if (!scene) return;
     useZonesGroup = syncUseZoneMap(scene, useZonesGroup, zones, nodes, mode);
@@ -2201,6 +2215,7 @@
   }
   function openContextMenu3D(e: MouseEvent) {
     if (uiStore.viewerMode) return;
+    if (planDraw.active) { planDraw.pause(); return; }
     updateMouseNDC(e);
     if (!camera) return;
     raycaster.setFromCamera(mouse, camera);
@@ -4625,6 +4640,12 @@
     </svg>
   {/if}
   {#if uiStore.analysisMode === 'pro' && uiStore.planView3D && !planDraw.active}<PlanGrips project={projectToScreen} />{/if}
+  {#if !planDraw.active && planDraw.paused && uiStore.planView3D}
+    <div class="vp-plan-draw vp-plan-resume" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()} role="toolbar" tabindex="-1">
+      <button class="pk-btn pk-btn-primary" onclick={() => planDraw.resume()} data-testid="plan-draw-resume">▶ {tp('planDraw.resume', { kind: t(`planDraw.kind.${planDraw.paused}`) })}</button>
+      <button class="vp-resume-x" onclick={() => planDraw.forgetPause()} aria-label={t('planDraw.exit')} title={t('planDraw.exit')} data-testid="plan-draw-resume-close">×</button>
+    </div>
+  {/if}
   {#if planDraw.active}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="vp-plan-draw" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}><PlanDrawBar /></div>
@@ -4937,6 +4958,8 @@
     z-index: 2;
   }
   .node-hint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+  .vp-plan-resume { display: flex; align-items: center; gap: 4px; }
+  .vp-resume-x { border: none; background: var(--st-surface); color: var(--st-text-2); border-radius: 4px; cursor: pointer; padding: 2px 6px; }
   .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; }
   .plan-draw-hint .pd-empty { fill: var(--st-accent); fill-opacity: 0.06; stroke: var(--st-accent); stroke-opacity: 0.35; stroke-dasharray: 4 3; }
   .plan-draw-hint .pd-empty-q { fill: var(--st-accent); font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }

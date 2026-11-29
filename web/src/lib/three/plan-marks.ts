@@ -12,7 +12,7 @@ import { createTextSprite } from './selection-helpers';
 /** Text in model units, as a plan of formwork writes it: about 15 cm high. */
 const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
 
-const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x8fb6e6;
+const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x8fb6e6, DROP = 0xd25fd2;
 
 function lines(pts: number[], color: number, order = 5, opacity = 1): THREE.LineSegments {
   const geo = new THREE.BufferGeometry();
@@ -47,9 +47,9 @@ export function hatchChords(outline: readonly P2[], step: number): Array<[P2, P2
 export interface PlanLabel { at: P2; text: string; color: string }
 export interface StairMark { layout: CirculationLayout; width: number; up: string }
 
-export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; profiles?: P2[][]; dashed?: Array<[P2, P2]>; z: number }): THREE.Group | null {
-  const profiles = o.profiles ?? [], dashed = o.dashed ?? [];
-  if (!o.hatch.length && !o.labels.length && !o.stairs.length && !profiles.length && !dashed.length) return null;
+export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; profiles?: P2[][]; dashed?: Array<[P2, P2]>; drops?: P2[][]; z: number }): THREE.Group | null {
+  const profiles = o.profiles ?? [], dashed = o.dashed ?? [], drops = o.drops ?? [];
+  if (!o.hatch.length && !o.labels.length && !o.stairs.length && !profiles.length && !dashed.length && !drops.length) return null;
   const group = new THREE.Group();
   group.name = 'planMarks';
   group.userData.noPick = true;
@@ -66,6 +66,11 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
     const pts: number[] = [];
     for (const out of profiles) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
     group.add(lines(pts, STEEL, 7));
+  }
+  if (drops.length) {
+    const pts: number[] = [];
+    for (const out of drops) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
+    group.add(lines(pts, DROP, 7));
   }
   if (dashed.length) {
     const pts: number[] = [];

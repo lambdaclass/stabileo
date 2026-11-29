@@ -48,6 +48,7 @@ function materialTint(materialId: number | undefined): number | undefined {
   return f === 'steel' || f === 'timber' ? TINT[f] : undefined;
 }
 import { physicalPlates } from '../store/physical-plates';
+import { detailedSlabIds } from './building-detail';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
 import type { SolverNode3D } from '../engine/types-3d';
@@ -726,6 +727,42 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
     } else {
       restoreShellColor(group);
     }
+  }
+  ghostDetailedSlabs(ctx);
+}
+
+/**
+ * In the solid and sections views a slab of a detailed type is drawn as built (`slab-detail.ts`),
+ * so its equivalent plate is shown only as a ghost, still there to be picked; elsewhere it is
+ * drawn as before.
+ */
+function ghostDetailedSlabs(ctx: SceneSyncContext): void {
+  const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid');
+  const keys = new Set<string>();
+  if (on) {
+    for (const id of detailedSlabIds()) {
+      const g = modelStore.model.groups.get(id);
+      keys.add(`P${id}`);
+      for (const q of g?.members.quads ?? []) keys.add(`q${q}`);
+      for (const q of g?.members.plates ?? []) keys.add(`p${q}`);
+    }
+  }
+  for (const [key, group] of ctx.shellGroups) {
+    const ghost = keys.has(key);
+    group.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      if (ghost) {
+        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }; }
+        const g = m.material as THREE.MeshBasicMaterial;
+        g.transparent = true; g.opacity = 0.1; g.depthWrite = false;
+      } else if (c.userData.ghost) {
+        const was = c.userData.ghost as { opacity: number; transparent: boolean; depthWrite: boolean };
+        Object.assign(m.material as THREE.MeshBasicMaterial, was);
+        delete c.userData.ghost;
+      }
+    });
   }
 }
 

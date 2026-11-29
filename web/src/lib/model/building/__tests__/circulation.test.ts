@@ -8,7 +8,8 @@ import { panelAround, panelsAt } from '../slab-panels';
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { deleteBoundary, placeBoundaryOnPlan } from '../boundary-on-plan';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
-import { ribbedGeometry, ribbedModel, DEFAULT_RIBS } from '../slab-systems';
+import { ribbedGeometry, ribbedModel, seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
+import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
 
@@ -134,5 +135,25 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(m.thickness).toBeGreaterThan(0.15);
     expect(m.thickness).toBeLessThan(DEFAULT_RIBS.h);
     expect(ribbedGeometry('solid', DEFAULT_RIBS)).toBeNull();
+  });
+
+  it('gives a waffle slab solid drop panels at its columns reaching L/6, thicker shells there, and still meshes again', () => {
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const r = placeSlabOnPlan({ corners: panelAround({ x: 3, y: 2.5 }, 3)!, level: levels[1]!, thickness: 0.15, materialId: 1, typology: 'waffle' });
+    seatSlabSystem(r.groupId!, 'waffle', DEFAULT_RIBS, 'x');
+    const e = physicalPlates().find((p) => p.id === r.groupId)!;
+    expect(e.surface.zones).toHaveLength(4);
+    const z0 = e.surface.zones![0]!;
+    const xs = z0.outline.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs), 'from the column axis 6/6 = 1 m into the bay').toBeCloseTo(1, 6);
+    expect(z0.thickness).toBeCloseTo(DEFAULT_RIBS.h, 6);
+    preparePlatesForAnalysis();
+    const quads = (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).map((q) => modelStore.quads.get(q)!);
+    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
+    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) > 1e-3), 'the rest keeps the ribbed equivalent').toBe(true);
+    expect(planPlateMesh(r.groupId!)?.refused, 'the face offsets it gave are not taken for hand edits').not.toBe('shellEdits');
+    seatSlabSystem(r.groupId!, 'solid', DEFAULT_RIBS, 'x');
+    expect(physicalPlates().find((p) => p.id === r.groupId)!.surface.zones).toBeUndefined();
   });
 });

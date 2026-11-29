@@ -109,6 +109,10 @@ const slab = $state({
   /** Raised from the storey's level, m: the slabs and beams drawn next sit that much higher. */
   rise: 0,
   ribs: { ...DEFAULT_RIBS }, direction: 'x' as 'x' | 'y',
+  /** A composite slab's deck, from `slab-catalogue.ts`. */
+  deck: '60',
+  /** A slab on grade's modulus of subgrade reaction, kN/m³ (`subgrade.ts`). */
+  subgrade: 40_000,
 });
 /** What can carry a slab on the level being drawn, read once per model change rather than on every pointer move. */
 let framingCache: { key: string; at: FramingAt } | null = null;
@@ -179,6 +183,8 @@ function panels(z: number): number[][] {
 /** A point asked for by an edit (`model/building/edit-physical.ts`): taken with the snaps and aids, then handed to `run`. */
 export interface PlanPick { action: string; from: P2 | null; z: number; run: (p: P2) => string | null }
 let pick = $state<PlanPick | null>(null);
+/** The kind drawn when a right click stopped the drawing, to take it up again with one click. */
+let paused = $state<PlanDrawKind | null>(null);
 
 /** A typed point goes where it was typed, aids or not. */
 let exact = false;
@@ -374,6 +380,14 @@ function commit(pts: P2[]) {
     if (slab.mode === 'hole') { cutHole(outline, ceiling.z); return; }
     const r = placeSlabOnPlan({ corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
+    if (r.groupId !== undefined && (slab.typology === 'hollowCore' || slab.typology === 'composite')) {
+      const g = modelStore.model.groups.get(r.groupId);
+      if (g) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
+    }
+    if (r.groupId !== undefined && slab.typology === 'onGrade') {
+      const g = modelStore.model.groups.get(r.groupId);
+      if (g) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), subgrade: slab.subgrade });
+    }
     if (r.groupId !== undefined) seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
     if (r.groupId !== undefined) fitEdgeBeams(r.groupId);
     if (r.groupId !== undefined && slab.typology === 'joist' && slab.mode === 'panel') askJoistDirection(r.groupId, ceiling.z);
@@ -415,6 +429,17 @@ function commit(pts: P2[]) {
 export const planDraw = {
   get active() { return kind !== null || pick !== null; },
   get picking(): Readonly<PlanPick> | null { return pick; },
+  get paused(): PlanDrawKind | null { return paused; },
+  /** A right click while drawing: a point being asked for is dropped, else the drawing stops and can be taken up again. */
+  pause() {
+    if (pick) { this.endPick(); return; }
+    if (!kind) return;
+    const k = kind;
+    this.stop();
+    paused = k;
+  },
+  resume() { if (paused) this.start(paused); },
+  forgetPause() { paused = null; },
   /** Ask for a point on the plan for an edit; the drawing in progress, if any, waits. */
   startPick(p: PlanPick) {
     pick = p; typed = ''; hover = null; acquired = [];
@@ -564,6 +589,7 @@ export const planDraw = {
     return `${m}.${Math.min(points.length, NEED[m] - 1)}`;
   },
   start(k: PlanDrawKind) {
+    paused = null;
     kind = k; points = []; typed = ''; hover = null; ortho = false; last = ''; acquired = [];
     uiStore.workingPlane = 'XY';
     uiStore.planView3D = true;

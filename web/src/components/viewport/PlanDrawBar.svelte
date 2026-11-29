@@ -12,6 +12,8 @@
   import { COMPOSITE_FAMILIES, COMPOSITE_KINDS, encased, type CompositeKind } from '../../lib/model/building/catalogue-section';
   import { TYPOLOGIES } from '../../lib/model/physical/types';
   import { profileByName } from '../../lib/data/steel-profiles';
+  import { DECKS } from '../../lib/model/building/slab-catalogue';
+  import { SUBGRADE_PRESETS } from '../../lib/model/building/subgrade';
 
   /** The ways a column of each typology is drawn: steel and filled tubes are placed by their fixed point. */
   const columnModes = (tp: string, kind: CompositeKind): ColumnMode[] => tp === 'steel' || (tp === 'composite' && !encased(kind)) ? ['point']
@@ -207,6 +209,22 @@
         {/if}
       {:else}
         <label class="pd-size" title={t('planDraw.slabThicknessHint')}>{t('planDraw.thickness')} <input value={cm(sl.thickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.thickness = v; }} data-testid="plan-draw-thickness" /> cm</label>
+        {#if sl.typology === 'onGrade'}
+          <label class="pd-size" title={t('planDraw.subgradeHint')}>k <input value={sl.subgrade} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.subgrade = v; }} data-testid="plan-draw-subgrade" /> kN/m³
+            <select value="" onchange={(e) => { const p = SUBGRADE_PRESETS.find((x) => x.key === e.currentTarget.value); if (p) sl.subgrade = p.k; e.currentTarget.value = ''; }} aria-label={t('planDraw.subgradeSoil')} data-testid="plan-draw-subgrade-soil">
+              <option value="">{t('planDraw.subgradeSoil')}</option>
+              {#each SUBGRADE_PRESETS as p (p.key)}<option value={p.key}>{t(`subgrade.${p.key}`)} · {p.range[0] / 1000}–{p.range[1] / 1000} MN/m³</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if sl.typology === 'composite'}
+          <label class="pd-size" title={t('planDraw.deckHint')}>{t('planDraw.deck')} <select bind:value={sl.deck} data-testid="plan-draw-deck">{#each DECKS as d (d.key)}<option value={d.key}>{d.key.replace('x', '×')}</option>{/each}</select></label>
+        {/if}
+        {#if sl.typology === 'hollowCore' || sl.typology === 'composite'}
+          <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.direction')} title={t('planDraw.direction')}>
+            {#each ['x', 'y'] as const as d (d)}<button class:on={sl.direction === d} role="radio" aria-checked={sl.direction === d} onclick={() => (sl.direction = d)} data-testid="plan-draw-slab-dir-{d}">{axisName(d === 'x' ? 0 : 1)}</button>{/each}
+          </div>
+        {/if}
       {/if}
       <label class="pd-size" title={t('planDraw.riseHint')}>{t('planDraw.rise')} <input value={cm(sl.rise) || ''} placeholder="0" onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); sl.rise = Number.isFinite(n) ? n / 100 : 0; }} data-testid="plan-draw-rise" /> cm</label>
       {#if planDraw.beamLevel}<span class="pd-size" title={t('planDraw.onLevelHint')} data-testid="plan-draw-level">{tp('planDraw.onLevel', { level: planDraw.beamLevel.name })}</span>{/if}
@@ -236,7 +254,7 @@
       {#if planDraw.beamLevel}<span class="pd-size" title={t('planDraw.onLevelHint')} data-testid="plan-draw-level">{tp('planDraw.onLevel', { level: planDraw.beamLevel.name })}</span>{/if}
     {/if}
   </div>
-    <p class="pd-step">{#if planDraw.last}<span class="pd-last" role="status" data-testid="plan-draw-last">{planDraw.last}</span> · {/if}<span data-testid="plan-draw-step">{t(`planDraw.step.${planDraw.step}`)}</span> · {t('planDraw.keys')}</p>
+    <p class="pd-step">{#if planDraw.last}<span class="pd-last" role="status" data-testid="plan-draw-last">{planDraw.last}</span> · {/if}<span class="pd-now" data-testid="plan-draw-step">{t(`planDraw.step.${planDraw.step}`)}</span> · {t('planDraw.keys')} · <span class="pd-stop" data-testid="plan-draw-right-click">{t('planDraw.rightClickStops')}</span></p>
 </div>
 {/if}
 
@@ -265,5 +283,7 @@
   .pd-x { border: none; background: none; color: var(--st-text-2); cursor: pointer; font-size: 0.95rem; padding: 0 4px; }
   .pd-x:hover { color: var(--st-text); }
   .pd-step { margin: 3px 0 0; font-size: 0.66rem; color: var(--st-text-3); }
+  .pd-now { color: var(--st-text-2); }
+  .pd-stop { color: var(--st-text-2); }
   .pd-last { color: var(--st-ok); }
 </style>

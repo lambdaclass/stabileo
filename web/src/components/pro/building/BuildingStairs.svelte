@@ -13,6 +13,7 @@
   import type { CirculationLayout } from '../../../lib/model/building/circulation';
   import { deleteCirculation } from '../../../lib/model/building/circulation-on-plan';
   import { modelStore } from '../../../lib/store/model.svelte';
+  import { buildingView } from '../../../lib/store/building-view.svelte';
 
   let { report }: { report?: (text: string) => void } = $props();
   const st = planDraw.stair;
@@ -64,6 +65,7 @@
   <div class="bs-mode" role="radiogroup" aria-label={t('building.stairs.how')}>
     {#each [false, true] as v (v)}<button class:on={st.asLoads === v} role="radio" aria-checked={st.asLoads === v} onclick={() => (st.asLoads = v)} title={t(v ? 'building.stairs.asLoadsHint' : 'building.stairs.asPlatesHint')} data-testid="building-stair-as-{v ? 'loads' : 'plates'}">{t(v ? 'building.stairs.asLoads' : 'building.stairs.asPlates')}</button>{/each}
   </div>
+  <label class="bs-view" title={t('building.stairs.showStepsHint')}><input type="checkbox" checked={buildingView.stairs === 'steps'} onchange={(e) => (buildingView.stairs = e.currentTarget.checked ? 'steps' : 'ramp')} data-testid="building-stair-show-steps" /> {t('building.stairs.showSteps')}</label>
   <div class="bs-grid">
     <label>{t('planDraw.stairWidth')} (cm)<input type="number" min="60" step="5" value={cm(st.width)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.width = v / 100; }} data-testid="building-stair-width" /></label>
     <label>{t('planDraw.riser')} (cm)<input type="number" min="10" max="22" step="0.5" value={cm(st.riserTarget)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.riserTarget = v / 100; }} data-testid="building-stair-riser" /></label>
@@ -143,6 +145,7 @@
   .bs-mode { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 4px; border-radius: 4px; background: var(--st-surface-2); }
   .bs-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
   .bs-mode button.on { background: var(--st-surface-3); color: var(--st-text); }
+  .bs-view { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
   .bs-list { list-style: none; margin: 0; padding: 0; font-size: 0.68rem; }
   .bs-list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; border-top: 1px solid var(--st-hair); }
   .bs-list .pk-btn { padding: 0 6px; }

@@ -18,3 +18,18 @@ five-times rule. The choice is also in the Columns panel. A slab drawn to the fa
 than its beams, or past a narrow column, now rests on those beams instead of being reported free.
 In the plan view, a selected slab shows its sides on beams or walls solid and its free sides
 dashed, and a selected beam outlines what carries it at its ends.
+
+In the solid and sections views the building is drawn as it is built: a joist slab's topping and
+ribs one way, a waffle's ribs both ways with its solid drop panels, a hollow-core floor's planks
+with their cores, a composite slab over its deck's ribs, and each flight of a stair with its steps.
+The equivalent plate the analysis uses is shown as a ghost, still there to be picked. A setting in
+the stairs step shows them as ramps instead, their landings where they are.
+
+A waffle slab now has solid drop panels at its columns, reaching L/6 from each column's axis towards
+its neighbours (CIRSOC 201-2025 8.2.4), as zones of the plate of the full depth: the mesh gives their
+shells that thickness, and the ribs' weight added over the slab is taken off them. A hollow-core or
+composite slab is seated from a generic catalogue (hollow-core self-weight from producers' sheets
+and the PCI Design Handbook, its stiffness as 0.8 of the solid slab; Cofraplus 60 and the 2 in and
+3 in decks of the Steel Deck Institute), each value replaceable. A slab on grade rests on vertical
+springs of the subgrade modulus times the area each node carries, written again for every mesh, with
+soils to start from (Bowles). A right click stops drawing, and a button takes it up again.

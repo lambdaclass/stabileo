@@ -15,7 +15,7 @@
   import PickKind from '../PickKind.svelte';
   import UseZonesPanel from './UseZonesPanel.svelte';
 
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone'));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !(g.data as { internal?: boolean } | undefined)?.internal));
   let name = $state('');
   let openings = $state<number[]>([]);
   let note = $state<string | null>(null);

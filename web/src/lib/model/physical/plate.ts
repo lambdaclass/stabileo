@@ -72,6 +72,12 @@ export interface PlateSurface {
   face?: 'top' | 'bottom';
   /** A slab raised (or lowered, negative) from its storey's level, m: its face goes there, on the same nodes. */
   rise?: number;
+  /**
+   * Parts of the plate of another thickness, as a waffle slab's solid drop panels at its columns:
+   * each an outline in plan and its thickness, m. Every mesh gives the shells inside it that
+   * thickness, and the face offset that goes with it.
+   */
+  zones?: Array<{ outline: Array<[number, number]>; thickness: number; kind?: 'drop' }>;
   /** Set when the current mesh was made: what it was made from, and what it is. */
   meshed?: { signature: string; cells: number; quality: MeshQuality };
 }
