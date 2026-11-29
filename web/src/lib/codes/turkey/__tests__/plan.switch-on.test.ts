@@ -133,3 +133,31 @@ describe('TBDY 2018: what the code requires is always applied, and the summary i
     expect(p.factors.baseShear!.value).toBeCloseTo(d.tbdy.byAxis.y.vt, 9);
   });
 });
+
+describe('TBDY 2018: what the generator assumes is said, and what the code forbids is refused', () => {
+  const withTbdy = (extra: object) => { const i = input(); return buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, ...extra } } }); };
+
+  it('keeps Dbi at (2/1,2)² = 2,778 above ηbi = 2 (4.7.4), where it used to fall back to 1, and says so', () => {
+    const p = withTbdy({ etaBi: 2.5 });
+    expect(p.outcome).toBe('READY');
+    const torsion = p.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.torsion')!;
+    expect(Number(torsion.params!.dbi)).toBeCloseTo((2 / 1.2) ** 2, 3);
+    expect(p.assumptions.some((a) => a.key === 'loads.tr.seismic.assumption.dbiCap')).toBe(true);
+    const mild = withTbdy({ etaBi: 1.8 });
+    expect(Number(mild.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.torsion')!.params!.dbi)).toBeCloseTo((1.8 / 1.2) ** 2, 3);
+  });
+
+  it('refuses systems of different ductility levels in X and Y (4.3.4.2)', () => {
+    const p = withTbdy({ systemY: 'A21' });
+    expect(p.blockedKeys.map((m) => m.key)).toEqual(['loads.tr.seismic.blocked.ductilityXY']);
+  });
+
+  it('assumes ZD when no site class is given, and a regular building when regularity is not stated, and says both', () => {
+    const i = input();
+    const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ss: 1.0, s1: 0.3, bks: 3, system: 'A11' } } });
+    expect(p.assumptions.map((a) => a.key)).toEqual(expect.arrayContaining(['loads.tr.seismic.assumption.soil', 'loads.tr.seismic.assumption.regular']));
+    expect(p.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.spectrum')!.params!.soil).toBe('ZD');
+    const stated = withTbdy({ regular: true });
+    expect(stated.assumptions.some((a) => a.key.startsWith('loads.tr.seismic.assumption.'))).toBe(false);
+  });
+});

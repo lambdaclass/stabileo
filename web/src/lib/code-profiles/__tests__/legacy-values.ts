@@ -301,5 +301,5 @@ export const OLD_TS498: readonly TrOccupancy[] = Object.freeze([
   tr('tr_corridor_public', 'circulation', 5.0, 'assembly'),
   tr('tr_stairs_public', 'circulation', 5.0, 'assembly'),
   tr('tr_stand_unfixed', 'assembly', 7.5, 'assembly'),
-  tr('tr_garage_2_5t', 'parking', 5.0, 'assembly'),
+  tr('tr_garage_2_5t', 'parking', 5.0, 'residential'),
 ]);

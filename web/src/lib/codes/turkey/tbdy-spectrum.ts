@@ -116,12 +116,16 @@ export const SYSTEMS: readonly SystemRow[] = Object.freeze([
 
 export const findSystem = (key: string | undefined) => SYSTEMS.find((s) => s.key === key);
 
+/** §4.3.1.2: these mixed systems may reach BYS 2 in DTS 4 buildings. */
+const RAISED_IN_DTS4: readonly string[] = ['A21', 'A22', 'C21', 'C22'];
+
 export function systemRefusal(s: SystemRow, dts: Dts, bys: number, storeys: number, hn: number): string | null {
   if (s.singleStorey) return storeys > 1 || hn > 12 ? 'singleStorey' : null;
-  if (s.minBys !== null && bys < s.minBys) return 'height';
+  const minBys = RAISED_IN_DTS4.includes(s.key) && dts.startsWith('4') ? 2 : s.minBys;
+  if (minBys !== null && bys < minBys) return 'height';
   if (s.ductility === 'limited' && dts.endsWith('a')) return 'limitedInA';
   if ((s.key === 'A31' || s.key === 'C31') && dtsGroup(dts) === 1) return 'limitedFrame';
-  if (s.ductility === 'mixed' && bys >= 6 && (dts === '1a' || dts === '2a')) return 'mixedInA';
+  if (s.ductility === 'mixed' && bys <= 6 && (dts === '1a' || dts === '2a')) return 'mixedInA';
   return null;
 }
 

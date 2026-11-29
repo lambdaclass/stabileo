@@ -67,6 +67,13 @@ describe('Tablo 3.2, 3.3, 4.1 and 4.4', () => {
     expect(systemRefusal(findSystem('A31')!, '3a', 7, 3, 9)).toBe('limitedInA');
     expect(systemRefusal(findSystem('A31')!, '3', 6, 5, 16)).toBe('height');
     expect(systemRefusal(findSystem('A21')!, '2a', 6, 4, 12)).toBe('mixedInA');
+    // §4.3.4.1(b): mixed systems are barred from DTS 1a and 2a where BYS ≤ 6, and allowed in the lower BYS 7 and 8.
+    expect(systemRefusal(findSystem('A21')!, '1a', 5, 8, 24)).toBe('mixedInA');
+    expect(systemRefusal(findSystem('A23')!, '1a', 7, 3, 9)).toBeNull();
+    expect(systemRefusal(findSystem('A21')!, '1', 5, 8, 24)).toBeNull();
+    // §4.3.1.2: A21, A22, C21 and C22 reach BYS 2 in DTS 4, and stay at BYS 4 elsewhere.
+    expect(systemRefusal(findSystem('C21')!, '4', 2, 25, 80)).toBeNull();
+    expect(systemRefusal(findSystem('C21')!, '3', 2, 25, 80)).toBe('height');
     expect(systemRefusal(findSystem('A16')!, '1', 8, 2, 8)).toBe('singleStorey');
   });
   it('the equivalent lateral load method by Tablo 4.4', () => {
