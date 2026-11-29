@@ -276,3 +276,18 @@ describe('a 2D ↔ 3D switch closes what the new dimension does not have', () =>
     expect(view()).toEqual(before);
   });
 });
+
+describe.skip('known wrong result: #1927 — an advanced view owns its reaction visibility', () => {
+  for (const is3D of [false, true]) for (const original of [false, true]) {
+    it(`restores reactions=${original} after closing the ${is3D ? 'spatial' : 'planar'} free body`, () => {
+      solve(is3D, is3D ? 'momentY' : 'moment');
+      resultsStore.showReactions = original;
+      resultsStore.holdView();
+      resultsStore.diagramType = 'despiece';
+      resultsStore.showReactions = !original;
+      expect(resultsStore.showReactions).toBe(!original);
+      resultsStore.releaseView(is3D);
+      expect(resultsStore.showReactions).toBe(original);
+    });
+  }
+});
