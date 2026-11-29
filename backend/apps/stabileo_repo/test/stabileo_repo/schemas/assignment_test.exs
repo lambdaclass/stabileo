@@ -81,6 +81,117 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     assert Assignment.usable_variant?(envelope, 4)
   end
 
+  defp authored(model, extra \\ %{}) do
+    %{
+      "stabileoExercise" => 1,
+      "exercise" =>
+        Map.merge(
+          %{
+            "id" => "authored",
+            "title" => "Beam",
+            "difficulty" => "easy",
+            "category" => "beam",
+            "model" => model
+          },
+          extra
+        )
+    }
+  end
+
+  @beam %{
+    "nodes" => [[0, 0], [4, 0]],
+    "elements" => [[0, 1]],
+    "supports" => [%{"node" => 0, "type" => "pinned"}, %{"node" => 1, "type" => "rollerX"}],
+    "nodalLoads" => [%{"node" => 1, "fy" => -10}],
+    "distributedLoads" => [%{"element" => 0, "qI" => -5}]
+  }
+
+  defp question(force, unit, kind) do
+    answer =
+      case kind do
+        "maxAbs" -> %{"kind" => "maxAbs", "force" => force}
+        "extreme" -> %{"kind" => "extreme", "force" => force, "sign" => "max"}
+        "at" -> %{"kind" => "at", "force" => force, "element" => 0, "t" => 0.5}
+      end
+
+    %{"diagramQuestions" => [%{"question" => "Value?", "unit" => unit, "answer" => answer}]}
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "a solver-derived answer carries the unit of its quantity" do
+    for kind <- ~w(maxAbs extreme at) do
+      assert Assignment.usable_exercise?(authored(@beam, question("moment", "kN·m", kind)))
+      assert Assignment.usable_exercise?(authored(@beam, question("shear", "kN", kind)))
+      assert Assignment.usable_exercise?(authored(@beam, question("axial", "kN", kind)))
+      refute Assignment.usable_exercise?(authored(@beam, question("moment", "kN", kind)))
+      refute Assignment.usable_exercise?(authored(@beam, question("shear", "kN·m", kind)))
+      refute Assignment.usable_exercise?(authored(@beam, question("axial", "MPa", kind)))
+    end
+
+    stress = fn unit ->
+      %{
+        "characteristics" => [
+          %{
+            "label" => "sigma",
+            "unit" => unit,
+            "answer" => %{"kind" => "stress", "measure" => "sigmaMax", "element" => 0, "t" => 0.5}
+          }
+        ]
+      }
+    end
+
+    assert Assignment.usable_exercise?(authored(@beam, stress.("MPa")))
+    refute Assignment.usable_exercise?(authored(@beam, stress.("kN")))
+
+    scaled = %{
+      "characteristics" => [
+        %{
+          "label" => "converted",
+          "unit" => "N·m",
+          "answer" => %{
+            "kind" => "scaled",
+            "factor" => 1000,
+            "of" => %{"kind" => "maxAbs", "force" => "moment"}
+          }
+        },
+        %{"label" => "W", "unit" => "m³", "answer" => %{"kind" => "literal", "value" => 0.001}}
+      ]
+    }
+
+    assert Assignment.usable_exercise?(authored(@beam, scaled))
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "a misspelled model field is refused instead of read as an empty list" do
+    assert Assignment.usable_exercise?(authored(@beam))
+    assert Assignment.usable_variant?(authored(@beam), 0)
+
+    misspelled =
+      @beam |> Map.delete("nodalLoads") |> Map.put("nodalLoad", @beam["nodalLoads"])
+
+    refute Assignment.usable_exercise?(authored(misspelled))
+    refute Assignment.usable_variant?(authored(misspelled), 0)
+    refute Assignment.usable_exercise?(authored(Map.put(@beam, "hinge", [])))
+
+    for {field, value} <- %{"profile" => "IPE 300", "fy" => 235, "hinges" => [], "truss" => []} do
+      assert Assignment.usable_exercise?(authored(Map.put(@beam, field, value)))
+    end
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "a member whose ends coincide for every draw is refused even when parameters are declared" do
+    unused = %{"params" => %{"values" => %{"L" => %{"min" => 2, "max" => 6, "step" => 1}}}}
+    coincident = Map.put(@beam, "nodes", [[0, 0], [0, 0]])
+    same_expression = Map.put(@beam, "nodes", [["L", 0], ["L", 0]])
+    spanning = Map.put(@beam, "nodes", [[0, 0], ["L", 0]])
+
+    refute Assignment.usable_exercise?(authored(coincident))
+    refute Assignment.usable_exercise?(authored(coincident, unused))
+    refute Assignment.usable_exercise?(authored(same_expression, unused))
+    assert Assignment.usable_exercise?(authored(spanning, unused))
+    assert Assignment.usable_variant?(authored(spanning, unused), 1)
+  end
+
   test "admission resolves every authored span of a cumulative coordinate" do
     names = Enum.map(1..40, &"L#{&1}")
     ranges = Map.new(names, &{&1, %{"min" => 1, "max" => 1, "step" => 1}})
