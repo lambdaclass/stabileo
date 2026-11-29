@@ -5,7 +5,7 @@ import { soilChecks, strapPullChecks, upliftChecks } from './footing-needs';
 import { meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
-import { check, ratioOf, type CheckLine, type ComboTable, type RowStatus } from './types';
+import { check, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
 import { tieBars, TIE, tieLimits, tieWidth } from './footing-tie-bars';
 import { combinedRow } from './footing-combined-row';
@@ -148,11 +148,22 @@ const emptyRow = (d: FootingDemand, c: FootingContext, line: CheckLine, a?: Foot
   };
 };
 
+/** The factored combinations every column a footing carries read, and those only some of them read. */
+export function footingCombosRead(d: FootingDemand): { read: number; missing: string[] } {
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  const sets = cols.map((m) => new Set(m.combos.map((k) => k.combo)));
+  const names = [...new Set(sets.flatMap((x) => [...x]))];
+  const missing = names.filter((n) => sets.some((x) => !x.has(n)));
+  return { read: names.length - missing.length, missing };
+}
+
 export function footingRowFor(code: FootingRowCode): FootingRowFn {
   const memo = designMemo<FootingRow>();
   const design = designOf(code);
   return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => {
-    const row = design(d, c, adopted, fmt, cap);
+    const designed = design(d, c, adopted, fmt, cap);
+    const { read, missing } = footingCombosRead(d);
+    const row = designed.status === 'none' ? designed : withMissingForces(designed, missing, read);
     const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
     if (!limits || !(row.B > 0 && row.L > 0)) return row;
     const corners = footingCorners(row);

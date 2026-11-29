@@ -27,16 +27,16 @@ const read = (r: { verifications: Array<{ label: string }> }) =>
 
 describe.each(CODES)('a %s footing', (code) => {
   const row = rulesFor(code).footingRow;
-  it.skip('known wrong result: #2670 under one column that read no factored combination is withheld', () => {
+  it('under one column that read no factored combination is withheld', () => {
     withheld(row(col(1, 0, 400, []), ctx, undefined, fmt), 'rcSheets.v.noForceCombos');
   });
-  it.skip('known wrong result: #2670 combined under two columns, the second lacking a combination, names it missing', () => {
+  it('combined under two columns, the second lacking a combination, names it missing', () => {
     withheld(row(pair(['U1', 'U2'], ['U1']), ctx, undefined, fmt), 'rcSheets.v.forcesMissing', 'U2');
   });
-  it.skip('known wrong result: #2670 strip under three columns keeps a combination only a later column read, and names it missing', () => {
+  it('strip under three columns keeps a combination only a later column read, and names it missing', () => {
     withheld(row(strip(['U1'], ['U1', 'U2'], ['U1']), ctx, undefined, fmt), 'rcSheets.v.forcesMissing', 'U2');
   });
-  it.skip('known wrong result: #2670 pile cap under two columns with disjoint combinations is withheld', () => {
+  it('pile cap under two columns with disjoint combinations is withheld', () => {
     withheld(row(pair(['U1'], ['U2'], { piles: spec }), ctx, undefined, fmt), 'rcSheets.v.forcesMissing', 'U1, U2');
   });
   it('with every combination read by every column is not withheld for forces', () => {
