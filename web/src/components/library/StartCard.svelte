@@ -11,9 +11,9 @@
   let { mode }: { mode: 'basico' | 'pro' } = $props();
 
   const PICKS = {
-    plane: ['portal-frame', 'howe-truss', 'three-hinge-arch'],
+    plane: ['portal-frame', 'pratt-truss', 'continuous-beam'],
     space: ['3d-portal-frame', '3d-space-truss', '3d-nave-industrial'],
-    pro: ['pro-plane-frame-seismic', '3d-building', 'pro-simple-shed'],
+    pro: ['pro-edificio-7p', 'pro-concrete-wall-storehouse', 'la-bombonera'],
   } as const;
 
   const empty = $derived(modelStore.nodes.size === 0 && modelStore.elements.size === 0
@@ -58,7 +58,7 @@
       {/each}
     </div>
     <div class="start-links">
-      <button class="start-link" onclick={() => examplesUi.open('examples', shelf === 'pro' ? null : shelf)} data-testid="start-all-examples">{t('appShell.startAllExamples')} →</button>
+      <button class="start-link" onclick={() => examplesUi.open('examples', shelf)} data-testid="start-all-examples">{t('appShell.startAllExamples')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('tutorials')} data-testid="start-tutorials">{t('appShell.tutorials')} →</button>
       <span class="start-spacer"></span>
       <button class="start-off" onclick={() => (examplesUi.startOff = true)} data-testid="start-off">{t('appShell.startHide')}</button>

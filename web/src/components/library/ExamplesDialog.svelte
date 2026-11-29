@@ -3,26 +3,46 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
   import { EXAMPLES_2D, EXAMPLES_3D, clearPhoneSheet, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
-  import { proExampleGroups } from '../../lib/pro/example-catalog';
+  import { PRO_EXAMPLES, proExampleGroups, type ProExample } from '../../lib/pro/example-catalog';
+  import { tabManager } from '../../lib/store/tabs.svelte';
+  import { modeLock } from '../../lib/store/mode-lock.svelte';
+  import { currentWorkspace } from '../../lib/store/workspace-switch';
+  import type { ExampleShelf } from '../../lib/store/examples-ui.svelte';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ProExampleGallery from '../pro/ProExampleGallery.svelte';
   import ExamplePreview from './ExamplePreview.svelte';
 
-  let { mode }: { mode: 'basico' | 'pro' } = $props();
+  let { mode, onModeChange }: { mode: 'basico' | 'pro'; onModeChange?: () => void } = $props();
 
-  const shelf = $derived(examplesUi.shelf ?? (uiStore.is3DWorkspace ? 'space' : 'plane'));
+  const shelf = $derived<ExampleShelf>(examplesUi.shelf ?? (mode === 'pro' ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane'));
   const items = $derived<readonly BasicExample[]>(shelf === 'space' ? EXAMPLES_3D : EXAMPLES_2D);
   const groups = $derived(proExampleGroups(t));
 
   let asking = $state<string | null>(null);
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
 
+  /** An example from another mode turns the tab to that mode, or opens a tab of its own when this one is held in its mode. */
+  async function openIn(target: ExampleShelf, load: () => Promise<void>) {
+    examplesUi.close();
+    clearPhoneSheet();
+    if (target !== currentWorkspace() && modeLock.locked) tabManager.createTab();
+    if (target === 'pro' && uiStore.appMode !== 'pro') {
+      uiStore.analysisMode = 'pro';
+      uiStore.proPanelVisible = true;
+    }
+    await load();
+    onModeChange?.();
+  }
+
   function chooseBasic(ex: BasicExample) {
     if (hasModel() && asking !== ex.id) { asking = ex.id; return; }
     asking = null;
-    examplesUi.close();
-    clearPhoneSheet();
-    void loadBasicExample(ex.id, shelf === 'space');
+    const space = shelf === 'space';
+    void openIn(shelf, () => loadBasicExample(ex.id, space));
+  }
+
+  function choosePro(ex: ProExample) {
+    void openIn('pro', () => loadProExample(ex));
   }
 
   function onKey(e: KeyboardEvent) {
@@ -37,22 +57,23 @@
   <div class="lib-sheet">
     <div class="lib-head">
       <h3>{t('pro.exampleBtn')}</h3>
-      {#if mode === 'basico'}
-        <div class="lib-shelves" role="tablist">
-          <button role="tab" class:on={shelf === 'plane'} aria-selected={shelf === 'plane'} onclick={() => { examplesUi.shelf = 'plane'; asking = null; }} data-testid="ex-group-2d">
-            {t('examples.title2d')} <span>{EXAMPLES_2D.length}</span>
-          </button>
-          <button role="tab" class:on={shelf === 'space'} aria-selected={shelf === 'space'} onclick={() => { examplesUi.shelf = 'space'; asking = null; }} data-testid="ex-group-3d">
-            {t('examples.title3d')} <span>{EXAMPLES_3D.length}</span>
-          </button>
-        </div>
-      {/if}
+      <div class="lib-shelves" role="tablist">
+        <button role="tab" class:on={shelf === 'plane'} aria-selected={shelf === 'plane'} onclick={() => { examplesUi.shelf = 'plane'; asking = null; }} data-testid="ex-group-2d">
+          {t('examples.title2d')} <span>{EXAMPLES_2D.length}</span>
+        </button>
+        <button role="tab" class:on={shelf === 'space'} aria-selected={shelf === 'space'} onclick={() => { examplesUi.shelf = 'space'; asking = null; }} data-testid="ex-group-3d">
+          {t('examples.title3d')} <span>{EXAMPLES_3D.length}</span>
+        </button>
+        <button role="tab" class:on={shelf === 'pro'} aria-selected={shelf === 'pro'} onclick={() => { examplesUi.shelf = 'pro'; asking = null; }} data-testid="ex-group-pro">
+          {t('examples.titlePro')} <span>{PRO_EXAMPLES.length}</span>
+        </button>
+      </div>
       <span class="lib-spacer"></span>
       <button class="lib-close" onclick={() => examplesUi.close()} aria-label={t('ribbon.close')} data-testid="pp-gallery-close">×</button>
     </div>
 
-    {#if mode === 'pro'}
-      <ProExampleGallery {groups} onLoad={(ex) => { examplesUi.close(); clearPhoneSheet(); void loadProExample(ex); }} />
+    {#if shelf === 'pro'}
+      <ProExampleGallery {groups} onLoad={choosePro} />
     {:else}
       <div class="lib-grid" data-tour="examples-section">
         {#each items as ex (ex.id)}

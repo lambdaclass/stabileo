@@ -18,7 +18,7 @@ import { solveForceMethod, ForceMethodError } from '../solve';
 
 const EXAMPLES = [
   'simply-supported', 'cantilever', 'cantilever-point', 'continuous-beam', 'portal-frame',
-  'two-story-frame', 'multi-section-frame', 'color-map-demo', 'truss', 'warren-truss', 'howe-truss',
+  'two-story-frame', 'multi-section-frame', 'color-map-demo', 'truss', 'warren-truss', 'pratt-truss', 'howe-truss',
   'point-loads', 'spring-support', 'thermal', 'settlement', 'three-hinge-arch', 'gerber-beam',
   'frame-cirsoc-dl', 'building-3story-dlw', 'frame-seismic',
 ];

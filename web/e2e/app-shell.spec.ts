@@ -198,6 +198,42 @@ test.describe('@smoke examples and tutorials', () => {
     await expect(card).toHaveCount(0);
   });
 
+  test('each mode offers its own three examples at start', async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('stabileo-start-card', 'on'); } catch { /* private */ } });
+    await openBasic(page);
+    const picks = () => page.getByTestId('start-card').locator('[data-testid^="start-example-"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('start-example-', '')));
+    await expect.poll(picks).toEqual(['portal-frame', 'pratt-truss', 'continuous-beam']);
+    await page.getByTestId('ws-space').click();
+    await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', '3d-nave-industrial']);
+    await page.getByTestId('ws-pro').click();
+    await expect.poll(picks).toEqual(['pro-edificio-7p', 'pro-concrete-wall-storehouse', 'la-bombonera']);
+  });
+
+  test('every example is a shelf away in every mode: a PRO one turns a Basic tab to PRO, and back', async ({ page }) => {
+    await openBasic(page);
+    const tab = page.locator('.tab-bar .tab').first();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await expect(page.getByTestId('ex-group-pro')).toBeVisible();
+    await page.getByTestId('ex-group-pro').click();
+    await page.locator('[data-example="pro-plane-frame-seismic"] .pp-ex').click();
+    const confirm = page.getByTestId('pp-example-confirm');
+    if (await confirm.count()) await confirm.getByRole('button').first().click();
+    await expect(page).toHaveURL(/\/app\/pro/);
+    await expect(tab).toHaveAttribute('data-mode', 'PRO');
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(20);
+
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('ex-group-2d').click();
+    await page.getByTestId('example-pratt-truss').click();
+    await page.getByTestId('example-confirm').getByRole('button').first().click();
+    await expect(page).toHaveURL(/\/app\/basic/);
+    await expect(tab).toHaveAttribute('data-mode', '2D');
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(17);
+  });
+
   test('"Don\'t show at start" is remembered', async ({ page }) => {
     await page.addInitScript(() => {
       try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('stabileo-start-card', 'on'); } } catch { /* private */ }
@@ -253,6 +289,38 @@ test.describe('@smoke examples on a phone', () => {
     await page.getByTestId('pp-gallery-close').click();
     await page.getByTestId('lib-open-tutorials').click();
     await expect(page.getByTestId('tutorials-youtube')).toBeVisible();
+  });
+});
+
+test.describe('@smoke moving and selecting from the floating bar', () => {
+  test('Move switches between the view and the nodes, and Select between kinds, with All a press away', async ({ page }) => {
+    await openBasic(page);
+    await page.getByTestId('rb-cmd-move').click();
+    await page.getByTestId('bar-move-nodes').click();
+    await expect(page.getByTestId('bar-move-nodes')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('move-nodes')).toHaveClass(/on/);
+    await page.getByTestId('bar-move-view').click();
+    await expect(page.getByTestId('move-view')).toHaveClass(/on/);
+
+    await page.getByTestId('rb-cmd-select').click();
+    const kinds = ['elements', 'nodes', 'supports', 'loads'];
+    await page.getByTestId('bar-select-nodes').click();
+    await expect(page.getByTestId('bar-select-nodes')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('bar-select-elements')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByTestId('bar-select-all').click();
+    for (const k of kinds) await expect(page.getByTestId(`bar-select-${k}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('select-all-kinds')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('multi-kind')).toBeChecked();
+
+    await page.getByTestId('bar-select-loads').click();
+    await expect(page.getByTestId('select-all-kinds')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('bar-select-loads')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByTestId('select-all-kinds').click();
+    await expect(page.getByTestId('bar-select-loads')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('select-all-kinds').click();
+    await expect(page.getByTestId('multi-kind')).not.toBeChecked();
   });
 });
 
@@ -398,8 +466,13 @@ test.describe('@smoke one tab, three modes', () => {
     await page.getByTestId('s2d-mode-project').click();
     await page.getByTestId('s2d-apply').click();
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
+    const banner = page.getByTestId('view-banner');
+    expect((await banner.boundingBox())!.height, 'the view notice takes at most two rows').toBeLessThan(64);
+    await page.getByTestId('view-banner-close').click();
+    await expect(banner).toHaveCount(0);
+    await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 2D');
 
-    await page.getByTestId('view-back').click();
+    await page.getByTestId('ws-pro').click();
     await expect(page).toHaveURL(/\/app\/pro/);
     await expect(tabs(page)).toHaveCount(1);
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');

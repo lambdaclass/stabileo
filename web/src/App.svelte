@@ -778,6 +778,8 @@
     syncModeRoute();
   }
 
+  let viewBannerHidden = $state<string | null>(null);
+  const viewBannerKey = $derived(`${tabManager.activeTabId}|${viewBase.current?.mode ?? ''}|${uiStore.analysisMode}|${uiStore.simplified2DStats?.plane ?? ''}|${uiStore.simplified2DStats?.offset ?? ''}`);
   const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));
 
   $effect(() => {
@@ -2173,21 +2175,14 @@
         <!-- The colour map's scale. One component for both viewports: the ramp
              is defined once, so the legend that explains it should be too. -->
         <ColourScaleLegend />
-        {#if uiStore.simplified2DMode || viewBase.current}
+        {#if (uiStore.simplified2DMode || viewBase.current) && viewBannerHidden !== viewBannerKey}
           {@const st = uiStore.simplified2DMode ? uiStore.simplified2DStats : null}
-          <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} data-testid="view-banner">
+          {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}
+          <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} role="status" data-testid="view-banner">
             {#if viewBase.current}<span class="view-badge" data-testid="view-badge">{viewName()}</span>{/if}
-            <!--
-              A slice and a projection are different models with different
-              things wrong with them, and the banner is the only place that
-              says which one you are looking at. "Simplified" covered both and
-              told you nothing about either — a cut at Y = 6 is not simplified,
-              it is one frame of the building, and reading its results as the
-              whole structure's is the mistake this line exists to prevent.
-            -->
-            <span>
+            <span class="vb-title">
               {#if st?.offset !== undefined && st.plane}
-                {t('switch2d.sliceBanner')} — {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
+                {t('view.cut')} · {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
               {:else if uiStore.simplified2DMode}
                 {t('app.simplified2d.banner')}
               {:else}
@@ -2195,28 +2190,21 @@
               {/if}
             </span>
             {#if st}
-              <span class="simplified-stats">
-                {st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : ''}
-                {st.removedElements > 0 ? ` · ${st.removedElements} ${t('app.simplified2d.removed')}` : ''}
-                {st.duplicateElements > 0 ? ` · ${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : ''}
-                {(st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) > 0
-                  ? ` · ${(st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0)} ${t('switch2d.leftBehind')}`
-                  : ''}
-                <!--
-                  And the load, which is the one that has to survive to HERE.
-                  The dialog warns before the cut; this banner is what stays on
-                  screen while the results are read. Missing members make a
-                  frame look weaker than it is, and a reader distrusts it.
-                  Missing LOAD makes it look stronger — it solves, reports zero,
-                  and reads as safe — so the count belongs in the standing
-                  context and not only in the moment before the decision.
-                -->
-                {#if (st.droppedLoads ?? 0) > 0}
-                  <!-- Its own element, with a test id, so the guard on it can
-                       be written without pinning a translated string. -->
-                  <span data-testid="s2d-dropped-loads" data-count={st.droppedLoads}
-                  >{' · '}{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
-                {/if}
+              <!-- The load left behind stays in view while results are read: a frame short of load reads as safe. -->
+              <span class="simplified-stats" title={[
+                  st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : '',
+                  st.removedElements > 0 ? `${st.removedElements} ${t('app.simplified2d.removed')}` : '',
+                  st.duplicateElements > 0 ? `${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : '',
+                  dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
+                  (st.droppedLoads ?? 0) > 0 ? `${st.droppedLoads} ${t('switch2d.loadsLeftBehind')}` : '',
+                ].filter(Boolean).join(' · ')}>
+                {[
+                  st.mergedNodes > 0 ? `${st.mergedNodes} ${t('app.simplified2d.merged')}` : '',
+                  st.removedElements > 0 ? `${st.removedElements} ${t('app.simplified2d.removed')}` : '',
+                  st.duplicateElements > 0 ? `${st.duplicateElements} ${t('app.simplified2d.duplicates')}` : '',
+                  dropped > 0 ? `${dropped} ${t('switch2d.leftBehind')}` : '',
+                ].filter(Boolean).join(' · ')}{#if (st.droppedLoads ?? 0) > 0}<span data-testid="s2d-dropped-loads" data-count={st.droppedLoads}
+                  >{st.mergedNodes + st.removedElements + st.duplicateElements + dropped > 0 ? ' · ' : ''}{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>{/if}
               </span>
             {/if}
             {#if viewBase.current}
@@ -2229,6 +2217,7 @@
                 </button>
               </span>
             {/if}
+            <button class="vb-close" title={t('view.hideNotice')} aria-label={t('view.hideNotice')} onclick={() => (viewBannerHidden = viewBannerKey)} data-testid="view-banner-close">×</button>
           </div>
         {/if}
         <!--
@@ -2402,7 +2391,7 @@
       onCancel={() => modeLock.cancel()} />
   {/if}
   {#if uiStore.appMode === 'basico' || uiStore.appMode === 'pro'}
-    {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />{/if}
+    {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onModeChange={syncModeRoute} />{/if}
     {#if examplesUi.view === 'tutorials'}<TutorialsDialog onStart={startTutorial} />{/if}
   {/if}
   {#if uiStore.appMode === 'pro' && projectSettings.page}<ProjectSettingsDialog />{/if}
@@ -2988,51 +2977,66 @@
   .pn-settings-gear { font-size: 1rem; }
   .simplified-banner {
     position: absolute;
+    left: 0;
+    right: 0;
     bottom: 62px;
-    left: 50%;
-    transform: translateX(-50%);
     z-index: 90;
-    background: rgba(233, 69, 96, 0.9);
-    color: white;
-    padding: 3px 12px;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 600;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0 auto;
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
     align-items: center;
-    pointer-events: none;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 4px 4px 4px 12px;
+    background: color-mix(in srgb, var(--st-surface) 94%, transparent);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 10px;
+    box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    font-size: 0.72rem;
+    color: var(--st-text-2);
   }
-  .simplified-stats { font-weight: 400; opacity: 0.85; }
+  .simplified-banner.view-only { box-shadow: inset 3px 0 0 var(--st-accent), 0 8px 24px -10px rgba(0, 0, 0, 0.6); }
+  .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
+  .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
   .view-badge {
-    padding: 0 6px;
+    padding: 1px 6px;
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    background: rgba(0, 0, 0, 0.25);
     font-family: var(--st-mono);
-    font-size: 0.66rem;
+    font-size: 0.64rem;
     letter-spacing: 0.04em;
     white-space: nowrap;
+    color: var(--st-accent);
   }
-  .view-actions { display: flex; gap: 4px; margin-left: 4px; pointer-events: auto; }
-  .simplified-banner.view-only {
+  .view-actions { display: flex; gap: 4px; }
+  .view-btn {
+    padding: 2px 8px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
     background: var(--st-surface-2);
     color: var(--st-text);
-    border: 1px solid var(--st-hair-strong);
-    font-weight: 500;
-  }
-  .simplified-banner.view-only .view-btn { border-color: var(--st-hair-strong); }
-  .view-btn {
-    padding: 1px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    border-radius: 3px;
-    background: transparent;
-    color: inherit;
     font: inherit;
-    font-size: 0.68rem;
     white-space: nowrap;
     cursor: pointer;
   }
-  .view-btn:hover { background: rgba(255, 255, 255, 0.15); }
+  .view-btn:hover { background: var(--st-surface-3); }
+  .vb-close {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--st-radius);
+    background: none;
+    color: var(--st-text-3);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 
@@ -3600,14 +3604,15 @@
 
   .toast {
     position: relative;
-    padding: 0.6rem 2rem 0.6rem 1rem;
+    padding: 0.5rem 2rem 0.5rem 0.85rem;
     /* The toast itself is interactive again — it has a ✕ and sometimes an action. */
     pointer-events: auto;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     animation: toast-in 0.3s ease;
-    max-width: 350px;
+    max-width: min(460px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     gap: 0.4rem;

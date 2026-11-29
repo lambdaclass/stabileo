@@ -54,7 +54,9 @@ export const CORPUS: SnapshotCase[] = [
   { name: '2d-two-story-frame', source: ex('two-story-frame'), workspace: '2d', group: 'basic', covers: '2D multi-storey frame' },
   { name: '2d-multi-section-frame', source: ex('multi-section-frame'), workspace: '2d', group: 'basic', covers: '2D frame, several sections' },
   { name: '2d-warren-truss', source: ex('warren-truss'), workspace: '2d', group: 'basic', covers: '2D truss' },
-  { name: '2d-howe-truss', source: ex('howe-truss'), workspace: '2d', group: 'basic', covers: '2D truss' },
+  // Named before the example was found to be a Pratt; renaming it reads to the results gate as deleted coverage.
+  { name: '2d-howe-truss', source: ex('pratt-truss'), workspace: '2d', group: 'basic', covers: '2D truss, Pratt web' },
+  { name: '2d-true-howe-truss', source: ex('howe-truss'), workspace: '2d', group: 'basic', covers: '2D truss, Howe web' },
   { name: '2d-gerber-beam', source: ex('gerber-beam'), workspace: '2d', group: 'basic', covers: '2D hinges (Gerber beam)' },
   { name: '2d-three-hinge-arch', source: ex('three-hinge-arch'), workspace: '2d', group: 'basic', covers: '2D three-hinged arch' },
   { name: '2d-spring-support', source: ex('spring-support'), workspace: '2d', group: 'basic', covers: '2D spring support' },

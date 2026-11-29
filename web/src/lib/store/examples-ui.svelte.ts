@@ -1,5 +1,5 @@
 export type LibraryView = 'examples' | 'tutorials';
-export type ExampleShelf = 'plane' | 'space';
+export type ExampleShelf = 'plane' | 'space' | 'pro';
 
 const START_KEY = 'stabileo-start-card';
 

@@ -937,6 +937,19 @@ function createUIStore() {
       dropUnarmed();
     },
 
+    /** Every kind on, the primary kept: "select everything" in one press. */
+    selectAllKinds(kinds: readonly SelectMode[]): void {
+      if (kinds.length === 0) return;
+      multiKindSelect = true;
+      selectKinds = new Set(kinds);
+      if (!selectKinds.has(selectMode)) selectMode = kinds[0];
+      dropUnarmed();
+    },
+
+    allKindsOn(kinds: readonly SelectMode[]): boolean {
+      return multiKindSelect && kinds.every((k) => selectKinds.has(k));
+    },
+
     get selectedNodes() { return selectedNodes; },
     get selectedElements() { return selectedElements; },
     get selectedLoads() { return selectedLoads; },
