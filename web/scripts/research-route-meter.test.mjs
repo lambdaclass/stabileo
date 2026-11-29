@@ -204,3 +204,37 @@ test('known wrong result: #2613 — independently replay the emitted candidate a
   assert.equal(replay.status, 1);
   assert.match(replay.stderr, /nl resource growth 129/);
 });
+
+test.skip('known wrong result: #2613 — an explicit Dutch request remains additive on Italian startup', t => {
+  const prefetch = `config.plugins.push({name: 'request-dutch', enforce: 'post', generateBundle(_, bundle) {
+    const nl = Object.values(bundle).find(c => c.facadeModuleId?.endsWith('public-i18n/nl'));
+    const entry = Object.values(bundle).find(c => c.isEntry && c.facadeModuleId?.endsWith('index.html'));
+    entry.code += 'fetch("/' + nl.fileName + '");';
+  }});`;
+  const { write, run, baseline } = publicDictionaryFixture(t, '', prefetch);
+  write('src/labels.js', 'export default {}');
+  write('src/index.js', "import {loaders} from 'virtual:public-i18n'; loaders[globalThis.locale](); globalThis.app = () => import('./App.js');");
+  const result = run('--update');
+  assert.equal(result.status, 0, result.stderr);
+  const landing = JSON.parse(readFileSync(baseline)).localized['/en/'];
+  assert.deepEqual(Object.keys(landing.alternatives), ['it']);
+  assert.equal(landing.nl, Buffer.byteLength('"nl"'));
+});
+
+test.skip('known wrong result: #2613 — replay rejects an emitted import missing from the captured edges', t => {
+  const { run, dictionary, baseline } = routeFixture(t);
+  dictionary('');
+  assert.equal(run('--update').status, 0);
+  const artifact = join(dirname(baseline), 'artifact');
+  const capture = run('--export-artifact', artifact);
+  assert.equal(capture.status, 0, capture.stderr);
+  const graphPath = join(artifact, 'graph.json');
+  const graph = JSON.parse(readFileSync(graphPath, 'utf8'));
+  const importer = graph.chunks.find(chunk => chunk.dynamicImports.length);
+  assert.ok(importer);
+  importer.dynamicImports.pop();
+  writeFileSync(graphPath, JSON.stringify(graph));
+  const replay = run('--from-artifact', artifact);
+  assert.equal(replay.status, 1);
+  assert.match(replay.stderr, /import edges/i);
+});

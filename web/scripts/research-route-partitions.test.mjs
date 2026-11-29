@@ -152,3 +152,11 @@ test('known wrong result: #2613 — an established landing dictionary grows by a
   check(128);
   assert.throws(() => check(129), /dictionary growth/);
 });
+
+test.skip('known wrong result: #2613 — application use of a rendered dictionary binding is charged as shared', () => {
+  const id = '/i18n/locales/nl.ts';
+  const rendered = 'const message = "gedeeld";';
+  const measure = code => localeBytes(code, [id, 'app.ts'], { [id]: rendered }).nl;
+  assert.equal(measure(rendered), Buffer.byteLength('"gedeeld"'));
+  assert.equal(measure(rendered + ' log(message);'), 0);
+});
