@@ -190,7 +190,7 @@ export function structurePlan(family: StructureFamily, level: string, rows: Stru
   const items: PlanItem[] = family === 'beam' ? beamItems(rows, level, m, unplaced)
     : family === 'vertical' ? [...wallItems(rows, level, unplaced), ...columnItems(rows, level, m, unplaced)]
     : family === 'column' ? columnItems(rows, level, m, unplaced) : wallItems(rows, level, unplaced);
-  const slabs = (rows.slabPlan.find((p) => p.level === level && p.panels.length) ?? rows.slabPlan.find((p) => p.panels.length))?.panels.map((p) => p.rect) ?? [];
+  const slabs = rows.slabPlan.find((p) => p.level === level && p.panels.length)?.panels.map((p) => p.rect) ?? [];
   const pts = [...items.flatMap(itemPoints), ...slabs.flatMap((r) => [[r.x0, r.y0], [r.x1, r.y1]] as Pt[])];
   const inner: Box = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }

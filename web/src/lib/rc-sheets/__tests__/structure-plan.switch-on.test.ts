@@ -72,10 +72,10 @@ describe('the beams of a level in plan', () => {
     expect(plan.bounds.x0).toBeCloseTo(-1, 9);
   });
 
-  it('draws nothing of another level, and lays the first level\'s slabs under a level with none', () => {
+  it('draws nothing of another level, including slab footprints from a level below', () => {
     const other = structurePlan('beam', 'N2', rows(), model());
     expect(other.items).toEqual([]);
-    expect(other.slabs).toEqual([{ x0: 0, x1: 9, y0: 0, y1: 5 }]);
+    expect(other.slabs).toEqual([]);
   });
 });
 
@@ -178,7 +178,7 @@ describe('the labels of a plan', () => {
   });
 });
 
-it.skip.each(['beam', 'column', 'wall', 'vertical'] as const)('known wrong result: #2670 shows only the selected floor slab in a %s plan', family => {
+it.each(['beam', 'column', 'wall', 'vertical'] as const)('known wrong result: #2670 shows only the selected floor slab in a %s plan', family => {
   const data = rows();
   expect(structurePlan(family, 'N2', data, model()).slabs).toEqual([]);
   const rect = { x0: 2, x1: 5, y0: 1, y1: 3 };
