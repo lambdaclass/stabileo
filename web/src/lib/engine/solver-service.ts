@@ -72,7 +72,8 @@ import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
 // reinforcement-only edit triggers none. Not part of the solver.
 import { noteStructuralSolve } from '../utils/solve-counter';
-import { get2DDisplayNodalLoadVertical, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
+import { get2DDisplayNodalLoadVertical } from '../geometry/coordinate-system';
+import { hasInvalid3DDisplacements } from '../geometry/coordinate-system';
 
 import { loadMemberId, loadNodeId } from '../store/model.svelte';
 import type {
