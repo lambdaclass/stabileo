@@ -499,3 +499,43 @@ it('hiding reactions keeps a hold that still draws a diagram', async () => {
   expect(resultsStore.screen.diagram).toBe('moment');
   expect(resultsStore.screen.showReactions).toBe(false);
 });
+
+it('known wrong result: #1927 — an export during a hold takes its envelope and mode from the live solve', async () => {
+  modelStore.clear();
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(2, 0, 0);
+  modelStore.addElement(a, b, 'frame');
+  modelStore.addSupport(a, 'fixed');
+  const dead = modelStore.addLoadCase('Export dead', 'D');
+  modelStore.addNodalLoad(b, 0, -2, 0, dead);
+  modelStore.addCombination('One', [{ caseId: dead, factor: 1 }]);
+  modelStore.addCombination('Two', [{ caseId: dead, factor: 2 }]);
+  const r = modelStore.solveCombinations(false);
+  if (!r || typeof r === 'string') throw new Error(String(r));
+  resultsStore.setCombinationResults(r.perCase, r.perCombo, r.envelope);
+  resultsStore.activeView = 'envelope';
+  resultsStore.diagramType = 'moment';
+  expect(resultsStore.screenFor(true).envelopeActive).toBe(true);
+  editE(2);
+
+  expect(resultsStore.screen.held).toBe(true);
+  expect(resultsStore.screen.envelopeActive).toBe(true);
+  expect(resultsStore.screen.fullEnvelope).not.toBeNull();
+  expect(resultsStore.screenFor(false).fullEnvelope).toBe(resultsStore.screen.fullEnvelope);
+  const live = resultsStore.screenFor(true);
+  expect(live.results).toBeNull();
+  expect(live.envelopeActive).toBe(false);
+  expect(live.fullEnvelope).toBeNull();
+  expect(live.envelopeSources.size).toBe(0);
+  expect(live.planarMode).toBeNull();
+});
+
+it('known wrong result: #1927 — every planar draw read of envelope, mode and results goes through the frame screen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const viewport = readFileSync(new URL('../../../components/Viewport.svelte', import.meta.url), 'utf8');
+  const body = (from: string, to: string) => viewport.slice(viewport.indexOf(from), viewport.indexOf(to, viewport.indexOf(from)));
+  expect(viewport).toContain('const frameScreen = () => resultsStore.screenFor(exportFrame !== null);');
+  expect(viewport).not.toMatch(/resultsStore\.screen\.(?:envelopeActive|fullEnvelope|envelopeSources|planarMode)/);
+  expect(body('const resNow', '\n')).not.toContain('resultsStore.screen');
+  expect(body('function shownPlanarMode', '\n  }')).toContain('frameScreen()');
+});
