@@ -65,6 +65,13 @@ For contributors and for anyone who wants to look inside the engine. In English.
 - [AI_MODELING_WORKFLOW.md](AI_MODELING_WORKFLOW.md): how AI build and review flows use the structured model and the solver
 - [QUICKSTART.md](QUICKSTART.md): the shortest path from an empty canvas to a solved beam, with the conventions that matter
 
+### Building codes
+
+- [codes/README.md](codes/README.md): the codes Stabileo implements and plans, coverage by role, and the graph of which code derives from which
+- [codes/METHOD.md](codes/METHOD.md): how a code is found, broken down, verified with three sources and encoded, and how to contribute one
+- [codes/RELATIONS.md](codes/RELATIONS.md): value-by-value comparisons, and rules one code covers that others leave silent
+- [code-profiles/README.md](code-profiles/README.md): the profile format, with the source weights a value needs before it counts as checked
+
 ### Verification
 
 - [VERIFICATION.md](VERIFICATION.md): testing philosophy, fuzzing and invariants
