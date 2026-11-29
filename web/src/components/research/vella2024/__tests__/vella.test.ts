@@ -433,7 +433,7 @@ it.each(Object.entries(snapCard))('%s states the measured fast gain', (locale, c
   expect(translations[locale].transitionClaim).toContain('A = 2');
 });
 
-it.skip.each(['nl', 'it'] as const)('known wrong result: #2613 — %s readers receive the published snap experiment and its limits', async locale => {
+it.each(['nl', 'it'] as const)('known wrong result: #2613 — %s readers receive the published snap experiment and its limits', async locale => {
   const { researchLocales } = await import('../../../../lib/i18n/research-routes');
   expect(researchLocales('/research/mechanics/vella-2024')).toContain(locale);
   const copy = translations[locale];
