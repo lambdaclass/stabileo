@@ -3897,6 +3897,7 @@ const it: Translations = {
   "exam.list.duplicate": "L’elenco contiene una voce duplicata. Aggiorna l’elenco e riprova.",
   "exam.list.incomplete": "È arrivata solo una parte dell’elenco. Aggiorna e riprova.",
   "exam.yours": "La tua risposta",
+  "exam.yourDrawing": "il tuo disegno",
   "exam.correct": "Risposta corretta",
   "exam.notAnswered": "Senza risposta",
   "exam.stepByStep": "Soluzione passo per passo",

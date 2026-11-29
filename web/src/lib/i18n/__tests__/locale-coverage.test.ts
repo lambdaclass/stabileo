@@ -264,7 +264,7 @@ it('known wrong result: #1927 the guide and hand-in window use the terms display
   expect(en['exam.assign.revealAfterCloseHint']).toMatch(/hand-in/);
 });
 
-it.fails('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fiber stress, drawing label and Russian magnitudes', () => {
+it('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fiber stress, drawing label and Russian magnitudes', () => {
   for (const lang of ['de', 'hu']) {
     expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ'], lang).toContain('Y');
     expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ'], lang).not.toMatch(/\bZ\b/);

@@ -3886,6 +3886,7 @@ const id: Translations = {
   "exam.list.duplicate": "Daftar berisi entri ganda. Muat ulang daftar lalu coba lagi.",
   "exam.list.incomplete": "Hanya sebagian daftar yang diterima. Muat ulang lalu coba lagi.",
   "exam.yours": "Jawaban Anda",
+  "exam.yourDrawing": "gambar Anda",
   "exam.correct": "Jawaban benar",
   "exam.notAnswered": "Belum dijawab",
   "exam.stepByStep": "Penyelesaian langkah demi langkah",

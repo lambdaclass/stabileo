@@ -3883,6 +3883,7 @@ const ko: Translations = {
   "exam.list.duplicate": "목록에 중복 항목이 있습니다. 새로 고친 후 다시 시도하세요.",
   "exam.list.incomplete": "목록의 일부만 받았습니다. 새로 고친 후 다시 시도하세요.",
   "exam.yours": "내 답",
+  "exam.yourDrawing": "내 그림",
   "exam.correct": "정답",
   "exam.notAnswered": "미응답",
   "exam.stepByStep": "단계별 풀이",

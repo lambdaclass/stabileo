@@ -3876,6 +3876,7 @@ const ja: Translations = {
   "exam.list.duplicate": "一覧に重複した項目があります。更新してやり直してください。",
   "exam.list.incomplete": "一覧の一部しか取得できませんでした。更新してやり直してください。",
   "exam.yours": "あなたの解答",
+  "exam.yourDrawing": "あなたの作図",
   "exam.correct": "正解",
   "exam.notAnswered": "未回答",
   "exam.stepByStep": "解法の手順",
