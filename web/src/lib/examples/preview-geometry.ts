@@ -23,7 +23,7 @@ export interface ExamplePreview {
   /** Nodes as flat [x, y, …]; empty on models too dense for dots to read. */
   n: number[];
   /** A dense model's members in one colour, back to front in three depth bands (then c, b, d are empty). */
-  z?: [string, string, string];
+  z?: string[];
 }
 
 export const PREVIEW_W = 240;
@@ -118,7 +118,7 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
   const draw = (list: Seg[]) => list.map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
   const path = (role: PreviewRole) => (dense ? '' : draw(kept.filter((s) => s.role === role)));
   const third = Math.ceil(kept.length / 3);
-  const bands: [string, string, string] | undefined = dense
+  const bands: string[] | undefined = dense
     ? [draw(kept.slice(0, third)), draw(kept.slice(third, 2 * third)), draw(kept.slice(2 * third))]
     : undefined;
 
