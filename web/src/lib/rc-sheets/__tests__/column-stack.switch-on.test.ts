@@ -49,6 +49,9 @@ describe('the lap of the bars from below', () => {
     expect(mixedLap(16, 12, dia => dia / 100, dia => dia / 50)).toBe(0.32);
     expect(mixedLap(16, undefined, () => 0.5, () => 9)).toBe(0.5);
     expect(mixedLap(16, 20, () => 0.5, () => 0.7)).toBe(0.7);
+    expect(mixedLap(16, 12, dia => dia / 20, dia => dia / 100)).toBe(0.6);
+    expect(mixedLap(12, 16, dia => dia / 20, dia => dia / 100)).toBe(0.6);
+    expect(mixedLap(16, 12, () => 0.5, () => 0.3)).toBe(0.5);
   });
 
   it('reads the larger bar in EN 1992 and TS 500 too', () => {
