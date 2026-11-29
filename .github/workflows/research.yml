@@ -194,6 +194,7 @@ jobs:
       - name: Compare the candidate using main's measurement script and budgets
         env:
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
+          PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
         run: |
           export ROUTE_ARTIFACT="$RUNNER_TEMP/route-artifact"
           reader="$PWD/route-tools/web/scripts/read-route-artifact.mjs"
@@ -203,6 +204,7 @@ jobs:
           BASE_PARTITIONED: ${{ steps.route_base.outputs.partitioned }}
           METER_REV: d19fd566b63b536ec7b90f250724d708cf8e8ef2
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
+          PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
         run: |
           if [ "$BASE_PARTITIONED" != true ]; then
             meter_root=$(mktemp -d "$RUNNER_TEMP/route-meter.XXXXXX")

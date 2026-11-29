@@ -1,0 +1,1 @@
+- The research route-size candidate comparisons receive the pull request allowance flag again, and a CI-script test checks every candidate comparison step for it.
