@@ -51,12 +51,13 @@ import {
   stirrupCentrelineHalfExtents, stirrupStations, StirrupClosureCache,
   type LongitudinalBarRef, type TransversePiece,
 } from '../../codes/cirsoc201/transverse-cage';
+import { cutoffActionReader, type CutoffAction } from './beam-cutoff-actions';
 import type { TopSteelPurpose } from './beam-top-steel';
 import type { LineBarPiece, LineStirrupPiece } from './line-bars';
 import type { DrawnBarPlacement } from '../../design-contract/reinforcement';
 import { DEFAULT_TOLERANCES } from './collision';
 import { clause, formatClause, type ClauseRef, type RegulationEdition } from '../../codes/regulation';
-import { cutoffPosition, cutoffStations, evaluateCutoff, type Cutoff } from '../../rc-sheets/cutoff';
+import { cutoffPosition, evaluateCutoff, type Cutoff } from '../../rc-sheets/cutoff';
 
 import { evaluateBeamSection } from '../codes/argentina/cirsoc201-beam-kernel';
 import { rebarSpec } from '../codes/argentina/cirsoc201-rebar';
@@ -67,6 +68,7 @@ import { shearFy } from '../codes/argentina/cirsoc201-basis';
 type CutoffLap = { fromBarId: string; toBarId: string; from: Point3; to: Point3; offset: number };
 
 export interface MomentStation {
+  actions?: CutoffAction[];
   axialCompression?: number;
   /** Position along the member, m from the i end. */
   x: number;
@@ -1599,38 +1601,66 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     return cageBars;
   }
   const cageBars = projectCage(bars);
-  const resistanceAt = (x: number, layout: StirrupZone[], reservedAreaPerMetre = 0, longitudinal = cageBars): number => {
-    const samples = cutoffStations(input.stations, x);
-    const axial = Math.min(...samples.map(st => st.axialCompression ?? NaN));
+  const actionsAt = cutoffActionReader(input.stations);
+  const faceSection = (longitudinal: StationedBarRef[], face: 'bottom' | 'top', x: number, axial: number) => {
+    const steel = longitudinal.filter(bar => bar.face === face && bar.from < x && bar.to > x);
+    const As = steel.reduce((sum, bar) => sum + rebarSpec(bar.diameterMm).area * 1e-4, 0);
+    const d = Math.min(...steel.map(bar => input.h / 2 + (face === 'top' ? 1 : -1) * (bar.up + cageShift)));
+    if (!(As > 0 && d > 0 && d <= input.h && Number.isFinite(axial))) return undefined;
+    return { edition: input.edition, b: input.b, h: input.h, d, As, Ag: input.b * input.h,
+      fc: input.fc * 1e6, fy: input.fy * 1e6, NuCompression: axial * 1000 };
+  };
+  const resistanceAt = (x: number, layout: StirrupZone[], axial: number, longitudinal: StationedBarRef[], reservedAreaPerMetre = 0): number => {
     const zones = layout.filter(z => z.from <= x && x <= z.to);
-    if (!zones.length || !Number.isFinite(axial)) return NaN;
-    const active = longitudinal.filter(bar => bar.from < x && x < bar.to);
+    if (!zones.length) return NaN;
     let resistance = Infinity;
     for (const face of ['bottom', 'top'] as const) {
-      const steel = active.filter(bar => bar.face === face);
-      const area = steel.reduce((sum, bar) => sum + rebarSpec(bar.diameterMm).area * 1e-4, 0);
-      const depth = Math.min(...steel.map(bar => input.h / 2 + (face === 'top' ? 1 : -1) * (bar.up + cageShift)));
-      if (!(area > 0 && depth > 0 && depth <= input.h)) return NaN;
+      const q = faceSection(longitudinal, face, x, axial);
+      if (!q) return NaN;
       for (const zone of zones) {
         const av = zone.legs * rebarSpec(zone.diameterMm).area * 1e-4 - reservedAreaPerMetre * zone.spacing;
         if (!(av >= 0)) return NaN;
-        const section = evaluateBeamSection({
-          edition: input.edition, b: input.b, h: input.h, d: depth, As: area, Ag: input.b * input.h,
-          fc: input.fc * 1e6, fy: input.fy * 1e6, NuCompression: axial * 1000, Av: av, s: zone.spacing,
-        });
-        if (!section?.shearValid) return NaN;
+        const section = evaluateBeamSection({ ...q, Av: av, s: zone.spacing });
+        if (!section?.shearValid || (reservedAreaPerMetre > 0 && section.avBelowMin)) return NaN;
         resistance = Math.min(resistance, section.phiVn / 1000);
       }
     }
     return resistance;
   };
+  const invalidCut = (end: typeof terminations[number]): Cutoff => ({
+    actual: end.actual, theoretical: end.theoretical, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note: '§9.7.3.5 — Vu / φVn: —',
+  });
+  const assessCut = (end: typeof terminations[number], layout: StirrupZone[], longitudinal: StationedBarRef[], tiesPresent = true): Cutoff => {
+    let worst: { cut: Cutoff; rank: number; ratio: number } | undefined;
+    const groups = actionsAt(end.actual);
+    for (const actions of groups) {
+      if (!actions.length || actions.some(a => ![a.mNeg, a.mPos, a.v, a.minorMoment, a.torsion, a.axialCompression].every(Number.isFinite))) return invalidCut(end);
+      const mu = (a: CutoffAction) => end.face === 'bottom' ? a.mPos : a.mNeg;
+      const inTensionZone = actions.some(a => mu(a) > 0 || a.axialCompression < 0 || a.minorMoment !== 0);
+      for (const a of actions) {
+        const vn = tiesPresent && a.torsion === 0 ? resistanceAt(end.actual, layout, a.axialCompression, longitudinal) : NaN;
+        let continuingDoubleArea = false;
+        if (inTensionZone && a.minorMoment === 0 && a.axialCompression >= 0 && end.diameterMm <= 32 && a.v > (2 / 3) * vn && a.v <= 0.75 * vn) {
+          const developed = longitudinal.filter(bar => end.towardEnd
+            ? bar.to >= end.theoretical + input.ld(bar.diameterMm) : bar.from <= end.theoretical - input.ld(bar.diameterMm));
+          const q = faceSection(developed, end.face, end.actual, a.axialCompression);
+          const half = q && evaluateBeamSection({ ...q, As: q.As / 2 });
+          continuingDoubleArea = !!half?.flexureValid && half.phiMn >= mu(a) * 1000;
+        }
+        const cut = evaluateCutoff({ theoretical: end.theoretical, placedAt: end.actual, d: input.d, diameterMm: end.diameterMm,
+          stations: [{ x: end.actual, v: a.v }], vn, b: input.b, fy: shearFy(input.fy), continuingDoubleArea,
+          inTensionZone, edition: input.edition, towardEnd: end.towardEnd });
+        if (cut.legality === 'illegal') return cut;
+        const rank = { notInTension: 0, lowShear: 1, doubleArea: 2, extraStirrups: 3 }[cut.legality];
+        const ratio = a.v / vn;
+        if (!worst || rank > worst.rank || (rank === worst.rank && ratio > worst.ratio)) worst = { cut, rank, ratio };
+      }
+    }
+    return worst?.cut ?? invalidCut(end);
+  };
   const designZones = mergeStirrupZones(raw, input.L);
   for (const end of terminations) {
-    const cut = evaluateCutoff({
-      theoretical: end.theoretical, placedAt: end.actual, d: input.d, diameterMm: end.diameterMm,
-      stations: input.stations, vn: resistanceAt(end.actual, designZones), b: input.b, fy: shearFy(input.fy),
-      continuingDoubleArea: false, inTensionZone: true, edition: input.edition, towardEnd: end.towardEnd,
-    });
+    const cut = assessCut(end, designZones, cageBars);
     cutoffs.push(cut);
     refs.push(...cut.refs);
   }
@@ -1651,7 +1681,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
 
   const cageId = `e${input.elementId}:cage`;
 
-  const requiredSets: { station: number; count: number; paths: BarPath[] }[] = [];
+  const requiredSets: { station: number; zone: StirrupZone; count: number; paths: BarPath[] }[] = [];
   for (let zi = 0; zi < stirrupZones.length; zi++) {
     const z = stirrupZones[zi];
     const next = stirrupZones[zi + 1];
@@ -1662,7 +1692,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     const zoneId = `e${input.elementId}:${z.reason}:${zi}`;
     for (let si = 0; si < stations.length; si++) {
       const station = stations[si];
-      const required = { station, count: 1 + Math.max(0, z.legs - 2), paths: [] as BarPath[] };
+      const required = { station, zone: z, count: 1 + Math.max(0, z.legs - 2), paths: [] as BarPath[] };
       requiredSets.push(required);
       if (input.webOpenings?.some((o) => station > o.from - 0.01 && station < o.to + 0.01)) continue;
       // Only the bars that EXIST at this station. A bend cannot grip a curtailed bar past its
@@ -1769,15 +1799,11 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     const longitudinal = projectCage(paths);
     const cuts = cutoffs.map((plan, i): Cutoff => {
       const end = terminations[i]!;
-      const extra = plan.extraStirrups;
       const x = plan.actual;
-      const left = x - (extra?.length ?? 0);
-      const right = x + (extra?.length ?? 0);
-      const firstInside = requiredSets.findIndex(set => set.station > left);
-      const before = firstInside < 0 ? requiredSets.length - 1 : firstInside - 1;
-      const after = requiredSets.findIndex(set => set.station >= right);
-      const sets = requiredSets.slice(Math.max(0, before), after < 0 ? undefined : after + 1);
-      const complete = sets.length > 0 && requiredSets[0]!.station <= x && requiredSets.at(-1)!.station >= x
+      const setsIn = (lo: number, hi: number) => requiredSets.filter((_, k) =>
+        (requiredSets[k + 1]?.station ?? Infinity) > lo && (requiredSets[k - 1]?.station ?? -Infinity) < hi);
+      const complete = (sets: typeof requiredSets, lo: number, hi: number) =>
+        sets.length > 0 && sets[0]!.station <= lo && sets.at(-1)!.station >= hi
         && sets.every(set => set.paths.length === set.count && set.paths.every(piece => {
           const placed = byId.get(piece.id);
           return placed?.role === 'transverse' && placed.diameterMm === piece.diameterMm
@@ -1788,17 +1814,30 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
           && actual.diameterMm === bar.diameterMm
           && (bar.from === actual.from || Math.abs(bar.from - x) >= 1e-9)
           && (bar.to === actual.to || Math.abs(bar.to - x) >= 1e-9)));
-      const capacity = complete && endsInPlace ? resistanceAt(x, stirrupZones, 0, longitudinal) : NaN;
-      const checked = evaluateCutoff({
-        theoretical: end.theoretical, placedAt: x, d: input.d, diameterMm: end.diameterMm,
-        stations: input.stations, vn: capacity, b: input.b, fy: shearFy(input.fy),
-        continuingDoubleArea: false, inTensionZone: true, edition: input.edition, towardEnd: end.towardEnd,
+      if (!endsInPlace) return invalidCut(end);
+      const checked = assessCut(end, stirrupZones, longitudinal, complete(setsIn(x, x), x, x));
+      const extra = checked.extraStirrups;
+      if (!extra) return checked;
+      const lo = end.towardEnd ? x - extra.length : x, hi = end.towardEnd ? x : x + extra.length;
+      const sets = setsIn(lo, hi);
+      if (!complete(sets, lo, hi)) return invalidCut(end);
+      const changes = [...input.stations.map(s => s.x), ...longitudinal.flatMap(bar => [bar.from, bar.to])];
+      const tieArea = (z: StirrupZone) => z.legs * rebarSpec(z.diameterMm).area;
+      const covered = sets.slice(1).every((right, i) => {
+        const left = sets[i]!, spacing = right.station - left.station;
+        if (!(spacing > 0 && spacing <= extra.maxSpacing + 1e-9)) return false;
+        const from = Math.max(lo, left.station), to = Math.min(hi, right.station);
+        const weaker = tieArea(left.zone) <= tieArea(right.zone) ? left.zone : right.zone;
+        const bay = [{ ...weaker, from, to, spacing }];
+        const breaks = [...new Set([from, to, ...changes.filter(at => at > from && at < to)])].sort((a, b) => a - b);
+        const samples = breaks.flatMap((at, k) => k ? [(breaks[k - 1]! + at) / 2, at] : [at]);
+        return samples.every(at => {
+          const groups = actionsAt(at);
+          return groups.length > 0 && groups.every(actions => actions.length > 0 && actions.every(a =>
+            a.torsion === 0 && Math.abs(a.v) <= resistanceAt(at, bay, a.axialCompression, longitudinal, extra.minAvOverS)));
+        });
       });
-      if (checked.legality !== 'extraStirrups') return checked;
-      const demand = Math.max(...cutoffStations(input.stations, x).map(s => Math.abs(s.v)));
-      if (extra && stirrupZones.filter(zone => zone.from <= x && x <= zone.to).every(zone => zone.spacing <= extra.maxSpacing)
-        && demand <= resistanceAt(x, stirrupZones, extra.minAvOverS, longitudinal)) return checked;
-      return { ...checked, legality: 'illegal', note: '§9.7.3.5 — Vu / φVn: —' };
+      return covered ? checked : invalidCut(end);
     });
     const trace = cuts.map((cut, i) => `${terminations[i]!.label} en x = ${cut.actual.toFixed(3)} m. ${cut.note}`);
     const lapBodies = (bar: BarPath, lo: number, hi: number) => bar.segments.filter(segment => {
