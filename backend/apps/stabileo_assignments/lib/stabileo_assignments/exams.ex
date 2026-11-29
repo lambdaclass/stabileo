@@ -42,12 +42,14 @@ defmodule StabileoAssignments.Exams do
 
   def get(%Account{} = account, id) do
     with :ok <- Assignments.enabled() do
-      Repo.transaction(fn ->
-        case fetch(account, id, lock: true) do
-          {:ok, attempt} -> {finalize_read(attempt, now()), attempt.assignment}
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
+      Repo.transaction(fn -> read_locked(account, id) end)
+    end
+  end
+
+  defp read_locked(account, id) do
+    case fetch(account, id, lock: true) do
+      {:ok, attempt} -> {finalize_read(attempt, now()), attempt.assignment}
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 

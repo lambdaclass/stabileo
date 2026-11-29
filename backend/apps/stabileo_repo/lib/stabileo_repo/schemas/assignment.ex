@@ -149,6 +149,10 @@ defmodule StabileoRepo.Schemas.Assignment do
   defp index?(value, count), do: is_integer(value) and value >= 0 and value < count
   defp rows?(rows, check), do: is_list(rows) and Enum.all?(rows, check)
 
+  defp valid_dofs?("auto"), do: true
+  defp valid_dofs?([_ | _] = dofs), do: Enum.all?(dofs, &(&1 in ~w(Rx Ry M)))
+  defp valid_dofs?(_), do: false
+
   defp usable_questions?(spec, model) do
     n = length(model["nodes"])
     m = length(model["elements"])
@@ -157,8 +161,7 @@ defmodule StabileoRepo.Schemas.Assignment do
       {"supports",
        fn row ->
          nonblank?(row["label"]) and index?(row["nodeIndex"], n) and
-           (row["dofs"] == "auto" or
-              (rows?(row["dofs"], &(&1 in ~w(Rx Ry M))) and row["dofs"] != []))
+           valid_dofs?(row["dofs"])
        end},
       {"characteristics", fn row -> nonblank?(row["label"]) and is_binary(row["unit"]) end},
       {"diagramQuestions", fn row -> nonblank?(row["question"]) and is_binary(row["unit"]) end},
