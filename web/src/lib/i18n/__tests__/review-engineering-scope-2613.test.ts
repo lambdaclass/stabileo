@@ -64,3 +64,21 @@ for (const locale of PUBLIC_LOCALES) {
     expect(dict['steel.tc.calc.an']).toContain('{Ag} − {deduct} = {An}');
   });
 }
+
+it.skip.each([
+  ['en', /free joint/i, /loop/i, /perpendicular/i],
+  ['es', /nudos? libres?/i, /cerrad/i, /perpendicular/i],
+  ['pt', /nós? livres?/i, /fechad/i, /perpendicular/i],
+  ['de', /freien Knoten/i, /geschlossenen/i, /senkrecht/i],
+  ['fr', /nœuds libres/i, /fermée/i, /perpendiculaire/i],
+  ['tr', /serbest düğüm/i, /kapalı/i, /dik/i],
+  ['hu', /szabad csomópont/i, /zárt/i, /merőleges/i],
+  ['zh', /自由节点/, /闭环/, /垂直/],
+  ['it', /nodi liberi/i, /chius/i, /perpendicolare/i],
+  ['nl', /vrije knopen/i, /gesloten/i, /loodrecht/i],
+] as const)('known wrong result: #2613 — %s explains joint couples, closed loops and parallel cuts', (locale, couple, loop, projection) => {
+  const copy = allDictFor(locale);
+  expect.soft(copy['steps.m.crossBeams.converged']).toMatch(couple);
+  expect.soft(copy['steps.m.cuts.help']).toMatch(loop);
+  expect.soft(copy['steps.m.sections.help']).toMatch(projection);
+});

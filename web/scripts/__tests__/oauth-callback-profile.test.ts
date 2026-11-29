@@ -24,3 +24,18 @@ it.each([false, true])('known wrong result: #2613 — OAuth resolves a saved Hun
     await server.close();
   }
 });
+
+it.skip.each([['nl-BE', 'nl'], ['ja', 'en'], ['it-CH', 'it']])('known wrong result: #2613 — announces the callback language for %s', async (language, expected) => {
+  const server = await createServer({ ...createWebConfig(profiles), configFile: false, server: { middlewareMode: true } });
+  try {
+    const html = await server.transformIndexHtml('/oauth-callback.html', readFileSync(resolve(__dirname, '../../oauth-callback.html'), 'utf8'));
+    const documentElement = { lang: '' };
+    runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1], {
+      document: { documentElement, getElementById: () => ({}) }, navigator: { language },
+      history: { replaceState() {} }, location: { search: '', pathname: '/' }, URLSearchParams, setTimeout() {},
+    });
+    expect(documentElement.lang).toBe(expected);
+  } finally {
+    await server.close();
+  }
+});

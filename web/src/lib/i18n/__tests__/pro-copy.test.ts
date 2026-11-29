@@ -64,3 +64,11 @@ it.each([true, false])('known wrong result: #2613 — an explicit Italian PRO he
   expect(check('AVVISO AI CLIENTI PRO: il chatbot AI è in beta')).toEqual([]);
   if (!aboutPro) expect(check('AVVISO AI CLIENTI PRO. Il servizio esterno è in beta.')).toEqual([]);
 });
+
+it.skip.each([
+  ['it', 'Il piano PRO per la progettazione è in beta', true],
+  ['nl', 'Het PRO-abonnement voor ontwerp is in bèta', true],
+  ['it', 'La chat AI di PRO è in beta', false],
+] as const)('known wrong result: #2613 — qualifies the subject of %s claim %s', (locale, claim, flagged) => {
+  expect(unfinishedProClaims(claim, locale, { aboutPro: false })).toEqual(flagged ? [claim] : []);
+});
