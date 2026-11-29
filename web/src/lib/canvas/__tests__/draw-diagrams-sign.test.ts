@@ -152,6 +152,24 @@ it('known wrong result: #1927 — the envelope probe recovers crossing moment ca
   expect(envelopeRangeAt(data, 3, 0.5)).toBeNull();
 });
 
+it.skip('known wrong result: #1927 — the painted envelope follows both moment fields through their crossing', async () => {
+  const { envelopeRangeAt, drawEnvelopeDiagrams } = await import('../draw-diagrams');
+  const data = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 1],
+    posValues: [20, 20], negValues: [10, 10] }], globalMax: 20 };
+  const states = [[10, 20], [20, 10]].map(([a, b]) => ({ elementForces: [{
+    elementId: 3, length: 1, mStart: a!, mEnd: b!, vStart: a! - b!, vEnd: a! - b!,
+    nStart: 0, nEnd: 0, qI: 0, qJ: 0, pointLoads: [], distributedLoads: [], hingeStart: false, hingeEnd: false,
+  }] }));
+  expect(envelopeRangeAt(data, 3, 0.5, states)).toEqual([-15, -15]);
+  const midspan: number[] = [];
+  const expected = envelopeRangeAt(data, 3, 0.5, states)!.map(v => -v * 60 / data.globalMax / 50);
+  drawEnvelopeDiagrams(data, {
+    ctx: fakeCtx(), worldToScreen: (x, y) => { if (x === 0.5 && y !== 0) midspan.push(y); return { x, y }; },
+    getNode: id => ({ x: id - 1, y: 0 }), getElement: () => ({ nodeI: 1, nodeJ: 2 }),
+  }, 1, false, false, states);
+  expect(midspan).toEqual(expected);
+});
+
 it.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
   'known wrong result: #1927 — the canvas strokes both envelope bounds from %s to %s', async (low, high) => {
     const { drawEnvelopeDiagrams } = await import('../draw-diagrams');
