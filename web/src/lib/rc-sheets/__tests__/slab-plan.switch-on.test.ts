@@ -1,3 +1,4 @@
+import { shellsNearColumns } from '../demands';
 import { describe, it, expect } from 'vitest';
 import { makeFmt } from '../format';
 import type { SlabDemand } from '../slab-row';
