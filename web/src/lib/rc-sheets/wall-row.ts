@@ -1,5 +1,5 @@
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
-import { wallBoundaryFits, wallInPlane, wallOutOfPlane } from './wall-member';
+import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
 import { wallDetail, wallTieRule, WallTieUnavailable } from './wall-detail';
@@ -274,7 +274,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
 
 /** Whether any combination pulls an end of the wall's section: its in-plane force less its moment over the section modulus. */
 export const wallInTension = (d: Pick<WallDemand, 'length' | 'thickness' | 'combos'>): boolean =>
-  d.combos.some((k) => k.pu / (d.length * d.thickness) - (6 * Math.abs(k.mu)) / (d.thickness * d.length ** 2) < -1e-9);
+  d.combos.some((k) => Math.min(...wallEndStrips(k.pu, k.mu, d.length)) / d.thickness - (6 * Math.abs(k.muV)) / d.thickness ** 2 < -1e-9);
 
 /**
  * The lap of each vertical bar diameter with the storey above or the footing's dowels, m: §25.5.5.1
