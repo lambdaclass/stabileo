@@ -25,20 +25,40 @@ export function layerSegments(u: Underlay, layer: string): Array<[P2, P2]> {
   return out;
 }
 
-/** The walls a set of face lines draws: pairs on their axis, lines with no pair on their own. */
+/**
+ * The walls a set of face lines draws: pairs on their axis, lines with no pair on their own. A
+ * layer of a real plan holds thousands of lines, so each is compared only with those of nearly its
+ * direction whose line passes within a wall's thickness: lines are kept by direction, in degrees,
+ * and by where their line crosses the normal through the origin.
+ */
 export function wallLines(segs: ReadonlyArray<[P2, P2]>, single: number): WallLine[] {
   const used = new Set<number>();
   const out: WallLine[] = [];
-  const dir = (s: [P2, P2]) => { const L = Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y); return { u: { x: (s[1].x - s[0].x) / L, y: (s[1].y - s[0].y) / L }, L }; };
+  const info = segs.map((s) => {
+    const L = Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y);
+    let u = { x: (s[1].x - s[0].x) / (L || 1), y: (s[1].y - s[0].y) / (L || 1) };
+    if (u.x < -1e-9 || (Math.abs(u.x) <= 1e-9 && u.y < 0)) u = { x: -u.x, y: -u.y };
+    const deg = Math.round((Math.atan2(u.y, u.x) * 180) / Math.PI);
+    return { L, u, deg, c: s[0].x * -u.y + s[0].y * u.x };
+  });
+  const bins = new Map<number, number[]>();
+  info.forEach((f, i) => { if (f.L >= 0.3) { const l = bins.get(f.deg) ?? []; l.push(i); bins.set(f.deg, l); } });
+  const near = (i: number): number[] => {
+    const f = info[i]!;
+    const out: number[] = [];
+    for (const d of [f.deg - 1, f.deg, f.deg + 1, f.deg + 179, f.deg - 179]) for (const j of bins.get(d) ?? []) if (Math.abs(Math.abs(info[j]!.c) - Math.abs(f.c)) < 0.7 || Math.abs(info[j]!.c - f.c) < 0.7) out.push(j);
+    return out;
+  };
   for (let i = 0; i < segs.length; i++) {
     if (used.has(i)) continue;
-    const s = segs[i]!, { u, L } = dir(s);
+    const s = segs[i]!, L = info[i]!.L;
     if (L < 0.3) continue;
+    const u = { x: (s[1].x - s[0].x) / L, y: (s[1].y - s[0].y) / L };
     let best: { j: number; gap: number; t0: number; t1: number } | null = null;
-    for (let j = 0; j < segs.length; j++) {
+    for (const j of near(i)) {
       if (j === i || used.has(j)) continue;
-      const o = segs[j]!, d = dir(o);
-      if (Math.abs(u.x * d.u.y - u.y * d.u.x) > 0.05) continue;
+      const o = segs[j]!, d = info[j]!.u;
+      if (Math.abs(u.x * d.y - u.y * d.x) > 0.05) continue;
       const off = (p: P2) => (p.x - s[0].x) * -u.y + (p.y - s[0].y) * u.x;
       const g0 = off(o[0]), g1 = off(o[1]);
       if (Math.abs(g0 - g1) > 0.02) continue;
@@ -56,7 +76,7 @@ export function wallLines(segs: ReadonlyArray<[P2, P2]>, single: number): WallLi
       out.push({ a: at(best.t0), b: at(best.t1), width: Math.abs(best.gap) });
     }
   }
-  for (let i = 0; i < segs.length; i++) if (!used.has(i) && dir(segs[i]!).L >= 0.3) out.push({ a: segs[i]![0], b: segs[i]![1], width: single });
+  for (let i = 0; i < segs.length; i++) if (!used.has(i) && info[i]!.L >= 0.3) out.push({ a: segs[i]![0], b: segs[i]![1], width: single });
   return out;
 }
 

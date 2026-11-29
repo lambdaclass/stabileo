@@ -14,4 +14,14 @@ describe('walls read off a template\'s layer', () => {
     expect(pair.b.x).toBeCloseTo(6, 9);
     expect(walls.find((w) => Math.abs(w.width - 0.15) < 1e-9)).toBeDefined();
   });
+
+  it('reads a plan of thousands of lines at once, pairing the faces of each wall', () => {
+    const segs: Array<[{ x: number; y: number }, { x: number; y: number }]> = [];
+    for (let k = 0; k < 2000; k++) { const y = k * 1.5; segs.push([{ x: 0, y }, { x: 5, y }], [{ x: 5, y: y + 0.15 }, { x: 0, y: y + 0.15 }]); }
+    const t0 = performance.now();
+    const walls = wallLines(segs, 0.15);
+    expect(performance.now() - t0, 'well under a second').toBeLessThan(800);
+    expect(walls).toHaveLength(2000);
+    expect(walls.every((w) => Math.abs(w.width - 0.15) < 1e-9)).toBe(true);
+  });
 });
