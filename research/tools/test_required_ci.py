@@ -89,14 +89,17 @@ def commit(repo, paths, message):
     git(repo, 'commit', '--quiet', '--allow-empty', '-m', message)
     return git(repo, 'rev-parse', 'HEAD')
 
-def check_scope(paths, expected, base='stale-event-base', main_checkout=True):
+def check_scope(paths, expected, base='stale-event-base', main_checkout=True, rename=None):
     with tempfile.TemporaryDirectory() as directory:
         directory = pathlib.Path(directory)
         origin = directory / 'origin'
         origin.mkdir()
         git(origin, 'init', '--quiet', '--initial-branch=main')
-        commit(origin, ['README.md'], 'base')
+        commit(origin, ['README.md', *([rename[0]] if rename else [])], 'base')
         git(origin, 'checkout', '--quiet', '-b', 'pr')
+        if rename:
+            (origin / rename[1]).parent.mkdir(parents=True, exist_ok=True)
+            git(origin, 'mv', *rename)
         candidate = commit(origin, paths, 'pr')
         primary = directory / 'primary'
         git(directory, 'clone', '--quiet', str(origin), str(primary))
@@ -119,6 +122,7 @@ def check_scope(paths, expected, base='stale-event-base', main_checkout=True):
 check_scope(['web/src/lib/provenance/result-changes.json'], 'false')
 check_scope(['web/src/components/research/ResearchPage.svelte'], 'true')
 check_scope(['research/papers.json'], 'true')
+check_scope([], 'true', rename=('web/src/components/research/component.ts', 'web/src/components/archived/component.ts'))
 check_scope(['research/tools/fixture.json'], 'false')
 check_scope([], 'false')
 check_scope([], 'true', base='')
@@ -150,7 +154,11 @@ def check_stacked_group(paths, expected):
 check_stacked_group(['web/src/lib/provenance/result-changes.json'], 'false')
 check_stacked_group(['research/papers.json'], 'true')
 
-measured = [step for step in route if '.route-base/check-research-route-size.mjs' in step.get('run', '')]
+measured = [step for step in route if re.search(r'\bnode\s+[^\s]*check-research-route-size\.mjs\b', step.get('run', ''))]
+def pinned_transition_script():
+    revision = next(s['env']['METER_REV'] for s in route if 'METER_REV' in s.get('env', {}))
+    return subprocess.check_output(['git', 'show', revision + ':.github/scripts/check-initial-locale-budget.sh'], cwd=root, text=True)
+
 def check_transition_meter():
     producer = next(s for s in route if 'METER_REV' in s.get('env', {}))
     verifier = next(s for s in research['jobs']['transition-size']['steps'] if 'METER_REV' in s.get('env', {}))
@@ -159,13 +167,13 @@ def check_transition_meter():
     for step, mode in [(producer, 'capture'), (verifier, 'verify')]:
         assert 'git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh"' in step['run']
         assert f'bash "$RUNNER_TEMP/transition-meter.sh" {mode} . "$RUNNER_TEMP/route-build"' in step['run']
-    script = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
+    script = pinned_transition_script()
     assert 'git -C "$checkout" archive "$METER_REV" web/scripts' in script
     assert script.count('node "$meter"') == 3
 
 
 def check_meter_dependencies():
-    script = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
+    script = pinned_transition_script()
     assert 'web/package.json web/package-lock.json' in script
     assert 'node --test "$scratch/web/scripts/research-route-meter.test.mjs"' in script
     assert 'npm ci --prefix "$scratch/web"' in script
@@ -174,6 +182,12 @@ def check_meter_dependencies():
 check_transition_meter()
 check_meter_dependencies()
 assert measured and all('if' not in step for step in measured)
+for step in measured:
+    for invocation in re.findall(r'\bnode\s+([^\s]*check-research-route-size\.mjs)\b', step['run']):
+        if invocation == 'scripts/check-research-route-size.mjs':
+            assert 'cd route-main/web && node ' + invocation in step['run']
+        else:
+            assert invocation == '.route-base/check-research-route-size.mjs'
 assert measured[0]['env']['RESEARCH_ISOLATION'] == '${{ steps.scope.outputs.research }}'
 assert not any(line.strip().startswith('cp ') for line in measured[0]['run'].splitlines())
 assert '.github/scripts/route-size-from-base.sh route-main .' in measured[0]['run']

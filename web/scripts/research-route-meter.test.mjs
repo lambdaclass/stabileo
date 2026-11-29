@@ -205,7 +205,7 @@ test('known wrong result: #2613 — independently replay the emitted candidate a
   assert.match(replay.stderr, /nl resource growth 129/);
 });
 
-test.skip('known wrong result: #2613 — an explicit Dutch request remains additive on Italian startup', t => {
+test('known wrong result: #2613 — an explicit Dutch request remains additive on Italian startup', t => {
   const prefetch = `config.plugins.push({name: 'request-dutch', enforce: 'post', generateBundle(_, bundle) {
     const nl = Object.values(bundle).find(c => c.facadeModuleId?.endsWith('public-i18n/nl'));
     const entry = Object.values(bundle).find(c => c.isEntry && c.facadeModuleId?.endsWith('index.html'));
@@ -221,7 +221,7 @@ test.skip('known wrong result: #2613 — an explicit Dutch request remains addit
   assert.equal(landing.nl, Buffer.byteLength('"nl"'));
 });
 
-test.skip('known wrong result: #2613 — replay rejects an emitted import missing from the captured edges', t => {
+test('known wrong result: #2613 — replay rejects an emitted import missing from the captured edges', t => {
   const { run, dictionary, baseline } = routeFixture(t);
   dictionary('');
   assert.equal(run('--update').status, 0);

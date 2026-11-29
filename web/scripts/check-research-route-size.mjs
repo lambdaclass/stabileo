@@ -83,7 +83,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const replay = arg('--from-artifact');
   if (!capture && !baselinePath === !ceilingPath) throw new Error('give exactly one of --baseline <file> or --ceiling <file>');
   const artifact = replay || capture;
-  const outDir = artifact ? artifactFile(artifact, 'dist') : mkdtempSync(join(tmpdir(), 'research-route-size-'));
+  const outDir = artifact ? artifactFile(artifact, 'dist', true) : mkdtempSync(join(tmpdir(), 'research-route-size-'));
   const outputFile = file => replay ? artifactFile(replay, 'dist/' + file) : join(outDir, file);
   process.env.GITHUB_SHA = '000000000000';
   delete process.env.VITE_E2E;
@@ -204,26 +204,29 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       }
       // Public fonts/images and emitted workers referenced by the selected bundles also count.
       // Iterating a Set visits newly added assets, so CSS reached through HTML is covered too.
-      const htmlDependencies = new Set();
+      const explicitDependencies = new Set();
       for (const file of files) {
         if (!/\.(?:js|css|html)$/.test(file)) continue;
         const source = readFileSync(outputFile(file), 'utf8');
         if (file.endsWith('.html')) {
           for (const tag of source.matchAll(/<(?:link|script)\b[^>]*>/gi)) {
             const url = tag[0].match(/\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
-            if (url) htmlDependencies.add(new URL(url[1] ?? url[2] ?? url[3], 'https://route.invalid/' + file).pathname.slice(1));
+            if (url) explicitDependencies.add(new URL(url[1] ?? url[2] ?? url[3], 'https://route.invalid/' + file).pathname.slice(1));
           }
         }
         for (const match of source.matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
           const relative = match[1].slice(1).split('?')[0];
-          if (!relative.includes('..') && existsSync(outputFile(relative)) && statSync(outputFile(relative)).isFile()) files.add(relative);
+          if (!relative.includes('..') && existsSync(outputFile(relative)) && statSync(outputFile(relative)).isFile()) {
+            files.add(relative);
+            explicitDependencies.add(relative);
+          }
         }
       }
       const alternatives = new Map();
       const additive = [];
       for (const [file, importers] of dictionaryImporters) {
-        if (!htmlDependencies.has(file) && !files.has(file) && ![...importers].some(importer => files.has(importer))) continue;
-        if (publicLocaleChunks.has(file) && !htmlDependencies.has(file)) alternatives.set(file, publicLocaleChunks.get(file));
+        if (!explicitDependencies.has(file) && !files.has(file) && ![...importers].some(importer => files.has(importer))) continue;
+        if (publicLocaleChunks.has(file) && !explicitDependencies.has(file)) alternatives.set(file, publicLocaleChunks.get(file));
         else {
           files.add(file);
           additive.push(file);

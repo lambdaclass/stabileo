@@ -102,7 +102,7 @@ jobs:
           fi
           if ! git fetch --quiet --no-tags ./route-main HEAD \
             || ! BASE=$(git rev-parse --verify 'FETCH_HEAD^{commit}') \
-            || ! CHANGED=$(git diff --name-only "$BASE...$CANDIDATE"); then
+            || ! CHANGED=$(git diff --no-renames --name-only "$BASE...$CANDIDATE"); then
             echo "::error::Cannot diff $CANDIDATE against the main checkout; the route-size gate cannot classify this change" >&2
             exit 1
           fi
@@ -192,7 +192,7 @@ jobs:
           fi
           echo transition=true >> "$GITHUB_OUTPUT"
           git fetch --quiet --no-tags origin "$CANDIDATE"
-          changed=$(git diff --name-only "HEAD...$CANDIDATE")
+          changed=$(git diff --no-renames --name-only "HEAD...$CANDIDATE")
           if [ -z "$EVENT_BASE" ] || grep -E "$RESEARCH_PATHS" <<< "$changed" | grep -vE "$NOT_SHIPPED"; then
             echo research=true >> "$GITHUB_OUTPUT"
           else

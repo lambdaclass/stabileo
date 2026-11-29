@@ -1,19 +1,45 @@
-import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { dictionaryLocale } from './route-locale-bytes.mjs';
 import { parseAst } from 'rollup/parseAst';
 
 const registry = '\0virtual:public-i18n';
 
-export function artifactFile(directory, file) {
+export function artifactFile(directory, file, expectDirectory = false) {
   if (!file || isAbsolute(file) || file.split(/[\\/]/).some(part => part === '..')) throw new Error('Invalid route artifact path');
   const path = resolve(directory, file);
-  let parent = directory;
-  for (const part of relative(directory, path).split(sep)) {
-    parent = join(parent, part);
-    if (existsSync(parent) && lstatSync(parent).isSymbolicLink()) throw new Error('Route artifacts must contain regular files');
+  let current = resolve(directory);
+  for (const part of ['', ...relative(current, path).split(sep)]) {
+    current = join(current, part);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    if (stat && !(current === path && !expectDirectory ? stat.isFile() : stat.isDirectory())) {
+      throw new Error('Route artifacts must contain regular files in real directories');
+    }
   }
   return path;
+}
+
+function verifyImportEdges(chunk, code) {
+  const edges = { imports: new Set(), dynamicImports: new Set() };
+  function visit(node) {
+    if (!node?.type) return;
+    const source = node.source?.value;
+    if (typeof source === 'string' && ['ImportDeclaration', 'ExportAllDeclaration', 'ExportNamedDeclaration', 'ImportExpression'].includes(node.type)) {
+      const file = source.startsWith('.') ? posix.join(posix.dirname(chunk.fileName), source) : source;
+      edges[node.type === 'ImportExpression' ? 'dynamicImports' : 'imports'].add(file);
+    }
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) child.forEach(visit);
+      else if (child?.type) visit(child);
+    }
+  }
+  visit(parseAst(code));
+  for (const [kind, emitted] of Object.entries(edges)) {
+    const recorded = new Set(chunk[kind]);
+    if (emitted.size !== recorded.size || [...emitted].some(file => !recorded.has(file))) {
+      throw new Error('Recorded import edges differ from emitted JavaScript in ' + chunk.fileName);
+    }
+  }
 }
 
 export async function exportRouteBuild(build, config, directory) {
@@ -67,6 +93,7 @@ export function replayRouteBuild(config, directory) {
   const bundle = Object.create(null);
   for (const chunk of graph.chunks) {
     const code = readFileSync(artifactFile(config.build.outDir, chunk.fileName), 'utf8');
+    verifyImportEdges(chunk, code);
     const modules = Object.fromEntries(chunk.modules.map(id => [id, { code: chunk.rendered[id] }]));
     bundle[chunk.fileName] = { ...chunk, type: 'chunk', code, modules };
   }

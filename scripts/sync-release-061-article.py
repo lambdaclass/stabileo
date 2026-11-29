@@ -55,7 +55,9 @@ def sync(root, locale):
     advisory_table["rows"] = rows(advisories)
     changes_table["rows"] = rows(changes, advisories=False)
     other_changes["t"] = sentences(plain(other.split("\n\n")[1]), 3)
-    items = re.split(r"^- ", limitations, flags=re.MULTILINE)[1:]
+    items = re.split(r"^ {0,3}[-*+] +", limitations, flags=re.MULTILINE)[1:]
+    if not items or any(not item.strip() for item in items):
+        raise ValueError("Release limitations must contain nonempty list items")
     limitations_list["items"] = [plain(" ".join(item.split())) for item in items]
     whitespace = remainder.removesuffix(literal)
     encoded = json.dumps(body, ensure_ascii=False, indent=2)

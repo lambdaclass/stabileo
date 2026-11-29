@@ -5,7 +5,7 @@ import { reviewRouteGrowth } from './research-route-budget.mjs';
 
 const route = '/en/';
 function footprint(copy, shared, includeDutch = true) {
-  const chunks = new Map([['en', 1000], ...(includeDutch ? [['nl', copy + shared]] : [])]);
+  const chunks = new Map([['en', 2000], ...(includeDutch ? [['nl', copy + shared]] : [])]);
   return measureRouteFiles([], new Set(chunks.keys()), file => chunks.get(file), new Map([['nl', { nl: copy, it: 0 }]]));
 }
 
@@ -153,7 +153,7 @@ test('known wrong result: #2613 — an established landing dictionary grows by a
   assert.throws(() => check(129), /dictionary growth/);
 });
 
-test.skip('known wrong result: #2613 — application use of a rendered dictionary binding is charged as shared', () => {
+test('known wrong result: #2613 — application use of a rendered dictionary binding is charged as shared', () => {
   const id = '/i18n/locales/nl.ts';
   const rendered = 'const message = "gedeeld";';
   const measure = code => localeBytes(code, [id, 'app.ts'], { [id]: rendered }).nl;

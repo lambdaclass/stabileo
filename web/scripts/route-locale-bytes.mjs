@@ -120,7 +120,9 @@ export function localeBytes(code, moduleIds, rendered = {}) {
         if (statement.start < start || statement.end > end) continue;
         const declaration = statement.declaration ?? statement;
         if (declaration.type === 'VariableDeclaration' && declaration.kind === 'const') {
-          for (const variable of declaration.declarations) attribute(variable.init, locale, false);
+          for (const variable of declaration.declarations) {
+            if (variable.id.type === 'Identifier') attribute(variable.id, locale, true);
+          }
         } else if (statement.type === 'ExportDefaultDeclaration') attribute(declaration, locale, false);
       }
     }

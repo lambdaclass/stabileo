@@ -30,7 +30,6 @@ class AdvisoryRows(unittest.TestCase):
             items = next(b["items"] for b in body["blocks"] if b["k"] == "ul")
             self.assertEqual(items[-2:], ["Eerste beperking. Controleer de reacties opnieuw.", "Tweede beperking."])
 
-    @unittest.skip("known wrong result: #2613")
     def test_star_limitations_and_missing_list(self):
         repo = Path(__file__).resolve().parents[2]
         sync = runpy.run_path(str(repo / "scripts/sync-release-061-article.py"))["sync"]
@@ -56,7 +55,7 @@ class AdvisoryRows(unittest.TestCase):
     def test_incomplete_table_stops_publication(self):
         header = "| ID | Severity | Action |\n|---|---|---|"
         valid = "| SA-2026-105 | High | Recheck |"
-        for data in ["", valid + "\nSA-2026-106 | High | Review |\n" + valid]:
+        for data in ["", valid + "\nSA-2026-106 | High | Review |\n" + valid.replace("105", "107")]:
             with self.subTest(data=data), self.assertRaises(ValueError):
                 rows(header + "\n" + data)
 
