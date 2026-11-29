@@ -155,3 +155,46 @@ describe('a footing\'s dowels', () => {
     expect(developedLength(piece.shape)).toBeGreaterThan(r.h - dw.z + 0.48);
   });
 });
+
+describe('known wrong result: #2670 stock laps and separate column dowels', () => {
+  const bars = { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
+  it.skip.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
+    const rules = rulesFor(code), o = { code, slabCover: 0.025 };
+    for (const L of [3, 13]) {
+      const d = { ...storey(0, 0.4, 1500, 5), length: L };
+      const r = rules.columnRow(d, ctx, bars, f);
+      const compared = rules.columnRow(d, ctx, bars, f, { fromBelow: true });
+      const run = storeyRun(r, columnStorey([r], r), code);
+      const pcs = columnBarPieces(run, 16, 0, rules.bends);
+      const lengths = pcs.flatMap(p => Array.from({ length: p.count }, () => Math.max(...p.shape.pts.map(v => v[0]))));
+      const n = L === 3 ? 1 : 2;
+      expect(lengths).toHaveLength(n);
+      const overlap = lengths.reduce((sum, v) => sum + v, 0) - (run.top - run.from);
+      const lap = compared.lap!.length;
+      if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(lap).toBeCloseTo(0.47712, 8);
+      expect(overlap).toBeCloseTo((n - 1) * lap, 8);
+      const schedule = scheduleElements({ line: [], column: [r], slab: [], wall: [] }, o)[0]!;
+      expect(schedule.pieces.filter(p => p.kind === 'column').reduce((sum, p) => sum + p.count, 0)).toBe(8 * n);
+    }
+  });
+
+  it.skip('anchors the separate dowel below the lower joint and reaches the full upper seismic lap in the schedule and model', async () => {
+    const code = 'cirsoc201-2025', o = { code, slabCover: 0.025 } as const;
+    const low = columnRow(storey(0, 0.45, 1500, 5), ctx, bars, f);
+    const upper = columnRow(storey(1, 0.25, 800, 5), ctx, bars, f, { fromBelow: true, belowDia: 16, offset: 0.1 });
+    const r = { ...upper, confinement: { lo: 0.5, so: 0.1 }, lap: { length: 0.6 } };
+    const rows = [low, r], lapTop = lapStart(r, code) + 0.6;
+    expect(lapStart(r, code)).toBeGreaterThan(0.6);
+    const { WORLD } = await import('../rebar-3d-geometry');
+    const { columnBars3d } = await import('../rebar-3d-columns');
+    const placed = columnBars3d(rows, r, WORLD, o, rulesFor(code).bends).filter(b => b.kind === 'dowel');
+    expect(placed).toHaveLength(8);
+    for (const bar of placed) {
+      expect(bar.pts[0]![2]).toBeLessThanOrEqual(-0.47712);
+      expect(bar.pts.at(-1)![2]).toBeCloseTo(lapTop, 8);
+    }
+    const pieces = scheduleElements({ line: [], column: rows, slab: [], wall: [] }, o).find(e => e.key === r.key)!.pieces.filter(p => p.kind === 'dowel');
+    expect(pieces.reduce((sum, p) => sum + p.count, 0)).toBe(8);
+    for (const p of pieces) expect(p.shape.pts.at(-1)![0]).toBeCloseTo(placed[0]!.pts.at(-1)![2] - placed[0]!.pts[0]![2], 8);
+  });
+});
