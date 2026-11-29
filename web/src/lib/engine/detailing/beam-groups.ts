@@ -4,6 +4,7 @@
  * (`design/joint-threading.ts`). Pure.
  */
 import { STANDARD_LONG_DIAS } from '../design/objective';
+import { agreesAtScale } from '../accounting-math';
 import {
   reconcileAcrossTheMember, resolveTopSteel,
   type TopSteelProvision, type TopSteelPurpose,
@@ -25,6 +26,9 @@ export function envelopeStations(ctx: MemberContext): MomentStation[] {
   if (!sr || sr.comboResults.length === 0) return [];
   const byX = new Map<number, MomentStation>();
   for (const combo of sr.comboResults) {
+    const scale = Math.max(0, ...combo.stations.flatMap(st => [Math.abs(st.my), Math.abs(st.mz), Math.abs(st.torsion),
+      (Math.abs(st.vy) + Math.abs(st.vz) + Math.abs(st.n)) * ctx.L]));
+    const exact = (value: number) => (agreesAtScale(value, 0, scale) ? 0 : value);
     for (const st of combo.stations) {
       const key = Math.round(st.x * 1e6) / 1e6;
       const cur: MomentStation = byX.get(key) ?? { x: key, mPos: 0, mNeg: 0, v: 0, actions: [] };
@@ -34,7 +38,7 @@ export function envelopeStations(ctx: MemberContext): MomentStation[] {
       cur.mNeg = Math.max(cur.mNeg, m < 0 ? -m : 0);
       cur.v = Math.max(cur.v, Math.abs(st.vz), Math.abs(st.vy));
       cur.actions!.push({ comboId: combo.comboId, mPos: Math.max(0, m), mNeg: Math.max(0, -m),
-        v: Math.max(Math.abs(st.vz), Math.abs(st.vy)), axialCompression: -st.n, minorMoment: st.mz, torsion: st.torsion });
+        v: Math.max(Math.abs(st.vz), Math.abs(st.vy)), axialCompression: -st.n, minorMoment: exact(st.mz), torsion: exact(st.torsion) });
       byX.set(key, cur);
     }
   }

@@ -9,7 +9,7 @@ const ctx = (torsion: number, mz: number) => ({
 const actions = (c: MemberContext) => envelopeStations(c).flatMap((s) => s.actions ?? []);
 
 describe('cutoff actions read solver round-off as zero, not as torsion or minor-axis bending', () => {
-  it.skip('known wrong result: #2670 a torsion of 1e-15 kN·m and a minor moment of 1e-14 kN·m on a beam carrying tens of kN·m are zero', () => {
+  it('a torsion of 1e-15 kN·m and a minor moment of 1e-14 kN·m on a beam carrying tens of kN·m are zero', () => {
     const read = actions(ctx(-1.2434497875801752e-15, 1.0915126692523662e-14));
     expect(read.length).toBe(5);
     expect(read.every((a) => a.torsion === 0 && a.minorMoment === 0)).toBe(true);
