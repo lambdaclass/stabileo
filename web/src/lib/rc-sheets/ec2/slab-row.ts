@@ -31,7 +31,7 @@ export function makeSlabRow(set: Ec2Set) {
 
     const faceOf = (f: SlabFace, a: SlabAdopted, guess: number): FaceEval => {
       const side = f.startsWith('bottom') ? 'bottom' : 'top';
-      const outerDia = a[`${side}X` as SlabFace].dia || guess, innerDia = a[`${side}Y` as SlabFace].dia || guess;
+      const outerDia = a[`${side}X` as SlabFace].dia || (a === zero || f.endsWith('X') ? guess : 0), innerDia = a[`${side}Y` as SlabFace].dia || guess;
       const depth = d.h - c.cover - (f.endsWith('X') ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000);
       const mu = Math.max(0, d.m[f].value);
       const asStrength = mu > 1e-6 ? flexuralSteel(mu, 0, { b: 1, h: d.h }, depth, c.cover, m, p).as * 1e4 : 0;
@@ -79,9 +79,8 @@ export function makeSlabRow(set: Ec2Set) {
     const faces = adopted ? evalAll(a) : ev;
 
     const shearOf = (dir: 'X' | 'Y') => {
-      const top = meshArea(a[`top${dir}`]) > 0, face: SlabFace = top ? `top${dir}` : `bottom${dir}`;
-      const asl = Math.min(meshArea(a[`bottom${dir}`]), meshArea(a[face]) || Infinity);
-      return shearCapacity(1, faces[face].d, (Number.isFinite(asl) ? asl : 0) * 1e-4, 0, m, p, 0).vrdc;
+      const sides: SlabFace[] = [`bottom${dir}`, ...(meshArea(a[`top${dir}`]) > 0 ? [`top${dir}` as SlabFace] : [])];
+      return Math.min(...sides.map((g) => shearCapacity(1, faces[g].d, meshArea(a[g]) * 1e-4, 0, m, p, 0).vrdc));
     };
     const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearOf('Y') } };
     const asMax = p.beamMaxRatio * d.h * 1e4;

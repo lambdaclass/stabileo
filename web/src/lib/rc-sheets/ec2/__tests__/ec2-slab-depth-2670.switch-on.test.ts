@@ -17,7 +17,7 @@ const adopted = { bottomX: mesh(10), bottomY: mesh(10), topX: mesh(0, 0), topY: 
 const row = makeSlabRow(EC2_SET);
 
 describe('EC2 slab depths and shear read the layers that are there', () => {
-  it.skip('known wrong result: #2670 gives a top Y mesh with no top X layer the depth h − c − Ø/2', () => {
+  it('gives a top Y mesh with no top X layer the depth h − c − Ø/2', () => {
     const r = row(slab, ctx, adopted, f);
     expect(r.faces.topY.d).toBeCloseTo(0.2 - 0.025 - 0.005, 12);
     expect(r.faces.bottomY.d).toBeCloseTo(0.2 - 0.025 - 0.01 - 0.005, 12);
@@ -31,7 +31,7 @@ describe('EC2 slab depths and shear read the layers that are there', () => {
     expect(line.capacity).toBe(`${f(Math.min(vrdc('bottomY'), vrdc('topY')))} kN/m`);
   });
 
-  it.skip('known wrong result: #2670 does not lend a deeper top layer\'s depth to the bottom steel in shear', () => {
+  it('does not lend a deeper top layer\'s depth to the bottom steel in shear', () => {
     const deep = { bottomX: mesh(16, 0.3), bottomY: mesh(10), topX: mesh(12), topY: mesh(10) };
     const r = row(slab, ctx, deep, f);
     expect(r.faces.topX.d).toBeGreaterThan(r.faces.bottomX.d);
