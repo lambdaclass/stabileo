@@ -1079,7 +1079,6 @@ fn cancelled_axial_cantilever(i: usize, j: usize, cancel: bool) -> SolverInput {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_cancelling_axial_spans_add_no_axial_demand() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
     for (i, j) in [(1, 2), (2, 1)] {

@@ -27,14 +27,20 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
     let mut fields = HashMap::<usize, AxialField>::new();
     let members: HashMap<_, _> = model.elems.iter().map(|e| (e.id, e)).collect();
     let physical = physical_support(input).is_some();
+    let geometric_length = |e: &PElem| (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt();
+    let mut loads = Vec::new();
     for load in &input.loads {
         let SolverLoad::AxialDistributed(load) = load else { continue };
         if load.q_i == 0.0 && load.q_j == 0.0 { continue; }
         crate::certify::finite::check_magnitudes(load, EXACT_MIN_ABS, EXACT_MAX_ABS)?;
-        let e = members.get(&load.element_id).ok_or("axial span load on unknown element")?;
-        let geometric_length = (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt();
-        let start = load.a.unwrap_or(0.0);
-        let end = load.b.unwrap_or(geometric_length);
+        let e = *members.get(&load.element_id).ok_or("axial span load on unknown element")?;
+        let length = geometric_length(e);
+        loads.push((e, length, load.a.unwrap_or(0.0), load.b.unwrap_or(length), load));
+    }
+    let measured: std::collections::HashSet<usize> = loads.iter()
+        .filter(|(e, length, start, end, _)| e.l.is_none() && !(*start == 0.0 && end == length))
+        .map(|(e, ..)| e.id).collect();
+    for (e, geometric_length, start, end, load) in loads {
         crate::element::validate_member_load_interval(format_args!("Element {}", e.id), geometric_length, start, end)?;
         if (start != geometric_length && q(start).unwrap().pow(2) > e.l2)
             || (end != geometric_length && q(end).unwrap().pow(2) > e.l2)
@@ -54,12 +60,7 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
             }
             continue;
         }
-        let (a, b) = if start == 0.0 && end == geometric_length {
-            (Q::zero(), Q::one())
-        } else if let Some(length) = &e.l {
-            let fraction = |x| if x == geometric_length { Q::one() } else { q(x).unwrap() / length };
-            (fraction(start), fraction(end))
-        } else {
+        let (a, b) = if measured.contains(&e.id) {
             let field = partial.entry(e.id).or_default();
             if end == geometric_length {
                 field.add_tail(q(start).unwrap(), qa, qb);
@@ -67,6 +68,12 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
                 field.add_span(q(start).unwrap(), q(end).unwrap(), qa, qb);
             }
             continue;
+        } else if start == 0.0 && end == geometric_length {
+            (Q::zero(), Q::one())
+        } else {
+            let length = e.l.as_ref().ok_or("axial span load on a member of irrational length")?;
+            let fraction = |x| if x == geometric_length { Q::one() } else { q(x).unwrap() / length };
+            (fraction(start), fraction(end))
         };
         let width = &b - &a;
         let total = &width * (&qa + &qb) / qi(2);
