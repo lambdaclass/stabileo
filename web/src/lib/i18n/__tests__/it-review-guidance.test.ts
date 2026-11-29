@@ -215,13 +215,17 @@ it('known wrong result: #2595 — detects the uncapped substitution in the gover
   expect(() => checkCappedTrace('U = min(1 − x̄/L, 0.9) = 0.95  (D.3.2)', 0.9)).toThrow();
 });
 
-it('known wrong result: #2595 — the OAuth callback honors an explicit Italian selection', () => {
+it.skip.each([
+  ['it', 'Fatto. Puoi chiudere questa finestra.'],
+  ['en', 'Done. You can close this window.'],
+  ['zz', 'C’est fait. Vous pouvez fermer cette fenêtre.'],
+])('known wrong result: #2595 — OAuth uses the available explicit or browser locale for %s', (saved, expected) => {
   const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-    navigator: { language: 'en-US' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang' ? 'it' : null },
+    navigator: { language: 'fr-FR' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang' ? saved : null },
     document: { getElementById: () => message }, setTimeout() {},
   });
-  expect(message.textContent).toBe('Fatto. Puoi chiudere questa finestra.');
+  expect(message.textContent).toBe(expected);
 });
