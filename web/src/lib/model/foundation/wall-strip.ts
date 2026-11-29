@@ -82,7 +82,9 @@ export function resolveWallStrips(model: WallSupports, footings: Map<number, Foo
     if (!group) continue;
     if (!walls.has(group.id)) walls.set(group.id, baseEdges(model, group));
     const anchors = new Set([f.nodeId, ...f.supportedNodeIds!]);
-    const extra = intermediateSupports(walls.get(group.id)!, anchors, claims, supported);
+    const spans = intermediateSupports(walls.get(group.id)!, anchors, anchors, supported);
+    const extra = spans.filter(node => !claims.has(node));
+    for (const node of extra) claims.add(node);
     if (!extra.length) continue;
     if (resolved === footings) resolved = new Map(footings);
     resolved.set(f.id, { ...f, supportedNodeIds: [...f.supportedNodeIds!, ...extra] });

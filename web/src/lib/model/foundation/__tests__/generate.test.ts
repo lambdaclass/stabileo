@@ -188,7 +188,7 @@ it.each(['sync', 'async', 'foundation undo', 'renumber', 'reopen'] as const)('kn
   }
   const reactions = (fz: number) => ({
     displacements: [], elementForces: [], quadStresses: [],
-    reactions: base.map(nodeId => ({ nodeId, fx: 0, fy: 0, fz, mx: 0, my: 0, mz: 0 })),
+    reactions: base.map(nodeId => ({ nodeId, fx: 0, fy: 0, fz: modelStore.nodes.get(nodeId)!.x === 1 ? fz : 0, mx: 0, my: 0, mz: 0 })),
   }) as never;
   resultsStore.setCombinationResults3D(new Map([[1, reactions(-400)], [2, reactions(-200)]]), new Map([[1, reactions(-900)]]), {} as never);
   const current = presizeModelFootings([id]);
@@ -197,6 +197,9 @@ it.each(['sync', 'async', 'foundation undo', 'renumber', 'reopen'] as const)('kn
   const complete = presizeModelFootings([id]);
   expect(complete[0]).toHaveProperty('size');
   expect(current).toEqual(complete);
+  const measure = current[0]!;
+  if (!('size' in measure)) throw Error(measure.refused);
+  expect((measure.size.pressure - 25 * 0.4) * measure.size.B * measure.size.L).toBeCloseTo(600, 8);
 });
 
 it('known wrong result: #1928 renumbering keeps the second carried reaction and the strap endpoint on the same physical points', async () => {
@@ -324,7 +327,7 @@ it.each([false, true])('known wrong result: #2670 — footing anchorage uses the
   expect([...anchorsFor(bases, { maxX: true }).values()]).toEqual([[0, 0], [0, 0], [1, 0]]);
 });
 
-it.skip('known wrong result: #2670 — a separate interior footing receives only its own wall reaction', () => {
+it('known wrong result: #2670 — a separate interior footing receives only its own wall reaction', () => {
   modelStore.clear();
   resultsStore.clear();
   const base = [0, 1, 2, 3, 4].map(x => modelStore.addNode(x, 0, 0));
