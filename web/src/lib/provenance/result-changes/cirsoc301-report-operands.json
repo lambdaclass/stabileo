@@ -36,7 +36,7 @@
     "zh": "请重新生成已复制的钢结构报告。将取整后的连接尺寸、抗剪面积和剪切系数代入报告中的公式，可能得到不同结果。构件承载力保持不变。"
   },
   "changelog": {
-    "file": "docs/results-changes/2026-11-compatibility-moment-balance.md",
-    "heading": "Reading a printed substitution"
+    "file": "docs/results-changes/2026-11-cirsoc301-report-operands.md",
+    "heading": "Reading a printed steel report"
   }
 }

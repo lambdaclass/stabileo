@@ -5,7 +5,7 @@ import { RESULT_CHANGES } from '../full-registry';
 
 const repo = resolve(__dirname, '../../../../..');
 
-it.fails('known wrong result: #2595 the CIRSOC 301 report-operand notice links to a steel-report write-up', () => {
+it('the CIRSOC 301 report-operand notice links to a steel-report write-up', () => {
   const entry = RESULT_CHANGES.changes.find(c => c.id === 'cirsoc301-report-operands')!;
   const lines = readFileSync(resolve(repo, entry.changelog.file), 'utf8').split('\n');
   expect(lines[0]).toMatch(/^# .*CIRSOC 301/);
