@@ -38,19 +38,25 @@ const shear = (d: StationTuple, p?: { Aw: number; AwWeak: number }) =>
 const shearBound = (sb: StationBound3D, p?: { Aw: number; AwWeak: number }) =>
   upScaled(Math.max(sb.shearZ, upScaled(sb.shearY, p && p.AwWeak > 0 ? p.Aw / p.AwWeak : 1)), N);
 /** The bound on every steel checker's force row: N, My, Mz and the web shear, in N and N·m. */
-const steelBound = (ctx: MemberContext, sb: StationBound3D) =>
-  ({ n: upScaled(sb.axial, N), my: upScaled(sb.momentY, N), mz: upScaled(sb.momentZ, N), vStrong: shearBound(sb, areasOf(ctx)) });
+const steelBound = (ctx: MemberContext, sb: StationBound3D, ec3 = false) =>
+  ({ n: upScaled(sb.axial, N), my: upScaled(sb.momentY, N), mz: upScaled(sb.momentZ, N), vStrong: shearBound(sb, ec3 ? areasOf(ctx)?.ec3 : areasOf(ctx)) });
 /**
  * The two shear areas of each member being checked, once per member: `shear` reads them once per
  * demand, and running the section engine (steelProps) there is what `ec3WebSlenderness` below
  * stopped doing. `member` fills them from the properties it already has; a context it has not
  * seen reads them here, once. Keyed by the member's context, which lives for one run.
  */
-const webAreas = new WeakMap<object, { Aw: number; AwWeak: number } | undefined>();
-function areasOf(ctx: MemberContext): { Aw: number; AwWeak: number } | undefined {
+type ShearAreas = { Aw: number; AwWeak: number; ec3: { Aw: number; AwWeak: number } };
+const webAreas = new WeakMap<object, ShearAreas | undefined>();
+/** The AISC areas, and EN 1993-1-1 6.2.6(3)(f)'s A·h/(b + h) and A·b/(b + h) for a rolled tube. */
+function areasFrom(p: { shape: string; A: number; h: number; b: number; Aw: number; AwWeak: number }): ShearAreas {
+  const ec3 = p.shape === 'RHS' ? { Aw: (p.A * p.h) / (p.b + p.h), AwWeak: (p.A * p.b) / (p.b + p.h) } : { Aw: p.Aw, AwWeak: p.AwWeak };
+  return { Aw: p.Aw, AwWeak: p.AwWeak, ec3 };
+}
+function areasOf(ctx: MemberContext): ShearAreas | undefined {
   if (!webAreas.has(ctx)) {
     const p = steelProps(ctx.section);
-    webAreas.set(ctx, 'skip' in p ? undefined : { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, 'skip' in p ? undefined : areasFrom(p));
   }
   return webAreas.get(ctx);
 }
@@ -120,7 +126,7 @@ export const AISC360: OtherCode = {
     if (bad) return bad;
     const p = steelProps(ctx.section);
     if ('skip' in p) return p;
-    webAreas.set(ctx, { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, areasFrom(p));
     const E = ctx.material.e * PA;
     return {
       data: {
@@ -210,7 +216,7 @@ export const EC3: OtherCode = {
     // Rolled only when picked from a rolled catalogue family, as the CIRSOC 301 verification.
     const rolled = !!(ctx.section as { profileFamily?: string }).profileFamily;
     const curves = ec3Curves(p, rolled);
-    webAreas.set(ctx, { Aw: p.Aw, AwWeak: p.AwWeak });
+    webAreas.set(ctx, areasFrom(p));
     // The web slenderness `at` checks shear buckling against, once per member, not per demand.
     ec3WebSlenderness.set(ctx, p.shape === 'CHS' ? null : (p.shape === 'RHS' ? p.h - 3 * p.tw : p.h - 2 * p.tf) / p.tw);
     if (p.shape === 'I' && p.J > 0 && p.Cw > 0) {
@@ -228,7 +234,7 @@ export const EC3: OtherCode = {
         lcrY: (ctx.kStrong ?? 1) * ctx.L, lcrZ: (ctx.kWeak ?? 1) * ctx.L, lb: ctx.Lb,
         sectionClass: `Class${cls}`,
         bucklingCurveY: curves.y, bucklingCurveZ: curves.z, bucklingCurveLt: ec3CurveLt(p, rolled),
-        av: p.Aw,
+        av: areasFrom(p).ec3.Aw,
         // The depth the default top-flange load height of Mcr is measured from, and the plates
         // a Class 4 effective section is computed from. r = 0: the root radius is not held, and
         // the flat widths without it are the larger ones (lower ρ).
@@ -252,7 +258,7 @@ export const EC3: OtherCode = {
     const flags: string[] = [];
     const fy = ctx.material.fy!;
     const vpl = ((data.av as number) * fy * 1e3) / Math.sqrt(3); // kN
-    if (bends(d) && sheared(d) && !(shear(d, areasOf(ctx)) / N <= 0.5 * vpl)) flags.push('otherCodes.check.ec3ShearBending');
+    if (bends(d) && sheared(d) && !(shear(d, areasOf(ctx)?.ec3) / N <= 0.5 * vpl)) flags.push('otherCodes.check.ec3ShearBending');
     const slender = ec3WebSlenderness.get(ctx);
     // 72ε/η with η = 1,2 (steels up to S460), the lower of the two the code allows.
     if (slender != null && sheared(d) && slender > (72 * Math.sqrt(235 / fy)) / 1.2) flags.push('otherCodes.check.ec3ShearBuckling');
@@ -263,10 +269,10 @@ export const EC3: OtherCode = {
     return nb && d.forces.n < 0 ? [{ kind: 'compression' as const, clause: '6.3.1.4', ratio: -d.forces.n / nb }] : [];
   },
   forces(ctx, d) {
-    return { elementId: ctx.elementId, nEd: d.forces.n * N, myEd: d.forces.my * N, mzEd: d.forces.mz * N, vEd: shear(d, areasOf(ctx)) };
+    return { elementId: ctx.elementId, nEd: d.forces.n * N, myEd: d.forces.my * N, mzEd: d.forces.mz * N, vEd: shear(d, areasOf(ctx)?.ec3) };
   },
   run: (input) => checkEc3Members(input),
-  certify: { name: 'certify_ec3_members', bound: (ctx, _d, _data, sb) => steelBound(ctx, sb) },
+  certify: { name: 'certify_ec3_members', bound: (ctx, _d, _data, sb) => steelBound(ctx, sb, true) },
   read(r): CheckReading {
     const parts: Array<[CheckKind, string, number]> = [
       ['compression', '6.3.1', num(r.compressionRatio)], ['tension', '6.2.3', num(r.tensionRatio)],

@@ -14,7 +14,7 @@ export function designShearTab(ctx: TypologyContext, beam: JointMember, p: Typol
   const V = beam.V, b = boltStrength(d, p.boltGrade);
   const checks: TypologyCheck[] = [
     row('J.3.6', 'joint.typ.check.boltShear', V / n, b.shear, 'kN'),
-    row('J.3.10', 'joint.typ.check.bearing', V / n, Math.min(bearing(d, t, 370), bearing(d, s.tw, s.Fu)), 'kN'),
+    row('J.3.10', 'joint.typ.check.bearing', V / n, Math.min(bearing({ d, t, Fu: 370, n, lines: 1, le, pitch }), bearing({ d, t: s.tw, Fu: s.Fu, n, lines: 1, le, pitch })), 'kN'),
   ];
   const sh = shearStrength({ Agv: h * t / 100, Anv: (h - n * dh) * t / 100, Fy: 240, Fu: 370 });
   checks.push(row(sh.governs, 'joint.typ.check.plateShear', V, sh.phiRn, 'kN'));
