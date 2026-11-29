@@ -398,6 +398,27 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert start(a.code, nil) |> json_body(401) |> Map.get("error") == "missing_token"
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "a timer is never allocated to coincident nodes or an undefined load in the assigned draw", %{assignment: a, token: token} do
+    model = %{"nodes" => [[0, 0], ["L-L", 0]], "elements" => [[0, 1]], "supports" => [%{"node" => 0, "type" => "fixed"}]}
+    spec = %{"id" => "draw", "title" => "Beam", "difficulty" => "easy", "category" => "beam", "model" => model,
+      "params" => %{"values" => %{"L" => %{"min" => 0.1, "max" => 0.5, "step" => 0.1}, "W" => %{"min" => 1, "max" => 3, "step" => 1}}}}
+    envelope = fn spec -> %{"stabileoExercise" => 1, "exercise" => spec} end
+    put = fn spec -> Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: envelope.(spec)]) end
+    valid = put_in(spec, ["model", "nodes"], [[0, 0], ["L", "W"]])
+    for broken <- [spec, put_in(valid, ["model", "nodalLoads"], [%{"node" => 1, "fy" => "1 / (L-L)"}])] do
+      put.(broken)
+      assert (start(a.code, token) |> json_body(422))["details"]["exercise"]
+      refute Repo.exists?(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id))
+    end
+    partial = envelope.(put_in(spec, ["model", "nodes"], [[0, 0], ["L - 0.2", "W - 1"]]))
+    refute Assignment.usable_variant?(partial, 0)
+    assert Assignment.usable_variant?(partial, 1)
+    assert Assignment.usable_variant?(partial, 4_294_967_295)
+    put.(valid)
+    assert start(a.code, token).status in [200, 201]
+  end
+
   test "publication and start refuse malformed parameters, symbols and question groups", %{
     assignment: a,
     token: token
