@@ -26,6 +26,57 @@ function model(L: number, elementIds: number[], type: 'truss' | 'frame', support
 }
 
 describe('plastic collapse under loads along members', () => {
+  it.skip('known wrong result: #1927 — both faces of an applied couple yield at its physical section', async () => {
+    const { collapseMechanism } = await import('../plastic/mechanism');
+    const { dot } = await import('../plastic/kinematics');
+    for (const a of [1, 3]) for (const my of [4, -4]) {
+      const input = model(4, [1], 'frame', [[1, 'pinned'], [2, 'rollerX']], [
+        { type: 'pointOnElement', data: { elementId: 1, a, my, p: 0 } },
+      ]);
+      for (const analyze of [plasticHistory2D, plasticCollapse2D]) {
+        const result = analyze(input, { mp: () => 3, np: () => Infinity });
+        expect(result.hinges).toHaveLength(1);
+        const hinge = result.hinges[0];
+        expect(hinge.x).toBe(a);
+        expect(hinge.loadFactor).toBeCloseTo(1, 14);
+        const mechanism = collapseMechanism(input, result)!;
+        expect(dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * Math.abs(mechanism.hinges[0].theta), 14);
+      }
+    }
+  });
+
+  it.skip('known wrong result: #1927 — a positive increment below a trillionth forms the other end hinge', () => {
+    for (const higher of [1, 2]) {
+      const input = model(2, [1, 2], 'frame', [[1, 'fixed'], [2, 'fixed']], []);
+      input.nodes.set(3, { id: 3, x: 1, z: 0 });
+      input.elements.get(1)!.nodeJ = 3;
+      input.elements.get(2)!.nodeI = 3;
+      for (const id of [1, 2]) input.loads.push({ type: 'distributed', data: { elementId: id, qI: -3, qJ: -3 } });
+      const modelMp = (id: number) => id === higher ? 1 + 5e-13 : 1;
+      for (const analyze of [plasticHistory2D, plasticCollapse2D]) {
+        const r = analyze(input, { mp: modelMp, np: () => Infinity });
+        const first = r.hinges[0], second = r.hinges[1];
+        expect(second.elementId).toBe(higher);
+        expect(second.x).toBe(higher === 1 ? 0 : 1);
+        expect(second.loadFactor).toBeGreaterThan(first.loadFactor);
+        expect(second.loadFactor - first.loadFactor).toBeLessThan(1e-12);
+      }
+    }
+  });
+
+  it('a diagonal partial span alone governs first axial yield at capacity divided by its resultant', () => {
+    for (const sign of [-1, 1]) {
+      const input = model(1, [1], 'frame', [[1, 'fixed']], [
+        { type: 'axialDistributed', data: { elementId: 1, a: 0.125, b: 0.875, qI: sign, qJ: sign } },
+      ]);
+      input.nodes.set(2, { id: 2, x: 1, z: 1 });
+      const r = plasticHistory2D(input, { mp: () => 1, np: () => 1 });
+      expect(r.hinges[0].kind).toBe('axial');
+      expect(r.hinges[0].loadFactor).toBeCloseTo(4 / 3, 12);
+      expect(() => plasticLimit2D(input, new Map([[1, 1]]), new Map([[1, 1]]))).toThrow();
+    }
+  });
+
   it('the public WASM factor uses the governing tie when parallel bars share its force', () => {
     const input = model(1, [1, 2, 3], 'truss', [[1, 'pinned'], [2, 'rollerX'], [3, 'rollerX']], [
       { type: 'nodal', data: { nodeId: 3, fx: 1, fz: 0, my: 0 } },

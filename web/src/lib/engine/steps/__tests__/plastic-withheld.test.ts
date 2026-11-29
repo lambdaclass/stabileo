@@ -4,13 +4,14 @@
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 
-const refuse = { on: false };
+const refuse = { on: false, error: null as Error | null };
 vi.mock('../../wasm-solver', async (load) => {
   const real = await load<typeof import('../../wasm-solver')>();
   return {
     ...real,
     plasticLimit2D: (...args: Parameters<typeof real.plasticLimit2D>) => {
-      if (refuse.on) throw '{"message":"Results withheld (known issue #758, PL-2D-INVARIANCE)"}';
+      if (refuse.error) throw refuse.error;
+      if (refuse.on) throw '{"message":"Results withheld","structuredDiagnostics":[{"code":"known_issue","severity":"error","phase":"PL-2D-INVARIANCE"}]}';
       return real.plasticLimit2D(...args);
     },
   };
@@ -30,6 +31,14 @@ beforeAll(async () => {
 });
 
 describe('plastic methods behind the #758 gate', () => {
+  it.skip('known wrong result: #1927 — both methods preserve an unrelated solver failure', () => {
+    const cause = new Error('invalid plastic capacity');
+    refuse.error = cause;
+    try {
+      for (const id of ['plasticKinematic', 'plasticStatic']) expect(() => methodById(id)!.applies(ctx)).toThrow(cause);
+    } finally { refuse.error = null; }
+  });
+
   it('apply when the engine releases the factor, and are withheld with the known issue when it does not', () => {
     for (const id of ['plasticKinematic', 'plasticStatic']) {
       refuse.on = false;
