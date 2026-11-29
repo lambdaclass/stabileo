@@ -11,21 +11,30 @@
     "maintainers": [],
     "sources": [
       {"id": "EN 1990", "title": "EN 1990, Basis of structural design", "edition": "2002", "kind": "official"},
-      {"id": "EN 1991-1-1", "title": "EN 1991-1-1, Densities, self-weight, imposed loads for buildings", "edition": "2002", "kind": "official"}
+      {"id": "EN 1991-1-1", "title": "EN 1991-1-1, Densities, self-weight, imposed loads for buildings", "edition": "2002", "kind": "official"},
+      {"id": "EN 1990 (PRO)", "title": "EN 1990:2002+A1:2005 with corrigenda, Public.Resource.Org copy", "edition": "2002+A1:2005", "kind": "legal", "url": "https://law.resource.org/pub/eu/eurocode.html"},
+      {"id": "EN 1990 (CEN copy)", "title": "EN 1990:2002 (E), CEN-headed copy read independently", "edition": "2002", "kind": "faithfulCopy"},
+      {"id": "EN 1991-1-1 (PRO)", "title": "BS EN 1991-1-1:2002, Public.Resource.Org copy", "edition": "2002", "kind": "legal", "url": "https://law.resource.org/pub/eu/eurocode.html"},
+      {"id": "EN 1991-1-1 (BSI copy)", "title": "BS EN 1991-1-1:2002 incorporating Corrigendum No. 1, BSI-headed copy read independently", "edition": "2002+C1:2004", "kind": "faithfulCopy"},
+      {"id": "DS/EN 1991-1-1 DK NA", "title": "DS/EN 1991-1-1 DK NA:2013 (English), where its national choice equals the recommended value", "edition": "2013", "kind": "official", "url": "https://www.ds.dk/media/mv5dsp34/ds-en-1991-1-1-dk-na-2013-english.pdf"},
+      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook", "url": "https://concretecentre.com/TCC/media/TCCMediaLibrary/PDF%20attachments/Lecture-1-Intro-and-background.pdf"},
+      {"id": "JRC 2G EN 1990", "title": "JRC and CEN TC250, The Second Generation Eurocodes: EN 1990", "edition": "2025", "kind": "handbook", "url": "https://eurocodes.jrc.ec.europa.eu/sites/default/files/2025-08/EN1990_PF_website.pdf"},
+      {"id": "JRC 2G EN 1991", "title": "JRC and CEN TC250, The Second Generation Eurocodes, key changes: EN 1991", "edition": "2025", "kind": "handbook", "url": "https://eurocodes.jrc.ec.europa.eu/sites/default/files/2025-08/2025_2G-Eurocodes-Workshop_EN%201991_MStacy_website_0.pdf"},
+      {"id": "Tekla NDP", "title": "Tekla Structural Designer, Nationally Determined Parameters (Eurocode)", "edition": "2026", "kind": "thirdParty"}
     ]
   },
   "symbols": {"D": "permanent", "L": "imposed", "Lr": "roofImposed", "S": "snow", "W": "wind", "E": "seismic", "T": "thermal", "H": "earthPressure", "F": "fluid"},
   "combinations": {
     "form": "generated",
     "gamma": {
-      "gSup": {"v": 1.35, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B"}},
-      "gInf": {"v": 1.0, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B"}},
-      "q": {"v": 1.5, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B"}}
+      "gSup": {"v": 1.35, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "TCC EC2 lecture 1", "JRC 2G EN 1990"]}, "status": "checked"},
+      "gInf": {"v": 1.0, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "TCC EC2 lecture 1", "JRC 2G EN 1990"]}, "status": "checked"},
+      "q": {"v": 1.5, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "TCC EC2 lecture 1", "JRC 2G EN 1990"]}, "status": "checked"}
     },
-    "xi": {"v": 0.85, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B"}},
+    "xi": {"v": 0.85, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "JRC 2G EN 1990"]}, "status": "checked"},
     "psi": {
       "unit": "-",
-      "cite": {"clause": "Table A1.1", "source": "EN 1990", "label": "psi"},
+      "cite": {"clause": "Table A1.1", "source": "EN 1990", "label": "psi", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "Tekla NDP"]},
       "columns": ["psi0", "psi1", "psi2"],
       "rows": {
         "A": [0.7, 0.5, 0.3],
@@ -53,19 +62,19 @@
       ],
       "labelPrefix": "loads.ec.occ.",
       "rows": [
-        {"key": "ec-A-floor", "label": "A_floor", "group": "A", "kind": "residential", "q": 2, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-A-stairs", "label": "A_stairs", "group": "A", "kind": "circulation", "q": 2, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-A-balcony", "label": "A_balcony", "group": "A", "kind": "residential", "q": 2.5, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-B", "label": "B", "group": "B", "kind": "office", "q": 3, "Q": 4.5, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-C1", "label": "C1", "group": "C", "kind": "assembly", "q": 3, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-C2", "label": "C2", "group": "C", "kind": "assembly", "q": 4, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-C3", "label": "C3", "group": "C", "kind": "assembly", "q": 5, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-C4", "label": "C4", "group": "C", "kind": "assembly", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-C5", "label": "C5", "group": "C", "kind": "assembly", "q": 5, "Q": 4.5, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-D1", "label": "D1", "group": "D", "kind": "commercial", "q": 4, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-D2", "label": "D2", "group": "D", "kind": "commercial", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-E1", "label": "E1", "group": "E", "kind": "storage", "q": 7.5, "Q": 7, "noReduction": true, "cite": {"clause": "Table 6.4", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-H", "label": "H", "group": "H", "kind": "roof", "q": 0.4, "Q": 1, "noReduction": true, "cite": {"clause": "Table 6.10", "source": "EN 1991-1-1", "label": "imposed loads"}}
+        {"key": "ec-A-floor", "label": "A_floor", "group": "A", "kind": "residential", "q": 2, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-A-stairs", "label": "A_stairs", "group": "A", "kind": "circulation", "q": 2, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-A-balcony", "label": "A_balcony", "group": "A", "kind": "residential", "q": 2.5, "Q": 2, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)", "DS/EN 1991-1-1 DK NA"]}, "status": "checked"},
+        {"key": "ec-B", "label": "B", "group": "B", "kind": "office", "q": 3, "Q": 4.5, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-C1", "label": "C1", "group": "C", "kind": "assembly", "q": 3, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-C2", "label": "C2", "group": "C", "kind": "assembly", "q": 4, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-C3", "label": "C3", "group": "C", "kind": "assembly", "q": 5, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-C4", "label": "C4", "group": "C", "kind": "assembly", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-C5", "label": "C5", "group": "C", "kind": "assembly", "q": 5, "Q": 4.5, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)"]}},
+        {"key": "ec-D1", "label": "D1", "group": "D", "kind": "commercial", "q": 4, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)", "DS/EN 1991-1-1 DK NA"]}, "status": "checked"},
+        {"key": "ec-D2", "label": "D2", "group": "D", "kind": "commercial", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)", "DS/EN 1991-1-1 DK NA"]}, "status": "checked"},
+        {"key": "ec-E1", "label": "E1", "group": "E", "kind": "storage", "q": 7.5, "Q": 7, "noReduction": true, "cite": {"clause": "Table 6.4", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)", "DS/EN 1991-1-1 DK NA"]}, "status": "checked"},
+        {"key": "ec-H", "label": "H", "group": "H", "kind": "roof", "q": 0.4, "Q": 1, "noReduction": true, "cite": {"clause": "Table 6.10", "source": "EN 1991-1-1", "label": "imposed loads", "alsoIn": ["EN 1991-1-1 (PRO)", "EN 1991-1-1 (BSI copy)", "JRC 2G EN 1991"]}, "status": "checked"}
       ]
     }
   }

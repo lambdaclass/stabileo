@@ -12,32 +12,40 @@
     "maintainers": [],
     "sources": [
       {"id": "NA to BS EN 1990", "title": "UK National Annex to BS EN 1990", "edition": "2009", "kind": "official"},
-      {"id": "NA to BS EN 1991-1-1", "title": "UK National Annex to BS EN 1991-1-1", "edition": "2005", "kind": "official"}
+      {"id": "NA to BS EN 1991-1-1", "title": "UK National Annex to BS EN 1991-1-1", "edition": "2005", "kind": "official"},
+      {"id": "NA to BS EN 1990 (PRO)", "title": "UK National Annex to BS EN 1990, Public.Resource.Org copy", "edition": "2009", "kind": "legal", "url": "https://archive.org/details/bs.na.en.1990.2005"},
+      {"id": "SCI P361", "title": "SCI P361, Steel Building Design: Introduction to the Eurocodes", "edition": "2009", "kind": "handbook", "url": "https://www.steelconstruction.info/images/0/0a/SCI_P361.pdf"},
+      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook", "url": "https://concretecentre.com/TCC/media/TCCMediaLibrary/PDF%20attachments/Lecture-1-Intro-and-background.pdf"},
+      {"id": "TCC EC2 worked examples", "title": "The Concrete Centre, Worked Examples to Eurocode 2, Tables 2.2 to 2.8 (UK NA values)", "edition": "2009", "kind": "handbook", "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf"},
+      {"id": "BIP 2199 sample", "title": "BSI BIP 2199, Concise Eurocodes: Loadings on Structures, publisher sample", "edition": "2nd", "kind": "handbook"},
+      {"id": "Tekla NDP", "title": "Tekla Structural Designer, Nationally Determined Parameters (Eurocode)", "edition": "2026", "kind": "thirdParty"},
+      {"id": "Structville", "title": "Structville, Live loads (imposed loads) on floors", "edition": "2024", "kind": "thirdParty", "url": "https://structville.com/live-loads-imposed-loads-on-floors"}
     ]
   },
   "combinations": {
-    "xi": {"v": 0.925, "cite": {"clause": "Table NA.A1.2(B)", "source": "NA to BS EN 1990", "label": "STR set B"}},
+    "xi": {"v": 0.925, "cite": {"clause": "Table NA.A1.2(B)", "source": "NA to BS EN 1990", "label": "STR set B", "alsoIn": ["NA to BS EN 1990 (PRO)", "SCI P361", "TCC EC2 lecture 1"]}, "status": "checked"},
     "psi": {
-      "cite": {"clause": "Table NA.A1.1", "source": "NA to BS EN 1990", "label": "psi"},
+      "cite": {"clause": "Table NA.A1.1", "source": "NA to BS EN 1990", "label": "psi", "alsoIn": ["NA to BS EN 1990 (PRO)", "TCC EC2 lecture 1", "BIP 2199 sample", "Tekla NDP"]},
+      "status": "checked",
       "rows": {"H": [0.7, 0, 0], "wind": [0.5, 0.2, 0]}
     }
   },
   "imposed": {
     "occupancies": {
       "rows": [
-        {"key": "uk-A1", "label": "uk_A1", "group": "A", "kind": "residential", "q": 1.5, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-A3", "label": "uk_A3", "group": "A", "kind": "residential", "q": 2, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-A5", "label": "uk_A5", "group": "A", "kind": "residential", "q": 2.5, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-B1", "label": "uk_B1", "group": "B", "kind": "office", "q": 2.5, "Q": 2.7, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-B2", "label": "uk_B2", "group": "B", "kind": "office", "q": 3, "Q": 2.7, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-C11", "label": "uk_C11", "group": "C", "kind": "assembly", "q": 2, "Q": 3, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-C13", "label": "uk_C13", "group": "C", "kind": "education", "q": 3, "Q": 3, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-C21", "label": "uk_C21", "group": "C", "kind": "assembly", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-C41", "label": "uk_C41", "group": "C", "kind": "assembly", "q": 5, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-C51", "label": "uk_C51", "group": "C", "kind": "assembly", "q": 5, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-D1", "label": "uk_D1", "group": "D", "kind": "commercial", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-D2", "label": "uk_D2", "group": "D", "kind": "commercial", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "uk-H", "label": "uk_H", "group": "H", "kind": "roof", "q": 0.6, "Q": 0.9, "noReduction": true, "cite": {"clause": "Table NA.7", "source": "NA to BS EN 1991-1-1", "label": "imposed loads"}}
+        {"key": "uk-A1", "label": "uk_A1", "group": "A", "kind": "residential", "q": 1.5, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-A3", "label": "uk_A3", "group": "A", "kind": "residential", "q": 2, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-A5", "label": "uk_A5", "group": "A", "kind": "residential", "q": 2.5, "Q": 2, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-B1", "label": "uk_B1", "group": "B", "kind": "office", "q": 2.5, "Q": 2.7, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-B2", "label": "uk_B2", "group": "B", "kind": "office", "q": 3, "Q": 2.7, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "Structville"]}},
+        {"key": "uk-C11", "label": "uk_C11", "group": "C", "kind": "assembly", "q": 2, "Q": 3, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "Structville"]}},
+        {"key": "uk-C13", "label": "uk_C13", "group": "C", "kind": "education", "q": 3, "Q": 3, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples"]}},
+        {"key": "uk-C21", "label": "uk_C21", "group": "C", "kind": "assembly", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "Structville"]}},
+        {"key": "uk-C41", "label": "uk_C41", "group": "C", "kind": "assembly", "q": 5, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "Structville"]}},
+        {"key": "uk-C51", "label": "uk_C51", "group": "C", "kind": "assembly", "q": 5, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-D1", "label": "uk_D1", "group": "D", "kind": "commercial", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-D2", "label": "uk_D2", "group": "D", "kind": "commercial", "q": 4, "Q": 3.6, "cite": {"clause": "Table NA.3", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples", "TCC EC2 lecture 1", "Structville"]}},
+        {"key": "uk-H", "label": "uk_H", "group": "H", "kind": "roof", "q": 0.6, "Q": 0.9, "noReduction": true, "cite": {"clause": "Table NA.7", "source": "NA to BS EN 1991-1-1", "label": "imposed loads", "alsoIn": ["TCC EC2 worked examples"]}}
       ]
     }
   }

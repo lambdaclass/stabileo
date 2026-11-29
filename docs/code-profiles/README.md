@@ -74,6 +74,12 @@ code's file under [`docs/codes/`](../codes/README.md): it usually reveals an ame
 lacks. A cite's own source is always the code text (`official`, `legal` or `faithfulCopy`); the
 other kinds can only corroborate it.
 
+The own source names the code; it counts only when a copy of that text was actually read. So a value
+is marked `checked` when its `alsoIn` sources alone weigh 6 or more and one of them is a legal or
+faithful copy of the text. Where no legal copy can be read (the UK annex to BS EN 1991-1-1 is
+withdrawn from Public.Resource.Org), the value keeps `transcribed` and its `alsoIn` still lists every
+source that agrees, so the next reader sees how far it was checked.
+
 A profile with `"maturity": "validated"` cannot hold any `toConfirm` value. Maturity goes from
 `draft` to `provisional` with a valid schema and a second transcription, and to `validated` when
 published worked examples reproduce.
