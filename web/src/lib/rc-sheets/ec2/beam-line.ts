@@ -1,5 +1,5 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
-import { barArea, groupsArea } from '../bars';
+import { barArea, faceLayout, groupsArea } from '../bars';
 import { beamLine, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
 import type { BeamContext, BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
@@ -25,7 +25,7 @@ export function ec2LineCode(set: Ec2Set): LineCode {
     minBottom: (c, b, d) => minSteel(mat(c), set.p, b, d) * 1e4,
     moments: (c, qs) => { const m = mat(c); return qs.map((q) => beamCapacity(q.demand, c.cover, q.sd, q.tension, q.compression, q.sagging, q.nc ?? 0, m, set.p).mrd); },
     shear: (c, q, st) => {
-      const m = mat(c), d = q.demand.h - c.cover - st.dia / 1000 - 0.01;
+      const m = mat(c), d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, st.dia).centroidFromFace;
       const r = shearCapacity(q.demand.b, d, groupsArea(q.tension) * 1e-4, st.spacing > 0 ? (st.legs * barArea(st.dia) * 1e-4) / st.spacing : 0, m, set.p, (q.nc ?? 0) / (q.demand.b * q.demand.h * KPA));
       return { design: r.vrd, nominal: r.vrd };
     },

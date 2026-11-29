@@ -1,4 +1,4 @@
-import { barArea, groupsArea, groupsLabel, meshLabel, stirrupsLabel } from '../bars';
+import { barArea, beamAggregateMm, groupsArea, groupsLabel, meshLabel, stirrupsLabel } from '../bars';
 import { axialOnlyChecks, peakSection, zeroMomentRatio, type BeamComboForces, type BeamContext, type BeamDemand, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
@@ -130,7 +130,7 @@ function dataSteps(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, f: Fmt): 
         ? [{ label: 'rcSheets.s.negAny', formula: `x = ${f(d.negAny.source?.x ?? 0)} m`, value: `M⁻ = ${f(d.negAny.value)} kN·m${src(d.negAny)}` }] : []),
       { label: 'rcSheets.s.vu', formula: 'VEd', value: `${f(d.vu.value)} kN${src(d.vu)}` },
       { label: 'rcSheets.s.tu', formula: 'TEd', value: `${f(d.tu.value)} kN·m${src(d.tu)}` },
-      { label: 'rcSheets.ec2.s.aggregate', formula: 'dg = 20 mm (8.2(2))', value: '' },
+      { label: 'rcSheets.ec2.s.aggregate', formula: `dg = ${f(beamAggregateMm(), 0)} mm (8.2(2))`, value: '' },
     ],
   };
 }

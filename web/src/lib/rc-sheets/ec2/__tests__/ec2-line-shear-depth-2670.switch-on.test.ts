@@ -15,13 +15,13 @@ const byLayout = (tension: BarGroup[]) => {
 };
 
 describe('EC2 continuous-line shear reads the depth of the bars present', () => {
-  it.skip('known wrong result: #2670 takes d from the centroid of two layers, not 10 mm inside the stirrup', () => {
+  it('takes d from the centroid of two layers, not 10 mm inside the stirrup', () => {
     const two: BarGroup[] = [{ count: 6, dia: 25 }];
     expect(faceLayout(two, demand.b, ctx.cover, st.dia).centroidFromFace).toBeGreaterThan(ctx.cover + st.dia / 1000 + 0.0125 + 1e-3);
     expect(shear(two)).toBeCloseTo(byLayout(two), 6);
   });
 
-  it.skip('known wrong result: #2670 keeps one layer of bars at its own centroid', () => {
+  it('keeps one layer of bars at its own centroid', () => {
     const one: BarGroup[] = [{ count: 2, dia: 16 }];
     expect(shear(one)).toBeCloseTo(byLayout(one), 6);
   });

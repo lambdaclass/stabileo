@@ -28,6 +28,8 @@ let beamAggregate = DEFAULT_AGGREGATE_MM;
 /** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then. */
 export const setBeamAggregate = (mm: number): void => { beamAggregate = mm; };
 
+export const beamAggregateMm = (): number => beamAggregate;
+
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
 export const minClearSpacing = (dia: number): number => minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear;
 

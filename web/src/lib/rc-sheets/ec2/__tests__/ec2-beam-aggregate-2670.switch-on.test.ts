@@ -19,12 +19,12 @@ const aggregateStep = () => rulesFor('en1992-1-1').beamRow(demand, ctx, cage, fm
 afterEach(() => setBeamAggregate(DEFAULT_AGGREGATE_MM));
 
 describe('EC2 beam report states the aggregate the bar spacing used', () => {
-  it.skip('known wrong result: #2670 prints the project aggregate', () => {
+  it('prints the project aggregate', () => {
     setBeamAggregate(32);
     expect(aggregateStep().formula).toContain('dg = 32 mm');
   });
 
-  it.skip('known wrong result: #2670 prints the default when the project states none', () => {
+  it('prints the default when the project states none', () => {
     expect(aggregateStep().formula).toContain(`dg = ${DEFAULT_AGGREGATE_MM} mm`);
   });
 });
