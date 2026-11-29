@@ -4,7 +4,9 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
-import '../../store/index';
+import { resultsStore } from '../../store';
+import { figureCaption } from '../../export/figure';
+import { t } from '../../i18n';
 import { initSolver } from '../wasm-solver';
 import { SETTLEMENT_CASE_ID } from '../settlement-case';
 
@@ -88,6 +90,10 @@ describe('an imposed settlement in a 2D combination', () => {
     if (!r || typeof r === 'string') throw new Error(String(r));
     // Not 2.8 × 10 mm at the settled support.
     expect(uz(r.perCombo.get(k)! as never, m)).toBeCloseTo(SETTLE, 9);
+    resultsStore.setCombinationResults(r.perCase, r.perCombo, r.envelope ?? null);
+    resultsStore.activeCaseId = SETTLEMENT_CASE_ID;
+    expect(resultsStore.results).not.toBeNull();
+    expect(figureCaption()).toContain(t('svc.settlementCase'));
   });
 });
 
