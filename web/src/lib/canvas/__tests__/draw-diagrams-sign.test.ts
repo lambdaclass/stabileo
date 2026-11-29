@@ -194,3 +194,15 @@ it.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
     expected.forEach((value, i) => expect(strokes[i]).toBeCloseTo(value, 12));
   },
 );
+
+it.skip('known wrong result: #1927 — a probe without source states reads every entry at a repeated station', async () => {
+  const { envelopeRangeAt } = await import('../draw-diagrams');
+  const shear = { kind: 'shear' as const, elements: [{ elementId: 3, tPositions: [0, 0.5, 0.5, 1],
+    posValues: [10, 10, -10, -10], negValues: [10, 10, -10, -10] }], globalMax: 10 };
+  expect(envelopeRangeAt(shear, 3, 0.5)).toEqual([-10, 10]);
+  expect(envelopeRangeAt(shear, 3, 0.25)).toBeNull();
+  expect(envelopeRangeAt(shear, 3, 0)).toEqual([10, 10]);
+  const moment = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 0.5, 0.5, 1],
+    posValues: [0, 30, 5, 0], negValues: [0, -2, -20, 0] }], globalMax: 30 };
+  expect(envelopeRangeAt(moment, 3, 0.5)).toEqual([-30, 20]);
+});
