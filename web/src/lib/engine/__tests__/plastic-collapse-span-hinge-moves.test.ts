@@ -230,7 +230,7 @@ it('known wrong result: #1927 — unloading a span hinge restores the original m
   } finally { watch.mockRestore(); motion.mockRestore(); }
 });
 
-it.skip('known wrong result: #1927 — a load boundary beyond the physical peak cannot attract the portal hinge', async () => {
+it('known wrong result: #1927 — a load boundary beyond the physical peak cannot attract the portal hinge', async () => {
   historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
   await modelStore.loadExample('portal-frame');
   const reference = modelStore.buildSolverInput(false)!;
