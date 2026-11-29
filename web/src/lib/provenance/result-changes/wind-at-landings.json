@@ -6,6 +6,7 @@
     2670
   ],
   "area": "loads",
+  "requiresLoadRegeneration": true,
   "when": {
     "all": [
       "generatedWindLoads",

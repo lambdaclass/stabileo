@@ -8,9 +8,6 @@
       "physicalPlateDefinitions"
     ]
   },
-  "quantities": [
-    "*"
-  ],
   "changelog": {
     "file": "docs/results-changes/2026-11-plate-mesh-preview.md",
     "heading": "Check meshes applied after stopping a preview"

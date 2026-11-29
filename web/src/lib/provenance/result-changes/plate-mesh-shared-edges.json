@@ -11,9 +11,6 @@
       "physicalPlateDefinitions"
     ]
   },
-  "quantities": [
-    "*"
-  ],
   "changelog": {
     "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
     "heading": "Shared edges of declared plates"

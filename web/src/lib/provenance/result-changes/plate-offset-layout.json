@@ -8,6 +8,7 @@
       "physicalPlateSubthresholdOffsets"
     ]
   },
+  "quantities": ["solve.ok"],
   "title": {
     "en": "Check the requested shell offset",
     "es": "Comprobar la excentricidad solicitada de la lámina",
