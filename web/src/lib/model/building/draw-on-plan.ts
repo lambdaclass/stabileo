@@ -5,7 +5,7 @@ import { NodeIndex } from '../edit/node-index';
 import { splitAtNodes } from '../edit/cut-members';
 import type { Vec3 } from '../edit/affine';
 import type { Level } from '../grid';
-import { PHYSICAL_GROUP_KIND } from '../physical/types';
+import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { declare, nextName } from './declare';
 import { beamEnds, supportsAtLevel, type Support } from './plan-supports';
 import { slabIsFlange } from './typology-defaults';
@@ -174,10 +174,23 @@ export function placeColumnOnPlan(c: ColumnOnPlan): PlanPlaced {
     const base = ends[0]!.node;
     const lowest = Math.min(...c.levels.map((l) => l.z));
     if (c.fixBase && spans[0] === 0 && Math.abs(lv[0]!.z - lowest) < 1e-9 && ![...modelStore.supports.values()].some((s) => s.nodeId === base)) modelStore.addSupport(base, 'fixed3d');
-    out.groupId = declare(nextName('C')(), { elements: mine }, {
-      kind: 'column', provenance: 'declared', levelFrom: lv[spans[0]!]!.id, levelTo: lv[spans[spans.length - 1]! + 1]!.id,
-      fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+    const levelFrom = lv[spans[0]!]!.id, levelTo = lv[spans[spans.length - 1]! + 1]!.id;
+    // A column drawn on one below continues it, as in CYPECAD: one more span with its name.
+    const below = [...modelStore.model.groups.values()].find((g) => {
+      const d = g.data as PhysicalData | undefined;
+      return g.kind === PHYSICAL_GROUP_KIND && d?.kind === 'column' && d.levelTo === levelFrom
+        && (g.members.elements ?? []).some((id) => { const e = modelStore.elements.get(id); return e?.nodeI === base || e?.nodeJ === base; });
     });
+    if (below) {
+      modelStore.setGroupMembers(below.id, { ...below.members, elements: [...(below.members.elements ?? []), ...mine] });
+      modelStore.setGroupData(below.id, { ...(below.data ?? {}), levelTo } as Record<string, unknown>);
+      out.groupId = below.id;
+    } else {
+      out.groupId = declare(nextName('C')(), { elements: mine }, {
+        kind: 'column', provenance: 'declared', levelFrom, levelTo,
+        fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+      });
+    }
     out.created = 1;
     out.bars = mine;
   });
