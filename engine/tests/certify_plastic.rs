@@ -1066,6 +1066,40 @@ fn review_axial_signed_tail_under_perpendicular_tip_force() {
     }
 }
 
+fn cancelled_axial_cantilever(i: usize, j: usize, cancel: bool) -> SolverInput {
+    let span = |q, a, b| SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: q, q_j: q, a, b });
+    let mut loads = vec![nodal(2, 1.0, -1.0), span(1.0, None, None)];
+    if cancel {
+        loads.extend([span(-1.0, None, Some(0.5)), span(-1.0, Some(0.5), None)]);
+    }
+    make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", i, j, 1, 1, false, false)], vec![(1, 1, "fixed")], loads,
+    )
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_cancelling_axial_spans_add_no_axial_demand() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    for (i, j) in [(1, 2), (2, 1)] {
+        let wire = LimitInput { solver: cancelled_axial_cantilever(i, j, true), mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 1.4142134)]) };
+        let r = certified_limit_2d(&wire).unwrap();
+        assert!(r.lambda <= 1.0 && r.lambda_upper >= 1.0 && r.lambda >= 1.0_f64.next_down(), "{i}-{j}: {r:?}");
+    }
+}
+
+#[test]
+fn review_1927_an_uncancelled_axial_span_still_governs() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    for (i, j) in [(1, 2), (2, 1)] {
+        let wire = LimitInput { solver: cancelled_axial_cantilever(i, j, false), mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 1.4142134)]) };
+        let r = certified_limit_2d(&wire).unwrap();
+        let exact = 1.4142134 / 2.0_f64.sqrt();
+        assert!(r.lambda < 1.0 && (r.lambda - exact).abs() < 1e-12 && r.lambda_upper >= r.lambda, "{i}-{j}: {r:?}");
+    }
+}
+
 #[test]
 fn review_axial_taper_to_irrational_restrained_end() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
