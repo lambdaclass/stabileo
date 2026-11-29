@@ -18028,6 +18028,7 @@ const de: Translations = {
   "building.slab.loads": "Lasten im Grundriss zeichnen",
   "building.slab.loadsHint": "Punkt-, Linien- und Flächenlasten auf den Decken dieser Ebene, mit Wert und Lastfall.",
   "building.slab.loadsStarted": "Zeichnen Sie die Last im Grundriss: Punkt, Linie, Rechteck oder Polygon.",
+  "planMarks.up": "AUF",
 };
 
 export default de;

@@ -16,7 +16,7 @@
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { meshRunning } from '../lib/store/mesh-progress.svelte';
-  import { t, tp } from '../lib/i18n';
+  import { i18n, t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
   import { drawAxisGizmoOn } from '../lib/viewport3d/axis-gizmo';
@@ -45,10 +45,7 @@
   import { viewCategories, type ViewCategory } from '../lib/store/view-categories.svelte';
   import { syncUnderlays } from '../lib/three/underlay-3d';
   import { tracked } from '../lib/model/building/drafting-input';
-  import { buildSlabSymbols } from '../lib/three/slab-symbols';
-  import { releasedEnds } from '../lib/model/building/edit-physical';
-  import { planLoadSymbols } from '../lib/model/building/load-on-plan';
-  import { physicalPlates } from '../lib/store/physical-plates';
+  import { planSymbols } from '../lib/viewport3d/plan-symbols';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
@@ -2028,24 +2025,16 @@
     invalidate();
   });
 
-  // The slabs' symbols on the storey's ceiling, in the plan view (PRO).
+  // The plan of formwork over the storey in the plan view (PRO): slabs, cuts, names, stairs, loads.
   let slabSymbolsGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups;
+    void modelStore.modelVersion; void modelStore.model.groups; void i18n.locale;
     const on = uiStore.analysisMode === 'pro' && uiStore.planView3D;
     const ceiling = on ? storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling : null;
     if (!scene) return;
     if (slabSymbolsGroup) { scene.remove(slabSymbolsGroup); disposeObject(slabSymbolsGroup); slabSymbolsGroup = null; }
-    const z = ceiling?.z ?? (on ? uiStore.nodeCreateZ : null);
-    if (z === null) { invalidate(); return; }
-    const list = physicalPlates().flatMap((e) => {
-      const d = e.group.data as { kind?: string; typology?: string; ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
-      if (d?.kind !== 'slab') return [];
-      const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
-      if (ns.length < 3 || ns.some((n) => Math.abs((n.z ?? 0) - z) > 1e-6)) return [];
-      return [{ outline: ns.map((n) => ({ x: n.x, y: n.y })), z: z + (e.surface.rise ?? 0), ...(d.typology ? { typology: d.typology } : {}), ...(d.ribs ? { ribs: d.ribs } : {}), ...(e.surface.rise ? { rise: e.surface.rise } : {}) }];
-    });
-    slabSymbolsGroup = buildSlabSymbols(list, releasedEnds().filter((r) => Math.abs(r.z - z) < 1e-6), planLoadSymbols(z), z);
+    if (!on) { invalidate(); return; }
+    slabSymbolsGroup = planSymbols(uiStore.nodeCreateZ, ceiling?.z ?? uiStore.nodeCreateZ);
     if (slabSymbolsGroup) scene.add(slabSymbolsGroup);
     invalidate();
   });

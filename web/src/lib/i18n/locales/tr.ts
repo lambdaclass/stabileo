@@ -18029,6 +18029,7 @@ const tr: Translations = {
   "building.slab.loads": "Planda yük çiz",
   "building.slab.loadsHint": "Bu tavanın döşemelerine değeri ve yük durumuyla tekil, çizgisel ve yayılı yükler.",
   "building.slab.loadsStarted": "Yükü planda çizin: tekil, çizgisel, dikdörtgen veya çokgen.",
+  "planMarks.up": "ÇIKIŞ",
 };
 
 export default tr;

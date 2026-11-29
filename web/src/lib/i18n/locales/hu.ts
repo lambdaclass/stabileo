@@ -17742,6 +17742,7 @@ const hu: Translations = {
   "building.slab.loads": "Terhek rajzolása alaprajzon",
   "building.slab.loadsHint": "Koncentrált, vonalmenti és felületi terhek e szint födémjein, értékükkel és teheresetükkel.",
   "building.slab.loadsStarted": "Rajzolja meg a terhet az alaprajzon: koncentrált, vonalmenti, téglalap vagy sokszög.",
+  "planMarks.up": "FEL",
 };
 
 export default hu;

@@ -11,6 +11,9 @@ import type { P2 } from '../model/building/draw-on-plan';
 import { createTextSprite } from './selection-helpers';
 import { ink3 } from '../theme/ink';
 
+/** Text in model units, as a plan of formwork writes it: about 15 cm high. */
+const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
+
 export interface SlabSymbol {
   outline: P2[];
   /** The slab's top, m. */
@@ -78,7 +81,7 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
     lines.userData.noPick = true;
     group.add(lines);
     if (s.rise) {
-      const label = createTextSprite(`${s.rise > 0 ? '+' : '−'}${Math.abs(s.rise).toFixed(2)}`, '#d9a441', 30);
+      const label = textLabel(`${s.rise > 0 ? '+' : '−'}${Math.abs(s.rise).toFixed(2)}`, '#d9a441');
       label.position.set((x0 + x1) / 2, (y0 + y1) / 2 - Math.min(y1 - y0, 2) * 0.3, z);
       label.userData.noPick = true;
       group.add(label);
@@ -95,7 +98,7 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
     lines.userData.noPick = true;
     group.add(lines);
     const cx = l.outline.reduce((s, p) => s + p.x, 0) / l.outline.length, cy = l.outline.reduce((s, p) => s + p.y, 0) / l.outline.length;
-    const label = createTextSprite(l.label, '#5fb0e0', 40);
+    const label = textLabel(l.label, '#5fb0e0');
     label.position.set(cx, cy, z - 0.005);
     label.userData.noPick = true;
     group.add(label);

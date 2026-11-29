@@ -18191,5 +18191,6 @@ const en: Record<string, string> = {
   "building.slab.loads": "Draw loads on the plan",
   "building.slab.loadsHint": "Point, line and area loads on the slabs of this ceiling, with their value and load case.",
   "building.slab.loadsStarted": "Draw the load on the plan: point, line, rectangle or polygon.",
+  "planMarks.up": "UP",
 };
 export default en;

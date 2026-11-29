@@ -18180,5 +18180,6 @@ const es: Record<string, string> = {
   "building.slab.loads": "Dibujar cargas en planta",
   "building.slab.loadsHint": "Cargas puntuales, lineales y superficiales sobre las losas de este techo, con su valor e hipótesis.",
   "building.slab.loadsStarted": "Dibujá la carga en planta: puntual, lineal, rectángulo o polígono.",
+  "planMarks.up": "SUBE",
 };
 export default es;

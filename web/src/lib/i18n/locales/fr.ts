@@ -18028,6 +18028,7 @@ const fr: Translations = {
   "building.slab.loads": "Dessiner des charges en plan",
   "building.slab.loadsHint": "Charges ponctuelles, linéiques et surfaciques sur les dalles de ce plafond, avec leur valeur et leur cas de charge.",
   "building.slab.loadsStarted": "Dessinez la charge en plan : ponctuelle, linéique, rectangle ou polygone.",
+  "planMarks.up": "MONTÉE",
 };
 
 export default fr;

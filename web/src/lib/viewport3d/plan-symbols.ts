@@ -1,0 +1,92 @@
+/**
+ * Everything the plan view of a storey draws over the model, as a plan of formwork: the slabs of
+ * its ceiling (crossed, ribbed, raised), the beams' released ends and the loads drawn there, the
+ * concrete columns and walls cut through hatched, each column and beam named with its size (a
+ * steel one with its profile), and the stairs that start on its floor with their risers and arrow.
+ */
+import * as THREE from 'three';
+import { modelStore } from '../store/model.svelte';
+import { physicalGroups } from '../store/physical';
+import { physicalPlates } from '../store/physical-plates';
+import { t } from '../i18n';
+import { buildSlabSymbols, type SlabSymbol } from '../three/slab-symbols';
+import { buildPlanMarks, type PlanLabel, type StairMark } from '../three/plan-marks';
+import { releasedEnds, beamShape } from '../model/building/edit-physical';
+import { planLoadSymbols } from '../model/building/load-on-plan';
+import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
+import { familyOfMaterial } from '../model/building/typology-defaults';
+import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
+import type { P2 } from '../model/building/draw-on-plan';
+
+const COLOR = { concrete: '#b8c2ca', steel: '#8fb6e6', timber: '#d1a878', other: '#b8c2ca' } as const;
+const cm = (m: number) => Math.round(m * 100);
+
+function slabsAt(z: number): SlabSymbol[] {
+  return physicalPlates().flatMap((e) => {
+    const d = e.group.data as { kind?: string; typology?: string; ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
+    if (d?.kind !== 'slab') return [];
+    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
+    if (ns.length < 3 || ns.some((n) => Math.abs((n.z ?? 0) - z) > 1e-6)) return [];
+    return [{ outline: ns.map((n) => ({ x: n.x, y: n.y })), z: z + (e.surface.rise ?? 0), ...(d.typology ? { typology: d.typology } : {}), ...(d.ribs ? { ribs: d.ribs } : {}), ...(e.surface.rise ? { rise: e.surface.rise } : {}) }];
+  });
+}
+
+const familyOf = (materialId: number | undefined) => {
+  const m = materialId !== undefined ? modelStore.materials.get(materialId) : undefined;
+  return (m ? familyOfMaterial(m) : null) ?? 'other';
+};
+
+/** The columns and walls standing up to `ceiling`, and the beams on it: hatch for the concrete ones, a label for each. */
+function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[] } {
+  const hatch: P2[][] = [], labels: PlanLabel[] = [];
+  const groups = new Map(physicalGroups().map((g) => [g.name, g]));
+  for (const s of supportsAtLevel(ceiling)) {
+    if (s.kind === 'beam') continue;
+    const g = s.name ? groups.get(s.name) : undefined;
+    const el = g?.members.elements?.[0] !== undefined ? modelStore.elements.get(g.members.elements[0]) : undefined;
+    const fam = s.kind === 'wall' ? 'concrete' : familyOf(el?.materialId);
+    if (fam === 'concrete') hatch.push(supportCorners(s));
+    if (s.kind !== 'column' || !s.name) continue;
+    const sec = el ? modelStore.sections.get(el.sectionId) : undefined;
+    const size = fam === 'steel' ? sec?.name ?? '' : `${cm(s.hu * 2)}×${cm(s.hv * 2)}`;
+    labels.push({ at: { x: s.center.x + s.hu + 0.25, y: s.center.y + s.hv + 0.2 }, text: `${s.name} ${size}`.trim(), color: COLOR[fam] });
+  }
+  for (const g of physicalGroups()) {
+    if (g.physical.kind !== 'beam') continue;
+    const sh = beamShape(g);
+    if (!sh || Math.abs(sh.z - ceiling) > 1e-6) continue;
+    const L = Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y) || 1;
+    const v = { x: -(sh.b.y - sh.a.y) / L, y: (sh.b.x - sh.a.x) / L };
+    const fam = familyOf(sh.materialId);
+    const size = fam === 'steel' ? modelStore.sections.get(sh.sectionId)?.name ?? '' : `${cm(sh.width)}×${cm(sh.height)}`;
+    const off = sh.width / 2 + 0.2;
+    labels.push({ at: { x: (sh.a.x + sh.b.x) / 2 + v.x * off, y: (sh.a.y + sh.b.y) / 2 + v.y * off }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
+  }
+  return { hatch, labels };
+}
+
+/** The stairs and ramps whose foot is on `floor`, laid out again from what they were drawn with. */
+function stairsFrom(floor: number): StairMark[] {
+  const out: StairMark[] = [];
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; circulation?: Partial<CirculationSpec> & { path: P2[]; width: number; zFrom: number; zTo: number } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || Math.abs(d.circulation.zFrom - floor) > 1e-6) continue;
+    const c = d.circulation;
+    const spec: CirculationSpec = { riserTarget: 0.175, maxSlope: 0.08, ...c, kinds: c.kinds ?? [] } as CirculationSpec;
+    out.push({ layout: layoutCirculation(spec), width: c.width, up: t('planMarks.up') });
+  }
+  return out;
+}
+
+/** The plan view's symbols for the storey from `floor` to `ceiling` (the same level on the top one). */
+export function planSymbols(floor: number, ceiling: number): THREE.Group | null {
+  const group = new THREE.Group();
+  group.name = 'planSymbols';
+  group.userData.noPick = true;
+  const slabs = buildSlabSymbols(slabsAt(ceiling), releasedEnds().filter((r) => Math.abs(r.z - ceiling) < 1e-6), planLoadSymbols(ceiling), ceiling);
+  if (slabs) group.add(slabs);
+  const named = cutAndNamed(ceiling);
+  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), z: ceiling - 0.004 });
+  if (marks) group.add(marks);
+  return group.children.length ? group : null;
+}

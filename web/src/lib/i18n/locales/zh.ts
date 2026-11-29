@@ -17766,6 +17766,7 @@ const zh: Translations = {
   "building.slab.loads": "在平面上绘制荷载",
   "building.slab.loadsHint": "在此层顶楼板上绘制集中、线和面荷载，并指定数值和荷载工况。",
   "building.slab.loadsStarted": "在平面上绘制荷载：集中、线、矩形或多边形。",
+  "planMarks.up": "上",
 };
 
 export default zh;

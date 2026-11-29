@@ -17833,5 +17833,6 @@ const pt: Translations = {
   "building.slab.loads": "Desenhar cargas na planta",
   "building.slab.loadsHint": "Cargas pontuais, lineares e superficiais sobre as lajes deste teto, com seu valor e caso de carga.",
   "building.slab.loadsStarted": "Desenhe a carga na planta: pontual, linear, retângulo ou polígono.",
+  "planMarks.up": "SOBE",
 };
 export default pt;
