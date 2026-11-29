@@ -512,6 +512,14 @@ function cutOf(f: StationForces, ax: { ex: V3; ey: V3; ez: V3 }, s: 1 | -1): Cut
   return { n: F[2]!, mx: H[0]!, my: H[1]!, vx: F[0]!, vy: F[1]! };
 }
 
+type MomentPair = Pick<StationForces, 'n' | 'my' | 'mz'>;
+const covers = (a: MomentPair, x: MomentPair) => Math.abs(a.my) >= Math.abs(x.my) - 1e-6 && Math.abs(a.mz) >= Math.abs(x.mz) - 1e-6;
+
+export function uncoveredPairs<T extends MomentPair>(ends: readonly MomentPair[], stations: readonly T[]): T[] {
+  const open = stations.filter((x) => !ends.some((e) => covers(e, x)));
+  return open.filter((x, i) => !open.some((o, j) => j !== i && covers(o, x) && (!covers(x, o) || j < i)));
+}
+
 export function columnDemands(m: DemandInput): ColumnDemand[] {
   const inc = incidence(m);
   const out: ColumnDemand[] = [];
@@ -560,10 +568,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         let vx = 0, vy = 0, tu = 0;
         const stations = runStations(m, st, set);
         for (const { s } of stations) { vx = Math.max(vx, Math.abs(s.vz)); vy = Math.max(vy, Math.abs(s.vy)); tu = Math.max(tu, Math.abs(s.torsion)); }
-        const ends = { mx: Math.max(Math.abs(t.my), Math.abs(b.my)), my: Math.max(Math.abs(t.mz), Math.abs(b.mz)) };
-        const peak = (k: 'my' | 'mz') => stations.reduce<Station | undefined>((w, x) => (!w || Math.abs(x.s[k]) > Math.abs(w.s[k]) ? x : w), undefined);
-        const inner = [peak('my'), peak('mz')].filter((x): x is Station => !!x && (Math.abs(x.s.my) > ends.mx + 1e-6 || Math.abs(x.s.mz) > ends.my + 1e-6))
-          .map((x) => ({ pu: -x.s.n, mx: x.s.my, my: x.s.mz }));
+        const inner = uncoveredPairs([b, t], stations.map(({ s }) => s)).map((s) => ({ pu: -s.n, mx: s.my, my: s.mz }));
         const axialDiagrams = st.map(({ e }) => computeDiagram3D(by.get(e.id)!, 'axial'));
         const axialRange = {
           min: Math.min(...axialDiagrams.map(d => -d.maxValue)),

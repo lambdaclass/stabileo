@@ -16,7 +16,7 @@ const column = (moments: ReadonlyArray<readonly [number, number]>) => {
   return row!.cases[0]!;
 };
 
-it.skip('known wrong result: #2670 keeps an interior biaxial tuple that neither end moment covers', () => {
+it('keeps an interior biaxial tuple that neither end moment covers', () => {
   const k = column([[100, 0], [90, 90], [0, 100]]);
   expect(k).toMatchObject({ mxBot: 100, myBot: 0, mxTop: 0, myTop: 100 });
   expect(k.inner).toContainEqual({ pu: 500, mx: 90, my: 90 });
