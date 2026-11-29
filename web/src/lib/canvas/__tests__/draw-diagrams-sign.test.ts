@@ -136,3 +136,15 @@ it('known wrong result: #1927 — the reaction renderer reports only visible pai
   expect(drawReactions(canvas, reactions, () => null)).toBe(false);
   expect(drawReactions(canvas, reactions, () => ({ x: 1, y: 2 }))).toBe(true);
 });
+
+it.skip('known wrong result: #1927 — the envelope probe recovers crossing moment cases before taking extrema', async () => {
+  const { envelopeRangeAt } = await import('../draw-diagrams');
+  const data = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 1],
+    posValues: [20, 20], negValues: [10, 10] }], globalMax: 20 };
+  const states = [[10, 20], [20, 10]].map(([a, b]) => ({ elementForces: [{
+    elementId: 3, length: 1, mStart: a!, mEnd: b!, vStart: a! - b!, vEnd: a! - b!,
+    nStart: 0, nEnd: 0, qI: 0, qJ: 0, pointLoads: [], distributedLoads: [],
+  }] }));
+  expect(envelopeRangeAt(data, 3, 0.5, states)).toEqual([-15, -15]);
+  expect(envelopeRangeAt(data, 3, 0.5)).toBeNull();
+});

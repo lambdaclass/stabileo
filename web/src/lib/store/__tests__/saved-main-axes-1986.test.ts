@@ -54,3 +54,10 @@ it('known wrong result: #1551 — review preserves the member and global warning
       .toEqual([[[1, 3], 'frame'], [undefined, undefined]]);
   }
 });
+
+it.skip('known wrong result: #1927 — the archived portal retains the original unbounded warning', () => {
+  const portal = JSON.parse(readFileSync(out, 'utf8'))['portal-second-order'];
+  for (const result of [portal.linear, portal.nonlinear.linearResults]) {
+    expect(result.structuredDiagnostics.filter((d: { phase: string }) => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED')).toHaveLength(1);
+  }
+});

@@ -379,3 +379,27 @@ it('known wrong result: #1927 — spatial free-body loads and reactions advance 
   expect(resultsStore.screen.results3D!.reactions).toEqual(independent.reactions);
   expect(independent.reactions).not.toEqual(previous);
 });
+
+it.skip.each(['momentY', 'momentZ'] as const)('known wrong result: #1927 — a section turn releases held %s', diagram => {
+  const id = solvedCantilever3D();
+  const section = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)!;
+  expect(section.iy).not.toBe(section.iz);
+  resultsStore.diagramType = diagram;
+  editE(2);
+  expect(resultsStore.screen.held).toBe(true);
+  modelStore.updateSection(section.id, { rotation: 90 });
+  expect(resultsStore.screen.held).toBe(false);
+});
+
+it('editing a span clears a standalone influence line with live calculation disabled', () => {
+  uiStore.liveCalc = false;
+  modelStore.clear();
+  const a = modelStore.addNode(0, 0), b = modelStore.addNode(2, 0);
+  const member = modelStore.addElement(a, b, 'frame');
+  resultsStore.setInfluenceLine({ quantity: 'Rz', targetNodeId: a, points: [{ x: 0, y: 0, elementId: member, t: 0, value: 1 }] });
+  expect(resultsStore.influenceLine?.points.length).toBe(1);
+  expect(resultsStore.results).toBeNull();
+  expect(resultsStore.results3D).toBeNull();
+  modelStore.updateNode(b, 4, 0);
+  expect(resultsStore.influenceLine).toBeNull();
+});
