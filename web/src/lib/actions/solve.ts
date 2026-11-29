@@ -84,7 +84,6 @@ export async function solveNow(): Promise<SolveOutcome> {
     reportModelDiagnostics();
     try {
       const outcome = runSolve2D();
-      if (resultsStore.singleResults) resultsStore.restoreView(false);
       noteSolve(outcome.ok, startedAt);
       return outcome;
     } catch (e) {
@@ -127,17 +126,21 @@ function runSolve2D(): SolveOutcome {
     // Auto-solve combinations if they exist
     let comboText = '';
     // Basic with load cases off shows no combinations: none are solved.
-    if (modelStore.model.combinations.length > 0 && uiStore.showLoadCasePicker) {
-      const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
-      if (typeof comboResult === 'string' || !comboResult) {
-        const error = errorText(comboResult, t('results.emptyModelError'));
-        uiStore.toast(error, 'error');
-        return { ok: false, error };
+    try {
+      if (modelStore.model.combinations.length > 0 && uiStore.showLoadCasePicker) {
+        const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+        if (typeof comboResult === 'string' || !comboResult) {
+          const error = errorText(comboResult, t('results.emptyModelError'));
+          uiStore.toast(error, 'error');
+          return { ok: false, error };
+        }
+        if (comboResult && typeof comboResult !== 'string') {
+          resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
+          comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
+        }
       }
-      if (comboResult && typeof comboResult !== 'string') {
-        resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
-        comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
-      }
+    } finally {
+      resultsStore.restoreView(false);
     }
     // Show diagnostics warnings if present
     const diagWarnings = [
