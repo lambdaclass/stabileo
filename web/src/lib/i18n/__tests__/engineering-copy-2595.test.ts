@@ -44,6 +44,12 @@ describe.each(LOCALES)('%s rigid-member and shear copy (#2595)', (locale) => {
     }
   });
 
+  it.fails('known wrong result: #2595 rigid members have zero mechanical elongation, not zero elongation', () => {
+    for (const key of ['gic.transRigid', 'dsm.rigid.reduce', 'dsm.rigid.axial']) {
+      expect(dict[`course.kinematics.${key}`], key).toMatch(/αΔTL|α·ΔT·L/);
+    }
+  });
+
   it('turning shear deformation off keeps axial and torsional deformation', () => {
     expect(dict['spec.analysis.shearHint']).toMatch(AXIAL[locale]);
     expect(dict['spec.analysis.shearHint']).toMatch(TORSION[locale]);
