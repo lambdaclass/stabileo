@@ -94,13 +94,15 @@ Corrections made:
 - the compression lap is 0.07·fy·db;
 - the printed stirrup hook is max(6db; 75 mm).
 
-Still open:
-- bidirectional one-way shear (22.5.1.11);
-- spiral column cover, which matters once spiral columns are designed;
-- the 2005 values the audit found different, which matter once the 2005 edition is enabled.
+Closed since the audit:
+- spiral column cover, 35 mm or 40 mm by bar (Tabla 20.5.1.3.1 (c));
+- the CIRSOC 201-2005 values that differ (slab steel 0.0018·420/fy ≥ 0.0014, slab spacing 25·db and 300 mm,
+  1.33·dagg between bars), kept in the engine for the edition choice.
 
-The INTI download of CIRSOC 201-2025 today is a different file from the one the repository converted. The pages
-compared agree; a full comparison is pending.
+Still open: bidirectional one-way shear (22.5.1.11).
+
+The INTI download of CIRSOC 201-2025 today differs from the file the repository converted only in its signature
+sheet; the numbers agree page by page.
 
 ## Official sources
 

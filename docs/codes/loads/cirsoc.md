@@ -19,7 +19,7 @@ earlier generations and what changes between them.
 | Code | Subject | Stabileo |
 |---|---|---|
 | CIRSOC 101 §2 | Strength combinations 1 to 7 with exceptions 1 and 2 | yes |
-| CIRSOC 101 §2.3.3, §2.4.2 | Combinations with atmospheric ice; extraordinary events and residual capacity | not yet |
+| CIRSOC 101 §2.3.3, §2.4.2 | Combinations with atmospheric ice; extraordinary events and residual capacity | partly: a model with ice or extraordinary cases is told they apply, with the clauses; the rows are not generated |
 | CIRSOC 101 §3 | Unit weights of materials (Tablas 3.1 and 3.2) | partly: the converted text misses three pages of the tables (masonry, bricks, timber, mortars), which are typed by hand today |
 | CIRSOC 101 §4 | Imposed loads (Tabla 4.1), partitions, concentrated loads, reduction by area, heavy loads, assembly, one-way slabs, roofs | yes; concentrated loads stop the plan for a manual check |
 | CIRSOC 101 thermal | Temperature actions | yes |
@@ -66,9 +66,11 @@ Corrections made:
 - Assembly loads above 5 kN/m² go on to the heavy-load reduction, as §4.7.5 reads.
 - CIRSOC 104 records its legal instrument.
 
+Closed since the audit: the height regularity of Tabla 2.5 before the static method (weak storey, stiffness, mass and
+geometry irregularity, re-entrant corners, non-orthogonal elements; a computed mass jump of 30 % is flagged).
+
 Still open:
-- the height regularity check before the static method;
-- the ice and extraordinary-event combinations;
+- the ice and extraordinary-event combinations as generated rows;
 - the missing pages of Tablas 3.1 and 3.2.
 
 ## Official sources
