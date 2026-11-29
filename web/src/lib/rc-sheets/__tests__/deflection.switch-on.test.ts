@@ -384,7 +384,7 @@ it.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong 
   }
 });
 
-it.skip.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 prints the actual tension steel and depth under reversed flange bending', rules => {
+it.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 prints the actual tension steel and depth under reversed flange bending', rules => {
   const input = beamInput({ section: {...beamInput().section, As: 0.0012, AsPrime: 0.0004, dPrime: 0.08, flange: {bf: 0.9, hf: 0.12}},
     service: svc({k: -200, m: -120}, zero), settings: {always: true} });
   const step = rules.check(input, f).group.steps.find(s => s.label.endsWith('.icr'))!;

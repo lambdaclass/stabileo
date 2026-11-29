@@ -326,7 +326,8 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
       const n = ES / (Ec / 1000);
       const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
-      const { Ig, Mcr, Icr } = stiffness(st.total.m);
+      const totalSection = stiffness(st.total.m);
+      const { Ig, Mcr, Icr } = totalSection;
       const effective = (orientation: number, magnitude: number) => {
         const props = stiffness(orientation);
         return mech.effectiveInertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
@@ -346,7 +347,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (§19.2.2.1); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
         { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.ie', formula: `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${T('Table 24.2.3.5', 'Tabla 24.2.3.5')})`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${T('months', 'meses')}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
@@ -420,7 +421,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(s.creep, 2)}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctm·Ig/yt', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sustained.As * 1e4, 2)} cm², A's = ${f(sustained.Ac * 1e4, 2)} cm², d = ${cm(f, sustained.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },
         { label: 'rcSheets.s.defl.shrinkage', value: '' },
         { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
@@ -462,7 +463,8 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
       const Ec = (3250 * Math.sqrt(x.fc) + 14000) * 1000;
       const n = ES / (Ec / 1000);
       const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.35 * Math.sqrt(x.fc) * 1000, mech);
-      const { Mcr, Icr } = stiffness(st.total.m);
+      const totalSection = stiffness(st.total.m);
+      const { Mcr, Icr } = totalSection;
       const branson = (orientation: number, magnitude: number) => {
         const props = stiffness(orientation);
         const r = Math.abs(magnitude) > props.Mcr ? (props.Mcr / Math.abs(magnitude)) ** 3 : 1;
@@ -482,7 +484,7 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: 'Ec = 3250·√fck + 14000; n = Es/Ec', value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctk·Ig/yt; fctk = 0.35·√fck', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.ieBranson', formula: 'Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig', value: `${f(IeT * 1e8, 0)} · ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: "λ = 2 − 1.2·A's/As ≥ 0.6", value: `λ = ${f(lambda, 2)}` },
