@@ -57,3 +57,30 @@ it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s 
   expect(test(2).verifications.find(v => v.label === 'rcSheets.v.stirrupLegs')?.ok).toBe(false);
   expect(test(8).verifications.find(v => v.label === 'rcSheets.v.stirrupLegs')?.ok).toBe(true);
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks concurrent station forces and rejects axial failure at zero moment', async code => {
+  const design = (await import('../codes')).rulesFor(code).beamRow;
+  const row = (states: { x: number; m: number; n: number; v: number; t: number; shear: boolean }[]) => {
+    const vs = Math.max(...states.map(p => p.v)), ts = Math.max(...states.map(p => p.t));
+    const combo = { combo: 'U', mStart: -10, mSpan: 10, mEnd: 0, mPos: 10, mNeg: 10, nStart: 0, nSpan: 0, nEnd: 0, v: vs, nV: 0, t: ts, stations: states };
+    return design(demand({ start: sec(0, 0, 10), span: sec(2.5, 10, 0), end: sec(5, 0, 0), negAny: { value: 10 }, vu: { value: vs }, tu: { value: ts }, combos: [combo] }), ctx, bars(12), fmt);
+  };
+  const s = { x: 0, m: -10, n: 0, v: 130, t: 0, shear: true }, t = { x: 2.5, m: 10, n: 0, v: 0, t: 38, shear: true };
+  const vOnly = row([s]), tOnly = row([t]), apart = row([s, t]), together = row([{ ...s, t: t.t }]);
+  expect(apart.combos.rows[0]!.ratio).toBeCloseTo(Math.max(vOnly.combos.rows[0]!.ratio!, tOnly.combos.rows[0]!.ratio!), 9);
+  expect(apart.combos.rows[0]!.ratio!).toBeLessThan(together.combos.rows[0]!.ratio!);
+  const axial = row([s, t, { x: 1.33, m: 0, n: 1e6, v: 0, t: 0, shear: true }]);
+  expect(axial.combos.rows[0]!.ok).toBe(false);
+  expect(axial.status).toBe('fail');
+});
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks the largest torsion gap on each side and reports final stirrup requirements', async code => {
+  const design = (await import('../codes')).rulesFor(code).beamRow;
+  const cage = { ...bars(10), stirrups: { dia: 10, legs: 4, spacing: 0.1 } };
+  const d = demand({ b: 0.21, h: 0.76 });
+  const six = design(d, ctx, cage, fmt);
+  expect(six.verifications.find(v => v.label === 'rcSheets.v.alSpacing')!.ok).toBe(false);
+  const eight = design(d, ctx, { ...cage, torsionLong: { count: 8, dia: 12 } }, fmt);
+  expect(eight.verifications.find(v => v.label === 'rcSheets.v.alSpacing')!.ok).toBe(true);
+  expect(eight.req.stirrupPerLeg.toFixed(2)).toBe(parseFloat(perLeg(eight)!).toFixed(2));
+});
