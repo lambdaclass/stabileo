@@ -1668,8 +1668,8 @@
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
   <header class="app-header" class:has-autosave={showAutosaveBanner}>
     <div class="logo">
-      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')}>
-        <span class="logo-icon">△</span>
+      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
+        <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
         <span class="logo-text">Stabileo</span>
       </button>
       <!--
@@ -1722,7 +1722,6 @@
             if (uiStore.appMode === 'pro') { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }
             else openBasicPanel('project');
           }}
-          onHome={() => { history.pushState(null, '', '/'); syncRouteState(); }}
         />
       {/if}
     </div>
@@ -2788,6 +2787,14 @@
   }
   .logo-home:hover .logo-text { color: var(--st-text); }
   .logo-home:hover .logo-icon { color: var(--st-accent-hover); }
+  .logo-home { border-radius: var(--st-radius-lg); padding: 2px 8px 2px 4px; margin-left: -4px; transition: background 0.15s; }
+  .logo-home:hover, .logo-home:focus-visible { background: color-mix(in srgb, var(--st-text) 7%, transparent); }
+  .logo-mark { position: relative; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; }
+  .logo-mark > * { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
+  .logo-house { display: grid; place-items: center; color: var(--st-accent); opacity: 0; transform: translateY(3px) scale(0.85); }
+  .logo-home:hover .logo-icon, .logo-home:focus-visible .logo-icon { opacity: 0; transform: translateY(-3px) scale(0.85); }
+  .logo-home:hover .logo-house, .logo-home:focus-visible .logo-house { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .logo-mark > * { transition: none; } }
 
   .logo-icon {
     font-size: 1.5rem;

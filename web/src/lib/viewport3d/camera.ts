@@ -129,6 +129,35 @@ export function zoomToFit(
   }
 }
 
+/** The whole model in view, seen from where the camera already looks. */
+export function frameKeepingView(
+  camera: THREE.Camera,
+  controls: OrbitControls,
+  nodes: Map<number, NodePosition>,
+  orthoCamera: THREE.OrthographicCamera,
+  container?: HTMLElement | null,
+): void {
+  if (!camera || !controls) return;
+  const { center, maxDim } = getModelBounds(nodes);
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-12) dir.set(1, 1, 0.6);
+  dir.normalize();
+  const dist = maxDim * 1.5;
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, dist);
+  controls.update();
+  if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
+    const persp = camera as THREE.PerspectiveCamera;
+    persp.near = nearPlaneFor(dist);
+    persp.far = farPlaneFor(dist, uiStore.gridExtent3D);
+    persp.updateProjectionMatrix();
+  }
+  if (camera === orthoCamera) {
+    const containerAspect = container ? container.clientWidth / container.clientHeight : 1;
+    syncOrthoFrustum(orthoCamera, camera.position, controls.target, containerAspect);
+  }
+}
+
 // ─── setView ────────────────────────────────────────────────
 
 /** The six faces of the model's bounding box, and the isometric. `side` is `right`, kept for old callers. */

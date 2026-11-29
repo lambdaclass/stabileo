@@ -95,7 +95,7 @@
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
   import { getGroundIntersection as _getGroundIntersection, findNodeHit as _findNodeHit, findElementHit as _findElementHit, segmentIntersectsRect2D, worldPerPixel } from '../lib/viewport3d/picking';
-  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
+  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
   import { createFrameCoalescer } from '../lib/viewport3d/frame-coalesce';
   import { planeNormal, projectNodeToScene, setCameraUp, shouldProjectModelToXZ, GLOBAL_X, GLOBAL_Y, GLOBAL_Z } from '../lib/geometry/coordinate-system';
   import { setCameraProbe, setWorldProjector } from '../lib/viewport3d/camera-probe';
@@ -4029,6 +4029,24 @@
     invalidate();
   }
 
+  function frameView() {
+    if (uiStore.planView3D) { framePlan(); return; }
+    frameKeepingView(camera, controls, modelStore.nodes, orthoCamera, container);
+    invalidate();
+  }
+
+  let framedAt: number[] | null = null;
+  const cameraPose = () => (controls ? [...camera.position.toArray(), ...controls.target.toArray()] : []);
+  /** A second press with the camera still where the first left it goes back to the home view. */
+  function fitThenHome() {
+    const now = cameraPose();
+    const reach = Math.max(1e-6, camera.position.distanceTo(controls.target));
+    const still = framedAt !== null && now.every((v, i) => Math.abs(v - framedAt![i]) < reach * 0.01);
+    if (still) setView('iso');
+    else frameView();
+    framedAt = cameraPose();
+  }
+
   // ─── Navigation: what a drag does, and the plan view ──────────
   /**
    * What the mouse does to the camera. By default a left drag orbits (right drag and Shift slide).
@@ -4505,11 +4523,8 @@
     -->
     <PointerModeButton />
     {#if !uiStore.isMobile}
-      <button onclick={() => zoomToFit()} title={t('viewport3d.zoomToFit')} aria-label={t('viewport3d.zoomToFit')} data-testid="dock-fit">
+      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('viewport3d.zoomToFit')} data-testid="dock-fit">
         <Icon name="fit" size={17} />
-      </button>
-      <button onclick={() => setView('iso')} title={t('appShell.homeView')} aria-label={t('appShell.homeView')} data-testid="dock-home">
-        <Icon name="home" size={17} />
       </button>
       <span class="view-dock-rule" aria-hidden="true"></span>
     {/if}
@@ -4536,7 +4551,7 @@
           aria-label={t('ribbon.close')}
           tabindex="-1"
         ></button>
-        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={zoomToFit} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
+        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={frameView} onhome={() => setView('iso')} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
       {/if}
     </div>
   </div>

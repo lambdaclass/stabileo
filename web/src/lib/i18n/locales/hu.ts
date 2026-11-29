@@ -10379,6 +10379,7 @@ const hu: Translations = {
   "appShell.feedbackTip": "Hiba, kérdés vagy valami, ami hiányzik: a Stabileo csapata elolvassa.",
   "appShell.workspace": "Mód",
   "appShell.homeView": "Kezdőnézet",
+  "appShell.fitThenHome": "Kitöltés; újabb kattintás: kezdőnézet",
   "appShell.openExample": "Példa megnyitása…",
   "appShell.tutorials": "Oktatóanyagok megtekintése",
   "appShell.youtubeChannel": "További videók a Stabileo YouTube-csatornáján",

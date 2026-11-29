@@ -11217,6 +11217,7 @@ const es: Record<string, string> = {
   'appShell.feedbackTip': 'Un error, una duda o algo que te falte: lo lee el equipo de Stabileo.',
   'appShell.workspace': 'Modo',
   'appShell.homeView': 'Vista inicial',
+  'appShell.fitThenHome': 'Ajustar vista; otro clic: vista inicial',
   'appShell.openExample': 'Abrir ejemplo…',
   'appShell.tutorials': 'Ver tutoriales',
   'appShell.youtubeChannel': 'Más videos en el canal de YouTube de Stabileo',
