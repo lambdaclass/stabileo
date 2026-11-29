@@ -3610,3 +3610,28 @@ fn review_attached_truss_has_no_bending_rotary_inertia_advisory() {
         }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_shell_joints_interrupt_dynamic_frame_spans() {
+    let i = 0.10_f64.powi(2);
+    let beam = make_3d_beam(2, 4.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
+    for (family, count) in [("plates", 3), ("quads", 4), ("quad9s", 9), ("solidShells", 8), ("curvedShells", 4)] {
+        for attached in [false, true] {
+            let mut model = serde_json::to_value(&beam).unwrap();
+            let mut nodes = vec![if attached { 2 } else { 4 }];
+            nodes.extend(5..(4 + count));
+            for (i, [x, y, z]) in [[2,0,0],[2,1,0],[2,1,1],[2,0,1],[3,0,0],[3,1,0],[3,1,1],[3,0,1],[2,2,1]].into_iter().enumerate() {
+                let id = i + 4;
+                model["nodes"][id.to_string()] = serde_json::json!({"id":id,"x":x,"y":y,"z":z});
+            }
+            model[family] = serde_json::json!({"1":{"id":1,"materialId":1,"thickness":0.1,"nodes":nodes}});
+            let model: SolverInput3D = serde_json::from_value(model).unwrap();
+            for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
+                let ids: Vec<_> = for_3d(&model, analysis).into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS"))
+                    .flat_map(|d| d.element_ids).collect();
+                assert_eq!(ids, if attached { vec![1, 2] } else { vec![] }, "{family} {analysis:?}");
+            }
+        }
+    }
+}
