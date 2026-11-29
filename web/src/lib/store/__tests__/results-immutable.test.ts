@@ -823,7 +823,7 @@ it('known wrong result: #2491 an unnamed contributor list cannot restore a diffe
   expect(resultsStore.results3D?.displacements[0].ux).toBe(21);
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a healthy %s case only displays with available comparison data', async mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 a healthy %s case only displays with available comparison data', async mode => {
   const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   resultsStore.clear();
@@ -834,7 +834,8 @@ it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a healthy %s case
   if (mode === '3d') {
     resultsStore.setCombinationResults3D(new Map([[1, good]]), new Map(), computeEnvelope3D([contributor as never]));
   } else {
-    resultsStore.setCombinationResults(new Map([[1, good]]), new Map(), computeEnvelope([contributor as never]));
+    const plane = { ...contributor, displacements: [{ nodeId: 1, ux: 11, uz: 0, ry: 0 }] };
+    resultsStore.setCombinationResults(new Map([[1, good]]), new Map(), computeEnvelope([plane as never]));
   }
   resultsStore.activeCaseId = 1;
   resultsStore.diagramType = 'axial';

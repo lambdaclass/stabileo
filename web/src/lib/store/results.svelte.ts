@@ -629,11 +629,8 @@ function createResultsStore() {
     get independentSelection(): boolean {
       const space = uiStore.is3DWorkspace;
       if (advancedOpen()) return false;
-      const namedSelection = space && activeView === 'envelope' && liveViewedEnvelope3D() !== null;
-      const selectedBeyondBase = activeView === 'combo' || activeView === 'envelope' || activeCaseId !== null;
-      const baseRefused = selectedBeyondBase && knownIssueResultDisposition(space ? singleResults3D : singleResults).refused;
-      const refusedEnvelope = space ? comboRefused3D() : comboRefused2D();
-      if (!baseRefused && !namedSelection && !refusedEnvelope && !(space ? combosRefused3D() : combosRefused2D())) return false;
+      const comparison = space ? [overlayResults3D, timeHistoryView.storedDiagnostics] : overlayResults;
+      if (knownIssueResultDisposition(comparison).refused) return false;
       const result = space ? this.results3D : this.results;
       return !!result && result === (space ? staticResults3D() : staticResults2D());
     },
