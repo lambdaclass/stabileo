@@ -329,7 +329,7 @@ interface EngineFlexureDesign {
 }
 
 /** The engine's least reinforcement for Mu (kN·m) under Nu (kN, + compression). */
-function engineFlexureDesign(
+export function engineFlexureDesign(
   edition: RegulationEdition, fc: number, fy: number, b: number, h: number, d: number, dPrime: number,
   Mu: number, Nu: number, flange?: { bf: number; hf: number }, allowCompressionSteel = true,
 ): EngineFlexureDesign {

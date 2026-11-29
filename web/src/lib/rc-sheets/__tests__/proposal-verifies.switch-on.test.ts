@@ -252,7 +252,7 @@ it.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts 
   }
 });
 
-it.skip('known wrong result: #2670 calculates sheet compression steel for the centroids of the reported cage', async () => {
+it('known wrong result: #2670 calculates sheet compression steel for the centroids of the reported cage', async () => {
   const { cirsoc201Engine } = await import('../../engine/codes/argentina/cirsoc201-engine');
   const c = { ...ctx, cover: 0.03 }, d = simple({ b: 0.2, h: 0.3, mu: 90 });
   const design = rulesFor('cirsoc201-2025').beamRow;

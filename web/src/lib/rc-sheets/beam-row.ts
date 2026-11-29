@@ -1,6 +1,6 @@
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
-import { checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
+import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { phiMnOf, sectionQuery } from './beam-section-query';
 export { phiMnOf, sectionQuery } from './beam-section-query';
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
@@ -534,17 +534,34 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
 
   const compression = (list: Array<{ r: { isDoublyReinforced: boolean; AsCompReq?: number }; env: Signed }>) =>
     compressionMargin(c) * Math.max(0, ...list.filter((x) => x.env.value > 1e-6 && x.r.isDoublyReinforced).map((x) => x.r.AsCompReq ?? 0));
-  const compTop = compression(posReq), compBottom = compression(negList);
-  const bottom0 = proposeBeamFace(Math.max(bottomReq, compBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters);
+  const provisionalTop = compression(posReq), provisionalBottom = compression(negList);
+  const compressionAt = (cage: BeamAdopted, sag: boolean) => {
+    const list = sag ? posReq : negList;
+    return Math.max(0, ...list.filter(x => x.env.value > 0).map(x => {
+      const bars = barsAt(cage, x.s), sd = cage.stirrups.dia;
+      const tension = faceLayout(sag ? bars.bottom : bars.top, d.b, c.cover, sd);
+      const opposite = faceLayout(sag ? bars.top : bars.bottom, d.b, c.cover, sd);
+      const result = engineFlexureDesign(EDITION, fc, fy, d.b, d.h, d.h - tension.centroidFromFace, opposite.centroidFromFace, x.env.value, x.n, sag ? d.flange : undefined);
+      return result.kind === 'impossible' ? Infinity : compressionMargin(c) * result.AsComp;
+    }));
+  };
+  const bottom0 = proposeBeamFace(Math.max(bottomReq, provisionalBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters);
   const hanger = c.course ? torsionBar(c, Math.max(10, c.stirrupDia, Math.ceil(Math.max(...bottom0.map((g) => g.dia)) * cr.beamHangerShare))) : hangerBar(c);
   const initial: BeamAdopted = {
     bottom: bottom0,
-    top: topReq > 0 || compTop > 0 ? proposeBeamFace(Math.max(topReq, compTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
+    top: topReq > 0 || provisionalTop > 0 ? proposeBeamFace(Math.max(topReq, provisionalTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
     ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4).need, dia: torsionBar(c, 10) } }),
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
   let proposed = initial, iterations = 0;
+  if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
+    const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger) * 2, d, c, cage =>
+      flexChecks(c, d, cage).every(f => f.ok)
+      && groupsArea(cage.top) >= compressionAt(cage, true)
+      && groupsArea(cage.bottom) >= compressionAt(cage, false));
+    if (faces) proposed = faces;
+  }
   let ev = evaluate(d, c, proposed, req, read);
   let seis = seisOf(proposed);
   const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok));
@@ -571,13 +588,14 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   };
   loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
-    const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexChecks(c, d, x).every((f) => f.ok));
+    const faces = searchFaces(proposed, Math.max(bottomReq, provisionalBottom), Math.max(topReq, provisionalTop), d, c, (x) => flexChecks(c, d, x).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
     ev = evaluate(d, c, proposed, req, read); seis = seisOf(proposed);
     if (faces) loop();
   }
   if (!adopted) loopCombos();
   const a = adopted ?? proposed;
+  const compTop = compressionAt(a, true), compBottom = compressionAt(a, false);
   const e = adopted ? evaluate(d, c, a, req, read) : ev;
   const seisA = adopted ? seisOf(a) : seis;
   const ta = e.torsion;
