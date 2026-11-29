@@ -153,7 +153,7 @@ it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-20
   }
 });
 
-it.skip('known wrong result: #2670 bases a lap on the surrounding bars, including another mark in the same layer', () => {
+it('known wrong result: #2670 bases a lap on the surrounding bars, including another mark in the same layer', () => {
   const cage = { top: { count: 2, dia: 20 }, bottom: { count: 2, dia: 16 }, spanBottom: [], supportTop: [{ count: 4, dia: 20 }, { count: 4, dia: 20 }] };
   const data = rows({ L: 17, w: 6 });
   const code = { ...CIRSOC_LINE, development: () => 15 };
@@ -165,7 +165,7 @@ it.skip('known wrong result: #2670 bases a lap on the surrounding bars, includin
   expect(lap(narrow)[0]!.length).toBeGreaterThan(lap(bare)[0]!.length);
 });
 
-it.skip('known wrong result: #2670 uses the axial force and provided hoops at each cutoff', () => {
+it('known wrong result: #2670 uses the axial force and provided hoops at each cutoff', () => {
   const data = rows({ L: 8, w: 5 });
   for (const s of data[0]!.demand.env!) Object.assign(s, { pos: 10, neg: 10, v: 90, nV: -150 });
   const cage = { top: { count: 2, dia: 16 }, bottom: { count: 2, dia: 16 }, spanBottom: [{ count: 2, dia: 16 }], supportTop: [], stirrups: [{ dia: 8, spacing: 0.15, legs: 2 }] };
@@ -177,7 +177,7 @@ it.skip('known wrong result: #2670 uses the axial force and provided hoops at ea
   expect(beamLine(data, ctx, cage, fmt, code).cutoffs.length).toBeGreaterThan(0);
 });
 
-it.skip('known wrong result: #2670 requires seismic lap intervals outside the end zones and close hoops across the entire splice', () => {
+it('known wrong result: #2670 requires seismic lap intervals outside the end zones and close hoops across the entire splice', () => {
   const cage = { top: { count: 2, dia: 16 }, bottom: { count: 2, dia: 16 }, spanBottom: [], supportTop: [], stirrups: [{ dia: 10, legs: 2, spacing: 0.2 }] };
   const c = { ...ctx, seismic: { overstrength: 1.25 } };
   const run = (n: number, L: number, spacing: number) => {

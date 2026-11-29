@@ -122,16 +122,17 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
   const bars: Piece[] = line.bars.flatMap(b => {
     if (!b.shape.laps) return [{ kind: b.kind, count: b.bars.count, shape: b.shape, elevation: b.mark }];
     const splices = line.splices.filter(sp => sp.mark === b.mark);
-    const cohorts = splices.length / b.shape.laps.count;
+    const explicit = splices.every(sp => sp.cohort !== undefined);
+    const cohorts = explicit ? new Set(splices.map(sp => sp.cohort)).size : splices.length / b.shape.laps.count;
     if (cohorts !== 1 && cohorts !== 2) throw new Error('rcSheets.bbs.unresolvedCuts');
     return Array.from({ length: cohorts }, (_, index) => {
-      const laps = splices.filter((_, i) => i % cohorts === index);
+      const laps = splices.filter((sp, i) => explicit ? sp.cohort === index : i % cohorts === index);
       return stockCutShapes(b.shape, laps).map((shape, part) => ({
         kind: b.kind, count: laps[0]!.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
       }));
     }).flat();
   });
-  return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && v.label === 'rcSheets.v.lineFit')?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
+  return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && (v.label === 'rcSheets.v.lineFit' || v.label === 'rcSheets.v.lineSplices' || v.label === 'rcSheets.s.lineCutoff'))?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
 
 const columnDias = (r: ColumnRow): Array<{ dia: number; count: number }> => {

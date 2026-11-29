@@ -3,7 +3,7 @@ import { confinementOf, deriveSheetDevelopment } from '../codes/cirsoc201/sheet-
 import { deriveHookedDevelopment, deriveLap, concreteBelowTopBars, developmentSqrtFc, topBarFactor } from '../codes/cirsoc201/anchorage';
 import { bentBarMandrel, minMandrelDiameter } from '../codes/cirsoc201/bar-geometry';
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
-import { evaluateCutoff, type CutoffLegality } from './cutoff';
+import { cutoffStations, evaluateCutoff, type CutoffLegality } from './cutoff';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { minFlexuralSteelCm2, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, roundDown, stirrupsLabel } from './bars';
@@ -46,7 +46,7 @@ export interface LineCode {
   moments(c: BeamContext, qs: readonly LineQuery[]): number[];
   /** Design shear capacity with the stirrups given, and the nominal one a cutoff rule reads. */
   shear(c: BeamContext, q: LineQuery, stirrups: Stirrups): { design: number; nominal: number };
-  cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups?: { maxSpacing: number; minAvOverS: number } | null };
+  cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups?: { length: number; maxSpacing: number; minAvOverS: number } | null };
   stirrupMax(c: BeamContext, b: number, d: number, stirrupDia: number): number;
   /** Inside diameter a longitudinal bar is bent on, m; 6 bar diameters when the code gives none here. */
   mandrel?(dia: number): number;
@@ -82,12 +82,12 @@ export interface LineCode {
 }
 
 /** The bars of one layer of a face: how many across what width, m. */
-export interface BarLayer { count: number; width: number }
+export interface BarLayer { count: number; width: number; pitch?: number }
 
 const cirsocDevelopment = (c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => {
   const psiT = top ? topBarFactor(concreteBelowTopBars(h, c.cover, c.stirrupDia, dia)) : 1;
   const clear = c.cover + c.stirrupDia / 1000;
-  const confinement = layer ? confinementOf(dia, clear * 1000, (layer.count > 1 ? (layer.width - 2 * clear - dia / 1000) / (layer.count - 1) : layer.width) * 1000) : undefined;
+  const confinement = layer ? confinementOf(dia, clear * 1000, (layer.pitch ?? (layer.count > 1 ? (layer.width - 2 * clear - dia / 1000) / (layer.count - 1) : layer.width)) * 1000) : undefined;
   return deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, psiT, edition: EDITION, ...(confinement ? { confinement } : {}) });
 };
 const kernelQuery = (c: BeamContext, q: LineQuery, shear?: Stirrups) => sectionQuery(c, q.demand, q.tension, q.compression, q.sd, q.nc ?? 0, shear, q.sagging);
@@ -191,7 +191,7 @@ export interface LineLayout {
   /** Stirrups by zone; a zone set out from its end (`fromEnd`) or with its first stirrup at `first` holds a seismic end zone's spacing from the support face. */
   zones: Array<{ span: number; from: number; to: number; stirrups: Stirrups; first?: number; fromEnd?: boolean }>;
   /** Where each bar longer than a stock bar is lapped, the mark it belongs to, how many of its bars, the lap's length, m, and its class: half the bars a lap and a little apart from the other half where there are two or more. */
-  splices: Array<{ mark: string; face: 'top' | 'bottom'; x: number; length: number; bars: number; spliceClass: 'A' | 'B' }>;
+  splices: Array<{ cohort?: number; mark: string; face: 'top' | 'bottom'; x: number; length: number; bars: number; spliceClass: 'A' | 'B' }>;
   /** Extra top bars of neighbouring supports run on as one where the gap between the points they would stop at is shorter than the extension max(d; 12·db) a cut bar runs on by (§9.7.3.3; FIUBA §12.2, condition 2): the bar's mark, its extent, m, and the supports it joins. */
   joined: Array<{ mark: string; from: number; to: number; supports: [number, number] }>;
   /** Steel to hang an end that bears on another beam from it, in that beam: Vu there, cm² and closed stirrups of this line's. */
@@ -209,6 +209,7 @@ export interface LineLayout {
   verifications: CheckLine[];
   /** With bent bars asked for, why each span left without them has none. */
   bentNotes: Array<{ span?: number; reason: BentReason; clause?: string }>;
+  flexuralUtilization?: number;
   utilization: number;
   status: RowStatus;
   steps: StepGroup[];
@@ -413,6 +414,32 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   let allow180 = false;
   let joinTops = false;
+  const certifyCut = (a: LineAdopted, st: Stirrups, local: (x: number) => { top: BarGroup[]; bottom: BarGroup[] }, k: number, x: number, face: 'top' | 'bottom', dia: number, towardEnd: boolean) => {
+    const s = spans[k]!, env = s.row.demand.env ?? [];
+    const adjacent = cutoffStations(env, x), ext = Math.max(s.d, 12 * dia / 1000);
+    if (!adjacent.length) return { legality: 'illegal' as const, ok: false };
+    const capacity = (e: typeof adjacent[number]) => Math.min(...(['top', 'bottom'] as const).map(f =>
+      code.shear(c, query(s, local(e.x)[f], local(e.x)[f === 'top' ? 'bottom' : 'top'], st.dia, f === 'bottom', e.nV ?? 0), st).design));
+    const r = code.cutoff({
+      theoretical: towardEnd ? x - ext : x + ext, d: s.d, diameterMm: dia, stations: adjacent.map(e => ({ x, v: e.v })),
+      placedAt: x, vn: Math.min(...adjacent.map(capacity)), b: s.b, fy: c.mat.fy,
+      continuingDoubleArea: adjacent.every(e => {
+        const sag = face === 'bottom', m = sag ? e.pos : e.neg;
+        const half = { ...a[face], count: a[face].count / 2 };
+        const cap = capQueries([query(s, [half], [a[sag ? 'top' : 'bottom']], st.dia, sag, sag ? e.nPos : e.nNeg)])[0];
+        return cap !== undefined && cap >= m;
+      }),
+      inTensionZone: adjacent.some(e => (face === 'bottom' ? e.pos : e.neg) > 0 || (e.nV ?? 0) < 0), towardEnd,
+    });
+    if (!r.extraStirrups) return { legality: r.legality, ok: r.legality !== 'illegal' };
+    const extra = r.extraStirrups;
+    const otherEnd = towardEnd ? x - extra.length : x + extra.length;
+    const limits = cutoffStations(env, otherEnd);
+    const region = [...adjacent, ...limits, ...env.filter(e => e.x > Math.min(x, otherEnd) && e.x < Math.max(x, otherEnd))];
+    const spare = SHEAR_PHI * extra.minAvOverS * shearFy(c.mat.fy) * 1000 * s.d;
+    return { legality: r.legality, ok: limits.length > 0 && st.spacing <= extra.maxSpacing && region.every(e => capacity(e) >= Math.abs(e.v) + spare) };
+  };
+
   const layout = (a: LineAdopted) => {
     const sdOf = (k: number) => a.stirrups?.[k]?.dia ?? c.stirrupDia;
     const bars: LineBar[] = [];
@@ -490,21 +517,6 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         if (hook180[1]) pts.splice(pts.length - 1, 1, [to, y + ends[1] * r], [to - back, y + ends[1] * r]);
       }
       const runs = bent?.runs ?? [{ face, from, to }];
-      const lap = step(lapOf(c, g.dia, face === 'top' || kind === 'bent', hMax, undefined, { count: g.count, width: bMin }));
-      const cands = kind === 'support' ? spans.map((s) => s.x0 + s.L / 2) : kind !== 'continuous' ? [] : face === 'bottom' && !c.seismic ? supports.slice(1, -1) : spans.map((s) => s.x0 + s.L / 2);
-      const off = g.count >= 2 ? lap / 2 + STAGGER_GAP / 2 : 0;
-      const at = spliceAt(shape, lap, cands, STOCK_LENGTH, off);
-      const pieces = at.length ? splicePieces(shape, lap, at, off) : [developedLength(shape)];
-      if (Math.max(...pieces) > STOCK_LENGTH + 1e-6) overStock.push({ mark: id, length: Math.max(...pieces) });
-      if (at.length) {
-        shape = { ...shape, laps: { count: at.length, length: lap } };
-        const faceAt = (x: number) => runs.find((r) => x >= r.from - 1e-9 && x <= r.to + 1e-9)?.face ?? face;
-        for (const x of at) {
-          if (!off) { laps.push({ mark: id, face: faceAt(x), x, length: lap, bars: g.count, spliceClass: 'B' }); continue; }
-          laps.push({ mark: id, face: faceAt(x - off), x: x - off, length: lap, bars: Math.ceil(g.count / 2), spliceClass: 'B' });
-          laps.push({ mark: id, face: faceAt(x + off), x: x + off, length: lap, bars: Math.floor(g.count / 2), spliceClass: 'B' });
-        }
-      }
       bars.push({ mark: id, face, kind, bars: g, from, to, hooks, ...(hook180[0] || hook180[1] ? { hook180 } : {}), ...(anchor[0] || anchor[1] ? { anchor } : {}), length: developedLength(shape), weight: shapeWeight(shape, g.count), shape, runs });
     };
     add('bottom', 'continuous', a.bottom, xFrom, xTo, [true, true]);
@@ -512,23 +524,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const contCap = (sign: 'pos' | 'neg') => spans.map((s, k) => capQueries((s.row.demand.env ?? []).map((e) => (sign === 'pos' ? query(s, [a.bottom], [a.top], sdOf(k), true, e.nPos ?? 0) : query(s, [a.top], [a.bottom], sdOf(k), false, e.nNeg ?? 0)))));
     const capPos = contCap('pos'), capNeg = contCap('neg');
     const stOf = (k: number) => a.stirrups?.[k] ?? spans[k]!.row.proposed.stirrups;
-    const vnOf = spans.map((s, k) => code.shear(c, query(s, [a.bottom], [a.top], sdOf(k), false), stOf(k)).design);
-    const legality = (k: number, x: number, face: 'top' | 'bottom', dia: number, towardEnd: boolean): { legality: CutoffLegality; ok: boolean } => {
-      const s = spans[k]!, env = s.row.demand.env ?? [];
-      if (!env.length) return { legality: 'illegal', ok: false };
-      const i = env.reduce((b, e, j) => (Math.abs(e.x - x) < Math.abs(env[b]!.x - x) ? j : b), 0);
-      const m = face === 'bottom' ? env[i]!.pos : env[i]!.neg, cap = (face === 'bottom' ? capPos : capNeg)[k]![i] ?? 0;
-      const ext = Math.max(s.d, 12 * dia / 1000);
-      const r = code.cutoff({
-        theoretical: towardEnd ? x - ext : x + ext, d: s.d, diameterMm: dia, stations: env.map((e) => ({ x: e.x, mPos: e.pos, mNeg: e.neg, v: e.v })),
-        vn: vnOf[k]!, b: s.b, fy: c.mat.fy, continuingDoubleArea: cap >= 2 * m - 1e-6, inTensionZone: m > 1e-6, towardEnd,
-      });
-      const st = stOf(k), x3 = r.extraStirrups;
-      if (!x3) return { legality: r.legality, ok: r.legality !== 'illegal' };
-      const vuHere = Math.max(...[...env].sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x)).slice(0, 2).map((e) => Math.abs(e.v)));
-      const spare = SHEAR_PHI * x3.minAvOverS * shearFy(c.mat.fy) * 1000 * s.d;
-      return { legality: r.legality, ok: st.spacing <= x3.maxSpacing + 1e-9 && vnOf[k]! >= vuHere + spare - 1e-9 };
-    };
+    const legality = (k: number, x: number, face: 'top' | 'bottom', dia: number, towardEnd: boolean) =>
+      certifyCut(a, stOf(k), () => ({ top: [a.top], bottom: [a.bottom] }), k, x, face, dia, towardEnd);
     const cuts: Array<{ face: 'top' | 'bottom'; x: number; legality: CutoffLegality; bar: number }> = [];
     const joined: Array<{ bar: number; from: number; to: number; supports: [number, number] }> = [];
     type Cut = { x: number; legality: CutoffLegality };
@@ -624,6 +621,73 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         runs: [{ face: 'top', from, to: xl }, { face: 'bottom', from: xl + run, to: xr - run }, { face: 'top', from: xr, to }],
       });
     });
+    for (const bar of bars) {
+      if (bar.length <= STOCK_LENGTH) continue;
+      const { bars: g, face, kind, runs, mark: id } = bar;
+      let shape = bar.shape;
+      const cands = kind === 'support' ? spans.map((s) => s.x0 + s.L / 2) : kind !== 'continuous' ? [] : face === 'bottom' && !c.seismic ? supports.slice(1, -1) : spans.map((s) => s.x0 + s.L / 2);
+      let increased = false;
+      let lap = step(lapOf(c, g.dia, face === 'top' || kind === 'bent', hMax));
+      let off = 0, at: number[] = [];
+      const bounds = (x: number) => ({ from: x - off - lap / 2, to: x + off + lap / 2 });
+      for (;;) {
+        off = g.count >= 2 ? lap / 2 + STAGGER_GAP / 2 : 0;
+        at = spliceAt(shape, lap, cands, STOCK_LENGTH, off);
+        if (!at.length) break;
+        const needed = placedLap(a, bars, bar, at.map(bounds), 'B');
+        if (needed === lap || (increased && needed <= lap)) break;
+        increased = needed > lap;
+        lap = needed;
+      }
+      if (c.seismic) {
+        let cohorts: number[][] = [];
+        for (;;) {
+          let allowed = spans.map((s, k) => ({ low: s.x0 + line[k]! + 2 * s.h + lap / 2, high: s.x0 + s.L - line[k + 1]! - 2 * s.h - lap / 2 }));
+          cohorts = [];
+          for (let group = 0; group < Math.min(2, g.count); group++) {
+            const spots = stockSpliceCentres(shape, lap, [], STOCK_LENGTH, 0, allowed);
+            if (!spots.length) break;
+            cohorts.push(spots);
+            for (const x of spots) allowed = allowed.flatMap(r => [
+              { low: r.low, high: Math.min(r.high, x - lap - STAGGER_GAP) },
+              { low: Math.max(r.low, x + lap + STAGGER_GAP), high: r.high },
+            ]).filter(r => r.high >= r.low);
+          }
+          if (cohorts.length !== Math.min(2, g.count)) break;
+          const need = placedLap(a, bars, bar, cohorts.flat().map(x => ({ from: x - lap / 2, to: x + lap / 2 })), 'B');
+          if (need <= lap) break;
+          lap = need;
+        }
+        if (cohorts.length !== Math.min(2, g.count)) {
+          overStock.push({ mark: id, length: bar.length });
+          continue;
+        }
+        let totalLength = 0;
+        for (const [cohort, spots] of cohorts.entries()) {
+          const count = cohort === 0 ? Math.ceil(g.count / 2) : Math.floor(g.count / 2);
+          for (const x of spots) laps.push({ mark: id, face: runs.find(r => x >= r.from && x <= r.to)?.face ?? face, x, length: lap, bars: count, spliceClass: 'B', cohort });
+          totalLength += (bar.length + spots.length * lap) * count;
+        }
+        bar.shape = { ...shape, laps: { count: Math.max(...cohorts.map(group => group.length)), length: lap } };
+        bar.weight = shapeWeight(shape, g.count) * totalLength / (bar.length * g.count);
+        bar.length = totalLength / g.count;
+        continue;
+      }
+      const pieces = at.length ? splicePieces(shape, lap, at, off) : [developedLength(shape)];
+      if (Math.max(...pieces) > STOCK_LENGTH + 1e-6) overStock.push({ mark: id, length: Math.max(...pieces) });
+      if (at.length) {
+        shape = { ...shape, laps: { count: at.length, length: lap } };
+        const faceAt = (x: number) => runs.find((r) => x >= r.from - 1e-9 && x <= r.to + 1e-9)?.face ?? face;
+        for (const x of at) {
+          if (!off) { laps.push({ mark: id, face: faceAt(x), x, length: lap, bars: g.count, spliceClass: 'B' }); continue; }
+          laps.push({ mark: id, face: faceAt(x - off), x: x - off, length: lap, bars: Math.ceil(g.count / 2), spliceClass: 'B' });
+          laps.push({ mark: id, face: faceAt(x + off), x: x + off, length: lap, bars: Math.floor(g.count / 2), spliceClass: 'B' });
+        }
+      }
+      bar.shape = shape;
+      bar.length = developedLength(shape);
+      bar.weight = shapeWeight(shape, g.count);
+    }
     lastCuts = cuts.map((x) => ({ mark: bars[x.bar]?.mark ?? '', face: x.face, x: x.x, legality: x.legality }));
     lastJoined = joined.map((x) => ({ mark: bars[x.bar]?.mark ?? '', from: x.from, to: x.to, supports: x.supports }));
     lastSplices = laps; lastMisfits = misfits; lastStraight = straight; lastOverStock = overStock;
@@ -725,6 +789,25 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return [...by].sort((p, q) => q[0] - p[0]).map(([dia, count]) => ({ dia, count }));
     };
     return { top: sectionGroups(a.top, full('top'), s.b, c, sd), bottom: sectionGroups(a.bottom, full('bottom'), s.b, c, sd) };
+  };
+  const placedLap = (a: LineAdopted, bars: LineBar[], bar: LineBar, intervals: { from: number; to: number }[], spliceClass: 'A' | 'B') => {
+    let required = 0;
+    for (const interval of intervals) for (const [k, span] of spans.entries()) {
+      const low = Math.max(span.x0, interval.from), high = Math.min(span.x0 + span.L, interval.to);
+      if (low > high) continue;
+      const sd = a.stirrups?.[k]?.dia ?? hoopDiameter(k);
+      const bounds = [...new Set([low, high, ...bars.flatMap(b => b.runs.flatMap(r => [r.from, r.to])).filter(x => x > low && x < high)])].sort((l,r) => l-r);
+      for (const x of [...bounds, ...bounds.slice(1).map((v,i) => (v + bounds[i]!) / 2)]) {
+        const face = bar.runs.find(r => x >= r.from && x <= r.to)?.face ?? bar.face;
+        const layout = faceBars(sectionCage(a, bars, k, x)[face], span.b, c.cover, sd);
+        let pitch = span.b;
+        for (const [i, b] of layout.entries()) if (b.dia === bar.bars.dia) {
+          for (const [j, other] of layout.entries()) if (i !== j) pitch = Math.min(pitch, Math.hypot(b.x - other.x, b.depth - other.depth));
+        }
+        required = Math.max(required, code.lap({ ...c, stirrupDia: sd }, bar.bars.dia, face === 'top', span.h, spliceClass, { count: layout.length, width: span.b, pitch }));
+      }
+    }
+    return step(required);
   };
   const spanAdoptedOf = (a: LineAdopted, bars: LineBar[]): BeamAdopted[] => spans.map((s, k) => {
     const at = (xl: number) => sectionCage(a, bars, k, xl);
@@ -1004,7 +1087,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   if (adopted) { allow180 = true; bars = layout(a); env = verify(a, bars); }
   const nearest = (x: number) => env.reduce((b, e) => (Math.abs(e.xl - x) < Math.abs(b.xl - x) ? e : b), env[0]!);
-  const classA = (b: LineBar) => !perimeter && env.length > 0 && b.kind === 'continuous' && lastSplices.filter((sp) => sp.mark === b.mark).every((sp) => {
+  const classA = (b: LineBar) => !c.seismic && !perimeter && env.length > 0 && b.kind === 'continuous' && lastSplices.filter((sp) => sp.mark === b.mark).every((sp) => {
     if (sp.bars * 2 > b.bars.count) return false;
     const over = env.filter((e) => Math.abs(e.xl - sp.x) <= sp.length / 2 + 1e-9);
     return (over.length ? over : [nearest(sp.x)]).every((e) => {
@@ -1014,7 +1097,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   });
   bars = bars.map((b) => {
     if (!b.shape.laps || !classA(b)) return b;
-    const lapA = step(lapOf(c, b.bars.dia, b.face === 'top', hMax, 'A', { count: b.bars.count, width: bMin }));
+    const lapA = placedLap(a, bars, b, lastSplices.filter(sp => sp.mark === b.mark).map(sp => ({ from: sp.x - sp.length / 2, to: sp.x + sp.length / 2 })), 'A');
     const shape = { ...b.shape, laps: { count: b.shape.laps.count, length: lapA } };
     lastSplices = lastSplices.map((sp) => (sp.mark === b.mark ? { ...sp, length: lapA, spliceClass: 'A' as const } : sp));
     return { ...b, shape, length: developedLength(shape), weight: shapeWeight(shape, b.bars.count) };
@@ -1056,6 +1139,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const vMid = seis.ve - seis.vg + seis.vg * Math.max(0, 1 - (2 * zone) / seis.ln);
     const perLeg = s.row.req.stirrupPerLeg;
     let mid = { ...end, spacing: Math.max(end.spacing, roundDown(Math.min(s.row.req.sMax, s.d / 2, perLeg > 0 ? barArea(end.dia) / perLeg : Infinity))) };
+    const inSpan = lastSplices.filter(sp => sp.x + sp.length / 2 > s.x0 + faceL && sp.x - sp.length / 2 < s.x0 + faceR);
+    if (inSpan.length) {
+      const limit = Math.min(0.1, ...inSpan.map(sp => (s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace) / 4));
+      mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
+    }
     while (mid.spacing > end.spacing + 1e-9 && code.shear(c, query(s, [a.bottom], [a.top], mid.dia, false), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
     sa.stirrups = end;
     if (!adopted && a.stirrups) a.stirrups[k] = end;
@@ -1067,6 +1155,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ];
   };
 
+  const actualCut = (cut: LineLayout['cutoffs'][number], k: number, st: Stirrups) => {
+    const s = spans[k]!, bar = bars.find(b => b.mark === cut.mark)!;
+    const local = (x: number) => sectionCage(a, bars.filter(b => b !== bar), k, s.x0 + x);
+    return certifyCut(a, st, local, k, cut.x - s.x0, cut.face, bar.bars.dia, Math.abs(cut.x - bar.to) < Math.abs(cut.x - bar.from));
+  };
   const zonesOf = (): LineLayout['zones'] => spans.flatMap((s, k) => {
     const seismicZone = seismicZones(k);
     if (seismicZone) return seismicZone;
@@ -1086,6 +1179,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const xa = Math.max(faceL, left.length ? step(Math.max(...left.map((e) => e.x)) + 0.05) : 0);
     const xb = Math.min(faceR, right.length ? s.L - step(s.L - Math.min(...right.map((e) => e.x)) + 0.05) : s.L);
     if (xa >= xb - 0.1 || !env1.some((e) => e.x > xa && e.x < xb && !needs(e))) return whole;
+    if (lastCuts.some(cut => cut.x >= s.x0 + xa && cut.x <= s.x0 + xb && !actualCut(cut, k, { ...st, spacing: sMid }).ok)) return whole;
     return [
       ...(xa > faceL + 1e-6 ? [{ span: k, from: s.x0 + faceL, to: s.x0 + xa, stirrups: st }] : []),
       { span: k, from: s.x0 + xa, to: s.x0 + xb, stirrups: { ...st, spacing: sMid } },
@@ -1186,6 +1280,24 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return { dia, ld, ldTop, ldh: code.hooked(c, dia), lap: lapOf(c, dia, true, hMax) };
   });
   const splices = lastSplices;
+  for (const cut of lastCuts) {
+    const touching = zones.filter(z => cut.x >= z.from && cut.x <= z.to);
+    const results = touching.map(z => actualCut(cut, z.span, z.stirrups));
+    const rank: CutoffLegality[] = ['notInTension', 'lowShear', 'doubleArea', 'extraStirrups', 'illegal'];
+    cut.legality = results.length && results.every(r => r.ok) ? results.reduce((worst, r) => rank.indexOf(r.legality) > rank.indexOf(worst) ? r.legality : worst, 'notInTension' as CutoffLegality) : 'illegal';
+  }
+  const seismicLapFits = !c.seismic || splices.every(sp => {
+    const lo = sp.x - sp.length / 2, hi = sp.x + sp.length / 2;
+    return spans.some((s, k) => {
+      if (sp.x < s.x0 + line[k]! + 2 * s.h + sp.length / 2 || sp.x > s.x0 + s.L - line[k + 1]! - 2 * s.h - sp.length / 2) return false;
+      const covering = zones.filter(z => z.span === k && z.to > lo && z.from < hi);
+      return covering.length > 0 && covering.every(z => {
+        const cage = sectionCage(a, bars, k, sp.x);
+        const depth = s.h - faceLayout(cage[sp.face], s.b, c.cover, z.stirrups.dia).centroidFromFace;
+        return z.stirrups.spacing <= Math.min(depth / 4, 0.1);
+      });
+    });
+  });
   const worstPi = inflections.reduce<(typeof inflections)[number] | undefined>((w, x) => (!w || x.ld / x.reach > w.ld / w.reach ? x : w), undefined);
   const runNeed = bottomRunNeed();
   const integrityTop = Math.max(2 * barArea(a.top.dia), negMax / 6);
@@ -1228,6 +1340,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(perimeter ? [check('rcSheets.v.lineIntegrity', groupsArea([a.top]) >= integrityTop - 1e-6 && a.top.count >= 2 && a.bottom.count >= 2, { clause: code.text.clause.integrity, demand: `↑ ≥ ${fmt(integrityTop)} cm²`, capacity: `${fmt(groupsArea([a.top]))} cm²` })] : []),
     ...(worstPi ? [check('rcSheets.v.lineInflectionLd', worstPi.ld <= worstPi.reach + 1e-6, { clause: code.text.clause.inflection, demand: `ld Ø${a.bottom.dia} = ${fmt(worstPi.ld * 100, 0)} cm`, capacity: `Mn/Vu + ℓa = ${fmt(worstPi.reach * 100, 0)} cm (x = ${fmt(worstPi.x)} m)`, ratio: worstPi.ld / Math.max(1e-9, worstPi.reach) })] : []),
     ...(hangers.length ? [check('rcSheets.v.lineHangers', false, { clause: '—', capacity: hangers.map((h) => `${h.end === 'start' ? '←' : '→'} Vu = ${fmt(h.vu)} kN: ${fmt(h.area)} cm² · ${h.count} × ${stirrupsLabel(h.stirrups).replace(/ c\/\d+$/, '')}`).join(' · ') })] : []),
+    ...(lastCuts.some(cut => cut.legality === 'illegal') ? [check('rcSheets.s.lineCutoff', false, { demand: lastCuts.filter(cut => cut.legality === 'illegal').map(cut => cut.mark).join(', ') })] : []),
     check('rcSheets.v.lineFit', fitOk, { clause: code.text.clause.fit }),
     check('rcSheets.v.lineHooks', hookOk, { clause: code.text.clause.hooks, ...(shortHook ? { demand: `${shortHook.mark} ${shortHook.end === 0 ? '←' : '→'}: ldh Ø${shortHook.dia} = ${fmt(shortHook.ldh * 100, 0)} cm > ${fmt(Math.max(0, shortHook.room) * 100, 0)} cm` } : {}), capacity: anchorage.map((x) => `Ø${x.dia}: ldh ${fmt(x.ldh * 100, 0)} cm`).join(' · ') }),
     ...(worstShear ? [check('rcSheets.v.lineShear', !missingStations.length && ratioOf(worstShear.v, worstShear.phiVn) <= 1 + 1e-6, { clause: code.text.clause.shear, demand: `${fmt(worstShear.v)} kN (x = ${fmt(worstShear.x)} m)`, capacity: `${fmt(worstShear.phiVn)} kN`, ratio: ratioOf(worstShear.v, worstShear.phiVn) })] : []),
@@ -1239,7 +1352,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(lastMisfits.length ? [((w) => check('rcSheets.v.lineHookFit', false, {
       clause: code.text.clause.hooks, demand: `${w.mark}: Ø${w.dia} ${fmt(w.leg * 100, 0)} cm`, capacity: `${fmt(w.room * 100, 0)} cm · h ≥ ${fmt(Math.ceil(w.depth * 100 - 1e-9), 0)} cm`, ratio: w.leg / Math.max(1e-6, w.room),
     }))(lastMisfits.reduce((w, x) => (x.leg / x.room > w.leg / w.room ? x : w)))] : []),
-    ...(splices.length || lastOverStock.length ? [check('rcSheets.v.lineSplices', !lastOverStock.length, { clause: code.text.clause.splices, ...(lastOverStock.length ? { demand: lastOverStock.map((x) => `${x.mark}: ${fmt(x.length)} m > ${fmt(STOCK_LENGTH, 0)} m`).join(' · ') } : {}), capacity: splices.map((sp) => `${sp.mark} ${sp.bars}× ${sp.face === 'top' ? '↑' : '↓'} x = ${fmt(sp.x)} m, ${fmt(sp.length * 100, 0)} cm (${sp.spliceClass})`).join(' · ') || '—' })] : []),
+    ...(splices.length || lastOverStock.length ? [check('rcSheets.v.lineSplices', !lastOverStock.length && seismicLapFits, { clause: code.text.clause.splices, ...(lastOverStock.length ? { demand: lastOverStock.map((x) => `${x.mark}: ${fmt(x.length)} m > ${fmt(STOCK_LENGTH, 0)} m`).join(' · ') } : {}), capacity: splices.map((sp) => `${sp.mark} ${sp.bars}× ${sp.face === 'top' ? '↑' : '↓'} x = ${fmt(sp.x)} m, ${fmt(sp.length * 100, 0)} cm (${sp.spliceClass})`).join(' · ') || '—' })] : []),
     ...(c.seismic && bars.some((b) => b.kind === 'bent') ? [check('rcSheets.v.lineSeismicBent', false, { clause: code.text.clause.seismicBent, demand: bars.filter((b) => b.kind === 'bent').map((b) => b.mark).join(', ') })] : []),
   ];
   const ok = verifications.every((v) => v.ok);
@@ -1278,7 +1391,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, anchorage,
     envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
-    spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
+    spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, flexuralUtilization: worst, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
   };
 }
 

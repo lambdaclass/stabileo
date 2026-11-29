@@ -84,6 +84,7 @@ function spliceCentres(l: LineLayout, b: LineBar, i: number): number[] {
   const laps = b.shape.laps;
   if (!laps) return [];
   const own = l.splices.filter((s) => s.mark === b.mark);
+  if (own.some(sp => sp.cohort !== undefined)) return own.filter(sp => sp.cohort === (i < Math.ceil(b.bars.count / 2) ? 0 : 1)).map(sp => arcAt(b.shape, sp.x));
   const pairs = own.length === 2 * laps.count;
   const xs = pairs ? own.filter((_, k) => (k % 2 === 0) === (i < Math.ceil(b.bars.count / 2))).map((s) => s.x) : own.map((s) => s.x);
   return xs.map((x) => arcAt(b.shape, x));

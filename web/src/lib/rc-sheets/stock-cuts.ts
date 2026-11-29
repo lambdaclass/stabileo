@@ -22,7 +22,7 @@ function straightRuns(shape: BarShape): Straight[] {
   return runs;
 }
 
-export function stockSpliceCentres(shape: BarShape, lap: number, candidates: readonly number[], stock: number, stagger: number): number[] {
+export function stockSpliceCentres(shape: BarShape, lap: number, candidates: readonly number[], stock: number, stagger: number, allowed?: readonly { low: number; high: number }[]): number[] {
   const runs = straightRuns(shape);
   const total = developedLength({ ...shape, laps: undefined });
   const reach = lap / 2 + stagger;
@@ -36,8 +36,12 @@ export function stockSpliceCentres(shape: BarShape, lap: number, candidates: rea
       const high = Math.min(run.last - reach, run.first + start + stock - run.uAtFirst - reach);
       const record = (x: number) => ({ x, u: run.uAtFirst + x - run.first });
       for (const x of candidates) if (x > low && x <= high && (!preferred || x > preferred.x)) preferred = record(x);
-      const grid = Math.floor(high / 0.05) * 0.05;
-      if (grid > low && (!fallback || grid > fallback.x)) fallback = record(grid);
+      for (const region of allowed ?? [{ low, high }]) {
+        const end = Math.min(high, region.high);
+        const grid = Math.floor(end / 0.05) * 0.05;
+        const x = !allowed || (grid >= region.low && grid > low) ? grid : end;
+        if (x > low && x >= region.low && (!fallback || x > fallback.x)) fallback = record(x);
+      }
     }
     const best = preferred ?? fallback;
     if (!best || best.u - reach <= start + 1e-6) return [];
