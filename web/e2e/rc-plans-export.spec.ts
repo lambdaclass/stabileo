@@ -15,6 +15,19 @@ if (BUILD_FEATURES.proRcSheets) {
   const mediaBoxes = (pdf: string) => [...pdf.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Number(m[1]), Number(m[2])]);
   const pt = (mm: number) => (mm * 72) / 25.4;
 
+  function expectBeamScale(pdf: string) {
+    const lines = pdf.split('\n');
+    const rule = /^([-\d.]+) ([-\d.]+) m ([-\d.]+) ([-\d.]+) l S$/;
+    const spans = lines.flatMap((line, i) => {
+      if (!line.endsWith(' Tm (500) Tj ET')) return [];
+      const points = rule.exec(lines[i - 4] ?? '');
+      if (!points || points[2] !== points[4]) return [];
+      return [Math.abs(Number(points[3]) - Number(points[1]))];
+    });
+    expect(spans.length).toBeGreaterThan(0);
+    expect(spans[0]).toBeCloseTo(pt(5000 / 20), 2);
+  }
+
   test('@slow the sheets export a beam\'s reinforcement drawings to scale as DXF and PDF', async ({ pro: page }) => {
     test.setTimeout(180_000);
     await loadModel(page, 'pro-edificio-7p');
@@ -27,7 +40,24 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-beam').click();
 
     const ws = page.getByTestId('rc-sheets-workspace');
-    const beam = ws.getByTestId('rc-row').first();
+    const group = await page.evaluate(() => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+        groups: [number, { data?: { kind?: string }; members: { elements?: number[] } }][];
+        elements: [number, { nodeI: number; nodeJ: number }][];
+        nodes: [number, { x: number; y: number; z: number }][];
+      };
+      const nodes = new Map(snap.nodes);
+      const elements = new Map(snap.elements);
+      const candidates = snap.groups.filter(([, g]) => {
+        if (g.data?.kind !== 'beam') return false;
+        const ns = new Set(g.members.elements?.flatMap(e => { const frame = elements.get(e)!; return [frame.nodeI, frame.nodeJ]; }));
+        return ns.has(14) && ns.has(15);
+      });
+      return { ids: candidates.map(([id]) => id), ends: [14, 15].map(n => { const p = nodes.get(n)!; return [p.x, p.y, p.z]; }) };
+    });
+    expect(group.ends).toEqual([[6, 0, 3.5], [11, 0, 3.5]]);
+    expect(group.ids).toHaveLength(1);
+    const beam = ws.locator(`[data-testid="rc-row"][data-key="line:${group.ids[0]}"]`);
     const name = (await beam.locator('td').first().textContent())!.trim();
     await beam.click();
     await expect(ws.getByTestId('rc-line-svg')).toBeVisible();
@@ -64,6 +94,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const boxes = mediaBoxes(pdf);
     expect(boxes).toHaveLength(dxfs.length);
     for (const [w, h] of boxes) { expect(w).toBeCloseTo(pt(420), 1); expect(h).toBeCloseTo(pt(297), 1); }
+    expectBeamScale(pdf);
     expect(pdf).toContain('MP 1234');
     expect(pdf).toContain(`(${name.replace(/P$/, '')}`);
 
@@ -73,6 +104,9 @@ if (BUILD_FEATURES.proRcSheets) {
     const [lone] = await Promise.all([page.waitForEvent('download'), dialog.getByTestId('rc-plans-download').click()]);
     expect(lone.suggestedFilename()).toMatch(/-planos\.pdf$/);
     const a1 = latin1(readFileSync((await lone.path())!));
-    for (const [w, h] of mediaBoxes(a1)) { expect(w).toBeCloseTo(pt(841), 1); expect(h).toBeCloseTo(pt(594), 1); }
+    const a1Boxes = mediaBoxes(a1);
+    expect(a1Boxes.length).toBeGreaterThan(0);
+    expectBeamScale(a1);
+    for (const [w, h] of a1Boxes) { expect(w).toBeCloseTo(pt(841), 1); expect(h).toBeCloseTo(pt(594), 1); }
   });
 }
