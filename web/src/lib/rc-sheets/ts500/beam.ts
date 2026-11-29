@@ -148,7 +148,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const a = adopted ?? proposed;
   const e = adopted ? evaluate(d, c, t, a, req) : ev;
   const verifications = checks(d, e, a, bottomReq, topReq, skin, fmt);
-  const missing = missingForceCheck(d.missing, d.combos.length);
+  const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   if (missing) verifications.unshift(missing);
   const allOk = verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);

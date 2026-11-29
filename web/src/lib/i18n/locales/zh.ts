@@ -15894,6 +15894,7 @@ const zh: Translations = {
   "rcSheets.line.bentOn": "在此梁中",
   "rcSheets.line.bentOff": "不在此梁中",
   "rcSheets.v.forcesMissing": "各组合的内力（缺少内力的构件未对其进行验算）",
+  "rcSheets.v.obliqueRoll": "整跨采用单一弯曲平面（这些构件既非正放也非旋转四分之一圈：未对该跨进行验算）",
   "rcSheets.v.colLapFit": "下层钢筋的搭接是否落在规范所给的空间内",
   "rcSheets.v.axialOnly": "无弯矩处的轴力",
   "rcSheets.v.everyCombo": "各组合下采用钢筋的验算",

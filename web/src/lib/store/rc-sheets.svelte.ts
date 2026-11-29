@@ -626,26 +626,26 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const la = own && ctx.seismic && !edited.has(`line:${g}`) && own.bent?.some((x) => x.count > 0) ? undefined : own;
     if (la) linesAdopted.add(g);
     const layout = cachedLine(first.demand, [code, ctx, la, dec, rows.map((r) => r.key)], () => rules.beamLine(rows, ctx, la, fmt));
-    line.push(withMissingForces(layout, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length))));
+    line.push(withMissingForces(layout, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? [])));
     const sortedRows = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     sortedRows.forEach((r, k) => { const sa = layout.spanAdopted[k]; if (sa) derived.set(r.key, sa); });
     rowFc.set(`line:${g}`, ctx.mat.fc);
     lineRedesigners.set(g, (o) => {
       const ds = sortedRows.map((r) => ({ ...r.demand, ...(o.b ? { b: o.b } : {}), ...(o.h ? { h: o.h } : {}) }));
       const props = ds.map((d) => rules.beamRow(d, withRedesign(beamCtx(d), o), undefined, fmt));
-      const lay = withMissingForces(rules.beamLine(props, withRedesign(ctx, o), undefined, fmt), ds.flatMap((d) => d.missing ?? []), Math.min(...ds.map((d) => d.combos.length)));
-      const spans = ds.map((d, k) => withMissingForces(rules.beamRow(d, withRedesign(beamCtx(d), o), lay.spanAdopted[k], fmt), d.missing, d.combos.length));
+      const lay = withMissingForces(rules.beamLine(props, withRedesign(ctx, o), undefined, fmt), ds.flatMap((d) => d.missing ?? []), Math.min(...ds.map((d) => d.combos.length)), ds.flatMap((d) => d.oblique ?? []));
+      const spans = ds.map((d, k) => withMissingForces(rules.beamRow(d, withRedesign(beamCtx(d), o), lay.spanAdopted[k], fmt), d.missing, d.combos.length, d.oblique));
       return { line: lay, spans, status: lineRowStatus(lay, spans) };
     });
   }
   const beam: BeamRow[] = [];
   for (const d of D.beams) {
     const ctx = beamCtx(d);
-    redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => withMissingForces(rules.beamRow(x, withRedesign(ctx, o), undefined, fmt), x.missing, x.combos.length)) as Redesign);
+    redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => withMissingForces(rules.beamRow(x, withRedesign(ctx, o), undefined, fmt), x.missing, x.combos.length, x.oblique)) as Redesign);
     rowFc.set(d.key, ctx.mat.fc);
     const own = adoptedNow[d.key] as BeamAdopted | undefined;
     const a = own ?? derived.get(d.key);
-    const row = withMissingForces(cached(d, [code, ctx, a, dec], () => rules.beamRow(d, ctx, a, fmt)), d.missing, d.combos.length);
+    const row = withMissingForces(cached(d, [code, ctx, a, dec], () => rules.beamRow(d, ctx, a, fmt)), d.missing, d.combos.length, d.oblique);
     const lineAdopted = linesAdopted.has(d.line?.group ?? -1);
     beam.push(own ? row : { ...row, isAdopted: lineAdopted, proposed: derived.get(d.key) ?? row.proposed });
     yield step();

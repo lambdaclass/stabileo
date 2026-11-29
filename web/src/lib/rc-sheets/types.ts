@@ -201,14 +201,15 @@ export const governingRatio = (checks: readonly CheckLine[]): number => governin
 export const isGenerous = (checks: readonly CheckLine[]): boolean =>
   checks.some((c) => c.ratio !== undefined) && checks.every((c) => c.ok) && governingRatio(checks) < GENEROUS_BELOW;
 
-export function missingForceCheck(missing: readonly string[] | undefined, count: number): CheckLine | null {
+export function missingForceCheck(missing: readonly string[] | undefined, count: number, oblique?: readonly string[]): CheckLine | null {
+  if (oblique?.length) return check('rcSheets.v.obliqueRoll', false, { demand: [...new Set(oblique)].join(', ') });
   if (missing?.length) return check('rcSheets.v.forcesMissing', false, { demand: [...new Set(missing)].join(', ') });
   return count ? null : check('rcSheets.v.noForceCombos', false);
 }
 
 /** A row whose demand lacks the forces of some combinations, or read none at all, fails with the reason named: what was read from the rest is no verdict. */
-export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined, read: number): R {
-  const reason = missingForceCheck(missing, read);
+export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined, read: number, oblique?: readonly string[]): R {
+  const reason = missingForceCheck(missing, read, oblique);
   if (!reason || row.verifications.some(v => v.label === reason.label && v.demand === reason.demand)) return row;
   const checks = (row as { checks?: { ok: boolean } }).checks;
   return {

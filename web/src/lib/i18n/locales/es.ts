@@ -16308,6 +16308,7 @@ const es: Record<string, string> = {
   "rcSheets.line.bentOn": "En esta viga",
   "rcSheets.line.bentOff": "No en esta viga",
   "rcSheets.v.forcesMissing": "Esfuerzos de todas las combinaciones (faltan los de estas: el elemento no se verificó con ellas)",
+  "rcSheets.v.obliqueRoll": "Un único plano de flexión en todo el tramo (estas piezas no están ni derechas ni giradas un cuarto de vuelta: el tramo no se verificó)",
   "rcSheets.v.colLapFit": "Empalme de las barras del piso de abajo dentro del lugar que le da el reglamento",
   "rcSheets.v.axialOnly": "Esfuerzo axil donde no hay momento",
   "rcSheets.v.everyCombo": "Cada combinación con lo adoptado",

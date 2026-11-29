@@ -16156,6 +16156,7 @@ const tr: Translations = {
   "rcSheets.line.bentOn": "Bu kirişte",
   "rcSheets.line.bentOff": "Bu kirişte değil",
   "rcSheets.v.forcesMissing": "Tüm kombinasyonların iç kuvvetleri (bunlarınki eksik: eleman bunlar için doğrulanmadı)",
+  "rcSheets.v.obliqueRoll": "Açıklık boyunca tek bir eğilme düzlemi (bu parçalar ne dik ne de çeyrek tur döndürülmüş: açıklık doğrulanmadı)",
   "rcSheets.v.colLapFit": "Alt kattan gelen donatıların bindirmesi yönetmeliğin tanıdığı bölge içinde",
   "rcSheets.v.axialOnly": "Momentin olmadığı yerde eksenel kuvvet",
   "rcSheets.v.everyCombo": "Seçilen donatıyla her kombinasyon",

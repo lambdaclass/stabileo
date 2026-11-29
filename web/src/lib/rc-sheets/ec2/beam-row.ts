@@ -258,7 +258,7 @@ export function makeBeamRow(set: Ec2Set) {
     const e = adopted ? evaluate(set, d, c, a, req, m) : ev;
     const combos = beamCombos(set, d, c, a, req, m, fmt);
     const worst = combos.rows.reduce<(typeof combos.rows)[number] | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined);
-    const missing = missingForceCheck(d.missing, d.combos.length);
+    const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
     const verifications = [
       ...(missing ? [missing] : []),
       ...beamVerifications(set, d, req, e, a, m, fmt),

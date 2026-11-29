@@ -86,6 +86,7 @@ export interface BeamDemand {
   perimeter?: boolean;
   /** The combinations whose results lack a force of this span: its demand is incomplete. */
   missing?: string[];
+  oblique?: string[];
 }
 
 export interface SupportPost { name: string; b: number; h: number }
@@ -610,7 +611,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
 
   const f2 = (v: number) => fmt(v);
   const combos = comboTable(d, c, a, fmt, read);
-  const missing = missingForceCheck(d.missing, d.combos.length);
+  const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   const verifications: CheckLine[] = [
     ...(missing ? [missing] : []),
     ...(d.combos.some(ambiguousSummary) ? [check('rcSheets.v.concurrentBeamStations', false, { demand: d.combos.filter(ambiguousSummary).map(k => k.combo).join(', ') })] : []),

@@ -15961,6 +15961,7 @@ const pt: Translations = {
   "rcSheets.line.bentOn": "Nesta viga",
   "rcSheets.line.bentOff": "Não nesta viga",
   "rcSheets.v.forcesMissing": "Esforços de todas as combinações (faltam os destas: o elemento não foi verificado com elas)",
+  "rcSheets.v.obliqueRoll": "Um único plano de flexão em todo o vão (estas peças não estão nem direitas nem giradas um quarto de volta: o vão não foi verificado)",
   "rcSheets.v.colLapFit": "Emenda das barras do andar de baixo dentro do espaço que a norma lhe dá",
   "rcSheets.v.axialOnly": "Esforço normal onde não há momento",
   "rcSheets.v.everyCombo": "Cada combinação com o adotado",

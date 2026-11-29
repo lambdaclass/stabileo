@@ -172,7 +172,9 @@ export function designStations(ef: ElementForces3D): number[] {
   }
 }
 
-function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet): Station[] {
+type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
+
+function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
   const by = forcesOf(set);
   const out: Station[] = [];
   let offset = 0;
@@ -181,10 +183,10 @@ function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, se
     const ef: ElementForces3D | undefined = by.get(e.id);
     if (ef) for (const t of designStations(ef)) {
       const x = offset + (forward ? t : 1 - t) * L;
-      const left = unrolled(m, e, extractForcesAtStation(ef, t));
+      const left = read(m, e, extractForcesAtStation(ef, t));
       out.push({ x, s: left });
       if (t < 1) {
-        const right = unrolled(m, e, extractForcesAtStation(ef, { t, right: true }));
+        const right = read(m, e, extractForcesAtStation(ef, { t, right: true }));
         if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
       }
     }
@@ -217,13 +219,32 @@ function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: nu
 
 /** A member's forces in the frame of its roll turned back by half a turn when it is past a quarter: rolled 180° its local y and z point the other way, and its sagging would read as hogging. */
 function unrolled(m: DemandInput, e: El, f: StationForces): StationForces {
-  const r = ((((e.rollAngle ?? 0) + (m.sections.get(e.sectionId)?.rotation ?? 0)) % 360) + 360) % 360;
+  const r = (((memberRoll(e, m.sections) % 360) + 360) % 360);
   return r >= 135 && r < 315 ? { ...f, vy: -f.vy, vz: -f.vz, my: -f.my, mz: -f.mz } : f;
 }
 
-const upright = (e: El) => { const r = ((((e.rollAngle ?? 0) % 180) + 180) % 180); return r < 5 || r > 175; };
+const halfTurn = (m: DemandInput, e: El) => (((memberRoll(e, m.sections) % 180) + 180) % 180);
+const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
+  const r = halfTurn(m, e);
+  return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
+};
 
-function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number): StationForces | undefined {
+function bending(m: DemandInput, e: El, f: StationForces): StationForces {
+  const g = unrolled(m, e, f);
+  return quarterOf(m, e) === 'turned' ? { ...g, my: g.mz, mz: g.my, vz: g.vy, vy: g.vz } : g;
+}
+
+function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
+  const secs = run.map(({ e }) => {
+    const s = m.sections.get(e.sectionId);
+    if (!s?.b || !s?.h) return null;
+    return quarterOf(m, e) === 'turned' ? { b: s.h, h: s.b } : { b: s.b, h: s.h };
+  });
+  if (!secs.every((x) => x)) return null;
+  return { b: Math.min(...secs.map((x) => x!.b)), h: Math.min(...secs.map((x) => x!.h)) };
+}
+
+function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading = unrolled): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
   for (const { e, forward } of run) {
@@ -232,7 +253,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = unrolled(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
+      const f = read(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -351,19 +372,20 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
     });
     spans.forEach((span, k) => {
       const first = span[0]!.e;
-      const sec = smallestSection(m, span);
+      const sec = bendingSection(m, span);
       if (!sec) return;
-      const turned = !upright(first) && Math.abs((((first.rollAngle ?? 0) % 180) + 180) % 180 - 90) < 5;
+      const quarters = span.map(({ e }) => quarterOf(m, e));
+      const turned = quarters.includes('turned');
+      const oblique = span.filter((_, i) => quarters[i] === null).map(({ e }) => `e${e.id}`);
       const tee = turned ? null : teeOf(m, span);
-      const flex: 'my' | 'mz' = turned ? 'mz' : 'my';
-      const shear: 'vz' | 'vy' = turned ? 'vy' : 'vz';
+      const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
-      const stations = m.sets.map((set) => runStations(m, span, set));
+      const stations = m.sets.map((set) => runStations(m, span, set, bending));
       const faceI = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
       const lastEl = span[span.length - 1]!;
       const faceJ = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
       const x0 = faceI, x1 = L - faceJ;
-      const dv = 0.9 * (turned ? sec.b : sec.h);
+      const dv = 0.9 * sec.h;
       const startNode = span[0]!.forward ? first.nodeI : first.nodeJ, endNode = lastEl.forward ? lastEl.e.nodeJ : lastEl.e.nodeI;
       const endS = endOf(m, inc, mine, startNode, m.faceOffset?.(first.id, span[0]!.forward ? 'i' : 'j') ?? 0, wallAcross(m, walls, startNode, first));
       const endE = endOf(m, inc, mine, endNode, m.faceOffset?.(lastEl.e.id, lastEl.forward ? 'j' : 'i') ?? 0, wallAcross(m, walls, endNode, lastEl.e));
@@ -383,7 +405,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const list = stations[i]!;
         const by = forcesOf(set);
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
-        const at = (x: number) => forcesAt(m, span, set, x)!;
+        const at = (x: number) => forcesAt(m, span, set, x, bending)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
@@ -415,7 +437,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       });
       out.push({
         memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
-        length: L, b: turned ? sec.h : tee ? tee.bw : sec.b, h: turned ? sec.b : sec.h,
+        length: L, b: tee ? tee.bw : sec.b, h: sec.h,
         start, span: mid, end, negAny, nNegAny, vu, nAtV: nV, tu, combos,
         faces: m.faces ? { start: faceI, end: faceJ, shearAt: dv } : undefined,
         ...(m.faceOffset ? { supportHalf: { start: m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j'), end: m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i') } } : {}),
@@ -427,6 +449,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((fl) => (fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, x1 - x0, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
+        ...(oblique.length ? { oblique } : {}),
       });
     });
   }
@@ -498,7 +521,7 @@ function axesOf(m: DemandInput, e: El): { ex: V3; ey: V3; ez: V3 } | null {
   if (own) return own;
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   if (!a || !b) return null;
-  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, undefined, e.rollAngle); } catch { return null; }
+  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, undefined, memberRoll(e, m.sections)); } catch { return null; }
 }
 
 /**
