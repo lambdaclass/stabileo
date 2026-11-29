@@ -216,12 +216,12 @@ it.each([0.30, 0.31, 0.32, 0.333, 0.34])('known wrong result: #2595 — ties cov
   expect(tieLevelsOf(out)[0]).toBeGreaterThanOrEqual(cover + 0.005 - 1e-12);
 });
 
-it.fails('known wrong result: #2595 — a least dimension of 333 mm governs equal tie intervals within half a spacing of both ends', () => {
+it('known wrong result: #2595 — a least dimension of 333 mm governs equal tie intervals within half a spacing of both ends', () => {
   const out = run(rcColumn, { b: 0.333, barDia: 32, perFace: 2 });
   expectElevationSpacing(out, 0.333);
 });
 
-it.fails.each([0.25, 0.3, 0.35, 0.4, 0.45])('known wrong result: #2595 — every example column of width %s keeps both tie layout conditions for each bar diameter and cover', b => {
+it.each([0.25, 0.3, 0.35, 0.4, 0.45])('every example column of width %s keeps both tie layout conditions for each bar diameter and cover', b => {
   for (const barDia of [12, 16, 20, 25, 32]) for (const cover of [0.025, 0.04, 0.06]) {
     const v = { ...defaults(rcColumn.params), b, barDia, cover, perFace: 2 };
     if (!barsFit(v)) continue;
