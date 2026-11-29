@@ -18054,6 +18054,10 @@ const fr: Translations = {
   "planDraw.placed.stairUnsupported": "Pas de poutre sous l'une de ses extrémités : cette réaction n'a pas été placée.",
   "physical.typ.boundary": "chaînage",
   "physical.desc.beam.boundary": "Ferme des panneaux sans la rigidité d'une poutre : une bande de dalle, ou une ligne de largeur nulle si on la dessine par l'axe. La dalle prend ce côté comme libre.",
+  "physical.typ.pending": "à définir",
+  "physical.desc.slab.pending": "Dessinée et visible, mais sans type encore : elle bloque le calcul jusqu'au choix d'un type.",
+  "building.slabs.pendingBlocks": "Dalles encore à définir : {names}. Choisissez leur type avant de calculer.",
+  "building.review.slabPending": "La dalle {name} n'a pas encore de type et bloque le calcul.",
 };
 
 export default fr;

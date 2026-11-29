@@ -18054,6 +18054,10 @@ const de: Translations = {
   "planDraw.placed.stairUnsupported": "Unter einem ihrer Enden liegt kein Träger: diese Auflagerkraft wurde nicht angesetzt.",
   "physical.typ.boundary": "Randstreifen",
   "physical.desc.beam.boundary": "Schließt Felder ohne Steifigkeit eines Trägers: ein Deckenstreifen oder, über die Achse gezeichnet, eine Linie ohne Breite. Die Decke nimmt diese Seite als frei.",
+  "physical.typ.pending": "festzulegen",
+  "physical.desc.slab.pending": "Gezeichnet und sichtbar, aber noch ohne Typ: Sie hält die Berechnung an, bis einer gewählt ist.",
+  "building.slabs.pendingBlocks": "Noch festzulegende Decken: {names}. Wählen Sie ihren Typ vor der Berechnung.",
+  "building.review.slabPending": "Die Decke {name} hat noch keinen Typ und hält die Berechnung an.",
 };
 
 export default de;

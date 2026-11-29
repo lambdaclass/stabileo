@@ -18206,5 +18206,9 @@ const es: Record<string, string> = {
   "planDraw.placed.stairUnsupported": "No hay viga bajo uno de sus extremos: esa reacción no se colocó.",
   "physical.typ.boundary": "zuncho",
   "physical.desc.beam.boundary": "Cierra paños sin rigidez de viga: una franja de losa, o una línea de ancho cero si se dibuja por el eje. La losa toma ese lado como libre.",
+  "physical.typ.pending": "a definir",
+  "physical.desc.slab.pending": "Dibujada y visible, pero todavía sin tipo: frena el cálculo hasta que se elija uno.",
+  "building.slabs.pendingBlocks": "Losas todavía sin definir: {names}. Elegí su tipo antes de calcular.",
+  "building.review.slabPending": "La losa {name} todavía no tiene tipo y frena el cálculo.",
 };
 export default es;

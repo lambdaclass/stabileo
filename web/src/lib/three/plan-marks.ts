@@ -8,11 +8,12 @@ import type { P2 } from '../model/building/draw-on-plan';
 import type { CirculationLayout } from '../model/building/circulation';
 import { flightCorners3 } from '../model/building/circulation';
 import { createTextSprite } from './selection-helpers';
+import { ink3 } from '../theme/ink';
 
 /** Text in model units, as a plan of formwork writes it: about 15 cm high. */
 const textLabel = (text: string, color: string): THREE.Sprite => { const s = createTextSprite(text, color, 28); s.scale.multiplyScalar(2.2); return s; };
 
-const HATCH = 0x9aa4ad, STAIR = 0xc8d2da, STEEL = 0x8fb6e6;
+const HATCH = () => ink3(0x9aa4ad), STAIR = () => ink3(0xc8d2da), STEEL = () => ink3(0x8fb6e6);
 
 function lines(pts: number[], color: number, order = 5, opacity = 1): THREE.LineSegments {
   const geo = new THREE.BufferGeometry();
@@ -60,12 +61,12 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
       const step = Math.max(0.04, Math.min(0.08, Math.sqrt(Math.abs(area(out))) / 5));
       for (const [a, b] of hatchChords(out, step)) pts.push(a.x, a.y, z, b.x, b.y, z);
     }
-    group.add(lines(pts, HATCH, 6, 0.9));
+    group.add(lines(pts, HATCH(), 6, 0.9));
   }
   if (profiles.length) {
     const pts: number[] = [];
     for (const out of profiles) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
-    group.add(lines(pts, STEEL, 7));
+    group.add(lines(pts, STEEL(), 7));
   }
   if (dashed.length) {
     const pts: number[] = [];
@@ -76,7 +77,7 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
         pts.push(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0, z, a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1, z);
       }
     }
-    group.add(lines(pts, STAIR, 7));
+    group.add(lines(pts, STAIR(), 7));
   }
   for (const l of o.labels) {
     const s = textLabel(l.text, l.color);
@@ -111,7 +112,7 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
       group.add(s);
     }
     for (const l of st.layout.landings) l.corners.forEach((p, k) => seg(p, l.corners[(k + 1) % l.corners.length]!, l.z + 0.01));
-    group.add(lines(pts, STAIR, 6));
+    group.add(lines(pts, STAIR(), 6));
   }
   return group;
 }

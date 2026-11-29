@@ -17768,6 +17768,10 @@ const hu: Translations = {
   "planDraw.placed.stairUnsupported": "Az egyik vége alatt nincs gerenda: az a reakció nem került fel.",
   "physical.typ.boundary": "határvonal",
   "physical.desc.beam.boundary": "Mezőket zár le gerendamerevség nélkül: egy födémsáv, vagy tengely szerint rajzolva nulla szélességű vonal. A födém azt az oldalt szabadnak tekinti.",
+  "physical.typ.pending": "meghatározandó",
+  "physical.desc.slab.pending": "Megrajzolva és látható, de még típus nélkül: a számítást addig megállítja, amíg nincs típusa.",
+  "building.slabs.pendingBlocks": "Még meghatározandó födémek: {names}. Számítás előtt válassza ki a típusukat.",
+  "building.review.slabPending": "A(z) {name} födémnek még nincs típusa, és megállítja a számítást.",
 };
 
 export default hu;

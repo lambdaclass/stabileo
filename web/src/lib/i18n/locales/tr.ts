@@ -18055,6 +18055,10 @@ const tr: Translations = {
   "planDraw.placed.stairUnsupported": "Uçlarından birinin altında kiriş yok: o tepki yerleştirilmedi.",
   "physical.typ.boundary": "sınır",
   "physical.desc.beam.boundary": "Gözleri kiriş rijitliği olmadan kapatır: bir döşeme şeridi ya da eksenden çizilirse sıfır genişlikte bir çizgi. Döşeme o kenarı serbest kabul eder.",
+  "physical.typ.pending": "tanımlanacak",
+  "physical.desc.slab.pending": "Çizilmiş ve görünür, ancak henüz tipi yok: bir tip seçilene kadar hesabı durdurur.",
+  "building.slabs.pendingBlocks": "Henüz tanımlanmamış döşemeler: {names}. Hesaplamadan önce tiplerini seçin.",
+  "building.review.slabPending": "{name} döşemesinin henüz tipi yok ve hesabı durduruyor.",
 };
 
 export default tr;

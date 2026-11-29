@@ -17859,5 +17859,9 @@ const pt: Translations = {
   "planDraw.placed.stairUnsupported": "Não há viga sob uma das extremidades: essa reação não foi colocada.",
   "physical.typ.boundary": "cinta",
   "physical.desc.beam.boundary": "Fecha painéis sem a rigidez de uma viga: uma faixa de laje, ou uma linha de largura zero se desenhada pelo eixo. A laje toma esse lado como livre.",
+  "physical.typ.pending": "a definir",
+  "physical.desc.slab.pending": "Desenhada e visível, mas ainda sem tipo: bloqueia o cálculo até que se escolha um.",
+  "building.slabs.pendingBlocks": "Lajes ainda sem definir: {names}. Escolha o tipo antes de calcular.",
+  "building.review.slabPending": "A laje {name} ainda não tem tipo e bloqueia o cálculo.",
 };
 export default pt;

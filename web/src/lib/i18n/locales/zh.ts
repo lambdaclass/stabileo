@@ -17792,6 +17792,10 @@ const zh: Translations = {
   "planDraw.placed.stairUnsupported": "其一端下方没有梁：该反力未施加。",
   "physical.typ.boundary": "边界",
   "physical.desc.beam.boundary": "以无梁刚度的方式闭合板格：一条楼板带，或按轴线绘制时为零宽线。楼板将该边视为自由边。",
+  "physical.typ.pending": "待定义",
+  "physical.desc.slab.pending": "已绘制且可见，但尚无类型：在选择类型前会阻止计算。",
+  "building.slabs.pendingBlocks": "尚待定义的楼板：{names}。计算前请选择其类型。",
+  "building.review.slabPending": "楼板 {name} 尚无类型，会阻止计算。",
 };
 
 export default zh;

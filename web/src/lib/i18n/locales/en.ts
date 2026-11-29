@@ -18217,5 +18217,9 @@ const en: Record<string, string> = {
   "planDraw.placed.stairUnsupported": "No beam under one of its ends: that reaction was not placed.",
   "physical.typ.boundary": "boundary",
   "physical.desc.beam.boundary": "Closes panels without a beam's stiffness: a band of slab, or a line of no width when drawn by its axis. The slab takes that side as free.",
+  "physical.typ.pending": "to define",
+  "physical.desc.slab.pending": "Drawn and seen, but with no type yet: it stops the analysis until one is chosen.",
+  "building.slabs.pendingBlocks": "Slabs still to define: {names}. Choose their type before solving.",
+  "building.review.slabPending": "Slab {name} has no type yet, and stops the analysis.",
 };
 export default en;
