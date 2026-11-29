@@ -116,7 +116,7 @@ defmodule StabileoRepo.Schemas.Assignment do
       [
         {nodes, &point?(&1, names)},
         {members, &member?(&1, nodes)},
-      {supports, &support?(&1, n)},
+        {supports, &support?(&1, n)},
         {Map.get(model, "nodalLoads", []), &nodal_load?(&1, n, names)},
         {Map.get(model, "distributedLoads", []), &distributed_load?(&1, m, names)},
         {Map.get(model, "hinges", []), &hinge?(&1, m)},
@@ -129,6 +129,7 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   defp point?([x, y], names), do: coordinate?(x, names) and coordinate?(y, names)
   defp point?(_, _), do: false
+
   defp member?([a, b], nodes) do
     n = length(nodes)
     index?(a, n) and index?(b, n) and a != b and Enum.at(nodes, a) != Enum.at(nodes, b)
