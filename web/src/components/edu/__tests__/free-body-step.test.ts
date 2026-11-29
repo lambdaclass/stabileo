@@ -363,3 +363,14 @@ it('gives each end of a cantilevered L-frame the clockwise joint moment that bal
   expect(beam!.j.M).toBeCloseTo(0, 9);
   expect(column!.j.M + beam!.i.M).toBeCloseTo(0, 9);
 });
+
+it('balances a clockwise end moment against the counterclockwise couple of the end forces, and rejects the same moment turned the other way', () => {
+  const model: ModelSpec = { nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [] };
+  const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const truth = { i: { Fx: 0, Fy: 10, M: -40 }, j: { Fx: 0, Fy: -10, M: 0 } };
+  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+  const couple = { i: { ...truth.i, Fy: truth.i.Fy - 1 }, j: { ...truth.j, Fy: truth.j.Fy + 1 } };
+  expect(studentBalanced(model, bar, { i: couple.i, j: { ...couple.j, M: 4 } }, truth)).toBe(true);
+  expect(studentBalanced(model, bar, { i: couple.i, j: { ...couple.j, M: -4 } }, truth)).toBe(false);
+  expect(studentBalanced(model, bar, couple, truth)).toBe(false);
+});

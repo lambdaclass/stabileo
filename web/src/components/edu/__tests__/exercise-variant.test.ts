@@ -162,6 +162,14 @@ describe('lintVariants', () => {
     expect(lintVariants(bad).problems.join(' ')).toMatch(/nodes\[1\]\.x/);
   });
 
+  it('passes a parametric questions-only exercise whose authored spec asks about kinematics, and imports it', async () => {
+    const { toFile } = await import('../exercise-capture');
+    const questionsOnly = beam({ questionsOnly: true });
+    expect(lintVariants(questionsOnly, { seeds: 5 }).problems).toEqual([]);
+    expect(fromFile(toFile(questionsOnly)).ok).toBe(true);
+    expect(variantOf(questionsOnly).kinematicQuestion).toEqual(questionsOnly.kinematicQuestion);
+  });
+
   it('passes a sound one and says how many variants it looked at', () => {
     const lint = lintVariants(beam(), { seeds: 10 });
     expect(lint.problems).toEqual([]);
@@ -235,7 +243,7 @@ it('known wrong result: #1927 — a guided support asks for vertical force and m
   expect(supportTypeName(spec.model.supports[0]!.type)).toMatch(/guid/i);
 });
 
-it('known wrong result: #1927 — section-specific tip displacement follows the assigned profile', async () => {
+it('known wrong result: #1927 — section-specific tip displacement follows the assigned profile: PL^3/3EI with P in kN, E in kN/m^2 (MPa x 1000) and I in m^4 gives metres, as in N and mm', async () => {
   const { ALL_PROFILES } = await import('../../../lib/data/steel-profiles');
   const { solverProperties } = await import('../../../lib/section/state');
   const { sectionFromProfile } = await import('../exercise-stress');
@@ -245,6 +253,8 @@ it('known wrong result: #1927 — section-specific tip displacement follows the 
   if (typeof result === 'string') throw new Error(result);
   const e = specModelData(model).materials.get(1)!.e * 1000;
   expect(Math.abs(result.displacements.find(d => d.nodeId === 2)!.uz)).toBeCloseTo(2 * 6 ** 3 / (3 * e * solverProperties(sectionFromProfile(profile.name)!).iy), 8);
+  const inNewtonsAndMillimetres = 2000 * 6000 ** 3 / (3 * specModelData(model).materials.get(1)!.e * solverProperties(sectionFromProfile(profile.name)!).iy * 1e12) / 1000;
+  expect(Math.abs(result.displacements.find(d => d.nodeId === 2)!.uz)).toBeCloseTo(inNewtonsAndMillimetres, 8);
 });
 
 it('known wrong result: #1927 — a vertical guide grades its reaction couple', () => {
