@@ -52,11 +52,30 @@ function isParsedPath(node) {
     && node.arguments[0].property.name === 'pathname';
 }
 
-function isPageLocale(node) {
-  if (isPathLocale(node)) return true;
-  return node?.type === 'LogicalExpression' && node.operator === '??' && isPathLocale(node.left)
-    && node.right.type === 'MemberExpression' && !node.right.computed && node.right.property.name === 'locale'
-    && node.right.object.type === 'Identifier' && ['i18n', 'publicI18n'].includes(node.right.object.name);
+function isCurrentLocale(node, current) {
+  return node?.type === 'MemberExpression' && !node.computed && node.property.name === 'locale'
+    && node.object.type === 'Identifier' && current.has(node.object.name);
+}
+
+function isPageLocale(node, current) {
+  if (isPathLocale(node) || isCurrentLocale(node, current)) return true;
+  return node?.type === 'LogicalExpression' && node.operator === '??' && isPathLocale(node.left) && isCurrentLocale(node.right, current);
+}
+
+function currentLocaleBindings(module, info, owner) {
+  const sources = staticSources(module);
+  const current = new Set();
+  if (sources.length !== info.importedIds.length) return current;
+  for (const statement of module.body) {
+    if (statement.type !== 'ImportDeclaration' || info.importedIds[sources.indexOf(statement.source.value)] !== owner) continue;
+    for (const specifier of statement.specifiers) {
+      const local = specifier.local.name;
+      if (specifier.type === 'ImportSpecifier' && ['i18n', 'publicI18n'].includes(specifier.imported.name)
+        && !identifiers(module, local).some(use => use.ancestors.at(-1)?.type !== 'ImportSpecifier'
+          && (use.ancestors.at(-1)?.type !== 'MemberExpression' || use.ancestors.at(-1).object !== use.node))) current.add(local);
+    }
+  }
+  return current;
 }
 
 function constantInit(scope, name) {
@@ -80,9 +99,9 @@ function isHandler(fn, ancestors) {
     && /^on[A-Za-z]+$/.test(owner.key.name ?? owner.key.value ?? '');
 }
 
-function classifyArgument(module, argument, ancestors, loaderLocales) {
+function classifyArgument(module, argument, ancestors, loaderLocales, current) {
   if (argument?.type === 'Literal' && typeof argument.value === 'string') return loaderLocales.has(argument.value) ? null : 'none';
-  if (isPageLocale(argument)) return 'page';
+  if (isPageLocale(argument, current)) return 'page';
   if (argument?.type !== 'Identifier') return null;
   const name = argument.name;
   for (let index = ancestors.length - 1; index >= 0; index--) {
@@ -98,7 +117,7 @@ function classifyArgument(module, argument, ancestors, loaderLocales) {
     }
     if (params.some(param => identifiers(param, name).length)) return null;
     const init = constantInit(functionTypes.has(scope.type) ? scope.body : scope, name);
-    if (init?.pathLocale || isPageLocale(init)) return 'page';
+    if (init?.pathLocale || isPageLocale(init, current)) return 'page';
     if (init !== null || identifiers(scope.type === 'Program' ? scope : scope.body, name).some(use => use.ancestors.at(-1)?.type === 'VariableDeclarator')) return null;
   }
   return null;
@@ -163,7 +182,7 @@ export function selectorStartupSelections(owner, name, moduleInfo, loaderLocales
     if (!reexported && info.ast.body.some(statement => statement.type === 'ExportNamedDeclaration' && !statement.source
       && statement.specifiers.some(specifier => specifier.local.name === fn))) return refuse(id, fn);
     if (!reexported && info.ast.body.some(statement => statement.type === 'ExportDefaultDeclaration' && statement.declaration === declaration)) return refuse(id, fn);
-    const sites = reexported ? [] : [{ id, ast: info.ast, local: fn }];
+    const sites = reexported ? [] : [{ id, ast: info.ast, local: fn, current: new Set() }];
     if (exported) {
       for (const importer of info.dynamicImporters) {
         if (identifiers(moduleInfo(importer).ast, fn).length) return refuse(importer, fn);
@@ -172,7 +191,8 @@ export function selectorStartupSelections(owner, name, moduleInfo, loaderLocales
         const importerInfo = moduleInfo(importer);
         const bindings = importedBindings(importerInfo.ast, importerInfo, id, fn);
         if (!bindings) return refuse(importer, fn);
-        for (const local of bindings.names) sites.push({ id: importer, ast: importerInfo.ast, local });
+        const current = currentLocaleBindings(importerInfo.ast, importerInfo, owner);
+        for (const local of bindings.names) sites.push({ id: importer, ast: importerInfo.ast, local, current });
         for (const alias of bindings.reexports) pending.push([importer, alias, true]);
       }
     }
@@ -181,7 +201,7 @@ export function selectorStartupSelections(owner, name, moduleInfo, loaderLocales
         const parent = use.ancestors.at(-1);
         if (parent === declaration || parent?.type === 'ImportSpecifier') continue;
         if (parent?.type !== 'CallExpression' || parent.callee !== use.node || parent.arguments.length !== 1) return refuse(site.id, site.local, use.node);
-        const kind = classifyArgument(site.ast, parent.arguments[0], use.ancestors, loaderLocales);
+        const kind = classifyArgument(site.ast, parent.arguments[0], use.ancestors, loaderLocales, site.current);
         if (kind === null) return refuse(site.id, site.local, use.node);
         if (kind === 'page') page = true;
         else if (kind.forward) pending.push([site.id, kind.forward, false]);

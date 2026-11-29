@@ -315,13 +315,13 @@ test('known wrong result: #2613 — replay treats a referenced public directory 
 });
 
 const pageSelector = "import { loaders } from 'virtual:public-i18n'; export function ensure(loc) { const load = loaders[loc]; if (!load) return Promise.resolve(); return load(); }";
-const pagePath = "const parsePublicPath = path => ({ locale: path.split('/')[1] }); const i18n = { locale: 'en' };";
+const pagePath = "const parsePublicPath = path => ({ locale: path.split('/')[1] });";
 
 function selectorRoute(t, calls) {
   const fixture = publicDictionaryFixture(t);
   fixture.write('src/labels.js', 'export default {}');
-  fixture.write('src/select.js', pageSelector + ' export function choose(locale) { return ensure(locale); }');
-  fixture.write('src/index.js', "import { ensure, choose } from './select.js'; " + pagePath + calls + " globalThis.app = () => import('./App.js');");
+  fixture.write('src/select.js', pageSelector + " export function choose(locale) { return ensure(locale); } export const i18n = { get locale() { return 'en'; } };");
+  fixture.write('src/index.js', "import { ensure, choose, i18n } from './select.js'; " + pagePath + calls + " globalThis.app = () => import('./App.js');");
   return fixture;
 }
 
@@ -332,7 +332,7 @@ function landingAlternatives(fixture, ...args) {
 }
 
 const acceptedCalls = "const start = parsePublicPath(location.pathname).locale ?? i18n.locale; async function boot() { await ensure(start); } boot();"
-  + " ensure(parsePublicPath(location.pathname).locale); globalThis.picker = { onChange: (code) => choose(code) }; ensure('en');";
+  + " ensure(parsePublicPath(location.pathname).locale); ensure(i18n.locale); globalThis.picker = { onChange: (code) => choose(code) }; ensure('en');";
 
 test('a selector called with the page locale at startup and from language switches selects one dictionary', t => {
   assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls)), ['it', 'nl']);
@@ -362,6 +362,8 @@ for (const [site, call] of [
   ['a reassigned page locale', 'let begin = parsePublicPath(location.pathname).locale; begin = globalThis.locale; ensure(begin);'],
   ['a call outside an event handler property', "globalThis.picker = { run: (code) => choose(code) };"],
   ['a dynamic import of the selector module', "import('./select.js').then(m => m.ensure(globalThis.locale));"],
+  ['the locale of an object the selector module does not own', "const other = { locale: 'nl' }; ensure(other.locale);"],
+  ['a shadowed current locale binding', "function pick(i18n) { return ensure(i18n.locale); } pick({ locale: 'nl' });"],
 ]) {
   test(`a selector with ${site} beside its accepted calls charges every dictionary`, t => {
     assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls + ' ' + call)), []);
