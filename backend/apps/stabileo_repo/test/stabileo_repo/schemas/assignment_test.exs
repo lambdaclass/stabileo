@@ -20,6 +20,19 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 a bare exercise ID that no client can open is refused" do
+    account = Factory.insert(:account)
+
+    for exercise <- [%{"id" => "beam-1"}, %{"id" => "beam-1", "params" => %{"L" => [2, 6]}}] do
+      assert {:error, changeset} = insert(%{valid_attrs(account) | exercise: exercise})
+      assert %{exercise: ["must identify an exercise or contain an authored model"]} = errors_on(changeset)
+    end
+
+    assert {:ok, saved} = insert(%{valid_attrs(account) | exercise: Factory.exercise()})
+    assert Repo.get!(Assignment, saved.id).exercise == Factory.exercise()
+  end
+
   @tag :review8
   test "known wrong result: #1927 selecting a parameter does not parse each unused value" do
     params = %{"values" => %{"L" => %{"min" => 0, "max" => 10_000, "step" => 1}}}

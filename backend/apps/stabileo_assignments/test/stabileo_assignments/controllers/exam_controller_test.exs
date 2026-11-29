@@ -116,6 +116,23 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
              "assignment_closed"
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 a stored bare exercise ID starts no attempt", %{
+    assignment: a,
+    token: token
+  } do
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: %{"id" => "beam-1"}])
+    body = start(a.code, token) |> json_body(422)
+    assert body["error"] == "validation_error"
+    assert body["details"] == %{"exercise" => ["cannot be opened"]}
+    assert Repo.aggregate(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id), :count) == 0
+
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: Factory.exercise()])
+    data = (start(a.code, token) |> json_body(200))["data"]
+    assert data["exercise"] == Factory.exercise()
+    assert Repo.get!(AssignmentAttempt, data["id"]).assignment_id == a.id
+  end
+
   test "GET /:code shows the public facts, never the exercise", %{assignment: a, token: token} do
     body = exam_request(:get, "/#{String.downcase(a.code)}", %{}, token) |> json_body(200)
     assert Enum.sort(Map.keys(body["data"])) == @exam_keys
