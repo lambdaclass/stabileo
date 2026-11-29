@@ -27,9 +27,9 @@
     {#if p.s}<path class="xp-shell" class:dense={!!p.z} d={p.s} />{/if}
     {#if p.o}<path class="xp-outline" d={p.o} />{/if}
     {#if p.z}
-      <path class="xp-member xp-band" d={p.z[0]} stroke-opacity="0.1" />
-      <path class="xp-member xp-band" d={p.z[1]} stroke-opacity="0.35" />
-      <path class="xp-member xp-band" d={p.z[2]} stroke-opacity="0.9" />
+      <path class="xp-member xp-band" d={p.z[0]} stroke-opacity="0.5" />
+      <path class="xp-member xp-band" d={p.z[1]} stroke-opacity="0.72" />
+      <path class="xp-member xp-band" d={p.z[2]} stroke-opacity="0.95" />
     {/if}
     {#if p.d}<path class="xp-member xp-light" d={p.d} stroke={ROLE_COLOUR.diagonal} />{/if}
     {#if p.b}<path class="xp-member" d={p.b} stroke={ROLE_COLOUR.beam} />{/if}
@@ -52,7 +52,7 @@
   .dense .xp-member { stroke-width: 1; }
   .dense .xp-light { stroke-width: 0.7; }
   .xp-band { stroke: #a8cdee; }
-  .dense .xp-band { stroke-width: 0.7; }
+  .dense .xp-band { stroke-width: 0.6; }
   .xp-shell { fill: rgba(150, 178, 206, 0.16); stroke: none; }
   .xp-shell.dense { fill: rgba(150, 178, 206, 0.1); }
   .xp-outline { fill: none; stroke: rgba(170, 196, 222, 0.55); stroke-width: 0.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

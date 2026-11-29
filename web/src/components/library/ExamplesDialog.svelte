@@ -25,7 +25,7 @@
   async function openIn(target: ExampleShelf, load: () => Promise<void>) {
     examplesUi.close();
     clearPhoneSheet();
-    if (target !== currentWorkspace() && modeLock.locked) tabManager.createTab();
+    if (opensElsewhere(target)) tabManager.createTab();
     if (target === 'pro' && uiStore.appMode !== 'pro') {
       uiStore.analysisMode = 'pro';
       uiStore.proPanelVisible = true;
@@ -34,8 +34,10 @@
     onModeChange?.();
   }
 
+  const opensElsewhere = (target: ExampleShelf) => target !== currentWorkspace() && modeLock.locked;
+
   function chooseBasic(ex: BasicExample) {
-    if (hasModel() && asking !== ex.id) { asking = ex.id; return; }
+    if (hasModel() && !opensElsewhere(shelf) && asking !== ex.id) { asking = ex.id; return; }
     asking = null;
     const space = shelf === 'space';
     void openIn(shelf, () => loadBasicExample(ex.id, space));

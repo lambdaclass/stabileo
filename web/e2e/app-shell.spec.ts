@@ -234,6 +234,24 @@ test.describe('@smoke examples and tutorials', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(17);
   });
 
+  test('a tab held in 2D opens a 3D example in a tab of its own, without asking to replace its model', async ({ page }) => {
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    const kept = await page.evaluate(() => window.__stabileo.elementIds().length);
+    await page.getByTestId('ws-lock').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('ex-group-3d').click();
+    await page.getByTestId('example-3d-portal-frame').click();
+    await expect(page.getByTestId('example-confirm')).toHaveCount(0);
+    const tabs = page.locator('.tab-bar .tab');
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.last()).toHaveAttribute('data-mode', '3D');
+    await tabs.first().click();
+    await expect(tabs.first()).toHaveAttribute('data-mode', '2D');
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(kept);
+  });
+
   test('"Don\'t show at start" is remembered', async ({ page }) => {
     await page.addInitScript(() => {
       try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('stabileo-start-card', 'on'); } } catch { /* private */ }
@@ -495,6 +513,13 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(page.getByTestId('view-banner')).toHaveCount(0);
     expect(await shells(page)).toBe(plates);
     expect(await members(page)).toBe(before);
+
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('pro-to-basic-view').click();
+    await page.getByTestId('ws-plane').click();
+    await page.getByTestId('s2d-mode-project').click();
+    await page.getByTestId('s2d-apply').click();
+    await expect(banner, 'a notice closed on one view comes back on the next').toBeVisible();
   });
 
   test('to edit, the view moves to a new tab and this one is PRO again', async ({ page }) => {

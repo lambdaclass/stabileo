@@ -800,6 +800,7 @@
   }
 
   let viewBannerHidden = $state<string | null>(null);
+  $effect(() => { if (!viewBase.current && !uiStore.simplified2DMode) viewBannerHidden = null; });
   const viewBannerKey = $derived(`${tabManager.activeTabId}|${viewBase.current?.mode ?? ''}|${uiStore.analysisMode}|${uiStore.simplified2DStats?.plane ?? ''}|${uiStore.simplified2DStats?.offset ?? ''}`);
   const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));
 
@@ -1545,7 +1546,7 @@
     const place = () => {
       const r = el.getBoundingClientRect();
       let lift = 12;
-      for (const lg of el.querySelectorAll<HTMLElement>(LEGEND_SELECTOR)) {
+      for (const lg of el.querySelectorAll<HTMLElement>(`${LEGEND_SELECTOR}, .view-dock`)) {
         const b = lg.getBoundingClientRect();
         if (b.width === 0 || b.height === 0) continue;
         // Only a legend under the toast column (the viewer's right 26 rem, all of it on a phone) is in its way.
@@ -3662,6 +3663,10 @@
        it belongs to whatever is underneath.
     */
     pointer-events: none;
+  }
+
+  @media (min-width: 768px) {
+    .toast-container { bottom: var(--st-toast-bottom, 72px); }
   }
 
   .toast {
