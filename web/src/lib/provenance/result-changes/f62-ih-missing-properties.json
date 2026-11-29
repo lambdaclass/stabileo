@@ -1,0 +1,45 @@
+{
+  "id": "f62-ih-missing-properties",
+  "date": "2026-11-29",
+  "prs": [
+    2613
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelCirsoc301",
+      "steelIHMembers"
+    ]
+  },
+  "quantities": [
+    "steel"
+  ],
+  "title": {
+    "en": "Missing weak-axis properties in the F.6 I/H report",
+    "es": "Propiedades faltantes del eje débil en el informe F.6 para perfiles I/H",
+    "pt": "Propriedades ausentes do eixo fraco no relatório F.6 para perfis I/H",
+    "de": "Fehlende Kennwerte der schwachen Achse im F.6-Bericht für I/H-Profile",
+    "fr": "Caractéristiques manquantes de l’axe faible dans le rapport F.6 des profilés I/H",
+    "tr": "I/H kesitleri için F.6 raporunda eksik zayıf eksen özellikleri",
+    "hu": "A gyenge tengely hiányzó adatai az I/H szelvények F.6 jelentésében",
+    "zh": "I/H 截面 F.6 报告中缺少的弱轴特性",
+    "it": "Proprietà mancanti dell’asse debole nel rapporto F.6 per sezioni I/H",
+    "nl": "Ontbrekende eigenschappen om de zwakke as in het F.6-rapport voor I/H-profielen"
+  },
+  "explanation": {
+    "en": "Reopen the F.6 report. If the weak-axis modulus is unavailable, check the listed missing section properties before using the report.",
+    "es": "Volvé a abrir el informe F.6. Si falta el módulo resistente del eje débil, comprobá las propiedades de la sección que el informe identifica antes de usarlo.",
+    "pt": "Reabra o relatório F.6. Se o módulo resistente do eixo fraco estiver indisponível, verifique as propriedades da seção indicadas como ausentes antes de usar o relatório.",
+    "de": "Öffnen Sie den F.6-Bericht erneut. Fehlt das Widerstandsmoment um die schwache Achse, prüfen Sie vor der Verwendung die als fehlend aufgeführten Querschnittswerte.",
+    "fr": "Rouvrez le rapport F.6. Si le module de résistance autour de l’axe faible est indisponible, vérifiez les caractéristiques de section signalées comme manquantes avant d’utiliser le rapport.",
+    "tr": "F.6 raporunu yeniden açın. Zayıf eksen mukavemet momenti yoksa raporu kullanmadan önce eksik olarak listelenen kesit özelliklerini kontrol edin.",
+    "hu": "Nyissa meg újra az F.6 jelentést. Ha a gyenge tengelyre vett keresztmetszeti tényező hiányzik, használat előtt ellenőrizze a hiányzóként felsorolt szelvényadatokat.",
+    "zh": "请重新打开 F.6 报告。若弱轴截面模量不可用，使用报告前应核对列为缺失的截面特性。",
+    "it": "Riapri il rapporto F.6. Se il modulo resistente rispetto all’asse debole non è disponibile, verifica le proprietà mancanti della sezione prima di usare il rapporto.",
+    "nl": "Open het F.6-rapport opnieuw. Is het weerstandsmoment om de zwakke as niet beschikbaar, controleer dan vóór gebruik de vermelde ontbrekende doorsnede-eigenschappen."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-f62-channel-modulus.md",
+    "heading": "Minimum weak-axis modulus in the F.6 channel report"
+  }
+}

@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A modell kiszámítása után mindkét oszlop 90 kN függőleges támaszerőt kap, és a globális egyensúly pontosan teljesül: ΣRz = 180 kN = q·L. A gerenda mértékadó nyomatéka Mu = 80,8 kN·m a fesztáv közepén. A 3Ø16 vasalású 25×40-es gerenda CIRSOC 201 szerinti hajlítási ellenőrzése φMn = 73,3 kN·m teherbírást ad, így a gerenda nem felel meg."
+      "t": "A modell kiszámítása után mindkét oszlop 90 kN függőleges támaszerőt kap, és a függőleges erők egyensúlya pontosan teljesül: ΣRz = 180 kN = q·L. A gerenda mértékadó nyomatéka Mu = 80,8 kN·m a fesztáv közepén. A 3Ø16 vasalású 25×40-es gerenda CIRSOC 201 szerinti hajlítási ellenőrzése φMn = 73,3 kN·m teherbírást ad, így a gerenda nem felel meg."
     },
     {
       "k": "img",
@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Egy építészeti változtatás eltávolít egy belső földszinti oszlopot. A szerkesztési művelet szerkezeti integritási validációval törli, és a modellt újra kiszámítjuk; a globális egyensúly előtte és utána is teljesül (ΣRz = 1500 kN). Az oszlopra támaszkodó gerendák most 10 m-t hidalnak át, és a fölöttük lévő gerendákkal együtt átveszik az elvesztett megtámasztást. Hat gerenda lépi túl a D/C = 1 értéket."
+      "t": "Egy építészeti változtatás eltávolít egy belső földszinti oszlopot. A szerkesztési művelet szerkezeti integritási validációval törli, és a modellt újra kiszámítjuk; a függőleges erők egyensúlya előtte és utána is teljesül (ΣRz = 1500 kN). Az oszlopra támaszkodó gerendák most 10 m-t hidalnak át, és a fölöttük lévő gerendákkal együtt átveszik az elvesztett megtámasztást. Hat gerenda lépi túl a D/C = 1 értéket."
     },
     {
       "k": "table",

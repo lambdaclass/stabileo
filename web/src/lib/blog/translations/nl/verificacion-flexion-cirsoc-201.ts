@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Artikel 9.6.1.2 vraagt een minimale buigwapening gelijk aan de grootste van 0,25·√f'c/fy·bw·d en 1,4/fy·bw·d. Het wordt meestal behandeld als een ondergrens die bijna nooit wordt bereikt. Bij woningliggers wordt die voortdurend bereikt."
+      "t": "Artikel 9.6.1.2 vraagt een minimale buigwapening gelijk aan de grootste van 0,25·√f'c/fy·bw·d en 1,4/fy·bw·d. Het wordt meestal behandeld als een ondergrens die bijna nooit wordt bereikt. Bij woningliggers wordt die voortdurend bereikt. Vul beide sterkten in MPa in. As,min heeft dezelfde oppervlakte-eenheid als bw·d."
     },
     {
       "k": "table",

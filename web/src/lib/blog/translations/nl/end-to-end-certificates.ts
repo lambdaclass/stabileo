@@ -114,7 +114,7 @@ const body: PostBody = {
       "items": [
         "Schalen, volumes, connectoren, gekromde liggers en welvingstorsie worden nog niet opnieuw opgebouwd: ze worden gemeld als buiten bereik, nooit als gecontroleerd.",
         "De formules van het controleprogramma leggen de mechanica van het model vast. Ze zijn apart van de rekenkern geschreven en ermee vergeleken, maar ze zijn niet bewezen.",
-        "De Rust-implementatie is niet bewezen equivalent aan het Lean-algoritme, zoals bij elk certificaat.",
+        "De gelijkwaardigheid van deze end-to-end-controle in Rust aan het in Lean bewezen algoritme is niet bewezen.",
         "Een certificaat zegt dat het resultaat bij het model hoort. Het zegt niet dat het model de constructie goed weergeeft: dat blijft het werk van de ingenieur."
       ]
     },

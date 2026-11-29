@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "9.6.1.2 maddesi, 0.25·√f'c/fy·bw·d ve 1.4/fy·bw·d ifadelerinden büyük olanına eşit bir minimum eğilme donatısı ister. Bu genellikle neredeyse hiç ulaşılmayan bir alt sınır gibi görülür. Konut kirişlerinde ise sürekli ulaşılır."
+      "t": "9.6.1.2 maddesi, 0.25·√f'c/fy·bw·d ve 1.4/fy·bw·d ifadelerinden büyük olanına eşit bir minimum eğilme donatısı ister. Bu genellikle neredeyse hiç ulaşılmayan bir alt sınır gibi görülür. Konut kirişlerinde ise sürekli ulaşılır. Her iki dayanımı MPa cinsinden girin. As,min alan birimi bw·d ile aynıdır."
     },
     {
       "k": "table",

@@ -78,7 +78,7 @@ const body: PostBody =  {
     },
     {
       "k": "p",
-      "t": "Zodra het model is berekend, draagt elke kolom een verticale reactie van 90 kN en geldt het globale evenwicht exact: ΣRz = 180 kN = q·L. Het maatgevende liggermoment is Mu = 80,8 kN·m in het midden van de overspanning. De buigtoetsing van de ligger van 25×40 met 3Ø16 volgens CIRSOC 201 geeft een capaciteit van φMn = 73,3 kN·m, dus de ligger voldoet niet."
+      "t": "Zodra het model is berekend, draagt elke kolom een verticale reactie van 90 kN en geldt het verticale krachtenevenwicht exact: ΣRz = 180 kN = q·L. Het maatgevende liggermoment is Mu = 80,8 kN·m in het midden van de overspanning. De buigtoetsing van de ligger van 25×40 met 3Ø16 volgens CIRSOC 201 geeft een capaciteit van φMn = 73,3 kN·m, dus de ligger voldoet niet."
     },
     {
       "k": "img",
@@ -143,7 +143,7 @@ const body: PostBody =  {
     },
     {
       "k": "p",
-      "t": "Een architectonische wijziging haalt een binnenkolom op de begane grond weg. De bewerkingsactie verwijdert hem met een validatie van de constructieve integriteit, en het model wordt opnieuw berekend; het globale evenwicht geldt ervoor en erna (ΣRz = 1500 kN). De liggers die door die kolom werden gedragen, overspannen nu 10 m en nemen, samen met de liggers die erboven in lijn liggen, de verloren oplegging over. Zes liggers overschrijden D/C = 1."
+      "t": "Een architectonische wijziging haalt een binnenkolom op de begane grond weg. De bewerkingsactie verwijdert hem met een validatie van de constructieve integriteit, en het model wordt opnieuw berekend; het verticale krachtenevenwicht geldt ervoor en erna (ΣRz = 1500 kN). De liggers die door die kolom werden gedragen, overspannen nu 10 m en nemen, samen met de liggers die erboven in lijn liggen, de verloren oplegging over. Zes liggers overschrijden D/C = 1."
     },
     {
       "k": "table",

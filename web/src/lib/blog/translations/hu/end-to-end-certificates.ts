@@ -113,7 +113,7 @@ const body: PostBody = {
       "items": [
         "A héjakat, tömör testeket, kapcsolóelemeket, görbe rudakat és a gátolt csavarást még nem építi újra: ezeket a hatókörön kívülinek jelzi, sosem ellenőrzöttnek.",
         "Az ellenőrző képletei a modell mechanikáját kódolják. A motortól külön írtuk meg őket, és összevetjük velük, de nincsenek bizonyítva.",
-        "A Rust-implementáció ekvivalenciája a Lean-algoritmussal nincs bizonyítva, ahogy egyik tanúsítványnál sem.",
+        "Ennek a végpontok közötti Rust-ellenőrzőnek a Lean-ben bizonyított algoritmussal való egyenértékűsége nincs bizonyítva.",
         "Egy tanúsítvány azt mondja, hogy az eredmény a modellhez tartozik. Azt nem mondja, hogy a modell jól képviseli a szerkezetet: ez továbbra is a mérnök dolga."
       ]
     },

@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Staafelementen of eindige elementen? Twee modellen, niet twee methoden",
-  "excerpt": "Voor een prismatische staaf is de verplaatsingsmethode het exacte bijzondere geval van de eindige-elementenmethode. Wat verandert is het model, en bij een hoge ligger geeft het raamwerkmodel een doorbuiging die 19 tot 34% te klein is.",
+  "excerpt": "Bij een prismatische lineair-elastische Euler–Bernoulli-ligger met consistente knooplasten zijn de knoopverplaatsingen exact. Wat verandert is het model, en bij een hoge ligger geeft het raamwerkmodel een doorbuiging die 19 tot 34% te klein is.",
   "blocks": [
     {
       "k": "p",

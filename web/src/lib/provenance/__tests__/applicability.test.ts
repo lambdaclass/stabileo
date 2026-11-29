@@ -1278,7 +1278,7 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel a
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
 });
 
-it.skip.each(['2d', '3d', 'pro'])('known wrong result: #2613 — a later steel section gets its own F.6 guidance in %s', analysisMode => {
+it.each(['2d', '3d', 'pro'])('known wrong result: #2613 — a later steel section gets its own F.6 guidance in %s', analysisMode => {
   for (const shape of ['I', 'H', 'C', 'U']) {
     const channel = shape === 'C' || shape === 'U';
     const id = channel ? 'f62-channel-minimum-modulus' : 'f62-ih-missing-properties';
