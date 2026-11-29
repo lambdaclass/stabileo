@@ -372,14 +372,14 @@ describe('wall axial-flexural interaction', () => {
   });
 });
 
-// Vu = 100 kN, under 0,04·φ·√f'c·Acv = 0,04·0,75·5·0,80 = 120 kN: the minimum is Tabla 11.6.1 (§11.6.1),
+// Vu = 25 kN, under 0,04·φ·αc·√f'c·Acv = 0,04·0,75·0,25·5·0,80 = 30 kN (hw/ℓw = 0,75, αc = 0,25): the minimum is Tabla 11.6.1 (§11.6.1),
 // which the hand values of 'wall design' read. The same wall at 200 kN, past the threshold, is designed by
 // §11.6.2 in 'wall design at Vu = 200 kN' below.
 function wall(over: Partial<WallDesignInput> = {}): WallDesignInput {
   return {
     wallId: 'W1', length: 4, height: 3, thickness: 0.20, cover: 0.025,
     fc: 25, fy: 420, barDiameterMm: 12, edition: '2025',
-    pu: 800, muInPlane: 300, vuInPlane: 100, seismicRequired: false,
+    pu: 800, muInPlane: 300, vuInPlane: 25, seismicRequired: false,
     ...over,
   };
 }
@@ -453,7 +453,7 @@ describe('wall design', () => {
 });
 
 /*
- * The same wall at Vu = 200 kN > 120 kN: §11.6.2 (capitulo-11-tabiques.md:590-608) governs, not Tabla 11.6.1.
+ * The same wall at Vu = 200 kN > 30 kN: §11.6.2 (capitulo-11-tabiques.md:590-608) governs, not Tabla 11.6.1.
  *   Design: ρt ≥ 0,0025 and ρl ≥ max(0,0025; 0,0025 + 0,5·(2,5 − hw/ℓw)·(ρt − 0,0025)) = 0,0025 at ρt = 0,0025.
  *   One curtain (t = 0,20 ≤ 0,25), Ø12 = 1,1310 cm²: As = 0,0025·0,20 = 5,0 cm²/m → s = 1,1310/5,0 = 0,2262 m,
  *   down to 0,225 m (2,5 cm steps), both directions.
@@ -463,10 +463,10 @@ describe('wall design', () => {
  *     ρt,req = 0,0025 → 0,0025/0,0025133 = 0,99472. Both hold, near the limit (> 0,95): no deficiency.
  *   Out of the plane, 5 kN·m/m, no axial load, Ø12 c/22,5 at mid-thickness: As = 5,0265 cm²/m, d = 0,10 m,
  *     a = 5,0265e-4·420/(0,85·25) = 9,935 mm, εt = 0,0227 → φ = 0,90; φMn = 0,9·5,0265e-4·420 000·(0,10 − 0,004967)
- *     = 18,057 kN·m/m → 5/18,057 = 0,2769 (0,540 at Vu = 100 kN, with Ø12 c/45).
+ *     = 18,057 kN·m/m → 5/18,057 = 0,2769 (0,540 at Vu = 25 kN, with Ø12 c/45).
  *   In the plane, Pu = 800 kN, Mu = 2600 kN·m, 18 bars Ø12 (n = ⌊4/0,225⌋ + 1) over 3,914 m, by strain
  *     compatibility at φ·Pn = Pu (worked in a script): c = 0,428 m, εt = 0,0247, φ = 0,90, φMn = 2849 kN·m →
- *     2600/2849 = 0,913: no boundary bars. (At Vu = 100 kN the 9 bars of c/45 give 2206 kN·m, hence the boundary.)
+ *     2600/2849 = 0,913: no boundary bars. (At Vu = 25 kN the 9 bars of c/45 give 2206 kN·m, hence the boundary.)
  */
 describe('wall design at Vu = 200 kN (§11.6.2)', () => {
   const w200 = (over: Partial<WallDesignInput> = {}) => wall({ vuInPlane: 200, ...over });

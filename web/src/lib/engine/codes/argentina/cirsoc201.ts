@@ -11,6 +11,7 @@ import { hasSecondaryShearDemand, type ConcurrentSectionDemand, type ConcurrentD
 // Units: kN, m, MPa, cm² (for reinforcement areas)
 
 import { deriveDevelopment, deriveHookedDevelopment, topBarFactor, concreteBelowTopBars } from '../../../codes/cirsoc201/anchorage';
+import { standardHook } from '../../../codes/cirsoc201/bar-geometry';
 import type { SolverDiagnostic } from '../../types';
 import { checkTransverseSpacing, requiredVsWithConcrete, transverseSpacingLimits } from '../../../codes/cirsoc201/transverse-spacing';
 import { minFlexuralSteelCm2, tensionControlledStrain, COLUMN_STEEL_RATIO, editionCode, shearFy, shearSqrtFc, type Cirsoc201EditionLike } from './cirsoc201-basis';
@@ -640,7 +641,7 @@ function evaluateShear(
   }
   const minimumRequired = secondary
     ? VuAbs > secondaryShearMinimumThreshold(edition, secondary, fc, phiVc)
-    : h > 0.25;
+    : h > 0.25 || (edition === '2025' && VuAbs > phiVc);
   if (chosen.avBelowMin && minimumRequired) {
     status = 'fail';
     { emissions.push(() => steps.push(`⚠ Av < Av,mín (§9.6.3.4)`)); }
@@ -667,6 +668,9 @@ function evaluateShear(
 // "As for the axial load", a rule with no interaction in it, and to check a straight-line
 // interaction with φMn = 0,9·As·fy·0,8·(d − d'); and it took the axial force as a magnitude, so a
 // member in tension was checked as if compressed.
+
+/** §6.2.5.3: Mu with the second-order effects at most 1,4 times the first-order Mu (2025 only). */
+const SECOND_ORDER_LIMIT = 1.4;
 
 export function checkColumn(
   params: ConcreteDesignParams, demands: readonly ConcurrentSectionDemand[],
@@ -1127,7 +1131,8 @@ export function checkSlender(
   steps.push(`Pc = π²·EI,eff/(k·Lu)² = ${Pc.toFixed(0)} kN`);
 
   // ─── Moment amplification δns ───
-  let delta_ns = Cm / (1 - NuAbs / (0.75 * Pc));
+  const denominator = 1 - NuAbs / (0.75 * Pc);
+  let delta_ns = denominator > 0 ? Cm / denominator : Infinity;
   if (delta_ns < 1.0) delta_ns = 1.0;
   if (!isFinite(delta_ns) || delta_ns > 10) {
     delta_ns = 10;
@@ -1238,9 +1243,8 @@ function computeDetailingRules(fc: number, fy: number, cover: number, stirrupDia
   const maxDb = Math.max(...uniqueDias) / 1000;
   const minClearSpacing = Math.max(maxDb, 0.025, (4 / 3) * 0.019);
 
-  // Stirrup hook per CIRSOC 201 7.1.3
-  const extension = stirrupDia <= 16 ? 6 * stirrupDia : 8 * stirrupDia;
-  const stirrupHook = `135° + ${extension}mm (${stirrupDia <= 16 ? 6 : 8}db)`;
+  const extension = Math.round(standardHook(stirrupDia, 135, 'transverse').extension * 1000);
+  const stirrupHook = `135° + ${extension}mm (max(6db; 75 mm), Tabla 25.3.2)`;
 
   return { bars, minClearSpacing: Math.round(minClearSpacing * 1000) / 1000, stirrupHook, cover };
 }
@@ -1528,8 +1532,11 @@ export function prepareElementVerification(concurrent: ConcurrentVerificationInp
       }
     }
 
-    if (slender && slender.isSlender && slender.delta_ns > 2.0) {
-      diags.push({ severity: 'warning', code: 'VERIF_WARN_SLENDER', message: 'diag.verifWarnSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: slender.delta_ns, klu_r: slender.klu_r } });
+    const amplified = [slender, slenderSecondary].filter((x) => x?.isSlender).sort((p, q) => q!.delta_ns - p!.delta_ns)[0];
+    if (amplified && edition === '2025' && amplified.delta_ns > SECOND_ORDER_LIMIT) {
+      diags.push({ severity: 'error', code: 'VERIF_FAIL_SLENDER', message: 'diag.verifWarnSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: amplified.delta_ns, klu_r: amplified.klu_r, limit: SECOND_ORDER_LIMIT } });
+    } else if (amplified && amplified.delta_ns > 2.0) {
+      diags.push({ severity: 'warning', code: 'VERIF_WARN_SLENDER', message: 'diag.verifWarnSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: amplified.delta_ns, klu_r: amplified.klu_r } });
     }
 
     return {

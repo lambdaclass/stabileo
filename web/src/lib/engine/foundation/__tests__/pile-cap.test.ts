@@ -98,4 +98,8 @@ describe('one-way shear of a pile cap (Tabla 22.5.5.1 row c)', () => {
     expect(huge.capped).toBe(true);
     expect(huge.phiVc).toBeCloseTo(0.75 * 0.42 * 8.3 * 1 * 0.1 * 1000, 6);
   });
+
+  it('caps √f\'c at 8,3 MPa in the 2005 one-way shear too ([11.1.2])', () => {
+    expect(pileCapOneWayVc(80, 1, 0.1, 0.01, '2005').phiVc).toBeCloseTo(0.75 * 0.17 * 8.3 * 1 * 0.1 * 1000, 9);
+  });
 });

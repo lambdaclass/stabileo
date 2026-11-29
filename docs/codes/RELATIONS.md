@@ -152,3 +152,29 @@ project can take them on purpose, with the source shown on every result.
 
 **From CIRSOC 101-2025**
 - no reduction of one-way slabs under 5 kN/m² (ASCE 7-22 §4.7.6 sets a related limit by tributary area).
+
+## Concrete design
+
+The same nominal materials on both sides; the load factors differ, so these numbers show tendencies.
+
+| Topic | ACI 318-19 and CIRSOC 201-2025 | EN 1992-1-1, recommended |
+|---|---|---|
+| Beam minimum steel, f'c 30, fy 500 | max(0.25·√f'c; 1.4)/fy = 0.28 % | max(0.26·fctm/fyk; 0.0013) = 0.15 % |
+| Column steel | 1 % to 8 % of Ag | max(0.10·NEd/fyd; 0.002·Ac) to 4 % (8 % at laps) |
+| Minimum shear steel | max(0.062·√f'c; 0.35)/fyt, where Vu > φ·0.083·√f'c·bw·d, with exemptions | 0.08·√fck/fyk in every beam |
+| Shear without links, d = 500 mm, ρ = 1 %, 25 MPa | φVc/(bw·d) = 0.44 MPa | vRd,c = 0.57 MPa |
+| Stirrup spacing | d/2, ≤ 600 mm (CIRSOC ≤ 400 mm) | 0.75·d |
+| Punching, 400 mm column, d = 200 mm, ρ = 1 % | 594 kN, independent of ρ | 577 kN, and less with less flexural steel |
+| Column ties | min(16·db; 48·dt; b) | min(20·φ; b; 400 mm), times 0.6 near beams and laps |
+| Deflection | span tables by h, or Ie with ℓ/240 to ℓ/480 | span/depth by ρ (7.16), span/250 and span/500 |
+| Seismic detailing | chapter 18, inside the code (CIRSOC sends it to INPRES-CIRSOC 103 Part II) | EN 1998-1 section 5 |
+
+**Rules one code has and others leave silent**
+- From the UK annex to EN 1992: span/depth at most 40·K, for any code whose span/depth formula grows without
+  bound at low steel ratios.
+- From the German annex: span/depth at most 35·K and 150·K²/l, and punching β for wall ends (1.35) and wall
+  corners (1.20).
+- From EN 1992 into the ACI family: the explicit creep factor φef in column slenderness; the shift al = z·cotθ/2
+  tied to the strut angle; covers by exposure and structural class.
+- From ACI 318: anchoring to concrete (chapter 17), strut-and-tie (chapter 23) and the evaluation of existing
+  structures (chapter 27). CIRSOC 201-2025 transcribes chapter 17.

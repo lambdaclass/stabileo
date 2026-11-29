@@ -43,7 +43,7 @@
   },
   "shear": {
     "f": "shear.variableStrut",
-    "k": {"crdc": 0.18, "k1": 0.15, "vmin": 0.035, "cotMin": 1, "cotMax": 2.5, "nu1": 1},
+    "k": {"crdc": 0.18, "k1": 0.15, "vmin": 0.035, "cotMin": 1, "cotMax": 2.5, "cotMaxTension": 2.5, "nu1": 1, "fckMax": 90},
     "cite": {"clause": "6.2.2(1), 6.2.3(2), 6.2.3(3)"}
   },
   "punching": {

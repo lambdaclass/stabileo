@@ -67,7 +67,7 @@ export function wallBaseResultants(
  * The minimum distributed reinforcement of a cast-in-place wall, CIRSOC 201-2025 §11.6
  * (docs/codes/CIRSOC/markdown/cirsoc-201-2025/capitulo-11-tabiques.md:517-575, 590-608).
  *
- * Vu ≤ 0,04·φ·λ·√f'c·Acv in the plane (§11.6.1), Tabla 11.6.1, deformed bars cast in place, by
+ * Vu ≤ 0,04·φ·αc·λ·√f'c·Acv in the plane (§11.6.1, αc of §11.5.4.3, λ = 1), Tabla 11.6.1, deformed bars cast in place, by
  * the size of the bars in each direction (ρl for the verticals, ρt for the horizontals):
  *     ≤ 16 mm, fy ≥ 420 MPa:   ρl 0,0012   ρt 0,0020
  *     ≤ 16 mm, fy < 420 MPa:   ρl 0,0015   ρt 0,0025
@@ -79,6 +79,13 @@ export function wallBaseResultants(
  *
  * Without `shear` (the in-plane shear unknown) the table applies.
  */
+/** §11.5.4.3: αc, 0,25 up to hw/ℓw = 1,5 and 0,17 from 2,0, linear between. */
+export function wallAlphaC(hwOverLw: number): number {
+  if (hwOverLw <= 1.5) return 0.25;
+  if (hwOverLw >= 2.0) return 0.17;
+  return 0.25 - (0.25 - 0.17) * (hwOverLw - 1.5) / 0.5;
+}
+
 export function minimumWallRatios(
   barDiameterMm: number, fy: number, edition: RegulationEdition,
   opts: {
@@ -90,7 +97,7 @@ export function minimumWallRatios(
   const hd = opts.horizontalDiameterMm ?? barDiameterMm;
   const small = (d: number) => d <= 16 && fy >= 420;
   const sh = opts.shear;
-  const threshold = sh ? 0.04 * PHI_WALL_SHEAR * sqrtFcCapped(sh.fc) * sh.acv * 1000 : Number.POSITIVE_INFINITY;
+  const threshold = sh ? 0.04 * PHI_WALL_SHEAR * wallAlphaC(sh.hw / sh.lw) * sqrtFcCapped(sh.fc) * sh.acv * 1000 : Number.POSITIVE_INFINITY;
   if (sh && sh.vu > threshold) {
     const rhoT = 0.0025;
     const rt = Math.max(sh.rhoTProvided ?? rhoT, rhoT);
@@ -98,7 +105,7 @@ export function minimumWallRatios(
     return {
       rhoL, rhoT,
       refs: [clause('cirsoc-201', edition, '11.6.2', 'armadura mínima de tabiques con corte en el plano')],
-      note: `Vu = ${sh.vu.toFixed(0)} kN > 0,04·φ·√f'c·Acv = ${threshold.toFixed(0)} kN: rigen ρt ≥ 0,0025 y ρl ≥ ${rhoL.toFixed(4)} (11.6.2).`,
+      note: `Vu = ${sh.vu.toFixed(0)} kN > 0,04·φ·αc·λ·√f'c·Acv = ${threshold.toFixed(0)} kN (αc = ${wallAlphaC(sh.hw / sh.lw).toFixed(3)}): rigen ρt ≥ 0,0025 y ρl ≥ ${rhoL.toFixed(4)} (11.6.2).`,
     };
   }
   const rhoL = small(barDiameterMm) ? 0.0012 : 0.0015;

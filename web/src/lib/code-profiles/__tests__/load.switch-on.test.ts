@@ -55,7 +55,8 @@ describe('extends', () => {
     expect(uk.resistance).toMatchObject({ kind: 'gamma', gammaC: { v: 1.5 }, alphaCC: { v: 0.85 } });
     expect(en.resistance).toMatchObject({ alphaCC: { v: 1 } });
     expect(uk.punching.vmax!.k).toEqual({ c: 0.5 });
-    expect(uk.shear).toEqual(en.shear);
+    const enShear = en.shear as { f: string; k: Record<string, number> };
+    expect(uk.shear).toMatchObject({ f: enShear.f, k: { ...enShear.k, cotMaxTension: 1.25, fckMax: 50 } });
     expect(uk.meta.sources.map((s) => s.id)).toEqual(['EN 1992-1-1', 'NA to BS EN 1992-1-1']);
     expect(clauseOf(uk.meta, (uk.resistance as { alphaCC: Val }).alphaCC.cite)).toMatchObject({ regulation: 'NA to BS EN 1992-1-1', edition: '2005', clause: 'NA to 3.1.6(1)P' });
     expect(clauseOf(uk.meta, (uk.resistance as { gammaC: Val }).gammaC.cite)).toMatchObject({ regulation: 'EN 1992-1-1', edition: '2004' });

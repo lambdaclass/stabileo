@@ -10,9 +10,11 @@ documents every code Stabileo implements or plans to implement:
 | Page | What it has |
 |---|---|
 | [METHOD.md](METHOD.md) | How we add and verify a code, the roles a project combines, and how to contribute one |
-| [RELATIONS.md](RELATIONS.md) | Comparisons between codes: where each is stricter, and rules one code covers that others leave silent |
+| [RELATIONS.md](RELATIONS.md) | Comparisons between codes, for loads and for concrete design: where each asks for more, and rules one code covers that others leave silent |
 | [loads/asce-7-22.md](loads/asce-7-22.md) | ASCE/SEI 7-22, the United States load code |
 | [loads/eurocodes.md](loads/eurocodes.md) | EN 1990, EN 1991 and EN 1998, with the recommended values and the UK National Annexes |
+| [design/aci-318-cirsoc-201.md](design/aci-318-cirsoc-201.md) | ACI 318 and CIRSOC 201, reinforced concrete |
+| [design/eurocode-2.md](design/eurocode-2.md) | EN 1992-1-1 with the recommended values and the UK annex |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 

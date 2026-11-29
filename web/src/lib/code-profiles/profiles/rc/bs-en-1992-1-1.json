@@ -12,7 +12,8 @@
     "maintainers": [],
     "sources": [
       {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005", "kind": "official"}
-    ]
+    ],
+    "notes": ["Transcribed from the 2005 annex as amended in 2009, the text available from a legal copy. The annex in force is NA+A2:2014, sold by BSI, and a UK annex to EN 1992-1-1:2023 is announced for 2026; values the 2014 amendment changed, such as the punching limit at the first control perimeter, are not read yet."]
   },
   "resistance": {
     "alphaCC": {"v": 0.85, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1"}},
@@ -28,6 +29,10 @@
       ],
       "values": [0.6, 0.52]
     }
+  },
+  "shear": {
+    "k": {"cotMaxTension": 1.25, "fckMax": 50},
+    "cite": {"clause": "6.2.2(1), 6.2.3(2), 6.2.3(3); NA to 3.1.2(2)P and to 6.2.3(2)", "source": "NA to BS EN 1992-1-1"}
   },
   "punching": {
     "vmax": {"f": "punching.vmax", "k": {"c": 0.5}, "cite": {"clause": "NA to 6.4.5(3)", "source": "NA to BS EN 1992-1-1"}}

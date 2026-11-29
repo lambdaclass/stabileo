@@ -73,7 +73,7 @@ const RULES: Record<SheetCode, SheetRules> = {
   'cirsoc201-2025': withDeflection(cirsocRules, aciDeflection(MECHANICS, 'cirsoc')),
   'aci318-19': withDeflection(aciRules, aciDeflection(MECHANICS, 'aci')),
   'en1992-1-1': withDeflection(ec2Rules, ec2Deflection(MECHANICS)),
-  'bs-en1992-1-1': withDeflection(ukRules, ec2Deflection(MECHANICS)),
+  'bs-en1992-1-1': withDeflection(ukRules, ec2Deflection(MECHANICS, { ldMaxK: 40 })),
   'ts500-2000': withDeflection(ts500Rules, ts500Deflection(MECHANICS)),
 };
 
