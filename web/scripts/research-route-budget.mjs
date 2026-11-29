@@ -160,6 +160,14 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   return files;
 }
 
+export function largestPublicChunk(publicLocaleChunks, expectedLocales, size, italianBytes) {
+  const files = [...publicLocaleChunks.keys()];
+  return {
+    total: Math.max(0, ...files.map(size)),
+    other: Math.max(0, ...files.map(file => size(file) - italianBytes(file))),
+  };
+}
+
 export function italianAppFiles(manifest, dictionaryFiles = []) {
   const italian = key => key === 'src/lib/i18n/locales/browser/it.ts' || key === 'virtual:app-i18n/it';
   const reachable = (roots, skipItalian) => {

@@ -14,7 +14,7 @@ import { routeEngineStub } from './build-route-artifact.mjs';
 import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { comparePartitions, growthTable, italianAppFiles, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
+import { comparePartitions, growthTable, italianAppFiles, isBlogPostsChunk, largestPublicChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
 
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const baselinePath = arg('--baseline');
@@ -25,6 +25,7 @@ process.env.GITHUB_SHA = '000000000000';
 delete process.env.VITE_E2E;
 delete process.env.VITE_APP_TYPE;
 const featureSwitches = {};
+const lazyPublicLocales = [];
 const researchChunks = new Set();
 const toolsChunks = new Set();
 const blogPostsChunks = new Set();
@@ -40,6 +41,7 @@ try {
       for (const feature of ['research', 'tools']) {
         featureSwitches[feature] = JSON.parse(config.define[`__PUBLIC_FEATURES__.${feature}`]);
       }
+      lazyPublicLocales.push(...JSON.parse(config.define['import.meta.env.STABILEO_OAUTH_LOCALES']).split(',').filter(locale => locale !== 'en'));
     }, generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {
@@ -101,12 +103,10 @@ try {
     const size = (file) => statSync(join(outDir, file)).size;
     const rest = [...files].filter((file) => !publicLocaleChunks.has(file));
     const italianBytes = file => italianByFile.get(file) ?? 0;
-    const publicFiles = [...publicLocaleChunks.keys()];
-    const largest = Math.max(0, ...publicFiles.map(size));
-    const largestWithoutItalian = Math.max(0, ...publicFiles.map(file => size(file) - italianBytes(file)));
+    const largest = largestPublicChunk(publicLocaleChunks, lazyPublicLocales, size, italianBytes);
     return {
-      total: rest.reduce((sum, file) => sum + size(file), largest),
-      italian: rest.reduce((sum, file) => sum + (app && !lazyItalian.has(file) ? 0 : italianBytes(file)), largest - largestWithoutItalian),
+      total: rest.reduce((sum, file) => sum + size(file), largest.total),
+      italian: rest.reduce((sum, file) => sum + (app && !lazyItalian.has(file) ? 0 : italianBytes(file)), largest.total - largest.other),
     };
   }
   const landing = footprint(false), app = footprint(true);
