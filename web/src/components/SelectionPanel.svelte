@@ -23,6 +23,7 @@
   import { viewState, visibleModel } from '../lib/store/view-state.svelte';
   import { selectWalkItem, type WalkKind } from '../lib/actions/selection-walk';
   import { t, tp, inSentence } from '../lib/i18n';
+  import BuildingSelection from './pro/building/BuildingSelection.svelte';
 
   /**
    * Section stress is deliberately absent: it is not a kind of thing to
@@ -294,6 +295,7 @@
 </script>
 
 <div class="sel-panel">
+  {#if uiStore.analysisMode === 'pro'}<BuildingSelection />{/if}
   <!--
     Off by default, and the default is the point: with one kind active a click
     on a node that carries a support and a load has exactly one meaning. Multi

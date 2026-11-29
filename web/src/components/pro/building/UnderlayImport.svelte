@@ -17,7 +17,7 @@
   import { addUnderlays, underlayFromDrawing } from '../../../lib/store/underlays';
   import type { Level } from '../../../lib/model/grid';
 
-  let { levels, onlaid }: { levels: Level[]; onlaid: (note: string) => void } = $props();
+  let { levels, level = null, onlaid }: { levels: Level[]; level?: string | null; onlaid: (note: string) => void } = $props();
 
   let doc = $state<CadDocument | null>(null);
   let fileName = $state('');
@@ -54,7 +54,7 @@
         region: r, use: k === 0 || r.count >= Math.max(5, (regs[0]?.count ?? 0) * 0.2),
         name: '',
         // One plan keeps the drawing's own coordinates; several are laid by their lower-left corners.
-        levelId: levels[Math.min(k, levels.length - 1)]?.id ?? '', ref: regs.length > 1 ? { ...r.ref } : { x: 0, y: 0 }, target: { x: 0, y: 0 },
+        levelId: (() => { const from = Math.max(0, levels.findIndex((l) => l.id === level)); return levels[Math.min(from + k, levels.length - 1)]?.id ?? ''; })(), ref: regs.length > 1 ? { ...r.ref } : { x: 0, y: 0 }, target: { x: 0, y: 0 },
       };
     });
     active = 0;

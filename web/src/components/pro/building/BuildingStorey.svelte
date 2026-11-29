@@ -12,6 +12,8 @@
   import { storeyLabel } from '../../../lib/model/storeys';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { underlayLevelFor } from '../../../lib/model/osnap';
+  import { masterOf } from '../../../lib/model/similar-storeys';
+  import { storeyScope } from '../../../lib/store/storey-scope.svelte';
 
   const levels = $derived(sortedLevels(modelStore.grid ?? undefined));
   const current = $derived(levels.find((l) => Math.abs(l.z - uiStore.nodeCreateZ) < 1e-6));
@@ -23,6 +25,13 @@
     const u = z === null ? undefined : modelStore.underlays.find((x) => Math.abs(x.z - z) < 1e-6);
     const l = u && levels.find((x) => Math.abs(x.z - u.z) < 1e-6);
     return u ? { name: u.name, level: l?.name ?? `${u.z.toFixed(2)} m` } : undefined;
+  });
+  /** The equal storeys the active one belongs to, when it repeats one or is repeated. */
+  const group = $derived.by(() => {
+    if (!current) return [];
+    const m = masterOf(levels, current.id);
+    const g = levels.filter((l) => masterOf(levels, l.id) === m);
+    return g.length > 1 ? g : [];
   });
 </script>
 
@@ -38,9 +47,18 @@
       <span class="st-tpl" data-testid="building-storey-template">{tp('building.storeyTemplate', { name: template.name })}</span>
     {:else}
       <span class="st-tpl st-none" data-testid="building-storey-borrowed">{borrowed ? tp('building.storeyBorrowed', borrowed) : t('building.storeyNoTemplate')}</span>
-      <button class="pk-btn" onclick={() => (buildingUi.tool = 'levels')} data-testid="building-storey-add-template">{t('building.storeyAddTemplate')}</button>
+      <button class="pk-btn" onclick={() => (buildingUi.tool = 'storeys')} data-testid="building-storey-add-template">{t('building.storeyAddTemplate')}</button>
     {/if}
   </div>
+  {#if group.length}
+    <div class="st-row st-group" data-testid="building-storey-group">
+      <span>{tp('building.storeyGroup', { names: group.map((l) => l.name).join(', ') })}</span>
+      <div class="st-seg" role="radiogroup" aria-label={t('storeys.scope')}>
+        <button role="radio" aria-checked={storeyScope.scope !== 'similar'} class:on={storeyScope.scope !== 'similar'} onclick={() => (storeyScope.scope = 'this')} data-testid="storey-scope-this">{t('building.storeyOnlyThis')}</button>
+        <button role="radio" aria-checked={storeyScope.scope === 'similar'} class:on={storeyScope.scope === 'similar'} onclick={() => (storeyScope.scope = 'similar')} data-testid="storey-scope-similar">{t('building.storeyWholeGroup')}</button>
+      </div>
+    </div>
+  {/if}
   <Hint text={t('building.storeyHint')} />
 </section>
 
@@ -50,4 +68,9 @@
   .st-field select { font-size: 0.74rem; min-width: 12rem; }
   .st-tpl { font-size: 0.7rem; color: var(--st-text-2); padding-bottom: 3px; }
   .st-none { color: var(--st-text-3); }
+  .st-group { margin-top: 6px; align-items: center; font-size: 0.7rem; color: var(--st-text-2); }
+  .st-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
+  .st-seg button { border: 0; background: none; padding: 2px 8px; font-size: 0.68rem; color: var(--st-text-3); cursor: pointer; }
+  .st-seg button + button { border-left: 1px solid var(--st-hair-strong); }
+  .st-seg button.on { background: var(--st-selected-bg); color: var(--st-text); }
 </style>

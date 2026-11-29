@@ -74,10 +74,32 @@ function span(o: THREE.Object3D): { min: number; max: number } | null {
   return box.isEmpty() ? null : { min: box.min.z, max: box.max.z };
 }
 
+/** A column cut by the storey: a vertical member spanning the cut, which a plan draws over the beams on it. */
+function cutColumn(o: THREE.Object3D, cut: PlanCut): boolean {
+  const u = o.userData as { type?: string; id?: number };
+  if (u.type !== 'element' || typeof u.id !== 'number') return false;
+  const e = modelStore.elements.get(u.id);
+  const a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ);
+  if (!a || !b || Math.hypot(a.x - b.x, a.y - b.y) > 1e-6) return false;
+  const lo = Math.min(a.z ?? 0, b.z ?? 0), hi = Math.max(a.z ?? 0, b.z ?? 0);
+  const top = cut.topZ ?? Infinity;
+  return hi > cut.floorZ && lo < top && hi >= top - 0.01;
+}
+
+function drawOnTop(o: THREE.Object3D, on: boolean): void {
+  o.traverse((c) => {
+    if (c.userData?.pickingHelper) return;
+    const m = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const mat of Array.isArray(m) ? m : m ? [m] : []) mat.depthTest = !on;
+    c.renderOrder = on ? 3 : 0;
+  });
+}
+
 /** Puts back what the last pass hid. Runs before the category tones, so they have the last word. */
 export function clearPlanCut(parents: ReadonlyArray<THREE.Object3D | null | undefined>): void {
   for (const p of parents) for (const o of p?.children ?? []) {
     if (o.userData.planHidden) { o.visible = true; delete o.userData.planHidden; }
+    if (o.userData.planOnTop) { drawOnTop(o, false); delete o.userData.planOnTop; }
   }
 }
 
@@ -101,6 +123,7 @@ export function toneBelowPlanCut(parents: ReadonlyArray<THREE.Object3D | null | 
       if (!s) continue;
       const t = (o.userData as { type?: string }).type;
       if (t === 'support' && cut.below === 'hidden') { o.visible = false; o.userData.planHidden = true; census.supports++; continue; }
+      if (cut.topZ != null && cutColumn(o, cut)) { drawOnTop(o, true); o.userData.planOnTop = true; continue; }
       const kept = cut.keepFromZ != null && s.min >= cut.keepFromZ;
       if (!kept && s.max < (t === 'node' || t === 'support' ? cut.nodeFloorZ : cut.floorZ)) {
         if (cut.below === 'hidden') { o.visible = false; o.userData.planHidden = true; census.hidden++; }

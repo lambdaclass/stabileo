@@ -63,6 +63,7 @@ import { loadFixture } from '../templates/load-fixture';
 import { currentResultProvenance, provenanceForExport, captureProvenanceToken } from '../store/result-provenance';
 import { recheckStore } from '../store/recheck.svelte';
 import { physicalPlates, plateLoadDefs, plateStatus } from '../store/physical-plates';
+import { frameOnGrid } from '../model/building/grid-frame';
 
 export const E2E_QUERY_FLAG = 'e2e';
 
@@ -482,6 +483,8 @@ export interface StabileoTestActions {
    * both axes for a real reason (see `ROLLED_BEAMS` in `e2e/fixtures.ts`).
    */
   turnElements(ids: number[], degrees: number): void;
+  /** Columns, beams and, asked for, slabs placed between the grid's axes, as code builds a frame from its axes (`model/building/grid-frame.ts`). Returns how many elements each placement made. */
+  frameOnGrid(o?: { columns?: boolean; beams?: boolean; slabs?: boolean; levelTo?: string }): number[];
   /** Reset the selection between gestures — the position, not the subject. */
   clearSelection(): void;
   /** Runs the same global solve the toolbar button triggers. */
@@ -966,6 +969,7 @@ export function installE2EHooks(): void {
     },
     openProTab: (tab: string) => { uiStore.proActiveTab = tab; },
     loadProject: (file: DedalFile | Record<string, unknown>) => deserializeProject(JSON.stringify(file)),
+    frameOnGrid: (o) => frameOnGrid(o).map((r) => r.created),
     turnElements: (ids: number[], degrees: number) => {
       modelStore.batch(() => {
         for (const id of ids) {

@@ -809,4 +809,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.shell.direction',
   'writeLoad.sketch.plan',
   'xls.col.supportType',
+  'building.storeys.diaphragm',
+  'building.storeys.axesN',
+  'building.cols.section',
+  'building.cols.sections',
+  'aids.ortho',
+  'aids.direction',
+  'planDraw.slabMode.rect',
+  'planDraw.key.load',
+  'planDraw.loadMode.rect',
 ];

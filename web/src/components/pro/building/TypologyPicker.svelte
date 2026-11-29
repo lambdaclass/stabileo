@@ -18,15 +18,21 @@
 
 {#snippet shape(ty: string)}
         {#if kind === 'beam'}
-          {#if ty === 'dropped'}<rect class="ctx" x="2" y="6" width="36" height="5" /><rect class="el" x="14" y="11" width="12" height="12" />
-          {:else if ty === 'flat'}<rect class="ctx" x="2" y="10" width="36" height="6" /><rect class="el" x="10" y="10" width="20" height="6" />
-          {:else if ty === 'inverted'}<rect class="ctx" x="2" y="17" width="36" height="5" /><rect class="el" x="14" y="5" width="12" height="12" />
-          {:else if ty === 'foundation'}<line class="gnd" x1="2" y1="14" x2="38" y2="14" /><rect class="el" x="12" y="14" width="16" height="10" />{#each [4, 9, 31, 36] as x}<line class="gnd" x1={x} y1="14" x2={x - 3} y2="18" />{/each}
-          {:else if ty === 'tie'}<line class="gnd" x1="2" y1="20" x2="38" y2="20" /><rect class="el" x="16" y="12" width="8" height="8" />
+          {#if ty === 'foundation'}<line class="gnd" x1="2" y1="10" x2="38" y2="10" />{#each [4, 9, 31, 36] as x}<line class="gnd" x1={x} y1="10" x2={x - 3} y2="14" />{/each}<rect class="el" x="13" y="10" width="14" height="14" />
+          {:else if ty === 'tie'}<line class="gnd" x1="2" y1="16" x2="38" y2="16" /><rect class="el" x="16" y="9" width="8" height="8" />
           {:else if ty === 'strap'}<line class="gnd" x1="2" y1="22" x2="38" y2="22" /><rect class="ctx" x="2" y="16" width="9" height="6" /><rect class="ctx" x="29" y="16" width="9" height="6" /><rect class="el" x="6" y="12" width="28" height="5" />
-          {:else if ty === 'edge'}<rect class="ctx" x="2" y="6" width="26" height="5" /><rect class="el" x="26" y="6" width="10" height="16" />
-          {:else if ty === 'steel'}<path class="el" d="M12 5h16M12 23h16M20 5v18" />
-          {:else}<rect class="el" x="14" y="4" width="12" height="20" /><path class="ctx-l" d="M17 6v16M20 6v16M23 6v16" />{/if}
+          {:else}
+            {#if ty === 'edge'}<rect class="ctx" x="2" y="10" width="24" height="5" />{:else}<rect class="ctx" x="2" y="10" width="36" height="5" />{/if}
+            {#if ty === 'dropped'}<rect class="el" x="14" y="10" width="12" height="15" />
+            {:else if ty === 'flat'}<rect class="el" x="9" y="10" width="22" height="5" />
+            {:else if ty === 'inverted'}<rect class="el" x="14" y="2" width="12" height="13" />
+            {:else if ty === 'below'}<rect class="el" x="14" y="16" width="12" height="10" />
+            {:else if ty === 'edge'}<rect class="el" x="24" y="10" width="10" height="15" />
+            {:else if ty === 'postTensioned'}<rect class="el" x="14" y="10" width="12" height="15" /><path class="ctx-l" d="M15 13Q20 27 25 13" />
+            {:else if ty === 'steel'}<path class="el" d="M14 16h12M14 26h12M20 16v10" />
+            {:else}<rect class="el" x="14" y="16" width="12" height="10" /><path class="ctx-l" d="M17 17v8M20 17v8M23 17v8" />{/if}
+            <path class="lvl" d="M36 10h3M37.5 10l-1.5 -2.5h3z" />
+          {/if}
         {:else if kind === 'column'}
           {#if ty === 'concrete'}<rect class="el" x="11" y="5" width="18" height="18" />{#each [[14, 8], [26, 8], [14, 20], [26, 20]] as [x, y]}<circle class="bar" cx={x} cy={y} r="1.4" />{/each}
           {:else if ty === 'steel'}<path class="el" d="M11 5h18M11 23h18M20 5v18" />
@@ -81,6 +87,7 @@
   .tp-chip svg :global(.ctx) { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
   .tp-chip svg :global(.ctx-l) { fill: none; stroke: var(--st-text-3); stroke-width: 0.7; }
   .tp-chip svg :global(.gnd) { stroke: var(--st-text-3); stroke-width: 0.9; }
+  .tp-chip svg :global(.lvl), .tp-card svg :global(.lvl) { fill: var(--st-text-3); stroke: var(--st-text-3); stroke-width: 0.6; }
   .tp-chip svg :global(.bar), .tp-card svg :global(.bar) { fill: var(--st-text); }
   .tp-card { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 6px; padding: 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }
   .tp-card svg { width: 96px; height: 67px; flex: none; }

@@ -18,7 +18,7 @@
   const elevation = (z: number) => `${z < 0 ? '−' : '+'}${Math.abs(z).toFixed(2)} m`;
   const level = $derived(current ? current.name : elevation(uiStore.nodeCreateZ));
   async function defineLevels() {
-    buildingUi.tool = 'levels';
+    buildingUi.tool = 'storeys';
     uiStore.proActiveTab = 'building';
     await tick();
     document.querySelector<HTMLInputElement>('[data-testid="grid-heights"]')?.focus();

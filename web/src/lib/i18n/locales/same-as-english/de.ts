@@ -586,4 +586,12 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.sameAsI',
   'xls.col.supportType',
   'xls.tpl.optionalMark',
+  'building.storeys.name',
+  'building.cols.name',
+  'aids.ortho',
+  'aids.polar',
+  'planDraw.slabMode.polygon',
+  'planDraw.key.stair',
+  'planDraw.key.load',
+  'planDraw.loadMode.polygon',
 ];

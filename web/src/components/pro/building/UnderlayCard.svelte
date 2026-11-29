@@ -12,17 +12,20 @@
   import { sortedLevels } from '../../../lib/model/grid';
   import UnderlayImport from './UnderlayImport.svelte';
   import UnderlayRow from './UnderlayRow.svelte';
+  import { underlayView } from '../../../lib/store/underlay-view.svelte';
 
+  /** The storey a template is being loaded for, from the storeys' table. */
+  let { level = null }: { level?: string | null } = $props();
   const levels = $derived(sortedLevels(modelStore.grid));
   const list = $derived(modelStore.underlays);
   let note = $state<string | null>(null);
 </script>
 
-<section class="pk-card" data-testid="underlay-card">
-  <h4 class="pk-heading">{t('underlay.title')}</h4>
+<div class="ul-card" data-testid="underlay-card">
   <Hint text={t('underlay.hint')} />
-  <UnderlayImport {levels} onlaid={(n) => (note = n)} />
+  <UnderlayImport {levels} {level} onlaid={(n) => (note = n)} />
   {#if note}<p class="pk-hint" role="status" data-testid="underlay-note">{note}</p>{/if}
+  {#if list.length > 1}<label class="ul-all"><input type="checkbox" bind:checked={underlayView.all} data-testid="underlay-show-all" /> {t('underlay.showAll')}</label>{/if}
 
   {#if list.length > 0}
     <table class="ul-table" data-testid="underlay-list">
@@ -32,9 +35,10 @@
       </tbody>
     </table>
   {/if}
-</section>
+</div>
 
 <style>
+  .ul-all { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin-top: 4px; }
   .ul-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin-top: 6px; }
   .ul-table :global(th) { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   .ul-table :global(td) { padding: 1px 3px; }

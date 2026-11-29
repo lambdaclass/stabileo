@@ -148,6 +148,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect(page.getByTestId('building-storey-borrowed'), 'no template laid: nothing borrowed').toHaveText(/./);
     await page.getByTestId('building-slabs-draw').click();
     await expect(page.getByTestId('plan-draw-level')).toContainText('N1');
+    await expect(page.getByTestId('plan-draw-mode-panel')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('plan-draw-mode-rect').click();
     await click(page, 0.1, 0.1, 3);
     const hover = await at(page, 5.9, 4.9, 3);
     await page.mouse.move(hover.x, hover.y);
@@ -156,9 +158,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.mouse.click(hover.x, hover.y);
     await expect.poll(async () => (await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.edges).toEqual(['beam', 'beam', 'free', 'beam']);
 
-    await page.getByTestId('plan-draw-snaps').click();
-    await page.getByTestId('plan-snap-on').uncheck();
-    await page.getByTestId('plan-draw-snaps').click();
+    await page.getByTestId('plan-snap-on').click();
+    await expect(page.getByTestId('plan-snap-on')).toHaveAttribute('aria-pressed', 'false');
     const near = await at(page, 6.03, 0.04, 3);
     await page.mouse.move(near.x, near.y);
     await page.mouse.move(near.x + 1, near.y);
@@ -191,15 +192,12 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.mouse.up();
     await expect.poll(async () => (await page.evaluate(() => window.__stabileo.selection())).length, 'on its own storey the same box takes them').toBeGreaterThan(0);
   });
-  test('a wall drawn as a rectangle between two columns reaches them and stands its storey', async ({ pro: page }) => {
+  test('a wall drawn as a long rectangle with the column tool reaches the columns and stands its storey', async ({ pro: page }) => {
     await levelsOnly(page);
     await page.getByTestId('building-columns-draw').click();
     for (const [x, y] of [[0, 0], [6, 0]] as const) { await click(page, x - 0.15, y - 0.15, 0); await click(page, x + 0.15, y + 0.15, 0); }
     await expect.poll(async () => (await model(page)).elements.length).toBe(2);
-    await page.getByTestId('plan-draw-exit').click();
-    await page.getByTestId('building-tab-walls').click();
-    await page.getByTestId('building-walls-draw').click();
-    await expect(page.getByTestId('plan-draw-kind-wall')).toHaveAttribute('aria-checked', 'true');
+    // Same tool: a rectangle much longer than it is thick goes as a wall.
     await click(page, 0.15, -0.1, 0);
     await click(page, 5.85, 0.1, 0);
     await expect.poll(async () => (await model(page)).groups?.find(([, g]) => g.data?.kind === 'wall')?.[1].data).toMatchObject({ kind: 'wall', levelFrom: expect.any(String), levelTo: expect.any(String) });
@@ -254,9 +252,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     expect(tops([m.elements[4]![1].nodeI, m.elements[4]![1].nodeJ]), 'from column to column, at its ceiling').toEqual([[0, 0, 3], [6, 0, 3]]);
 
     await page.getByTestId('plan-draw-mode-rect').click();
-    await page.getByTestId('plan-draw-snaps').click();
-    await page.getByTestId('plan-snap-on').uncheck();
-    await page.getByTestId('plan-draw-snaps').click();
+    await page.getByTestId('plan-snap-on').click();
+    await expect(page.getByTestId('plan-snap-on')).toHaveAttribute('aria-pressed', 'false');
     await click(page, X(2.9), Y(0.3), 3);
     await click(page, X(3.1), Y(4.7), 3);
     await expect.poll(async () => (await model(page)).elements.length, 'the beams it falls short of are reached and cut').toBe(9);
@@ -266,5 +263,151 @@ test.describe('@smoke drawing the building on the plan', () => {
     const [ni, nj] = [last.nodeI, last.nodeJ].map((id) => { const n = pos2.get(id)!; return [n.x - shift.x, n.y - shift.y]; });
     expect([ni![1], nj![1]].map(r6), 'on the axes of the two beams').toEqual([0, 5]);
     for (const n of [ni!, nj!]) expect(Math.abs(n[0]! - 3), 'where it was drawn, to the free point’s centimetre').toBeLessThan(0.011);
+  });
+
+  test('a flat beam inside the slab, a waffle slab by a click in its panel, raised; a stair by its walking line, typed, with its section', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    await page.getByTestId('plan-draw-beam-typology').selectOption('flat');
+    await expect(page.getByTestId('plan-draw-height-flat'), 'a flat beam is as deep as the slab').toBeVisible();
+    await click(page, 0, -0.1, 3); await click(page, 6, 0.1, 3);
+    await page.getByTestId('plan-draw-beam-typology').selectOption('dropped');
+    for (const [a, b] of [[[5.9, 0], [6.1, 5]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(4);
+    const beams = (await model(page)).groups!.filter(([, g]) => g.data?.kind === 'beam').map(([, g]) => g.data?.typology);
+    expect(beams).toEqual(['flat', 'dropped', 'dropped', 'dropped']);
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await page.getByTestId('plan-draw-slab-typology').selectOption('waffle');
+    await expect(page.getByTestId('plan-draw-ribs-h')).toBeVisible();
+    await page.getByTestId('plan-draw-rise').fill('-5');
+    await page.getByTestId('plan-draw-rise').press('Enter');
+    await click(page, 2, 2, 3);
+    await expect.poll(async () => (await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.typology).toBe('waffle');
+    const slab = (await model(page)).groups!.find(([, g]) => g.data?.kind === 'slab')![1].data!;
+    const surface = slab.surface as { face?: string; rise?: number };
+    expect(surface.rise).toBeCloseTo(-0.05, 6);
+    expect(surface.face).toBe('top');
+
+    await page.getByTestId('plan-draw-kind-load').click();
+    await page.getByTestId('plan-draw-mode-line').click();
+    await page.getByTestId('plan-draw-load-value').fill('6');
+    await page.getByTestId('plan-draw-load-value').press('Enter');
+    await click(page, 1, 2.5, 3);
+    await click(page, 5, 2.5, 3);
+    const loadDef = async () => (await model(page)).groups?.find(([, g]) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn)?.[1].data as { q: number; drawn: { kind: string; value: number } } | undefined;
+    await expect.poll(async () => (await loadDef())?.drawn).toEqual({ kind: 'line', value: 6 });
+    expect((await loadDef())!.q, 'spread over a 15 cm strip').toBeCloseTo(40, 6);
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 1, 0);
+    await page.keyboard.type('@4.5;0');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('building-stair-preview'), 'the section grows as it is drawn').toBeVisible();
+    const risers = page.locator('[data-testid^="building-stair-risers-"]');
+    await expect.poll(async () => (await risers.evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).reduce((a, b) => a + b, 0), 'the rise in risers of about 17.5 cm, the pointer the next corner').toBe(17);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+
+    await page.getByTestId('building-stairs-draw').click();
+    await expect(page.getByTestId('drafting-aids'), 'the aids sit on the status bar while drawing').toBeVisible();
+    const polar = page.getByTestId('aid-polar');
+    const was = await polar.getAttribute('aria-pressed');
+    await page.keyboard.press('F10');
+    await expect(polar).not.toHaveAttribute('aria-pressed', was!);
+  });
+
+  test('the selection edits what was drawn: a beam between two slabs asks which stays, an end is released, a beam is extended to a picked point', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [3, 0], [6, 0], [6, 5], [3, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(6);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]], [[5.9, 0], [6.1, 5]], [[2.9, 0], [3.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(5);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-issue-panelWithoutSlab'), 'the two panels the beams close, still without slab').toHaveCount(2);
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    const over = await at(page, 1.5, 2.5, 3);
+    await page.mouse.move(over.x, over.y); await page.mouse.move(over.x + 1, over.y);
+    await expect(page.getByTestId('plan-draw-empty-panel'), 'each empty panel marked while slabs are placed by panel').toHaveCount(2);
+    await click(page, 1.5, 2.5, 3);
+    await page.mouse.move(over.x + 2, over.y);
+    await expect(page.getByTestId('plan-draw-empty-panel')).toHaveCount(1);
+    await click(page, 4.5, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(2);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-issue-panelWithoutSlab')).toHaveCount(0);
+
+    const groups = async (kind: string) => (await model(page)).groups!.filter(([, g]) => g.data?.kind === kind).map(([, g]) => (g as unknown as { name: string }).name);
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-elements').click();
+    await click(page, 3, 2.5, 3);
+    await expect(page.getByTestId('building-selection')).toBeVisible();
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V5');
+    const [first] = await groups('slab');
+    await page.getByTestId('edit-delete').click();
+    await expect(page.getByTestId('edit-which-slab')).toBeVisible();
+    await page.getByTestId(`edit-keep-${first}`).click();
+    await expect.poll(() => groups('slab')).toEqual([first]);
+    await expect.poll(() => groups('beam')).toEqual(['V1', 'V2', 'V3', 'V4']);
+
+    await click(page, 1.5, 5, 3);
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V2');
+    await page.getByTestId('edit-release-0').check();
+    await expect(page.getByTestId('edit-done')).toBeVisible();
+    await expect.poll(async () => (await model(page)).elements.some(([, e]) => {
+      const r = (e as { releaseI?: { my?: boolean }; releaseJ?: { my?: boolean } });
+      return !!(r.releaseI?.my || r.releaseJ?.my);
+    })).toBe(true);
+
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    await page.getByTestId('plan-draw-mode-axis').click();
+    await click(page, 0, 1, 3);
+    await click(page, 1.5, 1, 3);
+    await expect.poll(() => groups('beam')).toHaveLength(5);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('pr-select').click();
+    await click(page, 0.75, 1, 3);
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V5');
+    await page.getByTestId('edit-extend').click();
+    await expect(page.getByTestId('plan-pick-bar')).toBeVisible();
+    await click(page, 6, 1.05, 3);
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    await expect(page.getByTestId('edit-done')).toContainText('V5');
+    const m = await model(page);
+    const pos = new Map(m.nodes);
+    const v5 = m.groups!.find(([, g]) => (g as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
+    const xs = v5.members.elements.flatMap((id) => { const e = m.elements.find(([k]) => k === id)![1]; return [pos.get(e.nodeI)!.x, pos.get(e.nodeJ)!.x]; });
+    expect(Math.max(...xs), 'it reaches the beam on the far side').toBeGreaterThan(5.8);
   });
 });

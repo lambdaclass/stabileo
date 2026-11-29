@@ -8,6 +8,8 @@
   import { APP_VERSION } from '../lib/build-info';
   import { RESULTS_CHANGED_IN, releaseNotesUrl } from '../lib/release/whats-new';
   import CadProvenancePanel from './CadProvenancePanel.svelte';
+  import DraftingAids from './viewport/DraftingAids.svelte';
+  import { planDraw } from '../lib/store/plan-draw.svelte';
 
   let showProvenance = $state(false);
 
@@ -112,6 +114,9 @@
     <span class="status-label">{t('status.selection')}:</span>
     <span class="status-value">{getSelectionText()}</span>
   </div>
+  {#if uiStore.analysisMode === 'pro' && (planDraw.active || uiStore.planView3D)}
+    <div class="status-item"><DraftingAids /></div>
+  {/if}
   {#if uiStore.snapToGrid}
     <div class="status-item">
       <span class="status-label">{t('status.grid')}:</span>

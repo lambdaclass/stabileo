@@ -1,0 +1,131 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { modelStore } from '../../../store/model.svelte';
+import { historyStore } from '../../../store/history.svelte';
+import '../../../store/index';
+import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../draw-on-plan';
+import { placeSlabOnPlan } from '../slab-on-plan';
+import { panelAround } from '../slab-panels';
+import { DEFAULT_RIBS } from '../slab-systems';
+import { physicalGroups } from '../../../store/physical';
+import {
+  alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
+  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, type Picked,
+} from '../edit-physical';
+import type { Level } from '../../grid';
+
+const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
+const byName = (name: string): Picked => physicalGroups().find((g) => g.name === name)!;
+const beam = (a: P2, b: P2) => placeBeamOnPlan({ a, b, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1, typology: 'dropped', axisZ: -0.25 }).groupId!;
+const nameOf = (id: number) => modelStore.model.groups.get(id)!.name;
+
+/** Two bays, 3 × 5 m each, closed by beams, with the middle beam between their two slabs. */
+function twoBays() {
+  for (const [x, y] of [[0, 0], [3, 0], [6, 0], [6, 5], [3, 5], [0, 5]] as const) {
+    placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+  }
+  beam({ x: 0, y: 0 }, { x: 6, y: 0 });
+  beam({ x: 0, y: 5 }, { x: 6, y: 5 });
+  beam({ x: 0, y: 0 }, { x: 0, y: 5 });
+  beam({ x: 6, y: 0 }, { x: 6, y: 5 });
+  const mid = beam({ x: 3, y: 0 }, { x: 3, y: 5 });
+  const slab = (p: P2) => placeSlabOnPlan({ corners: panelAround(p, 3)!, level: levels[1]!, thickness: 0.15, materialId: 1, typology: 'solid' }).groupId!;
+  return { mid, left: slab({ x: 1.5, y: 2.5 }), right: slab({ x: 4.5, y: 2.5 }) };
+}
+
+beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+describe('editing a beam drawn on the plan', () => {
+  it('extends its free end to a point, onto the beam there, keeping its name', () => {
+    twoBays();
+    const id = beam({ x: 0, y: 2.5 }, { x: 2, y: 2.5 });
+    const name = nameOf(id);
+    const next = extendBeamTo(byName(name), { x: 3, y: 2.7 })!;
+    expect(nameOf(next)).toBe(name);
+    const sh = beamShape(byName(name))!;
+    expect(sh.b.x).toBeGreaterThan(2.85);
+    expect(sh.b.y).toBeCloseTo(2.5, 6);
+    historyStore.undo();
+    expect(beamShape(byName(name))!.b.x).toBeCloseTo(2, 6);
+  });
+
+  it('sets its nearer face on a line, its width kept', () => {
+    twoBays();
+    const name = nameOf(beam({ x: 0, y: 2.5 }, { x: 3, y: 2.5 }));
+    alignBeamFace(byName(name), { x: 1, y: 2 });
+    const sh = beamShape(byName(name))!;
+    expect(sh.a.y).toBeCloseTo(2.1, 6);
+    expect(sh.width).toBeCloseTo(0.2, 6);
+  });
+
+  it('releases an end, which stays released when the beam is placed again', () => {
+    twoBays();
+    const name = nameOf(beam({ x: 0, y: 2.5 }, { x: 2, y: 2.5 }));
+    setEndReleased(byName(name), 0, true);
+    expect(releasedEnds()).toHaveLength(1);
+    extendBeamTo(byName(name), { x: 2.5, y: 2.5 });
+    expect(beamShape(byName(name))!.released).toEqual([true, false]);
+  });
+
+  it('splits in two where clicked and joins back into one, each in one undo step', () => {
+    const { mid } = twoBays();
+    const name = nameOf(mid);
+    const parts = splitBeamAt(byName(name), { x: 3.1, y: 2 })!;
+    expect(parts).toHaveLength(2);
+    expect(beamShape(byName(name))!.b.y).toBeCloseTo(2, 6);
+    const second = modelStore.model.groups.get(parts[1])!.name;
+    const joined = joinBeams([byName(name), byName(second)])!;
+    expect(nameOf(joined)).toBe(name);
+    const sh = beamShape(byName(name))!;
+    expect([Math.min(sh.a.y, sh.b.y), Math.max(sh.a.y, sh.b.y)]).toEqual([0, 5]);
+    expect(physicalGroups().some((g) => g.name === second)).toBe(false);
+    historyStore.undo();
+    expect(physicalGroups().some((g) => g.name === second)).toBe(true);
+  });
+});
+
+describe('moving, deleting and assigning', () => {
+  it('moves a column with its nodes, and the beams framing into it follow', () => {
+    twoBays();
+    const col = physicalGroups().find((g) => g.physical.kind === 'column')!;
+    const e = modelStore.elements.get(col.members.elements![0]!)!;
+    const top = e.nodeJ;
+    const x0 = modelStore.nodes.get(top)!.x;
+    moveElements([col], { x: 0.5, y: 0 });
+    expect(modelStore.nodes.get(top)!.x).toBeCloseTo(x0 + 0.5, 6);
+    expect([...modelStore.elements.values()].some((b) => b.id !== e.id && (b.nodeI === top || b.nodeJ === top))).toBe(true);
+  });
+
+  it('deletes the beam between two slabs, and slabs the panel it leaves as the slab kept', () => {
+    const { mid, left, right } = twoBays();
+    const keep = nameOf(left);
+    expect(slabsAlong(byName(nameOf(mid))).sort()).toEqual([left, right].sort());
+    deleteElements([byName(nameOf(mid))], left);
+    const slabs = physicalGroups().filter((g) => g.physical.kind === 'slab');
+    expect(slabs.map((g) => g.name)).toEqual([keep]);
+    const xs = (slabs[0]!.members.nodes ?? []).map((n) => modelStore.nodes.get(n)!.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(6, 6);
+  });
+
+  it('gives a slab a waffle type with its ribs\' weight, and takes the weight off when it goes back to solid', () => {
+    const { left } = twoBays();
+    const name = nameOf(left);
+    const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
+    const before = loads();
+    assignType([byName(name)], null, { thickness: 0.15, typology: 'waffle', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
+    expect(loads()).toBe(before + 1);
+    expect((byName(name).data as { ribs?: unknown }).ribs).toBeDefined();
+    assignType([byName(name)], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
+    expect(loads()).toBe(before);
+    expect((byName(name).data as { ribs?: unknown }).ribs).toBeUndefined();
+  });
+
+  it('gives a beam the flat type: the slab\'s depth, its axis inside the slab', () => {
+    twoBays();
+    const name = nameOf(beam({ x: 0, y: 2.5 }, { x: 3, y: 2.5 }));
+    assignType([byName(name)], { typology: 'flat', height: 0.15, axisZ: -0.075, rect: true, width: 0.6 }, null);
+    const sh = beamShape(byName(name))!;
+    expect(byName(name).physical.typology).toBe('flat');
+    expect(sh.height).toBeCloseTo(0.15, 6);
+    expect(sh.axisZ).toBeCloseTo(-0.075, 6);
+  });
+});
