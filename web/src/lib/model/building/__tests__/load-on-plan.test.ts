@@ -9,6 +9,7 @@ import { planLoadPatch, placePlanLoad } from '../load-on-plan';
 import { slabOutlines } from '../slab-outlines';
 import { placeSlabs } from '../build-on-grid';
 import { buildingIssues } from '../review';
+import { seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
 import { expandDefinitions } from '../../../store/defined-loads';
 import { preparePlatesForAnalysis } from '../../../store/physical-plates';
 import type { Level } from '../../grid';
@@ -68,5 +69,21 @@ describe('loads drawn on the plan', () => {
     const r = placePlanLoad({ kind: 'point', points: [{ x: 3, y: 2.5 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q1');
     expect(r.refused).toBeUndefined();
     expect(buildingIssues().map((i) => i.kind)).not.toContain('panelWithoutSlab');
+  });
+
+  it('a slab placed one shell per panel takes a ribbed type: its shells the equivalent depth, its ribs\' weight as a load', () => {
+    const grid = { axes: [{ id: 'A', name: 'A', axis: 'x' as const, at: 0 }, { id: 'B', name: 'B', axis: 'x' as const, at: 6 }, { id: '1', name: '1', axis: 'y' as const, at: 0 }, { id: '2', name: '2', axis: 'y' as const, at: 5 }], levels };
+    modelStore.setGrid(grid);
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeSlabs(modelStore.grid!, { levels: ['N1'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve: true });
+    const id = slabOutlines()[0]!.id;
+    const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
+    const n = loads();
+    const g = modelStore.model.groups.get(id)!;
+    modelStore.setGroupData(id, { ...(g.data ?? {}), typology: 'joist' });
+    const m = seatSlabSystem(id, 'joist', DEFAULT_RIBS, 'x')!;
+    const q = modelStore.quads.get(modelStore.model.groups.get(id)!.members.quads![0]!)!;
+    expect(q.thickness).toBeCloseTo(m.thickness, 9);
+    expect(loads()).toBe(n + 1);
   });
 });
