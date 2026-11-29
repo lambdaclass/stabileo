@@ -459,3 +459,15 @@ it.each([false, true])('known wrong result: #1927 — reaction visibility %s sur
   resultsStore.restoreView(false);
   expect(resultsStore.screen.showReactions).toBe(requested);
 });
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #1927 hiding the last result survives a live %s solve', async mode => {
+  if (mode === '2d') await solvedPortal(); else solvedCantilever3D();
+  resultsStore.diagramType = 'axial';
+  resultsStore.showReactions = false;
+  resultsStore.diagramType = 'none';
+  editE(2);
+  await runLiveCalc(mode, uiStore.axisConvention3D);
+  expect(mode === '2d' ? resultsStore.screen.results : resultsStore.screen.results3D).toBeTruthy();
+  expect(resultsStore.screen.showReactions).toBe(false);
+  expect(resultsStore.screen.diagram).toBe('none');
+});

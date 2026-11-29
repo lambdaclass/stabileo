@@ -227,3 +227,10 @@ it('known wrong result: #1927 — duplicate and incomplete assignment pages have
     setLocale(previous);
   }
 });
+
+it.skip('known wrong result: #1927 an explicitly terminal first page must match its own total', async () => {
+  const { allPages } = await import('../assignments');
+  const read = (total: number) => async () => ({ data: [{ id: 'a' }], meta: { total, next_cursor: null } });
+  await expect(allPages(read(1))).resolves.toEqual([{ id: 'a' }]);
+  await expect(allPages(read(2))).rejects.toMatchObject({ code: 'assignment_list_incomplete' });
+});

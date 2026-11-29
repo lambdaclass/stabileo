@@ -98,3 +98,23 @@ it('known wrong result: #1927 — a reaction cannot paint a missing or culled me
   submitted.opaque.push(item(member));
   expect(renderedResultLayer(submitted, diagram)).toBe(true);
 });
+
+it.skip.each(['indexed', 'nonindexed'])('known wrong result: #1927 empty %s draw ranges cannot paint a result', async kind => {
+  const { renderedShellContour, renderedResultLayer } = await import('../results-sync');
+  const mesh = face(square(1));
+  applyShellNodalColors(mesh, [1, 2, 3, 4], { min: 0, max: 4 }, true);
+  const geometry = new THREE.BufferGeometry();
+  const attribute = (count: number) => new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3);
+  geometry.setAttribute('color', attribute(3));
+  const item = { object: mesh, material: mesh.material as THREE.MeshStandardMaterial, geometry };
+  const lists = { opaque: [item], transparent: [], transmissive: [] };
+  for (const count of [0, 3]) {
+    geometry.setAttribute('position', attribute(kind === 'indexed' ? 3 : count));
+    if (kind === 'indexed') geometry.setIndex(count ? [0, 1, 2] : []);
+    for (const start of [0, count]) {
+      geometry.setDrawRange(start, Infinity);
+      expect.soft(renderedResultLayer(lists, mesh)).toBe(start < count);
+      expect.soft(renderedShellContour(lists)).toBe(start < count);
+    }
+  }
+});
