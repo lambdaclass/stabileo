@@ -1,3 +1,4 @@
+import { formatSubstitutionOperand } from '../../../codes/cirsoc301/resistance-traces';
 import type { ConcurrentSectionDemand } from '../../concurrent-demand';
 /**
  * Verificacion de elementos de acero segun CIRSOC 301-2018 — the app's boundary to the engine.
@@ -449,7 +450,7 @@ export function renderEs(m: EngineMessage): string {
     const v = m.params![name];
     if (v === undefined || v === null) return whole;
     if (typeof v === 'object') return renderEs(v as EngineMessage);
-    return typeof v === 'number' ? fmtNum(v) : String(v);
+    return typeof v === 'number' ? (formatSubstitutionOperand(m.key, name, v) ?? fmtNum(v)) : String(v);
   });
 }
 
