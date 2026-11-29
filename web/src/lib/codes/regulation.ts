@@ -140,8 +140,11 @@ export const REGULATIONS: readonly RegulationInfo[] = [
   {
     id: 'cirsoc-104', edition: '2005', name: 'CIRSOC 104',
     title: 'Reglamento Argentino de Acción de la Nieve y del Hielo sobre las Construcciones',
-    // The text says it is edición julio 2005; the app holds no instrument for its status.
-    inForce: null,
+    inForce: {
+      instrument: 'Resolución 247/2012 (Secretaría de Obras Públicas)',
+      effectiveFrom: '2013-01-01',
+      published: 'Boletín Oficial de la República Argentina, 04-07-2012',
+    },
     textAvailable: true, textKey: 'cirsoc-104-2005',
   },
   {

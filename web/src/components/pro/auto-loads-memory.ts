@@ -160,7 +160,7 @@ export function autoLoadsDefaults(roles?: Partial<ProjectRegulations>): AutoLoad
     deadRows: other ? [] : defaultDeadRows(), partitionLive: other ? familyPartition(other) : defaultPartitionLive(), gravityMode: 'panels', gravitySlab: 'twoWay', gravitySpan: 'x', gravityLoadEveryPanel: false,
     roofCfg: defaultRoofConfig(), livePatterns: 'all', special: defaultSpecialLoads(),
     enableWind: false,
-    windV: wind?.basicSpeed ?? 45, windExposure: (wind?.exposure ?? 'B') as Exposure, windEnclosure: (wind?.enclosure ?? 'enclosed') as Enclosure,
+    windV: wind?.basicSpeed ?? 0, windExposure: (wind?.exposure ?? 'C') as Exposure, windEnclosure: (wind?.enclosure ?? 'enclosed') as Enclosure,
     windAltitude: 0, windKzt: 1, windKztSurveyed: false, windRoofSlope: 0,
     windDyn: { ...DEFAULT_WIND_DYNAMICS },
     windDirs: [...WIND_DIRECTIONS], windCaseSet: 'all', windService: { enabled: false, v50: 0, mri: 10 },

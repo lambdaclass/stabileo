@@ -124,7 +124,7 @@ export interface PartitionLiveAllowance {
 
 /**
  * The §4.3.2 allowance a floor of live load `loKNm2` takes, when `requestedKNm2` is asked for
- * (0: none). The value is used as asked: one under the minimum is said, not raised.
+ * (0: none). One under the minimum is raised to it and the plan says so: §4.3.2 asks at least that much.
  */
 export function partitionLiveAllowance(loKNm2: number, requestedKNm2: number): PartitionLiveAllowance {
   const refs = [PARTITION_LIVE_REF];
@@ -134,13 +134,14 @@ export function partitionLiveAllowance(loKNm2: number, requestedKNm2: number): P
       message: msg('loads.cirsoc101.live.partitionExempt', { lo: round(loKNm2, 2), limit: PARTITION_LIVE_EXEMPTION_KNM2 }),
     };
   }
-  const q = requestedKNm2 > 0 ? requestedKNm2 : 0;
+  const asked = requestedKNm2 > 0 ? requestedKNm2 : 0;
+  const q = asked > 0 ? Math.max(asked, PARTITION_LIVE_MINIMUM_KNM2) : 0;
   return {
     qKNm2: q, exempt: false, refs,
     message: q === 0
       ? msg('loads.cirsoc101.live.partitionOff', { min: PARTITION_LIVE_MINIMUM_KNM2 })
-      : q < PARTITION_LIVE_MINIMUM_KNM2
-        ? msg('loads.cirsoc101.live.partitionBelowMinimum', { q: round(q, 3), min: PARTITION_LIVE_MINIMUM_KNM2 })
+      : asked < PARTITION_LIVE_MINIMUM_KNM2
+        ? msg('loads.cirsoc101.live.partitionBelowMinimum', { q: round(asked, 3), min: PARTITION_LIVE_MINIMUM_KNM2 })
         : msg('loads.cirsoc101.live.partitionApplied', { q: round(q, 3) }),
   };
 }
@@ -233,8 +234,8 @@ export function reduceLiveLoad(inputs: ReductionInputs): ReductionResult {
       [T41, clause('cirsoc-101', '2025', '4.7', 'reducción de sobrecargas')]);
   }
 
-  // §4.7.5 — public assembly areas are not reduced.
-  if (inputs.publicAssembly) {
+  // §4.7.5 — public assembly loads of 5 kN/m² or less are not reduced; heavier ones go on to §4.7.3.
+  if (inputs.publicAssembly && !(lo > 5.0)) {
     return none(msg('loads.cirsoc101.reduction.publicAssembly'),
       [clause('cirsoc-101', '2025', '4.7.5', 'lugares destinados a reuniones públicas')]);
   }

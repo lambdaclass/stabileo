@@ -92,9 +92,9 @@ describe('partitionLiveAllowance', () => {
     expect([over.qKNm2, over.exempt, over.message.key]).toEqual([0, true, 'loads.cirsoc101.live.partitionExempt']);
   });
 
-  it('says an allowance under the minimum, and leaves the value as asked', () => {
+  it('raises an allowance under the minimum to 0,75 kN/m² (§4.3.2), and says so', () => {
     const r = partitionLiveAllowance(2, 0.5);
-    expect(r.qKNm2).toBe(0.5);
+    expect(r.qKNm2).toBe(PARTITION_LIVE_MINIMUM_KNM2);
     expect(r.message.key).toBe('loads.cirsoc101.live.partitionBelowMinimum');
     expect(partitionLiveAllowance(2, 0).message.key).toBe('loads.cirsoc101.live.partitionOff');
   });
@@ -109,6 +109,12 @@ describe('the load plan', () => {
     expect(beamLoad(p, 'L')).toBeCloseTo((2.0 + 0.75) * 3, 9);
     expect(p.factors.partitionLive?.value).toBe(0.75);
     expect(p.derivation.some((m) => m.key === 'loads.cirsoc101.live.partitionApplied')).toBe(true);
+  });
+
+  it('loads a floor asked 0,5 kN/m² of partitions with the 0,75 kN/m² of §4.3.2', () => {
+    const p = buildLoadPlan(input({ partitionLive: 0.5 }));
+    expect(beamLoad(p, 'L')).toBeCloseTo((2.0 + 0.75) * 3, 9);
+    expect(p.derivation.some((m) => m.key === 'loads.cirsoc101.live.partitionBelowMinimum')).toBe(true);
   });
 
   it('factored, 1,2 D + 1,6 L carries 0,30 kN/m² more than with the allowance as dead', () => {

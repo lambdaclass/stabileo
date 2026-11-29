@@ -52,7 +52,7 @@ export const CIRSOC101_LOADS: ImposedLoadCode = {
 export const CIRSOC102_WIND: WindCode = {
   adapterId: 'cirsoc102-2025', role: 'wind', family: 'cirsoc', edition: '2025', title: 'CIRSOC 102-2025',
   plan: (input, levels, sink) => planWind(input, levels, sink),
-  defaults: { basicSpeed: 45, exposure: 'B', enclosure: 'enclosed' },
+  defaults: { basicSpeed: 0, exposure: 'C', enclosure: 'enclosed' },
 };
 
 export const CIRSOC104_SNOW: SnowCode = {
