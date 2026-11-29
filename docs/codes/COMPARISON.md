@@ -35,7 +35,7 @@ A 30 × 50 cm beam, f'c = fck = 25 MPa, 4 Ø16 of fy = fyk = 420 MPa, cover 25 m
 |---|---|---|
 | ACI 318-19 | φ·As·fy·(d − a/2), a = As·fy/(0.85·f'c·b), φ = 0.90 | 131.5 kN·m |
 | CIRSOC 201-2025 | the same as ACI 318-19 | 131.5 kN·m |
-| CIRSOC 201-2005 | the same block and φ (from ACI 318-05) | 131.5 kN·m |
+| CIRSOC 201-2005 | the same block and φ (from ACI 318-05); computed by the engine, not yet selectable in the app | 131.5 kN·m |
 | EN 1992-1-1, recommended values | As·fyd·(d − 0.4·x), x = As·fyd/(0.8·fcd·b), fcd = fck/1.5, fyd = fyk/1.15 | 126.2 kN·m (−4 %) |
 
 ### C2. Shear of the same beam
