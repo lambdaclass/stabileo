@@ -6,6 +6,9 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
 import { planLoadPatch, placePlanLoad } from '../load-on-plan';
+import { slabOutlines } from '../slab-outlines';
+import { placeSlabs } from '../build-on-grid';
+import { buildingIssues } from '../review';
 import { expandDefinitions } from '../../../store/defined-loads';
 import { preparePlatesForAnalysis } from '../../../store/physical-plates';
 import type { Level } from '../../grid';
@@ -53,5 +56,17 @@ describe('loads drawn on the plan', () => {
     bay();
     const r = placePlanLoad({ kind: 'point', points: [{ x: 20, y: 20 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q1');
     expect(r.refused).toBe('noSlab');
+  });
+
+  it('finds a slab placed one shell per panel, to be meshed at the solve, as well as a drawn one', () => {
+    const grid = { axes: [{ id: 'A', name: 'A', axis: 'x' as const, at: 0 }, { id: 'B', name: 'B', axis: 'x' as const, at: 6 }, { id: '1', name: '1', axis: 'y' as const, at: 0 }, { id: '2', name: '2', axis: 'y' as const, at: 5 }], levels };
+    modelStore.setGrid(grid);
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeSlabs(modelStore.grid!, { levels: ['N1'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve: true });
+    expect(slabOutlines(), 'the panel\'s corners give its outline').toHaveLength(1);
+    const r = placePlanLoad({ kind: 'point', points: [{ x: 3, y: 2.5 }], value: 10, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'Q1');
+    expect(r.refused).toBeUndefined();
+    expect(buildingIssues().map((i) => i.kind)).not.toContain('panelWithoutSlab');
   });
 });

@@ -15,6 +15,7 @@ import { releasedEnds, beamShape } from '../model/building/edit-physical';
 import { planLoadSymbols } from '../model/building/load-on-plan';
 import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
 import { familyOfMaterial } from '../model/building/typology-defaults';
+import { slabOutlines } from '../model/building/slab-outlines';
 import { profileOutline } from '../model/building/catalogue-section';
 import { boundariesAt } from '../model/building/boundary-on-plan';
 import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
@@ -24,12 +25,9 @@ const COLOR = { concrete: '#b8c2ca', steel: '#8fb6e6', timber: '#d1a878', other:
 const cm = (m: number) => Math.round(m * 100);
 
 function slabsAt(z: number): SlabSymbol[] {
-  return physicalPlates().flatMap((e) => {
-    const d = e.group.data as { kind?: string; typology?: string; ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
-    if (d?.kind !== 'slab') return [];
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
-    if (ns.length < 3 || ns.some((n) => Math.abs((n.z ?? 0) - z) > 1e-6)) return [];
-    return [{ outline: ns.map((n) => ({ x: n.x, y: n.y })), z: z + (e.surface.rise ?? 0), ...(d.typology ? { typology: d.typology } : {}), ...(d.ribs ? { ribs: d.ribs } : {}), ...(e.surface.rise ? { rise: e.surface.rise } : {}) }];
+  return slabOutlines().filter((o) => Math.abs(o.z - z) < 1e-6).map((o) => {
+    const d = modelStore.model.groups.get(o.id)?.data as { ribs?: { spacing: number; direction: 'x' | 'y' } } | undefined;
+    return { outline: o.pts, z: z + o.rise, ...(o.typology ? { typology: o.typology } : {}), ...(d?.ribs ? { ribs: d.ribs } : {}), ...(o.rise ? { rise: o.rise } : {}) };
   });
 }
 

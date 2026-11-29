@@ -7,8 +7,8 @@
 import { modelStore } from '../../store/model.svelte';
 import { addFloorLoadDef } from '../../store/defined-loads';
 import { createUseZone } from '../../store/use-zones';
-import { physicalPlates } from '../../store/physical-plates';
 import { insidePolygon } from './slab-panels';
+import { slabOutlines } from './slab-outlines';
 import type { P2 } from './draw-on-plan';
 import type { FloorLoadDef } from '../loads/floor-definitions';
 import { caseNameShown } from '../../axes/case-names';
@@ -53,11 +53,7 @@ export function planLoadPatch(l: Pick<PlanLoad, 'kind' | 'points' | 'value' | 'w
 
 /** Whether a slab at `z` lies under the point. */
 function slabUnder(p: P2, z: number): boolean {
-  return physicalPlates().some((e) => {
-    if (e.physical.kind !== 'slab') return false;
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-    return ns.length >= 3 && Math.abs((ns[0]!.z ?? 0) - z) < 1e-6 && insidePolygon(p, ns.map((n) => ({ x: n.x, y: n.y })));
-  });
+  return slabOutlines().some((s) => Math.abs(s.z - z) < 1e-6 && insidePolygon(p, s.pts));
 }
 
 const ccw = (ps: P2[]): P2[] => (ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]!; return s + p.x * q.y - q.x * p.y; }, 0) < 0 ? [...ps].reverse() : ps);

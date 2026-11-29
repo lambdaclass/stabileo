@@ -6,6 +6,7 @@
  */
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, ribbonCmd, placeFrameFromGrid, placeSlabsFromGrid } from './fixtures';
+import { buildDxf, dxfLine } from '../src/lib/cad/__tests__/dxf-fixture';
 import type { Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1400, height: 900 } });
@@ -161,5 +162,35 @@ test.describe('@smoke the Building mode in steps', () => {
     await ribbonCmd(page, 'building');
     await page.getByTestId('building-tab-review').click();
     await expect(page.getByTestId('building-review')).toBeVisible();
+  });
+
+  test('the walls of a template\'s layer become line loads on the slab of their level, each from its two faces', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-grid').click();
+    await page.getByTestId('grid-bays-x').fill('6');
+    await page.getByTestId('grid-generate-x').click();
+    await page.getByTestId('grid-bays-y').fill('5');
+    await page.getByTestId('grid-generate-y').click();
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await placeFrameFromGrid(page, { levelTo: 'N1' });
+    await placeSlabsFromGrid(page);
+    const dxf = buildDxf({ layers: ['MUROS', 'EJES'], entities: [dxfLine('MUROS', 0.5, 2.5, 5.5, 2.5), dxfLine('MUROS', 5.5, 2.65, 0.5, 2.65), dxfLine('EJES', 0, 0, 6, 0)].join('\n') });
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-storeys').click();
+    await page.getByTestId('underlay-file').setInputFiles({ name: 'p1.dxf', mimeType: 'application/dxf', buffer: Buffer.from(dxf) });
+    await page.getByTestId('underlay-unit').selectOption('m');
+    await page.getByTestId('underlay-level').selectOption({ label: 'N1' });
+    await page.getByTestId('underlay-lay').click();
+    await page.getByTestId('building-tab-review').click();
+    await page.getByTestId('building-facades').locator('summary').click();
+    await page.getByTestId('facade-layer').selectOption('MUROS');
+    await expect(page.getByTestId('facade-place'), 'the two faces are one wall').toContainText('1');
+    await page.getByTestId('facade-place').click();
+    await expect(page.getByTestId('facade-note')).toContainText('1');
+    const s = await snap(page);
+    const def = (s.groups ?? []).find(([, g]) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn)![1].data as { q: number; drawn: { kind: string; value: number } };
+    expect(def.drawn).toEqual({ kind: 'line', value: 6 });
+    expect(def.q, '6 kN/m over the 15 cm the faces are apart').toBeCloseTo(40, 6);
   });
 });
