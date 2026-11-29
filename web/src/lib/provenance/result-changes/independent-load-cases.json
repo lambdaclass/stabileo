@@ -8,6 +8,12 @@
   "when": {
     "all": [
       "uncombinedLoadCases"
+    ],
+    "any": [
+      "members",
+      "shells",
+      "connectors",
+      "springs"
     ]
   },
   "title": {

@@ -14,8 +14,7 @@ const histories = ['linear', 'nonlinear'] as const;
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('known wrong result: #2364 the older #2223 nodal project receives only the applicable independent-case notice', () => {
-  const independent = RESULT_CHANGES.changes.find(change => change.id === 'independent-load-cases')!;
+it('known wrong result: #2364 the older #2223 nodal project without structural stiffness stays quiet, with or without combinations', () => {
   const weightNotice = branchNotices.find(change => change.id === 'exact-plane-self-weight')!;
   for (const analysisMode of modes) {
     for (const analysis of histories) {
@@ -29,9 +28,8 @@ it('known wrong result: #2364 the older #2223 nodal project receives only the ap
         includeSelfWeight: true,
       };
       const combined = { ...snapshot, combinations: [{ id: 1, factors: [{ caseId: 1, factor: 1 }] }] };
-      expect(assessProject(combined, stamp, analysisMode).changes).toEqual([]);
-      for (const saved of [snapshot, { ...snapshot, combinations: [] }]) {
-        expect(assessProject(saved, stamp, analysisMode).changes).toEqual([independent]);
+      for (const saved of [combined, snapshot, { ...snapshot, combinations: [] }]) {
+        expect(assessProject(saved, stamp, analysisMode).changes).toEqual([]);
       }
     }
   }

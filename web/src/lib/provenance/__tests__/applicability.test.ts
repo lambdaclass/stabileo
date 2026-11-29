@@ -654,7 +654,7 @@ describe('which registered changes concern a model', () => {
     expect(ids(model({ loads }), previous)).toEqual([]);
   });
 
-  it.skip('known wrong result: #2491 tells only a model with structural stiffness and no combination about independent load cases, whatever version the registry gives the change', () => {
+  it('known wrong result: #2491 tells only a model with structural stiffness and no combination about independent load cases, whatever version the registry gives the change', () => {
     const entry = RESULT_CHANGES.changes.find(c => c.id === 'independent-load-cases')!;
     const before = { resultsVersion: entry.resultsVersion - 1, analyses: ['linear'] } as SolveStamp;
     const current = { ...before, resultsVersion: entry.resultsVersion };
