@@ -12858,7 +12858,7 @@ const it: Translations = {
   'float.loadFrameGlobalTip': "I valori sono secondo gli assi globali (Z è la verticale).",
   'float.loadFrameLocalTip': "I valori sono secondo gli assi locali dell’asta.",
   'float.thermalUniformTip': "ΔT: variazione di temperatura dell’intera asta, uguale su tutta la sezione. Allunga (+) o accorcia (−) l’asta; se i vincoli lo impediscono compare uno sforzo normale.",
-  'float.thermalGradientTip': "∇T: differenza di temperatura tra le facce, quella inferiore meno quella superiore (superiore = asse z locale). Positiva: la faccia inferiore è più calda e l’asta si incurva verso l’alto; se i vincoli lo impediscono compare flessione.",
+  'float.thermalGradientTip': "∇T: differenza di temperatura tra le facce, quella inferiore meno quella superiore (superiore = asse z locale). Positiva: la faccia inferiore è più calda e l’asta si incurva come sotto momento positivo, con la concavità verso l’alto: una campata semplicemente appoggiata si inflette verso il basso in mezzeria e l’estremo di una mensola si solleva; se i vincoli lo impediscono compare flessione.",
   'selection.likeBasic': "Come la selezione, nei tipi sopra indicati (aste di riferimento: {n})",
   'selection.byIdKinds': "Per numero: {kinds}",
   'config.nodeStyle': "Nodi",

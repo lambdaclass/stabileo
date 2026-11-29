@@ -12777,7 +12777,7 @@ const tr: Translations = {
   'float.loadFrameGlobalTip': 'Değerler global eksenler boyuncadır (Z düşeydir).',
   'float.loadFrameLocalTip': 'Değerler çubuğun yerel eksenleri boyuncadır.',
   'float.thermalUniformTip': 'ΔTg: tüm çubuğun sıcaklık değişimi, kesit boyunca aynı. Çubuğu uzatır (+) veya kısaltır (−); mesnetler buna engel olursa eksenel kuvvet oluşur.',
-  'float.thermalGradientTip': '∇T: yüzler arasındaki sıcaklık farkı, alt yüz eksi üst yüz (üst = yerel z ekseni). Pozitif: alt yüz daha sıcaktır ve çubuk yukarı doğru eğrilir; mesnetler buna engel olursa eğilme oluşur.',
+  'float.thermalGradientTip': '∇T: yüzler arasındaki sıcaklık farkı, alt yüz eksi üst yüz (üst = yerel z ekseni). Pozitif: alt yüz daha sıcaktır ve çubuk pozitif moment altındaki gibi, çukur tarafı yukarıda eğrilir: basit mesnetli bir açıklık ortasında aşağı doğru sehim yapar, konsolun ucu ise yükselir; mesnetler buna engel olursa eğilme oluşur.',
   'selection.likeBasic': 'Seçim gibi, yukarıdaki türlerde (referans çubuklar: {n})',
   'selection.byIdKinds': 'Numaraya göre: {kinds}',
   'config.nodeStyle': 'Düğümler',

@@ -12869,7 +12869,7 @@ const zh: Translations = {
   "float.loadFrameGlobalTip": "数值沿整体坐标轴（Z 为竖向）。",
   "float.loadFrameLocalTip": "数值沿杆件的局部坐标轴。",
   "float.thermalUniformTip": "ΔTg：整个杆件的温度变化，沿截面相同。使杆件伸长（+）或缩短（−）；若支座阻止其变形，则产生轴力。",
-  "float.thermalGradientTip": "∇T：两面之间的温差，下表面减上表面（上表面为局部 z 轴方向）。正值：下表面较热，杆件向上弯曲；若支座阻止其变形，则产生弯矩。",
+  "float.thermalGradientTip": "∇T：两面之间的温差，下表面减上表面（上表面为局部 z 轴方向）。正值：下表面较热，杆件按正弯矩方向弯曲，凹面朝上：简支跨中挠度向下，悬臂端则上翘；若支座阻止其变形，则产生弯矩。",
   "selection.likeBasic": "与所选对象相同，限于上述类型（参照杆件：{n}）",
   "selection.byIdKinds": "按编号：{kinds}",
   "config.nodeStyle": "节点",

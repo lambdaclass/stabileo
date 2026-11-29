@@ -31,7 +31,7 @@ describe('positive thermal gradient (#2595)', () => {
     expect(uz(beam([[1, 'fixed']], 2), 2)).toBeGreaterThan(0);
   });
 
-  it.fails.each(LOCALES)('known wrong result: #2595 %s tooltip says a simply supported span deflects downward', (locale) => {
+  it.each(LOCALES)('%s tooltip says a simply supported span deflects downward', (locale) => {
     expect(allDictFor(locale)['float.thermalGradientTip']).toMatch(DOWNWARD[locale]);
   });
 });

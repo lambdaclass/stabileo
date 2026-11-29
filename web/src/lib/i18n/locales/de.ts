@@ -12768,7 +12768,7 @@ const de: Translations = {
   'float.loadFrameGlobalTip': 'Die Werte gelten in Richtung der globalen Achsen (Z ist die Vertikale).',
   'float.loadFrameLocalTip': 'Die Werte gelten in Richtung der lokalen Achsen des Stabs.',
   'float.thermalUniformTip': 'ΔTg: Temperaturänderung des ganzen Stabs, gleich über den Querschnitt. Sie verlängert (+) oder verkürzt (−) den Stab; behindern die Auflager dies, entsteht eine Normalkraft.',
-  'float.thermalGradientTip': '∇T: Temperaturdifferenz zwischen den Seiten, untere minus obere (oben = lokale z-Achse). Positiv: Die untere Seite ist wärmer und der Stab krümmt sich nach oben; behindern die Auflager dies, entsteht Biegung.',
+  'float.thermalGradientTip': '∇T: Temperaturdifferenz zwischen den Seiten, untere minus obere (oben = lokale z-Achse). Positiv: Die untere Seite ist wärmer und der Stab krümmt sich wie unter positivem Moment, nach oben hohl: Ein Einfeldträger biegt sich in Feldmitte nach unten durch und die Spitze eines Kragarms hebt sich; behindern die Auflager dies, entsteht Biegung.',
   'selection.likeBasic': 'Wie die Auswahl, in den obigen Arten (Referenzstäbe: {n})',
   'selection.byIdKinds': 'Nach Nummer: {kinds}',
   'config.nodeStyle': 'Knoten',

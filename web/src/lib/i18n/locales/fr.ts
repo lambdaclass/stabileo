@@ -12768,7 +12768,7 @@ const fr: Translations = {
   'float.loadFrameGlobalTip': 'Les valeurs sont selon les axes globaux (Z est la verticale).',
   'float.loadFrameLocalTip': 'Les valeurs sont selon les axes locaux de la barre.',
   'float.thermalUniformTip': 'ΔTg : variation de température de toute la barre, la même sur toute la section. Elle allonge (+) ou raccourcit (−) la barre ; si les appuis l\'empêchent, un effort normal apparaît.',
-  'float.thermalGradientTip': '∇T : différence de température entre les faces, l\'inférieure moins la supérieure (supérieure = axe z local). Positive : la face inférieure est plus chaude et la barre se courbe vers le haut ; si les appuis l\'empêchent, une flexion apparaît.',
+  'float.thermalGradientTip': '∇T : différence de température entre les faces, l\'inférieure moins la supérieure (supérieure = axe z local). Positive : la face inférieure est plus chaude et la barre se courbe comme sous un moment positif, concave vers le haut : une travée sur deux appuis fléchit vers le bas à mi-portée et l\'extrémité d\'une console se relève ; si les appuis l\'empêchent, une flexion apparaît.',
   'selection.likeBasic': 'Comme la sélection, dans les types ci-dessus (barres de référence : {n})',
   'selection.byIdKinds': 'Par numéro : {kinds}',
   'config.nodeStyle': 'Nœuds',

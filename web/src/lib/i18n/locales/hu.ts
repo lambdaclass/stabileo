@@ -12410,7 +12410,7 @@ const hu: Translations = {
   "float.loadFrameGlobalTip": "Az értékek a globális tengelyek mentén értendők (a Z a függőleges).",
   "float.loadFrameLocalTip": "Az értékek a rúd lokális tengelyei mentén értendők.",
   "float.thermalUniformTip": "ΔTg: az egész rúd hőmérséklet-változása, a keresztmetszet mentén azonos. Megnyújtja (+) vagy megrövidíti (−) a rudat; ha a támaszok ezt megakadályozzák, normálerő keletkezik.",
-  "float.thermalGradientTip": "∇T: hőmérséklet-különbség az oldalak között, az alsó mínusz a felső (felső = lokális z tengely). Pozitív: az alsó oldal melegebb, és a rúd felfelé görbül; ha a támaszok ezt megakadályozzák, hajlítás keletkezik.",
+  "float.thermalGradientTip": "∇T: hőmérséklet-különbség az oldalak között, az alsó mínusz a felső (felső = lokális z tengely). Pozitív: az alsó oldal melegebb, és a rúd úgy görbül, mint pozitív nyomatéktól, felfelé homorúan: egy kéttámaszú tartó a mező közepén lefelé hajlik le, a konzol vége pedig felemelkedik; ha a támaszok ezt megakadályozzák, hajlítás keletkezik.",
   "selection.likeBasic": "Mint a kijelölés, a fenti típusokban (hivatkozásként szolgáló rudak: {n})",
   "selection.byIdKinds": "Szám szerint: {kinds}",
   "config.nodeStyle": "Csomópontok",

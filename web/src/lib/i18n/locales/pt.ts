@@ -12951,7 +12951,7 @@ const pt: Translations = {
   'float.loadFrameGlobalTip': 'Os valores seguem os eixos globais (Z é a vertical).',
   'float.loadFrameLocalTip': 'Os valores seguem os eixos locais da barra.',
   'float.thermalUniformTip': 'ΔTg: variação de temperatura de toda a barra, igual em toda a seção. Ela alonga (+) ou encurta (−) a barra; se os apoios impedem, aparece esforço normal.',
-  'float.thermalGradientTip': '∇T: diferença de temperatura entre as faces, a inferior menos a superior (superior = eixo local z). Positivo: a face inferior está mais quente e a barra se curva para cima; se os vínculos impedem, aparece flexão.',
+  'float.thermalGradientTip': '∇T: diferença de temperatura entre as faces, a inferior menos a superior (superior = eixo local z). Positivo: a face inferior está mais quente e a barra se curva como sob momento positivo, côncava para cima: um vão simplesmente apoiado flecha para baixo no meio e a ponta de um balanço sobe; se os vínculos impedem, aparece flexão.',
   'selection.likeBasic': 'Como a seleção, nos tipos acima (barras de referência: {n})',
   'selection.byIdKinds': 'Por número: {kinds}',
   'config.nodeStyle': 'Nós',

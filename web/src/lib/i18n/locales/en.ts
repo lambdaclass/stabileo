@@ -13309,7 +13309,7 @@ const en: Record<string, string> = {
   'float.loadFrameGlobalTip': 'The values are along the global axes (Z is the vertical).',
   'float.loadFrameLocalTip': 'The values are along the member\'s local axes.',
   'float.thermalUniformTip': 'ΔTg: temperature change of the whole member, the same across the section. It lengthens (+) or shortens (−) the member; if the supports prevent it, an axial force appears.',
-  'float.thermalGradientTip': '∇T: temperature difference between the faces, the bottom one minus the top one (top = local z axis). Positive: the bottom face is warmer and the member curves upward; if the supports prevent it, bending appears.',
+  'float.thermalGradientTip': '∇T: temperature difference between the faces, the bottom one minus the top one (top = local z axis). Positive: the bottom face is warmer and the member bends as under a sagging moment, concave upward: a simply supported span deflects downward at midspan and a cantilever tip rises; if the supports prevent it, bending appears.',
   'selection.likeBasic': 'Like the selection, in the kinds above (reference members: {n})',
   'selection.byIdKinds': 'By number: {kinds}',
   'config.nodeStyle': 'Nodes',
