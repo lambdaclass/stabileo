@@ -22,19 +22,23 @@ export function punchingPerimeters(b: number, h: number, d: number, pos: JointPo
 const kOf = (ratio: number) => (ratio <= 0.5 ? 0.45 : ratio <= 1 ? 0.45 + 0.3 * (ratio - 0.5) : ratio <= 2 ? 0.6 + 0.1 * (ratio - 1) : ratio <= 3 ? 0.7 + 0.1 * (ratio - 2) : 0.8);
 
 /**
- * β of one combination: the moments it transfers read through 6.4.3(3), (6.43) inside the slab and
- * 1 + k·(MEd/VEd)·u1/W1 (6.39, W1 of 6.41) at an edge or a corner, never under Fig. 6.21N's value,
- * whose conditions (a braced frame, spans within 25 %) the sheets cannot establish.
+ * β·VEd of one combination, in force units so that a transferred moment still counts where VEd is zero:
+ * the moments read through 6.4.3(3), (6.43) inside the slab and VEd + k·MEd·u1/W1 (6.39, W1 of 6.41) at an
+ * edge or a corner, never under Fig. 6.21N's β·VEd, whose conditions (a braced frame, spans within 25 %)
+ * the sheets cannot establish.
  */
-export function punchingBeta(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number): number {
-  const floor = PUNCHING_BETA[pos];
-  if (!(vEd > 1e-9)) return floor;
-  if (pos === 'interior') return Math.max(floor, 1 + 1.8 * Math.hypot(Math.abs(mx) / vEd / (h + 4 * d), Math.abs(my) / vEd / (b + 4 * d)));
+export function punchingForce(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number): number {
+  const v = Math.max(0, vEd), floor = PUNCHING_BETA[pos] * v;
+  if (pos === 'interior') return Math.max(floor, v + 1.8 * Math.hypot(Math.abs(mx) / (h + 4 * d), Math.abs(my) / (b + 4 * d)));
   const along = (c1: number, c2: number, m: number) => {
     const u1 = 2 * (c1 + c2) + 4 * Math.PI * d, w1 = (c1 * c1) / 2 + c1 * c2 + 4 * c2 * d + 16 * d * d + 2 * Math.PI * d * c1;
-    return 1 + kOf(c1 / c2) * (Math.abs(m) / vEd) * (u1 / w1);
+    return v + kOf(c1 / c2) * Math.abs(m) * (u1 / w1);
   };
   return Math.max(floor, along(h, b, mx), along(b, h, my));
+}
+
+export function punchingBeta(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number): number {
+  return vEd > 1e-9 ? punchingForce(pos, b, h, d, vEd, mx, my) / vEd : PUNCHING_BETA[pos];
 }
 
 export function makePunchingRow(set: Ec2Set) {
@@ -54,16 +58,16 @@ export function makePunchingRow(set: Ec2Set) {
     }
     const pos = position.position!;
     const g = punchingPerimeters(d.joint.b, d.joint.h, dd, position);
-    const betaOf = (x: (typeof contributions)[number]) => {
+    const forceOf = (x: (typeof contributions)[number]) => {
       const fo = d.joint.forces.find((y) => y.combinationId === x.combinationId);
-      return punchingBeta(pos, d.joint.b, d.joint.h, dd, x.Vu, fo?.unbalancedMomentX ?? 0, fo?.unbalancedMomentY ?? 0);
+      return punchingForce(pos, d.joint.b, d.joint.h, dd, x.Vu, fo?.unbalancedMomentX ?? 0, fo?.unbalancedMomentY ?? 0);
     };
     const k = Math.min(1 + Math.sqrt(200 / (dd * 1000)), 2);
     const vmin = p.vminCoeff * k ** 1.5 * Math.sqrt(m.fck);
     const vrdcAt = (rho: number) => Math.max(p.crdc * k * (100 * Math.min(rho, RHO_MAX) * m.fck) ** (1 / 3), vmin);
-    const vAt = (x: (typeof contributions)[number], u: number) => (betaOf(x) * x.Vu) / (u * dd * 1000);
+    const vAt = (x: (typeof contributions)[number], u: number) => forceOf(x) / (u * dd * 1000);
     const gov = contributions.reduce((w, x) => (vAt(x, g.u1) > vAt(w, g.u1) ? x : w));
-    const beta = betaOf(gov);
+    const govForce = forceOf(gov), beta = gov.Vu > 1e-9 ? govForce / gov.Vu : PUNCHING_BETA[pos];
     const vEd = vAt(gov, g.u1), vEd0 = Math.max(...contributions.map((x) => vAt(x, g.u0)));
     const rhoReq = vEd <= vmin ? 0 : (vEd / (p.crdc * k)) ** 3 / (100 * m.fck);
     const vrdc = vrdcAt(rhoReq);
@@ -74,8 +78,8 @@ export function makePunchingRow(set: Ec2Set) {
     const fywdEf = Math.min(250 + 0.25 * dd * 1000, m.fyd);
     const vrdc2 = vrdcAt(RHO_MAX);
     const asw = concreteOk ? 0 : (Math.max(0, vEd - 0.75 * vrdc2) * g.u1 * dd) / (1.5 * (1 / 0.75) * fywdEf) * 1e4;
-    const uOut = (beta * gov.Vu) / (vrdc2 * dd * 1000);
-    const capForce = (vrdc * g.u1 * dd * 1000) / beta;
+    const uOut = govForce / (vrdc2 * dd * 1000);
+    const capForce = govForce > 1e-9 ? (vrdc * g.u1 * dd * 1000 * gov.Vu) / govForce : (vrdc * g.u1 * dd * 1000) / beta;
 
     const verifications: CheckLine[] = [
       check('rcSheets.v.punching', concreteOk, { clause: '6.4.3(2), 6.4.4(1)', demand: `vEd = ${fmt(vEd, 3)} MPa`, capacity: `${fmt(concreteOk ? vrdc : vrdc2, 3)} MPa`, ratio: ratioOf(vEd, concreteOk ? vrdc : vrdc2) }),

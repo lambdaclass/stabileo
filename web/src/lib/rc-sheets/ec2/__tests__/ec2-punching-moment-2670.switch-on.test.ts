@@ -24,18 +24,18 @@ const row = makePunchingRow(EC2_SET);
 const vEdOf = (r: ReturnType<typeof row>) => r.verifications.find((v) => v.label === 'rcSheets.v.punching')!.demand;
 
 describe('EC2 punching with a transferred moment and no net shear', () => {
-  it.skip('known wrong result: #2670 reads the moment at an interior column: β·VEd = 1.8·|MEd|/(c2 + 4d)', () => {
+  it('reads the moment at an interior column: β·VEd = 1.8·|MEd|/(c2 + 4d)', () => {
     const r = row(demand(600, 600, 150), ctx, f);
     expect(vEdOf(r)).toBe(`vEd = ${(1.8 * 150 / (0.4 + 4 * d) / (u1 * d * 1000)).toFixed(3)} MPa`);
   });
 
-  it.skip('known wrong result: #2670 fails a moment whose stress passes vRd,c at ρl = 2 %, and not one just below it', () => {
+  it('fails a moment whose stress passes vRd,c at ρl = 2 %, and not one just below it', () => {
     const limit = vrdcMax * u1 * d * 1000 * (0.4 + 4 * d) / 1.8;
     expect(row(demand(600, 600, limit * 1.01), ctx, f).status).toBe('fail');
     expect(row(demand(600, 600, limit * 0.99), ctx, f).status).not.toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 reads the moment at an edge column: β·VEd = k·|MEd|·u1/W1', () => {
+  it('reads the moment at an edge column: β·VEd = k·|MEd|·u1/W1', () => {
     const r = row(demand(600, 600, 150, edge), ctx, f);
     expect(r.position).toBe('edge');
     const w1 = 0.4 * 0.4 / 2 + 0.4 * 0.4 + 4 * 0.4 * d + 16 * d * d + 2 * Math.PI * d * 0.4;
