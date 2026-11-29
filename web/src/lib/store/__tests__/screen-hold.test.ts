@@ -359,7 +359,7 @@ it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combinat
   expect(resultsStore.screen.reactionLoads2D).toEqual([]);
 });
 
-it.skip.each(['basic', 'global', 'live'] as const)('known wrong result: #2491 keeps the selected plane combination unavailable after its removal through %s', async entry => {
+it.each(['basic', 'global', 'live'] as const)('known wrong result: #2491 keeps the selected plane combination unavailable after its removal through %s', async entry => {
   const { solveNow } = await import('../../actions/solve');
   const { runGlobalSolve } = await import('../../engine/live-calc');
   try {
@@ -380,7 +380,7 @@ it.skip.each(['basic', 'global', 'live'] as const)('known wrong result: #2491 ke
   } finally { uiStore.loadCasesEnabled = false; }
 });
 
-it.skip.each(['case', 'combo'] as const)('known wrong result: #2491 requesting a missing %s while waiting retires the earlier picture and restores the new scope', async scope => {
+it.each(['case', 'combo'] as const)('known wrong result: #2491 requesting a missing %s while waiting retires the earlier picture and restores the new scope', async scope => {
   await solvedPortal();
   resultsStore.clear({ keepScreen: true });
   expect(resultsStore.screen.held).toBe(true);

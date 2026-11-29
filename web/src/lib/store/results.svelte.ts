@@ -535,6 +535,15 @@ function createResultsStore() {
     get showReactions() { return showReactions; },
   }, (d) => STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d), screenValidity);
 
+  function updatePendingScope() {
+    if (!_viewBeforeClear) return;
+    _viewBeforeClear = {
+      ..._viewBeforeClear, view: activeView, caseId: activeCaseId, comboId: activeComboId,
+      named: activeView === 'envelope' ? liveViewedEnvelope3D()?.definition : undefined,
+    };
+    screen.release();
+  }
+
   const api = {
     /** Wired in store/index.ts. Fired on every fresh-solve results publish
      *  (setResults3D / setCombinationResults3D) so verificationStore can advance
@@ -670,12 +679,14 @@ function createResultsStore() {
     get activeView() { return activeView; },
     set activeView(v: ResultsView) {
       activeView = v;
+      updatePendingScope();
       results = staticResults2D();
       results3D = staticResults3D();
     },
     get activeComboId() { return activeComboId; },
     set activeComboId(v: number | null) {
       activeComboId = v;
+      updatePendingScope();
       if (activeView === 'combo') {
         results = staticResults2D();
         results3D = staticResults3D();
@@ -685,6 +696,7 @@ function createResultsStore() {
     set activeCaseId(v: number | null) {
       activeCaseId = v;
       if (v !== null) activeView = 'single';
+      updatePendingScope();
       if (activeView === 'single' && !advancedOpen()) {
         results = staticResults2D();
         results3D = staticResults3D();

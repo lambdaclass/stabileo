@@ -84,6 +84,7 @@ export async function solveNow(): Promise<SolveOutcome> {
     reportModelDiagnostics();
     try {
       const outcome = runSolve2D();
+      if (resultsStore.singleResults) resultsStore.restoreView(false);
       noteSolve(outcome.ok, startedAt);
       return outcome;
     } catch (e) {
