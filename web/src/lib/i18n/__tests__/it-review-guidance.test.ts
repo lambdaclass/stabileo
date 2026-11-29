@@ -215,7 +215,7 @@ it('known wrong result: #2595 — detects the uncapped substitution in the gover
   expect(() => checkCappedTrace('U = min(1 − x̄/L, 0.9) = 0.95  (D.3.2)', 0.9)).toThrow();
 });
 
-it.skip.each([
+it.each([
   ['it', 'Fatto. Puoi chiudere questa finestra.'],
   ['en', 'Done. You can close this window.'],
   ['zz', 'C’est fait. Vous pouvez fermer cette fenêtre.'],
