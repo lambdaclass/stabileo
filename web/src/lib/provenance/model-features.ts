@@ -82,7 +82,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
-  'ecShellRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
+  'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -1082,6 +1082,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       f.add('unverifiedUsSeismicSystem');
     }
   }
+  if (loadNoteKeys.has('loads.ec.snow.basis') || ['en1991-1-3', 'en1991-1-3-uk'].includes(roles.snow?.adapterId ?? '') && roles.snow?.settings?.enabled === true) f.add('ecRoofSnow');
   if (quads.length && (loadNoteKeys.has('loads.ec.snow.basis') ||
     (['en1991-1-3', 'en1991-1-3-uk'].includes(roles.snow?.adapterId ?? '') && roles.snow?.settings?.enabled === true))) {
     try {

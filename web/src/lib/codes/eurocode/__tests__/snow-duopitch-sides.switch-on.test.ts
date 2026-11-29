@@ -50,7 +50,7 @@ describe('EN 1991-1-3 duopitch arrangements on a roof away from the origin', () 
   });
 });
 
-it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 %s preserves both asymmetric snow cases for shallow opposing roof faces', family => {
+it.each(['eurocode', 'uk'] as const)('known wrong result: #2670 %s preserves both asymmetric snow cases for shallow opposing roof faces', family => {
   for (const degrees of [0, 0.5, 1, 1.01]) {
     const model = shed(10, 3 * Math.tan(degrees * Math.PI / 180));
     const plan = buildLoadPlan(snowInput(family, model));
@@ -73,13 +73,14 @@ function snowInput(family: 'eurocode' | 'uk', model: LoadModelData) {
   });
 }
 
-it.skip.each(['eurocode', 'uk'] as const)('known wrong result: #2670 %s ridge loads retain each panel’s own arrangement and area', async family => {
+it.each(['eurocode', 'uk'] as const)('known wrong result: #2670 %s ridge loads retain each panel’s own arrangement and area', async family => {
   const { planEcSnow } = await import('../snow');
   const { gravityLayout } = await import('../../../engine/loads/plan-gravity');
   const model = shed(0);
   const ends = [...model.nodes.values()].filter(n => n.y === 3).sort((a, b) => a.x - b.x);
   const id = 90;
   model.elements.set(id, { ...model.elements.get(1)!, id, nodeI: ends[0]!.id, nodeJ: ends[1]!.id });
+  model.elements.set(id + 1, { ...model.elements.get(id)!, id: id + 1, nodeI: ends[1]!.id, nodeJ: ends[2]!.id });
   const input = snowInput(family, model);
   const layout = gravityLayout(model, { mode: 'width', tributaryWidth: 1 });
   layout.panels = [[0, 3], [3, 6]].map(([lo, hi]) => ({ polygon: [[0, lo!], [3, lo!], [3, hi!], [0, hi!]], z: 3, roof: true }));

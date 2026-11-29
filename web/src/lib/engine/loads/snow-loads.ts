@@ -46,11 +46,10 @@ export function surfaceSlopes(model: WindModel): Map<number, number> {
  * plane it carries (its own where it carries none), a panel the slope of the roof plane over its
  * centre, flat where none is over it.
  */
-export function snowSlopes(model: WindModel, layout?: GravityLayout): {
+export function snowSlopes(model: WindModel, layout?: GravityLayout, surfaces = roofSurfaceModel(model)): {
   member: (id: number) => number; panel: (index: number) => number;
   of: (elementId: number, panel?: number) => number;
 } {
-  const surfaces = roofSurfaceModel(model);
   const own = (id: number) => {
     const e = model.elements.get(id);
     const a = e && model.nodes.get(e.nodeI), b = e && model.nodes.get(e.nodeJ);
@@ -139,6 +138,15 @@ function panelLoads(model: WindModel, layout: GravityLayout, tributaryWidth: num
   return out;
 }
 
+export function distributeRoofPressure(
+  model: WindModel, layout: GravityLayout | undefined, tributaryWidth: number, roof: Set<number>,
+  only: ReadonlySet<number> | undefined, surfaces: ReturnType<typeof roofSurfaceModel>, profile: PressureProfile,
+): Pick<SnowCaseLoads, 'distributed' | 'nodal'> {
+  return layout
+    ? { distributed: panelLoads(model, layout, tributaryWidth, only, surfaces, profile), nodal: pointLoads(model, layout, profile, surfaces, only) }
+    : projectionLoads(model, roof, profile, tributaryWidth);
+}
+
 export function snowLoadCases(input: SnowCasesInput): {
   result: SnowResult; geometry: RoofGeometry; cases: SnowCaseLoads[]; derivation: EngineMessage[]; refs: ClauseRef[];
   surfaces: Array<{ slopeDeg: number; cs: number; ps: number }>;
@@ -171,9 +179,7 @@ export function snowLoadCases(input: SnowCasesInput): {
       const [a, b] = ends(pOf(id, panel === undefined ? { member: id, ...station } : { panel, surface, region: true, ...station }));
       return (a + b) / 2;
     }, splitRidge);
-    return layout
-      ? { distributed: panelLoads(input.model, layout, input.tributaryWidth, only, surfaceModel, profile), nodal: pointLoads(input.model, layout, profile, surfaceModel, only) }
-      : projectionLoads(input.model, all, profile, input.tributaryWidth);
+    return distributeRoofPressure(input.model, layout, input.tributaryWidth, all, only, surfaceModel, profile);
   };
   const derivation: EngineMessage[] = [], refs: ClauseRef[] = [];
   const axisVector = (axis: Axis, frame = geometry): [number, number] => axis === 'x' ? frame.direction : frame.transverse;
