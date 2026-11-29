@@ -27,7 +27,9 @@ export interface SupportDetail {
   restrained?: DofLabel[];
 }
 
-type PlaneSupportDetail = SupportDetail & { restrained: DofLabel[] };
+type PlaneSupportDetail = SupportDetail & { restrained: DofLabel[]; inclinedNormal?: number };
+
+const lineAngle = (angle: number) => ((angle % Math.PI) + Math.PI) % Math.PI;
 
 export interface HingeDetail {
   nodeId: number;
@@ -96,6 +98,7 @@ export interface DofConstraintSource {
   label: string;              // "Empotramiento en Nodo 1"
   viaElems: number[];         // [3, 2] → "vía Barra 3 → Barra 2". Empty = direct.
   implicit?: boolean;         // true for θy from force couple
+  normal?: number;
 }
 
 /** One DOF line in the breakdown */
@@ -263,7 +266,7 @@ export function generateKinematicReport(
     if (support.type !== 'spring') {
       const directions = prescribed.get(support.nodeId) ?? new Set<number>();
       if (mask[0]) directions.add(0);
-      if (mask[1]) directions.add(support.type === 'inclinedRoller' ? ((angle + Math.PI / 2) % Math.PI + Math.PI) % Math.PI : Math.PI / 2);
+      if (mask[1]) directions.add(support.type === 'inclinedRoller' ? lineAngle(angle + Math.PI / 2) : Math.PI / 2);
       if (mask[2] && !ignoredRotation) directions.add(Infinity);
       prescribed.set(support.nodeId, directions);
     }
@@ -274,6 +277,7 @@ export function generateKinematicReport(
     return {
       nodeId: support.nodeId, type: t(supportLabelKeys[support.type]), dofs: restrained.length,
       restrained, restrainedDofs: shown || t('kin.noStiffness'),
+      ...(support.type === 'inclinedRoller' ? { inclinedNormal: lineAngle(angle + Math.PI / 2) } : {}),
     };
   });
   const totalR = count.r;
@@ -801,7 +805,20 @@ function findDofSourcesViaChain(
   return results;
 }
 
-// ─── Build per-DOF breakdown ────────────────────────────────────
+function freeTranslationSymbols(combined: Record<DofLabel, DofConstraintSource[]>): string[] {
+  const directions: number[] = [];
+  const add = (direction: number) => {
+    const close = (a: number) => Math.min(Math.abs(a - direction), Math.PI - Math.abs(a - direction)) < 1e-9;
+    if (!directions.some(close)) directions.push(direction);
+  };
+  if (combined.ux.length) add(0);
+  if (combined.uz.length) add(Math.PI / 2);
+  for (const source of combined.u_n) if (source.normal !== undefined) add(source.normal);
+  if (directions.length === 0) return [kinDofSymbol('ux'), kinDofSymbol('uz')];
+  if (directions.length > 1) return [];
+  return [directions[0] === 0 ? kinDofSymbol('uz') : directions[0] === Math.PI / 2 ? kinDofSymbol('ux') : 'u_t'];
+}
+
 
 function buildDofBreakdown(
   elemId: number,
@@ -845,6 +862,7 @@ function buildDofBreakdown(
           fromNodeId: end.nId,
           label: `${end.info.support.type}${dof === 'u_n' ? ' (' + end.info.support.restrainedDofs + ')' : ''} ${t('kin.atNode')} ${end.nId}`,
           viaElems: [],
+          ...(dof === 'u_n' ? { normal: end.info.support.inclinedNormal } : {}),
         });
       }
     }
@@ -861,6 +879,7 @@ function buildDofBreakdown(
             fromNodeId: end.nId,
             label: `${res.support.type}${dof === 'u_n' ? ' (' + res.support.restrainedDofs + ')' : ''} ${t('kin.atNode')} ${res.support.nodeId}`,
             viaElems: res.chain,
+            ...(dof === 'u_n' ? { normal: res.support.inclinedNormal } : {}),
           });
         }
       }
@@ -984,9 +1003,8 @@ function buildDofBreakdown(
   // Summary derived from the element's classification status (consistent with badge).
   // Using status instead of raw constraint counts avoids inconsistencies between
   // the per-DOF display and the aggregate count from countEffectiveConstraints().
-  const freeTranslations = (['ux', 'uz'] as const).filter(dof => !combined[dof].length);
   const freeDofs = [
-    ...(!combined.u_n.length ? freeTranslations.map(kinDofSymbol) : freeTranslations.length === 2 ? ['u_t'] : []),
+    ...freeTranslationSymbols(combined),
     ...lines.filter(l => l.dof === 'θy' && !l.sources.length).map(l => kinDofSymbol(l.dof)),
   ];
   let summary: string;

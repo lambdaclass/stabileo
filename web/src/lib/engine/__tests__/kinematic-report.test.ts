@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { generateKinematicReport, generateKinematicReport3D, type KinematicReport, type ElementConstraintAnalysis } from '../kinematic-report';
+import { generateKinematicReport, kinDofSymbol, generateKinematicReport3D, type KinematicReport, type ElementConstraintAnalysis } from '../kinematic-report';
 import type { SolverInput, SolverLoad } from '../types';
 import type { SolverInput3D } from '../types-3d';
 import { analyzeKinematics } from '../kinematic-2d';
@@ -765,4 +765,18 @@ it('known wrong result: #1927 — parallel inclined rollers leave the tangential
   const held = generateKinematicReport(input)!;
   expect(held.classification).toBe('isostatic');
   expect(held.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary).not.toContain('u_t');
+});
+
+it('nonparallel inclined rollers leave no tangential translation free', () => {
+  const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 1, 'inclinedRoller'], [2, 2, 'inclinedRoller']] });
+  input.supports.get(1)!.angle = Math.PI / 4;
+  input.supports.get(2)!.angle = 3 * Math.PI / 4;
+  const summary = generateKinematicReport(input)!.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
+  expect(summary).not.toContain('u_t');
+  expect(summary).not.toContain(kinDofSymbol('ux'));
+  expect(summary).not.toContain(kinDofSymbol('uz'));
+  input.supports.get(2)!.angle = Math.PI / 4 + Math.PI;
+  const parallel = generateKinematicReport(input)!.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
+  expect(parallel).toContain('u_t');
 });
