@@ -857,3 +857,8 @@ it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong resul
 it('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
   expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
 });
+
+it.skip.each(['2', '3'])('known wrong result: #2613 — an extra digit changes minimum-steel clause %s', clause => {
+  const correct = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
+  expect(() => checkCrossoverTokens(correct.replace('§9.6.1.' + clause, '§9.6.1.' + clause + '0'))).toThrow();
+});

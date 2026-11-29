@@ -131,3 +131,9 @@ it('known wrong result: #2595 — the published native bound includes equality',
     else checkRoofInventory(paragraph, checks);
   }
 });
+
+it.skip('known wrong result: #2613 — the rendered roof inventory rejects Dutch Y displacement', () => {
+  const paragraph = translations.nl.tolerance;
+  expect(paragraph).toContain('X-verplaatsingen');
+  expect(() => checkRoofInventory(paragraph.replace('X-verplaatsingen', 'Y-verplaatsingen'), validation.checks)).toThrow();
+});

@@ -158,3 +158,8 @@ it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
 it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
   expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
 });
+
+it.skip('known wrong result: #2613 — a space-separated moment unit cannot label the applied force', () => {
+  const mutation = translations.en.description.replace('{F} kN', '{F} kN m');
+  expect(() => checkModelDescription(mutation)).toThrow();
+});
