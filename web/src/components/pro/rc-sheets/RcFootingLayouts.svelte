@@ -155,7 +155,9 @@
             <tr data-testid="rc-foundation-pile">
               <td class="n"><input type="number" min={PRESUMED_PILE_RANGE.diameter.min * 100} max={PRESUMED_PILE_RANGE.diameter.max * 100} step="5" value={Math.round(a.diameter * 100)} onchange={(e) => editDiameter(i, e.currentTarget)} data-testid={i === 0 ? 'rc-foundation-pile-diameter' : 'rc-foundation-pile-more-diameter'} /> cm</td>
               <td class="n">
-                {#if fromSoil}<b data-testid={i === 0 ? 'rc-foundation-pile-capacity-read' : undefined}>{fmt(specs[i]?.capacity ?? 0, 0)}</b> kN
+                {#if specs[i]?.invalid}<span>{t('rcSheets.v.pileInput')}</span>{/if}
+                {#if fromSoil && specs[i]?.invalid}—
+                {:else if fromSoil}<b data-testid={i === 0 ? 'rc-foundation-pile-capacity-read' : undefined}>{fmt(specs[i]?.capacity ?? 0, 0)}</b> kN
                 {:else}<input type="number" min={PRESUMED_PILE_RANGE.capacity.min} max={PRESUMED_PILE_RANGE.capacity.max} step="50" value={a.capacity} onchange={(e) => setCapacity(i, e.currentTarget)} data-testid={i === 0 ? 'rc-foundation-pile-capacity' : 'rc-foundation-pile-more-capacity'} /> kN{/if}
               </td>
               <td>{#if i > 0}<button type="button" class="pk-btn" onclick={() => removeAvailable(i)} data-testid="rc-foundation-pile-remove">{t('rcSheets.foundation.pileRemoveLayer')}</button>{/if}</td>

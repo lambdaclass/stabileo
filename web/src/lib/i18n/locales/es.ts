@@ -17083,6 +17083,7 @@ const es: Record<string, string> = {
   "rcSheets.foundation.pileLayersHint": "Un solo estrato vale para todo el largo. La punta se toma sobre el área del pilote y la fricción sobre su perímetro; los valores son admisibles y no se dividen otra vez. Las profundidades se miden desde el terreno, al pie de la columna: un cabezal más enterrado toma sus pilotes desde su cara inferior.",
   "rcSheets.foundation.pilesChosen": "La regla eligió pilotes: ninguna fundación superficial alcanza con la tensión admisible dada.",
   "rcSheets.v.pileStrata": "Carga admisible de un pilote, de los estratos del perfil de suelo",
+  "rcSheets.v.pileInput": "Carga admisible del pilote o estratos no válidos. Revise los límites e introduzca todos los estratos por profundidad creciente.",
   "rcSheets.v.pilePresumed": "Carga admisible de los pilotes tomada de los datos de diseño: confirmala con el estudio de suelos",
   "rcSheets.v.pileLoad": "Carga de servicio del pilote más cargado",
   "rcSheets.v.pileUplift": "Ningún pilote traccionado en servicio",

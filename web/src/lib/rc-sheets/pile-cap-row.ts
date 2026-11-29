@@ -23,7 +23,7 @@ type CapAdopted = FootingAdopted & { piles: CapPiles };
  */
 export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRowCode): { adopted: CapAdopted; reached: boolean } | null {
   const spec = d.piles, cols = capColumns(d);
-  if (!spec || !d.column || cols.some((k) => !k.demand.service)) return null;
+  if (!spec || spec.invalid || !d.column || cols.some((k) => !k.demand.service)) return null;
   const cr = critOf(c), s = cr.footingPileSpacing * spec.diameter;
   const held = d.edge?.anchor ?? [0, 0];
   const span = (k: 'x' | 'y') => { const lo = Math.min(...cols.map((q) => q[k] - (k === 'x' ? q.b : q.h) / 2)), hi = Math.max(...cols.map((q) => q[k] + (k === 'x' ? q.b : q.h) / 2)); return Math.max(hi - lo, s); };
@@ -147,6 +147,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
 
 /** A pile cap's row: the cap and its piles proposed, or as adopted on these same piles, read by `analyseCap`. */
 export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdopted | undefined, fmt: Fmt, code: FootingRowCode): FootingRow | null {
+  if (d.piles?.invalid) return null;
   const own = adopted?.piles && d.piles && Math.abs(adopted.piles.diameter - d.piles.diameter) < 1e-9 && Math.abs(adopted.piles.length - d.piles.length) < 1e-9 ? adopted : undefined;
   const prop = own ? null : proposeCap(d, c, code);
   const a = (own ?? prop?.adopted) as CapAdopted | undefined;

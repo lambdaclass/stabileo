@@ -80,6 +80,7 @@ export const FOUNDATION_SYSTEMS: readonly FoundationSystem[] = ['auto', 'footing
 
 /** The piles a column is founded on: diameter and length, m, the allowable load of one, kN, from the soil profile's strata or presumed, and the group's efficiency. */
 export interface PileSpec {
+  invalid?: true;
   diameter: number; length: number; capacity: number; source: 'strata' | 'layers' | 'presumed'; efficiency: number;
   /** The project's own layers of ground, depths from the ground at the column's foot: a cap founded deeper reads its piles from its own underside down. */
   strata?: readonly SoilStratum[];

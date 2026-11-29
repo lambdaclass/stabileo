@@ -20,23 +20,26 @@ export const PRESUMED_PILE_RANGE = { diameter: { min: 0.3, max: 1.5, default: 0.
 export const MORE_PILES_MAX = 5;
 export const PILE_LAYER_DEPTH = { min: 0.1, max: 200 } as const;
 
+const statedNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : -1;
+
 export const presumedPileOf = (p: Partial<PresumedPile> | undefined): PresumedPile => {
-  const pick = (k: 'diameter' | 'length' | 'capacity') => { const v = p?.[k], r = PRESUMED_PILE_RANGE[k]; return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max ? v : r.default; };
-  const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-  const layers = Array.isArray(p?.layers)
-    ? p!.layers.filter((l): l is PileLayer => !!l && num(l.to, PILE_LAYER_DEPTH.min, PILE_LAYER_DEPTH.max) && num(l.shaft, 0, 2000) && num(l.tip, 0, 50000)).sort((a, b) => a.to - b.to)
-    : [];
+  const pick = (k: 'diameter' | 'length' | 'capacity') => p?.[k] === undefined ? PRESUMED_PILE_RANGE[k].default : statedNumber(p[k]);
+  const layer = (entry: Partial<PileLayer> | null) => ({ to: statedNumber(entry?.to), shaft: statedNumber(entry?.shaft), tip: statedNumber(entry?.tip) });
+  const layers = p?.layers === undefined ? [] : Array.isArray(p.layers) ? p.layers.map(layer) : [layer(null)];
   const R = PRESUMED_PILE_RANGE, diameter = pick('diameter');
   const more = Array.isArray(p?.more)
-    ? p!.more.filter((x) => !!x && num(x.diameter, R.diameter.min, R.diameter.max) && num(x.capacity, R.capacity.min, R.capacity.max))
+    ? p!.more.filter((x) => !!x && within(x.diameter, R.diameter))
       .filter((x, i, all) => Math.abs(x.diameter - diameter) > 1e-9 && all.findIndex((y) => Math.abs(y.diameter - x.diameter) < 1e-9) === i).slice(0, MORE_PILES_MAX)
-      .map((x) => ({ diameter: x.diameter, capacity: x.capacity }))
+      .map((x) => ({ diameter: x.diameter, capacity: statedNumber(x.capacity) }))
     : [];
   return { diameter, length: pick('length'), capacity: pick('capacity'), ...(more.length ? { more } : {}), ...(layers.length ? { layers } : {}) };
 };
 
-export const pileLayerStrata = (layers: readonly PileLayer[]): Array<{ name: string; thickness: number; shaftFrictionKPa: number; tipResistanceKPa: number }> =>
-  layers.map((l, i) => ({ name: `${i + 1}`, thickness: l.to - (i ? layers[i - 1]!.to : 0), shaftFrictionKPa: l.shaft, tipResistanceKPa: l.tip }));
+export function pileLayerStrata(layers: readonly PileLayer[]) {
+  if (!layers.every((l, i) => within(l.to, PILE_LAYER_DEPTH) && l.to > (layers[i - 1]?.to ?? 0)
+    && within(l.shaft, { min: 0, max: 2000 }) && within(l.tip, { min: 0, max: 50000 }))) return null;
+  return layers.map((l, i) => ({ name: `${i + 1}`, thickness: l.to - (layers[i - 1]?.to ?? 0), shaftFrictionKPa: l.shaft, tipResistanceKPa: l.tip }));
+}
 
 export const sheetAssumptionDefaults = {
   minTieSpacingMm: DEFAULT_MIN_TIE_SPACING * 1000,
@@ -44,7 +47,7 @@ export const sheetAssumptionDefaults = {
   presumedBearingKPa: PRESUMED_BEARING_RANGE.default,
 };
 
-function within(value: unknown, range: { min: number; max: number }): value is number {
+export function within(value: unknown, range: { min: number; max: number }): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= range.min && value <= range.max;
 }
 
@@ -55,8 +58,8 @@ export function readSheetAssumptions(input: Record<string, unknown> = {}) {
       maxAggregateMm: within(input.maxAggregateMm, AGGREGATE_RANGE) ? input.maxAggregateMm : sheetAssumptionDefaults.maxAggregateMm,
     },
     foundation: {
-      presumedBearingKPa: within(input.presumedBearingKPa, PRESUMED_BEARING_RANGE) ? input.presumedBearingKPa : sheetAssumptionDefaults.presumedBearingKPa,
-      ...(input.presumedPile && typeof input.presumedPile === 'object' ? { presumedPile: presumedPileOf(input.presumedPile) } : {}),
+      presumedBearingKPa: input.presumedBearingKPa === undefined ? sheetAssumptionDefaults.presumedBearingKPa : statedNumber(input.presumedBearingKPa),
+      ...(input.presumedPile === undefined ? {} : { presumedPile: presumedPileOf(input.presumedPile && typeof input.presumedPile === 'object' && !Array.isArray(input.presumedPile) ? input.presumedPile : { capacity: -1 }) }),
     },
     elevation: within(input.foundingElevation, FOUNDING_RANGE) ? { foundingElevation: input.foundingElevation } : {},
   };

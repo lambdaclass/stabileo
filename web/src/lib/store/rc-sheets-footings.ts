@@ -1,4 +1,4 @@
-import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
+import { PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, within } from '../model/sheet-design-assumptions';
 import { modelStore } from './model.svelte';
 import { criteriaOf } from '../rc-sheets/criteria';
 import { resultsStore } from './results.svelte';
@@ -39,10 +39,13 @@ const fcOfMaterial = (id: number | null | undefined): number | undefined =>
   id === null || id === undefined ? undefined : concreteFc(modelStore.materials.get(id) as never);
 
 /** The soil a footing stands on: its profile's allowable pressure, else the design data's presumed one. */
-export function soilOf(profileId: number | null): FootingSoil {
+export function soilOf(profileId: number | null): FootingSoil | null {
   const geo = modelStore.model.geotechnical;
   const p = findProfile(geo, profileId ?? geo?.defaultProfileId ?? null);
-  if (!p || p.bearing.kind !== 'allowablePressure' || !(p.bearing.allowableBearingKPa > 0)) return { name: '', allowable: designData().presumedBearingKPa ?? sheetAssumptionDefaults.presumedBearingKPa, presumed: true };
+  if (!p || p.bearing.kind !== 'allowablePressure' || !(p.bearing.allowableBearingKPa > 0)) {
+    const allowable = designData().presumedBearingKPa ?? PRESUMED_BEARING_RANGE.default;
+    return within(allowable, PRESUMED_BEARING_RANGE) ? { name: '', allowable, presumed: true } : null;
+  }
   return {
     name: p.name, allowable: p.bearing.allowableBearingKPa,
     ...(p.bearing.edgeFactor ? { edgeFactor: p.bearing.edgeFactor } : {}),
@@ -62,10 +65,13 @@ export function pileSpecs(): PileSpec[] {
   const efficiency = criteriaOf(dd.designOptions?.criteria).footingPileEfficiency;
   const layers = p.layers?.length ? pileLayerStrata(p.layers) : null;
   return [{ diameter: p.diameter, capacity: p.capacity }, ...(p.more ?? [])].map(({ diameter, capacity }): PileSpec => {
+    const invalid: PileSpec = { diameter, length: p.length, capacity: 0, source: 'presumed', efficiency, invalid: true };
+    if (!within(diameter, PRESUMED_PILE_RANGE.diameter) || !within(p.length, PRESUMED_PILE_RANGE.length)) return invalid;
     const cap = prof?.strata?.length ? pileCapacity(prof.strata, diameter, p.length) : null;
     if (cap && cap.total > 0 && !cap.beyondStrata) return { diameter, length: p.length, capacity: cap.total, source: 'strata', efficiency };
     const own = layers ? pileCapacity(layers, diameter, p.length) : null;
     if (layers && own && own.total > 0) return { diameter, length: p.length, capacity: own.total, source: 'layers', efficiency, strata: layers };
+    if (p.layers?.length || !within(capacity, PRESUMED_PILE_RANGE.capacity)) return invalid;
     return { diameter, length: p.length, capacity, source: 'presumed', efficiency };
   });
 }

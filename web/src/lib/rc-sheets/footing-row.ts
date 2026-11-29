@@ -157,6 +157,8 @@ function designOf(code: FootingRowCode): FootingRowFn {
   return (d, c, adopted, fmt, cap) => {
     const noBase = () => emptyRow(d, c, check(d.soil ? 'rcSheets.v.footNoService' : 'rcSheets.v.footNoSoil', false, { clause: '§13.3.1.1' }));
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
+    if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
+    if (!d.piles && !d.soil) return noBase();
     if (d.piles && d.column) return capRow(d, c, adopted, fmt, code) ?? emptyRow(d, c, check('rcSheets.v.footNoService', false, { clause: '§13.4.1.1' }));
     if (d.group) return groupRow(d, c, adopted, fmt, code) ?? noBase();
     if (!d.column) return emptyRow(d, c, check('rcSheets.v.footNoColumn', false));

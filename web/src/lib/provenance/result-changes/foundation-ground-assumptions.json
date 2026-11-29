@@ -1,0 +1,51 @@
+{
+  "id": "foundation-ground-assumptions",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Foundation ground assumptions",
+    "es": "Hipótesis del terreno de cimentación",
+    "pt": "Hipóteses do solo de fundação",
+    "de": "Baugrundannahmen",
+    "fr": "Hypothèses de sol de fondation",
+    "tr": "Temel zemini kabulleri",
+    "zh": "基础地基参数",
+    "hu": "Alapozási talajadatok",
+    "ar": "افتراضات تربة الأساسات",
+    "hi": "नींव की मिट्टी की मान्यताएँ",
+    "id": "Asumsi tanah fondasi",
+    "it": "Ipotesi sul terreno di fondazione",
+    "ja": "基礎地盤の仮定",
+    "ko": "기초 지반 가정",
+    "ru": "Исходные данные о грунте"
+  },
+  "explanation": {
+    "en": "If you specified bearing or pile allowances or soil layers, verify the values and depth order before resizing foundations.",
+    "es": "Si indicó cargas admisibles o estratos, compruebe los valores y el orden de profundidad antes de redimensionar las cimentaciones.",
+    "pt": "Se indicou cargas admissíveis ou camadas de solo, confira os valores e a ordem das profundidades antes de redimensionar as fundações.",
+    "de": "Bei angegebenen Bodenpressungen, Pfahllasten oder Bodenschichten Werte und Tiefenfolge vor der neuen Fundamentbemessung prüfen.",
+    "fr": "Si vous avez saisi des contraintes admissibles, des charges de pieux ou des couches de sol, vérifiez les valeurs et les profondeurs avant de redimensionner les fondations.",
+    "tr": "Zemin veya kazık taşıma değerleri ya da tabakalar girildiyse temelleri yeniden boyutlandırmadan önce değerleri ve derinlik sırasını kontrol edin.",
+    "zh": "若已指定地基或桩的容许承载力或土层，请先核对数值和深度顺序，再重新设计基础。",
+    "hu": "Megadott talajnyomás, cölöpterhelés vagy talajrétegek esetén az újraméretezés előtt ellenőrizze az adatokat és a mélységi sorrendet.",
+    "ar": "إذا حددت قدرة التحمل أو حمل الخازوق أو طبقات التربة، فتحقق من القيم وترتيب الأعماق قبل إعادة تصميم الأساسات.",
+    "hi": "यदि अनुमेय दाब, पाइल भार या मिट्टी की परतें दी हैं, तो नींव का आकार फिर तय करने से पहले मान और गहराई का क्रम जाँचें।",
+    "id": "Jika tekanan izin, beban izin tiang, atau lapisan tanah diisi, periksa nilai dan urutan kedalaman sebelum mendesain ulang fondasi.",
+    "it": "Se sono stati indicati pressioni o carichi ammissibili o strati del terreno, verificare i valori e le profondità prima di ridimensionare le fondazioni.",
+    "ja": "許容地耐力、杭の許容荷重または地層を指定した場合は、基礎の再設計前に値と深さの順序を確認してください。",
+    "ko": "허용 지지력, 말뚝 허용하중 또는 지층을 입력했다면 기초 재설계 전에 값과 깊이 순서를 확인하세요.",
+    "ru": "Если заданы допускаемое давление, нагрузка на сваю или слои грунта, проверьте значения и порядок глубин перед повторным подбором фундаментов."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-foundation-ground-assumptions.md",
+    "heading": "Foundation ground assumptions"
+  }
+}

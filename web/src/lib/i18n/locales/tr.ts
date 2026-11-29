@@ -16931,6 +16931,7 @@ const tr: Translations = {
   "rcSheets.foundation.pileLayersHint": "Tek tabaka tüm boy için geçerlidir. Uç direnci kazık kesitine, sürtünme çevresine etki eder; değerler emniyetlidir ve tekrar bölünmez. Derinlikler kolon ayağındaki zeminden ölçülür: daha derine oturan kazık başlığı kazıklarını kendi alt yüzünden itibaren alır.",
   "rcSheets.foundation.pilesChosen": "Kural kazık seçti: verilen emniyet gerilmesiyle hiçbir yüzeysel temel taşımıyor.",
   "rcSheets.v.pileStrata": "Bir kazığın emniyetli yükü, zemin profilinin katmanlarından",
+  "rcSheets.v.pileInput": "Kazık yükü veya zemin tabakaları geçersiz. Sınırları kontrol edin ve tüm tabakaları artan derinlik sırasıyla girin.",
   "rcSheets.v.pilePresumed": "Kazık izin verilen yükü tasarım verilerinden alındı: zemin etüdüyle doğrulayın",
   "rcSheets.v.pileLoad": "En yüklü kazığın servis yükü",
   "rcSheets.v.pileUplift": "Serviste çekmeye çalışan kazık yok",
