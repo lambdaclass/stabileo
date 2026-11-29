@@ -1100,3 +1100,90 @@ fn review_axial_parallel_truss_ignores_zero_effect_span() {
     assert!(error.contains("below the relative geometry limit"), "{error}");
     assert!(certified_limit_2d(&input).is_err());
 }
+
+fn review_limit_fixture(name: &str) -> dedaliano_engine::solver::plastic_limit::LimitInput {
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    serde_json::from_value(fixtures[name].clone()).unwrap()
+}
+
+fn review_span(start: f64, end: Option<f64>, intensity: f64) -> SolverLoad {
+    SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: intensity, q_j: intensity, a: Some(start), b: end })
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_cancelling_partial_spans_preserve_the_bending_factor() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, limit_analysis_2d_input, Confirmation};
+    let mut input = review_limit_fixture("width");
+    input.solver.nodes.get_mut("2").unwrap().z = 1.0;
+    input.mp.insert("1".into(), 2.0);
+    input.np.insert("1".into(), 0.4999998);
+    for spans in [vec![], vec![review_span(0.25, Some(0.75), 1.0), review_span(0.25, Some(0.75), -1.0)],
+        vec![review_span(0.25, Some(0.75), -1.0), review_span(0.25, Some(0.5), 1.0), review_span(0.5, Some(0.75), 1.0)]] {
+        input.solver.loads.truncate(1);
+        input.solver.loads.extend(spans);
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let result = solve(&input).unwrap();
+            assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+        }
+        assert_eq!(confirm_2d(&input.solver, &HashMap::from([(1, 2.0)]), &HashMap::from([(1, 0.4999998)]), 1.0), Confirmation::Exact);
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_axial_limit_does_not_publish_the_bending_witness() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("width");
+    input.mp.insert("1".into(), 1.0000004);
+    for capacity in [2.0, 0.9999996] {
+        input.np.insert("1".into(), capacity);
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!(r.lambda, input.mp["1"].min(capacity));
+            assert_eq!(r.motion.is_some(), capacity > input.mp["1"]);
+            if r.motion.is_none() { assert!(r.hinges.iter().all(|h| h.kind != "bending")); }
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_constant_interior_extrema_are_independent_of_the_member_end() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("stationRange");
+    for sign in [-1.0, 1.0] {
+        input.solver.loads = vec![review_span(0.0, Some(1.0), sign * 10.0), review_span(1.0, None, -sign)];
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_zero_nodal_load_preserves_pure_axial_cantilever_limit() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("width");
+    input.np.insert("1".into(), 2.0);
+    input.solver.loads = vec![review_span(0.0, None, 1.0)];
+    for _ in 0..2 {
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!((r.lambda, r.lambda_upper), (2.0, 2.0));
+        }
+        input.solver.loads.push(nodal(2, 0.0, 0.0));
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_direct_confirmation_checks_nonzero_axial_span_geometry() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let mut input = review_limit_fixture("parallel");
+    let np = HashMap::from([(1, 5.0), (2, 5.0)]);
+    assert_eq!(confirm_2d(&input.solver, &HashMap::new(), &np, 10.0), Confirmation::Exact);
+    input.solver.loads.push(review_span(0.5, Some(0.5), 1.0));
+    assert!(matches!(confirm_2d(&input.solver, &HashMap::new(), &np, 10.0), Confirmation::OutOfScope {reason} if reason.contains("relative geometry limit")));
+}

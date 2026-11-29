@@ -147,3 +147,33 @@ test('known wrong result: #1927 a uniform axial span reaches the restrained irra
     assert.throws(solve);
   }
 });
+
+for (const scenario of ['cancelled loads', 'axial before bending', 'fixed interior peak', 'zero nodal load']) {
+  test.skip('known wrong result: #1927 planar limit with ' + scenario, () => {
+    const span = (a, b, q) => ({ type: 'axialDistributed', data: { elementId: 1, a, b, qI: q, qJ: q } });
+    const input = structuredClone(scenario === 'fixed interior peak' ? axialCases.stationRange : axialCases.width);
+    const solve = () => plain(wasm.plastic_limit_2d(JSON.stringify(input)));
+    if (scenario === 'cancelled loads') {
+      input.solver.nodes[2].z = 1;
+      input.solver.loads.push(span(0.25, 0.75, 1), span(0.25, 0.75, -1));
+      input.mp[1] = 2;
+      input.np[1] = 0.4999998;
+      assert.equal(solve().lambda, 1);
+    } else if (scenario === 'axial before bending') {
+      input.mp[1] = 1.0000004;
+      input.np[1] = 0.9999996;
+      const r = solve();
+      assert.equal(r.lambda, input.np[1]);
+      assert.equal(r.motion, undefined);
+    } else if (scenario === 'fixed interior peak') {
+      input.solver.loads = [span(0, 1, 10), span(1, undefined, -1)];
+      const r = solve();
+      assert.deepEqual([r.lambda, r.lambdaUpper], [10, 10]);
+    } else {
+      input.solver.loads = [span(0, undefined, 1)];
+      const reference = solve();
+      input.solver.loads.push({ type: 'nodal', data: { nodeId: 2, fx: 0, fz: 0, my: 0 } });
+      assert.deepEqual(solve(), reference);
+    }
+  });
+}

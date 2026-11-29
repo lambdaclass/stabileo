@@ -1899,6 +1899,25 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known wrong result: #1927"]
+    fn review8_incremental_release_requires_the_static_endpoint() {
+        let value = 100.0;
+        let mut out = CertifiedPlastic2D {
+            results: PlasticResult { collapse_factor: value, steps: vec![], hinges: vec![], is_mechanism: true, redundancy: 0, warnings: vec![] },
+            certificate: PlasticCertificate {
+                certified: true, lambda_lower: Some(value), lambda_upper: Some(value + 0.0000001), lower_source: None, mechanism: vec![],
+                solver_collapse_factor: Some(value), solver_within_bounds: Some(true), solver_deviation: Some(0.0), reason: None,
+            },
+        };
+        assert!(collapse_is_certified(&out));
+        for proposal in [value + 0.00000005, value + 0.0000001] {
+            out.results.collapse_factor = proposal;
+            out.certificate.solver_collapse_factor = Some(proposal);
+            assert!(!collapse_is_certified(&out));
+        }
+    }
+
+    #[test]
     fn an_incremental_factor_outside_the_certified_interval_cannot_be_released() {
         let value = 100.0;
         let mut out = CertifiedPlastic2D {
