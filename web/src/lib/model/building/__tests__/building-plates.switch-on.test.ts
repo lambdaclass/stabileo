@@ -210,7 +210,7 @@ describe('walls placed by the building tool', () => {
   });
 });
 
-it.skip.each([false, true])('known wrong result: #2670 reports shells retained by a refused plate conversion with deferral %s', async meshAtSolve => {
+it.each([false, true])('known wrong result: #2670 reports shells retained by a refused plate conversion with deferral %s', async meshAtSolve => {
   const converter = await import('../../../store/plates-from-shells');
   const spy = vi.spyOn(converter, 'platesFromShells').mockReturnValueOnce([]);
   try {
@@ -222,6 +222,22 @@ it.skip.each([false, true])('known wrong result: #2670 reports shells retained b
     expect(r.refused).toBe('plateConversion');
     expect(r.shells).toBe(modelStore.quads.size + modelStore.plates.size);
     expect(r.shells).toBeGreaterThan(0);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('reports both a converted level and the retained mesh at another level', async () => {
+  const converter = await import('../../../store/plates-from-shells');
+  const spy = vi.spyOn(converter, 'platesFromShells').mockReturnValueOnce([]);
+  try {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const two = { ...grid, levels: [...grid.levels, { id: 'N2', name: 'N2', z: 6 }] };
+    placeFrame(two, { x: ['x0', 'x1'], y: ['y0', 'y1'], levels: ['N0', 'N2'], columns: S, beamsX: S, beamsY: S }, {});
+    const result = placeSlabs(two, { levels: ['N1', 'N2'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve: true });
+    expect(result).toMatchObject({ created: 1, refused: 'plateConversion' });
+    expect(result.shells).toBeGreaterThan(0);
+    expect(result.shells).toBe(modelStore.quads.size + modelStore.plates.size);
   } finally {
     spy.mockRestore();
   }

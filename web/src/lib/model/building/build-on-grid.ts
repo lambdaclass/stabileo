@@ -157,6 +157,7 @@ export function placeSlabs(g: StructuralGrid, o: {
   const name = nextName('L');
   let created = 0, shells = 0;
   let refused: string | undefined;
+  let conversionRefused = false;
   modelStore.batch(() => {
     for (const lid of o.levels) {
       const l = g.levels.find((x) => x.id === lid);
@@ -167,8 +168,6 @@ export function placeSlabs(g: StructuralGrid, o: {
       if ('refused' in r) { refused = r.refused; continue; }
       if (r.faces.length === 0 && r.skippedExisting > 0) refused = 'occupied';
       for (const f of r.faces) {
-        created++;
-        shells += unifiedPlates() && o.meshAtSolve ? 0 : f.quads.length + f.plates.length;
         const panel = !unifiedPlates() && o.meshAtSolve && f.quads.length === 1 && f.plates.length === 0
           ? modelStore.quads.get(f.quads[0]!)?.nodes : undefined;
         declare(name(), f, {
@@ -176,12 +175,21 @@ export function placeSlabs(g: StructuralGrid, o: {
           ...(panel ? { meshAtSolve: { size: o.meshSize, meshed: false, panel: [...panel] } } : {}),
           ...(o.typology ? { typology: o.typology } : {}),
         });
-        if (__PUBLIC_FEATURES__.proPlatesUnified) platesFromShells([...f.quads.map((q) => `q${q}`), ...f.plates.map((q) => `p${q}`)], { keepMesh: !o.meshAtSolve, size: o.meshSize });
+        if (__PUBLIC_FEATURES__.proPlatesUnified) {
+          const keys = [...f.quads.map(q => `q${q}`), ...f.plates.map(q => `p${q}`)];
+          const made = platesFromShells(keys, { keepMesh: !o.meshAtSolve, size: o.meshSize });
+          shells += f.quads.filter(id => modelStore.quads.has(id)).length + f.plates.filter(id => modelStore.plates.has(id)).length;
+          if (!made.length) conversionRefused = true;
+          created += made.length;
+        } else {
+          created++;
+          shells += f.quads.length + f.plates.length;
+        }
       }
     }
     if (sheetPlacement?.placementData().reference) sheetPlacement.applyPlacement();
   });
-  return { created, elements: 0, shells, ...(refused && created === 0 ? { refused } : {}) };
+  return { created, elements: 0, shells, ...(conversionRefused ? { refused: 'plateConversion' } : refused && created === 0 ? { refused } : {}) };
 }
 
 /** Half the plan extent of a bar's section along global X and Y, from its own local axes. */

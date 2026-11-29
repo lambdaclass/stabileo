@@ -6517,6 +6517,7 @@ const de: Translations = {
   'building.placed': '{n} Elemente platziert: {bars} Stäbe und {shells} Schalen.',
   'building.refused.axes': 'Die Achse und die beiden sie kreuzenden Achsen müssen in unterschiedlichen Richtungen verlaufen.',
   'building.refused.tooManyDivisions': 'Das angeforderte Netz ist für das Feld zu fein; verwenden Sie eine größere Netzweite.',
+  "building.refused.plateConversion": "Ein Feld konnte nicht in eine physische Platte umgewandelt werden. Sein ursprüngliches Schalennetz bleibt im Modell.",
   'building.refused.cannotMesh': 'Das Feld konnte nicht vernetzt werden.',
   'groups.title': 'Gruppen',
   'groups.namePlaceholder': 'Gruppenname',

@@ -6409,6 +6409,7 @@ const pt: Translations = {
   'building.placed': 'Posicionados {n} elementos: {bars} barras e {shells} cascas.',
   'building.refused.axes': 'O eixo e os dois eixos que o cruzam devem ter direções diferentes.',
   'building.refused.tooManyDivisions': 'A malha pedida é fina demais para o painel; aumente o tamanho.',
+  "building.refused.plateConversion": "Não foi possível converter um painel em placa física. Sua malha original permanece no modelo.",
   'building.refused.cannotMesh': 'Não foi possível gerar a malha do painel.',
   'groups.title': 'Grupos',
   'groups.namePlaceholder': 'Nome do grupo',

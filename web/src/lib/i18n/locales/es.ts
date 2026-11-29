@@ -6968,6 +6968,7 @@ const es: Record<string, string> = {
   'building.placed': 'Colocados {n} elementos: {bars} barras y {shells} láminas.',
   'building.refused.axes': 'El eje y los dos ejes que lo cruzan tienen que ser de direcciones distintas.',
   'building.refused.tooManyDivisions': 'La malla pedida es demasiado fina para el paño; agrandá el tamaño.',
+  "building.refused.plateConversion": "No se pudo convertir un panel en placa física. Su malla original permanece en el modelo.",
   'building.refused.cannotMesh': 'El paño no se pudo mallar.',
   'groups.title': 'Grupos',
   'groups.namePlaceholder': 'Nombre del grupo',

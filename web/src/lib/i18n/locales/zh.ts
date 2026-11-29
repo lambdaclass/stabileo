@@ -6717,6 +6717,7 @@ const zh: Translations = {
   "building.placed": "已布置 {n} 个构件：{bars} 根杆件和 {shells} 个壳。",
   "building.refused.axes": "该轴线与跨越它的两条轴线必须沿不同方向。",
   "building.refused.tooManyDivisions": "所要求的网格相对于该开间过密；请使用更大的尺寸。",
+  "building.refused.plateConversion": "一个板区未能转换为物理板，其原始壳网格保留在模型中。",
   "building.refused.cannotMesh": "无法对该开间划分网格。",
   "groups.title": "组",
   "groups.namePlaceholder": "组名称",

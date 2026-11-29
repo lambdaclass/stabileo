@@ -6234,6 +6234,7 @@ const hu: Translations = {
   "building.placed": "{n} elem elhelyezve: {bars} rúd és {shells} héj.",
   "building.refused.axes": "A tengelynek és a két, őt keresztező tengelynek különböző irányban kell futnia.",
   "building.refused.tooManyDivisions": "A kért háló túl sűrű a mezőhöz; használjon nagyobb méretet.",
+  "building.refused.plateConversion": "Egy panel fizikai lemezzé alakítása sikertelen. Az eredeti héjháló a modellben maradt.",
   "building.refused.cannotMesh": "A mezőt nem sikerült behálózni.",
   "groups.title": "Csoportok",
   "groups.namePlaceholder": "Csoport neve",

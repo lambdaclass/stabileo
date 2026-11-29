@@ -6975,6 +6975,7 @@ const en: Record<string, string> = {
   'building.placed': 'Placed {n} elements: {bars} bars and {shells} shells.',
   'building.refused.axes': 'The axis and the two axes crossing it must run in different directions.',
   'building.refused.tooManyDivisions': 'The mesh asked for is too fine for the bay; use a larger size.',
+  "building.refused.plateConversion": "A panel could not be converted to a physical plate. Its original shell mesh remains in the model.",
   'building.refused.cannotMesh': 'The bay could not be meshed.',
   'groups.title': 'Groups',
   'groups.namePlaceholder': 'Group name',

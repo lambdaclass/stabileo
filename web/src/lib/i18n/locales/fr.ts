@@ -6517,6 +6517,7 @@ const fr: Translations = {
   'building.placed': '{n} éléments placés : {bars} barres et {shells} coques.',
   'building.refused.axes': 'L\'axe et les deux axes qui le croisent doivent avoir des directions différentes.',
   'building.refused.tooManyDivisions': 'Le maillage demandé est trop fin pour la travée ; utilisez une taille plus grande.',
+  "building.refused.plateConversion": "Un panneau n’a pas pu être converti en plaque physique. Son maillage initial reste dans le modèle.",
   'building.refused.cannotMesh': 'La travée n\'a pas pu être maillée.',
   'groups.title': 'Groupes',
   'groups.namePlaceholder': 'Nom du groupe',

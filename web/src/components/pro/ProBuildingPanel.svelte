@@ -49,7 +49,11 @@
   /** The next step that holds nothing yet, past the one on screen: the walls and the stairs are skipped. */
   const nextStep = $derived(BUILDING_TOOLS.slice(BUILDING_TOOLS.indexOf(tool) + 1).find((k) => !OPTIONAL.has(k) && !done[k]) ?? null);
   let last = $state<string | null>(null);
-  const said = (r: PlaceResult) => (r.refused && r.created === 0 ? t(`building.refused.${r.refused}`) : tp('building.placed', { n: r.created, bars: r.elements, shells: r.shells }));
+  const said = (r: PlaceResult) => {
+    const placed = tp('building.placed', { n: r.created, bars: r.elements, shells: r.shells });
+    if (__PUBLIC_FEATURES__.proPlatesUnified && r.refused === 'plateConversion') return `${placed} ${t('building.refused.plateConversion')}`;
+    return r.refused && r.created === 0 ? t(`building.refused.${r.refused}`) : placed;
+  };
   const report = (text: string) => (last = text);
   const reportPlaced = (r: PlaceResult) => (last = said(r));
   // A result belongs to the tool that made it.

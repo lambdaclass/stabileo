@@ -6524,6 +6524,7 @@ const tr: Translations = {
   'building.placed': '{n} eleman yerleştirildi: {bars} çubuk ve {shells} kabuk.',
   'building.refused.axes': 'Aks ve onu kesen iki aks farklı doğrultularda olmalıdır.',
   'building.refused.tooManyDivisions': 'İstenen ağ bu açıklık için fazla sık; daha büyük bir boyut kullanın.',
+  "building.refused.plateConversion": "Bir panel fiziksel plağa dönüştürülemedi. İlk kabuk ağı modelde kaldı.",
   'building.refused.cannotMesh': 'Açıklık için ağ oluşturulamadı.',
   'groups.title': 'Gruplar',
   'groups.namePlaceholder': 'Grup adı',
