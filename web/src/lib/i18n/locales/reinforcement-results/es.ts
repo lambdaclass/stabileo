@@ -3,7 +3,7 @@ import type { Translations } from '../../types';
 const messages: Translations = {
   "seisDes.issue.jointUnassessed": "Nudo sin verificar. Compruebe la sección y los esfuerzos axiales de las columnas indicadas.",
   "seisDes.issue.reinforcementUnassessed": "No se puede verificar el miembro primario sin su sección y armadura. Revisá el detallado sísmico.",
-  "seisDes.issue.confinementUnassessed": "Confinamiento sin verificar. Compruebe los esfuerzos axiales registrados y la disposición de las ataduras antes de detallar la columna.",
+  "seisDes.issue.confinementUnassessed": "Confinamiento sin verificar. Revisá los esfuerzos axiales registrados y la disposición de los estribos antes de detallar la columna.",
   "detailing.cutoff.unverified": "Viga {element}, x = {x} m. La resistencia local al corte y la armadura no justifican terminar la barra aquí.",
   "detailing.schedule.beforeSplice": "{length} m antes del empalme",
   "detailing.schedule.spliceNote": "La marca {mark} ({length} m) excede la barra comercial de {stock} m y requiere empalme.",

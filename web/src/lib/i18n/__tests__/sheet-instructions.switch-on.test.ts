@@ -10,7 +10,7 @@ import zh from '../locales/zh';
 
 const dictionaries = { en, es, pt, de, fr, hu, tr, zh };
 
-it.skip.each([
+it.each([
   ["en", "loads.ec.period.concreteMrf", "moment-resisting space frames"],
   ["es", "loads.ec.period.concreteMrf", "espaciales resistentes a momento"],
   ["fr", "loads.ec.period.concreteMrf", "spatiaux en béton résistant aux moments"],
