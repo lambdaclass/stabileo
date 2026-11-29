@@ -288,3 +288,16 @@ describe('where a beam\'s slab meets it', () => {
   });
 });
 
+
+it.skip.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a %s m beam flush at the slab top', h => {
+  const { beams } = floor();
+  const original = modelStore.sections.get(modelStore.elements.get(beams[0]!)!.sectionId)!;
+  const section = modelStore.addSection({ ...original, name: 'placement fixture', h });
+  modelStore.updateElementSection(beams[0]!, section);
+  setLevelReference('slabAxis');
+  for (const end of ['i', 'j'] as const) {
+    const z = modelStore.elements.get(beams[0]!)!.offset?.[end]?.z ?? 0;
+    expect(z + h / 2).toBeCloseTo(0.15 / 2, 9);
+  }
+  expect(beamDrop('slabAxis', h, 0.15, true) + h / 2).toBeCloseTo(-0.15 / 2, 9);
+});
