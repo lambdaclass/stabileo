@@ -3,6 +3,10 @@ import { allDictFor } from '../locales/all';
 
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it'] as const;
 
+const SPRING: Record<(typeof LOCALES)[number], RegExp> = {
+  en: /spring/i, es: /resorte/i, pt: /mola/i, de: /Feder/i, fr: /ressort/i, tr: /yay/i, hu: /rugó/i, zh: /弹簧/, it: /molla/i,
+};
+
 describe.each(LOCALES)('%s engineering copy (#2595)', (locale) => {
   const dict = allDictFor(locale);
 
@@ -13,6 +17,11 @@ describe.each(LOCALES)('%s engineering copy (#2595)', (locale) => {
 
   it('force-method hinge note says all k hinged ends release only k − 1', () => {
     expect(dict['fm.mx.hinges']).toMatch(/k − 1/);
+  });
+
+  it.fails('known wrong result: #2595 k − 1 hinge releases holds only where no support or spring holds the joint rotation', () => {
+    expect(dict['fm.mx.hinges']).toMatch(SPRING[locale]);
+    expect(dict['fm.mx.hinges']).toMatch(/k − 1[^]*\bk\b/);
   });
 
   it('small-displacement warning names the chord rotation |Δu|/L', () => {
