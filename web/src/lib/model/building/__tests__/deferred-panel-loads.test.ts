@@ -105,3 +105,38 @@ it('identifies the retained deferred panel after subdivision and simplification'
   expect(simplifySlabs().slabs).toBe(1);
   expect(modelFeatures(modelStore.snapshot())).toContain('deferredSlabPanels');
 });
+
+it.skip.each(['missing', 'overlap', 'balanced gap and overlap'] as const)('known wrong result: #2670 — preserves a panel with a %s cell', mode => {
+  const { id, cells } = panelMesh();
+  const interior = cells.filter(id => modelStore.quads.get(id)!.nodes.every(n => {
+    const { x, y } = modelStore.nodes.get(n)!;
+    return x > 0 && x < 4 && y > 0 && y < 4;
+  }));
+  expect(interior).toHaveLength(4);
+  if (mode !== 'overlap') modelStore.removeQuad(interior[0]!);
+  if (mode !== 'missing') {
+    const duplicate = modelStore.addQuad([...modelStore.quads.get(interior[1]!)!.nodes], 1, 0.15);
+    modelStore.setGroupMembers(id, { quads: [...modelStore.model.groups.get(id)!.members.quads!, duplicate] });
+  }
+  for (const q of modelStore.quads.keys()) modelStore.addSurfaceLoad3D(q, -5, 1);
+  const before = modelStore.snapshot();
+  expect(simplifySlabs().slabs).toBe(0);
+  expect(modelStore.snapshot()).toEqual(before);
+});
+
+it.skip.each(['point load', 'point support', 'frame', 'point mass'] as const)('known wrong result: #2670 — retains the connection to an off-centre %s', kind => {
+  const { panel } = panelMesh();
+  const n = [...modelStore.nodes.values()].find(p => p.x === 1 && p.y === 2)!.id;
+  const base = modelStore.addNode(0, 0, -3);
+  const sectionId = modelStore.addSection({ ...modelStore.sections.get(1)!, b: 0.3, h: 0.3 });
+  modelStore.updateElement(modelStore.addElement(base, panel[0]), { sectionId });
+  if (kind === 'point load') modelStore.addNodalLoad3D(n, 0, 0, -5, 0, 0, 0, 1);
+  if (kind === 'point support') modelStore.addSupport(n, 'pinned3d');
+  if (kind === 'frame') modelStore.addElement(base, n);
+  if (kind === 'point mass') modelStore.setMassSource({ kind: 'custom', factors: [], points: [{ nodeId: n, m: 3 }] });
+  const before = modelStore.snapshot();
+  expect(representFootprints().slabs).toBe(0);
+  expect(modelStore.snapshot()).toEqual(before);
+  expect(simplifySlabs().slabs).toBe(0);
+  expect(modelStore.snapshot()).toEqual(before);
+});
