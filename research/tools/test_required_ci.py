@@ -181,6 +181,8 @@ def check_meter_dependencies():
 
 check_transition_meter()
 check_meter_dependencies()
+catalog_checkout = next(step for step in research['jobs']['catalog']['steps'] if step.get('uses', '').startswith('actions/checkout@'))
+assert catalog_checkout['with']['fetch-depth'] == 0, 'the catalog job reads the pinned METER_REV with git show'
 assert measured and all('if' not in step for step in measured)
 for step in measured:
     for invocation in re.findall(r'\bnode\s+([^\s]*check-research-route-size\.mjs)\b', step['run']):
