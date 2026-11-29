@@ -12,4 +12,6 @@ Direct native and WASM inputs can also contain one unsplit section shared by dif
 
 When a frame member had an elastic material but its entry was absent from the plastic-material table, the solver derived a capacity using the default yield stress. The exact certificate used the same assumption. A certified collapse factor could therefore describe a different material. Recreate the input with the member's plastic material and rerun the analysis. Both dimensions now require that entry for yield-derived capacities. A prescribed plastic moment supplies the capacity directly.
 
+## Invalid declared yield strength
+
 Basic, Pro and the teaching methods now refuse a member whose declared yield strength is nonpositive or nonfinite. Basic previously treated a declared zero as the default strength in both its bending and axial capacities. Omitting the strength on an existing material still selects the documented default. Axial capacity and the certificate now use the same strength as the member's bending calculation.

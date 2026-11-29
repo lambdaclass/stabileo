@@ -1,0 +1,45 @@
+{
+  "id": "plastic-invalid-declared-strength",
+  "date": "2026-11-29",
+  "prs": [
+    1927
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "invalidDeclaredPlasticStrength"
+      ],
+      [
+        "analysis:plastic"
+      ]
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Invalid declared yield strength",
+    "es": "Límite de fluencia declarado inválido",
+    "pt": "Resistência de escoamento declarada inválida",
+    "de": "Ungültige angegebene Streckgrenze",
+    "fr": "Limite d’élasticité déclarée incorrecte",
+    "hu": "Érvénytelen megadott folyáshatár",
+    "tr": "Geçersiz tanımlı akma dayanımı",
+    "zh": "指定的屈服强度无效"
+  },
+  "explanation": {
+    "en": "A member using a nonpositive or nonfinite declared yield strength now stops plastic analysis. Check its material before rerunning.",
+    "es": "Una barra con tensión de fluencia declarada no positiva o no finita detiene el análisis plástico. Revisá su material antes de recalcular.",
+    "pt": "Uma barra com tensão de escoamento declarada não positiva ou não finita interrompe a análise plástica. Confira o material antes de recalcular.",
+    "de": "Ein Stab mit nicht positiver oder nicht endlicher angegebener Streckgrenze stoppt die plastische Berechnung. Prüfen Sie den Werkstoff vor der Neuberechnung.",
+    "fr": "Une barre dont la limite d’élasticité déclarée est négative, nulle ou non finie bloque le calcul plastique. Vérifiez son matériau avant de relancer le calcul.",
+    "hu": "A nem pozitív vagy nem véges megadott folyáshatár leállítja a képlékeny számítást. Újraszámítás előtt ellenőrizze a rúd anyagát.",
+    "tr": "Bir çubuğa tanımlanan akma dayanımı pozitif ve sonlu değilse plastik analiz durur. Yeniden hesaplamadan önce malzemeyi kontrol edin.",
+    "zh": "杆件声明的屈服强度为非正值或非有限值时，塑性分析会停止。请核对材料后重新计算。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plastic-mixed-grade-members.md",
+    "heading": "Invalid declared yield strength"
+  }
+}
