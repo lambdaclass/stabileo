@@ -211,13 +211,15 @@ it.skip.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3,
   }
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
+it.skip.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
   const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
-  for (const [pitch, passes] of [[0.076, true], [0.065, false]] as const) {
+  const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const minimum = euro ? 0.032 : 0.048;
+  for (const [pitch, passes] of [[euro ? 0.060 : 0.076, true], [euro ? 0.050 : 0.065, false]] as const) {
     const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
-    expect(Math.hypot(pitch, 0.008) - 0.024 >= 0.048).toBe(passes);
+    expect(Math.hypot(pitch, 0.008) - 0.024 >= minimum).toBe(passes);
     const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});
-    expect(row.verifications.find(v => v.label === 'rcSheets.v.colSpacing')?.ok).toBe(passes);
+    expect(row.verifications.find(v => v.label.endsWith('colSpacing'))?.ok).toBe(passes);
   }
 });
