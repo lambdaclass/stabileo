@@ -3572,3 +3572,24 @@ fn review_1927_dynamic_chains_end_at_an_intermediate_restraint() {
         }
     }
 }
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_restrained_irrational_end_station_bounds_the_force_range() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    for (start, end, sign) in [(1.0, None, 1.0), (1.0, Some(18.0_f64.sqrt()), 1.0), (1.0, None, -1.0), (0.0, None, 1.0)] {
+        let mut input = plastic_review_fixture("stationRange");
+        let SolverLoad::AxialDistributed(load) = &mut input.solver.loads[0] else { panic!() };
+        load.a = Some(start);
+        load.b = end;
+        load.q_i *= sign;
+        load.q_j *= sign;
+        for solve in [limit_analysis_2d_input, certified_limit_2d] {
+            let r = solve(&input).unwrap();
+            let threshold = |factor| (q(start).unwrap() + qi(10) / q(factor).unwrap()).pow(2);
+            assert!(threshold(r.lambda) >= qi(18));
+            assert!(threshold(r.lambda_upper) <= qi(18));
+            assert_eq!(r.lambda.next_up(), r.lambda_upper);
+        }
+    }
+}
