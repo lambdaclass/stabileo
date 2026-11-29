@@ -6,7 +6,7 @@ import type { Fmt } from '../format';
 import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
-import { crackFace, interactionStrut, skinBars, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
+import { crackFace, interactionStrut, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
 
 const MAX_ITERATIONS = 12;
@@ -77,7 +77,7 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat): BeamRe
   const tEd = d.tu.value, compat = c.torsion === 'compatibility';
   const screen = tEd / tg.trdc + vEd / Math.max(shear.vrdc, 1e-9);
   const neglect = compat || tEd <= 1e-6 || screen <= 1;
-  const vMax = (cot: number) => (d.b * shear.z * shear.nu1 * m.fcdShear * KPA) / (cot + 1 / cot);
+  const vMax = strutMax(d.b, shear, m);
   let cot = shear.cotTheta, torSection = true, aswS = shear.aswS, tPerLeg = 0, alReq = 0, interaction = 0;
   if (!neglect) {
     const strut = interactionStrut(tEd, vEd, tg, vMax, m, p, shear.cotTheta);

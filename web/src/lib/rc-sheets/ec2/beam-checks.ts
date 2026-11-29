@@ -13,6 +13,8 @@ export function torsionGeom(b: number, h: number, edgeToBar: number, m: Mat): To
   return { tef, ak, uk, trdc: 2 * ak * tef * m.fctd * KPA, nu: 0.6 * (1 - m.fck / 250) };
 }
 
+export const strutMax = (bw: number, shear: { z: number; nu1: number }, m: Mat) => (cot: number) => (bw * shear.z * shear.nu1 * m.fcdShear * KPA) / (cot + 1 / cot);
+
 export const torsionMax = (g: TorsionGeom, m: Mat, cot: number) => (2 * g.nu * m.fcdShear * KPA * g.ak * g.tef) / (cot + 1 / cot);
 
 export function torsionSteel(T: number, g: TorsionGeom, m: Mat, cot: number): { perLeg: number; asl: number } {

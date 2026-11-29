@@ -4,6 +4,7 @@ import type { Fmt } from '../format';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
+import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { shearDepth, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
@@ -62,6 +63,8 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
   const perLegProvided = a.stirrups.spacing > 0 ? ab / a.stirrups.spacing : 0;
   const asl = shearSteel(a, req.top > 0);
   const fywd = m.fyd * KPA;
+  const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
+  const vMax = strutMax(d.b, req.shear, m);
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));
     const carries = (bars: typeof S, n: number) => () => beamCapacity(g, c.cover, sd, bars.bottom, bars.top, true, n, m, p).feasible;
@@ -79,7 +82,8 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
     const sCap = shearCapacity(d.b, shearDepth(d, c, a, req.top > 0), asl, Math.max(0, legs * (perLegProvided - tLeg)) * 1e-4, m, p, k.nV / (d.b * d.h * KPA), torsion ? req.cot : p.cotThetaMax);
     const need = k.v > sCap.vrdc ? (k.v / (req.shear.z * fywd * (torsion ? req.cot : sCap.cot))) * 1e4 : 0;
     const stir = ratioOf(need / legs + tLeg, perLegProvided);
-    const ratio = Math.max(flex, stir, ratioOf(k.v, sCap.vrd));
+    const tor = torsion ? Math.max(ratioOf(torsionSteel(t, req.tg, m, req.cot).asl * 1e4, alProvided), t / torsionMax(req.tg, m, req.cot) + k.v / vMax(req.cot)) : 0;
+    const ratio = Math.max(flex, stir, ratioOf(k.v, sCap.vrd), tor);
     const sag = Math.max(
       r(Math.max(0, k.mStart), () => cap(S.bottom, S.top, true, k.nStart), () => 0),
       r(Math.max(0, k.mSpan), () => cap(M.bottom, M.top, true, k.nSpan), () => 0),

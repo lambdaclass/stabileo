@@ -18,17 +18,18 @@ const heavy = { dia: 12, legs: 2, spacing: 0.075 }, light = { dia: 8, legs: 2, s
 const row = (t: number, a: BeamAdopted) => rulesFor('en1992-1-1').beamRow(demand(t), ctx, a, fmt);
 
 describe('EC2 combination verdict includes the torsion checks', () => {
-  it.skip('known wrong result: #2670 fails a torsion combination with no longitudinal torsion steel', () => {
+  it('fails a torsion combination with no longitudinal torsion steel', () => {
     const r = row(40, cage(heavy));
     expect(r.req.torsionNeglected).toBe(false);
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.al')?.ok).toBe(false);
     expect(r.combos!.rows[0]!.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 fails a torsion combination beyond the strut limit', () => {
+  it('fails a torsion combination beyond the strut limit', () => {
     const r = row(80, cage(heavy, { count: 14, dia: 25 }));
-    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.v.torsionSection']);
+    expect(r.verifications.filter((v) => !v.ok && v.label !== 'rcSheets.v.everyCombo').map((v) => v.label)).toEqual(['rcSheets.v.torsionSection']);
     expect(r.combos!.rows[0]!.ok).toBe(false);
+    expect(r.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok).toBe(false);
   });
 
   it('passes it with the torsion steel the envelope asks for', () => {
