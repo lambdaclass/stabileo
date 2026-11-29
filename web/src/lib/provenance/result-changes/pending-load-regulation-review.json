@@ -3,6 +3,7 @@
   "date": "2026-11-28",
   "prs": [],
   "area": "loads",
+  "requiresLoadRegeneration": true,
   "when": {
     "any": [
       "unreviewedLoadRoleStamp"

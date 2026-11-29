@@ -9,7 +9,7 @@
  * Pure: the store (`store/recheck.svelte.ts`) calls it on open, the tests call it directly.
  */
 import { globalAxes } from '../features';
-import { concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
+import { conditionGroups, concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
 import { RESULT_CHANGES } from './full-registry';
 import { GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
 import { recheckFeatures } from './recheck-features';
@@ -58,7 +58,7 @@ export function assessProject(
   const changes = registry.changes
     .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples')
     .filter((c) => c.resultsVersion > solvedVersion || (concernsLoadBasis(c) &&
-      (c.resultsVersion > loadsVersion || c.when?.all?.some(requiresCurrentLoadReview))))
+      (c.resultsVersion > loadsVersion || conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && requiresCurrentLoadReview(feature))))))
     .filter((c) => conditionHolds(c.when ?? {}, features))
     .sort((a, b) => a.resultsVersion - b.resultsVersion || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const advisories = advisoriesFor(solvedVersion, (w) => conditionHolds(w, features), registry);

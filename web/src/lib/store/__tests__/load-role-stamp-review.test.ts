@@ -4,7 +4,7 @@ import { RESULTS_VERSION } from '../../provenance/registry';
 import { stampSolve } from '../../provenance/solve-stamp';
 import { createRecheckStore } from '../recheck.svelte';
 
-it.skip.each(['2d', '3d', 'pro'])('known wrong result: #2670 — a current %s stamp cannot reconcile an applied load regulation', async mode => {
+it.each(['2d', '3d', 'pro'])('known wrong result: #2670 — a current %s stamp cannot reconcile an applied load regulation', async mode => {
   const id = 'pending-load-regulation-review';
   for (const analysis of ['linear', 'pdelta', 'plastic'] as const) {
     const solvedWith = stampSolve(analysis, null);
