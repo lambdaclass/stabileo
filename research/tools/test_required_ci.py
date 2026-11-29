@@ -284,6 +284,15 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
+    @unittest.skip("known wrong result: #2595")
+    def test_base_decision_precedes_candidate_tests(self):
+        base = next(i for i, s in enumerate(route) if 'route-main.json' in s.get('run', '') and '--update' in s['run'])
+        candidate = next(i for i, s in enumerate(route) if 'node --test scripts/research-route-budget.test.mjs' in s.get('run', ''))
+        self.assertLess(base, candidate)
+        self.assertIn('GITHUB_OUTPUT', route[base]['run'])
+        transition = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        self.assertNotIn('route-main.json', transition['run'])
+
     def test_inverting_the_transition_condition_skips_the_required_comparison(self):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         original = step['run']

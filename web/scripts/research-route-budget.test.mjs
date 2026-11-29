@@ -271,3 +271,33 @@ test('known wrong result: #2595 — rejects invalid public chunks on either side
   }
   for (const italian of [0, 10000]) comparePartitions(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true', {});
 });
+
+test.skip('known wrong result: #2595 — missing Spanish measurement blocks a flat route total', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const en = { total: 200, italian: 0 }, es = { total: 100, italian: 0 };
+  const snapshot = publicLocales => ({ routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales });
+  assert.throws(() => comparePartitions(snapshot({ en, es }), snapshot({ en }), 'true', {}), /missing.*es/);
+});
+
+test.skip('known wrong result: #2595 — mixed chunk retains only its emitted Italian dictionary literals', () => {
+  const dictionary = 'const d={label:"città"};', helper = 'const h={label:"helper"};';
+  const modules = { '/app/src/lib/i18n/locales/it.ts': { code: dictionary }, 'helper.js': { code: helper } };
+  assert.equal(italianCopyBytes(dictionary + helper, modules, parseAst), Buffer.byteLength('"città"'));
+});
+
+test.skip('known wrong result: #2595 — only the exclusive Italian dynamic import earns app dictionary credit', async () => {
+  const { italianAppFiles } = await import('./research-route-budget.mjs');
+  const key = 'src/lib/i18n/locales/browser/it.ts';
+  const graph = {
+    'index.html': { file: 'entry.js', dynamicImports: ['App'] },
+    App: { file: 'app.js', dynamicImports: [key, 'fr'] },
+    [key]: { file: 'it.js', imports: ['dictionary'] },
+    fr: { file: 'fr.js' },
+    dictionary: { file: 'dictionary.js' },
+  };
+  assert.ok(italianAppFiles(graph).has('dictionary.js'));
+  for (const consumer of ['App', 'fr', 'index.html']) {
+    const eager = { ...graph, [consumer]: { ...graph[consumer], imports: ['dictionary'] } };
+    assert.ok(!italianAppFiles(eager).has('dictionary.js'), consumer);
+  }
+});
