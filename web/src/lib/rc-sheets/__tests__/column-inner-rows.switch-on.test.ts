@@ -256,3 +256,13 @@ describe.skip('known wrong result: #2670 column cage acceptance and concurrent a
     expect(r.combos.rows.find(k => k.combo === 'T')!.values[0]).toBe(fmt(15, 1));
   });
 });
+
+it.skip('known wrong result: #2670 accepts a concentrated ACI cage below the reference-distribution area', () => {
+  const d = { ...demand(0.4, 0.6, 300, 150, 0), lu: 1 };
+  d.cases[0]!.mxTop = 328;
+  const cage = { corner: 25, dx: 20, dy: 16, nx: 1, ny: 0, tieDia: 10, tieSpacing: 0.1 };
+  const r = rulesFor('aci318-19').columnRow(d, { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 10, diameters: [16, 20, 25] }, cage, fmt);
+  expect(r.req.ast).toBeGreaterThan(columnArea(cage));
+  expect(r.checks.ratio).toBeLessThan(1);
+  expect(r.status).not.toBe('fail');
+});
