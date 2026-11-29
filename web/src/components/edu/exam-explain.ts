@@ -1,4 +1,4 @@
-import { t, tp } from '../../lib/i18n';
+import { i18n, t, tp } from '../../lib/i18n';
 import type { AnswerSpec, ResolvedExerciseSpec } from './exercise-spec';
 import { formatParam } from './exercise-variant';
 import { barName, endElement, exerciseBars, parseFreeBodyKey } from './free-body-step';
@@ -16,7 +16,7 @@ export const EXPLAIN_KEYS = [
 const force = (f: (typeof FORCES)[number]) => t(`exam.force.${f}`);
 const where = (elements?: number[]) =>
   elements?.length ? tp('exam.explain.members', { list: elements.map((e) => e + 1).join(', ') }) : t('exam.explain.allMembers');
-const position = (x: number) => `${formatParam(x * 100)} %`;
+const position = (x: number) => new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumSignificantDigits: 17 }).format(x);
 
 function describe(a: AnswerSpec): string {
   switch (a.kind) {

@@ -3,7 +3,7 @@ import type { SupportType } from '../../lib/store/ui.svelte';
 import type { Element, Load, Material, Node, Section, Support } from '../../lib/store/model.svelte';
 import type { AnalysisResults, ElementForces } from '../../lib/engine/types';
 import { buildSolverInput2D, validateAndSolve2D, type ModelData } from '../../lib/engine/solver-service';
-import { computeStaticDegree } from '../../lib/engine/kinematic-2d';
+import { analyzeKinematics } from '../../lib/engine/kinematic-2d';
 import { solveEduPDelta } from './edu-pdelta';
 import { resolveDefaultSection } from '../../lib/store/canonical-sections';
 import { errorText } from '../../lib/utils/error-text';
@@ -19,6 +19,7 @@ import {
 } from './exercise-spec';
 import { degreeOfSamples } from './diagram-sketch';
 import { readDisplayedReaction } from './edu-reactions';
+import { exerciseBars, freeBodyTruth } from './free-body-step';
 import { sketchTruth } from './sketch-truth';
 import { sectionFromProfile, stressContext } from './exercise-stress';
 import { SUPPORT_TYPE_KEYS } from './exercise-presets';
@@ -215,12 +216,11 @@ export function solveModel(model: ModelSpec, solverType: 'linear' | 'pdelta' = '
   }
 }
 
-/** Counted from the structure, so it needs no solve; a mechanism comes back null. */
 export function kinematicsOf(model: ModelSpec): KinematicQuestion | null {
   const input = buildSolverInput2D(specModelData(model), false);
   if (!input) return null;
-  const { degree } = computeStaticDegree(input);
-  if (degree < 0) return null;
+  const { degree, isSolvable, rankAnalysis } = analyzeKinematics(input);
+  if (rankAnalysis !== 'available' || !isSolvable || degree < 0) return null;
   return degree === 0 ? { classification: 'isostatic' } : { classification: 'hyperstatic', degree };
 }
 
@@ -290,12 +290,14 @@ function sampleVariants(params: ExerciseParams, seeds: number): Variant[] {
 export function checkResolved(ex: ResolvedExerciseSpec): string[] {
   const results = solveModel(ex.model, ex.solverType);
   if (typeof results === 'string') return [results];
-  if (ex.questionsOnly) return [];
   const problems: string[] = [];
   const forces = results.elementForces as ElementForces[];
   const ctx = stressContext(ex.model.profile, ex.model.fy);
   const ids = specNodeIds(ex.model);
   const bad = (what: string) => problems.push(tp('edu.params.noAnswer', { what }));
+  const bars = exerciseBars(ex);
+  if (bars.length && !freeBodyTruth(ex.model, bars, forces)) bad(t('edu.fb.step'));
+  if (ex.questionsOnly) return problems;
   ex.supports.forEach((s) => {
     for (const dof of s.dofs) {
       if (readDisplayedReaction(results, ids[s.nodeIndex] ?? null, dof) === null) bad(`${s.label} ${dof}`);

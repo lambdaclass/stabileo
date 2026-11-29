@@ -147,7 +147,7 @@ it.each([false, true])('known wrong result: #1927 — sketches cantilever displa
   expect(samples.at(-1)).toBeCloseTo(tip, 8);
 });
 
-it.skip('known wrong result: #1927 — a result station near the support stays distinct from the endpoint', async () => {
+it('known wrong result: #1927 — a result station near the support stays distinct from the endpoint', async () => {
   const ex = exercise();
   ex.diagramQuestions = [{ question: 'Station', unit: 'kN·m', answer: { kind: 'at', t: 0.0004, element: 0, force: 'moment' } }];
   const { explainAnswer } = await import('../exam-explain');

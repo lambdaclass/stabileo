@@ -100,12 +100,13 @@ const clean = (v: number) => (Math.abs(v) < 1e-9 ? 0 : v);
  */
 export function freeBodyTruth(model: ModelSpec, bars: FreeBodyBar[], forces: ElementForces[] | null | undefined): BarTruth[] | null {
   if (!forces) return null;
+  const byMember = new Map(forces.map(row => [row.elementId, row]));
   const out: BarTruth[] = [];
   for (const bar of bars) {
     const truth = {} as BarTruth;
     for (const end of BAR_ENDS) {
       const { index, at } = endElement(bar, end);
-      const f = forces[index];
+      const f = byMember.get(index + 1);
       if (!f) return null;
       const [i, j] = model.elements[index]!;
       const [xi, yi] = model.nodes[i]!, [xj, yj] = model.nodes[j]!;
@@ -114,6 +115,7 @@ export function freeBodyTruth(model: ModelSpec, bars: FreeBodyBar[], forces: Ele
       const s = at === 'I' ? 1 : -1;
       const [n, v, m] = at === 'I' ? [f.nStart, f.vStart, f.mStart] : [f.nEnd, f.vEnd, f.mEnd];
       truth[end] = { Fx: clean(s * (-ux * n - uy * v)), Fy: clean(s * (-uy * n + ux * v)), M: clean(-s * m) };
+      if (!Object.values(truth[end]).every(Number.isFinite)) return null;
     }
     out.push(truth);
   }
