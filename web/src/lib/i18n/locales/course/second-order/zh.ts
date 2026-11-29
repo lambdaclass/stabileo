@@ -83,7 +83,7 @@ const words: Translations = {
   "course.second-order.doc.intro.so-buckling-phi": "采用稳定函数的临界荷载：求出荷载需要乘以的系数 λ，使结构刚度不再正定。端部被约束的单根杆件单独屈曲（内部振型）不一定使 det K 为零：它可能给出一个极点，该极点可能在集成时抵消，而且若没有结点移动，则根本没有结点矩阵。因此这些振型按杆件逐根单独计数，并与 K(λ) 的负特征值个数相加。采用 φ 时，该计数是 λ 的超越函数，通过搜索其变化处求解。",
   "course.second-order.doc.intro.so-buckling-kg": "采用几何矩阵的临界荷载：由于 K_G 与 N 成正比，把荷载乘以 λ 就是把 K_G 乘以 λ，临界荷载是特征值问题 (K_E + λ·K_G)·φ = 0 的最小正 λ。",
   "course.second-order.doc.intro.assumptions": "材料为线弹性，位移相对于尺寸很小。每根杆件承受常轴力。跨间荷载通过其一阶固端作用计入。",
-  "course.second-order.doc.intro.elastic": "杆件具有轴向刚度：每根杆件按其轴向刚度 EA 改变长度，其 N 由该长度变化得出，N = EA(δ/L − αΔT)。",
+  "course.second-order.doc.intro.elastic": "轴力等于轴向刚度乘以机械应变。温度均匀变化时，N = EA(δ/L − αΔT)，其中 δ 为总伸长量。",
   "course.second-order.doc.intro.rigid": "杆件为轴向刚性，与手算相同：它们保持长度，其端部被联系在一起，N 由结点平衡得出。",
   "course.second-order.doc.units": "单位：L [m]，F [kN]，M [kN·m]，E [kN/m²]，A [m²]，I [m⁴]；位移用 m，转角用 rad。N 受拉为正。",
   "course.second-order.doc.unknowns.title": "运动学未知量",
