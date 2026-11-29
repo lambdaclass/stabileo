@@ -9,7 +9,8 @@ import { tr } from './strings-tr';
 import { hu } from './strings-hu';
 import { zh } from './strings-zh';
 
-export const translations: Record<string, Strings> = { en, it, es, pt, de, fr, tr, hu, zh };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, zh };
+translations.it = it;
 export const snapStrings = (): Strings => translations[publicI18n.locale] ?? en;
 
 export function paperClaims(copy: Strings, transitionPassed: boolean) {

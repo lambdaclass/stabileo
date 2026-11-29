@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { translations } from '../strings';
 
 const analytical = {
-  en: 'analytical benchmarks', it: 'riferimenti analitici', de: 'analytischen Vergleichswerte', es: 'referencias analíticas',
+  it: 'riferimenti analitici',
+  en: 'analytical benchmarks', de: 'analytischen Vergleichswerte', es: 'referencias analíticas',
   fr: 'références analytiques', hu: 'analitikus referenciaértékeket', pt: 'referências analíticas',
   tr: 'analitik referans', zh: '解析基准',
 };
