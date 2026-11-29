@@ -7,7 +7,7 @@ import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-k
 import { minFlexuralSteelCm2, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, roundDown, stirrupsLabel } from './bars';
 import { hangerArea } from '../engine/design/beam-hangers';
-import { requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
+import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule } from './seismic';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
@@ -32,6 +32,7 @@ export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'>;
 
 /** The code's rules a continuous beam's bars are laid out by: lengths in m, areas in cm², forces in kN and kN·m. */
 export interface LineCode {
+  memberSurplus?: true;
   /** ld; with the bars of the layer (`count` across `width`, m), by the code's general expression where it has one. */
   development(c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer): number;
   /** ldh; of a top bar in a member `h` deep where the code's bond reads the casting position. */
@@ -91,6 +92,7 @@ const kernelQuery = (c: BeamContext, q: LineQuery, shear?: Stirrups) => sectionQ
 
 /** CIRSOC 201-2025, and ACI 318-19 whose provisions it adopts with the same numbering. */
 export const CIRSOC_LINE: LineCode = {
+  memberSurplus: true,
   development: (c, dia, top, h, layer) => cirsocDevelopment(c, dia, top, h, layer).ldM,
   hooked: (c, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldhM,
   lap: (c, dia, top, h, spliceClass, layer) => deriveLap(cirsocDevelopment(c, dia, top, h, layer), { edition: EDITION, spliceClass }).lapM,
@@ -706,11 +708,16 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const { p, s, sd, bot, top } = at[Math.floor(i / 2)]!;
       return i % 2 === 0 ? query(s, tension, top, sd, true, p.nPos) : query(s, tension, bot, sd, false, p.nNeg);
     })));
-    const present = (face: 'top' | 'bottom', x: number) => groupsArea(bars.filter((b) => barActsAt(b, face, x)).map((b) => b.bars));
-    return at.map(({ p, s }, n) => {
-      const min = code.minBottom(c, s.b, s.d);
-      const face = (strength: number, provided: number) => ({ provided, strength, withMin: withMinimum(strength, min) });
-      return { x: p.xl, bottom: face(req[2 * n]!, present('bottom', p.xl)), top: face(req[2 * n + 1]!, present('top', p.xl)) };
+    const route = code.memberSurplus && spans.every(s => s.row.demand.env?.length && !s.row.demand.missing?.length)
+      ? memberMinimumRoute(at.flatMap(({ bot, top }, n) => [groupsArea(bot) >= (4 / 3) * req[2 * n]!, groupsArea(top) >= (4 / 3) * req[2 * n + 1]!]))
+      : 'ordinary';
+    return at.map(({ p, s, sd }, n) => {
+      const face = (side: 'top' | 'bottom', strength: number) => {
+        const steel = bars.filter(b => barActsAt(b, side, p.xl)).map(b => b.bars);
+        const depth = s.h - faceLayout(steel, s.b, c.cover, sd).centroidFromFace;
+        return { provided: groupsArea(steel), strength, withMin: withMinimum(strength, code.minBottom(c, s.b, depth), route) };
+      };
+      return { x: p.xl, bottom: face('bottom', req[2 * n]!), top: face('top', req[2 * n + 1]!) };
     });
   };
 

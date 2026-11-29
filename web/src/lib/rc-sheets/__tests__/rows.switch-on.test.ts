@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { checkSheetFlexure } from '../../engine/codes/argentina/cirsoc201';
 import { criteriaOf } from '../criteria';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
@@ -22,8 +23,10 @@ describe('beam row', () => {
   it('reduces the moment to the tension steel and floors it at 1.4/fy·bw·d', () => {
     const r = beamRow(v0001, beamCtx, undefined, f);
     const mus = r.steps[1]!.steps.find((s) => s.label === 'rcSheets.s.mus')!;
-    expect(Number(mus.value!.split(' ')[0])).toBeCloseTo(216.265 + 21.752 * (0.759 - 0.4), 1);
-    expect(r.req.bottom).toBeCloseTo((1.4 / 420) * 30 * 75.9, 1);
+    const section = checkSheetFlexure({ ...beamCtx.mat, cover: beamCtx.cover, stirrupDia: beamCtx.stirrupDia, b: v0001.b, h: v0001.h }, 216.265, 21.752);
+    const depth = v0001.h - beamCtx.cover - beamCtx.stirrupDia / 1000 - section.barDia / 2000;
+    expect(Number(mus.value!.split(' ')[0])).toBeCloseTo(216.265 + 21.752 * (depth - 0.4), 1);
+    expect(r.req.bottom).toBeCloseTo((1.4 / 420) * 30 * depth * 100, 1);
     expect(r.req.top).toBeGreaterThan(r.req.bottom);
     expect(r.req.topAt).toBe('start');
   });
@@ -76,7 +79,7 @@ describe('beam row', () => {
     expect(under.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 a strength-governed support cannot waive the minimum on the opposite face', () => {
+  it('known wrong result: #2670 a strength-governed support cannot waive the minimum on the opposite face', () => {
     const d: BeamDemand = { ...v0001, start: env(0, 0, 300), span: env(4.9, 25, 0), end: env(9.8, 0, 20), tu: { value: 0 } };
     const proposal = beamRow(d, beamCtx, undefined, f).proposed;
     const cage = { ...proposal, bottom: [{ count: 2, dia: 12 }], top: [{ count: 4, dia: 20 }] };

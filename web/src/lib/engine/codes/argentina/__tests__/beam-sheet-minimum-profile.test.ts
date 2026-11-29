@@ -24,8 +24,8 @@ it('limits the optional minimum and compression requirement to the sheet designe
     const standard = checkFlexure(params, moment);
     const sheet = checkSheetFlexure(params, moment, 0);
     if (!enabled) expect(sheet).toEqual(standard);
-    else if (standard.AsFlexural < standard.AsMin) expect(sheet.AsReq).toBeLessThan(standard.AsReq);
-    else expect(sheet.AsReq).toBe(standard.AsReq);
+    expect(sheet.AsReq).toBeGreaterThanOrEqual(sheet.AsMin);
+    expect(sheet.AsReq).toBe(Math.max(sheet.AsMin, sheet.AsFlexural));
     expect(Object.hasOwn(sheet, 'AsCompReq')).toBe(enabled && moment === 262);
   }
 });

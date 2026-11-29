@@ -1,6 +1,8 @@
+import { reinforcementSheets } from '../features';
+import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { evaluateBeamSections, type BeamSectionAnswer, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
-import { beta1, ductilityStrain, phiFromStrain, shearFy, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
+import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearFy, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
 import { crackControlFaceSpacing } from '../engine/design/crack-spacing';
 import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
 import { ConcurrentDemand } from '../engine/concurrent-demand';
@@ -122,6 +124,7 @@ export interface BeamRow {
   b: number; h: number; length: number;
   demand: BeamDemand;
   req: {
+    minimumRoute?: MinimumRoute;
     bottom: number; top: number; bottomAt: SectionName; topAt: SectionName;
     /** cm²/m per stirrup leg, shear and torsion together. */
     stirrupPerLeg: number; legs: number; sMax: number;
@@ -381,7 +384,44 @@ export function searchFaces(a: BeamAdopted, bottom: number, top: number, d: Pick
 /** The context a beam is designed in: under chapter 18 only bars whose 6·db leaves room for hoops at the project's floor (`seismicBeamDiameters`). */
 export const beamContext = (c: BeamContext): BeamContext => (c.seismic ? { ...c, diameters: seismicBeamDiameters(c.diameters, tieFloorOf(c)) } : c);
 
+function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): MinimumRoute {
+  if ((d.line?.spans ?? 1) > 1 || a.at || d.missing?.length) return 'ordinary';
+  const checks: Array<{ mu: number; tension: boolean; axial: number }> = [];
+  const record = (pos: number, neg: number, nPos: number, nNeg: number) => {
+    if (pos > 0) checks.push({ mu: pos, tension: true, axial: nPos });
+    if (neg > 0) checks.push({ mu: neg, tension: false, axial: nNeg });
+  };
+  for (const key of SECTION_NAMES) {
+    const p = sectionOf(d, key);
+    record(p.pos.value, p.neg.value, p.nPos, p.nNeg);
+  }
+  record(0, d.negAny.value, 0, d.nNegAny);
+  for (const p of d.env ?? []) record(p.pos, p.neg, p.nPos ?? 0, p.nNeg ?? 0);
+  for (const combo of d.combos) {
+    if (combo.nStart !== combo.nSpan || combo.nEnd !== combo.nSpan) return 'ordinary';
+    record(combo.mPos, combo.mNeg, combo.nSpan, combo.nSpan);
+  }
+  const answers = evaluateBeamSections(checks.map(s => {
+    const q = sectionQuery(c, d, s.tension ? a.bottom : a.top, s.tension ? a.top : a.bottom, a.stirrups.dia, s.axial, undefined, s.tension);
+    return { ...q, As: q.As * 0.75 };
+  }));
+  return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
+}
+
 export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+  const context = beamContext(given);
+  let route: MinimumRoute = 'ordinary';
+  if (reinforcementSheets() && (d.line?.spans ?? 1) === 1 && !d.missing?.length) {
+    route = adopted ? placedMinimumRoute(d, context, adopted) : 'surplus';
+  }
+  const row = designBeamRow(d, given, adopted, fmt, route);
+  if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, context, row.proposed) === 'ordinary') {
+    return designBeamRow(d, given, adopted, fmt, 'ordinary');
+  }
+  return row;
+}
+
+function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
   const c = beamContext(given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -390,6 +430,17 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
   const posReq = SECTION_NAMES.map((s) => ({ s, r: flexReq(sectionOf(d, s).pos.value, sectionOf(d, s).nPos, true), env: sectionOf(d, s).pos, n: sectionOf(d, s).nPos }));
   const negList = SECTION_NAMES.map((s) => ({ s, r: flexReq(sectionOf(d, s).neg.value, sectionOf(d, s).nNeg), env: sectionOf(d, s).neg, n: sectionOf(d, s).nNeg }));
   if (d.negAny.value > Math.max(...negList.map((x) => x.env.value)) + 1e-6) negList.push({ s: peakSection(d, d.negAny.source?.x) ?? 'span', r: flexReq(d.negAny.value, d.nNegAny), env: d.negAny, n: d.nNegAny });
+  const sections = [...posReq, ...negList];
+  const minimumRoute = !adopted && route === 'surplus'
+    ? memberMinimumRoute(sections.map(({ r }) => (4 / 3) * r.AsFlexural <= r.AsMin))
+    : route;
+  for (const [face, demands] of [['bottom', posReq], ['top', negList]] as const) {
+    for (const section of demands) {
+      const depth = adopted ? d.h - faceLayout(barsAt(adopted, section.s)[face], d.b, c.cover, adopted.stirrups.dia).centroidFromFace : section.r.d;
+      const minimum = minFlexuralSteelCm2(fc, fy, d.b, depth);
+      section.r = { ...section.r, AsMin: minimum, AsReq: withMinimum(section.r.AsFlexural, minimum, minimumRoute) };
+    }
+  }
   const heavier = <T extends { r: { AsReq: number }; env: Signed }>(a: T, b: T) => (b.r.AsReq > a.r.AsReq + 1e-9 || (Math.abs(b.r.AsReq - a.r.AsReq) <= 1e-9 && b.env.value > a.env.value) ? b : a);
   const gPos = posReq.reduce(heavier);
   const hogging = negList.filter((x) => x.env.value > 1e-6);
@@ -518,8 +569,8 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
 
   const steps: StepGroup[] = [
     dataSteps(d, c, fmt),
-    flexureSteps('rcSheets.g.flexBottom', d, c, gPos.r, gPos.env, gPos.n, `rcSheets.sec.${gPos.s}`, barsAt(a, gPos.s).bottom, e.flex.filter((x) => x.sign === 'pos'), fmt),
-    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', d, c, gNeg.r, gNeg.env, gNeg.n, `rcSheets.sec.${gNeg.s}`, barsAt(a, gNeg.s).top, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
+    flexureSteps('rcSheets.g.flexBottom', d, c, gPos.r, gPos.env, gPos.n, `rcSheets.sec.${gPos.s}`, barsAt(a, gPos.s).bottom, minimumRoute, e.flex.filter((x) => x.sign === 'pos'), fmt),
+    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', d, c, gNeg.r, gNeg.env, gNeg.n, `rcSheets.sec.${gNeg.s}`, barsAt(a, gNeg.s).top, minimumRoute, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
     shearSteps(d, c, shear, e.shear, a.stirrups, sMaxA, fmt),
     torsionSteps(d, ta.tor0, ta.tor, ta.tuDesign, e, alReq, alMin, a, fmt),
     ...(seisA ? [{ title: 'rcSheets.g.seismic', steps: seisA.steps }] : []),
@@ -533,7 +584,7 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
 
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: perLeg, legs, sMax, al: Math.max(alReq, alMin), torsionNeglected: tor.neglect, tuDesign, tuNeglect: PHI_V * tor0.Tcr / 4, skin: skin ? { dia: skin.diameter, spacing: skin.spacing } : null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    req: { minimumRoute, bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: perLeg, legs, sMax, al: Math.max(alReq, alMin), torsionNeglected: tor.neglect, tuDesign, tuNeglect: PHI_V * tor0.Tcr / 4, skin: skin ? { dia: skin.diameter, spacing: skin.spacing } : null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: { headers: combos.headers, rows: combos.rows.map(({ short: _, ...r }) => r) },
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
@@ -636,7 +687,7 @@ function dataSteps(d: BeamDemand, c: BeamContext, f: Fmt): StepGroup {
 
 function flexureSteps(
   title: string, d: BeamDemand, c: BeamContext, r: ReturnType<typeof checkSheetFlexure>, mu: Signed, nc: number, where: string,
-  bars: BarGroup[], checks: FlexureCheck[], f: Fmt,
+  bars: BarGroup[], minimumRoute: MinimumRoute, checks: FlexureCheck[], f: Fmt,
 ): StepGroup {
   const fy = c.mat.fy, fc = c.mat.fc;
   const b1 = beta1(fc);
@@ -665,7 +716,7 @@ function flexureSteps(
   }
   steps.push(
     { label: 'rcSheets.s.asMin', formula: "As,min = max(√f'c/(4·fy); 1.4/fy)·bw·d", value: `${f(r.AsMin)} cm²` },
-    { label: 'rcSheets.s.asReq', formula: 'As,nec = max(As; min(As,min; 4/3·As)) (§9.6.1.3)', value: `${f(r.AsReq)} cm²` },
+    { label: 'rcSheets.s.asReq', formula: minimumRoute === 'surplus' ? 'As,nec = 4/3·As (§9.6.1.3)' : 'As,nec = max(As; As,min) (§9.6.1.2)', value: `${f(r.AsReq)} cm²` },
     { label: 'rcSheets.s.adopted', formula: groupsLabel(bars), value: `${f(groupsArea(bars))} cm²`, ok: groupsArea(bars) >= r.AsReq - 1e-6 },
   );
   for (const k of checks.filter((x) => x.mu > 1e-6)) {
