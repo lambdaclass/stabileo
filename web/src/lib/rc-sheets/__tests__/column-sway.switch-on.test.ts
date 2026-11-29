@@ -28,7 +28,13 @@ describe('a column in a sway storey', () => {
   });
 
   it('magnifies only the part the lateral cases give, M = Mns + δs·Ms, about the axes slender in the sway frame', () => {
-    const m = swayMagnified(wind, 1.25, { x: true, y: false });
+    const both = { ...wind, sway: { ...wind.sway!, myTop: 4, myBot: -3 } };
+    const m = swayMagnified(both, 1.25, { x: true, y: false });
+    const y = swayMagnified(both, 1.25, { x: false, y: true });
+    expect(y.mxTop).toBe(wind.mxTop);
+    expect(y.mxBot).toBe(wind.mxBot);
+    expect(y.myTop).toBeCloseTo(5 + 0.25 * 4, 12);
+    expect(y.myBot).toBeCloseTo(-5 - 0.25 * 3, 12);
     expect(m.mxTop).toBeCloseTo(60 + 0.25 * 50, 12);
     expect(m.mxBot).toBeCloseTo(-70 - 0.25 * 60, 12);
     expect(m.myTop).toBe(5);
@@ -65,7 +71,7 @@ describe('a column in a sway storey', () => {
     expect(step(r, 'rcSheets.s.storeySecondOrder')).toBeDefined();
     const limit = check(r, 'rcSheets.v.secondOrderLimit')!;
     expect(limit.ok).toBe(false);
-    expect(limit.ratio).toBeCloseTo(112 / 70 / 1.4, 3);
+    expect(limit.ratio).toBeCloseTo(100 / 60 / 1.4, 3);
     const mild = columnRow(column({ cases: [{ ...second, mxTop: 80, mxBot: -84 }], sway: swaying(0.2, 3000, 30000, true) }), ctx, bars, fmt);
     expect(check(mild, 'rcSheets.v.secondOrderLimit')!.ok).toBe(true);
   });
@@ -106,7 +112,7 @@ describe('the FIUBA course\'s layout of a CIRSOC column (§15.8)', () => {
   });
 });
 
-it.skip.each(['mx','my'] as const)('known wrong result: #2670 — a second-order %s limit compares each corresponding end', axis => {
+it.each(['mx','my'] as const)('known wrong result: #2670 — a second-order %s limit compares each corresponding end', axis => {
   for (const row of [columnRow, columnRowFor(ACI_COLUMN)]) for (const ratio of [1.3999,1.4,1.4001]) {
     const m = { mxTop: 60, mxBot: -100, myTop: 60, myBot: -100 };
     const d = column({ cases: [{ ...wind, ...m, [axis+'Top']: 60 * ratio, first: m }], sway: swaying(0.2,3000,30000,true) });

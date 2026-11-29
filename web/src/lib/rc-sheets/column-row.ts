@@ -16,7 +16,7 @@ import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
 import type { Fmt } from './format';
-import { aciDeltaS, firstOrderM2, storeySways, swayFactor, swayMagnified, type CaseSway } from './column-sway';
+import { aciDeltaS, storeySways, swayFactor, swayMagnified, type CaseSway } from './column-sway';
 import { SWAY_Q_LIMIT } from '../engine/design/sway';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, barClearance, columnLayout, growColumn, growSymmetric, heldBars, heldOptions, innerTies, layoutDias, pickPractical, startCounts, tiedRule, type InnerRow } from './column-layout';
@@ -640,13 +640,15 @@ function confineColumn(d: ColumnDemand, c: ColumnContext, start: ColumnAdopted, 
 function secondOrderShare(d: ColumnDemand, r: CaseResult): number {
   const pu = Math.max(0, r.c.pu);
   if (pu <= 0) return 1;
-  const first = firstOrderM2(r.c);
-  const of = (a: AxisResult, m2: number, depth: number, top: number, bot: number) => {
+  const first = r.c.first ?? r.c;
+  const of = (a: AxisResult, depth: number, top: number, bot: number, firstTop: number, firstBot: number) => {
     const floor = pu * (0.015 + 0.03 * depth);
-    const final = a.slender ? a.mc : Math.max(Math.abs(top), Math.abs(bot));
-    return final / Math.max(m2, floor, 1e-9);
+    const refTop = Math.max(Math.abs(firstTop), floor, 1e-9);
+    const refBot = Math.max(Math.abs(firstBot), floor, 1e-9);
+    return Math.max(Math.abs(top) / refTop, Math.abs(bot) / refBot, a.mc / Math.max(refTop, refBot));
   };
-  return Math.max(of(r.x, first.x, d.h, r.magnified.mxTop, r.magnified.mxBot), of(r.y, first.y, d.b, r.magnified.myTop, r.magnified.myBot));
+  return Math.max(of(r.x, d.h, r.magnified.mxTop, r.magnified.mxBot, first.mxTop, first.mxBot),
+    of(r.y, d.b, r.magnified.myTop, r.magnified.myBot, first.myTop, first.myBot));
 }
 
 /** How the storey reads for sway: not read, braced, swaying with its δs, or already second order. */

@@ -6,7 +6,7 @@
  * combinations were solved with P-Delta the moments carry the sway already and δs is 1.
  */
 import { swayK } from '../engine/design/sway';
-import type { ColumnCase, ColumnDemand, EndMoments } from './column-row';
+import type { ColumnCase, ColumnDemand } from './column-row';
 
 /** How a combination's δs was reached. */
 export type SwayMethod = 'Q' | 'Pc' | 'unstable' | 'secondOrder' | 'none';
@@ -47,10 +47,4 @@ export function swayMagnified(cs: ColumnCase, deltaS: number, axes: { x: boolean
     mxTop: add(cs.mxTop, ms.mxTop, axes.x), mxBot: add(cs.mxBot, ms.mxBot, axes.x),
     myTop: add(cs.myTop, ms.myTop, axes.y), myBot: add(cs.myBot, ms.myBot, axes.y),
   };
-}
-
-/** The larger end moment about each axis, first order: the P-Delta combination's own first-order moments where it has them. */
-export function firstOrderM2(cs: ColumnCase): { x: number; y: number } {
-  const m: EndMoments = cs.first ?? cs;
-  return { x: Math.max(Math.abs(m.mxTop), Math.abs(m.mxBot)), y: Math.max(Math.abs(m.myTop), Math.abs(m.myBot)) };
 }
