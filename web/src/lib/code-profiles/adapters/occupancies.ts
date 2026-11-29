@@ -6,6 +6,12 @@ import type { LoadsProfile, Occupancy } from '../types';
 export function occupancyRows(p: LoadsProfile): Array<{ row: Occupancy; entry: OccupancyEntry }> {
   const t = p.imposed.occupancies;
   const shared = t.cite.map((c) => clauseOf(p.meta, c));
+  const same = (a: ReturnType<typeof clauseOf>, b: ReturnType<typeof clauseOf>) => a.regulation === b.regulation && a.edition === b.edition && a.clause === b.clause;
+  const own = (row: Occupancy) => {
+    if (!row.cite) return [];
+    const ref = clauseOf(p.meta, row.cite);
+    return shared.some((r) => same(r, ref)) ? [] : [ref];
+  };
   return t.rows.map((row) => ({
     row,
     entry: {
@@ -15,7 +21,7 @@ export function occupancyRows(p: LoadsProfile): Array<{ row: Occupancy; entry: O
       ...(row.noReduction ? { noReduction: true } : {}),
       ...(row.see ? { seeArticle: row.see } : {}),
       ...(row.rule ? { concentratedRule: row.rule } : {}),
-      refs: [...shared, ...(row.cite ? [clauseOf(p.meta, row.cite)] : [])],
+      refs: [...shared, ...own(row)],
     },
   }));
 }

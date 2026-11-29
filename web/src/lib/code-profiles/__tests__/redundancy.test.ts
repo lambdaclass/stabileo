@@ -73,3 +73,24 @@ describe('the validator', () => {
     ]);
   });
 });
+
+describe('a row cite that only corroborates', () => {
+  it('adds no reference when it names the table\'s clause, and one when it names another', async () => {
+    const { occupancyEntries } = await import('../adapters/occupancies');
+    const { loadsProfile } = await import('../registry');
+    const cirsoc = occupancyEntries(loadsProfile('cirsoc-101-2025'));
+    const office = cirsoc.find((e) => e.key === 'oficina')!;
+    expect(office.refs.map((r) => r.clause)).toEqual(['Tabla 4.1']);
+    const p = copy(loadsProfile('cirsoc-101-2025')) as Doc;
+    p.imposed.occupancies.rows[0].cite = { clause: '4.13' };
+    expect(occupancyEntries(p as never)[0]!.refs.map((r) => r.clause)).toEqual(['Tabla 4.1', '4.13']);
+  });
+
+  it('marks checked the CIRSOC rows read in the official text, the Boletín Oficial annex and the 2005 table, and leaves the rest', async () => {
+    const { loadsProfile } = await import('../registry');
+    const rows = loadsProfile('cirsoc-101-2025').imposed.occupancies.rows;
+    expect(rows.find((r) => r.key === 'oficina')!.status).toBe('checked');
+    expect(rows.find((r) => r.key === 'garaje_autos')!.status).toBeUndefined();
+    expect(validateProfile(loadsProfile('cirsoc-101-2025') as never)).toEqual([]);
+  });
+});
