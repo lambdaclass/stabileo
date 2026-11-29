@@ -694,3 +694,20 @@ for (const refusal of [false, true]) {
     await context.close();
   });
 }
+
+test.skip('@smoke known wrong result: #1927 — a new solve releases verified shapes and revealed numeric answers', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [{ ...SPEC, diagramShapeQuestions: [{ diagram: 'M', correct: 'auto' }] }]);
+  await page.goto('/app/education?e2e=1');
+  await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
+  await page.getByTestId('edu-practice').click();
+  await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  await page.getByTestId('edu-step-diagrams').click();
+  const shape = page.locator('input[name="shape-0"][value="quadratic"]');
+  await shape.check();
+  await page.locator('button').filter({ hasText: /verify shapes/i }).click();
+  await expect(shape).toBeDisabled();
+  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+  await expect(shape).toBeEnabled();
+  await context.close();
+});
