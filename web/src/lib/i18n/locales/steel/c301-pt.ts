@@ -4,6 +4,9 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 const c301Pt: Record<string, string> = {
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; razão = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compressão)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tração)',
+  'c301.slenderness.noDynamic': '  Sem ações dinâmicas além do vento: limites 200 e 300. Com elas, declare-as na barra e os limites caem para 150 e 250.',
   'c301.notEvaluated': '  NÃO AVALIADO — {reason}',
 
   'c301.d.yieldTitle': '§D.2(a) — Escoamento na seção bruta:',
@@ -202,6 +205,7 @@ const c301Pt: Record<string, string> = {
   'steel.results.check.flexureWeak': 'Flexão, eixo fraco (F.6)',
   'steel.results.check.shear': 'Cisalhamento (G)',
   'steel.results.check.interaction': 'Interação (H.1)',
+  'steel.results.check.slenderness': 'Esbeltez (D.1, E.2)',
 };
 
 export default c301Pt;

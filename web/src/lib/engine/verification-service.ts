@@ -30,7 +30,7 @@ import { catalogueGradeFamily } from './steel/grade-family';
 import type { AnalysisResults3D, BeamStationInput3D, GroupedBeamStationResult3D, MemberStationGroup3D } from './types-3d';
 import { decodeStationBuffer } from './station-buffer';
 import { steelSectionConstants } from './steel/section-constants';
-import type { LoadCombination } from '../store/model.svelte';
+import type { LoadCombination, SteelSlendernessData } from '../store/model.svelte';
 import { EngineUnavailableError } from './engine-unavailable';
 import {
   extractGoverningDemands,
@@ -890,7 +890,7 @@ export function checkVariableSteelMember(
  * the profile search read the same member.
  */
 export function steelMemberLengths(
-  e: { kStrong?: number; kWeak?: number; bracing?: SteelBracing; angleCompression?: AngleCompressionInput; steelLoadHeight?: 'web' | 'topFlange' },
+  e: { kStrong?: number; kWeak?: number; bracing?: SteelBracing; angleCompression?: AngleCompressionInput; steelLoadHeight?: 'web' | 'topFlange'; steelSlenderness?: SteelSlendernessData },
   base: { L: number; Lb: number; freeEnd?: boolean },
   tensionEnds?: readonly MemberEnd[],
 ) {
@@ -905,6 +905,7 @@ export function steelMemberLengths(
     ...(tensionEnds ? { tensionEnds } : {}),
     ...(e.angleCompression ? { angle: e.angleCompression } : {}),
     ...(e.steelLoadHeight ? { loadPosition: e.steelLoadHeight } : {}),
+    ...(e.steelSlenderness ? { slenderness: e.steelSlenderness } : {}),
   };
 }
 
@@ -934,6 +935,8 @@ export function checkSteelMember(
     bracing?: SteelBracing;
     /** Where the transverse load acts (F.2.2), as the member declares it (`Element.steelLoadHeight`). */
     loadPosition?: 'web' | 'topFlange';
+    /** D.1 and E.2 data the member declares (`Element.steelSlenderness`). */
+    slenderness?: SteelSlendernessData;
   },
   /**
    * The moment diagram over the unbraced SEGMENT (`steelSegmentDiagram`), when the member is a
@@ -1121,6 +1124,9 @@ function checkCompleteSteelMember(
     ...(lengths.LbNeg !== undefined ? { LbNeg: lengths.LbNeg } : {}),
     ...(lengths.Lx !== undefined ? { Lx: lengths.Lx } : {}), ...(lengths.Ly !== undefined ? { Ly: lengths.Ly } : {}),
     ...(lengths.loadPosition ? { loadPosition: lengths.loadPosition } : {}),
+    ...(lengths.slenderness?.dynamicActions !== undefined ? { dynamicActions: lengths.slenderness.dynamicActions } : {}),
+    ...(lengths.slenderness?.sizedByTension ? { sizedByTension: true } : {}),
+    ...(lengths.slenderness?.pretensioned ? { pretensioned: true } : {}),
   };
   // Angles: one thickness, the legs, and the member's E.5/E.6 data. An arrangement the checker
   // does not cover goes in under its own name, which the engine refuses by name.
@@ -1152,14 +1158,14 @@ function checkCompleteSteelMember(
     const baseIndex = runs.indexOf(runs.reduce(worseSteelVerification));
     const location = (k: number) => ({ comboId: concurrent[k]!.comboId, comboName: concurrent[k]!.comboName, t: concurrent[k]!.stationT });
     const governingCombos: NonNullable<SteelVerification['governingCombos']> = {};
-    const keys = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak'] as const;
+    const keys = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak', 'slenderness'] as const;
     type CheckKey = typeof keys[number];
     const indices = new Map<CheckKey, number>();
-    const labels = { tension: 'tension', compression: 'compression', flexureZ: 'flexure', flexureY: 'flexureY', shear: 'shear', shearWeak: 'shearWeak' } as const;
+    const labels = { tension: 'tension', compression: 'compression', flexureZ: 'flexure', flexureY: 'flexureY', shear: 'shear', shearWeak: 'shearWeak', slenderness: 'slenderness' } as const;
     for (const key of keys) {
       let found: SteelVerification[CheckKey] | undefined;
       let index = 0;
-      const magnitude = (x: NonNullable<SteelVerification[CheckKey]>) => 'Pu' in x ? x.Pu : 'Mu' in x ? x.Mu : x.Vu;
+      const magnitude = (x: NonNullable<SteelVerification[CheckKey]>) => 'Pu' in x ? x.Pu : 'Mu' in x ? x.Mu : 'KLr' in x ? x.KLr : x.Vu;
       const rank = (x: { status: string }) => x.status === 'fail' ? 3 : x.status === 'held' ? 2 : x.status === 'warn' ? 1 : 0;
       for (const [k, r] of runs.entries()) {
         const x = r[key];
@@ -1191,7 +1197,7 @@ function checkCompleteSteelMember(
     const base = runAt(baseIndex);
     const shear = pick('shear');
     const combined = { ...base, tension: pick('tension'), compression: pick('compression'), flexureZ: pick('flexureZ'),
-      flexureY: pick('flexureY'), shear, shearWeak: pick('shearWeak'), governingCombos,
+      flexureY: pick('flexureY'), shear, shearWeak: pick('shearWeak'), slenderness: pick('slenderness'), governingCombos,
       Muz: demand.MuStrong, Muy: demand.MuWeak, Vu: shear.Vu };
     return withConcurrentInteraction(combined, concurrent, d => paramsAt(p, d), interactionIndex,
       detailed.get(interactionIndex)?.interaction);

@@ -9077,6 +9077,8 @@ const es: Record<string, string> = {
   'check.steel.F.6': 'Flexión, eje débil',
   'check.steel.G.2': 'Corte',
   'check.steel.G.6': 'Corte, eje débil',
+  'check.steel.E.2': 'Esbeltez de compresión',
+  'check.steel.D.1': 'Esbeltez de tracción',
   'check.steel.H1': 'Flexión y axil combinados',
   'check.steel.E.7': 'Resistencia a compresión con elementos esbeltos',
   'check.steel.F.3': 'Flexión, eje fuerte, ala no compacta o esbelta',

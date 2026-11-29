@@ -8613,6 +8613,8 @@ const fr: Translations = {
   'check.steel.F.6': 'Flexion, axe faible',
   'check.steel.G.2': 'Effort tranchant',
   'check.steel.G.6': 'Effort tranchant, axe faible',
+  'check.steel.E.2': 'Élancement en compression',
+  'check.steel.D.1': 'Élancement en traction',
   'check.steel.H1': 'Flexion et effort normal combinés',
   'check.steel.E.7': 'Résistance en compression avec parois élancées',
   'check.steel.F.3': 'Flexion, axe fort, semelle non compacte ou élancée',

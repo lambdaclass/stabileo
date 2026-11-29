@@ -694,8 +694,8 @@ pub struct CertifiedCirsoc301CheckInput {
     pub demands: Vec<BoundedCirsoc301Demand>,
 }
 
-pub const CIRSOC301_CHECK_NAMES: [&str; 6] =
-    ["Tension D.2", "Compression E", "Flexure-x F", "Flexure-y F.6", "Shear G", "Interaction H.1"];
+pub const CIRSOC301_CHECK_NAMES: [&str; 7] =
+    ["Tension D.2", "Compression E", "Flexure-x F", "Flexure-y F.6", "Shear G", "Interaction H.1", "Slenderness D.1/E.2"];
 
 fn tri_or(a: Tri, b: Tri) -> Tri {
     match (a, b) {
@@ -721,7 +721,7 @@ fn refused_cap<T>(name: &str, r: Result<T, String>) -> impl FnOnce() -> Result<T
     move || r.map_err(|m| format!("{name}: not evaluated ({m})"))
 }
 
-/// Interval enclosures of the six CIRSOC 301 ratios for one demand box,
+/// Interval enclosures of the seven CIRSOC 301 ratios for one demand box,
 /// through the same generic capacity functions as `cirsoc301_check::check_member`.
 /// A check refused (not evaluated) while its demand may be non-zero refuses
 /// the box: the f64 check fails it, it is never certified.
@@ -729,7 +729,7 @@ pub fn cirsoc301_ratio_enclosures(
     m: &Cirsoc301MemberData,
     f: &Cirsoc301DesignForces,
     b: &DemandBound,
-) -> Result<[Interval; 6], String> {
+) -> Result<[Interval; 7], String> {
     use crate::postprocess::cirsoc301_check as c3;
     let n = around(f.nu, b.n, "Nu")?;
     let mx = around(f.mu_strong, b.my, "Mux")?.abs();
@@ -781,7 +781,20 @@ pub fn cirsoc301_ratio_enclosures(
         let ry = flex_y_full.clone()?;
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
-    let out = [tension, compression, flex_x, flex_y, shear, interaction];
+    let slender = |compression: bool| -> Result<Interval, String> {
+        let Some((limit, _)) = c3::slenderness_limit(m, compression) else { return Ok(zero) };
+        c3::member_klr::<Interval>(m).map_or(Ok(zero), |klr| Ok(klr.dv(Interval::point(limit))))
+    };
+    let slenderness = match (n.lt(zero), zero.lt(n)) {
+        (Tri::True, _) => slender(false)?,
+        (_, Tri::True) => slender(true)?,
+        (Tri::False, Tri::False) => zero,
+        _ => {
+            let both = slender(false)?.hull(slender(true)?);
+            Interval::new(0.0, both.hi.max(0.0))
+        }
+    };
+    let out = [tension, compression, flex_x, flex_y, shear, interaction, slenderness];
     for (r, name) in out.iter().zip(CIRSOC301_CHECK_NAMES) {
         if !r.is_finite() {
             return Err(format!("{name}: enclosure not finite"));

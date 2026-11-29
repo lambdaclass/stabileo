@@ -8613,6 +8613,8 @@ const de: Translations = {
   'check.steel.F.6': 'Biegung, schwache Achse',
   'check.steel.G.2': 'Querkraft',
   'check.steel.G.6': 'Querkraft, schwache Achse',
+  'check.steel.E.2': 'Schlankheit unter Druck',
+  'check.steel.D.1': 'Schlankheit unter Zug',
   'check.steel.H1': 'Biegung und Normalkraft kombiniert',
   'check.steel.E.7': 'Drucktragfähigkeit mit schlanken Querschnittsteilen',
   'check.steel.F.3': 'Biegung, starke Achse, nicht kompakter oder schlanker Flansch',

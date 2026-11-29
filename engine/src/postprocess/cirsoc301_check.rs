@@ -194,6 +194,16 @@ pub struct Cirsoc301MemberData {
     /// Single or double angle data (shape 'L' / '2L').
     #[serde(default)]
     pub angle: Option<AngleData>,
+    /// Dynamic actions other than wind (D.1, E.2): the slenderness limits drop to 250 and 150.
+    /// Absent: none, and the check says so.
+    #[serde(rename = "dynamicActions", default)]
+    pub dynamic_actions: Option<bool>,
+    /// Sized by a tension that other combinations reverse: E.2 waives the compression limit.
+    #[serde(rename = "sizedByTension", default)]
+    pub sized_by_tension: Option<bool>,
+    /// A cable or solid round bar pretensioned so it stays in tension: D.1 waives its limit.
+    #[serde(default)]
+    pub pretensioned: Option<bool>,
 }
 
 /// A compression element for Q (§E.7). `b`, `t` in m.
@@ -376,6 +386,9 @@ pub struct Cirsoc301CheckResult {
     pub shear: CheckOutcome,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interaction: Option<CheckOutcome>,
+    /// kL/r against D.1 (tension) or E.2 (compression), whichever the axial force asks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slenderness: Option<CheckOutcome>,
     /// Largest ratio over the checks run (∞ = JSON null when a loaded check was refused).
     #[serde(serialize_with = "crate::check::ser_ratio", deserialize_with = "crate::check::de_ratio")]
     pub unity_ratio: f64,
@@ -1182,24 +1195,7 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
         return Err(refuse("e6Connector", &[]));
     }
     let area = 2.0 * p.area;
-    // Axis x: the material axis (through both centroids, perpendicular to the backs' plane
-    // normal); the angles bend about their own axes parallel to the outstanding legs' ...
-    // Concretely: backs in a vertical plane; y vertical (symmetry, free axis), x horizontal.
-    // With the long legs back to back, the long legs are vertical: Ix = 2·I(parallel to short leg).
-    let (i_x1, i_y1, dist_back) = if back == "long" {
-        // y-direction offset: centroid distance from the back = x̄ measured perpendicular to
-        // the long leg (the back face is the outer face of the long leg).
-        let xbar = centroid_from_back(bl, bs, t, true);
-        (p.i_par_short, p.i_par_long, xbar)
-    } else {
-        let xbar = centroid_from_back(bl, bs, t, false);
-        (p.i_par_long, p.i_par_short, xbar)
-    };
-    let ix = 2.0 * i_x1;
-    let d = dist_back + gap / 2.0;
-    let iy = 2.0 * (i_y1 + p.area * d * d);
-    let rx = (ix / area).sqrt();
-    let ry = (iy / area).sqrt();
+    let (rx, ry) = double_angle_radii(ang, &p, gap);
     let ri = (p.i_minor / p.area).sqrt();
     let klrx = kx * l / rx;
     let klr_o = ky * l / ry;
@@ -1257,7 +1253,7 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
     // The shear centre lies on the symmetry axis y at the backs' plane level of the legs'
     // intersection; yo = distance from the centroid to that point.
     let yo = centroid_offset_y(bl, bs, t, back == "long");
-    let ro2 = yo * yo + (ix + iy) / area;
+    let ro2 = yo * yo + rx * rx + ry * ry;
     let hh = 1.0 - yo * yo / ro2;
     let fcry = fcr_of(fy, ex(1.0), q(pi2::<T>() * ex(e), ex::<T>(klr_m * klr_m)));
     let fcrz: T = q(ex::<T>(g) * ex(2.0 * p.j), ex::<T>(area) * ex(ro2));
@@ -1284,6 +1280,68 @@ fn angle_compression<T: Real>(m: &Cirsoc301MemberData, shape: Shape, st: &mut St
 
 /// Distance from the back face (outer face of the leg placed against the other angle) to
 /// the angle's centroid, m. `long_back`: the long leg is the one against the other angle.
+/// Radii of gyration of two equal angles back to back, about the material axis x and the free
+/// axis y, m.
+fn double_angle_radii(ang: &AngleData, p: &AngleProps, gap: f64) -> (f64, f64) {
+    let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
+    let area = 2.0 * p.area;
+    let (i_x1, i_y1, dist_back) = if ang.back_to_back.as_deref().unwrap_or("long") == "long" {
+        (p.i_par_short, p.i_par_long, centroid_from_back(bl, bs, t, true))
+    } else {
+        (p.i_par_long, p.i_par_short, centroid_from_back(bl, bs, t, false))
+    };
+    let d = dist_back + gap / 2.0;
+    ((2.0 * i_x1 / area).sqrt(), (2.0 * (i_y1 + p.area * d * d) / area).sqrt())
+}
+
+/// The member's largest kL/r over the axes it buckles about, for the limits of D.1 and E.2. None
+/// for a shape or angle the checker cannot read; its strength checks refuse it on their own.
+pub fn member_klr<T: Real>(m: &Cirsoc301MemberData) -> Option<T> {
+    let shape = shape_of(m.shape.as_deref())?;
+    let kx = m.kx.unwrap_or(1.0);
+    let ky = m.ky.unwrap_or(1.0);
+    if matches!(shape, Shape::SingleAngle | Shape::DoubleAngle) {
+        let ang = m.angle.as_ref()?;
+        let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
+        if !(bl > 0.0 && bs > 0.0 && t > 0.0 && bl >= bs && 2.0 * t < bs) {
+            return None;
+        }
+        let (p, _) = angle_section(ang);
+        if shape == Shape::SingleAngle {
+            return Some(q(ex::<T>(kx.max(ky) * m.l), ex::<T>(p.i_minor / p.area).sqrt()));
+        }
+        let gap = ang.gap.unwrap_or(0.0).max(0.0);
+        let (rx, ry) = double_angle_radii(ang, &p, gap);
+        return Some(q(ex::<T>(kx * m.l), ex(rx)).max(q(ex::<T>(ky * m.l), ex(ry))));
+    }
+    let rx: T = q(ex::<T>(m.i_strong), ex(m.a)).sqrt();
+    let ry: T = q(ex::<T>(m.i_weak), ex(m.a)).sqrt();
+    Some(q(ex::<T>(kx * m.l), rx).max(q(ex::<T>(ky * m.l), ry)))
+}
+
+/// The slenderness limit the axial force asks, with its clause, or None where the code waives it.
+pub fn slenderness_limit(m: &Cirsoc301MemberData, compression: bool) -> Option<(f64, &'static str)> {
+    let dynamic = m.dynamic_actions == Some(true);
+    if compression {
+        (m.sized_by_tension != Some(true)).then_some((if dynamic { 150.0 } else { 200.0 }, "E.2"))
+    } else {
+        (m.pretensioned != Some(true)).then_some((if dynamic { 250.0 } else { 300.0 }, "D.1"))
+    }
+}
+
+fn check_slenderness_t(m: &Cirsoc301MemberData, compression: bool, trace: bool) -> Option<CheckOutcome> {
+    let (limit, clause) = slenderness_limit(m, compression)?;
+    let klr = member_klr::<f64>(m)?;
+    let mut st = Steps::new(trace);
+    st.push(if compression { "slenderness.compression" } else { "slenderness.tension" }, &[("KLr", n(klr, 1)), ("limit", n(limit, 0))]);
+    if m.dynamic_actions.is_none() {
+        st.push("slenderness.noDynamic", &[]);
+    }
+    let ratio = klr / limit;
+    finish_steps(&mut st, "KLr", klr, ratio);
+    Some(outcome(klr, limit, clause, vals(&[("KLr", klr), ("limit", limit)]), st.list))
+}
+
 fn centroid_from_back(bl: f64, bs: f64, t: f64, long_back: bool) -> f64 {
     // The back leg lies along the back face; the outstanding leg projects from it.
     let (back, out) = if long_back { (bl, bs) } else { (bs, bl) };
@@ -1925,6 +1983,7 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
     let flexure_weak = w.then(|| check_flexure_t(m, muy, false, trace));
     let shear = check_shear_t(m, vu, trace);
     let interaction = i.then(|| check_interaction_t(m, nu, mux, muy, trace));
+    let slenderness = if t || c { check_slenderness_t(m, c, trace) } else { None };
     let mut list: Vec<(&str, &CheckOutcome)> = vec![("flexureStrong", &flexure_strong), ("shear", &shear)];
     if let Some(o) = &tension {
         list.push(("tension", o));
@@ -1937,6 +1996,9 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
     }
     if let Some(o) = &interaction {
         list.push(("interaction", o));
+    }
+    if let Some(o) = &slenderness {
+        list.push(("slenderness", o));
     }
     let mut unity = 0.0f64;
     let mut gov = "none";
@@ -1970,6 +2032,7 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
         flexure_weak,
         shear,
         interaction,
+        slenderness,
         unity_ratio: unity,
         governing_check: gov.into(),
         pass,

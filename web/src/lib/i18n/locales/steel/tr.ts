@@ -1332,6 +1332,11 @@ const steelTr: Translations = {
   'steel.loadHeight.topFlange': 'Üst başlıkta',
   'steel.loadHeight.web': 'Gövdede veya alt başlıkta',
   'steel.loadHeight.note': 'Yük yüksekliği çubuğun bir verisidir: çelik kontrolü yeniden çalıştırıldı.',
+  'steel.slenderness.label': 'Narinlik (D.1, E.2)',
+  'steel.slenderness.dynamic': 'Rüzgâr dışında dinamik etkiler (sınırlar 250 ve 150)',
+  'steel.slenderness.sizedByTension': 'Çekmeye göre boyutlandırıldı: basınç sınırı uygulanmaz',
+  'steel.slenderness.pretensioned': 'Öngerilmeli kablo veya dolu yuvarlak çubuk: çekme sınırı uygulanmaz',
+  'steel.slenderness.note': 'Narinlik verileri çubuğa aittir: çelik kontrolü yeniden çalıştırıldı.',
   'steel.sheet.loadHeightTop': 'Yük yüksekliği beyan edilmedi: daha düşük kapasiteyi veren üst başlıkta okunur (η = {top}); orada sağlayan, yük her yükseklikte olsa da sağlar.',
   'steel.sheet.loadHeightBoth': 'Yük yüksekliği beyan edilmedi: üst başlıkta η = {top}, gövdede η = {web}. Satırlar üst başlık okumasıdır.',
   'steel.takeoff.title': 'Profile göre çelik metrajı',
@@ -1341,6 +1346,9 @@ const steelTr: Translations = {
   'steel.checker.coldFormedNotImplemented': 'Soğuk şekillendirilmiş kesitler CIRSOC 303-2009\'a tabidir ve bu henüz uygulanmadı: bu çubuklar CIRSOC 301 ile hesaplanmaz.',
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; oran = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, basınç)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, çekme)',
+  'c301.slenderness.noDynamic': '  Rüzgâr dışında dinamik etki yok: sınırlar 200 ve 300. Çubukta belirtilirse 150 ve 250\'ye düşer.',
   'c301.notEvaluated': '  DEĞERLENDİRİLMEDİ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Brüt kesitte akma:',
   'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1530,6 +1538,7 @@ const steelTr: Translations = {
   'steel.results.check.flexureWeak': 'Eğilme, zayıf eksen (F.6)',
   'steel.results.check.shear': 'Kesme (G)',
   'steel.results.check.interaction': 'Etkileşim (H.1)',
+  'steel.results.check.slenderness': 'Narinlik (D.1, E.2)',
 };
 
 export default steelTr;

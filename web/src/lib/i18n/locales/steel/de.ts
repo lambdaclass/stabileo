@@ -1332,6 +1332,11 @@ const steelDe: Translations = {
   'steel.loadHeight.topFlange': 'Am oberen Flansch',
   'steel.loadHeight.web': 'Am Steg oder am unteren Flansch',
   'steel.loadHeight.note': 'Die Lastangriffshöhe ist eine Angabe des Stabs: Der Stahlnachweis wurde erneut ausgeführt.',
+  'steel.slenderness.label': 'Schlankheit (D.1, E.2)',
+  'steel.slenderness.dynamic': 'Dynamische Einwirkungen außer Wind (Grenzen 250 und 150)',
+  'steel.slenderness.sizedByTension': 'Auf Zug bemessen: die Druckgrenze gilt nicht',
+  'steel.slenderness.pretensioned': 'Vorgespanntes Seil oder Rundstab: die Zuggrenze gilt nicht',
+  'steel.slenderness.note': 'Die Schlankheitsangaben gehören zum Stab: Der Stahlnachweis wurde erneut ausgeführt.',
   'steel.sheet.loadHeightTop': 'Lastangriffshöhe nicht angegeben: Ausgewertet am oberen Flansch, mit der geringeren Tragfähigkeit (η = {top}); was dort erfüllt ist, ist bei jeder Lastangriffshöhe erfüllt.',
   'steel.sheet.loadHeightBoth': 'Lastangriffshöhe nicht angegeben: am oberen Flansch η = {top}, am Steg η = {web}. Die Zeilen zeigen die Auswertung am oberen Flansch.',
   'steel.takeoff.title': 'Stahlmengen nach Profil',
@@ -1341,6 +1346,9 @@ const steelDe: Translations = {
   'steel.checker.coldFormedNotImplemented': 'CIRSOC 303-2009 gilt für kaltgeformte Profile und ist noch nicht implementiert: Diese Stäbe werden nicht nach CIRSOC 301 berechnet.',
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; Verhältnis = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, Druck)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, Zug)',
+  'c301.slenderness.noDynamic': '  Keine dynamischen Einwirkungen außer Wind: Grenzen 200 und 300. Am Stab erklärt, sinken sie auf 150 und 250.',
   'c301.notEvaluated': '  NICHT AUSGEWERTET — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Fließen im Bruttoquerschnitt:',
   'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1530,6 +1538,7 @@ const steelDe: Translations = {
   'steel.results.check.flexureWeak': 'Biegung, schwache Achse (F.6)',
   'steel.results.check.shear': 'Querkraft (G)',
   'steel.results.check.interaction': 'Interaktion (H.1)',
+  'steel.results.check.slenderness': 'Schlankheit (D.1, E.2)',
 };
 
 export default steelDe;
