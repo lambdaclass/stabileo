@@ -1160,13 +1160,20 @@ fn issue_758_confirmation_rejects_the_earlier_unconservative_factors() {
     let find = |name: &str| cases.iter().find(|c| c.name.contains(name)).unwrap().clone();
 
     let (link, mp) = input(&find("2d-constraint--rigid-link--offset-beam-equiv"));
-    assert_eq!(confirm_2d(&link.solver, &mp, &none, 140.0 / 3.0), Confirmation::Exact);
+    let published = |solver: &SolverInput, mp: &std::collections::HashMap<usize, f64>, near: f64| {
+        let lower = match confirm_2d(solver, mp, &none, near) {
+            Confirmation::Bracketed { lower, upper, reason } if near < lower && lower <= upper && (lower - near) <= 1e-9 * near && reason.contains("published statically admissible factor") => lower,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(confirm_2d(solver, mp, &none, lower), Confirmation::Exact);
+    };
+    published(&link.solver, &mp, 140.0 / 3.0);
     let rejected = confirm_2d(&link.solver, &mp, &none, 48770.074890207594);
     assert!(matches!(&rejected, Confirmation::Contradicted { reason, lower } if reason.contains("bounds the collapse factor") && *lower <= 140.0 / 3.0 && *lower >= 140.0 / 3.0 * (1.0 - 1e-6)), "{rejected:?}");
 
     let settlement = find("2d-prescribed-displacement-support-settlement-equiv");
     let (base, mp) = input(&settlement);
-    assert_eq!(confirm_2d(&base.solver, &mp, &none, 10.904960242330917), Confirmation::Exact);
+    published(&base.solver, &mp, 10.904960242330917);
     let (rotated, mp) = input(&settlement.iso(&Iso2::rotation(0.3)).unwrap());
     let scope = confirm_2d(&rotated.solver, &mp, &none, 148.88932546775965);
     assert!(matches!(scope, Confirmation::OutOfScope { ref reason } if reason.contains("inclined")), "{scope:?}");
