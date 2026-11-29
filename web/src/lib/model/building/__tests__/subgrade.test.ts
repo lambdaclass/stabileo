@@ -21,7 +21,9 @@ describe('a slab on grade', () => {
     expect(n).toBeGreaterThan(4);
     const total = [...modelStore.supports.values()].reduce((s, sp) => s + ((sp.type === 'spring3d' ? sp.kz : 0) ?? 0), 0);
     expect(total).toBeCloseTo(40_000 * 30, 3);
-    syncSubgradeSprings();
-    expect(modelStore.supports.size, 'the springs of the last mesh replace the ones before').toBe(n);
+    const version = modelStore.modelVersion;
+    expect(syncSubgradeSprings()).toBe(n);
+    expect(modelStore.modelVersion, 'run again on the same mesh, it changes nothing, or live calc would never rest').toBe(version);
+    expect(modelStore.supports.size).toBe(n);
   });
 });

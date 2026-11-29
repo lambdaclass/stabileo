@@ -5,7 +5,8 @@ import '../../../store/index';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../draw-on-plan';
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
-import { DEFAULT_RIBS } from '../slab-systems';
+import { DEFAULT_RIBS, seatSlabSystem } from '../slab-systems';
+import { physicalPlates } from '../../../store/physical-plates';
 import { physicalGroups } from '../../../store/physical';
 import {
   alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
@@ -139,5 +140,19 @@ describe('moving, deleting and assigning', () => {
     const sh = beamShape(byName(name))!;
     expect(sh.height, 'from the lower slab\'s underside to the higher one\'s top').toBeCloseTo(0.45, 6);
     expect(sh.axisZ).toBeCloseTo(0.075, 6);
+  });
+
+  it('a hollow-core slab kept when the beam between two slabs goes keeps its real depth and its weight', () => {
+    const { mid, left, right } = twoBays();
+    for (const id of [left, right]) {
+      const g = modelStore.model.groups.get(id)!;
+      modelStore.setGroupData(id, { ...(g.data ?? {}), typology: 'hollowCore', precast: { depth: 0.2 } });
+      seatSlabSystem(id, 'hollowCore', DEFAULT_RIBS, 'x');
+    }
+    const keep = nameOf(left);
+    deleteElements([byName(nameOf(mid))], left);
+    const s = physicalGroups().find((g) => g.name === keep)!;
+    expect((s.data as { precast?: { depth: number } }).precast?.depth).toBeCloseTo(0.2, 9);
+    expect(physicalPlates().find((p) => p.id === s.id)!.surface.thickness, 'its plate the equivalent of 0.20, not of the equivalent').toBeCloseTo(0.2 * Math.cbrt(0.8), 9);
   });
 });

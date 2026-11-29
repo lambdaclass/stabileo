@@ -34,30 +34,47 @@ function area(ids: readonly number[]): number {
   return Math.hypot(ax, ay, az) / 2;
 }
 
-/** The springs of every slab on grade written again for its current mesh; returns how many. One undo step. */
+/**
+ * The springs of every slab on grade, as its current mesh asks: the ones already right are kept and
+ * only the difference is written, so an analysis run again on the same model changes nothing (live
+ * calc runs on every change, and a model that changed itself would run it again). Returns how many
+ * springs the slabs have. One undo step when anything changes.
+ */
 export function syncSubgradeSprings(): number {
   let n = 0;
+  const plan: Array<{ id: number; keep: number[]; drop: number[]; add: Array<[number, number]>; had: number[] }> = [];
+  const held = new Set<number>();
+  const ours = new Set<number>();
+  for (const e of physicalPlates()) for (const id of ((e.group.data ?? {}) as { subgradeSprings?: number[] }).subgradeSprings ?? []) ours.add(id);
+  for (const s of modelStore.supports.values()) if (!ours.has(s.id)) held.add(s.nodeId);
+  for (const e of physicalPlates()) {
+    const d = (e.group.data ?? {}) as { kind?: string; typology?: string; subgrade?: number; subgradeSprings?: number[] };
+    const k = d.kind === 'slab' && d.typology === 'onGrade' ? d.subgrade ?? 0 : 0;
+    const want = new Map<number, number>();
+    if (k > 0) {
+      for (const q of e.group.members.quads ?? []) { const sh = modelStore.quads.get(q); if (sh) { const a = area(sh.nodes) / sh.nodes.length; for (const id of sh.nodes) want.set(id, (want.get(id) ?? 0) + a * k); } }
+      for (const q of e.group.members.plates ?? []) { const sh = modelStore.plates.get(q); if (sh) { const a = area(sh.nodes) / sh.nodes.length; for (const id of sh.nodes) want.set(id, (want.get(id) ?? 0) + a * k); } }
+      for (const node of [...want.keys()]) if (held.has(node) || !(want.get(node)! > 0)) want.delete(node);
+    }
+    const had = d.subgradeSprings ?? [];
+    const keep: number[] = [], drop: number[] = [];
+    for (const id of had) {
+      const sp = modelStore.supports.get(id);
+      const w = sp ? want.get(sp.nodeId) : undefined;
+      if (sp && sp.type === 'spring3d' && w !== undefined && Math.abs((sp.kz ?? 0) - w) <= 1e-9 * Math.max(1, w)) { keep.push(id); want.delete(sp.nodeId); }
+      else drop.push(id);
+    }
+    plan.push({ id: e.id, keep, drop, add: [...want.entries()], had });
+    n += keep.length + want.size;
+  }
+  if (!plan.some((p) => p.drop.length || p.add.length)) return n;
   modelStore.batch(() => {
-    for (const e of physicalPlates()) {
-      const d = (e.group.data ?? {}) as { kind?: string; typology?: string; subgrade?: number; subgradeSprings?: number[] };
-      for (const id of d.subgradeSprings ?? []) if (modelStore.supports.has(id)) modelStore.removeSupport(id);
-      const k = d.kind === 'slab' && d.typology === 'onGrade' ? d.subgrade ?? 0 : 0;
-      const written: number[] = [];
-      if (k > 0) {
-        const tributary = new Map<number, number>();
-        for (const q of e.group.members.quads ?? []) { const s = modelStore.quads.get(q); if (s) { const a = area(s.nodes) / s.nodes.length; for (const id of s.nodes) tributary.set(id, (tributary.get(id) ?? 0) + a); } }
-        for (const q of e.group.members.plates ?? []) { const s = modelStore.plates.get(q); if (s) { const a = area(s.nodes) / s.nodes.length; for (const id of s.nodes) tributary.set(id, (tributary.get(id) ?? 0) + a); } }
-        const held = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
-        for (const [node, a] of tributary) {
-          if (held.has(node) || a <= 0) continue;
-          written.push(modelStore.addSupport(node, 'spring3d', { kx: 0, ky: 0, kz: k * a } as never));
-        }
-      }
-      if (written.length || d.subgradeSprings?.length) {
-        const now = (modelStore.model.groups.get(e.id)?.data ?? {}) as Record<string, unknown>;
-        modelStore.setGroupData(e.id, { ...now, subgradeSprings: written });
-      }
-      n += written.length;
+    for (const p of plan) {
+      if (!p.drop.length && !p.add.length) continue;
+      for (const id of p.drop) if (modelStore.supports.has(id)) modelStore.removeSupport(id);
+      const added = p.add.map(([node, kz]) => modelStore.addSupport(node, 'spring3d', { kx: 0, ky: 0, kz } as never));
+      const now = (modelStore.model.groups.get(p.id)?.data ?? {}) as Record<string, unknown>;
+      modelStore.setGroupData(p.id, { ...now, subgradeSprings: [...p.keep, ...added] });
     }
   });
   return n;

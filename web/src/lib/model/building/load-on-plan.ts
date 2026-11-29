@@ -74,6 +74,8 @@ export function placePlanLoad(l: PlanLoad, name: string): PlanLoadPlaced {
     const zoneId = createUseZone(ccw(patch.outline), l.z, name);
     if (zoneId < 0) { out.refused = 'shape'; return; }
     out.zoneId = zoneId;
+    const zg = modelStore.model.groups.get(zoneId);
+    if (zg) modelStore.setGroupData(zoneId, { ...(zg.data ?? {}), internal: true });
     out.defId = addFloorLoadDef(name, { caseId: l.caseId, q: patch.q, target: { by: 'zone', zoneId }, distribution: 'slab', drawn: { kind: l.kind, value: l.value } } as FloorLoadDef);
   });
   return out;
