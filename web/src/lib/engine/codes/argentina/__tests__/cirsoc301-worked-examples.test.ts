@@ -133,7 +133,7 @@ describe('INTI CIRSOC 301-2018, Ejemplo 14 — beams in flexure and shear (Ej. 1
     const line = result.messages.find(step => step.key === 'c301.d.rupture');
     if (!line) throw new Error('Missing rupture calculation');
     expect(result.phiPn).toBeCloseTo(0.75 * 400 * 1000 / 1000, 12);
-    expect(teAt(line, 'tr')).toMatch(/400[.,\d]*·1[.,]?000·10⁻³ = 400[.,\d]* kN/);
+    expect(teAt(line, 'tr')).toContain('400·1.000·10⁻³ = 400 kN;');
   });
 
   it.each([[5, 1.14, 'Elastic'], [2.5, 1.298, 'Inelastic']] as const)(
@@ -143,7 +143,8 @@ describe('INTI CIRSOC 301-2018, Ejemplo 14 — beams in flexure and shear (Ej. 1
       const line = result.messages.find(step => step.key === 'c301.f.ltb' + branch);
       if (!line) throw new Error('Missing buckling calculation');
       expect(result.Mn).toBeLessThan(result.Mp);
-      expect(teAt(line, 'tr')).toMatch(/Mn = min\(.+, Mp\) = [\d.,]+ kN·m/);
+      const printed = teAt(line, 'tr').match(/Mn = min\(.+, Mp\) = ([\d.,]+) kN·m/);
+      expect(printed?.[1]).toBe(new Intl.NumberFormat('tr', { maximumFractionDigits: 2 }).format(result.Mn));
     },
   );
 

@@ -84,7 +84,11 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
       setLocale(locale);
       const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
       expect(notice).toContain(italian);
-      if (locale !== 'it') {
+      if (locale === 'it') {
+        expect(notice).toMatch(/inglese.*spagnolo.*portoghese.*italiano.*cinese/);
+        expect(notice.includes('ungherese')).toBe(PUBLIC_LOCALES.includes('hu'));
+        expect(notice).toContain('Per le altre lingue viene visualizzato il testo inglese.');
+      } else {
         expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
         expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
         expect(notice).toContain('Other languages display this page in English.');
