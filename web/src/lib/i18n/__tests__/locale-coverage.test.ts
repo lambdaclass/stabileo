@@ -304,3 +304,35 @@ it('every locale that states Exercise 11 asks for the upper-fibre normal stress 
     }
   }
 });
+
+it.each([
+  ['hi', 'निरपेक्ष', 'चिह्न सहित अभिलंब प्रतिबल'],
+  ['id', 'nilai mutlak', 'tegangan normal bertanda di serat teratas'],
+  ['it', 'valori assoluti', 'tensione normale con segno alla fibra superiore'],
+  ['ja', '最大絶対値', '上縁の符号付き垂直応力'],
+  ['ko', '최대 절댓값', '상연의 부호 있는 수직응력'],
+  ['ru', 'максимальные модули', 'нормальное напряжение со знаком'],
+] as const)('known wrong result: #1927 — %s asks the same Exercise 4 magnitude and Exercise 11 signed stress with and without parameters', (lang, magnitude, signedFiber) => {
+  const d = ALL_DICTS[lang]!;
+  for (const k of ['edu.ex4Desc', 'edu.ex4DescP']) expect.soft(d[k], `${lang} ${k}`).toContain(magnitude);
+  for (const k of ['edu.ex11Desc', 'edu.ex11DescP']) expect.soft(d[k], `${lang} ${k}`).toContain(signedFiber);
+});
+
+it.each([
+  ['id', null],
+  ['it', null],
+  ['ja', /[぀-ヿ一-鿿]/],
+  ['ko', /[가-힯]/],
+  ['ru', /[Ѐ-ӿ]/],
+] as const)('known wrong result: #1927 — %s teacher and admin assignment controls are translated with their placeholders', (lang, script) => {
+  const teacher = /^(exam\.assign\.|exam\.mine\.|admin\.settings\.assignments|edu\.author\.freeBody$)/;
+  const dict = ALL_DICTS[lang]!;
+  const keys = Object.keys(en).filter(k => teacher.test(k));
+  expect(keys.length).toBeGreaterThan(40);
+  for (const key of keys) {
+    expect.soft(dict[key], lang + ' ' + key).toBeTruthy();
+    if (script) expect.soft(dict[key], lang + ' ' + key).toMatch(script);
+    expect.soft(dict[key]?.match(/\{\w+\}/g)?.sort() ?? [], lang + ' ' + key).toEqual(en[key]?.match(/\{\w+\}/g)?.sort() ?? []);
+  }
+  expect.soft(keys.filter(k => dict[k] === en[k] && en[k]!.length > 12), lang).toEqual([]);
+});
