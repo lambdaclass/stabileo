@@ -22,12 +22,18 @@ export interface ExamplePreview {
   p: number[];
   /** Nodes as flat [x, y, …]; empty on models too dense for dots to read. */
   n: number[];
+  /** A dense model's members in one colour, back to front in three depth bands (then c, b, d are empty). */
+  z?: [string, string, string];
 }
 
 export const PREVIEW_W = 240;
 export const PREVIEW_H = 150;
 const MARGIN = 0.1;
-const MAX_SEGMENTS = 1000;
+const MAX_SEGMENTS = 6000;
+/** Above this many members a preview is drawn in depth bands, not by role. */
+const DENSE_SEGMENTS = 320;
+/** Segments shorter than this, in preview units, add noise and no shape. */
+const MIN_DENSE_SEGMENT = 1.2;
 const MAX_SHELLS = 120;
 const MAX_SUPPORTS = 28;
 const MAX_NODES = 40;
@@ -107,9 +113,14 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
     });
   }
   segs.sort((s, t) => t.depth - s.depth);
-  const kept = thin(segs, MAX_SEGMENTS);
-  const path = (role: PreviewRole) => kept.filter((s) => s.role === role)
-    .map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
+  const dense = segs.length > DENSE_SEGMENTS;
+  const kept = thin(dense ? segs.filter((s) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= MIN_DENSE_SEGMENT) : segs, MAX_SEGMENTS);
+  const draw = (list: Seg[]) => list.map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
+  const path = (role: PreviewRole) => (dense ? '' : draw(kept.filter((s) => s.role === role)));
+  const third = Math.ceil(kept.length / 3);
+  const bands: [string, string, string] | undefined = dense
+    ? [draw(kept.slice(0, third)), draw(kept.slice(third, 2 * third)), draw(kept.slice(2 * third))]
+    : undefined;
 
   const rings: { pts: [number, number][]; depth: number }[] = [];
   for (const ring of src.shells) {
@@ -140,5 +151,6 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
     s: shells,
     p: p.length / 3 <= MAX_SUPPORTS ? p : [],
     n,
+    ...(bands ? { z: bands } : {}),
   };
 }

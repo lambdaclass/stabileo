@@ -70,7 +70,7 @@
     {/each}
     <span class="tb-sep" aria-hidden="true"></span>
     <button class="tb-btn tb-all" class:on={allOn} aria-pressed={allOn} title={t('selection.allTip')}
-      onclick={() => { if (allOn) uiStore.multiKindSelect = false; else uiStore.selectAllKinds(kinds.map((k) => k.id)); }}
+      onclick={() => uiStore.toggleAllKinds(kinds.map((k) => k.id))}
       data-testid="bar-select-all">{t('selection.all')}</button>
   {:else if uiStore.currentTool === 'node'}
     <ToolNodeOptions />

@@ -31,3 +31,5 @@ A Professional model with slabs and walls no longer loses them in Basic: it read
 - **Notices:** the dialog says what is carried over simplified. The solver's notices (such as the second-order one) sit in one row above the view dock, with "More" to read them whole, instead of a block across the top of the model.
 
 In Basic 3D and Professional, node and member ids and the load values are drawn at the same size, constant on screen at any zoom (they were ids at a fixed screen size beside load values sized in the model, which came out much smaller). Opening an example turns node ids off in every mode, and a Professional model seen in Basic keeps the ids it had.
+
+Previews of large examples (stadiums, towers, domes, bridges) draw every member in one colour, back to front in three depth bands, instead of a sample coloured by role, so their shape reads. The function open in the side panel follows the model between Basic and Professional, as it does between 2D and 3D; a Professional panel Basic does not have (grid, plates, groups, building) comes back as Model data on the nodes. A saved session keeps a tab that shows a view as its own model, in its own mode.

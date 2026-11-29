@@ -66,6 +66,17 @@ describe('preview geometry', () => {
     expect(project(5, 5, 0, false).depth).toBeGreaterThan(project(0, 0, 0, false).depth);
   });
 
+  it('draws a dense model whole, in three depth bands of one colour, instead of a sample by role', () => {
+    const nodes = Array.from({ length: 21 * 21 }, (_, i) => ({ id: i + 1, x: (i % 21) * 2, y: Math.floor(i / 21) * 2, z: (i % 7) * 0.5 }));
+    const elements = nodes.flatMap((n, i) => (i % 21 < 20 ? [{ nodeI: n.id, nodeJ: n.id + 1 }] : []))
+      .concat(nodes.slice(0, nodes.length - 21).map((n) => ({ nodeI: n.id, nodeJ: n.id + 21 })));
+    const p = buildPreview({ nodes, elements, supports: [], shells: [] }, false);
+    expect(p.c + p.b + p.d).toBe('');
+    expect(p.z).toHaveLength(3);
+    const drawn = p.z!.join('').split('M').length - 1;
+    expect(drawn, 'every member long enough to read is drawn, none sampled away').toBeGreaterThan(elements.length * 0.95);
+  });
+
   it('returns an empty drawing for an empty model', () => {
     expect(buildPreview({ nodes: [], elements: [], supports: [], shells: [] }, true))
       .toEqual({ w: PREVIEW_W, h: PREVIEW_H, c: '', b: '', d: '', s: '', p: [], n: [] });

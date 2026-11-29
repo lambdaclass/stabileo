@@ -56,6 +56,24 @@ export function needsBasicCopy(p: ProOnly = proOnlyContent()): boolean {
   return p.shells + p.shellLoads + p.constraints + p.connectors > 0 || p.selfWeightRule;
 }
 
+/** A derived model's name: the tab's own, then what it was taken as. */
+const nameWith = (suffix: string) => `${modelStore.model.name || ''} (${suffix})`.trim();
+
+/** Basic's toggle set from PRO's rule; a rule it cannot state leaves the weight on. */
+function adoptBasicWeight(weight: ReturnType<typeof basicSelfWeight>): void {
+  uiStore.includeSelfWeight = weight?.on ?? true;
+  uiStore.selfWeightCaseId = weight?.caseId ?? null;
+}
+
+/** A model taken from this tab opens in a tab of its own; a plane cut keeps its plane and its banner there. */
+function openDerivedTab(name: string, derived: ModelSnapshot, mode: '2d' | '3d' | 'pro', cut: { stats: typeof uiStore.simplified2DStats; plane: typeof uiStore.drawPlane2D } | null): void {
+  tabManager.openCopy(name, { ...derived, name }, mode);
+  if (!cut?.stats) return;
+  uiStore.drawPlane2D = cut.plane;
+  uiStore.simplified2DMode = true;
+  uiStore.simplified2DStats = cut.stats;
+}
+
 /** Basic reads its toggle, PRO its rule: carry the rule into the toggle so the results stay the same. */
 function carrySelfWeightToBasic(): void {
   const basic = basicSelfWeight(modelStore.analysis?.selfWeight);
@@ -126,11 +144,9 @@ export function basicCopySnapshot(snapshot: ModelSnapshot, weight = basicSelfWei
 /** A simplified copy of this PRO tab in Basic, in a tab of its own; the PRO tab stays as it was. */
 export function openBasicCopy(nameSuffix: string): void {
   const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
-  const name = `${modelStore.model.name || ''} (${nameSuffix})`.trim();
-  const copy = { ...basicCopySnapshot(modelStore.snapshot(), weight), name };
-  tabManager.openCopy(name, copy, '3d');
-  uiStore.includeSelfWeight = weight?.on ?? true;
-  uiStore.selfWeightCaseId = weight?.caseId ?? null;
+  const name = nameWith(nameSuffix);
+  tabManager.openCopy(name, { ...basicCopySnapshot(modelStore.snapshot(), weight), name }, '3d');
+  adoptBasicWeight(weight);
 }
 
 /**
@@ -148,8 +164,7 @@ export function viewProInBasic(): void {
   modelStore.model.name = name;
   uiStore.analysisMode = '3d';
   uiStore.showNodeLabels3D = nodeIds;
-  uiStore.includeSelfWeight = weight?.on ?? true;
-  uiStore.selfWeightCaseId = weight?.caseId ?? null;
+  adoptBasicWeight(weight);
   markViewLanded();
 }
 
@@ -161,17 +176,11 @@ export function viewName(): string {
 export function moveViewToNewTab(): void {
   if (!viewBase.current) return;
   const derived = modelStore.snapshot();
-  const mode = uiStore.analysisMode;
-  const stats = uiStore.simplified2DMode ? uiStore.simplified2DStats : null;
-  const plane = uiStore.drawPlane2D;
-  const name = `${modelStore.model.name || ''} (${viewName()})`.trim();
+  const mode = uiStore.analysisMode as '2d' | '3d';
+  const cut = uiStore.simplified2DMode ? { stats: uiStore.simplified2DStats, plane: uiStore.drawPlane2D } : null;
+  const name = nameWith(viewName());
   restoreBase();
-  tabManager.openCopy(name, { ...derived, name }, mode);
-  if (stats) {
-    uiStore.drawPlane2D = plane;
-    uiStore.simplified2DMode = true;
-    uiStore.simplified2DStats = stats;
-  }
+  openDerivedTab(name, derived, mode, cut);
 }
 
 /**
@@ -189,7 +198,7 @@ export function leaveView(): { base: BaseMode; keptAs: string | null } | null {
 /** An edited view is copied to a tab of its own before anything replaces it, and the user is told where. */
 export function keepEditedView(): string | null {
   if (!viewEdited()) return null;
-  const name = `${modelStore.model.name || ''} (${viewName()})`.trim();
+  const name = nameWith(viewName());
   tabManager.keepCopy(name, { ...modelStore.snapshot(), name }, uiStore.analysisMode,
     uiStore.simplified2DMode ? uiStore.simplified2DStats : null);
   uiStore.toast(tp('view.keptInTab', { name }), 'info');
@@ -202,12 +211,8 @@ export function keepEditedView(): string | null {
  */
 export function moveCutToNewTab(suffix: string): void {
   const derived = modelStore.snapshot();
-  const stats = uiStore.simplified2DStats;
-  const plane = uiStore.drawPlane2D;
-  const name = `${modelStore.model.name || ''} (${suffix})`.trim();
+  const cut = { stats: uiStore.simplified2DStats, plane: uiStore.drawPlane2D };
+  const name = nameWith(suffix);
   restore3D();
-  tabManager.openCopy(name, { ...derived, name }, '2d');
-  uiStore.drawPlane2D = plane;
-  uiStore.simplified2DMode = true;
-  uiStore.simplified2DStats = stats;
+  openDerivedTab(name, derived, '2d', cut);
 }

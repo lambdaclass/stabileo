@@ -23,6 +23,7 @@ export interface ViewBase {
 
 let current = $state.raw<ViewBase | null>(null);
 let warned = false;
+let landedVersion = -1;
 
 function fingerprint(s: ModelSnapshot): string {
   return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined });
@@ -34,6 +35,7 @@ export const viewBase = {
   adopt(base: ViewBase | undefined): void {
     current = base ?? null;
     warned = false;
+    landedVersion = -1;
   },
   get warned(): boolean { return warned; },
   set warned(v: boolean) { warned = v; },
@@ -60,6 +62,7 @@ export function markViewLanded(): void {
   if (!current) return;
   current = { ...current, landed: fingerprint(modelStore.snapshot()) };
   historyStore.setStacks([], [], [], []);
+  landedVersion = modelStore.modelVersion;
 }
 
 /** A view that was begun and never installed, because the reduction refused. */
@@ -68,7 +71,8 @@ export function abandonView(): void {
 }
 
 export function viewEdited(): boolean {
-  return !!current && !!current.landed && fingerprint(modelStore.snapshot()) !== current.landed;
+  if (!current?.landed || modelStore.modelVersion === landedVersion) return false;
+  return fingerprint(modelStore.snapshot()) !== current.landed;
 }
 
 /** The base back on screen, whole, with its own undo; the view is dropped. */
@@ -94,3 +98,21 @@ export function viewBadge(base: BaseMode | undefined, shown: string): string {
   const label = (m: string) => (m === 'pro' ? 'PRO' : is3DWorkspace(m) ? '3D' : '2D');
   return base ? `${label(base)} → ${label(shown)}` : label(shown);
 }
+
+/**
+ * How a tab showing a view is kept in a saved session: as its own model, in its own mode, since
+ * the view is only a way of looking at it. A view edited since it was shown is kept as it is,
+ * its base without the undo history a session never keeps.
+ */
+export function storedViewTab<T extends { modelSnapshot: ModelSnapshot; analysisMode: string; viewBase?: ViewBase; simplified2D?: unknown; includeSelfWeight: boolean; selfWeightCaseId?: number | null }>(tab: T): T {
+  const base = tab.viewBase;
+  if (!base) return tab;
+  if (base.landed && fingerprint(tab.modelSnapshot) !== base.landed) {
+    return { ...tab, viewBase: { ...base, undo: { undo: [], redo: [], undoKinds: [], redoKinds: [] } } };
+  }
+  return {
+    ...tab, modelSnapshot: base.snapshot, analysisMode: base.mode, viewBase: undefined, simplified2D: null,
+    includeSelfWeight: base.includeSelfWeight, selfWeightCaseId: base.selfWeightCaseId,
+  };
+}
+

@@ -20,6 +20,7 @@
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
   import { overGizmo } from '../lib/axes/gizmo-press';
+  import AxesAffordance from './AxesAffordance.svelte';
   import { userComponent, XYZ, along, modelAxisOf, modelLoad3D, planeDistributedLoad, planeGlobalAngle, twoD } from '../lib/axes/display';
   import { nodeMoveArgs3D, nodeShown3D } from '../lib/axes/node-coords';
   import { relabelComponents, supportTypeShown } from '../lib/axes/user-names';
@@ -4715,10 +4716,7 @@
   ></canvas>
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes3D}
     <button type="button" class="axis-gizmo-hit" bind:this={axesHit3D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-3d" onclick={() => { axesStore.pickerOpen = true; }}></button>
-    <span class="axes-affordance" class:hover={gizmoHover} aria-hidden="true">
-      <span class="axes-affordance-caret"></span>
-      <span class="axes-affordance-label">{t('axes.open')}</span>
-    </span>
+    <AxesAffordance hover={gizmoHover} size={80} z={10} />
   {/if}
 
   <!-- Shell contour legend (visible only while a shell contour map is active) -->
@@ -5043,50 +5041,4 @@
     pointer-events: none;
   }
   .axis-gizmo-hit:hover, .axis-gizmo-hit:focus-visible { border-color: var(--st-interactive); }
-  .axes-affordance {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    width: 80px;
-    height: 80px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    pointer-events: none;
-    z-index: 10;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .axes-affordance.hover {
-    border-color: var(--st-hair-strong);
-    background: color-mix(in srgb, var(--st-surface-3) 18%, transparent);
-  }
-  .axes-affordance-caret {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 0;
-    height: 0;
-    border-left: 3px solid transparent;
-    border-right: 3px solid transparent;
-    border-top: 4px solid currentColor;
-    color: var(--st-text-3);
-    opacity: 0.75;
-  }
-  .axes-affordance.hover .axes-affordance-caret { color: var(--st-text); opacity: 1; }
-  .axes-affordance-label {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 6px);
-    padding: 6px 8px;
-    border: 1px solid var(--st-hair-strong);
-    border-radius: var(--st-radius);
-    background: var(--st-surface);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
-    color: var(--st-text-2);
-    font-size: 0.66rem;
-    line-height: 1.4;
-    white-space: nowrap;
-    opacity: 0;
-    transition: opacity 0.12s;
-  }
-  .axes-affordance.hover .axes-affordance-label { opacity: 1; transition-delay: 0.35s; }
 </style>

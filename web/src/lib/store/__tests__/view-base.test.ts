@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore, uiStore, historyStore } from '../index';
-import { beginView, markViewLanded, restoreBase, viewBase, viewEdited, viewBadge, abandonView } from '../view-base.svelte';
+import { beginView, markViewLanded, restoreBase, viewBase, viewEdited, viewBadge, abandonView, storedViewTab } from '../view-base.svelte';
 import { buildProjectFile } from '../file';
 import { resetSwitchBackup } from '../switch-2d';
 
@@ -81,6 +81,22 @@ describe('a tab that shows a reduced view of its own model', () => {
     markViewLanded();
     modelStore.clear();
     expect(viewBase.current).toBeNull();
+  });
+
+  it('a saved session keeps a view tab as its own model, unless the view was edited', () => {
+    beginView();
+    showPartOfIt();
+    markViewLanded();
+    const tab = { modelSnapshot: modelStore.snapshot(), analysisMode: '2d', viewBase: viewBase.current!, simplified2D: null, includeSelfWeight: false, selfWeightCaseId: null };
+    const kept = storedViewTab(tab);
+    expect(kept.viewBase).toBeUndefined();
+    expect(kept.analysisMode).toBe('3d');
+    expect(kept.modelSnapshot.nodes).toHaveLength(4);
+
+    modelStore.updateNode(1, 1, 0, 0);
+    const edited = storedViewTab({ ...tab, modelSnapshot: modelStore.snapshot() });
+    expect(edited.modelSnapshot.nodes).toHaveLength(3);
+    expect(edited.viewBase?.undo.undo).toEqual([]);
   });
 
   it('reads its badge as the base mode, then the mode shown', () => {

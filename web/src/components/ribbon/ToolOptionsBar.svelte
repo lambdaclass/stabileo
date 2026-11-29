@@ -124,7 +124,7 @@
      delete button floats over the model (Viewport, Viewport3D), so a selection
      no longer pushes the drawing down with a row of its own. -->
 {#if !phone}
-<div class="tool-bar" class:dragging={drag !== null} bind:this={bar} style:left="{at.left}px" style:top="{at.top}px" role="toolbar" aria-label={t('toolBar.label')} data-testid="tool-options-bar">
+<div class="tool-bar" class:dragging={drag !== null} bind:this={bar} style:left="{at.left}px" style:top="{at.top}px" style:visibility={size.W > 0 ? null : 'hidden'} role="toolbar" aria-label={t('toolBar.label')} data-testid="tool-options-bar">
   <button
     type="button"
     class="tb-grip"

@@ -950,6 +950,12 @@ function createUIStore() {
       return multiKindSelect && kinds.every((k) => selectKinds.has(k));
     },
 
+    /** All on, or back to the primary kind alone when they already are. */
+    toggleAllKinds(kinds: readonly SelectMode[]): void {
+      if (this.allKindsOn(kinds)) this.multiKindSelect = false;
+      else this.selectAllKinds(kinds);
+    },
+
     get selectedNodes() { return selectedNodes; },
     get selectedElements() { return selectedElements; },
     get selectedLoads() { return selectedLoads; },

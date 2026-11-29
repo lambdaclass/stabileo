@@ -292,6 +292,22 @@ test.describe('@smoke examples on a phone', () => {
   });
 });
 
+test.describe('@smoke the side panel follows the model between modes', () => {
+  test('Members in Basic is Members in PRO; a PRO-only tab comes back as Model data on the nodes', async ({ page }) => {
+    await openBasic(page);
+    await page.getByTestId('rb-cmd-sections').click();
+    await page.getByTestId('dt-tab-elements').click();
+    await expect(page.getByTestId('dt-tab-elements')).toHaveClass(/active/);
+    await page.getByTestId('ws-pro').click();
+    await expect(page.getByTestId('pro-panel-title')).toHaveText(/Members/);
+
+    await page.evaluate(() => window.__stabileoActions.openProTab('grid'));
+    await page.getByTestId('ws-space').click();
+    await expect(page.getByTestId('basic-panel')).toHaveAttribute('data-panel', 'data');
+    await expect(page.getByTestId('dt-tab-nodes')).toHaveClass(/active/);
+  });
+});
+
 test.describe('@smoke moving and selecting from the floating bar', () => {
   test('Move switches between the view and the nodes, and Select between kinds, with All a press away', async ({ page }) => {
     await openBasic(page);
@@ -396,7 +412,7 @@ test.describe('@smoke settings in every mode', () => {
     await expect(page.getByTestId('cfg-node-style')).toBeVisible();
 
     await page.getByTestId('ws-pro').click();
-    await page.getByTestId('pro-settings').click();
+    await expect(page.getByTestId('pro-settings'), 'Settings stays open on the way to PRO').toHaveAttribute('aria-pressed', 'true');
     expect((await headings()).map((h) => h.toLowerCase())).toEqual(['view', 'grid', 'model', 'results', 'general']);
     for (const id of ['cfg-inline-help', 'cfg-design-in-pro']) {
       expect(await hintUnderItsBox(page, id), id).toEqual({ below: true, wide: true, short: true });

@@ -91,6 +91,7 @@
   } from './lib/store/workspace-switch';
   import { viewBase, viewEdited } from './lib/store/view-base.svelte';
   import { modeLock } from './lib/store/mode-lock.svelte';
+  import { basicPanelFor, proTabFor } from './lib/store/panel-carry';
   import ModeLockDialog from './components/shell/ModeLockDialog.svelte';
   import { shellLayout } from './lib/store/shell-layout.svelte';
 
@@ -737,6 +738,26 @@
     currentAppMode = uiStore.appMode;
     replaceAppUrl(currentAppMode, modelStore.model.name);
   }
+
+  /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
+  let panelMode: string | null = null;
+  $effect(() => {
+    const mode = uiStore.appMode;
+    untrack(() => {
+      const prev = panelMode;
+      panelMode = mode;
+      if (prev === null || prev === mode || uiStore.isMobile) return;
+      if (prev === 'basico' && mode === 'pro') {
+        const tab = proTabFor(basicPanel, basicDataTab);
+        if (tab) uiStore.proActiveTab = tab;
+      } else if (prev === 'pro' && mode === 'basico') {
+        if (!uiStore.proPanelVisible) return;
+        const next = basicPanelFor(uiStore.proActiveTab);
+        basicDataTab = next.dataTab;
+        basicPanel = next.panel;
+      }
+    });
+  });
 
   /** Which mode the tab is shown in, and what it takes to change it. */
   const workspace = $derived(currentWorkspace());

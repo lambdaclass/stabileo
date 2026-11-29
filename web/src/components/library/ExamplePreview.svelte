@@ -18,13 +18,18 @@
     return out;
   });
   const R = 3.6;
-  const dense = $derived(((p?.c ?? '') + (p?.b ?? '') + (p?.d ?? '')).split('M').length > 160);
+  const dense = $derived(!!p?.z || ((p?.c ?? '') + (p?.b ?? '') + (p?.d ?? '')).split('M').length > 160);
   const tri = (x: number, y: number) => `${x},${y} ${x - R},${y + R * 1.5} ${x + R},${y + R * 1.5}`;
 </script>
 
 <svg class="xp" class:dense viewBox="0 0 {PREVIEW_W} {PREVIEW_H}" aria-hidden="true" focusable="false" data-preview={id}>
   {#if p}
-    {#if p.s}<path class="xp-shell" d={p.s} />{/if}
+    {#if p.s}<path class="xp-shell" class:dense={!!p.z} d={p.s} />{/if}
+    {#if p.z}
+      <path class="xp-member xp-band" d={p.z[0]} stroke-opacity="0.32" />
+      <path class="xp-member xp-band" d={p.z[1]} stroke-opacity="0.55" />
+      <path class="xp-member xp-band" d={p.z[2]} stroke-opacity="0.85" />
+    {/if}
     {#if p.d}<path class="xp-member xp-light" d={p.d} stroke={ROLE_COLOUR.diagonal} />{/if}
     {#if p.b}<path class="xp-member" d={p.b} stroke={ROLE_COLOUR.beam} />{/if}
     {#if p.c}<path class="xp-member" d={p.c} stroke={ROLE_COLOUR.column} />{/if}
@@ -45,6 +50,8 @@
   .xp-light { stroke-width: 1.1; }
   .dense .xp-member { stroke-width: 1; }
   .dense .xp-light { stroke-width: 0.7; }
+  .xp-band { stroke: #9cc4e6; stroke-width: 0.8; }
+  .xp-shell.dense { fill: rgba(120, 160, 200, 0.06); stroke: none; }
   .xp-shell { fill: rgba(120, 160, 200, 0.1); stroke: rgba(120, 160, 200, 0.26); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
   .xp-node { fill: #dde7f2; }
   .xp-support { fill: #8fa0b4; }

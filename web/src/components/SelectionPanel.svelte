@@ -29,10 +29,6 @@
   const MODES = $derived(selectKindsFor(uiStore.appMode === 'pro'));
   const ALL_MODES = SELECT_KINDS;
   const allOn = $derived(uiStore.allKindsOn(MODES.map((m) => m.id)));
-  function toggleAll() {
-    if (allOn) uiStore.multiKindSelect = false;
-    else uiStore.selectAllKinds(MODES.map((m) => m.id));
-  }
 
   const KIND_LABEL = Object.fromEntries(ALL_MODES.map((m) => [m.id, m.key])) as Record<string, string>;
 
@@ -295,7 +291,7 @@
       class:on={allOn}
       aria-pressed={allOn}
       title={t('selection.allTip')}
-      onclick={toggleAll}
+      onclick={() => uiStore.toggleAllKinds(MODES.map((m) => m.id))}
       data-testid="select-all-kinds"
     >{t('selection.all')}</button>
   </div>
