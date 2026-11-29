@@ -12,7 +12,7 @@ import { combineResults3D } from '../engine/wasm-solver';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { uzAt, type DeflectionModel } from '../engine/detailing/slab-deflection';
 import { beamDemands, slabDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
-import { cantileverRoot, chordDeflectionEI, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
+import { cantileverRoot, chordCurve, governingChordStations, slabEdges, type LoadState, type Serviceable, type ServiceSpan, type SlabEdges } from '../rc-sheets/deflection';
 import type { BeamDemand } from '../rc-sheets/beam-row';
 import type { SlabDemand, SlabFace } from '../rc-sheets/slab-row';
 import type { LevelGeometry } from '../rc-sheets/slab-plan';
@@ -85,14 +85,6 @@ function groundSlabs(groups: readonly DemandGroup[], input: DemandInput): { keys
 
 const onSprings = (n: number) => [...modelStore.supports.values()].some((s) => s.nodeId === n && (s.type === 'spring' || s.type === 'spring3d'));
 
-/** The value at `x` of a curve sampled at `xs`, linearly between samples. */
-function interp(xs: readonly number[], ys: readonly number[], x: number): number {
-  for (let i = 1; i < xs.length; i++) {
-    if (x <= xs[i]! + 1e-9) return xs[i]! - xs[i - 1]! > 1e-12 ? ys[i - 1]! + ((ys[i]! - ys[i - 1]!) * (x - xs[i - 1]!)) / (xs[i]! - xs[i - 1]!) : ys[i]!;
-  }
-  return ys.length ? ys[ys.length - 1]! : 0;
-}
-
 /**
  * A span's load groups where the total sags most: each group's chord deflection times EI there,
  * and its moment where the total sagging moment peaks (at the root of a cantilever, as hogging).
@@ -103,20 +95,17 @@ function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand>>, nam
     const env = own[g]?.env;
     if (!env?.length) return null;
     const xs = env.map((e) => e.x), ms = env.map((e) => e.pos - e.neg);
-    return { xs, ms, ks: chordDeflectionEI(xs, ms, d.length, root) };
+    return chordCurve(xs, ms, d.length, root);
   };
   const curves = GROUPS.map(curve);
   if (!curves[0]) return null;
-  const grid = Array.from({ length: 65 }, (_, i) => (i / 64) * d.length);
-  const total = (pick: 'ks' | 'ms', x: number) => curves.reduce((s, c) => s + (c ? interp(c.xs, c[pick], x) : 0), 0);
-  const argmax = (f: (x: number) => number) => grid.reduce((b, x) => (f(x) > f(b) ? x : b), grid[0]!);
-  const xk = argmax((x) => total('ks', x));
-  const xm = root === 'start' ? 0 : root === 'end' ? d.length : argmax((x) => total('ms', x));
+  const peaks = governingChordStations(curves.filter(c => c !== null));
+  const xm = root === 'start' ? 0 : root === 'end' ? d.length : peaks.moment;
   const state = (i: number): LoadState => {
     const c = curves[i];
     if (!c) return ZERO;
-    const m = interp(c.xs, c.ms, xm);
-    return { k: interp(c.xs, c.ks, xk), m: root ? -m : m };
+    const m = c.at(xm).moment;
+    return { k: c.at(peaks.displacement).k, m: root ? -m : m };
   };
   return { dead: state(0), live: state(1), roof: state(2), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
 }

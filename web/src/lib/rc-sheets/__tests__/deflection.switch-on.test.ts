@@ -1,6 +1,6 @@
 /** Deflections of the sheets' beams and slabs: the depth that spares the calculation, and the cracked, long-term deflection against each code's limit. */
 import { describe, it, expect } from 'vitest';
-import { aciDeflection, cantileverRoot, chordDeflectionEI, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, type DeflectionInput, type ServiceSpan } from '../deflection';
+import { aciDeflection, cantileverRoot, chordCurve, chordDeflectionEI, governingChordStations, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, type DeflectionInput, type ServiceSpan } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
 import { slabRow, type SlabDemand } from '../slab-row';
@@ -246,7 +246,7 @@ describe('the design data', () => {
   });
 });
 
-it.skip('known wrong result: #2670 — the triangular point-load moment diagram gives PL³/48 at midspan', () => {
+it('known wrong result: #2670 — the triangular point-load moment diagram gives PL³/48 at midspan', () => {
   const L = 6, P = 12;
   const EI = chordDeflectionEI([0,L/2,L], [0,P*L/4,0], L);
   expect(EI[1]).toBeCloseTo(P * L**3 / 48, 10);
@@ -256,4 +256,14 @@ it.skip('known wrong result: #2670 — the triangular point-load moment diagram 
     const moments = root === 'start' ? [-P*L,0] : [0,-P*L];
     expect(chordDeflectionEI([0,L], moments, L, root)[root === 'start' ? 1 : 0]).toBeCloseTo(P * L**3 / 3, 10);
   }
+});
+
+it('evaluates the governing deflection between stations under an eccentric point load', () => {
+  const L = 6, a = 2, P = 12;
+  const curve = chordCurve([0,a,L], [0,P*a*(L-a)/L,0], L);
+  const peak = governingChordStations([curve]);
+  const distanceFromRight = Math.sqrt((L*L - a*a) / 3);
+  expect(peak.displacement).toBeCloseTo(L - distanceFromRight, 11);
+  expect(curve.at(peak.displacement).k).toBeCloseTo(P*a*distanceFromRight*(L*L-a*a-distanceFromRight**2)/(6*L), 10);
+  expect(peak.moment).toBe(a);
 });

@@ -118,27 +118,55 @@ export function combinedStates(sv: ServiceSpan, psi: number): { dead: LoadState;
  * moments `ms` at `xs` (sagging positive), positive downward: ∫ G(x, ξ)·M(ξ) dξ with the simple
  * span's influence function; for a cantilever held at `root`, from the tangent at the root.
  */
-export function chordDeflectionEI(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end'): number[] {
-  const n = xs.length;
-  if (n < 2 || !(L > 0)) return xs.map(() => 0);
-  const trap = (f: (i: number) => number, a: number, b: number) => {
-    let s = 0;
-    for (let i = a; i < b; i++) s += ((f(i) + f(i + 1)) / 2) * (xs[i + 1]! - xs[i]!);
-    return s;
-  };
-  if (root) {
-    return xs.map((x, j) => {
-      const [a, b] = root === 'start' ? [0, j] : [j, n - 1];
-      return -trap((i) => Math.abs(x - xs[i]!) * ms[i]!, a, b);
-    });
+export function chordCurve(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end') {
+  const slopes = [0], values = [0];
+  for (let i = 1; i < xs.length; i++) {
+    const h = xs[i]! - xs[i - 1]!, left = ms[i - 1]!, right = ms[i]!;
+    values.push(values[i - 1]! + slopes[i - 1]! * h - h * h * (2 * left + right) / 6);
+    slopes.push(slopes[i - 1]! - h * (left + right) / 2);
   }
-  const x0 = xs[0]!;
-  return xs.map((x, j) => {
-    const u = x - x0;
-    const left = trap((i) => (xs[i]! - x0) * ms[i]!, 0, j);
-    const right = trap((i) => (L - (xs[i]! - x0)) * ms[i]!, j, n - 1);
-    return ((L - u) * left + u * right) / L;
-  });
+  const slope = root === 'start' || !(L > 0) ? 0 : root === 'end' ? -slopes.at(-1)! : -values.at(-1)! / L;
+  const base = root === 'end' ? -values.at(-1)! - slope * L : 0;
+  function at(x: number) {
+    let lo = 0, hi = xs.length;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (xs[mid]! <= x) lo = mid;
+      else hi = mid;
+    }
+    const h = x - xs[lo]!, m = ms[lo]!, span = (xs[lo + 1] ?? xs[lo]!) - xs[lo]!;
+    const gradient = span > 0 ? (ms[lo + 1]! - m) / span : 0;
+    return {
+      k: base + slope * (x - xs[0]!) + values[lo]! + h * (slopes[lo]! - h * (m / 2 + h * gradient / 6)),
+      slope: slope + slopes[lo]! - h * (m + gradient * h / 2),
+      moment: m + h * gradient,
+    };
+  }
+  return { at, xs };
+}
+
+export function chordDeflectionEI(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end'): number[] {
+  if (xs.length < 2 || !(L > 0)) return xs.map(() => 0);
+  const curve = chordCurve(xs, ms, L, root);
+  return xs.map(x => curve.at(x).k);
+}
+
+export function governingChordStations(curves: readonly ReturnType<typeof chordCurve>[]) {
+  const knots = [...new Set(curves.flatMap(curve => curve.xs))].sort((a, b) => a - b);
+  const candidates = [...knots];
+  const sum = (key: 'k' | 'slope' | 'moment', x: number) => curves.reduce((total, curve) => total + curve.at(x)[key], 0);
+  for (let i = 1; i < knots.length; i++) {
+    const left = knots[i-1]!, width = knots[i]! - left;
+    const c = sum('slope', left), mid = sum('slope', left + width / 2), end = sum('slope', knots[i]!);
+    const a = 2 * (c + end - 2 * mid), b = end - c - a;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) continue;
+    const q = -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(disc));
+    const roots = a === 0 ? [-c / b] : [q / a, c / q];
+    for (const t of roots) if (t > 0 && t < 1) candidates.push(left + width * t);
+  }
+  const peak = (points: number[], key: 'k' | 'moment') => points.reduce((best, x) => sum(key, x) > sum(key, best) ? x : best);
+  return { displacement: peak(candidates, 'k'), moment: peak(knots, 'moment') };
 }
 
 const xiOf = (m: LoadMonths) => XI[m] ?? 2;
