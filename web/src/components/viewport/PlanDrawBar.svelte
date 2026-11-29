@@ -9,7 +9,7 @@
 
   import ProfilePick from './ProfilePick.svelte';
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
-  import { COMPOSITE_FAMILIES, COMPOSITE_KINDS, encased, type CompositeKind } from '../../lib/model/building/catalogue-section';
+  import { BEAM_PROFILE_FAMILIES, COLUMN_PROFILE_FAMILIES, COMPOSITE_FAMILIES, COMPOSITE_KINDS, encased, type CompositeKind } from '../../lib/model/building/catalogue-section';
   import { TYPOLOGIES } from '../../lib/model/physical/types';
   import { profileByName } from '../../lib/data/steel-profiles';
   import { DECKS } from '../../lib/model/building/slab-catalogue';
@@ -18,8 +18,7 @@
   /** The ways a column of each typology is drawn: steel and filled tubes are placed by their fixed point. */
   const columnModes = (tp: string, kind: CompositeKind): ColumnMode[] => tp === 'steel' || (tp === 'composite' && !encased(kind)) ? ['point']
     : tp === 'composite' ? ['corners', 'capture', 'side'] : tp === 'timber' ? ['corners', 'capture', 'point', 'side'] : ['corners', 'capture', 'polyline', 'point', 'side'];
-  const STEEL_FAMILIES = ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP', 'UPN', 'RHS', 'SHS', 'CHS'];
-  const BEAM_FAMILIES = ['IPE', 'IPN', 'HEA', 'HEB', 'W', 'UPN', 'C', 'RHS'];
+  const STEEL_FAMILIES = COLUMN_PROFILE_FAMILIES, BEAM_FAMILIES = BEAM_PROFILE_FAMILIES;
   const BRACE_FAMILIES = ['UPN', 'L', 'RHS', 'SHS', 'CHS', 'IPE'];
   function profile(name: string) {
     if (c.typology === 'steel') c.profile = name; else c.composite.profile = name;

@@ -7,6 +7,7 @@
   import Hint from '../Hint.svelte';
   import { t, tp } from '../../../lib/i18n';
   import TypologyPicker from './TypologyPicker.svelte';
+  import BuildingSlabList from './BuildingSlabList.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { buildingSlabMeshes, removeBuildingSlabMeshes } from './slab-mesh-commands';
   import { deckOf } from '../../../lib/model/building/slab-catalogue';
@@ -52,6 +53,8 @@
   {/if}
   {#if simplified}<p class="pk-hint" role="status">{simplified}</p>{/if}
 </section>
+
+<BuildingSlabList />
 
 <style>
   .bs-draw { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--st-hair); }

@@ -337,6 +337,70 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect(polar).not.toHaveAttribute('aria-pressed', was!);
   });
 
+  test('each step lists what it drew, to rename, pick and edit again: a beam\'s typology, a slab\'s type, a stair\'s width, a column\'s profile', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.getByTestId('plan-draw-exit').click();
+
+    const group = async (name: string) => (await model(page)).groups?.find(([, g]) => (g as { name?: string }).name === name)?.[1];
+    await page.getByTestId('building-tab-beams').click();
+    await expect(page.getByTestId('building-beam-list')).toBeVisible();
+    await page.getByTestId('beam-open-V1').click();
+    await page.getByTestId('beam-typology-V1').selectOption('inverted');
+    await expect.poll(async () => (await group('V1'))?.data?.typology, 'placed again as an inverted beam').toBe('inverted');
+    await page.getByTestId('beam-name-V1').fill('VA');
+    await page.getByTestId('beam-name-V1').press('Enter');
+    await expect.poll(async () => (await group('VA'))?.data?.kind).toBe('beam');
+    await page.getByTestId('beam-select-V2').click();
+    await expect(page.getByTestId('beam-typology-V2'), 'picked in the model, its fold opens').toBeVisible();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('slab-open-L1').click();
+    await page.getByTestId('slab-typology-L1').selectOption('waffle');
+    await expect.poll(async () => (await group('L1'))?.data?.typology).toBe('waffle');
+    await expect(page.getByTestId('slab-ribs-h-L1'), 'a waffle takes its ribs, not a thickness').toBeVisible();
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 7, 0);
+    await page.keyboard.type('@4.5;0');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('stair-open-E1').click();
+    await expect(page.getByTestId('stair-preview-E1')).toBeVisible();
+    await expect(page.getByTestId('stair-apply-E1'), 'nothing to apply until a value changes').toBeDisabled();
+    await page.getByTestId('stair-width-E1').fill('150');
+    await page.getByTestId('stair-width-E1').press('Enter');
+    await page.getByTestId('stair-apply-E1').click();
+    await expect.poll(async () => ((await group('E1'))?.data?.circulation as { width?: number } | undefined)?.width).toBeCloseTo(1.5, 6);
+
+    await page.getByTestId('building-tab-columns').click();
+    await page.getByTestId('column-open-C1').click();
+    await page.getByTestId('column-typology-C1').selectOption('steel');
+    await expect.poll(async () => (await group('C1'))?.data?.typology).toBe('steel');
+    await expect(page.getByTestId('column-profile-C1-family'), 'a steel column shows its profile').toBeVisible();
+  });
+
   test('the selection edits what was drawn: a beam between two slabs asks which stays, an end is released, a beam is extended to a picked point', async ({ pro: page }) => {
     await levelsOnly(page);
     await page.getByTestId('building-columns-draw').click();

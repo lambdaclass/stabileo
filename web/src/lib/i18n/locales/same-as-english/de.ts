@@ -631,4 +631,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'planDraw.key.load',
   'planDraw.loadMode.polygon',
   'building.facades.layer',
+  'building.elements.name',
+  'building.elements.material',
 ];

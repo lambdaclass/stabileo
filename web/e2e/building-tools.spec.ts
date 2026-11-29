@@ -93,6 +93,7 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('plan-draw-exit').click();
 
     await expect(page.getByTestId('column-row-C1')).toBeVisible();
+    await page.getByTestId('column-open-C1').click();
     await page.getByTestId('column-to-C1').selectOption({ label: 'N2' });
     s = await snap(page);
     const c1 = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1];
@@ -100,7 +101,6 @@ test.describe('@smoke the Building mode in steps', () => {
     const members = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } };
     expect(members.members.elements, 'with a piece per storey').toHaveLength(2);
 
-    await page.getByTestId('column-open-C1').click();
     await page.getByTestId('column-size-C1-1').fill('40×50');
     await page.getByTestId('column-size-C1-1').press('Enter');
     await expect.poll(async () => {

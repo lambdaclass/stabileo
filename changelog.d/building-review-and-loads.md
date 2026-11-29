@@ -58,3 +58,16 @@ The storeys table takes a foundation level under the lowest storey: the columns 
 on the footings, their base fixed. In «Review and loads», the walls of a template's layer become line
 loads on the slab of their level: the two faces of each wall give its axis and thickness. In the
 drawing bar, the element kind keeps the accent and the way of drawing a quieter mark.
+
+Each step of the Building panel lists what it has drawn, as a list that folds, each element a fold
+of its own: the columns and walls; the beams, the slabs and the loads drawn on the plan, level by
+level with the active storey open; the stairs and ramps. Folded, an element shows its name and what
+it is; a button picks it in the model and another deletes it, and an element picked in the view opens
+by itself. Opened, it is renamed and edited with the same choices the drawing offers: a column's
+typology, profile, material, span, base and fixed point and its pieces storey by storey; a wall's
+typology, thickness and material; a beam's typology, size or profile, material and pinned ends,
+placed again and fitted to the slabs along it; a slab's type, thickness or ribs, direction, rise,
+deck or soil and material; a load's value and case. A stair shows its section and is laid out again
+with a new width, risers, finishes, waist, live load or way of modeling, the section following the
+values before they are applied. Each edit is one undo step and goes through the same model the
+members', plates' and specifications' panels show.

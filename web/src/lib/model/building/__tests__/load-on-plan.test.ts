@@ -5,7 +5,7 @@ import '../../../store/index';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
-import { planLoadPatch, placePlanLoad } from '../load-on-plan';
+import { deletePlanLoad, editPlanLoad, planLoadPatch, planLoads, placePlanLoad } from '../load-on-plan';
 import { slabOutlines } from '../slab-outlines';
 import { placeSlabs } from '../build-on-grid';
 import { buildingIssues } from '../review';
@@ -51,6 +51,25 @@ describe('loads drawn on the plan', () => {
     historyStore.undo();
     historyStore.undo();
     expect(modelStore.model.groups.has(r.zoneId!)).toBe(false);
+  });
+
+  it('lists the loads drawn, and edits one\'s value and case with the area load it spreads as, or deletes it with its zone', () => {
+    bay();
+    const r = placePlanLoad({ kind: 'line', points: [{ x: 1, y: 2 }, { x: 5, y: 2 }], value: 6, caseId: live(), z: 3, width: 0.15, size: 0.2 }, 'F1');
+    expect(planLoads().map((l) => [l.name, l.kind, l.value, l.z])).toEqual([['F1', 'line', 6, 3]]);
+    const q0 = (modelStore.model.groups.get(r.defId!)!.data as { q: number }).q;
+    expect(editPlanLoad(r.defId!, { value: 0 })).toBe(false);
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!.id;
+    expect(editPlanLoad(r.defId!, { value: 9, caseId: dead })).toBe(true);
+    const d = modelStore.model.groups.get(r.defId!)!.data as { q: number; caseId: number; drawn: { value: number } };
+    expect(d.q).toBeCloseTo(q0 * 1.5, 9);
+    expect(d.caseId).toBe(dead);
+    expect(d.drawn.value).toBe(9);
+    deletePlanLoad(r.defId!);
+    expect(modelStore.model.groups.has(r.defId!)).toBe(false);
+    expect(modelStore.model.groups.has(r.zoneId!)).toBe(false);
+    historyStore.undo();
+    expect(planLoads()).toHaveLength(1);
   });
 
   it('refuses a load with no slab under it', () => {

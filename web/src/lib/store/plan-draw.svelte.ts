@@ -292,10 +292,10 @@ function columnSection(f: Footprint): number | null {
   return null;
 }
 
-/** The storeys a column or a wall drawn on this storey spans: the ones chosen, else this one to its ceiling. */
 /** The column's «to» that means the top level, whatever it is when the column is drawn. */
 export const TOP = '__top';
 
+/** The storeys a column or a wall drawn on this storey spans: the ones chosen, else this one to its ceiling. */
 function span(): { from: string; to: string } {
   const all = levels();
   // On the lowest storey, a column starts at the foundation when there is one, as in CYPECAD.
