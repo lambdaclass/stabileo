@@ -230,3 +230,23 @@ describe('the FIUBA course\'s criteria in CIRSOC beams', () => {
     expect(Math.min(...r.proposed.top.map((g) => g.dia))).toBeGreaterThanOrEqual(Math.max(r.proposed.stirrups.dia, bottom / 2));
   });
 });
+
+it.skip.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts for incomplete forces', code => {
+  const k = combo({ mStart: -90, mSpan: 60, mEnd: -130, mPos: 60, mNeg: 130, xPos: 2.8, xNeg: 6 });
+  const rules = rulesFor(code);
+  const col = { key: 'column:2:0', name: 'C', b: 0.4, h: 0.4, length: 3, lu: 3, psiTop: 1, psiBot: 1, cases: [{ combo: 'U', pu: 120, mxTop: 8, mxBot: 9, myTop: 4, myBot: 5, vx: 5, vy: 7 }] };
+  const cctx = { mat: ctx.mat, cover: ctx.cover, tieDia: 8, diameters: ctx.diameters };
+  const valid = [rules.beamRow(demand({ combos: [k] }), ctx, undefined, fmt), rules.columnRow(col, cctx, undefined, fmt)];
+  for (const row of valid) expect(row.verifications.some(v => v.label === 'rcSheets.v.forcesMissing' || v.label === 'rcSheets.v.noForceCombos')).toBe(false);
+  for (const absent of [false, true]) {
+    const missing = absent ? [] : ['U2', 'U7'];
+    const beam = rules.beamRow(demand({ combos: absent ? [] : [k], missing }), ctx, undefined, fmt);
+    const column = rules.columnRow({ ...col, cases: absent ? [] : col.cases, missing }, cctx, undefined, fmt);
+    for (const row of [beam, column]) {
+      expect(row.status).toBe('fail');
+      const reason = row.verifications.find(v => v.label === (absent ? 'rcSheets.v.noForceCombos' : 'rcSheets.v.forcesMissing'));
+      expect(reason?.ok).toBe(false);
+      if (!absent) expect(reason?.demand).toBe('U2, U7');
+    }
+  }
+});
