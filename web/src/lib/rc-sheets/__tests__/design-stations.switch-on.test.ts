@@ -38,7 +38,7 @@ describe('the design stations of a member', () => {
     if (refused) expect(ts.length).toBeGreaterThanOrEqual(41);
   });
 
-  it.skip('known wrong result: #2670 read the peak under a point load where the critical stations refuse it', () => {
+  it('known wrong result: #2670 read the peak under a point load where the critical stations refuse it', () => {
     const conc = modelStore.addMaterial({ name: 'H-25', e: 23500, nu: 0.2, rho: 25, fy: 25, fc: 25 });
     const sec = modelStore.addSection({ name: '20×40', a: 0.08, iy: 0.2 * 0.4 ** 3 / 12, iz: 0.4 * 0.2 ** 3 / 12, j: 0.001, b: 0.2, h: 0.4, shape: 'rect' } as never);
     const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4.37, 0, 0);

@@ -147,16 +147,7 @@ describe('the stairs the sheets find', () => {
 });
 
 describe('a stair through the sheets\' outputs', () => {
-  it('schedules each position as many times as the width or the run takes, bent as it is placed', async () => {
-    const { stairPieces } = await import('../schedule/pieces');
-    const e = stairPieces(r);
-    expect(e.family).toBe('stair');
-    expect(e.pieces.map((p) => p.kind)).toEqual(r.bars.map((b) => ({ main: 'stairMain', landing: 'stairLanding', topFoot: 'stairTop', topFootFlight: 'stairTop', topHead: 'stairTop', dist: 'stairDist', distTop: 'stairDist' })[b.role]));
-    const main = r.bars.find((b) => b.role === 'main')!;
-    expect(main.count).toBe(Math.floor((1.2 - 2 * 0.025 - main.dia / 1000) / main.spacing + 1e-9) + 1);
-  });
-
-  it.skip('known wrong result: #2670 schedules each position as many times as the width or the run takes, bent as it is placed', async () => {
+  it('known wrong result: #2670 schedules each position as many times as the width or the run takes, bent as it is placed', async () => {
     const { stairPieces } = await import('../schedule/pieces');
     const e = stairPieces(r);
     expect(e.family).toBe('stair');

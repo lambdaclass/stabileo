@@ -42,15 +42,7 @@ describe('wall in-plane shear', () => {
     expect(checkWallInPlaneShear({ ...base, vu: 200 }).ok).toBe(true);
   });
 
-  it('recognises the §11.5.4.2 ceiling, where more steel does not help', () => {
-    // Above 0,66 √f'c A_cv the wall fails by web crushing (0,83 was the 2005 value).
-    const heavy = checkWallInPlaneShear({ ...base, rhoT: 0.02, vu: 100 });
-    expect(heavy.atLimit).toBe(true);
-    expect(heavy.phiVn).toBeCloseTo(0.75 * heavy.vnLimit, 6);
-    expect(heavy.memo).toMatch(/aplastamiento del alma/);
-  });
-
-  it.skip('known wrong result: #2670 recognises the §11.5.4.2 ceiling, where more steel does not help', () => {
+  it('known wrong result: #2670 recognises the §11.5.4.2 ceiling, where more steel does not help', () => {
     const heavy = checkWallInPlaneShear({ ...base, rhoT: 0.02, vu: 100 });
     expect(heavy.vnLimit).toBeCloseTo(2640, 9);
     expect(heavy.phiVn).toBeCloseTo(1980, 9);
@@ -110,19 +102,7 @@ describe('wall axial-flexural interaction', () => {
 });
 
 describe('a wall base read from the first row of elements', () => {
-  it('carries each strip\'s shear moment down to the base: a cantilever wall under a top load H has M = H·(hw − z) at z', async () => {
-    const { wallBaseResultants } = await import('../wall-design');
-    const H = 100, hw = 3, t = 0.2, w = 0.5, row = 0.5;
-    const centre = 1;
-    const sigmaAt = (u: number) => (12 * H * (hw - row / 2) * (u - centre)) / (t * 2 ** 3);
-    const strips = [0.25, 0.75, 1.25, 1.75].map((u) => ({ u, width: w, thickness: t, sigma: -sigmaAt(u), tau: H / (t * 2), dz: row / 2 }));
-    const at = wallBaseResultants(strips, centre);
-    const flat = wallBaseResultants(strips.map(({ dz: _, ...s }) => s), centre);
-    expect(at.vu).toBeCloseTo(H, 9);
-    expect(at.mu - flat.mu).toBeCloseTo(H * row / 2, 9);
-  });
-
-  it.skip('known wrong result: #2670 carries each strip\'s shear moment down to the base: a cantilever wall under a top load H has M = H·(hw − z) at z', async () => {
+  it('known wrong result: #2670 carries each strip\'s shear moment down to the base: a cantilever wall under a top load H has M = H·(hw − z) at z', async () => {
     const { wallBaseResultants } = await import('../wall-design');
     const H = 100, hw = 3, t = 0.2, w = 0.5, row = 0.5;
     const centre = 1;

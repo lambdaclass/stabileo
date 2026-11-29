@@ -95,7 +95,7 @@ describe('overlapping footings', () => {
     expect(rectanglesOverlap(sq(0, 0, 1), diamond)).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 are found by separating axes, turned or not', () => {
+  it('known wrong result: #2670 are found by separating axes, turned or not', () => {
     const sq = (cx: number, cy: number, h: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => ({ x: cx + u! * h, y: cy + v! * h }));
     expect(rectanglesOverlap(sq(0, 0, 1), sq(1.9, 0, 1))).toBe(true);
     expect(rectanglesOverlap(sq(0, 0, 1), sq(2.1, 0, 1))).toBe(false);

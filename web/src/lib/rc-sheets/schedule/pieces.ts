@@ -37,6 +37,7 @@ export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 
   | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist';
 
 export interface Piece {
+  axis?: 'x' | 'y';
   kind: PieceKind;
   count: number;
   shape: BarShape;
@@ -288,7 +289,7 @@ function footingPieces(r: FootingRow, all: readonly FootingRow[], R: BendRules, 
   if (r.group) return { key: r.key, name: r.name, level: r.level, family: 'footing', pieces: [...(r.uncovered ? [] : groupPieces(r, R, columns)), ...ownStraps(r, all).flatMap((l) => linePieces(l, R).pieces)] };
   const det = footingDetail(r, R);
   const pieces: Piece[] = r.uncovered ? [] : det.layers.map((l) => ({ kind: l.dir === 'x' ? 'footingX' : 'footingY', count: l.positions.length, shape: l.shape }));
-  if (!r.uncovered) for (const t of det.tops) pieces.push({ kind: 'footingTop', count: t.positions.length, shape: t.shape });
+  if (!r.uncovered) for (const t of det.tops) pieces.push({ kind: 'footingTop', axis: t.dir, count: t.positions.length, shape: t.shape });
   const piles = r.uncovered ? null : pileDetail(r, R);
   if (piles) pieces.push({ kind: 'pileBar', count: piles.piles.length * piles.bar.ring.length, shape: piles.bar.shape }, { kind: 'pileHoop', count: piles.piles.length * piles.hoop.zs.length, shape: piles.hoop.shape });
   if (!r.uncovered) {
@@ -305,7 +306,7 @@ export function groupPieces(r: FootingRow, R: BendRules, columns: readonly Colum
   const det = groupDetail(r, R);
   const dowels = groupDowelRows(r).flatMap((m) => dowelGroups(m.row, dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey) }), R));
   return [
-    ...[...det.layers, ...det.drops.flatMap((d) => d.layers)].map((l) => ({ kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
+    ...[...det.layers, ...det.drops.flatMap((d) => d.layers)].map((l) => ({ axis: l.dir, kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
     ...det.cages.map((k) => ({ kind: 'footingPunch' as const, count: k.legs.length, shape: k.shape })),
     ...dowels.map((g) => ({ kind: 'dowel' as const, count: g.count, shape: g.shape })),
   ];

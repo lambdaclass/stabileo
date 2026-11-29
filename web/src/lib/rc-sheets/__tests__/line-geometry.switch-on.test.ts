@@ -41,7 +41,7 @@ describe('beam line geometry', () => {
     expect(setOut(line, line.bars.find((b) => b.kind === 'continuous')!)).toBeNull();
   });
 
-  it.skip('known wrong result: #2670 sets the support extra and both span extras out from their own axes', () => {
+  it('known wrong result: #2670 sets the support extra and both span extras out from their own axes', () => {
     const none = { count: 0, dia: 16 }, extra = { count: 2, dia: 16 };
     const detail = beamLine(rows, bctx, { bottom: extra, top: extra, supportTop: [none, extra, none], spanBottom: [extra, extra] }, fmt);
     const support = detail.bars.filter(b => b.kind === 'support'), spans = detail.bars.filter(b => b.kind === 'span');

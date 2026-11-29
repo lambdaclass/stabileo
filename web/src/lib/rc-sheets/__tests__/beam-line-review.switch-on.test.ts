@@ -28,14 +28,7 @@ function rows(o: { spans?: number; L?: number; w?: number; n?: number; end?: Bea
 }
 
 describe('a continuous beam line', () => {
-  it('reads each station\'s capacity with the axial force that comes with its moment', () => {
-    const plain = beamLine(rows(), ctx, undefined, fmt);
-    const pulled = beamLine(rows({ n: -300 }), ctx, plain.adopted, fmt);
-    const mid = (l: typeof plain) => l.envelope.find((e) => Math.abs(e.x - 2.5) < 1e-9)!;
-    expect(mid(pulled).phiPos).toBeLessThan(mid(plain).phiPos - 10);
-  });
-
-  it.skip('known wrong result: #2670 reads each station\'s capacity with the axial force that comes with its moment', () => {
+  it('known wrong result: #2670 reads each station\'s capacity with the axial force that comes with its moment', () => {
     const plain = beamLine(rows(), ctx, undefined, fmt);
     const pulled = beamLine(rows({ n: -300 }), ctx, plain.adopted, fmt);
     const mid = (l: typeof plain) => l.envelope.find((e) => Math.abs(e.x - 2.5) < 1e-9)!;

@@ -138,9 +138,11 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     expect(det.tops[0]!.z).toBeGreaterThan(r.h / 2);
   });
 
-  it.skip('known wrong result: #2670 draws and schedules the top bars the cap was given', async () => {
+  it('known wrong result: #2670 draws and schedules the top bars the cap was given', async () => {
     const { footingDetail } = await import('../footing-detail');
-    const r = footingRow(eccentric, counted, undefined, fmt);
+    const coordinates = [-0.1, 0, 0.1].flatMap(x => [-0.1, 0, 0.1].filter(y => x !== 0 || y !== 0).map(y => ({ x, y, dia: 16, lap: 0.6, n: [-x / Math.hypot(x, y), -y / Math.hypot(x, y)] as [number, number] })));
+    const column = { ...eccentric.column!, bars: { ...ctx.columnBars!, at: coordinates } };
+    const r = footingRow({ ...eccentric, column }, counted, undefined, fmt);
     const det = footingDetail(r, rulesFor('cirsoc201-2025').bends);
     expect(det.tops.map((l) => l.dir)).toContain('x');
     const { scheduleElements } = await import('../schedule/pieces');
