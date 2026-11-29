@@ -16,6 +16,7 @@
  * insertions put the slab elsewhere (a beam hanging above it, an upturned beam), it is not taken.
  */
 import { effectiveFlange, type Flange, type FlangeSide } from '../../codes/cirsoc201/effective-flange';
+import { computeLocalAxes3D, memberRoll } from '../local-axes-3d';
 import { hasMemberOffset, memberReferenceLine, type OffsetCarrier } from '../member-offsets';
 import { hasShellOffset, resolveShellOffsetGlobal } from '../shell-offsets';
 import type { ShellOffset } from '../../model/element-3d-metadata';
@@ -199,6 +200,20 @@ export function beamsInSlabPlane(m: FlangeModel): Set<number> {
   return out;
 }
 
+function sectionTop(m: FlangeModel, e: OffsetCarrier & { sectionId: number }, a: Node, b: Node): number | undefined {
+  const section = m.sections.get(e.sectionId);
+  if (!section?.h || !section.b) return undefined;
+  const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined
+    ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
+  const line = memberReferenceLine(e, a, b, m.sections);
+  try {
+    const axes = computeLocalAxes3D({ ...a, z: a.z ?? 0 }, { ...b, z: b.z ?? 0 }, localY, memberRoll(e, m.sections));
+    return Math.max(line.i.z, line.j.z) + (Math.abs(axes.ey[2]) * section.b + Math.abs(axes.ez[2]) * section.h) / 2;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A slab beside a beam: on which side of its run (+1 to its left, from its node I towards J), its thickness and its top against the beam's top (negative below it, 0 flush), m; `placed` where the model's offsets put it rather than it being taken flush. */
 export interface SlabBeside { side: 1 | -1; hf: number; top: number; placed?: true }
 
@@ -216,15 +231,15 @@ export function beamSlabsBeside(m: FlangeModel): Map<number, SlabBeside[]> {
     if (!a || !b || !h || Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-3) continue;
     const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < 1e-6) continue;
-    const line = memberReferenceLine(e, a, b, m.sections);
-    const beamTop = Math.max(line.i.z, line.j.z) + h / 2;
+    const beamTop = sectionTop(m, e, a, b);
     const sides = new Map<1 | -1, SlabBeside>();
     for (const qid of (byNode.get(e.nodeI) ?? []).filter((q) => (byNode.get(e.nodeJ) ?? []).includes(q))) {
       const q = m.quads.get(qid)!, pts = q.nodes.map((id) => m.nodes.get(id)!);
       if (pts.some((p) => Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3)) continue;
       const placed = hasShellOffset(q) || hasMemberOffset(e);
       const so = hasShellOffset(q) ? resolveShellOffsetGlobal(q.offset!, pts.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }))) : { x: 0, y: 0, z: 0 };
-      const top = placed && so ? (a.z ?? 0) + so.z + q.thickness / 2 - beamTop : 0;
+      if (placed && (!so || beamTop === undefined)) continue;
+      const top = placed ? (a.z ?? 0) + so!.z + q.thickness / 2 - beamTop! : 0;
       const contact = slabContact(a, b, pts);
       if (!contact) continue;
       for (const side of contact.kind === 'edge' ? [contact.side] : [1, -1] as const) {

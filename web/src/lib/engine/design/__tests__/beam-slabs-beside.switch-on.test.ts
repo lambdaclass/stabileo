@@ -41,7 +41,7 @@ it.each([[1, 3], [3, 1], [2, 4], [4, 2]])('known wrong result: #2670 a section o
   expect(beamSlabsBeside({ ...model, nodes: concave }).get(1)?.map(s => s.side)).toEqual([nodeI, nodeJ].includes(1) ? [1, -1] : undefined);
 });
 
-it.skip.each([
+it.each([
   { beam: { rollAngle: 90 }, rotation: 0, half: 0.1 },
   { beam: { rollAngle: -90 }, rotation: 0, half: 0.1 },
   { beam: { rollAngle: 30 }, rotation: 60, half: 0.1 },
