@@ -59,6 +59,12 @@ it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s
   expect(copy.springsNoReference).toContain('±0.002');
 });
 
+it.skip.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2613 — %s publishes the comparison allowance alongside the Fig. 5 reading uncertainty', (locale, copy) => {
+  const fmt = new Intl.NumberFormat(locale);
+  expect(copy.springsNoReference).toContain('±' + fmt.format(0.002));
+  expect(copy.springsNoReference).toContain('±' + fmt.format(0.003));
+});
+
 it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {
   expect(strings.tolerance).toMatch(/≤ 1 × 10⁻⁸/);
 });
