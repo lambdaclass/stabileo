@@ -769,8 +769,11 @@ fn solve_plastic_3d_contained(input: &PlasticInput3D) -> Result<PlasticResult3D,
     let mut frames: Vec<&SolverElement3D> = current_input.elements.values().filter(|e| e.elem_type == "frame").collect();
     frames.sort_by_key(|e| e.id);
     let mp_map: HashMap<_, _> = frames.iter().filter_map(|member| {
-        let (section, fy, prescribed) = input.capacity_data(member)?;
-        let mp = prescribed.map(|[y, z]| (y, z)).unwrap_or_else(|| compute_plastic_moments_3d(section, fy));
+        let (section, strength) = input.capacity_data(member)?;
+        let mp = match strength {
+            PlasticStrength::Prescribed([y, z]) => (y, z),
+            PlasticStrength::YieldStress(fy) => compute_plastic_moments_3d(section, fy),
+        };
         Some((member.id, mp))
     }).collect();
     let usable = |mp: &(f64, f64)| mp.0.is_finite() && mp.0 > 0.0 && mp.1.is_finite() && mp.1 > 0.0;

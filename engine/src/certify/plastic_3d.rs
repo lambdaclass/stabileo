@@ -167,15 +167,18 @@ pub struct PlasticModel3 {
     pub elems: Vec<PElem3>,
 }
 
-fn mp_3d(sec: &PlasticSectionData3D, fy: f64, over: Option<[f64; 2]>) -> Result<Option<[(Q, Q); 2]>, String> {
-    if let Some(o) = over {
-        let a = q(o[0]).ok_or("non-finite Mp override")?;
-        let b = q(o[1]).ok_or("non-finite Mp override")?;
-        if !a.is_positive() || !b.is_positive() {
-            return Ok(None);
+fn mp_3d(sec: &PlasticSectionData3D, strength: PlasticStrength<[f64; 2]>) -> Result<Option<[(Q, Q); 2]>, String> {
+    let fy = match strength {
+        PlasticStrength::YieldStress(fy) => fy,
+        PlasticStrength::Prescribed(o) => {
+            let a = q(o[0]).ok_or("non-finite Mp override")?;
+            let b = q(o[1]).ok_or("non-finite Mp override")?;
+            if !a.is_positive() || !b.is_positive() {
+                return Ok(None);
+            }
+            return Ok(Some([(a.clone(), a), (b.clone(), b)]));
         }
-        return Ok(Some([(a.clone(), a), (b.clone(), b)]));
-    }
+    };
     let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
     if !fyk.is_positive() { return Ok(None); }
     let fq = |x: f64| q(x).ok_or_else(|| "non-finite section dimension".to_string());
@@ -373,7 +376,7 @@ pub fn build_model_3d(input: &PlasticInput3D) -> Result<PlasticModel3, String> {
             frame,
             rel,
             mp: if frame_elem {
-                Some(input.capacity_data(el).map(|(sec, fy, prescribed)| mp_3d(sec, fy, prescribed)).transpose()?.flatten()
+                Some(input.capacity_data(el).map(|(sec, strength)| mp_3d(sec, strength)).transpose()?.flatten()
                     .filter(|mp| mp[0].0.is_positive() && mp[1].0.is_positive())
                     .ok_or_else(|| crate::solver::plastic::no_plastic_capacity_message(el.id, el.section_id))?)
             } else {

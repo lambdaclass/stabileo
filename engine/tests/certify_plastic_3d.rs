@@ -863,7 +863,6 @@ fn issue_2658_shared_section_cantilevers_use_the_loaded_material_3d() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_missing_plastic_material_3d() {
     let solver = make_3d_beam(1, 4.0, E, 0.3, A, IY, IZ, J, FIXED.to_vec(), None, vec![nodal(2, [0.0, 0.0, -10.0, 0.0, 0.0, 0.0])]);
     let mut input = plastic(solver, MPY, MPZ);

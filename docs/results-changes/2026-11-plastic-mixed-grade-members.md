@@ -7,3 +7,7 @@ Each member now contributes its own material to the capacity calculation. Sectio
 The regression for #2658 loads only one of two cantilevers sharing a section at a common fixed support. It checks the first hinge and collapse against the loaded member’s yield stress times the section plastic modulus divided by the tip force and span. Changing the other cantilever’s grade leaves that result unchanged. The tests also check weak-axis loading, modified stiffness and the Basic certificate payload.
 
 Direct native and WASM inputs can also contain one unsplit section shared by different materials. The incremental solvers, exact certificates and certificate bundles now select the material from each member for automatic capacities. An explicit section capacity override retains its prescribed value for every member to which the input assigns it.
+
+## Missing plastic material in a solver input
+
+When a frame member had an elastic material but its entry was absent from the plastic-material table, the solver derived a capacity using the default yield stress. The exact certificate used the same assumption. A certified collapse factor could therefore describe a different material. Recreate the input with the member's plastic material and rerun the analysis. Both dimensions now require that entry for yield-derived capacities. A prescribed plastic moment supplies the capacity directly.

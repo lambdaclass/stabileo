@@ -94,14 +94,17 @@ fn cross(e: &PElem, fx: &Q, fz: &Q) -> Q {
     &e.dx * fz - &e.dz * fx
 }
 
-fn mp_interval(sec: &PlasticSectionData, fy: f64, over: Option<f64>) -> Result<Option<(Q, Q)>, String> {
-    if let Some(v) = over {
-        let m = q(v).ok_or("non-finite Mp override")?;
-        if !m.is_positive() {
-            return Err("Mp override must be positive".into());
+fn mp_interval(sec: &PlasticSectionData, strength: PlasticStrength<f64>) -> Result<Option<(Q, Q)>, String> {
+    let fy = match strength {
+        PlasticStrength::YieldStress(fy) => fy,
+        PlasticStrength::Prescribed(v) => {
+            let m = q(v).ok_or("non-finite Mp override")?;
+            if !m.is_positive() {
+                return Err("Mp override must be positive".into());
+            }
+            return Ok(Some((m.clone(), m)));
         }
-        return Ok(Some((m.clone(), m)));
-    }
+    };
     let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
     if let (Some(b), Some(h)) = (sec.b, sec.h) {
         let (b, h) = (q(b).ok_or("non-finite b")?, q(h).ok_or("non-finite h")?);
@@ -298,7 +301,11 @@ pub fn build_model(input: &PlasticInput) -> Result<PlasticModel, String> {
             l,
             rel_i,
             rel_j,
-            mp: input.capacity_data(el).map(|(sec, fy, prescribed)| mp_interval(sec, fy, prescribed)).transpose()?.flatten(),
+            mp: match input.capacity_data(el) {
+                Some((sec, strength)) => mp_interval(sec, strength)?,
+                None if el.elem_type == "frame" => return Err(crate::solver::plastic::no_plastic_capacity_message(el.id, el.section_id)),
+                None => None,
+            },
             loads: Vec::new(),
             pieces: Vec::new(),
         });

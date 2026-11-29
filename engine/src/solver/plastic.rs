@@ -1055,8 +1055,12 @@ pub(crate) fn solve_plastic_2d_body(input: &PlasticInput) -> Result<PlasticResul
 
 pub fn member_plastic_moments(input: &PlasticInput) -> HashMap<usize, f64> {
     input.solver.elements.values().filter_map(|member| {
-        let (section, fy, prescribed) = input.capacity_data(member)?;
-        Some((member.id, prescribed.unwrap_or_else(|| compute_plastic_moment(section, fy))))
+        let (section, strength) = input.capacity_data(member)?;
+        let mp = match strength {
+            PlasticStrength::Prescribed(mp) => mp,
+            PlasticStrength::YieldStress(fy) => compute_plastic_moment(section, fy),
+        };
+        Some((member.id, mp))
     }).collect()
 }
 
