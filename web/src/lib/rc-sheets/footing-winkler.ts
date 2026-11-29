@@ -69,7 +69,8 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
   ];
   for (let el = 0; el < n - 1; el++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * el + i]![2 * el + j]! += ke[i]![j]!;
   const stiff = s.map((x) => w.ks * endFactor(x, w.S, w.ends));
-  const spring = s.map((_, i) => stiff[i]! * w.b * (i === 0 || i === n - 1 ? h / 2 : h));
+  const area = s.map((_, i) => w.b * (i === 0 || i === n - 1 ? h / 2 : h));
+  const preload = w.preload ?? 0;
   for (const p of w.loads) {
     const i = Math.max(0, Math.min(n - 1, Math.round(p.s / h)));
     f[2 * i]! += p.P;
@@ -78,14 +79,18 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
   let contact = s.map(() => true), u: number[] = [];
   for (let pass = 0; pass <= n; pass++) {
     const Kc = K.map((r) => [...r]);
-    spring.forEach((k, i) => { if (contact[i]) Kc[2 * i]![2 * i]! += k; });
-    u = solveBanded(Kc, f, 3);
-    const next = s.map((_, i) => stiff[i]! * u[2 * i]! + (w.preload ?? 0) > 0);
+    const loads = [...f];
+    area.forEach((a, i) => {
+      if (contact[i]) Kc[2 * i]![2 * i]! += stiff[i]! * a;
+      else loads[2 * i]! += preload * a;
+    });
+    u = solveBanded(Kc, loads, 3);
+    const next = s.map((_, i) => stiff[i]! * u[2 * i]! + preload > 0);
     if (!next.some(Boolean) || next.every((c, i) => c === contact[i])) break;
     contact = next;
   }
   const y = s.map((_, i) => u[2 * i]!);
-  const q = y.map((v, i) => (contact[i] ? stiff[i]! * v : -(w.preload ?? 0)));
+  const q = y.map((v, i) => (contact[i] ? stiff[i]! * v : -preload));
   const curv = (el: number, xi: number) => {
     const v1 = u[2 * el]!, t1 = u[2 * el + 1]!, v2 = u[2 * el + 2]!, t2 = u[2 * el + 3]!;
     return ((-6 + 12 * xi) * v1 + L * (-4 + 6 * xi) * t1 + (6 - 12 * xi) * v2 + L * (-2 + 6 * xi) * t2) / (L * L);

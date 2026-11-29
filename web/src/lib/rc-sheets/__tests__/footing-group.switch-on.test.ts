@@ -126,7 +126,7 @@ describe('the characteristic length and a strip on springs', () => {
     expect(lifted.length).toBeGreaterThan(0);
     for (const [, q] of lifted) expect(q).toBe(-5);
     const h = 6 / (w.s.length - 1);
-    const reaction = w.q.reduce((t, q, i) => t + (q > -5 ? q : 0) * (i === 0 || i === w.q.length - 1 ? h / 2 : h), 0);
+    const reaction = w.q.reduce((t, q, i) => t + q * (i === 0 || i === w.q.length - 1 ? h / 2 : h), 0);
     expect(reaction).toBeCloseTo(600, 0);
   });
 
@@ -151,7 +151,7 @@ it('the live and exported multi-row mat elevations identify their X projection',
   expect(views.find(d => d.key.endsWith(':sec'))?.title).toBe(row.name + ' · ' + title);
 });
 
-it.skip('known wrong result: #2670 — a lifted preloaded strip balances incremental and total reactions', () => {
+it('known wrong result: #2670 — a lifted preloaded strip balances incremental and total reactions', () => {
   const strip = winklerStrip({ S: 6, b: 1, EI: 2e5, ks: 20000, ends: 1, loads: [{ s: 0.3, P: 600, M: 0 }], dx: 0.1, preload: 5 });
   let increment = 0, total = 0, moment = 0;
   for (const [i, q] of strip.q.entries()) {
