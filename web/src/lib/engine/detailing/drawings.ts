@@ -915,7 +915,7 @@ export function scheduleToAoa(s: ScheduleTable, title: TitleBlock, locale = 'es'
     ['Revisión', title.revision, 'Estado', title.reviewState],
   ];
   if (title.reviewer) out.push(['Revisado por', title.reviewer, title.reviewedAt ?? '']);
-  if (title.superseded) out.push(['*** SUPERSEDED ***']);
+  if (title.superseded) out.push([tAt('detailing.title.superseded', locale)]);
   if (title.provisionalNote) out.push([teAt(title.provisionalNote, locale)]);
   out.push([]);
   // Every heading through the dictionary. They were Spanish string literals with a `locale`
@@ -1080,7 +1080,7 @@ export function sheetToSvg(sheet: Sheet, widthPx = 1200, locale = 'es'): string 
       `<text x="${(w / 2).toFixed(3)}" y="${(h / 2).toFixed(3)}" font-size="${(w / 8).toFixed(3)}" ` +
       'fill="#c00" fill-opacity="0.22" font-family="sans-serif" font-weight="bold" ' +
       `text-anchor="middle" transform="rotate(-30 ${(w / 2).toFixed(3)} ${(h / 2).toFixed(3)})">` +
-      'SUPERSEDED</text>');
+      `${esc(tAt('detailing.superseded', locale))}</text>`);
   }
 
   parts.push('</svg>');

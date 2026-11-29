@@ -320,7 +320,7 @@ describe('SVG output', () => {
     expect(svg).not.toContain('<b>');
   });
 
-  it.skip.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale SVG watermark in %s', async locale => {
+  it.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale SVG watermark in %s', async locale => {
     await ensureLocale(locale ?? 'es');
     const a = assembly({
       detailingRevision: 9,
@@ -415,7 +415,7 @@ describe('bar bending schedule', () => {
     expect(en).toContain('Summary by diameter');
   });
 
-  it.skip.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale workbook revision in %s', async locale => {
+  it.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale workbook revision in %s', async locale => {
     await ensureLocale(locale ?? 'es');
     const a = assembly({
       detailingRevision: 9,
