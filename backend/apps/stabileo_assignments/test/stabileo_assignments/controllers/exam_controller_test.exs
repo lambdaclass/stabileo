@@ -83,6 +83,31 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     end
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "known wrong result: #1927 a key released on submit keeps the assignment on submit", %{
+    assignment: a,
+    token: token
+  } do
+    owner = log_in(Repo.get!(StabileoRepo.Schemas.Account, a.account_id))
+    closes = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+    switch = %{"reveal" => "after_close", "closes_at" => closes}
+    id = (start(a.code, token) |> json_body(200))["data"]["id"]
+
+    assert (request(:put, "/#{a.id}", switch, owner) |> json_body(200))["data"]["reveal"] ==
+             "after_close"
+
+    assert (request(:put, "/#{a.id}", %{"reveal" => "on_submit"}, owner) |> json_body(200))[
+             "data"
+           ]["reveal"] == "on_submit"
+
+    exam_request(:post, "/attempts/#{id}/submit", %{"revision" => 0}, token) |> json_body(200)
+
+    assert (request(:put, "/#{a.id}", switch, owner) |> json_body(409))["error"] ==
+             "assignment_started"
+
+    assert Repo.get!(Assignment, a.id).reveal == "on_submit"
+  end
+
   test "a released after-close assignment cannot reopen or change disclosure policy", %{
     assignment: a,
     token: token
