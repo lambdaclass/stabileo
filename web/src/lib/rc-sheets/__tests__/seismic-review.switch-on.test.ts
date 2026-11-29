@@ -44,6 +44,7 @@ describe('a column under chapter 18', () => {
     const ct = { x: 1, y: 1, hx: 0.17, held: 8, perimeter: 8 };
     const read = (s: number) => columnSeismic(d, { ...ctx, overstrength: 1.25 }, a(s), columnBars(d, a(s), { ...ctx, tieDia: 10, diameters: [] }), ct, f);
     const tight = read(0.1), loose = read(0.25);
+    if (!loose.mpr) throw new Error('Expected recorded column forces for the shear check');
     expect(loose.so).toBeLessThan(0.25);
     const cap = (r: ReturnType<typeof read>) => parseFloat(r.checks.find((c) => c.label === 'rcSheets.v.seisColVe')!.capacity!);
     expect(cap(loose)).toBeLessThan(cap(tight) - 1);
