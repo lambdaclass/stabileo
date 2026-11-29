@@ -17102,6 +17102,7 @@ const en: Record<string, string> = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): column torsion of {tu} kN·m is unchecked.",
   "rcSheets.bbs.unresolvedCuts": "Fabrication requires individual cuts within stock length and a defined splice layout.",
   "rcSheets.v.noForceCombos": "No combination has member forces to verify",
+  "rcSheets.v.colPatternDowels": "Separate dowels for different bar layouts",
   "rcSheets.v.columnTieLimit": "Column tie layout exceeds 2000 ties. Check the column length and tie spacing.",
   "rcSheets.v.pileInput": "Invalid pile allowance or soil layers. Check the limits and enter every layer in increasing depth order.",
   "rcSheets.v.pilePresumed": "Pile allowable load taken from the design data: confirm it with the soil study",

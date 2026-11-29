@@ -3,7 +3,7 @@ import { CRITERION } from '../criteria';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { barArea, roundDown } from '../bars';
 import { COLUMN_PRACTICAL_CLEAR, columnBarsClear, growColumn, heldBars as symmetricHeld, layoutDias, pickPractical } from '../column-layout';
-import { unverifiedColumn, barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { stackPattern, unverifiedColumn, barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { EC2_BENDS, lapLength, matOf, minClear, shearCapacity, type Ec2Set, type Mat } from './basis';
@@ -179,7 +179,7 @@ export function makeColumnRow(set: Ec2Set) {
     const compressionDominated = puMax > 0.1 * c.mat.fc * KPA * Ac;
     const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
     const lap = lapLength(m, Math.max(longest, stack.belowDia ?? longest), true);
-    const step = stackStep(stack.offset);
+    const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
     const gov = res?.governing;
 
     const verifications: CheckLine[] = [

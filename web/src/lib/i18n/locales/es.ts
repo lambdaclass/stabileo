@@ -17091,6 +17091,7 @@ const es: Record<string, string> = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): no se verificó la torsión de {tu} kN·m en la columna.",
   "rcSheets.bbs.unresolvedCuts": "La fabricación requiere cortes dentro del largo comercial y empalmes definidos.",
   "rcSheets.v.noForceCombos": "Ninguna combinación aporta esfuerzos para verificar el miembro",
+  "rcSheets.v.colPatternDowels": "Esperas independientes para distribuciones distintas",
   "rcSheets.v.columnTieLimit": "El armado de la columna supera los 2000 estribos. Revise la longitud y la separación.",
   "rcSheets.v.pileInput": "Carga admisible del pilote o estratos no válidos. Revise los límites e introduzca todos los estratos por profundidad creciente.",
   "rcSheets.v.pilePresumed": "Carga admisible de los pilotes tomada de los datos de diseño: confirmala con el estudio de suelos",

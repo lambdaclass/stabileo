@@ -16677,6 +16677,7 @@ const zh: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name}（{level}）：柱的 {tu} kN·m 扭矩未经校核。",
   "rcSheets.bbs.unresolvedCuts": "加工前须确定每根钢筋的接头位置和不超过原材长度的下料尺寸。",
   "rcSheets.v.noForceCombos": "没有可用于构件验算的组合内力",
+  "rcSheets.v.colPatternDowels": "不同布筋采用独立插筋",
   "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",

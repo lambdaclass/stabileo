@@ -1,7 +1,7 @@
 import { roundDown } from '../bars';
 import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
-import { unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { stackPattern, unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
@@ -149,7 +149,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const spliceOf = (dia: number) => (tension ? lapOf(t, dia, false, 1) : lbOf(t, dia, false));
   const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
   const splice = spliceOf(Math.max(longest, stack.belowDia ?? longest));
-  const step = stackStep(stack.offset);
+  const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
   const minDim = Math.min(d.b, d.h);
 
   const verifications: CheckLine[] = [

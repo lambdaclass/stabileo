@@ -199,7 +199,7 @@ describe('known wrong result: #2670 stock laps and separate column dowels', () =
   });
 });
 
-describe.skip('known wrong result: #2670 offset column cages', () => {
+describe('known wrong result: #2670 offset column cages', () => {
   const bars = { corner: 20, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
   const lower = columnRow(storey(0, 0.4, 900, 5), ctx, bars, f);
   it.each([-1, 1])('compares both faces of a fixed-face step of sign %i', sign => {

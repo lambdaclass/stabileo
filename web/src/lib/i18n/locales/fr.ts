@@ -16938,6 +16938,7 @@ const fr: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}) : la torsion du poteau de {tu} kN·m reste à vérifier.",
   "rcSheets.bbs.unresolvedCuts": "La fabrication exige des pièces dans la longueur commerciale et des recouvrements définis.",
   "rcSheets.v.noForceCombos": "Aucune combinaison ne fournit les efforts nécessaires à la vérification",
+  "rcSheets.v.colPatternDowels": "Attentes séparées pour des répartitions de barres différentes",
   "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",

@@ -16938,6 +16938,7 @@ const de: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): Stützentorsion von {tu} kN·m ungeprüft.",
   "rcSheets.bbs.unresolvedCuts": "Für die Fertigung müssen Zuschnitte in Handelslänge und die Stoßlagen feststehen.",
   "rcSheets.v.noForceCombos": "Keine Kombination liefert Schnittgrößen für den Nachweis",
+  "rcSheets.v.colPatternDowels": "Separate Anschlussstäbe bei unterschiedlicher Stabanordnung",
   "rcSheets.v.columnTieLimit": "Die Stütze benötigt mehr als 2000 Bügel. Stützenlänge und Bügelabstand prüfen.",
   "rcSheets.v.pileInput": "Ungültige Pfahllast oder Bodenschichten. Grenzen prüfen und alle Schichten nach zunehmender Tiefe eingeben.",
   "rcSheets.v.pilePresumed": "Zulässige Pfahllast aus den Bemessungsdaten: mit dem Baugrundgutachten bestätigen",

@@ -16939,6 +16939,7 @@ const tr: Translations = {
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): kolonun {tu} kN·m burulması kontrol edilmedi.",
   "rcSheets.bbs.unresolvedCuts": "İmalat için ticari boya sığan parçalar ve tanımlı ek yerleri gerekir.",
   "rcSheets.v.noForceCombos": "Eleman kontrolü için iç kuvvet sağlayan birleşim yok",
+  "rcSheets.v.colPatternDowels": "Farklı donatı düzenleri için ayrı filizler",
   "rcSheets.v.columnTieLimit": "Kolon için 2000’den fazla etriye gerekiyor. Kolon boyunu ve etriye aralığını kontrol edin.",
   "rcSheets.v.pileInput": "Kazık yükü veya zemin tabakaları geçersiz. Sınırları kontrol edin ve tüm tabakaları artan derinlik sırasıyla girin.",
   "rcSheets.v.pilePresumed": "Kazık izin verilen yükü tasarım verilerinden alındı: zemin etüdüyle doğrulayın",
