@@ -65,7 +65,7 @@ export function warnLocaleLoadFailure(loc: string, error: unknown): void {
 export function ensureLocale(loc: string): Promise<void> {
   let request = localeRequests.get(loc);
   if (!request) {
-    request = import('./browser-dictionaries').then(module => module.ensureBrowserLocale(loc, ensurePublicLocale, registerFeatureDictionaries, pendingLoads)).catch(err => {
+    request = import('./browser-dictionaries').then(module => module.ensureBrowserLocale(loc, () => ensurePublicLocale(loc), registerFeatureDictionaries, pendingLoads)).catch(err => {
       warnLocaleLoadFailure(loc, err);
     }).finally(() => localeRequests.delete(loc));
     localeRequests.set(loc, request);
@@ -242,11 +242,7 @@ export const i18n = {
 	get locale() {
 		return _locale;
 	},
-	set locale(v: string) {
-		setLocale(v);
-	},
-	t,
-	setLocale
+	t
 };
 
 export type PublicLocale = Locale;

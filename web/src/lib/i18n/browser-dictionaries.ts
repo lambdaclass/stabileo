@@ -11,16 +11,16 @@ const LAZY_LOCALES: Record<string, () => Promise<{ default: Translations }>> = {
   ...(__PUBLIC_FEATURES__.research ? { hu: () => import('./locales/browser/hu') } : {}),
 };
 
-export function ensureBrowserLocale(loc: string, ensurePublicLocale: (loc: string) => Promise<void>, registerFeatureDictionaries: (feature: Record<string, Translations>) => void, pendingLoads: Map<string, Promise<void>>): Promise<void> {
+export function ensureBrowserLocale(loc: string, ensurePublicLocale: () => Promise<void>, registerFeatureDictionaries: (feature: Record<string, Translations>) => void, pendingLoads: Map<string, Promise<void>>): Promise<void> {
   const load = LAZY_LOCALES[loc];
   if (!load || !(OFFERED_LOCALES as readonly string[]).includes(loc)) {
-    return ensurePublicLocale(loc).catch((err) => {
+    return ensurePublicLocale().catch((err) => {
       console.warn(`i18n: the ${loc} public entries did not load; showing English until they do`, err);
     });
   }
   let pending = pendingLoads.get(loc);
   if (!pending) {
-    pending = Promise.all([load(), ensurePublicLocale(loc)]).then(
+    pending = Promise.all([load(), ensurePublicLocale()]).then(
       ([m]) => {
         registerFeatureDictionaries({ [loc]: m.default });
       },
