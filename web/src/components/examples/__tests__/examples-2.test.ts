@@ -222,3 +222,17 @@ it('known wrong result: #2613 — a whole number of tie spacings gives a single 
   const out = run(rcColumn, { b: 0.3, barDia: 20, perFace: 2 });
   expect(expectElevationSpacing(out, 0.3)).toHaveLength(10);
 });
+
+it.skip.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties divide the clear height equally at %s m maximum spacing', b => {
+  const { xy, cells, values } = run(rcColumn, { b, barDia: 24, perFace: 2 }).views.elevation;
+  const centers = values.flatMap((category, i) => {
+    const first = xy[2 * cells[2 * i] + 1], second = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && first === second ? [first] : [];
+  });
+  const intervals = Math.ceil(HEIGHT / b) - 1;
+  expect(centers).toHaveLength(intervals + 1);
+  for (let i = 0; i <= intervals; i++) {
+    expect(centers[i]).toBeCloseTo(b / 2 + i * (HEIGHT - b) / intervals, 12);
+    if (i) expect(centers[i] - centers[i - 1]).toBeGreaterThan(0.010);
+  }
+});
