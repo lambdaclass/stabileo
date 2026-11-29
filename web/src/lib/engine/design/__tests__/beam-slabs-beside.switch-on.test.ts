@@ -31,7 +31,7 @@ describe('the slabs beside a beam', () => {
   });
 });
 
-it.skip.each([[1, 3], [3, 1], [2, 4], [4, 2]])('known wrong result: #2670 a section on diagonal %i–%i shows both slab faces', (nodeI, nodeJ) => {
+it.each([[1, 3], [3, 1], [2, 4], [4, 2]])('known wrong result: #2670 a section on diagonal %i–%i shows both slab faces', (nodeI, nodeJ) => {
   const beam = new Map([[1, { id: 1, nodeI, nodeJ, sectionId: 1 }]]);
   const quads = new Map([[1, { id: 1, nodes: [1, 2, 3, 4], thickness: 0.12 }]]);
   const model = { elements: beam, nodes, sections, quads };

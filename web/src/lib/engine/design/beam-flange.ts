@@ -38,6 +38,24 @@ export type PlacedFlange = Flange & { datum: 'insertion' | 'assumed' };
 export const FLANGE_LEVEL_TOLERANCE = 1e-3;
 type FlangeGeometry = { bw: number; planLength: number; sides: FlangeSide[]; datum: PlacedFlange['datum'] };
 
+type SlabContact = { kind: 'edge'; side: 1 | -1 } | { kind: 'crossing' };
+
+function slabContact(a: Node, b: Node, pts: Node[]): SlabContact | undefined {
+  const i = pts.findIndex(p => p.id === a.id), j = pts.findIndex(p => p.id === b.id);
+  if (i < 0 || j < 0 || i === j) return undefined;
+  const forward = (i + 1) % pts.length === j;
+  if (forward || (j + 1) % pts.length === i) {
+    let area = 0;
+    for (let k = 0; k < pts.length; k++) {
+      const p = pts[k]!, q = pts[(k + 1) % pts.length]!;
+      area += (p.x - a.x) * (q.y - a.y) - (p.y - a.y) * (q.x - a.x);
+    }
+    return area === 0 ? undefined : { kind: 'edge', side: (area > 0) === forward ? 1 : -1 };
+  }
+  const offsets = pts.map(p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
+  if (Math.min(...offsets) < 0 && Math.max(...offsets) > 0) return { kind: 'crossing' };
+}
+
 export function beamFlanges(m: FlangeModel): Map<number, PlacedFlange> {
   const out = new Map<number, PlacedFlange>();
   const P = (id: number) => m.nodes.get(id)!;
@@ -75,6 +93,8 @@ export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry> {
       const q = m.quads.get(qid)!;
       const pts = q.nodes.map(P);
       if (pts.some((p) => Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3)) continue; // a horizontal slab at the beam's level
+      const contact = slabContact(a, b, pts);
+      if (contact?.kind !== 'edge') continue;
       if (hasShellOffset(q) || hasMemberOffset(e)) {
         // Placed by the model: a flange only where the slab's top is the beam's.
         const so = hasShellOffset(q) ? resolveShellOffsetGlobal(q.offset!, pts.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }))) : { x: 0, y: 0, z: 0 };
@@ -83,8 +103,7 @@ export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry> {
         if (Math.abs(beamTop - slabMid) > q.thickness / 2 + FLUSH_TOLERANCE) continue;
         datum = 'insertion';
       }
-      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length - a.x, cy = pts.reduce((s, p) => s + p.y, 0) / pts.length - a.y;
-      const side = (ux * cy - uy * cx) > 0 ? 1 : -1;
+      const side = contact.side;
       // The clear distance to the next web: the nearest parallel beam on that side at the same
       // level; with none (a slab edge, a cantilever), the farthest node of the slab on that side.
       let next = Infinity;
@@ -197,7 +216,6 @@ export function beamSlabsBeside(m: FlangeModel): Map<number, SlabBeside[]> {
     if (!a || !b || !h || Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-3) continue;
     const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < 1e-6) continue;
-    const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
     const line = memberReferenceLine(e, a, b, m.sections);
     const beamTop = Math.max(line.i.z, line.j.z) + h / 2;
     const sides = new Map<1 | -1, SlabBeside>();
@@ -207,10 +225,12 @@ export function beamSlabsBeside(m: FlangeModel): Map<number, SlabBeside[]> {
       const placed = hasShellOffset(q) || hasMemberOffset(e);
       const so = hasShellOffset(q) ? resolveShellOffsetGlobal(q.offset!, pts.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }))) : { x: 0, y: 0, z: 0 };
       const top = placed && so ? (a.z ?? 0) + so.z + q.thickness / 2 - beamTop : 0;
-      const cx = pts.reduce((t, p) => t + p.x, 0) / pts.length - a.x, cy = pts.reduce((t, p) => t + p.y, 0) / pts.length - a.y;
-      const side = ux * cy - uy * cx > 0 ? 1 : -1;
-      const prev = sides.get(side);
-      if (!prev || q.thickness < prev.hf) sides.set(side, { side, hf: q.thickness, top: Math.round(top * 1e6) / 1e6, ...(placed ? { placed: true as const } : {}) });
+      const contact = slabContact(a, b, pts);
+      if (!contact) continue;
+      for (const side of contact.kind === 'edge' ? [contact.side] : [1, -1] as const) {
+        const prev = sides.get(side);
+        if (!prev || q.thickness < prev.hf) sides.set(side, { side, hf: q.thickness, top: Math.round(top * 1e6) / 1e6, ...(placed ? { placed: true as const } : {}) });
+      }
     }
     if (sides.size) out.set(e.id, [...sides.values()].sort((x, y) => y.side - x.side));
   }

@@ -74,7 +74,7 @@ it('rechecks an ungrouped near-level concrete beam sharing its two ends with one
   expect(features(0.001, false, [1, 5, 3, 4]).has('individualNearLevelFlange')).toBe(false);
 });
 
-it.skip('known wrong result: #2670 flange capacity requires a connected shell edge along the beam', () => {
+it('known wrong result: #2670 flange capacity requires a connected shell edge along the beam', () => {
   const diagonal = new Map([[1, { id: 1, nodeI: 1, nodeJ: 3, sectionId: 1 }]]);
   const model = { nodes, elements: diagonal, sections, quads };
   expect(beamFlanges(model).get(1)).toBeUndefined();
