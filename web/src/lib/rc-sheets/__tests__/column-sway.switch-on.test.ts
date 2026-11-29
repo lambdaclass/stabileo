@@ -145,3 +145,14 @@ it.each([9.99, 10, 10.01, 20])('known wrong result: #2670 applies the complete f
   expect(r.myTop).toBeCloseTo(8 - factor * 3, 9);
   expect(r.myBot).toBeCloseTo(-7 + factor * 2, 9);
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 enforces the stated closest spacing on adopted column ties under %s', code => {
+  const design = rulesFor(code).columnRow;
+  const d = column({ sway: undefined });
+  for (const [spacing, allowed] of [[0.079, false], [0.08, true], [0.081, true]] as const) {
+    const r = design(d, { ...ctx, minTieSpacing: 0.08 }, { ...bars, tieDia: 12, tieSpacing: spacing }, fmt);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.tieSpacing')?.ok, code).toBe(allowed);
+    expect(r.checks.tieOk).toBe(allowed);
+    if (!allowed) expect(r.status).toBe('fail');
+  }
+});
