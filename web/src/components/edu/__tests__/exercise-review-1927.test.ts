@@ -336,6 +336,6 @@ it('known wrong result: #1927 — the grading mode is part of the exercise revis
   const graded = variantOf(exercise(), 1);
   const unmarked = variantOf({ ...exercise(), questionsOnly: true }, 1);
   expect(exerciseRevision(unmarked)).not.toBe(exerciseRevision(graded));
-  expect(exerciseRevision(variantOf({ ...exercise(), questionsOnly: false }, 1))).toBe(exerciseRevision(graded));
+  expect(exerciseRevision(variantOf({ ...exercise(), questionsOnly: undefined }, 1))).toBe(exerciseRevision(graded));
   expect(exerciseRevision(graded)).toBe(exerciseRevision(variantOf(exercise(), 1)));
 });
