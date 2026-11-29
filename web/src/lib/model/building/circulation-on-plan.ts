@@ -46,7 +46,10 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
     }
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
     out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, {
-      kind, provenance: 'declared', circulation: { path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo },
+      kind, provenance: 'declared', circulation: {
+        path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
+        ...(spec.risers ? { risers: spec.risers } : {}), ...(spec.firstRiser !== undefined ? { firstRiser: spec.firstRiser } : {}), ...(spec.lastRiser !== undefined ? { lastRiser: spec.lastRiser } : {}),
+      },
     } as never);
     out.created = 1;
     out.quads = quads.length;

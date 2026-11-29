@@ -1,0 +1,40 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as THREE from 'three';
+vi.mock('../../three/selection-helpers', async (orig) => ({ ...(await orig<object>()), createTextSprite: () => new THREE.Sprite(), createTextSpriteCached: () => new THREE.Sprite() }));
+import { modelStore } from '../../store/model.svelte';
+import { historyStore } from '../../store/history.svelte';
+import '../../store/index';
+import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../../model/building/draw-on-plan';
+import { layoutCirculation } from '../../model/building/circulation';
+import { placeCirculation } from '../../model/building/circulation-on-plan';
+import { hatchChords } from '../../three/plan-marks';
+import { planSymbols } from '../plan-symbols';
+import type { Level } from '../../model/grid';
+
+const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
+beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+const sprites = (g: THREE.Object3D | null) => { const out: THREE.Sprite[] = []; g?.traverse((o) => { if (o instanceof THREE.Sprite) out.push(o); }); return out; };
+
+describe('the plan of formwork over a storey', () => {
+  it('hatches a square at 45°, every chord inside it', () => {
+    const sq = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+    const ch = hatchChords(sq, 0.1);
+    expect(ch.length).toBeGreaterThan(10);
+    for (const [a, b] of ch) for (const p of [a, b]) { expect(p.x).toBeGreaterThan(-1e-9); expect(p.x).toBeLessThan(1 + 1e-9); expect(p.y).toBeGreaterThan(-1e-9); expect(p.y).toBeLessThan(1 + 1e-9); }
+  });
+
+  it('names each column and beam with its size, hatches the concrete cut, and draws the stairs that start on the floor', () => {
+    const concrete = modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 } as never);
+    for (const [x, y] of [[0, 0], [5, 0]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.4, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: concrete });
+    placeBeamOnPlan({ a: { x: 0, y: 0 }, b: { x: 5, y: 0 }, width: 0.25, height: 0.5, level: levels[1]!, materialId: concrete });
+    const spec = { path: [{ x: 1, y: 2 }, { x: 5.5, y: 2 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
+    placeCirculation(spec, layoutCirculation(spec), { materialId: concrete, waist: 0.15 });
+    const g = planSymbols(0, 3)!;
+    const marks = g.getObjectByName('planMarks')!;
+    const texts = sprites(marks).length;
+    expect(texts).toBeGreaterThanOrEqual(4);
+    expect(marks.children.filter((c) => c instanceof THREE.LineSegments).length).toBeGreaterThanOrEqual(2);
+    expect(sprites(planSymbols(3, 3)!.getObjectByName('planMarks')!).length, 'the stair starts on the floor below, its arrow not on the top level').toBe(texts - 1);
+  });
+});
