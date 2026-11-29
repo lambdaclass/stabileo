@@ -80,7 +80,10 @@ export function buildingIssues(): BuildingIssue[] {
   offTemplate(levels, out);
   const hasAxes = (modelStore.grid?.axes.length ?? 0) > 0;
   if (!hasAxes) {
+    const drawnOn = new Set<string>();
+    for (const g of physicalGroups()) { if (g.physical.levelFrom) drawnOn.add(g.physical.levelFrom); }
     for (const l of levels.slice(0, -1)) {
+      if (l.foundation || drawnOn.has(l.id)) continue;
       if (!modelStore.underlays.some((u) => u.levelId === l.id || Math.abs(u.z - l.z) < 1e-6) && !modelStore.underlays.some((u) => u.z < l.z)) {
         out.push({ kind: 'storeyBare', severity: 'warn', level: l, elements: [] });
       }

@@ -211,4 +211,19 @@ describe('drawing on the plan', () => {
     const kinds = [...modelStore.model.groups.values()].map((g) => (g.data as { kind?: string } | undefined)?.kind);
     expect(kinds).toEqual(['column', 'wall']);
   });
+
+  it('on the lowest storey, a column starts at the foundation when there is one, its base fixed there', () => {
+    modelStore.setGrid({ axes: [], levels: [{ id: 'F', name: 'Fdn', z: -1.5, foundation: true }, { id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }] });
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.b = 0.3; planDraw.column.h = 0.3;
+    planDraw.add({ x: 0, y: 0 });
+    const col = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'column')!;
+    expect(col, planDraw.last).toBeDefined();
+    expect((col.data as { levelTo?: string }).levelTo, 'up to the ceiling of the storey drawn on').toBe('N1');
+    expect((col.data as { levelFrom?: string }).levelFrom).toBe('F');
+    const base = [...modelStore.supports.values()].map((sp) => modelStore.nodes.get(sp.nodeId)!.z);
+    expect(base).toEqual([-1.5]);
+  });
 });

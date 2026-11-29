@@ -6303,7 +6303,7 @@ const de: Translations = {
   "building.col.drawHint": "Zeichnen Sie jede Stütze als Rechteck über die Zeichnung oder erfassen Sie sie mit einem Klick in ihren Umriss: Sie übernimmt diesen Querschnitt und reicht von der Ebene des Geschosses bis zu seiner Decke.",
   "building.beam.drawHint": "Zeichnen Sie jeden Balken als Rechteck von einem Auflager zum anderen oder erfassen Sie ihn mit einem Klick zwischen die zwei Linien einer Wand: Er übernimmt diese Breite, liegt an der Decke des Geschosses und schließt an die Stütze, Wand oder den Balken an, den jedes Ende erreicht.",
   'building.slab.draw': 'Decken im Grundriss zeichnen',
-  'building.slab.drawHint': 'Zeichnen Sie jede Decke als Rechteck: Sie liegt an der Decke des Geschosses, lagert auf den Balken ihrer Seiten und meldet, welche Seiten frei bleiben.',
+  "building.slab.drawHint": "Klicken Sie in ein von Trägern oder Wänden umschlossenes Feld oder zeichnen Sie ein Rechteck oder Polygon: Die Decke kommt an die Decke des Geschosses, lagert auf den Trägern an ihren Seiten und zeigt, welche Seiten frei sind.",
   'building.wall.draw': 'Wände im Grundriss zeichnen',
   'building.wall.drawHint': 'Zeichnen Sie jede Wand als Rechteck: Die kurze Seite ist ihre Dicke; sie reicht vom Geschoss bis zu seiner Decke, erreicht die berührten Stützen und teilt ihr Netz mit ihnen und mit den Balken in ihrer Ebene.',
   'building.rampTitle': 'Rampe',

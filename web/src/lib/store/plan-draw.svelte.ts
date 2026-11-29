@@ -298,9 +298,13 @@ export const TOP = '__top';
 
 function span(): { from: string; to: string } {
   const all = levels();
-  const from = column.levelFrom || levelHere()?.id || '';
-  const start = all.find((l) => l.id === from);
-  const next = all.find((l) => l.z > (start?.z ?? Infinity) + 1e-6)?.id || '';
+  // On the lowest storey, a column starts at the foundation when there is one, as in CYPECAD.
+  const fdn = all.find((l) => l.foundation), ground = all.find((l) => !l.foundation);
+  const here = levelHere()?.id || '';
+  const from = column.levelFrom || (fdn && ground && here === ground.id ? fdn.id : here);
+  // Up to the ceiling of the storey drawn on, whatever level it starts from.
+  const base = all.find((l) => l.id === (column.levelFrom || here));
+  const next = all.find((l) => l.z > (base?.z ?? Infinity) + 1e-6)?.id || '';
   return { from, to: column.levelTo === TOP ? all[all.length - 1]?.id ?? next : column.levelTo || next };
 }
 

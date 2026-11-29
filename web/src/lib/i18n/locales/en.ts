@@ -6756,7 +6756,7 @@ const en: Record<string, string> = {
   "building.col.drawHint": "Draw each column as a rectangle over the drawing, or capture it with one click inside the template's outline: it takes that section and runs from the story's level to its ceiling.",
   "building.beam.drawHint": "Draw each beam as a rectangle from one support to the other, or capture it with one click between the two lines of a wall: it takes that width, goes on the story's ceiling and frames into the column, wall or beam each end reaches.",
   'building.slab.draw': 'Draw slabs on the plan',
-  'building.slab.drawHint': 'Draw each slab as a rectangle: it goes on the story\'s ceiling, rests on the beams along its sides and tells which sides are free.',
+  "building.slab.drawHint": "Click inside a panel closed by beams or walls, or draw a rectangle or a polygon: it goes on the story's ceiling, rests on the beams along its sides and tells which sides are free.",
   'building.wall.draw': 'Draw walls on the plan',
   'building.wall.drawHint': 'Draw each wall as a rectangle: its short side is the thickness; it runs from the story\'s level to its ceiling, reaches the columns it touches and shares its mesh with them and with the beams in its plane.',
   'building.rampTitle': 'Ramp',
