@@ -277,6 +277,14 @@ test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinat
   });
   await page.mouse.move(point.x, point.y);
   await expect.poll(() => text.evaluate(lines => [...new Set(lines)].slice(-50))).toContain('Node 1');
-  await expect.poll(() => text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(true);
+  await expect.poll(() => text.evaluate(lines => lines.findLast(line => /^R:/.test(line))))
+    .toMatch(/^R: -?0(?:[.,]0+)?; 15(?:[.,]0+)?(?: ± [^ ]+)? kN$/);
   await expect.poll(() => text.evaluate(lines => lines.some(line => /^\(0(?:[.,]0+)?, 1(?:[.,]0+)?\) m/.test(line)))).toBe(true);
+  const tip = await page.evaluate(() => window.__stabileo.nodeScreenPos(2)!);
+  await page.mouse.move(tip.x, tip.y);
+  await expect.poll(() => text.evaluate(lines => lines.at(-1))).not.toMatch(/^R:/);
+  await text.evaluate(lines => { lines.length = 0; });
+  await page.mouse.move(tip.x + 1, tip.y);
+  await expect.poll(() => text.evaluate(lines => lines.includes('Node 2'))).toBe(true);
+  expect(await text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(false);
 });

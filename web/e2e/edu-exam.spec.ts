@@ -145,6 +145,7 @@ class Backend {
       return a && a.owner_id === me.id ? json(200, { data: { ...this.owner(a), exercise: a.exercise } }) : json(404, { error: 'not_found', message: 'nope' });
     }
     if ((m = path.match(/^\/assignments\/([^/]+)\/attempts$/))) {
+      if (method !== 'GET') return json(405, { error: 'method_not_allowed' });
       if (this.assignments.get(m[1]!)?.owner_id !== me.id) return json(404, { error: 'not_found' });
       const data = [...this.attempts.values()].filter((x) => x.assignment_id === m![1]).map((x) => {
         const p = x.account_id === STUDENT.id ? STUDENT : TEACHER;
@@ -154,10 +155,12 @@ class Backend {
     }
     const byCode = (code: string) => [...this.assignments.values()].find((a) => a.code === code.toUpperCase());
     if ((m = path.match(/^\/exams\/attempts\/([^/]+)$/))) {
+      if (method !== 'GET') return json(405, { error: 'method_not_allowed' });
       const x = this.attempts.get(m[1]!);
       return x && x.account_id === me.id ? json(200, { data: this.studentAttempt(x) }) : json(404, { error: 'not_found', message: 'nope' });
     }
     if ((m = path.match(/^\/exams\/attempts\/([^/]+)\/(answers|submit)$/))) {
+      if (method !== (m[2] === 'answers' ? 'PUT' : 'POST')) return json(405, { error: 'method_not_allowed' });
       const x = this.attempts.get(m[1]!);
       if (!x || x.account_id !== me.id) return json(404, { error: 'not_found', message: 'nope' });
       if (x.submitted_at) return json(409, { error: 'attempt_submitted', message: 'submitted' });
@@ -173,6 +176,7 @@ class Backend {
       return json(200, { data: this.studentAttempt(x) });
     }
     if ((m = path.match(/^\/exams\/([^/]+)\/start$/))) {
+      if (method !== 'POST') return json(405, { error: 'method_not_allowed' });
       const a = byCode(m[1]!);
       if (!a) return json(404, { error: 'not_found', message: 'nope' });
       let x = [...this.attempts.values()].find((y) => y.assignment_id === a.id && y.account_id === me.id);
@@ -184,6 +188,7 @@ class Backend {
       return json(200, { data: this.studentAttempt(x) });
     }
     if ((m = path.match(/^\/exams\/([^/]+)$/))) {
+      if (method !== 'GET') return json(405, { error: 'method_not_allowed' });
       const a = byCode(m[1]!);
       if (!a) return json(404, { error: 'not_found', message: 'nope' });
       const x = [...this.attempts.values()].find((y) => y.assignment_id === a.id && y.account_id === me.id);
@@ -642,8 +647,8 @@ test('@smoke known wrong result: #1927 — assignment titles use the same graphe
   await page.goto('/app/education?e2e=1');
   await page.getByTestId('edu-assign').click();
   const input = page.getByTestId('assign-name');
-  for (const n of [61, 120, 121]) {
-    const title = '🧱'.repeat(n);
+  for (const grapheme of ['🧱', 'e\u0301']) for (const n of [61, 120, 121]) {
+    const title = grapheme.repeat(n);
     await input.fill(title);
     await expect(input).toHaveValue(title);
     if (n <= 120) await expect(page.getByTestId('assign-save')).toBeEnabled();
@@ -664,7 +669,7 @@ test('@smoke known wrong result: #1927 — opening submitted work reconciles cou
     seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: { answer: 'original written answer' } });
   await row.getByTestId('assignment-attempts').click();
   await expect.soft(row.getByTestId('assignment-counts')).toContainText(/1.*1/);
-  await expect.soft(row.getByTestId('attempt-score')).not.toHaveText('—');
+  await expect(row.getByTestId('attempt-score')).toHaveText('This attempt could not be marked in this browser.');
   await row.getByTestId('attempt-detail').click();
   await expect(row.getByText(/original written answer/)).toBeVisible();
   await context.close();

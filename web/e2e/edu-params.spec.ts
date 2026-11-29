@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-import { drawVariant, seedFrom, type ExerciseParams } from '../src/components/edu/exercise-draw';
 
 declare global {
   interface Window {
@@ -9,23 +8,7 @@ declare global {
 
 const EDU_URL = '/app/education';
 const TITLE = 'E2E parametric beam';
-const ID = 'e2e-parametric-beam';
-const PARAMS: ExerciseParams = {
-  values: { L: { min: 4, max: 8, step: 1, label: 'L', unit: 'm' } },
-  supportChoices: [{ support: 1, types: ['rollerX', 'pinned'] }],
-};
-
-const variantFor = (legajo: string) => drawVariant(PARAMS, seedFrom(`${ID}:${legajo}`));
-
-/** Two legajos of one class whose spans differ, so the spec does not depend on luck. */
-function twoStudents(): [string, string] {
-  const a = 'A1001';
-  for (let i = 1002; i < 1100; i++) {
-    const b = `A${i}`;
-    if (variantFor(b).values.L !== variantFor(a).values.L) return [a, b];
-  }
-  throw new Error('no two legajos with different spans');
-}
+const students = { A1001: { length: 5, pinned: false }, A1004: { length: 8, pinned: true } } as const;
 
 async function boot(page: Page, url: string) {
   await page.addInitScript(() => {
@@ -58,7 +41,7 @@ async function span(page: Page): Promise<number> {
 }
 
 /** Solves the student's own beam (q = 10 kN/m over L) and hands it in as a code. */
-async function solveAndHandIn(page: Page, legajo: string): Promise<{ code: string; L: number }> {
+async function solveAndHandIn(page: Page, legajo: keyof typeof students): Promise<{ code: string; L: number }> {
   await expect(page.getByTestId('edu-variant-gate')).toBeVisible();
   await expect(page.getByTestId('edu-practice'), 'a handed-out exercise offers no random data').toHaveCount(0);
   await page.getByTestId('edu-legajo').fill(legajo);
@@ -67,12 +50,12 @@ async function solveAndHandIn(page: Page, legajo: string): Promise<{ code: strin
   await expect(page.getByTestId('edu-variant-who')).toContainText(legajo);
 
   const L = await span(page);
-  const v = variantFor(legajo);
-  expect(L, 'the canvas holds the variant of this legajo').toBeCloseTo(v.values.L!, 6);
-  await expect(page.locator('.exercise-description')).toContainText(`${v.values.L} m`);
+  const v = students[legajo];
+  expect(L, 'the canvas holds the variant of this legajo').toBeCloseTo(v.length, 6);
+  await expect(page.locator('.exercise-description')).toContainText(`${v.length} m`);
 
   const reactions = page.locator('.dof-input');
-  const pinnedB = v.supports[1] === 'pinned';
+  const pinnedB = v.pinned;
   await expect(reactions, 'support B asks for the reactions its type has').toHaveCount(pinnedB ? 4 : 3);
   const fields = reactions.locator('input');
   const values = pinnedB ? ['0', String(5 * L), '0', String(5 * L)] : ['0', String(5 * L), String(5 * L)];
@@ -95,7 +78,7 @@ async function solveAndHandIn(page: Page, legajo: string): Promise<{ code: strin
 test.describe('@slow Education — different data for each student', () => {
   test('a teacher makes an exercise vary, two students get two beams, each is marked against their own', async ({ page }) => {
     test.setTimeout(180_000);
-    const [legajoA, legajoB] = twoStudents();
+    const [legajoA, legajoB] = ['A1001', 'A1004'] as const;
 
     await boot(page, EDU_URL);
     await page.locator('.edu-author-btn').click();
