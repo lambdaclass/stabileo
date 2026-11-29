@@ -220,3 +220,18 @@ it.each(['C', 'U'])('known wrong result: #2613 — %s reports missing minimum mo
   }
   expect(f62Report({ ...section, minimumSy: 1e-5 }).missingKeys).toEqual([]);
 });
+
+it.skip.each(['I', 'H'])('known wrong result: #2613 — %s reports the inputs required for slender-flange resistance', shape => {
+  const section = { shape, b: 0.4, tf: 0.005, fy: 235 };
+  for (const iMinor of [undefined, 0, -1, NaN, Infinity]) {
+    const r = f62Report({ ...section, iMinor });
+    expect(r.branch).toBe('slender');
+    expect(r.syM3).toBeNull();
+    expect(r.missingKeys).toEqual(['steel.f62.missing.symmetricSy']);
+  }
+  for (const data of [{ iMinor: 1e-6 }, { minimumSy: 5e-6 }]) {
+    const r = f62Report({ ...section, ...data });
+    expect(r.syM3).toBeCloseTo(5e-6, 15);
+    expect(r.missingKeys).toEqual([]);
+  }
+});

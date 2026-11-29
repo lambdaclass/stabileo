@@ -203,3 +203,13 @@ it('uses the smaller depth for column ties at every elevation', () => {
 it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
 });
+
+it.skip('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
+  const { xy, cells, values } = run(rcColumn, { b: 0.40, barDia: 20 }).views.elevation;
+  const ties = values.flatMap((category, i) => {
+    const a = xy[2 * cells[2 * i] + 1], b = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && a === b ? [a] : [];
+  });
+  expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
+  expect(HEIGHT - ties.at(-1)!).toBeLessThanOrEqual(0.32 / 2);
+});
