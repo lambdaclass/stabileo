@@ -7,6 +7,7 @@ import { initSolver, solveCorotational2D } from '../../../../lib/engine/wasm-sol
 import { tAt } from '../../../../lib/i18n/store.svelte';
 import { scalarViewerTranslations } from '../../../viewport/scalar-viewer-i18n';
 import { strings } from '../i18n';
+import { describeCase } from '../text';
 import LZString from 'lz-string';
 
 const c = cases.find(c => c.parameter === 1 && c.kind === 'force')!;
@@ -63,7 +64,12 @@ describe('Mattiasson evidence', () => {
     expect(withinTolerance(NaN)).toBe(false);
     for (const ratio of [.999, 1.001]) {
       const o = output(); o.results.displacements.at(-1)!.uz *= 1 + tolerance * ratio;
-      expect(compare(c, o).pass).toBe(ratio < 1);
+      expect(compare(c, o).pass).toBe(false);
+      const moment = cases.find(c => c.kind === 'moment' && c.reference)!;
+      const tip = o.results.displacements.at(-1)!;
+      tip.ux = -moment.reference![0] * moment.length;
+      tip.uz = -moment.reference![1] * moment.length * (1 + tolerance * ratio);
+      expect(compare(moment, o).pass).toBe(ratio < 1);
     }
   });
   it('has eight complete, translated dictionaries and no unresolved claims', () => {
@@ -82,11 +88,19 @@ describe('Mattiasson evidence', () => {
     const stated = `${meshErrorCeilings.map(c => c.elements).join('/')}`;
     const values = `${meshErrorCeilings.map(c => percent(c.relativeError)).join('/')}%`;
     expect(values).toBe('0.0801/0.0384/0.0281%');
-    for (const dictionary of Object.values(strings)) {
+    const inputs = { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 };
+    for (const [locale, dictionary] of Object.entries(strings)) {
       expect(dictionary.solverDescription).toContain(stated);
-      expect(dictionary.solverDescription).toContain(values);
-      expect(dictionary.solverDescription).toContain(`${percent(axialExtensionBound)}%`);
-      expect(dictionary.solverDescription.match(/\d+(?:\.\d+)?%/g)).toEqual(['0.1%', '0.0281%', '0.025%']);
+      for (const key of ['{ceilings}', '{extension}', '{tolerance}', '{range}']) expect(dictionary.solverDescription).toContain(key);
+      expect(dictionary.modelDescription).toContain('{momentArea}');
+      const text = describeCase(dictionary, locale, inputs);
+      expect(Object.values(text).join(' ')).not.toMatch(/\{\w+\}/);
+      const percentage = (v: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumSignificantDigits: 3 }).format(v);
+      const statedPercentages = text.solverDescription.match(/(?:%[\s\u00a0]*[0-9]+(?:[.,][0-9]+)?|[0-9]+(?:[.,][0-9]+)?[\s\u00a0]*%)/g);
+      expect(statedPercentages).toEqual([tolerance, ...meshErrorCeilings.map(c => c.relativeError), axialExtensionBound].map(percentage));
+      if (locale === 'en') expect(text.solverDescription.match(/\d+(?:\.\d+)?%/g)).toEqual(['0.1%', '0.0801%', '0.0384%', '0.0281%', '0.025%']);
+      if (locale === 'en') expect(text.solverDescription).toContain('0.0801%/0.0384%/0.0281%');
+      if (locale === 'es') expect(text.solverDescription).toContain(meshErrorCeilings.map(c => percentage(c.relativeError)).join('/'));
     }
   });
   it('round trips the shared input through the editor without changing the solve', async () => {
@@ -127,5 +141,46 @@ it('registers viewer strings for a fresh research visit in every locale', () => 
     for (const key of Object.keys(scalarViewerTranslations.en)) {
       expect(tAt(key, locale)).not.toBe(key);
     }
+  }
+});
+
+it('labels each mesh ceiling as a percentage in every locale', () => {
+  for (const [locale, dictionary] of Object.entries(strings)) {
+    const text = describeCase(dictionary, locale, { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 });
+    const format = new Intl.NumberFormat(locale, { style: 'percent', maximumSignificantDigits: 3 });
+    expect(text.solverDescription).toContain(meshErrorCeilings.map(c => format.format(c.relativeError)).join('/'));
+  }
+});
+
+it.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-element force cases within their mesh budget', async ({ elements, relativeError }) => {
+  const rows = await runCases(undefined, undefined, elements);
+  expect(rows.map(r => r.id)).toEqual(cases.map(c => c.id));
+  for (const c of cases) {
+    const row = rows.find(r => r.id === c.id)!;
+    const nodes = row.displacement!.map(d => d.nodeId).sort((a, b) => a - b);
+    expect(nodes).toEqual(Array.from({ length: elements + 1 }, (_, i) => i + 1));
+    const tip = row.displacement!.find(d => d.nodeId === elements + 1)!;
+    expect([row.u, row.v]).toEqual([-tip.ux / c.length, -tip.uz / c.length]);
+    expect(row.failure).toBeUndefined();
+    if (c.kind === 'moment') {
+      for (const [value, target] of [[row.u!, 1 - Math.sin(1)], [row.v!, Math.cos(1) - 1]]) {
+        expect(Math.abs(value / target - 1)).toBeLessThanOrEqual(tolerance);
+      }
+    } else if (c.reference) expect(Math.max(...row.errors!)).toBeLessThanOrEqual(relativeError);
+  }
+});
+
+it('applies the selected force mesh accuracy ceiling to the live tip', async () => {
+  const { refined } = await import('../cases');
+  for (const mesh of meshErrorCeilings) {
+    const model = refined(c, mesh.elements);
+    const out = output();
+    out.results.displacements = Object.values(model.input.nodes).map(n => ({ ...out.results.displacements[0], nodeId: n.id }));
+    const tip = out.results.displacements.at(-1)!;
+    const exact = tip.ux;
+    tip.ux = exact * (1 + mesh.relativeError / 2);
+    expect(compare(model, out).pass).toBe(true);
+    tip.ux = exact * (1 + (mesh.relativeError + tolerance) / 2);
+    expect(compare(model, out).pass).toBe(false);
   }
 });

@@ -19,6 +19,9 @@ test('@smoke research shape control: the path takes the arch to the inverted sha
   await expect(app).toHaveAttribute('data-stable', 'true');
   expect(Number(await app.getAttribute('data-ymid'))).toBeCloseTo(-0.1498, 3);
   await expect(app).toContainText('The strip ended inverted, without a jump.');
+  await expect(page.locator('#comparison tbody tr')).toHaveCount(14);
+  await expect(page.locator('#comparison tbody tr').filter({ hasText: 'Δ ·' })).toHaveCount(1);
+  await expect(page.locator('#comparison')).toContainText('Shape 1: midpoint height y(1/2)');
 });
 
 test('@smoke research shape control: a rectangle below the cusp brings the arch back', async ({ page }) => {
@@ -55,13 +58,13 @@ test.describe('Optional research shape controls and language', () => {
     await expect(page.locator('#shape-q')).toHaveValue('2.5');
   });
 
-  test('@smoke research shape control: an arch that cannot carry the load leaves the previous run marked as not current', async ({ page }) => {
+  test('@smoke research shape control: an unresolved starting arch leaves the previous run marked as not current', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     const app = page.locator('.shape-app');
     await expect(app).toHaveAttribute('data-stale', 'false');
     await app.getByRole('radio', { name: 'half span' }).click();
-    await expect(app).toContainText('cannot carry this load', { timeout: 60000 }); // slow-ok: the shape-control WASM worker loads before it refuses the start.
+    await expect(app).toContainText('could not verify a stable starting arch at this load', { timeout: 60000 }); // slow-ok: the shape-control WASM worker loads before it refuses the start.
     await expect(app).toHaveAttribute('data-stale', 'true');
     await expect(app).toHaveAttribute('data-load', '2.5');
     await app.getByRole('button', { name: 'Back to the paper' }).click();

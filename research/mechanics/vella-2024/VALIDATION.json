@@ -1,0 +1,675 @@
+{
+  "checks": [
+    {
+      "id": "order-mu-a",
+      "metric": "alpha = pi/12: observed order of convergence of mu_A over 24/48/96 elements, distance from 2",
+      "observed": 0.028901807533211032,
+      "passed": true,
+      "source": "mesh study",
+      "tolerance": 0.2
+    },
+    {
+      "id": "order-mu-star",
+      "metric": "alpha = pi/12: observed order of convergence of mu* over 24/48/96 elements, distance from 2",
+      "observed": 0.03158445044433367,
+      "passed": true,
+      "source": "mesh study",
+      "tolerance": 0.2
+    },
+    {
+      "id": "order-shallow-omega",
+      "metric": "alpha = 0.02: observed order of convergence of the natural frequency, distance from 2",
+      "observed": 0.004695651531758882,
+      "passed": true,
+      "source": "mesh study",
+      "tolerance": 0.2
+    },
+    {
+      "id": "asymmetric-first",
+      "metric": "alpha = pi/12, 96 elements: mu* / mu_A (below 1: the antisymmetric instability comes first)",
+      "observed": 0.9879099765397809,
+      "passed": true,
+      "source": "paper p. 2, Fig. 1c",
+      "tolerance": 0.995
+    },
+    {
+      "id": "symmetric-protocol",
+      "metric": "both clamps, no seed, rates 0.01-0.3: largest |theta| (rad), round-off amplified, against a seed of 1e-3",
+      "observed": 6.7631451183863e-10,
+      "passed": true,
+      "source": "paper p. 2 and p. 14: both ends moved gives no asymmetry",
+      "tolerance": 1e-6
+    },
+    {
+      "id": "slow-amplifies",
+      "metric": "seeded, rates <= 0.01: 1 / least amplification",
+      "observed": 0.02908514652004311,
+      "passed": true,
+      "source": "paper Fig. 2c: large A at slow rates",
+      "tolerance": 0.1
+    },
+    {
+      "id": "fast-symmetric",
+      "metric": "seeded, rates >= 0.3: largest twelve-phase envelope / 2",
+      "observed": 0.7271695110938817,
+      "passed": true,
+      "source": "paper Fig. 2c: A ~ 1 at fast rates",
+      "tolerance": 1.0
+    },
+    {
+      "id": "dt",
+      "metric": "amplification change from dt = 0.005 to 0.0025 T_osc, rates 0.03 and 0.1",
+      "observed": 0.001407612399198399,
+      "passed": true,
+      "source": "time-step study",
+      "tolerance": 0.02
+    },
+    {
+      "id": "critical-heights",
+      "metric": "alpha = pi/12, 48 elements: |h_A - h where omega2_antisymmetric crosses zero| and |h* - h where omega2_symmetric crosses zero| along the drawn inverted branch, in alpha L (linear interpolation between points 0.002 apart)",
+      "observed": 4.054417291315948e-6,
+      "passed": true,
+      "source": "diagram",
+      "tolerance": 0.0001
+    },
+    {
+      "id": "fig2a-rate",
+      "metric": "Fig. 2a runs: abs(0.001 * slope_mm_s / rate_m_s - 1), largest error for measured clamp travel and prescribed shortening, -1 <= t/T_osc <= 0",
+      "observed": 1.9106938253798944e-13,
+      "passed": true,
+      "source": "units",
+      "tolerance": 1e-9
+    },
+    {
+      "computed": 8.986818915818127,
+      "id": "tau-asymmetric",
+      "metric": "shallow theory: tau* with tan(tau*/2) = tau*/2",
+      "observed": 0.00018108418187345876,
+      "passed": true,
+      "reference": 8.987,
+      "relative": false,
+      "source": "arXiv:2312.13908v2 p. 11",
+      "tolerance": 0.0005
+    },
+    {
+      "computed": 9.203183263885787,
+      "id": "tau-fold",
+      "metric": "shallow theory: tau at the fold of Eq. (S15)",
+      "observed": 0.00018326388578771002,
+      "passed": true,
+      "reference": 9.203,
+      "relative": false,
+      "source": "arXiv:2312.13908v2 p. 11",
+      "tolerance": 0.0005
+    },
+    {
+      "computed": 0.2470500401268646,
+      "id": "mu-star-analytic",
+      "metric": "shallow theory: mu* at the fold of Eq. (S15)",
+      "observed": 0.00005004012686460335,
+      "passed": true,
+      "reference": 0.247,
+      "relative": false,
+      "source": "arXiv:2312.13908v2 p. 2 after Eq. (1); p. 11",
+      "tolerance": 0.0005
+    },
+    {
+      "computed": 0.25000000000000006,
+      "id": "mu-a-analytic",
+      "metric": "shallow theory: mu(tau*) = mu_A",
+      "observed": 5.551115123125783e-17,
+      "passed": true,
+      "reference": 0.25,
+      "relative": false,
+      "source": "arXiv:2312.13908v2 p. 2; Eq. (S17), p. 11",
+      "tolerance": 1e-12
+    },
+    {
+      "computed": 0.25003928678108567,
+      "id": "mu-a-fe",
+      "metric": "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu_A",
+      "observed": 0.00015714712434267142,
+      "passed": true,
+      "reference": 0.25,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 2; Eq. (S17), p. 11",
+      "tolerance": 0.0003
+    },
+    {
+      "computed": 0.24709469967615835,
+      "id": "mu-star-fe",
+      "metric": "FE, alpha = 0.02, L/h = 2e4, Richardson over 24/48/96 elements: mu* against the exact fold of Eq. (S15)",
+      "observed": 0.0001807712691357377,
+      "passed": true,
+      "reference": 0.2470500401268646,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 2 after Eq. (1); p. 11",
+      "tolerance": 0.0003
+    },
+    {
+      "computed": 57.85681695699664,
+      "id": "omega-fe",
+      "metric": "FE, alpha = 0.02, natural state at mu = 1/4: lowest (antisymmetric) frequency against sqrt(3348.04)",
+      "observed": 0.0000938998824512316,
+      "passed": true,
+      "reference": 57.862250215490235,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 12, SM II.D",
+      "tolerance": 0.0003
+    },
+    {
+      "computed": 0.24628000849880738,
+      "id": "toy-mu-star",
+      "metric": "toy model, beta = 0.110, L0C = 0.655: mu*vM (S65)",
+      "observed": 0.0029149453489579757,
+      "passed": true,
+      "reference": 0.247,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 20 (matched to the arch)",
+      "tolerance": 0.005
+    },
+    {
+      "computed": 0.24935153897137197,
+      "id": "toy-mu-a",
+      "metric": "toy model: mu_A^vM",
+      "observed": 0.002593844114512134,
+      "passed": true,
+      "reference": 0.25,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 20 (matched to the arch)",
+      "tolerance": 0.005
+    },
+    {
+      "computed": 0.6628509646686807,
+      "id": "toy-omega-lower",
+      "metric": "toy model at mu = 1/4: lower angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_A/t_osc; symmetric by our linearisation)",
+      "observed": 0.0001490353313193804,
+      "passed": true,
+      "reference": 0.663,
+      "relative": false,
+      "source": "arXiv:2312.13908v2 p. 22, printed as omega_A/t_osc",
+      "tolerance": 0.001
+    },
+    {
+      "computed": 0.7319844044444277,
+      "id": "toy-omega-upper",
+      "metric": "toy model at mu = 1/4: upper angular frequency omega sqrt(m/k)/alpha, dimensionless (printed omega_S/t_osc; antisymmetric)",
+      "observed": 0.002746042991242925,
+      "passed": true,
+      "reference": 0.734,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 22, printed as omega_S/t_osc",
+      "tolerance": 0.005
+    },
+    {
+      "computed": 9.4790317010705,
+      "id": "toy-t-osc",
+      "metric": "toy model: t_osc = 2 pi / omega_lower (S80), in units of sqrt(m/k)/alpha",
+      "observed": 0.00021438230141401782,
+      "passed": true,
+      "reference": 9.477,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 Eq. (S80), p. 22",
+      "tolerance": 0.001
+    }
+  ],
+  "differences": {
+    "figure_2c": {
+      "median_abs_error_envelope": 0.36056322106752037,
+      "median_abs_error_one_end": 0.4817227822371355,
+      "ours_envelope_transition": 0.15833314957017716,
+      "ours_one_end_first_rate_below_2": 0.15,
+      "ours_seeded_transition": 0.03570259520993735,
+      "paper_first_rate_below_2": 0.1855,
+      "rows": [
+        {
+          "envelope": 12.191481801027097,
+          "envelope_error": -0.7006021168706509,
+          "one_end": 12.719275773550487,
+          "one_end_error": -0.6876405753057346,
+          "paper": 40.72,
+          "rate": 0.0374
+        },
+        {
+          "envelope": 10.100279625583237,
+          "envelope_error": -0.7161247997306566,
+          "one_end": 10.496821388357015,
+          "one_end_error": -0.704979724891596,
+          "paper": 35.58,
+          "rate": 0.0429
+        },
+        {
+          "envelope": 8.251242072575053,
+          "envelope_error": -0.7622805510638129,
+          "one_end": 8.892257752954475,
+          "one_end_error": -0.7438127988200958,
+          "paper": 34.71,
+          "rate": 0.0484
+        },
+        {
+          "envelope": 7.744036505064851,
+          "envelope_error": -0.745429437703325,
+          "one_end": 7.455678558336232,
+          "one_end_error": -0.754908660146738,
+          "paper": 30.42,
+          "rate": 0.0539
+        },
+        {
+          "envelope": 7.6551427809818335,
+          "envelope_error": -0.7162660199784346,
+          "one_end": 6.289538270182686,
+          "one_end_error": -0.7668814577397077,
+          "paper": 26.98,
+          "rate": 0.0594
+        },
+        {
+          "envelope": 7.011999874756274,
+          "envelope_error": -0.7494819623166747,
+          "one_end": 5.36490291153001,
+          "one_end_error": -0.8083278702561625,
+          "paper": 27.99,
+          "rate": 0.0646
+        },
+        {
+          "envelope": 6.3505333742075525,
+          "envelope_error": -0.6834230621033124,
+          "one_end": 4.563099847713277,
+          "one_end_error": -0.7725274253383212,
+          "paper": 20.06,
+          "rate": 0.0703
+        },
+        {
+          "envelope": 5.841095262665955,
+          "envelope_error": -0.713671800849708,
+          "one_end": 3.9804283442815143,
+          "one_end_error": -0.804880963515612,
+          "paper": 20.4,
+          "rate": 0.0755
+        },
+        {
+          "envelope": 5.157494424188945,
+          "envelope_error": -0.6597958823094363,
+          "one_end": 3.5507061920215004,
+          "one_end_error": -0.7657845519774735,
+          "paper": 15.16,
+          "rate": 0.0814
+        },
+        {
+          "envelope": 4.197784951525034,
+          "envelope_error": -0.7443492721361125,
+          "one_end": 3.5069405392775996,
+          "one_end_error": -0.7864226224556883,
+          "paper": 16.42,
+          "rate": 0.0867
+        },
+        {
+          "envelope": 3.4342392495324225,
+          "envelope_error": -0.7308589929833524,
+          "one_end": 3.4647853370417376,
+          "one_end_error": -0.7284650989779202,
+          "paper": 12.76,
+          "rate": 0.0922
+        },
+        {
+          "envelope": 2.8519768092318705,
+          "envelope_error": -0.752002016588533,
+          "one_end": 3.4262268313256756,
+          "one_end_error": -0.702067232058637,
+          "paper": 11.5,
+          "rate": 0.0976
+        },
+        {
+          "envelope": 2.6829437363592628,
+          "envelope_error": -0.7402765018045244,
+          "one_end": 3.22789247241796,
+          "one_end_error": -0.6875225099304976,
+          "paper": 10.33,
+          "rate": 0.1033
+        },
+        {
+          "envelope": 2.7606634709679696,
+          "envelope_error": -0.7255801718719712,
+          "one_end": 2.9616343955586917,
+          "one_end_error": -0.7056029427874064,
+          "paper": 10.06,
+          "rate": 0.1087
+        },
+        {
+          "envelope": 2.835310021400013,
+          "envelope_error": -0.5961096835612516,
+          "one_end": 2.7327521237157257,
+          "one_end_error": -0.6107190706957655,
+          "paper": 7.02,
+          "rate": 0.114
+        },
+        {
+          "envelope": 2.912542517777683,
+          "envelope_error": -0.5797196944043748,
+          "one_end": 2.520077423471527,
+          "one_end_error": -0.6363524641455228,
+          "paper": 6.93,
+          "rate": 0.1196
+        },
+        {
+          "envelope": 2.7795638497281008,
+          "envelope_error": -0.4440872300543799,
+          "one_end": 2.201578472488223,
+          "one_end_error": -0.5596843055023555,
+          "paper": 5.0,
+          "rate": 0.1253
+        },
+        {
+          "envelope": 2.6484734419623024,
+          "envelope_error": -0.6371954189092737,
+          "one_end": 1.9357235697925574,
+          "one_end_error": -0.7348323876996496,
+          "paper": 7.3,
+          "rate": 0.1308
+        },
+        {
+          "envelope": 2.534866387600879,
+          "envelope_error": -0.6008084428974994,
+          "one_end": 1.7223511857501015,
+          "one_end_error": -0.7287635927952596,
+          "paper": 6.35,
+          "rate": 0.136
+        },
+        {
+          "envelope": 2.422408827635992,
+          "envelope_error": -0.4340166290570112,
+          "one_end": 1.5262407839184393,
+          "one_end_error": -0.6434016860003646,
+          "paper": 4.28,
+          "rate": 0.1416
+        },
+        {
+          "envelope": 2.3243455214447595,
+          "envelope_error": 0.13938505953174474,
+          "one_end": 1.3671468379436453,
+          "one_end_error": -0.32982998140017383,
+          "paper": 2.04,
+          "rate": 0.1469
+        },
+        {
+          "envelope": 2.1773572125113185,
+          "envelope_error": -0.3577117367223249,
+          "one_end": 1.2576819210092027,
+          "one_end_error": -0.6290023831831261,
+          "paper": 3.39,
+          "rate": 0.1527
+        },
+        {
+          "envelope": 2.003950257684686,
+          "envelope_error": -0.37571643062782367,
+          "one_end": 1.206624031434499,
+          "one_end_error": -0.6241046631045175,
+          "paper": 3.21,
+          "rate": 0.1582
+        },
+        {
+          "envelope": 1.8549034725654845,
+          "envelope_error": -0.17191809260469448,
+          "one_end": 1.1609409677888165,
+          "one_end_error": -0.4817227822371355,
+          "paper": 2.24,
+          "rate": 0.1635
+        },
+        {
+          "envelope": 1.7211811531066712,
+          "envelope_error": -0.156283748477122,
+          "one_end": 1.118363744461544,
+          "one_end_error": -0.4517824782051255,
+          "paper": 2.04,
+          "rate": 0.1688
+        },
+        {
+          "envelope": 1.5858032117525493,
+          "envelope_error": -0.36056322106752037,
+          "one_end": 1.0735361424159406,
+          "one_end_error": -0.5671225232193788,
+          "paper": 2.48,
+          "rate": 0.1748
+        },
+        {
+          "envelope": 1.4785095721180388,
+          "envelope_error": -0.28574416805891845,
+          "one_end": 1.0366284152307337,
+          "one_end_error": -0.49921332597549095,
+          "paper": 2.07,
+          "rate": 0.1801
+        },
+        {
+          "envelope": 1.3795334325732325,
+          "envelope_error": 0.24282291222813734,
+          "one_end": 1.0013731924289453,
+          "one_end_error": -0.0978619888027521,
+          "paper": 1.11,
+          "rate": 0.1855
+        },
+        {
+          "envelope": 1.291331000096035,
+          "envelope_error": -0.286557458510478,
+          "one_end": 0.9688723632252566,
+          "one_end_error": -0.4647114015330074,
+          "paper": 1.81,
+          "rate": 0.1908
+        },
+        {
+          "envelope": 1.2211574406315455,
+          "envelope_error": 0.09031914342102265,
+          "one_end": 0.942212312760084,
+          "one_end_error": -0.1587390064642108,
+          "paper": 1.12,
+          "rate": 0.1954
+        },
+        {
+          "envelope": 1.1592397609240213,
+          "envelope_error": -0.15383959056640795,
+          "one_end": 0.9154395989886869,
+          "one_end_error": -0.3317959131469439,
+          "paper": 1.37,
+          "rate": 0.2009
+        },
+        {
+          "envelope": 1.176761500506074,
+          "envelope_error": -0.01936541624493826,
+          "one_end": 0.9069707891380091,
+          "one_end_error": -0.24419100905165902,
+          "paper": 1.2,
+          "rate": 0.2063
+        },
+        {
+          "envelope": 1.194085102931196,
+          "envelope_error": 0.0855319117556328,
+          "one_end": 0.8987961564641588,
+          "one_end_error": -0.182912585032583,
+          "paper": 1.1,
+          "rate": 0.2117
+        },
+        {
+          "envelope": 1.2115332941864096,
+          "envelope_error": 0.0721533576870883,
+          "one_end": 0.8907546127781022,
+          "one_end_error": -0.21172158161229881,
+          "paper": 1.13,
+          "rate": 0.2172
+        },
+        {
+          "envelope": 1.2284784724230517,
+          "envelope_error": -0.047691106648797166,
+          "one_end": 0.8831224246453954,
+          "one_end_error": -0.31540897314310434,
+          "paper": 1.29,
+          "rate": 0.2226
+        },
+        {
+          "envelope": 1.2452459942260288,
+          "envelope_error": -0.11684681260565333,
+          "one_end": 0.8757362490037577,
+          "one_end_error": -0.37891046169946263,
+          "paper": 1.41,
+          "rate": 0.228
+        },
+        {
+          "envelope": 1.2621476139119137,
+          "envelope_error": -0.006182981171721558,
+          "one_end": 0.8684522426999194,
+          "one_end_error": -0.31617933645675644,
+          "paper": 1.27,
+          "rate": 0.2335
+        },
+        {
+          "envelope": 1.2785744809900679,
+          "envelope_error": 0.0228595847920543,
+          "one_end": 0.8615226431463203,
+          "one_end_error": -0.3107818854829437,
+          "paper": 1.25,
+          "rate": 0.2389
+        },
+        {
+          "envelope": 1.294840821236011,
+          "envelope_error": 0.044226468738718605,
+          "one_end": 0.8548013961551627,
+          "one_end_error": -0.31064403535873975,
+          "paper": 1.24,
+          "rate": 0.2443
+        },
+        {
+          "envelope": 1.311248615185943,
+          "envelope_error": 0.07479394687372376,
+          "one_end": 0.8481588290480598,
+          "one_end_error": -0.30478784504257384,
+          "paper": 1.22,
+          "rate": 0.2498
+        },
+        {
+          "envelope": 1.3272060884187904,
+          "envelope_error": 0.17451866231751367,
+          "one_end": 0.8418264384419556,
+          "one_end_error": -0.25502085093632243,
+          "paper": 1.13,
+          "rate": 0.2552
+        },
+        {
+          "envelope": 1.3430175380888392,
+          "envelope_error": 0.2321261817328799,
+          "one_end": 0.835672453096187,
+          "one_end_error": -0.23332802468239733,
+          "paper": 1.09,
+          "rate": 0.2606
+        },
+        {
+          "envelope": 1.3589761561476186,
+          "envelope_error": 0.31939432635691123,
+          "one_end": 0.8295790357514119,
+          "one_end_error": -0.19458346043552244,
+          "paper": 1.03,
+          "rate": 0.2661
+        },
+        {
+          "envelope": 1.3745057996906824,
+          "envelope_error": 0.2272373211523948,
+          "one_end": 0.8237596517493979,
+          "one_end_error": -0.2645003109380376,
+          "paper": 1.12,
+          "rate": 0.2715
+        },
+        {
+          "envelope": 1.3899018309978106,
+          "envelope_error": 0.2635471190889187,
+          "one_end": 0.8180945061131869,
+          "one_end_error": -0.25627772171528473,
+          "paper": 1.1,
+          "rate": 0.2769
+        },
+        {
+          "envelope": 1.405449476483803,
+          "envelope_error": 0.36451405483864363,
+          "one_end": 0.8124757840400024,
+          "one_end_error": -0.21118855918446366,
+          "paper": 1.03,
+          "rate": 0.2824
+        },
+        {
+          "envelope": 1.420586970277477,
+          "envelope_error": 0.37921065075483185,
+          "one_end": 0.8071011685521483,
+          "one_end_error": -0.21640663247364245,
+          "paper": 1.03,
+          "rate": 0.2878
+        },
+        {
+          "envelope": 1.435601573074439,
+          "envelope_error": 0.25929962550389396,
+          "one_end": 0.8018610354950871,
+          "one_end_error": -0.29661312675869544,
+          "paper": 1.14,
+          "rate": 0.2932
+        },
+        {
+          "envelope": 1.4507712425595989,
+          "envelope_error": 0.3686521156222631,
+          "one_end": 0.7966561581313144,
+          "one_end_error": -0.2484375866685713,
+          "paper": 1.06,
+          "rate": 0.2987
+        }
+      ]
+    },
+    "toy_critical_rate": {
+      "note": "ours integrates (S74)-(S75) and bisects on whether min f < 0; the paper's 0.0961 comes from the near-saddle-node reduction (S87)-(S92)",
+      "ours": 0.1051508223134337,
+      "paper": 0.0961,
+      "relative": 0.09418129358411753
+    }
+  },
+  "not_reproduced": [
+    {
+      "computed": 0.1293814929389559,
+      "id": "fig2c-transition",
+      "metric": "Fig. 2c: first downward crossing of A = 2 by log-log interpolation, paper simulations and one-moving-clamp twelve-phase model envelope",
+      "model_bracket": [
+        0.12,
+        0.15
+      ],
+      "observed": 0.2827836372672211,
+      "paper_bracket": [
+        0.1801,
+        0.1855
+      ],
+      "passed": false,
+      "reference": 0.18039395036384714,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
+      "tolerance": 0.2
+    },
+    {
+      "id": "fig2c-amplitude",
+      "metric": "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)",
+      "observed": 0.7308589929833524,
+      "passed": false,
+      "source": "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
+      "tolerance": 0.25
+    },
+    {
+      "id": "fig2c-amplitude-one-end",
+      "metric": "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2",
+      "observed": 0.7657845519774735,
+      "passed": false,
+      "source": "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
+      "tolerance": 0.25
+    },
+    {
+      "computed": 0.1051508223134337,
+      "id": "toy-critical-rate",
+      "metric": "toy model critical rate: |ours / paper - 1|; ours integrates (S74)-(S75) and bisects on whether the trajectory reaches f < 0, the paper's comes from the near-saddle-node reduction (S87)-(S92)",
+      "observed": 0.09418129358411753,
+      "passed": false,
+      "reference": 0.0961,
+      "relative": true,
+      "source": "arXiv:2312.13908v2 p. 4, Fig. 4 caption; 0.096 on p. 25",
+      "tolerance": 0.01
+    }
+  ],
+  "scope": "Production co-rotational statics and research HHT-alpha dynamics of an elastica strip clamped at +/-alpha; the paper's shallow theory, its toy model and its published numbers. No laboratory validation; the paper's DER code is not available and was not run."
+}

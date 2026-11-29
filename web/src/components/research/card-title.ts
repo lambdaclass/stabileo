@@ -1,8 +1,10 @@
-import { shellCardTitle } from './shell1985/card';
+import { card as shellCard } from './shell1985/card';
+import { ferrariStrings } from './ferrari2025/strings';
 import { archStrings } from './biggins2026/strings';
 import { riserTitle } from './gayNeto2014/card';
 import { shapeCard } from './feher2026/card';
 import { archCard } from './heyman1966/card';
+import { snapCard } from './vella2024/card';
 import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
@@ -35,15 +37,16 @@ export function cardTitle(e: Experiment): string {
     case 'zmyslony-2026': return archStrings().title;
     case 'gay-neto-2014': return riserTitle[locale as keyof typeof riserTitle] ?? riserTitle.en;
     case 'heyman-1966': return (archCard[locale as keyof typeof archCard] ?? archCard.en).title;
+    case 'wang-2024': return (snapCard[locale as keyof typeof snapCard] ?? snapCard.en).title;
     case 'feher-sipos-varkonyi-2026': return (shapeCard[locale as keyof typeof shapeCard] ?? shapeCard.en).title;
     case 'andreassen-2011': return topoptStrings(locale).title;
     case 'pastrana-2026': return s.formTitle;
     case 'grossman-2026': return s.springsTitle;
     case 'mattiasson-elastica': return (mattiassonStrings[locale as keyof typeof mattiassonStrings] ?? mattiassonStrings.en).title;
     case 'macneal-harder-1985': return (macnealCard[locale as keyof typeof macnealCard] ?? macnealCard.en).title;
-    case 'shell-obstacle-course': return shellCardTitle;
+    case 'shell-obstacle-course': return (shellCard[locale as keyof typeof shellCard] ?? shellCard.en).title;
     case 'riks-1979': return riksStrings(locale).arcLengthSnapThroughRiksAndCrisfield;
-    case 'ferrari-2025': return s.ferrariTitle;
+    case 'ferrari-2025': return ferrariStrings().title;
     case 'shauer-2025': return s.shauerTitle;
     default: return e.name;
   }
