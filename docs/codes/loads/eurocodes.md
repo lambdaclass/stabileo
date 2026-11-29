@@ -6,7 +6,7 @@
 |---|---|
 | Issuer | CEN (European Committee for Standardization), published in each country by its standards body (BSI, DIN, AFNOR, UNI, PKN…) with a national annex |
 | Editions Stabileo implements | First generation: EN 1990:2002+A1:2005, EN 1991-1-1:2002, EN 1991-1-3:2003 (+A1:2015), EN 1991-1-4:2005+A1:2010, EN 1998-1:2004 (+A1:2013), with the recommended values and the UK National Annexes |
-| Second generation | Published: EN 1990:2023, EN 1991-1-1, 1-3 and 1-4:2025, EN 1998-1-1:2024. The first generation is withdrawn on 30 March 2028. |
+| Second generation | Published: EN 1990:2023, EN 1991-1-1 and 1-3:2025, EN 1998-1-1:2024; EN 1991-1-4 expected in 2026. The first generation is withdrawn on 30 March 2028. |
 | Nationally Determined Parameters | Each clause marked in the foreword lets a country set its own value. The EN gives a recommended value; the national annex chooses. A code profile in Stabileo is "EN + recommended values" or "EN + one national annex". |
 | Access | Sold by the national bodies. Legal public copies of the first generation are on [Public.Resource.Org](https://law.resource.org/pub/eu/eurocode.html). Several countries publish their annexes free (Denmark, the German Länder gazettes). The [JRC Eurocodes site](https://eurocodes.jrc.ec.europa.eu) publishes background documents and worked examples. |
 
