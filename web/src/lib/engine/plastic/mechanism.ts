@@ -25,6 +25,14 @@ export interface MechanismView { km: KinModel; d: number[]; hinges: DrawnHinge[]
 
 const pointOf = (km: KinModel, member: number, t: number) => km.stations.get(member)?.find((s) => Math.abs(s.t - t) < 1e-7)?.p ?? -1;
 
+function compatible(km: KinModel, d: number[]): boolean {
+  const scale = Math.max(...d.map(Math.abs));
+  return km.rows.every((row) => {
+    const size = row.reduce((sum, c, i) => sum + Math.abs(c * d[i]!), 0);
+    return Math.abs(dot(row, d)) <= 1e-9 * Math.max(size, scale * Math.max(...row.map(Math.abs)));
+  });
+}
+
 function checkedMechanism(input: SolverInput, motion: NonNullable<PlasticCollapseResult['limitMotion']>): MechanismView | null {
   const secs = motion.hinges.map(([member, t, theta]) => ({ member, t, theta }));
   const km = buildKinematics(input, secs, new Set(), 'rigid');
@@ -54,7 +62,7 @@ function checkedMechanism(input: SolverInput, motion: NonNullable<PlasticCollaps
       if (rotation !== undefined) d[rotation] = ((z1 - z0) * geo.c - (x1 - x0) * geo.s) / ((b - a) * geo.L);
     }
   }
-  if (!d.every(Number.isFinite) || !(dot(km.work, d) > 0)) return null;
+  if (!d.every(Number.isFinite) || !(dot(km.work, d) > 0) || !compatible(km, d)) return null;
   return { km, d, hinges: secs.map(s => ({ ...s, p: pointOf(km, s.member, s.t) })), dof: km.n - rref(km.rows, km.n).pivots.length };
 }
 

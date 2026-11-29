@@ -243,7 +243,7 @@ describe('a certified motion drawn on the model', () => {
     },
   }) as unknown as Parameters<typeof collapseMechanism>[1];
 
-  it.skip('known wrong result: #1927 — a motion that stretches a truss bar is not drawn as a rigid mechanism', () => {
+  it('known wrong result: #1927 — a motion that stretches a truss bar is not drawn as a rigid mechanism', () => {
     expect(collapseMechanism(column(true), certified(true))).toBeNull();
   });
 
