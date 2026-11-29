@@ -93,3 +93,56 @@ it('an envelope shown before a re-solve whose case is refused is withheld after 
   expect(resultsStore.results3D).toBeNull();
   expect(resultsStore.fullEnvelope3D).toBeNull();
 });
+
+function publishWithRefusedPresentCase() {
+  resultsStore.setResults3D(clean() as never);
+  resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, clean()]]) as never, new Map() as never, null, [], new Map([[b, 'case B refused']]));
+}
+
+it.fails('known wrong result: #2491 an active case the latest solve refused is withheld', () => {
+  publishWithRefusedPresentCase();
+  resultsStore.activeCaseId = b;
+  expect(resultsStore.activeCaseId).toBe(b);
+  expect(resultsStore.results3D).toBeNull();
+});
+
+it.fails('known wrong result: #2491 a case restored after a re-solve that refused it is withheld', () => {
+  resultsStore.setResults3D(clean() as never);
+  resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, clean()]]) as never, new Map() as never, null);
+  resultsStore.activeCaseId = b;
+  expect(resultsStore.results3D).not.toBeNull();
+  resultsStore.clear();
+  publishWithRefusedPresentCase();
+  resultsStore.restoreView(true);
+  expect(resultsStore.activeCaseId).toBe(b);
+  expect(resultsStore.results3D).toBeNull();
+});
+
+it('an active case the latest solve did not refuse is shown', () => {
+  publishWithRefusedPresentCase();
+  resultsStore.activeCaseId = a;
+  expect(resultsStore.results3D).not.toBeNull();
+  expect(resultsStore.displaySets3D.cases.has(a)).toBe(true);
+  expect(resultsStore.displaySets3D.cases.has(b)).toBe(false);
+});
+
+it('a case restored after a re-solve that did not refuse it is shown', () => {
+  resultsStore.setResults3D(clean() as never);
+  resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, clean()]]) as never, new Map() as never, null);
+  resultsStore.activeCaseId = a;
+  resultsStore.clear();
+  publishWithRefusedPresentCase();
+  resultsStore.restoreView(true);
+  expect(resultsStore.activeCaseId).toBe(a);
+  expect(resultsStore.results3D).not.toBeNull();
+});
+
+it('a plane case whose result is refused is withheld when made active', () => {
+  uiStore.analysisMode = '2d';
+  resultsStore.setResults(clean() as never);
+  resultsStore.setCombinationResults(new Map([[a, clean()], [b, { ...clean(), ...refusal }]]) as never, new Map() as never, null as never);
+  resultsStore.activeCaseId = b;
+  expect(resultsStore.results).toBeNull();
+  resultsStore.activeCaseId = a;
+  expect(resultsStore.results).not.toBeNull();
+});
