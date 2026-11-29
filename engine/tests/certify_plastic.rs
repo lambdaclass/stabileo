@@ -1002,3 +1002,18 @@ fn released_incremental_factor_is_inside_its_own_certificate() {
     let up = output.certificate.lambda_upper.unwrap();
     assert!((lo..=up).contains(&output.results.collapse_factor), "{} outside [{lo}, {up}]", output.results.collapse_factor);
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_missing_plastic_material_2d() {
+    let mut input = plastic_rect(make_input(
+        vec![(1, 0.0, 0.0), (2, 4.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(2, 0.0, -10.0)],
+    ));
+    input.materials.clear();
+    assert!(solve_plastic_2d_unrefused(&input).is_err());
+    assert!(!certify_collapse_2d(&input, None).certified);
+    assert!(certify_plastic_2d(&input).is_err());
+    input.mp_overrides = Some(HashMap::from([("1".into(), MP)]));
+    assert_released(&input, MP / 40.0);
+}

@@ -861,3 +861,17 @@ fn issue_2658_shared_section_cantilevers_use_the_loaded_material_3d() {
         }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_missing_plastic_material_3d() {
+    let solver = make_3d_beam(1, 4.0, E, 0.3, A, IY, IZ, J, FIXED.to_vec(), None, vec![nodal(2, [0.0, 0.0, -10.0, 0.0, 0.0, 0.0])]);
+    let mut input = plastic(solver, MPY, MPZ);
+    input.materials.clear();
+    assert!(certify_plastic_3d(&input).unwrap().certificate.certified);
+    input.mp_overrides = None;
+    refusal_names_member(&solve_plastic_3d(&input).unwrap_err(), 1, 1);
+    assert!(certify_plastic_3d(&input).is_err());
+    assert!(!certify_collapse_3d(&input, None).certified);
+    assert!(dedaliano_engine::certify::plastic_bundle::export_plastic_bundle_3d(&input).is_err());
+}

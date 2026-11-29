@@ -101,3 +101,14 @@ for (const row of cases) {
     assert.ok(requirementProblems([copy]).some(p => p.startsWith(row.name + ':')));
   });
 }
+
+for (const [dim, fixture] of [['2d', 'plastic-2d-portal'], ['3d', 'plastic-3d-cantilever']]) {
+  test.skip('known wrong result: #1927 missing plastic material ' + dim, () => {
+    const input = structuredClone(fixtures[fixture]);
+    input.materials = {};
+    delete input.mpOverrides;
+    for (const op of ['certify_plastic_', 'solve_plastic_', 'export_plastic_bundle_']) {
+      assert.throws(() => wasm[op + dim](JSON.stringify(input)));
+    }
+  });
+}
