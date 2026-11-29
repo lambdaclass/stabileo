@@ -46,3 +46,9 @@ it('known wrong result: #2670 a typed Turkish slope displays its coefficient and
   const html = render(Ts498SnowInput, { props: { value: { zone: 'II', altitudeM: 900, roofSlopeDeg: 45 }, onchange: noop } }).body;
   expect(text(html, 'tr-snow-preview')).toContain('Pk0 = 0.95 kN/m², m = 0.62, Pk = 0.59 kN/m²');
 });
+
+it.skip('known wrong result: #2670 a declared local slope does not establish the curved roof minimum', () => {
+  setLocale('en');
+  const html = render(Asce7SnowInputs, { props: { value: { pg: 1, cs: 0.5, roofSlopeDeg: 3, roofKind: 'curved' }, onchange: noop } }).body;
+  expect(text(html, 'asce7-snow-preview')).toContain('ps = 0.350 kN/m², pm = —');
+});
