@@ -333,9 +333,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   perCombo.forEach((k, j) => {
     const own = comboReads[j]!;
     const punch = cols.map((p, i) => { const one = cases[i]!.filter((x) => x.combo === k.combo); return one.length ? punchingReading(one, sites[i]!, a.punching?.[p.demand.key])?.utilization ?? 0 : 0; });
-    const strip = strips.flatMap((st, i) => { const o = own.strips[i]!; return [ratioOf(o.mBottom, st.phiMnBottom), ratioOf(o.mTop, st.phiMnTop), ratioOf(o.vu, st.phiVc)]; });
-    const band = bandList.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ratioOf(own.bands[i]!.vu, b.phiVc)]);
-    k.ratio = Math.max(0, ...punch, ...strip, ...band);
+    k.ratio = Math.max(0, ...punch, ...stripBandRatios(own, { strips, bands: bandList }));
   });
   const need = { bottom: { x: 0, y: 0 }, top: { x: 0, y: 0 } };
   for (const s of strips) {
@@ -395,6 +393,14 @@ function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: 
   const out = { y: Math.max(...s.y), q: Math.max(...s.q) + weight, mBottom, mTop, vu };
   return Object.values(out).every(Number.isFinite) ? out : undefined;
 }
+
+type StripBandDemand = { strips: readonly { mBottom: number; mTop: number; vu: number }[]; bands: readonly { mu: number; vu: number }[] };
+type StripBandCapacity = { strips: readonly { phiMnBottom: number; phiMnTop: number; phiVc: number }[]; bands: readonly { phiMn: number; phiVc: number }[] };
+
+export const stripBandRatios = (own: StripBandDemand, cap: StripBandCapacity): number[] => [
+  ...cap.strips.flatMap((st, i) => { const o = own.strips[i]!; return [ratioOf(o.mBottom, st.phiMnBottom), ratioOf(o.mTop, st.phiMnTop), ratioOf(o.vu, st.phiVc)]; }),
+  ...cap.bands.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ratioOf(own.bands[i]!.vu, b.phiVc)]),
+];
 
 /** What the thickness has to hold: shear in every strip and band, punching at every column (unless `punching` is false), d ≥ 150 mm and the dowels' anchorage. */
 export const groupThicknessHolds = (r: GroupAnalysis, punching = true): boolean =>

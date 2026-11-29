@@ -25,7 +25,7 @@ const checks = (a: FootingAdopted) => {
 const bandShear = (a: FootingAdopted) => Math.max(...analyseGroup(g, ctx, a, code).bands.map((b) => ratioOf(b.vu, b.phiVc)));
 
 describe('a strip row reports the band shear across it in its utilization', () => {
-  it.skip('known wrong result: #2670 reads above one where only the band across fails in shear', () => {
+  it('reads above one where only the band across fails in shear', () => {
     const a: FootingAdopted = { B: 10, L: 3, h: 0.5, ex: 4, ey: 0, x: big, y: big, tops: { x: big }, columns: {} };
     const row = groupRow(groupDemand(g), ctx, a, fmt, code)!;
     expect(bandShear(a)).toBeGreaterThan(1);
@@ -33,7 +33,7 @@ describe('a strip row reports the band shear across it in its utilization', () =
     expect(row.utilization).toBeCloseTo(bandShear(a), 9);
   });
 
-  it.skip('known wrong result: #2670 reads the band shear, below one, where it governs and holds', () => {
+  it('reads the band shear, below one, where it governs and holds', () => {
     const a: FootingAdopted = { B: 10, L: 3, h: 0.6, ex: 4, ey: 0, x: big, y: big, tops: { x: big }, columns: {} };
     const row = groupRow(groupDemand(g), ctx, a, fmt, code)!;
     expect(Math.max(...checks(a))).toBeLessThan(1);

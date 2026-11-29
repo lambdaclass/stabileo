@@ -2,7 +2,7 @@ import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { foundingOf, MIN_D, pedestalOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
-import { analyseGroup, type GroupAnalysis } from './footing-group';
+import { analyseGroup, stripBandRatios, type GroupAnalysis } from './footing-group';
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
@@ -143,7 +143,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
   const r = analyseGroup(g, c, a, code);
   const v = verifications(d, g, r, a, c, code, fmt, prop?.needs);
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const ratios = [...r.strips.flatMap((s) => [ratioOf(s.mBottom, s.phiMnBottom), ratioOf(s.mTop, s.phiMnTop), ratioOf(s.vu, s.phiVc)]), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0, ...r.bands.map((k) => ratioOf(k.mu, k.phiMn))];
+  const ratios = [...stripBandRatios(r, r), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0];
   const worstPunch = r.columns.filter((k) => k.punching).sort((p, q) => q.punching!.utilization - p.punching!.utilization)[0];
   const firstDowel = r.columns.find((k) => k.dowels)?.dowels;
   const group: GroupResult = {
