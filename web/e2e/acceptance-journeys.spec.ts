@@ -74,26 +74,12 @@ async function buildFromScratch(page: Page, j: string): Promise<void> {
     await page.getByTestId('grid-generate-levels').click();
     await page.getByTestId('grid-open-building').click();
   });
+  // The project's step states the concrete each kind of element is drawn in: the model's concrete by default.
   await step(page, j, 'frame defaults', async () => {
     const pick = (l: import('@playwright/test').Locator) => l.evaluate((e) => (e as HTMLSelectElement).selectedOptions[0]?.textContent ?? '');
-    const column = await pick(page.getByTestId('grid-col-section'));
-    const columnTypology = await page.getByTestId('building-col-typology').locator('[aria-checked="true"]').first().innerText().catch(() => '?');
-    await page.getByTestId('building-tab-beams').click();
-    return {
-      material: await pick(page.getByTestId('building-material')), column,
-      beamX: await pick(page.getByTestId('building-beam-section-x')), beamY: await pick(page.getByTestId('building-beam-section-y')), columnTypology,
-    };
-  });
-  // The concrete typology proposes the concrete and the starter sections by itself.
-  await step(page, j, 'typology proposes concrete', async () => {
-    const pick = (l: import('@playwright/test').Locator) => l.evaluate((e) => (e as HTMLSelectElement).selectedOptions[0]?.textContent ?? '');
-    await page.getByTestId('building-tab-columns').click();
-    const column = await pick(page.getByTestId('grid-col-section'));
-    await page.getByTestId('building-tab-beams').click();
-    const out = { material: await pick(page.getByTestId('building-material')), column, beam: await pick(page.getByTestId('building-beam-section-x')) };
-    expect(out.material).toBe('H-30');
-    expect(out.column).toMatch(/30\s*[x×]\s*30/);
-    expect(out.beam).toMatch(/20\s*[x×]\s*50/);
+    await page.getByTestId('building-tab-site').click();
+    const out = { column: await pick(page.getByTestId('building-material-column')), beam: await pick(page.getByTestId('building-material-beam')) };
+    expect(out.beam).toBe('H-30');
     return out;
   });
   await step(page, j, 'frame', async () => {
@@ -327,7 +313,7 @@ test.describe('@slow acceptance of the two journeys', () => {
       await page.getByTestId('pr-stage-model').click();
       await page.getByTestId('pr-cmd-grid').click();
       await page.getByTestId('grid-from-model').click();
-      return page.locator('[data-testid^="grid-level-"]').count();
+      return page.locator('[data-testid^="storey-row-"]').count();
     });
     await step(page, j, 'recognise', async () => {
       await page.getByTestId('pr-stage-model').click();

@@ -15,14 +15,18 @@ import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support
 import { captureBand, captureRect } from '../model/building/template-capture';
 import { segmentsNear, underlayLevelFor } from '../model/osnap';
 import type { BuildingTool } from './building-ui.svelte';
+import { isWallShape, polylineWalls, wallFromFootprint } from '../model/building/column-or-wall';
+import { compositeSection, encased, profileOutline, sectionForProfile, type CompositeKind } from '../model/building/catalogue-section';
+import { profileByName } from '../data/steel-profiles';
 
-export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'wall';
-export type ColumnMode = 'point' | 'corners' | 'side' | 'capture';
+/** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
+export type PlanDrawKind = 'column' | 'beam' | 'slab';
+export type ColumnMode = 'point' | 'corners' | 'side' | 'capture' | 'polyline';
 export type BeamMode = 'rect' | 'capture' | 'axis' | 'faces';
-export const PLAN_DRAW_KINDS: readonly PlanDrawKind[] = ['column', 'wall', 'beam', 'slab'];
-const TOOL_OF: Record<PlanDrawKind, BuildingTool> = { column: 'columns', wall: 'walls', beam: 'beams', slab: 'slabs' };
+export const PLAN_DRAW_KINDS: readonly PlanDrawKind[] = ['column', 'beam', 'slab'];
+const TOOL_OF: Record<PlanDrawKind, BuildingTool> = { column: 'columns', beam: 'beams', slab: 'slabs' };
 
-const NEED: Record<ColumnMode | BeamMode, number> = { point: 1, corners: 2, side: 3, capture: 1, rect: 2, axis: 2, faces: 3 };
+const NEED: Record<ColumnMode | BeamMode, number> = { point: 1, corners: 2, side: 3, capture: 1, polyline: Infinity, rect: 2, axis: 2, faces: 3 };
 
 /** What a point snaps to while drawing on the plan, each turned on or off; `on` is all of them at once (F3). */
 export const STRUCTURE_SNAPS = ['column', 'beam', 'node', 'axes', 'grid'] as const;
@@ -47,12 +51,19 @@ let typed = $state('');
 let ortho = $state(false);
 /** Ortho kept on (F8), as Shift holds it while pressed. */
 let orthoLock = $state(false);
-const column = $state({ mode: 'corners' as ColumnMode, b: 0.3, h: 0.3, angle: 0, fixedPoint: [0, 0] as [number, number], levelFrom: '', levelTo: '', fixBase: true, typology: 'concrete', sectionId: null as number | null });
+const column = $state({
+  mode: 'corners' as ColumnMode, b: 0.3, h: 0.3, angle: 0, fixedPoint: [0, 0] as [number, number], levelFrom: '', levelTo: '', fixBase: true,
+  typology: 'concrete', sectionId: null as number | null,
+  /** Column or wall: by its shape (`auto`), or as the person says. */
+  as: 'auto' as 'auto' | 'column' | 'wall',
+  /** A steel column's profile, and a composite's kind and profile (`model/building/catalogue-section.ts`). */
+  profile: 'HEB 200', composite: { kind: 'encasedRect' as CompositeKind, profile: 'HEB 160' },
+  wallTypology: 'concrete', wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
+});
 const beam = $state({ mode: 'rect' as BeamMode, width: 0.2, height: 0.5, align: 0 as -1 | 0 | 1, topFlush: true, typology: 'dropped', sectionId: null as number | null });
 const slab = $state({ thickness: 0.15, typology: 'solid' });
 /** What can carry a slab on the level being drawn, read once per model change rather than on every pointer move. */
 let framingCache: { key: string; at: FramingAt } | null = null;
-const wall = $state({ typology: 'concrete', meshSize: 1, fixBase: true });
 let modeBefore: 'wireframe' | 'solid' | 'sections' | null = null;
 /** What a beam on the level drawn can frame into, read once per model change. */
 let supportsCache: { key: string; list: Support[] } | null = null;
@@ -90,7 +101,8 @@ const levelHere = (): Level | undefined => levels().find((l) => Math.abs(l.z - u
 const beamLevel = (): Level | undefined => (levelHere() ? storeyAt(levels(), uiStore.nodeCreateZ).ceiling ?? levelHere() : undefined);
 
 /** Whether the next point draws a line from the last one, which is what Shift squares. */
-const linear = () => points.length === 1 && ((kind === 'beam' && beam.mode !== 'rect') || (kind === 'column' && column.mode === 'side'));
+const linear = () => (points.length === 1 && ((kind === 'beam' && beam.mode !== 'rect') || (kind === 'column' && column.mode === 'side')))
+  || (points.length >= 1 && kind === 'column' && column.mode === 'polyline');
 
 function constrain(p: P2): P2 {
   const last = points[points.length - 1];
@@ -114,7 +126,41 @@ function band(a: P2, b: P2, width: number): P2[] {
   return [{ x: a.x - n.x, y: a.y - n.y }, { x: b.x - n.x, y: b.y - n.y }, { x: b.x + n.x, y: b.y + n.y }, { x: a.x + n.x, y: a.y + n.y }];
 }
 
+/** Whether a column drawn as `f` goes as a wall: only concrete is drawn as walls. */
+const goesAsWall = (f: Footprint): boolean => column.typology === 'concrete' && (column.as === 'wall' || (column.as === 'auto' && isWallShape(f)));
+
+/** The model section a column of this typology is built with, for the footprint drawn; null for one cut to the drawn rectangle. */
+function columnSection(f: Footprint): number | null {
+  if (column.sectionId !== null) return column.sectionId;
+  if (column.typology === 'steel') return sectionForProfile(column.profile);
+  if (column.typology === 'composite') return compositeSection({ ...column.composite, b: f.b, h: f.h, concreteId: buildingUi.material('column') });
+  return null;
+}
+
+/** The storeys a column or a wall drawn on this storey spans: the ones chosen, else this one to its ceiling. */
+function span(): { from: string; to: string } {
+  const all = levels();
+  const from = column.levelFrom || levelHere()?.id || '';
+  const start = all.find((l) => l.id === from);
+  return { from, to: column.levelTo || all.find((l) => l.z > (start?.z ?? Infinity) + 1e-6)?.id || '' };
+}
+
+function placeWalls(lines: Array<{ a: P2; b: P2 }>, thickness: number) {
+  const { from, to } = span();
+  let made = 0, shells = 0, refused: string | undefined;
+  modelStore.batch(() => {
+    for (const l of lines) {
+      const r = placeWallOnPlan({ a: l.a, b: l.b, thickness, levels: levels(), levelFrom: from, levelTo: to,
+        materialId: buildingUi.material('wall'), meshSize: column.wallMesh, typology: column.wallTypology, fixBase: column.fixBase });
+      made += r.created; shells += r.shells; refused ??= r.refused;
+    }
+  });
+  if (made === 0) uiStore.toast(t(refused === 'size' || refused === 'levels' ? `planDraw.refused.${refused}` : `building.refused.${refused ?? 'cannotMesh'}`), 'error');
+  else last = `✓ ${tp('planDraw.placed.walls', { n: lines.length, shells })}`;
+}
+
 function columnFootprint(pts: readonly P2[]): Footprint | null {
+  if (column.mode === 'polyline') return null;
   if (column.mode === 'capture') return pts[0] ? captured(pts[0]).column : null;
   if (column.mode === 'point') return pts[0] ? footprintAt(pts[0], column.b, column.h, column.angle, column.fixedPoint) : null;
   if (column.mode === 'corners') return pts.length >= 2 ? footprintFromCorners(pts[0]!, pts[1]!) : null;
@@ -141,35 +187,24 @@ function commit(pts: P2[]) {
     const f = columnFootprint(pts);
     points = [];
     if (!f) { uiStore.toast(t(column.mode === 'capture' ? 'planDraw.refused.noOutline' : 'planDraw.refused.size'), 'error'); return; }
-    const all = levels();
-    const from = column.levelFrom || level?.id || '';
-    const start = all.find((l) => l.id === from);
-    const to = column.levelTo || all.find((l) => l.z > (start?.z ?? Infinity) + 1e-6)?.id || '';
-    const materialId = buildingUi.materialFor(typologyFamily('column', column.typology));
+    if (!level) { uiStore.toast(t('planDraw.refused.levels'), 'error'); return; }
+    if (goesAsWall(f)) { const w = wallFromFootprint(f); placeWalls([w], w.thickness); return; }
+    const { from, to } = span();
+    const sectionId = columnSection(f);
+    if ((column.typology === 'steel' || column.typology === 'composite') && sectionId === null) { uiStore.toast(t('planDraw.refused.profile'), 'error'); return; }
+    const materialId = buildingUi.materialFor(typologyFamily('column', column.typology), 'column');
     const placed = report(placeColumnOnPlan({
-      footprint: f, fixedPoint: column.fixedPoint, levels: all, levelFrom: from, levelTo: to, materialId,
-      typology: column.typology, fixBase: column.fixBase, ...(column.sectionId !== null ? { sectionId: column.sectionId } : {}),
+      footprint: f, fixedPoint: column.fixedPoint, levels: levels(), levelFrom: from, levelTo: to, materialId,
+      typology: column.typology, fixBase: column.fixBase, ...(sectionId !== null ? { sectionId } : {}),
     }), 'column');
-    if (placed && column.mode !== 'point' && column.sectionId === null) { column.b = Math.round(f.b * 100) / 100; column.h = Math.round(f.h * 100) / 100; }
+    if (placed && column.mode !== 'point' && sectionId === null) { column.b = Math.round(f.b * 100) / 100; column.h = Math.round(f.h * 100) / 100; }
     return;
   }
   const ceiling = beamLevel();
-  if (kind === 'wall') {
-    points = [];
-    const line = beamFromRect(pts[0]!, pts[1]!);
-    const top = storeyAt(levels(), uiStore.nodeCreateZ).ceiling;
-    if (!level || !top) { uiStore.toast(t('planDraw.refused.levels'), 'error'); return; }
-    if (!line) { uiStore.toast(t('planDraw.refused.size'), 'error'); return; }
-    const r = placeWallOnPlan({ a: line.a, b: line.b, thickness: line.width, levels: levels(), levelFrom: level.id, levelTo: top.id,
-      materialId: buildingUi.concreteId, meshSize: wall.meshSize, typology: wall.typology, fixBase: wall.fixBase });
-    if (r.created === 0) uiStore.toast(t(r.refused === 'size' || r.refused === 'levels' ? `planDraw.refused.${r.refused}` : `building.refused.${r.refused ?? 'cannotMesh'}`), 'error');
-    else last = `✓ ${tp('planDraw.placed.wall', { level: level.name, top: top.name, n: r.shells })}`;
-    return;
-  }
   if (kind === 'slab') {
     points = [];
     if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); return; }
-    const r = placeSlabOnPlan({ corners: rectCorners(pts[0]!, pts[1]!), level: ceiling, thickness: slab.thickness, materialId: buildingUi.concreteId, typology: slab.typology });
+    const r = placeSlabOnPlan({ corners: rectCorners(pts[0]!, pts[1]!), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
     const free = r.edges.filter((e) => e.support === 'free').length;
     if (free) uiStore.toast(tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }), 'info');
@@ -179,7 +214,7 @@ function commit(pts: P2[]) {
   const line = beamLine(pts);
   if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); points = []; return; }
   if (!line) { uiStore.toast(t(beam.mode === 'capture' ? 'planDraw.refused.noBand' : 'planDraw.refused.size'), 'error'); points = []; return; }
-  const materialId = buildingUi.materialFor(typologyFamily('beam', beam.typology));
+  const materialId = buildingUi.materialFor(typologyFamily('beam', beam.typology), 'beam');
   const placed = report(placeBeamOnPlan({
     a: line.a, b: line.b, width: line.width, height: beam.height, level: ceiling, materialId, typology: beam.typology, topFlush: beam.topFlush,
     ...(beam.sectionId !== null ? { sectionId: beam.sectionId } : {}),
@@ -206,8 +241,36 @@ export const planDraw = {
   column,
   beam,
   slab,
-  wall,
   get levels() { return levels(); },
+  /**
+   * A column typology chosen: steel and filled-tube composites are placed by their fixed point at
+   * the profile's size; concrete, timber and encased composites are drawn.
+   */
+  setTypology(tp: string) {
+    column.typology = tp;
+    column.sectionId = null;
+    const placedByPoint = tp === 'steel' || (tp === 'composite' && !encased(column.composite.kind));
+    const prof = profileByName(tp === 'steel' ? column.profile : column.composite.profile);
+    if (placedByPoint && prof) { column.b = prof.b / 1000; column.h = prof.h / 1000; }
+    if (placedByPoint) column.mode = 'point';
+    else if (column.mode === 'point') column.mode = 'corners';
+    points = [];
+  },
+  /** What the column being drawn will be, read from its shape: column, wall, or not yet known. */
+  get becomes(): 'column' | 'wall' | null {
+    if (kind !== 'column') return null;
+    if (column.mode === 'polyline') return 'wall';
+    const f = columnFootprint(hover ? [...points, hover] : points);
+    return f ? (goesAsWall(f) ? 'wall' : 'column') : null;
+  },
+  /** The polyline walls drawn so far, placed; the polyline is done. */
+  finish(): boolean {
+    if (kind !== 'column' || column.mode !== 'polyline' || points.length < 2) return false;
+    const pts = points;
+    points = []; typed = '';
+    placeWalls(polylineWalls(pts, column.wallThickness, column.wallAlign), column.wallThickness);
+    return true;
+  },
   /** Whether a click captures what is around it on the template, so the pointer is not snapped. */
   get capturing() { return mode() === 'capture'; },
   /** Whether the storey has a template to capture outlines and wall bands from. */
@@ -246,6 +309,7 @@ export const planDraw = {
   get step(): string {
     const m = mode();
     if (m === 'capture') return `capture.${kind}`;
+    if (m === 'polyline') return `polyline.${Math.min(points.length, 2)}`;
     return `${m}.${Math.min(points.length, NEED[m] - 1)}`;
   },
   start(k: PlanDrawKind) {
@@ -273,7 +337,13 @@ export const planDraw = {
     if (!kind) return;
     const q = constrain(p);
     const last = points[points.length - 1];
-    if (last && Math.hypot(q.x - last.x, q.y - last.y) < 1e-6) return;
+    if (last && Math.hypot(q.x - last.x, q.y - last.y) < 1e-6) { if (this.finish()) return; return; }
+    const first = points[0];
+    if (kind === 'column' && column.mode === 'polyline' && first && points.length >= 2 && Math.hypot(q.x - first.x, q.y - first.y) < 1e-6) {
+      points = [...points, q];
+      this.finish();
+      return;
+    }
     const next = [...points, q];
     typed = '';
     if (next.length >= NEED[mode()]) commit(next);
@@ -300,22 +370,39 @@ export const planDraw = {
     if (!kind) return [];
     const pts = hover ? [...points, hover] : [...points];
     if (kind === 'column') {
+      if (column.mode === 'polyline') return [];
       const f = columnFootprint(pts);
+      const prof = f && column.mode === 'point' && (column.typology === 'steel' || column.typology === 'composite') ? profileOutline(column.typology === 'steel' ? column.profile : column.composite.profile) : null;
+      if (f && prof) return prof.map(([x, y]) => ({ x: f.center.x + f.u.x * x + f.v.x * y, y: f.center.y + f.u.y * x + f.v.y * y }));
       if (f) return footprintCorners(f);
       return pts.length === 2 && column.mode === 'side' ? pts : [];
     }
     if (kind === 'slab') return pts.length >= 2 ? rectCorners(pts[0]!, pts[1]!) : [];
-    if (kind === 'wall') { if (pts.length < 2) return []; const l = beamFromRect(pts[0]!, pts[1]!); return l ? band(l.a, l.b, l.width) : rectCorners(pts[0]!, pts[1]!); }
     const line = beamShape(pts);
     const ceiling = beamLevel();
     if (line) { const e = ceiling ? beamEnds(line.a, line.b, supports(ceiling.z)) : line; return band(e.a, e.b, line.width); }
     if (beam.mode === 'rect' && pts.length >= 2) return rectCorners(pts[0]!, pts[1]!);
     return beam.mode === 'faces' && pts.length === 2 ? pts : [];
   },
+  /** Every outline the next click would place: one, or one per wall of a polyline. */
+  get outlines(): P2[][] {
+    if (kind === 'column' && column.mode === 'polyline') {
+      const pts = hover ? [...points, hover] : [...points];
+      return polylineWalls(pts, column.wallThickness, column.wallAlign).map((w) => band(w.a, w.b, column.wallThickness));
+    }
+    const one = this.preview;
+    return one.length ? [one] : [];
+  },
   /** A rectangle's two sides, from the first corner to the pointer, while one is drawn. */
   get size(): string | null {
-    if (kind === 'column' && column.mode === 'capture' && hover) { const f = captured(hover).column; return f ? `${f.b.toFixed(2)} × ${f.h.toFixed(2)} m` : null; }
-    const rect = kind === 'slab' || kind === 'wall' || (kind === 'beam' && beam.mode === 'rect') || (kind === 'column' && column.mode === 'corners');
+    if (kind === 'column' && column.mode !== 'polyline') {
+      const f = columnFootprint(hover ? [...points, hover] : points);
+      if (!f) return null;
+      const w = goesAsWall(f);
+      const [a, b] = w ? [Math.max(f.b, f.h), Math.min(f.b, f.h)] : [f.b, f.h];
+      return `${t(w ? 'planDraw.wall' : 'planDraw.column')} · ${a.toFixed(2)} × ${b.toFixed(2)} m`;
+    }
+    const rect = kind === 'slab' || (kind === 'beam' && beam.mode === 'rect');
     const p = points[0];
     return rect && points.length === 1 && p && hover ? `${Math.abs(hover.x - p.x).toFixed(2)} × ${Math.abs(hover.y - p.y).toFixed(2)} m` : null;
   },

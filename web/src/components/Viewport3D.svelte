@@ -44,6 +44,7 @@
   import { storeyAt } from '../lib/model/storeys';
   import { viewCategories, type ViewCategory } from '../lib/store/view-categories.svelte';
   import { syncUnderlays } from '../lib/three/underlay-3d';
+  import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
@@ -2017,7 +2018,7 @@
     const list = uiStore.analysisMode === 'pro' ? modelStore.underlays : [];
     const z = uiStore.workingPlane === 'XY' ? underlayLevelFor(list, uiStore.nodeCreateZ) ?? uiStore.nodeCreateZ : null;
     if (!scene) return;
-    underlaysGroup = syncUnderlays(scene, underlaysGroup, list, z);
+    underlaysGroup = syncUnderlays(scene, underlaysGroup, list, z, underlayView.all || (modelStore.grid?.levels.length ?? 0) < 2);
     toneDirty = true;
     invalidate();
   });
@@ -2394,7 +2395,7 @@
     if (sn.grid) { const s = uiStore.snapWorld3D(ground.x, ground.y, z); return { x: s.x, y: s.y, mode: 'grid' }; }
     return free;
   }
-  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outline: string; frames: string[]; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }> } | null>(null);
+  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }> } | null>(null);
   let planHintFrame = 0;
   let planHintEvent: MouseEvent | null = null;
   let planLast: { cx: number; cy: number; p: { x: number; y: number; mode?: string; label?: string } | null } | null = null;
@@ -2415,7 +2416,7 @@
     if (!container) return;
     const rect = container.getBoundingClientRect();
     const z = planDraw.z;
-    const outline = planDraw.preview.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' ');
+    const outlines = planDraw.outlines.map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
     const h = planDraw.hover;
     const snap = h && p?.mode ? (() => { const s = projectToScreen(h.x, h.y, z); return { sx: s.x, sy: s.y, mode: p.mode!, ...(p.label ? { label: p.label } : {}) }; })() : null;
     const len = planDraw.rubber;
@@ -2423,11 +2424,12 @@
     const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
     const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
     const free = planDraw.slabEdges.filter((ed) => ed.support === 'free').map((ed) => { const a = projectToScreen(ed.a.x, ed.a.y, z), b = projectToScreen(ed.b.x, ed.b.y, z); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }; });
-    planHint = { snap, outline, frames, mx: cx - rect.left, my: cy - rect.top, text, free };
+    planHint = { snap, outlines, frames, mx: cx - rect.left, my: cy - rect.top, text, free };
   }
   $effect(() => {
     void planDraw.points; void planDraw.typed; void planDraw.column.b; void planDraw.column.h; void planDraw.column.angle; void planDraw.column.fixedPoint;
     void planDraw.beam.width; void planDraw.beam.align; void planDraw.kind; void planDraw.column.mode; void planDraw.beam.mode;
+    void planDraw.column.as; void planDraw.column.typology; void planDraw.column.wallThickness; void planDraw.column.wallAlign;
     if (!planDraw.active) { planHint = null; return; }
     untrack(() => { if (planLast) refreshPlanHint(planLast.cx, planLast.cy, planLast.p); });
   });
@@ -4630,7 +4632,7 @@
   {#if planDraw.active && planHint}
     <svg class="node-hint plan-draw-hint" aria-hidden="true" data-testid="plan-draw-hint">
       {#each planHint.frames as f, i (i)}<polygon class="pd-frames" points={f} data-testid="plan-draw-frames" />{/each}
-      {#if planHint.outline}<polygon points={planHint.outline} data-testid="plan-draw-outline" />{/if}
+      {#each planHint.outlines as o, i (i)}<polygon points={o} data-testid="plan-draw-outline" />{/each}
       {#each planHint.free as f, i (i)}<line class="pd-free" x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} data-testid="plan-draw-free-edge" />{/each}
       {#if planHint.snap}<g data-testid="plan-draw-snap" data-mode={planHint.snap.mode}>{@render osnapGlyph(planHint.snap.mode, planHint.snap.sx, planHint.snap.sy, planHint.snap.label)}</g>{/if}
       {#if planHint.text}<text class="nh-text" x={planHint.mx + 14} y={planHint.my + 22}>{planHint.text}</text>{/if}

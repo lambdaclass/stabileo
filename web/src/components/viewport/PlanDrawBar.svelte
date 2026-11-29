@@ -6,7 +6,24 @@
   import { uiStore } from '../../lib/store/ui.svelte';
   import { modelStore } from '../../lib/store/model.svelte';
 
-  const COLUMN_MODES: ColumnMode[] = ['corners', 'capture', 'point', 'side'];
+  import ProfilePick from './ProfilePick.svelte';
+  import { COMPOSITE_FAMILIES, COMPOSITE_KINDS, encased, type CompositeKind } from '../../lib/model/building/catalogue-section';
+  import { TYPOLOGIES } from '../../lib/model/physical/types';
+  import { profileByName } from '../../lib/data/steel-profiles';
+
+  /** The ways a column of each typology is drawn: steel and filled tubes are placed by their fixed point. */
+  const columnModes = (tp: string, kind: CompositeKind): ColumnMode[] => tp === 'steel' || (tp === 'composite' && !encased(kind)) ? ['point']
+    : tp === 'composite' ? ['corners', 'capture', 'side'] : tp === 'timber' ? ['corners', 'capture', 'point', 'side'] : ['corners', 'capture', 'polyline', 'point', 'side'];
+  const STEEL_FAMILIES = ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP', 'UPN', 'RHS', 'SHS', 'CHS'];
+  function profile(name: string) {
+    if (c.typology === 'steel') c.profile = name; else c.composite.profile = name;
+    planDraw.setTypology(c.typology);
+  }
+  function compositeKind(k: CompositeKind) {
+    c.composite.kind = k;
+    if (!COMPOSITE_FAMILIES[k].includes(profileByName(c.composite.profile)?.family ?? '')) c.composite.profile = COMPOSITE_FAMILIES[k][0] === 'HEB' ? 'HEB 160' : '';
+    planDraw.setTypology('composite');
+  }
   const BEAM_MODES: BeamMode[] = ['rect', 'capture', 'axis', 'faces'];
   const keyOf = (k: PlanDrawKind) => t(`planDraw.key.${k}`).toLowerCase();
   const ALIGN = [[1, '◧'], [0, '◫'], [-1, '◨']] as const;
@@ -36,7 +53,7 @@
     const take = () => { e.preventDefault(); e.stopPropagation(); };
     const pending = planDraw.points.length > 0 || planDraw.typed !== '';
     if (/^[0-9.,]$/.test(e.key)) { if (planDraw.typing) { planDraw.type(e.key); take(); } }
-    else if (e.key === 'Enter') { if (planDraw.typed) { planDraw.enter(); take(); } }
+    else if (e.key === 'Enter') { if (planDraw.typed) { planDraw.enter(); take(); } else if (planDraw.finish()) take(); }
     else if (e.key === 'Backspace') { planDraw.back(); take(); }
     else if (e.key === 'Escape') { planDraw.cancel(); if (pending) take(); }
     else if (e.key.length === 1 && !pending) {
@@ -57,13 +74,13 @@
     <div class="pd-seg pd-kinds" role="radiogroup" aria-label={t('planDraw.kinds')}>
       {#each PLAN_DRAW_KINDS as k (k)}
         <button class:on={planDraw.kind === k} role="radio" aria-checked={planDraw.kind === k} onclick={() => planDraw.switchTo(k)}
-                title="{t(`planDraw.${k}`)} ({t(`planDraw.key.${k}`)})" data-testid="plan-draw-kind-{k}">{t(`planDraw.${k}`)}<kbd>{t(`planDraw.key.${k}`)}</kbd></button>
+                title="{t(`planDraw.kind.${k}`)} ({t(`planDraw.key.${k}`)})" data-testid="plan-draw-kind-{k}">{t(`planDraw.kind.${k}`)}<kbd>{t(`planDraw.key.${k}`)}</kbd></button>
       {/each}
     </div>
     {#if planDraw.kind === 'column'}
       <span class="pd-sep"></span>
       <div class="pd-seg" role="radiogroup">
-        {#each COLUMN_MODES as m (m)}<button class:on={c.mode === m} role="radio" aria-checked={c.mode === m} disabled={m === 'capture' && !planDraw.canCapture}
+        {#each columnModes(c.typology, c.composite.kind) as m (m)}<button class:on={c.mode === m} role="radio" aria-checked={c.mode === m} disabled={m === 'capture' && !planDraw.canCapture}
           title={t(m === 'capture' ? (planDraw.canCapture ? 'planDraw.captureColumnHint' : 'planDraw.captureNeedsTemplate') : `planDraw.mode.${m}`)} onclick={() => planDraw.setMode(m)} data-testid="plan-draw-mode-{m}">{t(`planDraw.mode.${m}`)}</button>{/each}
       </div>
     {:else if planDraw.kind === 'beam'}
@@ -102,28 +119,46 @@
   </div>
   <div class="pd-row pd-params">
     {#if planDraw.kind === 'column'}
-      {#if sectionName(c.sectionId)}
-        <span class="pd-size" data-testid="plan-draw-section">{sectionName(c.sectionId)} <button class="pd-x" onclick={() => (c.sectionId = null)} aria-label={t('planDraw.rectangular')} title={t('planDraw.rectangular')}>×</button></span>
-      {:else}
+      <label class="pd-size" title={t('planDraw.typologyHint')}>
+        <select value={c.typology} onchange={(e) => planDraw.setTypology(e.currentTarget.value)} data-testid="plan-draw-typology">
+          {#each TYPOLOGIES.column ?? [] as tp (tp)}<option value={tp}>{t(`physical.typ.${tp}`)}</option>{/each}
+        </select>
+      </label>
+      {#if c.typology === 'steel'}
+        <ProfilePick value={c.profile} families={STEEL_FAMILIES} onpick={profile} testid="plan-draw-profile" />
+      {:else if c.typology === 'composite'}
+        <select value={c.composite.kind} onchange={(e) => compositeKind(e.currentTarget.value as CompositeKind)} aria-label={t('planDraw.compositeKind')} data-testid="plan-draw-composite">
+          {#each COMPOSITE_KINDS as k (k)}<option value={k}>{t(`planDraw.composite.${k}`)}</option>{/each}
+        </select>
+        <ProfilePick value={c.composite.profile} families={COMPOSITE_FAMILIES[c.composite.kind]} onpick={profile} testid="plan-draw-profile" />
+      {:else if c.mode === 'polyline'}
+        <label class="pd-size" title={t('planDraw.wallThicknessHint')}>{t('planDraw.thickness')} <input value={cm(c.wallThickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.wallThickness = v; }} data-testid="plan-draw-wall-thickness" /> cm</label>
+        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.align')} title={t('planDraw.align')}>
+          {#each ALIGN as [v, g] (v)}<button class:on={c.wallAlign === v} role="radio" aria-checked={c.wallAlign === v} onclick={() => (c.wallAlign = v)} title={t(`planDraw.wallAlign.${v}`)} data-testid="plan-draw-wall-align-{v}">{g}</button>{/each}
+        </div>
+      {:else if c.mode === 'point'}
         <label class="pd-size" title={t('planDraw.columnSizeHint')}>b <input value={cm(c.b)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.b = v; }} data-testid="plan-draw-b" />
           × h <input value={cm(c.h)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.h = v; }} data-testid="plan-draw-h" /> cm</label>
       {/if}
       {#if c.mode === 'point'}
-        <label class="pd-size">∠ <input value={c.angle} onchange={(e) => { const v = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(v)) c.angle = v; }} data-testid="plan-draw-angle" />°</label>
+        <label class="pd-size" title={t('planDraw.angleHint')}>∠ <input value={c.angle} onchange={(e) => { const v = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(v)) c.angle = v; }} data-testid="plan-draw-angle" />°</label>
       {/if}
-      <span class="pd-sep"></span>
-      <div class="pd-fp" role="radiogroup" aria-label={t('building.fixedPoint')} title={t('building.fixedPoint')}>
-        {#each [1, 0, -1] as fy}{#each [-1, 0, 1] as fx}
-          <button type="button" class:on={c.fixedPoint[0] === fx && c.fixedPoint[1] === fy} role="radio" aria-checked={c.fixedPoint[0] === fx && c.fixedPoint[1] === fy}
-                  aria-label="{fx},{fy}" onclick={() => (c.fixedPoint = [fx, fy])} data-testid="plan-draw-fp-{fx}-{fy}"></button>
-        {/each}{/each}
-      </div>
+      {#if c.mode !== 'polyline'}
+        <div class="pd-fp" role="radiogroup" aria-label={t('building.fixedPoint')} title={t('building.fixedPoint')}>
+          {#each [1, 0, -1] as fy}{#each [-1, 0, 1] as fx}
+            <button type="button" class:on={c.fixedPoint[0] === fx && c.fixedPoint[1] === fy} role="radio" aria-checked={c.fixedPoint[0] === fx && c.fixedPoint[1] === fy}
+                    aria-label="{fx},{fy}" onclick={() => (c.fixedPoint = [fx, fy])} data-testid="plan-draw-fp-{fx}-{fy}"></button>
+          {/each}{/each}
+        </div>
+      {/if}
+      {#if c.typology === 'concrete' && c.mode !== 'polyline'}
+        <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.becomes')} title={t('planDraw.becomesHint')}>
+          {#each ['auto', 'column', 'wall'] as const as v (v)}<button class:on={c.as === v} role="radio" aria-checked={c.as === v} onclick={() => (c.as = v)} data-testid="plan-draw-as-{v}">{t(`planDraw.as.${v}`)}</button>{/each}
+        </div>
+      {/if}
       <span class="pd-sep"></span>
       <label class="pd-size">{t('planDraw.from')} <select bind:value={c.levelFrom} data-testid="plan-draw-from"><option value="">{t('planDraw.thisLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
       <label class="pd-size">{t('planDraw.to')} <select bind:value={c.levelTo} data-testid="plan-draw-to"><option value="">{t('planDraw.nextLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
-    {:else if planDraw.kind === 'wall'}
-      <span class="pd-size" title={t('planDraw.wallHint')} data-testid="plan-draw-wall-span">{t('planDraw.wallHint')}</span>
-      <label class="pd-check"><input type="checkbox" bind:checked={planDraw.wall.fixBase} data-testid="plan-draw-wall-fix" /> {t('building.fixBase')}</label>
     {:else if planDraw.kind === 'slab'}
       <label class="pd-size" title={t('planDraw.slabThicknessHint')}>{t('planDraw.thickness')} <input value={cm(sl.thickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.thickness = v; }} data-testid="plan-draw-thickness" /> cm</label>
       {#if planDraw.beamLevel}<span class="pd-size" title={t('planDraw.onLevelHint')} data-testid="plan-draw-level">{tp('planDraw.onLevel', { level: planDraw.beamLevel.name })}</span>{/if}

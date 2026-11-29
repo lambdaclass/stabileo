@@ -622,4 +622,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.institutions.website',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'building.storeys.name',
+  'building.cols.name',
 ];
