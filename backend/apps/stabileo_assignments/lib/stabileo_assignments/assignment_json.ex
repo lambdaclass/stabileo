@@ -83,11 +83,13 @@ defmodule StabileoAssignments.AssignmentJSON do
 
   defp questions(%{"stabileoExercise" => 1, "exercise" => spec}) when is_map(spec) do
     fields =
-      ~w(id title description difficulty category solverType model params supports diagramSketchQuestions sectionData freeBody)
+      ~w(id title description difficulty category solverType model params sectionData freeBody)
 
     prompts =
       spec
       |> Map.take(fields)
+      |> question_rows(spec, "supports", ~w(label nodeIndex dofs))
+      |> question_rows(spec, "diagramSketchQuestions", ~w(diagram elementIndex))
       |> question_rows(spec, "characteristics", ~w(label unit))
       |> question_rows(spec, "diagramQuestions", ~w(question unit))
       |> question_rows(spec, "diagramShapeQuestions", ~w(diagram))

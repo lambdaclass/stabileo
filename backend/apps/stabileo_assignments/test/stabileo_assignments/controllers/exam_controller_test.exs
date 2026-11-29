@@ -71,7 +71,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert {again["id"], again["seed"]} == {data["id"], data["seed"]}
   end
 
-  @tag skip: "known wrong result: #1927"
   test "a writing attempt gets prompts and the revealed attempt gets its original marking key", %{
     assignment: a,
     token: token
@@ -483,7 +482,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert start(a.code, token).status in [200, 201]
   end
 
-  @tag skip: "known wrong result: #1927"
   test "publication and start refuse malformed parameters, symbols and question groups", %{
     assignment: a,
     token: token
@@ -511,19 +509,31 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     ]
 
     invalid_specs =
-      [put_in(spec, ["params", "values", "L", "step"], 0),
-       put_in(spec, ["params", "values", "L", "max"], 3),
-       put_in(spec, ["params", "supportChoices"], [%{"support" => 1, "types" => ["fixed"]}]),
-       put_in(spec, ["params", "supportChoices"], [%{"support" => 0, "types" => ["typo"]}])] ++
-      Enum.map(invalid_models, &Map.put(spec, "model", &1)) ++
+      [
+        put_in(spec, ["params", "values", "L", "step"], 0),
+        put_in(spec, ["params", "values", "L", "max"], 3),
+        put_in(spec, ["params", "supportChoices"], [%{"support" => 1, "types" => ["fixed"]}]),
+        put_in(spec, ["params", "supportChoices"], [%{"support" => 0, "types" => ["typo"]}])
+      ] ++
+        Enum.map(invalid_models, &Map.put(spec, "model", &1)) ++
         for {key, row} <- [
               {"supports", %{"label" => "A", "nodeIndex" => 2, "dofs" => ["Ry"]}},
               {"characteristics", %{"unit" => "kN"}},
               {"diagramQuestions", %{"unit" => "kN"}},
               {"diagramShapeQuestions", %{"diagram" => "X"}},
               {"diagramShapeQuestions", %{"diagram" => "M", "correct" => 42}},
-              {"diagramQuestions", %{"question" => "Moment?", "unit" => "kNm", "answer" => %{"kind" => "at", "element" => 1, "t" => 0, "force" => "moment"}}},
-              {"characteristics", %{"label" => "Peak", "unit" => "kN", "answer" => %{"kind" => "literal", "value" => "2"}}},
+              {"diagramQuestions",
+               %{
+                 "question" => "Moment?",
+                 "unit" => "kNm",
+                 "answer" => %{"kind" => "at", "element" => 1, "t" => 0, "force" => "moment"}
+               }},
+              {"characteristics",
+               %{
+                 "label" => "Peak",
+                 "unit" => "kN",
+                 "answer" => %{"kind" => "literal", "value" => "2"}
+               }},
               {"diagramSketchQuestions", %{"diagram" => "M", "elementIndex" => 1}}
             ],
             value <- [false, [nil], [row]],

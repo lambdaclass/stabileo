@@ -62,7 +62,7 @@ Prefix `/api/v1`, bearer auth (`StabileoAuth.Plugs.Authenticate`, product tokens
 | `DELETE` | `/assignments/:id` | owner | same bucket | — | `200 {data: <assignment>}`; the row and its attempts are gone | 401, 403, 404 |
 | `GET` | `/assignments/:id/attempts` | owner | same bucket | — | `200 {data: [<owner attempt>], meta}` | 401, 403, 404 |
 | `GET` | `/exams/:code` | signed in | 60/min per account | — | `200 {data: <exam>}` | 401, 403, 404 |
-| `POST` | `/exams/:code/start` | signed in | same bucket | — | `200 {data: <attempt>}`, new or existing | 401, 403, 404, 409 `assignment_not_open`, 409 `assignment_closed` |
+| `POST` | `/exams/:code/start` | signed in | same bucket | — | `200 {data: <attempt>}`, new or existing | 401, 403, 404, 409 `assignment_not_open`, 409 `assignment_closed`, 422 `validation_error` on `exercise` for invalid prompts or an unusable assigned variant |
 | `GET` | `/exams/attempts/:id` | the attempt's student | same bucket | — | `200 {data: <attempt>}` | 401, 403, 404 |
 | `PUT` | `/exams/attempts/:id/answers` | the attempt's student | same bucket | answers 64 KiB | `200 {data: <attempt>}` | 401, 403, 404, 409 `attempt_closed`, 409 `attempt_submitted`, 409 `stale_revision`, 422 |
 | `POST` | `/exams/attempts/:id/submit` | the attempt's student | same bucket | answers 64 KiB | `200 {data: <attempt>}` | 401, 403, 404, 409 `attempt_closed`, 409 `attempt_submitted`, 409 `stale_revision`, 422 |
@@ -176,6 +176,7 @@ None: seeds create accounts only.
 | Delete | Assignment and attempts gone from the database |
 | Exam info | No exercise; `attempt` null, then filled after start |
 | Start before `opens_at` / after `closes_at` | 409 `assignment_not_open` / `assignment_closed` |
+| Start with a malformed prompt or a draw placing both ends of a member at the same point | 422 `validation_error` with `details.exercise`; no attempt row or deadline |
 | Start twice, and eight starts at once | One row, the same id and seed every time |
 | Deadline near `closes_at` | `deadline_at` is `closes_at` |
 | Autosave before / after deadline plus 30 s | 200, stored / 409 `attempt_closed`, last autosave kept |

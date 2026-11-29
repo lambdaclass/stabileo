@@ -136,7 +136,9 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
     assert %{closes_at: ["must be after opens_at"]} = errors_on(changeset)
     earlier = Map.put(valid_attrs(account), :closes_at, DateTime.add(@opens, -1))
-    assert %{closes_at: ["must be after opens_at"]} = errors_on(Assignment.create_changeset(%Assignment{}, earlier))
+
+    assert %{closes_at: ["must be after opens_at"]} =
+             errors_on(Assignment.create_changeset(%Assignment{}, earlier))
   end
 
   test "the exercise must be a JSON object of at most 256 KiB" do
@@ -148,7 +150,9 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     base = Map.put(valid_attrs(account).exercise, "blob", "")
     at_limit = %{base | "blob" => String.duplicate("x", 262_144 - byte_size(Jason.encode!(base)))}
     assert byte_size(Jason.encode!(at_limit)) == 262_144
+
     assert Assignment.create_changeset(%Assignment{}, %{valid_attrs(account) | exercise: at_limit}).valid?
+
     big = %{at_limit | "blob" => at_limit["blob"] <> "x"}
     assert byte_size(Jason.encode!(big)) == 262_145
 

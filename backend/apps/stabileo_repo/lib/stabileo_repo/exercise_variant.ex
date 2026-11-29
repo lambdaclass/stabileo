@@ -6,6 +6,22 @@ defmodule StabileoRepo.ExerciseVariant do
   @mask 0xFFFFFFFF
   @support_types ~w(fixed pinned rollerX rollerY rollerZ guidedX guidedZ spring)
 
+  def valid_definitions?(params, support_count) when is_map(params) do
+    ranges = Map.get(params, "values", %{})
+    choices = Map.get(params, "supportChoices", [])
+
+    is_map(ranges) and
+      Enum.all?(ranges, fn {name, range} ->
+        is_binary(name) and Regex.match?(~r/^[A-Za-z_][A-Za-z0-9_]*$/, name) and
+          match?({:ok, _}, range_value(range, 0))
+      end) and is_list(choices) and Enum.all?(choices, &valid_choice?(&1, support_count)) and
+      Enum.uniq_by(choices, & &1["support"]) == choices
+  rescue
+    _ in [ArithmeticError, ArgumentError, MatchError] -> false
+  end
+
+  def valid_definitions?(_, _), do: false
+
   def valid?(spec, seed) do
     params = Map.get(spec, "params", %{})
 
@@ -14,10 +30,6 @@ defmodule StabileoRepo.ExerciseVariant do
         model = spec["model"]
 
         valid_geometry?(model, values) and
-          Enum.all?(
-            Map.get(params, "supportChoices", []),
-            &valid_choice?(&1, length(model["supports"]))
-          ) and
           valid_loads?(Map.get(model, "nodalLoads", []), ~w(fx fy mz), values) and
           valid_loads?(Map.get(model, "distributedLoads", []), ~w(qI qJ), values)
 

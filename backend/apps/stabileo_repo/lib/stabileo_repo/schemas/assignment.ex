@@ -80,7 +80,12 @@ defmodule StabileoRepo.Schemas.Assignment do
       end
 
     Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1])) and
-      is_map(names) and usable_model?(model, names) and usable_questions?(spec, model)
+      is_map(names) and usable_model?(model, names) and
+      StabileoRepo.ExerciseVariant.valid_definitions?(
+        Map.get(spec, "params", %{}),
+        length(model["supports"])
+      ) and
+      usable_questions?(spec, model)
   end
 
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
@@ -130,7 +135,7 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   defp nodal_load?(%{"node" => id} = row, n, names),
     do:
-      index?(id, n) and
+      index?(id, n) and Enum.any?(~w(fx fy mz), &Map.has_key?(row, &1)) and
         Enum.all?(Map.take(row, ~w(fx fy mz)), fn {_, value} -> coordinate?(value, names) end)
 
   defp nodal_load?(_, _, _), do: false
@@ -153,6 +158,37 @@ defmodule StabileoRepo.Schemas.Assignment do
   defp valid_dofs?([_ | _] = dofs), do: Enum.all?(dofs, &(&1 in ~w(Rx Ry M)))
   defp valid_dofs?(_), do: false
 
+  defp answer?(%{"kind" => "literal", "value" => value}, _), do: is_number(value)
+
+  defp answer?(%{"kind" => "scaled", "factor" => factor, "of" => inner}, m),
+    do: is_number(factor) and answer?(inner, m)
+
+  defp answer?(%{"kind" => kind, "element" => id, "t" => t} = row, m)
+       when kind in ["at", "stress"] do
+    index?(id, m) and is_number(t) and t >= 0 and t <= 1 and
+      if(kind == "at",
+        do: row["force"] in ~w(axial shear moment),
+        else: row["measure"] in ~w(sigmaMin sigmaMax tauMax vonMises)
+      )
+  end
+
+  defp answer?(%{"kind" => kind, "force" => force} = row, m) when kind in ["maxAbs", "extreme"] do
+    force in ~w(axial shear moment) and (kind == "maxAbs" or row["sign"] in ~w(min max)) and
+      (not Map.has_key?(row, "elements") or
+         (row["elements"] != [] and rows?(row["elements"], &index?(&1, m))))
+  end
+
+  defp answer?(_, _), do: false
+
+  defp kinematic?(%{"classification" => type} = row) when type in ~w(isostatic hyperstatic) do
+    degree = row["degree"]
+
+    not Map.has_key?(row, "degree") or
+      (is_integer(degree) and if(type == "isostatic", do: degree == 0, else: degree > 0))
+  end
+
+  defp kinematic?(_), do: false
+
   defp usable_questions?(spec, model) do
     n = length(model["nodes"])
     m = length(model["elements"])
@@ -163,16 +199,27 @@ defmodule StabileoRepo.Schemas.Assignment do
          nonblank?(row["label"]) and index?(row["nodeIndex"], n) and
            valid_dofs?(row["dofs"])
        end},
-      {"characteristics", fn row -> nonblank?(row["label"]) and is_binary(row["unit"]) end},
-      {"diagramQuestions", fn row -> nonblank?(row["question"]) and is_binary(row["unit"]) end},
-      {"diagramShapeQuestions", fn row -> row["diagram"] in ~w(N V M) end},
+      {"characteristics",
+       fn row ->
+         nonblank?(row["label"]) and is_binary(row["unit"]) and answer?(row["answer"], m)
+       end},
+      {"diagramQuestions",
+       fn row ->
+         nonblank?(row["question"]) and is_binary(row["unit"]) and answer?(row["answer"], m)
+       end},
+      {"diagramShapeQuestions",
+       fn row ->
+         row["diagram"] in ~w(N V M) and
+           row["correct"] in ~w(auto zero constant linear quadratic cubic)
+       end},
       {"diagramSketchQuestions",
        fn row -> row["diagram"] in ~w(N V M D) and index?(Map.get(row, "elementIndex", 0), m) end}
     ]
 
     Enum.all?(fields, fn {group, valid?} ->
       rows?(Map.get(spec, group, []), &(is_map(&1) and valid?.(&1)))
-    end) and (not Map.has_key?(spec, "kinematicQuestion") or is_map(spec["kinematicQuestion"]))
+    end) and
+      (not Map.has_key?(spec, "kinematicQuestion") or kinematic?(spec["kinematicQuestion"]))
   end
 
   def usable_variant?(exercise, seed) do
