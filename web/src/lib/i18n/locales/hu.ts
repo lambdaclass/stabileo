@@ -16584,6 +16584,7 @@ const hu: Translations = {
   "rcSheets.v.pileStrata": "Egy cölöp megengedett terhelése a talajprofil rétegeiből",
   "rcSheets.v.footDowelCover": "Az indítóvas talpa az előírt betontakarással nem fér el az alaptestben.",
   "rcSheets.v.lineStations": "Hiányzó végponti erők vagy ellenőrzött nyírási szelvény a gerendamezőkben",
+  "rcSheets.v.stirrupLegs": "Kengyelszárak a gerenda szélességében és a külső réteg vasai",
   "rcSheets.v.columnTieLimit": "Az oszlophoz több mint 2000 kengyel szükséges. Ellenőrizze az oszlop hosszát és a kengyeltávolságot.",
   "rcSheets.v.pileInput": "Érvénytelen cölöpterhelés vagy talajrétegek. Ellenőrizze a határértékeket, és adja meg az összes réteget növekvő mélység szerint.",
   "rcSheets.v.pilePresumed": "A cölöpök megengedett terhe a tervezési adatokból: erősítsd meg a talajvizsgálattal",

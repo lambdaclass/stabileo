@@ -119,7 +119,7 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   const pick = chooseBars(Math.max(AsCm2, 0), { widthM: b, coverM: cover + stirrupDia / 1000 + 0.008, minCount: 2, maxLayers: 2, heightM: h });
   const dia = allowed.includes(pick.diameter) ? pick.diameter : nearest(allowed, pick.diameter);
   const n = Math.max(2, Math.ceil(AsCm2 / barArea(dia)));
-  const perLayer = Math.max(2, barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), Infinity));
+  const perLayer = Math.max(2, singleLayerCapacity(b, cover, stirrupDia, dia));
   const first: BarGroup[] = n <= perLayer ? [{ count: n, dia }] : [{ count: perLayer, dia }, { count: Math.max(2, n - perLayer), dia }];
   if (!allowed.length) return first;
   const layered = (g: BarGroup[]) => {
@@ -142,11 +142,14 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   return best.g.length === 1 && best.l.rows.length === 2 ? [{ count: best.l.rows[0]!, dia: best.g[0]!.dia }, { count: best.l.rows[1]!, dia: best.g[0]!.dia }] : best.g;
 }
 
+const singleLayerCapacity = (b: number, cover: number, stirrupDia: number, dia: number): number =>
+  barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), Infinity);
+
 /** A face of the same area in at least `count` bars of one layer, the thickest that fit; none where no diameter does. */
 export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover: number, stirrupDia: number, diameters: readonly number[]): BarGroup[] | null {
   for (const dia of diameters.filter((d) => d >= 10 && d <= 25).sort((p, q) => q - p)) {
     const n = Math.max(count, Math.ceil(AsCm2 / barArea(dia) - 1e-9));
-    const perLayer = barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: 0 }), Infinity);
+    const perLayer = singleLayerCapacity(b, cover, stirrupDia, dia);
     if (n <= perLayer) return [{ count: n, dia }];
   }
   return null;

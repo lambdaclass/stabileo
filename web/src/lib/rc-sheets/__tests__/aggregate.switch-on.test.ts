@@ -56,7 +56,7 @@ describe('the largest aggregate of the design data', () => {
   });
 });
 
-it.skip('known wrong result: #2670 all five beam bars and four aggregate gaps must fit one layer', () => {
+it('known wrong result: #2670 all five beam bars and four aggregate gaps must fit one layer', () => {
   const select = (inner: number) => beamFaceWithBars(15, 5, inner + 0.05 + 0.016, 0.025, 8, [20]);
   setBeamAggregate(16);
   expect(select(0.234)).toEqual([{ count: 5, dia: 20 }]);

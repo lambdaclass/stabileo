@@ -29,7 +29,7 @@ describe('a beam under torsion', () => {
   });
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s crack control uses only bars in the physical outer row', async code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s crack control uses only bars in the physical outer row', async code => {
   const { rulesFor } = await import('../codes');
   const design = rulesFor(code).beamRow;
   const face = [{ dia: 25, count: 6 }];
@@ -40,7 +40,7 @@ it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #267
   expect(crack(0.10)?.ok).toBe(true);
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s distinguishes required flange and skin bars from evidence of provided bars', async code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s distinguishes required flange and skin bars from evidence of provided bars', async code => {
   const { rulesFor } = await import('../codes');
   const design = rulesFor(code).beamRow;
   const r = design(demand({ h: 1.1, flange: { bf: 1.2, hf: 0.12 } }), ctx, bars(8), fmt);
@@ -50,7 +50,7 @@ it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #267
   expect(plain.verifications.some(v => ['rcSheets.v.flangeJoint', 'rcSheets.v.skin'].includes(v.label))).toBe(false);
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s verifies stirrup leg spacing across an adopted wide beam', async code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s verifies stirrup leg spacing across an adopted wide beam', async code => {
   const { rulesFor } = await import('../codes');
   const design = rulesFor(code).beamRow, d = demand({ b: 1, h: 0.5, tu: { value: 0 } });
   const test = (legs: number) => design(d, ctx, { ...bars(8), bottom: [{ dia: 16, count: 8 }], stirrups: { dia: 8, spacing: 0.1, legs } }, fmt);
