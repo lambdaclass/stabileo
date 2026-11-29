@@ -128,3 +128,7 @@ For redundant planar trusses, projecting the joint-equilibrium capacity inequali
 Straight dynamic members terminate at authored arch attachments, including midway along the arch. The rotary-inertia diagnostic identifies the straight members separately at these joints.
 
 The incremental history records simultaneous hinges only where section demand reaches its capacity at the accepted load. A missing admissible correction withholds the hinge history. Unloading removes the obsolete interior split before subsequent movement or load integration.
+
+For a braced pin-ended member, the local ratio includes both the Euler contribution and the supplied shear flexibility, including for a truss. Once a clamp restrains rotation and transverse translation, reversing the member leaves its physical bound unchanged. An identity load combination carries the source case's member diagnostics. A planar roller whose declared slide angle matches the chord counts as transverse restraint.
+
+In the rotary-inertia screen, connector and multipoint-constraint endpoints interrupt a continuous span in the same way as an intermediate support. Check each resulting span against the depth criterion.

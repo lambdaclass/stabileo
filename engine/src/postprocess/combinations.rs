@@ -417,9 +417,13 @@ impl ResolvedFactors {
     }
 
     fn second_order_screen(&self, carried: &[StructuredDiagnostic], ratio: Option<f64>) -> Vec<StructuredDiagnostic> {
+        let identity = matches!(self.terms.as_slice(), [(1.0, _)]);
+        if identity && ratio.is_some() && carried.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER")) {
+            return carried.to_vec();
+        }
         let reversed = self.terms.iter().any(|&(factor, _)| factor < 0.0);
         let mut findings = crate::known_issues::combined_second_order(carried.iter(), reversed, ratio);
-        if matches!(&self.terms[..], [(factor, _)] if *factor == 1.0) {
+        if identity {
             crate::known_issues::attach(&mut findings, carried.iter().filter(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-NEAR")).cloned().collect());
         }
         findings

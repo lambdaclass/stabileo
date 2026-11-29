@@ -494,7 +494,7 @@ pub fn for_2d_loads(input: &SolverInput, loads: &[SolverLoad], analysis: Analysi
         out.push(diagnostic("CERT-MECHANISM"));
     }
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), Vec::new(), &[])); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), Vec::new(), dynamic_attachments(&input.constraints, &input.connectors, []))); }
     if analysis == Analysis::Plastic { out.push(diagnostic("PL-2D-INVARIANCE")); }
     out.extend(loads_2d(loads));
     out
@@ -507,7 +507,7 @@ pub fn for_3d(input: &SolverInput3D, analysis: Analysis) -> Vec<StructuredDiagno
     if analysis == Analysis::Buckling { out.push(diagnostic("BU-ACCURACY")); }
 
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), deep_curved_beams(input), &input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end]).collect::<Vec<_>>())); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), deep_curved_beams(input), dynamic_attachments(&input.constraints, &input.connectors, input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end])))); }
     if analysis == Analysis::Plastic && !input.curved_beams.is_empty() { out.push(diagnostic("PL-3D-INVARIANCE")); }
     if analysis == Analysis::Modal { out.push(diagnostic("MD-ORTHOGONALITY")); }
     out.extend(model_3d(input));
@@ -941,15 +941,19 @@ pub(crate) struct ScreenBar {
 
 pub(crate) enum TranslationRestraint {
     Cartesian([bool; 3]),
-    PlanarSlide([f64; 2]),
+    PlanarSlide(f64),
 }
 
 impl TranslationRestraint {
     fn holds_transverse(&self, chord: [f64; 3]) -> bool {
         match self {
             Self::Cartesian(held) => (0..3).all(|axis| held[axis] || (chord[axis] != 0.0 && (0..3).all(|j| j == axis || chord[j] == 0.0))),
-            Self::PlanarSlide([x, z]) => chord[1] == 0.0 && (chord[0] != 0.0 || chord[2] != 0.0)
-                && x * chord[2] == z * chord[0],
+            Self::PlanarSlide(angle) => {
+                let [[x, z], _] = crate::solver::assembly::inclined_rotation_matrix_2d(*angle);
+                let direction = |dx: f64, dz: f64| crate::solver::support::prepare_support_angle(dz.atan2(-dx));
+                chord[1] == 0.0 && (chord[0] != 0.0 || chord[2] != 0.0)
+                    && (x * chord[2] == z * chord[0] || *angle == direction(chord[0], chord[2]) || *angle == direction(-chord[0], -chord[2]))
+            }
         }
     }
 }
@@ -1064,24 +1068,22 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let chord = sub(*pb, *pa);
         ends.iter().all(|node| m.translations.get(node).is_some_and(|s| s.holds_transverse(chord)))
     };
-    let clamp = |chain: &[usize]| chain.iter().find_map(|&i| {
+    let clamped = |chain: &[usize]| chain.iter().any(|&i| {
         let bar = &m.bars[i];
-        bar.ends.iter().zip(bar.hinged).find_map(|(node, released)| {
-            if released || !m.rotation_fixed.contains(node) { return None; }
-            let restraint = m.translations.get(node)?;
-            if matches!(restraint, TranslationRestraint::Cartesian([true, true, true])) { return Some(false); }
+        bar.ends.iter().zip(bar.hinged).any(|(node, released)| {
+            if released || !m.rotation_fixed.contains(node) { return false; }
+            let Some(restraint) = m.translations.get(node) else { return false };
             chain.iter().all(|&i| {
                 let [a, b] = m.bars[i].ends;
                 m.position.get(&a).zip(m.position.get(&b)).is_some_and(|(&a, &b)| restraint.holds_transverse(sub(b, a)))
-            }).then_some(true)
+            })
         })
     });
     let euler = |bars: &[usize]| {
         let l: f64 = bars.iter().map(|&i| length(&m.bars[i])).sum();
         std::f64::consts::PI.powi(2) * bars.iter().map(|&i| m.bars[i].ei_min).fold(f64::INFINITY, f64::min) / l.powi(2)
     };
-    let compliance = |bars: &[usize]| bars.iter().filter(|&&i| m.bars[i].frame)
-        .map(|&i| m.bars[i].shear_compliance).fold(0.0, nan_max);
+    let compliance = |bars: &[usize]| bars.iter().map(|&i| m.bars[i].shear_compliance).fold(0.0, nan_max);
     let let_off = |bars: &[usize], n: f64| {
         let ratio = n * (1.0 / euler(bars) + compliance(bars));
         (ratio <= COMPRESSED).then(|| SECOND_ORDER_RATIO * ratio / COMPRESSED)
@@ -1095,10 +1097,7 @@ pub(crate) fn second_order(m: &ScreenModel, global: impl FnOnce() -> Option<f64>
         let n = chain.iter().map(|&i| m.bars[i].compression).fold(0.0, f64::max);
         if n <= 0.0 { continue; }
         let frame = m.bars[chain[0]].frame;
-        let k = if let Some(sliding) = frame.then(|| clamp(&chain)).flatten() {
-            if sliding {
-                if let Some(r) = let_off(&chain, n) { largest = largest.max(r); }
-            }
+        let k = if frame && clamped(&chain) {
             2.0
         } else if braced(&chain) {
             1.0
@@ -1339,7 +1338,7 @@ fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64
         supported: input.supports.values().map(|s| s.node_id).collect(),
         translations: input.supports.values().filter_map(|s| {
             let restraint = if s.support_type == "inclinedRoller" {
-                TranslationRestraint::PlanarSlide(crate::solver::assembly::inclined_rotation_matrix_2d(s.angle.unwrap_or_default())[0])
+                TranslationRestraint::PlanarSlide(crate::solver::support::prepare_support_angle(s.angle.unwrap_or_default()))
             } else if square(&s) {
                 let [x, z, _] = crate::solver::support::support_dofs_2d(s).map(|d| d.restrained);
                 TranslationRestraint::Cartesian([x, true, z])
@@ -1397,12 +1396,19 @@ fn is_dynamic(analysis: Analysis) -> bool {
 
 pub const ROTARY_INERTIA_DEPTH: f64 = 0.045;
 
-fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, attachments: &[usize]) -> Vec<StructuredDiagnostic> {
+fn dynamic_attachments(constraints: &[Constraint], connectors: &std::collections::HashMap<String, ConnectorElement>, curved_nodes: impl IntoIterator<Item = usize>) -> std::collections::HashSet<usize> {
+    let mut nodes = crate::solver::assembly::constraint_nodes(constraints);
+    nodes.extend(connectors.values().flat_map(|c| [c.node_i, c.node_j]));
+    nodes.extend(curved_nodes);
+    nodes
+}
+
+fn rotary_inertia(m: &ScreenModel, curved: Vec<usize>, attachments: std::collections::HashSet<usize>) -> Vec<StructuredDiagnostic> {
     let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
     };
-    let mut deep: Vec<usize> = member_chains(m, &attachments.iter().copied().collect(), strictly_between_on_line).into_iter().filter(|chain| {
+    let mut deep: Vec<usize> = member_chains(m, &attachments, strictly_between_on_line).into_iter().filter(|chain| {
         let l: f64 = chain.iter().map(|&i| length(&m.bars[i])).sum();
         let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
         !(r <= ROTARY_INERTIA_DEPTH * l)

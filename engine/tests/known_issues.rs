@@ -3544,7 +3544,6 @@ fn an_arch_attachment_terminates_both_straight_dynamic_members() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_dynamic_chains_end_at_an_intermediate_restraint() {
     use serde_json::json;
     let i = 0.10_f64.powi(2);

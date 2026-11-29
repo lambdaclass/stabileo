@@ -410,8 +410,8 @@ fn compression_let_off_as_round_off_still_counts_once_a_combination_scales_it_up
     assert_eq!(second_order(&combined.structured_diagnostics), vec![]);
 
     let mut value = serde_json::to_value(cantilever_3d(1, -1.0, E, 1e-9, IDENTITY, [0.0; 3])).unwrap();
-    value["supports"]["1"]["rx"] = json!(false);
-    value["supports"]["1"]["kx"] = json!(1e12);
+    value["supports"]["1"]["ry"] = json!(false);
+    value["supports"]["1"]["ky"] = json!(1e12);
     let tiny = solve_3d(&serde_json::from_value(value).unwrap()).unwrap();
     assert_eq!(second_order(&tiny.structured_diagnostics), vec![], "3D: a spring support bounds nothing, and 1e-9 kN is round-off");
     let combined = combine_results_3d_refs(&[CombinationFactor { case_id: 1, factor: 1e10 }], &[(1, &tiny)]).unwrap().unwrap();
@@ -1020,7 +1020,6 @@ fn check_review_screen(m: serde_json::Value, dim: usize, ratio: f64) {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_a_truss_and_frame_share_the_shear_flexible_local_bound() {
     let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
     for dim in [2, 3] {
@@ -1038,7 +1037,6 @@ fn review_1927_a_truss_and_frame_share_the_shear_flexible_local_bound() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_clamped_ratio_is_independent_of_which_end_slides() {
     let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
     for dim in [2, 3] {
@@ -1051,7 +1049,6 @@ fn review_1927_clamped_ratio_is_independent_of_which_end_slides() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_vertical_truss_on_a_vertical_slide_is_braced() {
     let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
     let load = euler * SECOND_ORDER_RATIO * 1.1;
