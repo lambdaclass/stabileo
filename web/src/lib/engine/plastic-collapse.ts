@@ -798,8 +798,9 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       throw new Error(`Plastic collapse: the solve after ${hinges.length} hinge(s) failed although the `
         + `structure is not a mechanism — ${msg}`);
     }
-    let efOf = forceRows(r);
-    if (!efOf) { historyUnavailable = true; unresolved = true; break; }
+    const solvedRows = forceRows(r);
+    if (!solvedRows) { historyUnavailable = true; unresolved = true; break; }
+    let efOf = solvedRows;
 
     const saved = saveState();
     let undoTrial: (() => void) | undefined;
