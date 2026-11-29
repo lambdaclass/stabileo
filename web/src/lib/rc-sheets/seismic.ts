@@ -1,4 +1,6 @@
 import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, probableColumnMoments } from '../engine/design/seismic/capacity';
+import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { sectionQuery } from './beam-section-query';
 import { faceLayout, groupsArea } from './bars';
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
 import type { Fmt } from './format';
@@ -23,21 +25,32 @@ export function seismicBeamDiameters(list: readonly number[], floor: number): nu
 
 interface BeamSide { top: BarGroup[]; bottom: BarGroup[] }
 
-/**
- * §18.6.3.2 by areas at the start, middle and end of a span: every section holds, top and bottom, a
- * quarter of the most steel at either face, and the bottom at each face half the top there. With what
- * each run needs more of, cm², for the sections to hold it.
- */
-export function faceRule(S: BeamSide, M: BeamSide, E: BeamSide): { maxEnd: number; minAny: number; quarterOk: boolean; halfOk: boolean; more: { top: number; bottom: number } } {
-  const area = (g: BarGroup[]) => groupsArea(g);
-  const maxEnd = Math.max(area(S.top), area(S.bottom), area(E.top), area(E.bottom));
-  const least = (face: 'top' | 'bottom') => Math.min(...[S, M, E].map((x) => area(x[face])));
-  const minAny = Math.min(least('top'), least('bottom'));
-  const halfShort = Math.max(0, 0.5 * area(S.top) - area(S.bottom), 0.5 * area(E.top) - area(E.bottom));
-  return {
-    maxEnd, minAny, quarterOk: minAny >= 0.25 * maxEnd - 1e-6, halfOk: halfShort <= 1e-6,
-    more: { top: Math.max(0, 0.25 * maxEnd - least('top')), bottom: Math.max(halfShort, 0.25 * maxEnd - least('bottom')) },
-  };
+type SeismicSection = { b: number; h: number; flange?: { bf: number; hf: number } };
+type SeismicMaterial = { mat: { fc: number; fy: number }; cover: number };
+
+export function faceRule(d: SeismicSection, c: SeismicMaterial, stirrupDia: number, S: BeamSide, M: BeamSide, E: BeamSide) {
+  const sections = [S, M, E];
+  const queries = sections.flatMap(s => [
+    sectionQuery(c, d, s.bottom, s.top, stirrupDia, 0, undefined, true),
+    sectionQuery(c, d, s.top, s.bottom, stirrupDia),
+  ]);
+  const answers = evaluateBeamSections(queries);
+  const moments = queries.map((_, i) => {
+    const r = answers?.[i];
+    return r?.flexureValid && r.phi > 0 ? r.phiMn / (1000 * r.phi) : NaN;
+  });
+  const maxEnd = Math.max(moments[0]!, moments[1]!, moments[4]!, moments[5]!);
+  const minAny = Math.min(...moments);
+  const halfOk = moments[0]! >= 0.5 * moments[1]! && moments[4]! >= 0.5 * moments[5]!;
+  const more = { top: 0, bottom: 0 };
+  for (const [i, section] of sections.entries()) {
+    for (const face of ['bottom', 'top'] as const) {
+      const available = moments[2 * i + (face === 'bottom' ? 0 : 1)]!;
+      const target = Math.max(0.25 * maxEnd, face === 'bottom' && i !== 1 ? 0.5 * moments[2 * i + 1]! : 0);
+      if (available > 0 && target > available) more[face] = Math.max(more[face], groupsArea(section[face]) * (target / available - 1));
+    }
+  }
+  return { maxEnd, minAny, quarterOk: minAny >= 0.25 * maxEnd && maxEnd > 0, halfOk, more };
 }
 
 /** Gravity shear at the ends: the largest of the combinations with no earthquake case, else half the design shear. */
@@ -47,10 +60,10 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>, vu: numbe
 }
 
 export function beamSeismic(
-  d: { b: number; h: number; length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number } },
+  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number } },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => BeamSide, fmt: Fmt,
-): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean } {
+): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean; more: { top: number; bottom: number } } {
   const sd = a.stirrups.dia;
   const S = at('start'), E = at('end'), M = at('span');
   const area = (g: BarGroup[]) => groupsArea(g);
@@ -67,15 +80,16 @@ export function beamSeismic(
   const sVe = hoopSpacingFor(cap.ve, cap.vcZero, d.b, dEff, c.mat.fc, c.mat.fy, sd, a.stirrups.legs);
   const veCapped = cap.ve / 0.75 - (cap.vcZero ? 0 : 0.17 * shearSqrtFc(c.mat.fc) * d.b * dEff * 1000) > 0.66 * Math.sqrt(c.mat.fc) * d.b * dEff * 1000;
   const sZone = Math.min(cap.hoops.spacing, sVe ?? cap.hoops.spacing);
-  const { maxEnd, minAny, quarterOk, halfOk } = faceRule(S, M, E);
+  const { maxEnd, minAny, quarterOk, halfOk, more } = faceRule(d, c, sd, S, M, E);
   const rho = Math.max(...[S, M, E].flatMap((x) => [area(x.top), area(x.bottom)])) * 1e-4 / (d.b * dEff);
   return {
+    more,
     sZone, ve: cap.ve, vg, ln, veCapped,
     checks: [
       check('rcSheets.v.seisBeamVe', cap.utilization <= 1 + 1e-6, { clause: '§18.6.5', demand: `Ve = ${fmt(cap.ve)} kN`, capacity: `${fmt(cap.phiVn)} kN`, ratio: cap.utilization }),
       check('rcSheets.v.seisBeamHoops', a.stirrups.spacing <= sZone + 1e-6, { clause: '§18.6.4.4', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(sZone * 100, 1)} cm (2h = ${fmt(2 * d.h * 100, 0)} cm)` }),
       check('rcSheets.v.seisBeamHalf', halfOk, { clause: '§18.6.3.2' }),
-      check('rcSheets.v.seisBeamQuarter', quarterOk, { clause: '§18.6.3.2', demand: `${fmt(minAny)} cm²`, capacity: `≥ ${fmt(0.25 * maxEnd)} cm²` }),
+      check('rcSheets.v.seisBeamQuarter', quarterOk, { clause: '§18.6.3.2', demand: `${fmt(minAny)} kN·m`, capacity: `≥ ${fmt(0.25 * maxEnd)} kN·m` }),
       check('rcSheets.v.seisBeamRho', rho <= 0.025 + 1e-9, { clause: '§18.6.3.1', demand: `${fmt(rho * 100, 2)} %`, capacity: '≤ 2.5 %' }),
     ],
     steps: [

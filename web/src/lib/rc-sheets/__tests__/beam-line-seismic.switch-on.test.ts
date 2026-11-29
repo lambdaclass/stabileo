@@ -29,7 +29,7 @@ function span(k: number, spans: number, L: number, neg: number, pos: number): Be
   return {
     key: `beam:7:${k}`, name: `V7-${k + 1}`, level: 'N1', length: L, b: 0.25, h: 0.5,
     start: at(0), span: at(n / 2), end: at(n), negAny: { value: neg }, nNegAny: 0,
-    vu: { value: 4 * (pos + neg) / L }, nAtV: 0, tu: { value: 0 }, combos: [], env,
+    vu: { value: 4 * (pos + neg) / L }, nAtV: 0, tu: { value: 0 }, combos: [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: env[0]!.v, nV: 0, t: 0 }], env,
     supportHalf: { start: 0.2, end: 0.2 }, ends: { start: column, end: column },
     line: { group: 7, index: k, spans, startNode: k + 1, endNode: k + 2, lineName: 'V7' },
   };
@@ -50,6 +50,22 @@ describe('a seismic line with heavy steel at its faces', () => {
     expect(face).toBeGreaterThan(8);
     expect(groupsArea([line.adopted.top])).toBeGreaterThanOrEqual(0.25 * face - 1e-6);
     expect(groupsArea([line.adopted.bottom])).toBeGreaterThanOrEqual(0.25 * face - 1e-6);
+    for (const [i, a] of line.spanAdopted.entries()) {
+      const d = demands[i]!;
+      const strengths = ['start', 'span', 'end'].flatMap(key => {
+        const section = a.at![key as 'start' | 'span' | 'end']!;
+        return (['bottom', 'top'] as const).map(side => {
+          const t = section[side], comp = section[side === 'bottom' ? 'top' : 'bottom'];
+          const result = evaluateBeamSection({ edition: '2025', fc: ctx.mat.fc * 1e6, fy: ctx.mat.fy * 1e6, b: d.b, h: d.h, Ag: d.b * d.h,
+            d: d.h - faceLayout(t, d.b, ctx.cover, a.stirrups.dia).centroidFromFace, dPrime: faceLayout(comp, d.b, ctx.cover, a.stirrups.dia).centroidFromFace,
+            As: groupsArea(t) * 1e-4, AsComp: groupsArea(comp) * 1e-4 });
+          expect(result?.flexureValid).toBe(true);
+          return result!.phiMn / result!.phi;
+        });
+      });
+      const largestEnd = Math.max(...strengths.slice(0, 2), ...strengths.slice(4));
+      expect(Math.min(...strengths)).toBeGreaterThanOrEqual(largestEnd / 4);
+    }
   });
 
   it('so every span verifies §18.6.3.2 with the bars the line places', () => {
@@ -73,7 +89,7 @@ describe('a span read inside its line', () => {
   });
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s compares seismic moment strengths with actual reinforcement depth', code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s compares seismic moment strengths with actual reinforcement depth', code => {
   const d = { ...demands[0]!, b: 0.22, h: 0.4 };
   const end = [{ count: 6, dia: 28 }], half = [{ count: 66, dia: 6 }];
   const quarter = [{ count: 33, dia: 6 }];

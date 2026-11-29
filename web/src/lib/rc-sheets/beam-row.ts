@@ -1,8 +1,10 @@
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
-import { evaluateBeamSections, type BeamSectionAnswer, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
-import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearFy, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
+import { phiMnOf, sectionQuery } from './beam-section-query';
+export { phiMnOf, sectionQuery } from './beam-section-query';
+import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
 import { crackControlMaxSpacing } from '../codes/cirsoc201/crack-control';
 import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
 import { ConcurrentDemand } from '../engine/concurrent-demand';
@@ -11,7 +13,7 @@ import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
-import { beamSeismic, faceRule, seismicBeamDiameters, type Seismic } from './seismic';
+import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
 import { BEAM_BAR_RANGE, check, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type MeshBars, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
 
@@ -160,23 +162,6 @@ const paramsOf = (d: BeamDemand, c: BeamContext, stirrupDia = c.stirrupDia): Con
 const hoopPerimeter = (d: BeamDemand, c: BeamContext, sd: number) => 2 * ((d.b - 2 * c.cover - sd / 1000) + (d.h - 2 * c.cover - sd / 1000));
 
 const sectionOf = (d: Pick<BeamDemand, 'start' | 'span' | 'end'>, s: SectionName) => (s === 'start' ? d.start : s === 'span' ? d.span : d.end);
-
-/** The kernel query for one section: `tension` bars against the moment, `compression` on the other face; the flange counts only when sagging. */
-export function sectionQuery(c: BeamContext, d: { b: number; h: number; flange?: { bf: number; hf: number } }, tension: BarGroup[], compression: BarGroup[], stirrupDia: number, nc = 0, shear?: Stirrups, sagging = false): BeamSectionQuery {
-  const t = faceLayout(tension, d.b, c.cover, stirrupDia);
-  const k = faceLayout(compression, d.b, c.cover, stirrupDia);
-  return {
-    edition: EDITION, fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: d.b, h: d.h, d: d.h - t.centroidFromFace,
-    As: groupsArea(tension) * 1e-4, AsComp: groupsArea(compression) * 1e-4, dPrime: k.centroidFromFace,
-    Ag: d.b * d.h, NuCompression: nc * 1e3,
-    ...(shear ? { Av: shear.legs * barArea(shear.dia) * 1e-4, s: shear.spacing, fyt: shearFy(c.mat.fy) * 1e6 } : {}),
-    ...(sagging && d.flange ? { bf: d.flange.bf, hf: d.flange.hf } : {}),
-  };
-}
-
-/** φMn of a kernel answer, kN·m; 0 where the section gave none. */
-export const phiMnOf = (r: BeamSectionAnswer | undefined): number =>
-  (r && r.flexureValid && Number.isFinite(r.phiMn) ? r.phiMn / 1e3 : 0);
 
 const barsAt = (a: BeamAdopted, s: SectionName) => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
 
@@ -338,7 +323,7 @@ function improveSeismic(a: BeamAdopted, s: NonNullable<ReturnType<typeof beamSei
     else if (!s.veCapped && moreLegsHold(next)) next.stirrups.legs += 2;
   }
   if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.v.seisBeamQuarter')) {
-    const more = faceRule(barsAt(a, 'start'), barsAt(a, 'span'), barsAt(a, 'end')).more;
+    const more = s.more;
     if (more.bottom > 1e-6) next.bottom = bumpFace(next.bottom, d, c, next.stirrups.dia);
     if (more.top > 1e-6) next.top = bumpFace(next.top, d, c, next.stirrups.dia);
   }

@@ -927,8 +927,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   if (!adopted) {
     designFrom();
     for (let guard = 0; c.seismic && guard < 8; guard++) {
-      const more = spanAdoptedOf(proposed, bars).reduce((m, sa) => {
-        const r = faceRule(sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
+      const more = spanAdoptedOf(proposed, bars).reduce((m, sa, k) => {
+        const r = faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
         return { top: Math.max(m.top, r.top), bottom: Math.max(m.bottom, r.bottom) };
       }, { top: 0, bottom: 0 });
       if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
@@ -980,8 +980,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       }
     }
     for (let guard = 0; c.seismic && guard < 8; guard++) {
-      const more = spanAdoptedOf(proposed, bars).reduce((m, sa) => {
-        const r = faceRule(sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
+      const more = spanAdoptedOf(proposed, bars).reduce((m, sa, k) => {
+        const r = faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
         return { top: Math.max(m.top, r.top), bottom: Math.max(m.bottom, r.bottom) };
       }, { top: 0, bottom: 0 });
       if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
@@ -1183,7 +1183,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const points = s.row.demand.env ?? [];
     return !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
   });
+  const seismicStrength = c.seismic ? spanAdopted.map((sa, k) => faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!)) : [];
   const verifications: CheckLine[] = [
+    ...(seismicStrength.length ? [
+      check('rcSheets.v.seisBeamQuarter', seismicStrength.every(r => r.quarterOk), { clause: '§18.6.3.2' }),
+      check('rcSheets.v.seisBeamHalf', seismicStrength.every(r => r.halfOk), { clause: '§18.6.3.2' }),
+    ] : []),
     ...(missingStations.length ? [check('rcSheets.v.lineStations', false, { demand: missingStations.map(s => s.row.name).join(', ') })] : []),
     check('rcSheets.v.lineEnvelope', !missingStations.length && worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: worst }),
     ...((sh) => (sh ? [check('rcSheets.v.lineMinimum', false, { clause: code.text.clause.minimum ?? code.text.clause.envelope, demand: `${sh.face === 'bottom' ? '↓' : '↑'} ${fmt(sh.need)} cm² (x = ${fmt(sh.x)} m)`, capacity: `${fmt(sh.provided)} cm²`, ratio: sh.need / Math.max(1e-9, sh.provided) })] : [check('rcSheets.v.lineMinimum', true, { clause: code.text.clause.minimum ?? code.text.clause.envelope })]))(shortestOf(lineSteel)),
