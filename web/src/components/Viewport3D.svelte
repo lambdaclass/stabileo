@@ -40,6 +40,7 @@
   import { syncUnderlays } from '../lib/three/underlay-3d';
   import { tracked } from '../lib/model/building/drafting-input';
   import { planSymbols } from '../lib/viewport3d/plan-symbols';
+  import { isInternalZone } from '../lib/model/use-zones';
   import { buildingDetailSpecs } from '../lib/viewport3d/building-detail';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
@@ -2019,7 +2020,7 @@
   let useZonesGroup: THREE.Group | null = null;
   $effect(() => {
     const mode = uiStore.analysisMode === 'pro' ? useZoneMap.mode : 'off';
-    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !(g.data as { internal?: boolean } | undefined)?.internal);
+    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g));
     const nodes = modelStore.nodes;
     if (!scene) return;
     useZonesGroup = syncUseZoneMap(scene, useZonesGroup, zones, nodes, mode);

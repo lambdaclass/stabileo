@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInternalZone } from '../../../lib/model/use-zones';
   import Hint from '../Hint.svelte';
   /**
    * Load zones: a named outline of nodes, picked in order around it; the members picked with it are
@@ -15,7 +16,7 @@
   import PickKind from '../PickKind.svelte';
   import UseZonesPanel from './UseZonesPanel.svelte';
 
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !(g.data as { internal?: boolean } | undefined)?.internal));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   let name = $state('');
   let openings = $state<number[]>([]);
   let note = $state<string | null>(null);

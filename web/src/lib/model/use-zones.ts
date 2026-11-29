@@ -54,6 +54,12 @@ export type ZoneStatus = 'unassigned' | 'pending' | 'assigned' | 'none' | 'unsup
 
 export const TABLE_REF = 'CIRSOC 101-2025, Tabla 4.1';
 
+/**
+ * A zone made to carry one load the building tools placed (a load drawn on the plan, a facade, the
+ * relief over a drop panel), not a room: it takes no use and is left out of the zones' lists.
+ */
+export const isInternalZone = (g: Pick<ModelGroup, 'kind' | 'data'> | undefined): boolean => g?.kind === 'loadZone' && !!(g.data as { internal?: boolean } | undefined)?.internal;
+
 export function zoneUseOf(g: Pick<ModelGroup, 'kind' | 'data'> | undefined): ZoneUse | undefined {
   return g?.kind === 'loadZone' ? (g.data as UseData | undefined)?.use : undefined;
 }
@@ -155,7 +161,7 @@ export function zoneOverUnmeshedPlate(m: DefinitionModel, zoneId: number): boole
  */
 export function planZoneLoads(m: DefinitionModel, liveCaseId: number, zoneIds?: readonly number[], deadCaseId: number | null = null): ZonePlan {
   const plan: ZonePlan = { add: [], change: [], remove: [], unresolved: [], finishNoCase: [] };
-  const zones = [...m.groups.values()].filter((g) => g.kind === 'loadZone' && (!zoneIds || zoneIds.includes(g.id)));
+  const zones = [...m.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g) && (!zoneIds || zoneIds.includes(g.id)));
   const defs = [...m.groups.values()].filter((g) => g.kind === 'floorLoad' && (g.data as { fromZone?: number } | undefined)?.fromZone !== undefined);
   const key = (z: number, r: ZoneLoadRole) => `${z}|${r}`;
   const defOf = new Map<string, ModelGroup>();
