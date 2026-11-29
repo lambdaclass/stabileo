@@ -180,7 +180,7 @@ describe('#2670 the workbook writes what it has, signed, and a dash where a resu
   const footingCells = (x: FootingRow) => rcSheetsWorkbook({ beam: [], column: [], slab: [], wall: [], footing: [x], code: 'CIRSOC 201-2025' }, (k) => k).find((s) => s.name === 'rcSheets.family.footing')!.rows[2]!;
 
   it('a footing with no service load or bearing result writes dashes, not zeros', () => {
-    const cells = footingCells({ ...r, demand: { ...r.demand, service: undefined }, bearing: undefined } as FootingRow);
+    const cells = footingCells({ ...r, demand: { ...r.demand, service: undefined }, bearing: undefined } as unknown as FootingRow);
     expect(cells.slice(7, 10)).toEqual(['—', '—', '—']);
   });
 

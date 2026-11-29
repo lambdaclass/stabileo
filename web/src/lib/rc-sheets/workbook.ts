@@ -21,7 +21,7 @@ import { scheduleSheets } from './schedule/exports';
 
 type Tr = (key: string) => string;
 const r2 = (v: number) => Math.round(v * 100) / 100;
-const orDash = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '—' : r2(v));
+const orDash = (v: number | null | undefined) => (v === undefined || v === null || !Number.isFinite(v) ? '—' : r2(v));
 const r3 = (v: number) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : '∞');
 const cm = (v: number) => Math.round(v * 100);
 const fmtOf = (v: number, digits = 2): string => v.toFixed(digits);
