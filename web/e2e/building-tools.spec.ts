@@ -89,6 +89,20 @@ test.describe('@smoke the Building mode in steps', () => {
     expect(c1.data?.levelTo, 'C1 now reaches N2').toBe(s.grid!.levels.find((l) => l.name === 'N2')!.id);
     const members = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } };
     expect(members.members.elements, 'with a piece per storey').toHaveLength(2);
+
+    await page.getByTestId('column-open-C1').click();
+    await page.getByTestId('column-size-C1-1').fill('40×50');
+    await page.getByTestId('column-size-C1-1').press('Enter');
+    await expect.poll(async () => {
+      const t = await snap(page);
+      const secs = new Map(t.sections.map(([id, x]) => [id, x]));
+      const ids = ((t.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } }).members.elements;
+      return ids.map((id) => { const sec = secs.get(t.elements.find(([k]) => k === id)![1].sectionId) as { b?: number; h?: number }; return [sec.b, sec.h].map((v) => Math.round((v ?? 0) * 100)).sort().join('×'); });
+    }, 'the upper piece takes its own section').toContain('40×50');
+    const base = page.getByTestId('column-base-C1');
+    const was = await base.isChecked();
+    await base.click();
+    await expect(base).toBeChecked({ checked: !was });
   });
 
   if (BUILD_FEATURES.proPlatesUnified) {

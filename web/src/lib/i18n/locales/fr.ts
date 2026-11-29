@@ -18033,6 +18033,14 @@ const fr: Translations = {
   "buildEdit.pick.joistDirection": "Poutrelles : cliquez sur la poutre où elles s'appuient",
   "planDraw.refused.noBeam": "Il n'y a pas de poutre ici : cliquez sur une poutre du panneau.",
   "planDraw.placed.joistDirection": "Poutrelles selon {axis}",
+  "building.cols.badSize": "Écrivez la section en largeur × hauteur en cm, comme 30×40.",
+  "building.cols.copied": "Copié sur {n} étage(s).",
+  "building.cols.renumbered": "{n} poteau(x) renuméroté(s) d'abord, le reste ensuite.",
+  "building.cols.baseOf": "Pied de {name} encastré",
+  "building.cols.sizeOf": "Section de {name} à {storey}, cm",
+  "building.cols.copyFrom": "Copier depuis",
+  "building.cols.renumber": "Renuméroter",
+  "building.cols.renumberHint": "Nomme C1, C2, … les poteaux choisis dans l'ordre où ils l'ont été ; les autres suivent.",
 };
 
 export default fr;

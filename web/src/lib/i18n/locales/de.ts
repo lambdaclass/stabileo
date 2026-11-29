@@ -18033,6 +18033,14 @@ const de: Translations = {
   "buildEdit.pick.joistDirection": "Balken: klicken Sie auf den Träger, auf dem sie aufliegen",
   "planDraw.refused.noBeam": "Dort ist kein Träger: klicken Sie auf einen Träger des Feldes.",
   "planDraw.placed.joistDirection": "Balken in {axis}",
+  "building.cols.badSize": "Schreiben Sie den Querschnitt als Breite × Höhe in cm, etwa 30×40.",
+  "building.cols.copied": "Auf {n} Geschoss(e) kopiert.",
+  "building.cols.renumbered": "{n} Stütze(n) zuerst umnummeriert, der Rest danach.",
+  "building.cols.baseOf": "Fußpunkt von {name} eingespannt",
+  "building.cols.sizeOf": "Querschnitt von {name} in {storey}, cm",
+  "building.cols.copyFrom": "Kopieren von",
+  "building.cols.renumber": "Umnummerieren",
+  "building.cols.renumberHint": "Benennt die gewählten Stützen C1, C2, … in der Reihenfolge der Wahl; die übrigen folgen.",
 };
 
 export default de;

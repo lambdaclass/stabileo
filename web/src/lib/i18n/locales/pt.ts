@@ -17838,5 +17838,13 @@ const pt: Translations = {
   "buildEdit.pick.joistDirection": "Vigotas: clique na viga em que se apoiam",
   "planDraw.refused.noBeam": "Ali não há viga: clique sobre uma das vigas do painel.",
   "planDraw.placed.joistDirection": "Vigotas em {axis}",
+  "building.cols.badSize": "Escreva a seção como largura × altura em cm, como 30×40.",
+  "building.cols.copied": "Copiado para {n} pavimento(s).",
+  "building.cols.renumbered": "{n} pilar(es) renumerado(s) primeiro, o resto depois.",
+  "building.cols.baseOf": "Base de {name} engastada",
+  "building.cols.sizeOf": "Seção de {name} em {storey}, cm",
+  "building.cols.copyFrom": "Copiar de",
+  "building.cols.renumber": "Renumerar",
+  "building.cols.renumberHint": "Nomeia C1, C2, … os pilares escolhidos na ordem em que foram escolhidos; os demais seguem.",
 };
 export default pt;

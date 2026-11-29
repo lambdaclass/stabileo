@@ -18196,5 +18196,13 @@ const en: Record<string, string> = {
   "buildEdit.pick.joistDirection": "Joists: click the beam they rest on",
   "planDraw.refused.noBeam": "There is no beam there: click on one of the panel's beams.",
   "planDraw.placed.joistDirection": "Joists along {axis}",
+  "building.cols.badSize": "Write the section as width × depth in cm, as 30×40.",
+  "building.cols.copied": "Copied to {n} storey(s).",
+  "building.cols.renumbered": "{n} column(s) renumbered first, the rest after.",
+  "building.cols.baseOf": "Base of {name} fixed",
+  "building.cols.sizeOf": "Section of {name} on {storey}, cm",
+  "building.cols.copyFrom": "Copy from",
+  "building.cols.renumber": "Renumber",
+  "building.cols.renumberHint": "Names the picked columns C1, C2, … in the order they were picked; the others follow.",
 };
 export default en;

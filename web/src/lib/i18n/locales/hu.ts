@@ -17747,6 +17747,14 @@ const hu: Translations = {
   "buildEdit.pick.joistDirection": "Bordák: kattintson a gerendára, amelyre felfekszenek",
   "planDraw.refused.noBeam": "Ott nincs gerenda: kattintson a mező egyik gerendájára.",
   "planDraw.placed.joistDirection": "Bordák {axis} irányban",
+  "building.cols.badSize": "Írja a keresztmetszetet szélesség × magasság alakban cm-ben, például 30×40.",
+  "building.cols.copied": "{n} szintre másolva.",
+  "building.cols.renumbered": "{n} oszlop átszámozva elsőként, a többi utánuk.",
+  "building.cols.baseOf": "{name} talppontja befogott",
+  "building.cols.sizeOf": "{name} keresztmetszete ({storey}), cm",
+  "building.cols.copyFrom": "Másolás innen",
+  "building.cols.renumber": "Átszámozás",
+  "building.cols.renumberHint": "A kijelölt oszlopokat a kijelölés sorrendjében C1, C2, … névvel látja el; a többi követi őket.",
 };
 
 export default hu;

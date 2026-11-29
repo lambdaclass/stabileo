@@ -18034,6 +18034,14 @@ const tr: Translations = {
   "buildEdit.pick.joistDirection": "Kirişçikler: oturdukları kirişe tıklayın",
   "planDraw.refused.noBeam": "Orada kiriş yok: gözün kirişlerinden birine tıklayın.",
   "planDraw.placed.joistDirection": "Kirişçikler {axis} doğrultusunda",
+  "building.cols.badSize": "Kesiti cm cinsinden genişlik × yükseklik olarak yazın, örneğin 30×40.",
+  "building.cols.copied": "{n} kata kopyalandı.",
+  "building.cols.renumbered": "Önce {n} kolon yeniden numaralandı, diğerleri ardından.",
+  "building.cols.baseOf": "{name} tabanı ankastre",
+  "building.cols.sizeOf": "{name} kesiti, {storey}, cm",
+  "building.cols.copyFrom": "Şuradan kopyala",
+  "building.cols.renumber": "Yeniden numarala",
+  "building.cols.renumberHint": "Seçilen kolonları seçildikleri sırayla C1, C2, … olarak adlandırır; diğerleri ardından gelir.",
 };
 
 export default tr;

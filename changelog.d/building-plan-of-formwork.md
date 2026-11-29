@@ -14,3 +14,8 @@ column can be drawn up to the top level, whatever it is, from «to».
 A column drawn over one on the story below continues it, as in CYPECAD: one more span with the same
 name, up to the new level. A composite column cut in plan shows its steel profile inside the hatched
 concrete.
+
+The list of columns edits each storey's piece: its section is written as width × depth and grows
+from the column's fixed point, the base is fixed or freed from its row, a column copies another's
+sections and buckling data storey by storey, and the picked columns are renumbered C1, C2, … in the
+order they were picked. The rows of what is selected in the model are marked.

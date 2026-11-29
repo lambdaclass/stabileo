@@ -17771,6 +17771,14 @@ const zh: Translations = {
   "buildEdit.pick.joistDirection": "小梁：点击其支承的梁",
   "planDraw.refused.noBeam": "该处没有梁：请点击板格的某根梁。",
   "planDraw.placed.joistDirection": "小梁沿 {axis}",
+  "building.cols.badSize": "请按 宽 × 高（cm）书写截面，例如 30×40。",
+  "building.cols.copied": "已复制到 {n} 个楼层。",
+  "building.cols.renumbered": "已先重新编号 {n} 根柱，其余随后。",
+  "building.cols.baseOf": "{name} 柱脚固接",
+  "building.cols.sizeOf": "{name} 在 {storey} 的截面，cm",
+  "building.cols.copyFrom": "复制自",
+  "building.cols.renumber": "重新编号",
+  "building.cols.renumberHint": "按选择顺序将所选柱命名为 C1、C2、……；其余依次排在后面。",
 };
 
 export default zh;

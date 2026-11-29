@@ -18185,5 +18185,13 @@ const es: Record<string, string> = {
   "buildEdit.pick.joistDirection": "Viguetas: hacé clic en la viga donde apoyan",
   "planDraw.refused.noBeam": "Ahí no hay viga: hacé clic sobre una de las vigas del paño.",
   "planDraw.placed.joistDirection": "Viguetas en {axis}",
+  "building.cols.badSize": "Escribí la sección como ancho × alto en cm, como 30×40.",
+  "building.cols.copied": "Copiado a {n} planta(s).",
+  "building.cols.renumbered": "{n} columna(s) renumeradas primero, el resto después.",
+  "building.cols.baseOf": "Base de {name} empotrada",
+  "building.cols.sizeOf": "Sección de {name} en {storey}, en cm",
+  "building.cols.copyFrom": "Copiar de",
+  "building.cols.renumber": "Renumerar",
+  "building.cols.renumberHint": "Nombra C1, C2, … a las columnas elegidas en el orden en que se eligieron; las demás siguen.",
 };
 export default es;
