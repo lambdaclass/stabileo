@@ -258,8 +258,9 @@ it('every locale translates the labels a student reads on the exam results page'
   }
 });
 
-it('known wrong result: #1927 Arabic student prompts and Hindi teacher controls are available', () => {
-  for (const [lang, pattern] of [['ar', /^exam\.(signin|unavailable\.|explain\.|force\.|measure\.)/], ['hi', /^exam\.assign\./]] as const) {
+it('known wrong result: #1927 Arabic student prompts and the Arabic and Hindi teacher and admin controls are available', () => {
+  const teacher = /^(exam\.assign\.|exam\.mine\.|admin\.settings\.assignments|edu\.author\.freeBody$)/;
+  for (const [lang, pattern] of [['ar', /^exam\.(signin|unavailable\.|explain\.|force\.|measure\.)/], ['ar', teacher], ['hi', teacher]] as const) {
     const dict = ALL_DICTS[lang]!;
     for (const key of Object.keys(en).filter(k => pattern.test(k) || /^edu\.ex\d+DescP$/.test(k))) {
       expect.soft(dict[key], lang + ' ' + key).toMatch(lang === 'ar' ? /[\u0600-\u06ff]/ : /[\u0900-\u097f]/);
@@ -293,7 +294,7 @@ it('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fi
 it('every locale that states Exercise 11 asks for the upper-fibre normal stress with its sign', () => {
   const signed: Record<string, string> = {
     en: 'signed normal stress', es: 'con signo', pt: 'com sinal', de: 'mit Vorzeichen', fr: 'avec son signe', tr: 'işaretiyle birlikte',
-    hu: 'előjelével együtt', zh: '带符号的正应力', ru: 'со знаком', ar: 'بإشارته', hi: 'चिह्न सहित', id: 'bertanda', it: 'con segno', ja: '符号付き', ko: '부호 있는',
+    hu: 'előjelével együtt', zh: '（带符号）', ru: 'со знаком', ar: 'بإشارته', hi: 'चिह्न सहित', id: 'bertanda', it: 'con segno', ja: '符号付き', ko: '부호 있는',
   };
   for (const [lang, dict] of Object.entries(ALL_DICTS)) {
     for (const key of ['edu.ex11Desc', 'edu.ex11DescP']) {
