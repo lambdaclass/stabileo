@@ -891,6 +891,39 @@ fn issue_2658_shared_section_cantilevers_use_the_loaded_material_2d() {
     }
 }
 
+fn assert_solver_capacity_is_certified(input: &PlasticInput) {
+    let mp = dedaliano_engine::solver::plastic::member_plastic_moments(input);
+    for e in build_model(input).unwrap().elems {
+        let Some((lo, hi)) = e.mp else { continue };
+        assert!(lo == hi && lo == q(mp[&e.id]).unwrap(), "element {}: solver Mp {} vs certificate [{lo}, {hi}]", e.id, mp[&e.id]);
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2658"]
+fn issue_2658_the_released_factor_is_the_certified_lower_bound_2d() {
+    let cantilevers = || make_input(
+        vec![(1, 0.0, 0.0), (2, -4.0, 0.0), (3, 4.0, 0.0)], vec![(1, E, 0.3), (2, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false), (2, "frame", 1, 3, 2, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(3, 0.0, -10.0)],
+    );
+    for (idle_grade, loaded_grade) in [(FY, FY), (2.0 * FY, FY), (FY, 2.0 * FY)] {
+        let mut input = plastic_rect(cantilevers());
+        input.materials.insert("1".into(), PlasticMaterialData { fy: Some(idle_grade) });
+        input.materials.insert("2".into(), PlasticMaterialData { fy: Some(loaded_grade) });
+        assert_solver_capacity_is_certified(&input);
+        let out = certify_plastic_2d(&input).expect("released");
+        let lower = out.certificate.lambda_lower.unwrap();
+        assert_eq!(out.results.collapse_factor.to_bits(), lower.to_bits(), "solver {} vs certified lower {lower}", out.results.collapse_factor);
+        let exact = q(loaded_grade).unwrap() * qi(1000) * q(B).unwrap() * q(H).unwrap().pow(2) / qi(160);
+        assert!(q(out.results.collapse_factor).unwrap() <= exact);
+    }
+    let mut prescribed = plastic_rect(cantilevers());
+    prescribed.mp_overrides = Some(HashMap::from([("1".to_string(), 843.75)]));
+    assert_solver_capacity_is_certified(&prescribed);
+    let out = certify_plastic_2d(&prescribed).expect("released");
+    assert_eq!((out.results.collapse_factor, out.certificate.lambda_lower), (21.09375, Some(21.09375)));
+}
+
 #[test]
 fn a_fixed_tie_can_govern_two_redundant_axial_paths() {
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};

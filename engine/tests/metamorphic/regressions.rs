@@ -881,6 +881,25 @@ fn issue_758_bounds(c: &Case2, limit: Limit758) -> Result<(f64, f64), String> {
     limit(&dedaliano_engine::solver::plastic_limit::LimitInput { solver: c.s.clone(), mp, np: Default::default() }).map(|l| (l.lambda, l.lambda_upper))
 }
 
+#[test]
+#[ignore = "known wrong result: #2658"]
+fn issue_2658_the_incremental_factor_is_the_certified_lower_bound_on_the_issue_758_certified_cases() {
+    use dedaliano_engine::certify::{exact::q, plastic::{build_model, certify_plastic_2d}};
+    for (c, _) in issue_758_certified_cases() {
+        for v in [Ok(c.clone()), c.iso(&Iso2::rotation(0.3)), c.iso(&Iso2::mirror_line(1.1))] {
+            let inp = issue_758_plastic_input(&v.unwrap());
+            let mp = plastic::member_plastic_moments(&inp);
+            for e in build_model(&inp).unwrap().elems {
+                let Some((lo, hi)) = e.mp else { continue };
+                assert!(lo == hi && lo == q(mp[&e.id]).unwrap(), "{} element {}: solver Mp {} vs certificate", c.name, e.id, mp[&e.id]);
+            }
+            let out = certify_plastic_2d(&inp).unwrap_or_else(|e| panic!("{}: withheld: {e}", c.name));
+            let lower = out.certificate.lambda_lower.unwrap();
+            assert_eq!(out.results.collapse_factor.to_bits(), lower.to_bits(), "{}: solver {} vs certified lower {lower}", c.name, out.results.collapse_factor);
+        }
+    }
+}
+
 fn issue_758_public_entry_is_withheld(c: &Case2) {
     let refusal = plastic::solve_plastic_2d(&issue_758_plastic_input(c)).expect_err("solve_plastic_2d stays withheld until PL-2D-INVARIANCE is lifted");
     assert!(refusal.contains("PL-2D-INVARIANCE"), "{refusal}");
