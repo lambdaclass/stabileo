@@ -143,14 +143,16 @@ defmodule StabileoAssignments.Exams do
   end
 
   defp insert(assignment, account_id, now) do
+    seed = seed()
+
     with :ok <- window_open(assignment, now),
-         true <- Assignment.usable_exercise?(assignment.exercise),
+         true <- Assignment.usable_variant?(assignment.exercise, seed),
          {:ok, _} <-
            %AssignmentAttempt{}
            |> AssignmentAttempt.start_changeset(%{
              assignment_id: assignment.id,
              account_id: account_id,
-             seed: seed(),
+             seed: seed,
              started_at: now,
              deadline_at: deadline(assignment, now)
            })

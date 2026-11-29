@@ -175,48 +175,18 @@ defmodule StabileoRepo.Schemas.Assignment do
     end) and (not Map.has_key?(spec, "kinematicQuestion") or is_map(spec["kinematicQuestion"]))
   end
 
-  defp coordinate?(value, _) when is_number(value), do: true
+  def usable_variant?(exercise, seed) do
+    usable_exercise?(exercise) and
+      case exercise do
+        %{"stabileoExercise" => 1, "exercise" => spec} ->
+          StabileoRepo.ExerciseVariant.valid?(spec, seed)
 
-  defp coordinate?(value, names) when is_binary(value) and byte_size(value) <= 200 do
-    expr?(String.trim_leading(value, " "), names, :operand, 0)
+        _ ->
+          true
+      end
   end
 
-  defp coordinate?(_, _), do: false
-
-  defp expr?("", _, state, depth), do: state == :operator and depth == 0
-  defp expr?(<<" ", rest::binary>>, names, state, depth), do: expr?(rest, names, state, depth)
-
-  defp expr?(<<"(", rest::binary>>, names, :operand, depth),
-    do: expr?(rest, names, :operand, depth + 1)
-
-  defp expr?(<<")", rest::binary>>, names, :operator, depth) when depth > 0,
-    do: expr?(rest, names, :operator, depth - 1)
-
-  defp expr?(<<op, rest::binary>>, names, :operand, depth) when op in [?+, ?-],
-    do: expr?(rest, names, :operand, depth)
-
-  defp expr?(<<op, rest::binary>>, names, :operator, depth) when op in [?+, ?-, ?*, ?/],
-    do: expr?(rest, names, :operand, depth)
-
-  defp expr?(text, names, :operand, depth) do
-    case Regex.run(~r/\A(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|\A[A-Za-z_][A-Za-z_0-9]*/, text) do
-      [token] ->
-        <<first, _::binary>> = token
-
-        (first in ?0..?9 or first == ?. or Map.has_key?(names, token)) and
-          expr?(
-            binary_part(text, byte_size(token), byte_size(text) - byte_size(token)),
-            names,
-            :operator,
-            depth
-          )
-
-      _ ->
-        false
-    end
-  end
-
-  defp expr?(_, _, _, _), do: false
+  defp coordinate?(value, names), do: StabileoRepo.ExerciseVariant.syntax?(value, names)
 
   defp nonblank?(value), do: is_binary(value) and String.trim(value) != ""
 
