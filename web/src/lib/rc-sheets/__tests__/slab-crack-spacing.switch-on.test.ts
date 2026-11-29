@@ -19,7 +19,7 @@ describe('crack control of one-way slabs', () => {
       expect(r.faces.bottomY.sMax).toBeCloseTo(Math.min(5 * 0.14, 0.45, course), 6);
       expect(r.verifications.find((v) => v.label === 'rcSheets.v.slabSpacing')!.clause).toBe(course < 1 ? `§7.7.2.3, §7.7.2.2, §24.3.2; ${CRITERION}` : '§7.7.2.3, §7.7.2.2, §24.3.2');
     }
-    expect(slabRow(d, ctx, undefined, f).faces.bottomX.sMax).toBeCloseTo(0.3, 6);
+    expect(slabRow(d, ctx, undefined, f).faces.bottomX.sMax).toBeCloseTo(limit, 6);
     expect(slabRowFor(ACI_SLAB_ROW)(d, { ...ctx, cover: 0.02 }, undefined, f).faces.bottomX.sMax).toBeCloseTo(0.3, 6);
     expect(slabRowFor(CIRSOC_SLAB_ROW)(d, { ...ctx, cover: 0.02 }, undefined, f).faces.bottomX.sMax).toBeCloseTo(0.25, 6);
     const failing = slabRowFor(CIRSOC_SLAB_ROW)(d, ctx, { bottomX: { dia: 10, spacing: 0.3 }, bottomY: { dia: 8, spacing: 0.3 }, topX: { dia: 0, spacing: 0 }, topY: { dia: 0, spacing: 0 } }, f);
@@ -27,7 +27,7 @@ describe('crack control of one-way slabs', () => {
   });
 });
 
-it.skip('known wrong result: #2670 — the default slab row rejects a 280 mm adopted main spacing at 45 mm cover', () => {
+it('known wrong result: #2670 — the default slab row rejects a 280 mm adopted main spacing at 45 mm cover', () => {
   const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.045, diameters: [8,10,12] };
   for (const row of [slabRow, slabRowFor(ACI_SLAB_ROW)]) {
     const a = row(d,ctx,undefined,f).proposed;

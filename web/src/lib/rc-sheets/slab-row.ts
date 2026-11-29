@@ -146,7 +146,7 @@ export interface SlabRow {
 
 export const slabRowFor = (code: SlabRowCode) => (d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt): SlabRow => designSlab(d, c, adopted, fmt, code);
 
-export const slabRow = slabRowFor({});
+export const slabRow = slabRowFor(ACI_SLAB_ROW);
 
 function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt, code: SlabRowCode): SlabRow {
   const prov = slabProvisions(EDITION, c.mat.fy, d.h);
