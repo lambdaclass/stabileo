@@ -404,13 +404,13 @@ export const columnRowFor = (code: ColumnCode) => (d: ColumnDemand, c: ColumnCon
 
 export const columnRow = columnRowFor(CIRSOC_COLUMN);
 
-export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk = false): ColumnRow {
+export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk?: boolean, spacingLabel = 'rcSheets.v.colSpacing'): ColumnRow {
   const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
   return {
     family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
-    checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
-    verifications: [reason], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
+    checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk: spacingOk ?? false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
+    verifications: [reason, ...(adopted && spacingOk !== undefined ? [check(spacingLabel, spacingOk)] : [])], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
   };
 }
 

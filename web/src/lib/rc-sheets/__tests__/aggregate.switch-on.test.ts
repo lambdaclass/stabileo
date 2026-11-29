@@ -51,7 +51,17 @@ describe('the largest aggregate of the design data', () => {
     expect(minClear(16, 32)).toBeCloseTo(0.037, 12);
     const ec2 = rulesFor('en1992-1-1').columnRow;
     const dense = { ...a, nx: 6, ny: 6 };
-    expect(ok(ec2(col, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(true);
+    const cage = { ...col, b: 0.455, h: 0.455 };
+    const hookClearance = (side: number) => {
+      const corner = side / 2 - 0.046 - 0.008 * (1 - Math.SQRT1_2);
+      const heldX = -corner + 2 * corner / 7, heldY = side / 2 - 0.054;
+      return Math.abs(heldX + heldY - Math.SQRT2 * 0.020) / Math.SQRT2 - 0.012;
+    };
+    expect(hookClearance(0.4)).toBeLessThan(-0.005);
+    expect(ok(ec2(col, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
+    expect(hookClearance(0.455)).toBeGreaterThan(0);
+    expect(ok(ec2(cage, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(true);
+    expect(ok(ec2(cage, { ...ctx, aggregate: 32 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
     expect(ok(ec2(col, { ...ctx, aggregate: 32 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
   });
 });
@@ -67,7 +77,7 @@ it('known wrong result: #2670 all five beam bars and four aggregate gaps must fi
   expect(select(exact)).toEqual([{ count: 5, dia: 20 }]);
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
   const a = { corner: 20, nx: 0, dx: 20, ny: 0, dy: 20, tieDia: 10, tieSpacing: 0.15 };
   const ctx = {mat: {fc: 25, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20]};
   const row = rulesFor(code).columnRow(col, ctx, a, fmt);

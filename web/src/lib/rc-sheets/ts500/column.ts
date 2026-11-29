@@ -80,7 +80,7 @@ function propose(d: ColumnDemand, c: ColumnContext, t: Ts500Mat, ast: number, rh
 export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
   if (adopted?.eurocodeBends) adopted = { ...adopted, eurocodeBends: undefined };
   const missing = missingForceCheck(d.missing, d.cases.length);
-  if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted));
+  if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted), U('rcSheets.v.colSpacing'));
   const t = ts500Mat(c.mat);
   const Ag = d.b * d.h;
   const sways = storeySways(d, SWAY_INDEX);
