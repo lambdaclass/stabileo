@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -277,4 +277,24 @@ test('known wrong result: #2613 — route replay validates the ancestry, output 
   assert.throws(() => artifactFile(directory, 'dist/pipe'), /regular files/);
   assert.equal(artifactFile(directory, 'dist/index.html'), join(directory, 'dist', 'index.html'));
   assert.equal(artifactFile(directory, 'dist', true), join(directory, 'dist'));
+});
+
+test.skip('known wrong result: #2613 — replay reads every captured chunk after Vite removes stylesheet-only chunks', t => {
+  const { write, run, dictionary, baseline } = routeFixture(t);
+  dictionary('');
+  write('src/shared.css', '.reading { max-width: 40rem; }');
+  write('src/Blog.js', "import './shared.css'; globalThis.blog = 'blog';");
+  write('src/Research.js', "import './shared.css'; globalThis.research = 'research';");
+  write('src/App.js', 'globalThis.labels = () => import("./labels.js"); globalThis.blog = () => import("./Blog.js"); globalThis.research = () => import("./Research.js");');
+  assert.equal(run('--update').status, 0);
+  const artifact = join(dirname(baseline), 'artifact');
+  const capture = run('--export-artifact', artifact);
+  assert.equal(capture.status, 0, capture.stderr);
+  const graph = JSON.parse(readFileSync(join(artifact, 'graph.json'), 'utf8'));
+  const emitted = new Set(graph.chunks.map(chunk => chunk.fileName));
+  const manifest = JSON.parse(readFileSync(join(artifact, 'dist/.vite/manifest.json'), 'utf8'));
+  for (const entry of Object.values(manifest)) if (entry.file.endsWith('.js')) assert.ok(emitted.has(entry.file), entry.file);
+  for (const file of emitted) assert.ok(existsSync(join(artifact, 'dist', file)), file);
+  const replay = run('--from-artifact', artifact);
+  assert.equal(replay.status, 0, replay.stderr);
 });
