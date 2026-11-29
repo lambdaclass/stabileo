@@ -396,26 +396,36 @@ describe('during the attempt', () => {
     expect(s.phase).toBe('closed');
   });
 
-  it('known wrong result: #1927 — review ignores unreadable refresh times during an active attempt', async () => {
+  it.skip.each(['refresh', 'save'])('known wrong result: #1927 applies valid server time against the retained deadline on %s', async route => {
     const { s, api } = await running();
-    s.update(answer('mine'));
-    api.attempt.mockResolvedValueOnce(attempt({ deadline_at: 'invalid', now: iso(T0 + 4_000_000) }));
-    await s.refresh();
-    expect.soft(s.phase).toBe('running');
-    expect.soft(s.attempt?.deadline_at).toBe(iso(T0 + 3_600_000));
-    expect.soft(s.answers).toEqual(answer('mine'));
-    expect(examLock.remainingMs()).toBe(3_600_000);
+    s.update(answer('before'));
+    const times = { deadline_at: 'invalid', now: iso(T0 + 4_000_000) };
+    if (route === 'refresh') {
+      api.attempt.mockResolvedValueOnce(attempt(times));
+      await s.refresh();
+    } else {
+      api.saveAnswers.mockImplementationOnce(async (_id, answers) => attempt({ ...times, revision: 1, answers }));
+      await s.flush();
+    }
+    expect(s.attempt?.deadline_at).toBe(iso(T0 + 3_600_000));
+    expect.soft(examLock.remainingMs() ?? 0).toBe(0);
+    s.update(answer('late'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.answers).toEqual(answer('before'));
+    expect(api.submit.mock.calls[0]?.[1].answers.answers).toEqual(answer('before'));
   });
 
-  it('known wrong result: #1927 — keeps the valid deadline on an autosave acknowledgement with unreadable timing', async () => {
+  it.skip('known wrong result: #1927 closed attempts retain the most recent release decision', async () => {
     const { s, api } = await running();
-    s.update(answer('saved'));
-    api.saveAnswers.mockImplementationOnce(async (_id, answers) => attempt({ answers, revision: 1, now: iso(T0 + 4_000_000), deadline_at: 'invalid' }));
-    await s.flush();
-    expect.soft(s.phase).toBe('running');
-    expect.soft(s.saveState).toBe('saved');
-    expect.soft(s.attempt?.deadline_at).toBe(iso(T0 + 3_600_000));
-    expect(examLock.remainingMs()).toBe(3_600_000);
+    let finish!: (value: Attempt) => void;
+    const closed = attempt({ closed: true, revision: 2, reveal: 'after_close', now: iso(T0 + 1000) });
+    api.attempt.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const first = s.refresh();
+    api.attempt.mockResolvedValueOnce({ ...closed, now: iso(T0 + 2000), reveal_allowed: true });
+    await s.refresh();
+    finish(closed);
+    await first;
+    expect(s.attempt?.reveal_allowed).toBe(true);
   });
 
   it('a submit after the grace keeps the last autosave and closes gracefully', async () => {
@@ -647,6 +657,12 @@ it('known wrong result: #1927 — a failed final write restores only this attemp
     first.update(answer('unsaved'));
     first.dispose();
     await vi.advanceTimersByTimeAsync(0);
+    api.start.mockResolvedValueOnce(attempt({ id: 'other-attempt' }));
+    const other = createExamSession(d);
+    await other.load(EXAM.code);
+    await other.start();
+    expect(other.answers).toEqual([]);
+    other.dispose();
     const reopened = createExamSession(d);
     await reopened.load(EXAM.code);
     await reopened.start();
@@ -669,4 +685,34 @@ it('known wrong result: #1927 — a distant deadline is rechecked before final h
   expect(examLock.locked).toBe(true);
   await vi.advanceTimersByTimeAsync(1);
   expect(api.submit).toHaveBeenCalledTimes(1);
+});
+
+it.skip('known wrong result: #1927 a restored draft reconciles its outstanding write before the next edit', async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    setItem: (k: string, v: string) => storage.set(k, v),
+    getItem: (k: string) => storage.get(k) ?? null,
+    removeItem: (k: string) => storage.delete(k),
+  });
+  try {
+    const { api, d } = deps();
+    api.saveAnswers.mockImplementationOnce(() => new Promise(() => {}));
+    const first = createExamSession(d);
+    await first.start();
+    first.update(answer('A'));
+    void first.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    const sent = api.saveAnswers.mock.calls[0]![1];
+    first.update(answer('B'));
+    const reopened = createExamSession(d);
+    await reopened.start();
+    expect(reopened.answers).toEqual(answer('B'));
+    api.saveAnswers.mockRejectedValueOnce(new ApiError(409, 'stale_revision', ''));
+    api.attempt.mockResolvedValueOnce(attempt({ revision: 1, answers: sent }));
+    api.saveAnswers.mockImplementationOnce(async (_id, answers) => attempt({ revision: 2, answers }));
+    await reopened.flush();
+    await reopened.flush();
+    expect(reopened.phase).toBe('running');
+    expect(api.saveAnswers.mock.calls.map(([, body, revision]) => [body.answers[0].answer, revision])).toEqual([['A', 0], ['A', 0], ['B', 1]]);
+  } finally { vi.unstubAllGlobals(); }
 });

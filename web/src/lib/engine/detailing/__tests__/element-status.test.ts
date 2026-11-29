@@ -497,3 +497,15 @@ it('known wrong result: #1927 — the torsion inspector resolves the frame owner
   expect(selectedTorsionUnevaluated(findElementStatus(report, 5, statusOwnerOf(frame)), [5])).toBe(true);
   expect(selectedTorsionUnevaluated(findElementStatus(report, 5, statusOwnerOf(footing)), [5])).toBe(false);
 });
+
+it.skip('known wrong result: #1927 a frame selection reports torsion on its second element', async () => {
+  const { selectedTorsionUnevaluated } = await import('../../../store/rebar-workspace.svelte');
+  const frame = solid(5, { kind: 'column', elementIds: [5, 6] });
+  const footing = solid(5, { id: 'footing:5', kind: 'footing' });
+  const report = reportElementStatus(scene([frame, footing], []), new Map());
+  const frameStatus = findElementStatus(report, 5, statusOwnerOf(frame));
+  const footingStatus = findElementStatus(report, 5, statusOwnerOf(footing));
+  expect(selectedTorsionUnevaluated(frameStatus, [6], frame.elementIds)).toBe(true);
+  expect(selectedTorsionUnevaluated(frameStatus, [7], frame.elementIds)).toBe(false);
+  expect(selectedTorsionUnevaluated(footingStatus, [6], frame.elementIds)).toBe(false);
+});
