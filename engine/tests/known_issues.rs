@@ -3327,6 +3327,9 @@ fn bending_limit_checks_the_axial_field_under_span_loads_758() {
         let transverse = HashMap::from([(1, 1.0)]);
         assert_eq!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, 1.0)]), 1.0), Confirmation::Exact);
         assert_ne!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, 0.4)]), 1.0), Confirmation::Exact);
+        let ramp_area: f64 = 4.0 * 0.5 / 2.0;
+        let below_the_least_peak = (ramp_area / 2.0).next_down();
+        assert_ne!(confirm_2d(&input.solver, &transverse, &HashMap::from([(1, below_the_least_peak)]), 1.0), Confirmation::Exact);
     }
 }
 
