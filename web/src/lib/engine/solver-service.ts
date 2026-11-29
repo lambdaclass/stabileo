@@ -1542,7 +1542,8 @@ function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], include
     if (typeof result === 'string') {
       return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
     }
-    perCase.set(lc.id, result);
+    if (result) perCase.set(lc.id, result);
+    else return tp('svc.errorInCase', { n: lc.name, err: t('pro.noResults') });
   }
 
   return perCase;

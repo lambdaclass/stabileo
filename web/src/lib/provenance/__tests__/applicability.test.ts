@@ -1335,3 +1335,11 @@ it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pr
     }
   }
 });
+
+it('flags envelope publication only for saved definitions with contributors', () => {
+  for (const [comboIds, caseIds, affected] of [[[], [], false], [[2], [], true], [[], [1], true]] as const) {
+    const snapshot = model({ combinations: [{ id: 2, factors: [{ caseId: 1, factor: 1 }] }],
+      resultScopes: { envelopes: [{ comboIds, caseIds }] } });
+    expect(ids(snapshot).includes('envelope-contributor-publication')).toBe(affected);
+  }
+});

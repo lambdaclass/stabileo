@@ -79,7 +79,7 @@ export const FEATURE_IDS = [
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
-  'uncombinedLoadCases',
+  'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
@@ -137,6 +137,7 @@ interface FeatureSnapshotFields {
     includes?: ReadonlyArray<{ caseId?: number; factor: number }>; reduction?: { ratio: number }; notional?: unknown;
   }>;
   combinations?: unknown[];
+  resultScopes?: { envelopes?: readonly { comboIds?: readonly number[]; caseIds?: readonly number[] }[] };
   combinationRules?: unknown[];
   solidShells?: Entries<ShellSnapshot>;
   quad9s?: Entries<ShellSnapshot>;
@@ -945,6 +946,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (types.has('E') || cases.some((c) => c.spectral) || s.massSource) f.add('seismic');
   if (types.has('S')) f.add('snow');
   if (types.has('W') || types.has('Wa')) f.add('wind');
+  if (Array.isArray(s.resultScopes?.envelopes) && s.resultScopes.envelopes.some(env =>
+    (env?.comboIds?.length ?? 0) + (env?.caseIds?.length ?? 0) > 0)) f.add('namedEnvelopeSources');
   if (cases.length && Array.isArray(s.combinations) && !s.combinations.length) f.add('uncombinedLoadCases');
   const combos = (Array.isArray(s.combinations) && s.combinations.length > 0) || (Array.isArray(s.combinationRules) && s.combinationRules.length > 0);
   if (loadPlanInCompositeCase) f.add('loadPlanInCompositeCase');

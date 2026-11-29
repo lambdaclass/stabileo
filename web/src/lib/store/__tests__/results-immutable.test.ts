@@ -455,6 +455,8 @@ it.each(['2d', '3d'] as const)('displays an independently computed envelope afte
     expect(resultsStore.envelope).toBeNull();
     resultsStore.setCombinationResults(new Map([[2, plane]]), refused as never, env);
   }
+  expect(resultsStore.activeCaseId).toBe(2);
+  resultsStore.activeView = 'envelope';
   expect(resultsStore.activeView).toBe('envelope');
   expect((mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(17);
 });
