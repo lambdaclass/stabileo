@@ -718,7 +718,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     step: "step",
     residualSuffix: "· residual",
     shauerTitle: "Phase-field fracture of a notched plate",
-    shauerLead: "A square plate with a notch from its left edge to the centre is pulled apart at the top. The AT2 phase-field model represents the crack as a damage field d with reference states 0 (intact) and 1 (broken), smeared over a length ℓ. The experiment pane runs the Stabileo Rust implementation in Stabileo’s viewer; the orange curve is what the author’s Python code computed.",
+    shauerLead: "A square plate with a notch from its left edge to the center is pulled apart at the top. The AT2 phase-field model represents the crack as a damage field d with reference states 0 (intact) and 1 (broken), smeared over a length ℓ. The experiment pane runs the Stabileo Rust implementation in Stabileo’s viewer; the orange curve is what the author’s Python code computed.",
     paperShows: "What the paper shows",
     paperOverview: "The reference repository provides a Python finite-element implementation of AT2 fracture with three examples: a tensile bar, a notched plate and three-point bending. The method and comparisons on this page refer to that code at commit 61037c6.",
     replayGrowth: "In the replay the damage grows smoothly ahead of the notch while",

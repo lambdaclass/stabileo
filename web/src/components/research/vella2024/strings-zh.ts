@@ -152,7 +152,7 @@ export const zh: Strings = {
   diagramLive: '实时计算的 µ_A 和 µ* 见下方摘要。',
 
   paramsHeading: '设置',
-  atPaper: '回放的设置：论文的钢条和 α，两个夹具。',
+  atPaper: '回放的设置：论文的钢条和 α，两个夹具，带种子。',
   changed: '已更改：{list}',
   rate: '释放速率 |µ̇|',
   seed: '种子 θ₀',
