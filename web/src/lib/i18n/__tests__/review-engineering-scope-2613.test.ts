@@ -82,3 +82,15 @@ it.each([
   expect.soft(copy['steps.m.cuts.help']).toMatch(loop);
   expect.soft(copy['steps.m.sections.help']).toMatch(projection);
 });
+
+it.skip.each(Object.entries(readRegistry().changes.find(row => row.id === 'column-capacity-both-signs')!.explanation))(
+  'known wrong result: #2613 — %s supplies the dimensions and bar diameters of the asymmetric column', (_, text) => {
+    expect(text).toMatch(/30\s*×\s*30\s*cm/);
+    expect(text).toMatch(/20\s*mm/);
+  },
+);
+
+it.skip.each(PUBLIC_LOCALES)('known wrong result: #2613 — %s reports the measured fast-release amplification criterion', async locale => {
+  const { SUMMARIES } = await import('../../../components/research/summaries');
+  expect(SUMMARIES['wang-2024'][locale]).toContain('A < 2');
+});

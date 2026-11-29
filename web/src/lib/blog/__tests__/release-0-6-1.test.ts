@@ -119,3 +119,9 @@ it('rejects a reader instruction limited to the dynamic forces', () => {
   const line = '** Verifica in modo indipendente le sollecitazioni dinamiche prima di usarle.';
   expect(line).not.toMatch(readerInstruction);
 });
+
+it.skip.each(locales)('known wrong result: #2613 — %s directs seismic regeneration to a corrected build', locale => {
+  const post = findPost('safety-advisories')!.i18n[locale]!;
+  const row = post.blocks.flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-086')!;
+  expect(row[1]).toContain('#2316');
+});
