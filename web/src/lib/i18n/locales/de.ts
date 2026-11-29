@@ -16931,6 +16931,7 @@ const de: Translations = {
   "rcSheets.foundation.pileLayersHint": "Eine einzige Schicht gilt für die ganze Länge. Der Spitzendruck wirkt auf den Pfahlquerschnitt, die Reibung auf den Umfang; die Werte sind zulässig und werden nicht erneut geteilt. Die Tiefen werden ab Gelände am Stützenfuß gemessen: eine tiefer gegründete Pfahlkopfplatte liest ihre Pfähle ab ihrer Unterseite.",
   "rcSheets.foundation.pilesChosen": "Die Regel wählte Pfähle: keine Flachgründung trägt bei der angegebenen zulässigen Bodenpressung.",
   "rcSheets.v.pileStrata": "Zulässige Last eines Pfahls, aus den Schichten des Bodenprofils",
+  "rcSheets.v.footDowelCover": "Der Anschlussstabfuß passt bei der vorgegebenen Betondeckung nicht ins Fundament.",
   "rcSheets.v.columnTieLimit": "Die Stütze benötigt mehr als 2000 Bügel. Stützenlänge und Bügelabstand prüfen.",
   "rcSheets.v.pileInput": "Ungültige Pfahllast oder Bodenschichten. Grenzen prüfen und alle Schichten nach zunehmender Tiefe eingeben.",
   "rcSheets.v.pilePresumed": "Zulässige Pfahllast aus den Bemessungsdaten: mit dem Baugrundgutachten bestätigen",

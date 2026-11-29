@@ -17095,6 +17095,7 @@ const en: Record<string, string> = {
   "rcSheets.foundation.pileLayersHint": "One layer stands for the whole length. The tip acts on the pile’s section and the friction on its perimeter; the values are allowable and are not divided again. Depths are measured from the ground at the column's foot: a cap founded deeper takes its piles from its own underside down.",
   "rcSheets.foundation.pilesChosen": "The rule chose piles: no shallow foundation holds at the allowable pressure given.",
   "rcSheets.v.pileStrata": "A pile's allowable load, from the soil profile's strata",
+  "rcSheets.v.footDowelCover": "The footing cannot contain the dowel foot with the specified cover.",
   "rcSheets.v.columnTieLimit": "Column tie layout exceeds 2000 ties. Check the column length and tie spacing.",
   "rcSheets.v.pileInput": "Invalid pile allowance or soil layers. Check the limits and enter every layer in increasing depth order.",
   "rcSheets.v.pilePresumed": "Pile allowable load taken from the design data: confirm it with the soil study",

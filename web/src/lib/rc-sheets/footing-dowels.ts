@@ -8,7 +8,8 @@
 import { columnLayout } from './column-layout';
 import type { ColumnRow } from './column-row';
 import { CRANK_SLOPE, inwardOf, lapOffset } from './column-stack';
-import type { FootingRow } from './footing-types';
+import { t } from '../i18n';
+import { placedDowelDiameter, type FootingRow } from './footing-types';
 import type { BarShape, BendRules } from './shape';
 
 /** A column's longitudinal bars sit about this far inside its faces, m: where dowels go with no bars to follow. */
@@ -87,7 +88,7 @@ export function dowelPlaces(r: DowelRow, R: BendRules, columns: { first?: Column
   if (at.length) {
     const own = dw.dia === bars!.dia, ox = r.demand.at.x + a.ex, oy = r.demand.at.y + a.ey;
     for (const b of at.slice(0, dw.count)) {
-      const dia = own ? b.dia : dw.dia;
+      const dia = placedDowelDiameter(dw, bars!, b);
       raw.push({ x: b.x - ox, y: b.y - oy, out: [-b.n[0], -b.n[1]], dia, lap: own ? b.lap : lap, offset: lapOffset(dia, b.dia) });
     }
     for (const p of around(rects.column, dw.count - raw.length)) raw.push({ ...p, dia: dw.dia, lap, offset });
@@ -99,8 +100,11 @@ export function dowelPlaces(r: DowelRow, R: BendRules, columns: { first?: Column
   }
   const hx = a.B / 2 - r.cover, hy = a.L / 2 - r.cover;
   return raw.map((p) => {
-    const f = dowelFoot(p.dia, R), tx = p.x + p.out[0] * f, ty = p.y + p.out[1] * f;
-    return { ...p, inward: Math.abs(tx) > hx + 1e-9 || Math.abs(ty) > hy + 1e-9 };
+    const f = dowelFoot(p.dia, R), radius = p.dia / 2000;
+    const fits = (s: number) => Math.abs(p.x + p.out[0] * s) + radius <= hx + 1e-9 && Math.abs(p.y + p.out[1] * s) + radius <= hy + 1e-9;
+    const inward = !fits(f);
+    if (!fits(0) || (inward && !fits(-f))) throw new RangeError(t('rcSheets.v.footDowelCover'));
+    return { ...p, inward };
   });
 }
 

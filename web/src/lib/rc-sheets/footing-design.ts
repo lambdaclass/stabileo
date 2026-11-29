@@ -7,6 +7,7 @@ import {
   baseWeight, upliftOf, type FootingPlan, type FootingPunching, type ServiceBearing, type UpliftReading,
 } from './footing-mechanics';
 import { bandShare, isBanded, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
+import { placedDowelDiameter } from './footing-types';
 import type { ColumnBarsAtBase, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh } from './footing-types';
 import type { Materials } from './types';
 import { balanceOf, type Balance } from './footing-balance';
@@ -115,8 +116,11 @@ export const dowelLap = (an: FootingAnchorage, bars: ColumnBarsAtBase | undefine
   (bars?.at?.length ? Math.max(...bars.at.map((b) => b.lap)) : bars?.lap !== undefined && dia <= bars.dia ? bars.lap : an.lap(mat, dia, tension));
 
 /** The dowels' area, cm²: each under its own bar where they are the pier's bars as proposed, else so many of one diameter. */
-export const dowelArea = (bars: ColumnBarsAtBase | undefined, dw: { count: number; dia: number }): number =>
-  (bars?.at && bars.area !== undefined && dw.count === bars.at.length && dw.dia === bars.dia ? bars.area : dw.count * barArea(dw.dia));
+export function dowelArea(bars: ColumnBarsAtBase | undefined, dw: { count: number; dia: number }): number {
+  if (!bars?.at?.length) return dw.count * barArea(dw.dia);
+  const placed = bars.at.slice(0, dw.count);
+  return placed.reduce((area, bar) => area + barArea(placedDowelDiameter(dw, bars, bar)), (dw.count - placed.length) * barArea(dw.dia));
+}
 
 /** Where the dowels' lap starts over the footing's top (its pedestal `stub`, m, and where the column's lap starts), and how far they are cranked in to lap beside its bars: one bar's diameter. */
 export const dowelReach = (bars: ColumnBarsAtBase | undefined, dia: number, stub: number): { above: number; offset: number } =>
