@@ -311,6 +311,19 @@ function axialPeakStations(loads: readonly SolverLoad[], id: number, L: number):
   return [...out].filter((x) => x >= 0 && x <= L);
 }
 
+interface AxialPart { point: boolean; a: number; b: number; qa: number; qb: number }
+
+/** The axial load of `parts` on [x0, x1) along the member: a station at a point load reads N just before it. */
+function axialIn(parts: readonly AxialPart[], x0: number, x1: number): number {
+  return parts.reduce((sum, p) => {
+    if (p.point) return p.a >= x0 && p.a < x1 ? sum + p.qa : sum;
+    const lo = Math.max(p.a, x0), hi = Math.min(p.b, x1);
+    if (!(hi > lo)) return sum;
+    const q = (x: number) => p.qa + ((p.qb - p.qa) * (x - p.a)) / (p.b - p.a);
+    return sum + ((q(lo) + q(hi)) / 2) * (hi - lo);
+  }, 0);
+}
+
 function singularIncrement(error: unknown): boolean {
   return /mechanism|singular|instab/i.test(error instanceof Error ? error.message : String(error));
 }
@@ -321,6 +334,7 @@ interface Member {
   id: number; L: number; truss: boolean; mp: number; np: number;
   pieces: Piece[]; t: number[]; faces: Array<'left' | 'right' | undefined>; bend: boolean[]; acc: number[]; hinged: boolean[];
   accN: number[]; yielded: boolean;
+  slips: number[];
   stretches: Stretch[];
   /** Nodes this member's own splits created: they go with it if it yields. */
   splitNodes: number[];
@@ -394,7 +408,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       t, bend: t.map((ti) => bendTs.some((b) => Math.abs(b - ti) < 1e-12)), acc: t.map(() => 0),
       /* An end the model already releases carries no moment: never a plastic hinge. */
       hinged: t.map((ti) => (ti === 0 && e.hingeStart) || (ti === 1 && e.hingeEnd)),
-      accN: t.map(() => 0), yielded: false, stretches, splitNodes,
+      accN: t.map(() => 0), yielded: false, slips: [], stretches, splitNodes,
     });
   }
 
@@ -427,12 +441,36 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     })),
   });
 
+  const axialPartsOf = (l: SolverLoad, off: number, len: number): AxialPart[] => {
+    if (l.type === 'axialDistributed') return [{ point: false, a: off + (l.data.a ?? 0), b: off + (l.data.b ?? len), qa: l.data.qI, qb: l.data.qJ }];
+    if (l.type === 'pointOnElement' && l.data.px) return [{ point: true, a: off + l.data.a, b: off + l.data.a, qa: l.data.px, qb: l.data.px }];
+    return [];
+  };
+  const memberAxialParts = (mb: Member) => original.loads.flatMap((l) => ('elementId' in l.data && l.data.elementId === mb.id ? axialPartsOf(l, 0, mb.L) : []));
+  const slipEnds = (mb: Member, parts: AxialPart[]): SolverLoad[] => {
+    const { e, c, s } = axesOf(original, mb.id);
+    const first = mb.slips[0] * mb.L, last = mb.slips[mb.slips.length - 1] * mb.L;
+    const fI = axialIn(parts, -Infinity, first), fJ = axialIn(parts, last, Infinity);
+    return [[e.nodeI, fI], [e.nodeJ, fJ]].flatMap(([nodeId, f]): SolverLoad[] => (f === 0 ? []
+      : [{ type: 'nodal', data: { nodeId, fx: f * c, fz: f * s, my: 0 } }]));
+  };
+  const slipN = (mb: Member, x: number): number => {
+    const parts = memberAxialParts(mb);
+    const right = mb.slips.find((t) => t * mb.L >= x);
+    if (right !== undefined) return axialIn(parts, x, right * mb.L);
+    return -axialIn(parts, mb.slips[mb.slips.length - 1] * mb.L, x);
+  };
+  const looseBetweenSlips = (mb: Member): boolean => {
+    const parts = memberAxialParts(mb);
+    const scale = parts.reduce((sum, p) => sum + Math.abs(axialIn([p], -Infinity, Infinity)), 0);
+    return mb.slips.some((t, i) => i > 0 && Math.abs(axialIn(parts, mb.slips[i - 1] * mb.L, t * mb.L)) > 1e-9 * scale);
+  };
+
   const endLoadsOfYielded = (mb: Member, l: SolverLoad, off: number, len: number): SolverLoad[] => {
-    if (l.type === 'axialDistributed') {
-      return axialSpanToNodal2D(original, { ...l.data, elementId: mb.id, a: off + (l.data.a ?? 0), b: off + (l.data.b ?? len) });
-    }
+    if (l.type === 'axialDistributed') return slipEnds(mb, axialPartsOf(l, off, len));
     if (l.type === 'pointOnElement') {
-      return pointToEnds2D(original, mb.id, off + l.data.a, l.data.px ?? 0, mb.truss ? l.data.p : 0, mb.truss ? l.data.my ?? 0 : 0);
+      return [...slipEnds(mb, axialPartsOf(l, off, len)),
+        ...(mb.truss ? pointToEnds2D(original, mb.id, off + l.data.a, 0, l.data.p, l.data.my ?? 0) : [])];
     }
     if (l.type === 'distributed' && mb.truss) {
       return transverseSpanToEnds2D(original, mb.id, l.data.qI, l.data.qJ, off + (l.data.a ?? 0), off + (l.data.b ?? len));
@@ -562,7 +600,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
 
   const stationValues = (efOf: Map<number, ElementForces>) => members.map((mb) => {
     const u = mb.t.map(() => 0), un = mb.t.map(() => 0);
-    if (mb.yielded) return { u, un };
+    if (mb.yielded) return { u, un: mb.t.map((t) => slipN(mb, t * mb.L)) };
     if (mb.truss) {
       const ef = efOf.get(mb.pieces[0].id);
       if (ef) for (let k = 0; k < mb.t.length; k++) un[k] = computeDiagramValueAt('axial', mb.t[k], ef);
@@ -738,9 +776,8 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       if (d > 0) { cand.push({ kind: 'station', m: mb, k, d, axial: true }); dMin = Math.min(dMin, d); }
     };
     members.forEach((mb, i) => {
-      if (mb.yielded) return;
       for (let k = 0; k < mb.t.length; k++) axialCandidate(mb, k, unitN[i][k]);
-      if (mb.truss) return;
+      if (mb.truss || mb.yielded) return;
       for (let k = 0; k < mb.t.length; k++) {
         const m = unit[i][k];
         if (!mb.bend[k] || mb.hinged[k] || Math.abs(m) < 1e-10 * Math.max(1, mb.mp)) continue;
@@ -946,44 +983,39 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     const byMember = new Map<Member, number[]>();
     const spans: Array<Extract<Candidate, { kind: 'span' }>> = [];
     let crushed = false;
-    let partlyYielded = false;
+    let loose = false;
+    const slipping = new Map<Member, number[]>();
     for (const ev of events) {
       if (ev.kind === 'span') { spans.push(ev); continue; }
-      if (ev.axial) {
-        if (ev.m.yielded) continue;
-        ev.m.yielded = true;
-        if (ev.m.accN.some((n) => Math.abs(n) < ev.m.np * (1 - 1e-9))) partlyYielded = true;
-        const pieceIds = new Set(ev.m.pieces.map((p) => p.id));
+      if (ev.axial) { slipping.set(ev.m, [...(slipping.get(ev.m) ?? []), ev.k]); continue; }
+      byMember.set(ev.m, [...(byMember.get(ev.m) ?? []), ev.k]);
+    }
+    for (const [mb, ks] of slipping) {
+      const fresh = !mb.yielded;
+      mb.yielded = true;
+      mb.slips = [...new Set([...mb.slips, ...ks.map((k) => mb.t[k])])].sort((a, b) => a - b);
+      if (looseBetweenSlips(mb)) loose = true;
+      if (fresh) {
+        const pieceIds = new Set(mb.pieces.map((p) => p.id));
         const onIt = (l: SolverLoad) => 'elementId' in l.data && pieceIds.has((l.data as { elementId: number }).elementId);
-        /*
-         * A yielded frame member that still carries a transverse load (or a couple) cannot hold
-         * it. A load along it is not transverse: an angled or global point load reaches the solve
-         * as its `px`, and a purely axial one is no reason to collapse.
-         */
-        if (!ev.m.truss && original.loads.some(l => 'elementId' in l.data && l.data.elementId === ev.m.id && carriesTransverse(l))) crushed = true;
-        /*
-         * What stays on the structure goes to the ends of the member as drawn (its pieces' own
-         * nodes go with it), as the end loads it would have reached the solve as.
-         */
+        if (!mb.truss && original.loads.some(l => 'elementId' in l.data && l.data.elementId === mb.id && carriesTransverse(l))) crushed = true;
         const alongIt = work.loads.flatMap((l) => {
           if (!onIt(l)) return [];
-          const piece = ev.m.pieces.find((pc) => pc.id === (l.data as { elementId: number }).elementId)!;
-          return endLoadsOfYielded(ev.m, l, piece.t0 * ev.m.L, (piece.t1 - piece.t0) * ev.m.L);
+          const piece = mb.pieces.find((pc) => pc.id === (l.data as { elementId: number }).elementId)!;
+          return endLoadsOfYielded(mb, l, piece.t0 * mb.L, (piece.t1 - piece.t0) * mb.L);
         });
         for (const id of pieceIds) work.elements.delete(id);
-        for (const n of ev.m.splitNodes) work.nodes.delete(n);
-        work.loads = [...work.loads.filter((l) => !onIt(l) && !(l.type === 'nodal' && ev.m.splitNodes.includes(l.data.nodeId))), ...alongIt];
-        // A truss with no load along it carries one N: it yields as a whole, shown at mid-length.
-        const pos = ev.m.truss && ev.m.t.length === 2 ? 0.5 : ev.m.t[ev.k];
-        const i = members.indexOf(ev.m);
-        record(null, unitN[i][ev.k], ev.m.accN[ev.k] - dMin * unitN[i][ev.k], ev.m.np);
-        formed.push({
-          elementId: ev.m.id, end: pos < 0.5 ? 'start' : 'end', position: pos, x: pos * ev.m.L, kind: 'axial',
-          moment: Math.sign(ev.m.accN[ev.k]) * ev.m.np, loadFactor: lambda, step: steps.length,
-        });
-        continue;
+        for (const n of mb.splitNodes) work.nodes.delete(n);
+        work.loads = [...work.loads.filter((l) => !onIt(l) && !(l.type === 'nodal' && mb.splitNodes.includes(l.data.nodeId))), ...alongIt];
       }
-      byMember.set(ev.m, [...(byMember.get(ev.m) ?? []), ev.k]);
+      const k = ks[0];
+      const pos = mb.truss && mb.t.length === 2 ? 0.5 : mb.t[k];
+      const i = members.indexOf(mb);
+      record(null, unitN[i][k], mb.accN[k] - dMin * unitN[i][k], mb.np);
+      formed.push({
+        elementId: mb.id, end: pos < 0.5 ? 'start' : 'end', position: pos, x: pos * mb.L, kind: 'axial',
+        moment: Math.sign(mb.accN[k]) * mb.np, loadFactor: lambda, step: steps.length,
+      });
     }
     /* A member that yielded axially this step takes no hinge as well. */
     for (const mb of [...byMember.keys()]) if (mb.yielded) byMember.delete(mb);
@@ -1080,8 +1112,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       loadFactor: lambda, hingesFormed: formed.map(h => ({ ...h })), results: snapshot(lambda),
       trace: { lambdaBefore, dLambda: dMin, events: traced, ...(moved.length ? { moved } : {}) }, rotations: rotations.slice(),
     });
-    if (partlyYielded) { unresolved = true; break; }
-    if (crushed) { isMechanism = true; break; }
+    if (crushed || loose) { isMechanism = true; break; }
   }
 
   if (!historyUnavailable && !isMechanism && !checkedKinematics(work, 'released').isSolvable) {

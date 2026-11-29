@@ -186,7 +186,7 @@ describe('plastic collapse under loads along members', () => {
   });
 
   for (const type of ['truss', 'frame'] as const) {
-    it.skip(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
+    it(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
       const m = model(6, [1, 2], type, [[1, 'pinned'], [2, 'rollerX']], [
         { type: 'pointOnElement', data: { elementId: 1, a: 3, p: 0, px: 20 } },
       ]);
@@ -210,7 +210,7 @@ describe('plastic collapse under loads along members', () => {
     });
   }
 
-  it.skip('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
+  it('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
     const m = model(4, [1], 'truss', [[1, 'fixed'], [2, 'fixed']], [
       { type: 'axialDistributed', data: { elementId: 1, qI: 10, qJ: -10, a: 1.8, b: 2.2 } },
     ]);
@@ -222,7 +222,7 @@ describe('plastic collapse under loads along members', () => {
     expect(r.unresolved).toBeFalsy();
   });
 
-  it.skip('known wrong result: #1927 — a loaded stretch between two axial yields is a mechanism at the load that frees it', () => {
+  it('known wrong result: #1927 — a loaded stretch between two axial yields is a mechanism at the load that frees it', () => {
     const m = model(6, [1], 'truss', [[1, 'pinned'], [2, 'pinned']], [
       { type: 'pointOnElement', data: { elementId: 1, a: 2, p: 0, px: 6 } },
     ]);
