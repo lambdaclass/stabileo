@@ -29,3 +29,29 @@ it.each([
     expect(sent.at(-1)?.error).toBe('solveError');
   } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
 });
+
+it.skip.each([4, 5, 6, 7])('known wrong result: #2505 — publishes equilibria through step %i before reporting the incomplete batch', async reached => {
+  vi.resetModules();
+  const path = [1, 2, 3, 4, 5, 6, 5];
+  const sent: { frame?: Frame; peak?: number | null; error?: string }[] = [];
+  const worker = { postMessage: (m: typeof sent[number]) => sent.push(m), onmessage: undefined as unknown as (e: { data: { split: number } }) => Promise<void> };
+  vi.stubGlobal('self', worker);
+  const engine = await import('../../../../lib/engine/wasm-solver');
+  vi.spyOn(engine, 'initSolver').mockResolvedValue(undefined);
+  const field = (step: number) => Object.values(refinedInput(4).solver.nodes).map(n => ({ nodeId: n.id, ux: 0, uz: -step * n.id }));
+  vi.spyOn(engine, 'solveArcLength').mockImplementation(i => {
+    const count = Math.min(i.maxSteps, reached);
+    return { converged: count === i.maxSteps, finalLoadFactor: path[count - 1],
+      steps: path.slice(0, count).map((loadFactor, index) => ({ step: index + 1, loadFactor, converged: true })),
+      results: { displacements: field(count) } };
+  });
+  try {
+    await import('../solve.worker');
+    await worker.onmessage({ data: { split: 4 } });
+    const steps = reached === 7 ? [4, 6, 7] : reached === 4 ? [4] : [4, reached];
+    expect(sent).toEqual([...steps.map(step => ({
+      frame: { step, load: path[step - 1], displacement: field(step) },
+      peak: reached === 7 && step >= 6 ? path[5] : null,
+    })), { error: 'incomplete' }]);
+  } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});

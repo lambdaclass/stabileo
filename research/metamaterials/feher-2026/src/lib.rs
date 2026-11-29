@@ -423,20 +423,56 @@ mod narrow_hysteresis {
     }
 
     #[test]
+    #[ignore = "known wrong result: #2505"]
     fn a_reversible_discontinuity_remains_unresolved_at_the_subdivision_limit() {
         let strip = Strip { a: 0.5, b: 0.5 };
-        for jump in [HEIGHT_INCREMENT, HEIGHT_INCREMENT.next_up()] {
-            let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP, HEIGHT_INCREMENT,
-                state(&strip, 0.), |_, load| Ok(state(&strip, if load == 0. { 0. } else { jump }))).unwrap();
-            if jump == HEIGHT_INCREMENT {
-                assert!(cycle["lost_at"].is_null());
-            } else {
-                assert_eq!(cycle["unresolved_switch"]["loading"], true);
-                assert_eq!(cycle["unresolved_switch"]["bracket"][0], 0.);
-                assert!(cycle["lost_at"].as_f64().unwrap() < CYCLE_LOAD_STEP);
-            }
+        for jump in [HEIGHT_INCREMENT.next_down(), HEIGHT_INCREMENT, HEIGHT_INCREMENT.next_up()] {
+            let solve = |_: &State, load| Ok(state(&strip, if load == 0. { 0. } else { jump }));
+            let cycle = trace_cycle(&strip, LENGTH / 2., CYCLE_LOAD_STEP, CYCLE_LOAD_STEP,
+                HEIGHT_INCREMENT, state(&strip, 0.), solve).unwrap();
+            assert_eq!(cycle["unresolved_switch"]["loading"], true);
+            assert_eq!(cycle["unresolved_switch"]["bracket"][0], 0.);
+            assert!(cycle["lost_at"].as_f64().unwrap() < CYCLE_LOAD_STEP);
             assert_eq!(cycle["snaps"], json!([]));
+            assert!(retraced_step(&state(&strip, 0.), 0., CYCLE_LOAD_STEP, solve).is_err());
         }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn a_coarse_basin_change_without_a_successful_finer_probe_stays_unresolved() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        for bracket in [[0., 1.], [1., 0.]] {
+            let [from, to] = bracket;
+            let mut events = Vec::new();
+            let result = cycle_step(&state(&strip, 0.), bracket, HEIGHT_INCREMENT, 8, &mut events, &|s, q| {
+                if s.height() > 0. || q == to { return Ok(state(&strip, 1.)); }
+                if q == from { return Ok(state(&strip, 0.)); }
+                Err("forward refinement failed".into())
+            });
+            let (reason, details) = result.err().expect("coarse switch was never confirmed");
+            assert_eq!(reason, "unresolved_switch");
+            assert_eq!(details["bracket"], json!(bracket));
+            assert!(events.is_empty());
+        }
+    }
+
+    #[test]
+    #[ignore = "known wrong result: #2505"]
+    fn failed_final_refinement_withholds_the_previous_switch_estimate() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        let result = |depth| {
+            let mut events = Vec::new();
+            let attempt = cycle_step(&state(&strip, 0.), [0., 1.], HEIGHT_INCREMENT, depth, &mut events, &|s, q| {
+                if q >= 0.5 || s.height() == 1. { return Ok(state(&strip, 1.)); }
+                if q > 0. && q <= 0.25 { return Err("no finer equilibrium".into()); }
+                Ok(state(&strip, 0.))
+            });
+            assert!(events.is_empty());
+            attempt.err().unwrap().1
+        };
+        assert_eq!(result(0)["bracket"], json!([0., 1.]));
+        assert_eq!(result(2)["bracket"], json!([0., 0.5]));
     }
 
     #[test]

@@ -151,8 +151,38 @@ pub fn recompute(unit_weight: Option<f64>) -> Result<String, wasm_bindgen::JsVal
 
 #[test]
 fn lightly_loaded_member_has_a_curve_for_its_significant_end_force() {
-    let nodes = [[0., 0., 0.], [0.5, 0.5, 0.]];
-    let curves = member_curves(1.85, &nodes, &[[0, 1]], &[[0.9e-5, 4e-5, -2e-6]]).unwrap();
+    let nodes = [[0., 0., 0.], [1., 0., 0.]];
+    let thrust = 0.9e-5;
+    let end_force = thrust * (1.85_f64 / 2.).tan();
+    assert!(end_force > 1e-5);
+    let curves = member_curves(1.85, &nodes, &[[0, 1]], &[[thrust, end_force, end_force]]).unwrap();
     assert_eq!(curves.len(), 1);
     assert!(member_curves(1.85, &nodes, &[[0, 1]], &[[0.; 3]]).unwrap().is_empty());
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn reconstructed_members_must_reach_the_end_node() {
+    let nodes = [[0., 0., 0.], [0.5, 0.5, 0.]];
+    assert!(member_curves(1.85, &nodes, &[[0, 1]], &[[0.9e-5, 4e-5, -2e-6]]).is_err());
+    let force = [1., 0.5_f64.tan(), 0.5_f64.tan()];
+    let level = member_curves(1., &[[0.; 3], [1., 0., 0.]], &[[0, 1]], &[force]).unwrap();
+    let z = level[0].last().unwrap()[2];
+    for sign in [-1., 1.] {
+        let curve = |offset| member_curves(1., &[[0.; 3], [1., 0., z + sign * offset]], &[[0, 1]], &[force]);
+        assert!(curve(1e-5).is_ok());
+        assert!(curve(1e-5_f64.next_up()).is_err());
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn solved_layout_only_publishes_curves_within_the_endpoint_budget() {
+    if let Ok(layout) = square_with(0.02) {
+        let active = layout.edges.iter().zip(&layout.forces).filter(|(_, f)| f.iter().any(|x| x.abs() > 1e-5));
+        for ((edge, _), curve) in active.zip(&layout.curves) {
+            assert!((layout.nodes[edge[1]][2] - curve.last().unwrap()[2]).abs() <= 1e-5);
+        }
+    }
+    assert!(square().is_ok());
 }

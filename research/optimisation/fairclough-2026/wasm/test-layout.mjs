@@ -113,3 +113,8 @@ test('a redundant catenary between fixed supports cannot certify the optimum', (
   }));
   assert.throws(() => validateLayout(layout, weight), /optimal volume/);
 });
+
+test.skip('known wrong result: #2505 — recompute refuses the low-weight member that misses the apex', () => {
+  assert.throws(() => recompute(0.02), /endpoint/);
+  assert.ok(validateLayout(JSON.parse(recompute(0.5)), 0.5));
+});

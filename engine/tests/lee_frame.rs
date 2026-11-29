@@ -199,3 +199,16 @@ fn lee_frame_flat_first_peak_preserves_the_first_frame() {
     assert_eq!(first_peak(&steps).unwrap().step, 2);
     assert!(first_peak(&steps[..3]).is_none());
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn lee_frame_first_peak_refuses_a_gap_before_the_descent() {
+    for gap in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let steps: Vec<_> = [1., 2., gap, 3., 2., 4., 1.].into_iter().enumerate().map(|(i, load_factor)| EquilibriumStep {
+            step: i + 1, load_factor, converged: true, iterations: 1, control_displacement: 0., displacements: Vec::new(),
+        }).collect();
+        assert!(first_peak(&steps[..5]).is_none());
+        assert!(first_peak(&steps).is_none());
+        assert_eq!(first_peak(&steps[3..]).unwrap().step, 4);
+    }
+}

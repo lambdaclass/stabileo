@@ -370,3 +370,30 @@ fn descending_coarse_trace_keeps_finer_load_subdivisions_available() {
         else { assert_eq!(result.err(), Some(PathError::UnresolvedInversion)); }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #2505"]
+fn tangent_and_upper_trace_require_one_finite_triplet_per_node() {
+    let start = Setting { theta: 1., delta: 0., q: 0. };
+    let mut arch = bend(20, start, Distribution::Uniform, 2).unwrap();
+    let target = Setting { q: STEP / 8., ..start };
+    let stiffness = arch.lowest_stiffness().unwrap();
+    arch.displacements.reverse();
+    assert_eq!(arch.lowest_stiffness(), Some(stiffness));
+    assert!(matches!(trace_upper_start(&arch, target), UpperStart::Candidate(_)));
+    for defect in ["missing", "duplicate", "substituted", "foreign", "ux", "uz", "ry"] {
+        let mut broken = arch.clone();
+        let d = broken.displacements.last_mut().unwrap();
+        match defect {
+            "missing" => { broken.displacements.pop(); }
+            "duplicate" => { let duplicate = d.clone(); broken.displacements.push(duplicate); }
+            "substituted" => d.node_id = 1,
+            "foreign" => d.node_id = arch.n + 1,
+            "ux" => d.ux = f64::NAN,
+            "uz" => d.uz = f64::INFINITY,
+            _ => d.ry = f64::NEG_INFINITY,
+        }
+        assert!(broken.critical_mode().is_none(), "{defect}");
+        assert!(matches!(trace_upper_start(&broken, target), UpperStart::Unresolved), "{defect}");
+    }
+}
