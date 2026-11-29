@@ -17099,6 +17099,7 @@ const en: Record<string, string> = {
   "rcSheets.v.lineStations": "Beam spans missing end forces or a checked shear station",
   "rcSheets.v.stirrupLegs": "Stirrup legs across the beam and bars at the outer face",
   "rcSheets.v.footBetweenLines": "Footing fits between opposing property lines",
+  "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): column torsion of {tu} kN·m is unchecked.",
   "rcSheets.v.columnTieLimit": "Column tie layout exceeds 2000 ties. Check the column length and tie spacing.",
   "rcSheets.v.pileInput": "Invalid pile allowance or soil layers. Check the limits and enter every layer in increasing depth order.",
   "rcSheets.v.pilePresumed": "Pile allowable load taken from the design data: confirm it with the soil study",

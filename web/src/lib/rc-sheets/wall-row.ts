@@ -19,6 +19,7 @@ const EDITION = '2025' as const;
 export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
 
 export interface WallDemand {
+  memberKeys?: readonly string[];
   key: string; name: string; level?: string;
   /** Combinations with no results for some of its shells: their forces were not read. */
   missing?: string[];

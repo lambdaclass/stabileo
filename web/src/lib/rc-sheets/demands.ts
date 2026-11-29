@@ -399,7 +399,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       out.push({
-        key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
+        memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
         length: L, b: turned ? sec.h : tee ? tee.bw : sec.b, h: turned ? sec.b : sec.h,
         start, span: mid, end, negAny, nNegAny, vu, nAtV: nV, tu, combos,
         faces: m.faces ? { start: faceI, end: faceJ, shearAt: dv } : undefined,
@@ -569,7 +569,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         byCombo: Object.fromEntries([...storey.byCombo].map(([name, r]) => [name, { Q: r.Q, sumPu: r.sumPu, sumPc: r.sumPc }])),
       } : undefined;
       out.push({
-        key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
+        memberKeys: st.map(({ e }) => `e${e.id}`), key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
         b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
         ...(axes && pBot ? { plan: { x: pBot.x, y: pBot.y, z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
@@ -776,7 +776,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     const bounds = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z: pts.reduce((a, p) => a + zOf(p), 0) / pts.length };
     const moved = g.quads.map((id) => (m.shells.quads?.get(id) as { offset?: import('../model/element-3d-metadata').ShellOffset } | undefined)?.offset).find((o) => o?.frame === 'global' && o.z);
     out.push({
-      key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
+      memberKeys: [...flipOf.keys()], key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
       lx: bounds.x1 - bounds.x0, ly: bounds.y1 - bounds.y0, bounds, h, m: best, q, combos,
       ...(field.size ? { topField: [...field.values()] } : {}),
       ...(missing.length ? { missing } : {}),
@@ -923,7 +923,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: g });
       }
       out.push({
-        key: `wall:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(lo) : g.level,
+        memberKeys: [...keys], key: `wall:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(lo) : g.level,
         length, height: hi - lo, thickness, baseElements: base.length, plan: basePlan(cutPoints, uOf), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos,
         ...(missing.length ? { missing } : {}),
       });

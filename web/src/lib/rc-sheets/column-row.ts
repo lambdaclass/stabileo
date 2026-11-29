@@ -58,6 +58,7 @@ export interface EndMoments { mxTop: number; mxBot: number; myTop: number; myBot
 export interface ColumnSway { Q: number; combo?: string; secondOrder?: true; byCombo: Record<string, { Q: number; sumPu: number; sumPc: number }> }
 
 export interface ColumnDemand {
+  memberKeys?: readonly string[];
   key: string; name: string; level?: string;
   /** m: width (along the section's x) and depth (along y). */
   b: number; h: number;

@@ -16,6 +16,7 @@ export { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
 import { supportedSpanAxis, type SlabEdges } from './deflection';
 
 export interface SlabDemand {
+  memberKeys?: readonly string[];
   edges?: SlabEdges;
   key: string; name: string; level?: string;
   /** Combinations with no results for some of its shells: their forces were not read. */

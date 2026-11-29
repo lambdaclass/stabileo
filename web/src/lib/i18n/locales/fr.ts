@@ -16935,6 +16935,7 @@ const fr: Translations = {
   "rcSheets.v.lineStations": "Travées de poutre sans efforts aux extrémités ou sans section de cisaillement vérifiée",
   "rcSheets.v.stirrupLegs": "Brins des cadres sur la largeur et barres du lit extérieur",
   "rcSheets.v.footBetweenLines": "La semelle tient entre les limites de propriété opposées",
+  "rcSheets.leftOut.torsionUnchecked": "{name} ({level}) : la torsion du poteau de {tu} kN·m reste à vérifier.",
   "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",

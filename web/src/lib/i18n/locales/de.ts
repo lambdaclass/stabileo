@@ -16935,6 +16935,7 @@ const de: Translations = {
   "rcSheets.v.lineStations": "Balkenfelder ohne Endkräfte oder geprüfte Querkraftstelle",
   "rcSheets.v.stirrupLegs": "Bügelschenkel über die Balkenbreite und Stäbe in der Außenlage",
   "rcSheets.v.footBetweenLines": "Fundament liegt zwischen den gegenüberliegenden Grundstücksgrenzen",
+  "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): Stützentorsion von {tu} kN·m ungeprüft.",
   "rcSheets.v.columnTieLimit": "Die Stütze benötigt mehr als 2000 Bügel. Stützenlänge und Bügelabstand prüfen.",
   "rcSheets.v.pileInput": "Ungültige Pfahllast oder Bodenschichten. Grenzen prüfen und alle Schichten nach zunehmender Tiefe eingeben.",
   "rcSheets.v.pilePresumed": "Zulässige Pfahllast aus den Bemessungsdaten: mit dem Baugrundgutachten bestätigen",

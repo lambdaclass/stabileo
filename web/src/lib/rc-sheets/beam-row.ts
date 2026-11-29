@@ -46,6 +46,7 @@ export interface BeamComboForces {
 }
 
 export interface BeamDemand {
+  memberKeys?: readonly string[];
   key: string;
   name: string;
   level?: string;

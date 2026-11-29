@@ -836,26 +836,31 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));
   if (seismic) for (const r of checked) jointAwareRedesign(r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
-  const left = leftOut([...beam, ...columnsFinal, ...slab, ...wall].map((r) => r.key), columnsFinal.map((r) => ({
-    name: r.name, level: r.level, b: r.b, h: r.h, fc: fcOfElements(groupOf(r.key)?.members.elements), tu: Math.max(0, ...r.demand.cases.map((c) => c.tu ?? 0)),
-  })));
+  const covered = [...beam, ...columnsFinal, ...slab, ...wall].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }));
+  const left = leftOut(code, covered, columnsFinal.map(r => {
+    const loaded = r.demand.cases.filter(c => (c.tu ?? 0) > 0);
+    return { name: r.name, level: r.level, b: r.b, h: r.h, fc: fcOfElements(groupOf(r.key)?.members.elements),
+      tu: Math.max(0, ...loaded.map(c => c.tu!)), axialMin: Math.min(...loaded.map(c => c.axialRange?.min ?? -Infinity)) };
+  }));
   const apart = rules.piers ? [] : allPiers;
   const stair = sheetStairs({ code, fmt, adopted: adoptedNow, diameters: slabBars, cover: dd.covers.slab, fy, fcOf: (q) => fcOfShells(q, []), levelAt: storeyBelowNamer(), quads: concreteQuads() });
   return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
 }
 
-function leftOut(rowKeys: string[], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {
+function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['covered'], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {
   const namer = storeyNamer();
   const inGroups = { elements: new Set<number>(), quads: new Set<number>(), plates: new Set<number>() };
   const groups = physicalGroups().map((g) => {
     for (const id of g.members.elements ?? []) inGroups.elements.add(id);
     for (const id of g.members.quads ?? []) inGroups.quads.add(id);
     for (const id of g.members.plates ?? []) inGroups.plates.add(id);
+    const elements = (g.members.elements ?? []).filter(id => inConcrete(modelStore.elements.get(id)?.materialId));
+    const quads = (g.members.quads ?? []).filter(id => inConcrete(modelStore.quads.get(id)?.materialId));
+    const plates = (g.members.plates ?? []).filter(id => inConcrete(modelStore.plates.get(id)?.materialId));
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer),
-      elements: (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)).length,
-      shells: (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)).length
-        + (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)).length,
+      elements: elements.length, shells: quads.length + plates.length,
+      memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),
     };
@@ -863,7 +868,7 @@ function leftOut(rowKeys: string[], columns: Parameters<typeof sheetsLeftOut>[0]
   const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && inConcrete(e.materialId)).length;
   const looseShells = [...modelStore.quads.values()].filter((q) => !inGroups.quads.has(q.id) && inConcrete(q.materialId)).length
     + [...modelStore.plates.values()].filter((p) => !inGroups.plates.has(p.id) && inConcrete(p.materialId)).length;
-  return sheetsLeftOut({ groups, looseElements, looseShells, rowKeys, columns, defaultFc: DEFAULT_FC });
+  return sheetsLeftOut({ groups, looseElements, looseShells, covered, code, columns, defaultFc: DEFAULT_FC });
 }
 
 
