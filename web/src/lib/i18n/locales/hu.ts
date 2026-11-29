@@ -16599,6 +16599,7 @@ const hu: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Lapostető gerendái és födémei (L/180)",
   "rcSheets.s.defl.roofCases": "A tető használati teherkombinációi nem igazolhatók",
+  "rcSheets.v.concurrentBeamStations": "Hiányoznak a gerendaszelvények egyidejű igénybevételei",
   "rcSheets.v.columnTieLimit": "Az oszlophoz több mint 2000 kengyel szükséges. Ellenőrizze az oszlop hosszát és a kengyeltávolságot.",
   "rcSheets.v.pileInput": "Érvénytelen cölöpterhelés vagy talajrétegek. Ellenőrizze a határértékeket, és adja meg az összes réteget növekvő mélység szerint.",
   "rcSheets.v.pilePresumed": "A cölöpök megengedett terhe a tervezési adatokból: erősítsd meg a talajvizsgálattal",

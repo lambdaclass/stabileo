@@ -16754,6 +16754,7 @@ const pt: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Vigas e lajes de cobertura plana (L/180)",
   "rcSheets.s.defl.roofCases": "Não foi possível verificar as combinações de serviço da cobertura",
+  "rcSheets.v.concurrentBeamStations": "Esforços simultâneos indisponíveis nas seções da viga",
   "rcSheets.v.columnTieLimit": "O pilar requer mais de 2000 estribos. Verifique o comprimento e o espaçamento.",
   "rcSheets.v.pileInput": "Carga admissível da estaca ou camadas inválidas. Verifique os limites e introduza todas as camadas por profundidade crescente.",
   "rcSheets.v.pilePresumed": "Carga admissível das estacas tomada dos dados de projeto: confirme-a com o estudo de solo",

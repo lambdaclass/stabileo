@@ -17101,6 +17101,7 @@ const es: Record<string, string> = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Vigas y losas de cubierta plana (L/180)",
   "rcSheets.s.defl.roofCases": "No se pudieron verificar las combinaciones de servicio de la cubierta",
+  "rcSheets.v.concurrentBeamStations": "Faltan esfuerzos simultáneos en las secciones de la viga",
   "rcSheets.v.columnTieLimit": "El armado de la columna supera los 2000 estribos. Revise la longitud y la separación.",
   "rcSheets.v.pileInput": "Carga admisible del pilote o estratos no válidos. Revise los límites e introduzca todos los estratos por profundidad creciente.",
   "rcSheets.v.pilePresumed": "Carga admisible de los pilotes tomada de los datos de diseño: confirmala con el estudio de suelos",

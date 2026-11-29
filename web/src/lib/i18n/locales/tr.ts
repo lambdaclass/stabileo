@@ -16949,6 +16949,7 @@ const tr: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Düz çatı kiriş ve döşemeleri (L/180)",
   "rcSheets.s.defl.roofCases": "Çatı servis yükü birleşimleri doğrulanamadı",
+  "rcSheets.v.concurrentBeamStations": "Kiriş kesitlerinde eşzamanlı iç kuvvetler eksik",
   "rcSheets.v.columnTieLimit": "Kolon için 2000’den fazla etriye gerekiyor. Kolon boyunu ve etriye aralığını kontrol edin.",
   "rcSheets.v.pileInput": "Kazık yükü veya zemin tabakaları geçersiz. Sınırları kontrol edin ve tüm tabakaları artan derinlik sırasıyla girin.",
   "rcSheets.v.pilePresumed": "Kazık izin verilen yükü tasarım verilerinden alındı: zemin etüdüyle doğrulayın",

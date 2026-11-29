@@ -1325,7 +1325,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   });
   const missingStations = spans.filter((s, k) => {
     const points = s.row.demand.env ?? [];
-    return !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
+    return !!s.row.demand.missing?.length || !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
   });
   const seismicStrength = c.seismic ? spanAdopted.map((sa, k) => faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!)) : [];
   const verifications: CheckLine[] = [

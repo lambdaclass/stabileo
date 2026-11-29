@@ -788,6 +788,7 @@ export function checkTorsion(
   params: ConcreteDesignParams, demand: ConcurrentSectionDemand, edition: Cirsoc201EditionLike = '2005',
   secondary?: SecondaryShearResolution,
   evidence?: TorsionSectionEvidence,
+  sectionDepth?: number,
 ): TorsionResult {
   const { b, h, cover, stirrupDia, fc } = params;
   const { Tu, Tcr, threshold, AtOverS, AlReq, neglect, refusal: sizingRefusal, Aoh, ph, fy, root } = sizeTorsionReinforcement(params, demand, edition);
@@ -807,7 +808,7 @@ export function checkTorsion(
 
   steps.push(`Aoh = ${(Aoh * 1e4).toFixed(1)} cm², ph = ${(ph * 100).toFixed(1)} cm`,
     `At/s,req = ${AtOverS.toFixed(2)} cm²/m (una rama)`, `Al,req = ${AlReq.toFixed(2)} cm² (longitudinal por torsión)`);
-  const d = evidence?.evaluatedShear?.primary.d ?? effectiveDepth(h, cover, stirrupDia, 16);
+  const d = sectionDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const combined = checkTorsion2025({
     b, h, d, dSecondary: secondary, cover, stirrupDiaMm: stirrupDia, sectionOnly: true,
     fc, fy: params.fy, fyt: params.fy, edition: editionCode(edition) === 2025 ? '2025' : '2005', demand, ...evidence,

@@ -16948,6 +16948,7 @@ const de: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Träger und Platten eines Flachdachs (L/180)",
   "rcSheets.s.defl.roofCases": "Die Gebrauchslastkombinationen des Dachs konnten nicht nachgewiesen werden",
+  "rcSheets.v.concurrentBeamStations": "Gleichzeitige Schnittgrößen an den Balkenschnitten fehlen",
   "rcSheets.v.columnTieLimit": "Die Stütze benötigt mehr als 2000 Bügel. Stützenlänge und Bügelabstand prüfen.",
   "rcSheets.v.pileInput": "Ungültige Pfahllast oder Bodenschichten. Grenzen prüfen und alle Schichten nach zunehmender Tiefe eingeben.",
   "rcSheets.v.pilePresumed": "Zulässige Pfahllast aus den Bemessungsdaten: mit dem Baugrundgutachten bestätigen",

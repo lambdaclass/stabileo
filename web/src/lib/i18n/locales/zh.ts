@@ -16687,6 +16687,7 @@ const zh: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "平屋面梁及板（L/180）",
   "rcSheets.s.defl.roofCases": "无法验证屋面正常使用荷载组合",
+  "rcSheets.v.concurrentBeamStations": "缺少梁截面同时作用的内力",
   "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",

@@ -17112,6 +17112,7 @@ const en: Record<string, string> = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Flat roof beams and slabs (L/180)",
   "rcSheets.s.defl.roofCases": "The roof service combinations could not be verified",
+  "rcSheets.v.concurrentBeamStations": "Concurrent beam station forces unavailable",
   "rcSheets.v.columnTieLimit": "Column tie layout exceeds 2000 ties. Check the column length and tie spacing.",
   "rcSheets.v.pileInput": "Invalid pile allowance or soil layers. Check the limits and enter every layer in increasing depth order.",
   "rcSheets.v.pilePresumed": "Pile allowable load taken from the design data: confirm it with the soil study",

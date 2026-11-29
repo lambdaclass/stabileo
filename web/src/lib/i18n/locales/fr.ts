@@ -16948,6 +16948,7 @@ const fr: Translations = {
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.defl.flatRoofGroups": "Poutres et dalles de toiture plate (L/180)",
   "rcSheets.s.defl.roofCases": "Les combinaisons de service de la toiture ne sont pas vérifiées",
+  "rcSheets.v.concurrentBeamStations": "Efforts concomitants indisponibles dans les sections de la poutre",
   "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",
