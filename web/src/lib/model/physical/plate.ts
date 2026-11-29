@@ -403,7 +403,7 @@ export function plateSignature(geo: PlateGeometry, spec: PlateMeshSpec, features
     : '';
   // A grid adds its shape to the string; a free mesh's string is what it always was.
   const grid = gridOfSpec(spec);
-  const g = grid ? `/grid:${r6(grid.a)}x${r6(grid.b)}:${grid.orient}${spec.divisions ? `/div:${spec.divisions.u}x${spec.divisions.v}` : ''}` : '';
+  const g = grid ? `/grid:${spec.divisions ? `/div:${spec.divisions.u}x${spec.divisions.v}` : `${r6(grid.a)}x${r6(grid.b)}`}:${grid.orient}` : '';
   return `${loops}@${r6(spec.size)}/${spec.element}/${spec.followMembers ? 1 : 0}${g}@${ft}`;
 }
 
