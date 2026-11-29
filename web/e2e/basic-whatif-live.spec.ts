@@ -256,16 +256,28 @@ test('@slow known wrong result: #1927 — both envelope branches are labelled on
 
 });
 
-test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+async function loadXZCantilever(page: import('@playwright/test').Page, inclined: boolean) {
   await page.goto('/app/basic?e2e=1');
-  await page.evaluate(async () => {
+  await page.waitForFunction(() => window.__stabileo?.solverReady());
+  await page.evaluate(async inclined => {
     await window.__stabileoActions.loadExample('cantilever-point');
     const file = JSON.parse(window.__stabileo.serializeProject());
     file.snapshot.drawPlane2D = 'xz';
-    for (const [, node] of file.snapshot.nodes) { node.z = 1; node.y = 0; }
+    for (const [, node] of file.snapshot.nodes) {
+      node.z = 1 + (inclined ? node.x / 2 : 0);
+      node.y = 0;
+    }
+    const load = file.snapshot.loads[0];
+    load.type = 'nodal3d';
+    load.data = { ...load.data, fy: 0, mx: 0, mz: 0 };
     await window.__stabileoActions.loadProject(file);
     await window.__stabileoActions.solve();
-  });
+  }, inclined);
+  expect(await page.evaluate(() => window.__stabileo.verticalReaction2D())).toBeCloseTo(15, 9);
+}
+
+test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+  await loadXZCantilever(page, false);
   await page.getByTestId('rb-cmd-none').click();
   await page.getByTestId('rb-cmd-select').click();
   const point = await page.evaluate(() => window.__stabileo.nodeScreenPos(1)!);
@@ -282,9 +294,39 @@ test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinat
   await expect.poll(() => text.evaluate(lines => lines.some(line => /^\(0(?:[.,]0+)?, 1(?:[.,]0+)?\) m/.test(line)))).toBe(true);
   const tip = await page.evaluate(() => window.__stabileo.nodeScreenPos(2)!);
   await page.mouse.move(tip.x, tip.y);
-  await expect.poll(() => text.evaluate(lines => lines.at(-1))).not.toMatch(/^R:/);
+  await expect.poll(() => text.evaluate(lines => lines.includes('Node 2'))).toBe(true);
   await text.evaluate(lines => { lines.length = 0; });
   await page.mouse.move(tip.x + 1, tip.y);
   await expect.poll(() => text.evaluate(lines => lines.includes('Node 2'))).toBe(true);
   expect(await text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(false);
+});
+
+test('@slow #1927 — the XZ section marker is perpendicular to the inclined member on the canvas', async ({ page }) => {
+  await loadXZCantilever(page, true);
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByTestId('adv-stress').click();
+  const endpoints = await page.evaluate(() => [window.__stabileo.nodeScreenPos(1)!, window.__stabileo.nodeScreenPos(2)!]);
+  const [a, b] = endpoints;
+  const segments = await page.evaluateHandle(() => {
+    const lines: number[][] = [];
+    let start: [number, number] | undefined;
+    const proto = CanvasRenderingContext2D.prototype;
+    const move = proto.moveTo, line = proto.lineTo;
+    proto.moveTo = function(x, y) {
+      start = this.strokeStyle === '#4ecdc4' && this.lineWidth === 2 ? [x, y] : undefined;
+      return move.call(this, x, y);
+    };
+    proto.lineTo = function(x, y) {
+      if (start) lines.push([x - start[0], y - start[1]]);
+      start = undefined;
+      return line.call(this, x, y);
+    };
+    return lines;
+  });
+  await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
+  await expect.poll(() => segments.evaluate(lines => lines.length)).toBeGreaterThan(0);
+  const [dx, dy] = await segments.evaluate(lines => lines.at(-1)!);
+  const bx = b.x - a.x, by = b.y - a.y;
+  expect(Math.abs(by)).toBeGreaterThan(1);
+  expect((dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by))).toBeCloseTo(0, 9);
 });
