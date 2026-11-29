@@ -471,3 +471,31 @@ it.each(['2d', '3d'] as const)('known wrong result: #1927 hiding the last result
   expect(resultsStore.screen.showReactions).toBe(false);
   expect(resultsStore.screen.diagram).toBe('none');
 });
+
+it.skip('known wrong result: #1927 — hiding reactions during a pending solve releases a reaction-only hold and its loads', async () => {
+  await solvedPortal();
+  resultsStore.diagramType = 'none';
+  resultsStore.showReactions = true;
+  const nodal = displayedLoads2D().find(l => l.type === 'nodal')!;
+  expect(nodal).toBeDefined();
+  const before = (nodal.data as { fx: number; fz: number }).fx;
+  const edited = before === 0 ? 7 : 2 * before;
+  modelStore.updateLoad(nodal.data.id, { fx: edited });
+  expect(resultsStore.screen.held).toBe(true);
+  expect((displayedLoads2D().find(l => l.data.id === nodal.data.id)!.data as { fx: number }).fx).toBe(before);
+  resultsStore.showReactions = false;
+  expect(resultsStore.screen.held).toBe(false);
+  expect(resultsStore.screen.results).toBeNull();
+  expect((displayedLoads2D().find(l => l.data.id === nodal.data.id)!.data as { fx: number }).fx).toBe(edited);
+});
+
+it('hiding reactions keeps a hold that still draws a diagram', async () => {
+  await solvedPortal();
+  resultsStore.showReactions = true;
+  editE(2);
+  expect(resultsStore.screen.held).toBe(true);
+  resultsStore.showReactions = false;
+  expect(resultsStore.screen.held).toBe(true);
+  expect(resultsStore.screen.diagram).toBe('moment');
+  expect(resultsStore.screen.showReactions).toBe(false);
+});
