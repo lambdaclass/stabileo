@@ -2,7 +2,7 @@ import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRa
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
-import { wallDetail, wallTieRule, WallTieUnavailable } from './wall-detail';
+import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
@@ -261,13 +261,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
   };
   if (allowedTie(c, wallTieRule(code)(Math.max(ad.vertical.diameter, ad.boundary?.diameter ?? 0))) === null) {
-    try {
-      wallDetail(row, code);
-    } catch (error) {
-      if (!(error instanceof WallTieUnavailable)) throw error;
-      row.verifications.push(check('rcSheets.v.tieList', false, { clause: '§25.7.2.2', demand: `≥ Ø${error.minimum}` }));
-      row.status = 'fail';
-    }
+    const unlisted = wallTieListCheck(row, code);
+    if (unlisted) { row.verifications.push(unlisted); row.status = 'fail'; }
   }
   return row;
 }

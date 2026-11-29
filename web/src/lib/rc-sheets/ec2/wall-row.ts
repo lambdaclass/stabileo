@@ -2,6 +2,7 @@ import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
 import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
+import { wallTieListCheck } from '../wall-detail';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
@@ -186,7 +187,7 @@ export function makeWallRow(set: Ec2Set) {
         ],
       },
     ];
-    return {
+    const row: WallRow = {
       family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
       req: { rhoL: ev.rhoVMin, rhoT: Math.max(ev.rhoHMin, ev.rhoHShear), sMaxV: ev.sMaxV, sMaxH: ev.sMaxH, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
       proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
@@ -197,5 +198,8 @@ export function makeWallRow(set: Ec2Set) {
       ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}),
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
     };
+    const unlisted = wallTieListCheck(row, set.uk ? 'bs-en1992-1-1' : 'en1992-1-1');
+    if (unlisted) { row.verifications.push(unlisted); row.status = 'fail'; }
+    return row;
   };
 }
