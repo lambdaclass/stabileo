@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
-import { beamLine, CIRSOC_LINE, type LineAdopted } from '../beam-line';
+import { beamLine, CIRSOC_LINE, spliceAt, splicePieces, type LineAdopted } from '../beam-line';
 import { makeFmt } from '../format';
 import { developedLength, lapLength } from '../shape';
 import { bentLegs, extraBarsText, hookBack, hookLegOf, hookTurn, marksAt, setOut, stirrupPositions } from '../line-geometry';
@@ -237,6 +237,44 @@ describe('a line longer than a stock bar', () => {
       for (let i = 1; i < edges.length; i++) expect(edges[i]! - edges[i - 1]!).toBeGreaterThan(0);
     }
     expect(line.verifications.find((v) => v.label === 'rcSheets.v.lineSplices')!.capacity).toContain(cont[0]!.mark);
+  });
+
+  it.skip('known wrong result: #2670 stock uses the developed length of two 90-degree bends', () => {
+    const shape = { pts: [[0, 0.25], [0, 0], [11.53, 0], [11.53, 0.25]] as Array<[number, number]>, dia: 20, mandrel: 0.12 };
+    const bare = 12.03 - 4 * 0.07 + Math.PI * 0.07;
+    expect(spliceAt(shape, 0.5, [6])).toEqual([]);
+    expect(splicePieces(shape, 0.5, [])).toEqual([expect.closeTo(bare, 10)]);
+    expect(splicePieces(shape, 0.5, [6])).toEqual([expect.closeTo(6.5 - 0.14 + Math.PI * 0.035, 10), expect.closeTo(6.03 - 0.14 + Math.PI * 0.035, 10)]);
+    expect(spliceAt(shape, 0.5, [6], bare - 0.001)).toEqual([6]);
+  });
+
+  it.skip('known wrong result: #2670 each BF2D record orders the actual cut and its end hook', () => {
+    const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
+    const exported = scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' });
+    for (const b of cont) {
+      const splices = line.splices.filter(sp => sp.mark === b.mark);
+      expect(splices).toHaveLength(2);
+      const ends = b.shape.pts;
+      const radius = (b.shape.mandrel + b.bars.dia / 1000) / 2;
+      for (const [i, sp] of splices.entries()) {
+        const left = ends.filter((p, j) => j === 0 || p[0] <= sp.x);
+        const right = ends.filter((p, j) => j === ends.length - 1 || p[0] >= sp.x);
+        const h = left.at(-1)![1];
+        const cuts = [[...left, [sp.x + sp.length / 2, h]], [[sp.x - sp.length / 2, h], ...right]];
+        for (const [j, path] of cuts.entries()) {
+          const raw = path.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0]! - path[k]![0]!, p[1]! - path[k]![1]!), 0);
+          const length = raw - (path.length - 2) * radius * (2 - Math.PI / 2);
+          const mark = b.mark + '.' + (i + 1) + '.' + (j + 1);
+          const row = s.rows.find(r => r.mark === mark || r.elevation.includes(mark));
+          expect(row, mark).toBeDefined();
+          expect(row!.unitLength).toBeCloseTo(length, 9);
+          expect(row!.shape.pts).toEqual(path);
+          expect(row!.total).toBeGreaterThanOrEqual(sp.bars);
+          expect(row!.long).toBe(false);
+          expect(exported).toContain('@p' + row!.mark + '@l' + Math.round(length * 1000) + '@n' + row!.total + '@');
+        }
+      }
+    }
   });
 
   it('schedules the lapped length and orders the stock bars it is cut from, the same in every view, the CSV text and BVBS', () => {
