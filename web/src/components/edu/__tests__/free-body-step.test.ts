@@ -328,7 +328,7 @@ it('known wrong result: #1927 — both halves of a ramp draw the same shared ord
   expect(html).toContain('M298,129 L298,105');
 });
 
-it.skip('known wrong result: #1927 — inclined interior force displays both signed components', async () => {
+it('known wrong result: #1927 — inclined interior force displays both signed components', async () => {
   const model: ModelSpec = { nodes: [[0, 0], [1, 0], [2, 0]], elements: [[0, 1], [1, 2]], supports: [], nodalLoads: [{ node: 1, fx: 3, fy: -4 }] };
   const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
   const { render } = await import('svelte/server');

@@ -146,6 +146,8 @@ export function lintParams(model: ParametricModelSpec, p: ExerciseParams): strin
       (p.supportChoices !== undefined && (!Array.isArray(p.supportChoices) ||
         p.supportChoices.some(c => !record(c) || !Number.isSafeInteger(c.support) ||
           !Array.isArray(c.types) || !c.types.every(isPlaneSupportType))))) return [t('edu.params.invalidVariant')];
+  const choices = p.supportChoices ?? [];
+  if (new Set(choices.map(c => c.support)).size !== choices.length) return [t('edu.params.invalidVariant')];
   const problems: string[] = [];
   try { supportCombos(p); } catch (error) { problems.push((error as Error).message); }
   for (const [k, r] of Object.entries(p.values)) {

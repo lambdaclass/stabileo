@@ -23,7 +23,7 @@ export const TOLERANCE = 0.05;
 export type Outcome = 'correct' | 'incorrect' | 'pending';
 
 export function readAnswer(raw: string): number | null {
-  const token = raw.trim().replace(/[٠-٩۰-۹०-९]/g, ch => {
+  const token = raw.trim().replace(/^[\u061c\u200e\u200f](?=[+-])/, '').replace(/[٠-٩۰-۹०-९]/g, ch => {
     const code = ch.charCodeAt(0);
     return String(code - (code >= 0x966 ? 0x966 : code >= 0x6f0 ? 0x6f0 : 0x660));
   }).replace(/[٫,]/, '.');
@@ -184,5 +184,6 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
     if (m.outcome !== a.outcome) changed++;
     return { ...a, outcome: m.outcome, expected: m.expected, recorded: a.outcome };
   });
+  if (answers.some(a => a.expected === undefined)) return null;
   return { answers, variant: ex.variant ?? null, changed, seedMismatch };
 }

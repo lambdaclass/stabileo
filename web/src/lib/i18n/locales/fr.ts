@@ -12197,7 +12197,7 @@ const fr: Translations = {
   "exam.conflictingSave": "Une autre session a enregistré des réponses plus récentes. Rouvrez la tentative pour les vérifier avant de rendre la copie.",
   "edu.review.legacyRevision": "Le fichier ne précise pas la version de l’exercice. Les réponses ont été vérifiées avec la version actuelle.",
   "edu.review.legacyRows": "Ces anciennes réponses n’ont pas d’identifiant de question et n’ont pas pu être corrigées à nouveau.",
-  "edu.review.remarkFailed": "La nouvelle correction a échoué. La note et les verdicts affichés proviennent de l’application de l’élève.",
+  "edu.review.remarkFailed": "La correction indépendante a échoué. Les verdicts ci-dessous proviennent de l’application de l’élève.",
   'exam.refresh': 'Actualiser',
   'exam.signinTitle': 'Connectez-vous pour le passer',
   'exam.signinLede': 'Chaque étudiant reçoit ses propres données, liées à son compte. Votre enseignant verra votre nom et votre e-mail.',

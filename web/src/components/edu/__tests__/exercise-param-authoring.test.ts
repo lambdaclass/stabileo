@@ -74,13 +74,13 @@ it('known wrong result: #1927 — changing a span preserves the drawn eccentrici
   }
 });
 
-it.skip('known wrong result: #1927 — a single allowed support replaces the drawn support', () => {
+it('known wrong result: #1927 — a single allowed support replaces the drawn support', () => {
   const { model } = parametrize({ model: overhang, bindings: [], supportChoices: [{ support: 0, types: ['fixed'] }] });
   expect(resolveModel(model, { values: {}, supports: {} }).supports[0]?.type).toBe('fixed');
   expect(overhang.supports[0]?.type).toBe('pinned');
 });
 
-it.skip('known wrong result: #1927 — conflicting draws at a support are rejected at authoring', async () => {
+it('known wrong result: #1927 — conflicting draws at a support are rejected at authoring', async () => {
   const { lintParams } = await import('../exercise-params');
   expect(lintParams(overhang, { values: {}, supportChoices: [
     { support: 0, types: ['pinned'] }, { support: 0, types: ['fixed'] },

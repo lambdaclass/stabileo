@@ -58,6 +58,8 @@ In a 3D modal solve and its certificate, a deep arch is identified once by its c
 
 ## Basic 2D plastic collapse at the certified limit-analysis factor
 
+A proposed bending factor receives exact confirmation only at the published lower endpoint. A failed incremental solve reports its own input or capacity error before the certificate release decision.
+
 Results-change entry `basic-plastic-2d-certified-limit` (#758, SA-2026-044).
 
 2D plastic collapse was refused (`PL-2D-INVARIANCE`) because its collapse factor changed with node

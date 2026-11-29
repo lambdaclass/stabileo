@@ -12206,7 +12206,7 @@ const tr: Translations = {
   "exam.conflictingSave": "Başka bir oturum daha yeni yanıtlar kaydetti. Teslimden önce girişimi yeniden açıp yanıtları inceleyin.",
   "edu.review.legacyRevision": "Dosyada alıştırmanın sürümü belirtilmemiş. Yanıtlar güncel alıştırmaya göre denetlendi.",
   "edu.review.legacyRows": "Bu eski yanıtların soru kimliği olmadığı için yeniden değerlendirilemediler.",
-  "edu.review.remarkFailed": "Yeniden değerlendirme başarısız oldu. Gösterilen puan ve sonuçlar öğrencinin uygulamasından alınmıştır.",
+  "edu.review.remarkFailed": "Bağımsız değerlendirme başarısız oldu. Aşağıdaki yanıt değerlendirmeleri öğrencinin uygulamasından alınmıştır.",
   'exam.refresh': 'Yenile',
   'exam.signinTitle': 'Girmek için oturum açın',
   'exam.signinLede': 'Her öğrenci hesabına bağlı kendi verilerini alır. Öğretmeniniz adınızı ve e-posta adresinizi görür.',

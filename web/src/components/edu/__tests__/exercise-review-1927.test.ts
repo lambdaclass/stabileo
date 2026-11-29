@@ -232,13 +232,13 @@ it('known wrong result: #1927 — reopening the exam restores the original empty
   expect(modelStore.nodes.size).toBe(0);
 });
 
-it.skip('known wrong result: #1927 — a localized negative reaction round trips in practice and review', () => {
+it('known wrong result: #1927 — a localized negative reaction round trips in practice and review', () => {
   const raw = new Intl.NumberFormat('ar-EG').format(-12.5);
   expect(markNumber(raw, -12.5, true)).toBe('correct');
   expect(markNumber(raw, 12.5, true)).toBe('incorrect');
 });
 
-it.skip('known wrong result: #1927 — homework with missing stress truth cannot earn a score', async () => {
+it('known wrong result: #1927 — homework with missing stress truth cannot earn a score', async () => {
   const spec = exercise();
   spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
   const submission = examSubmission(spec, 0, [{ label: 'stress', key: 'c:0', answer: '42', outcome: 'correct' }]);
@@ -252,7 +252,7 @@ it.skip('known wrong result: #1927 — homework with missing stress truth cannot
   expect(remarkSubmission(spec, submission)?.answers[0]?.expected).toBeDefined();
 });
 
-it.skip('known wrong result: #1927 — fixed answer keys must agree with the assigned structure', async () => {
+it('known wrong result: #1927 — fixed answer keys must agree with the assigned structure', async () => {
   const { playableVariant } = await import('../exercise-variant');
   const spec = exercise();
   spec.model = { ...beam, supports: [{ node: 0, type: 'fixed' }], distributedLoads: [], nodalLoads: [{ node: 1, fy: -1 }] };
@@ -261,6 +261,7 @@ it.skip('known wrong result: #1927 — fixed answer keys must agree with the ass
   expect.soft(gradeAttempt(spec, 0, {})).toBeNull();
   spec.diagramShapeQuestions[0]!.correct = 'linear';
   expect(playableVariant(spec)).toBeDefined();
+  spec.diagramShapeQuestions = [];
   spec.model.supports.push({ node: 1, type: 'rollerX' });
   for (const key of [{ classification: 'isostatic' }, { classification: 'hyperstatic', degree: 2 }] as const) {
     spec.kinematicQuestion = key;

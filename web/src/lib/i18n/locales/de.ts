@@ -12197,7 +12197,7 @@ const de: Translations = {
   "exam.conflictingSave": "Eine andere Sitzung hat neuere Antworten gespeichert. Öffnen Sie den Versuch erneut und prüfen Sie die Antworten vor der Abgabe.",
   "edu.review.legacyRevision": "Die Datei enthält keinen Versionsstand. Die Antworten wurden anhand der aktuellen Aufgabe geprüft.",
   "edu.review.legacyRows": "Diese älteren Antworten haben keine Fragenkennung und konnten nicht erneut bewertet werden.",
-  "edu.review.remarkFailed": "Die erneute Bewertung ist fehlgeschlagen. Punktzahl und Urteile stammen aus der App des Lernenden.",
+  "edu.review.remarkFailed": "Die unabhängige Bewertung ist fehlgeschlagen. Die unten gezeigten Bewertungen stammen aus der App des Lernenden.",
   'exam.refresh': 'Aktualisieren',
   'exam.signinTitle': 'Zum Ablegen bitte anmelden',
   'exam.signinLede': 'Alle Studierenden erhalten eigene Werte, die an ihr Konto gebunden sind. Ihre Lehrkraft sieht Ihren Namen und Ihre E-Mail-Adresse.',

@@ -58,6 +58,7 @@ export function showExamExercise(ex: EduExercise): void {
   const ids: number[] = [];
   ex.build(exerciseStoreApi(ids));
   eduStore.loadExercise(ex, ids);
+  if (typeof document === 'undefined') return;
   setTimeout(() => {
     const canvas = viewportCanvas();
     if (canvas && modelStore.nodes.size > 0) uiStore.zoomToFit(modelStore.nodes.values(), canvas.width, canvas.height);

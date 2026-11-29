@@ -105,7 +105,7 @@ describe('the collapse plateau follows the mechanism along the chosen axis', () 
   });
 });
 
-it.skip('known wrong result: #1927 — a missing history still displays section capacity', async () => {
+it('known wrong result: #1927 — a missing history still displays section capacity', async () => {
   const { resultsStore } = await import('../../../lib/store');
   const { default: Panel } = await import('../PlasticResultPanel.svelte');
   const r = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });

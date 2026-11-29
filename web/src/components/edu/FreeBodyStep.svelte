@@ -217,7 +217,7 @@
       if (mag > 0) {
         const d = { x: fx / mag, y: -fy / mag };
         const tail = { x: p.x - d.x * ARROW, y: p.y - d.y * ARROW };
-        loads.push({ d: `M${tail.x},${tail.y} L${p.x},${p.y}`, head: arrowHead(p, d.x, d.y), label: `${fmt(mag)} kN`, lx: tail.x, ly: tail.y - 4 });
+        loads.push({ d: `M${tail.x},${tail.y} L${p.x},${p.y}`, head: arrowHead(p, d.x, d.y), label: fx && fy ? `Fx = ${formatParam(fx)} kN, Fy = ${formatParam(fy)} kN` : `${fmt(mag)} kN`, lx: tail.x, ly: tail.y - 4 });
       }
       if (model.supports.some((s) => s.node === node)) supports.push(p);
     }

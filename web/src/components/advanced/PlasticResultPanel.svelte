@@ -31,7 +31,9 @@
   const fy = (mpa: number) => `${plainNumber(toQ(mpa, 'stress'), 1)} ${unitQ('stress')}`;
   /** The assumed-fy note, with the value in the chosen unit. */
   const fyAssumedNote = () => t('advanced.mpFyAssumed').replace('{fy}', fy(DEFAULT_FY));
-  const factor = (v: number) => v.toLocaleString(i18n.locale, { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+  const factor = (v: number) => v.toLocaleString(i18n.locale, v !== 0 && Math.abs(v) < 0.001
+    ? { maximumSignificantDigits: 3, useGrouping: false }
+    : { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
   const goTo = (k: number) => { resultsStore.plasticStep = k; plasticCourse.view = 'steps'; };
   /** Plastic rotation of hinge h at the step on screen (none before it forms, none for an axial yield). */
   const rotation = (h: number) => r?.steps[step]?.rotations?.[h];
@@ -52,10 +54,10 @@
     <button class="small-btn" onclick={() => { if (step < r.steps.length - 1) goTo(step + 1); }} disabled={step >= r.steps.length - 1} data-testid="plastic-next">&#9654;</button>
   </div>
   <div class="adv-result-info" data-testid="plastic-verdict">
-    λ = {r.steps[step]?.loadFactor.toFixed(3) ?? '—'}
+    λ = {r.steps[step] ? factor(r.steps[step]!.loadFactor) : '—'}
     {#if step === r.steps.length - 1 && collapseVerdict(r) !== 'unresolved'}
       · {collapseVerdict(r) === 'collapse'
-        ? t('plastic.collapse').replace('{lambda}', r.collapseFactor.toFixed(3)).replace('{n}', String(r.hinges.length))
+        ? t('plastic.collapse').replace('{lambda}', factor(r.collapseFactor)).replace('{n}', String(r.hinges.length))
         : t('plastic.noCollapse')}
     {/if}
     · GH = {Math.max(0, r.degree)}
@@ -71,10 +73,10 @@
       {#each r.hinges as h, i (i)}
         <tr class:now={h.step === step} class:later={h.step > step}>
           <td>{i + 1}</td>
-          <td>{h.elementId}{h.kind === 'axial' ? ` (${t('plastic.axial')})` : ''}{#if h.unloadedAt !== undefined && h.unloadedAt <= (r.steps[step]?.loadFactor ?? 0)}<span class="pl-closed" title={tp('course.plastic.closedTitle', { lambda: h.unloadedAt.toFixed(3) })}> · {t('course.plastic.closed')}</span>{/if}</td>
+          <td>{h.elementId}{h.kind === 'axial' ? ` (${t('plastic.axial')})` : ''}{#if h.unloadedAt !== undefined && h.unloadedAt <= (r.steps[step]?.loadFactor ?? 0)}<span class="pl-closed" title={tp('course.plastic.closedTitle', { lambda: factor(h.unloadedAt) })}> · {t('course.plastic.closed')}</span>{/if}</td>
           <td>{fmtCoord(hingePlaceAt(h, Math.max(step, h.step)).x)}</td>
           <td>{h.kind === 'axial' ? `N = ${fmtQ(h.moment, 'force')} ${unitQ('force')}` : `M = ${fmtQ(h.moment, 'moment')} ${unitQ('moment')}`}</td>
-          <td>{h.loadFactor.toFixed(3)}</td>
+          <td>{factor(h.loadFactor)}</td>
           <td data-testid="plastic-rotation">{h.kind === 'axial' || h.step > step || rotation(i) === undefined ? '—' : fmtQ(Math.abs(rotation(i)!), 'rotation')}</td>
         </tr>
       {/each}

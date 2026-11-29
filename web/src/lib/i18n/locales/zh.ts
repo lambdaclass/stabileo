@@ -14986,7 +14986,7 @@ const zh: Translations = {
   "exam.conflictingSave": "另一个会话已保存更新的答案。请重新打开本次作答，核对后再提交。",
   "edu.review.legacyRevision": "文件未记录练习版本。已按当前版本重新核对答案。",
   "edu.review.legacyRows": "这些旧答案缺少题目标识，无法重新评分。",
-  "edu.review.remarkFailed": "重新评分失败。当前显示的分数和判定由学生端应用记录。",
+  "edu.review.remarkFailed": "独立评分失败。下方的答题判定来自学生端应用。",
   "exam.refresh": "刷新",
   "exam.signinTitle": "登录后作答",
   "exam.signinLede": "每位学生获得与其账户关联的个人数据。老师会看到您的姓名和电子邮件。",

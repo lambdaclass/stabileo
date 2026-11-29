@@ -64,7 +64,7 @@
 
   {#if spec && !engineReady}
     <p role="status">{t(engineFailed ? 'edu.engineNotReady' : 'exam.loading')}</p>
-  {:else}
+  {:else if !spec || remark}
   <div class="score" class:all-right={score.correct === score.total}>
     {score.correct} / {score.total} {t('edu.review.correct')}
     {#if score.answered < score.total}

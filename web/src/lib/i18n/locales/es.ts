@@ -12741,7 +12741,7 @@ const es: Record<string, string> = {
   "exam.conflictingSave": "Otra sesión guardó respuestas más recientes. Vuelva a abrir el intento para revisarlas antes de entregar.",
   "edu.review.legacyRevision": "El archivo no indica la revisión del ejercicio. Las respuestas se verificaron con el ejercicio actual.",
   "edu.review.legacyRows": "Estas respuestas antiguas no tienen identificador de pregunta y no se pudieron volver a corregir.",
-  "edu.review.remarkFailed": "No se pudo volver a corregir. La nota y los resultados mostrados provienen de la aplicación del estudiante.",
+  "edu.review.remarkFailed": "No se pudo realizar la corrección independiente. Los resultados de cada respuesta provienen de la aplicación del estudiante.",
   'exam.refresh': 'Actualizar',
   'exam.signinTitle': 'Para rendir, entrá con tu cuenta',
   'exam.signinLede': 'Cada alumno recibe sus propios datos, atados a su cuenta. Tu docente va a ver tu nombre y tu email.',

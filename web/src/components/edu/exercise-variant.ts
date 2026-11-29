@@ -129,9 +129,11 @@ export function variantOf(spec: EduExerciseSpec, which?: number | Variant): Reso
       correct: parametric ? 'auto' : q.correct,
     }));
   }
-  if (!parametric && !spec.questionsOnly && spec.kinematicQuestion?.classification === 'hyperstatic' && spec.kinematicQuestion.degree === undefined) {
+  if (!parametric && !spec.questionsOnly && spec.kinematicQuestion) {
     const verified = kinematicsOf(model);
-    if (verified?.classification !== 'hyperstatic') throw new Error(t('edu.params.invalidVariant'));
+    const authored = spec.kinematicQuestion;
+    if (!verified || verified.classification !== authored.classification ||
+        (authored.degree !== undefined && authored.degree !== (verified.degree ?? 0))) throw new Error(t('edu.params.invalidVariant'));
     out.kinematicQuestion = verified;
   }
   if (parametric) {
@@ -239,7 +241,8 @@ export function shapeOf(diagram: 'N' | 'V' | 'M', forces: ElementForces[]): Diag
 }
 
 export function shapeAnswer(q: { diagram: 'N' | 'V' | 'M'; correct: DiagramShape | 'auto' }, forces: ElementForces[]): DiagramShape | null {
-  return q.correct === 'auto' ? shapeOf(q.diagram, forces) : q.correct;
+  const computed = shapeOf(q.diagram, forces);
+  return q.correct === 'auto' || computed === q.correct ? computed : null;
 }
 
 export function supportTypeName(type: SupportType): string {

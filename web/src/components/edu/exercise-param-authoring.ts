@@ -112,11 +112,13 @@ function coordinates(values: number[], bindings: ParamBinding[], kind: 'segX' | 
 /** Lengths are spans between the drawn stations, so moving one support keeps every overhang and every other span as drawn. */
 export function parametrize(a: AuthoredParams): { model: ParametricModelSpec; params?: ExerciseParams } {
   const choices = a.supportChoices.filter((c) => c.types.length > 1);
-  if (!a.bindings.length && !choices.length) return { model: a.model };
+  const fixed = new Map(a.supportChoices.filter(c => c.types.length === 1).map(c => [c.support, c.types[0]!]));
+  const supports = a.model.supports.map((s, i) => fixed.has(i) ? { ...s, type: fixed.get(i)! } : s);
+  if (!a.bindings.length && !choices.length) return { model: { ...a.model, supports } };
   const bind = (kind: ParamTarget['kind'], index: number) => a.bindings.find((b) => b.target.kind === kind && b.target.index === index)?.name;
   const xs = coordinates(a.model.nodes.map(([x]) => x), a.bindings, 'segX');
   const ys = coordinates(a.model.nodes.map(([, y]) => y), a.bindings, 'segY');
-  const model: ParametricModelSpec = { ...a.model, nodes: a.model.nodes.map((_, i) => [xs[i]!, ys[i]!]) };
+  const model: ParametricModelSpec = { ...a.model, supports, nodes: a.model.nodes.map((_, i) => [xs[i]!, ys[i]!]) };
   if (a.model.nodalLoads) {
     model.nodalLoads = a.model.nodalLoads.map((l, i) => {
       const out: NonNullable<ParametricModelSpec['nodalLoads']>[number] = { node: l.node };
