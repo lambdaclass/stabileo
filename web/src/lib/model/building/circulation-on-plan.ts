@@ -10,16 +10,39 @@ import { buildFlightInto } from '../stair-convert';
 import { stepWeightPerInclinedArea, type Vec3 } from '../stair';
 import { splitAtNodes } from '../edit/cut-members';
 import { designStairFromFlight } from '../../store/stair-link';
+import { deadCaseId, liveCaseId } from '../../store/use-zones';
 import { declare, nextName } from './declare';
-import { flightCorners3, type CirculationLayout, type CirculationSpec } from './circulation';
+import { flightCorners3, layoutCirculation, type CirculationLayout, type CirculationSpec } from './circulation';
 import type { P2 } from './draw-on-plan';
+
+/** What a stair or ramp keeps of how it was drawn, to be laid out again (`storedCirculations`). */
+export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width' | 'zFrom' | 'zTo' | 'risers' | 'firstRiser' | 'lastRiser'> & Partial<Pick<CirculationSpec, 'riserTarget' | 'maxSlope'>> & {
+  asLoads?: { loads: number[]; live: number; waist: number };
+};
+
+const stored = (spec: CirculationSpec): StoredCirculation => ({
+  path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
+  ...(spec.risers ? { risers: spec.risers } : {}), ...(spec.firstRiser !== undefined ? { firstRiser: spec.firstRiser } : {}), ...(spec.lastRiser !== undefined ? { lastRiser: spec.lastRiser } : {}),
+});
+
+/** The model's stairs and ramps, each laid out again from what it keeps. */
+export function storedCirculations(): Array<{ id: number; kind: 'stair' | 'ramp'; quads: number[]; circulation: StoredCirculation; layout: CirculationLayout }> {
+  const out: ReturnType<typeof storedCirculations> = [];
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; circulation?: StoredCirculation } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation) continue;
+    const c = d.circulation;
+    out.push({ id: g.id, kind: d.kind, quads: g.members.quads ?? [], circulation: c, layout: layoutCirculation({ riserTarget: 0.175, maxSlope: 0.08, ...c, kinds: c.kinds ?? [] }) });
+  }
+  return out;
+}
 
 export interface CirculationPlaced { created: number; groupId?: number; quads: number; stairs: string[] }
 
 export function placeCirculation(spec: CirculationSpec, layout: CirculationLayout, o: { materialId: number; waist: number }): CirculationPlaced {
   const out: CirculationPlaced = { created: 0, quads: 0, stairs: [] };
   if (!layout.flights.length) return out;
-  const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id ?? modelStore.model.loadCases[0]?.id ?? 1;
+  const dead = deadCaseId() ?? modelStore.model.loadCases[0]?.id ?? 1;
   const density = modelStore.materials.get(o.materialId)?.rho ?? 25;
   modelStore.batch(() => {
     const quads: number[] = [];
@@ -46,12 +69,7 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
       if (bars.length && at.length) splitAtNodes(bars, at);
     }
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
-    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, {
-      kind, provenance: 'declared', circulation: {
-        path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
-        ...(spec.risers ? { risers: spec.risers } : {}), ...(spec.firstRiser !== undefined ? { firstRiser: spec.firstRiser } : {}), ...(spec.lastRiser !== undefined ? { lastRiser: spec.lastRiser } : {}),
-      },
-    } as never);
+    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, { kind, provenance: 'declared', circulation: stored(spec) } as never);
     out.created = 1;
     out.quads = quads.length;
   });
@@ -71,8 +89,8 @@ export function placeCirculationAsLoads(spec: CirculationSpec, layout: Circulati
   const out: CirculationLoads = { foot: 0, head: 0, supported: [false, false], loads: 0 };
   if (!layout.flights.length) return out;
   const cases = modelStore.model.loadCases;
-  const dead = cases.find((c) => c.type === 'D')?.id ?? cases[0]?.id;
-  const live = cases.find((c) => c.type === 'L')?.id ?? dead;
+  const dead = deadCaseId() ?? cases[0]?.id;
+  const live = liveCaseId() ?? dead;
   if (dead === undefined) return out;
   const rho = modelStore.materials.get(o.materialId)?.rho ?? 25;
   // The pieces unrolled along the walking line: each one's plan length, weight per m² and where it lies.
@@ -115,10 +133,7 @@ export function placeCirculationAsLoads(spec: CirculationSpec, layout: Circulati
     });
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
     out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), {}, {
-      kind, provenance: 'declared', circulation: {
-        path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
-        asLoads: { loads: loadIds, live: o.live, waist: o.waist },
-      },
+      kind, provenance: 'declared', circulation: { ...stored(spec), asLoads: { loads: loadIds, live: o.live, waist: o.waist } },
     } as never);
   });
   out.loads = loadIds.length;

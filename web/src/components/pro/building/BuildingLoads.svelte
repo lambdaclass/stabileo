@@ -15,6 +15,7 @@
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
+  import { deadCaseId } from '../../../lib/store/use-zones';
   import { layerSegments, placeFacades, wallLines } from '../../../lib/model/building/facades';
 
   const storeys = $derived(sortedLevels(modelStore.grid).slice(1).reverse());
@@ -48,7 +49,7 @@
   const facWalls = $derived(facUnderlay && facLayer ? wallLines(layerSegments(facUnderlay, facLayer), (Number(facWidth.replace(',', '.')) || 15) / 100) : []);
   function placeWalls() {
     const u = facUnderlay, w = Number(facLoad.replace(',', '.'));
-    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id ?? modelStore.model.loadCases[0]?.id;
+    const dead = deadCaseId() ?? modelStore.model.loadCases[0]?.id;
     if (!u || !(w > 0) || dead === undefined) return;
     const r = placeFacades(facWalls, u.z, w, dead);
     facNote = tp('building.facades.placed', { n: r.placed, missing: r.noSlab });

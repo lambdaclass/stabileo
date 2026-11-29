@@ -18,7 +18,7 @@ import { familyOfMaterial } from '../model/building/typology-defaults';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { profileOutline } from '../model/building/catalogue-section';
 import { boundariesAt } from '../model/building/boundary-on-plan';
-import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
+import { storedCirculations } from '../model/building/circulation-on-plan';
 import type { P2 } from '../model/building/draw-on-plan';
 
 const COLOR = { concrete: '#b8c2ca', steel: '#8fb6e6', timber: '#d1a878', other: '#b8c2ca' } as const;
@@ -77,15 +77,7 @@ function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[]; pro
 
 /** The stairs and ramps whose foot is on `floor`, laid out again from what they were drawn with. */
 function stairsFrom(floor: number): StairMark[] {
-  const out: StairMark[] = [];
-  for (const g of modelStore.model.groups.values()) {
-    const d = g.data as { kind?: string; circulation?: Partial<CirculationSpec> & { path: P2[]; width: number; zFrom: number; zTo: number } } | undefined;
-    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || Math.abs(d.circulation.zFrom - floor) > 1e-6) continue;
-    const c = d.circulation;
-    const spec: CirculationSpec = { riserTarget: 0.175, maxSlope: 0.08, ...c, kinds: c.kinds ?? [] } as CirculationSpec;
-    out.push({ layout: layoutCirculation(spec), width: c.width, up: t('planMarks.up') });
-  }
-  return out;
+  return storedCirculations().filter((s) => Math.abs(s.circulation.zFrom - floor) < 1e-6).map((s) => ({ layout: s.layout, width: s.circulation.width, up: t('planMarks.up') }));
 }
 
 /** The plan view's symbols for the storey from `floor` to `ceiling` (the same level on the top one). */
@@ -96,7 +88,7 @@ export function planSymbols(floor: number, ceiling: number): THREE.Group | null 
   const slabs = buildSlabSymbols(slabsAt(ceiling), releasedEnds().filter((r) => Math.abs(r.z - ceiling) < 1e-6), planLoadSymbols(ceiling), ceiling);
   if (slabs) group.add(slabs);
   const named = cutAndNamed(ceiling);
-  const drops = physicalPlates().flatMap((e) => (e.surface.zones ?? []).filter(() => { const n = modelStore.nodes.get((e.group.members.nodes ?? [])[0] ?? -1); return n && Math.abs((n.z ?? 0) - ceiling) < 1e-6; }).map((z) => z.outline.map(([x, y]) => ({ x, y }))));
+  const drops = physicalPlates().filter((e) => Math.abs((modelStore.nodes.get(e.group.members.nodes?.[0] ?? -1)?.z ?? NaN) - ceiling) < 1e-6).flatMap((e) => (e.surface.zones ?? []).map((z) => z.outline.map(([x, y]) => ({ x, y }))));
   const dashed = boundariesAt(ceiling).flatMap((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)); return p && q ? [[{ x: p.x, y: p.y }, { x: q.x, y: q.y }] as [P2, P2]] : []; });
   const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), dashed, drops, z: ceiling - 0.004 });
   if (marks) group.add(marks);

@@ -4,11 +4,16 @@
  * stair laid out again from its walking line, unless stairs are shown as ramps.
  */
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { buildingView } from '../store/building-view.svelte';
-import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
+import { storedCirculations } from '../model/building/circulation-on-plan';
 import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec } from '../three/slab-detail';
-import type { P2 } from '../model/building/draw-on-plan';
+
+/** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
+export function asBuiltShown(): boolean {
+  return uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
+}
 
 /** The slabs drawn as built, by group id. */
 export function detailedSlabIds(): Set<number> {
@@ -28,29 +33,16 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
     });
   }
   const stairs: StairDetailSpec[] = [];
-  if (buildingView.stairs === 'steps') for (const g of stairGroups()) {
-    const c = g.circulation;
-    const lay = layoutCirculation({ riserTarget: 0.175, maxSlope: 0.08, ...c, kinds: c.kinds ?? [] } as CirculationSpec);
-    const q = g.quads[0] !== undefined ? modelStore.quads.get(g.quads[0]) : undefined;
+  if (buildingView.stairs === 'steps') for (const st of storedCirculations()) {
+    if (st.kind !== 'stair') continue;
+    const c = st.circulation, q = st.quads[0] !== undefined ? modelStore.quads.get(st.quads[0]) : undefined;
     stairs.push({
-      flights: lay.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: f.kind, ...(f.risers ? { risers: f.risers } : {}) })),
-      landings: lay.landings.map((l) => ({ z: l.z, parts: l.parts })),
+      flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: f.kind, ...(f.risers ? { risers: f.risers } : {}) })),
+      landings: st.layout.landings.map((l) => ({ z: l.z, parts: l.parts })),
       width: c.width, waist: q?.thickness ?? c.asLoads?.waist ?? 0.15, ...(c.asLoads ? { asLoads: true } : {}),
     });
   }
   return { slabs, stairs };
-}
-
-type Circulation = Partial<CirculationSpec> & { path: P2[]; width: number; zFrom: number; zTo: number; asLoads?: { waist: number } };
-
-/** The stairs (not the ramps, drawn as their plates) with the layout they were drawn with. */
-function stairGroups(): Array<{ id: number; quads: number[]; circulation: Circulation }> {
-  const out: Array<{ id: number; quads: number[]; circulation: Circulation }> = [];
-  for (const g of modelStore.model.groups.values()) {
-    const d = g.data as { kind?: string; circulation?: Circulation } | undefined;
-    if (d?.kind === 'stair' && d.circulation) out.push({ id: g.id, quads: g.members.quads ?? [], circulation: d.circulation });
-  }
-  return out;
 }
 
 /** The shells drawn as built instead (`P`/`q`/`p` keys of the scene), to be shown only as ghosts. */
@@ -63,6 +55,6 @@ export function asBuiltShellKeys(): Set<string> {
     for (const q of g?.members.plates ?? []) keys.add(`p${q}`);
   };
   for (const id of detailedSlabIds()) add(id);
-  if (buildingView.stairs === 'steps') for (const g of stairGroups()) add(g.id);
+  if (buildingView.stairs === 'steps') for (const st of storedCirculations()) if (st.kind === 'stair') add(st.id);
   return keys;
 }

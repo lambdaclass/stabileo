@@ -48,7 +48,7 @@ function materialTint(materialId: number | undefined): number | undefined {
   return f === 'steel' || f === 'timber' ? TINT[f] : undefined;
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
-import { asBuiltShellKeys } from './building-detail';
+import { asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
 import type { SolverNode3D } from '../engine/types-3d';
@@ -75,6 +75,14 @@ export function elementReleaseKey(
 }
 
 /** Compute shouldProjectModelToXZ with per-pass caching keyed on modelVersion. */
+/**
+ * The sections view, away from the plan view, shows only the volumes as built: no offset arms, no
+ * outlines of offset surfaces, no mesh edges. The plan view keeps its marks to read supports by.
+ */
+export function volumesOnly(): boolean {
+  return uiStore.renderMode3D === 'sections' && !uiStore.planView3D && !projectFlag();
+}
+
 function projectFlag(): boolean {
   return getCachedProjectModelToXZ(
     modelStore.modelVersion,
@@ -656,11 +664,11 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   // Meshed plates drawn as pieces: their elements' edges hidden and their outline drawn over them.
   // Only the drawing changes: the faces stay, so picking and contours are as with the mesh shown.
   const pieceView = !uiStore.platesShowMesh;
+  const edgeless = new Set<string>();
   for (const pl of physicalPlates()) {
     const keys = [...(pl.group.members.quads ?? []).map((q) => `q${q}`), ...(pl.group.members.plates ?? []).map((q) => `p${q}`)];
-    if (!keys.length) continue;
-    for (const k of keys) ctx.shellGroups.get(k)?.traverse((c) => { if (c.userData?.shellEdge) c.visible = !pieceView; });
-    if (!pieceView) continue;
+    if (!keys.length || !pieceView) continue;
+    for (const k of keys) edgeless.add(k);
     const key = `O${pl.id}`;
     const loops = plateLoops(pl.group);
     const pts = [loops.outer, ...loops.holes].map((l) => l.map((nid) => getNode(nid)));
@@ -682,6 +690,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     ctx.shellGroups.set(key, group);
     seen.add(key);
   }
+
+  for (const [key, group] of ctx.shellGroups) group.userData.edgeless = edgeless.has(key);
 
   // Re-apply selection tint to surviving/rebuilt shell groups.
   applyShellSelection(ctx);
@@ -718,9 +728,13 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
   }
   const contour = shellContourActive();
   const plates = uiStore.selectedPlates;
+  const volumes = volumesOnly();
   for (const [key, group] of ctx.shellGroups) {
-    if (key[0] === 'O') continue;
+    if (key[0] === 'O') { group.visible = !volumes; continue; }
     const isSel = key[0] === 'P' ? plates.has(Number(key.slice(1))) : selected.has(key);
+    // In the volumes-only view a selected shell keeps its outline only when a contour owns its face, the outline then its only highlight.
+    const edges = volumes ? contour && isSel : !group.userData.edgeless;
+    group.traverse((c) => { if (c.userData?.shellEdge) c.visible = edges; });
     if (contour) {
       paintShellEdge(group, isSel ? COLORS.elementSelected : (group.userData.baseEdgeColor as number) ?? COLORS.support);
     } else if (isSel) {
@@ -739,8 +753,7 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
  */
 export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   if (!ctx.initialized) return;
-  const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
-  const keys = on ? asBuiltShellKeys() : new Set<string>();
+  const keys = asBuiltShown() ? asBuiltShellKeys() : new Set<string>();
   for (const [key, group] of ctx.shellGroups) {
     const ghost = keys.has(key);
     group.traverse((c) => {
@@ -1503,7 +1516,7 @@ export function syncMemberOffsets(ctx: SceneSyncContext): void {
   }
 
   // Offsets are a genuine-3D feature (matches solver gating); skip projected 2D.
-  if (projectFlag()) return;
+  if (projectFlag() || volumesOnly()) return;
 
   // Cheap early-out without materializing an array — this sync runs on every
   // model mutation tick (node drags) even when the feature isn't in use.
@@ -1555,7 +1568,7 @@ export function syncShellOffsets(ctx: SceneSyncContext): void {
   }
 
   // Offsets are a genuine-3D feature (matches solver gating); skip projected 2D.
-  if (projectFlag()) return;
+  if (projectFlag() || volumesOnly()) return;
 
   // Drawn as members (`shell-members.ts`), a floor's shells show their offset only while selected:
   // every shell's arm and outline drew its mesh again.

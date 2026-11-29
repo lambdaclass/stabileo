@@ -11,6 +11,7 @@
  */
 import { modelStore } from '../../store/model.svelte';
 import { physicalGroups } from '../../store/physical';
+import { patchGroupData } from './declare';
 
 export const SUBGRADE_PRESETS: ReadonlyArray<{ key: string; k: number; range: [number, number] }> = [
   { key: 'looseSand', k: 10_000, range: [4_800, 16_000] },
@@ -42,31 +43,29 @@ function area(ids: readonly number[]): number {
  */
 export function syncSubgradeSprings(): number {
   let n = 0;
-  const plan: Array<{ id: number; keep: number[]; drop: number[]; add: Array<[number, number]>; had: number[] }> = [];
+  const plan: Array<{ id: number; keep: number[]; drop: number[]; add: Array<[number, number]> }> = [];
   const held = new Set<number>();
   const ours = new Set<number>();
   const slabs = physicalGroups().filter((g) => g.physical.kind === 'slab');
   for (const g of slabs) for (const id of ((g.data ?? {}) as { subgradeSprings?: number[] }).subgradeSprings ?? []) ours.add(id);
   for (const s of modelStore.supports.values()) if (!ours.has(s.id)) held.add(s.nodeId);
   for (const g of slabs) {
-    const e = { id: g.id, group: g };
     const d = (g.data ?? {}) as { kind?: string; typology?: string; subgrade?: number; subgradeSprings?: number[] };
     const k = d.kind === 'slab' && d.typology === 'onGrade' ? d.subgrade ?? 0 : 0;
     const want = new Map<number, number>();
     if (k > 0) {
-      for (const q of e.group.members.quads ?? []) { const sh = modelStore.quads.get(q); if (sh) { const a = area(sh.nodes) / sh.nodes.length; for (const id of sh.nodes) want.set(id, (want.get(id) ?? 0) + a * k); } }
-      for (const q of e.group.members.plates ?? []) { const sh = modelStore.plates.get(q); if (sh) { const a = area(sh.nodes) / sh.nodes.length; for (const id of sh.nodes) want.set(id, (want.get(id) ?? 0) + a * k); } }
+      const shells = [...(g.members.quads ?? []).map((q) => modelStore.quads.get(q)), ...(g.members.plates ?? []).map((q) => modelStore.plates.get(q))];
+      for (const sh of shells) { if (!sh) continue; const a = area(sh.nodes) / sh.nodes.length; for (const id of sh.nodes) want.set(id, (want.get(id) ?? 0) + a * k); }
       for (const node of [...want.keys()]) if (held.has(node) || !(want.get(node)! > 0)) want.delete(node);
     }
-    const had = d.subgradeSprings ?? [];
     const keep: number[] = [], drop: number[] = [];
-    for (const id of had) {
+    for (const id of d.subgradeSprings ?? []) {
       const sp = modelStore.supports.get(id);
       const w = sp ? want.get(sp.nodeId) : undefined;
       if (sp && sp.type === 'spring3d' && w !== undefined && Math.abs((sp.kz ?? 0) - w) <= 1e-9 * Math.max(1, w)) { keep.push(id); want.delete(sp.nodeId); }
       else drop.push(id);
     }
-    plan.push({ id: e.id, keep, drop, add: [...want.entries()], had });
+    plan.push({ id: g.id, keep, drop, add: [...want.entries()] });
     n += keep.length + want.size;
   }
   if (!plan.some((p) => p.drop.length || p.add.length)) return n;
@@ -75,8 +74,7 @@ export function syncSubgradeSprings(): number {
       if (!p.drop.length && !p.add.length) continue;
       for (const id of p.drop) if (modelStore.supports.has(id)) modelStore.removeSupport(id);
       const added = p.add.map(([node, kz]) => modelStore.addSupport(node, 'spring3d', { kx: 0, ky: 0, kz } as never));
-      const now = (modelStore.model.groups.get(p.id)?.data ?? {}) as Record<string, unknown>;
-      modelStore.setGroupData(p.id, { ...now, subgradeSprings: [...p.keep, ...added] });
+      patchGroupData(p.id, { subgradeSprings: [...p.keep, ...added] });
     }
   });
   return n;

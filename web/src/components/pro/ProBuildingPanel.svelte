@@ -51,6 +51,7 @@
   // While the building is modelled its loads are not drawn, unless «Review and loads» turns them on; leaving puts them back as they were.
   $effect(() => {
     const before = untrack(() => uiStore.showLoads3D);
+    untrack(() => { buildingUi.showLoads = false; });
     return () => { uiStore.showLoads3D = before; };
   });
   $effect(() => { uiStore.showLoads3D = buildingUi.showLoads; });
