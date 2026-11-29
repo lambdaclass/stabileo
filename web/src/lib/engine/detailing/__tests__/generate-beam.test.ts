@@ -368,3 +368,32 @@ describe('beam bar generation', () => {
     }
   });
 });
+
+function cutoffBeam(v: number, options: { moment?: number; spike?: number; reverse?: boolean; unloaded?: boolean } = {}) {
+  const xCut = options.reverse ? 4.5 : 1.5, stations: MomentStation[] = [];
+  for (let i = 0; i <= 120; i++) {
+    const x = i / 20;
+    const m = options.unloaded && Math.abs(x - xCut) < 0.45 ? 0 : (options.moment ?? 20) * (1 - ((x - 3) / 3) ** 2);
+    stations.push({ x, v: x === options.spike ? 900 : v, axialCompression: 0, mPos: m, mNeg: 0 });
+  }
+  const ties = { diameter: 8, spacing: 0.15, legs: 2 };
+  const beam = generateBeamBars(input({ stations, topPurpose: { start: 'stirrupHanger', end: 'stirrupHanger' },
+    cuts: { bottomFrom: 1.5, bottomTo: 4.5, bottomShort: 2 }, designedStirrups: { support: ties, span: ties, regionI: 0, regionJ: 0 } }));
+  return beam.cutoffs.find(c => c.actual === xCut)!;
+}
+
+describe('local cutoff alternatives', () => {
+  it.skip('known wrong result: #2670 distinguishes a compression face, ordinary shear and continuing double area', () => {
+    expect(cutoffBeam(155, { unloaded: true }).legality).toBe('notInTension');
+    expect(cutoffBeam(100).legality).toBe('lowShear');
+    expect(cutoffBeam(155).legality).toBe('doubleArea');
+  });
+
+  it.skip.each([false, true])('known wrong result: #2670 needs surplus shear throughout the terminated bar side, reversed %s', reverse => {
+    const tip = reverse ? 4.5 : 1.5;
+    const intoBar = reverse ? -1 : 1;
+    expect(cutoffBeam(265, { reverse }).legality).toBe('extraStirrups');
+    expect(cutoffBeam(265, { reverse, spike: tip + intoBar * 0.25 }).legality).toBe('illegal');
+    expect(cutoffBeam(265, { reverse, spike: tip - intoBar * 0.25 }).legality).toBe('extraStirrups');
+  });
+});

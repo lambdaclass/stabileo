@@ -430,3 +430,13 @@ it('known wrong result: #2670 blocks a locked new interior bar end when the beam
   expect(after.flatMap(a => a.bars).find(b => b.id === original.id)?.segments.at(-1)?.end.x).toBe(4.1);
   expect(after.flatMap(a => a.unsupported)).toContainEqual(expect.objectContaining({ key: 'detailing.cutoff.unverified', params: { element: 12, x: '4.100' } }));
 });
+
+it.skip('known wrong result: #2670 uses each solved shear with its own axial force for cutoff resistance', () => {
+  const data = scenario(), solved = data.contexts.get(12)!.stations!;
+  const gravity = solved.comboResults[0]!;
+  const low = { ...gravity, comboId: 2, comboName: 'L', stations: gravity.stations.map(s => ({ ...s, n: 100, vz: 10 })) };
+  for (const s of gravity.stations) { s.n = -750; s.vz = 163; }
+  solved.comboResults.push(low);
+  const notes = runDetailing(data).assemblies.flatMap(a => a.provenance.trace);
+  expect(notes.find(n => n.includes('Corte derecho') && n.includes('9.7.3.5(a)'))).toContain('Vu = 163.0 kN');
+});
