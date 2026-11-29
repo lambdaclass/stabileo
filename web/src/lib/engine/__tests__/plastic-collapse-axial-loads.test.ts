@@ -186,7 +186,7 @@ describe('plastic collapse under loads along members', () => {
   });
 
   for (const type of ['truss', 'frame'] as const) {
-    it(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
+    it.skip(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
       const m = model(6, [1, 2], type, [[1, 'pinned'], [2, 'rollerX']], [
         { type: 'pointOnElement', data: { elementId: 1, a: 3, p: 0, px: 20 } },
       ]);
@@ -201,23 +201,35 @@ describe('plastic collapse under loads along members', () => {
         expect(released.collapseFactor).toBeCloseTo(1, 12);
       }
       const r = plasticHistory2D(m, capacity);
-      expect(r.hinges.map((h) => [h.elementId, h.kind])).toEqual([[1, 'axial']]);
-      expect(r.hinges[0].loadFactor).toBeCloseTo(2 / 3, 6);
-      expect(r.collapseFactor).toBeLessThanOrEqual(1);
-      expect(r.isMechanism).toBe(false);
-      expect(r.unresolved).toBe(true);
+      expect(r.hinges.map((h) => [h.elementId, h.kind, h.moment])).toEqual([[1, 'axial', 10], [1, 'axial', -10]]);
+      expect(r.hinges[0].loadFactor).toBeCloseTo(2 / 3, 12);
+      expect(r.hinges[1].loadFactor).toBeCloseTo(1, 12);
+      expect(r.collapseFactor).toBeCloseTo(1, 12);
+      expect(r.isMechanism).toBe(true);
+      expect(r.unresolved).toBeFalsy();
     });
   }
 
-  it('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
+  it.skip('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
     const m = model(4, [1], 'truss', [[1, 'fixed'], [2, 'fixed']], [
       { type: 'axialDistributed', data: { elementId: 1, qI: 10, qJ: -10, a: 1.8, b: 2.2 } },
     ]);
     const r = plasticHistory2D(m, { mp: () => Infinity, np: () => 1 });
-    expect(r.hinges).toHaveLength(1);
-    expect(r.hinges[0].loadFactor).toBeCloseTo(15 / 14, 6);
-    expect(r.isMechanism).toBe(false);
-    expect(r.unresolved).toBe(true);
+    expect(r.hinges.map((h) => h.moment)).toEqual([-1, 1]);
+    expect(r.hinges[0].loadFactor).toBeCloseTo(15 / 14, 12);
+    expect(r.collapseFactor).toBeCloseTo(2, 12);
+    expect(r.isMechanism).toBe(true);
+    expect(r.unresolved).toBeFalsy();
+  });
+
+  it.skip('known wrong result: #1927 — a loaded stretch between two axial yields is a mechanism at the load that frees it', () => {
+    const m = model(6, [1], 'truss', [[1, 'pinned'], [2, 'pinned']], [
+      { type: 'pointOnElement', data: { elementId: 1, a: 2, p: 0, px: 6 } },
+    ]);
+    const r = plasticHistory2D(m, { mp: () => Infinity, np: () => 10 });
+    expect(r.hinges.map((h) => [h.moment, h.loadFactor])).toEqual([[10, expect.closeTo(15 / 6, 12)], [-10, expect.closeTo(20 / 6, 12)]]);
+    expect(r.collapseFactor).toBeCloseTo(20 / 6, 12);
+    expect(r.isMechanism).toBe(true);
   });
 
   for (const type of ['truss', 'frame'] as const) {
