@@ -171,3 +171,16 @@ describe('intermediate face bars in a column elevation', () => {
     }
   });
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 mixed compression laps are independent of which bar continues from below under %s', (code) => {
+  const design = rulesFor(code).columnRow;
+  const ldc = deriveCompressionDevelopment({ diameterMm: 25, fy: ctx.mat.fy, fc: ctx.mat.fc, edition: '2025' }).ldcM;
+  const expected = Math.max(columnSplice(ctx, 16, false).length, ldc);
+  for (const [own, below] of [[25, 16], [16, 25]] as const) {
+    const a = { corner: own, nx: 1, dx: own, ny: 1, dy: own, tieDia: 8, tieSpacing: 0.15 };
+    const row = design(storey(0.4, 900, 10), ctx, a, f, { fromBelow: true, belowDia: below });
+    expect(row.lap?.tension).toBe(false);
+    expect(row.lap?.length).toBeCloseTo(expected, 9);
+    expect(row.verifications.find(v => v.label === 'rcSheets.v.colSpliceC')?.clause).toContain('§25.5.5.4');
+  }
+});
