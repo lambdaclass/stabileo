@@ -289,3 +289,17 @@ it('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fi
   expect.soft(ru['edu.ex11Desc']).toContain('крайнем верхнем волокне');
   expect.soft(ru['edu.ex11Desc']).toContain('максимальный модуль изгибающего момента');
 });
+
+it('every locale that states Exercise 11 asks for the upper-fibre normal stress with its sign', () => {
+  const signed: Record<string, string> = {
+    en: 'signed normal stress', es: 'con signo', pt: 'com sinal', de: 'mit Vorzeichen', fr: 'avec son signe', tr: 'işaretiyle birlikte',
+    hu: 'előjelével együtt', zh: '带符号的正应力', ru: 'со знаком', ar: 'بإشارته', hi: 'चिह्न सहित', id: 'bertanda', it: 'con segno', ja: '符号付き', ko: '부호 있는',
+  };
+  for (const [lang, dict] of Object.entries(ALL_DICTS)) {
+    for (const key of ['edu.ex11Desc', 'edu.ex11DescP']) {
+      if (!dict[key] || (lang !== 'en' && dict[key] === en[key])) continue;
+      expect.soft(signed[lang], lang).toBeDefined();
+      expect.soft(dict[key], lang + ' ' + key).toContain(signed[lang]);
+    }
+  }
+});
