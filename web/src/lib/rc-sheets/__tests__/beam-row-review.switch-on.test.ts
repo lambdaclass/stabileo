@@ -84,3 +84,12 @@ it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s 
   expect(eight.verifications.find(v => v.label === 'rcSheets.v.alSpacing')!.ok).toBe(true);
   expect(eight.req.stirrupPerLeg.toFixed(2)).toBe(parseFloat(perLeg(eight)!).toFixed(2));
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s withholds mixed action summaries without concurrent stations', async code => {
+  const design = (await import('../codes')).rulesFor(code).beamRow;
+  const k = { combo: 'old', mStart: 0, mSpan: 10, mEnd: 0, mPos: 10, mNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: 10, nV: 0, t: 1 };
+  const verdict = (combo: typeof k) => design(demand({ vu: {value: combo.v}, tu: {value: combo.t}, combos: [combo] }), ctx, bars(10), fmt).combos.rows[0]!.ok;
+  expect(verdict(k)).toBe(false);
+  expect(verdict({ ...k, t: 0, nStart: 20 })).toBe(false);
+  expect(verdict({ ...k, t: 0 })).toBe(true);
+});

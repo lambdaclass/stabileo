@@ -191,3 +191,12 @@ it('known wrong result: #2670 requires seismic lap intervals outside the end zon
   expect(joints.verifications.find(v => v.label === 'rcSheets.v.lineSplices')?.ok).toBe(false);
   expect(run(1, 8, 0.1).splices).toHaveLength(0);
 });
+
+it.skip('known wrong result: #2670 withholds a continuous line when a span names a missing force set', () => {
+  const data = rows();
+  const good = beamLine(data, ctx, undefined, fmt);
+  expect(good.verifications.find(v => v.label === 'rcSheets.v.lineEnvelope')?.ok).toBe(true);
+  data[0]!.demand.missing = ['missing load state'];
+  const partial = beamLine(data, ctx, good.adopted, fmt);
+  expect(partial.verifications.find(v => v.label === 'rcSheets.v.lineEnvelope')?.ok).toBe(false);
+});
