@@ -36,7 +36,7 @@ export async function buildRouteArtifact(directory) {
           return [key, config.define[key]];
         }));
       },
-      generateBundle(_, bundle) {
+      writeBundle(_, bundle) {
         for (const chunk of Object.values(bundle)) {
           if (chunk.type !== 'chunk') continue;
           const modules = Object.fromEntries(Object.entries(chunk.modules).map(([id, module]) =>
