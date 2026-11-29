@@ -235,7 +235,7 @@ const pt: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versão da revista',
 
-  interactive: 'O app abre no caso do artigo. Seus controles mudam a carga, como ela se distribui, o número de barras e o canto distante do retângulo, e cada mudança é recalculada ao vivo; «Voltar ao artigo» restaura a seção 3.4. Com uma carga menor a cúspide se move e o mesmo retângulo traz o arco de volta; com uma maior o cálculo não encontrou equilíbrio próximo. Uma possível dobra explicaria a parada.',
+  interactive: 'O app abre no caso do artigo. Seus controles mudam a carga, como ela se distribui, o número de barras e o canto distante do retângulo, e confirmar uma mudança executa o cálculo de novo; «Voltar ao artigo» restaura a seção 3.4. Com uma carga menor a cúspide se move e o mesmo retângulo traz o arco de volta; com uma maior o cálculo não encontrou equilíbrio próximo. Uma possível dobra explicaria a parada.',
   tryLight: 'Experimente q = 1,5',
   tryHeavy: 'Experimente q = 4',
   why: {
@@ -411,7 +411,7 @@ const it: Strings = {
   limits: 'Il modello è piano, come nell’articolo. I rami instabili non vengono tracciati, perché il solutore di produzione a lunghezza d’arco non accetta ancora rotazioni imposte; la superficie di equilibrio della Figura 9(a) non è riprodotta e il solutore può perdere il ramo vicino alla piega senza escludere altri equilibri. Il telaio corotazionale è leggermente estensibile e discretizzato. Questo è un confronto numerico con le figure e il testo dell’articolo, non una prova di laboratorio.',
 
   checksHeading: 'Confronto con l’articolo',
-  tableIntro: 'Ogni riga confronta un numero. Per le forme della Figura 9(c) è l’altezza del punto medio y(1/2), agli angoli di incastro in cui la Figura 9(b) colloca ciascuna forma; il valore dell’articolo è misurato sulla sua curva, digitalizzata dal preprint, a metà della sua lunghezza. Anche le curve intere giacciono sul nostro percorso, entro 0.002–0.005 della lunghezza della lamina. I valori della Sezione 3.2 sono letti dal testo, che riporta i carichi limite come numeri negativi; la tabella ne dà il modulo. ✓ indica concordanza entro 0.008 per le altezze e entro il 5% per gli altri valori.',
+  tableIntro: 'Ogni riga confronta un numero. Per le forme della Figura 9(c) è l’altezza del punto medio y(1/2), agli angoli di incastro in cui la Figura 9(b) colloca ciascuna forma; il valore dell’articolo è misurato sulla sua curva, digitalizzata dal preprint, a metà della sua lunghezza. Le distanze mediane tra ciascuna forma e la curva calcolata più vicina vanno da 0,002 a 0,005 lunghezze della lamina. I valori della Sezione 3.2 sono letti dal testo, che riporta i carichi limite come numeri negativi; la tabella ne dà il modulo. ✓ indica concordanza entro 0,008 per le altezze, entro il 5 % per carichi e curvature ed entro 0,01125 rad per l’angolo ottimo.',
   shapeRow: 'Forma {k}: altezza del punto medio y(1/2)',
   setting: 'Θ = {t} · Δ = {d}',
   limitRow: 'Carico limite, {load}',

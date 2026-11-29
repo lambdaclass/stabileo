@@ -10,7 +10,7 @@ it('reports the measured curvature difference and leaves the lost equilibrium un
   expect(translations.en.lost).not.toMatch(/would snap/);
 });
 
-it.fails('known wrong result: #2595 every locale gives median curve distances, the three tolerances and confirmation-triggered reruns', () => {
+it('every locale gives median curve distances, the three tolerances and confirmation-triggered reruns', () => {
   for (const [locale, s] of Object.entries(translations)) {
     expect(s.tableIntro, locale).toMatch(/0[.,]002/);
     expect(s.tableIntro, locale).toMatch(/0[.,]008/);
