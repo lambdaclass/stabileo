@@ -139,6 +139,7 @@ export function openBasicCopy(nameSuffix: string): void {
  */
 export function viewProInBasic(): void {
   const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
+  const nodeIds = uiStore.showNodeLabels3D;
   beginView();
   const name = modelStore.model.name;
   resultsStore.clear();
@@ -146,6 +147,7 @@ export function viewProInBasic(): void {
   modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot(), weight), analysisMode: '3d' });
   modelStore.model.name = name;
   uiStore.analysisMode = '3d';
+  uiStore.showNodeLabels3D = nodeIds;
   uiStore.includeSelfWeight = weight?.on ?? true;
   uiStore.selfWeightCaseId = weight?.caseId ?? null;
   markViewLanded();

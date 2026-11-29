@@ -1460,6 +1460,8 @@ function createUIStore() {
     set gridSize3D(v: number) { if (analysisMode === 'pro') gridSize3D_pro = v; else gridSize3D_basic = v; },
     get gridExtent3D() { return analysisMode === 'pro' ? gridExtent3D_pro : gridExtent3D_basic; },
     set gridExtent3D(v: number) { if (analysisMode === 'pro') gridExtent3D_pro = v; else gridExtent3D_basic = v; },
+    /** Node ids off in every mode: what a loaded example opens with. */
+    hideNodeIds(): void { showNodeLabels = false; showNodeLabels3D_basic = false; showNodeLabels3D_pro = false; },
     get showNodeLabels3D() { return analysisMode === 'pro' ? showNodeLabels3D_pro : showNodeLabels3D_basic; },
     set showNodeLabels3D(v: boolean) { if (analysisMode === 'pro') showNodeLabels3D_pro = v; else showNodeLabels3D_basic = v; },
     get showElementLabels3D() { return analysisMode === 'pro' ? showElementLabels3D_pro : showElementLabels3D_basic; },

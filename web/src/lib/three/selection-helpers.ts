@@ -149,6 +149,9 @@ const STRIP_H = 96;
 const STRIP_FONT = 0.72;
 const STRIP_OF_SIZE = 0.65;
 
+/** Height of every screen-sized label (ids, load values), as a fraction of the viewport. */
+export const LABEL_SCREEN = 0.026;
+
 function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const ctx0 = canvas.getContext('2d')!;

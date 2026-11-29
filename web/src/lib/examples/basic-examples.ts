@@ -41,7 +41,7 @@ export async function loadBasicExample(id: string, to3D: boolean): Promise<void>
   const want = to3D ? '3d' : '2d';
   if (uiStore.analysisMode !== want) uiStore.analysisMode = want;
   await modelStore.loadExample(id);
-  if (to3D) uiStore.showNodeLabels3D = false;
+  uiStore.hideNodeIds();
   resultsStore.clear();
   resultsStore.forgetView();
   resultsStore.clear3D();

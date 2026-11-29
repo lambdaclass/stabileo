@@ -29,7 +29,7 @@
 
 import { userComponent } from '../axes/display';
 import * as THREE from 'three';
-import { COLORS, createTextSpriteCached } from './selection-helpers';
+import { COLORS, LABEL_SCREEN, createTextSpriteCached } from './selection-helpers';
 import {
   GLOBAL_X, GLOBAL_Y, GLOBAL_Z,
   GRAVITY_VECTOR_3D, UP_VECTOR,
@@ -557,7 +557,8 @@ export class LoadArrowsBatched {
     }
 
     for (const l of this.labels) {
-      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize);
+      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize, true);
+      sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
       sprite.position.set(l.x, l.y, l.z);
       sprite.renderOrder = 3;
       group.add(sprite);

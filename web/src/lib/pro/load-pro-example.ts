@@ -7,7 +7,7 @@ export async function loadProExample(ex: ProExample): Promise<void> {
   if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return;
   resetProjectProvenance();
   uiStore.showLengths3D = false;
-  uiStore.showNodeLabels3D = false;
+  uiStore.hideNodeIds();
   uiStore.showElementLabels3D = false;
   tabManager.syncActiveTabName();
   resultsStore.clear();
