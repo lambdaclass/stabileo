@@ -474,6 +474,42 @@ fn bernstein_abs_bound(c: &[Q; 4], a: &Q, b: &Q, tol: &Q, depth: u32) -> Q {
     l.max(r)
 }
 
+fn field_at_mechanism(
+    model: &PlasticModel, field: &StaticField, mechanism: &MechanismCheck,
+) -> Option<StaticField> {
+    let lambda = &mechanism.lambda_upper;
+    let scale = lambda / &field.lambda;
+    let base: Vec<Q> = field.elems.iter().flatten().map(|x| x * &scale).collect();
+    let (mut rows, _) = equilibrium_rows(model);
+    let mut rhs = vec![Q::zero(); rows.len()];
+    for (member, t, _) in &mechanism.hinges {
+        let index = model.elems.iter().position(|e| e.id == *member)?;
+        let e = &model.elems[index];
+        let (capacity, high) = e.mp.as_ref()?;
+        if capacity != high { return None; }
+        let pc = e.pieces.iter().find(|p| p.a <= *t && *t <= p.b)?;
+        let lm = if t.is_zero() { Q::zero() } else if t.is_one() { elem_end_moment_load(e) } else { eval_poly(&pc.c, t) };
+        let mut row = vec![Q::zero(); base.len()];
+        let j = 3 * index;
+        let shear = cross(e, &base[j], &base[j + 1]);
+        let moment = t * &shear - &base[j + 2] - lambda * lm;
+        row[j] = -t * &e.dz;
+        row[j + 1] = t * &e.dx;
+        row[j + 2] = -Q::one();
+        rows.push(row);
+        rhs.push(moment.signum() * capacity - moment);
+        if pc.a < *t && *t < pc.b {
+            let mut tangent = vec![Q::zero(); base.len()];
+            tangent[j] = -&e.dz;
+            tangent[j + 1] = e.dx.clone();
+            rows.push(tangent);
+            rhs.push(lambda * (&pc.c[1] + qi(2) * &pc.c[2] * t + qi(3) * &pc.c[3] * t * t) - shear);
+        }
+    }
+    let correction = rref_solve(&rows, Some(&rhs), base.len()).ok()?.particular?;
+    Some(to_static(base.into_iter().zip(correction).map(|(v, d)| v + d).collect(), lambda.clone()))
+}
+
 /// Result of a successful static check.
 #[derive(Debug, Clone)]
 pub struct StaticCheck {
@@ -1705,6 +1741,13 @@ pub fn plastic_candidates(model: &PlasticModel, solver: Option<&PlasticResult>) 
             break;
         }
     }
+    if let (Some((field, lower, _)), Some((_, upper))) = (&best_static, &best_mech) {
+        if lower.lambda_lower < upper.lambda_upper {
+            if let Some(candidate) = field_at_mechanism(model, field, upper) {
+                consider(candidate, "mechanism yield sections", &mut best_static);
+            }
+        }
+    }
     let (static_field, static_check, lower_source) = match best_static {
         Some((f, c, s)) => (Some(f), Some(c), Some(s)),
         None => (None, None, None),
@@ -1872,7 +1915,7 @@ fn collapse_is_certified(out: &CertifiedPlastic2D) -> bool {
     let (r, c) = (&out.results, &out.certificate);
     let (Some(lo), Some(up)) = (c.lambda_lower, c.lambda_upper) else { return false };
     let lambda = r.collapse_factor;
-    r.is_mechanism && c.certified && lo <= lambda && lambda <= up && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
+    r.is_mechanism && c.certified && lambda == lo && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
 }
 
 /// `certify_plastic_2d` without the #758 refusal; it exists only in the engine's unit-test build.
@@ -1899,7 +1942,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known wrong result: #1927"]
     fn review8_incremental_release_requires_the_static_endpoint() {
         let value = 100.0;
         let mut out = CertifiedPlastic2D {

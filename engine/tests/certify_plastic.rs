@@ -1111,7 +1111,6 @@ fn review_span(start: f64, end: Option<f64>, intensity: f64) -> SolverLoad {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_cancelling_partial_spans_preserve_the_bending_factor() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, limit_analysis_2d_input, Confirmation};
     let mut input = review_limit_fixture("width");
@@ -1131,7 +1130,6 @@ fn review8_cancelling_partial_spans_preserve_the_bending_factor() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_axial_limit_does_not_publish_the_bending_witness() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
     let mut input = review_limit_fixture("width");
@@ -1148,7 +1146,6 @@ fn review8_axial_limit_does_not_publish_the_bending_witness() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_constant_interior_extrema_are_independent_of_the_member_end() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
     let mut input = review_limit_fixture("stationRange");
@@ -1162,7 +1159,6 @@ fn review8_constant_interior_extrema_are_independent_of_the_member_end() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_zero_nodal_load_preserves_pure_axial_cantilever_limit() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
     let mut input = review_limit_fixture("width");
@@ -1178,7 +1174,6 @@ fn review8_zero_nodal_load_preserves_pure_axial_cantilever_limit() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_direct_confirmation_checks_nonzero_axial_span_geometry() {
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
     let mut input = review_limit_fixture("parallel");

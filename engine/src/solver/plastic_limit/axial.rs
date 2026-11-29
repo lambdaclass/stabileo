@@ -13,7 +13,7 @@ struct Change {
 
 #[derive(Clone, Default)]
 pub(super) struct AxialField {
-    tails: Vec<(Q, Q, Q)>,
+    tails: BTreeMap<Q, (Q, Q)>,
     total: Q,
     start_share: Q,
     correction_low: Q,
@@ -23,6 +23,7 @@ pub(super) struct AxialField {
 }
 
 pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<HashMap<usize, AxialField>, String> {
+    let mut partial = HashMap::<usize, AxialField>::new();
     let mut fields = HashMap::<usize, AxialField>::new();
     let members: HashMap<_, _> = model.elems.iter().map(|e| (e.id, e)).collect();
     let physical = physical_support(input).is_some();
@@ -34,15 +35,12 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
         let geometric_length = (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt();
         let start = load.a.unwrap_or(0.0);
         let end = load.b.unwrap_or(geometric_length);
-        if !start.is_finite() || !end.is_finite() || start < 0.0 || end < start || end > geometric_length {
-            return Err(format!("element {}: axial span load outside the member", e.id));
-        }
+        crate::element::validate_member_load_interval(format_args!("Element {}", e.id), geometric_length, start, end)?;
         if (start != geometric_length && q(start).unwrap().pow(2) > e.l2)
             || (end != geometric_length && q(end).unwrap().pow(2) > e.l2)
         {
             return Err(format!("element {}: axial span load outside the member", e.id));
         }
-        if start == end { continue; }
         let qa = q(load.q_i).ok_or("non-finite axial load")?;
         let qb = q(load.q_j).ok_or("non-finite axial load")?;
         if physical {
@@ -52,7 +50,7 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
             } else if let Some(length) = &e.l {
                 field.add_span(q(start).unwrap(), length.clone(), qa, qb);
             } else {
-                field.tails.push((q(start).unwrap(), qa, qb));
+                field.add_tail(q(start).unwrap(), qa, qb);
             }
             continue;
         }
@@ -62,30 +60,11 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
             let fraction = |x| if x == geometric_length { Q::one() } else { q(x).unwrap() / length };
             (fraction(start), fraction(end))
         } else {
-            let mut lo = geometric_length;
-            let mut hi = geometric_length;
-            while q(lo).ok_or("unrepresentable member length")?.pow(2) > e.l2 { lo = lo.next_down(); }
-            while q(hi).ok_or("unrepresentable member length")?.pow(2) < e.l2 { hi = hi.next_up(); }
-            let (lo, hi) = (q(lo).unwrap(), q(hi).unwrap());
-            let width = |length: &Q| {
-                let b = if end == geometric_length { Q::one() } else { q(end).unwrap() / length };
-                b - q(start).unwrap() / length
-            };
-            let mean = (&qa + &qb) / qi(2);
-            let (left, right) = (width(&lo) * &mean, width(&hi) * &mean);
-            let centre = (&left + &right) / qi(2);
-            model.nodal[e.ni][0] += &centre * &e.dx;
-            model.nodal[e.ni][1] += &centre * &e.dz;
-            let field = fields.entry(e.id).or_default();
-            let mut corrections = vec![Q::zero(), -&mean];
-            if qa.signum() != qb.signum() && !qa.is_zero() && !qb.is_zero() {
-                corrections.push(-qb.pow(2) / (qi(2) * (&qb - &qa)));
-            }
-            let max_width = width(&lo).max(width(&hi));
-            field.correction_low += corrections.iter().min().unwrap() * &max_width * &e.l2;
-            field.correction_high += corrections.iter().max().unwrap() * max_width * &e.l2;
-            if !model.restrained[e.ni][0] || !model.restrained[e.ni][1] {
-                field.resultant_radius += (left - right).abs() / qi(2);
+            let field = partial.entry(e.id).or_default();
+            if end == geometric_length {
+                field.add_tail(q(start).unwrap(), qa, qb);
+            } else {
+                field.add_span(q(start).unwrap(), q(end).unwrap(), qa, qb);
             }
             continue;
         };
@@ -101,10 +80,59 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
         field.start_share += share_i * &e.l2;
         field.add_span(a, b, qa * &e.l2, qb * &e.l2);
     }
+    for (id, physical_field) in partial {
+        let e = members[&id];
+        let (lo, hi) = crate::certify::exact::sqrt_f64_bounds(&e.l2)?;
+        let (lo, hi) = (q(lo).unwrap(), q(hi).unwrap());
+        let [low, high] = physical_field.intensity_envelopes(&lo, &hi);
+        let resultant = products(&low.total, &high.total, &hi.recip(), &lo.recip());
+        let centre = (&resultant.0 + &resultant.1) / qi(2);
+        model.nodal[e.ni][0] += &centre * &e.dx;
+        model.nodal[e.ni][1] += &centre * &e.dz;
+        let field = fields.entry(id).or_default();
+        if !model.restrained[e.ni][0] || !model.restrained[e.ni][1] {
+            field.resultant_radius = resultant.1 - centre;
+        }
+        let (low_start, high_start) = (-&low.total, -&high.total);
+        let high_force = extrema(low, e, &Q::one(), low_start)?.1;
+        let low_force = extrema(high, e, &Q::one(), high_start)?.0;
+        (field.correction_low, field.correction_high) = products(&low_force, &high_force, &lo, &hi);
+    }
     Ok(fields)
 }
 
+fn products(a: &Q, b: &Q, c: &Q, d: &Q) -> (Q, Q) {
+    let corners = [a * c, a * d, b * c, b * d];
+    (corners.iter().min().unwrap().clone(), corners.into_iter().max().unwrap())
+}
+
 impl AxialField {
+    fn add_tail(&mut self, start: Q, a: Q, b: Q) {
+        let entry = self.tails.entry(start).or_default();
+        entry.0 += a;
+        entry.1 += b;
+    }
+
+    fn intensity_envelopes(&self, lo: &Q, hi: &Q) -> [Self; 2] {
+        let mut lower = self.clone();
+        let mut upper = self.clone();
+        let (mut end_low, mut end_high) = (Q::zero(), Q::zero());
+        for (start, (a, b)) in &self.tails {
+            let at_lo = a + (b - a) * (lo - start) / (hi - start);
+            let left = at_lo.clone().min(b.clone());
+            let right = at_lo.max(b.clone());
+            lower.add_span(start.clone(), lo.clone(), a.clone(), left.clone());
+            upper.add_span(start.clone(), lo.clone(), a.clone(), right.clone());
+            end_low += left;
+            end_high += right;
+        }
+        let low = end_low.min(Q::zero());
+        let high = end_high.max(Q::zero());
+        lower.add_span(lo.clone(), hi.clone(), low.clone(), low);
+        upper.add_span(lo.clone(), hi.clone(), high.clone(), high);
+        [lower, upper]
+    }
+
     fn add_span(&mut self, a: Q, b: Q, qa: Q, qb: Q) {
         if a == b { return; }
         self.total += (&b - &a) * (&qa + &qb) / qi(2);
@@ -183,7 +211,7 @@ pub(super) fn physical_support(input: &SolverInput) -> Option<AxialSupport> {
         if input.nodes.values().all(|n| fixed.contains(&n.id)) { return Some(AxialSupport::Both); }
     }
     if input.elements.len() != 1 || input.nodes.len() != 2 || input.supports.len() != 1
-        || !input.loads.iter().all(|l| matches!(l, SolverLoad::AxialDistributed(_))) { return None; }
+        || !input.loads.iter().all(|l| matches!(l, SolverLoad::AxialDistributed(_)) || matches!(l, SolverLoad::Nodal(p) if p.fx == 0.0 && p.fz == 0.0 && p.my == 0.0)) { return None; }
     let e = input.elements.values().next()?;
     let s = input.supports.values().next()?;
     if e.elem_type != "frame" || e.hinge_start || e.hinge_end || s.support_type != "fixed" { return None; }
@@ -209,19 +237,19 @@ fn physical_member_limit(e: &PElem, field: &AxialField, support: AxialSupport, c
     use crate::certify::exact::{sqrt_f64_bounds, to_f64_down, to_f64_up};
     let (lo, hi) = sqrt_f64_bounds(&e.l2)?;
     let (mut lo, mut hi) = (q(lo).unwrap(), q(hi).unwrap());
-    let slope_bound: Q = field.tails.iter().map(|(_, a, b)| (b - a).abs() / qi(2) + a.abs().max(b.abs())).sum();
     for _ in 0..128 {
-        let mut trial = field.clone();
-        for (start, qa, qb) in &field.tails {
-            trial.add_span(start.clone(), lo.clone(), qa.clone(), qb.clone());
-        }
-        let start = match support { AxialSupport::FreeJ => -&trial.total, _ => Q::zero() };
-        let (min, max) = extrema(trial, e, &Q::one(), start)?;
-        let peak = match support { AxialSupport::Both => (max - min) / qi(2), _ => min.abs().max(max.abs()) };
-        let error = qi(2) * &slope_bound * (&hi - &lo);
-        let wide = &peak + &error;
+        let bounds = |f: AxialField| {
+            let start = match support { AxialSupport::FreeJ => -&f.total, _ => Q::zero() };
+            extrema(f, e, &Q::one(), start)
+        };
+        let [low_field, high_field] = field.intensity_envelopes(&lo, &hi);
+        let (mut low, mut high) = (bounds(low_field)?, bounds(high_field)?);
+        if matches!(support, AxialSupport::FreeJ) { std::mem::swap(&mut low, &mut high); }
+        let (narrow, wide) = match support {
+            AxialSupport::Both => ((low.1 - high.0) / qi(2), (high.1 - low.0) / qi(2)),
+            _ => ((-high.0).max(low.1), (-low.0).max(high.1)),
+        };
         if wide.is_zero() { return Ok((f64::INFINITY, f64::INFINITY)); }
-        let narrow = peak - error;
         if narrow.is_positive() {
             let lower = to_f64_down(&(capacity / wide)).ok_or("axial limit outside floating-point range")?;
             let upper = to_f64_up(&(capacity / narrow)).ok_or("axial limit outside floating-point range")?;

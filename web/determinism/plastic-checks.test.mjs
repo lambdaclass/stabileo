@@ -149,7 +149,7 @@ test('known wrong result: #1927 a uniform axial span reaches the restrained irra
 });
 
 for (const scenario of ['cancelled loads', 'axial before bending', 'fixed interior peak', 'zero nodal load']) {
-  test.skip('known wrong result: #1927 planar limit with ' + scenario, () => {
+  test('known wrong result: #1927 planar limit with ' + scenario, () => {
     const span = (a, b, q) => ({ type: 'axialDistributed', data: { elementId: 1, a, b, qI: q, qJ: q } });
     const input = structuredClone(scenario === 'fixed interior peak' ? axialCases.stationRange : axialCases.width);
     const solve = () => plain(wasm.plastic_limit_2d(JSON.stringify(input)));

@@ -186,7 +186,7 @@ fn unique_key<V>(map: &HashMap<String, V>, id: usize) -> String {
 }
 
 enum FactorCheck {
-    Bending { lower: f64, upper: f64, motion: LimitMotion },
+    Bending { lower: f64, upper: f64, motion: Option<LimitMotion> },
     Contradicted { lower: f64, reason: String },
     Bracketed { lower: f64, upper: f64, reason: String },
     Axial { lower: f64, upper: f64 },
@@ -296,8 +296,11 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
     };
     let upper = |v: &crate::certify::exact::Q| to_f64_up(v).ok_or_else(|| refused("upper bound out of range".into()));
     let mut up = upper(&mech.lambda_upper)?;
-    let mut lower = static_lower(&model, &c, &axial_fields, np)?;
-    for (node, x, z) in axial::resultant_perturbations(&model, &axial_fields) {
+    let field = c.static_field.as_ref().ok_or_else(|| c.static_reason.clone().unwrap_or_else(|| "no static bound".into()))?;
+    let (mut lower, lower_squared) = static_lower(&model, field, &axial_fields, np)?;
+    let perturbations = axial::resultant_perturbations(&model, &axial_fields);
+    let fixed_resultants = perturbations.is_empty();
+    for (node, x, z) in perturbations {
         let centre = model.nodal[node].clone();
         for sign in [-1, 1] {
             let factor = crate::certify::exact::qi(sign);
@@ -306,7 +309,7 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
             let vertex = plastic_candidates(&model, None).map_err(refused)?;
             let check = crate::certify::plastic::check_mechanism(&model, mechanism).map_err(refused)?;
             let vertex_upper = upper(&check.lambda_upper)?;
-            let vertex_lower = static_lower(&model, &vertex, &axial_fields, np)?;
+            let (vertex_lower, _) = static_lower(&model, vertex.static_field.as_ref().ok_or("no perturbed static field")?, &axial_fields, np)?;
             lower = lower.min(vertex_lower);
             up = up.max(vertex_upper);
         }
@@ -315,7 +318,9 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
     if lower > up { return Err(format!("inconsistent static and kinematic bounds [{lower}, {up}]")); }
     let contradicted = lambda > up * (1.0 + 1e-7) || lambda < lower * (1.0 - 1e-6);
     if !contradicted && crate::certify::plastic::narrow_collapse_interval(lower, up, lambda) && lower >= lambda * (1.0 - 1e-6) && lambda >= up * (1.0 - 1e-6) {
-        return Ok(FactorCheck::Bending { lower, upper: up, motion: checked_motion(&model, mechanism, mech) });
+        let motion = (fixed_resultants && lower_squared == mech.lambda_upper.pow(2))
+            .then(|| checked_motion(&model, mechanism, mech));
+        return Ok(FactorCheck::Bending { lower, upper: up, motion });
     }
     let lower = lower * (1.0 - 1e-9);
     let bounds = format!("the exact certificate bounds the collapse factor by [{lower}, {up}]");
@@ -327,11 +332,10 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
 }
 
 fn static_lower(
-    model: &crate::certify::plastic::PlasticModel, c: &crate::certify::plastic::PlasticCandidates,
+    model: &crate::certify::plastic::PlasticModel, field: &crate::certify::plastic::StaticField,
     axial_fields: &HashMap<usize, axial::AxialField>, np: &HashMap<usize, f64>,
-) -> Result<f64, String> {
+) -> Result<(f64, crate::certify::exact::Q), String> {
     use crate::certify::{exact::{q, sqrt_f64_bounds, to_f64_down}, plastic::check_static};
-    let field = c.static_field.as_ref().ok_or_else(|| c.static_reason.clone().unwrap_or_else(|| "no static bound".into()))?;
     let bending = check_static(model, field)?.lambda_lower;
     let mut lower_sq = bending.pow(2);
     for (e, [fx, fz, _]) in model.elems.iter().zip(&field.elems) {
@@ -342,11 +346,12 @@ fn static_lower(
         let available = (capacity * &field.lambda).pow(2) * &e.l2;
         if &lower_sq * &demand > available { lower_sq = available / demand; }
     }
-    if lower_sq == bending.pow(2) {
-        to_f64_down(&bending).ok_or_else(|| "static load factor out of range".into())
+    let lower = if lower_sq == bending.pow(2) {
+        to_f64_down(&bending).ok_or_else(|| "static load factor out of range".to_owned())?
     } else {
-        Ok(sqrt_f64_bounds(&lower_sq)?.0)
-    }
+        sqrt_f64_bounds(&lower_sq)?.0
+    };
+    Ok((lower, lower_sq))
 }
 
 fn uniform_stiffness(input: &SolverInput) -> SolverInput {
@@ -749,7 +754,8 @@ pub fn limit_analysis_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Has
                     return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion: None, confirmation: Confirmation::Exact });
                 }
                 Ok(FactorCheck::Bending { lower, upper, motion }) => {
-                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion: Some(motion), confirmation: Confirmation::Exact });
+                    if motion.is_none() { hinges.clear(); }
+                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion, confirmation: Confirmation::Exact });
                 }
                 Ok(check) => check.confirmation(lambda),
                 Err(reason) => Confirmation::OutOfScope { reason },
