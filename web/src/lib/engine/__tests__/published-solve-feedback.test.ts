@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { tp } from '../../i18n';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { createPlate, meshBeforeAnalysis } from '../../store/physical-plates';
 import { runGlobalSolve } from '../live-calc';
@@ -16,12 +17,14 @@ it('known wrong result: #1928 the published solve keeps the unmeshed-plate refus
   uiStore.analysisMode = 'pro';
   const nodes = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   for (const id of nodes) modelStore.addSupport(id, 'fixed');
-  const plate = createPlate({ outline: nodes, materialId: 1, thickness: 0.15 });
+  const plate = createPlate({ name: 'West slab', outline: nodes, materialId: 1, thickness: 0.15 });
   if ('problem' in plate) throw Error(plate.problem);
   meshBeforeAnalysis.value = false;
   const outcome = await runGlobalSolve();
   if (outcome.ok) throw Error('unexpected successful unmeshed solve');
-  expect(uiStore.toasts.filter(toast => toast.type === 'error' && toast.message === outcome.error)).toHaveLength(1);
+  const refusal = tp('plates.analysisNeedsMesh', { names: 'West slab' });
+  expect(outcome.error).toBe(refusal);
+  expect(uiStore.toasts.filter(toast => toast.type === 'error').map(toast => toast.message)).toEqual([refusal]);
   expect(resultsStore.results3D).toBeNull();
 });
 
