@@ -321,7 +321,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await context.close();
   });
 
-  test.skip('@smoke known wrong result: #1927 a navigation during the detailing read retries the saved workspace', async ({ browser }) => {
+  test('@smoke a navigation during the detailing read retries the saved workspace', async ({ browser }) => {
     const { code, backend } = sketchAssignment();
     backend.assignments.get('asg')!.reveal = 'after_close';
     const context = await browser.newContext();
@@ -569,6 +569,24 @@ test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual 
 });
 
 
+
+test.skip('@smoke known wrong result: #1927 the practice hand-in follows the assigned degree question', async ({ browser }) => {
+  const context = await browser.newContext();
+  const spec = { ...SPEC, kinematicQuestion: { classification: 'isostatic' } };
+  const page = await person(context, new Backend(), TEACHER, [spec]);
+  await page.goto('/app/education?e2e=1');
+  await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
+  await page.getByTestId('edu-practice').click();
+  await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  await page.locator('input[name=kinematic][value=hyperstatic]').check();
+  await page.getByTestId('edu-step-handin').click();
+  await page.locator('.handin-name input').fill('Practice');
+  await page.getByTestId('edu-handin-code').click();
+  const submission = JSON.parse(Buffer.from(await page.locator('.handin-code').inputValue(), 'base64').toString());
+  expect(submission.answers.find((a: { key: string }) => a.key === 'k')?.answer).toBe('hyperstatic');
+  expect(submission.answers.some((a: { key: string }) => a.key === 'kd')).toBe(false);
+  await context.close();
+});
 
 const flatSketchSpec = { ...SPEC, diagramSketchQuestions: [{ diagram: 'N', elementIndex: 0 }] };
 

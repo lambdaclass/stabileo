@@ -278,6 +278,25 @@ test.describe('@smoke Education — free bodies and handing in', () => {
     await expect(tab).not.toHaveClass(/done/);
   });
 
+  for (const change of ['reveal', 'new solve'] as const) {
+    test.skip('known wrong result: #1927 free-body hints expire after ' + change, async ({ page }) => {
+      await bootEducation(page);
+      await page.locator('.exercise-card', { hasText: /portal frame/i }).first().click();
+      await page.getByTestId('edu-practice').click();
+      await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+      await page.getByTestId('edu-step-freeBody').click();
+      for (const end of ['i', 'j']) for (const dof of ['Fx', 'Fy', 'M']) await page.getByTestId(`edu-fb-0-${end}-${dof}`).fill('0');
+      await page.getByTestId('edu-fb-verify').click();
+      await expect(page.locator('.fb .hint').first()).toContainText(/Bar 1/);
+      if (change === 'reveal') await page.locator('.fb .reveal-btn').first().click();
+      else await page.evaluate(async () => {
+        window.__stabileoActions.updateLoad(1, { fx: 1, fz: 0 });
+        await window.__stabileoActions.solve();
+      });
+      await expect(page.locator('.fb .hint')).toHaveCount(0);
+    });
+  }
+
   test('the list reads ranges, a frame asks for each bar on its own, and handing in is the last step', async ({ page }) => {
     await bootEducation(page);
     const statements = await page.locator('.exercise-desc').allTextContents();
