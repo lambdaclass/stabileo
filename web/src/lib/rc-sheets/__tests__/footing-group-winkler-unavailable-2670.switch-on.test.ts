@@ -26,18 +26,18 @@ describe('a strip on springs is read on them only where every load reaches the s
     expect(s.winkler!.q).toBeGreaterThan(0);
   });
 
-  it.skip('known wrong result: #2670 gives no spring reading when a column has no service load', () => {
+  it('gives no spring reading when a column has no service load', () => {
     const s = winklerOf([column(1, 0), column(2, 4, { service: undefined }), column(3, 8)]);
     expect(s.rigid).toBe(false);
     expect(s.winkler).toBeUndefined();
   });
 
-  it.skip('known wrong result: #2670 gives no spring reading when a combination is missing at a column other than the first', () => {
+  it('gives no spring reading when a combination is missing at a column other than the first', () => {
     const s = winklerOf([column(1, 0), column(2, 4), column(3, 8, { combos: [{ combo: 'U', N: 840, Mx: 0, My: 0, Vx: 0, Vy: 0 }, { combo: 'U2', N: 1500, Mx: 0, My: 0, Vx: 0, Vy: 0 }] })]);
     expect(s.winkler).toBeUndefined();
   });
 
-  it.skip('known wrong result: #2670 gives no spring reading when the first column lacks a combination the others have', () => {
+  it('gives no spring reading when the first column lacks a combination the others have', () => {
     const s = winklerOf([column(1, 0), column(2, 4, { combos: [{ combo: 'U', N: 840, Mx: 0, My: 0, Vx: 0, Vy: 0 }, { combo: 'U2', N: 1500, Mx: 0, My: 0, Vx: 0, Vy: 0 }] }), column(3, 8)]);
     expect(s.winkler).toBeUndefined();
   });
