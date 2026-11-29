@@ -17864,8 +17864,6 @@ const de: Translations = {
   "aids.direction": "Richtung",
   "aids.directionHint": "Balken, Wände und Rampen nur in x, nur in y oder frei.",
   "aids.dir.free": "Frei",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Treppen und Rampen im Grundriss zeichnen",
   "building.stairs.drawHint": "Klicken Sie auf den Antritt, jeden Knick und den Austritt entlang der Lauflinie; R wechselt die nächste Seite zwischen Stufen und Rampe, Enter beendet. Sie verbindet den Boden des Geschosses mit seiner Decke, sofern keine anderen Ebenen gewählt sind.",
   "building.stairs.firstRiser": "Erste Steigung",

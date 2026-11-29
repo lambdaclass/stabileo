@@ -16,7 +16,7 @@ const SEAM = [
   'components/pro/ProWindStructure.svelte', 'components/pro/ProDirectAnalysis.svelte', 'components/pro/ProMesher.svelte',
   'components/pro/ProEditPanel.svelte', 'components/pro/ProMovingLoadsPanel.svelte',
   'components/pro/building/UnderlayRow.svelte', 'components/pro/building/UnderlayConvertDialog.svelte', 
-  'components/pro/building/BuildingBeams.svelte', 'components/pro/generators/GeneratorOutput.svelte',
+  'components/viewport/DraftingAids.svelte', 'components/viewport/PlanDrawBar.svelte', 'components/pro/generators/GeneratorOutput.svelte',
   'components/pro/dynamics/TimeHistoryPanel.svelte', 'components/pro/dynamics/GroundMotionRow.svelte', 'components/pro/nonlinear/PushoverView.svelte',
   'components/pro/spec/SpecSurfaces.svelte', 'components/pro/plates/PlateMeshSettings.svelte', 'components/pro/design/FootingMatPanel.svelte',
   'components/pro/design/FootingMatPhysicalPanel.svelte', 'components/pro/design/DesignFilterBar.svelte', 'components/property/MemberOffsetEditor.svelte',

@@ -17578,8 +17578,6 @@ const hu: Translations = {
   "aids.direction": "Irány",
   "aids.directionHint": "Gerendák, falak és rámpák csak x-ben, csak y-ban vagy szabadon.",
   "aids.dir.free": "Szabad",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Lépcsők és rámpák rajzolása alaprajzon",
   "building.stairs.drawHint": "Kattintson az indulásra, minden törésre és az érkezésre a járásvonal mentén; R a következő oldalt fokok és rámpa között váltja, az Enter befejezi. A szint padlóját köti a mennyezetéhez, ha más szint nincs kiválasztva.",
   "building.stairs.firstRiser": "Első fellépő",

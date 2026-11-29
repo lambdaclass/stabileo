@@ -18027,8 +18027,6 @@ const en: Record<string, string> = {
   "aids.direction": "Direction",
   "aids.directionHint": "Beams, walls and ramps along x only, y only, or any way.",
   "aids.dir.free": "Free",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Draw stairs and ramps on the plan",
   "building.stairs.drawHint": "Click the foot, each corner and the head along the walking line; R switches the next side between steps and ramp, Enter finishes. It joins the storey's floor to its ceiling unless other levels are chosen.",
   "building.stairs.firstRiser": "First riser",

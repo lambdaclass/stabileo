@@ -18016,8 +18016,6 @@ const es: Record<string, string> = {
   "aids.direction": "Dirección",
   "aids.directionHint": "Vigas, tabiques y rampas sólo en x, sólo en y, o libres.",
   "aids.dir.free": "Libre",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Dibujar escaleras y rampas en planta",
   "building.stairs.drawHint": "Hacé clic en el arranque, en cada quiebre y en la llegada sobre la línea de huella; R cambia el lado siguiente entre escalones y rampa, Enter termina. Une el piso de la planta con su techo salvo que elijas otros niveles.",
   "building.stairs.firstRiser": "Primera alzada",

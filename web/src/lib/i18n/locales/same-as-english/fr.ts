@@ -876,8 +876,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'building.cols.sections',
   'aids.ortho',
   'aids.direction',
-  'aids.dir.x',
-  'aids.dir.y',
   'planDraw.slabMode.rect',
   'planDraw.key.load',
   'planDraw.loadMode.rect',

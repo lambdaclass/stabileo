@@ -17864,8 +17864,6 @@ const fr: Translations = {
   "aids.direction": "Direction",
   "aids.directionHint": "Poutres, voiles et rampes seulement en x, seulement en y, ou libres.",
   "aids.dir.free": "Libre",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Dessiner escaliers et rampes en plan",
   "building.stairs.drawHint": "Cliquez le départ, chaque angle et l’arrivée le long de la ligne de foulée ; R alterne le côté suivant entre marches et rampe, Entrée termine. Il relie le sol du niveau à son plafond, sauf si d’autres niveaux sont choisis.",
   "building.stairs.firstRiser": "Première contremarche",

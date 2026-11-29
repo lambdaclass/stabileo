@@ -5,6 +5,7 @@
   import { uiStore } from '../../lib/store/ui.svelte';
   import { modelStore } from '../../lib/store/model.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
+  import { axisName } from '../../lib/axes/display';
 
   import ProfilePick from './ProfilePick.svelte';
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
@@ -198,7 +199,7 @@
           · {t('planDraw.topping')} <input value={cm(sl.ribs.c)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.c = v; }} data-testid="plan-draw-ribs-c" /> cm</label>
         {#if sl.typology === 'joist'}
           <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.direction')} title={t('planDraw.direction')}>
-            {#each ['x', 'y'] as const as d (d)}<button class:on={sl.direction === d} role="radio" aria-checked={sl.direction === d} onclick={() => (sl.direction = d)} data-testid="plan-draw-slab-dir-{d}">{d.toUpperCase()}</button>{/each}
+            {#each ['x', 'y'] as const as d (d)}<button class:on={sl.direction === d} role="radio" aria-checked={sl.direction === d} onclick={() => (sl.direction = d)} data-testid="plan-draw-slab-dir-{d}">{axisName(d === 'x' ? 0 : 1)}</button>{/each}
           </div>
         {/if}
       {:else}

@@ -626,8 +626,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'building.cols.name',
   'aids.ortho',
   'aids.polar',
-  'aids.dir.x',
-  'aids.dir.y',
   'planDraw.slabMode.polygon',
   'planDraw.key.stair',
   'planDraw.key.load',

@@ -17865,8 +17865,6 @@ const tr: Translations = {
   "aids.direction": "Yön",
   "aids.directionHint": "Kirişler, perdeler ve rampalar yalnız x'te, yalnız y'de veya serbest.",
   "aids.dir.free": "Serbest",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Planda merdiven ve rampa çiz",
   "building.stairs.drawHint": "Yürüme çizgisi boyunca başlangıca, her kırılmaya ve varışa tıklayın; R sonraki kenarı basamak ile rampa arasında değiştirir, Enter bitirir. Başka seviyeler seçilmedikçe katın tabanını tavanına bağlar.",
   "building.stairs.firstRiser": "İlk rıht",

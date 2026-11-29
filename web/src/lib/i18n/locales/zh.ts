@@ -17602,8 +17602,6 @@ const zh: Translations = {
   "aids.direction": "方向",
   "aids.directionHint": "梁、墙和坡道仅沿 x、仅沿 y 或自由绘制。",
   "aids.dir.free": "自由",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "在平面上绘制楼梯和坡道",
   "building.stairs.drawHint": "沿行走线依次点击起点、每个转折和终点；R 切换下一段为台阶或坡道，Enter 结束。默认连接本层楼面与其顶板，除非选择其他楼层。",
   "building.stairs.firstRiser": "首级踏步高",

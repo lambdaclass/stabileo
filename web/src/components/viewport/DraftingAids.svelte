@@ -8,6 +8,7 @@
   import { OSNAP_MODES } from '../../lib/model/osnap-modes';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { t } from '../../lib/i18n';
+  import { axisName } from '../../lib/axes/display';
 
   let open = $state(false);
   const STEPS = [90, 45, 30, 15, 10, 5];
@@ -46,7 +47,7 @@
   </span>
   <button class="da-t" class:on={planDraw.aids.track} aria-pressed={planDraw.aids.track} onclick={() => planDraw.setAid('track', !planDraw.aids.track)} title={t('aids.trackHint')} data-testid="aid-track">{t('aids.track')} <kbd>F11</kbd></button>
   <span class="da-dir" role="radiogroup" aria-label={t('aids.direction')} title={t('aids.directionHint')}>
-    {#each DIRECTIONS as d (d)}<button class:on={planDraw.aids.direction === d} role="radio" aria-checked={planDraw.aids.direction === d} onclick={() => planDraw.setAid('direction', d)} data-testid="aid-dir-{d}">{t(`aids.dir.${d}`)}</button>{/each}
+    {#each DIRECTIONS as d (d)}<button class:on={planDraw.aids.direction === d} role="radio" aria-checked={planDraw.aids.direction === d} onclick={() => planDraw.setAid('direction', d)} data-testid="aid-dir-{d}">{d === 'free' ? t('aids.dir.free') : axisName(d === 'x' ? 0 : 1)}</button>{/each}
   </span>
 </div>
 

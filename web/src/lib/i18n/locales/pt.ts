@@ -17669,8 +17669,6 @@ const pt: Translations = {
   "aids.direction": "Direção",
   "aids.directionHint": "Vigas, paredes e rampas só em x, só em y, ou livres.",
   "aids.dir.free": "Livre",
-  "aids.dir.x": "X",
-  "aids.dir.y": "Y",
   "building.stairs.draw": "Desenhar escadas e rampas na planta",
   "building.stairs.drawHint": "Clique no arranque, em cada quebra e na chegada sobre a linha de piso; R troca o próximo lado entre degraus e rampa, Enter termina. Liga o piso do pavimento ao teto, salvo se escolher outros níveis.",
   "building.stairs.firstRiser": "Primeiro espelho",
