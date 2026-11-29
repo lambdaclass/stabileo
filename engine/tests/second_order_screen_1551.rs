@@ -788,7 +788,13 @@ fn review_1927_a_physical_bound_covers_every_contributing_load_and_component() {
         &[(1, &beam), (2, &truss)],
     ).unwrap();
     assert_eq!(bound(&combined(1.0, 0.0)), bound(&beam));
-    for result in [both, combined(1.0, 1.0), combined(-1.0, 0.0)] {
+    let reversed = combined(-1.0, 0.0);
+    assert_eq!(reversed.element_forces.len(), 4);
+    for force in &reversed.element_forces {
+        let tension = if force.element_id == 4 { -beam_load["data"]["fx"].as_f64().unwrap() } else { 0.0 };
+        assert!((force.n_start - tension).abs() < 1e-6 && (force.n_end - tension).abs() < 1e-6, "{force:?}");
+    }
+    for result in [both, combined(1.0, 1.0), reversed] {
         assert!(result.structured_diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")));
         assert_eq!(bound(&result), None);
     }
