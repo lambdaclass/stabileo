@@ -6,7 +6,7 @@ import { windHeightField } from '../../../engine/loads/wind-pressure-field';
 
 for (const id of ['pro-rc-lift-core', 'pro-rc-party-wall']) {
   for (const entry of ['generator', 'gallery']) {
-    it.skip.each(['x', 'y'] as const)(`known wrong result: #2670 ${id} ${entry} has physical walls alone supporting its overrun in %s`, axis => {
+    it.each(['x', 'y'] as const)(`known wrong result: #2670 ${id} ${entry} has physical walls alone supporting its overrun in %s`, axis => {
       const text = entry === 'generator' ? BUILDINGS[id]!() : readFileSync(new URL(`../${id}.stabileo.txt`, import.meta.url), 'utf8');
       const parsed = codeToModel(text);
       expect(parsed.errors).toEqual([]);

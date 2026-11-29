@@ -84,7 +84,7 @@ export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
   'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'familySeismicMassCentre', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
-  'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
+  'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
@@ -151,7 +151,7 @@ interface FeatureSnapshotFields {
   nodes?: Entries<{ x: number; y: number; z?: number }>;
   materials?: Entries<Mat>;
   elements?: Entries<Elem>;
-  sections?: Entries<{ id: number; a?: number; shearAreas?: unknown; rotation?: number }>;
+  sections?: Entries<{ id: number; name?: string; a?: number; shearAreas?: unknown; rotation?: number }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
   supports?: Entries<Sup>;
   loads?: FeatureLoad[];
@@ -907,6 +907,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
 
   const quads = values(s.quads);
+  if (unifiedPlates()) {
+    const jambs = new Set(values(s.sections).filter(section => section.name === 'Jamba 15×15').map(section => section.id));
+    if (jambs.size && elements.some(e => e.sectionId !== undefined && jambs.has(e.sectionId)
+      && values(s.groups).some(g => (g.data as { kind?: string } | undefined)?.kind === 'wall'
+        && g.members?.nodes?.includes(e.nodeI) && g.members.nodes.includes(e.nodeJ)))) f.add('galleryLiftJamb');
+  }
   if (sevenStoreyCoreMissingSupport(s)) f.add('sevenStoreyCoreMissingSupport');
   const massCarriers = [...elements, ...quads, ...values(s.plates), ...values(s.quad9s), ...values(s.solidShells), ...values(s.curvedShells)];
   let minElasticModulus = Infinity;

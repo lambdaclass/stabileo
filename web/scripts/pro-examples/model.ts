@@ -14,7 +14,6 @@ const fmt = (o: Record<string, unknown>) => Object.entries(o)
 export type Vec = { x: number; y: number; z: number };
 
 export class Model {
-  private out: string[] = [];
   private nodeAt = new Map<string, number>();
   nodes = new Map<number, Vec>();
   members = new Map<number, { i: number; j: number; type: 'frame' | 'truss'; sec: number; rollAngle?: number }>();
