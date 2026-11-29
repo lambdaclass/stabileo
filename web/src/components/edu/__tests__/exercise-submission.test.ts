@@ -117,3 +117,19 @@ it.each([[[2, 3], false], [[0, 0.7, 0.5, 1], false], [[0, 0, 1], false], [[0.1, 
     expect(fromSubmissionCode(toSubmissionCode(work)).ok).toBe(valid);
   },
 );
+
+it.skip.each([undefined, 'M', 'V'] as const)('known wrong result: #1927 the review preserves a sketch convention through file and code (%s)', async diagram => {
+  const { render } = await import('svelte/server');
+  const { default: Review } = await import('../SubmissionReview.svelte');
+  const sketch = { points: [{ t: 0, value: 0.0004 }, { t: 1, value: -1 }], powers: ['linear' as const] };
+  const row = { label: 'Drawing', answer: '', key: 'sk:0', outcome: 'pending' as const, unit: diagram === 'M' ? 'kN·m' : 'kN', diagram, sketch };
+  const submission = { ...SUB, answers: [row] };
+  for (const parsed of [fromSubmissionFile(toSubmissionFile(submission)), fromSubmissionCode(toSubmissionCode(submission))]) {
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect.soft(parsed.submission.answers[0]?.diagram).toBe(diagram);
+    const html = render(Review, { props: { submission: parsed.submission, spec: null, onclose() {} } }).body;
+    expect(html).toContain('(0, 0.0004)');
+    expect(html.includes('class="ds-curve')).toBe(!!diagram);
+    if (diagram) expect(html).toMatch(diagram === 'M' ? /class="ds-sign[^>]*>−</ : /class="ds-sign[^>]*>\+</);
+  }
+});

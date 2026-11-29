@@ -293,3 +293,15 @@ it('known wrong result: #1927 — the submitted sketch preview distinguishes equ
   };
   expect(preview('linear')).not.toEqual(preview('quadratic'));
 });
+
+it.skip('known wrong result: #1927 ambiguous comma grouping cannot silently change the force by three orders of magnitude', () => {
+  const previous = i18n.locale;
+  try {
+    setLocale('en');
+    expect(markNumber('1,000', 1, true, 'kN')).toBe('pending');
+    expect(markNumber('1000', 1000, true, 'kN')).toBe('correct');
+    setLocale('es');
+    expect(markNumber('1,5', 1.5, true, 'kN')).toBe('correct');
+    expect(markNumber('1.005', 1.005, true, 'kN')).toBe('correct');
+  } finally { setLocale(previous); }
+});

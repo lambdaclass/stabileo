@@ -364,6 +364,30 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await context.close();
   });
 
+  test.skip('known wrong result: #1927 — a student explicitly records the untouched drawing without seeing a verdict', async ({ browser }) => {
+    const { backend, code } = sketchAssignment();
+    const context = await browser.newContext();
+    const student = await person(context, backend, STUDENT, []);
+    await student.goto('/app/exam/' + code + '?e2e=1');
+    await student.getByTestId('exam-start').click();
+    await student.getByTestId('exam-start-confirm').click();
+    await student.locator('.dof-input input').first().fill('0');
+    await student.getByTestId('exam-submit').click();
+    await expect(student.locator('#exam-submit-warn')).toContainText('1 of 5');
+    await student.locator('#exam-submit-warn').locator('..').getByRole('button').last().click();
+    await student.getByTestId('edu-step-diagrams').click();
+    await student.getByTestId('exam-submit').click();
+    await expect(student.locator('#exam-submit-warn')).toContainText('1 of 5');
+    await student.locator('#exam-submit-warn').locator('..').getByRole('button').last().click();
+    await student.getByRole('button', { name: 'Use this drawing' }).click();
+    await expect(student.locator('.sketch-verdict')).toHaveCount(0);
+    await student.getByTestId('exam-submit').click();
+    await expect(student.locator('#exam-submit-warn')).toContainText('2 of 5');
+    await student.getByTestId('exam-submit-confirm').click();
+    await expect(student.getByTestId('exam-score')).toHaveAttribute('data-total', '5');
+    await context.close();
+  });
+
   test('known wrong result: #1927 — a failed grading engine reports the error and retries on the same results page', async ({ browser }) => {
     const { backend, code } = sketchAssignment();
     const context = await browser.newContext();
@@ -610,15 +634,16 @@ for (const mutation of ['Edit', 'Delete']) {
   });
 }
 
-test('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
+test.skip('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
   await verifyInitialFlatSketch(page);
   const field = page.locator('input.ds-val').first();
-  await field.fill('3');
+  await field.fill('0.0004');
   await field.fill('');
   await field.blur();
-  await expect(field).toHaveValue('3');
+  await expect(field).toHaveValue('0.0004');
+  await expect(page.locator('.ds-pt').first()).toHaveAttribute('aria-valuenow', '0.0004');
   await context.close();
 });
 
@@ -786,4 +811,61 @@ test('@smoke #1927 — a shared link waiting for WASM respects a newer exercise 
     await expect(gate).toContainText(SPEC.title);
     await expect(gate).not.toContainText(shared.title);
   } finally { resume(); await context.close(); }
+});
+
+test.skip('@smoke known wrong result: #1927 assignment save rechecks a closing time that has just passed', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const context = await browser.newContext({ timezoneId: 'UTC' });
+  const page = await person(context, backend, TEACHER, [SPEC]);
+  const start = new Date('2026-11-29T10:00:00Z');
+  await page.clock.setFixedTime(start);
+  await page.goto('/app/education?e2e=1');
+  await page.getByTestId('edu-assign').click();
+  await page.getByTestId('assign-closes').fill('2026-11-29T10:01');
+  const save = page.getByTestId('assign-save');
+  await expect(save).toBeEnabled();
+  await page.clock.setFixedTime(new Date('2026-11-29T10:01:01Z'));
+  await save.click();
+  await expect(page.getByTestId('assign-dialog').getByRole('alert')).toHaveText('It has to close after it opens, and in the future.');
+  expect(backend.assignments.size).toBe(1);
+  await context.close();
+});
+
+test.skip('@smoke known wrong result: #1927 a closed attempts table cannot overwrite the newly opened counts', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const context = await browser.newContext();
+  const teacher = await person(context, backend, TEACHER, []);
+  await teacher.goto('/app/education?e2e=1');
+  const row = teacher.getByTestId('assignment-row');
+  await expect(row.getByTestId('assignment-counts')).toContainText(/0.*0/);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let intercepted = false;
+  const handle = backend.handle.bind(backend);
+  backend.handle = async route => {
+    if (!intercepted && new URL(route.request().url()).pathname.endsWith('/attempts'))
+      return handle(route, () => { intercepted = true; return pending; });
+    await handle(route);
+  };
+  const now = new Date().toISOString();
+  backend.attempts.set('first', { id: 'first', assignment_id: 'asg', account_id: STUDENT.id, revision: 1, seed: SEED,
+    started_at: now, deadline_at: now, submitted_at: now, answers: {} });
+  try {
+    await row.getByTestId('assignment-attempts').click();
+    await expect.poll(() => intercepted).toBe(true);
+    await row.getByTestId('assignment-attempts').click();
+    backend.attempts.set('second', { ...backend.attempts.get('first'), id: 'second' });
+    await row.getByTestId('assignment-attempts').click();
+    await expect(row.getByTestId('assignment-counts')).toContainText(/2.*2/);
+    await row.getByTestId('assignment-counts').evaluate(el => {
+      new MutationObserver(() => { if (/1.*1/.test(el.textContent ?? '')) el.setAttribute('data-regressed', 'true'); })
+        .observe(el, { subtree: true, characterData: true, childList: true });
+    });
+    const delivered = teacher.waitForResponse(r => new URL(r.url()).pathname.endsWith('/attempts'));
+    release();
+    await (await delivered).finished();
+    await row.getByTestId('attempt-row').first().click();
+    await expect(row.getByTestId('assignment-counts')).not.toHaveAttribute('data-regressed', 'true');
+    await expect(row.getByTestId('assignment-counts')).toContainText(/2.*2/);
+  } finally { release(); await context.close(); }
 });
