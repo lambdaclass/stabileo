@@ -1,4 +1,4 @@
-import { columnLayout } from './column-layout';
+import { columnBarOffset, columnLayout } from './column-layout';
 import { below, columnStorey, storeyBars } from './column-run';
 import type { ColumnRow } from './column-row';
 import { CRANK_SLOPE, inwardOf, lapOffset } from './column-stack';
@@ -52,7 +52,7 @@ export function columnElevationBars(row: ColumnRow, rows: readonly ColumnRow[], 
       if (dowels) {
         add(true, bar.dia, [[lapped, Math.max(bottom, lap.from - (lap.to - lap.from))], [lapped, lap.to]]);
       } else {
-        const inset = row.cover + row.adopted.tieDia / 1000 + row.adopted.corner / 2000;
+        const inset = columnBarOffset(row.adopted, row.cover, row.adopted.corner, true);
         const spreadX = step ? step * bar.x / (row.b / 2 - inset) : 0;
         const spreadY = step ? step * bar.y / (row.h / 2 - inset) : 0;
         const shift = Math.hypot(contact * n[0] - spreadX, contact * n[1] - spreadY);
