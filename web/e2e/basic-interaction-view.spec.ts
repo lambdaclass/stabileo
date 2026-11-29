@@ -357,6 +357,8 @@ test('@smoke a held node is selectable until moving it invalidates the displayed
   await page.evaluate(() => window.__stabileoActions.solve());
   await page.getByTestId('rb-cmd-momentY').click();
   await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().diagram)).toBe('moment');
+  await page.getByTestId('rb-cmd-select').click();
+  await page.getByTestId('select-mode-nodes').click();
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
   const before = await page.evaluate(() => window.__stabileo.nodeScreenPos(2)!);
