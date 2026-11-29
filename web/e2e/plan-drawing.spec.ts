@@ -354,7 +354,12 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect(page.getByTestId('building-issue-panelWithoutSlab'), 'the two panels the beams close, still without slab').toHaveCount(2);
     await page.getByTestId('building-tab-slabs').click();
     await page.getByTestId('building-slabs-draw').click();
+    const over = await at(page, 1.5, 2.5, 3);
+    await page.mouse.move(over.x, over.y); await page.mouse.move(over.x + 1, over.y);
+    await expect(page.getByTestId('plan-draw-empty-panel'), 'each empty panel marked while slabs are placed by panel').toHaveCount(2);
     await click(page, 1.5, 2.5, 3);
+    await page.mouse.move(over.x + 2, over.y);
+    await expect(page.getByTestId('plan-draw-empty-panel')).toHaveCount(1);
     await click(page, 4.5, 2.5, 3);
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(2);
     await page.getByTestId('plan-draw-exit').click();

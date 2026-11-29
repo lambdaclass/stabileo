@@ -121,19 +121,23 @@ function slabOutlines(): Array<{ name: string; pts: Array<{ x: number; y: number
   });
 }
 
+/** The panels closed by beams and walls at `z` that no slab covers: their outline and a point inside. */
+export function panelsWithoutSlab(z: number, loops: readonly number[][] = panelsAt(z)): Array<{ outline: Array<{ x: number; y: number }>; center: { x: number; y: number } }> {
+  const slabs = slabOutlines().filter((s) => Math.abs(s.z - z) < 1e-6);
+  const out: Array<{ outline: Array<{ x: number; y: number }>; center: { x: number; y: number } }> = [];
+  for (const loop of loops) {
+    const pts = loop.map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n).map((n) => ({ x: n.x, y: n.y }));
+    if (pts.length < 3) continue;
+    const center = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+    if (!slabs.some((s) => insidePolygon(center, s.pts))) out.push({ outline: pts, center });
+  }
+  return out;
+}
+
 /** Panels closed by beams and walls with no slab in them, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
-  const slabs = slabOutlines();
-  for (const l of levels) {
-    for (const loop of panelsAt(l.z)) {
-      const pts = loop.map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
-      if (pts.length < 3) continue;
-      const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
-      if (slabs.some((s) => Math.abs(s.z - l.z) < 1e-6 && insidePolygon(c, s.pts))) continue;
-      out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...c, z: l.z } });
-    }
-  }
-  for (const s of slabs) if (Math.abs(s.rise) > 1e-6 && s.edges.includes('free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
+  for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
+  for (const s of slabOutlines()) if (Math.abs(s.rise) > 1e-6 && s.edges.includes('free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
 }
 
 /** Columns whose top is on no level, and stairs or ramps that land on nothing at their head. */
