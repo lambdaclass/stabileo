@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
-import { beamLine, splicePieces, type LineAdopted } from '../beam-line';
+import { CIRSOC_LINE, beamLine, splicePieces, type LineAdopted } from '../beam-line';
 import { barArea, groupsArea } from '../bars';
 import { makeFmt } from '../format';
 
@@ -117,4 +117,38 @@ it('known wrong result: #2670 line utilization reports the governing verified ra
   const flexure = sparse.verifications.find(v => v.label === 'rcSheets.v.lineEnvelope')!;
   expect(shear.ratio!).toBeGreaterThan(flexure.ratio!);
   expect(sparse.utilization).toBe(Math.max(...sparse.verifications.map(v => v.ratio ?? 0)));
+});
+
+it.skip('known wrong result: #2670 the final hoop determines both the longitudinal elevation and its reach into each support', () => {
+  const data = rows(), support = data[0]!.demand.ends!.start;
+  const a = beamLine(data, ctx, undefined, fmt).adopted;
+  const code = { ...CIRSOC_LINE, shear: (_c: typeof ctx, _q: unknown, st: { dia: number }) => ({ design: st.dia > 8 ? 1000 : 0, nominal: 1000 }) };
+  const sized = beamLine(data, { ...ctx, tieDiameters: [8, 10, 12] }, undefined, fmt, code);
+  expect(sized.adopted.stirrups![0]!.dia).toBeGreaterThan(8);
+  const verify = beamLine(data, ctx, sized.adopted, fmt, code);
+  expect(sized.bars).toEqual(verify.bars);
+  expect(sized.envelope).toEqual(verify.envelope);
+  for (const dia of [8, 12]) {
+    const r = beamLine(data, ctx, { ...a, stirrups: [{ legs: 2, dia, spacing: 0.1 }] }, fmt);
+    const bottom = r.bars.find(b => b.face === 'bottom' && b.kind === 'continuous')!;
+    expect(bottom.from).toBeCloseTo(-(support.half - ctx.cover - dia / 1000 - 0.016), 12);
+    expect(Math.min(...bottom.shape.pts.map(p => p[1]))).toBeCloseTo(ctx.cover + dia / 1000 + bottom.bars.dia / 2000, 12);
+  }
+});
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s withholds fabrication of a straight cage that crosses a soffit step or opposing layers', async code => {
+  const { rulesFor } = await import('../codes');
+  const { bendingSchedule } = await import('../schedule/schedule');
+  const { fabricationReady } = await import('../schedule/exports');
+  const line = rulesFor(code).beamLine, data = rows({ spans: 2, w: 4 });
+  const make = (h: number[], count: number) => {
+    const r = data.map((row, i) => ({ ...row, h: h[i]!, demand: { ...row.demand, h: h[i]! } }));
+    const bars = { count, dia: 20 };
+    return line(r, ctx, { top: bars, bottom: bars, supportTop: [], spanBottom: [], stirrups: h.map(() => ({ dia: 8, legs: 2, spacing: 0.1 })) }, fmt);
+  };
+  for (const [h, count, ok] of [[[0.6, 0.6], 2, true], [[0.6, 0.4], 2, false], [[0.15, 0.15], 8, false]] as const) {
+    const r = make([...h], count);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.lineFit')!.ok).toBe(ok);
+    expect(fabricationReady(bendingSchedule({ line: [r], column: [], slab: [], wall: [] }, { code, slabCover: ctx.cover }))).toBe(ok);
+  }
 });
