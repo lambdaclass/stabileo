@@ -9,7 +9,7 @@ if (BUILD_FEATURES.proRcSheets) {
    */
   test.use({ appLocale: 'es' });
 
-  test.skip('@smoke known wrong result: #2670 a beam with no reinforcement possible is offered a section, applied from the sheets', async ({ pro: page }) => {
+  test('@smoke known wrong result: #2670 a beam with no reinforcement possible is offered a section, applied from the sheets', async ({ pro: page }) => {
     await loadModel(page, 'rc-beam-flexure');
     await page.evaluate(() => {
       const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as { elements: Array<[number, { sectionId: number }]> };
