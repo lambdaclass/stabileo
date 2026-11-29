@@ -51,3 +51,14 @@ describe('wall detailing', () => {
     expect(d.notes.map((n) => n.key)).toContain('rcSheets.wallFig.n.noTies');
   });
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s wall detail places both 20 mm bars inside 50 mm cover', code => {
+  const adopted = { vertical: { diameter: 20, spacing: 0.2 }, horizontal: { diameter: 20, spacing: 0.2 }, curtains: 1 as const };
+  const row = { ...wall({ t: 0.15, adopted }), cover: 0.05 };
+  const detail = wallDetail(row, code);
+  expect(detail.verticals.length).toBeGreaterThan(0);
+  for (const bar of detail.verticals) expect(bar.y).toBeCloseTo(0.07, 12);
+  expect(detail.horizontals.y).toHaveLength(1);
+  expect(detail.horizontals.y[0]).toBeCloseTo(0.09, 12);
+  expect(() => wallDetail({ ...row, thickness: 0.13999 }, code)).toThrow('wall.curtainCover');
+});
