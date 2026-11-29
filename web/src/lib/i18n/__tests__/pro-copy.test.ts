@@ -57,3 +57,10 @@ it.each([
 ] as const)('known wrong result: #2613 — identifies the subject of %s copy %s', (locale, sentence, flagged) => {
   expect(unfinishedProClaims(sentence, locale, { aboutPro: true }).length > 0).toBe(flagged);
 });
+
+it.skip.each([true, false])('known wrong result: #2613 — an explicit Italian PRO heading scopes the next clause, page scoped %s', aboutPro => {
+  const check = (text: string) => unfinishedProClaims(text, 'it', { aboutPro });
+  expect(check('AVVISO AI CLIENTI PRO: il piano è in beta')).toEqual(['il piano è in beta']);
+  expect(check('AVVISO AI CLIENTI PRO: il chatbot AI è in beta')).toEqual([]);
+  if (!aboutPro) expect(check('AVVISO AI CLIENTI PRO. Il servizio esterno è in beta.')).toEqual([]);
+});
