@@ -73,3 +73,11 @@ it('rechecks an ungrouped near-level concrete beam sharing its two ends with one
   expect(features(0.001, true, [1, 2, 3, 4]).has('individualNearLevelFlange')).toBe(false);
   expect(features(0.001, false, [1, 5, 3, 4]).has('individualNearLevelFlange')).toBe(false);
 });
+
+it.skip('known wrong result: #2670 flange capacity requires a connected shell edge along the beam', () => {
+  const diagonal = new Map([[1, { id: 1, nodeI: 1, nodeJ: 3, sectionId: 1 }]]);
+  const model = { nodes, elements: diagonal, sections, quads };
+  expect(beamFlanges(model).get(1)).toBeUndefined();
+  const split = new Map([[1, { id: 1, nodes: [1, 2, 3], thickness: 0.3 }], [2, { id: 2, nodes: [1, 3, 4], thickness: 0.3 }]]);
+  expect(beamFlanges({ ...model, quads: split }).get(1)?.bf).toBeGreaterThan(sections.get(1)!.b);
+});

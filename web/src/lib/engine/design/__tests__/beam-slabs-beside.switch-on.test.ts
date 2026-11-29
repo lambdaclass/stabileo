@@ -30,3 +30,13 @@ describe('the slabs beside a beam', () => {
     expect(beamSlabsBeside({ nodes, elements: lone, sections, quads }).size).toBe(0);
   });
 });
+
+it.skip.each([[1, 3], [3, 1], [2, 4], [4, 2]])('known wrong result: #2670 a section on diagonal %i–%i shows both slab faces', (nodeI, nodeJ) => {
+  const beam = new Map([[1, { id: 1, nodeI, nodeJ, sectionId: 1 }]]);
+  const quads = new Map([[1, { id: 1, nodes: [1, 2, 3, 4], thickness: 0.12 }]]);
+  const model = { elements: beam, nodes, sections, quads };
+  expect(beamSlabsBeside(model).get(1)?.map(s => s.side)).toEqual([1, -1]);
+  const concave = new Map(nodes);
+  concave.set(3, { id: 3, x: 1, y: 1, z: 3 });
+  expect(beamSlabsBeside({ ...model, nodes: concave }).get(1)?.map(s => s.side)).toEqual([nodeI, nodeJ].includes(1) ? [1, -1] : undefined);
+});
