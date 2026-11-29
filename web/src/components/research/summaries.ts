@@ -1,9 +1,9 @@
 import { CATALOGUE_SUMMARIES } from './catalogue-summaries';
 
-type Summary = { en: string; es: string; pt: string; hu: string; it: string; zh: string; nl: string; de?: string; fr?: string; tr?: string };
+type Summary = { en: string; es: string; pt: string; hu: string; zh: string; de?: string; fr?: string; tr?: string };
 
 /** `en` is the papers.yaml summary each translation was made from; a test fails when they differ. */
-export const SUMMARIES: Record<string, Summary> = {
+export const SUMMARIES: Record<string, Summary & { it: string; nl: string }> = {
   ...CATALOGUE_SUMMARIES,
   'shauer-2025': {
     en: 'An educational single-file Python implementation of two-dimensional phase-field fracture with linear quadrilateral elements. It provides sparse and dense examples of a bar in tension and a single-edge notched plate, plus a sparse three-point bending example, with VTK output and stress or reaction-force plots for comparison.',
