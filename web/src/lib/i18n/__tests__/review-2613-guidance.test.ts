@@ -261,3 +261,20 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
     }
   },
 );
+
+it.skip.each([
+  ['en', 'each applicable active combination'], ['es', 'cada combinación activa aplicable'],
+  ['pt', 'cada combinação ativa aplicável'], ['de', 'jede maßgebliche aktive Kombination'],
+  ['fr', 'chaque combinaison active applicable'], ['hu', 'minden alkalmazható aktív kombináció'],
+  ['tr', 'geçerli her etkin birleşim'], ['zh', '每个适用的活动组合'],
+  ['nl', 'elke toepasselijke actieve combinatie'], ['it', 'ogni combinazione attiva applicabile'],
+] as const)('known wrong result: #2613 — %s rechecks each concurrent reinforcement demand before selecting the governing case', (locale, scope) => {
+  const blocks = findPost('safety-advisories')!.i18n[locale]!.blocks;
+  const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+  for (const [version, advisory] of [['0.6.3', '098'], ['0.6.3', '103'], ['0.6.4', '103']]) {
+    const suffix = locale === 'en' ? '' : '.' + locale;
+    const note = readFileSync(new URL('../../../../../docs/releases/v' + version + suffix + '.md', import.meta.url), 'utf8');
+    expect.soft(note.split('\n').find(line => line.startsWith('| [SA-2026-' + advisory + ']'))?.toLocaleLowerCase(locale)).toContain(scope.toLocaleLowerCase(locale));
+    expect.soft(rows.find(row => row[0] === 'SA-2026-' + advisory)?.[1].toLocaleLowerCase(locale)).toContain(scope.toLocaleLowerCase(locale));
+  }
+});
