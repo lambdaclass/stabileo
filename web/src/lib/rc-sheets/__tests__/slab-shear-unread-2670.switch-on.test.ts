@@ -28,7 +28,7 @@ describe('a slab whose shells give no transverse shear', () => {
     expect(withMissingForces(row, d!.missing, d!.combos!.length).status).toBe('ok');
   });
 
-  it.skip('known wrong result: #2670 names a combination whose quad gave no shear missing, and the row is withheld', () => {
+  it('names a combination whose quad gave no shear missing, and the row is withheld', () => {
     const [d] = slabDemands(quadSlab([{ name: 'U1', shear: true }, { name: 'U2', shear: false }]) as never, () => 0.2);
     expect(d!.missing).toEqual(['U2']);
     expect(d!.combos!.map((c) => c.combo)).toEqual(['U1']);
@@ -37,7 +37,7 @@ describe('a slab whose shells give no transverse shear', () => {
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.forcesMissing')?.demand).toBe('U2');
   });
 
-  it.skip('known wrong result: #2670 withholds a slab of triangles, whose shells carry no transverse shear', () => {
+  it('withholds a slab of triangles, whose shells carry no transverse shear', () => {
     const [d] = slabDemands(plateSlab() as never, () => 0.2);
     expect(d!.missing).toEqual(['U1']);
     expect(withMissingForces(row, d!.missing, d!.combos!.length).status).toBe('fail');

@@ -776,7 +776,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         c.qx = wide?.qx ?? (shears.length ? along('x', 0) : c.qx);
         c.qy = wide?.qy ?? (shears.length ? along('y', 1) : c.qy);
       }
-      if (read.size < keys.size) { missing.push(set.name); continue; }
+      if (read.size < keys.size || !shears.length) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
       for (const t of tops) {
         const ct = centre.get(t.key);
