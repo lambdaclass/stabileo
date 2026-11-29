@@ -220,3 +220,37 @@ describe('member end rotations of a zero-length member', () => {
     expect(memberEndRotations(m, res, ef)).toBeNull();
   });
 });
+
+describe('a certified motion drawn on the model', () => {
+  const column = (tie: boolean) => ({
+    nodes: new Map([[1, { id: 1, x: 0, z: 0 }], [2, { id: 2, x: 0, z: 4 }], ...(tie ? [[3, { id: 3, x: 4, z: 4 }] as const] : [])]),
+    materials: new Map([[1, { id: 1, e: 200_000, nu: 0.3 }]]),
+    sections: new Map([[1, { id: 1, a: 0.01, iz: 1e-4 }]]),
+    elements: new Map([
+      [1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, hingeStart: false, hingeEnd: false }],
+      ...(tie ? [[2, { id: 2, type: 'truss', nodeI: 2, nodeJ: 3, materialId: 1, sectionId: 1, hingeStart: false, hingeEnd: false }] as const] : []),
+    ]),
+    supports: new Map([[1, { id: 1, nodeId: 1, type: 'fixed' }], ...(tie ? [[2, { id: 2, nodeId: 3, type: 'pinned' }] as const] : [])]),
+    loads: [{ type: 'nodal', data: { nodeId: 2, fx: -1, fz: 0, my: 0 } }],
+  }) as unknown as Parameters<typeof collapseMechanism>[0];
+  const certified = (tie: boolean) => ({
+    steps: [], hinges: [], collapseFactor: 0, isMechanism: true, unloaded: false, redundancy: 0, degree: 0,
+    limit: { lambda: 2, historyLambda: 0 },
+    limitMotion: {
+      nodes: { 1: [0, 0, 0], 2: [-1, 0, 0.25], ...(tie ? { 3: [0, 0, 0] } : {}) },
+      paths: { 1: [[0, 0, 0], [1, -1, 0]], ...(tie ? { 2: [[0, -1, 0], [1, 0, 0]] } : {}) },
+      hinges: [[1, 0, 0.25]],
+    },
+  }) as unknown as Parameters<typeof collapseMechanism>[1];
+
+  it.skip('known wrong result: #1927 — a motion that stretches a truss bar is not drawn as a rigid mechanism', () => {
+    expect(collapseMechanism(column(true), certified(true))).toBeNull();
+  });
+
+  it('a motion every bar can follow rigidly is drawn', () => {
+    const view = collapseMechanism(column(false), certified(false));
+    expect(view).not.toBeNull();
+    expect(view!.dof).toBe(1);
+    expect(view!.hinges.map((h) => [h.member, h.t])).toEqual([[1, 0]]);
+  });
+});
