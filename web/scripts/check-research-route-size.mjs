@@ -10,6 +10,7 @@
  */
 import { dictionaryLocale, localeBytes, measuredLocales, measureRouteFiles } from './route-locale-bytes.mjs';
 import { artifactFile, exportRouteBuild, replayRouteBuild } from './route-build-artifact.mjs';
+import { routeEngineStub } from './build-route-artifact.mjs';
 import { checkAppLocaleStartup } from './app-locale-startup.mjs';
 import { parseAst } from 'rollup/parseAst';
 import { build as viteBuild } from 'vite';
@@ -145,21 +146,13 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
     // A deterministic engine stub makes this gate independent of locally built WASM. It measures
     // web dependency isolation, not the engine binary, which has its own build/validation gates.
     const config = {
-      plugins: [{ name: 'route-size-engine-stub', enforce: 'pre', configResolved(config) {
+      plugins: [{ ...routeEngineStub, configResolved(config) {
         for (const feature of ['research', 'tools']) {
           featureSwitches[feature] = JSON.parse(config.define[`__PUBLIC_FEATURES__.${feature}`]);
         }
-      }, resolveId(id) {
-        if (id.includes('dedaliano_engine_bg.wasm')) return '\0route-size-wasm';
-        if (id.includes('wasm/dedaliano_engine') && id.endsWith('.js')) return '\0route-size-engine';
       }, transform(code, id) {
         if (id === '\0virtual:public-i18n') alternatives = dictionaryAlternatives(code);
-        if (id.endsWith('/lib/engine/wasm-solver.ts')) {
-          return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
-        }
-      }, load(id) {
-        if (id === '\0route-size-wasm') return 'export default "data:application/wasm;base64,AGFzbQEAAAA=";';
-        if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
+        return routeEngineStub.transform(code, id);
       }, moduleParsed(info) {
         if (info.dynamicallyImportedIds.includes('\0virtual:public-i18n')) publicSelectors = Infinity;
         if (info.importedIds.includes('\0virtual:public-i18n')) publicSelectors += publicLoaderSelectorCount(info.ast);
