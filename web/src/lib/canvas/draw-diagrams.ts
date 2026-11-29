@@ -342,6 +342,11 @@ const ENVELOPE_COLORS: Record<DiagramKind, {
  * Draw envelope diagram with dual curves (max positive + max negative)
  * for all elements in the structure.
  */
+/** Engine moments are hogging positive; the probe reads them sagging positive, so a moment range flips and swaps. */
+export function displayedEnvelopeRange(kind: DiagramKind, [lower, upper]: [number, number]): [number, number] {
+  return kind === 'moment' ? [-upper, -lower] : [lower, upper];
+}
+
 export function envelopeRangeAt(
   data: EnvelopeDiagramData, elementId: number, t: number,
   states: Iterable<Pick<AnalysisResults, 'elementForces'>> = [], moving = false,

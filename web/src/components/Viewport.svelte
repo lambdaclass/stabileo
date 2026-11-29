@@ -27,7 +27,7 @@
   import { projectNode, to2D, to3D } from '../lib/geometry/plane-projection';
   import { placementStore } from '../lib/store/placement.svelte';
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
-  import { drawDiagrams, drawEnvelopeDiagrams, envelopeRangeAt, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
+  import { drawDiagrams, drawEnvelopeDiagrams, envelopeRangeAt, displayedEnvelopeRange, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
   import { computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { solverBendingForces2D } from '../lib/engine/transverse-sign-2d';
@@ -149,7 +149,7 @@
   function rangeLines(kind: DiagramKind, bounds: [number, number]) {
     const quantity = kind === 'moment' ? 'moment' : 'force';
     const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
-    return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
+    return displayedEnvelopeRange(kind, bounds).map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
   function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
@@ -292,13 +292,18 @@
     }
   }
 
+  function shownPlanarMode() {
+    const kind = dtNow();
+    return kind === 'modeShape' || kind === 'bucklingMode' ? resultsStore.screen.planarMode : null;
+  }
+
   /** Recalculate whether continuous animation is needed and start/stop the loop. */
   function updateAnimating() {
     const wasAnimating = animating;
     animating =
       (resultsStore.ilAnimating && !!resultsStore.influenceLine) ||
       (resultsStore.animateDeformed && dtNow() === 'deformed' && !!resNow()) ||
-      !!resultsStore.screen.planarMode ||
+      !!shownPlanarMode() ||
       (dtNow() === 'despiece' && !!resNow() && (performance.now() - despieceStart) < DESPIECE_ANIM_MS);
     // If we just became animating, kick the loop
     if ((animating || uiStore.continuousRendering) && !wasAnimating && rafId === null) {
@@ -1216,8 +1221,8 @@
      * modes, listed them, and left the structure standing still.
      */
     const mdt = dtNow();
-    const mode = resultsStore.screen.planarMode;
-    if (mode && (mdt === 'modeShape' || mdt === 'bucklingMode')) {
+    const mode = shownPlanarMode();
+    if (mode) {
       const animScale = 50 / uiStore.zoom * Math.sin(performance.now() / 500);
       const mdc = {
         ctx,
