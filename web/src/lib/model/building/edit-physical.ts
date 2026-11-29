@@ -8,7 +8,7 @@
 import { modelStore, type ModelGroup } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { physicalGroups } from '../../store/physical';
-import { physicalPlates, setPlateProperties } from '../../store/physical-plates';
+import { deletePlate, physicalPlates, plateEntry, setPlateProperties } from '../../store/physical-plates';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
 import { placeSlabOnPlan } from './slab-on-plan';
@@ -83,6 +83,7 @@ function beamEndBar(g: Picked, which: 0 | 1): { bar: number; end: 'start' | 'end
 
 /** Remove an element's bars, shells and the nodes only it used; supports and other members keep theirs. */
 function removeMembers(g: ModelGroup) {
+  if (plateEntry(g.id)) { deletePlate(g.id); return; }
   const nodes = new Set<number>();
   for (const id of g.members.elements ?? []) { const e = modelStore.elements.get(id); if (e) { nodes.add(e.nodeI); nodes.add(e.nodeJ); } }
   for (const id of g.members.quads ?? []) for (const n of modelStore.quads.get(id)?.nodes ?? []) nodes.add(n);

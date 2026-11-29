@@ -9,6 +9,8 @@ import { compositeProperties, compositeSection, profileOutline, sectionForProfil
 import { columnPieces, setColumnRange } from '../column-range';
 import { hasDiaphragm, setDiaphragm, setStoreyLoad, storeyLoad } from '../storey-loads';
 import { buildingIssues } from '../review';
+import { addUnderlays } from '../../../store/underlays';
+import { declare } from '../declare';
 import type { Level } from '../../grid';
 
 const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 6 }];
@@ -133,5 +135,29 @@ describe('the review', () => {
     const kinds = buildingIssues().map((i) => [i.kind, i.level?.id]);
     expect(kinds).toContainEqual(['beamFreeEnd', 'N1']);
     expect(kinds).toContainEqual(['columnOnNothing', 'N1']);
+  });
+
+  it('lists a panel closed by beams with no slab, beams that overlap and beams that nearly meet', () => {
+    for (const [x, y] of [[0, 0], [5, 0], [5, 4], [0, 4]] as const) column(x, y);
+    const beam = (a: [number, number], b: [number, number]) => placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    beam([0, 0], [5, 0]); beam([5, 0], [5, 4]); beam([5, 4], [0, 4]); beam([0, 4], [0, 0]);
+    expect(buildingIssues().map((i) => i.kind)).toContain('panelWithoutSlab');
+    const bare = (x0: number, x1: number, y: number) => {
+      const e = modelStore.addElement(modelStore.addNode(x0, y, 3), modelStore.addNode(x1, y, 3));
+      declare(`B${x0}-${y}`, { elements: [e] }, { kind: 'beam', provenance: 'declared', levelFrom: 'N1', levelTo: 'N1' });
+    };
+    bare(7, 9, 0); bare(9.2, 11, 0);
+    bare(7, 10, 2); bare(9, 12, 2);
+    const kinds = buildingIssues().map((i) => i.kind);
+    expect(kinds).toContain('beamNearlyMeets');
+    expect(kinds).toContain('beamOverlap');
+  });
+
+  it('lists a column off its storey\'s template', () => {
+    addUnderlays([{ id: 'u', name: 'PB', levelId: 'N0', z: 0, segments: [0, 0, 5, 0, 5, 0, 5, 4], dx: 0, dy: 0, rotationDeg: 0, visible: true }]);
+    column(2, 2);
+    expect(buildingIssues().map((i) => i.kind)).not.toContain('outsideTemplate');
+    column(20, 2);
+    expect(buildingIssues().filter((i) => i.kind === 'outsideTemplate')).toHaveLength(1);
   });
 });

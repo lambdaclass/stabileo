@@ -302,6 +302,16 @@ test.describe('@smoke drawing the building on the plan', () => {
     const surface = slab.surface as { face?: string; rise?: number };
     expect(surface.rise).toBeCloseTo(-0.05, 6);
     expect(surface.face).toBe('top');
+
+    await page.getByTestId('plan-draw-kind-load').click();
+    await page.getByTestId('plan-draw-mode-line').click();
+    await page.getByTestId('plan-draw-load-value').fill('6');
+    await page.getByTestId('plan-draw-load-value').press('Enter');
+    await click(page, 1, 2.5, 3);
+    await click(page, 5, 2.5, 3);
+    const loadDef = async () => (await model(page)).groups?.find(([, g]) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn)?.[1].data as { q: number; drawn: { kind: string; value: number } } | undefined;
+    await expect.poll(async () => (await loadDef())?.drawn).toEqual({ kind: 'line', value: 6 });
+    expect((await loadDef())!.q, 'spread over a 15 cm strip').toBeCloseTo(40, 6);
     await page.getByTestId('plan-draw-exit').click();
 
     await page.getByTestId('building-tab-stairs').click();
@@ -340,12 +350,16 @@ test.describe('@smoke drawing the building on the plan', () => {
     }
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(5);
     await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-issue-panelWithoutSlab'), 'the two panels the beams close, still without slab').toHaveCount(2);
     await page.getByTestId('building-tab-slabs').click();
     await page.getByTestId('building-slabs-draw').click();
     await click(page, 1.5, 2.5, 3);
     await click(page, 4.5, 2.5, 3);
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(2);
     await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-issue-panelWithoutSlab')).toHaveCount(0);
 
     const groups = async (kind: string) => (await model(page)).groups!.filter(([, g]) => g.data?.kind === kind).map(([, g]) => (g as unknown as { name: string }).name);
     await page.getByTestId('pr-select').click();

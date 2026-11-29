@@ -24,17 +24,20 @@ import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
 import { placeCirculation } from '../model/building/circulation-on-plan';
+import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
-export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair';
+export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair' | 'load';
 export type ColumnMode = 'point' | 'corners' | 'side' | 'capture' | 'polyline';
 export type BeamMode = 'rect' | 'capture' | 'axis' | 'faces' | 'diagonal';
 /** A slab by a click in a closed panel, as a rectangle, as a polygon, or a hole cut in one. */
 export type SlabMode = 'panel' | 'rect' | 'polygon' | 'hole';
-export const PLAN_DRAW_KINDS: readonly PlanDrawKind[] = ['column', 'beam', 'slab', 'stair'];
-const TOOL_OF: Record<PlanDrawKind, BuildingTool> = { column: 'columns', beam: 'beams', slab: 'slabs', stair: 'stairs' };
+export type LoadMode = 'point' | 'line' | 'rect' | 'polygon';
+export const PLAN_DRAW_KINDS: readonly PlanDrawKind[] = ['column', 'beam', 'slab', 'stair', 'load'];
+/** The Building step each kind is drawn from; a load is drawn from any. */
+const TOOL_OF: Partial<Record<PlanDrawKind, BuildingTool>> = { column: 'columns', beam: 'beams', slab: 'slabs', stair: 'stairs' };
 
-const NEED: Record<ColumnMode | BeamMode | SlabMode | 'path', number> = { path: Infinity,  point: 1, corners: 2, side: 3, capture: 1, polyline: Infinity, rect: 2, axis: 2, faces: 3, diagonal: 2, panel: 1, polygon: Infinity, hole: Infinity };
+const NEED: Record<ColumnMode | BeamMode | SlabMode | LoadMode | 'path', number> = { path: Infinity, line: 2,  point: 1, corners: 2, side: 3, capture: 1, polyline: Infinity, rect: 2, axis: 2, faces: 3, diagonal: 2, panel: 1, polygon: Infinity, hole: Infinity };
 
 /** A stair or ramp being drawn: its width, the riser aimed at, the levels it joins, and what each next side is. */
 const stair = $state({
@@ -93,6 +96,8 @@ const column = $state({
   wallTypology: 'concrete', wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
 });
 const beam = $state({ mode: 'rect' as BeamMode, width: 0.2, height: 0.5, align: 0 as -1 | 0 | 1, typology: 'dropped', sectionId: null as number | null, profile: 'IPE 300', braceProfile: 'UPN 120' });
+/** A load drawn on the plan (`model/building/load-on-plan.ts`): its value, its case, and the strip or patch it is spread over. */
+const load = $state({ mode: 'rect' as LoadMode, value: 2, caseId: null as number | null, width: 0.15, size: 0.2 });
 const slab = $state({
   thickness: 0.15, typology: 'solid', mode: 'panel' as SlabMode,
   /** Raised from the storey's level, m: the slabs and beams drawn next sit that much higher. */
@@ -139,9 +144,10 @@ const beamLevel = (): Level | undefined => (levelHere() ? storeyAt(levels(), uiS
 
 /** Whether the next point draws a line from the last one, which is what Shift squares. */
 const linear = () => (points.length === 1 && ((kind === 'beam' && beam.mode !== 'rect' && beam.mode !== 'capture') || (kind === 'column' && column.mode === 'side')))
-  || (points.length >= 1 && ((kind === 'column' && column.mode === 'polyline') || kind === 'stair' || (kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole'))));
+  || (points.length === 1 && kind === 'load' && load.mode === 'line')
+  || (points.length >= 1 && ((kind === 'column' && column.mode === 'polyline') || kind === 'stair' || (kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole')) || (kind === 'load' && load.mode === 'polygon')));
 /** Drawn point by point until finished: a wall's polyline, a slab's or a hole's polygon, a stair's walking line. */
-const open = () => (kind === 'column' && column.mode === 'polyline') || kind === 'stair' || (kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole'));
+const open = () => (kind === 'column' && column.mode === 'polyline') || kind === 'stair' || (kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole')) || (kind === 'load' && load.mode === 'polygon');
 
 /** The stair's spec for a walking line: from the storey's floor to its ceiling unless other levels are chosen. */
 function circulationSpec(path: P2[]): CirculationSpec | null {
@@ -183,7 +189,25 @@ function beamShape(pts: readonly P2[]): { a: P2; b: P2; width: number } | null {
   return pts.length >= 2 ? beamLine(pts) : null;
 }
 
-const mode = (): ColumnMode | BeamMode | SlabMode | 'path' => (kind === 'column' ? column.mode : kind === 'beam' ? beam.mode : kind === 'stair' ? 'path' : slab.mode);
+const mode = (): ColumnMode | BeamMode | SlabMode | LoadMode | 'path' => (kind === 'column' ? column.mode : kind === 'beam' ? beam.mode : kind === 'stair' ? 'path' : kind === 'load' ? load.mode : slab.mode);
+/** The load case a drawn load goes in: the one chosen, else the first live case, else the first. */
+const loadCase = (): number | null => {
+  const cases = modelStore.model.loadCases;
+  return cases.find((c) => c.id === load.caseId)?.id ?? cases.find((c) => c.type === 'L')?.id ?? cases[0]?.id ?? null;
+};
+/** The next load's name, after the highest Q the model's zones have. */
+function loadName(): string {
+  let n = 0;
+  for (const g of modelStore.model.groups.values()) { const m = /^Q(\d+)$/.exec(g.name); if (g.kind === 'loadZone' && m) n = Math.max(n, Number(m[1])); }
+  return `Q${n + 1}`;
+}
+/** The outline a load being drawn covers, from its points. */
+function loadOutline(pts: readonly P2[]): P2[] {
+  if (load.mode === 'rect') return pts.length >= 2 ? rectCorners(pts[0]!, pts[1]!) : [];
+  if (load.mode === 'polygon') return [...pts];
+  const patch = planLoadPatch({ kind: load.mode, points: [...pts], value: 1, width: load.width, size: load.size });
+  return patch?.outline ?? [];
+}
 
 function band(a: P2, b: P2, width: number): P2[] {
   const L = Math.hypot(b.x - a.x, b.y - a.y);
@@ -293,6 +317,18 @@ function commit(pts: P2[]) {
     return;
   }
   const ceiling = beamLevel();
+  if (kind === 'load') {
+    points = [];
+    const caseId = loadCase();
+    if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); return; }
+    if (caseId === null) { uiStore.toast(t('planDraw.refused.noCase'), 'error'); return; }
+    const kindOf = load.mode === 'point' ? 'point' : load.mode === 'line' ? 'line' : 'area';
+    const area = kindOf === 'area' ? (load.mode === 'rect' ? rectCorners(pts[0]!, pts[1]!) : pts) : pts;
+    const r = placePlanLoad({ kind: kindOf, points: area, value: load.value, caseId, z: ceiling.z, width: load.width, size: load.size }, loadName());
+    if (r.refused) { uiStore.toast(t(`planDraw.refused.load.${r.refused}`), 'error'); return; }
+    last = `✓ ${tp(`planDraw.placed.load.${kindOf}`, { v: load.value, level: ceiling.name })}`;
+    return;
+  }
   if (kind === 'slab') {
     points = [];
     if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); return; }
@@ -366,6 +402,7 @@ export const planDraw = {
   column,
   beam,
   slab,
+  load,
   stair,
   /** The stair the walking line drawn so far gives, with the pointer as its next corner. */
   get circulation(): { spec: CirculationSpec; layout: CirculationLayout } | null {
@@ -413,7 +450,7 @@ export const planDraw = {
       else last = `✓ ${tp('planDraw.placed.stair', { n: lay.risers, quads: r.quads })}`;
       return true;
     }
-    if (kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole') && points.length >= 3) {
+    if (((kind === 'slab' && (slab.mode === 'polygon' || slab.mode === 'hole')) || (kind === 'load' && load.mode === 'polygon')) && points.length >= 3) {
       const pts = points;
       points = []; typed = '';
       commit(pts);
@@ -430,9 +467,9 @@ export const planDraw = {
   /** Whether the storey has a template to capture outlines and wall bands from. */
   get canCapture() { return underlayLevelFor(modelStore.underlays, uiStore.nodeCreateZ) !== null; },
   /** The level the next click lands on: the storey's floor for a column, its ceiling for a beam. */
-  get z(): number { if (pick) return pick.z; return kind === 'beam' || kind === 'slab' ? beamLevel()?.z ?? uiStore.nodeCreateZ : uiStore.nodeCreateZ; },
+  get z(): number { if (pick) return pick.z; return kind === 'beam' || kind === 'slab' || kind === 'load' ? beamLevel()?.z ?? uiStore.nodeCreateZ : uiStore.nodeCreateZ; },
   /** The level a beam or a slab is placed on, while drawing them. */
-  get beamLevel(): Level | undefined { return kind === 'beam' || kind === 'slab' ? beamLevel() : undefined; },
+  get beamLevel(): Level | undefined { return kind === 'beam' || kind === 'slab' || kind === 'load' ? beamLevel() : undefined; },
   /** The sides of the slab the next click would place, and what carries each. */
   get slabEdges(): SlabEdge[] {
     if (pick || kind !== 'slab' || slab.mode === 'hole' || !hover) return [];
@@ -448,7 +485,8 @@ export const planDraw = {
   switchTo(k: PlanDrawKind) {
     if (kind === k) return;
     this.start(k);
-    buildingUi.tool = TOOL_OF[k];
+    const tool = TOOL_OF[k];
+    if (tool) buildingUi.tool = tool;
   },
   /** What the beam the pointer gives frames into at each end, outlined, and the two names. */
   get frames(): { outlines: P2[][]; text: string } | null {
@@ -468,6 +506,7 @@ export const planDraw = {
     if (m === 'polyline') return `polyline.${Math.min(points.length, 2)}`;
     if (m === 'polygon' || m === 'hole') return `polygon.${Math.min(points.length, 3)}`;
     if (m === 'panel') return 'panel.0';
+    if (kind === 'load') return `load.${m}.${Math.min(points.length, NEED[m] - 1)}`;
     if (kind === 'stair') return `stair.${Math.min(points.length, 2)}`;
     return `${m}.${Math.min(points.length, NEED[m] - 1)}`;
   },
@@ -487,8 +526,8 @@ export const planDraw = {
   /** What was half drawn is dropped: another storey was taken, and a rectangle cannot start on one and end on another. */
   drop() { points = []; typed = ''; },
   /** Another way of drawing: what was half drawn the other way is dropped. */
-  setMode(m: ColumnMode | BeamMode | SlabMode) {
-    if (kind === 'column') column.mode = m as ColumnMode; else if (kind === 'beam') beam.mode = m as BeamMode; else if (kind === 'slab') slab.mode = m as SlabMode;
+  setMode(m: ColumnMode | BeamMode | SlabMode | LoadMode) {
+    if (kind === 'column') column.mode = m as ColumnMode; else if (kind === 'beam') beam.mode = m as BeamMode; else if (kind === 'slab') slab.mode = m as SlabMode; else if (kind === 'load') load.mode = m as LoadMode;
     points = []; typed = '';
   },
   /** Whether a key typed now belongs to the drawing: a length, from a point, along a line. */
@@ -548,6 +587,7 @@ export const planDraw = {
       if (f) return footprintCorners(f);
       return pts.length === 2 && column.mode === 'side' ? pts : [];
     }
+    if (kind === 'load') return loadOutline(pts);
     if (kind === 'slab') {
       if (slab.mode === 'panel') { const z = beamLevel()?.z; return hover && z !== undefined ? panelAround(hover, z, panels(z)) ?? [] : []; }
       if (slab.mode === 'rect') return pts.length >= 2 ? rectCorners(pts[0]!, pts[1]!) : [];
