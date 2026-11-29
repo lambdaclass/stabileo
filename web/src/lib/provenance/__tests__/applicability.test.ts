@@ -564,6 +564,12 @@ describe('which registered changes concern a model', () => {
     expect(ids(model({ supports: [], loadCases: [] }))).toEqual([]);
   });
 
+  it('the shared plastic moment concerns a frame member with unknown history, and not a truss-only model', () => {
+    const nodes = [node(1, 0), node(2, 4)] as never;
+    expect(ids(model({ nodes, elements: [member(1, 1, 'frame')] }))).toContain('shared-plastic-moment');
+    expect(ids(model({ nodes, elements: [member(1, 1, 'truss')] }))).not.toContain('shared-plastic-moment');
+  });
+
   it('concerns a 3D steel truss solved before the containment diagnostics, and not the same supports and nodal load without members one version old (the re-check e2e relies on it)', () => {
     const previous = { resultsVersion: RESULTS_VERSION - 1, analyses: ['linear'] } as SolveStamp;
     const loads = [{ type: 'nodal3d', data: { caseId: 1, nodeId: 3, fz: -20 } }];

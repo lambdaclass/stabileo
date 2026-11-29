@@ -8,6 +8,9 @@
   "when": {
     "allOf": [
       [
+        "frameMembers"
+      ],
+      [
         "analysis:plastic"
       ]
     ]
