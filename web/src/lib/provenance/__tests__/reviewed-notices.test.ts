@@ -77,10 +77,10 @@ it.each(regionalEntries)('known wrong result: #2670 %s supplies a localized titl
 
 it('known wrong result: #2670 the offcut advice needs a concrete schedule', () => {
   const entry = RESULT_CHANGES.changes.find(c => c.id === 'schedule-actual-offcuts')!;
-  const applies = (s: FeatureSnapshot) => conditionHolds(entry.when, modelFeatures(s));
+  const applies = (s: FeatureSnapshot) => conditionHolds(entry.when!, modelFeatures(s));
   const base = { materials: [[1, { id: 1, name: 'Steel', fy: 355 }]], elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1 }]], designData: { foreignCodes: { concrete: 'aci' } } } as FeatureSnapshot;
-  expect(conditionHolds(entry.when, new Set(['aci318']))).toBe(false);
-  expect(conditionHolds(entry.when, new Set(['cirsoc201']))).toBe(false);
+  expect(conditionHolds(entry.when!, new Set(['aci318']))).toBe(false);
+  expect(conditionHolds(entry.when!, new Set(['cirsoc201']))).toBe(false);
   expect(applies(base)).toBe(false);
   expect(applies({ ...base, materials: [[1, { id: 1, fc: 25, fy: 25 }]] })).toBe(true);
   expect(applies({ materials: [[1, { id: 1, fc: 25, fy: 25 }]], quads: [[5, { id: 5, materialId: 1 }]] })).toBe(true);
