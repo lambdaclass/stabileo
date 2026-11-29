@@ -11,7 +11,7 @@ import { plasticForSolve, pushoverNonSteel } from '../advanced-analyses';
 import { solvePlastic3D } from '../wasm-solver';
 import { knownIssueResultDisposition } from '../known-issues';
 
-function cantilevers(mode: '2d' | 'pro', idleFy: number, weak = false, modified = false) {
+function cantilevers(mode: '2d' | 'pro', idleFy: number, weak = false, modified = false, loadedFy = 235) {
   historyStore.clear();
   uiStore.analysisMode = mode;
   uiStore.includeSelfWeight = false;
@@ -23,7 +23,7 @@ function cantilevers(mode: '2d' | 'pro', idleFy: number, weak = false, modified 
   const loaded = modelStore.addElement(root, tip, 'frame');
   const steel = (fy: number) => modelStore.addMaterial({ name: `S${fy}`, e: 200000, nu: 0.3, rho: 78.5, fy, fu: 510 });
   modelStore.updateElementMaterial(idle, steel(idleFy));
-  modelStore.updateElementMaterial(loaded, steel(235));
+  modelStore.updateElementMaterial(loaded, steel(loadedFy));
   if (modified) {
     const el = modelStore.elements.get(loaded)!;
     modelStore.elements.set(loaded, { ...el, stiffness: { iy: 0.5, iz: 0.5 } });
@@ -37,12 +37,12 @@ function cantilevers(mode: '2d' | 'pro', idleFy: number, weak = false, modified 
   }
   const section = modelStore.sections.get(modelStore.elements.get(loaded)!.sectionId)!;
   const zp = (weak ? plasticModulusWeak : plasticModulus)(section).zp;
-  return { loaded, idle, mp: 235 * 1000 * zp, idleMp: idleFy * 1000 * zp };
+  return { loaded, idle, mp: loadedFy * 1000 * zp, idleMp: idleFy * 1000 * zp };
 }
 
 describe('#2658 member plastic capacity', () => {
-  it.each([355, 235])('uses each cantilever’s material in Basic, teaching, history and certificate with unloaded grade %s', idleFy => {
-    const { loaded, idle, mp, idleMp } = cantilevers('2d', idleFy);
+  it.each([[355, 235], [235, 235], [235, 355]])('uses each cantilever’s material in Basic, teaching, history and certificate with unloaded grade %s and loaded grade %s', (idleFy, loadedFy) => {
+    const { loaded, idle, mp, idleMp } = cantilevers('2d', idleFy, false, false, loadedFy);
     const input = modelStore.buildSolverInput(false)!;
     const run = runPlasticCollapse()!;
     expect.soft(run.result.isMechanism).toBe(true);
@@ -61,9 +61,9 @@ describe('#2658 member plastic capacity', () => {
     }
   });
 
-  it.each([[355, false, false], [355, true, false], [355, false, true], [235, false, false]] as const)(
-    'solves Pro through WASM with unloaded grade %s, weak axis %s, modified stiffness %s', (idleFy, weak, modified) => {
-      const { mp, loaded } = cantilevers('pro', idleFy, weak, modified);
+  it.each([[355, false, false, 235], [355, true, false, 235], [355, false, true, 235], [235, false, false, 235], [235, false, false, 355], [235, true, false, 355]] as const)(
+    'solves Pro through WASM with unloaded grade %s, weak axis %s, modified stiffness %s, loaded grade %s', (idleFy, weak, modified, loadedFy) => {
+      const { mp, loaded } = cantilevers('pro', idleFy, weak, modified, loadedFy);
       expect(pushoverNonSteel(modelStore.elements.values(), modelStore.materials as never)).toEqual([]);
       const solver = centerlineInput({ caseDisplacements: false });
       const p = plasticForSolve(plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements), solver);
