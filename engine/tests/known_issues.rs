@@ -3638,3 +3638,37 @@ fn review8_shell_joints_interrupt_dynamic_frame_spans() {
         }
     }
 }
+
+fn has_modes_and_gaps(diagnostics: &[StructuredDiagnostic]) -> (bool, bool) {
+    let has = |code: &str| diagnostics.iter().any(|d| d.phase.as_deref() == Some(code));
+    (has("NL-DYNAMIC-MODES"), has("NL-DYNAMIC-GAPS"))
+}
+
+#[test]
+#[ignore = "known wrong result: #370"]
+fn a_deep_member_keeps_the_unbounded_mode_warning_for_the_slender_ones_beside_it_370() {
+    for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+        let mut plane = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (true, false));
+        plane.sections.insert("2".into(), SolverSection { id: 2, a: 1.0, iz: 0.5_f64.powi(2), as_y: None });
+        for (id, x) in [(10, 0.0), (11, 1.0)] {
+            plane.nodes.insert(id.to_string(), SolverNode { id, x, z: 5.0 });
+        }
+        let mut stocky = plane.elements["1"].clone();
+        (stocky.id, stocky.node_i, stocky.node_j, stocky.section_id) = (10, 10, 11, 2);
+        plane.elements.insert("10".into(), stocky);
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (true, true));
+        plane.elements.retain(|id, _| id == "10");
+        assert_eq!(has_modes_and_gaps(&dedaliano_engine::known_issues::for_2d(&plane, analysis)), (false, true));
+
+        let mut space = beam3d();
+        let mut arch_section = space.sections["1"].clone();
+        (arch_section.id, arch_section.iy, arch_section.iz) = (2, 4e-3, 4e-3);
+        space.sections.insert("2".into(), arch_section);
+        space.nodes.insert("200".into(), SolverNode3D { id: 200, x: 2.0, y: 0.0, z: 1.0 });
+        space.curved_beams.push(CurvedBeamInput { node_start: 1, node_mid: 200, node_end: 5, material_id: 1, section_id: 2, num_segments: 8, hinge_start: false, hinge_end: false });
+        assert_eq!(has_modes_and_gaps(&for_3d(&space, analysis)), (true, true));
+        space.elements.clear();
+        assert_eq!(has_modes_and_gaps(&for_3d(&space, analysis)), (false, true));
+    }
+}
