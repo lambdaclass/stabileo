@@ -41,3 +41,23 @@ describe('what the sheets leave out', () => {
     expect(left).toEqual([{ reason: 'torsion', name: 'C1', level: 'N0', kind: 'column', members: 1, tu: limit * 2, limit }]);
   });
 });
+
+describe('known wrong result: #2670 sheet coverage', () => {
+  it.skip('reports the uncovered analysis member even if two rows name the same covered member', () => {
+    const left = sheetsLeftOut({ ...base, groups: [{ ...group(1, 'beam', 3), memberKeys: ['e7', 'e8', 'e9'] }], rowKeys: ['beam:1:0', 'beam:1:1'], covered: [
+      { key: 'beam:1:0', members: ['e7', 'e8'] }, { key: 'beam:1:1', members: ['e8'] },
+    ] });
+    expect(left).toEqual([{ reason: 'layout', name: 'G1', level: 'N1', kind: 'beam', members: 1 }]);
+  });
+
+  it.skip.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('reports unchecked torsion for %s without a proven exemption', code => {
+    const column = { name: 'C', b: 0.3, h: 0.3, fc: 25, tu: 0.1 };
+    for (const min of [-100, undefined, 0, 100]) {
+      const left = sheetsLeftOut({ ...base, code, columns: [{ ...column, axialMin: min }] });
+      const exempt = (code === 'cirsoc201-2025' || code === 'aci318-19') && min !== undefined && min >= 0;
+      expect(left.map(x => x.reason)).toEqual(exempt ? [] : ['torsion']);
+      if (!exempt) expect(left[0]?.limit).toBeUndefined();
+    }
+    expect(sheetsLeftOut({ ...base, code, columns: [{ ...column, tu: 0 }] })).toEqual([]);
+  });
+});
