@@ -448,7 +448,7 @@ test.describe('@smoke one tab, three modes', () => {
     await page.getByTestId('ws-space').click();
     const dialog = page.getByTestId('pro-to-basic');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('pro-to-basic-drops')).toContainText(/56/);
+    await expect(dialog.getByTestId('pro-to-basic-simplified')).toContainText(/56/);
     await dialog.getByTestId('pro-to-basic-stay').click();
     await expect(dialog).toHaveCount(0);
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO');
@@ -460,7 +460,7 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(tabs(page).first()).toHaveAttribute('data-mode', 'PRO → 3D');
     await expect(page.getByTestId('view-banner')).toBeVisible();
     expect(await shells(page)).toBe(0);
-    expect(await members(page)).toBe(before);
+    expect(await members(page), 'the slab is read as members: joined to the beams under it, or strips of its own').toBeGreaterThanOrEqual(before);
 
     await page.getByTestId('ws-plane').click();
     await page.getByTestId('s2d-mode-project').click();
@@ -509,7 +509,8 @@ test.describe('@smoke one tab, three modes', () => {
     await expect(tabs(page)).toHaveCount(2);
     await expect(tabs(page).nth(1)).toHaveAttribute('data-mode', '3D');
     await expect(page).toHaveURL(/\/app\/basic/);
-    expect(await members(page)).toBe(before);
+    expect(await members(page)).toBeGreaterThanOrEqual(before);
+    expect(await shells(page)).toBe(0);
     await tabs(page).nth(0).click();
     await expect(tabs(page).nth(0)).toHaveAttribute('data-mode', 'PRO');
     await expect(page).toHaveURL(/\/app\/pro/);

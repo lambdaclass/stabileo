@@ -7,6 +7,7 @@ import type { SelfWeightLoad } from '../engine/analysis-settings';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import { hasBackup, needsPlaneChoice, restore3D, switchPlain } from './switch-2d';
 import { seedProStarterLibrary } from '../pro/pro-starter-library';
+import { shellsAsMembers } from '../model/shells-as-members';
 import { tp } from '../i18n';
 import { beginView, markViewLanded, restoreBase, viewBase, viewBadge, viewEdited, type BaseMode } from './view-base.svelte';
 
@@ -99,20 +100,25 @@ export function enterPlane(): 'ask' | 'done' {
   return 'done';
 }
 
-/** The model without what Basic does not compute; the shells' loads and references go with them. */
-export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
-  const groups = snapshot.groups?.map(([id, g]) => [id, {
+/**
+ * The model as Basic reads it: slabs as a grillage of equivalent members and walls as wide columns
+ * (`model/shells-as-members.ts`), their loads on those members; what Basic does not compute at all
+ * (constraints, connectors, a scoped self-weight rule) is left out.
+ */
+export function basicCopySnapshot(snapshot: ModelSnapshot, weight = basicSelfWeight(snapshot.analysis?.selfWeight)): ModelSnapshot {
+  const converted = shellsAsMembers(snapshot, { on: weight?.on ?? true, caseId: weight?.caseId ?? null }).snapshot;
+  const { selfWeight: _rule, ...analysis } = converted.analysis ?? {};
+  const groups = converted.groups?.map(([id, g]) => [id, {
     ...g, members: { ...g.members, plates: undefined, quads: undefined },
   }]) as ModelSnapshot['groups'];
-  const { selfWeight: _rule, ...analysis } = snapshot.analysis ?? {};
   return {
-    ...snapshot,
+    ...converted,
+    groups,
     plates: [],
     quads: [],
     constraints: [],
     connectors: [],
-    loads: snapshot.loads.filter((l) => !SHELL_LOADS.has(l.type)),
-    groups,
+    loads: converted.loads.filter((l) => !SHELL_LOADS.has(l.type)),
     analysis: Object.keys(analysis).length ? analysis : undefined,
   };
 }
@@ -121,7 +127,7 @@ export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
 export function openBasicCopy(nameSuffix: string): void {
   const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
   const name = `${modelStore.model.name || ''} (${nameSuffix})`.trim();
-  const copy = { ...basicCopySnapshot(modelStore.snapshot()), name };
+  const copy = { ...basicCopySnapshot(modelStore.snapshot(), weight), name };
   tabManager.openCopy(name, copy, '3d');
   uiStore.includeSelfWeight = weight?.on ?? true;
   uiStore.selfWeightCaseId = weight?.caseId ?? null;
@@ -137,7 +143,7 @@ export function viewProInBasic(): void {
   const name = modelStore.model.name;
   resultsStore.clear();
   resultsStore.clear3D();
-  modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot()), analysisMode: '3d' });
+  modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot(), weight), analysisMode: '3d' });
   modelStore.model.name = name;
   uiStore.analysisMode = '3d';
   uiStore.includeSelfWeight = weight?.on ?? true;

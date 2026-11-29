@@ -3037,6 +3037,47 @@
     cursor: pointer;
   }
   .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  @media (min-width: 641px) {
+    .viewport-container :global(.containment-notice) {
+      top: auto;
+      bottom: 104px;
+      left: 0;
+      right: 0;
+      width: max-content;
+      max-width: min(760px, calc(100% - 24px));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 4px 4px 12px;
+      border: 1px solid var(--st-hair-strong);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--st-surface) 94%, transparent);
+      box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+      color: var(--st-text-2);
+      font-size: 0.72rem;
+      pointer-events: auto;
+    }
+    .viewport-container :global(.containment-notice.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
+    .viewport-container :global(.containment-notice p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewport-container :global(.containment-notice p + p) { display: none; }
+    .viewport-container :global(.containment-notice .cn-toggle) {
+      display: block;
+      order: 1;
+      flex: none;
+      padding: 2px 8px;
+      border: 1px solid var(--st-hair-strong);
+      border-radius: var(--st-radius);
+      background: var(--st-surface-2);
+      color: var(--st-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .viewport-container :global(.containment-notice.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
+    .viewport-container :global(.containment-notice.open p) { white-space: normal; margin: 4px 0; }
+    .viewport-container :global(.containment-notice.open p + p) { display: block; }
+    .viewport-container :global(.containment-notice.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
+  }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 
