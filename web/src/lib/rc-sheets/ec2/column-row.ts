@@ -2,7 +2,7 @@ import { ec2ColumnSolve, type Ec2ColumnDemand, type Ec2ColumnInput, type Ec2Dema
 import { CRITERION } from '../criteria';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { barArea, roundDown } from '../bars';
-import { COLUMN_PRACTICAL_CLEAR, barClearance, columnLayout, growColumn, heldBars as symmetricHeld, layoutDias, pickPractical } from '../column-layout';
+import { COLUMN_PRACTICAL_CLEAR, columnBarsClear, growColumn, heldBars as symmetricHeld, layoutDias, pickPractical } from '../column-layout';
 import { barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
@@ -42,11 +42,7 @@ const crossties = (d: ColumnDemand, a: ColumnAdopted, c: ColumnContext) => ({ x:
 
 /** 8.2(2) between every pair of bars, the inner rows' included, every bar inside the link, and the links laid round them clear of every bar. */
 function clearOk(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean {
-  const gap = (side: number, n: number, dia: number) => (side - 2 * coverToBar(c, a.tieDia, a.corner) - (n + 1) * dia / 1000) / (n + 1);
-  const dx = Math.max(a.corner, a.dx), dy = Math.max(a.corner, a.dy);
-  const min = (dia: number) => minClear(dia, c.aggregate);
-  if (!(gap(d.b, a.nx, dx) >= min(dx) - 1e-4 && gap(d.h, a.ny, dy) >= min(dy) - 1e-4)) return false;
-  return (!a.inner || !(a.inner.nx + a.inner.ny) || barClearance(d, columnLayout(d, a, c.cover, c.aggregate).bars, c.cover, a.tieDia, min).ok) && tiesClear(d, a, c.cover, EC2_BENDS, c.aggregate);
+  return columnBarsClear(d, a, c.cover, c.aggregate, dia => minClear(dia, c.aggregate)) && tiesClear(d, a, c.cover, EC2_BENDS, c.aggregate);
 }
 
 function outerClear(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): number {

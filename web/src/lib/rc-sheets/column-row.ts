@@ -19,7 +19,7 @@ import { centimetres, type Fmt } from './format';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified, type CaseSway } from './column-sway';
 import { SWAY_Q_LIMIT } from '../engine/design/sway';
 import { CRITERION, critOf, type Criteria } from './criteria';
-import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, barClearance, columnLayout, growColumn, growSymmetric, heldBars, heldOptions, innerTies, layoutDias, pickPractical, startCounts, tiedRule, type InnerRow } from './column-layout';
+import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, columnBarsClear, columnLayout, growColumn, growSymmetric, heldBars, heldOptions, innerTies, layoutDias, pickPractical, startCounts, tiedRule, type InnerRow } from './column-layout';
 import { COLUMN_BAR_RANGE, allowedTie, check, listIn, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type TransverseList, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, isGenerous } from './types';
 
 const EDITION = '2025' as const;
@@ -201,10 +201,7 @@ const columnMinClear = (dia: number, aggregate = 0) => minClearSpacingColumn(EDI
 
 /** The clear spacing of §25.2.3 between every pair of bars, the inner rows' included, every bar inside the tie, and the ties laid round them clear of every bar (`tiesClear`). */
 function clearOk(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean {
-  const gap = (side: number, n: number, dia: number) => (side - 2 * coverToBar(c, a.tieDia, a.corner) - (n + 1) * dia / 1000) / (n + 1);
-  const minX = columnMinClear(Math.max(a.corner, a.dx), c.aggregate), minY = columnMinClear(Math.max(a.corner, a.dy), c.aggregate);
-  if (!(gap(d.b, a.nx, Math.max(a.corner, a.dx)) >= minX - 1e-4 && gap(d.h, a.ny, Math.max(a.corner, a.dy)) >= minY - 1e-4)) return false;
-  return (!innerRowsOf(a) || barClearance(d, columnLayout(d, a, c.cover, c.aggregate).bars, c.cover, a.tieDia, (dia) => columnMinClear(dia, c.aggregate)).ok) && tiesClear(d, a, c.cover, ACI_BENDS, c.aggregate);
+  return columnBarsClear(d, a, c.cover, c.aggregate, dia => columnMinClear(dia, c.aggregate)) && tiesClear(d, a, c.cover, ACI_BENDS, c.aggregate);
 }
 
 /** The hoop and the crossties as the section draws them (`tiePaths`, the crossties of §25.7.2.3 and lo's) cross no bar, within `TIE_TOLERANCE`. */

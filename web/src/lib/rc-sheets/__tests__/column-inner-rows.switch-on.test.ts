@@ -200,7 +200,7 @@ describe('the ties drawn round a column\'s bars', () => {
   });
 });
 
-it.skip.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, true]] as const)('known wrong result: #2670 inner %s face aligns %i bars with %i positions where symmetric', (axis, count, outer, aligned) => {
+it.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, true]] as const)('known wrong result: #2670 inner %s face aligns %i bars with %i positions where symmetric', (axis, count, outer, aligned) => {
   const cage = { corner: 20, nx: outer, dx: 20, ny: outer, dy: 20, tieDia: 10, tieSpacing: 0.15, inner: { dia: 16, nx: axis === 'b' ? count : 0, ny: axis === 'h' ? count : 0 } };
   const { rows, bars } = columnLayout({ b: 0.6, h: 0.6 }, cage, 0.03);
   expect(rows[0]!.aligned).toBe(aligned);
@@ -211,7 +211,7 @@ it.skip.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3,
   }
 });
 
-it.skip.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
+it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
   const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
   const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1';

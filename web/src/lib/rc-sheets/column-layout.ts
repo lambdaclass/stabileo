@@ -119,7 +119,7 @@ const facePositions = (span: number, n: number) => Array.from({ length: Math.max
 function behindFace(face: readonly number[], k: number, limit: number): number[] | null {
   const pool = face.filter((x) => Math.abs(x) <= limit + 1e-9);
   const m = pool.length;
-  if (k > m || (m - k) % 2) return null;
+  if (k > m || (k % 2 === 1 && m % 2 === 0)) return null;
   const pick = new Set<number>();
   for (let i = 0; i < Math.floor(k / 2); i++) { const j = Math.round((i * (m - 1)) / Math.max(1, k - 1)); pick.add(j); pick.add(m - 1 - j); }
   if (k % 2) pick.add((m - 1) / 2);
@@ -178,6 +178,17 @@ export function barClearance(d: { b: number; h: number }, bars: readonly PlacedB
   const inX = d.b / 2 - cover - tieDia / 1000, inY = d.h / 2 - cover - tieDia / 1000;
   const inside = bars.every((p) => Math.abs(p.x) + p.dia / 2000 <= inX + 1e-6 && Math.abs(p.y) + p.dia / 2000 <= inY + 1e-6);
   return { ok: slack >= -1e-4 && inside, slack, inside };
+}
+
+export function columnBarsClear(d: { b: number; h: number }, a: ColumnAdopted, cover: number, aggregate: number | undefined, minimum: (dia: number) => number): boolean {
+  const diameters = new Set(layoutDias(a));
+  if (!innerRowCount(a) && diameters.size === 1) {
+    const offset = cover + a.tieDia / 1000 + a.corner / 2000;
+    const pitch = Math.min((d.b - 2 * offset) / (a.nx + 1), (d.h - 2 * offset) / (a.ny + 1));
+    return pitch - a.corner / 1000 >= minimum(a.corner) - 1e-4;
+  }
+  const limits = new Map([...diameters].map(dia => [dia, minimum(dia)]));
+  return barClearance(d, columnLayout(d, a, cover, aggregate).bars, cover, a.tieDia, dia => limits.get(dia)!).ok;
 }
 
 /** The diameters a column's layout holds, the inner rows' included. */
