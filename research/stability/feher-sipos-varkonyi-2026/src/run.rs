@@ -272,6 +272,13 @@ pub fn path_with(theta: f64, delta: f64, q: f64, distribution: Distribution, ele
 }
 
 #[test]
+#[ignore = "known wrong result: #2505"]
+fn upper_start_fits_in_a_tag_and_a_pointer() {
+    let bytes = std::mem::size_of::<UpperStart>();
+    assert!(bytes <= std::mem::size_of::<[usize; 2]>(), "UpperStart occupies {bytes} bytes");
+}
+
+#[test]
 fn start_recovers_when_a_full_increment_fails_but_half_steps_converge() {
     let start = Setting { theta: 1.0, delta: 0.0, q: 0.0 };
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();
