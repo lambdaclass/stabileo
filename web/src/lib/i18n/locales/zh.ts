@@ -15813,6 +15813,7 @@ const zh: Translations = {
   "loads.tr.snow.derivation.noSnow": "场地无降雪：Pk = 0（表 4，注），不生成雪荷载工况。",
   "loads.tr.snow.derivation.pk": "屋面坡度 {alpha}°：m = {m}（表 3），平面投影上的 Pk = {pk} kN/m²。",
   "loads.tr.snow.derivation.pk0": "雪区 {zone}，海拔 {altitude} m（表 4 第 {row} 行）：Pk0 = {pk0} kN/m²。",
+  "loads.tr.snow.edition2021": "TBDY 2018 引用 TS 498 时未注明年份，其第 1.5 条要求采用最新版本：已取代 1997 版的 TS 498:2021。2021 版修改了雪荷载（由 4 个分区改为 9 个、新的区县列表，屋面荷载按 TS EN 1991-1-3 计算形状与积雪）。本荷载沿用 1997 版表格：请按 2021 版核对分区与屋面。",
   "loads.tr.snow.noSnow": "场地无降雪：Pk = 0",
   "loads.tr.snow.note.shells": "壳单元屋面不会自动承受此雪荷载，请手动对这些壳单元施加荷载。",
   "loads.tr.snow.note.uniformOnly": "TS 498 在平面投影上均匀施加雪荷载。系统不生成漂移积雪或不平衡雪荷载。",

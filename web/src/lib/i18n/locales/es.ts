@@ -16220,6 +16220,7 @@ const es: Record<string, string> = {
   "loads.tr.snow.derivation.noSnow": "Sitio sin nevadas: Pk = 0 (Çizelge 4, nota) y no se genera caso de nieve.",
   "loads.tr.snow.derivation.pk": "Cubierta de {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² en planta.",
   "loads.tr.snow.derivation.pk0": "Zona {zone}, altitud {altitude} m (fila {row} de Çizelge 4): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "TBDY 2018 cita TS 498 sin fecha y su art. 1.5 manda usar la última edición: TS 498:2021, que reemplazó a la de 1997. La 2021 cambia la nieve (9 zonas en lugar de 4, otra lista de distritos y la carga de cubierta por TS EN 1991-1-3, con forma y acumulación). Esta carga sigue la tabla de 1997: verificá la zona y la cubierta con la edición 2021.",
   "loads.tr.snow.noSnow": "En el sitio no nieva: Pk = 0",
   "loads.tr.snow.note.shells": "Las cubiertas de cáscaras no reciben la nieve: cargala a mano sobre esas placas.",
   "loads.tr.snow.note.uniformOnly": "TS 498 da la nieve uniforme en planta: no hay acumulaciones ni cargas desbalanceadas que generar.",

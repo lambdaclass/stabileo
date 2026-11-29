@@ -15792,6 +15792,7 @@ const hu: Translations = {
   "loads.tr.snow.derivation.noSnow": "Havazás nélküli helyszín: Pk = 0 (Çizelge 4, megjegyzés), hóeset nem generálódik.",
   "loads.tr.snow.derivation.pk": "Tető, hajlás {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² alaprajzra vetítve.",
   "loads.tr.snow.derivation.pk0": "Zóna: {zone}, magasság {altitude} m (Çizelge 4, sor: {row}): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "A TBDY 2018 dátum nélkül hivatkozik a TS 498-ra, és 1.5. pontja a legújabb kiadást írja elő: a TS 498:2021-et, amely az 1997-es helyébe lépett. A 2021-es kiadás megváltoztatja a hóterhet (4 helyett 9 zóna, új körzetlista, és a tetőteher a TS EN 1991-1-3 szerint, alak- és felhalmozódási tényezővel). Ez a teher az 1997-es táblázatot követi: a zónát és a tetőt a 2021-es kiadás szerint ellenőrizze.",
   "loads.tr.snow.noSnow": "A helyszínen nem havazik: Pk = 0",
   "loads.tr.snow.note.shells": "A héjtetők nem kapnak hóterhet: ezeket a héjakat kézzel terhelje.",
   "loads.tr.snow.note.uniformOnly": "A TS 498 a hóterhet alaprajzon egyenletesnek adja meg: nincs generálandó hófúvás vagy kiegyensúlyozatlan teher.",

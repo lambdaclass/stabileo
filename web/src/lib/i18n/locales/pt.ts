@@ -15873,6 +15873,7 @@ const pt: Translations = {
   "loads.tr.snow.derivation.noSnow": "Local sem neve: Pk = 0 (Çizelge 4, nota) e nenhum caso de neve é gerado.",
   "loads.tr.snow.derivation.pk": "Cobertura a {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² em planta.",
   "loads.tr.snow.derivation.pk0": "Zona {zone}, altitude {altitude} m (linha {row} da Çizelge 4): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "A TBDY 2018 cita a TS 498 sem data e seu art. 1.5 manda usar a última edição: a TS 498:2021, que substituiu a de 1997. A de 2021 muda a neve (9 zonas em vez de 4, outra lista de distritos e a carga na cobertura pela TS EN 1991-1-3, com forma e acúmulo). Esta carga segue a tabela de 1997: verifique a zona e a cobertura com a edição de 2021.",
   "loads.tr.snow.noSnow": "No local não neva: Pk = 0",
   "loads.tr.snow.note.shells": "As coberturas de cascas não recebem a neve: carregue essas placas manualmente.",
   "loads.tr.snow.note.uniformOnly": "A TS 498 dá a neve uniforme em planta: não há acúmulos nem cargas desbalanceadas a gerar.",

@@ -16231,6 +16231,7 @@ const en: Record<string, string> = {
   "loads.tr.snow.derivation.noSnow": "Site without snowfall: Pk = 0 (Çizelge 4, note) and no snow case is generated.",
   "loads.tr.snow.derivation.pk": "Roof at {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² on plan.",
   "loads.tr.snow.derivation.pk0": "Zone {zone}, altitude {altitude} m (row {row} of Çizelge 4): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "TBDY 2018 cites TS 498 without a date, and its §1.5 takes the latest edition: TS 498:2021, which replaced the 1997 one. The 2021 edition changes snow (9 zones instead of 4, a new district list, and the roof load by TS EN 1991-1-3 with shape and drift). This load follows the 1997 table: check the zone and the roof against the 2021 edition.",
   "loads.tr.snow.noSnow": "It does not snow at the site: Pk = 0",
   "loads.tr.snow.note.shells": "Roofs of shells do not take the snow: load those shells by hand.",
   "loads.tr.snow.note.uniformOnly": "TS 498 gives the snow uniform on plan: there are no drifts or unbalanced loads to generate.",

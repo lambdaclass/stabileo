@@ -77,6 +77,10 @@ describe('the Turkish stack, end to end', () => {
     expect(loads.every((d) => d.frame === 'projected' && Math.abs(d.q + 0.95 * 3) < 1e-9)).toBe(true);
   });
 
+  it('says that TS 498:2021 governs under TBDY and that the snow follows the 1997 table', () => {
+    expect(plan.assumptions.map((m) => m.key)).toContain('loads.tr.snow.edition2021');
+  });
+
   it('VtE = W·SaR(TpA) on each axis, with 30 % of live load and 30 % of the roof snow in W', () => {
     const tpa = 0.1 * 12 ** 0.75;
     const sar = 0.45 / tpa / 8;

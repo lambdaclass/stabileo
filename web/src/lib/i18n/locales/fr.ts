@@ -16071,6 +16071,7 @@ const fr: Translations = {
   "loads.tr.snow.derivation.noSnow": "Site sans chute de neige : Pk = 0 (Çizelge 4, note) et aucun cas de neige n'est généré.",
   "loads.tr.snow.derivation.pk": "Toiture à {alpha}° : m = {m} (Çizelge 3), Pk = {pk} kN/m² en plan.",
   "loads.tr.snow.derivation.pk0": "Zone {zone}, altitude {altitude} m (ligne {row} de la Çizelge 4) : Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "Le TBDY 2018 cite la TS 498 sans date, et son §1.5 renvoie à la dernière édition : la TS 498:2021, qui a remplacé celle de 1997. L’édition 2021 modifie la neige (9 zones au lieu de 4, une nouvelle liste de districts et la charge de toiture selon la TS EN 1991-1-3, avec forme et accumulation). Cette charge suit le tableau de 1997 : vérifiez la zone et la toiture selon l’édition 2021.",
   "loads.tr.snow.noSnow": "Il ne neige pas sur le site : Pk = 0",
   "loads.tr.snow.note.shells": "Les toitures en coques ne reçoivent pas la neige : chargez ces coques à la main.",
   "loads.tr.snow.note.uniformOnly": "La TS 498 donne une neige uniforme en plan : il n'y a ni accumulations ni charges dissymétriques à générer.",

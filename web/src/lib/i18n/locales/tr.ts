@@ -16071,6 +16071,7 @@ const tr: Translations = {
   "loads.tr.snow.derivation.noSnow": "Kar yağmayan yer: Pk = 0 (Çizelge 4, not); kar yüklemesi üretilmez.",
   "loads.tr.snow.derivation.pk": "{alpha}° eğimli çatı: m = {m} (Çizelge 3), planda Pk = {pk} kN/m².",
   "loads.tr.snow.derivation.pk0": "{zone}. bölge, {altitude} m yükseklik (Çizelge 4, {row} satırı): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "TBDY 2018, TS 498’e tarihsiz atıf yapar ve madde 1.5 son baskının kullanılmasını ister: 1997 baskısının yerini alan TS 498:2021. 2021 baskısı kar yükünü değiştirir (4 yerine 9 bölge, yeni ilçe listesi ve TS EN 1991-1-3’e göre biçim ve birikmeli çatı yükü). Bu yük 1997 çizelgesini izler: bölgeyi ve çatıyı 2021 baskısına göre kontrol edin.",
   "loads.tr.snow.noSnow": "Kar yağmayan yer: Pk = 0",
   "loads.tr.snow.note.shells": "Kabuk elemanlı çatılara kar yükü atanmaz: bu elemanları elle yükleyin.",
   "loads.tr.snow.note.uniformOnly": "TS 498 kar yükünü planda düzgün yayılı verir: birikme veya dengesiz yükleme üretilmez.",

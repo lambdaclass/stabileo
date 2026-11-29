@@ -16071,6 +16071,7 @@ const de: Translations = {
   "loads.tr.snow.derivation.noSnow": "Standort ohne Schneefall: Pk = 0 (Çizelge 4, Fußnote), kein Schneelastfall.",
   "loads.tr.snow.derivation.pk": "Dach mit {alpha}°: m = {m} (Çizelge 3), Pk = {pk} kN/m² im Grundriss.",
   "loads.tr.snow.derivation.pk0": "Zone {zone}, Höhe {altitude} m (Zeile {row} der Çizelge 4): Pk0 = {pk0} kN/m².",
+  "loads.tr.snow.edition2021": "TBDY 2018 zitiert TS 498 ohne Datum, und ihr Abschnitt 1.5 verweist auf die jüngste Ausgabe: TS 498:2021, die die Ausgabe 1997 ersetzt hat. Die Ausgabe 2021 ändert die Schneelast (9 statt 4 Zonen, neue Bezirksliste und die Dachlast nach TS EN 1991-1-3 mit Form und Verwehung). Diese Last folgt der Tabelle von 1997: Prüfen Sie Zone und Dach nach der Ausgabe 2021.",
   "loads.tr.snow.noSnow": "Am Standort fällt kein Schnee: Pk = 0",
   "loads.tr.snow.note.shells": "Dächer aus Schalen erhalten keinen Schnee: belasten Sie diese Schalen von Hand.",
   "loads.tr.snow.note.uniformOnly": "TS 498 gibt den Schnee gleichmäßig im Grundriss an: Verwehungen oder unsymmetrische Lasten gibt es nicht zu erzeugen.",
