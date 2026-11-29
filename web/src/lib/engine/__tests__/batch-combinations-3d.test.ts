@@ -27,7 +27,8 @@ it('displays an independently computed fused envelope when a separate combinatio
   const { resultsStore } = await import('../../store');
   const perCase = cases();
   const fused = combineResultsEnvelope3D([[{ caseId: 1, factor: 1 }]], perCase, new Map());
-  const refused = { ...perCase.get(1)!, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
+  expect(perCase.get(2)!.reactions[0].fz).toBeCloseTo(20, 10);
+  const refused = { ...perCase.get(2)!, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
   resultsStore.clear3D();
   try {
     resultsStore.setCombinationResults3D(new Map(), new Map([[2, refused]]) as never, fused.envelope);

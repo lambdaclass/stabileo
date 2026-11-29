@@ -140,6 +140,13 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     syncColorMap3D(context(eb));
     expect([TENSION, COMPRESSION]).not.toContain(eb.getBaseColor(tie));
     expect(eb.getBaseColor(tie)).toBe(COLORS.frameWire);
+    const unsigned = resultsStore.results3D!;
+    const elements = [{ elementId: tie, tPositions: [0, 1], posValues: [5, 5], negValues: [0, 0] }];
+    resultsStore.setCombinationResults3D(new Map(), new Map([[1, unsigned]]), { axial: { kind: 'axial', globalMax: 5, elements }, maxAbsResults3D: unsigned } as never);
+    resultsStore.activeView = 'envelope';
+    resultsStore.diagramType = 'axialColor';
+    syncColorMap3D(context(eb));
+    expect(eb.getBaseColor(tie)).toBe(COLORS.frameWire);
   });
 
   it('turning the map off restores the per-type base colour', () => {

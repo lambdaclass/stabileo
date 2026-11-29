@@ -183,6 +183,10 @@ it('known wrong result: #2491 a named variable envelope follows its combination 
   const bundle = modelStore.solveCombinations3D(false, false, true);
   if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
   const named = envelopeOver(bundle.perCombo, [id])!;
+  resultsStore.setCombinationResults3D(bundle.perCase, bundle.perCombo, bundle.envelope ?? null);
+  resultsStore.viewEnvelope3D(named, 'Applied');
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D?.reactions[0].fz).toBeCloseTo(P, 10);
   const source = bundle.perCase.get(1)!;
   const refused = { ...source, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
   resultsStore.setCombinationResults3D(new Map([[1, refused as never]]), bundle.perCombo, bundle.envelope ?? null);

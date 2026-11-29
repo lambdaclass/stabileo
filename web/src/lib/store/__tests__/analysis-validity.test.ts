@@ -132,7 +132,10 @@ it.each([6, null])('exports the slab-column verdict before reinforcement design 
   }
   const physical = projectIfcInput(tr, 'es', 'p').members;
   expect(physical).toHaveLength(ids.length);
-  expect(physical.filter(m => m.props?.SlabColumnJoint)).toHaveLength(expected.length);
+  for (const member of physical) {
+    if (mesh === null) expect(member.props).not.toHaveProperty('SlabColumnJoint');
+    else expect(member.props?.SlabColumnJoint).toMatch(/^one node, load split between beams and columns not established: /);
+  }
 });
 
 /** What every reader says of the run in the stores. */

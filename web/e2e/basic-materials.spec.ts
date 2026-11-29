@@ -36,9 +36,9 @@ test.describe('@smoke materials typed by hand in Basic', () => {
     const problem = page.getByTestId('mat-form-problem');
     for (const [field, invalid, valid, message] of [
       ['e', '0', '200000', 'E must be greater than zero.'],
-      ['nu', '-1', '-0.99', 'Poisson’s ratio must lie between −1 and 0.5: outside that range either the bulk or the shear modulus comes out negative.'],
-      ['nu', '0.5', '0.49', 'Poisson’s ratio must lie between −1 and 0.5: outside that range either the bulk or the shear modulus comes out negative.'],
-      ['nu', '3', '0.49', 'Poisson’s ratio must lie between −1 and 0.5: outside that range either the bulk or the shear modulus comes out negative.'],
+      ['nu', '-1', '-0.99', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
+      ['nu', '0.5', '0.49', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
+      ['nu', '3', '0.49', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
       ['rho', '-1', '0', 'The unit weight cannot be negative.'],
       ['fy', '0', '1', 'fy is optional, but if it is stated it must be greater than zero.'],
       ['fy', '-1', '', 'fy is optional, but if it is stated it must be greater than zero.'],

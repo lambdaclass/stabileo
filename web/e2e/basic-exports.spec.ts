@@ -40,9 +40,10 @@ test.describe('Básico exports', () => {
       name: 'Reaction export',
       materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5 }],
       sections: [{ id: 1, name: 'Beam', a: 0.01, iz: 0.0001, iy: 0.0001, j: 0.00001 }],
-      nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
-      elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
-      supports: [{ id: 1, nodeId: 1, type: 'fixed', dx: 0.001 }],
+      nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }, { id: 3, x: -4, y: 0, z: 0 }],
+      elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 },
+        { id: 2, type: 'frame', nodeI: 3, nodeJ: 1, materialId: 1, sectionId: 1 }],
+      supports: [{ id: 1, nodeId: 1, type: 'fixed', dz: 0.001 }, { id: 2, nodeId: 3, type: 'fixed' }],
       loads: [
         { type: 'nodal', data: { id: 1, nodeId: 2, fx: 0, fz: -10, my: 0, caseId: 1 } },
         { type: 'nodal', data: { id: 2, nodeId: 2, fx: 0, fz: 30, my: 0, caseId: 2 } },
@@ -61,11 +62,27 @@ test.describe('Básico exports', () => {
     const planeLabels = space ? null : await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(canvas => {
       const context = (canvas as HTMLCanvasElement).getContext('2d')!;
       const labels: string[] = [];
+      const arrows: { color: string; direction: number; x: number }[] = [];
+      const colors: Record<string, string> = {};
+      let points: [number, number][] = [];
+      const begin = context.beginPath.bind(context), move = context.moveTo.bind(context), line = context.lineTo.bind(context);
+      const fill = context.fill.bind(context);
+      context.beginPath = () => { points = []; begin(); };
+      context.moveTo = (x, y) => { points = [[x, y]]; move(x, y); };
+      context.lineTo = (x, y) => { points.push([x, y]); line(x, y); };
+      context.fill = new Proxy(fill, { apply(target, receiver, args) {
+        if (points.length === 3) {
+          const [tip, left, right] = points;
+          if (left[1] === right[1] && tip[0] === (left[0] + right[0]) / 2 && right[0] > left[0])
+            arrows.push({ color: String(context.fillStyle), direction: Math.sign(tip[1] - left[1]), x: tip[0] });
+        }
+        return Reflect.apply(target, receiver, args);
+      } });
       const clear = context.clearRect.bind(context);
       const draw = context.fillText.bind(context);
-      context.clearRect = (...args) => { labels.length = 0; clear(...args); };
-      context.fillText = (label, ...args) => { labels.push(label); draw(label, ...args); };
-      return labels;
+      context.clearRect = (...args) => { labels.length = 0; arrows.length = 0; clear(...args); };
+      context.fillText = (label, ...args) => { labels.push(label); colors[label] = String(context.fillStyle); draw(label, ...args); };
+      return { labels, colors, arrows };
     });
     for (const [set, expected, absent] of [
       ['case_1', ['10'], ['30']],
@@ -77,19 +94,26 @@ test.describe('Básico exports', () => {
       const comparison = page.getByTestId('results-view-bar').locator('select').nth(1);
       await comparison.selectOption({ label: 'Imposed settlements' });
       if (planeLabels) {
-        await expect.poll(() => planeLabels.evaluate(labels => labels.includes('Overlay: Imposed settlements'))).toBe(true);
+        await expect.poll(() => planeLabels.evaluate(({ labels }) => labels.includes('Overlay: Imposed settlements'))).toBe(true);
       } else {
         await expect(page.getByText('Overlay: Imposed settlements', { exact: true })).toBeVisible();
       }
+      const settlementMoment = 6 * 200000 * 1000 * 0.0001 * 0.001 / 4 ** 2;
+      await expect.poll(() => page.evaluate(space => space
+        ? Reflect.get(window, '__overlayMomentPeak')
+        : Number(document.querySelector<HTMLCanvasElement>('.viewport2d-wrapper canvas')?.dataset.overlayPeak), space)).toBeCloseTo(settlementMoment, 9);
       await comparison.selectOption('none');
       if (planeLabels) {
         const checkForces = async () => {
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          const forces = await planeLabels.evaluate(labels => labels.flatMap(label => {
+          const forces = await planeLabels.evaluate(({ labels, colors, arrows }) => labels.flatMap(label => {
             const match = /\b(F[xyz])=([+−-]?\d+(?:[.,]\d+)?)\s*kN\b/i.exec(label);
-            return match ? [[match[1], Number(match[2].replace(',', '.').replace('−', '-'))]] : [];
+            if (!match) return [];
+            const matching = arrows.filter(a => a.color === colors[label]);
+            const direction = matching.sort((a, b) => b.x - a.x)[0]?.direction;
+            return [[match[1], Number(match[2].replace(',', '.').replace('−', '-')), direction]];
           }));
-          expect(forces.sort()).toEqual(expected.map(value => ['Fz', Number(value)]).sort());
+          expect(forces.sort()).toEqual(expected.map(value => ['Fz', Number(value), value === '90' ? -1 : 1]).sort());
         };
         await openAdvancedFunction(page, 'whatif');
         if (await page.getByTestId('whatif-show-loads').getAttribute('aria-pressed') === 'false') await page.getByTestId('whatif-show-loads').click();

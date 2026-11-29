@@ -185,6 +185,7 @@ test.describe('explained step by step', () => {
     }
     const titles = launcher.locator('button[data-testid^=adv-fn-] .ac-title');
     expect(await titles.count()).toBeGreaterThan(cards.length);
+    await expect(launcher.locator('button[data-testid^=adv-fn-][data-testid*=envelope i]')).toHaveCount(0);
     await expect(titles.filter({ hasText: /^(Envelope|Envolvente|Envoltória)$/i })).toHaveCount(0);
   });
 

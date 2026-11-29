@@ -115,7 +115,7 @@ describe('moving a support to another node', () => {
   });
 });
 
-it.each([0, 1e-13])('shows every solved quantity for a tip load of %s', force => {
+it.each([0, 1e-13])('shows every solved quantity for a midspan load of %s', force => {
   modelStore.addNodalLoad(n2, 0, force);
   whatIf.open();
   resultsStore.setResults(solve());
@@ -136,7 +136,9 @@ it('formats a response change with the active French percent convention', () => 
       whatIf.setLoadFactor(0, factor);
       settle();
       resultsStore.setResults(solve());
-      expect(render(WhatIfPanel).body).toContain(new Intl.NumberFormat('fr', { style: 'percent', maximumFractionDigits: 1 }).format(Math.abs(factor - 1)));
+      const row = render(WhatIfPanel).body.match(/data-testid="whatif-resp-reaction"[\s\S]*?<\/tr>/)?.[0];
+      const magnitude = new Intl.NumberFormat('fr', { style: 'percent', maximumFractionDigits: 1 }).format(Math.abs(factor - 1));
+      expect(row).toContain(`${factor < 1 ? '▼' : '▲'} ${magnitude}`);
     }
   } finally {
     setLocale(originalLocale);
@@ -886,4 +888,53 @@ it('known wrong result: #2491 renders the node editor for a large mesh', async (
     uiStore.selectNode(n1);
     expect(render(Nodes).body).toContain('data-testid="whatif-node-' + n1 + '"');
   } finally { get.mockRestore(); }
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 Explore withholds only the incomplete node or support peak in %s', mode => {
+  uiStore.analysisMode = mode;
+  const publish = (nodes: number[], supports: number[]) => {
+    const r = {
+      elementForces: [],
+      displacements: nodes.map(nodeId => ({ nodeId, ux: nodeId === n2 ? 7 : 0, uy: 0, uz: 0 })),
+      reactions: supports.map(nodeId => ({ nodeId, fx: 0, fy: 0, fz: 0, rx: nodeId === n3 ? 9 : 0, rz: 0 })),
+    };
+    for (const row of r.reactions) row.fx = row.rx;
+    if (mode === '2d') resultsStore.setResults(r as never);
+    else resultsStore.setResults3D(r as never);
+    return whatIf.screenResponse()!;
+  };
+  whatIf.open();
+  const all = [n1, n2, n3], supports = [n1, n3];
+  expect(publish(all, supports)).toMatchObject({ delta: 7, reaction: 9 });
+  for (const remaining of [[n1], []]) {
+    expect.soft(publish(remaining, supports)).toMatchObject({ delta: NaN, reaction: 9 });
+    expect.soft(publish(all, remaining)).toMatchObject({ delta: 7, reaction: NaN });
+  }
+});
+
+it.skip('known wrong result: #2491 distinguishes a component envelope bound from a simultaneous resultant', async () => {
+  const { computeEnvelope } = await import('../../engine/wasm-solver');
+  modelStore.addNodalLoad(n2, 0, P);
+  const base = solve();
+  const cases = [true, false].map(horizontal => ({
+    ...base,
+    displacements: base.displacements.map(d => ({ ...d, ux: horizontal ? 10 : 0, uz: horizontal ? 0 : 10 })),
+    reactions: base.reactions.map(r => ({ ...r, rx: horizontal ? 10 : 0, rz: horizontal ? 0 : 10 })),
+  }));
+  resultsStore.setCombinationResults(new Map(), new Map(), computeEnvelope(cases));
+  resultsStore.activeView = 'envelope';
+  whatIf.open();
+  const html = render(WhatIfPanel).body;
+  for (const key of ['delta', 'reaction']) expect(html.match(new RegExp('data-testid="whatif-resp-' + key + '"[^>]*>([\\s\\S]*?)</tr>'))?.[1]).toMatch(/bound|≤/i);
+});
+
+it.skip('known wrong result: #2491 formats small signed thermal strains in French', () => {
+  const locale = i18n.locale;
+  try {
+    setLocale('fr');
+    for (const strain of [-0.001, 1.25e-12]) {
+      const label = loadLabel({ type: 'thermal', data: { id: 1, elementId: m1, dtUniform: 0, dtGradient: 0, strain } }, 0);
+      expect(label).toContain(new Intl.NumberFormat('fr', { maximumSignificantDigits: 17 }).format(strain));
+    }
+  } finally { setLocale(locale); }
 });

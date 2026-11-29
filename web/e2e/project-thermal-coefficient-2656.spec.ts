@@ -27,6 +27,16 @@ for (const mode of ['2d', '3d'] as const) {
       const cell = tip.locator('td').nth(1);
       await expect(cell).toHaveText(/^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*$/i);
       expect(Number(await cell.innerText())).toBeCloseTo((alpha ?? 12e-6) * 20 * 4 * 1000, 9);
+      const dofs = mode === '2d' ? 3 : 6;
+      for (const [row, first, count] of [[tip, 2, dofs - 1], [table.locator('tbody tr').first(), 1, dofs]] as const) {
+        await expect(row.locator('td')).toHaveCount(dofs + 1);
+        for (let i = first; i < first + count; i++) await expect(row.locator('td').nth(i)).toHaveText(/^[+-]?0(?:\.0+)?$/);
+      }
+      await page.locator('.results-sub-tabs').getByRole('button', { name: 'Reactions', exact: true }).click();
+      const support = table.locator('tbody tr');
+      await expect(support).toHaveCount(1);
+      await expect(support.locator('td')).toHaveCount(dofs + 1);
+      for (let i = 1; i <= dofs; i++) await expect(support.locator('td').nth(i)).toHaveText(/^[+-]?0(?:\.0+)?$/);
     });
   }
 }

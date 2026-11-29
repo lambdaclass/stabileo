@@ -265,4 +265,11 @@ test('@slow known wrong result: #2491 a refused cross-member midpoint keeps the 
   await sliders.first().press('ArrowLeft');
   await expect(places.first()).toHaveValue('m:1');
   await expect(sliders.first()).toHaveValue(String(span / 2 - span / 200));
+  await places.first().selectOption('m:2');
+  const candidate = page.locator('input[data-testid$="-candidate"]');
+  await expect(candidate).toHaveCount(1);
+  const targetSpan = Number(await candidate.getAttribute('max'));
+  await candidate.press('ArrowRight');
+  await expect(places.first()).toHaveValue('m:2');
+  await expect(sliders.first()).toHaveValue(String(targetSpan / 2 + targetSpan / 200));
 });

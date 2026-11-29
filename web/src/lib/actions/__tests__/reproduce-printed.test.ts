@@ -106,11 +106,17 @@ describe('checking a report value by value', () => {
   });
 
   it('prints the actual all-loads reactions and records the arithmetic used for reproduction', async () => {
+    const weight = [...modelStore.elements.values()].reduce((sum, member) => {
+      const a = modelStore.nodes.get(member.nodeI)!, b = modelStore.nodes.get(member.nodeJ)!;
+      return sum + Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) *
+        modelStore.sections.get(member.sectionId)!.a * modelStore.materials.get(member.materialId)!.rho!;
+    }, 0);
     const { currentResultProvenance } = await import('../../store/result-provenance');
     resultsStore.activeView = 'single';
     resultsStore.activeCaseId = null;
     const data = buildProReportData({ config: config('screen'), t });
     expect(data?.results.reactions.reduce((sum, r) => sum + r.fx, 0)).toBeCloseTo(-10, 6);
+    expect(data?.results.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(20 + weight, 6);
     expect(currentResultProvenance().baseSolveMethod).toBe('case-superposition');
     const screen = generateReportHtml(data!);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
@@ -128,6 +134,7 @@ describe('checking a report value by value', () => {
     resultsStore.activeCaseId = null;
     const restored = buildProReportData({ config: config('screen'), t });
     expect(restored?.results.reactions.reduce((sum, r) => sum + r.fx, 0)).toBeCloseTo(-10, 6);
+    expect(restored?.results.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(20 + weight, 6);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
     expect(comparePrintedReport(screen, currentScopeRef())!.compared).toBeGreaterThan(10);
   });

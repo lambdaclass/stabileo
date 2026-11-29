@@ -179,3 +179,7 @@ it('names the placement modes, groups and numbered destinations in every languag
     expect.soft(dict['whatif.atPlace'], locale).not.toBe(dict['whatif.position']);
   }
 });
+
+it.skip('known wrong result: #2491 explains the stress comparison using the yield strength', () => {
+  for (const locale of ['ar', 'hi', 'id', 'ru'] as const) expect(ALL_DICTS[locale]['matEdit.fyHelp']).toContain('σ/fy');
+});

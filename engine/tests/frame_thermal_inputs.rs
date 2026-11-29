@@ -352,6 +352,18 @@ fn a_positive_y_gradient_heats_the_minus_y_face_and_a_positive_z_gradient_the_pl
     assert!(uz < 0.0 && uy.abs() < 1e-12 * uz.abs(), "the hot +z face lengthens and the tip moves to −z: {uy}, {uz}");
 }
 
+fn converged_plane(model: &SolverInput) -> AnalysisResults {
+    let solve = solve_pdelta_2d(model, 30, 1e-10).unwrap();
+    assert!(solve.converged);
+    solve.results
+}
+
+fn converged_space(model: &SolverInput3D) -> AnalysisResults3D {
+    let solve = solve_pdelta_3d(model, 30, 1e-10).unwrap();
+    assert!(solve.converged);
+    solve.results
+}
+
 #[test]
 fn issue_2656_signed_thermal_strain_in_plane_and_space() {
     for alpha in [-0.000999, -5e-6, 0.0, 5e-6, 0.000999] {
@@ -360,11 +372,11 @@ fn issue_2656_signed_thermal_strain_in_plane_and_space() {
         let mut space = fixed_3d(STEEL, 0.01, 1e-4, 1e-4, "frame", json!({"dtUniform": 1.0, "dtGradientY": 0.0, "dtGradientZ": 0.0, "alpha": alpha}));
         space.supports.remove("2");
         let prepared_plane = prepare_static_2d(&plane).unwrap().solve_loads(&plane.loads).unwrap();
-        for r in [solve_2d(&plane).unwrap(), prepared_plane, solve_pdelta_2d(&plane, 30, 1e-10).unwrap().results] {
+        for r in [solve_2d(&plane).unwrap(), prepared_plane, converged_plane(&plane)] {
             close("plane free expansion", r.displacements.iter().find(|d| d.node_id == 2).unwrap().ux, alpha * 5.0, 1e-12);
         }
         let prepared_space = dedaliano_engine::solver::linear::prepare_static_3d(&space).unwrap().solve_loads(&space.loads).unwrap();
-        for r in [solve_3d(&space).unwrap(), prepared_space, solve_pdelta_3d(&space, 30, 1e-10).unwrap().results] {
+        for r in [solve_3d(&space).unwrap(), prepared_space, converged_space(&space)] {
             close("space free expansion", r.displacements.iter().find(|d| d.node_id == 3).unwrap().ux, alpha * 5.0, 1e-12);
         }
     }
@@ -382,12 +394,12 @@ fn issue_2656_free_thermal_gradient_reverses_rotation_on_every_member_solve() {
         let plane_results = [
             solve_2d(&plane).unwrap(),
             prepare_static_2d(&plane).unwrap().solve_loads(&plane.loads).unwrap(),
-            solve_pdelta_2d(&plane, 30, 1e-10).unwrap().results,
+            converged_plane(&plane),
         ];
         let space_results = [
             solve_3d(&space).unwrap(),
             dedaliano_engine::solver::linear::prepare_static_3d(&space).unwrap().solve_loads(&space.loads).unwrap(),
-            solve_pdelta_3d(&space, 30, 1e-10).unwrap().results,
+            converged_space(&space),
         ];
         let plane_tip = plane_results.map(|r| r.displacements.iter().find(|n| n.node_id == 2).unwrap().ry);
         let space_tip = space_results.map(|r| r.displacements.iter().find(|n| n.node_id == 3).unwrap().ry);
@@ -396,7 +408,7 @@ fn issue_2656_free_thermal_gradient_reverses_rotation_on_every_member_solve() {
         let about_z = [
             solve_3d(&space).unwrap(),
             dedaliano_engine::solver::linear::prepare_static_3d(&space).unwrap().solve_loads(&space.loads).unwrap(),
-            solve_pdelta_3d(&space, 30, 1e-10).unwrap().results,
+            converged_space(&space),
         ].map(|r| r.displacements.iter().find(|n| n.node_id == 3).unwrap().rz);
         [plane_tip, space_tip, about_z].concat()
     };

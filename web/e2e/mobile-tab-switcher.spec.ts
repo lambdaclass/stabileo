@@ -8,15 +8,15 @@ import type { Page } from '@playwright/test';
 async function headerOverflow(page: Page) {
   return page.evaluate(() => {
     const header = document.querySelector<HTMLElement>('.app-header')!;
-    const rights = [...header.querySelectorAll<HTMLElement>('button, select')]
+    const controls = [...header.querySelectorAll<HTMLElement>('button, select')]
       .filter((el) => !el.closest('[data-testid=tab-switcher-panel]'))
       .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 0)
-      .map((r) => Math.round(r.right));
+      .filter((r) => r.width > 0);
     return {
       header: header.scrollWidth - header.clientWidth,
       page: document.documentElement.scrollWidth - window.innerWidth,
-      rightmost: Math.max(...rights),
+      leftmost: Math.min(...controls.map(r => r.left)),
+      rightmost: Math.max(...controls.map(r => r.right)),
       width: window.innerWidth,
     };
   });
@@ -49,6 +49,7 @@ for (const width of [360, 390]) {
       expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
 
       const fit = await headerOverflow(page);
+      expect(fit.leftmost).toBeGreaterThanOrEqual(0);
       expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
       expect(fit.page, 'page scrolls sideways').toBeLessThanOrEqual(0);
       expect(fit.rightmost, 'a header control ends past the edge').toBeLessThanOrEqual(fit.width);
@@ -137,7 +138,8 @@ test.describe('@smoke PRO tabs on a 360 px phone', () => {
     await expect(trigger.locator('.mts-save')).toHaveAttribute('data-state', 'changed');
     await expect(page.locator('.header-actions [data-testid=pro-save-status]')).toHaveCount(0);
     const fit = await headerOverflow(page);
-    expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
+    expect(fit.leftmost).toBeGreaterThanOrEqual(0);
+      expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
     expect(fit.rightmost, 'a header control ends past the edge').toBeLessThanOrEqual(fit.width);
 
     await trigger.tap();
@@ -161,13 +163,25 @@ test.describe('@smoke tabs on a phone held sideways', () => {
     await page.getByTestId('tab-switcher').tap();
     await expect(page.getByTestId('tab-switcher-row')).toHaveCount(2);
     const fit = await headerOverflow(page);
-    expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
+    expect(fit.leftmost).toBeGreaterThanOrEqual(0);
+      expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
     expect(fit.page, 'page scrolls sideways').toBeLessThanOrEqual(0);
   });
 });
 
 test.describe('@smoke tabs on a short desktop window', () => {
   test.use({ viewport: { width: 844, height: 390 } });
+
+  test.skip('known wrong result: #2491 follows a primary pointer change at fixed dimensions', async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+    const session = await page.context().newCDPSession(page);
+    for (const enabled of [true, false]) {
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled });
+      await expect.poll(() => page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(enabled);
+      await expect(page.getByTestId('tab-switcher')).toHaveCount(enabled ? 1 : 0);
+      expect(page.viewportSize()).toEqual({ width: 844, height: 390 });
+    }
+  });
 
   test('keeps the strip for a mouse', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');

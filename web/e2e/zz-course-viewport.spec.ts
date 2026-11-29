@@ -63,7 +63,8 @@ for (const width of [390, 820]) {
       await boot(page, width, 'portal-frame');
       await openAdvancedFunction(page, 'plastic');
       const withheld = page.getByTestId('plastic-withheld');
-      await expect(withheld).toContainText(/4[.,]6/);
+      await expect(withheld).toContainText(/plastic collapse factor/i);
+      await expect(withheld).toContainText(/4[.,]6 times with numbering, member direction or units/i);
       await expect(withheld.locator('a')).toHaveCount(0);
       await expect(page.getByTestId('plastic-verdict')).toHaveCount(0);
       const box = (await withheld.boundingBox())!;

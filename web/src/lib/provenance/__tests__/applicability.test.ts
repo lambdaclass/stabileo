@@ -320,6 +320,16 @@ describe('which registered changes concern a model', () => {
     }
   });
 
+  it.skip('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
+    const { ALL_DICTS } = await import('../../i18n/locales/all');
+    const { default: change } = await import('../result-changes/fixture-material-thermal-default.json');
+    for (const locale of Object.keys(ALL_DICTS)) {
+      expect.soft(Reflect.get(change.title, locale)).toEqual(expect.stringMatching(/\S/));
+      expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
+    }
+    expect(change.explanation.en).toMatch(/if .*?(fixture|example)/i);
+  });
+
   it('a heated later material does not flag an unused first material for fixture replay', () => {
     const snapshot = model({
       materials: [[1, { ...STEEL, alpha: 0 }], [2, { ...CONCRETE, alpha: 0 }]],

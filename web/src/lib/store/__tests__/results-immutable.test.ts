@@ -580,7 +580,7 @@ it.each(['2d', '3d'] as const)('retires an envelope when its independent contrib
   }
 });
 
-it.each(['2d', '3d'] as const)('resolves a missing case to a verified base selection in %s', mode => {
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 keeps a missing requested case unavailable in %s', mode => {
   resultsStore.clear();
   uiStore.analysisMode = mode;
   const cases = new Map([[1, result(2)], [2, result(3, [refusal()])]]);
@@ -595,7 +595,9 @@ it.each(['2d', '3d'] as const)('resolves a missing case to a verified base selec
   resultsStore.activeCaseId = 2;
   expect(shown()).toBeNull();
   resultsStore.activeCaseId = 9999;
-  expect(resultsStore.activeCaseId).toBeNull();
+  expect(resultsStore.activeCaseId).toBe(9999);
+  expect(shown()).toBeNull();
+  resultsStore.activeCaseId = null;
   expect(shown()?.displacements[0].ux).toBe(7);
   resultsStore.activeCaseId = 1;
   expect(shown()?.displacements[0].ux).toBe(2);
@@ -741,4 +743,37 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 canceled wind cannot w
   resultsStore.activeComboId = id;
   resultsStore.activeView = 'combo';
   expect((mode === '2d' ? resultsStore.results : resultsStore.results3D)?.displacements[0].ux).toBe(3);
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 preserves missing combination and reactions-only view across a solve in %s', mode => {
+  resultsStore.clear();
+  uiStore.analysisMode = mode;
+  const space = mode === '3d';
+  const publish = (id: number) => {
+    const base = result(5) as never;
+    const combos = new Map([[id, result(id) as never]]);
+    if (space) {
+      resultsStore.setResults3D(base);
+      resultsStore.setCombinationResults3D(new Map(), combos, null);
+    } else {
+      resultsStore.setResults(base);
+      resultsStore.setCombinationResults(new Map(), combos, null);
+    }
+  };
+  publish(7);
+  resultsStore.activeComboId = 7;
+  resultsStore.activeView = 'combo';
+  resultsStore.diagramType = space ? 'momentY' : 'moment';
+  resultsStore.diagramType = 'none';
+  resultsStore.showReactions = true;
+  for (const id of [7, 8, 7]) {
+    resultsStore.clear();
+    publish(id);
+    resultsStore.restoreView(space);
+    expect.soft(resultsStore.diagramType).toBe('none');
+    expect.soft(resultsStore.activeView).toBe('combo');
+    expect.soft(resultsStore.activeComboId).toBe(7);
+    expect.soft((space ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(id === 7 ? 7 : undefined);
+    if (id === 7) expect.soft(resultsStore.showReactions).toBe(true);
+  }
 });

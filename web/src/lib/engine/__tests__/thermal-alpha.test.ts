@@ -38,7 +38,7 @@ describe('the thermal expansion coefficient', () => {
       expect(thermalAlphaOf({ userDefined, e: 70_000 })).toBeUndefined();
       expect(thermalAlphaOf({ userDefined, e: 70_000, alpha: 9e-6 })).toBe(9e-6);
     }
-    expect(thermalFamilyOf({ e: 11_000 })).toBe('unknown');   // timber or masonry: not told apart
+    expect(thermalFamilyOf({ userDefined: false, e: 11_000 })).toBe('unknown');   // timber or masonry: not told apart
     expect(thermalAlphaForDisplay({ e: 11_000 })).toBe(ENGINE_ALPHA);
     expect(thermalAlphaOf({ e: 11_000 })).toBeUndefined();
     expect(thermalAlphaOf({ e: 11_000, alpha: 5e-6 })).toBe(5e-6);
@@ -55,5 +55,25 @@ describe('the thermal expansion coefficient', () => {
       // the catalogue's A by 2.5e-5 for this section, the same for every material.
       expect(n / (ea * alpha * 20)).toBeCloseTo(1, 4);
     });
+  }
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 checks explicit material coefficients without thermal loading in %s', async mode => {
+  uiStore.analysisMode = mode;
+  modelStore.clear();
+  const a = modelStore.addNode(0, 0), b = modelStore.addNode(4, 0);
+  modelStore.addElement(a, b);
+  modelStore.addSupport(a, mode === '2d' ? 'fixed' : 'fixed3d');
+  modelStore.addNodalLoad(b, 2, 0);
+  for (const alpha of [-0.00101, -0.001, -0.000999, 0, 0.000999, 0.001, 0.00101]) {
+    modelStore.updateMaterial(1, { alpha });
+    const results = mode === '2d' ? [modelStore.solve(), await modelStore.solveAsync()] : [modelStore.solve3D(), await modelStore.solve3DAsync()];
+    for (const result of results) {
+      if (Math.abs(alpha) >= 0.001) expect.soft(result).toEqual(expect.stringContaining('alpha'));
+      else {
+        if (!result || typeof result === 'string') throw Error(String(result));
+        expect(result.displacements.find(d => d.nodeId === b)!.ux).toBeGreaterThan(0);
+      }
+    }
   }
 });

@@ -56,7 +56,7 @@ describe('the Advanced panel speaks words, not keys', () => {
   });
 
   it('defines every key the panel asks for in every complete language', () => {
-    const blank = (loc: string, k: string) => DICTS[loc][k] === undefined || (!DICTS[loc][k].trim() && (DICTS.en[k] ?? '').trim().length > 2);
+    const blank = (loc: string, k: string) => DICTS[loc][k] === undefined || !DICTS[loc][k].trim();
     const missing = LOCALES.flatMap((loc) => KEYS.filter((k) => blank(loc, k)).map((k) => `${loc}: ${k}`));
     expect(missing).toEqual([]);
   });

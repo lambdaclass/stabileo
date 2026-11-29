@@ -336,3 +336,20 @@ it('known wrong result: #2491 keeps only the selected factored plane loads with 
   expect(resultsStore.screen.held).toBe(true);
   expect(resultsStore.screen.reactionLoads2D).toEqual(expected);
 });
+
+it.skip.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combination cannot cancel opposite loads into a physical state', async method => {
+  await solvedPortal();
+  const other = modelStore.addLoadCase('Opposite', 'W');
+  const node = [...modelStore.nodes.keys()][1]!;
+  modelStore.addNodalLoad(node, 7, 0, 0, 1);
+  modelStore.addNodalLoad(node, -7, 0, 0, other);
+  const combo = modelStore.addCombination('Opposed', [{ caseId: 1, factor: 1 }, { caseId: other, factor: 1 }]);
+  const valid = modelStore.solveCombinations();
+  if (!valid || typeof valid === 'string') throw Error(String(valid));
+  modelStore.updateCombination(combo, { method });
+  expect.soft(typeof modelStore.solveCombinations()).toBe('string');
+  resultsStore.setCombinationResults(valid.perCase, valid.perCombo, valid.envelope);
+  resultsStore.activeComboId = combo;
+  resultsStore.activeView = 'combo';
+  expect(resultsStore.screen.reactionLoads2D).toEqual([]);
+});

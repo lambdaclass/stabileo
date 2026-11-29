@@ -275,3 +275,17 @@ it('known wrong result: #2491 preserves independent concrete detailing on catalo
   expect(modelStore.materials.get(id)).toMatchObject({ ...detailing, rho: 26, userDefined: true });
   expect(modelStore.materials.get(id)?.gradeId).toBeUndefined();
 });
+
+it.skip('known wrong result: #2491 an edited yield strength cannot exceed retained ultimate strength', () => {
+  modelStore.clear();
+  const material = { name: 'Ungraded', userDefined: true, e: 200000, nu: 0.3, rho: 78, fy: 300, fu: 410 };
+  const id = modelStore.addMaterial(material);
+  for (const fy of [409, 410, 500]) {
+    const read = readCustomMaterial({ ...customMaterialForm(material), fy }, material);
+    expect.soft(read.ok).toBe(fy <= material.fu);
+    const save = () => saveCustomMaterial({ kind: 'custom', ...material, fy }, id);
+    if (fy > material.fu) expect.soft(save).toThrow();
+    else save();
+    expect(modelStore.materials.get(id)).toMatchObject({ fy: Math.min(fy, material.fu), fu: material.fu });
+  }
+});

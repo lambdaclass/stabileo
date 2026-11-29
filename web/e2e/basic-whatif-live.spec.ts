@@ -245,11 +245,14 @@ test('@slow axial paint shows the opposite forces on a fixed bar under a central
   const labels = await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(el => {
     const ctx = (el as HTMLCanvasElement).getContext('2d')!;
     const texts = new Set<string>();
+    const clear = ctx.clearRect.bind(ctx);
+    ctx.clearRect = (...args) => { texts.clear(); clear(...args); };
     const draw = ctx.fillText.bind(ctx);
     ctx.fillText = (label, ...args) => { texts.add(label); draw(label, ...args); };
     return texts;
   });
   await page.getByTestId('whatif-paint-axial').click();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect.poll(() => labels.evaluate(s => [...s].some(label => /-5\.0.*\+5\.0|\+5\.0.*-5\.0/.test(label)))).toBe(true);
 });
 
