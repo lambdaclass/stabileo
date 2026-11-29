@@ -610,3 +610,18 @@ it('distinguishes an absent yield record from a supplied plastic moment on the s
   expect(modelFeatures({}, { plasticInput: { ...wire, mpOverrides: { 1: [10, 20] } } })).not.toContain('missingDerivedPlasticMaterial');
   expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
 });
+
+it.skip('known wrong result: #1927 a non-default section cannot excuse a doubled pin reaction', () => {
+  const change = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const features = modelFeatures({ analysisMode: 'edu',
+    nodes: [[1, { id: 1, x: 0, z: 0 }], [2, { id: 2, x: 4, z: 0 }]],
+    supports: [[1, { nodeId: 1, type: 'pinned' }], [2, { nodeId: 2, type: 'rollerX' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPE 300' }]],
+    loads: [{ type: 'pointOnElement', data: { elementId: 1, a: 2, p: -20 } }],
+  });
+  expect(applicability.conditionHolds(change.when ?? {}, features)).toBe(true);
+  const quantities = declaredQuantities[change.id]!.filter((q): q is string => typeof q === 'string');
+  const result = judge('midspan point load', { 'base.reactions[n1].rz': 10 }, { 'base.reactions[n1].rz': 20 }, [{ ...change, quantities }]);
+  expect(result.kind).toBe('unexplained');
+});
