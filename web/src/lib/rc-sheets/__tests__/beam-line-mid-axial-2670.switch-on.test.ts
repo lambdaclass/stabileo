@@ -42,13 +42,13 @@ function seismicLine(n: number, overstrength: number) {
 }
 
 describe('#2670 a seismic beam line sizes its mid-span hoops with the axial force there', () => {
-  it.skip('known wrong result: #2670 holds the mid-span shear §18.6.5 asks under axial tension', () => {
+  it('holds the mid-span shear §18.6.5 asks under axial tension', () => {
     const spans = seismicLine(-600, 1.25);
     expect(spans.some((s) => s.mid)).toBe(true);
     for (const s of spans) expect(s.capacity).toBeGreaterThanOrEqual(s.vMid - 1e-6);
   });
 
-  it.skip('known wrong result: #2670 places closer mid-span hoops under axial tension than with none', () => {
+  it('places closer mid-span hoops under axial tension than with none', () => {
     const tension = seismicLine(-600, 1.25), none = seismicLine(0, 1.25);
     for (const [k, s] of tension.entries()) {
       expect(s.mid && none[k]!.mid).toBeTruthy();
@@ -58,5 +58,16 @@ describe('#2670 a seismic beam line sizes its mid-span hoops with the axial forc
 
   it('still holds the mid-span shear with no axial force', () => {
     for (const s of seismicLine(0, 1.25)) expect(s.capacity).toBeGreaterThanOrEqual(s.vMid - 1e-6);
+  });
+});
+
+describe('#2670 a non-seismic beam line widens its mid-span stirrups only where the axial force there allows', () => {
+  for (const n of [-600, 0]) it(`holds every checked station's shear at N = ${n} kN`, () => {
+    const demands = [span(0, 2, 6, 160, 80, n), span(1, 2, 6, 160, 80, n)];
+    const rows = demands.map((d) => beamRow(d, ctx as never, undefined, fmt));
+    const line = beamLine(rows, ctx as never, undefined, fmt);
+    const checked = line.shear.filter((x) => x.checked);
+    expect(checked.length).toBeGreaterThan(0);
+    for (const x of checked) expect(x.phiVn).toBeGreaterThanOrEqual(x.v - 1e-6);
   });
 });

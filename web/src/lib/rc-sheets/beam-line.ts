@@ -366,6 +366,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
 
   const capQueries = (qs: LineQuery[]) => code.moments(c, qs);
   const query = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => ({ demand: s.row.demand, tension, compression, sd, sagging, nc });
+  const axialOver = (s: Span, from: number, to: number) => Math.min(0, ...(s.row.demand.env ?? []).filter((e) => e.x >= from - 1e-6 && e.x <= to + 1e-6).map((e) => e.nV ?? 0));
   const faceS = line[0] ?? 0, faceE = total - (line[line.length - 1] ?? 0);
   const endOfLine = (i: 0 | 1) => (i === 0 ? endStart : endEnd);
   /** What a hooked bar ending at a support needs: ldh, or the joint's under chapter 18 at a column; a bent bar's ends are top bars. */
@@ -1144,7 +1145,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const limit = Math.min(0.1, ...inSpan.map(sp => (s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace) / 4));
       mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
     }
-    while (mid.spacing > end.spacing + 1e-9 && code.shear(c, query(s, [a.bottom], [a.top], mid.dia, false), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
+    const nMid = axialOver(s, faceL + zone, faceR - zone);
+    while (mid.spacing > end.spacing + 1e-9 && code.shear(c, query(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
     sa.stirrups = end;
     if (!adopted && a.stirrups) a.stirrups[k] = end;
     if (faceR - faceL - 2 * zone < 0.05) return [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: end, first: SEISMIC_FIRST }];
@@ -1172,8 +1174,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const extra = lastCuts.some((x) => x.legality === 'extraStirrups' && x.x >= s.x0 - 1e-6 && x.x <= s.x0 + s.L + 1e-6);
     const tLimit = s.row.req.torsionNeglected ? Infinity : s.row.req.tuNeglect;
     if (extra || tLimit === undefined || sMid <= st.spacing + 1e-9 || !env1.length) return whole;
-    const phiVnMid = code.shear(c, query(s, [a.bottom], [a.top], st.dia, false), { ...st, spacing: sMid }).design;
-    const needs = (e: (typeof env1)[number]) => e.v > phiVnMid + 1e-6 || (e.t ?? Infinity) > tLimit + 1e-6;
+    const phiVnMid = (e: (typeof env1)[number]) => code.shear(c, query(s, [a.bottom], [a.top], st.dia, false, e.nV ?? 0), { ...st, spacing: sMid }).design;
+    const needs = (e: (typeof env1)[number]) => e.v > phiVnMid(e) + 1e-6 || (e.t ?? Infinity) > tLimit + 1e-6;
     const need = env1.filter(needs);
     const left = need.filter((e) => e.x < s.L / 2), right = need.filter((e) => e.x >= s.L / 2);
     const xa = Math.max(faceL, left.length ? step(Math.max(...left.map((e) => e.x)) + 0.05) : 0);
