@@ -1047,3 +1047,55 @@ fn review_bending_confirmation_requires_published_endpoint() {
         assert_ne!(check(other), Confirmation::Exact, "{other}");
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_axial_signed_tail_under_perpendicular_tip_force() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    for (i, j) in [(2, 1), (1, 2)] {
+        for sign in [-1.0, 1.0] {
+            let solver = make_input(
+                vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+                vec![(1, "frame", i, j, 1, 1, false, false)], vec![(1, 1, "fixed")],
+                vec![nodal(2, 1.0, -1.0), SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: sign, q_j: sign, a: Some(0.25), b: Some(0.75) })],
+            );
+            assert_eq!(confirm_2d(&solver, &HashMap::from([(1, 2.0)]), &HashMap::from([(1, 0.75)]), 1.0), Confirmation::Exact);
+            let wire = LimitInput { solver, mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 0.75)]) };
+            let result = certified_limit_2d(&wire).unwrap();
+            assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_axial_taper_to_irrational_restrained_end() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    use dedaliano_engine::certify::exact::{q, qi};
+    for (i, j) in [(1, 2), (2, 1)] {
+        for sign in [-1.0, 1.0] {
+            let solver = make_input(
+                vec![(1, 0.0, 0.0), (2, 3.0, 3.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+                vec![(1, "truss", i, j, 1, 1, false, false)], vec![(1, 1, "fixed"), (2, 2, "fixed")],
+                vec![SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: sign * 10.0, a: Some(1.0), b: None })],
+            );
+            let r = certified_limit_2d(&LimitInput { solver, mp: HashMap::new(), np: HashMap::from([("1".into(), 50.0)]) }).unwrap();
+            let square = |v| (qi(1) + qi(20) / q(v).unwrap()).pow(2);
+            assert!(r.lambda > 0.0 && square(r.lambda) >= qi(18) && square(r.lambda_upper) <= qi(18));
+            assert!(r.lambda_upper <= r.lambda.next_up());
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_axial_parallel_truss_ignores_zero_effect_span() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    let mut input: LimitInput = serde_json::from_value(fixtures["parallel"].clone()).unwrap();
+    for (qa, qb, a, b) in [(0.0, 0.0, None, None), (1.0, -1.0, Some(0.5), Some(0.5))] {
+        input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: qa, q_j: qb, a, b }));
+        let r = certified_limit_2d(&input).unwrap();
+        assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+    }
+}
