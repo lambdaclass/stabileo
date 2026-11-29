@@ -48,7 +48,7 @@ it('known wrong result: #1927 — a loaded educational cantilever loses its grad
   }
 });
 
-it.skip('known wrong result: #1927 — the explained handoff balances the same applied tip load as Education', async () => {
+it('known wrong result: #1927 — the explained handoff balances the same applied tip load as Education', async () => {
   const { openHandedOffSteps } = await import('../exam-steps-handoff');
   uiStore.includeSelfWeight = true;
   openHandedOffSteps({ solverType: 'linear', title: 'Cantilever', model: {

@@ -83,7 +83,10 @@
   $effect(() => {
     library = loadLibrary();
     let mounted = true;
-    if (location.hash.includes('edu-ex=')) void initSolver().then(() => { if (mounted) openSharedExercise(); }, () => { if (mounted) linkNotice = t('edu.engineNotReady'); });
+    const request = variantRequest;
+    if (location.hash.includes('edu-ex=')) void initSolver().then(() => {
+      if (mounted && request === variantRequest) openSharedExercise();
+    }, () => { if (mounted && request === variantRequest) linkNotice = t('edu.engineNotReady'); });
     return () => { mounted = false; variantRequest++; };
   });
 

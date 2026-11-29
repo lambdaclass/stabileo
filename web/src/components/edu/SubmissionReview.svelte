@@ -17,6 +17,7 @@
   import { scoreOf, type Submission } from './exercise-submission';
   import type { EduExerciseSpec } from './exercise-spec';
   import { answerText, remarkSubmission, type RemarkedAnswer } from './exercise-marking';
+  import DiagramSketch from './DiagramSketch.svelte';
   import { describeVariant } from './exercise-variant';
 
   interface Props {
@@ -103,7 +104,9 @@
       {#each rows as a, i (i)}
         <tr>
           <td class="q">{a.label}</td>
-          <td class="a">{answerText(a.key, a.answer) || (a.sketch ? t('edu.sketch.curve') : '—')}{#if a.unit && a.answer}<span class="u"> {a.unit}</span>{/if}</td>
+          <td class="a">{#if a.sketch}<DiagramSketch sketch={a.sketch} readonly unit={a.unit ?? ''} positiveDown={spec?.diagramSketchQuestions?.[Number(a.key?.split(':')[1])]?.diagram === 'M'} />
+            <span>{a.sketch.points.map(p => `(${p.t}, ${p.value})`).join(' · ')} · {a.sketch.powers.map(power => t(`edu.shape.${power}`)).join(' · ')}</span>
+          {/if}{answerText(a.key, a.answer) || (a.sketch ? t('edu.sketch.curve') : '—')}{#if a.unit && a.answer}<span class="u"> {a.unit}</span>{/if}</td>
           <td class="o">
             <!-- Glyph AND colour: a marked table read on a projector, or by
                  anyone who does not separate red from green, still works. -->

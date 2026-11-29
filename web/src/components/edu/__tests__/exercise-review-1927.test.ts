@@ -272,10 +272,10 @@ it('known wrong result: #1927 — fixed answer keys must agree with the assigned
   expect(playableVariant(spec)).toBeDefined();
 });
 
-it.skip('known wrong result: #1927 — the submitted sketch preview distinguishes equal endpoints with different powers', async () => {
+it('known wrong result: #1927 — the submitted sketch preview distinguishes equal endpoints with different powers', async () => {
   const { render } = await import('svelte/server');
   const { default: Review } = await import('../SubmissionReview.svelte');
-  const preview = (power: 1 | 2) => {
+  const preview = (power: 'linear' | 'quadratic') => {
     const submission = { stabileoSubmission: 1 as const, exerciseId: 'sketch', exerciseTitle: 'Moment', student: '', submittedAt: '',
       answers: [{ key: 'sk:0', label: 'M', answer: '', outcome: 'pending' as const,
         sketch: { points: [{ t: 0, value: 0 }, { t: 1, value: 2 }], powers: [power] } }] };
@@ -284,5 +284,5 @@ it.skip('known wrong result: #1927 — the submitted sketch preview distinguishe
     expect(curve).not.toBeNull();
     return curve![1];
   };
-  expect(preview(1)).not.toEqual(preview(2));
+  expect(preview('linear')).not.toEqual(preview('quadratic'));
 });

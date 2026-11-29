@@ -42,14 +42,14 @@
       const full = await assignmentsApi.get(id);
       const all = await allPages(params => assignmentsApi.attempts(id, params));
       all.sort((a, b) => a.started_at.localeCompare(b.started_at) || a.id.localeCompare(b.id));
-      await initSolver();
+      const solverReady = await initSolver().then(() => true, () => false);
       if (request !== generation) return;
       const submitted = all.filter(a => a.submitted_at).length;
       if (all.length !== assignment.attempt_count || submitted !== assignment.submitted_count) oncounts?.(id, all.length, submitted);
       spec = exerciseFromEnvelope(full.exercise);
       rows = all.map((a) => ({
         attempt: a,
-        grade: spec && a.submitted_at ? gradeAttempt(spec, a.seed, a.answers, a.student.name ?? a.student.email, assignment.code) : null,
+        grade: solverReady && spec && a.submitted_at ? gradeAttempt(spec, a.seed, a.answers, a.student.name ?? a.student.email, assignment.code) : null,
       }));
     } catch (e) {
       if (request === generation) error = errorText(e);

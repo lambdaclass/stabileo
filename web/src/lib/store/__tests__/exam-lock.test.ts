@@ -117,7 +117,7 @@ it.each(['submitted', 'deadline', 'error'] as const)('known wrong result: #1927 
   expect(examLock.remainingMs()).toBeNull();
 });
 
-it.skip('known wrong result: #1927 — resuming after a forward wall-clock jump waits for server time', () => {
+it('known wrong result: #1927 — resuming after a forward wall-clock jump waits for server time', () => {
   let monotonic = 0;
   examLock.reset(() => monotonic);
   examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });

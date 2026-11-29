@@ -986,10 +986,12 @@
   let workspaceDeferred = !!examCode;
 
   async function restoreEditorWorkspace() {
+    const navigation = publicRevision;
     workspaceDeferred = false;
     const savedWorkspace = loadWorkspaceFromLocalStorage();
     if (savedWorkspace && savedWorkspace.tabs.length > 0) {
       const restoreWorkspace = () => {
+        if (navigation !== publicRevision) { workspaceDeferred = true; return; }
         if (examCode) { workspaceDeferred = true; return; }
         tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
         const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
@@ -1024,7 +1026,7 @@
         }
       });
     }
-    if (!examCode) openStepsHandoff();
+    if (navigation === publicRevision && !examCode) openStepsHandoff();
   }
 
   /** A structure handed over from an exam's results opens in a tab of its own, after the reader's tabs are back. */

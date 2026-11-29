@@ -189,6 +189,10 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   defp kinematic?(_), do: false
 
+  defp numeric_question?(row, prompt, members) do
+    nonblank?(row[prompt]) and is_binary(row["unit"]) and answer?(row["answer"], members)
+  end
+
   defp usable_questions?(spec, model) do
     n = length(model["nodes"])
     m = length(model["elements"])
@@ -199,14 +203,8 @@ defmodule StabileoRepo.Schemas.Assignment do
          nonblank?(row["label"]) and index?(row["nodeIndex"], n) and
            valid_dofs?(row["dofs"])
        end},
-      {"characteristics",
-       fn row ->
-         nonblank?(row["label"]) and is_binary(row["unit"]) and answer?(row["answer"], m)
-       end},
-      {"diagramQuestions",
-       fn row ->
-         nonblank?(row["question"]) and is_binary(row["unit"]) and answer?(row["answer"], m)
-       end},
+      {"characteristics", &numeric_question?(&1, "label", m)},
+      {"diagramQuestions", &numeric_question?(&1, "question", m)},
       {"diagramShapeQuestions",
        fn row ->
          row["diagram"] in ~w(N V M) and

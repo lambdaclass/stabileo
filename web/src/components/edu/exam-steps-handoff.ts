@@ -50,6 +50,7 @@ export function openHandedOffSteps(h: StepsHandoff): void {
   if (h.solverType !== 'linear') return;
   tabManager.createTab();
   uiStore.analysisMode = '2d';
+  uiStore.includeSelfWeight = false;
   modelStore.clear();
   resultsStore.clear();
   buildFromSpec(h.model, exerciseStoreApi());

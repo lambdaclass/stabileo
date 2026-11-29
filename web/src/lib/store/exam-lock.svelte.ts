@@ -20,7 +20,7 @@ let title = $state('');
 let timer: Timer | null = null;
 const monotonicNow = () => performance.now();
 let clock = monotonicNow;
-let suspended: { wall: number; server: number } | null = null;
+let suspended = false;
 
 function clearTimer(): void {
   if (timer !== null) clearTimeout(timer);
@@ -64,14 +64,12 @@ export const examLock = {
   },
 
   suspend(): void {
-    if (locked && !suspended) suspended = { wall: Date.now(), server: serverTime() };
+    suspended = locked;
   },
 
   resume(): void {
     if (!suspended) return;
-    const elapsed = Math.max(0, Date.now() - suspended.wall);
-    offsetMs = Math.max(serverTime(), suspended.server + elapsed) - clock();
-    suspended = null;
+    suspended = false;
     if (locked && deadlineMs !== null) scheduleRelease(deadlineMs);
   },
 
@@ -109,7 +107,7 @@ export const examLock = {
 
   release(why: ReleaseReason): void {
     clearTimer();
-    suspended = null;
+    suspended = false;
     reason = why;
     deadlineMs = null;
     locked = false;
@@ -124,7 +122,7 @@ export const examLock = {
     offsetMs = 0;
     reason = null;
     title = '';
-    suspended = null;
+    suspended = false;
     clock = now;
   },
 };

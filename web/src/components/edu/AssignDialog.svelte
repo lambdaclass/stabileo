@@ -92,7 +92,7 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}>
+<div class="backdrop" role="presentation" onclick={(e) => { if (!busy && e.target === e.currentTarget) onclose(); }}>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="assign-title" data-testid="assign-dialog">
     <h3 id="assign-title">{editing ? t('exam.assign.editTitle') : t('exam.assign.title')}</h3>
     {#if created}
@@ -102,7 +102,7 @@
         <button class="primary" onclick={copy} data-testid="assign-copy">{copied ? t('exam.assign.copied') : t('exam.assign.copy')}</button>
       </div>
       <p class="hint">{t('exam.assign.linkHint')}</p>
-      <button class="ghost" onclick={onclose}>{t('exam.assign.close')}</button>
+      <button class="ghost" disabled={busy} onclick={onclose}>{t('exam.assign.close')}</button>
     {:else}
       {#if spec}<p class="hint">{tp('exam.assign.exercise', { title: spec.title })}</p>{/if}
       <label>{t('exam.assign.name')}<input type="text" bind:value={title} data-testid="assign-name" /></label>
@@ -124,7 +124,7 @@
       {#if error}<p class="warn" role="alert">{error}</p>{/if}
       <div class="row">
         <button class="primary" onclick={save} disabled={!!problem || busy} data-testid="assign-save">{editing ? t('exam.assign.saveChanges') : t('exam.assign.create')}</button>
-        <button class="ghost" onclick={onclose}>{t('exam.cancel')}</button>
+        <button class="ghost" disabled={busy} onclick={onclose}>{t('exam.cancel')}</button>
       </div>
     {/if}
   </div>
