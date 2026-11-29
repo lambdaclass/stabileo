@@ -29,3 +29,6 @@ Beams have a «boundary» type, CYPECAD's «zuncho»: it closes panels without a
 band of slab or, drawn by its axis, as a line of no width. A slab placed in the panel it closes takes
 that side as free. Boundaries are drawn dashed in plan and listed with the story's beams, where they
 are deleted.
+
+A slab can be placed as «to define»: it is drawn and seen with a «?», the review lists it, and the
+analysis stops until it gets a type.

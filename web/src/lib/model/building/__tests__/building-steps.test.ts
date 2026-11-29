@@ -9,6 +9,8 @@ import { compositeProperties, compositeSection, profileOutline, sectionForProfil
 import { columnPieces, copyColumnFrom, renumberColumns, setColumnBase, setColumnRange } from '../column-range';
 import { hasDiaphragm, setDiaphragm, setStoreyLoad, storeyLoad } from '../storey-loads';
 import { buildingIssues } from '../review';
+import { analysisBlockMessage } from '../../../store/analysis-blocks';
+import { placeSlabOnPlan } from '../slab-on-plan';
 import { addUnderlays } from '../../../store/underlays';
 import { declare } from '../declare';
 import type { Level } from '../../grid';
@@ -208,5 +210,15 @@ describe('the review', () => {
     expect(buildingIssues().map((i) => i.kind)).not.toContain('outsideTemplate');
     column(20, 2);
     expect(buildingIssues().filter((i) => i.kind === 'outsideTemplate')).toHaveLength(1);
+  });
+
+  it('a slab still to define is listed and stops the analysis until it gets a type', () => {
+    for (const [x, y] of [[0, 0], [5, 0], [5, 4], [0, 4]] as const) column(x, y);
+    const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 4 }, { x: 0, y: 4 }], level: levels[1]!, thickness: 0.15, materialId: 1, typology: 'pending' });
+    expect(buildingIssues().map((i) => i.kind)).toContain('slabPending');
+    expect(analysisBlockMessage()).toBeTruthy();
+    const g = modelStore.model.groups.get(r.groupId!)!;
+    modelStore.setGroupData(g.id, { ...(g.data ?? {}), typology: 'solid' });
+    expect(analysisBlockMessage()).toBeNull();
   });
 });

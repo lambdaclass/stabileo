@@ -17,7 +17,7 @@ import { beamShape } from './edit-physical';
 
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
-  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate';
+  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending';
 export interface BuildingIssue {
   kind: IssueKind;
   /** Whether it stops a sound model (`error`) or is worth a look (`warn`). */
@@ -114,10 +114,10 @@ function beamsTogether(levels: readonly Level[], out: BuildingIssue[]) {
 }
 
 /** A slab's outline in plan, with the elevation of its nodes. */
-function slabOutlines(): Array<{ name: string; pts: Array<{ x: number; y: number }>; z: number; rise: number; edges: string[] }> {
+function slabOutlines(): Array<{ name: string; pts: Array<{ x: number; y: number }>; z: number; rise: number; edges: string[]; typology?: string }> {
   return physicalPlates().filter((e) => e.physical.kind === 'slab').flatMap((e) => {
     const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-    return ns.length >= 3 ? [{ name: e.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: e.surface.rise ?? 0, edges: e.physical.edges ?? [] }] : [];
+    return ns.length >= 3 ? [{ name: e.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: e.surface.rise ?? 0, edges: e.physical.edges ?? [], ...(e.physical.typology ? { typology: e.physical.typology } : {}) }] : [];
   });
 }
 
@@ -137,6 +137,7 @@ export function panelsWithoutSlab(z: number, loops: readonly number[][] = panels
 /** Panels closed by beams and walls with no slab in them, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
   for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
+  for (const s of slabOutlines()) if (s.typology === 'pending') out.push({ kind: 'slabPending', severity: 'error', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
   for (const s of slabOutlines()) if (Math.abs(s.rise) > 1e-6 && s.edges.includes('free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
 }
 

@@ -46,6 +46,7 @@
           {:else if ty === 'hollowCore'}<rect class="el" x="2" y="8" width="36" height="12" />{#each [8, 16, 24, 32] as x}<circle class="ctx" cx={x} cy="14" r="3" />{/each}
           {:else if ty === 'composite'}<rect class="el" x="2" y="8" width="36" height="6" /><path class="ctx-l" d="M2 18h6l3-4h6l3 4h6l3-4h6l3 4" />
           {:else if ty === 'postTensioned'}<rect class="el" x="2" y="8" width="36" height="12" /><path class="ctx-l" d="M3 11Q20 26 37 11" />
+          {:else if ty === 'pending'}<rect class="ctx" x="2" y="9" width="36" height="9" stroke-dasharray="2 2" /><text class="tp-q" x="20" y="16.5">?</text>
           {:else}<path class="el" d="M2 24L38 8v5L2 27z" /><line class="gnd" x1="2" y1="27" x2="38" y2="27" />{/if}
         {:else if kind === 'wall'}
           {#if ty === 'concrete'}<rect class="el" x="14" y="2" width="12" height="24" /><path class="ctx-l" d="M17 4v20M23 4v20" />
@@ -86,6 +87,7 @@
   .tp-chip svg :global(.el) { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1.3; }
   .tp-chip svg :global(path.el) { fill: none; stroke-width: 2; }
   .tp-chip svg :global(.ctx) { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
+  .tp-chip svg :global(.tp-q) { font-size: 8px; fill: var(--st-warn, var(--st-accent)); text-anchor: middle; font-weight: 700; }
   .tp-chip svg :global(.el-d) { stroke: var(--st-accent); stroke-width: 1.6; stroke-dasharray: 2 2; }
   .tp-chip svg :global(.ctx-l) { fill: none; stroke: var(--st-text-3); stroke-width: 0.7; }
   .tp-chip svg :global(.gnd) { stroke: var(--st-text-3); stroke-width: 0.9; }
