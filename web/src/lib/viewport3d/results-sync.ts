@@ -451,6 +451,18 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
 type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
 
+export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D | null): boolean {
+  if (!layer) return false;
+  const submitted = ({ object, material, geometry }: RenderedItem) => {
+    if (!material.visible || material.opacity <= 0 || !geometry || geometry.drawRange.count <= 0) return false;
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === layer) return true;
+    }
+    return false;
+  };
+  return lists.opaque.some(submitted) || lists.transparent.some(submitted) || lists.transmissive.some(submitted);
+}
+
 export function renderedShellContour(lists: RenderedLists): boolean {
   const contour = ({ object, material, geometry }: RenderedItem) =>
     object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&

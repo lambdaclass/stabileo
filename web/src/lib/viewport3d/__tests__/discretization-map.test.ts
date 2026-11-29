@@ -83,7 +83,7 @@ describe('the discretization-error map', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — a reaction cannot paint a missing or culled member diagram', async () => {
+it('known wrong result: #1927 — a reaction cannot paint a missing or culled member diagram', async () => {
   const { renderedResultLayer } = await import('../results-sync');
   const diagram = new THREE.Group();
   const reactions = new THREE.Group();

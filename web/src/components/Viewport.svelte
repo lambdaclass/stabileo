@@ -1597,8 +1597,8 @@
       // Find element direction for perpendicular line
       const elem = drawnModel.elements.get(sq.elementId);
       if (elem) {
-        const ni = drawnModel.nodes.get(elem.nodeI);
-        const nj = drawnModel.nodes.get(elem.nodeJ);
+        const ni = getProjectedNode(elem.nodeI);
+        const nj = getProjectedNode(elem.nodeJ);
         if (ni && nj) {
           const edx = nj.x - ni.x;
           const edy = nj.y - ni.y;
