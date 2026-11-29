@@ -70,7 +70,7 @@ it.each([
   const html = readFileSync(new URL('../../../../../web/oauth-callback.html', import.meta.url), 'utf8').replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(true)));
   const message = { textContent: '' };
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1], {
-    document: { getElementById: () => message }, navigator: { language },
+    document: { documentElement: {}, getElementById: () => message }, navigator: { language },
     localStorage: { getItem: (key: string) => key === 'stabileo-lang-manual' ? manual : stored },
     history: { replaceState() {} }, location: { search: '', pathname: '/' }, URLSearchParams, setTimeout() {},
   });

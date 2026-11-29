@@ -28,7 +28,7 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   nl: /ontwerp|dimensioneren|dimensionering|wapening|detaillering|kunstmatige intelligentie|\b(AI|KI)\b/i,
 };
 
-const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
+const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|chat|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
 const aiModifier = String.raw`(?:\s+(?:di PRO|integrat[oaie]|per (?:il|la|lo) \p{L}+))*`;
 const designSubject = String.raw`(?:progetto (?:secondo norma(?:tiva)?|normativo)|dimensionamento|progettazione|armatur[ae])`;
 const article = String.raw`(?:(?:il|la|lo|gli|le)\s+|l[’'])?`;
@@ -73,7 +73,7 @@ function sentences(text: string): string[] {
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
   const clauses = sentences(text);
   return clauses.filter(
-    (s, index) => UNFINISHED[locale].test(s) && !(locale === 'it' ? allItalianClaimsExempt(s) : DESIGN_OR_AI[locale].test(s)) && (aboutPro || /\bPRO\b/.test(s) ||
+    (s, index) => UNFINISHED[locale].test(s) && !(locale === 'it' ? allItalianClaimsExempt(s) : DESIGN_OR_AI[locale].test(s) && !(locale === 'nl' && /\b(?:het\s+)?PRO(?:-abonnement|-pakket|-lidmaatschap)?\s+(?:voor|met)\s+[^.!?;]+?\s+(?:is|wordt|blijft)\b/i.test(s))) && (aboutPro || /\bPRO\b/.test(s) ||
         (locale === 'it' && followsItalianProHeading(clauses[index - 1] ?? '', s))),
   );
 }

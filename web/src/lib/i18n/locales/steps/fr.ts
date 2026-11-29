@@ -216,7 +216,7 @@ const stepsFr: Translations = {
   'steps.m.crossBeams.rowSum': 'Σ (moment final)',
   'steps.m.crossBeams.balanced': 'Avec les moments de départ, tous les nœuds libres sont déjà équilibrés : il ne reste rien à distribuer et ces moments sont les moments finaux.',
   'steps.m.crossBeams.noFree': 'Il ne reste aucun nœud libre à équilibrer : les moments de départ sont déjà les moments finaux.',
-  'steps.m.crossBeams.converged': 'La distribution s\'est terminée après {n} cycles : après le dernier, ce qui reste à distribuer en tout nœud est inférieur à 10⁻⁹ fois le plus grand moment de départ.',
+  'steps.m.crossBeams.converged': "Après {n} cycles, la plus grande correction d’extrémité restante est inférieure à 10⁻⁹ fois le maximum des valeurs absolues des moments d’extrémité après libérations et des couples appliqués aux nœuds libres.",
   'steps.m.crossBeams.shown': 'Le tableau montre les {k} premiers cycles ; les suivants sont additionnés sur une seule ligne.',
   'steps.m.crossBeams.s.condensed': 'Distribution nœud par nœud',
   'steps.m.crossBeams.condWhy': 'Les mêmes valeurs regroupées par nœud : chaque ligne rassemble tout ce qui a été distribué en un nœud au fil des cycles et ce que ce nœud a transmis à ses voisins. Les sommes des colonnes coïncident avec celles du tableau précédent.',
@@ -408,7 +408,7 @@ const stepsFr: Translations = {
   'steps.m.joints.help': 'Détermine les efforts dans les barres d\'un treillis isostatique à partir de l\'équilibre de chaque nœud. Elle obtient d\'abord les réactions par l\'équilibre global, puis parcourt les nœuds dans un ordre où chacun a au plus deux inconnues, en résolvant ΣFx = 0 et ΣFz = 0. Les nœuds restants servent de vérification.',
   'steps.m.joints.requires': 'un treillis plan isostatique, avec des barres articulées à leurs deux extrémités, des charges appliquées uniquement aux nœuds et des appuis articulés ou à rouleau.',
   'steps.m.sections.title': 'Méthode des coupes (Ritter)',
-  'steps.m.sections.help': 'Détermine l\'effort dans une barre sans parcourir tout le treillis : elle coupe la structure à travers trois barres, prend l\'une des parties comme corps libre et, pour chaque barre coupée, écrit les moments par rapport au point où se rencontrent les deux autres. Elle utilise la barre sélectionnée ou, à défaut, une diagonale du panneau central.',
+  'steps.m.sections.help': "Détermine l'effort dans une barre sans parcourir tout le treillis : elle coupe la structure à travers trois barres, prend l'une des parties comme corps libre et, pour chaque barre coupée, écrit les moments par rapport au point où se rencontrent les deux autres. Elle utilise la barre sélectionnée ou, à défaut, une diagonale du panneau central. Si les deux autres barres sont parallèles, projeter les forces sur leur perpendiculaire.",
   'steps.m.sections.requires': 'un treillis plan isostatique avec des charges uniquement aux nœuds, où la barre choisie peut être coupée en même temps que deux autres.',
   'steps.m.compatibility.title': 'Méthode matricielle avec matrice de compatibilité',
   'steps.m.compatibility.help': 'Prend les déplacements des nœuds comme inconnues. Elle relie les déformations des barres à ces déplacements par la matrice de compatibilité (p = A q), assemble la rigidité globale K = Aᵀ k A à partir de la rigidité propre de chaque barre et résout K q = Q. Elle s\'applique aux treillis et aux portiques plans.',
@@ -826,7 +826,7 @@ const stepsFr: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Efforts internes par coupures (N, V et M par segment)',
-  'steps.m.cuts.help': 'Coupe chaque barre dans une section quelconque située à une distance x de son origine et écrit l\'équilibre du tronçon compris entre cette extrémité et la coupure. On obtient ainsi N(x), V(x) et M(x) segment par segment, avec leurs valeurs aux extrémités et le moment maximal ou minimal là où l\'effort tranchant s\'annule. Pour une structure isostatique, elle détermine d\'abord les réactions par l\'équilibre ; pour une structure hyperstatique, elle les reprend du calcul matriciel.',
+  'steps.m.cuts.help': "Coupe chaque barre dans une section quelconque située à une distance x de son origine et écrit l'équilibre du tronçon compris entre cette extrémité et la coupure. On obtient ainsi N(x), V(x) et M(x) segment par segment, avec leurs valeurs aux extrémités et le moment maximal ou minimal là où l'effort tranchant s'annule. Pour une structure isostatique, elle détermine d'abord les réactions par l'équilibre ; pour une structure hyperstatique, elle les reprend du calcul matriciel. Pour une boucle fermée les réactions proviennent toujours de la solution matricielle.",
   'steps.m.cuts.requires': 'un portique ou une poutre plan (2D) à barres fléchies, sur appuis encastrés, articulés ou à rouleau, sans ressorts, tassements ni charges thermiques, et avec au plus 30 barres.',
   'steps.cuts.req.tooMany': 'Le modèle a {n} barres ; ce pas à pas en traite jusqu\'à {max} pour que le document reste lisible.',
   'steps.cuts.req.truss': 'La barre {m} est une barre de treillis. Cette méthode s\'applique aux barres fléchies ; les treillis ont leurs propres méthodes dans le groupe Treillis.',
@@ -924,7 +924,7 @@ const stepsFr: Translations = {
   'steps.cuts.dia.M': 'Moment fléchissant M [kN·m], du côté de la fibre tendue.',
   'course.statics.vw.p.title': 'Objet du calcul',
   'course.statics.vw.p.nodeAuto': 'Automatique ou nœud sélectionné',
-  'course.statics.vw.p.help': 'La charge virtuelle dépend de ce que vous cherchez : une force unitaire pour un déplacement, un couple unitaire pour une rotation, deux forces opposées pour un déplacement relatif entre deux nœuds et deux couples opposés pour une rotation relative. Automatique prend le nœud sélectionné dans le modèle ou celui qui se déplace le plus ; pour une grandeur relative, la direction automatique est la droite qui relie les deux nœuds.',
+  'course.statics.vw.p.help': "La charge virtuelle dépend de ce que vous cherchez : une force unitaire pour un déplacement, un couple unitaire pour une rotation, deux forces opposées pour un déplacement relatif entre deux nœuds et deux couples opposés pour une rotation relative. Automatique prend le nœud sélectionné dans le modèle ou celui qui se déplace le plus ; pour une translation relative, la direction automatique est la droite qui relie les deux nœuds.",
 };
 
 export default { ...stepsFr, ...course };

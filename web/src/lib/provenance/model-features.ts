@@ -523,7 +523,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const released = new Set<number>();
   const sections = values(s.sections);
   const sectionShape = new Map(sections.map(section =>
-    [section.id, 'shape' in section ? section.shape : undefined] as const));
+    [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
   const sheared = new Set(sections.filter((x) => x.shearAreas != null).map((x) => x.id));
   const fiberSections = new Set(Object.entries(s.fiberSections ?? {})
     .filter(([, section]) => (section.materials?.length ?? 0) > 0).map(([id]) => id));

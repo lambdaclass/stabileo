@@ -216,7 +216,7 @@ const stepsHu: Translations = {
   "steps.m.crossBeams.rowSum": "Σ (végső nyomaték)",
   "steps.m.crossBeams.balanced": "A kiindulási nyomatékokkal minden szabad csomópont már egyensúlyban van: nincs mit elosztani, és ezek a nyomatékok a végsők.",
   "steps.m.crossBeams.noFree": "Nem maradt kiegyensúlyozandó szabad csomópont: a kiindulási nyomatékok már a végsők.",
-  "steps.m.crossBeams.converged": "Az elosztás {n} ciklus után fejeződött be: az utolsó ciklus után bármelyik csomópontban a még elosztandó nyomaték a legnagyobb kiindulási nyomaték 10⁻⁹-szerese alatt van.",
+  "steps.m.crossBeams.converged": "{n} ciklus után a legnagyobb hátralévő végnyomaték-korrekció kisebb a feloldás utáni végnyomatékok és a szabad csomópontokra ható nyomatékok legnagyobb abszolút értékének 10⁻⁹-szeresénél.",
   "steps.m.crossBeams.shown": "A táblázat az első {k} ciklust mutatja; a többit egyetlen sorban összegezzük.",
   "steps.m.crossBeams.s.condensed": "Csomópontonkénti elosztás",
   "steps.m.crossBeams.condWhy": "Ugyanezek a számok csomópontonként csoportosítva: minden sor összegzi az adott csomópontban az összes cikluson át elosztott nyomatékot, valamint azt, amit a csomópont a szomszédjaira átvitt. Az oszlopösszegek megegyeznek az előző táblázatéval.",
@@ -408,7 +408,7 @@ const stepsHu: Translations = {
   "steps.m.joints.help": "Statikailag határozott rácsos tartó rúderőit határozza meg az egyes csomópontok egyensúlyából. Először a globális egyensúlyból megkapja a támaszerőket, majd úgy járja végig a csomópontokat, hogy mindegyikben legfeljebb két ismeretlen legyen, megoldva a ΣFx = 0 és ΣFz = 0 egyenleteket. A megmaradó csomópontok ellenőrzésre szolgálnak.",
   "steps.m.joints.requires": "statikailag határozott síkbeli rácsos tartó, mindkét végén csuklós rudakkal, csak a csomópontokban működő terhekkel, és csuklós vagy görgős támaszokkal.",
   "steps.m.sections.title": "Átmetszések módszere (Ritter)",
-  "steps.m.sections.help": "Egyetlen rúd erejét határozza meg a teljes rácsos tartó végigszámolása nélkül: a szerkezetet három rúdon át elmetszi, az egyik részt szabadtestnek veszi, és minden elmetszett rúdra azon pontra írja fel a nyomatéki egyenletet, ahol a másik kettő találkozik. A kijelölt rudat használja, vagy ha nincs ilyen, a középső mező egyik rácsrúdját.",
+  "steps.m.sections.help": "Egyetlen rúd erejét határozza meg a teljes rácsos tartó végigszámolása nélkül: a szerkezetet három rúdon át elmetszi, az egyik részt szabadtestnek veszi, és minden elmetszett rúdra azon pontra írja fel a nyomatéki egyenletet, ahol a másik kettő találkozik. A kijelölt rudat használja, vagy ha nincs ilyen, a középső mező egyik rácsrúdját. Ha a másik két rúd párhuzamos, az erőket a rájuk merőleges irányra vetítjük.",
   "steps.m.sections.requires": "statikailag határozott síkbeli rácsos tartó, csak a csomópontokban működő terhekkel, amelyben a kiválasztott rúd két másikkal együtt elmetszhető.",
   "steps.m.compatibility.title": "Mátrixmódszer kompatibilitási mátrixszal",
   "steps.m.compatibility.help": "A csomóponti elmozdulásokat veszi ismeretlennek. A rudak alakváltozásait a kompatibilitási mátrixszal (p = A q) kapcsolja ezekhez az elmozdulásokhoz, az egyes rudak saját merevségéből felépíti a K = Aᵀ k A globális merevséget, és megoldja a K q = Q egyenletet. Síkbeli rácsos tartókra és keretekre működik.",
@@ -812,7 +812,7 @@ const stepsHu: Translations = {
   "steps.m.castigliano.red.cutM": "Hajlítónyomaték a(z) {m}. rúd {n} végén",
   "steps.m.castigliano.red.bar": "Erő a(z) {m}. rúdban",
   "steps.m.cuts.title": "Igénybevételek átmetszéssel (N, V és M szakaszonként)",
-  "steps.m.cuts.help": "Minden rudat az elejétől x távolságra lévő általános szelvényben elmetsz, és felírja a vég és a metszet közötti darab egyensúlyát. Ez szakaszonként megadja az N(x), V(x) és M(x) függvényeket, a végeken felvett értékeikkel, valamint a legnagyobb vagy legkisebb nyomatékot ott, ahol a nyíróerő eltűnik. Statikailag határozott szerkezetnél először az egyensúlyból határozza meg a támaszerőket; határozatlannál a mátrixos megoldásból veszi őket.",
+  "steps.m.cuts.help": "Minden rudat az elejétől x távolságra lévő általános szelvényben elmetsz, és felírja a vég és a metszet közötti darab egyensúlyát. Ez szakaszonként megadja az N(x), V(x) és M(x) függvényeket, a végeken felvett értékeikkel, valamint a legnagyobb vagy legkisebb nyomatékot ott, ahol a nyíróerő eltűnik. Statikailag határozott szerkezetnél először az egyensúlyból határozza meg a támaszerőket; határozatlannál a mátrixos megoldásból veszi őket. Zárt huroknál a támaszerők mindig a mátrixos megoldásból származnak.",
   "steps.m.cuts.requires": "hajlított rudakból álló síkbeli (2D) keret vagy gerenda, befogott, csuklós vagy görgős támaszokon, rugók, süllyedések és hőmérsékleti terhek nélkül, legfeljebb 30 rúddal.",
   "steps.cuts.req.tooMany": "A modellben {n} rúd van; ez a lépésről lépésre kidolgozás legfeljebb {max} rudat kezel, hogy a dokumentum áttekinthető maradjon.",
   "steps.cuts.req.truss": "A(z) {m}. rúd rácsrúd. Ez a módszer hajlított rudakkal működik; a rácsos tartóknak saját módszereik vannak a Rácsos tartók csoportban.",
@@ -910,7 +910,7 @@ const stepsHu: Translations = {
   "steps.cuts.dia.M": "Hajlítónyomaték M [kN·m], a húzott szál oldalán.",
   "course.statics.vw.p.title": "Mit számítsunk",
   "course.statics.vw.p.nodeAuto": "Automatikus vagy a kijelölt",
-  "course.statics.vw.p.help": "A virtuális teher attól függ, mit keresünk: egységnyi erő elmozduláshoz, egységnyi nyomatékpár elforduláshoz, két ellentétes erő két csomópont közötti relatív elmozduláshoz, és két ellentétes nyomatékpár relatív elforduláshoz. Az automatikus a modellben kijelölt csomópontot veszi, vagy azt, amelyik a legtöbbet mozdul; relatív mennyiségnél az automatikus irány a két csomópontot összekötő egyenes.",
+  "course.statics.vw.p.help": "A virtuális teher attól függ, mit keresünk: egységnyi erő elmozduláshoz, egységnyi nyomatékpár elforduláshoz, két ellentétes erő két csomópont közötti relatív elmozduláshoz, és két ellentétes nyomatékpár relatív elforduláshoz. Az automatikus a modellben kijelölt csomópontot veszi, vagy azt, amelyik a legtöbbet mozdul; relatív eltolódásnál az automatikus irány a két csomópontot összekötő egyenes.",
 };
 
 export default { ...stepsHu, ...course };

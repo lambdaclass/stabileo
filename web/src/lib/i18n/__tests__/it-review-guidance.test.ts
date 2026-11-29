@@ -146,7 +146,7 @@ it.each([
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-    navigator: { language }, document: { getElementById: () => message }, setTimeout() {},
+    navigator: { language }, document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe(expected);
 });
@@ -234,7 +234,7 @@ it.each([
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
     navigator: { language: 'fr-FR' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang-manual' ? '1' : key === 'stabileo-lang' ? saved : null },
-    document: { getElementById: () => message }, setTimeout() {},
+    document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe(expected);
 });
@@ -245,7 +245,7 @@ it('known wrong result: #2595 — OAuth uses English for Hungarian when research
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' },
     history: { replaceState() {} }, navigator: { language: 'hu-HU' },
-    document: { getElementById: () => message }, setTimeout() {},
+    document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe('Done. You can close this window.');
 });

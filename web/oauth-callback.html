@@ -30,6 +30,7 @@
   } catch (e) {}
   var l = preferred.map(function (tag) { return tag.toLowerCase().split('-')[0]; })
     .find(function (code) { return offered.includes(code); });
+  document.documentElement.lang = Object.hasOwn(t, l) ? l : 'en';
   document.getElementById('m').textContent = Object.hasOwn(t, l) ? t[l] : 'Done. You can close this window.';
   setTimeout(function () { window.close(); }, 150);
 })();

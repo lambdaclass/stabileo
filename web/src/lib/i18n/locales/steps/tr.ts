@@ -216,7 +216,7 @@ const stepsTr: Translations = {
   'steps.m.crossBeams.rowSum': 'Σ (son moment)',
   'steps.m.crossBeams.balanced': 'Başlangıç momentleriyle her serbest düğüm zaten dengede: dağıtılacak bir şey kalmadı ve bu momentler son momentlerdir.',
   'steps.m.crossBeams.noFree': 'Dengelenecek serbest düğüm kalmadı: başlangıç momentleri zaten son momentlerdir.',
-  'steps.m.crossBeams.converged': 'Dağıtma {n} çevrimde tamamlandı: son çevrimden sonra herhangi bir düğümde dağıtılmayı bekleyen değer, en büyük başlangıç momentinin 10⁻⁹ katından küçüktür.',
+  'steps.m.crossBeams.converged': "{n} çevrimden sonra en büyük bekleyen uç momenti düzeltmesi, serbest bırakmalardan sonraki uç momentleri ile serbest düğümlere uygulanan momentlerin en büyük mutlak değerinin 10⁻⁹ katından küçüktür.",
   'steps.m.crossBeams.shown': 'Tablo ilk {k} çevrimi gösterir; kalanlar tek bir satırda toplanır.',
   'steps.m.crossBeams.s.condensed': 'Düğüm düğüm dağıtma',
   'steps.m.crossBeams.condWhy': 'Aynı sayılar düğümlere göre gruplanmış: her satır bir düğümde tüm çevrimler boyunca dağıtılan her şeyi ve o düğümün komşularına taşıdıklarını toplar. Sütun toplamları önceki tablodakilerle aynıdır.',
@@ -408,7 +408,7 @@ const stepsTr: Translations = {
   'steps.m.joints.help': 'İzostatik bir kafes kirişin çubuk kuvvetlerini her düğümün dengesinden bulur. Önce genel dengeden mesnet tepkilerini elde eder, sonra düğümleri her birinde en çok iki bilinmeyen kalacak bir sırayla dolaşarak ΣFx = 0 ve ΣFz = 0 denklemlerini çözer. Artan düğümler kontrol için kullanılır.',
   'steps.m.joints.requires': 'çubukları iki ucundan mafsallı, yükleri yalnızca düğümlere etkiyen, mesnetleri sabit mafsallı veya kayıcı olan izostatik bir düzlem kafes kiriş.',
   'steps.m.sections.title': 'Kesim yöntemi (Ritter)',
-  'steps.m.sections.help': 'Tüm kafes kirişi dolaşmadan tek bir çubuğun kuvvetini bulur: yapıyı üç çubuktan keser, parçalardan birini serbest cisim olarak alır ve kesilen her çubuk için diğer ikisinin kesiştiği noktaya göre moment alır. Seçili çubuğu, seçili çubuk yoksa orta gözün bir diyagonalini kullanır.',
+  'steps.m.sections.help': "Tüm kafes kirişi dolaşmadan tek bir çubuğun kuvvetini bulur: yapıyı üç çubuktan keser, parçalardan birini serbest cisim olarak alır ve kesilen her çubuk için diğer ikisinin kesiştiği noktaya göre moment alır. Seçili çubuğu, seçili çubuk yoksa orta gözün bir diyagonalini kullanır. Diğer iki çubuk paralelse kuvvetleri bu çubuklara dik doğrultuda izdüşürün.",
   'steps.m.sections.requires': 'yükleri yalnızca düğümlerde olan ve seçilen çubuğun iki çubukla birlikte kesilebildiği izostatik bir düzlem kafes kiriş.',
   'steps.m.compatibility.title': 'Uygunluk matrisli matris yöntemi',
   'steps.m.compatibility.help': 'Düğüm yer değiştirmelerini bilinmeyen olarak alır. Çubuk şekil değiştirmelerini bu yer değiştirmelere uygunluk matrisiyle bağlar (p = A q), her çubuğun kendi rijitliğinden global rijitlik K = Aᵀ k A\'yı kurar ve K q = Q\'yu çözer. Düzlem kafes kirişler ve çerçeveler için çalışır.',
@@ -826,7 +826,7 @@ const stepsTr: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Kesim yöntemiyle iç kuvvetler (segment başına N, V ve M)',
-  'steps.m.cuts.help': 'Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu yerdeki en büyük veya en küçük moment de bulunur. İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır.',
+  'steps.m.cuts.help': "Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu yerdeki en büyük veya en küçük moment de bulunur. İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır. Kapalı çevrimde tepkiler her zaman matris çözümünden alınır.",
   'steps.m.cuts.requires': 'ankastre, sabit mafsallı veya kayıcı mesnetli, yay, mesnet çökmesi veya sıcaklık yükü içermeyen, en çok 30 çubuklu ve eğilen çubuklardan oluşan bir düzlem (2B) çerçeve veya kiriş.',
   'steps.cuts.req.tooMany': 'Modelde {n} çubuk var; belgenin okunabilir kalması için bu adım adım çözüm en çok {max} çubuğu işler.',
   'steps.cuts.req.truss': '{m} çubuğu bir kafes çubuğu. Bu yöntem eğilen çubuklarla çalışır; kafes kirişlerin Kafes kirişler grubunda kendi yöntemleri vardır.',
@@ -924,7 +924,7 @@ const stepsTr: Translations = {
   'steps.cuts.dia.M': 'Eğilme momenti M [kN·m], çekmedeki lifin tarafında.',
   'course.statics.vw.p.title': 'Ne hesaplanacak',
   'course.statics.vw.p.nodeAuto': 'Otomatik veya seçili olan',
-  'course.statics.vw.p.help': 'Virtüel yük aradığınız büyüklüğe bağlıdır: yer değiştirme için birim kuvvet, dönme için birim moment, iki düğüm arasındaki göreli yer değiştirme için zıt iki kuvvet ve göreli dönme için zıt iki moment. Otomatik seçenek, modelde seçili düğümü veya en çok hareket eden düğümü alır; göreli bir büyüklükte otomatik doğrultu, iki düğümü birleştiren doğrudur.',
+  'course.statics.vw.p.help': "Virtüel yük aradığınız büyüklüğe bağlıdır: yer değiştirme için birim kuvvet, dönme için birim moment, iki düğüm arasındaki göreli yer değiştirme için zıt iki kuvvet ve göreli dönme için zıt iki moment. Otomatik seçenek, modelde seçili düğümü veya en çok hareket eden düğümü alır; göreli ötelemede otomatik doğrultu, iki düğümü birleştiren doğrudur.",
 };
 
 export default { ...stepsTr, ...course };

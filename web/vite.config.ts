@@ -355,6 +355,7 @@ const baseConfig = defineConfig({
       }
     : {
         target: 'esnext',
+        rollupOptions: { input: { index: resolve(__dirname, 'index.html') } },
         modulePreload: { resolveDependencies: preloads.resolveDependencies },
       },
   optimizeDeps: {

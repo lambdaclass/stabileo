@@ -65,7 +65,7 @@ it.each([true, false])('known wrong result: #2613 — an explicit Italian PRO he
   if (!aboutPro) expect(check('AVVISO AI CLIENTI PRO. Il servizio esterno è in beta.')).toEqual([]);
 });
 
-it.skip.each([
+it.each([
   ['it', 'Il piano PRO per la progettazione è in beta', true],
   ['nl', 'Het PRO-abonnement voor ontwerp is in bèta', true],
   ['it', 'La chat AI di PRO è in beta', false],

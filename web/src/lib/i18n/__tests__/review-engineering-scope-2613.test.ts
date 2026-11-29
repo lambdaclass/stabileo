@@ -65,7 +65,7 @@ for (const locale of PUBLIC_LOCALES) {
   });
 }
 
-it.skip.each([
+it.each([
   ['en', /free joint/i, /loop/i, /perpendicular/i],
   ['es', /nudos? libres?/i, /cerrad/i, /perpendicular/i],
   ['pt', /nós? livres?/i, /fechad/i, /perpendicular/i],

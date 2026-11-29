@@ -216,7 +216,7 @@ const stepsDe: Translations = {
   'steps.m.crossBeams.rowSum': 'Σ (Endmoment)',
   'steps.m.crossBeams.balanced': 'Mit den Ausgangsmomenten ist jeder freie Knoten bereits im Gleichgewicht: Es bleibt nichts zu verteilen, und diese Momente sind die endgültigen.',
   'steps.m.crossBeams.noFree': 'Es bleibt kein freier Knoten auszugleichen: Die Ausgangsmomente sind bereits die endgültigen.',
-  'steps.m.crossBeams.converged': 'Der Ausgleich endete nach {n} Zyklen: Nach dem letzten ist der an jedem Knoten noch zu verteilende Rest kleiner als das 10⁻⁹-Fache des größten Ausgangsmoments.',
+  'steps.m.crossBeams.converged': "Nach {n} Zyklen liegt die größte ausstehende Endmomentkorrektur unter dem 10⁻⁹-Fachen des größten Betrags der Endmomente nach den Freigaben und der an freien Knoten angesetzten Momente.",
   'steps.m.crossBeams.shown': 'Die Tabelle zeigt die ersten {k} Zyklen; die übrigen sind in einer einzigen Zeile zusammengefasst.',
   'steps.m.crossBeams.s.condensed': 'Ausgleich Knoten für Knoten',
   'steps.m.crossBeams.condWhy': 'Dieselben Zahlen, nach Knoten gruppiert: Jede Zeile fasst alles zusammen, was an einem Knoten über alle Zyklen verteilt wurde, und was dieser Knoten an seine Nachbarn fortgeleitet hat. Die Spaltensummen stimmen mit denen der vorigen Tabelle überein.',
@@ -408,7 +408,7 @@ const stepsDe: Translations = {
   'steps.m.joints.help': 'Ermittelt die Stabkräfte eines statisch bestimmten Fachwerks aus dem Gleichgewicht jedes Knotens. Zuerst werden die Auflagerreaktionen aus dem globalen Gleichgewicht bestimmt, dann werden die Knoten in einer Reihenfolge durchlaufen, in der jeder höchstens zwei Unbekannte hat, und ΣFx = 0 und ΣFz = 0 gelöst. Die übrigen Knoten dienen als Kontrolle.',
   'steps.m.joints.requires': 'ein statisch bestimmtes ebenes Fachwerk mit beidseitig gelenkig angeschlossenen Stäben, Lasten nur an den Knoten und gelenkigen oder verschieblichen Auflagern.',
   'steps.m.sections.title': 'Ritterschnittverfahren',
-  'steps.m.sections.help': 'Ermittelt die Kraft in einem Stab, ohne das ganze Fachwerk zu durchlaufen: Das Tragwerk wird durch drei Stäbe geschnitten, einer der Teile als Freikörper betrachtet und für jeden geschnittenen Stab das Momentengleichgewicht um den Schnittpunkt der beiden anderen gebildet. Es wird der ausgewählte Stab verwendet oder, falls keiner ausgewählt ist, eine Diagonale des mittleren Feldes.',
+  'steps.m.sections.help': "Ermittelt die Kraft in einem Stab, ohne das ganze Fachwerk zu durchlaufen: Das Tragwerk wird durch drei Stäbe geschnitten, einer der Teile als Freikörper betrachtet und für jeden geschnittenen Stab das Momentengleichgewicht um den Schnittpunkt der beiden anderen gebildet. Es wird der ausgewählte Stab verwendet oder, falls keiner ausgewählt ist, eine Diagonale des mittleren Feldes. Sind die beiden anderen Stäbe parallel, werden die Kräfte senkrecht zu ihnen projiziert.",
   'steps.m.sections.requires': 'ein statisch bestimmtes ebenes Fachwerk mit Lasten nur an den Knoten, in dem der gewählte Stab zusammen mit zwei anderen geschnitten werden kann.',
   'steps.m.compatibility.title': 'Matrizenverfahren mit Kompatibilitätsmatrix',
   'steps.m.compatibility.help': 'Verwendet die Knotenverschiebungen als Unbekannte. Es verknüpft die Stabverformungen über die Kompatibilitätsmatrix (p = A q) mit diesen Verschiebungen, bildet die globale Steifigkeit K = Aᵀ k A aus der Eigensteifigkeit jedes Stabes und löst K q = Q. Es eignet sich für ebene Fachwerke und Rahmen.',
@@ -826,7 +826,7 @@ const stepsDe: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Schnittgrößen nach dem Schnittprinzip (N, V und M je Abschnitt)',
-  'steps.m.cuts.help': 'Schneidet jeden Stab an einer beliebigen Stelle im Abstand x von seinem Anfang und stellt das Gleichgewicht des Teils zwischen diesem Ende und dem Schnitt auf. So ergeben sich N(x), V(x) und M(x) abschnittsweise, mit ihren Werten an den Enden und dem größten oder kleinsten Moment dort, wo die Querkraft verschwindet. Bei einem statisch bestimmten Tragwerk werden zuerst die Auflagerreaktionen aus dem Gleichgewicht ermittelt; bei einem unbestimmten werden sie aus der Matrizenberechnung übernommen.',
+  'steps.m.cuts.help': "Schneidet jeden Stab an einer beliebigen Stelle im Abstand x von seinem Anfang und stellt das Gleichgewicht des Teils zwischen diesem Ende und dem Schnitt auf. So ergeben sich N(x), V(x) und M(x) abschnittsweise, mit ihren Werten an den Enden und dem größten oder kleinsten Moment dort, wo die Querkraft verschwindet. Bei einem statisch bestimmten Tragwerk werden zuerst die Auflagerreaktionen aus dem Gleichgewicht ermittelt; bei einem unbestimmten werden sie aus der Matrizenberechnung übernommen. Bei einem geschlossenen Stabzug stammen die Auflagerreaktionen immer aus der Matrizenlösung.",
   'steps.m.cuts.requires': 'ein ebener (2D) Rahmen oder Balken aus biegebeanspruchten Stäben, auf eingespannten, gelenkigen oder verschieblichen Auflagern, ohne Federn, Setzungen oder Temperaturlasten und mit höchstens 30 Stäben.',
   'steps.cuts.req.tooMany': 'Das Modell hat {n} Stäbe; diese Schritt-für-Schritt-Lösung umfasst bis zu {max}, damit das Dokument lesbar bleibt.',
   'steps.cuts.req.truss': 'Der Stab {m} ist ein Fachwerkstab. Dieses Verfahren arbeitet mit biegebeanspruchten Stäben; für Fachwerke gibt es eigene Verfahren in der Gruppe Fachwerke.',
@@ -924,7 +924,7 @@ const stepsDe: Translations = {
   'steps.cuts.dia.M': 'Biegemoment M [kN·m], auf der Seite der gezogenen Faser.',
   'course.statics.vw.p.title': 'Berechnungsziel',
   'course.statics.vw.p.nodeAuto': 'Automatisch oder der ausgewählte',
-  'course.statics.vw.p.help': 'Die virtuelle Last hängt von der gesuchten Größe ab: eine Einheitskraft für eine Verschiebung, ein Einheitsmoment für eine Verdrehung, zwei entgegengesetzte Kräfte für eine Relativverschiebung zwischen zwei Knoten und zwei entgegengesetzte Momente für eine Relativverdrehung. Die Option Automatisch nimmt den im Modell ausgewählten Knoten oder den, der sich am meisten bewegt; bei einer relativen Größe ist die automatische Richtung die Verbindungslinie der beiden Knoten.',
+  'course.statics.vw.p.help': "Die virtuelle Last hängt von der gesuchten Größe ab: eine Einheitskraft für eine Verschiebung, ein Einheitsmoment für eine Verdrehung, zwei entgegengesetzte Kräfte für eine Relativverschiebung zwischen zwei Knoten und zwei entgegengesetzte Momente für eine Relativverdrehung. Die Option Automatisch nimmt den im Modell ausgewählten Knoten oder den, der sich am meisten bewegt; bei einer Relativverschiebung ist die automatische Richtung die Verbindungslinie der beiden Knoten.",
 };
 
 export default { ...stepsDe, ...course };

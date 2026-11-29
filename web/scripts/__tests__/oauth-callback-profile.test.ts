@@ -15,7 +15,7 @@ it.each([false, true])('known wrong result: #2613 — OAuth resolves a saved Hun
     const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
     const message = { textContent: '' };
     runInNewContext(script, {
-      document: { getElementById: () => message }, navigator: { language: 'nl-BE' },
+      document: { documentElement: {}, getElementById: () => message }, navigator: { language: 'nl-BE' },
       localStorage: { getItem: (key: string) => key === 'stabileo-lang-manual' ? '1' : 'hu' },
       history: { replaceState() {} }, location: { search: '', pathname: '/' }, URLSearchParams, setTimeout() {},
     });
@@ -25,7 +25,7 @@ it.each([false, true])('known wrong result: #2613 — OAuth resolves a saved Hun
   }
 });
 
-it.skip.each([['nl-BE', 'nl'], ['ja', 'en'], ['it-CH', 'it']])('known wrong result: #2613 — announces the callback language for %s', async (language, expected) => {
+it.each([['nl-BE', 'nl'], ['ja', 'en'], ['it-CH', 'it']])('known wrong result: #2613 — announces the callback language for %s', async (language, expected) => {
   const server = await createServer({ ...createWebConfig(profiles), configFile: false, server: { middlewareMode: true } });
   try {
     const html = await server.transformIndexHtml('/oauth-callback.html', readFileSync(resolve(__dirname, '../../oauth-callback.html'), 'utf8'));

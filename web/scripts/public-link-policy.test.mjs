@@ -122,7 +122,7 @@ for (const research of [false, true]) {
     const script = page.source.match(/<script>([\s\S]*?)<\/script>/)[1];
     const message = {};
     runInNewContext(script, { URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-      navigator: { language: 'hu-HU' }, document: { getElementById: () => message }, setTimeout() {} });
+      navigator: { language: 'hu-HU' }, document: { documentElement: {}, getElementById: () => message }, setTimeout() {} });
     assert.equal(message.textContent, research ? 'Kész. Bezárhatja ezt az ablakot.' : 'Done. You can close this window.');
   });
 }
