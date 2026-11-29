@@ -195,7 +195,7 @@ it.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
   },
 );
 
-it.skip('known wrong result: #1927 — a probe without source states reads every entry at a repeated station', async () => {
+it('a probe without source states reads every entry at a repeated station', async () => {
   const { envelopeRangeAt } = await import('../draw-diagrams');
   const shear = { kind: 'shear' as const, elements: [{ elementId: 3, tPositions: [0, 0.5, 0.5, 1],
     posValues: [10, 10, -10, -10], negValues: [10, 10, -10, -10] }], globalMax: 10 };

@@ -359,10 +359,14 @@ export function envelopeRangeAt(
     }
   }
   if (lower === Infinity || (moving && data.kind !== 'moment' && (t === 0 || t === 1))) {
-    const i = curve.tPositions.indexOf(t);
-    if (i < 0) return null;
-    lower = Math.min(lower, curve.negValues[i]!);
-    upper = Math.max(upper, curve.posValues[i]!);
+    let found = false;
+    curve.tPositions.forEach((s, i) => {
+      if (s !== t) return;
+      found = true;
+      lower = Math.min(lower, curve.negValues[i]!);
+      upper = Math.max(upper, curve.posValues[i]!);
+    });
+    if (!found) return null;
   }
   if (!Number.isFinite(lower) || !Number.isFinite(upper)) return null;
   return data.kind === 'moment' ? [-upper, -lower] : [lower, upper];
