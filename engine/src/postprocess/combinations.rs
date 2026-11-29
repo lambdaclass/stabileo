@@ -416,12 +416,15 @@ impl ResolvedFactors {
         Ok(Self { terms })
     }
 
-    fn second_order_screen(&self, carried: &[StructuredDiagnostic], ratio: Option<f64>) -> Vec<StructuredDiagnostic> {
+    fn reverses_tension<T>(&self, cases: &[(usize, &T)], tension: impl Fn(&T) -> bool) -> bool {
+        self.contributions(cases).any(|(factor, _, result)| factor < 0.0 && tension(result))
+    }
+
+    fn second_order_screen(&self, carried: &[StructuredDiagnostic], ratio: Option<f64>, reversed: bool) -> Vec<StructuredDiagnostic> {
         let identity = matches!(self.terms.as_slice(), [(1.0, _)]);
         if identity && ratio.is_some() && carried.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER")) {
             return carried.to_vec();
         }
-        let reversed = self.terms.iter().any(|&(factor, _)| factor < 0.0);
         let mut findings = crate::known_issues::combined_second_order(carried.iter(), reversed, ratio);
         if identity {
             crate::known_issues::attach(&mut findings, carried.iter().filter(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-NEAR")).cloned().collect());
@@ -468,6 +471,14 @@ pub(crate) fn net_combination_factors(factors: &[CombinationFactor], allow_cance
 /// axial span load can leave both end forces at zero or in tension.
 fn axial_2d(f: &ElementForces) -> bool {
     f.n_start != 0.0 || f.n_end != 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0) || f.point_loads.iter().any(|p| p.px.is_some_and(|px| px != 0.0))
+}
+
+fn tension_2d(r: &AnalysisResults) -> bool {
+    r.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0) || f.point_loads.iter().any(|p| p.px.is_some_and(|px| px != 0.0)))
+}
+
+fn tension_3d(r: &AnalysisResults3D) -> bool {
+    r.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0))
 }
 
 fn axial_3d(f: &ElementForces3D) -> bool {
@@ -521,7 +532,7 @@ fn combined_screen_2d(resolved: &ResolvedFactors, cases: &[(usize, &AnalysisResu
         Some(total + factor * upper)
     });
     let extra_bound = physical.filter(|&upper| ratio.is_some_and(|reported| upper > reported));
-    let mut diagnostics = resolved.second_order_screen(carried, ratio);
+    let mut diagnostics = resolved.second_order_screen(carried, ratio, resolved.reverses_tension(cases, |r: &AnalysisResults| tension_2d(r)));
     if extra_bound.is_some() { crate::known_issues::check_physical_band(&mut diagnostics, extra_bound); }
     (ratio, extra_bound, diagnostics)
 }
@@ -1010,7 +1021,7 @@ fn combine_resolved_results_3d(
         crate::known_issues::attach(&mut structured_diagnostics, others);
     }
     let ratio = crate::known_issues::combined_ratio(resolved.contributions(cases).map(|(factor, _, r)| (factor, r.result_summary.as_ref(), r.element_forces.iter().any(axial_3d))));
-    crate::known_issues::attach(&mut structured_diagnostics, resolved.second_order_screen(&second_order, ratio));
+    crate::known_issues::attach(&mut structured_diagnostics, resolved.second_order_screen(&second_order, ratio, resolved.reverses_tension(cases, |r: &AnalysisResults3D| tension_3d(r))));
     let terms: Vec<_> = resolved.contributions(cases).collect();
     let shells = combine_shells(&terms, terms.first().map_or((template.0, tr), |&(_, id, r)| (id, r)), plate_thickness)?;
     let mut combined = AnalysisResults3D { displacements, reactions, element_forces, plate_stresses: shells.plates, quad_stresses: shells.quads, quad_nodal_stresses: shells.nodal, constraint_forces: vec![], diagnostics: vec![], solver_diagnostics: vec![], structured_diagnostics, equilibrium: None, timings: None, result_summary: Some(ResultSummary { second_order_ratio: ratio, ..Default::default() }), solver_run_meta: None };

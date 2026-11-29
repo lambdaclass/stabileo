@@ -463,6 +463,7 @@ fn combinations_3d_batch_refuses_missing_factored_cases() {
 }
 
 fn assert_repeated_case_screen(
+    tension: bool,
     combine: impl Fn(Vec<CombinationFactor>, f64) -> (Option<f64>, Vec<StructuredDiagnostic>),
 ) {
     let limit = dedaliano_engine::known_issues::SECOND_ORDER_RATIO;
@@ -476,7 +477,7 @@ fn assert_repeated_case_screen(
     }
     let (screened, diagnostics) = combine(factors(&[0.5, -1.5]), limit);
     assert_eq!(screened, Some(limit));
-    assert!(diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")));
+    assert_eq!(diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")), tension);
 }
 
 #[test]
@@ -485,7 +486,8 @@ fn combinations_2d_screen_repeated_case_once() {
     let linear = solve_2d(&input).unwrap();
     let nonlinear = dedaliano_engine::solver::pdelta::solve_pdelta_2d(&input, 20, 1e-9).unwrap().results;
     for result in [linear, nonlinear] {
-        assert_repeated_case_screen(|factors, ratio| {
+        let tension = result.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0);
+        assert_repeated_case_screen(tension, |factors, ratio| {
             let mut results = result.clone();
             results.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
             results.structured_diagnostics.retain(|d| !d.phase.as_deref().is_some_and(|p| p.starts_with("LIN-SECOND-ORDER")));
@@ -506,7 +508,8 @@ fn combinations_3d_screen_repeated_case_once() {
     let linear = dedaliano_engine::solver::linear::solve_3d(&input).unwrap();
     let nonlinear = dedaliano_engine::solver::pdelta::solve_pdelta_3d(&input, 20, 1e-9).unwrap().results;
     for result in [linear, nonlinear] {
-        assert_repeated_case_screen(|factors, ratio| {
+        let tension = result.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0);
+        assert_repeated_case_screen(tension, |factors, ratio| {
             let mut results = result.clone();
             results.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
             results.structured_diagnostics.retain(|d| !d.phase.as_deref().is_some_and(|p| p.starts_with("LIN-SECOND-ORDER")));

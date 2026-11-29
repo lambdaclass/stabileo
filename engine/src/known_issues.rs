@@ -1176,9 +1176,9 @@ pub(crate) fn is_second_order(d: &StructuredDiagnostic) -> bool {
 }
 
 /// A combination's screen. `ratio` is Σ|factor|·(the case's largest N/Ncr), a bound on every
-/// bounded member's N/Ncr in the combination when no factor is negative; None when a compressed
-/// case carries no ratio. The members a case flagged stay flagged; an unbounded case, a negative
-/// factor, which can turn a case's tension into compression, or a missing ratio leaves the
+/// bounded member's N/Ncr in the combination when no case with tension is reversed; None when a
+/// compressed case carries no ratio. The members a case flagged stay flagged; an unbounded case,
+/// a negative factor on a case with tension (`reversed`), or a missing ratio leaves the
 /// combination unbounded.
 pub(crate) fn combined_second_order<'a>(cases: impl Iterator<Item = &'a StructuredDiagnostic>, reversed: bool, ratio: Option<f64>) -> Vec<StructuredDiagnostic> {
     let mut elements = Vec::new();

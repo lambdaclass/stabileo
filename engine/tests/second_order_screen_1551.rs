@@ -561,7 +561,8 @@ fn planar_screen_uses_magnitude_and_preserves_the_reversal_diagnostic() {
         } else {
             vec![]
         };
-        if factor < 0.0 || expected.is_none() {
+        let tension = case.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0);
+        if (factor < 0.0 && tension) || expected.is_none() {
             diagnostics.extend(unbounded());
         }
         assert_eq!(second_order(&combined.structured_diagnostics), diagnostics);
@@ -807,7 +808,8 @@ fn review_1927_a_physical_bound_covers_every_contributing_load_and_component() {
         let tension = if force.element_id == 4 { -beam_load["data"]["fx"].as_f64().unwrap() } else { 0.0 };
         assert!((force.n_start - tension).abs() < 1e-6 && (force.n_end - tension).abs() < 1e-6, "{force:?}");
     }
-    for result in [both, combined(1.0, 1.0), reversed] {
+    assert!(!reversed.structured_diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")));
+    for result in [both, combined(1.0, 1.0)] {
         assert!(result.structured_diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")));
         assert_eq!(bound(&result), None);
     }
@@ -1140,7 +1142,6 @@ fn review8_screen_partitions_the_linear_result_without_copying_unrelated_diagnos
 }
 
 #[test]
-#[ignore = "known wrong result: #1927 review c4"]
 fn review_1927_reversing_a_case_with_no_tension_creates_no_compression() {
     let reverse = |r: &AnalysisResults| combine_results_refs(&[CombinationFactor { case_id: 1, factor: -1.0 }], &[(1, r)]).unwrap();
     let reverse_3d = |r: &AnalysisResults3D| combine_results_3d_refs(&[CombinationFactor { case_id: 1, factor: -1.0 }], &[(1, r)]).unwrap().unwrap();
