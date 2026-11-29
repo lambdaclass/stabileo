@@ -3542,3 +3542,34 @@ fn an_arch_attachment_terminates_both_straight_dynamic_members() {
     model.curved_beams.clear();
     assert!(frame_ids(&for_3d(&model, Analysis::Modal)).is_empty());
 }
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_dynamic_chains_end_at_an_intermediate_restraint() {
+    use serde_json::json;
+    let i = 0.10_f64.powi(2);
+    for dim in [2, 3] {
+        let base = if dim == 2 { serde_json::to_value(make_beam(2, 4.0, E, 1.0, i, "fixed", None, vec![])).unwrap() }
+            else { serde_json::to_value(make_3d_beam(2, 4.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![])).unwrap() };
+        for kind in ["unrestrained", "support", "link", "connector"] {
+            let mut m = base.clone();
+            let anchor = if kind == "support" { 2 } else { 4 };
+            if anchor == 4 && kind != "unrestrained" {
+                m["nodes"]["4"] = json!({"id":4,"x":2,"z":1});
+                if dim == 3 { m["nodes"]["4"]["y"] = json!(0); }
+            }
+            if kind != "unrestrained" {
+                m["supports"]["2"] = if dim == 2 { json!({"id":2,"nodeId":anchor,"type":"pinned"}) }
+                    else { json!({"nodeId":anchor,"rx":true,"ry":true,"rz":true,"rrx":false,"rry":false,"rrz":false}) };
+            }
+            if kind == "link" { m["constraints"] = json!([{"type":"rigidLink","masterNode":4,"slaveNode":2}]); }
+            if kind == "connector" { m["connectors"] = json!({"1":{"id":1,"nodeI":2,"nodeJ":4,"kAxial":1000}}); }
+            for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+                let d = if dim == 2 { dedaliano_engine::known_issues::for_2d(&serde_json::from_value(m.clone()).unwrap(), analysis) }
+                    else { for_3d(&serde_json::from_value(m.clone()).unwrap(), analysis) };
+                let ids: Vec<_> = d.into_iter().filter(|d| d.phase.as_deref() == Some("NL-DYNAMIC-GAPS")).flat_map(|d| d.element_ids).collect();
+                assert_eq!(ids, if kind == "unrestrained" { vec![] } else { vec![1, 2] }, "{dim}D {kind} {analysis:?}");
+            }
+        }
+    }
+}

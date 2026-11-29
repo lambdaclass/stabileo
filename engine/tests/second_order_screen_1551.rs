@@ -973,3 +973,96 @@ fn review_1927_a_soft_transverse_spring_can_govern_at_tiny_member_compression() 
     assert!((r.result_summary.unwrap().second_order_ratio.unwrap() - 0.5).abs() < 1e-9);
     assert_eq!(second_order(&s.structured_diagnostics), unbounded());
 }
+
+fn review_screen_model(dim: usize, kind: &str, reverse: bool, load: f64) -> serde_json::Value {
+    let mut m = if dim == 2 { serde_json::to_value(cantilever_2d(1, -load, E, 1.0)).unwrap() }
+        else { serde_json::to_value(cantilever_3d(1, -load, E, 1.0, IDENTITY, [0.0; 3])).unwrap() };
+    let guided = kind == "guided";
+    let bar = &mut m["elements"]["1"];
+    bar["type"] = json!(if guided { "frame" } else { kind });
+    if reverse { bar["nodeI"] = json!(2); bar["nodeJ"] = json!(1); }
+    m["loads"] = json!([{"type":"nodal","data":{"nodeId":2,"fx":-load,"fy":0,"fz":0,"mx":0,"my":0,"mz":0}}]);
+    if dim == 2 {
+        m["supports"]["1"]["type"] = json!(if guided { "fixed" } else { "pinned" });
+        m["supports"]["2"] = json!({"id":2,"nodeId":2,"type":if guided { "guidedX" } else { "rollerX" }});
+    } else {
+        m["supports"]["1"]["rry"] = json!(guided);
+        m["supports"]["1"]["rrz"] = json!(guided);
+        m["supports"]["2"] = json!({"nodeId":2,"rx":false,"ry":true,"rz":true,"rrx":guided,"rry":guided,"rrz":guided});
+    }
+    m
+}
+
+fn check_review_screen(m: serde_json::Value, dim: usize, ratio: f64) {
+    if let Ok(prefix) = std::env::var("TRUSS_SCREEN_1927_CASES") {
+        let member = &m["elements"]["1"];
+        let file = format!("{prefix}-member-{dim}-{}-{}-{}-{}.json", member["type"].as_str().unwrap(), member["nodeI"], m["supports"]["2"]["angle"], ratio.to_bits());
+        std::fs::write(file, json!({"solver":m,"dimension":dim,"ratio":ratio}).to_string()).unwrap();
+    }
+    let identity = [CombinationFactor { case_id: 1, factor: 1.0 }];
+    let runs = if dim == 2 {
+        let r = solve_2d(&serde_json::from_value(m).unwrap()).unwrap();
+        let combo = combine_results_refs(&identity, &[(1, &r)]).unwrap();
+        [r, combo].map(|r| (r.result_summary.unwrap(), second_order(&r.structured_diagnostics)))
+    } else {
+        let r = solve_3d(&serde_json::from_value(m).unwrap()).unwrap();
+        let combo = combine_results_3d_refs(&identity, &[(1, &r)]).unwrap().unwrap();
+        [r, combo].map(|r| (r.result_summary.unwrap(), second_order(&r.structured_diagnostics)))
+    };
+    for (s, warnings) in runs {
+        let actual = s.second_order_ratio.unwrap();
+        assert!((actual - ratio).abs() <= 1e-12 * ratio, "{dim}D: {actual} vs {ratio}");
+        let expected = if ratio > SECOND_ORDER_RATIO { warned(vec![1]) }
+            else if ratio * SECOND_ORDER_NEAR_FACTOR > SECOND_ORDER_RATIO { near(vec![1]) }
+            else { vec![] };
+        assert_eq!(warnings, expected);
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_a_truss_and_frame_share_the_shear_flexible_local_bound() {
+    let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
+    for dim in [2, 3] {
+        for kind in ["truss", "frame"] {
+            for fraction in [0.49, 0.51] {
+                let load = SECOND_ORDER_RATIO * fraction * euler;
+                let mut m = review_screen_model(dim, kind, false, load);
+                let area = euler * 2.0 * (1.0 + m["materials"]["1"]["nu"].as_f64().unwrap()) / (E * 1000.0);
+                m["sections"]["1"]["asY"] = json!(area);
+                if dim == 3 { m["sections"]["1"]["asZ"] = json!(area); }
+                check_review_screen(m, dim, 2.0 * load / euler);
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_clamped_ratio_is_independent_of_which_end_slides() {
+    let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
+    for dim in [2, 3] {
+        for reverse in [false, true] {
+            for fraction in [0.9e-9, 1.1e-9] {
+                check_review_screen(review_screen_model(dim, "guided", reverse, fraction * euler), dim, 4.0 * fraction);
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review_1927_vertical_truss_on_a_vertical_slide_is_braced() {
+    let euler = PI.powi(2) * E * 1000.0 * IPN300_WEAK / L.powi(2);
+    let load = euler * SECOND_ORDER_RATIO * 1.1;
+    for angle in [PI / 2.0, -PI / 2.0] {
+        let mut m = review_screen_model(2, "truss", false, load);
+        m["nodes"]["2"]["x"] = json!(0);
+        m["nodes"]["2"]["z"] = json!(L);
+        m["loads"][0]["data"]["fx"] = json!(0);
+        m["loads"][0]["data"]["fz"] = json!(-load);
+        m["supports"]["2"]["type"] = json!("inclinedRoller");
+        m["supports"]["2"]["angle"] = json!(angle);
+        check_review_screen(m, 2, load / euler);
+    }
+}

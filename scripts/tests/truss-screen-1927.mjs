@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, basename, join } from 'node:path';
 import * as engine from '../../web/src/lib/wasm/dedaliano_engine.js';
 
 engine.initSync({ module: readFileSync(new URL('../../web/src/lib/wasm/dedaliano_engine_bg.wasm', import.meta.url)) });
@@ -64,8 +65,8 @@ for (const fraction of [0.74, 0.76]) {
         solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
       });
       for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
-        const ids = result === multi.combinationResults[0].results && expected === 'LIN-SECOND-ORDER' ? [] : [1, 2];
-        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds ?? []]), [[expected, ids]]);
+        assert.deepEqual(findings(result), findings(multi.caseResults[0].results));
+        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds]), [[expected, [1, 2]]]);
       }
     }
   }
@@ -81,8 +82,8 @@ for (const kind of ['unloaded-shear', 'spring-chord']) {
     });
     for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
       if (kind === 'unloaded-shear') {
-        const ids = result === multi.combinationResults[0].results ? [] : [1, 2];
-        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds ?? []]), [['LIN-SECOND-ORDER', ids]]);
+        assert.deepEqual(findings(result), findings(multi.caseResults[0].results));
+        assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds]), [['LIN-SECOND-ORDER', [1, 2]]]);
       } else if (dim === 3) {
         assert.deepEqual(findings(result).map(d => d.phase), ['LIN-SECOND-ORDER-UNBOUNDED']);
       } else {
@@ -90,5 +91,19 @@ for (const kind of ['unloaded-shear', 'spring-chord']) {
         assert.ok(Math.abs(result.resultSummary.secondOrderRatio - 0.5) < 1e-9);
       }
     }
+  }
+}
+
+const memberFiles = readdirSync(dirname(prefix)).filter(f => f.startsWith(basename(prefix) + '-member-'));
+assert.equal(memberFiles.length, 18);
+for (const file of memberFiles) {
+  const { solver, dimension, ratio } = JSON.parse(readFileSync(join(dirname(prefix), file), 'utf8'));
+  const direct = engine[`solve_${dimension}d`](solver);
+  const multi = engine[`solve_multi_case_${dimension}d`]({
+    solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
+  });
+  for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
+    assert.ok(Math.abs(result.resultSummary.secondOrderRatio - ratio) <= 1e-12 * ratio, file);
+    assert.deepEqual(findings(result), findings(direct));
   }
 }
