@@ -122,6 +122,8 @@ export function freeBodyTruth(model: ModelSpec, bars: FreeBodyBar[], forces: Ele
   return out;
 }
 
+export const shownBar = (selected: number, count: number) => (Number.isInteger(selected) && selected >= 0 && selected < count ? selected : 0);
+
 export const freeBodyKey = (bar: number, end: BarEnd, dof: EndDof) => `fb:${bar}:${end}:${dof}`;
 
 export function freeBodyKeys(bars: FreeBodyBar[]): string[] {

@@ -4,7 +4,7 @@
   import type { ModelSpec } from './exercise-spec';
   import { formatAnswer, markNumber, readAnswer } from './exercise-marking';
   import {
-    BAR_ENDS, END_DOFS, barName, endElement, freeBodyKey, freeBodyUnit, studentBalanced,
+    BAR_ENDS, END_DOFS, barName, endElement, freeBodyKey, freeBodyUnit, shownBar, studentBalanced,
     type BarEnd, type BarTruth, type EndAction, type EndDof, type FreeBodyBar,
   } from './free-body-step';
 
@@ -24,10 +24,11 @@
 
   let { model, bars, truth, answers = $bindable(), verif = $bindable(), revealed = $bindable(), exam, canReveal, complete }: Props = $props();
 
-  let active = $state(0);
+  let selected = $state(0);
+  const active = $derived(shownBar(selected, bars.length));
   let checked = $state.raw<{ field: BarTruth[]; sheet: Record<string, string>; hints: string[] } | null>(null);
   const hints = $derived(checked && checked.field === truth && checked.sheet === answers ? checked.hints : []);
-  const bar = $derived(bars[active] ?? bars[0]!);
+  const bar = $derived(bars[active]!);
 
   const num = (s: string | undefined) => readAnswer(s ?? '');
   const fmt = (v: number) => String(Number(formatAnswer(v)));
@@ -250,7 +251,7 @@
       {#each bars as b, k}
         <button
           type="button" role="tab" class="fb-tab" class:on={k === active} class:done={!exam && barDone(k)}
-          aria-selected={k === active} onclick={() => (active = k)} data-testid="edu-fb-bar-{k}"
+          aria-selected={k === active} onclick={() => (selected = k)} data-testid="edu-fb-bar-{k}"
         >
           {#if !exam && barDone(k)}✓ {/if}{barName(b, k)}
         </button>
