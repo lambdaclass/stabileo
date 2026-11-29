@@ -17,6 +17,7 @@
   import { scoreOf, type Submission } from './exercise-submission';
   import type { EduExerciseSpec } from './exercise-spec';
   import { answerText, remarkSubmission, type RemarkedAnswer } from './exercise-marking';
+  import { sketchUnit } from './diagram-sketch';
   import DiagramSketch from './DiagramSketch.svelte';
   import { describeVariant } from './exercise-variant';
 
@@ -102,11 +103,12 @@
     </thead>
     <tbody>
       {#each rows as a, i (i)}
+        {@const diagram = a.diagram ?? (spec?.id === submission.exerciseId ? spec.diagramSketchQuestions?.[Number(a.key?.split(':')[1])]?.diagram : undefined)}
         <tr>
           <td class="q">{a.label}</td>
-          <td class="a">{#if a.sketch}<DiagramSketch sketch={a.sketch} readonly unit={a.unit ?? ''} positiveDown={spec?.diagramSketchQuestions?.[Number(a.key?.split(':')[1])]?.diagram === 'M'} />
+          <td class="a">{#if a.sketch}{#if diagram}<DiagramSketch sketch={a.sketch} readonly unit={a.unit ?? sketchUnit(diagram)} positiveDown={diagram === 'M'} />{/if}
             <span>{a.sketch.points.map(p => `(${p.t}, ${p.value})`).join(' · ')} · {a.sketch.powers.map(power => t(`edu.shape.${power}`)).join(' · ')}</span>
-          {/if}{answerText(a.key, a.answer) || (a.sketch ? t('edu.sketch.curve') : '—')}{#if a.unit && a.answer}<span class="u"> {a.unit}</span>{/if}</td>
+          {/if}{answerText(a.key, a.answer) || (a.sketch ? t('edu.sketch.curve') : '—')}{#if a.unit && (a.answer || a.sketch)}<span class="u"> {a.unit}</span>{/if}</td>
           <td class="o">
             <!-- Glyph AND colour: a marked table read on a projector, or by
                  anyone who does not separate red from green, still works. -->

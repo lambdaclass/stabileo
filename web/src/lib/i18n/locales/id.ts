@@ -3793,6 +3793,8 @@ const id: Translations = {
   "edu.fb.hintBalanced": "{bar}: diagram seimbang, tetapi pembagian gaya berbeda dari struktur. Periksa gaya di tiap ujung.",
   "edu.fb.hintUnbalanced": "{bar}: diagram tidak seimbang. Jumlahkan gaya arah x, gaya arah y, dan momen dengan menyertakan beban batang.",
   "edu.fb.hintSome": "{bar}: beberapa nilai berbeda. Isi keenam nilai untuk memeriksa keseimbangan.",
+  "edu.sketch.commit": "Gunakan gambar ini",
+  "edu.numberFormat": "Masukkan angka tanpa pemisah ribuan. Gunakan titik untuk desimal.",
   "exam.conflictingSave": "Sesi lain menyimpan jawaban yang lebih baru. Buka kembali percobaan ini untuk memeriksanya sebelum menyerahkan.",
   "exam.refresh": "Muat ulang",
   "exam.loading": "Memuat…",

@@ -60,6 +60,7 @@
 
   $effect(() => {
     void load(assignment.id);
+    return () => { generation++; };
   });
 
   function exportCsv() {

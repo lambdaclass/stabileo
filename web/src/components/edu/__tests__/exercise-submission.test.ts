@@ -8,6 +8,8 @@
  * a student marked zero for a transport problem. Every reader here refuses
  * rather than guesses.
  */
+import { render } from 'svelte/server';
+import Review from '../SubmissionReview.svelte';
 import { describe, it, expect } from 'vitest';
 import {
   toSubmissionFile, fromSubmissionFile,
@@ -118,9 +120,7 @@ it.each([[[2, 3], false], [[0, 0.7, 0.5, 1], false], [[0, 0, 1], false], [[0.1, 
   },
 );
 
-it.skip.each([undefined, 'M', 'V'] as const)('known wrong result: #1927 the review preserves a sketch convention through file and code (%s)', async diagram => {
-  const { render } = await import('svelte/server');
-  const { default: Review } = await import('../SubmissionReview.svelte');
+it.each([undefined, 'M', 'V'] as const)('the review preserves a sketch convention through file and code (%s)', async diagram => {
   const sketch = { points: [{ t: 0, value: 0.0004 }, { t: 1, value: -1 }], powers: ['linear' as const] };
   const row = { label: 'Drawing', answer: '', key: 'sk:0', outcome: 'pending' as const, unit: diagram === 'M' ? 'kN·m' : 'kN', diagram, sketch };
   const submission = { ...SUB, answers: [row] };

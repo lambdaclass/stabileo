@@ -284,7 +284,7 @@ it('known wrong result: #1927 — the submitted sketch preview distinguishes equ
   const { default: Review } = await import('../SubmissionReview.svelte');
   const preview = (power: 'linear' | 'quadratic') => {
     const submission = { stabileoSubmission: 1 as const, exerciseId: 'sketch', exerciseTitle: 'Moment', student: '', submittedAt: '',
-      answers: [{ key: 'sk:0', label: 'M', answer: '', outcome: 'pending' as const,
+      answers: [{ key: 'sk:0', label: 'M', diagram: 'M' as const, answer: '', outcome: 'pending' as const,
         sketch: { points: [{ t: 0, value: 0 }, { t: 1, value: 2 }], powers: [power] } }] };
     const html = render(Review, { props: { submission, onclose() {} } }).body;
     const curve = /<path[^>]*class="ds-curve[^"]*"[^>]*d="([^"]+)"/.exec(html);
@@ -294,7 +294,7 @@ it('known wrong result: #1927 — the submitted sketch preview distinguishes equ
   expect(preview('linear')).not.toEqual(preview('quadratic'));
 });
 
-it.skip('known wrong result: #1927 ambiguous comma grouping cannot silently change the force by three orders of magnitude', () => {
+it('ambiguous comma grouping cannot silently change the force by three orders of magnitude', () => {
   const previous = i18n.locale;
   try {
     setLocale('en');

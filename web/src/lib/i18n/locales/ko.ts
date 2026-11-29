@@ -3790,6 +3790,8 @@ const ko: Translations = {
   "edu.fb.hintBalanced": "{bar}: 평형은 만족하지만 양 끝의 힘 분포가 구조물과 다릅니다. 각 끝의 힘을 확인하세요.",
   "edu.fb.hintUnbalanced": "{bar}: 평형을 만족하지 않습니다. 부재 하중을 포함하여 x방향 힘, y방향 힘, 모멘트를 각각 합산하세요.",
   "edu.fb.hintSome": "{bar}: 일부 값이 다릅니다. 여섯 값을 모두 입력해 평형을 확인하세요.",
+  "edu.sketch.commit": "이 그림 사용",
+  "edu.numberFormat": "숫자에 천 단위 구분 기호를 쓰지 마세요. 소수점은 마침표로 표시하세요.",
   "exam.conflictingSave": "다른 세션에 더 최근 답안이 저장되었습니다. 제출 전에 이 응시 화면을 다시 열어 확인하세요.",
   "exam.refresh": "새로 고침",
   "exam.loading": "불러오는 중…",

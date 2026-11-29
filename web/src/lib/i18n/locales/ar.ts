@@ -3793,6 +3793,8 @@ const ar: Translations = {
   "edu.fb.hintSome": "{bar}: بعض القيم غير صحيحة. أدخل القيم الست للتحقق من الاتزان.",
   "edu.builder.memberProperties": "يتعذر على هذا المحرر تعيين خصائص القضيب.",
   "edu.builder.hinge": "يتعذر على هذا المحرر تطبيق المفصل المحدد.",
+  "edu.sketch.commit": "استخدم هذا الرسم",
+  "edu.numberFormat": "أدخل الأعداد من دون فواصل الآلاف. استخدم النقطة للفاصل العشري.",
   "exam.refresh": "تحديث",
   "exam.loading": "جارٍ التحميل…",
   "exam.duration": "المدة",

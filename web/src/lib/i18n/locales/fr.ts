@@ -12135,6 +12135,8 @@ const fr: Translations = {
   'edu.params.gateTitle': 'Votre version de cet exercice',
   'account.gateExamTitle': 'Connectez-vous pour passer l\'examen',
   'account.gateExamLede': 'Votre tentative est enregistrée sur votre compte, et votre enseignant voit votre nom et votre e-mail avec vos réponses. C\'est gratuit, et l\'examen reprend juste après.',
+  "edu.sketch.commit": "Utiliser ce dessin",
+  "edu.numberFormat": "Saisissez les nombres sans séparateur de milliers. Utilisez un point pour les décimales.",
   'exam.assign.open': 'Attribuer comme devoir ou examen',
   'exam.assign.title': 'Attribuer comme devoir ou examen',
   'exam.assign.editTitle': 'Modifier le devoir ou l\'examen',

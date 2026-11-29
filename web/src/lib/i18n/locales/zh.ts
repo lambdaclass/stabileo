@@ -14924,6 +14924,8 @@ const zh: Translations = {
   "edu.params.gateTitle": "您自己的练习版本",
   "account.gateExamTitle": "登录以参加此考试",
   "account.gateExamLede": "您的作答保存在您的账户中，老师会看到您的姓名和电子邮件以及您的答案。免费，登录后考试立即继续。",
+  "edu.sketch.commit": "使用此图",
+  "edu.numberFormat": "输入数字时请勿使用千位分隔符，小数请使用小数点。",
   "exam.assign.open": "布置为作业或考试",
   "exam.assign.title": "布置为作业或考试",
   "exam.assign.editTitle": "编辑作业或考试",

@@ -12135,6 +12135,8 @@ const de: Translations = {
   'edu.params.gateTitle': 'Ihre eigene Fassung dieser Aufgabe',
   'account.gateExamTitle': 'Melden Sie sich an, um die Prüfung abzulegen',
   'account.gateExamLede': 'Ihr Versuch wird in Ihrem Konto gespeichert, und Ihre Lehrkraft sieht Ihren Namen und Ihre E-Mail-Adresse zusammen mit Ihren Antworten. Es ist kostenlos, und danach geht es mit der Prüfung weiter.',
+  "edu.sketch.commit": "Diese Zeichnung verwenden",
+  "edu.numberFormat": "Zahlen ohne Tausendertrennzeichen eingeben. Für Nachkommastellen einen Dezimalpunkt verwenden.",
   'exam.assign.open': 'Als Hausaufgabe oder Prüfung zuweisen',
   'exam.assign.title': 'Als Hausaufgabe oder Prüfung zuweisen',
   'exam.assign.editTitle': 'Hausaufgabe oder Prüfung bearbeiten',

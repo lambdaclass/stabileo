@@ -12144,6 +12144,8 @@ const tr: Translations = {
   'edu.params.gateTitle': 'Bu alıştırmanın size ait sürümü',
   'account.gateExamTitle': 'Sınava girmek için oturum açın',
   'account.gateExamLede': 'Denemeniz hesabınızda saklanır; öğretmeniniz adınızı ve e-posta adresinizi yanıtlarınızla birlikte görür. Ücretsizdir ve sınav hemen ardından devam eder.',
+  "edu.sketch.commit": "Bu çizimi kullan",
+  "edu.numberFormat": "Sayıları binlik ayırıcı olmadan yazın. Ondalık kısım için nokta kullanın.",
   'exam.assign.open': 'Ödev veya sınav olarak ata',
   'exam.assign.title': 'Ödev veya sınav olarak ata',
   'exam.assign.editTitle': 'Ödevi veya sınavı düzenle',

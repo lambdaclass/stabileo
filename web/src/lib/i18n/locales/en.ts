@@ -12690,6 +12690,8 @@ const en: Record<string, string> = {
   'edu.params.gateTitle': 'Your own version of this exercise',
   'account.gateExamTitle': 'Sign in to take this exam',
   'account.gateExamLede': 'Your attempt is kept on your account, and your teacher sees your name and email with your answers. It is free, and the exam continues right after.',
+  "edu.sketch.commit": "Use this drawing",
+  "edu.numberFormat": "Enter numbers without grouping separators. Use a decimal point for fractions.",
   'exam.assign.open': 'Assign as homework or exam',
   'exam.assign.title': 'Assign as homework or exam',
   'exam.assign.editTitle': 'Edit homework or exam',

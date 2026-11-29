@@ -12332,6 +12332,8 @@ const pt: Translations = {
   'edu.params.gateTitle': 'Sua versão deste exercício',
   'account.gateExamTitle': 'Entre com sua conta para fazer a prova',
   'account.gateExamLede': 'Sua tentativa fica salva na sua conta, e seu professor vê seu nome e seu e-mail junto com suas respostas. É grátis, e depois a prova continua.',
+  "edu.sketch.commit": "Usar este desenho",
+  "edu.numberFormat": "Digite números sem separadores de milhares. Use um ponto decimal para as frações.",
   'exam.assign.open': 'Atribuir como tarefa ou prova',
   'exam.assign.title': 'Atribuir como tarefa ou prova',
   'exam.assign.editTitle': 'Editar tarefa ou prova',

@@ -3804,6 +3804,8 @@ const it: Translations = {
   "edu.fb.hintBalanced": "{bar}: il diagramma è in equilibrio, ma la ripartizione delle forze è diversa da quella della struttura. Controlla le azioni alle estremità.",
   "edu.fb.hintUnbalanced": "{bar}: il diagramma non è in equilibrio. Somma le forze in x, le forze in y e i momenti, includendo i carichi sull’asta.",
   "edu.fb.hintSome": "{bar}: alcuni valori non corrispondono. Inserisci tutti e sei i valori per verificare l’equilibrio.",
+  "edu.sketch.commit": "Usa questo disegno",
+  "edu.numberFormat": "Inserisci i numeri senza separatori delle migliaia. Usa il punto per i decimali.",
   "exam.conflictingSave": "Un’altra sessione ha salvato risposte più recenti. Riapri la prova e controllale prima della consegna.",
   "exam.refresh": "Aggiorna",
   "exam.loading": "Caricamento…",

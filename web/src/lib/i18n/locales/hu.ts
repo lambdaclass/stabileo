@@ -14922,6 +14922,8 @@ const hu: Translations = {
   "edu.params.gateTitle": "A feladat saját változata",
   "account.gateExamTitle": "Jelentkezzen be a vizsga kitöltéséhez",
   "account.gateExamLede": "A kitöltése a fiókjában marad, és az oktatója a válaszaival együtt látja a nevét és az e-mail-címét. Ingyenes, és a vizsga rögtön utána folytatódik.",
+  "edu.sketch.commit": "A rajz használata",
+  "edu.numberFormat": "A számokat ezreselválasztó nélkül írja be. A tizedesjegyek előtt pontot használjon.",
   "exam.assign.open": "Kiadás házi feladatként vagy vizsgaként",
   "exam.assign.title": "Kiadás házi feladatként vagy vizsgaként",
   "exam.assign.editTitle": "Házi feladat vagy vizsga szerkesztése",

@@ -3783,6 +3783,8 @@ const ja: Translations = {
   "edu.fb.hintBalanced": "{bar}：力は釣り合っていますが、両端の負担が実際の構造と異なります。各端の力を確認してください。",
   "edu.fb.hintUnbalanced": "{bar}：釣り合っていません。部材荷重も含め、x 方向の力、y 方向の力、モーメントをそれぞれ合計してください。",
   "edu.fb.hintSome": "{bar}：一致しない値があります。6 個の値をすべて入力して釣り合いを確認してください。",
+  "edu.sketch.commit": "この図を使用",
+  "edu.numberFormat": "数値には桁区切り記号を付けず、小数点にはピリオドを使用してください。",
   "exam.conflictingSave": "別のセッションで新しい解答が保存されました。提出前にこの受験画面を開き直して確認してください。",
   "exam.refresh": "更新",
   "exam.loading": "読み込み中…",

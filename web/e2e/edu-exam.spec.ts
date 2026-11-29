@@ -364,7 +364,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await context.close();
   });
 
-  test.skip('known wrong result: #1927 — a student explicitly records the untouched drawing without seeing a verdict', async ({ browser }) => {
+  test('— a student explicitly records the untouched drawing without seeing a verdict', async ({ browser }) => {
     const { backend, code } = sketchAssignment();
     const context = await browser.newContext();
     const student = await person(context, backend, STUDENT, []);
@@ -634,7 +634,7 @@ for (const mutation of ['Edit', 'Delete']) {
   });
 }
 
-test.skip('@smoke known wrong result: #1927 — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
+test('@smoke — clearing an ordinate visibly restores its committed answer', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
   await verifyInitialFlatSketch(page);
@@ -813,7 +813,7 @@ test('@smoke #1927 — a shared link waiting for WASM respects a newer exercise 
   } finally { resume(); await context.close(); }
 });
 
-test.skip('@smoke known wrong result: #1927 assignment save rechecks a closing time that has just passed', async ({ browser }) => {
+test('@smoke assignment save rechecks a closing time that has just passed', async ({ browser }) => {
   const { backend } = sketchAssignment();
   const context = await browser.newContext({ timezoneId: 'UTC' });
   const page = await person(context, backend, TEACHER, [SPEC]);
@@ -831,7 +831,7 @@ test.skip('@smoke known wrong result: #1927 assignment save rechecks a closing t
   await context.close();
 });
 
-test.skip('@smoke known wrong result: #1927 a closed attempts table cannot overwrite the newly opened counts', async ({ browser }) => {
+test('@smoke a closed attempts table cannot overwrite the newly opened counts', async ({ browser }) => {
   const { backend } = sketchAssignment();
   const context = await browser.newContext();
   const teacher = await person(context, backend, TEACHER, []);

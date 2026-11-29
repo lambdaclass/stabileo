@@ -12679,6 +12679,8 @@ const es: Record<string, string> = {
   'edu.params.gateTitle': 'Tu versión de este ejercicio',
   'account.gateExamTitle': 'Entrá con tu cuenta para rendir',
   'account.gateExamLede': 'Tu intento queda guardado en tu cuenta, y tu docente ve tu nombre y tu email junto con tus respuestas. Es gratis, y después seguís con el examen.',
+  "edu.sketch.commit": "Usar este dibujo",
+  "edu.numberFormat": "Escribí los números sin separadores de miles. Usá un punto decimal para las fracciones.",
   'exam.assign.open': 'Asignar como tarea o examen',
   'exam.assign.title': 'Asignar como tarea o examen',
   'exam.assign.editTitle': 'Editar tarea o examen',

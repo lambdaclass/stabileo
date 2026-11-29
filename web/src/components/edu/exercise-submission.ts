@@ -26,6 +26,7 @@
  * Nothing here should be read as authentication, and the review screen says so.
  */
 
+import type { DiagramSketchQuestion } from './exercise-spec';
 import type { Variant } from './exercise-params';
 import { SKETCH_POWERS, type Sketch } from './diagram-sketch';
 
@@ -46,6 +47,7 @@ export interface SubmittedAnswer {
   revealed?: boolean;
   /** The drawing behind an `sk:<i>` answer, so it can be marked again. */
   sketch?: Sketch;
+  diagram?: DiagramSketchQuestion['diagram'];
 }
 
 export interface Submission {
@@ -146,6 +148,7 @@ export function parseSubmission(raw: unknown, source: 'file' | 'attempt'): Submi
       unit: typeof a.unit === 'string' ? a.unit : undefined,
       outcome: a.outcome === 'correct' || a.outcome === 'incorrect' ? a.outcome : 'pending',
       ...(source === 'file' || a.revealed !== undefined ? { revealed: a.revealed === true } : {}),
+      ...(a.diagram && ['N', 'V', 'M', 'D'].includes(a.diagram) ? { diagram: a.diagram } : {}),
       ...(isSketch(a.sketch) ? { sketch: a.sketch } : {}),
     });
   }

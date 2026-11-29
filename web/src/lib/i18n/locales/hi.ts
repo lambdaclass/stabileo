@@ -3788,6 +3788,8 @@ const hi: Translations = {
   "svc.savedPlaneRequired": "इस सहेजे गए प्रोजेक्ट के विश्लेषण से पहले ड्रॉइंग तल चुनें।",
   "svc.engine.invalidInputField": "फ़ील्ड {path} मौजूद नहीं है या उसका मान समर्थित नहीं है।",
   "svc.engine.nonFiniteNumber": "{path} में एक परिमित संख्या दर्ज करें (प्राप्त मान: {value})।",
+  "edu.sketch.commit": "इस आरेख का उपयोग करें",
+  "edu.numberFormat": "संख्याओं में हजारों का विभाजक न लगाएँ। दशमलव के लिए बिंदु लगाएँ।",
   "exam.conflictingSave": "दूसरे सत्र में नए उत्तर सहेजे गए हैं। जमा करने से पहले इस प्रयास को दोबारा खोलकर उनकी जाँच करें।",
   "exam.refresh": "ताज़ा करें",
   "exam.loading": "लोड हो रहा है…",

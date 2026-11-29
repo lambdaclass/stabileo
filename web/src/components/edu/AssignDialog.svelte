@@ -31,7 +31,7 @@
 
   const link = $derived(created ? `${location.origin}${examPath(created.code)}` : '');
 
-  const problem = $derived.by(() => {
+  function validationProblem() {
     const name = title.trim();
     if (!name || Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name)).length > 120) return t('exam.assign.errTitle');
     if (!Number.isInteger(duration) || duration < 1 || duration > 600) return t('exam.assign.errDuration');
@@ -43,7 +43,8 @@
     if (!o && c && Date.parse(c) <= Date.now()) return t('exam.assign.errOrder');
     if (reveal === 'after_close' && !c) return t('exam.assign.errRevealNeedsClose');
     return '';
-  });
+  }
+  const problem = $derived(validationProblem());
 
   function messageFor(e: unknown): string {
     if (e instanceof ApiError) {
@@ -56,9 +57,10 @@
   }
 
   async function save() {
-    if (problem || busy) return;
+    if (busy) return;
+    error = validationProblem();
+    if (error) return;
     busy = true;
-    error = '';
     const fields = {
       title: title.trim(),
       duration_minutes: duration,

@@ -14,7 +14,7 @@
   import DiagramSketch from './DiagramSketch.svelte';
   import SubmissionReview from './SubmissionReview.svelte';
   import {
-    emptySketch, gradeSketch, type Sketch, type SketchVerdict,
+    emptySketch, gradeSketch, sketchUnit, type Sketch, type SketchVerdict,
   } from './diagram-sketch';
   import { modelStore } from '../../lib/store';
   import { sketchTruth } from './sketch-truth';
@@ -266,7 +266,7 @@
         answer: kinematicAnswer,
         outcome: kinematicVerif,
       });
-      if (kinematicAnswer === 'hyperstatic') {
+      if (exam ? kinematicAnswer === 'hyperstatic' : exercise.kinematicQuestion.classification === 'hyperstatic' && exercise.kinematicQuestion.degree !== undefined) {
         out.push({
           key: 'kd',
           label: t('edu.hyperstaticDegree'),
@@ -318,10 +318,10 @@
         // the record is for a person, and `constant` in the middle of a
         // Portuguese table is neither the student's answer nor the app's.
         answer: !sketchTouched[i] ? '' : sketches[i].points
-          .map(pt => `${pt.t.toFixed(2)}:${pt.value.toFixed(2)}`)
+          .map(pt => `${pt.t}:${pt.value}`)
           .join(' ') + ' · ' + sketches[i].powers.map(p => t('edu.sketch.power.' + p)).join('/'),
         outcome: sketchTouched[i] && v ? (v.curveOk && v.powersOk ? 'correct' : 'incorrect') : 'pending',
-        ...(sketchTouched[i] ? { sketch: $state.snapshot(sketches[i]) } : {}),
+        ...(sketchTouched[i] ? { sketch: $state.snapshot(sketches[i]), diagram: q.diagram, unit: sketchUnit(q.diagram) } : {}),
       });
     });
     exercise.characteristics.forEach((c, i) => {
@@ -604,6 +604,8 @@
     {/each}
   </div>
 
+  {#if activeStep !== 'handin'}<p class="step-info">{t('edu.numberFormat')}</p>{/if}
+
   <!-- An exercise with no statement draws no card: an empty bordered box
        reads as something that failed to load. -->
   {#if exercise.description?.trim()}
@@ -802,10 +804,13 @@
         <DiagramSketch
           bind:sketch={sketches[i]}
           onchange={() => { sketchTouched[i] = true; }}
-          unit={sq.diagram === 'M' ? 'kN·m' : sq.diagram === 'D' ? 'mm' : 'kN'}
+          unit={sketchUnit(sq.diagram)}
           positiveDown={sq.diagram === 'M'}
           reference={sketchVerdicts[i] ? trueSamplesFor(i) : null}
         />
+        {#if exam}
+          <button type="button" aria-pressed={sketchTouched[i]} onclick={() => { sketchTouched[i] = true; }}>{t('edu.sketch.commit')}</button>
+        {/if}
         {#if sketchVerdicts[i]}
           {@const v = sketchVerdicts[i]!}
           <div class="sketch-verdict">

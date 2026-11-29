@@ -23,10 +23,12 @@ export const TOLERANCE = 0.05;
 export type Outcome = 'correct' | 'incorrect' | 'pending';
 
 export function readAnswer(raw: string): number | null {
-  const token = raw.trim().replace(/^[\u061c\u200e\u200f](?=[+-])/, '').replace(/[٠-٩۰-۹०-९]/g, ch => {
+  const digits = raw.trim().replace(/^[\u061c\u200e\u200f](?=[+-])/, '').replace(/[٠-٩۰-۹०-९]/g, ch => {
     const code = ch.charCodeAt(0);
     return String(code - (code >= 0x966 ? 0x966 : code >= 0x6f0 ? 0x6f0 : 0x660));
-  }).replace(/[٫,]/, '.');
+  });
+  if (/^[+-]?[1-9]\d{0,2},\d{3}(?:e[+-]?\d+)?$/i.test(digits)) return null;
+  const token = digits.replace(/[٫,]/, '.');
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) return null;
   const value = Number(token);
   return Number.isFinite(value) ? value : null;
