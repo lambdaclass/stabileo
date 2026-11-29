@@ -11,7 +11,7 @@ const bearingLine = (allowable: number) => {
 };
 
 describe('bearing passes only against a positive allowable pressure', () => {
-  it.skip.each([0, -150, Number.NaN])('known wrong result: #2670 fails the bearing line and the sizing test with an allowable of %s kPa', (allowable) => {
+  it.each([0, -150, Number.NaN])('fails the bearing line and the sizing test with an allowable of %s kPa', (allowable) => {
     expect(bearingLine(allowable).ok).toBe(false);
     expect(bearingLine(allowable).ratio).toBe(Number.POSITIVE_INFINITY);
     expect(bearingHolds(s, allowable, 1)).toBe(false);

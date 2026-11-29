@@ -140,7 +140,7 @@ export function serviceBearing(p: FootingPlan, a: FootingAction, h: number, leve
 }
 
 export const bearingUse = (s: ServiceBearing, allowable: number, edgeFactor: number): number =>
-  s.overturns ? Infinity : Math.max(s.qMean / allowable, s.qMax / (edgeFactor * allowable));
+  s.overturns || !(allowable > 0) || !Number.isFinite(allowable) ? Infinity : Math.max(s.qMean / allowable, s.qMax / (edgeFactor * allowable));
 
 export const edgeFactorOf = (soil: Pick<FootingSoil, 'edgeFactor'> | null | undefined): number => (soil?.edgeFactor && soil.edgeFactor > 1 ? soil.edgeFactor : 1);
 
@@ -150,7 +150,7 @@ export const bearingHolds = (s: ServiceBearing, allowable: number, edgeFactor: n
 /** A service bearing read against the soil's allowable pressure; failing where the soil states none. */
 export function bearingReading(s: ServiceBearing, soil: Pick<FootingSoil, 'allowable' | 'edgeFactor'> | null | undefined): ServiceBearing & { allowable: number | null; edgeFactor: number; use: number; ok: boolean } {
   const allowable = soil?.allowable ?? null, k = edgeFactorOf(soil);
-  return { ...s, allowable, edgeFactor: k, use: allowable ? bearingUse(s, allowable, k) : 0, ok: allowable ? bearingHolds(s, allowable, k) : false };
+  return { ...s, allowable, edgeFactor: k, use: bearingUse(s, allowable ?? 0, k), ok: allowable ? bearingHolds(s, allowable, k) : false };
 }
 
 /** The share of a base's own weight, and of the fill over it, counted to hold it down: the 0,9 the combinations give the dead load. */
