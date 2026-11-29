@@ -279,7 +279,7 @@ test.describe('@smoke Education — free bodies and handing in', () => {
   });
 
   for (const change of ['reveal', 'new solve'] as const) {
-    test.skip('known wrong result: #1927 free-body hints expire after ' + change, async ({ page }) => {
+    test('Free-body hints expire after ' + change, async ({ page }) => {
       await bootEducation(page);
       await page.locator('.exercise-card', { hasText: /portal frame/i }).first().click();
       await page.getByTestId('edu-practice').click();

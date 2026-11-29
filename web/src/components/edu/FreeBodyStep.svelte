@@ -25,7 +25,8 @@
   let { model, bars, truth, answers = $bindable(), verif = $bindable(), revealed = $bindable(), exam, canReveal, complete }: Props = $props();
 
   let active = $state(0);
-  let hints = $state<string[]>([]);
+  let checked = $state.raw<{ field: BarTruth[]; sheet: Record<string, string>; hints: string[] } | null>(null);
+  const hints = $derived(checked && checked.field === truth && checked.sheet === answers ? checked.hints : []);
   const bar = $derived(bars[active] ?? bars[0]!);
 
   const num = (s: string | undefined) => readAnswer(s ?? '');
@@ -66,7 +67,7 @@
         : entered ? tp('edu.fb.hintUnbalanced', { bar: name }) : tp('edu.fb.hintSome', { bar: name }));
     });
     verif = next;
-    hints = notes;
+    checked = { field: truth, sheet: answers, hints: notes };
   }
 
   function reveal(key: string, value: number) {
@@ -304,7 +305,7 @@
               <input
                 type="text" inputmode="decimal" placeholder="0.00"
                 value={answers[key] ?? ''}
-                oninput={(ev) => { answers = { ...answers, [key]: (ev.target as HTMLInputElement).value }; verif = { ...verif, [key]: 'pending' }; hints = []; }}
+                oninput={(ev) => { answers = { ...answers, [key]: (ev.target as HTMLInputElement).value }; verif = { ...verif, [key]: 'pending' }; }}
                 class:revealed={revealed[key]}
                 readonly={revealed[key]}
                 data-testid="edu-fb-{active}-{e.end}-{dof}"
