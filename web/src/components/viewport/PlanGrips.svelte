@@ -3,13 +3,17 @@
    * Grips on what is selected, in the plan view, as AutoCAD has them: a beam's two ends and its
    * middle, a column's centre. A click on a grip takes the next point on the plan with the snaps and
    * aids of the drawing: an end goes there (the beam placed again, framing into what it meets), the
-   * middle or the centre moves the element by as much.
+   * middle or the centre moves the element by as much. What carries it is marked too: a slab's sides
+   * on beams or walls drawn solid and its free sides dashed, a beam's supports at its ends outlined.
    */
   import { t, tp } from '../../lib/i18n';
   import { modelStore } from '../../lib/store/model.svelte';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { planDraw } from '../../lib/store/plan-draw.svelte';
   import { columnsAtLevel, type P2 } from '../../lib/model/building/draw-on-plan';
+  import { slabFraming } from '../../lib/model/building/slab-on-plan';
+  import { supportCorners, supportsAtLevel } from '../../lib/model/building/plan-supports';
+  import { physicalPlates } from '../../lib/store/physical-plates';
   import { beamShape, moveElements, replaceBeam, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
 
   let { project }: { project: (x: number, y: number, z: number) => { x: number; y: number } } = $props();
@@ -57,11 +61,50 @@
     }
     return [];
   });
+  type Mark = { pts: P2[]; z: number; kind: 'held' | 'free' | 'support' };
+  const marks = $derived.by((): Mark[] => {
+    void modelStore.modelVersion; void uiStore.selectedElements; void uiStore.selectedPlates;
+    const picked = selectedPhysical();
+    if (picked.length !== 1) return [];
+    const g = picked[0]!;
+    if (g.physical.kind === 'slab') {
+      const e = physicalPlates().find((p) => p.id === g.id);
+      const ns = (e?.group.members.nodes ?? []).slice(0, e?.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
+      if (ns.length < 3) return [];
+      const z = ns[0]!.z ?? 0;
+      return slabFraming(ns.map((n) => ({ x: n.x, y: n.y })), z).map((ed) => ({ pts: [ed.a, ed.b], z, kind: ed.support === 'free' ? 'free' as const : 'held' as const }));
+    }
+    if (g.physical.kind === 'beam') {
+      const sh = beamShape(g);
+      if (!sh) return [];
+      const own = new Set(g.members.elements ?? []);
+      const inside = (s: ReturnType<typeof supportsAtLevel>[number], p: P2) => {
+        const v = { x: -s.u.y, y: s.u.x }, dx = p.x - s.center.x, dy = p.y - s.center.y;
+        return Math.abs(dx * s.u.x + dy * s.u.y) <= s.hu + 0.05 && Math.abs(dx * v.x + dy * v.y) <= s.hv + 0.05;
+      };
+      return supportsAtLevel(sh.z).filter((s) => !(s.bar && own.has(s.bar.id)) && (inside(s, sh.a) || inside(s, sh.b)))
+        .map((s) => ({ pts: supportCorners(s), z: sh.z, kind: 'support' as const }));
+    }
+    return [];
+  });
+  const marksShown = $derived.by(() => {
+    void uiStore.cameraPosition3D; void uiStore.cameraTarget3D; void uiStore.cameraOrthoZoom3D;
+    return marks.map((m) => ({ ...m, d: m.pts.map((p) => { const q = project(p.x, p.y, m.z); return `${q.x},${q.y}`; }).join(' ') }));
+  });
   const shown = $derived.by(() => {
     void uiStore.cameraPosition3D; void uiStore.cameraTarget3D; void uiStore.cameraOrthoZoom3D;
     return grips.map((g) => ({ ...g, s: project(g.at.x, g.at.y, g.z) }));
   });
 </script>
+
+{#if marksShown.length}
+  <svg class="pg-marks" aria-hidden="true" data-testid="plan-supports">
+    {#each marksShown as m, i (i)}
+      {#if m.kind === 'support'}<polygon class="pg-sup" points={m.d} data-testid="plan-support-outline" />
+      {:else}<polyline class="pg-edge" class:free={m.kind === 'free'} points={m.d} data-testid="plan-slab-edge-{m.kind}" />{/if}
+    {/each}
+  </svg>
+{/if}
 
 {#each shown as g (g.key)}
   <button class="pg" class:mid={g.key === 'mid' || g.key === 'center'} style="left: {g.s.x}px; top: {g.s.y}px"
@@ -71,6 +114,10 @@
 {/each}
 
 <style>
+  .pg-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: visible; }
+  .pg-edge { fill: none; stroke: var(--st-ok); stroke-width: 3; stroke-linecap: round; }
+  .pg-edge.free { stroke: var(--st-warn, #e0a030); stroke-dasharray: 6 4; }
+  .pg-sup { fill: color-mix(in srgb, var(--st-ok) 25%, transparent); stroke: var(--st-ok); stroke-width: 1.5; }
   .pg { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 1.5px solid var(--st-accent); background: var(--st-surface); border-radius: 1px; cursor: pointer; z-index: 6; }
   .pg.mid { border-radius: 50%; }
   .pg:hover { background: var(--st-accent); }

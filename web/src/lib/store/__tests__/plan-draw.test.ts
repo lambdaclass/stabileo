@@ -197,4 +197,18 @@ describe('drawing on the plan', () => {
     expect((slab.data as { ribs?: { direction: string } }).ribs?.direction).toBe('y');
     planDraw.slab.typology = 'solid';
   });
+
+  it('models what the user chose, whatever the shape: a long column as a bar, a square wall as a wall', () => {
+    if (![...modelStore.materials.values()].some((m) => familyOfMaterial(m) === 'concrete')) modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 } as never);
+    planDraw.start('column');
+    planDraw.setMode('corners');
+    planDraw.setTypology('concrete');
+    planDraw.column.as = 'column';
+    planDraw.add({ x: 0, y: 0 }); planDraw.add({ x: 2.4, y: 0.2 });
+    planDraw.column.as = 'wall';
+    planDraw.add({ x: 5, y: 0 }); planDraw.add({ x: 5.4, y: 0.4 });
+    planDraw.column.as = 'auto';
+    const kinds = [...modelStore.model.groups.values()].map((g) => (g.data as { kind?: string } | undefined)?.kind);
+    expect(kinds).toEqual(['column', 'wall']);
+  });
 });

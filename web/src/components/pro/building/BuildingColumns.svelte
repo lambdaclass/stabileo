@@ -26,6 +26,11 @@
     <span class="pk-hint">{t('building.col.drawHint')}</span>
   </div>
   <TypologyPicker kind="column" bind:value={() => c.typology, (v) => planDraw.setTypology(v)} testid="building-col-typology" />
+  {#if c.typology === 'concrete'}
+    <div class="bk-as" role="radiogroup" aria-label={t('planDraw.becomes')} title={t('planDraw.becomesHint')}>
+      {#each ['auto', 'column', 'wall'] as const as v (v)}<button class:on={c.as === v} role="radio" aria-checked={c.as === v} onclick={() => (c.as = v)} data-testid="building-col-as-{v}">{t(`planDraw.as.${v}`)}</button>{/each}
+    </div>
+  {/if}
   <div class="bk-row">
     <label class="bk-field">{t('building.col.wallTypology')}
       <select bind:value={c.wallTypology} data-testid="building-wall-typology">
@@ -39,6 +44,9 @@
 <BuildingColumnList />
 
 <style>
+  .bk-as { display: inline-flex; gap: 2px; padding: 2px; margin: 4px 0; border-radius: 4px; background: var(--st-surface-2); }
+  .bk-as button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+  .bk-as button.on { background: var(--st-surface-3); color: var(--st-text); }
   .bk-draw { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--st-hair); }
   .bk-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; margin: 4px 0; }
   .bk-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem; color: var(--st-text-2); }

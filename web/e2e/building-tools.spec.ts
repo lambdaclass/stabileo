@@ -24,7 +24,9 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('grid-heights').fill('3; 3; 3');
     await page.getByTestId('grid-generate-levels').click();
     await expect(page.getByTestId('storey-row-N3')).toBeVisible();
-    await expect(page.getByTestId('storey-section')).toBeVisible();
+    await expect(page.locator('[data-testid="storey-row-N3"] .st-band'), 'the top level is drawn in the section as the roof').toHaveClass(/roof/);
+    await page.locator('[data-testid="storey-row-N2"] .st-band').click();
+    await expect(page.getByTestId('storey-activate-N2'), 'a click on its band works on that storey').toBeChecked();
 
     await page.getByTestId('storey-height-N1').fill('3.5');
     await page.getByTestId('storey-height-N1').press('Enter');
@@ -36,6 +38,8 @@ test.describe('@smoke the Building mode in steps', () => {
     const n1 = s.grid!.levels.find((l) => l.name === 'N1')!;
     expect(s.grid!.levels.find((l) => l.name === 'N2')!.similarTo).toBe(n1.id);
 
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-loads')).toBeVisible();
     await page.getByTestId('storey-dead-N1').fill('2');
     await page.getByTestId('storey-dead-N1').press('Enter');
     await page.getByTestId('storey-live-N1').fill('3');
