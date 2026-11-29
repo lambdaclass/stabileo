@@ -35,7 +35,7 @@ function scheduleRelease(deadline: number): void {
   clearTimer();
   const left = deadline + EXAM_GRACE_MS - serverTime();
   if (left <= 0) examLock.release('deadline');
-  else timer = setTimeout(() => examLock.release('deadline'), left);
+  else timer = setTimeout(() => scheduleRelease(deadline), Math.min(left, 0x7fffffff));
 }
 
 export const examLock = {

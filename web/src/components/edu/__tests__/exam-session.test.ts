@@ -611,7 +611,7 @@ it('known wrong result: #1927 — malformed saved work prevents editing the atte
   expect(api.saveAnswers).not.toHaveBeenCalled();
 });
 
-it.skip('known wrong result: #1927 — reopening after a load change cannot restamp the previous answers', async () => {
+it('known wrong result: #1927 — reopening after a load change cannot restamp the previous answers', async () => {
   const { api, d } = deps();
   const first = createExamSession(d);
   await first.load(EXAM.code);
@@ -631,7 +631,7 @@ it.skip('known wrong result: #1927 — reopening after a load change cannot rest
   expect(api.submit).not.toHaveBeenCalled();
 });
 
-it.skip('known wrong result: #1927 — a failed final write restores only this attempt’s unacknowledged draft', async () => {
+it('known wrong result: #1927 — a failed final write restores only this attempt’s unacknowledged draft', async () => {
   const storage = new Map<string, string>();
   vi.stubGlobal('sessionStorage', {
     setItem: (k: string, v: string) => storage.set(k, v),
@@ -657,7 +657,7 @@ it.skip('known wrong result: #1927 — a failed final write restores only this a
   } finally { vi.unstubAllGlobals(); }
 });
 
-it.skip('known wrong result: #1927 — a distant deadline is rechecked before final hand-in', async () => {
+it('known wrong result: #1927 — a distant deadline is rechecked before final hand-in', async () => {
   const { api, d } = deps();
   const duration = 0x80000000 + 60_000;
   api.start.mockResolvedValueOnce(attempt({ deadline_at: iso(T0 + duration) }));

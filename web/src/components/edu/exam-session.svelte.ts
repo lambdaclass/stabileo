@@ -4,7 +4,7 @@ import { canonicalJson } from '../../lib/store/design-fingerprint';
 import { examLock, EXAM_GRACE_MS } from '../../lib/store/exam-lock.svelte';
 import type { EduExerciseSpec } from './exercise-spec';
 import type { SubmittedAnswer } from './exercise-submission';
-import { exerciseRevision, variantOf } from './exercise-variant';
+import { exerciseRevision, matchesExerciseRevision, variantOf } from './exercise-variant';
 import { assignedRevision, blankAttempt, examSubmission, exerciseFromEnvelope, gradeAttempt, storedSubmission } from './exam-grading';
 
 export type ExamPhase = 'loading' | 'signin' | 'lobby' | 'running' | 'closed' | 'unavailable';
@@ -62,6 +62,56 @@ function createAttemptSession(deps: ExamSessionDeps) {
   let frozen = $state.raw<{ answers: Record<string, unknown>; client_score?: number } | null>(null);
   let pendingSave: { revision: number; answers: Record<string, unknown> } | null = null;
   let revision = 0;
+  let savedStamp: string | undefined;
+  let draftRecord: string | null = null;
+
+  function draftKey() { return `stabileo.exam.draft.${attempt!.id}`; }
+
+  function keepDraft() {
+    if (!attempt || !spec || typeof sessionStorage === 'undefined') return;
+    const record = JSON.stringify({ revision, submission: payload(), pendingSave });
+    try {
+      if (sessionStorage.getItem(draftKey()) === draftRecord) {
+        sessionStorage.setItem(draftKey(), record);
+        draftRecord = record;
+      }
+    } catch { return; }
+  }
+
+  function clearDraft() {
+    if (!draftRecord || typeof sessionStorage === 'undefined') return;
+    try {
+      if (sessionStorage.getItem(draftKey()) === draftRecord) sessionStorage.removeItem(draftKey());
+      draftRecord = null;
+    } catch { return; }
+  }
+
+  function restoreDraft(a: Attempt): boolean {
+    if (typeof sessionStorage === 'undefined') return true;
+    try { draftRecord = sessionStorage.getItem(draftKey()); } catch { return true; }
+    if (!draftRecord) return true;
+    try {
+      const draft = JSON.parse(draftRecord);
+      if (a.revision === draft.revision + 1 && canonicalJson(a.answers) === canonicalJson(draft.submission)) {
+        clearDraft();
+        return true;
+      }
+      if (a.revision !== draft.revision && !(draft.pendingSave?.revision + 1 === a.revision &&
+          canonicalJson(draft.pendingSave.answers) === canonicalJson(a.answers))) {
+        fail(new ApiError(409, 'stale_revision', ''));
+        return false;
+      }
+      if (!restoreAnswers({ ...a, answers: draft.submission })) return false;
+      dirty = true;
+      saveState = 'pending';
+      saveTimer = setTimeout(() => { saveTimer = null; void session.flush(); }, debounceMs);
+      return true;
+    } catch {
+      fail(null);
+      unavailable = 'badSubmission';
+      return false;
+    }
+  }
 
   function stopTimers(): void {
     if (saveTimer !== null) clearTimeout(saveTimer);
@@ -84,7 +134,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
 
   function payload() {
     const a = attempt!;
-    const revision = spec!.questionsOnly ? assignedRevision(a.code, a.seed) : exerciseRevision(variantOf(spec!, a.seed));
+    const revision = savedStamp ?? (spec!.questionsOnly ? assignedRevision(a.code, a.seed, spec!) : exerciseRevision(variantOf(spec!, a.seed)));
     return { ...examSubmission(spec!, a.seed, answers), exerciseRevision: revision };
   }
 
@@ -93,17 +143,28 @@ function createAttemptSession(deps: ExamSessionDeps) {
     if (lock.updateDeadline(timing) === 'invalid') return false;
     if (frozen) return true;
     if (deadlineTimer !== null) clearTimeout(deadlineTimer);
-    deadlineTimer = setTimeout(() => void session.submit(true), lock.remainingMs() ?? 0);
+    function schedule() {
+      const remaining = lock.remainingMs() ?? 0;
+      deadlineTimer = setTimeout(() => {
+        if ((lock.remainingMs() ?? 0) > 0) schedule();
+        else void session.submit(true);
+      }, Math.min(remaining, 0x7fffffff));
+    }
+    schedule();
     return true;
   }
 
   function restoreAnswers(a: Attempt): boolean {
     const submission = storedSubmission(a.answers);
-    if (submission ? submission.exerciseId !== spec?.id : !blankAttempt(a.answers)) {
+    const stamp = submission?.exerciseRevision;
+    const matching = !stamp || (spec && (stamp === assignedRevision(a.code, a.seed, spec) || stamp === assignedRevision(a.code, a.seed)
+      || (!spec.questionsOnly && matchesExerciseRevision(variantOf(spec, a.seed), stamp))));
+    if (!matching || (submission ? submission.exerciseId !== spec?.id : !blankAttempt(a.answers))) {
       fail(null);
       unavailable = 'badSubmission';
       return false;
     }
+    savedStamp = stamp;
     answers = submission?.answers ?? [];
     return true;
   }
@@ -122,6 +183,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       if (!lock.locked) fail(null);
       return;
     }
+    const opening = !attempt;
     revision = a.revision;
     attempt = a;
     const parsed = exerciseFromEnvelope(a.exercise);
@@ -132,7 +194,9 @@ function createAttemptSession(deps: ExamSessionDeps) {
     }
     spec = parsed;
     if ((closed || !local) && !restoreAnswers(a)) return;
+    if (opening && !closed && !restoreDraft(a)) return;
     if (closed) {
+      clearDraft();
       dirty = false;
       pendingSave = null;
       frozen = null;
@@ -180,6 +244,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
     try {
       const sent = pendingSave ?? { revision, answers: JSON.parse(JSON.stringify(payload())) as Record<string, unknown> };
       pendingSave = sent;
+      keepDraft();
       let a: Attempt;
       try {
         a = await api.saveAnswers(attempt.id, sent.answers, sent.revision);
@@ -190,6 +255,8 @@ function createAttemptSession(deps: ExamSessionDeps) {
       }
       revision = Math.max(revision, a.revision);
       pendingSave = null;
+      if (canonicalJson(answers) === canonicalJson(sent.answers.answers)) clearDraft();
+      else keepDraft();
       if (frozen || phase !== 'running') return;
       if (disposed) {
         dirty = !a.closed && canonicalJson(answers) !== canonicalJson(sent.answers.answers);
@@ -357,6 +424,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       if (JSON.stringify(next) === JSON.stringify(answers)) return;
       answers = next;
       dirty = true;
+      keepDraft();
       saveState = 'pending';
       if (saveTimer !== null) clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { saveTimer = null; void session.flush(); }, debounceMs);

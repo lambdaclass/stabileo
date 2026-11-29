@@ -1,3 +1,4 @@
+import { exactHash } from '../../lib/provenance/exact-hash';
 import type { JsonObject } from '../../lib/api/assignments';
 import { readExerciseEnvelope, toFile } from './exercise-capture';
 import type { EduExerciseSpec, ResolvedExerciseSpec } from './exercise-spec';
@@ -45,7 +46,10 @@ export interface Grade {
  * Rebuilds the student's variant from the server's seed and marks the stored answers again.
  * The seed in the answers is ignored: the attempt row's is the one the server chose.
  */
-export const assignedRevision = (code: string, seed: number) => `assignment-${code}-${seed}`;
+export function assignedRevision(code: string, seed: number, spec?: EduExerciseSpec): string {
+  const base = `assignment-${code}-${seed}`;
+  return spec ? `${base}-${exactHash({ model: spec.model, params: spec.params, sectionData: spec.sectionData, solverType: spec.solverType })}` : base;
+}
 
 export function gradeAttempt(spec: EduExerciseSpec, seed: number, stored: unknown, student = '', assignmentCode?: string): Grade | null {
   let resolved: ResolvedExerciseSpec;
@@ -60,7 +64,7 @@ export function gradeAttempt(spec: EduExerciseSpec, seed: number, stored: unknow
     exerciseRevision: base?.exerciseRevision,
     student,
   };
-  if (assignmentCode && submission.exerciseRevision === assignedRevision(assignmentCode, seed)) {
+  if (assignmentCode && [assignedRevision(assignmentCode, seed), assignedRevision(assignmentCode, seed, spec)].some(stamp => stamp === submission.exerciseRevision)) {
     submission.exerciseRevision = exerciseRevision(resolved);
   }
   const remark = remarkSubmission(spec, submission);
