@@ -86,6 +86,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
       hold = visible ? { ...view, topology, since: performance.now() } : null;
     },
     release(): void { hold = null; },
+    reactions(value: boolean): void { if (hold) hold = { ...hold, showReactions: value }; },
     /** A diagram picked while the re-solve is pending. */
     pick(diagram: DiagramType): void {
       if (!hold || hold.diagram === diagram) return;

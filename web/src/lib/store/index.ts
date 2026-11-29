@@ -186,7 +186,7 @@ resultsStore._setScreenModelCapture(() => {
   const nodes = new Map([...modelStore.nodes].map(([id, n]) => [id, { ...n }]));
   const elements = new Map([...modelStore.elements].map(([id, e]) => [id, { ...e }]));
   const memberGeometry = (e: Element) => JSON.stringify([e.type, e.nodeI, e.nodeJ, e.offset, e.localYx, e.localYy, e.localYz, e.rollAngle, modelStore.sections.get(e.sectionId)?.rotation ?? 0]);
-  const shellGeometry = (s: Plate | Quad) => JSON.stringify([s.nodes, s.offset, 'curved' in s && !!s.curved]);
+  const shellGeometry = (s: Plate | Quad) => JSON.stringify([s.nodes, s.offset, s.thickness, 'curved' in s && !!s.curved]);
   const geometry = new Map([...elements].map(([id, e]) => [id, memberGeometry(e)]));
   const plates = new Map([...modelStore.plates].map(([id, s]) => [id, shellGeometry(s)]));
   const quads = new Map([...modelStore.quads].map(([id, s]) => [id, shellGeometry(s)]));

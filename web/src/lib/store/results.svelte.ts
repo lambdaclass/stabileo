@@ -17,6 +17,7 @@ import { t } from '../i18n';
 // Counts published structural analyses so browser tests can assert that a
 // reinforcement-only edit triggers none. Covers the worker/parallel solve paths too.
 import { noteStructuralSolve } from '../utils/solve-counter';
+import { planarLoadBasis, withPlanarLoads } from '../engine/planar-result-loads';
 import { resultsToDrawnAxes, envelopeToDrawnAxes, type SignOf } from '../engine/transverse-sign-2d';
 import { planeLoadView } from './displayed-loads-2d';
 import { createScreenHold, type ScreenModelSnapshot } from './screen-hold.svelte';
@@ -143,7 +144,7 @@ function createResultsStore() {
    * from the model, through a provider wired in the store barrel.
    */
   let _signOf: SignOf = () => 1;
-  const drawn = (r: AnalysisResults): AnalysisResults => resultsToDrawnAxes(r, _signOf);
+  const drawn = (r: AnalysisResults): AnalysisResults => withPlanarLoads(resultsToDrawnAxes(r, _signOf), planarLoadBasis(r));
   let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean } | null = null;
   /** What an open advanced function replaced; see `HeldView`. Null when none is open. */
   let _held: HeldView | null = null;
@@ -949,7 +950,12 @@ function createResultsStore() {
     },
 
     get showReactions() { return showReactions; },
-    set showReactions(v: boolean) { showReactions = v; },
+    set showReactions(v: boolean) {
+      showReactions = v;
+      screen.reactions(v);
+      if (_viewBeforeClear) _viewBeforeClear.reactions = v;
+      if (_held) _held.showReactions = v;
+    },
 
     get showConstraintForces() { return showConstraintForces; },
     set showConstraintForces(v: boolean) { showConstraintForces = v; },

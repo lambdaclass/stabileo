@@ -14,6 +14,7 @@
  *
  * The result is matched by identity against the solve's, never read off the selection alone.
  */
+import { planarLoadBasis } from '../engine/planar-result-loads';
 import { sumCombinationFactors } from '../engine/wasm-solver';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -53,6 +54,15 @@ export function displayedLoads2D(r: AnalysisResults | null | undefined = results
   const include = held?.includeSelfWeight ?? uiStore.includeSelfWeight;
   const model = held ?? modelStore.model;
   const firstId = Math.max(0, ...model.loads.map((l) => l.data.id)) + 1_000_000;
+  const basis = planarLoadBasis(r);
+  if (basis) {
+    const factors = basis.factors;
+    const applied = factors ? model.loads.flatMap(l => {
+      const k = factors.get(l.data.caseId ?? 1) ?? 0;
+      return k === 0 ? [] : [k === 1 ? l : scaledLoad(l, k)];
+    }) : model.loads;
+    return [...applied, ...selfWeightMemberLoads(model, basis.weights, { plane: true, firstId })];
+  }
   // The plane solve's weight is the whole model's, straight down (`buildSolverLoads2D`).
   const weight = (caseId: number, k: number) => selfWeightMemberLoads(model, [{ caseId, ...GRAVITY_SELF_WEIGHT, factor: GRAVITY_SELF_WEIGHT.factor * k }], { plane: true, firstId });
   if (w.kind === 'single') return [...model.loads, ...(include ? weight(0, 1) : [])];

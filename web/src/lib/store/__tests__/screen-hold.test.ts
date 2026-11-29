@@ -409,7 +409,7 @@ it('editing a span clears a standalone influence line with live calculation disa
   modelStore.updateNode(b, 4, 0);
   expect(resultsStore.influenceLine).toBeNull();
 });
-it.skip('known wrong result: #1927 — changing only shell thickness releases its nonzero stress contour', () => {
+it('known wrong result: #1927 — changing only shell thickness releases its nonzero stress contour', () => {
   const member = solvedCantilever3D();
   const base = modelStore.elements.get(member)!.nodeI;
   const nodes: [number, number, number, number] = [base, modelStore.addNode(2, 0, 0), modelStore.addNode(2, 2, 0), modelStore.addNode(0, 2, 0)];
@@ -429,7 +429,7 @@ it.skip('known wrong result: #1927 — changing only shell thickness releases it
 });
 
 
-it.skip.each(['worker', 'sync'])('known wrong result: #1927 — the %s free body retains the solved weight setting', async entry => {
+it.each(['worker', 'sync'])('known wrong result: #1927 — the %s free body retains the solved weight setting', async entry => {
   const before = uiStore.includeSelfWeight;
   try {
     await modelStore.loadExample('cantilever-point');
@@ -447,7 +447,7 @@ it.skip.each(['worker', 'sync'])('known wrong result: #1927 — the %s free body
   } finally { uiStore.includeSelfWeight = before; }
 });
 
-it.skip.each([false, true])('known wrong result: #1927 — reaction visibility %s survives a pending solve', async requested => {
+it.each([false, true])('known wrong result: #1927 — reaction visibility %s survives a pending solve', async requested => {
   await solvedPortal();
   resultsStore.showReactions = !requested;
   editE(2);
