@@ -156,3 +156,8 @@ test('keeps profile-only selection and allows explicit files', t => {
   assertSelected(collect(options), [file]);
   assertSelected(collect(options, 'e2e/ordinary.spec.ts'), ['ordinary.spec.ts']);
 });
+
+test.skip('known wrong result: #2613 — generated Playwright projects stay outside the application test root', t => {
+  const project = fixture(t, { 'ordinary.spec.ts': "test('ordinary', () => {});" });
+  assert.equal(project.cwd.startsWith(web), false);
+});
