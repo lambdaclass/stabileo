@@ -36,7 +36,7 @@ describe('the patterns a count of piles is tried in', () => {
   });
 });
 
-it.skip.each([1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 25, 30, 36])('known wrong result: #2670 the pattern of %i piles lays exactly that many, in both directions', (n) => {
+it.each([1, 2, 3, 4, 5, 6, 8, 9, 12, 15, 16, 18, 20, 24, 25, 30, 36])('the pattern of %i piles lays exactly that many, in both directions', (n) => {
   for (const along of ['x', 'y'] as const) {
     const p = pilePattern(n, 1.5, along);
     expect(p, along).toHaveLength(n);
@@ -45,8 +45,9 @@ it.skip.each([1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 25, 30, 36])('
   }
 });
 
-it.skip('known wrong result: #2670 a count no pattern lays is refused, not rounded up to a fuller grid', () => {
-  for (const n of [7, 11, 13]) expect(() => pilePattern(n, 1.5, 'x'), String(n)).toThrow();
+it('a count no pattern lays is refused, not rounded up to a fuller grid', () => {
+  for (const n of [7, 10, 11, 13]) expect(() => pilePattern(n, 1.5, 'x'), String(n)).toThrow();
+  for (let n = 1; n <= 36; n++) if (pilePatterns(n, 1.5, 'x').length) expect(pilePattern(n, 1.5, 'x'), String(n)).toHaveLength(n);
 });
 
 describe('a cap under a wall', () => {

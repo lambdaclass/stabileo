@@ -33,12 +33,17 @@ export const capColumns = (d: FootingDemand): CapColumn[] => [
   ...(d.carried ? [{ demand: d.carried, x: d.carried.at.x - d.at.x, y: d.carried.at.y - d.at.y, b: d.carried.column?.b ?? 0, h: d.carried.column?.h ?? 0 }] : []),
 ];
 
-/** Pile patterns by count: up to four as `pileCentres` lays them, then full grids, the longer side along `along`. */
+/** The first of `pilePatterns` for exactly `n` piles under a square footprint; throws for a count none lays. */
 export function pilePattern(n: number, s: number, along: Axis): P2[] {
-  if (n <= 4) { const c = pileCentres({ count: n, spacing: s }); return along === 'x' ? c : c.map(([x, y]) => [y, x]); }
-  const cols = Math.ceil(Math.sqrt(n * (along === 'x' ? 1.5 : 1 / 1.5))), rows = Math.ceil(n / cols);
-  return grid(rows, cols, s, along);
+  const p = pilePatterns(n, s, along)[0];
+  if (!p) throw new Error(`no pattern lays ${n} piles`);
+  return p;
 }
+
+const classic = (n: number, s: number, along: Axis): P2[] => {
+  const c = pileCentres({ count: n, spacing: s });
+  return along === 'x' ? c : c.map(([x, y]) => [y, x]);
+};
 
 const grid = (rows: number, cols: number, s: number, along: Axis): P2[] => {
   const out: P2[] = [];
@@ -53,7 +58,7 @@ const grid = (rows: number, cols: number, s: number, along: Axis): P2[] => {
  */
 export function pilePatterns(n: number, s: number, along: Axis, aspect = 1): P2[][] {
   const out: P2[][] = [];
-  if (n <= 4) out.push(pilePattern(n, s, along));
+  if (n <= 4) out.push(classic(n, s, along));
   if (n === 5) { const k = s / Math.SQRT2; out.push([[-k, -k], [k, -k], [0, 0], [-k, k], [k, k]]); }
   const want = Math.min(4, Math.max(1, aspect));
   for (let rows = 2; rows * rows <= n; rows++) {
