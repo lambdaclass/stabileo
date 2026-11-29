@@ -701,7 +701,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     barDiameterMm: input.bottom.diameterMm, maxAggregateSizeMm: input.maxAggregateSizeMm,
   });
   refs.push(...spacing.refs);
-  const layerSpacing = minClearBetweenLayers(input.edition);
+  const layerSpacing = minClearBetweenLayers(input.edition, input.maxAggregateSizeMm);
   refs.push(...layerSpacing.refs);
 
   // Bars spread across the section between the stirrup legs, and stack inward in layers

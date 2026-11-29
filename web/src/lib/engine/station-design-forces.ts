@@ -831,13 +831,7 @@ export interface SectionLayout {
  * @param cover Clear cover (m)
  * @param stirrupDia Stirrup diameter (mm)
  */
-/**
- * Which edition's spacing rule to apply, and the aggregate size it needs.
- *
- * Optional everywhere so existing callers keep working. The default reproduces the
- * pre-2025 behaviour exactly (2005 clauses, no aggregate term), so adding the parameter
- * cannot move a result on its own — only passing a 2025 edition can.
- */
+/** Which edition's spacing rule to apply, and the aggregate size it needs. The default is the edition in force with no aggregate term. */
 export interface SpacingRule {
   edition: RegulationEdition;
   maxAggregateSizeMm: number;
@@ -990,7 +984,7 @@ export function computeSectionLayout(
     const botTopY = Math.max(...bottom.bars.map(b => b.y + b.diameter / 2000));
     const topBotY = Math.min(...top.bars.map(b => b.y - b.diameter / 2000));
     const crossClear = topBotY - botTopY;
-    const minCrossClear = minClearBetweenLayers(rule.edition).minClear;
+    const minCrossClear = minClearBetweenLayers(rule.edition, rule.maxAggregateSizeMm).minClear;
     if (crossClear < minCrossClear - 0.001) {
       issues.push({
         type: 'overlap', face: 'cross', row: -1,
@@ -2237,7 +2231,7 @@ function evaluateProvidedReinforcement(
       const minClear = minClearSpacingInLayer(spacingRule.edition, {
         barDiameterMm: bottomDiameter, maxAggregateSizeMm: spacingRule.maxAggregateSizeMm,
       }).minClear;
-      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition).minClear);
+      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition, spacingRule.maxAggregateSizeMm).minClear);
       const seats = orderBeamRowSeats(layout.slots);
       const up = seatedLongitudinalHalfExtents(section.b, section.h, section.cover, seatingSection.stirrupDia, diameter).corner.halfUp
         - (finalGeometry?.topLower ?? 0);

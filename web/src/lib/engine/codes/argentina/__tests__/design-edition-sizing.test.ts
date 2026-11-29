@@ -151,3 +151,24 @@ describe('fy in Po is limited to 500 MPa (22.4.2.1)', () => {
     expect(w.phiPn).toBeCloseTo(0.65 * 0.8 * (fcd * (Ag - AsW) + 550 * 1000 * AsW), 1);
   });
 });
+
+/**
+ * CIRSOC 201-2005 §7.6.5 caps the flexural steel of a slab at min(2,5h; 25·db; 300 mm), and §7.12.2.2
+ * the shrinkage and temperature steel at min(3h; 300 mm); Tabla 7.12.2.1 asks 0,0018 up to fy = 420 MPa.
+ */
+describe('a 2005 slab strip spaces its flexural bars within 25·db', () => {
+  it('keeps every flexural bar within 25·db and the distribution steel within min(3h, 300 mm)', () => {
+    const r = designSlab({ type: 'unidirectional', h: 0.12, fc: 25, fy: 420, cover: 0.02, Mu_x: 3, edition: '2005' });
+    expect(r.primary.layout.spacing).toBeLessThanOrEqual(0.025 * r.primary.layout.dia + 1e-9);
+    expect(r.primary.layout.spacing).toBeLessThanOrEqual(0.3 + 1e-9);
+    expect(r.secondary.layout.spacing).toBeLessThanOrEqual(0.3 + 1e-9);
+    expect(r.AsMin).toBeCloseTo(0.0018 * 0.12 * 1e4, 9);
+    const two = designSlab({ type: 'bidirectional', h: 0.12, fc: 25, fy: 420, cover: 0.02, Mu_x: 3, Mu_y: 2, edition: '2005' });
+    for (const l of [two.primary.layout, two.secondary.layout]) expect(l.spacing).toBeLessThanOrEqual(0.025 * l.dia + 1e-9);
+  });
+
+  it('leaves 2025 without the 25·db term, which ACI 318-19 dropped', () => {
+    const r = designSlab({ type: 'unidirectional', h: 0.12, fc: 25, fy: 420, cover: 0.02, Mu_x: 3 });
+    expect(r.primary.layout.spacing).toBeLessThanOrEqual(0.3 + 1e-9);
+  });
+});

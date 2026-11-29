@@ -19,6 +19,7 @@
  * φ in the transition, Tabla 21.2.2 (d), with ADN 500 (εty = 500/200 000 = 0,0025) at εt = 0,004:
  *   φ = 0,65 + 0,25·(0,004 − 0,0025)/0,003 = 0,775. (The 2005 ramp, from εy to 0,005, gives 0,80.)
  */
+import { specifiedCoverMm } from '../../../codes/cirsoc201/cover';
 import { describe, it, expect } from 'vitest';
 import { checkShapedColumn, columnShapeOf, shapedBarPositions, grossAreaOf, outlineOf, minClear } from '../shaped-column';
 import { axialRange, momentCapacityAtAxial } from '../../codes/argentina/cirsoc-flex-surface';
@@ -73,6 +74,21 @@ describe('shaped columns', () => {
       shearCapacity: () => 300,
     });
     expect(out.find((c) => c.category.startsWith('Biaxial'))!.utilization).toBeCloseTo(3000 / 3068.8, 3);
+  });
+
+  it('asks a spiral 35 mm of clear cover (Tabla 20.5.1.3.1 (c)), where ties ask 25', () => {
+    const run = (cover: number) => checkShapedColumn({
+      shape: { kind: 'circle', D: 0.5 }, bars: { count: 8, diameter: 16, spiral: { diameter: 10, pitch: 0.06 } },
+      fc: 25, fy: 420, cover, magnifier: 1, maxTieSpacing: 0.25,
+      tuples: [{ n: -1000, my: 0, mz: 0, vy: 0, vz: 0, comboName: 'C1', stationX: 0 }],
+      shearCapacity: () => 300,
+    }).find((c) => c.category === 'Spiral cover')!;
+    expect(run(0.03)).toMatchObject({ required: 3.5, provided: 3, limiting: 'cover' });
+    expect(run(0.03).utilization).toBeCloseTo(35 / 30, 9);
+    expect(run(0.04).utilization).toBeLessThan(1);
+    expect(specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: 16, stirrupMm: 10 })).toBe(25);
+    expect(specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: 16, stirrupMm: 10, spiral: true })).toBe(35);
+    expect(specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: 16, stirrupMm: 10, spiral: true, control: false })).toBe(40);
   });
 
   it('bends the circle as its own strain compatibility says', () => {

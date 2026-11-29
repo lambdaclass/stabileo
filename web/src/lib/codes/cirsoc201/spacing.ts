@@ -20,15 +20,11 @@
  *   boundary elements:
  *   clear distance ≥ max(40 mm, 1.5·d_b, (4/3)·d_agg)
  *
- * CIRSOC 201-2005 §7.6.1 / §7.6.3 — the corresponding 2005 rules, WITHOUT the aggregate
- *   term in the spacing expression itself (2005 handled aggregate size separately, in
- *   the concrete-technology requirements, rather than inside the spacing rule):
- *   beams  clear distance ≥ max(25 mm, d_b)
- *   columns clear distance ≥ max(40 mm, 1.5·d_b)
- *
- * The editions are deliberately NOT unified. Under 2005 the aggregate term is absent
- * from the spacing clause, and adding it there would be applying a 2025 rule to a
- * project the user asked to be designed to 2005.
+ * CIRSOC 201-2005 §7.6.1 / §7.6.2 / §7.6.3 — the 2005 rules print the aggregate term as
+ *   1,33 (not 4/3) times the nominal maximum size, also between layers:
+ *   beams   clear distance ≥ max(25 mm, d_b, 1,33·d_agg)
+ *   layers  clear distance ≥ max(25 mm, 1,33·d_agg)
+ *   columns clear distance ≥ max(40 mm, 1.5·d_b, 1,33·d_agg)
  *
  * All lengths in metres unless the name says `Mm`. Pure: no store, no runes.
  */
@@ -38,10 +34,7 @@ import { clause, type ClauseRef, type RegulationEdition } from '../regulation';
 export interface SpacingInputs {
   /** Largest bar diameter in the layer, in mm. */
   barDiameterMm: number;
-  /**
-   * Maximum nominal coarse-aggregate size in mm. Ignored under the 2005 edition, which
-   * does not carry the term in its spacing clause.
-   */
+  /** Maximum nominal coarse-aggregate size in mm. */
   maxAggregateSizeMm: number;
 }
 
@@ -83,7 +76,7 @@ export function minClearSpacingInLayer(
 ): SpacingRequirement {
   const db = inputs.barDiameterMm;
   if (edition === '2005') {
-    return resolve(25, db, null, [clause('cirsoc-201', '2005', '7.6.1',
+    return resolve(25, db, 1.33 * inputs.maxAggregateSizeMm, [clause('cirsoc-201', '2005', '7.6.1',
       'separación libre mínima entre barras paralelas')]);
   }
   return resolve(25, db, (4 / 3) * inputs.maxAggregateSizeMm, [
@@ -101,7 +94,7 @@ export function minClearSpacingColumn(
 ): SpacingRequirement {
   const db = inputs.barDiameterMm;
   if (edition === '2005') {
-    return resolve(40, 1.5 * db, null, [clause('cirsoc-201', '2005', '7.6.3',
+    return resolve(40, 1.5 * db, 1.33 * inputs.maxAggregateSizeMm, [clause('cirsoc-201', '2005', '7.6.3',
       'separación libre mínima entre barras longitudinales de columnas')]);
   }
   return resolve(40, 1.5 * db, (4 / 3) * inputs.maxAggregateSizeMm, [
@@ -110,15 +103,16 @@ export function minClearSpacingColumn(
   ]);
 }
 
-/** Minimum clear distance between horizontal layers. Same in both editions: 25 mm. */
-export function minClearBetweenLayers(edition: RegulationEdition): SpacingRequirement {
-  const ref = edition === '2005'
-    ? clause('cirsoc-201', '2005', '7.6.2', 'separación libre entre capas')
-    : clause('cirsoc-201', '2025', '25.2.2', 'separación libre entre capas');
+/** Minimum clear distance between horizontal layers: 25 mm, and under 2005 also 1,33·d_agg when the aggregate is given. */
+export function minClearBetweenLayers(edition: RegulationEdition, maxAggregateSizeMm?: number): SpacingRequirement {
+  if (edition === '2005') {
+    const agg = maxAggregateSizeMm !== undefined ? 1.33 * maxAggregateSizeMm : null;
+    return resolve(25, 0, agg, [clause('cirsoc-201', '2005', '7.6.2', 'separación libre entre capas')]);
+  }
   return {
     minClear: 0.025,
     governedBy: 'absoluteFloor',
-    refs: [ref],
+    refs: [clause('cirsoc-201', '2025', '25.2.2', 'separación libre entre capas')],
     terms: { floorMm: 25, barTermMm: 0, aggregateTermMm: null },
   };
 }
