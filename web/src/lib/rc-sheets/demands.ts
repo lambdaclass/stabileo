@@ -243,9 +243,13 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
 
 const emptySection = (x: number): SectionEnv => ({ x, pos: { value: 0 }, neg: { value: 0 }, nPos: 0, nNeg: 0 });
 
+const axialAtZero = (value: number, m: number, n: number, kept: number, sign: 1 | -1) => !(value > 0) && Math.abs(m) <= 1e-9 && sign * n > Math.max(0, sign * kept);
+
 function take(env: SectionEnv, m: number, n: number, combo: string): void {
   if (m > env.pos.value) { env.pos = { value: m, source: { combo, x: env.x } }; env.nPos = n; }
+  else if (axialAtZero(env.pos.value, m, n, env.nPos, -1)) env.nPos = n;
   if (-m > env.neg.value) { env.neg = { value: -m, source: { combo, x: env.x } }; env.nNeg = n; }
+  else if (axialAtZero(env.neg.value, m, n, env.nNeg, 1)) env.nNeg = n;
 }
 
 /** A span modelled with a T section: its web, and the flange its section draws. */
@@ -382,8 +386,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const at = (x: number) => forcesAt(m, span, set, x)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
-          if (f[flex] > e.pos) { e.pos = f[flex]; e.nPos = -f.n; }
-          if (-f[flex] > e.neg) { e.neg = -f[flex]; e.nNeg = -f.n; }
+          if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
+          if (-f[flex] > e.neg || axialAtZero(e.neg, f[flex], -f.n, e.nNeg, 1)) { e.neg = Math.max(0, -f[flex]); e.nNeg = -f.n; }
           if (Math.abs(f[shear]) > e.v) { e.v = Math.abs(f[shear]); e.nV = -f.n; }
           e.vPos = Math.max(e.vPos, f[shear]); e.vNeg = Math.max(e.vNeg, -f[shear]); e.t = Math.max(e.t, Math.abs(f.torsion));
         });

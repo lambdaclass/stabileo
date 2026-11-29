@@ -124,6 +124,9 @@ export const axialOnlyChecks = (flex: readonly FlexureCheck[], clause: string, f
   }, [])
     .map((x) => check('rcSheets.v.axialOnly', x.ok, { clause, demand: `N = ${fmt(x.nc ?? 0)} kN (${x.section})` }));
 
+export const zeroMomentRatio = (m: number, n: number, carries: () => boolean): number =>
+  Math.abs(m) <= 1e-9 && Math.abs(n) > 1e-6 && !carries() ? Number.POSITIVE_INFINITY : 0;
+
 export interface BeamRow {
   family: 'beam';
   key: string; name: string; level?: string;
@@ -702,7 +705,8 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
     const mRatio = (m: number, iPos: number, iNeg: number) => (m >= 0 ? ratioOf(m, cap(iPos)) : ratioOf(-m, cap(iNeg)));
     const posAt = { start: o + 3, span: o, end: o + 4 }, negAt = { start: o + 1, span: o + 5, end: o + 2 };
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg);
-    const flex = Math.max(mRatio(k.mStart, o + 3, o + 1), mRatio(k.mSpan, o, o + 5), mRatio(k.mEnd, o + 4, o + 2), ratioOf(k.mPos, cap(posAt[sp])),
+    const axial = Math.max(zeroMomentRatio(k.mStart, k.nStart, () => !!ans[o + 3]?.flexureValid), zeroMomentRatio(k.mSpan, k.nSpan, () => !!ans[o]?.flexureValid), zeroMomentRatio(k.mEnd, k.nEnd, () => !!ans[o + 4]?.flexureValid));
+    const flex = Math.max(axial, mRatio(k.mStart, o + 3, o + 1), mRatio(k.mSpan, o, o + 5), mRatio(k.mEnd, o + 4, o + 2), ratioOf(k.mPos, cap(posAt[sp])),
       ratioOf(k.mNeg, sn ? cap(negAt[sn]) : Math.min(cap(o + 1), cap(o + 2), cap(o + 5))));
     const sh = checkShear(p, k.v, k.nV, { edition: EDITION, AsTensionCm2: groupsArea(a.bottom) }, { legs: a.stirrups.legs, spacing: a.stirrups.spacing });
     const t = c.torsion === 'compatibility' ? Math.min(k.t, PHI_V * tcr) : k.t;

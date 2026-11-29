@@ -1,12 +1,13 @@
 import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { beamBarWhere, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, zeroMomentRatio, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
-import { barsAt, flexChecks, flexureNeeds, mrOf, sectionOf, type SectionNeed, type Ts500Flexure } from './beam-flexure';
+import { barsAt, beamStrip, flexChecks, flexureNeeds, mrOf, sectionOf, type SectionNeed, type Ts500Flexure } from './beam-flexure';
 import { shearState, torsionState, vrOf, type ShearState, type TorsionState } from './beam-shear';
 import { materialSteps } from './steps';
+import { stripAtAxial } from './section';
 
 const MAX_ITERATIONS = 12;
 
@@ -179,6 +180,7 @@ function checks(d: BeamDemand, e: Evaluation, a: BeamAdopted, bottomReq: number,
     ...loaded.map((x) => check(x.sign === 'pos' ? `rcSheets.v.flexPos.${x.section}` : `rcSheets.v.flexNeg.${x.section}`, x.phiMn >= x.mu - 1e-6, {
       clause: '7.1', demand: `${fmt(x.mu)} kN·m`, capacity: `${fmt(x.phiMn)} kN·m`, ratio: ratioOf(x.mu, x.phiMn),
     })),
+    ...axialOnlyChecks(e.flex, '7.1', fmt),
     ...(wRho ? [check('rcSheets.ts500.v.rhoMax', wRho.rho <= 0.02 + 1e-9, { clause: '7.3', demand: `ρ = ${fmt(wRho.rho * 100, 3)} %`, capacity: '≤ 2 %', ratio: wRho.rho / 0.02 })] : []),
     ...(wNet ? [check('rcSheets.ts500.v.rhoBal', wNet.rhoNet <= wNet.rhoLimit + 1e-9, { clause: '7.3', demand: `ρ − ρ′ = ${fmt(wNet.rhoNet * 100, 3)} %`, capacity: `≤ 0.85·ρb = ${fmt(wNet.rhoLimit * 100, 3)} %`, ratio: ratioOf(wNet.rhoNet, wNet.rhoLimit) })] : []),
     check('rcSheets.v.minBottom', e.areaBottom, { clause: '7.3', demand: `${fmt(bottomReq)} cm²`, capacity: `${fmt(groupsArea(a.bottom))} cm²`, ratio: ratioOf(bottomReq, groupsArea(a.bottom)) }),
@@ -218,7 +220,10 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted)
     const bars = { start: [S, k.nStart], span: [M, k.nSpan], end: [E, k.nEnd] } as const;
     const peak = (sec: SectionName, sag: boolean) => mr(bars[sec][0], sag, bars[sec][1]);
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg);
-    const pos = Math.max(at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
+    const carries = (bars: { top: BarGroup[]; bottom: BarGroup[] }, n: number) => !!stripAtAxial(beamStrip(d, c, bars.bottom, bars.top, sd, true).strip, t, n);
+    const moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
+    const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
+    const pos = Math.max(axial, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
     const neg = Math.max(at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))));
     const sh = shearState(t, d.b, d.h, dS, k.v, k.nV);

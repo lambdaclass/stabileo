@@ -1,5 +1,5 @@
 import { barArea, groupsArea, groupsLabel, meshLabel, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, peakSection, type BeamComboForces, type BeamContext, type BeamDemand, type SectionName } from '../beam-row';
+import { axialOnlyChecks, peakSection, zeroMomentRatio, type BeamComboForces, type BeamContext, type BeamDemand, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
@@ -64,7 +64,9 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
   const fywd = m.fyd * KPA;
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));
+    const carries = (bars: typeof S, n: number) => () => beamCapacity(g, c.cover, sd, bars.bottom, bars.top, true, n, m, p).feasible;
     const flex = Math.max(
+      zeroMomentRatio(k.mStart, k.nStart, carries(S, k.nStart)), zeroMomentRatio(k.mSpan, k.nSpan, carries(M, k.nSpan)), zeroMomentRatio(k.mEnd, k.nEnd, carries(E, k.nEnd)),
       r(k.mStart, () => cap(S.bottom, S.top, true, k.nStart), () => cap(S.top, S.bottom, false, k.nStart)),
       r(k.mSpan, () => cap(M.bottom, M.top, true, k.nSpan), () => cap(M.top, M.bottom, false, k.nSpan)),
       r(k.mEnd, () => cap(E.bottom, E.top, true, k.nEnd), () => cap(E.top, E.bottom, false, k.nEnd)),

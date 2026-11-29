@@ -19,7 +19,7 @@ const strength = (r: { verifications: Array<{ label: string; ok: boolean }> }) =
 const CODES = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const;
 
 describe('a beam under axial tension and no moment', () => {
-  it.skip('known wrong result: #2670 keeps the tie force at every section of the envelope', () => {
+  it('keeps the tie force at every section of the envelope', () => {
     const d = demand([{ name: 'U1', n: 2000 }]);
     for (const s of [d.start, d.span, d.end]) {
       expect(s.pos.value).toBe(0);
@@ -28,13 +28,13 @@ describe('a beam under axial tension and no moment', () => {
     }
   });
 
-  it.skip('known wrong result: #2670 keeps the strut force on the hogging entry and the larger tie on the sagging one', () => {
+  it('keeps the strut force on the hogging entry and the larger tie on the sagging one', () => {
     const d = demand([{ name: 'U1', n: 300 }, { name: 'U2', n: -800 }, { name: 'U3', n: 900 }]);
     expect(d.span.nPos).toBe(-900);
     expect(d.span.nNeg).toBe(800);
   });
 
-  it.skip('known wrong result: #2670 records the axial force of the moment peak where a combination bends', () => {
+  it('records the axial force of the moment peak where a combination bends', () => {
     const d = demand([{ name: 'U1', n: 2000 }, { name: 'U2', n: 100, m: -40 }]);
     const bent = d.span.pos.value > 0 ? { m: d.span.pos.value, n: d.span.nPos, other: d.span.nNeg } : { m: d.span.neg.value, n: d.span.nNeg, other: d.span.nPos };
     expect(bent.m).toBeCloseTo(40, 9);
@@ -42,13 +42,13 @@ describe('a beam under axial tension and no moment', () => {
     expect(bent.other).toBe(d.span.pos.value > 0 ? 0 : -2000);
   });
 
-  it.skip.each(CODES)('known wrong result: #2670 %s: fails 2 Ø12 + 2 Ø12 under a 2000 kN tie', (code) => {
+  it.each(CODES)('%s: fails 2 Ø12 + 2 Ø12 under a 2000 kN tie', (code) => {
     const r = rulesFor(code).beamRow(demand([{ name: 'U1', n: 2000 }]), ctx, bars, f);
     expect(r.status).toBe('fail');
     expect(strength(r)).toContain('rcSheets.v.axialOnly');
   });
 
-  it.skip.each(CODES)('known wrong result: #2670 %s: fails the tie combination where another combination bends the beam', (code) => {
+  it.each(CODES)('%s: fails the tie combination where another combination bends the beam', (code) => {
     const r = rulesFor(code).beamRow(demand([{ name: 'U2', n: 0, m: -10 }, { name: 'U1', n: 2000 }]), ctx, bars, f);
     expect(r.status).toBe('fail');
     expect(strength(r)).toContain('rcSheets.v.everyCombo');
@@ -60,14 +60,14 @@ describe('a beam under axial tension and no moment', () => {
     expect(strength(r)).not.toContain('rcSheets.v.everyCombo');
   });
 
-  it.skip.each(CODES)('known wrong result: #2670 %s: fails the tie combination read as a summary without stations', (code) => {
+  it.each(CODES)('%s: fails the tie combination read as a summary without stations', (code) => {
     const d = demand([{ name: 'U2', n: 0, m: -10 }, { name: 'U1', n: 2000 }]);
     const r = rulesFor(code).beamRow({ ...d, combos: d.combos.map(({ stations: _, ...k }) => k) }, ctx, bars, f);
     expect(r.status).toBe('fail');
     expect(strength(r)).toContain('rcSheets.v.everyCombo');
   });
 
-  it.skip.each([['en1992-1-1', 164, true], ['en1992-1-1', 166.5, false], ['ts500-2000', 164, true], ['ts500-2000', 166.5, false]] as const)('known wrong result: #2670 %s: a %s kN tie against 4 Ø12 · 420/1.15 MPa = 165.22 kN passes: %s', (code, n, ok) => {
+  it.each([['en1992-1-1', 164, true], ['en1992-1-1', 166.5, false], ['ts500-2000', 164, true], ['ts500-2000', 166.5, false]] as const)('%s: a %s kN tie against 4 Ø12 · 420/1.15 MPa = 165.22 kN passes: %s', (code, n, ok) => {
     const r = rulesFor(code).beamRow(demand([{ name: 'U1', n }]), ctx, bars, f);
     expect(strength(r).includes('rcSheets.v.axialOnly')).toBe(!ok);
   });
