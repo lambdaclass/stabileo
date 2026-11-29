@@ -249,3 +249,15 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
     expect(rows.find(row => row[0] === 'SA-2026-042')?.[2]).toContain('|w′|');
   },
 );
+
+it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
+  'known wrong result: #2613 — %s gives the conservative Cb for unknown brace positions throughout the release guidance',
+  locale => {
+    const source = readFileSync(new URL('../../../../../docs/releases/v0.6.1' + (locale === 'en' ? '' : '.' + locale) + '.md', import.meta.url), 'utf8');
+    expect.soft(source.split('\n').find(line => line.startsWith('| [SA-2026-064]'))).toContain('Cb = 1');
+    for (const slug of ['stabileo-0-6-1', 'safety-advisories']) {
+      const rows = findPost(slug)!.i18n[locale]!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+      expect(rows.find(row => row[0] === 'SA-2026-064')?.join(' ')).toContain('Cb = 1');
+    }
+  },
+);
