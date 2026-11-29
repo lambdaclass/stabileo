@@ -31,14 +31,14 @@ function runShim(plugin: string) {
   }
 }
 
-it.fails('known wrong result: #2595 the route-artifact build waits for asynchronous plugin hooks in order', () => {
+it('the route-artifact build waits for asynchronous plugin hooks in order', () => {
   expect(runShim(`{
     async configResolved(c) { await tick(); log.push('config:' + c.define.X); },
     async generateBundle(_o, bundle) { log.push('bundle:' + Object.keys(bundle).join()); await tick(); log.push('bundle-done'); },
   }`)).toEqual(['config:1', 'bundle:a.js', 'bundle-done', 'resolved']);
 });
 
-it.fails('known wrong result: #2595 the route-artifact build rejects when an asynchronous plugin hook fails', () => {
+it('the route-artifact build rejects when an asynchronous plugin hook fails', () => {
   expect(runShim(`{ async generateBundle() { await tick(); throw new Error('route budget'); } }`)).toEqual(['rejected:route budget']);
 });
 

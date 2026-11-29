@@ -37,8 +37,6 @@ export async function build({ plugins, build: { outDir } }) {
     if (chunk.file.endsWith('.js') && !outputs[chunk.file]) throw new Error(`Missing chunk inventory for ${chunk.file}`);
   }
   cpSync(dist, outDir, { recursive: true });
-  for (const plugin of plugins) {
-    plugin.configResolved?.({ define });
-    plugin.generateBundle?.call({ parse: parseAst }, {}, outputs);
-  }
+  for (const plugin of plugins) await plugin.configResolved?.({ define });
+  for (const plugin of plugins) await plugin.generateBundle?.call({ parse: parseAst }, {}, outputs);
 }
