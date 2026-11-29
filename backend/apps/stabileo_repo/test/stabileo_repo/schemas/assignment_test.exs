@@ -20,7 +20,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
-  @tag skip: "known wrong result: #1927"
   test "the timer admits the same binary64 parameter grid as the student's browser" do
     spec = %{
       "id" => "wire-range",

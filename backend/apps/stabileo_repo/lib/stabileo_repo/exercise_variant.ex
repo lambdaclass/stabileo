@@ -88,12 +88,9 @@ defmodule StabileoRepo.ExerciseVariant do
     end
   end
 
-  defp decimal(v) when is_float(v), do: Decimal.from_float(v)
-  defp decimal(v) when is_integer(v), do: Decimal.new(v)
-
   defp range_value(%{"min" => lo, "max" => hi, "step" => step}, random)
        when is_number(lo) and is_number(hi) and is_number(step) and step > 0 and hi >= lo do
-    parts = Enum.map([lo, hi, step], &decimal/1)
+    parts = Enum.map([lo, hi, step], &Decimal.from_float(&1 * 1.0))
     exponent = Enum.min_by(parts, & &1.exp).exp
 
     [first, last, stride] =
