@@ -233,3 +233,33 @@ it('known wrong result: #1927 — exam explanations and parameterized statements
   expect(ALL_DICTS.hi!['exam.explain.kinematic']).toContain('स्थैतिक अनिर्धार्यता की कोटि {degree}');
   for (const key of keys.filter(k => /^exam\.(?:force|measure)\./.test(k))) expect(ALL_DICTS.hi![key]).toMatch(/[ऀ-ॿ]/);
 });
+
+it.skip('known wrong result: #1927 fixed truss prompts name the absolute axial force', () => {
+  for (const [lang, magnitude] of Object.entries({ ar: 'المطلقة', hi: 'निरपेक्ष', id: 'mutlak', it: 'assoluto', ja: '絶対値', ko: '절댓값', ru: 'абсолютн' })) {
+    expect.soft(ALL_DICTS[lang]!['edu.ex7Desc'], lang).toContain(magnitude);
+  }
+});
+
+it.skip('known wrong result: #1927 shared supports and grading labels are explained in the student language', () => {
+  for (const lang of ['id', 'it', 'ja', 'ko', 'ru']) {
+    const dict = ALL_DICTS[lang]!;
+    expect.soft(dict['exam.explain.freeBody'], lang).toContain('{node}');
+    for (const key of ['exam.yours', 'exam.correct', 'exam.notAnswered', 'exam.stepByStep']) expect.soft(dict[key], lang + ' ' + key).toBeTruthy();
+  }
+});
+
+it.skip('known wrong result: #1927 Arabic student prompts and Hindi teacher controls are available', () => {
+  for (const [lang, pattern] of [['ar', /^exam\.(signin|unavailable\.|explain\.|force\.|measure\.)/], ['hi', /^exam\.assign\./]] as const) {
+    const dict = ALL_DICTS[lang]!;
+    for (const key of Object.keys(en).filter(k => pattern.test(k) || /^edu\.ex\d+DescP$/.test(k))) {
+      expect.soft(dict[key], lang + ' ' + key).toMatch(lang === 'ar' ? /[\u0600-\u06ff]/ : /[\u0900-\u097f]/);
+      expect.soft(dict[key]?.match(/\{\w+\}/g)?.sort() ?? []).toEqual(en[key]?.match(/\{\w+\}/g)?.sort() ?? []);
+    }
+    expect.soft(dict['knownIssue.NL-DYNAMIC-GAPS']).toContain('r/L > 0.045');
+  }
+});
+
+it.skip('known wrong result: #1927 the guide and hand-in window use the terms displayed to students', () => {
+  for (const lang of ['en', 'es', 'fr']) expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ']).toContain('Y');
+  expect(en['exam.assign.revealAfterCloseHint']).toMatch(/hand-in/);
+});
