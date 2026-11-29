@@ -267,7 +267,6 @@ export type ResearchStrings = {
   liveSource: string;
   cachedSource: string;
 
-  researchLanguages: string;
   researchTitle: string;
   galleryLead: string;
   galleryDisclaimer: string;

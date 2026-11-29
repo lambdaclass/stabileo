@@ -358,7 +358,6 @@ export function checkMetric(metric: string, locale: string) {
 const comparisonLabels: Record<string, Record<string, string>> = {
   eq9: {
     en: 'Ordered lattices, ν (Supplemental Eq. 9), 7 lattices × 37 orientations',
-    it: "Reticoli ordinati, ν (equazione supplementare 9), 7 reticoli × 37 orientazioni",
     nl: "Geordende roosters, ν (aanvullende vergelijking 9), 7 roosters × 37 richtingen",
     es: 'Redes ordenadas, ν (ec. 9 suplementaria), 7 redes × 37 orientaciones',
     pt: 'Redes ordenadas, ν (eq. 9 suplementar), 7 redes × 37 orientações',
@@ -371,7 +370,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   fig7: {
     en: 'Young’s modulus of the (3, 2) lattice against orientation, times the triangle area',
-    it: "Modulo di Young del reticolo (3, 2) rispetto all’orientazione, per l’area del triangolo",
     nl: "Elasticiteitsmodulus van het (3, 2)-rooster naar richting, maal de driehoeksoppervlakte",
     es: 'Módulo de Young de la red (3, 2) según la orientación, por el área del triángulo',
     pt: 'Módulo de Young da rede (3, 2) em função da orientação, vezes a área do triângulo',
@@ -384,7 +382,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'honey-3': {
     en: 'Honeycomb ν, Eq. (23), soft center springs k = 10⁻³',
-    it: "ν a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻³",
     nl: "Honingraat ν, vergelijking (23), slappe middenveren k = 10⁻³",
     es: 'Panal: ν según la ec. (23), resortes centrales blandos k = 10⁻³',
     pt: 'Colmeia: ν pela eq. (23), molas centrais macias k = 10⁻³',
@@ -397,7 +394,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'honey-6': {
     en: 'Honeycomb ν, Eq. (23), soft center springs k = 10⁻⁶',
-    it: "ν a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻⁶",
     nl: "Honingraat ν, vergelijking (23), slappe middenveren k = 10⁻⁶",
     es: 'Panal: ν según la ec. (23), resortes centrales blandos k = 10⁻⁶',
     pt: 'Colmeia: ν pela eq. (23), molas centrais macias k = 10⁻⁶',
@@ -410,7 +406,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'fig9-bulk': {
     en: 'Bulk modulus B of the triangular lattice (Fig. 9, η = {eta})',
-    it: "Modulo volumetrico B del reticolo triangolare (fig. 9, η = {eta})",
     nl: "Volumemodulus B van het driehoeksrooster (figuur 9, η = {eta})",
     es: 'Módulo volumétrico B de la red triangular (Fig. 9, η = {eta})',
     pt: 'Módulo volumétrico B da rede triangular (Fig. 9, η = {eta})',
@@ -423,7 +418,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'fig9-shear': {
     en: 'Shear modulus G of the triangular lattice (Fig. 9, η = {eta})',
-    it: "Modulo di taglio G del reticolo triangolare (fig. 9, η = {eta})",
     nl: "Afschuifmodulus G van het driehoeksrooster (figuur 9, η = {eta})",
     es: 'Módulo de corte G de la red triangular (Fig. 9, η = {eta})',
     pt: 'Módulo de cisalhamento G da rede triangular (Fig. 9, η = {eta})',
@@ -436,7 +430,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'fig5-periodic': {
     en: 'Foam ν, periodic mean against the Fig. 5 strip error bars (η = 0 … {last}; different protocols)',
-    it: "ν della schiuma: media periodica rispetto alle barre della striscia in fig. 5 (η = 0 … {last}; protocolli diversi)",
     nl: "ν van schuim: periodiek gemiddelde tegenover de foutbalken van de strip in figuur 5 (η = 0 … {last}; andere protocollen)",
     es: 'Espuma: ν periódico medio frente a las barras de error de la Fig. 5 (η = 0 … {last}; protocolos distintos)',
     pt: 'Espuma: ν periódico médio diante das barras de erro da Fig. 5 (η = 0 … {last}; protocolos diferentes)',
@@ -449,7 +442,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   'zero-crossing': {
     en: 'Disorder η where the foam’s ν crosses zero (periodic cells; the paper used strips)',
-    it: "Disordine η al passaggio per zero di ν nella schiuma (celle periodiche; l’articolo usa strisce)",
     nl: "Wanorde η bij de nuldoorgang van ν voor schuim (periodieke cellen; de publicatie gebruikte strips)",
     es: 'Desorden η en que el ν de la espuma cruza cero (celdas periódicas; el artículo usó franjas)',
     pt: 'Desordem η em que o ν da espuma cruza zero (células periódicas; o artigo usou faixas)',
@@ -462,7 +454,6 @@ const comparisonLabels: Record<string, Record<string, string>> = {
   },
   strip: {
     en: 'Strip ν at η = {eta} (13 × 52, mean of 10 samples)',
-    it: "ν della striscia a η = {eta} (13 × 52, media di 10 campioni)",
     nl: "ν van de strip bij η = {eta} (13 × 52, gemiddelde van 10 monsters)",
     es: 'ν de la franja en η = {eta} (13 × 52, media de 10 muestras)',
     pt: 'ν da faixa em η = {eta} (13 × 52, média de 10 amostras)',

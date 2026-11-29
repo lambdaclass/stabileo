@@ -53,7 +53,6 @@ it.each(PUBLIC_LOCALES)('identifies the loading convention, fixed-stiffness stud
     tr: ['s malzeme koordinatı', 'Eksenel rijitlik sabitken', 'Çatı', 'Yayımlanmış değerlerle'],
     it: ['coordinata materiale di riferimento s', 'rigidezza assiale fissa', 'copertura', 'valori pubblicati'],
     hu: ['s referencia-anyagkoordináta', 'rögzített tengelyirányú merevség', 'tető', 'közölt értékekkel'],
-    it: ['coordinata materiale di riferimento s', 'rigidezza assiale fissa', 'copertura', 'valori pubblicati'],
     nl: ['materiaalcoördinaat s', 'vaste axiale stijfheid', 'dak', 'gepubliceerde waarden'],
     zh: ['材料坐标 s', '轴向刚度不变', '屋面', '已发表数值'],
   }[locale];

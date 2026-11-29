@@ -427,6 +427,7 @@ const it: Strings = {
   curvatureRow: 'Curvatura massima a q = 2.5, {load}',
   uniform: 'carico uniforme',
   half: 'carico sulla prima metà della lunghezza d’arco',
+  notReached: 'non raggiunto',
   optimumRow: 'Carico limite massimo, carico sulla prima metà della lunghezza d’arco, Θ = 0.66',
   optimumNote: 'articolo a Δ = {p}, Stabileo a Δ = {o}',
   afterSnap: 'raggiunto dopo uno scatto',
