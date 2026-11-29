@@ -10,7 +10,7 @@ const ABOVE_GLOBAL: V = [-5, 15, 0];
 const P = (id: number, x: number, y: number, z: number) => ({ id, x, y, z });
 const joint = (roll: number, reversed: boolean) => {
   const nodes = new Map([P(1, 0, 0, 0), P(2, 0, 0, 3), P(3, 0, 0, 6), P(4, 3, 0, 3), P(5, 3, 3, 3), P(6, 0, 3, 3)].map((p) => [p.id, p]));
-  const above = reversed ? { id: 2, nodeI: 3, nodeJ: 2, sectionId: 1, rollAngle: roll } : { id: 2, nodeI: 2, nodeJ: 3, sectionId: 1, rollAngle: roll };
+  const above: { id: number; nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number } = reversed ? { id: 2, nodeI: 3, nodeJ: 2, sectionId: 1, rollAngle: roll } : { id: 2, nodeI: 2, nodeJ: 3, sectionId: 1, rollAngle: roll };
   const lower = computeLocalAxes3D(nodes.get(1)!, nodes.get(2)!);
   const ax = computeLocalAxes3D(nodes.get(above.nodeI)!, nodes.get(above.nodeJ)!, undefined, roll);
   const dot = (a: V, b: readonly number[]) => a[0] * b[0]! + a[1] * b[1]! + a[2] * b[2]!;
