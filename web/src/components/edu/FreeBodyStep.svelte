@@ -156,14 +156,15 @@
       sum.qJ += load.qJ ?? load.qI;
       totals.set(load.element, sum);
     }
-    for (const l of totals.values()) {
+    const onBar = bar.elements.flatMap(e => totals.get(e.index) ?? []);
+    const top = onBar.reduce((peak, l) => Math.max(peak, Math.abs(l.qI), Math.abs(l.qJ)), 0);
+    for (const l of onBar) {
       if (l.qI === 0 && l.qJ === 0) continue;
-      if (!bar.elements.some((e) => e.index === l.element)) continue;
       const [ni, nj] = model.elements[l.element]!;
       const a = model.nodes[ni]!, b = model.nodes[nj]!;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const perp = { x: -(b[1] - a[1]) / len, y: (b[0] - a[0]) / len };
-      const qI = l.qI, qJ = l.qJ ?? l.qI, top = Math.max(Math.abs(qI), Math.abs(qJ)) || 1;
+      const { qI, qJ } = l;
       const away = { x: -perp.x * Math.sign(qI || qJ || 1), y: perp.y * Math.sign(qI || qJ || 1) };
       const arrows: Array<{ d: string; head: string }> = [];
       const tails: Pt[] = [];

@@ -23,7 +23,10 @@ export const TOLERANCE = 0.05;
 export type Outcome = 'correct' | 'incorrect' | 'pending';
 
 export function readAnswer(raw: string): number | null {
-  const token = raw.trim().replace(',', '.');
+  const token = raw.trim().replace(/[٠-٩۰-۹०-९]/g, ch => {
+    const code = ch.charCodeAt(0);
+    return String(code - (code >= 0x966 ? 0x966 : code >= 0x6f0 ? 0x6f0 : 0x660));
+  }).replace(/[٫,]/, '.');
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) return null;
   const value = Number(token);
   return Number.isFinite(value) ? value : null;
@@ -145,7 +148,8 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
       case 'kd': {
         const k = ex.kinematicQuestion;
         if (!k) return null;
-        const deg = k.classification === 'hyperstatic' ? k.degree ?? 0 : 0;
+        const deg = k.classification === 'hyperstatic' ? k.degree : 0;
+        if (deg === undefined) return null;
         return { outcome: markDegree(a.answer, deg), expected: String(deg) };
       }
       case 's': {

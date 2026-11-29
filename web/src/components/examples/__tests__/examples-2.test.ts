@@ -100,7 +100,7 @@ describe('outrigger', () => {
       expect(input.loads).toHaveLength(spans.length);
       const result = engine.solve(input);
       const horizontalReaction = result.reactions.reduce((total, reaction) => total + reaction.rx, 0);
-      expect(Math.abs(horizontalReaction)).toBeCloseTo(values.wind * full.height, 6);
+      expect(horizontalReaction).toBeCloseTo(-values.wind * full.height, 6);
       const atRoof = (r: typeof result) => r.displacements.find(d => d.nodeId === values.storeys + 1)!.ux;
       const expected = atRoof(engine.solve(full));
       expect(atRoof(result) / expected).toBeCloseTo(1, 9);

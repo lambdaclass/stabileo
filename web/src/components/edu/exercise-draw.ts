@@ -24,12 +24,12 @@ export interface ParamRange {
   min: number;
   max: number;
   step: number;
-    label?: string;
+  label?: string;
   unit?: string;
 }
 
 export interface SupportChoice {
-    support: number;
+  support: number;
   types: SupportType[];
 }
 

@@ -219,9 +219,15 @@ test('@slow known wrong result: #1927 — both envelope branches are labelled on
   await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
   const labels = await page.evaluateHandle(() => {
     const values = new Set<string>();
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    let canvas: HTMLCanvasElement | null = null;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas === canvas) values.clear();
+      return clear.apply(this, args);
+    };
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(...args) {
-      if (args[0].startsWith('M ')) values.add(args[0]);
+      if (args[0].startsWith('M ')) { canvas = this.canvas; values.add(args[0]); }
       return fillText.apply(this, args);
     };
     return values;

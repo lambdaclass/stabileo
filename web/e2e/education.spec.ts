@@ -424,7 +424,7 @@ test('@smoke known wrong result: #1927 — teacher review retries independent ma
 
 test('@smoke known wrong result: #1927 — a failed Other data draw identifies the variant still on screen', async ({ page }) => {
   const { drawVariant } = await import('../src/components/edu/exercise-draw');
-  const spec = { ...PARAMETRIC_HANDOUT.exercise, model: { ...PARAMETRIC_HANDOUT.exercise.model, nodes: [[0, 0], ['L - 3', 0]] } };
+  const spec = { ...PARAMETRIC_HANDOUT.exercise, model: { ...PARAMETRIC_HANDOUT.exercise.model, nodes: [[0, 0], ['(L - 3) * 2.5', 0]] } };
   const seeds = Array.from({ length: 100 }, (_, i) => i);
   const seedFor = (length: number) => seeds.find(seed => drawVariant(spec.params, seed).values.L === length)!;
   await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), spec);
@@ -440,7 +440,11 @@ test('@smoke known wrong result: #1927 — a failed Other data draw identifies t
   };
   await draw('edu-practice', seedFor(5));
   await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  const coordinates = () => page.evaluate(() => window.__stabileo.nodeIds().map(id => window.__stabileo.nodePosition(id)));
+  const shown = await coordinates();
+  expect(shown.map(p => p?.x)).toEqual([0, 5]);
   await draw('edu-other-data', seedFor(3));
+  expect(await coordinates()).toEqual(shown);
   await expect(page.locator('.edu-exercise-container').getByRole('alert')).toContainText('5');
   await expect(page.locator('.edu-exercise-name')).toContainText('Span 5 m');
 });

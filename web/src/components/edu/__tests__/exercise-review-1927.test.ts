@@ -168,7 +168,7 @@ it('known wrong result: #1927 — ambiguous historical submissions cannot be ass
   expect(matchingSubmissionSpec([original, { ...original }], file)).toBe(original);
 });
 
-it.skip.each([{ hinges: [{ element: 1, end: 'end' }] }, { hinges: [{ element: 0, end: 'side' }] },
+it.each([{ hinges: [{ element: 1, end: 'end' }] }, { hinges: [{ element: 0, end: 'side' }] },
   { truss: [-1] }, { truss: [1] }])('known wrong result: #1927 — invalid member references cannot enter either solver or the canvas', async fields => {
   const { fromFile } = await import('../exercise-capture');
   const model = { ...beam, ...fields } as ModelSpec;
@@ -182,14 +182,14 @@ it.skip.each([{ hinges: [{ element: 1, end: 'end' }] }, { hinges: [{ element: 0,
   expect(api.addNode).not.toHaveBeenCalled();
 });
 
-it.skip('known wrong result: #1927 — a questions-only handout imports with its marking key removed', async () => {
+it('known wrong result: #1927 — a questions-only handout imports with its marking key removed', async () => {
   const { fromFile } = await import('../exercise-capture');
   const base = exercise();
   const redacted = { ...base, characteristics: [{ label: 'Moment', unit: 'kN·m' }] };
   expect(fromFile(JSON.stringify({ stabileoExercise: 1, questionsOnly: true, exercise: redacted })).ok).toBe(true);
 });
 
-it.skip('known wrong result: #1927 — author lint finds the unsampled coincident span', async () => {
+it('known wrong result: #1927 — author lint finds the unsampled coincident span', async () => {
   const { lintVariants } = await import('../exercise-variant');
   const base = exercise();
   base.params = { values: { L: { min: 1, max: 64, step: 1 } } };
@@ -197,13 +197,13 @@ it.skip('known wrong result: #1927 — author lint finds the unsampled coinciden
   expect(lintVariants(base, { seeds: 0 }).problems.length).toBeGreaterThan(0);
 });
 
-it.skip('known wrong result: #1927 — answers for an unspecified degree use the restrained structure', () => {
+it('known wrong result: #1927 — answers for an unspecified degree use the restrained structure', () => {
   const base = { ...exercise(), kinematicQuestion: { classification: 'hyperstatic' as const } };
   const grade = gradeAttempt(base, 0, examSubmission(base, 0, [{ label: 'degree', key: 'kd', answer: '3', outcome: 'pending' }]));
   expect(grade?.answers.find(a => a.key === 'kd')).toMatchObject({ outcome: 'correct', expected: '3' });
 });
 
-it.skip('known wrong result: #1927 — Arabic decimal answers are graded in practice and on review', () => {
+it('known wrong result: #1927 — Arabic decimal answers are graded in practice and on review', () => {
   const original = i18n.locale;
   try {
     setLocale('ar');
@@ -214,7 +214,7 @@ it.skip('known wrong result: #1927 — Arabic decimal answers are graded in prac
   } finally { setLocale(original); }
 });
 
-it.skip('known wrong result: #1927 — reopening the exam restores the original empty workspace', async () => {
+it('known wrong result: #1927 — reopening the exam restores the original empty workspace', async () => {
   const { modelStore } = await import('../../../lib/store');
   const { showExamExercise, leaveExamExercise } = await import('../exercise-session');
   const { toExercise } = await import('../exercises');

@@ -317,7 +317,7 @@ it.each([-3, 3])('solved end actions balance an interior applied couple of %s', 
   expect(residual(model, bar, truth, () => 0).m).toBeCloseTo(0, 12);
 });
 
-it.skip('known wrong result: #1927 — both halves of a ramp draw the same shared ordinate', async () => {
+it('known wrong result: #1927 — both halves of a ramp draw the same shared ordinate', async () => {
   const model: ModelSpec = { nodes: [[0, 0], [3, 0], [6, 0]], elements: [[0, 1], [1, 2]], supports: [],
     distributedLoads: [{ element: 0, qI: 0, qJ: 5 }, { element: 1, qI: 5, qJ: 10 }] };
   const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };

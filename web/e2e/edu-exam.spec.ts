@@ -70,14 +70,17 @@ class Backend {
     const a = this.assignments.get(x.assignment_id as string)!;
     const now = Date.now();
     const closed = !!x.submitted_at || this.expired(x, now);
-    const reveal = a.reveal === 'on_submit' && closed;
+    const deadlines = [...this.attempts.values()].filter(row => row.assignment_id === x.assignment_id && !row.submitted_at)
+      .map(row => Date.parse(row.deadline_at as string));
+    const reveal = closed && (a.reveal === 'on_submit' || (typeof a.closes_at === 'string' &&
+      now > Math.max(Date.parse(a.closes_at), ...deadlines) + 30_000));
     const envelope = a.exercise as { stabileoExercise: number; exercise: typeof SPEC };
     const exercise = reveal ? envelope : { ...envelope, questionsOnly: true, exercise: {
       ...envelope.exercise, characteristics: envelope.exercise.characteristics.map(({ label, unit }) => ({ label, unit })),
     } };
     return {
       id: x.id, revision: x.revision, code: a.code, title: a.title, seed: x.seed, started_at: x.started_at, deadline_at: x.deadline_at,
-      submitted_at: x.submitted_at, answers: x.answers, client_score: x.client_score, closed, reveal: a.reveal,
+      submitted_at: x.submitted_at, answers: x.answers, client_score: reveal ? x.client_score : null, closed, reveal: a.reveal,
       closes_at: a.closes_at, reveal_allowed: reveal, exercise, now: new Date(now).toISOString(),
     };
   }
@@ -236,7 +239,7 @@ function sketchAssignment() {
 }
 
 test.describe('@smoke Education — homework and exams with an account', () => {
-  test.skip('known wrong result: #1927 — after-close releases answers and score only beyond grace', () => {
+  test('known wrong result: #1927 — after-close releases answers and score only beyond grace', () => {
     const { backend } = sketchAssignment();
     const a = backend.assignments.get('asg')!;
     const time = Date.now();

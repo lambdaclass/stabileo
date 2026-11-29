@@ -49,7 +49,7 @@ export function exerciseStoreApi(record?: number[]): EduExerciseAPI {
 
 /** Puts an exam's exercise on the canvas, setting aside whatever model was there, and never solves it. */
 export function showExamExercise(ex: EduExercise): void {
-  if (eduStore.borrowedModel === null && modelStore.nodes.size > 0) eduStore.borrowedModel = modelStore.snapshot();
+  if (eduStore.borrowedModel === null) eduStore.borrowedModel = modelStore.snapshot();
   modelStore.clear();
   resultsStore.clear();
   resultsStore.diagramType = 'none';

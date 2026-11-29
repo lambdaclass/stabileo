@@ -101,10 +101,10 @@
   const sketchQuestions = $derived(exercise.diagramSketchQuestions ?? []);
   let sketchTouched = $state((exercise.diagramSketchQuestions ?? []).map((_, i) => !!saved.get(`sk:${i}`)?.sketch));
   let sketches = $state<Sketch[]>((exercise.diagramSketchQuestions ?? []).map((_, i) => saved.get(`sk:${i}`)?.sketch ?? emptySketch()));
-  let verifiedSketches = $state.raw<Array<{ drawing: Sketch; verdict: SketchVerdict } | null>>([]);
+  let verifiedSketches = $state.raw<Array<{ results: typeof eduStore.results; drawing: Sketch; verdict: SketchVerdict } | null>>([]);
   const sketchVerdicts = $derived(sketches.map((drawing, i) => {
     const verified = verifiedSketches[i];
-    return verified?.drawing === drawing ? verified.verdict : null;
+    return verified?.drawing === drawing && verified.results === eduStore.results ? verified.verdict : null;
   }));
 
   /** Whether the student may reveal an answer. Absent means yes, so every
@@ -122,7 +122,7 @@
       if (!truth) return null;
       sketchTouched[i] = true;
       const drawing = sketches[i];
-      return { drawing, verdict: gradeSketch(drawing, truth) };
+      return { results: eduStore.results, drawing, verdict: gradeSketch(drawing, truth) };
     });
   }
 
@@ -139,7 +139,11 @@
   const blankRecord = <T,>(make: (key: string) => T) =>
     Object.fromEntries((exercise.freeBody ? freeBodyKeys(exercise.freeBody.bars) : []).map((k) => [k, make(k)]));
   let fbAnswers = $state<Record<string, string>>(blankRecord((k) => savedText(k)));
-  let fbVerif = $state<Record<string, VerifState>>(blankRecord(() => 'pending' as VerifState));
+  let verifiedBody = $state.raw<{ results: typeof eduStore.results; values: Record<string, VerifState> } | null>(null);
+  const fbVerif = $derived(verifiedBody && verifiedBody.results === eduStore.results ? verifiedBody.values : blankRecord(() => 'pending' as VerifState));
+  function recordBodyVerdicts(values: Record<string, VerifState>) {
+    verifiedBody = { results: eduStore.results, values };
+  }
   let fbRevealed = $state<Record<string, boolean>>(blankRecord(() => false));
   const fbTruth = $derived(freeBody ? freeBodyTruth(freeBody.model, freeBody.bars, eduStore.results?.elementForces) : null);
   const freeBodyComplete = $derived(fbKeys.every((k) => fbVerif[k] === 'correct'));
@@ -704,7 +708,7 @@
       bars={freeBody.bars}
       truth={fbTruth}
       bind:answers={fbAnswers}
-      bind:verif={fbVerif}
+      bind:verif={() => fbVerif, recordBodyVerdicts}
       bind:revealed={fbRevealed}
       {exam}
       {canReveal}

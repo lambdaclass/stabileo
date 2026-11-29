@@ -6,7 +6,7 @@
   import { EXAM_GRACE_MS } from '../../lib/store/exam-lock.svelte';
   import { t, tp } from '../../lib/i18n';
   import type { EduExerciseSpec } from './exercise-spec';
-  import { exerciseFromEnvelope, gradeAttempt, gradesCsv, type Grade } from './exam-grading';
+  import { exerciseFromEnvelope, gradeAttempt, gradesCsv, storedSubmission, type Grade } from './exam-grading';
   import { formatWhen } from './exam-time';
   import { initSolver } from '../../lib/engine/wasm-solver';
   import SubmissionReview from './SubmissionReview.svelte';
@@ -34,7 +34,7 @@
     s === 'submitted' ? t('exam.attempt.submitted') : s === 'closed' ? t('exam.attempt.closed') : t('exam.attempt.open');
 
   let generation = 0;
-  async function load(id: string, refresh = false) {
+  async function load(id: string) {
     const request = ++generation;
     loading = true;
     error = '';
@@ -44,7 +44,8 @@
       all.sort((a, b) => a.started_at.localeCompare(b.started_at) || a.id.localeCompare(b.id));
       await initSolver();
       if (request !== generation) return;
-      if (refresh) oncounts?.(id, all.length, all.filter(a => a.submitted_at).length);
+      const submitted = all.filter(a => a.submitted_at).length;
+      if (all.length !== assignment.attempt_count || submitted !== assignment.submitted_count) oncounts?.(id, all.length, submitted);
       spec = exerciseFromEnvelope(full.exercise);
       rows = all.map((a) => ({
         attempt: a,
@@ -84,7 +85,7 @@
     <p class="warn" role="alert">{error}</p>
   {:else}
     {#if !spec}<p class="warn">{t('exam.unavailable.badExercise')}</p>{/if}
-    <button class="act" onclick={() => load(assignment.id, true)}>{t('exam.refresh')}</button>
+    <button class="act" onclick={() => load(assignment.id)}>{t('exam.refresh')}</button>
     {#if rows.length === 0}
       <p class="muted">{t('exam.mine.noAttempts')}</p>
     {:else}
@@ -101,11 +102,17 @@
                 <td><div>{r.attempt.student.name ?? '—'}</div><div class="email">{r.attempt.student.email}</div></td>
                 <td>{formatWhen(r.attempt.started_at)}</td>
                 <td>{statusText(statusOf(r.attempt, now))}{#if r.attempt.submitted_at}<div class="email">{formatWhen(r.attempt.submitted_at)}</div>{/if}</td>
-                <td data-testid="attempt-score">{r.grade ? tp('exam.mine.scoreValue', { correct: r.grade.correct, total: r.grade.total }) : '—'}</td>
-                <td>{#if r.grade}<button class="act" onclick={() => (opened = opened === r.attempt.id ? null : r.attempt.id)} data-testid="attempt-detail">{t('exam.mine.detail')}</button>{/if}</td>
+                <td data-testid="attempt-score">{r.grade ? tp('exam.mine.scoreValue', { correct: r.grade.correct, total: r.grade.total }) : r.attempt.submitted_at ? t('exam.cannotGrade') : '—'}</td>
+                <td>{#if r.attempt.submitted_at}<button class="act" onclick={() => (opened = opened === r.attempt.id ? null : r.attempt.id)} data-testid="attempt-detail">{t('exam.mine.detail')}</button>{/if}</td>
               </tr>
-              {#if opened === r.attempt.id && r.grade}
-                <tr><td colspan="5"><SubmissionReview submission={r.grade.submission} {spec} onclose={() => (opened = null)} /></td></tr>
+              {#if opened === r.attempt.id}
+                {@const submission = r.grade?.submission ?? storedSubmission(r.attempt.answers)}
+                <tr><td colspan="5">
+                  {#if r.grade && submission}<SubmissionReview {submission} {spec} onclose={() => (opened = null)} />
+                  {:else if submission}
+                    {#each submission.answers as row}<div>{row.label} · {row.answer} {row.unit ?? ''}</div>{/each}
+                  {:else}<pre>{JSON.stringify(r.attempt.answers, null, 2)}</pre>{/if}
+                </td></tr>
               {/if}
             {/each}
           </tbody>

@@ -165,7 +165,7 @@ describe('lintVariants', () => {
   it('passes a sound one and says how many variants it looked at', () => {
     const lint = lintVariants(beam(), { seeds: 10 });
     expect(lint.problems).toEqual([]);
-    expect(lint.checked).toBe(12);
+    expect(lint.checked).toBe(5 * 5 * 2);
   });
 
   it('describes a variant the way a teacher reads it', () => {
@@ -300,7 +300,7 @@ it('known wrong result: #1927 — numeric fixed imports and the selected draw mu
 });
 
 it('known wrong result: #1927 — an assigned singular geometry outside the import sample cannot enter practice or an exam', () => {
-  const params = { values: { L: { min: 1, max: 200, step: 1 } } };
+  const params = { values: { L: { min: 1, max: 400, step: 1 } } };
   const sampled = new Set([defaultVariant(params).values.L,
     ...Array.from({ length: 50 }, (_, i) => drawVariant(params, seedFrom(`lint:${i}`)).values.L)]);
   const seed = Array.from({ length: 201 }, (_, i) => i).find(i => !sampled.has(drawVariant(params, i).values.L))!;

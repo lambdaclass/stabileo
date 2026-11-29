@@ -77,7 +77,15 @@ export interface EduExerciseAPI {
  * everything downstream go on working unchanged; only the authoring surface
  * moved.
  */
+export function validateMemberReferences(model: ModelSpec): void {
+  const member = (i: number) => Number.isSafeInteger(i) && i >= 0 && i < model.elements.length;
+  if (model.truss?.some(i => !member(i)) || model.hinges?.some(h => !member(h.element) || (h.end !== 'start' && h.end !== 'end'))) {
+    throw new Error(t('edu.params.invalidVariant'));
+  }
+}
+
 export function buildFromSpec(model: ModelSpec, api: EduExerciseAPI): void {
+  validateMemberReferences(model);
   const needsSection = !!model.profile || model.fy !== undefined;
   if (needsSection && !api.setMemberProperties) throw new Error(t('edu.builder.memberProperties'));
   if (model.hinges?.some(h => !model.truss?.includes(h.element)) && !api.addHinge) {

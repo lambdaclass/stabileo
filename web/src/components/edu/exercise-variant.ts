@@ -13,7 +13,7 @@ import {
   type ExerciseParams, type Variant,
 } from './exercise-params';
 import {
-  diagramValueAsShown, evaluateAnswer,
+  diagramValueAsShown, evaluateAnswer, validateMemberReferences,
   type DiagramShape, type EduExerciseSpec, type KinematicQuestion, type ModelSpec, type ReactionDof,
   type ResolvedExerciseSpec,
 } from './exercise-spec';
@@ -129,6 +129,11 @@ export function variantOf(spec: EduExerciseSpec, which?: number | Variant): Reso
       correct: parametric ? 'auto' : q.correct,
     }));
   }
+  if (!parametric && !spec.questionsOnly && spec.kinematicQuestion?.classification === 'hyperstatic' && spec.kinematicQuestion.degree === undefined) {
+    const verified = kinematicsOf(model);
+    if (verified?.classification !== 'hyperstatic') throw new Error(t('edu.params.invalidVariant'));
+    out.kinematicQuestion = verified;
+  }
   if (parametric) {
     if (spec.kinematicQuestion && !spec.questionsOnly) {
       const k = kinematicsOf(model);
@@ -164,6 +169,7 @@ const EDU_SECTION: Section = {
 
 /** Node, element and support ids are index + 1; the default material and section are the ones a cleared model carries. */
 export function specModelData(model: ModelSpec): ModelData {
+  validateMemberReferences(model);
   const hinged = (k: number, end: 'start' | 'end') => (model.hinges ?? []).some((h) => h.element === k && h.end === end);
   const truss = new Set(model.truss ?? []);
   const section = model.profile ? sectionFromProfile(model.profile) : resolveDefaultSection({ ...EDU_SECTION });
@@ -261,9 +267,18 @@ export interface VariantLint {
 }
 
 function sampleVariants(params: ExerciseParams, seeds: number): Variant[] {
+  const supports = supportCombos(params);
+  const ranges = Object.entries(params.values).map(([name, r]) => [name, rangeValues(r)] as const);
+  if (ranges.reduce((n, [, values]) => n * values.length, supports.length) <= 256) {
+    let draws: Variant[] = supports.map(supports => ({ values: {}, supports }));
+    for (const [key, values] of ranges) {
+      draws = draws.flatMap(v => values.map(x => ({ ...v, values: { ...v.values, [key]: x } })));
+    }
+    return draws;
+  }
   const out: Variant[] = [];
   const base = defaultVariant(params);
-  for (const supports of supportCombos(params)) out.push({ values: base.values, supports: { ...base.supports, ...supports } });
+  for (const choice of supports) out.push({ values: base.values, supports: { ...base.supports, ...choice } });
   for (let i = 0; i < seeds; i++) out.push(drawVariant(params, seedFrom(`lint:${i}`)));
   return out;
 }
@@ -272,6 +287,7 @@ function sampleVariants(params: ExerciseParams, seeds: number): Variant[] {
 export function checkResolved(ex: ResolvedExerciseSpec): string[] {
   const results = solveModel(ex.model, ex.solverType);
   if (typeof results === 'string') return [results];
+  if (ex.questionsOnly) return [];
   const problems: string[] = [];
   const forces = results.elementForces as ElementForces[];
   const ctx = stressContext(ex.model.profile, ex.model.fy);
@@ -300,13 +316,8 @@ export function checkResolved(ex: ResolvedExerciseSpec): string[] {
 
 export function playableVariant(spec: EduExerciseSpec, which?: number | Variant): ResolvedExerciseSpec {
   const ex = variantOf(spec, which);
-  if (ex.questionsOnly) {
-    const result = solveModel(ex.model, ex.solverType);
-    if (typeof result === 'string') throw new Error(result);
-  } else {
-    const problems = checkResolved(ex);
-    if (problems.length) throw new Error(problems.join(' · '));
-  }
+  const problems = checkResolved(ex);
+  if (problems.length) throw new Error(problems.join(' · '));
   return ex;
 }
 

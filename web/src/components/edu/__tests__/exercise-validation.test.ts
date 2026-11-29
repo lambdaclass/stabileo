@@ -20,7 +20,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { getExerciseSpecs } from '../exercise-data';
 import { buildFromSpec, evaluateAnswer, lintExercise, type ResolvedExerciseSpec } from '../exercise-spec';
 import { isParametric, lintVariants, shapeOf, variantOf } from '../exercise-variant';
-import { supportCombos } from '../exercise-params';
+import { rangeValues, supportCombos } from '../exercise-params';
 import { sectionFromProfile, stressContext } from '../exercise-stress';
 import { solve } from '../../../lib/engine/wasm-solver';
 import { initSolver } from '../../../lib/engine/wasm-solver';
@@ -186,7 +186,9 @@ describe('every parametric exercise works for every student', () => {
     it(`${spec.id}: 50 seeds and every support combination solve and answer`, () => {
       const lint = lintVariants(spec, { seeds: 50 });
       expect(lint.problems).toEqual([]);
-      expect(lint.checked).toBe(50 + supportCombos(spec.params!).length);
+      const supports = supportCombos(spec.params!).length;
+      const total = Object.values(spec.params!.values).reduce((n, range) => n * rangeValues(range).length, supports);
+      expect(lint.checked).toBe(total <= 256 ? total : 50 + supports);
     });
 
     it(`${spec.id}: no text still shows a raw placeholder`, () => {

@@ -33,7 +33,7 @@
 
   const problem = $derived.by(() => {
     const name = title.trim();
-    if (!name || name.length > 120) return t('exam.assign.errTitle');
+    if (!name || Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name)).length > 120) return t('exam.assign.errTitle');
     if (!Number.isInteger(duration) || duration < 1 || duration > 600) return t('exam.assign.errDuration');
     const o = fromLocalInput(opens, editing?.opens_at);
     const c = fromLocalInput(closes, editing?.closes_at);
@@ -105,7 +105,7 @@
       <button class="ghost" onclick={onclose}>{t('exam.assign.close')}</button>
     {:else}
       {#if spec}<p class="hint">{tp('exam.assign.exercise', { title: spec.title })}</p>{/if}
-      <label>{t('exam.assign.name')}<input type="text" bind:value={title} maxlength="120" data-testid="assign-name" /></label>
+      <label>{t('exam.assign.name')}<input type="text" bind:value={title} data-testid="assign-name" /></label>
       <label>{t('exam.assign.duration')}<input type="number" min="1" max="600" step="1" bind:value={duration} data-testid="assign-duration" /></label>
       <div class="two">
         <label>{t('exam.assign.opens')}<input type="datetime-local" bind:value={opens} oninput={(e) => invalidOpens = e.currentTarget.validity.badInput} data-testid="assign-opens" /></label>

@@ -336,6 +336,7 @@
     </div>
   {:else if !eduStore.hasExercise}
     <div class="edu-welcome">
+      {#if openError}<p role="alert" class="edu-link-notice">{openError}</p>{/if}
       <h2>{t('edu.title')}</h2>
       <p class="edu-subtitle">{t('edu.subtitle')}</p>
 
