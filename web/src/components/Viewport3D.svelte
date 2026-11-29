@@ -2435,7 +2435,7 @@
     if (sn.grid) { const s = uiStore.snapWorld3D(ground.x, ground.y, z); return { x: s.x, y: s.y, mode: 'grid' }; }
     return free;
   }
-  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }> } | null>(null);
+  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; free: Array<{ x1: number; y1: number; x2: number; y2: number }>; empty: Array<{ points: string; x: number; y: number }> } | null>(null);
   let planHintFrame = 0;
   let planHintEvent: MouseEvent | null = null;
   let planLast: { cx: number; cy: number; p: { x: number; y: number; mode?: string; label?: string } | null } | null = null;
@@ -2481,7 +2481,8 @@
       }
     }
     const acquired = planDraw.acquired.map((q) => { const s = projectToScreen(q.x, q.y, z); return { x: s.x, y: s.y }; });
-    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, free };
+    const empty = planDraw.emptyPanels.map((p) => { const c = projectToScreen(p.center.x, p.center.y, z); return { points: p.outline.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '), x: c.x, y: c.y }; });
+    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, free, empty };
   }
   $effect(() => {
     void planDraw.points; void planDraw.typed; void planDraw.column.b; void planDraw.column.h; void planDraw.column.angle; void planDraw.column.fixedPoint;
@@ -4688,6 +4689,7 @@
   {/snippet}
   {#if planDraw.active && planHint}
     <svg class="node-hint plan-draw-hint" aria-hidden="true" data-testid="plan-draw-hint">
+      {#each planHint.empty as e, i (i)}<polygon class="pd-empty" points={e.points} /><text class="pd-empty-q" x={e.x} y={e.y} data-testid="plan-draw-empty-panel">?</text>{/each}
       {#each planHint.guides as g, i (i)}<line class="pd-guide" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} data-testid="plan-draw-guide" />{/each}
       {#each planHint.acquired as q, i (i)}<path class="pd-acq" d="M {q.x - 4} {q.y} h 8 M {q.x} {q.y - 4} v 8" />{/each}
       {#each planHint.frames as f, i (i)}<polygon class="pd-frames" points={f} data-testid="plan-draw-frames" />{/each}
@@ -5020,6 +5022,8 @@
   }
   .node-hint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
   .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; }
+  .plan-draw-hint .pd-empty { fill: var(--st-accent); fill-opacity: 0.06; stroke: var(--st-accent); stroke-opacity: 0.35; stroke-dasharray: 4 3; }
+  .plan-draw-hint .pd-empty-q { fill: var(--st-accent); font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
   .plan-draw-hint polygon { fill: color-mix(in srgb, var(--st-accent) 18%, transparent); stroke: var(--st-accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
   .plan-draw-hint .pd-guide { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1; stroke-dasharray: 2 4; }
   .plan-draw-hint .pd-acq { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1.5; }

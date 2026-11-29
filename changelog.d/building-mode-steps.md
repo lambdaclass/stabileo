@@ -24,7 +24,8 @@ take it as a flange. Only the depth is set: the width comes from the drawing. Be
 free, and steel beams and diagonal braces take catalog profiles.
 
 A slab is placed by a click inside the panel its beams and walls close, or drawn as a rectangle or a
-polygon, and a hole is cut in it the same way. Its top sits at the story's level. A joist or waffle
+polygon, and a hole is cut in it the same way. While slabs are placed by panel, each panel the
+beams close lights up, and a «?» marks the ones still without a slab. Its top sits at the story's level. A joist or waffle
 slab is modeled with the stiffness of its ribs, with their weight made up as a load, and drawn in
 plan with its ribs. A rise or drop moves the next slabs and beams up or down from the level, and the
 plan marks it.

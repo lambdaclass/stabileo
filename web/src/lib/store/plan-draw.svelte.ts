@@ -25,6 +25,7 @@ import { aided, typedPoint } from '../model/building/drafting-input';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
 import { placeCirculation } from '../model/building/circulation-on-plan';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
+import { panelsWithoutSlab } from '../model/building/review';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
 export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair' | 'load';
@@ -163,6 +164,7 @@ function circulationSpec(path: P2[]): CirculationSpec | null {
 }
 
 let panelCache: { key: string; panels: number[][] } | null = null;
+let emptyCache: { key: string; list: Array<{ outline: P2[]; center: P2 }> } | null = null;
 function panels(z: number): number[][] {
   const key = `${modelStore.modelVersion}:${z}`;
   if (panelCache?.key !== key) panelCache = { key, panels: panelsAt(z) };
@@ -628,6 +630,15 @@ export const planDraw = {
     const rect = kind === 'slab' || (kind === 'beam' && beam.mode === 'rect');
     const p = points[0];
     return rect && points.length === 1 && p && hover ? `${Math.abs(hover.x - p.x).toFixed(2)} × ${Math.abs(hover.y - p.y).toFixed(2)} m` : null;
+  },
+  /** While slabs are placed by panel, the panels with no slab yet, to light them up and mark them. */
+  get emptyPanels(): Array<{ outline: P2[]; center: P2 }> {
+    if (pick || kind !== 'slab' || slab.mode !== 'panel') return [];
+    const z = beamLevel()?.z;
+    if (z === undefined) return [];
+    const key = `${modelStore.modelVersion}:${z}`;
+    if (emptyCache?.key !== key) emptyCache = { key, list: panelsWithoutSlab(z, panels(z)) };
+    return emptyCache.list;
   },
   /** The length from the last point to the pointer, m. */
   get rubber(): number | null {
