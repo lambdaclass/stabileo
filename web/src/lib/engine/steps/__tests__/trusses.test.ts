@@ -654,6 +654,23 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-1000.01) - (-1000)');
   });
 
+  it.skip('known wrong result: #2595 — two member couples balance the applied support couple exactly', () => {
+    const { base, tip } = cantilever();
+    const other = modelStore.addNode(-4, 0);
+    modelStore.addElement(base, other, 'frame');
+    modelStore.addNodalLoad(tip, 0, 0, 500.25);
+    modelStore.addNodalLoad(other, 0, 0, 500.265625);
+    modelStore.addNodalLoad(base, 0, 0, -1000.515625);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    if (balance?.kind !== 'calc') throw new Error('Missing support moment balance');
+    const terms = balance.subst?.split(' = ')[1]?.match(/-?[\d.]+/g)?.map(Number);
+    expect(terms).toHaveLength(3);
+    expect(terms![0] + terms![1] - terms![2]).toBe(0);
+    expect(balance.result).toContain(' = 0');
+  });
+
+
   it('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
     const { base, tip } = cantilever();
     modelStore.addNodalLoad(base, 0, 0, -9999.999995);
