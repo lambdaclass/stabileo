@@ -217,3 +217,19 @@ it.each([
   expect.soft(explanation('snow-companion-basis')).toContain(lineLoad);
   expect(explanation('snow-companion-basis')).toContain('p_f');
 });
+
+it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'nl', 'it'] as const)(
+  'known wrong result: #2613 — %s uses torque magnitude for the strip peak and separates the outer and mean tube stresses',
+  locale => {
+    const article = findPost('torsion-bredt-saint-venant')!.i18n[locale]!;
+    const equations = article.blocks.find(block => block.k === 'ul');
+    expect.soft(JSON.stringify(equations)).toContain('τmax ≈ |T|·t / J');
+    expect.soft(article.excerpt).toContain('τₒ');
+    const quote = article.blocks.find(block => block.k === 'quote');
+    const ratio = (1 + (0.5 / 2) ** 2) / (1 + 0.5 / 2);
+    const meanRatio = 1 + (0.5 / 2) ** 2;
+    const numbers = JSON.stringify(quote).replaceAll(',', '.');
+    expect.soft(numbers).toContain(ratio.toFixed(2));
+    expect(numbers).toContain(meanRatio.toFixed(4));
+  },
+);
