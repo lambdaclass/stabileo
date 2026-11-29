@@ -146,3 +146,13 @@ describe('the IFC reads the reinforcement sheets', () => {
     expect((ifc.match(/IFCREINFORCINGBAR\(/g) ?? []).length).toBe(input.bars.length);
   });
 });
+
+it.skip.each([[1.2, 'fail'], [1.0000011, 'fail'], [1.000001, 'nearLimit'], [0.5, 'ok'], [Number.POSITIVE_INFINITY, 'fail'], [Number.NaN, 'fail']] as const)('known wrong result: #2670 reports the actual sheet utilization %s as %s', async (ratio, status) => {
+  const { sheetCheckRow } = await import('../../rc-sheets-readers/memoria');
+  const check = { label: 'test', ratio, ok: true };
+  const result = sheetCheckRow(check, 'aci318-19', k => k);
+  expect(result.status).toBe(status);
+  expect(result.ratio).toBe(Number.isFinite(ratio) ? ratio : null);
+  expect(sheetCheckRow({ ...check, ratio: undefined }, 'aci318-19', k => k).status).toBe('ok');
+  expect(sheetCheckRow({ ...check, ratio: 0.5, ok: false }, 'aci318-19', k => k).status).toBe('fail');
+});
