@@ -10,7 +10,7 @@ import notices from '../../provenance/result-change-translations/it.json';
 import { allDictFor } from '../locales/all';
 import { unfinishedProClaims } from '../pro-copy';
 
-it.skip.each([
+it.each([
   ['course.plastic.trace.collapse', /stima incrementale/i],
   ['course.dynamics.mdof.part.caption', /direzionale.*rᵀMr.*coordinate attive/],
   ['course.dynamics.mass.lumped.why', /inerzia.*nulla.*sistema assemblato/],
@@ -32,12 +32,12 @@ it.skip.each([
   expect(allDictFor('it')[key]).toMatch(condition);
 });
 
-it.skip('known wrong result: #2595 — the next plastic event includes axial and bending yield', () => {
+it('known wrong result: #2595 — the next plastic event includes axial and bending yield', () => {
   const text = Object.values(allDictFor('it')).find(text => text.includes('Mp − |M|'));
   expect(text).toMatch(/minimo.*flessione.*sforzo normale.*Np/);
 });
 
-it.skip.each([
+it.each([
   ['en', 'perpendicular to tension', 'Doubly symmetric'], ['es', 'perpendicular a la tracción', 'doblemente simétrico'],
   ['pt', 'perpendicular à tração', 'duplamente simétrico'], ['fr', 'perpendiculaire à la traction', 'doublement symétrique'],
   ['de', 'senkrecht zur Zugkraft', 'Doppelsymmetrisches'], ['tr', 'çekme kuvvetine dik', 'çift simetrili'],
@@ -49,7 +49,7 @@ it.skip.each([
   expect(dict['steel.e4.evaluatedI']).toContain(symmetry);
 });
 
-it.skip.each([
+it.each([
   ['bars-or-finite-elements', /regione.*carico concentrato.*2h/],
   ['end-to-end-certificates', /certificato.*errore.*spostamenti.*gradi di libertà determinati/i],
   ['page-cirsoc', /articoli coperti dagli esempi/],
@@ -68,12 +68,12 @@ it.skip.each([
   expect(post?.i18n.it?.blocks.some(block => scope.test(JSON.stringify(block)))).toBe(true);
 });
 
-it.skip('known wrong result: #2595 — the reliability lead and FAQ name the proved analyses', () => {
+it('known wrong result: #2595 — the reliability lead and FAQ name the proved analyses', () => {
   const page = findStandingPage('/reliability')!.i18n.it!;
   for (const text of [page.lead, JSON.stringify(page.faq)]) expect(text).toMatch(/Lean.*lineare.*combinazioni.*modale.*collasso plastico/);
 });
 
-it.skip.each([
+it.each([
   ['buckling-round-off-member-kg-omitted', /allungamento.*EA\/L.*forza/],
   ['rc-other-codes-torsion-unchecked', /storica.*sezioni piene.*non precompresse.*senza sforzo normale/],
   ['weld-groups-end-loaded', /fori adiacenti.*bordo.*dh\/2/],
@@ -81,7 +81,7 @@ it.skip.each([
   expect(notices[id].explanation).toMatch(condition);
 });
 
-it.skip.each([
+it.each([
   ['0.6.1', /saltare un breve tratto non controventato.*diagramma dei momenti/],
   ['0.6.3', /correggi la cartella di lavoro.*reimportala.*verifica vincoli e carichi/i],
 ])('known wrong result: #2595 — release %s explains recovery', (version, condition) => {
@@ -89,30 +89,38 @@ it.skip.each([
   expect(page).toMatch(condition);
 });
 
-it.skip('known wrong result: #2595 — the Fehér selector, rows and comparisons use the loaded arc', () => {
+it('known wrong result: #2595 — the Fehér selector, rows and comparisons use the loaded arc', () => {
   expect(feher.it.half).toContain('prima metà della lunghezza d’arco');
   expect(feher.it.optimumRow).toContain('prima metà della lunghezza d’arco');
   expect(JSON.stringify(feher.it)).not.toContain('su metà campata');
 });
 
-it.skip.each([['fr', 'partie suspendue'], ['tr', 'askıdaki'], ['hu', 'függő'], ['zh', '悬空段']] as const)(
+it.each([['fr', 'partie suspendue'], ['tr', 'askıdaki'], ['hu', 'függő'], ['zh', '悬空段']] as const)(
   'known wrong result: #2595 — %s locates peak bending on the suspended side', (locale, suspended) => {
     expect(riserHook[locale]).toContain(suspended);
   });
 
-it.skip('known wrong result: #2595 — Shauer damage endpoints are reference states', () => {
+it('known wrong result: #2595 — Shauer damage endpoints are reference states', () => {
   expect(STRINGS.it.shauerLead).toMatch(/stati di riferimento.*0.*1/);
 });
 
-it.skip('known wrong result: #2595 — Heyman uses a circular arc with a half-opening angle', () => {
+it('known wrong result: #2595 — Heyman uses a circular arc with a half-opening angle', () => {
   expect(heyman.model).toContain('arco di circonferenza');
   expect(heyman.tableIntro).toContain('semiangolo di apertura α');
 });
 
-it.skip.each([
+it.each([
   ['ASSISTENTE AI ANCORA IN BETA', false],
   ['Il piano PRO è in beta anche senza il modulo AI', true],
   ['Il piano PRO è ancora in corso di sviluppo', true],
 ] as const)('known wrong result: #2595 — identifies the subject of %s', (text, flagged) => {
   expect(unfinishedProClaims(text, 'it', { aboutPro: true })).toEqual(flagged ? [text] : []);
+});
+
+it.skip.each([
+  ['course.dynamics.mdof.part.caption', /rᵀMr.*coordinate attive/],
+  ['course.dynamics.mass.lumped.why', /inerzia nulla nel sistema assemblato/],
+  ['course.plastic.trace.collapse', /stima incrementale/i],
+] as const)('known wrong result: #2595 — %s qualifies the reported quantity', (key, condition) => {
+  expect(allDictFor('it')[key]).toMatch(condition);
 });

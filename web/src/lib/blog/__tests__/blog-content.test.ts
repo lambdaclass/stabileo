@@ -781,3 +781,11 @@ it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.
     expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
   },
 );
+
+it.skip('known wrong result: #2595 — the reinforcement exception is a lower bound at every section', () => {
+  const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n.en!.blocks;
+  const note = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  if (note?.k !== 'p') throw new Error('Missing reinforcement exception');
+  checkCrossover(note);
+  expect(() => checkCrossover({ ...note, t: note.t.replace('at least', 'at most') })).toThrow();
+});

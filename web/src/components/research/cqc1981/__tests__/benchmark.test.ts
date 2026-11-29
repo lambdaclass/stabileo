@@ -112,3 +112,7 @@ it('known wrong result: #2595 — the reduced stiffness matrix carries its force
 it('known wrong result: #2595 — modal base shear squares participation', () => {
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
 });
+
+it.skip('known wrong result: #2595 — rejects stiffness expressed per millimetre', () => {
+  expect(() => checkEquations(translations.it.equations.replace('kN/m', 'kN/mm'))).toThrow();
+});

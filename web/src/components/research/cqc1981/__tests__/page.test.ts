@@ -92,3 +92,8 @@ it('known wrong result: #2595 — the roof inventory rejects an incorrect count 
 it('known wrong result: #2595 — native CQC checks cannot all adopt a looser tolerance', () => {
   expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
 });
+
+it.skip('known wrong result: #2595 — an observed native error must meet its tolerance', () => {
+  const checks = validation.checks.map((check, i) => i === 0 ? { ...check, observed: 0.01 } : check);
+  expect(() => checkRoofInventory(translations.en.tolerance, checks)).toThrow();
+});
