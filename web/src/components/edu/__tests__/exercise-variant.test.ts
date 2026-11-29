@@ -1,5 +1,5 @@
 import { setLocale } from '../../../lib/i18n';
-import { beforeEach, beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initSolver } from '../../../lib/engine/wasm-solver';
 import { PARAMETRIC_HANDOUT } from './fixtures/handout';
 import { fromFile } from '../exercise-capture';
@@ -322,4 +322,34 @@ it.each(['guidedX', 'guidedZ'] as const)('known wrong result: #1927 — %s contr
   expect(kinematicsOf(model)).toEqual({ classification: 'isostatic' });
   expect(kinematicsOf({ ...model, supports: [{ node: 0, type }, { node: 1, type: 'pinned' }] }))
     .toEqual({ classification: 'hyperstatic', degree: 1 });
+});
+
+it.skip('known wrong result: #1927 three parallel rollers cannot confirm planar stability', async () => {
+  const { readExerciseEnvelope } = await import('../exercise-capture');
+  const spec = beam({ params: undefined, supports: [], characteristics: [], diagramShapeQuestions: [], model: {
+    nodes: [[0, 0], [2, 0], [4, 0]], elements: [[0, 1], [1, 2]],
+    supports: [0, 1, 2].map(node => ({ node, type: 'rollerX' as const })),
+  } });
+  const model = variantOf({ ...spec, kinematicQuestion: undefined }).model;
+  expect.soft(kinematicsOf(model)).toBeNull();
+  expect.soft(readExerciseEnvelope(JSON.stringify({ stabileoExercise: 1, exercise: spec })).ok).toBe(false);
+  model.supports[0]!.type = 'pinned';
+  expect(kinematicsOf(model)).toEqual({ classification: 'hyperstatic', degree: 1 });
+});
+
+it.skip.each(['absent', 'nonfinite'])('known wrong result: #1927 validation requires each free-body end action (%s)', async missing => {
+  const service = await import('../../../lib/engine/solver-service');
+  const ex = variantOf(beam({ params: undefined, supports: [], characteristics: [], kinematicQuestion: undefined, diagramShapeQuestions: [],
+    model: { nodes: [[0, 0], [0, 2], [4, 2]], elements: [[0, 1], [1, 2]], supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 2, fy: -2 }] } }));
+  const full = solveModel(ex.model);
+  if (typeof full === 'string') throw new Error(full);
+  expect(checkResolved(ex)).toEqual([]);
+  const rows = structuredClone(full.elementForces);
+  if (missing === 'absent') rows.shift();
+  else rows[1]!.vEnd = NaN;
+  const mocked = vi.spyOn(service, 'validateAndSolve2D').mockReturnValue({ ...full, elementForces: rows });
+  try {
+    expect(checkResolved(ex).length).toBeGreaterThan(0);
+    expect(checkResolved({ ...ex, freeBody: false })).toEqual([]);
+  } finally { mocked.mockRestore(); }
 });
