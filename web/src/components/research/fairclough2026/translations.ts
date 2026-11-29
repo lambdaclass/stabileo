@@ -270,6 +270,12 @@ export const translations = {
     "paperOnly": "A szerzői referencia és a szerkesztőben megnyíló modell a ρgL/σ = 1,65 esetre vonatkozik. A visszajátszás újraindításával visszatérhet ehhez az esethez."
   },
   it: {
+    invalid: "La configurazione calcolata non ha superato la verifica.",
+    unitWeight: "Peso specifico normalizzato ρgL/σ",
+    unitWeightHint: "Da 0,5 a 2,2. La Tabella 1 riporta da 1,65 a 2,00. Ogni modifica avvia il calcolo.",
+    tableRows: "Ricalcola una riga della Tabella 1:",
+    rowName: "Volume V, struttura di base a cinque nodi, ρgL/σ = {pg}",
+    paperOnly: "Il riferimento degli autori e il modello per l’editor si riferiscono a ρgL/σ = 1,65. Riavvia per tornare a questo valore.",
     exportFailed: "Non è stato possibile creare il link all’editor. Il risultato della ricerca resta disponibile.",
     title: 'Un guscio reticolare quadrato sotto il proprio peso',
     lead: 'Un esempio a cinque nodi di Fairclough e colleghi: quattro vincoli, un carico centrale e quattro elementi curvi compressi.',

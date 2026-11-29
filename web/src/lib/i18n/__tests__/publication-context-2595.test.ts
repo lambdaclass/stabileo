@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { translations as strip } from '../../../components/research/feher2026/strings';
 import { translations as riser } from '../../../components/research/gayNeto2014/strings';
 import { strings as elastica } from '../../../components/research/mattiasson1981/i18n';
+import { describeCase } from '../../../components/research/mattiasson1981/text';
+import { cases, tolerance, meshErrorCeilings, axialExtensionBound } from '../../../components/research/mattiasson1981/cases';
 import { findPost } from '../../blog';
 import { unfinishedProClaims } from '../pro-copy';
 import { allDictFor } from '../locales/all';
@@ -15,12 +17,16 @@ it.each(locales)('known wrong result: #2595 — %s distinguishes the riser frict
 });
 
 it.each(locales)('known wrong result: #2595 — %s scopes the elastica criterion to the reference cases', locale => {
-  expect(elastica[locale].solverDescription).toMatch(/(?:checked cases|casos (?:comprobados|verificados)|Referenzfälle|cas vérifiés|kontrol edilen|ellenőrzött|casi verificati|核验算例).*<0[.,]1%/i);
+  const force = cases.filter(c => c.kind === 'force');
+  const text = describeCase(elastica[locale], locale, { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: cases.at(-1)!.input.sections['1'].a, first: force[0].parameter, last: force.at(-1)!.parameter });
+  expect(text.solverDescription).toMatch(/checked cases|casos (?:comprobados|verificados)|Referenzfälle|cas vérifiés|kontrol edilen|ellenőrzött|casi verificati|核验算例/i);
+  const limit = new Intl.NumberFormat(locale, { style: 'percent', maximumSignificantDigits: 3 }).format(tolerance);
+  expect(text.solverDescription).toContain('<' + limit);
 });
 
 it.each(Object.entries(strip))('known wrong result: #2595 — %s reports the sampled equilibria and qualifies the fold', (_, words) => {
-  expect(words.runText).toMatch(/sampled|muestread|amostrad|mintavét|campionat|采样/i);
-  for (const text of [words.cusp, words.interactive]) expect(text).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|可能.*折点/i);
+  expect(words.runText).toMatch(/sampled|muestread|amostrad|mintavét|campionat|abgetastet|échantillonn|örneklenen|采样/i);
+  for (const text of [words.cusp, words.interactive]) expect(text).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|可能.*折点/i);
 });
 
 it.each(locales)('known wrong result: #2595 — %s identifies both deep-beam cases in the comparison', locale => {
@@ -45,5 +51,5 @@ it.each([
 });
 
 it.each(Object.entries(strip))('known wrong result: #2595 — %s qualifies the fold on the interactive research control', (_, words) => {
-  expect(words.runNote).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|可能.*折点/i);
+  expect(words.runNote).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|可能.*折点/i);
 });

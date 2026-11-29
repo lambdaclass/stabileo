@@ -154,6 +154,7 @@ it.each([
 
 it.each([
   ['en', 'automatically'], ['es', 'automáticamente'], ['pt', 'automaticamente'],
+  ['de', 'automatisch'], ['fr', 'automatiquement'], ['tr', 'otomatik'],
   ['hu', 'automatikusan'], ['it', 'automaticamente'], ['zh', '自动'],
 ] as const)('known wrong result: #2595 — both Fehér controls reflect a committed change in %s', (locale, automatic) => {
   expect(mainCopy[locale].runNote).toContain(automatic);

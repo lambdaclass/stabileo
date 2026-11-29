@@ -11,5 +11,3 @@ function scientific(value: number): string {
 }
 
 export const relativeBound = scientific(validation.checks[0].tolerance);
-const maximum = Math.max(...validation.checks.map(check => check.observed));
-export const nativeMaximum = `≈ ${scientific(Number(maximum.toPrecision(2)))}`;

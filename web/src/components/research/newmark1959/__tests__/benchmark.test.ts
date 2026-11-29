@@ -105,6 +105,8 @@ describe('Newmark SDOF benchmark', () => {
       expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
       expect(Object.values(translations[locale]).every(v => Array.isArray(v) ? v.length === 3 : v.length > 0)).toBe(true);
       for (const key of Object.keys(translations.en) as (keyof typeof translations.en)[]) {
+        const slots = (value: string | readonly string[]) => [value].flat().map(s => (s.match(/\{\w+\}/g) ?? []).sort());
+        expect(slots(translations[locale][key])).toEqual(slots(translations.en[key]));
         const reference = [translations.en[key]].flat();
         const localized = [translations[locale][key]].flat();
         expect(localized).toHaveLength(reference.length);

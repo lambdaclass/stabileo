@@ -22,7 +22,7 @@ const en = {
   tryBelow: 'Try Δ = 0.6',
   tryFold: 'Try Θ = 1.05',
   limitsHeading: 'Limitations',
-  limits: 'The model is planar, as in the paper. Unstable branches are not traced, because the production arc-length solver does not take prescribed rotations yet; the equilibrium surface of Figure 9(a) is not reproduced, and a fold shows up as the point where no nearby equilibrium exists. The co-rotational frame is slightly extensible and discretized. This is a numerical comparison with the paper’s figures and text, not a laboratory test.',
+  limits: 'The model is planar, as in the paper. Unstable branches are not traced, because the production arc-length solver does not take prescribed rotations yet; the equilibrium surface of Figure 9(a) is not reproduced, and failure to find a nearby equilibrium does not establish a fold. The co-rotational frame is slightly extensible and discretized. This is a numerical comparison with the paper’s figures and text, not a laboratory test.',
 
   checksHeading: 'Comparison with the paper',
   tableIntro: 'Every row compares one number. For the shapes of Figure 9(c) it is the midpoint height y(1/2), at the clamp angles where Figure 9(b) places each shape; the paper’s value is measured on its curve, digitized from the preprint, at half its length. Across the matched shapes, median distances from the closest computed curves range from 0.002 to 0.005 strip lengths. The values of Section 3.2 are read from the text, which prints the limit loads as negative numbers; the table gives their size. ✓ marks agreement within 0.008 for heights, 5% for loads and curvatures, and 0.01125 rad for the optimum angle.',
@@ -42,7 +42,7 @@ const en = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Journal version',
 
-  interactive: 'The app opens on the paper’s case. Its sliders change the load, how it is spread, the number of members and the far corner of the rectangle, and every change recomputes live; “Back to the paper” restores Section 3.4. Under a lighter load the cusp moves and the same rectangle brings the arch back; under a heavier one the solver found no nearby equilibrium. A possible fold could explain the stop.',
+  interactive: 'The app opens on the paper’s case. Its sliders change the load, how it is spread, the number of members and the far corner of the rectangle, and confirming a change reruns the calculation; “Back to the paper” restores Section 3.4. Under a lighter load the cusp moves and the same rectangle brings the arch back; under a heavier one the solver found no nearby equilibrium. A possible fold could explain the stop.',
   tryLight: 'Try q = 1.5',
   tryHeavy: 'Try q = 4',
   why: {
@@ -119,7 +119,7 @@ const es: Strings = {
   tryBelow: 'Probá Δ = 0,6',
   tryFold: 'Probá Θ = 1,05',
   limitsHeading: 'Limitaciones',
-  limits: 'El modelo es plano, como en el artículo. No se trazan ramas inestables, porque la longitud de arco de producción todavía no acepta giros impuestos; la superficie de equilibrio de la figura 9(a) no se reproduce, y un pliegue aparece como el punto donde no hay un equilibrio cercano. El pórtico corrotacional es levemente extensible y está discretizado. Es una comparación numérica con las figuras y el texto del artículo, no un ensayo de laboratorio.',
+  limits: 'El modelo es plano, como en el artículo. No se trazan ramas inestables, porque la longitud de arco de producción todavía no acepta giros impuestos; la superficie de equilibrio de la figura 9(a) no se reproduce, y no encontrar un equilibrio cercano no demuestra que exista un pliegue. El pórtico corrotacional es levemente extensible y está discretizado. Es una comparación numérica con las figuras y el texto del artículo, no un ensayo de laboratorio.',
 
   checksHeading: 'Comparación con el artículo',
   tableIntro: 'Cada fila compara un número. Para las formas de la figura 9(c) es la altura del punto medio y(1/2), en los ángulos de mordaza donde la figura 9(b) ubica cada forma; el valor del artículo se mide sobre su curva, digitalizada del preprint, a la mitad de su largo. Las distancias medianas entre cada forma y la curva calculada más cercana van de 0,002 a 0,005 longitudes de lámina. Los valores de la sección 3.2 salen del texto, que imprime las cargas límite con signo negativo; la tabla da su tamaño. ✓ indica coincidencia dentro de 0,008 para las alturas, del 5 % para cargas y curvaturas y de 0,01125 rad para el ángulo óptimo.',
@@ -139,7 +139,7 @@ const es: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versión de la revista',
 
-  interactive: 'La app arranca en el caso del artículo. Sus controles cambian la carga, cómo se reparte, la cantidad de barras y la esquina lejana del rectángulo, y cada cambio se recalcula en vivo; «Volver al artículo» restaura la sección 3.4. Con una carga menor la cúspide se mueve y el mismo rectángulo devuelve el arco; con una mayor el cálculo no encontró un equilibrio cercano. Un posible pliegue explicaría la detención.',
+  interactive: 'La app arranca en el caso del artículo. Sus controles cambian la carga, cómo se reparte, la cantidad de barras y la esquina lejana del rectángulo, y al confirmar el cambio se recalcula en vivo; «Volver al artículo» restaura la sección 3.4. Con una carga menor la cúspide se mueve y el mismo rectángulo devuelve el arco; con una mayor el cálculo no encontró un equilibrio cercano. Un posible pliegue explicaría la detención.',
   tryLight: 'Probá q = 1,5',
   tryHeavy: 'Probá q = 4',
   why: {
@@ -215,7 +215,7 @@ const pt: Strings = {
   tryBelow: 'Experimente Δ = 0,6',
   tryFold: 'Experimente Θ = 1,05',
   limitsHeading: 'Limitações',
-  limits: 'O modelo é plano, como no artigo. Ramos instáveis não são traçados, porque o comprimento de arco de produção ainda não aceita rotações impostas; a superfície de equilíbrio da figura 9(a) não é reproduzida, e uma dobra aparece como o ponto onde não há equilíbrio próximo. O pórtico corrotacional é levemente extensível e discretizado. É uma comparação numérica com as figuras e o texto do artigo, não um ensaio de laboratório.',
+  limits: 'O modelo é plano, como no artigo. Ramos instáveis não são traçados, porque o comprimento de arco de produção ainda não aceita rotações impostas; a superfície de equilíbrio da figura 9(a) não é reproduzida, e não encontrar um equilíbrio próximo não comprova uma dobra. O pórtico corrotacional é levemente extensível e discretizado. É uma comparação numérica com as figuras e o texto do artigo, não um ensaio de laboratório.',
 
   checksHeading: 'Comparação com o artigo',
   tableIntro: 'Cada linha compara um número. Para as formas da figura 9(c) é a altura do ponto médio y(1/2), nos ângulos das garras onde a figura 9(b) coloca cada forma; o valor do artigo é medido sobre sua curva, digitalizada do preprint, na metade do seu comprimento. As distâncias medianas entre cada forma e a curva calculada mais próxima variam de 0,002 a 0,005 comprimentos da lâmina. Os valores da seção 3.2 vêm do texto, que imprime as cargas limite com sinal negativo; a tabela dá o seu tamanho. ✓ indica concordância dentro de 0,008 para as alturas, de 5 % para cargas e curvaturas e de 0,01125 rad para o ângulo ótimo.',
@@ -311,7 +311,7 @@ const hu: Strings = {
   tryBelow: 'Próbálja ki: Δ = 0,6',
   tryFold: 'Próbálja ki: Θ = 1,05',
   limitsHeading: 'Korlátok',
-  limits: 'A modell síkbeli, ahogy a cikkben is. Instabil ágakat nem követünk, mert az éles üzemű ívhossz-módszer még nem fogad el előírt elfordulásokat; a 9(a) ábra egyensúlyi felületét nem reprodukáljuk, és a redő ott jelenik meg, ahol a közelben nincs egyensúlyi helyzet. A korotációs keret kissé nyúlik, és diszkretizált. Ez numerikus összevetés a cikk ábráival és szövegével, nem laboratóriumi kísérlet.',
+  limits: 'A modell síkbeli, ahogy a cikkben is. Instabil ágakat nem követünk, mert az éles üzemű ívhossz-módszer még nem fogad el előírt elfordulásokat; a 9(a) ábra egyensúlyi felületét nem reprodukáljuk, és a közeli egyensúly sikertelen keresése nem bizonyít redőt. A korotációs keret kissé nyúlik, és diszkretizált. Ez numerikus összevetés a cikk ábráival és szövegével, nem laboratóriumi kísérlet.',
 
   checksHeading: 'Összevetés a cikkel',
   tableIntro: 'Minden sor egy-egy számot vet össze. A 9(c) ábra alakjainál ez a középpont y(1/2) magassága azoknál a befogási szögeknél, ahová a 9(b) ábra az egyes alakokat helyezi; a cikk értékét a preprintből digitalizált görbéjén, a hossza felénél mérjük. Az alakok és a legközelebbi számított görbék közötti távolságok mediánja a csíkhossz 0,002–0,005-szöröse. A 3.2. szakasz értékei a szövegből származnak, amely a határterheket negatív számként közli; a táblázat a nagyságukat adja. A ✓ azt jelzi, hogy az eltérés a magasságoknál 0,008-on, a terheknél és görbületeknél 5 %-on, az optimális szögnél 0,01125 radiánon belül van.',
@@ -331,7 +331,7 @@ const hu: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Folyóiratváltozat',
 
-  interactive: 'Az alkalmazás a cikk esetével indul. A csúszkák a terhet, annak eloszlását, a rudak számát és a téglalap távoli sarkát változtatják, és minden változtatás élőben újraszámol; a „Vissza a cikkhez” gomb visszaállítja a 3.4. szakasz esetét. Kisebb teher alatt a csúcspont elmozdul, és ugyanaz a téglalap visszahozza az ívet; nagyobb teher alatt a megoldó nem talált közeli egyensúlyt. A leállás egyik magyarázata egy lehetséges redő.',
+  interactive: 'Az alkalmazás a cikk esetével indul. A csúszkák a terhet, annak eloszlását, a rudak számát és a téglalap távoli sarkát változtatják, és a változtatás véglegesítése újraindítja a számítást; a „Vissza a cikkhez” gomb visszaállítja a 3.4. szakasz esetét. Kisebb teher alatt a csúcspont elmozdul, és ugyanaz a téglalap visszahozza az ívet; nagyobb teher alatt a megoldó nem talált közeli egyensúlyt. A leállás egyik magyarázata egy lehetséges redő.',
   tryLight: 'Próbálja ki: q = 1,5',
   tryHeavy: 'Próbálja ki: q = 4',
   why: {
@@ -389,6 +389,7 @@ const hu: Strings = {
 };
 
 const it: Strings = {
+  exact: "esatto",
   title: shapeCard.it.title,
   referenceLabel: 'Rispetto all’arco esatto e alle nostre esecuzioni',
   lead: shapeCard.it.hook,
@@ -411,21 +412,17 @@ const it: Strings = {
 
   checksHeading: 'Confronto con l’articolo',
   tableIntro: 'Ogni riga confronta un numero. Per le forme della Figura 9(c) è l’altezza del punto medio y(1/2), agli angoli di incastro in cui la Figura 9(b) colloca ciascuna forma; il valore dell’articolo è misurato sulla sua curva, digitalizzata dal preprint, a metà della sua lunghezza. Anche le curve intere giacciono sul nostro percorso, entro 0.002–0.005 della lunghezza della lamina. I valori della Sezione 3.2 sono letti dal testo, che riporta i carichi limite come numeri negativi; la tabella ne dà il modulo. ✓ indica concordanza entro 0.008 per le altezze e entro il 5% per gli altri valori.',
-  table: { quantity: 'Grandezza', paper: 'Articolo', ours: 'Stabileo', difference: 'Differenza' },
-  groups: { figure: 'Figura 9(c): forme lungo il percorso', values: 'Sezione 3.2: carichi limite e Tabella 1', exact: 'Soluzione esatta' },
   shapeRow: 'Forma {k}: altezza del punto medio y(1/2)',
   setting: 'Θ = {t} · Δ = {d}',
   limitRow: 'Carico limite, {load}',
   curvatureRow: 'Curvatura massima a q = 2.5, {load}',
   uniform: 'carico uniforme',
   half: 'carico sulla prima metà della lunghezza d’arco',
-  notReached: 'non raggiunto',
   optimumRow: 'Carico limite massimo, carico sulla prima metà della lunghezza d’arco, Θ = 0.66',
   optimumNote: 'articolo a Δ = {p}, Stabileo a Δ = {o}',
   afterSnap: 'raggiunto dopo uno scatto',
   arcRow: 'Lamina scarica a Θ = 1',
   arcNote: 'massima distanza dalla circonferenza di raggio 1/2, rispetto al raggio',
-  exactZero: '0 (esatto)',
   openNote: 'Le righe segnate ✗ sono aperte. La sezione successiva spiega da dove viene ciascuna differenza.',
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versione su rivista',
@@ -437,12 +434,12 @@ const it: Strings = {
     heading: 'Perché i numeri differiscono',
     intro: 'Ogni ✗ nella tabella ha una causa propria. Apri una voce per i dettagli.',
     items: [
-      { title: 'Cosa abbiamo escluso: mesh, allungamento e convenzione degli angoli', body: 'Mesh: da 96 a 192 aste nessun valore della tabella cambia di più dello 0.1 %, e un test del motore verifica che l’errore del telaio scende con il quadrato della lunghezza dell’asta su archi circolari esatti. Allungamento: la rigidezza assiale mantiene la deformazione sotto 10⁻⁴, e la lamina scarica a Θ = 1 giace sulla circonferenza esatta con uno scarto di 3·10⁻⁵ del suo raggio. Convenzione: con Δ letto come somma delle tangenti agli estremi, le cinque forme cadono dove la Figura 9(b) le indica; con la semisomma non cadrebbero lì.' },
-      { title: 'Sezione 3.2 e Tabella 1: gli scarti maggiori riguardano il carico sulla prima metà della lunghezza d’arco', body: 'Con il carico uniforme i quattro valori della Sezione 3.2 e della Tabella 1 sono entro l’1.2–2.7 % dell’articolo. Con il carico sulla prima metà della lunghezza d’arco sono tutti fuori: il carico limite in (0.9; 0) è inferiore del 5.4 %, il miglior carico limite lungo Θ = 0.66 è inferiore del 6.5 % e si trova 0.2 più in basso in Δ, e la curvatura in (0.64; 1.16) è superiore del 12 % perché quel punto sta sulla nostra curva di biforcazione, dove la curvatura cambia rapidamente. Il nostro è Q = 2 sulla prima metà della lunghezza d’arco, verticale e di direzione fissa, con lo stesso totale del carico uniforme. Anche con angoli simmetrici il carico su un solo lato rompe la simmetria. Il confronto con un carico su metà della luce orizzontale resta da eseguire. L’articolo riporta questi valori arrotondati (≈ 2.5, ≈ 4.0), quindi parte dello scarto può essere dovuta all’arrotondamento.' },
-      { title: 'Dopo uno scatto, la statica non decide dove atterra la lamina', body: 'Due righe della Tabella 1 sono raggiunte dopo uno scatto: caricato da fermo, l’arco perde stabilità prima di q = 2.5 e salta in un altro stato stabile. Su quale stato atterri lo decide la dinamica del salto, che un modello quasi statico non ha. Spingiamo la lamina lungo il suo modo critico, la forma in cui perde stabilità, e manteniamo lo stato stabile a cui porta. Con il carico uniforme in (0.64; 1.16) atterra dove atterra l’articolo: 11.38 contro 11.7. Con il carico sulla prima metà della lunghezza d’arco in (0,96; 0) atterra su uno stato con curvatura 14.1, mentre l’articolo riporta 7.6, un altro stato stabile agli stessi angoli.' },
+      { title: 'Cosa abbiamo escluso: mesh, allungamento e convenzione degli angoli', body: 'Mesh: da 96 a 192 aste né i carichi limite né le curvature massime riportate cambiano di più dello 0.1 %, e un test del motore verifica che l’errore del telaio scende con il quadrato della lunghezza dell’asta su archi circolari esatti. Allungamento: la rigidezza assiale mantiene la deformazione sotto 10⁻⁴, e la lamina scarica a Θ = 1 giace sulla circonferenza esatta con uno scarto di 3·10⁻⁵ del suo raggio. Convenzione: con Δ letto come somma delle tangenti agli estremi, le cinque forme cadono dove la Figura 9(b) le indica; con la semisomma non cadrebbero lì.' },
+      { title: 'Sezione 3.2 e Tabella 1: gli scarti maggiori riguardano il carico sulla prima metà della lunghezza d’arco', body: 'Con il carico uniforme i quattro valori della Sezione 3.2 e della Tabella 1 sono entro l’1.2–2.7 % dell’articolo. Con il carico sulla prima metà della lunghezza d’arco sono tutti fuori: il carico limite in (0.9; 0) è inferiore del 5.4 %, il miglior carico limite lungo Θ = 0.66 è inferiore del 6.5 % e si trova 0.2 più in basso in Δ, e la curvatura in (0.64; 1.16) è superiore del 12 % perché quel punto sta sulla nostra curva di biforcazione, dove la curvatura cambia rapidamente. Il nostro è Q = 2 sulla prima metà della lunghezza d’arco, verticale e di direzione fissa, con lo stesso totale del carico uniforme. A Δ = 0 l’arco scarico è simmetrico. La metà caricata è scelta secondo la coordinata materiale di riferimento s. Sotto carico asimmetrico il punto medio può spostarsi orizzontalmente: lo scarto del 5.4 % può dipendere dalla convenzione. L’articolo riporta questi valori arrotondati (≈ 2.5, ≈ 4.0), quindi parte dello scarto può essere dovuta all’arrotondamento.' },
+      { title: 'Dopo uno scatto, la statica non decide dove atterra la lamina', body: 'Due righe della Tabella 1 sono raggiunte dopo uno scatto: caricato da fermo, l’arco perde stabilità prima di q = 2.5 e salta in un altro stato stabile. Su quale stato atterri lo decide la dinamica del salto, che un modello quasi statico non ha. Spingiamo la lamina lungo il suo modo critico, la forma in cui perde stabilità, e manteniamo lo stato stabile a cui porta. Con il carico uniforme in (0.64; 1.16) la curvatura massima è 11,38 contro 11,7, uno scarto del 2,7%. Questo solo valore non identifica il ramo. Con il carico sulla prima metà della lunghezza d’arco in (0,96; 0) atterra su uno stato con curvatura 14.1, mentre l’articolo riporta 7.6. Diversi stati dopo lo scatto sono una spiegazione possibile.' },
       { title: 'La forma 4 sta accanto alla cuspide, dove l’altezza cambia rapidamente', body: 'Le forme 1, 2, 3 e 5 concordano entro 0.005 della lunghezza della lamina. La forma 4 sta appena oltre la cuspide, dove l’altezza del punto medio cala rapidamente al crescere di Δ: il nostro percorso passa per l’altezza dell’articolo a Δ ≈ 1.22 invece di 1.3. Le altezze dell’articolo derivano dalla digitalizzazione della sua figura, che aggiunge circa ±0.005.' },
       { title: 'La soglia di curvatura del percorso', body: 'L’articolo mantiene la curvatura lungo il percorso sotto 6. La nostra forma invertita alla fine del percorso, che corrisponde alla Figura 9(c), raggiunge circa 10.6 vicino agli incastri. L’articolo può applicare la soglia a un’altra parte del percorso o misurare la curvatura in modo diverso; la riportiamo e non la applichiamo.' },
-      { title: 'Due modelli numerici della stessa lamina', body: 'L’articolo risolve l’elastica inestensibile con un proprio metodo numerico. Stabileo risolve la lamina con aste di telaio che seguono la sua rotazione (una formulazione corotazionale): ogni asta è una trave rettilinea il cui allungamento e le cui rotazioni di estremità, misurati dalla sua corda, danno le forze, e la sua rigidezza tangente include come lo sforzo normale e i momenti di estremità cambiano con la geometria. Il raffinamento mostra la convergenza della risposta discretizzata. EA resta finito e la deformazione assiale misurata resta sotto 10⁻⁴. Non può recuperare un diverso enunciato del problema: se il carico, gli angoli o gli arrotondamenti differiscono, il solutore risponde al nostro enunciato, non a quello dell’articolo.' },
+      { title: 'Due modelli numerici della stessa lamina', body: 'L’articolo risolve l’elastica inestensibile con un proprio metodo numerico. Stabileo risolve la lamina con aste di telaio che seguono la sua rotazione (una formulazione corotazionale): ogni asta è una trave rettilinea il cui allungamento e le cui rotazioni di estremità, misurati dalla sua corda, danno le forze, e la sua rigidezza tangente include come lo sforzo normale e i momenti di estremità cambiano con la geometria. Il raffinamento a rigidezza assiale fissa verifica la convergenza della risposta discretizzata. EA resta finito e la deformazione assiale misurata resta sotto 10⁻⁴. Non può recuperare un diverso enunciato del problema: se il carico, gli angoli o gli arrotondamenti differiscono, il solutore risponde al nostro enunciato, non a quello dell’articolo.' },
       { title: 'Cosa lo risolverebbe', body: 'Tre cose dagli autori: come è definito il carico sulla prima metà della lunghezza d’arco e i valori non arrotondati della Sezione 3.2; quale stato riporta la Tabella 1 dopo uno scatto; e i percorsi calcolati e le curve di biforcazione, così che il confronto non dipenda più dalla lettura delle figure.' },
     ],
   },
@@ -460,7 +457,6 @@ const it: Strings = {
 
   caseLabel: 'Vista',
   tabs: { strip: 'Lamina', path: 'Percorso' },
-  strip: 'Lamina sotto q = 2.5',
   curvature: 'Curvatura κ',
   coordinates: 'Coordinate in unità della lunghezza della lamina; il colore è la curvatura.',
   stability: 'Stabilità',
@@ -507,7 +503,7 @@ const zh: Strings = {
   tryBelow: '试试 Δ = 0.6',
   tryFold: '试试 Θ = 1.05',
   limitsHeading: '局限',
-  limits: '与论文一样，模型是平面的。不追踪不稳定分支，因为生产环境弧长求解器尚不支持给定转角；图 9(a) 的平衡曲面没有复现，折点表现为附近不存在平衡状态的位置。共旋框架略有可伸长性，且经过离散。这是与论文的图和文字所做的数值比较，不是实验室试验。',
+  limits: '与论文一样，模型是平面的。不追踪不稳定分支，因为生产环境弧长求解器尚不支持给定转角；图 9(a) 的平衡曲面没有复现，求解器未找到邻近平衡态不能证明存在折点。共旋框架略有可伸长性，且经过离散。这是与论文的图和文字所做的数值比较，不是实验室试验。',
 
   checksHeading: '与论文的比较',
   tableIntro: '每一行比较一个数。对于图 9(c) 的各形状，比较的是中点高度 y(1/2)，取图 9(b) 为每种形状标注的夹具角度；论文的值是在其曲线（从预印本中数字化得到）一半长度处测得的。各形状与最接近的计算曲线之间的距离中位数为板条长度的 0.002 至 0.005。第 3.2 节的数值取自正文，其中把极限荷载写成负数；表中给出的是其大小。✓ 表示一致：高度在 0.008 以内，荷载和曲率在 5% 以内，最优角度在 0.01125 rad 以内。',
@@ -527,7 +523,7 @@ const zh: Strings = {
   paper: '预印本 (arXiv:2509.12916v1)',
   journal: '期刊版本',
 
-  interactive: '应用打开时显示论文的算例。其滑块可改变荷载、荷载的分布方式、杆件数量和矩形的远端角点，每次更改都会实时重新计算；「返回论文」可恢复第 3.4 节。荷载较小时，尖点会移动，同一个矩形能使拱返回；荷载较大时 求解器未找到邻近平衡态，可能遇到了折点。',
+  interactive: '应用打开时显示论文的算例。其滑块可改变荷载、荷载的分布方式、杆件数量和矩形的远端角点，确认更改后会重新计算；「返回论文」可恢复第 3.4 节。荷载较小时，尖点会移动，同一个矩形能使拱返回；荷载较大时 求解器未找到邻近平衡态，可能遇到了折点。',
   tryLight: '试试 q = 1.5',
   tryHeavy: '试试 q = 4',
   why: {
@@ -598,12 +594,12 @@ const de: Strings = {
   method: 'Wir modellieren den Streifen mit 60 Stäben des korotationalen 2D-Rahmenelements, das Stabileo im Produktivbetrieb verwendet (EA·L²/EI = 8·10⁵π², sodass die Längsdehnung unter 10⁻⁴ bleibt). Für dieses Experiment hat der Rechenkern zwei Fähigkeiten erhalten: vorgegebene Endverdrehungen und Verschiebungen in der geometrisch nichtlinearen Berechnung sowie Berechnungen, die von einem konvergierten Zustand aus weiterlaufen. Den ersten Zustand erreichen wir wie der Artikel: Die Einspannungen drehen sich, während B gleitet, dann wird B festgehalten und auf sin 1 verschoben, und erst danach wird die Last aufgebracht. Anschließend bewegen sich die Aktoren in Schritten von 0,02 rad. Jeder Zustand wird auf Stabilität geprüft: Seine Tangentensteifigkeit muss positiv definit sein.',
   convention: 'Wie Θ und Δ auf die Endtangenten abgebildet werden, haben wir anhand der Abbildungen festgelegt. Θ ist die halbe Differenz der Tangenten und Δ ihre Summe: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Mit dieser Lesart fallen die Formen aus Abbildung 9(c) auf die Ecken des Rechtecks, wo Abbildung 9(b) sie bezeichnet; wäre Δ die halbe Summe, lägen sie auf halber Länge seiner Seiten.',
   runHeading: 'Was die Rechnung zeigt',
-  runText: 'Jeder Zustand entlang des Pfades ist stabil, und keiner springt gegenüber seinem Nachbarn: Die Mittelpunktshöhe geht bei denselben Einspannwinkeln stetig von y(1/2) = {start} am Bogen auf {end} an der invertierten Form über.',
-  cusp: 'Das Rechteck muss die Spitze umlaufen, die nahe (Θ, Δ) = (1,2; 1,2) liegt. Liegt seine ferne Ecke bei Δ = 0,6, kehrt der Streifen als Bogen zurück. Mit Θ = 1,05 kreuzt der Pfad die Falte, an der der Bogen aufhört zu existieren, und in der Nähe findet sich kein Gleichgewicht: Dort würde der Streifen durchschlagen.',
+  runText: 'Jeder abgetastete Zustand ist stabil, und keiner springt gegenüber seinem Nachbarn: Die Mittelpunktshöhe geht bei denselben Einspannwinkeln stetig von y(1/2) = {start} am Bogen auf {end} an der invertierten Form über.',
+  cusp: 'Das Rechteck muss die Spitze umlaufen, die nahe (Θ, Δ) = (1,2; 1,2) liegt. Liegt seine ferne Ecke bei Δ = 0,6, kehrt der Streifen als Bogen zurück. Mit Θ = 1,05 fand der Solver kein nahes Gleichgewicht. Eine mögliche Falte könnte den Abbruch erklären.',
   tryBelow: 'Δ = 0,6 ausprobieren',
   tryFold: 'Θ = 1,05 ausprobieren',
   limitsHeading: 'Grenzen',
-  limits: 'Das Modell ist eben, wie im Artikel. Instabile Äste werden nicht verfolgt, weil das produktive Bogenlängenverfahren noch keine vorgegebenen Verdrehungen annimmt; die Gleichgewichtsfläche aus Abbildung 9(a) wird nicht nachgebildet, und eine Falte zeigt sich als der Punkt, an dem es in der Nähe kein Gleichgewicht gibt. Der korotationale Rahmen ist leicht dehnbar und diskretisiert. Dies ist ein numerischer Vergleich mit den Abbildungen und dem Text des Artikels, kein Laborversuch.',
+  limits: 'Das Modell ist eben, wie im Artikel. Instabile Äste werden nicht verfolgt, weil das produktive Bogenlängenverfahren noch keine vorgegebenen Verdrehungen annimmt; die Gleichgewichtsfläche aus Abbildung 9(a) wird nicht nachgebildet, und eine erfolglose Suche nach einem nahen Gleichgewicht belegt keine Falte. Der korotationale Rahmen ist leicht dehnbar und diskretisiert. Dies ist ein numerischer Vergleich mit den Abbildungen und dem Text des Artikels, kein Laborversuch.',
 
   checksHeading: 'Vergleich mit dem Artikel',
   tableIntro: 'Jede Zeile vergleicht eine Zahl. Für die Formen aus Abbildung 9(c) ist es die Mittelpunktshöhe y(1/2) bei den Einspannwinkeln, an denen Abbildung 9(b) die jeweilige Form verortet; der Wert des Artikels wird auf seiner aus dem Preprint digitalisierten Kurve bei halber Kurvenlänge gemessen. Die medianen Abstände zwischen jeder Form und der nächstgelegenen berechneten Kurve betragen 0,002 bis 0,005 Streifenlängen. Die Werte aus Abschnitt 3.2 stammen aus dem Text, der die Grenzlasten als negative Zahlen angibt; die Tabelle nennt ihren Betrag. ✓ markiert Übereinstimmung innerhalb von 0,008 bei den Höhen, von 5 % bei Lasten und Krümmungen und von 0,01125 rad beim optimalen Winkel.',
@@ -623,7 +619,7 @@ const de: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Zeitschriftenfassung',
 
-  interactive: 'Die App öffnet mit dem Fall des Artikels. Ihre Schieberegler ändern die Last, ihre Verteilung, die Zahl der Stäbe und die ferne Ecke des Rechtecks, und jede Änderung wird live neu berechnet; „Zurück zum Artikel“ stellt Abschnitt 3.4 wieder her. Unter einer leichteren Last verschiebt sich die Spitze, und dasselbe Rechteck bringt den Bogen zurück; unter einer schwereren trifft der Pfad auf eine Falte, und der Streifen schlägt durch.',
+  interactive: 'Die App öffnet mit dem Fall des Artikels. Ihre Schieberegler ändern die Last, ihre Verteilung, die Zahl der Stäbe und die ferne Ecke des Rechtecks, und nach Bestätigung der Änderung beginnt die Rechnung erneut; „Zurück zum Artikel“ stellt Abschnitt 3.4 wieder her. Unter einer leichteren Last verschiebt sich die Spitze, und dasselbe Rechteck bringt den Bogen zurück; bei höherer Last fand der Solver kein nahes Gleichgewicht. Eine mögliche Falte könnte den Abbruch erklären.',
   tryLight: 'q = 1,5 ausprobieren',
   tryHeavy: 'q = 4 ausprobieren',
   why: {
@@ -666,7 +662,7 @@ const de: Strings = {
   plane: 'Pfad der Aktoren in der (Θ, Δ)-Ebene',
   pathPlot: 'Mittelpunktshöhe y(1/2) entlang des Pfades',
   stepAxis: 'Schritt entlang des Pfades',
-  runNote: 'Jede Änderung wird live neu berechnet. Unterhalb der Spitze kehrt der Streifen als Bogen zurück; hinter der Falte bricht der Pfad ab.',
+  runNote: mainCopy.de.runNote,
   cornerTheta: 'Ferne Ecke Θ',
   cornerDelta: 'Ferne Ecke Δ',
   run: 'Live neu berechnen', stop: 'Anhalten', restart: 'Neu starten',
@@ -694,12 +690,12 @@ const fr: Strings = {
   method: 'Nous modélisons la lame avec 60 barres de l’élément de portique 2D corotationnel qu’utilise Stabileo en production (EA·L²/EI = 8·10⁵π², de sorte que la déformation axiale reste inférieure à 10⁻⁴). Pour cette expérience, le moteur a gagné deux capacités : des rotations et des déplacements imposés en analyse géométriquement non linéaire, et des analyses qui repartent d’un état convergé. Nous atteignons le premier état comme l’article : les encastrements tournent pendant que B glisse, puis B est bloqué et amené à sin 1, et ce n’est qu’ensuite que la charge est appliquée. Les actionneurs avancent ensuite par pas de 0,02 rad. La stabilité de chaque état est vérifiée : sa rigidité tangente doit être définie positive.',
   convention: 'La correspondance entre Θ, Δ et les tangentes aux extrémités a été fixée d’après les figures. Θ est la demi-différence des tangentes et Δ leur somme : θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Avec cette lecture, les formes de la figure 9(c) tombent sur les coins du rectangle, là où la figure 9(b) les repère ; si Δ était la demi-somme, elles tomberaient au milieu de ses côtés.',
   runHeading: 'Ce que montre le calcul',
-  runText: 'Tous les états du chemin sont stables et aucun ne saute par rapport à son voisin : aux mêmes angles d’encastrement, la hauteur du point milieu passe continûment de y(1/2) = {start} sur l’arc à {end} sur la forme inversée.',
-  cusp: 'Le rectangle doit contourner le point de rebroussement, situé près de (Θ, Δ) = (1,2 ; 1,2). Avec son coin éloigné à Δ = 0,6, la lame revient en arc. Avec Θ = 1,05, le chemin franchit le pli où l’arc cesse d’exister, et aucun équilibre n’est trouvé à proximité : la lame y subirait un claquage.',
+  runText: 'Tous les états échantillonnés sont stables et aucun ne saute par rapport à son voisin : aux mêmes angles d’encastrement, la hauteur du point milieu passe continûment de y(1/2) = {start} sur l’arc à {end} sur la forme inversée.',
+  cusp: 'Le rectangle doit contourner le point de rebroussement, situé près de (Θ, Δ) = (1,2 ; 1,2). Avec son coin éloigné à Δ = 0,6, la lame revient en arc. Avec Θ = 1,05, le solveur ne trouve aucun équilibre proche. Un pli possible expliquerait cet arrêt.',
   tryBelow: 'Essayer Δ = 0,6',
   tryFold: 'Essayer Θ = 1,05',
   limitsHeading: 'Limites',
-  limits: 'Le modèle est plan, comme dans l’article. Les branches instables ne sont pas suivies, car la méthode de longueur d’arc de production n’accepte pas encore de rotations imposées ; la surface d’équilibre de la figure 9(a) n’est pas reproduite, et un pli apparaît comme le point où il n’existe aucun équilibre voisin. Le portique corotationnel est légèrement extensible et discrétisé. Il s’agit d’une comparaison numérique avec les figures et le texte de l’article, pas d’un essai en laboratoire.',
+  limits: 'Le modèle est plan, comme dans l’article. Les branches instables ne sont pas suivies, car la méthode de longueur d’arc de production n’accepte pas encore de rotations imposées ; la surface d’équilibre de la figure 9(a) n’est pas reproduite, et l’échec de la recherche d’un équilibre proche ne démontre pas la présence d’un pli. Le portique corotationnel est légèrement extensible et discrétisé. Il s’agit d’une comparaison numérique avec les figures et le texte de l’article, pas d’un essai en laboratoire.',
 
   checksHeading: 'Comparaison avec l’article',
   tableIntro: 'Chaque ligne compare un nombre. Pour les formes de la figure 9(c), c’est la hauteur du point milieu y(1/2), aux angles d’encastrement où la figure 9(b) place chaque forme ; la valeur de l’article est mesurée sur sa courbe, numérisée à partir de la prépublication, à mi-longueur. Les distances médianes entre chaque forme et la courbe calculée la plus proche vont de 0,002 à 0,005 longueur de lame. Les valeurs de la section 3.2 sont lues dans le texte, qui donne les charges limites sous forme de nombres négatifs ; le tableau en donne la valeur absolue. ✓ indique un accord à 0,008 près pour les hauteurs, à 5 % près pour les charges et les courbures et à 0,01125 rad près pour l’angle optimal.',
@@ -719,7 +715,7 @@ const fr: Strings = {
   paper: 'Prépublication (arXiv:2509.12916v1)',
   journal: 'Version de la revue',
 
-  interactive: 'L’application s’ouvre sur le cas de l’article. Ses curseurs modifient la charge, sa répartition, le nombre de barres et le coin éloigné du rectangle, et chaque modification est recalculée en direct ; « Retour à l’article » rétablit la section 3.4. Sous une charge plus légère, le point de rebroussement se déplace et le même rectangle ramène l’arc ; sous une charge plus lourde, le chemin rencontre un pli et la lame subit un claquage.',
+  interactive: 'L’application s’ouvre sur le cas de l’article. Ses curseurs modifient la charge, sa répartition, le nombre de barres et le coin éloigné du rectangle, et la confirmation du changement relance le calcul ; « Retour à l’article » rétablit la section 3.4. Sous une charge plus légère, le point de rebroussement se déplace et le même rectangle ramène l’arc ; sous une charge plus lourde le solveur ne trouve aucun équilibre proche. Un pli possible expliquerait cet arrêt.',
   tryLight: 'Essayer q = 1,5',
   tryHeavy: 'Essayer q = 4',
   why: {
@@ -762,7 +758,7 @@ const fr: Strings = {
   plane: 'Chemin des actionneurs dans le plan (Θ, Δ)',
   pathPlot: 'Hauteur du point milieu y(1/2) le long du chemin',
   stepAxis: 'Pas le long du chemin',
-  runNote: 'Chaque modification est recalculée en direct. En deçà du point de rebroussement, la lame revient en arc ; au-delà du pli, le chemin s’arrête.',
+  runNote: mainCopy.fr.runNote,
   cornerTheta: 'Coin éloigné Θ',
   cornerDelta: 'Coin éloigné Δ',
   run: 'Recalculer en direct', stop: 'Arrêter', restart: 'Recommencer',
@@ -790,12 +786,12 @@ const tr: Strings = {
   method: 'Şeridi, Stabileo’nun üretimde kullandığı 2B korotasyonel çerçeve elemanından 60 çubukla modelliyoruz (EA·L²/EI = 8·10⁵π², böylece eksenel birim şekil değiştirme 10⁻⁴’ün altında kalır). Bu deney için hesap motoruna iki yetenek eklendi: geometrik olarak doğrusal olmayan analizde öngörülen uç dönmeleri ve yer değiştirmeler ile yakınsamış bir durumdan devam eden analizler. İlk duruma makaledeki gibi ulaşıyoruz: B kayarken kıskaçlar döner, ardından B tutulup sin 1 konumuna taşınır ve yük ancak bundan sonra uygulanır. Daha sonra eyleyiciler 0,02 rad’lık adımlarla ilerler. Her durumun kararlılığı denetlenir: teğet rijitliği pozitif tanımlı olmalıdır.',
   convention: 'Θ ve Δ’nın uç teğetlerine nasıl karşılık geldiğini şekillere bakarak belirledik. Θ teğetlerin farkının yarısı, Δ ise toplamlarıdır: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Bu okumayla Şekil 9(c)’deki biçimler, Şekil 9(b)’nin onları işaretlediği yerlere, yani dikdörtgenin köşelerine düşer; Δ yarı toplam olsaydı kenarların ortasına düşerlerdi.',
   runHeading: 'Hesap ne gösteriyor',
-  runText: 'Yol boyunca her durum kararlıdır ve hiçbiri komşusundan sıçramaz: aynı kıskaç açılarında orta nokta yüksekliği, kemerdeki y(1/2) = {start} değerinden ters biçimdeki {end} değerine sürekli olarak geçer.',
-  cusp: 'Dikdörtgen, (Θ, Δ) = (1,2; 1,2) yakınındaki sivri ucun çevresinden dolaşmalıdır. Uzak köşe Δ = 0,6’da olduğunda şerit kemer olarak geri döner. Θ = 1,05 ile yol, kemerin var olmaktan çıktığı kıvrımı keser ve yakında bir denge bulunmaz: şerit orada ani sıçrama yapardı.',
+  runText: 'Örneklenen her durum kararlıdır ve hiçbiri komşusundan sıçramaz: aynı kıskaç açılarında orta nokta yüksekliği, kemerdeki y(1/2) = {start} değerinden ters biçimdeki {end} değerine sürekli olarak geçer.',
+  cusp: 'Dikdörtgen, (Θ, Δ) = (1,2; 1,2) yakınındaki sivri ucun çevresinden dolaşmalıdır. Uzak köşe Δ = 0,6’da olduğunda şerit kemer olarak geri döner. Θ = 1,05 için çözücü yakında denge bulamadı. Olası bir kıvrım bu durmayı açıklayabilir.',
   tryBelow: 'Δ = 0,6 deneyin',
   tryFold: 'Θ = 1,05 deneyin',
   limitsHeading: 'Sınırlamalar',
-  limits: 'Model, makaledeki gibi düzlemseldir. Kararsız kollar izlenmez, çünkü üretimdeki yay uzunluğu çözücüsü henüz öngörülen dönmeleri kabul etmiyor; Şekil 9(a)’daki denge yüzeyi yeniden üretilmez ve bir kıvrım, yakında hiçbir dengenin bulunmadığı nokta olarak ortaya çıkar. Korotasyonel çerçeve hafifçe uzayabilir ve ayrıklaştırılmıştır. Bu, makalenin şekilleri ve metniyle sayısal bir karşılaştırmadır, laboratuvar deneyi değildir.',
+  limits: 'Model, makaledeki gibi düzlemseldir. Kararsız kollar izlenmez, çünkü üretimdeki yay uzunluğu çözücüsü henüz öngörülen dönmeleri kabul etmiyor; Şekil 9(a)’daki denge yüzeyi yeniden üretilmez ve yakında denge bulunamaması bir kıvrım olduğunu kanıtlamaz. Korotasyonel çerçeve hafifçe uzayabilir ve ayrıklaştırılmıştır. Bu, makalenin şekilleri ve metniyle sayısal bir karşılaştırmadır, laboratuvar deneyi değildir.',
 
   checksHeading: 'Makaleyle karşılaştırma',
   tableIntro: 'Her satır bir sayıyı karşılaştırır. Şekil 9(c)’deki biçimler için bu, Şekil 9(b)’nin her biçimi yerleştirdiği kıskaç açılarındaki orta nokta yüksekliği y(1/2)’dir; makalenin değeri, ön baskıdan sayısallaştırılan eğrisi üzerinde, eğri boyunun yarısında ölçülür. Her şekil ile en yakın hesaplanan eğri arasındaki medyan uzaklık şerit boyunun 0,002 ila 0,005 katıdır. Bölüm 3.2’deki değerler, limit yükleri negatif sayılar olarak veren metinden okunur; tablo bunların büyüklüğünü verir. ✓, yüksekliklerde 0,008, yüklerde ve eğriliklerde %5, en uygun açıda 0,01125 rad içinde uyumu gösterir.',
@@ -815,7 +811,7 @@ const tr: Strings = {
   paper: 'Ön baskı (arXiv:2509.12916v1)',
   journal: 'Dergi sürümü',
 
-  interactive: 'Uygulama makaledeki durumla açılır. Kaydırıcılar yükü, yükün dağılımını, çubuk sayısını ve dikdörtgenin uzak köşesini değiştirir ve her değişiklik canlı olarak yeniden hesaplanır; “Makaleye dön” Bölüm 3.4’ü geri getirir. Daha hafif bir yük altında sivri uç yer değiştirir ve aynı dikdörtgen kemeri geri getirir; daha ağır bir yük altında yol bir kıvrıma rastlar ve şerit ani sıçrama yapar.',
+  interactive: 'Uygulama makaledeki durumla açılır. Kaydırıcılar yükü, yükün dağılımını, çubuk sayısını ve dikdörtgenin uzak köşesini değiştirir ve değişiklik onaylandığında hesap yeniden başlar; “Makaleye dön” Bölüm 3.4’ü geri getirir. Daha hafif bir yük altında sivri uç yer değiştirir ve aynı dikdörtgen kemeri geri getirir; daha ağır bir yük altında çözücü yakında denge bulamadı. Olası bir kıvrım bu durmayı açıklayabilir.',
   tryLight: 'q = 1,5 deneyin',
   tryHeavy: 'q = 4 deneyin',
   why: {
@@ -858,7 +854,7 @@ const tr: Strings = {
   plane: '(Θ, Δ) düzleminde eyleyici yolu',
   pathPlot: 'Yol boyunca orta nokta yüksekliği y(1/2)',
   stepAxis: 'Yol boyunca adım',
-  runNote: 'Her değişiklik canlı olarak yeniden hesaplanır. Sivri ucun altında şerit kemer olarak geri döner; kıvrımın ötesinde yol durur.',
+  runNote: mainCopy.tr.runNote,
   cornerTheta: 'Uzak köşe Θ',
   cornerDelta: 'Uzak köşe Δ',
   run: 'Canlı yeniden hesapla', stop: 'Durdur', restart: 'Yeniden başlat',

@@ -5,7 +5,6 @@ export const it: Strings = {
   title: archCard.it.title,
   lead: archCard.it.hook,
   referenceLabel: 'Confronto con soluzioni pubblicate e con un’implementazione indipendente',
-  publishedWhy: 'L’articolo di Heyman non è stato consultato qui; la tabella confronta con le soluzioni pubblicate tabulate da Rizzi et al. (2010).',
 
   ideaHeading: 'La muratura come materiale plastico',
   idea: 'La teoria plastica della muratura di Heyman poggia su tre ipotesi: la pietra non resiste a trazione, non si schiaccia mai e i blocchi non scorrono mai l’uno sull’altro. In queste ipotesi un arco è sicuro se all’interno della muratura si può tracciare una linea delle pressioni in equilibrio con i carichi. Dove la linea tocca una faccia, il giunto può aprirsi e agisce come una cerniera; con abbastanza cerniere l’arco diventa un meccanismo e crolla. La resistenza conta poco: la stabilità è una questione di geometria.',

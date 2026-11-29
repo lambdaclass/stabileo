@@ -78,22 +78,18 @@ describe('four-cable model handoff', () => {
   });
 });
 
-it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
-  'known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, italian) => {
-    const original = publicI18n.locale;
-    try {
-      setLocale(locale);
-      const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
-      expect(notice).toContain(italian);
-      if (locale === 'it') {
-        expect(notice).toMatch(/inglese.*spagnolo.*portoghese.*italiano.*cinese/);
-        expect(notice.includes('ungherese')).toBe(PUBLIC_LOCALES.includes('hu'));
-        expect(notice).toContain('Per le altre lingue viene visualizzato il testo inglese.');
-      } else {
-        expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
-        expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
-        expect(notice).toContain('Other languages display this page in English.');
-      }
-    } finally { setLocale(original); }
-  },
-);
+it.each([
+  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'Per le altre lingue viene visualizzato il testo inglese.'],
+  ['de', /Englisch.*Spanisch.*Portugiesisch.*Italienisch.*Chinesisch/, 'Ungarisch', 'In anderen Sprachen wird die englische Fassung angezeigt.'],
+  ['fr', /anglais.*espagnol.*portugais.*italien.*chinois/, 'hongrois', 'Pour les autres langues, la version anglaise est affichée.'],
+  ['tr', /İngilizce.*İspanyolca.*Portekizce.*İtalyanca.*Çince/, 'Macarca', 'Diğer dillerde İngilizce sürüm gösterilir.'],
+] as const)('known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, languages, hungarian, fallback) => {
+  const original = publicI18n.locale;
+  try {
+    setLocale(locale);
+    const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
+    expect(notice).toMatch(languages);
+    expect(notice.includes(hungarian)).toBe(PUBLIC_LOCALES.includes('hu'));
+    expect(notice).toContain(fallback);
+  } finally { setLocale(original); }
+});

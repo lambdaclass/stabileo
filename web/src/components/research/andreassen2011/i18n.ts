@@ -607,8 +607,8 @@ const extrait = {
   "observed": "Errore osservato",
   "tolerance": "Tolleranza",
   "reason": "Motivo",
-  "model": "Mezza trave MBB: elementi quadrati unitari, vincoli orizzontali lungo il bordo sinistro e un vincolo verticale nell’angolo inferiore destro. Un carico unitario verso il basso agisce nell’angolo superiore sinistro. E0 = 1, ν = 0.3; tutte le grandezze sono adimensionali. Il raggio del filtro si misura in larghezze di elemento.",
-  "rounding": "Le densità della riproduzione sono arrotondate a 256 livelli per la visualizzazione (errore massimo 0.5/255); le densità dal vivo e le storie riportate mantengono la piena precisione.",
+  "model": "Mezza trave MBB: elementi quadrati unitari, vincoli orizzontali lungo il bordo sinistro e un vincolo verticale nell’angolo inferiore destro. Un carico unitario verso il basso agisce nell’angolo superiore sinistro. E0 = 1, ν = 0,3; tutte le grandezze sono adimensionali. Il raggio del filtro si misura in larghezze di elemento.",
+  "rounding": "Le densità della riproduzione sono arrotondate a 256 livelli per la visualizzazione (errore massimo 0,5/255); le densità dal vivo e le storie riportate mantengono la piena precisione.",
   "viewerDescription": "Densità del materiale della mezza trave MBB: il nero è pieno, il bianco è vuoto. Usa le frecce per spostare, + e − per lo zoom e il menu della vista per reimpostare.",
   "checkNames": [
     "Vincolo di volume OC",
@@ -637,10 +637,10 @@ const extrait = {
 const it: typeof original.en = {
   "experimentHeading": "L’esperimento",
   "overview": "L’abstract degli autori descrive un successore compatto del codice di 99 righe, che aggiunge il filtro di densità e migliora l’efficienza con la preallocazione e la vettorizzazione. Qui implementiamo il suo metodo principale di minima cedevolezza.",
-  "method": "Ogni quadrato usa un elemento bilineare in stato piano di tensione. SIMP interpola la sua rigidezza come E = 10⁻⁹ + ρᵖ(1 − 10⁻⁹). I criteri di ottimalità ridistribuiscono il materiale, con un limite di passo di 0.2. Il Cholesky sparso del motore risolve l’equilibrio a ogni iterazione.",
+  "method": "Ogni quadrato usa un elemento bilineare in stato piano di tensione. SIMP interpola la sua rigidezza come E = 10⁻⁹ + ρᵖ(1 − 10⁻⁹). I criteri di ottimalità ridistribuiscono il materiale, con un limite di passo di 0,2. Il Cholesky sparso del motore risolve l’equilibrio a ogni iterazione.",
   "reproductionHeading": "Riproduzione",
-  "defaultsDescription": "Valori predefiniti: 60 × 20 elementi, frazione di volume 0.5, penalizzazione 3, raggio del filtro 2.4. Sono quelli della sezione 3.4 e della Figura 3(a) del manoscritto degli autori (pagine 6–7). Il filtro di sensibilità e quello di densità usano le stesse impostazioni. Si mostrano le densità fisiche.",
-  "recordingDescription": "La cedevolezza si misura prima di ogni aggiornamento; volume e densità si registrano dopo, esattamente come in top88. Ci si ferma quando la massima variazione del progetto è al più 0.01. La sovrapposizione di riferimento si mostra solo con i parametri predefiniti.",
+  "defaultsDescription": "Valori predefiniti: 60 × 20 elementi, frazione di volume 0,5, penalizzazione 3, raggio del filtro 2,4. Sono quelli della sezione 3.4 e della Figura 3(a) del manoscritto degli autori (pagine 6–7). Il filtro di sensibilità e quello di densità usano le stesse impostazioni. Si mostrano le densità fisiche.",
+  "recordingDescription": "La cedevolezza si misura prima di ogni aggiornamento; volume e densità si registrano dopo, esattamente come in top88. Ci si ferma quando la massima variazione del progetto è al più 0,01. La sovrapposizione di riferimento si mostra solo con i parametri predefiniti.",
   "evidenceHeading": "Prove e limiti",
   "referenceDescription": "Il runner di riferimento scarica la funzione non modificata degli autori, ne controlla lo SHA-256 e osserva i dati a piena precisione nelle sue chiamate di disegno in GNU Octave. I test in Rust confrontano il numero di iterazioni, ogni cedevolezza, volume e variazione e le densità finali, insieme a verifiche indipendenti dell’elemento e del filtro.",
   "limitations": "Il confronto numerico usa il top88.m non modificato degli autori in GNU Octave. Il manoscritto accessibile riporta immagini ottimizzate e tabelle dei tempi, non la cedevolezza finale né il numero di iterazioni per questi casi. Non dichiariamo un confronto con le figure dell’articolo. L’accordo tra implementazioni non è una validazione sperimentale né una certificazione ingegneristica. Le condizioni al contorno alternative sono rimandate all’articolo del 2001; questo esperimento supporta il caso di carico MBB.",
@@ -688,7 +688,7 @@ export const text = {
  pt: { ...original.pt, ...extrapt, publishedLimitations: 'Não comparado: para estes casos o artigo publica imagens e tabelas de tempos, não valores de flexibilidade nem de iterações.' },
  de: { ...de, ...extrade }, fr: { ...fr, ...extrafr }, tr: { ...tr, ...extratr },
  hu: { ...hu, ...extrahu },
- it: { ...it, ...extrait, publishedLimitations: 'Confrontato con il top88.m non modificato degli autori in GNU Octave; impostazioni della Figura 3.' },
+ it: { ...it, ...extrait, publishedLimitations: 'Per questi casi l’articolo pubblica immagini e tabelle dei tempi, senza riportare cedevolezza o numero di iterazioni.' },
  zh: { ...zh, ...extrazh },
 };
 export const topoptStrings = (locale: string) => text[locale as keyof typeof text] ?? text.en;

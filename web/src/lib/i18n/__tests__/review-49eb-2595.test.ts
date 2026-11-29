@@ -51,8 +51,12 @@ it.each([
 });
 
 it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (locale, copy) => {
-  expect(copy.springsFoamComparison).toMatch(locale === 'it' ? /0,003(?!\d).*±0,002(?!\d)/ : /0\.003(?!\d).*±0\.002(?!\d)/);
-  expect(copy.springsNoReference).toContain(locale === 'it' ? '±0,002' : '±0.002');
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const margin = number.format(0.003);
+  const uncertainty = '±' + number.format(0.002);
+  expect(copy.springsFoamComparison).toContain(margin);
+  expect(copy.springsFoamComparison.slice(copy.springsFoamComparison.indexOf(margin) + margin.length)).toContain(uncertainty);
+  expect(copy.springsNoReference).toContain(uncertainty);
 });
 
 it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {

@@ -62,10 +62,10 @@ it('dispatches both combinations through production WASM wrappers with the modal
   } finally { vi.restoreAllMocks(); }
 });
 
-const numbers = (v: unknown) => JSON.stringify(v).match(/[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g) ?? [];
+const equationNumbers = (v: unknown) => JSON.stringify(v).match(/[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g) ?? [];
 
 it.each([['−20', '20'], ['10⁻⁸', '10⁸']])('known wrong result: #2595 — numeric tokens distinguish %s from %s', (a, b) => {
-  expect(numbers(a)).not.toEqual(numbers(b));
+  expect(equationNumbers(a)).not.toEqual(equationNumbers(b));
 });
 
 function checkEquations(equations: string) {
@@ -75,7 +75,7 @@ function checkEquations(equations: string) {
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
   expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
-  expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
+  expect(equationNumbers(equations).sort()).toEqual(equationNumbers(translations.en.equations).sort());
 }
 
 it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s']])('known wrong result: #2595 — rejects %s replaced by %s', (from, to) => {
