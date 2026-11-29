@@ -178,3 +178,38 @@ it('known wrong result: #1927 — saved homework can be regraded only against it
   const edited = { ...assigned, characteristics: [...assigned.characteristics, { label: 'extra', unit: 'kN', answer: { kind: 'literal' as const, value: 3 } }] };
   expect(remarkSubmission(edited, file.submission)).toBeNull();
 });
+
+describe('known wrong result: #1927 — answers without a question key are refused, not marked as unanswered', () => {
+  const keyless = (sub: Submission, which: (i: number) => boolean): Submission =>
+    ({ ...sub, answers: sub.answers.map((a, i) => (which(i) ? { label: a.label, answer: a.answer, outcome: a.outcome } : a)) });
+
+  it('refuses a legacy parametric submission with no keys at all', () => {
+    expect(remarkSubmission(spec(), keyless(rightAnswersFor('104233'), () => true))).toBeNull();
+  });
+
+  it('refuses a parametric submission with one keyless answer among keyed ones', () => {
+    expect(remarkSubmission(spec(), keyless(rightAnswersFor('104233'), (i) => i === 0))).toBeNull();
+  });
+
+  it('still refuses a keyless non-parametric submission, and marks the same answers when every one is keyed', () => {
+    const plain = getExerciseSpecs().find((s) => !s.params && !s.questionsOnly && s.supports.length > 0)!;
+    const ex = variantOf(plain);
+    const res = solveModel(ex.model);
+    if (typeof res === 'string') throw new Error(res);
+    const ids = specNodeIds(ex.model);
+    const answers = ex.supports.flatMap((s, i) => s.dofs.map((dof) => ({
+      key: `r:${i}:${dof}`, label: `${s.label} — ${dof}`, answer: readDisplayedReaction(res, ids[s.nodeIndex]!, dof)!.toFixed(3), outcome: 'correct' as const,
+    })));
+    const sub: Submission = { stabileoSubmission: 1, exerciseId: plain.id, exerciseTitle: plain.title, student: '', submittedAt: '', answers };
+    expect(remarkSubmission(plain, keyless(sub, (i) => i === 0))).toBeNull();
+    expect(remarkSubmission(plain, keyless(sub, () => true))).toBeNull();
+    const marked = remarkSubmission(plain, sub)!;
+    expect(marked.answers.filter((a) => a.key.startsWith('r:')).map((a) => a.outcome)).toEqual(answers.map(() => 'correct'));
+  });
+
+  it('marks the keyed parametric submission it came from', () => {
+    const marked = remarkSubmission(spec(), rightAnswersFor('104233'))!;
+    expect(marked.answers.length).toBeGreaterThan(0);
+    expect(marked.answers.every((a) => a.outcome === 'correct')).toBe(true);
+  });
+});
