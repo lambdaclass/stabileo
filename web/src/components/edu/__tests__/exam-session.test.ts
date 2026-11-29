@@ -138,6 +138,73 @@ describe('during the attempt', () => {
     return { s, api };
   }
 
+  it.skip('known wrong result: #1927 — refreshing during a write retains the sent sheet', async () => {
+    let finish!: (value: Attempt) => void;
+    const { s, api } = await running({ saveAnswers: vi.fn(() => new Promise<Attempt>(resolve => { finish = resolve; })) });
+    s.update(answer('mine'));
+    const writing = s.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    await s.refresh();
+    expect.soft(s.answers).toEqual(answer('mine'));
+    finish(attempt({ revision: 1, answers: api.saveAnswers.mock.calls[0]![1] }));
+    await writing;
+    expect(s.saveState).toBe('saved');
+  });
+
+  it.skip.each([false, true])('known wrong result: #1927 — dirty refresh respects the remote revision and closure %s', async closed => {
+    const { s, api } = await running();
+    s.update(answer('mine'));
+    api.attempt.mockResolvedValue(attempt({ revision: 1, closed, submitted_at: closed ? iso(T0) : null }));
+    await s.refresh();
+    expect(s.phase).toBe(closed ? 'closed' : 'unavailable');
+    expect(s.answers).toEqual(closed ? [] : answer('mine'));
+    if (!closed) expect(s.unavailable).toBe('conflict');
+    await s.flush();
+    expect(api.saveAnswers).not.toHaveBeenCalled();
+  });
+
+  it.skip('known wrong result: #1927 — foreign saved exercise refuses resume', async () => {
+    const { s, api } = await running();
+    s.update(answer('foreign'));
+    await s.flush();
+    api.attempt.mockResolvedValue(attempt({ answers: { ...api.saveAnswers.mock.calls[0]![1], exerciseId: 'unrelated' } }));
+    await s.refresh();
+    expect(s.unavailable).toBe('badSubmission');
+  });
+
+  it.skip('known wrong result: #1927 — an open reconciliation cannot certify a final submission', async () => {
+    const { s, api } = await running();
+    s.update(answer('mine'));
+    api.submit.mockRejectedValue(new ApiError(409, 'attempt_closed', ''));
+    await s.submit();
+    expect(s.phase).toBe('unavailable');
+    expect(s.answers).toEqual(answer('mine'));
+    expect(s.note).toBe('lateSubmit');
+  });
+
+  it.skip.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s resumes after sign-in with the original answers', async method => {
+    const { s, api } = await running();
+    api[method].mockRejectedValueOnce(new ApiError(401, 'unauthorized', ''));
+    s.update(answer('mine'));
+    await (method === 'submit' ? s.submit() : s.flush());
+    expect(s.phase).toBe('signin');
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(api[method]).toHaveBeenCalledTimes(1);
+    await s.load(EXAM.code);
+    expect(s.answers).toEqual(answer('mine'));
+    if (method === 'submit') await s.submit();
+    else await s.flush();
+    expect(api[method]).toHaveBeenCalledTimes(2);
+  });
+
+  it.skip.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s carries the assigned exercise revision', async method => {
+    const { s, api } = await running();
+    s.update(answer('mine'));
+    await (method === 'submit' ? s.submit() : s.flush());
+    const body = api[method].mock.calls[0]![1];
+    expect((method === 'submit' ? body.answers : body).exerciseRevision).toEqual(expect.any(String));
+  });
+
   it('known wrong result: #1927 — lost acknowledgement recovers the committed revision and saves the latest edit', async () => {
     const { s, api } = await running();
     api.saveAnswers.mockRejectedValueOnce(new Error('lost acknowledgement'));

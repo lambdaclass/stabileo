@@ -115,6 +115,10 @@ describe("the teacher's browser grades again from the seed and the stored answer
 });
 
 describe('grades as CSV', () => {
+  it.skip('known wrong result: #1927 — protects spreadsheet fields after whitespace trimming', () => {
+    expect(gradesCsv(['\nneutral', ' =1', '  +2', '  @command', '  -3', 'Ada'], [])).toBe('"\'\nneutral",\' =1,\'  +2,\'  @command,\'  -3,Ada\r\n');
+  });
+
   it('writes one row per attempt with the percentage, quoting what needs it and defusing formulas', () => {
     const csv = gradesCsv(['Name', 'Email', 'Started', 'Submitted', 'Status', 'Correct', 'Total', '%'], [
       { name: 'Pérez, Ada', email: 'ada@example.com', startedAt: '2026-11-12T13:00:00Z', submittedAt: '2026-11-12T13:40:00Z', status: 'Submitted', correct: 3, total: 4 },

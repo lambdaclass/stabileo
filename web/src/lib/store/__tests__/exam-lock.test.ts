@@ -91,6 +91,22 @@ it.each(['serverNow', 'deadlineAt'])('known wrong result: #1927 — review prese
   expect(examLock.serverNow()).toBe(T0);
 });
 
+it.skip('known wrong result: #1927 — an invalid new engagement releases the previous lock', () => {
+  examLock.engage({ deadlineAt: iso(T0 + 1000), serverNow: iso(T0) });
+  expect(examLock.engage({ deadlineAt: 'invalid', serverNow: iso(T0) })).toBe(false);
+  expect(examLock.locked).toBe(false);
+});
+
+it.skip.each([59_999, 60_001, 90_001])('known wrong result: #1927 — the suspended clock accounts for %i ms asleep', elapsed => {
+  examLock.reset(() => 0);
+  examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
+  examLock.suspend();
+  vi.setSystemTime(T0 + elapsed);
+  examLock.resume();
+  expect(examLock.locked).toBe(elapsed < 60_000 + EXAM_GRACE_MS);
+  expect(examLock.serverNow()).toBe(T0 + elapsed);
+});
+
 it.each(['submitted', 'deadline', 'error'] as const)('known wrong result: #1927 — review preserves %s on room exit and stops countdown', reason => {
   examLock.enterRoom();
   examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
