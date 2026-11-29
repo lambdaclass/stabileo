@@ -327,7 +327,7 @@ export function playableVariant(spec: EduExerciseSpec, which?: number | Variant)
 /** Over every support combination and a spread of seeds: each variant must solve and answer everything it asks. */
 export function lintVariants(spec: EduExerciseSpec, opts: { seeds?: number } = {}): VariantLint {
   if (!spec.params) {
-    const exprs = modelExprs(spec.model).filter((e) => typeof e.expr === 'string');
+    const exprs = modelExprs(spec.model).filter((e) => typeof e.expr !== 'number');
     if (!exprs.length) return { problems: checkResolved(variantOf(spec)), checked: 1 };
     return { problems: exprs.map((e) => tp('edu.params.exprWithoutParams', { where: e.where })), checked: 0 };
   }

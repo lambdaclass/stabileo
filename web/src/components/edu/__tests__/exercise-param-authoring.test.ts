@@ -87,7 +87,7 @@ it('known wrong result: #1927 — conflicting draws at a support are rejected at
   ] })).not.toHaveLength(0);
 });
 
-it.skip('known wrong result: #1927 — forty independently bound spans survive a JSON round trip', () => {
+it('known wrong result: #1927 — forty independently bound spans survive a JSON round trip', () => {
   const model: ModelSpec = {
     nodes: Array.from({ length: 41 }, (_, i) => [i, 0]),
     elements: Array.from({ length: 40 }, (_, i) => [i, i + 1]),

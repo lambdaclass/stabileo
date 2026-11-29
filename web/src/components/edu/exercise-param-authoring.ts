@@ -83,7 +83,8 @@ function sum(constant: number, names: string[]): Expr {
   const c = constant;
   if (!names.length) return c;
   const joined = names.join(' + ');
-  return c === 0 ? joined : `${c} + ${joined}`;
+  const expression = c === 0 ? joined : `${c} + ${joined}`;
+  return expression.length <= 200 ? expression : { constant: c, terms: names };
 }
 
 function scaled(value: number, magnitude: number, name: string): Expr {

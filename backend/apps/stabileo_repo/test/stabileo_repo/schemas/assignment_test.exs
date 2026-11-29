@@ -43,7 +43,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     assert Assignment.usable_variant?(envelope, 4)
   end
 
-  @tag skip: "known wrong result: #1927"
   test "admission resolves every authored span of a cumulative coordinate" do
     names = Enum.map(1..40, &"L#{&1}")
     ranges = Map.new(names, &{&1, %{"min" => 1, "max" => 1, "step" => 1}})
@@ -64,7 +63,11 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
     envelope = %{"stabileoExercise" => 1, "exercise" => spec}
     assert Assignment.usable_variant?(envelope, 1)
-    refute Assignment.usable_variant?(put_in(envelope, ["exercise", "model", "nodes"], [[40, 0], [coordinate, 0]]), 1)
+
+    refute Assignment.usable_variant?(
+             put_in(envelope, ["exercise", "model", "nodes"], [[40, 0], [coordinate, 0]]),
+             1
+           )
   end
 
   test "inserts with the required fields and keeps the exercise as sent" do

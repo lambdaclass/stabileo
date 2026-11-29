@@ -6,13 +6,31 @@ import type { ModelSpec } from './exercise-spec';
 export * from './exercise-draw';
 import { defaultVariant, rangeValues, type Variant, type ExerciseParams } from './exercise-draw';
 
-export type Expr = number | string;
+type SpanSum = { constant: number; terms: string[] };
+export type Expr = number | string | SpanSum;
+
+function isSpanSum(value: unknown): value is SpanSum {
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== 2) return false;
+  const { constant, terms } = value as Partial<SpanSum>;
+  return Number.isFinite(constant) && Array.isArray(terms) && terms.length > 0 &&
+    terms.every(name => typeof name === 'string' && name.length <= 200 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
+}
 
 export class ExprError extends Error {}
 
 /** Exercises arrive from links and files: this grammar (numbers, parameters, + - * /, parentheses) is the only evaluator; never `eval`. */
 export function evalExpr(e: Expr, values: Record<string, number>): number {
   if (typeof e === 'number') return e;
+  if (typeof e !== 'string') {
+    if (!isSpanSum(e)) throw new ExprError(t('edu.params.invalidVariant'));
+    let total = e.constant;
+    for (const name of e.terms) {
+      if (!Object.hasOwn(values, name)) throw new ExprError(tp('edu.params.error.unknown', { name }));
+      total += values[name]!;
+      if (!Number.isFinite(total)) throw new ExprError(t('edu.params.invalidVariant'));
+    }
+    return total;
+  }
   const src = e;
   let i = 0;
   const ws = () => { while (i < src.length && src[i] === ' ') i++; };
@@ -70,6 +88,7 @@ export function evalExpr(e: Expr, values: Record<string, number>): number {
 
 export function exprNames(e: Expr): string[] {
   if (typeof e === 'number') return [];
+  if (typeof e !== 'string') return isSpanSum(e) ? [...new Set(e.terms)] : [];
   const withoutNumbers = e.replace(/(?<![A-Za-z0-9_.])(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/gi, ' ');
   return [...new Set(withoutNumbers.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [])];
 }

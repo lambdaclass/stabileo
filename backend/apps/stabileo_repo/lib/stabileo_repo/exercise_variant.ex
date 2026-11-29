@@ -134,6 +134,18 @@ defmodule StabileoRepo.ExerciseVariant do
 
   defp evaluate(v, _) when is_number(v), do: v * 1.0
 
+  defp evaluate(%{"constant" => c, "terms" => [_ | _] = terms} = sum, values)
+       when map_size(sum) == 2 and is_number(c) do
+    Enum.reduce(terms, c * 1.0, fn name, total ->
+      unless is_binary(name) and byte_size(name) <= 200 and
+               Regex.match?(~r/\A[A-Za-z_][A-Za-z0-9_]*\z/, name),
+             do: raise(ArgumentError)
+
+      {value, []} = unary([name], values)
+      total + value
+    end)
+  end
+
   defp evaluate(expr, values) when is_binary(expr) and byte_size(expr) <= 200 do
     tokens = Regex.scan(@token, expr) |> List.flatten()
     unless Enum.join(tokens) == expr, do: raise(ArgumentError)
