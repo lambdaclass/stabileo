@@ -181,7 +181,7 @@ test('@smoke a failed portal variant has no result or evidence link', async ({ p
   await page.getByTestId('ratio').fill('4');
   await expect(page.getByTestId('source')).toHaveText('The solve did not finish');
   await expect(page.getByRole('alert')).toContainText('The solve did not finish');
-  await expect(page.locator('.rs-verify dd').first()).toHaveText('Unavailable');
+  await expect(page.locator('.rs-verify dd').first()).toHaveText('Unavailable (0 of 0)');
   await expect(page.locator('.rs-verify dd').first().getByRole('link')).toHaveCount(0);
 });
 
