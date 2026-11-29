@@ -1379,7 +1379,7 @@ test.web.tool-current-result-2099:
 
 .PHONY: test.web.e2e-features
 test.web.e2e-features:
-	$(NIX_RUN) bash -c 'cd web && env -u STABILEO_E2E_PROFILE node --experimental-strip-types --test scripts/e2e-feature-build.test.mjs'
+	$(NIX_RUN) bash -c 'cd web && env -u STABILEO_E2E_PROFILE node --experimental-strip-types --test scripts/e2e-feature-build.test.mjs scripts/release-notes-index.test.mjs'
 
 .PHONY: replay.advisory.steel-cb
 replay.advisory.steel-cb:

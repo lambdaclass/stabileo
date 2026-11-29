@@ -17,24 +17,12 @@ export const WHATS_NEW_STORAGE_KEY = 'stabileo-whats-new-seen';
 
 const NOTES_BASE = 'https://github.com/lambdaclass/stabileo/blob/main/docs/releases';
 
-const NOTES_LOCALES = ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'];
-
-const NOTES_BY_RELEASE: Readonly<Record<string, readonly string[]>> = {
-  '0.2.0': ['es', 'pt'],
-  '0.3.0': ['es', 'pt'],
-  '0.4.0': ['es', 'pt', 'it', 'nl'],
-  '0.5.0': ['es', 'pt'],
-  '0.6.0': NOTES_LOCALES,
-  '0.6.1': NOTES_LOCALES,
-  '0.6.2': NOTES_LOCALES,
-  '0.6.3': NOTES_LOCALES,
-  '0.6.4': NOTES_LOCALES,
-};
-
 /** The release notes in the reader's language (English for any locale without a translation). */
 export function releaseNotesUrl(locale: string, version: string = RESULTS_CHANGED_IN): string {
-  const suffix = Object.hasOwn(NOTES_BY_RELEASE, version) && NOTES_BY_RELEASE[version].includes(locale) ? `.${locale}` : '';
-  return `${NOTES_BASE}/v${version}${suffix}.md`;
+  const file = `v${version}.${locale}.md`;
+  const published = Object.keys(import.meta.glob('../../../../docs/releases/v*.md'));
+  const translated = published.includes('../../../../docs/releases/' + file);
+  return `${NOTES_BASE}/${translated ? file : 'v' + version + '.md'}`;
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;

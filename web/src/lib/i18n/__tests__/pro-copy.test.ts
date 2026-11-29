@@ -58,7 +58,7 @@ it.each([
   expect(unfinishedProClaims(sentence, locale, { aboutPro: true }).length > 0).toBe(flagged);
 });
 
-it.skip.each([true, false])('known wrong result: #2613 — an explicit Italian PRO heading scopes the next clause, page scoped %s', aboutPro => {
+it.each([true, false])('known wrong result: #2613 — an explicit Italian PRO heading scopes the next clause, page scoped %s', aboutPro => {
   const check = (text: string) => unfinishedProClaims(text, 'it', { aboutPro });
   expect(check('AVVISO AI CLIENTI PRO: il piano è in beta')).toEqual(['il piano è in beta']);
   expect(check('AVVISO AI CLIENTI PRO: il chatbot AI è in beta')).toEqual([]);

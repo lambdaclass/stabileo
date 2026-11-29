@@ -40,13 +40,14 @@ describe("what's-new notice", () => {
     }
   });
 
-  it('preserves the English fallback for older releases', () => {
+  it('preserves the English fallback for older releases without a translation', () => {
     for (const locale of ['de', 'fr', 'tr']) {
-      for (const version of ['0.2.0', '0.3.0', '0.4.0', '0.5.0']) {
+      for (const version of ['0.2.0', '0.3.0', '0.5.0']) {
         expect(releaseNotesUrl(locale, version)).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${version}.md`);
       }
     }
     for (const locale of ['de', 'fr', 'tr']) {
+      expect(releaseNotesUrl(locale, '0.4.0')).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v0.4.0.${locale}.md`);
       expect(releaseNotesUrl(locale, '0.6.0')).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v0.6.0.${locale}.md`);
     }
     expect(RESULTS_CHANGED_IN).toBe('0.6.2');

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { build } from 'vite';
 
-test.skip('known wrong result: #2613 — a newly published translation is linked without shipping the Markdown body', async t => {
+test('known wrong result: #2613 — a newly published translation is linked without shipping the Markdown body', async t => {
   const root = mkdtempSync(join(tmpdir(), 'release-links-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'web/src/lib/release/whats-new.ts');

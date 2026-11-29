@@ -44,6 +44,12 @@ function allItalianClaimsConcernAI(sentence: string): boolean {
   return true;
 }
 
+function followsItalianProHeading(previous: string, clause: string): boolean {
+  if (previous !== 'PRO:' && !previous.endsWith(' PRO:')) return false;
+  const lower = clause.toLocaleLowerCase('it');
+  return ['il piano', 'la modalità', 'la versione'].some(subject => lower.startsWith(subject + ' '));
+}
+
 function sentences(text: string): string[] {
   return text
     .replace(/<br\s*\/?>/gi, '\n')
@@ -59,8 +65,10 @@ function sentences(text: string): string[] {
  * sentences that name PRO do.
  */
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
-  return sentences(text).filter(
-    (s) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
-      !(locale === 'it' && allItalianClaimsConcernAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
+  const clauses = sentences(text);
+  return clauses.filter(
+    (s, index) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
+      !(locale === 'it' && allItalianClaimsConcernAI(s)) && (aboutPro || /\bPRO\b/.test(s) ||
+        (locale === 'it' && followsItalianProHeading(clauses[index - 1] ?? '', s))),
   );
 }
