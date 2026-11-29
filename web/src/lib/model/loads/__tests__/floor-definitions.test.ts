@@ -305,3 +305,19 @@ it.each(['quad', 'triangle'] as const)('known wrong result: #2670 — directiona
     removeFloorLoadDef(id);
   }
 });
+
+it.skip('known wrong result: #2670 — solver preflight accepts a regenerated horizontal plan load', async () => {
+  const { initSolver } = await import('../../../engine/wasm-solver');
+  await initSolver();
+  modelStore.clear();
+  const corners = [[0,0,0],[Math.sqrt(3),0,1],[Math.sqrt(3),2,1],[0,2,0]].map(([x,y,z]) => modelStore.addNode(x!,y!,z!));
+  for (const n of corners.slice(0,3)) modelStore.addSupport(n, 'fixed3d');
+  const q = modelStore.addQuad(corners as [number,number,number,number], 1, 0.15);
+  addFloorLoadDef('Horizontal', { caseId: 1, q: 5, target: { by: 'own' }, distribution: 'slab', dir: [1,0,0], perPlanArea: true }, { quads: [q] });
+  syncDefinedLoads();
+  expect(modelStore.singleSolveInput3D(false,false,true)).not.toBeNull();
+  for (const result of [modelStore.solve3D(false,false,true), await modelStore.solve3DAsync(false,false,true)]) {
+    if (!result || typeof result === 'string') throw Error(String(result));
+    expect(result.reactions.reduce((sum, reaction) => sum + reaction.fx, 0)).toBeCloseTo(-10 * Math.sqrt(3), 8);
+  }
+});
