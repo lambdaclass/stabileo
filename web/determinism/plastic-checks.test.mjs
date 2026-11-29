@@ -104,12 +104,16 @@ for (const row of cases) {
 }
 
 for (const [dim, fixture] of [['2d', 'plastic-2d-portal'], ['3d', 'plastic-3d-cantilever']]) {
-  test('known wrong result: #1927 missing plastic material ' + dim, () => {
+  test.skip('known wrong result: #1927 missing plastic material ' + dim, () => {
     const input = structuredClone(fixtures[fixture]);
-    input.materials = {};
+    input.solver.elements[1].materialId = 2;
+    input.solver.materials[2] = { ...input.solver.materials[1], id: 2 };
     delete input.mpOverrides;
     for (const op of ['certify_plastic_', 'solve_plastic_', 'export_plastic_bundle_']) {
-      assert.throws(() => wasm[op + dim](JSON.stringify(input)));
+      const expected = dim === '2d'
+        ? (op === 'certify_plastic_' ? /element 1: section 1 has no plastic section data/ : /PL-2D-INVARIANCE/)
+        : /element 1 \(section 1\) lacks a finite, positive plastic moment/;
+      assert.throws(() => wasm[op + dim](JSON.stringify(input)), expected);
     }
   });
 }

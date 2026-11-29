@@ -3592,3 +3592,22 @@ fn review_1927_restrained_irrational_end_station_bounds_the_force_range() {
         }
     }
 }
+
+#[test]
+#[ignore = "known wrong result: #370"]
+fn review_attached_truss_has_no_bending_rotary_inertia_advisory() {
+    let mut planar = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
+    let mut spatial = beam3d();
+    for e in planar.elements.values_mut() { e.elem_type = "truss".into(); }
+    for e in spatial.elements.values_mut() { e.elem_type = "truss".into(); }
+    let tie = Constraint::EqualDOF(EqualDOFConstraint { master_node: 1, slave_node: 2, dofs: vec![0] });
+    planar.constraints.push(tie.clone());
+    spatial.constraints.push(tie);
+    for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
+        for warnings in [dedaliano_engine::known_issues::for_2d(&planar, analysis), for_3d(&spatial, analysis)] {
+            for phase in ["NL-DYNAMIC-MODES", "NL-DYNAMIC-GAPS"] {
+                assert!(!ids(&warnings).contains(&phase.into()), "{warnings:?}");
+            }
+        }
+    }
+}

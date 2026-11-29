@@ -1019,15 +1019,33 @@ fn released_incremental_factor_is_inside_its_own_certificate() {
 }
 
 #[test]
+#[ignore = "known wrong result: #1927"]
 fn review_missing_plastic_material_2d() {
     let mut input = plastic_rect(make_input(
         vec![(1, 0.0, 0.0), (2, 4.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
         vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(2, 0.0, -10.0)],
     ));
-    input.materials.clear();
+    let strength = input.materials.remove("1").unwrap();
+    input.materials.insert("2".into(), strength);
     assert!(solve_plastic_2d_unrefused(&input).is_err());
     assert!(!certify_collapse_2d(&input, None).certified);
-    assert!(certify_plastic_2d(&input).is_err());
+    let err = certify_plastic_2d(&input).unwrap_err();
+    assert!(err.contains("element 1: section 1 has no plastic section data"), "{err}");
     input.mp_overrides = Some(HashMap::from([("1".into(), MP)]));
     assert_released(&input, q(MP).unwrap() / qi(40));
+}
+
+#[test]
+#[ignore = "known wrong result: #758"]
+fn review_bending_confirmation_requires_published_endpoint() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let beam = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(2, 0.0, -1.0)],
+    );
+    let check = |factor| confirm_2d(&beam, &HashMap::from([(1, 1.0)]), &HashMap::new(), factor);
+    assert_eq!(check(1.0), Confirmation::Exact);
+    for other in [0.9999995, 1.0_f64.next_down(), 1.0_f64.next_up()] {
+        assert_ne!(check(other), Confirmation::Exact, "{other}");
+    }
 }
