@@ -7,6 +7,8 @@
    */
   import { t } from '../../../lib/i18n';
   import StairsEditor from '../desk/stairs/StairsEditor.svelte';
+
+  let { report: _report }: { report?: (text: string) => void } = $props();
 </script>
 
 <section class="pk-card" data-testid="building-stairs">

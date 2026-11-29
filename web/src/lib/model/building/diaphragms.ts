@@ -36,3 +36,12 @@ export function addLevelDiaphragms(levels: number[] = nodeLevels(), tol = 0.05):
   out.added = planned.length;
   return out;
 }
+
+/** The indexes of the diaphragms whose master node is at elevation `z`. */
+export function constraintIndexesAt(z: number, tol = 0.05): number[] {
+  const out: number[] = [];
+  modelStore.constraints.forEach((c, i) => {
+    if (c.type === 'diaphragm' && Math.abs((modelStore.nodes.get(c.masterNode)?.z ?? NaN) - z) < tol) out.push(i);
+  });
+  return out;
+}

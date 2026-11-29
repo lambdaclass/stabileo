@@ -38,6 +38,7 @@ export const RESULT_PROPERTY_POLICY = {
     shearAreas: true,
     declared: true,
     profileFamily: true,
+    composite: true,
     fabrication: true,
     built: { nonResult: 'Editor input history; section geometry and properties are authoritative.' },
     composition: true,

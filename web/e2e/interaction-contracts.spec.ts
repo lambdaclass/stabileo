@@ -432,7 +432,7 @@ test.describe('interaction contracts', () => {
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-grid').click();
     await page.getByTestId('grid-from-model').click();
-    const radios = page.locator('[data-testid^="grid-activate-"]');
+    const radios = page.locator('[data-testid^="storey-activate-"]');
     await expect.poll(() => radios.count()).toBeGreaterThan(1);
     const zNow = () => page.evaluate(() => (window.__stabileo as unknown as { nodeCreateZ(): number }).nodeCreateZ());
     // Work on a level above the ground, whichever row lists it.
