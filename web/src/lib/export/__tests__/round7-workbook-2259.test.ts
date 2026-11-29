@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { modelStore, uiStore } from '../../store';
+import { t } from '../../i18n';
 import { axesStore } from '../../axes/axes.svelte';
 import { allChoices, planeSigns } from '../../axes/frame';
 import { initSolver, solve, solve3D, solvePDelta, solvePDelta3D } from '../../engine/wasm-solver';
@@ -145,7 +146,7 @@ it.each([-0.001, 0.001, 'bad'])('refuses an invalid workbook coefficient %s befo
     Materials: [['id', 'name', 'E', 'nu', 'alpha [1/°C]'], [1, 'Test', 173219, 0.27, alpha]] };
   const problems = applyWorkbook(sheets).problems;
   expect(problems).toContainEqual(expect.objectContaining({ sheet: 'Materials', column: 'alpha', blocking: true }));
-  if (typeof alpha === 'number') expect(problems.find(p => p.column === 'alpha')?.message).toMatch(/0[.,]001.*1\/°C/);
+  if (typeof alpha === 'number') expect(problems.find(p => p.column === 'alpha')?.message).toContain(t('materials.workbookAlphaInvalid'));
   expect(modelStore.nodes.get(node)?.x).toBe(7);
 });
 

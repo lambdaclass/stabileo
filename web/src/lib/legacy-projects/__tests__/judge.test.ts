@@ -511,9 +511,8 @@ describe('against real corpus files', () => {
     }, 120_000);
 
     it('NEGATIVE: against today\'s edited example it differs, so the comparison is not vacuous', async () => {
-      const opened = await openAndSolve(readCorpusText(`v0.2.0/${arch.file}`));
       const current = await openExample(arch.example, arch.workspace, { solve: true });
-      const failure = fingerprintDifference('hinged-arch with current loads', current.fingerprint, opened.fingerprint);
+      const { failure } = await againstExample('hinged-arch with current loads', 'v0.2.0', arch, current, true);
       expect(failure).toContain('loads[1].distributed3d.qZI');
     }, 120_000);
 
@@ -600,4 +599,13 @@ it('known wrong result: #2491 preserves the explicit strength and unit weight of
   } finally {
     rmSync(folder, { recursive: true });
   }
+});
+
+it.skip.each(['custom-thermal-family', 'signed-thermal-expansion', 'invalid-thermal-coefficient'])('known wrong result: #2491 %s cannot explain a dead-load reaction in a thermally loaded project', id => {
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id] };
+  const before = { 'solve.ok': true, 'case[1].reactions[n1].rz': 10, 'case[2].reactions[n1].rz': 5 };
+  const after = { ...before, 'case[1].reactions[n1].rz': 3 };
+  expect(judge('Dead and temperature', before, after, [entry]).kind).toBe('unexplained');
+  expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') },
+    'case[1].reactions[n1].rz', ['analysis:linear', ...entry.when!.any!])).toBe(false);
 });

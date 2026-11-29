@@ -79,35 +79,60 @@ test('@slow the painted and freshly solved simple-span moments include midspan',
 });
 
 test('@slow releasing a held diagram clears the idle canvas without a replacement solve', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  const clean = await page.locator('.viewport2d-wrapper canvas').first().evaluate(async el => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const canvas = el as HTMLCanvasElement;
+    return canvas.toDataURL();
+  });
   await page.evaluate(() => window.__stabileoActions.solve());
   await page.getByTestId('rb-cmd-momentY').click();
   await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().drawn)).toBe(true);
-  await page.evaluate(() => window.__stabileoActions.holdScreen());
-  await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
-  await expect(page.locator('.viewport2d-wrapper .pending-result')).toBeVisible();
   const canvas = page.locator('.viewport2d-wrapper canvas').first();
-  const repainted = await canvas.evaluate(async el => {
+  const repainted = await canvas.evaluate(async (el, clean) => {
     const surface = el as HTMLCanvasElement;
     const context = surface.getContext('2d')!;
-    const clear = context.clearRect.bind(context);
+    const reference = new Image();
+    reference.src = clean;
+    await reference.decode();
+    const plain = document.createElement('canvas');
+    plain.width = reference.width;
+    plain.height = reference.height;
+    const baseline = plain.getContext('2d')!;
+    baseline.drawImage(reference, 0, 0);
+    const { clearRect, stroke, moveTo, lineTo } = context;
     let lastPaint = performance.now();
-    context.clearRect = (...bounds) => { lastPaint = performance.now(); clear(...bounds); };
+    let path: DOMPoint[] = [], samples: DOMPoint[] = [];
+    context.clearRect = (...bounds) => { lastPaint = performance.now(); clearRect.call(context, ...bounds); };
+    context.moveTo = (x, y) => { path = []; moveTo.call(context, x, y); };
+    context.lineTo = (x, y) => { path.push(context.getTransform().transformPoint(new DOMPoint(x, y))); lineTo.call(context, x, y); };
+    context.stroke = () => {
+      if (context.strokeStyle === '#e5482a' && context.lineWidth === 2 && path.length > 2) samples = path.slice(1, -1);
+      stroke.call(context);
+    };
     const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const pixels = (ctx: CanvasRenderingContext2D) => samples.map(({ x, y }) =>
+      Array.from(ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data).join(','));
     try {
+      window.__stabileoActions.holdScreen();
+      await frame();
+      await frame();
       while (performance.now() - lastPaint < 350) await frame();
-      const heldImage = surface.toDataURL();
+      const held = pixels(context), expected = pixels(baseline);
+      const pending = window.__stabileo.screenFrame().held && !!document.querySelector('.viewport2d-wrapper .pending-result');
       window.__stabileoActions.releaseScreen();
       await frame();
       await frame();
-      return surface.toDataURL() !== heldImage;
-    } finally {
-      context.clearRect = clear;
-    }
-  });
-  expect(repainted).toBe(true);
+      return { pending, held, expected, released: pixels(context) };
+    } finally { Object.assign(context, { clearRect, stroke, moveTo, lineTo }); }
+  }, clean);
+  expect(repainted.pending).toBe(true);
+  expect(repainted.held.length).toBeGreaterThan(0);
+  expect(repainted.held).not.toEqual(repainted.expected);
+  expect(repainted.released).toEqual(repainted.expected);
   await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().drawn)).toBe(false);
   await expect(page.locator('.viewport2d-wrapper .pending-result')).toHaveCount(0);
 });
@@ -384,3 +409,17 @@ for (const source of ['combination', 'moving train'] as const) {
     expect(await labels.evaluate(set => [...set])).toContain(expected);
   });
 }
+
+test.skip('@slow known wrong result: #2491 Explore identifies the held paint and results', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+  await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await openAdvancedFunction(page, 'whatif');
+  const paint = page.getByTestId('whatif-paint-axial');
+  await paint.click();
+  await page.evaluate(() => window.__stabileoActions.holdScreen());
+  await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
+  await expect(paint).toHaveClass(/active/);
+  await expect(page.getByTestId('whatif-show-results')).toHaveAttribute('aria-pressed', 'true');
+});

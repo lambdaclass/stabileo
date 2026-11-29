@@ -186,7 +186,8 @@ test.describe('explained step by step', () => {
     const titles = launcher.locator('button[data-testid^=adv-fn-] .ac-title');
     expect(await titles.count()).toBeGreaterThan(cards.length);
     await expect(launcher.locator('button[data-testid^=adv-fn-][data-testid*=envelope i]')).toHaveCount(0);
-    await expect(titles.filter({ hasText: /^(Envelope|Envolvente|Envoltória)$/i })).toHaveCount(0);
+    await expect(launcher.locator('button[data-testid^=adv-fn-]:not([data-testid=adv-fn-loadStates]) .ac-title')
+      .filter({ hasText: /envelope|envolvente|envoltória/i })).toHaveCount(0);
   });
 
   test('@smoke a function opens from its card and goes back to the list; its step by step opens inside it', async ({ page }) => {

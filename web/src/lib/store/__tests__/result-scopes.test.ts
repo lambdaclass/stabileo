@@ -182,3 +182,19 @@ describe('"all" leaves out the service combinations a code wrote, everywhere', (
     expect(scopeEdits.toggle({ active: [combos.heavy] }, cs, sls)).toEqual([combos.heavy, sls]);
   });
 });
+
+it.skip('known wrong result: #2491 distinguishes empty and unavailable named envelopes from a displayed envelope', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Scopes } = await import('../../../components/pro/ProResultScopes.svelte');
+  const { t, tp } = await import('../../i18n');
+  const empty = { id: 8, name: 'Empty', purpose: 'service' as const, comboIds: [] };
+  modelStore.setResultScopes({ envelopes: [empty] });
+  solve();
+  resultsStore.viewEnvelope3D(null, empty.name, empty);
+  resultsStore.activeView = 'envelope';
+  const html = render(Scopes).body;
+  expect(html).not.toContain(tp('scopes.onScreen', { name: empty.name }));
+  expect(html).toContain(t('pro.noResults'));
+  expect(html).toContain(t('scopes.chooseSources'));
+  expect(html).not.toContain('title="' + t('scopes.solveFirst') + '"');
+});

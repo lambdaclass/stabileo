@@ -1,6 +1,6 @@
 /**
  * Basic's Advanced panel on a phone: the list in the bottom sheet, its closed groups, the
- * search with the on-screen keyboard and a function opened and left by touch, with nothing
+ * search field and a function opened and left by touch, with nothing
  * wider than the screen and every target large enough to tap.
  */
 import { test, expect, type Page } from './fixtures';
@@ -112,6 +112,7 @@ for (const solved of ['2d', '3d'] as const) {
     await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
     await openAdvancedFunction(page, 'stress');
     await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'stress');
+    expect(await page.evaluate(() => window.__stabileo.viewportPick().selectMode)).toBe('stress');
   });
 }
 

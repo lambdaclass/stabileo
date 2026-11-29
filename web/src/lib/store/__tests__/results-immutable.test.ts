@@ -777,3 +777,48 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 preserves missing comb
     if (id === 7) expect.soft(resultsStore.showReactions).toBe(true);
   }
 });
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 restores refused all-loads and isolates envelope refusal in %s', mode => {
+  resultsStore.clear();
+  resultsStore.forgetView();
+  uiStore.analysisMode = mode;
+  const space = mode === '3d';
+  const base = space ? resultsStore.setResults3D : resultsStore.setResults;
+  const publish = space ? resultsStore.setCombinationResults3D : resultsStore.setCombinationResults;
+  const selected = () => space ? resultsStore.results3D : resultsStore.results;
+  const good = result(3) as never, bad = result(9, [refusal()]) as never;
+  base.call(resultsStore, good);
+  resultsStore.clear();
+  base.call(resultsStore, bad);
+  publish.call(resultsStore, new Map([[1, good]]), new Map(), null);
+  resultsStore.restoreView(space);
+  expect.soft(resultsStore.activeCaseId).toBeNull();
+  expect.soft(selected()).toBeNull();
+  base.call(resultsStore, good);
+  publish.call(resultsStore, new Map([[1, good]]), new Map(), { [space ? 'maxAbsResults3D' : 'maxAbsResults']: bad } as never);
+  resultsStore.activeCaseId = 1;
+  resultsStore.diagramType = 'axial';
+  expect(selected()?.displacements[0].ux).toBe(3);
+  expect(resultsStore.screen.diagram).toBe('axial');
+});
+
+it.skip('known wrong result: #2491 an unnamed contributor list cannot restore a different envelope', async () => {
+  const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  uiStore.analysisMode = '3d';
+  const publish = (peak: number) => {
+    const source = result(peak) as never;
+    resultsStore.setCombinationResults3D(new Map(), new Map([[1, source]]), computeEnvelope3D([source]));
+  };
+  publish(12);
+  resultsStore.viewEnvelope3D(computeEnvelope3D([result(4) as never]), 'Subset');
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D?.displacements[0].ux).toBe(4);
+  resultsStore.clear();
+  publish(21);
+  resultsStore.restoreView(true);
+  expect.soft(resultsStore.viewedEnvelopeName).toBe('Subset');
+  expect(resultsStore.results3D).toBeNull();
+  resultsStore.viewEnvelope3D(null);
+  expect(resultsStore.results3D?.displacements[0].ux).toBe(21);
+});

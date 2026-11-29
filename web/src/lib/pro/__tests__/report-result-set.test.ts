@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { modelStore, resultsStore } from '../../store';
+import { modelStore, resultsStore, uiStore } from '../../store';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { resultSetName } from '../../export/figure';
 import { defaultReportSetKey, resultSet } from '../export-results';
 import { buildProReportData } from '../../engine/pro-report-inputs';
 import type { ReportConfig } from '../../engine/pro-report';
-import { t } from '../../i18n';
+import { t, i18n, setLocale, ensureLocale } from '../../i18n';
 
 import { solvedPortal } from './solved-report-portal';
 
@@ -43,7 +43,17 @@ describe('what the report is of', () => {
     cases.set(SETTLEMENT_CASE_ID, cases.values().next().value!);
     resultsStore.setCombinationResults3D(cases, new Map(), null);
     resultsStore.activeCaseId = SETTLEMENT_CASE_ID;
-    expect(resultSetName()).toBe(t('svc.settlementCase'));
+    const previous = i18n.locale;
+    const captions = new Set<string>();
+    try {
+      for (const locale of ['en', 'es'] as const) {
+        await ensureLocale(locale);
+        setLocale(locale);
+        expect(resultSetName()).toBe(t('svc.settlementCase'));
+        captions.add(resultSetName());
+      }
+      expect(captions.size).toBe(2);
+    } finally { setLocale(previous); }
   });
 
   it('defaults to the envelope when there are combinations', () => {
@@ -88,6 +98,8 @@ it.each(['missing', 'refused'])('known wrong result: #2491 independently solves 
   const cases = new Map(bundle.perCase);
   if (state === 'missing') cases.delete(wind.id);
   else cases.set(wind.id, refused as never);
+  const previousWeight = uiStore.includeSelfWeight;
+  uiStore.includeSelfWeight = false;
   const batch = vi.spyOn(modelStore, 'solveCombinations3DParallel').mockResolvedValue({ ...bundle, perCase: cases });
   const single = vi.spyOn(modelStore, 'solve3DAsync');
   try {
@@ -95,9 +107,13 @@ it.each(['missing', 'refused'])('known wrong result: #2491 independently solves 
     expect(batch).toHaveBeenCalled();
     expect.soft(single).toHaveBeenCalled();
     expect(reactionX(resultsStore.singleResults3D!)).toBeCloseTo(-17, 6);
+    const dead = bundle.perCase.get(1)!.reactions.reduce((sum, r) => sum + r.fz, 0);
+    expect(dead).toBeCloseTo(20, 6);
+    expect(resultsStore.singleResults3D!.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(dead, 6);
     const { currentResultProvenance } = await import('../../store/result-provenance');
     expect(currentResultProvenance().baseSolveMethod).toBe('direct');
   } finally {
+    uiStore.includeSelfWeight = previousWeight;
     batch.mockRestore();
     single.mockRestore();
   }

@@ -140,14 +140,21 @@ describe('checking a report value by value', () => {
   });
 
   it('a report of the displayed second-order solution is compared only while that solution is shown', () => {
+    modelStore.addNodalLoad3D(2, 0, 0, -400, 0, 0, 0, 1);
     resultsStore.activeView = 'single';
     resultsStore.activeCaseId = null;
     const input = modelStore.buildSolverInput3D(false, false)!;
     const secondOrder = solvePDelta3D(input);
     expect(secondOrder.converged).toBe(true);
+    resultsStore.setResults3D(secondOrder.linearResults);
+    const linear = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
+    const tipX = (html: string) => printedTables(html).find(table => table.key === 'displacements')!.rows.find(row => row.label === '2')!.cells[0];
     resultsStore.setPDeltaResult3D(secondOrder);
     const screen = generateReportHtml(buildProReportData({ config: config('screen'), t })!);
     expect(comparePrintedReport(screen, { kind: 'combo', id: modelStore.combinations[0]!.id })).toBeNull();
+    const ux = secondOrder.results.displacements.find(d => d.nodeId === 2)!.ux;
+    expect(tipX(screen)).toBe(Math.abs(ux) < 0.001 ? ux.toExponential(2) : ux.toFixed(6));
+    expect(tipX(screen)).not.toBe(tipX(linear));
     expect(resultsStore.singleResults3D).not.toBe(resultsStore.results3D);
     expect(comparePrintedReport(screen, { kind: 'single' })).toBeNull();
     const scope = currentScopeRef();
@@ -161,6 +168,9 @@ describe('checking a report value by value', () => {
     expect(forged).not.toBe(screen);
     expect(comparePrintedReport(forged, scope)!.differences.length).toBeGreaterThan(0);
     expect(comparePrintedReport(screen, { kind: 'other', label: 'another view' })).toBeNull();
+    resultsStore.clearPDelta3D();
+    resultsStore.activeView = 'single';
+    expect(comparePrintedReport(screen, scope)).toBeNull();
   });
 
   it('a report printed from the screen while a combination, a case or the envelope is shown is compared against that scope', () => {

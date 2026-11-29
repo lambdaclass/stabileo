@@ -542,6 +542,7 @@ export interface StabileoTestActions {
   showWorkspace(mode: '2d' | '3d'): void;
   /** Select these members, in this order, as clicking them one after another would. */
   selectElements(ids: number[]): void;
+  selectLoad(id: number): void;
   /** Select these nodes, in this order, as clicking them one after another would. */
   selectNodes(ids: number[]): void;
   /** Open the viewport's context menu on a member, as a right click on it would. */
@@ -970,6 +971,7 @@ export function installE2EHooks(): void {
     reactionsShown: () => resultsStore.showReactions,
     holdScreen: () => resultsStore.clear({ keepScreen: true }),
     releaseScreen: () => resultsStore.releaseScreen(),
+    selectLoad: id => uiStore.selectLoad(id),
     selectElements: (ids: number[]) => {
       uiStore.selectMode = 'elements';
       ids.forEach((id, i) => uiStore.selectElement(id, i > 0));
