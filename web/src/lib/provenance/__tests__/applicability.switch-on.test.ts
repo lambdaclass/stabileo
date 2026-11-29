@@ -1185,3 +1185,10 @@ it.each(['production', 'test'] as const)('#2364 uses stable self-weight and sett
     vi.unstubAllGlobals();
   }
 });
+
+it.skip('known wrong result: #2670 — checks both frozen arc-length audit artifacts', () => {
+  expect(mergedValueAudit.artifacts.filter(a => a.file.startsWith('web/results-frozen/')).map(a => a.file).sort()).toEqual([
+    'web/results-frozen/solve_arc_length-0015ab84c3baa36f.json',
+    'web/results-frozen/solve_arc_length-022317310499426d.json',
+  ]);
+});

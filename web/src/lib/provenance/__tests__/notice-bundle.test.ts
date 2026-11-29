@@ -71,3 +71,9 @@ it('loads translated recheck notices outside the static app route closure', asyn
     if (!SHARED) rmSync(resolve(web, out), { recursive: true, force: true });
   }
 }, 300_000);
+
+it.skip('known wrong result: #2670 — the notice bundle retains every source record and translation', () => {
+  const registry: ResultChangeRegistry = readRegistry();
+  const changes = registry.changes.map(({ quantities: _, ...record }) => record);
+  expect(JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8'))).toEqual({ ...registry, changes });
+});
