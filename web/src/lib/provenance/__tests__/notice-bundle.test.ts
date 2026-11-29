@@ -11,8 +11,9 @@ import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
 import { sharedBuild, SHARED_PLAIN_BUILD } from '../../utils/__tests__/shared-build';
 
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
-const { packed, shipped } = packResultChangeNotices(readRegistry());
-const RESULT_CHANGES: ResultChangeRegistry = shipped;
+const source: ResultChangeRegistry = readRegistry();
+const RESULT_CHANGES = { ...source, changes: source.changes.map(({ quantities: _, ...record }) => record) };
+const { packed } = packResultChangeNotices(source);
 
 it('uses the production notice inventory for the build expectation', () => {
   expect(RESULT_CHANGES.changes.some(change => change.id === 'plates-coarse-as-modelled-meshed'))
@@ -72,8 +73,6 @@ it('loads translated recheck notices outside the static app route closure', asyn
   }
 }, 300_000);
 
-it.skip('known wrong result: #2670 — the notice bundle retains every source record and translation', () => {
-  const registry: ResultChangeRegistry = readRegistry();
-  const changes = registry.changes.map(({ quantities: _, ...record }) => record);
-  expect(JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8'))).toEqual({ ...registry, changes });
+it('known wrong result: #2670 — the notice bundle retains every source record and translation', () => {
+  expect(JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8'))).toEqual(RESULT_CHANGES);
 });
