@@ -114,15 +114,19 @@ for (const research of [false, true]) {
 }
 
 for (const research of [false, true]) {
-  test(`OAuth completion uses the compiled Hungarian offering with research=${research}`, async () => {
+  test(`OAuth completion uses the compiled locale offering, Hungarian only with research and Italian always, with research=${research}`, async () => {
     const { runInNewContext } = await import('node:vm');
     const result = await withProductionFeatures({ ...disabledFeatures, research }, configFile =>
       build({ root, configFile, logLevel: 'silent', build: { write: false, rollupOptions: { input: resolve(root, 'oauth-callback.html') } } }));
     const page = result.output.find(file => file.fileName === 'oauth-callback.html');
     const script = page.source.match(/<script>([\s\S]*?)<\/script>/)[1];
-    const message = {};
-    runInNewContext(script, { URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-      navigator: { language: 'hu-HU' }, document: { getElementById: () => message }, setTimeout() {} });
-    assert.equal(message.textContent, research ? 'Kész. Bezárhatja ezt az ablakot.' : 'Done. You can close this window.');
+    const completion = language => {
+      const message = {};
+      runInNewContext(script, { URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
+        navigator: { language }, document: { getElementById: () => message }, setTimeout() {} });
+      return message.textContent;
+    };
+    assert.equal(completion('hu-HU'), research ? 'Kész. Bezárhatja ezt az ablakot.' : 'Done. You can close this window.');
+    assert.equal(completion('it-IT'), 'Fatto. Puoi chiudere questa finestra.');
   });
 }
