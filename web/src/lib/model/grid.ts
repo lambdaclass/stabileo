@@ -30,6 +30,8 @@ export interface Level {
   splice?: boolean;
   /** The colour it is shown with in the levels' lists, as a CSS colour. */
   color?: string;
+  /** The foundation level, under the lowest storey: the columns drawn from it stand on the footings. */
+  foundation?: boolean;
 }
 
 export interface StructuralGrid {

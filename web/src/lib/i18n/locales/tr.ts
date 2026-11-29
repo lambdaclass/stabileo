@@ -15627,6 +15627,16 @@ const tr: Translations = {
   "physical.desc.slab.onGrade": "Zemine yaylar üzerindeymiş gibi oturur: her düğümün taşıdığı alanın k katı, her ağda yeniden yazılır.",
   "building.stairs.showSteps": "Basamakları modelde göster",
   "building.stairs.showStepsHint": "Katı ve kesit görünümlerinde her kol basamaklarıyla; kapalıyken sahanlıkları yerinde kalan rampalar olarak.",
+  "building.storeys.foundation": "Temel",
+  "building.storeys.foundationBelow": "en alt katın altında",
+  "building.storeys.foundationHint": "En alt katın altında, temellerin bulunduğu kot: buradan çizilen kolonlar onlara oturur, tabanları ankastre. Boşsa yoktur.",
+  "building.storeys.foundationName": "Temel",
+  "building.facades.title": "Altlıktan cepheler ve bölmeler",
+  "building.facades.hint": "Altlığın bir katmanındaki duvarlar kendi kotlarındaki döşemede çizgisel yük olur: her duvarın iki yüzü eksenini ve kalınlığını verir.",
+  "building.facades.layer": "Katman",
+  "building.facades.load": "Yük",
+  "building.facades.place": "{n} duvar yerleştir",
+  "building.facades.placed": "{n} duvar yükü yerleştirildi; {missing} tanesinin altında döşeme yok.",
 };
 
 export default tr;

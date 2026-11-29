@@ -15342,6 +15342,16 @@ const zh: Translations = {
   "physical.desc.slab.onGrade": "像支承在弹簧上一样置于地基：每个节点所承面积乘以 k，每次划分网格时重写。",
   "building.stairs.showSteps": "在模型中显示踏步",
   "building.stairs.showStepsHint": "在实体和截面视图中，每跑显示踏步；关闭时显示为坡道，休息平台保持原位。",
+  "building.storeys.foundation": "基础",
+  "building.storeys.foundationBelow": "位于最低楼层之下",
+  "building.storeys.foundationHint": "最低楼层之下、基础所在的标高：从此绘制的柱支承在基础上，柱脚固接。为空则无。",
+  "building.storeys.foundationName": "基础",
+  "building.facades.title": "由底图生成外墙和隔墙",
+  "building.facades.hint": "底图某一图层上的墙变为其所在楼层楼板上的线荷载：每道墙的两侧面给出其轴线和厚度。",
+  "building.facades.layer": "图层",
+  "building.facades.load": "荷载",
+  "building.facades.place": "布置 {n} 道墙",
+  "building.facades.placed": "已布置 {n} 道墙荷载；{missing} 道下方没有楼板。",
 };
 
 export default zh;

@@ -15787,5 +15787,15 @@ const en: Record<string, string> = {
   "physical.desc.slab.onGrade": "Rests on the ground as on springs: k times the area each node carries, written again for every mesh.",
   "building.stairs.showSteps": "Show the steps in the model",
   "building.stairs.showStepsHint": "In the solid and sections views, each flight with its steps; off, as ramps, with their landings where they are.",
+  "building.storeys.foundation": "Foundation",
+  "building.storeys.foundationBelow": "below the lowest storey",
+  "building.storeys.foundationHint": "A level under the lowest storey, where the footings are: the columns drawn from it stand on them, their base fixed. Empty, there is none.",
+  "building.storeys.foundationName": "Fdn",
+  "building.facades.title": "Facades and partitions from the template",
+  "building.facades.hint": "The walls of a layer of the template become line loads on the slab of their level: the two faces of each wall give its axis and its thickness.",
+  "building.facades.layer": "Layer",
+  "building.facades.load": "Load",
+  "building.facades.place": "Place {n} wall(s)",
+  "building.facades.placed": "{n} wall load(s) placed; {missing} found no slab under them.",
 };
 export default en;

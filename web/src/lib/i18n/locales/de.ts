@@ -15627,6 +15627,16 @@ const de: Translations = {
   "physical.desc.slab.onGrade": "Liegt auf dem Boden wie auf Federn: k mal die Fläche jedes Knotens, bei jedem Netz neu geschrieben.",
   "building.stairs.showSteps": "Stufen im Modell zeigen",
   "building.stairs.showStepsHint": "In der Volumen- und der Querschnittsansicht jeder Lauf mit seinen Stufen; aus: als Rampen, mit den Podesten an ihrem Ort.",
+  "building.storeys.foundation": "Gründung",
+  "building.storeys.foundationBelow": "unter dem untersten Geschoss",
+  "building.storeys.foundationHint": "Eine Ebene unter dem untersten Geschoss, wo die Fundamente liegen: Die von ihr aus gezeichneten Stützen stehen darauf, mit eingespanntem Fuß. Leer: keine.",
+  "building.storeys.foundationName": "Gründ.",
+  "building.facades.title": "Fassaden und Trennwände aus der Vorlage",
+  "building.facades.hint": "Die Wände einer Ebene der Vorlage werden Linienlasten auf der Decke ihres Geschosses: Die beiden Seiten jeder Wand ergeben ihre Achse und Dicke.",
+  "building.facades.layer": "Layer",
+  "building.facades.load": "Last",
+  "building.facades.place": "{n} Wand/Wände setzen",
+  "building.facades.placed": "{n} Wandlast(en) gesetzt; {missing} ohne Decke darunter.",
 };
 
 export default de;

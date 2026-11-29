@@ -15776,5 +15776,15 @@ const es: Record<string, string> = {
   "physical.desc.slab.onGrade": "Apoya en el terreno como sobre resortes: k por el área que lleva cada nodo, escritos de nuevo en cada malla.",
   "building.stairs.showSteps": "Mostrar los escalones en el modelo",
   "building.stairs.showStepsHint": "En las vistas sólida y por secciones, cada tramo con sus escalones; apagado, como rampas, con los descansos en su lugar.",
+  "building.storeys.foundation": "Fundación",
+  "building.storeys.foundationBelow": "debajo de la planta más baja",
+  "building.storeys.foundationHint": "Un nivel debajo de la planta más baja, donde están las bases: las columnas dibujadas desde ahí apoyan en ellas, con la base empotrada. Vacío, no hay.",
+  "building.storeys.foundationName": "Fund.",
+  "building.facades.title": "Fachadas y tabiques desde la plantilla",
+  "building.facades.hint": "Los muros de una capa de la plantilla pasan a ser cargas lineales sobre la losa de su nivel: las dos caras de cada muro dan su eje y su espesor.",
+  "building.facades.layer": "Capa",
+  "building.facades.load": "Carga",
+  "building.facades.place": "Colocar {n} muro(s)",
+  "building.facades.placed": "{n} carga(s) de muro colocada(s); {missing} sin losa debajo.",
 };
 export default es;

@@ -15340,6 +15340,16 @@ const hu: Translations = {
   "physical.desc.slab.onGrade": "Úgy fekszik a talajon, mint rugókon: minden csomópont által viselt terület k-szorosa, minden hálónál újraírva.",
   "building.stairs.showSteps": "Lépcsőfokok mutatása a modellben",
   "building.stairs.showStepsHint": "Tömör és keresztmetszeti nézetben minden kar a fokaival; kikapcsolva rámpaként, a pihenők a helyükön.",
+  "building.storeys.foundation": "Alapozás",
+  "building.storeys.foundationBelow": "a legalsó szint alatt",
+  "building.storeys.foundationHint": "Egy szint a legalsó szint alatt, ahol az alapok vannak: az innen rajzolt oszlopok rájuk támaszkodnak, befogott talppal. Üresen: nincs.",
+  "building.storeys.foundationName": "Alap",
+  "building.facades.title": "Homlokzatok és válaszfalak a háttérrajzból",
+  "building.facades.hint": "A háttérrajz egy rétegének falai vonalmenti teherként kerülnek a szintjük födémjére: minden fal két oldala adja a tengelyét és a vastagságát.",
+  "building.facades.layer": "Réteg",
+  "building.facades.load": "Teher",
+  "building.facades.place": "{n} fal elhelyezése",
+  "building.facades.placed": "{n} falteher elhelyezve; {missing} alatt nincs födém.",
 };
 
 export default hu;
