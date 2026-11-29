@@ -173,7 +173,8 @@ defmodule StabileoRepo.ExerciseVariant do
   end
 
   defp unary([token | rest], _) do
-    {number, ""} = Decimal.parse(token)
-    {Decimal.to_float(number), rest}
+    {%Decimal{sign: sign, coef: coefficient, exp: exponent}, ""} = Decimal.parse(token)
+    {number, ""} = Float.parse("#{sign * coefficient}e#{exponent}")
+    {number, rest}
   end
 end
