@@ -26,6 +26,7 @@ import { layoutCirculation, flightCorners3, type CirculationLayout, type Circula
 import { placeCirculation } from '../model/building/circulation-on-plan';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
+import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
 export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair' | 'load';
@@ -244,6 +245,32 @@ function cutHole(outline: P2[], z: number) {
   });
 }
 
+/**
+ * A one-way slab placed by panel asks for a beam it rests on, as CYPECAD does: its joists run
+ * across that beam, from it to the one opposite.
+ */
+function askJoistDirection(groupId: number, z: number) {
+  pick = {
+    action: 'joistDirection', from: null, z,
+    run: (p) => {
+      let best: { u: P2; d: number } | null = null;
+      for (const s of supports(z)) {
+        if (s.kind !== 'beam' || !s.bar) continue;
+        const { A, B } = s.bar;
+        const L = Math.hypot(B.x - A.x, B.y - A.y);
+        if (L < 1e-9) continue;
+        const t = Math.max(0, Math.min(1, ((p.x - A.x) * (B.x - A.x) + (p.y - A.y) * (B.y - A.y)) / (L * L)));
+        const d = Math.hypot(A.x + (B.x - A.x) * t - p.x, A.y + (B.y - A.y) * t - p.y);
+        if (!best || d < best.d) best = { u: { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, d };
+      }
+      if (!best || best.d > 1) { uiStore.toast(t('planDraw.refused.noBeam'), 'error'); return null; }
+      const direction = Math.abs(best.u.x) >= Math.abs(best.u.y) ? 'y' : 'x';
+      seatSlabSystem(groupId, slab.typology, slab.ribs, direction);
+      return tp('planDraw.placed.joistDirection', { axis: axisName(direction === 'x' ? 0 : 1) });
+    },
+  };
+}
+
 /** Whether a column drawn as `f` goes as a wall: only concrete is drawn as walls. */
 const goesAsWall = (f: Footprint): boolean => column.typology === 'concrete' && (column.as === 'wall' || (column.as === 'auto' && isWallShape(f)));
 
@@ -256,11 +283,15 @@ function columnSection(f: Footprint): number | null {
 }
 
 /** The storeys a column or a wall drawn on this storey spans: the ones chosen, else this one to its ceiling. */
+/** The column's «to» that means the top level, whatever it is when the column is drawn. */
+export const TOP = '__top';
+
 function span(): { from: string; to: string } {
   const all = levels();
   const from = column.levelFrom || levelHere()?.id || '';
   const start = all.find((l) => l.id === from);
-  return { from, to: column.levelTo || all.find((l) => l.z > (start?.z ?? Infinity) + 1e-6)?.id || '' };
+  const next = all.find((l) => l.z > (start?.z ?? Infinity) + 1e-6)?.id || '';
+  return { from, to: column.levelTo === TOP ? all[all.length - 1]?.id ?? next : column.levelTo || next };
 }
 
 function placeWalls(lines: Array<{ a: P2; b: P2 }>, thickness: number) {
@@ -340,6 +371,7 @@ function commit(pts: P2[]) {
     const r = placeSlabOnPlan({ corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
     if (r.groupId !== undefined) seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
+    if (r.groupId !== undefined && slab.typology === 'joist' && slab.mode === 'panel') askJoistDirection(r.groupId, ceiling.z);
     const free = r.edges.filter((e) => e.support === 'free').length;
     if (free) uiStore.toast(tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }), 'info');
     last = `✓ ${free ? tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }) : tp('planDraw.placed.slab', { level: ceiling.name })}`;
