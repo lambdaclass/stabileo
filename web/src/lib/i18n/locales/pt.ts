@@ -1413,6 +1413,8 @@ const pt: Translations = {
   'config.general': 'Geral',
   'config.renderMode': 'Barras',
   'config.theme': 'Tema',
+  'appShell.themeToLight': 'Mudar para o modo claro',
+  'appShell.themeToDark': 'Mudar para o modo escuro',
   'config.themeDark': 'Escuro',
   'config.themeLight': 'Claro',
   'config.themeSystem': 'Sistema',

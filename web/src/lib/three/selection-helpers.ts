@@ -56,9 +56,12 @@ const LIGHT_SCENE: Record<string, number> = {
 };
 
 /** Recolours the shared palette in place; scenes built afterwards read the new values. */
+/** The editor's dark theme is lighter than the ink the research viewer keeps. */
+const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
+
 export function setSceneTheme(light: boolean): void {
   for (const [k, v] of Object.entries(DARK_SCENE)) COLORS[k] = light ? ink3(v) : v;
-  if (light) Object.assign(COLORS, LIGHT_SCENE);
+  Object.assign(COLORS, light ? LIGHT_SCENE : EDITOR_DARK_SCENE);
 }
 
 /** Give `obj` a private copy of a shared material before it gets recoloured.

@@ -364,7 +364,7 @@
   .plane-btn:hover .plane-desc { color: var(--st-text-2); }
   .plane-btn-warn .plane-desc { color: #e9a045; font-weight: 500; font-size: 0.55rem; }
   .plane-btn-destructive {
-    background: #2a1520;
+    background: color-mix(in srgb, var(--st-danger) 12%, var(--st-surface-2));
     border-color: var(--st-accent);
     color: var(--st-accent);
     font-size: 0.68rem;

@@ -230,7 +230,7 @@
   }
 
   .ctx-item.ctx-danger:hover {
-    background: #3a1020;
+    background: color-mix(in srgb, var(--st-danger) 18%, transparent);
     color: #ff6b6b;
   }
 
@@ -262,7 +262,7 @@
   .ctx-subdiv-input {
     width: 44px;
     padding: 0.2rem 0.3rem;
-    background: #0d1b2a;
+    background: var(--st-bg);
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     color: var(--st-text-2);

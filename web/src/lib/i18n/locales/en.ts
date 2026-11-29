@@ -1696,6 +1696,8 @@ const en: Record<string, string> = {
   'config.general': 'General',
   'config.renderMode': 'Members',
   'config.theme': 'Theme',
+  'appShell.themeToLight': 'Switch to light mode',
+  'appShell.themeToDark': 'Switch to dark mode',
   'config.themeDark': 'Dark',
   'config.themeLight': 'Light',
   'config.themeSystem': 'System',

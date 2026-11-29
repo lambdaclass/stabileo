@@ -1691,6 +1691,8 @@ const zh: Translations = {
   "config.general": "常规",
   "config.renderMode": "杆件",
   "config.theme": "主题",
+  "appShell.themeToLight": "切换到浅色模式",
+  "appShell.themeToDark": "切换到深色模式",
   "config.themeDark": "深色",
   "config.themeLight": "浅色",
   "config.themeSystem": "跟随系统",

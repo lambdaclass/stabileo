@@ -6,13 +6,25 @@
   import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
   import { SOCIAL_LINKS, SOCIAL_ICONS } from '../../lib/contact/channels';
   import Icon from '../ribbon/Icon.svelte';
+  import { theme } from '../../lib/store/theme.svelte';
 
   const DISCORD = SOCIAL_LINKS.find((l) => l.id === 'discord')!.href;
 
   const left = $derived(shellLayout.panelSide === 'left');
   const label = $derived(left ? t('appShell.panelRight') : t('appShell.panelLeft'));
+  const themeLabel = $derived(theme.light ? t('appShell.themeToDark') : t('appShell.themeToLight'));
   const canSendFeedback = $derived(__PUBLIC_FEATURES__.accounts && (authStore.isAuthenticated || authStore.userLoginEnabled));
 </script>
+
+<button
+  class="ta-btn ta-theme"
+  class:light={theme.light}
+  onclick={() => (theme.pref = theme.light ? 'dark' : 'light')}
+  title={themeLabel}
+  aria-label={themeLabel}
+  aria-pressed={theme.light}
+  data-testid="theme-toggle"
+><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path class="ta-half" d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" /></svg></button>
 
 <button
   class="ta-btn"
@@ -57,6 +69,10 @@
   }
 
   .ta-btn:hover { background: var(--st-surface-2); color: var(--st-text); }
+  .ta-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
+  .ta-half { transform-origin: 10px 10px; transition: transform 0.3s ease; }
+  .ta-theme.light .ta-half { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .ta-half { transition: none; } }
 
   .ta-pill {
     display: inline-flex;

@@ -585,7 +585,7 @@ test.describe('@smoke the light theme', () => {
     await openBasic(page);
     await loadModel(page, 'portal-frame');
     const canvas = '.viewport2d-wrapper canvas';
-    expect(Math.max(...await cornerPixel(page, canvas)), 'the drawing starts on the dark ground').toBeLessThan(60);
+    expect(Math.max(...await cornerPixel(page, canvas)), 'the drawing starts on the dark ground').toBeLessThan(90);
 
     await page.getByTestId('rb-settings').click();
     await page.getByTestId('cfg-theme').selectOption('light');
@@ -601,9 +601,19 @@ test.describe('@smoke the light theme', () => {
     const scene = '.viewport3d-wrapper canvas';
     await expect.poll(async () => Math.min(...await cornerPixel(page, scene)), { message: 'the 3D scene is light too' }).toBeGreaterThan(200);
 
+    const toggle = page.getByTestId('theme-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(async () => Math.max(...await cornerPixel(page, scene))).toBeLessThan(90);
     if (!(await page.getByTestId('cfg-theme').isVisible())) await page.getByTestId('rb-settings').click();
-    await page.getByTestId('cfg-theme').selectOption('dark');
-    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
-    await expect.poll(async () => Math.max(...await cornerPixel(page, scene))).toBeLessThan(60);
+    await expect(page.getByTestId('cfg-theme'), 'the title bar button and Settings are one setting').toHaveValue('dark');
+  });
+
+  test('the title bar toggle is a desktop control; a phone keeps the choice in Settings', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBasic(page);
+    await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
   });
 });

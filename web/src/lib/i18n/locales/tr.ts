@@ -1348,6 +1348,8 @@ const tr: Translations = {
   'config.general': 'Genel',
   'config.renderMode': 'Çubuklar',
   'config.theme': 'Tema',
+  'appShell.themeToLight': 'Açık moda geç',
+  'appShell.themeToDark': 'Koyu moda geç',
   'config.themeDark': 'Koyu',
   'config.themeLight': 'Açık',
   'config.themeSystem': 'Sistem',

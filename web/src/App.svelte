@@ -445,7 +445,7 @@
   import { modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
-  import { theme, applyTheme } from './lib/store/theme.svelte';
+  import { theme, applyTheme, clearTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
   import { setInkTheme } from './lib/theme/ink';
@@ -1114,7 +1114,7 @@
     paintedTheme = t;
     theme.notify();
   });
-  onMount(() => () => applyTheme('dark'));
+  onMount(() => () => clearTheme());
 
   onMount(() => {
     if (accountsEnabled) void authStore.init();
@@ -3241,8 +3241,8 @@
      replaced pushed the whole application down by its own height on load, which is
      why it was removed upstream. */
   .autosave-older {
-    background: #3e2a1a;
-    border: 1px solid #6e4a2a;
+    background: var(--st-warn-bg);
+    border: 1px solid color-mix(in srgb, var(--st-warn) 45%, transparent);
     border-radius: 4px;
     padding: 0.15rem 0.5rem;
   }
@@ -3253,7 +3253,7 @@
   }
 
   .autosave-warning {
-    color: #ffb347;
+    color: var(--st-warn);
     max-width: 46rem;
   }
 

@@ -1299,6 +1299,8 @@ const hu: Translations = {
   "config.general": "Általános",
   "config.renderMode": "Rudak",
   "config.theme": "Téma",
+  "appShell.themeToLight": "Váltás világos módra",
+  "appShell.themeToDark": "Váltás sötét módra",
   "config.themeDark": "Sötét",
   "config.themeLight": "Világos",
   "config.themeSystem": "Rendszer",

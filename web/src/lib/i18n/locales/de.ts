@@ -1339,6 +1339,8 @@ const de: Translations = {
   'config.general': 'Allgemein',
   'config.renderMode': 'Stäbe',
   'config.theme': 'Design',
+  'appShell.themeToLight': 'Zum hellen Design wechseln',
+  'appShell.themeToDark': 'Zum dunklen Design wechseln',
   'config.themeDark': 'Dunkel',
   'config.themeLight': 'Hell',
   'config.themeSystem': 'System',

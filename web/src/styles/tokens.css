@@ -424,8 +424,36 @@
   :root { --st-ribbon-body-h: 49px; }
 }
 
-/* Light theme, on the editor root (`data-theme="light"`). The canvas and the 3D scene keep reading the
-   dark values and convert them in `lib/theme/ink.ts`, so the canvas tokens are not repeated here. */
+/* Dark theme of the editor: slate greys rather than the ink of the public pages, which have no
+   `data-theme` and keep the values above. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --st-bg: #2b313b;
+  --st-surface: #23272f;
+  --st-surface-2: #2a2f38;
+  --st-surface-3: #343a45;
+
+  --st-hair: rgba(166, 178, 194, 0.16);
+  --st-hair-strong: rgba(166, 178, 194, 0.3);
+
+  --st-text: #eef1f5;
+  --st-text-2: #a9b2be;
+  --st-text-3: #8e99a6;
+
+  --st-blue-text: #5b9be0;
+  --st-interactive: var(--st-blue-text);
+
+  --st-accent: #f2643f;
+  --st-accent-hover: #f67a59;
+  --st-selected: #f2643f;
+
+  --st-canvas-grid: rgba(170, 182, 198, 0.1);
+  --st-canvas-axis: rgba(170, 182, 198, 0.3);
+}
+
+/* Light theme, on the editor root (`data-theme="light"`). The canvas and the 3D scene do not read these:
+   they keep the dark values and convert them in `lib/theme/ink.ts`. */
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -457,6 +485,15 @@
   --st-danger-bg: rgba(192, 57, 43, 0.1);
   --st-warn-bg: rgba(184, 134, 11, 0.12);
   --st-pinned-bg: rgba(44, 108, 180, 0.1);
+
+  --st-canvas-grid: rgba(52, 66, 79, 0.11);
+  --st-canvas-axis: rgba(52, 66, 79, 0.34);
+  --st-model-member: #2f3c48;
+  --st-model-truss: #4c5b68;
+  --st-model-node: #3f4d59;
+  --st-model-support: #3f4d59;
+  --st-model-deformed: rgba(210, 62, 31, 0.9);
+  --st-model-deformed-fill: rgba(210, 62, 31, 0.4);
 
   --st-provisional-text: #6e35a3;
   --st-provisional-bg: rgba(160, 102, 211, 0.12);

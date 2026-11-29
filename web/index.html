@@ -95,10 +95,13 @@
       html[data-theme='light'].app-boot #app:empty {
         background-color: #e4e9ee;
       }
+      html[data-theme='dark'].app-boot #app:empty {
+        background-color: #2b313b;
+      }
     </style>
     <script>
       if (/^\/app(\/|$)/.test(location.pathname)) document.documentElement.classList.add('app-boot');
-      try { var stTheme = localStorage.getItem('stabileo-theme'); if (/^\/app(\/|$)/.test(location.pathname) && (stTheme === 'light' || (stTheme === 'system' && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.dataset.theme = 'light'; } catch (e) {}
+      try { var stTheme = localStorage.getItem('stabileo-theme'); if (/^\/app(\/|$)/.test(location.pathname)) document.documentElement.dataset.theme = stTheme === 'light' || (stTheme === 'system' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; } catch (e) {}
     </script>
   </head>
   <body>

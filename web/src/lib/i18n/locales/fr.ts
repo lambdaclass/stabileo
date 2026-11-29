@@ -1339,6 +1339,8 @@ const fr: Translations = {
   'config.general': 'Général',
   'config.renderMode': 'Barres',
   'config.theme': 'Thème',
+  'appShell.themeToLight': 'Passer en mode clair',
+  'appShell.themeToDark': 'Passer en mode sombre',
   'config.themeDark': 'Sombre',
   'config.themeLight': 'Clair',
   'config.themeSystem': 'Système',

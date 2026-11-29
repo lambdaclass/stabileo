@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { applyTheme, resolveTheme, THEME_KEY } from '../theme.svelte';
+import { applyTheme, clearTheme, resolveTheme, THEME_KEY } from '../theme.svelte';
 
 describe('the editor theme', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
@@ -27,11 +27,13 @@ describe('the editor theme', () => {
     expect(again.theme.light).toBe(true);
   });
 
-  it('marks the root only for the light theme', () => {
+  it('marks the editor root with its theme, and leaving the editor clears it', () => {
     const root = { dataset: {} as Record<string, string> } as unknown as HTMLElement;
     applyTheme('light', root);
     expect(root.dataset.theme).toBe('light');
     applyTheme('dark', root);
+    expect(root.dataset.theme).toBe('dark');
+    clearTheme(root);
     expect(root.dataset.theme).toBeUndefined();
   });
 });

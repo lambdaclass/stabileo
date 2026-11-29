@@ -74,7 +74,7 @@
 
 <style>
   .help-panel {
-    background: #1a2a3e;
+    background: var(--st-surface-3);
     border: 1px solid #2a4a6e;
     border-radius: 6px;
     padding: 0.75rem;

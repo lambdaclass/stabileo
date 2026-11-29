@@ -41,8 +41,11 @@ export const theme = {
   },
 };
 
-/** The editor's root carries the theme; public pages keep their own look. */
+/** The editor's root carries the theme; public pages, without it, keep their own look. */
 export function applyTheme(t: Theme, root: HTMLElement = document.documentElement): void {
-  if (t === 'light') root.dataset.theme = 'light';
-  else delete root.dataset.theme;
+  root.dataset.theme = t;
+}
+
+export function clearTheme(root: HTMLElement = document.documentElement): void {
+  delete root.dataset.theme;
 }

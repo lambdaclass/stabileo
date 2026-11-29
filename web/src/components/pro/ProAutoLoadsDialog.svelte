@@ -1291,7 +1291,7 @@
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius-lg, 8px);
     width: min(1040px, calc(100vw - 32px)); height: min(780px, 92vh); display: flex; flex-direction: column;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    font-family: var(--st-sans); font-size: 0.72rem; color-scheme: dark;
+    font-family: var(--st-sans); font-size: 0.72rem; color-scheme: inherit;
   }
   .al-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 10px; border-bottom: 1px solid var(--st-hair); }
   .al-header h2 { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--st-text); }

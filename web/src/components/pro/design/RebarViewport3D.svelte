@@ -575,7 +575,7 @@
     border: 1px solid var(--border, #2a2f3a);
     border-radius: 6px;
     overflow: hidden;
-    background: linear-gradient(160deg, #12161d 0%, #1a2029 100%);
+    background: linear-gradient(160deg, var(--st-bg) 0%, var(--st-surface-2) 100%);
   }
   .host { width: 100%; height: 100%; }
   .fallback {

@@ -1,0 +1,91 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Counts may only go down and a new file starts at zero; re-record with UPDATE_THEME_BASELINE=1. */
+
+const SRC = fileURLToPath(new URL('../../../', import.meta.url));
+const BASELINE = fileURLToPath(new URL('./theme-guards.baseline.json', import.meta.url));
+const PUBLIC = /\/(landing|blog|research|site|tools|games|register|legal|paper|diagram-game|admin|__tests__)\//;
+
+function files(dir: string, ext: RegExp): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...files(p, ext));
+    else if (ext.test(name)) out.push(p);
+  }
+  return out;
+}
+
+const rel = (p: string) => relative(SRC, p);
+const editor = (p: string) => !PUBLIC.test(`/${rel(p)}`);
+
+/** Literal colours in a component's styles, leaving out black shadows and scrims, which read on either ground. */
+function styleLiterals(path: string): number {
+  const text = readFileSync(path, 'utf8');
+  const css = path.endsWith('.svelte') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : text;
+  return (css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\((?!\s*0\s*,\s*0\s*,\s*0\s*[,)])[^)]*\)/g) ?? []).length;
+}
+
+/** Three.js colour numbers not passed through `ink3`, which the light theme would leave as they are. */
+function sceneLiterals(path: string): number {
+  return readFileSync(path, 'utf8').split('\n')
+    .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .reduce((n, l) => n + (l.replace(/ink3\(0x[0-9a-fA-F]{6}\)/g, '').match(/0x[0-9a-fA-F]{6}\b/g)?.length ?? 0), 0);
+}
+
+/** 2D contexts taken without `themedContext` / `themeCanvas`, whose colours the light theme cannot reach. */
+function rawContexts(path: string): number {
+  return readFileSync(path, 'utf8').split('\n')
+    .filter((l) => /getContext\('2d'\)/.test(l) && !/themeCanvas\(|themedContext\(/.test(l)).length;
+}
+
+function census() {
+  const styles: Record<string, number> = {};
+  for (const p of [...files(join(SRC, 'components'), /\.(svelte|css)$/), ...files(join(SRC, 'styles'), /\.css$/), join(SRC, 'App.svelte')]) {
+    if (!editor(p) || p.endsWith('tokens.css')) continue;
+    const n = styleLiterals(p);
+    if (n) styles[rel(p)] = n;
+  }
+  const scene: Record<string, number> = {};
+  for (const dir of ['lib/three', 'lib/viewport3d']) {
+    for (const p of files(join(SRC, dir), /\.ts$/)) {
+      if (!editor(p)) continue;
+      const n = sceneLiterals(p);
+      if (n) scene[rel(p)] = n;
+    }
+  }
+  const contexts: Record<string, number> = {};
+  for (const p of [...files(join(SRC, 'components'), /\.svelte$/), ...files(join(SRC, 'lib'), /\.ts$/)]) {
+    if (!editor(p)) continue;
+    const n = rawContexts(p);
+    if (n) contexts[rel(p)] = n;
+  }
+  return { styles, scene, contexts };
+}
+
+type Census = ReturnType<typeof census>;
+
+describe('new editor code follows the theme', () => {
+  const now = census();
+  if (process.env.UPDATE_THEME_BASELINE) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
+  const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Census;
+
+  const grew = (kind: keyof Census) => Object.entries(now[kind])
+    .filter(([f, n]) => n > (base[kind][f] ?? 0))
+    .map(([f, n]) => `${f}: ${base[kind][f] ?? 0} → ${n}`);
+
+  it('components read colour tokens instead of writing colours', () => {
+    expect(grew('styles'), 'use var(--st-…) from styles/tokens.css; a colour literal stays the same in both themes').toEqual([]);
+  });
+
+  it('3D colours go through ink3 or the shared palette', () => {
+    expect(grew('scene'), 'wrap a Three.js colour in ink3(…) from lib/theme/ink, or add it to COLORS').toEqual([]);
+  });
+
+  it('2D canvases are themed', () => {
+    expect(grew('contexts'), 'take the context with themedContext(canvas) from lib/theme/ink').toEqual([]);
+  });
+});
