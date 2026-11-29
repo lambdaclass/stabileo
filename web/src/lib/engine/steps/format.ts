@@ -6,30 +6,23 @@
  */
 
 /** A number in KaTeX, with `sig` significant figures (trailing zeros dropped). */
-export function num(v: number, sig = 4): string {
+export function num(v: number, sig = 4, zeroBelow = 0): string {
   if (!Number.isFinite(v)) return v > 0 ? '\\infty' : v < 0 ? '-\\infty' : '\\text{—}';
-  if (v === 0) return '0';
-  const a = Math.abs(v);
-  if (a >= 1e6 || a < 0.001) {
-    const [ms, e] = scientific(v, sig);
-    if (ms === '1') return `10^{${e}}`;
-    if (ms === '-1') return `-10^{${e}}`;
-    return `${ms} \\cdot 10^{${e}}`;
-  }
-  return trim(roundSig(v, sig));
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
+  const { digits, exponent } = decimalParts(v, sig);
+  if (exponent === undefined) return digits;
+  if (digits === '1') return `10^{${exponent}}`;
+  if (digits === '-1') return `-10^{${exponent}}`;
+  return `${digits} \\cdot 10^{${exponent}}`;
 }
 
 /** The same number as plain text (tables, captions). */
-export function numText(v: number, sig = 4): string {
+export function numText(v: number, sig = 4, zeroBelow = 0): string {
   if (!Number.isFinite(v)) return '—';
-  if (v === 0) return '0';
-  const a = Math.abs(v);
-  if (a >= 1e6 || a < 0.001) {
-    const [mantissa, e] = scientific(v, sig);
-    const m = mantissa.replace('-', '−');
-    return `${m}·10${superscript(e)}`;
-  }
-  return trim(roundSig(v, sig)).replace('-', '−');
+  if (v === 0 || Math.abs(v) < zeroBelow) return '0';
+  const { digits, exponent } = decimalParts(v, sig);
+  const text = digits.replace('-', '−');
+  return exponent === undefined ? text : `${text}·10${superscript(exponent)}`;
 }
 
 const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -54,8 +47,8 @@ export function settle(v: number, target: number, scale: number): { rel: string;
 }
 
 /** A number inside a sum or product: wrapped in parentheses when negative. */
-export function par(v: number, sig = 4): string {
-  const s = num(v, sig);
+export function par(v: number, sig = 4, zeroBelow = 0): string {
+  const s = num(v, sig, zeroBelow);
   return v < 0 ? `(${s})` : s;
 }
 
@@ -64,17 +57,15 @@ export function term(v: number, sig = 4): string {
   return v < 0 ? `- ${num(-v, sig)}` : `+ ${num(v, sig)}`;
 }
 
-function scientific(value: number, significantDigits: number): [string, number] {
-  const [mantissa, exponent] = value.toExponential(significantDigits - 1).split('e');
-  return [trim(mantissa), Number(exponent)];
-}
-
-function roundSig(v: number, sig: number): string {
-  const a = Math.abs(v);
-  // Integers up to 6 digits keep all their digits (4889, not 4889.0 or 4890).
-  if (Number.isInteger(v) && a < 1e6) return String(v);
-  const digits = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
-  return v.toFixed(Math.min(digits, 10));
+function decimalParts(v: number, sig: number): { digits: string; exponent?: number } {
+  const order = Number(v.toExponential().split('e')[1]);
+  if (order >= 6 || order <= -4) {
+    const [mantissa, exponent] = v.toExponential(sig - 1).split('e');
+    return { digits: trim(mantissa!), exponent: Number(exponent) };
+  }
+  if (Number.isInteger(v)) return { digits: String(v) };
+  const places = Math.max(0, Math.min(100, sig - 1 - order));
+  return { digits: trim(v.toFixed(places)) };
 }
 
 function trim(s: string): string {

@@ -121,3 +121,13 @@ it('known wrong result: #2595 — an observed native error must meet its toleran
   const checks = validation.checks.map((check, i) => i === 0 ? { ...check, observed: 0.01 } : check);
   expect(() => checkRoofInventory(translations.en.tolerance, checks)).toThrow();
 });
+
+it('known wrong result: #2595 — the published native bound includes equality', () => {
+  const paragraph = translations.en.tolerance;
+  expect(paragraph).toContain('≤ 1 × 10⁻⁸');
+  for (const scale of [0.5, 1, 2]) {
+    const checks = validation.checks.map(check => ({ ...check, observed: scale * check.tolerance }));
+    if (scale > 1) expect(() => checkRoofInventory(paragraph, checks)).toThrow();
+    else checkRoofInventory(paragraph, checks);
+  }
+});

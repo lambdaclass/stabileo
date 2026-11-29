@@ -964,7 +964,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-082",
-          "Le combinazioni di accompagnamento usavano in silenzio neve ridotta per pendenza invece del carico sulle aste per copertura piana. Anche le specifiche sismiche precedenti possono confondere la neve fisica con quella di copertura piana. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche di progetto. (#2211).",
+          "Le combinazioni di accompagnamento usavano in silenzio neve ridotta per pendenza invece del carico sulle aste per copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
           "Alta",
           "Risolto nella 0.6.2"
         ],
@@ -1636,7 +1636,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con la regola CQC, il taglio alla base riportato era ancora combinato con SRSS. I tagli modali alla base lungo la direzione dell’eccitazione hanno lo stesso segno, quindi il CQC dà più dell’SRSS: con due modi vicini il valore riportato era inferiore del 19 %. I fattori di partecipazione omettevano inoltre la massa che la matrice di massa consistente accoppia ai vincoli, il che sottostimava la risposta nei modelli con pochi elementi per pilastro."
+      "t": "Con la regola CQC, il taglio alla base riportato era ancora combinato con SRSS. I tagli modali alla base lungo la direzione di eccitazione hanno lo stesso segno, quindi il CQC dà più dell’SRSS: con due modi vicini il taglio riportato in quella direzione era inferiore del 19 %. I fattori di partecipazione omettevano inoltre la massa che la matrice di massa consistente accoppia ai vincoli, il che sottostimava la risposta nei modelli con pochi elementi per pilastro."
     },
     {
       "k": "ul",

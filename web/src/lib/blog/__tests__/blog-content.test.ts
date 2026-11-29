@@ -837,19 +837,23 @@ it.each([['kN·m', 'kN·mm'], ['4/3', '4/30']])(
   });
 
 const minimumSteelException = {
-  it: /solo se tutte le sezioni contengono almeno 4\/3/,
-  en: /only if every section provides at least 4\/3/,
-  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3/,
-  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3/,
-  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3/,
-  fr: /ne s’applique que si chaque section contient au moins 4\/3/,
-  hu: /csak akkor alkalmazható, ha minden keresztmetszetben.*legalább 4\/3/,
-  tr: /ancak her kesitte.*en az 4\/3.*sağlanırsa/,
-  zh: /仅在所有截面.*均不少于.*4\/3.*时适用/,
+  it: /solo se tutte le sezioni contengono almeno 4\/3 dell’armatura richiesta dall’analisi in quella sezione/,
+  en: /only if every section provides at least 4\/3 of the reinforcement required there by analysis/,
+  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3 de la armadura requerida allí por el análisis/,
+  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3 da armadura exigida pela análise naquela seção/,
+  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3-Fache der dort rechnerisch erforderlichen Bewehrung vorhanden ist/,
+  fr: /ne s’applique que si chaque section contient au moins 4\/3 de l’armature requise à cet endroit par le calcul/,
+  hu: /csak akkor alkalmazható, ha minden keresztmetszetben rendelkezésre áll az ott számítás szerint szükséges vasalás legalább 4\/3-a/,
+  tr: /ancak her kesitte o kesit için analizle gereken donatının en az 4\/3’ü sağlanırsa/,
+  zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
   nl: /alleen als in elke doorsnede ten minste 4\/3/,
 };
 it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
   const paragraph = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
   expect(paragraph?.k === 'p' && paragraph.t).toMatch(minimumSteelException[locale]);
+});
+
+it('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
+  expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
 });

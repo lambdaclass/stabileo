@@ -11,7 +11,7 @@ import { tx } from './doc';
 import { num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
-import { memberDiagram } from '../member-diagram';
+import { curveExtrema, diagramCurvePoints, memberDiagram } from '../member-diagram';
 import { sketchOf } from './sketch';
 import { momentAbout, type Act } from './cuts-statics';
 import { fixedEnd, fixedEndBlocks } from './fem';
@@ -22,7 +22,7 @@ import {
   axialSketch, memberForceTable, reactionTable, refuse, sizeOf, substTex,
 } from './truss-common';
 import type { Compat, Dof, DofKind } from './truss-compatibility-solve';
-import { compatSolve, memberShape, momentAlong, rigidAt } from './truss-compatibility-solve';
+import { compatSolve, memberShape, momentAlong, momentCurve, rigidAt } from './truss-compatibility-solve';
 
 export { compatSolve, momentAlong };
 
@@ -424,7 +424,13 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     const sub: Block[] = [];
     if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${contrib('x')} - ${par(l.fx)}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(r.rx)}\\ ${KN}}` });
     if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${contrib('z')} - ${par(l.fz)}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(r.rz)}\\ ${KN}}` });
-    if (s.ry) sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${at.map((m) => par(m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj)).join(' + ')} - ${par(l.my)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my)}\\ ${KNM}}` });
+    if (s.ry) {
+      const ends = at.map(m => m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj);
+      const scale = Math.max(Math.abs(l.my), ...ends.map(Math.abs));
+      const lostDigits = r.my && scale ? Math.max(0, Math.ceil(Math.log10(scale) - Math.log10(Math.abs(r.my)))) : 0;
+      const digits = Math.min(17, 4 + lostDigits);
+      sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${ends.map(value => par(value, digits, 0)).join(' + ')} - ${par(l.my, digits, 0)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
+    }
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }
   eb.push(reactionTable(pm, comps, known, undefined, moments.size ? moments : undefined));
@@ -473,7 +479,11 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     : [memberForceTable(pm, pm.memberOrder, Nmap), { kind: 'fig', sketch: axialSketch(pm, Nmap), caption: tx(`${P}axialCaption`) }];
   if (hasFrame) {
     const msk = sketchOf(pm);
-    msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map((m) => ({ member: m.id, values: Array.from({ length: 21 }, (_, k) => [k / 20, momentAlong(pm, m, cm.ends.get(m.id)!, k / 20)] as [number, number]) })) };
+    msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map(m => {
+      const curve = momentCurve(pm, m, cm.ends.get(m.id)!);
+      const values = diagramCurvePoints(curve, curveExtrema(curve, m.L), 'both').map(({ t, value }): [number, number] => [t, value]);
+      return { member: m.id, values };
+    }) };
     diag.push({ kind: 'fig', sketch: msk, caption: tx(`${P}compat.momentCaption`) });
   }
   steps.push({ title: tx('steps.common.diagrams'), blocks: diag });

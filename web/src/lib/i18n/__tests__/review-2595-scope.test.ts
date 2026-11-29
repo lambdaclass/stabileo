@@ -73,11 +73,11 @@ it.each([
 });
 
 it('known wrong result: #2595 — both Fehér examples load half the arc', () => {
-  expect(summary.it.openNote.match(/prima metà della lunghezza d’arco/g)).toHaveLength(2);
+  checkArcExamples(summary.it.openNote);
 });
 
 it('known wrong result: #2595 — a jump in computed states leaves snap-through open', () => {
-  expect(feher.it.jumped).toMatch(/ramo.*possibile/);
+  expect(feher.it.jumped).toMatch(possibleSnap);
 });
 
 it('known wrong result: #2595 — the fracture history admits a new maximum', () => {
@@ -121,3 +121,20 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
     expect(allDictFor(locale)['steel.e4.evaluatedI']).toContain('Lz = L');
   },
 );
+
+const possibleSnap = /cambia ramo\. Uno scatto fisico della lamina è una possibile interpretazione/;
+
+function checkArcExamples(note: string) {
+  expect(note).toMatch(/Con il carico sulla prima metà della lunghezza d’arco i nostri carichi limite/);
+  expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0\.96; 0\) lo scatto/);
+}
+
+it('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {
+  const phrase = 'prima metà della lunghezza d’arco';
+  const wrong = summary.it.openNote.replace('Per il carico sulla ' + phrase, 'Per il carico a metà campata').replace(phrase, phrase + ', ' + phrase);
+  expect(() => checkArcExamples(wrong)).toThrow();
+});
+
+it('known wrong result: #2595 — a switch of branch does not establish an impossible snap', () => {
+  expect('La soluzione cambia ramo impossibile').not.toMatch(possibleSnap);
+});

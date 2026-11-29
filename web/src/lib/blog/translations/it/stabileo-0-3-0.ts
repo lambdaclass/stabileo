@@ -72,7 +72,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Gli altri bollettini riguardano lo spettro di risposta con CQC, i modelli piani risolti in 3D con momenti nodali, i vincoli passati da molla a rigido, gli archi fuori dal piano X–Z, le curve del terreno p-y, t-z e q-z, il guscio pieno nelle piastre sottili e, per chi usa direttamente il motore o la sua API, l’analisi non lineare di materiale, e gli elementi MITC9 curvi. Per i carichi di temperatura sulle aste, ricontrolla anche i modelli risolti nell’app prima del 7 ottobre 2026."
+      "t": "Gli altri bollettini riguardano lo spettro di risposta con CQC, i modelli piani risolti in 3D con momenti nodali, i vincoli passati da molla a rigido, gli archi fuori dal piano X–Z, le curve del terreno p-y, t-z e q-z, il guscio pieno nelle piastre sottili e, per chi usa direttamente il motore o la sua API, l’analisi non lineare di materiale, e gli elementi MITC9 curvi. Per i carichi di temperatura sulle aste, chi ha usato direttamente il motore o la sua API o ha calcolato il modello nell’app web prima del 7 ottobre 2026 deve ricontrollare le sollecitazioni termiche."
     },
     {
       "k": "h",

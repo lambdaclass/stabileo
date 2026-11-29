@@ -206,3 +206,15 @@ it('known wrong result: #2595 — only DSM may bypass the registered teaching me
   expect(() => registeredMethod('missing-method')).toThrow();
   expect(registeredMethod('DSM')).toBeUndefined();
 });
+
+it.each([-(2 ** -40), 2 ** -40, 2 ** -39])('known wrong result: #2595 — couple-only fixed ends have signed actions for %s', moment => {
+  const { fe } = fixedFixed(false, e => modelStore.addPointLoadOnElement(e, 3, 0, { my: moment }));
+  expect(fe.terms).toHaveLength(1);
+  const term = fe.terms[0];
+  for (const actions of [term, fe]) {
+    expect(actions.Mi).toBe(moment / 4);
+    expect(actions.Mj).toBe(moment / 4);
+    expect(actions.Vi).toBe(moment / 4);
+    expect(actions.Vj).toBe(-moment / 4);
+  }
+});

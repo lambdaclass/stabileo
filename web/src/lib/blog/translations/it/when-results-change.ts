@@ -215,7 +215,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Analisi co-rotazionale 3D (#1301, versione 24). Le rotazioni di estremità delle aste venivano sottratte come vettori di rotazione, il che è esatto solo quando tutte le rotazioni hanno lo stesso asse. La curva di 45° di Bathe–Bolourchi risultava con un errore dell’1,3 % rispetto alla sua soluzione pubblicata, e raffinare la mesh la allontanava dai riferimenti anziché avvicinarla. Ora le rotazioni sono composte come matrici di rotazione: la stessa curva è entro lo 0,4 % di due soluzioni pubblicate indipendenti e converge tra l’una e l’altra. Un’asta i cui estremi ruotano di più di 0,9π l’uno rispetto all’altro viene rifiutata, perché il risultato non può dire quale giro completo si intenda."
+      "t": "Analisi co-rotazionale 3D (#1301, versione 24). Le rotazioni di estremità delle aste venivano sottratte come vettori di rotazione, il che è esatto solo quando tutte le rotazioni hanno lo stesso asse. La curva di 45° di Bathe–Bolourchi risultava con un errore dell’1,3 % rispetto alla sua soluzione pubblicata, e raffinare la mesh la allontanava dai riferimenti anziché avvicinarla. Ora le rotazioni sono composte come matrici di rotazione: la stessa curva è entro lo 0,4 % di due soluzioni pubblicate indipendenti e converge tra l’una e l’altra. Il controllo rifiuta l’asta se l’angolo principale della rotazione relativa tra gli estremi supera 0,9π. Dai soli orientamenti finali non si può ricostruire il numero di giri accumulati."
     },
     {
       "k": "p",

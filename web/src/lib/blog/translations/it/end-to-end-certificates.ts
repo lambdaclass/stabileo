@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Certificati end-to-end: verificare il risultato rispetto al modello",
-  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli supportati di telai e reticoli e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
+  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli di telaio supportati e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
   "blocks": [
     {
       "k": "p",
@@ -39,7 +39,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con quella rigidezza esatta, il verificatore dimostra che il modello ha una soluzione unica e limita la distanza tra gli spostamenti restituiti dal motore e quella soluzione, su ogni grado di libertà che il modello determina. Le matrici del motore non hanno parte in quell’affermazione. Vengono confrontate a parte: devono concordare con quelle ricostruite a una parte su 10¹⁰, e gli spostamenti devono soddisfare i vincoli del modello a una parte su 10⁹. In caso contrario, il risultato è riportato come non verificato end-to-end, con il motivo."
+      "t": "Con quella rigidezza esatta, il verificatore dimostra che sui gradi di libertà determinati dal modello gli spostamenti hanno una soluzione unica e limita il loro errore rispetto a quella soluzione. Le matrici del motore non hanno parte in quell’affermazione. Vengono confrontate a parte: devono concordare con quelle ricostruite a una parte su 10¹⁰, e gli spostamenti devono soddisfare i vincoli del modello a una parte su 10⁹. In caso contrario, il risultato è riportato come non verificato end-to-end, con il motivo."
     },
     {
       "k": "p",

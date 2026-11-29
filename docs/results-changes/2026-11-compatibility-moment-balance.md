@@ -27,3 +27,9 @@ Rebuild axial diagrams with interior point loads and recheck horizontal and vert
 A frame carrying an axial point load has different section forces on either side of the load. The compatibility worksheet now plots both values at the load position. For distributed axial loads, use the linear analysis force diagram. The worksheet refuses these loads because converting them to end loads loses the distribution along the member.
 
 Regenerate worksheets with opposing couples to see the raw support reaction in the table, sketch and reference comparison. Missing reference data now leave the expected end rows visible with an unavailable value.
+
+## Concentrated couples in the bending diagram
+
+Regenerate planar compatibility worksheets that include a concentrated member couple. The diagram now includes both bending moments at the exact load station. Previously it joined neighboring samples across the jump. Support-couple derivations also retain the operand precision needed to see cancellation.
+
+Worksheet equations and tables now format the mantissa and exponent together. In earlier Italian PR builds, a value immediately below a power of ten could be printed one order of magnitude too large. Regenerate copied worksheets that used scientific notation.
