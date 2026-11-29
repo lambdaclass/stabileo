@@ -87,7 +87,8 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
       if (locale === 'it') {
         expect(notice).toMatch(/inglese.*spagnolo.*portoghese.*italiano.*cinese/);
         expect(notice.includes('ungherese')).toBe(PUBLIC_LOCALES.includes('hu'));
-        expect(notice).toContain('Per le altre lingue viene visualizzato il testo inglese.');
+        expect(notice).toContain('olandese');
+        expect(notice).toContain('Le traduzioni variano secondo il benchmark. Se manca una traduzione viene visualizzato il testo inglese.');
       } else {
         expect(notice).toContain('Dutch');
         expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
