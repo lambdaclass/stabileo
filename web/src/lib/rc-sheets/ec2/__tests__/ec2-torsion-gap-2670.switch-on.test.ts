@@ -19,7 +19,7 @@ const line = (count: number) => row(demand, ctx, cage(count), fmt).verifications
 describe('EC2 torsion bars are spaced by their largest gap on the hoop (9.2.3(4))', () => {
   const width = 0.2 - 2 * 0.025 - 0.008, height = 0.45 - 2 * 0.025 - 0.008;
 
-  it.skip('known wrong result: #2670 fails four corner bars whose sides leave a gap over 350 mm, though their average is under it', () => {
+  it('fails four corner bars whose sides leave a gap over 350 mm, though their average is under it', () => {
     expect(2 * (width + height) / 4).toBeLessThan(0.35);
     expect(height).toBeGreaterThan(0.35);
     const l = line(4)!;
@@ -27,7 +27,7 @@ describe('EC2 torsion bars are spaced by their largest gap on the hoop (9.2.3(4)
     expect(l.demand).toBe(`${fmt(height * 100, 1)} cm`);
   });
 
-  it.skip('known wrong result: #2670 passes six bars, one more on each long side, with the gap that leaves', () => {
+  it('passes six bars, one more on each long side, with the gap that leaves', () => {
     const l = line(6)!;
     expect(l.ok).toBe(true);
     expect(l.demand).toBe(`${fmt(Math.max(width, height / 2) * 100, 1)} cm`);

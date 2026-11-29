@@ -216,10 +216,12 @@ interface Evaluation {
   all: boolean;
 }
 
-function torsionLayout(d: BeamDemand, c: BeamContext, sd: number, count: number) {
+const ACI_TORSION_GAP = 0.3;
+
+export function torsionLayout(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover'>, sd: number, count: number, limit: number) {
   const width = d.b - 2 * c.cover - sd / 1000, height = d.h - 2 * c.cover - sd / 1000;
   const sides = [width, height, width, height], intervals = [1, 1, 1, 1];
-  const need = sides.reduce((n, length) => n + Math.max(1, Math.ceil(length / 0.3 - 1e-12)), 0);
+  const need = sides.reduce((n, length) => n + Math.max(1, Math.ceil(length / limit - 1e-12)), 0);
   if (!Number.isSafeInteger(count) || count < 4 || !(width > 0 && height > 0)) return { need, gap: Infinity, intervals };
   sides.forEach((length, i) => { intervals[i]! += Math.floor((count - 4) * length / (2 * (width + height))); });
   for (let i = intervals.reduce((sum, n) => sum + n, 0); i < count; i++) {
@@ -289,14 +291,14 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
   const transverseProvided = a.stirrups.spacing > 0 ? legs * ab / a.stirrups.spacing : 0;
   const al = a.torsionLong;
   const alProvided = al ? al.count * barArea(al.dia) : 0;
-  const alSpacing = torsionLayout(d, c, sd, al?.count ?? 0).gap;
+  const alSpacing = torsionLayout(d, c, sd, al?.count ?? 0, ACI_TORSION_GAP).gap;
   const alDiaMin = Math.max(0.042 * a.stirrups.spacing * 1000, 10);
   const ok = {
     spacing: a.stirrups.spacing <= t.sMax + 1e-6,
     stirrups: perLegProvided >= perLegRequired - 1e-6,
     transverseMin: neglect || transverseProvided >= transverseMin - 1e-6,
     al: neglect || alProvided >= Math.max(t.al, t.alMin) - 1e-6,
-    alSpacing: neglect || alSpacing <= 0.3 + 1e-6,
+    alSpacing: neglect || alSpacing <= ACI_TORSION_GAP + 1e-6,
     alDia: neglect || (!!al && al.dia >= alDiaMin - 1e-6),
     torsionSection: actions.length ? actions.every(r => r.tor.neglect || r.tor.status !== 'fail') : neglect || t.torSection,
   };
@@ -362,7 +364,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   }
   if (!e.ok.al || !e.ok.alSpacing || !e.ok.alDia) {
     const al = next.torsionLong ?? { count: 4, dia: 10 };
-    const count = Math.max(al.count, torsionLayout(d, c, sd, 4).need);
+    const count = Math.max(al.count, torsionLayout(d, c, sd, 4, ACI_TORSION_GAP).need);
     let dia = Math.max(al.dia, e.alDiaMin);
     if (!e.ok.al && count === al.count && dia <= al.dia) dia = al.dia + 1;
     next.torsionLong = { count, dia: torsionBar(c, dia) };
@@ -556,7 +558,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     bottom: bottom0,
     top: topReq > 0 || provisionalTop > 0 ? proposeBeamFace(Math.max(topReq, provisionalTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
-    ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4).need, dia: torsionBar(c, 10) } }),
+    ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, ACI_TORSION_GAP).need, dia: torsionBar(c, 10) } }),
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
   let proposed = initial, iterations = 0;
@@ -630,7 +632,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       check('rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: '§22.5.8, §22.7.6', demand: `${f2(e.perLegRequired)} cm²/m`, capacity: `${f2(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
       check('rcSheets.v.transverseMin', e.ok.transverseMin, { clause: '§9.6.4.2', demand: `${f2(e.transverseMin)} cm²/m`, capacity: `${f2(e.transverseProvided)} cm²/m`, ratio: ratioOf(e.transverseMin, e.transverseProvided) }),
       check('rcSheets.v.al', e.ok.al, { clause: '§22.7.6.1, §9.6.4.3', demand: `${f2(Math.max(alReq, alMin))} cm²`, capacity: `${f2(e.alProvided)} cm²`, ratio: ratioOf(Math.max(alReq, alMin), e.alProvided) }),
-      check('rcSheets.v.alSpacing', e.ok.alSpacing, { clause: '§9.7.5.1', demand: `${fmt(Number.isFinite(e.alSpacing) ? e.alSpacing * 100 : 0, 1)} cm`, capacity: `≤ 30 cm · ${torsionLayout(d, c, a.stirrups.dia, a.torsionLong?.count ?? 0).intervals.join(' / ')}` }),
+      check('rcSheets.v.alSpacing', e.ok.alSpacing, { clause: '§9.7.5.1', demand: `${fmt(Number.isFinite(e.alSpacing) ? e.alSpacing * 100 : 0, 1)} cm`, capacity: `≤ 30 cm · ${torsionLayout(d, c, a.stirrups.dia, a.torsionLong?.count ?? 0, ACI_TORSION_GAP).intervals.join(' / ')}` }),
       check('rcSheets.v.alDia', e.ok.alDia, { clause: '§9.7.5.2', demand: a.torsionLong ? `Ø${a.torsionLong.dia}` : '—', capacity: `≥ Ø${fmt(e.alDiaMin, 1)}` }),
       check('rcSheets.v.torsionSection', e.ok.torsionSection, { clause: '§22.7.7.1' }),
     ]),

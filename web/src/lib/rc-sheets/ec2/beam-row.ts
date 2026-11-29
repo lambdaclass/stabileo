@@ -1,11 +1,11 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeStirrups, roundDown } from '../bars';
-import { beamBarWhere, hangerBar, peakSection, searchFaces } from '../beam-row';
+import { beamBarWhere, hangerBar, peakSection, searchFaces, torsionLayout } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
-import { barsAt, beamCapacity, geomOf, hoopPerimeter, tensionWidth } from './beam-section';
+import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, skinBars, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
 
@@ -146,14 +146,14 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, re
   const rhoW = a.stirrups.spacing > 0 ? (legs * ab * 1e-4) / (a.stirrups.spacing * d.b) : 0;
   const al = a.torsionLong;
   const alProvided = al ? al.count * barArea(al.dia) : 0;
-  const alSpacing = al && al.count > 0 ? hoopPerimeter(d, c, sd) / al.count : Infinity;
+  const alSpacing = torsionLayout(d, c, sd, al?.count ?? 0, EC2_TORSION_GAP).gap;
   const ok = {
     stirrups: perLegProvided >= req.perLeg - 1e-6,
     linkMin: rhoW >= req.shear.rhoWMin - 1e-9,
     spacing: a.stirrups.spacing <= req.sMax + 1e-6,
     legs: a.stirrups.legs >= req.legs,
     al: req.neglect || alProvided >= req.alReq - 1e-6,
-    alSpacing: req.neglect || alSpacing <= 0.35 + 1e-6,
+    alSpacing: req.neglect || alSpacing <= EC2_TORSION_GAP + 1e-6,
     torsionSection: req.torSection,
   };
   const shearOk = req.vEd <= cap.vrd + 1e-6;
@@ -161,6 +161,8 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, re
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && maxOk && crackBottom.ok && crackTop.ok && shearOk && Object.values(ok).every(Boolean);
   return { flex, xd, fitBottom, fitTop, areaBottom, areaTop, maxOk, crackBottom, crackTop, vrd: cap.vrd, vrdMax: cap.vrdMax, shearOk, perLegProvided, rhoW, ok, alProvided, alSpacing, all };
 }
+
+const EC2_TORSION_GAP = 0.35;
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
 
@@ -195,9 +197,8 @@ function improve(a: BeamAdopted, e: BeamEval, req: BeamReq, d: BeamDemand, c: Be
     else next.stirrups.legs += 2;
   }
   if (!e.ok.al || !e.ok.alSpacing) {
-    const ph = hoopPerimeter(d, c, sd);
     const al = next.torsionLong ?? { count: 4, dia: 10 };
-    const count = Math.max(4, al.count, 2 * Math.ceil(ph / 0.35 / 2));
+    const count = Math.max(al.count, torsionLayout(d, c, sd, 4, EC2_TORSION_GAP).need);
     const dia = !e.ok.al ? beamBarWhere(c, (x) => count * barArea(x) >= req.alReq - 1e-6) : al.dia;
     next.torsionLong = { count: count * barArea(dia) < req.alReq - 1e-6 ? count + 2 : count, dia };
   }
@@ -209,12 +210,11 @@ export function makeBeamRow(set: Ec2Set) {
   return function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
     const m = matOf(c.mat.fc, c.mat.fy, set.p);
     const req = requirement(set, d, c, m);
-    const ph = hoopPerimeter(d, c, c.stirrupDia);
     const initial: BeamAdopted = {
       bottom: proposeBeamFace(req.bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters),
       top: req.top > 0 ? proposeBeamFace(req.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hangerBar(c) }],
       stirrups: proposeStirrups(req.perLeg, req.legs, roundDown(req.sMax), c),
-      ...(req.neglect ? {} : { torsionLong: { count: Math.max(4, 2 * Math.ceil(ph / 0.35 / 2)), dia: 10 } }),
+      ...(req.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, EC2_TORSION_GAP).need, dia: 10 } }),
     };
     let proposed = initial, iterations = 0;
     let ev = evaluate(set, d, c, proposed, req, m);
