@@ -2332,7 +2332,7 @@ const it: Translations = {
   'edu.ex6Desc': 'Trave a sbalzo di 5 m con carico uniformemente distribuito di 6 kN/m. Determina la reazione all\'incastro.',
   'edu.ex6SupportA': 'Incastro A (x=0)',
   'edu.ex7Title': 'Travatura semplice — Triangolo',
-  'edu.ex7Desc': 'Travatura triangolare (4 m base, 3 m altezza) con 20 kN di carico verticale al vertice. Determina le reazioni e la forza assiale massima.',
+  "edu.ex7Desc": "Reticolare triangolare di base 4 m e altezza 3 m con carico verticale di 20 kN al vertice. Trova le reazioni e il massimo valore assoluto dello sforzo normale.",
   'edu.ex7SupportA': 'Appoggio A (0,0)',
   'edu.ex7SupportB': 'Appoggio B (4,0)',
   'edu.ex7Nmax': 'max |N| (aste)',
@@ -3843,7 +3843,7 @@ const it: Translations = {
   "knownIssue.NL-DYNAMIC-MODES": "Trascurare l’inerzia rotazionale flessionale può sovrastimare le frequenze flessionali. L’errore dipende dal modo di vibrare. Verificare la risposta dinamica.",
   "knownIssue.NL-UNCONVERGED-INCREMENT": "L’analisi non lineare del materiale può proseguire dopo un incremento senza convergenza. Verificare la convergenza in modo indipendente.",
   "exam.explain.reaction": "Calcola la reazione {dof} in {support} con l’equilibrio. Separa la struttura alle cerniere interne e imponi l’equilibrio di ciascun corpo libero. Per le strutture iperstatiche occorre anche la congruenza.",
-  "exam.explain.freeBody": "Per {bar}, imponi l’equilibrio delle componenti di forza e dei momenti. All’appoggio l’azione del nodo sull’asta {dof} è la somma della reazione e dell’eventuale forza o coppia nodale, con la stessa convenzione dei segni.",
+  "exam.explain.freeBody": "Per {bar}, imponi l’equilibrio di ogni componente al nodo {node}. Se all’appoggio arriva una sola asta, l’azione del nodo sull’asta {dof} è la somma della reazione e della forza o coppia nodale applicata, con gli stessi segni. Se arrivano più aste, tale risultante è pari alla somma delle azioni sulle loro estremità.",
   "exam.explain.kinematic": "Il conteggio dà un grado di iperstaticità pari a {degree}. Lo zero indica isostaticità solo se la struttura è stabile e le equazioni di equilibrio sono indipendenti.",
   "exam.explain.shape": "Per {diagram}, considera i tratti tra le azioni concentrate. Senza carico distribuito il taglio è costante e il momento lineare. Un carico trasversale uniforme dà taglio lineare e momento parabolico. Una forza trasversale concentrata provoca un salto nel taglio e cambia la pendenza del momento. Una coppia concentrata provoca un salto nel momento.",
   "exam.explain.sketch": "Il disegno è confrontato con il diagramma {diagram} dell’asta {member} in 41 punti. Si verifica anche il grado di ogni tratto.",
@@ -3894,5 +3894,9 @@ const it: Translations = {
   "edu.ex11DescP": "Mensola di {L} m in IPE 300 con {P} kN in punta. Trova il massimo valore assoluto del momento e, all’incastro, la tensione normale con segno alla fibra superiore, la tensione tangenziale all’asse neutro e la tensione di von Mises alla fibra superiore.",
   "exam.list.duplicate": "L’elenco contiene una voce duplicata. Aggiorna l’elenco e riprova.",
   "exam.list.incomplete": "È arrivata solo una parte dell’elenco. Aggiorna e riprova.",
+  "exam.yours": "La tua risposta",
+  "exam.correct": "Risposta corretta",
+  "exam.notAnswered": "Senza risposta",
+  "exam.stepByStep": "Soluzione passo per passo",
 };
 export default it;

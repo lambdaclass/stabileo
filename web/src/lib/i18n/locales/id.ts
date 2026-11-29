@@ -2327,7 +2327,7 @@ const id: Translations = {
   'edu.ex6Desc': 'Balok kantilever 5 m dengan beban merata 6 kN/m sepanjang balok. Tentukan reaksi di tumpuan jepit.',
   'edu.ex6SupportA': 'Tumpuan jepit A (x=0)',
   'edu.ex7Title': 'Rangka batang sederhana — Segitiga',
-  'edu.ex7Desc': 'Rangka batang segitiga (alas 4 m, tinggi 3 m) dengan beban vertikal 20 kN di puncak. Tentukan reaksi tumpuan dan gaya aksial maksimum.',
+  "edu.ex7Desc": "Rangka batang segitiga beralas 4 m dan tinggi 3 m menerima beban vertikal 20 kN di puncak. Cari reaksi dan nilai mutlak gaya aksial terbesar.",
   'edu.ex7SupportA': 'Tumpuan A (0,0)',
   'edu.ex7SupportB': 'Tumpuan B (4,0)',
   'edu.ex7Nmax': 'max |N| (batang)',
@@ -3851,7 +3851,7 @@ const id: Translations = {
   "exam.measure.vonMises": "tegangan von Mises σvm",
   "knownIssue.NL-DYNAMIC-GAPS": "Batang ini melampaui ambang geometri r/L > 0,045. Mengabaikan inersia rotasi akibat lentur dapat menghasilkan frekuensi lentur yang terlalu tinggi. Galat bergantung pada ragam getar. Periksa respons dinamis. Perkiraan Rayleigh untuk ragam pertama mengasumsikan balok lurus seragam dengan tumpuan sederhana.",
   "exam.explain.reaction": "Hitung reaksi {dof} di {support} dari keseimbangan. Pisahkan struktur di sendi dalam dan seimbangkan setiap benda bebas. Struktur statis tak tentu juga memerlukan kompatibilitas deformasi.",
-  "exam.explain.freeBody": "Untuk {bar}, seimbangkan setiap komponen gaya dan momen. Pada tumpuan, aksi simpul pada batang {dof} sama dengan reaksi ditambah gaya atau kopel simpul yang diberikan, dengan konvensi tanda yang sama.",
+  "exam.explain.freeBody": "Untuk {bar}, tulis keseimbangan tiap komponen di simpul {node}. Jika hanya satu batang bertemu tumpuan, aksi simpul pada batang {dof} sama dengan reaksi ditambah beban simpul sesuai konvensi tanda yang sama. Jika ada beberapa batang, jumlah aksi pada seluruh ujung batang sama dengan resultan tersebut.",
   "exam.explain.kinematic": "Derajat ketidaktentuan statis adalah {degree}. Nol berarti statis tertentu hanya jika struktur stabil dan persamaan keseimbangannya bebas linear.",
   "exam.explain.shape": "Untuk {diagram}, periksa tiap interval di antara beban terpusat. Tanpa beban terbagi, geser konstan dan momen linear. Beban melintang merata memberi geser linear dan momen parabola. Komponen melintang gaya titik menyebabkan loncatan geser dan perubahan kemiringan momen. Kopel titik menyebabkan loncatan momen.",
   "exam.explain.sketch": "Gambar Anda dibandingkan dengan diagram {diagram} batang {member} pada 41 titik. Derajat kurva tiap bagian juga diperiksa.",
@@ -3883,6 +3883,10 @@ const id: Translations = {
   "edu.ex11DescP": "Balok kantilever {L} m dari profil IPE 300 menahan {P} kN di ujungnya. Cari nilai mutlak momen lentur terbesar serta tegangan di jepit: tegangan normal bertanda di serat teratas, tegangan geser di sumbu netral dan tegangan ekuivalen von Mises di serat teratas.",
   "exam.list.duplicate": "Daftar berisi entri ganda. Muat ulang daftar lalu coba lagi.",
   "exam.list.incomplete": "Hanya sebagian daftar yang diterima. Muat ulang lalu coba lagi.",
+  "exam.yours": "Jawaban Anda",
+  "exam.correct": "Jawaban benar",
+  "exam.notAnswered": "Belum dijawab",
+  "exam.stepByStep": "Penyelesaian langkah demi langkah",
 } as const satisfies Record<string, string>;
 
 export default id;

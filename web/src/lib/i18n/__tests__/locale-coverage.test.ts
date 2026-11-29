@@ -218,7 +218,7 @@ it('known wrong result: #1927 — localized questions identify magnitude, statio
 
 it('known wrong result: #1927 — exam explanations and parameterized statements stay in the student language', () => {
   const keys = Object.keys(en).filter(k => /^exam\.(?:signin|unavailable\.|explain\.|force\.|measure\.)/.test(k) || /^edu\.ex\d+DescP$/.test(k));
-  for (const locale of ['id', 'it', 'ja', 'ko', 'ru']) {
+  for (const locale of ['ar', 'id', 'it', 'ja', 'ko', 'ru']) {
     const dict = ALL_DICTS[locale]!;
     for (const key of keys) expect.soft(dict[key], locale + ' ' + key).toBeTruthy();
     expect.soft(dict['knownIssue.NL-DYNAMIC-GAPS']).toMatch(/r\/L > 0[.,]045/);
@@ -234,13 +234,13 @@ it('known wrong result: #1927 — exam explanations and parameterized statements
   for (const key of keys.filter(k => /^exam\.(?:force|measure)\./.test(k))) expect(ALL_DICTS.hi![key]).toMatch(/[ऀ-ॿ]/);
 });
 
-it.skip('known wrong result: #1927 fixed truss prompts name the absolute axial force', () => {
+it('known wrong result: #1927 fixed truss prompts name the absolute axial force', () => {
   for (const [lang, magnitude] of Object.entries({ ar: 'المطلقة', hi: 'निरपेक्ष', id: 'mutlak', it: 'assoluto', ja: '絶対値', ko: '절댓값', ru: 'абсолютн' })) {
     expect.soft(ALL_DICTS[lang]!['edu.ex7Desc'], lang).toContain(magnitude);
   }
 });
 
-it.skip('known wrong result: #1927 shared supports and grading labels are explained in the student language', () => {
+it('known wrong result: #1927 shared supports and grading labels are explained in the student language', () => {
   for (const lang of ['id', 'it', 'ja', 'ko', 'ru']) {
     const dict = ALL_DICTS[lang]!;
     expect.soft(dict['exam.explain.freeBody'], lang).toContain('{node}');
@@ -248,7 +248,7 @@ it.skip('known wrong result: #1927 shared supports and grading labels are explai
   }
 });
 
-it.skip('known wrong result: #1927 Arabic student prompts and Hindi teacher controls are available', () => {
+it('known wrong result: #1927 Arabic student prompts and Hindi teacher controls are available', () => {
   for (const [lang, pattern] of [['ar', /^exam\.(signin|unavailable\.|explain\.|force\.|measure\.)/], ['hi', /^exam\.assign\./]] as const) {
     const dict = ALL_DICTS[lang]!;
     for (const key of Object.keys(en).filter(k => pattern.test(k) || /^edu\.ex\d+DescP$/.test(k))) {
@@ -259,7 +259,7 @@ it.skip('known wrong result: #1927 Arabic student prompts and Hindi teacher cont
   }
 });
 
-it.skip('known wrong result: #1927 the guide and hand-in window use the terms displayed to students', () => {
+it('known wrong result: #1927 the guide and hand-in window use the terms displayed to students', () => {
   for (const lang of ['en', 'es', 'fr']) expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ']).toContain('Y');
   expect(en['exam.assign.revealAfterCloseHint']).toMatch(/hand-in/);
 });

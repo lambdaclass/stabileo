@@ -2330,7 +2330,7 @@ const ja: Translations = {
   'edu.ex6Desc': '5 m 片持ち梁、全長にわたり 6 kN/m 等分布荷重。固定支点の反力を求めてください。',
   'edu.ex6SupportA': '固定支点 A (x=0)',
   'edu.ex7Title': '単純トラス — 三角形',
-  'edu.ex7Desc': '三角トラス（底辺 4 m、高さ 3 m）、頂点に 20 kN 鉛直荷重。支点反力と最大軸力を求めてください。',
+  "edu.ex7Desc": "底辺4 m、高さ3 mの三角トラスの頂点に鉛直荷重20 kNが作用します。支点反力と軸力の最大絶対値を求めてください。",
   'edu.ex7SupportA': '支点 A (0,0)',
   'edu.ex7SupportB': '支点 B (4,0)',
   'edu.ex7Nmax': 'max |N|（部材）',
@@ -3822,7 +3822,7 @@ const ja: Translations = {
   "knownIssue.NL-DYNAMIC-MODES": "曲げの回転慣性を省略すると、曲げ振動数を過大評価することがあります。誤差は振動モードに依存します。動的応答を検証してください。",
   "knownIssue.NL-UNCONVERGED-INCREMENT": "材料非線形解析は、増分ステップが収束しなくても続行される場合があります。収束を独立に確認してください。",
   "exam.explain.reaction": "つり合いから{support}の反力{dof}を求めます。内部ヒンジで切り離し、各自由物体のつり合いをとります。不静定構造では変形の適合条件も必要です。",
-  "exam.explain.freeBody": "{bar}について力の各成分とモーメントのつり合いをとります。支点で節点が部材に及ぼす作用{dof}は、同じ符号規約で反力に節点荷重または節点偶力を加えた値です。",
+  "exam.explain.freeBody": "{bar}について節点{node}で各成分のつり合いをとります。支点に接続する部材が1本なら、節点から部材に作用する{dof}は同じ符号規約で反力に節点荷重または偶力を加えた値です。複数の部材が接続する場合、その値は各部材端に作用する成分の合計です。",
   "exam.explain.kinematic": "計数による不静定次数は{degree}です。次数がゼロなら、構造が安定でつり合い式が独立である場合に限って静定です。",
   "exam.explain.shape": "{diagram}を集中荷重の間で調べます。分布荷重がなければせん断力は一定で曲げモーメントは直線です。等分布横荷重ではせん断力は直線、モーメントは放物線です。集中荷重の横成分はせん断力に段差を生じ、モーメントの勾配を変えます。集中偶力はモーメントに段差を生じます。",
   "exam.explain.sketch": "部材{member}の{diagram}図と解答の図を41点で比較し、各区間の曲線の次数も確認します。",
@@ -3873,6 +3873,10 @@ const ja: Translations = {
   "edu.ex11DescP": "長さ{L} mの片持ち梁（IPE 300）の先端に{P} kNが作用します。曲げモーメントの最大絶対値と固定端での上縁の符号付き垂直応力、中立軸のせん断応力、上縁のミーゼス相当応力を求めてください。",
   "exam.list.duplicate": "一覧に重複した項目があります。更新してやり直してください。",
   "exam.list.incomplete": "一覧の一部しか取得できませんでした。更新してやり直してください。",
+  "exam.yours": "あなたの解答",
+  "exam.correct": "正解",
+  "exam.notAnswered": "未回答",
+  "exam.stepByStep": "解法の手順",
 } as const satisfies Record<string, string>;
 
 export default ja;
