@@ -1182,3 +1182,32 @@ fn review8_direct_confirmation_checks_nonzero_axial_span_geometry() {
     input.solver.loads.push(review_span(0.5, Some(0.5), 1.0));
     assert!(matches!(confirm_2d(&input.solver, &HashMap::new(), &np, 10.0), Confirmation::OutOfScope {reason} if reason.contains("relative geometry limit")));
 }
+
+
+#[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_reversing_members_preserves_the_course_portal_certificate() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    let mp = |pairs: &[(usize, f64)]| pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>();
+    let mut portal = make_input(
+        vec![(1, 0.0, 0.0), (2, 0.0, 4.0), (3, 6.0, 4.0), (4, 6.0, 0.0)],
+        vec![(1, 30_000.0, 0.2)],
+        vec![(2, 0.09, 0.000675), (3, 0.1, 0.002083)],
+        vec![(1, "frame", 1, 2, 1, 2, false, false), (2, "frame", 2, 3, 1, 3, false, false), (3, "frame", 4, 3, 1, 2, false, false)],
+        vec![(1, 1, "fixed"), (2, 4, "fixed")],
+        vec![udl(2, -15.0), nodal(2, 10.0, 0.0)],
+    );
+    let portal_mp = mp(&[(1, 1687.5), (2, 3125.0), (3, 1687.5)]);
+    for id in ["2", "3"] {
+        let e = portal.elements.get_mut(id).unwrap();
+        std::mem::swap(&mut e.node_i, &mut e.node_j);
+    }
+    let SolverLoad::Distributed(d) = &mut portal.loads[0] else { panic!() };
+    d.q_i = -d.q_i;
+    d.q_j = -d.q_j;
+    d.a = Some(0.0);
+    d.b = Some(6.0);
+    let np = mp(&[(1, 22500.0), (2, 25000.0), (3, 22500.0)]);
+    let r = certified_limit_2d(&LimitInput { solver: portal, mp: portal_mp, np }).unwrap();
+    assert!(r.motion.is_some(), "{r:?}");
+}
