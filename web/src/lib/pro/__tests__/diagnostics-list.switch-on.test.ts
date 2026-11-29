@@ -70,3 +70,18 @@ it.each([false, true])('actionable known-issue notices count once in 3D=%s', is3
     resultsStore.clear3D();
   }
 });
+
+it.skip('known wrong result: #2670 — two model occurrences and a separate result notice have a total count of two', () => {
+  modelStore.clear();
+  resultsStore.clear3D();
+  const n1 = modelStore.addNode(0,0,0), n2 = modelStore.addNode(5,0,0);
+  modelStore.addElement(n1,n2);
+  modelStore.addSupport(n1,'fixed3d');
+  modelStore.addNodalLoad3D(n2,0,0,-1,0,0,0,1);
+  const known = { code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE' };
+  resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [], structuredDiagnostics: [known] } as never);
+  expect(collectDiagnostics(true).filter(f => f.code === 'PLATE_LOOSE_CORNER')).toHaveLength(2);
+  expect(reviewCount(true)).toEqual({ model: 1, results: 1, total: 2 });
+  resultsStore.clear3D();
+  modelStore.clear();
+});
