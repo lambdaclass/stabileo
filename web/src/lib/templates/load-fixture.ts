@@ -13,7 +13,7 @@ import { CIRSOC101_BASIS } from '../codes/families/cirsoc';
 import { expandCombinations, modelCombinationCases, presentSymbols, type CombinationCase } from '../engine/loads/combination-cases';
 import { tp } from '../i18n';
 import { ModelInputError, requireLoadCollection, requireLoadInput } from '../engine/model-input-numbers';
-import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireStructureInput } from '../engine/model-input-numbers';
+import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireSolvableStructure } from '../engine/model-input-numbers';
 import { LOAD_TARGET, type Load } from '../store/model.svelte';
 import { remapSupportElement } from '../model/support-types';
 import { selfWeightScope } from '../engine/self-weight';
@@ -148,7 +148,7 @@ function fixtureSupportElement(support: JSONModel['supports'][number], elementId
 }
 
 function requireFixtureStructure(json: JSONModel): void {
-  requireStructureInput({
+  requireSolvableStructure({
     nodes: fixtureRows('nodes', json.nodes), elements: fixtureRows('elements', json.elements),
     supports: fixtureRows('supports', json.supports), materials: fixtureRows('materials', json.materials),
     sections: fixtureRows('sections', json.sections), analysis: json.analysis,

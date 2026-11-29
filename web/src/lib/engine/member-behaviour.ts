@@ -75,7 +75,7 @@ export function solvableModel<M extends ModelData>(model: M): M {
   // Variable members become chains of prismatic pieces for the solve (`variable-members.ts`).
   // Ids counted from the model given, so a reader of the results can plan the same expansion from
   // it (`variableExpansionFor`).
-  const active = solvableStructure(model);
+  const active = pruneModel(model, true);
   const solved = expandVariableMembers(active, model);
   return solved === model || solved[accountingSource] ? solved : {
     ...solved,

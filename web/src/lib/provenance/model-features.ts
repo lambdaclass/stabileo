@@ -436,7 +436,7 @@ function addAuthoredStructureFeatures(s: FeatureSnapshot, features: Set<FeatureI
     requireStructureInput({
       nodes: s.nodes ?? [], elements: s.elements ?? [], supports: s.supports ?? [],
       materials: s.materials ?? [], sections: s.sections ?? [], connectors: s.connectors, analysis: s.analysis,
-    }, { storedSupportKeys: true, allowStoredAlphaOutsideRange: true });
+    }, { storedSupportKeys: true });
   } catch (error) {
     if (!(error instanceof ModelInputError)) throw error;
     features.add('malformedAuthoredStructure');

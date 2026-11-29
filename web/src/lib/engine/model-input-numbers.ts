@@ -730,7 +730,7 @@ export function requireStructureInput(model: {
   sections: ModelRows;
   connectors?: ModelRows;
   analysis?: unknown;
-}, { allowStoredNullDensity = false, storedSupportKeys = false, allowStoredAlphaOutsideRange = false } = {}): void {
+}, { allowStoredNullDensity = false, storedSupportKeys = false } = {}): void {
   for (const [id, node] of model.nodes) {
     const path = `nodes.${id}`;
     recordNumbers(path, recordAt(path, node), { required: ['id', 'x', 'y'], optional: ['z'] });
@@ -744,9 +744,6 @@ export function requireStructureInput(model: {
     if (row.alpha !== undefined && !isFiniteInputNumber(row.alpha)) {
       throw new InvalidModelNumber(`${path}.alpha`, row.alpha, t('materials.workbookAlphaInvalid'));
     }
-    if (typeof row.alpha === 'number' && !allowStoredAlphaOutsideRange && !isValidThermalAlpha(row.alpha)) {
-      throw new ModelInputError(`${path}.alpha: ${t('materials.workbookAlphaInvalid')}`);
-    }
     recordNumbers(path, row, materialFields);
     if (row.rho !== undefined && !(allowStoredNullDensity && row.rho === null)) numberAt(`${path}.rho`, row.rho);
   }
@@ -759,9 +756,19 @@ export function requireStructureInput(model: {
   requireAnalysisInput(model.analysis);
 }
 
+export function requireSolvableStructure(model: Parameters<typeof requireStructureInput>[0]): void {
+  requireStructureInput(model);
+  for (const [id, material] of model.materials) {
+    const alpha = recordAt(`materials.${id}`, material).alpha;
+    if (typeof alpha === 'number' && !isValidThermalAlpha(alpha)) {
+      throw new ModelInputError(`materials.${id}.alpha: ${t('materials.workbookAlphaInvalid')}`);
+    }
+  }
+}
+
 function requireModelNumbers(model: ModelData): void {
   requireLoadInput(model.loads);
-  requireStructureInput(model);
+  requireSolvableStructure(model);
   if (model.constraints !== undefined) {
     arrayOf('constraints', model.constraints, (path, constraint) => readConstraint(path, constraint, false));
   }

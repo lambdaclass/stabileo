@@ -24,6 +24,14 @@
     else onAlong(id, 0.5);
     select.value = along ? 'm:' + along.elementId : 'n:' + nodeId;
   }
+  function move(member: number, station: number, span: number) {
+    if (station !== 0 && station !== span) return onAlong(member, station / span);
+    const el = entry.get(member)!;
+    const endpoint = station === 0 ? el.nodeI : el.nodeJ;
+    if (!nodes.includes(endpoint)) return false;
+    onNode(endpoint);
+    picked = null;
+  }
   const length = (v: number) => `${fmtQ(v, 'length')} ${unitQ('length')}`;
 </script>
 
@@ -38,12 +46,6 @@
     </optgroup>
   </select>
 </label>
-{#if picked !== null && along && picked !== along.elementId}
-  {@const target = picked}
-  {@const span = whatIf.memberLength(target)}
-  <WifSlider label={t('whatif.member').replace('{n}', String(target))} min={0} max={span} step={span / 200}
-    value={span / 2} format={length} oninput={(v) => onAlong(target, v / span)} testid="{testid}-candidate" />
-{/if}
 {#if member !== undefined}
   {@const span = whatIf.memberLength(member)}
   {#if span > 0}
@@ -51,14 +53,12 @@
       <button type="button" onclick={() => onAlong(member, 0.5)}>{t('pro.apply')} ({length(span / 2)})</button>
     {/if}
     <WifSlider label={t('whatif.alongMember')} min={0} max={span} step={span / 200} value={(along?.elementId === member ? along.t : 0.5) * span} changed={along?.elementId === member}
-      format={length} oninput={(v) => {
-        const el = entry.get(member)!;
-        if (v === 0 || v === span) {
-          const endpoint = v === 0 ? el.nodeI : el.nodeJ;
-          if (!nodes.includes(endpoint)) return false;
-          onNode(endpoint);
-          picked = null;
-        } else return onAlong(member, v / span);
-      }} testid="{testid}-along" />
+      format={length} oninput={(v) => move(member, v, span)} testid="{testid}-along" />
   {/if}
+{/if}
+{#if picked !== null && along && picked !== along.elementId}
+  {@const target = picked}
+  {@const span = whatIf.memberLength(target)}
+  <WifSlider label={t('whatif.member').replace('{n}', String(target))} min={0} max={span} step={span / 200}
+    value={span / 2} format={length} oninput={(v) => move(target, v, span)} testid="{testid}-candidate" />
 {/if}
