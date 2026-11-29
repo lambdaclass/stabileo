@@ -110,9 +110,9 @@ it.each([0, 1, 2, 3, 4])('known wrong result: #2595 — Italian 0.6.%i requires 
 });
 
 it('known wrong result: #2595 — Stabileo performing the independent check is not a reader instruction', () => {
-  const line = '**SA-2026-056:** verifica in modo indipendente le sollecitazioni dinamiche dei modelli misti telaio–guscio vincolati prima di usarle,';
+  const line = '**SA-2026-056:** verifica in modo indipendente le sollecitazioni dinamiche prima di usarle. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati';
   expect(line).toMatch(readerInstruction);
-  expect(line.replace('verifica', 'Stabileo verifica')).not.toMatch(readerInstruction);
+  expect(line.replace('verifica in modo', 'Stabileo verifica in modo')).not.toMatch(readerInstruction);
 });
 
 
