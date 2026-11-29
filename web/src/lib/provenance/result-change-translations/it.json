@@ -309,7 +309,7 @@
   },
   "contact-and-cable-validity": {
     "explanation": "Il contatto ora rifiuta uno stato congelato che non soddisfa le condizioni di contatto dopo l’ultimo calcolo senza smorzamento. I contatti attivi congelati possono portare compressione con la normale penetrazione di penalità; i contatti aperti non devono penetrare né portare forza. Le analisi fuori dal solutore dedicato ai cavi rifiutano gli elementi cavo, inclusi i casi in trazione o scarichi, perché non impongono l’allentamento. Usa l’analisi dei cavi per il comportamento solo a trazione. I riproduttori nativi di base portavano avvisi; ora le richieste web preservano l’identità del cavo, così le analisi avanzate non possono aggirare la validazione (#432, #417). SA-2026-059 conferma la compressione silenziosa dei cavi web su main; risolto nella PR #1921, in attesa di rilascio.",
-    "title": "Il solutore rifiuta gli stati di contatto congelati non validi e le analisi dei cavi come aste"
+    "title": "Il solutore rifiuta i contatti congelati non validi e le analisi dei cavi come aste"
   },
   "contact-and-staged-final-validity": {
     "explanation": "I contatti attivi congelati ora richiedono una compressione assemblata coerente con la penetrazione finale entro la tolleranza di contatto. Entrambi i solutori per fasi rifiutano ogni cavo con cable_analysis_required. La precedente eccezione 2D è ritirata: l’iterazione convergente della rigidezza di Ernst e le forze di estremità positive non stabiliscono un equilibrio del cavo sensibile alla freccia. Le coppie di superfici chiuse ora confrontano la componente di trazione della forza assemblata divisa per la rigidezza con la tolleranza di contatto invariata; gli stati sopra il limite restituiscono ancora contact_state_invalid. Ricontrolla i risultati di cavi e contatti (#417, #432; PR #1921).",
@@ -805,7 +805,7 @@
   },
   "modal-physical-mass-range": {
     "explanation": "Le rotazioni dei vincoli e la riduzione MPC potevano creare inerzia spuria in una direzione fisicamente priva di massa, impedendo all’analisi modale di restituire modi validi. L’assemblaggio modale ora conserva le righe con massa e condensa le coordinate senza massa prima di risolvere. I controlli esistenti di equazione, ortogonalità e certificato restano validi. Riesegui le analisi modali interessate e le risposte dinamiche che ne dipendono.",
-    "title": "L’analisi modale conserva l’immagine della matrice di massa"
+    "title": "L’analisi modale conserva lo spazio immagine della matrice di massa"
   },
   "modal-released-axis": {
     "title": "Spettri modali spaziali con rotazioni di estremità svincolate",

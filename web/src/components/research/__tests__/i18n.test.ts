@@ -20,7 +20,11 @@ it('attributes reset parameters to reference code in every public locale', () =>
 
 it('preserves numeric values and interpolation tokens in research translations', () => {
   const original = publicI18n.locale;
-  const numbers = (s: string) => s.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
+  const numbers = (s: string, locale: string) => {
+    const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find(part => part.type === 'decimal')?.value;
+    const normalized = decimal === ',' ? s.replace(/(?<=\d),(?=\d)/g, '.') : s;
+    return normalized.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
+  };
   const placeholders = (s: string) => s.match(/\{\w+\}/g)?.sort() ?? [];
   try {
     setLocale('en');
@@ -34,7 +38,7 @@ it('preserves numeric values and interpolation tokens in research translations',
         const source = english[key];
         const value = translated[key];
         if (typeof source !== 'string' || typeof value !== 'string') continue;
-        expect(numbers(value), `${locale}.${key}`).toEqual(numbers(source));
+        expect(numbers(value, locale), `${locale}.${key}`).toEqual(numbers(source, 'en'));
         expect(placeholders(value), `${locale}.${key}`).toEqual(placeholders(source));
       }
     }
@@ -43,7 +47,11 @@ it('preserves numeric values and interpolation tokens in research translations',
 
 it('preserves topology article numbers and translates every research string', () => {
   const english = topoptStrings('en');
-  const numbers = (s: string) => s.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
+  const numbers = (s: string, locale: string) => {
+    const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find(part => part.type === 'decimal')?.value;
+    const normalized = decimal === ',' ? s.replace(/(?<=\d),(?=\d)/g, '.') : s;
+    return normalized.match(/\d+(?:\.\d+)*(?:e[+-]?\d+)?/g) ?? [];
+  };
   for (const locale of PUBLIC_LOCALES.filter((l) => l !== 'en')) {
     const translated = topoptStrings(locale);
     expect(Object.keys(translated).sort()).toEqual(Object.keys(english).sort());

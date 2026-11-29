@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "L’analisi modale conserva l’intervallo fisico della massa"
+          "L’analisi modale conserva lo spazio immagine della matrice di massa"
         ],
         [
           "75",

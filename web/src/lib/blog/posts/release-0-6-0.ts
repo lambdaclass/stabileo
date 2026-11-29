@@ -180,7 +180,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Invalid frozen contacts and cable bar analyses are withheld"
+              "The solver rejects invalid frozen contacts and analyses treating cables as bars"
             ],
             [
               "66",
@@ -208,7 +208,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "Modal analysis preserves the physical mass range"
+              "Modal analysis preserves the range of the mass matrix"
             ],
             [
               "75",
@@ -464,7 +464,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Se retienen contactos congelados inválidos y análisis de cables como barras"
+              "El motor rechaza los contactos congelados no válidos y los análisis de cables como barras"
             ],
             [
               "66",
@@ -492,7 +492,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "El análisis modal conserva el rango físico de la masa"
+              "El análisis modal conserva el espacio imagen de la matriz de masa"
             ],
             [
               "75",
@@ -748,7 +748,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Contatos congelados inválidos e análises de cabos como barras são retidos"
+              "O solver recusa contatos congelados inválidos e análises de cabos como barras"
             ],
             [
               "66",
@@ -776,7 +776,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "A análise modal preserva o espaço físico da massa"
+              "A análise modal preserva o espaço imagem da matriz de massa"
             ],
             [
               "75",

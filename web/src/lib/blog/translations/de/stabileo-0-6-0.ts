@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "Die Modalanalyse erhält den physikalischen Massenraum"
+          "Die Modalanalyse erhält den Bildraum der Massenmatrix"
         ],
         [
           "75",

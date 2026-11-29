@@ -167,7 +167,7 @@ const body: PostBody = {
         ],
         [
           "65",
-          "Az érvénytelen befagyasztott kontaktok és a kábeleket rúdként kezelő analízisek eredményei vissza vannak tartva"
+          "A program elutasítja az érvénytelen befagyasztott kontaktokat és a kábeleket rúdként kezelő vizsgálatokat"
         ],
         [
           "66",
@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "A modális vizsgálat megőrzi a fizikai tömegtartományt"
+          "A modális vizsgálat megőrzi a tömegmátrix képterét"
         ],
         [
           "75",
