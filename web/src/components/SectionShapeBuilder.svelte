@@ -326,7 +326,7 @@
     border-color: var(--st-value);
   }
   .category-tabs button:not(.active):hover {
-    background: rgba(15, 52, 96, 0.4);
+    background: color-mix(in srgb, var(--st-surface-3) 40%, transparent);
     color: var(--st-text-2);
   }
 
@@ -364,9 +364,9 @@
   .section-preview {
     width: 120px;
     height: 120px;
-    background: rgba(15, 52, 96, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
     border-radius: 6px;
-    border: 1px solid rgba(26, 74, 122, 0.4);
+    border: 1px solid color-mix(in srgb, var(--st-blue) 40%, transparent);
   }
 
   .shape-desc {
@@ -410,7 +410,7 @@
     border-color: var(--st-value);
   }
   .unit-btn:not(.active):hover {
-    background: rgba(15, 52, 96, 0.4);
+    background: color-mix(in srgb, var(--st-surface-3) 40%, transparent);
     color: var(--st-text-2);
   }
 

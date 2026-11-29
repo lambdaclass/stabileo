@@ -66,7 +66,7 @@
     right: 12px;
     bottom: 64px;
     background: rgba(20, 24, 38, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid color-mix(in srgb, var(--st-text) 12%, transparent);
     border-radius: 6px;
     padding: 8px 10px;
     color: #e6e9f0;
@@ -81,7 +81,7 @@
     width: 14px;
     height: 96px;
     border-radius: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid color-mix(in srgb, var(--st-text) 18%, transparent);
   }
   .legend-ticks {
     display: flex;

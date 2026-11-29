@@ -411,7 +411,7 @@
   .sfv-status :global(.status-value) { font-size: 12px; }
   .sfv-wrap {
     width: 100%;
-    background: var(--st-surface, #0f1e2b);
+    background: var(--st-surface, var(--st-surface));
     border: 1px solid var(--st-hair-strong, rgba(143, 163, 179, 0.38));
     border-radius: var(--st-radius-lg, 6px);
     overflow: hidden;

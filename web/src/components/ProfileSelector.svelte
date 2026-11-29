@@ -147,8 +147,8 @@
 
   .profile-modal {
     position: relative;
-    background: #16213e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 8px;
     width: 680px;
     max-width: 95vw;
@@ -167,21 +167,21 @@
 
   .profile-header h2 {
     font-size: 1.05rem;
-    color: #4ecdc4;
+    color: var(--st-value);
     margin: 0;
   }
 
   .profile-close {
     background: none;
     border: none;
-    color: #888;
+    color: var(--st-text-2);
     font-size: 1.2rem;
     cursor: pointer;
     padding: 0.25rem;
   }
 
   .profile-close:hover {
-    color: #eee;
+    color: var(--st-text);
   }
 
   .profile-tabs {
@@ -193,23 +193,23 @@
 
   .tab-btn {
     padding: 0.3rem 0.7rem;
-    border: 1px solid #1a4a7a;
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
     background: transparent;
-    color: #aaa;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     cursor: pointer;
     transition: all 0.15s;
   }
 
   .tab-btn:hover {
-    background: #0f3460;
-    color: #eee;
+    background: var(--st-surface-3);
+    color: var(--st-text);
   }
 
   .tab-btn.active {
-    background: #e94560;
-    border-color: #e94560;
+    background: var(--st-accent);
+    border-color: var(--st-accent);
     color: white;
   }
 
@@ -222,9 +222,9 @@
   .preview-svg {
     width: 90px;
     height: 90px;
-    background: rgba(15, 52, 96, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
     border-radius: 6px;
-    border: 1px solid rgba(26, 74, 122, 0.4);
+    border: 1px solid color-mix(in srgb, var(--st-blue) 40%, transparent);
   }
 
   .profile-search {
@@ -233,21 +233,21 @@
 
   .profile-search input {
     width: 100%;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     padding: 0.4rem 0.6rem;
     font-size: 0.85rem;
   }
 
   .profile-search input::placeholder {
-    color: #666;
+    color: var(--st-text-3);
   }
 
   .profile-search input:focus {
     outline: none;
-    border-color: #4ecdc4;
+    border-color: var(--st-value);
   }
 
   .profile-table-wrap {
@@ -265,12 +265,12 @@
   .profile-table thead th {
     position: sticky;
     top: 0;
-    background: #16213e;
-    color: #888;
+    background: var(--st-surface);
+    color: var(--st-text-2);
     font-weight: 500;
     text-align: right;
     padding: 0.35rem 0.5rem;
-    border-bottom: 1px solid #0f3460;
+    border-bottom: 1px solid var(--st-hair-strong);
     font-size: 0.75rem;
   }
 
@@ -284,25 +284,25 @@
   }
 
   .profile-row:hover {
-    background: #0f3460;
+    background: var(--st-surface-3);
   }
 
   .profile-row td {
     padding: 0.35rem 0.5rem;
     text-align: right;
-    color: #ccc;
-    border-bottom: 1px solid rgba(15, 52, 96, 0.5);
+    color: var(--st-text-2);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-surface-3) 50%, transparent);
   }
 
   .name-cell {
     text-align: left !important;
     font-weight: 500;
-    color: #eee !important;
+    color: var(--st-text) !important;
   }
 
   .no-results {
     text-align: center !important;
-    color: #666 !important;
+    color: var(--st-text-3) !important;
     padding: 2rem 0 !important;
   }
 </style>

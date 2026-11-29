@@ -410,10 +410,9 @@
     background: var(--st-surface);
     border: 1px solid var(--st-hair-strong);
     border-radius: 12px;
-    box-shadow:
-      0 8px 40px rgba(0, 0, 0, 0.6),
-      0 0 0 1px rgba(78, 205, 196, 0.1),
-      0 0 80px rgba(78, 205, 196, 0.04);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6),
+      0 0 0 1px color-mix(in srgb, var(--st-value) 10%, transparent),
+      0 0 80px color-mix(in srgb, var(--st-value) 4%, transparent);
     overflow: hidden;
     transition: left 0.35s ease, top 0.35s ease;
     z-index: 1;
@@ -445,7 +444,7 @@
   .tour-counter {
     display: inline-block;
     font-size: 0.68rem;
-    color: #556;
+    color: var(--st-text-3);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     margin-bottom: 0.4rem;
@@ -462,7 +461,7 @@
 
   .tour-desc {
     font-size: 0.84rem;
-    color: #bbb;
+    color: var(--st-text-2);
     line-height: 1.6;
   }
 
@@ -483,7 +482,7 @@
   .tour-skip {
     background: none;
     border: none;
-    color: #556;
+    color: var(--st-text-3);
     font-size: 0.75rem;
     cursor: pointer;
     padding: 0.3rem 0;

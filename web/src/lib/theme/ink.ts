@@ -1,0 +1,130 @@
+/**
+ * Colours written for the dark ground, carried to the light one. Greys and dark fills swap their
+ * lightness, so a white label turns near-black and a navy box turns pale; bright hues darken enough
+ * to read on white. In the dark theme every colour passes through untouched.
+ */
+
+let light = false;
+const cache = new Map<string, string>();
+const cacheHex = new Map<number, number>();
+
+export function setInkTheme(isLight: boolean): void {
+  if (light === isLight) return;
+  light = isLight;
+  cache.clear();
+  cacheHex.clear();
+}
+
+export const inkIsLight = (): boolean => light;
+
+type Rgba = [number, number, number, number];
+
+function parse(c: string): Rgba | null {
+  const s = c.trim();
+  if (s[0] === '#') {
+    let h = s.slice(1);
+    if (h.length === 3 || h.length === 4) h = [...h].map((x) => x + x).join('');
+    if (h.length !== 6 && h.length !== 8) return null;
+    const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
+    return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
+  }
+  const m = /^rgba?\(([^)]+)\)$/i.exec(s);
+  if (!m) return NAMED[s.toLowerCase()] ?? null;
+  const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  if (parts.length < 3 || parts.some((v) => Number.isNaN(v))) return null;
+  return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+}
+
+const NAMED: Record<string, Rgba> = {
+  white: [255, 255, 255, 1],
+  black: [0, 0, 0, 1],
+};
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = (t: number) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+}
+
+/** The light-ground counterpart of one colour. */
+export function toLight([r, g, b, a]: Rgba): Rgba {
+  const [h, s, l] = rgbToHsl(r, g, b);
+  let nl = l;
+  if (s < 0.22 || l < 0.3) nl = Math.min(0.94, Math.max(0.1, 1.02 - l));
+  else nl = Math.min(l, 0.42);
+  const [nr, ng, nb] = hslToRgb(h, s, nl);
+  return [Math.round(nr), Math.round(ng), Math.round(nb), a];
+}
+
+const fmt = ([r, g, b, a]: Rgba) => (a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`);
+
+/** A canvas colour for the theme on screen. */
+export function ink(c: string): string {
+  if (!light) return c;
+  const hit = cache.get(c);
+  if (hit) return hit;
+  const p = parse(c);
+  const out = p ? fmt(toLight(p)) : c;
+  cache.set(c, out);
+  return out;
+}
+
+/** The same, for a Three.js colour number. */
+export function ink3(hex: number): number {
+  if (!light) return hex;
+  const hit = cacheHex.get(hex);
+  if (hit !== undefined) return hit;
+  const [r, g, b] = toLight([(hex >> 16) & 255, (hex >> 8) & 255, hex & 255, 1]);
+  const out = (r << 16) | (g << 8) | b;
+  cacheHex.set(hex, out);
+  return out;
+}
+
+const STYLE_PROPS = ['fillStyle', 'strokeStyle', 'shadowColor'] as const;
+const themed = new WeakSet<CanvasRenderingContext2D>();
+
+/**
+ * Every colour this context is given passes through `ink`, so drawing code keeps writing the dark
+ * palette. Gradients and patterns pass untouched.
+ */
+export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D {
+  if (themed.has(ctx)) return ctx;
+  themed.add(ctx);
+  for (const prop of STYLE_PROPS) {
+    let d: PropertyDescriptor | undefined;
+    for (let o = Object.getPrototypeOf(ctx); o && !d; o = Object.getPrototypeOf(o)) d = Object.getOwnPropertyDescriptor(o, prop);
+    if (!d?.set || !d.get) continue;
+    const { get, set } = d;
+    Object.defineProperty(ctx, prop, {
+      configurable: true,
+      get() { return get.call(this); },
+      set(v: unknown) { set.call(this, typeof v === 'string' ? ink(v) : v); },
+    });
+  }
+  return ctx;
+}
+
+export function themedContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  const ctx = canvas.getContext('2d');
+  return ctx ? themeCanvas(ctx) : null;
+}

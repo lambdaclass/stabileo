@@ -4,6 +4,7 @@
  * and the project's text notes. One group, rebuilt when any of it changes.
  */
 import * as THREE from 'three';
+import { ink3 } from '../theme/ink';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { viewState, visibleElements } from '../store/view-state.svelte';
@@ -39,8 +40,8 @@ export function buildViewOverlays(project2D: boolean): THREE.Group | null {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
       const dashed = kind === 'diaphragm' || kind === 'linearMPC';
       const mat = dashed
-        ? new THREE.LineDashedMaterial({ color: CONSTRAINT_COLOUR[kind] ?? 0xffffff, dashSize: 0.15, gapSize: 0.1, depthTest: false, transparent: true, opacity: 0.9 })
-        : new THREE.LineBasicMaterial({ color: CONSTRAINT_COLOUR[kind] ?? 0xffffff, depthTest: false, transparent: true, opacity: 0.9 });
+        ? new THREE.LineDashedMaterial({ color: CONSTRAINT_COLOUR[kind] ?? ink3(0xffffff), dashSize: 0.15, gapSize: 0.1, depthTest: false, transparent: true, opacity: 0.9 })
+        : new THREE.LineBasicMaterial({ color: CONSTRAINT_COLOUR[kind] ?? ink3(0xffffff), depthTest: false, transparent: true, opacity: 0.9 });
       const lines = new THREE.LineSegments(geo, mat);
       if (dashed) lines.computeLineDistances();
       lines.renderOrder = 5;

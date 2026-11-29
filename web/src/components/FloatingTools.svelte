@@ -225,7 +225,7 @@
     justify-content: center;
     gap: 4px;
     padding: 3px 8px 5px;
-    border-top: 1px solid rgba(26, 74, 122, 0.5);
+    border-top: 1px solid color-mix(in srgb, var(--st-blue) 50%, transparent);
     flex-wrap: wrap;
   }
 
@@ -292,7 +292,7 @@
     z-index: 100;
     width: 32px;
     height: 32px;
-    background: rgba(22, 33, 62, 0.9);
+    background: color-mix(in srgb, var(--st-surface) 90%, transparent);
     border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     color: var(--st-text-3);

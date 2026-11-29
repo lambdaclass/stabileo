@@ -338,7 +338,7 @@
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .results-sub-tabs {

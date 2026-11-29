@@ -640,10 +640,10 @@
 
   @keyframes gentle-pulse {
     0%, 100% {
-      box-shadow: 0 0 0 0 rgba(233, 69, 96, 0);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-accent) 0%, transparent);
     }
     50% {
-      box-shadow: 0 0 8px 2px rgba(233, 69, 96, 0.4);
+      box-shadow: 0 0 8px 2px color-mix(in srgb, var(--st-accent) 40%, transparent);
     }
   }
 

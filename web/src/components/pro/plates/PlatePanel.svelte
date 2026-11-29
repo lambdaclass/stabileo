@@ -195,7 +195,7 @@
   .pp-warn { color: var(--st-warn, #d9a441); }
   .pp-msg { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   .pp-msg { color: var(--st-text-2); }
-  .pp select, .pp-text, .pp :global(input.pp-num) { padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
+  .pp select, .pp-text, .pp :global(input.pp-num) { padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
   .pp :global(input.pp-num) { width: 64px; font-family: var(--st-font-mono, monospace); }
   .pp-text { flex: 1 1 120px; min-width: 0; }
   .pp-mid { flex: 0 1 90px; }

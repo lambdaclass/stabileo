@@ -1470,7 +1470,7 @@
     border-radius: 3px;
   }
 
-  .pq-extreme { background: rgba(127, 212, 204, 0.12); }
+  .pq-extreme { background: color-mix(in srgb, var(--st-value) 12%, transparent); }
   .pq-extreme .col-num { color: var(--st-value); font-weight: 600; }
 
   .pro-query-export {

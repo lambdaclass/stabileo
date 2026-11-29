@@ -268,7 +268,7 @@
   }
 
   .error-box {
-    background: rgba(233, 69, 96, 0.15);
+    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
     border: 1px solid var(--st-accent);
     border-radius: 4px;
     padding: 0.4rem 0.5rem;
@@ -290,7 +290,7 @@
     padding: 0.3rem 0.5rem;
     border: 1px solid;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--st-text) 3%, transparent);
   }
 
   .risk-label {
@@ -320,7 +320,7 @@
 
   .finding {
     width: 100%;
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--st-text) 3%, transparent);
     border: 1px solid var(--st-hair);
     border-radius: 4px;
     padding: 0;

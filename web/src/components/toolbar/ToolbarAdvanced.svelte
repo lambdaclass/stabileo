@@ -1328,8 +1328,8 @@
 
   .adv-help-panel {
     padding: 6px 8px;
-    background: rgba(127, 212, 204, 0.08);
-    border: 1px solid rgba(127, 212, 204, 0.3);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 30%, transparent);
     border-radius: 6px;
     font-size: 0.7rem;
     line-height: 1.4;

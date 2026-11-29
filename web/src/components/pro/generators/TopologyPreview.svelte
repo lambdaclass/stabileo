@@ -85,12 +85,12 @@
     margin: 0;
     display: flex; flex-direction: column;
     border: 1px solid #17324f; border-radius: 4px;
-    background: #071322;
+    background: var(--st-bg);
     overflow: hidden;
   }
   svg { flex: 1 1 auto; width: 100%; min-height: 0; display: block; padding: 4px; box-sizing: border-box; }
   .footprint { fill: rgba(120, 160, 200, 0.07); stroke: rgba(120, 160, 200, 0.28); stroke-width: 0.02; }
-  .node { fill: #dde7f2; }
+  .node { fill: var(--st-text); }
   .support { fill: #8fa0b4; }
   /* A fixed base is filled solid and hatched by a darker stroke — distinguishable from a
      pinned bearing without relying on colour alone. */

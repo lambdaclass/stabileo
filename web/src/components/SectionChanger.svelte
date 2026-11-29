@@ -961,8 +961,8 @@
   .amorph-warning {
     margin-top: 0.5rem;
     padding: 0.4rem 0.6rem;
-    background: rgba(233, 69, 96, 0.1);
-    border: 1px solid rgba(233, 69, 96, 0.3);
+    background: color-mix(in srgb, var(--st-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-accent) 30%, transparent);
     border-radius: 4px;
     color: var(--st-amber-text);
     font-size: 0.75rem;

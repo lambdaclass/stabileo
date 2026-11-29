@@ -87,7 +87,7 @@
   .prs-kinds { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .prs-kinds button { padding: 1px 7px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .prs-kinds button.on { background: var(--st-accent); color: #fff; }
-  svg { background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); }
+  svg { background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); }
   path { fill: none; stroke: var(--st-accent); stroke-width: 1.4; }
   .axis { stroke: var(--st-hair-strong); }
   .joint { stroke: var(--st-hair); stroke-dasharray: 2 3; }

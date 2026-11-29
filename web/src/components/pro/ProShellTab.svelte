@@ -600,8 +600,8 @@
     align-items: flex-start;
     gap: 6px;
     padding: 6px 8px;
-    background: rgba(127, 212, 204, 0.06);
-    border: 1px solid rgba(127, 212, 204, 0.15);
+    background: color-mix(in srgb, var(--st-value) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 15%, transparent);
     border-radius: 4px;
     font-size: 0.68rem;
     line-height: 1.45;

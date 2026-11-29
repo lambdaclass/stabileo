@@ -149,7 +149,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.3);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
   .ssp-section-toggle:hover { color: var(--st-text-2); }
   .ssp-chevron { font-size: 0.6rem; width: 10px; }
@@ -179,7 +179,7 @@
     height: 200px;
     background: rgba(19, 33, 45, 0.3);
     border-radius: 6px;
-    border: 1px solid rgba(26, 74, 122, 0.4);
+    border: 1px solid color-mix(in srgb, var(--st-blue) 40%, transparent);
   }
 
   .ssp-mohr-values {
@@ -205,19 +205,19 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
     color: var(--st-value);
     font-size: 0.5rem;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     opacity: 0.6;
     transition: opacity 0.15s;
     font-style: normal;
     line-height: 1;
     vertical-align: middle;
   }
-  .ssp-help:hover { opacity: 1; background: rgba(127, 212, 204, 0.25); }
+  .ssp-help:hover { opacity: 1; background: color-mix(in srgb, var(--st-value) 25%, transparent); }
   .ssp-help-inline { margin-left: auto; }
 </style>

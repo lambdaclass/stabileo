@@ -115,7 +115,7 @@
     border-radius: 2px;
   }
   .tab-bar::-webkit-scrollbar-thumb:hover {
-    background: #e94560;
+    background: var(--st-accent);
   }
 
   .tab {
@@ -135,8 +135,8 @@
   }
 
   .tab:hover {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: #333;
+    background: color-mix(in srgb, var(--st-text) 4%, transparent);
+    border-color: var(--st-hair-strong);
   }
 
   .tab::before {
@@ -156,15 +156,15 @@
   .tab.active::before { color: var(--st-accent); border-color: color-mix(in srgb, var(--st-accent) 45%, transparent); }
 
   .tab.active {
-    background: rgba(233, 69, 96, 0.1);
-    border-bottom-color: #e94560;
+    background: color-mix(in srgb, var(--st-accent) 10%, transparent);
+    border-bottom-color: var(--st-accent);
   }
 
   .tab-name {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 3px;
-    color: #777;
+    color: var(--st-text-3);
     font-size: 0.85rem;
     padding: 0.1rem 0.25rem;
     width: 120px;
@@ -182,18 +182,18 @@
   }
 
   .tab.active .tab-name {
-    color: #bbb;
+    color: var(--st-text-2);
   }
 
   .tab-name:not(:disabled):hover {
-    border-color: #333;
+    border-color: var(--st-hair-strong);
   }
 
   .tab-name:not(:disabled):focus {
     outline: none;
-    border-color: #e94560;
-    color: #eee;
-    background: #0f3460;
+    border-color: var(--st-accent);
+    color: var(--st-text);
+    background: var(--st-surface-3);
   }
 
   .tab-name:disabled {
@@ -204,7 +204,7 @@
   .tab-close {
     background: transparent;
     border: none;
-    color: #555;
+    color: var(--st-text-3);
     font-size: 0.9rem;
     cursor: pointer;
     padding: 0 0.15rem;
@@ -215,14 +215,14 @@
   }
 
   .tab-close:hover {
-    background: rgba(233, 69, 96, 0.3);
-    color: #e94560;
+    background: color-mix(in srgb, var(--st-accent) 30%, transparent);
+    color: var(--st-accent);
   }
 
   .tab-add {
     background: transparent;
-    border: 1px solid #333;
-    color: #666;
+    border: 1px solid var(--st-hair-strong);
+    color: var(--st-text-3);
     font-size: 0.85rem;
     cursor: pointer;
     padding: 0.1rem 0.4rem;
@@ -234,8 +234,8 @@
   }
 
   .tab-add:hover {
-    background: rgba(233, 69, 96, 0.15);
-    border-color: #e94560;
-    color: #e94560;
+    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
+    border-color: var(--st-accent);
+    color: var(--st-accent);
   }
 </style>

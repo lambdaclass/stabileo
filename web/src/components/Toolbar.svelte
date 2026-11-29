@@ -220,7 +220,7 @@
   .dim-toggle button {
     background: var(--st-surface-2);
     border: none;
-    color: #778;
+    color: var(--st-text-3);
     font-size: 0.75rem;
     font-weight: 700;
     padding: 0.3rem 0;
@@ -234,7 +234,7 @@
   }
 
   .dim-toggle button:hover {
-    background: #1a3860;
+    background: var(--st-surface-3);
     color: var(--st-text);
   }
 
@@ -272,10 +272,10 @@
 
   @keyframes gentle-pulse {
     0%, 100% {
-      box-shadow: 0 0 0 0 rgba(233, 69, 96, 0);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-accent) 0%, transparent);
     }
     50% {
-      box-shadow: 0 0 8px 2px rgba(233, 69, 96, 0.4);
+      box-shadow: 0 0 8px 2px color-mix(in srgb, var(--st-accent) 40%, transparent);
     }
   }
 
@@ -292,7 +292,7 @@
 
   .mode-3d-note {
     text-align: center;
-    color: #667;
+    color: var(--st-text-3);
     font-size: 0.7rem;
     margin-top: 0.25rem;
     font-style: italic;
@@ -326,7 +326,7 @@
   .plane-modal p {
     margin: 0;
     font-size: 0.78rem;
-    color: #999;
+    color: var(--st-text-2);
     line-height: 1.4;
   }
   .plane-options {
@@ -361,7 +361,7 @@
     font-size: 0.6rem;
     color: var(--st-text-3);
   }
-  .plane-btn:hover .plane-desc { color: #bbb; }
+  .plane-btn:hover .plane-desc { color: var(--st-text-2); }
   .plane-btn-warn .plane-desc { color: #e9a045; font-weight: 500; font-size: 0.55rem; }
   .plane-btn-destructive {
     background: #2a1520;
@@ -380,7 +380,7 @@
     margin-top: 0.25rem;
   }
   .plane-btn-secondary {
-    background: #12192e;
+    background: var(--st-surface);
     border-color: var(--st-hair);
     color: var(--st-text-3);
     font-size: 0.75rem;

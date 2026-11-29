@@ -342,7 +342,7 @@
   .rel-item.active {
     color: var(--st-value);
     border-color: var(--st-value);
-    background: rgba(127, 212, 204, 0.1);
+    background: color-mix(in srgb, var(--st-value) 10%, transparent);
   }
   .rel-arrow {
     color: var(--st-text-3);

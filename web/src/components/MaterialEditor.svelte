@@ -141,8 +141,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: #16213e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     padding: 1rem;
     display: flex;
@@ -155,7 +155,7 @@
   .title {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #4ecdc4;
+    color: var(--st-value);
     margin-bottom: 0.25rem;
   }
 
@@ -164,7 +164,7 @@
     align-items: center;
     gap: 0.5rem;
     font-size: 0.8rem;
-    color: #ccc;
+    color: var(--st-text-2);
   }
 
   .field span {
@@ -174,10 +174,10 @@
   .field input {
     flex: 1;
     padding: 0.3rem 0.4rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.8rem;
   }
 
@@ -197,14 +197,14 @@
   }
 
   .btn-ok {
-    background: #e94560;
+    background: var(--st-accent);
     color: white;
   }
   .btn-ok:hover { background: #ff6b6b; }
 
   .btn-cancel {
-    background: #2a2a4e;
-    color: #aaa;
+    background: var(--st-surface-3);
+    color: var(--st-text-2);
   }
-  .btn-cancel:hover { background: #3a3a5e; }
+  .btn-cancel:hover { background: var(--st-surface-3); }
 </style>

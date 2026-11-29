@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { themeCanvas } from '../lib/theme/ink';
   import { resultComponents } from '../lib/axes/result-components';
   import { displayUnits, fmtQ, fmtCoord, unitQ, toQ } from '../lib/store/display-units.svelte';
   import { certificateStore, formatBound } from '../lib/store/certificate.svelte';
@@ -469,7 +470,7 @@
       render: renderExportFrame,
       nodes: () => [...modelStore.nodes.values()].filter((n) => !viewVisibility.isNodeHidden(n.id)).map((n) => project2DNode(n)),
     });
-    ctx = canvas.getContext('2d')!;
+    ctx = themeCanvas(canvas.getContext('2d')!);
     // Text on the drawing follows the reader's label size (Settings › Model).
     scaleCanvasText(ctx, () => uiStore.labelScale);
     resizeCanvas();

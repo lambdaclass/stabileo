@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { themedContext } from '../../../lib/theme/ink';
   /**
    * λ against a displacement or a rotation the reader picks: a node and a
    * component, or the plastic rotation of a hinge. One point per event, straight
@@ -66,7 +67,7 @@
     const c = document.createElement('canvas');
     const k = 3;
     c.width = W * k; c.height = H * k;
-    const g = c.getContext('2d')!;
+    const g = themedContext(c)!;
     g.scale(k, k);
     g.fillStyle = css.getPropertyValue('--st-surface').trim() || '#fff';
     g.fillRect(0, 0, W, H);

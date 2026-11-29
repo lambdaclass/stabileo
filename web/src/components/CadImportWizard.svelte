@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { themedContext } from '../lib/theme/ink';
   import { saveFile } from '../lib/export/save-file';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
   import { viewVisibility } from '../lib/store/view-state.svelte';
@@ -382,7 +383,7 @@
     const W = canvas.width, H = canvas.height;
     if (effectiveMode === 'draft') {
       if (livePreviewDraft) drawDraftPreview(canvas, livePreviewDraft.snapshot, { highlightFailures: true });
-      else { const ctx = canvas.getContext('2d'); if (ctx) { ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#10101c'; ctx.fillRect(0, 0, W, H); } }
+      else { const ctx = themedContext(canvas); if (ctx) { ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#10101c'; ctx.fillRect(0, 0, W, H); } }
       return;
     }
     if (effectiveMode === 'extracted') {
@@ -402,7 +403,7 @@
   });
 
   function drawRegions(c: HTMLCanvasElement, view: PreviewView): void {
-    const ctx = c.getContext('2d');
+    const ctx = themedContext(c);
     if (!ctx) return;
     const css = getComputedStyle(c);
     const warn = css.getPropertyValue('--st-warn').trim() || '#d9a441';

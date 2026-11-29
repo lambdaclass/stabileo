@@ -423,3 +423,45 @@
 @media (max-width: 1240px) {
   :root { --st-ribbon-body-h: 49px; }
 }
+
+/* Light theme, on the editor root (`data-theme="light"`). The canvas and the 3D scene keep reading the
+   dark values and convert them in `lib/theme/ink.ts`, so the canvas tokens are not repeated here. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --st-bg: #e4e9ee;
+  --st-surface: #f5f7f9;
+  --st-surface-2: #ffffff;
+  --st-surface-3: #eaeef2;
+
+  --st-hair: rgba(52, 66, 79, 0.16);
+  --st-hair-strong: rgba(52, 66, 79, 0.3);
+
+  --st-text: #0f1b26;
+  --st-text-2: #3f4d59;
+  --st-text-3: #66737e;
+
+  --st-green-text: #17703f;
+  --st-blue-text: #1d5a96;
+  --st-amber-text: #855c05;
+  --st-red-text: #b0301c;
+
+  --st-accent: #d23e1f;
+  --st-accent-hover: #b5341a;
+  --st-selected: #d23e1f;
+  --st-selected-bg: rgba(229, 72, 42, 0.12);
+  --st-interactive: var(--st-blue-text);
+  --st-value: #0d6d66;
+  --st-focus: #2c6cb4;
+
+  --st-danger-bg: rgba(192, 57, 43, 0.1);
+  --st-warn-bg: rgba(184, 134, 11, 0.12);
+  --st-pinned-bg: rgba(44, 108, 180, 0.1);
+
+  --st-provisional-text: #6e35a3;
+  --st-provisional-bg: rgba(160, 102, 211, 0.12);
+  --st-neutral: #66737e;
+
+}
+:root[data-theme='light'] .pro-panel,
+:root[data-theme='light'] .st-pro-surface { color-scheme: light; }

@@ -44,7 +44,7 @@
   .ps-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
   .ps-helptext {
     clear: both; margin: 0 0 6px; padding: 6px 8px; border-radius: 6px; font-size: 0.68rem; line-height: 1.45; color: var(--st-text);
-    background: rgba(127, 212, 204, 0.08); border: 1px solid rgba(127, 212, 204, 0.3);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent); border: 1px solid color-mix(in srgb, var(--st-value) 30%, transparent);
   }
   @media (pointer: coarse) { .ps > summary { min-height: 34px; align-items: center; } .ps-help { width: 28px; height: 28px; } }
 </style>

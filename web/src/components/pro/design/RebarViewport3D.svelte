@@ -582,7 +582,7 @@
     margin: 0;
     padding: 1.5rem;
     text-align: center;
-    color: var(--text-muted, #8b93a3);
+    color: var(--text-muted, var(--st-text-2));
     font-size: 0.85rem;
   }
 </style>

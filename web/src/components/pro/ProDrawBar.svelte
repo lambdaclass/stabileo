@@ -169,7 +169,7 @@
   .db-opts label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .db-opts :global(input.db-num), .db-opts select {
     padding: 1px 5px;
-    background: var(--st-ink); color: var(--st-text);
+    background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
     font: inherit; font-family: var(--st-font-mono, monospace);
   }

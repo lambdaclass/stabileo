@@ -103,20 +103,20 @@
 {/if}
 
 <style>
-  .mo { border-top: 1px solid #1a3050; padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; }
-  .mo-title { font-size: 0.78rem; font-weight: 600; color: #4ecdc4; }
-  .mo-count { color: #888; font-weight: 400; }
+  .mo { border-top: 1px solid var(--st-hair-strong); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; }
+  .mo-title { font-size: 0.78rem; font-weight: 600; color: var(--st-value); }
+  .mo-count { color: var(--st-text-2); font-weight: 400; }
   .mo-row { display: flex; align-items: center; gap: 0.4rem; }
-  .mo-row label { font-size: 0.72rem; color: #aaa; display: flex; align-items: center; gap: 4px; }
-  .mo-vec :global(input.mo-num) { width: 56px; padding: 3px 5px; background: #0f2840; border: 1px solid #1a3050; border-radius: 3px; color: #ddd; font-family: monospace; font-size: 0.72rem; }
-  .mo-vec select, .mo-row select { padding: 3px 5px; background: #0f2840; border: 1px solid #1a3050; border-radius: 3px; color: #ccc; font-size: 0.72rem; }
-  .mo-unit { font-size: 0.68rem; color: #777; }
+  .mo-row label { font-size: 0.72rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; }
+  .mo-vec :global(input.mo-num) { width: 56px; padding: 3px 5px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-family: monospace; font-size: 0.72rem; }
+  .mo-vec select, .mo-row select { padding: 3px 5px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text-2); font-size: 0.72rem; }
+  .mo-unit { font-size: 0.68rem; color: var(--st-text-3); }
   .mo-actions { display: flex; gap: 6px; }
-  .mo-btn { padding: 4px 10px; font-size: 0.72rem; color: #ccc; background: #0f3460; border: 1px solid #1a4a7a; border-radius: 4px; cursor: pointer; }
+  .mo-btn { padding: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   .mo-btn:hover { background: #1a4a7a; color: #fff; }
   .mo-clear { color: #ff9b9b; border-color: #5a2a2a; background: transparent; }
   .mo-clear:disabled { opacity: 0.4; cursor: not-allowed; }
-  .mo-active { font-size: 0.66rem; color: #4ecdc4; }
+  .mo-active { font-size: 0.66rem; color: var(--st-value); }
   .mo-warn { font-size: 0.66rem; color: #e0a030; font-style: italic; }
   /* In the PRO panel kit: tokens, no rule, the card's own heading. */
   .mo.bare { border-top: none; padding-top: 0; gap: 0.45rem; }
