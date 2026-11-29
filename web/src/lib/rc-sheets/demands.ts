@@ -207,7 +207,24 @@ function pointLoadsAlong(m: DemandInput, run: ReadonlyArray<{ e: El; forward: bo
     }
     offset += L;
   }
+  offset = 0;
+  run.slice(0, -1).forEach((left, i) => {
+    offset += lengthOf(m, left.e);
+    const right = run[i + 1]!;
+    if (m.sets.some((set) => shearJumps(forcesOf(set), left, right))) out.push(offset);
+  });
   return out;
+}
+
+function shearJumps(by: Map<number, ElementForces3D>, left: { e: El; forward: boolean }, right: { e: El; forward: boolean }): boolean {
+  const a = by.get(left.e.id), b = by.get(right.e.id);
+  if (!a || !b) return false;
+  const fa = extractForcesAtStation(a, left.forward ? 1 : 0), fb = extractForcesAtStation(b, right.forward ? 0 : 1);
+  const sa = left.forward ? 1 : -1, sb = right.forward ? 1 : -1;
+  return (['vy', 'vz'] as const).some((k) => {
+    const va = sa * fa[k], vb = sb * fb[k];
+    return Math.abs(va - vb) > 1e-6 * Math.max(1, Math.abs(va), Math.abs(vb));
+  });
 }
 
 /** The least width and depth among a run's pieces: a piece of smaller section is checked with no more than it has. Null where one has no rectangle. */

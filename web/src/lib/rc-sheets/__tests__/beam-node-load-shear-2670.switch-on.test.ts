@@ -19,7 +19,7 @@ const beam = (at: number, v1: number, v2: number) => {
   } as never)[0]!;
 };
 
-it.skip('known wrong result: #2670 keeps the shear at the face where a node between the face and d carries a concentrated load', () => {
+it('keeps the shear at the face where a node between the face and d carries a concentrated load', () => {
   const d = beam(0.3, 200, 100);
   expect(d.vu.value).toBeCloseTo(200, 9);
   expect(beam(0.3, -100, -200).vu.value).toBeCloseTo(200, 9);
