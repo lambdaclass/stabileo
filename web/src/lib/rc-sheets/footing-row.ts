@@ -13,6 +13,7 @@ import { groupRow } from './footing-group-row';
 import { capRow } from './pile-cap-row';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { strapDefault } from './footing-strap';
+import { footingCorners } from './footing-overlaps';
 import { designKey, designMemo } from './design-memo';
 
 export type FootingRowFn = (d: FootingDemand, c: FootingContext, adopted: FootingAdopted | undefined, fmt: Fmt, cap?: PlanCap) => FootingRow;
@@ -150,7 +151,17 @@ const emptyRow = (d: FootingDemand, c: FootingContext, line: CheckLine, a?: Foot
 export function footingRowFor(code: FootingRowCode): FootingRowFn {
   const memo = designMemo<FootingRow>();
   const design = designOf(code);
-  return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => design(d, c, adopted, fmt, cap)) });
+  return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => {
+    const row = design(d, c, adopted, fmt, cap);
+    const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
+    if (!limits || !(row.B > 0 && row.L > 0)) return row;
+    const corners = footingCorners(row);
+    const fits = (['x', 'y'] as const).every(axis => {
+      const range = limits[axis];
+      return !range || corners.every(point => point[axis] >= range[0] && point[axis] <= range[1]);
+    });
+    return { ...row, status: fits ? row.status : 'fail', verifications: [...row.verifications, check('rcSheets.v.footBetweenLines', fits)] };
+  }) });
 }
 
 function designOf(code: FootingRowCode): FootingRowFn {
@@ -195,7 +206,7 @@ const BEARING_ONLY: FootingRowCode = { ...CIRSOC_ONE_WAY, bearingOnly: true };
 /** A code the sheets design no footings to: the soil pressure under the modelled or presized base, and a line that says the rest is not covered. */
 export const uncoveredFootingRow: FootingRowFn = (d, c, adopted, fmt, cap) => {
   const base = footingRowFor(BEARING_ONLY)(d, c, adopted, fmt, cap);
-  const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
+  const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBetweenLines' || l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
   const none = { dia: 0, spacing: 0 };
   const strip = (a: FootingAdopted): FootingAdopted => ({ B: a.B, L: a.L, h: a.h, ex: a.ex, ey: a.ey, x: none, y: none, ...(a.straps ? { straps: a.straps } : {}) });
   return {

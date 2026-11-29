@@ -55,7 +55,7 @@ describe('a core standing on two opposite property lines', () => {
 
 describe('known wrong result: #2670 opposing property limits after sizing', () => {
   const ctx = { fc: 25, fy: 420, cover: 0.05, sizing: 'full' as const, diameters: [12, 16], preferred: { x: 12, y: 12 }, columnBars: { count: 4, dia: 16, tension: false } };
-  it.skip.each(['x', 'y'] as const)('checks both %s limits including a footprint exactly on the boundary', axis => {
+  it.each(['x', 'y'] as const)('checks both %s limits including a footprint exactly on the boundary', axis => {
     const xy = (along: number, across: number) => axis === 'x' ? { x: along, y: across } : { x: across, y: along };
     const at = xy(2, 1), peer = xy(2, 6);
     const core = base('f1', at.x, at.y, {

@@ -158,6 +158,7 @@ export interface FootingEdge {
 }
 
 export interface FootingDemand {
+  propertyLimits?: Partial<Record<'x' | 'y', readonly [number, number]>>;
   key: string; name: string; level?: string;
   nodeId: number;
   at: { x: number; y: number; z: number };

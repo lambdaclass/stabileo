@@ -16673,6 +16673,7 @@ const zh: Translations = {
   "rcSheets.v.footDowelCover": "基础内无法在满足指定保护层的同时容纳插筋弯脚。",
   "rcSheets.v.lineStations": "缺少端部内力或剪力验算截面的梁跨",
   "rcSheets.v.stirrupLegs": "梁宽方向箍筋肢数及外层主筋",
+  "rcSheets.v.footBetweenLines": "基础完全位于相对的用地界线之间",
   "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",

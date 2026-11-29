@@ -34,7 +34,20 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
   const pts = live.map((d) => ({ id: d.nodeId, x: d.at.x, y: d.at.y }));
   const axes = live.flatMap((d) => (d.pier?.points?.length ? d.pier.points.map((q) => ({ id: d.nodeId, x: q.x, y: q.y })) : [{ id: d.nodeId, x: d.at.x, y: d.at.y, hx: (d.column?.b ?? 0) / 2, hy: (d.column?.h ?? 0) / 2 }]));
   const fromLines = anchorsHeld(axes, o.lines);
-  return demands.map((d) => {
+  const limits: NonNullable<FootingDemand['propertyLimits']> = {};
+  for (const axis of ['x', 'y'] as const) {
+    const opposed = axis === 'x' ? o.lines.minX && o.lines.maxX : o.lines.minY && o.lines.maxY;
+    if (!opposed || !axes.length) continue;
+    let min = Infinity, max = -Infinity;
+    for (const p of axes) {
+      const half = ('hx' in p ? (axis === 'x' ? p.hx : p.hy) : 0) ?? 0;
+      min = Math.min(min, p[axis] - half);
+      max = Math.max(max, p[axis] + half);
+    }
+    limits[axis] = [min, max];
+  }
+  return demands.map((sourceDemand) => {
+    const d = limits.x || limits.y ? { ...sourceDemand, propertyLimits: limits } : sourceDemand;
     if (!d.column || d.footing?.outOfScope) return d;
     const s = o.setup[d.key];
     const lined = fromLines.get(d.nodeId) ?? [0, 0];
