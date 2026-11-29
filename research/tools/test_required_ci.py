@@ -168,6 +168,11 @@ check_transition_meter()
 check_meter_dependencies()
 assert measured and all('if' not in step for step in measured)
 assert measured[0]['env']['RESEARCH_ISOLATION'] == '${{ steps.scope.outputs.research }}'
+def check_meter_commands(steps):
+    assert not any(line.strip().startswith('cp ') for line in steps[0]['run'].splitlines())
+    assert 'product-route-growth-budgets.json' not in steps[0]['run']
+
+
 assert not any(line.strip().startswith('cp ') for line in measured[0]['run'].splitlines())
 assert '.github/scripts/route-size-from-base.sh route-main .' in measured[0]['run']
 assert 'node .route-base/check-research-route-size.mjs' in measured[1]['run']
@@ -352,6 +357,20 @@ nix() { shift 3; "$@"; }
             subprocess.run(['bash', '-e', '-c', script], cwd=work, check=True,
                            env={**os.environ, 'RUNNER_TEMP': scratch, 'BASE_PARTITIONED': partitioned, 'METER_REV': step['env']['METER_REV']})
             self.assertFalse((work / 'route-partition.json').exists())
+
+
+@unittest.skip("known wrong result: #2595")
+class RouteIsolationTest(unittest.TestCase):
+    def test_compare_job_consumes_candidate_artifacts_without_running_its_build(self):
+        comparison = research['jobs']['route-size']
+        self.assertIn('route-candidate', comparison.get('needs', []))
+        self.assertTrue(any('actions/download-artifact@' in s.get('uses', '') for s in comparison['steps']))
+        self.assertFalse(any('npm ci' in s.get('run', '') or 'vite build' in s.get('run', '') for s in comparison['steps']))
+
+    def test_candidate_budget_copy_is_rejected(self):
+        candidate = next(s for s in measured if 'candidate' in s.get('name', '').lower())
+        with self.assertRaises(AssertionError):
+            check_meter_commands([*measured, {**candidate, 'run': candidate['run'] + '\ncp product-route-growth-budgets.json .'}])
 
 
 if __name__ == '__main__':

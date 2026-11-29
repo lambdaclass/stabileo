@@ -229,3 +229,14 @@ it.each([
   });
   expect(message.textContent).toBe(expected);
 });
+
+it.skip('known wrong result: #2595 — OAuth uses English for Hungarian when research is off', () => {
+  const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
+  const message = { textContent: '' };
+  runInNewContext(html.split('<script>')[1].split('</script>')[0], {
+    __PUBLIC_FEATURES__: { research: false }, URLSearchParams, location: { search: '', pathname: '/' },
+    history: { replaceState() {} }, navigator: { language: 'hu-HU' },
+    document: { getElementById: () => message }, setTimeout() {},
+  });
+  expect(message.textContent).toBe('Done. You can close this window.');
+});

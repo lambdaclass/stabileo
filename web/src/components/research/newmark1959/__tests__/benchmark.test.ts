@@ -126,3 +126,7 @@ it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
   'known wrong result: #2595 — rejects dimensionally different %s', (unit, wrong) => {
     expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
   });
+
+it.skip.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
+  expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
+});

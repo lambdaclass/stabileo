@@ -303,3 +303,32 @@ test('known wrong result: #2595 — only the exclusive Italian dynamic import ea
     assert.ok(!italianAppFiles(eager).has('dictionary.js'), consumer);
   }
 });
+
+test.skip('known wrong result: #2595 — a new standalone locale does not inherit unused English bytes', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const en = { total: 90000, italian: 0 };
+  const base = { routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales: { en } };
+  const compare = total => comparePartitions(base, { ...base, publicLocales: { en, it: { total, italian: 0 } } }, 'true', {});
+  compare(128);
+  assert.throws(() => compare(129), /research isolation/);
+  assert.throws(() => compare(70000), /research isolation/);
+});
+
+test.skip('known wrong result: #2595 — a static app dictionary fails even within ordinary route growth', async () => {
+  const { italianAppFiles, comparePartitions } = await import('./research-route-budget.mjs');
+  const key = 'src/lib/i18n/locales/browser/it.ts', route = '/app/basic';
+  const base = { routes: { [route]: 90000 }, italian: { [route]: 0 }, publicLocales: {} };
+  const budget = { [route]: { bytes: 3784248, italianBytes: 1337360 } };
+  const compare = (imports, dynamicImports) => {
+    const graph = { 'index.html': { file: 'index.js', dynamicImports: ['App'] }, App: { file: 'app.js', imports, dynamicImports }, [key]: { file: 'it.js' } };
+    const files = italianAppFiles(graph);
+    comparePartitions(base, { ...base, routes: { [route]: 90000 + 1337360 }, italian: { [route]: files.has('it.js') ? 1337360 : 0 } }, 'true', budget);
+  };
+  compare([], [key]);
+  assert.throws(() => compare([key], []), /eager|static/);
+});
+
+test.skip('known wrong result: #2595 — a locale-keyed asset configuration is ordinary code', () => {
+  const code = 'export const assets={en:{image:"en.png"},it:{image:"data:image/png;base64,AA=="}}';
+  assert.equal(italianCopyBytes(code, { '/app/src/config/assets.ts': { code } }, parseAst), 0);
+});

@@ -803,3 +803,7 @@ it('known wrong result: #2595 — the reinforcement exception is a lower bound a
   expect(note.t).toMatch(minimumSteelException.en);
   expect(note.t.replace('at least', 'at most')).not.toMatch(minimumSteelException.en);
 });
+
+it.skip('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
+  expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
+});

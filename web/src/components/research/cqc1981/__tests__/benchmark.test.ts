@@ -116,3 +116,7 @@ it('known wrong result: #2595 — modal base shear squares participation', () =>
 it('known wrong result: #2595 — rejects stiffness expressed per millimetre', () => {
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'kN/mm'))).toThrow();
 });
+
+it.skip.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595 — rejects the changed CQC quantity %s', (from, to) => {
+  expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
+});

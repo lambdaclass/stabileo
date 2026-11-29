@@ -62,3 +62,14 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   expect(traced).toHaveLength(6);
   expect(traced.every(([members]) => members.length <= 8)).toBe(true);
 });
+
+it.skip('known wrong result: #2595 — the portal retains its three pre-change member capacities', () => {
+  expect(runSteelCheck()).toEqual({ checked: 3 });
+  const capacities = verificationStore.steel.map(row =>
+    [row.elementId, row.compression?.phiPn, row.flexureZ?.phiMn, row.shear?.phiVn]);
+  expect(capacities).toEqual([
+    [1, 537.0814726889471, 141.39526941427476, 267.0381],
+    [2, 537.0814726889471, 141.39526941427476, 267.0381],
+    [3, 246.87817482657803, 81.33203411897178, 267.0381],
+  ]);
+});
