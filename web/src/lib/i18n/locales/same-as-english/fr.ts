@@ -692,8 +692,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'steel.takeoff.total',
   'steel.tc.calc.aeAg',
   'steel.tc.calc.aeAn',
-  'steel.tc.calc.rupture',
-  'steel.tc.calc.yield',
   'steel.tc.col.section',
   'steel.tc.results.rupture',
   'steel.workflow.documents.title',

@@ -49,7 +49,7 @@ it.each([
   expect(unfinishedProClaims(sentence, locale, { aboutPro: true })).toEqual(unfinished ? [sentence] : []);
 });
 
-it.skip.each([
+it.each([
   ['it', 'AVVISO AI CLIENTI PRO: il piano è in beta', true],
   ['it', 'AVVISO AI CLIENTI PRO, il piano è in beta', true],
   ['it', 'IL CHATBOT AI È IN BETA', false],

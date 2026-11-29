@@ -179,9 +179,17 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       }
       // Public fonts/images and emitted workers referenced by the selected bundles also count.
       // Iterating a Set visits newly added assets, so CSS reached through HTML is covered too.
+      const htmlDependencies = new Set();
       for (const file of files) {
         if (!/\.(?:js|css|html)$/.test(file)) continue;
-        for (const match of readFileSync(join(outDir, file), 'utf8').matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
+        const source = readFileSync(join(outDir, file), 'utf8');
+        if (file.endsWith('.html')) {
+          for (const tag of source.matchAll(/<(?:link|script)\b[^>]*>/gi)) {
+            const url = tag[0].match(/\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+            if (url) htmlDependencies.add(new URL(url[1] ?? url[2] ?? url[3], 'https://route.invalid/' + file).pathname.slice(1));
+          }
+        }
+        for (const match of source.matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
           const relative = match[1].slice(1).split('?')[0];
           if (!relative.includes('..') && existsSync(join(outDir, relative)) && statSync(join(outDir, relative)).isFile()) files.add(relative);
         }
@@ -189,8 +197,8 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       const alternatives = new Map();
       const additive = [];
       for (const [file, importers] of dictionaryImporters) {
-        if (!files.has(file) && ![...importers].some(importer => files.has(importer))) continue;
-        if (publicLocaleChunks.has(file)) alternatives.set(file, publicLocaleChunks.get(file));
+        if (!htmlDependencies.has(file) && !files.has(file) && ![...importers].some(importer => files.has(importer))) continue;
+        if (publicLocaleChunks.has(file) && !htmlDependencies.has(file)) alternatives.set(file, publicLocaleChunks.get(file));
         else {
           files.add(file);
           additive.push(file);

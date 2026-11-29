@@ -96,7 +96,7 @@ it.each([
   ["nl", "stabileo-0-5-0", "zolang deze versterkingswaarschuwing actief is, toont Stabileo geen CIRSOC 301-toetsresultaten"],
   ["nl", "torsion-bredt-saint-venant", "Geavanceerd → Doorsnedeanalyse → Torsie"],
   ["nl", "torsion-bredt-saint-venant", "De nominale piekschuifspanning |T|·t/J"],
-  ["it", "page-usage-data", "Gli eventi anonimi di utilizzo degli strumenti non includono nome, e-mail o indirizzo IP. Per la comunicazione a Meta del primo salvataggio con consenso pubblicitario, consulta l’informativa sulla privacy."],
+  ["it", "page-usage-data", "Nome, e-mail o indirizzo IP negli eventi anonimi di utilizzo degli strumenti. Per la comunicazione a Meta del primo salvataggio con consenso pubblicitario, consulta l’informativa sulla privacy."],
   ["it", "stabileo-0-3-0", "e gli elementi MITC9 curvi. Per i carichi di temperatura sulle aste, ricontrolla anche i modelli risolti nell’app prima del 7 ottobre 2026."],
   ["it", "page-reliability", "per telai e travature reticolari lineari il limite sugli spostamenti vale rispetto al modello solo quando il singolo risultato mostra “Verificato end-to-end” dopo il riassemblaggio indipendente"],
   ["it", "learn-structural-analysis-step-by-step", "dove c conta gli svincoli indipendenti: una cerniera interna comune a tre estremi d’asta introduce due svincoli di momento indipendenti. Il conteggio è presentato con le cerniere interne scritte per esteso"],
@@ -136,7 +136,7 @@ it.each([
   expect(value).toContain(phrase);
 });
 
-it.skip.each(['de', 'fr', 'hu'])('known wrong result: #2613 — %s uses decimal commas for each tension resistance factor', locale => {
+it.each(['de', 'fr', 'hu'])('known wrong result: #2613 — %s uses decimal commas for each tension resistance factor', locale => {
   for (const prefix of ['steel.tc.calc.', 'c301.d.']) {
     expect(allDictFor(locale)[prefix + 'yield']).toContain('0,90·');
     expect(allDictFor(locale)[prefix + 'rupture']).toContain('0,75·');

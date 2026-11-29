@@ -174,7 +174,7 @@ for (const [path, registryActions, otherConsumer] of [
   });
 }
 
-test.skip('known wrong result: #2613 — HTML preloading Dutch still charges a subsequent Italian selection', t => {
+test('known wrong result: #2613 — HTML preloading Dutch still charges a subsequent Italian selection', t => {
   const preload = `config.plugins.push({name: 'preload-dutch', enforce: 'post', generateBundle(_, bundle) {
     const nl = Object.values(bundle).find(c => c.facadeModuleId?.endsWith('public-i18n/nl'));
     bundle['index.html'].source += '<link rel="modulepreload" href="/' + nl.fileName + '">';

@@ -762,26 +762,30 @@ it.each([
 });
 
 const reinforcementRequired: Record<PublicLocale, string> = {
-  en: 'at least 4/3 of the reinforcement required by analysis',
-  es: 'al menos 4/3 de la armadura requerida por el análisis',
+  en: 'at least 4/3 of the reinforcement required there by analysis',
+  es: 'al menos 4/3 de la armadura requerida allí por el análisis',
   pt: 'pelo menos 4/3 da armadura exigida pela análise',
-  de: 'mindestens das 4/3-Fache der rechnerisch erforderlichen Bewehrung',
-  fr: 'au moins 4/3 de l’armature requise par le calcul',
-  hu: 'a számítás szerint szükséges vasalás legalább 4/3-át',
+  de: 'mindestens das 4/3-Fache der dort rechnerisch erforderlichen Bewehrung',
+  fr: 'au moins 4/3 de l’armature requise à cet endroit par le calcul',
+  hu: 'az ott számítás szerint szükséges vasalás legalább 4/3-a',
   it: 'almeno 4/3 dell’armatura richiesta dall’analisi',
   tr: 'analizle gereken donatının en az 4/3’ü',
-  zh: '不少于分析所需钢筋面积的 4/3',
+  zh: '不少于各自分析所需面积的 4/3',
   nl: 'ten minste 4/3 van de volgens de analyse vereiste wapening',
 };
 
 function checkCrossover(note: Block, locale: PublicLocale = 'en') {
-  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/²³])/u);
+  checkCrossoverTokens(note.k === 'p' ? note.t : '');
   expect(note.k === 'p' && note.t).toContain(reinforcementRequired[locale]);
-  expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
+}
+
+function checkCrossoverTokens(text: string) {
+  expect(text).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/²³])/u);
+  expect(text).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
 }
 
 it('known wrong result: #2595 — detects the obsolete reinforcement crossover', () => {
-  const note = { k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2, §9.6.1.3: at least 4/3 of the reinforcement required by analysis' } as const;
+  const note = { k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2, §9.6.1.3: at least 4/3 of the reinforcement required there by analysis' } as const;
   checkCrossover(note);
   expect(() => checkCrossover({ ...note, t: note.t.replace('31.1', '31.5') })).toThrow();
   expect(() => checkCrossover(note, 'nl')).toThrow();
@@ -811,22 +815,26 @@ it('The Dutch three-roller example distinguishes free coordinates from mechanism
 });
 
 it('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
-  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: provide at most 4/3 of the required reinforcement.' })).toThrow();
+  const good = findPost('verificacion-flexion-cirsoc-201')!.i18n.en!.blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  if (good?.k !== 'p') throw new Error('Missing reinforcement exception');
+  checkCrossover(good);
+  expect(() => checkCrossover({ ...good, t: good.t.replace('at least', 'at most') })).toThrow();
 });
 
 it('known wrong result: #2613 — the crossover exception uses the reinforcement required by analysis', () => {
-  const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required by analysis.';
+  const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
   checkCrossover({ k: 'p', t: good });
-  for (const wrong of [good.replace('31.1', '31.5'), good.replace('reinforcement required by analysis', 'minimum reinforcement')]) {
+  for (const wrong of [good.replace('31.1', '31.5'), good.replace('reinforcement required there by analysis', 'minimum reinforcement')]) {
     expect(() => checkCrossover({ k: 'p', t: wrong })).toThrow();
   }
 });
 
-it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.1.2, §9.6.1.3, 4/30'])(
-  'known wrong result: #2595 — rejects an incomplete unit or fraction token in %s', text => {
-    expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
-  },
-);
+it.each([['kN·m', 'kN·mm'], ['4/3', '4/30']])(
+  'known wrong result: #2595 — rejects a malformed crossover token %s', (token, invalid) => {
+    const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
+    checkCrossover({ k: 'p', t: good });
+    expect(() => checkCrossoverTokens(good.replace(token, invalid))).toThrow();
+  });
 
 const minimumSteelException = {
   it: /solo se tutte le sezioni contengono almeno 4\/3/,
@@ -840,7 +848,7 @@ const minimumSteelException = {
   zh: /仅在所有截面.*均不少于.*4\/3.*时适用/,
   nl: /alleen als in elke doorsnede ten minste 4\/3/,
 };
-it.skip.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
+it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
   const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
   const paragraph = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
   expect(paragraph?.k === 'p' && paragraph.t).toMatch(minimumSteelException[locale]);

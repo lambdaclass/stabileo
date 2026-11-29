@@ -179,10 +179,13 @@ it('known wrong result: #2595 — the Italian release summary fits search result
 const italianOpenChecks = [/(?:^|, )con la verifica a torsione ancora incompleta \(SA-2026-040\)/, /\(SA-2026-040\) e il collasso plastico 2D rifiutato \(SA-2026-044\)\./];
 
 it.each([
-  [0, 'verifica a torsione non più incompleta (SA-2026-040)'],
-  [1, 'collasso plastico 2D non è più rifiutato (SA-2026-044)'],
-] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, reversed) => {
-  expect(reversed).not.toMatch(italianOpenChecks[index]);
+  [0, 'ancora incompleta', 'completa'],
+  [1, 'rifiutato', 'consentito'],
+] as const)('known wrong result: #2595 — reversed advisory status fails: %s', (index, status, reversed) => {
+  const excerpt = findPost('stabileo-0-5-0')!.i18n.it!.excerpt;
+  expect(excerpt).toMatch(italianOpenChecks[index]);
+  const changed = excerpt.replace(status, reversed);
+  expect(changed).not.toMatch(italianOpenChecks[index]);
 });
 
 it('known wrong result: #2595 — the torsion status cannot be negated by its prefix', () => {

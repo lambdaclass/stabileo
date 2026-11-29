@@ -42,7 +42,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Het kruispunt ligt bij Mu = 31,1 kN·m bij toepassing van §9.6.1.2. Waar de uitzondering van §9.6.1.3 geldt, mag in elke doorsnede ten minste 4/3 van de volgens de analyse vereiste wapening worden aangebracht. Het loont om te weten aan welke kant van het kruispunt een ligger zit voordat je over de wapening discussieert."
+      "t": "Het kruispunt ligt bij Mu = 31,1 kN·m bij toepassing van §9.6.1.2. De uitzondering van §9.6.1.3 geldt alleen als in elke doorsnede ten minste 4/3 van de volgens de analyse vereiste wapening is aangebracht. Het loont om te weten aan welke kant van het kruispunt een ligger zit voordat je over de wapening discussieert."
     },
     {
       "k": "h",

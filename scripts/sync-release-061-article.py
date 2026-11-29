@@ -55,9 +55,8 @@ def sync(root, locale):
     advisory_table["rows"] = rows(advisories)
     changes_table["rows"] = rows(changes, advisories=False)
     other_changes["t"] = sentences(plain(other.split("\n\n")[1]), 3)
-    limitations_list["items"] = [
-        plain(line[2:]) for line in limitations.splitlines() if line.startswith("- ")
-    ]
+    items = re.split(r"^- ", limitations, flags=re.MULTILINE)[1:]
+    limitations_list["items"] = [plain(" ".join(item.split())) for item in items]
     whitespace = remainder.removesuffix(literal)
     encoded = json.dumps(body, ensure_ascii=False, indent=2)
     article.write_text(prefix + declaration + whitespace + encoded + literal[length:])

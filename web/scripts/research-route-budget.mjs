@@ -57,6 +57,10 @@ function checkLocaleGrowth(route, locale, limit, before, after, allowance) {
     if (dictionary > total) throw new Error(`Invalid ${route} ${locale} dictionary measurement`);
     return total - dictionary;
   }
+  if (dictionaryLimit !== undefined && before.publicPayload?.[locale] > 0) {
+    const growth = count(after.publicPayload[locale]) - count(before.publicPayload[locale]);
+    if (growth > RESEARCH_ISOLATION_BYTES) throw new Error(`${route} ${locale} dictionary growth ${growth} exceeds the existing footprint`);
+  }
   const current = outsideDictionary(after);
   const growth = current - outsideDictionary(before);
   if (allowance.introduction && (before[locale] > 0 || before.alternatives?.[locale]) && growth > RESEARCH_ISOLATION_BYTES) {

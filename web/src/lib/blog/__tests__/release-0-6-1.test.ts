@@ -103,5 +103,6 @@ describe('0.6.1 release article', () => {
 it.each([0, 1, 2, 3, 4])('known wrong result: #2595 — Italian 0.6.%i requires independent verification before use', patch => {
   const text = readFileSync(new URL(`../../../../../docs/releases/v0.6.${patch}.it.md`, import.meta.url), 'utf8');
   const limitation = text.split('\n').find(line => line.startsWith('- **') && line.includes('SA-2026-056'));
+  expect(limitation).toMatch(/spostamenti, sollecitazioni delle aste e reazioni degli appoggi/i);
   expect(limitation).toMatch(/verifica in modo indipendente le sollecitazioni dinamiche.*prima di usarle/i);
 });

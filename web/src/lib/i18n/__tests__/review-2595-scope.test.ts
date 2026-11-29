@@ -81,7 +81,7 @@ it('known wrong result: #2595 — a jump in computed states leaves snap-through 
 });
 
 it('known wrong result: #2595 — the fracture history admits a new maximum', () => {
-  expect(STRINGS.it.hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
+  expect(STRINGS.it.hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ⁺\).*H₀ = 0/);
 });
 
 it.each([['L’AI di PRO è in beta', false], ['L’AI DI PRO È IN BETA', false], ['PRO È IN BETA', true]] as const)(

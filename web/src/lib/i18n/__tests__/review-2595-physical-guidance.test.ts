@@ -126,7 +126,7 @@ it.each([
   expect(unfinishedProClaims(sentence, 'it', { aboutPro: true })).toEqual(flagged ? [sentence] : []);
 });
 
-it.each(['de', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'en', 'zh'] as const)(
+it.each(['de', 'es', 'fr', 'hu', 'it', 'pt', 'tr', 'en', 'zh', 'nl'] as const)(
   'known wrong result: #2595 — %s distinguishes the shear-lag argument separator from a decimal mark', locale => {
     const cap = ['en', 'zh'].includes(locale) ? 'min(1 − x̄/L, 0.9)' : 'min(1 − x̄/L; 0,9)';
     for (const key of ['c301.d.uShearLag', 'steel.tc.calc.u']) expect(allDictFor(locale)[key]).toContain(cap);

@@ -13,7 +13,6 @@ class AdvisoryRows(unittest.TestCase):
         for cell in ["SA-2026-105", "[SA-2026-105](notice.md)", "**SA-2026-105**"]:
             self.assertEqual(rows(f"| {cell} | High | Recheck |"), [["SA-2026-105", "High", "Recheck"]])
 
-    @unittest.skip("known wrong result: #2613")
     def test_wrapped_recheck_reaches_the_article(self):
         repo = Path(__file__).resolve().parents[2]
         sync = runpy.run_path(str(repo / "scripts/sync-release-061-article.py"))["sync"]

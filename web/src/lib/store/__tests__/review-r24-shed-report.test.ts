@@ -52,6 +52,12 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const checked = vi.spyOn(kernel, 'engineCheckMembers');
   const certified = vi.spyOn(kernel, 'engineCertifyMembers');
   expect(runSteelCheck()).toEqual({ checked: 3 });
+  const strengths = verificationStore.steel.map(m => [m.elementId, m.compression?.phiPn, m.flexureZ.Mn, m.flexureZ.phiMn, m.shear.phiVn]);
+  expect(strengths).toEqual([
+    [1, 537.0814726889471, 157.10585490474972, 141.39526941427476, 267.0381],
+    [2, 537.0814726889471, 157.10585490474972, 141.39526941427476, 267.0381],
+    [3, 246.87817482657803, 90.36892679885753, 81.33203411897178, 267.0381],
+  ]);
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
   expect(hash).toBe('dcee54c7a9f45355208b38e0aa819ea92252c64fb0ffc689665119e3f7cfd368');
   expect(certified).toHaveBeenCalledTimes(3);

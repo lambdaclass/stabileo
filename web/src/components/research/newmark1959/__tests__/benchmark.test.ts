@@ -15,7 +15,7 @@ function checkModelDescription(template: string) {
     rho: [model.density, 'kg/m³'], m: [mass, 't'], k: [stiffness, 'kN/m'], F: [model.force, 'kN'] } as const;
   for (const [key, [value, unit]] of Object.entries(quantities)) {
     const rendered = fill(template, { [key]: String(value) });
-    expect(template).toMatch(new RegExp(`(?<![+−\\d.-])\\{${key}\\} ${unit}(?![a-zA-Z²³/])`));
+    expect(template).toMatch(new RegExp(`(?<![+−\\d.-])\\{${key}\\} ${unit}(?![a-zA-Z²³/·])`));
     expect(rendered).toContain(`${value} ${unit}`);
   }
   expect(template).toContain('A = {A} m²');
@@ -145,6 +145,6 @@ it('known wrong result: #2595 — the step load and member length keep their uni
   expect(() => checkModelDescription(swapped)).toThrow();
 });
 
-it.skip('known wrong result: #2613 — a moment unit cannot label the applied force', () => {
+it('known wrong result: #2613 — a moment unit cannot label the applied force', () => {
   expect(() => checkModelDescription(translations.it.description.replace('{F} kN', '{F} kN·m'))).toThrow();
 });

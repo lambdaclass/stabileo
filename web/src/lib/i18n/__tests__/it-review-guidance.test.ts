@@ -1,3 +1,4 @@
+import { buildPublicLocales } from '../offered-research';
 import { evidence } from '../../../components/research/grossman2026/evidence';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -141,7 +142,7 @@ it.each([
   ['it-IT', 'Fatto. Puoi chiudere questa finestra.'],
   ['en-US', 'Done. You can close this window.'],
 ])('known wrong result: #2595 — OAuth callback in %s', (language, expected) => {
-  const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../../../../oauth-callback.html', import.meta.url), 'utf8').replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(true)));
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },

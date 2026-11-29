@@ -1,6 +1,6 @@
 /** German, French and Turkish copy for the Shauer article and its shared research controls. */
 import type { ResearchStrings } from '../i18n';
-export const historyUpdate = 'Hₙ = max(Hₙ₋₁, ψₙ), H₀ = 0';
+export const historyUpdate = 'Hₙ = max(Hₙ₋₁, ψₙ⁺), H₀ = 0';
 
 const copy = {
   forceComparisonTolerance: ['Kraftvergleichstoleranz', 'Tolérance de comparaison des forces', 'Kuvvet karşılaştırma toleransı'],

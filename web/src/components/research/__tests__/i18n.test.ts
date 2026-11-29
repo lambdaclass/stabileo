@@ -68,14 +68,14 @@ it('formats numbers in every public locale', async () => {
   } finally { setLocale(original); }
 });
 
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'])(
+it.each(PUBLIC_LOCALES)(
   'known wrong result: #2595 — the %s fracture history retains earlier peaks and admits a larger one',
   locale => {
     const original = publicI18n.locale;
     try {
       setLocale(locale);
       expect(publicI18n.locale).toBe(locale);
-      expect(rs().hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ\).*H₀ = 0/);
+      expect(rs().hybridModel).toMatch(/Hₙ = max\(Hₙ₋₁, ψₙ⁺\).*H₀ = 0/);
     } finally {
       setLocale(original);
     }

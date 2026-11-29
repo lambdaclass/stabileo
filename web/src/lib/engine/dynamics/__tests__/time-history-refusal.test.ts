@@ -1,27 +1,32 @@
 import { allDictFor } from '../../../i18n/locales/all';
-import { ensureLocale } from '../../../i18n/store.svelte';
-import { beforeAll, describe, it, expect } from 'vitest';
+import { registerFeatureDictionaries } from '../../../i18n/store.svelte';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { timeHistoryRefusal, modalMechanismRefusal } from '../time-history-refusal';
 import { OFFERED_LOCALES } from '../../../i18n/offered';
 import { teAt } from '../../../i18n/engine-text';
+
+vi.mock('../../../i18n/offered', async importOriginal => {
+  const offered = await importOriginal<typeof import('../../../i18n/offered')>();
+  return { ...offered, OFFERED_LOCALES: [...new Set([...offered.OFFERED_LOCALES, 'hu', 'it', 'nl'])] };
+});
 
 function expectLocalized(key: string, locale: string, rendered: string, params: Record<string, string | number> = {}) {
   const template = allDictFor(locale)[key];
   expect(template, locale).toBeTruthy();
   if (typeof params.time === 'number') expect(rendered, locale).toContain(new Intl.NumberFormat(locale).format(params.time) + ' s');
   expect(rendered, locale).not.toBe(key);
-  if (OFFERED_LOCALES.some(code => code === locale)) {
-    const expected = template.replace(/\{(\w+)\}/g, (_, name: string) => {
-      const value = params[name];
-      return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value;
-    });
-    expect(rendered, locale).toBe(expected);
-  }
+  const expected = template.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = params[name];
+    return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value;
+  });
+  expect(rendered, locale).toBe(expected);
 }
 
 const refusalLocales = new Set([...OFFERED_LOCALES, 'hu']);
 
-beforeAll(async () => { await Promise.all(OFFERED_LOCALES.map(ensureLocale)); });
+beforeAll(() => {
+  registerFeatureDictionaries(Object.fromEntries([...refusalLocales].map(locale => [locale, allDictFor(locale)])));
+});
 
 const engineText = 'TH-NONFINITE: Time history: the response is not finite (NaN or infinite) from step 12 (t = 0.024 s); no result is returned';
 
@@ -116,6 +121,7 @@ it('translates an unresolved positive modal frequency as stiffness conditioning'
 
 it.each(['nl', 'it'])('#2613 — the refusal oracle detects English fallback in %s', locale => {
   const key = 'pro.th.refusal.nonFiniteReactions';
+  expectLocalized(key, locale, teAt({ key }, locale));
   expect(() => expectLocalized(key, locale, teAt({ key }, 'en'))).toThrow();
 });
 

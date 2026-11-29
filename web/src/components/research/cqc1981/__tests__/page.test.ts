@@ -75,11 +75,8 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
   for (const check of checks) expect(check.tolerance).toBeLessThanOrEqual(1e-8);
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
-  expect(paragraph).toMatch(/(?<![\d.])9(?![\d.])/);
-  const roofNodes = [...new Set(checks.flatMap(check => check.name.match(/roof (\d+) X displacement/)?.[1] ?? []))];
-  for (const node of roofNodes) {
-    expect(paragraph).toMatch(new RegExp(`(?<![\\d.])${node}(?![\\d.])`));
-  }
+  expect(paragraph).toMatch(/(?:\(9 (?:checks|comprobaciones|verificações|Prüfungen|vérifications|kontrol|ellenőrzés|verifiche|controles)\)|（共 9 项检查）)/);
+  expect(paragraph).toMatch(/(?:roof nodes|nodos de techo|nós de cobertura|Dachknoten|nœuds de toiture|nodi di copertura|dakknopen) 5 (?:and|y|e|und|et|en) 6\b|5 ve 6 numaralı çatı düğümleri|5-ös és 6-os tetőcsomópont|屋顶节点 5、6/);
   for (const rule of ['SRSS', 'CQC']) expect(paragraph).toContain(rule);
 }
 
@@ -111,7 +108,7 @@ it('known wrong result: #2595 — native CQC checks cannot all adopt a looser to
   expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
 });
 
-it.skip('known wrong result: #2613 — roof identifiers cannot be substituted for the check count', () => {
+it('known wrong result: #2613 — roof identifiers cannot be substituted for the check count', () => {
   const good = translations.en.tolerance;
   checkRoofInventory(good, validation.checks);
   expect(() => checkRoofInventory(good.replace('6 (9 checks)', '9 (6 checks)'), validation.checks)).toThrow();

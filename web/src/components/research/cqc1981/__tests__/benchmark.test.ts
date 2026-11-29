@@ -73,7 +73,7 @@ function checkEquations(equations: string) {
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(equations).toContain('ξ = 5%');
-  expect(equations).toContain('Γ²Sa');
+  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet) Γ²Sa(?:[.。]|’dır\.)/u);
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
 }
 
@@ -123,6 +123,6 @@ it('known wrong result: #2595 — modal base shear squares participation', () =>
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
 });
 
-it.skip('known wrong result: #2613 — rejects a reversed modal base shear', () => {
+it('known wrong result: #2613 — rejects a reversed modal base shear', () => {
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', '−Γ²Sa'))).toThrow();
 });

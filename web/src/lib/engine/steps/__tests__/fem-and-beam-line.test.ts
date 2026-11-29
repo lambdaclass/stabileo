@@ -11,7 +11,10 @@ import { methods as frameMethods } from '../methods/frames';
 import { methods as displacementMethods } from '../methods/displacement';
 import { methods as continuousMethods } from '../methods/continuous';
 import { methods as trussMethods, internals } from '../methods/trusses';
-import { memberFixedEndBlocks } from '../dsm-extras';
+import { render } from 'svelte/server';
+import { solveDetailed } from '../../solver-detailed';
+import Step5LoadVector from '../../../../components/dsm/Step5LoadVector.svelte';
+import { setLocale } from '../../../i18n/store.svelte';
 import { fixedEnd } from '../fem';
 import { beamLine } from '../beam-line';
 import { solveReference } from '../reference';
@@ -181,8 +184,14 @@ describe('known wrong result: #2595 — small member actions retain their physic
     const ctx = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] } };
     const method = registeredMethod(id);
     if (method) expect(method.applies(ctx)).toEqual({ ok: true });
-    const blocks = method ? method.build!(ctx).steps : memberFixedEndBlocks(input);
-    expect(JSON.stringify(blocks)).toContain('steps.fem.triangularUp');
+    if (method) {
+      expect(JSON.stringify(method.build!(ctx).steps)).toContain('steps.fem.triangularUp');
+    } else {
+      modelStore.addDistributedLoad(member.id, 0, -5e-10);
+      setLocale('en');
+      const data = solveDetailed(modelStore.buildSolverInput(false)!);
+      expect(render(Step5LoadVector, { props: { data } }).body).toContain('Triangular load growing to');
+    }
   });
 });
 

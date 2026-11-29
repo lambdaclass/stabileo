@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'fs';
+import { readdirSync, readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { RESULTS_CHANGED_IN, WHATS_NEW_STORAGE_KEY, shouldShowWhatsNew, dismissWhatsNew, releaseNotesUrl } from '../whats-new';
+import { buildPublicLocales } from '../../i18n/offered-research';
 import { APP_VERSION } from '../../build-info';
 
 function memoryStore(init: Record<string, string> = {}) {
@@ -82,8 +83,10 @@ it.each(['nl', 'it'])('uses %s only when that earlier release has translated not
   expect(releaseNotesUrl(locale, '0.5.0')).toMatch(/v0\.5\.0\.md$/);
 });
 
-it.each(['it', 'nl'])('known wrong result: #2613 — release links follow the actual %s publications', locale => {
-  for (const version of ['0.2.0', '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.99', '1.0.0']) {
+it.each(buildPublicLocales(true))('known wrong result: #2613 — release links follow the actual %s publications', locale => {
+  const versions = readdirSync(resolve(repo, 'docs/releases')).flatMap(name => /^v(\d+\.\d+\.\d+)\.md$/.exec(name)?.slice(1) ?? []);
+  expect(versions).toContain(RESULTS_CHANGED_IN);
+  for (const version of [...versions, '0.6.99', '1.0.0']) {
     const translated = `v${version}.${locale}.md`;
     const file = existsSync(resolve(repo, 'docs/releases', translated)) ? translated : `v${version}.md`;
     expect(releaseNotesUrl(locale, version).split('/').at(-1)).toBe(file);

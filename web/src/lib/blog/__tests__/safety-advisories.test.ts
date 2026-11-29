@@ -147,7 +147,8 @@ const fixedReleaseRanges: Record<PublicLocale, string> = {
 };
 
 function expectFixedReleaseRanges(text: string, locale: PublicLocale) {
-  expect(text).toContain(fixedReleaseRanges[locale]);
+  if (locale === 'it') expect(text.startsWith('Stato dopo la versione 0.6.0: ' + fixedReleaseRanges.it)).toBe(true);
+  else expect(text).toContain(fixedReleaseRanges[locale]);
 }
 
 it.each(releaseRangeLocales)('known wrong result: #2595 — %s dates the first two advisory ranges to their releases', locale => {
@@ -161,7 +162,7 @@ it('rejects a reversal of the published fix status', () => {
   expect(() => expectFixedReleaseRanges(reversed, 'en')).toThrow();
 });
 
-it.skip('known wrong result: #2613 — the Italian advisory clause cannot negate the fix', () => {
+it('known wrong result: #2613 — the Italian advisory clause cannot negate the fix', () => {
   const note = findPost('safety-advisories')!.i18n.it!.blocks.find(b => b.k === 'note')!;
   expectFixedReleaseRanges(note.t, 'it');
   expect(() => expectFixedReleaseRanges(note.t.replace('sono stati corretti', 'non sono stati corretti'), 'it')).toThrow();

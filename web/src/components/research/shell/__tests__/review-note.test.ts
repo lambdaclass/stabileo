@@ -16,7 +16,7 @@ const original = publicI18n.locale;
 afterEach(() => setLocale(original));
 const empty = createRawSnippet(() => ({ render: () => '<p></p>' }));
 const header = (paperId: string) => render(ExperimentShell, { props: { paperId, name: 'N', lead: 'L', sourcePath: 'x', actions: { goToStep: () => {}, setParams: () => {}, showTab: () => {} }, article: empty, app: empty } }).body;
-const REVIEW_NOTE = /First version|Prima versione|Eerste versie|revisierondes?|turn[oi] di revisione|Primera versión|Primeira versão|Erste Version|Première version|İlk sürüm|review rounds?\b|rondas? de revisión|rodadas? de revisão|Prüfrunden?|cycles? de revue|inceleme turu|Első változat|felülvizsgálati köre?\b/i;
+const REVIEW_NOTE = /第一版|[一二三四五六七八九十两0-9]+轮审查|评审轮次|First version|Prima versione|Eerste versie|revisierondes?|turn[oi] di revisione|Primera versión|Primeira versão|Erste Version|Première version|İlk sürüm|review rounds?\b|rondas? de revisión|rodadas? de revisão|Prüfrunden?|cycles? de revue|inceleme turu|Első változat|felülvizsgálati köre?\b/i;
 
 it('shows no first-version or review-round note in any paper header, while the catalogue keeps the records', () => {
   expect(reviewCount('mattiasson-elastica')).toBe(3);
@@ -44,6 +44,6 @@ it.each(['Prima versione', 'Eerste versie', 'Revisieronde', 'Turno di revisione'
   expect(text).toMatch(REVIEW_NOTE);
 });
 
-it.skip.each(['第一版', '两轮审查', '评审轮次'])('known wrong result: #2613 — detects Chinese publication history %s', phrase => {
+it.each(['第一版', '两轮审查', '评审轮次'])('known wrong result: #2613 — detects Chinese publication history %s', phrase => {
   expect(phrase).toMatch(REVIEW_NOTE);
 });

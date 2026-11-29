@@ -32,14 +32,19 @@ it.each(['end-to-end-certificates', 'how-stabileo-checks-its-results'])(
 );
 
 it.each([
-  ['it', 'stabileo-0-3-0', ['-56,67', '-41,67', '176,47', '424,3', '5,18', '4,34', '35,0']],
-  ['nl', 'the-determinism-boundary', ['80,8', '1,10', '54,2', '0,43']],
-  ['nl', 'torsion-bredt-saint-venant', ['11,08', '315,79']],
-  ['nl', 'verificacion-flexion-cirsoc-201', ['2,6620', '3,3333']],
-] as const)('known wrong result: #2613 — %s results in %s use unambiguous decimal commas', (locale, slug, values) => {
+  ['it', 'stabileo-0-3-0', 'SA-2026-005', 2, ['-56,67', '-41,67']],
+  ['it', 'stabileo-0-3-0', 'SA-2026-014', 2, ['176,47', '424,3']],
+  ['it', 'stabileo-0-3-0', 'SA-2026-015', 2, ['5,18', '4,34']],
+  ['it', 'stabileo-0-3-0', 'SA-2026-013', 2, ['35,0', '0']],
+  ['nl', 'the-determinism-boundary', 'Initieel', 3, ['80,8', '73,3', '1,10']],
+  ['nl', 'the-determinism-boundary', 'Intact', 2, ['54,2', '125,3', '0,43']],
+  ['nl', 'torsion-bredt-saint-venant', 'τ [MPa]', 1, ['11,08', '315,79']],
+  ['nl', 'verificacion-flexion-cirsoc-201', 'H-20', 1, ['2,6620', '3,3333']],
+] as const)('known wrong result: #2613 — %s results in %s match their %s row', (locale, slug, label, column, values) => {
   const blocks = findPost(slug)!.i18n[locale]!.blocks;
-  const cells = blocks.flatMap(block => block.k === 'table' ? block.rows.flat() : []);
-  for (const value of values) expect(cells).toContain(value);
+  const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []).filter(row => row[0] === label);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].slice(column, column + values.length)).toEqual(values);
   if (slug === 'the-determinism-boundary') {
     expect(blocks.some(block => block.k === 'img' && block.caption?.includes('80,8 kN·m'))).toBe(true);
   }

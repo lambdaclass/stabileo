@@ -33,7 +33,7 @@ const body: PostBody = {
         [
           "SA-2026-049",
           "Alta",
-          "Un vincolo rigido più una molla poteva diventare un vincolo elastico in 3D. Scegli esplicitamente la condizione al contorno voluta e riesegui le analisi interessate."
+          "Un vincolo rigido e una molla sullo stesso grado di libertà poteva diventare un vincolo elastico in 3D. Scegli esplicitamente la condizione al contorno voluta e riesegui le analisi interessate."
         ],
         [
           "SA-2026-050",
