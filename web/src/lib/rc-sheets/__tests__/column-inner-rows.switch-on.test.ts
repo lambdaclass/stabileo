@@ -294,3 +294,27 @@ it.each(CODES)('known wrong result: #2670 %s draws and verifies all four column 
     expect(tiesClear({ b: 0.5, h: 0.5 }, cage, 0.03, rulesFor(code).bends)).toBe(true);
   }
 });
+
+it.skip.each(CODES)('known wrong result: #2670 %s places and schedules the crosstie tails drawn around the held bars', async code => {
+  const { scheduleElements } = await import('../schedule/pieces');
+  const { columnBars3d } = await import('../rebar-3d-columns');
+  const { WORLD } = await import('../rebar-3d-geometry');
+  const cage = { corner: 25, nx: 3, dx: 20, ny: 3, dy: 20, tieDia: 10, tieSpacing: 0.1 };
+  const d = demand(0.6, 0.6, 800, 40, 20), rules = rulesFor(code), opts = { code, slabCover: 0.025 };
+  const row = rules.columnRow(d, {mat: {fc: 30, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20,25]}, cage, fmt);
+  const drawing = columnSection(0.6, 0.6, 0.03, row.adopted, {bends: rules.bends});
+  const ties = columnBars3d([row], row, WORLD, opts, rules.bends).filter(b => b.kind === 'crossTie');
+  const scheduled = scheduleElements({line: [], column: [row], slab: [], wall: []}, opts)[0]!.pieces.filter(p => p.kind === 'crossTie');
+  expect(drawing.crossties!.length).toBeGreaterThan(0);
+  for (const detail of drawing.crossties!) {
+    const start = detail.pts[0]!, end = detail.pts.at(-1)!;
+    const actual = ties.find(t => {
+      const pts = t.segments[0]!, a = pts[0]!, b = pts.at(-1)!;
+      return Math.hypot(a[0]+0.3-start[0], a[1]+0.3-start[1], b[0]+0.3-end[0], b[1]+0.3-end[1]) < 1e-9;
+    });
+    expect(actual).toBeDefined();
+    const tangent = Math.hypot(detail.leg[1][0]-detail.leg[0][0], detail.leg[1][1]-detail.leg[0][1]);
+    const sharp = tangent + 0.025 * detail.hooks.reduce((sum, angle) => sum + Math.tan(angle * Math.PI / 360), 0);
+    expect(scheduled.some(p => Math.abs(p.shape.pts[2]![0] - p.shape.pts[1]![0] - sharp) < 1e-9)).toBe(true);
+  }
+});
