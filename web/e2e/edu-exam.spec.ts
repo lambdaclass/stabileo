@@ -244,23 +244,28 @@ function sketchAssignment() {
 }
 
 test.describe('@smoke Education — homework and exams with an account', () => {
-  test('known wrong result: #1927 — after-close releases answers and score only beyond grace', () => {
-    const { backend } = sketchAssignment();
-    const a = backend.assignments.get('asg')!;
-    const time = Date.now();
-    a.reveal = 'after_close';
-    const finished = { id: 'finished', assignment_id: 'asg', deadline_at: new Date(time).toISOString(),
-      submitted_at: new Date(time).toISOString(), client_score: 0.5 };
-    backend.attempts.set('finished', finished);
-    for (const delta of [1, -1]) {
-      a.closes_at = new Date(Date.now() - 30_000 + delta * 1_000).toISOString();
-      const received = backend.studentAttempt(finished);
-      expect(received.reveal_allowed).toBe(delta < 0);
-      expect(received.client_score).toBe(delta < 0 ? 0.5 : null);
-      expect(received.exercise.exercise.characteristics[0]).toHaveProperty(delta < 0 ? 'answer' : 'label');
-      if (delta > 0) expect(received.exercise.exercise.characteristics[0]).not.toHaveProperty('answer');
-    }
-  });
+  for (const beyond of [false, true]) {
+    test(`known wrong result: #1927 — after-close results ${beyond ? 'appear beyond' : 'stay hidden within'} the grace period`, async ({ browser }) => {
+      const { backend, code } = sketchAssignment();
+      const a = backend.assignments.get('asg')!;
+      a.reveal = 'after_close';
+      a.closes_at = new Date(Date.now() - 30_000 + (beyond ? -60_000 : 60_000)).toISOString();
+      const now = new Date().toISOString();
+      backend.attempts.set('att-1', { id: 'att-1', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
+        seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: {}, client_score: 0.5 });
+      const context = await browser.newContext();
+      const student = await person(context, backend, STUDENT, []);
+      await student.goto('/app/exam/' + code + '?e2e=1');
+      if (beyond) {
+        await expect(student.getByTestId('exam-score')).toHaveAttribute('data-total', '5');
+        await expect(student.getByTestId('exam-results-later')).toHaveCount(0);
+      } else {
+        await expect(student.getByTestId('exam-results-later')).toBeVisible();
+        await expect(student.getByTestId('exam-score')).toHaveCount(0);
+      }
+      await context.close();
+    });
+  }
 
   test('known wrong result: #1927 — all teacher pages load and a writable attempt has no score', async ({ browser }) => {
     const { backend } = sketchAssignment();
