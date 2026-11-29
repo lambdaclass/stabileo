@@ -558,7 +558,7 @@
   }
 
   .ratio-warn {
-    color: #ff5252;
+    color: var(--st-danger);
     font-weight: 600;
   }
 </style>

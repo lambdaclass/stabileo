@@ -100,7 +100,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
-    scrollbar-color: #444 transparent;
+    scrollbar-color: var(--st-hair-strong) transparent;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
   }
@@ -111,7 +111,7 @@
     background: transparent;
   }
   .tab-bar::-webkit-scrollbar-thumb {
-    background: #444;
+    background: var(--st-hair-strong);
     border-radius: 2px;
   }
   .tab-bar::-webkit-scrollbar-thumb:hover {

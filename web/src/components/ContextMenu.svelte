@@ -231,7 +231,7 @@
 
   .ctx-item.ctx-danger:hover {
     background: color-mix(in srgb, var(--st-danger) 18%, transparent);
-    color: #ff6b6b;
+    color: var(--st-danger);
   }
 
   .ctx-divider {

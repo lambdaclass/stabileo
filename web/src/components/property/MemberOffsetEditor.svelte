@@ -114,7 +114,7 @@
   .mo-actions { display: flex; gap: 6px; }
   .mo-btn { padding: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   .mo-btn:hover { background: #1a4a7a; color: #fff; }
-  .mo-clear { color: #ff9b9b; border-color: #5a2a2a; background: transparent; }
+  .mo-clear { color: var(--st-danger); border-color: color-mix(in srgb, var(--st-danger) 40%, transparent); background: transparent; }
   .mo-clear:disabled { opacity: 0.4; cursor: not-allowed; }
   .mo-active { font-size: 0.66rem; color: var(--st-value); }
   .mo-warn { font-size: 0.66rem; color: #e0a030; font-style: italic; }

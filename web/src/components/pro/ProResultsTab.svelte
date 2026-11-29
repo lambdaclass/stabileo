@@ -1182,7 +1182,7 @@
     padding: 6px 20px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--st-text);
+    color: var(--st-text-on-accent);
     background: linear-gradient(135deg, var(--st-accent), var(--st-accent));
     border: 1px solid var(--st-accent);
     border-radius: 4px;
@@ -1386,7 +1386,7 @@
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
     border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
-    font-weight: 600; background: rgba(20, 40, 60, 0.4);
+    font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
 

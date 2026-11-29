@@ -611,6 +611,31 @@ test.describe('@smoke the light theme', () => {
     await expect(page.getByTestId('cfg-theme'), 'the title bar button and Settings are one setting').toHaveValue('dark');
   });
 
+  test('the editor theme stays in the editor: the home page it links to keeps its own look', async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('stabileo-theme', 'light'); } catch { /* private */ } });
+    await openBasic(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.locator('.app-header').getByTestId('tb-home').click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('switching the theme keeps the 3D view where the user left it', async ({ page }) => {
+    await openBasic(page);
+    await page.getByTestId('ws-space').click();
+    await loadModel(page, '3d-portal-frame');
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    await page.waitForTimeout(250);
+    const before = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.cameraState()))!.polarDeg).toBeCloseTo(before.polarDeg, 1);
+    const after = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(Math.max(...after.pos.map((v, i) => Math.abs(v - before.pos[i])))).toBeLessThan(1e-6);
+  });
+
   test('the title bar toggle is a desktop control; a phone keeps the choice in Settings', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openBasic(page);

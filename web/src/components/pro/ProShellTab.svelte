@@ -564,7 +564,7 @@
     margin: 6px 8px 10px;
     border: 1px solid var(--st-surface-3);
     border-radius: 4px;
-    background: rgba(20, 40, 60, 0.4);
+    background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .shell-info-toggle {
     width: 100%; text-align: left; background: none; border:  1px solid var(--st-hair); cursor: pointer;

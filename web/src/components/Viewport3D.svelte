@@ -1167,6 +1167,7 @@
       setCameraUp(camera);
       camera.position.set(pos.x, pos.y, pos.z);
       controls.target.set(tgt.x, tgt.y, tgt.z);
+      if (camera === orthoCamera && uiStore.cameraOrthoZoom3D > 0) { orthoCamera.zoom = uiStore.cameraOrthoZoom3D; orthoCamera.updateProjectionMatrix(); }
       controls.update();
       invalidate();
     };

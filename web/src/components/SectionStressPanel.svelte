@@ -1517,10 +1517,10 @@
     background: rgba(217, 164, 65, 0.08);
     border-left: 2px solid #d9a441; border-radius: 3px;
   }
-  .ssp-dev-icon { color: #d9a441; font-size: 0.95rem; line-height: 1; font-weight: 700; }
-  .ssp-dev-head { color: #d9a441; font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
+  .ssp-dev-icon { color: var(--st-amber-text); font-size: 0.95rem; line-height: 1; font-weight: 700; }
+  .ssp-dev-head { color: var(--st-amber-text); font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
   .ssp-dev-body { color: #b8a97f; font-size: 0.66rem; line-height: 1.4; }
-  .ssp-dev-nums { display: block; margin-top: 3px; font-family: monospace; color: #d9a441; }
+  .ssp-dev-nums { display: block; margin-top: 3px; font-family: monospace; color: var(--st-amber-text); }
 
   .ssp-header {
     display: flex;

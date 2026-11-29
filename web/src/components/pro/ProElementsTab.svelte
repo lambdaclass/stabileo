@@ -529,7 +529,7 @@
   .pro-btn-active {
     background: var(--st-accent) !important;
     border-color: var(--st-danger) !important;
-    color: var(--st-text) !important;
+    color: var(--st-text-on-accent) !important;
   }
 
   .pro-paste-error {
