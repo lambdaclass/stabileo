@@ -215,6 +215,11 @@ export function tiesClear(d: { b: number; h: number }, a: ColumnAdopted, cover: 
   return sets.every((held) => tiePaths(d, a, cover, { held, extension: (angle) => bends.extension(a.tieDia, angle, 'transverse'), hooks: bends.crossTieHooks }, aggregate).slack >= -TIE_TOLERANCE);
 }
 
+export function placedColumnTies(row: ColumnRow, confined: boolean, bends: BendRules) {
+  const a = row.adopted, held = confinedTies(row, confined ? a : { ...a, confined: undefined }, row).along;
+  return tiePaths(row, a, row.cover, { held, extension: angle => bends.extension(a.tieDia, angle, 'transverse'), hooks: bends.crossTieHooks }, row.aggregate);
+}
+
 const facePitch = (side: number, n: number, cornerDia: number, c: { cover: number }, tie: number) => (side - 2 * (c.cover + tie / 1000 + cornerDia / 2000)) / (n + 1);
 
 /** The face bars (1 … n, between the corners) crossties hold under §25.7.2.3, symmetric about the face's middle (`heldBars`). */

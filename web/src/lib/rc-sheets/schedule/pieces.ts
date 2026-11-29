@@ -10,7 +10,8 @@
  * Mandrels and hooks are the code's (`BendRules`).
  */
 import type { LineBar, LineLayout } from '../beam-line';
-import { innerCrossties, type ColumnRow } from '../column-row';
+import { columnHoopShape, columnCrossTieShape } from '../column-tie-path';
+import { placedColumnTies, type ColumnRow } from '../column-row';
 import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
@@ -166,15 +167,16 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
     for (const pc of columnBarPieces(run, dia, eBar, R)) pieces.push({ kind: pc.kind, count: count * pc.count, shape: pc.shape });
   }
   if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, s.down, dia, R, o.code).shape });
-  const t = r.adopted.tieDia, d = t / 1000;
+  const t = r.adopted.tieDia;
   const layout = columnTieLayout(r, o.code, { endZones: o.endZones });
   const n = layout.ties.length, nc = confinedTieCount(layout);
-  const w = r.b - 2 * r.cover - d, h = r.h - 2 * r.cover - d;
-  const ct = r.checks.crossties, more = { x: Math.max(0, (ct.confined?.x ?? 0) - ct.x), y: Math.max(0, (ct.confined?.y ?? 0) - ct.y) };
-  pieces.push({ kind: 'hoop', count: n, shape: hoop(w, h, t, R) });
-  if (ct.x + more.x) pieces.push({ kind: 'crossTie', count: n * ct.x + nc * more.x, shape: tieAcross(h, t, R) });
-  if (ct.y + more.y) pieces.push({ kind: 'crossTie', count: n * ct.y + nc * more.y, shape: tieAcross(w, t, R) });
-  for (const tie of innerCrossties(r, r.adopted, r).ties) pieces.push({ kind: 'crossTie', count: n, shape: tieAcross(tie.length, t, R) });
+  const plain = placedColumnTies(r, false, R);
+  pieces.push({ kind: 'hoop', count: n, shape: columnHoopShape(plain.hoop, t, R) });
+  const append = (ties: typeof plain.crossties, count: number) => {
+    if (count) for (const tie of ties) pieces.push({ kind: 'crossTie', count, shape: columnCrossTieShape(tie, t, R) });
+  };
+  append(plain.crossties, n - nc);
+  if (nc) append(placedColumnTies(r, true, R).crossties, nc);
   return r.pier ? { key: r.key, name: `${r.pier.name} (${r.name})`, level: r.level, family: 'wall', pieces } : { key: r.key, name: r.name, level: r.level, family: 'column', pieces };
 }
 

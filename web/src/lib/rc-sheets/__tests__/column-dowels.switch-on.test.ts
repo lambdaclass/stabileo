@@ -221,7 +221,9 @@ describe('known wrong result: #2670 offset column cages', () => {
     expect(placed.map(p => p.bar.dia).sort((a, b) => a - b)).toEqual([16, 16, 16, 16, 20, 20, 20, 20]);
     for (const {bar, e, toward} of placed) {
       const dx = Math.sign(bar.x), dy = Math.sign(bar.y), inward = inwardOf(bar, lower);
-      const inset = bar.row === 'corner' ? (0.032 - 0.020) * (1 - Math.SQRT1_2) / 2 : 0;
+      const side = bar.row === 'b' ? upper.b : upper.h;
+      const held = (side - 2 * (0.036 + 0.008 + 0.010)) / 2 - 0.016 > 15 * 0.008;
+      const inset = bar.row === 'corner' ? (0.032 - 0.020) * (1 - Math.SQRT1_2) / 2 : held ? (0.032 - 0.016) / 2 : 0;
       const edge = 0.036 + 0.008 + bar.dia / 2000 + inset;
       const x = dx * (upper.b / 2 - edge) + sign * 0.02 + inward[0] * bar.dia / 1000;
       const y = dy * (upper.h / 2 - edge) + inward[1] * bar.dia / 1000;

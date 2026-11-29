@@ -164,7 +164,11 @@ describe('pieces of each family', () => {
     const pieces = cranked.els[0]!.pieces.filter((p) => p.kind === 'cranked');
     const groups = crankOffsets(cranked.low, columnStorey([cranked.low, cranked.high], cranked.low));
     const corner = cranked.low.adopted.corner;
-    expect(groups.find((g) => g.count === 4 && g.dia === corner)!.e).toBeCloseTo(Math.hypot(0.05, 0.05) + corner / 1000, 3);
+    const inset = (r: typeof cranked.low) => r.cover + (r.adopted.tieDia + r.adopted.corner / 2
+      + Math.max(0, 4 * r.adopted.tieDia - r.adopted.corner) / 2 * (1 - Math.SQRT1_2)) / 1000;
+    const shift = 0.05 + inset(cranked.high) - inset(cranked.low);
+    const contact = Math.max(corner, cranked.high.adopted.corner) / 1000;
+    expect(groups.find((g) => g.count === 4 && g.dia === corner)!.e).toBeCloseTo(Math.hypot(shift, shift) + contact, 9);
     expect(pieces.reduce((s, p) => s + p.count, 0)).toBe(groups.reduce((s, g) => s + g.count, 0));
     for (const g of groups) {
       const want = crankedBar(3, g.e, cranked.high.lap!.length, g.dia, pieces[0]!.shape.mandrel);

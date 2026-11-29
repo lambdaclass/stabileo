@@ -7,14 +7,14 @@
  * hoop's four corners for its hooks and of either side of the bars for each crosstie's leg, the
  * one that keeps clear of every bar.
  */
-import { columnBarOffset, transverseMandrel, columnLayout, innerTies, type PlacedBar } from './column-layout';
-import type { HookAngle } from './shape';
+import { columnBarOffset, transverseMandrel, columnLayout, type PlacedBar } from './column-layout';
+import { closedHoop, crossTie, type BendRules, type HookAngle } from './shape';
 import type { ColumnAdopted } from './types';
 
 export type Pt = [number, number];
 
-export interface TiePath { pts: Pt[]; hooks: [HookAngle, HookAngle]; across: 'h' | 'b'; length: number; leg: [Pt, Pt]; inner?: true }
-export interface HoopPath { pts: Pt[]; box: { x0: number; y0: number; x1: number; y1: number } }
+export interface TiePath { pts: Pt[]; hooks: [HookAngle, HookAngle]; across: 'h' | 'b'; length: number; leg: [Pt, Pt]; radius: number; side: number; inner?: true }
+export interface HoopPath { pts: Pt[]; sx: number; sy: number; radius: number; box: { x0: number; y0: number; x1: number; y1: number } }
 
 /** What the ties are made of: the bars each face's crossties hold (1 … n between the corners), the tail past a hook, m, and the hooks of a crosstie, start and end. */
 export interface TieRules { held: { b: number[]; h: number[] }; extension: (angle: HookAngle) => number; hooks: [HookAngle, HookAngle] }
@@ -40,7 +40,7 @@ function hook(c: Pt, r: number, from: number, sense: 1 | -1, angle: HookAngle, t
 }
 
 /** A crosstie between two bars on a line along y (`across` h) or x (b), its leg on `side` of them, offset `r`. */
-function crosstie(a: Pt, b: Pt, r: number, across: 'h' | 'b', side: 1 | -1, hooks: [HookAngle, HookAngle], ext: TieRules['extension'], length: number): TiePath {
+function crosstie(a: Pt, b: Pt, r: number, across: 'h' | 'b', side: 1 | -1, hooks: [HookAngle, HookAngle], ext: TieRules['extension']): TiePath {
   const [h0, h1] = hooks;
   let first: Pt[], last: Pt[], leg: [Pt, Pt];
   if (across === 'h') {
@@ -54,7 +54,8 @@ function crosstie(a: Pt, b: Pt, r: number, across: 'h' | 'b', side: 1 | -1, hook
     last = hook(b, r, t0, side > 0 ? -1 : 1, h1, ext(h1));
     leg = [[a[0], a[1] + side * r], [b[0], b[1] + side * r]];
   }
-  return { pts: [...first.reverse(), ...last], hooks, across, length, leg };
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]) + r * hooks.reduce((sum, angle) => sum + Math.tan(angle * Math.PI / 360), 0);
+  return { pts: [...first.reverse(), ...last], hooks, across, length, leg, radius: r, side };
 }
 
 /** The hoop with its two 135° hooks round the corner bar at (sx·xc, sy·yc). */
@@ -66,7 +67,7 @@ function hoop(d: { b: number; h: number }, a: ColumnAdopted, cover: number, sx: 
   const up = hook(c, r, Math.PI, -1, 135, tail);
   const pts: Pt[] = [...along, ...arc([X1 - r, Y1 - r], r, Math.PI / 2, -Math.PI / 2),
     ...arc([X1 - r, -Y1 + r], r, 0, -Math.PI / 2), ...arc([-X1 + r, -Y1 + r], r, -Math.PI / 2, -Math.PI / 2), ...up];
-  return { pts: pts.map(([x, y]) => [sx * x, sy * y]), box: { x0: -X1, y0: -Y1, x1: X1, y1: Y1 } };
+  return { pts: pts.map(([x, y]) => [sx * x, sy * y]), sx, sy, radius: r, box: { x0: -X1, y0: -Y1, x1: X1, y1: Y1 } };
 }
 
 /** The smallest clearance of a tie's centreline from the bars, less each bar's radius and the tie's, m: negative where it crosses one. */
@@ -97,7 +98,6 @@ export function tiePaths(d: { b: number; h: number }, a: ColumnAdopted, cover: n
   const hookOf = (n: number): [HookAngle, HookAngle] => (mixed && n % 2 ? [rules.hooks[1], rules.hooks[0]] : rules.hooks);
   const toBar = (dia: number) => columnBarOffset(a, cover, dia);
   const xc = d.b / 2 - columnBarOffset(a, cover, a.corner, true), yc = d.h / 2 - columnBarOffset(a, cover, a.corner, true);
-  const H = d.h - 2 * cover - td, W = d.b - 2 * cover - td;
   const corners = ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as Array<[1 | -1, 1 | -1]>).map(([sx, sy]) => hoop(d, a, cover, sx, sy, ext(135)));
   const best = <T extends { pts: Pt[] }>(options: T[], prefer = 0): { pick: T; slack: number } => {
     const scored = options.map((o, i) => ({ o, s: tieSlack(o.pts, bars, a.tieDia), i }));
@@ -109,13 +109,13 @@ export function tiePaths(d: { b: number; h: number }, a: ColumnAdopted, cover: n
   let slack = h.slack;
   const out: TiePath[] = [];
   const sideAt = new Map<string, 1 | -1>();
-  const place = (a0: Pt, b0: Pt, r: number, across: 'h' | 'b', n: number, length: number, inner: boolean) => {
+  const place = (a0: Pt, b0: Pt, r: number, across: 'h' | 'b', n: number, inner: boolean) => {
     const key = `${across}:${(across === 'h' ? a0[0] : a0[1]).toFixed(5)}`;
     const outside = sideAt.get(key);
     const sides: Array<1 | -1> = [1, -1];
     const radius = Math.max(r, (transverseMandrel(a) + td) / 2);
     const shifted = (p: Pt, side: number): Pt => across === 'h' ? [p[0] - side * (radius - r), p[1]] : [p[0], p[1] - side * (radius - r)];
-    const pick = best(sides.map((s) => crosstie(shifted(a0, s), shifted(b0, s), radius, across, s, hookOf(n), ext, length)), outside === 1 ? 1 : 0);
+    const pick = best(sides.map((s) => crosstie(shifted(a0, s), shifted(b0, s), radius, across, s, hookOf(n), ext)), outside === 1 ? 1 : 0);
     sideAt.set(key, pick.pick.leg[0][across === 'h' ? 0 : 1] > (across === 'h' ? a0[0] : a0[1]) ? 1 : -1);
     slack = Math.min(slack, pick.slack);
     out.push(inner ? { ...pick.pick, inner: true } : pick.pick);
@@ -123,17 +123,32 @@ export function tiePaths(d: { b: number; h: number }, a: ColumnAdopted, cover: n
   const wrap = (dia: number) => dia / 2000 + td / 2;
   rules.held.b.forEach((i, n) => {
     const x = -xc + (2 * xc * i) / (a.nx + 1), y = d.h / 2 - toBar(a.dx);
-    place([x, -y], [x, y], wrap(a.dx), 'h', n, H, false);
+    place([x, -y], [x, y], wrap(a.dx), 'h', n, false);
   });
   rules.held.h.forEach((j, n) => {
     const y = -yc + (2 * yc * j) / (a.ny + 1), x = d.b / 2 - toBar(a.dy);
-    place([-x, y], [x, y], wrap(a.dy), 'b', n, W, false);
+    place([-x, y], [x, y], wrap(a.dy), 'b', n, false);
   });
-  const inn = innerTies(d, a, cover, aggregate).ties;
   let k = 0;
   for (const r of rows) {
-    for (const x of r.xs) { const t = inn[k++]!; place([x, -r.yIn], [x, r.yIn], wrap(a.inner!.dia), 'h', k, t.length, true); }
-    for (const y of r.ys) { const t = inn[k++]!; place([-r.xIn, y], [r.xIn, y], wrap(a.inner!.dia), 'b', k, t.length, true); }
+    for (const x of r.xs) { place([x, -r.yIn], [x, r.yIn], wrap(a.inner!.dia), 'h', ++k, true); }
+    for (const y of r.ys) { place([-r.xIn, y], [r.xIn, y], wrap(a.inner!.dia), 'b', ++k, true); }
   }
   return { hoop: h.pick, crossties: out, slack };
+}
+
+export function columnHoopShape(path: HoopPath, dia: number, bends: BendRules) {
+  const w = path.box.x1 - path.box.x0, h = path.box.y1 - path.box.y0;
+  return closedHoop(w, h, dia, 2 * path.radius - dia / 1000, bends.extension(dia, 135, 'transverse'));
+}
+
+export function columnCrossTieShape(path: TiePath, dia: number, bends: BendRules) {
+  const mandrel = 2 * path.radius - dia / 1000;
+  return crossTie(path.length, dia, mandrel, path.hooks, [bends.extension(dia, path.hooks[0], 'transverse'), bends.extension(dia, path.hooks[1], 'transverse')]);
+}
+
+export function placeCrossTie(path: TiePath, u: number, v: number): Pt {
+  const [x, y] = path.leg[0];
+  const along = u - path.radius * Math.tan(path.hooks[0] * Math.PI / 360);
+  return path.across === 'h' ? [x + path.side * v, y + along] : [x + along, y + path.side * v];
 }

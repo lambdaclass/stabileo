@@ -295,7 +295,7 @@ it.each(CODES)('known wrong result: #2670 %s draws and verifies all four column 
   }
 });
 
-it.skip.each(CODES)('known wrong result: #2670 %s places and schedules the crosstie tails drawn around the held bars', async code => {
+it.each(CODES)('known wrong result: #2670 %s places and schedules the crosstie tails drawn around the held bars', async code => {
   const { scheduleElements } = await import('../schedule/pieces');
   const { columnBars3d } = await import('../rebar-3d-columns');
   const { WORLD } = await import('../rebar-3d-geometry');

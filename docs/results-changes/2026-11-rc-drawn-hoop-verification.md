@@ -8,3 +8,4 @@ A concrete member without a verified strength result can still have passing loca
 
 Re-run the seismic frame checks and regenerate design exports for affected projects.
 Column sections and physical cage layouts now use rounded bends at every hoop corner and the rule for the transverse mandrel. Held longitudinal bars and crosstie hook tangencies are located before checking clearances and strength.
+The bending schedule and 3D registration now use the actual centreline tangencies, selected hook sides and mandrel of each drawn column crosstie, including confined zones and inner rows.
