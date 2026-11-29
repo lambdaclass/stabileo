@@ -224,3 +224,23 @@ describe('the resultant of a distributed load, as drawn', () => {
       expect(d.m).toBeCloseTo(x.m, 4);
     });
 });
+
+it.skip('known wrong result: #1927 — drawn reactions on screen carry the same factored loads as the reaction figure', async () => {
+  const mod = await import('../../store/displayed-loads-2d') as Record<string, unknown>;
+  const loadsBesideReactions2D = mod.loadsBesideReactions2D as (reactionsDrawn: boolean, model: { loads: typeof modelStore.loads }) => typeof modelStore.loads;
+  const a = modelStore.addNode(0, 0), b = modelStore.addNode(6, 0);
+  const e = modelStore.addElement(a, b, 'frame');
+  modelStore.addSupport(a, 'pinned'); modelStore.addSupport(b, 'rollerX');
+  const [D] = modelStore.loadCases;
+  modelStore.addDistributedLoad(e, -10, -10, 0, false, D.id);
+  const combo = modelStore.addCombination('1.4D', [{ caseId: D.id, factor: 1.4 }]);
+  solve();
+  resultsStore.activeView = 'combo'; resultsStore.activeComboId = combo;
+  const r = resultsStore.results!;
+  const up = r.reactions.reduce((t, x) => t + x.rz, 0);
+  const down = (loads: typeof modelStore.loads) => -loads.reduce((t, l) => t + loadAction(l, { x: 0, y: 0 }).f.y, 0);
+  expect(up).toBeCloseTo(1.4 * 10 * 6, 9);
+  expect(down(loadsBesideReactions2D(true, modelStore.model))).toBeCloseTo(up, 9);
+  expect(loadsBesideReactions2D(true, modelStore.model)).toEqual(displayedLoads2D());
+  expect(down(loadsBesideReactions2D(false, modelStore.model))).toBeCloseTo(10 * 6, 9);
+});
