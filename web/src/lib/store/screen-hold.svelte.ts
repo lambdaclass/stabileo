@@ -47,6 +47,8 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
   let capture: (() => ScreenModelSnapshot) | undefined;
   let published: ScreenModelSnapshot | undefined;
 
+  const visible = (v: ScreenView) => v.planarMode !== null || v.modeDisplacements !== null || drawable(v.diagram, v) || (v.diagram === 'none' && v.showReactions);
+  const holdIfVisible = (next: Held) => (visible(next) ? next : null);
   const isLive = () => live.results !== null || live.results3D !== null || live.modeDisplacements !== null || live.planarMode !== null;
   const shown = (): Held | null => {
     const h = hold;
@@ -82,15 +84,14 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
       if (!isLive()) return;
       const view = { ...live };
       const topology = view.results ?? view.results3D ?? { displacements: view.modeDisplacements ?? [], elementForces: [] };
-      const visible = view.planarMode || view.modeDisplacements || drawable(view.diagram, view) || (view.diagram === 'none' && view.showReactions);
-      hold = visible ? { ...view, topology, since: performance.now() } : null;
+      hold = holdIfVisible({ ...view, topology, since: performance.now() });
     },
     release(): void { hold = null; },
-    reactions(value: boolean): void { if (hold) hold = { ...hold, showReactions: value }; },
+    reactions(value: boolean): void { if (hold) hold = holdIfVisible({ ...hold, showReactions: value }); },
     /** A diagram picked while the re-solve is pending. */
     pick(diagram: DiagramType): void {
       if (!hold || hold.diagram === diagram) return;
-      hold = drawable(diagram, hold) || (diagram === 'none' && hold.showReactions) ? { ...hold, diagram, planarMode: null, modeDisplacements: null } : null;
+      hold = holdIfVisible({ ...hold, diagram, planarMode: null, modeDisplacements: null });
     },
     setModelCapture(fn: () => ScreenModelSnapshot): void { capture = fn; },
     publish(): void { hold = null; published = capture?.(); },

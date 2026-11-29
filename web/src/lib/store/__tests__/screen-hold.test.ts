@@ -472,7 +472,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #1927 hiding the last result
   expect(resultsStore.screen.diagram).toBe('none');
 });
 
-it.skip('known wrong result: #1927 — hiding reactions during a pending solve releases a reaction-only hold and its loads', async () => {
+it('hiding reactions during a pending solve releases a reaction-only hold and its loads', async () => {
   await solvedPortal();
   resultsStore.diagramType = 'none';
   resultsStore.showReactions = true;
