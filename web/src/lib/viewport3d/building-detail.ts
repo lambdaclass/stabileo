@@ -4,7 +4,7 @@
  * flight of a stair laid out again from its walking line, unless stairs are shown as ramps.
  */
 import { modelStore } from '../store/model.svelte';
-import { physicalPlates } from '../store/physical-plates';
+import { slabOutlines } from '../model/building/slab-outlines';
 import { buildingView } from '../store/building-view.svelte';
 import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
 import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec } from '../three/slab-detail';
@@ -12,20 +12,19 @@ import type { P2 } from '../model/building/draw-on-plan';
 
 /** The slabs drawn as built, by group id. */
 export function detailedSlabIds(): Set<number> {
-  return new Set(physicalPlates().filter((e) => e.physical.kind === 'slab' && DETAILED_SLABS.has(e.physical.typology ?? '')).map((e) => e.id));
+  return new Set(slabOutlines().filter((o) => DETAILED_SLABS.has(o.typology ?? '')).map((o) => o.id));
 }
 
 export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[] } {
   const slabs: SlabDetailSpec[] = [];
-  for (const e of physicalPlates()) {
-    const ty = e.physical.typology ?? '';
-    if (e.physical.kind !== 'slab' || !DETAILED_SLABS.has(ty)) continue;
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-    if (ns.length < 3) continue;
-    const d = e.group.data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number } } | undefined;
+  for (const o of slabOutlines()) {
+    const ty = o.typology ?? '';
+    if (!DETAILED_SLABS.has(ty)) continue;
+    const d = modelStore.model.groups.get(o.id)?.data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number }; surface?: { zones?: SlabDetailSpec['zones'] } } | undefined;
     slabs.push({
-      outline: ns.map((n) => ({ x: n.x, y: n.y })), top: (ns[0]!.z ?? 0) + (e.surface.rise ?? 0), typology: ty, thickness: d?.precast?.depth ?? e.surface.thickness,
-      ...(d?.ribs ? { ribs: d.ribs } : {}), ...(e.surface.zones ? { zones: e.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}), ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
+      outline: o.pts, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
+      ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}),
+      ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
     });
   }
   const stairs: StairDetailSpec[] = [];

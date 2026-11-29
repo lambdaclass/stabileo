@@ -10,7 +10,7 @@
  * from a plate test or the soil report, and these are only where to start.
  */
 import { modelStore } from '../../store/model.svelte';
-import { physicalPlates } from '../../store/physical-plates';
+import { physicalGroups } from '../../store/physical';
 
 export const SUBGRADE_PRESETS: ReadonlyArray<{ key: string; k: number; range: [number, number] }> = [
   { key: 'looseSand', k: 10_000, range: [4_800, 16_000] },
@@ -45,10 +45,12 @@ export function syncSubgradeSprings(): number {
   const plan: Array<{ id: number; keep: number[]; drop: number[]; add: Array<[number, number]>; had: number[] }> = [];
   const held = new Set<number>();
   const ours = new Set<number>();
-  for (const e of physicalPlates()) for (const id of ((e.group.data ?? {}) as { subgradeSprings?: number[] }).subgradeSprings ?? []) ours.add(id);
+  const slabs = physicalGroups().filter((g) => g.physical.kind === 'slab');
+  for (const g of slabs) for (const id of ((g.data ?? {}) as { subgradeSprings?: number[] }).subgradeSprings ?? []) ours.add(id);
   for (const s of modelStore.supports.values()) if (!ours.has(s.id)) held.add(s.nodeId);
-  for (const e of physicalPlates()) {
-    const d = (e.group.data ?? {}) as { kind?: string; typology?: string; subgrade?: number; subgradeSprings?: number[] };
+  for (const g of slabs) {
+    const e = { id: g.id, group: g };
+    const d = (g.data ?? {}) as { kind?: string; typology?: string; subgrade?: number; subgradeSprings?: number[] };
     const k = d.kind === 'slab' && d.typology === 'onGrade' ? d.subgrade ?? 0 : 0;
     const want = new Map<number, number>();
     if (k > 0) {
