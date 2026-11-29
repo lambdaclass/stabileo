@@ -835,3 +835,24 @@ it.each(['empty', 'partial', 'duplicate', 'foreign'] as const)('rejects a spring
   };
   expect(() => expectSpringResponse({ ...result, displacements: replacements[mutation] }, soil)).toThrow();
 });
+
+for (const [entry, solve] of directEntries) {
+  it.skip(`known wrong result: #2670 a fixed rotation blocks the ${entry} spring-floor solve`, async () => {
+    springFloor();
+    const first = [...modelStore.supports.values()][0]!;
+    modelStore.updateSupport(first.id, { dofRestraints: { ...first.dofRestraints!, rx: true } });
+    expect(deserializeProject(serializeProject())).toBe(true);
+    expect(await solve()).toEqual(entry === 'reproducible input' ? null : expect.stringContaining('subgrade stiffness'));
+  });
+}
+
+it.skip.each(['ry', 'rz', 'kx', 'ky', 'krx', 'kry', 'krz', 'curveX', 'curveY', 'dx', 'drx', 'inclined'])('known wrong result: #2670 a changed %s is detected on a foundation spring', async key => {
+  springFloor();
+  const first = [...modelStore.supports.values()][0]!;
+  const patch = key === 'ry' || key === 'rz' ? { dofRestraints: { ...first.dofRestraints!, [key]: true } }
+    : key.startsWith('curve') ? { curves: { [key.slice(-1).toLowerCase()]: [[0, 0], [1, 1]] } }
+    : key === 'inclined' ? { isInclined: true, normalX: 1, normalY: 0, normalZ: 0 }
+    : { [key]: 1 };
+  modelStore.updateSupport(first.id, patch);
+  expect(modelStore.solve3D(false, false, true)).toEqual(expect.stringContaining('subgrade stiffness'));
+});
