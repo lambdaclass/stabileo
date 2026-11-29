@@ -50,7 +50,7 @@ it.each([
   expect(text).toMatch(condition);
 });
 
-it.skip.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (_locale, copy) => {
+it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (_locale, copy) => {
   expect(copy.springsFoamComparison).toMatch(/0\.003(?!\d).*±0\.002(?!\d)/);
   expect(copy.springsNoReference).toContain('±0.002');
 });
