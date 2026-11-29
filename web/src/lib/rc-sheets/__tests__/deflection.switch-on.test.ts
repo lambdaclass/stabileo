@@ -284,14 +284,14 @@ it('known wrong result: #2670 selects the upward peak of a simply supported beam
   expect(curve.at(3).k).toBeCloseTo(-90 * 6 ** 2 / 12, 9);
 });
 
-it.skip.each([[ACI, 0.125], [CIRSOC, 0.12]] as const)('known wrong result: #2670 bumps the governing slab table floor at a discontinuous edge (%o)', (code, floor) => {
+it.each([[ACI, 0.125], [CIRSOC, 0.12]] as const)('known wrong result: #2670 bumps the governing slab table floor at a discontinuous edge (%o)', (code, floor) => {
   const slab = (h: number, bareEdges: number) => beamInput({ member: 'slab', settings: {}, service: undefined, section: { ...beamInput().section, h }, twoWay: { lnLong: 3, lnShort: 2.7, alphaFm: 1, exterior: true, edgeBeams: false, bareEdges, flat: false, continuousShare: 0 } });
   expect(code.check(slab(floor, 0), f).ok).toBe(true);
   expect(code.check(slab(floor * 1.1 - 0.0001, 1), f).ok).toBe(false);
   expect(code.check(slab(floor * 1.1, 1), f).ok).toBe(true);
 });
 
-it.skip.each(['x', 'y'] as const)('known wrong result: #2670 the two supported edges determine the one-way %s span', dir => {
+it.each(['x', 'y'] as const)('known wrong result: #2670 the two supported edges determine the one-way %s span', dir => {
   const free = { continuous: false, kind: 'free' as const, alpha: 0, half: 0 };
   const held = { continuous: false, kind: 'beam' as const, alpha: 1, half: 0.1 };
   const ed = { x0: free, x1: free, y0: free, y1: free, [dir + '0']: held, [dir + '1']: { ...held, continuous: true } };

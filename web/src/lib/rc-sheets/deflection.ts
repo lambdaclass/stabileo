@@ -68,6 +68,7 @@ export interface DeflectionInput {
 }
 
 export interface TwoWay {
+  unknownSupports?: true;
   /** Clear spans, m: the longer and the shorter. */
   lnLong: number; lnShort: number;
   /** Mean αf of the edges where all four have beams or walls; null otherwise. */
@@ -234,9 +235,9 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
     const raw = w.alphaFm <= 2 ? top / (36 + 5 * beta * (w.alphaFm - 0.2)) : top / (36 + 9 * beta);
     const floor = w.alphaFm <= 2 ? floorB : 0.09;
     const bump = w.bareEdges > 0 ? 1.1 : 1;
-    const h = Math.max(raw * bump, floor);
+    const h = Math.max(raw, floor) * bump;
     const shape = w.alphaFm <= 2 ? `ℓn·(0.8 + fy/1400)/(36 + 5β(αfm − 0.2))` : `ℓn·(0.8 + fy/1400)/(36 + 9β)`;
-    return { h, formula: `${shape}${bump > 1 ? '·1.1' : ''} ≥ ${f(floor * 1000, 0)} mm; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
+    return { h, formula: `max(${shape}; ${f(floor * 1000, 0)} mm)${bump > 1 ? '·1.1' : ''}; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
   }
   const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], [550, [27, 30, 30]]];
   const col = !w.exterior ? 2 : w.edgeBeams ? 1 : 0;
@@ -258,7 +259,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f);
       const sec = x.section;
-      const tableOk = sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && sec.h >= min.h - 1e-6;
       const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula} (${min.clause})`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk };
       const why = whyStep(tableOk, s);
       if (!why) {
@@ -325,7 +326,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const longSpan = s.supports === 'fragile' ? (flat ? (x.L > 8.5 ? 8.5 / x.L : 1) : x.L > 7 ? 7 / x.L : 1) : 1;
       const limitLd = base * steel * flange * longSpan;
       const ld = x.L / sec.d;
-      const tableOk = ld <= limitLd + 1e-9;
+      const tableOk = !x.twoWay?.unknownSupports && ld <= limitLd + 1e-9;
       const depthStep: Step = {
         label: 'rcSheets.s.defl.ld',
         formula: `l/d ≤ K·[11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (7.16a, 7.17); K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
@@ -395,7 +396,7 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         const den = { simple: 25, oneEnd: 30, both: 35, cantilever: 12 }[x.ends];
         min = { h: Math.max(0.08, x.L / den), formula: `ℓn/${den} ≥ 80 mm` };
       }
-      const tableOk = !!min && sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && !!min && sec.h >= min.h - 1e-6;
       const depthStep: Step = min ? { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula}`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk } : { label: 'rcSheets.s.defl.noTable', value: '' };
       const why = min ? whyStep(tableOk, s) : { label: 'rcSheets.s.defl.why.noTable', value: '' };
       if (!why) {
@@ -557,8 +558,20 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
   };
 }
 
+export function supportedSpanAxis(edges: SlabEdges | undefined): 'x' | 'y' | undefined {
+  if (!edges) return undefined;
+  const supported = (e: SlabEdge) => e.kind === 'beam' || e.kind === 'wall' || e.continuous;
+  const x = supported(edges.x0) && supported(edges.x1);
+  const y = supported(edges.y0) && supported(edges.y1);
+  if (x && !supported(edges.y0) && !supported(edges.y1)) return 'x';
+  if (y && !supported(edges.x0) && !supported(edges.x1)) return 'y';
+  return undefined;
+}
+
 /** The strip a slab's Ie is read in: the bottom face of the direction with the larger service moment, the top face of a cantilever's direction. */
 export function slabStrip(d: SlabDemand & Serviceable, row: SlabRow): SlabFace {
+  const axis = supportedSpanAxis(d.edges);
+  if (axis && d.service?.strip?.reference !== 'root') return axis === 'x' ? 'bottomX' : 'bottomY';
   return d.service?.strip?.face ?? (row.oneWay ? (row.lx <= row.ly ? 'bottomX' : 'bottomY') : d.m.bottomX.value >= d.m.bottomY.value ? 'bottomX' : 'bottomY');
 }
 
@@ -568,13 +581,18 @@ const other = (f: SlabFace): SlabFace => (f.startsWith('bottom') ? `top${f.slice
 /** How a slab panel spans for the depth tables, from its edges: the span and ends of a one-way panel, or a two-way panel's clear spans and beams. */
 export function slabSpanInput(row: Pick<SlabRow, 'lx' | 'ly' | 'oneWay'>, edges: SlabEdges | undefined, cantilever?: { dir: 'x' | 'y'; length: number }): { L: number; ends: SpanEnds; twoWay?: TwoWay } {
   if (cantilever) return { L: cantilever.length, ends: 'cantilever' };
-  const xMain = row.lx <= row.ly;
+  const axis = supportedSpanAxis(edges);
+  const xMain = axis ? axis === 'x' : row.lx <= row.ly;
   const across = (dir: 'x' | 'y') => (edges ? (dir === 'x' ? [edges.x0, edges.x1] : [edges.y0, edges.y1]) : []);
   const endsOf = (dir: 'x' | 'y'): SpanEnds => {
     const n = across(dir).filter((e) => e.continuous).length;
     return n === 2 ? 'both' : n === 1 ? 'oneEnd' : 'simple';
   };
-  if (row.oneWay || !edges) return { L: Math.min(row.lx, row.ly), ends: endsOf(xMain ? 'x' : 'y') };
+  if (row.oneWay || axis) return { L: xMain ? row.lx : row.ly, ends: endsOf(xMain ? 'x' : 'y') };
+  if (!edges) return { L: Math.max(row.lx, row.ly), ends: 'simple', twoWay: {
+    unknownSupports: true, lnLong: Math.max(row.lx, row.ly), lnShort: Math.min(row.lx, row.ly),
+    alphaFm: null, exterior: true, edgeBeams: false, bareEdges: 4, flat: false, continuousShare: 0,
+  } };
   const all = [edges.x0, edges.x1, edges.y0, edges.y1];
   const clear = (dir: 'x' | 'y') => (dir === 'x' ? row.lx : row.ly) - across(dir).reduce((s, e) => s + e.half, 0);
   const lnX = clear('x'), lnY = clear('y');

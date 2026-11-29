@@ -13,7 +13,10 @@ const EDITION = '2025' as const;
 
 export { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
 
+import { supportedSpanAxis, type SlabEdges } from './deflection';
+
 export interface SlabDemand {
+  edges?: SlabEdges;
   key: string; name: string; level?: string;
   /** Combinations with no results for some of its shells: their forces were not read. */
   missing?: string[];
@@ -63,9 +66,11 @@ export function withBase(proposed: SlabAdopted, base: SlabContext['base'], holds
 }
 
 /** How a panel spans: as its plan says when it is a cantilever, one way along it with one-way shear only across its support; else one-way past 2:1, both ways checked in shear. */
-export function slabSpan(d: Pick<SlabDemand, 'lx' | 'ly'>, c: Pick<SlabContext, 'span'>, fmt: Fmt): { oneWay: boolean; mainIsX: boolean; shear: { x: boolean; y: boolean }; step?: Step } {
+export function slabSpan(d: Pick<SlabDemand, 'lx' | 'ly' | 'edges'>, c: Pick<SlabContext, 'span'>, fmt: Fmt): { oneWay: boolean; mainIsX: boolean; shear: { x: boolean; y: boolean }; step?: Step } {
   const k = c.span;
   if (k?.kind === 'cantilever') return { oneWay: true, mainIsX: k.dir === 'x', shear: { x: k.dir === 'x', y: k.dir === 'y' }, step: { label: 'rcSheets.s.cantilever', formula: 'Lv', value: `${fmt(k.length)} m` } };
+  const axis = supportedSpanAxis(d.edges);
+  if (axis) return { oneWay: true, mainIsX: axis === 'x', shear: { x: true, y: true } };
   const short = Math.min(d.lx, d.ly), long = Math.max(d.lx, d.ly);
   return { oneWay: short > 0 && long / short > 2, mainIsX: d.lx <= d.ly, shear: { x: true, y: true } };
 }

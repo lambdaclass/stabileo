@@ -1,0 +1,51 @@
+{
+  "id": "slab-support-direction-depth",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Slab span and minimum depth",
+    "es": "Luz y espesor mínimo de losas",
+    "pt": "Vão e espessura mínima de lajes",
+    "de": "Plattenspannweite und Mindestdicke",
+    "fr": "Portée et épaisseur minimale des dalles",
+    "tr": "Döşeme açıklığı ve en küçük kalınlık",
+    "zh": "板的跨度和最小厚度",
+    "hu": "Lemezfesztáv és legkisebb vastagság",
+    "ar": "بحر البلاطة وسماكتها الدنيا",
+    "hi": "स्लैब का स्पैन और न्यूनतम मोटाई",
+    "id": "Bentang dan tebal minimum pelat",
+    "it": "Luce e spessore minimo delle solette",
+    "ja": "スラブのスパンと最小厚さ",
+    "ko": "슬래브 경간과 최소 두께",
+    "ru": "Пролёт и минимальная толщина плиты"
+  },
+  "explanation": {
+    "en": "Verify the slab depth using the supported edges and check the thickness increase at discontinuous edges.",
+    "es": "Compruebe el espesor según los bordes apoyados y el aumento en bordes discontinuos.",
+    "pt": "Confira a espessura segundo as bordas apoiadas e o acréscimo nas bordas descontínuas.",
+    "de": "Plattendicke anhand der gelagerten Ränder und Zuschlag an unstetigen Rändern prüfen.",
+    "fr": "Vérifiez l’épaisseur selon les bords appuyés et la majoration aux bords discontinus.",
+    "tr": "Kalınlığı mesnetli kenarlara göre ve süreksiz kenarlardaki artışla kontrol edin.",
+    "zh": "按支承边复核板厚，并检查不连续边的厚度增加值。",
+    "hu": "Ellenőrizze a vastagságot a megtámasztott szélek és a megszakadó szélek növekménye alapján.",
+    "ar": "تحقق من السماكة وفق الحواف المسندة ومن الزيادة عند الحواف غير المستمرة.",
+    "hi": "समर्थित किनारों के अनुसार मोटाई और असतत किनारों पर उसकी वृद्धि जाँचें।",
+    "id": "Periksa tebal berdasarkan tepi yang ditumpu serta penambahan pada tepi tak menerus.",
+    "it": "Verificare lo spessore in base ai bordi appoggiati e la maggiorazione ai bordi discontinui.",
+    "ja": "支持辺に応じた板厚と不連続辺での割増しを確認してください。",
+    "ko": "지지 변을 기준으로 두께를 확인하고 불연속 변의 할증을 검토하세요.",
+    "ru": "Проверьте толщину по опёртым краям и её увеличение у непрерывно не опёртых кромок."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-support-direction-depth.md",
+    "heading": "Slab span and minimum depth"
+  }
+}
