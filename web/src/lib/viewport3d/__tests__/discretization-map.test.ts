@@ -35,7 +35,7 @@ function context(shellGroups: Map<string, THREE.Group>): ResultsSyncContext {
 const face = (g: THREE.Group) => g.children.find((c) => c instanceof THREE.Mesh && c.userData.shellFace) as THREE.Mesh;
 const square = (id: number) => createQuadMesh({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }, id, { renderMode: 'solid', thickness: 0.1 });
 
-it.skip('known wrong result: #1927 — only a submitted shell contour counts as a painted result', async () => {
+it('known wrong result: #1927 — only a submitted shell contour counts as a painted result', async () => {
   const { renderedShellContour } = await import('../results-sync');
   const mesh = face(square(1));
   const item = { object: mesh, material: mesh.material as THREE.MeshStandardMaterial, geometry: mesh.geometry };

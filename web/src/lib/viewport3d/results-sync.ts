@@ -448,6 +448,16 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 // ─── Color map (axialColor / colorMap) ──────────────────────
 
 
+type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
+type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
+
+export function renderedShellContour(lists: RenderedLists): boolean {
+  const contour = ({ object, material, geometry }: RenderedItem) =>
+    object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&
+    material.vertexColors && geometry?.hasAttribute('color') && geometry.drawRange.count > 0;
+  return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
+}
+
 export function syncColorMap3D(ctx: ResultsSyncContext): void {
   if (!ctx.initialized) return;
 
