@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt of Saint-Venant: welke torsietheorie geldt, en wat de verkeerde keuze kost",
-  "excerpt": "Drie formules, één doorsnede, drie verschillende getallen. Welke geldt hangt af van de wand; in de vier tabelvoorbeelden ligt de Bredt-spanning 2,4 tot 15% onder de exacte buitenvezelspanning.",
+  "excerpt": "Voor de vier ronde buizen in de tabel onderschat Bredt de exacte piek aan het buitenoppervlak τₒ. Bij vergelijking met de gemiddelde spanning over de wanddikte verandert de noemer. Het geval met 15 % verschil valt buiten de dunwandige aanname.",
   "blocks": [
     {
       "k": "p",
@@ -30,7 +30,7 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Als er twee gelden, verschillen ze"
+      "t": "Buitenpiek en gemiddelde over de wanddikte"
     },
     {
       "k": "p",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "De fout heeft altijd hetzelfde teken: Bredt komt te laag uit."
+      "t": "De fout heeft altijd hetzelfde teken: Bredt komt te laag uit. Bij t/rₘ = 0,50 geldt Bredt/τₒ = 0,85 en Bredt/τgemiddeld = 1,0625."
     },
     {
       "k": "p",
@@ -162,7 +162,7 @@ const body: PostBody = {
       "items": [
         "Vormt de dunne wand één gesloten cel? Gebruik Bredt met Aₘ binnen de middellijn. Bepaal bij meerdere cellen de afzonderlijke schuifstromen uit evenwicht en gelijke verwringing per lengte-eenheid.",
         "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning |T|·t/J is het grootst in de dikste strip.",
-        "Is hij cirkelvormig? Cauchy, en die is exact. Als je ook Bredt gebruikt, verwacht dan dat die te laag uitkomt.",
+        "Is de doorsnede rond? Gebruik de exacte cirkeloplossing. Vergelijk Bredts benadering met de spanning op de plaats die je toetst.",
         "Is welving verhinderd? Dan is Saint-Venant alleen niet genoeg."
       ]
     },

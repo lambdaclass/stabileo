@@ -107,7 +107,7 @@ it.each([
   ["torsion-bredt-saint-venant", "it", "compatibilità della rotazione torsionale"],
   ["torsion-bredt-saint-venant", "it", "parete chiusa sottile monocellulare"],
   ["torsion-bredt-saint-venant", "it", "una sola cella chiusa"],
-  ["torsion-bredt-saint-venant", "it", "τmax ≈ T·t / J"],
+  ["torsion-bredt-saint-venant", "it", "τmax ≈ |T|·t / J"],
   ["torsion-bredt-saint-venant", "it", "nulla sul piano medio"],
   ["torsion-bredt-saint-venant", "it", "τmax (aperto)"],
   ["torsion-bredt-saint-venant", "it", "tensioni normali longitudinali"],

@@ -218,7 +218,7 @@ it.each([
   expect(explanation('snow-companion-basis')).toContain('p_f');
 });
 
-it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'nl', 'it'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'nl', 'it'] as const)(
   'known wrong result: #2613 — %s uses torque magnitude for the strip peak and separates the outer and mean tube stresses',
   locale => {
     const article = findPost('torsion-bredt-saint-venant')!.i18n[locale]!;

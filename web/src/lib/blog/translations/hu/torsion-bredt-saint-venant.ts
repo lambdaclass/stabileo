@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt vagy Saint-Venant: melyik csavaráselmélet érvényes, és mibe kerül a rossz választás",
-  "excerpt": "Három képlet, egy keresztmetszet, három különböző szám. Hogy melyik érvényes, az a faltól függ; ahol egyszerre kettő is érvényes, ott Bredt 2–15 %-kal alulbecsül.",
+  "excerpt": "A táblázat négy körcsövénél a Bredt-képlet alábecsüli a külső felület pontos τₒ csúcsfeszültségét. A falvastagság menti átlaghoz viszonyítva más a nevező. A 15 %-os eltéréshez tartozó eset kívül esik a vékony fal feltételezésén.",
   "blocks": [
     {
       "k": "p",
@@ -20,8 +20,8 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Csak kör keresztmetszetre, ott viszont pontos: ez az egyetlen eset, amelyben a keresztmetszetek síkok maradnak. A feszültség a sugárral lineárisan nő, a belső felületen mért minimumtól a külső felületen mért maximumig.",
-        "Bredt, τ = T / (2·Aₘ·t). Zárt, vékony falú keresztmetszetekre. A csavarónyomatékot egy nyírási folyam viseli, amely a bezárt terület körül kering. Aₘ a fal középvonala által bezárt terület, nem a külső felületé; a kettő összekeverése gyakori hiba.",
-        "Saint-Venant, τ = T·t / J, ahol J = (1/3)·Σb·t³. Nyitott, vékony falú keresztmetszetekre. Zárt út híján a folyamnak a vastagságon belül kell visszafordulnia, ezért szerepel a vastagság a köbön."
+        "Bredt, τ = T / (2·Aₘ·t). Egyetlen zárt, vékony falú cellára. Zárt, vékony falú keresztmetszetekre. A csavarónyomatékot egy nyírási folyam viseli, amely a bezárt terület körül kering. Aₘ a fal középvonala által bezárt terület, nem a külső felületé; a kettő összekeverése gyakori hiba.",
+        "Saint-Venant, τmax ≈ |T|·t / J, ahol J = (1/3)·Σb·t³. Nyitott, vékony falú keresztmetszetekre. Zárt út híján a folyamnak a vastagságon belül kell visszafordulnia, ezért szerepel a vastagság a köbön."
       ]
     },
     {
@@ -30,11 +30,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Ha kettő érvényes, nem értenek egyet"
+      "t": "Külső csúcsérték és falvastagság menti átlag"
     },
     {
       "k": "p",
-      "t": "Vegyünk egy kör keresztmetszetű csövet. Cauchy érvényes, és pontos. Bredt is érvényes: a fal zárt, és nyírási folyam kering körülötte. Bredt viszont állandó feszültséget feltételez a vastagság mentén, míg Cauchynál a feszültség a sugárral nő. Így Bredt az átlagot adja, Cauchy a maximumot."
+      "t": "Körcsőben a pontos nyírófeszültség a sugárral lineárisan nő. A Bredt-képlet vékony falnál a falvastagság menti átlagot közelíti. A táblázat a külső felület pontos τₒ feszültségéhez viszonyít."
     },
     {
       "k": "table",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "A hiba előjele mindig ugyanaz: Bredt alulbecsül."
+      "t": "t/rₘ = 0,50 esetén Bredt/τₒ = 0,85 és Bredt/τátlag = 1,0625."
     },
     {
       "k": "p",
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Van egy másik tag is, amely gyakran kimarad: az öblösödés. Ha egy nyitott keresztmetszet nem öblösödhet szabadon, mert befogott, vagy mert a csavarónyomaték változik a rúd mentén, a Saint-Venant-féle csavarás mellé gátolt csavarás is társul. Ennek elhanyagolása szintén alulbecsléshez vezet."
+      "t": "A gátolt öblösödés hosszirányú normálfeszültségeket és a nyírófeszültségek átrendeződését okozhatja."
     },
     {
       "k": "h",
@@ -162,7 +162,7 @@ const body: PostBody = {
       "items": [
         "Zárt kört alkot a fal? Bredt, a középvonalon mért Aₘ-mel.",
         "Nyitott? Saint-Venant, és a vastagság a köbön szerepel: a legvastagabb fal a mértékadó.",
-        "Kör alakú? Cauchy, és pontos. Ha Bredtet is használja, számítson rá, hogy alulbecsül.",
+        "Körszelvény? Használja a pontos körszelvény-megoldást. A Bredt-becslést az ellenőrzött pont feszültségével vesse össze.",
         "Gátolt az öblösödés? Akkor a Saint-Venant-elmélet önmagában nem elég."
       ]
     },
