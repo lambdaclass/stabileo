@@ -77,7 +77,7 @@ const body: PostBody = {
       "base": "blog/certificate",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo modalità Base con l’esempio del telaio a portale risolto. Il pannello dei risultati mostra gli spostamenti dei nodi e, sotto Controlli del risultato, “Certificato: errore di spostamento ≤ 3.41e-16” con un link per scaricare il certificato, e “Verificato da capo a fondo: un riassemblaggio indipendente del modello concorda”.",
+      "alt": "Stabileo modalità Base con l’esempio del telaio a portale risolto. Il pannello dei risultati mostra gli spostamenti dei nodi e, sotto Controlli del risultato, “Certificato: errore di spostamento ≤ 3.41e-16” con un link per scaricare il certificato, e “Verificato end-to-end: un riassemblaggio indipendente del modello concorda”.",
       "caption": "Un telaio risolto: il limite del certificato sull’errore di spostamento e la verifica da capo a fondo, sotto Controlli del risultato."
     },
     {

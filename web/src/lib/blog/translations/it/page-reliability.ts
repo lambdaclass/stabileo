@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene la soluzione esatta del sistema risolto; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Per un telaio o una reticolare lineare, il riassemblaggio indipendente verifica le equazioni del modello quando il singolo risultato mostra «Verificato da capo a capo»."
+      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene la soluzione esatta del sistema risolto; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Per un telaio o una reticolare lineare, il riassemblaggio indipendente verifica le equazioni del modello quando il singolo risultato mostra «Verificato end-to-end»."
     },
     {
       "k": "link",
