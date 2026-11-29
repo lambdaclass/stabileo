@@ -165,7 +165,7 @@ export function governingChordStations(curves: readonly ReturnType<typeof chordC
     const roots = a === 0 ? [-c / b] : [q / a, c / q];
     for (const t of roots) if (t > 0 && t < 1) candidates.push(left + width * t);
   }
-  const peak = (points: number[], key: 'k' | 'moment') => points.reduce((best, x) => sum(key, x) > sum(key, best) ? x : best);
+  const peak = (points: number[], key: 'k' | 'moment') => points.reduce((best, x) => Math.abs(sum(key, x)) > Math.abs(sum(key, best)) ? x : best);
   return { displacement: peak(candidates, 'k'), moment: peak(knots, 'moment') };
 }
 
@@ -274,13 +274,13 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const Mcr = (fr * Ig) / (sec.h / 2);
       const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
       const IeT = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.total.m)), IeD = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.dead.m));
-      const dT = Math.max(0, st.total.k / (Ec * IeT)), dD = Math.max(0, st.dead.k / (Ec * IeD)), dS = Math.max(0, st.sustained.k / (Ec * IeT));
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * IeT);
       const rhoP = sec.AsPrime / (sec.b * sec.d);
       const xi = xiOf(s.months), lambda = xi / (1 + 50 * rhoP);
-      const dL = Math.max(0, dT - dD);
-      const after = lambda * dS + Math.max(0, dT - dS);
+      const dL = dT - dD;
+      const after = lambda * dS + (dT - dS);
       const nLim = reading(s.supports);
-      const delta = s.supports === 'none' ? dL : after;
+      const delta = Math.abs(s.supports === 'none' ? dL : after);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
@@ -347,16 +347,17 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const cracked = (E: number) => mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n: ES / (E / 1000) }).Icr;
       const IIeff = cracked(Eeff), II0 = cracked(Ecm);
       const zeta = (m: number, beta: number) => (Math.abs(m) > Mcr ? 1 - beta * (Mcr / Math.abs(m)) ** 2 : 0);
-      const defl = (k: number, E: number, III: number, z: number) => Math.max(0, (k / E) * (z / III + (1 - z) / Ig));
+      const defl = (k: number, E: number, III: number, z: number) => (k / E) * (z / III + (1 - z) / Ig);
       const zQ = zeta(st.sustained.m, 0.5), zD = zeta(st.dead.m, 1);
       const dQ = defl(st.sustained.k, Eeff, IIeff, zQ);
       const dD = defl(st.dead.k, Ecm, II0, zD);
-      const after = Math.max(0, dQ - dD);
+      const after = Math.abs(dQ - dD);
+      const total = Math.abs(dQ);
       const limQ = x.L / 250, limA = x.L / 500;
-      const okQ = dQ <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
+      const okQ = total <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
       const ok = okQ && okA;
-      const ratio = Math.max(dQ / limQ, s.supports === 'fragile' ? after / limA : 0);
-      const afterGoverns = s.supports === 'fragile' && after / limA > dQ / limQ;
+      const ratio = Math.max(total / limQ, s.supports === 'fragile' ? after / limA : 0);
+      const afterGoverns = s.supports === 'fragile' && after / limA > total / limQ;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(s.creep, 2)}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
@@ -364,11 +365,11 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },
         { label: 'rcSheets.s.defl.shrinkage', value: '' },
-        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, dQ)} ≤ ${mm(f, limQ)}`, ok: okQ },
+        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
         ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
       ];
       return {
-        line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : dQ)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),
+        line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : total)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
     },
@@ -410,12 +411,12 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
       const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
       const branson = (M: number) => { const r = Math.abs(M) > Mcr ? (Mcr / Math.abs(M)) ** 3 : 1; return Math.min(Ig, r * Ig + (1 - r) * Icr); };
       const IeT = branson(st.total.m), IeD = branson(st.dead.m);
-      const dT = Math.max(0, st.total.k / (Ec * IeT)), dD = Math.max(0, st.dead.k / (Ec * IeD)), dS = Math.max(0, st.sustained.k / (Ec * IeT));
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * IeT);
       const lambda = Math.max(0.6, 2 - (1.2 * sec.AsPrime) / Math.max(sec.As, 1e-12));
-      const dL = Math.max(0, dT - dD);
-      const after = lambda * dS + Math.max(0, dT - dS);
+      const dL = dT - dD;
+      const after = lambda * dS + (dT - dS);
       const nLim = reading(s.supports);
-      const delta = s.supports === 'none' ? dL : after;
+      const delta = Math.abs(s.supports === 'none' ? dL : after);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [

@@ -268,7 +268,7 @@ it('evaluates the governing deflection between stations under an eccentric point
   expect(peak.moment).toBe(a);
 });
 
-it.skip.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['TS500', ts500Deflection(MECH)], ['EC2', ec2Deflection(MECH)]] as const)('known wrong result: #2670 %s checks upward service deflections at their full magnitude', (_, code) => {
+it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['TS500', ts500Deflection(MECH)], ['EC2', ec2Deflection(MECH)]] as const)('known wrong result: #2670 %s checks upward service deflections at their full magnitude', (_, code) => {
   for (const supports of ['none', 'fragile'] as const) {
     const input = (sign: number, k: number) => beamInput({ service: svc({ k: sign * 0.2 * k, m: 0 }, { k: -sign * k, m: 0 }), settings: { supports, sustained: 1, always: true } });
     const up = code.check(input(1, 10000), f), down = code.check(input(-1, 10000), f);
@@ -278,7 +278,7 @@ it.skip.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['TS500', ts500Deflection(MECH)]
   }
 });
 
-it.skip('known wrong result: #2670 selects the upward peak of a simply supported beam', () => {
+it('known wrong result: #2670 selects the upward peak of a simply supported beam', () => {
   const curve = chordCurve([0, 3, 6], [0, -90, 0], 6);
   expect(governingChordStations([curve])).toEqual({ displacement: 3, moment: 3 });
   expect(curve.at(3).k).toBeCloseTo(-90 * 6 ** 2 / 12, 9);

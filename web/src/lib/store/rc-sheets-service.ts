@@ -178,7 +178,7 @@ function slabService(
   let at = nodes[0]!, best = -Infinity;
   for (const id of nodes) {
     const tot = GROUPS.reduce((s, k) => s + (sags[k]?.get(id) ?? 0), 0);
-    if (tot > best) { best = tot; at = id; }
+    if (Math.abs(tot) > best) { best = Math.abs(tot); at = id; }
   }
   const dir = root ? (root.startsWith('x') ? 'X' : 'Y') : null;
   const totalOf = (f: SlabFace) => GROUPS.reduce((s, k) => s + (own[k]?.m[f].value ?? 0), 0);

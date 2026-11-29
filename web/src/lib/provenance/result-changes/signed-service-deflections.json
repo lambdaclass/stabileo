@@ -1,0 +1,51 @@
+{
+  "id": "signed-service-deflections",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Upward service deflections",
+    "es": "Flechas ascendentes en servicio",
+    "pt": "Flechas ascendentes em serviço",
+    "de": "Aufwärtsdurchbiegung im Gebrauchszustand",
+    "fr": "Flèches ascendantes en service",
+    "tr": "Servis yükünde yukarı sehim",
+    "zh": "使用阶段向上挠度",
+    "hu": "Felfelé irányuló használati lehajlások",
+    "ar": "الترخيم الصاعد تحت أحمال الخدمة",
+    "hi": "सेवा भार से ऊपर की ओर विक्षेप",
+    "id": "Lendutan ke atas pada beban layan",
+    "it": "Frecce verso l’alto in esercizio",
+    "ja": "使用時の上向きたわみ",
+    "ko": "사용하중에 의한 상향 처짐",
+    "ru": "Прогиб вверх при эксплуатационной нагрузке"
+  },
+  "explanation": {
+    "en": "Recheck deflection when service actions lift the span.",
+    "es": "Revise la flecha cuando las acciones de servicio levantan el vano.",
+    "pt": "Verifique a flecha quando as ações de serviço elevam o vão.",
+    "de": "Bei abhebenden Gebrauchslasten die Durchbiegung prüfen.",
+    "fr": "Vérifiez la flèche si les charges de service soulèvent la travée.",
+    "tr": "Servis yükleri açıklığı yukarı kaldırıyorsa sehmi kontrol edin.",
+    "zh": "使用荷载使跨内构件上抬时请复核挠度。",
+    "hu": "Ellenőrizze a lehajlást, ha a használati teher megemeli a mezőt.",
+    "ar": "راجع الترخيم عندما ترفع أحمال الخدمة البحر.",
+    "hi": "सेवा भार से स्पैन उठने पर विक्षेप की फिर जाँच करें।",
+    "id": "Periksa lendutan jika beban layan mengangkat bentang.",
+    "it": "Verificare la freccia se i carichi di esercizio sollevano la campata.",
+    "ja": "使用荷重でスパンが浮き上がる場合はたわみを再確認してください。",
+    "ko": "사용하중으로 경간이 들리면 처짐을 재검토하세요.",
+    "ru": "Проверьте прогиб при подъёме пролёта эксплуатационными нагрузками."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-signed-service-deflections.md",
+    "heading": "Upward service deflections"
+  }
+}
