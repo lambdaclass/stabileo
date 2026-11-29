@@ -32,6 +32,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/canada-australia-nz.md](planned/canada-australia-nz.md) | Canada, Australia and New Zealand |
 | [planned/central-america-caribbean-andes.md](planned/central-america-caribbean-andes.md) | Ecuador, Central America, the Caribbean, Venezuela, Bolivia and the Southern Cone |
 | [planned/africa-middle-east.md](planned/africa-middle-east.md) | Africa and the Middle East, with the 2026-11 re-verification of Egypt, Saudi Arabia and Iran |
+| [planned/europe-national.md](planned/europe-national.md) | Italy and Spain read in their official texts, France's seismic arrêté, and the legal status of the other continental codes |
 | [planned/southeast-asia-pacific.md](planned/southeast-asia-pacific.md) | Hong Kong, Taiwan, Thailand, Singapore, Malaysia, Nepal, Myanmar and the rest of Southeast Asia |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
@@ -161,6 +162,12 @@ flowchart LR
   EN -. "EN 1998 spectrum" .-> NBC105["NBC 105:2025<br/>Nepal"]
   IS["IS 875, IS 1893<br/>India"] -. "seismic weight" .-> NBC105
   IS --> NBC103["NBC 103, NBC 104<br/>Nepal"]
+
+  EN -. "EN procedures, own hazard grid" .-> NTCIT["NTC 2018<br/>Italy"]
+  EN -. "close" .-> CTE["CTE DB SE, SE-AE<br/>Spain"]
+  EC2 --> CE["Código Estructural<br/>Spain"]
+  EN -. "close" .-> SIA["SIA 260–267<br/>Switzerland"]
+  EN -. "EN 1998, in part" .-> NPR9998["NPR 9998<br/>Netherlands"]
 ```
 
 A solid arrow means the code adopts its mother's procedures with its own values; a dotted arrow means it
@@ -190,7 +197,7 @@ already runs, and whether the code text is available for free.
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |
 | China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
-| Europe | EN with more national annexes; the second generation from 2028 | EN 1992-1-1 | first generation in legal repositories; several annexes free |
+| Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; Spain's Código Estructural | first generation in legal repositories; several annexes free |
 | Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000 | TBDY official and free |
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |

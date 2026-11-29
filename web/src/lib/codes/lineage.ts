@@ -96,6 +96,11 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('NBC105', 'NBC 105:2025, Nepal'),
   node('IS', 'IS 875, IS 1893, India'),
   node('NBC103', 'NBC 103, NBC 104, Nepal'),
+  node('NTCIT', 'NTC 2018, Italy'),
+  node('CTE', 'CTE DB SE, SE-AE, Spain'),
+  node('CE', 'Código Estructural, Spain'),
+  node('SIA', 'SIA 260–267, Switzerland'),
+  node('NPR9998', 'NPR 9998, Netherlands'),
 ];
 
 const derives = (parent: string, child: string): LineageEdge => ({ parent, child, relation: 'derives' });
@@ -167,6 +172,11 @@ export const LINEAGE_EDGES: readonly LineageEdge[] = [
   draws('EN', 'NBC105', 'EN 1998 spectrum'),
   draws('IS', 'NBC105', 'seismic weight'),
   derives('IS', 'NBC103'),
+  draws('EN', 'NTCIT', 'EN procedures, own hazard grid'),
+  draws('EN', 'CTE', 'close'),
+  derives('EC2', 'CE'),
+  draws('EN', 'SIA', 'close'),
+  draws('EN', 'NPR9998', 'EN 1998, in part'),
 ];
 
 /** The graph node each applied adapter and each code profile (`code-profiles/profiles`) belongs to. */

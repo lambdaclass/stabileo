@@ -129,7 +129,7 @@ confirm; the ones marked checked rest on sources weighing 6 with one official or
 | Sum | Codes |
 |---|---|
 | 2.30 to 2.50 | Russia SP 20.13330 (2.30), Vietnam TCVN 2737 (2.40), Sweden safety class 2 (2.46), Denmark CC2 (2.50) |
-| 2.65 to 2.75 | EN recommended (2.65), Netherlands (2.70), Nepal NBC 105 (2.70), Canada NBC 2020 (2.75, read in the official text), UK (2.75), Iran Topic 9 (2.75) |
+| 2.65 to 2.75 | EN recommended (2.65), Belgium (2.65), Netherlands (2.70), Nepal NBC 105 (2.70), Canada NBC 2020 (2.75, read in the official text), UK (2.75), Iran Topic 9 (2.75) |
 | 2.80 | ASCE 7 and its derivatives: CIRSOC 101, NSR-10, NCh 3171, NEC-15, NSE 2024, SNI, BCP, BNBC, SBC 301, Taiwan; also China GB 55001 (1.3 + 1.5), Brazil (1.4 + 1.4), Italy, Costa Rica (checked) |
 | 2.85 | EN expression 6.10 alone: Germany, France, Spain |
 | 3.00 | India IS 456, Egypt ECP 203, Hong Kong (checked), TS 500 |

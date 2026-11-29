@@ -41,6 +41,7 @@ At a 0.15 g site on stiff soil, NBR 15421 nearly matches EN 1998 type 1 on groun
 | Italy | 2.80 | structural permanent 1.3, non-structural 1.5 |
 | United Kingdom | 2.75 | ξ = 0.925 |
 | Netherlands, Norway, Sweden class 3 | 2.70 | |
+| Belgium | 2.65 | 6.10a/b with ξ = 0.85 (industry fiche, to confirm) |
 | EN recommended, Finland | 2.65 | |
 | Denmark, consequence class 2 | 2.50 | |
 | Sweden, safety class 2 | 2.46 | γd = 0.91 |
@@ -56,15 +57,17 @@ Mechanisms that need their own procedures:
 - Italy's split of permanent loads into structural and non-structural;
 - Spain's favourable permanent load at 0.80.
 
-**Imposed loads, offices (kN/m²):** EN recommended 3.0; Germany, Italy and Spain 2.0; Brazil, UK, Denmark, Sweden
-and Finland 2.5; ASCE 7-22 2.39. Italy, Spain and Denmark treat partitions as permanent load, so they get γG, no ψ,
+**Imposed loads, offices (kN/m²):** EN recommended 3.0; Germany and Spain 2.0; Italy 2.0 for offices not open to
+the public and 3.0 for those open; Belgium and Austria 3.0 (to confirm); Brazil, UK, Denmark, Sweden and Finland
+2.5; ASCE 7-22 2.39. Italy, Spain and Denmark treat partitions as permanent load, so they get γG, no ψ,
 and stay at 100 % in the seismic mass.
 
-**Italy and Spain need their own profiles.**
+**Italy and Spain need their own profiles.** Both are detailed in [europe-national.md](europe-national.md), read in
+their official texts.
 - **Italy.** NTC 2018 builds its seismic spectrum from site values on a national grid (ag, F0, TC*), sets the
   return period from design life and use, and lists partitions as permanent load in five steps.
-- **Spain.** It uses the CTE for actions, the Código Estructural for concrete and NCSE-02 for seismic; the code
-  that would adopt EN 1998 was not approved by August 2026.
+- **Spain.** It uses the CTE for actions, the Código Estructural for concrete and NCSE-02 for seismic; the
+  EN 1998-based NCSR-23 was withdrawn from the EU notification procedure on 19 Dec 2025, so NCSE-02 remains.
 
 **France.** Its seismic parameters are set by law (arrêté of 22 October 2010): agr 0.4, 0.7, 1.1, 1.6 and 3.0 m/s²
 by zone.
