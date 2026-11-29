@@ -29,16 +29,19 @@ describe('plastic collapse under loads along members', () => {
   it('known wrong result: #1927 — both faces of an applied couple yield at its physical section', async () => {
     const { collapseMechanism } = await import('../plastic/mechanism');
     const { dot } = await import('../plastic/kinematics');
-    for (const a of [1, 3]) for (const my of [4, -4]) {
+    for (const a of [1, 2, 3]) for (const my of [4, -4]) {
       const input = model(4, [1], 'frame', [[1, 'pinned'], [2, 'rollerX']], [
         { type: 'pointOnElement', data: { elementId: 1, a, my, p: 0 } },
       ]);
       for (const analyze of [plasticHistory2D, plasticCollapse2D]) {
         const result = analyze(input, { mp: () => 3, np: () => Infinity });
-        expect(result.hinges).toHaveLength(1);
-        const hinge = result.hinges[0];
-        expect(hinge.x).toBe(a);
-        expect(hinge.loadFactor).toBeCloseTo(1, 14);
+        const factor = 3 / Math.max(a, 4 - a);
+        expect(result.hinges).toHaveLength(a === 2 ? 2 : 1);
+        expect(result.hinges.map(h => h.face).sort()).toEqual(a === 2 ? ['left', 'right'] : a === 1 ? ['right'] : ['left']);
+        for (const hinge of result.hinges) {
+          expect(hinge.x).toBe(a);
+          expect(hinge.loadFactor).toBeCloseTo(factor, 14);
+        }
         if (analyze === plasticCollapse2D && result.withheld) {
           expect(() => plasticLimit2D(input, new Map([[1, 3]]), new Map())).toThrow();
           expect(result.isMechanism).toBe(false);
@@ -46,7 +49,7 @@ describe('plastic collapse under loads along members', () => {
         }
         const mechanism = collapseMechanism(input, result)!;
         expect(mechanism).not.toBeNull();
-        expect(dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * Math.abs(mechanism.hinges[0].theta), 14);
+        expect(factor * dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * mechanism.hinges.reduce((sum, h) => sum + Math.abs(h.theta), 0), 14);
       }
     }
   });

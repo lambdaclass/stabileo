@@ -123,6 +123,10 @@ export function fromSubmissionFile(text: string): SubmissionParse {
   } catch {
     return { ok: false, error: 'notJson' };
   }
+  return parseSubmission(raw, 'file');
+}
+
+export function parseSubmission(raw: unknown, source: 'file' | 'attempt'): SubmissionParse {
   const o = raw as Partial<Submission>;
   if (!o || typeof o !== 'object' || o.stabileoSubmission !== 1) {
     return { ok: false, error: 'notSubmission' };
@@ -141,7 +145,7 @@ export function fromSubmissionFile(text: string): SubmissionParse {
       answer: typeof a.answer === 'string' ? a.answer : '',
       unit: typeof a.unit === 'string' ? a.unit : undefined,
       outcome: a.outcome === 'correct' || a.outcome === 'incorrect' ? a.outcome : 'pending',
-      ...(a.revealed !== undefined ? { revealed: a.revealed === true } : {}),
+      ...(source === 'file' || a.revealed !== undefined ? { revealed: a.revealed === true } : {}),
       ...(isSketch(a.sketch) ? { sketch: a.sketch } : {}),
     });
   }

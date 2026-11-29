@@ -256,7 +256,7 @@ test('@slow known wrong result: #1927 — both envelope branches are labelled on
 
 });
 
-test.skip('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.evaluate(async () => {
     await window.__stabileoActions.loadExample('cantilever-point');
@@ -266,6 +266,8 @@ test.skip('@slow known wrong result: #1927 — node hover uses the drawn XZ coor
     await window.__stabileoActions.loadProject(file);
     await window.__stabileoActions.solve();
   });
+  await page.getByTestId('rb-cmd-none').click();
+  await page.getByTestId('rb-cmd-select').click();
   const point = await page.evaluate(() => window.__stabileo.nodeScreenPos(1)!);
   const text = await page.evaluateHandle(() => {
     const lines: string[] = [];
@@ -274,7 +276,7 @@ test.skip('@slow known wrong result: #1927 — node hover uses the drawn XZ coor
     return lines;
   });
   await page.mouse.move(point.x, point.y);
-  await expect.poll(() => text.evaluate(lines => lines.includes('Node 1'))).toBe(true);
+  await expect.poll(() => text.evaluate(lines => [...new Set(lines)].slice(-50))).toContain('Node 1');
   await expect.poll(() => text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(true);
   await expect.poll(() => text.evaluate(lines => lines.some(line => /^\(0(?:[.,]0+)?, 1(?:[.,]0+)?\) m/.test(line)))).toBe(true);
 });

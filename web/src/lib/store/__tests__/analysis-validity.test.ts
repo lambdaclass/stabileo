@@ -27,6 +27,7 @@ import { historyStore, modelStore, resultsStore } from '..';
 import { verificationStore } from '../verification.svelte';
 import { designRunStore } from '../design-run.svelte';
 import { detailingStore } from '../detailing.svelte';
+import { assertOutcomeInvariants } from '../../engine/design/outcome';
 import { deskMembers } from '../design-desk';
 import { memoriaInput } from '../memoria-inputs';
 import { designSheets } from '../design-exchange';
@@ -400,7 +401,9 @@ it('checks the complete tied building document against every designed physical m
   const reached = new Set(modelStore.elements.keys());
   expect([...reached].filter(id => !verificationStore.outcomeFor(id))).toEqual([]);
   for (const id of [1, 2, 308, 309]) {
-    expect(verificationStore.outcomeFor(id)?.accepted, String(id)).toBe(true);
+    const outcome = verificationStore.outcomeFor(id)!;
+    expect(outcome.outcome, String(id)).toBe('VERIFIED');
+    assertOutcomeInvariants(outcome);
     expect(doc.certificates.some(c => c.elementId === id), String(id)).toBe(true);
   }
   expect(doc?.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });

@@ -1,7 +1,7 @@
 import type { JsonObject } from '../../lib/api/assignments';
 import { readExerciseEnvelope, toFile } from './exercise-capture';
 import type { EduExerciseSpec, ResolvedExerciseSpec } from './exercise-spec';
-import { fromSubmissionFile, type Submission, type SubmittedAnswer } from './exercise-submission';
+import { parseSubmission, type Submission, type SubmittedAnswer } from './exercise-submission';
 import { remarkSubmission, type RemarkedAnswer } from './exercise-marking';
 import { exerciseRevision, variantOf } from './exercise-variant';
 export { questionKeys, questionLabel } from './exercise-questions';
@@ -24,7 +24,7 @@ export function examSubmission(spec: Pick<EduExerciseSpec, 'id' | 'title'>, seed
 /** Null for an attempt that saved nothing yet (`{}`), or for anything that is not a submission. */
 export function storedSubmission(json: unknown): Submission | null {
   if (!json || typeof json !== 'object' || Object.keys(json).length === 0) return null;
-  const r = fromSubmissionFile(JSON.stringify(json));
+  const r = parseSubmission(json, 'attempt');
   return r.ok ? r.submission : null;
 }
 

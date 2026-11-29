@@ -19,7 +19,7 @@
   import { viewVisibility, isLoadHidden } from '../lib/store/view-state.svelte';
   import { scaleCanvasText } from '../lib/canvas/text-scale';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
-  import { TWO_D_DISPLACEMENT_LABELS, get2DDisplayDisplacementVertical, get2DDisplayedVertical } from '../lib/geometry/coordinate-system';
+  import { TWO_D_DISPLACEMENT_LABELS, get2DDisplayDisplacementVertical } from '../lib/geometry/coordinate-system';
   import { planeDistributedLoad, planeGlobalAngle, planeGlobalValue, twoD } from '../lib/axes/display';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
@@ -1686,7 +1686,8 @@
       const hoverNode = findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight), modelForFrame());
       if (hoverNode) {
         const lines: string[] = [t('viewport.nodeTooltip').replace('{id}', String(hoverNode.id))];
-        lines.push(`(${fmtCoord(twoD.x(hoverNode.x))}, ${fmtCoord(twoD.z(get2DDisplayedVertical(hoverNode)))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
+        const projected = project2DNode(hoverNode);
+        lines.push(`(${fmtCoord(twoD.x(projected.x))}, ${fmtCoord(twoD.z(projected.y))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
         // Show displacement if results exist
         if (shown) {
           const d = displacementForFrame(hoverNode.id);
