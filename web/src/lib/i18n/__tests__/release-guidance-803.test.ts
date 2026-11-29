@@ -54,3 +54,19 @@ it('known wrong result: #2595 — Italian release and recheck notices name the p
   expect(change('cirsoc201-column-design-axes').explanation.it).toMatch(/ogni momento.*corrispondente/i);
   expect(change('spectral-cqc-and-participation').title.it).toContain('massa accoppiata ai vincoli');
 });
+
+it.skip.each(locales)('known wrong result: #2595 — %s release and recheck agree on contact rejection and the mass-matrix subspace', locale => {
+  const suffix = locale === 'en' ? '' : '.' + locale;
+  const release = readFileSync(new URL(`../../../../../docs/releases/v0.6.0${suffix}.md`, import.meta.url), 'utf8');
+  const blocks = findPost('stabileo-0-6-0')!.i18n[locale]!.blocks;
+  const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+  for (const [id, subject] of [
+    ['contact-and-cable-validity', /reject|rechaz|recus|lehnt .* ab|refus|redd|elutasít|rifiut|拒绝/i],
+    ['modal-physical-mass-range', /mass matrix|matriz de masa|matriz de massa|Massenmatrix|matrice de masse|kütle matrisi|tömegmátrix|matrice di massa|质量矩阵/i],
+  ] as const) {
+    const title = registry.find(change => change.id === id)!.title[locale];
+    expect(title).toMatch(subject);
+    expect(rows.some(row => row.includes(title))).toBe(true);
+    expect(release).toContain('[' + title + ']');
+  }
+});
