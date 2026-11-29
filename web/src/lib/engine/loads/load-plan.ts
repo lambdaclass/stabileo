@@ -59,6 +59,8 @@ import type { DrawnSection } from '../../section/drawn';
 type PlanShell = { id: number; nodes: number[]; thickness?: number; materialId?: number; curved?: boolean; offset?: import('../../model/element-3d-metadata').ShellOffset };
 
 export interface LoadModelData extends GravityModel {
+  commonStairQuads?: readonly number[];
+  unclassifiedStair?: number;
   floorMassDefinitions?: Array<{ id: number; generatedBy?: string }>;
   loads?: readonly import('../../store/model.svelte').Load[];
   massSource?: import('../dynamics/mass-source').MassSource;
@@ -731,6 +733,13 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     return { ...empty, blockedKeys };
   }
   const { entry: occ, pressure: lo } = occupancy;
+  if (input.model.unclassifiedStair !== undefined) {
+    return { ...empty, blockedKeys: [msg('loadPlan.blocked.stairOccupancy', { id: input.model.unclassifiedStair })] };
+  }
+  const stair = input.model.commonStairQuads === undefined ? undefined
+    : uniformOccupancy(codes.loads.occupancy('escalera_otros'), 'escalera_otros');
+  if (stair && !stair.ok) return { ...empty, blockedKeys: [stair.reason] };
+  if (stair) refs.push(...stair.entry.refs);
   refs.push(...occ.refs);
   derivation.push(msg('loadPlan.derivation.occupancy', {
     occupancy: msg(occ.labelKey), lo,
@@ -892,6 +901,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   }
   const area = planAreaLoads({
     layout, tributaryWidth: input.tributaryWidth, markRoofLoads: !!codes.loads.groupRoofLoads, ...(codes.loads.roofLive ? { roofLive: (r) => codes.loads.roofLive!(r) } : {}),
+    shellLive: stair ? new Map(input.model.commonStairQuads!.map(id => [id, stair.pressure])) : undefined,
     floor: { dead: deadTotal, lo: floorLo, liveOf }, roof: roofLoads, patterns: input.patterns, model: input.model,
   });
   derivation.push(...area.derivation);
@@ -1195,7 +1205,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     }
   }
 
-  const limits = codes.loads.generationBlockers({ occupancies: [occ, ...(roofOccupancy ? [roofOccupancy] : [])], roof: input.roof !== undefined });
+  const limits = codes.loads.generationBlockers({ occupancies: [occ, ...(stair ? [stair.entry] : []), ...(roofOccupancy ? [roofOccupancy] : [])], roof: input.roof !== undefined });
   blockedKeys.push(...limits.messages, ...levelRefusals);
   // A negative shell is a plate not meshed yet (`store/saved-loads.ts`): only a plain area load becomes its definition.
   if (surface.some((s) => s.quadId < 0 && s.vary)) blockedKeys.push(msg('loadPlan.blocked.unmeshedPlatePressure'));

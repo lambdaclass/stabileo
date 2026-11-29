@@ -7684,6 +7684,7 @@ const fr: Translations = {
   'loadPlan.blocked.roofDeadWithoutFloors': "La toiture reprend la charge permanente des planchers, et ce modèle n’a pas de plancher : indiquez la charge permanente propre de la toiture (bac, pannes, isolation) dans la section Toiture.",
   "loadPlan.blocked.unknownDeadEntry": "Charge permanente inconnue « {key} ». Supprimez la ligne ou remplacez-la par une charge surfacique spécifiée.",
   'loadPlan.blocked.unknownOccupancy': 'Usage inconnu « {key} ».',
+  "loadPlan.blocked.stairOccupancy": "Confirmez la catégorie de charge d’exploitation de la volée {id} et de ses paliers avant de générer les charges.",
   'loadPlan.blocked.occupancyCrossReference': 'Cet usage renvoie à l\'article {article} au lieu de donner une valeur. Saisissez la charge manuellement.',
   'loadPlan.unsupported.verbatim': '{text}',
   'loadPlan.unsupported.noSeismicMass': 'Aucune masse sismique n\'a pu être déduite du modèle ; aucune force sismique n\'a donc été générée.',

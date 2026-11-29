@@ -42,6 +42,7 @@ export interface AreaLoadsInput {
   floor: { dead: number; lo: number; liveOf: (elementId: number) => number };
   roof?: RoofLoads;
   markRoofLoads?: boolean;
+  shellLive?: ReadonlyMap<number, number>;
   /**
    * Partial loading (CIRSOC 101 §4.3.3, and Tabla 4.1 note n for a reduced Lr): L and Lr also as
    * two checkerboard arrangements, the panels and spans of one colour each (`checkerboard`), and
@@ -97,9 +98,14 @@ export function planAreaLoads(i: AreaLoadsInput): AreaLoadsResult {
   const isRoofQuad = (id: number) => !!roof && layout.roofQuads.has(id);
   const floorMass = { dead: i.floor.dead, live: i.floor.lo };
   const roofMass = roof ? { dead: roof.dead, live: roof.use === 'occupancy' ? roof.lo ?? 0 : 0 } : floorMass;
+  const shellMass = (id: number) => {
+    const pressure = isRoofQuad(id) ? roofMass : floorMass;
+    const live = i.shellLive?.get(id);
+    return live === undefined ? pressure : { ...pressure, live };
+  };
   const out: AreaLoadsResult = {
     distributed: [], nodal: [], surface: [], planned: new Set(), arranged: new Set(), arrangements: [], derivation: [], refs: [], floorMass, roofMass,
-    massOfQuad: (id) => (isRoofQuad(id) ? roofMass : floorMass),
+    massOfQuad: shellMass,
   };
 
   const shellsById = new Map(layout.shellQuads.map(shell => [shell.quadId, shell]));
@@ -210,7 +216,7 @@ export function planAreaLoads(i: AreaLoadsInput): AreaLoadsResult {
   put('D', (_id, atRoof) => (atRoof ? roof!.dead : i.floor.dead), (id) => (isRoofQuad(id) ? roof!.dead : i.floor.dead), false);
   // On a slab of shells the live load is not a member's: it goes unreduced.
   const liveQ = (id: number, atRoof: boolean) => (atRoof ? (roof!.use === 'occupancy' ? roof!.liveOf?.(id) ?? 0 : 0) : i.floor.liveOf(id));
-  put('L', liveQ, (id) => (isRoofQuad(id) ? (roof!.use === 'occupancy' ? roof!.lo ?? 0 : 0) : i.floor.lo), true);
+  put('L', liveQ, (id) => shellMass(id).live, true);
   const lrQ = (id: number, atRoof: boolean) => (atRoof ? lrOf.get(id) ?? 0 : 0);
   if (roof?.use === 'maintenance') {
     // A slab of shells is not a member with a tributary area: R1 = 1 there, the largest Lr.

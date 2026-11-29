@@ -7691,6 +7691,7 @@ const tr: Translations = {
   'loadPlan.blocked.roofDeadWithoutFloors': "Çatı, döşemelerin kalıcı yükünü alıyor ve bu modelde döşeme yok: Çatı bölümünde çatının kendi kalıcı yükünü (kaplama, aşıklar, yalıtım) girin.",
   "loadPlan.blocked.unknownDeadEntry": "Bilinmeyen sabit yük girdisi “{key}”. Satırı kaldırın veya belirtilen bir yüzey yüküyle değiştirin.",
   'loadPlan.blocked.unknownOccupancy': 'Bilinmeyen kullanım “{key}”.',
+  "loadPlan.blocked.stairOccupancy": "Yapısal yükleri üretmeden önce {id} merdiven kolu ve sahanlıkları için hareketli yük kullanım sınıfını doğrulayın.",
   'loadPlan.blocked.occupancyCrossReference': 'Bu kullanım bir değer vermek yerine {article} maddesine atıf yapıyor. Yükü elle girin.',
   'loadPlan.unsupported.verbatim': '{text}',
   'loadPlan.unsupported.noSeismicMass': 'Modelden deprem kütlesi türetilemedi, bu yüzden deprem kuvveti oluşturulmadı.',

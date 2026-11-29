@@ -20,7 +20,7 @@ beforeEach(() => {
   for (const role of ['basis', 'loads', 'wind', 'snow', 'seismic'] as const) regulationsStore.configureRole(role, {}, true);
 });
 
-it.skip.each(['generator', 'file'])('known wrong result: #2670 every flight and landing carries its own occupancy in the %s', source => {
+it.each(['generator', 'file'])('known wrong result: #2670 every flight and landing carries its own occupancy in the %s', source => {
   const text = source === 'generator' ? BUILDINGS['pro-rc-party-wall']!() : readFileSync(new URL('../../templates/examples/pro-rc-party-wall.stabileo.txt', import.meta.url), 'utf8');
   const parsed = codeToModel(text);
   expect(parsed.errors).toEqual([]);
@@ -33,7 +33,7 @@ it.skip.each(['generator', 'file'])('known wrong result: #2670 every flight and 
   expect(groups.filter(g => g.data?.liveOccupancy !== undefined)).toHaveLength(24);
 });
 
-it.skip.each([false, true])('known wrong result: #2670 common stairs use projected live pressure and require tread actions, meshed %s', meshed => {
+it.each([false, true])('known wrong result: #2670 common stairs use projected live pressure and require tread actions, meshed %s', meshed => {
   const add = (x: number, rise: number, stair: boolean) => {
     const outline = [[0, 0, 0], [2, 0, 0], [2, 2, rise], [0, 2, rise]].map(([dx, y, z]) => modelStore.addNode(x + dx!, y!, 3 + z!));
     const made = createPlate({ outline, materialId: 1, thickness: 0.15 });
@@ -46,8 +46,10 @@ it.skip.each([false, true])('known wrong result: #2670 common stairs use project
     gravity: { mode: 'panels', slab: 'twoWay', loadEveryPanel: true }, dead: [], occupancyKey: 'vivienda', tributaryWidth: 1,
     reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true });
   const dwelling = add(0, 0, false);
-  expect(plan().outcome).toBe('READY');
+  const original = plan();
+  expect(original.outcome).toBe('READY');
   const flight = add(5, 1, true), landing = add(10, 0, true);
+  expect(applyLoadPlan(original, { clearExisting: false, bothSenses: true, nameOf: tp })?.key).toBe('autoLoad.previewStale');
   const result = plan();
   const pressure = (id: number) => result.surface.filter(s => s.quadId === id && s.caseType === 'L').reduce((sum, s) => sum + s.q, 0);
   for (const [keys, target] of [[dwelling, findOccupancy('vivienda')!.uniformKNm2!], [flight, 5 * 2 / Math.hypot(2, 1)], [landing, 5]] as const) {
@@ -58,4 +60,15 @@ it.skip.each([false, true])('known wrong result: #2670 common stairs use project
   expect(result.outcome).toBe('BLOCKED');
   expect(applyLoadPlan(result, { clearExisting: false, bothSenses: true, nameOf: tp })).toBeDefined();
   expect(modelStore.loads).toHaveLength(0);
+});
+
+it('requires an occupancy decision on an older stair file before generating loads', () => {
+  const outline = [[0, 0, 3], [2, 0, 3], [2, 2, 4], [0, 2, 4]].map(([x, y, z]) => modelStore.addNode(x!, y!, z!));
+  const made = createPlate({ outline, materialId: 1, thickness: 0.15 });
+  if ('problem' in made) throw Error(made.problem);
+  modelStore.setGroupData(made.id, { ...plateEntry(made.id)!.group.data, stair: { steps: 6 } });
+  const p = buildLoadPlan({ regulations: regulationsStore.roles, model: loadPlanModel(), dead: [], occupancyKey: 'vivienda', tributaryWidth: 1,
+    reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true });
+  expect(p.blockedKeys).toEqual([{ key: 'loadPlan.blocked.stairOccupancy', params: { id: made.id } }]);
+  expect(p.surface).toEqual([]);
 });

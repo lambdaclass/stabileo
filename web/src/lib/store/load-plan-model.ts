@@ -27,8 +27,9 @@ export function physicalPlanRefusal(plan: LoadPlan): EngineMessage | undefined {
   const thermal = plan.thermal.find(load => (load.quadId ?? 0) < 0);
   if (thermal) return msg('loadPlan.blocked.unmeshedPlateThermal');
   if (surface.some(load => load.vary)) return msg('loadPlan.blocked.unmeshedPlatePressure');
-  if (!surface.length && !plan.physicalPlateSource) return;
+  if (!physicalLoadProvider && !surface.length && !plan.physicalPlateSource) return;
   const current = loadPlanModel();
+  if (!surface.length && !plan.physicalPlateSource && !current.physicalPlateSource) return;
   if (current.plateRequiringMesh !== undefined) return msg('loadPlan.blocked.meshPhysicalPlate', { id: current.plateRequiringMesh });
   const missing = surface.find(load => !current.quads?.has(load.quadId));
   if (missing) return msg('loadPlan.blocked.meshPhysicalPlate', { id: -missing.quadId });

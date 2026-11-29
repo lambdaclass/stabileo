@@ -8146,6 +8146,7 @@ const es: Record<string, string> = {
   'loadPlan.blocked.roofDeadWithoutFloors': "La cubierta toma la carga permanente de los pisos, y este modelo no tiene pisos: indicá la carga permanente de la cubierta (chapa, correas, aislación) en la sección Techo.",
   "loadPlan.blocked.unknownDeadEntry": "Carga permanente de catálogo desconocida «{key}». Elimine la fila o sustitúyala por una presión especificada.",
   'loadPlan.blocked.unknownOccupancy': 'Destino desconocido «{key}».',
+  "loadPlan.blocked.stairOccupancy": "Confirme el destino de la sobrecarga del tramo de escalera {id} y sus descansos antes de generar las cargas estructurales.",
   'loadPlan.blocked.occupancyCrossReference': 'Este destino remite al artículo {article} en lugar de dar un valor. Ingresar la carga manualmente.',
   'loadPlan.unsupported.verbatim': '{text}',
   'loadPlan.unsupported.noSeismicMass': 'No se pudo obtener masa sísmica del modelo, de modo que no se generaron fuerzas sísmicas.',

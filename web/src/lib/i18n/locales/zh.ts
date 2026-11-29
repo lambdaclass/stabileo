@@ -7853,6 +7853,7 @@ const zh: Translations = {
   "loadPlan.blocked.roofDeadWithoutFloors": "屋面承担各楼层的恒荷载，而此模型没有楼层：请在屋面部分输入屋面自身的恒荷载（屋面板、檩条、保温层）。",
   "loadPlan.blocked.unknownDeadEntry": "未知永久荷载条目“{key}”。请删除该行，或替换为明确指定的面荷载。",
   "loadPlan.blocked.unknownOccupancy": "未知的使用类别“{key}”。",
+  "loadPlan.blocked.stairOccupancy": "生成结构荷载前，请确认楼梯板 {id} 及其平台的活荷载使用类别。",
   "loadPlan.blocked.occupancyCrossReference": "此使用类别指向第 {article} 条，而未给出数值。请手动输入荷载。",
   "loadPlan.unsupported.verbatim": "{text}",
   "loadPlan.unsupported.noSeismicMass": "无法从模型中得出地震质量，因此未生成地震力。",

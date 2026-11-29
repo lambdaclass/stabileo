@@ -84,7 +84,7 @@ export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
   'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'familySeismicMassCentre', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
-  'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
+  'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'physicalStairOccupancy', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
@@ -908,6 +908,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   const quads = values(s.quads);
   if (unifiedPlates()) {
+    if (values(s.groups).some(g => {
+      const data = g.data as { stair?: unknown; liveOccupancy?: unknown } | undefined;
+      return g.kind === 'physicalMember' && !!(data?.stair || data?.liveOccupancy);
+    })) f.add('physicalStairOccupancy');
     const jambs = new Set(values(s.sections).filter(section => section.name === 'Jamba 15×15').map(section => section.id));
     if (jambs.size && elements.some(e => e.sectionId !== undefined && jambs.has(e.sectionId)
       && values(s.groups).some(g => (g.data as { kind?: string } | undefined)?.kind === 'wall'

@@ -8153,6 +8153,7 @@ const en: Record<string, string> = {
   'loadPlan.blocked.roofDeadWithoutFloors': "The roof takes the floors' dead load, and this model has no floors: enter the roof's own dead load (sheeting, purlins, insulation) in the Roof section.",
   "loadPlan.blocked.unknownDeadEntry": "Unknown permanent load entry “{key}”. Remove the row or replace it with a specified pressure.",
   'loadPlan.blocked.unknownOccupancy': 'Unknown occupancy "{key}".',
+  "loadPlan.blocked.stairOccupancy": "Confirm the live-load occupancy of stair plate {id} and its landings before generating structural loads.",
   'loadPlan.blocked.occupancyCrossReference': 'This occupancy refers to article {article} instead of giving a value. Enter the load manually.',
   'loadPlan.unsupported.verbatim': '{text}',
   'loadPlan.unsupported.noSeismicMass': 'No seismic mass could be derived from the model, so no seismic forces were generated.',

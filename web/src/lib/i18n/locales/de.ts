@@ -7684,6 +7684,7 @@ const de: Translations = {
   'loadPlan.blocked.roofDeadWithoutFloors': "Das Dach übernimmt die ständige Last der Decken, und dieses Modell hat keine Decken: Geben Sie die ständige Last des Daches (Eindeckung, Pfetten, Dämmung) im Abschnitt Dach ein.",
   "loadPlan.blocked.unknownDeadEntry": "Unbekannter Eigenlasteintrag „{key}“. Entfernen Sie die Zeile oder geben Sie stattdessen eine Flächenlast an.",
   'loadPlan.blocked.unknownOccupancy': 'Unbekannte Nutzung „{key}“.',
+  "loadPlan.blocked.stairOccupancy": "Bestätigen Sie vor der Lasterzeugung die Nutzlastkategorie des Treppenlaufs {id} und seiner Podeste.",
   'loadPlan.blocked.occupancyCrossReference': 'Diese Nutzung verweist auf Artikel {article}, statt einen Wert anzugeben. Geben Sie die Last manuell ein.',
   'loadPlan.unsupported.verbatim': '{text}',
   'loadPlan.unsupported.noSeismicMass': 'Aus dem Modell konnte keine Erdbebenmasse abgeleitet werden, daher wurden keine Erdbebenkräfte erzeugt.',

@@ -109,9 +109,14 @@ class Building {
     }
   }
 
+  private commonStairPlate(name: string, corners: Pt[], mat: number, t: number, level: number, steps?: number): void {
+    this.plate(name, corners, { kind: 'slab', typology: 'solid', liveOccupancy: 'escalera_otros',
+      levelFrom: `lv-${level}`, ...(steps === undefined ? {} : { stair: { steps } }) }, mat, t);
+  }
+
   /** An inclined flight of `steps` risers across `xa`–`xb`, rising from (`y0`, `z0`) to (`y1`, `z1`). */
   flight(name: string, xa: number, xb: number, y0: number, y1: number, z0: number, z1: number, steps: number, t: number, mat: number, k: number): void {
-    this.plate(name, [[xa, y0, z0], [xb, y0, z0], [xb, y1, z1], [xa, y1, z1]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}`, stair: { steps } }, mat, t);
+    this.commonStairPlate(name, [[xa, y0, z0], [xb, y0, z0], [xb, y1, z1], [xa, y1, z1]], mat, t, k, steps);
   }
 
   /**
@@ -135,7 +140,7 @@ class Building {
 
   /** A level landing over `box` at height `z`. */
   landing(name: string, box: Box, z: number, t: number, mat: number, k: number): void {
-    this.plate(name, [[box.x0, box.y0, z], [box.x1, box.y0, z], [box.x1, box.y1, z], [box.x0, box.y1, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, mat, t);
+    this.commonStairPlate(name, [[box.x0, box.y0, z], [box.x1, box.y0, z], [box.x1, box.y1, z], [box.x0, box.y1, z]], mat, t, k);
   }
 
   /** The beams on every axis line of level `k` from one end of the plan to the other, less the stretches `skip` says. */

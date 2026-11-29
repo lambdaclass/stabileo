@@ -7379,6 +7379,7 @@ const hu: Translations = {
   "loadPlan.blocked.roofDeadWithoutFloors": "A tető a szintek állandó terhét veszi át, ebben a modellben pedig nincsenek szintek: adja meg a tető saját állandó terhét (fedés, szelemenek, hőszigetelés) a Tető szakaszban.",
   "loadPlan.blocked.unknownDeadEntry": "Ismeretlen állandóteher-tétel: „{key}”. Törölje a sort vagy adjon meg helyette felületi terhet.",
   "loadPlan.blocked.unknownOccupancy": "Ismeretlen használati mód: \"{key}\".",
+  "loadPlan.blocked.stairOccupancy": "A terhek előállítása előtt ellenőrizze a(z) {id} lépcsőkar és a pihenők hasznos terhelési kategóriáját.",
   "loadPlan.blocked.occupancyCrossReference": "Ez a használati mód értéket nem ad meg, hanem a(z) {article}. cikkre hivatkozik. Adja meg a terhet kézzel.",
   "loadPlan.unsupported.verbatim": "{text}",
   "loadPlan.unsupported.noSeismicMass": "A modellből nem származtatható szeizmikus tömeg, ezért szeizmikus erők nem keletkeztek.",

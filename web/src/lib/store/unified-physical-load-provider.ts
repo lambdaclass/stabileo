@@ -6,7 +6,7 @@ import { plateGeometry, plateLoops, plateProblem, plateSurfaceOf } from '../mode
 import { modelStore } from './model.svelte';
 import type { PhysicalLoadProvider } from './physical-load-provider';
 
-function project(analytical: LoadModelData): LoadModelData {
+function projectGeometry(analytical: LoadModelData): LoadModelData {
   const model = modelStore.model;
   const shells = new Map<number, { id: number; nodes: number[]; thickness: number; materialId: number }>();
   const sources = [];
@@ -29,6 +29,25 @@ function project(analytical: LoadModelData): LoadModelData {
     sources.push([shell, geo.outer, model.materials.get(shell.materialId)?.rho]);
   }
   return shells.size ? { ...analytical, quads: new Map([...model.quads, ...shells]), physicalPlateSource: JSON.stringify(sources) } : analytical;
+}
+
+function project(analytical: LoadModelData): LoadModelData {
+  const geometry = projectGeometry(analytical);
+  const commonStairQuads: number[] = [];
+  const occupancyGroups: number[] = [];
+  let unclassifiedStair: number | undefined;
+  for (const group of modelStore.model.groups.values()) {
+    if (group.kind !== PHYSICAL_GROUP_KIND || !group.data) continue;
+    if (group.data.liveOccupancy === 'escalera_otros') {
+      occupancyGroups.push(group.id);
+      const quads = group.members.quads ?? [];
+      if (quads.length || group.members.plates?.length) commonStairQuads.push(...quads);
+      else commonStairQuads.push(-group.id);
+    } else if (group.data.stair || group.data.liveOccupancy !== undefined) unclassifiedStair = group.id;
+  }
+  if (!occupancyGroups.length && unclassifiedStair === undefined) return geometry;
+  return { ...geometry, commonStairQuads, unclassifiedStair,
+    physicalPlateSource: JSON.stringify([geometry.physicalPlateSource, occupancyGroups, commonStairQuads, unclassifiedStair]) };
 }
 
 export const physicalLoadProvider: PhysicalLoadProvider = {

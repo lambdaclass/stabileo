@@ -35,6 +35,7 @@ export interface PhysicalData {
   openings?: Array<{ offset: number; width: number; sill: number; height: number }>;
   /** An inclined slab that is a stair flight: its risers, the last one arriving at the landing. */
   stair?: { steps: number };
+  liveOccupancy?: 'escalera_otros';
   /** Read only from projects saved before slabs were plates: in PRO made plates (`platesFromMeshAtSolve`), in Basic 3D meshed in place by the solve (`deferred-slabs.ts`). */
   meshAtSolve?: { size: number; meshed: boolean; panel: number[] };
 }

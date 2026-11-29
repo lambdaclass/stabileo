@@ -4462,6 +4462,7 @@ const pt: Translations = {
   'loadPlan.blocked.roofDeadWithoutFloors': "A cobertura toma a carga permanente dos pisos, e este modelo não tem pisos: indique a carga permanente da cobertura (telha, terças, isolamento) na seção Cobertura.",
   "loadPlan.blocked.unknownDeadEntry": "Carga permanente de catálogo desconhecida «{key}». Remova a linha ou substitua-a por uma pressão especificada.",
   'loadPlan.blocked.unknownOccupancy': 'Uso desconhecido «{key}».',
+  "loadPlan.blocked.stairOccupancy": "Confirme a ocupação do lance de escada {id} e dos seus patamares antes de gerar as cargas estruturais.",
   'loadPlan.blocked.windRoleUnusable': 'Foram pedidas cargas de vento, mas não há uma norma de vento utilizável.',
   'loadPlan.derivation.basis': 'Base de cálculo: {regulation}.',
   'loadPlan.derivation.combinationCount': '{count} combinação(ões) geradas.',
