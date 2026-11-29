@@ -354,7 +354,7 @@ test('an eager app dictionary merged by the bundler still fails isolation', asyn
   assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' } }, ['entry.js']), /eager/);
 });
 
-test('known wrong result: #2595 — a route total cannot drop an offered locale dictionary', { todo: 'known wrong result: #2595' }, async () => {
+test('a route total cannot drop an offered locale dictionary', async () => {
   const { largestPublicChunk } = await import('./research-route-budget.mjs');
   const sizes = { 'es.js': 10000, 'it.js': 12000 };
   const size = file => sizes[file];
@@ -366,7 +366,7 @@ test('known wrong result: #2595 — a route total cannot drop an offered locale 
   assert.throws(() => largestPublicChunk(new Map([['es.js', 'es']]), ['es', 'it'], size, italian), /missing public dictionary chunk for it/);
 });
 
-test('known wrong result: #2595 — an incomplete manifest names the missing Italian dictionary entry', { todo: 'known wrong result: #2595' }, async () => {
+test('an incomplete manifest names the missing Italian dictionary entry', async () => {
   const { italianAppFiles } = await import('./research-route-budget.mjs');
   const key = 'src/lib/i18n/locales/browser/it.ts';
   assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js', dynamicImports: ['App'] } }), /missing manifest entry App/);

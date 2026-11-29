@@ -141,6 +141,12 @@ export function isBlogPostsChunk(moduleIds) {
   return moduleIds.some((id) => id.endsWith('/src/lib/blog/index.ts')) && moduleIds.every((id) => id.includes('/src/lib/blog/'));
 }
 
+function manifestChunk(manifest, key) {
+  const chunk = manifest[key];
+  if (!chunk) throw new Error(`missing manifest entry ${key}`);
+  return chunk;
+}
+
 export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = isLazyRouteBoundary) {
   const files = new Set(['index.html']);
   const seen = new Set();
@@ -148,8 +154,7 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
     const visitKey = `${key}:${lazy}`;
     if (seen.has(visitKey)) return;
     seen.add(visitKey);
-    const chunk = manifest[key];
-    if (!chunk) throw new Error(`missing manifest entry ${key}`);
+    const chunk = manifestChunk(manifest, key);
     check(key, chunk);
     files.add(chunk.file);
     for (const file of [...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
@@ -161,6 +166,9 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
 }
 
 export function largestPublicChunk(publicLocaleChunks, expectedLocales, size, italianBytes) {
+  const covered = new Set([...publicLocaleChunks.values()].flatMap(group => group.split('+')));
+  const missing = expectedLocales.filter(locale => !covered.has(locale));
+  if (missing.length) throw new Error(`missing public dictionary chunk for ${missing.join(', ')}`);
   const files = [...publicLocaleChunks.keys()];
   return {
     total: Math.max(0, ...files.map(size)),
@@ -175,7 +183,7 @@ export function italianAppFiles(manifest, dictionaryFiles = []) {
     function visit(key) {
       if (seen.has(key)) return;
       seen.add(key);
-      const chunk = manifest[key];
+      const chunk = manifestChunk(manifest, key);
       files.add(chunk.file);
       for (const dep of chunk.imports ?? []) visit(dep);
       for (const dep of chunk.dynamicImports ?? []) if (!skipItalian || !italian(dep)) visit(dep);
