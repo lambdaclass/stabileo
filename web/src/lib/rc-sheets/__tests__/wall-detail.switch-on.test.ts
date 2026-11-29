@@ -62,3 +62,13 @@ it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const)('k
   expect(detail.horizontals.y[0]).toBeCloseTo(0.09, 12);
   expect(() => wallDetail({ ...row, thickness: 0.13999 }, code)).toThrow('wall.curtainCover');
 });
+
+it.skip('known wrong result: #2670 uses ACI tie diameters for the boundary of an ACI wall', () => {
+  for (const [bar, required] of [[16, 10], [40, 16]] as const) {
+    const r = { ...wall({ t: 0.2, adopted: two(0.15, 0.2, { count: 8, diameter: bar }) }), tieDiameters: [6, 8, 10, 12, 16] };
+    const d = wallDetail(r, 'aci318-19');
+    expect(d.boundary?.ties?.dia).toBe(required);
+    if (bar === 16) expect(wallDetail(r, 'cirsoc201-2025').boundary?.ties?.dia).toBe(6);
+    expect(() => wallDetail({ ...r, tieDiameters: [6] }, 'aci318-19')).toThrow();
+  }
+});
