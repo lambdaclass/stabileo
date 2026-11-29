@@ -17,14 +17,14 @@ const line = (r: { verifications: Array<{ label: string; ok: boolean; demand?: s
 const row = makeWallRow(EC2_SET);
 
 describe('EC2 wall: the boundary bars of both ends count as vertical steel (9.6.2(1), 9.6.3(1))', () => {
-  it.skip('known wrong result: #2670 fails a wall whose boundary bars at both ends take it over 4 %', () => {
+  it('fails a wall whose boundary bars at both ends take it over 4 %', () => {
     expect(total(1.5, 12, 25)).toBeGreaterThan(0.04);
     const l = line(row(wall(1.5), ctx, cage({ count: 12, diameter: 25 }), f), 'rcSheets.ec2.v.wallRhoVMax');
     expect(l.demand).toBe(`${f(total(1.5, 12, 25) * 100, 3)} %`);
     expect(l.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 asks the horizontal steel for a quarter of the vertical steel, boundary bars included', () => {
+  it('asks the horizontal steel for a quarter of the vertical steel, boundary bars included', () => {
     const r = row(wall(3), ctx, cage({ count: 8, diameter: 20 }), f);
     const l = line(r, 'rcSheets.v.wallRhoT');
     expect(l.demand).toBe(`${f(0.25 * total(3, 8, 20) * 100, 3)} %`);

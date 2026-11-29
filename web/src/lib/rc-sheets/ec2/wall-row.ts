@@ -1,7 +1,7 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
+import { wallBoundaryArea, wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { wallTieListCheck } from '../wall-detail';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
@@ -69,6 +69,7 @@ interface Eval {
 function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m: Mat): Eval {
   const p = set.p, t = d.thickness, L = d.length;
   const rhoV = rhoOf(a.vertical, a.curtains, t), rhoH = rhoOf(a.horizontal, a.curtains, t);
+  const rhoVTotal = rhoV + wallBoundaryArea(L, t, c.cover, a) / (L * t);
   const dd = 0.8 * L;
   const asl = rhoV * t * (L / 2) + (a.boundary ? (a.boundary.count / 2) * barArea(a.boundary.diameter) * 1e-4 : 0);
   const aswS = a.horizontal.spacing > 0 ? (a.curtains * barArea(a.horizontal.diameter) * 1e-4) / a.horizontal.spacing : 0;
@@ -86,8 +87,7 @@ function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m:
     pm: d.combos.map((k) => inPlane(d, c, a, m, k.pu, k.mu)),
     out: outs.map((o) => o.v), outH: outs.map((o) => o.h),
     shear: d.combos.map((k, i) => ratioOf(k.vu, shear[i]!.vrd)),
-    rhoV, rhoH, rhoVMin: 0.002, rhoHMin: Math.max(0.25 * rhoV, 0.001), rhoHShear,
-    rhoVTotal: rhoV + (a.boundary ? (a.boundary.count * barArea(a.boundary.diameter) * 1e-4) / (L * t) : 0),
+    rhoV, rhoH, rhoVMin: 0.002, rhoHMin: Math.max(0.25 * rhoVTotal, 0.001), rhoHShear, rhoVTotal,
     sMaxV: Math.min(3 * t, 0.4), sMaxH: 0.4,
     vrdMin: Math.min(Infinity, ...shear.map((s) => s.vrd)), vrdc: s0.vrdc, cot: s0.cotTheta,
   };

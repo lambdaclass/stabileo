@@ -43,6 +43,10 @@ function boundaryLayout(length: number, thickness: number, cover: number, r: Wal
 /** False when the boundary bars of the two ends would come closer than the clear spacing, so the layout cannot be built. */
 export const wallBoundaryFits = (length: number, thickness: number, cover: number, r: WallReinforcement): boolean => !boundaryLayout(length, thickness, cover, r).overlaps;
 
+/** The area of the boundary bars at both ends of a wall, m², as its section lays them. */
+export const wallBoundaryArea = (length: number, thickness: number, cover: number, r: WallReinforcement): number =>
+  boundaryLayout(length, thickness, cover, r).edge.reduce((t, b) => t + b.area, 0);
+
 /** The vertical bars of a wall in its section, x along the length, y across the thickness, m about the centre. */
 export function wallVerticalBars(length: number, thickness: number, cover: number, r: WallReinforcement): Array<Bar & { mark: string; boundary?: true }> {
   const out: Array<Bar & { mark: string; boundary?: true }> = [];
