@@ -110,7 +110,6 @@ describe('the teacher marks against the student\'s own variant', () => {
   it('an answer that cannot be marked again earns nothing, whatever the file says, and keeps what it said', () => {
     const sub = rightAnswersFor('4004');
     sub.answers = [
-      { label: 'old', answer: '1', outcome: 'correct' },
       { key: 'sk:0', label: 'sketch', answer: '', outcome: 'correct' },
       { key: 'c:0', label: 'revealed', answer: '', outcome: 'correct', revealed: true },
     ];

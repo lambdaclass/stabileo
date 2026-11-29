@@ -115,7 +115,7 @@ export function remarkSubmission(spec: EduExerciseSpec, sub: Submission): Remark
   let ex;
   try { ex = variantOf(spec, which); } catch { return null; }
   if (sub.exerciseRevision !== undefined && !matchesExerciseRevision(ex, sub.exerciseRevision)) return null;
-  if (!isParametric(spec) && sub.answers.length && sub.answers.every(a => !a.key)) return null;
+  if (sub.answers.some(a => !a.key)) return null;
   const results = solveModel(ex.model, ex.solverType);
   if (typeof results === 'string') return null;
   const forces = results.elementForces as ElementForces[];
