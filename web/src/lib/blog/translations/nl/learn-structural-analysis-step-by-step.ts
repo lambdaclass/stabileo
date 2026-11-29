@@ -65,14 +65,14 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Voorbeelden → Doorlopende ligger, daarna Geavanceerd → Invloedslijn, en tik op een doorsnede van de ligger. Er zijn lijnen voor reacties, moment, dwarskracht, normaalkracht, verplaatsingen en rotaties, in elke doorsnede, staafuiteinden inbegrepen, en de doorsnede kan achteraf worden verplaatst. Het paneel belast de lijn met de permanente belasting g, de veranderlijke belasting q en een puntlast P voor de uiterste waarden, tekent de omhullende langs de staaf en opent de stap-voor-stapuitleg met de figuren van Müller-Breslau. “Belastinggevallen en omhullenden” vindt de grootste en kleinste effecten. De momentenlijn is positief waar ze de onderste vezel op trek belast, zoals het statische diagram."
+      "t": "Voorbeelden → Doorlopende ligger, daarna Geavanceerd → Invloedslijn, en tik op een doorsnede van de ligger. Er zijn lijnen voor reacties, moment, dwarskracht, normaalkracht, verplaatsingen en rotaties, in elke doorsnede, staafuiteinden inbegrepen, en de doorsnede kan achteraf worden verplaatst. Het paneel belast de lijn met de permanente belasting g, de veranderlijke belasting q en een puntlast P voor de uiterste waarden, tekent de omhullende langs de staaf en opent de stap-voor-stapuitleg met de figuren van Müller-Breslau. “Belastinggevallen en omhullenden” vindt de grootste en kleinste effecten. De invloedslijn voor het buigend moment is positief waar ze de onderste vezel op trek belast, zoals het statische diagram."
     },
     {
       "k": "img",
       "base": "blog/course-influence",
       "w": 1600,
       "h": 1000,
-      "alt": "Het voorbeeld Doorlopende ligger met de momentenomhullende die is verkregen door de invloedslijnen te belasten, rood voor het maximum en blauw voor het minimum, en het paneel dat de momentenlijn 2 m van de linkeroplegging belast met g = 10 en q = 5 kN/m: maximum 20.00 kN·m en minimum 10.00 kN·m, elk bevestigd door een directe berekening.",
+      "alt": "Het voorbeeld Doorlopende ligger met de momentenomhullende die is verkregen door de invloedslijnen te belasten, rood voor het maximum en blauw voor het minimum, en het paneel dat de invloedslijn voor het buigend moment in de doorsnede op 2 m van de linkeroplegging belast met g = 10 en q = 5 kN/m: maximum 20.00 kN·m en minimum 10.00 kN·m, elk bevestigd door een directe berekening.",
       "caption": "De invloedslijn voor het moment, belast voor haar uiterste waarden, en de omhullende langs de ligger."
     },
     {

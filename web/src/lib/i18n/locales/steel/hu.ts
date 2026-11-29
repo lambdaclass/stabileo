@@ -559,6 +559,7 @@ const steelHu: Translations = {
   "steel.f62.branch.slender": "karcsú öv (F.6.2(c))",
   "steel.f62.branch.undetermined": "az ág meghatározatlan",
   "steel.f62.missing.flangeGeometry": "Övszélesség és övvastagság.",
+  "steel.f62.missing.symmetricSy": "Az I/H szelvény gyenge tengelyre vonatkozó másodrendű nyomatéka vagy rugalmas keresztmetszeti tényezője.",
   "steel.f62.missing.minimumSy": "Az U szelvény gyenge tengelyre vonatkozó legkisebb rugalmas keresztmetszeti tényezője.",
   "steel.f62.missing.slendernessLimits": "Adjon meg pozitív Fy folyáshatárt a B.4.1b táblázat 14. esetéhez: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).",
   "steel.f62.lambdaLabel": "Övkarcsúság λf",

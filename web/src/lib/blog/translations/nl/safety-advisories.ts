@@ -898,7 +898,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-070",
-          "Doorbuiging en rotatie in het binnenste deel van een staaf lieten overspanningsbelastingen weg (#2143). Beoordeel vervormde vormen, onderwijsuitlezingen en toetsingen van de gebruiksgrenstoestand voor staal en beton, inclusief volledige en gedeeltelijke trapezia. Belaste terugwinning zonder voldoende EI weigert nu expliciet.",
+          "Doorbuiging en rotatie in het binnenste deel van een staaf lieten overspanningsbelastingen weg (#2143). Beoordeel vervormde vormen, onderwijsuitlezingen en toetsingen van de gebruiksgrenstoestand voor staal en beton, inclusief volledige en gedeeltelijke trapeziumbelastingen en geconcentreerde momenten tussen de staafuiteinden. Belaste terugwinning zonder voldoende EI weigert nu expliciet.",
           "Hoog",
           "Verholpen in 0.6.2"
         ],
@@ -1622,7 +1622,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In 2D vloeit een staaf wanneer (N/Np)² + |M|/Mp groter is dan 1. In 3D gebruikte de solver (N/Np)² + (My/Mpy)² + (Mz/Mpz)², met gekwadrateerde momentverhoudingen, zodat bij normaalkracht of buiging om beide assen een 3D-staaf later vloeide dan dezelfde staaf in 2D en de gemelde benutting laag was: met N = 0.5·Np kwam de belasting bij eerste vloeien 15 % te hoog uit. 3D gebruikt nu (N/Np)² + |My|/Mpy + |Mz|/Mpz, wat voor buiging om één as het 2D-oppervlak is. Deze solver is alleen bereikbaar via de rekenkern of zijn WASM-API: geen enkel scherm van de app roept hem aan, dus resultaten op stabileo.com zijn niet getroffen."
+      "t": "In 2D vloeit een staaf wanneer (N/Np)² + |M|/Mp groter is dan 1. In 3D gebruikte de solver (N/Np)² + (My/Mpy)² + (Mz/Mpz)², met gekwadrateerde momentverhoudingen. Bij eenassige buiging met N = 0,5·Np kwam de belasting bij eerste vloeien ongeveer 15 % te hoog uit. Bij tweeassige buiging onderschatte het oude criterium de benutting ten opzichte van de gecorrigeerde 3D-interactieformule. 3D gebruikt nu (N/Np)² + |My|/Mpy + |Mz|/Mpz, wat voor buiging om één as het 2D-oppervlak is. Deze solver is alleen bereikbaar via de rekenkern of zijn WASM-API: geen enkel scherm van de app roept hem aan, dus resultaten op stabileo.com zijn niet getroffen."
     },
     {
       "k": "ext",

@@ -152,7 +152,7 @@ export function f62Report(input: F62Input): F62Report {
     ? iMinor / bf
     : input.minimumSy != null && Number.isFinite(input.minimumSy) && input.minimumSy > 0 ? input.minimumSy : null;
 
-  const missingModulus = divisor === 1 && sy === null ? ['steel.f62.missing.minimumSy'] : [];
+  const missingModulus = sy === null ? [divisor === 1 ? 'steel.f62.missing.minimumSy' : 'steel.f62.missing.symmetricSy'] : [];
   const geometry = {
     bfM: bf, flangeSlenderness: lambdaF, slendernessFormula: 'bf/tf' as const,
     fcrMPa: fcr, syM3: sy,

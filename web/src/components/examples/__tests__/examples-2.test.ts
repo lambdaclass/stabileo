@@ -187,8 +187,11 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   });
   expect(ties.length).toBeGreaterThan(1);
   expect(ties[0]).toBeCloseTo(spacing / 2, 12);
-  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
-  expect(ties.at(-1)! + spacing).toBeGreaterThanOrEqual(HEIGHT);
+  for (let i = 1; i < ties.length - 1; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
+  expect(ties.at(-1)!).toBe(HEIGHT - spacing / 2);
+  expect(ties.at(-1)!).toBeGreaterThan(ties.at(-2)!);
+  expect(ties.at(-1)! - ties.at(-2)!).toBeLessThanOrEqual(spacing + Number.EPSILON * HEIGHT);
+  expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
 }
 
@@ -204,12 +207,12 @@ it('known wrong result: #2595 — depth alone governs the rectangular column ele
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
 });
 
-it.skip('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
+it('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
   const { xy, cells, values } = run(rcColumn, { b: 0.40, barDia: 20 }).views.elevation;
   const ties = values.flatMap((category, i) => {
     const a = xy[2 * cells[2 * i] + 1], b = xy[2 * cells[2 * i + 1] + 1];
     return category === 1 && a === b ? [a] : [];
   });
   expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
-  expect(HEIGHT - ties.at(-1)!).toBeLessThanOrEqual(0.32 / 2);
+  expect(ties.at(-1)!).toBeGreaterThanOrEqual(HEIGHT - 0.32 / 2);
 });

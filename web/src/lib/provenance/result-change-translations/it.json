@@ -952,7 +952,7 @@
     "title": "Direzioni esatte per i carichi piani sulle aste"
   },
   "planar-member-projection-equilibrium": {
-    "explanation": "L’assemblaggio e il recupero piani non lineari proiettano le azioni delle aste usando le componenti della corda su una lunghezza comune. I carichi che si bilanciano si annullano nelle reazioni vincolari e le azioni permanenti perpendicolari contribuiscono con sforzo normale recuperato nullo.",
+    "explanation": "L’assemblaggio e il recupero piani non lineari proiettano le azioni delle aste usando le componenti della corda su una lunghezza comune. I carichi che si bilanciano si annullano nelle reazioni vincolari e i carichi a direzione globale fissa perpendicolari alla corda corrente contribuiscono con sforzo normale recuperato nullo.",
     "title": "Mantieni l’equilibrio nelle proiezioni piane non lineari delle aste"
   },
   "planar-nodal-vectors": {
@@ -1300,7 +1300,7 @@
     "title": "Guscio solido (SHB8) non più troppo rigido nelle piastre sottili"
   },
   "shell-edge-load-sign": {
-    "explanation": "I carichi quadEdge e quad9Edge ora seguono la convenzione documentata (qn positivo verso l’esterno). Un modello salvato che ne contiene uno ora produce forze nella direzione opposta; non c’è migrazione automatica.",
+    "explanation": "I carichi quadEdge e quad9Edge ora seguono la convenzione documentata (qn positivo verso l’esterno). Si inverte il contributo di qn. Nei modelli salvati controlla il suo segno rispetto alla normale uscente; non c’è migrazione automatica.",
     "title": "I carichi sui bordi dei gusci invertono direzione"
   },
   "shell-envelope-per-component": {
@@ -1664,8 +1664,8 @@
     "title": "Elementi portanti del vento e larghezze continue affusolate"
   },
   "wind-endpoint-arithmetic": {
-    "explanation": "Riesegui le analisi dei carichi sulle aste rifiutate agli estremi arrotondati del vento. La mappatura condivisa della geometria ora porta coordinate e densità insieme attraverso validazione, assemblaggio e recupero. Sbalzi distinti e intervalli sotto il limite sono ancora rifiutati (#2222, #2223). Gli estremi decimali delle stazioni ora si risolvono anche rispetto alle celle di arrotondamento di entrambi i nodi memorizzati, usando il mappatore condiviso degli estremi in ogni percorso del solutore. Il limite di arrotondamento esistente e il limite relativo dell’intervallo restano in vigore. La validazione dell’adattatore web ora chiama lo stesso certificato di estremo di Rust prima di verificare l’intervallo; la mappatura nativa di coordinate e densità resta autorevole. Le suddivisioni delle aste ora usano quel certificato prima del ritaglio, mappando insieme le coordinate di origine e ogni coppia di intensità di estremo attraverso la verifica nativa di conservazione di forza e momento.",
-    "title": "Gli estremi delle aste di vento con appoggio restano risolvibili"
+    "explanation": "Riesegui le analisi dei carichi sulle aste rifiutate agli estremi arrotondati del vento. La mappatura condivisa della geometria ora porta coordinate e densità insieme attraverso validazione, assemblaggio e recupero. Sono ancora rifiutati gli intervalli di carico che superano un estremo dell’asta oltre quanto spiega l’arrotondamento e quelli sotto il limite di lunghezza (#2222, #2223). Gli estremi decimali delle stazioni ora si risolvono anche rispetto alle celle di arrotondamento di entrambi i nodi memorizzati, usando il mappatore condiviso degli estremi in ogni percorso del solutore. Il limite di arrotondamento esistente e il limite relativo dell’intervallo restano in vigore. La validazione dell’adattatore web ora chiama lo stesso certificato di estremo di Rust prima di verificare l’intervallo; la mappatura nativa di coordinate e densità resta autorevole. Le suddivisioni delle aste ora usano quel certificato prima del ritaglio, mappando insieme le coordinate di origine e ogni coppia di intensità di estremo attraverso la verifica nativa di conservazione di forza e momento.",
+    "title": "Gli estremi arrotondati dei carichi da vento sulle aste restano risolvibili"
   },
   "wind-member-pressure-transfer": {
     "explanation": "Il vento continuo generato poteva diventare forze di estremità, conservando le risultanti globali ma cambiando taglio, flessione e deformazione delle aste. Rigenera i carichi W e Wa, poi riesegui analisi, combinazioni e verifiche di progetto. Gli edifici aperti richiedono la procedura dichiarata per coperture libere e il grado di ostruzione sotto la copertura, anche quando si fornisce un profilo di pressione. Le partizioni degli elementi portanti irrisolte e i momenti torcenti distribuiti rifiutano esplicitamente. Risolvere di nuovo i carichi salvati non li corregge (#2220).",

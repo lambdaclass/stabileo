@@ -628,6 +628,7 @@ const steelEs: Record<string, string> = {
   'steel.f62.branch.slender': 'ala esbelta (F.6.2(c))',
   'steel.f62.branch.undetermined': 'rama indeterminada',
   'steel.f62.missing.flangeGeometry': 'Ancho y espesor del ala.',
+  "steel.f62.missing.symmetricSy": "Momento de inercia o módulo resistente elástico de la sección I/H respecto del eje débil.",
   "steel.f62.missing.minimumSy": "Módulo resistente elástico mínimo del canal respecto del eje débil.",
   'steel.f62.missing.slendernessLimits': 'Ingresá una Fy positiva para el caso 14 de la Tabla B.4.1b: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
   'steel.f62.lambdaLabel': 'Esbeltez del ala λf',

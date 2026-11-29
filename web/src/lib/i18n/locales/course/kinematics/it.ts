@@ -124,7 +124,7 @@ const words: Translations = {
   "course.kinematics.dsm.rigid.fCaption": "Carichi ridotti F* = Tᵀ·(F − K_ff·u⁰). ",
   "course.kinematics.dsm.rigid.solve": "Si risolve K*·q = F* e ogni grado di libertà segue da u_f = u⁰ + T·q. ",
   "course.kinematics.dsm.rigid.qCaption": "Spostamenti indipendenti q. ",
-  "course.kinematics.dsm.rigid.axial": "Le aste rigide non si allungano, quindi il loro sforzo normale non deriva da EA/L·e: deriva dall’equilibrio delle forze dei nodi, con ogni altra azione già nota. ",
+  "course.kinematics.dsm.rigid.axial": "La deformazione assiale meccanica delle aste rigide è nulla, quindi il loro sforzo normale non deriva da EA/L·e: deriva dall’equilibrio delle forze dei nodi, con ogni altra azione già nota. ",
   "course.kinematics.dsm.rigid.axialCaption": "Sforzi normali delle aste rigide, dall’equilibrio dei nodi. ",
   "course.kinematics.dsm.rigid.selfStress": "Alcune aste rigide formano un insieme che il solo equilibrio non può risolvere (un’asta tra due incastri, per esempio); il loro sforzo normale si ripartisce con la minima energia, secondo le loro flessibilità L/EA. ",
   "course.kinematics.dsm.rigid.reactions": "Le reazioni includono gli sforzi normali delle aste rigide che raggiungono ciascun vincolo. ",

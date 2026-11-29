@@ -48,7 +48,7 @@ const body: PostBody = {
         [
           "SA-2026-068",
           "Alta",
-          "La torsione poteva risultare verificata con staffe progettate inadeguate (#2141). Riesegui le verifiche di progetto del calcestruzzo e controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e i casi di torsione non verificati. Un’armatura longitudinale non verificata non è una gabbia che passa la verifica."
+          "La torsione poteva risultare verificata con staffe progettate inadeguate (#2141). Riesegui le verifiche di progetto del calcestruzzo e controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati. Un’armatura longitudinale non verificata non è una gabbia che passa la verifica."
         ]
       ]
     },

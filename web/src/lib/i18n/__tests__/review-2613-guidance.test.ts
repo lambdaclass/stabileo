@@ -86,7 +86,7 @@ it.each([
   ["nl", "the-determinism-boundary", "Statisch evenwicht: ΣR + ΣF_applied = 0"],
   ["nl", "the-determinism-boundary", "ongeacht geometrie, materialen of opleggingen. Bij dynamisch evenwicht tellen ook traagheid en demping mee."],
   ["nl", "the-determinism-boundary", "de garantie zou gelden voor de bewerkingen en invoer die het bewijs omvat. De selectie van resultaten voor een rapport vergt een eigen controle."],
-  ["nl", "torsion-bredt-saint-venant", "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning T·t/J is het grootst in de dikste strip."],
+  ["nl", "torsion-bredt-saint-venant", "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning |T|·t/J is het grootst in de dikste strip."],
   ["nl", "verificacion-flexion-cirsoc-201", "en εt kan dalen. φ blijft 0,90 zolang de doorsnede trekgestuurd is en begint pas in het overgangsgebied te dalen."],
 ] as const)('known wrong result: #2613 — publication %s preserves %s', (locale, slug, expected) => {
   const page = slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug);

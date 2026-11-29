@@ -559,6 +559,7 @@ const steelZh: Translations = {
   "steel.f62.branch.slender": "slender 翼缘（F.6.2(c)）",
   "steel.f62.branch.undetermined": "分支未确定",
   "steel.f62.missing.flangeGeometry": "翼缘宽度和厚度。",
+  "steel.f62.missing.symmetricSy": "工字形或 H 形截面绕弱轴的惯性矩或弹性截面模量。",
   "steel.f62.missing.minimumSy": "槽钢绕弱轴的最小弹性截面模量。",
   "steel.f62.missing.slendernessLimits": "请输入正的 Fy，以计算表 B.4.1b 第 14 种情况的限值：λpf = 0.38√(E/Fy)，λrf = 1.00√(E/Fy)。",
   "steel.f62.lambdaLabel": "翼缘宽厚比 λf",

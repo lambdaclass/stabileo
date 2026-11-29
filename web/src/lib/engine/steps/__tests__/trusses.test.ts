@@ -601,7 +601,7 @@ describe.each([false, true])('compatibility reaction sketch, inextensible %s', i
 });
 
 describe.each([false, true])('compatibility worksheet presentation, inextensible %s', inextensible => {
-  it.skip.each([
+  it.each([
     [0, '0', '0'],
     [5e-13, '-5 \\cdot 10^{-13}', '5·10⁻¹³'],
     [-1e-12, '10^{-12}', '1·10⁻¹²'],
@@ -631,7 +631,7 @@ it('known wrong result: #2613 — formats the smallest finite worksheet value wi
 });
 
 describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %s', inextensible => {
-  it.skip.each([
+  it.each([
     [10000, 10, -9.999995, true],
     [0, 10, -9.999995, true],
     [10000, 10, -10, false],
@@ -658,7 +658,7 @@ describe.each([false, true])('mixed-unit compatibility worksheet, inextensible %
 });
 
 describe.each([false, true])('compatibility worksheet with inextensible option %s', inextensible => {
-  it.skip.each([10, -10])('known wrong result: #2613 — both sides of a midspan axial force %s', px => {
+  it.each([10, -10])('known wrong result: #2613 — both sides of a midspan axial force %s', px => {
     const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
     const bar = modelStore.addElement(base, tip, 'frame');
     modelStore.addSupport(base, 'fixed');
@@ -671,7 +671,7 @@ describe.each([false, true])('compatibility worksheet with inextensible option %
     ]);
   });
 
-  it.skip.each(['x', 'z'] as const)('known wrong result: #2613 — thrust cannot mask a missing %s reaction', axis => {
+  it.each(['x', 'z'] as const)('known wrong result: #2613 — thrust cannot mask a missing %s reaction', axis => {
     const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
     modelStore.addElement(base, tip, 'frame');
     modelStore.addSupport(base, 'fixed');

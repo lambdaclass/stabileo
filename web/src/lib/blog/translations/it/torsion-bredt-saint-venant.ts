@@ -162,7 +162,7 @@ const body: PostBody = {
       "items": [
         "La sezione ha una sola cella chiusa a parete sottile? Usa Bredt con Aₘ sulla linea media. Per più celle imponi equilibrio e compatibilità della torsione.",
         "Per una sezione aperta a pareti sottili, ogni parete contribuisce a J in proporzione alla sua lunghezza e al cubo dello spessore. A parità di T e J la tensione tangenziale massima cresce con lo spessore.",
-        "È circolare? Cauchy, ed è esatta. Se usi anche Bredt, aspettati che risulti basso.",
+        "È circolare? Cauchy, ed è esatta. Se usi anche Bredt, la tensione risulta inferiore al picco esatto sulla superficie esterna.",
         "L’ingobbamento è impedito? Allora De Saint-Venant da sola non basta."
       ]
     },

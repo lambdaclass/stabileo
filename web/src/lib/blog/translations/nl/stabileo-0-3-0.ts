@@ -72,7 +72,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De overige berichten gaan over het responsspectrum met CQC, vlakke modellen die in 3D worden berekend met knoopmomenten, opleggingen die van veer naar stijf zijn veranderd, bogen buiten het X–Z-vlak, de grondcurven p-y, t-z en q-z, de volumeschaal in dunne platen en, voor wie de rekenkern of de API rechtstreeks gebruikt, materieel niet-lineaire analyse, gekromde MITC9-elementen en temperatuurbelastingen op staven."
+      "t": "De overige berichten gaan over het responsspectrum met CQC, vlakke modellen die in 3D worden berekend met knoopmomenten, opleggingen die van veer naar stijf zijn veranderd, bogen met bijna verticale segmenten (krommen in het horizontale vlak zijn niet getroffen), de grondcurven p-y, t-z en q-z, de volumeschaal in dunne platen en, voor wie de rekenkern of de API rechtstreeks gebruikt, materieel niet-lineaire analyse, gekromde MITC9-elementen en temperatuurbelastingen op staven."
     },
     {
       "k": "h",

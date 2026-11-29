@@ -694,7 +694,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-036",
-          "Passaggio da 3D a 2D su Y–Z o X–Y: i vincoli venivano letti come se il telaio fosse in X–Z (tiranti di spostamento laterale persi o applicati fuori piano)",
+          "Passaggio da 3D a 2D su Y–Z o X–Y: i vincoli venivano letti come se il telaio fosse in X–Z (vincoli allo spostamento laterale persi o applicati fuori piano)",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -760,7 +760,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-047",
-          "Gusci: un caso di carico che imponeva uno spostamento di vincolo perdeva le tensioni nei gusci, e combinazioni e inviluppi sommavano solo le tensioni nei gusci degli altri casi (poteva essere non a favore di sicurezza, senza avviso); da 0.2.0 a 0.4.0",
+          "Gusci: un caso di carico che imponeva uno spostamento di vincolo perdeva le tensioni nei gusci, e le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti (poteva essere non a favore di sicurezza, senza avviso); da 0.2.0 a 0.4.0",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -1622,7 +1622,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto: con N = 0,5·Np il carico al primo snervamento risultava superiore del 15 %. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
+      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. Nell’esempio monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore di circa il 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
     },
     {
       "k": "ext",

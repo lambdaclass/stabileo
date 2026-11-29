@@ -610,6 +610,7 @@ const steelTr: Translations = {
   'steel.f62.branch.slender': 'narin başlık (F.6.2(c))',
   'steel.f62.branch.undetermined': 'dal belirlenemedi',
   'steel.f62.missing.flangeGeometry': 'Başlık genişliği ve kalınlığı.',
+  "steel.f62.missing.symmetricSy": "I/H kesitin zayıf eksene göre atalet momenti veya elastik kesit modülü.",
   "steel.f62.missing.minimumSy": "Kanal kesitin zayıf eksene göre en küçük elastik kesit modülü.",
   'steel.f62.missing.slendernessLimits': 'Tablo B.4.1b durum 14 için pozitif Fy girin: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
   'steel.f62.lambdaLabel': 'Başlık narinliği λf',

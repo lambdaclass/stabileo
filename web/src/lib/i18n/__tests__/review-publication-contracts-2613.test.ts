@@ -12,7 +12,7 @@ import italian from '../../provenance/result-change-translations/it.json';
 import dutch from '../../provenance/result-change-translations/nl.json';
 import { allDictFor } from '../locales/all';
 
-it.skip.each([
+it.each([
   ["nl", "course.dynamics.sdof.dataCaption", "hoekfrequentie (rad/s) van de harmonische kracht, met Ω = 2πf"],
   ["nl", "course.dynamics.sdof.regime.is.critical", "dit is de grens tussen een oscillerende en een niet-oscillerende vrije respons"],
   ["nl", "course.dynamics.mdof.part.why", "neemt sterk deel aan de beweging bij basisexcitatie in die richting"],
@@ -63,10 +63,10 @@ it.skip.each([
   expect(allDictFor(locale)[key]).toContain(phrase);
 });
 
-it.skip.each([
+it.each([
   ["v0.6.0.nl.md", "SA-2026-051", "maatgevende snedekrachten en momenten en de daarop gebaseerde staafdimensionering"],
   ["v0.6.0.nl.md", "SA-2026-060", "de maatgevende snedekrachten en momenten en de daarop gebaseerde ontwerpen"],
-  ["v0.4.0.nl.md", "CIRSOC 301-staaloordelen (#461): een grenstoestand die de engine niet kan beoordelen, houdt de staaf vast («niet beoordeeld») in plaats van hem af te keuren; niet-opgegeven fabricage (gewalst of gelast) en belastinghoogte worden in beide richtingen getoetst; H.1 wordt beoordeeld op krachten die samen optreden, dus sommige verhoudingen dalen; onafgesteunde lengtes per as en per flens; dwarskracht om de zwakke as (G.6) wordt getoetst; 0.95 tot 1.00 geldt als waarschuwing", "dwarskracht evenwijdig aan de flenzen"],
+  ["v0.4.0.nl.md", "CIRSOC 301-staaloordelen (#461)", "dwarskracht evenwijdig aan de flenzen"],
   ["v0.6.0.it.md", "SA-2026-049", "Un vincolo rigido e una molla sullo stesso grado di libertà"],
   ["v0.6.1.nl.md", "SA-2026-068", "controleer de beugeloppervlakte en de beugelafstand op de wapeningstekeningen. Gebruik die waarden om de dwarscapaciteit en alle getroffen torsiegevallen opnieuw te toetsen, ook eerder geslaagde gevallen"],
   ["v0.6.3.nl.md", "SA-2026-044", "Het 3D-certificaat dekt de ondergrens van de bezwijklastfactor. De berekende geschiedenis van de plastische scharnieren is niet gecertificeerd."],
@@ -83,7 +83,7 @@ it.skip.each([
   expect(markdown.split('\n').some(line => line.includes(entry) && line.includes(phrase))).toBe(true);
 });
 
-it.skip.each([
+it.each([
   ["nl", "end-to-end-certificates", "Hoe Stabileo ondersteunde raamwerken en vakwerken onafhankelijk opnieuw opbouwt en de verplaatsingen certificeert als de modelgebonden controle slaagt"],
   ["nl", "learn-structural-analysis-step-by-step", "De invloedslijn voor het buigend moment is positief"],
   ["nl", "learn-structural-analysis-step-by-step", "de invloedslijn voor het buigend moment in de doorsnede op 2 m"],
@@ -110,7 +110,7 @@ it.skip.each([
   expect(JSON.stringify(article?.i18n[locale])).toContain(phrase);
 });
 
-it.skip.each([
+it.each([
   [CHANGELOG.flatMap(entry => entry.i18n.it.items).join(' '), "carichi distribuiti con un intervallo di carico troppo corto"],
   [CHANGELOG.flatMap(entry => entry.i18n.nl.items).join(' '), "Verdeelde belastingen met een te kort belast interval"],
   [JSON.stringify(feher.nl), "Bij Θ = {t}, Δ = {d} veranderde het berekende pad van evenwichtstak. Dit kan op fysische doorslag wijzen."],

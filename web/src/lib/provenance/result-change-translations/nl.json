@@ -188,7 +188,7 @@
     "title": "Staal: H.1 op gelijktijdig werkende krachten, lengtes per as en per flens, dwarskracht om de zwakke as"
   },
   "cirsoc301-ltb-top-flange": {
-    "explanation": "Zonder opgegeven belastingpositie gaat CIRSOC 301 bij kip nu uit van belasting op de bovenflens (het ongunstigste geval). Het buigend draagvermogen van niet-gesteunde liggers kan lager uitkomen.",
+    "explanation": "Zonder opgegeven belastingpositie gaat CIRSOC 301 bij kip nu uit van belasting op de bovenflens (ongunstig bij neerwaartse belasting). Het buigend draagvermogen van niet-gesteunde liggers kan lager uitkomen.",
     "title": "CIRSOC 301-kip: standaard belasting op de bovenflens"
   },
   "cirsoc301-member-checks": {
@@ -632,7 +632,7 @@
     "title": "Niveaumassa in breedtemodus volgt belaste dragers"
   },
   "ground-motion-coupled-mass": {
-    "explanation": "De belasting door relatieve beweging bevat nu M_fr·r_r; tot ongeveer 50 % van de belasting viel weg. Tijdsdomeinanalyses met massaloze vrijheidsgraden krijgen geen onechte beginversnelling meer.",
+    "explanation": "De belasting door relatieve beweging bevat nu de krachtbijdrage −(M_fr·r_r)·a_g, met a_g de grondversnelling; tot ongeveer 50 % van de belasting viel weg. Tijdsdomeinanalyses met massaloze vrijheidsgraden krijgen geen onechte beginversnelling meer.",
     "title": "Grondbeweging bevat de aan de opleggingen gekoppelde massa"
   },
   "harmonic-dc-equilibration": {
@@ -1156,7 +1156,7 @@
     "title": "Betonliggers met een vloer erop worden getoetst op buiging over de doorsnedehoogte, om de horizontale doorsnedeas"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "De ACI 318- en EN 1992-1-1-controles onder PRO andere normen lazen alleen buiging, dwarskracht en normaalkracht, zodat een gewapend-betonstaaf met grote torsie kon slagen (SA-2026-040). Zo'n staaf wordt nu als torsie niet getoetst gemarkeerd en slaagt niet: voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht. Voor EN 1992 geldt dit telkens wanneer de staaf torsie draagt. Voer die controles opnieuw uit op betonnen staven met torsie.",
+    "explanation": "De ACI 318- en EN 1992-1-1-controles onder PRO andere normen lazen alleen buiging, dwarskracht en normaalkracht, zodat een gewapend-betonstaaf met grote torsie kon slagen (SA-2026-040). Zo'n staaf wordt nu als torsie niet getoetst gemarkeerd en slaagt niet: voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht. Voor EN 1992 geldt dit telkens wanneer de staaf torsie draagt. Voer die controles opnieuw uit op betonnen staven met torsie.",
     "title": "ACI 318 en EN 1992: betonnen staven met torsie worden als niet getoetst gemarkeerd"
   },
   "rc-settled-seat-certification": {
@@ -1512,8 +1512,8 @@
     "title": "SSI geeft opleggingsreacties terug en neemt grondveren mee in voorwaardekrachten"
   },
   "staged-cable-refusal-and-contact-tolerance": {
-    "explanation": "Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Gesloten oppervlaktparen vergelijken nu opgebouwde kracht gedeeld door stijfheid met de ongewijzigde contacttolerantie; toestanden boven de grens geven nog steeds contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
-    "title": "Gefaseerde kabels worden geweigerd en bij contacttractie wordt de normaalkracht gedeeld door de contactstijfheid en getoetst aan de openingstolerantie"
+    "explanation": "Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Voor gesloten oppervlaktparen wordt de geassembleerde normaalkracht met teken gebruikt. Trek gedeeld door de contactstijfheid mag de openingstolerantie niet overschrijden. Bij bevroren contact wordt de kracht ook getoetst aan de uiteindelijke penetratie. Een inconsistente toestand geeft contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
+    "title": "Gefaseerde kabels worden geweigerd en gesloten contact wordt gecontroleerd op trek en consistentie met de uiteindelijke penetratie"
   },
   "staged-cable-tension-parity": {
     "explanation": "Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required, ook invoer onder trek en zonder belasting. Positieve eindkrachten en convergentie van een Ernst-stijfheidsiteratie bewijzen het kabelevenwicht niet wanneer doorhang ertoe doet. Kabelpariteit vereist nu identieke gestructureerde weigeringen; numerieke gefaseerde pariteit gebruikt expliciete vakwerkstaven. Gebruik de speciale kabelberekening (#417; PR #1921).",

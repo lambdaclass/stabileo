@@ -151,7 +151,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Om het te zien open je de editor, teken of kies je een staaf en ga je naar Advanced → Section analysis → Torsion. Bij een cirkelvormige buis zie je Cauchy en Bredt naast elkaar, met het procentuele verschil ertussen. Bij een U-profiel zie je Bredt gemarkeerd als niet van toepassing, met de reden."
+      "t": "Om het te zien open je de editor, teken of kies je een staaf en ga je naar Geavanceerd → Doorsnedeanalyse → Torsie. Bij een cirkelvormige buis zie je Cauchy en Bredt naast elkaar, met het procentuele verschil ertussen. Bij een U-profiel zie je Bredt gemarkeerd als niet van toepassing, met de reden."
     },
     {
       "k": "h",
@@ -161,7 +161,7 @@ const body: PostBody = {
       "k": "ol",
       "items": [
         "Vormt de dunne wand één gesloten cel? Gebruik Bredt met Aₘ binnen de middellijn. Bepaal bij meerdere cellen de afzonderlijke schuifstromen uit evenwicht en gelijke verwringing per lengte-eenheid.",
-        "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning T·t/J is het grootst in de dikste strip.",
+        "Bij een dunwandig open profiel draagt elke strip b·t³/3 bij aan J. De nominale piekschuifspanning |T|·t/J is het grootst in de dikste strip.",
         "Is hij cirkelvormig? Cauchy, en die is exact. Als je ook Bredt gebruikt, verwacht dan dat die te laag uitkomt.",
         "Is welving verhinderd? Dan is Saint-Venant alleen niet genoeg."
       ]

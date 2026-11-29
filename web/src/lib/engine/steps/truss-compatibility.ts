@@ -8,6 +8,7 @@
 import type { MethodContext, MethodOption } from './registry';
 import type { Applicability, Block, Cell, CompareRow, Step, StepDoc, Tex } from './doc';
 import { tx } from './doc';
+import { memberDiagram } from '../member-diagram';
 import { num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
@@ -435,9 +436,12 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     x: sum.x + action.fx, z: sum.z + action.fz, m: sum.m + momentAbout(action, origin.x, origin.z),
   }), { x: 0, z: 0, m: 0 });
   const load = totals(loads), reaction = totals(reactions);
-  const snapForce = snapper(scales.force);
+  const directionalResidual = (direction: 'fx' | 'fz', residual: number) => {
+    const scale = Math.max(1, ...loads.map(a => Math.abs(a[direction])), ...reactions.map(a => Math.abs(a[direction])));
+    return snapper(scale)(residual);
+  };
   const snapMoment = snapper(Math.max(scales.moment, ...loads.map(a => Math.abs(momentAbout(a, origin.x, origin.z)))));
-  const totalX = snapForce(reaction.x + load.x), totalZ = snapForce(reaction.z + load.z);
+  const totalX = directionalResidual('fx', reaction.x + load.x), totalZ = directionalResidual('fz', reaction.z + load.z);
   const totalM = snapMoment(reaction.m + load.m);
   const forcesBalanced = totalX === 0 && totalZ === 0;
   const globallyBalanced = forcesBalanced && totalM === 0;
@@ -451,8 +455,19 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   steps.push({ title: tx(`${P}compat.endsTitle`), blocks: eb });
 
   // 10. Diagrams.
+  const sectionForces = members.map(m => {
+    const points = loadsOn(pm, m.id).flatMap(load => load.kind === 'point' && load.px ? [{ a: load.a, jump: -load.px }] : []);
+    const curve = memberDiagram(m.L, cm.ends.get(m.id)!.Ni, 0, [], points);
+    const values = curve.cuts.flatMap((t): [number, number][] => {
+      const left = curve.value({ t }), right = curve.value({ t, right: true });
+      return left === right ? [[t, left]] : [[t, left], [t, right]];
+    });
+    return { member: m.id, values };
+  });
   const Nmap = new Map(members.map((m) => [m.id, cm.ends.get(m.id)!.Ni]));
-  const diag: Block[] = [memberForceTable(pm, pm.memberOrder, Nmap), { kind: 'fig', sketch: axialSketch(pm, Nmap), caption: tx(`${P}axialCaption`) }];
+  const diag: Block[] = sectionForces.some(row => row.values.length > 2)
+    ? [{ kind: 'fig', sketch: { ...sketchOf(pm), diagram: { color: 'diagram', marks: true, unit: 'kN', members: sectionForces } }, caption: tx('steps.frames.axial.caption') }]
+    : [memberForceTable(pm, pm.memberOrder, Nmap), { kind: 'fig', sketch: axialSketch(pm, Nmap), caption: tx(`${P}axialCaption`) }];
   if (hasFrame) {
     const msk = sketchOf(pm);
     msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map((m) => ({ member: m.id, values: Array.from({ length: 21 }, (_, k) => [k / 20, momentAlong(pm, m, cm.ends.get(m.id)!, k / 20)] as [number, number]) })) };

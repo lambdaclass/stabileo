@@ -610,6 +610,7 @@ const steelFr: Translations = {
   'steel.f62.branch.slender': 'semelle élancée (F.6.2(c))',
   'steel.f62.branch.undetermined': 'branche indéterminée',
   'steel.f62.missing.flangeGeometry': 'Largeur et épaisseur de semelle.',
+  "steel.f62.missing.symmetricSy": "Moment quadratique ou module de flexion élastique du profilé I/H autour de son axe faible.",
   "steel.f62.missing.minimumSy": "Module de section élastique minimal du profilé en U autour de son axe faible.",
   'steel.f62.missing.slendernessLimits': 'Saisir une limite d’élasticité Fy positive pour le cas 14 du tableau B.4.1b : λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
   'steel.f62.lambdaLabel': 'Élancement de semelle λf',

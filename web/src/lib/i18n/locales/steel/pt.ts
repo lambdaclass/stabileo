@@ -626,6 +626,7 @@ const steelPt: Record<string, string> = {
   'steel.f62.branch.slender': 'mesa esbelta (F.6.2(c))',
   'steel.f62.branch.undetermined': 'ramo indeterminado',
   'steel.f62.missing.flangeGeometry': 'Largura e espessura da mesa.',
+  "steel.f62.missing.symmetricSy": "Momento de inércia ou módulo resistente elástico da seção I/H em relação ao eixo fraco.",
   "steel.f62.missing.minimumSy": "Módulo resistente elástico mínimo do perfil U em relação ao eixo fraco.",
   'steel.f62.missing.slendernessLimits': 'Informe Fy positivo para obter λpf = 0,38√(E/Fy) e λrf = 1,00√(E/Fy) da Tabela B.4.1b, caso 14.',
   'steel.f62.lambdaLabel': 'Esbeltez da mesa λf',

@@ -610,6 +610,7 @@ const steelDe: Translations = {
   'steel.f62.branch.slender': 'schlanker Flansch (F.6.2(c))',
   'steel.f62.branch.undetermined': 'Zweig unbestimmt',
   'steel.f62.missing.flangeGeometry': 'Flanschbreite und -dicke.',
+  "steel.f62.missing.symmetricSy": "Flächenträgheitsmoment oder elastisches Widerstandsmoment des I/H-Profils um die schwache Achse.",
   "steel.f62.missing.minimumSy": "Kleinstes elastisches Widerstandsmoment des U-Profils um die schwache Achse.",
   'steel.f62.missing.slendernessLimits': 'Für Fall 14 der Tabelle B.4.1b eine positive Streckgrenze Fy eingeben: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
   'steel.f62.lambdaLabel': 'Flanschschlankheit λf',

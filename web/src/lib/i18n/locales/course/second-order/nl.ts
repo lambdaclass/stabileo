@@ -5,7 +5,7 @@ const words: Translations = {
   "course.second-order.refuse.constraints": "Deze methode neemt geen koppelingen of connectoren tussen knopen mee. Gebruik de consistente geometrische matrix, die de rekenkern oplost.",
   "course.second-order.refuse.thermal": "Deze methode neemt geen temperatuurbelastingen mee. Gebruik de consistente geometrische matrix, die de rekenkern oplost.",
   "course.second-order.refuse.inclined": "Deze methode neemt geen schuine opleggingen of gedraaide veren mee. Gebruik de consistente geometrische matrix, die de rekenkern oplost.",
-  "course.second-order.refuse.rigidSettlement": "Bij axiaal starre staven kunnen opleggingszettingen niet worden opgelegd. Gebruik staven met axiale stijfheid.",
+  "course.second-order.refuse.rigidSettlement": "Deze onderwijssolver ondersteunt geen opgelegde opleggingszettingen bij axiaal starre staven. Gebruik staven met axiale stijfheid.",
   "course.second-order.refuse.rigidIndeterminate": "Bij axiaal starre staven volgen de normaalkrachten van deze constructie niet uit het evenwicht: sommige staven zijn overtollig of zijn aan beide uiteinden tegen axiale verplaatsing vastgehouden. Gebruik staven met axiale stijfheid.",
   "course.second-order.refuse.rigidLocked": "Bij axiaal starre staven blijft er geen vrije verplaatsing over. Gebruik staven met axiale stijfheid.",
   "course.second-order.refuse.noFree": "De constructie heeft geen vrije knoopverplaatsingen, en deze P-Δ heeft ze nodig. Staven met elk uiteinde vastgehouden worden nog steeds binnenin versterkt en kunnen alleen knikken: verdeel de staven (n > 1) of gebruik knik met de φ-functies, die die inwendige vormen meetelt.",

@@ -614,6 +614,7 @@ const steelEn: Record<string, string> = {
   'steel.f62.branch.slender': 'slender flange (F.6.2(c))',
   'steel.f62.branch.undetermined': 'branch undetermined',
   'steel.f62.missing.flangeGeometry': 'Flange width and thickness.',
+  "steel.f62.missing.symmetricSy": "Weak-axis moment of inertia or elastic section modulus of the I/H section.",
   "steel.f62.missing.minimumSy": "Minimum elastic section modulus about the weak axis of the channel.",
   'steel.f62.missing.slendernessLimits': 'Enter positive Fy for Table B.4.1b case 14: λpf = 0.38√(E/Fy), λrf = 1.00√(E/Fy).',
   'steel.f62.lambdaLabel': 'Flange slenderness λf',

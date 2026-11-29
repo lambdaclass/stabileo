@@ -221,7 +221,7 @@ it.each(['C', 'U'])('known wrong result: #2613 — %s reports missing minimum mo
   expect(f62Report({ ...section, minimumSy: 1e-5 }).missingKeys).toEqual([]);
 });
 
-it.skip.each(['I', 'H'])('known wrong result: #2613 — %s reports the inputs required for slender-flange resistance', shape => {
+it.each(['I', 'H'])('known wrong result: #2613 — %s reports the inputs required for slender-flange resistance', shape => {
   const section = { shape, b: 0.4, tf: 0.005, fy: 235 };
   for (const iMinor of [undefined, 0, -1, NaN, Infinity]) {
     const r = f62Report({ ...section, iMinor });

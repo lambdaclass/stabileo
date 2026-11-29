@@ -173,7 +173,7 @@ const words: Translations = {
   "course.second-order.doc.bk.compare.n": "Elementi per asta (motore)",
   "course.second-order.doc.bk.compare.phiRow": "φ, esatta per asta",
   "course.second-order.doc.bk.compare.convCaption": "Il λ₁ del motore dividendo ogni asta, e quello delle funzioni φ.",
-  "course.second-order.doc.bk.compare.why": "Un elemento cubico assume una deformata diversa da quella di instabilità, quindi sovrastima λ e non ha gradi di libertà per i modi superiori. Dividere l’asta porta λ verso il valore esatto. Le funzioni φ sono esatte con un elemento per asta.",
+  "course.second-order.doc.bk.compare.why": "Un elemento cubico assume una deformata diversa da quella di instabilità, quindi sovrastima λ e rappresenta un numero limitato di modi. Per calcolare con precisione i modi superiori serve una mesh più fine. Dividere l’asta porta λ verso il valore esatto. Le funzioni φ sono esatte con un elemento per asta.",
   "steps.group.secondOrder": "Secondo ordine e instabilità",
   "steps.m.so-pdelta-phi.title": "Secondo ordine con funzioni φ",
   "steps.m.so-pdelta-phi.help": "Metodo degli spostamenti con la rigidezza di ogni asta scritta con le funzioni di stabilità φ, esatte per il suo sforzo normale. Risolve al primo ordine, costruisce K(N) con gli N risultanti e ripete finché gli spostamenti smettono di cambiare.",

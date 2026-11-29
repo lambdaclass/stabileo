@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene la soluzione esatta del sistema risolto; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Dalla 0.3.0, per l’analisi lineare di telai e travature reticolari il limite viene verificato anche rispetto al modello stesso, con un assemblaggio indipendente."
+      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene la soluzione esatta del sistema risolto; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Dalla 0.3.0, per telai e travature reticolari lineari il limite sugli spostamenti vale rispetto al modello solo quando il singolo risultato mostra “Verificato end-to-end” dopo il riassemblaggio indipendente."
     },
     {
       "k": "link",

@@ -2950,7 +2950,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     springsTryEqualWeight: "(2, 0.5) bij θ = 0.7, gelijk gewicht",
     springsOrientationAxis: "roosteroriëntatie θ, rad",
     springsOrderedPlot: "Dwarscontractiecoëfficiënt van het geordende rooster tegen de oriëntatie",
-    springsSelectOrdered: "Selecteer een geordend rooster (zonder verdunning of voorspanning) om vgl. (9) voor beide veerwetten te tekenen.",
+    springsSelectOrdered: "Selecteer een geordend rooster (zonder verdunning of voorspanning) om vgl. (9) te vergelijken met de uitkomsten van beide veerwetten.",
     springsUnreproduced: "We konden de simulatiepunten van fig. 7 niet reproduceren: het artikel zegt niet hoe zijn stripsimulatie de elasticiteitsmodulus meet, en onze interpretatie (verticale kracht door halve hoogte gedeeld door breedte en rek) reproduceert die punten niet.",
     springsRigidityHeading: "Stijfheid en connectiviteit (een onafhankelijke controle)",
     springsRigidity: "Onafhankelijke controle: vijf monsters bij nominale z = 3 hebben max |G|/k ≤ 10⁻⁶; vijf bij z = 5.4 hebben G/k ≥ 0.1. Maxwell-telling geeft z = 4 (zie Jacobs en Thorpe,",

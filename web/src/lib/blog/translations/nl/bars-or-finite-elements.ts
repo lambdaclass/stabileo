@@ -331,7 +331,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Hoe de getallen zijn berekend: ze komen allemaal uit de rekenkern van Stabileo, dezelfde die de toepassing gebruikt. Raamwerkelementen: Euler-Bernoulli, met opleggingen op de as. Schalen: MITC4 in het vlak van de ligger, met 24 elementen over de hoogte (16 verandert het vierde cijfer), de belasting op de bovenrand en de opleggingen verdeeld over de volle hoogte van de uiteinddoorsneden. Wanden: dezelfde formulering, met de voet over zijn volle lengte ingeklemd en de horizontale belasting verdeeld langs de top. De schuifterm en de oplossing voor vlakke elasticiteit zijn gesloten vormen die je met de hand kunt controleren."
+      "t": "De resultaten voor de raamwerken en schalen komen uit de rekenkern van Stabileo. Raamwerkelementen: Euler-Bernoulli, met opleggingen op de as. Schalen: MITC4 in het vlak van de ligger, met 24 elementen over de hoogte (16 verandert het vierde cijfer), de belasting op de bovenrand en de opleggingen verdeeld over de volle hoogte van de uiteinddoorsneden. Wanden: dezelfde formulering, met de voet over zijn volle lengte ingeklemd en de horizontale belasting verdeeld langs de top. De schuifterm en de oplossing voor vlakke elasticiteit zijn gesloten vormen die je met de hand kunt controleren."
     }
   ]
 };

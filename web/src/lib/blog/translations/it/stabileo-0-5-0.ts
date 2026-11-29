@@ -101,7 +101,7 @@ const body: PostBody = {
         [
           "SA-2026-047",
           "49",
-          "In un modello con gusci, un caso di carico che imponeva uno spostamento di vincolo perdeva tutte le sue tensioni nei gusci, quindi combinazioni e inviluppi sommavano solo le tensioni nei gusci degli altri casi: le tensioni combinate nei gusci potevano essere non a favore di sicurezza, senza avviso. Nelle versioni 0.2.0, 0.3.0 e 0.4.0 (#1676)",
+          "In un modello con gusci, un caso di carico che imponeva uno spostamento di vincolo perdeva tutte le sue tensioni nei gusci, quindi le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti: le tensioni combinate nei gusci potevano essere non a favore di sicurezza, senza avviso. Nelle versioni 0.2.0, 0.3.0 e 0.4.0 (#1676)",
           "Alta"
         ]
       ]

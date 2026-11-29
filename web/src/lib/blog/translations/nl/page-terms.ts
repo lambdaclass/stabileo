@@ -69,7 +69,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo verstuurt anonieme gebruiksgegevens: welke tools worden gebruikt, hoe berekeningen eindigen en de appversie. De inhoud van je modellen wordt nooit verstuurd. Door deze voorwaarden te accepteren ga je ermee akkoord dat ze worden verstuurd: dit staat aan, en als je dat liever niet wilt, zet je het op elk moment uit in je profiel, onder Privacy. Zonder account worden ze alleen verstuurd als je ervoor kiest ze te delen. De volledige lijst staat in “Welke anonieme gebruiksgegevens Stabileo verstuurt”, en hoe ze worden verwerkt staat in het Privacybeleid."
+      "t": "Stabileo verstuurt anonieme gebruiksgegevens: welke tools worden gebruikt, hoe berekeningen eindigen en de appversie. De anonieme gebruiksgegevens bevatten nooit de inhoud van je modellen. Door deze voorwaarden te accepteren ga je ermee akkoord dat ze worden verstuurd: dit staat aan, en als je dat liever niet wilt, zet je het op elk moment uit in je profiel, onder Privacy. Zonder account worden ze alleen verstuurd als je ervoor kiest ze te delen. De volledige lijst staat in “Welke anonieme gebruiksgegevens Stabileo verstuurt”, en hoe ze worden verwerkt staat in het Privacybeleid."
     },
     {
       "k": "h",
