@@ -8,7 +8,7 @@
 import { modelStore, type ModelGroup } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { physicalGroups } from '../../store/physical';
-import { deletePlate, physicalPlates, plateEntry, setPlateProperties } from '../../store/physical-plates';
+import { deletePlate, physicalPlates, plateEntry, setPlateProperties, setPlateRise } from '../../store/physical-plates';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
 import { placeSlabOnPlan } from './slab-on-plan';
@@ -321,8 +321,8 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
   return n;
 }
 
-/** Give the elements the type being drawn: beams their typology and depth (or profile), slabs their thickness and type. */
-export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: 'x' | 'y'; materialId: number } | null): number {
+/** Give the elements the type being drawn: beams their typology and depth (or profile), slabs their thickness, type and rise. */
+export function assignType(list: readonly Picked[], beam: BeamChange | null, slab: { thickness: number; typology: string; ribs: Ribs; direction: 'x' | 'y'; materialId: number; rise?: number } | null): number {
   let n = 0;
   modelStore.batch(() => {
     for (const g of list) {
@@ -334,6 +334,7 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
         const now = modelStore.model.groups.get(g.id)!;
         modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology });
         seatSlabSystem(g.id, slab.typology, slab.ribs, slab.direction);
+        if (slab.rise !== undefined) { setPlateRise(g.id, slab.rise); fitEdgeBeams(g.id); }
         n++;
       }
     }
@@ -355,3 +356,34 @@ export function setFixedPoint(list: readonly Picked[], fp: [number, number]): nu
   return n;
 }
 
+
+/**
+ * The beams along a slab fitted to the rises around them, as CYPECAD fits the beam at a step: a
+ * dropped (or edge, or post-tensioned) beam keeps its top flush with the higher slab, and a flat one
+ * grows to cover the step, from the lower slab's underside to the higher one's top. Returns how many
+ * beams moved; one undo step.
+ */
+export function fitEdgeBeams(slabId: number): number {
+  const slabs = new Map(physicalPlates().filter((e) => e.physical.kind === 'slab').map((e) => [e.id, e.surface]));
+  if (!slabs.has(slabId)) return 0;
+  let n = 0;
+  modelStore.batch(() => {
+    for (const g of physicalGroups()) {
+      const ty = g.physical.typology ?? 'dropped';
+      if (g.physical.kind !== 'beam' || !['dropped', 'edge', 'postTensioned', 'flat'].includes(ty)) continue;
+      const along = slabsAlong(g);
+      if (!along.includes(slabId)) continue;
+      const sh = beamShape(g);
+      if (!sh) continue;
+      const sides = along.map((id) => slabs.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
+      const tops = sides.map((s) => s.rise ?? 0), bottoms = sides.map((s) => (s.rise ?? 0) - s.thickness);
+      const top = Math.max(...tops);
+      const next = ty === 'flat'
+        ? { height: top - Math.min(...bottoms), axisZ: (top + Math.min(...bottoms)) / 2 }
+        : { height: sh.height, axisZ: top - sh.height / 2 };
+      if (Math.abs(next.axisZ - sh.axisZ) < 1e-6 && Math.abs(next.height - sh.height) < 1e-6) continue;
+      if (replaceBeam(g, ty === 'flat' ? { ...next, rect: true, width: sh.width } : { axisZ: next.axisZ }) !== null) n++;
+    }
+  });
+  return n;
+}

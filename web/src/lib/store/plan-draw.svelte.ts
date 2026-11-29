@@ -27,6 +27,7 @@ import { placeCirculation, placeCirculationAsLoads } from '../model/building/cir
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
+import { fitEdgeBeams } from '../model/building/edit-physical';
 import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
@@ -374,6 +375,7 @@ function commit(pts: P2[]) {
     const r = placeSlabOnPlan({ corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
     if (r.groupId !== undefined) seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
+    if (r.groupId !== undefined) fitEdgeBeams(r.groupId);
     if (r.groupId !== undefined && slab.typology === 'joist' && slab.mode === 'panel') askJoistDirection(r.groupId, ceiling.z);
     const free = r.edges.filter((e) => e.support === 'free').length;
     if (free) uiStore.toast(tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }), 'info');

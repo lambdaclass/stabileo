@@ -9,7 +9,7 @@ import { DEFAULT_RIBS } from '../slab-systems';
 import { physicalGroups } from '../../../store/physical';
 import {
   alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
-  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, type Picked,
+  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, fitEdgeBeams, type Picked,
 } from '../edit-physical';
 import type { Level } from '../../grid';
 
@@ -127,5 +127,17 @@ describe('moving, deleting and assigning', () => {
     expect(byName(name).physical.typology).toBe('flat');
     expect(sh.height).toBeCloseTo(0.15, 6);
     expect(sh.axisZ).toBeCloseTo(-0.075, 6);
+  });
+
+  it('fits the beam at a step: a dropped one flush with the higher slab, a flat one grown to cover it', () => {
+    const { mid, right } = twoBays();
+    const name = nameOf(mid);
+    assignType([byName(nameOf(right))], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1, rise: 0.3 });
+    expect(beamShape(byName(name))!.axisZ, 'top at the higher slab').toBeCloseTo(0.3 - 0.25, 6);
+    assignType([byName(name)], { typology: 'flat', height: 0.15, axisZ: -0.075, rect: true, width: 0.6 }, null);
+    fitEdgeBeams(right);
+    const sh = beamShape(byName(name))!;
+    expect(sh.height, 'from the lower slab\'s underside to the higher one\'s top').toBeCloseTo(0.45, 6);
+    expect(sh.axisZ).toBeCloseTo(0.075, 6);
   });
 });

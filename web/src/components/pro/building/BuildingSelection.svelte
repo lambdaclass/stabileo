@@ -107,7 +107,7 @@
       materialId: buildingUi.materialFor(typologyFamily('beam', b.typology), 'beam'),
       ...(sectionId !== null ? { sectionId } : { rect: true, width }),
     } : null;
-    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.direction, materialId: buildingUi.material('slab') } : null;
+    const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.direction, materialId: buildingUi.material('slab'), rise: s.rise } : null;
     const before = new Set(modelStore.model.groups.keys());
     const keep = picked.filter((g) => g.physical.kind !== 'beam').map((g) => g.id);
     const n = assignType(picked, beam, slab);
