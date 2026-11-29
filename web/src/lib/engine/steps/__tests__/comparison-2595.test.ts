@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import StepBlocks from '../../../../components/steps/StepBlocks.svelte';
 import { compareNoteFor } from '../doc';
 
-it.skip.each([false, true])('known wrong result: #2595 — invalid comparisons preserve the finite differences, compact %s', narrow => {
+it.each([false, true])('known wrong result: #2595 — invalid comparisons preserve the finite differences, compact %s', narrow => {
   for (const invalid of [Infinity, -Infinity, NaN]) {
     for (const [method, matrix] of [[invalid, 0], [0, invalid]]) {
       const rows = [

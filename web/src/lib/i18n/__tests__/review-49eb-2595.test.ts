@@ -24,7 +24,7 @@ it.each([
   ['steel.tc.calc.weldNoHoles', /ipotesi.*senza fori.*An = Ag/i],
   ['c301.refuse.qNonPositive', /rapporto.*Qa = Aeff\/Ag/],
   ['c301.refuse.e6Connector', /bulloni.*E\.6\.1.*(?:saldature.*precaricati|precaricati.*saldature).*E\.6\.2/],
-  ['steps.trusses.compat.KWhy', /P − P⁰ = k p.*Q − Aᵀ P⁰ = Aᵀ k A q/],
+  ['steps.trusses.compat.KWhy', /P − P⁰ = k p.*Q = Qj \+ Qe.*K q = Q/],
   ['steps.deformation.axialLeftOut', /aste di telaio.*∫N\(x\)n\(x\)/],
   ['steps.m.virtualWork.opt.axial.label', /aste di telaio.*∫N\(x\)n\(x\)/],
   ['steps.m.joints.help', /reazioni.*equilibrio.*nodi.*equilibrio globale/i],

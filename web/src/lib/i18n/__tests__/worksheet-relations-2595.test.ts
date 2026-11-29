@@ -13,12 +13,12 @@ const relations = [
   ['course.statics.fm.terms.springRedundant', '−X/kθ'],
   ['course.statics.vw.why.disp', 'r·c'],
   ['course.statics.vw.why.rot', 'r·c'],
-  ['steps.trusses.compat.KWhy', 'Q = F − Aᵀ P⁰'],
+  ['steps.trusses.compat.KWhy', 'Q = Qj + Qe'],
   ['steps.trusses.compat.qWhyInext', 'uₓ,I = uₓ,J'],
   ['steps.cuts.seg.extreme', 'V(x) = 0'],
   ['steps.cuts.tab.extreme', 'V = 0'],
 ] as const;
-it.skip.each(locales.flatMap(locale => relations.map(([key, quantity]) => [locale, key, quantity])))(
+it.each(locales.flatMap(locale => relations.map(([key, quantity]) => [locale, key, quantity])))(
   'known wrong result: #2595 — %s publishes the physical relation for %s', (locale, key, quantity) => {
     const message = allDictFor(locale)[key];
     expect(message).toContain(quantity);

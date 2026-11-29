@@ -1,0 +1,1 @@
+Corrected the worked examples for effective nodal loads, thermal strain, influence envelopes, plastic collapse bounds, spring releases and virtual work. Worksheet comparisons now preserve finite discrepancies when another row contains an unavailable result.
