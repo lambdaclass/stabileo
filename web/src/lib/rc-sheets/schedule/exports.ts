@@ -2,9 +2,9 @@ import { centimetres } from '../format';
 /** The bending schedule written out: a workbook sheet, CSV, and BVBS records for bending machines. */
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
-import { lapLength, legLengths, type BarShape } from '../shape';
+import { legLengths, type BarShape } from '../shape';
 import { bvbsFile, legsOf, type BvbsBar } from './bvbs';
-import type { BendingSchedule, ScheduleRow } from './schedule';
+import { STOCK_LENGTH, type BendingSchedule, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
 import { groupTitle, SCHEDULE_VIEWS, scheduleView, usesText, type ScheduleView } from './views';
 
@@ -93,16 +93,17 @@ export function scheduleCsv(s: BendingSchedule, tr: Tr, view: ScheduleView = 'el
   return viewTable(s, view, tr).map((r) => r.map(csvCell).join(',')).join('\n');
 }
 
-/** A shape's BVBS legs and turns, from its polyline; its laps are cut along its longest leg. */
 export function bvbsLegs(s: BarShape): BvbsBar['legs'] {
   const segments = s.pts.slice(1).map((p, i) => ({ start: { x: s.pts[i]![0], y: s.pts[i]![1], z: 0 }, end: { x: p[0], y: p[1], z: 0 } }));
-  const legs = legsOf({ segments });
-  const longest = legs.reduce((k, x, i) => (x.l > legs[k]!.l ? i : k), 0);
-  return legs.map((x, i) => (i === longest ? { ...x, l: x.l + lapLength(s) * 1000 } : x));
+  if (s.laps) throw new Error('rcSheets.bbs.unresolvedCuts');
+  return legsOf({ segments });
 }
+
+export const fabricationReady = (s: BendingSchedule): boolean => s.rows.every(r => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH);
 
 /** One record per row: its element is the record's plan, so the marks of each element stay apart. */
 export function scheduleBvbs(s: BendingSchedule, head: { project: string; index: string; grade: string }): string {
+  if (!fabricationReady(s)) throw new Error('rcSheets.bbs.unresolvedCuts');
   return s.rows.map((r) => bvbsFile([{
     mark: r.mark, count: r.total, diameterMm: r.dia, lengthMm: r.unitLength * 1000, weightKg: r.kg / Math.max(1, r.total),
     legs: bvbsLegs(r.shape), mandrelMm: r.shape.mandrel * 1000,

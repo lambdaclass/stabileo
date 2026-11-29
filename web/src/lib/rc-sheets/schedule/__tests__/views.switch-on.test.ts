@@ -167,7 +167,7 @@ describe('schedule view exports', () => {
   });
 });
 
-it.skip('known wrong result: #2670 fabrication refuses an unsplit stock mark or an unspecified lap layout', () => {
+it('known wrong result: #2670 fabrication refuses an unsplit stock mark or an unspecified lap layout', () => {
   const head = { project: 'P', index: '', grade: '' };
   const file = (shape: BarShape) => scheduleBvbs(scheduleOf([el('slab:L1', 'slab', 'N1', [{ kind: 'continuous', count: 1, shape }])], { code: 'aci318-19' }), head);
   expect(() => file(bar(12.001))).toThrow('rcSheets.bbs.unresolvedCuts');

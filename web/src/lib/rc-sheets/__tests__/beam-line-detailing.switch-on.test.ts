@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { beamLine, CIRSOC_LINE, spliceAt, splicePieces, type LineAdopted } from '../beam-line';
 import { makeFmt } from '../format';
-import { developedLength, lapLength } from '../shape';
+import { developedLength } from '../shape';
 import { bentLegs, extraBarsText, hookBack, hookLegOf, hookTurn, marksAt, setOut, stirrupPositions } from '../line-geometry';
 import { barPolyline } from '../plans/beam-elevation';
 import { bendingSchedule } from '../schedule/schedule';
@@ -239,7 +239,7 @@ describe('a line longer than a stock bar', () => {
     expect(line.verifications.find((v) => v.label === 'rcSheets.v.lineSplices')!.capacity).toContain(cont[0]!.mark);
   });
 
-  it.skip('known wrong result: #2670 stock uses the developed length of two 90-degree bends', () => {
+  it('known wrong result: #2670 stock uses the developed length of two 90-degree bends', () => {
     const shape = { pts: [[0, 0.25], [0, 0], [11.53, 0], [11.53, 0.25]] as Array<[number, number]>, dia: 20, mandrel: 0.12 };
     const bare = 12.03 - 4 * 0.07 + Math.PI * 0.07;
     expect(spliceAt(shape, 0.5, [6])).toEqual([]);
@@ -248,19 +248,24 @@ describe('a line longer than a stock bar', () => {
     expect(spliceAt(shape, 0.5, [6], bare - 0.001)).toEqual([6]);
   });
 
-  it.skip('known wrong result: #2670 each BF2D record orders the actual cut and its end hook', () => {
+  it('known wrong result: #2670 each BF2D record orders the actual cut and its end hook', () => {
     const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
     const exported = scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' });
+    const ordered = new Map<string, number>();
     for (const b of cont) {
       const splices = line.splices.filter(sp => sp.mark === b.mark);
-      expect(splices).toHaveLength(2);
+      expect(splices).toHaveLength(2 * b.shape.laps!.count);
       const ends = b.shape.pts;
       const radius = (b.shape.mandrel + b.bars.dia / 1000) / 2;
-      for (const [i, sp] of splices.entries()) {
-        const left = ends.filter((p, j) => j === 0 || p[0] <= sp.x);
-        const right = ends.filter((p, j) => j === ends.length - 1 || p[0] >= sp.x);
-        const h = left.at(-1)![1];
-        const cuts = [[...left, [sp.x + sp.length / 2, h]], [[sp.x - sp.length / 2, h], ...right]];
+      for (const i of [0, 1]) {
+        const cohort = splices.filter((_, k) => k % 2 === i);
+        const y = ends.find((p, k) => ends[k + 1] && p[0] < ends[k + 1]![0] && p[1] === ends[k + 1]![1])![1];
+        const cuts = Array.from({ length: cohort.length + 1 }, (_, j) => {
+          const lo = cohort[j - 1], hi = cohort[j];
+          return [...(lo ? [[lo.x - lo.length / 2, y]] : []),
+            ...ends.filter(p => (!lo || p[0] > lo.x) && (!hi || p[0] < hi.x)),
+            ...(hi ? [[hi.x + hi.length / 2, y]] : [])];
+        });
         for (const [j, path] of cuts.entries()) {
           const raw = path.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0]! - path[k]![0]!, p[1]! - path[k]![1]!), 0);
           const length = raw - (path.length - 2) * radius * (2 - Math.PI / 2);
@@ -268,27 +273,33 @@ describe('a line longer than a stock bar', () => {
           const row = s.rows.find(r => r.mark === mark || r.elevation.includes(mark));
           expect(row, mark).toBeDefined();
           expect(row!.unitLength).toBeCloseTo(length, 9);
-          expect(row!.shape.pts).toEqual(path);
-          expect(row!.total).toBeGreaterThanOrEqual(sp.bars);
+          const lengths = path.slice(1).map((p, k) => Math.round(1000 * Math.hypot(p[0]! - path[k]![0]!, p[1]! - path[k]![1]!)));
+          const legs = bvbsLegs(row!.shape);
+          expect(legs.map(l => Math.round(l.l)).sort((a, b) => a - b)).toEqual(lengths.sort((a, b) => a - b));
+          expect(legs.map(l => Math.abs(l.w))).toEqual(path.slice(1).map((_, k) => k < path.length - 2 ? 90 : 0));
+          ordered.set(row!.mark, (ordered.get(row!.mark) ?? 0) + cohort[0]!.bars);
           expect(row!.long).toBe(false);
           expect(exported).toContain('@p' + row!.mark + '@l' + Math.round(length * 1000) + '@n' + row!.total + '@');
         }
       }
     }
+    for (const [mark, count] of ordered) expect(s.rows.find(row => row.mark === mark)!.total).toBe(count);
   });
 
   it('schedules the lapped length and orders the stock bars it is cut from, the same in every view, the CSV text and BVBS', () => {
     const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
-    const row = s.rows.find((r) => r.elevation.concat(r.mark).includes(cont[0]!.mark) && r.kind === 'continuous')!;
-    expect(row.unitLength).toBeCloseTo(cont[0]!.length, 9);
-    expect(row.long).toBe(true);
-    expect(shapeText(row.shape)).toContain(` + ${row.shape.laps!.count}×`);
-    const legs = bvbsLegs(row.shape);
-    expect(legs.reduce((a, x) => a + x.l, 0)).toBeGreaterThan(lapLength(row.shape) * 1000 + 12000);
-    expect(scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' })).toContain(`@l${Math.round(row.unitLength * 1000)}@`);
+    const b = cont[0]!;
+    const rows = s.rows.filter(r => [r.mark, ...r.elevation].some(mark => mark.startsWith(b.mark + '.')));
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.reduce((total, r) => total + r.total * r.unitLength, 0)).toBeCloseTo(b.bars.count * b.length, 9);
+    expect(rows.every(r => !r.long && !shapeText(r.shape).includes(' + '))).toBe(true);
+    for (const row of rows) {
+      expect(bvbsLegs(row.shape)).toHaveLength(row.shape.pts.length - 1);
+      expect(scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' })).toContain(`@l${Math.round(row.unitLength * 1000)}@`);
+    }
     for (const v of SCHEDULE_VIEWS) expect(scheduleView(s, v).total.kg, v).toBeCloseTo(s.total.kg, 9);
-    const d = s.byDiameter.find((x) => x.dia === row.dia)!;
-    expect(d.stockBars).toBeGreaterThanOrEqual(row.total * Math.ceil(row.unitLength / 12));
+    const d = s.byDiameter.find(x => x.dia === b.bars.dia)!;
+    expect(d.stockBars * 12).toBeGreaterThanOrEqual(b.bars.count * b.length);
   });
 });
 

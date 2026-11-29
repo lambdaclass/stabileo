@@ -13,6 +13,7 @@ import { beamSeismic, faceRule } from './seismic';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
+import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
 import { developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
 import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type RowStatus, type StepGroup, type Stirrups } from './types';
 
@@ -225,48 +226,14 @@ interface StraightEnd { mark: string; end: 0 | 1; ld: number; reach: number; la:
  * with `stagger`, half the bars lap that far before the place and half that far after it.
  */
 export function spliceAt(shape: BarShape, lap: number, candidates: readonly number[], stock = STOCK_LENGTH, stagger = 0): number[] {
-  const p = shape.pts, cum = [0];
-  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1]! + Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]));
-  const total = cum[cum.length - 1]!;
-  if (total <= stock + 1e-9 || lap >= stock / 2) return [];
-  const uAt = (x: number) => {
-    for (let i = 0; i + 1 < p.length; i++) {
-      const [x0] = p[i]!, [x1] = p[i + 1]!;
-      if (x1 - x0 > 1e-9 && x >= x0 - 1e-9 && x <= x1 + 1e-9) return cum[i]! + (cum[i + 1]! - cum[i]!) * (x - x0) / (x1 - x0);
-    }
-    return x <= p[0]![0] ? 0 : total;
-  };
-  const xAt = (u: number) => {
-    for (let i = 0; i + 1 < p.length; i++) if (u <= cum[i + 1]! + 1e-9) return p[i]![0] + (p[i + 1]![0] - p[i]![0]) * Math.max(0, u - cum[i]!) / Math.max(1e-12, cum[i + 1]! - cum[i]!);
-    return p[p.length - 1]![0];
-  };
-  const out: number[] = [];
-  const reach = lap / 2 + stagger;
-  for (let start = 0; total - start > stock + 1e-9 && out.length < 32;) {
-    const fits = candidates.filter((x) => { const u = uAt(x); return u - reach > start + 1e-6 && u + reach - start <= stock + 1e-9; });
-    const x = fits.length ? Math.max(...fits) : Math.floor(xAt(start + stock - reach) / 0.05 + 1e-9) * 0.05;
-    out.push(x);
-    start = uAt(x) - reach;
-  }
-  return out;
+  return stockSpliceCentres(shape, lap, candidates, stock, stagger);
 }
 
 /** Each piece's developed length a bar is cut into where `spliceAt` laps it, m; with `stagger`, the longer of each pair of staggered pieces. */
 export function splicePieces(shape: BarShape, lap: number, at: readonly number[], stagger = 0): number[] {
-  const p = shape.pts, cum = [0];
-  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1]! + Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]));
-  const total = cum[cum.length - 1]!;
-  const uAt = (x: number) => {
-    for (let i = 0; i + 1 < p.length; i++) {
-      const [x0] = p[i]!, [x1] = p[i + 1]!;
-      if (x1 - x0 > 1e-9 && x >= x0 - 1e-9 && x <= x1 + 1e-9) return cum[i]! + (cum[i + 1]! - cum[i]!) * (x - x0) / (x1 - x0);
-    }
-    return x <= p[0]![0] ? 0 : total;
-  };
-  const reach = lap / 2 + stagger;
-  const cuts = [...at].sort((a, b) => a - b).map(uAt);
-  const starts = [0, ...cuts.map((u) => u - reach)], ends = [...cuts.map((u) => u + reach), total];
-  return starts.map((u, i) => ends[i]! - u);
+  const lengths = (offset: number) => stockCutShapes(shape, at.map(x => ({ x: x + offset, length: lap }))).map(developedLength);
+  const first = lengths(-stagger), second = stagger ? lengths(stagger) : first;
+  return first.map((length, i) => Math.max(length, second[i]!));
 }
 
 /** The straight extension past a 90° hook's bend, m (Table 25.3.1). */

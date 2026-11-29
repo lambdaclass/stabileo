@@ -7,6 +7,7 @@
   import { kindKey } from '../../../lib/rc-sheets/schedule/exports';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
   import { SCHEDULE_VIEWS, groupTitle, scheduleView, type BarUse, type ElementRef, type ScheduleView, type ViewGroup, type ViewRow } from '../../../lib/rc-sheets/schedule/views';
+  import { fabricationReady } from '../../../lib/rc-sheets/schedule/exports';
   import { downloadSchedule, scheduleSettings, scheduleViewChoice, setScheduleSettings, setScheduleViewChoice, sheetsSchedule } from '../../../lib/store/rc-sheets-schedule';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { modelStore } from '../../../lib/store';
@@ -78,7 +79,8 @@
     {/if}
     <button type="button" class="rcs-btn" class:on={ordering} aria-pressed={ordering} onclick={() => (ordering = !ordering)} disabled={!s.rows.length} data-testid="rc-bbs-order">{t('rcSheets.order.title')}</button>
     <button type="button" class="rcs-btn" title={t('rcSheets.bbs.csvTitle')} onclick={() => downloadSchedule(rows, 'csv', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length} data-testid="rc-bbs-csv">{t('rcSheets.bbs.csv')}</button>
-    <button type="button" class="rcs-btn" title={t('rcSheets.bbs.bvbsTitle')} onclick={() => downloadSchedule(rows, 'bvbs', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length} data-testid="rc-bbs-bvbs">{t('rcSheets.bbs.bvbs')}</button>
+    {#if !fabricationReady(s)}<span>{t('rcSheets.bbs.unresolvedCuts')}</span>{/if}
+    <button type="button" class="rcs-btn" title={t('rcSheets.bbs.bvbsTitle')} onclick={() => downloadSchedule(rows, 'bvbs', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length || !fabricationReady(s)} data-testid="rc-bbs-bvbs">{t('rcSheets.bbs.bvbs')}</button>
   </div>
   {#if stale}<p class="dim warn" role="status" data-testid="rc-bbs-stale">{t('rcSheets.exportStale')}</p>{/if}
   {#if !s.rows.length}
