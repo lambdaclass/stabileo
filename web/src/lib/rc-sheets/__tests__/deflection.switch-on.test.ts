@@ -373,3 +373,13 @@ it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500
     expect(result.group.steps.find(s => s.label.endsWith('.icr'))?.value).toContain(f(Icr * 1e8, 0));
   }
 });
+
+it.skip.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 withholds an ambiguous roof load sum for a beam and slab', rules => {
+  for (const member of ['beam', 'slab'] as const) {
+    const base = beamInput({ member, settings: { always: true } });
+    const service = svc({ k: 10, m: 2 }, zero, { k: 5, m: 1 });
+    expect(rules.check({ ...base, service }, f).computed).toBe(false);
+    expect(rules.check({ ...base, service }, f).ok).toBe(false);
+    expect(rules.check(base, f).computed).toBe(true);
+  }
+});
