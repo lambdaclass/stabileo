@@ -212,7 +212,7 @@ jobs:
           RESEARCH_ISOLATION: ${{ steps.base.outputs.research }}
         run: |
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
-          nix develop . -c npm ci --prefix web
+          .github/scripts/retry-infra.sh nix develop . -c npm ci --prefix web
           nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" verify . "$RUNNER_TEMP/route-build"
 
   # Offline: part of the required CI OK (ci.yml calls this workflow), so it never depends on the network.

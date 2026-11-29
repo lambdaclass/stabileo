@@ -20,7 +20,7 @@ def checkout(root, name, tag, extra=()):
 
 def route_job():
     workflow = (ROOT / '.github/workflows/research.yml').read_text()
-    return workflow.split('\n  route-size:\n', 1)[1].split('\n  catalog:\n', 1)[0]
+    return re.split(r'\n  [a-z0-9-]+:\n', workflow.split('\n  route-size:\n', 1)[1], maxsplit=1)[0]
 
 
 class FromBase(unittest.TestCase):
@@ -64,7 +64,7 @@ class FromBase(unittest.TestCase):
 class Workflow(unittest.TestCase):
     def test_route_main_is_the_base_ref(self):
         job = route_job()
-        self.assertIn("ref: ${{ github.event.merge_group.base_sha || 'main' }}", job)
+        self.assertIn("ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'main' }}", job)
         self.assertIn('path: route-main', job)
 
     def test_the_candidate_runs_the_check_resolved_from_the_base(self):
