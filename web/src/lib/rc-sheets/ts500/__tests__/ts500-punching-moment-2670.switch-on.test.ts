@@ -22,20 +22,20 @@ const vpr0 = C25.fctd * 4 * (0.4 + d) * d * 1000;
 const side = 0.4 + d;
 
 describe('TS 500 punching with a transferred moment and no net shear', () => {
-  it.skip('known wrong result: #2670 reads the moment: u = 0.6·(|Mx| + |My|)/√(bx·by) / (fctd·up·d)', () => {
+  it('reads the moment: u = 0.6·(|Mx| + |My|)/√(bx·by) / (fctd·up·d)', () => {
     const r = ts500Rules.punchingRow(demand(600, 600, 200), ctx, f);
     expect(r.utilization).toBeCloseTo((0.6 * 200 / side) / vpr0, 9);
     expect(r.utilization).toBeGreaterThan(0.3);
     expect(r.status).toBe('ok');
   });
 
-  it.skip('known wrong result: #2670 fails a moment whose equivalent shear passes fctd·up·d, and passes one just below it', () => {
+  it('fails a moment whose equivalent shear passes fctd·up·d, and passes one just below it', () => {
     const limit = vpr0 * side / 0.6;
     expect(ts500Rules.punchingRow(demand(600, 600, limit * 1.01), ctx, f).status).toBe('fail');
     expect(ts500Rules.punchingRow(demand(600, 600, limit * 0.99), ctx, f).status).toBe('ok');
   });
 
-  it.skip('known wrong result: #2670 adds both moments', () => {
+  it('adds both moments', () => {
     const r = ts500Rules.punchingRow(demand(600, 600, 100, -80), ctx, f);
     expect(r.utilization).toBeCloseTo((0.6 * 180 / side) / vpr0, 9);
   });

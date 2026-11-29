@@ -18,19 +18,21 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const usable = r.contributions.filter(k => k.status !== 'UNSUPPORTED');
   const per = usable.map((k) => {
     const f = d.joint.forces.find((x) => x.combinationId === k.combinationId);
-    const vpd = k.Vu;
-    const ex = vpd > 1e-9 ? 0.4 * Math.abs(f?.unbalancedMomentY ?? 0) / vpd : 0, ey = vpd > 1e-9 ? 0.4 * Math.abs(f?.unbalancedMomentX ?? 0) / vpd : 0;
-    const gamma = punchingGamma(ex, ey, bx, by);
-    const vpr = crit ? gamma * t.fctd * crit.bo * dd * 1000 : 0;
-    return { k, vpd, gamma, ex, ey, vpr, u: ratioOf(vpd, vpr) };
+    const vpd = k.Vu, av = Math.abs(vpd);
+    const my = Math.abs(f?.unbalancedMomentY ?? 0), mx = Math.abs(f?.unbalancedMomentX ?? 0);
+    const ex = av > 1e-9 ? 0.4 * my / av : 0, ey = av > 1e-9 ? 0.4 * mx / av : 0;
+    const veq = av + 0.6 * (mx + my) / Math.sqrt(bx * by);
+    const gamma = veq > 1e-9 ? av / veq : 1;
+    const vpr0 = crit ? t.fctd * crit.bo * dd * 1000 : 0;
+    return { k, vpd, veq, gamma, ex, ey, vpr: gamma * vpr0, vpr0, u: ratioOf(veq, vpr0) };
   });
   const gov = per.reduce<(typeof per)[number] | undefined>((w, x) => (!w || x.u > w.u + 1e-12 || (Math.abs(x.u - w.u) <= 1e-12 && x.vpd > w.vpd) ? x : w), undefined);
   const unsupported = !crit || !gov || usable.length < r.contributions.length || r.unsupported.length > 0;
   const u = gov?.u ?? 0;
   const ok = !unsupported && u <= 1 + 1e-6;
   const verifications: CheckLine[] = [
-    check(unsupported ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.v.punching', ok, { clause: '8.3.1', demand: `${fmt(gov?.vpd ?? 0)} kN`, capacity: `${fmt(gov?.vpr ?? 0)} kN`, ...(unsupported ? {} : { ratio: u }) }),
-    ...(!unsupported && u > 1 + 1e-6 ? [check(U('rcSheets.v.punchingSteel'), u <= 1.5 + 1e-6, { clause: '8.3', demand: `${fmt(gov!.vpd)} kN`, capacity: `1.5·Vpr = ${fmt(1.5 * gov!.vpr)} kN`, ratio: ratioOf(gov!.vpd, 1.5 * gov!.vpr) })] : []),
+    check(unsupported ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.v.punching', ok, { clause: '8.3.1', demand: `Vpd + 0.6·(|Mx| + |My|)/√(bx·by) = ${fmt(gov?.veq ?? 0)} kN`, capacity: `fctd·up·d = ${fmt(gov?.vpr0 ?? 0)} kN`, ...(unsupported ? {} : { ratio: u }) }),
+    ...(!unsupported && u > 1 + 1e-6 ? [check(U('rcSheets.v.punchingSteel'), u <= 1.5 + 1e-6, { clause: '8.3', demand: `${fmt(gov!.veq)} kN`, capacity: `1.5·fctd·up·d = ${fmt(1.5 * gov!.vpr0)} kN`, ratio: u / 1.5 })] : []),
   ];
   const combos: ComboTable = {
     headers: ['ΔN', 'Mu', 'Vpd'],
