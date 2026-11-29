@@ -756,9 +756,8 @@ export function requireStructureInput(model: {
   requireAnalysisInput(model.analysis);
 }
 
-export function requireSolvableStructure(model: Parameters<typeof requireStructureInput>[0]): void {
-  requireStructureInput(model);
-  for (const [id, material] of model.materials) {
+export function requireMaterialCoefficients(materials: ModelRows): void {
+  for (const [id, material] of materials) {
     const alpha = recordAt(`materials.${id}`, material).alpha;
     if (typeof alpha === 'number' && !isValidThermalAlpha(alpha)) {
       throw new ModelInputError(`materials.${id}.alpha: ${t('materials.workbookAlphaInvalid')}`);
@@ -768,7 +767,8 @@ export function requireSolvableStructure(model: Parameters<typeof requireStructu
 
 function requireModelNumbers(model: ModelData): void {
   requireLoadInput(model.loads);
-  requireSolvableStructure(model);
+  requireStructureInput(model);
+  requireMaterialCoefficients(model.materials);
   if (model.constraints !== undefined) {
     arrayOf('constraints', model.constraints, (path, constraint) => readConstraint(path, constraint, false));
   }
