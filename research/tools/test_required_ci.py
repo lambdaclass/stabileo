@@ -288,6 +288,14 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
+    @unittest.skip("known wrong result: #2613")
+    def test_transition_evaluates_base_in_a_separate_job(self):
+        job = research['jobs']['transition-size']
+        self.assertEqual(job['runs-on'], 'ubuntu-24.04')
+        self.assertEqual(job['needs'], 'route-size')
+        self.assertTrue(any('download-artifact@' in step.get('uses', '') for step in job['steps']))
+        self.assertTrue(any('git show HEAD:web/scripts/check-research-route-size.mjs' in step.get('run', '') for step in job['steps']))
+
     def test_partitioned_base_without_pr_revision(self):
         step = next(s for s in route if 'METER_REV' in s.get('env', {}))
         with tempfile.TemporaryDirectory() as scratch:

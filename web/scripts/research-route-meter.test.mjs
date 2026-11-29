@@ -189,3 +189,18 @@ test('known wrong result: #2613 — HTML preloading Dutch still charges a subseq
   assert.equal(landing.nl, Buffer.byteLength('"nl"'));
   assert.equal(landing.it, Buffer.byteLength('"it"'));
 });
+
+test.skip('known wrong result: #2613 — independently replay the emitted candidate after its build configuration changes', t => {
+  const { write, run, dictionary, baseline } = routeFixture(t);
+  dictionary('');
+  assert.equal(run('--update').status, 0);
+  const artifact = join(dirname(baseline), 'artifact');
+  dictionary('x'.repeat(129));
+  const capture = run('--export-artifact', artifact);
+  assert.equal(capture.status, 0, capture.stderr);
+  dictionary('');
+  write('vite.config.mjs', 'throw new Error("candidate configuration must never execute during replay")');
+  const replay = run('--from-artifact', artifact);
+  assert.equal(replay.status, 1);
+  assert.match(replay.stderr, /nl resource growth 129/);
+});
