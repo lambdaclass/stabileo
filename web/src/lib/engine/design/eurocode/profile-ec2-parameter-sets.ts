@@ -1,0 +1,5 @@
+import { ec2ParamsOf } from '../../../code-profiles/adapters/ec2';
+import { rcProfile } from '../../../code-profiles/registry';
+
+export const EC2_RECOMMENDED = ec2ParamsOf(rcProfile('en-1992-1-1'));
+export const EC2_UK = ec2ParamsOf(rcProfile('bs-en-1992-1-1'));

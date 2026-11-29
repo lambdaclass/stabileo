@@ -1153,7 +1153,7 @@ test('published saved-project checks exclude the draft ASCE seismic catalogue', 
   }
 });
 
-test.skip('known wrong result: #2670 released EC2 parameters build without the unpublished profile registry', async () => {
+test('known wrong result: #2670 released EC2 parameters build without the unpublished profile registry', async () => {
   for (const enabled of [false, true]) {
     await withProductionFeatures({ ...featuresForMode('production'), proPlatesUnified: enabled }, async configFile => {
       const registry = resolve(root, 'src/lib/code-profiles/registry.ts');
@@ -1167,7 +1167,8 @@ test.skip('known wrong result: #2670 released EC2 parameters build without the u
         }],
         build: { write: false, lib: { entry: resolve(root, 'src/lib/engine/design/eurocode/ec2-params.ts'), formats: ['es'] } },
       });
-      assert.ok(result.output.some(chunk => chunk.type === 'chunk' && chunk.exports.includes('EC2_RECOMMENDED')));
+      const bundles = Array.isArray(result) ? result : [result];
+      assert.ok(bundles.some(bundle => bundle.output.some(chunk => chunk.type === 'chunk' && chunk.exports.includes('EC2_RECOMMENDED'))));
     });
   }
 });

@@ -73,6 +73,9 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
     resolveId: {
       order: 'pre',
       handler(id, importer) {
+        if (features.proPlatesUnified && id === './ec2-parameter-sets' && importer && dirname(importer) === resolve(__dirname, 'src/lib/engine/design/eurocode')) {
+          return resolve(dirname(importer), 'profile-ec2-parameter-sets.ts');
+        }
         if (features.proPlatesUnified && importer && id.endsWith('/recheck-board-provider') && resolve(dirname(importer), id) === resolve(__dirname, 'src/lib/store/recheck-board-provider')) {
           return resolve(__dirname, 'src/lib/store/active-recheck-board-provider.svelte.ts');
         }
