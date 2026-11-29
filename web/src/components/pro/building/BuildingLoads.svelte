@@ -14,6 +14,7 @@
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
+  import BuildingLoadList from './BuildingLoadList.svelte';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { deadCaseId } from '../../../lib/store/use-zones';
   import { layerSegments, placeFacades, wallLines } from '../../../lib/model/building/facades';
@@ -107,6 +108,8 @@
     </details>
   {/if}
 </section>
+
+<BuildingLoadList />
 
 <ProAutoLoadsDialog open={autoOpen} onclose={() => (autoOpen = false)} />
 
