@@ -51,6 +51,8 @@ describe('plastic collapse under loads along members', () => {
         expect(result.collapseFactor).toBeCloseTo(factor, 14);
         const mechanism = collapseMechanism(input, result)!;
         expect(mechanism).not.toBeNull();
+        expect(dot(mechanism.km.work, mechanism.d)).toBeGreaterThan(0);
+        expect(mechanism.hinges.every((h) => Math.abs(h.theta) > 0)).toBe(true);
         expect(result.collapseFactor * dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * mechanism.hinges.reduce((sum, h) => sum + Math.abs(h.theta), 0), 14);
       }
     }
@@ -184,7 +186,7 @@ describe('plastic collapse under loads along members', () => {
   });
 
   for (const type of ['truss', 'frame'] as const) {
-    it.skip(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
+    it(`known wrong result: #1927 — ${type}: the unyielded side of an axial point load keeps its capacity`, () => {
       const m = model(6, [1, 2], type, [[1, 'pinned'], [2, 'rollerX']], [
         { type: 'pointOnElement', data: { elementId: 1, a: 3, p: 0, px: 20 } },
       ]);
@@ -207,7 +209,7 @@ describe('plastic collapse under loads along members', () => {
     });
   }
 
-  it.skip('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
+  it('known wrong result: #1927 — a bar restrained at both ends is not removed at its first interior axial yield', () => {
     const m = model(4, [1], 'truss', [[1, 'fixed'], [2, 'fixed']], [
       { type: 'axialDistributed', data: { elementId: 1, qI: 10, qJ: -10, a: 1.8, b: 2.2 } },
     ]);
@@ -325,6 +327,8 @@ it('known wrong result: #1927 — a certified bending mechanism is available wit
   expect(result.hinges).toHaveLength(0);
   const shape = collapseMechanism(input, result);
   expect(shape?.hinges.map(h => [h.member, h.t])).toEqual([[1, 0]]);
+  expect(dotWork(shape!)).toBeGreaterThan(0);
+  expect(Math.abs(shape!.hinges[0]!.theta)).toBeGreaterThan(0);
   expect(dotWork(shape!)).toBeCloseTo(4 * Math.abs(shape!.hinges[0]!.theta), 12);
   function dotWork(view: NonNullable<typeof shape>) {
     return view.km.work.reduce((total, coefficient, i) => total + coefficient * view.d[i]!, 0);

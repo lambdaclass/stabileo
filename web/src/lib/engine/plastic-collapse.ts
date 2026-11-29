@@ -946,11 +946,13 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
     const byMember = new Map<Member, number[]>();
     const spans: Array<Extract<Candidate, { kind: 'span' }>> = [];
     let crushed = false;
+    let partlyYielded = false;
     for (const ev of events) {
       if (ev.kind === 'span') { spans.push(ev); continue; }
       if (ev.axial) {
         if (ev.m.yielded) continue;
         ev.m.yielded = true;
+        if (ev.m.accN.some((n) => Math.abs(n) < ev.m.np * (1 - 1e-9))) partlyYielded = true;
         const pieceIds = new Set(ev.m.pieces.map((p) => p.id));
         const onIt = (l: SolverLoad) => 'elementId' in l.data && pieceIds.has((l.data as { elementId: number }).elementId);
         /*
@@ -1078,6 +1080,7 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       loadFactor: lambda, hingesFormed: formed.map(h => ({ ...h })), results: snapshot(lambda),
       trace: { lambdaBefore, dLambda: dMin, events: traced, ...(moved.length ? { moved } : {}) }, rotations: rotations.slice(),
     });
+    if (partlyYielded) { unresolved = true; break; }
     if (crushed) { isMechanism = true; break; }
   }
 
