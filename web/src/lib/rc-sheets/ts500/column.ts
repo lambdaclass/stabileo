@@ -1,7 +1,7 @@
 import { roundDown } from '../bars';
 import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
-import { stackPattern, unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { governingColumnTuple, columnShearSummary, stackPattern, unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
@@ -79,7 +79,7 @@ function propose(d: ColumnDemand, c: ColumnContext, t: Ts500Mat, ast: number, rh
 
 export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
   const missing = missingForceCheck(d.missing, d.cases.length);
-  if (missing) return unverifiedColumn(d, c, adopted, missing);
+  if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted));
   const t = ts500Mat(c.mat);
   const Ag = d.b * d.h;
   const sways = storeySways(d, SWAY_INDEX);
@@ -130,7 +130,8 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const proposed = first.layout;
   const a = adopted ?? proposed;
   const sec = sectionOf(d, a, c);
-  results.forEach((r) => { r.ratio = utilOf(sec, t, r.tuples); });
+  const evaluated = results.map(r => governingColumnTuple(r.tuples, q => utilOf(sec, t, [q])));
+  results.forEach((r, i) => { r.ratio = evaluated[i]!.ratio; });
   const ratio = Math.max(0, ...results.map((r) => r.ratio));
   const gov = results.reduce<CaseResult | undefined>((w, r) => (!w || r.ratio > w.ratio ? r : w), undefined);
   const area = areaOf(a);
@@ -145,7 +146,6 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const ctText = `${ct.x} (b) · ${ct.y} (h)${ict.x + ict.y ? ` · ${ict.x} (b, 2) · ${ict.y} (h, 2)` : ''}`;
   const sh = shearRatios(d, c, t, a, ct);
   const shearX = Math.max(0, ...sh.map((x) => x.x)), shearY = Math.max(0, ...sh.map((x) => x.y));
-  const vxMax = Math.max(0, ...d.cases.map((cs) => cs.vx ?? 0)), vyMax = Math.max(0, ...d.cases.map((cs) => cs.vy ?? 0));
   const spliceOf = (dia: number) => (tension ? lapOf(t, dia, false, 1) : lbOf(t, dia, false));
   const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
   const splice = spliceOf(Math.max(longest, stack.belowDia ?? longest));
@@ -153,17 +153,17 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const minDim = Math.min(d.b, d.h);
 
   const verifications: CheckLine[] = [
-    check('rcSheets.v.biaxial', ratio <= 1 + 1e-6 && !impossible, { clause: '7.1', demand: gov?.c.combo ?? '', capacity: '', ratio }),
+    check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '7.1', demand: gov?.c.combo ?? '', capacity: '', ratio }),
     check('rcSheets.ts500.v.axialLimit', puMax <= nLimit + 1e-6, { clause: '7.4.1', demand: `${fmt(puMax)} kN`, capacity: `${fmt(nLimit)} kN`, ratio: ratioOf(puMax, nLimit) }),
     check('rcSheets.ts500.v.colSize', minDim >= 0.25 - 1e-6 && Ag >= 0.075 - 1e-9, { clause: '7.4.1', demand: `${fmt(minDim * 100, 0)} cm · ${fmt(Ag * 1e4, 0)} cm²`, capacity: '≥ 25 cm · ≥ 750 cm²' }),
-    check('rcSheets.v.rhoMin', area >= Math.max(ast, lo0) - 1e-6, { clause: '7.4.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `${fmt(area)} cm²`, ratio: ratioOf(Math.max(ast, lo0), area) }),
+    check('rcSheets.v.rhoMin', area >= lo0 - 1e-6, { clause: '7.4.1', demand: `${fmt(lo0)} cm²`, capacity: `${fmt(area)} cm²`, ratio: ratioOf(lo0, area) }),
     check('rcSheets.v.rhoMax', area <= hi0 + 1e-6, { clause: '7.4.1', demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 4 %' }),
     check(U('rcSheets.v.barDia'), thinnest >= MIN_DIA, { clause: '7.4', demand: `Ø${thinnest}`, capacity: `≥ Ø${MIN_DIA}` }),
     check(U('rcSheets.v.colSpacing'), spacingOk, { clause: '7.4', capacity: '≥ max(1.5·Ø; 40 mm)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '7.4, 7.4.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', lambdaMax <= 100 + 1e-9, { clause: '7.6', demand: `ℓk/i = ${fmt(lambdaMax, 1)}`, capacity: '≤ 100' }),
-    check('rcSheets.v.shearX', shearX <= 1 + 1e-6, { clause: '8.1', demand: `${fmt(vxMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.px)))} kN`, ratio: shearX }),
-    check('rcSheets.v.shearY', shearY <= 1 + 1e-6, { clause: '8.1', demand: `${fmt(vyMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.py)))} kN`, ratio: shearY }),
+    columnShearSummary(d.cases, sh, 'x', fmt, '8.1'),
+    columnShearSummary(d.cases, sh, 'y', fmt, '8.1'),
     check('rcSheets.v.tieDia', tieDiaOk, { clause: '7.4.1', demand: `Ø${a.tieDia}`, capacity: `≥ Ø${longest}/3 → Ø${tieDiaFor(longest)}` }),
     ...(!tieDiaOk && allowedTie(c, tieDiaFor(longest)) === null ? [check('rcSheets.v.tieList', false, { clause: '7.4.1', demand: `≥ Ø${tieDiaFor(longest)}`, capacity: tieDiametersOf(c).map((x) => `Ø${x}`).join(' ') })] : []),
     check('rcSheets.v.tieSpacing', tiesSpaced, { clause: '7.4.1', demand: `${fmt(a.tieSpacing * 100, 1)} cm`, capacity: `${fmt(tieFloorOf(c) * 100, 1)} ≤ s ≤ ${fmt(tieMax * 100, 1)} cm` }),
@@ -171,15 +171,15 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     ...(stack.fromBelow ? [check(U(tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC'), true, { clause: '9.3', capacity: `${fmt(splice * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...((x) => (x ? [x] : []))(stepCheck(step, fmt, CRITERION)),
   ];
-  const ok = verifications.every((v) => v.ok) && !impossible;
+  const ok = verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);
 
   const combos: ComboTable = {
     headers: ['Nd', 'Mx', 'My', 'Vx', 'Vy'],
     rows: results.map((r, i) => {
-      const tu = r.tuples.reduce((w, q) => (q.mx + q.my > w.mx + w.my ? q : w));
+      const tu = evaluated[i]!.tuple;
       const rr = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(r.c.pu, 1), fmt(tu.mx, 1), fmt(tu.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(tu.pu, 1), fmt(tu.mx, 1), fmt(tu.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
     }),
   };
 
@@ -207,9 +207,9 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
         { label: 'rcSheets.ts500.s.emin', formula: 'emin = 15 mm + 0.03·h', value: `${fmt((gov?.x.emin ?? 0) * 1000, 0)} · ${fmt((gov?.y.emin ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = Ast/Ac (Nd, Mx, My)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
         { label: 'rcSheets.s.rhoLimits', formula: '0.01 ≤ ρ ≤ 0.04', value: `${fmt(area / (Ag * 1e4) * 100, 2)} %`, ok: rhoOk },
-        { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: area >= ast - 1e-6 },
+        { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: rhoOk && ratio <= 1 + 1e-6 },
         { label: 'rcSheets.s.colSpacing', formula: 'max(1.5·Ø; 40 mm)', value: '', ok: spacingOk },
-        { label: 'rcSheets.s.biaxial', formula: gov ? `${gov.c.combo}: Nd = ${fmt(gov.c.pu, 1)} kN` : '—', value: `${fmt(ratio, 3)}`, ok: ratio <= 1 + 1e-6 },
+        { label: 'rcSheets.s.biaxial', formula: gov ? `${gov.c.combo}: Nd = ${fmt(evaluated[results.indexOf(gov)]!.tuple.pu, 1)} kN` : '—', value: `${fmt(ratio, 3)}`, ok: ratio <= 1 + 1e-6 },
       ],
     },
     {

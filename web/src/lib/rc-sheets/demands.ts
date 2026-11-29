@@ -555,7 +555,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
           max: Math.max(...axialDiagrams.map(d => d.extrema === 'bounded' ? Math.abs(d.maxAbsValue) : -d.minValue)),
         };
         cases.push({
-          combo: set.name, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n), axialRange,
+          combo: set.name, puTop: -t.n, puBottom: -b.n, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n), axialRange,
           ...(deadPu.length && set.deadFactors?.length === deadPu.length ? { puD: Math.max(0, deadPu.reduce((sum, p, i) => sum + set.deadFactors![i]! * p, 0)) } : {}),
           mxTop: t.my, mxBot: b.my, myTop: t.mz, myBot: b.mz, vx, vy, tu,
           ...(axes ? { base: cutOf(b, axes, bottom.forward ? 1 : -1) } : {}),

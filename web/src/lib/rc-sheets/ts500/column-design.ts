@@ -54,7 +54,7 @@ export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] 
       ...inner.flatMap((t) => amplified(t.pu, Math.max(x.m2, Math.abs(t.mx) / Math.max(x.cm, 1e-9)), Math.max(y.m2, Math.abs(t.my) / Math.max(y.cm, 1e-9)))),
     ];
   }
-  return [...raise(cs.puMin ?? cs.pu, cs.mxTop, cs.myTop), ...raise(cs.pu, cs.mxBot, cs.myBot), ...inner.flatMap((t) => raise(t.pu, t.mx, t.my))];
+  return [...raise(cs.puTop ?? cs.puMin ?? cs.pu, cs.mxTop, cs.myTop), ...raise(cs.puBottom ?? cs.pu, cs.mxBot, cs.myBot), ...inner.flatMap((t) => raise(t.pu, t.mx, t.my))];
 }
 
 export function governing(tuples: Tuple[]): Tuple[] {

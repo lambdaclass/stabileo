@@ -30,7 +30,7 @@ const SEISMIC_RHO_MAX = 0.06;
 export interface ColumnCase {
   combo: string;
   /** kN, positive in compression: the larger at the two ends, and the smaller (at the top). */
-  pu: number; puMin?: number; axialRange?: { min: number; max: number };
+  pu: number; puMin?: number; puTop?: number; puBottom?: number; axialRange?: { min: number; max: number };
   /** The part of `pu` the dead load gives, factored as in the combination, kN. */
   puD?: number;
   mxTop: number; mxBot: number; myTop: number; myBot: number;
@@ -292,7 +292,7 @@ function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] {
       ...inner.map((t) => ({ pu: t.pu, mx: Math.max(x.mc, amp(x) * Math.abs(t.mx)), my: Math.max(y.mc, amp(y) * Math.abs(t.my)) })),
     ];
   }
-  return [{ pu: cs.puMin ?? cs.pu, mx: cs.mxTop, my: cs.myTop }, { pu: cs.pu, mx: cs.mxBot, my: cs.myBot }, ...inner];
+  return [{ pu: cs.puTop ?? cs.puMin ?? cs.pu, mx: cs.mxTop, my: cs.myTop }, { pu: cs.puBottom ?? cs.pu, mx: cs.mxBot, my: cs.myBot }, ...inner];
 }
 
 /** At most eight tuples that bound the others: the most and least compression, each moment and their sum, the largest eccentricity. */
@@ -310,6 +310,20 @@ function shearQueries(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, ct: {
     { ...base, b: d.b, h: d.h, d: d.h - coverToBar(c, a.tieDia, a.corner), As: (2 * barArea(a.corner) + a.nx * barArea(a.dx)) * 1e-4, Av: (2 + ct.x) * ab },
     { ...base, b: d.h, h: d.b, d: d.b - coverToBar(c, a.tieDia, a.corner), As: (2 * barArea(a.corner) + a.ny * barArea(a.dy)) * 1e-4, Av: (2 + ct.y) * ab },
   ];
+}
+
+export function governingColumnTuple<T>(tuples: readonly T[], utilization: (tuple: T) => number) {
+  const states = tuples.map(tuple => ({ tuple, ratio: utilization(tuple) }));
+  return states.reduce((worst, state) => state.ratio > worst.ratio ? state : worst);
+}
+
+export function columnShearSummary(cases: readonly ColumnCase[], checks: readonly { x: number; y: number; px: number; py: number }[], axis: 'x' | 'y', fmt: Fmt, clause: string) {
+  const i = checks.reduce((worst, state, index) => state[axis] > checks[worst]![axis] ? index : worst, 0);
+  const c = cases[i]!, state = checks[i]!;
+  const demand = axis === 'x' ? c.vx : c.vy, capacity = axis === 'x' ? state.px : state.py;
+  return check(axis === 'x' ? 'rcSheets.v.shearX' : 'rcSheets.v.shearY', state[axis] <= 1 + 1e-6, {
+    clause, ratio: state[axis], demand: `${fmt(demand ?? 0)} kN`, capacity: `${fmt(capacity)} kN`,
+  });
 }
 
 function shearRatios(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, ct: { x: number; y: number }): Array<{ x: number; y: number; px: number; py: number }> {
@@ -384,19 +398,19 @@ export const columnRowFor = (code: ColumnCode) => (d: ColumnDemand, c: ColumnCon
 
 export const columnRow = columnRowFor(CIRSOC_COLUMN);
 
-export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine): ColumnRow {
+export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk = false): ColumnRow {
   const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
   return {
     family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
-    checks: { ratio: Infinity, ok: false, area: 0, spacingOk: false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
+    checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
     verifications: [reason], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
   };
 }
 
 function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace, code: ColumnCode): ColumnRow {
   const missing = missingForceCheck(d.missing, d.cases.length);
-  if (missing) return unverifiedColumn(d, c, adopted, missing);
+  if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted));
   const tieDiaFor = code.tieDia;
   const Ag = d.b * d.h;
   const sways = storeySways(d, SWAY_Q_LIMIT);
@@ -473,10 +487,10 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     if (!next.exhausted && mnOf(next.layout) > mnOf(proposed)) ({ layout: proposed, iterations, exhausted } = next);
   }
   const a = adopted ?? proposed;
-  const perTuple = withSection({ kind: 'rect', b: d.b, h: d.h }, columnBars(d, a, c), { fc: c.mat.fc, fy: c.mat.fy, edition: EDITION }, (s) =>
-    results.map((r) => r.tuples.reduce((w, q) => Math.max(w, s.biaxialFast(q.pu, q.mx, q.my).ratio), 0)));
-  results.forEach((r, i) => { r.ratio = perTuple[i] ?? 0; });
-  const ratio = Math.max(0, ...perTuple);
+  const evaluated = withSection({ kind: 'rect', b: d.b, h: d.h }, columnBars(d, a, c), { fc: c.mat.fc, fy: c.mat.fy, edition: EDITION }, (s) =>
+    results.map(r => governingColumnTuple(r.tuples, q => s.biaxialFast(q.pu, q.mx, q.my).ratio)));
+  results.forEach((r, i) => { r.ratio = evaluated[i]!.ratio; });
+  const ratio = Math.max(0, ...evaluated.map(e => e.ratio));
   const gov = results.reduce<CaseResult | undefined>((w, r) => (!w || r.ratio > w.ratio ? r : w), undefined);
   const area = columnArea(a);
   const rhoOk = area >= lo0 - 1e-6 && area <= hi0 + 1e-6;
@@ -495,7 +509,6 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const ctText = `${ct.x} (b) · ${ct.y} (h)${ict.x + ict.y ? ` · ${ict.x} (b, 2) · ${ict.y} (h, 2)` : ''}${cct && (cct.x > ct.x || cct.y > ct.y) ? ` · lo: ${cct.x} (b) · ${cct.y} (h)` : ''}`;
   const sh = shearRatios(d, c, a, ct);
   const shearX = Math.max(0, ...sh.map((x) => x.x)), shearY = Math.max(0, ...sh.map((x) => x.y));
-  const vxMax = Math.max(0, ...d.cases.map((cs) => cs.vx ?? 0)), vyMax = Math.max(0, ...d.cases.map((cs) => cs.vy ?? 0));
   const lapLayout = columnLapLayout(d, c, a);
   const tension = !!c.seismic || barsInTension(d, columnBars(d, a, c), all);
   const mixed = stack.belowDia !== undefined && stack.belowDia !== longest;
@@ -507,15 +520,15 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
 
   const verifications: CheckLine[] = [
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '§22.4, §22.2', demand: gov?.c.combo ?? '', capacity: '', ratio }),
-    check('rcSheets.v.rhoMin', area >= Math.max(ast, lo0) - 1e-6, { clause: '§10.6.1.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `${fmt(area)} cm²`, ratio: ratioOf(Math.max(ast, lo0), area) }),
+    check('rcSheets.v.rhoMin', area >= lo0 - 1e-6, { clause: '§10.6.1.1', demand: `${fmt(lo0)} cm²`, capacity: `${fmt(area)} cm²`, ratio: ratioOf(lo0, area) }),
     check('rcSheets.v.rhoMax', area <= hi0 + 1e-6, { clause: '§10.6.1.1', demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 8 %' }),
     check('rcSheets.v.colSpacing', spacingOk, { clause: '§25.2.3' }),
     ...(!adopted && exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '§25.2.3, §10.6.1.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', klrMax <= 100 + 1e-9, { clause: '§6.2.6', demand: `k·lu/r = ${fmt(klrMax, 1)}`, capacity: '≤ 100' }),
     ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.6', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
     ...(code.course ? courseChecks(d, c, a, fmt) : []),
-    check('rcSheets.v.shearX', shearX <= 1 + 1e-6, { clause: '§22.5', demand: `${fmt(vxMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.px)))} kN`, ratio: shearX }),
-    check('rcSheets.v.shearY', shearY <= 1 + 1e-6, { clause: '§22.5', demand: `${fmt(vyMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.py)))} kN`, ratio: shearY }),
+    columnShearSummary(d.cases, sh, 'x', fmt, '§22.5'),
+    columnShearSummary(d.cases, sh, 'y', fmt, '§22.5'),
     check('rcSheets.v.tieDia', tieDiaOk, { clause: code.tie.clause, demand: `Ø${a.tieDia}`, capacity: `≥ Ø${tieDiaFor(longest)}` }),
     ...(!tieDiaOk && allowedTie(c, tieDiaFor(longest)) === null ? [check('rcSheets.v.tieList', false, { clause: code.tie.clause, demand: `≥ Ø${tieDiaFor(longest)}`, capacity: listOf(tieDiametersOf(c)) })] : []),
     ...(!adopted && !ownDias.length ? [check('rcSheets.v.longList', false, { clause: code.minimum?.clause ?? code.tie.clause, demand: `Ø${COLUMN_BAR_RANGE.min} … Ø${COLUMN_BAR_RANGE.max}`, capacity: listOf(c.diameters) })] : []),
@@ -531,15 +544,15 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(seis?.checks ?? []),
     ...(mnOf ? [((mn) => check('rcSheets.v.seisColMn', mn >= minMn - 1e-6, { clause: '§18.7.3.2', demand: `Mn ≥ ${fmt(minMn)} kN·m`, capacity: `Mn = ${fmt(mn)} kN·m`, ratio: ratioOf(minMn, mn) }))(mnOf(a))] : []),
   ];
-  const ok = verifications.every((v) => v.ok) && !impossible;
+  const ok = verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);
 
   const combos: ComboTable = {
     headers: ['Pu', 'Mx', 'My', 'Vx', 'Vy'],
     rows: results.map((r, i) => {
-      const t = r.tuples.reduce((w, q) => (Math.abs(q.mx) + Math.abs(q.my) > Math.abs(w.mx) + Math.abs(w.my) ? q : w));
+      const t = evaluated[i]!.tuple;
       const rr = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(r.c.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
     }),
   };
 
@@ -562,9 +575,9 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
         { label: 'rcSheets.s.tuples', formula: (gov?.x.slender || gov?.y.slender) ? '(Pu, δ·Mx, δ·My)' : '(Pu, Mx, My) i · j', value: String(all.length) },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = Ast/Ag (Pu, Mcx, Mcy)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
         { label: 'rcSheets.s.rhoLimits', formula: '0.01 ≤ ρ ≤ 0.08', value: `${fmt(area / (Ag * 1e4) * 100, 2)} %`, ok: rhoOk },
-        { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: area >= ast - 1e-6 },
+        { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: rhoOk && ratio <= 1 + 1e-6 },
         { label: 'rcSheets.s.colSpacing', formula: `max(1.5·db; 40 mm; 4/3·dagg), dagg = ${fmt(c.aggregate ?? 0, 0)} mm (§25.2.3)`, value: '', ok: spacingOk },
-        { label: 'rcSheets.s.biaxial', formula: gov ? `${gov.c.combo}: Pu = ${fmt(gov.c.pu, 1)} kN` : '—', value: `${fmt(ratio, 3)}`, ok: ratio <= 1 + 1e-6 },
+        { label: 'rcSheets.s.biaxial', formula: gov ? `${gov.c.combo}: Pu = ${fmt(evaluated[results.indexOf(gov)]!.tuple.pu, 1)} kN` : '—', value: `${fmt(ratio, 3)}`, ok: ratio <= 1 + 1e-6 },
       ],
     },
     {
