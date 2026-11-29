@@ -116,13 +116,13 @@ describe('the ground-storey C10 strong-column requirement', () => {
   const solved = { ...light(high)[0]!, pu: high, puMin: high };
   const label = 'rcSheets.v.seisColMn';
 
-  it.skip.each([
+  it.each([
     { puMin: low }, { axialRange: { min: low, max: high } },
   ])('known wrong result: #2670 the weaker axial section governs the installed and proposed cages (%j)', range => {
     const model = demand([{ ...solved, ...range }]);
     const design = { ...ctx, minMn: 307.5 };
     const fixed = columnRow(model, design, cage, f);
-    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false });
+    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false, ratio: expect.closeTo(307.5 / 307.0191068686711, 8) });
     expect(columnRow(demand([solved]), design, cage, f).verifications.find(v => v.label === label)?.ok).toBe(true);
     const proposed = columnRow(model, design, undefined, f);
     expect(proposed.verifications.find(v => v.label === label)?.ok).toBe(true);
@@ -130,7 +130,7 @@ describe('the ground-storey C10 strong-column requirement', () => {
     expect(atLow.verifications.find(v => v.label === label)?.ok).toBe(true);
   });
 
-  it.skip.each([{ cases: [] }, { cases: [{ ...solved, axialRange: { min: high, max: low } }] }, { cases: [{ ...solved, axialRange: { min: NaN, max: high } }] }])(
+  it.each([{ cases: [] }, { cases: [{ ...solved, axialRange: { min: high, max: low } }] }, { cases: [{ ...solved, axialRange: { min: NaN, max: high } }] }])(
     'known wrong result: #2670 missing or invalid axial evidence withholds the nominal moment %j', ({ cases }) => {
       const row = columnRow(demand(cases), { ...ctx, minMn: 307.5 }, cage, f);
       expect(row.verifications.some(v => v.label === label && v.capacity)).toBe(false);

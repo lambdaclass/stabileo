@@ -424,12 +424,13 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     }
   }
 
-  const pus = d.cases.map((cs) => cs.pu);
-  const axial = { min: pus.length ? Math.min(...pus) : 0, max: pus.length ? Math.max(...pus) : 0 };
-  const mnOf = (a: ColumnAdopted) => columnLeastMn({ outline: { kind: 'rect', b: d.b, h: d.h }, bars: columnBars(d, a, c) }, c.mat.fc, c.mat.fy, axial);
   const minMn = c.seismic && c.minMn ? c.minMn : 0;
+  const axial = minMn > 0 ? columnAxialRange(d.cases) : undefined;
+  const mnOf = axial && ((layout: ColumnAdopted) => columnLeastMn(
+    { outline: { kind: 'rect', b: d.b, h: d.h }, bars: columnBars(d, layout, c) }, c.mat.fc, c.mat.fy, axial,
+  ));
   const rhoTop = c.seismic ? SEISMIC_RHO_MAX : COLUMN_STEEL_RATIO.max;
-  const shortOf = (target: number) => (a: ColumnAdopted) => target > 0 && mnOf(a) < target - 1e-6;
+  const shortOf = (target: number) => (a: ColumnAdopted) => mnOf !== undefined && mnOf(a) < target - 1e-6;
   const proposeFor = (target: number) => {
     const first = proposeColumn(d, c, ast, dias, all, stack.pattern, tieOf, { short: shortOf(target), rhoMax: rhoTop });
     let layout = first.layout, iterations = first.iterations;
@@ -449,7 +450,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   };
   let { layout: proposed, iterations, exhausted } = proposeFor(minMn);
   for (const margin of [1.02, 1.05, 1.1]) {
-    if (!shortOf(minMn)(proposed)) break;
+    if (!mnOf || !shortOf(minMn)(proposed)) break;
     const next = proposeFor(minMn * margin);
     if (!next.exhausted && mnOf(next.layout) > mnOf(proposed)) ({ layout: proposed, iterations, exhausted } = next);
   }
@@ -510,7 +511,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(stack.fromBelow ? [check(splice.tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', true, { clause: `${splice.tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (splice.tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`, capacity: `${fmt(splice.length * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...((x) => (x ? [x] : []))(stepCheck(step, fmt, '§10.7.4.1, §10.7.4.2')),
     ...(seis?.checks ?? []),
-    ...(minMn > 0 ? [((mn) => check('rcSheets.v.seisColMn', mn >= minMn - 1e-6, { clause: '§18.7.3.2', demand: `Mn ≥ ${fmt(minMn)} kN·m`, capacity: `Mn = ${fmt(mn)} kN·m`, ratio: ratioOf(minMn, mn) }))(mnOf(a))] : []),
+    ...(mnOf ? [((mn) => check('rcSheets.v.seisColMn', mn >= minMn - 1e-6, { clause: '§18.7.3.2', demand: `Mn ≥ ${fmt(minMn)} kN·m`, capacity: `Mn = ${fmt(mn)} kN·m`, ratio: ratioOf(minMn, mn) }))(mnOf(a))] : []),
   ];
   const ok = verifications.every((v) => v.ok) && !impossible;
   const generous = isGenerous(verifications);

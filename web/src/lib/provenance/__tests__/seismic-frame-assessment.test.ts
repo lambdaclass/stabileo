@@ -16,3 +16,11 @@ it('limits the frame assessment notice to evidence of a concrete frame reinforce
   expect(applies({ ...model, designData: { seismic: {} } })).toBe(true);
   expect(applies({ ...model, analysisMode: '2d', designData: { seismic: {} } })).toBe(false);
 });
+
+it('recognizes seismic sheet reinforcement in current and earlier project settings', () => {
+  const feature = (designData: FeatureSnapshot['designData']) => modelFeatures({ designData }).has('seismicSheetDesign');
+  expect(feature({ designOptions: { seismic: true } })).toBe(true);
+  expect(feature({ rcSheets: { seismic: true } })).toBe(true);
+  expect(feature({ designOptions: { seismic: false }, rcSheets: { seismic: true } })).toBe(false);
+  expect(feature({})).toBe(false);
+});
