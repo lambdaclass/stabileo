@@ -103,7 +103,7 @@
     </thead>
     <tbody>
       {#each rows as a, i (i)}
-        {@const diagram = a.diagram ?? (spec?.id === submission.exerciseId ? spec.diagramSketchQuestions?.[Number(a.key?.split(':')[1])]?.diagram : undefined)}
+        {@const diagram = a.diagram ?? (remark ? spec?.diagramSketchQuestions?.[Number(a.key?.split(':')[1])]?.diagram : undefined)}
         <tr>
           <td class="q">{a.label}</td>
           <td class="a">{#if a.sketch}{#if diagram}<DiagramSketch sketch={a.sketch} readonly unit={a.unit ?? sketchUnit(diagram)} positiveDown={diagram === 'M'} />{/if}

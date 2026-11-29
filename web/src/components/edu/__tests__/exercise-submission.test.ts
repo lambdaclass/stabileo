@@ -134,7 +134,7 @@ it.each([undefined, 'M', 'V'] as const)('the review preserves a sketch conventio
   }
 });
 
-it.skip('known wrong result: #1927 a reused exercise ID cannot assign a convention to a legacy sketch', async () => {
+it('A reused exercise ID cannot assign a convention to a legacy sketch', async () => {
   const { getExerciseSpecs } = await import('../exercise-data');
   const spec = { ...getExerciseSpecs()[0]!, diagramSketchQuestions: [{ diagram: 'V' as const, elementIndex: 0 }] };
   const submission: Submission = { ...SUB, exerciseId: spec.id, exerciseRevision: 'a-different-revision',
