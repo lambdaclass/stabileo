@@ -255,3 +255,26 @@ test('@slow known wrong result: #1927 — both envelope branches are labelled on
     .toEqual([expect.stringMatching(/^M Max = 1[.,]02/), expect.stringMatching(/^M Min = -2[.,]04/)]);
 
 });
+
+test.skip('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.evaluate(async () => {
+    await window.__stabileoActions.loadExample('cantilever-point');
+    const file = JSON.parse(window.__stabileo.serializeProject());
+    file.snapshot.drawPlane2D = 'xz';
+    for (const [, node] of file.snapshot.nodes) { node.z = 1; node.y = 0; }
+    await window.__stabileoActions.loadProject(file);
+    await window.__stabileoActions.solve();
+  });
+  const point = await page.evaluate(() => window.__stabileo.nodeScreenPos(1)!);
+  const text = await page.evaluateHandle(() => {
+    const lines: string[] = [];
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) { lines.push(args[0]); return fill.apply(this, args); };
+    return lines;
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect.poll(() => text.evaluate(lines => lines.includes('Node 1'))).toBe(true);
+  await expect.poll(() => text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(true);
+  await expect.poll(() => text.evaluate(lines => lines.some(line => /^\(0(?:[.,]0+)?, 1(?:[.,]0+)?\) m/.test(line)))).toBe(true);
+});
