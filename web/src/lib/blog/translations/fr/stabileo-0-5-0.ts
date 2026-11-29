@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Avec une barre, le facteur de la console 2D était surestimé de 43 % pour une compression maximale en bout et sous-estimé de 37 % pour une compression maximale à l’appui.",
+          "Avec une barre, le facteur de la console 2D était surestimé de 43 % pour une compression maximale en bout et sous-estimé de 37 % pour une compression maximale à l’appui. Une compression concentrée là où la pente transversale du mode de flambement |w′| est maximale peut rendre la valeur fondée sur l’effort moyen non sécuritaire.",
           "Élevée"
         ],
         [

@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Beim 2D-Kragarm mit einem Stab lag der Faktor bei maximalem Druck an der Spitze um 43 % zu hoch, bei maximalem Druck am Auflager um 37 % zu niedrig.",
+          "Beim 2D-Kragarm mit einem Stab lag der Faktor bei maximalem Druck an der Spitze um 43 % zu hoch, bei maximalem Druck am Auflager um 37 % zu niedrig. Eine Druckkonzentration im Bereich der größten Querneigung |w′| der Knickform kann die Näherung mit der mittleren Stabkraft unsicher machen.",
           "Hoch"
         ],
         [

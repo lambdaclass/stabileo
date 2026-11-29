@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Per un tubo circolare Saint-Venant e Cauchy coincidono. Bredt può sottostimare il picco esterno e sovrastimare la media nello spessore."
+      "t": "Sul tubo circolare due delle tre soluzioni, De Saint-Venant e Cauchy, coincidono anche nel picco sulla faccia esterna. Bredt può sottostimare il picco esterno e sovrastimare la media nello spessore."
     },
     {
       "k": "h",

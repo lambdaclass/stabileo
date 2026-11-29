@@ -506,7 +506,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "3D kihajlás: azoknál a rudaknál, amelyekben a tengelyirányú terhek miatt a nyomóerő a rúd mentén nő, a tényező túl nagy lett (egy rúdnál +43 %), a csak a végei között nyomott rudat pedig elutasította",
+          "3D kihajlás: azoknál a rudaknál, amelyekben a nyomóerő a kihajlási alak legnagyobb keresztirányú meredekségű szakaszán összpontosul, a tényező túl nagy lett (egy rúdnál +43 %), a csak a végei között nyomott rudat pedig elutasította",
           "Magas",
           "Javítva: 0.5.0"
         ],
@@ -530,7 +530,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D kihajlás: azoknál a rudaknál, amelyekben a tengelyirányú terhek miatt a nyomóerő a rúd mentén nő, a tényező túl nagy lett (egy rúdnál +43 % és +68 % között)",
+          "2D kihajlás: azoknál a rudaknál, amelyekben a nyomóerő a kihajlási alak legnagyobb keresztirányú meredekségű szakaszán összpontosul, a tényező túl nagy lett (egy rúdnál +43 % és +68 % között)",
           "Magas",
           "Javítva: 0.5.0"
         ],

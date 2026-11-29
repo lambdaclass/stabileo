@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál.",
+          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál. Ha a nyomóerő ott összpontosul, ahol a kihajlási alak keresztirányú meredeksége |w′| a legnagyobb, az átlagerővel számított tényező a biztonság kárára tévedhet.",
           "Magas"
         ],
         [

@@ -355,7 +355,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "3D-Knicken: Der Faktor von Stäben, deren Druck unter Lasten entlang ihrer Achse zunimmt, kam zu hoch heraus (+43 % bei einem Stab), und ein nur zwischen seinen Enden gedrückter Stab wurde abgelehnt",
+          "3D-Knicken: Der Faktor von Stäben, deren Druck sich im Bereich der größten Querneigung der Knickform konzentriert, kam zu hoch heraus (+43 % bei einem Stab), und ein nur zwischen seinen Enden gedrückter Stab wurde abgelehnt",
           "Hoch",
           "Behoben in 0.5.0"
         ],
@@ -379,7 +379,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D-Knicken: Der Faktor von Stäben, deren Druck unter Lasten entlang ihrer Achse zunimmt, kam zu hoch heraus (+43 % bis +68 % bei einem Stab)",
+          "2D-Knicken: Der Faktor von Stäben, deren Druck sich im Bereich der größten Querneigung der Knickform konzentriert, kam zu hoch heraus (+43 % bis +68 % bei einem Stab)",
           "Hoch",
           "Behoben in 0.5.0"
         ],

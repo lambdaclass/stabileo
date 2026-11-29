@@ -355,7 +355,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "Flambement 3D : le facteur des barres dont la compression croît le long de la barre sous des charges dans son axe était trop élevé (+43 % pour une barre), et une barre comprimée seulement entre ses extrémités était refusée",
+          "Flambement 3D : le facteur des barres dont la compression se concentre là où la pente transversale du mode de flambement est maximale était trop élevé (+43 % pour une barre), et une barre comprimée seulement entre ses extrémités était refusée",
           "Élevée",
           "Corrigé dans la 0.5.0"
         ],
@@ -379,7 +379,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "Flambement 2D : le facteur des barres dont la compression croît le long de la barre sous des charges dans son axe était trop élevé (+43 % à +68 % pour une barre)",
+          "Flambement 2D : le facteur des barres dont la compression se concentre là où la pente transversale du mode de flambement est maximale était trop élevé (+43 % à +68 % pour une barre)",
           "Élevée",
           "Corrigé dans la 0.5.0"
         ],

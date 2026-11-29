@@ -355,7 +355,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "3B burkulma: ekseni boyunca yük altında basıncı boyunca artan çubukların katsayısı yüksek çıkıyordu (tek çubukta +%43) ve yalnızca uçları arasında basınç altındaki bir çubuk reddediliyordu",
+          "3B burkulma: basıncın burkulma modunun enine eğiminin en büyük olduğu bölgede yoğunlaştığı çubukların katsayısı yüksek çıkıyordu (tek çubukta +%43) ve yalnızca uçları arasında basınç altındaki bir çubuk reddediliyordu",
           "Yüksek",
           "0.5.0'da düzeltildi"
         ],
@@ -379,7 +379,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2B burkulma: ekseni boyunca yük altında basıncı boyunca artan çubukların katsayısı yüksek çıkıyordu (tek çubukta +%43 ile +%68)",
+          "2B burkulma: basıncın burkulma modunun enine eğiminin en büyük olduğu bölgede yoğunlaştığı çubukların katsayısı yüksek çıkıyordu (tek çubukta +%43 ile +%68)",
           "Yüksek",
           "0.5.0'da düzeltildi"
         ],

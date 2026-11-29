@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Voor de 2D-console met één staaf was de knikfactor 43 % te hoog bij maximale druk aan de top en 37 % te laag bij maximale druk aan de inklemming.",
+          "Voor de 2D-console met één staaf was de knikfactor 43 % te hoog bij maximale druk aan de top en 37 % te laag bij maximale druk aan de inklemming. Als de druk zich concentreert waar de dwarshelling |w′| van de knikvorm het grootst is, kan de benadering met de gemiddelde normaalkracht onveilig zijn.",
           "Hoog"
         ],
         [

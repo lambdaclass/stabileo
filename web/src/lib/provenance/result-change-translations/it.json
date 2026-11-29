@@ -1320,7 +1320,7 @@
     "title": "Convalida la provenienza della neve e le coppie non raggruppate"
   },
   "snow-combination-validation": {
-    "explanation": "SA-2026-082, #2211, #2233. Le combinazioni di accompagnamento usavano in silenzio neve ridotta per pendenza invece del carico sulle aste per copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
+    "explanation": "SA-2026-082, #2211, #2233. Le combinazioni in cui la neve è un’azione di accompagnamento usavano in silenzio la neve ridotta per pendenza invece del carico lineare ricavato dalla pressione su copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
     "title": "Rifiuta la neve di accompagnamento ambigua o non disponibile"
   },
   "snow-companion-basis": {

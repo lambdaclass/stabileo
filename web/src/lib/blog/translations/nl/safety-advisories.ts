@@ -706,7 +706,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "3D-knik: de factor van staven waarvan de druk langs de staaf toeneemt onder belastingen langs hun as kwam te hoog uit (+43 % voor één staaf), en een staaf die alleen tussen zijn uiteinden wordt gedrukt werd geweigerd",
+          "3D-knik: de factor van staven met druk geconcentreerd waar de dwarshelling van de knikvorm het grootst is kwam te hoog uit (+43 % voor één staaf), en een staaf die alleen tussen zijn uiteinden wordt gedrukt werd geweigerd",
           "Hoog",
           "Verholpen in 0.5.0"
         ],
@@ -730,7 +730,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D-knik: de factor van staven waarvan de druk langs de staaf toeneemt onder belastingen langs hun as kwam te hoog uit (+43 % tot +68 % voor één staaf)",
+          "2D-knik: de factor van staven met druk geconcentreerd waar de dwarshelling van de knikvorm het grootst is kwam te hoog uit (+43 % tot +68 % voor één staaf)",
           "Hoog",
           "Verholpen in 0.5.0"
         ],

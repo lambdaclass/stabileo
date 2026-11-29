@@ -706,7 +706,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "Instabilità 3D: il fattore delle aste la cui compressione cresce lungo di esse sotto carichi lungo il proprio asse risultava alto (+43 % per un’asta), e un’asta compressa solo tra gli estremi veniva rifiutata",
+          "Instabilità 3D: il fattore delle aste con compressione concentrata dove la pendenza trasversale del modo di instabilità è massima risultava alto (+43 % per un’asta), e un’asta compressa solo tra gli estremi veniva rifiutata",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -730,7 +730,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "Instabilità 2D: il fattore delle aste la cui compressione cresce lungo di esse sotto carichi lungo il proprio asse risultava alto (da +43 % a +68 % per un’asta)",
+          "Instabilità 2D: il fattore delle aste con compressione concentrata dove la pendenza trasversale del modo di instabilità è massima risultava alto (da +43 % a +68 % per un’asta)",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -964,7 +964,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-082",
-          "Le combinazioni di accompagnamento usavano in silenzio neve ridotta per pendenza invece del carico sulle aste per copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
+          "Le combinazioni in cui la neve è un’azione di accompagnamento usavano in silenzio la neve ridotta per pendenza invece del carico lineare ricavato dalla pressione su copertura piana. Rigenera i carichi di neve. Per le specifiche sismiche interessate correggi la base della neve, ricostruisci i pesi sismici e rigenera i casi di carico sismici. Rigenera quindi le combinazioni e riesegui analisi e verifiche di progetto. (#2211).",
           "Alta",
           "Risolto nella 0.6.2"
         ],
