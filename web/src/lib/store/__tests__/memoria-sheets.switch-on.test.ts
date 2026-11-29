@@ -179,7 +179,7 @@ it('known wrong result: #2670 reports both faces at each adopted beam station an
   expect(text).toContain('6 Ø10');
 });
 
-it.skip('known wrong result: #2670 preserves a 125 mm slab thickness and fractional beam dimensions in the calculation report', async () => {
+it('known wrong result: #2670 preserves a 125 mm slab thickness and fractional beam dimensions in the calculation report', async () => {
   const { sheetsMemoriaElements } = await import('../../rc-sheets-readers/memoria');
   const mesh = { dia: 8, spacing: 0.125 };
   const base = { key: 's', name: 'S', verifications: [], isAdopted: true };

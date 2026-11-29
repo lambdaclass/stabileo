@@ -78,7 +78,7 @@ export function rowBars(r: BeamRow | LineLayout | ColumnRow | SlabRow | WallRow,
 }
 
 export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, tr: Tr, n2: (v: number) => string): MemoriaElement[] {
-  const cm = (v: number) => String(Math.round(v * 100));
+  const cm = (v: number) => n2(v * 100);
   const codeDatum: [string, string] = [tr('rcSheets.code'), SHEET_CODES[code].name];
   const held = (adopted: boolean) => (adopted ? {} : { heldBy: [tr('memo.rc.notAdopted')] });
   const level = (l?: string) => (l ? { level: l } : {});
