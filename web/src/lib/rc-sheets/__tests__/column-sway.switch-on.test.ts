@@ -105,3 +105,13 @@ describe('the FIUBA course\'s layout of a CIRSOC column (§15.8)', () => {
     expect(check(columnRowFor(ACI_COLUMN)(d, ctx, { ...bars, nx: 0, ny: 0 }, fmt), 'rcSheets.v.colMaxPitch')).toBeUndefined();
   });
 });
+
+it.skip.each(['mx','my'] as const)('known wrong result: #2670 — a second-order %s limit compares each corresponding end', axis => {
+  for (const row of [columnRow, columnRowFor(ACI_COLUMN)]) for (const ratio of [1.3999,1.4,1.4001]) {
+    const m = { mxTop: 60, mxBot: -100, myTop: 60, myBot: -100 };
+    const d = column({ cases: [{ ...wind, ...m, [axis+'Top']: 60 * ratio, first: m }], sway: swaying(0.2,3000,30000,true) });
+    const limit = check(row(d,ctx,bars,fmt), 'rcSheets.v.secondOrderLimit');
+    expect(limit?.ratio).toBeCloseTo(ratio / 1.4, 9);
+    expect(limit?.ok).toBe(ratio <= 1.4);
+  }
+});
