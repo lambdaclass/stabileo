@@ -71,6 +71,9 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(await ws.locator('.rcw-body').evaluate((b) => getComputedStyle(b).overflowX)).toMatch(/auto|scroll/);
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(ws.getByTestId('rc-code').getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
+    const lineKeys = () => ws.locator('[data-testid="rc-row"][data-key^="line:"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-key')!).sort());
+    const expectedLines = await lineKeys();
+    expect(expectedLines.length).toBeGreaterThan(0);
     const first = ws.getByTestId('rc-row').first();
     await expect(first).toContainText(/Verifica|Holgada/);
     await expect(first).not.toContainText('No verifica');
@@ -186,7 +189,27 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(ws.getByTestId('rc-wall-hold-base')).toHaveCount(0);
     await expect(ws.getByTestId('rc-wall-base-unheld')).toHaveCount(0);
     await expect(ws.getByTestId('rc-solve-design')).toHaveCount(0);
-    await expect(walls.filter({ hasText: 'N0' }).filter({ hasText: 'No verifica' })).toHaveCount(0);
+    const groundKeys = await ground.evaluateAll(rows => rows.map(row => row.getAttribute('data-key')!));
+    for (const key of groundKeys) {
+      expect(key).toMatch(/^wall:\d+:\d+$/);
+      const support = await page.evaluate(id => {
+        const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+          groups: [number, { members: { quads?: number[]; plates?: number[] } }][];
+          quads: [number, { nodes: number[] }][]; plates: [number, { nodes: number[] }][];
+          nodes: [number, { z?: number }][]; supports: [number, { nodeId: number; type: string }][];
+        };
+        const group = new Map(snap.groups).get(id)!.members;
+        const nodes = new Map(snap.nodes), supports = new Map(snap.supports.map(([, s]) => [s.nodeId, s.type]));
+        const quads = new Map(snap.quads), plates = new Map(snap.plates);
+        const ids = new Set([...(group.quads ?? []).flatMap(q => quads.get(q)!.nodes),
+          ...(group.plates ?? []).flatMap(p => plates.get(p)!.nodes)]);
+        const ground = [...ids].filter(n => (nodes.get(n)!.z ?? 0) === 0);
+        return { nodes: ground.length, fixed: ground.filter(n => supports.get(n) === 'fixed3d').length };
+      }, Number(key.split(':')[1]));
+      expect(support.nodes, key).toBeGreaterThan(1);
+      expect(support.fixed, key).toBe(support.nodes);
+      await expect(ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-row-status')).toHaveText(/^(Verifica|Holgada)$/);
+    }
     await expect(walls.filter({ hasText: 'N1' }).first()).toContainText('Verifica');
     // A wall's bars: the verticals and the horizontals, the U-bars that close its edges, each kind switched by itself.
     await walls.filter({ hasText: 'N1' }).first().click();
@@ -210,8 +233,28 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(ws.getByTestId('rc-row').first()).toBeVisible();
       await ws.getByTestId('rc-row').first().click();
       await expect(ws.getByTestId('rc-checks').first()).toContainText(clause);
-      await ws.getByTestId('rc-tab-vertical').click();
-      await expect(ws.getByTestId('rc-row').first()).toBeVisible();
+      const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+      const alpha = code === 'bs-en1992-1-1' ? 0.85 : 1;
+      if (euro) {
+        const span = ws.getByTestId('rc-span-toggle').first();
+        await span.click();
+        const basis = ws.getByTestId('rc-step').filter({ hasText: 'αcc =' }).first();
+        await expect(basis).toContainText(`αcc = ${alpha.toFixed(2).replace('.', ',')}`);
+      }
+      for (const family of ['vertical', 'slab'] as const) {
+        await ws.getByTestId(`rc-tab-${family}`).click();
+        const row = family === 'vertical' ? ws.locator('[data-testid="rc-row"][data-family="column"]').first() : ws.getByTestId('rc-row').first();
+        await row.click();
+        const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : '§10.6.1.1')
+          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : '§8.7.2.2';
+        await expect(ws.getByTestId('rc-checks').first()).toContainText(criterion);
+        if (euro) {
+          const material = ws.getByTestId('rc-step').filter({ hasText: 'fck · fyk → fcd · fyd' }).locator('.val').first();
+          const values = (await material.textContent())!.replaceAll(',', '.').match(/\d+(?:\.\d+)?/g)!.map(Number);
+          expect(values).toHaveLength(4);
+          expect(values[2]).toBeCloseTo(alpha * values[0]! / 1.5, 1);
+        }
+      }
     }
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('rc-panel-code').getByTestId('rc-code-select')).toHaveValue('aci318-19');
@@ -221,7 +264,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-redesign').click();
     await expect(page.getByTestId('rc-stale')).toHaveCount(0, { timeout: 60_000 });
     await page.getByTestId('rc-open-beam').click();
-    for (const text of await ws.getByTestId('rc-line-spans').allTextContents()) expect(text).toMatch(/lev\./);
+    expect(await lineKeys()).toEqual(expectedLines);
+    for (const key of expectedLines) {
+      const summary = ws.locator(`[data-testid="rc-row"][data-key="${key}"]`).getByTestId('rc-line-spans');
+      await expect(summary).toHaveCount(1);
+      await expect(summary).toContainText(/lev\./);
+    }
     const v4 = ws.getByTestId('rc-row').filter({ has: page.locator('td.nm', { hasText: /^V4\D*$/ }) }).first();
     await v4.click();
     if (await v4.getByTestId('rc-line-no-bent').count()) {
