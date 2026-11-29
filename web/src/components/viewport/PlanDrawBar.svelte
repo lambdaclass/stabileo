@@ -133,9 +133,11 @@
       {#if c.typology === 'steel'}
         <ProfilePick value={c.profile} families={STEEL_FAMILIES} onpick={profile} testid="plan-draw-profile" />
       {:else if c.typology === 'composite'}
-        <select value={c.composite.kind} onchange={(e) => compositeKind(e.currentTarget.value as CompositeKind)} aria-label={t('planDraw.compositeKind')} data-testid="plan-draw-composite">
-          {#each COMPOSITE_KINDS as k (k)}<option value={k}>{t(`planDraw.composite.${k}`)}</option>{/each}
-        </select>
+        <label class="pd-size" title={t('planDraw.compositeKind')}>
+          <select class="pd-wide" value={c.composite.kind} onchange={(e) => compositeKind(e.currentTarget.value as CompositeKind)} aria-label={t('planDraw.compositeKind')} data-testid="plan-draw-composite">
+            {#each COMPOSITE_KINDS as k (k)}<option value={k}>{t(`planDraw.composite.${k}`)}</option>{/each}
+          </select>
+        </label>
         <ProfilePick value={c.composite.profile} families={COMPOSITE_FAMILIES[c.composite.kind]} onpick={profile} testid="plan-draw-profile" />
       {:else if c.mode === 'polyline'}
         <label class="pd-size" title={t('planDraw.wallThicknessHint')}>{t('planDraw.thickness')} <input value={cm(c.wallThickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.wallThickness = v; }} data-testid="plan-draw-wall-thickness" /> cm</label>
@@ -255,7 +257,8 @@
   .pd-seg button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-hair-strong); }
   .pd-size { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-2); }
   .pd-size input { width: 3.2em; font: inherit; text-align: right; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
-  .pd-size select { font: inherit; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
+  .pd-size select { font: inherit; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; max-width: 9em; }
+  .pd-size select.pd-wide { max-width: 13em; }
   .pd-fp { display: grid; grid-template-columns: repeat(3, 9px); gap: 2px; }
   .pd-fp button { width: 9px; height: 9px; padding: 0; border: 1px solid var(--st-hair-strong); background: var(--st-surface); border-radius: 2px; cursor: pointer; }
   .pd-fp button.on { background: var(--st-accent); border-color: var(--st-accent); }

@@ -15,6 +15,7 @@
   import BuildingSlabs from './building/BuildingSlabs.svelte';
   import BuildingStairs from './building/BuildingStairs.svelte';
   import BuildingReview from './building/BuildingReview.svelte';
+  import BuildingLoads from './building/BuildingLoads.svelte';
   import ProGridPanel from './ProGridPanel.svelte';
   import BuildingStorey from './building/BuildingStorey.svelte';
   import BuildingSelection from './building/BuildingSelection.svelte';
@@ -47,26 +48,40 @@
         : tool === 'slabs' && !done.beams ? t('building.steps.needBeams') : null,
   );
   const next = $derived(BUILDING_TOOLS[BUILDING_TOOLS.indexOf(tool) + 1] ?? null);
+  /** Whether the row of steps is shown; kept for the next visit. */
+  const STEPS_KEY = 'stabileo-building-steps';
+  let stepsOpen = $state((() => { try { return localStorage.getItem(STEPS_KEY) !== 'closed'; } catch { return true; } })());
+  function toggleSteps() { stepsOpen = !stepsOpen; try { localStorage.setItem(STEPS_KEY, stepsOpen ? 'open' : 'closed'); } catch { /* not kept */ } }
   let last = $state<string | null>(null);
   const report = (text: string) => (last = text);
   $effect(() => { void tool; last = null; });
 </script>
 
 <div class="pk bd" data-testid="building-panel">
-  <nav class="bd-steps" aria-label={t('building.title')}>
-    <ol role="tablist">
-      {#each BUILDING_TOOLS as k, i (k)}
-        <li>
-          <button role="tab" class="bd-step" class:on={tool === k} class:done={done[k]} aria-selected={tool === k}
-                  onclick={() => (buildingUi.tool = k)} data-testid="building-tab-{k}" title={t(`building.tab.${k}.hint`)}>
-            <b class="bd-n">{done[k] ? '✓' : k === 'review' && issues.length ? '!' : i}</b>
-            <span>{t(`building.tab.${k}`)}</span>
-          </button>
-        </li>
-      {/each}
-    </ol>
-    <HelpTip text={t('building.explain')} side="left"><span class="bd-help" aria-label={t('building.explain')}>?</span></HelpTip>
-  </nav>
+  <div class="bd-head" class:closed={!stepsOpen}>
+    <div class="bd-bar">
+      <button class="bd-toggle" onclick={toggleSteps} aria-expanded={stepsOpen} title={t(stepsOpen ? 'building.steps.hide' : 'building.steps.show')} data-testid="building-steps-toggle">
+        <span class="bd-chev">{stepsOpen ? '▾' : '▸'}</span>
+        <span class="bd-now">{BUILDING_TOOLS.indexOf(tool)} · {t(`building.tab.${tool}`)}</span>
+      </button>
+      <HelpTip text={t('building.explain')} side="left"><span class="bd-help" aria-label={t('building.explain')}>?</span></HelpTip>
+    </div>
+    {#if stepsOpen}
+      <nav class="bd-steps" aria-label={t('building.title')}>
+        <ol role="tablist">
+          {#each BUILDING_TOOLS as k, i (k)}
+            <li>
+              <button role="tab" class="bd-step" class:on={tool === k} class:done={done[k]} aria-selected={tool === k}
+                      onclick={() => (buildingUi.tool = k)} data-testid="building-tab-{k}" title={t(`building.tab.${k}.hint`)}>
+                <b class="bd-n">{done[k] ? '✓' : k === 'review' && issues.length ? '!' : i}</b>
+                <span class="bd-label">{t(`building.tab.${k}`)}</span>
+              </button>
+            </li>
+          {/each}
+        </ol>
+      </nav>
+    {/if}
+  </div>
 
   {#if missing}<p class="pk-warn bd-need" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>{/if}
   {#if last}<p class="pk-hint bd-result" data-testid="building-result" role="status">{last}</p>{/if}
@@ -86,6 +101,7 @@
   {:else if tool === 'stairs'}
     <BuildingStairs {report} />
   {:else}
+    <BuildingLoads />
     <BuildingReview {issues} />
   {/if}
 
@@ -95,19 +111,26 @@
 </div>
 
 <style>
-  .bd-steps { display: flex; align-items: flex-start; gap: 4px; margin: 0 0 6px; }
-  .bd-steps ol { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; flex: 1; min-width: 0; }
-  .bd-step { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 1px; font-size: 0.6rem; line-height: 1.15;
-    background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); cursor: pointer; text-align: center; }
+  .bd-head { position: sticky; top: 0; z-index: 3; margin: 0 0 6px; padding: 0 0 6px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
+  .bd-head.closed { padding-bottom: 4px; }
+  .bd-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .bd-head.closed .bd-bar { margin-bottom: 0; }
+  .bd-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; padding: 2px 0; color: var(--st-text-2); font-size: 0.68rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
+  .bd-toggle:hover { color: var(--st-text); }
+  .bd-chev { color: var(--st-text-3); width: 0.8em; }
+  .bd-steps ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .bd-step { width: 100%; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 5px 2px 3px; font-size: 0.6rem; line-height: 1.15;
+    background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); cursor: pointer; text-align: center; overflow: hidden; }
+  .bd-label { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .bd-step:hover { background: var(--st-surface-3); color: var(--st-text); }
   .bd-step.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
-  .bd-n { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 0.6rem; font-weight: 600;
+  .bd-n { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 50%; font-size: 0.6rem; font-weight: 600;
     border: 1px solid var(--st-hair-strong); color: var(--st-text-3); }
   .bd-step.on .bd-n { border-color: var(--st-accent); color: var(--st-accent); }
   .bd-step.done .bd-n { border-color: var(--st-ok); color: var(--st-ok); }
   .bd-help { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--st-hair-strong);
-    font-size: 0.66rem; color: var(--st-text-3); cursor: help; margin-top: 8px; }
+    font-size: 0.66rem; color: var(--st-text-3); cursor: help; }
   .bd-need { margin: 0 0 6px; font-size: 0.72rem; }
   .bd-next { align-self: flex-start; font-size: 0.7rem; margin: 6px 0; }
-  .bd-result { position: sticky; top: 0; z-index: 1; background: var(--st-surface); padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); }
+  .bd-result { background: var(--st-surface); padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); }
 </style>

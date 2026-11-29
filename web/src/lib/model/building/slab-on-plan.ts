@@ -8,6 +8,12 @@ import { wallsAtLevel } from './plan-supports';
 export type EdgeSupport = 'beam' | 'wall' | 'free';
 export interface SlabEdge { a: P2; b: P2; support: EdgeSupport; line?: { a: P2; b: P2 } }
 
+/**
+ * How far off a support a slab's side may be drawn and still rest on it: a side drawn to the face of
+ * a column wider than the beam, or caught a little inside, is still on the beam.
+ */
+const REACH = 0.15;
+
 /** How much of the edge `a`→`b` runs inside the band of width `w` about the line `A`→`B`, as intervals of the edge's [0, 1]. */
 function along(a: P2, b: P2, A: P2, B: P2, w: number): [number, number] | null {
   const L = Math.hypot(b.x - a.x, b.y - a.y), M = Math.hypot(B.x - A.x, B.y - A.y);
@@ -15,7 +21,7 @@ function along(a: P2, b: P2, A: P2, B: P2, w: number): [number, number] | null {
   const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, s = { x: (B.x - A.x) / M, y: (B.y - A.y) / M };
   if (Math.abs(t.x * s.y - t.y * s.x) > Math.sin((3 * Math.PI) / 180)) return null;
   const off = (p: P2) => Math.abs((p.x - A.x) * -s.y + (p.y - A.y) * s.x);
-  const band = w / 2 + 0.02;
+  const band = w / 2 + REACH;
   if (off(a) > band || off(b) > band) return null;
   const u = (p: P2) => ((p.x - a.x) * t.x + (p.y - a.y) * t.y) / L;
   const lo = Math.max(0, Math.min(u(A), u(B))), hi = Math.min(1, Math.max(u(A), u(B)));
@@ -28,7 +34,7 @@ function across(a: P2, b: P2, f: P2[]): [number, number] | null {
   if (L < 1e-9) return null;
   const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
   const off = f.map((p) => (p.x - a.x) * -t.y + (p.y - a.y) * t.x);
-  if (Math.min(...off) > 0.02 || Math.max(...off) < -0.02) return null;
+  if (Math.min(...off) > REACH || Math.max(...off) < -REACH) return null;
   const u = f.map((p) => ((p.x - a.x) * t.x + (p.y - a.y) * t.y) / L);
   const lo = Math.max(0, Math.min(...u)), hi = Math.min(1, Math.max(...u));
   return hi - lo > 1e-6 ? [lo, hi] : null;
