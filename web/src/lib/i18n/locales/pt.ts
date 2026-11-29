@@ -15674,6 +15674,7 @@ const pt: Translations = {
   "loads.asce7.combo.exception1": "Exceção 1 da §2.3.1: Lo = {lo} kN/m², não maior que {limit} kN/m² (100 psf), sem garagens nem áreas de reunião pública: L entra com 0,5 nas combinações 3, 4 e 6.",
   "loads.asce7.combo.exception1Not": "Exceção 1 da §2.3.1 não aplicável (Lo = {lo} kN/m², limite {limit} kN/m², ou há garagens ou áreas de reunião pública): L entra com 1,0.",
   "loads.asce7.combo.notCombined": "As ações {symbols} não são combinadas pela ASCE 7-22 nesta versão: defina suas combinações como regras do projeto.",
+  "loads.cirsoc101.combo.iceOrExtraordinary": "O modelo tem casos {symbols}. O CIRSOC 101-2025 os combina no art. 2.3.3 (gelo: 0,2 Di + 0,5 S na combinação 2, 0,2 Di + Wi + 0,5 S na 4, Di + Wi na 6) e no art. 2.4.2 (eventos extraordinários: (0,9 ou 1,2) D + Ak + 0,5 L + 0,2 S). O gerador não escreve essas combinações: defina-as como regras do projeto.",
   "loads.asce7.service.basis": "Combinação de serviço para flechas e deslocamentos conforme o Apêndice C da ASCE 7-22 e seu comentário: D + L, D + 0,5 L para efeitos de longa duração, D + 0,5 L + Wa para deslocamentos com vento de serviço.",
   "loads.asce7.reduction.applied": "§4.7.2, Eq. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; L = {lo}·(0,25 + 4,57/√(KLL·AT)) = {l} kN/m².",
   "loads.asce7.reduction.appliedFloor": "§4.7.2, Eq. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; a equação fica abaixo do mínimo {floorFactor}·Lo, L = {l} kN/m².",

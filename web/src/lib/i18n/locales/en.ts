@@ -16032,6 +16032,7 @@ const en: Record<string, string> = {
   "loads.asce7.combo.exception1": "Exception 1 of §2.3.1: Lo = {lo} kN/m², not over {limit} kN/m² (100 psf), with no garage or public assembly area: L takes 0.5 in combinations 3, 4 and 6.",
   "loads.asce7.combo.exception1Not": "Exception 1 of §2.3.1 does not apply (Lo = {lo} kN/m², limit {limit} kN/m², or a garage or public assembly area): L takes 1.0.",
   "loads.asce7.combo.notCombined": "The actions {symbols} are not combined to ASCE 7-22 in this version: define their combinations as project rules.",
+  "loads.cirsoc101.combo.iceOrExtraordinary": "The model has {symbols} cases. CIRSOC 101-2025 combines them in §2.3.3 (ice: 0.2 Di + 0.5 S in combination 2, 0.2 Di + Wi + 0.5 S in 4, Di + Wi in 6) and §2.4.2 (extraordinary events: (0.9 or 1.2) D + Ak + 0.5 L + 0.2 S). The generator does not write those combinations: define them as project rules.",
   "loads.asce7.service.basis": "Service combination for deflection and drift by ASCE 7-22 Appendix C and its commentary: D + L, D + 0.5 L for long-term effects, D + 0.5 L + Wa for drift under service wind.",
   "loads.asce7.reduction.applied": "§4.7.2, Eq. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; L = {lo}·(0.25 + 4.57/√(KLL·AT)) = {l} kN/m².",
   "loads.asce7.reduction.appliedFloor": "§4.7.2, Eq. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; the equation falls below the {floorFactor}·Lo floor, L = {l} kN/m².",

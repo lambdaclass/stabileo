@@ -16,8 +16,8 @@ export interface CombinationRule {
 
 // Wa is the service-level wind of CIRSOC 102-2025 B.4.2: the service rules seeded from the code
 // carry it, and a table or template without it dropped the wind from the service envelope.
-// M, A and I (mass, accidental, ice) are named by a project's rules only, which is how their cases
-// enter a combination; a template reading them dropped them as unknown.
+// M, A and I (mass, accidental, ice) enter a combination only through a project's rules: no family
+// generates them (CIRSOC 101 §2.3.3 and §2.4.2 exist and are not generated); a template reading them dropped them as unknown.
 export const RULE_SYMBOLS: readonly LoadSymbol[] = ['D', 'L', 'Lr', 'S', 'R', 'W', 'Wa', 'E', 'F', 'H', 'T', 'M', 'A', 'I'];
 
 /**

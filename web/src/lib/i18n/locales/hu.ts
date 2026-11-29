@@ -15595,6 +15595,7 @@ const hu: Translations = {
   "loads.asce7.combo.exception1": "A §2.3.1 1. kivétele: Lo = {lo} kN/m², legfeljebb {limit} kN/m² (100 psf), garázs vagy nyilvános gyülekezési tér nélkül: az L tényezője 0,5 a 3., 4. és 6. kombinációban.",
   "loads.asce7.combo.exception1Not": "A §2.3.1 1. kivétele nem alkalmazható (Lo = {lo} kN/m², határ {limit} kN/m², vagy garázs, illetve nyilvános gyülekezési tér): az L tényezője 1,0.",
   "loads.asce7.combo.notCombined": "A(z) {symbols} hatásokat ebben a verzióban nem kombináljuk az ASCE 7-22 szerint: adja meg a kombinációikat projektszabályként.",
+  "loads.cirsoc101.combo.iceOrExtraordinary": "A modellben {symbols} tehereset van. A CIRSOC 101-2025 a 2.3.3. pontban (jég: a 2. kombinációban 0,2 Di + 0,5 S, a 4.-ben 0,2 Di + Wi + 0,5 S, a 6.-ban Di + Wi) és a 2.4.2. pontban (rendkívüli események: (0,9 vagy 1,2) D + Ak + 0,5 L + 0,2 S) kombinálja őket. A generátor nem írja meg ezeket a kombinációkat: adja meg őket projektszabályként.",
   "loads.asce7.service.basis": "Használhatósági kombináció lehajlásra és szintek közti elmozdulásra az ASCE 7-22 C függeléke és kommentárja szerint: D + L, D + 0,5 L a tartós hatásokra, D + 0,5 L + Wa az elmozdulásra használhatósági szél mellett.",
   "loads.asce7.reduction.applied": "§4.7.2, 4.7-1. egyenlet: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; L = {lo}·(0,25 + 4,57/√(KLL·AT)) = {l} kN/m².",
   "loads.asce7.reduction.appliedFloor": "§4.7.2, 4.7-1. egyenlet: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; az egyenlet a {floorFactor}·Lo alsó korlát alá esik, L = {l} kN/m².",

@@ -15872,6 +15872,7 @@ const tr: Translations = {
   "loads.asce7.combo.exception1": "§2.3.1 İstisna 1: Lo = {lo} kN/m², {limit} kN/m² (100 psf) değerini aşmıyor, garaj veya toplanma alanı yok: L, 3, 4 ve 6 numaralı kombinasyonlarda 0,5 ile girer.",
   "loads.asce7.combo.exception1Not": "§2.3.1 İstisna 1 uygulanmaz (Lo = {lo} kN/m², sınır {limit} kN/m², ya da garaj veya toplanma alanı var): L 1,0 ile girer.",
   "loads.asce7.combo.notCombined": "{symbols} etkileri bu sürümde ASCE 7-22 ile birleştirilmez: kombinasyonlarını proje kuralı olarak tanımlayın.",
+  "loads.cirsoc101.combo.iceOrExtraordinary": "Modelde {symbols} yükleme durumları var. CIRSOC 101-2025 bunları madde 2.3.3’te (buz: 2. kombinasyonda 0,2 Di + 0,5 S, 4.’de 0,2 Di + Wi + 0,5 S, 6.’da Di + Wi) ve madde 2.4.2’de (olağanüstü olaylar: (0,9 veya 1,2) D + Ak + 0,5 L + 0,2 S) birleştirir. Üretici bu kombinasyonları yazmaz: bunları proje kuralları olarak tanımlayın.",
   "loads.asce7.service.basis": "ASCE 7-22 Ek C ve yorumuna göre sehim ve öteleme için kullanım kombinasyonu: D + L, uzun süreli etkiler için D + 0,5 L, kullanım rüzgârında öteleme için D + 0,5 L + Wa.",
   "loads.asce7.reduction.applied": "§4.7.2, Denk. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; L = {lo}·(0,25 + 4,57/√(KLL·AT)) = {l} kN/m².",
   "loads.asce7.reduction.appliedFloor": "§4.7.2, Denk. 4.7-1: KLL = {kll}, AT = {at} m², KLL·AT = {kllAt} m²; denklem {floorFactor}·Lo alt sınırının altında kalır, L = {l} kN/m².",

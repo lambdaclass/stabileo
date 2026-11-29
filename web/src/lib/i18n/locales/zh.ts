@@ -15614,6 +15614,7 @@ const zh: Translations = {
   "loads.asce7.combo.exception1": "§2.3.1 例外 1：Lo = {lo} kN/m²，不超过 {limit} kN/m²（100 psf），且无车库或公共聚集场所。组合 3、4 和 6 中 L 的系数取 0.5。",
   "loads.asce7.combo.exception1Not": "§2.3.1 例外 1 不适用（Lo = {lo} kN/m²，限值 {limit} kN/m²，或存在车库或公共聚集场所）。L 的系数取 1.0。",
   "loads.asce7.combo.notCombined": "此版本未按 ASCE 7-22 对作用 {symbols} 进行组合。请为这些作用定义项目组合规则。",
+  "loads.cirsoc101.combo.iceOrExtraordinary": "模型中有 {symbols} 工况。CIRSOC 101-2025 在第 2.3.3 条（覆冰：组合 2 中为 0.2 Di + 0.5 S，组合 4 中为 0.2 Di + Wi + 0.5 S，组合 6 中为 Di + Wi）和第 2.4.2 条（偶然事件：(0.9 或 1.2) D + Ak + 0.5 L + 0.2 S）中对其进行组合。生成器不会写出这些组合：请将其定义为项目规则。",
   "loads.asce7.service.basis": "按 ASCE 7-22 附录 C 及其条文说明进行挠度和层间位移的正常使用组合：D + L，长期效应取 D + 0.5 L，使用阶段风致层间位移取 D + 0.5 L + Wa。",
   "loads.asce7.reduction.applied": "§4.7.2，式 4.7-1：KLL = {kll}，AT = {at} m²，KLL·AT = {kllAt} m²。L = {lo}·(0.25 + 4.57/√(KLL·AT)) = {l} kN/m²。",
   "loads.asce7.reduction.appliedFloor": "§4.7.2，式 4.7-1：KLL = {kll}，AT = {at} m²，KLL·AT = {kllAt} m²。计算值低于下限 {floorFactor}·Lo，取 L = {l} kN/m²。",
