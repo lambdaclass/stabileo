@@ -681,13 +681,13 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
 
 #[test]
 fn reported_steel_geometry_retains_shear_lag_operands() {
-    for length in [62.5_f64, 250.0, 500.0] {
-        let m = ipn180(json!({"tensionConnection": {"xBar": 0.025, "length": length / 1000.0}}));
+    for (offset, length) in [(25.0_f64, 62.5), (25.0, 250.0), (25.0, 500.0), (25.25, 62.5)] {
+        let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));
         let result = check_tension(&m, -10.0);
         let step = result.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap();
-        let raw = 1.0 - 25.0 / length;
+        let raw = 1.0 - offset / length;
         assert_eq!(step.params["L"], length);
-        assert_eq!(step.params["xBar"], 25.0);
+        assert_eq!(step.params["xBar"], offset);
         assert_eq!(step.params["raw"], raw);
         assert_eq!(step.params["U"], raw.min(0.9));
     }

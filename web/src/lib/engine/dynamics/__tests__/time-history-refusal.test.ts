@@ -1,14 +1,9 @@
 import { allDictFor } from '../../../i18n/locales/all';
-import { registerFeatureDictionaries } from '../../../i18n/store.svelte';
-import { beforeAll, describe, it, expect, vi } from 'vitest';
+import { ensureLocale } from '../../../i18n/store.svelte';
+import { beforeAll, describe, it, expect } from 'vitest';
 import { timeHistoryRefusal, modalMechanismRefusal } from '../time-history-refusal';
 import { OFFERED_LOCALES } from '../../../i18n/offered';
 import { teAt } from '../../../i18n/engine-text';
-
-vi.mock('../../../i18n/offered', async importOriginal => {
-  const offered = await importOriginal<typeof import('../../../i18n/offered')>();
-  return { ...offered, OFFERED_LOCALES: [...new Set([...offered.OFFERED_LOCALES, 'hu', 'it', 'nl'])] };
-});
 
 function expectLocalized(key: string, locale: string, rendered: string, params: Record<string, string | number> = {}) {
   const template = allDictFor(locale)[key];
@@ -22,10 +17,10 @@ function expectLocalized(key: string, locale: string, rendered: string, params: 
   expect(rendered, locale).toBe(expected);
 }
 
-const refusalLocales = new Set([...OFFERED_LOCALES, 'hu']);
+const refusalLocales = OFFERED_LOCALES;
 
-beforeAll(() => {
-  registerFeatureDictionaries(Object.fromEntries([...refusalLocales].map(locale => [locale, allDictFor(locale)])));
+beforeAll(async () => {
+  await Promise.all(refusalLocales.map(locale => ensureLocale(locale)));
 });
 
 const engineText = 'TH-NONFINITE: Time history: the response is not finite (NaN or infinite) from step 12 (t = 0.024 s); no result is returned';
@@ -119,10 +114,11 @@ it('translates an unresolved positive modal frequency as stiffness conditioning'
   expect(modalMechanismRefusal(text)).toEqual({ key: 'advanced.modalStiffnessConditioning', params: {} });
 });
 
-it.each(['nl', 'it'])('#2613 — the refusal oracle detects English fallback in %s', locale => {
-  const key = 'pro.th.refusal.nonFiniteReactions';
-  expectLocalized(key, locale, teAt({ key }, locale));
-  expect(() => expectLocalized(key, locale, teAt({ key }, 'en'))).toThrow();
+it.each(refusalLocales.filter(locale => locale !== 'en'))('#2613 — the refusal oracle detects English fallback in %s', locale => {
+  for (const message of [timeHistoryRefusal(engineText)!, { key: 'pro.th.refusal.nonFiniteReactions' }]) {
+    expectLocalized(message.key, locale, teAt(message, locale), message.params);
+    expect(() => expectLocalized(message.key, locale, teAt(message, 'en'), message.params)).toThrow();
+  }
 });
 
 it('known wrong result: #2613 — a dropped time and unit invalidate a non-finite time-history refusal', () => {

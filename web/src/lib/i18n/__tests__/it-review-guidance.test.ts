@@ -171,7 +171,9 @@ it.each(['I', 'H', 'C', 'U'])('known wrong result: #2595 — substitute the repo
   const tf = 0.01;
   const report = f62Report({ shape, b: 0.2, tf });
   expect(report.slendernessFormula).toBe('bf/tf');
-  expect(report.flangeSlenderness).toBe(report.bfM! / tf);
+  const outstand = shape === 'I' || shape === 'H' ? 0.1 : 0.2;
+  expect(report.bfM).toBe(outstand);
+  expect(report.flangeSlenderness).toBe(outstand / tf);
 });
 
 it('uses Italian decimal commas for all three buckling coefficients and their comparisons', () => {

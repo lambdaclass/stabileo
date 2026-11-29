@@ -18,12 +18,13 @@ function checkModelDescription(template: string) {
     expect(template).toMatch(new RegExp(`(?<![+−\\d.-])\\{${key}\\} ${unit}(?![a-zA-Z²³/·])`));
     expect(rendered).toContain(`${value} ${unit}`);
   }
+  expect(template).toMatch(/\{F\} kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
   expect(template).toContain('A = {A} m²');
   expect(template).toContain('m = ρAL/3 = {m} t');
 
   const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
   expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/^])/u);
-  expect(rendered).toMatch(/(?<!\d)7 kN(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<!\d)7 kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
   expect(template).toMatch(/\{m\} t(?![\p{L}\p{N}·/^])/u);
@@ -159,7 +160,7 @@ it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595
   expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
 });
 
-it.skip('known wrong result: #2613 — a space-separated moment unit cannot label the applied force', () => {
+it('known wrong result: #2613 — a space-separated moment unit cannot label the applied force', () => {
   const mutation = translations.en.description.replace('{F} kN', '{F} kN m');
   expect(() => checkModelDescription(mutation)).toThrow();
 });

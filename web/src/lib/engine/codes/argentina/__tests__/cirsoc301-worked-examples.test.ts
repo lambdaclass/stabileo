@@ -372,11 +372,16 @@ describe('reported steel geometry', () => {
   const member = base({ A: 53.8e-4, Iz: 8356e-8, Iy: 603.8e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107,
     L: 6, Lx: 3, Ly: 2, Lb: 6, J: 20.1e-8, Cw: 125900e-12 });
 
-  it.each([62.5, 250, 500])('known wrong result: #2613 — publishes the connection length %s used in D.3.2', length => {
+  it.each([62.5, 250, 500])('known wrong result: #2613 — publishes the connection length %s used in D.3.2', async length => {
     const result = checkSteelTension({ ...member, tensionConnection: { xBar: 0.025, length: length / 1000 } }, 10);
     const step = result.messages.find(message => message.key === 'c301.d.uShearLag');
     const raw = 1 - 25 / length;
     expect(step?.params).toMatchObject({ L: length, xBar: 25, raw, U: Math.min(0.9, raw) });
+    await ensureLocale('en');
+    if (!step) throw new Error('Missing shear-lag trace');
+    const trace = teAt(step, 'en');
+    expect(trace).toContain(`1 − 25/${length} ≈ ${raw}`);
+    expect(trace).toContain(`= ${Math.min(raw, 0.9)}  (D.3.2)`);
   });
 
   it.each([[undefined, 'Lz = L', 6], [4, 'Lz', 4]] as const)(

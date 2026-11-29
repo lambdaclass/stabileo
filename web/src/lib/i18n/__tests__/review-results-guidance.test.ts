@@ -24,6 +24,7 @@ it.each([
 it('known wrong result: #2613 — the new channel notice carries its own Dutch recheck instructions', () => {
   expect(channelNotice.title).toHaveProperty('nl');
   expect(channelNotice.explanation).toHaveProperty('nl', expect.stringContaining('verst verwijderde flensrand'));
+  expect(conditionHolds(channelNotice.when, new Set(['steelCirsoc301', 'steelChannelMembers', 'frameMembers']))).toBe(true);
   for (const features of [[], ['steelCirsoc301'], ['steelChannelMembers'], ['steelCirsoc301', 'steelChannelMembers']]) {
     expect(conditionHolds(channelNotice.when, new Set(features))).toBe(features.length === 2);
   }

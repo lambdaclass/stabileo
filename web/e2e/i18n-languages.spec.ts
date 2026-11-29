@@ -95,7 +95,7 @@ const SMOKE_DETECTION = [
 
 /** The rest of the sweep: same assertion, outside the blocking suite. */
 const FULL_DETECTION = [
-  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-IT', reach('it')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
+  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
 ] as const;
 
 test.describe('@smoke the language a browser gets', () => {

@@ -354,7 +354,7 @@ const words: Translations = {
   "course.dynamics.ui.mass.range": "n va da 1 a {max}.",
   "course.dynamics.ui.mass.colThis": "Questo modello",
   "course.dynamics.ui.mass.colEngine": "Motore",
-  "course.dynamics.ui.mass.tableCaption": "Frequenze in Hz con n = {n}. A parità di suddivisione il motore usa la massa consistente e passa alla massa concentrata sulle aste con svincoli di estremità.",
+  "course.dynamics.ui.mass.tableCaption": "Frequenze in Hz con n = {n}. A parità di suddivisioni il motore usa la massa consistente per le aste senza svincoli e la massa concentrata per le aste con svincoli di estremità.",
   "course.dynamics.ui.mass.help": "Taglia ogni asta in n segmenti solo per il calcolo e ti lascia scegliere come la sua massa va ai nodi. Vale per questa sezione e per quella a più gradi di libertà.",
 };
 

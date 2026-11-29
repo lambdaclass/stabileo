@@ -80,6 +80,7 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
   expect(paragraph).toMatch(/(?:\(9 (?:checks|comprobaciones|verificações|Prüfungen|vérifications|kontrol|ellenőrzés|verifiche|controles)\)|（共 9 项检查）)/);
   expect(paragraph).toMatch(/(?:roof nodes|nodos de techo|nós de cobertura|Dachknoten|nœuds de toiture|nodi di copertura|dakknopen) 5 (?:and|y|e|und|et|en) 6\b|5 ve 6 numaralı çatı düğümleri|5-ös és 6-os tetőcsomópont|屋顶节点 5、6/);
+  expect(paragraph).toMatch(/X displacement|desplazamientos en X|deslocamentos em X|X-Verschiebungen|déplacements en X|X yönündeki yerdeğiştirme|X irányú elmozdulás|spostamenti in X|X 向位移|X-verplaatsingen/);
   for (const rule of ['SRSS', 'CQC']) expect(paragraph).toContain(rule);
 }
 
@@ -132,7 +133,7 @@ it('known wrong result: #2595 — the published native bound includes equality',
   }
 });
 
-it.skip('known wrong result: #2613 — the rendered roof inventory rejects Dutch Y displacement', () => {
+it('known wrong result: #2613 — the rendered roof inventory rejects Dutch Y displacement', () => {
   const paragraph = translations.nl.tolerance;
   expect(paragraph).toContain('X-verplaatsingen');
   expect(() => checkRoofInventory(paragraph.replace('X-verplaatsingen', 'Y-verplaatsingen'), validation.checks)).toThrow();

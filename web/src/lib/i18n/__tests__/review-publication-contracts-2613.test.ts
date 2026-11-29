@@ -13,12 +13,12 @@ import dutch from '../../provenance/result-change-translations/nl.json';
 import { allDictFor } from '../locales/all';
 
 it.each([
-  ["nl", "course.dynamics.sdof.dataCaption", "hoekfrequentie (rad/s) van de harmonische kracht, met Ω = 2πf"],
+  ["nl", "course.dynamics.sdof.dataCaption", "hoekfrequentie (rad/s) van de harmonische kracht, met Ω = 2π f_exc"],
   ["nl", "course.dynamics.sdof.regime.is.critical", "dit is de grens tussen een oscillerende en een niet-oscillerende vrije respons"],
   ["nl", "course.dynamics.mdof.part.why", "neemt sterk deel aan de beweging bij basisexcitatie in die richting"],
   ["nl", "course.dynamics.mass.conv.why", "De engine gebruikt consistente massa voor staven zonder eindvrijgaven en geconcentreerde massa voor staven met eindvrijgaven. De consistente kolom is dus alleen rechtstreeks vergelijkbaar als alle staven consistente massa gebruiken."],
   ["nl", "course.dynamics.ui.mass.tableCaption", "Bij dezelfde onderverdeling gebruikt de engine consistente massa voor staven zonder eindvrijgaven en geconcentreerde massa voor staven met eindvrijgaven."],
-  ["it", "course.dynamics.ui.mass.tableCaption", "A parità di suddivisioni il motore usa la massa consistente per le aste senza svincoli e la massa concentrata per le aste con estremi svincolati."],
+  ["it", "course.dynamics.ui.mass.tableCaption", "A parità di suddivisioni il motore usa la massa consistente per le aste senza svincoli e la massa concentrata per le aste con svincoli di estremità."],
   ["it", "course.dynamics.mdof.mass.total", "Massa direzionale rᵀM*r del modello ridotto"],
   ["it", "course.dynamics.mdof.part.caption", "Massa direzionale rᵀM*r del modello ridotto"],
   ["it", "course.dynamics.ui.sdof.toResonance", "Imposta Ω = ω"],
@@ -50,7 +50,7 @@ it.each([
   ["nl", "steps.trusses.compat.aLead", "Pas eerst alle afhankelijke knoopverplaatsingen toe. Projecteer daarna voor elke staaf de relatieve beweging van haar uiteinden."],
   ["nl", "steps.m.cuts.help", "en de momentextrema bepaald uit inwendige stationaire punten, segmentgrenzen en belastingsdiscontinuïteiten"],
   ["it", "steps.trusses.compat.qWhyInext", "agli estremi di un’asta orizzontale coincidono solo le traslazioni orizzontali"],
-  ["it", "steps.deformation.axialLeftOut", "si omette Σ ∫ N(x)n(x)/(EA) dx per le sole aste di telaio. Le aste reticolari continuano a contribuire"],
+  ["it", "steps.deformation.axialLeftOut", "si omette, per le sole aste di telaio, il contributo Σ∫N(x)n(x)/(EA) dx. Il contributo delle aste reticolari rimane incluso"],
   ["it", "steps.cuts.seg.extreme", "Punto stazionario del momento, dove V(x) = 0"],
   ["it", "steps.cuts.ml.caption", "e, per R ≠ 0, x̄ è la posizione della risultante. Per R = 0 può restare una coppia e x̄ non è definita"],
   ["it", "steps.cuts.tab.extreme", "Punto stazionario di M (V = 0)"],
@@ -97,14 +97,14 @@ it.each([
   ["nl", "torsion-bredt-saint-venant", "Geavanceerd → Doorsnedeanalyse → Torsie"],
   ["nl", "torsion-bredt-saint-venant", "De nominale piekschuifspanning |T|·t/J"],
   ["it", "page-usage-data", "Nome, e-mail o indirizzo IP negli eventi anonimi di utilizzo degli strumenti. Per la comunicazione a Meta del primo salvataggio con consenso pubblicitario, consulta l’informativa sulla privacy."],
-  ["it", "stabileo-0-3-0", "e gli elementi MITC9 curvi. Per i carichi di temperatura sulle aste, ricontrolla anche i modelli risolti nell’app prima del 7 ottobre 2026."],
+  ["it", "stabileo-0-3-0", "e gli elementi MITC9 curvi. Per i carichi di temperatura sulle aste, chi ha usato direttamente il motore o la sua API o ha calcolato il modello nell’app web prima del 7 ottobre 2026 deve ricontrollare le sollecitazioni termiche."],
   ["it", "page-reliability", "per telai e travature reticolari lineari il limite sugli spostamenti vale rispetto al modello solo quando il singolo risultato mostra “Verificato end-to-end” dopo il riassemblaggio indipendente"],
   ["it", "learn-structural-analysis-step-by-step", "dove c conta gli svincoli indipendenti: una cerniera interna comune a tre estremi d’asta introduce due svincoli di momento indipendenti. Il conteggio è presentato con le cerniere interne scritte per esteso"],
   ["it", "safety-advisories", "Nell’esempio monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore di circa il 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto."],
   ["it", "safety-advisories", "le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti"],
   ["it", "stabileo-0-5-0", "le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti"],
   ["it", "safety-advisories", "vincoli allo spostamento laterale"],
-  ["it", "torsion-bredt-saint-venant", "Se usi anche Bredt, la tensione risulta inferiore al picco esatto sulla superficie esterna."],
+  ["it", "torsion-bredt-saint-venant", "Nelle quattro righe Bredt sottostima il picco esterno. Per t/rₘ = 0,50 sovrastima invece la media esatta nello spessore del 6,25 %."],
 ] as const)('known wrong result: #2613 — %s %s preserves %s', (locale, slug, phrase) => {
   const article = slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug);
   expect(JSON.stringify(article?.i18n[locale])).toContain(phrase);

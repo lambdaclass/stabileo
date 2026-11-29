@@ -13,7 +13,7 @@ const release = (version: string) => readFileSync(new URL(`../../../../../docs/r
 
 it('known wrong result: #2595 — 0.4.0 separates coincident CIRSOC H.1 actions from partial EC3 coverage', () => {
   const limitations = release('0.4.0').split('## 6. Limiti noti')[1].split('##')[0];
-  expect(limitations).toContain('CIRSOC 301 H.1');
+  expect(limitations).toContain('CIRSOC 301 H.1 verifica lo sforzo assiale e i momenti concomitanti della stessa combinazione di carico');
   expect(limitations).toMatch(/EC3 §6\.3\.3[^.]*parziale/);
 });
 

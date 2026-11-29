@@ -68,6 +68,8 @@ describe('candidate generators — bounded, fit-aware, ordered', () => {
   });
 
   it('tie spacing honours min(16dB, 48de, min(b,h)) in 2025 (25.7.2.1) and 12dB in 2005', () => {
+    expect(maxTieSpacing(20, 10, 0.4, 0.4, '2005')).toBe(0.24);
+    expect(maxTieSpacing(20, 10, 0.4, 0.4, '2025')).toBe(0.32);
     expect(maxTieSpacing(20, 8, 0.4, 0.4, '2025')).toBeCloseTo(Math.min(0.32, 0.384, 0.4), 6);
     expect(maxTieSpacing(32, 6, 0.3, 0.5, '2025')).toBeCloseTo(Math.min(0.512, 0.288, 0.3), 6);
     expect(maxTieSpacing(20, 8, 0.4, 0.4, '2005')).toBeCloseTo(Math.min(0.24, 0.384, 0.4), 6);

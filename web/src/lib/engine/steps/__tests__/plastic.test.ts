@@ -98,9 +98,15 @@ it('known wrong result: #2613 — a sampled triangular-load first yield is repor
   expect(method.applies(beam)).toMatchObject({ ok: false, issue: 758 });
   const analysis = solveCase(beam);
   const exact = 9 * Math.sqrt(3) * analysis.mp(member) / (12 * 6 ** 2);
-  expect(analysis.incrementalResult!.steps[0].loadFactor).toBeGreaterThan(exact);
+  const sampledPeak = Math.max(...Array.from({ length: 201 }, (_, station) => {
+    const t = station / 200;
+    return 12 * 6 ** 2 * (t - t ** 3) / 6;
+  }));
+  const sampledFactor = analysis.mp(member) / sampledPeak;
+  expect(analysis.incrementalResult!.steps[0].loadFactor).toBeCloseTo(sampledFactor, 12);
+  expect(sampledFactor).toBeGreaterThan(exact);
   const doc = method.build!(beam);
   const first = blocks(doc).find(b => b.kind === 'calc' && b.label?.key === 'course.plastic.st.firstYield');
   if (first?.kind !== 'calc') throw new Error('Missing first yield on the triangular beam');
-  expect(first.result).toMatch(/^\\boxed\{\\widehat\{\\lambda\}_1 = [\d.]+\}$/);
+  expect(first.result).toBe(`\\boxed{\\widehat{\\lambda}_1 = ${Number(sampledFactor.toPrecision(4))}}`);
 });

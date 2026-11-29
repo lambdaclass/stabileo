@@ -16,12 +16,13 @@ it('known wrong result: #2595 — both ends complete each quarter turn in either
         if (!turn) throw new Error('Missing rotation');
         expect((turn.left.x + turn.right.x) / 2).toBeCloseTo(4, 15);
         expect((turn.left.y + turn.right.y) / 2).toBeCloseTo(2, 15);
+        const spatial = mode === '3d' || mode === 'pro';
         const y = arrow === '↻' ? -1 : 1;
-        expect(turn.top).toEqual({ x: 4 - y, y: 2 - 2 * y, z: 0 });
-        expect(turn.bottom).toEqual({ x: 4 + y, y: 2 + 2 * y, z: 0 });
+        expect(turn.top).toEqual({ x: 4 - y, y: 2 - 2 * y, z: spatial ? 3 : 0 });
+        expect(turn.bottom).toEqual({ x: 4 + y, y: 2 + 2 * y, z: spatial ? 4 : 0 });
         expect(turn.left.x).toBeCloseTo(4, 15);
         expect(turn.right.x).toBeCloseTo(4, 15);
-        expect([turn.left.y, turn.left.z, turn.right.y, turn.right.z]).toEqual([2 - y, 0, 2 + y, 0]);
+        expect([turn.left.y, turn.left.z, turn.right.y, turn.right.z]).toEqual([2 - y, spatial ? 1 : 0, 2 + y, spatial ? 2 : 0]);
       }
     }
   } finally {
