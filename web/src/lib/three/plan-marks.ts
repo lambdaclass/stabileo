@@ -8,6 +8,7 @@ import type { P2 } from '../model/building/draw-on-plan';
 import type { CirculationLayout } from '../model/building/circulation';
 import { flightCorners3 } from '../model/building/circulation';
 import { createTextSprite } from './selection-helpers';
+import { slabChords } from './slab-detail';
 import { ink3 } from '../theme/ink';
 
 /** Text in model units, as a plan of formwork writes it: about 15 cm high. */
@@ -24,7 +25,7 @@ function lines(pts: number[], color: number, order = 5, opacity = 1): THREE.Line
   return l;
 }
 
-/** The chords of a convex outline cut by lines at 45°, `step` apart. */
+/** The chords of an outline cut by lines at 45°, `step` apart. */
 export function hatchChords(outline: readonly P2[], step: number): Array<[P2, P2]> {
   const c = Math.SQRT1_2;
   const rot = (p: P2): P2 => ({ x: c * (p.x + p.y), y: c * (p.y - p.x) });
@@ -32,16 +33,7 @@ export function hatchChords(outline: readonly P2[], step: number): Array<[P2, P2
   const r = outline.map(rot);
   const ys = r.map((p) => p.y);
   const out: Array<[P2, P2]> = [];
-  for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
-    const hits: number[] = [];
-    for (let i = 0; i < r.length; i++) {
-      const a = r[i]!, b = r[(i + 1) % r.length]!;
-      if ((a.y > y) === (b.y > y)) continue;
-      hits.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x));
-    }
-    hits.sort((p, q) => p - q);
-    for (let k = 0; k + 1 < hits.length; k += 2) out.push([back({ x: hits[k]!, y }), back({ x: hits[k + 1]!, y })]);
-  }
+  for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) for (const [p, q] of slabChords(r, y, 'x')) out.push([back(p), back(q)]);
   return out;
 }
 

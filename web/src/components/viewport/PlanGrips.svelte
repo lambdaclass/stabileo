@@ -38,11 +38,15 @@
     } });
   }
 
-  const grips = $derived.by((): Grip[] => {
+  /** The one physical element selected, if one is. */
+  const picked = $derived.by((): Picked | null => {
     void modelStore.modelVersion; void uiStore.selectedElements; void uiStore.selectedPlates;
-    const picked = selectedPhysical();
-    if (picked.length !== 1 || planDraw.active) return [];
-    const g = picked[0]!;
+    const list = selectedPhysical();
+    return list.length === 1 ? list[0]! : null;
+  });
+  const grips = $derived.by((): Grip[] => {
+    const g = picked;
+    if (!g || planDraw.active) return [];
     if (g.physical.kind === 'beam') {
       const sh = beamShape(g);
       if (!sh) return [];
@@ -63,10 +67,8 @@
   });
   type Mark = { pts: P2[]; z: number; kind: 'held' | 'free' | 'support' };
   const marks = $derived.by((): Mark[] => {
-    void modelStore.modelVersion; void uiStore.selectedElements; void uiStore.selectedPlates;
-    const picked = selectedPhysical();
-    if (picked.length !== 1) return [];
-    const g = picked[0]!;
+    const g = picked;
+    if (!g) return [];
     if (g.physical.kind === 'slab') {
       const o = slabOutlines().find((x) => x.id === g.id);
       if (!o) return [];
@@ -86,26 +88,26 @@
     }
     return [];
   });
-  const marksShown = $derived.by(() => {
+  /** On screen, so they follow the camera. */
+  const screen = $derived.by(() => {
     void uiStore.cameraPosition3D; void uiStore.cameraTarget3D; void uiStore.cameraOrthoZoom3D;
-    return marks.map((m) => ({ ...m, d: m.pts.map((p) => { const q = project(p.x, p.y, m.z); return `${q.x},${q.y}`; }).join(' ') }));
-  });
-  const shown = $derived.by(() => {
-    void uiStore.cameraPosition3D; void uiStore.cameraTarget3D; void uiStore.cameraOrthoZoom3D;
-    return grips.map((g) => ({ ...g, s: project(g.at.x, g.at.y, g.z) }));
+    return {
+      marks: marks.map((m) => ({ ...m, d: m.pts.map((p) => { const q = project(p.x, p.y, m.z); return `${q.x},${q.y}`; }).join(' ') })),
+      grips: grips.map((g) => ({ ...g, s: project(g.at.x, g.at.y, g.z) })),
+    };
   });
 </script>
 
-{#if marksShown.length}
+{#if screen.marks.length}
   <svg class="pg-marks" aria-hidden="true" data-testid="plan-supports">
-    {#each marksShown as m, i (i)}
+    {#each screen.marks as m, i (i)}
       {#if m.kind === 'support'}<polygon class="pg-sup" points={m.d} data-testid="plan-support-outline" />
       {:else}<polyline class="pg-edge" class:free={m.kind === 'free'} points={m.d} data-testid="plan-slab-edge-{m.kind}" />{/if}
     {/each}
   </svg>
 {/if}
 
-{#each shown as g (g.key)}
+{#each screen.grips as g (g.key)}
   <button class="pg" class:mid={g.key === 'mid' || g.key === 'center'} style="left: {g.s.x}px; top: {g.s.y}px"
           onpointerdown={(e) => e.stopPropagation()} onmousedown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); g.run(); }}
           title={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : 'buildEdit.gripMove')} aria-label={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : 'buildEdit.gripMove')}

@@ -38,6 +38,10 @@ about to be modeled to scale, with its sizes: the beam against the slab being dr
 its ribs and blocks, cores or deck. In the Slabs panel a joist or waffle slab takes its ribs (depth,
 topping, spacing and width) instead of a thickness it did not use.
 
+The sections view shows only the volumes as built: the offset arms and outlines, the shells' mesh
+edges and the plates' outlines are left to the other views and to the plan view, where they help read
+what rests on what.
+
 While the Building panel is open the loads are hidden, so they do not cover the drawing; «Review and
 loads» shows them on request, and closing the panel puts the view back as it was.
 

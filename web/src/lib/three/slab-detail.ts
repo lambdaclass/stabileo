@@ -225,7 +225,7 @@ export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: re
   group.userData.noPick = true;
   const c = concrete.mesh(CONCRETE());
   if (c) group.add(c);
-  const g = loadsOnly.mesh(CONCRETE);
+  const g = loadsOnly.mesh(CONCRETE());
   if (g) { const mat = g.material as THREE.MeshStandardMaterial; mat.transparent = true; mat.opacity = 0.3; mat.depthWrite = false; group.add(g); }
   if (lines.length) {
     const geo = new THREE.BufferGeometry();

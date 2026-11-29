@@ -47,7 +47,7 @@
   import { tracked } from '../lib/model/building/drafting-input';
   import { planSymbols } from '../lib/viewport3d/plan-symbols';
   import { isInternalZone } from '../lib/model/use-zones';
-  import { buildingDetailSpecs } from '../lib/viewport3d/building-detail';
+  import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
@@ -1589,6 +1589,7 @@
     modelStore.plates;
     modelStore.quads;
     uiStore.renderMode3D; // flat ↔ extruded slab rebuild
+    uiStore.planView3D;
     syncShells();
     invalidate();
   });
@@ -1962,6 +1963,8 @@
     modelStore.nodes;
     modelStore.modelVersion;
     uiStore.analysisMode;
+    uiStore.renderMode3D;
+    uiStore.planView3D;
     syncMemberOffsets();
     invalidate();
   });
@@ -1974,6 +1977,8 @@
     modelStore.nodes;
     modelStore.modelVersion;
     uiStore.analysisMode;
+    uiStore.renderMode3D;
+    uiStore.planView3D;
     syncShellOffsets();
     invalidate();
   });
@@ -2048,8 +2053,7 @@
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
     void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs;
-    // The plan view draws the plan of formwork: the slabs as built would cover what is under them.
-    const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
+    const on = asBuiltShown();
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
     if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }

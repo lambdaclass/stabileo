@@ -18,6 +18,13 @@ const INSIDE_M = 0.01;
 export interface Footprint { center: P2; u: P2; v: P2; b: number; h: number }
 
 /** A column's footprint from two opposite corners, its sides along X and Y. */
+/** The distance from `p` to the segment from `a` to `b`. */
+export function distToSegment(p: P2, a: P2, b: P2): number {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  const t = L2 > 1e-18 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
 export function footprintFromCorners(p: P2, q: P2): Footprint {
   return { center: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, u: { x: 1, y: 0 }, v: { x: 0, y: 1 }, b: Math.abs(q.x - p.x), h: Math.abs(q.y - p.y) };
 }

@@ -9,8 +9,9 @@ import { setSlabSystem } from '../../store/special-floors';
 import { addFloorLoadDef, removeFloorLoadDef, removeLoadZone } from '../../store/defined-loads';
 import { addPlateLoad, physicalPlates, plateEntry, setPlateProperties, setPlateZones } from '../../store/physical-plates';
 import { slabOutlines } from './slab-outlines';
-import { createUseZone } from '../../store/use-zones';
-import { columnsAtLevel, type P2 } from './draw-on-plan';
+import { createUseZone, deadCaseId } from '../../store/use-zones';
+import { patchGroupData } from './declare';
+import { columnsAtLevel, distToSegment, type P2 } from './draw-on-plan';
 import { insidePolygon } from './slab-panels';
 import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from './slab-catalogue';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
@@ -59,17 +60,15 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
     if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
     if (!g || !m) {
       setSlabSystem(`S${groupId}`, null);
-      const grp = modelStore.model.groups.get(groupId);
-      if (grp) { const { ribs: _drop, ...rest } = (grp.data ?? {}) as Record<string, unknown>; void _drop; modelStore.setGroupData(groupId, rest); }
+      patchGroupData(groupId, { ribs: undefined });
       seatDropPanels(groupId);
       return;
     }
     setSlabThickness(groupId, m.thickness);
-    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    const loadId = dead !== undefined && Math.abs(m.extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, m.extraWeight) : null;
+    const dead = deadCaseId();
+    const loadId = dead !== null && Math.abs(m.extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, m.extraWeight) : null;
     setSlabSystem(`S${groupId}`, { ribbed: g, direction });
-    const grp = modelStore.model.groups.get(groupId);
-    if (grp) modelStore.setGroupData(groupId, { ...(grp.data ?? {}), ribs: { ...ribs, direction, ...(loadId !== null ? { loadId } : {}) } });
+    patchGroupData(groupId, { ribs: { ...ribs, direction, ...(loadId !== null ? { loadId } : {}) } });
     seatDropPanels(groupId);
   });
   return m;
@@ -94,19 +93,14 @@ export function seatDropPanels(groupId: number): number {
     const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
     if (!geom || ns.length < 3) {
       setPlateZones(groupId, undefined);
-      const grp = modelStore.model.groups.get(groupId);
-      if (grp && d?.dropLoads) { const { dropLoads: _d, ...rest } = (grp.data ?? {}) as Record<string, unknown>; void _d; modelStore.setGroupData(groupId, rest); }
+      if (d?.dropLoads) patchGroupData(groupId, { dropLoads: undefined });
       return;
     }
     const z = ns[0]!.z ?? 0;
     const poly = ns.map((p) => ({ x: p.x, y: p.y }));
     const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y);
     const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-    const cols = columnsAtLevel(z).map((c) => c.footprint.center).filter((c) => insidePolygon(c, poly) || poly.some((p, k) => {
-      const q = poly[(k + 1) % poly.length]!, L = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-      const t = Math.max(0, Math.min(1, ((c.x - p.x) * (q.x - p.x) + (c.y - p.y) * (q.y - p.y)) / (L * L)));
-      return Math.hypot(p.x + (q.x - p.x) * t - c.x, p.y + (q.y - p.y) * t - c.y) < 0.3;
-    }));
+    const cols = columnsAtLevel(z).map((c) => c.footprint.center).filter((c) => insidePolygon(c, poly) || poly.some((p, k) => distToSegment(c, p, poly[(k + 1) % poly.length]!) < 0.3));
     const span = (c: P2, dir: [number, number]) => {
       let best = Infinity;
       for (const o of cols) {
@@ -126,17 +120,17 @@ export function seatDropPanels(groupId: number): number {
     }
     setPlateZones(groupId, zones);
     const extra = ribbedModel(geom).extraWeight;
-    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
+    const dead = deadCaseId();
     const loads: number[] = [];
-    if (dead !== undefined && Math.abs(extra) > 1e-6) {
+    if (dead !== null && Math.abs(extra) > 1e-6) {
       zones.forEach((zn, k) => {
         const zoneId = createUseZone(zn.outline.map(([x, y]) => ({ x, y })), z, `${e.name} · A${k + 1}`);
-        if (zoneId >= 0) { const zg = modelStore.model.groups.get(zoneId); if (zg) modelStore.setGroupData(zoneId, { ...(zg.data ?? {}), internal: true }); }
-        if (zoneId >= 0) loads.push(addFloorLoadDef(`${e.name} · A${k + 1}`, { caseId: dead, q: -extra, target: { by: 'zone', zoneId }, distribution: 'slab' }));
+        if (zoneId < 0) return;
+        patchGroupData(zoneId, { internal: true });
+        loads.push(addFloorLoadDef(`${e.name} · A${k + 1}`, { caseId: dead, q: -extra, target: { by: 'zone', zoneId }, distribution: 'slab' }));
       });
     }
-    const grp = modelStore.model.groups.get(groupId);
-    if (grp) modelStore.setGroupData(groupId, { ...(grp.data ?? {}), dropLoads: loads });
+    patchGroupData(groupId, { dropLoads: loads });
     n = zones.length;
   });
   return n;
@@ -163,8 +157,7 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
   modelStore.batch(() => {
     if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
     if (!kind) {
-      const { precast: _p, hollowCore: _h, deck: _d, ...rest } = data; void _p; void _h; void _d;
-      modelStore.setGroupData(groupId, rest);
+      patchGroupData(groupId, { precast: undefined, hollowCore: undefined, deck: undefined });
       return;
     }
     const depth = before?.depth ?? o.thickness;
@@ -185,10 +178,9 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
     }
     setSlabThickness(groupId, heq);
     const extraWeight = weight - rho * heq;
-    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    const loadId = dead !== undefined && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
-    const now = (modelStore.model.groups.get(groupId)?.data ?? {}) as Record<string, unknown>;
-    modelStore.setGroupData(groupId, { ...now, ...extra, spanDirection: direction, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(loadId !== null ? { loadId } : {}) } });
+    const dead = deadCaseId();
+    const loadId = dead !== null && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
+    patchGroupData(groupId, { ...extra, spanDirection: direction, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(loadId !== null ? { loadId } : {}) } });
     out = { thickness: heq, extraWeight };
   });
   return out;

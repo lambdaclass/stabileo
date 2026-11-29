@@ -6,9 +6,10 @@ import type { Level } from '../model/grid';
 import { beamAxisZ, typologyFamily } from '../model/building/typology-defaults';
 import { storeyAt } from '../model/storeys';
 import {
-  beamAxis, beamFromFaces, beamFromRect, footprintAt, footprintCorners, footprintFromCorners, footprintFromSide,
+  beamAxis, beamFromFaces, beamFromRect, distToSegment, footprintAt, footprintCorners, footprintFromCorners, footprintFromSide,
   placeBeamOnPlan, placeBraceOnPlan, placeColumnOnPlan, rectCorners, type Footprint, type P2, type PlanPlaced,
 } from '../model/building/draw-on-plan';
+import { patchGroupData } from '../model/building/declare';
 import { framingAt, placeSlabOnPlan, slabFraming, slabOutlineOnPlan, type FramingAt, type SlabEdge } from '../model/building/slab-on-plan';
 import { insidePolygon, panelAround, panelsAt } from '../model/building/slab-panels';
 import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
@@ -269,8 +270,7 @@ function askJoistDirection(groupId: number, z: number) {
         const { A, B } = s.bar;
         const L = Math.hypot(B.x - A.x, B.y - A.y);
         if (L < 1e-9) continue;
-        const t = Math.max(0, Math.min(1, ((p.x - A.x) * (B.x - A.x) + (p.y - A.y) * (B.y - A.y)) / (L * L)));
-        const d = Math.hypot(A.x + (B.x - A.x) * t - p.x, A.y + (B.y - A.y) * t - p.y);
+        const d = distToSegment(p, A, B);
         if (!best || d < best.d) best = { u: { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, d };
       }
       if (!best || best.d > 1) { uiStore.toast(t('planDraw.refused.noBeam'), 'error'); return null; }
@@ -390,9 +390,8 @@ function commit(pts: P2[]) {
     modelStore.batch(() => {
       r = placeSlabOnPlan(spec);
       if (r.groupId === undefined) return;
-      const g = modelStore.model.groups.get(r.groupId);
-      if (g && (slab.typology === 'hollowCore' || slab.typology === 'composite')) modelStore.setGroupData(r.groupId, { ...(g.data ?? {}), precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
-      if (g && slab.typology === 'onGrade') modelStore.setGroupData(r.groupId, { ...(modelStore.model.groups.get(r.groupId)!.data ?? {}), subgrade: slab.subgrade });
+      if (slab.typology === 'hollowCore' || slab.typology === 'composite') patchGroupData(r.groupId, { precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
+      if (slab.typology === 'onGrade') patchGroupData(r.groupId, { subgrade: slab.subgrade });
       seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
       fitEdgeBeams(r.groupId);
     });
