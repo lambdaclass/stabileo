@@ -80,7 +80,8 @@ publication and the load factors in the 2017 Gaceta: all to confirm until the 20
 0.25), soil profiles A to F with Fa and Fv, use groups with I = 1.0 to 1.5. Plateau 2.5·Aa·Fa·I up to
 TC = 0.48·Av·Fv/(Aa·Fa), then 1.2·Av·Fv·I/T, and 1.2·Av·Fv·TL·I/T² beyond TL = 2.4·Fv. The structure is analysed
 for the motion not divided by R, drifts are checked at 1.0 % of the storey height (0.5 % for ordinary masonry,
-× 0.7 with cracked sections), and the element forces take E = Fs/R with factor 1.0 (checked). Concrete follows
+× 0.7 with cracked sections), and the element forces take E = Fs/R with factor 1.0 (stated in Títulos A and B;
+to confirm, since two titles of one code are one source). Concrete follows
 ACI 318-08 (φ 0.90, 0.75 and 0.65; β1 0.85 to 0.65; As,min = max(0.25·√f'c, 1.4)/fy·bw·d) and steel AISC 360-05
 (φ 0.90). Wind is a 3-second gust at 10 m, exposure C, with 1.6 W or 1.3 W without Kd.
 

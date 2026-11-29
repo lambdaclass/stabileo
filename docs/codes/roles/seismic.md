@@ -55,7 +55,7 @@ family's procedure plus its own data.
 | ASCE 7-22 and its family | Cd·δe/Ie, design level | 0.020 hsx for risk category II (0.010 to 0.025 by category) |
 | EN 1998-1 | ν·dr with dr = q·de, ν about 0.4 to 0.5 | 0.005 to 0.010 h by partition type |
 | INPRES-CIRSOC 103-2018 | Cd·de/γr (6.17), at the most unfavourable edge | Tabla 6.4: 0.010 for groups Ao and A, 0.015 for B, where non-structural elements can be damaged; 0.015 and 0.025 where they cannot; not required for group C |
-| NSR-10 | drift from unreduced elastic forces, optional cracked-section factor | 0.010 (checked) |
+| NSR-10 | drift from unreduced elastic forces, optional cracked-section factor | 0.010 |
 | E.030-2026 | 0.75·R or 0.85·R times elastic drift | 0.007 for concrete |
 | NCh 433 | drift at the centre of mass under reduced forces | 0.002; NCh 433:2026 by system, 0.0020 h for concrete and 0.0025 h for steel frames, plus 0.001 h at any point |
 | IS 1893 | drift under reduced forces, not amplified | 0.004 |
