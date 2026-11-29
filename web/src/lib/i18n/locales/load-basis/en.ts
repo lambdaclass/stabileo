@@ -207,6 +207,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} assumed (Table 7.3-1): type it for the roof’s surface roughness and exposure.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} assumed: in ASCE 7-22 it depends on the roof’s insulation R-value and pg (Tables 7.3-2 and 7.3-3); type it.",
   "loads.asce7.snow.assumption.csCurve": "Cs was read from the Cs curves by Ct and surface (Figure 7.4-1 of the previous edition). ASCE 7-22 revised that figure: check Cs or type it.",
+  "loads.asce7.snow.blocked.roofProfile": "Automatic ASCE snow needs a supported roof profile. For a curved roof, define both eaves and the crown in one section with the same minimum-load eligibility on both sides. Specify snow loads directly for unsupported shapes.",
   "loads.asce7.snow.blocked.noPg": "The ground snow load pg for the Risk Category is missing (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Flat roof snow (Eq. 7.3-1, no Is in ASCE 7-22): pf = 0.7·Ce·Ct·pg = 0.7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "Roof at {slope}°: Cs = {cs}, ps = Cs·pf = {ps} kN/m² (Eq. 7.4-1).",

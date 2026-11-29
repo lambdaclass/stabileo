@@ -207,6 +207,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} supuesto (Tabla 7.3-1): ingresalo según rugosidad y exposición de la cubierta.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} supuesto: en ASCE 7-22 depende del valor R de la aislación y de pg (Tablas 7.3-2 y 7.3-3); ingresalo.",
   "loads.asce7.snow.assumption.csCurve": "Cs se leyó de las curvas de Cs por Ct y superficie (Figura 7.4-1 de la edición anterior). ASCE 7-22 revisó esa figura: verificá Cs o ingresalo.",
+  "loads.asce7.snow.blocked.roofProfile": "La nieve automática ASCE requiere un perfil de cubierta compatible. Para una cubierta curva, defina ambos aleros y la clave en una sección con igual aplicabilidad del mínimo a ambos lados. Ingrese las cargas directamente para otras formas.",
   "loads.asce7.snow.blocked.noPg": "Falta la carga de nieve a nivel del terreno pg para la categoría de riesgo (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Nieve en cubierta plana (Ec. 7.3-1, sin Is en ASCE 7-22): pf = 0,7·Ce·Ct·pg = 0,7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "Cubierta de {slope}°: Cs = {cs}, ps = Cs·pf = {ps} kN/m² (Ec. 7.4-1).",

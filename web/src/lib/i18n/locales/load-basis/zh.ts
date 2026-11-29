@@ -207,6 +207,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "假定 Ce = {ce}（表 7.3-1）。请按屋面粗糙度和暴露条件输入。",
   "loads.asce7.snow.assumption.ct": "假定 Ct = {ct}。在 ASCE 7-22 中，Ct 取决于屋面的保温热阻 R 和 pg（表 7.3-2、7.3-3）。请输入实际值。",
   "loads.asce7.snow.assumption.csCurve": "Cs 按 Ct 和屋面情况由上一版图 7.4-1 的曲线取得。ASCE 7-22 已修订该图，请核对 Cs 或手动输入。",
+  "loads.asce7.snow.blocked.roofProfile": "ASCE 自动雪荷载需要受支持的屋面剖面。曲面屋盖应在同一剖面定义两侧檐口和拱顶，两侧须具有相同的最低荷载适用条件。其他形状请直接输入雪荷载。",
   "loads.asce7.snow.blocked.noPg": "缺少相应风险类别的地面雪荷载 pg（§7.2，ASCE 灾害工具）。",
   "loads.asce7.snow.derivation.pf": "平屋面雪荷载（式 7.3-1，ASCE 7-22 不含 Is）：pf = 0.7·Ce·Ct·pg = 0.7·{ce}·{ct}·{pg} = {pf} kN/m²。",
   "loads.asce7.snow.derivation.ps": "屋面坡度 {slope}°：Cs = {cs}，ps = Cs·pf = {ps} kN/m²（式 7.4-1）。",

@@ -7,6 +7,7 @@ import type { Component } from 'svelte';
 
 export interface CodeInputProps<T = unknown> {
   value: T | undefined;
+  snowRoofKind?: import('../../../lib/engine/loads/snow-config').SnowConfig['roofKind'];
   onchange: (v: T) => void;
 }
 

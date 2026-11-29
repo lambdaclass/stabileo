@@ -208,6 +208,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} supposé (tableau 7.3-1) : saisissez-le selon la rugosité et l’exposition de la toiture.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} supposé : dans l’ASCE 7-22 il dépend de la valeur R de l’isolation et de pg (tableaux 7.3-2 et 7.3-3) ; saisissez-le.",
   "loads.asce7.snow.assumption.csCurve": "Cs a été lu sur les courbes de Cs selon Ct et la surface (figure 7.4-1 de l’édition précédente). L’ASCE 7-22 a révisé cette figure : vérifiez Cs ou saisissez-le.",
+  "loads.asce7.snow.blocked.roofProfile": "Le calcul automatique ASCE exige un profil de toiture pris en charge. Pour une voûte, définissez les deux égouts et le sommet sur une coupe avec le même critère de charge minimale des deux côtés. Saisissez directement la neige pour les autres formes.",
   "loads.asce7.snow.blocked.noPg": "La charge de neige au sol pg pour la catégorie de risque manque (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Neige sur toiture plate (éq. 7.3-1, sans Is dans l’ASCE 7-22) : pf = 0,7·Ce·Ct·pg = 0,7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "Toiture à {slope}° : Cs = {cs}, ps = Cs·pf = {ps} kN/m² (éq. 7.4-1).",

@@ -208,6 +208,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} varsayıldı (Tablo 7.3-1): çatının pürüzlülüğü ve açıklığına göre girin.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} varsayıldı: ASCE 7-22’de yalıtımın R değerine ve pg’ye bağlıdır (Tablo 7.3-2 ve 7.3-3); girin.",
   "loads.asce7.snow.assumption.csCurve": "Cs, Ct ve yüzeye göre Cs eğrilerinden okundu (önceki baskının Şekil 7.4-1’i). ASCE 7-22 bu şekli revize etti: Cs’yi kontrol edin veya girin.",
+  "loads.asce7.snow.blocked.roofProfile": "Otomatik ASCE kar yükü için desteklenen bir çatı profili gerekir. Eğri çatılarda iki saçağı ve tepeyi, her iki tarafı aynı asgari yük koşulunu sağlayan bir kesitte tanımlayın. Diğer şekiller için kar yüklerini doğrudan girin.",
   "loads.asce7.snow.blocked.noPg": "Risk kategorisi için zemin kar yükü pg eksik (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Düz çatı kar yükü (Denk. 7.3-1, ASCE 7-22’de Is yok): pf = 0,7·Ce·Ct·pg = 0,7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "{slope}° çatı: Cs = {cs}, ps = Cs·pf = {ps} kN/m² (Denk. 7.4-1).",

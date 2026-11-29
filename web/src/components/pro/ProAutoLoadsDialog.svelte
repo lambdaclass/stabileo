@@ -1223,7 +1223,7 @@
 {#snippet codeInput(role: 'wind' | 'snow' | 'seismic')}
   {@const id = codeAdapter(role)}
   {@const C = CODE_INPUTS[id]}
-  {#if C}<div data-testid={`al-code-input-${role}`}><C value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
+  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
 {/snippet}
 
 {#snippet bindHere(role: 'wind' | 'seismic')}

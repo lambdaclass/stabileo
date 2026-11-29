@@ -211,6 +211,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} feltételezve (7.3-1. táblázat): adja meg a tető felületi érdessége és kitettsége szerint.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} feltételezve: az ASCE 7-22-ben a tető hőszigetelésének R-értékétől és a pg-től függ (7.3-2. és 7.3-3. táblázat); adja meg.",
   "loads.asce7.snow.assumption.csCurve": "A Cs értékét a Ct és a felület szerinti Cs-görbékből olvastuk le (az előző kiadás 7.4-1. ábrája). Az ASCE 7-22 átdolgozta ezt az ábrát: ellenőrizze a Cs-t, vagy adja meg.",
+  "loads.asce7.snow.blocked.roofProfile": "Az automatikus ASCE-hóteherhez támogatott tetőprofil szükséges. Íves tetőnél adja meg mindkét ereszt és a tetőpontot egy olyan metszetben, ahol a minimális teher feltétele mindkét oldalon azonos. Más tetőalaknál adja meg közvetlenül a hóterheket.",
   "loads.asce7.snow.blocked.noPg": "Hiányzik a kockázati kategóriához tartozó pg talajszinti hóteher (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Lapostető hóterhe (7.3-1. egyenlet, az ASCE 7-22-ben Is nélkül): pf = 0,7·Ce·Ct·pg = 0,7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "Tető, hajlás {slope}°: Cs = {cs}, ps = Cs·pf = {ps} kN/m² (7.4-1. egyenlet).",

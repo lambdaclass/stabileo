@@ -209,6 +209,7 @@ const messages: Translations = {
   "loads.asce7.snow.assumption.ce": "Ce = {ce} angenommen (Tabelle 7.3-1): nach Rauigkeit und Exposition des Dachs eingeben.",
   "loads.asce7.snow.assumption.ct": "Ct = {ct} angenommen: in ASCE 7-22 hängt er vom R-Wert der Dämmung und von pg ab (Tabellen 7.3-2 und 7.3-3); eingeben.",
   "loads.asce7.snow.assumption.csCurve": "Cs wurde aus den Cs-Kurven nach Ct und Oberfläche gelesen (Bild 7.4-1 der Vorausgabe). ASCE 7-22 hat dieses Bild überarbeitet: Cs prüfen oder eingeben.",
+  "loads.asce7.snow.blocked.roofProfile": "Die automatische ASCE-Schneelast benötigt ein unterstütztes Dachprofil. Bei Bogendächern beide Traufen und den Scheitel in einem Schnitt mit gleicher Mindestlastbedingung auf beiden Seiten definieren. Für andere Formen die Lasten direkt angeben.",
   "loads.asce7.snow.blocked.noPg": "Die Bodenschneelast pg für die Risikokategorie fehlt (§7.2, ASCE Hazard Tool).",
   "loads.asce7.snow.derivation.pf": "Schnee auf Flachdach (Gl. 7.3-1, ohne Is in ASCE 7-22): pf = 0,7·Ce·Ct·pg = 0,7·{ce}·{ct}·{pg} = {pf} kN/m².",
   "loads.asce7.snow.derivation.ps": "Dach mit {slope}°: Cs = {cs}, ps = Cs·pf = {ps} kN/m² (Gl. 7.4-1).",

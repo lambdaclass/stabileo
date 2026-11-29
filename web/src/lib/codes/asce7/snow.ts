@@ -1,11 +1,11 @@
 import { slopeFactor } from '../cirsoc104/snow';
 import { msg, round } from '../message';
 import type { ClauseRef } from '../regulation';
-import { roofMembers } from '../../engine/loads/wind-cases';
+import { roofSurfaceModel } from '../../engine/loads/snow-roof-surfaces';
 import type { GravityLayout } from '../../engine/loads/plan-gravity';
 import { snowSlopes } from '../../engine/loads/snow-loads';
 import type { LoadPlanInput, PlanSink, PlannedDistributed, PlannedNodal } from '../../engine/loads/load-plan';
-import { ADAPTER, codeInput, SNOW_DEFAULTS, type Asce7SnowInput, type RiskCategory } from './inputs';
+import { ADAPTER, codeInput, SNOW_DEFAULTS, type Asce7SnowInput, type Asce7RoofKind, type RiskCategory } from './inputs';
 import { A7, PSF } from './refs';
 
 export const REF_SNOW = {
@@ -13,7 +13,7 @@ export const REF_SNOW = {
   pf: A7('7.3-1', 'flat roof snow load'),
   ce: A7('Table 7.3-1', 'exposure factor'),
   ct: A7('Table 7.3-2', 'thermal factor'),
-  pm: A7('7.3.4', 'minimum snow load for low-slope roofs'),
+  pm: A7('7.3.3', 'minimum snow load for low-slope roofs'),
   ps: A7('7.4-1', 'sloped roof snow load'),
   cs: A7('Figure 7.4-1', 'roof slope factor'),
 };
@@ -23,18 +23,41 @@ export const LOW_SLOPE_DEG = 15;
 
 export interface Asce7RoofSnow { pf: number; pm: number | null; cs: number; ps: number; balanced: number; csTyped: boolean; refs: ClauseRef[] }
 
-export function roofSnow7(i: { pg: number; ce: number; ct: number; riskCategory: RiskCategory; slopeDeg: number; slippery: boolean; cs?: number }): Asce7RoofSnow {
+export function roofSnow7(i: { pg: number; ce: number; ct: number; riskCategory: RiskCategory; slopeDeg: number; slippery: boolean; cs?: number; roofKind?: Asce7RoofKind; curvedMinimum?: boolean }): Asce7RoofSnow {
   const pf = 0.7 * i.ce * i.ct * i.pg;
   const refs = [REF_SNOW.pg, REF_SNOW.pf, REF_SNOW.ce, REF_SNOW.ct, REF_SNOW.ps, REF_SNOW.cs];
   const csTyped = i.cs !== undefined;
   const cs = csTyped ? i.cs! : slopeFactor(i.slopeDeg, i.ct, i.slippery);
   const ps = cs * pf;
-  const pm = i.slopeDeg < LOW_SLOPE_DEG && i.pg > 0 ? Math.min(i.pg, PM_MAX_PSF[i.riskCategory] * PSF) : null;
+  const kind = i.roofKind ?? 'mono';
+  const low = kind === 'curved' ? i.curvedMinimum : (kind === 'mono' || kind === 'hip' || kind === 'gable') && i.slopeDeg < LOW_SLOPE_DEG;
+  const pm = low && i.pg > 0 ? Math.min(i.pg, PM_MAX_PSF[i.riskCategory] * PSF) : null;
   if (pm !== null) refs.push(REF_SNOW.pm);
   return { pf, pm, cs, ps, balanced: Math.max(ps, pm ?? 0), csTyped, refs };
 }
 
 const Z = (n: { z?: number }) => n.z ?? 0;
+
+function curvedMinimum(surfaces: ReturnType<typeof roofSurfaceModel>): boolean | undefined {
+  const elevations = new Map<number, number>();
+  for (const point of surfaces.profilePoints) {
+    const x = surfaces.roofPoint(point).x, z = Z(point), previous = elevations.get(x);
+    if (previous !== undefined && Math.abs(z - previous) > 1e-8) return undefined;
+    elevations.set(x, z);
+  }
+  const points = [...elevations].sort(([a], [b]) => a - b);
+  if (points.length < 3) return undefined;
+  const crown = points.reduce((best, p) => p[1] > best[1] ? p : best);
+  const index = points.indexOf(crown);
+  if (index === 0 || index === points.length - 1) return undefined;
+  for (let k = 1; k < points.length; k++) {
+    const dz = points[k]![1] - points[k - 1]![1];
+    if (k <= index ? dz <= 0 : dz >= 0) return undefined;
+  }
+  const low = (eave: [number, number]) => crown[1] - eave[1] < Math.abs(crown[0] - eave[0]) * Math.tan(10 * Math.PI / 180);
+  const left = low(points[0]!), right = low(points[points.length - 1]!);
+  return left === right ? left : undefined;
+}
 
 export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: GravityLayout): boolean {
   if (!input.snow?.enabled) return false;
@@ -42,22 +65,28 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   const { cases, distributed, nodal, derivation, refs, unsupportedKeys, blockedKeys, assumptions } = sink;
   if (!(ci.pg !== undefined && ci.pg >= 0)) { blockedKeys.push(msg('loads.asce7.snow.blocked.noPg')); return false; }
   const chosen = input.snow.roof ? new Set(input.snow.roof) : undefined;
-  const roof = roofMembers(input.model, chosen);
+  const surfaces = roofSurfaceModel(input.model, chosen);
+  const roof = surfaces.targets;
   if (!roof.length) { unsupportedKeys.push(msg(chosen ? 'snow.note.emptyRegion' : 'snow.note.noRoof')); return false; }
+  const roofKind = ci.roofKind ?? input.snow.roofKind;
+  const minimum = roofKind === 'curved' ? curvedMinimum(surfaces) : undefined;
+  if (roofKind === 'multiple' || roofKind === 'dome' || roofKind === 'curved' && minimum === undefined) {
+    blockedKeys.push(msg('loads.asce7.snow.blocked.roofProfile'));
+    return false;
+  }
   const sloped = roof.filter((m) => Math.abs(m.dz) / Math.max(m.lh, 1e-9) > Math.tan(Math.PI / 180));
   const measured = sloped.length ? sloped.reduce((s, m) => s + (Math.atan(Math.abs(m.dz) / Math.max(m.lh, 1e-9)) * 180) / Math.PI, 0) / sloped.length : 0;
   const typedSlope = ci.roofSlopeDeg ?? input.snow.roofSlopeDeg;
   const slopeDeg = typedSlope ?? measured;
-  // Cs (Figure 7.4-1) and pm (§7.3.4) by the slope of each surface (`snowSlopes`), unless one slope is typed.
-  const slopes = typedSlope === undefined ? snowSlopes(input.model, layout) : null;
+  const slopes = typedSlope === undefined ? snowSlopes(input.model, layout, surfaces) : null;
   const riskCategory = ci.riskCategory ?? SNOW_DEFAULTS.riskCategory;
   const ce = ci.ce ?? SNOW_DEFAULTS.ce, ct = ci.ct ?? SNOW_DEFAULTS.ct;
   if (ci.ce === undefined) assumptions.push(msg('loads.asce7.snow.assumption.ce', { ce }));
   if (ci.ct === undefined) assumptions.push(msg('loads.asce7.snow.assumption.ct', { ct }));
-  const snowAt = (deg: number) => roofSnow7({ pg: ci.pg!, ce, ct, riskCategory, slopeDeg: deg, slippery: ci.slippery ?? SNOW_DEFAULTS.slippery, cs: ci.cs });
+  const snowAt = (deg: number) => roofSnow7({ roofKind, curvedMinimum: minimum, pg: ci.pg!, ce, ct, riskCategory, slopeDeg: deg, slippery: ci.slippery ?? SNOW_DEFAULTS.slippery, cs: ci.cs });
   const r = snowAt(slopeDeg);
-  const bySlope = new Map<number, Asce7RoofSnow>([[round(slopeDeg, 2), r]]);
-  const at = (deg: number) => { const k = round(deg, 2); let x = bySlope.get(k); if (!x) { x = snowAt(k); bySlope.set(k, x); } return x; };
+  const bySlope = new Map<number, Asce7RoofSnow>([[slopeDeg, r]]);
+  const at = (deg: number) => { let x = bySlope.get(deg); if (!x) { x = snowAt(deg); bySlope.set(deg, x); } return x; };
   /** The balanced load on a part of the roof, kN/m² of plan. */
   const pOf = (id: number, panel?: number) => (slopes ? at(slopes.of(id, panel)).balanced : r.balanced);
   if (!r.csTyped) assumptions.push(msg('loads.asce7.snow.assumption.csCurve'));
@@ -82,7 +111,7 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   const finish = () => {
     // The surfaces of another slope than the roof's, each with its own Cs and pm.
     for (const [deg, x] of [...bySlope].sort((u, v) => u[0] - v[0])) {
-      if (Math.abs(deg - round(slopeDeg, 2)) < 1e-9) continue;
+      if (deg === slopeDeg) continue;
       derivation.push(msg('loads.asce7.snow.derivation.psSurface', { slope: round(deg, 1), cs: round(x.cs, 3), p: round(x.balanced, 3) }));
     }
     sink.snowRetains = [...bySlope.values()].some((x) => x.cs >= 1);
