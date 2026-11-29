@@ -266,3 +266,19 @@ it('known wrong result: #2670 accepts a concentrated ACI cage below the referenc
   expect(r.checks.ratio).toBeLessThan(1);
   expect(r.status).not.toBe('fail');
 });
+
+it.skip.each(CODES)('known wrong result: #2670 %s draws and verifies all four column hoop bends at the transverse mandrel', code => {
+  for (const corner of [20, 40, 44]) {
+    const cage = { corner, nx: 0, dx: corner, ny: 0, dy: corner, tieDia: 10, tieSpacing: 0.15 };
+    const drawing = columnSection(0.5, 0.5, 0.03, cage, { bends: rulesFor(code).bends });
+    const pts = drawing.hoop!.pts;
+    const radius = (Math.max(40, corner) + 10) / 2000;
+    const edge = 0.03 + 0.005;
+    for (const x of [edge + radius, 0.5 - edge - radius]) for (const y of [edge + radius, 0.5 - edge - radius]) {
+      const sx = Math.sign(x - 0.25), sy = Math.sign(y - 0.25);
+      const vertex = pts.find(([px, py]) => sx * (px - x) > 0.35 * radius && sy * (py - y) > 0.35 * radius && Math.abs(Math.hypot(px - x, py - y) - radius) < 0.0005);
+      expect(vertex).toBeDefined();
+    }
+    expect(tiesClear({ b: 0.5, h: 0.5 }, cage, 0.03, rulesFor(code).bends)).toBe(true);
+  }
+});
