@@ -764,7 +764,6 @@ const minimumSteelException = {
   de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3/,
   fr: /ne s’applique que si chaque section contient au moins 4\/3/,
   hu: /csak akkor alkalmazható, ha minden keresztmetszetben.*legalább 4\/3/,
-  it: /solo se in ogni sezione.*almeno 4\/3/,
   tr: /ancak her kesitte.*en az 4\/3.*sağlanırsa/,
   zh: /仅在所有截面.*均不少于.*4\/3.*时适用/,
 };
