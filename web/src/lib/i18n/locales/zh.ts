@@ -17796,6 +17796,8 @@ const zh: Translations = {
   "physical.desc.slab.pending": "已绘制且可见，但尚无类型：在选择类型前会阻止计算。",
   "building.slabs.pendingBlocks": "尚待定义的楼板：{names}。计算前请选择其类型。",
   "building.review.slabPending": "楼板 {name} 尚无类型，会阻止计算。",
+  "buildEdit.gripEnd": "单击，然后单击此端点的新位置",
+  "buildEdit.gripMove": "单击，然后单击移动到的位置",
 };
 
 export default zh;

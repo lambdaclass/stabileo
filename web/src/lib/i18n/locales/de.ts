@@ -18058,6 +18058,8 @@ const de: Translations = {
   "physical.desc.slab.pending": "Gezeichnet und sichtbar, aber noch ohne Typ: Sie hält die Berechnung an, bis einer gewählt ist.",
   "building.slabs.pendingBlocks": "Noch festzulegende Decken: {names}. Wählen Sie ihren Typ vor der Berechnung.",
   "building.review.slabPending": "Die Decke {name} hat noch keinen Typ und hält die Berechnung an.",
+  "buildEdit.gripEnd": "Klicken, dann dorthin klicken, wohin dieses Ende geht",
+  "buildEdit.gripMove": "Klicken, dann dorthin klicken, wohin es verschoben wird",
 };
 
 export default de;

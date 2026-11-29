@@ -17863,5 +17863,7 @@ const pt: Translations = {
   "physical.desc.slab.pending": "Desenhada e visível, mas ainda sem tipo: bloqueia o cálculo até que se escolha um.",
   "building.slabs.pendingBlocks": "Lajes ainda sem definir: {names}. Escolha o tipo antes de calcular.",
   "building.review.slabPending": "A laje {name} ainda não tem tipo e bloqueia o cálculo.",
+  "buildEdit.gripEnd": "Clique e depois onde vai esta extremidade",
+  "buildEdit.gripMove": "Clique e depois para onde se move",
 };
 export default pt;

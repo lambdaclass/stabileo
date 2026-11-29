@@ -74,6 +74,7 @@
   import SelectionClipboardButtons from './ribbon/SelectionClipboardButtons.svelte';
   import ConnectionPrompt from './ConnectionPrompt.svelte';
   import PlanDrawBar from './viewport/PlanDrawBar.svelte';
+  import PlanGrips from './viewport/PlanGrips.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
   import { beamSnapPoints, columnSnapPoints } from '../lib/model/building/draw-on-plan';
   import { askAboutNewMember } from '../lib/model/edit/connection-questions';
@@ -4688,6 +4689,7 @@
       {#if planHint.text}<text class="nh-text" x={planHint.mx + 14} y={planHint.my + 22}>{planHint.text}</text>{/if}
     </svg>
   {/if}
+  {#if uiStore.analysisMode === 'pro' && uiStore.planView3D && !planDraw.active}<PlanGrips project={projectToScreen} />{/if}
   {#if planDraw.active}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="vp-plan-draw" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}><PlanDrawBar /></div>

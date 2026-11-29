@@ -18058,6 +18058,8 @@ const fr: Translations = {
   "physical.desc.slab.pending": "Dessinée et visible, mais sans type encore : elle bloque le calcul jusqu'au choix d'un type.",
   "building.slabs.pendingBlocks": "Dalles encore à définir : {names}. Choisissez leur type avant de calculer.",
   "building.review.slabPending": "La dalle {name} n'a pas encore de type et bloque le calcul.",
+  "buildEdit.gripEnd": "Cliquez, puis là où va cette extrémité",
+  "buildEdit.gripMove": "Cliquez, puis là où il se déplace",
 };
 
 export default fr;

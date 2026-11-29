@@ -17772,6 +17772,8 @@ const hu: Translations = {
   "physical.desc.slab.pending": "Megrajzolva és látható, de még típus nélkül: a számítást addig megállítja, amíg nincs típusa.",
   "building.slabs.pendingBlocks": "Még meghatározandó födémek: {names}. Számítás előtt válassza ki a típusukat.",
   "building.review.slabPending": "A(z) {name} födémnek még nincs típusa, és megállítja a számítást.",
+  "buildEdit.gripEnd": "Kattintson, majd oda, ahová ez a vég kerül",
+  "buildEdit.gripMove": "Kattintson, majd oda, ahová elmozdul",
 };
 
 export default hu;
