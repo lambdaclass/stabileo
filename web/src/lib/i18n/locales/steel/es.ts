@@ -577,7 +577,7 @@ const steelEs: Record<string, string> = {
   'steel.k.strong': 'K eje fuerte',
   'steel.k.hint': 'Factor de longitud efectiva para pandeo flexional. Vacío: 1,0, que vale para un pórtico arriostrado o uno desplazable analizado con el método directo; un pórtico desplazable calculado con un análisis de primer orden necesita el K propio.',
   'steel.k.now': 'K fuerte / débil hoy: {k}',
-  'steel.workflow.results.noCertifiable': 'Un estado límite individual puede resultar aprobado. Sigue pendiente la validación profesional del diseño.',
+  'steel.workflow.results.noCertifiable': 'Un estado límite individual puede cumplirse. Sigue pendiente la validación profesional del diseño.',
   'steel.workflow.results.capabilitiesTitle': 'Qué existe en código',
   'steel.workflow.results.capabilities': 'Seis funciones de verificación —tracción, compresión, flexión, corte, interacción y el elemento completo— en 769 líneas que corren y devuelven valores.',
   'steel.workflow.results.testsTitle': 'Qué tests existen',
