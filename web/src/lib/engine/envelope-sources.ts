@@ -16,13 +16,9 @@ export function envelopeSources(envelope: object | null) {
 export function transferEnvelopeSources<E extends object>(before: E, after: E, published: ReadonlyMap<object, object>): E {
   const sources = envelopeSources(before);
   if (sources?.length) {
-    const tracked = new Set(sources);
-    for (const source of sources) {
-      const result = published.get(source);
-      if (result) tracked.add(result);
-    }
+    const tracked = sources.map(source => published.get(source) ?? source);
     const cases = inputs.get(before);
-    recordEnvelopeSources(after, [...tracked], cases && new Map([...cases].map(([id, source]) => [id, published.get(source) ?? source])));
+    recordEnvelopeSources(after, tracked, cases && new Map([...cases].map(([id, source]) => [id, published.get(source) ?? source])));
   }
   return after;
 }

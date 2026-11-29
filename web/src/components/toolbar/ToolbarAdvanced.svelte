@@ -420,7 +420,7 @@
 
   /** The Mp each section went in with, shown under the result. */
   let plasticMps = $state<SectionMp[]>([]);
-  let plasticWithheld = $state<PlasticWithheld | null>(null);
+  let plasticWithheld = $state<typeof unavailableReasonKey.plastic | null>(null);
   /* A note the reader has read and closed stays closed until the analysis runs again. */
   let withheldDismissed = $state(false);
   $effect(() => { void plasticWithheld; withheldDismissed = false; });
@@ -445,7 +445,7 @@
         ? t('toast.plasticCollapse').replace('{lambda}', r.collapseFactor.toFixed(3)).replace('{hinges}', String(r.hinges.length)).replace('{ms}', dt.toFixed(0))
         : t('plastic.noCollapse'), verdict === 'collapse' ? 'info' : 'success');
     } catch (e: any) {
-      if (e instanceof PlasticWithheld) plasticWithheld = e;
+      if (e instanceof PlasticWithheld) plasticWithheld = unavailableReasonKey.plastic;
       uiStore.toast(errText(e, 'toast.plasticError'), 'error');
     }
   }
@@ -600,7 +600,7 @@
       case 'buckling': dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D }); return;
       case 'modal': if (is3D) void handleModal3D(); else handleModal(); return;
       case 'plastic':
-        if (reason === 'plastic') plasticWithheld = new PlasticWithheld(t(unavailableReasonKey[reason]));
+        if (reason === 'plastic') plasticWithheld = unavailableReasonKey[reason];
         else handlePlastic();
         return;
       case 'influenceLine':
@@ -715,7 +715,7 @@
   {/if}
   {#if plasticWithheld && !is3D && !withheldDismissed}
     <div class="adv-withheld" role="alert" data-testid="plastic-withheld">
-      <p>{withoutIssueRef(plasticWithheld.message)}</p>
+      <p>{withoutIssueRef(t(plasticWithheld))}</p>
       <button type="button" class="adv-note-close" onclick={() => (withheldDismissed = true)} title={t('ribbon.close')} aria-label={t('ribbon.close')}
         data-testid="plastic-withheld-close">×</button>
     </div>

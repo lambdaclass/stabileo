@@ -82,6 +82,11 @@
   }
   const percent = $derived(new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 1 }));
 
+  function percentage(magnitude: number) {
+    const rendered = percent.format(magnitude / 100);
+    return rendered === percent.format(0) ? '<' + percent.format(0.001) : rendered;
+  }
+
   /* Results off leaves the structure and its loads alone; on again brings back the last diagram. */
   let lastDiagram: DiagramType | null = null;
   let lastReactions = false;
@@ -135,7 +140,9 @@
 
     <div class="wif-body">
       <div class="wif-bar">
-        <span class="wif-live" class:busy={resultsStore.screen.held} data-testid="whatif-live"><span class="wif-dot" aria-hidden="true"></span>{t(resultsStore.screen.held ? 'pro.calculating' : 'whatif.liveNote')}</span>
+        {#if !uiStore.liveCalcError && (resultsStore.screen.held || live)}
+          <span class="wif-live" class:busy={resultsStore.screen.held} data-testid="whatif-live"><span class="wif-dot" aria-hidden="true"></span>{t(resultsStore.screen.held ? 'pro.calculating' : 'whatif.liveNote')}</span>
+        {/if}
         <button class="wif-reset" onclick={() => whatIf.reset()} disabled={!whatIf.changed} title={t('whatif.restoreOriginals')}
           data-testid="whatif-reset">{t('whatif.reset')}</button>
       </div>
@@ -178,7 +185,7 @@
                 <td>{before === undefined ? '—' : value(r.k, before)}{#if originalBasis && originalBasis !== currentBasis} ({t(originalBasis)}){/if}</td>
                 <td class="wif-now">{shown ? value(r.k, shown[r.k]) : '—'}{#if currentBasis && originalBasis !== currentBasis} ({t(currentBasis)}){/if}</td>
                 <td class="wif-pct" class:up={pct !== null && pct > 0.5} class:down={pct !== null && pct < -0.5}>
-                  {pct === null || pct === 0 ? '' : `${pct > 0 ? '▲' : '▼'} ${percent.format(Math.abs(pct) / 100)}`}
+                  {pct === null || pct === 0 ? '' : `${pct > 0 ? '▲' : '▼'} ${percentage(Math.abs(pct))}`}
                 </td>
               </tr>
             {/each}

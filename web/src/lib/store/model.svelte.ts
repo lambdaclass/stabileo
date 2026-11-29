@@ -2316,7 +2316,7 @@ function createModelStore() {
           : {}),
         constraints: snap.constraints as ModelSnapshot['constraints'],
         connectors: Array.from(snap.connectors.entries()) as ModelSnapshot['connectors'],
-        nextId: snapId as ModelSnapshot['nextId'],
+        nextId: { ...snapId } as ModelSnapshot['nextId'],
         // Stamp the corrected local-axis convention on every snapshot/save so
         // models written from now on are self-describing.
         localAxisConvention: snap.localAxisConvention ?? 'zUpStrongAxis',

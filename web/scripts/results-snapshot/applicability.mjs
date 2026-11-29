@@ -20,7 +20,7 @@ export function conditionAllowsResult(w, path) {
 
 export function scopeAllowsQuantity(entry, path, features) {
   if (!entry.quantityScope) return true;
-  if (path.includes('.equilibrium.') && !/\.equilibrium\.reactionForceSum\[\d+\]$/.test(path)) return false;
+  if (path.includes('.equilibrium.') && !(features?.includes('plane2D') && /\.equilibrium\.reactionForceSum\[2\]$/.test(path))) return false;
   if (path.includes('.resultSummary.') && !/\.resultSummary\.(displacement[XYZ]|displacementResultant|rotation|reactionResultant)\.(minValue|maxValue)$/.test(path)) return false;
   const scope = path.split('.')[0];
   return entry.quantityScope === 'thermalLoads' && entry.when?.any?.some(feature => features?.includes(feature + ':' + scope)) === true;

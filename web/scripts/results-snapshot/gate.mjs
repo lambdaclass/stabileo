@@ -127,7 +127,11 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
   if (entries.length === 0) missing.push(`no new entry in ${REGISTRY}`);
   for (const c of changed) {
     if (listed.has(caseExample[c.file])) continue;
-    const uncovered = c.paths.filter((path) => !entries.some((entry) => entry.scope !== 'examples' && fieldCovered(entry, path, caseFeatures[c.file], transitions.get(c.file)?.get(path))));
+    const uncovered = c.paths.filter(path => {
+      const change = transitions.get(c.file)?.get(path);
+      return !entries.some(entry => entry.scope !== 'examples' && (entry.quantityScope !== 'thermalLoads' || change)
+        && fieldCovered(entry, path, caseFeatures[c.file], change));
+    });
     if (!c.paths.length || uncovered.length) missing.push(`no applicable entry can explain ${c.file}: ${uncovered.join(', ') || 'deleted coverage'}`);
   }
 

@@ -53,7 +53,7 @@ it.each([false, true])('known wrong result: #2491 spatial cases survive manual a
   expect(resultsStore.perCombo3D.size).toBe(0);
 });
 
-it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a missing requested spectral case refuses the %s batch', async entry => {
+it.each(['manual', 'live'] as const)('review #2491 a missing requested spectral case refuses the %s batch', async entry => {
   modelStore.clear();
   uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
@@ -67,12 +67,18 @@ it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a missing r
   if (entry === 'manual') {
     const outcome = await runGlobalSolve();
     expect(outcome.ok).toBe(false);
-    expect(outcome.error).toContain('Missing spectrum');
+    expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining('Missing spectrum') });
   } else {
     await runLiveCalc('pro', uiStore.axisConvention3D);
     expect(uiStore.liveCalcError).toContain('Missing spectrum');
   }
   expect(resultsStore.perCase3D.size).toBe(0);
+  const staticCase = resultsStore.singleResults3D!;
+  expect(staticCase.reactions[0].fx).toBeCloseTo(-1, 9);
+  const supplied = await modelStore.solveCasesOnly3D(false, false, true, new Map([[id, staticCase]]), {});
+  if (typeof supplied === 'string') throw Error(supplied);
+  expect(supplied.get(id)).toBe(staticCase);
+  expect(supplied.get(1)?.reactions[0].fx).toBeCloseTo(-1, 9);
 });
 
 it('review #2491 publishes an explicit unloaded plane case alongside a loaded case', () => {

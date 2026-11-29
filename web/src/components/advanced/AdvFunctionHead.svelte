@@ -51,6 +51,6 @@
   .afh-step:hover { border-color: var(--st-accent); }
   @media (max-width: 767px), (pointer: coarse) {
     .afh-steps summary { min-height: 44px; }
-    .afh-step { min-height: 44px; }
+    .afh-step, .afh-list a { display: flex; align-items: center; min-height: 44px; }
   }
 </style>

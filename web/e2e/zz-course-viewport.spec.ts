@@ -57,7 +57,7 @@ for (const width of [390, 820]) {
       await page.getByTestId('so-options-toggle').click();
       await noOverflow(page, 'so-method', `${width}-so`);
     });
-    test.skip('known wrong result: #2491 plastic collapse panel', async ({ page }) => {
+    test('plastic collapse panel', async ({ page }) => {
       test.skip(!MODULES.includes('plastic'));
       test.setTimeout(120_000);
       await boot(page, width, 'portal-frame');

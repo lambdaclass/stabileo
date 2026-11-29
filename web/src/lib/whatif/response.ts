@@ -59,12 +59,10 @@ export function response2D(result: AnalysisResults, rows?: ResponseRows, envelop
 }
 
 function spatialEnvelopePeak(diagram: EnvelopeDiagramData3D | undefined, expected: readonly number[]): number {
-  if (!diagram || !covers(expected, diagram.elements.map(e => e.elementId))) return NaN;
-  return peak(diagram.elements.map(e => {
-    const n = e.tPositions.length;
-    if (!n || !e.tPositions.every(Number.isFinite) || e.posValues.length !== n || e.negValues.length !== n) return NaN;
-    return Math.max(peak(e.posValues), peak(e.negValues));
-  }));
+  if (!diagram) return NaN;
+  const ranges = envelopeExtrema(diagram);
+  if (ranges.size !== diagram.elements.length || !covers(expected, ranges.keys())) return NaN;
+  return peak([...ranges.values()].map(range => Math.max(range.maxValue, -range.minValue)));
 }
 
 export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envelope?: FullEnvelope3D | null): Response {

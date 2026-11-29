@@ -241,28 +241,25 @@ function supportDestinationFree(id: number, destination: number | Along): boolea
   return !occupied;
 }
 
-type Placement = number | Along;
-let acceptedLoads = new Map<number, Placement>();
-let acceptedSupports = new Map<number, Placement>();
-
-function placements(nodes: Record<number, number>, stations: Record<number, Along>) {
-  const saved = new Map<number, Placement>(Object.entries(nodes).map(([id, node]) => [Number(id), node]));
-  for (const [id, station] of Object.entries(stations)) saved.set(Number(id), { ...station });
-  return saved;
+function placementLayout() {
+  return { loadNode: { ...loadNode }, supportNode: { ...supportNode }, loadAlong: { ...loadAlong },
+    supportAlong: { ...supportAlong }, nodeShift: { ...nodeShift } };
 }
 
-function restorePlacement(id: number, accepted: Map<number, Placement>, nodes: Record<number, number>, stations: Record<number, Along>) {
-  const previous = accepted.get(id);
-  delete nodes[id];
-  delete stations[id];
-  if (typeof previous === 'number') nodes[id] = previous;
-  else if (previous) stations[id] = { ...previous };
-  accepted.delete(id);
+let acceptedLayout: ReturnType<typeof placementLayout>;
+
+function restoreLayout(layout: ReturnType<typeof placementLayout>) {
+  loadNode = { ...layout.loadNode };
+  supportNode = { ...layout.supportNode };
+  loadAlong = { ...layout.loadAlong };
+  supportAlong = { ...layout.supportAlong };
+  nodeShift = { ...layout.nodeShift };
 }
 
 function placeAlong(): boolean {
   splitStations.clear();
   const m = modelStore.model;
+  const baselineNodes = new Set(baseline?.nodes.map(([id]) => id));
   const destinations = new Map(Object.entries(supportNode).map(([id, node]) => [Number(id), node]));
   const byMember = new Map<number, Array<{ t: number; place: (nodeId: number) => void }>>();
   const add = (a: Along, place: (nodeId: number) => void) => {
@@ -288,26 +285,15 @@ function placeAlong(): boolean {
       const split = modelStore.withoutUndo(() => modelStore.splitMember(elementId, stations, { keepOriginalId: true }));
       if (!split || split.nodeIds.length !== stations.length) throw new Error(translate('whatif.invalidPlacement'));
       const nodes = new Map(stations.map((t, i) => [t, split.nodeIds[i]!]));
-      for (const [t, nodeId] of nodes) splitStations.set(nodeId, { elementId, t });
+      for (const [t, nodeId] of nodes) if (!baselineNodes.has(nodeId)) splitStations.set(nodeId, { elementId, t });
       for (const placement of list) placement.place(nodes.get(placement.t)!);
     } catch {
-      for (const [key, along] of Object.entries(loadAlong)) {
-        if (along.elementId === elementId) restorePlacement(Number(key), acceptedLoads, loadNode, loadAlong);
-      }
-      for (const [key, along] of Object.entries(supportAlong)) {
-        if (along.elementId === elementId) restorePlacement(Number(key), acceptedSupports, supportNode, supportAlong);
-      }
-      uiStore.toast(translate('whatif.invalidPlacement'), 'error');
       return false;
     }
   }
   const occupied = new Set([...m.supports.values()].filter(s => !destinations.has(s.id)).map(s => s.nodeId));
-  for (const [id, nodeId] of destinations) {
-    if (occupied.has(nodeId)) {
-      restorePlacement(id, acceptedSupports, supportNode, supportAlong);
-      uiStore.toast(translate('whatif.invalidPlacement'), 'error');
-      return false;
-    }
+  for (const nodeId of destinations.values()) {
+    if (occupied.has(nodeId)) return false;
     occupied.add(nodeId);
   }
   const supports = new Map(m.supports);
@@ -326,15 +312,17 @@ function apply(): void {
   if (!rebuilt && !whatIf.changed) return;
   rebuilt = true;
   rebuild(snap);
-  while (!placeAlong()) {
-    let conflicting: [string, number] | undefined;
-    while ((conflicting = Object.entries(supportNode).find(([id, node]) => !supportDestinationFree(Number(id), node)))) {
-      restorePlacement(Number(conflicting[0]), acceptedSupports, supportNode, supportAlong);
-    }
+  if (!placeAlong()) {
+    uiStore.toast(translate('whatif.invalidPlacement'), 'error');
+    restoreLayout(acceptedLayout);
     rebuild(snap);
+    if (!placeAlong()) {
+      restoreLayout({ loadNode: {}, supportNode: {}, loadAlong: {}, supportAlong: {}, nodeShift: {} });
+      rebuild(snap);
+      splitStations.clear();
+    }
   }
-  acceptedLoads = placements(loadNode, loadAlong);
-  acceptedSupports = placements(supportNode, supportAlong);
+  acceptedLayout = placementLayout();
   appliedChange = whatIf.changed;
   ownVersion = modelStore.modelVersion;
   if (uiStore.analysisMode === 'pro') {
@@ -497,8 +485,7 @@ export const whatIf = {
     baselineContext = solveContext();
     appliedChange = false;
     rebuilt = false;
-    acceptedLoads.clear();
-    acceptedSupports.clear();
+    acceptedLayout = placementLayout();
     splitStations.clear();
     originalMembers = new Map(baseline.elements);
     entryLengths = new Map([...modelStore.elements.keys()].map(id => [id, memberLength(id)]));

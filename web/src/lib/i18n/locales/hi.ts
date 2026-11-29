@@ -94,7 +94,7 @@ const hi: Translations = {
   'matEdit.nameLabel': "नाम",
   'matEdit.e': "प्रत्यास्थता मापांक",
   'matEdit.nu': "प्वासों अनुपात",
-  'matEdit.gamma': "इकाई भार",
+  'matEdit.gamma': "प्रति इकाई आयतन भार",
   'matEdit.fy': "पराभव प्रतिबल",
   'matEdit.alpha': "तापीय प्रसार",
   'matEdit.extra': "पराभव और तापीय प्रसार",

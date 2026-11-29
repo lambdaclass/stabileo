@@ -632,7 +632,7 @@ it('limits a signed coefficient change to the heated physical case and its nonze
 it('accepts only the thermal default warning and reaction sum in the heated scope', () => {
   const id = 'custom-thermal-family';
   const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id].filter((q): q is string => typeof q === 'string') };
-  const features = ['analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:case[2]'];
+  const features = ['plane2D', 'analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:case[2]'];
   const before = 'warning:known_issue';
   const after = before + ' warning:thermal_default_assumed';
   expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after })).toBe(true);

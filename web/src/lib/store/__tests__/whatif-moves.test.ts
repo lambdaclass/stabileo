@@ -125,7 +125,7 @@ it.each([0, 1e-13])('shows every solved quantity for a midspan load of %s', forc
   if (force !== 0) expect(html).toMatch(/class="wif-now[^"]*"[^>]*>[1-9][^<]*E-\d+ kN/);
 });
 
-it.skip('known wrong result: #2491 formats a response change with the active French percent convention', () => {
+it('formats a response change with the active French percent convention', () => {
   const originalLocale = i18n.locale;
   try {
     setLocale('fr');
@@ -940,7 +940,7 @@ it('known wrong result: #2491 formats small signed thermal strains in French', (
   } finally { setLocale(locale); }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 preserves accepted supports at a crossing in %s', mode => {
+it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a crossing in %s', mode => {
   uiStore.analysisMode = mode;
   const low = modelStore.addNode(2, -2), high = modelStore.addNode(2, 2);
   const cross = modelStore.addElement(low, high);
@@ -962,7 +962,7 @@ it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 preserves accepte
   } finally { reuse.mockRestore(); }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 explicit destinations follow a reused baseline node in %s', mode => {
+it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
   uiStore.analysisMode = mode;
   const joint = modelStore.addNode(2, 0);
   modelStore.addNodalLoad(n2, 0, P);
@@ -974,19 +974,19 @@ it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 explicit destinat
     whatIf.open();
     whatIf.setLoadAlong(0, m1, 0.5);
     settle();
-    expect(modelStore.loads[0].data.nodeId).toBe(joint);
+    expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
     whatIf.setSupportNode(s1, joint);
     whatIf.setLoadNode(1, joint);
     settle();
     whatIf.setNodeShift(joint, 0, 1);
     settle();
-    expect(modelStore.loads[0].data.nodeId).not.toBe(joint);
-    expect.soft(modelStore.loads[1].data.nodeId).toBe(joint);
+    expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
+    expect.soft(modelStore.loads[1]).toMatchObject({ data: { nodeId: joint } });
     expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
   } finally { reuse.mockRestore(); }
 });
 
-it.skip.each([[0], [0, 0.5], [0.5, 1], [0, 0.8, 0.4, 1]])('known wrong result: #2491 Explore rejects incomplete spatial curves at %j', (...stations) => {
+it.each([[0], [0, 0.5], [0.5, 1], [0, 0.8, 0.4, 1]])('review #2491 Explore rejects incomplete spatial curves at %j', (...stations) => {
   const component = (tPositions: number[]) => ({ elements: [{ elementId: 1, tPositions, posValues: tPositions.map(() => 7), negValues: tPositions.map(() => -2) }] });
   const base = { elementForces: [], reactions: [], displacements: [] };
   for (const t of [stations, [0, 0.5, 1]]) {
@@ -997,7 +997,7 @@ it.skip.each([[0], [0, 0.5], [0.5, 1], [0, 0.8, 0.4, 1]])('known wrong result: #
   }
 });
 
-it.skip('known wrong result: #2491 Explore clears the live indicator when a solve fails', () => {
+it('review #2491 Explore clears the live indicator when a solve fails', () => {
   whatIf.open();
   modelStore.addNodalLoad(n2, 0, P);
   resultsStore.setResults(solve());

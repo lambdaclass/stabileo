@@ -721,6 +721,7 @@ export function parseWorkbookSheets(
       id, name, e, nu,
       rho: num(row.cells.rho) ?? 0,
       fy: num(row.cells.fy) ?? undefined,
+      fu: num(row.cells.fu) ?? undefined,
       ...(dAgg !== null ? { maxAggregateSizeMm: dAgg } : {}),
       ...(margin !== null ? { spacingMarginMm: margin } : {}),
     });

@@ -239,7 +239,7 @@ export async function assessedChanges(): Promise<ResultChange[]> {
   if (recheckStore.loadFailed || recheckStore.pending) throw new Error('the re-check assessment did not complete');
   const resultScopes = new Set<string>();
   const features = modelFeatures(modelStore.snapshot(), { resultScopes, analysisMode: uiStore.analysisMode, analysesRun: ['linear'], analysesRecorded: ANALYSIS_KINDS });
-  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, resultScopes: [...resultScopes], quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
+  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, resultScopes: [...features, ...resultScopes], quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
 }
 
 /**

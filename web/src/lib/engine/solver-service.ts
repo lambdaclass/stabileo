@@ -1013,7 +1013,7 @@ function prepareSolve2D(
   weights: readonly SelfWeightLoad[],
   onKinematic?: (k: KinematicResult | null) => void,
   caseIds?: readonly number[],
-): Solve2DPreparation | string | null {
+): Solve2DPreparation | string {
   noteStructuralSolve();
   if (model.nodes.size < 2 || model.elements.size < 1) {
     return t('svc.needNodesAndElements');
@@ -1240,9 +1240,9 @@ function solveWithWeights2D(
   weights: readonly SelfWeightLoad[],
   onKinematic?: (k: KinematicResult | null) => void,
   caseIds?: readonly number[],
-): AnalysisResults | string | null {
+): AnalysisResults | string {
   const prep = prepareSolve2D(model, weights, onKinematic, caseIds);
-  if (prep === null || typeof prep === 'string') return prep;
+  if (typeof prep === 'string') return prep;
 
   try {
     const t0 = performance.now();
@@ -1329,7 +1329,7 @@ export async function validateAndSolve2DAsync(
   onKinematic?: (k: KinematicResult | null) => void,
 ): Promise<AnalysisResults | string | null> {
   const prep = prepareSolve2D(model, selfWeightFor(model, null, includeSelfWeight), onKinematic);
-  if (prep === null || typeof prep === 'string') return prep;
+  if (typeof prep === 'string') return prep;
 
   const cacheKey = prep.wireKey;
   const cached = solveCacheGet(cacheKey);
@@ -1396,7 +1396,6 @@ export function solveCombinations2D(
   // helper nodes pruned, the model checks run. A bare solve of the input treated a sliding
   // joint as rigid, so the settlement acted on a different structure than the loads.
   const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
-  if (!settlement) return t('svc.emptyModel');
   if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
   return addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
 }
@@ -1525,7 +1524,7 @@ export function solveCasesOnly2D(model: ModelData, loadCases: LoadCase[], includ
   if (typeof perCase === 'string') return perCase;
   if (settled) {
     const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
-    if (!settlement || typeof settlement === 'string') return settlement ?? t('svc.emptyModel');
+    if (typeof settlement === 'string') return settlement;
     perCase.set(SETTLEMENT_CASE_ID, settlement);
   }
   return { perCase, perCombo: new Map<number, AnalysisResults>(), envelope: null };
@@ -1543,7 +1542,7 @@ function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], include
     if (typeof result === 'string') {
       return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
     }
-    if (result) perCase.set(lc.id, result);
+    perCase.set(lc.id, result);
   }
 
   return perCase;
@@ -2789,14 +2788,10 @@ export async function solveCasesOnly3D(model: ModelData, loadCases: LoadCase[], 
   const loads = loadCaseBatches(prepared.model.loads);
   for (const lc of prepared.solving) {
     checkSolveCancelled(options);
-    if (lc.spectral) {
-      const result = spectral?.get(lc.id);
-      if (result) perCase.set(lc.id, result);
-      continue;
-    }
-    const caseModel = { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] };
-    const result = await validateAndSolve3DAsync(caseModel, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id]);
-    if (!result || typeof result === 'string') return tp('svc.errorInCase3d', { n: lc.name, err: result ?? t('svc.emptyModel') });
+    const result = lc.spectral ? spectral?.get(lc.id) : await validateAndSolve3DAsync(
+      { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] }, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id],
+    );
+    if (!result || typeof result === 'string') return tp('svc.errorInCase3d', { n: lc.name, err: result ?? t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel') });
     perCase.set(lc.id, result);
   }
   if (settled) {

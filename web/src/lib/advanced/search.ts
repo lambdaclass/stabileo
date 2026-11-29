@@ -138,7 +138,7 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
     let total = 0;
     let all = true;
     for (const q of qWords) {
-      const alternatives = [q, ...(ALIASES[q] ?? [])];
+      const alternatives = [q, ...(Object.hasOwn(ALIASES, q) ? ALIASES[q]! : [])];
       let best = 0;
       for (const f of p.fields) {
         const s = wordScore(q, alternatives, f) * WEIGHT[f.field];

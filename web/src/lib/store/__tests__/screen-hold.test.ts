@@ -337,7 +337,7 @@ it('known wrong result: #2491 keeps only the selected factored plane loads with 
   expect(resultsStore.screen.reactionLoads2D).toEqual(expected);
 });
 
-it.skip.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combination cannot cancel opposite loads into a physical state', async method => {
+it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combination cannot cancel opposite loads into a physical state', async method => {
   modelStore.clear();
   const fixed = modelStore.addNode(0, 0), node = modelStore.addNode(4, 0);
   modelStore.addElement(fixed, node);

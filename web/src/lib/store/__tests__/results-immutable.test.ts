@@ -445,10 +445,15 @@ it.each(['2d', '3d'] as const)('displays an independently computed envelope afte
     const env = computeEnvelope3D([source as never])!;
     expect(env.maxAbsResults3D.displacements[0].ux).toBe(17);
     resultsStore.setCombinationResults3D(new Map(), refused as never, env);
+    expect(resultsStore.envelope3D).toBeNull();
+    resultsStore.setCombinationResults3D(new Map([[2, source as never]]), refused as never, env);
   } else {
-    const env = computeEnvelope([{ reactions: [], elementForces: [], displacements: [{ nodeId: 1, ux: 17, uz: 0, ry: 0 }] }])!;
+    const plane = { reactions: [], elementForces: [], displacements: [{ nodeId: 1, ux: 17, uz: 0, ry: 0 }] };
+    const env = computeEnvelope([plane])!;
     expect(env.maxAbsResults.displacements[0].ux).toBe(17);
     resultsStore.setCombinationResults(new Map(), refused as never, env);
+    expect(resultsStore.envelope).toBeNull();
+    resultsStore.setCombinationResults(new Map([[2, plane]]), refused as never, env);
   }
   expect(resultsStore.activeView).toBe('envelope');
   expect((mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(17);
@@ -850,7 +855,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a healthy %s case only
   expect(resultsStore.screen.diagram).toBe('axial');
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 rejects a first envelope publication with a replaced contributor in %s', async mode => {
+it.each(['2d', '3d'] as const)('review #2491 rejects a first envelope publication with a replaced contributor in %s', async mode => {
   const { computeEnvelope, computeEnvelope3D, initSolver } = await import('../../engine/wasm-solver');
   await initSolver();
   const a = result(2), b = result(7), changed = result(11);

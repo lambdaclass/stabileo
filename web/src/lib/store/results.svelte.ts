@@ -306,7 +306,7 @@ function createResultsStore() {
 
   const attachedSources = new WeakMap<object, { cases: Map<number, object>; combos: Map<number, object> }>();
   const sourceIds = new WeakMap<object, ReadonlyMap<object, number[]>>();
-  function envelopeCheck<T extends object>(envelope: object | null, cases: Map<number, T>, combos: Map<number, T>) {
+  function envelopeCheck<T extends object>(envelope: object | null, cases: Map<number, T>, combos: Map<number, T>, standalone = false) {
     const sources = envelopeSources(envelope);
     if (!envelope || !sources?.length) return;
     const used = new Set(sources);
@@ -319,9 +319,12 @@ function createResultsStore() {
     const sameSources = <R extends object>(previous: ReadonlyMap<number, object>, current: Map<number, R>) =>
       [...previous].every(([id, source]) => current.get(id) === source || sourceIds.get(current)?.get(source)?.includes(id));
     const inputs = envelopeCases(envelope);
-    const currentBatch = (!inputs || sameSources(inputs, cases))
+    const matches = new Set<object>([...cases.values(), ...combos.values()]);
+    for (const map of [cases, combos]) for (const source of sourceIds.get(map)?.keys() ?? []) matches.add(source);
+    const independent = !caseIds.length && !comboIds.length && (standalone || !!inputs || (!cases.size && !combos.size));
+    const currentBatch = (independent || sources.every(source => matches.has(source))) && (!inputs || sameSources(inputs, cases))
       && (!attached || (sameSources(attached.cases, cases) && sameSources(attached.combos, combos)));
-    if (!attached && (caseIds.length || comboIds.length)) attachedSources.set(envelope, {
+    if (currentBatch && !attached && (caseIds.length || comboIds.length)) attachedSources.set(envelope, {
       cases: new Map(caseIds.map(id => [id, cases.get(id)!])), combos: new Map(comboIds.map(id => [id, combos.get(id)!])),
     });
     const definitions = modelStore.combinations.filter(c => comboIds.includes(c.id)).map(c => ({
@@ -622,6 +625,7 @@ function createResultsStore() {
     },
     get diagramType() {
       const space = uiStore.is3DWorkspace;
+      if (!space && activeView === 'envelope' && !advancedOpen() && envelope && comboRefused2D()) return 'none' as const;
       const refused = space ? this.knownIssues3D.refused : this.knownIssues.refused;
       if (!refused) return diagramType;
       return this.independentSelection ? diagramType : 'none' as const;
@@ -1396,7 +1400,7 @@ function createResultsStore() {
       viewedEnvelope3D = name || definition || (env && envelope3D) ? {
         env: env && freezeResult(env), name, key, over: perCombo3D, base: envelope3D,
         definition: definition && { name, id: definition.id, comboIds: [...definition.comboIds], caseIds: [...(definition.caseIds ?? [])] },
-        check: envelopeCheck(env, perCase3D, perCombo3D),
+        check: envelopeCheck(env, perCase3D, perCombo3D, !definition),
       } : null;
       if (activeView === 'envelope') results3D = staticResults3D();
     },
