@@ -48,6 +48,12 @@ export function columnShift(kind: FixedPointKind, own: { b: number; h: number; r
 /** The fixed point of a section turned `rotDeg` whose outside, in plan, lies toward `out` (each −1, 0 or 1 along global X and Y): its outer face, or its corner where two sides are out. */
 export function outerKind(out: P2, rotDeg: number): FixedPointKind {
   const r = (rotDeg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
-  const sb = Math.round(out[0] * c + out[1] * s), sh = Math.round(-out[0] * s + out[1] * c);
-  return FIXED_POINT_KINDS.find((k) => { const [a, b] = fixedSigns(k); return a === Math.sign(sb) && b === Math.sign(sh); }) ?? 'c';
+  const sign = (v: number) => Math.abs(v) < 8 * Number.EPSILON ? 0 : Math.sign(v);
+  const sb = sign(out[0] * c + out[1] * s), sh = sign(-out[0] * s + out[1] * c);
+  return FIXED_POINT_KINDS.find((k) => { const [a, b] = fixedSigns(k); return a === sb && b === sh; }) ?? 'c';
+}
+
+export function columnEdgeShift(out: P2, section: { b: number; h: number; rotDeg: number }): P2 {
+  const b = turn([section.b / 2, 0], section.rotDeg), h = turn([0, section.h / 2], section.rotDeg);
+  return [-out[0] * (Math.abs(b[0]) + Math.abs(h[0])) || 0, -out[1] * (Math.abs(b[1]) + Math.abs(h[1])) || 0];
 }

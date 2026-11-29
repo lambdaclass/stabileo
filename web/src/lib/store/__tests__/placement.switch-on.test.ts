@@ -302,7 +302,7 @@ it.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a
   expect(beamDrop('slabAxis', h, 0.15, true) + h / 2).toBeCloseTo(-0.15 / 2, 9);
 });
 
-it.skip.each([20, -20, 0, 90])('known wrong result: #2670 rolled columns meet each property boundary at their extreme corner for roll %s', (angle) => {
+it.each([20, -20, 0, 90])('known wrong result: #2670 rolled columns meet each property boundary at their extreme corner for roll %s', (angle) => {
   const { conc } = floor();
   const section = modelStore.addSection({ name: '300 × 400', a: 0.12, b: 0.3, h: 0.4, iy: 0.3 * 0.4 ** 3 / 12, iz: 0.4 * 0.3 ** 3 / 12, j: 0.001, shape: 'rect' } as never);
   for (const y of [2, 4]) {
