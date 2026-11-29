@@ -190,11 +190,11 @@ describe('known wrong result: #2670 stock laps and separate column dowels', () =
     const placed = columnBars3d(rows, r, WORLD, o, rulesFor(code).bends).filter(b => b.kind === 'dowel');
     expect(placed).toHaveLength(8);
     for (const bar of placed) {
-      expect(bar.pts[0]![2]).toBeLessThanOrEqual(-0.47712);
-      expect(bar.pts.at(-1)![2]).toBeCloseTo(lapTop, 8);
+      expect(bar.segments[0]![0]![2]).toBeLessThanOrEqual(-0.47712);
+      expect(bar.segments.at(-1)!.at(-1)![2]).toBeCloseTo(lapTop, 8);
     }
     const pieces = scheduleElements({ line: [], column: rows, slab: [], wall: [] }, o).find(e => e.key === r.key)!.pieces.filter(p => p.kind === 'dowel');
     expect(pieces.reduce((sum, p) => sum + p.count, 0)).toBe(8);
-    for (const p of pieces) expect(p.shape.pts.at(-1)![0]).toBeCloseTo(placed[0]!.pts.at(-1)![2] - placed[0]!.pts[0]![2], 8);
+    for (const p of pieces) expect(p.shape.pts.at(-1)![0]).toBeCloseTo(placed[0]!.segments.at(-1)!.at(-1)![2] - placed[0]!.segments[0]![0]![2], 8);
   });
 });
