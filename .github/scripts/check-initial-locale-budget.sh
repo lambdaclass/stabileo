@@ -2,7 +2,7 @@
 set -euo pipefail
 mode=${1:?capture or verify}
 checkout=$(realpath "${2:?build checkout}")
-artifact=$(realpath -m "${3:?route build artifact}")
+artifact=$(realpath -ms "${3:?route build artifact}")
 : "${METER_REV:?a reviewed meter revision is required}"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT

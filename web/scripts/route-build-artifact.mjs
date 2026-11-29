@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, parse, posix, relative, resolve, sep } from 'node:path';
 import { dictionaryLocale } from './route-locale-bytes.mjs';
 import { parseAst } from 'rollup/parseAst';
 
@@ -8,8 +8,8 @@ const registry = '\0virtual:public-i18n';
 export function artifactFile(directory, file, expectDirectory = false) {
   if (!file || isAbsolute(file) || file.split(/[\\/]/).some(part => part === '..')) throw new Error('Invalid route artifact path');
   const path = resolve(directory, file);
-  let current = resolve(directory);
-  for (const part of ['', ...relative(current, path).split(sep)]) {
+  let current = parse(path).root;
+  for (const part of relative(current, path).split(sep)) {
     current = join(current, part);
     const stat = lstatSync(current, { throwIfNoEntry: false });
     if (stat && !(current === path && !expectDirectory ? stat.isFile() : stat.isDirectory())) {

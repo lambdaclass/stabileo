@@ -260,7 +260,7 @@ test('known wrong result: #2613 — dictionary credit requires locale-dependent 
   assert.equal(selected.status, 0, selected.stderr);
 });
 
-test.skip('known wrong result: #2613 — route replay validates the ancestry, output root and regular inputs', async t => {
+test('known wrong result: #2613 — route replay validates the ancestry, output root and regular inputs', async t => {
   const { artifactFile } = await import('./route-build-artifact.mjs');
   const { symlinkSync } = await import('node:fs');
   const { baseline } = routeFixture(t);
