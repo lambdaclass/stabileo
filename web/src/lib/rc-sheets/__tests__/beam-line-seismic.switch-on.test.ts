@@ -7,7 +7,10 @@
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
-import { groupsArea } from '../bars';
+import { evaluateBeamSection } from '../../engine/codes/argentina/cirsoc201-beam-kernel';
+import { faceLayout, groupsArea } from '../bars';
+import { rulesFor } from '../codes';
+import type { BarGroup, BeamAdopted } from '../types';
 import { makeFmt } from '../format';
 
 const fmt = makeFmt('.');
@@ -68,4 +71,28 @@ describe('a span read inside its line', () => {
       for (const v of r.verifications) if (v.ok && v.ratio !== undefined) expect(v.ratio, v.label).toBeLessThanOrEqual(1 + 1e-6);
     }
   });
+});
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s compares seismic moment strengths with actual reinforcement depth', code => {
+  const d = { ...demands[0]!, b: 0.7, h: 0.6 };
+  const end = [{ count: 8, dia: 20 }], half = Array.from({ length: 4 }, () => ({ count: 1, dia: 20 }));
+  const quarter = Array.from({ length: 8 }, () => ({ count: 1, dia: 10 }));
+  const stirrups = { dia: 10, legs: 4, spacing: 0.1 };
+  const strength = (t: BarGroup[], comp: BarGroup[]) => {
+    const q = evaluateBeamSection({ edition: '2025', fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: d.b, h: d.h, Ag: d.b * d.h,
+      d: d.h - faceLayout(t, d.b, c.cover, stirrups.dia).centroidFromFace,
+      dPrime: faceLayout(comp, d.b, c.cover, stirrups.dia).centroidFromFace,
+      As: groupsArea(t) * 1e-4, AsComp: groupsArea(comp) * 1e-4 });
+    expect(q?.flexureValid).toBe(true);
+    return q!.phiMn / q!.phi;
+  };
+  expect(strength(quarter, end)).toBeLessThan(strength(end, end) / 4);
+  expect(strength(half, end)).toBeLessThan(strength(end, half) / 2);
+  for (const layered of [false, true]) {
+    const cage: BeamAdopted = { bottom: end, top: end, stirrups, at: {
+      start: { top: end, bottom: layered ? half : end }, span: { top: end, bottom: layered ? quarter : end }, end: { top: end, bottom: end },
+    } };
+    const row = rulesFor(code).beamRow(d, c, cage, fmt);
+    for (const label of ['rcSheets.v.seisBeamQuarter', 'rcSheets.v.seisBeamHalf']) expect(row.verifications.find(v => v.label === label)?.ok).toBe(!layered);
+  }
 });
