@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "2D-knik overschatte de factor van staven waarvan de drukkracht langs de staaf toeneemt: +43 % tot +68 % voor één staaf",
+          "Voor de 2D-console met één staaf was de knikfactor 43 % te hoog bij maximale druk aan de top en 37 % te laag bij maximale druk aan de inklemming.",
           "Hoog"
         ],
         [

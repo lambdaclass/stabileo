@@ -158,7 +158,7 @@ export const tr: Strings = {
   seed: 'Tohum θ₀',
   alpha: 'Ankastre açısı α',
   protocol: 'Protokol',
-  protocols: { both: 'İki uç, tohumlu', one: 'Tek uç' },
+  protocols: { both: 'İki uç', one: 'Tek uç' },
   backToPaper: 'Tekrar oynatımın ayarına dön',
   run: 'Canlı yeniden hesapla', stop: 'Durdur', restart: 'Yeniden başlat',
   computing: 'Stabileo ile hesaplanıyor… (önce statik, sonra dinamik)',

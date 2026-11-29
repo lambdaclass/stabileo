@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Dat staat in elk leerboek. Wat zelden wordt uitgelegd is wat er gebeurt wanneer twee van de drie gelden voor dezelfde doorsnede: ze geven verschillende antwoorden, en het verschil gaat altijd dezelfde kant op."
+      "t": "Bij een ronde buis komen Saint-Venant en Cauchy overeen. Bredt kan de buitenpiek onderschatten en het gemiddelde over de wanddikte overschatten."
     },
     {
       "k": "h",

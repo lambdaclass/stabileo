@@ -60,7 +60,7 @@ const body: PostBody =  {
     },
     {
       "k": "p",
-      "t": "Met dat blok kan de app een rapport reproduceren: ze berekent het project opnieuw en vergelijkt elke vingerafdruk. Het oordeel is alleen „gereproduceerd” als ze allemaal overeenkomen (een andere WebAssembly-build wordt ernaast gemeld, niet als verschil geteld); als er een niet opnieuw kon worden berekend, staat er „onvolledig”, nooit „gereproduceerd”. Er is ook een opdrachtregeltool die dezelfde invoer twee keer berekent en de vingerafdrukken controleert."
+      "t": "Met dat blok kan de app een rapport reproduceren: ze berekent het project opnieuw en vergelijkt de vingerafdrukken van het model, de instellingen en de vastgelegde resultaten voor het vermelde bereik. Het oordeel is alleen „gereproduceerd” als ze allemaal overeenkomen (een andere WebAssembly-build wordt ernaast gemeld, niet als verschil geteld); als er een niet opnieuw kon worden berekend, staat er „onvolledig”, nooit „gereproduceerd”. Er is ook een opdrachtregeltool die dezelfde invoer twee keer berekent en de vingerafdrukken controleert. Bij omhullenden van bewegende belastingen bevestigt de vergelijking van model en instellingen alleen de invoer. Vergelijk de omhullende waarden afzonderlijk."
     },
     {
       "k": "img",

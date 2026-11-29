@@ -128,7 +128,7 @@
     "title": "Knikfactoren gebruiken het oorspronkelijke stijfheidspotlood"
   },
   "buckling-round-off-member-kg-omitted": {
-    "explanation": "2D- en 3D-knik bouwden geometrische stijfheid op uit de normaalkracht van elke staaf, ook van staven waarvan de kracht alleen drijvendekomma-afrondfout is (bijvoorbeeld een console die dwars op zijn as is belast). Naast een echte druk kon dit een eigenvorm met een belastingfactor van ongeveer 1e10 toevoegen die kwam en ging met de oriëntatie, eenheden en belastingschaal van het model (#982). Zulke staven leveren nu geen geometrische stijfheid meer, de afrondgrens (de grootste staafgrens binnen de gekoppelde groep: per staaf 100 ε maal de som van de krachtschaal uit de verplaatsingscomponenten van EA·δ/L en de eindkrachtschaal) heeft niet langer een absolute ondergrens van 1e-6 kN en hangt dus niet van eenheden af, en een 1/λ onder 100 ε van de grootste wordt weggelaten als afrondfout van de eigenwaardeberekening. Als die staven, met hun volledige afrondfout als druk, de kritieke factor met meer dan 1 % zouden kunnen verlagen, wordt de berekening geweigerd als niet bepaalbaar. Door de druk van die staven daalt de kritieke factor met hooguit 1 %, anders wordt de berekening geweigerd, en in de gedocumenteerde gevallen alleen door afrondfout; een trek die uit Kg is weggelaten, tot N = zijn grens, kan de kritieke factor met meer dan 1 % verlagen, wat conservatief is; hogere factoren zijn niet begrensd; valse eigenvormen verdwijnen, en een druk onder 1e-6 kN die boven zijn afrondfout ligt, wordt nu berekend in plaats van geweigerd.",
+    "explanation": "2D- en 3D-knik bouwden geometrische stijfheid op uit de normaalkracht van elke staaf, ook van staven waarvan de kracht alleen drijvendekomma-afrondfout is (bijvoorbeeld een console die dwars op zijn as is belast). Naast een echte druk kon dit een eigenvorm met een belastingfactor van ongeveer 1e10 toevoegen die kwam en ging met de oriëntatie, eenheden en belastingschaal van het model (#982). Zulke staven leveren nu geen geometrische stijfheid meer, de afrondgrens (de grootste staafgrens binnen de gekoppelde groep: per staaf 100 ε maal de som van de krachtschaal uit de verplaatsingscomponenten van EA·δ/L en de eindkrachtschaal) heeft niet langer een absolute ondergrens van 1e-6 kN en hangt dus niet van eenheden af, en een 1/λ onder 100 ε van de grootste wordt weggelaten als afrondfout van de eigenwaardeberekening. Als die staven, met hun volledige afrondfout als druk, de kritieke factor met meer dan 1 % zouden kunnen verlagen, wordt de berekening geweigerd als niet bepaalbaar. Door de druk van die staven daalt de kritieke factor met hooguit 1 %, anders wordt de berekening geweigerd, en in de gedocumenteerde gevallen alleen door afrondfout; het weglaten van trek uit Kg kan de berekende kritieke factor met meer dan 1 % verlagen, wat conservatief is; hogere factoren zijn niet begrensd; valse eigenvormen verdwijnen, en een druk onder 1e-6 kN die boven zijn afrondfout ligt, wordt nu berekend in plaats van geweigerd.",
     "title": "Knik ontleent geen geometrische stijfheid meer aan normaalkrachten die afrondfout zijn"
   },
   "bundled-rc-beam-bearing-design": {
@@ -176,7 +176,7 @@
     "title": "Betonkolommen worden getoetst om de as waarom elk moment ze buigt"
   },
   "cirsoc201-strain-compatibility": {
-    "explanation": "Buiging gebruikt rekcompatibiliteit voor trek- en drukstaal (voorheen tot 18 % te veel φMn); φ is drukgestuurd bij εty = fy/Es en trekgestuurd bij 0.005 (2005) of εty + 0.003 (2025); bij dwarskracht wordt de getalswaarde √(f′c/MPa) begrensd op 8,3; beugel fyt ≤ 420 MPa; ductiliteitscontrole 9.3.3.1; scheurwijdte was 6.9× te groot. De standaarduitgave is 2025 en elke geslaagde toetsing wordt door de rekenkern opnieuw gecontroleerd.",
+    "explanation": "Buiging gebruikt rekcompatibiliteit voor trek- en drukstaal (voorheen tot 18 % te veel φMn); φ is drukgestuurd bij εty = fy/Es en trekgestuurd bij 0,005 (2005) of εty + 0,003 (2025); bij dwarskracht wordt de getalswaarde √(f′c/MPa) begrensd op 8,3; beugel fyt ≤ 420 MPa; ductiliteitscontrole 9.3.3.1; scheurwijdte was 6,9× te groot. De standaarduitgave is 2025 en elke geslaagde toetsing wordt door de rekenkern opnieuw gecontroleerd.",
     "title": "CIRSOC 201: rekcompatibiliteit, φ-grenzen, dwarskrachtbegrenzingen; standaarduitgave 2025"
   },
   "cirsoc301-biaxial-h11b": {
@@ -220,7 +220,7 @@
     "title": "Zuiver axiale beweging behoudt nul koordrotatie"
   },
   "column-capacity-both-signs": {
-    "explanation": "Een CIRSOC 201-kolom waarvan de staven niet symmetrisch zijn om de buigas (6, 10, 14… staven, of zijden met verschillende aantallen) werd alleen met één zijde onder druk getoetst; de andere zijde is zwakker (30×30, 6 Ø20, Nu 100 kN: 78.57 in plaats van 101.57 kN·m), zodat kolommen nu kunnen falen of meer staven nodig hebben (SA-2026-023).",
+    "explanation": "Een CIRSOC 201-kolom waarvan de staven niet symmetrisch zijn om de buigas (6, 10, 14… staven, of zijden met verschillende aantallen) werd alleen met één zijde onder druk getoetst; de andere zijde is zwakker (30 × 30 cm, 6 staven Ø 20 mm, Nu 100 kN: 78,57 in plaats van 101,57 kN·m), zodat kolommen nu kunnen falen of meer staven nodig hebben (SA-2026-023).",
     "title": "Gewapend-betonkolommen worden voor beide tekens van het moment getoetst"
   },
   "combination-alternative-coverage": {
@@ -1341,7 +1341,7 @@
   },
   "shell-edge-load-sign": {
     "explanation": "quadEdge- en quad9Edge-belastingen volgen nu hun gedocumenteerde conventie (positieve qn naar buiten). Een opgeslagen model met zo'n belasting geeft nu krachten in tegengestelde richting; er is geen automatische migratie.",
-    "title": "Randbelastingen op schalen keren van richting om"
+    "title": "De uitwendig normale component qn van schaalrandbelastingen wisselt van teken"
   },
   "shell-envelope-per-component": {
     "explanation": "De omhullende van platen en quads (de omhullendeweergave, haar contouren, het PRO-rapport en de werkmap) bewaarde voor elk element het hele resultaat van de combinatie met de grootste Von Mises. Elke andere component (σxx, σyy, τxy, mx, my, mxy, qx, qy) was die van die combinatie, niet haar eigen extreem: in een funderingsplaat onder zuivere buiging, waar de von Mises-spanning uit de membraanspanningen in elke combinatie nul is, las mx 77.94 kN·m/m waar een andere combinatie 90.93 geeft (14 % te laag). Elke component toont nu haar eigen grootste grootte, met de grootste en kleinste waarden en de combinatie van elk; hoofdspanningen en benodigd staal zijn de extrema over de combinaties. Vloer- en wandontwerp lezen de combinaties één voor één en zijn ongewijzigd. Controleer elke waarde die uit de schaalomhullende is gelezen opnieuw (SA-2026-027).",
@@ -1584,8 +1584,8 @@
     "title": "Een benuttingsgraad boven 1.0 faalt nu"
   },
   "steel-station-coordinates-and-shear": {
-    "explanation": "Oudere staaltuples plaatsen verbandintervallen nu in meters; onbekende elementlengten krijgen geen berekend Cb-krediet. De gerapporteerde dwarskrachtbelasting volgt de gekozen toetsing voor de sterke as, waarbij dwarskracht in de zwakke as apart wordt getoetst. Voer opgeslagen staalontwerpen opnieuw uit en bekijk draagvermogens, benutting en dwarskrachtbelastingen (PR #2080).",
-    "title": "Staalposities gebruiken fysieke lengten en behouden dwarskrachtbelastingen"
+    "explanation": "Oudere staaltuples plaatsen verbandintervallen nu in meters; onbekende elementlengten krijgen geen berekend Cb-krediet. De gerapporteerde dwarskracht volgt de gekozen toetsing voor de sterke as, waarbij dwarskracht in de zwakke as apart wordt getoetst. Voer opgeslagen staalontwerpen opnieuw uit en bekijk draagvermogens, benutting en dwarskrachtbelastingen (PR #2080).",
+    "title": "Staalposities gebruiken fysieke lengten en behouden dwarskrachten"
   },
   "stored-project-input": {
     "explanation": "Bij het openen worden dubbele sleutels in constructieve tabellen, ongeldige tekenvlakken en asafhankelijke vlakke beperkingen zonder opgeslagen vlak geweigerd. Door een dubbele sleutel kon eerder een knoop of verbinding worden vervangen en de analyse veranderen.",

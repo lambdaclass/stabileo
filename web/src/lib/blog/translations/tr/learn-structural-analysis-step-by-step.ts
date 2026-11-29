@@ -57,7 +57,7 @@ const body: PostBody = {
         ['Şekil değiştirmeler ve enerji', courseMethodCounts.deformation, 'Çift integrasyon; moment alanı; virtüel iş; Castigliano; kesim yöntemiyle iç kuvvetler'],
         ['Tesir çizgileri', courseMethodCounts.influence, 'Tesir çizgisi'],
         ['İkinci mertebe ve burkulma', courseMethodCounts.secondOrder, 'φ fonksiyonlarıyla ve geometrik matrisle ikinci mertebe; mod sayımıyla ve özdeğerlerle burkulma'],
-        ['Plastik hesap', courseMethodCounts.plastic, 'Kinematik yöntem; statik yöntem (#758’e kadar alıkonuyor)'],
+        ['Plastik hesap', courseMethodCounts.plastic, 'Kinematik yöntem; statik yöntem (her iki yöntem de #758 çözülene kadar kapalı)'],
         ['Yapı dinamiği', courseMethodCounts.dynamics, 'Tek serbestlik derecesi; modal ayrıştırmayla çok serbestlik derecesi; yayılı kütle'],
       ],
     },

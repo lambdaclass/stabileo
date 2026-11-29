@@ -15,7 +15,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Stand bij versie 0.6.0: SA-2026-001 tot 004 zijn verholpen in versie 0.2.0 en SA-2026-005 tot 020 in versie 0.3.0, SA-2026-021 tot 024 in versie 0.4.0 en SA-2026-025 tot 047 in versie 0.5.0 (SA-2026-040 ingedamd: de toetsing is als onvolledig gemarkeerd), behalve SA-2026-044: 2D plastisch bezwijken blijft geweigerd tot #758 is gesloten. SA-2026-048 is verholpen na versie 0.5.0 en staat sinds 8 november 2026 op stabileo.com. SA-2026-049, SA-2026-050, SA-2026-051, SA-2026-052 en SA-2026-053 zijn verholpen na versie 0.5.0 en staan sinds 9 november 2026 op stabileo.com. Ze publiceren hoort bij hoe we de resultaten verifiëren en is geen teken dat ze nog openstaan. Een bericht geldt als verholpen wanneer de correctie live staat op stabileo.com, niet wanneer de wijziging bestaat. Zolang een bericht openstaat, gebruik je de bijbehorende tijdelijke oplossing en controleer je het getroffen resultaat met de hand voordat je tekent. SA-2026-054 tot en met 063 zijn verholpen in 0.6.0, behalve SA-2026-056. Verifieer voor alle getroffen gekoppelde raamwerk-schaalmodellen de dynamische respons onafhankelijk, ook wanneer equivalente modelbeschrijvingen overeenkomen."
+      "t": "Stand bij versie 0.6.0: SA-2026-001 tot 004 zijn verholpen in versie 0.2.0 en SA-2026-005 tot 020 in versie 0.3.0, SA-2026-021 tot 024 in versie 0.4.0 en SA-2026-025 tot 047 in versie 0.5.0, met twee uitzonderingen (SA-2026-040 ingedamd: de toetsing is als onvolledig gemarkeerd), behalve SA-2026-044: 2D plastisch bezwijken blijft geweigerd tot #758 is gesloten. SA-2026-048 is verholpen na versie 0.5.0 en staat sinds 8 november 2026 op stabileo.com. SA-2026-049, SA-2026-050, SA-2026-051, SA-2026-052 en SA-2026-053 zijn verholpen na versie 0.5.0 en staan sinds 9 november 2026 op stabileo.com. Ze publiceren hoort bij hoe we de resultaten verifiëren en is geen teken dat ze nog openstaan. Een bericht geldt als verholpen wanneer de correctie live staat op stabileo.com, niet wanneer de wijziging bestaat. Zolang een bericht openstaat, gebruik je de bijbehorende tijdelijke oplossing en controleer je het getroffen resultaat met de hand voordat je tekent. SA-2026-054 tot en met 063 zijn verholpen in 0.6.0, behalve SA-2026-056. Verifieer voor alle getroffen gekoppelde raamwerk-schaalmodellen de dynamische respons onafhankelijk, ook wanneer equivalente modelbeschrijvingen overeenkomen."
     },
     {
       "k": "note",
@@ -247,7 +247,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-086-seismic-static-story-forces.md",
       "label": "SA-2026-086",
-      "t": "Getroffen invoer en wat je moet doen."
+      "t": "Getroffen invoer en wat je moet doen. Genereer de belastingen opnieuw met een versie die #2316 bevat. Controleer bij een getroffen versie onafhankelijk de verdiepingskrachten, hun aangrijphoogten en kantelmomenten voordat je de snedekrachten gebruikt."
     },
     {
       "k": "note",
@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0.0995 m, z = 0). De oude berekening gaf 4.5697 MPa resulterende schuifspanning en 7.9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6.4625 MPa. De bijbehorende Von Mises-spanning is 11.1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
+      "t": "Onafhankelijke berekening — Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0.0995 m, z = 0). De oude berekening gaf 4.5697 MPa resulterende schuifspanning en 7.9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6.4625 MPa. De bijbehorende Von Mises-spanning is 11.1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
     },
     {
       "k": "note",
@@ -790,13 +790,13 @@ const body: PostBody = {
         ],
         [
           "SA-2026-052",
-          "2D- en 3D-rekenkern, bewegende belastingen: omhullenden van normaalkracht met permanente gedeeltelijke verdeelde normaalbelastingen misten extremen op de grenzen van belastingvlakken tussen stations, wat de belasting zonder waarschuwing kon onderschatten; er wordt geen grens in uitgebrachte versies beweerd",
+          "2D- en 3D-rekenkern, bewegende belastingen: omhullenden van normaalkracht met permanente gedeeltelijke verdeelde normaalbelastingen misten extremen op de grenzen van belastingvlakken tussen stations, waardoor normaalkrachtextremen zonder waarschuwing konden worden onderschat; er wordt geen grens in uitgebrachte versies beweerd",
           "Hoog",
           "Verholpen na 0.5.0; op stabileo.com sinds 9 november 2026"
         ],
         [
           "SA-2026-053",
-          "2D en 3D bewegende belastingen: puntlasten op de uiteinden namen krachten buiten de staaf mee in omhullenden, wat valse extremen van normaalkracht en dwarskracht toevoegde en de belasting overschatte; er wordt geen grens in uitgebrachte versies beweerd",
+          "2D en 3D bewegende belastingen: puntlasten op de uiteinden namen krachten buiten de staaf mee in omhullenden, wat valse extremen van normaalkracht en dwarskracht toevoegde en de bijbehorende snedekrachten overschatte; er wordt geen grens in uitgebrachte versies beweerd",
           "Laag",
           "Verholpen na 0.5.0; op stabileo.com sinds 9 november 2026"
         ],
@@ -964,7 +964,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-082",
-          "Begeleidende combinaties gebruikten stilzwijgend door de helling gereduceerde sneeuw in plaats van staafbelasting voor een plat dak. Oudere seismische specificaties konden ook fysieke sneeuw en sneeuw op een plat dak door elkaar halen. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en ontwerptoetsingen opnieuw uit. (#2211).",
+          "Begeleidende combinaties gebruikten stilzwijgend door de helling gereduceerde sneeuw in plaats van staafbelasting voor een plat dak. Oudere seismische specificaties konden ook fysieke sneeuw en sneeuw op een plat dak door elkaar halen. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en ontwerptoetsingen opnieuw uit. Corrigeer de sneeuwbijdrage aan het seismisch gewicht en genereer de getroffen seismische gevallen opnieuw voordat je de combinaties opbouwt. (#2211).",
           "Hoog",
           "Verholpen in 0.6.2"
         ],
@@ -988,7 +988,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-086",
-          "Gegenereerde statische seismische belastingen konden onjuiste verdiepingskrachten en staafbelastingen geven. Genereer de getroffen belastingen opnieuw en voer berekeningen en ontwerpen opnieuw uit.",
+          "Gegenereerde statische seismische belastingen konden onjuiste verdiepingskrachten en staafbelastingen geven. Genereer de getroffen belastingen opnieuw en voer berekeningen en ontwerpen opnieuw uit. Genereer de belastingen opnieuw met een versie die #2316 bevat. Controleer bij een getroffen versie onafhankelijk de verdiepingskrachten, hun aangrijphoogten en kantelmomenten voordat je de snedekrachten gebruikt.",
           "Hoog",
           "Verholpen in #2316, wacht op release"
         ],
@@ -1530,7 +1530,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De grondcurven volgden de referenties niet waarnaar ze verwezen. Zachte klei liet de J-term van Matlock weg (uiterste weerstand een derde tot de helft te laag dicht bij het oppervlak); zand gebruikte altijd de cyclische factor A = 0.9 en een getrapte k-tabel; stijve klei sprong bij y50 van de halve naar de volle weerstand en viel daarna terug naar 70 %. De t-z- en q-z-curven (alleen rekenkern en WASM) misten de schaftomtrek en het puntoppervlak. Het betreft PRO → Geavanceerd → Grond-constructie-interactie. Het paneel vraagt nu om J en de belasting van het zand, en de rekenkern weigert een curve waarvan een invoer ontbreekt in plaats van die aan te nemen. Wat je moet doen: voer die modellen opnieuw uit en controleer doorbuigingen en momenten van palen opnieuw."
+      "t": "De grondcurven volgden de referenties niet waarnaar ze verwezen. Zachte klei liet de J-term van Matlock weg (uiterste weerstand een derde tot de helft te laag dicht bij het oppervlak); zand gebruikte altijd de cyclische factor A = 0.9 en een getrapte k-tabel; stijve klei sprong bij y50 van de halve naar de volle weerstand en viel daarna terug naar 70 %. De t-z- en q-z-curven (alleen rekenkern en WASM) misten de schaftomtrek en het puntoppervlak. Het betreft PRO → Geavanceerd → Grond-constructie-interactie. Het paneel vraagt nu om J en de belasting van het zand, en de rekenkern weigert een curve waarvan een invoer ontbreekt in plaats van die aan te nemen. Wat je moet doen: voer die modellen opnieuw uit en controleer doorbuigingen en momenten van palen opnieuw. Controleer bij t-z en q-z ook de axiale zetting, schachtweerstand en puntweerstand."
     },
     {
       "k": "ext",
@@ -1591,7 +1591,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Hoe je het weet: het model heeft staven met het gedrag “kabel”, hun materiaal heeft een dichtheid en de kabel is niet het enige lastpad.",
+        "Hoe je het weet: het model heeft staven met het gedrag “kabel”, hun materiaal heeft een dichtheid. Controleer verplaatsingen van de kabel en de gedragen knopen ook wanneer de kabel het enige lastpad is.",
         "Wat je moet doen: controleer de maatgevende kabel- en ankerkrachten onafhankelijk, met het eigen gewicht van de kabel meegenomen. Voer de berekening opnieuw uit in een verholpen versie.",
         "Status: verholpen in 0.3.0. De kabelanalyse lost de koordewet nu zelf op met Newton-iteratie."
       ]
@@ -1663,7 +1663,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Hoe je weet of het jou raakt: je hebt de 3D-knikfactor of 3D P-Delta gebruikt voor constructies met open dunwandige doorsneden met lage wringstijfheid: kruisvormige profielen, enkele of dubbele hoekprofielen, T-profielen, U-profielen. Dubbel symmetrische I-doorsneden, waarvoor onafhankelijk is aangetoond dat buigknik maatgevend is, zijn niet getroffen. Ontwerptoetsingen die zelf de wringknik berekenen (CIRSOC 301 E.4, sinds 0.2.0) zijn evenmin getroffen.",
+        "Hoe je weet of het jou raakt: je hebt de 3D-knikfactor of 3D P-Delta gebruikt voor constructies met open dunwandige doorsneden met lage wringstijfheid: kruisvormige profielen, enkele of dubbele hoekprofielen, T-profielen, U-profielen. Dubbel symmetrische I-doorsneden, waarvoor onafhankelijk is aangetoond dat buigknik maatgevend is, zijn niet getroffen. De onafhankelijk berekende wringknikweerstand (CIRSOC 301 E.4) blijft geldig. Herhaal de getroffen 3D-P-Delta-analyses en alle toetsen die hun snedekrachten gebruiken.",
         "Wat je moet doen: bereken de getroffen modellen opnieuw op stabileo.com en vergelijk met de resultaten die je al hebt gebruikt. De tijdelijke oplossing die dit bericht vóór de correctie gaf, geldt niet meer.",
         "Status: verholpen op stabileo.com op 21 oktober 2026."
       ]

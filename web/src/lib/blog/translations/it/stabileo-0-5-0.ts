@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "L’instabilità 2D sovrastimava il fattore delle aste la cui compressione cresce lungo di esse: da +43 % a +68 % per un’asta",
+          "Per la mensola 2D con un’asta il fattore era sovrastimato del 43 % con compressione massima in punta e sottostimato del 37 % con compressione massima al vincolo.",
           "Alta"
         ],
         [

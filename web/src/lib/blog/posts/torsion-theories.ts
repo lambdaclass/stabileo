@@ -33,7 +33,7 @@ export const torsionTheories: Post = {
         'Tres fórmulas, una sección, tres números distintos. Cuál corresponde depende de cómo es la pared; y donde dos valen a la vez, Bredt queda 2 a 15 % por debajo.',
       blocks: [
         { k: 'p', t: 'Tres fórmulas distintas dan la tensión de corte por torsión. Para una misma sección pueden diferir en órdenes de magnitud, y cuál corresponde depende de cómo es la pared de la sección.' },
-        { k: 'p', t: 'Hasta ahí, lo que dice cualquier libro. Lo que casi no se explica es qué pasa cuando dos de las tres se aplican a la misma sección: ahí no dan lo mismo, y la diferencia siempre va para el mismo lado.' },
+        { k: 'p', t: 'Para un tubo circular Saint-Venant y Cauchy coinciden. Bredt puede subestimar el pico exterior y sobreestimar el promedio en el espesor.' },
 
         { k: 'h', t: 'Las tres fórmulas' },
         {
@@ -108,7 +108,7 @@ export const torsionTheories: Post = {
         'Three formulas, one section, three different numbers. Which one applies depends on the wall; where two apply at once, Bredt comes out 2 to 15% low.',
       blocks: [
         { k: 'p', t: 'Three different formulas give the shear stress due to torsion. For the same section they can differ by orders of magnitude, and which one applies depends on the kind of wall the section has.' },
-        { k: 'p', t: 'That much is in any textbook. What is rarely explained is what happens when two of the three apply to the same section: they give different answers, and the difference always goes the same way.' },
+        { k: 'p', t: 'For a circular tube Saint-Venant and Cauchy coincide. Bredt can underestimate the outer peak and overestimate the through-wall mean.' },
 
         { k: 'h', t: 'The three formulas' },
         {
@@ -183,7 +183,7 @@ export const torsionTheories: Post = {
         'Três fórmulas, uma seção, três números diferentes. Qual se aplica depende de como é a parede; e, onde duas valem ao mesmo tempo, Bredt fica de 2 a 15 % abaixo do exato.',
       blocks: [
         { k: 'p', t: 'Três fórmulas diferentes dão a tensão de cisalhamento por torção. Para uma mesma seção, elas podem diferir em ordens de grandeza, e qual delas se aplica depende de como é a parede da seção.' },
-        { k: 'p', t: 'Até aí, nada que não esteja em qualquer livro. O que quase não se explica é o que acontece quando duas das três se aplicam à mesma seção: os resultados não batem, e a diferença vai sempre para o mesmo lado.' },
+        { k: 'p', t: 'Para um tubo circular Saint-Venant e Cauchy coincidem. Bredt pode subestimar o pico externo e superestimar a média na espessura.' },
 
         { k: 'h', t: 'As três fórmulas' },
         {

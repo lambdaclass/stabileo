@@ -60,7 +60,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con quel blocco l’app può riprodurre un rapporto: risolve di nuovo il progetto e confronta ogni impronta. Il verdetto è “riprodotto” solo quando tutte coincidono (una build WebAssembly diversa è segnalata accanto, non contata come differenza); quando una non ha potuto essere ricalcolata dice “incompleto”, mai “riprodotto”. Esiste anche uno strumento a riga di comando che risolve due volte lo stesso input e verifica le impronte."
+      "t": "Con quel blocco l’app può riprodurre un rapporto: risolve di nuovo il progetto e confronta le impronte di modello, impostazioni e risultati registrati per l’ambito dichiarato. Il verdetto è “riprodotto” solo quando tutte coincidono (una build WebAssembly diversa è segnalata accanto, non contata come differenza); quando una non ha potuto essere ricalcolata dice “incompleto”, mai “riprodotto”. Esiste anche uno strumento a riga di comando che risolve due volte lo stesso input e verifica le impronte. Per gli inviluppi mobili il confronto di modello e impostazioni verifica solo gli input. Confronta separatamente i valori dell’inviluppo."
     },
     {
       "k": "img",

@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "A 2D kihajlás túlbecsülte azoknak a rudaknak a tényezőjét, amelyekben a nyomóerő a hosszuk mentén nő: egy rúdnál +43 %-tól +68 %-ig",
+          "Az egyrudas síkbeli konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál.",
           "Magas"
         ],
         [

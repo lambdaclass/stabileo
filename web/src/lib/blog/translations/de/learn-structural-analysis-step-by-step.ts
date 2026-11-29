@@ -57,7 +57,7 @@ const body: PostBody = {
         ['Verformungen und Energie', courseMethodCounts.deformation, 'Zweifache Integration; Momentenflächen; Arbeitssatz; Castigliano; Schnittgrößen nach dem Schnittprinzip'],
         ['Einflusslinien', courseMethodCounts.influence, 'Einflusslinie'],
         ['Theorie II. Ordnung und Knicken', courseMethodCounts.secondOrder, 'II. Ordnung mit φ-Funktionen und mit geometrischer Matrix; Knicken durch Modenzählung und über Eigenwerte'],
-        ['Traglastverfahren', courseMethodCounts.plastic, 'Kinematisches Verfahren; statisches Verfahren (zurückgehalten bis #758)'],
+        ['Traglastverfahren', courseMethodCounts.plastic, 'Kinematisches Verfahren; statisches Verfahren (beide gesperrt bis #758)'],
         ['Baudynamik', courseMethodCounts.dynamics, 'Ein Freiheitsgrad; mehrere Freiheitsgrade durch modale Zerlegung; verteilte Masse'],
       ],
     },

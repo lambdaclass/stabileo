@@ -1,3 +1,4 @@
+import { snapCard } from './vella2024/card';
 import { CATALOGUE_SUMMARIES } from './catalogue-summaries';
 
 type Summary = { en: string; es: string; pt: string; hu: string; zh: string; de?: string; fr?: string; tr?: string };
@@ -51,16 +52,16 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string }> = {
     nl: "Stelt quasi-statische vormsturing voor van constructies waarvan de evenwichtsverzamelingen een complexe topologie hebben, en past die toe op een strip die onder een vaste belasting in twee draaiklemmen is gebogen, met actuatorpaden die op stabiele evenwichten blijven, waaronder een pad tussen twee stabiele vormen zonder doorklappen.",
   },
   'wang-2024': {
-    it: 'Una lamina di acciaio incastrata con le estremità inclinate può assumere una forma naturale e una invertita. Allontanando le estremità, la forma invertita scompare e la lamina scatta. L’analisi di stabilità lineare prevede uno scatto asimmetrico. Negli esperimenti e nelle simulazioni con aste elastiche discrete, solo il rilascio lento amplifica una piccola asimmetria. Con il rilascio rapido lo scatto è simmetrico. Nel modello di von Mises a due masse le traiettorie lente attraversano una regione con rigidezza antisimmetrica negativa, mentre quelle rapide la evitano.',
-    nl: 'Een stalen strip waarvan beide uiteinden onder een hoek zijn ingeklemd, heeft een natuurlijke en een omgekeerde vorm. Als de uiteinden uit elkaar bewegen, verdwijnt de omgekeerde vorm en slaat de strip door. De lineaire stabiliteitsanalyse voorspelt een asymmetrische doorslag. In proeven en simulaties met discrete elastische staven versterkt alleen langzame ontlasting een kleine asymmetrie. Bij snelle ontlasting slaat de strip symmetrisch door. In het von Mises-model met twee massa’s doorloopt de langzame beweging een gebied met negatieve antisymmetrische stijfheid. Snelle bewegingen vermijden dat gebied.',
-    de: 'Ein schräg eingespannter Stahlstreifen schlägt beim Auseinanderziehen durch. Versuche und Stabsimulationen zeigen, dass nur langsame Entlastung eine kleine Asymmetrie verstärkt. Im Zweimassenmodell durchläuft die langsame Bewegung einen Bereich mit negativer antisymmetrischer Steifigkeit.',
-    fr: 'Une lame d’acier encastrée en biais se retourne quand ses extrémités s’écartent. Les essais et les simulations montrent que seule une libération lente amplifie une petite asymétrie. Dans le modèle à deux masses, les trajectoires rapides évitent la zone de raideur antisymétrique négative.',
-    tr: 'Uçları açılı ankastre çelik şerit, uçlar birbirinden uzaklaştırıldığında sıçrar. Deneyler ve çubuk simülasyonları küçük bir asimetrinin yalnızca yavaş bırakmada büyüdüğünü gösterir. İki kütleli modelde hızlı yörüngeler antisimetrik rijitliğin negatif olduğu bölgeye girmez.',
-    en: "A steel strip clamped at an angle at both ends has a natural and an inverted shape; when its ends are pulled apart the inverted shape disappears and the strip snaps. Linear stability predicts an asymmetric snap, but experiments and discrete-elastic-rod simulations show that only slow releases amplify a small asymmetry, while fast ones snap symmetrically. A two-mass von Mises truss explains this as a transient passage through a region of state space where the asymmetric stiffness is negative, which fast trajectories skip.",
-    es: "Una lámina de acero empotrada en ángulo en ambos extremos tiene una forma natural y una invertida; al separar sus extremos la forma invertida desaparece y la lámina salta. La estabilidad lineal predice un salto asimétrico, pero los experimentos y las simulaciones con varillas elásticas discretas muestran que solo las liberaciones lentas amplifican una asimetría pequeña, mientras que las rápidas saltan simétricas. Una armadura de von Mises de dos masas lo explica como un paso transitorio por una región del espacio de estados donde la rigidez asimétrica es negativa, que las trayectorias rápidas saltean.",
-    pt: "Uma lâmina de aço engastada em ângulo nas duas extremidades tem uma forma natural e uma invertida; ao separar as extremidades a forma invertida desaparece e a lâmina salta. A estabilidade linear prevê um salto assimétrico, mas experimentos e simulações com hastes elásticas discretas mostram que só as liberações lentas amplificam uma assimetria pequena, enquanto as rápidas saltam simétricas. Uma treliça de von Mises de duas massas explica isso como uma passagem transitória por uma região do espaço de estados onde a rigidez assimétrica é negativa, que as trajetórias rápidas pulam.",
-    hu: "Egy mindkét végén ferdén befogott acélszalagnak van egy természetes és egy kifordított alakja; ha a végeit széthúzzuk, a kifordított alak megszűnik, és a szalag átpattan. A lineáris stabilitás aszimmetrikus átpattanást jósol, de a kísérletek és a diszkrét rugalmas rudas szimulációk szerint csak a lassú tehermentesítés erősít fel egy kis aszimmetriát, a gyors szimmetrikusan pattan át. Egy kéttömegű von Mises-rácsos modell ezt az állapottér egy olyan tartományán való átmeneti áthaladással magyarázza, ahol az aszimmetrikus merevség negatív, és amelyet a gyors pályák átugranak.",
-    zh: "两端以一定角度固定的钢条有一个自然形状和一个倒置形状；把两端拉开时，倒置形状消失，钢条发生突跳。线性稳定性预测突跳是不对称的，但实验和离散弹性杆模拟表明，只有缓慢释放才会放大微小的不对称，快速释放时钢条对称地突跳。一个双质量 von Mises 桁架模型把这解释为在状态空间中短暂穿过一个不对称刚度为负的区域，而快速的轨迹会越过这个区域。",
+    en: snapCard.en.hook,
+    es: snapCard.es.hook,
+    pt: snapCard.pt.hook,
+    de: snapCard.de.hook,
+    fr: snapCard.fr.hook,
+    tr: snapCard.tr.hook,
+    hu: snapCard.hu.hook,
+    zh: snapCard.zh.hook,
+    it: snapCard.it.hook,
+    nl: snapCard.nl.hook,
   },
   'zmyslony-2026': {
     en: 'Elastica theory and photomechanical experiments on an arch whose preferred curvature varies along its length and in time. A shallow-arch theory projects the curvature pattern onto Euler buckling modes; overlap with the fundamental mode makes the arch snap, other patterns give a continuous switch to a higher mode. Patterns with the largest energy release and the lowest threshold are found, and the same control applies to passive pre-curved arches loaded at the boundaries.',

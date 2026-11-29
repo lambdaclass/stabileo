@@ -247,7 +247,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-086-seismic-static-story-forces.md",
       "label": "SA-2026-086",
-      "t": "Dati interessati e azione per l’utente."
+      "t": "Dati interessati e azione per l’utente. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni."
     },
     {
       "k": "note",
@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
+      "t": "Calcolo indipendente — L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
     },
     {
       "k": "note",
@@ -988,7 +988,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-086",
-          "I carichi sismici statici generati potevano dare forze d’interpiano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti.",
+          "I carichi sismici statici generati potevano dare forze d’interpiano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni.",
           "Alta",
           "Risolto in #2316, in attesa di rilascio"
         ],
@@ -1530,7 +1530,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Le curve del terreno non seguivano i riferimenti citati. L’argilla molle ometteva il termine J di Matlock (resistenza ultima inferiore di un terzo o metà vicino alla superficie); la sabbia usava sempre il fattore ciclico A = 0.9 e una tabella a gradini per k; l’argilla rigida saltava da metà a piena resistenza a y50 e scendeva al 70 % oltre. Le curve t-z e q-z (solo motore e WASM) non tenevano conto del perimetro del fusto e dell’area della punta. Riguarda PRO → Avanzate → Interazione terreno-struttura. Il pannello ora chiede J e il carico sulla sabbia, e il motore rifiuta una curva a cui manca un dato invece di assumerlo. Cosa fare: riesegui quei modelli e ricontrolla spostamenti e momenti dei pali."
+      "t": "Le curve del terreno non seguivano i riferimenti citati. L’argilla molle ometteva il termine J di Matlock (resistenza ultima inferiore di un terzo o metà vicino alla superficie); la sabbia usava sempre il fattore ciclico A = 0.9 e una tabella a gradini per k; l’argilla rigida saltava da metà a piena resistenza a y50 e scendeva al 70 % oltre. Le curve t-z e q-z (solo motore e WASM) non tenevano conto del perimetro del fusto e dell’area della punta. Riguarda PRO → Avanzate → Interazione terreno-struttura. Il pannello ora chiede J e il carico sulla sabbia, e il motore rifiuta una curva a cui manca un dato invece di assumerlo. Cosa fare: riesegui quei modelli e ricontrolla spostamenti e momenti dei pali. Per t-z e q-z ricontrolla anche il cedimento assiale e le resistenze del fusto e della punta."
     },
     {
       "k": "ext",
@@ -1591,7 +1591,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire: il modello ha aste con comportamento “cavo”, il loro materiale ha una densità e il cavo non è l’unico percorso di carico.",
+        "Come capire: il modello ha aste con comportamento “cavo”, il loro materiale ha una densità. Controlla gli spostamenti del cavo e dei nodi sostenuti anche quando il cavo è l’unico percorso di carico.",
         "Cosa fare: verifica in modo indipendente le forze determinanti nel cavo e negli ancoraggi includendo il peso proprio del cavo. Riesegui l’analisi con una versione corretta.",
         "Stato: corretto nella 0.3.0. L’analisi dei cavi ora risolve la legge della corda con l’iterazione di Newton."
       ]
@@ -1663,7 +1663,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire se sei interessato: hai usato il moltiplicatore di instabilità 3D o il P-Delta 3D per strutture con sezioni aperte a pareti sottili di bassa rigidezza torsionale: croci, angolari singoli o doppi, T, profili a C. Anche per una I doppiamente simmetrica, escludi il ricontrollo solo se hai verificato indipendentemente che governa l’instabilità flessionale. Nemmeno le verifiche di progetto che calcolano da sole l’instabilità torsionale (CIRSOC 301 E.4, dalla 0.2.0) sono interessate.",
+        "Come capire se sei interessato: hai usato il moltiplicatore di instabilità 3D o il P-Delta 3D per strutture con sezioni aperte a pareti sottili di bassa rigidezza torsionale: croci, angolari singoli o doppi, T, profili a C. Anche per una I doppiamente simmetrica, escludi il ricontrollo solo se hai verificato indipendentemente che governa l’instabilità flessionale. La resistenza all’instabilità torsionale calcolata indipendentemente (CIRSOC 301 E.4) resta valida. Ripeti le analisi P-Delta 3D interessate e tutte le verifiche che ne usano le sollecitazioni.",
         "Cosa fare: ricalcola i modelli interessati su stabileo.com e confronta con i risultati che hai già usato. Il rimedio indicato da questo bollettino prima della correzione non si applica più.",
         "Stato: corretto su stabileo.com il 21 ottobre 2026."
       ]

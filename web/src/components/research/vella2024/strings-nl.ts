@@ -35,7 +35,7 @@ export const nl: Strings = {
   rows: {
     'order-mu-a': 'Convergentieorde van µ_A bij netverfijning, |p − 2|',
     'order-mu-star': 'Convergentieorde van µ* bij netverfijning, |p − 2|',
-    'order-shallow-omega': 'Eigenfrequentie van de vlakke boog, |p − 2|',
+    'order-shallow-omega': 'Afwijking van de convergentieorde van de eigenfrequentie bij netverfijning, |p − 2|',
     'asymmetric-first': 'Volgorde van de instabiliteiten, µ*/µ_A',
     'symmetric-protocol': 'Symmetrische ontlasting zonder beginverstoring, max |θ| (rad)',
     'slow-amplifies': 'Langzame ontlasting met beginverstoring, 1/min(A)',
@@ -159,7 +159,7 @@ export const nl: Strings = {
   seed: 'Beginverstoring θ₀',
   alpha: 'Hoek van de inklemmingen α',
   protocol: 'Protocol',
-  protocols: { both: 'Beide inklemmingen bewegen, met beginverstoring', one: 'Eén bewegende inklemming' },
+  protocols: { both: 'Beide inklemmingen bewegen', one: 'Eén bewegende inklemming' },
   backToPaper: 'Herstel de referentie-instellingen',
   run: 'Herbereken', stop: 'Stop', restart: 'Herstart',
   computing: 'Stabileo rekent… eerst de statica, dan de dynamica.',

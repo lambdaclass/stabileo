@@ -171,7 +171,7 @@ const body: PostBody = {
         [
           "Képlékeny analízis",
           courseMethodCounts.plastic,
-          "Kinematikai módszer; statikai módszer (visszatartva a #758 javításáig)"
+          "Kinematikai módszer; statikai módszer (mindkettő letiltva a #758 javításáig)"
         ],
         [
           "Szerkezeti dinamika",

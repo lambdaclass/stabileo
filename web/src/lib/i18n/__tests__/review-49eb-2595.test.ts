@@ -80,7 +80,7 @@ it.each([
 });
 
 it('known wrong result: #2595 — certificate excerpt limits reconstruction to supported frames', () => {
-  expect(findPost('end-to-end-certificates')!.i18n.it!.excerpt).toContain('i modelli di telaio supportati');
+  expect(findPost('end-to-end-certificates')!.i18n.it!.excerpt).toContain('i modelli supportati di telai e reticoli');
 });
 
 it.each([

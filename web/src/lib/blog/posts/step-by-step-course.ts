@@ -128,7 +128,7 @@ export const stepByStepCourse: Post = {
             ['Deformations and energy', courseMethodCounts.deformation, 'Double integration; moment-area; virtual work; Castigliano; internal forces by cuts'],
             ['Influence lines', courseMethodCounts.influence, 'Influence line'],
             ['Second order and buckling', courseMethodCounts.secondOrder, 'Second order with φ functions and with the geometric matrix; buckling by mode count and by eigenvalues'],
-            ['Plastic analysis', courseMethodCounts.plastic, 'Kinematic method; static method (withheld until #758)'],
+            ['Plastic analysis', courseMethodCounts.plastic, 'Kinematic method; static method (both withheld until #758)'],
             ['Structural dynamics', courseMethodCounts.dynamics, 'One degree of freedom; many degrees by modal decomposition; distributed mass'],
           ],
         },

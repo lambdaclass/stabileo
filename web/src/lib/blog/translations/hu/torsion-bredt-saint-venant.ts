@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Ennyi minden tankönyvben benne van. Amit ritkán magyaráznak el: mi történik, ha a háromból kettő ugyanarra a keresztmetszetre érvényes. Különböző eredményt adnak, és az eltérés mindig ugyanabba az irányba mutat."
+      "t": "Kör keresztmetszetű csőnél Saint-Venant és Cauchy eredménye egyezik. Bredt a külső csúcsot alá-, a falvastagság menti átlagot túlbecsülheti."
     },
     {
       "k": "h",

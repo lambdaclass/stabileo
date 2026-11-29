@@ -113,7 +113,7 @@ export const it: Strings = {
   paramsHeading: 'Impostazioni', atPaper: 'Parametri della riproduzione registrata, con lamina e α dell’articolo, entrambi gli incastri mobili e perturbazione iniziale.',
   changed: 'Parametri modificati — {list}', rate: 'Velocità di rilascio |µ̇|', seed: 'Perturbazione θ₀',
   alpha: 'Inclinazione degli incastri α', protocol: 'Protocollo',
-  protocols: { both: 'Due incastri mobili con perturbazione', one: 'Un incastro mobile' },
+  protocols: { both: 'Due incastri mobili', one: 'Un incastro mobile' },
   backToPaper: 'Ripristina le impostazioni della riproduzione registrata',
   run: 'Ricalcola', stop: 'Interrompi', restart: 'Riavvia',
   computing: 'Calcolo con Stabileo in corso… prima la statica, poi la dinamica.',

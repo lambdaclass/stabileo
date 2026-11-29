@@ -33,7 +33,7 @@ export const en = {
   rows: {
     'order-mu-a': 'µ_A mesh order, |p − 2|',
     'order-mu-star': 'µ* mesh order, |p − 2|',
-    'order-shallow-omega': 'Shallow natural frequency, |p − 2|',
+    'order-shallow-omega': 'Error in the mesh-convergence order of the natural frequency, |p − 2|',
     'asymmetric-first': 'Instability order, µ*/µ_A',
     'symmetric-protocol': 'Unseeded symmetric release, max |θ| (rad)',
     'slow-amplifies': 'Slow seeded releases, 1/min(A)',
@@ -157,7 +157,7 @@ export const en = {
   seed: 'Seed θ₀',
   alpha: 'Clamp angle α',
   protocol: 'Protocol',
-  protocols: { both: 'Both clamps, seeded', one: 'One clamp' },
+  protocols: { both: 'Both clamps', one: 'One clamp' },
   backToPaper: 'Back to the replay’s setting',
   run: 'Recompute live', stop: 'Stop', restart: 'Restart',
   computing: 'Computing with Stabileo… (statics, then the dynamics)',

@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Buraya kadarı her ders kitabında var. Nadiren açıklanan şey, üçünden ikisi aynı kesite uygulandığında ne olduğudur: farklı cevaplar verirler ve fark her zaman aynı yöndedir."
+      "t": "Dairesel boruda Saint-Venant ve Cauchy aynı sonucu verir. Bredt dış yüzeydeki tepeyi küçük, et kalınlığı boyunca ortalamayı büyük verebilir."
     },
     {
       "k": "h",

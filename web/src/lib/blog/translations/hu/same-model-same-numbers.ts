@@ -60,7 +60,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Ezzel a blokkal az alkalmazás reprodukálni tud egy jelentést: újra kiszámítja a projektet, és összeveti az összes ujjlenyomatot. Az ítélet csak akkor „reprodukálva”, ha mind egyezik (az eltérő WebAssembly-buildet mellette jelzi, nem számítja eltérésnek); ha valamelyiket nem lehetett újraszámítani, „hiányos” az ítélet, sosem „reprodukálva”. Van egy parancssori eszköz is, amely ugyanazt a bemenetet kétszer számítja ki, és ellenőrzi az ujjlenyomatokat."
+      "t": "Ezzel a blokkal az alkalmazás reprodukálni tud egy jelentést: újra kiszámítja a projektet, és összeveti a modell, a beállítások és a megadott körben rögzített eredmények ujjlenyomatait. Az ítélet csak akkor „reprodukálva”, ha mind egyezik (az eltérő WebAssembly-buildet mellette jelzi, nem számítja eltérésnek); ha valamelyiket nem lehetett újraszámítani, „hiányos” az ítélet, sosem „reprodukálva”. Van egy parancssori eszköz is, amely ugyanazt a bemenetet kétszer számítja ki, és ellenőrzi az ujjlenyomatokat. Mozgóteher-burkolónál ez csak a bemeneteket igazolja. A burkolóértékeket külön kell ellenőrizni."
     },
     {
       "k": "img",

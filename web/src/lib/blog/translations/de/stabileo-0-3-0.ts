@@ -65,7 +65,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Die übrigen Sicherheitshinweise betreffen das Antwortspektrum mit CQC, ebene Modelle, die in 3D mit Knotenmomenten berechnet werden, Auflager, die von Feder auf starr umgestellt wurden, Bögen außerhalb der X–Z-Ebene, die Bodenkennlinien p-y, t-z und q-z, die Volumenschale in dünnen Platten und, für alle, die den Rechenkern oder seine API direkt nutzen, die materiell nichtlineare Berechnung, gekrümmte MITC9-Elemente und Temperaturlasten auf Stäben."
+      "t": "Die übrigen Sicherheitshinweise betreffen das Antwortspektrum mit CQC, ebene Modelle, die in 3D mit Knotenmomenten berechnet werden, Auflager, die von Feder auf starr umgestellt wurden, Bögen außerhalb der X–Z-Ebene, die Bodenkennlinien p-y, t-z und q-z, die Volumenschale in dünnen Platten und, für alle, die den Rechenkern oder seine API direkt nutzen, die materiell nichtlineare Berechnung, gekrümmte MITC9-Elemente und Temperaturlasten auf Stäben. Auch vor dem 2026-10-07 im Browser berechnete Modelle mit Stabtemperaturlasten nachprüfen."
     },
     {
       "k": "h",

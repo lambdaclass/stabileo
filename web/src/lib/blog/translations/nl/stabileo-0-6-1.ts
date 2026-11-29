@@ -28,7 +28,7 @@ const body: PostBody =  {
         [
           "SA-2026-064",
           "Hoog",
-          "Cb voor staal kon uit een andere combinatie komen of uit een niet-gelokaliseerde korte onafgesteunde overspanning (#1316, #2088). Bereken CIRSOC 301-staaltoetsingen opnieuw en beoordeel de buigcapaciteit, de benutting van de interactie en de maatgevende combinaties."
+          "Cb voor staal kon uit een andere combinatie komen en een kort ongesteund segment kon bij de toetsing worden overgeslagen (#1316, #2088). Controleer het momentdiagram over dat segment bij het bepalen van Cb. Bereken CIRSOC 301-staaltoetsingen opnieuw en beoordeel de buigcapaciteit, de benutting van de interactie en de maatgevende combinaties."
         ],
         [
           "SA-2026-065",
@@ -168,7 +168,7 @@ const body: PostBody =  {
         ],
         [
           "80",
-          "Staalsneden gebruiken fysieke lengtes en behouden dwarskrachtbelastingen"
+          "Staalsneden gebruiken fysieke lengtes en behouden dwarskrachten"
         ]
       ]
     },

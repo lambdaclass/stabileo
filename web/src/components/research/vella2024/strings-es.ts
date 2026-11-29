@@ -34,7 +34,7 @@ export const es: Strings = {
   rows: {
     'order-mu-a': 'Orden de convergencia de µ_A, |p − 2|',
     'order-mu-star': 'Orden de convergencia de µ*, |p − 2|',
-    'order-shallow-omega': 'Frecuencia natural del arco rebajado, |p − 2|',
+    'order-shallow-omega': 'Error del orden de convergencia en malla de la frecuencia natural, |p − 2|',
     'asymmetric-first': 'Orden de las inestabilidades, µ*/µ_A',
     'symmetric-protocol': 'Liberación simétrica sin perturbación, máximo |θ| (rad)',
     'slow-amplifies': 'Liberación lenta con perturbación, 1/min(A)',
@@ -158,7 +158,7 @@ export const es: Strings = {
   seed: 'Semilla θ₀',
   alpha: 'Ángulo de empotramiento α',
   protocol: 'Protocolo',
-  protocols: { both: 'Ambos empotramientos, con semilla', one: 'Un empotramiento' },
+  protocols: { both: 'Ambos empotramientos', one: 'Un empotramiento' },
   backToPaper: 'Volver al ajuste de la reproducción',
   run: 'Recalcular en vivo', stop: 'Detener', restart: 'Reiniciar',
   computing: 'Calculando con Stabileo… (estática y después dinámica)',

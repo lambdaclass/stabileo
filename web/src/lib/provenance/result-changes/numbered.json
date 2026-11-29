@@ -1879,14 +1879,14 @@
         "zh": "钢筋混凝土柱按弯矩的两种符号验算"
       },
       "explanation": {
-        "en": "A CIRSOC 201 column whose bars are not symmetric about the bending axis (6, 10, 14… bars, or faces with different counts) was checked with one face compressed only; the other side is weaker (30×30, 6 Ø20, Nu 100 kN: 78.57 instead of 101.57 kN·m), so columns may now fail or need more bars (SA-2026-023).",
-        "es": "Una columna CIRSOC 201 con barras no simétricas respecto del eje de flexión (6, 10, 14… barras, o caras con distinta cantidad) se verificaba con una sola cara comprimida; el otro lado es más débil (30×30, 6 Ø20, Nu 100 kN: 78,57 en lugar de 101,57 kN·m), así que hay columnas que ahora no verifican o piden más barras (SA-2026-023).",
-        "pt": "Um pilar CIRSOC 201 com barras não simétricas em relação ao eixo de flexão (6, 10, 14… barras, ou faces com quantidades diferentes) era verificado com uma só face comprimida; o outro lado é mais fraco (30×30, 6 Ø20, Nu 100 kN: 78,57 em vez de 101,57 kN·m), então há pilares que agora não verificam ou pedem mais barras (SA-2026-023).",
-        "de": "Eine Stütze nach CIRSOC 201, deren Stäbe nicht symmetrisch zur Biegeachse liegen (6, 10, 14 … Stäbe oder Seiten mit unterschiedlicher Anzahl), wurde nur mit einer gedrückten Seite nachgewiesen; die andere Seite ist schwächer (30×30, 6 Ø20, Nu 100 kN: 78,57 statt 101,57 kN·m), daher können Stützen jetzt nicht erfüllt sein oder mehr Stäbe benötigen (SA-2026-023).",
-        "fr": "Un poteau CIRSOC 201 dont les barres ne sont pas symétriques par rapport à l'axe de flexion (6, 10, 14… barres, ou des faces avec des nombres différents) était vérifié avec une seule face comprimée ; l'autre côté est plus faible (30×30, 6 Ø20, Nu 100 kN : 78,57 au lieu de 101,57 kN·m), donc des poteaux peuvent désormais échouer ou nécessiter plus de barres (SA-2026-023).",
-        "hu": "A hajlítás tengelyére nem szimmetrikus vasalású CIRSOC 201 oszlopot (6, 10, 14… betonacél, vagy eltérő darabszámú oldalak) csak az egyik oldal nyomásával ellenőrizte; a másik oldal gyengébb (30×30, 6 Ø20, Nu 100 kN: 101,57 helyett 78,57 kN·m), így az oszlopok most nem felelhetnek meg, vagy több betonacélt igényelhetnek (SA-2026-023).",
-        "tr": "Donatıları eğilme eksenine göre simetrik olmayan (6, 10, 14… çubuk veya farklı sayıda çubuk bulunan yüzler) bir CIRSOC 201 kolonu, yalnızca bir yüzü basınçta olacak şekilde kontrol ediliyordu; diğer taraf daha zayıftır (30×30, 6 Ø20, Nu 100 kN: 101,57 yerine 78,57 kN·m), bu yüzden kolonlar artık başarısız olabilir veya daha fazla donatı gerektirebilir (SA-2026-023).",
-        "zh": "钢筋相对于弯曲轴不对称的 CIRSOC 201 柱（6、10、14… 根钢筋，或各面根数不同）以前只按一个面受压验算；另一侧更弱（30×30，6 Ø20，Nu 100 kN：为 78.57 而不是 101.57 kN·m），因此柱现在可能不通过或需要更多钢筋（SA-2026-023）。"
+        "en": "A CIRSOC 201 column whose bars are not symmetric about the bending axis (6, 10, 14… bars, or faces with different counts) was checked with one face compressed only; the other side is weaker (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 78.57 instead of 101.57 kN·m), so columns may now fail or need more bars (SA-2026-023).",
+        "es": "Una columna CIRSOC 201 con barras no simétricas respecto del eje de flexión (6, 10, 14… barras, o caras con distinta cantidad) se verificaba con una sola cara comprimida; el otro lado es más débil (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 78,57 en lugar de 101,57 kN·m), así que hay columnas que ahora no verifican o piden más barras (SA-2026-023).",
+        "pt": "Um pilar CIRSOC 201 com barras não simétricas em relação ao eixo de flexão (6, 10, 14… barras, ou faces com quantidades diferentes) era verificado com uma só face comprimida; o outro lado é mais fraco (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 78,57 em vez de 101,57 kN·m), então há pilares que agora não verificam ou pedem mais barras (SA-2026-023).",
+        "de": "Eine Stütze nach CIRSOC 201, deren Stäbe nicht symmetrisch zur Biegeachse liegen (6, 10, 14 … Stäbe oder Seiten mit unterschiedlicher Anzahl), wurde nur mit einer gedrückten Seite nachgewiesen; die andere Seite ist schwächer (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 78,57 statt 101,57 kN·m), daher können Stützen jetzt nicht erfüllt sein oder mehr Stäbe benötigen (SA-2026-023).",
+        "fr": "Un poteau CIRSOC 201 dont les barres ne sont pas symétriques par rapport à l'axe de flexion (6, 10, 14… barres, ou des faces avec des nombres différents) était vérifié avec une seule face comprimée ; l'autre côté est plus faible (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN : 78,57 au lieu de 101,57 kN·m), donc des poteaux peuvent désormais échouer ou nécessiter plus de barres (SA-2026-023).",
+        "hu": "A hajlítás tengelyére nem szimmetrikus vasalású CIRSOC 201 oszlopot (6, 10, 14… betonacél, vagy eltérő darabszámú oldalak) csak az egyik oldal nyomásával ellenőrizte; a másik oldal gyengébb (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 101,57 helyett 78,57 kN·m), így az oszlopok most nem felelhetnek meg, vagy több betonacélt igényelhetnek (SA-2026-023).",
+        "tr": "Donatıları eğilme eksenine göre simetrik olmayan (6, 10, 14… çubuk veya farklı sayıda çubuk bulunan yüzler) bir CIRSOC 201 kolonu, yalnızca bir yüzü basınçta olacak şekilde kontrol ediliyordu; diğer taraf daha zayıftır (30 × 30 cm, 6 Ø 20 mm, Nu 100 kN: 101,57 yerine 78,57 kN·m), bu yüzden kolonlar artık başarısız olabilir veya daha fazla donatı gerektirebilir (SA-2026-023).",
+        "zh": "钢筋相对于弯曲轴不对称的 CIRSOC 201 柱（6、10、14… 根钢筋，或各面根数不同）以前只按一个面受压验算；另一侧更弱（30 × 30 cm，6 Ø 20 mm，Nu 100 kN：为 78.57 而不是 101.57 kN·m），因此柱现在可能不通过或需要更多钢筋（SA-2026-023）。"
       },
       "changelog": { "file": "docs/advisories/SA-2026-023-column-moment-sign.md", "heading": "SA-2026-023: the RC column check read one sign of the moment, and an uneven bar layout is weaker the other way" }
     },
@@ -2979,24 +2979,24 @@
       "area": "loads",
       "when": { "any": ["shellEdgeLoads"] },
       "title": {
-        "en": "Shell edge loads reverse direction",
-        "es": "Las cargas de borde de cáscara invierten su sentido",
-        "pt": "Cargas de borda de casca invertem o sentido",
-        "de": "Randlasten auf Schalen kehren ihre Richtung um",
-        "fr": "Les charges de bord de coque changent de sens",
-        "hu": "A héjak éltehereinek iránya megfordul",
-        "tr": "Kabuk kenar yüklerinin yönü tersine dönüyor",
-        "zh": "壳边缘荷载方向反转"
+        "en": "Shell edge loads reverse the sign of the outward-normal component qn",
+        "es": "Cambia el signo de la componente normal saliente qn de las cargas de borde de lámina",
+        "pt": "Muda o sinal da componente normal exterior qn das cargas de borda de casca",
+        "de": "Vorzeichen der äußeren Normalkomponente qn von Schalenrandlasten umgekehrt",
+        "fr": "Inversion du signe de la composante normale sortante qn des charges de bord de coque",
+        "hu": "A héj élterhének kifelé mutató normális qn komponense előjelet vált",
+        "tr": "Kabuk kenar yüklerinin dış normal bileşeni qn işaret değiştirir",
+        "zh": "壳边缘荷载的外法向分量 qn 反号"
       },
       "explanation": {
-        "en": "quadEdge and quad9Edge loads now follow their documented convention (positive qn outward). A saved model carrying one now produces forces in the opposite direction; there is no automatic migration.",
-        "es": "Las cargas quadEdge y quad9Edge siguen ahora su convención documentada (qn positivo hacia afuera). Un modelo guardado que tenga una produce ahora fuerzas en sentido opuesto; no hay migración automática.",
-        "pt": "Cargas quadEdge e quad9Edge agora seguem sua convenção documentada (qn positivo para fora). Um modelo salvo com uma delas agora produz forças no sentido oposto; não há migração automática.",
-        "de": "Lasten quadEdge und quad9Edge folgen jetzt ihrer dokumentierten Konvention (positives qn nach außen). Ein gespeichertes Modell mit einer solchen Last erzeugt jetzt Kräfte in entgegengesetzter Richtung; es gibt keine automatische Migration.",
-        "fr": "Les charges quadEdge et quad9Edge suivent désormais leur convention documentée (qn positif vers l'extérieur). Un modèle enregistré qui en contient une produit désormais des forces dans le sens opposé ; il n'y a pas de migration automatique.",
-        "hu": "A quadEdge és quad9Edge terhek ma már dokumentált konvenciójukat követik (pozitív qn kifelé). Az ilyen terhet tartalmazó mentett modell most ellentétes irányú erőket ad; automatikus átalakítás nincs.",
-        "tr": "quadEdge ve quad9Edge yükleri artık belgelenmiş kurallarını izliyor (pozitif qn dışa doğru). Bu yüklerden birini içeren kayıtlı bir model artık ters yönde kuvvetler üretiyor; otomatik bir dönüştürme yok.",
-        "zh": "quadEdge 和 quad9Edge 荷载现在遵循其文档所述的约定（qn 向外为正）。带有此类荷载的已保存模型，现在产生的力方向相反；没有自动迁移。"
+        "en": "quadEdge and quad9Edge loads now follow their documented convention (positive qn outward). Only qn changes sign. Check the outward normal in saved projects before rerunning. There is no automatic migration.",
+        "es": "Las cargas quadEdge y quad9Edge siguen ahora su convención documentada (qn positivo hacia afuera). Sólo cambia de signo qn. Revisá la normal saliente en los proyectos guardados antes de recalcular. No hay migración automática.",
+        "pt": "Cargas quadEdge e quad9Edge agora seguem sua convenção documentada (qn positivo para fora). Somente qn muda de sinal. Confira a normal exterior nos projetos salvos antes de recalcular. Não há migração automática.",
+        "de": "Lasten quadEdge und quad9Edge folgen jetzt ihrer dokumentierten Konvention (positives qn nach außen). Nur qn wechselt das Vorzeichen. Vor der Neuberechnung die Außennormale im gespeicherten Projekt prüfen. Keine automatische Migration.",
+        "fr": "Les charges quadEdge et quad9Edge suivent désormais leur convention documentée (qn positif vers l'extérieur). Seul qn change de signe. Vérifier la normale sortante des projets enregistrés avant de recalculer. Aucune migration automatique.",
+        "hu": "A quadEdge és quad9Edge terhek ma már dokumentált konvenciójukat követik (pozitív qn kifelé). Csak qn előjele változik. Újraszámítás előtt ellenőrizze a mentett projekt külső normálisát. Nincs automatikus migráció.",
+        "tr": "quadEdge ve quad9Edge yükleri artık belgelenmiş kurallarını izliyor (pozitif qn dışa doğru). Yalnızca qn işaret değiştirir. Yeniden hesaplamadan önce kayıtlı projenin dış normalini kontrol edin. Otomatik geçiş yoktur.",
+        "zh": "quadEdge 和 quad9Edge 荷载现在遵循其文档所述的约定（qn 向外为正）。 仅 qn 分量反号。重新计算前检查已保存项目的外法线方向。不会自动迁移。"
       },
       "changelog": { "file": "CHANGELOG.md", "heading": "Shell edge loads: outward normal sign corrected (E6 audit, 2026-08-14)" }
     },

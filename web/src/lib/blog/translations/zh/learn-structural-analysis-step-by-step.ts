@@ -171,7 +171,7 @@ const body: PostBody = {
         [
           "塑性分析",
           courseMethodCounts.plastic,
-          "机动法；静力法（在 #758 修复前暂不提供）"
+          "机动法；静力法（两种方法均在 #758 修复前暂停提供）"
         ],
         [
           "结构动力学",

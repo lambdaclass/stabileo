@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Jusque-là, rien qui ne figure dans n'importe quel manuel. Ce qu'on explique rarement, c'est ce qui se passe quand deux des trois s'appliquent à la même section : elles donnent des réponses différentes, et l'écart va toujours dans le même sens."
+      "t": "Pour un tube circulaire Saint-Venant et Cauchy coïncident. Bredt peut sous-estimer le pic extérieur et surestimer la moyenne dans l’épaisseur."
     },
     {
       "k": "h",

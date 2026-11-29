@@ -34,7 +34,7 @@ export const de: Strings = {
   rows: {
     'order-mu-a': 'Netzkonvergenz von µ_A, |p − 2|',
     'order-mu-star': 'Netzkonvergenz von µ*, |p − 2|',
-    'order-shallow-omega': 'Eigenfrequenz des flachen Bogens, |p − 2|',
+    'order-shallow-omega': 'Fehler der Netzkonvergenzordnung der Eigenfrequenz, |p − 2|',
     'asymmetric-first': 'Reihenfolge der Instabilitäten, µ*/µ_A',
     'symmetric-protocol': 'Symmetrische Freigabe ohne Anregung, max. |θ| (rad)',
     'slow-amplifies': 'Langsame Freigabe mit Anregung, 1/min(A)',
@@ -158,7 +158,7 @@ export const de: Strings = {
   seed: 'Keim θ₀',
   alpha: 'Einspannwinkel α',
   protocol: 'Protokoll',
-  protocols: { both: 'Beide Einspannungen, mit Keim', one: 'Eine Einspannung' },
+  protocols: { both: 'Beide Einspannungen', one: 'Eine Einspannung' },
   backToPaper: 'Zurück zur Einstellung der Wiedergabe',
   run: 'Live neu berechnen', stop: 'Anhalten', restart: 'Neu starten',
   computing: 'Berechnung mit Stabileo… (Statik, dann Dynamik)',

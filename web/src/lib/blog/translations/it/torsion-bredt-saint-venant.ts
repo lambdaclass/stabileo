@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Questo è in qualsiasi libro di testo. Ciò che si spiega raramente è cosa succede quando due delle tre valgono per la stessa sezione: nei tubi circolari illustrati Bredt sottostima il picco sulla faccia esterna."
+      "t": "Per un tubo circolare Saint-Venant e Cauchy coincidono. Bredt può sottostimare il picco esterno e sovrastimare la media nello spessore."
     },
     {
       "k": "h",

@@ -171,7 +171,7 @@ const body: PostBody = {
         [
           "Plastische berekening",
           courseMethodCounts.plastic,
-          "Kinematische methode; statische methode (voor dit 2D-portaal geweigerd wegens #758)"
+          "Kinematische methode; statische methode (beide 2D-methoden geweigerd wegens #758)"
         ],
         [
           "Constructiedynamica",

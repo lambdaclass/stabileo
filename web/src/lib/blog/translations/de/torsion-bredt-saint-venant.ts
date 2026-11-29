@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "So viel steht in jedem Lehrbuch. Was selten erklärt wird, ist, was passiert, wenn zwei der drei für denselben Querschnitt gelten: Sie liefern unterschiedliche Antworten, und der Unterschied geht immer in dieselbe Richtung."
+      "t": "Beim Kreisrohr stimmen Saint-Venant und Cauchy überein. Bredt kann den äußeren Spitzenwert unterschätzen und den Mittelwert über die Wanddicke überschätzen."
     },
     {
       "k": "h",
