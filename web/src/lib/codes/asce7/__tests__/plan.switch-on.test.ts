@@ -289,3 +289,19 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(sum('fx')).toBeCloseTo(1.3 * p.factors.baseShear!.value, 6);
   });
 });
+
+describe('ASCE mean roof height', () => {
+  it.skip.each([[0, 3], [12, 3], [0, 0]])('known wrong result: #2670 mean roof height and loaded height at datum %s with rise %s', (datum, rise) => {
+    const model = frame(1, 12, 6);
+    for (const node of model.nodes.values()) node.z = (node.z ?? 0) + datum;
+    for (const [id, y] of [[9, 0], [10, 12]] as const) model.nodes.set(id, { id, x: 6, y, z: datum + 6 + rise });
+    model.elements.delete(5);
+    model.elements.delete(7);
+    for (const [id, ni, nj] of [[9, 5, 9], [10, 9, 6], [11, 7, 10], [12, 10, 8], [13, 9, 10]] as const)
+      model.elements.set(id, { id, nodeI: ni, nodeJ: nj, materialId: 1, sectionId: 1 });
+    const plan = buildLoadPlan(input({ model, seismic: undefined, snow: undefined }));
+    const qh = 0.613 * kz(6 + rise / 2, 'C') * V ** 2;
+    expect(plan.factors.windQh?.value).toBeCloseTo(qh, 6);
+    expect(plan.derivation.filter(m => m.key === 'loadPlan.derivation.windLevel').map(m => m.params?.z1)).toContain(6 + rise);
+  });
+});
