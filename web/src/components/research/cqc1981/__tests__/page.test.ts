@@ -115,3 +115,10 @@ it('known wrong result: #2595 — the published native bound includes equality',
 it('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
   expect(() => checkRoofInventory(translations.it.tolerance.replace('≤', '≥'), validation.checks)).toThrow();
 });
+
+it.fails('known wrong result: #2595 every locale limits the varied parameters to the offered damping ratios', () => {
+  for (const locale of PUBLIC_LOCALES) {
+    const damping = translations[locale].damping.replace(/\s*ξ\s*/, '').toLocaleLowerCase(locale);
+    expect(translations[locale].limitations.join(' ').toLocaleLowerCase(locale)).toContain(damping);
+  }
+});
