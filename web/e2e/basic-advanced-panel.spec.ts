@@ -175,3 +175,29 @@ test('@smoke an empty model cannot start plastic analysis from the method catalo
   await expect(page.getByTestId('adv-launcher')).toBeVisible();
   await expect(page.locator('.toast').last()).toContainText(/Draw a structure first/i);
 });
+
+test.describe('@smoke functions that need a structure or current results', () => {
+  test('cannot start from a card or a search hit without them, and start once they exist', async ({ page }) => {
+    test.fail(true, 'known wrong result: PR #2491 review, a function refused for a missing structure or results stays enabled');
+    await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    await openAdvancedList(page);
+    for (const group of ['analysis', 'sections']) await page.getByTestId(`adv-group-toggle-${group}`).click();
+    await expect(page.getByTestId('adv-fn-pdelta')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-pdelta')).toHaveText('Draw a structure first');
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-second-order'));
+    await expect(page.getByTestId('adv-fn-pdelta')).toBeEnabled();
+    await expect(page.getByTestId('adv-fn-stress')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-stress')).toHaveText('Solve first');
+    const search = page.getByTestId('adv-search');
+    await search.fill('section');
+    const hits = page.getByTestId('adv-search-results').getByRole('button');
+    await expect(hits.first()).toHaveAttribute('data-testid', 'adv-fn-stress');
+    await expect(hits.first()).toBeDisabled();
+    const target = await page.getByTestId('adv-search-results').locator('button:enabled').first().getAttribute('data-testid');
+    await search.press('Enter');
+    await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', target!.replace('adv-fn-', ''));
+    await expect(page.locator('.toast-error')).toHaveCount(0);
+  });
+});
