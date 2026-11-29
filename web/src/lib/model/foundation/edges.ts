@@ -11,12 +11,12 @@ export type { PropertyLines };
 export { PROPERTY_SIDES, type PropertySide } from './support-axes';
 
 /** A point with the half widths of the column on it, m: its faces are what meets a line. */
-type Faced = PlanPoint & { hx?: number; hy?: number };
+type Faced = PlanPoint & { hx?: number; hy?: number; faces?: { x: [number, number]; y: [number, number] } };
 
 /** The anchor of each point: toward each declared line it stands on, by its axis at the building's outermost axes or by its column's face at the outermost faces, so a wider column flush with the line is held too. */
 export function anchorsOf(pts: readonly Faced[], lines: PropertyLines): Map<number, [number, number]> {
   const face = (p: Faced, axis: 'x' | 'y', side: 'min' | 'max') =>
-    p[axis] + (side === 'min' ? -1 : 1) * ((axis === 'x' ? p.hx : p.hy) ?? 0);
+    p.faces?.[axis][side === 'min' ? 0 : 1] ?? (p[axis] + (side === 'min' ? -1 : 1) * ((axis === 'x' ? p.hx : p.hy) ?? 0));
   const bounds = (axis: 'x' | 'y') => ({
     min: Math.min(...pts.map(p => face(p, axis, 'min'))),
     max: Math.max(...pts.map(p => face(p, axis, 'max'))),

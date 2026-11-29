@@ -309,7 +309,7 @@ it('prompts review only for a saved strap in the former off-axis tolerance band'
   expect(saved(-0.002, 0.001)).toBe(false);
 });
 
-it.skip.each([false, true])('known wrong result: #2670 — footing anchorage uses the physical end of a reversed %s offset column', reverse => {
+it.each([false, true])('known wrong result: #2670 — footing anchorage uses the physical end of a reversed %s offset column', reverse => {
   modelStore.clear();
   const bases = [0.15, 0.30, 1].map((x, i) => {
     const base = modelStore.addNode(x, 3 * i, 0), top = modelStore.addNode(x, 3 * i, 4);

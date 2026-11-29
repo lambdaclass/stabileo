@@ -1,7 +1,7 @@
 {
   "id": "footing-placement-property-lines",
   "date": "2026-11-27",
-  "prs": [],
+  "prs": [2670],
   "area": "design",
   "when": {
     "any": [
