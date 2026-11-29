@@ -13,8 +13,12 @@ documents every code Stabileo implements or plans to implement:
 | [RELATIONS.md](RELATIONS.md) | Comparisons between codes, for loads and for concrete design: where each asks for more, and rules one code covers that others leave silent |
 | [loads/asce-7-22.md](loads/asce-7-22.md) | ASCE/SEI 7-22, the United States load code |
 | [loads/eurocodes.md](loads/eurocodes.md) | EN 1990, EN 1991 and EN 1998, with the recommended values and the UK National Annexes |
+| [loads/cirsoc.md](loads/cirsoc.md) | CIRSOC 101, 102, 104 and INPRES-CIRSOC 103, the Argentine load codes |
+| [loads/turkey.md](loads/turkey.md) | TBDY 2018, TS 498 and TS 500, the Turkish load codes |
 | [design/aci-318-cirsoc-201.md](design/aci-318-cirsoc-201.md) | ACI 318 and CIRSOC 201, reinforced concrete |
 | [design/eurocode-2.md](design/eurocode-2.md) | EN 1992-1-1 with the recommended values and the UK annex |
+| [design/steel.md](design/steel.md) | CIRSOC 301, AISC 360 and EN 1993, steel members and connections |
+| [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -55,7 +59,7 @@ taken from them.
 | Reinforced concrete | CIRSOC 201-2025 | validated |
 | | EN 1992-1-1:2004 and BS EN 1992-1-1 with the UK annex | profile under way, not selectable yet |
 | | ACI 318-19 | planned |
-| Steel | CIRSOC 301-2018, EN 1993-1-1 | planned (member checks exist as an experiment) |
+| Steel | CIRSOC 301-2018, AISC 360, EN 1993-1-1 | planned (member checks and a connection module exist as an experiment) |
 | Masonry | TMS 402 | planned |
 | Timber | NDS | planned |
 
@@ -111,7 +115,7 @@ already runs, and whether the code text is available for free.
 | Family | Load codes | Concrete | Access |
 |---|---|---|---|
 | United States | ASCE 7-22 (in Stabileo) | ACI 318-19 and 318-25 | ASCE and ACI sell them; site data are free in the ASCE Hazard Tool |
-| Hispanic America | NTC CDMX 2023; NSR-10; E.020, E.030-2026; NCh 432:2025, NCh 433:2026 | NTC CDMX; NSR-10 Título C; E.060; NCh 430 with DS 60 | mostly official and free |
+| Hispanic America | NTC CDMX 2023; NSR-10; E.020, E.030-2026; NCh 433:2026 and NCh 432:2025 from February 2027 (NCh 433 Of1996 Mod2009 and NCh 432.Of71 until then) | NTC CDMX; NSR-10 Título C and DS 60, both on ACI 318S-08; E.060 | mostly official and free |
 | India | IS 875 parts 1, 2, 3 and 5; IS 1893-1:2016 | IS 456:2000, IS 13920:2016 | official BIS portal, free with registration |
 | Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019 | SNI 1726 official and free |
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |

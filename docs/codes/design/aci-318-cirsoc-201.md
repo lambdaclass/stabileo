@@ -6,7 +6,7 @@
 |---|---|
 | Mother code | ACI 318-19, *Building Code Requirements for Structural Concrete*, American Concrete Institute. ACI 318-25 is published. |
 | Stabileo implements | CIRSOC 201-2025, which adopts ACI 318-19 with partial updates from ACI 318-25 (its preface says so), in SI units with Argentine materials |
-| CIRSOC 201-2005 | Adopts ACI 318-05. In force since 2013 (Resolución SOP 247/2012). INTI publishes it for free. Stabileo lists it and refuses it today. |
+| CIRSOC 201-2005 | Adopts ACI 318-05. In force from 2013 (Resolución SOP 247/2012) until Resolución 11/2026 put the 2025 edition in force on 22 January 2026. INTI publishes it for free. Stabileo lists it and refuses it today. |
 | Seismic detailing in Argentina | CIRSOC 201-2025 §18.1 and §21.2.4 send it to INPRES-CIRSOC 103 Part II, which follows the New Zealand code NZS 3101. Stabileo runs ACI 318-19 chapter 18 as a check marked "not verified". |
 | Access | ACI 318 is sold by ACI; faculty get it free through the ACI Faculty Network. CIRSOC 201 is free on [INTI](https://www.inti.gob.ar/areas/servicios-industriales/construcciones-e-infraestructura/cirsoc/reglamentos). |
 
