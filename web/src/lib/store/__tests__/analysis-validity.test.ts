@@ -400,6 +400,8 @@ it('checks the complete tied building document against every designed physical m
   const doc = await designAndDocumentWithWorkerYields();
   const exported = await read(doc);
   expect([exported.desk.d124, exported.memoria, exported.ifc.joint, exported.openIssues]).toEqual([0, 0, 0, 0]);
+  expect(exported.certificates).toBe(0);
+  expect(exported.summaryKey).not.toBe('detailing.document.slabColumnPointJoint');
   expect(exported.readiness).toBe(exported.readinessWithout);
   const reached = new Set(modelStore.elements.keys());
   expect([...reached].filter(id => !verificationStore.outcomeFor(id))).toEqual([]);

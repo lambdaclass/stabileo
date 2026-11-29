@@ -7,3 +7,5 @@ The exercise solver formerly assigned the default section to every member, inclu
 The common planar stability check now includes a guided support’s reaction couple. The vertical guide restrains horizontal translation and rotation. A guide and a complementary roller can therefore form a stable support system. Automatic exercise questions include the restrained components.
 
 The static-degree count, detailed stiffness solver and teaching model now use the same planar support components. A guide contributes a rotational restraint at a frame node and one transverse translational restraint. Recheck exercise classifications and guided-support teaching solutions that previously omitted those reactions.
+
+A catalogue profile alone cannot explain changed support reactions. The legacy comparison flags such changes for investigation.

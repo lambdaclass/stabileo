@@ -611,7 +611,7 @@ it('distinguishes an absent yield record from a supplied plastic moment on the s
   expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
 });
 
-it.skip('known wrong result: #1927 a non-default section cannot excuse a doubled pin reaction', () => {
+it('A non-default section cannot excuse a doubled pin reaction', () => {
   const change = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
   const features = modelFeatures({ analysisMode: 'edu',
     nodes: [[1, { id: 1, x: 0, z: 0 }], [2, { id: 2, x: 4, z: 0 }]],

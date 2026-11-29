@@ -13,7 +13,6 @@
   "quantities": [
     "displacements",
     "elementForces",
-    "reactions",
     "solve.ok",
     "degree"
   ],
