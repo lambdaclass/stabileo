@@ -72,3 +72,13 @@ describe('0.6.0 release article', () => {
     expect(JSON.stringify(body)).not.toMatch(/quinn|rustix|RUSTSEC|Revert Check|\bworkflow\b|reviewer|pull request/i);
   });
 });
+
+it.skip('known wrong result: #2613 the release and article advisory tables include displacement in the independent dynamic recheck', () => {
+  const row = notes('it').split('\n').find(line => line.startsWith('| [SA-2026-056]'));
+  const article = findPost('stabileo-0-6-0')!.i18n.it!;
+  const published = tables(article.blocks).flatMap(table => table.rows).find(cells => cells[0] === 'SA-2026-056');
+  for (const text of [row, published?.at(-1)]) {
+    expect.soft(text).toMatch(/Verifica in modo indipendente ogni risposta dinamica utilizzata.*spostamenti, sollecitazioni delle aste e reazioni degli appoggi/);
+    expect.soft(text).toContain('non è stabilito alcun coefficiente correttivo a favore di sicurezza');
+  }
+});
