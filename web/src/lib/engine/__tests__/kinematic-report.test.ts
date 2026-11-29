@@ -753,7 +753,7 @@ it('Spatial springs leave the translations of a truss tip free', () => {
   expect(generateKinematicReport3D(input)?.nFreeDofs).toBe(0);
 });
 
-it.fails('known wrong result: #1927 — parallel inclined rollers leave the tangential translation free', () => {
+it('known wrong result: #1927 — parallel inclined rollers leave the tangential translation free', () => {
   const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
     supports: [[1, 1, 'inclinedRoller'], [2, 2, 'inclinedRoller']] });
   for (const s of input.supports.values()) s.angle = Math.PI / 4;

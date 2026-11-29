@@ -984,11 +984,15 @@ function buildDofBreakdown(
   // Summary derived from the element's classification status (consistent with badge).
   // Using status instead of raw constraint counts avoids inconsistencies between
   // the per-DOF display and the aggregate count from countEffectiveConstraints().
-  const freeDofs = lines.filter(l => l.sources.length === 0 && (!combined.u_n.length || l.dof === 'θy')).map(l => l.dof);
+  const freeTranslations = (['ux', 'uz'] as const).filter(dof => !combined[dof].length);
+  const freeDofs = [
+    ...(!combined.u_n.length ? freeTranslations.map(kinDofSymbol) : freeTranslations.length === 2 ? ['u_t'] : []),
+    ...lines.filter(l => l.dof === 'θy' && !l.sources.length).map(l => kinDofSymbol(l.dof)),
+  ];
   let summary: string;
   if (status === 'mechanism') {
     if (freeDofs.length > 0) {
-      summary = t('kin.summMechMissing').replaceAll('{dofs}', kinDofList(freeDofs));
+      summary = t('kin.summMechMissing').replaceAll('{dofs}', freeDofs.join(', '));
     } else {
       summary = t('kin.summMech');
     }
