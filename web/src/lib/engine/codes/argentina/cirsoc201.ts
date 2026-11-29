@@ -466,18 +466,17 @@ function designFlexure(
     if (passes || design.kind === 'impossible' || rebar.dia === barDia) break;
     barDia = rebar.dia;
   }
-  /*
-   * The requirement reported is the one at the stated depth (the assumed bar, or the caller's):
-   * it is what a worked example prints, and it rises with the moment. The bars, and the verdict,
-   * are those of the last pass, at the depth the chosen bars give.
-   */
   const barsDesign = design;
-  ({ d, design } = first!);
+  const dPrime = sheet && rebarComp ? cover + (stirrupDia + rebarComp.dia / 2) / 1000 : dPrimeAssumed;
+  const requirement = sheet
+    ? { d: providedDepth, design: engineFlexureDesign(edition, fc, fy, b, h, providedDepth, dPrime, MuAbs, Nu, flange) }
+    : first!;
+  ({ d, design } = requirement);
   AsMin = minFlexuralSteelCm2(fc, fy, b, effectiveDepth(h, cover, stirrupDia, rebar.dia));
   AsDesign = design.kind === 'impossible' ? 0.10 * Ag * 1e4 : Math.max(design.As, minimumFor(AsMin, design.As));
   // "Needs compression steel" also when no singly-reinforced steel works at all (a footing reports it).
-  const isDoubly = barsDesign.kind !== 'singly' || rebarComp !== undefined;
-  { emissions.push(() => steps.push(`d (dimensionamiento) = ${(d * 100).toFixed(1)} cm, d' = ${(dPrimeAssumed * 100).toFixed(1)} cm`)); }
+  const isDoubly = (sheet && design.kind !== 'singly') || barsDesign.kind !== 'singly' || rebarComp !== undefined;
+  { emissions.push(() => steps.push(`d (dimensionamiento) = ${(d * 100).toFixed(1)} cm, d' = ${(dPrime * 100).toFixed(1)} cm`)); }
   { emissions.push(() => steps.push(`Mu = ${MuAbs.toFixed(2)} kN·m${Nu !== 0 ? `, Nu = ${Nu.toFixed(2)} kN (+ compresión)` : ''}`)); }
   { emissions.push(() => steps.push(`As,mín = ${AsMin.toFixed(2)} cm²`)); }
   if (design.kind === 'impossible') {

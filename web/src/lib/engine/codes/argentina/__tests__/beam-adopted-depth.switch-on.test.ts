@@ -9,7 +9,7 @@ const section = (moment: number, tensionDia: number, compressionDia: number, fla
     p.cover + (p.stirrupDia + compressionDia / 2) / 1000,
     flange?.bf ?? 0, flange?.hf ?? 0, 0, Math.abs(moment) * 1000, 0, 1, 0));
 
-it.skip.each([252, -252, 262, 40])('known wrong result: #2670 rectangular sheet requirements follow the adopted bar depths at %s', moment => {
+it.each([252, -252, 262, 40])('known wrong result: #2670 rectangular sheet requirements follow the adopted bar depths at %s', moment => {
   const result = checkSheetFlexure(p, moment, 0);
   const required = section(moment, result.barDia, result.barDiaComp ?? 16);
   if (Math.abs(moment) === 252) {
@@ -21,7 +21,7 @@ it.skip.each([252, -252, 262, 40])('known wrong result: #2670 rectangular sheet 
   expect(result.AsFlexural).toBeCloseTo(required[1]! * 1e4, 9);
 });
 
-it.skip('known wrong result: #2670 sheet requirements use the adopted depth of a flanged section', () => {
+it('known wrong result: #2670 sheet requirements use the adopted depth of a flanged section', () => {
   const flange = { bf: 0.5, hf: 0.1 };
   const result = checkSheetFlexure(p, 310, 0, flange);
   const required = section(310, result.barDia, result.barDiaComp ?? 16, flange);
