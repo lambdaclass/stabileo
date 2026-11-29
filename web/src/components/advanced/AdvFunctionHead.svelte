@@ -4,7 +4,8 @@
    * it, goes back to the list and says what it does (`panel-trail`); here, the step-by-step methods
    * that explain it.
    */
-  import { t, tp } from '../../lib/i18n';
+  import { i18n, t, tp } from '../../lib/i18n';
+  import { publicHref } from '../../lib/i18n/public-routes';
   import type { AdvFunction } from '../../lib/advanced/catalog';
   import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
   import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
@@ -30,7 +31,7 @@
         <button class="afh-step" disabled={!!stepBlockedReason(m)} title={stepBlockedReason(m) ? t(stepBlockedReason(m)!) : undefined} onclick={() => openStepMethod(m)} data-testid="adv-related-{m}"><Prose text={t(`steps.m.${m}.title`)} /> <span aria-hidden="true">›</span></button>
       {/each}
       {#if fn.id === 'plastic'}
-        <a href="/blog/safety-advisories">{t('landing.verifAdvisories')} · SA-2026-044</a>
+        <a href={publicHref('/blog/safety-advisories', i18n.locale)} target="_blank" rel="noopener noreferrer">{t('landing.verifAdvisories')} · SA-2026-044</a>
       {/if}
     </div>
   </details>

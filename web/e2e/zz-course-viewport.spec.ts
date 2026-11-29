@@ -71,6 +71,11 @@ for (const width of [390, 820]) {
       const evidence = help.getByRole('link', { name: /SA-2026-044/ });
       await expect(evidence).toBeVisible();
       await expect(evidence).toHaveAttribute('href', /\/blog\/safety-advisories/);
+      const [article] = await Promise.all([page.waitForEvent('popup'), evidence.click()]);
+      const advisory = article.getByRole('row').filter({ hasText: 'SA-2026-044' });
+      await expect(advisory).toContainText(/4[.,]6 times/);
+      await expect(advisory).toContainText('#758');
+      await article.close();
       await help.locator('summary').click();
       await expect(page.getByTestId('plastic-verdict')).toHaveCount(0);
       const box = (await withheld.boundingBox())!;
