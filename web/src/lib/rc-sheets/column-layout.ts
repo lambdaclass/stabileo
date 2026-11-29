@@ -6,6 +6,9 @@
  * chapter 18, so crossties on every other bar keep hx ≤ 350 mm, and on every bar ≤ 200 mm); and the
  * crossties that hold them laid symmetrically on each face.
  */
+import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
+import { minMandrelDiameter } from '../codes/cirsoc201/bar-geometry';
+import { mandrel } from './ec2/mandrel';
 import type { ColumnAdopted } from './types';
 
 /** The widest centre-to-centre spacing of a column's bars along a face under chapter 18, m; otherwise the Stabileo criterion's. */
@@ -137,14 +140,29 @@ const spread = (k: number, limit: number) => (k === 1 ? [0] : Array.from({ lengt
  * inner corners: only the face positions at least a bar and its clear spacing inside the h rows take
  * one. Where no such choice of positions exists, the row's bars spread evenly within that reach.
  */
+export const transverseMandrel = (a: ColumnAdopted) => a.eurocodeBends ? mandrel(a.tieDia) / 1000 : minMandrelDiameter(a.tieDia, 'transverse').value;
+
+export function columnBarOffset(a: ColumnAdopted, cover: number, dia: number, corner = false) {
+  const extra = Math.max(0, transverseMandrel(a) - dia / 1000) / 2;
+  return cover + a.tieDia / 1000 + dia / 2000 + extra * (corner ? 1 - Math.SQRT1_2 : 1);
+}
+
 export function columnLayout(d: { b: number; h: number }, a: ColumnAdopted, cover: number, aggregate = 0): { bars: PlacedBar[]; rows: InnerRow[] } {
-  const toBar = (dia: number) => cover + a.tieDia / 1000 + dia / 2000;
-  const xc = d.b / 2 - toBar(a.corner), yc = d.h / 2 - toBar(a.corner);
+  const toBar = (dia: number) => columnBarOffset(a, cover, dia);
+  const xc = d.b / 2 - columnBarOffset(a, cover, a.corner, true), yc = d.h / 2 - columnBarOffset(a, cover, a.corner, true);
   const faceX = facePositions(2 * xc, a.nx), faceY = facePositions(2 * yc, a.ny);
+  const depthOnFace = (side: number, n: number, diameter: number, confined: number) => {
+    const offset = cover + a.tieDia / 1000 + a.corner / 2000;
+    const pitch = (side - 2 * offset) / (n + 1);
+    const rule = tiedRule(unbracedClearLimit(a.tieDia));
+    const held = new Set([...heldBars(n, pitch, diameter, rule), ...(confined ? heldBars(n, pitch, diameter, { ...rule, minCount: confined }) : [])]);
+    return (index: number) => held.has(index + 1) ? toBar(diameter) : cover + a.tieDia / 1000 + diameter / 2000;
+  };
+  const depthB = depthOnFace(d.b, a.nx, a.dx, a.confined?.x ?? 0), depthH = depthOnFace(d.h, a.ny, a.dy, a.confined?.y ?? 0);
   const bars: PlacedBar[] = [];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) bars.push({ x: sx * xc, y: sy * yc, dia: a.corner, row: 'corner' });
-  for (const x of faceX) for (const sy of [-1, 1]) bars.push({ x, y: sy * (d.h / 2 - toBar(a.dx)), dia: a.dx, row: 'b' });
-  for (const y of faceY) for (const sx of [-1, 1]) bars.push({ x: sx * (d.b / 2 - toBar(a.dy)), y, dia: a.dy, row: 'h' });
+  for (const [i, x] of faceX.entries()) for (const sy of [-1, 1]) bars.push({ x, y: sy * (d.h / 2 - depthB(i)), dia: a.dx, row: 'b' });
+  for (const [i, y] of faceY.entries()) for (const sx of [-1, 1]) bars.push({ x: sx * (d.b / 2 - depthH(i)), y, dia: a.dy, row: 'h' });
   const inn = a.inner, count = innerRowCount(a);
   if (!inn || !count) return { bars, rows: [] };
   const step = (outer: number, inner: number) => outer / 2000 + rowClear(Math.max(outer, inner), aggregate) + inner / 2000;
@@ -183,7 +201,7 @@ export function barClearance(d: { b: number; h: number }, bars: readonly PlacedB
 export function columnBarsClear(d: { b: number; h: number }, a: ColumnAdopted, cover: number, aggregate: number | undefined, minimum: (dia: number) => number): boolean {
   const diameters = new Set(layoutDias(a));
   if (!innerRowCount(a) && diameters.size === 1) {
-    const offset = cover + a.tieDia / 1000 + a.corner / 2000;
+    const offset = columnBarOffset(a, cover, a.corner, true);
     const pitch = Math.min((d.b - 2 * offset) / (a.nx + 1), (d.h - 2 * offset) / (a.ny + 1));
     return pitch - a.corner / 1000 >= minimum(a.corner) - 1e-4;
   }

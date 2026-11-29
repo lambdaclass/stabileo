@@ -90,6 +90,7 @@ export type BarUse = 'longitudinal' | 'transverse';
 
 /** A code's rules for bending bars: lengths in m, diameters in mm. */
 export interface BendRules {
+  eurocodeBends?: true;
   /** Inside diameter of a bend. */
   mandrel(dia: number, use: BarUse): number;
   /** Inside diameter of the bends of a bent-up bar, where the code or its course sets one apart from a hook's. */

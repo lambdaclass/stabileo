@@ -209,6 +209,7 @@ function clearOk(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean {
 
 /** The hoop and the crossties as the section draws them (`tiePaths`, the crossties of §25.7.2.3 and lo's) cross no bar, within `TIE_TOLERANCE`. */
 export function tiesClear(d: { b: number; h: number }, a: ColumnAdopted, cover: number, bends: BendRules = ACI_BENDS, aggregate = 0): boolean {
+  if (a.eurocodeBends !== bends.eurocodeBends) a = { ...a, eurocodeBends: bends.eurocodeBends };
   const plain = { ...a, confined: undefined };
   const sets = [confinedTies(d, plain, { cover }).along, ...(a.confined ? [confinedTies(d, a, { cover }).along] : [])];
   return sets.every((held) => tiePaths(d, a, cover, { held, extension: (angle) => bends.extension(a.tieDia, angle, 'transverse'), hooks: bends.crossTieHooks }, aggregate).slack >= -TIE_TOLERANCE);
@@ -394,7 +395,7 @@ export function columnSplice(c: ColumnContext, dia: number, tension: boolean, la
 }
 
 export const columnRowFor = (code: ColumnCode) => (d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow =>
-  designColumn(d, c, adopted, fmt, stack, code);
+  designColumn(d, c, adopted?.eurocodeBends ? { ...adopted, eurocodeBends: undefined } : adopted, fmt, stack, code);
 
 export const columnRow = columnRowFor(CIRSOC_COLUMN);
 

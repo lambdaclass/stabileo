@@ -65,6 +65,7 @@ export interface ColumnSectionOptions {
  * (`tiePaths`), none crossing a bar.
  */
 export function columnSection(b: number, h: number, cover: number, a: ColumnAdopted, o: ColumnSectionOptions = {}): SectionDrawing {
+  if (o.bends && a.eurocodeBends !== o.bends.eurocodeBends) a = { ...a, eurocodeBends: o.bends.eurocodeBends };
   const bars = columnLayout({ b, h }, a, cover, o.aggregate).bars.map((x) => ({ x: x.x + b / 2, y: x.y + h / 2, dia: x.dia }));
   const R = o.bends ?? ACI_BENDS;
   const plain = { ...a, confined: undefined };

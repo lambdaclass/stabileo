@@ -53,7 +53,7 @@ function outerClear(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): number
 function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, pitch: number): ColumnAdopted {
   const tie = stockTie(c, dia);
   const n = (side: number) => Math.max(0, Math.ceil((side - 2 * coverToBar(c, tie, dia)) / pitch) - 1);
-  return { corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: Math.max(tieFloorOf(c), roundDown(TIE_REDUCTION * tieSpacingMax(dia, d.b, d.h))) };
+  return { eurocodeBends: true, corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: Math.max(tieFloorOf(c), roundDown(TIE_REDUCTION * tieSpacingMax(dia, d.b, d.h))) };
 }
 
 export interface ColumnModel { input: Ec2ColumnInput; l0: ReturnType<typeof effectiveLength>; phiInf: number; ratio: number; section: { b: number; h: number } }
@@ -147,6 +147,7 @@ function propose(set: Ec2Set, d: ColumnDemand, c: ColumnContext, model: ColumnMo
 
 export function makeColumnRow(set: Ec2Set) {
   return function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
+  if (adopted) adopted = { ...adopted, eurocodeBends: true };
   const missing = missingForceCheck(d.missing, d.cases.length);
   if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted));
     const m = matOf(c.mat.fc, c.mat.fy, set.p);

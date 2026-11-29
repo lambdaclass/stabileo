@@ -78,6 +78,7 @@ export interface BeamAdopted {
 
 /** Four corner bars, `nx` more on each face along b and `ny` on each face along h. */
 export interface ColumnAdopted {
+  eurocodeBends?: true;
   corner: number;
   nx: number; dx: number;
   ny: number; dy: number;

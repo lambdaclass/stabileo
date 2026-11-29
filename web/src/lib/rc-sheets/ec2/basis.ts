@@ -1,3 +1,4 @@
+import { mandrel } from './mandrel';
 import { EC2_RECOMMENDED, EC2_UK, ec2Material, ec2NeutralAxisLimit, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2SheetExtrasOf } from '../../code-profiles/adapters/ec2';
@@ -130,10 +131,11 @@ export const lapLength = (m: Mat, dia: number, good: boolean) => {
 
 export const hookAlpha = (cd: number, dia: number) => (cd > (3 * dia) / 1000 ? 0.7 : 1);
 
-export const mandrel = (dia: number) => (dia <= 16 ? 4 : 7) * dia;
+export { mandrel } from './mandrel';
 
 /** 8.3(2) Table 8.1N for every bar; past a bend 5φ (Figure 8.1); links 5φ ≥ 50 mm past a 135° hook, 10φ ≥ 70 mm past a 90° bend (Figure 8.5). */
 export const EC2_BENDS: BendRules = {
+  eurocodeBends: true,
   mandrel: (dia) => mandrel(dia) / 1000,
   extension: (dia, angle, use) => (use === 'transverse' ? (angle === 135 ? Math.max(5 * dia, 50) : Math.max(10 * dia, 70)) : 5 * dia) / 1000,
   crossTieHooks: [135, 135],

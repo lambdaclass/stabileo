@@ -78,6 +78,7 @@ function propose(d: ColumnDemand, c: ColumnContext, t: Ts500Mat, ast: number, rh
 }
 
 export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
+  if (adopted?.eurocodeBends) adopted = { ...adopted, eurocodeBends: undefined };
   const missing = missingForceCheck(d.missing, d.cases.length);
   if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted));
   const t = ts500Mat(c.mat);
