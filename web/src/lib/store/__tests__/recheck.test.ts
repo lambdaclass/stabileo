@@ -571,7 +571,7 @@ it.each([false, true])('recovers the Education scope from the original guided wo
 it('known wrong result: #1927 — unchanged solve identity retains unrecorded material history', async () => {
   const store = createRecheckStore();
   const stamp = { ...store.capture()!, id: 'same', resultsVersion: 1, analyses: ['plastic' as const] };
-  store.openProject({ elements: [[1, { type: 'frame', materialId: 1, sectionId: 1 }]], solvedWith: stamp,
+  store.openProject({ elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]], solvedWith: stamp,
     pendingRecheckNotice: { stamp, features: ['plane2D', 'members', 'frameMembers', 'analysis:plastic'] } }, '2d');
   await vi.waitFor(() => expect(store.pending).toBe(false));
   expect(store.assessment?.changes.map(c => c.id)).toContain('plastic-mixed-grade-members');
