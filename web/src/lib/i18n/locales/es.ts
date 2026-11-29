@@ -16576,6 +16576,7 @@ const es: Record<string, string> = {
   "rcSheets.s.footAnchorY": "Anclaje de las barras (Y)",
   "rcSheets.v.footPunching": "Punzonado a d/2 de la columna",
   "rcSheets.v.footMinD": "Altura útil mínima de la armadura inferior",
+  "rcSheets.v.footNoCompression": "Resistencia en todas las combinaciones (estas no comprimen el suelo en neto: no se verificaron con ellas la presión, la flexión, el corte ni el punzonado)",
   "rcSheets.v.footUplift": "El peso de la base resiste el arrancamiento",
   "rcSheets.v.footBearingStrength": "Aplastamiento entre columna y base",
   "rcSheets.v.footDowelArea": "Armadura de espera de la columna",

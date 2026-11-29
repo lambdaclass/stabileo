@@ -16423,6 +16423,7 @@ const de: Translations = {
   "rcSheets.s.footAnchorY": "Verankerung der Stäbe (Y)",
   "rcSheets.v.footPunching": "Durchstanzen im Abstand d/2 von der Stütze",
   "rcSheets.v.footMinD": "Mindestnutzhöhe der unteren Bewehrung",
+  "rcSheets.v.footNoCompression": "Tragfähigkeit in allen Kombinationen (diese drücken netto nicht auf den Boden: Sohldruck, Biegung, Querkraft und Durchstanzen wurden dafür nicht nachgewiesen)",
   "rcSheets.v.footUplift": "Das Gewicht des Fundaments hält dem Abheben stand",
   "rcSheets.v.footBearingStrength": "Teilflächenpressung zwischen Stütze und Fundament",
   "rcSheets.v.footDowelArea": "Anschlussbewehrung der Stütze",

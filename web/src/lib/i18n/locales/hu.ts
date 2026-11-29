@@ -16106,6 +16106,7 @@ const hu: Translations = {
   "rcSheets.s.footAnchorY": "A vasak lehorgonyzása (Y)",
   "rcSheets.v.footPunching": "Átszúródás az oszloptól d/2 távolságban",
   "rcSheets.v.footMinD": "Az alsó vasalás minimális hasznos magassága",
+  "rcSheets.v.footNoCompression": "Teherbírás minden kombinációban (ezek nettó értékben nem nyomják a talajt: a talajnyomást, a hajlítást, a nyírást és az átszúródást ezekre nem ellenőriztük)",
   "rcSheets.v.footUplift": "Az alap súlya felveszi a felemelő erőt",
   "rcSheets.v.footBearingStrength": "Felfekvés az oszlop és az alap között",
   "rcSheets.v.footDowelArea": "Az oszlop csatlakozóvasai",

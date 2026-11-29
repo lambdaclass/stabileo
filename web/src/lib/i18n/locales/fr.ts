@@ -16423,6 +16423,7 @@ const fr: Translations = {
   "rcSheets.s.footAnchorY": "Ancrage des barres (Y)",
   "rcSheets.v.footPunching": "Poinçonnement à d/2 du poteau",
   "rcSheets.v.footMinD": "Hauteur utile minimale des armatures inférieures",
+  "rcSheets.v.footNoCompression": "Résistance pour toutes les combinaisons (celles-ci ne compriment pas le sol en net : pression, flexion, effort tranchant et poinçonnement n'ont pas été vérifiés pour elles)",
   "rcSheets.v.footUplift": "Le poids de la semelle reprend le soulèvement",
   "rcSheets.v.footBearingStrength": "Compression locale entre poteau et semelle",
   "rcSheets.v.footDowelArea": "Armatures en attente du poteau",

@@ -22,16 +22,16 @@ const evaluated = (r: { verifications: Array<{ label: string }> }) => expect(r.v
 
 describe.each(CODES)('a %s footing under a combination with no net compression', (code) => {
   const row = (d: FootingDemand) => rulesFor(code).footingRow(d, ctx, undefined, fmt);
-  it.skip('known wrong result: #2670 under one column with zero axial force and an overturning couple is not verified for it', () => {
+  it('under one column with zero axial force and an overturning couple is not verified for it', () => {
     refused(row(col(1, 0, [act('U1', 600), act('U2', 0, 200)])), 'U2');
   });
-  it.skip('known wrong result: #2670 under one column pulled up is not verified for it', () => {
+  it('under one column pulled up is not verified for it', () => {
     refused(row(col(1, 0, [act('U1', 600), act('U2', -20, 5)])), 'U2');
   });
-  it.skip('known wrong result: #2670 combined, one column pressing as much as the other lifts, is not verified for it', () => {
+  it('combined, one column pressing as much as the other lifts, is not verified for it', () => {
     refused(row({ ...col(1, 0, [act('U1', 400), act('U2', 300)]), carried: col(2, 3, [act('U1', 600), act('U2', -300)]) }), 'U2');
   });
-  it.skip('known wrong result: #2670 strip under three columns whose loads cancel is not verified for it', () => {
+  it('strip under three columns whose loads cancel is not verified for it', () => {
     refused(row(groupDemand({ kind: 'strip', axis: 'x', reason: 'overlap', members: [col(1, 0, [act('U1', 600), act('U2', 200)]), col(2, 1.2, [act('U1', 600), act('U2', -400)]), col(3, 2.4, [act('U1', 600), act('U2', 200)])] })), 'U2');
   });
   it('is verified for every combination that presses on the soil, however lightly, and one with no action at all asks nothing', () => {

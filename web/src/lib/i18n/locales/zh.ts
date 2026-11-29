@@ -16162,6 +16162,7 @@ const zh: Translations = {
   "rcSheets.s.footAnchorY": "钢筋锚固 (Y)",
   "rcSheets.v.footPunching": "距柱 d/2 处的冲切",
   "rcSheets.v.footMinD": "底部钢筋的最小有效高度",
+  "rcSheets.v.footNoCompression": "所有组合的承载力（这些组合对地基无净压力：未对其验算地基压力、弯曲、剪切和冲切）",
   "rcSheets.v.footUplift": "基础自重抵抗上拔",
   "rcSheets.v.footBearingStrength": "柱与基础之间的局部承压",
   "rcSheets.v.footDowelArea": "柱插筋",

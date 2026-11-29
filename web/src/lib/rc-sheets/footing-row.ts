@@ -6,7 +6,7 @@ import { meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
 import { check, governingOf, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
-import type { FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
+import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
 import { tieBars, TIE, tieLimits, tieWidth } from './footing-tie-bars';
 import { combinedRow } from './footing-combined-row';
 import { groupRow } from './footing-group-row';
@@ -157,13 +157,27 @@ export function footingCombosRead(d: FootingDemand): { read: number; missing: st
   return { read: names.length - missing.length, missing };
 }
 
+const acts = (k: FootingAction) => Math.abs(k.N) + Math.abs(k.Mx) + Math.abs(k.My) + Math.abs(k.Vx) + Math.abs(k.Vy) > 1e-9;
+
+/** The combinations every column read whose net axial force does not press the base on the soil while some force acts: the soil pressure, the bending, the shear and the punching are read only from compression, so none of them is verified for these. */
+export function footingTensionCombos(d: FootingDemand): string[] {
+  if (d.piles) return [];
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  return d.combos.map((k) => k.combo).filter((name) => {
+    const ks = cols.map((m) => m.combos.find((k) => k.combo === name));
+    return ks.every(Boolean) && !(ks.reduce((t, k) => t + k!.N, 0) > 0) && ks.some((k) => acts(k!));
+  });
+}
+
 export function footingRowFor(code: FootingRowCode): FootingRowFn {
   const memo = designMemo<FootingRow>();
   const design = designOf(code);
   return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => {
     const designed = design(d, c, adopted, fmt, cap);
     const { read, missing } = footingCombosRead(d);
-    const row = designed.status === 'none' ? designed : withMissingForces(designed, missing, read);
+    const forced = designed.status === 'none' ? designed : withMissingForces(designed, missing, read);
+    const tension = forced.status === 'none' ? [] : footingTensionCombos(d);
+    const row = tension.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] } : forced;
     const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
     if (!limits || !(row.B > 0 && row.L > 0)) return row;
     const corners = footingCorners(row);

@@ -16229,6 +16229,7 @@ const pt: Translations = {
   "rcSheets.s.footAnchorY": "Ancoragem das barras (Y)",
   "rcSheets.v.footPunching": "Punção a d/2 do pilar",
   "rcSheets.v.footMinD": "Altura útil mínima da armadura inferior",
+  "rcSheets.v.footNoCompression": "Resistência em todas as combinações (estas não comprimem o solo em termos líquidos: pressão, flexão, cisalhamento e punção não foram verificados para elas)",
   "rcSheets.v.footUplift": "O peso da sapata resiste ao arrancamento",
   "rcSheets.v.footBearingStrength": "Esmagamento entre pilar e sapata",
   "rcSheets.v.footDowelArea": "Armadura de espera do pilar",
