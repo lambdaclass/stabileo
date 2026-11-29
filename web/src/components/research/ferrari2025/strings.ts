@@ -1,12 +1,12 @@
-import { publicI18n } from '../../../lib/i18n/store.svelte';
+import { ferrariCard, ferrariLocale } from './card';
 
 const momentFit = 'θ·λ(θ) = λ₁(−Δ + θ + αθ² + βθ³ + …)';
 const perfectBranch = 'Δ = 0 ⇒ λ(θ) = λ₁(1 + αθ + βθ² + …)';
 
 const en = {
-  title: 'Roorda frame: critical load and post-buckling slope',
+  title: ferrariCard.en.title,
   checksLabel: 'Against published values, finite differences and native runs',
-  lead: 'The Roorda frame buckles asymmetrically. Its critical load and the linear coefficient α of λ/λ₁ meet the benchmark tolerances. The quadratic coefficient β exceeds its tolerance.',
+  lead: ferrariCard.en.lead,
   scope: 'What is reproduced',
   scopeText: 'The simple Roorda frame of §2.1.2, with the production engine only. Linear buckling gives the critical load λ₁ of the paper’s model. The coefficients α and β of λ/λ₁ come from the bifurcated branch of the perfect frame, traced point by point with the production corotational solver. The app also traces the imperfect frame with the production arc-length solver, for either sign of the imperfection.',
   model: 'Two {length} m members, pinned at the outer ends and rigidly joined at the corner. E = {young} MPa, A = {area} m², J = {inertia} m⁴. A downward {force} kN reference load acts at the corner. The imperfect path adds a reference moment of {moment} kN·m there; {elements} elements per member.',
@@ -42,9 +42,9 @@ const en = {
 export type FerrariStrings = typeof en;
 
 const es: FerrariStrings = {
-  title: 'Pórtico de Roorda: carga crítica y pendiente poscrítica',
+  title: ferrariCard.es.title,
   checksLabel: 'Frente a valores publicados, diferencias finitas y corridas nativas',
-  lead: 'El pórtico de Roorda pandea de forma asimétrica. La carga crítica y el coeficiente lineal α de λ/λ₁ cumplen las tolerancias del benchmark. El coeficiente cuadrático β supera su tolerancia.',
+  lead: ferrariCard.es.lead,
   scope: 'Qué se reproduce',
   scopeText: 'El pórtico de Roorda simple de §2.1.2, solo con el motor de producción. El pandeo lineal da la carga crítica λ₁ del modelo del artículo. Los coeficientes α y β de λ/λ₁ salen de la rama bifurcada del pórtico perfecto, que el solver corrotacional de producción recorre punto por punto. La app también calcula el pórtico imperfecto con el solver de longitud de arco de producción, con cualquiera de los dos signos de la imperfección.',
   model: 'Dos barras de {length} m, articuladas en los extremos exteriores y unidas rígidamente en la esquina. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Una carga de referencia de {force} kN hacia abajo actúa en la esquina. La trayectoria imperfecta agrega ahí un momento de referencia de {moment} kN·m; {elements} elementos por barra.',
@@ -78,9 +78,9 @@ const es: FerrariStrings = {
 };
 
 const pt: FerrariStrings = {
-  title: 'Pórtico de Roorda: carga crítica e inclinação pós-crítica',
+  title: ferrariCard.pt.title,
   checksLabel: 'Frente a valores publicados, diferenças finitas e execuções nativas',
-  lead: 'O pórtico de Roorda flamba de forma assimétrica. A carga crítica e o coeficiente linear α de λ/λ₁ atendem às tolerâncias do benchmark. O coeficiente quadrático β excede sua tolerância.',
+  lead: ferrariCard.pt.lead,
   scope: 'O que é reproduzido',
   scopeText: 'O pórtico de Roorda simples da §2.1.2, apenas com o motor de produção. A flambagem linear fornece a carga crítica λ₁ do modelo do artigo. Os coeficientes α e β de λ/λ₁ vêm do ramo bifurcado do pórtico perfeito, percorrido ponto a ponto pelo solver corrotacional de produção. O app também calcula o pórtico imperfeito com o solver de comprimento de arco de produção, com qualquer um dos dois sinais da imperfeição.',
   model: 'Duas barras de {length} m, articuladas nas extremidades externas e ligadas rigidamente no canto. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Uma carga de referência de {force} kN para baixo atua no canto. A trajetória imperfeita acrescenta ali um momento de referência de {moment} kN·m; {elements} elementos por barra.',
@@ -114,9 +114,9 @@ const pt: FerrariStrings = {
 };
 
 const de: FerrariStrings = {
-  title: 'Roorda-Rahmen: kritische Last und Anfangssteigung im Nachbeulbereich',
+  title: ferrariCard.de.title,
   checksLabel: 'Vergleich mit veröffentlichten Werten, finiten Differenzen und nativen Läufen',
-  lead: 'Der Roorda-Rahmen knickt unsymmetrisch aus. Die kritische Last und der lineare Koeffizient α von λ/λ₁ liegen innerhalb der Benchmark-Toleranzen. Der quadratische Koeffizient β überschreitet seine Toleranz.',
+  lead: ferrariCard.de.lead,
   scope: 'Was nachgerechnet wird',
   scopeText: 'Der einfache Roorda-Rahmen aus §2.1.2, nur mit dem Produktlöser. Die lineare Knickanalyse liefert die kritische Last λ₁ des Modells aus dem Artikel. Die Koeffizienten α und β von λ/λ₁ stammen aus dem Verzweigungsast des perfekten Rahmens, den der korotierende Löser des Produkts Punkt für Punkt verfolgt. Die App berechnet außerdem den imperfekten Rahmen mit dem Bogenlängenverfahren des Produkts, für beide Vorzeichen der Imperfektion.',
   model: 'Zwei Stäbe von {length} m, an den äußeren Enden gelenkig gelagert und in der Ecke biegesteif verbunden. E = {young} MPa, A = {area} m², J = {inertia} m⁴. In der Ecke wirkt eine nach unten gerichtete Bezugslast von {force} kN. Der imperfekte Pfad fügt dort ein Bezugsmoment von {moment} kN·m hinzu; {elements} Elemente je Stab.',
@@ -150,9 +150,9 @@ const de: FerrariStrings = {
 };
 
 const fr: FerrariStrings = {
-  title: 'Portique de Roorda : charge critique et pente post-critique',
+  title: ferrariCard.fr.title,
   checksLabel: 'Comparaison avec les valeurs publiées, les différences finies et les calculs natifs',
-  lead: 'Le portique de Roorda flambe de façon asymétrique. La charge critique et le coefficient linéaire α de λ/λ₁ respectent les tolérances du benchmark. Le coefficient quadratique β dépasse sa tolérance.',
+  lead: ferrariCard.fr.lead,
   scope: 'Ce qui est reproduit',
   scopeText: 'Le portique de Roorda simple du §2.1.2, avec le seul solveur du produit. Le flambement linéaire donne la charge critique λ₁ du modèle de l’article. Les coefficients α et β de λ/λ₁ proviennent de la branche bifurquée du portique parfait, suivie point par point par le solveur corotationnel du produit. L’application calcule aussi le portique imparfait avec la méthode de longueur d’arc du produit, pour l’un ou l’autre signe de l’imperfection.',
   model: 'Deux barres de {length} m, articulées aux extrémités extérieures et liées rigidement à l’angle. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Une charge de référence de {force} kN dirigée vers le bas agit à l’angle. Le chemin imparfait y ajoute un moment de référence de {moment} kN·m ; {elements} éléments par barre.',
@@ -186,9 +186,9 @@ const fr: FerrariStrings = {
 };
 
 const tr: FerrariStrings = {
-  title: 'Roorda çerçevesi: kritik yük ve burkulma sonrası eğim',
+  title: ferrariCard.tr.title,
   checksLabel: 'Yayımlanmış değerler, sonlu farklar ve yerel çalıştırmalarla karşılaştırma',
-  lead: 'Roorda çerçevesi asimetrik burkulur. Kritik yük ve λ/λ₁ ifadesinin doğrusal katsayısı α karşılaştırma toleransları içindedir. İkinci dereceden katsayı β toleransını aşar.',
+  lead: ferrariCard.tr.lead,
   scope: 'Neyin yeniden üretildiği',
   scopeText: '§2.1.2’deki basit Roorda çerçevesi, yalnızca ürünün çözücüsüyle. Doğrusal burkulma analizi makaledeki modelin kritik yükü λ₁’i verir. λ/λ₁ ifadesinin α ve β katsayıları, kusursuz çerçevenin çatallanma kolundan gelir; bu kolu ürünün eş dönel (corotational) çözücüsü nokta nokta izler. Uygulama ayrıca kusurlu çerçeveyi ürünün yay uzunluğu çözücüsüyle, kusurun her iki işareti için hesaplar.',
   model: 'Dış uçlarından mafsallı, köşede rijit birleşen {length} m’lik iki çubuk. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Köşeye aşağı doğru {force} kN’luk bir referans yük etkir. Kusurlu yol oraya {moment} kN·m’lik bir referans moment ekler; çubuk başına {elements} eleman.',
@@ -222,9 +222,9 @@ const tr: FerrariStrings = {
 };
 
 const hu: FerrariStrings = {
-  title: 'Roorda-keret: kritikus teher és posztkritikus meredekség',
+  title: ferrariCard.hu.title,
   checksLabel: 'Összevetés közölt értékekkel, véges differenciákkal és natív futtatásokkal',
-  lead: 'A Roorda-keret aszimmetrikusan hajlik ki. A kritikus teher és a λ/λ₁ lineáris α együtthatója a vizsgálat tűrésein belül van. A másodfokú β együttható túllépi a tűrést.',
+  lead: ferrariCard.hu.lead,
   scope: 'Amit reprodukálunk',
   scopeText: 'A §2.1.2 egyszerű Roorda-kerete, kizárólag a termék megoldójával. A lineáris stabilitásvizsgálat adja a cikk modelljének λ₁ kritikus terhét. A λ/λ₁ α és β együtthatója a tökéletes keret elágazási ágából származik, amelyet a termék együttforgó (korotációs) megoldója pontról pontra követ. Az alkalmazás a tökéletlen keretet is kiszámítja a termék ívhossz-módszerével, a tökéletlenség mindkét előjelére.',
   model: 'Két {length} m-es rúd, külső végükön csuklósan megtámasztva, a sarokban mereven összekötve. E = {young} MPa, A = {area} m², J = {inertia} m⁴. A sarokban lefelé mutató {force} kN referenciateher hat. A tökéletlen út ott {moment} kN·m referencianyomatékot ad hozzá; rudanként {elements} elem.',
@@ -258,9 +258,9 @@ const hu: FerrariStrings = {
 };
 
 const zh: FerrariStrings = {
-  title: 'Roorda 框架：临界荷载与后屈曲斜率',
+  title: ferrariCard.zh.title,
   checksLabel: '与已发表数值、有限差分和原生运行结果对比',
-  lead: 'Roorda 框架发生非对称屈曲。临界荷载和 λ/λ₁ 的一次系数 α 符合基准算例的容差，二次系数 β 超出容差。',
+  lead: ferrariCard.zh.lead,
   scope: '复现了什么',
   scopeText: '§2.1.2 中的简单 Roorda 框架，仅使用生产环境求解器。线性屈曲分析给出论文模型的临界荷载 λ₁。λ/λ₁ 的一次系数 α 和二次系数 β 来自完善框架的分岔分支，由生产环境的共旋求解器逐点追踪。应用还用生产环境的弧长法计算缺陷框架，缺陷可取两种符号。',
   model: '两根长 {length} m 的杆件，外端铰接，在转角处刚性连接。E = {young} MPa，A = {area} m²，J = {inertia} m⁴。转角处作用一个向下的 {force} kN 参考荷载。缺陷路径在该处附加 {moment} kN·m 的参考弯矩；每根杆件 {elements} 个单元。',
@@ -294,9 +294,9 @@ const zh: FerrariStrings = {
 };
 
 const it: FerrariStrings = {
-  title: "Telaio di Roorda: carico critico e pendenza postcritica",
+  title: ferrariCard.it.title,
   checksLabel: "Confronto con valori pubblicati, differenze finite e calcoli nativi",
-  lead: "Il telaio di Roorda perde stabilità in modo asimmetrico. Il carico critico e il coefficiente lineare α di λ/λ₁ rispettano le tolleranze del benchmark. Il coefficiente quadratico β supera la propria tolleranza.",
+  lead: ferrariCard.it.lead,
   scope: "Cosa riproduciamo",
   scopeText: "Il telaio semplice di Roorda del §2.1.2 è analizzato con il motore di produzione. L’analisi lineare di stabilità dà il moltiplicatore critico λ₁ del modello dell’articolo. I coefficienti α e β di λ/λ₁ si ricavano dal ramo biforcato del telaio perfetto, tracciato punto per punto con il solutore corotazionale. Il solutore a lunghezza d’arco traccia anche il percorso del telaio imperfetto per entrambi i segni dell’imperfezione.",
   model: "Due aste di {length} m, incernierate agli estremi esterni e collegate rigidamente nell’angolo. E = {young} MPa, A = {area} m², J = {inertia} m⁴. Un carico di riferimento di {force} kN agisce verso il basso nell’angolo. Nel percorso imperfetto si aggiunge un momento di riferimento di {moment} kN·m nello stesso punto. Ogni asta ha {elements} elementi.",
@@ -330,9 +330,9 @@ const it: FerrariStrings = {
 };
 
 const nl: FerrariStrings = {
-  title: "Roorda-portaal: kritieke belasting en helling na knik",
+  title: ferrariCard.nl.title,
   checksLabel: "Vergelijking met gepubliceerde waarden, eindige verschillen en native berekeningen",
-  lead: "Het Roorda-portaal knikt asymmetrisch. De kritieke belasting en de lineaire coëfficiënt α van λ/λ₁ voldoen aan de benchmarktoleranties. De kwadratische coëfficiënt β overschrijdt zijn tolerantie.",
+  lead: ferrariCard.nl.lead,
   scope: "Gereproduceerd onderzoek",
   scopeText: "Voor het eenvoudige portaal uit §2.1.2 berekent de productiesolver λ₁ met een lineaire knikanalyse. De corotationele solver volgt de vertakte evenwichtstak van het perfecte portaal en levert α en β van λ/λ₁. De booglengtesolver volgt het imperfecte portaal voor beide tekens van de imperfectie.",
   model: "Twee staven van {length} m, scharnierend aan de buitenste uiteinden en momentvast verbonden in de hoek. E = {young} MPa, A = {area} m² en J = {inertia} m⁴. Op de hoek werkt een neerwaartse referentielast van {force} kN. Bij het imperfecte portaal komt daar een referentiemoment van {moment} kN·m bij. Elke staaf telt {elements} elementen.",
@@ -366,7 +366,7 @@ const nl: FerrariStrings = {
 };
 
 export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl };
-export const ferrariLocale = (): keyof typeof translations => (publicI18n.locale in translations ? publicI18n.locale as keyof typeof translations : 'en');
+export { ferrariLocale };
 export const ferrariStrings = () => translations[ferrariLocale()];
 export const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);

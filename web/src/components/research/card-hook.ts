@@ -1,5 +1,5 @@
 import { publicI18n } from '../../lib/i18n/store.svelte';
-import { ferrariStrings } from './ferrari2025/strings';
+import { ferrariCardCopy } from './ferrari2025/card';
 import { archStrings } from './biggins2026/strings';
 import { riserHook } from './gayNeto2014/card';
 import { shapeCard } from './feher2026/card';
@@ -42,7 +42,7 @@ export function cardHook(e: Experiment): string {
     case 'pastrana-2026': return s.formLead;
     case 'grossman-2026': return s.springsHook;
     case 'shauer-2025': return s.shauerHook;
-    case 'ferrari-2025': return ferrariStrings().lead;
+    case 'ferrari-2025': return ferrariCardCopy().lead;
     case 'mattiasson-elastica': return pick(mattiassonStrings, locale).hook;
     case 'macneal-harder-1985': return pick(macnealCard, locale).hook;
     case 'shell-obstacle-course': return pick(shellCard, locale).hook;
