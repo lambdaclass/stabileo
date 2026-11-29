@@ -173,6 +173,27 @@ describe('beam bar generation', () => {
     expect(check({ ...placed, segments: moved })).toBe('illegal');
   });
 
+  it.skip.each([true, false])('known wrong result: #2670 checks both new ends of a locked through-bar with an empty plan %s', empty => {
+    const data = input(empty ? {
+      bottom: { count: 2, diameterMm: 20 },
+      topStart: { count: 2, diameterMm: 16 }, topEnd: { count: 2, diameterMm: 16 },
+      topPurpose: { start: 'stirrupHanger', end: 'stirrupHanger' },
+    } : {});
+    const beam = generateBeamBars(data);
+    expect(beam.cutoffs.length === 0).toBe(empty);
+    const bar = beam.bars.find(b => b.id.includes('bot-cont'))!;
+    expect(bar.segments).toHaveLength(1);
+    const paths = [...beam.bars, ...beam.transverse.map(s => s.path)];
+    const cuts = (start: number, end: number) => {
+      const segment = bar.segments[0]!;
+      const shortened = { ...bar, segments: [{ ...segment, start: { ...segment.start, x: start }, end: { ...segment.end, x: end }, length: end - start }] };
+      return beam.checkPlacedCuts(paths.map(b => b === bar ? shortened : b)).cuts;
+    };
+    for (const x of [2.1, 4.1]) expect(cuts(2.1, 4.1).find(c => c.actual === x)?.legality).toBe('illegal');
+    expect(cuts(0, data.L).filter(c => c.legality === 'illegal')).toHaveLength(beam.cutoffs.filter(c => c.legality === 'illegal').length);
+    expect(cuts(0.001, data.L).find(c => c.actual === 0.001)?.legality).toBe('illegal');
+  });
+
   it('generates physical bars, cut-offs and stirrup zones', () => {
     const g = generateBeamBars(input());
     expect(g.bars.length).toBeGreaterThan(0);
