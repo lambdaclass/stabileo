@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import * as wasm from '../../wasm-solver';
-import { num } from '../format';
+import { num, numText } from '../format';
 import * as compatibility from '../truss-compatibility-solve';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
@@ -483,6 +483,16 @@ it.each(['portal-frame', 'truss'])('known wrong result: #2595 — separate free 
   expect(report?.params).toEqual({ force: expect.any(String), moment: expect.any(String) });
 });
 
+it.skip.each([
+  [9999999.999999998, '9.9999999999999981', 6, '⁶'],
+  [10000000, '1', 7, '⁷'],
+  [10000000.000000002, '1.0000000000000002', 7, '⁷'],
+  [0.00009999999999999999, '9.9999999999999991', -5, '⁻⁵'],
+] as const)('known wrong result: #2595 — scientific formatters preserve the decimal scale of %s', (value, mantissa, exponent, superscript) => {
+  expect(num(value, 17)).toBe(mantissa === '1' ? `10^{${exponent}}` : `${mantissa} \\cdot 10^{${exponent}}`);
+  expect(numText(value, 17)).toBe(`${mantissa}·10${superscript}`);
+});
+
 describe.each([false, true])('global force balance with inextensible option %s', inextensible => {
   it.each([
     [4, 0, 0.49e-9, true],
@@ -660,6 +670,19 @@ describe.each([false, true])('compatibility section and support results, inexten
     const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
     const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-1) - (-0.99999999999)');
+  });
+
+  it.skip('known wrong result: #2595 — scientific support operands on a decade boundary retain their scale', () => {
+    const { base, tip } = cantilever();
+    const applied = -9999999.999999998;
+    modelStore.addNodalLoad(base, 0, 0, applied);
+    modelStore.addNodalLoad(tip, 0, 0, 10000000);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    if (balance?.kind !== 'calc') throw new Error('Missing moment balance');
+    const operand = balance.subst?.match(/ - \(([-\d.]+) \\cdot 10\^\{(-?\d+)\}\)$/);
+    expect(operand).toBeTruthy();
+    expect(Number(operand![1] + 'e' + operand![2])).toBe(applied);
   });
 
   it('known wrong result: #2595 — two opposing couples preserve the support reaction in every output', () => {
