@@ -10,7 +10,7 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "asce-7", "title": "ASCE/SEI 7-22, Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "edition": "2022"}
+      {"id": "asce-7", "title": "ASCE/SEI 7-22, Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "edition": "2022", "kind": "official"}
     ],
     "notes": ["Rows tagged \"storage\" are the storage occupancies Section 4.7 treats apart."]
   },

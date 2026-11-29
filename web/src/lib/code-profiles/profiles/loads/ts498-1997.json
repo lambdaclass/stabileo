@@ -10,7 +10,7 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "ts-498", "title": "TS 498, Yapı Elemanlarının Boyutlandırılmasında Alınacak Yüklerin Hesap Değerleri", "edition": "1997"}
+      {"id": "ts-498", "title": "TS 498, Yapı Elemanlarının Boyutlandırılmasında Alınacak Yüklerin Hesap Değerleri", "edition": "1997", "kind": "official"}
     ],
     "notes": ["The \"use\" tag is the TBDY mass participation group of the occupancy. Rows without \"noReduction\" are the ones Madde 13 lets reduce."]
   },

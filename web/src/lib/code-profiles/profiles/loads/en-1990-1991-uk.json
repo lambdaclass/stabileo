@@ -11,8 +11,8 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "NA to BS EN 1990", "title": "UK National Annex to BS EN 1990", "edition": "2004"},
-      {"id": "NA to BS EN 1991-1-1", "title": "UK National Annex to BS EN 1991-1-1", "edition": "2005"}
+      {"id": "NA to BS EN 1990", "title": "UK National Annex to BS EN 1990", "edition": "2004", "kind": "official"},
+      {"id": "NA to BS EN 1991-1-1", "title": "UK National Annex to BS EN 1991-1-1", "edition": "2005", "kind": "official"}
     ]
   },
   "combinations": {

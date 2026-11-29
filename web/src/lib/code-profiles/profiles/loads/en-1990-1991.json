@@ -10,8 +10,8 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "EN 1990", "title": "EN 1990, Basis of structural design", "edition": "2002"},
-      {"id": "EN 1991-1-1", "title": "EN 1991-1-1, Densities, self-weight, imposed loads for buildings", "edition": "2002"}
+      {"id": "EN 1990", "title": "EN 1990, Basis of structural design", "edition": "2002", "kind": "official"},
+      {"id": "EN 1991-1-1", "title": "EN 1991-1-1, Densities, self-weight, imposed loads for buildings", "edition": "2002", "kind": "official"}
     ]
   },
   "symbols": {"D": "permanent", "L": "imposed", "Lr": "roofImposed", "S": "snow", "W": "wind", "E": "seismic", "T": "thermal", "H": "earthPressure", "F": "fluid"},

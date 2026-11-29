@@ -13,7 +13,7 @@ const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 const meta = (id: string, over: Doc = {}): Doc => ({
   schema: 1, id, role: 'loads', title: id, edition: '2020', revision: 1, country: 'XX', maturity: 'draft',
-  maintainers: [], sources: [{ id: 'XS 1', title: 'Example standard', edition: '2020' }], ...over,
+  maintainers: [], sources: [{ id: 'XS 1', title: 'Example standard', edition: '2020', kind: 'official' }], ...over,
 });
 
 const loads = (over: Doc = {}): Doc => ({
@@ -76,7 +76,7 @@ describe('extends', () => {
   });
 
   it('the meta is never inherited, only the sources add up', () => {
-    const child = { meta: meta('xs-child', { extends: 'xs-loads', title: 'Child', sources: [{ id: 'XS 2', title: 'Annex', edition: '2021' }] }) };
+    const child = { meta: meta('xs-child', { extends: 'xs-loads', title: 'Child', sources: [{ id: 'XS 2', title: 'Annex', edition: '2021', kind: 'official' }] }) };
     const p = resolveProfile('xs-child', indexProfiles([loads(), child]));
     expect(p.meta.title).toBe('Child');
     expect(p.meta.sources.map((s) => s.id)).toEqual(['XS 1', 'XS 2']);
@@ -184,6 +184,8 @@ describe('status', () => {
   it('every value to confirm is listed, and a validated profile may hold none', () => {
     const doc: Doc = copy(en1992);
     doc.resistance.alphaCT.status = 'toConfirm';
+    doc.meta.sources.push({ id: 'designers-guide', title: 'Designers\' Guide to EN 1992-1-1', edition: '2005', kind: 'handbook' }, { id: 'course', title: 'University course notes', edition: '2020', kind: 'university' });
+    doc.beams.xuLimit.cite.alsoIn = ['designers-guide', 'course'];
     doc.beams.xuLimit.status = 'checked';
     expect(toConfirmPaths(doc)).toEqual(['resistance.alphaCT']);
     expect(validateProfile(doc)).toEqual([]);

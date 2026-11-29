@@ -11,7 +11,7 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005"}
+      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005", "kind": "official"}
     ]
   },
   "resistance": {

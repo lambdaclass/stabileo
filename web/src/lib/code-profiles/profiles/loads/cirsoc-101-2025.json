@@ -10,7 +10,7 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "cirsoc-101", "title": "CIRSOC 101-2025, cargas y sobrecargas gravitatorias", "edition": "2025"}
+      {"id": "cirsoc-101", "title": "CIRSOC 101-2025, cargas y sobrecargas gravitatorias", "edition": "2025", "kind": "official"}
     ],
     "notes": ["Tabla 4.1 transcribed cell by cell from the normative column (Julio 2025, pp. 78-95). Rows that only refer to another article carry \"see\" and no value; specialised occupancies are left out, and the user types their value."]
   },

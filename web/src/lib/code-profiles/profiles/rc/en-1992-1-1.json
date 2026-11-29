@@ -10,7 +10,7 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "EN 1992-1-1", "title": "EN 1992-1-1, Design of concrete structures: general rules and rules for buildings", "edition": "2004"}
+      {"id": "EN 1992-1-1", "title": "EN 1992-1-1, Design of concrete structures: general rules and rules for buildings", "edition": "2004", "kind": "official"}
     ]
   },
   "materials": {
