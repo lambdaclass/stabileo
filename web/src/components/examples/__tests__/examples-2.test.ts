@@ -196,3 +196,18 @@ it('known wrong result: #2595 — tie diameter governs the square column drawing
 it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
 });
+
+it.skip.each([0.30, 0.31, 0.32, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column, width %s', b => {
+  const cover = 0.04;
+  const out = run(rcColumn, { b, cover, perFace: 2 });
+  const spacing = Math.min(b, 16 * 0.020, 48 * 0.010);
+  const { xy, cells, values } = out.views.elevation;
+  const levels = values.flatMap((category, i) => {
+    const a = xy[2 * cells[2 * i] + 1], z = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && a === z ? [z] : [];
+  });
+  expect(levels.length).toBe(Math.floor((3 - 2 * (cover + 0.005)) / spacing) + 1);
+  expect(levels[0]).toBeGreaterThanOrEqual(cover + 0.005);
+  expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeCloseTo(spacing, 12);
+});
