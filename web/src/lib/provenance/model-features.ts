@@ -473,14 +473,8 @@ function hasOpposedGeneratedLines(cases: NonNullable<FeatureSnapshot['loadCases'
   const { order, looped } = caseOrder(cases);
   for (const id of order) {
     if (looped.has(id)) continue;
-    const factors = new Map<number, bigint>();
     const includes = byId.get(id)?.includes;
-    for (const term of Array.isArray(includes) ? includes : []) {
-      if (!term) continue;
-      const { caseId, factor } = term;
-      if (caseId === undefined || !byId.has(caseId) || !Number.isFinite(factor)) continue;
-      factors.set(caseId, (factors.get(caseId) ?? 0n) + dyadicInteger(factor));
-    }
+    const factors = netFactors((Array.isArray(includes) ? includes : []).filter(term => term?.caseId !== undefined && byId.has(term.caseId)));
     const signs = signsByCase.get(id) ?? new Map<string, number>();
     for (const [source, factor] of factors) {
       if (factor === 0n) continue;
@@ -493,6 +487,21 @@ function hasOpposedGeneratedLines(cases: NonNullable<FeatureSnapshot['loadCases'
     if (signs.size) signsByCase.set(id, signs);
   }
   return false;
+}
+
+function netFactors(terms: ReadonlyArray<{ caseId?: number; factor: number } | null | undefined>): Map<number, bigint> {
+  const net = new Map<number, bigint>();
+  for (const term of terms) {
+    if (term?.caseId === undefined || !Number.isFinite(term.factor)) continue;
+    net.set(term.caseId, (net.get(term.caseId) ?? 0n) + dyadicInteger(term.factor));
+  }
+  return net;
+}
+
+const FACTOR_OVERFLOW = dyadicInteger(Number.MAX_VALUE) + dyadicInteger(2 ** 970);
+
+function finiteNonzero(net: bigint | undefined): boolean {
+  return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
 /** The features of one saved model. */
@@ -873,8 +882,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
         for (const value of Array.isArray(s.combinations) ? s.combinations : []) {
           const combo = value as { id?: number; factors?: { caseId: number; factor: number }[] };
           if (!Array.isArray(combo?.factors) || combo.factors.some(row => row?.factor !== 0 && compositeIds.has(row?.caseId))) continue;
-          const terms = combo.factors.filter(row => row?.caseId === id && row.factor !== 0);
-          if (terms.length === 1 && Number.isFinite(terms[0].factor)) ctx.resultScopes.add(feature + ':combo[' + combo.id + ']');
+          const terms = combo.factors.filter(row => row?.caseId === id);
+          if (terms.every(row => Number.isFinite(row.factor)) && finiteNonzero(netFactors(terms).get(id))) ctx.resultScopes.add(feature + ':combo[' + combo.id + ']');
         }
       }
     }

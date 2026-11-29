@@ -1387,7 +1387,7 @@ it('known wrong result: #2491 classifies thermal combinations independently and 
   for (const extra of [{}, { combinations: [] }]) expect(modelFeatures({ ...snapshot, ...extra } as never).has('uncombinedLoadCases')).toBe(true);
 });
 
-it.fails('known wrong result: #2491 scopes a combination whose repeated rows of a thermal case add up', async () => {
+it('scopes a combination whose repeated rows of a thermal case add up', async () => {
   const { modelFeatures } = await import('../model-features');
   for (const analysisMode of ['2d', '3d']) {
     const resultScopes = new Set<string>();
