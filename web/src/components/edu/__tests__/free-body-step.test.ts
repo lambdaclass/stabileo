@@ -337,3 +337,16 @@ it('known wrong result: #1927 — inclined interior force displays both signed c
   expect(html).toContain('Fx = 3 kN');
   expect(html).toContain('Fy = -4 kN');
 });
+
+describe('the shown free body bar', () => {
+  it.skip('known wrong result: #1927 — a tab beyond a shorter bar list falls back to the first bar for drawing, answers and checks alike', async () => {
+    const mod = await import('../free-body-step') as Record<string, unknown>;
+    const shownBar = mod.shownBar as (selected: number, count: number) => number;
+    expect(shownBar(2, 1)).toBe(0);
+    expect(shownBar(2, 3)).toBe(2);
+    expect(shownBar(0, 3)).toBe(0);
+    expect(shownBar(3, 3)).toBe(0);
+    expect(shownBar(-1, 3)).toBe(0);
+    expect(shownBar(1.5, 3)).toBe(0);
+  });
+});
