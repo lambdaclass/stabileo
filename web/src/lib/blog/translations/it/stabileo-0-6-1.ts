@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Alta",
-          "Il Cb dell’acciaio poteva provenire da un’altra combinazione o da una breve luce non controventata non individuata (#1316, #2088). Riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti."
+          "Il Cb dell’acciaio poteva provenire da un’altra combinazione oppure la verifica poteva saltare un breve tratto non controventato (#1316, #2088). Controlla il diagramma dei momenti del tratto e riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti."
         ],
         [
           "SA-2026-065",
