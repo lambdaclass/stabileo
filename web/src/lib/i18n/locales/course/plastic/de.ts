@@ -115,7 +115,7 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Was in diesem Schritt geschieht',
   'course.plastic.trace.summary': 'Schritt {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Inkrementelles Verfahren (von Ereignis zu Ereignis). Zwischen zwei Gelenken ist das Tragwerk linear: Es wird für λ = 1 gelöst, und jeder Querschnitt sammelt sein Moment je Einheit λ, m. Das Inkrement, das einen Querschnitt auf Mp bringt, ist das kleinste Δλ > 0 mit |M + Δλ·m| = Mp: (Mp − |M|)/|m|, wenn m das Vorzeichen von M hat, (Mp + |M|)/|m|, wenn es entgegengesetzt ist. Das kleinste bestimmt das nächste Ereignis: Dort entsteht ein Gelenk, das Mp hält und sich frei dreht, und das Tragwerk verliert eine Unbekannte. Das wiederholt sich, bis das Tragwerk ein Mechanismus ist.',
+  'course.plastic.trace.help': "Inkrementelles Verfahren (von Ereignis zu Ereignis). Zwischen zwei Gelenken ist das Tragwerk linear: Es wird für λ = 1 gelöst, und jeder Querschnitt sammelt sein Moment je Einheit λ, m. Das Inkrement, das einen Querschnitt auf Mp bringt, ist das kleinste Δλ > 0 mit |M + Δλ·m| = Mp: (Mp − |M|)/|m|, wenn m das Vorzeichen von M hat, (Mp + |M|)/|m|, wenn es entgegengesetzt ist. Vergleiche die positiven Biegeinkremente an den abgetasteten Querschnitten mit den Inkrementen für axiales Fließen aller Stäbe, |N + Δλ·n| = Np. Das kleinste positive Inkrement bestimmt das Ereignis.",
   'course.plastic.trace.solve': 'Das aktuelle Tragwerk mit {n} bereits gebildeten Gelenken wird für die Lasten mit λ = 1 gelöst: Das ergibt das Moment m je Einheit λ in jedem Querschnitt.',
   'course.plastic.trace.event': 'Der erste Querschnitt, der Mp erreicht, liegt im Stab {member}, x = {x}: m = {m}, aufsummiertes M = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'Der Stab {member} erreicht als erster Np: n = {n} je Einheit λ, aufsummiertes N = {N}, Np = {np}.',
@@ -123,8 +123,8 @@ const words: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Schnittgrößen und Verschiebungen werden um das Δλ-fache dieser Lösung erhöht.',
   'course.plastic.trace.hinge': 'Gelenk {i} wird in Stab {member}, x = {x} eingefügt: Dort bleibt das Moment bei Mp und der Querschnitt dreht sich frei.',
   'course.plastic.trace.yield': 'Der Stab {member} fließt (Gelenk {i}): Er behält Np und trägt keine Steifigkeit mehr bei.',
-  'course.plastic.trace.collapse': 'Mit diesem Gelenk ist das Tragwerk ein Mechanismus: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Kein weiterer Querschnitt kann Mp erreichen: Das Tragwerk bildet unter diesen Lasten keinen Mechanismus.',
+  'course.plastic.trace.collapse': "Das diskretisierte Tragwerk wird zum Mechanismus. Geschätzter Kollapslastfaktor λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Im diskretisierten Modell tritt unter diesen Lasten kein weiteres Fließen durch Biegung (Mp) oder Normalkraft (Np) ein.",
   'course.plastic.trace.next': 'Mit dem neuen Gelenk hat das Tragwerk eine Unbekannte weniger, und der nächste Schritt rechnet so weiter.',
 
   'course.plastic.curve.title': 'λ-Verschiebungs-Diagramm',

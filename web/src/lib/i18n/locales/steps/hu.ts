@@ -547,7 +547,7 @@ const stepsHu: Translations = {
   "steps.trusses.compat.aSize": "Az A mátrixnak {m} sora és {n} oszlopa van; túl nagy ahhoz, hogy teljes egészében megjelenítsük.",
   "steps.trusses.compat.KTitle": "K globális merevségi mátrix",
   "steps.trusses.compat.KLead": "A globális merevség a rudak merevségének a globális koordinátákra való átvitelével adódik.",
-  "steps.trusses.compat.KWhy": "A rúderők ugyanazt a virtuális munkát végzik q-n, mint p-n, ezért Q = Aᵀ P. A P = k p és p = A q összefüggésekkel ez Q = Aᵀ k A q, és K = Aᵀ k A szimmetrikus.",
+  "steps.trusses.compat.KWhy": "A rúderők ugyanazt a virtuális munkát végzik q-n, mint p-n, ezért Q = Aᵀ P. A P = k p + P⁰ és p = A q összefüggésekkel ez Q − Aᵀ P⁰ = Aᵀ k A q, és K = Aᵀ k A szimmetrikus.",
   "steps.trusses.compat.KEntry": "Egy tag példaként",
   "steps.trusses.compat.KCaption": "Globális merevségi mátrix.",
   "steps.trusses.compat.KSize": "K szimmetrikus {n} × {n} mátrix; túl nagy ahhoz, hogy teljes egészében megjelenítsük.",

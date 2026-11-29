@@ -115,7 +115,7 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Ce qui se passe à ce pas',
   'course.plastic.trace.summary': 'Pas {k} : Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Méthode incrémentale (d\'événement en événement). Entre deux rotules, la structure est linéaire : on la résout pour λ = 1 et chaque section cumule son moment par unité de λ, m. L\'incrément qui amène une section à Mp est le plus petit Δλ > 0 tel que |M + Δλ·m| = Mp : (Mp − |M|)/|m| si m a le signe de M, (Mp + |M|)/|m| s\'il s\'y oppose. Le plus petit marque l\'événement suivant : on y place une rotule, qui garde Mp et tourne librement, et la structure perd une inconnue hyperstatique. On recommence jusqu\'à ce que la structure soit un mécanisme.',
+  'course.plastic.trace.help': "Méthode incrémentale (d'événement en événement). Entre deux rotules, la structure est linéaire : on la résout pour λ = 1 et chaque section cumule son moment par unité de λ, m. L'incrément qui amène une section à Mp est le plus petit Δλ > 0 tel que |M + Δλ·m| = Mp : (Mp − |M|)/|m| si m a le signe de M, (Mp + |M|)/|m| s'il s'y oppose. Comparer les incréments positifs de flexion aux sections échantillonnées avec ceux de plastification axiale de toutes les barres, |N + Δλ·n| = Np. Le plus petit incrément positif détermine l’événement.",
   'course.plastic.trace.solve': 'On résout la structure actuelle, avec {n} rotules déjà formées, pour les charges avec λ = 1 : cela donne le moment m par unité de λ dans chaque section.',
   'course.plastic.trace.event': 'La première section à atteindre Mp est dans la barre {member}, x = {x} : m = {m}, M cumulé = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'La barre {member} est la première à atteindre Np : n = {n} par unité de λ, N cumulé = {N}, Np = {np}.',
@@ -123,8 +123,8 @@ const words: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Efforts et déplacements se cumulent en ajoutant Δλ fois ceux de cette solution.',
   'course.plastic.trace.hinge': 'On place la rotule {i} dans la barre {member}, x = {x} : le moment y reste à Mp et la section tourne librement.',
   'course.plastic.trace.yield': 'La barre {member} se plastifie (rotule {i}) : elle garde Np et n\'apporte plus de rigidité.',
-  'course.plastic.trace.collapse': 'Avec cette rotule, la structure est un mécanisme : λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Aucune autre section ne peut atteindre Mp : la structure ne forme pas de mécanisme sous ces charges.',
+  'course.plastic.trace.collapse': "La structure discrétisée forme un mécanisme. Multiplicateur de ruine estimé λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Sous ces charges, le modèle discrétisé ne présente plus de plastification en flexion (Mp) ni en effort normal (Np).",
   'course.plastic.trace.next': 'Avec la nouvelle rotule, la structure a une inconnue hyperstatique de moins, et le pas suivant la résout ainsi.',
 
   'course.plastic.curve.title': 'Diagramme λ–déplacement',

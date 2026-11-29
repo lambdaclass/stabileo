@@ -187,7 +187,8 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   });
   expect(ties.length).toBeGreaterThan(1);
   expect(ties[0]).toBeCloseTo(spacing / 2, 12);
-  for (let i = 1; i < ties.length - 1; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
+  const interval = (HEIGHT - spacing) / (Math.ceil(HEIGHT / spacing) - 1);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(interval, 12);
   expect(ties.at(-1)!).toBe(HEIGHT - spacing / 2);
   expect(ties.at(-1)!).toBeGreaterThan(ties.at(-2)!);
   expect(ties.at(-1)!).toBeLessThanOrEqual(ties.at(-2)! + spacing);
@@ -223,7 +224,7 @@ it('known wrong result: #2613 — a whole number of tie spacings gives a single 
   expect(expectElevationSpacing(out, 0.3)).toHaveLength(10);
 });
 
-it.skip.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties divide the clear height equally at %s m maximum spacing', b => {
+it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties divide the clear height equally at %s m maximum spacing', b => {
   const { xy, cells, values } = run(rcColumn, { b, barDia: 24, perFace: 2 }).views.elevation;
   const centers = values.flatMap((category, i) => {
     const first = xy[2 * cells[2 * i] + 1], second = xy[2 * cells[2 * i + 1] + 1];

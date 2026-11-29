@@ -547,7 +547,7 @@ const stepsFr: Translations = {
   'steps.trusses.compat.aSize': 'La matrice A a {m} lignes et {n} colonnes ; elle est trop grande pour être affichée en entier.',
   'steps.trusses.compat.KTitle': 'Matrice de rigidité globale K',
   'steps.trusses.compat.KLead': 'La rigidité globale s\'obtient en transportant la rigidité des barres vers les coordonnées globales.',
-  'steps.trusses.compat.KWhy': 'Les efforts des barres produisent le même travail virtuel sur q que sur p, donc Q = Aᵀ P. Avec P = k p et p = A q, on obtient Q = Aᵀ k A q, et K = Aᵀ k A est symétrique.',
+  'steps.trusses.compat.KWhy': "Les efforts des barres produisent le même travail virtuel sur q que sur p, donc Q = Aᵀ P. Avec P = k p + P⁰ et p = A q, on obtient Q − Aᵀ P⁰ = Aᵀ k A q, et K = Aᵀ k A est symétrique.",
   'steps.trusses.compat.KEntry': 'Un terme, à titre d\'exemple',
   'steps.trusses.compat.KCaption': 'Matrice de rigidité globale.',
   'steps.trusses.compat.KSize': 'K est une matrice symétrique {n} × {n} ; elle est trop grande pour être affichée en entier.',

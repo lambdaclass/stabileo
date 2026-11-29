@@ -547,7 +547,7 @@ const stepsTr: Translations = {
   'steps.trusses.compat.aSize': 'A matrisinin {m} satırı ve {n} sütunu var; tamamını göstermek için çok büyük.',
   'steps.trusses.compat.KTitle': 'Global rijitlik matrisi K',
   'steps.trusses.compat.KLead': 'Global rijitlik, çubuk rijitliğinin global koordinatlara aktarılmasıyla elde edilir.',
-  'steps.trusses.compat.KWhy': 'Çubuk kuvvetleri q üzerinde, p üzerinde yaptıkları virtüel işin aynısını yapar; bu yüzden Q = Aᵀ P. P = k p ve p = A q ile bu Q = Aᵀ k A q verir ve K = Aᵀ k A simetriktir.',
+  'steps.trusses.compat.KWhy': "Çubuk kuvvetleri q üzerinde, p üzerinde yaptıkları virtüel işin aynısını yapar; bu yüzden Q = Aᵀ P. P = k p + P⁰ ve p = A q ile bu Q − Aᵀ P⁰ = Aᵀ k A q verir ve K = Aᵀ k A simetriktir.",
   'steps.trusses.compat.KEntry': 'Örnek olarak bir terim',
   'steps.trusses.compat.KCaption': 'Global rijitlik matrisi.',
   'steps.trusses.compat.KSize': 'K, {n} × {n} boyutlu simetrik bir matristir; tamamını göstermek için çok büyük.',

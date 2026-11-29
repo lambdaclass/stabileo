@@ -118,7 +118,7 @@ export const es: Translations = {
 
   'course.plastic.trace.title': 'Qué pasa en este paso',
   'course.plastic.trace.summary': 'Paso {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Método incremental (de evento a evento). Entre dos rótulas la estructura es lineal: se la resuelve para λ = 1 y cada sección acumula su momento por unidad de λ, m. El incremento que lleva una sección a Mp es el menor Δλ > 0 con |M + Δλ·m| = Mp: (Mp − |M|)/|m| si m tiene el signo de M, (Mp + |M|)/|m| si se opone. El menor de todos marca el próximo evento: ahí se pone una rótula, que conserva Mp y gira libremente, y la estructura queda con una incógnita hiperestática menos. Se repite hasta que la estructura es un mecanismo.',
+  'course.plastic.trace.help': "Método incremental (de evento a evento). Entre dos rótulas la estructura es lineal: se la resuelve para λ = 1 y cada sección acumula su momento por unidad de λ, m. El incremento que lleva una sección a Mp es el menor Δλ > 0 con |M + Δλ·m| = Mp: (Mp − |M|)/|m| si m tiene el signo de M, (Mp + |M|)/|m| si se opone. Compará los incrementos positivos de flexión de las secciones muestreadas con los de fluencia axil de todas las barras, |N + Δλ·n| = Np. Gobierna el menor incremento positivo.",
   'course.plastic.trace.solve': 'Se resuelve la estructura actual, con {n} rótulas ya formadas, para las cargas con λ = 1: da el momento m por unidad de λ en cada sección.',
   'course.plastic.trace.event': 'La sección que primero llega a Mp está en la barra {member}, x = {x}: m = {m}, M acumulado = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'La barra {member} es la primera que llega a Np: n = {n} por unidad de λ, N acumulado = {N}, Np = {np}.',
@@ -126,8 +126,8 @@ export const es: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Esfuerzos y desplazamientos se acumulan sumando Δλ veces los de esta solución.',
   'course.plastic.trace.hinge': 'Se pone la rótula {i} en la barra {member}, x = {x}: ahí el momento queda en Mp y la sección gira libremente.',
   'course.plastic.trace.yield': 'La barra {member} fluye (rótula {i}): sigue con Np y deja de aportar rigidez.',
-  'course.plastic.trace.collapse': 'Con esta rótula la estructura es un mecanismo: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Ninguna sección más puede llegar a Mp: la estructura no forma un mecanismo con estas cargas.',
+  'course.plastic.trace.collapse': "La estructura discretizada forma un mecanismo. Factor de colapso estimado λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "En el modelo discretizado no se encuentra otro evento de fluencia por flexión (Mp) ni por esfuerzo axil (Np) con estas cargas.",
   'course.plastic.trace.next': 'Con la rótula nueva la estructura tiene una incógnita hiperestática menos, y el paso siguiente la resuelve así.',
 
   'course.plastic.curve.title': 'Diagrama λ–desplazamiento',
@@ -301,7 +301,7 @@ export const en: Translations = {
 
   'course.plastic.trace.title': 'What happens in this step',
   'course.plastic.trace.summary': 'Step {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Incremental (event-to-event) method. Between two hinges the structure is linear: it is solved for λ = 1 and every section accumulates its moment per unit λ, m. The increment that takes a section to Mp is the smallest Δλ > 0 with |M + Δλ·m| = Mp: (Mp − |M|)/|m| when m has the sign of M, (Mp + |M|)/|m| when it opposes it. The smallest one marks the next event: a hinge goes there, keeping Mp and rotating freely, and the structure loses one redundant. This repeats until the structure is a mechanism.',
+  'course.plastic.trace.help': "Incremental (event-to-event) method. Between two hinges the structure is linear: it is solved for λ = 1 and every section accumulates its moment per unit λ, m. The increment that takes a section to Mp is the smallest Δλ > 0 with |M + Δλ·m| = Mp: (Mp − |M|)/|m| when m has the sign of M, (Mp + |M|)/|m| when it opposes it. Compare the positive bending increments at all sampled sections with the axial yield increments |N + Δλ·n| = Np in all members. The smallest positive increment governs.",
   'course.plastic.trace.solve': 'The current structure, with {n} hinges already formed, is solved for the loads with λ = 1: this gives the moment m per unit λ at every section.',
   'course.plastic.trace.event': 'The first section to reach Mp is in member {member}, x = {x}: m = {m}, accumulated M = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'Member {member} is the first to reach Np: n = {n} per unit λ, accumulated N = {N}, Np = {np}.',
@@ -309,8 +309,8 @@ export const en: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Forces and displacements accumulate by adding Δλ times this solution.',
   'course.plastic.trace.hinge': 'Hinge {i} is placed in member {member}, x = {x}: the moment there stays at Mp and the section rotates freely.',
   'course.plastic.trace.yield': 'Member {member} yields (hinge {i}): it keeps Np and adds no more stiffness.',
-  'course.plastic.trace.collapse': 'With this hinge the structure is a mechanism: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'No other section can reach Mp: the structure does not form a mechanism under these loads.',
+  'course.plastic.trace.collapse': "The discretized structure forms a mechanism. Estimated collapse multiplier λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "The discretized model has no further bending (Mp) or axial (Np) yield event under this load pattern.",
   'course.plastic.trace.next': 'With the new hinge the structure has one redundant less, and the next step solves it that way.',
 
   'course.plastic.curve.title': 'λ–displacement diagram',
@@ -484,7 +484,7 @@ export const pt: Translations = {
 
   'course.plastic.trace.title': 'O que acontece neste passo',
   'course.plastic.trace.summary': 'Passo {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Método incremental (de evento a evento). Entre duas rótulas a estrutura é linear: ela é resolvida para λ = 1 e cada seção acumula seu momento por unidade de λ, m. O incremento que leva uma seção a Mp é o menor Δλ > 0 com |M + Δλ·m| = Mp: (Mp − |M|)/|m| se m tem o sinal de M, (Mp + |M|)/|m| se se opõe. O menor de todos marca o próximo evento: ali se coloca uma rótula, que mantém Mp e gira livremente, e a estrutura fica com uma incógnita hiperestática a menos. Repete-se até a estrutura virar um mecanismo.',
+  'course.plastic.trace.help': "Método incremental (de evento a evento). Entre duas rótulas a estrutura é linear: ela é resolvida para λ = 1 e cada seção acumula seu momento por unidade de λ, m. O incremento que leva uma seção a Mp é o menor Δλ > 0 com |M + Δλ·m| = Mp: (Mp − |M|)/|m| se m tem o sinal de M, (Mp + |M|)/|m| se se opõe. Compare os incrementos positivos de flexão nas seções amostradas com os de escoamento axial em todas as barras, |N + Δλ·n| = Np. Governa o menor incremento positivo.",
   'course.plastic.trace.solve': 'Resolve-se a estrutura atual, com {n} rótulas já formadas, para as cargas com λ = 1: isso dá o momento m por unidade de λ em cada seção.',
   'course.plastic.trace.event': 'A primeira seção a chegar a Mp está na barra {member}, x = {x}: m = {m}, M acumulado = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'A barra {member} é a primeira a chegar a Np: n = {n} por unidade de λ, N acumulado = {N}, Np = {np}.',
@@ -492,8 +492,8 @@ export const pt: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Esforços e deslocamentos se acumulam somando Δλ vezes os desta solução.',
   'course.plastic.trace.hinge': 'Coloca-se a rótula {i} na barra {member}, x = {x}: ali o momento fica em Mp e a seção gira livremente.',
   'course.plastic.trace.yield': 'A barra {member} escoa (rótula {i}): continua com Np e deixa de contribuir com rigidez.',
-  'course.plastic.trace.collapse': 'Com esta rótula a estrutura é um mecanismo: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Nenhuma outra seção consegue chegar a Mp: a estrutura não forma um mecanismo com estas cargas.',
+  'course.plastic.trace.collapse': "A estrutura discretizada forma um mecanismo. Fator de colapso estimado λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "No modelo discretizado não há outro evento de escoamento por flexão (Mp) ou esforço axial (Np) para estas cargas.",
   'course.plastic.trace.next': 'Com a nova rótula a estrutura tem uma incógnita hiperestática a menos, e o próximo passo a resolve assim.',
 
   'course.plastic.curve.title': 'Diagrama λ–deslocamento',

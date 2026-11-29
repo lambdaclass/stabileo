@@ -550,7 +550,7 @@ const stepsZh: Translations = {
   "steps.trusses.compat.aSize": "矩阵 A 有 {m} 行 {n} 列，过大无法完整显示。",
   "steps.trusses.compat.KTitle": "整体刚度矩阵 K",
   "steps.trusses.compat.KLead": "整体刚度由杆件刚度转换到整体坐标得到。",
-  "steps.trusses.compat.KWhy": "杆件内力在 q 上所做的虚功与在 p 上相同，因此 Q = Aᵀ P。由 P = k p 和 p = A q 得 Q = Aᵀ k A q，且 K = Aᵀ k A 是对称矩阵。",
+  "steps.trusses.compat.KWhy": "杆件内力在 q 上所做的虚功与在 p 上相同，因此 Q = Aᵀ P。由 P = k p + P⁰ 和 p = A q 得 Q − Aᵀ P⁰ = Aᵀ k A q，且 K = Aᵀ k A 是对称矩阵。",
   "steps.trusses.compat.KEntry": "一个元素示例",
   "steps.trusses.compat.KCaption": "整体刚度矩阵。",
   "steps.trusses.compat.KSize": "K 是 {n} × {n} 的对称矩阵，过大无法完整显示。",

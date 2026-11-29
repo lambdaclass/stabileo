@@ -81,7 +81,7 @@ const words: Translations = {
   "course.second-order.doc.intro.so-pdelta-phi": "采用稳定函数 φ 的位移法二阶分析。平衡方程建立在变形后的结构上：受压杆件失去弯曲刚度，受拉杆件则增加。φ 函数精确给出轴力 N 为常数的杆件的该刚度。由于 N 取决于位移，解需要迭代。",
   "course.second-order.doc.intro.so-pdelta-kg": "采用几何刚度矩阵的位移法二阶分析：在每根杆件的弹性刚度上加上与其轴力成正比的 K_G(N)。由于 N 取决于位移，解需要迭代，直到前后两次解一致。",
   "course.second-order.doc.intro.so-buckling-phi": "采用稳定函数的临界荷载：求出荷载需要乘以的系数 λ，使结构刚度不再正定。端部被约束的单根杆件单独屈曲（内部振型）不一定使 det K 为零：它可能给出一个极点，该极点可能在集成时抵消，而且若没有结点移动，则根本没有结点矩阵。因此这些振型按杆件逐根单独计数，并与 K(λ) 的负特征值个数相加。采用 φ 时，该计数是 λ 的超越函数，通过搜索其变化处求解。",
-  "course.second-order.doc.intro.so-buckling-kg": "采用几何矩阵的临界荷载：由于 K_G 与 N 成正比，把荷载乘以 λ 就是把 K_G 乘以 λ，临界荷载是特征值问题 (K_E + λ·K_G)·φ = 0 的最小正 λ。",
+  "course.second-order.doc.intro.so-buckling-kg": "临界荷载系数 λ₁ 是 (K_E + λ·K_G)·φ = 0 的最小正特征值。参考荷载模式乘以 λ₁ 得到临界荷载。",
   "course.second-order.doc.intro.assumptions": "材料为线弹性，位移相对于尺寸很小。每根杆件承受常轴力。跨间荷载通过其一阶固端作用计入。",
   "course.second-order.doc.intro.elastic": "杆件具有轴向刚度：每根杆件按其轴向刚度 EA 改变长度，其 N 由该长度变化得出，N = EA·δ/L。",
   "course.second-order.doc.intro.rigid": "杆件为轴向刚性，与手算相同：它们保持长度，其端部被联系在一起，N 由结点平衡得出。",

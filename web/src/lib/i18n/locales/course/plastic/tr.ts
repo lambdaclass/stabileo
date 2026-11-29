@@ -115,7 +115,7 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Bu adımda ne oluyor',
   'course.plastic.trace.summary': 'Adım {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Artımsal yöntem (olaydan olaya). İki mafsal arasında yapı doğrusaldır: λ = 1 için çözülür ve her kesit birim λ başına momentini, m, biriktirir. Bir kesiti Mp değerine götüren artım, |M + Δλ·m| = Mp koşulunu sağlayan en küçük Δλ > 0 değeridir: m, M ile aynı işaretliyse (Mp − |M|)/|m|, zıt işaretliyse (Mp + |M|)/|m|. En küçüğü bir sonraki olayı belirler: oraya Mp değerini koruyan ve serbestçe dönen bir mafsal konur ve yapının bir hiperstatik bilinmeyeni azalır. Bu, yapı bir mekanizma olana kadar tekrarlanır.',
+  'course.plastic.trace.help': "Artımsal yöntem (olaydan olaya). İki mafsal arasında yapı doğrusaldır: λ = 1 için çözülür ve her kesit birim λ başına momentini, m, biriktirir. Bir kesiti Mp değerine götüren artım, |M + Δλ·m| = Mp koşulunu sağlayan en küçük Δλ > 0 değeridir: m, M ile aynı işaretliyse (Mp − |M|)/|m|, zıt işaretliyse (Mp + |M|)/|m|. Örneklenen kesitlerdeki pozitif eğilme artımlarını tüm çubukların eksenel akma artımlarıyla (|N + Δλ·n| = Np) karşılaştırın. En küçük pozitif artım belirleyicidir.",
   'course.plastic.trace.solve': 'Daha önce oluşmuş {n} mafsalı olan mevcut yapı, λ = 1 için yüklerle çözülür: bu, her kesitte birim λ başına m momentini verir.',
   'course.plastic.trace.event': 'Mp değerine ilk ulaşan kesit {member} çubuğunda, x = {x}: m = {m}, biriken M = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'Np değerine ilk ulaşan {member} çubuğu: birim λ başına n = {n}, biriken N = {N}, Np = {np}.',
@@ -123,8 +123,8 @@ const words: Translations = {
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. İç kuvvetler ve yer değiştirmeler bu çözümün Δλ katı eklenerek birikir.',
   'course.plastic.trace.hinge': '{i} numaralı mafsal {member} çubuğuna, x = {x} konumuna konur: orada moment Mp değerinde kalır ve kesit serbestçe döner.',
   'course.plastic.trace.yield': '{member} çubuğu akar ({i} numaralı mafsal): Np değerini korur ve artık rijitlik katmaz.',
-  'course.plastic.trace.collapse': 'Bu mafsalla yapı bir mekanizmadır: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Başka hiçbir kesit Mp değerine ulaşamıyor: yapı bu yükler altında mekanizma oluşturmuyor.',
+  'course.plastic.trace.collapse': "Ayrık yapı bir mekanizma oluşturur. Tahmini göçme yük çarpanı λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Ayrık modelde bu yükler altında başka eğilme (Mp) veya eksenel akma (Np) olayı bulunamadı.",
   'course.plastic.trace.next': 'Yeni mafsalla yapının bir hiperstatik bilinmeyeni azalır ve sonraki adım yapıyı bu şekilde çözer.',
 
   'course.plastic.curve.title': 'λ–yer değiştirme diyagramı',

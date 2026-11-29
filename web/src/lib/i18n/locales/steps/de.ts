@@ -547,7 +547,7 @@ const stepsDe: Translations = {
   'steps.trusses.compat.aSize': 'Die Matrix A hat {m} Zeilen und {n} Spalten; sie ist zu groß, um sie vollständig darzustellen.',
   'steps.trusses.compat.KTitle': 'Globale Steifigkeitsmatrix K',
   'steps.trusses.compat.KLead': 'Die globale Steifigkeit ergibt sich, indem die Stabsteifigkeit auf die globalen Koordinaten übertragen wird.',
-  'steps.trusses.compat.KWhy': 'Die Stabkräfte leisten an q dieselbe virtuelle Arbeit wie an p, also Q = Aᵀ P. Mit P = k p und p = A q folgt Q = Aᵀ k A q, und K = Aᵀ k A ist symmetrisch.',
+  'steps.trusses.compat.KWhy': "Die Stabkräfte leisten an q dieselbe virtuelle Arbeit wie an p, also Q = Aᵀ P. Mit P = k p + P⁰ und p = A q folgt Q − Aᵀ P⁰ = Aᵀ k A q, und K = Aᵀ k A ist symmetrisch.",
   'steps.trusses.compat.KEntry': 'Ein Term als Beispiel',
   'steps.trusses.compat.KCaption': 'Globale Steifigkeitsmatrix.',
   'steps.trusses.compat.KSize': 'K ist eine symmetrische {n} × {n}-Matrix; sie ist zu groß, um sie vollständig darzustellen.',

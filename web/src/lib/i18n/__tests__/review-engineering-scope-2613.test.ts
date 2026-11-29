@@ -5,7 +5,7 @@ import { PUBLIC_LOCALES } from '../offered';
 
 for (const locale of PUBLIC_LOCALES) {
   const dictionary = allDictFor(locale);
-  it.skip.each([
+  it.each([
     ['course.plastic.trace.help', /Np/],
     ['course.plastic.trace.noMechanism', /Np/],
     ['course.plastic.trace.collapse', /λ ≈ \{lambda\}/],
@@ -18,7 +18,7 @@ for (const locale of PUBLIC_LOCALES) {
   });
 }
 const torsion = readRegistry().changes.find(row => row.id === 'rc-other-codes-torsion-unchecked')!;
-it.skip.each(Object.entries(torsion.explanation))('known wrong result: #2613 — %s distinguishes solid and hollow thresholds', (_, explanation) => {
+it.each(Object.entries(torsion.explanation))('known wrong result: #2613 — %s distinguishes solid and hollow thresholds', (_, explanation) => {
   expect(explanation).toContain('Acp²');
   expect(explanation).toContain('Ag²');
 });

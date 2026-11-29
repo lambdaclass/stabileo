@@ -550,7 +550,7 @@ const stepsNl: Translations = {
   "steps.trusses.compat.aSize": "Matrix A heeft {m} rijen en {n} kolommen; ze is te groot om volledig te tonen.",
   "steps.trusses.compat.KTitle": "Globale stijfheidsmatrix K",
   "steps.trusses.compat.KLead": "De globale stijfheid komt van het overbrengen van de staafstijfheid naar de globale coördinaten.",
-  "steps.trusses.compat.KWhy": "De staafkrachten verrichten dezelfde virtuele arbeid op q als op p, dus Q = Aᵀ P. Met P = k p en p = A q geeft dit Q = Aᵀ k A q, en K = Aᵀ k A is symmetrisch.",
+  "steps.trusses.compat.KWhy": "De staafkrachten verrichten dezelfde virtuele arbeid op q als op p, dus Q = Aᵀ P. Met P = k p + P⁰ en p = A q geeft dit Q − Aᵀ P⁰ = Aᵀ k A q, en K = Aᵀ k A is symmetrisch.",
   "steps.trusses.compat.KEntry": "Eén term, als voorbeeld",
   "steps.trusses.compat.KCaption": "Globale stijfheidsmatrix.",
   "steps.trusses.compat.KSize": "K is een symmetrische {n} × {n}-matrix; ze is te groot om volledig te tonen.",
