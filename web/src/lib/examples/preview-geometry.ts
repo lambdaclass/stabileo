@@ -16,8 +16,10 @@ export interface ExamplePreview {
   c: string;
   b: string;
   d: string;
-  /** Shells, as closed filled outlines. */
+  /** Shells, filled as one surface, without the mesh between them. */
   s: string;
+  /** The shells' outer edges (edges no two shells share): slab and wall outlines, openings. */
+  o?: string;
   /** Supports as flat [x, y, fixed, …] (fixed is 1 or 0); empty when there are too many to draw. */
   p: number[];
   /** Nodes as flat [x, y, …]; empty on models too dense for dots to read. */
@@ -34,7 +36,7 @@ const MAX_SEGMENTS = 6000;
 const DENSE_SEGMENTS = 320;
 /** Segments shorter than this, in preview units, add noise and no shape. */
 const MIN_DENSE_SEGMENT = 1.2;
-const MAX_SHELLS = 120;
+const MAX_SHELLS = 4000;
 const MAX_SUPPORTS = 28;
 const MAX_NODES = 40;
 /** A member within this angle of the vertical is a column, and of the horizontal a beam. */
@@ -112,7 +114,7 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
       a, b,
     });
   }
-  segs.sort((s, t) => t.depth - s.depth);
+  segs.sort((s, t) => s.depth - t.depth);
   const dense = segs.length > DENSE_SEGMENTS;
   const kept = thin(dense ? segs.filter((s) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= MIN_DENSE_SEGMENT) : segs, MAX_SEGMENTS);
   const draw = (list: Seg[]) => list.map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
@@ -123,15 +125,25 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
     : undefined;
 
   const rings: { pts: [number, number][]; depth: number }[] = [];
+  const edgeUse = new Map<string, { n: number; a: [number, number]; b: [number, number] }>();
   for (const ring of src.shells) {
     const pts = ring.map(q);
     if (pts.length < 3 || pts.some((v) => v === null)) continue;
     const depth = ring.reduce((d, id) => d + (at.get(id)?.depth ?? 0), 0) / ring.length;
     rings.push({ pts: pts as [number, number][], depth });
+    ring.forEach((id, i) => {
+      const j = ring[(i + 1) % ring.length];
+      const k = id < j ? `${id}-${j}` : `${j}-${id}`;
+      const e = edgeUse.get(k);
+      if (e) e.n++;
+      else edgeUse.set(k, { n: 1, a: pts[i]!, b: pts[(i + 1) % ring.length]! });
+    });
   }
-  rings.sort((s, t) => t.depth - s.depth);
+  rings.sort((s, t) => s.depth - t.depth);
   const shells = thin(rings, MAX_SHELLS)
     .map((r) => `M${r.pts.map((v) => `${v[0]} ${v[1]}`).join('L')}Z`).join('');
+  const outline = [...edgeUse.values()].filter((e) => e.n === 1 && (e.a[0] !== e.b[0] || e.a[1] !== e.b[1]))
+    .map((e) => `M${e.a[0]} ${e.a[1]}l${r1(e.b[0] - e.a[0])} ${r1(e.b[1] - e.a[1])}`).join('');
 
   const seenP = new Set<string>();
   const p: number[] = [];
@@ -151,6 +163,7 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
     s: shells,
     p: p.length / 3 <= MAX_SUPPORTS ? p : [],
     n,
+    ...(outline ? { o: outline } : {}),
     ...(bands ? { z: bands } : {}),
   };
 }

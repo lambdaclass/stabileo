@@ -59,7 +59,7 @@ describe('preview geometry', () => {
     expect(numbers(p.b).length).toBeGreaterThan(0);
   });
 
-  it('projects space models in isometric with Z up, far members drawn first', () => {
+  it('projects space models in isometric with Z up, depth growing toward the viewer', () => {
     expect(project(0, 0, 5, false).y).toBeLessThan(project(0, 0, 0, false).y);
     expect(project(1, 0, 0, false).x).toBeGreaterThan(0);
     expect(project(0, 1, 0, false).x).toBeLessThan(0);
