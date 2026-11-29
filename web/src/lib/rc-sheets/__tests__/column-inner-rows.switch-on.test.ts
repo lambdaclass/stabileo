@@ -199,3 +199,25 @@ describe('the ties drawn round a column\'s bars', () => {
     expect(worst(d)).toBeGreaterThanOrEqual(-TIE_TOLERANCE);
   });
 });
+
+it.skip.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, true]] as const)('known wrong result: #2670 inner %s face aligns %i bars with %i positions where symmetric', (axis, count, outer, aligned) => {
+  const cage = { corner: 20, nx: outer, dx: 20, ny: outer, dy: 20, tieDia: 10, tieSpacing: 0.15, inner: { dia: 16, nx: axis === 'b' ? count : 0, ny: axis === 'h' ? count : 0 } };
+  const { rows, bars } = columnLayout({ b: 0.6, h: 0.6 }, cage, 0.03);
+  expect(rows[0]!.aligned).toBe(aligned);
+  const positions = axis === 'b' ? rows[0]!.xs : rows[0]!.ys;
+  expect(positions).toHaveLength(count);
+  if (aligned) {
+    for (const p of positions) expect(bars.some(bar => bar.row === axis && (axis === 'b' ? bar.x : bar.y) === p)).toBe(true);
+  }
+});
+
+it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
+  const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
+  const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
+  for (const [pitch, passes] of [[0.076, true], [0.065, false]] as const) {
+    const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
+    expect(Math.hypot(pitch, 0.008) - 0.024 >= 0.048).toBe(passes);
+    const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});
+    expect(row.verifications.find(v => v.label === 'rcSheets.v.colSpacing')?.ok).toBe(passes);
+  }
+});
