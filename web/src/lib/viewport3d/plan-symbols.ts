@@ -62,7 +62,15 @@ function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[]; pro
     const fam = familyOf(sh.materialId);
     const size = fam === 'steel' ? modelStore.sections.get(sh.sectionId)?.name ?? '' : `${cm(sh.width)}×${cm(sh.height)}`;
     const off = sh.width / 2 + 0.2;
-    labels.push({ at: { x: (sh.a.x + sh.b.x) / 2 + v.x * off, y: (sh.a.y + sh.b.y) / 2 + v.y * off }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
+    // A beam over several spans is named in the middle of its longest, clear of the columns between them.
+    let mid = { x: (sh.a.x + sh.b.x) / 2, y: (sh.a.y + sh.b.y) / 2 }, longest = -1;
+    for (const id of g.members.elements ?? []) {
+      const e = modelStore.elements.get(id), i = e && modelStore.nodes.get(e.nodeI), j = e && modelStore.nodes.get(e.nodeJ);
+      if (!i || !j) continue;
+      const len = Math.hypot(j.x - i.x, j.y - i.y);
+      if (len > longest) { longest = len; mid = { x: (i.x + j.x) / 2, y: (i.y + j.y) / 2 }; }
+    }
+    labels.push({ at: { x: mid.x + v.x * off, y: mid.y + v.y * off }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
   }
   return { hatch, labels, profiles };
 }
