@@ -314,3 +314,12 @@ it('known wrong result: #1927 — an assigned singular geometry outside the impo
     expect(playableVariant({ ...ex, questionsOnly }, { values: { L: singular === 1 ? 2 : singular - 1 }, supports: {} }).model.nodes[1]).toEqual([1, 0]);
   }
 });
+
+it.skip.each(['guidedX', 'guidedZ'] as const)('known wrong result: #1927 — %s contributes translation and rotation to planar degree', type => {
+  const other = type === 'guidedZ' ? 'rollerX' : 'rollerZ';
+  const nodes: [number, number][] = type === 'guidedZ' ? [[0, 0], [3, 0]] : [[0, 0], [0, 3]];
+  const model = { nodes, elements: [[0, 1]] as [number, number][], supports: [{ node: 0, type }, { node: 1, type: other as 'rollerX' | 'rollerZ' }] };
+  expect(kinematicsOf(model)).toEqual({ classification: 'isostatic' });
+  expect(kinematicsOf({ ...model, supports: [{ node: 0, type }, { node: 1, type: 'pinned' }] }))
+    .toEqual({ classification: 'hyperstatic', degree: 1 });
+});
