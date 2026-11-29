@@ -50,7 +50,7 @@ export function pierCombos(pier: Pick<Pier, 'centroid'>, walls: readonly Pick<Wa
       if (!b) { lacks = true; continue; }
       n += b.n; mx += b.mx + p.y * b.n; my += b.my - p.x * b.n; vx += b.vx; vy += b.vy;
     }
-    if (lacks) missing.push(name);
+    if (lacks) { missing.push(name); continue; }
     combos.push({ combo: name, n, mx: mx - pier.centroid.y * n, my: my + pier.centroid.x * n, vx, vy });
   }
   return { combos, missing };
@@ -149,7 +149,7 @@ export function checkPier(pier: Pick<Pier, 'outline' | 'centroid'>, bars: readon
   });
   const worst = ratios.reduce((w, x, i) => (x > ratios[w]! ? i : w), 0);
   const ratio = Math.max(0, ...ratios);
-  return { ratios, ratio, ok: ratio <= 1 + 1e-6, combo: combos[worst]?.combo ?? '', bars: bars.length, ast: bars.reduce((s, b) => s + b.area, 0) * 1e4 };
+  return { ratios, ratio, ok: ratios.length > 0 && ratio <= 1 + 1e-6, combo: combos[worst]?.combo ?? '', bars: bars.length, ast: bars.reduce((s, b) => s + b.area, 0) * 1e4 };
 }
 
 /** The ties a column zone takes: the column's for its thickest bar, at the column's spacing or closer, and the boundary hoops of its walls where closer or thicker. */

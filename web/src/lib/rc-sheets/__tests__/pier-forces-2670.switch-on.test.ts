@@ -18,13 +18,13 @@ const [P] = recognizePiers([W], [C]);
 const bars = pierBars(P!, [{ wall: W, cover: 0.025, adopted: legA }], []);
 const mat = { fc: 25, fy: 420 };
 
-it.skip('known wrong result: #2670 a pier section checked against no force combination is not verified', () => {
+it('a pier section checked against no force combination is not verified', () => {
   const k = checkPier(P!, bars, mat, []);
   expect(k.ok).toBe(false);
   expect(k.ratios).toEqual([]);
 });
 
-it.skip('known wrong result: #2670 a combination a member of the pier lacks gives no partial resultant to check', () => {
+it('a combination a member of the pier lacks gives no partial resultant to check', () => {
   const { combos, missing } = pierCombos(P!, [wd(['U1', 'U2'])], [cd(['U1'])]);
   expect(missing).toEqual(['U2']);
   expect(combos.map((k) => k.combo)).toEqual(['U1']);

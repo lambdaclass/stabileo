@@ -11,7 +11,7 @@ import { columnLabel, type ColumnDemand, type ColumnRow } from './column-row';
 import { insideConvex, type P, type Pier, type PierWall } from './piers';
 import type { Fmt } from './format';
 import type { WallRow } from './wall-row';
-import { check, isGenerous, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type StepGroup } from './types';
+import { check, isGenerous, missingForceCheck, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type StepGroup } from './types';
 
 export interface PierZone extends ZoneBars { key: string; name: string; start: ColumnAdopted; proposed: ColumnAdopted; isAdopted: boolean; host: string }
 
@@ -103,7 +103,7 @@ export function pierSteps(p: PierDesign, fmt: Fmt): StepGroup {
   };
 }
 
-const forcesLine = (p: PierDesign): CheckLine[] => (p.missing.length ? [check('rcSheets.v.forcesMissing', false, { demand: p.missing.join(', ') })] : []);
+const forcesLine = (p: PierDesign): CheckLine[] => { const c = missingForceCheck(p.missing, p.combos.length); return c ? [c] : []; };
 
 /** A wall's row as a leg of the pier: the section's check in place of its own in-plane one, the columns inside it drawn with their bars. */
 export function legOfPier(row: WallRow, p: PierDesign, fmt: Fmt): WallRow {
