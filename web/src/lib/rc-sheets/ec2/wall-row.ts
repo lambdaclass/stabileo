@@ -71,10 +71,15 @@ function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m:
   const dd = 0.8 * L;
   const asl = rhoV * t * (L / 2) + (a.boundary ? (a.boundary.count / 2) * barArea(a.boundary.diameter) * 1e-4 : 0);
   const aswS = a.horizontal.spacing > 0 ? (a.curtains * barArea(a.horizontal.diameter) * 1e-4) / a.horizontal.spacing : 0;
-  const shear = d.combos.map((k) => shearCapacity(t, dd, asl, aswS, m, p, Math.max(0, k.pu) / (L * t * KPA)));
-  const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
-  const s0 = ec2Shear({ bw: t, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: vuMax }, p);
-  const rhoHShear = vuMax > s0.vrdc ? vuMax / (s0.z * m.fyd * KPA * s0.cotTheta) / t : 0;
+  const sigmas = d.combos.map((k) => k.pu / (L * t * KPA));
+  const shear = d.combos.map((_, i) => shearCapacity(t, dd, asl, aswS, m, p, sigmas[i]!));
+  const links = d.combos.map((k, i) => {
+    const s = ec2Shear({ bw: t, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: Math.max(0, k.vu), sigmaCp: sigmas[i]! }, p);
+    return { s, rho: k.vu > s.vrdc ? k.vu / (s.z * m.fyd * KPA * s.cotTheta) / t : 0, over: Math.max(0, k.vu) / Math.max(s.vrdc, 1e-9) };
+  });
+  const s0 = links.reduce<typeof links[number] | undefined>((g, x) => (!g || x.rho > g.rho + 1e-12 || (Math.abs(x.rho - g.rho) <= 1e-12 && x.over > g.over) ? x : g), undefined)?.s
+    ?? ec2Shear({ bw: t, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: 0 }, p);
+  const rhoHShear = Math.max(0, ...links.map((x) => x.rho));
   const outs = d.combos.map((k) => outOfPlane(d, c, a, m, k.pu, k.muV, k.muH));
   return {
     pm: d.combos.map((k) => inPlane(d, c, a, m, k.pu, k.mu)),

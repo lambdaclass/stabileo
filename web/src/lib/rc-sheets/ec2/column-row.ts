@@ -96,7 +96,7 @@ function read(model: ColumnModel, a: ColumnAdopted, c: ColumnContext, demands = 
 function shearOf(set: Ec2Set, d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, m: Mat) {
   const ct = crossties(d, a, c), ab = barArea(a.tieDia) * 1e-4, d2 = coverToBar(c, a.tieDia, a.corner);
   return d.cases.map((k) => {
-    const sigma = Math.max(0, k.puMin ?? k.pu) / (d.b * d.h * KPA);
+    const sigma = (k.puMin ?? k.pu) / (d.b * d.h * KPA);
     const x = shearCapacity(d.b, d.h - d2, (2 * barArea(a.corner) + a.nx * barArea(a.dx)) * 1e-4, a.tieSpacing > 0 ? ((2 + ct.x) * ab) / a.tieSpacing : 0, m, set.p, sigma);
     const y = shearCapacity(d.h, d.b - d2, (2 * barArea(a.corner) + a.ny * barArea(a.dy)) * 1e-4, a.tieSpacing > 0 ? ((2 + ct.y) * ab) / a.tieSpacing : 0, m, set.p, sigma);
     return { x: ratioOf(k.vx ?? 0, x.vrd), y: ratioOf(k.vy ?? 0, y.vrd), px: x.vrd, py: y.vrd };

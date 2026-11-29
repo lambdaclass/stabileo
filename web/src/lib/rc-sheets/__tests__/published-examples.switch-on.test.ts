@@ -36,7 +36,7 @@ describe('EN 1992-1-1, JRC worked examples of a building (EUR 26566)', () => {
 
   it('shear at support A: ρl = 0.61 %, k = 1.73, VRd,c = 47.90 kN; Asw/s = 317 mm²/m carries VEd = 115.52 kN at cotθ = 2.5, VRd,max = 259.8 kN', () => {
     const asl = 0.0061 * 0.25 * 0.372;
-    const s = shearCapacity(0.25, 0.372, asl, 317e-6, m, p);
+    const s = shearCapacity(0.25, 0.372, asl, 317e-6, m, p, 0);
     expect(s.k).toBeCloseTo(1.73, 2);
     expect(s.vrdc).toBeCloseTo(47.9, 0);
     expect(s.cot).toBeCloseTo(2.5, 6);

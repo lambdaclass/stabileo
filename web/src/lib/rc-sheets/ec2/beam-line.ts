@@ -8,6 +8,8 @@ import { EC2_BENDS, designAnchorage, hookAlpha, lapLength, mandrel, matOf, minSt
 import { beamCapacity } from './beam-section';
 import { makeBeamRow } from './beam-row';
 
+const KPA = 1000;
+
 const goodBond = (top: boolean, h: number) => !top || h <= 0.25 + 1e-9;
 
 export function ec2LineCode(set: Ec2Set): LineCode {
@@ -24,7 +26,7 @@ export function ec2LineCode(set: Ec2Set): LineCode {
     moments: (c, qs) => { const m = mat(c); return qs.map((q) => beamCapacity(q.demand, c.cover, q.sd, q.tension, q.compression, q.sagging, q.nc ?? 0, m, set.p).mrd); },
     shear: (c, q, st) => {
       const m = mat(c), d = q.demand.h - c.cover - st.dia / 1000 - 0.01;
-      const r = shearCapacity(q.demand.b, d, groupsArea(q.tension) * 1e-4, st.spacing > 0 ? (st.legs * barArea(st.dia) * 1e-4) / st.spacing : 0, m, set.p);
+      const r = shearCapacity(q.demand.b, d, groupsArea(q.tension) * 1e-4, st.spacing > 0 ? (st.legs * barArea(st.dia) * 1e-4) / st.spacing : 0, m, set.p, (q.nc ?? 0) / (q.demand.b * q.demand.h * KPA));
       return { design: r.vrd, nominal: r.vrd };
     },
     cutoff: (input) => ({ legality: input.inTensionZone ? 'lowShear' : 'notInTension', extraStirrups: null }),

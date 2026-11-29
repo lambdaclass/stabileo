@@ -54,7 +54,7 @@ describe('EC2 beam row', () => {
     const k = 1 + Math.sqrt(200 / 559), rho = 9.425e-4 / (0.3 * D);
     const vrdc = 0.12 * k * (100 * rho * 25) ** (1 / 3) * 0.3 * D * 1000;
     expect(vrdc).toBeCloseTo(77.6, 0);
-    expect(shearCapacity(0.3, D, 9.425e-4, 0, m, EC2_RECOMMENDED).vrdc).toBeCloseTo(vrdc, 1);
+    expect(shearCapacity(0.3, D, 9.425e-4, 0, m, EC2_RECOMMENDED, 0).vrdc).toBeCloseTo(vrdc, 1);
     // VEd = 250 kN: VRd,max(cotθ = 2.5) = 0.3·0.503·0.54·16 667/(2.5 + 0.4) = 468 kN ≥ VEd, so cotθ = 2.5;
     // Asw/s = 250/(0.9·0.559·434 783·2.5) = 4.572 cm²/m, two legs: 2.286 cm²/m each.
     const r = makeBeamRow(EC2_SET)(beam({ vu: { value: 250 } }), ctx, undefined, f);

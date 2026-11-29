@@ -81,7 +81,7 @@ export function makeSlabRow(set: Ec2Set) {
     const shearOf = (dir: 'X' | 'Y') => {
       const top = meshArea(a[`top${dir}`]) > 0, face: SlabFace = top ? `top${dir}` : `bottom${dir}`;
       const asl = Math.min(meshArea(a[`bottom${dir}`]), meshArea(a[face]) || Infinity);
-      return shearCapacity(1, faces[face].d, (Number.isFinite(asl) ? asl : 0) * 1e-4, 0, m, p).vrdc;
+      return shearCapacity(1, faces[face].d, (Number.isFinite(asl) ? asl : 0) * 1e-4, 0, m, p, 0).vrdc;
     };
     const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearOf('Y') } };
     const asMax = p.beamMaxRatio * d.h * 1e4;

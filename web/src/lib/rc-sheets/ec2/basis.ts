@@ -95,7 +95,7 @@ export const minSteel = (m: Mat, p: Ec2Params, bt: number, d: number) => Math.ma
 
 export interface ShearCap { vrdc: number; vrds: number; vrdMax: number; cot: number; vrd: number; z: number; nu1: number; k: number; rhoL: number; rhoWMin: number }
 
-export function shearCapacity(bw: number, d: number, asl: number, aswS: number, m: Mat, p: Ec2Params, sigmaCp = 0, cotMax = p.cotThetaMax): ShearCap {
+export function shearCapacity(bw: number, d: number, asl: number, aswS: number, m: Mat, p: Ec2Params, sigmaCp: number, cotMax = p.cotThetaMax): ShearCap {
   const base = ec2Shear({ bw, d, fck: m.fck, fyk: m.fyk, asl, VEd: 0, sigmaCp }, p);
   const z = 0.9 * d, fywd = m.fyd * KPA;
   const vMax = (cot: number) => (bw * z * base.nu1 * m.fcdShear * KPA) / (cot + 1 / cot);
