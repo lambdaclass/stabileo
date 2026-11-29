@@ -21,6 +21,7 @@
 import type { Section, Material, Element } from '../store/model.svelte';
 import { resolveCanonicalSection, isGeometryBacked } from '../section/canonical';
 import { analyzeSectionPlastic } from './wasm-solver';
+import { knownIssueMessage } from './known-issue-message';
 
 export type MpSource = 'geometry' | 'rectangle' | 'estimated';
 
@@ -118,9 +119,14 @@ export function plasticMoments(
     }
     const section = sections.get(e.sectionId);
     if (!section) continue;
-    const declared = materials.get(e.materialId)?.fy;
-    const fyAssumed = !(declared !== undefined && declared > 0);
-    const fy = fyAssumed ? DEFAULT_FY : declared;
+    const material = materials.get(e.materialId);
+    const declared = material?.fy;
+    if (!material || declared !== undefined && (!Number.isFinite(declared) || declared <= 0)) {
+      throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error',
+        elementIds: [e.id], value: e.sectionId, message: `Invalid plastic capacity for member ${e.id}` }));
+    }
+    const fyAssumed = declared === undefined;
+    const fy = declared ?? DEFAULT_FY;
     const modulus = moduli.get(e.sectionId) ?? plasticModulus(section);
     moduli.set(e.sectionId, modulus);
     groups.set(key, {
@@ -187,11 +193,11 @@ export function plasticInput3D(
 ) {
   const moments = plasticMoments3D(sections, materials, elements);
   const assumed = moments.filter(m => m.fyAssumed || m.source === 'estimated' || m.sourceZ === 'estimated').map(m => m.name);
-  return { moments, assumed, materials: plasticMaterials(materials) };
+  return { moments, assumed, materials: plasticMaterials(moments) };
 }
 
-export function plasticMaterials(materials: Map<number, Material>) {
-  return Object.fromEntries([...materials].map(([id, mat]) => [id, { fy: mat.fy && mat.fy > 0 ? mat.fy : DEFAULT_FY }]));
+export function plasticMaterials(moments: SectionMp[]) {
+  return Object.fromEntries(moments.map(m => [m.materialId, { fy: m.fy }]));
 }
 
 export function plasticWireSections<

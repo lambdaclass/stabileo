@@ -32,6 +32,7 @@ import { isCompositeCase, symbolOfCase, symbolOfType, symbolsByAlternativeSet } 
  * Pure: no store, no runes.
  */
 import { modelAliasRefusalFeature } from '../model/canonical-aliases';
+import { DEFAULT_FY } from '../engine/plastic-moments';
 import type { ArcSpec } from '../model/curved-member';
 import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/plate-analysis';
 import { plateSurfaceOf } from '../model/physical/plate';
@@ -66,7 +67,7 @@ export const FEATURE_IDS = [
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
-  'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
+  'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
   'concreteMembers', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'jointDesigns',
   'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'shellEdgeLoads', 'eccentricities',
@@ -159,6 +160,12 @@ export interface FeatureSnapshot extends FeatureSnapshotFields {
 }
 
 export interface FeatureContext {
+  plasticInput?: {
+    solver: { elements: Record<string, { type: string; sectionId: number; materialId: number }> };
+    sections: Record<string, unknown>;
+    materials: Record<string, unknown>;
+    mpOverrides?: Record<string, unknown>;
+  };
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
   drawPlane2D?: DrawPlane;
@@ -548,11 +555,19 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (elements.some((e) => e.type === 'gap' || e.type === 'contact' || e.behaviour === 'tensionOnly' || e.behaviour === 'compressionOnly')
     || s.gapElements?.length || s.nodeToSurfacePairs?.length || s.upliftSupports?.length) f.add('contactElements');
   let steel = 0, concrete = 0, steelWithoutConnection = 0, steelDeclaredLb = 0, steelChainEnd = 0;
-  const sectionMaterials = new Map<number, number>();
+  const plastic = ctx.plasticInput;
+  if (plastic && Object.values(plastic.solver.elements).some(e =>
+    e.type === 'frame' && Object.hasOwn(plastic.sections, e.sectionId)
+    && !Object.hasOwn(plastic.mpOverrides ?? {}, e.sectionId) && !Object.hasOwn(plastic.materials, e.materialId))) {
+    f.add('missingDerivedPlasticMaterial');
+  }
+  const sectionMaterials = new Map<number, string>();
   for (const e of elements) {
     if (e.sectionId !== undefined) {
-      if (sectionMaterials.has(e.sectionId) && sectionMaterials.get(e.sectionId) !== e.materialId) f.add('sharedSectionMaterials');
-      sectionMaterials.set(e.sectionId, e.materialId);
+      const material = materials.get(e.materialId);
+      const strength = material ? `fy:${material.fy ?? DEFAULT_FY}` : `unknown:${e.materialId}`;
+      if (sectionMaterials.has(e.sectionId) && sectionMaterials.get(e.sectionId) !== strength) f.add('sharedSectionMaterials');
+      sectionMaterials.set(e.sectionId, strength);
     }
     if (e.type === 'truss' || e.type === 'cable') f.add('trussMembers');
     else if (e.type === 'frame') f.add('frameMembers');

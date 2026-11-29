@@ -152,7 +152,7 @@ it('known wrong result: #1927 — the envelope probe recovers crossing moment ca
   expect(envelopeRangeAt(data, 3, 0.5)).toBeNull();
 });
 
-it.skip.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
+it.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
   'known wrong result: #1927 — the canvas strokes both envelope bounds from %s to %s', async (low, high) => {
     const { drawEnvelopeDiagrams } = await import('../draw-diagrams');
     const strokes: number[] = [];

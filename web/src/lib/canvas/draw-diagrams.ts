@@ -425,18 +425,15 @@ export function drawEnvelopeDiagrams(
       ));
     }
 
-    // Draw positive envelope curve (if any positive values)
-    const hasPos = elemEnv.posValues.some(v => v > 1e-6);
-    if (hasPos) {
+    const distinct = elemEnv.posValues.some((v, i) => v !== elemEnv.negValues[i]);
+    if (distinct || elemEnv.posValues.some(v => v !== 0)) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenPos, colors.posFill, colors.posStroke);
       painted = true;
       // Labels
       drawEnvelopeLabels(dc.ctx, envLabels, screenBaseline, screenPos, elemEnv.posValues, kind, colors.posText, showAllValues, envelopeData.globalMax);
     }
 
-    // Draw negative envelope curve (if any negative values)
-    const hasNeg = elemEnv.negValues.some(v => v < -1e-6);
-    if (hasNeg) {
+    if (distinct) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenNeg, colors.negFill, colors.negStroke);
       painted = true;
       // Labels

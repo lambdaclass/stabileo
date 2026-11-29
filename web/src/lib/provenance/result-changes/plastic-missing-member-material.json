@@ -8,7 +8,7 @@
   "when": {
     "allOf": [
       [
-        "frameMembers"
+        "missingDerivedPlasticMaterial"
       ],
       [
         "analysis:plastic"

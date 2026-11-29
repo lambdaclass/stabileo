@@ -90,7 +90,7 @@ it('known wrong result: #1927 — missing member strength and a failed solve ret
   }
 });
 
-it.skip.each([0, -1, NaN, Infinity])('known wrong result: #1927 — a declared yield strength of %s invalidates every member capacity path', fy => {
+it.each([0, -1, NaN, Infinity])('known wrong result: #1927 — a declared yield strength of %s invalidates every member capacity path', fy => {
   const { loaded } = cantilevers('2d', 355);
   const element = modelStore.elements.get(loaded)!;
   const original = modelStore.materials.get(element.materialId)!;

@@ -589,7 +589,7 @@ it('known wrong result: #1927 — a plain education beam cannot explain a change
   expect(judge('plain education beam', { 'base.reactions[n1].rz': 1 }, { 'base.reactions[n1].rz': 2 }, applicable).kind).toBe('unexplained');
 });
 
-it.skip.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])(
+it.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])(
   'known wrong result: #1927 — equal fully specified member strengths cannot explain a collapse factor through %s', id => {
     const features = modelFeatures({ analysisMode: 'pro',
       elements: [1, 2].map(i => [i, { id: i, type: 'frame', nodeI: i, nodeJ: i + 1, sectionId: 1, materialId: i }]),
@@ -602,3 +602,11 @@ it.skip.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])
     expect(applicable).toHaveLength(0);
   },
 );
+
+it('distinguishes an absent yield record from a supplied plastic moment on the same member', () => {
+  const wire = { solver: { elements: { 1: { type: 'frame', sectionId: 1, materialId: 2 } } },
+    sections: { 1: {} }, materials: { 1: { fy: 235 } } };
+  expect(modelFeatures({}, { plasticInput: wire })).toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, mpOverrides: { 1: [10, 20] } } })).not.toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
+});

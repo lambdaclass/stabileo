@@ -9,7 +9,7 @@
  * confirms it (engine `plastic_limit_2d`).
  */
 import { modelStore, uiStore } from '../store';
-import { plasticMoments, capacitiesByMember, plasticMaterials, plasticWireSections, DEFAULT_FY, type SectionMp } from '../engine/plastic-moments';
+import { plasticMoments, capacitiesByMember, plasticMaterials, plasticWireSections, type SectionMp } from '../engine/plastic-moments';
 import { plasticCollapse2D, type PlasticCollapseResult } from '../engine/plastic-collapse';
 import { advancedRefusal2D, variableRefusal2D } from '../engine/solver-service';
 import { t } from '../i18n';
@@ -46,19 +46,22 @@ function withheld(): PlasticWithheld {
  * refused too: its λc = 0 read as "does not collapse".
  */
 export function runPlasticCollapse(): PlasticRun | null {
+  const mps = plasticMoments(modelStore.sections, modelStore.materials, modelStore.elements);
   const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
   if (!input) return null;
   const refusal = variableRefusal2D(modelStore.model) ?? advancedRefusal2D(input);
   if (refusal) throw new Error(refusal);
-  const mps = plasticMoments(modelStore.sections, modelStore.materials, modelStore.elements);
+  const capacities = capacitiesByMember(mps);
   const mp = memberPlasticMoments(input, mps);
   const result = plasticCollapse2D(input, {
     mp: (id) => mp.get(id) ?? Infinity,
     np: (id) => {
       const e = input.elements.get(id)!;
-      const fy = modelStore.materials.get(e.materialId)?.fy || DEFAULT_FY;
+      const capacity = capacities.get(id);
+      if (!capacity) throw new Error(knownIssueMessage({ code: 'plastic_capacity_missing', severity: 'error', elementIds: [id],
+        value: e.sectionId, message: `Missing plastic capacity for member ${id}` }));
       const a = input.sections.get(e.sectionId)?.a ?? 0;
-      return fy * 1000 * a;
+      return capacity.fy * 1000 * a;
     },
   });
   if (result.unloaded) throw new Error(t('advanced.plasticNoLoads'));
@@ -78,7 +81,7 @@ export function runPlasticCollapse(): PlasticRun | null {
 function tagPlasticCertificate(result: object, input: SolverInput, moments: SectionMp[]): void {
   if (moments.some(m => !(m.mp > 0 && Number.isFinite(m.mp)))) return;
   const { elements, elastic, sections, mpOverrides } = plasticWireSections(input, moments, m => m.mp);
-  const materials = plasticMaterials(modelStore.materials);
+  const materials = plasticMaterials(moments);
   // The certificate refuses temperatures, settlements and axial span loads. None changes the
   // bending collapse factor (an axial span load does the same work as its shares at the nodes),
   // so it certifies the model without them, as the limit analysis solves it.
