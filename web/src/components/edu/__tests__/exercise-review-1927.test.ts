@@ -159,7 +159,7 @@ it('reviews the matching built-in revision when the library has an edited copy o
   expect(matchingSubmissionSpec([original], { ...file, exerciseId: 'different' })).toBeNull();
 });
 
-it.skip('known wrong result: #1927 — ambiguous historical submissions cannot be assigned by list order', () => {
+it('known wrong result: #1927 — ambiguous historical submissions cannot be assigned by list order', () => {
   const original = exercise();
   const edited = { ...original, model: { ...original.model, nodes: [[0, 0], [8, 0]] as [number, number][] } };
   const file = examSubmission(original, 0, []);

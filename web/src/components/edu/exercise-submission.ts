@@ -141,7 +141,7 @@ export function fromSubmissionFile(text: string): SubmissionParse {
       answer: typeof a.answer === 'string' ? a.answer : '',
       unit: typeof a.unit === 'string' ? a.unit : undefined,
       outcome: a.outcome === 'correct' || a.outcome === 'incorrect' ? a.outcome : 'pending',
-      revealed: a.revealed === true,
+      ...(a.revealed !== undefined ? { revealed: a.revealed === true } : {}),
       ...(isSketch(a.sketch) ? { sketch: a.sketch } : {}),
     });
   }

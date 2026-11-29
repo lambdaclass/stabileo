@@ -20,6 +20,7 @@ let title = $state('');
 let timer: Timer | null = null;
 const monotonicNow = () => performance.now();
 let clock = monotonicNow;
+let suspended: { wall: number; server: number } | null = null;
 
 function clearTimer(): void {
   if (timer !== null) clearTimeout(timer);
@@ -62,6 +63,18 @@ export const examLock = {
     return serverTime();
   },
 
+  suspend(): void {
+    if (locked && !suspended) suspended = { wall: Date.now(), server: serverTime() };
+  },
+
+  resume(): void {
+    if (!suspended) return;
+    const elapsed = Math.max(0, Date.now() - suspended.wall);
+    offsetMs = Math.max(serverTime(), suspended.server + elapsed) - clock();
+    suspended = null;
+    if (locked && deadlineMs !== null) scheduleRelease(deadlineMs);
+  },
+
   syncClock(serverNow: string): void {
     const at = Date.parse(serverNow);
     if (!Number.isFinite(at)) return;
@@ -77,7 +90,9 @@ export const examLock = {
 
   /** Locks until the deadline plus the grace. Refuses (and stays open) when that has already passed or the times are unreadable. */
   engage(timing: EngageInput): boolean {
-    return examLock.updateDeadline(timing) === 'locked';
+    const state = examLock.updateDeadline(timing);
+    if (state === 'invalid' && locked) examLock.release('error');
+    return state === 'locked';
   },
 
   updateDeadline({ deadlineAt, serverNow }: EngageInput): 'invalid' | 'expired' | 'locked' {
@@ -94,6 +109,7 @@ export const examLock = {
 
   release(why: ReleaseReason): void {
     clearTimer();
+    suspended = null;
     reason = why;
     deadlineMs = null;
     locked = false;
@@ -108,6 +124,7 @@ export const examLock = {
     offsetMs = 0;
     reason = null;
     title = '';
+    suspended = null;
     clock = now;
   },
 };

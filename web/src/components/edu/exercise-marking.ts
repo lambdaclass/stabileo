@@ -1,4 +1,4 @@
-import { matchesExerciseRevision } from './exercise-variant';
+import { exerciseRevision, matchesExerciseRevision } from './exercise-variant';
 import { assignedAnswers } from './exercise-questions';
 import type { ElementForces } from '../../lib/engine/types';
 import { t } from '../../lib/i18n';
@@ -87,12 +87,19 @@ export function formatAnswer(value: number): string {
 const fixed = (v: number | null) => (v === null || !Number.isFinite(v) ? undefined : formatAnswer(v));
 
 export function matchingSubmissionSpec(candidates: EduExerciseSpec[], sub: Submission): EduExerciseSpec | null {
-  return candidates.find(spec => {
-    if (spec.id !== sub.exerciseId) return false;
-    if (!sub.exerciseRevision) return true;
-    try { return matchesExerciseRevision(variantOf(spec, submissionVariant(spec, sub).which), sub.exerciseRevision); }
-    catch { return false; }
-  }) ?? null;
+  const matches = new Map<string, EduExerciseSpec>();
+  for (const spec of candidates) {
+    if (spec.id !== sub.exerciseId) continue;
+    try {
+      const resolved = variantOf(spec, submissionVariant(spec, sub).which);
+      if (sub.exerciseRevision && !matchesExerciseRevision(resolved, sub.exerciseRevision)) continue;
+      const revision = exerciseRevision(resolved);
+      if (!matches.has(revision)) matches.set(revision, spec);
+    } catch {
+      if (!sub.exerciseRevision) return null;
+    }
+  }
+  return matches.size === 1 ? matches.values().next().value ?? null : null;
 }
 
 /** Rebuilds the variant the submission was made against, solves it and marks every keyed answer again. Null when it cannot. */

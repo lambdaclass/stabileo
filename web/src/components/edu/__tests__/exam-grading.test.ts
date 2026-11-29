@@ -115,7 +115,7 @@ describe("the teacher's browser grades again from the seed and the stored answer
 });
 
 describe('grades as CSV', () => {
-  it.skip('known wrong result: #1927 — protects spreadsheet fields after whitespace trimming', () => {
+  it('known wrong result: #1927 — protects spreadsheet fields after whitespace trimming', () => {
     expect(gradesCsv(['\nneutral', ' =1', '  +2', '  @command', '  -3', 'Ada'], [])).toBe('"\'\nneutral",\' =1,\'  +2,\'  @command,\'  -3,Ada\r\n');
   });
 

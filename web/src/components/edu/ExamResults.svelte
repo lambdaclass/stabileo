@@ -20,7 +20,7 @@
   }
   onMount(() => { if (!engineReady) void loadEngine(); });
   const attempt = $derived(session.attempt);
-  const grade = $derived(engineReady && attempt?.reveal_allowed && session.spec ? gradeAttempt(session.spec, attempt.seed, attempt.answers) : null);
+  const grade = $derived(engineReady && attempt?.reveal_allowed && session.spec ? gradeAttempt(session.spec, attempt.seed, attempt.answers, '', attempt.code) : null);
   const pct = $derived(grade ? Math.round(grade.fraction * 100) : 0);
 
   $effect(() => {

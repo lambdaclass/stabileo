@@ -138,7 +138,7 @@ describe('during the attempt', () => {
     return { s, api };
   }
 
-  it.skip('known wrong result: #1927 — refreshing during a write retains the sent sheet', async () => {
+  it('known wrong result: #1927 — refreshing during a write retains the sent sheet', async () => {
     let finish!: (value: Attempt) => void;
     const { s, api } = await running({ saveAnswers: vi.fn(() => new Promise<Attempt>(resolve => { finish = resolve; })) });
     s.update(answer('mine'));
@@ -151,7 +151,7 @@ describe('during the attempt', () => {
     expect(s.saveState).toBe('saved');
   });
 
-  it.skip.each([false, true])('known wrong result: #1927 — dirty refresh respects the remote revision and closure %s', async closed => {
+  it.each([false, true])('known wrong result: #1927 — dirty refresh respects the remote revision and closure %s', async closed => {
     const { s, api } = await running();
     s.update(answer('mine'));
     api.attempt.mockResolvedValue(attempt({ revision: 1, closed, submitted_at: closed ? iso(T0) : null }));
@@ -163,7 +163,7 @@ describe('during the attempt', () => {
     expect(api.saveAnswers).not.toHaveBeenCalled();
   });
 
-  it.skip('known wrong result: #1927 — foreign saved exercise refuses resume', async () => {
+  it('known wrong result: #1927 — foreign saved exercise refuses resume', async () => {
     const { s, api } = await running();
     s.update(answer('foreign'));
     await s.flush();
@@ -172,7 +172,7 @@ describe('during the attempt', () => {
     expect(s.unavailable).toBe('badSubmission');
   });
 
-  it.skip('known wrong result: #1927 — an open reconciliation cannot certify a final submission', async () => {
+  it('known wrong result: #1927 — an open reconciliation cannot certify a final submission', async () => {
     const { s, api } = await running();
     s.update(answer('mine'));
     api.submit.mockRejectedValue(new ApiError(409, 'attempt_closed', ''));
@@ -182,7 +182,7 @@ describe('during the attempt', () => {
     expect(s.note).toBe('lateSubmit');
   });
 
-  it.skip.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s resumes after sign-in with the original answers', async method => {
+  it.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s resumes after sign-in with the original answers', async method => {
     const { s, api } = await running();
     api[method].mockRejectedValueOnce(new ApiError(401, 'unauthorized', ''));
     s.update(answer('mine'));
@@ -197,7 +197,7 @@ describe('during the attempt', () => {
     expect(api[method]).toHaveBeenCalledTimes(2);
   });
 
-  it.skip.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s carries the assigned exercise revision', async method => {
+  it.each(['saveAnswers', 'submit'] as const)('known wrong result: #1927 — %s carries the assigned exercise revision', async method => {
     const { s, api } = await running();
     s.update(answer('mine'));
     await (method === 'submit' ? s.submit() : s.flush());
@@ -434,7 +434,7 @@ describe('during the attempt', () => {
   });
 
   it('a 409 on autosave closes too', async () => {
-    const { s } = await running({ saveAnswers: vi.fn(async () => { throw new ApiError(409, 'attempt_submitted', ''); }) });
+    const { s } = await running({ saveAnswers: vi.fn(async () => { throw new ApiError(409, 'attempt_submitted', ''); }), attempt: vi.fn(async () => attempt({ closed: true, submitted_at: iso(T0) })) });
     s.update(answer('1'));
     await s.flush();
     expect(s.phase).toBe('closed');

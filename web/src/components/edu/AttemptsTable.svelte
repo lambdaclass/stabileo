@@ -48,7 +48,7 @@
       spec = exerciseFromEnvelope(full.exercise);
       rows = all.map((a) => ({
         attempt: a,
-        grade: spec && a.submitted_at ? gradeAttempt(spec, a.seed, a.answers, a.student.name ?? a.student.email) : null,
+        grade: spec && a.submitted_at ? gradeAttempt(spec, a.seed, a.answers, a.student.name ?? a.student.email, assignment.code) : null,
       }));
     } catch (e) {
       if (request === generation) error = errorText(e);

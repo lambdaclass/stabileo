@@ -4,7 +4,8 @@ import { canonicalJson } from '../../lib/store/design-fingerprint';
 import { examLock, EXAM_GRACE_MS } from '../../lib/store/exam-lock.svelte';
 import type { EduExerciseSpec } from './exercise-spec';
 import type { SubmittedAnswer } from './exercise-submission';
-import { blankAttempt, examSubmission, exerciseFromEnvelope, gradeAttempt, storedSubmission } from './exam-grading';
+import { exerciseRevision, variantOf } from './exercise-variant';
+import { assignedRevision, blankAttempt, examSubmission, exerciseFromEnvelope, gradeAttempt, storedSubmission } from './exam-grading';
 
 export type ExamPhase = 'loading' | 'signin' | 'lobby' | 'running' | 'closed' | 'unavailable';
 export type ExamUnavailable = 'disabled' | 'notFound' | 'upcoming' | 'closed' | 'signinOff' | 'badExercise' | 'badSubmission' | 'conflict' | 'error';
@@ -82,7 +83,9 @@ function createAttemptSession(deps: ExamSessionDeps) {
   }
 
   function payload() {
-    return examSubmission(spec!, attempt!.seed, answers) as unknown as Record<string, unknown>;
+    const a = attempt!;
+    const revision = spec!.questionsOnly ? assignedRevision(a.code, a.seed) : exerciseRevision(variantOf(spec!, a.seed));
+    return { ...examSubmission(spec!, a.seed, answers), exerciseRevision: revision };
   }
 
   function applyAttemptClock(a: Attempt): boolean {
@@ -96,7 +99,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
 
   function restoreAnswers(a: Attempt): boolean {
     const submission = storedSubmission(a.answers);
-    if (!submission && !blankAttempt(a.answers)) {
+    if (submission ? submission.exerciseId !== spec?.id : !blankAttempt(a.answers)) {
       fail(null);
       unavailable = 'badSubmission';
       return false;
@@ -107,7 +110,15 @@ function createAttemptSession(deps: ExamSessionDeps) {
 
   function adopt(a: Attempt): void {
     if (disposed) return;
-    if (!a.closed && !applyAttemptClock(a)) {
+    const closed = a.closed || !!a.submitted_at;
+    if (attempt && !closed && (a.revision < revision || phase === 'closed')) return;
+    const local = dirty || !!pendingSave || !!frozen;
+    if (attempt && !closed && local && a.revision !== revision &&
+        !(pendingSave && a.revision === pendingSave.revision + 1 && canonicalJson(a.answers) === canonicalJson(pendingSave.answers))) {
+      fail(new ApiError(409, 'stale_revision', ''));
+      return;
+    }
+    if (!closed && !applyAttemptClock(a)) {
       if (!lock.locked) fail(null);
       return;
     }
@@ -120,8 +131,12 @@ function createAttemptSession(deps: ExamSessionDeps) {
       return;
     }
     spec = parsed;
-    if (!dirty && (!frozen || canonicalJson(a.answers) !== canonicalJson(frozen.answers)) && !restoreAnswers(a)) return;
-    if (a.closed) {
+    if ((closed || !local) && !restoreAnswers(a)) return;
+    if (closed) {
+      dirty = false;
+      pendingSave = null;
+      frozen = null;
+      unavailable = null;
       stopTimers();
       lock.release(a.submitted_at ? 'submitted' : 'deadline');
       phase = 'closed';
@@ -143,21 +158,19 @@ function createAttemptSession(deps: ExamSessionDeps) {
 
   async function closeFromServer(): Promise<void> {
     stopTimers();
-    lock.release('deadline');
-    dirty = false;
     try {
       const a = await api.attempt(attempt!.id);
       if (disposed) return;
-      attempt = a;
-      if (!restoreAnswers(a)) return;
-    } catch {
+      if (a.closed || a.submitted_at) {
+        adopt(a);
+        return;
+      }
+      fail(null);
+    } catch (e) {
       if (disposed) return;
-      note = 'lateSubmit';
-      phase = 'unavailable';
-      unavailable = 'error';
-      return;
+      fail(e);
     }
-    phase = 'closed';
+    note = 'lateSubmit';
   }
 
   async function write(): Promise<void> {
@@ -203,7 +216,8 @@ function createAttemptSession(deps: ExamSessionDeps) {
         await closeFromServer();
         return;
       }
-      if (e instanceof ApiError && e.status === 403) {
+      if (e instanceof ApiError && (e.status === 403 || e.status === 401)) {
+        dirty = true;
         fail(e);
         return;
       }
@@ -241,6 +255,10 @@ function createAttemptSession(deps: ExamSessionDeps) {
         a = await api.submit(id, { ...final, revision });
       }
       if (disposed) return;
+      if (!a.closed && !a.submitted_at) {
+        await closeFromServer();
+        return;
+      }
       stopTimers();
       dirty = false;
       adopt(a);
@@ -253,7 +271,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       if (closedByServer(e)) {
         note = 'lateSubmit';
         await closeFromServer();
-      } else if (e instanceof ApiError && (e.status === 403 || e.code === 'stale_revision')) {
+      } else if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.code === 'stale_revision')) {
         fail(e);
       } else {
         dirty = true;
@@ -319,6 +337,14 @@ function createAttemptSession(deps: ExamSessionDeps) {
         return;
       }
       phase = 'lobby';
+    },
+
+    async reauthenticate(): Promise<void> {
+      if (!attempt) return;
+      await openAttempt(() => api.attempt(attempt!.id));
+      if (phase !== 'running') return;
+      if (frozen) await session.submit();
+      else if (dirty || pendingSave) await session.flush();
     },
 
     start(): Promise<void> {
@@ -392,6 +418,10 @@ export function createExamSession(deps: ExamSessionDeps) {
     get code() { return current.code; },
     async load(code: string) {
       if (disposed) return;
+      if (current.phase === 'signin' && current.code === code.trim().toUpperCase() && current.attempt) {
+        await current.reauthenticate();
+        return;
+      }
       if (current.code) current.dispose();
       current = createAttemptSession(deps);
       await current.load(code);

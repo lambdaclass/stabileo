@@ -85,19 +85,19 @@ it.each([-5000, 5000])('known wrong result: #1927 — an active lock reschedules
 
 it.each(['serverNow', 'deadlineAt'])('known wrong result: #1927 — review preserves active lock on invalid %s', field => {
   examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
-  expect(examLock.engage({ deadlineAt: iso(T0 + 100_000), serverNow: iso(T0 + 70_000), [field]: 'invalid' })).toBe(false);
+  expect(examLock.updateDeadline({ deadlineAt: iso(T0 + 100_000), serverNow: iso(T0 + 70_000), [field]: 'invalid' })).toBe('invalid');
   expect.soft(examLock.locked).toBe(true);
   expect.soft(examLock.remainingMs()).toBe(60_000);
   expect(examLock.serverNow()).toBe(T0);
 });
 
-it.skip('known wrong result: #1927 — an invalid new engagement releases the previous lock', () => {
+it('known wrong result: #1927 — an invalid new engagement releases the previous lock', () => {
   examLock.engage({ deadlineAt: iso(T0 + 1000), serverNow: iso(T0) });
   expect(examLock.engage({ deadlineAt: 'invalid', serverNow: iso(T0) })).toBe(false);
   expect(examLock.locked).toBe(false);
 });
 
-it.skip.each([59_999, 60_001, 90_001])('known wrong result: #1927 — the suspended clock accounts for %i ms asleep', elapsed => {
+it.each([59_999, 60_001, 90_001])('known wrong result: #1927 — the suspended clock accounts for %i ms asleep', elapsed => {
   examLock.reset(() => 0);
   examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
   examLock.suspend();

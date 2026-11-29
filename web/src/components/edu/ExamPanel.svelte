@@ -32,10 +32,25 @@
   onMount(() => {
     examLock.enterRoom();
     void session.load(code);
-    const onHide = () => { if (document.visibilityState === 'hidden') void session.flush(); };
-    document.addEventListener('visibilitychange', onHide);
+    const resume = () => {
+      examLock.resume();
+      if (session.phase !== 'running') return;
+      if (session.attempt && examLock.serverNow() >= Date.parse(session.attempt.deadline_at)) void session.submit(true);
+      void session.refresh();
+    };
+    const visibility = () => {
+      if (document.visibilityState === 'hidden') {
+        examLock.suspend();
+        void session.flush();
+      } else resume();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('pagehide', examLock.suspend);
     return () => {
-      document.removeEventListener('visibilitychange', onHide);
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('pagehide', examLock.suspend);
       session.dispose();
     };
   });
