@@ -409,3 +409,53 @@ it('editing a span clears a standalone influence line with live calculation disa
   modelStore.updateNode(b, 4, 0);
   expect(resultsStore.influenceLine).toBeNull();
 });
+it.skip('known wrong result: #1927 — changing only shell thickness releases its nonzero stress contour', () => {
+  const member = solvedCantilever3D();
+  const base = modelStore.elements.get(member)!.nodeI;
+  const nodes: [number, number, number, number] = [base, modelStore.addNode(2, 0, 0), modelStore.addNode(2, 2, 0), modelStore.addNode(0, 2, 0)];
+  const quad = modelStore.addQuad(nodes, 1, 0.2, { curved: true });
+  modelStore.addSupport(nodes[3], 'fixed3d');
+  modelStore.addSurfaceLoad3D(quad, 2);
+  const result = modelStore.solve3D(false, false, true);
+  if (!result || typeof result === 'string') throw new Error(String(result));
+  expect(result.quadStresses?.some(s => s.elementId === quad && s.vonMises > 0)).toBe(true);
+  resultsStore.setResults3D(result);
+  resultsStore.diagramType = 'colorMap';
+  resultsStore.colorMapKind = 'shellVonMises';
+  editE(2);
+  expect(resultsStore.screen.held).toBe(true);
+  modelStore.updateQuad(quad, { thickness: modelStore.quads.get(quad)!.thickness * 2 });
+  expect(resultsStore.screen.held).toBe(false);
+});
+
+
+it.skip.each(['worker', 'sync'])('known wrong result: #1927 — the %s free body retains the solved weight setting', async entry => {
+  const before = uiStore.includeSelfWeight;
+  try {
+    await modelStore.loadExample('cantilever-point');
+    uiStore.includeSelfWeight = true;
+    const r = entry === 'sync' ? modelStore.solve(false) : await modelStore.solveAsync(false);
+    if (!r || typeof r === 'string') throw new Error(String(r));
+    resultsStore.setResults(r);
+    resultsStore.diagramType = 'despiece';
+    editE(2);
+    expect(resultsStore.screen.held).toBe(true);
+    expect(displayedLoads2D().map(l => l.type)).toEqual(['nodal']);
+    const load = displayedLoads2D()[0]!;
+    if (load.type !== 'nodal') throw new Error('missing tip force');
+    expect(r.reactions.reduce((sum, row) => sum + row.rz, 0)).toBeCloseTo(-load.data.fz, 8);
+  } finally { uiStore.includeSelfWeight = before; }
+});
+
+it.skip.each([false, true])('known wrong result: #1927 — reaction visibility %s survives a pending solve', async requested => {
+  await solvedPortal();
+  resultsStore.showReactions = !requested;
+  editE(2);
+  resultsStore.showReactions = requested;
+  expect.soft(resultsStore.screen.showReactions).toBe(requested);
+  const r = modelStore.solve(false);
+  if (!r || typeof r === 'string') throw new Error(String(r));
+  resultsStore.setResults(r, true);
+  resultsStore.restoreView(false);
+  expect(resultsStore.screen.showReactions).toBe(requested);
+});
