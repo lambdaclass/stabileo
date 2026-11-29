@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { meshStations, stationIndex } from '../mesh-stations';
 import type { MeshOutput } from '../mesher';
 
-it.skip('known wrong result: #2670 — a split diagonal joining outline vertices remains interior', () => {
+it('known wrong result: #2670 — a split diagonal joining outline vertices remains interior', () => {
   const mesh: MeshOutput = {
     points: [[0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 0]],
     cells: [[0, 1, 2], [0, 2, 3]], boundary: new Set([0, 1, 2, 3]), structured: false,

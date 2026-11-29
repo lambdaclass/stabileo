@@ -115,11 +115,15 @@ type StationsOnEdge = (a: Vec3, b: Vec3) => Vec3[];
 
 function edgeStations(mesh: MeshOutput, stationsOn: StationsOnEdge, weld: number) {
   const visited = new Set<string>();
-  const edges = new Map<string, { edge: Edge; stations: Vec3[] }>();
+  const edges = new Map<string, { edge: Edge; stations: Vec3[]; boundary: boolean }>();
   const add = (edge: Edge) => {
     const [i, j] = edge;
     const key = edgeKey(i, j);
-    if (visited.has(key)) return;
+    if (visited.has(key)) {
+      const existing = edges.get(key);
+      if (existing) existing.boundary = false;
+      return;
+    }
     visited.add(key);
     const a = mesh.points[i]!, b = mesh.points[j]!, dir = sub(b, a);
     const stations = stationsOn(a, b)
@@ -131,7 +135,7 @@ function edgeStations(mesh: MeshOutput, stationsOn: StationsOnEdge, weld: number
       interior.push(p);
       previous = p;
     }
-    if (interior.length) edges.set(key, { edge, stations: i < j ? interior : interior.reverse() });
+    if (interior.length) edges.set(key, { edge, stations: i < j ? interior : interior.reverse(), boundary: true });
   };
   for (const cell of mesh.cells) cell.forEach((a, i) => add([a, cell[(i + 1) % cell.length]!]));
   return edges;
@@ -147,8 +151,7 @@ export function meshStations(mesh: MeshOutput, stationsOn: StationsOnEdge, weld:
   const points = [...mesh.points];
   const boundary = new Set(mesh.boundary);
   const edges = new Map<string, number[]>();
-  for (const [key, { edge: [a, b], stations }] of added) {
-    const onBoundary = mesh.boundary.has(a) && mesh.boundary.has(b);
+  for (const [key, { stations, boundary: onBoundary }] of added) {
     edges.set(key, stations.map(p => {
       const id = points.push(p) - 1;
       if (onBoundary) boundary.add(id);
