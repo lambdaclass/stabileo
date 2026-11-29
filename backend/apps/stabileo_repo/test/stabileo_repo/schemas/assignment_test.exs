@@ -20,6 +20,45 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
+  @tag skip: "known wrong result: #1927"
+  @tag :review8
+  test "known wrong result: #1927 selecting a parameter does not parse each unused value" do
+    params = %{"values" => %{"L" => %{"min" => 0, "max" => 10_000, "step" => 1}}}
+
+    task =
+      Task.async(fn ->
+        receive do
+          :validate -> StabileoRepo.ExerciseVariant.valid_definitions?(params, 0)
+        end
+      end)
+
+    pid = task.pid
+    :erlang.trace_pattern({Float, :parse, 1}, true, [:local])
+
+    try do
+      :erlang.trace(pid, true, [:call])
+      send(pid, :validate)
+      assert Task.await(task)
+      marker = :erlang.trace_delivered(pid)
+      assert_receive {:trace_delivered, ^pid, ^marker}
+
+      count =
+        Stream.repeatedly(fn ->
+          receive do
+            {:trace, ^pid, :call, {Float, :parse, _}} -> 1
+          after
+            0 -> 0
+          end
+        end)
+        |> Enum.take_while(&(&1 == 1))
+        |> length()
+
+      assert count < 100
+    after
+      :erlang.trace_pattern({Float, :parse, 1}, false, [:local])
+    end
+  end
+
   test "the timer admits the same binary64 parameter grid as the student's browser" do
     spec = %{
       "id" => "wire-range",

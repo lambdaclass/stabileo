@@ -39,6 +39,100 @@ defmodule StabileoAssignments.ExamsTest do
 
   defp at(minutes), do: DateTime.add(@opens, minutes, :minute)
 
+  @tag skip: "known wrong result: #1927"
+  @tag :review8
+  test "known wrong result: #1927 the response serializes the latest committed answers", %{
+    owner: owner,
+    student: student
+  } do
+    a = assignment(owner)
+    {:ok, {original, _} = row} = Exams.start(student, a.code, @opens)
+
+    {:ok, {submitted, _}} =
+      Exams.submit(student, original.id, %{"revision" => 0, "answers" => %{"r" => 2}}, at(1))
+
+    assert {:ok, data} = Exams.student_response(row, fn -> at(2) end)
+    assert data.revision == submitted.revision
+    assert data.answers == submitted.answers
+    assert data.closed and data.reveal_allowed
+  end
+
+  @tag skip: "known wrong result: #1927"
+  @tag :review8
+  test "known wrong result: #1927 the response clock finalizes the hand-in after grace", %{
+    owner: owner,
+    student: student
+  } do
+    a = assignment(owner)
+    {:ok, {attempt, _} = row} = Exams.start(student, a.code, @opens)
+
+    assert {:ok, open} =
+             Exams.student_response(row, fn -> DateTime.add(attempt.deadline_at, 30) end)
+
+    refute open.closed
+
+    assert {:ok, closed} =
+             Exams.student_response(row, fn -> DateTime.add(attempt.deadline_at, 31) end)
+
+    assert closed.closed and closed.reveal_allowed
+    assert closed.revision == open.revision + 1
+    assert Repo.reload!(attempt).submitted_at == attempt.deadline_at
+  end
+
+  for kind <- [:nodal, :distributed, :deterministic] do
+    @tag skip: "known wrong result: #1927"
+    @tag :review8
+    test "known wrong result: #1927 #{kind} validation precedes publication and start", %{
+      owner: owner,
+      student: student
+    } do
+      model = %{
+        "nodes" => [[0, 0], [1, 0]],
+        "elements" => [[0, 1]],
+        "supports" => [%{"node" => 0, "type" => "fixed"}],
+        "nodalLoads" => [%{"node" => 1, "fx" => 2, "fy" => -10}],
+        "distributedLoads" => [%{"element" => 0, "qI" => 10, "qJ" => 0}]
+      }
+
+      envelope = fn m ->
+        %{
+          "stabileoExercise" => 1,
+          "exercise" => %{
+            "id" => "beam",
+            "title" => "Beam",
+            "difficulty" => "easy",
+            "category" => "statics",
+            "model" => m
+          }
+        }
+      end
+
+      invalid =
+        case unquote(kind) do
+          :nodal ->
+            %{model | "nodalLoads" => [%{"node" => 1, "fx" => 2, "Fy" => -10}]}
+
+          :distributed ->
+            %{model | "distributedLoads" => [%{"element" => 0, "qI" => 10, "qj" => 0}]}
+
+          :deterministic ->
+            %{model | "nodes" => [[0, 0], ["1-1", 0]]}
+        end
+
+      a = assignment(owner, %{"exercise" => envelope.(model)})
+
+      assert {:error, %Ecto.Changeset{}} =
+               Assignments.update(owner, a.id, %{"exercise" => envelope.(invalid)})
+
+      Repo.update_all(from(row in StabileoRepo.Schemas.Assignment, where: row.id == ^a.id),
+        set: [exercise: envelope.(invalid)]
+      )
+
+      assert {:error, _} = Exams.start(student, a.code, @opens)
+      refute Repo.exists?(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id))
+    end
+  end
+
   describe "exam" do
     test "public facts and my attempt, found case-insensitively", %{
       owner: owner,
