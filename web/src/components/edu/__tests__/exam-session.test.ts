@@ -396,7 +396,7 @@ describe('during the attempt', () => {
     expect(s.phase).toBe('closed');
   });
 
-  it.skip.each(['refresh', 'save'])('known wrong result: #1927 applies valid server time against the retained deadline on %s', async route => {
+  it.each(['refresh', 'save'])('known wrong result: #1927 applies valid server time against the retained deadline on %s', async route => {
     const { s, api } = await running();
     s.update(answer('before'));
     const times = { deadline_at: 'invalid', now: iso(T0 + 4_000_000) };
@@ -415,7 +415,7 @@ describe('during the attempt', () => {
     expect(api.submit.mock.calls[0]?.[1].answers.answers).toEqual(answer('before'));
   });
 
-  it.skip('known wrong result: #1927 closed attempts retain the most recent release decision', async () => {
+  it('known wrong result: #1927 closed attempts retain the most recent release decision', async () => {
     const { s, api } = await running();
     let finish!: (value: Attempt) => void;
     const closed = attempt({ closed: true, revision: 2, reveal: 'after_close', now: iso(T0 + 1000) });
@@ -687,7 +687,7 @@ it('known wrong result: #1927 — a distant deadline is rechecked before final h
   expect(api.submit).toHaveBeenCalledTimes(1);
 });
 
-it.skip('known wrong result: #1927 a restored draft reconciles its outstanding write before the next edit', async () => {
+it('known wrong result: #1927 a restored draft reconciles its outstanding write before the next edit', async () => {
   const storage = new Map<string, string>();
   vi.stubGlobal('sessionStorage', {
     setItem: (k: string, v: string) => storage.set(k, v),

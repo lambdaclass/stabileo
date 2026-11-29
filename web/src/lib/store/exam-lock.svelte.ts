@@ -21,6 +21,7 @@ let timer: Timer | null = null;
 const monotonicNow = () => performance.now();
 let clock = monotonicNow;
 let suspended = false;
+let awaitingClock = $state(false);
 
 function clearTimer(): void {
   if (timer !== null) clearTimeout(timer);
@@ -70,19 +71,21 @@ export const examLock = {
   resume(): void {
     if (!suspended) return;
     suspended = false;
+    awaitingClock = true;
     if (locked && deadlineMs !== null) scheduleRelease(deadlineMs);
   },
 
   syncClock(serverNow: string): void {
     const at = Date.parse(serverNow);
     if (!Number.isFinite(at)) return;
+    awaitingClock = false;
     offsetMs = at - clock();
     if (locked && deadlineMs !== null) scheduleRelease(deadlineMs);
   },
 
   /** Milliseconds left before the deadline (not the grace), never negative; null without one. */
   remainingMs(): number | null {
-    if (deadlineMs === null) return null;
+    if (awaitingClock || deadlineMs === null) return null;
     return Math.max(0, deadlineMs - serverTime());
   },
 
@@ -97,6 +100,7 @@ export const examLock = {
     const deadline = Date.parse(deadlineAt);
     const now = Date.parse(serverNow);
     if (!Number.isFinite(deadline) || !Number.isFinite(now)) return 'invalid';
+    awaitingClock = false;
     offsetMs = now - clock();
     deadlineMs = deadline;
     locked = true;
@@ -108,6 +112,7 @@ export const examLock = {
   release(why: ReleaseReason): void {
     clearTimer();
     suspended = false;
+    awaitingClock = false;
     reason = why;
     deadlineMs = null;
     locked = false;
@@ -123,6 +128,7 @@ export const examLock = {
     reason = null;
     title = '';
     suspended = false;
+    awaitingClock = false;
     clock = now;
   },
 };

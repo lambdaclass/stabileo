@@ -102,6 +102,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
         return false;
       }
       if (!restoreAnswers({ ...a, answers: draft.submission })) return false;
+      if (draft.pendingSave?.revision === a.revision) pendingSave = draft.pendingSave;
       dirty = true;
       saveState = 'pending';
       saveTimer = setTimeout(() => { saveTimer = null; void session.flush(); }, debounceMs);
@@ -138,6 +139,11 @@ function createAttemptSession(deps: ExamSessionDeps) {
     return { ...examSubmission(spec!, a.seed, answers), exerciseRevision: revision };
   }
 
+  function retainDeadline(a: Attempt): Attempt {
+    return attempt && !Number.isFinite(Date.parse(a.deadline_at))
+      ? { ...a, deadline_at: attempt.deadline_at } : a;
+  }
+
   function applyAttemptClock(a: Attempt): boolean {
     const timing = { deadlineAt: a.deadline_at, serverNow: a.now };
     if (lock.updateDeadline(timing) === 'invalid') return false;
@@ -171,8 +177,10 @@ function createAttemptSession(deps: ExamSessionDeps) {
 
   function adopt(a: Attempt): void {
     if (disposed) return;
+    a = retainDeadline(a);
     const closed = a.closed || !!a.submitted_at;
-    if (attempt && !closed && (a.revision < revision || phase === 'closed')) return;
+    if (attempt && (a.revision < revision || (!closed && phase === 'closed') ||
+        (a.revision === attempt.revision && Date.parse(a.now) < Date.parse(attempt.now)))) return;
     const local = dirty || !!pendingSave || !!frozen;
     if (attempt && !closed && local && a.revision !== revision &&
         !(pendingSave && a.revision === pendingSave.revision + 1 && canonicalJson(a.answers) === canonicalJson(pendingSave.answers))) {
@@ -268,6 +276,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
         adopt(a);
         return;
       }
+      a = retainDeadline(a);
       if (applyAttemptClock(a)) attempt = a;
       dirty ||= canonicalJson(answers) !== canonicalJson(sent.answers.answers);
       saveState = dirty ? 'pending' : 'saved';
@@ -421,6 +430,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
     update(next: SubmittedAnswer[]): void {
       if (disposed || frozen || phase !== 'running') return;
       if (attempt && lock.serverNow() >= Date.parse(attempt.deadline_at)) { void session.submit(true); return; }
+      if (lock.remainingMs() === null) return;
       if (JSON.stringify(next) === JSON.stringify(answers)) return;
       answers = next;
       dirty = true;

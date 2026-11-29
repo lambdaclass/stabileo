@@ -421,7 +421,7 @@
             lockedMembers={built?.scene.lockedMembers ?? []}
             status={selectedStatus}
             reason={selectedStatus && !selectedStatus.footing ? reasons.get(selectedStatus.elementId) ?? null : null}
-            torsionUnevaluated={selectedTorsionUnevaluated(selectedStatus, built?.scene.torsionUnevaluatedMembers ?? [])}
+            torsionUnevaluated={selectedTorsionUnevaluated(selectedStatus, built?.scene.torsionUnevaluatedMembers ?? [], selectedElementIds)}
           />
         </RebarInspector>
       </main>

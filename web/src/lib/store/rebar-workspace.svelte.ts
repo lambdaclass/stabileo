@@ -79,8 +79,8 @@ export function selectedWorkspaceStatus(
   return findElementStatus(report, id, picked ? statusOwnerOf(picked) : 'frame') ?? null;
 }
 
-export function selectedTorsionUnevaluated(status: ReturnType<typeof selectedWorkspaceStatus> | undefined, members: readonly number[]): boolean {
-  return !!status && !status.footing && members.includes(status.elementId);
+export function selectedTorsionUnevaluated(status: ReturnType<typeof selectedWorkspaceStatus> | undefined, members: readonly number[], selectedIds: readonly number[]): boolean {
+  return !!status && !status.footing && selectedIds.some(id => members.includes(id));
 }
 
 /** A section plane through the model. */
