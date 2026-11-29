@@ -226,4 +226,26 @@ describe('drawing on the plan', () => {
     const base = [...modelStore.supports.values()].map((sp) => modelStore.nodes.get(sp.nodeId)!.z);
     expect(base).toEqual([-1.5]);
   });
+
+  it('a waffle slab placed by a click undoes in one step, its ribs\' weight and drop panels with it', () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.b = 0.3; planDraw.column.h = 0.3;
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) planDraw.add({ x, y });
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    planDraw.beam.typology = 'dropped';
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) { planDraw.add({ x: a[0], y: a[1] }); planDraw.add({ x: b[0], y: b[1] }); }
+    const groups = () => [...modelStore.model.groups.values()].length;
+    const before = groups();
+    planDraw.start('slab');
+    planDraw.setMode('panel');
+    planDraw.slab.typology = 'waffle';
+    planDraw.add({ x: 2, y: 2 });
+    expect(groups()).toBeGreaterThan(before + 2);
+    historyStore.undo();
+    expect(groups(), 'the slab, its loads and its zones gone in one undo').toBe(before);
+    planDraw.slab.typology = 'solid';
+  });
 });
