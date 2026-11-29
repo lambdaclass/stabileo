@@ -291,7 +291,15 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
 });
 
 describe('ASCE mean roof height', () => {
-  it.skip.each([[0, 3], [12, 3], [0, 0]])('known wrong result: #2670 mean roof height and loaded height at datum %s with rise %s', (datum, rise) => {
+  it('withholds wind pressures when no roof surface establishes an eave and a peak', () => {
+    const model = frame(1);
+    for (const id of [5, 6, 7, 8]) model.elements.delete(id);
+    const plan = buildLoadPlan(input({ model, seismic: undefined, snow: undefined }));
+    expect(plan.blockedKeys.map(m => m.key)).toContain('wind.pressure.roofUnresolved');
+    expect(plan.factors.windQh).toBeUndefined();
+    expect(plan.cases.filter(c => c.type === 'W')).toEqual([]);
+  });
+  it.each([[0, 3], [12, 3], [-12, 3], [0, 0]])('known wrong result: #2670 mean roof height and loaded height at datum %s with rise %s', (datum, rise) => {
     const model = frame(1, 12, 6);
     for (const node of model.nodes.values()) node.z = (node.z ?? 0) + datum;
     for (const [id, y] of [[9, 0], [10, 12]] as const) model.nodes.set(id, { id, x: 6, y, z: datum + 6 + rise });

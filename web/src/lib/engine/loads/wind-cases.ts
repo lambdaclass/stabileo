@@ -143,6 +143,7 @@ export function roofLoads(
 export interface WindCasesInput {
   model: WindModel;
   axes: WindAxis[];
+  roof?: RoofMember[];
   set: WindCaseSet;
   /** The directions to generate; an axis with none is skipped. */
   directions: readonly WindDirection[];
@@ -156,7 +157,7 @@ export function windLoadCases(input: WindCasesInput): { cases: WindCaseLoads[]; 
   const notes: EngineMessage[] = [];
   const cases: WindCaseLoads[] = [];
   const sensesOf = (a: Axis) => sensesOn(input.directions, a);
-  const roof = windRoofCarriers(model).members;
+  const roof = input.roof ?? windRoofCarriers(model).members;
   const xs = [...model.nodes.values()].map((n) => n.x), ys = [...model.nodes.values()].map((n) => n.y);
   const bounds = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   const byAxis = new Map(input.axes.map((a) => [a.axis, a]));
