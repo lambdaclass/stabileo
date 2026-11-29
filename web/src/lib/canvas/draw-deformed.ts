@@ -9,6 +9,7 @@ interface DrawContext {
   ctx: CanvasRenderingContext2D;
   worldToScreen: (wx: number, wy: number) => { x: number; y: number };
   getNode: (id: number) => { x: number; y: number } | undefined;
+  isNodeHidden?: (id: number) => boolean;
   getElement: (id: number) => { nodeI: number; nodeJ: number; materialId: number; sectionId: number; type?: string } | undefined;
   getMaterial: (id: number) => { e: number } | undefined;
   getSection: (id: number) => { iz: number } | undefined;
@@ -119,6 +120,7 @@ export function drawDeformed(
   // Draw displaced nodes
   ctx.fillStyle = canvasTheme().deformedFill;
   for (const d of results.displacements) {
+    if (dc.isNodeHidden?.(d.nodeId)) continue;
     const node = dc.getNode(d.nodeId);
     if (!node) continue;
 

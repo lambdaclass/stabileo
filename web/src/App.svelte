@@ -988,7 +988,7 @@
   async function restoreEditorWorkspace() {
     const navigation = publicRevision;
     const isCurrent = () => navigation === publicRevision && !examCode;
-    workspaceDeferred = false;
+    workspaceDeferred = true;
     const savedWorkspace = loadWorkspaceFromLocalStorage();
     if (savedWorkspace && savedWorkspace.tabs.length > 0) {
       const restoreWorkspace = () => {
@@ -1028,6 +1028,7 @@
       });
     }
     openStepsHandoff();
+    workspaceDeferred = false;
   }
 
   /** A structure handed over from an exam's results opens in a tab of its own, after the reader's tabs are back. */

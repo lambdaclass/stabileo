@@ -417,7 +417,8 @@
     return {
       ctx: ctx!,
       worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
-      getNode: (id: number) => { const n = !viewVisibility.isNodeHidden(id) && drawnModel.nodes.get(id); return n ? project2DNode(n) : undefined; },
+      getNode: (id: number) => { const n = drawnModel.nodes.get(id); return n ? project2DNode(n) : undefined; },
+      isNodeHidden: (id: number) => viewVisibility.isNodeHidden(id),
       // A hidden member is not drawn: no diagram, no deformed shape, no loads on it.
       getElement: (id: number) => {
         const elem = viewVisibility.isElementHidden(id) ? undefined : drawnModel.elements.get(id);
@@ -1952,6 +1953,7 @@
   }
 
   function drawNodalLoad(load: { type: string; data: any }, caseColor: string | undefined, caseName: string | undefined, labels: LabelCollector) {
+    if (viewVisibility.isNodeHidden(load.data.nodeId)) return;
     const node = modelForFrame().nodes.get(load.data.nodeId);
     if (!node) return;
     const pn = project2DNode(node);
@@ -3158,17 +3160,18 @@
   /** What a click at this point could mean, the most specific first. */
   function pickTargets(wx: number, wy: number, sx: number, sy: number, kinds: { nodes: boolean; elements: boolean }): PickTarget[] {
     const out: PickTarget[] = [];
-    const reach = pickable();
+    const displayed = modelForFrame();
+    const reach = pickable(displayed);
     if (kinds.nodes) {
       const projected = getProjectedNodes(reach.nodes);
       const near = _findNodesNear(wx, wy, pickTol(PICK_PX.tight), projected);
       // A node on a grid point just outside the tolerance still counts, as before.
       const ids = near.length ? near : _findNodesNear(sx, sy, pickTol(PICK_PX.tight), projected).slice(0, 1);
-      for (const id of ids) out.push({ kind: 'node', id });
+      for (const id of ids) if (modelStore.nodes.has(id)) out.push({ kind: 'node', id });
     }
     if (kinds.elements) {
-      for (const id of _findElementsNear(wx, wy, pickTol(PICK_PX.tight), reach.elements, getProjectedNodes())) {
-        out.push({ kind: 'element', id });
+      for (const id of _findElementsNear(wx, wy, pickTol(PICK_PX.tight), reach.elements, getProjectedNodes(displayed.nodes))) {
+        if (modelStore.elements.has(id)) out.push({ kind: 'element', id });
       }
     }
     return out;
