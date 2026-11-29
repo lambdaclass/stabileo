@@ -168,16 +168,40 @@ test.describe('@smoke the two controls over a 3D model', () => {
     await page.waitForTimeout(2500);
   }
 
-  test('the view dock holds four, not nine', async ({ page }) => {
+  test('the view dock holds three, not nine', async ({ page }) => {
     await go3D(page);
     const dock = page.locator('.camera-controls');
     await expect(dock).toHaveClass(/view-dock/);
     const count = await dock.locator('button').count();
-    expect(count, 'the pointer mode, fit, home view and the view menu').toBe(4);
+    expect(count, 'the pointer mode, fit (twice: the home view) and the view menu').toBe(3);
     const box = (await dock.boundingBox())!;
     const vp = (await page.locator('.viewport-container').boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - (vp.x + vp.width / 2)), 'centred under the model').toBeLessThan(4);
     expect(vp.y + vp.height - (box.y + box.height), 'at the foot of the viewport').toBeLessThan(40);
+  });
+
+  test('fit frames the model as it is turned, and a second press goes back to the home view', async ({ page }) => {
+    await go3D(page);
+    const dir = async () => {
+      const c = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+      const d = c.pos.map((v, k) => v - c.target[k]);
+      const n = Math.hypot(...d);
+      return d.map((v) => v / n);
+    };
+    const angle = (a: number[], b: number[]) => (Math.acos(Math.min(1, a.reduce((s, v, k) => s + v * b[k], 0))) * 180) / Math.PI;
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    const top = await dir();
+    await page.getByTestId('dock-fit').click();
+    expect(angle(await dir(), top), 'the first press keeps the view from above').toBeLessThan(1);
+    await page.getByTestId('dock-fit').click();
+    const home = await dir();
+    expect(angle(home, top), 'the second press turns to the home view').toBeGreaterThan(20);
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-front').click();
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-home').click();
+    expect(angle(await dir(), home), 'the view menu offers the same home view').toBeLessThan(1);
   });
 
   test('the cube opens the view options and a view closes it', async ({ page }) => {

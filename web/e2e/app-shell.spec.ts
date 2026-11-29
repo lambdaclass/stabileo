@@ -27,6 +27,19 @@ test.describe('@smoke the title bar and the panel side', () => {
     await expect(header.getByTestId('pr-project')).toBeVisible();
   });
 
+  test('the Stabileo mark is the way home: one button, which shows a house on hover', async ({ page }) => {
+    await openBasic(page);
+    const home = page.locator('.app-header').getByTestId('tb-home');
+    await expect(home).toHaveCount(1);
+    await expect(home).toContainText('Stabileo');
+    const house = home.locator('.logo-house');
+    await expect(house).toHaveCSS('opacity', '0');
+    await home.hover();
+    await expect(house).toHaveCSS('opacity', '1');
+    await home.click();
+    await expect(page).toHaveURL(/\/$|\/(es|en)\/?$/);
+  });
+
   test('the panel opens on the left, moves right and remembers it', async ({ page }) => {
     await page.addInitScript(() => {
       try { if (!sessionStorage.getItem('side-seeded')) { sessionStorage.setItem('side-seeded', '1'); localStorage.removeItem('stabileo-panel-side'); } } catch { /* private */ }

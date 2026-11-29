@@ -10817,6 +10817,7 @@ const zh: Translations = {
   "appShell.feedbackTip": "错误、问题或缺少的功能：Stabileo 团队都会阅读。",
   "appShell.workspace": "模式",
   "appShell.homeView": "初始视图",
+  "appShell.fitThenHome": "缩放至合适；再次点击：初始视图",
   "appShell.openExample": "打开示例…",
   "appShell.tutorials": "查看教程",
   "appShell.youtubeChannel": "在 Stabileo 的 YouTube 频道观看更多视频",

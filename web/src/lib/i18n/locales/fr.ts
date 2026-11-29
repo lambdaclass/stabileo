@@ -10704,6 +10704,7 @@ const fr: Translations = {
   'appShell.feedbackTip': 'Un bug, une question ou un manque : l’équipe Stabileo le lit.',
   'appShell.workspace': 'Mode',
   'appShell.homeView': 'Vue initiale',
+  'appShell.fitThenHome': 'Ajuster la vue ; un autre clic : vue d\'accueil',
   'appShell.openExample': 'Ouvrir un exemple…',
   'appShell.tutorials': 'Voir les tutoriels',
   'appShell.youtubeChannel': 'Plus de vidéos sur la chaîne YouTube de Stabileo',

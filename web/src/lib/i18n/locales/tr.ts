@@ -10713,6 +10713,7 @@ const tr: Translations = {
   'appShell.feedbackTip': 'Bir hata, bir soru ya da eksik bir şey: Stabileo ekibi okur.',
   'appShell.workspace': 'Mod',
   'appShell.homeView': 'Başlangıç görünümü',
+  'appShell.fitThenHome': 'Görünüme sığdır; tekrar tıklayın: başlangıç görünümü',
   'appShell.openExample': 'Örnek aç…',
   'appShell.tutorials': 'Eğitimleri gör',
   'appShell.youtubeChannel': 'Stabileo YouTube kanalında daha fazla video',
