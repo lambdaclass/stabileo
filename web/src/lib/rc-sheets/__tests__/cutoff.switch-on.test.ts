@@ -146,3 +146,10 @@ it.each([0.999,1,1.5,2,2.001])('known wrong result: #2670 — cutoff at %s uses 
     expect(evaluateCutoff({ ...input, stations: samples }).legality).toBe(x < 1 || x > 2 ? 'illegal' : 'extraStirrups');
   }
 });
+
+it.skip('known wrong result: #2670 returns the cutoff clause and its unrounded engineering parameters for translation', () => {
+  const cut = evaluateCutoff({ theoretical: 0, d: 0.5132, diameterMm: 20, stations: [{ x: 0, v: 10 }, { x: 1, v: 11.125 }],
+    vn: 300, b: 0.3, fy: 420, continuingDoubleArea: false, inTensionZone: true, edition: '2025', towardEnd: true });
+  expect(cut.note).toEqual({ key: 'rcSheets.cut.lowShear', params: { vu: 11.125, limit: 200 } });
+  expect(cut.refs.map(r => r.label)).toEqual([undefined, undefined]);
+});
