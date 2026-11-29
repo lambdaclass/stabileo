@@ -58,7 +58,7 @@ describe('§9.7.3 where a bar may stop', () => {
       edition: '2025', towardEnd: true,
     });
     expect(c.legality).toBe('lowShear');
-    expect(c.note).toMatch(/9\.7\.3\.5\(a\)/);
+    expect(c.note.key).toBe('rcSheets.cut.lowShear');
   });
 
   it('legalises via §9.7.3.5(b) with double area and moderate shear', () => {
@@ -80,7 +80,7 @@ describe('§9.7.3 where a bar may stop', () => {
     expect(c.extraStirrups!.length).toBeCloseTo(0.75 * 0.55, 9);
     expect(c.extraStirrups!.maxSpacing).toBeCloseTo(0.55 / 8, 9);
     expect(c.extraStirrups!.minAvOverS).toBeCloseTo(0.41 * 0.30 / 420, 9);
-    expect(c.note).toMatch(/βb adoptado = 1/);
+    expect(c.note).toMatchObject({ key: 'rcSheets.cut.extra', params: { beta: 1 } });
   });
 
   it('never invents a convenient cut-off position', () => {
@@ -147,7 +147,7 @@ it.each([0.999,1,1.5,2,2.001])('known wrong result: #2670 — cutoff at %s uses 
   }
 });
 
-it.skip('known wrong result: #2670 returns the cutoff clause and its unrounded engineering parameters for translation', () => {
+it('known wrong result: #2670 returns the cutoff clause and its unrounded engineering parameters for translation', () => {
   const cut = evaluateCutoff({ theoretical: 0, d: 0.5132, diameterMm: 20, stations: [{ x: 0, v: 10 }, { x: 1, v: 11.125 }],
     vn: 300, b: 0.3, fy: 420, continuingDoubleArea: false, inTensionZone: true, edition: '2025', towardEnd: true });
   expect(cut.note).toEqual({ key: 'rcSheets.cut.lowShear', params: { vu: 11.125, limit: 200 } });

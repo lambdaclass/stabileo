@@ -1,3 +1,4 @@
+import { msg, type EngineMessage } from '../codes/message';
 import { clause, type ClauseRef, type RegulationEdition } from '../codes/regulation';
 
 export type CutoffLegality = 'notInTension' | 'lowShear' | 'doubleArea' | 'extraStirrups' | 'illegal';
@@ -12,7 +13,7 @@ export interface Cutoff {
   /** Set when `legality === 'extraStirrups'`: the required extra stirrup zone. */
   extraStirrups?: { length: number; maxSpacing: number; minAvOverS: number };
   refs: ClauseRef[];
-  note: string;
+  note: EngineMessage;
 }
 
 /** The larger |V| of the two stations either side of x: between samples the shear is not known to be lower. None read, none allowed. */
@@ -57,39 +58,37 @@ export function evaluateCutoff(opts: {
 }): Cutoff {
   const ext = Math.max(opts.d, 12 * opts.diameterMm / 1000);
   const actual = opts.placedAt ?? cutoffPosition(opts.theoretical, opts.d, opts.diameterMm, opts.towardEnd);
-  const c = (id: string, label?: string) => clause('cirsoc-201', opts.edition, id, label);
-  const baseRefs = [c('9.7.3.3', 'prolongación más allá del punto de corte')];
+  const c = (id: string) => clause('cirsoc-201', opts.edition, id);
+  const baseRefs = [c('9.7.3.3')];
 
   const required = cutoffPosition(opts.theoretical, opts.d, opts.diameterMm, opts.towardEnd);
   if (!(Number.isFinite(actual) && Number.isFinite(required) && (opts.towardEnd ? actual >= required : actual <= required))) {
-    return { theoretical: opts.theoretical, actual, legality: 'illegal', refs: baseRefs, note: `§9.7.3.3: Δx < max(d, 12db) = ${ext * 1000} mm` };
+    return { theoretical: opts.theoretical, actual, legality: 'illegal', refs: baseRefs, note: msg('rcSheets.cut.extension', { mm: ext * 1000 }) };
   }
   if (!opts.inTensionZone) {
     return {
       theoretical: opts.theoretical, actual, legality: 'notInTension', refs: baseRefs,
-      note: `Prolongación max(d, 12db) = ${(ext * 1000).toFixed(0)} mm. El punto de corte ` +
-            'no está en zona traccionada, por lo que 9.7.3.5 no restringe la terminación.',
+      note: msg('rcSheets.cut.noTension', { mm: ext * 1000 }),
     };
   }
 
   const stations = cutoffStations(opts.stations, actual);
   const vu = stations.length ? Math.max(...stations.map(s => Math.abs(s.v))) : Infinity;
-  const refs = [...baseRefs, c('9.7.3.5', 'terminación en zona de tracción')];
+  const refs = [...baseRefs, c('9.7.3.5')];
 
   if (!(opts.vn > 0 && Number.isFinite(opts.vn) && Number.isFinite(vu))) {
-    return { theoretical: opts.theoretical, actual, legality: 'illegal', refs, note: '§9.7.3.5 — Vu / φVn: —' };
+    return { theoretical: opts.theoretical, actual, legality: 'illegal', refs, note: msg('rcSheets.cut.unavailable') };
   }
   if (vu <= (2 / 3) * opts.vn) {
     return {
       theoretical: opts.theoretical, actual, legality: 'lowShear', refs,
-      note: `9.7.3.5(a): Vu = ${vu.toFixed(1)} kN ≤ (2/3)φVn = ${((2 / 3) * opts.vn).toFixed(1)} kN.`,
+      note: msg('rcSheets.cut.lowShear', { vu, limit: (2 / 3) * opts.vn }),
     };
   }
   if (opts.diameterMm <= 32 && opts.continuingDoubleArea && vu <= 0.75 * opts.vn) {
     return {
       theoretical: opts.theoretical, actual, legality: 'doubleArea', refs,
-      note: `9.7.3.5(b): Ø${opts.diameterMm} ≤ 32 mm, la armadura que continúa duplica el ` +
-            `área requerida y Vu = ${vu.toFixed(1)} kN ≤ (3/4)φVn = ${(0.75 * opts.vn).toFixed(1)} kN.`,
+      note: msg('rcSheets.cut.doubleArea', { dia: opts.diameterMm, vu, limit: 0.75 * opts.vn }),
     };
   }
 
@@ -103,10 +102,6 @@ export function evaluateCutoff(opts: {
     theoretical: opts.theoretical, actual, legality: 'extraStirrups',
     extraStirrups: { length: zone, maxSpacing, minAvOverS },
     refs,
-    note:
-      `9.7.3.5(c): Vu = ${vu.toFixed(1)} kN excede los límites de (a) y (b), de modo que ` +
-      `se exigen estribos adicionales sobre ${(zone * 1000).toFixed(0)} mm con ` +
-      `s ≤ ${(maxSpacing * 1000).toFixed(0)} mm y Av/s ≥ ${minAvOverS.toFixed(5)} m²/m ` +
-      '(βb adoptado = 1, el caso más exigente).',
+    note: msg('rcSheets.cut.extra', { vu, length: zone * 1000, spacing: maxSpacing * 1000, area: minAvOverS, beta: 1 }),
   };
 }
