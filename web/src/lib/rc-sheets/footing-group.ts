@@ -8,6 +8,7 @@ import { meshArea } from './footing-mesh';
 import { dowelArea, dowelLap, dowelReach, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
 import { tieBars, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
+import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingLayers, GroupColumn, GroupExtra, GroupStrap, GroupStrip, GroupTie } from './footing-types';
 import { stripStrapPull, stripStraps } from './footing-group-straps';
 
@@ -251,6 +252,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const bandMu = cols.map(() => 0), bandVu = cols.map(() => 0), pu = cols.map(() => 0);
   const cases: PunchingCase[][] = cols.map(() => []);
   const perCombo: GroupAnalysis['combos'] = [];
+  const comboReads: Array<{ strips: Array<{ mBottom: number; mTop: number; vu: number }>; bands: Array<{ mu: number; vu: number }> }> = [];
   const cantAcross = (p: Placed) => (across ? cantileverAcross(p, across, W) : 0);
   const tieForce = cols.map(() => ({ max: 0, byCombo: {} as Record<string, number> }));
   const nets: Array<{ combo: string; N: number }> = [];
@@ -263,10 +265,12 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const at = { ...at0, N: at0.N + pulls.reduce((t, v) => t + v, 0) };
     const f = fieldOf(plan, at, lever);
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name)!);
+    const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => ({ mu: 0, vu: 0 })) };
     bands.forEach((b, i) => {
       const placed = b.cols.map((p) => { const j = cols.indexOf(p), q = acts[j]!; return { ...p, N: q.N + pulls[j]!, w: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) }; });
       const r = bandReading(a, b.dir, b.lo, b.hi, placed, dOf(b.dir));
       const o = read[i]!;
+      own.strips.push({ mBottom: r.mBottom, mTop: r.mTop, vu: r.vu });
       o.mBottom = Math.max(o.mBottom, r.mBottom); o.mTop = Math.max(o.mTop, r.mTop); o.vu = Math.max(o.vu, r.vu);
     });
     cols.forEach((p, i) => {
@@ -274,8 +278,9 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
       pu[i] = Math.max(pu[i]!, q.N);
       if (across) {
         const v = cantAcross(p), qq = (q.N + pulls[i]!) / W;
-        bandMu[i] = Math.max(bandMu[i]!, (qq * v * v) / 2);
-        bandVu[i] = Math.max(bandVu[i]!, qq * Math.max(0, v - dOf(across)));
+        own.bands[i] = { mu: (qq * v * v) / 2, vu: qq * Math.max(0, v - dOf(across)) };
+        bandMu[i] = Math.max(bandMu[i]!, own.bands[i]!.mu);
+        bandVu[i] = Math.max(bandVu[i]!, own.bands[i]!.vu);
       }
       if (p.demand.column) cases[i]!.push({ f, a: q, combo: name });
       if (tied) {
@@ -286,6 +291,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
       }
     });
     perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, ratio: 0 });
+    comboReads.push(own);
   }
   const sites: PunchingSite[] = cols.map((p) => {
     const gaps = cols.filter((o) => o !== p).map((o) => Math.max(Math.abs(o.x - p.x) - (o.b + p.b) / 2, Math.abs(o.y - p.y) - (o.h + p.h) / 2));
@@ -295,7 +301,6 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const pr = punchingReading(cases[i]!, sites[i]!, a.punching?.[p.demand.key]);
     return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, legs: pr.legs } : {}) } : null;
   });
-  for (const k of perCombo) k.ratio = Math.max(0, ...cols.map((p, i) => { const one = cases[i]!.filter((x) => x.combo === k.combo); return one.length ? punchingReading(one, sites[i]!, a.punching?.[p.demand.key])?.utilization ?? 0 : 0; }));
   const { asOf, capOf, vcOf } = stripReading(c, a.h, code);
   const flat = { B: a.B, L: a.L, ex: 0, ey: 0 };
   const perM = (m: FootingAdopted['x'] | undefined, dir: Axis) => (m && m.dia > 0 ? meshArea(dir, flat, { dia: m.dia, spacing: m.spacing }, c.cover).area / (dir === 'x' ? a.L : a.B) : 0);
@@ -325,6 +330,13 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const asReq = Math.max(asOf(bandMu[i]!, width, dOf(across)), prov.AsMin * width), asProvided = dens * width;
     return { column: p.demand.name, width, mu: bandMu[i]!, vu: bandVu[i]!, asReq, asProvided, phiMn: capOf(asProvided, width, dOf(across)), phiVc: vcOf(asProvided, width, dOf(across)) };
   }) : [];
+  perCombo.forEach((k, j) => {
+    const own = comboReads[j]!;
+    const punch = cols.map((p, i) => { const one = cases[i]!.filter((x) => x.combo === k.combo); return one.length ? punchingReading(one, sites[i]!, a.punching?.[p.demand.key])?.utilization ?? 0 : 0; });
+    const strip = strips.flatMap((st, i) => { const o = own.strips[i]!; return [ratioOf(o.mBottom, st.phiMnBottom), ratioOf(o.mTop, st.phiMnTop), ratioOf(o.vu, st.phiVc)]; });
+    const band = bandList.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ratioOf(own.bands[i]!.vu, b.phiVc)]);
+    k.ratio = Math.max(0, ...punch, ...strip, ...band);
+  });
   const need = { bottom: { x: 0, y: 0 }, top: { x: 0, y: 0 } };
   for (const s of strips) {
     const full = s.dir === 'x' ? a.L : a.B;

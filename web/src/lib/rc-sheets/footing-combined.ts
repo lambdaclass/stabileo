@@ -5,6 +5,7 @@ import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingH
 import { layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, footingSpacing, dowelArea, dowelLap, dowelReach, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type FootingDowelReading, type FootingRowCode } from './footing-design';
+import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh } from './footing-types';
 
 const EDITION = '2025' as const;
@@ -131,7 +132,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   let line = { mBottom: 0, mTop: 0, atTop: 0, vu: 0, closure: 0 };
   const bandMu = [0, 0], bandVu = [0, 0];
   const punching: CombinedAnalysis['punching'] = [];
-  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; parts: number[] }> = [];
+  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; parts: number[]; bands: Array<{ mu: number; vu: number }> }> = [];
   const pu = [0, 0];
   const across = (p: PlacedColumn) => cantileverAcross(p, cross, W);
   const bandWidth = (p: PlacedColumn) => Math.min(S, (axis === 'x' ? p.b : p.h) + dAcross);
@@ -148,17 +149,18 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     if (lr.mBottom > line.mBottom) line = { ...line, mBottom: lr.mBottom };
     if (lr.mTop > line.mTop) line = { ...line, mTop: lr.mTop, atTop: lr.atTop };
     line.vu = Math.max(line.vu, lr.vu); line.closure = Math.max(line.closure, Math.abs(lr.closure));
-    const parts: number[] = [];
+    const parts: number[] = [], bandsHere: Array<{ mu: number; vu: number }> = [];
     cols.forEach((p, i) => {
       const q = acts[i]!.N / W, cant = across(p);
       bandMu[i] = Math.max(bandMu[i]!, (q * cant * cant) / 2);
       bandVu[i] = Math.max(bandVu[i]!, q * Math.max(0, cant - dAcross));
+      bandsHere.push({ mu: (q * cant * cant) / 2, vu: q * Math.max(0, cant - dAcross) });
       pu[i] = Math.max(pu[i]!, acts[i]!.N);
       const pp = footingPunching(f, { ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, layers.d, acts[i]!, stub, c.fc);
       if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name };
       parts.push(pp.utilization);
     });
-    perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts] });
+    perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts], bands: bandsHere });
   }
   const { asOf, capOf, vcOf } = stripReading(c, a.h, code);
   const sizeOf = { B: a.B, L: a.L, ex: 0, ey: 0 };
@@ -211,10 +213,9 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     const lap = dowelLap(an, bars, { fc: (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, fy: c.fy }, dw.dia, tension);
     return { ...dw, area: dowelArea(bars, dw), required, ldc, ldh, available: a.h - c.cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(bars, dw.dia, lever - a.h) };
   });
-  const ratio = (u: number, cap: number) => (cap > 1e-9 ? u / cap : u > 1e-9 ? Infinity : 0);
   const combos = perCombo.map((k) => ({
     combo: k.combo, N: k.N, mx: k.mx, my: k.my, qMax: k.qMax,
-    ratio: Math.max(ratio(k.parts[0]!, along.phiMn), ratio(k.parts[1]!, top.phiMn), ratio(k.parts[2]!, along.phiVc), ...k.parts.slice(3)),
+    ratio: Math.max(ratioOf(k.parts[0]!, along.phiMn), ratioOf(k.parts[1]!, top.phiMn), ratioOf(k.parts[2]!, along.phiVc), ...k.parts.slice(3), ...k.bands.flatMap((b, i) => [ratioOf(b.mu, bands[i]!.phiMn), ratioOf(b.vu, bands[i]!.phiVc)])),
   }));
   return {
     axis, plan, lever, layers, cols, bearing, along, across: acrossDir, top, bands, punching: punching.filter(Boolean), bearingStrength: bearingStrengths, dowels,

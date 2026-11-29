@@ -16,7 +16,7 @@ const column = (n: number, x: number, N: number, Nu: number): FootingDemand => (
 const thin = { dia: 10, spacing: 0.3 };
 
 describe('each combination is rated by every strength check it reaches (#2670)', () => {
-  it.skip('known wrong result: #2670 rates a strip combination by its strip bending, not by punching alone', () => {
+  it('rates a strip combination by its strip bending, not by punching alone', () => {
     const g: FootingGroup = { kind: 'strip', members: [column(1, 0, 600, 840), column(2, 4, 600, 840), column(3, 8, 600, 840)], axis: 'x', reason: 'overlap' };
     const a: FootingAdopted = { B: 10, L: 1.2, h: 0.6, ex: 4, ey: 0, x: thin, y: thin, tops: { x: thin }, columns: {} };
     const r = analyseGroup(g, ctx, a, code);
@@ -26,7 +26,7 @@ describe('each combination is rated by every strength check it reaches (#2670)',
     expect(r.combos[0]!.ratio).toBeGreaterThanOrEqual(governing - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 rates a strip combination by its band across', () => {
+  it('rates a strip combination by its band across', () => {
     const g: FootingGroup = { kind: 'strip', members: [column(1, 0, 600, 840), column(2, 4, 600, 840), column(3, 8, 600, 840)], axis: 'x', reason: 'overlap' };
     const a: FootingAdopted = { B: 10, L: 3, h: 0.6, ex: 4, ey: 0, x: { dia: 16, spacing: 0.1 }, y: { dia: 6, spacing: 0.3 }, tops: { x: { dia: 16, spacing: 0.1 } }, columns: {} };
     const r = analyseGroup(g, ctx, a, code);
@@ -35,7 +35,7 @@ describe('each combination is rated by every strength check it reaches (#2670)',
     expect(r.combos[0]!.ratio).toBeGreaterThanOrEqual(band - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 rates a combined footing combination by its transverse bands', () => {
+  it('rates a combined footing combination by its transverse bands', () => {
     const d: FootingDemand = { ...column(1, 0, 400, 560), carried: column(2, 3, 600, 840) };
     const a: FootingAdopted = { B: 4.6, L: 3, h: 0.6, ex: 1.8, ey: 0, x: { dia: 16, spacing: 0.1 }, y: { dia: 6, spacing: 0.3 }, top: { dia: 16, spacing: 0.1 } };
     const r = analyseCombined(d, ctx, a, code);
@@ -44,7 +44,7 @@ describe('each combination is rated by every strength check it reaches (#2670)',
     expect(r.combos[0]!.ratio).toBeGreaterThanOrEqual(band - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 rates a combination within every capacity by its governing check, below one', () => {
+  it('rates a combination within every capacity by its governing check, below one', () => {
     const g: FootingGroup = { kind: 'strip', members: [column(1, 0, 600, 840), column(2, 4, 600, 840), column(3, 8, 600, 840)], axis: 'x', reason: 'overlap' };
     const a: FootingAdopted = { B: 10, L: 1.2, h: 0.8, ex: 4, ey: 0, x: { dia: 20, spacing: 0.1 }, y: { dia: 12, spacing: 0.15 }, tops: { x: { dia: 20, spacing: 0.1 } }, columns: {} };
     const r = analyseGroup(g, ctx, a, code);
