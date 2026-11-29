@@ -4,7 +4,10 @@ import { solveBuckling, solvePDelta } from '../../../lib/engine/wasm-solver';
 import { eduStore } from '../edu-store.svelte';
 import { solveForEdu } from '../edu-solver';
 
+const initialWeight = uiStore.includeSelfWeight;
+
 afterEach(() => {
+  uiStore.includeSelfWeight = initialWeight;
   eduStore.clearExercise();
   resultsStore.clear();
   modelStore.clear();
@@ -43,4 +46,16 @@ it('known wrong result: #1927 — a loaded educational cantilever loses its grad
     }
     modelStore.removeLoad(load);
   }
+});
+
+it.skip('known wrong result: #1927 — the explained handoff balances the same applied tip load as Education', async () => {
+  const { openHandedOffSteps } = await import('../exam-steps-handoff');
+  uiStore.includeSelfWeight = true;
+  openHandedOffSteps({ solverType: 'linear', title: 'Cantilever', model: {
+    nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }],
+    nodalLoads: [{ node: 1, fy: -10 }],
+  } });
+  const result = modelStore.solve(uiStore.includeSelfWeight);
+  if (!result || typeof result === 'string') throw new Error(String(result));
+  expect(result.reactions[0]!.rz).toBeCloseTo(10, 9);
 });

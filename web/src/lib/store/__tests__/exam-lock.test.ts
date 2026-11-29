@@ -103,6 +103,7 @@ it.each([59_999, 60_001, 90_001])('known wrong result: #1927 — the suspended c
   examLock.suspend();
   vi.setSystemTime(T0 + elapsed);
   examLock.resume();
+  examLock.syncClock(iso(T0 + elapsed));
   expect(examLock.locked).toBe(elapsed < 60_000 + EXAM_GRACE_MS);
   expect(examLock.serverNow()).toBe(T0 + elapsed);
 });
@@ -114,4 +115,18 @@ it.each(['submitted', 'deadline', 'error'] as const)('known wrong result: #1927 
   examLock.leaveRoom();
   expect.soft(examLock.releaseReason).toBe(reason);
   expect(examLock.remainingMs()).toBeNull();
+});
+
+it.skip('known wrong result: #1927 — resuming after a forward wall-clock jump waits for server time', () => {
+  let monotonic = 0;
+  examLock.reset(() => monotonic);
+  examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
+  examLock.suspend();
+  monotonic += 2_000;
+  vi.setSystemTime(T0 + 120_000);
+  examLock.resume();
+  expect(examLock.locked).toBe(true);
+  expect(examLock.remainingMs()).toBe(58_000);
+  examLock.syncClock(iso(T0 + 90_001));
+  expect(examLock.locked).toBe(false);
 });
