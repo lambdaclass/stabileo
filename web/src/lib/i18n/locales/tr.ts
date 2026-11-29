@@ -647,7 +647,7 @@ const tr: Translations = {
   'advCat.fn.mohr.desc': 'Bir gerilme durumunun Mohr çemberi: asal gerilmeler ve doğrultuları.',
   'advCat.fn.cirsocFlex.desc': 'Girdiğiniz değerlerle CIRSOC 201\'e göre betonarme kesitler.',
   'advCat.fn.whatif.desc': 'Yükleri, E, A ve I değerlerini kaydırıcılarla değiştirin ve sonuçların nasıl tepki verdiğini görün.',
-  'advCat.fn.steps.desc': 'Tüm yöntemler modelinizde çözülmüş olarak, gruplara göre, her birinin gerektirdikleriyle.',
+  'advCat.fn.steps.desc': 'Yöntemlere gruplarına göre göz atın ve hangilerinin modelinize uygulanabileceğini görün.',
   'advCat.fn.stepsStiffness.desc': 'Rijitlik matris yöntemi, matris matris, 2B ve 3B\'de.',
   'advCat.fn.stepsFlexibility.desc': 'Kuvvet yöntemi: hiperstatik bilinmeyenleri siz seçersiniz, uygunluk denklemleri yazılır.',
   'advCat.fn.stepsContinuous.desc': 'Sürekli kirişler için üç moment denklemi ve Cross yöntemi.',

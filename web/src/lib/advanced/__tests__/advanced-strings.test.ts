@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import '../../engine/steps/methods';
 import { allMethods, GROUP_ORDER } from '../../engine/steps/registry';
 import { ADV_FUNCTIONS, ADV_GROUPS } from '../catalog';
+import ja from '../../i18n/locales/ja';
 import { DICTS, LOCALES } from './dictionaries';
 
 const SRC = join(import.meta.dirname, '../../../');
@@ -89,8 +90,8 @@ it('review #2491 names the material weight density and the dimensionless displac
   expect(DICTS.es['knownIssue.LIN-SMALL-DISPLACEMENT']).toMatch(/desplazamiento transversal relativo dividido por la longitud/i);
 });
 
-it.skip('known wrong result: #2491 names the projected length, redundant force and catalogue applicability', () => {
+it('known wrong result: #2491 names the projected length, redundant force and catalogue applicability', () => {
   expect.soft(DICTS.es['knownIssue.LIN-SMALL-DISPLACEMENT']).toContain('reducción de la proyección longitudinal de la cuerda');
-  expect.soft(DICTS.ja['advCat.fn.stepsFlexibility.desc']).toContain('不静定力');
+  expect.soft(ja['advCat.fn.stepsFlexibility.desc']).toContain('不静定力');
   expect(DICTS.en['advCat.fn.steps.desc']).toContain('which apply to your model');
 });

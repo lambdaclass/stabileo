@@ -250,7 +250,7 @@ it.each(['2d', 'pro'] as const)('review #2491 preserves the ultimate strength us
   expect(modelStore.materials.get(reopened.id)).toMatchObject({ fy: 410, fu: 410 });
 });
 
-it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 blocks a contradictory workbook strength before replacing the %s model', mode => {
+it.each(['2d', 'pro'] as const)('known wrong result: #2491 blocks a contradictory workbook strength before replacing the %s model', mode => {
   modelStore.clear();
   uiStore.analysisMode = mode;
   const keep = modelStore.addNode(7, 0);

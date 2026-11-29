@@ -262,7 +262,7 @@
                 <!-- Blank: the family's value, shown as the placeholder so the number used is
                      always on screen (`engine/thermal-alpha.ts`). -->
                 <input
-                  class="agg-input" type="text" inputmode="decimal"
+                  class="agg-input" type="text" inputmode="text"
                   data-testid={`mat-alpha-${m.id}`}
                   aria-label={t('materials.alpha')}
                   value={alphaField(m.alpha)}

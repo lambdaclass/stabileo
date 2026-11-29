@@ -625,6 +625,8 @@ it('limits a signed coefficient change to the heated physical case and its nonze
   for (const [scope, covered] of [['case[1]', false], ['case[2]', true], ['combo[3]', true], ['combo[4]', false], ['base', true]] as const) {
     const path = scope + '.reactions[n1].rz';
     expect(judge(scope, { [path]: 4 }, { [path]: 9 }, [entry]).kind).toBe(covered ? 'explained' : 'unexplained');
+    expect(judge(scope, { [path]: 4 }, { [path]: false }, [entry]).kind).toBe('unexplained');
+    expect(judge(scope, { [path]: 4 }, {}, [entry]).kind).toBe('unexplained');
     expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') }, path, features)).toBe(covered);
   }
 });

@@ -220,7 +220,7 @@ it('review #2491 a named envelope with one unavailable contributor stays off scr
   expect(resultsStore.screen.results3D).toBeNull();
 });
 
-it.skip.each(['abs', 'srss'] as const)('known wrong result: #2491 withholds a named envelope after a contributor changes to %s', method => {
+it.each(['abs', 'srss'] as const)('known wrong result: #2491 withholds a named envelope after a contributor changes to %s', method => {
   const env = { id: 7, name: 'Both', comboIds: [combos.light, combos.lateral] };
   solve();
   resultsStore.viewEnvelope3D(envelopeOver(resultsStore.perCombo3D, env.comboIds), env.name, env);
@@ -230,11 +230,13 @@ it.skip.each(['abs', 'srss'] as const)('known wrong result: #2491 withholds a na
   solve();
   resultsStore.restoreView(true);
   expect(resultsStore.displaySets3D.combos.get(combos.lateral)?.magnitude?.method).toBe(method);
+  expect.soft(resultsStore.fullEnvelope3D).toBeNull();
+  resultsStore.viewEnvelope3D(envelopeOver(resultsStore.perCombo3D, env.comboIds), env.name, env);
   expect(resultsStore.fullEnvelope3D).toBeNull();
   expect(resultsStore.screen.results3D).toBeNull();
 });
 
-it.skip.each(['','Dead only'])('known wrong result: #2491 restores the same contributor subset with label %j', name => {
+it.each(['','Dead only'])('known wrong result: #2491 restores the same contributor subset with label %j', name => {
   solve();
   const subset = envelopeOver(resultsStore.perCombo3D, [combos.light])!;
   resultsStore.viewEnvelope3D(subset, name);

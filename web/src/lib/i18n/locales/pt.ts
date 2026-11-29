@@ -888,7 +888,7 @@ const pt: Translations = {
   'advCat.fn.mohr.desc': 'Círculo de Mohr de um estado de tensão: tensões principais e suas direções.',
   'advCat.fn.cirsocFlex.desc': 'Seções de concreto armado segundo a CIRSOC 201, com os valores que você digita.',
   'advCat.fn.whatif.desc': 'Altere cargas, E, A e I com controles deslizantes e veja como os resultados respondem.',
-  'advCat.fn.steps.desc': 'Todos os métodos resolvidos no seu modelo, por grupo, com o que cada um exige.',
+  'advCat.fn.steps.desc': 'Explore os métodos por grupo e veja quais se aplicam ao seu modelo.',
   'advCat.fn.stepsStiffness.desc': 'O método matricial da rigidez, matriz por matriz, em 2D e em 3D.',
   'advCat.fn.stepsFlexibility.desc': 'Método das forças: você escolhe as incógnitas hiperestáticas e a compatibilidade é montada.',
   'advCat.fn.stepsContinuous.desc': 'Equação dos três momentos e processo de Cross para vigas contínuas.',

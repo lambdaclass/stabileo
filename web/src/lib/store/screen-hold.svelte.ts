@@ -7,6 +7,7 @@ export interface ScreenView {
   results: AnalysisResults | null;
   results3D: AnalysisResults3D | null;
   diagram: DiagramType;
+  secondOrder: boolean;
   envelopeActive: boolean;
   envelope2D: FullEnvelope | null;
   envelope3D: FullEnvelope3D | null;
@@ -41,6 +42,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
   };
 
   const view = {
+    get secondOrder() { return held()?.secondOrder ?? live.secondOrder; },
     get scopedPlaneDiagram() { return held()?.scopedPlaneDiagram ?? live.scopedPlaneDiagram; },
     get reactionLoads2D() { return held()?.reactionLoads2D ?? live.reactionLoads2D; },
     get model() { return held()?.model; },

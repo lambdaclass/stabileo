@@ -49,6 +49,15 @@ function expectRefusal(outcome: ImportOutcome | null, before: ReturnType<typeof 
 }
 
 for (const [entry, install] of [['arrays', applyWorkbook], ['XLSX', importFile]] as const) {
+  it(`#2491 ${entry} refuses a material with yield strength above its retained ultimate strength`, async () => {
+    for (const mode of ['2d', '3d', 'pro'] as const) {
+      const before = priorModel(mode);
+      const materials = [['id', 'name', 'E [MPa]', 'nu', 'fy [MPa]', 'fu [MPa]'], [1, 'Material', 200000, 0.3, 411, 410]];
+      const outcome = await install({ ...member, ...(mode === '2d' ? plane : space), Materials: materials });
+      expectRefusal(outcome, before, 'Materials', 'fy');
+    }
+  });
+
   it(`#2370 ${entry} refuses shadowed Loads before reading model rows`, async () => {
     vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
     for (const [mode, geometry, type] of [['2d', plane, 'nodal'], ['3d', space, 'nodal3d'], ['pro', space, 'nodal3d']] as const) {

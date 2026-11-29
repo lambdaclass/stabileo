@@ -880,7 +880,7 @@ it.each(['2d', '3d'] as const)('review #2491 rejects a first envelope publicatio
   }
 });
 
-it.skip('known wrong result: #2491 retains a signed plane envelope when only a sibling combination is unsigned', async () => {
+it('known wrong result: #2491 retains a signed plane envelope when only a sibling combination is unsigned', async () => {
   const { computeEnvelope } = await import('../../engine/wasm-solver');
   const signed = modelStore.addCombination('Signed', [{ caseId: 1, factor: 1 }]);
   const unsigned = modelStore.addCombination('Unsigned', [{ caseId: 1, factor: 2 }]);

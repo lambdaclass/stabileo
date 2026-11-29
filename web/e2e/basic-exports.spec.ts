@@ -62,7 +62,7 @@ test.describe('Básico exports', () => {
     const planeLabels = space ? null : await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(canvas => {
       const context = (canvas as HTMLCanvasElement).getContext('2d')!;
       const labels: { text: string; color: string; x: number; y: number }[] = [];
-      const arrows: { color: string; direction: number; x: number; y: number }[] = [];
+      const arrows: { color: string; axis: 'x' | 'z'; direction: number; x: number; y: number }[] = [];
       let points: [number, number][] = [];
       const begin = context.beginPath.bind(context), move = context.moveTo.bind(context), line = context.lineTo.bind(context);
       const fill = context.fill.bind(context);
@@ -73,7 +73,9 @@ test.describe('Básico exports', () => {
         if (points.length === 3) {
           const [tip, left, right] = points;
           if (left[1] === right[1] && tip[0] === (left[0] + right[0]) / 2 && right[0] > left[0])
-            arrows.push({ color: String(context.fillStyle), direction: Math.sign(tip[1] - left[1]), x: tip[0], y: tip[1] });
+            arrows.push({ color: String(context.fillStyle), axis: 'z', direction: Math.sign(tip[1] - left[1]), x: tip[0], y: tip[1] });
+          if (left[0] === right[0] && tip[1] === (left[1] + right[1]) / 2 && right[1] > left[1])
+            arrows.push({ color: String(context.fillStyle), axis: 'x', direction: Math.sign(tip[0] - left[0]), x: tip[0], y: tip[1] });
         }
         return Reflect.apply(target, receiver, args);
       } });
@@ -117,9 +119,9 @@ test.describe('Básico exports', () => {
             const box = canvas.getBoundingClientRect();
             return { x: point.x - box.x, y: point.y - box.y };
           });
-          const loadColors = new Set(painted.labels.filter(l => /\bF[xyz]=/.test(l.text)).map(l => l.color));
-          const arrows = painted.arrows.filter(a => loadColors.has(a.color) || (a.x === node.x && a.y === node.y));
+          const arrows = painted.arrows.filter(a => a.color === '#ff4444' || a.color === '#4ea8de');
           for (const arrow of arrows) {
+            expect(arrow.axis).toBe('z');
             expect(arrow.x).toBeCloseTo(node.x, 8);
             expect(arrow.y).toBeCloseTo(node.y, 8);
           }

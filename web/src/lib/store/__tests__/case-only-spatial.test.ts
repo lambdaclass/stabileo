@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it, onTestFinished } from 'vitest';
 import { modelStore, resultsStore, uiStore } from '..';
 import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve, runLiveCalc } from '../../engine/live-calc';
@@ -61,9 +61,12 @@ it.each([false, true])('known wrong result: #2491 spatial cases survive manual a
   expect(resultsStore.perCombo3D.size).toBe(0);
 });
 
-it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a missing requested spectral case refuses the %s batch', async entry => {
+it.each(['manual', 'live'] as const)('review #2491 a missing requested spectral case refuses the %s batch', async entry => {
   modelStore.clear();
-  uiStore.analysisMode = 'pro';
+  const previousPicker = uiStore.loadCasesEnabled;
+  onTestFinished(() => { uiStore.loadCasesEnabled = previousPicker; });
+  uiStore.analysisMode = entry === 'basic' ? '3d' : 'pro';
+  uiStore.loadCasesEnabled = true;
   uiStore.includeSelfWeight = false;
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
   modelStore.addElement(a, b);
@@ -88,9 +91,9 @@ it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a missing r
   const spectrum = { ...staticCase, reactions: staticCase.reactions.map(r => ({ ...r, fx: 8 })) };
   const supplied = await modelStore.solveCasesOnly3D(false, false, true, new Map([[id, spectrum]]), {});
   if (typeof supplied === 'string') throw Error(supplied);
-  expect(supplied.get(id)).toBe(spectrum);
-  expect(supplied.get(id)?.reactions[0].fx).toBe(8);
-  expect(supplied.get(1)?.reactions[0].fx).toBeCloseTo(-1, 9);
+  expect(supplied.perCase.get(id)).toBe(spectrum);
+  expect(supplied.perCase.get(id)?.reactions[0].fx).toBe(8);
+  expect(supplied.perCase.get(1)?.reactions[0].fx).toBeCloseTo(-1, 9);
 });
 
 it('review #2491 publishes an explicit unloaded plane case alongside a loaded case', () => {
@@ -109,7 +112,7 @@ it('review #2491 publishes an explicit unloaded plane case alongside a loaded ca
   expect(results.perCase.get(empty)?.reactions[0].rz).toBe(0);
 });
 
-it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a refused moment preserves an independent axial case via %s', async entry => {
+for (const oneWay of [false, true]) it.each(['basic', 'global', 'live'] as const)(`known wrong result: #2491 a refused moment preserves an independent axial case via %s (one-way=${oneWay})`, async entry => {
   modelStore.clear();
   uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
@@ -118,12 +121,19 @@ it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a refused m
     const root = modelStore.addNode(x,y,z);
     modelStore.addSupport(root, 'fixed3d');
     modelStore.addElement(root, tip, 'truss');
+    if (oneWay && x !== 0) {
+      const braceRoot = modelStore.addNode(x, 2, 0);
+      modelStore.addSupport(braceRoot, 'fixed3d');
+      const brace = modelStore.addElement(braceRoot, tip, 'truss');
+      modelStore.updateElement(brace, { behaviour: 'compressionOnly' });
+    }
   }
   for (const combo of [...modelStore.combinations]) modelStore.removeCombination(combo.id);
   const axial = modelStore.addLoadCase('Axial', 'W');
   modelStore.addNodalLoad3D(tip, 0, 0, 0, 1, 0, 0, 1);
   modelStore.addNodalLoad3D(tip, 3, 0, 0, 0, 0, 0, axial);
-  if (entry === 'manual') expect((await runGlobalSolve()).ok).toBe(false);
+  if (entry === 'basic') expect((await (await import('../../actions/solve')).solveNow()).ok).toBe(false);
+  else if (entry === 'global') expect((await runGlobalSolve()).ok).toBe(false);
   else await runLiveCalc('pro', uiStore.axisConvention3D);
   expect(resultsStore.singleResults3D).toBeNull();
   const { render } = await import('svelte/server');

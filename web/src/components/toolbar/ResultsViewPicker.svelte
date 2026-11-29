@@ -110,7 +110,9 @@
         }
       }}>
         <option value="none">{t('results.noComparison')}</option>
-        <option value="single">{t('results.simpleLoads')}</option>
+        {#if is3D ? resultsStore.singleResults3D : resultsStore.singleResults}
+          <option value="single">{t('results.simpleLoads')}</option>
+        {/if}
         {#each caseKeys as caseId}
           <option value={`case_${caseId}`}>{caseLabel(caseId)}</option>
         {/each}

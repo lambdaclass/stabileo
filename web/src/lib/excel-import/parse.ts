@@ -1,3 +1,4 @@
+import { yieldExceedsUltimate } from '../material/strength-limit';
 import { globalAxes } from '../features';
 import { catalogueGradeFamily } from '../model/grade-family';
 import { isValidThermalAlpha } from '../engine/thermal-alpha';
@@ -714,14 +715,19 @@ export function parseWorkbookSheets(
       problems.push({ sheet: 'Materials', row: row.n, column: 'userDefined', message: tp('svc.engine.invalidInputField', { path: 'userDefined' }), blocking: true });
       continue;
     }
+    const fy = num(row.cells.fy) ?? undefined;
+    const fu = num(row.cells.fu) ?? undefined;
+    if (yieldExceedsUltimate(fy, fu)) {
+      problems.push({ sheet: 'Materials', row: row.n, column: 'fy', message: t('material.custom.fyExceedsFu'), blocking: true });
+      continue;
+    }
     model.materials.push({
       ...(gradeId ? { gradeId } : {}),
       ...(authored ? { userDefined: authored === 'true' } : {}),
       ...(alpha !== null ? { alpha } : {}),
       id, name, e, nu,
       rho: num(row.cells.rho) ?? 0,
-      fy: num(row.cells.fy) ?? undefined,
-      fu: num(row.cells.fu) ?? undefined,
+      fy, fu,
       ...(dAgg !== null ? { maxAggregateSizeMm: dAgg } : {}),
       ...(margin !== null ? { spacingMarginMm: margin } : {}),
     });

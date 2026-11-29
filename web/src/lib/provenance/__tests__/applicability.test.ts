@@ -1344,10 +1344,10 @@ it('flags envelope publication only for saved definitions with contributors', ()
   }
 });
 
-it.skip('known wrong result: #2491 classifies thermal combinations independently and recognises omitted combinations', async () => {
+it('known wrong result: #2491 classifies thermal combinations independently and recognises omitted combinations', async () => {
   const { modelFeatures } = await import('../model-features');
   const heat = { id: 2, name: 'Heat', type: 'T' };
-  const snapshot = { analysisMode: '2d', elements: [member(1, 1, 'frame')], materials: [[1, { alpha: -0.00001 }]],
+  const snapshot = { analysisMode: '2d', elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: -0.00001 }]],
     loadCases: [heat, { id: 7, includes: [{ caseId: 2, factor: 1 }] }],
     loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, caseId: 2 } }] };
   const resultScopes = new Set<string>();
@@ -1356,7 +1356,7 @@ it.skip('known wrong result: #2491 classifies thermal combinations independently
   for (const extra of [{}, { combinations: [] }]) expect(modelFeatures({ ...snapshot, ...extra } as never).has('uncombinedLoadCases')).toBe(true);
 });
 
-it.skip('known wrong result: #2491 tells users of saved planar magnitude results to use a supported method', async () => {
+it('known wrong result: #2491 tells users of saved planar magnitude results to use a supported method', async () => {
   const { default: notice } = await import('../result-changes/plane-magnitude-combination-refusal.json');
   expect(notice.explanation.en).toMatch(/unreliable/i);
   expect(notice.explanation.en).toMatch(/supported analysis method/i);

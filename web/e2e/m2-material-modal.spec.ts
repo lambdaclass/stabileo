@@ -399,7 +399,7 @@ test.describe('the generators are unaffected', () => {
   });
 });
 
-test.skip('@smoke known wrong result: #2491 rejecting a thermal coefficient restores the saved value', async ({ page }) => {
+test('@smoke rejecting a thermal coefficient restores the saved value', async ({ page }) => {
   await openMaterialsTab(page);
   const alpha = page.getByTestId('mat-alpha-1');
   await expect(alpha).toHaveAttribute('inputmode', 'text');

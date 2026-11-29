@@ -48,6 +48,7 @@
     background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text);
     font: inherit; font-size: 0.74rem; text-align: left; cursor: pointer;
   }
+  .afh-list a { display: flex; align-items: center; min-height: 24px; }
   .afh-step:hover { border-color: var(--st-accent); }
   @media (max-width: 767px), (pointer: coarse) {
     .afh-steps summary { min-height: 44px; }

@@ -861,19 +861,18 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (ctx.resultScopes && thermalCases.size) {
     const composite = (c: typeof cases[number]) => c.includes?.length || c.notional || c.reduction;
-    const simpleCases = !cases.some(composite);
+    const compositeIds = new Set(cases.filter(composite).map(c => c.id));
     for (const [feature, ids] of thermalCases) {
       for (const id of ids) {
         const source = cases.find(c => c.id === id);
         if (source && (source.spectral || composite(source))) continue;
         ctx.resultScopes.add(feature + ':case[' + id + ']');
-        if (!simpleCases) continue;
-        if (!source?.reference && source?.solve !== false) {
+        if (!compositeIds.size && !source?.reference && source?.solve !== false) {
           ctx.resultScopes.add(feature + ':base');
         }
         for (const value of Array.isArray(s.combinations) ? s.combinations : []) {
           const combo = value as { id?: number; factors?: { caseId: number; factor: number }[] };
-          if (!Array.isArray(combo?.factors)) continue;
+          if (!Array.isArray(combo?.factors) || combo.factors.some(row => row?.factor !== 0 && compositeIds.has(row?.caseId))) continue;
           const terms = combo.factors.filter(row => row?.caseId === id && row.factor !== 0);
           if (terms.length === 1 && Number.isFinite(terms[0].factor)) ctx.resultScopes.add(feature + ':combo[' + combo.id + ']');
         }
@@ -948,7 +947,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (types.has('W') || types.has('Wa')) f.add('wind');
   if (Array.isArray(s.resultScopes?.envelopes) && s.resultScopes.envelopes.some(env =>
     (env?.comboIds?.length ?? 0) + (env?.caseIds?.length ?? 0) > 0)) f.add('namedEnvelopeSources');
-  if (cases.length && Array.isArray(s.combinations) && !s.combinations.length) f.add('uncombinedLoadCases');
+  if (cases.length && (s.combinations === undefined || (Array.isArray(s.combinations) && !s.combinations.length))) f.add('uncombinedLoadCases');
   const combos = (Array.isArray(s.combinations) && s.combinations.length > 0) || (Array.isArray(s.combinationRules) && s.combinationRules.length > 0);
   if (loadPlanInCompositeCase) f.add('loadPlanInCompositeCase');
   if (cases.some(c => c.autoLoadsRetired === true)) f.add('retiredAutoLoadsCases');

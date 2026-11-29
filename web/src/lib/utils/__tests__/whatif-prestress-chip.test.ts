@@ -6,7 +6,7 @@ import { modelStore, uiStore } from '../../store';
 import { fmtQ, unitQ } from '../../store/display-units.svelte';
 import { t } from '../../i18n';
 
-it.skip('known wrong result: #2491 identifies original prestress in the project force unit', () => {
+it('known wrong result: #2491 identifies original prestress in the project force unit', () => {
   const units = uiStore.unitSystem;
   try {
     modelStore.clear();

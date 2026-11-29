@@ -1,5 +1,6 @@
 import { envelopeExtrema } from '../engine/diagrams';
-import { fixedNumber } from '../utils/unit-format';
+import { i18n } from '../i18n';
+import { extraDecimals } from '../utils/unit-format';
 import { toDisplay, unitLabel, type UnitSystem } from '../utils/units';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 
@@ -27,8 +28,12 @@ export function signedAxialRange(read: () => { maxValue: number; minValue: numbe
 
 export function axialPaintLabel(range: ReturnType<typeof axialPaintRange>, units: UnitSystem): string {
   return [range.compression, range.tension].filter(v => v !== 0).map(v => {
-    const fixed = fixedNumber(v, 'force', 1, units);
-    const number = Number(fixed) === 0 ? String(Number(toDisplay(v, 'force', units).toPrecision(2))) : fixed;
+    const displayed = toDisplay(v, 'force', units);
+    const digits = 1 + extraDecimals('force', units);
+    const precision = Number(displayed.toFixed(digits)) === 0
+      ? { maximumSignificantDigits: 2 }
+      : { minimumFractionDigits: digits, maximumFractionDigits: digits };
+    const number = new Intl.NumberFormat(i18n.locale, { ...precision, useGrouping: false }).format(displayed);
     return (v > 0 ? '+' : '') + number + ' ' + unitLabel('force', units);
   }).join(' / ');
 }

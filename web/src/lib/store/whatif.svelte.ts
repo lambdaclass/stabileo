@@ -79,7 +79,7 @@ function resultSelection(): string {
   const run = resultsStore.movingLoadEnvelope;
   const position = resultsStore.activeMovingLoadPosition;
   const moving = run && [run.train, run.path, position, run.positions[position]?.refPosition, resultsStore.movingLoadShowEnvelope];
-  return JSON.stringify([moving, solveContext(), view, id, view === 'envelope' ? resultsStore.viewedEnvelopeKey : null]);
+  return JSON.stringify([moving, resultsStore.screen.secondOrder, solveContext(), view, id, view === 'envelope' ? resultsStore.viewedEnvelopeKey : null]);
 }
 let appliedChange = false;
 let rebuilt = false;
@@ -256,7 +256,7 @@ function restoreLayout(layout: ReturnType<typeof placementLayout>) {
   nodeShift = { ...layout.nodeShift };
 }
 
-function placeAlong(): boolean {
+function placeAlong(): true | false | { failedMember: number } {
   splitStations.clear();
   const m = modelStore.model;
   const baselineNodes = new Set(baseline?.nodes.map(([id]) => id));
@@ -288,7 +288,7 @@ function placeAlong(): boolean {
       for (const [t, nodeId] of nodes) if (!baselineNodes.has(nodeId)) splitStations.set(nodeId, { elementId, t });
       for (const placement of list) placement.place(nodes.get(placement.t)!);
     } catch {
-      return false;
+      return { failedMember: elementId };
     }
   }
   const occupied = new Set([...m.supports.values()].filter(s => !destinations.has(s.id)).map(s => s.nodeId));
@@ -306,21 +306,51 @@ function placeAlong(): boolean {
   return true;
 }
 
+function recoverPlacements(snap: ModelSnapshot, requested: ReturnType<typeof placementLayout>, failedMember?: number) {
+  const attempt = (layout: typeof requested) => {
+    restoreLayout(layout);
+    rebuild(snap);
+    return placeAlong() === true;
+  };
+  let retained = acceptedLayout;
+  if (!attempt(retained)) {
+    retained = { loadNode: {}, supportNode: {}, loadAlong: {}, supportAlong: {}, nodeShift: {} };
+  }
+  const groups = [['nodeShift'], ['loadNode', 'loadAlong'], ['supportNode', 'supportAlong']] as const;
+  for (const fields of groups) {
+    const ids = new Set(fields.flatMap(field => [...Object.keys(requested[field]), ...Object.keys(retained[field])]));
+    for (const key of ids) {
+      const id = Number(key);
+      if (fields.every(field => requested[field][id] === retained[field][id])) continue;
+      if (failedMember !== undefined && fields.some(field =>
+        (field === 'loadAlong' || field === 'supportAlong') && requested[field][id]?.elementId === failedMember)) continue;
+      const candidate = { ...retained };
+      for (const field of fields) {
+        const updated = { ...retained[field] };
+        if (id in requested[field]) updated[id] = requested[field][id]!;
+        else delete updated[id];
+        Object.assign(candidate, { [field]: updated });
+      }
+      if (attempt(candidate)) retained = candidate;
+    }
+  }
+  if (!attempt(retained)) {
+    restoreLayout({ loadNode: {}, supportNode: {}, loadAlong: {}, supportAlong: {}, nodeShift: {} });
+    rebuild(snap);
+    splitStations.clear();
+  }
+}
+
 function apply(): void {
   const snap = baseline;
   if (!snap) return;
   if (!rebuilt && !whatIf.changed) return;
   rebuilt = true;
   rebuild(snap);
-  if (!placeAlong()) {
+  const placed = placeAlong();
+  if (placed !== true) {
     uiStore.toast(translate('whatif.invalidPlacement'), 'error');
-    restoreLayout(acceptedLayout);
-    rebuild(snap);
-    if (!placeAlong()) {
-      restoreLayout({ loadNode: {}, supportNode: {}, loadAlong: {}, supportAlong: {}, nodeShift: {} });
-      rebuild(snap);
-      splitStations.clear();
-    }
+    recoverPlacements(snap, placementLayout(), placed ? placed.failedMember : undefined);
   }
   acceptedLayout = placementLayout();
   appliedChange = whatIf.changed;

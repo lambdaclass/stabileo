@@ -91,7 +91,7 @@
     <p class="note">{t('matEdit.fyHelp')}</p>
     <label class="row">
       <span class="lbl">{t('matEdit.alpha')} <i>α</i></span>
-      <span class="q"><input class="field" type="text" inputmode="decimal" placeholder={familyAlpha} bind:value={form.alpha} data-testid="mat-form-alpha" /><span class="unit">10⁻⁶/°C</span></span>
+      <span class="q"><input class="field" type="text" inputmode="text" placeholder={familyAlpha} bind:value={form.alpha} data-testid="mat-form-alpha" /><span class="unit">10⁻⁶/°C</span></span>
     </label>
     <p class="note">{t('materials.alphaHelp')}</p>
   </details>

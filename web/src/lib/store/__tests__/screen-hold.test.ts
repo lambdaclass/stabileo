@@ -398,7 +398,7 @@ it.each(['case', 'combo'] as const)('known wrong result: #2491 requesting a miss
   expect(resultsStore.results).toBeNull();
 });
 
-it.skip('known wrong result: #2491 a refused base cannot redirect a missing plane case to the first healthy case', async () => {
+it('known wrong result: #2491 a refused base cannot redirect a missing plane case to the first healthy case', async () => {
   const { solveNow } = await import('../../actions/solve');
   const base = await solvedPortal();
   uiStore.loadCasesEnabled = true;

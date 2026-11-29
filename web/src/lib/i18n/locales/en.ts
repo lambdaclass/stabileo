@@ -993,7 +993,7 @@ const en: Record<string, string> = {
   'advCat.fn.mohr.desc': 'Mohr\'s circle of a stress state: principal stresses and their directions.',
   'advCat.fn.cirsocFlex.desc': 'Reinforced concrete sections to CIRSOC 201, from the values you type.',
   'advCat.fn.whatif.desc': 'Change loads, E, A and I with sliders and watch how the results respond.',
-  'advCat.fn.steps.desc': 'Every method solved on your model, by group, with what each one needs.',
+  'advCat.fn.steps.desc': 'Browse methods by group and see which apply to your model.',
   'advCat.fn.stepsStiffness.desc': 'The direct stiffness method, matrix by matrix, in 2D and 3D.',
   'advCat.fn.stepsFlexibility.desc': 'The force method: you choose the redundants and compatibility is written out.',
   'advCat.fn.stepsContinuous.desc': 'The three-moment equation and moment distribution for continuous beams.',

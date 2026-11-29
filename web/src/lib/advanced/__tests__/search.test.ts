@@ -109,7 +109,7 @@ it('review #2491 searches constructor as an ordinary word', () => {
   expect(search(buildIndex([doc('constructor', { title: ['Constructor'] })]), 'constructor')[0]?.doc.id).toBe('constructor');
 });
 
-it.skip('known wrong result: #2491 finds moving loads by their Korean load suffix', () => {
+it('known wrong result: #2491 finds moving loads by their Korean load suffix', () => {
   const index = buildIndex([doc('moving', { keywords: ['이동하중'] })]);
   expect(search(index, '하중').map(h => h.doc.id)).toEqual(['moving']);
   expect(search(index, '중')).toEqual([]);

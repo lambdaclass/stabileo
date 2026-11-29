@@ -174,9 +174,8 @@ async function publishCasesOnly3D(leftHand: boolean, isPro: boolean, isStale: ()
   const cases = await modelStore.solveCasesOnly3D(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
   if (isStale()) return t('results.editedDuringSolve');
   if (typeof cases === 'string') return cases;
-  if ([...cases.values()].some(r => hasInvalid3DDisplacements(r.displacements))) return t('results.numericError3d');
-  resultsStore.setCombinationResults3D(cases, new Map(), null);
-  return null;
+  resultsStore.setCombinationResults3D(cases.perCase, new Map(), null, [], cases.refusals);
+  return [...cases.refusals.values()].join('\n') || null;
 }
 
 async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promise<void> {
@@ -197,19 +196,14 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
   }
   const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, { isCancelled: isStale });
   if (isStale()) return;
-  if (typeof r === 'string') {
+  const baseError = typeof r === 'string' ? r : !r ? t('results.emptyModelError')
+    : hasInvalid3DDisplacements(r.displacements) ? t('results.numericError3d') : null;
+  if (baseError) {
     resultsStore.clear3D();
-    uiStore.liveCalcError = r;
-    return;
+    uiStore.liveCalcError = baseError;
+  } else if (r && typeof r !== 'string') {
+    resultsStore.setResults3D(r, true);
   }
-  if (!r) return;
-
-  if (hasInvalid3DDisplacements(r.displacements as Array<{ ux: number; uy: number; uz: number }>)) {
-    uiStore.liveCalcError = t('results.numericError3d');
-    return;
-  }
-
-  resultsStore.setResults3D(r, true);
 
   /*
    * The combinations, when what was on screen was one of them (or a case, or
@@ -220,10 +214,11 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
   if (!modelStore.model.combinations.length) {
     if (uiStore.showLoadCasePicker && modelStore.loadCases.length) {
       const error = await publishCasesOnly3D(axisConvention === 'leftHand', isPro, isStale);
-      if (!isStale() && error) uiStore.liveCalcError = error;
+      if (!isStale() && error) uiStore.liveCalcError = [baseError, error].filter(Boolean).join('\n');
     }
     return;
   }
+  if (baseError) return;
   const v = resultsStore.pendingView;
   if (v && (v.view !== 'single' || v.caseId !== null)) {
     const combo = hasNonlinearBehaviour(modelStore.model)
@@ -427,7 +422,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
   const stale: GlobalSolveOutcome = { ok: false, error: t('results.editedDuringSolve') };
   const failed = (error: string): GlobalSolveOutcome => ({ ok: false, error });
 
-  const runSingleSolve = async (announceSuccess = true): Promise<GlobalSolveOutcome> => {
+  let successMessage: string | undefined;
+  const runSingleSolve = async (): Promise<GlobalSolveOutcome> => {
     const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
     if (isStale()) return stale;
     if (typeof r === 'string') {
@@ -447,10 +443,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     }
     resultsStore.setResults3D(r);
     const timeStr = formatSolveTiming(r.timings);
-    if (announceSuccess) uiStore.toast(
-      `${t('results.analysis3dSuccess')}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`,
-      'success',
-    );
+    successMessage = `${t('results.analysis3dSuccess')}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`;
     showSolverWarningToasts(r.solverDiagnostics);
     return { ok: true, combinationsLeftOut: null };
   };
@@ -544,7 +537,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     resultsStore.clear3D();
     // Preserve the independent single-load solve, but the requested combination
     // analysis failed. Neither its outcome nor its toast may claim success.
-    await runSingleSolve(false);
+    await runSingleSolve();
     if (isStale()) return stale;
     uiStore.toast(error, 'error');
     return { ok: false, error };
@@ -552,11 +545,17 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
 
   const single = await runSingleSolve();
   if (isStale()) return stale;
-  if (!single.ok || !uiStore.showLoadCasePicker || !modelStore.loadCases.length) return single;
-  const error = await publishCasesOnly3D(leftHand, isPro, isStale);
-  if (!error) return single;
-  if (!isStale()) uiStore.toast(error, 'error');
-  return failed(error);
+  if (!single.ok) resultsStore.clear3D();
+  if (uiStore.showLoadCasePicker && modelStore.loadCases.length) {
+    const error = await publishCasesOnly3D(leftHand, isPro, isStale);
+    if (isStale()) return stale;
+    if (error) {
+      uiStore.toast(error, 'error');
+      return failed(single.ok ? error : single.error + '\n' + error);
+    }
+  }
+  if (successMessage) uiStore.toast(successMessage, 'success');
+  return single;
 }
 
 async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome> {

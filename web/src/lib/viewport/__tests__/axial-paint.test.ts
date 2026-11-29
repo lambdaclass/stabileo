@@ -58,7 +58,7 @@ it.each(['moving', 'combination'])('known wrong result: #2491 the %s envelope ax
   try { expect(whatIf.reference?.axial).toBe(9); } finally { whatIf.abandon(); resultsStore.clear(); }
 });
 
-it.skip('known wrong result: #2491 formats mixed small axial forces with a decimal comma', async () => {
+it('known wrong result: #2491 formats mixed small axial forces with a decimal comma', async () => {
   const { i18n, setLocale } = await import('../../i18n');
   const previous = i18n.locale;
   try {

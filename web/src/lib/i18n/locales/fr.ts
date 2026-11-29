@@ -638,7 +638,7 @@ const fr: Translations = {
   'advCat.fn.mohr.desc': 'Cercle de Mohr d\'un état de contrainte : contraintes principales et leurs directions.',
   'advCat.fn.cirsocFlex.desc': 'Sections en béton armé selon le CIRSOC 201, à partir des valeurs que vous saisissez.',
   'advCat.fn.whatif.desc': 'Modifiez les charges, E, A et I avec des curseurs et voyez comment réagissent les résultats.',
-  'advCat.fn.steps.desc': 'Toutes les méthodes résolues sur votre modèle, par groupe, avec ce que chacune exige.',
+  'advCat.fn.steps.desc': 'Parcourez les méthodes par groupe et voyez lesquelles s’appliquent à votre modèle.',
   'advCat.fn.stepsStiffness.desc': 'La méthode des déplacements sous forme matricielle, matrice par matrice, en 2D et en 3D.',
   'advCat.fn.stepsFlexibility.desc': 'La méthode des forces : vous choisissez les inconnues hyperstatiques et la compatibilité est écrite.',
   'advCat.fn.stepsContinuous.desc': 'Équation des trois moments et méthode de Cross pour les poutres continues.',

@@ -1,6 +1,7 @@
 /** The rules and reason keys must stay those of PRO's `CustomMaterialPanel.svelte` and `materials.alphaInvalid`. */
 import { t } from '../i18n';
 import { isValidThermalAlpha } from '../engine/thermal-alpha';
+import { yieldExceedsUltimate } from './strength-limit';
 import { parseDecimal } from '../utils/numeric-input';
 import { modelStore, type Material } from '../store/model.svelte';
 import { toMaterialFields, type MaterialChoice } from './material-choice';
@@ -40,7 +41,7 @@ export function readAlpha(raw: string, stored?: number): number | null | undefin
 type StoredStrength = Pick<Material, 'fu' | 'gradeId' | 'userDefined'>;
 
 function exceedsRetainedStrength(fy: number | null | undefined, stored?: StoredStrength) {
-  return fy != null && stored?.fu !== undefined && !stored.gradeId && stored.userDefined !== false && fy > stored.fu;
+  return !stored?.gradeId && stored?.userDefined !== false && yieldExceedsUltimate(fy, stored?.fu);
 }
 
 export function readCustomMaterial(form: CustomMaterialForm, stored?: Pick<Material, 'alpha'> & StoredStrength): CustomMaterialRead {

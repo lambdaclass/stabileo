@@ -57,7 +57,7 @@ test.describe('@smoke materials typed by hand in Basic', () => {
   });
 
   for (const micro of [-5, 0]) {
-    test.skip(`known wrong result: #2491 saves and reopens a Basic material with alpha ${micro}`, async ({ page }) => {
+    test(`saves and reopens a Basic material with alpha ${micro}`, async ({ page }) => {
       await openPortal(page);
       await page.getByTestId('rb-cmd-materials').click();
       const id = (await materials(page))[0]!.id;

@@ -638,7 +638,7 @@ const de: Translations = {
   'advCat.fn.mohr.desc': 'Mohrscher Kreis eines Spannungszustands: Hauptspannungen und ihre Richtungen.',
   'advCat.fn.cirsocFlex.desc': 'Stahlbetonquerschnitte nach CIRSOC 201, mit den Werten, die Sie eingeben.',
   'advCat.fn.whatif.desc': 'Ändern Sie Lasten, E, A und I mit Schiebereglern und sehen Sie, wie die Ergebnisse reagieren.',
-  'advCat.fn.steps.desc': 'Alle Verfahren an Ihrem Modell gelöst, nach Gruppen, mit den Voraussetzungen jedes Verfahrens.',
+  'advCat.fn.steps.desc': 'Durchsuchen Sie die Verfahren nach Gruppen und sehen Sie, welche für Ihr Modell geeignet sind.',
   'advCat.fn.stepsStiffness.desc': 'Das Weggrößenverfahren in Matrixform, Matrix für Matrix, in 2D und 3D.',
   'advCat.fn.stepsFlexibility.desc': 'Das Kraftgrößenverfahren: Sie wählen die statisch Überzähligen, die Verträglichkeit wird aufgestellt.',
   'advCat.fn.stepsContinuous.desc': 'Dreimomentengleichung und Momentenausgleich für Durchlaufträger.',

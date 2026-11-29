@@ -72,7 +72,7 @@ import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
 // reinforcement-only edit triggers none. Not part of the solver.
 import { noteStructuralSolve } from '../utils/solve-counter';
-import { get2DDisplayNodalLoadVertical } from '../geometry/coordinate-system';
+import { get2DDisplayNodalLoadVertical, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
 
 import { loadMemberId, loadNodeId } from '../store/model.svelte';
 import type {
@@ -2779,28 +2779,35 @@ function resolveCombinationModel3D(
 
 export async function solveCasesOnly3D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean,
   spectral: ReadonlyMap<number, AnalysisResults3D> | undefined, options: NonlinearSolveOptions) {
-  const refusal = combinationPreflight3D(model, loadCases, []);
+  const refusal = combinationPreflight3D({ ...model, loads: [] }, loadCases, []);
   if (refusal) return refusal;
   const prepared = resolveCombinationModel3D(model, loadCases, [], includeSelfWeight, leftHand);
   if (typeof prepared === 'string') return prepared;
   const settled = hasSettlement(prepared.model.supports.values());
   const supports = settled ? withoutSettlement(prepared.model.supports) : prepared.model.supports;
   const perCase = new Map<number, AnalysisResults3D>();
+  const refusals = new Map<number, string>();
+  function collect(id: number, name: string, result: AnalysisResults3D | string | null | undefined, missing: string) {
+    if (result && typeof result !== 'string' && !hasInvalid3DDisplacements(result.displacements)) {
+      perCase.set(id, result);
+      return;
+    }
+    const err = typeof result === 'string' ? result : result ? t('results.numericError3d') : missing;
+    refusals.set(id, tp('svc.errorInCase3d', { n: name, err }));
+  }
   const loads = loadCaseBatches(prepared.model.loads);
   for (const lc of prepared.solving) {
     checkSolveCancelled(options);
     const result = lc.spectral ? spectral?.get(lc.id) : await validateAndSolve3DAsync(
       { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] }, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id],
     );
-    if (!result || typeof result === 'string') return tp('svc.errorInCase3d', { n: lc.name, err: result ?? t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel') });
-    perCase.set(lc.id, result);
+    collect(lc.id, lc.name, result, t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel'));
   }
   if (settled) {
     const settlement = await validateAndSolve3DAsync({ ...prepared.model, loads: [] }, [], leftHand, options, []);
-    if (!settlement || typeof settlement === 'string') return settlement ?? t('svc.emptyModel');
-    perCase.set(SETTLEMENT_CASE_ID, settlement);
+    collect(SETTLEMENT_CASE_ID, t('svc.settlementCase'), settlement, t('svc.emptyModel'));
   }
-  return perCase;
+  return { perCase, refusals };
 }
 
 export function solveCombinations3D(

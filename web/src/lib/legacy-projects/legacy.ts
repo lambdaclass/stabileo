@@ -41,7 +41,7 @@ import declaredQuantities from 'virtual:result-change-quantities';
 import { resultValues, type Values } from './capture-results';
 import { compareValues, formatCaseReport, parseSnapshot, storeNumber, type SnapshotDiff } from '../../../scripts/results-snapshot/compare.mjs';
 import { compareLegacy } from './vector-floor';
-import { conditionAllowsResult, scopeAllowsQuantity } from '../../../scripts/results-snapshot/applicability.mjs';
+import { conditionAllowsResult, scopeAllowsQuantity, thermalTransitionCovered } from '../../../scripts/results-snapshot/applicability.mjs';
 
 export type Workspace = '2d' | '3d' | 'pro';
 
@@ -498,7 +498,8 @@ export function judge(name: string, reference: Values, current: Values, changes:
   const used = new Set<ResultChange>();
   const results = { before: resultFingerprint(reference), after: resultFingerprint(current) };
   const explained = (path: string) => {
-    const by = changes.filter((c) => declaresMove(c, path, results));
+    const by = changes.filter(c => declaresMove(c, path, results) &&
+      (c.quantityScope !== 'thermalLoads' || thermalTransitionCovered(path, { before: refGated[path], after: curGated[path] })));
     for (const c of by) used.add(c);
     return by.length > 0;
   };

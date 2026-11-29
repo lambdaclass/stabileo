@@ -1013,7 +1013,7 @@ it('review #2491 Explore clears the live indicator when a solve fails', () => {
   } finally { uiStore.liveCalcError = null; }
 });
 
-it.skip('known wrong result: #2491 rejects partial planar peak curves without a row inventory', () => {
+it('known wrong result: #2491 rejects partial planar peak curves without a row inventory', () => {
   const result = solve();
   const curve = (elementId: number, tPositions: number[]) => ({
     elementId, tPositions, posValues: tPositions.map(() => 3), negValues: tPositions.map(() => -2),
@@ -1024,22 +1024,39 @@ it.skip('known wrong result: #2491 rejects partial planar peak curves without a 
   expect(response2D(result, undefined, envelope as never)).toMatchObject({ axial: 3, moment: NaN, shear: 3 });
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 distinguishes P-delta and static references in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 distinguishes P-delta and static references in %s', async mode => {
+  const { solvePDelta, solvePDelta3D } = await import('../../engine/wasm-solver');
+  modelStore.clear();
   uiStore.analysisMode = mode;
   const space = mode === '3d';
-  const result = space ? { displacements: [], elementForces: [], reactions: [] } : solve();
-  if (space) resultsStore.setPDeltaResult3D({ results: result } as never);
-  else resultsStore.setPDeltaResult({ results: result } as never);
+  const root = modelStore.addNode(0, 0, 0), tip = modelStore.addNode(4, 0, 0);
+  modelStore.addElement(root, tip);
+  modelStore.addSupport(root, space ? 'fixed3d' : 'fixed');
+  if (space) {
+    modelStore.addNodalLoad3D(tip, -3, 0, -1, 0, 0, 0);
+    const second = solvePDelta3D(modelStore.buildSolverInput3D()!);
+    expect(second.converged).toBe(true);
+    resultsStore.setPDeltaResult3D(second);
+  } else {
+    modelStore.addNodalLoad(tip, -3, -1);
+    const second = solvePDelta(modelStore.buildSolverInput()!);
+    expect(second.converged).toBe(true);
+    resultsStore.setPDeltaResult(second);
+  }
   whatIf.open();
-  expect(whatIf.reference).not.toBeNull();
+  expect(whatIf.reference?.delta).toBeGreaterThan(0);
   whatIf.setAll('e', 2);
   settle();
-  if (space) resultsStore.setResults3D(result as never);
-  else resultsStore.setResults(result as never);
+  if (space) {
+    const linear = modelStore.solve3D();
+    if (!linear || typeof linear === 'string') throw Error(String(linear));
+    resultsStore.setResults3D(linear);
+  } else resultsStore.setResults(solve());
+  expect(whatIf.screenResponse()?.delta).toBeGreaterThan(0);
   expect(whatIf.reference).toBeNull();
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a refused cut retains independent edits in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 a refused cut retains independent edits in %s', mode => {
   uiStore.analysisMode = mode;
   if (mode === '3d') modelStore.addNodalLoad3D(n2, P, 0, 0, 0, 0, 0);
   else modelStore.addNodalLoad(n2, P, 0);

@@ -1,7 +1,7 @@
 import { displayedLoads2D } from './displayed-loads-2d';
 import type { Load } from './model.svelte';
 import { sumCombinationFactors } from '../engine/wasm-solver';
-import { completeEnvelopeSelection, envelopeOver, isMagnitudeCombination, type NamedEnvelope } from '../engine/result-scopes';
+import { completeEnvelopeSelection, envelopeOver, envelopeSelection, isMagnitudeCombination, type NamedEnvelope } from '../engine/result-scopes';
 import { uiStore } from './ui.svelte';
 import { timeHistoryView } from './time-history-view.svelte';
 // Results store
@@ -94,7 +94,7 @@ const FUNCTION_DIAGRAMS: readonly DiagramType[] = ['modeShape', 'bucklingMode', 
 const STATIC_DIAGRAMS_2D: readonly DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
 const STATIC_DIAGRAMS_3D: readonly DiagramType[] = ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap'];
 
-type EnvelopeSelection = Pick<NamedEnvelope, 'name' | 'id' | 'comboIds' | 'caseIds'>;
+type EnvelopeSelection = Pick<NamedEnvelope, 'name' | 'comboIds' | 'caseIds'> & { id?: number };
 
 /**
  * The view an advanced function replaced when it opened.
@@ -298,7 +298,8 @@ function createResultsStore() {
     return sources.some(f => knownIssueResultDisposition(cases.get(f.caseId)).refused) ? null : result;
   }
 
-  const envelopeChecks = new WeakMap<object, { cases: object; envelope: object; sources: readonly object[]; valid: () => boolean }>();
+  const caseRefusals = new WeakMap<Map<number, AnalysisResults3D>, ReadonlyMap<number, string>>();
+  const envelopeChecks = new WeakMap<object, { cases: object; envelope: object; sources: readonly object[]; comboIds?: readonly number[]; valid: () => boolean }>();
   function publishedEnvelopeCheck(envelope: object | null, cases: object, combos: object) {
     const check = envelopeChecks.get(combos);
     return check?.cases === cases && check.envelope === envelope ? check : undefined;
@@ -334,7 +335,8 @@ function createResultsStore() {
       currentBatch && (!inputs || [...inputs.values()].every(source => !knownIssueResultDisposition(source).refused)) && sources.every(source => !knownIssueResultDisposition(source).refused) &&
       caseIds.every(id => publishedCases.has(id) && !knownIssueResultDisposition(publishedCases.get(id)).refused) &&
       comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null);
-    return { sources, valid };
+    const identified = currentBatch && !independent;
+    return { sources, valid, comboIds: identified ? comboIds : undefined, caseIds: identified ? caseIds : undefined };
   }
 
   function initialCombination<T extends object>(single: T | null, cases: Map<number, T>, combos: Map<number, T>, envelopeResult: T | undefined, envelopeAvailable: boolean): T | null {
@@ -364,7 +366,7 @@ function createResultsStore() {
   }
   const noResults = () => freezeResult(new Map<number, never>());
   const combosRefused2D = () => anyRefused(perCase, perCombo);
-  const combosRefused3D = () => anyRefused(perCase3D, perCombo3D);
+  const combosRefused3D = () => !!caseRefusals.get(perCase3D)?.size || anyRefused(perCase3D, perCombo3D);
   const baseCheck2D = () => publishedEnvelopeCheck(envelope, perCase, perCombo);
   const baseCheck3D = () => publishedEnvelopeCheck(envelope3D, perCase3D, perCombo3D);
   function envelopeRefused(result: unknown, sourcesValid: boolean | undefined, bundleRefused: () => boolean) {
@@ -375,7 +377,12 @@ function createResultsStore() {
     return unsupported.some(c => perCombo.has(c.id))
       ? new Map([...perCombo].filter(([id]) => !unsupported.some(c => c.id === id))) : perCombo;
   };
-  const comboRefused2D = () => planeCombos() !== perCombo || envelopeRefused(envelope?.maxAbsResults, baseCheck2D()?.valid(), combosRefused2D);
+  function comboRefused2D() {
+    const check = baseCheck2D();
+    const ids = check?.comboIds;
+    const unsupported = modelStore.combinations.some(c => isMagnitudeCombination(c) && (ids ? ids.includes(c.id) : perCombo.has(c.id)));
+    return unsupported || envelopeRefused(envelope?.maxAbsResults, check?.valid(), combosRefused2D);
+  }
   const comboRefused3D = () => envelopeRefused(envelope3D?.maxAbsResults3D, baseCheck3D()?.valid(), combosRefused3D);
   function screenEnvelope3D(): FullEnvelope3D | null {
     const named = liveViewedEnvelope3D();
@@ -546,6 +553,9 @@ function createResultsStore() {
     get results() { return api.results; },
     get results3D() { return api.results3D; },
     get diagram(): DiagramType { return api.diagramType; },
+    get secondOrder() {
+      return uiStore.is3DWorkspace ? !!results3D && results3D === pdeltaResult3D?.results : !!results && results === pdeltaResult?.results;
+    },
     get scopedPlaneDiagram() { return !advancedOpen() && (activeView !== 'single' || activeCaseId !== null); },
     get reactionLoads2D(): Load[] { return api.results ? displayedLoads2D(api.results) : []; },
     get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
@@ -728,7 +738,7 @@ function createResultsStore() {
     get singleResults() { return knownIssueResultDisposition(singleResults).refused ? null : singleResults; },
     get singleResults3D() { return knownIssueResultDisposition(singleResults3D).refused ? null : singleResults3D; },
     get hasCombinations() { return (perCombo.size > 0 && !combosRefused2D()) || (perCombo3D.size > 0 && !combosRefused3D()); },
-    get isEnvelopeActive() { return activeView === 'envelope' && (envelope !== null || envelope3D !== null); },
+    get isEnvelopeActive() { return activeView === 'envelope' && (envelope !== null || envelope3D !== null || !!liveViewedEnvelope3D()?.env); },
     get fullEnvelope() { return this.envelope; },
 
     get combinationsDirty() { return combinationsDirty; },
@@ -1161,7 +1171,7 @@ function createResultsStore() {
       pc = new Map([...pc].map(([k, v]) => [k, drawn(v)]));
       pco = new Map([...pco].map(([k, v]) => [k, preserveSettlementDependency(v, drawn(v))]));
       if (env) env = envelopeToDrawnAxes(env, _signOf);
-      if (env && check) envelopeChecks.set(pco, { cases: pc, envelope: env, sources: check.sources, valid: () => check.valid(pc, pco) });
+      if (env && check) envelopeChecks.set(pco, { cases: pc, envelope: env, sources: check.sources, comboIds: check.comboIds, valid: () => check.valid(pc, pco) });
       else envelopeChecks.delete(pco);
       screen.published([...pc.values(), ...pco.values(), env?.maxAbsResults]);
       perCase = pc;
@@ -1375,9 +1385,12 @@ function createResultsStore() {
     // 3D combination state
     /** Diagnostics remain available when refused numerical case results are withheld. */
     caseDisposition3D(ids: readonly number[]) {
-      return knownIssueResultDisposition(ids.map(id => perCase3D.get(id)));
+      const disposition = knownIssueResultDisposition(ids.map(id => perCase3D.get(id)));
+      const refused = caseRefusals.get(perCase3D);
+      const messages = ids.flatMap(id => refused?.has(id) ? [refused.get(id)!] : []);
+      return messages.length ? { refused: true, messages: [...disposition.messages, ...messages] } : disposition;
     },
-    get perCase3D(): Map<number, AnalysisResults3D> { return anyRefused(perCase3D) ? noResults() : perCase3D; },
+    get perCase3D(): Map<number, AnalysisResults3D> { return caseRefusals.has(perCase3D) || anyRefused(perCase3D) ? noResults() : perCase3D; },
     get perCombo3D(): Map<number, AnalysisResults3D> { return combosRefused3D() ? noResults() : perCombo3D; },
     get unstableCombinations3D(): readonly number[] { return unstableCombinations3D; },
     get envelope3D() { return comboRefused3D() ? null : envelope3D; },
@@ -1394,13 +1407,19 @@ function createResultsStore() {
     get viewedEnvelopeKey(): string | null {
       return liveViewedEnvelope3D()?.key ?? null;
     },
-    viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Pick<NamedEnvelope, 'id' | 'comboIds' | 'caseIds'>) {
+    viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Omit<EnvelopeSelection, 'name'>) {
+      if (env && definition && !completeEnvelopeSelection(this.displaySets3D, definition)) env = null;
       if (env && envelope3D) screen.derivedFrom(env.maxAbsResults3D, envelope3D.maxAbsResults3D);
-      const key = JSON.stringify([name, definition?.id, definition?.comboIds, definition?.caseIds ?? []]);
-      viewedEnvelope3D = name || definition || (env && envelope3D) ? {
+      const check = envelopeCheck(env, perCase3D, perCombo3D, !definition);
+      const inferred = check?.caseIds && check.comboIds && check.caseIds.length + check.comboIds.length === new Set(check.sources).size
+        ? { comboIds: check.comboIds, caseIds: check.caseIds } : undefined;
+      const selection: Omit<EnvelopeSelection, 'name'> | undefined = definition ?? (env
+        ? envelopeSelection(env) ?? inferred ?? { comboIds: [] } : undefined);
+      const key = JSON.stringify([name, selection?.id, selection?.comboIds, selection?.caseIds ?? []]);
+      viewedEnvelope3D = name || definition || env ? {
         env: env && freezeResult(env), name, key, over: perCombo3D, base: envelope3D,
-        definition: definition && { name, id: definition.id, comboIds: [...definition.comboIds], caseIds: [...(definition.caseIds ?? [])] },
-        check: envelopeCheck(env, perCase3D, perCombo3D, !definition),
+        definition: selection && { name, id: selection.id, comboIds: [...selection.comboIds], caseIds: [...(selection.caseIds ?? [])] },
+        check,
       } : null;
       if (activeView === 'envelope') results3D = staticResults3D();
     },
@@ -1411,7 +1430,7 @@ function createResultsStore() {
     setGoverning2D(g: Map<number, GoverningPerElement>) { governing2D = g; },
     setGoverning3D(g: Map<number, GoverningPerElement3D>) { governing3D = g; },
 
-    setCombinationResults3D(pc: Map<number, AnalysisResults3D>, pco: Map<number, AnalysisResults3D>, env: FullEnvelope3D | null, unstable: readonly number[] = []) {
+    setCombinationResults3D(pc: Map<number, AnalysisResults3D>, pco: Map<number, AnalysisResults3D>, env: FullEnvelope3D | null, unstable: readonly number[] = [], refusals?: ReadonlyMap<number, string>) {
       const check = envelopeCheck(env, pc, pco);
       _onComboPublish?.(pc, pco, '3d');
       if (_normalise3D) {
@@ -1437,6 +1456,7 @@ function createResultsStore() {
       for (const r of [...pc.values(), ...pco.values(), env?.maxAbsResults3D, env, pc, pco]) freezeResult(r);
       noteStructuralSolve();
       _onResultsPublish?.();
+      if (refusals?.size) caseRefusals.set(pc, new Map(refusals));
       perCase3D = pc;
       perCombo3D = pco;
       unstableCombinations3D = [...unstable];

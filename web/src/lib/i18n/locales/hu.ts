@@ -636,7 +636,7 @@ const hu: Translations = {
   "advCat.fn.mohr.desc": "Egy feszültségi állapot Mohr-köre: a főfeszültségek és irányaik.",
   "advCat.fn.cirsocFlex.desc": "Vasbeton keresztmetszetek a CIRSOC 201 szerint, a beírt értékekkel.",
   "advCat.fn.whatif.desc": "Változtassa a terheket, E-t, A-t és I-t csúszkákkal, és nézze, hogyan változnak az eredmények.",
-  "advCat.fn.steps.desc": "Minden módszer az Ön modelljén megoldva, csoportonként, az egyes módszerek feltételeivel.",
+  "advCat.fn.steps.desc": "Tekintse át a módszereket csoportonként, és nézze meg, melyek alkalmazhatók a modelljére.",
   "advCat.fn.stepsStiffness.desc": "A mátrixos elmozdulásmódszer, mátrixról mátrixra, 2D-ben és 3D-ben.",
   "advCat.fn.stepsFlexibility.desc": "Az erőmódszer: Ön választja ki a statikailag határozatlan erőket, és felíródik az összeférhetőség.",
   "advCat.fn.stepsContinuous.desc": "Háromnyomatéki egyenlet és Cross-módszer többtámaszú tartókra.",

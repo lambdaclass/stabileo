@@ -21,8 +21,9 @@
   {@const onNode = l && (l.type === 'nodal' || l.type === 'nodal3d') ? (l.data as { nodeId: number }) : null}
   {@const station = onMember ? whatIf.pointStation(i, onMember.a, onMember.elementId, whatIf.memberLength(onMember.elementId)) : null}
   {@const moved = i in whatIf.loadAt || i in whatIf.loadNode || i in whatIf.loadAlong || (onMember && onMember.a !== station)}
+  {@const title = (factor !== 1 || moved ? t('whatif.resp.original') + ' · ' : '') + loadLabel(l, i)}
   <div class="wif-item" class:changed={factor !== 1 || moved} data-testid="whatif-load-{i}">
-    <div class="wif-item-title" title={loadLabel(l, i)}>{loadLabel(l, i)}</div>
+    <div class="wif-item-title" title={title}>{title}</div>
     <WifSlider label={t('whatif.factor')} min={0} max={3} step={0.05} value={factor} changed={factor !== 1}
       format={(v) => `${v.toFixed(2)}×`} oninput={(v) => whatIf.setLoadFactor(i, v)} />
     {#if onMember}
