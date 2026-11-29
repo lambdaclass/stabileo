@@ -65,7 +65,9 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     ids = Enum.sort(for _ <- 1..3, do: create(token)["id"])
 
     meta = fn cursor ->
-      request(:get, "/", %{"limit" => 2, "cursor" => cursor}, token) |> json_body(200) |> Map.fetch!("meta")
+      request(:get, "/", %{"limit" => 2, "cursor" => cursor}, token)
+      |> json_body(200)
+      |> Map.fetch!("meta")
     end
 
     first = meta.("start")
