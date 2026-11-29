@@ -1,4 +1,4 @@
-import { barArea, faceLayout, proposeMesh } from '../bars';
+import { barArea, faceLayout, meshArea, proposeMesh } from '../bars';
 import type { BarGroup, MeshBars } from '../types';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { GAMMA_G, maxBarSpacing, modifiedMaxDia, type Mat } from './basis';
@@ -41,7 +41,7 @@ export function crackFace(groups: readonly BarGroup[], b: number, h: number, d: 
   return { sigma, s, sMax, dia: first.dia, diaMax, ok: !used || s <= sMax + 1e-6 || first.dia <= diaMax + 1e-6, used };
 }
 
-export interface Skin { mesh: MeshBars; area: number; sMax: number; sigma: number }
+export interface Skin { mesh: MeshBars; area: number; perFace: number; sMax: number; sigma: number; ok: boolean }
 
 export function skinBars(b: number, h: number, mainSigma: number, m: Mat, diameters: readonly number[]): Skin | null {
   if (h < 1 - 1e-9) return null;
@@ -49,6 +49,7 @@ export function skinBars(b: number, h: number, mainSigma: number, m: Mat, diamet
   const perFace = area / 2 / (h / 2);
   const sigma = mainSigma / 2;
   const sMax = maxBarSpacing(sigma) / 1000;
-  return { mesh: proposeMesh(perFace, sMax, diameters.filter((x) => x <= 16)), area, sMax, sigma };
+  const mesh = proposeMesh(perFace, sMax, diameters.filter((x) => x <= 16));
+  return { mesh, area, perFace, sMax, sigma, ok: meshArea(mesh) >= perFace - 1e-6 && mesh.spacing <= sMax + 1e-9 };
 }
 

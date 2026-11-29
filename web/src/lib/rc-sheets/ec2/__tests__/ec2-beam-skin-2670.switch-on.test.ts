@@ -20,7 +20,7 @@ const skinLine = (b: number, h: number, diameters: number[]) => rulesFor('en1992
 const m = matOf(30, 500, EC2_SET.p);
 
 describe('EC2 skin reinforcement is checked against its area and spacing', () => {
-  it.skip('known wrong result: #2670 fails a mesh that cannot give the area per face', () => {
+  it('fails a mesh that cannot give the area per face', () => {
     const skin = skinBars(1.2, 2, m.fyd / GAMMA_G, m, [6])!;
     expect(meshArea(skin.mesh)).toBeLessThan(skin.area / 2 / (2 / 2));
     expect(skinLine(1.2, 2, [6])?.ok).toBe(false);

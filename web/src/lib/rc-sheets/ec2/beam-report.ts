@@ -1,4 +1,4 @@
-import { barArea, beamAggregateMm, groupsArea, groupsLabel, meshLabel, stirrupsLabel } from '../bars';
+import { barArea, beamAggregateMm, groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from '../bars';
 import { axialOnlyChecks, peakSection, zeroMomentRatio, type BeamComboForces, type BeamContext, type BeamDemand, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
@@ -34,7 +34,7 @@ export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: B
     check('rcSheets.ec2.v.legs', e.ok.legs, { clause: '9.2.2(8)', demand: String(a.stirrups.legs), capacity: `≥ ${req.legs} (st ≤ ${fmt(req.stMax * 100, 1)} cm)` }),
     ...axialOnlyChecks(e.flex, '6.1', fmt),
     ...torsionLines(d, req, e, fmt),
-    ...(req.skin ? [check('rcSheets.ec2.v.skin', true, { clause: '7.3.3(3)', capacity: `${meshLabel(req.skin.mesh)} (${f2(req.skin.area)} cm²)` })] : []),
+    ...(req.skin ? [check('rcSheets.ec2.v.skin', req.skin.ok, { clause: '7.3.3(3)', demand: `${f2(req.skin.perFace)} cm²/m; s ≤ ${fmt(req.skin.sMax * 100, 1)} cm`, capacity: `${meshLabel(req.skin.mesh)} (${f2(meshArea(req.skin.mesh))} cm²/m)`, ratio: ratioOf(req.skin.perFace, meshArea(req.skin.mesh)) })] : []),
   ];
 }
 
