@@ -402,3 +402,12 @@ describe('local cutoff alternatives', () => {
     expect(cutoffBeam(400, { reverse, spike: tip - intoBar * 0.25 }).legality).toBe('extraStirrups');
   });
 });
+
+it.skip('known wrong result: #2670 prints the placed cutoff clause instead of coercing a message object', () => {
+  const beam = generateBeamBars(input());
+  expect(beam.cutoffTrace.length).toBeGreaterThan(0);
+  for (const trace of beam.cutoffTrace) {
+    expect(trace).toMatch(/§9\.7\.3/);
+    expect(trace).not.toContain('[object Object]');
+  }
+});
