@@ -99,3 +99,25 @@ it('names the maximum distance outside the error bar', () => {
   expect(table({ metric: 'absolute distance outside the error bar, largest', points: 2,
     samples: [[1, 1, 3, 1], [2, 1, 3, 3]] })).toContain('outside the error bar');
 });
+
+const ENGLISH_COMPARISON = /The paper against Stabileo|curve, \d+ points: largest|Recorded CI result|within tolerance|outside tolerance|\bUnavailable\b/;
+
+it.fails('known wrong result: #2595 every offered locale translates the comparison table', async () => {
+  const { setLocale, publicI18n } = await import('../../../../lib/i18n/store.svelte');
+  const { LOCALE_NAMES } = await import('../../../../lib/i18n/offered');
+  const original = publicI18n.locale;
+  const rows: PublishedRow[] = [
+    { ...row, metric: 'absolute', points: 2, samples: [[1, 1], [2, 2]] },
+    { ...row, name: 'bar', metric: 'absolute distance outside the error bar, largest', points: 1, samples: [[0, 0, 1, 0.5]] },
+    { ...row, name: 'gone', reference: 1, computed: 2, observed: 1 },
+  ];
+  try {
+    for (const locale of Object.keys(LOCALE_NAMES).filter(l => l !== 'en')) {
+      setLocale(locale);
+      const body = render(ComparisonTable, { props: { rows } }).body.replace(/<[^>]*>/g, ' ');
+      expect(body, locale).not.toMatch(ENGLISH_COMPARISON);
+    }
+  } finally {
+    setLocale(original);
+  }
+});
