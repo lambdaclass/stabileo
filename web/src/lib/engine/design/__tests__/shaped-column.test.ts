@@ -80,6 +80,7 @@ describe('shaped columns', () => {
     const run = (cover: number) => checkShapedColumn({
       shape: { kind: 'circle', D: 0.5 }, bars: { count: 8, diameter: 16, spiral: { diameter: 10, pitch: 0.06 } },
       fc: 25, fy: 420, cover, magnifier: 1, maxTieSpacing: 0.25,
+      spiralCoverMin: specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: 16, stirrupMm: 10, spiral: true }) / 1000,
       tuples: [{ n: -1000, my: 0, mz: 0, vy: 0, vz: 0, comboName: 'C1', stationX: 0 }],
       shearCapacity: () => 300,
     }).find((c) => c.category === 'Spiral cover')!;

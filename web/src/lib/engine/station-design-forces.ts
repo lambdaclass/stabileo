@@ -36,6 +36,7 @@ import { computeLocalAxes3D, memberRoll } from './local-axes-3d';
 import { hasMemberOffset, memberOffsetAt, type OffsetCarrier } from './member-offsets';
 import { checkShapedColumn, grossAreaOf, type ColumnShape } from './design/shaped-column';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
+import { specifiedCoverMm } from '../codes/cirsoc201/cover';
 import { seatedLongitudinalHalfExtents, stirrupBendHoldsBar, stirrupCentrelineHalfExtents } from '../codes/cirsoc201/transverse-cage';
 import { beamBarRowLayout, beamBarSeatDiameter, drawnBeamBarSlot, orderBeamRowSeats } from './detailing/generate-beam';
 import type { ProvidedReinforcement, RebarGroup, RebarLayer, StirrupDef, BeamContinuity, LongBarGroup, ColumnReinforcement } from '../store/model.svelte';
@@ -3359,6 +3360,7 @@ function evaluateProvidedReinforcement(
       : 0.3;
     const shaped = checkShapedColumn({
       shape: sh, bars: provided.shaped, ties, fc: section.fc, fy: section.fy, cover: section.cover,
+      ...(provided.shaped?.spiral ? { spiralCoverMin: specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: provided.shaped.diameter, stirrupMm: provided.shaped.spiral.diameter, spiral: true }) / 1000 } : {}),
       secondaryShearAxis: axes.secondaryShear,
       tuples: hasTuples ? allTuples : [], magnifier: deltaNs, maxTieSpacing: sMaxTie,
       shearCapacity: (bw, d, Nu) => ties ? computeShearCapacity(ties.diameter, ties.legs, ties.spacing, bw, d, section.fc, section.fy, Nu, { Ag: grossAreaOf(sh), rhoW: 0, edition: spacingRule.edition }).phiVn

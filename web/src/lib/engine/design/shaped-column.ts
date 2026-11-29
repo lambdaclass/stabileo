@@ -15,7 +15,6 @@ import { hasSecondaryShearDemand } from '../concurrent-demand';
 import { momentCapacityAtAxial } from '../codes/argentina/cirsoc-flex-surface';
 import { axialRange } from '../codes/argentina/cirsoc-flex-surface';
 import { CIRSOC201_DESIGN_EDITION } from '../codes/argentina/cirsoc201-basis';
-import { specifiedCoverMm } from '../../codes/cirsoc201/cover';
 import type { Bar, Outline } from '../codes/argentina/cirsoc201-section';
 import { teePolygon, isCounterClockwise, type Pt } from '../codes/argentina/section-polygon';
 import { isSolidCircle } from '../../section/solid-circle';
@@ -118,6 +117,8 @@ export function checkShapedColumn(input: {
   bars?: { count: number; diameter: number; spiral?: { diameter: number; pitch: number } };
   ties?: { diameter: number; legs: number; spacing: number };
   fc: number; fy: number; cover: number;
+  /** The clear cover a spiral needs, m (the regulation's, read by the caller). Absent: no spiral cover check. */
+  spiralCoverMin?: number;
   tuples: readonly ShapedTuple[];
   /** δns·δs on both moment axes. */
   magnifier: number;
@@ -198,8 +199,8 @@ export function checkShapedColumn(input: {
   if (bars.spiral) {
     const sp = bars.spiral;
     const clearPitch = sp.pitch - sp.diameter / 1000;
-    const coverMin = specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: bars.diameter, stirrupMm: sp.diameter, spiral: true }) / 1000;
-    out.push({ category: 'Spiral cover', utilization: coverMin / Math.max(input.cover, 1e-9), unit: 'cm', required: +(coverMin * 100).toFixed(1), provided: +(input.cover * 100).toFixed(1), description: `clear cover to the spiral ${(input.cover * 100).toFixed(1)} cm ≥ ${(coverMin * 100).toFixed(1)} cm (Tabla 20.5.1.3.1 (c), interior, under execution control)`, limiting: 'cover' });
+    const coverMin = input.spiralCoverMin;
+    if (coverMin !== undefined) out.push({ category: 'Spiral cover', utilization: coverMin / Math.max(input.cover, 1e-9), unit: 'cm', required: +(coverMin * 100).toFixed(1), provided: +(input.cover * 100).toFixed(1), description: `clear cover to the spiral ${(input.cover * 100).toFixed(1)} cm ≥ ${(coverMin * 100).toFixed(1)} cm (Tabla 20.5.1.3.1 (c), interior, under execution control)`, limiting: 'cover' });
     out.push({ category: 'Spiral pitch', utilization: clearPitch > 0.075 ? clearPitch / 0.075 : clearPitch < 0.025 ? 0.025 / Math.max(clearPitch, 1e-9) : clearPitch / 0.075, unit: 'cm', provided: +(clearPitch * 100).toFixed(1), description: `clear pitch ${(clearPitch * 100).toFixed(1)} cm within 2.5–7.5 cm (§25.7.3.1)`, limiting: 'tieSpacing' });
     if (shape.kind === 'circle') {
       const Dc = shape.D - 2 * input.cover;
