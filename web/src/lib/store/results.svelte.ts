@@ -147,7 +147,7 @@ function createResultsStore() {
   const drawn = (r: AnalysisResults): AnalysisResults => withPlanarLoads(resultsToDrawnAxes(r, _signOf), planarLoadBasis(r));
   let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean } | null = null;
   /** What an open advanced function replaced; see `HeldView`. Null when none is open. */
-  let _held: HeldView | null = null;
+  let _held: Readonly<HeldView> | null = null;
   let deformedScale = $state<number>(1); // Scale factor for deformed shape (applied directly to displacements)
   let diagramScale = $state<number>(1); // Multiplier for M/V/N diagram size (1 = default 60px height)
   let animateDeformed = $state<boolean>(false);
@@ -954,7 +954,6 @@ function createResultsStore() {
       showReactions = v;
       screen.reactions(v);
       if (_viewBeforeClear) _viewBeforeClear.reactions = v;
-      if (_held) _held.showReactions = v;
     },
 
     get showConstraintForces() { return showConstraintForces; },
