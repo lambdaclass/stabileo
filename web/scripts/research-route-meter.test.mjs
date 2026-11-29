@@ -239,7 +239,7 @@ test('known wrong result: #2613 — replay rejects an emitted import missing fro
   assert.match(replay.stderr, /import edges/i);
 });
 
-test.skip('known wrong result: #2613 — dictionary credit requires locale-dependent app startup requests', t => {
+test('known wrong result: #2613 — dictionary credit requires locale-dependent app startup requests', t => {
   const { write, run } = routeFixture(t);
   write('src/lib/i18n/locales/browser/it.ts', 'export default { title: "Italiano" };');
   write('src/lib/i18n/locales/browser/nl.ts', 'export default { title: "Nederlands" };');

@@ -142,8 +142,8 @@ jobs:
             read -r VITE_RESEARCH VITE_TOOLS <<< "$legacy_features"
             export VITE_RESEARCH VITE_TOOLS STABILEO_ROUTE_BUDGET_LEGACY=1
           fi
-          nix develop . -c sh -c "cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update"
-          nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-route-meter.test.mjs scripts/research-route-partitions.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
+          nix develop .#e2e -c sh -c "cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update"
+          nix develop .#e2e -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-route-meter.test.mjs scripts/research-route-partitions.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
       - if: steps.capture.outputs.required == 'true'
         name: Export the candidate route build
         env:
@@ -213,7 +213,7 @@ jobs:
         run: |
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
           .github/scripts/retry-infra.sh nix develop . -c npm ci --prefix web
-          nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" verify . "$RUNNER_TEMP/route-build"
+          nix develop .#e2e -c bash "$RUNNER_TEMP/transition-meter.sh" verify . "$RUNNER_TEMP/route-build"
 
   # Offline: part of the required CI OK (ci.yml calls this workflow), so it never depends on the network.
   catalog:

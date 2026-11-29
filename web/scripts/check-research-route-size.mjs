@@ -10,6 +10,7 @@
  */
 import { dictionaryLocale, localeBytes, measuredLocales, measureRouteFiles } from './route-locale-bytes.mjs';
 import { artifactFile, exportRouteBuild, replayRouteBuild } from './route-build-artifact.mjs';
+import { checkAppLocaleStartup } from './app-locale-startup.mjs';
 import { parseAst } from 'rollup/parseAst';
 import { build as viteBuild } from 'vite';
 import { pathToFileURL } from 'node:url';
@@ -174,6 +175,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
     const manifest = JSON.parse(readFileSync(outputFile('.vite/manifest.json'), 'utf8'));
     const appEntry = Object.keys(manifest).find((key) => manifest[key].name === 'App');
     if (!appEntry) throw new Error('missing App entry');
+    if (baselinePath) await checkAppLocaleStartup(outDir, manifest);
     const appBytes = new Map(chunkLocaleBytes);
     for (const locale of measuredLocales) {
       const exclusive = exclusiveAppFiles(manifest, locale);

@@ -233,8 +233,12 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   return files;
 }
 
+export function isAppDictionaryEntry(key, locale) {
+  return key === 'src/lib/i18n/locales/browser/' + locale + '.ts' || key.replace(/^\0/, '') === 'virtual:app-i18n/' + locale;
+}
+
 export function exclusiveAppFiles(manifest, locale) {
-  const dictionary = key => key === 'src/lib/i18n/locales/browser/' + locale + '.ts' || key.replace(/^\0/, '') === 'virtual:app-i18n/' + locale;
+  const dictionary = key => isAppDictionaryEntry(key, locale);
   const reachable = (roots, skipDictionary) => {
     const files = new Set(), seen = new Set();
     function visit(key) {
