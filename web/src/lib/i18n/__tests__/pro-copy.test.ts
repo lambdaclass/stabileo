@@ -48,3 +48,12 @@ it.each([
 ] as const)('known wrong result: #2613 — classifies %s: %s', (locale, sentence, unfinished) => {
   expect(unfinishedProClaims(sentence, locale, { aboutPro: true })).toEqual(unfinished ? [sentence] : []);
 });
+
+it.skip.each([
+  ['it', 'AVVISO AI CLIENTI PRO: il piano è in beta', true],
+  ['it', 'AVVISO AI CLIENTI PRO, il piano è in beta', true],
+  ['it', 'IL CHATBOT AI È IN BETA', false],
+  ['nl', 'PRO wordt momenteel ontwikkeld', true],
+] as const)('known wrong result: #2613 — identifies the subject of %s copy %s', (locale, sentence, flagged) => {
+  expect(unfinishedProClaims(sentence, locale, { aboutPro: true }).length > 0).toBe(flagged);
+});

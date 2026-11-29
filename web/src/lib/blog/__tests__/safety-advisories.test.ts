@@ -160,3 +160,9 @@ it('rejects a reversal of the published fix status', () => {
   const reversed = fixedReleaseRanges.en.replace('were fixed', 'were not fixed');
   expect(() => expectFixedReleaseRanges(reversed, 'en')).toThrow();
 });
+
+it.skip('known wrong result: #2613 — the Italian advisory clause cannot negate the fix', () => {
+  const note = findPost('safety-advisories')!.i18n.it!.blocks.find(b => b.k === 'note')!;
+  expectFixedReleaseRanges(note.t, 'it');
+  expect(() => expectFixedReleaseRanges(note.t.replace('sono stati corretti', 'non sono stati corretti'), 'it')).toThrow();
+});

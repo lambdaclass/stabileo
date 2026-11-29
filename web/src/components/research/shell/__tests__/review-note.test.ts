@@ -43,3 +43,7 @@ it('keeps no first-version or review-round text in the article strings of any pa
 it.each(['Prima versione', 'Eerste versie', 'Revisieronde', 'Turno di revisione', '2 revisierondes', '2 turni di revisione'])('known wrong result: #2613 — detects the header %s', text => {
   expect(text).toMatch(REVIEW_NOTE);
 });
+
+it.skip.each(['第一版', '两轮审查', '评审轮次'])('known wrong result: #2613 — detects Chinese publication history %s', phrase => {
+  expect(phrase).toMatch(REVIEW_NOTE);
+});

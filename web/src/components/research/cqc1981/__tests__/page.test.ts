@@ -110,3 +110,9 @@ it('known wrong result: #2613 — replacing a frequency with another shear check
 it('known wrong result: #2595 — native CQC checks cannot all adopt a looser tolerance', () => {
   expect(() => checkRoofInventory(translations.en.tolerance, validation.checks.map(check => ({ ...check, tolerance: 1e-4 })))).toThrow();
 });
+
+it.skip('known wrong result: #2613 — roof identifiers cannot be substituted for the check count', () => {
+  const good = translations.en.tolerance;
+  checkRoofInventory(good, validation.checks);
+  expect(() => checkRoofInventory(good.replace('6 (9 checks)', '9 (6 checks)'), validation.checks)).toThrow();
+});

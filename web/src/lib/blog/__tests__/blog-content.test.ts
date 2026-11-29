@@ -827,3 +827,21 @@ it.each(['Mu = 31.1 kN·mm, §9.6.1.2, §9.6.1.3, 4/3', 'Mu = 31.1 kN·m, §9.6.
     expect(() => checkCrossover({ k: 'p', t: text })).toThrow();
   },
 );
+
+const minimumSteelException = {
+  it: /solo se tutte le sezioni contengono almeno 4\/3/,
+  en: /only if every section provides at least 4\/3/,
+  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3/,
+  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3/,
+  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3/,
+  fr: /ne s’applique que si chaque section contient au moins 4\/3/,
+  hu: /csak akkor alkalmazható, ha minden keresztmetszetben.*legalább 4\/3/,
+  tr: /ancak her kesitte.*en az 4\/3.*sağlanırsa/,
+  zh: /仅在所有截面.*均不少于.*4\/3.*时适用/,
+  nl: /alleen als in elke doorsnede ten minste 4\/3/,
+};
+it.skip.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
+  const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
+  const paragraph = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  expect(paragraph?.k === 'p' && paragraph.t).toMatch(minimumSteelException[locale]);
+});

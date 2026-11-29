@@ -122,3 +122,7 @@ it('known wrong result: #2613 — changing the damping unit invalidates the equa
 it('known wrong result: #2595 — modal base shear squares participation', () => {
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
 });
+
+it.skip('known wrong result: #2613 — rejects a reversed modal base shear', () => {
+  expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', '−Γ²Sa'))).toThrow();
+});

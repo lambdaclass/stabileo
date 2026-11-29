@@ -61,7 +61,7 @@ test('The route CLI measures a loaded dictionary and rejects one byte past its i
   assert.match(over.stderr, /nl resource size 1321349 exceeds 1321348/);
 });
 
-function publicDictionaryFixture(t, registryActions = '') {
+function publicDictionaryFixture(t, registryActions = '', configure = '') {
   return routeFixture(t, String.raw`
     config.plugins = [{
       name: 'public-locale-fixture',
@@ -70,7 +70,8 @@ function publicDictionaryFixture(t, registryActions = '') {
         if (id === '\0virtual:public-i18n') return "const unpackPublicDictionary = m => m.default; export const loaders = { nl: () => import('virtual:public-i18n/nl').then(unpackPublicDictionary), it: () => import('virtual:public-i18n/it').then(unpackPublicDictionary) };" + ${JSON.stringify(registryActions)};
         if (id.startsWith('\0virtual:public-i18n/')) return 'export default {title:' + JSON.stringify(id.slice(-2)) + '}';
       }
-    }];`);
+    }];
+    ${configure}`);
 }
 
 test('known wrong result: #2613 — only an individually lazy public dictionary is an alternative', t => {
@@ -172,3 +173,19 @@ for (const [path, registryActions, otherConsumer] of [
     assert.equal(parts.it, Buffer.byteLength('"it"'));
   });
 }
+
+test.skip('known wrong result: #2613 — HTML preloading Dutch still charges a subsequent Italian selection', t => {
+  const preload = `config.plugins.push({name: 'preload-dutch', enforce: 'post', generateBundle(_, bundle) {
+    const nl = Object.values(bundle).find(c => c.facadeModuleId?.endsWith('public-i18n/nl'));
+    bundle['index.html'].source += '<link rel="modulepreload" href="/' + nl.fileName + '">';
+  }});`;
+  const { write, run, baseline } = publicDictionaryFixture(t, '', preload);
+  write('src/labels.js', 'export default {}');
+  write('src/index.js', "import {loaders} from 'virtual:public-i18n'; loaders[globalThis.locale](); globalThis.app = () => import('./App.js');");
+  const result = run('--update');
+  assert.equal(result.status, 0, result.stderr);
+  const landing = JSON.parse(readFileSync(baseline)).localized['/en/'];
+  assert.deepEqual(Object.keys(landing.alternatives), ['it']);
+  assert.equal(landing.nl, Buffer.byteLength('"nl"'));
+  assert.equal(landing.it, Buffer.byteLength('"it"'));
+});

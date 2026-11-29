@@ -141,3 +141,14 @@ test('known wrong result: #2613 — an oversized historical payload can be repai
   reviewRouteGrowth({ [route]: before.bytes }, { [route]: after.bytes }, 'true', undefined,
     { [route]: before.localeSizes }, { [route]: after.localeSizes });
 });
+
+test.skip('known wrong result: #2613 — an established landing dictionary grows by at most the existing isolation limit', () => {
+  const before = footprint(8000, 0);
+  const check = growth => {
+    const after = footprint(8000 + growth, 0);
+    reviewRouteGrowth({ [route]: before.bytes }, { [route]: after.bytes }, 'true', undefined,
+      { [route]: before.localeSizes }, { [route]: after.localeSizes });
+  };
+  check(128);
+  assert.throws(() => check(129), /dictionary growth/);
+});

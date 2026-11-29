@@ -144,3 +144,7 @@ it('known wrong result: #2595 — the step load and member length keep their uni
   const swapped = translations.it.description.replace(/\{(L|F)\}/g, (_, key) => key === 'L' ? '{F}' : '{L}');
   expect(() => checkModelDescription(swapped)).toThrow();
 });
+
+it.skip('known wrong result: #2613 — a moment unit cannot label the applied force', () => {
+  expect(() => checkModelDescription(translations.it.description.replace('{F} kN', '{F} kN·m'))).toThrow();
+});

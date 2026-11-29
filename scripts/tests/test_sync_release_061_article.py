@@ -1,4 +1,7 @@
+import json
 import runpy
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,6 +12,24 @@ class AdvisoryRows(unittest.TestCase):
     def test_links_and_plain_cells_have_the_same_identity(self):
         for cell in ["SA-2026-105", "[SA-2026-105](notice.md)", "**SA-2026-105**"]:
             self.assertEqual(rows(f"| {cell} | High | Recheck |"), [["SA-2026-105", "High", "Recheck"]])
+
+    @unittest.skip("known wrong result: #2613")
+    def test_wrapped_recheck_reaches_the_article(self):
+        repo = Path(__file__).resolve().parents[2]
+        sync = runpy.run_path(str(repo / "scripts/sync-release-061-article.py"))["sync"]
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            notes = Path("docs/releases/v0.6.1.nl.md")
+            article = Path("web/src/lib/blog/translations/nl/stabileo-0-6-1.ts")
+            for path in [notes, article]:
+                (root / path).parent.mkdir(parents=True)
+                shutil.copyfile(repo / path, root / path)
+            with (root / notes).open("a") as f:
+                f.write("\n- Eerste beperking.\n  Controleer de reacties opnieuw.\n- Tweede beperking.\n")
+            sync(root, "nl")
+            body, _ = json.JSONDecoder().raw_decode((root / article).read_text().split("const body: PostBody =")[1].lstrip())
+            items = next(b["items"] for b in body["blocks"] if b["k"] == "ul")
+            self.assertEqual(items[-2:], ["Eerste beperking. Controleer de reacties opnieuw.", "Tweede beperking."])
 
     def test_incomplete_table_stops_publication(self):
         header = "| ID | Severity | Action |\n|---|---|---|"
