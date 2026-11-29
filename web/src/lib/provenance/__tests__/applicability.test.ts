@@ -654,6 +654,36 @@ describe('which registered changes concern a model', () => {
     expect(ids(model({ loads }), previous)).toEqual([]);
   });
 
+  it.skip('known wrong result: #2491 tells only a model with structural stiffness and no combination about independent load cases, whatever version the registry gives the change', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'independent-load-cases')!;
+    const before = { resultsVersion: entry.resultsVersion - 1, analyses: ['linear'] } as SolveStamp;
+    const current = { ...before, resultsVersion: entry.resultsVersion };
+    const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
+    const loads = [{ type: 'nodal3d', data: { caseId: 1, nodeId: 1, fz: -20 } }];
+    for (const analysisMode of ['2d', '3d', 'pro']) {
+      for (const stamp of [null, before]) {
+        expect(ids(model({ analysisMode, loads }), stamp)).not.toContain(entry.id);
+        expect(ids(model({ analysisMode, loads, combinations: [] }), stamp)).not.toContain(entry.id);
+      }
+      for (const structure of [
+        { elements: [member(1, 1, 'frame')] },
+        { elements: [member(1, 1, 'truss')] },
+        { quads: [[1, { id: 1 }]] },
+        { plates: [[1, { id: 1 }]] },
+        { connectors: [[1, { kShear: 1 }]] },
+        { supports: [[1, { nodeId: 1, type: 'spring3d', kz: 1 }]] },
+      ] as Partial<FeatureSnapshot>[]) {
+        const stiff = model({ analysisMode, loads, ...structure });
+        expect(ids(stiff, before)).toContain(entry.id);
+        expect(ids(stiff)).toContain(entry.id);
+        expect(ids({ ...stiff, combinations: [] }, before)).toContain(entry.id);
+        expect(ids(stiff, current)).not.toContain(entry.id);
+        expect(ids({ ...stiff, combinations }, before)).not.toContain(entry.id);
+        expect(ids({ ...stiff, loadCases: [] }, before)).not.toContain(entry.id);
+      }
+    }
+  });
+
   it.each(['2d', '3d'] as const)('known wrong result: #2588 — %s does not mistake the support tuple key for missing structural input', analysisMode => {
     const change = 'malformed-structural-input';
     const type = analysisMode === '2d' ? 'fixed' : 'fixed3d';
