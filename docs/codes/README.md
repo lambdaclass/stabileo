@@ -22,6 +22,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/brazil-europe.md](planned/brazil-europe.md) | Brazil and the national annexes after the UK, with the second-generation dates |
 | [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |
 | [planned/east-asia.md](planned/east-asia.md) | China, Korea and Japan |
+| [planned/russia-vietnam-iran-egypt.md](planned/russia-vietnam-iran-egypt.md) | Russia, Central Asia, Vietnam, Iran and Egypt |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -104,6 +105,9 @@ flowchart LR
   EC2 -. "close" .-> TS500["TS 500<br/>Türkiye"]
 
   SP["Russian SP codes"] --> TCVN5574["TCVN 5574 concrete<br/>Vietnam"]
+  ASCE7 -. "7-16 form" .-> IR2800["Standard 2800, 5th edition<br/>Iran"]
+  EN -. "EN 1998" .-> ECP201["ECP 201<br/>Egypt"]
+  EN -. "EN 1998, in part" .-> KZ["SP RK 2.03-30<br/>Kazakhstan"]
   SP --> TCVN2737["TCVN 2737 loads<br/>Vietnam"]
 ```
 
@@ -131,9 +135,9 @@ already runs, and whether the code text is available for free.
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
 | Europe | EN with more national annexes; the second generation from 2028 | EN 1992-1-1 | first generation in legal repositories; several annexes free |
 | Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000 | TBDY official and free |
-| Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 | free legal databases |
+| Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
-| Iran, Egypt | Standard 2800, Topics 6 and 9; ECP 201 | Topic 9; ECP 203 | uncertain |
+| Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |
 
 Steel (AISC 360 and 341, EN 1993 including 1-8 for connections, CIRSOC 301), timber (NDS, EN 1995) and masonry
 (TMS 402, EN 1996) follow the concrete design sheets.
