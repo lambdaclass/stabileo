@@ -43,3 +43,7 @@ it.each([
 ] as const)('known wrong result: #2595 — classify the Italian subject in %s', (sentence, blocked) => {
   expect(unfinishedProClaims(sentence, 'it', { aboutPro: true })).toEqual(blocked ? [sentence] : []);
 });
+
+it.skip.each(Object.entries(strip))('known wrong result: #2595 — %s qualifies the fold on the interactive research control', (_, words) => {
+  expect(words.runNote).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|可能.*折点/i);
+});
