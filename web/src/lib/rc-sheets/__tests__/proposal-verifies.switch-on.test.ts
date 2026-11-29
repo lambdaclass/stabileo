@@ -8,7 +8,7 @@ import { TS500_LINE } from '../ts500/line';
 import { CIRSOC_LINE } from '../beam-line';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { barArea, faceBars, faceLayout, groupsArea, proposeBeamFace } from '../bars';
+import { minClearSpacing, barArea, faceBars, faceLayout, groupsArea, proposeBeamFace } from '../bars';
 import type { BeamAdopted, SheetCode } from '../types';
 
 const fmt = makeFmt('.');
@@ -263,5 +263,16 @@ it.skip('known wrong result: #2670 calculates sheet compression steel for the ce
     const raw = cirsoc201Engine('designBeam')(Float64Array.of(2025, 25e6, 420e6, 0, d.b, d.h, dt, dc, 0, 0, 0, 90000, 0, 1, 0));
     expect(raw[0]).toBe(1);
     expect(r.req.compression?.top).toBeCloseTo(raw[2]! * 1e4 * 1.3, 8);
+  }
+});
+
+it.skip('known wrong result: #2670 places mixed face bars at the clear-width limit', () => {
+  const groups = [{count: 2, dia: 25}, {count: 1, dia: 20}];
+  const gap = minClearSpacing(25);
+  const width = 0.070 + 2 * gap + 2 * (0.030 + 0.008);
+  for (const [offset, rows] of [[-0.0001, 2], [0, 1], [0.0001, 1]] as const) {
+    const placed = faceBars(groups, width + offset, 0.030, 8);
+    expect(new Set(placed.map(bar => bar.row)).size).toBe(rows);
+    expect(faceLayout(groups, width + offset, 0.030, 8).fits).toBe(true);
   }
 });
