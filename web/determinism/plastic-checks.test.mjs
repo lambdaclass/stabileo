@@ -113,3 +113,26 @@ for (const [dim, fixture] of [['2d', 'plastic-2d-portal'], ['3d', 'plastic-3d-ca
     }
   });
 }
+
+test('known wrong result: #1927 a uniform axial span reaches the restrained irrational member end', () => {
+  const input = structuredClone(axialCases.stationRange);
+  const load = input.solver.loads[0].data;
+  load.a = 1;
+  const solve = () => plain(wasm.plastic_limit_2d(JSON.stringify(input)));
+  for (const sign of [-1, 1]) {
+    load.qI = load.qJ = sign * Math.abs(load.qI);
+    delete load.b;
+    const omitted = solve();
+    assert.equal(omitted.confirmation.kind, 'exact');
+    load.b = Math.sqrt(18);
+    assert.deepEqual(solve(), omitted);
+    const scale = 2n ** 52n;
+    for (const [factor, lower] of [[omitted.lambda, true], [omitted.lambdaUpper, false]]) {
+      const f = BigInt(factor * Number(scale));
+      const squared = (f + 10n * scale) ** 2n;
+      assert.ok(lower ? squared >= 18n * f ** 2n : squared <= 18n * f ** 2n);
+    }
+    load.b = 5;
+    assert.throws(solve);
+  }
+});

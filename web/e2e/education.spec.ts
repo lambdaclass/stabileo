@@ -271,6 +271,11 @@ test.describe('@smoke Education — free bodies and handing in', () => {
     await page.getByTestId('edu-fb-verify').click();
     await expect(page.locator('.verif-incorrect input')).toHaveAttribute('data-testid', 'edu-fb-1-i-M');
     await expect(tab).not.toHaveClass(/done/);
+    await page.getByTestId('edu-fb-1-i-M').fill(String(values['i-M']));
+    await page.getByTestId('edu-fb-verify').click();
+    await expect(tab).toHaveClass(/done/);
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await expect(tab).not.toHaveClass(/done/);
   });
 
   test('the list reads ranges, a frame asks for each bar on its own, and handing in is the last step', async ({ page }) => {
@@ -465,4 +470,15 @@ test('@smoke known wrong result: #1927 — practice checks the entered sign for 
       await expect(input).toHaveClass(sign < 0 ? /verif-incorrect/ : /verif-correct/);
     }
   }
+});
+
+test('@smoke known wrong result: #1927 — a fixed exercise that cannot solve explains the failure in the catalog', async ({ page }) => {
+  const exercise = { ...EXERCISE.exercise, model: { ...EXERCISE.exercise.model, nodes: [[0, 0], [0, 0]] } };
+  await page.addInitScript(spec => {
+    localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec]));
+  }, exercise);
+  await page.goto(EDU_URL + '?e2e=1');
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  await expect(page.locator('.edu-welcome [role="alert"]')).toBeVisible();
+  await expect(page.locator('.edu-welcome [role="alert"]')).not.toBeEmpty();
 });

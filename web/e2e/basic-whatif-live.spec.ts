@@ -249,4 +249,9 @@ test('@slow known wrong result: #1927 — both envelope branches are labelled on
   await labels.evaluate(values => values.clear());
   await page.mouse.move(midpoint.x + 3, midpoint.y - 41);
   await check();
+  await page.getByTestId('rb-settings').click();
+  await page.getByTestId('cfg-units').selectOption('MKS');
+  await expect.poll(() => labels.evaluate(values => [...values].filter(label => label.endsWith(' tf·m')).sort()))
+    .toEqual([expect.stringMatching(/^M Max = 1[.,]02/), expect.stringMatching(/^M Min = -2[.,]04/)]);
+
 });

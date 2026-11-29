@@ -396,23 +396,13 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
 
 it('checks the complete tied building document against every designed physical member', async () => {
   building(0.2, { columnSide: 0.4, footprint: true });
-  expect(designRunStore.computeDemands().ok).toBe(true);
-  expect(designRunStore.runCodeCheck().ok).toBe(true);
-  const columns = [...verificationStore.contexts].filter(([, c]) => c.elementType === 'column').map(([id]) => [id]);
-  const groups = [...columns, ...physicalBeams().map(b => b.elements)];
-  const reached = new Set<number>();
-  for (const ids of groups) {
-    await yieldToEventLoop();
-    const run = designRunStore.autoDesign(ids, { deferDetailing: true });
-    expect(run.ok, run.reasonKey).toBe(true);
-    for (const id of ids) {
-      expect(run.outcomes?.has(id), String(id)).toBe(true);
-      reached.add(id);
-    }
+  const doc = await designAndDocumentWithWorkerYields();
+  const reached = new Set(modelStore.elements.keys());
+  expect([...reached].filter(id => !verificationStore.outcomeFor(id))).toEqual([]);
+  for (const id of [1, 2, 308, 309]) {
+    expect(verificationStore.outcomeFor(id)?.accepted, String(id)).toBe(true);
+    expect(doc.certificates.some(c => c.elementId === id), String(id)).toBe(true);
   }
-  expect(reached).toEqual(new Set(modelStore.elements.keys()));
-  expect(detailingStore.generate(), detailingStore.lastError ?? '').toBeTruthy();
-  const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
   expect(doc?.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });
   const detailed = new Set(doc!.certificates.map(c => c.elementId));
   for (const id of reached) {

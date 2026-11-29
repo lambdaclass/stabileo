@@ -635,3 +635,57 @@ test('@smoke known wrong result: #1927 — a teacher refreshes empty attempts an
   await expect(row.getByTestId('assignment-counts')).toContainText(/1.*1/);
   await context.close();
 });
+
+test('@smoke known wrong result: #1927 — assignment titles use the same grapheme boundary as the service', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [SPEC]);
+  await page.goto('/app/education?e2e=1');
+  await page.getByTestId('edu-assign').click();
+  const input = page.getByTestId('assign-name');
+  for (const n of [61, 120, 121]) {
+    const title = '🧱'.repeat(n);
+    await input.fill(title);
+    await expect(input).toHaveValue(title);
+    if (n <= 120) await expect(page.getByTestId('assign-save')).toBeEnabled();
+    else await expect(page.getByTestId('assign-save')).toBeDisabled();
+  }
+  await context.close();
+});
+
+test('@smoke known wrong result: #1927 — opening submitted work reconciles counts and preserves ungradeable answers', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const context = await browser.newContext();
+  const page = await person(context, backend, TEACHER, []);
+  await page.goto('/app/education?e2e=1');
+  const row = page.getByTestId('assignment-row').filter({ hasText: SPEC.title });
+  await expect(row.getByTestId('assignment-counts')).toContainText(/0.*0/);
+  const now = new Date().toISOString();
+  backend.attempts.set('new', { id: 'new', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
+    seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: { answer: 'original written answer' } });
+  await row.getByTestId('assignment-attempts').click();
+  await expect.soft(row.getByTestId('assignment-counts')).toContainText(/1.*1/);
+  await expect.soft(row.getByTestId('attempt-score')).not.toHaveText('—');
+  await row.getByTestId('attempt-detail').click();
+  await expect(row.getByText(/original written answer/)).toBeVisible();
+  await context.close();
+});
+
+for (const refusal of [false, true]) {
+  test(`@smoke known wrong result: #1927 — a new solve invalidates verified sketches, refusal=${refusal}`, async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await person(context, new Backend(), TEACHER, [flatSketchSpec]);
+    await verifyInitialFlatSketch(page);
+    await page.evaluate(async refuse => {
+      if (refuse) window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[1], 0, 0, 0);
+      await window.__stabileoActions.solve();
+    }, refusal);
+    await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', refusal ? 'no' : 'yes');
+    await expect(page.locator('.sketch-verdict')).toHaveCount(0);
+    await page.getByTestId('edu-step-handin').click();
+    await page.locator('.handin-name input').fill('Updated model');
+    await page.getByTestId('edu-handin-code').click();
+    const data = JSON.parse(Buffer.from(await page.locator('.handin-code').inputValue(), 'base64').toString());
+    expect(data.answers.find((row: { key: string }) => row.key === 'sk:0').outcome).toBe('pending');
+    await context.close();
+  });
+}
