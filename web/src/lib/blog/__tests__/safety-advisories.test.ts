@@ -145,3 +145,9 @@ it.each([['0.3.0', '0.3.01'], ['020', '0200']])(
     const note = findPost('safety-advisories')!.i18n.it!.blocks.find(b => b.k === 'note')!;
     expect(note.t.replace(valid, invalid)).not.toMatch(releaseRange);
   });
+
+it.skip.each([['0.2.0', '10.2.0'], ['0.3.0', '1.0.3.0'], ['004', '0004'], ['020', '1020']])(
+  'known wrong result: #2595 — an extra leading component changes the advisory or release %s', (valid, invalid) => {
+    const note = findPost('safety-advisories')!.i18n.it!.blocks.find(block => block.k === 'note')!;
+    expect(note.t.replace(valid, invalid)).not.toMatch(releaseRange);
+  });
