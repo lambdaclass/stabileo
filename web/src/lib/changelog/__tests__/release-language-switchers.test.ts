@@ -4,7 +4,7 @@ import { resolve } from 'path';
 
 const dir = resolve(__dirname, '../../../../../docs/releases');
 
-it.fails('known wrong result: #2595 every release page links every translation of the same release', () => {
+it('every release page links every translation of the same release', () => {
   const byVersion = new Map<string, string[]>();
   for (const f of readdirSync(dir)) {
     const m = /^(v\d+\.\d+\.\d+)(?:\.[a-z]{2})?\.md$/.exec(f);
