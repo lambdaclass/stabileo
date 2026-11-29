@@ -97,7 +97,7 @@ describe('the columns of a level in plan', () => {
     expect(c.bars).toBe(columnBarsShort(r));
     const counts = [...c.bars.matchAll(/(\d+)Ø\d+(?= [·+])/g)].reduce((n, m) => n + Number(m[1]), 0);
     expect(counts).toBe(c.rebars.length);
-    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${Math.round(r.adopted.tieSpacing * 100)}`)).toBe(true);
+    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${r.adopted.tieSpacing * 100}`)).toBe(true);
   });
 
   it('stands unturned when nothing turns it, and says which rows the model gives no place', () => {
@@ -117,7 +117,9 @@ describe('the walls of a level in plan', () => {
     if (w.kind !== 'wall') throw new Error('not a wall');
     expect([...w.a, ...w.b]).toEqual([0, 6, 4, 6]);
     expect(Math.max(...w.outline.map((p) => p[1])) - Math.min(...w.outline.map((p) => p[1]))).toBeCloseTo(0.2, 9);
-    expect(w.bars).toMatch(/^V Ø\d+ c\/\d+ · H Ø\d+ c\/\d+ \(\d×\)/);
+    const a = rows().wall[0]!.adopted;
+    const edge = a.boundary?.count ? ' + ' + a.boundary.count + 'Ø' + a.boundary.diameter : '';
+    expect(w.bars).toBe(`V Ø${a.vertical.diameter} c/${a.vertical.spacing * 100} · H Ø${a.horizontal.diameter} c/${a.horizontal.spacing * 100} (${a.curtains}×)${edge}`);
   });
 });
 
@@ -187,7 +189,7 @@ it.each(['beam', 'column', 'wall', 'vertical'] as const)('known wrong result: #2
   expect(structurePlan(family, 'N2', { ...data, slabPlan: [...data.slabPlan, setback] }, model()).slabs).toEqual([rect]);
 });
 
-it.skip.each([0.125, 0.1255])('known wrong result: #2670 prints the adopted tie spacing on the structure plan at %s m', spacing => {
+it.each([0.125, 0.1255])('known wrong result: #2670 prints the adopted tie spacing on the structure plan at %s m', spacing => {
   const data = rows(), c = data.column[0]!;
   const selected = { ...c, adopted: { ...c.adopted, tieSpacing: spacing } };
   const plan = structurePlan('column', 'N1', { ...data, column: [selected] }, model());

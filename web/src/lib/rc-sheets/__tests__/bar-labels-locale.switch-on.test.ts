@@ -19,7 +19,7 @@ describe('a bar\'s label', () => {
   });
 });
 
-it.skip.each([['en', '.'], ['es', ',']] as const)('known wrong result: #2670 prints submillimetre adopted spacings in %s', async (lang, dec) => {
+it.each([['en', '.'], ['es', ',']] as const)('known wrong result: #2670 prints submillimetre adopted spacings in %s', async (lang, dec) => {
   const { tieLabel } = await import('../column-row');
   const { makeFmt } = await import('../format');
   setLocale(lang);

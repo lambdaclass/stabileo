@@ -154,7 +154,7 @@ describe('level plan of slab bars', () => {
     expect(new Set(keys).size).toBe(keys.length);
     const pk = p.packages.find((x) => x.kind === 'support')!;
     const d = all.find((b) => b.id === pk.id)!;
-    expect(d.label).toBe(`Ø${pk.bars.dia} c/${Math.round(pk.bars.spacing * 100)} L=${f(pk.length, 2)}`);
+    expect(d.label).toBe(`Ø${pk.bars.dia} c/${pk.bars.spacing * 100} L=${f(pk.length, 2)}`);
     expect(d.pts).toHaveLength(pk.shape.pts.length);
     const leg = pk.shape.pts[1]![1] - pk.shape.pts[0]![1];
     expect(Math.abs(d.pts[1]![1] - d.pts[0]![1])).toBeCloseTo(leg * 2, 9);
@@ -271,7 +271,7 @@ it.each([0, 90])('known wrong result: #2670 keeps shear cells crossing or touchi
   expect([...near]).toEqual(['inside']);
 });
 
-it.skip.each([0.125, 0.1255])('known wrong result: #2670 draws the adopted fractional slab mesh spacing at %s m', async spacing => {
+it.each([0.125, 0.1255])('known wrong result: #2670 draws the adopted fractional slab mesh spacing at %s m', async spacing => {
   const { setLocale, i18n } = await import('../../i18n');
   const locale = i18n.locale;
   try {

@@ -5,6 +5,7 @@
  * draws it to scale, both from this.
  */
 import { memberRoll } from '../engine/local-axes-3d';
+import { centimetres } from './format';
 import { columnSection } from './drawing';
 import { lineSupports } from './line-geometry';
 import { stirrupsLabel } from './bars';
@@ -77,14 +78,14 @@ export function lineBarsShort(line: Pick<LineLayout, 'adopted'>): string {
 /** "8Ø16 · Ø8 c/15": every bar of the section by diameter, and the ties. */
 export function columnBarsShort(row: Pick<ColumnRow, 'b' | 'h' | 'cover'> & { adopted: ColumnAdopted }): string {
   const a = row.adopted;
-  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · Ø${a.tieDia} c/${Math.round(a.tieSpacing * 100)}`;
+  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · Ø${a.tieDia} c/${centimetres(a.tieSpacing)}`;
 }
 
 /** "Ø10 c/20 · Ø8 c/20 (2×)": verticals, horizontals, curtains and edge bars. */
 export function wallBarsShort(row: Pick<WallRow, 'adopted'>): string {
-  const a = row.adopted, cm = (s: number) => Math.round(s * 100);
+  const a = row.adopted;
   const edge = a.boundary && a.boundary.count > 0 ? ` + ${a.boundary.count}Ø${a.boundary.diameter}` : '';
-  return `V Ø${a.vertical.diameter} c/${cm(a.vertical.spacing)} · H Ø${a.horizontal.diameter} c/${cm(a.horizontal.spacing)} (${a.curtains}×)${edge}`;
+  return `V Ø${a.vertical.diameter} c/${centimetres(a.vertical.spacing)} · H Ø${a.horizontal.diameter} c/${centimetres(a.horizontal.spacing)} (${a.curtains}×)${edge}`;
 }
 
 const rotate = ([u, v]: Pt, deg: number): Pt => {
