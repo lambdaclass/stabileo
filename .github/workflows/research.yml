@@ -148,7 +148,7 @@ jobs:
       - name: Compare isolated Italian payloads with the pinned transition meter
         env:
           BASE_PARTITIONED: ${{ steps.route_base.outputs.partitioned }}
-          METER_REV: 0ecb0452aeafa54eec4b179b920a2d7f2c7d5930
+          METER_REV: 0de17bdb318ed2753de65e80668e0eb47751d7bb
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
         run: |
           if [ "$BASE_PARTITIONED" != true ]; then
