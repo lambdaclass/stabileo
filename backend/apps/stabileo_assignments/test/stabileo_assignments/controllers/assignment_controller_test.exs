@@ -61,6 +61,19 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     assert seen == Enum.sort(Enum.filter([added | existing], &(&1 > row["id"])))
   end
 
+  test "a cursor page counts the rows remaining after its cursor", %{token: token} do
+    ids = Enum.sort(for _ <- 1..3, do: create(token)["id"])
+
+    meta = fn cursor ->
+      request(:get, "/", %{"limit" => 2, "cursor" => cursor}, token) |> json_body(200) |> Map.fetch!("meta")
+    end
+
+    first = meta.("start")
+    assert {first["total"], first["remaining"], first["next_cursor"]} == {3, 3, Enum.at(ids, 1)}
+    last = meta.(first["next_cursor"])
+    assert {last["total"], last["remaining"], last["next_cursor"]} == {3, 1, nil}
+  end
+
   test "an attempt started between owner pages cannot displace existing attempts", %{token: token} do
     assignment = create(token)
 

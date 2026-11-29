@@ -235,7 +235,7 @@ it('known wrong result: #1927 an explicitly terminal first page must match its o
   await expect(allPages(read(2))).rejects.toMatchObject({ code: 'assignment_list_incomplete' });
 });
 
-it.fails('known wrong result: #1927 — a later terminal page must hold every row remaining after its cursor', async () => {
+it('known wrong result: #1927 — a later terminal page must hold every row remaining after its cursor', async () => {
   const { allPages } = await import('../assignments');
   const rows = ['a', 'b', 'c'];
   const read = (served: number) => async (params: { cursor?: string }) => {

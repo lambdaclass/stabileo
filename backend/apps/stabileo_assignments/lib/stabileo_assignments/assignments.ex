@@ -163,7 +163,13 @@ defmodule StabileoAssignments.Assignments do
           row -> row.id
         end
 
-      {:ok, {rows, Map.merge(meta, %{next_cursor: id, total: Repo.aggregate(query, :count)})}}
+      {:ok,
+       {rows,
+        Map.merge(meta, %{
+          next_cursor: id,
+          total: Repo.aggregate(query, :count),
+          remaining: Repo.aggregate(remaining, :count)
+        })}}
     end
   end
 

@@ -25,7 +25,7 @@ export interface AssignmentWithExercise extends Assignment {
 
 export interface AssignmentList {
   data: Assignment[];
-  meta: { total: number; limit: number; offset: number; next_cursor?: string | null; max_assignments: number };
+  meta: { total: number; limit: number; offset: number; next_cursor?: string | null; remaining?: number; max_assignments: number };
 }
 
 export interface AssignmentInput {
@@ -49,7 +49,7 @@ export interface OwnerAttempt {
 
 export interface OwnerAttemptList {
   data: OwnerAttempt[];
-  meta: { total: number; limit: number; offset: number; next_cursor?: string | null };
+  meta: { total: number; limit: number; offset: number; next_cursor?: string | null; remaining?: number };
 }
 
 export interface Exam {
@@ -113,7 +113,7 @@ async function data<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, 
   return (await request<{ data: T }>(method, path, { body, auth: true })).data;
 }
 
-export async function allPages<T extends { id: string }>(read: (params: ListParams) => Promise<{ data: T[]; meta: { total: number; next_cursor?: string | null } }>): Promise<T[]> {
+export async function allPages<T extends { id: string }>(read: (params: ListParams) => Promise<{ data: T[]; meta: { total: number; next_cursor?: string | null; remaining?: number } }>): Promise<T[]> {
   const items: T[] = [];
   const seen = new Set<string>();
   let cursor = 'start';
@@ -125,7 +125,8 @@ export async function allPages<T extends { id: string }>(read: (params: ListPara
       items.push(row);
     }
     const next = page.meta.next_cursor;
-    if (next == null && (items.length === page.meta.total || (next === null && cursor !== 'start'))) return items;
+    const remaining = page.meta.remaining ?? (cursor === 'start' ? page.meta.total : undefined);
+    if (next == null && page.data.length === remaining) return items;
     if (!next || !page.data.length || next !== page.data.at(-1)?.id) throw new ApiError(502, 'assignment_list_incomplete', t('exam.list.incomplete'));
     cursor = next;
   }

@@ -119,7 +119,7 @@ class Backend {
       const offset = cursor && cursor !== 'start' ? ordered.findIndex(row => row.id === cursor) + 1 : Number(url.searchParams.get('offset') ?? 0);
       const page = ordered.slice(offset, offset + 1);
       return json(200, { data: page, meta: { total: data.length, limit: 1, offset, max_assignments: 100,
-        ...(cursor ? { next_cursor: page.at(-1)?.id ?? null } : {}) } });
+        ...(cursor ? { next_cursor: page.at(-1)?.id ?? null, remaining: ordered.length - offset } : {}) } });
     }
     if (path === '/assignments' && method === 'POST') {
       const id = `asg-${this.assignments.size + 1}`;

@@ -71,7 +71,7 @@ All 429s are `{"error": "rate_limited"}` with `retry-after`. 403 is always `assi
 
 - List params, `GET /assignments`: `limit`/`offset`, `sort_by` (`inserted_at` default desc, `updated_at`, `title`, `opens_at`, `closes_at`), `search` (title)
 - List params, `GET /assignments/:id/attempts`: `limit`/`offset`, `sort_by` (`started_at` default asc, `submitted_at`), `search` (student name or email)
-- Both owner lists accept `cursor=start` for a complete traversal ordered by immutable ID. Pass each returned `meta.next_cursor` until it is null. Rows inserted behind a cursor appear on the next refresh. Inserts cannot displace a previously existing row or repeat it across pages.
+- Both owner lists accept `cursor=start` for a complete traversal ordered by immutable ID. Pass each returned `meta.next_cursor` until it is null. `meta.remaining` counts the rows after the cursor, so a terminal page holding fewer rows is reported incomplete. Rows inserted behind a cursor appear on the next refresh. Inserts cannot displace a previously existing row or repeat it across pages.
 
 - 422 `validation_error` with the field in `details`: `title` blank or long; `exercise` or `answers` not a JSON object or too large; `duration_minutes` outside 1–600; `closes_at` not after `opens_at`; `reveal` unknown, or `after_close` without `closes_at`; `client_score` outside 0–1
 
