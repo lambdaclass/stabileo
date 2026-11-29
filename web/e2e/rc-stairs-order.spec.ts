@@ -50,10 +50,37 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     await expect(ws.getByTestId('rc-order-families')).toContainText(/Escaleras|Stairs/);
 
     await ws.getByTestId('rc-tab-vertical').click();
-    await ws.getByTestId('rc-row').first().click();
+    const column = ws.getByTestId('rc-row').first();
+    const key = await column.getAttribute('data-key');
+    expect(key).toMatch(/^column:\d+:\d+$/);
+    const groupId = Number(key!.split(':')[1]);
+    const stack = await page.evaluate(id => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+        groups: [number, { members: { elements: number[] } }][];
+        elements: [number, { nodeI: number; nodeJ: number }][];
+        nodes: [number, { x: number; y: number }][];
+      };
+      const group = new Map(snap.groups).get(id)!, nodes = new Map(snap.nodes), elements = new Map(snap.elements);
+      return [...new Set(group.members.elements.flatMap(e => {
+        const member = elements.get(e)!;
+        return [member.nodeI, member.nodeJ].map(n => {
+          const p = nodes.get(n)!;
+          return `${Math.round(p.x * 100)},${Math.round(p.y * 100)}`;
+        });
+      }))];
+    }, groupId);
+    expect(stack).toHaveLength(1);
+    await column.click();
     const fixed = ws.getByTestId('rc-fixed-point-select');
     await expect(fixed).toHaveValue('c');
+    const centered = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
     await fixed.selectOption('px');
-    await expect(fixed).toHaveValue('px');
+    const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
+    expect(saved.snapshot.designData?.placement?.columns?.[stack[0]!]).toBe('px');
+    const stored = () => page.evaluate(k => JSON.parse(window.__stabileo.serializeProject()).snapshot.designData?.placement?.columns?.[k], stack[0]!);
+    expect(await page.evaluate(file => window.__stabileoActions.loadProject(file), centered)).toBe(true);
+    await expect.poll(stored).not.toBe('px');
+    expect(await page.evaluate(file => window.__stabileoActions.loadProject(file), saved)).toBe(true);
+    await expect.poll(stored).toBe('px');
   });
 }
