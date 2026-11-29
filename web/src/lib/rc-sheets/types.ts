@@ -46,6 +46,10 @@ export const tieDiametersOf = (c: TransverseList): number[] =>
 
 export const tieFloorOf = (c: TransverseList): number => c.minTieSpacing ?? DEFAULT_MIN_TIE_SPACING;
 
+export function tieSpacingWithin(spacing: number, minimum: number, maximum: number): boolean {
+  return spacing >= minimum - 1e-6 && spacing <= maximum + 1e-6;
+}
+
 /** The smallest allowed transverse diameter of at least `least` mm; null when the list holds none. */
 export const allowedTie = (c: TransverseList, least: number): number | null => tieDiametersOf(c).find((x) => x >= least - 1e-9) ?? null;
 
