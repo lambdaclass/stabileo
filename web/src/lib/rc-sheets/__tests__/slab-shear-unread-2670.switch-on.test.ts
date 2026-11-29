@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 import { slabDemands } from '../demands';
-import { withMissingForces } from '../types';
+import { withMissingForces, type CheckLine, type RowStatus } from '../types';
 
 const nodes = new Map([[1, { id: 1, x: 0, y: 0, z: 3 }], [2, { id: 2, x: 4, y: 0, z: 3 }], [3, { id: 3, x: 4, y: 4, z: 3 }], [4, { id: 4, x: 0, y: 4, z: 3 }]]);
 const stress = (id: number, shear: boolean) => ({ elementId: id, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx: 12, my: 8, mxy: 0, ...(shear ? { qx: 30, qy: 20 } : {}) });
@@ -17,7 +17,7 @@ const plateSlab = () => ({
   groups: [{ id: 1, name: 'L1', kind: 'slab', elements: [], quads: [], plates: [20, 21] }],
   sets: [{ name: 'U1', result: { plateStresses: [stress(20, false), stress(21, false)] } as unknown as AnalysisResults3D }],
 });
-const row = { verifications: [], status: 'ok' as const };
+const row: { verifications: CheckLine[]; status: RowStatus } = { verifications: [], status: 'ok' };
 
 describe('a slab whose shells give no transverse shear', () => {
   it('reads the shear of a quad that gives it, as a complete combination', () => {
