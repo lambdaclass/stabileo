@@ -54,7 +54,7 @@ function slabContact(a: Node, b: Node, pts: Node[]): SlabContact | undefined {
     return area === 0 ? undefined : { kind: 'edge', side: (area > 0) === forward ? 1 : -1 };
   }
   const offsets = pts.map(p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
-  if (Math.min(...offsets) < 0 && Math.max(...offsets) > 0) return { kind: 'crossing' };
+  return Math.min(...offsets) < 0 && Math.max(...offsets) > 0 ? { kind: 'crossing' } : undefined;
 }
 
 export function beamFlanges(m: FlangeModel): Map<number, PlacedFlange> {
