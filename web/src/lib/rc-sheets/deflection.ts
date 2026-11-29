@@ -50,7 +50,7 @@ export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; service
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
 /** The section the effective inertia is read at, m and m²: midspan, or the root of a cantilever. */
-export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number; AsPrimeReq?: number }
+export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number; AsPrimeReq?: number; flange?: { bf: number; hf: number; tension?: boolean } }
 
 export interface DeflectionInput {
   member: 'beam' | 'slab';
@@ -90,6 +90,41 @@ export interface DeflectionMechanics {
   crackedInertia(i: { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; n: number }): { Icr: number; kd: number };
   /** The effective inertia of ACI 318-19 and CIRSOC 201-2025 Table 24.2.3.5 (Bischoff). */
   effectiveInertia(Ig: number, Icr: number, Mcr: number, Ma: number): number;
+}
+
+function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
+  const { b, h, flange } = section;
+  const reverse = moment < 0;
+  const d = reverse ? h - section.dPrime : section.d, dc = reverse ? h - section.d : section.dPrime;
+  const As = reverse ? section.AsPrime : section.As, Ac = reverse ? section.As : section.AsPrime;
+  if (!flange || flange.bf === b) {
+    const Ig = b * h ** 3 / 12;
+    return { Ig, Mcr: strength * Ig / (h / 2), Icr: mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n }).Icr, As, Ac, d };
+  }
+  const { hf, bf } = flange;
+  const start = Boolean(flange.tension) !== reverse ? h - hf : 0;
+  const width = bf - b;
+  const centre = start + hf / 2;
+  const centroid = (b * h ** 2 / 2 + width * hf * centre) / (b * h + width * hf);
+  const Ig = b * h * (h ** 2 / 12 + (h / 2 - centroid) ** 2) + width * hf * (hf ** 2 / 12 + (centre - centroid) ** 2);
+  const Mcr = strength * Ig / (h - centroid);
+  const clipped = (x: number) => Math.min(hf, Math.max(0, x - start));
+  const transformed = (x: number, y: number, area: number) => (n - Number(y < x)) * area;
+  const balance = (x: number) => {
+    const cf = clipped(x);
+    return b * x ** 2 / 2 + width * cf * (x - start - cf / 2)
+      + transformed(x, d, As) * (x - d) + transformed(x, dc, Ac) * (x - dc);
+  };
+  let lo = 0, hi = h;
+  for (let i = 0; i < 64; i++) {
+    const x = (lo + hi) / 2;
+    if (balance(x) > 0) hi = x;
+    else lo = x;
+  }
+  const x = (lo + hi) / 2, cf = clipped(x);
+  const Icr = b * x ** 3 / 3 + width * cf * (cf ** 2 / 12 + (x - start - cf / 2) ** 2)
+    + transformed(x, d, As) * (x - d) ** 2 + transformed(x, dc, Ac) * (x - dc) ** 2;
+  return { Ig, Mcr, Icr, As, Ac, d };
 }
 
 export interface DeflectionCode {
@@ -271,13 +306,16 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const st = combinedStates(x.service, s.sustained);
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
       const n = ES / (Ec / 1000);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const fr = 0.62 * Math.sqrt(x.fc) * 1000;
-      const Mcr = (fr * Ig) / (sec.h / 2);
-      const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
-      const IeT = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.total.m)), IeD = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.dead.m));
-      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * IeT);
-      const rhoP = sec.AsPrime / (sec.b * sec.d);
+      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
+      const { Ig, Mcr, Icr } = stiffness(st.total.m);
+      const effective = (orientation: number, magnitude: number) => {
+        const props = stiffness(orientation);
+        return mech.effectiveInertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
+      };
+      const IeT = effective(st.total.m, st.total.m), IeD = effective(st.dead.m, st.dead.m);
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective(st.sustained.m, st.total.m));
+      const sustained = stiffness(st.sustained.m);
+      const rhoP = sustained.Ac / (sec.b * sustained.d);
       const xi = xiOf(s.months), lambda = xi / (1 + 50 * rhoP);
       const dL = dT - dD;
       const after = lambda * dS + (dT - dS);
@@ -288,7 +326,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (§19.2.2.1); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
-        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = b·h³/12`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.ie', formula: `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${T('Table 24.2.3.5', 'Tabla 24.2.3.5')})`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
@@ -346,13 +384,12 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const Ecm = 22000 * (fcm / 10) ** 0.3 * 1000;
       const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10)) * 1000;
       const Eeff = Ecm / (1 + s.creep);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const Mcr = (fctm * Ig) / (sec.h / 2);
-      const cracked = (E: number) => mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n: ES / (E / 1000) }).Icr;
-      const IIeff = cracked(Eeff), II0 = cracked(Ecm);
-      const zeta = (m: number, beta: number) => (Math.abs(m) > Mcr ? 1 - beta * (Mcr / Math.abs(m)) ** 2 : 0);
-      const defl = (k: number, E: number, III: number, z: number) => (k / E) * (z / III + (1 - z) / Ig);
-      const zQ = zeta(st.sustained.m, 0.5), zD = zeta(st.dead.m, 1);
+      const sustained = sectionStiffness(sec, ES / (Eeff / 1000), st.sustained.m, fctm, mech);
+      const dead = sectionStiffness(sec, ES / (Ecm / 1000), st.dead.m, fctm, mech);
+      const { Ig, Mcr } = sustained, IIeff = sustained.Icr, II0 = dead.Icr;
+      const zeta = (m: number, beta: number, mcr: number) => (Math.abs(m) > mcr ? 1 - beta * (mcr / Math.abs(m)) ** 2 : 0);
+      const defl = (k: number, E: number, III: number, z: number) => (k / E) * ((z ? z / III : 0) + (1 - z) / Ig);
+      const zQ = zeta(st.sustained.m, 0.5, Mcr), zD = zeta(st.dead.m, 1, dead.Mcr);
       const dQ = defl(st.sustained.k, Eeff, IIeff, zQ);
       const dD = defl(st.dead.k, Ecm, II0, zD);
       const after = Math.abs(dQ - dD);
@@ -409,14 +446,17 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
       const st = combinedStates(x.service, s.sustained);
       const Ec = (3250 * Math.sqrt(x.fc) + 14000) * 1000;
       const n = ES / (Ec / 1000);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const fctk = 0.35 * Math.sqrt(x.fc) * 1000;
-      const Mcr = (fctk * Ig) / (sec.h / 2);
-      const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
-      const branson = (M: number) => { const r = Math.abs(M) > Mcr ? (Mcr / Math.abs(M)) ** 3 : 1; return Math.min(Ig, r * Ig + (1 - r) * Icr); };
-      const IeT = branson(st.total.m), IeD = branson(st.dead.m);
-      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * IeT);
-      const lambda = Math.max(0.6, 2 - (1.2 * sec.AsPrime) / Math.max(sec.As, 1e-12));
+      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.35 * Math.sqrt(x.fc) * 1000, mech);
+      const { Mcr, Icr } = stiffness(st.total.m);
+      const branson = (orientation: number, magnitude: number) => {
+        const props = stiffness(orientation);
+        const r = Math.abs(magnitude) > props.Mcr ? (props.Mcr / Math.abs(magnitude)) ** 3 : 1;
+        return Math.min(props.Ig, r * props.Ig + (1 - r) * props.Icr);
+      };
+      const IeT = branson(st.total.m, st.total.m), IeD = branson(st.dead.m, st.dead.m);
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * branson(st.sustained.m, st.total.m));
+      const sustained = stiffness(st.sustained.m);
+      const lambda = Math.max(0.6, 2 - (1.2 * sustained.Ac) / Math.max(sustained.As, 1e-12));
       const dL = dT - dD;
       const after = lambda * dS + (dT - dS);
       const nLim = reading(s.supports);
@@ -472,10 +512,10 @@ export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom
   if (ends === 'cantilever') {
     const root = d.ends?.start.kind === 'free' ? 'end' : 'start';
     const g = atSpan(a, root);
-    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, ...required(root, 'neg', reqTop) };
+    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, ...(d.flange ? { flange: { ...d.flange, tension: true } } : {}), ...required(root, 'neg', reqTop) };
   }
   const g = atSpan(a, 'span');
-  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, ...required('span', 'pos', reqBottom) };
+  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, ...(d.flange ? { flange: d.flange } : {}), ...required('span', 'pos', reqBottom) };
 }
 
 /** The row with its deflection: one more verification, its steps, and the status it then has. */

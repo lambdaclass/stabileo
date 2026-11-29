@@ -347,7 +347,7 @@ it('known wrong result: #2670 checks EC2 required compression steel on the high-
   expect(run(0.0015, 0.0015).ok).toBe(false);
 });
 
-it.skip.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500', ts500Deflection(MECH)]] as const)('known wrong result: #2670 %s uses the flanged neutral axis for each bending direction', (code, rules) => {
+it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500', ts500Deflection(MECH)]] as const)('known wrong result: #2670 %s uses the flanged neutral axis for each bending direction', (code, rules) => {
   for (const sign of [-1, 1]) for (const steel of [0.0008, 0.005]) {
     const section = { b: 0.3, h: 0.6, d: 0.55, dPrime: 0.05, As: steel, AsPrime: steel, AsReq: steel, flange: { bf: 0.9, hf: 0.12 } };
     const input = beamInput({ section, settings: { always: true, supports: 'none', creep: 0 }, service: svc({ k: sign * 500, m: sign * 300 }, zero) });
