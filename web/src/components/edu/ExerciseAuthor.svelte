@@ -414,15 +414,18 @@
   }
 
   let importError = $state('');
-  function openFile(e: Event) {
+  async function openFile(e: Event) {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    Promise.all([file.text(), initSolver()]).then(([text]) => {
-      const r = fromFile(text);
-      if (!r.ok) { importError = r.error; return; }
-      importError = '';
-      onsaved(r.exercise);
-    }).catch(() => { importError = t('edu.engineNotReady'); });
+    let text: string;
+    try { text = await file.text(); }
+    catch { importError = t('edu.author.errFileRead'); return; }
+    try { await initSolver(); }
+    catch { importError = t('edu.engineNotReady'); return; }
+    const result = fromFile(text);
+    if (!result.ok) { importError = result.error; return; }
+    importError = '';
+    onsaved(result.exercise);
   }
 
   const elementCount = $derived(captured?.spec?.elements.length ?? 0);

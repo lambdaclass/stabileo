@@ -32,7 +32,7 @@ The backend stores the authored exercise as JSON. Before starting a new attempt 
 ## Features
 
 - Create, list, read, update and delete one's own assignments; the list carries attempt counts
-- Read the attempts on one's own assignment, paginated, with each student's name and email, seed, answers and client score
+- Read the attempts on one's own assignment, paginated, with each student's name and email, seed and saved answers for independent grading
 - Open an assignment by code: public facts only (title, owner's name, duration, window, reveal mode, whether I already started), never the exercise
 - Start an attempt: create it, or return the one I already have, with the seed, the deadline, the server's clock and the exercise
 - Autosave answers until the deadline plus 30 seconds; submit once, with the answers and the client score
@@ -58,7 +58,7 @@ Prefix `/api/v1`, bearer auth (`StabileoAuth.Plugs.Authenticate`, product tokens
 | `GET` | `/assignments` | signed in; own rows only | 60/min per account | — | `200 {data: [<assignment>], meta}`; `meta` adds `max_assignments` | 401, 403 |
 | `POST` | `/assignments` | signed in | same bucket | title 120, exercise 256 KiB | `201 {data: <assignment> + exercise}` | 401, 403, 409 `assignment_limit_reached`, 422 |
 | `GET` | `/assignments/:id` | owner | same bucket | — | `200 {data: <assignment> + exercise}` | 401, 403, 404 |
-| `PUT` | `/assignments/:id` | owner | same bucket | as `POST` | `200 {data: <assignment> + exercise}`; any subset of `title`, `exercise`, `duration_minutes`, `opens_at`, `closes_at`, `reveal` | 401, 403, 404, 409 `assignment_started` (exercise after a start), 422 |
+| `PUT` | `/assignments/:id` | owner | same bucket | as `POST` | `200 {data: <assignment> + exercise}`; any subset of `title`, `exercise`, `duration_minutes`, `opens_at`, `closes_at`, `reveal` | 401, 403, 404, 409 `assignment_started` (changing the exercise after a start, or extending admission or changing reveal policy after key release), 422 |
 | `DELETE` | `/assignments/:id` | owner | same bucket | — | `200 {data: <assignment>}`; the row and its attempts are gone | 401, 403, 404 |
 | `GET` | `/assignments/:id/attempts` | owner | same bucket | — | `200 {data: [<owner attempt>], meta}` | 401, 403, 404 |
 | `GET` | `/exams/:code` | signed in | 60/min per account | — | `200 {data: <exam>}` | 401, 403, 404 |
