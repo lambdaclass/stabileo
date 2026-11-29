@@ -22,8 +22,8 @@
           modelStore.clear();
           const left = modelStore.addNode(3, 2, 0);
           const right = modelStore.addNode(5, 2, 0);
-          const top = modelStore.addNode(4, 3, 0);
-          const bottom = modelStore.addNode(4, 1, 0);
+          const top = modelStore.addNode(2, 3, 0);
+          const bottom = modelStore.addNode(6, 1, 0);
           uiStore.setSelection(new Set([left, right, top, bottom]), new Set());
           uiStore.contextMenu = { x: 0, y: 0 };
           await tick();
