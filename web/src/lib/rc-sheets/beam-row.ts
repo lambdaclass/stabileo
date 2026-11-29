@@ -138,6 +138,7 @@ export interface BeamRow {
     /** The compression steel the doubly reinforced sections ask of each face, cm², already raised by the margin bars are chosen with; absent where none is. */
     compression?: { top: number; bottom: number };
     /** What each section asks of its tension face, cm². */
+    serviceSteel?: Array<{ section: SectionName; sign: 'pos' | 'neg'; req: number; comp: number }>;
     bySection: Array<{ section: SectionName; sign: 'pos' | 'neg'; req: number }>;
   };
   proposed: BeamAdopted;

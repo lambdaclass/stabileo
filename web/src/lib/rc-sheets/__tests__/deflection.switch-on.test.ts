@@ -326,7 +326,7 @@ describe('known wrong result: #2670 actual supported length of a slab edge', () 
   });
 });
 
-it.skip.each(['aci', 'cirsoc'] as const)('known wrong result: #2670 %s distinguishes an explicitly identified flat roof from a floor', code => {
+it.each(['aci', 'cirsoc'] as const)('known wrong result: #2670 %s distinguishes an explicitly identified flat roof from a floor', code => {
   for (const member of ['beam', 'slab'] as const) for (const flatRoof of [true, false]) {
     const result = aciDeflection(MECH, code).check(beamInput({ member, flatRoof, settings: { supports: 'none', always: true } }), f);
     expect(result.line.capacity).toContain(flatRoof ? 'ℓ/180' : 'ℓ/360');
@@ -334,7 +334,7 @@ it.skip.each(['aci', 'cirsoc'] as const)('known wrong result: #2670 %s distingui
   }
 });
 
-it.skip('known wrong result: #2670 checks EC2 required compression steel on the high-ratio branch and names the applied equation', () => {
+it('known wrong result: #2670 checks EC2 required compression steel on the high-ratio branch and names the applied equation', () => {
   const run = (tension: number, compression: number) => {
     const section = { b: 0.3, h: 0.6, d: 0.5, dPrime: 0.04, As: tension, AsReq: tension, AsPrime: 0.001, AsPrimeReq: compression };
     return ec2Deflection(MECH).check(beamInput({ section, fy: 500, ends: 'simple', settings: {}, service: undefined }), f);

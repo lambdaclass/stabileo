@@ -16,6 +16,7 @@ export const LOAD_MONTHS: readonly LoadMonths[] = [3, 6, 12, 60];
 /** What the design data say of deflections: what the members carry, how long the sustained load lasts, its share of the live load, the creep coefficient (EN 1992) and whether to calculate even where the depth spares it. */
 export interface DeflectionSettings {
   supports?: DeflectionSupport;
+  flatRoofGroups?: number[];
   months?: LoadMonths;
   /** Share of the live load that is sustained, 0 to 1. */
   sustained?: number;
@@ -53,6 +54,8 @@ export function readDeflectionSettings(x: unknown): DeflectionSettings | undefin
   const o = x as Record<string, unknown>;
   const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   const out: DeflectionSettings = {
+    ...(Array.isArray(o.flatRoofGroups) && o.flatRoofGroups.length && o.flatRoofGroups.every(id => Number.isSafeInteger(id) && id > 0)
+      ? { flatRoofGroups: [...new Set<number>(o.flatRoofGroups)] } : {}),
     ...(DEFLECTION_SUPPORTS.includes(o.supports as never) ? { supports: o.supports as DeflectionSettings['supports'] } : {}),
     ...(LOAD_MONTHS.includes(o.months as never) ? { months: o.months as DeflectionSettings['months'] } : {}),
     ...(num(o.sustained, 0, 1) ? { sustained: o.sustained as number } : {}),

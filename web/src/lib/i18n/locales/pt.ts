@@ -16752,6 +16752,7 @@ const pt: Translations = {
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
+  "rcSheets.defl.flatRoofGroups": "Vigas e lajes de cobertura plana (L/180)",
   "rcSheets.v.columnTieLimit": "O pilar requer mais de 2000 estribos. Verifique o comprimento e o espaçamento.",
   "rcSheets.v.pileInput": "Carga admissível da estaca ou camadas inválidas. Verifique os limites e introduza todas as camadas por profundidade crescente.",
   "rcSheets.v.pilePresumed": "Carga admissível das estacas tomada dos dados de projeto: confirme-a com o estudo de solo",

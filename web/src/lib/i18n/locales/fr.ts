@@ -16946,6 +16946,7 @@ const fr: Translations = {
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
+  "rcSheets.defl.flatRoofGroups": "Poutres et dalles de toiture plate (L/180)",
   "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",

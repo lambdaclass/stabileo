@@ -16685,6 +16685,7 @@ const zh: Translations = {
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
+  "rcSheets.defl.flatRoofGroups": "平屋面梁及板（L/180）",
   "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",

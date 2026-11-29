@@ -50,10 +50,11 @@ export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; service
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
 /** The section the effective inertia is read at, m and m²: midspan, or the root of a cantilever. */
-export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number }
+export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number; AsPrimeReq?: number }
 
 export interface DeflectionInput {
   member: 'beam' | 'slab';
+  flatRoof?: boolean;
   section: DeflectionSection;
   /** The span the tables and the limit read, m. */
   L: number;
@@ -99,7 +100,7 @@ const ES = 200000;
 const XI: Record<LoadMonths, number> = { 3: 1.0, 6: 1.2, 12: 1.4, 60: 2.0 };
 
 /** The settings with their defaults, the sustained share from the service combination when the design data state none. */
-export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
+export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
   const own = s?.sustained;
   const sustainedFrom = own !== undefined ? 'option' : service?.psiCombo !== undefined ? 'combination' : 'default';
   return {
@@ -280,7 +281,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const xi = xiOf(s.months), lambda = xi / (1 + 50 * rhoP);
       const dL = dT - dD;
       const after = lambda * dS + (dT - dS);
-      const nLim = reading(s.supports);
+      const nLim = x.flatRoof && s.supports === 'none' ? 180 : reading(s.supports);
       const delta = Math.abs(s.supports === 'none' ? dL : after);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
@@ -294,7 +295,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${T('months', 'meses')}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
         {
           label: `rcSheets.s.defl.reading.${s.supports}`,
-          formula: s.supports === 'none' ? 'Δ(L) ≤ ℓ/360' : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
+          formula: s.supports === 'none' ? `Δ(L) ≤ ℓ/${nLim}` : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
           value: `${mm(f, delta)} ≤ ${mm(f, limit)}`, ok,
         },
         ...courseSteps(dD, dS, f),
@@ -318,9 +319,11 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const K = x.ends === 'cantilever' ? 0.4 : flat ? 1.2 : { simple: 1.0, oneEnd: 1.3, both: 1.5 }[x.ends];
       const rho0 = 1e-3 * Math.sqrt(fck);
       const rho = Math.max(sec.AsReq, 1e-9) / (sec.b * sec.d);
-      const base = rho <= rho0
+      const compression = (sec.AsPrimeReq ?? 0) / (sec.b * sec.d);
+      const light = rho <= rho0;
+      const base = light
         ? K * (11 + (1.5 * Math.sqrt(fck) * rho0) / rho + 3.2 * Math.sqrt(fck) * Math.max(0, rho0 / rho - 1) ** 1.5)
-        : K * (11 + (1.5 * Math.sqrt(fck) * rho0) / rho);
+        : compression >= 0 && compression < rho ? K * (11 + 1.5 * Math.sqrt(fck) * rho0 / (rho - compression) + Math.sqrt(fck * compression / rho0) / 12) : 0;
       const steel = Math.min(1.5, (500 / fyk) * (sec.As / Math.max(sec.AsReq, 1e-12)));
       const flange = (x.flangeRatio ?? 1) > 3 ? 0.8 : 1;
       const longSpan = s.supports === 'fragile' ? (flat ? (x.L > 8.5 ? 8.5 / x.L : 1) : x.L > 7 ? 7 / x.L : 1) : 1;
@@ -329,7 +332,7 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const tableOk = !x.twoWay?.unknownSupports && ld <= limitLd + 1e-9;
       const depthStep: Step = {
         label: 'rcSheets.s.defl.ld',
-        formula: `l/d ≤ K·[11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (7.16a, 7.17); K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
+        formula: `l/d ≤ K·[${light ? '11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5' : '11 + 1.5√fck·ρ0/(ρ−ρ′) + √(fck·ρ′/ρ0)/12'}]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (${light ? '7.16a' : '7.16b'}, 7.17); ρ′ = ${f(compression * 100, 2)} %, K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
         value: `${f(ld, 1)} ≤ ${f(limitLd, 1)}`, ok: tableOk,
       };
       if (tableOk && !s.always) {
@@ -458,16 +461,21 @@ const MARGINS = [1, 1.1, 1.25];
 const atSpan = (a: BeamAdopted, s: 'start' | 'span' | 'end') => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
 
 /** The section a beam's Ie is read at with bars `a`: midspan, or the root of a cantilever where its top bars are in tension. */
-export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom: number, reqTop: number): DeflectionSection {
+export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom: number, reqTop: number, local?: BeamRow['req']['serviceSteel']): DeflectionSection {
   const ends = beamEnds(d);
   const sd = a.stirrups.dia;
+  const required = (section: 'start' | 'end' | 'span', sign: 'pos' | 'neg', fallback: number) => {
+    const items = local?.filter(i => i.section === section && i.sign === sign);
+    return { AsReq: (items?.length ? Math.max(...items.map(i => i.req)) : fallback) * 1e-4,
+      AsPrimeReq: Math.max(0, ...(items ?? []).map(i => i.comp)) * 1e-4 };
+  };
   if (ends === 'cantilever') {
     const root = d.ends?.start.kind === 'free' ? 'end' : 'start';
     const g = atSpan(a, root);
-    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, AsReq: reqTop * 1e-4 };
+    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, ...required(root, 'neg', reqTop) };
   }
   const g = atSpan(a, 'span');
-  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, AsReq: reqBottom * 1e-4 };
+  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, ...required('span', 'pos', reqBottom) };
 }
 
 /** The row with its deflection: one more verification, its steps, and the status it then has. */
@@ -498,10 +506,10 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
     const c = ctx as unknown as BeamCtx;
     const ends = beamEnds(d);
     const input = (sec: DeflectionSection): DeflectionInput => ({
-      member: 'beam', section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, settings: c.deflection ?? {},
+      member: 'beam', flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, settings: c.deflection ?? {},
       ...(d.flange ? { flangeRatio: d.flange.bf / d.b } : {}),
     });
-    const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top);
+    const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top, row.req.serviceSteel);
     let out = code.check(input(sectionOf(row.adopted)), fmt);
     let chosen = row;
     let need: { tension: number; compression: number } | null = null;
@@ -631,7 +639,7 @@ export function withSlabDeflection(base: SlabFn, code: DeflectionCode): SlabFn {
     const sectionOf = (r: SlabRow, a: SlabAdopted): DeflectionSection => ({
       b: 1, h: d.h, d: r.faces[face].d, dPrime: d.h - r.faces[other(face)].d, As: meshArea(a[face]) * 1e-4, AsPrime: cant ? meshArea(a[other(face)]) * 1e-4 : 0, AsReq: r.faces[face].asReq * 1e-4,
     });
-    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, settings: c.deflection ?? {} });
+    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', flatRoof: c.deflection?.flatRoofGroups?.some(id => d.key === `slab:${id}`), section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, settings: c.deflection ?? {} });
     let out = code.check(input(sectionOf(row, row.adopted)), fmt);
     let chosen = row;
     if (!adopted && !out.ok && out.computed) {

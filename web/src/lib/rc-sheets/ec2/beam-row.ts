@@ -266,6 +266,7 @@ export function makeBeamRow(set: Ec2Set) {
       req: {
         bottom: req.bottom, top: req.top, bottomAt: gPos.section, topAt: gNeg.section, stirrupPerLeg: req.perLeg, legs: req.legs, sMax: req.sMax,
         al: req.alReq, torsionNeglected: req.neglect, tuDesign: req.compat ? 0 : d.tu.value, skin: req.skin ? req.skin.mesh : null, bySection: req.bySection,
+        serviceSteel: req.items.map(i => ({ section: i.section, sign: i.sign, req: i.req, comp: i.r.as2 * 1e4 })),
         ...(req.compTop > 0 || req.compBottom > 0 ? { compression: { top: req.compTop, bottom: req.compBottom } } : {}),
       },
       proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications,

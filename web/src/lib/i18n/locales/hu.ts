@@ -16597,6 +16597,7 @@ const hu: Translations = {
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
+  "rcSheets.defl.flatRoofGroups": "Lapostető gerendái és födémei (L/180)",
   "rcSheets.v.columnTieLimit": "Az oszlophoz több mint 2000 kengyel szükséges. Ellenőrizze az oszlop hosszát és a kengyeltávolságot.",
   "rcSheets.v.pileInput": "Érvénytelen cölöpterhelés vagy talajrétegek. Ellenőrizze a határértékeket, és adja meg az összes réteget növekvő mélység szerint.",
   "rcSheets.v.pilePresumed": "A cölöpök megengedett terhe a tervezési adatokból: erősítsd meg a talajvizsgálattal",

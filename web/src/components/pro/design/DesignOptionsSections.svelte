@@ -9,6 +9,7 @@
    * where it does not.
    */
   import { sheetAssumptionDefaults } from '../../../lib/model/sheet-design-assumptions';
+  import { physicalGroups } from '../../../lib/store/physical';
   import Hint from '../Hint.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -144,6 +145,15 @@
     </label>
     <span class="do-cl">{rule('deflection').clause}</span>
   </div>
+  {#if (code === 'aci318-19' || code === 'cirsoc201-2025') && defl.supports === 'none'}
+    <label class="do-inline">{t('rcSheets.defl.flatRoofGroups')}
+      <select multiple onchange={e => setDeflectionSettings({ flatRoofGroups: [...e.currentTarget.selectedOptions].map(o => Number(o.value)) })}>
+        {#each physicalGroups().filter(g => g.physical.kind === 'beam' || g.physical.kind === 'slab') as group (group.id)}
+          <option value={group.id} selected={defl.flatRoofGroups?.includes(group.id)}>{group.name}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
   <div class="do-opt" class:off={!!rule('months').off}>
     <label class="do-inline">{t('designData.deflectionMonths')}
       <select value={String(defl.months ?? DEFAULT_MONTHS)} disabled={!!rule('months').off} onchange={(e) => setDeflectionSettings({ months: Number(e.currentTarget.value) as LoadMonths })} data-testid="dd-defl-months">

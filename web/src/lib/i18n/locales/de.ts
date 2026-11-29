@@ -16946,6 +16946,7 @@ const de: Translations = {
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
   "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
+  "rcSheets.defl.flatRoofGroups": "Träger und Platten eines Flachdachs (L/180)",
   "rcSheets.v.columnTieLimit": "Die Stütze benötigt mehr als 2000 Bügel. Stützenlänge und Bügelabstand prüfen.",
   "rcSheets.v.pileInput": "Ungültige Pfahllast oder Bodenschichten. Grenzen prüfen und alle Schichten nach zunehmender Tiefe eingeben.",
   "rcSheets.v.pilePresumed": "Zulässige Pfahllast aus den Bemessungsdaten: mit dem Baugrundgutachten bestätigen",
