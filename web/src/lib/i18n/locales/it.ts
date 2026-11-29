@@ -2553,7 +2553,6 @@ const it: Translations = {
   'config.tip.memberDims': "Mentre allunghi un’asta in 2D, un’etichetta mostra ΔX, ΔZ e la sua lunghezza. È lo stesso interruttore del pulsante Dimensioni dello strumento asta.",
   'config.tip.gridSize': "Distanza tra le linee della griglia, e quindi passo a cui si aggancia un nodo.",
   'config.tip.gridExtent': "Fin dove arriva la griglia a partire dall’origine. Riguarda solo ciò che vedi: non limita dove puoi disegnare.",
-  'config.tip.smoothOrbit': "La camera conserva un po’ di inerzia quando rilasci il mouse, invece di fermarsi di colpo.",
   'config.tip.nodeIds': "Scrive il numero di ogni nodo accanto ad esso, gli stessi numeri usati dalla tabella dei risultati.",
   'config.tip.elementIds': "Scrive il numero di ogni asta sull’asta stessa, così un risultato della tabella si ritrova nel modello.",
   'config.tip.lengths': "Etichetta ogni asta con la sua lunghezza. Un modo rapido per scovare un nodo messo un metro più in là.",

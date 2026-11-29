@@ -2283,7 +2283,6 @@ const fr: Translations = {
   'config.tip.memberDims': 'Pendant que vous étirez une barre en 2D, une étiquette affiche ΔX, ΔZ et sa longueur. C\'est le même interrupteur que le bouton Cotes de l\'outil barre.',
   'config.tip.gridSize': 'Distance entre les lignes de grille, et donc le pas sur lequel un nœud s\'accroche.',
   'config.tip.gridExtent': 'Jusqu\'où la grille s\'étend depuis l\'origine. Ce n\'est que ce que vous voyez — cela ne limite pas où vous pouvez dessiner.',
-  'config.tip.smoothOrbit': 'La caméra garde un peu d\'élan quand vous relâchez la souris, au lieu de s\'arrêter net.',
   'config.tip.nodeIds': 'Affiche le numéro de chaque nœud à côté de lui — les mêmes numéros que ceux du tableau de résultats.',
   'config.tip.elementIds': 'Affiche le numéro de chaque barre sur celle-ci, pour retrouver dans le modèle un résultat du tableau.',
   'config.tip.lengths': 'Indique la longueur de chaque barre. Un moyen rapide de repérer un nœud décalé d\'un mètre.',

@@ -2292,7 +2292,6 @@ const tr: Translations = {
   'config.tip.memberDims': '2B\'de bir çubuğu uzatırken bir etiket ΔX, ΔZ ve uzunluğunu gösterir. Çubuk aracındaki Ölçüler düğmesiyle aynı anahtardır.',
   'config.tip.gridSize': 'Izgara çizgileri arasındaki mesafe; dolayısıyla bir düğümün yakalandığı adım.',
   'config.tip.gridExtent': 'Izgaranın başlangıç noktasından ne kadar uzağa uzandığı. Yalnızca görünen kısımdır; nereye çizebileceğinizi sınırlamaz.',
-  'config.tip.smoothOrbit': 'Fareyi bıraktığınızda kamera aniden durmak yerine biraz momentumunu korur.',
   'config.tip.nodeIds': 'Her düğümün numarasını yanına yazar; sonuç tablosunun kullandığı numaraların aynısı.',
   'config.tip.elementIds': 'Her çubuğun numarasını üzerine yazar; böylece tablodaki bir sonuç modelde bulunabilir.',
   'config.tip.lengths': 'Her çubuğu uzunluğuyla etiketler. Bir metre kaymış yerleştirilmiş bir düğümü yakalamanın hızlı bir yolu.',

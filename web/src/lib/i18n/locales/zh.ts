@@ -2588,7 +2588,6 @@ const zh: Translations = {
   "config.tip.memberDims": "在 2D 中拉伸杆件时，标签会显示 ΔX、ΔZ 及其长度。与杆件工具的“尺寸”按钮是同一个开关。",
   "config.tip.gridSize": "网格线间距，也就是节点吸附的步长。",
   "config.tip.gridExtent": "网格从原点向外延伸的范围。这只影响可见范围，不限制您可以绘制的位置。",
-  "config.tip.smoothOrbit": "松开鼠标后，相机会保留一点惯性，而不是立即停住。",
   "config.tip.nodeIds": "在每个节点旁标出其编号，与结果表使用的编号相同。",
   "config.tip.elementIds": "在每根杆件上标出其编号，便于在模型中找到表中的某个结果。",
   "config.tip.lengths": "为每根杆件标注长度。可快速发现偏了一米的节点。",

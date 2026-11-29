@@ -2639,7 +2639,6 @@ const es: Record<string, string> = {
   'config.tip.memberDims': 'Mientras estirás una barra en 2D, un cartel muestra ΔX, ΔZ y su largo. Es el mismo interruptor que el botón Cotas de la herramienta Barra.',
   'config.tip.gridSize': 'Distancia entre líneas de la grilla, y por lo tanto el paso al que se ajusta un nodo.',
   'config.tip.gridExtent': 'Hasta dónde llega la grilla desde el origen. Es sólo lo que ves: no limita dónde podés dibujar.',
-  'config.tip.smoothOrbit': 'La cámara conserva algo de inercia al soltar el mouse, en vez de frenar en seco.',
   'config.tip.nodeIds': 'Escribe el número de cada nodo al lado — los mismos números que usa la tabla de resultados.',
   'config.tip.elementIds': 'Escribe el número de cada barra sobre ella, así un resultado de la tabla se ubica en el modelo.',
   'config.tip.lengths': 'Rotula cada barra con su longitud. Una forma rápida de detectar un nodo puesto un metro más allá.',

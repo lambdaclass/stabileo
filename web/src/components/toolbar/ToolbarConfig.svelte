@@ -180,7 +180,7 @@
             </select>
           </div>
           <label class="checkbox-item">
-            <HelpTip text={t('config.tip.smoothOrbit')}>
+            <HelpTip text={t('config.smoothOrbitHint')}>
             <input type="checkbox" checked={uiStore.smoothOrbit3D}
               onchange={(e) => { uiStore.smoothOrbit3D = e.currentTarget.checked; }} />
             <span>{t('config.smoothOrbit')}</span>

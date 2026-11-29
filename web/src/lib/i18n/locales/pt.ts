@@ -1508,7 +1508,6 @@ const pt: Translations = {
   'config.tip.showReactions': 'Desenha as forças que os apoios devolvem à estrutura. Sua soma tem de equilibrar a carga aplicada, então são a primeira coisa a conferir.',
   'config.tip.showSecondarySelector': 'O seletor «Comparar», que sobrepõe um segundo resultado ao primeiro para lê-los um contra o outro. Precisa do seletor principal ligado.',
   'config.tip.showValues': 'Escreve os números sobre o diagrama: os picos e as extremidades, em vez de apenas a forma.',
-  'config.tip.smoothOrbit': 'A câmera mantém alguma inércia ao soltar o mouse, em vez de parar de repente.',
   'config.tip.snapGrid': 'Os novos nós caem na interseção de grade mais próxima em vez de exatamente onde você clicou.',
   'config.tip.memberDims': 'Enquanto você estica uma barra em 2D, uma etiqueta mostra ΔX, ΔZ e o comprimento. É o mesmo interruptor do botão Cotas da ferramenta Barra.',
   'config.tip.units': 'As unidades em que resultados e detalhes são mostrados: diagramas, tabela de resultados, escala de cores, barra de status e detalhes do nó e da barra. Tabelas de dados, ferramentas, rótulos de carga e grade trabalham sempre em SI (m, kN, MPa).',

@@ -11,7 +11,7 @@ describe('smooth-orbit help (#2595)', () => {
     expect(tipKey).toBeDefined();
   });
 
-  it.fails.each(LOCALES)('known wrong result: #2595 %s help describes the low-detail wireframe the checkbox forces, not camera inertia', (locale) => {
+  it.each(LOCALES)('%s help describes the low-detail wireframe the checkbox forces, not camera inertia', (locale) => {
     const dict = allDictFor(locale);
     expect(dict[tipKey!]).toBe(dict['config.smoothOrbitHint']);
   });

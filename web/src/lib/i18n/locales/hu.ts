@@ -2156,7 +2156,6 @@ const hu: Translations = {
   "config.tip.memberDims": "Amíg 2D-ben húz egy rudat, egy címke mutatja a ΔX, ΔZ értéket és a hosszát. Ugyanaz a kapcsoló, mint a rúdeszköz Méretek gombja.",
   "config.tip.gridSize": "A rasztervonalak közötti távolság, és ezért a lépték, amelyhez egy csomópont illeszkedik.",
   "config.tip.gridExtent": "Meddig ér a raszter az origótól. Csak az látható, ami ennyi — nem korlátozza, hol rajzolhat.",
-  "config.tip.smoothOrbit": "A kamera az egér elengedésekor megőriz egy kis lendületet, ahelyett hogy hirtelen megállna.",
   "config.tip.nodeIds": "Kiírja az egyes csomópontok számát mellé — ugyanazokat a számokat, amelyeket az eredménytáblázat használ.",
   "config.tip.elementIds": "Kiírja az egyes rudak számát a rúdra, hogy a táblázat egy eredménye megtalálható legyen a modellben.",
   "config.tip.lengths": "Minden rudat felcímkéz a hosszával. Gyors módja annak, hogy kiszúrjon egy egy méterrel elcsúszott csomópontot.",

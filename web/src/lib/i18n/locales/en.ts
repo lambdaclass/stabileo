@@ -2646,7 +2646,6 @@ const en: Record<string, string> = {
   'config.tip.memberDims': 'While you stretch a member in 2D, a tag shows ΔX, ΔZ and its length. It is the same switch as the member tool\'s Dimensions button.',
   'config.tip.gridSize': 'Distance between grid lines, and therefore the step a node snaps to.',
   'config.tip.gridExtent': 'How far the grid reaches from the origin. It is only what you can see — it does not limit where you can draw.',
-  'config.tip.smoothOrbit': 'The camera keeps a little momentum when you release the mouse, instead of stopping dead.',
   'config.tip.nodeIds': 'Prints each node’s number next to it — the same numbers the results table uses.',
   'config.tip.elementIds': 'Prints each member’s number on it, so a result in the table can be found in the model.',
   'config.tip.lengths': 'Labels every member with its length. A quick way to catch a node placed one meter off.',

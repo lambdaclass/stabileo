@@ -2283,7 +2283,6 @@ const de: Translations = {
   'config.tip.memberDims': 'Während Sie in 2D einen Stab aufziehen, zeigt eine Marke ΔX, ΔZ und seine Länge an. Es ist derselbe Schalter wie die Schaltfläche Bemaßung des Stabwerkzeugs.',
   'config.tip.gridSize': 'Abstand zwischen den Rasterlinien und damit der Schritt, auf den ein Knoten fängt.',
   'config.tip.gridExtent': 'Wie weit das Raster vom Ursprung reicht. Es betrifft nur die Anzeige — es begrenzt nicht, wo Sie zeichnen können.',
-  'config.tip.smoothOrbit': 'Die Kamera behält beim Loslassen der Maus etwas Schwung, statt abrupt anzuhalten.',
   'config.tip.nodeIds': 'Zeigt die Nummer jedes Knotens daneben an — dieselben Nummern wie in der Ergebnistabelle.',
   'config.tip.elementIds': 'Zeigt die Nummer jedes Stabs darauf an, damit sich ein Ergebnis aus der Tabelle im Modell finden lässt.',
   'config.tip.lengths': 'Beschriftet jeden Stab mit seiner Länge. Ein schneller Weg, einen um einen Meter versetzten Knoten zu entdecken.',
