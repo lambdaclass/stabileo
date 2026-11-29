@@ -127,3 +127,22 @@ it('checks both design-strength limits including equality and refuses unavailabl
   ]);
   for (const vn of [0, -1, Infinity, NaN]) expect(check(0, vn)).toBe('illegal');
 });
+
+it.skip.each([true,false])('known wrong result: #2670 — a placed cutoff must extend past the theoretical point in direction %s', towardEnd => {
+  const sign = towardEnd ? 1 : -1;
+  for (const inTensionZone of [true,false]) {
+    for (const [distance, ok] of [[-0.5,false],[0,false],[0.4999,false],[0.5,true],[0.5001,true]] as const) {
+      const cut = evaluateCutoff({ theoretical: 2, placedAt: 2 + sign * distance, d: 0.5, diameterMm: 20, stations: [{ x: 0,v: 0 },{ x: 4,v: 0 }],
+        vn: 100, b: 0.3, fy: 420, continuingDoubleArea: false, inTensionZone, edition: '2025', towardEnd });
+      expect(cut.legality).toBe(ok ? (inTensionZone ? 'lowShear' : 'notInTension') : 'illegal');
+    }
+  }
+});
+
+it.skip.each([0.999,1,1.5,2,2.001])('known wrong result: #2670 — cutoff at %s uses both jump values within its sampled domain', x => {
+  const input = { theoretical: x - 0.5, placedAt: x, d: 0.5, diameterMm: 20, vn: 90, b: 0.3, fy: 420, continuingDoubleArea: false, inTensionZone: true, edition: '2025' as const, towardEnd: true };
+  const stations = [{ x: 1,v: 0 },{ x: 1,v: -90 },{ x: 2,v: 90 },{ x: 2,v: 0 }];
+  for (const samples of [stations, [...stations].reverse()]) {
+    expect(evaluateCutoff({ ...input, stations: samples }).legality).toBe(x < 1 || x > 2 ? 'illegal' : 'extraStirrups');
+  }
+});
