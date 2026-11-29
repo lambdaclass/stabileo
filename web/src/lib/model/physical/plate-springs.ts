@@ -44,10 +44,15 @@ export function springSupport(nodeId: number, spring: NodalSoil): Omit<Support, 
 }
 
 export function agreesWithPlateSpring(support: Support, spring: NodalSoil): boolean {
+  const expected = springSupport(support.nodeId, spring);
   const restraints = support.dofRestraints;
-  return !!restraints && support.type === 'custom3d' && support.dofFrame === 'global' && support.kz === spring.kz
-    && !!support.uplift === spring.uplift && restraints.tx === spring.holdHorizontal
-    && restraints.ty === spring.holdHorizontal && !restraints.tz && !support.curves?.z;
+  if (!restraints || support.type !== expected.type || support.dofFrame !== expected.dofFrame || support.isInclined) return false;
+  const dofs = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
+  const scalars = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz', 'dx', 'dy', 'dz', 'drx', 'dry', 'drz'] as const;
+  return dofs.every(dof => restraints[dof] === expected.dofRestraints![dof])
+    && scalars.every(key => (support[key] ?? 0) === (expected[key] ?? 0))
+    && !!support.uplift === !!expected.uplift
+    && !Object.values(support.curves ?? {}).some(curve => curve !== undefined);
 }
 
 export function inconsistentPlateSprings(model: ReviewModel): boolean {

@@ -783,11 +783,11 @@ it('#2580 refuses a wall edge that shares slab corners across an unmeshed diagon
   expect(resultsStore.results3D).toBeNull();
 });
 
-function springFloor() {
+function springFloor(holdHorizontal = true) {
   const outline = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   const plate = createPlate({ outline, materialId: 1, thickness: 0.2 });
   if ('problem' in plate) throw Error(plate.problem);
-  const soil = { ks: 20000, holdHorizontal: true, uplift: false };
+  const soil = { ks: 20000, holdHorizontal, uplift: false };
   setPlateShellSpec([plate.id], { springs: soil });
   expect(applyPlateMeshes([planPlateMesh(plate.id, { size: 2, element: 'quad' })!]).plates).toBe(1);
   for (const shell of modelStore.quads.keys()) modelStore.addSurfaceLoad3D(shell, 1, 1);
@@ -837,7 +837,7 @@ it.each(['empty', 'partial', 'duplicate', 'foreign'] as const)('rejects a spring
 });
 
 for (const [entry, solve] of directEntries) {
-  it.skip(`known wrong result: #2670 a fixed rotation blocks the ${entry} spring-floor solve`, async () => {
+  it(`known wrong result: #2670 a fixed rotation blocks the ${entry} spring-floor solve`, async () => {
     springFloor();
     const first = [...modelStore.supports.values()][0]!;
     modelStore.updateSupport(first.id, { dofRestraints: { ...first.dofRestraints!, rx: true } });
@@ -846,8 +846,8 @@ for (const [entry, solve] of directEntries) {
   });
 }
 
-it.skip.each(['ry', 'rz', 'kx', 'ky', 'krx', 'kry', 'krz', 'curveX', 'curveY', 'dx', 'drx', 'inclined'])('known wrong result: #2670 a changed %s is detected on a foundation spring', async key => {
-  springFloor();
+it.each(['ry', 'rz', 'kx', 'ky', 'krx', 'kry', 'krz', 'curveX', 'curveY', 'dx', 'drx', 'inclined'])('known wrong result: #2670 a changed %s is detected on a foundation spring', async key => {
+  springFloor(key !== 'kx' && key !== 'ky');
   const first = [...modelStore.supports.values()][0]!;
   const patch = key === 'ry' || key === 'rz' ? { dofRestraints: { ...first.dofRestraints!, [key]: true } }
     : key.startsWith('curve') ? { curves: { [key.slice(-1).toLowerCase()]: [[0, 0], [1, 1]] } }
