@@ -7,7 +7,6 @@ const sheetAssumptionKeys = ['minTieSpacingMm', 'maxAggregateMm', 'presumedBeari
 export type ArchivedSheetAssumptions = Partial<Record<(typeof sheetAssumptionKeys)[number], unknown>>;
 
 const STATED_BY_DEFAULT = ['stirrupDiaMm', 'wallBarDiaMm', 'rebarGrade', 'rebarFy', 'longDiametersMm', 'stirrupDiametersMm', 'slabDiametersMm', 'wallDiametersMm', 'minTieSpacingMm', 'maxAggregateMm', 'presumedBearingKPa'] as const;
-const derivedDesignKeys: readonly string[] = unifiedPlates() ? ['stirrupDiaMm', 'wallBarDiaMm'] : [];
 
 export function migrateStoredDesignData(raw: unknown): StoredDesignData | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -15,7 +14,8 @@ export function migrateStoredDesignData(raw: unknown): StoredDesignData | undefi
   const full = migrateDesignData(raw);
   const out: Record<string, unknown> = { version: 1 };
   for (const [k, v] of Object.entries(full)) {
-    if (k === 'version' || k === 'covers' || k === 'exposure' || derivedDesignKeys.includes(k)) continue;
+    if (k === 'version' || k === 'covers' || k === 'exposure') continue;
+    if (unifiedPlates() && (k === 'stirrupDiaMm' || k === 'wallBarDiaMm') && e[k] !== v) continue;
     if ((STATED_BY_DEFAULT as readonly string[]).includes(k) && !(k in e)) continue;
     out[k] = v;
   }

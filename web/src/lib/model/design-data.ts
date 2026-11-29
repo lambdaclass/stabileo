@@ -50,7 +50,6 @@ export interface ProjectDesignData {
   /** Reinforcing steel: its name and its specified yield strength, MPa. */
   rebarGrade: string;
   rebarFy: number;
-  /** The stirrup or tie a design starts from, mm: read from `stirrupDiametersMm` (`preferredBar`), never stated. */
   stirrupDiaMm: number;
   /** Clear cover to the outermost bar, m, by kind of element. */
   covers: Record<DesignKind, number>;
@@ -68,7 +67,6 @@ export interface ProjectDesignData {
   maxAggregateMm?: number;
   /** The diameters a wall's meshes may choose from, mm, within `WALL_BAR_RANGE`. */
   wallDiametersMm?: number[];
-  /** The wall bar a design without the list reads, mm: from `wallDiametersMm` (`preferredBar`), never stated. */
   wallBarDiaMm: number;
   /** The allowable bearing pressure footings are presized for where the model states no soil, kPa: a presumption to confirm with the soil study. */
   presumedBearingKPa?: number;
@@ -272,10 +270,14 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     return Object.fromEntries(DESIGN_KINDS.map((k) => [k, ok(o[k]) ? o[k] : fb[k]])) as Record<DesignKind, T>;
   };
   const assumptions = readSheetAssumptions?.(e);
-  const stirrups = knownBarList(e.stirrupDiametersMm, def.stirrupDiametersMm);
+  const legacyStirrup = unifiedPlates() && !Array.isArray(e.stirrupDiametersMm) && typeof e.stirrupDiaMm === 'number' && BAR_DIAMETERS_MM.includes(e.stirrupDiaMm);
+  const stirrups = knownBarList(legacyStirrup ? [...def.stirrupDiametersMm, e.stirrupDiaMm] : e.stirrupDiametersMm, def.stirrupDiametersMm);
   const meshBars = meshBarLists(e);
+  if (unifiedPlates() && meshBars && !Array.isArray(e.wallDiametersMm) && typeof e.wallBarDiaMm === 'number' && BAR_DIAMETERS_MM.includes(e.wallBarDiaMm) && inRange(e.wallBarDiaMm, WALL_BAR_RANGE)) {
+    meshBars.wall = knownBarList([...meshBars.wall, e.wallBarDiaMm], meshBars.wall);
+  }
   const selectedBar = (stored: unknown, allowed: number[] | undefined, fallback: number) => {
-    if (unifiedPlates() && allowed) return preferredBar(allowed, fallback);
+    if (unifiedPlates() && allowed) return typeof stored === 'number' && allowed.includes(stored) ? stored : preferredBar(allowed, fallback);
     return typeof stored === 'number' && BAR_DIAMETERS_MM.includes(stored) ? stored : fallback;
   };
   return {
