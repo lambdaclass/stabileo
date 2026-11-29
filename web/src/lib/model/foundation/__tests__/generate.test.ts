@@ -308,3 +308,18 @@ it('prompts review only for a saved strap in the former off-axis tolerance band'
   expect(saved(0.002, 0)).toBe(false);
   expect(saved(-0.002, 0.001)).toBe(false);
 });
+
+it.skip.each([false, true])('known wrong result: #2670 — footing anchorage uses the physical end of a reversed %s offset column', reverse => {
+  modelStore.clear();
+  const bases = [0.15, 0.30, 1].map((x, i) => {
+    const base = modelStore.addNode(x, 3 * i, 0), top = modelStore.addNode(x, 3 * i, 4);
+    const side = i === 0 ? 0.3 : 0.4;
+    const section = modelStore.addSection({ name: 'square', b: side, h: side, a: side ** 2, iy: side ** 4 / 12, iz: side ** 4 / 12, shape: 'rect' });
+    const member = modelStore.addElement(reverse ? top : base, reverse ? base : top);
+    modelStore.updateElement(member, { sectionId: section });
+    if (i === 1) modelStore.setElementOffset(member, { frame: 'global', [reverse ? 'j' : 'i']: { x: -0.10, y: 0, z: 0 } });
+    return base;
+  });
+  expect([...anchorsFor(bases, { minX: true }).values()]).toEqual([[-1, 0], [-1, 0], [0, 0]]);
+  expect([...anchorsFor(bases, { maxX: true }).values()]).toEqual([[0, 0], [0, 0], [1, 0]]);
+});
