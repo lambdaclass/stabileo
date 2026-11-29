@@ -161,6 +161,7 @@ const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
 const PRODUCTION_BUILD_TESTS = [
   'src/lib/__tests__/route-worker-footprint.test.ts',
+  'src/lib/__tests__/read-route-artifact.test.ts',
   'src/lib/provenance/__tests__/numbered-stamps.test.ts',
   'src/lib/utils/__tests__/benchmark-build.test.ts',
   'src/lib/provenance/__tests__/notice-bundle.test.ts',
