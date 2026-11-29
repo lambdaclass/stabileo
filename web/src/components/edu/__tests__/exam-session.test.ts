@@ -610,3 +610,63 @@ it('known wrong result: #1927 — malformed saved work prevents editing the atte
   await s.flush();
   expect(api.saveAnswers).not.toHaveBeenCalled();
 });
+
+it.skip('known wrong result: #1927 — reopening after a load change cannot restamp the previous answers', async () => {
+  const { api, d } = deps();
+  const first = createExamSession(d);
+  await first.load(EXAM.code);
+  await first.start();
+  first.update(answer('12'));
+  await first.flush();
+  const saved = api.saveAnswers.mock.calls[0]![1];
+  first.dispose();
+  const changed = structuredClone(spec());
+  changed.model.nodalLoads = [{ node: 1, fy: -17 }];
+  api.start.mockResolvedValueOnce(attempt({ answers: saved, exercise: exerciseEnvelope(changed) }));
+  const reopened = createExamSession(d);
+  await reopened.load(EXAM.code);
+  await reopened.start();
+  expect([reopened.phase, reopened.unavailable]).toEqual(['unavailable', 'badSubmission']);
+  await reopened.submit();
+  expect(api.submit).not.toHaveBeenCalled();
+});
+
+it.skip('known wrong result: #1927 — a failed final write restores only this attempt’s unacknowledged draft', async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    setItem: (k: string, v: string) => storage.set(k, v),
+    getItem: (k: string) => storage.get(k) ?? null,
+    removeItem: (k: string) => storage.delete(k),
+  });
+  try {
+    const { api, d } = deps();
+    api.saveAnswers.mockRejectedValueOnce(new Error('offline'));
+    const first = createExamSession(d);
+    await first.load(EXAM.code);
+    await first.start();
+    first.update(answer('unsaved'));
+    first.dispose();
+    await vi.advanceTimersByTimeAsync(0);
+    const reopened = createExamSession(d);
+    await reopened.load(EXAM.code);
+    await reopened.start();
+    expect(reopened.answers[0]?.answer).toBe('unsaved');
+    await reopened.flush();
+    expect(api.saveAnswers.mock.calls.at(-1)?.[1].answers[0].answer).toBe('unsaved');
+    expect(storage.size).toBe(0);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it.skip('known wrong result: #1927 — a distant deadline is rechecked before final hand-in', async () => {
+  const { api, d } = deps();
+  const duration = 0x80000000 + 60_000;
+  api.start.mockResolvedValueOnce(attempt({ deadline_at: iso(T0 + duration) }));
+  const s = createExamSession(d);
+  await s.load(EXAM.code);
+  await s.start();
+  await vi.advanceTimersByTimeAsync(duration - 1);
+  expect(api.submit).not.toHaveBeenCalled();
+  expect(examLock.locked).toBe(true);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(api.submit).toHaveBeenCalledTimes(1);
+});
