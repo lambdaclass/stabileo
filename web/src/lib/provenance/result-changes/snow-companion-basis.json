@@ -12,14 +12,14 @@
     "*"
   ],
   "title": {
-    "en": "Flat-roof snow in companion combinations",
-    "es": "Nieve de cubierta plana en combinaciones complementarias",
-    "pt": "Neve de cobertura plana em combinações acompanhantes",
-    "de": "Flachdachschnee in Begleitkombinationen",
-    "fr": "Neige de toiture plate dans les combinaisons accompagnatrices",
-    "tr": "Eşlikçi birleşimlerde düz çatı kar yükü",
-    "zh": "伴随组合中的平屋面雪荷载",
-    "hu": "Lapos tető hóterhe a kísérő kombinációkban"
+    "en": "Member line load from flat-roof pressure p_f when snow is the companion action",
+    "es": "Carga lineal en la barra a partir de la presión de cubierta plana p_f cuando la nieve es la acción acompañante",
+    "pt": "Carga linear na barra calculada com a pressão de cobertura plana p_f quando a neve é a ação acompanhante",
+    "de": "Streckenlast aus dem Flachdach-Schneedruck p_f bei Schnee als Begleiteinwirkung",
+    "fr": "Charge linéique issue de la pression de neige sur toiture plate p_f lorsque la neige est l’action d’accompagnement",
+    "tr": "Kar eşlik eden etki olduğunda düz çatı kar basıncı p_f ile hesaplanan eleman çizgisel yükü",
+    "zh": "雪荷载为伴随作用时，由平屋面雪压 p_f 换算杆件线荷载",
+    "hu": "A rúd vonalmenti terhe a lapostető p_f hónyomásából, ha a hó a kísérő hatás"
   },
   "explanation": {
     "en": "When snow is the companion action, the member line load is derived from flat-roof snow pressure p_f instead of slope-reduced roof snow. Physical snow remains in principal and seismic combinations and mass. Regenerate snow loads and combinations, then rerun analyses and checks. (#2211).",

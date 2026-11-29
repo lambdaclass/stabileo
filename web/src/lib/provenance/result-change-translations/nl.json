@@ -1365,7 +1365,7 @@
   },
   "snow-companion-basis": {
     "explanation": "Als sneeuw de begeleidende belasting is, volgt de lijnlast op de staaf uit de sneeuwdruk op een plat dak p_f, in plaats van uit de voor de dakhelling gereduceerde sneeuwbelasting. Fysieke sneeuw blijft in hoofd- en seismische combinaties en in de massa. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en toetsingen opnieuw uit. (#2211).",
-    "title": "Sneeuw op een plat dak in begeleidende combinaties"
+    "title": "Lijnlast op de staaf uit sneeuwdruk p_f op een plat dak als sneeuw de begeleidende belasting is"
   },
   "snow-crossing-profile": {
     "explanation": "Staven die een sneeuwnok kruisen, kregen één uniforme druk en verloren het fysieke belastingmoment. Belastingen splitsen nu op de fysieke nok. Genereer alle betreffende gegenereerde oppervlaktebelastingen opnieuw en voer daarna berekeningen, combinaties en ontwerptoetsingen opnieuw uit. Alleen opnieuw berekenen met de opgeslagen gegenereerde belastingen corrigeert ze niet. (#2176; SA-2026-073).",

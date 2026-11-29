@@ -234,7 +234,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'nl', 'it'] as const)(
   },
 );
 
-it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   'known wrong result: #2613 — %s identifies the pressure basis in the companion snow notice title',
   locale => {
     expect(registry.find(change => change.id === 'snow-companion-basis')!.title[locale]).toContain('p_f');
