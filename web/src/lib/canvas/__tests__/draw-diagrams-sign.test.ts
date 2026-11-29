@@ -151,3 +151,28 @@ it('known wrong result: #1927 — the envelope probe recovers crossing moment ca
   expect(envelopeRangeAt(data, 3, 0.5, states)).toEqual([-15, -15]);
   expect(envelopeRangeAt(data, 3, 0.5)).toBeNull();
 });
+
+it.skip.each([[10, 20], [-20, -10], [10, 10], [-10, -10], [0, 10], [-10, 0]])(
+  'known wrong result: #1927 — the canvas strokes both envelope bounds from %s to %s', async (low, high) => {
+    const { drawEnvelopeDiagrams } = await import('../draw-diagrams');
+    const strokes: number[] = [];
+    let y = NaN;
+    const ctx = new Proxy(fakeCtx(), {
+      get(target, key) {
+        if (key === 'moveTo') return (_x: number, ordinate: number) => { y = ordinate; };
+        if (key === 'stroke') return () => strokes.push(y);
+        return Reflect.get(target, key);
+      },
+    });
+    const max = Math.max(Math.abs(low), Math.abs(high));
+    const data = { kind: 'axial' as const, elements: [{ elementId: 1, tPositions: [0, 1],
+      posValues: [high, high], negValues: [low, low] }], globalMax: max };
+    drawEnvelopeDiagrams(data, {
+      ctx, worldToScreen: (x, y) => ({ x, y }), getNode: id => ({ x: id - 1, y: 0 }),
+      getElement: () => ({ nodeI: 1, nodeJ: 2 }),
+    });
+    const expected = [...new Set([high, low])].map(value => -value * 60 / max / 50);
+    expect(strokes).toHaveLength(expected.length);
+    expected.forEach((value, i) => expect(strokes[i]).toBeCloseTo(value, 12));
+  },
+);

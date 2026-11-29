@@ -582,7 +582,23 @@ describe('against real corpus files', () => {
 it('known wrong result: #1927 — a plain education beam cannot explain a changed support reaction', () => {
   const registered = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
   const entry = { ...registered, quantities: declaredQuantities[registered.id]!.filter((q): q is string => typeof q === 'string') };
-  const features = modelFeatures({ analysisMode: 'edu', supports: [[1, { nodeId: 1, type: 'pinned' }]] });
+  const features = modelFeatures({ analysisMode: 'edu', supports: [[1, { nodeId: 1, type: 'pinned' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPN 300' }]] });
   const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
   expect(judge('plain education beam', { 'base.reactions[n1].rz': 1 }, { 'base.reactions[n1].rz': 2 }, applicable).kind).toBe('unexplained');
 });
+
+it.skip.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])(
+  'known wrong result: #1927 — equal fully specified member strengths cannot explain a collapse factor through %s', id => {
+    const features = modelFeatures({ analysisMode: 'pro',
+      elements: [1, 2].map(i => [i, { id: i, type: 'frame', nodeI: i, nodeJ: i + 1, sectionId: 1, materialId: i }]),
+      materials: [1, 2].map(i => [i, { id: i, fy: 235 }]),
+    }, { analysesRun: ['plastic'] });
+    const registered = RESULT_CHANGES.changes.find(c => c.id === id)!;
+    const entry = { ...registered, quantities: declaredQuantities[id]!.filter((q): q is string => typeof q === 'string') };
+    const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
+    expect(judge('fully specified frame', { 'plastic.collapseFactor': 1 }, { 'plastic.collapseFactor': 2 }, applicable).kind).toBe('unexplained');
+    expect(applicable).toHaveLength(0);
+  },
+);

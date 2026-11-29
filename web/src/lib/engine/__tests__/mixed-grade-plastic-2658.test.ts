@@ -89,3 +89,16 @@ it('known wrong result: #1927 — missing member strength and a failed solve ret
     spy.mockRestore();
   }
 });
+
+it.skip.each([0, -1, NaN, Infinity])('known wrong result: #1927 — a declared yield strength of %s invalidates every member capacity path', fy => {
+  const { loaded } = cantilevers('2d', 355);
+  const element = modelStore.elements.get(loaded)!;
+  const original = modelStore.materials.get(element.materialId)!;
+  const input = modelStore.buildSolverInput(false)!;
+  modelStore.materials.set(element.materialId, { ...original, fy });
+  const teaching = () => mpOfContext({ input } as Parameters<typeof mpOfContext>[0]);
+  const pro = () => plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements);
+  for (const run of [teaching, pro, runPlasticCollapse]) expect.soft(run).toThrow(/member|element|barra/i);
+  modelStore.materials.set(element.materialId, { ...original, fy: undefined });
+  expect(pro().moments.find(m => m.memberIds.includes(loaded))?.fyAssumed).toBe(true);
+});

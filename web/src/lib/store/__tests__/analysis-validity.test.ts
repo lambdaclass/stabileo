@@ -398,6 +398,9 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
 it('checks the complete tied building document against every designed physical member', async () => {
   building(0.2, { columnSide: 0.4, footprint: true });
   const doc = await designAndDocumentWithWorkerYields();
+  const exported = await read(doc);
+  expect([exported.desk.d124, exported.memoria, exported.ifc.joint, exported.openIssues]).toEqual([0, 0, 0, 0]);
+  expect(exported.readiness).toBe(exported.readinessWithout);
   const reached = new Set(modelStore.elements.keys());
   expect([...reached].filter(id => !verificationStore.outcomeFor(id))).toEqual([]);
   for (const id of [1, 2, 308, 309]) {
