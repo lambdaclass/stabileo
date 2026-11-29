@@ -17,7 +17,8 @@ import type { Values } from '../capture-results';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { modelStore } from '../../store/model.svelte';
 
-const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => ({ ...RESULT_CHANGES.changes[0], id, area: 'analysis', resultsVersion: 1, when: {}, quantities });
+const { title, explanation, changelog, date, prs } = RESULT_CHANGES.changes[0];
+const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => ({ title, explanation, changelog, date, prs, id, area: 'analysis', resultsVersion: 1, when: {}, quantities });
 const designOnly = change('design-only');
 const shellStresses = change('shell-stresses', ['quadStresses.sigmaXx', 'quadStresses.sigmaYy']);
 const everything = change('everything', ['*']);
