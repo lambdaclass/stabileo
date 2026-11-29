@@ -24,6 +24,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |
 | [planned/east-asia.md](planned/east-asia.md) | China, Korea and Japan |
 | [planned/russia-vietnam-iran-egypt.md](planned/russia-vietnam-iran-egypt.md) | Russia, Central Asia, Vietnam, Iran and Egypt |
+| [planned/canada-australia-nz.md](planned/canada-australia-nz.md) | Canada, Australia and New Zealand |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -147,6 +148,7 @@ already runs, and whether the code text is available for free.
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |
+| Canada, Australia, New Zealand | NBC 2020 Part 4 (2025 edition adopted by mid-2027); AS/NZS 1170.0–3 and AS 1170.4 through NCC 2025; NZS 1170.5 through B1/VM1 Second Edition | CSA A23.3:19 (2024 edition revises φ); AS 3600; NZS 3101 | NBC free from the NRC; NCC free, AS sold; New Zealand-only standards free |
 
 Steel (AISC 360 and 341, EN 1993 including 1-8 for connections, CIRSOC 301), timber (NDS, EN 1995) and masonry
 (TMS 402, EN 1996) follow the concrete design sheets.
