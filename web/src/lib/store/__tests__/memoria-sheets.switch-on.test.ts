@@ -80,7 +80,8 @@ describe('the memoria reads the reinforcement sheets', () => {
       expect(e.rows.length).toBeGreaterThan(0);
       expect(e.rows.every((x) => x.code === 'cirsoc-201' && x.edition === '2025')).toBe(true);
       expect(e.rows.filter((x) => x.clause).length).toBeGreaterThan(0);
-      expect(e.data).toContainEqual([en['rcSheets.col.bottom'], groupsLabel(r.adopted.at!.span!.bottom)]);
+      const bottom = (['start', 'span', 'end'] as const).map((station, i) => ['I', en['rcSheets.planFig.kind.span'], 'J'][i] + ': ' + groupsLabel(r.adopted.at?.[station]?.bottom ?? r.adopted.bottom));
+      expect(e.data).toContainEqual([en['rcSheets.col.bottom'], bottom.join(' · ')]);
       expect(e.heldBy).toBeUndefined();
       expect(memoElementState(e)).toBe(r.status === 'fail' ? 'fail' : 'ok');
     }
@@ -157,7 +158,7 @@ it.each([[1.2, 'fail'], [1.0000011, 'fail'], [1.000001, 'nearLimit'], [0.5, 'ok'
   expect(sheetCheckRow({ ...check, ratio: 0.5, ok: false }, 'aci318-19', k => k).status).toBe('fail');
 });
 
-it.skip('known wrong result: #2670 reports continuous, supplemental, bent and zoned steel of a beam line', async () => {
+it('known wrong result: #2670 reports continuous, supplemental, bent and zoned steel of a beam line', async () => {
   const { rowBars } = await import('../../rc-sheets-readers/memoria');
   const line = {
     spanAdopted: [], adopted: { bottom: { count: 2, dia: 16 }, top: { count: 2, dia: 12 }, supportTop: [{ count: 2, dia: 18 }],
@@ -168,7 +169,7 @@ it.skip('known wrong result: #2670 reports continuous, supplemental, bent and zo
   for (const item of ['2 Ø16', '2 Ø12', '2 Ø18', '3 Ø20', '4 Ø14', '4r Ø8', 'Ø10 c/15']) expect(text).toContain(item);
 });
 
-it.skip('known wrong result: #2670 reports both faces at each adopted beam station and the torsion bars', async () => {
+it('known wrong result: #2670 reports both faces at each adopted beam station and the torsion bars', async () => {
   const { rowBars } = await import('../../rc-sheets-readers/memoria');
   const bar = (dia: number) => [{ count: 3, dia }];
   const a = { bottom: bar(12), top: bar(12), stirrups: { legs: 2, dia: 8, spacing: 0.15 }, torsionLong: { count: 6, dia: 10 },

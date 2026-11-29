@@ -7,9 +7,9 @@ import { rowsCode, sheetsSchedule } from './rc-sheets-schedule';
 
 const IFC_BARS: Record<string, string> = {
   'rcSheets.col.bottom': 'bottom', 'rcSheets.col.top': 'top', 'rcSheets.col.stirrups': 'stirrups', 'rcSheets.col.bars': 'bars', 'rcSheets.col.ties': 'ties',
-  'memo.rc.supportTop': 'top at supports', 'rcSheets.face.bottomX': 'bottom X', 'rcSheets.face.bottomY': 'bottom Y', 'rcSheets.face.topX': 'top X', 'rcSheets.face.topY': 'top Y',
+  'rcSheets.planFig.kind.span': 'span', 'memo.rc.supportTop': 'top at supports', 'rcSheets.line.kind.span': 'span bottom extras', 'rcSheets.line.kind.bent': 'bent-up bars', 'rcSheets.col.torsionLong': 'longitudinal torsion bars', 'rcSheets.face.bottomX': 'bottom X', 'rcSheets.face.bottomY': 'bottom Y', 'rcSheets.face.topX': 'top X', 'rcSheets.face.topY': 'top Y',
 };
-const barsText = (r: Parameters<typeof rowBars>[0]) => rowBars(r).map(([k, v]) => `${IFC_BARS[k] ?? k}: ${v}`).join('; ');
+const barsText = (r: Parameters<typeof rowBars>[0]) => rowBars(r, k => IFC_BARS[k] ?? k).map(([k, v]) => `${IFC_BARS[k] ?? k}: ${v}`).join('; ');
 function report(tr: Parameters<typeof sheetsMemoriaElements>[2], n2: (value: number) => string) {
   const sheets = sheetsForDocuments();
   if (!sheets) return null;

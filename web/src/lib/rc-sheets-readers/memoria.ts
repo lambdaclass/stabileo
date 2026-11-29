@@ -5,6 +5,7 @@
  */
 import { statusOfRatio, type CheckRow, type DesignStatus } from '../design-contract';
 import type { MemoriaElement } from '../report/memoria/types';
+import { t } from '../i18n';
 import { groupsLabel, meshLabel, stirrupsLabel } from '../rc-sheets/bars';
 import { columnLabel, tieLabel, type ColumnRow } from '../rc-sheets/column-row';
 import { wallLabel, type WallRow } from '../rc-sheets/wall-row';
@@ -53,16 +54,23 @@ export function sheetCheckRow(l: CheckLine, code: SheetCode, tr: Tr): CheckRow {
 }
 
 /** A row's adopted bars as (i18n key, text) pairs: what the memoria and the IFC print of it. */
-export function rowBars(r: BeamRow | LineLayout | ColumnRow | SlabRow | WallRow): Array<[string, string]> {
+export function rowBars(r: BeamRow | LineLayout | ColumnRow | SlabRow | WallRow, tr: Tr = t): Array<[string, string]> {
   if ('spanAdopted' in r) {
     const a = r.adopted;
-    return [['rcSheets.col.bottom', groupsLabel([a.bottom])], ['rcSheets.col.top', groupsLabel([a.top])], ['memo.rc.supportTop', a.supportTop.map((g) => groupsLabel([g])).join(' · ')]];
+    const byPosition = (bars: typeof a.spanBottom) => bars.map((g, i) => `${i + 1}: ${groupsLabel([g])}`).join(' · ');
+    const zones = r.zones.map(z => `${z.span + 1} (${z.from}–${z.to} m): ${stirrupsLabel(z.stirrups)}`).join(' · ');
+    return [['rcSheets.col.bottom', groupsLabel([a.bottom])], ['rcSheets.col.top', groupsLabel([a.top])],
+      ['memo.rc.supportTop', byPosition(a.supportTop)], ['rcSheets.line.kind.span', byPosition(a.spanBottom)],
+      ...(a.bent?.length ? [['rcSheets.line.kind.bent', byPosition(a.bent)] as [string, string]] : []),
+      ['rcSheets.col.stirrups', zones]];
   }
   if (r.family === 'beam') {
-    const a = r.adopted, at = a.at;
-    return [['rcSheets.col.bottom', groupsLabel(at?.span?.bottom ?? a.bottom)],
-      ['rcSheets.col.top', at?.start && at.end ? `${groupsLabel(at.start.top)} · ${groupsLabel(at.end.top)}` : groupsLabel(a.top)],
-      ['rcSheets.col.stirrups', stirrupsLabel(a.stirrups)]];
+    const a = r.adopted;
+    const face = (f: 'top' | 'bottom') => a.at
+      ? (['start', 'span', 'end'] as const).map((station, i) => `${['I', tr('rcSheets.planFig.kind.span'), 'J'][i]}: ${groupsLabel(a.at?.[station]?.[f] ?? a[f])}`).join(' · ')
+      : groupsLabel(a[f]);
+    return [['rcSheets.col.bottom', face('bottom')], ['rcSheets.col.top', face('top')], ['rcSheets.col.stirrups', stirrupsLabel(a.stirrups)],
+      ...(a.torsionLong ? [['rcSheets.col.torsionLong', groupsLabel([a.torsionLong])] as [string, string]] : [])];
   }
   if (r.family === 'column') return [['rcSheets.col.bars', columnLabel(r.adopted)], ['rcSheets.col.ties', tieLabel(r.adopted)]];
   if (r.family === 'slab') return SLAB_FACES.map((f): [string, string] => [`rcSheets.face.${f}`, r.adopted[f].dia ? meshLabel(r.adopted[f]) : '—']);
@@ -75,7 +83,7 @@ export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, t
   const held = (adopted: boolean) => (adopted ? {} : { heldBy: [tr('memo.rc.notAdopted')] });
   const level = (l?: string) => (l ? { level: l } : {});
   const checks = (v: readonly CheckLine[]) => v.map((l) => sheetCheckRow(l, code, tr));
-  const bars = (r: Parameters<typeof rowBars>[0]) => rowBars(r).map(([k, v]): [string, string] => [tr(k), v]);
+  const bars = (r: Parameters<typeof rowBars>[0]) => rowBars(r, tr).map(([k, v]): [string, string] => [tr(k), v]);
   const out: MemoriaElement[] = [];
   for (const l of rows.line) {
     out.push({
