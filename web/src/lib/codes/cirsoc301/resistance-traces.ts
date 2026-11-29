@@ -16,10 +16,17 @@ const substitutionOperands: Record<string, readonly string[]> = {
   'steel.tc.calc.xBarBolt': ['xBar', 'L', 'pitch'],
 };
 
+const operandFormats = new Map<string | undefined, Intl.NumberFormat>();
+
 export function formatSubstitutionOperand(key: string, name: string, value: number, locale?: string): string | undefined {
   if (!substitutionOperands[key]?.includes(name)) return undefined;
-  return new Intl.NumberFormat(locale ?? 'en', {
-    useGrouping: locale !== undefined,
-    maximumSignificantDigits: 16,
-  }).format(value);
+  let format = operandFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale ?? 'en', {
+      useGrouping: locale !== undefined,
+      maximumSignificantDigits: 16,
+    });
+    operandFormats.set(locale, format);
+  }
+  return format.format(value);
 }
