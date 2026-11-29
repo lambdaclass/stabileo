@@ -262,9 +262,9 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   },
 );
 
-it.skip.each([
+it.each([
   ['en', 'each applicable active combination'], ['es', 'cada combinación activa aplicable'],
-  ['pt', 'cada combinação ativa aplicável'], ['de', 'jede maßgebliche aktive Kombination'],
+  ['pt', 'cada combinação ativa aplicável'], ['de', 'jede anwendbare aktive Kombination'],
   ['fr', 'chaque combinaison active applicable'], ['hu', 'minden alkalmazható aktív kombináció'],
   ['tr', 'geçerli her etkin birleşim'], ['zh', '每个适用的活动组合'],
   ['nl', 'elke toepasselijke actieve combinatie'], ['it', 'ogni combinazione attiva applicabile'],

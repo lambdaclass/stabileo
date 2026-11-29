@@ -1060,7 +1060,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-098",
-          "Le verifiche del calcestruzzo potevano accettare un passo eccessivo delle staffe o accreditare armatura assente nella sezione. I disegni dei pilastri potevano mostrare diametri di barra sbagliati. Ricontrolla rispetto all’armatura fornita e alle sollecitazioni concomitanti, poi rivedi disegni, distinte e relazioni interessati.",
+          "Le verifiche del calcestruzzo potevano accettare un passo eccessivo delle staffe o accreditare armatura assente nella sezione. I disegni dei pilastri potevano mostrare diametri di barra sbagliati. Ricontrolla rispetto all’armatura fornita e alle sollecitazioni concomitanti, poi rivedi disegni, distinte e relazioni interessati. Verifica le sollecitazioni concomitanti di ogni combinazione attiva applicabile e individua quella determinante.",
           "Alta",
           "Risolto nella 0.6.3"
         ],
@@ -1090,7 +1090,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-103",
-          "Le verifiche di torsione e taglio del calcestruzzo potevano accettare acciaio trasversale insufficiente o accreditare barre perimetrali o tese non verificate. Ripeti la verifica con l’armatura effettiva e le sollecitazioni concomitanti e rivedi le relazioni interessate.",
+          "Le verifiche di torsione e taglio del calcestruzzo potevano accettare acciaio trasversale insufficiente o accreditare barre perimetrali o tese non verificate. Ripeti la verifica con l’armatura effettiva e le sollecitazioni concomitanti e rivedi le relazioni interessate. Verifica le sollecitazioni concomitanti di ogni combinazione attiva applicabile e individua quella determinante.",
           "Alta",
           "Corretto nella 0.6.4"
         ],

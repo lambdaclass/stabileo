@@ -1060,7 +1060,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-098",
-          "Betontoetsingen konden een te grote beugelafstand accepteren of wapening meetellen die in de doorsnede ontbreekt. Kolomtekeningen konden de verkeerde staafdiameters tonen. Controleer opnieuw tegen de aangebrachte wapening en gelijktijdig optredende snedekrachten en momenten uit de maatgevende combinatie, en beoordeel daarna de getroffen tekeningen, staten en rapporten.",
+          "Betontoetsingen konden een te grote beugelafstand accepteren of wapening meetellen die in de doorsnede ontbreekt. Kolomtekeningen konden de verkeerde staafdiameters tonen. Controleer opnieuw tegen de aangebrachte wapening en gelijktijdig optredende snedekrachten en momenten uit elke toepasselijke actieve combinatie. Bepaal vervolgens welke combinatie maatgevend is en beoordeel daarna de getroffen tekeningen, staten en rapporten.",
           "Hoog",
           "Verholpen in 0.6.3"
         ],
@@ -1090,7 +1090,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-103",
-          "Betontoetsingen van torsie en dwarskracht konden onvoldoende dwarswapening accepteren of niet-geverifieerde omtrek- of trekstaven meetellen. Herhaal de verificatie met de werkelijke wapening en gelijktijdig optredende snedekrachten en momenten uit de maatgevende combinatie, en beoordeel getroffen rapporten.",
+          "Betontoetsingen van torsie en dwarskracht konden onvoldoende dwarswapening accepteren of niet-geverifieerde omtrek- of trekstaven meetellen. Herhaal de verificatie met de werkelijke wapening en gelijktijdig optredende snedekrachten en momenten uit elke toepasselijke actieve combinatie. Bepaal vervolgens welke combinatie maatgevend is en beoordeel getroffen rapporten.",
           "Hoog",
           "Verholpen in 0.6.4"
         ],
