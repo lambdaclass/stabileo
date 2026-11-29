@@ -185,13 +185,13 @@ uiStore._setReleaseLiveScreen(() => resultsStore.releaseScreen());
 resultsStore._setScreenModelCapture(() => {
   const nodes = new Map([...modelStore.nodes].map(([id, n]) => [id, { ...n }]));
   const elements = new Map([...modelStore.elements].map(([id, e]) => [id, { ...e }]));
-  const memberGeometry = (e: Element) => JSON.stringify([e.type, e.nodeI, e.nodeJ, e.offset, e.localYx, e.localYy, e.localYz, e.rollAngle]);
+  const memberGeometry = (e: Element) => JSON.stringify([e.type, e.nodeI, e.nodeJ, e.offset, e.localYx, e.localYy, e.localYz, e.rollAngle, modelStore.sections.get(e.sectionId)?.rotation ?? 0]);
   const shellGeometry = (s: Plate | Quad) => JSON.stringify([s.nodes, s.offset, 'curved' in s && !!s.curved]);
   const geometry = new Map([...elements].map(([id, e]) => [id, memberGeometry(e)]));
   const plates = new Map([...modelStore.plates].map(([id, s]) => [id, shellGeometry(s)]));
   const quads = new Map([...modelStore.quads].map(([id, s]) => [id, shellGeometry(s)]));
   const sections = new Map(modelStore.sections), materials = new Map(modelStore.materials);
-  type GeometryMaps = Pick<typeof modelStore, 'nodes' | 'elements' | 'plates' | 'quads'>;
+  type GeometryMaps = Pick<typeof modelStore, 'nodes' | 'elements' | 'plates' | 'quads' | 'sections'>;
   let cached: (GeometryMaps & { version: number; result: unknown; ok: boolean }) | undefined;
   return {
     nodes, elements, sections, materials, supports: new Map([...modelStore.supports].map(([id, support]) => [id, { ...support }])),
@@ -203,7 +203,7 @@ resultsStore._setScreenModelCapture(() => {
     fits(result) {
       const version = modelStore.modelVersion;
       if (cached?.version === version && cached.result === result && cached.nodes === modelStore.nodes
-          && cached.elements === modelStore.elements && cached.plates === modelStore.plates && cached.quads === modelStore.quads) return cached.ok;
+          && cached.sections === modelStore.sections && cached.elements === modelStore.elements && cached.plates === modelStore.plates && cached.quads === modelStore.quads) return cached.ok;
       const ok = nodes.size === modelStore.nodes.size && elements.size === modelStore.elements.size
         && plates.size === modelStore.plates.size && quads.size === modelStore.quads.size
         && [...nodes].every(([id, { x, y, z }]) => {
@@ -215,7 +215,7 @@ resultsStore._setScreenModelCapture(() => {
         && [...modelStore.quads].every(([id, s]) => quads.get(id) === shellGeometry(s))
         && result.elementForces.every(f => elements.has(f.elementId))
         && result.displacements.every(d => nodes.has(d.nodeId));
-      cached = { version, result, ok, nodes: modelStore.nodes, elements: modelStore.elements, plates: modelStore.plates, quads: modelStore.quads };
+      cached = { version, result, ok, sections: modelStore.sections, nodes: modelStore.nodes, elements: modelStore.elements, plates: modelStore.plates, quads: modelStore.quads };
       return ok;
     },
   };

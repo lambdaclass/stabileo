@@ -120,10 +120,10 @@
   let boxSelect: { startX: number; startY: number; endX: number; endY: number } | null = null;
 
   // Diagram query state (click on diagram to see value)
-  let diagramQuery: { elementId: number; t: number; value: number; lines?: string[]; worldX: number; worldY: number } | null = null;
+  let diagramQuery: { elementId: number; t: number; value: number; bounds?: [number, number]; worldX: number; worldY: number } | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; bounds?: [number, number]; lines?: string[] } | null = null;
 
   function activeEnvelope() {
     return resultsStore.screen.envelopeActive ? resultsStore.screen.fullEnvelope
@@ -134,14 +134,18 @@
     const envelope = activeEnvelope();
     if (!envelope) {
       const forces = forcesForFrame(id);
-      return forces ? { value: diagramPointValue(kind, station, forces), lines: undefined } : null;
+      return forces ? { value: diagramPointValue(kind, station, forces), bounds: undefined } : null;
     }
-    const bounds = envelopeRangeAt(envelope[kind], id, station);
-    if (!bounds) return null;
+    const moving = !resultsStore.screen.envelopeActive;
+    const states = moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : resultsStore.screen.envelopeSources.values();
+    const bounds = envelopeRangeAt(envelope[kind], id, station, states, moving);
+    return { value: bounds?.[0] ?? null, bounds: bounds ?? undefined };
+  }
+
+  function rangeLines(kind: DiagramKind, bounds: [number, number]) {
     const quantity = kind === 'moment' ? 'moment' : 'force';
     const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
-    const lines = bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
-    return { value: bounds[0], lines };
+    return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
   function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
@@ -1578,9 +1582,9 @@
         const displayVal = dt === 'moment' ? -diagramQuery.value : diagramQuery.value;
         const xPos = (diagramQuery.t * 100).toFixed(1);
         drawTooltip(s.x + 12, s.y - 25, [
-          ...(diagramQuery.lines ?? [`${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`]),
+          ...(diagramQuery.bounds ? rangeLines(dt, diagramQuery.bounds) : [`${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`]),
           `x/L = ${xPos}%`,
-          ...(diagramQuery.lines ? [] : diagramCertLine(diagramQuery.elementId, dt)),
+          ...(diagramQuery.bounds ? [] : diagramCertLine(diagramQuery.elementId, dt)),
         ]);
       }
     }
@@ -1649,6 +1653,8 @@
         const xPos = (diagramHover.t * 100).toFixed(1);
         if (diagramHover.value === null) {
           drawTooltip(s.x + 12, s.y - 25, [diagramExtremaNotice(), `x/L = ${xPos}%`]);
+        } else if (diagramHover.bounds && (dt === 'moment' || dt === 'shear' || dt === 'axial')) {
+          drawTooltip(s.x + 12, s.y - 25, [...rangeLines(dt, diagramHover.bounds), `x/L = ${xPos}%`]);
         } else if (diagramHover.lines) {
           // Multi-line tooltip (e.g. deformed mode: ux, uz, θy)
           drawTooltip(s.x + 12, s.y - 25, [
@@ -1677,7 +1683,7 @@
 
     // Draw hover tooltip (suppress when diagram hover or diagram query is active to avoid overlap)
     if (uiStore.currentTool === 'select' && !boxSelect && draggedNodeId === null && !diagramHover && !diagramQuery) {
-      const hoverNode = _findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight), pickable(modelForFrame()).nodes);
+      const hoverNode = findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight), modelForFrame());
       if (hoverNode) {
         const lines: string[] = [t('viewport.nodeTooltip').replace('{id}', String(hoverNode.id))];
         lines.push(`(${fmtCoord(twoD.x(hoverNode.x))}, ${fmtCoord(twoD.z(get2DDisplayedVertical(hoverNode)))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
@@ -2327,13 +2333,13 @@
               if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
                 const reading = diagramProbe(dt, nearElem.id, t);
                 if (reading) {
-                  const { value, lines } = reading;
+                  const { value, bounds } = reading;
                   if (value === null) {
                     resultsStore.stressQuery = null;
                     diagramQuery = null;
                     uiStore.toast(diagramExtremaNotice(), 'error');
                   } else {
-                    diagramQuery = { elementId: nearElem.id, t, value, lines, worldX: wx, worldY: wy };
+                    diagramQuery = { elementId: nearElem.id, t, value, bounds, worldX: wx, worldY: wy };
                   }
                 }
               }
@@ -2445,9 +2451,9 @@
               t = Math.max(0, Math.min(1, t));
               const reading = diagramProbe(dt, nearElem.id, t);
               if (reading) {
-                const { value, lines } = reading;
+                const { value, bounds } = reading;
                 if (value === null) uiStore.toast(diagramExtremaNotice(), 'error');
-                else diagramQuery = { elementId: nearElem.id, t, value, lines, worldX: ni.x + t * edx, worldY: ni.y + t * edy };
+                else diagramQuery = { elementId: nearElem.id, t, value, bounds, worldX: ni.x + t * edx, worldY: ni.y + t * edy };
               }
             }
           }
@@ -2585,8 +2591,8 @@
             if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
               const reading = diagramProbe(dt, nearElem.id, t);
               if (reading) {
-                const { value, lines } = reading;
-                diagramHover = { elementId: nearElem.id, t, value, lines, worldX: wx, worldY: wy };
+                const { value, bounds } = reading;
+                diagramHover = { elementId: nearElem.id, t, value, bounds, worldX: wx, worldY: wy };
               } else {
                 diagramHover = null;
               }
@@ -3147,9 +3153,10 @@
     const out: PickTarget[] = [];
     const reach = pickable();
     if (kinds.nodes) {
-      const near = _findNodesNear(wx, wy, pickTol(PICK_PX.tight), reach.nodes);
+      const projected = getProjectedNodes(reach.nodes);
+      const near = _findNodesNear(wx, wy, pickTol(PICK_PX.tight), projected);
       // A node on a grid point just outside the tolerance still counts, as before.
-      const ids = near.length ? near : _findNodesNear(sx, sy, pickTol(PICK_PX.tight), reach.nodes).slice(0, 1);
+      const ids = near.length ? near : _findNodesNear(sx, sy, pickTol(PICK_PX.tight), projected).slice(0, 1);
       for (const id of ids) out.push({ kind: 'node', id });
     }
     if (kinds.elements) {
@@ -3162,8 +3169,10 @@
 
   // ── Thin wrappers that delegate to spatial-queries.ts, passing what can be picked ──
 
-  function findNearestNode(x: number, y: number, maxDist: number) {
-    return _findNearestNode(x, y, maxDist, pickable().nodes);
+  function findNearestNode(x: number, y: number, maxDist: number, model: ReturnType<typeof modelForFrame> = modelStore.model) {
+    const nodes = pickable(model).nodes;
+    const hit = _findNearestNode(x, y, maxDist, getProjectedNodes(nodes));
+    return hit ? nodes.get(hit.id) ?? null : null;
   }
 
   /** The projected nodes a snap can catch: those drawn. */

@@ -445,6 +445,7 @@ function createResultsStore() {
     },
     get diagram() { return diagramType; },
     get envelopeActive() { return api.isEnvelopeActive; },
+    get envelopeSources() { return perCombo; },
     get fullEnvelope() { return api.fullEnvelope; },
     get fullEnvelope3D() { return api.fullEnvelope3D; },
     get showReactions() { return showReactions; },

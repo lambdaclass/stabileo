@@ -3,7 +3,7 @@
 import { transverseSign } from '../engine/transverse-sign-2d';
 import type { AnalysisResults, EnvelopeDiagramData } from '../engine/types';
 import { createLabelCollector, type LabelCollector } from './label-layout';
-import { computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
+import { computeDiagramValueAt, computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
 import { type UnitSystem, formatDiagramValue, toDisplay } from '../utils/units';
 import { formatBound } from '../utils/certificate-format';
 
@@ -341,16 +341,29 @@ const ENVELOPE_COLORS: Record<DiagramKind, {
  * Draw envelope diagram with dual curves (max positive + max negative)
  * for all elements in the structure.
  */
-export function envelopeRangeAt(data: EnvelopeDiagramData, elementId: number, t: number): [number, number] | null {
+export function envelopeRangeAt(
+  data: EnvelopeDiagramData, elementId: number, t: number,
+  states: Iterable<Pick<AnalysisResults, 'elementForces'>> = [], moving = false,
+): [number, number] | null {
   const curve = data.elements.find(e => e.elementId === elementId);
-  if (!curve) return null;
-  const i = curve.tPositions.findIndex(x => x >= t);
-  if (i < 0 || t < curve.tPositions[0]!) return null;
-  const j = Math.max(0, i - 1);
-  const x0 = curve.tPositions[j]!, x1 = curve.tPositions[i]!;
-  const fraction = x1 === x0 ? 0 : (t - x0) / (x1 - x0);
-  const at = (values: number[]) => values[j]! * (1 - fraction) + values[i]! * fraction;
-  const lower = at(curve.negValues), upper = at(curve.posValues);
+  if (!curve || !Number.isFinite(t) || t < 0 || t > 1) return null;
+  let lower = Infinity, upper = -Infinity;
+  for (const state of states) {
+    const forces = state.elementForces.find(f => f.elementId === elementId);
+    if (!forces) return null;
+    for (const right of t === 0 ? [true] : t === 1 ? [false] : [false, true]) {
+      const v = computeDiagramValueAt(data.kind, t, forces, right);
+      lower = Math.min(lower, v);
+      upper = Math.max(upper, v);
+    }
+  }
+  if (lower === Infinity || (moving && data.kind !== 'moment' && (t === 0 || t === 1))) {
+    const i = curve.tPositions.indexOf(t);
+    if (i < 0) return null;
+    lower = Math.min(lower, curve.negValues[i]!);
+    upper = Math.max(upper, curve.posValues[i]!);
+  }
+  if (!Number.isFinite(lower) || !Number.isFinite(upper)) return null;
   return data.kind === 'moment' ? [-upper, -lower] : [lower, upper];
 }
 

@@ -110,7 +110,7 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
       // the version or applicability of the notice the engineer has yet to read.
       const historical = new Set<string>(Array.isArray(savedNotice?.features) && savedNotice.features.every(f => typeof f === 'string')
         ? savedNotice.features : recheckFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(original) }));
-      if (savedNotice && !savedNotice.memberAssignmentEvidence && (original.id !== stored.id || !snapshot.elements)) {
+      if (savedNotice && !savedNotice.memberAssignmentEvidence) {
         if (historical.has('frameMembers') && (historical.has('analysis:plastic') || historical.has('analysis:nonlinear') || original.analyses.some(a => a === 'plastic' || a === 'nonlinear'))) {
           historical.add('sharedSectionMaterials');
         }

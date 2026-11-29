@@ -329,12 +329,18 @@ it('known wrong result: #1927 — a renewed planar free body displays its new lo
 });
 
 it.each(['curvature', 'connectivity'])('known wrong result: #1927 — shell %s invalidates a held field', kind => {
-  solvedCantilever3D();
-  const result = resultsStore.results3D!;
-  const nodes = [0, 1, 2, 3].map((x) => modelStore.addNode(x + 5, x % 2, 0)) as [number, number, number, number];
+  const member = solvedCantilever3D();
+  const base = modelStore.elements.get(member)!.nodeI;
+  const nodes: [number, number, number, number] = [base, modelStore.addNode(2, 0, 0), modelStore.addNode(2, 2, 0), modelStore.addNode(0, 2, 0)];
   const quad = modelStore.addQuad(nodes, 1, 0.2, { curved: true });
+  modelStore.addSupport(nodes[3], 'fixed3d');
+  modelStore.addSurfaceLoad3D(quad, 2);
+  const result = modelStore.solve3D(false, false, true);
+  if (!result || typeof result === 'string') throw new Error(String(result));
+  expect(result.quadStresses?.some(s => s.elementId === quad && s.vonMises > 0)).toBe(true);
   resultsStore.setResults3D(result);
-  resultsStore.diagramType = 'momentZ';
+  resultsStore.diagramType = 'colorMap';
+  resultsStore.colorMapKind = 'shellVonMises';
   editE(2);
   expect(resultsStore.screen.held).toBe(true);
   if (kind === 'curvature') modelStore.setQuadCurved(quad, false);
@@ -380,7 +386,7 @@ it('known wrong result: #1927 — spatial free-body loads and reactions advance 
   expect(independent.reactions).not.toEqual(previous);
 });
 
-it.skip.each(['momentY', 'momentZ'] as const)('known wrong result: #1927 — a section turn releases held %s', diagram => {
+it.each(['momentY', 'momentZ'] as const)('known wrong result: #1927 — a section turn releases held %s', diagram => {
   const id = solvedCantilever3D();
   const section = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)!;
   expect(section.iy).not.toBe(section.iz);

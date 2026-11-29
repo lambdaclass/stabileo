@@ -13,6 +13,7 @@ export interface ScreenView {
   results3D: AnalysisResults3D | null;
   diagram: DiagramType;
   envelopeActive: boolean;
+  envelopeSources: ReadonlyMap<number, AnalysisResults>;
   fullEnvelope: FullEnvelope | null;
   fullEnvelope3D: FullEnvelope3D | null;
   showReactions: boolean;
@@ -62,6 +63,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
     get results3D() { const h = shown(); return h ? h.results3D : live.results3D; },
     get diagram() { const h = shown(); return h ? h.diagram : live.diagram; },
     get envelopeActive() { const h = shown(); return h ? h.envelopeActive : live.envelopeActive; },
+    get envelopeSources() { return (shown() ?? live).envelopeSources; },
     get fullEnvelope() { const h = shown(); return h ? h.fullEnvelope : live.fullEnvelope; },
     get fullEnvelope3D() { const h = shown(); return h ? h.fullEnvelope3D : live.fullEnvelope3D; },
     get overlayResults() { return (shown() ?? live).overlayResults; },
