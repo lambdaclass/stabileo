@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "Onafhankelijke berekening — Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0.0995 m, z = 0). De oude berekening gaf 4.5697 MPa resulterende schuifspanning en 7.9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6.4625 MPa. De bijbehorende Von Mises-spanning is 11.1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
+      "t": "Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0.0995 m, z = 0). De oude berekening gaf 4.5697 MPa resulterende schuifspanning en 7.9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Onafhankelijke berekening — Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6.4625 MPa. De bijbehorende Von Mises-spanning is 11.1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
     },
     {
       "k": "note",
@@ -964,7 +964,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-082",
-          "Begeleidende combinaties gebruikten stilzwijgend door de helling gereduceerde sneeuw in plaats van staafbelasting voor een plat dak. Oudere seismische specificaties konden ook fysieke sneeuw en sneeuw op een plat dak door elkaar halen. Genereer sneeuwbelastingen en combinaties opnieuw en voer daarna berekeningen en ontwerptoetsingen opnieuw uit. Corrigeer de sneeuwbijdrage aan het seismisch gewicht en genereer de getroffen seismische gevallen opnieuw voordat je de combinaties opbouwt. (#2211).",
+          "Begeleidende combinaties gebruikten stilzwijgend door de helling gereduceerde sneeuw in plaats van staafbelasting voor een plat dak. Oudere seismische specificaties konden ook fysieke sneeuw en sneeuw op een plat dak door elkaar halen. Genereer de sneeuwbelastingen opnieuw. Corrigeer de sneeuwbijdrage aan het seismisch gewicht en genereer de getroffen seismische gevallen opnieuw voordat je de combinaties opbouwt. Genereer de combinaties opnieuw en voer de berekeningen en ontwerptoetsingen opnieuw uit. (#2211).",
           "Hoog",
           "Verholpen in 0.6.2"
         ],

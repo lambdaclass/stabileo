@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "Calcolo indipendente — L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
+      "t": "L’esempio del tubo sottile colloca la fibra negli assi locali dell’asta (y = 0,0995 m, z = 0). Il vecchio calcolo dava 4,5697 MPa di taglio totale e 7,9149 MPa di von Mises, e la verifica passava per entrambi i segni del momento torcente. Calcolo indipendente — Quando i contributi di taglio si sommano, la somma di taglio con segno è 6,4625 MPa. La tensione di von Mises corrispondente è 11,1934 MPa, che supera la tensione di snervamento di 9 MPa. Quando i contributi si elidono, la tensione di von Mises è prossima a zero e la verifica è superata."
     },
     {
       "k": "note",

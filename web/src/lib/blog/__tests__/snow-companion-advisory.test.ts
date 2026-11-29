@@ -40,7 +40,7 @@ it('#2211 records the main-source scope separately from unmerged review defects'
   expect(document(notice.changelog.file.replace('docs/', ''))).toContain('#2233');
 });
 
-it.skip.each([
+it.each([
   ['en', 'seismic weight'], ['es', 'peso sísmico'], ['pt', 'peso sísmico'],
   ['de', 'Erdbebengewicht'], ['fr', 'poids sismique'], ['tr', 'deprem ağırlığındaki'],
   ['hu', 'szeizmikus súlyban'], ['zh', '地震重量'], ['it', 'pesi sismici'], ['nl', 'seismisch gewicht'],
