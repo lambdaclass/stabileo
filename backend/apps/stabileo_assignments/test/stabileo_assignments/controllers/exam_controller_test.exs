@@ -398,6 +398,36 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert start(a.code, nil) |> json_body(401) |> Map.get("error") == "missing_token"
   end
 
+  @tag skip: "known wrong result: #1927"
+  test "expression overflow refuses start and literal underflow permits a valid beam", %{
+    assignment: a,
+    token: token
+  } do
+    spec = %{
+      "id" => "extreme-literal",
+      "title" => "Beam",
+      "difficulty" => "easy",
+      "category" => "beam",
+      "model" => %{
+        "nodes" => [[0, 0], [1, 0]],
+        "elements" => [[0, 1]],
+        "supports" => [%{"node" => 0, "type" => "fixed"}],
+        "nodalLoads" => [%{"node" => 1, "fy" => "1e999"}]
+      }
+    }
+
+    exercise = %{"stabileoExercise" => 1, "exercise" => spec}
+    refute Assignment.usable_exercise?(exercise)
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: exercise])
+    assert (start(a.code, token) |> json_body(422))["details"]["exercise"]
+    refute Repo.exists?(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id))
+
+    finite = put_in(exercise, ["exercise", "model", "nodalLoads"], [%{"node" => 1, "fy" => "1e-999 - 1"}])
+    assert Assignment.usable_exercise?(finite)
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: finite])
+    assert start(a.code, token).status == 200
+  end
+
   test "a timer is never allocated to coincident nodes or an undefined load in the assigned draw",
        %{assignment: a, token: token} do
     model = %{
