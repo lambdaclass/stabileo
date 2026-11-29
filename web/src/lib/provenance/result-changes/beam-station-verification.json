@@ -1,0 +1,51 @@
+{
+  "id": "beam-station-verification",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Beam checks at concurrent stations",
+    "es": "Verificación de vigas con esfuerzos concomitantes",
+    "pt": "Verificação de vigas com esforços simultâneos",
+    "de": "Trägernachweise mit gleichzeitigen Schnittgrößen",
+    "fr": "Vérification des poutres avec efforts concomitants",
+    "tr": "Eşzamanlı kesit tesirleriyle kiriş kontrolü",
+    "zh": "按同一截面内力验算梁",
+    "hu": "Gerendaellenőrzés egyidejű igénybevételekkel",
+    "ar": "فحص الكمرات بقوى المقطع المتزامنة",
+    "hi": "समकालिक अनुभाग बलों पर बीम जाँच",
+    "id": "Pemeriksaan balok dengan gaya penampang serentak",
+    "it": "Verifiche delle travi con sollecitazioni concomitanti",
+    "ja": "同時断面力による梁の検証",
+    "ko": "동시 단면력에 의한 보 검토",
+    "ru": "Проверка балок при одновременных усилиях"
+  },
+  "explanation": {
+    "en": "Recalculate beam sheets and inspect the governing station and final reinforcement.",
+    "es": "Recalculá las planillas de vigas y revisá la sección determinante y la armadura final.",
+    "pt": "Recalcule as folhas das vigas e confira a seção determinante e a armadura final.",
+    "de": "Trägerblätter neu berechnen und maßgebenden Schnitt sowie endgültige Bewehrung prüfen.",
+    "fr": "Recalculez les feuilles de poutres et vérifiez la section déterminante et le ferraillage final.",
+    "tr": "Kiriş föylerini yenileyip belirleyici kesiti ve son donatıyı inceleyin.",
+    "zh": "请重新生成梁计算表并核查控制截面及最终配筋。",
+    "hu": "Számítsa újra a gerendalapokat és ellenőrizze a mértékadó szelvényt és vasalást.",
+    "ar": "أعد حساب جداول الكمرات وافحص المقطع الحاكم والتسليح النهائي.",
+    "hi": "बीम पत्रक फिर गणना करें और निर्णायक अनुभाग और अंतिम सरियों की जाँच करें।",
+    "id": "Hitung ulang lembar balok dan periksa penampang penentu serta tulangan akhir.",
+    "it": "Ricalcolare le schede delle travi e verificare la sezione determinante e l’armatura finale.",
+    "ja": "梁計算書を再計算し、支配断面と最終配筋を確認してください。",
+    "ko": "보 계산서를 다시 계산하고 지배 단면과 최종 배근을 확인하세요.",
+    "ru": "Пересчитайте листы балок и проверьте определяющее сечение и окончательное армирование."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-station-verification.md",
+    "heading": "Beam checks at concurrent stations"
+  }
+}

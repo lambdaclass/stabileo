@@ -179,7 +179,15 @@ function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, se
   for (const { e, forward } of run) {
     const L = lengthOf(m, e);
     const ef: ElementForces3D | undefined = by.get(e.id);
-    if (ef) for (const t of designStations(ef)) out.push({ x: offset + (forward ? t : 1 - t) * L, s: unrolled(m, e, extractForcesAtStation(ef, t)) });
+    if (ef) for (const t of designStations(ef)) {
+      const x = offset + (forward ? t : 1 - t) * L;
+      const left = unrolled(m, e, extractForcesAtStation(ef, t));
+      out.push({ x, s: left });
+      if (t < 1) {
+        const right = unrolled(m, e, extractForcesAtStation(ef, { t, right: true }));
+        if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
+      }
+    }
     offset += L;
   }
   return out;
@@ -396,7 +404,10 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           t = Math.max(t, Math.abs(s.torsion));
           if (Math.abs(s.torsion) > tu.value) tu = { value: Math.abs(s.torsion), source: { combo: set.name, x } };
         }
-        combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
+        const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
+          .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
+          .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
+        combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       out.push({
         memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,

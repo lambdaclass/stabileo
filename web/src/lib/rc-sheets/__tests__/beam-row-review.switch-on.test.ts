@@ -58,7 +58,7 @@ it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s 
   expect(test(8).verifications.find(v => v.label === 'rcSheets.v.stirrupLegs')?.ok).toBe(true);
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks concurrent station forces and rejects axial failure at zero moment', async code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks concurrent station forces and rejects axial failure at zero moment', async code => {
   const design = (await import('../codes')).rulesFor(code).beamRow;
   const row = (states: { x: number; m: number; n: number; v: number; t: number; shear: boolean }[]) => {
     const vs = Math.max(...states.map(p => p.v)), ts = Math.max(...states.map(p => p.t));
@@ -74,7 +74,7 @@ it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #267
   expect(axial.status).toBe('fail');
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks the largest torsion gap on each side and reports final stirrup requirements', async code => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s checks the largest torsion gap on each side and reports final stirrup requirements', async code => {
   const design = (await import('../codes')).rulesFor(code).beamRow;
   const cage = { ...bars(10), stirrups: { dia: 10, legs: 4, spacing: 0.1 } };
   const d = demand({ b: 0.21, h: 0.76 });

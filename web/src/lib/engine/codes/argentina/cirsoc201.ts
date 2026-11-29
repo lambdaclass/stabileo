@@ -540,7 +540,7 @@ function designFlexure(
 // spacing table, whose φVn reaches Vu with at least Av,min. It used to be 2005's
 // (1 + Nu/14Ag)·√f'c/6 with fy uncapped for Vs.
 
-type ShearOptions = { edition?: RegulationEdition; AsTensionCm2?: number; primaryBeamSpacing?: boolean };
+type ShearOptions = { effectiveDepth?: number; edition?: RegulationEdition; AsTensionCm2?: number; primaryBeamSpacing?: boolean };
 type ShearProvision = ({ legs: number } | { secondaryFace: SecondaryShearFace }) & { spacing?: number };
 
 export function checkShear(
@@ -559,7 +559,7 @@ function evaluateShear(
   const edition = opts.edition ?? '2025';
   const steps: string[] = [];
   const emissions: Array<() => unknown> = [];
-  const d = secondary?.d ?? effectiveDepth(h, cover, stirrupDia, 16);
+  const d = secondary?.d ?? opts.effectiveDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const VuAbs = Math.abs(Vu);
   const stirrupBar = rebarSpec(stirrupDia);
   const stirrupLabel = stirrupBar.label;
@@ -807,7 +807,7 @@ export function checkTorsion(
 
   steps.push(`Aoh = ${(Aoh * 1e4).toFixed(1)} cm², ph = ${(ph * 100).toFixed(1)} cm`,
     `At/s,req = ${AtOverS.toFixed(2)} cm²/m (una rama)`, `Al,req = ${AlReq.toFixed(2)} cm² (longitudinal por torsión)`);
-  const d = effectiveDepth(h, cover, stirrupDia, 16);
+  const d = evidence?.evaluatedShear?.primary.d ?? effectiveDepth(h, cover, stirrupDia, 16);
   const combined = checkTorsion2025({
     b, h, d, dSecondary: secondary, cover, stirrupDiaMm: stirrupDia, sectionOnly: true,
     fc, fy: params.fy, fyt: params.fy, edition: editionCode(edition) === 2025 ? '2025' : '2005', demand, ...evidence,
