@@ -35,7 +35,7 @@ Legend: **yes** implemented; **partly** some procedures; **no** not yet.
 
 ## Relations
 
-- **Mother of:** CIRSOC 101, 102 and 104 (Argentina); SNI 1726 and 1727 (Indonesia, from ASCE 7-16); NSCP (Philippines); BCP 2021 (Pakistan, through IBC 2021); SBC 301 (Saudi Arabia, from ASCE 7-10 with local maps); NSR-10 Título B wind (Colombia, from ASCE 7-05); NCh 432:2025 wind (Chile, from ASCE 7-22).
+- **Mother of:** CIRSOC 101, 102 and 104 (Argentina); SNI 1726 and 1727 (Indonesia, from ASCE 7-16); NSCP 2015 wind (Philippines, from ASCE 7-10; its seismic chapter follows UBC 97); BCP 2021 (Pakistan, through IBC 2021); SBC 301 (Saudi Arabia, from ASCE 7-10 with local maps); NSR-10 Título B wind (Colombia, from ASCE 7-05); NCh 432:2025 wind (Chile, from ASCE 7-22); NEC-15 (Ecuador, from ASCE 7-10); AGIES NSE 2024 (Guatemala, from ASCE 7-22); REP-2021 (Panamá, from ASCE 7-05); the Puerto Rico Building Code 2018 (ASCE 7-16 through IBC 2018); the Dubai Building Code 2021 (ASCE 7-16); Oman's seismic code 2013 (the ASCE 7-16 spectrum shape); Iraq's seismic code 2014 (ASCE 7-10 through IBC 2012); MNBC Part 3 (Myanmar, ASCE 7-05). The planned pages give each one's status.
 - **Seismic chapters** come from the NEHRP Recommended Provisions (FEMA P-2082).
 - **What changed from 7-16 to 7-22:**
   - snow maps per Risk Category at strength level, with snow load factors 1.0, 0.3 and 0.15 instead of 1.6, 0.5 and 0.2;

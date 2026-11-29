@@ -19,6 +19,8 @@ documents every code Stabileo implements or plans to implement:
 | [design/eurocode-2.md](design/eurocode-2.md) | EN 1992-1-1 with the recommended values and the UK annex |
 | [design/steel.md](design/steel.md) | CIRSOC 301, AISC 360 and EN 1993, steel members and connections |
 | [editions/cirsoc-earlier.md](editions/cirsoc-earlier.md) | The earlier CIRSOC generations (2005 and 1982): legal status, the differences that change a result, and what an edition choice takes |
+| [COMPARISON.md](COMPARISON.md) | The same structure under different codes: a mother and its derived code, two mothers, two siblings, with worked cases the app computes |
+| [VERIFICATION.md](VERIFICATION.md) | How each code is verified with collaborators outside the project: reference cases, tolerances, status |
 | [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
 | [planned/brazil-europe.md](planned/brazil-europe.md) | Brazil and the national annexes after the UK, with the second-generation dates |
 | [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |
@@ -58,8 +60,8 @@ three-source rule ([METHOD.md](METHOD.md#4-break-it-down-with-three-sources-for-
 | United Kingdom | BS EN 1990 and 1991 with the UK National Annexes | provisional | provisional | provisional | provisional | | |
 | Türkiye | TS 500:2000, TS 498:1997, TBDY 2018 | provisional | provisional | provisional | provisional | provisional | |
 
-The 2005 editions of CIRSOC 101 and 102 are listed and refused: their text was not supplied, so no value is
-taken from them.
+The 2005 editions of CIRSOC 101 and 102 are listed and refused: they are not implemented yet. Their text is free
+at INTI and documented in [editions/cirsoc-earlier.md](editions/cirsoc-earlier.md); the current editions come first.
 
 ### Design
 
@@ -67,8 +69,9 @@ taken from them.
 |---|---|---|
 | Reinforced concrete | CIRSOC 201-2025 | validated |
 | | EN 1992-1-1:2004 and BS EN 1992-1-1 with the UK annex | profile under way, not selectable yet |
-| | ACI 318-19 | planned |
-| Steel | CIRSOC 301-2018, AISC 360, EN 1993-1-1 | planned (member checks and a connection module exist as an experiment) |
+| | ACI 318-19 | runs as a check under another code (beams and columns), not selectable as the project's concrete code |
+| Steel | CIRSOC 301-2018 | member checks in the engine with a certified twin, marked experimental in the app; connections as an experiment |
+| | AISC 360-16, EN 1993-1-1 | run as checks under another code |
 | Masonry | TMS 402 | planned |
 | Timber | NDS | planned |
 

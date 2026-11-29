@@ -44,6 +44,13 @@
 | E.060 (2009) | Peru | ACI 318-05/08 (not confirmed) |
 | NCh 430 with DS 60 | Chile | ACI 318-08 with Chilean rules for walls (not confirmed) |
 | NSCP 2015, SBC 304 | Philippines, Saudi Arabia | ACI 318-14 (not confirmed) |
+| AGIES NSE 2024 | Guatemala | ACI 318S-19 with modifications (to confirm) |
+| REP-2021 | Panamá | ACI 318-19 (to confirm) |
+| CSCR-2010 | Costa Rica | ACI 318-08 by reference (to confirm) |
+| Dubai Building Code 2021 | United Arab Emirates | ACI 318-19 (to confirm) |
+| MNBC 2020/2025 Part 3 | Myanmar | ACI 318-08 with amendments (to confirm) |
+| Ministerial Regulation B.E. 2566 | Thailand | the load and φ factors of ACI 318-99 (to confirm) |
+| Concrete design specification 2017 | Taiwan | ACI 318-05 (checked for the 2017 revision); a 2023 edition on ACI 318-19 is cited but not read |
 
 **Where CIRSOC 201-2025 differs from ACI 318-19.**
 

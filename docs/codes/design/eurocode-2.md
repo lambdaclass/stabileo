@@ -30,7 +30,7 @@
 
 - **Lineage:** CEB-FIP Model Codes 1978 and 1990, then ENV 1992-1-1:1991. The UK BS 8110 and German DIN 1045-1
   traditions survive in their annexes.
-- **Adopted with a national annex** in the EU, the UK, Singapore and Malaysia, among others.
+- **Adopted with a national annex** in the EU, the UK, Singapore, Malaysia, Kenya (KS EN 1992-1-1 with its 2025 annex) and Ethiopia (ES EN 1992), among others.
 - **Close without adopting it:** TS 500:2000 (Türkiye), NBR 6118 (Brazil), and Italy's NTC 2018.
 
 **Nationally Determined Parameters, four annexes.**

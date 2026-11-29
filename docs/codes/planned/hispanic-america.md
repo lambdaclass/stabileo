@@ -12,7 +12,7 @@ an implementer has to build. Values marked "to confirm" in the 2026-11 map were 
 | Colombia | NSR-10 (Decreto 926 of 2010) with its amending decrees up to 1401 and 1580 of 2023 | AIS 100-24, the proposed successor, is not adopted |
 | Peru | E.020 (2006), E.030 (2026, Resolución Ministerial 183-2026-VIVIENDA; projects already filed may keep the 2018 edition), E.060 (2009) | |
 | Chile | NCh 433 Of1996 Mod2009 with DS 61 (seismic), NCh 432.Of71 (wind), NCh 1537 (loads), NCh 3171 (combinations), DS 60 with ACI 318S-08 (concrete) | NCh 433:2026 applies from 10 February 2027 and NCh 432:2025 from 18 February 2027 |
-| Costa Rica, Guatemala, Bolivia | CSCR-2010 (2014 revision), AGIES NSE 2018, NBDS-2023 | CSCR-2025 and AGIES NSE 2024 awaiting legal adoption |
+| Costa Rica, Guatemala, Bolivia | CSCR-2010 (2014 revision), AGIES NSE 2024 (in force since 1 October 2026), NBDS-2023 | CSCR-2025 awaits its decree; see [central-america-caribbean-andes.md](central-america-caribbean-andes.md) |
 
 ## Where they come from
 
