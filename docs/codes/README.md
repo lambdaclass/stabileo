@@ -21,6 +21,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
 | [planned/brazil-europe.md](planned/brazil-europe.md) | Brazil and the national annexes after the UK, with the second-generation dates |
 | [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |
+| [planned/east-asia.md](planned/east-asia.md) | China, Korea and Japan |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -126,12 +127,12 @@ already runs, and whether the code text is available for free.
 | India | IS 875 parts 1, 2, 3 and 5; IS 1893-1:2016 | IS 456:2000, IS 13920:2016 | official BIS portal, free with registration |
 | Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019 | SNI 1726 official and free |
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |
-| China | GB 55001-2021, GB 50009-2012, GB/T 50011-2024 | GB/T 50010-2024 | the general codes are official and free |
+| China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
 | Europe | EN with more national annexes; the second generation from 2028 | EN 1992-1-1 | first generation in legal repositories; several annexes free |
 | Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000 | TBDY official and free |
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 | free legal databases |
-| Korea, Japan | KDS 41; Building Standard Law and AIJ | KDS 14; AIJ | Korea official and free; AIJ sold |
+| Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, Topics 6 and 9; ECP 201 | Topic 9; ECP 203 | uncertain |
 
 Steel (AISC 360 and 341, EN 1993 including 1-8 for connections, CIRSOC 301), timber (NDS, EN 1995) and masonry
