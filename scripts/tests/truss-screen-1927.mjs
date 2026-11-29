@@ -97,13 +97,13 @@ for (const kind of ['unloaded-shear', 'spring-chord']) {
 const memberFiles = readdirSync(dirname(prefix)).filter(f => f.startsWith(basename(prefix) + '-member-'));
 assert.equal(memberFiles.length, 18);
 for (const file of memberFiles) {
-  const { solver, dimension, ratio } = JSON.parse(readFileSync(join(dirname(prefix), file), 'utf8'));
+  const { solver, dimension, ratio, expected } = JSON.parse(readFileSync(join(dirname(prefix), file), 'utf8'));
   const direct = engine[`solve_${dimension}d`](solver);
   const multi = engine[`solve_multi_case_${dimension}d`]({
     solver, loadCases: [{ name: 'A', loads: solver.loads }], combinations: [{ name: 'C', factors: { A: 1 } }],
   });
   for (const result of [direct, multi.caseResults[0].results, multi.combinationResults[0].results]) {
     assert.ok(Math.abs(result.resultSummary.secondOrderRatio - ratio) <= 1e-12 * ratio, file);
-    assert.deepEqual(findings(result), findings(direct));
+    assert.deepEqual(findings(result).map(d => [d.phase, d.elementIds]), expected, file);
   }
 }

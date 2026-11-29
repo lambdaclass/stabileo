@@ -998,10 +998,13 @@ fn review_screen_model(dim: usize, kind: &str, reverse: bool, load: f64) -> serd
 }
 
 fn check_review_screen(m: serde_json::Value, dim: usize, ratio: f64) {
+    let expected = if ratio > SECOND_ORDER_RATIO { warned(vec![1]) }
+            else if ratio * SECOND_ORDER_NEAR_FACTOR > SECOND_ORDER_RATIO { near(vec![1]) }
+            else { vec![] };
     if let Ok(prefix) = std::env::var("TRUSS_SCREEN_1927_CASES") {
         let member = &m["elements"]["1"];
         let file = format!("{prefix}-member-{dim}-{}-{}-{}-{}.json", member["type"].as_str().unwrap(), member["nodeI"], m["supports"]["2"]["angle"], ratio.to_bits());
-        std::fs::write(file, json!({"solver":m,"dimension":dim,"ratio":ratio}).to_string()).unwrap();
+        std::fs::write(file, json!({"solver":m,"dimension":dim,"ratio":ratio,"expected":expected}).to_string()).unwrap();
     }
     let identity = [CombinationFactor { case_id: 1, factor: 1.0 }];
     let runs = if dim == 2 {
@@ -1016,9 +1019,6 @@ fn check_review_screen(m: serde_json::Value, dim: usize, ratio: f64) {
     for (s, warnings) in runs {
         let actual = s.second_order_ratio.unwrap();
         assert!((actual - ratio).abs() <= 1e-12 * ratio, "{dim}D: {actual} vs {ratio}");
-        let expected = if ratio > SECOND_ORDER_RATIO { warned(vec![1]) }
-            else if ratio * SECOND_ORDER_NEAR_FACTOR > SECOND_ORDER_RATIO { near(vec![1]) }
-            else { vec![] };
         assert_eq!(warnings, expected);
     }
 }
