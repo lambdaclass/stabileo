@@ -168,7 +168,7 @@ describe('worker-pool solve parity', () => {
 // ─── Memoization ───────────────────────────────────────────────────────────
 
 describe('solve-result memoization', () => {
-  it.skip.each(['sync', 'worker'] as const)('known wrong result: #1927 — the %s solve owns the assigned weight case and scope', async route => {
+  it.each(['sync', 'worker'] as const)('known wrong result: #1927 — the %s solve owns the assigned weight case and scope', async route => {
     const model = beam2D();
     const weight = { caseId: 1, direction: 'Z' as const, factor: -1, elements: [1] };
     model.analysis = { selfWeight: [weight] };

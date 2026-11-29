@@ -1317,11 +1317,11 @@ export async function validateAndSolve2DAsync(
   const prep = prepareSolve2D(model, weights, onKinematic);
   if (prep === null || typeof prep === 'string') return prep;
 
-  const cacheKey = prep.wireKey;
+  const cacheKey = `${prep.wireKey}|${JSON.stringify(weights)}`;
   const cached = solveCacheGet(cacheKey);
   if (cached) {
     console.log(`Estructura resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    return withPlanarLoads(certifiable({ ...cached } as AnalysisResults, '2d', () => input2DToWireObject(prep.input)), { weights });
+    return cached as AnalysisResults;
   }
 
   try {
@@ -1335,9 +1335,10 @@ export async function validateAndSolve2DAsync(
     }
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    const finalResults = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const certified = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const finalResults = withPlanarLoads(certified, { weights });
     solveCacheSet(cacheKey, finalResults);
-    return withPlanarLoads(finalResults, { weights });
+    return finalResults;
   } catch (err: any) {
     console.error('Solver error:', err);
     return knownIssueRefusal(err) ?? t('svc.solverError').replace('{n}', localizeEngineText(errorText(err, String(err))));
