@@ -173,7 +173,7 @@ describe('beam bar generation', () => {
     expect(check({ ...placed, segments: moved })).toBe('illegal');
   });
 
-  it.skip.each([true, false])('known wrong result: #2670 checks both new ends of a locked through-bar with an empty plan %s', empty => {
+  it.each([true, false])('known wrong result: #2670 checks both new ends of a locked through-bar with an empty plan %s', empty => {
     const data = input(empty ? {
       bottom: { count: 2, diameterMm: 20 },
       topStart: { count: 2, diameterMm: 16 }, topEnd: { count: 2, diameterMm: 16 },
@@ -192,6 +192,26 @@ describe('beam bar generation', () => {
     for (const x of [2.1, 4.1]) expect(cuts(2.1, 4.1).find(c => c.actual === x)?.legality).toBe('illegal');
     expect(cuts(0, data.L).filter(c => c.legality === 'illegal')).toHaveLength(beam.cutoffs.filter(c => c.legality === 'illegal').length);
     expect(cuts(0.001, data.L).find(c => c.actual === 0.001)?.legality).toBe('illegal');
+  });
+
+  it('recognizes a declared lap only while both final pieces cover it at the declared separation', () => {
+    const beam = generateBeamBars(input({
+      bottom: { count: 2, diameterMm: 20 }, topPurpose: { start: 'stirrupHanger', end: 'stirrupHanger' },
+    }));
+    const [left, right] = beam.bars.filter(b => b.id.includes('bot-cont'));
+    const segment = (bar: typeof left, x0: number, x1: number) => {
+      const base = bar!.segments[0]!;
+      const start = { ...base.start, x: x0 }, end = { ...base.end, x: x1 };
+      return { ...bar!, segments: [{ ...base, start, end, length: x1 - x0 }] };
+    };
+    const a = segment(left, -0.1, 4), b = segment(right, 2, 6.1);
+    const p = a.segments[0]!.end, q = b.segments[0]!.start;
+    const lap = { fromBarId: a.id, toBarId: b.id, from: q, to: p, offset: Math.hypot(q.y - p.y, q.z - p.z) };
+    const ends = (bars: typeof a[], offset: number) => beam.checkPlacedCuts(bars, undefined, [{ ...lap, offset }]).cuts.map(c => c.actual);
+    expect(ends([a, b], lap.offset)).toEqual([]);
+    expect(ends([a], lap.offset)).toEqual([4]);
+    expect(ends([segment(left, -0.1, 3.9), b], lap.offset).sort()).toEqual([2, 3.9]);
+    expect(ends([a, b], lap.offset / 2).sort()).toEqual([2, 4]);
   });
 
   it('generates physical bars, cut-offs and stirrup zones', () => {

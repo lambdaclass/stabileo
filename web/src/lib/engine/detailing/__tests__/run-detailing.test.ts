@@ -409,3 +409,24 @@ it('withholds a cutoff proof when a pinned stirrup replaces the checked reinforc
   expect(changed.flatMap(a => a.provenance.trace)
     .some(note => note.includes('Corte derecho') && note.includes('9.7.3.5(a)'))).toBe(false);
 });
+
+it('known wrong result: #2670 blocks a locked new interior bar end when the beam had no cutoffs', () => {
+  const data = scenario();
+  const regions = data.outcomes.get(12)!.accepted!.regions!;
+  regions.bottomSpan.count = 2;
+  for (const action of data.contexts.get(12)!.stations!.comboResults[0]!.stations) action.my = Math.max(action.my, 0);
+  const original = runDetailing(data).assemblies.flatMap(a => a.bars).find(b => b.id.includes('e12-bot-cont'))!;
+  expect(original).toBeDefined();
+  const body = original.segments.reduce((a, b) => a.length > b.length ? a : b);
+  expect(body.kind).toBe('straight');
+  expect(body.start.x).toBeLessThan(4.1);
+  expect(body.end.x).toBeGreaterThan(4.1);
+  const shortened = { ...body, end: { ...body.end, x: 4.1 }, length: 4.1 - body.start.x };
+  const retained = [...original.segments.slice(0, original.segments.indexOf(body)), shortened];
+  const locked = { ...original, segments: retained, cuttingLength: retained.reduce((n, s) => n + s.length, 0), endTreatment: { kind: 'straight' as const }, locked: true };
+  const before = runDetailing({ ...data, lockedBars: [{ ...original, locked: true }] }).assemblies;
+  expect(before.flatMap(a => a.unsupported).some(c => c.key === 'detailing.cutoff.unverified')).toBe(false);
+  const after = runDetailing({ ...data, lockedBars: [locked] }).assemblies;
+  expect(after.flatMap(a => a.bars).find(b => b.id === original.id)?.segments.at(-1)?.end.x).toBe(4.1);
+  expect(after.flatMap(a => a.unsupported)).toContainEqual(expect.objectContaining({ key: 'detailing.cutoff.unverified', params: { element: 12, x: '4.100' } }));
+});

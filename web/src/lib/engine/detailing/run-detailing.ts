@@ -2693,8 +2693,8 @@ function detailMembers(raw: RunDetailingInput): RunDetailingResult {
       bars: [...gen.bars, ...transversePaths],
       requiredTransversePieces,
       unsupported: gen.unsupported,
-      checkCutoffs: gen.cutoffs.length ? (placed) => {
-        const checked = gen.checkPlacedCuts(placed, materialised.sourcesByBar);
+      checkCutoffs: (placed, assembly) => {
+        const checked = gen.checkPlacedCuts(placed, materialised.sourcesByBar, materialised.laps, assembly);
         return {
           conditions: checked.cuts.filter(cut => cut.legality === 'illegal').map(cut => ({
             key: 'detailing.cutoff.unverified', scope: { elementIds: [id] }, refs: cut.refs,
@@ -2702,7 +2702,7 @@ function detailMembers(raw: RunDetailingInput): RunDetailingResult {
           })),
           trace: checked.trace,
         };
-      } : undefined,
+      },
       maturity: deriveMaturity({
         implemented: true, refs: [...gen.refs, ...anchor.refs], benchmarks: [],
       }).maturity,

@@ -4,7 +4,7 @@ export type CutoffLegality = 'notInTension' | 'lowShear' | 'doubleArea' | 'extra
 
 export interface Cutoff {
   /** Position where the steel is theoretically no longer needed, m. */
-  theoretical: number;
+  theoretical?: number;
   /** Position after the §9.7.3.3 extension, m — where the bar actually stops. */
   actual: number;
   /** Which §9.7.3.5 provision legalises terminating here. */

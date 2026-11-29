@@ -64,6 +64,8 @@ import { shearFy } from '../codes/argentina/cirsoc201-basis';
 
 // ─── Inputs ──────────────────────────────────────────────────────
 
+type CutoffLap = { fromBarId: string; toBarId: string; from: Point3; to: Point3; offset: number };
+
 export interface MomentStation {
   axialCompression?: number;
   /** Position along the member, m from the i end. */
@@ -594,7 +596,7 @@ export interface GeneratedBeam {
   bars: BarPath[];
   cutoffs: Cutoff[];
   cutoffTrace: string[];
-  checkPlacedCuts: (bars: readonly BarPath[], sourcesByBar?: ReadonlyMap<string, ReadonlySet<string>>) => { cuts: Cutoff[]; trace: string[] };
+  checkPlacedCuts: (bars: readonly BarPath[], sourcesByBar?: ReadonlyMap<string, ReadonlySet<string>>, laps?: readonly CutoffLap[], assembly?: ReadonlyMap<string, BarPath>) => { cuts: Cutoff[]; trace: string[] };
   stirrupZones: StirrupZone[];
   /**
    * PHYSICAL transverse reinforcement — every closed stirrup and crosstie as a real bar.
@@ -663,10 +665,10 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
   const trace: string[] = [];
   const unsupported: string[] = [];
   const cutoffs: Cutoff[] = [];
-  const terminations: Array<{ theoretical: number; actual: number; diameterMm: number; towardEnd: boolean; label: string }> = [];
-  const termination = (theoretical: number, diameterMm: number, towardEnd: boolean, label: string, placedAt?: number) => {
+  const terminations: Array<{ theoretical: number; actual: number; diameterMm: number; towardEnd: boolean; face: 'top' | 'bottom'; label: string }> = [];
+  const termination = (theoretical: number, diameterMm: number, towardEnd: boolean, face: 'top' | 'bottom', label: string, placedAt?: number) => {
     const actual = placedAt ?? cutoffPosition(theoretical, input.d, diameterMm, towardEnd);
-    terminations.push({ theoretical, actual, diameterMm, towardEnd, label });
+    terminations.push({ theoretical, actual, diameterMm, towardEnd, face, label });
     return actual;
   };
   const bars: BarPath[] = [];
@@ -1126,8 +1128,8 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
             `más corto que el que admite 9.7.3.3 (${Math.max(0, l).toFixed(2)}–${Math.min(input.L, r).toFixed(2)} m).`);
         }
       }
-      termination(xLeft ?? from, input.bottom.diameterMm, false, 'Corte izquierdo', from);
-      termination(xRight ?? to, input.bottom.diameterMm, true, 'Corte derecho', to);
+      termination(xLeft ?? from, input.bottom.diameterMm, false, 'bottom', 'Corte izquierdo', from);
+      termination(xRight ?? to, input.bottom.diameterMm, true, 'bottom', 'Corte derecho', to);
       trace.push(`Corte editado de la armadura inferior en x = ${from.toFixed(3)} y ${to.toFixed(3)} m.`);
       for (let i = 0; i < curtailable; i++) {
         const o = botSlots[continuing + i] ?? { layer: 0, x: 0, y: 0, z: 0 };
@@ -1160,8 +1162,8 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
         }));
       }
     } else {
-      const from = termination(calculated.theoreticalLeft, input.bottom.diameterMm, false, 'Corte izquierdo', calculated.left);
-      const to = termination(calculated.theoreticalRight, input.bottom.diameterMm, true, 'Corte derecho', calculated.right);
+      const from = termination(calculated.theoreticalLeft, input.bottom.diameterMm, false, 'bottom', 'Corte izquierdo', calculated.left);
+      const to = termination(calculated.theoreticalRight, input.bottom.diameterMm, true, 'bottom', 'Corte derecho', calculated.right);
       for (let i = 0; i < curtailable; i++) {
         const o = botSlots[continuing + i] ?? { layer: 0, x: 0, y: 0, z: 0 };
         barLayers[`e${input.elementId}-bot-cut-${i}`] = o.layer;
@@ -1289,7 +1291,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     const theoretical = xCut ?? (atStart ? nominal : input.L - nominal);
     const calculated = cutoffPosition(theoretical, input.d, t.group.diameterMm, atStart);
     const editedCut = atStart ? input.cuts?.topI : input.cuts?.topJ;
-    const actual = termination(theoretical, t.group.diameterMm, atStart, `Armadura superior ${t.side}: corte`, editedCut);
+    const actual = termination(theoretical, t.group.diameterMm, atStart, 'top', `Armadura superior ${t.side}: corte`, editedCut);
     refs.push(c('9.7.3.4', 'longitud embebida de la armadura continua'));
     if (editedCut !== undefined) {
       trace.push(`Armadura superior ${t.side}: corte editado en x = ${editedCut.toFixed(3)} m (el cálculo lo ponía en ${calculated.toFixed(3)} m).`);
@@ -1754,8 +1756,15 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
   trace.push(`${transverse.length} pieza(s) transversales fabricadas ` +
     `(${transverse.filter((p) => p.shape === 'crosstie').length} ganchos suplementarios).`);
 
-  function checkPlacedCuts(paths: readonly BarPath[], sourcesByBar?: ReadonlyMap<string, ReadonlySet<string>>) {
-    if (!cutoffs.length) return { cuts: [], trace: [] };
+  const stationOf = (p: Point3) => dot({ x: p.x - input.origin.x, y: p.y - input.origin.y, z: p.z - input.origin.z }, input.axis);
+  const sameStation = (x: number, y: number) => Math.abs(x - y) < 1e-9;
+  const plannedEnds = new Map<string, typeof terminations>();
+  for (const bar of cageBars) {
+    plannedEnds.set(bar.id, terminations.filter(end => end.diameterMm === bar.diameterMm && end.face === bar.face
+      && sameStation(end.actual, end.towardEnd ? bar.to : bar.from)));
+  }
+
+  function checkPlacedCuts(paths: readonly BarPath[], sourcesByBar?: ReadonlyMap<string, ReadonlySet<string>>, laps: readonly CutoffLap[] = drawnLaps, assembly?: ReadonlyMap<string, BarPath>) {
     const byId = new Map(paths.map(path => [path.id, path]));
     const longitudinal = projectCage(paths);
     const cuts = cutoffs.map((plan, i): Cutoff => {
@@ -1791,7 +1800,42 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
         && demand <= resistanceAt(x, stirrupZones, extra.minAvOverS, longitudinal)) return checked;
       return { ...checked, legality: 'illegal', note: '§9.7.3.5 — Vu / φVn: —' };
     });
-    return { cuts, trace: cuts.map((cut, i) => `${terminations[i]!.label} en x = ${cut.actual.toFixed(3)} m. ${cut.note}`) };
+    const trace = cuts.map((cut, i) => `${terminations[i]!.label} en x = ${cut.actual.toFixed(3)} m. ${cut.note}`);
+    const lapBodies = (bar: BarPath, lo: number, hi: number) => bar.segments.filter(segment => {
+      const a = stationOf(segment.start), b = stationOf(segment.end);
+      return segment.kind === 'straight' && sameStation(Math.abs(a - b), segment.length)
+        && Math.min(a, b) <= lo + 1e-9 && Math.max(a, b) >= hi - 1e-9;
+    });
+    const isSplice = (bar: BarPath, x: number) => laps.some(lap => {
+      const otherId = lap.fromBarId === bar.id ? lap.toBarId : lap.toBarId === bar.id ? lap.fromBarId : undefined;
+      const other = otherId && (byId.get(otherId) ?? assembly?.get(otherId));
+      if (!other || other.role !== 'longitudinal') return false;
+      const a = stationOf(lap.from), b = stationOf(lap.to);
+      if (!(sameStation(a, x) || sameStation(b, x))) return false;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      if (!(hi > lo)) return false;
+      return lapBodies(bar, lo, hi).some(first => lapBodies(other, lo, hi).some(second => {
+        const rel = { x: first.start.x - second.start.x, y: first.start.y - second.start.y, z: first.start.z - second.start.z };
+        const normal = dot(rel, input.axis);
+        const offset = Math.hypot(rel.x - input.axis.x * normal, rel.y - input.axis.y * normal, rel.z - input.axis.z * normal);
+        return offset <= lap.offset + 1e-9;
+      }));
+    });
+    for (const bar of paths) {
+      if (bar.role !== 'longitudinal' || !bar.segments.length) continue;
+      const ids = [bar.id, ...(sourcesByBar?.get(bar.id) ?? [])];
+      const ends = [stationOf(bar.segments[0]!.start), stationOf(bar.segments.at(-1)!.end)];
+      for (const [i, x] of ends.entries()) {
+        if (x <= (input.supportFaceI ?? 0) || x >= input.L - (input.supportFaceJ ?? 0)) continue;
+        const towardEnd = x > ends[1 - i]!;
+        if (ids.some(id => plannedEnds.get(id)?.some(end => end.towardEnd === towardEnd
+          && end.diameterMm === bar.diameterMm && sameStation(x, end.actual))) || isSplice(bar, x)) continue;
+        const note = `${bar.id} · §9.7.3.3 / §9.7.3.5 · x = ${x.toFixed(3)} m`;
+        cuts.push({ actual: x, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note });
+        trace.push(note);
+      }
+    }
+    return { cuts, trace };
   }
   const placed = checkPlacedCuts([...bars, ...transverse.map(piece => piece.path)]);
   trace.push(...placed.trace);
