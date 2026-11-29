@@ -83,7 +83,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     end
   end
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 a key released on submit keeps the assignment on submit", %{
     assignment: a,
     token: token
@@ -96,7 +95,8 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     assert (request(:put, "/#{a.id}", switch, owner) |> json_body(200))["data"]["reveal"] ==
              "after_close"
 
-    assert (request(:put, "/#{a.id}", %{"reveal" => "on_submit"}, owner) |> json_body(200))[
+    assert (request(:put, "/#{a.id}", %{"reveal" => "on_submit"}, owner)
+            |> json_body(200))[
              "data"
            ]["reveal"] == "on_submit"
 

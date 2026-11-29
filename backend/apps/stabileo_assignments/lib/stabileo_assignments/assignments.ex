@@ -227,6 +227,17 @@ defmodule StabileoAssignments.Assignments do
        else: :ok
   end
 
+  defp admission_editable(%Assignment{reveal: "on_submit"} = assignment, changeset) do
+    at = now()
+
+    released =
+      Map.has_key?(changeset.changes, :reveal) and
+        Repo.all(from(t in AssignmentAttempt, where: t.assignment_id == ^assignment.id))
+        |> Enum.any?(&StabileoAssignments.Exams.reveal_allowed?(assignment, &1, at))
+
+    if released, do: {:error, :assignment_started}, else: :ok
+  end
+
   defp admission_editable(_, _), do: :ok
 
   defp exercise_editable(assignment, attrs) do
