@@ -137,6 +137,17 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     expect(det.tops.map((l) => l.dir)).toContain('x');
     expect(det.tops[0]!.z).toBeGreaterThan(r.h / 2);
   });
+
+  it.skip('known wrong result: #2670 draws and schedules the top bars the cap was given', async () => {
+    const { footingDetail } = await import('../footing-detail');
+    const r = footingRow(eccentric, counted, undefined, fmt);
+    const det = footingDetail(r, rulesFor('cirsoc201-2025').bends);
+    expect(det.tops.map((l) => l.dir)).toContain('x');
+    const { scheduleElements } = await import('../schedule/pieces');
+    const scheduled = scheduleElements({ footing: [r], line: [], slab: [], column: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.025 })[0]!.pieces.filter(p => p.kind === 'footingTop');
+    expect(scheduled.map(p => [p.axis, p.shape.dia, p.count])).toEqual(det.tops.map(t => [t.dir, r.adopted.tops![t.dir]!.dia, t.positions.length]));
+    expect(det.tops[0]!.z).toBeGreaterThan(r.h / 2);
+  });
 });
 
 describe('a pile pulled', () => {

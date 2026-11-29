@@ -13,7 +13,7 @@ export const tr = (k: string, p?: Record<string, string | number>) => (p ? `${k}
 export const ctx = (scale: number): PlanCtx => ({ scale, fmt, tr });
 
 const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
-const bctx = { mat: { fc: 30, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
+export const bctx = { mat: { fc: 30, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
 
 /** A two-span continuous beam on three columns, hogging over the middle one. */
 export function twoSpanLine(L1 = 5, L2 = 4) {

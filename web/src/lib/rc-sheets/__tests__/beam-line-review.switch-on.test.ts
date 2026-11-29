@@ -35,6 +35,23 @@ describe('a continuous beam line', () => {
     expect(mid(pulled).phiPos).toBeLessThan(mid(plain).phiPos - 10);
   });
 
+  it.skip('known wrong result: #2670 reads each station\'s capacity with the axial force that comes with its moment', () => {
+    const plain = beamLine(rows(), ctx, undefined, fmt);
+    const pulled = beamLine(rows({ n: -300 }), ctx, plain.adopted, fmt);
+    const mid = (l: typeof plain) => l.envelope.find((e) => Math.abs(e.x - 2.5) < 1e-9)!;
+    const data = rows();
+    for (const p of data[0]!.demand.env!) {
+      if (p.x === 2.5) p.nPos = -300;
+      if (p.x === 0.25) p.nNeg = -300;
+    }
+    const mixed = beamLine(data, ctx, plain.adopted, fmt);
+    for (const [i, e] of mixed.envelope.entries()) {
+      expect(e.phiPos).toBeCloseTo((e.x === 2.5 ? pulled : plain).envelope[i]!.phiPos, 9);
+      expect(e.phiNeg).toBeCloseTo((e.x === 0.25 ? pulled : plain).envelope[i]!.phiNeg, 9);
+    }
+    expect(mid(pulled).phiPos).toBeLessThan(mid(plain).phiPos - 10);
+  });
+
   it('credits a hooked end only with what it develops between the hook and the support face', () => {
     const a: LineAdopted = { bottom: { count: 2, dia: 12 }, top: { count: 2, dia: 16 }, supportTop: [{ count: 2, dia: 16 }, { count: 2, dia: 16 }], spanBottom: [{ count: 0, dia: 12 }] };
     const narrow = beamLine(rows({ end: { kind: 'beam', half: 0.1 } }), ctx, a, fmt);

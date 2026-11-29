@@ -95,6 +95,16 @@ describe('overlapping footings', () => {
     expect(rectanglesOverlap(sq(0, 0, 1), diamond)).toBe(false);
   });
 
+  it.skip('known wrong result: #2670 are found by separating axes, turned or not', () => {
+    const sq = (cx: number, cy: number, h: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => ({ x: cx + u! * h, y: cy + v! * h }));
+    expect(rectanglesOverlap(sq(0, 0, 1), sq(1.9, 0, 1))).toBe(true);
+    expect(rectanglesOverlap(sq(0, 0, 1), sq(2.1, 0, 1))).toBe(false);
+    expect(rectanglesOverlap(sq(0, 0, 1), sq(2.1, 0, 1), 0.2)).toBe(true);
+    const diamond = [{ x: 1.8, y: 0.8 }, { x: 2.8, y: 1.8 }, { x: 1.8, y: 2.8 }, { x: 0.8, y: 1.8 }];
+    expect(rectanglesOverlap(sq(0, 0, 1), diamond.map(p => ({ x: p.x - 0.4, y: p.y - 0.4 })))).toBe(true);
+    expect(rectanglesOverlap(sq(0, 0, 1), diamond)).toBe(false);
+  });
+
   it('fail both rows with a line naming the other', () => {
     expect(a.B + b.B).toBeGreaterThan(3);
     expect(footingOverlaps([a, b]).groups).toEqual([[a.key, b.key]]);

@@ -84,6 +84,19 @@ describe('slab plan under CIRSOC 201-2025 and the FIUBA criteria', () => {
     }
   });
 
+  it.skip('known wrong result: #2670 develops slab bars by the general expression, with cb from the cover and spacing', () => {
+    const { rows, geom } = single();
+    const p = slabPlan('N1', rows, geom, plan, CIRSOC_SLAB_PLAN);
+    const sizes = [...new Set(p.packages.map(pk => pk.bars.dia))].sort((a, b) => a - b);
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(p.anchorage.map(a => a.dia).sort((a, b) => a - b)).toEqual(sizes);
+    for (const a of p.anchorage) {
+      const s = Math.min(...p.packages.filter((pk) => pk.bars.dia === a.dia).map((pk) => pk.bars.spacing));
+      expect(a.ld).toBeCloseTo(cirsocSlabDevelopment(ctx.mat, a.dia, false, 0.15, { cover: 0.025, spacing: s }).ldM, 9);
+      expect(a.ld).toBeLessThan(ACI_SLAB_PLAN.line.development({ mat: ctx.mat, cover: 0.025, stirrupDia: 0, diameters: ctx.diameters, torsion: 'equilibrium' }, a.dia, false, 0.15) + 1e-9);
+    }
+  });
+
   it('adds a corner package top and bottom both ways at each exterior corner held by beams: a square of ln,max/5 with the largest bottom steel', () => {
     const { rows, geom } = single();
     const p = slabPlan('N1', rows, geom, plan, CIRSOC_SLAB_PLAN);
@@ -111,6 +124,24 @@ describe('slab plan under CIRSOC 201-2025 and the FIUBA criteria', () => {
     const p = slabPlan('N1', rows, { level: 'N1', beams: frame([0, 5, 10], [0, 6]), columns: [] }, plan, CIRSOC_SLAB_PLAN);
     expect(p.checks.filter((c) => c.kind === 'corner')).toHaveLength(2 * 4 * 2);
     expect(p.packages.filter((pk) => pk.kind === 'corner').every((pk) => pk.from < 4.5 || pk.to > 5.5)).toBe(true);
+    const narrow = [demand('N', 0, 3, 0, 7, [2, 22, 0, 0])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
+    expect(slabPlan('N1', narrow, { level: 'N1', beams: frame([0, 3], [0, 7]), columns: [] }, plan, CIRSOC_SLAB_PLAN).checks.some((c) => c.kind === 'corner')).toBe(false);
+    const ec2 = rulesFor('en1992-1-1');
+    const e = slabPlan('N1', [demand('A', 0, 5, 0, 6, [12, 9, 0, 0])].map((d) => ec2.slabRow(d, ctx, undefined, f)), { level: 'N1', beams: frame([0, 5], [0, 6]), columns: [] }, plan, ec2.slabPlan);
+    expect(e.packages.some((pk) => pk.kind === 'corner')).toBe(false);
+  });
+
+  it.skip('known wrong result: #2670 puts no corner bars where a panel continues past the corner, in a one-way panel, nor under EC2', () => {
+    const rows = [demand('A', 0, 5, 0, 6, [12, 9, 6, 6]), demand('B', 5, 10, 0, 6, [12, 9, 6, 6])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
+    const p = slabPlan('N1', rows, { level: 'N1', beams: frame([0, 5, 10], [0, 6]), columns: [] }, plan, CIRSOC_SLAB_PLAN);
+    expect(p.checks.filter((c) => c.kind === 'corner')).toHaveLength(2 * 4 * 2);
+    const corners = p.packages.filter(pk => pk.kind === 'corner');
+    expect(corners).toHaveLength(16);
+    for (const pk of corners) {
+      const x = pk.dir === 'x' ? pk : pk.band, y = pk.dir === 'y' ? pk : pk.band;
+      expect(x.to < 1.4 || x.from > 8.6).toBe(true);
+      expect(y.to < 1.4 || y.from > 4.6).toBe(true);
+    }
     const narrow = [demand('N', 0, 3, 0, 7, [2, 22, 0, 0])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
     expect(slabPlan('N1', narrow, { level: 'N1', beams: frame([0, 3], [0, 7]), columns: [] }, plan, CIRSOC_SLAB_PLAN).checks.some((c) => c.kind === 'corner')).toBe(false);
     const ec2 = rulesFor('en1992-1-1');
