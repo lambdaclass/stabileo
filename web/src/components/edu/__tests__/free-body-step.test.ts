@@ -348,3 +348,18 @@ describe('the shown free body bar', () => {
     expect(shownBar(1.5, 3)).toBe(0);
   });
 });
+
+it('gives each end of a cantilevered L-frame the clockwise joint moment that balances the joint', () => {
+  const model: ModelSpec = {
+    nodes: [[0, 0], [0, 3], [3, 3]], elements: [[0, 1], [1, 2]],
+    supports: [{ node: 0, type: 'fixed' }], nodalLoads: [{ node: 2, fy: -10 }],
+  };
+  const bars = freeBodyBars(model);
+  const [column, beam] = freeBodyTruth(model, bars, solved(model))!;
+  expect(bars.map((b) => b.nodes)).toEqual([[0, 1], [1, 2]]);
+  expect(column!.i.M).toBeCloseTo(-30, 9);
+  expect(column!.j.M).toBeCloseTo(30, 9);
+  expect(beam!.i.M).toBeCloseTo(-30, 9);
+  expect(beam!.j.M).toBeCloseTo(0, 9);
+  expect(column!.j.M + beam!.i.M).toBeCloseTo(0, 9);
+});
