@@ -128,7 +128,7 @@ describe('intermediate face bars in a column elevation', () => {
   const code = 'cirsoc201-2025' as const;
   const opts = { scale: 25, fmt: f, tr: (k: string) => k, code, endZones: false, group: 'g' };
   const low = columnRow({ ...storey(0.4, 900, 15), key: 'column:1:0' }, ctx, cage, f);
-  const upper = (onFooting = false) => columnRow(storey(0.4, 700, 10), ctx, cage, f, { fromBelow: true, onFooting });
+  const upper = (onFooting = false) => columnRow(storey(0.4, 700, 10), ctx, cage, f, { fromBelow: true, ...(onFooting ? { onFooting: true as const } : {}) });
 
   it.each([false, true])('known wrong result: #2670 exported face-bar pieces overlap through the actual lap, footing %s', onFooting => {
     const row = upper(onFooting), lap = columnTieLayout(row, code).lap!;
