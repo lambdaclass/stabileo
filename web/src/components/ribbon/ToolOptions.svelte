@@ -75,7 +75,7 @@
     {/each}
   {/if}
 {:else}
-  <span class="tb-hint">{t('float.' + uiStore.currentTool)}</span>
+  <span class="tb-hint" title={t('float.' + uiStore.currentTool)}>{t('float.' + uiStore.currentTool)}</span>
 {/if}
 
 <style>

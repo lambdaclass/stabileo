@@ -80,9 +80,9 @@ export function buildSettings(): TourStep[] {
 
     {
       id: 'live',
-      target: '.live-calc-btn',
+      target: '.cfg-check:has([data-testid="cfg-live-calc"])',
       title: t('demo.settings.liveTitle'),
-      description: t('demo.settings.liveDesc'),
+      description: t('demo.settings.liveDescSwitch'),
       position: 'left',
       allowInteraction: true,
     },

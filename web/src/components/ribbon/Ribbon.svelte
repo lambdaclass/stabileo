@@ -3,6 +3,7 @@
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
   import { enterPlane, enterSpace } from '../../lib/store/workspace-switch';
+  import { modeLock } from '../../lib/store/mode-lock.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../../lib/geometry/coordinate-system';
   import { uiStore, EDIT_TOOLS } from '../../lib/store/ui.svelte';
   import { historyStore } from '../../lib/store/history.svelte';
@@ -213,6 +214,7 @@
           icon: () => (threeD ? 'view2d' : 'view3d'),
           labelKey: () => (threeD ? 'ribbon.view2d' : 'ribbon.view3d'),
           action: () => {
+            if (modeLock.locked) { modeLock.ask(threeD ? 'plane' : 'space'); return; }
             if (!threeD) enterSpace();
             else if (enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
           },

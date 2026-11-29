@@ -20,6 +20,7 @@ import { seedProStarterLibrary } from '../pro/pro-starter-library';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
+import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
 import { tp } from '../i18n';
@@ -112,6 +113,8 @@ export interface TabState {
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
   viewBase?: ViewBase;
+  /** Held in its mode: switching asks first. */
+  modeLocked?: boolean;
 }
 
 let tabIdCounter = 0;
@@ -142,6 +145,7 @@ function createTabManager() {
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.simplified2DMode ? uiStore.simplified2DStats : null,
       viewBase: viewBase.current ?? undefined,
+      modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
       diagramType: resultsStore.diagramType,
@@ -242,6 +246,7 @@ function createTabManager() {
       uiStore.simplified2DMode = !!state.simplified2D;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
+      modeLock.locked = !!state.modeLocked;
 
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
@@ -520,6 +525,7 @@ function createTabManager() {
       fmStepsStore.clear();
       uiStore.resetSession();
       resetSwitchBackup();
+      modeLock.locked = false;
       announce();
     },
 
@@ -648,6 +654,7 @@ function createTabManager() {
         detailingRef: undefined,
         design: undefined,
         viewBase: undefined,
+        modeLocked: undefined,
         simplified2D: null,
       };
       tabs = [...updated, copy];
@@ -674,6 +681,7 @@ function createTabManager() {
         detailingRef: undefined,
         design: undefined,
         viewBase: undefined,
+        modeLocked: undefined,
         simplified2D,
       }];
     },

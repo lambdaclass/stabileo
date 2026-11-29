@@ -90,6 +90,8 @@
     viewProInBasic, moveViewToNewTab, viewName, type Workspace,
   } from './lib/store/workspace-switch';
   import { viewBase, viewEdited } from './lib/store/view-base.svelte';
+  import { modeLock } from './lib/store/mode-lock.svelte';
+  import ModeLockDialog from './components/shell/ModeLockDialog.svelte';
   import { shellLayout } from './lib/store/shell-layout.svelte';
 
   /**
@@ -743,6 +745,7 @@
   function switchWorkspace(target: Workspace) {
     const from = currentWorkspace();
     if (from === target) return;
+    if (modeLock.locked) { modeLock.ask(target); return; }
     if (target === 'pro') {
       enterPro();
       uiStore.proPanelVisible = true;
@@ -1888,10 +1891,7 @@
     {:else}
       <div class="ribbon-shell">
         <WorkspaceSwitch current={workspace} onSwitch={switchWorkspace} />
-        <div class="ribbon-stack">
-          <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
-          <ToolOptionsBar />
-        </div>
+        <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
       </div>
     {/if}
   {/if}
@@ -2148,6 +2148,7 @@
         </ContainmentBanner>
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
+        {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
           <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />
         {/if}
@@ -2395,6 +2396,11 @@
   {#if downgradeTo}
     <ProToBasicDialog target={downgradeTo} onView={viewInBasic} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
   {/if}
+  {#if modeLock.asking}
+    <ModeLockDialog current={workspace} target={modeLock.asking}
+      onUnlock={() => { const to = modeLock.asking!; modeLock.locked = false; switchWorkspace(to); }}
+      onCancel={() => modeLock.cancel()} />
+  {/if}
   {#if uiStore.appMode === 'basico' || uiStore.appMode === 'pro'}
     {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />{/if}
     {#if examplesUi.view === 'tutorials'}<TutorialsDialog onStart={startTutorial} />{/if}
@@ -2523,7 +2529,7 @@
 
 {#if uiStore.toasts.length > 0}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
-    {#each uiStore.toasts as toast}
+    {#each uiStore.toasts as toast (toast.id)}
       <div class="toast toast-{toast.type}">
         <span>{toast.message}</span>
         {#if toast.actionId === 'split-at-nodes'}
@@ -2982,7 +2988,7 @@
   .pn-settings-gear { font-size: 1rem; }
   .simplified-banner {
     position: absolute;
-    top: 4px;
+    bottom: 62px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 90;
@@ -3374,7 +3380,6 @@
     min-width: 0;
   }
   .ribbon-shell > :global(.ribbon), .ribbon-shell > :global(.pro-ribbon) { flex: 1; min-width: 0; }
-  .ribbon-stack { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .panels-left :global(.basic-panel),
   .panels-left .sidebar.right,
   .panels-left .pro-panel-reopen { order: -1; }

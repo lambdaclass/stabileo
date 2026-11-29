@@ -283,7 +283,7 @@ async function shot(page: Page): Promise<string> {
   if (box) await page.mouse.move(box.x + box.width - 24, box.y + box.height - 24);
   await page.waitForTimeout(three ? 500 : 250);
   const buf = await viewport(page, three).screenshot({
-    style: '.toast-container, .live-calc-error { visibility: hidden !important; }',
+    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"] { visibility: hidden !important; }',
     animations: 'disabled',
   });
   return buf.toString('base64');
@@ -447,6 +447,8 @@ async function memberMiddle(page: Page): Promise<{ x: number; y: number } | null
       const a = h.nodeScreenPos(e.i), b = h.nodeScreenPos(e.j); if (!a || !b) continue;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       if (view && (mid.x < view.left || mid.x > view.right || mid.y < view.top || mid.y > view.bottom)) continue;
+      const top = document.elementFromPoint(mid.x, mid.y);
+      if (top && top.tagName !== 'CANVAS') continue;
       const l = Math.hypot(a.x - b.x, a.y - b.y);
       if (l > len) { len = l; best = mid; }
     }

@@ -83,17 +83,77 @@ test.describe('@smoke the title bar and the panel side', () => {
   });
 
   for (const width of [1440, 1100]) {
-    test(`at ${width} px the model starts at the same height in Basic and in Professional`, async ({ page }) => {
+    test(`at ${width} px Basic's tool options float over the model, which starts right under the ribbon`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await openBasic(page);
-      const top = async () => Math.round((await page.locator('.viewport-container').boundingBox())!.y);
-      await expect(page.getByTestId('tool-options-bar')).toBeVisible();
-      const basic = await top();
-      await page.getByTestId('ws-pro').click();
-      await expect(page.getByTestId('pro-ribbon')).toBeVisible();
-      expect(await top()).toBe(basic);
+      const bar = page.getByTestId('tool-options-bar');
+      await expect(bar).toBeVisible();
+      const model = (await page.locator('.viewport-container').boundingBox())!;
+      const box = (await bar.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(model.y);
+      expect(box.x).toBeGreaterThanOrEqual(model.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(model.x + model.width + 1);
+      const ribbon = (await page.getByTestId('ribbon').boundingBox())!;
+      expect(model.y).toBeLessThanOrEqual(ribbon.y + ribbon.height + 1);
     });
   }
+
+  test('the options bar is dragged by its grip, stays on the model when the window shrinks, and goes back on a double click', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await openBasic(page);
+    const bar = page.getByTestId('tool-options-bar');
+    const grip = page.getByTestId('tool-options-grip');
+    const start = (await bar.boundingBox())!;
+    const g = (await grip.boundingBox())!;
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(g.x + g.width / 2 + 2000, g.y + g.height / 2 + 250, { steps: 8 });
+    await page.mouse.up();
+    const model = (await page.locator('.viewport-container').boundingBox())!;
+    const moved = (await bar.boundingBox())!;
+    expect(moved.y).toBeGreaterThan(start.y + 200);
+    expect(moved.x + moved.width).toBeLessThanOrEqual(model.x + model.width - 7);
+    expect(moved.x + moved.width).toBeGreaterThan(model.x + model.width - 12);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('stabileo-options-bar-pos'))).not.toBeNull();
+
+    await page.setViewportSize({ width: 1000, height: 600 });
+    await expect.poll(async () => {
+      const m = (await page.locator('.viewport-container').boundingBox())!;
+      const b = (await bar.boundingBox())!;
+      return b.x >= m.x && b.x + b.width <= m.x + m.width + 1 && b.y + b.height <= m.y + m.height + 1;
+    }).toBe(true);
+
+    await grip.dblclick();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('stabileo-options-bar-pos'))).toBeNull();
+    const m = (await page.locator('.viewport-container').boundingBox())!;
+    const back = (await bar.boundingBox())!;
+    expect(Math.abs(back.x + back.width / 2 - (m.x + m.width / 2))).toBeLessThan(2);
+    expect(back.y - m.y).toBeLessThan(14);
+  });
+
+  test('a tab held in its mode asks before switching, and the hold belongs to that tab', async ({ page }) => {
+    await openBasic(page);
+    await loadModel(page, 'portal-frame');
+    await page.getByTestId('ws-lock').click();
+    await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('ws-space').click();
+    const ask = page.getByTestId('mode-lock-ask');
+    await expect(ask).toBeVisible();
+    await page.getByTestId('mode-lock-keep').click();
+    await expect(ask).toHaveCount(0);
+    await expect(page.locator('.tab-bar .tab').first()).toHaveAttribute('data-mode', '2D');
+
+    await page.locator('.tab-add').click();
+    await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('.tab-bar .tab').first().click();
+    await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('ws-space').click();
+    await page.getByTestId('mode-lock-unlock').click();
+    await expect(page.locator('.tab-bar .tab').first()).toHaveAttribute('data-mode', '3D');
+    await expect(page.getByTestId('ws-lock')).toHaveAttribute('aria-pressed', 'false');
+  });
 
   test('File › New project opens a tab', async ({ page }) => {
     await openBasic(page);
@@ -284,7 +344,7 @@ test.describe('@smoke one tab, three modes', () => {
 
   test('a model goes 2D → 3D → Professional and back down unchanged, with no question', async ({ page }) => {
     await openBasic(page);
-    await expect(page.getByTestId('workspace-switch').locator('button')).toHaveCount(3);
+    await expect(page.getByTestId('workspace-switch').locator('.mode-toggle button')).toHaveCount(3);
     await loadModel(page, 'portal-frame');
     const before = await members(page);
 

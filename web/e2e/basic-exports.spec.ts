@@ -54,7 +54,7 @@ test.describe('Básico exports', () => {
     await page.locator('.combos-fold > summary').click();
     await page.getByTestId('load-cases-toggle').check();
     await page.getByTestId('selfweight-toggle').uncheck();
-    if (space) await page.getByRole('button', { name: '3D', exact: true }).click();
+    if (space) await page.getByTestId('ws-space').click();
     await page.evaluate(() => window.__stabileoActions.solve());
 
     for (const [set, expected, absent] of [
