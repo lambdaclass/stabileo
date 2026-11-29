@@ -7,12 +7,12 @@ or legal text.
 
 | Country | Codes | Notes |
 |---|---|---|
-| India | IS 875 Parts 1, 2, 3 (2015) and 5; IS 1893 Part 1:2016 with Amendments 1 (2017) and 2 (2020); IS 456:2000; IS 13920:2016; IS 800:2007 | IS 1893-1:2025 was notified in November 2025 and withdrawn in March 2026. The 2016 edition applies. |
+| India | IS 875 Parts 1, 2, 3 (2015) and 5; IS 1893 Part 1:2016 with Amendments 1 (2017) and 2 (2020); IS 456:2000; IS 13920:2016; IS 800:2007 | The 2025 seventh revision split IS 1893 into Part 1 (general provisions) and Part 5 (buildings); both were withdrawn in March 2026, and the BIS listing still shows them withdrawn (checked). The 2016 edition applies. Part 1 was published on 22 Dec 2025 per a shop listing of the BIS record; earlier notes said November (to confirm). |
 | Indonesia | SNI 1726:2019 (seismic), SNI 1727:2020 (loads), SNI 2847:2019 (concrete), SNI 1729:2020 (steel) | SNI 1727 has no wind map, so wind speed is typed |
 | Pakistan | BCP 2021 | The only gazette notification found makes the 2007 seismic provisions binding |
-| Philippines | NSCP 2015 | The eighth edition was presented in 2024 and is not adopted |
+| Philippines | NSCP 2015 | The eighth edition was launched in 2024 (checked), moving seismic from UBC 97 to ASCE 7-05; no DPWH order adopting it was found (to confirm) |
 | Bangladesh | BNBC 2020 | A law in the gazette |
-| Saudi Arabia | SBC 2024 (301 loads, 304 concrete) | Mandatory since 30 June 2025 |
+| Saudi Arabia | SBC 2024 (301 loads, 304 concrete) | Mandatory since 30 June 2025, after a 180-day transition from January 2025 (three secondary sources, to confirm). The mother editions of SBC 301 and 304-2024 were not found; the 2018 editions follow ASCE 7-16 and ACI 318-14 |
 
 ## Where they come from
 

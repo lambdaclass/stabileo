@@ -25,6 +25,9 @@ documents every code Stabileo implements or plans to implement:
 | [planned/east-asia.md](planned/east-asia.md) | China, Korea and Japan |
 | [planned/russia-vietnam-iran-egypt.md](planned/russia-vietnam-iran-egypt.md) | Russia, Central Asia, Vietnam, Iran and Egypt |
 | [planned/canada-australia-nz.md](planned/canada-australia-nz.md) | Canada, Australia and New Zealand |
+| [planned/central-america-caribbean-andes.md](planned/central-america-caribbean-andes.md) | Ecuador, Central America, the Caribbean, Venezuela, Bolivia and the Southern Cone |
+| [planned/africa-middle-east.md](planned/africa-middle-east.md) | Africa and the Middle East, with the 2026-11 re-verification of Egypt, Saudi Arabia and Iran |
+| [planned/southeast-asia-pacific.md](planned/southeast-asia-pacific.md) | Hong Kong, Taiwan, Thailand, Singapore, Malaysia, Nepal, Myanmar and the rest of Southeast Asia |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -107,7 +110,7 @@ flowchart LR
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]
-  EN --> NAS["EN + national annexes<br/>EU, EFTA, Singapore, Malaysia"]
+  EN --> NAS["EN + national annexes<br/>EU, EFTA, Malaysia"]
   EN -. "EN 1998-1:2004" .-> TCVN9386["TCVN 9386<br/>Vietnam"]
   EN -. "EN 1998 spectrum" .-> BNBC
   EC2["EN 1992-1-1<br/>concrete"] --> BSEC2["BS EN 1992-1-1 + UK NA"]
@@ -119,12 +122,50 @@ flowchart LR
   EN -. "EN 1998" .-> ECP201["ECP 201<br/>Egypt"]
   EN -. "EN 1998, in part" .-> KZ["SP RK 2.03-30<br/>Kazakhstan"]
   SP --> TCVN2737["TCVN 2737 loads<br/>Vietnam"]
+
+  ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
+  ASCE7 -. "7-22" .-> NSE["AGIES NSE 2024<br/>Guatemala"]
+  ACI -. "318S-19" .-> NSE
+  ASCE7 -. "7-05" .-> REP["REP-2021<br/>Panamá"]
+  ACI -. "318-19" .-> REP
+  ACI -. "318-08" .-> CSCR["CSCR-2010<br/>Costa Rica"]
+  NTC["NTC CDMX 2023<br/>Mexico"] -. "close" .-> CSCR
+  NTC -. "close" .-> RNC["RNC-07<br/>Nicaragua"]
+  ASCE7 -. "7-16 via IBC 2018" .-> PRBC["PRBC 2018<br/>Puerto Rico"]
+  UBC -. "UBC 94" .-> CHOC["CHOC-08<br/>Honduras"]
+
+  EN -. "EN 1990, 1998" .-> SI413["SI 412, SI 413:2023<br/>Israel"]
+  EN -. "EN 1998" .-> RPA["RPA 2024<br/>Algeria"]
+  EN --> KSEN["KS EN + Kenyan NA<br/>Kenya"]
+  EC2 --> KSEN
+  EN --> ESEN["ES EN 1990–1998:2015<br/>Ethiopia"]
+  EN -. "EN 1990, 1998 adapted" .-> SANS["SANS 10160<br/>South Africa"]
+  UBC -. "close" .-> RPS["RPS 2000/2011<br/>Morocco"]
+  ASCE7 -. "7-16" .-> DBC["DBC 2021<br/>Dubai"]
+  ACI -. "318-19" .-> DBC
+  EN -. "q, DCL/DCN" .-> OSC["OSC 2013<br/>Oman"]
+  ASCE7 -. "7-16 spectrum shape" .-> OSC
+  ASCE7 -. "7-10 via IBC 2012" .-> ISC["Seismic Code 2014<br/>Iraq"]
+
+  UKNA --> SGNA["SS EN + Singapore NA"]
+  ACI -. "318-99 factors and φ" .-> THMR["MR 2566<br/>Thailand"]
+  ACI -. "318-05" .-> TWRC["Concrete design spec 2017<br/>Taiwan"]
+  ASCE7 -. "7-05" .-> MNBC["MNBC 2020/2025 Part 3<br/>Myanmar"]
+  ACI -. "318-08" .-> MNBC
+  EN -. "EN 1998 spectrum" .-> NBC105["NBC 105:2025<br/>Nepal"]
+  IS["IS 875, IS 1893<br/>India"] -. "seismic weight" .-> NBC105
+  IS --> NBC103["NBC 103, NBC 104<br/>Nepal"]
 ```
 
 A solid arrow means the code adopts its mother's procedures with its own values; a dotted arrow means it
 follows an older edition or keeps only part of the structure. The edition each derived code follows decides
 which profile it extends. Pakistan's BCP 2021 points to ASCE 7-16, so it needs a 7-16 profile beside 7-22.
 [RELATIONS.md](RELATIONS.md) has the numbers behind each relation.
+
+Singapore's national annexes to EN 1990 and 1991-1-1 state that they adopt the UK ones, so Singapore extends
+the UK profile rather than plain EN. Costa Rica and Nicaragua resemble the Mexican NTC without descending from it,
+so neither fills a gap from it. Nepal takes its loads from India's IS 875 and only the seismic weight from
+IS 1893.
 
 China (GB), India (IS), Japan (AIJ) and Egypt (ECP) have their own lineages and are mapped code by code. Bangladesh's
 BNBC 2020 is a hybrid: the EN 1998 spectrum shape, ASCE 7 R and Cd, and India's seismic mass rule.
@@ -149,6 +190,9 @@ already runs, and whether the code text is available for free.
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |
 | Canada, Australia, New Zealand | NBC 2020 Part 4 (2025 edition adopted by mid-2027); AS/NZS 1170.0–3 and AS 1170.4 through NCC 2025; NZS 1170.5 through B1/VM1 Second Edition | CSA A23.3:19 (2024 edition revises φ); AS 3600; NZS 3101 | NBC free from the NRC; NCC free, AS sold; New Zealand-only standards free |
+| Central America, the Caribbean, Ecuador, Bolivia | NEC-15 (on ASCE 7-10); AGIES NSE 2024 (on ASCE 7-22); REP-2021 (on ASCE 7-05); CSCR-2010; R-001; PRBC 2018; COVENIN 1756; NBDS-2023 | ACI 318 editions from 318-08 to 318S-19 by reference | Ecuador, Costa Rica, Guatemala, Panamá and Dominican texts official and free |
+| Africa, the Middle East | KS EN (Kenya), ES EN (Ethiopia), SI 412/413:2023 (Israel), SANS 10160 (South Africa), RPA 2024 (Algeria), DBC 2021 (Dubai), OBC 2024 and OSC 2013 (Oman), Iraq 2014 | EN 1992 national annexes; ACI 318 in the Gulf; BS 8110 practice | mostly sold; Dubai and Kenya free |
+| Southeast Asia, Hong Kong, Taiwan, Nepal | SS EN and MS EN with national annexes; Thai MR 2566 with DPT 1301/1302-61; Taiwan seismic specification (2022); Hong Kong codes of practice; NBC 105:2025; MNBC 2020/2025 | Hong Kong concrete 2013; Taiwan concrete (ACI 318-05); ACI 318-99 factors in Thailand | Hong Kong, Taiwan, Thai regulations, Nepal and Myanmar free; Singapore and Malaysia sold |
 
 Steel (AISC 360 and 341, EN 1993 including 1-8 for connections, CIRSOC 301), timber (NDS, EN 1995) and masonry
 (TMS 402, EN 1996) follow the concrete design sheets.

@@ -12,7 +12,7 @@ the 2026-11 map found; it involves no purchase or contract.
 | Kazakhstan | SP RK 2.03-30-2017* (seismic) | A hybrid between the Russian structure and EN 1998 |
 | Vietnam | TCVN 2737:2023 (loads), TCVN 9386-1:2025 and 9386-5:2025 (seismic, replacing 9386:2012), TCVN 5574:2018 (concrete), QCVN 02:2022/BXD (site accelerations) | Loads and concrete follow the Russian line; seismic follows EN 1998 |
 | Iran | Standard 2800, 5th edition (mandatory for new public-funded contracts from 22 June 2026); National Building Regulations Topics 6, 9 and 10 | Projects started under the 4th edition keep it |
-| Egypt | ECP 201-2012 (loads), ECP 203-2020 (concrete; the English version official since 2024), ECP 205 (steel) | Sold by HBRC; no legal free copy found |
+| Egypt | ECP 201-2012 (loads), ECP 203-2020 (concrete; the English version official since 2024), ECP 205 (steel) | Sold by HBRC; no legal free copy found. In August 2026 the HBRC head announced a "third edition of the Egyptian code" within two months without naming which code; no decree was found by November (to confirm) |
 
 ## How they work
 

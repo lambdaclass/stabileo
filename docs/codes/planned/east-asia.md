@@ -33,7 +33,8 @@ in the 2026-11 map were not read in an official text or a faithful copy.
 | EN 1998-1, type 1, ground B | 0.60 | 0.30 |
 | Japan, Co = 0.2 / Co = 1.0 | 0.20 / 1.00 | 0.18 / 0.91 |
 
-In China the site class changes only the corner period, never the plateau. Korea's highest zone has a 500-year PGA
+The Chinese values at 1 s assume site class II and design group 2, so Tg = 0.40 s; another site or group moves
+only that corner. The site class changes only the corner period, never the plateau. Korea's highest zone has a 500-year PGA
 of 0.11 g and cannot reach this site.
 
 **Strength asked of members:**
@@ -44,6 +45,10 @@ of 0.11 g and cannot reach this site.
 **Drift.** China's limit for concrete frames, 1/550 under the frequent earthquake, is about 0.005 of elastic drift
 at the design level. That is five to six times stricter than ASCE, Korea or Japan (about 0.025 to 0.029) and twice
 EN.
+
+The 1/550 limit, the strong-column factors (1.7 to 1.2) and the axial limits (0.65 to 0.90) come from GB/T 50011,
+the recommended standard: the general code GB 55002 carries γEh, γRE, αmax and the minimum storey shear, and none
+of the three. A profile has to cite them to GB/T 50011.
 
 **Live loads.**
 - **Japan:** three values per room. Offices are 2.9 kN/m² for slabs, 1.8 for frames and 0.8 for the seismic mass.
