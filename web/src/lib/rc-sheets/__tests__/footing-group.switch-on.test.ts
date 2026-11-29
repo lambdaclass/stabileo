@@ -150,3 +150,18 @@ it('the live and exported multi-row mat elevations identify their X projection',
   const views = groupPlans(row, { scale: 25, group: 'mat', fmt, tr: t, code: 'cirsoc201-2025' });
   expect(views.find(d => d.key.endsWith(':sec'))?.title).toBe(row.name + ' · ' + title);
 });
+
+it.skip('known wrong result: #2670 — a lifted preloaded strip balances incremental and total reactions', () => {
+  const strip = winklerStrip({ S: 6, b: 1, EI: 2e5, ks: 20000, ends: 1, loads: [{ s: 0.3, P: 600, M: 0 }], dx: 0.1, preload: 5 });
+  let increment = 0, total = 0, moment = 0;
+  for (const [i, q] of strip.q.entries()) {
+    const width = i === 0 || i === strip.q.length - 1 ? 0.05 : 0.1;
+    increment += q * width;
+    total += (q + 5) * width;
+    moment += q * width * strip.s[i]!;
+  }
+  expect(strip.q).toContain(-5);
+  expect(increment).toBeCloseTo(600, 3);
+  expect(total).toBeCloseTo(630, 3);
+  expect(moment).toBeCloseTo(600 * 0.3, 3);
+});
