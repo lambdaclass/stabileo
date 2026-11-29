@@ -238,3 +238,24 @@ test('known wrong result: #2613 — replay rejects an emitted import missing fro
   assert.equal(replay.status, 1);
   assert.match(replay.stderr, /import edges/i);
 });
+
+test.skip('known wrong result: #2613 — dictionary credit requires locale-dependent app startup requests', t => {
+  const { write, run } = routeFixture(t);
+  write('src/lib/i18n/locales/browser/it.ts', 'export default { title: "Italiano" };');
+  write('src/lib/i18n/locales/browser/nl.ts', 'export default { title: "Nederlands" };');
+  write('src/index.js', 'import("./App.js");');
+  const app = (boot) => `
+    const it = () => import("./lib/i18n/locales/browser/it.ts");
+    const nl = () => import("./lib/i18n/locales/browser/nl.ts");
+    const lang = navigator.language.slice(0, 2);
+    const ready = () => window.dispatchEvent(new Event("stabileo-app-ready"));
+    ${boot}.then(ready);
+  `;
+  write('src/App.js', app('Promise.all([it(), nl()])'));
+  const both = run('--update');
+  assert.notEqual(both.status, 0);
+  assert.match(both.stderr, /dictionary requests/);
+  write('src/App.js', app('Promise.resolve(lang === "it" ? it() : lang === "nl" ? nl() : null)'));
+  const selected = run('--update');
+  assert.equal(selected.status, 0, selected.stderr);
+});
