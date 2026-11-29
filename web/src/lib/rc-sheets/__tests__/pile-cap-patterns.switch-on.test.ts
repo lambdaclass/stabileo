@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { pileBars, pilePatterns } from '../pile-cap';
+import { pileBars, pilePattern, pilePatterns } from '../pile-cap';
 import { criteriaOf } from '../criteria';
 import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
 
@@ -34,6 +34,19 @@ describe('the patterns a count of piles is tried in', () => {
     expect(square.some((p) => new Set(p.map(([, y]) => y)).size === 1)).toBe(false);
     expect(pilePatterns(7, 1.5, 'x', 1)).toEqual([]);
   });
+});
+
+it.skip.each([1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 25, 30, 36])('known wrong result: #2670 the pattern of %i piles lays exactly that many, in both directions', (n) => {
+  for (const along of ['x', 'y'] as const) {
+    const p = pilePattern(n, 1.5, along);
+    expect(p, along).toHaveLength(n);
+    expect(new Set(p.map(([x, y]) => `${x},${y}`)).size, along).toBe(n);
+    if (n > 1) expect(gap(p), along).toBeGreaterThanOrEqual(1.5 - 1e-9);
+  }
+});
+
+it.skip('known wrong result: #2670 a count no pattern lays is refused, not rounded up to a fuller grid', () => {
+  for (const n of [7, 11, 13]) expect(() => pilePattern(n, 1.5, 'x'), String(n)).toThrow();
 });
 
 describe('a cap under a wall', () => {
