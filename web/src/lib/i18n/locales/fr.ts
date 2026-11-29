@@ -16930,6 +16930,7 @@ const fr: Translations = {
   "rcSheets.foundation.pileLayersHint": "Une seule couche vaut pour toute la longueur. La pointe agit sur la section du pieu et le frottement sur son périmètre ; les valeurs sont admissibles et ne sont pas divisées à nouveau. Les profondeurs se mesurent depuis le terrain, au pied du poteau : une semelle sur pieux fondée plus bas prend ses pieux depuis sa face inférieure.",
   "rcSheets.foundation.pilesChosen": "La règle a choisi des pieux : aucune fondation superficielle ne porte avec la pression admissible donnée.",
   "rcSheets.v.pileStrata": "Charge admissible d'un pieu, des couches du profil de sol",
+  "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",
   "rcSheets.v.pileLoad": "Charge de service du pieu le plus chargé",

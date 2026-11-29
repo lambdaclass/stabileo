@@ -16669,6 +16669,7 @@ const zh: Translations = {
   "rcSheets.foundation.pileLayersHint": "只有一层时适用于全桩长。桩端作用于桩截面，侧摩阻作用于周长；这些值为容许值，不再折减。 深度自柱脚处的地面起算：埋得更深的承台，其桩自承台底面向下计算。",
   "rcSheets.foundation.pilesChosen": "规则选择了桩：在给定的容许承载力下，没有任何浅基础满足要求。",
   "rcSheets.v.pileStrata": "单桩容许荷载，来自土层剖面的各土层",
+  "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",
   "rcSheets.v.pileLoad": "受力最大的桩在正常使用下的荷载",

@@ -8,7 +8,7 @@ const row = (lu: number) => ({
   checks: { tieMax: 0.2, shearX: 0, shearY: 0 },
 }) as ColumnRow;
 
-it.skip('known wrong result: #2670 refuses a partial column tie layout at the existing 2000-tie limit', () => {
+it('known wrong result: #2670 refuses a partial column tie layout at the existing 2000-tie limit', () => {
   expect(columnTieLayout(row(400), 'aci318-19').ties).toHaveLength(2000);
   expect(() => columnTieLayout(row(400.2), 'aci318-19')).toThrow(t('rcSheets.v.columnTieLimit'));
 });
