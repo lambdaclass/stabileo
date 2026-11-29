@@ -15,6 +15,8 @@ import { evaluateBeamSection } from '../../../codes/argentina/cirsoc201-beam-ker
 import { checkSteelCompression, checkSteelTension, type SteelDesignParams } from '../../../codes/argentina/cirsoc301';
 import { resolveTensionEnds } from '../../../verification-service';
 import { loadCodeFor } from '../../../../codes/families';
+import { velocityPressure as asceQz, KD_BUILDING } from '../../../../codes/asce7/wind';
+import { velocityPressure as cirsocQz } from '../../../../codes/cirsoc102/wind';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; });
@@ -169,5 +171,17 @@ describe('RELATIONS.md — shear without links, d = 500 mm, ρ = 1 %, f\'c 25 MP
     expect(Math.round(v * 100) / 100).toBe(0.44);
     const k = 1 + Math.sqrt(200 / 500);
     expect(Math.round(0.12 * k * Math.cbrt(100 * 0.01 * 25) * 100) / 100).toBe(0.57);
+  });
+});
+
+describe('C7 — wind velocity pressure, 50 m/s, exposure C, sea level, flat site', () => {
+  it('CIRSOC 102-2025 equals ASCE 7-22 with Kd above 5 m (zg rounded to 750 m against 2460 ft), and asks 1.8 % more below 4.57 m', () => {
+    const cirsoc = (z: number) => cirsocQz(z, { basicSpeed: 50, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: 10 } as never);
+    const asce = (z: number) => asceQz(z, { V: 50, exposure: 'C', kzt: 1, ke: 1 }) * KD_BUILDING;
+    for (const z of [5, 10, 30]) expect(cirsoc(z) / asce(z)).toBeCloseTo((2460 * 0.3048 / 750) ** (2 / 9.8), 9);
+    expect(cirsoc(3) / asce(3)).toBeCloseTo((5 / 4.572) ** (2 / 9.8) * (2460 * 0.3048 / 750) ** (2 / 9.8), 6);
+    expect(Math.round((cirsoc(3) / asce(3) - 1) * 1000) / 10).toBe(1.8);
+    expect(Math.round(cirsoc(10))).toBe(Math.round(0.613 * 2.41 * (10 / 750) ** (2 / 9.8) * 0.85 * 2500));
+    expect(Math.round(cirsoc(10))).toBe(1301);
   });
 });

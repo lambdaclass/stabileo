@@ -75,9 +75,10 @@ example or the code text, and the cause is recorded with the case.
 | Code | R1 | R2–R4 | R5–R6 | R7–R8 | Collaborators |
 |---|---|---|---|---|---|
 | CIRSOC 101-2025 | combinations (C6) | | | | to be invited |
+| CIRSOC 102-2025 | | velocity pressure against ASCE 7-22 (C7) | | | to be invited |
 | CIRSOC 201-2025 and 2005 | | | flexure and shear (C1, C2); INTI examples in the engine tests | | to be invited |
 | CIRSOC 301-2018 | | | | compression and bolted tension (C3, C5); INTI examples in the engine tests | to be invited |
-| ASCE 7-22 | combinations (C6) | | | | to be invited |
+| ASCE 7-22 | combinations (C6) | velocity pressure (C7) | | | to be invited |
 | ACI 318-19 | | | flexure (C1) | | to be invited |
 | AISC 360-16 | | | | C3, C5 | to be invited |
 | EN 1990, recommended values and the UK annex | combinations (C6) | | | | to be invited |

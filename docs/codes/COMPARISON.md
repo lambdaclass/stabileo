@@ -86,6 +86,19 @@ The factor sum on a dead load D and a live load L, as each implemented load basi
 | EN 1990 with the UK annex (ξ = 0.925) | 2.75 | 5.25 |
 | TS 500:2000 | 3.00 (1.4D + 1.6L) | 5.80 |
 
+### C7. Wind velocity pressure, mother and derived code
+
+The same 3-second gust of 50 m/s, exposure C, sea level, flat site, with Kd = 0.85 counted in both (ASCE 7-22 puts
+it in the pressure equation, CIRSOC 102-2025 keeps it in qz).
+
+| Height | ASCE 7-22 | CIRSOC 102-2025 |
+|---|---|---|
+| 10 m | 1301 N/m² | 1301 N/m² (−0.005 %: zg rounded to 750 m against 2460 ft) |
+| 3 m | Kz floored at 4.57 m | Kz floored at 5 m: +1.8 % |
+
+Inside one lineage the codes agree to the rounding of their constants; the difference sits where CIRSOC moved a
+threshold to a round metric value.
+
 ### Both sides together
 
 The C1 beam over a 6 m simple span, with the service loads that give 45 kN·m each (10 kN/m of D and 10 kN/m of
@@ -107,6 +120,7 @@ more. The two philosophies land within 3 % of each other here. These ratios are 
 | ACI 318-19 → CIRSOC 201-2025 | Identical flexure and shear (C1, C2) | Covers by exposure, the minimum slab steel, seismic detailing sent to INPRES-CIRSOC 103 Part II. See [aci-318-cirsoc-201.md](design/aci-318-cirsoc-201.md) |
 | ACI 318-05 → CIRSOC 201-2005 | Identical flexure; Vc = √f'c/6 (C2) | The edition change from 2005 to 2025 moves unreinforced shear by −40 % (C2). See [cirsoc-earlier.md](editions/cirsoc-earlier.md) |
 | AISC 360-10 → CIRSOC 301-2018 | φc 0.85 instead of 0.90 (C3, −5.6 %); identical tension (C5) | FL for rolled flanges, the printed F.5.3, mandatory slenderness limits 200 and 300. See [steel.md](design/steel.md) |
+| ASCE 7-22 → CIRSOC 102-2025 | Identical velocity pressure above 5 m; +1.8 % near the ground (C7) | Three maps where ASCE has four, minimum loads 0.75 and 0.40 kN/m² |
 | ASCE 7 → CIRSOC 101-2025 | Identical gravity combinations (C6) | Live loads, partitions, snow at service level factored by 1.6. See [RELATIONS.md](RELATIONS.md) |
 | EN 1990 → UK annex | +3.8 % at D = L, +2.9 % at D = 3L (C6) | Imposed loads, wind and snow methods. See [eurocodes.md](loads/eurocodes.md) |
 
@@ -151,7 +165,8 @@ ACI 318M to 0.17 or not) and the 318-19 family the 2025 one (68.7 kN).
 The next cases run through codes Stabileo already implements, so they can be pinned the same way:
 - the seismic base shear of a three-storey frame at one site under INPRES-CIRSOC 103, ASCE 7-22, EN 1998-1 and
   TBDY 2018;
-- wind pressure on a 10 m building under CIRSOC 102, ASCE 7-22, EN 1991-1-4, the UK annex and TS 498;
+- wind pressure on a 10 m building under EN 1991-1-4, the UK annex and TS 498 beside C7, once a common hazard is
+  defined that converts gust to mean speed openly;
 - a braced steel beam in flexure (CIRSOC 301, AISC 360, EN 1993) and the same beam with lateral-torsional
   buckling, once the three codes read the load height the same way;
 - a column under axial load and moment in concrete (CIRSOC 201, ACI 318, EN 1992).
