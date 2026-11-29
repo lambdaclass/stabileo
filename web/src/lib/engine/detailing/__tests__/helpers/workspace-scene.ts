@@ -32,6 +32,7 @@ import type { DocumentAssembly, DocumentModel } from '../../document-model';
 import type { DesignOutcomeSummary } from '../../element-status';
 import '../../../design/adapters/cirsoc201-adapter';
 import '../../../design/adapters/unsupported-adapter';
+import releasedBuilding from '../../../../../../legacy-projects/fixtures/pro-edificio-7p@b7b3468d045905ef9a36452d9b9bbc2f819b0c58.json';
 import { stateSuiteLateral } from '../../../../store/__tests__/suite-lateral';
 import { stateSuiteCovers } from '../../../../store/__tests__/suite-covers';
 
@@ -56,16 +57,25 @@ export interface WorkspaceScene {
 export interface Variant {
   rollBeams?: { ids: readonly number[]; degrees: number };
   unheldNodes?: readonly number[];
+  releasedUpperColumns?: true;
 }
 
 /** The five beams the flagship building's biaxial tests turn, and by how much. */
 export const ROLLED_BEAMS = { rollBeams: { ids: [88, 151, 153, 157, 164], degrees: 20 } } satisfies Variant;
 
 /** The flagship building as released before `example-core-foundation`, its core held at node 1 alone. */
-export const RELEASED_CORE: Variant = { unheldNodes: [118, 119, 120] };
+export const RELEASED_CORE: Variant = { unheldNodes: [118, 119, 120], releasedUpperColumns: true };
 
 /** Apply a variant to the loaded model, before it is solved. */
 export function applyVariant(variant: Variant): void {
+  if (variant.releasedUpperColumns) {
+    const upper = releasedBuilding.elements.filter(e => e.sectionId === 3);
+    expect(upper).toHaveLength(48);
+    for (const { id, nodeI, nodeJ, sectionId } of upper) {
+      expect(modelStore.elements.get(id)).toMatchObject({ nodeI, nodeJ, type: 'frame' });
+      modelStore.updateElementSection(id, sectionId);
+    }
+  }
   for (const nodeId of variant.unheldNodes ?? []) {
     const held = [...modelStore.supports.values()].filter((s) => s.nodeId === nodeId);
     expect(held.length, `node ${nodeId} is held in the loaded example`).toBe(1);
