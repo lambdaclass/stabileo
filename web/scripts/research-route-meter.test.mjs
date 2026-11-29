@@ -313,3 +313,57 @@ test('known wrong result: #2613 — replay treats a referenced public directory 
   assert.equal(replay.status, 0, replay.stderr);
   assert.match(replay.stdout, /\/app\/basic: \d+ bytes/);
 });
+
+const pageSelector = "import { loaders } from 'virtual:public-i18n'; export function ensure(loc) { const load = loaders[loc]; if (!load) return Promise.resolve(); return load(); }";
+const pagePath = "const parsePublicPath = path => ({ locale: path.split('/')[1] }); const i18n = { locale: 'en' };";
+
+function selectorRoute(t, calls) {
+  const fixture = publicDictionaryFixture(t);
+  fixture.write('src/labels.js', 'export default {}');
+  fixture.write('src/select.js', pageSelector + ' export function choose(locale) { return ensure(locale); }');
+  fixture.write('src/index.js', "import { ensure, choose } from './select.js'; " + pagePath + calls + " globalThis.app = () => import('./App.js');");
+  return fixture;
+}
+
+function landingAlternatives(fixture, ...args) {
+  const result = fixture.run('--update', ...args);
+  assert.equal(result.status, 0, result.stderr);
+  return Object.keys(JSON.parse(readFileSync(fixture.baseline, 'utf8')).localized['/en/'].alternatives).sort();
+}
+
+const acceptedCalls = "const start = parsePublicPath(location.pathname).locale ?? i18n.locale; async function boot() { await ensure(start); } boot();"
+  + " ensure(parsePublicPath(location.pathname).locale); globalThis.picker = { onChange: (code) => choose(code) }; ensure('en');";
+
+test('a selector called with the page locale at startup and from language switches selects one dictionary', { skip: 'known wrong result: #2613' }, t => {
+  assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls)), ['it', 'nl']);
+});
+
+test('a replayed artifact credits the same page locale selector as the direct build', { skip: 'known wrong result: #2613' }, t => {
+  const fixture = selectorRoute(t, acceptedCalls);
+  assert.deepEqual(landingAlternatives(fixture), ['it', 'nl']);
+  const artifact = join(dirname(fixture.baseline), 'artifact');
+  const capture = fixture.run('--export-artifact', artifact);
+  assert.equal(capture.status, 0, capture.stderr);
+  const replay = fixture.run('--from-artifact', artifact);
+  assert.equal(replay.status, 0, replay.stderr);
+  const graph = JSON.parse(readFileSync(join(artifact, 'graph.json'), 'utf8'));
+  delete graph.modules[Object.keys(graph.modules).find(id => id.endsWith('src/index.js'))];
+  writeFileSync(join(artifact, 'graph.json'), JSON.stringify(graph));
+  const missing = fixture.run('--from-artifact', artifact);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Missing public locale caller/);
+});
+
+for (const [site, call] of [
+  ['an untraced argument', 'ensure(globalThis.locale);'],
+  ['a second literal dictionary', "ensure('nl');"],
+  ['a forwarder called with an untraced argument', 'choose(globalThis.locale);'],
+  ['a value reference', 'globalThis.later = ensure;'],
+  ['a reassigned page locale', 'let begin = parsePublicPath(location.pathname).locale; begin = globalThis.locale; ensure(begin);'],
+  ['a call outside an event handler property', "globalThis.picker = { run: (code) => choose(code) };"],
+  ['a dynamic import of the selector module', "import('./select.js').then(m => m.ensure(globalThis.locale));"],
+]) {
+  test(`a selector with ${site} beside its accepted calls charges every dictionary`, t => {
+    assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls + ' ' + call)), []);
+  });
+}
