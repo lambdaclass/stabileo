@@ -48,6 +48,7 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
   let features: BuildFeatures;
   let e2e = false;
   let testing = false;
+  const oauthCallback = (html: string) => html.replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(features.research)));
   const plugin: Plugin = {
     name: 'public-build-switches',
     config(_config, { mode, command }) {
@@ -68,9 +69,12 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
       e2e = config.env.VITE_E2E === '1';
     },
     transformIndexHtml(html, ctx) {
-      return ctx.path === '/oauth-callback.html' ? html.replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(features.research))) : html;
+      return ctx.path === '/oauth-callback.html' ? oauthCallback(html) : html;
     },
     generateBundle() {
+      const fileName = 'oauth-callback.html';
+      const html = readFileSync(resolve(__dirname, fileName), 'utf8');
+      this.emitFile({ type: 'asset', fileName, source: oauthCallback(html) });
       if (e2e) this.emitFile({ type: 'asset', fileName: 'e2e-features.json', source: JSON.stringify(features) });
     },
   };
@@ -351,7 +355,6 @@ const baseConfig = defineConfig({
       }
     : {
         target: 'esnext',
-        rollupOptions: { input: { index: resolve(__dirname, 'index.html'), oauth: resolve(__dirname, 'oauth-callback.html') } },
         modulePreload: { resolveDependencies: preloads.resolveDependencies },
       },
   optimizeDeps: {
