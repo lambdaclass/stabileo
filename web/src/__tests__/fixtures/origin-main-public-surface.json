@@ -218,6 +218,9 @@
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
       "it",
       "zh"
     ],
@@ -225,6 +228,9 @@
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
       "it",
       "zh"
     ],
@@ -282,6 +288,9 @@
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
       "it",
       "zh"
     ],
@@ -289,6 +298,9 @@
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
       "it",
       "zh"
     ],
@@ -323,7 +335,13 @@
       "zh"
     ],
     "/research/benchmarks/shell-obstacle-course": [
-      "en"
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
     ]
   }
 }

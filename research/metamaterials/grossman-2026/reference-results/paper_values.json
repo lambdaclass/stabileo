@@ -60,9 +60,9 @@
     ]
   },
   "triangular_lattice_moduli": {
-    "where": "Fig. 9 at eta = 0 (read from the vector data in paper_figures_vector.json)",
+    "where": "Fig. 9, first mean-line points at eta = 0.01002 (PDF vector data in paper_figures_vector.json)",
     "B": 0.8633,
     "G": 0.4312,
-    "note": "unit spring constant and spacing; consistent with the exact values sqrt(3)/2 and sqrt(3)/4"
+    "note": "Unit spring constant and spacing. The first plotted means are for disordered realizations."
   }
 }
