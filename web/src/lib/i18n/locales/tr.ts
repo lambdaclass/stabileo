@@ -683,7 +683,7 @@ const tr: Translations = {
   'fm.s5.check': 'Kontrol: rijitlik yöntemiyle çözülen esas sistemin bir yer değiştirmesi olarak okunduğunda aynı katsayı {v} çıkar.',
   'fm.mx.explanation': 'Tüm yöntem tek ekranda: esneklik matrisi [δ], yük terimleri ve çözüm. Çarpımını verdiği iki birim diyagramı görmek için bir katsayıya dokunun.',
   'fm.mx.clickCell': 'bir katsayıya dokunun',
-  'fm.mx.hinges': 'Mafsallar: mafsalda moment sıfırdır, bu nedenle orada her mᵢ sıfırlanır ve komşu çubukların [δ]\'ya katkısı azalır. Her bağımsız serbestlik GH\'yi de bir azaltır — bir hiperstatik bilinmeyen, [δ]\'da bir satır ve bir sütun eksik. Bir düğümdeki k çubuk ucunun hepsi mafsallıysa yalnızca k − 1 serbestlik verir.',
+  'fm.mx.hinges': 'Mafsallar: mafsalda moment sıfırdır, bu nedenle orada her mᵢ sıfırlanır ve komşu çubukların [δ]\'ya katkısı azalır. Her bağımsız serbestlik GH\'yi de bir azaltır — bir hiperstatik bilinmeyen, [δ]\'da bir satır ve bir sütun eksik. Bir düğümdeki k çubuk ucunun hepsi mafsallıysa ve düğümün dönmesini hiçbir mesnet ya da dönel yay tutmuyorsa yalnızca k − 1 serbestlik verir; biri tutuyorsa her mafsallı uç kendi momentini serbest bırakır, toplam k.',
   'fm.mx.truss': 'Kafes çubukları yalnızca eksenel kuvvet taşır: her katsayıdaki payları nᵢ·nⱼ·L/EA\'dır, çubuk boyunca sabittir ve eğilme terimi yoktur.',
   'fm.mx.barRedundant': 'Kaldırılan bir çubuk bir hiperstatik bilinmeyendir: Xᵢ = 1 altındaki kendi uzaması L/EA, δᵢᵢ\'ye girer — bıraktığı açıklık çubuğun kendi şekil değiştirmesiyle kapanmalıdır.',
   'fm.mx.agrees': 'Aynı yapı rijitlik yöntemiyle aynı mesnet tepkilerini ve uç kuvvetlerini verir.',

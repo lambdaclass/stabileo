@@ -1021,7 +1021,7 @@ const es: Record<string, string> = {
   'fm.s5.check': "Verificación: leído como desplazamiento de la fundamental resuelta por rigidez, el mismo coeficiente vale {v}.",
   'fm.mx.explanation': "Todo el método en una pantalla: la matriz de flexibilidad [δ], los términos de carga y la solución. Tocá un coeficiente para ver los dos diagramas unitarios cuyo producto lo forma.",
   'fm.mx.clickCell': "tocá un coeficiente",
-  'fm.mx.hinges': "Rótulas: en una rótula el momento es cero, así que todos los mᵢ se anulan ahí y las barras que la rodean aportan menos a [δ]. Cada liberación independiente además baja en uno el GH: una incógnita menos, una fila y una columna menos en [δ]. Si en un nudo están articulados los k extremos de barra, liberan solo k − 1.",
+  'fm.mx.hinges': "Rótulas: en una rótula el momento es cero, así que todos los mᵢ se anulan ahí y las barras que la rodean aportan menos a [δ]. Cada liberación independiente además baja en uno el GH: una incógnita menos, una fila y una columna menos en [δ]. Si en un nudo están articulados los k extremos de barra y ningún apoyo ni resorte rotacional restringe el giro del nudo, liberan solo k − 1; si alguno lo restringe, cada extremo articulado libera su propio momento, k en total.",
   'fm.mx.truss': "Las barras de reticulado sólo tienen esfuerzo normal: su aporte a cada coeficiente es nᵢ·nⱼ·L/EA, constante en la barra, sin término de flexión.",
   'fm.mx.barRedundant': "Una barra quitada es una incógnita: su propio alargamiento bajo Xᵢ = 1, L/EA, entra en δᵢᵢ; la separación que deja tiene que cerrarse con la deformación de la propia barra.",
   'fm.mx.agrees': "La misma estructura por el método de las rigideces da las mismas reacciones y esfuerzos.",

@@ -674,7 +674,7 @@ const de: Translations = {
   'fm.s5.check': 'Kontrolle: Als Verschiebung des mit dem Weggrößenverfahren berechneten Grundsystems abgelesen, beträgt dieselbe Zahl {v}.',
   'fm.mx.explanation': 'Das ganze Verfahren auf einem Bildschirm: die Nachgiebigkeitsmatrix [δ], die Lastglieder und die Lösung. Tippen Sie auf eine Zahl, um die beiden Einheitsmomentenlinien zu sehen, deren Produkt sie ist.',
   'fm.mx.clickCell': 'tippen Sie auf eine Zahl',
-  'fm.mx.hinges': 'Gelenke: Am Gelenk ist das Moment null, daher verschwindet dort jedes mᵢ, und die angrenzenden Stäbe tragen weniger zu [δ] bei. Jede unabhängige Freigabe senkt außerdem GH um eins — eine Überzählige weniger, eine Zeile und eine Spalte weniger in [δ]. Sind an einem Knoten alle k Stabenden gelenkig, geben sie nur k − 1 frei.',
+  'fm.mx.hinges': 'Gelenke: Am Gelenk ist das Moment null, daher verschwindet dort jedes mᵢ, und die angrenzenden Stäbe tragen weniger zu [δ] bei. Jede unabhängige Freigabe senkt außerdem GH um eins — eine Überzählige weniger, eine Zeile und eine Spalte weniger in [δ]. Sind an einem Knoten alle k Stabenden gelenkig und hält weder ein Lager noch eine Drehfeder die Knotenverdrehung, geben sie nur k − 1 frei; hält eines sie, gibt jedes gelenkige Ende sein eigenes Moment frei, insgesamt k.',
   'fm.mx.truss': 'Fachwerkstäbe tragen nur Normalkraft: Ihr Anteil an jeder Zahl ist nᵢ·nⱼ·L/EA, konstant entlang des Stabs, ohne Biegeanteil.',
   'fm.mx.barRedundant': 'Ein entfernter Stab ist eine Überzählige: Seine eigene Dehnung unter Xᵢ = 1, L/EA, geht in δᵢᵢ ein — der Spalt, den er hinterlässt, muss sich durch die Verformung des Stabs selbst schließen.',
   'fm.mx.agrees': 'Dasselbe Tragwerk liefert mit dem Weggrößenverfahren dieselben Reaktionen und Stabendkräfte.',

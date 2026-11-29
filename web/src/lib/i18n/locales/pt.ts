@@ -923,7 +923,7 @@ const pt: Translations = {
   'fm.s5.check': "Verificação: lido como deslocamento da fundamental resolvida por rigidez, o mesmo coeficiente vale {v}.",
   'fm.mx.explanation': "Todo o método numa tela: a matriz de flexibilidade [δ], os termos de carga e a solução. Toque um coeficiente para ver os dois diagramas unitários cujo produto o forma.",
   'fm.mx.clickCell': "toque um coeficiente",
-  'fm.mx.hinges': "Rótulas: numa rótula o momento é zero, então todos os mᵢ se anulam ali e as barras ao redor contribuem menos para [δ]. Cada liberação independente também baixa o GH em um: uma incógnita a menos, uma linha e uma coluna a menos em [δ]. Se num nó as k extremidades de barra estão rotuladas, liberam só k − 1.",
+  'fm.mx.hinges': "Rótulas: numa rótula o momento é zero, então todos os mᵢ se anulam ali e as barras ao redor contribuem menos para [δ]. Cada liberação independente também baixa o GH em um: uma incógnita a menos, uma linha e uma coluna a menos em [δ]. Se num nó as k extremidades de barra estão rotuladas e nenhum apoio nem mola rotacional restringe o giro do nó, liberam só k − 1; se algum o restringe, cada extremidade rotulada libera seu próprio momento, k no total.",
   'fm.mx.truss': "As barras de treliça só têm esforço normal: sua contribuição para cada coeficiente é nᵢ·nⱼ·L/EA, constante na barra, sem termo de flexão.",
   'fm.mx.barRedundant': "Uma barra retirada é uma incógnita: seu próprio alongamento sob Xᵢ = 1, L/EA, entra em δᵢᵢ; a separação que ela deixa tem que se fechar com a deformação da própria barra.",
   'fm.mx.agrees': "A mesma estrutura pelo método da rigidez dá as mesmas reações e esforços.",

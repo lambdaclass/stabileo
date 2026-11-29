@@ -672,7 +672,7 @@ const hu: Translations = {
   "fm.s5.check": "Ellenőrzés: az alaprendszer merevségi módszerrel megoldott elmozdulásaként olvasva ugyanez az együttható {v}.",
   "fm.mx.explanation": "A teljes módszer egy képernyőn: a [δ] hajlékonysági mátrix, a teherhatások és a megoldás. Koppintson egy együtthatóra, és megmutatjuk a két egységábrát, amelyek szorzata.",
   "fm.mx.clickCell": "koppintson egy együtthatóra",
-  "fm.mx.hinges": "Csuklók: a csuklónál a nyomaték nulla, ezért ott minden mᵢ eltűnik, és a mellette lévő rudak kevesebbel járulnak hozzá a [δ]-hoz. Minden független feloldás eggyel csökkenti a GH-t is — eggyel kevesebb határozatlan erő, eggyel kevesebb sor és oszlop a [δ]-ban. Ha egy csomópontban mind a k rúdvég csuklós, csak k − 1 feloldást adnak.",
+  "fm.mx.hinges": "Csuklók: a csuklónál a nyomaték nulla, ezért ott minden mᵢ eltűnik, és a mellette lévő rudak kevesebbel járulnak hozzá a [δ]-hoz. Minden független feloldás eggyel csökkenti a GH-t is — eggyel kevesebb határozatlan erő, eggyel kevesebb sor és oszlop a [δ]-ban. Ha egy csomópontban mind a k rúdvég csuklós, és a csomópont elfordulását sem támasz, sem forgási rugó nem gátolja, csak k − 1 feloldást adnak; ha valamelyik gátolja, minden csuklós rúdvég a saját nyomatékát oldja fel, összesen k-t.",
   "fm.mx.truss": "A rácsos rudak csak normálerőt viselnek: az egyes együtthatókhoz való hozzájárulásuk nᵢ·nⱼ·L/EA, a rúd mentén állandó, hajlítási tag nélkül.",
   "fm.mx.barRedundant": "Az elhagyott rúd határozatlan erő: a saját megnyúlása Xᵢ = 1 esetén, L/EA, belép a δᵢᵢ-be — a rés, amelyet hagy, a rúd saját alakváltozásával záródik be.",
   "fm.mx.agrees": "Ugyanez a szerkezet a merevségi módszerrel ugyanazokat a támaszerőket és végerőket adja.",

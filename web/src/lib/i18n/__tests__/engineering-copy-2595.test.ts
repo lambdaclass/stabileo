@@ -19,7 +19,7 @@ describe.each(LOCALES)('%s engineering copy (#2595)', (locale) => {
     expect(dict['fm.mx.hinges']).toMatch(/k − 1/);
   });
 
-  it.fails('known wrong result: #2595 k − 1 hinge releases holds only where no support or spring holds the joint rotation', () => {
+  it('k − 1 hinge releases holds only where no support or spring holds the joint rotation', () => {
     expect(dict['fm.mx.hinges']).toMatch(SPRING[locale]);
     expect(dict['fm.mx.hinges']).toMatch(/k − 1[^]*\bk\b/);
   });

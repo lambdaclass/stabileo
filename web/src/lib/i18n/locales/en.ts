@@ -1028,7 +1028,7 @@ const en: Record<string, string> = {
   'fm.s5.check': "Check: read as a displacement of the primary structure solved by stiffness, the same coefficient is {v}.",
   'fm.mx.explanation': 'The whole method on one screen: the flexibility matrix [δ], the load terms and the solution. Tap a coefficient to see the two unit diagrams whose product it is.',
   'fm.mx.clickCell': 'tap a coefficient',
-  'fm.mx.hinges': "Hinges: the moment is zero at a hinge, so every mᵢ vanishes there and the bars beside it contribute less to [δ]. Each independent release also lowers GH by one — one fewer redundant, one row and column fewer in [δ]. Where all k bar ends at a node are hinged, they release only k − 1.",
+  'fm.mx.hinges': "Hinges: the moment is zero at a hinge, so every mᵢ vanishes there and the bars beside it contribute less to [δ]. Each independent release also lowers GH by one — one fewer redundant, one row and column fewer in [δ]. Where all k bar ends at a node are hinged and no support or rotational spring holds the node's rotation, they release only k − 1; where one does, each hinged end releases its own moment, k in all.",
   'fm.mx.truss': "Truss bars carry axial force only: their share of each coefficient is nᵢ·nⱼ·L/EA, constant along the bar, with no bending term.",
   'fm.mx.barRedundant': "A removed bar is a redundant: its own stretch under Xᵢ = 1, L/EA, enters δᵢᵢ — the gap it leaves must close by the bar's own deformation.",
   'fm.mx.agrees': "The same structure by the stiffness method gives the same reactions and end forces.",
