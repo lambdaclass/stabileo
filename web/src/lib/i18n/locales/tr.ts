@@ -15589,6 +15589,8 @@ const tr: Translations = {
   "physical.desc.slab.pending": "Çizilmiş ve görünür, ancak henüz tipi yok: bir tip seçilene kadar hesabı durdurur.",
   "building.slabs.pendingBlocks": "Henüz tanımlanmamış döşemeler: {names}. Hesaplamadan önce tiplerini seçin.",
   "building.review.slabPending": "{name} döşemesinin henüz tipi yok ve hesabı durduruyor.",
+  "buildEdit.gripEnd": "Tıklayın, sonra bu ucun gideceği yere tıklayın",
+  "buildEdit.gripMove": "Tıklayın, sonra taşınacağı yere tıklayın",
 };
 
 export default tr;

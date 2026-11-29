@@ -387,3 +387,16 @@ export function fitEdgeBeams(slabId: number): number {
   });
   return n;
 }
+
+/** Select what an edit left: the physical elements' bars, and the slabs among them as whole plates. */
+export function selectPhysical(ids: readonly number[]): void {
+  const els = new Set<number>(), plates: number[] = [];
+  for (const id of ids) {
+    const g = modelStore.model.groups.get(id);
+    if (!g) continue;
+    for (const e of g.members.elements ?? []) els.add(e);
+    if (plateEntry(id)) plates.push(id);
+  }
+  uiStore.setSelection(new Set(), els, true);
+  if (plates.length) uiStore.selectPlates(plates, true);
+}

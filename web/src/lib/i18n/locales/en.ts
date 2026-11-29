@@ -15749,5 +15749,7 @@ const en: Record<string, string> = {
   "physical.desc.slab.pending": "Drawn and seen, but with no type yet: it stops the analysis until one is chosen.",
   "building.slabs.pendingBlocks": "Slabs still to define: {names}. Choose their type before solving.",
   "building.review.slabPending": "Slab {name} has no type yet, and stops the analysis.",
+  "buildEdit.gripEnd": "Click, then click where this end goes",
+  "buildEdit.gripMove": "Click, then click where it moves to",
 };
 export default en;

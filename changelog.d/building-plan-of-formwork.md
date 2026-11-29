@@ -36,3 +36,8 @@ analysis stops until it gets a type.
 At a step between slabs the beam follows, as in CYPECAD: a dropped beam keeps its top flush with the
 higher slab, and a flat one grows from the lower slab's underside to the higher one's top. A slab
 already placed takes a new rise from «Assign current type».
+
+What is selected in the plan view shows grips, as in AutoCAD: a beam's two ends and its middle, a
+column's centre. A click on an end and another on the plan carry that end there, the beam placed
+again so it frames into what it meets; a click on the middle or the centre moves the element. The
+points are taken with the drawing's snaps, aids and typed input.

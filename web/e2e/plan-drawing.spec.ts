@@ -413,6 +413,22 @@ test.describe('@smoke drawing the building on the plan', () => {
     const v5 = m.groups!.find(([, g]) => (g as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
     const xs = v5.members.elements.flatMap((id) => { const e = m.elements.find(([k]) => k === id)![1]; return [pos.get(e.nodeI)!.x, pos.get(e.nodeJ)!.x]; });
     expect(Math.max(...xs), 'it reaches the beam on the far side').toBeGreaterThan(5.8);
+
+    const v5y = async () => {
+      const mm = await model(page);
+      const p = new Map(mm.nodes);
+      const g = mm.groups!.find(([, x]) => (x as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
+      const e = mm.elements.find(([k]) => k === g.members.elements[0])![1];
+      return p.get(e.nodeI)!.y;
+    };
+    const y0 = await v5y();
+    await expect(page.getByTestId('plan-grip-mid'), 'grips on the beam selected').toBeVisible();
+    await page.getByTestId('plan-grip-mid').click();
+    await expect(page.getByTestId('plan-pick-bar')).toBeVisible();
+    await page.keyboard.type('@0;0.5');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    await expect.poll(async () => Math.round(((await v5y()) - y0) * 1000) / 1000, 'moved half a metre by its middle grip').toBe(0.5);
   });
 
   test('a boundary closes a panel without stiffness, and a joist slab placed there runs across the beam clicked', async ({ pro: page }) => {

@@ -15738,5 +15738,7 @@ const es: Record<string, string> = {
   "physical.desc.slab.pending": "Dibujada y visible, pero todavía sin tipo: frena el cálculo hasta que se elija uno.",
   "building.slabs.pendingBlocks": "Losas todavía sin definir: {names}. Elegí su tipo antes de calcular.",
   "building.review.slabPending": "La losa {name} todavía no tiene tipo y frena el cálculo.",
+  "buildEdit.gripEnd": "Hacé clic y después donde va este extremo",
+  "buildEdit.gripMove": "Hacé clic y después hacia dónde se mueve",
 };
 export default es;
