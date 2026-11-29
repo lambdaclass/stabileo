@@ -14,7 +14,7 @@ const creep = (puD: number) => makeColumnRow(EC2_SET)(col(puD), ctx, undefined, 
 
 describe('EC2 column creep: φef = φ(∞,t0)·M0Eqp/M0Ed (5.8.4(2))', () => {
   it('reads the full φ(∞,t0) where the quasi-permanent moment is not known, whatever share of the axial force is permanent', () => {
-    const [phi, phiEf] = creep(500).value.split(' → ');
+    const [phi, phiEf] = creep(500).value!.split(' → ');
     expect(phiEf).toBe(phi);
     expect(creep(500).value).toBe(creep(1000).value);
   });
