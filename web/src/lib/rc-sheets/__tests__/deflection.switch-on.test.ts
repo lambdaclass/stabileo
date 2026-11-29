@@ -245,3 +245,15 @@ describe('the design data', () => {
     expect(migrateDesignOptions({ torsion: 'compatibility', deflection: { supports: 'none' } }, undefined)).toEqual({ torsion: 'compatibility', deflection: { supports: 'none' } });
   });
 });
+
+it.skip('known wrong result: #2670 — the triangular point-load moment diagram gives PL³/48 at midspan', () => {
+  const L = 6, P = 12;
+  const EI = chordDeflectionEI([0,L/2,L], [0,P*L/4,0], L);
+  expect(EI[1]).toBeCloseTo(P * L**3 / 48, 10);
+  expect(EI[0]).toBe(0);
+  expect(EI[2]).toBe(0);
+  for (const root of ['start','end'] as const) {
+    const moments = root === 'start' ? [-P*L,0] : [0,-P*L];
+    expect(chordDeflectionEI([0,L], moments, L, root)[root === 'start' ? 1 : 0]).toBeCloseTo(P * L**3 / 3, 10);
+  }
+});
