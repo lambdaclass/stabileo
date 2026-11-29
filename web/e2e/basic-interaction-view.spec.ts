@@ -372,3 +372,18 @@ test('@smoke a held node is selectable until moving it invalidates the displayed
   await page.clock.runFor(16);
   expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(false);
 });
+
+
+test('@smoke Basic presents one containment warning with the results table open', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(async () => {
+    await window.__stabileoActions.loadExample('portal-frame');
+    await window.__stabileoActions.solve();
+    window.__stabileoActions.seedKnownIssueWarning();
+  });
+  await page.getByTestId('rb-cmd-axial').click();
+  await expect(page.locator('.results-table-wrap').first()).toBeVisible();
+  const warnings = page.getByText(/#426/).filter({ visible: true });
+  await expect(warnings).toHaveCount(1);
+  await expect(page.getByTestId('containment-notice')).toContainText('#426');
+});

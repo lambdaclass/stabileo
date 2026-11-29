@@ -139,6 +139,8 @@ test('known wrong result: #1927 a uniform axial span reaches the restrained irra
     assert.deepEqual(solve(), omitted);
     const scale = 2n ** 52n;
     for (const [factor, lower] of [[omitted.lambda, true], [omitted.lambdaUpper, false]]) {
+      const expected = 10 / (Math.sqrt(18) - 1);
+      assert.ok(Math.abs(factor - expected) <= expected * Number.EPSILON);
       const f = BigInt(factor * Number(scale));
       const squared = (f + 10n * scale) ** 2n;
       assert.ok(lower ? squared >= 18n * f ** 2n : squared <= 18n * f ** 2n);

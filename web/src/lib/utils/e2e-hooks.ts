@@ -469,6 +469,7 @@ export interface StabileoTestHooks {
  */
 export interface StabileoTestActions {
   /** Test-only fault injection: append a runtime warning to already solved results. */
+  seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string): Promise<void>;
   tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
@@ -921,6 +922,12 @@ export function installE2EHooks(): void {
     }),
   };
   const actions: StabileoTestActions = {
+    seedKnownIssueWarning: () => {
+      const result = resultsStore.results;
+      if (!result) throw new Error('Solve the model before adding a diagnostic.');
+      resultsStore.setResults({ ...result, structuredDiagnostics: [...(result.structuredDiagnostics ?? []),
+        { code: 'known_issue', severity: 'warning', phase: 'NL-3', value: 426, message: 'NL-3' }] }, true);
+    },
     seedSelfCheckWarning: (count = 1, cases = 0) => {
       const warnings = Array.from({ length: count }, (_, i) => ({
         code: 'residual_high' as const, severity: 'warning' as const, phase: `self_check:static_balance:${i}`,

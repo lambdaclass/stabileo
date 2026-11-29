@@ -516,6 +516,19 @@ fn the_basic_frame_examples_carry_no_second_order_warning() {
         let r = solve_2d(input).unwrap();
         assert_eq!(second_order(&r.structured_diagnostics), vec![], "{name}");
         let ratio = r.result_summary.as_ref().and_then(|s| s.second_order_ratio).unwrap();
+        let fixed: std::collections::HashSet<_> = input.supports.values().filter(|s| s.support_type == "fixed").map(|s| s.node_id).collect();
+        let local = r.element_forces.iter().filter_map(|f| {
+            let e = &input.elements[&f.element_id.to_string()];
+            if !(fixed.contains(&e.node_i) && !e.hinge_start || fixed.contains(&e.node_j) && !e.hinge_end) { return None; }
+            let mat = &input.materials[&e.material_id.to_string()];
+            let sec = &input.sections[&e.section_id.to_string()];
+            let modulus = mat.e * 1000.0;
+            let bending = (2.0 * f.length / PI).powi(2) / (modulus * sec.iz);
+            let shear = sec.as_y.filter(|a| *a > 0.0).map_or(0.0, |a| 2.0 * (1.0 + mat.nu) / (modulus * a));
+            Some((-f.n_start).max(-f.n_end).max(0.0) * (bending + shear))
+        }).fold(0.0, f64::max);
+        let expected = local.max(1.0 / factor);
+        assert!((ratio - expected).abs() <= 1e-9 * expected, "{name}: recorded {ratio}, fixed-end members {local}, frame reciprocal {}", 1.0 / factor);
         assert!(ratio >= (1.0 - 1e-9) / factor && ratio * SECOND_ORDER_NEAR_FACTOR < SECOND_ORDER_RATIO, "{name}: the recorded ratio {ratio} is the larger of the members' bounds and 1/λ_cr");
         for (k, load) in input.loads.iter().enumerate() {
             let alone = SolverInput { loads: vec![load.clone()], ..input.clone() };

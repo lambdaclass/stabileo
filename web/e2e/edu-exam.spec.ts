@@ -570,7 +570,7 @@ test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual 
 
 
 
-test.skip('@smoke known wrong result: #1927 the practice hand-in follows the assigned degree question', async ({ browser }) => {
+test('@smoke The practice hand-in follows the assigned degree question', async ({ browser }) => {
   const context = await browser.newContext();
   const spec = { ...SPEC, kinematicQuestion: { classification: 'isostatic' } };
   const page = await person(context, new Backend(), TEACHER, [spec]);
@@ -816,18 +816,27 @@ test('@smoke #1927 — a teacher can export submitted attempts when WASM initial
   const { backend } = sketchAssignment();
   const now = new Date().toISOString();
   backend.attempts.set('new', { id: 'new', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
-    seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: { written: 'saved response' } });
+    seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: { stabileoSubmission: 1, exerciseId: SPEC.id, exerciseTitle: SPEC.title, submittedAt: now, seed: SEED, student: STUDENT.name,
+      answers: [{ key: 'r:0:Rx', label: 'Entered horizontal reaction', answer: '0', outcome: 'pending' }] } });
+  const available = await browser.newContext();
+  const reference = await person(available, backend, TEACHER, []);
+  await reference.goto('/app/education?e2e=1');
+  await reference.getByTestId('assignment-attempts').click();
+  await expect(reference.getByTestId('attempt-score')).toHaveText('1 of 5');
+  await available.close();
+  let intercepted = 0;
   const context = await browser.newContext();
   const page = await person(context, backend, TEACHER, []);
-  await context.route(/dedaliano_engine_bg[^/]*\.wasm/, route => route.fulfill({ status: 503, body: '' }));
+  await context.route(/dedaliano_engine_bg[^/]*\.wasm/, route => { intercepted++; return route.fulfill({ status: 503, body: '' }); });
   await page.goto('/app/education?e2e=1');
   const row = page.getByTestId('assignment-row').filter({ hasText: SPEC.title });
   await row.getByTestId('assignment-attempts').click();
   await expect(row.getByTestId('attempt-row')).toContainText(STUDENT.name);
   await expect(row.getByTestId('attempt-score')).toHaveText('This attempt could not be marked in this browser.');
-  expect(await downloadGrades(page)).toContain(STUDENT.email);
+  expect(intercepted).toBeGreaterThan(0);
+  expect(await downloadGrades(page)).toMatch(/Bruno Student,bruno@example\.com,[^,]+,[^,]+,Handed in,,,\s*$/);
   await row.getByTestId('attempt-detail').click();
-  await expect(row.getByText(/saved response/)).toBeVisible();
+  await expect(row.getByText(/Entered horizontal reaction/)).toBeVisible();
   await context.close();
 });
 

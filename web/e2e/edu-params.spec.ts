@@ -121,6 +121,7 @@ test.describe('@slow Education — different data for each student', () => {
       await expect(review.getByTestId('review-legajo')).toHaveText(who);
       await expect(review.getByTestId('review-variant')).toContainText(`L = ${sub.L} m`);
       await expect(review.getByTestId('review-remarked')).toBeVisible();
+      await expect(review.locator('.score')).toContainText(who === 'A1001' ? '4 / 4' : '5 / 5');
       await expect(review.locator('.answers .bad')).toHaveCount(0);
       await expect(review.getByTestId('review-expected').filter({ hasText: (5 * sub.L).toFixed(2) }).first()).toBeVisible();
       await expect(review.getByTestId('review-expected').filter({ hasText: (1.25 * sub.L * sub.L).toFixed(2) })).toHaveCount(1);

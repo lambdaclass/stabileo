@@ -23,10 +23,15 @@ test.describe('@slow plastic collapse, explained', () => {
     await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     await page.getByTestId('rb-cmd-advanced').click();
     await page.locator('button.adv-btn', { hasText: /Plastic collapse|Colapso plástico/ }).click();
-    await expect(page.getByTestId('plastic-verdict')).toContainText('71.296');
+    const collapse = 1925 / 27;
+    const displayed = Number(collapse.toFixed(3));
+    const collapseVerdict = page.getByTestId('plastic-verdict');
+    await expect(collapseVerdict).toBeVisible();
+    expect(Number((await collapseVerdict.innerText()).match(/λ\s*=\s*([+-]?\d+(?:\.\d+)?)\s*·/)?.[1])).toBe(displayed);
     await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
     await expect(page.getByTestId('plastic-certificate')).toHaveClass(/\bok\b/, { timeout: 30_000 });
-    await expect(page.getByTestId('plastic-certificate')).toContainText('71.29');
+    const interval = (await page.getByTestId('plastic-certificate').innerText()).match(/\[([+-]?[\d.]+),\s*([+-]?[\d.]+)\]/);
+    expect(interval?.slice(1).map(Number)).toEqual([Math.floor(collapse * 1e4) / 1e4, Math.ceil(collapse * 1e4) / 1e4]);
     await expect(page.getByTestId('plastic-step')).toContainText('/4');
     await expect(page.getByTestId('plastic-hinges').locator('tbody tr')).toHaveCount(4);
     await expect(page.getByTestId('plastic-hinges').locator('.pl-closed')).toHaveCount(0);
@@ -56,7 +61,8 @@ test.describe('@slow plastic collapse, explained', () => {
     const mech = page.getByTestId('plastic-mechanism');
     await mech.locator('summary').click();
     await page.getByTestId('plastic-mechanism-draw').click();
-    await expect(page.getByTestId('plastic-mechanism-vw')).toContainText('71.296');
+    const virtualWork = await page.getByTestId('plastic-mechanism-vw').innerText();
+    expect(Number(virtualWork.match(/λ\s*=.*=\s*([+-]?\d+(?:\.\d+)?)\s*$/)?.[1])).toBe(displayed);
     await expect(page.getByTestId('plastic-mechanism-vw')).toContainText(/Σ P·δ = -?[\d.,]+ kN·m·θ/);
     await expect(page.getByTestId('plastic-mechanism-vw')).toContainText(/λ = -?[\d.,]+ kN·m \/ -?[\d.,]+ kN·m =/);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/mechanism.png` });

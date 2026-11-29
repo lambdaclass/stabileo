@@ -58,4 +58,7 @@ it('known wrong result: #1927 — the explained handoff balances the same applie
   const result = modelStore.solve(uiStore.includeSelfWeight);
   if (!result || typeof result === 'string') throw new Error(String(result));
   expect(result.reactions[0]!.rz).toBeCloseTo(10, 9);
+  const { readDisplayedReaction } = await import('../edu-reactions');
+  expect(readDisplayedReaction(result, result.reactions[0]!.nodeId, 'M')).toBeCloseTo(4 * -10, 9);
+  expect(result.reactions[0]!.my).toBeCloseTo(-(4 * -10), 9);
 });

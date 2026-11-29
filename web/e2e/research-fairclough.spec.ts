@@ -63,6 +63,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
         const hooks = (window as unknown as {__stabileo?: {hasAnalysisResults(): boolean; nodeCount():number}}).__stabileo;
         return hooks?.hasAnalysisResults() ? hooks.nodeCount() : 0;
       }), {timeout:60000}).toBe(129); // slow-ok: The editor initializes WASM and solves the imported 129-node gridshell before drawing results.
+      await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
       const axial = page.getByTestId('rb-cmd-axial');
       if (!(await axial.isVisible())) await page.getByTestId('rb-cluster-results').click();
       await axial.click();

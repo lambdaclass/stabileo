@@ -208,8 +208,10 @@ it('known wrong result: #1927 — author lint finds the unsampled coincident spa
   expect(lintVariants(base, { seeds: 0 }).problems.length).toBeGreaterThan(0);
 });
 
-it('known wrong result: #1927 — answers for an unspecified degree use the restrained structure', () => {
+it('known wrong result: #1927 — answers for an unspecified degree use the restrained structure', async () => {
   const base = { ...exercise(), kinematicQuestion: { classification: 'hyperstatic' as const } };
+  const { explainAnswer } = await import('../exam-explain');
+  expect(explainAnswer(variantOf(base, 0), 'kd')).toMatch(/\b3\b/);
   const grade = gradeAttempt(base, 0, examSubmission(base, 0, [{ label: 'degree', key: 'kd', answer: '3', outcome: 'pending' }]));
   expect(grade?.answers.find(a => a.key === 'kd')).toMatchObject({ outcome: 'correct', expected: '3' });
 });

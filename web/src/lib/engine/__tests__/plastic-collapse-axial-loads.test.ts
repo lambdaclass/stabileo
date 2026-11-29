@@ -194,7 +194,17 @@ describe('plastic collapse under loads along members', () => {
       const m = model(6, [1, 2], type, [[1, 'pinned'], [2, 'rollerX']], [
         { type: 'pointOnElement', data: { elementId: 1, a: 3, p: 0, px: 20 } },
       ]);
-      const r = plasticHistory2D(m, { mp: () => Infinity, np: (id) => (id === 1 ? 10 : 100) });
+      const capacity = { mp: () => Infinity, np: (id: number) => id === 1 ? 10 : 100 };
+      if (type === 'frame') expect(() => plasticCollapse2D(m, capacity)).toThrow('element 1: frame has no finite plastic moment');
+      const released = plasticCollapse2D(m, { ...capacity, mp: () => type === 'frame' ? 100 : Infinity });
+      if (released.withheld) {
+        expect(released.isMechanism).toBe(false);
+        expect(released.unresolved).toBe(true);
+      } else {
+        expect(released.isMechanism).toBe(true);
+        expect(released.collapseFactor).toBeCloseTo(31 / 3, 6);
+      }
+      const r = plasticHistory2D(m, capacity);
       expect(r.hinges.map((h) => [h.elementId, h.kind])).toEqual([[1, 'axial'], [2, 'axial']]);
       expect(r.hinges[0].loadFactor).toBeCloseTo(2 / 3, 6);
       expect(r.collapseFactor).toBeCloseTo(31 / 3, 6);
