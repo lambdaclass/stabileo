@@ -81,3 +81,30 @@ describe('a continuous beam line', () => {
     expect(l.verifications.find((v) => v.label === 'rcSheets.v.lineSplices')!.ok).toBe(true);
   });
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s beam lines withhold verification for unseen span stations and unproved hangers', async code => {
+  const { rulesFor } = await import('../codes');
+  const line = rulesFor(code).beamLine;
+  const full = rows({ spans: 2 });
+  const control = line(full, ctx, undefined, fmt);
+  expect(control.verifications.some(v => v.label === 'rcSheets.v.lineShear' && v.ok)).toBe(true);
+  for (const samples of [[], [full[1]!.demand.env![0]!]]) {
+    const incomplete = [full[0]!, { ...full[1]!, demand: { ...full[1]!.demand, env: samples } }];
+    const r = line(incomplete, ctx, control.adopted, fmt);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.lineStations' && v.demand?.includes(full[1]!.name))?.ok).toBe(false);
+    expect(r.status).toBe('fail');
+  }
+  const hung = line(rows({ end: { kind: 'beam', half: 0.25 } }), ctx, undefined, fmt);
+  expect(hung.hangers.length).toBeGreaterThan(0);
+  expect(hung.verifications.find(v => v.label === 'rcSheets.v.lineHangers')?.ok).toBe(false);
+  expect(hung.status).toBe('fail');
+});
+
+it.skip('known wrong result: #2670 line utilization reports the governing verified ratio, including shear', () => {
+  const data = rows({ w: 120 }), seed = beamLine(data, ctx, undefined, fmt);
+  const sparse = beamLine(data, ctx, { ...seed.adopted, stirrups: [{ dia: 6, legs: 2, spacing: 0.3 }] }, fmt);
+  const shear = sparse.verifications.find(v => v.label === 'rcSheets.v.lineShear')!;
+  const flexure = sparse.verifications.find(v => v.label === 'rcSheets.v.lineEnvelope')!;
+  expect(shear.ratio!).toBeGreaterThan(flexure.ratio!);
+  expect(sparse.utilization).toBe(Math.max(...sparse.verifications.map(v => v.ratio ?? 0)));
+});
