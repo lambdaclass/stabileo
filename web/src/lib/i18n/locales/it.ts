@@ -3898,6 +3898,7 @@ const it: Translations = {
   "exam.list.incomplete": "È arrivata solo una parte dell’elenco. Aggiorna e riprova.",
   "exam.yours": "La tua risposta",
   "exam.yourDrawing": "il tuo disegno",
+  "exam.gradedHere": "Il tuo browser valuta le risposte salvate per la tua variante. Il browser del tuo docente le valuta in modo indipendente.",
   "exam.correct": "Risposta corretta",
   "exam.notAnswered": "Senza risposta",
   "exam.stepByStep": "Soluzione passo per passo",

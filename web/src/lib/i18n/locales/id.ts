@@ -3887,6 +3887,7 @@ const id: Translations = {
   "exam.list.incomplete": "Hanya sebagian daftar yang diterima. Muat ulang lalu coba lagi.",
   "exam.yours": "Jawaban Anda",
   "exam.yourDrawing": "gambar Anda",
+  "exam.gradedHere": "Browser Anda menilai jawaban tersimpan untuk varian Anda. Browser guru Anda menilainya secara terpisah.",
   "exam.correct": "Jawaban benar",
   "exam.notAnswered": "Belum dijawab",
   "exam.stepByStep": "Penyelesaian langkah demi langkah",

@@ -248,6 +248,16 @@ it('known wrong result: #1927 shared supports and grading labels are explained i
   }
 });
 
+it('every locale translates the labels a student reads on the exam results page', () => {
+  for (const [lang, dict] of Object.entries(ALL_DICTS)) {
+    if (lang === 'en') continue;
+    for (const key of ['exam.yours', 'exam.correct', 'exam.notAnswered', 'exam.stepByStep', 'exam.gradedHere', 'exam.yourDrawing']) {
+      expect.soft(dict[key], lang + ' ' + key).toBeTruthy();
+      expect.soft(dict[key], lang + ' ' + key).not.toBe(en[key]);
+    }
+  }
+});
+
 it('known wrong result: #1927 Arabic student prompts and Hindi teacher controls are available', () => {
   for (const [lang, pattern] of [['ar', /^exam\.(signin|unavailable\.|explain\.|force\.|measure\.)/], ['hi', /^exam\.assign\./]] as const) {
     const dict = ALL_DICTS[lang]!;

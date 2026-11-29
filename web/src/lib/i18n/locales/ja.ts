@@ -3877,6 +3877,7 @@ const ja: Translations = {
   "exam.list.incomplete": "一覧の一部しか取得できませんでした。更新してやり直してください。",
   "exam.yours": "あなたの解答",
   "exam.yourDrawing": "あなたの作図",
+  "exam.gradedHere": "保存した解答は、あなたのバリアントについてお使いのブラウザで採点されます。教員のブラウザでも別に採点されます。",
   "exam.correct": "正解",
   "exam.notAnswered": "未回答",
   "exam.stepByStep": "解法の手順",

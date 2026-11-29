@@ -3884,6 +3884,7 @@ const ko: Translations = {
   "exam.list.incomplete": "목록의 일부만 받았습니다. 새로 고친 후 다시 시도하세요.",
   "exam.yours": "내 답",
   "exam.yourDrawing": "내 그림",
+  "exam.gradedHere": "내 브라우저가 내 변형 문제의 저장된 답안을 채점합니다. 교사의 브라우저도 이를 따로 채점합니다.",
   "exam.correct": "정답",
   "exam.notAnswered": "미응답",
   "exam.stepByStep": "단계별 풀이",
