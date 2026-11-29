@@ -61,3 +61,19 @@ describe('the available piles', () => {
     expect(html).not.toContain('Presumed pile');
   });
 });
+
+it.skip.each([
+  [{ to: 6, tip: 100 }, { to: 12, shaft: 60, tip: 2000 }],
+  [{ to: 12, shaft: 60, tip: 2000 }, { to: 6, shaft: 10, tip: 100 }],
+  [{ to: 6, shaft: 10, tip: 100 }, { to: 6, shaft: 60, tip: 2000 }],
+])('known wrong result: #2670 withholds capacity for the entire incomplete or unordered layer sequence %j', (...layers) => {
+  const pile = presumedPileOf({ diameter: 0.5, length: 12, capacity: 600, layers: layers as NonNullable<Parameters<typeof presumedPileOf>[0]>['layers'] });
+  patchDesignData({ presumedPile: JSON.parse(JSON.stringify(pile)) });
+  expect(pileSpec()).toMatchObject({ capacity: 0, invalid: true });
+  expect(presumedPileOf(pile).layers?.map(l => l.to)).toEqual(layers.map(l => l.to));
+});
+
+it.skip.each([[99.99, false], [100, true], [10000, true], [10000.01, false]])('known wrong result: #2670 validates a stated pile allowance %s', (capacity, valid) => {
+  patchDesignData({ presumedPile: { diameter: 0.5, length: 12, capacity: Number(capacity) } });
+  expect(pileSpec().capacity).toBe(valid ? capacity : 0);
+});
