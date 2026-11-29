@@ -15,7 +15,7 @@ describe('load factor text keeps three significant digits below one', () => {
     [0, '0.000'],
     [-0.0015, '-0.00150'],
   ])('%s reads %s', (v, text) => {
-    expect(loadFactorText(v)).toBe(text);
+    expect(loadFactorText(v, 'en')).toBe(text);
   });
 
   it('uses the locale decimal separator', () => {

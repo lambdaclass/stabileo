@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { t, tp } from '../../../lib/i18n';
+import { i18n, setLocale, t, tp } from '../../../lib/i18n';
 import { plasticCollapse2D, type PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
 import { collapseMechanism, type MechanismView } from '../../../lib/engine/plastic/mechanism';
 import type { SolverInput } from '../../../lib/engine/types';
@@ -52,6 +52,24 @@ describe('collapse is presented only when it is verified', () => {
     const bad = render(Trace, { props: { r: { ...r, unresolved: true }, step: end } }).body;
     expect(bad).not.toContain(tp('course.plastic.trace.collapse', { lambda: r.collapseFactor.toFixed(3) }));
     expect(bad).toContain(t('course.plastic.unresolved'));
+  });
+
+  it('writes the load factor with the application locale, not the browser one', async () => {
+    const before = i18n.locale;
+    setLocale('es');
+    try {
+      expect(i18n.locale).toBe('es');
+      course.collapse = collapseMechanism(input, r);
+      const { default: Trace } = await import('../plastic/PlasticStepTrace.svelte');
+      const { default: Mechanism } = await import('../plastic/PlasticMechanism.svelte');
+      const comma = r.collapseFactor.toFixed(3).replace('.', ',');
+      expect(render(Trace, { props: { r, step: r.steps.length - 1 } }).body).toContain(comma);
+      const mechanism = render(Mechanism, { props: { r } }).body;
+      expect(mechanism).toContain(comma);
+      expect(mechanism).not.toContain(r.collapseFactor.toFixed(3));
+    } finally {
+      setLocale(before);
+    }
   });
 
   for (const [name, bad] of unverified) {

@@ -5,7 +5,7 @@
    * the verdict of the theorems, next to the λc of the step-by-step analysis.
    */
   import { loadFactorText } from '../../../lib/engine/plastic/load-factor-text';
-  import { t, tp } from '../../../lib/i18n';
+  import { i18n, t, tp } from '../../../lib/i18n';
   import type { PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
   import { plasticCourse } from '../../../lib/store/plastic-course.svelte';
   import { thetaLabel } from '../../../lib/canvas/draw-plastic-course';
@@ -32,7 +32,7 @@
   const summary = $derived(plasticCourse.hinges.length === 0
     ? t('course.plastic.user.summaryEmpty')
     : v?.kind === 'mechanism'
-      ? tp('course.plastic.user.summaryLambda', { n: plasticCourse.hinges.length, lambda: loadFactorText(v.mech.lambda) })
+      ? tp('course.plastic.user.summaryLambda', { n: plasticCourse.hinges.length, lambda: loadFactorText(v.mech.lambda, i18n.locale) })
       : tp('course.plastic.user.summaryCount', { n: plasticCourse.hinges.length }));
 
   function togglePicking() {
@@ -86,18 +86,18 @@
         <div class="um-eq" data-testid="plastic-user-lambda">
           Σ Mp|θ| = λ·Σ P·δ<br />
           {mom(v.mech.Wi)}·θ = λ·{mom(v.mech.W)}·θ<br />
-          λ = {loadFactorText(v.mech.lambda)}
+          λ = {loadFactorText(v.mech.lambda, i18n.locale)}
         </div>
         {#if v.admissible}
-          <p class="ok" data-testid="plastic-user-admissible">{tp('course.plastic.user.admissible', { lambda: loadFactorText(v.mech.lambda) })}</p>
+          <p class="ok" data-testid="plastic-user-admissible">{tp('course.plastic.user.admissible', { lambda: loadFactorText(v.mech.lambda, i18n.locale) })}</p>
         {:else if v.dist?.worst}
           <p class="bad" data-testid="plastic-user-admissible">{tp('course.plastic.user.exceeds', {
             member: v.dist.worst.member, x: `${fmtCoord(v.dist.worst.t * lengthOf(v.dist.worst.member))} ${unitQ('length')}`,
-            M: mom(Math.abs(v.dist.worst.M)), mp: mom(v.dist.worst.mp), lambda: loadFactorText(v.mech.lambda), lower: loadFactorText(v.lower),
+            M: mom(Math.abs(v.dist.worst.M)), mp: mom(v.dist.worst.mp), lambda: loadFactorText(v.mech.lambda, i18n.locale), lower: loadFactorText(v.lower, i18n.locale),
           })}</p>
         {/if}
         {@const cmp = userCompare(r, v.mech.lambda)}
-        {#if cmp}<p>{tp('course.plastic.user.compare', { lambda: loadFactorText(cmp.lambda), diff: cmp.diff.toFixed(1) })}</p>
+        {#if cmp}<p>{tp('course.plastic.user.compare', { lambda: loadFactorText(cmp.lambda, i18n.locale), diff: cmp.diff.toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) })}</p>
         {:else}<p data-testid="plastic-user-no-reference">{t('course.plastic.user.compareNone')}</p>{/if}
         <div class="um-row" role="group" aria-label={t('course.plastic.user.showLabel')}>
           <button class="adv-result-btn" class:active={plasticCourse.userShows === 'mechanism'} onclick={() => { plasticCourse.userShows = 'mechanism'; plasticCourse.view = 'user'; }} data-testid="plastic-user-show-mech">{t('course.plastic.user.showMech')}</button>

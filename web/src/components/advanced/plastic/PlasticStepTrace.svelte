@@ -5,7 +5,7 @@
    * and the Δλ that takes it there, the new λ, and the hinge put in.
    */
   import { loadFactorText } from '../../../lib/engine/plastic/load-factor-text';
-  import { t, tp } from '../../../lib/i18n';
+  import { i18n, t, tp } from '../../../lib/i18n';
   import type { PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
   import { fmtQ, fmtCoord, unitQ } from '../../../lib/store/display-units.svelte';
   import PlasticSection from './PlasticSection.svelte';
@@ -18,7 +18,7 @@
   const startLambda = $derived(step > 0 ? r.steps[step - 1].loadFactor : 0);
   const before = $derived(r.hinges.filter((h) => h.step < step && !(h.unloadedAt !== undefined && h.unloadedAt <= startLambda * (1 + 1e-12))).length);
   const last = $derived(step === r.steps.length - 1);
-  const f3 = (v: number) => loadFactorText(v);
+  const f3 = (v: number) => loadFactorText(v, i18n.locale);
   const mom = (v: number) => `${fmtQ(v, 'moment')} ${unitQ('moment')}`;
   const force = (v: number) => `${fmtQ(v, 'force')} ${unitQ('force')}`;
   const at = (x: number) => `${fmtCoord(x)} ${unitQ('length')}`;
