@@ -38,7 +38,7 @@ describe('a wall, ADN 500, in the transition zone', () => {
     const { N, M } = hand(1, t / 2, [{ ds: t / 2 - y, area: a12 / 0.2 }, { ds: t / 2 + y, area: a12 / 0.2 }]);
     const length = 3;
     const muV = 40;
-    const [v] = wallOutOfPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N * length, muV, muH: 0, r });
+    const [v] = wallOutOfPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N * length, mu: 0, muV, muH: 0, r });
     expect(muV / v!.utilization).toBeCloseTo(phi * M, 1);
   });
 
@@ -64,8 +64,8 @@ describe('a wall pulled along its axis', () => {
   });
 
   it('bends its vertical strip out of plane with the pull, which leaves it less than with none', () => {
-    const none = wallOutOfPlane({ ...base, pu: 0, muV: 5, muH: 0 })[0]!;
-    const pulled = wallOutOfPlane({ ...base, pu: -600, muV: 5, muH: 0 })[0]!;
+    const none = wallOutOfPlane({ ...base, pu: 0, mu: 0, muV: 5, muH: 0 })[0]!;
+    const pulled = wallOutOfPlane({ ...base, pu: -600, mu: 0, muV: 5, muH: 0 })[0]!;
     expect(pulled.utilization).toBeGreaterThan(none.utilization);
   });
 });

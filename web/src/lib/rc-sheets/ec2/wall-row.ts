@@ -1,7 +1,7 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallBoundaryFits, wallVerticalBars } from '../wall-member';
+import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
@@ -80,7 +80,7 @@ function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m:
   const s0 = links.reduce<typeof links[number] | undefined>((g, x) => (!g || x.rho > g.rho + 1e-12 || (Math.abs(x.rho - g.rho) <= 1e-12 && x.over > g.over) ? x : g), undefined)?.s
     ?? ec2Shear({ bw: t, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: 0 }, p);
   const rhoHShear = Math.max(0, ...links.map((x) => x.rho));
-  const outs = d.combos.map((k) => outOfPlane(d, c, a, m, k.pu, k.muV, k.muH));
+  const outs = d.combos.map((k) => wallEndStrips(k.pu, k.mu, d.length).map((n) => outOfPlane(d, c, a, m, n * d.length, k.muV, k.muH)).reduce((w, x) => (x.v.u > w.v.u ? x : w)));
   return {
     pm: d.combos.map((k) => inPlane(d, c, a, m, k.pu, k.mu)),
     out: outs.map((o) => o.v), outH: outs.map((o) => o.h),

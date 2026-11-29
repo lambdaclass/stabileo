@@ -1,0 +1,37 @@
+{
+  "id": "wall-out-of-plane-end-strips",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Out-of-plane check of a wall's end strips",
+    "es": "Verificación fuera del plano de las fajas extremas del tabique",
+    "pt": "Verificação fora do plano das faixas extremas da parede",
+    "de": "Prüfung der Randstreifen einer Wand aus der Ebene",
+    "fr": "Vérification hors plan des bandes d’extrémité d’un voile",
+    "tr": "Perde uç şeritlerinin düzlem dışı kontrolü",
+    "hu": "A fal szélső sávjainak síkra merőleges ellenőrzése",
+    "zh": "墙端部条带的平面外验算"
+  },
+  "explanation": {
+    "en": "Rerun wall design. The vertical bars were checked out of the plane on a metre strip carrying the wall's average axial force Pu/L, even when the in-plane moment puts one end in tension. Each end strip is now checked at Pu/L ± 6·Mu/L², and the worse governs.",
+    "es": "Repita el diseño del tabique. Las barras verticales se verificaban fuera del plano en una faja de un metro con la carga axial media Pu/L, aunque el momento en el plano tracciona un extremo. Ahora se verifica cada faja extrema con Pu/L ± 6·Mu/L² y gobierna la peor.",
+    "pt": "Refaça o dimensionamento da parede. As barras verticais eram verificadas fora do plano numa faixa de um metro com a força axial média Pu/L, mesmo quando o momento no plano traciona uma extremidade. Agora cada faixa extrema é verificada com Pu/L ± 6·Mu/L², e a pior governa.",
+    "de": "Wandbemessung erneuern. Die Vertikalstäbe wurden aus der Ebene an einem Meterstreifen mit der mittleren Normalkraft Pu/L geprüft, auch wenn das Moment in der Ebene ein Ende auf Zug beansprucht. Jetzt wird jeder Randstreifen mit Pu/L ± 6·Mu/L² geprüft; der ungünstigere ist maßgebend.",
+    "fr": "Recalculez le voile. Les barres verticales étaient vérifiées hors plan sur une bande d’un mètre avec l’effort normal moyen Pu/L, même lorsque le moment dans le plan tend une extrémité. Chaque bande d’extrémité est maintenant vérifiée à Pu/L ± 6·Mu/L², la plus défavorable gouverne.",
+    "tr": "Perde tasarımını yenileyin. Düşey çubuklar, düzlem içi moment bir ucu çekmeye soksa bile ortalama eksenel kuvvet Pu/L ile bir metrelik şeritte düzlem dışı kontrol ediliyordu. Artık her uç şerit Pu/L ± 6·Mu/L² ile kontrol edilir ve elverişsiz olan belirleyicidir.",
+    "hu": "Számítsa újra a falat. A függőleges vasakat síkra merőlegesen egy méteres sávon az átlagos Pu/L normálerővel ellenőrizte, akkor is, ha a síkbeli nyomaték az egyik végét húzza. Most mindkét szélső sávot Pu/L ± 6·Mu/L² erővel ellenőrzi, és a kedvezőtlenebb a mértékadó.",
+    "zh": "请重新计算墙体。即使平面内弯矩使一端受拉，竖向钢筋的平面外验算仍按平均轴力 Pu/L 的一米条带进行。现在两端条带分别按 Pu/L ± 6·Mu/L² 验算，取不利者控制。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-out-of-plane-end-strips.md",
+    "heading": "Out-of-plane check of a wall's end strips"
+  }
+}

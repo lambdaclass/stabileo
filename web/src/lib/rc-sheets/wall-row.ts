@@ -108,7 +108,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const r = a;
   const base = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy };
   const pm = d.combos.map((k) => (c.pier ? 0 : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r }).utilization));
-  const out = d.combos.map((k) => Math.max(0, ...wallOutOfPlane({ ...base, pu: k.pu, muV: k.muV, muH: k.muH, r }).map((x) => x.utilization)));
+  const out = d.combos.map((k) => Math.max(0, ...wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }).map((x) => x.utilization)));
   const sh = d.combos.map((k) => checkWallInPlaneShear({ length: d.length, thickness: d.thickness, fc: c.mat.fc, pu: k.pu, vu: k.vu, rhoT, fy: c.mat.fy, edition: EDITION }));
   return {
     pm, out, shear: sh.map((x) => x.utilization), rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,

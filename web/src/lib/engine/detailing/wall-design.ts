@@ -168,7 +168,7 @@ export function designWall(input: WallDesignInput): WallDesignResult {
   }
 
   // Out of the plane, on a metre strip (11.5.2.2), and around the openings (11.7.5).
-  for (const c of wallOutOfPlane({ length: input.length, thickness: input.thickness, cover: input.cover, fc: input.fc, fy: input.fy, edition, pu: input.pu, muV: input.muOutOfPlane ?? 0, muH: input.muOutOfPlaneHorizontal ?? 0, r })) {
+  for (const c of wallOutOfPlane({ length: input.length, thickness: input.thickness, cover: input.cover, fc: input.fc, fy: input.fy, edition, pu: input.pu, mu: input.muInPlane, muV: input.muOutOfPlane ?? 0, muH: input.muOutOfPlaneHorizontal ?? 0, r })) {
     checks.push(c);
     if (!c.ok) unsupported.push(`${c.category}: no verifica (${c.description}).`);
   }

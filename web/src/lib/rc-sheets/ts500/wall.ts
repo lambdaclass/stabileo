@@ -1,5 +1,5 @@
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallBoundaryFits, wallVerticalBars } from '../wall-member';
+import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
@@ -38,10 +38,9 @@ function evaluate(d: WallDemand, c: WallContext, t: Ts500Mat, a: WallAdopted): E
   const mrH = stripCapacity({ b: 1, h: d.thickness, layers: [{ depth: dh, area: barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing }] }, t, 0);
   const pm = d.combos.map((k) => atAxial(inPlane, t, 0, k.pu, Math.abs(k.mu)));
   const out = d.combos.map(k => {
-    const axial = k.pu / Math.max(d.length, 1e-6), moment = Math.abs(k.muV);
-    const vertical = atAxial(strip, t, Math.PI / 2, axial, moment);
-    const reverse = centres.vertical.length === 1 && centres.vertical[0] !== 0 ? atAxial(strip, t, -Math.PI / 2, axial, moment) : vertical;
-    return Math.max(vertical, reverse, Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0);
+    const moment = Math.abs(k.muV);
+    const vertical = (axial: number) => Math.max(atAxial(strip, t, Math.PI / 2, axial, moment), centres.vertical.length === 1 && centres.vertical[0] !== 0 ? atAxial(strip, t, -Math.PI / 2, axial, moment) : 0);
+    return Math.max(...wallEndStrips(k.pu, k.mu, d.length).map(vertical), Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0);
   });
   const sw = a.horizontal.spacing > 0 ? a.curtains * barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing : 0;
   const vr = d.combos.map((k) => Math.min(0.8 * vcrOf(t, d.thickness, dv, k.pu, d.length * d.thickness) + sw * t.fyd * 1000 * dv, vmaxOf(t, d.thickness, dv)));

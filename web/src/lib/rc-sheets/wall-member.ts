@@ -85,8 +85,14 @@ export function wallInPlane(o: { length: number; thickness: number; cover: numbe
   };
 }
 
-/** Out of the plane, on a metre strip: the verticals with the axial share, the horizontals alone. */
-export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; muV: number; muH: number; r: WallReinforcement }): WallCheck[] {
+/** The axial force per metre, kN/m, of the strips at the two ends of a wall under Pu and the in-plane Mu, distributed linearly over its length. */
+export const wallEndStrips = (pu: number, mu: number, length: number): [number, number] => {
+  const L = Math.max(length, 1e-6), spread = 6 * Math.abs(mu) / L ** 2;
+  return [pu / L - spread, pu / L + spread];
+};
+
+/** Out of the plane, on a metre strip: the verticals with the axial force of the wall's more critical end under the in-plane moment, the horizontals alone. */
+export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; muV: number; muH: number; r: WallReinforcement }): WallCheck[] {
   const out: WallCheck[] = [];
   const t = o.thickness;
   const centres = wallCurtainLayout(t, o.cover, o.r);
@@ -95,12 +101,12 @@ export function wallOutOfPlane(o: { length: number; thickness: number; cover: nu
     const per = 1 / o.r.vertical.spacing;
     for (const y of centres.vertical) stripBars.push({ x: 0, y, area: area(o.r.vertical.diameter) * per });
     const outline = { kind: 'rect' as const, b: 1, h: t };
-    const Pm = o.pu / Math.max(o.length, 1e-6);
     const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
     const strip = axialRange(outline, stripBars, mat);
-    const capacity = (moment: number) => Pm > strip.max || Pm < strip.min ? 0 : (momentCapacityAtAxial(outline, stripBars, mat, Pm, moment, 1e-9)?.phiMn ?? 0);
-    const phiMn = centres.vertical.length === 1 && centres.vertical[0] !== 0
-      ? Math.min(capacity(o.muV), capacity(-o.muV)) : capacity(o.muV);
+    const capacity = (n: number, moment: number) => n > strip.max || n < strip.min ? 0 : (momentCapacityAtAxial(outline, stripBars, mat, n, moment, 1e-9)?.phiMn ?? 0);
+    const phiMnAt = (n: number) => centres.vertical.length === 1 && centres.vertical[0] !== 0
+      ? Math.min(capacity(n, o.muV), capacity(n, -o.muV)) : capacity(n, o.muV);
+    const [Pm, phiMn] = wallEndStrips(o.pu, o.mu, o.length).map((n) => [n, phiMnAt(n)] as const).reduce((w, x) => (x[1] < w[1] ? x : w));
     const u = phiMn > 1e-9 ? Math.abs(o.muV) / phiMn : Number.POSITIVE_INFINITY;
     out.push({ category: 'Out-of-plane (vertical bars)', utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muV.toFixed(1)} kN·m/m at Pu = ${Pm.toFixed(0)} kN/m, φMn = ${phiMn.toFixed(1)} kN·m/m` });
   }
