@@ -100,7 +100,9 @@ defmodule StabileoAssignments.Assignments do
   defp update_locked(account, id, attrs) do
     with {:ok, assignment} <- fetch(account, id, lock: true),
          :ok <- exercise_editable(assignment, attrs),
-         {:ok, updated} <- assignment |> Assignment.update_changeset(attrs) |> Repo.update() do
+         changeset = Assignment.update_changeset(assignment, attrs),
+         :ok <- admission_editable(assignment, changeset),
+         {:ok, updated} <- Repo.update(changeset) do
       with_counts(updated)
     else
       {:error, reason} -> Repo.rollback(reason)
@@ -210,6 +212,22 @@ defmodule StabileoAssignments.Assignments do
 
     count
   end
+
+  defp admission_editable(%Assignment{reveal: "after_close"} = assignment, changeset) do
+    closing = Ecto.Changeset.get_field(changeset, :closes_at)
+
+    extends =
+      is_nil(closing) or (assignment.closes_at && DateTime.after?(closing, assignment.closes_at))
+
+    changes_policy = Map.has_key?(changeset.changes, :reveal)
+
+    if (changes_policy or extends) and started?(assignment.id) and
+         StabileoAssignments.Exams.reveal_allowed?(assignment, nil, now()),
+       do: {:error, :assignment_started},
+       else: :ok
+  end
+
+  defp admission_editable(_, _), do: :ok
 
   defp exercise_editable(assignment, attrs) do
     changed? = Map.has_key?(attrs, :exercise) and attrs.exercise != assignment.exercise

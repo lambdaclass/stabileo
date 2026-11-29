@@ -34,46 +34,86 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     )
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "after-close answers and scores wait until the last deadline plus grace", %{assignment: a, token: token} do
+  test "after-close answers and scores wait until the last deadline plus grace", %{
+    assignment: a,
+    token: token
+  } do
     submitted = (start(a.code, token) |> json_body(200))["data"]["id"]
     other = log_in(Factory.insert(:account))
     outstanding = (start(a.code, other) |> json_body(200))["data"]["id"]
     path = "/attempts/#{submitted}"
-    exam_request(:post, path <> "/submit", %{"revision" => 0, "client_score" => 0.5}, token) |> json_body(200)
+
+    exam_request(:post, path <> "/submit", %{"revision" => 0, "client_score" => 0.5}, token)
+    |> json_body(200)
+
     at = DateTime.utc_now() |> DateTime.truncate(:second)
     close = DateTime.add(at, -300)
     deadline = DateTime.add(close, 60)
     exercise = %{"id" => "beam-1", "private" => "marking"}
-    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [opens_at: DateTime.add(close, -60), closes_at: close, reveal: "after_close", exercise: exercise])
-    Repo.update_all(from(x in AssignmentAttempt, where: x.id == ^outstanding), set: [deadline_at: deadline])
+
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id),
+      set: [
+        opens_at: DateTime.add(close, -60),
+        closes_at: close,
+        reveal: "after_close",
+        exercise: exercise
+      ]
+    )
+
+    Repo.update_all(from(x in AssignmentAttempt, where: x.id == ^outstanding),
+      set: [deadline_at: deadline]
+    )
+
     for {offset, visible} <- [{29, false}, {30, false}, {31, true}] do
       server_time = DateTime.add(deadline, offset)
-      conn = Plug.Test.conn(:get, path)
+
+      conn =
+        Plug.Test.conn(:get, path)
         |> put_req_header("authorization", "Bearer " <> token)
         |> put_req_header("accept", "application/json")
         |> put_private(:exam_clock, fn -> server_time end)
-      data = (StabileoAssignments.ExamRouter.call(conn, StabileoAssignments.ExamRouter.init([])) |> json_body(200))["data"]
+
+      data =
+        (StabileoAssignments.ExamRouter.call(conn, StabileoAssignments.ExamRouter.init([]))
+         |> json_body(200))["data"]
+
       assert data["reveal_allowed"] == visible
       assert data["exercise"] == if(visible, do: exercise, else: %{"id" => "beam-1"})
       assert data["client_score"] == if(visible, do: 0.5)
     end
   end
 
-  @tag skip: "known wrong result: #1927"
-  test "a released after-close assignment cannot reopen or change disclosure policy", %{assignment: a, token: token} do
+  test "a released after-close assignment cannot reopen or change disclosure policy", %{
+    assignment: a,
+    token: token
+  } do
     id = (start(a.code, token) |> json_body(200))["data"]["id"]
     owner = log_in(Repo.get!(StabileoRepo.Schemas.Account, a.account_id))
     at = DateTime.utc_now() |> DateTime.truncate(:second)
     close = DateTime.add(at, -60)
-    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [opens_at: DateTime.add(close, -600), closes_at: close, reveal: "after_close"])
+
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id),
+      set: [opens_at: DateTime.add(close, -600), closes_at: close, reveal: "after_close"]
+    )
+
     shift(id, :deadline_at, -60)
-    assert (exam_request(:get, "/attempts/#{id}", %{}, token) |> json_body(200))["data"]["reveal_allowed"]
-    for attrs <- [%{"closes_at" => DateTime.to_iso8601(DateTime.add(at, 600))}, %{"reveal" => "on_submit"}] do
-      assert (request(:put, "/#{a.id}", attrs, owner) |> json_body(409))["error"] == "assignment_started"
+
+    assert (exam_request(:get, "/attempts/#{id}", %{}, token)
+            |> json_body(200))["data"]["reveal_allowed"]
+
+    for attrs <- [
+          %{"closes_at" => DateTime.to_iso8601(DateTime.add(at, 600))},
+          %{"reveal" => "on_submit"}
+        ] do
+      assert (request(:put, "/#{a.id}", attrs, owner) |> json_body(409))["error"] ==
+               "assignment_started"
     end
-    assert (request(:put, "/#{a.id}", %{"title" => "Reviewed"}, owner) |> json_body(200))["data"]["title"] == "Reviewed"
-    assert (start(a.code, log_in(Factory.insert(:account))) |> json_body(409))["error"] == "assignment_closed"
+
+    assert (request(:put, "/#{a.id}", %{"title" => "Reviewed"}, owner)
+            |> json_body(200))["data"]["title"] == "Reviewed"
+
+    assert (start(a.code, log_in(Factory.insert(:account))) |> json_body(409))["error"] ==
+             "assignment_closed"
   end
 
   test "GET /:code shows the public facts, never the exercise", %{assignment: a, token: token} do

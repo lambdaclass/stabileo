@@ -46,6 +46,18 @@ defmodule StabileoAssignments.Exams do
     end
   end
 
+  def student_response({attempt, assignment}, clock) do
+    Repo.transaction(fn ->
+      case by_code(assignment.code, lock: true) do
+        {:ok, {current, _owner}} when current.id == assignment.id ->
+          StabileoAssignments.AssignmentJSON.attempt({attempt, current}, clock.())
+
+        _ ->
+          Repo.rollback(:not_found)
+      end
+    end)
+  end
+
   defp read_locked(account, id) do
     case fetch(account, id, lock: true) do
       {:ok, attempt} -> {finalize_read(attempt, now()), attempt.assignment}
