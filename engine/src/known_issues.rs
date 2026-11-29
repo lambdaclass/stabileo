@@ -507,7 +507,7 @@ pub fn for_3d(input: &SolverInput3D, analysis: Analysis) -> Vec<StructuredDiagno
     if analysis == Analysis::Buckling { out.push(diagnostic("BU-ACCURACY")); }
 
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), !input.curved_beams.is_empty(), deep_curved_beams(input), dynamic_attachments(&input.constraints, &input.connectors, input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end])))); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), !input.curved_beams.is_empty(), deep_curved_beams(input), dynamic_attachments_3d(input))); }
     if analysis == Analysis::Plastic && !input.curved_beams.is_empty() { out.push(diagnostic("PL-3D-INVARIANCE")); }
     if analysis == Analysis::Modal { out.push(diagnostic("MD-ORTHOGONALITY")); }
     out.extend(model_3d(input));
@@ -1396,10 +1396,20 @@ fn is_dynamic(analysis: Analysis) -> bool {
 
 pub const ROTARY_INERTIA_DEPTH: f64 = 0.045;
 
-fn dynamic_attachments(constraints: &[Constraint], connectors: &std::collections::HashMap<String, ConnectorElement>, curved_nodes: impl IntoIterator<Item = usize>) -> std::collections::HashSet<usize> {
+fn dynamic_attachments_3d(input: &SolverInput3D) -> std::collections::HashSet<usize> {
+    let incident = input.curved_beams.iter().flat_map(|c| [c.node_start, c.node_mid, c.node_end])
+        .chain(input.plates.values().flat_map(|e| e.nodes))
+        .chain(input.quads.values().flat_map(|e| e.nodes))
+        .chain(input.quad9s.values().flat_map(|e| e.nodes))
+        .chain(input.solid_shells.values().flat_map(|e| e.nodes))
+        .chain(input.curved_shells.values().flat_map(|e| e.nodes));
+    dynamic_attachments(&input.constraints, &input.connectors, incident)
+}
+
+fn dynamic_attachments(constraints: &[Constraint], connectors: &std::collections::HashMap<String, ConnectorElement>, incident_nodes: impl IntoIterator<Item = usize>) -> std::collections::HashSet<usize> {
     let mut nodes = crate::solver::assembly::constraint_nodes(constraints);
     nodes.extend(connectors.values().flat_map(|c| [c.node_i, c.node_j]));
-    nodes.extend(curved_nodes);
+    nodes.extend(incident_nodes);
     nodes
 }
 

@@ -45,6 +45,8 @@ r/L > 0.045 identifies deep members, with r the larger radius of gyration. The R
 estimate ω/ω_EB = 1/√(1 + (πr/L)²) applies to the first mode of a uniform, simply supported
 straight beam. It does not bound a structural mode or higher modes.
 
+Joints shared with shell or plate elements terminate straight frame spans in the depth check.
+
 Modal, spectral, time-history and harmonic analyses identify deep frame members and curved
 beam input indices separately, using the circular arc length for a curved member, under `NL-DYNAMIC-GAPS`. Other beam models receive
 `NL-DYNAMIC-MODES` because the mode-specific error is unknown. Material nonlinear analyses

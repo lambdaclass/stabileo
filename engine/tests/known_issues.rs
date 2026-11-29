@@ -3612,7 +3612,6 @@ fn review_attached_truss_has_no_bending_rotary_inertia_advisory() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_shell_joints_interrupt_dynamic_frame_spans() {
     let i = 0.10_f64.powi(2);
     let beam = make_3d_beam(2, 4.0, E, 0.3, 1.0, i, i, i, vec![true; 6], None, vec![]);
