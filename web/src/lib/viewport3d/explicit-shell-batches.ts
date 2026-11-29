@@ -42,6 +42,24 @@ function coloredGeometry(positions: number[], hex: number) {
   return { geometry, position, colors };
 }
 
+/** The face mesh has independent triangles. Views into the packed attributes let Three.js
+ * compute exactly the same normals for a contiguous run without copying any vertices. */
+function updateNormalRange(geometry: THREE.BufferGeometry, first: number, end: number) {
+  const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const normals = geometry.getAttribute('normal') as THREE.BufferAttribute;
+  const start = first * 3, stop = end * 3;
+  if (first === 0 && end === positions.count) {
+    geometry.computeVertexNormals();
+  } else {
+    const span = new THREE.BufferGeometry();
+    span.setAttribute('position', new THREE.BufferAttribute(positions.array.subarray(start, stop), 3));
+    span.setAttribute('normal', new THREE.BufferAttribute(normals.array.subarray(start, stop), 3));
+    span.computeVertexNormals();
+    normals.needsUpdate = true;
+  }
+  normals.addUpdateRange(start, stop - start);
+}
+
 const quadCorners = [0, 1, 2, 0, 2, 3];
 const triCorners = [0, 1, 2];
 
@@ -145,7 +163,10 @@ function buildBatch(cells: DisplayCell[], mode: Mode) {
     }
     faces.position.needsUpdate = true;
     edges.position.needsUpdate = true;
-    faces.geometry.computeVertexNormals();
+    // Changes follow buffer order. A single span also bounds upload calls for scattered edits.
+    const first = ranges.get(changes[0]!.cell.key)!;
+    const last = ranges.get(changes[changes.length - 1]!.cell.key)!;
+    updateNormalRange(faces.geometry, first.start, last.start + last.count);
     for (const geometry of [faces.geometry, edges.geometry]) {
       geometry.boundingBox = null;
       geometry.boundingSphere = null;

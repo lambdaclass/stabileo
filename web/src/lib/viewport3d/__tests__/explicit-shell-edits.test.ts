@@ -63,3 +63,49 @@ it('matches a fresh batch after moving shared nodes, reversing winding and chang
   expect(parent.children[0]).not.toBe(original);
   expectFreshGeometry();
 });
+
+it('keeps partial and pending normal uploads byte-identical to a fresh mixed mesh', () => {
+  const cells = [3, 4, 3, 4, 3].map((count, i) => ({
+    key: String(i), materialId: 1,
+    nodes: Array.from({ length: count }, (_, j) => 4 * i + j),
+    points: [[0, 0], [1, 0], [1, 1], [0, 1]].slice(0, count).map(([x, y]) => ({
+      x: 4 * i + x!, y: y!, z: 0,
+    })),
+  }));
+  const buckets = new Map([['floor', cells]]);
+  const batch = new ExplicitShellBatches();
+  const parent = new THREE.Group();
+  const sync = () => batch.sync(parent, buckets, 'solid');
+  const normal = (group: THREE.Group) =>
+    (group.children[0]!.children[0] as THREE.Mesh).geometry.getAttribute('normal') as THREE.BufferAttribute;
+  const bytes = (attr: THREE.BufferAttribute) =>
+    new Uint8Array(attr.array.buffer, attr.array.byteOffset, attr.array.byteLength);
+  sync();
+  const attr = normal(parent);
+  function expectFresh() {
+    const fresh = new THREE.Group();
+    new ExplicitShellBatches().sync(fresh, buckets, 'solid');
+    expect(normal(parent)).toBe(attr);
+    expect(bytes(attr)).toEqual(bytes(normal(fresh)));
+  }
+
+  // The triangle and the two quads start at different offsets in the packed buffer.
+  for (const p of cells[1]!.points) p.x = 9 - p.x;
+  sync();
+  expect(attr.updateRanges).toEqual([{ start: 9, count: 18 }]);
+  expectFresh();
+
+  // These distinct corners collapse in Float32. Queue their zero normals before the next draw.
+  for (const p of cells[2]!.points) p.x = 2 ** 25 + (p.x - 8);
+  sync();
+  expect(attr.updateRanges).toEqual([{ start: 9, count: 18 }, { start: 27, count: 9 }]);
+  expectFresh();
+
+  attr.clearUpdateRanges();
+  for (const cell of cells) for (const p of cell.points) p.y = -p.y;
+  sync();
+  for (const p of cells[3]!.points) p.x = 25 - p.x;
+  sync();
+  expect(attr.updateRanges).toEqual([{ start: 0, count: attr.array.length }, { start: 36, count: 18 }]);
+  expectFresh();
+});
