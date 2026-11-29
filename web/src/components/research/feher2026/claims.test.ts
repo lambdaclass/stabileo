@@ -11,7 +11,7 @@ it('reports the measured curvature difference and leaves the lost equilibrium un
   expect(translations.en.lost).not.toMatch(/would snap/);
 });
 
-it.skip.each([
+it.each([
   ['de', /halbe Spannweite/i, /Bogenlänge/i],
   ['fr', /demi-portée/i, /longueur d.arc/i],
   ['hu', /fesztáv felén/i, /ívhossz/i],
