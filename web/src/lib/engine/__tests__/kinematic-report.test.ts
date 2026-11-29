@@ -731,6 +731,7 @@ it.each([[0, 'uz'], [Math.PI / 2, 'ux'], [Math.PI / 4, 'u_n']] as const)(
     input.supports.get(2)!.angle = angle;
     const report = generateKinematicReport(input)!;
     expect(report.supportDetails.find(s => s.nodeId === 3)?.restrained).toEqual([direction]);
+    expect(report.elementAnalysis.map(member => member.elemId).sort()).toEqual([1, 2]);
     for (const member of report.elementAnalysis) {
       const transmitted = member.dofBreakdown.lines.filter(line => line.dof !== 'θy' && line.sources.some(source => source.label.includes('3')));
       expect(transmitted.map(line => line.dof)).toEqual([direction]);
