@@ -38,7 +38,7 @@ export const es: Translations = {
   'steps.m.sections.requires': 'un reticulado plano isostático con cargas sólo en los nudos, en el que la barra elegida se pueda cortar junto con otras dos.',
   'steps.m.compatibility.title': 'Método matricial con matriz de compatibilidad',
   'steps.m.compatibility.help': 'Toma como incógnitas los desplazamientos de los nudos. Relaciona las deformaciones de las barras con esos desplazamientos mediante la matriz de compatibilidad (p = A q), arma la rigidez global K = Aᵀ k A a partir de la rigidez propia de cada barra y resuelve K q = Q. Sirve para reticulados y pórticos planos.',
-  'steps.m.compatibility.requires': 'un reticulado o pórtico plano con apoyos empotrados, articulados o móviles (sin resortes ni asentamientos), sin cargas térmicas y con 40 desplazamientos incógnita como máximo.',
+  'steps.m.compatibility.requires': "un reticulado o pórtico plano con apoyos empotrados, articulados o móviles (sin resortes ni asentamientos), sin cargas térmicas y con 40 desplazamientos incógnita como máximo. No admite cargas distribuidas con componente axil, incluso en barras inclinadas.",
 
   'steps.trusses.subtitle': 'Reticulado plano',
   'steps.trusses.signTension': 'Convención de signos: cada esfuerzo de barra N se supone de tracción, o sea que tira del nudo a lo largo de la barra. Un resultado positivo es tracción y uno negativo, compresión. Las reacciones son positivas hacia +x (derecha) y hacia +z (arriba).',
@@ -273,7 +273,7 @@ export const en: Translations = {
   'steps.m.sections.requires': 'a statically determinate plane truss with loads only at the joints, where the chosen member can be cut together with two others.',
   'steps.m.compatibility.title': 'Matrix method with a compatibility matrix',
   'steps.m.compatibility.help': 'Takes the joint displacements as unknowns. It relates the member deformations to those displacements through the compatibility matrix (p = A q), builds the global stiffness K = Aᵀ k A from each member\'s own stiffness and solves K q = Q. It works for plane trusses and frames.',
-  'steps.m.compatibility.requires': 'a plane truss or frame with fixed, pinned or roller supports (no springs or settlements), no thermal loads and at most 40 unknown displacements.',
+  'steps.m.compatibility.requires': "a plane truss or frame with fixed, pinned or roller supports (no springs or settlements), no thermal loads and at most 40 unknown displacements. Distributed loads with any axial component, including on inclined members, are unsupported.",
 
   'steps.trusses.subtitle': 'Plane truss',
   'steps.trusses.signTension': 'Sign convention: every member force N is assumed to be tension, pulling on the joint along the member. A positive result is tension and a negative one, compression. Reactions are positive toward +x (right) and +z (up).',
@@ -508,7 +508,7 @@ export const pt: Translations = {
   'steps.m.sections.requires': 'uma treliça plana isostática com cargas apenas nos nós, em que a barra escolhida possa ser cortada junto com outras duas.',
   'steps.m.compatibility.title': 'Método matricial com matriz de compatibilidade',
   'steps.m.compatibility.help': 'Toma como incógnitas os deslocamentos dos nós. Relaciona as deformações das barras com esses deslocamentos por meio da matriz de compatibilidade (p = A q), monta a rigidez global K = Aᵀ k A a partir da rigidez própria de cada barra e resolve K q = Q. Serve para treliças e pórticos planos.',
-  'steps.m.compatibility.requires': 'uma treliça ou pórtico plano com apoios engastados, articulados ou móveis (sem molas nem recalques), sem cargas térmicas e com no máximo 40 deslocamentos incógnitos.',
+  'steps.m.compatibility.requires': "uma treliça ou pórtico plano com apoios engastados, articulados ou móveis (sem molas nem recalques), sem cargas térmicas e com no máximo 40 deslocamentos incógnitos. Não admite cargas distribuídas com componente axial, inclusive em barras inclinadas.",
 
   'steps.trusses.subtitle': 'Treliça plana',
   'steps.trusses.signTension': 'Convenção de sinais: todo esforço de barra N é considerado de tração, ou seja, puxa o nó ao longo da barra. Um resultado positivo é tração e um negativo, compressão. As reações são positivas para +x (direita) e para +z (para cima).',

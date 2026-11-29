@@ -45,7 +45,7 @@ const steelEs: Record<string, string> = {
   'steel.notice.noDemands': 'Todavía no hay solicitaciones: resolvé el modelo con combinaciones.',
 
   // ─── Hipótesis del verificador existente ───
-  'steel.assume.unbracedLengthIsMemberLength': 'Longitud no arriostrada: la de la barra física (los tramos colineales sin nada que los arriostre, juntos), salvo que se declare una Lb por barra.',
+  'steel.assume.unbracedLengthIsMemberLength': "Longitud no arriostrada: la de la barra física (los tramos colineales sin nada que los arriostre, juntos), salvo que se declare una Lb por barra. Las posiciones de los arriostramientos del ala comprimida también pueden determinar la longitud del tramo no arriostrado.",
   'steel.assume.webAndFlangeThicknessInferred': 'Espesores de alma y ala inferidos como fracciones del ancho cuando la sección no los declara.',
   'steel.assume.ultimateStrengthInferred': 'Resistencia a rotura inferida como 1,25·fy cuando el material no la declara.',
   'steel.assume.netAreaEqualsGross': 'Área neta efectiva igual al área bruta: no se descuentan agujeros ni se aplica factor de retraso de corte.',
@@ -631,7 +631,7 @@ const steelEs: Record<string, string> = {
   "steel.f62.missing.symmetricSy": "Momento de inercia o módulo resistente elástico de la sección I/H respecto del eje débil.",
   "steel.f62.missing.minimumSy": "Módulo resistente elástico mínimo del canal respecto del eje débil.",
   'steel.f62.missing.slendernessLimits': 'Ingresá una Fy positiva para el caso 14 de la Tabla B.4.1b: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
-  'steel.f62.lambdaLabel': 'Esbeltez del ala λf',
+  'steel.f62.lambdaLabel': "Esbeltez del ala λf (ancho total del ala b: I/H → b/(2·tf), U/C → b/tf)",
   'steel.f62.fcrLabel': 'Fcr si el ala resultara esbelta (F.6.3)',
   'steel.workflow.clause.cb': 'Cb — factor de gradiente de momento (F.1.1)',
   'steel.workflow.clause.cbState': 'Calculado del diagrama de momentos cuando hay estaciones y la sección está dentro del alcance de F.1.1; si no, Cb = 1, que el reglamento permite. Calcularlo no certifica el arriostramiento.',
@@ -1292,7 +1292,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Figura D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Agujero: {hole} mm (Tabla J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
   'steel.tc.calc.chains': 'Cadena recta: {straight} mm²; en zigzag: {zig} mm²; se descuenta la mayor  (B.4.2.2)',
-  'steel.tc.calc.an': 'An = Ag − Σ agujeros = {Ag} − {deduct} = {An} mm²  (B.4.2.2)',
+  'steel.tc.calc.an': "An = Ag − deducción neta gobernante = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
   'steel.tc.calc.oneBolt': 'Un solo bulón por fila: Ae = área neta de los elementos unidos = {Aconn} − {deduct} = {Ae} mm²  (D.3(2)(a))',
   'steel.tc.calc.xBarBolt': 'x̄ = {xBar} mm (Figura D.3.1), L = ({n} − 1)·{pitch} = {L} mm',
   'steel.tc.calc.aeAn': 'Ae = An·U = {An}·{U} = {Ae} mm²  (D.3(2)(a), D.3.1)',

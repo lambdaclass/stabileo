@@ -41,7 +41,7 @@ it.each([
   ['steel.tc.calc.an', /nettoaftrek/],
   ['steel.e4.evaluatedI', /dubbel symmetrisch I-profiel/i],
   ['c301.refuse.e6Connector', /voorgespannen bouten/],
-  ['steel.panel.codeExperimental', /experimentele resultaten zonder certificering/],
+  ['steel.panel.codeExperimental', /Met deze normbinding zijn geen staaltoetsresultaten beschikbaar/],
   ['steps.m.sections.help', /loodrecht/],
   ['steps.trusses.req.axialDistributedCompat', /lineaire analyse/],
   ['course.second-order.doc.bk.keff.why', /deelname.*knikvorm/],
@@ -52,14 +52,14 @@ it.each([
 
 for (const locale of PUBLIC_LOCALES) {
   const dict = allDictFor(locale);
-  it.skip(`known wrong result: #2613 — ${locale} uses the full flange width convention for both shapes`, () => {
+  it(`known wrong result: #2613 — ${locale} uses the full flange width convention for both shapes`, () => {
     expect(dict['steel.f62.lambdaLabel']).toContain('b/(2·tf)');
     expect(dict['steel.f62.lambdaLabel']).toContain('b/tf');
   });
-  it.skip(`known wrong result: #2613 — ${locale} limits the missing J/Cw comparison to I/H profiles`, () => {
+  it(`known wrong result: #2613 — ${locale} limits the missing J/Cw comparison to I/H profiles`, () => {
     expect(dict['c301.e.e4NotApplicable']).toMatch(/I\/H.*kz·Lz ≤ ky·L/);
   });
-  it.skip(`known wrong result: #2613 — ${locale} retains stagger corrections in the net-area trace`, () => {
+  it(`known wrong result: #2613 — ${locale} retains stagger corrections in the net-area trace`, () => {
     expect(dict['steel.tc.calc.an']).not.toMatch(/Ag − Σ/);
     expect(dict['steel.tc.calc.an']).toContain('{Ag} − {deduct} = {An}');
   });

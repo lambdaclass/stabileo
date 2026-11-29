@@ -38,7 +38,7 @@ const c301Es: Record<string, string> = {
   'c301.e.compactQ': '  Sección sin elementos esbeltos (Tabla B.4.1a): Q = 1',
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1,5 → Fcr = Q·0,658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1,5 → Fcr = 0,877/λc²·Fy = {Fcr} MPa  ({clause})',
-  'c301.e.e4NotApplicable': '  §E.4: sin J/Cw; no se aplica a una sección doblemente simétrica con kz·Lz ≤ ky·L',
+  'c301.e.e4NotApplicable': "  §E.4: Perfil I/H doblemente simétrico sin J o Cw. La longitud efectiva de torsión kz·Lz ≤ ky·L, longitud efectiva de flexión respecto del eje débil.",
   'c301.e.torsionalLength': `  Longitud torsional: ${torsionalLengthTrace}`,
   'c301.e.e4Torsional': '  §E.4 pandeo torsional: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',

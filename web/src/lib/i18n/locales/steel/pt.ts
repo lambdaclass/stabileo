@@ -49,7 +49,7 @@ const steelPt: Record<string, string> = {
   'steel.notice.noDemands': 'Ainda não há solicitações: resolva o modelo com combinações.',
 
   // ─── Hipóteses do verificador existente ───
-  'steel.assume.unbracedLengthIsMemberLength': 'Comprimento destravado: o da barra física (os trechos colineares sem nada que os trave, juntos), salvo se uma Lb for declarada na barra.',
+  'steel.assume.unbracedLengthIsMemberLength': "Comprimento destravado: o da barra física (os trechos colineares sem nada que os trave, juntos), salvo se uma Lb for declarada na barra. As posições das contenções na mesa comprimida também podem definir o comprimento do trecho destravado.",
   'steel.assume.webAndFlangeThicknessInferred': 'Espessuras de alma e mesa inferidas como frações da largura quando a seção não as declara.',
   'steel.assume.ultimateStrengthInferred': 'Resistência à ruptura inferida como 1,25·fy quando o material não a declara.',
   'steel.assume.netAreaEqualsGross': 'Área líquida efetiva igual à área bruta: sem desconto de furos e sem fator de defasagem de cortante.',
@@ -629,7 +629,7 @@ const steelPt: Record<string, string> = {
   "steel.f62.missing.symmetricSy": "Momento de inércia ou módulo resistente elástico da seção I/H em relação ao eixo fraco.",
   "steel.f62.missing.minimumSy": "Módulo resistente elástico mínimo do perfil U em relação ao eixo fraco.",
   'steel.f62.missing.slendernessLimits': 'Informe Fy positivo para obter λpf = 0,38√(E/Fy) e λrf = 1,00√(E/Fy) da Tabela B.4.1b, caso 14.',
-  'steel.f62.lambdaLabel': 'Esbeltez da mesa λf',
+  'steel.f62.lambdaLabel': "Esbeltez da mesa λf (largura total da mesa b: I/H → b/(2·tf), U/C → b/tf)",
   'steel.f62.fcrLabel': 'Fcr se a mesa resultar esbelta (F.6.3)',
   'steel.workflow.clause.cb': 'Cb — fator de gradiente de momento (F.1.1)',
   'steel.workflow.clause.cbState': 'Calculado do diagrama de momentos quando há estações e a seção está no escopo da F.1.1; caso contrário Cb = 1, que a norma permite. Calculá-lo não certifica o travamento.',
@@ -1290,7 +1290,7 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Figura D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Furo: {hole} mm (Tabela J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
   'steel.tc.calc.chains': 'Cadeia reta: {straight} mm²; em zigue-zague: {zig} mm²; desconta-se a maior  (B.4.2.2)',
-  'steel.tc.calc.an': 'An = Ag − Σ furos = {Ag} − {deduct} = {An} mm²  (B.4.2.2)',
+  'steel.tc.calc.an': "An = Ag − dedução líquida governante = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
   'steel.tc.calc.oneBolt': 'Um só parafuso por linha: Ae = área líquida dos elementos ligados = {Aconn} − {deduct} = {Ae} mm²  (D.3(2)(a))',
   'steel.tc.calc.xBarBolt': 'x̄ = {xBar} mm (Figura D.3.1), L = ({n} − 1)·{pitch} = {L} mm',
   'steel.tc.calc.aeAn': 'Ae = An·U = {An}·{U} = {Ae} mm²  (D.3(2)(a), D.3.1)',
