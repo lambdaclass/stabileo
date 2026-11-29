@@ -16,8 +16,10 @@ const SOURCES: Source[] = [
   { id: 'scan2', title: 'Another copy of unclear origin', edition: '2004', kind: 'thirdParty' },
 ];
 
+/** The test's sources beside the profile's own, so the profile's corroboration still resolves. */
 function withSources(doc: Doc): Doc {
-  doc.meta.sources = copy(SOURCES);
+  const ids = new Set(SOURCES.map((x) => x.id));
+  doc.meta.sources = [...copy(SOURCES), ...doc.meta.sources.filter((x: Source) => !ids.has(x.id))];
   return doc;
 }
 
@@ -55,6 +57,7 @@ describe('the validator', () => {
 
   it('alsoIn names known sources, once each, other than the cite\'s own', () => {
     const doc = withSources(copy(en1992) as Doc);
+    delete doc.resistance.gammaS.status;
     doc.resistance.gammaS.cite.alsoIn = ['nowhere', 'EN 1992-1-1', 'guide', 'guide'];
     expect(validateProfile(doc)).toEqual([
       { path: 'resistance.gammaS.cite.alsoIn.0', message: 'unknown source "nowhere"' },
