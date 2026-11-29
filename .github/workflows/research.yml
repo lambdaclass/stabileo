@@ -147,7 +147,7 @@ jobs:
       - if: steps.capture.outputs.required == 'true'
         name: Export the candidate route build
         env:
-          METER_REV: &route_meter_revision e4aac766911c3366286d5ec2eca1cdfe2bd003f1
+          METER_REV: &route_meter_revision 10103b0dcb6c6b4bdea330ff89ef393231468818
         run: |
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
           nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" capture . "$RUNNER_TEMP/route-build"
