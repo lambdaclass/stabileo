@@ -244,6 +244,7 @@ if (BUILD_FEATURES.proRcSheets) {
       for (const family of ['vertical', 'slab'] as const) {
         await ws.getByTestId(`rc-tab-${family}`).click();
         const row = family === 'vertical' ? ws.locator('[data-testid="rc-row"][data-family="column"]').first() : ws.getByTestId('rc-row').first();
+        await expect(row).toBeVisible();
         await row.click();
         const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : '§10.6.1.1')
           : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : '§8.7.2.2';

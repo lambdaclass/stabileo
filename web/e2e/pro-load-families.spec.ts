@@ -114,6 +114,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await alSection(page, 'roof');
       await expect(page.getByTestId('al-roof-weight')).toHaveCount(0);
       await page.getByTestId('al-roof-use').selectOption('occupancy');
+      await expect(page.getByTestId('al-roof-occupancy').locator('option:disabled')).toHaveCount(1);
       const choices = page.getByTestId('al-roof-occupancy').locator('option:enabled');
       await expect(choices).toHaveCount(2);
       expect(await choices.evaluateAll(rows => rows.map(row => (row as HTMLOptionElement).value))).toEqual(['tr_roof_occasional', 'tr_roof_terrace_garden']);
