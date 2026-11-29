@@ -139,7 +139,7 @@ test.describe('@smoke PRO tabs on a 360 px phone', () => {
     await expect(page.locator('.header-actions [data-testid=pro-save-status]')).toHaveCount(0);
     const fit = await headerOverflow(page);
     expect(fit.leftmost).toBeGreaterThanOrEqual(0);
-      expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
+    expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
     expect(fit.rightmost, 'a header control ends past the edge').toBeLessThanOrEqual(fit.width);
 
     await trigger.tap();
@@ -164,7 +164,7 @@ test.describe('@smoke tabs on a phone held sideways', () => {
     await expect(page.getByTestId('tab-switcher-row')).toHaveCount(2);
     const fit = await headerOverflow(page);
     expect(fit.leftmost).toBeGreaterThanOrEqual(0);
-      expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
+    expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
     expect(fit.page, 'page scrolls sideways').toBeLessThanOrEqual(0);
   });
 });

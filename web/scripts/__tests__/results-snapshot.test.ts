@@ -90,7 +90,7 @@ describe('the gate', () => {
   const registered = { ...registry, unnumbered: [{ id: 'new', when: {}, quantities: ['*'] }] };
   const caseFeatures = { 'web/results-snapshots/c.json': ['space3D', 'analysis:linear'], 'web/results-snapshots/d.json': ['space3D', 'analysis:linear'] };
   const breaking = { file: 'changelog.d/a.md', text: '### BREAKING (results)\n#### A (2026-10-28)\n' };
-  it('review #2491 thermal magnitude coverage requires a retained field and balanced translational reactions', () => {
+  it('review #2491 thermal magnitude coverage requires a retained field and the plane reaction moment sum', () => {
     const file = 'web/results-snapshots/thermal.json';
     const entry = { id: 'new', quantityScope: 'thermalLoads', when: { any: ['assumedThermalFamily'] }, quantities: ['displacements', 'equilibrium'] };
     const gate = (path: string, before?: unknown, after?: unknown, dimension = 'plane2D') => decide({
