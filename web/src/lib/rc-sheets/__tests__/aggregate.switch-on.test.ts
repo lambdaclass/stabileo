@@ -66,3 +66,13 @@ it('known wrong result: #2670 all five beam bars and four aggregate gaps must fi
   expect(select(exact - 0.001)).toBeNull();
   expect(select(exact)).toEqual([{ count: 5, dia: 20 }]);
 });
+
+it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
+  const a = { corner: 20, nx: 0, dx: 20, ny: 0, dy: 20, tieDia: 10, tieSpacing: 0.15 };
+  const ctx = {mat: {fc: 25, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20]};
+  const row = rulesFor(code).columnRow(col, ctx, a, fmt);
+  expect(row.verifications.find(v => v.label.endsWith('colSpacing'))?.ok).toBe(true);
+  expect(row.status).toBe('fail');
+  const empty = rulesFor(code).columnRow(col, ctx, undefined, fmt);
+  expect(empty.verifications.some(v => v.label.endsWith('colSpacing'))).toBe(false);
+});
