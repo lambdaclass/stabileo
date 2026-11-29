@@ -25,7 +25,7 @@ earlier generations and what changes between them.
 | CIRSOC 101 thermal | Temperature actions | yes |
 | CIRSOC 102 | Velocity pressure, exposure, topography, gust factor, external and internal pressure, minimum load, service wind | yes for buildings; components and cladding partly |
 | CIRSOC 104 | Ground snow for 166 localities, flat and sloped roofs, unbalanced and drifted snow, rain on snow | yes |
-| INPRES-CIRSOC 103 I | Zones, site classes, spectrum, importance, R, Cd and Ω0, static method, period, vertical component, torsion, drift | yes for the static method; the height regularity of Tabla 2.4 is not checked before allowing it |
+| INPRES-CIRSOC 103 I | Zones, site classes, spectrum, importance, R, Cd and Ω0, static method, period, vertical component, torsion, drift | yes for the static method, admitted by Tabla 2.5 from the declared plan regularity (torsion, re-entrant corners, orthogonality) and height regularity (stiffness, weak storey, mass, geometry); unstated height regularity is read as regular and said, and computed masses that jump 30 % between levels are flagged |
 
 ## Relations
 

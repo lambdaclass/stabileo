@@ -44,7 +44,7 @@ import {
 } from '../../codes/regulation';
 import type { DestinationGroup, OccupancyProbability, SeismicZone, SiteClass } from '../../codes/cirsoc103/spectrum';
 import { SIMULTANEITY_F2 } from '../../codes/cirsoc103/spectrum';
-import type { MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
+import type { HeightRegularity, MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
 import { dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
 import type { ProjectRegulations } from '../../codes/roles';
 import { findOption, optionLabel, roleUsable } from '../../codes/roles';
@@ -105,6 +105,11 @@ export interface SeismicCodeInputs {
   /** Tabla 6.2 row for the approximate period. */
   periodSystem: PeriodSystem;
   regularity: PlanRegularity;
+  /** Tabla 2.4. Absent: not stated, read as regular and said. */
+  heightRegularity?: HeightRegularity;
+  /** Tabla 2.3 lines 4b (re-entrant corners of 15 % or more) and 3b (elements neither perpendicular nor doubly symmetric). */
+  reentrantCorners?: boolean;
+  nonOrthogonal?: boolean;
   /** Tabla 3.3 — how much of the imposed load is present during the earthquake. */
   occupancy: OccupancyProbability;
   /** §5.1.2 — the owner elected elastic behaviour, so R = 1,5 whatever the system. */

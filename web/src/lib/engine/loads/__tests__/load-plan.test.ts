@@ -676,6 +676,16 @@ describe('seismic loads from INPRES-CIRSOC 103 rather than a typed coefficient',
     expect(p.seismic!.spectralType).toBe(1);
   });
 
+  it('refuses the static method for a weak storey in zone 4 and says it assumed the height regular when not told', () => {
+    const weak = buildLoadPlan(seismicInput({ code: { ...code103, heightRegularity: 'weakStorey' } }));
+    expect(weak.blockedKeys.map((m) => m.key)).toContain('seismic.blocked.weakStorey');
+    expect(weak.seismic?.source).not.toBe('cirsoc103');
+    const unsaid = buildLoadPlan(seismicInput());
+    expect(unsaid.assumptions.map((m) => m.key)).toContain('seismic.assumed.heightRegular');
+    const said = buildLoadPlan(seismicInput({ code: { ...code103, heightRegularity: 'regular' } }));
+    expect(said.assumptions.map((m) => m.key)).not.toContain('seismic.assumed.heightRegular');
+  });
+
   it('keeps the typed coefficient when no code inputs are given', () => {
     const p = buildLoadPlan(seismicInput({ code: undefined }));
     expect(p.seismic?.source).toBe('manual');

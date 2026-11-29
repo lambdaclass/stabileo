@@ -117,6 +117,7 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
       code: {
         zone: m.seismicZone, site: m.siteClass, group: m.destinationGroup,
         systemKey: m.systemKey, periodSystem: m.periodSystem, regularity: m.regularity, occupancy: m.seismicOccupancy,
+        ...(m.heightRegularity ? { heightRegularity: m.heightRegularity } : {}), reentrantCorners: m.reentrantCorners, nonOrthogonal: m.nonOrthogonal,
         elastic: m.elasticDesign,
       },
       liveParticipation: null,
@@ -157,6 +158,7 @@ export function roleSettingsOf(m: AutoLoadsMemory): Array<[RegulationRole, Recor
     ...(m.enableSeismic ? [['seismic', {
       zone: m.seismicZone, site: m.siteClass, destinationGroup: m.destinationGroup, systemKey: m.systemKey,
       periodSystem: m.periodSystem, regularity: m.regularity, occupancy: m.seismicOccupancy, elastic: m.elasticDesign,
+      ...(m.heightRegularity ? { heightRegularity: m.heightRegularity } : {}), reentrantCorners: m.reentrantCorners, nonOrthogonal: m.nonOrthogonal,
       dialog: copy({ seismicMethod: m.seismicMethod, seismicDirectionX: m.seismicDirectionX, seismicDirectionZ: m.seismicDirectionZ }),
     }] as [RegulationRole, Record<string, unknown>]] : []),
   ];
