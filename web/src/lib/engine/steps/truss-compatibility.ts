@@ -22,7 +22,7 @@ import {
   axialSketch, memberForceTable, reactionTable, refuse, sizeOf, substTex,
 } from './truss-common';
 import type { Compat, Dof, DofKind } from './truss-compatibility-solve';
-import { compatSolve, memberShape, momentAlong, momentCurve, rigidAt } from './truss-compatibility-solve';
+import { compatSolve, memberShape, nodeForces, momentAlong, momentCurve, rigidAt } from './truss-compatibility-solve';
 
 export { compatSolve, momentAlong };
 
@@ -445,19 +445,33 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     x: sum.x + action.fx, z: sum.z + action.fz, m: sum.m + momentAbout(action, origin.x, origin.z),
   }), { x: 0, z: 0, m: 0 });
   const load = totals(loads), reaction = totals(reactions);
-  const directionalResidual = (direction: 'fx' | 'fz', residual: number) => {
-    const scale = Math.max(1, ...loads.map(a => Math.abs(a[direction])), ...reactions.map(a => Math.abs(a[direction])));
-    return snapper(scale)(residual);
-  };
+  const forceScaleFor = (direction: 'fx' | 'fz') =>
+    Math.max(1, ...loads.map(a => Math.abs(a[direction])), ...reactions.map(a => Math.abs(a[direction])));
+  const xScale = forceScaleFor('fx'), zScale = forceScaleFor('fz');
+  const atNodes = nodeForces(members, cm.ends);
+  let freeX = 0, freeZ = 0;
+  let supportCouplesBalanced = true;
+  for (const [id, end] of atNodes) {
+    const applied = nodalLoadAt(pm, id), support = pm.supports.get(id);
+    if (!support?.ux) freeX = Math.max(freeX, Math.abs(end.x - applied.fx));
+    if (!support?.uz) freeZ = Math.max(freeZ, Math.abs(end.z - applied.fz));
+    if (support?.ry) {
+      const recovered = end.m - applied.my;
+      const reported = cm.reactions.get(id)!.my;
+      const scale = Math.max(1, Math.abs(recovered), Math.abs(reported));
+      if (snapper(scale)(recovered - reported) !== 0) supportCouplesBalanced = false;
+    }
+  }
   const snapMoment = snapper(Math.max(scales.moment, ...loads.map(a => Math.abs(momentAbout(a, origin.x, origin.z)))));
-  const totalX = directionalResidual('fx', reaction.x + load.x), totalZ = directionalResidual('fz', reaction.z + load.z);
-  const totalM = snapMoment(reaction.m + load.m);
+  const totalX = snapper(xScale)(reaction.x + load.x), totalZ = snapper(zScale)(reaction.z + load.z);
+  const momentResidual = reaction.m + load.m;
+  const totalM = supportCouplesBalanced ? snapMoment(momentResidual) : momentResidual;
   const forcesBalanced = totalX === 0 && totalZ === 0;
-  const globallyBalanced = forcesBalanced && totalM === 0;
+  const globallyBalanced = forcesBalanced && totalM === 0 && supportCouplesBalanced;
   eb.push({ kind: 'calc', label: tx(`${P}compat.globalCheck`), formula: '\\textstyle\\sum R_x + \\sum P_x = 0, \\qquad \\sum R_z + \\sum P_z = 0', subst: `${par(reaction.x)} + ${par(load.x)}, \\qquad ${par(reaction.z)} + ${par(load.z)}`, result: `${num(totalX)}, \\qquad ${num(totalZ)}`, check: forcesBalanced ? '= 0\\ \\checkmark' : undefined });
-  eb.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `\\textstyle\\sum M_{\\mathrm{${origin.name}}} = 0`, subst: `${par(reaction.m)} + ${par(load.m)}`, result: num(totalM), check: totalM === 0 ? '= 0\\ \\checkmark' : undefined });
-  eb.push({ kind: 'p', text: tx(`${P}compat.residual`, { force: numText(cm.forceResidual, 2), moment: numText(cm.momentResidual, 2) }) });
-  const balanced = cm.forceResidual < 1e-6 * scales.force && cm.momentResidual < 1e-6 * scales.moment;
+  eb.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `\\textstyle\\sum M_{\\mathrm{${origin.name}}} = 0`, subst: `${par(reaction.m)} + ${par(load.m)}`, result: num(totalM), check: totalM === 0 && supportCouplesBalanced ? '= 0\\ \\checkmark' : undefined });
+  eb.push({ kind: 'p', text: tx(`${P}compat.residual`, { force: numText(Math.max(freeX, freeZ, cm.forceResidual), 2), moment: numText(cm.momentResidual, 2) }) });
+  const balanced = freeX < 1e-6 * xScale && freeZ < 1e-6 * zScale && cm.forceResidual < 1e-6 * scales.force && cm.momentResidual < 1e-6 * scales.moment;
   if (!balanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.residualBad`) });
   if (!globallyBalanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.globalUnbalanced`) });
   if (balanced && globallyBalanced) eb.push({ kind: 'note', tone: 'ok', text: tx(`${P}compat.residualOk`) });

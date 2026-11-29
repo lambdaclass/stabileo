@@ -17,8 +17,8 @@ export const es: Translations = {
   'course.second-order.refuse.noCompression': 'Ninguna barra está comprimida: no hay carga crítica de pandeo. El P-Δ igual se puede calcular: la tracción rigidiza la estructura y, cuando NL²/EI es grande, puede cambiar mucho los resultados.',
   'course.second-order.refuse.noPositive': 'No se encontró ningún factor de carga crítica positivo.',
   'course.second-order.refuse.idleLoad': 'Hay una carga sobre un desplazamiento que ninguna barra rigidiza (por ejemplo, un momento en un nudo con todas las barras articuladas): la estructura no la puede equilibrar.',
-  'course.second-order.doc.bk.internalMode': 'Modo {k} (λ = {lambda}): es un pandeo dentro de una barra con sus extremos fijos; los desplazamientos de los nudos no lo dibujan, así que no se muestra su forma.',
-  'course.second-order.bk.internalNote': '* Pandeo dentro de una barra con sus extremos fijos: los desplazamientos de los nudos no lo dibujan, así que su forma no se muestra.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): Una o más barras pueden pandear con traslaciones y giros nodales nulos. Los desplazamientos nodales no permiten dibujar esa forma.",
+  'course.second-order.bk.internalNote': "* Una o más barras pueden pandear con traslaciones y giros nodales nulos. Los desplazamientos nodales no permiten dibujar esa forma.",
 
   'course.second-order.opts.title': 'Cómo se calcula',
   'course.second-order.opts.method': 'Método',
@@ -46,7 +46,7 @@ export const es: Translations = {
   'course.second-order.opts.short.rigid': 'barras rígidas',
 
   'course.second-order.pd.b2Line': 'B₂ = 1/(1 − 1/λ₁) con λ₁ = {lambda}: la amplificación del primer modo de pandeo.',
-  'course.second-order.pd.ampLine': 'Los desplazamientos crecen ×{amp} en el nudo {node}, el que más se mueve.',
+  'course.second-order.pd.ampLine': "En el nudo {node}, seleccionado por su mayor desplazamiento de primer orden, el cociente entre las magnitudes de segundo y primer orden es {amp}.",
   'course.second-order.pd.ampReversed': ' Ahí el desplazamiento de segundo orden apunta al revés que el de primer orden.',
   'course.second-order.pd.noCompression': 'Ninguna barra está comprimida: B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "No se pudo calcular el primer modo de pandeo ({reason}), así que B₂ queda sin determinar.",
@@ -224,8 +224,8 @@ export const en: Translations = {
   'course.second-order.refuse.noCompression': 'No member is in compression: there is no buckling load. P-Δ can still be run: tension stiffens the structure and, when NL²/EI is large, can change the results significantly.',
   'course.second-order.refuse.noPositive': 'No positive critical load factor was found.',
   'course.second-order.refuse.idleLoad': 'A load acts on a displacement no member stiffens (for example a couple at a joint where every member is hinged): the structure cannot carry it.',
-  'course.second-order.doc.bk.internalMode': 'Mode {k} (λ = {lambda}): a buckling inside one member with its ends held; the node displacements cannot draw it, so its shape is not shown.',
-  'course.second-order.bk.internalNote': '* A buckling inside one member with its ends held: the node displacements cannot draw it, so its shape is not shown.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): One or more members can buckle with zero nodal translations and rotations. Nodal motion cannot display this shape.",
+  'course.second-order.bk.internalNote': "* One or more members can buckle with zero nodal translations and rotations. Nodal motion cannot display this shape.",
 
   'course.second-order.opts.title': 'How it is calculated',
   'course.second-order.opts.method': 'Method',
@@ -253,7 +253,7 @@ export const en: Translations = {
   'course.second-order.opts.short.rigid': 'rigid members',
 
   'course.second-order.pd.b2Line': 'B₂ = 1/(1 − 1/λ₁) with λ₁ = {lambda}: the amplification of the first buckling mode.',
-  'course.second-order.pd.ampLine': 'Displacements grow ×{amp} at node {node}, the one that moves most.',
+  'course.second-order.pd.ampLine': "At node {node}, selected by its largest first-order displacement, the second-to-first-order displacement magnitude ratio is {amp}.",
   'course.second-order.pd.ampReversed': ' There the second-order displacement points the opposite way to the first-order one.',
   'course.second-order.pd.noCompression': 'No member is in compression: B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "The first buckling mode could not be computed ({reason}), so B₂ is not known.",
@@ -431,8 +431,8 @@ export const pt: Translations = {
   'course.second-order.refuse.noCompression': 'Nenhuma barra está comprimida: não há carga crítica de flambagem. O P-Δ ainda pode ser calculado: a tração enrijece a estrutura e, quando NL²/EI é grande, pode mudar muito os resultados.',
   'course.second-order.refuse.noPositive': 'Não foi encontrado nenhum fator de carga crítica positivo.',
   'course.second-order.refuse.idleLoad': 'Há uma carga sobre um deslocamento que nenhuma barra enrijece (por exemplo, um momento num nó com todas as barras articuladas): a estrutura não pode equilibrá-la.',
-  'course.second-order.doc.bk.internalMode': 'Modo {k} (λ = {lambda}): é uma flambagem dentro de uma barra com as extremidades fixas; os deslocamentos dos nós não a desenham, então a sua forma não é mostrada.',
-  'course.second-order.bk.internalNote': '* Flambagem dentro de uma barra com as extremidades fixas: os deslocamentos dos nós não a desenham, então a sua forma não é mostrada.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): Uma ou mais barras podem flambar com translações e rotações nodais nulas. O movimento nodal não permite desenhar esse modo.",
+  'course.second-order.bk.internalNote': "* Uma ou mais barras podem flambar com translações e rotações nodais nulas. O movimento nodal não permite desenhar esse modo.",
 
   'course.second-order.opts.title': 'Como é calculado',
   'course.second-order.opts.method': 'Método',
@@ -460,7 +460,7 @@ export const pt: Translations = {
   'course.second-order.opts.short.rigid': 'barras rígidas',
 
   'course.second-order.pd.b2Line': 'B₂ = 1/(1 − 1/λ₁) com λ₁ = {lambda}: a amplificação do primeiro modo de flambagem.',
-  'course.second-order.pd.ampLine': 'Os deslocamentos crescem ×{amp} no nó {node}, o que mais se move.',
+  'course.second-order.pd.ampLine': "No nó {node}, selecionado pelo maior deslocamento de primeira ordem, a razão entre os módulos de segunda e primeira ordem é {amp}.",
   'course.second-order.pd.ampReversed': ' Ali o deslocamento de segunda ordem aponta no sentido oposto ao de primeira ordem.',
   'course.second-order.pd.noCompression': 'Nenhuma barra está comprimida: B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "Não foi possível calcular o primeiro modo de flambagem ({reason}), então B₂ fica indeterminado.",

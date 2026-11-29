@@ -25,7 +25,7 @@ it.each(Object.entries(torsion.explanation))('known wrong result: #2613 — %s d
 
 for (const locale of PUBLIC_LOCALES) {
   const dictionary = allDictFor(locale);
-  it.skip.each([
+  it.each([
     ['course.plastic.user.compare', /λ ≈ \{lambda\}/],
     ['course.plastic.mech.vwAgree', /λ ≈ \{lambda\}/],
     ['course.dynamics.ui.points.help', /W\s*\[kN\]/],
@@ -37,7 +37,7 @@ for (const locale of PUBLIC_LOCALES) {
   });
 }
 
-it.skip.each([
+it.each([
   ['steel.tc.calc.an', /nettoaftrek/],
   ['steel.e4.evaluatedI', /dubbel symmetrisch I-profiel/i],
   ['c301.refuse.e6Connector', /voorgespannen bouten/],

@@ -52,7 +52,7 @@ it.each([
   ["it", "course.dynamics.mass.conv.why", "Il motore usa la massa consistente per le aste senza svincoli e la massa concentrata per le aste con estremi svincolati."],
   ["it", "course.dynamics.mass.conv.captionExact", "Prima frequenza (Hz), con massa concentrata per le aste svincolate nella colonna del motore, e differenza rispetto"],
   ["it", "course.dynamics.mass.conv.captionRef", "Prima frequenza (Hz), con massa concentrata per le aste svincolate nella colonna del motore, e differenza rispetto"],
-  ["it", "steps.trusses.compat.KWhy", "quindi per la parte elastica Q = Aᵀ(kp). Con p = A q"],
+  ["it", "steps.trusses.compat.KWhy", "Per il lavoro virtuale Q = Aᵀ P. Con P − P⁰ = k p e p = A q si ottiene Q − Aᵀ P⁰ = Aᵀ k A q"],
   ["it", "steps.m.joints.help", "Quando è possibile ricava prima le reazioni dall’equilibrio globale; altrimenti inizia da un nodo risolvibile e ricava le reazioni ai nodi vincolati. Percorre i nodi"],
   ["it", "steps.m.sections.help", "prende i momenti rispetto al punto in cui le altre due si incontrano oppure, se sono parallele, proietta le forze sulla direzione perpendicolare"],
   ["it", "steps.deformation.axialOff", "si omette solo il lavoro assiale meccanico delle aste di telaio; restano il lavoro assiale delle aste reticolari e gli eventuali contributi di molle, cedimenti e deformazioni termiche"],
@@ -60,13 +60,13 @@ it.each([
   ["it", "steel.assume.noTests", "Sono disponibili benchmark automatici e test per singoli articoli. Resta da completare la validazione professionale indipendente."],
   ["it", "regulations.problem.experimentalAdapter", "per il ruolo selezionato questo adattatore registra la norma senza eseguire la verifica. I risultati sperimentali degli adattatori operativi richiedono validazione professionale."],
   ["it", "c301.refuse.qNonPositive", "il rapporto adimensionale tra area efficace e area lorda risulta Qa"],
-  ["it", "c301.refuse.e6Connector", "(bulloni serrati a contatto, bulloni precaricati o saldature)"],
+  ["it", "c301.refuse.e6Connector", "bulloni serrati a contatto (E.6.1), oppure saldature o bulloni precaricati (E.6.2)"],
 ] as const)('known wrong result: #2613 — lesson %s / %s', (locale, key, expected) => {
   expect(allDictFor(locale)[key]).toContain(expected);
 });
 
 it.each([
-  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
+  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor massieve niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
   ["nl", "aluminium-weak-axis-shear", "dwarskracht die buiging om de zwakke as veroorzaakt (bij een rechtopstaand I-profiel: dwarskracht evenwijdig aan de flenzen)"],
   ["nl", "buckling-3d-round-off-compression-refused", "binnen de krachtsonzekerheid uit de afrondfout van zijn verlenging maal EA/L"],
   ["nl", "footing-shear-lambda-s", "De weerstanden van funderingen tegen eenrichtingsdwarskracht en pons bevatten"],
@@ -76,14 +76,14 @@ it.each([
   ["it", "connectors-shear-and-dofs", "connettori di lunghezza non nulla con rigidezza a taglio senza gradi"],
   ["it", "gallery-slab-hard-walls", "lo spostamento verticale è impedito (w = 0) e si annulla la componente tangenziale dell’inclinazione della normale alla piastra. La rotazione attorno alla normale al bordo nel piano è impedita, mentre è libera la rotazione attorno alla tangente"],
   ["it", "invalid-static-shell-density", "quando la densità era mancante (valore JSON null)"],
-  ["it", "plastic-collapse-corrected", "la plastica 3D rifiuta vincoli cinematici tra nodi, connettori"],
+  ["it", "plastic-collapse-corrected", "la plastica 3D rifiuta vincoli interni, connettori e molle"],
 ] as const)('known wrong result: #2613 — notice %s / %s', (locale, id, expected) => {
   expect(notices.find(change => change.id === id)?.explanation[locale]).toContain(expected);
 });
 
 it.each([
   ["it", "safety-advisories", "Fuori dal piano X–Z l’orientamento locale dei segmenti quasi verticali poteva essere errato. Nell’esempio nel piano Y–Z la rotazione di 90° scambiava Iy e Iz: nella semicirconferenza di 40 segmenti la freccia"],
-  ["it", "safety-advisories", "lungo la direzione dell’eccitazione hanno lo stesso segno"],
+  ["it", "safety-advisories", "lungo la direzione di eccitazione hanno lo stesso segno"],
   ["it", "safety-advisories", "il modello 2D è stato mappato nel piano X–Z del solutore 3D, con la rotazione piana mappata sull’asse globale −Y"],
   ["it", "safety-advisories", "A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità."],
   ["nl", "jaie-2026-talk", "D/C voor buiging in het midden van de ligger"],

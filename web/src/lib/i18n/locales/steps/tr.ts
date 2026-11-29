@@ -610,7 +610,7 @@ const stepsTr: Translations = {
   'steps.deformation.axialShareOff': 'Hesaba katılsaydı eksenel terim yer değiştirmenin %{pct} kadarını oluştururdu.',
   'steps.deformation.axialTrussAlways': 'Kafes kirişte eksenel terim yer değiştirmenin tamamıdır; bu yüzden seçenek kapalıyken bile hesaba katılır.',
   'steps.deformation.axialOffNote': 'Matris yönteminden fark, matris yönteminin hesaba kattığı eksenel terimin dışarıda bırakılmasından gelir.',
-  'steps.m.virtualWork.opt.axial.label': 'Eksenel terimi dahil et (N·n·L/EA)',
+  'steps.m.virtualWork.opt.axial.label': "Çerçeve elemanlarının eksenel işini dahil et ∫N(x)n(x)/(EA) dx",
   'steps.m.virtualWork.opt.axial.help': 'Açıkken yer değiştirmeye eksenel kuvvetin katkısı eklenir ve sonuç, bunu da hesaba katan matris yöntemiyle örtüşür. Daha kesin olan seçenek budur. El çözümleri genellikle bunu ihmal eder, çünkü çerçevelerde ve kirişlerde eğilmeye göre küçüktür; bu klasik çözümü ve sonucu ne kadar değiştirdiğini görmek için kapatın.',
   'steps.m.castigliano.opt.axial.label': `Eksenel şekil değiştirme enerjisini dahil et (${axialStrainEnergy})`,
   'steps.m.castigliano.opt.axial.help': 'Açıkken şekil değiştirme enerjisine eksenel kuvvetin katkısı eklenir ve sonuç, bunu da hesaba katan matris yöntemiyle örtüşür. Daha kesin olan seçenek budur. El çözümleri genellikle bunu ihmal eder, çünkü çerçevelerde ve kirişlerde eğilmeye göre küçüktür; bu klasik çözümü ve sonucu ne kadar değiştirdiğini görmek için kapatın.',

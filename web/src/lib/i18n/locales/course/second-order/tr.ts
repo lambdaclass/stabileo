@@ -16,8 +16,8 @@ const words: Translations = {
   'course.second-order.refuse.noCompression': 'Hiçbir çubuk basınç altında değil: burkulma yükü yok. P-Δ yine de hesaplanabilir: çekme yapıyı rijitleştirir ve NL²/EI büyük olduğunda sonuçları önemli ölçüde değiştirebilir.',
   'course.second-order.refuse.noPositive': 'Pozitif bir kritik yük katsayısı bulunamadı.',
   'course.second-order.refuse.idleLoad': 'Hiçbir çubuğun rijitlik vermediği bir yer değiştirmeye yük etkiyor (örneğin bütün çubukların mafsallı bağlandığı bir düğümde moment): yapı bu yükü dengeleyemez.',
-  'course.second-order.doc.bk.internalMode': 'Mod {k} (λ = {lambda}): uçları tutulu bir çubuğun içinde bir burkulma; düğüm yer değiştirmeleri onu çizemez, bu yüzden biçimi gösterilmez.',
-  'course.second-order.bk.internalNote': '* Uçları tutulu bir çubuğun içinde burkulma: düğüm yer değiştirmeleri onu çizemez, bu yüzden biçimi gösterilmez.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): Bir veya daha fazla çubuk düğüm öteleme ve dönmeleri sıfırken burkulabilir. Bu şekil düğüm hareketlerinden çizilemez.",
+  'course.second-order.bk.internalNote': "* Bir veya daha fazla çubuk düğüm öteleme ve dönmeleri sıfırken burkulabilir. Bu şekil düğüm hareketlerinden çizilemez.",
 
   'course.second-order.opts.title': 'Nasıl hesaplanır',
   'course.second-order.opts.method': 'Yöntem',
@@ -45,7 +45,7 @@ const words: Translations = {
   'course.second-order.opts.short.rigid': 'rijit çubuklar',
 
   'course.second-order.pd.b2Line': 'λ₁ = {lambda} ile B₂ = 1/(1 − 1/λ₁): birinci burkulma modunun büyütmesi.',
-  'course.second-order.pd.ampLine': 'Yerdeğiştirmeler en çok hareket eden {node} düğümünde ×{amp} büyür.',
+  'course.second-order.pd.ampLine': "En büyük birinci mertebe yer değiştirmesine göre seçilen {node} düğümünde ikinci ve birinci mertebe yer değiştirme büyüklüklerinin oranı {amp}.",
   'course.second-order.pd.ampReversed': ' Orada ikinci mertebe yerdeğiştirme birinci mertebedekinin tersi yönündedir.',
   'course.second-order.pd.noCompression': 'Hiçbir çubuk basınç altında değil: B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "İlk burkulma modu hesaplanamadı ({reason}), bu yüzden B₂ bilinmiyor.",

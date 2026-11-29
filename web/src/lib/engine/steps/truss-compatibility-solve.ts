@@ -286,24 +286,13 @@ function assemble(
     const Vi = Vsi + (Mi + Mj) / m.L, Vj = Vsj - (Mi + Mj) / m.L;
     partial.set(m.id, { Ni, Nj, Vi, Vj, Mi, Mj });
   }
-  const nodeForces = (ends: typeof partial) => {
-    const F = new Map<number, { x: number; z: number; m: number }>();
-    const add = (node: number, x: number, z: number, mm: number) => { const o = F.get(node) ?? { x: 0, z: 0, m: 0 }; o.x += x; o.z += z; o.m += mm; F.set(node, o); };
-    for (const m of members) {
-      const e = ends.get(m.id)!;
-      add(m.i, -e.Ni * m.c - e.Vi * m.s, -e.Ni * m.s + e.Vi * m.c, e.Mi);
-      add(m.j, e.Nj * m.c - e.Vj * m.s, e.Nj * m.s + e.Vj * m.c, e.Mj);
-    }
-    return F;
-  };
-
   // The rigid members' axial forces: at every free translation, Σ forces − load = 0, with
   // N entering through the same coefficients as the length constraint (Cᵀ N = −r).
   const axialRows: AxialRow[] = [];
   const ends = new Map(partial);
   if (rigid.size) {
     const rigidList = members.filter((m) => rigid.has(m.id));
-    const F = nodeForces(partial);
+    const F = nodeForces(members, partial);
     const r = all.map((d) => {
       if (d.kind === 'ry') return 0;
       const f = F.get(d.node) ?? { x: 0, z: 0, m: 0 };
@@ -328,7 +317,7 @@ function assemble(
     });
   }
 
-  const F = nodeForces(ends);
+  const F = nodeForces(members, ends);
   const reactions = new Map<number, { rx: number; rz: number; my: number }>();
   let forceResidual = 0;
   let momentResidual = 0;
@@ -347,6 +336,17 @@ function assemble(
     inext, all, allIndex, dofs, indep, T, deps, rigid, coords, byMember, kinds, kBlock, A, k, K,
     QjAll, QeAll, Qj, Qe, Q, q, u, p, P0, P, fe, axialRows, ends, reactions, forceResidual, momentResidual,
   };
+}
+
+export function nodeForces(members: PMember[], ends: Compat['ends']) {
+  const F = new Map<number, { x: number; z: number; m: number }>();
+  const add = (node: number, x: number, z: number, mm: number) => { const o = F.get(node) ?? { x: 0, z: 0, m: 0 }; o.x += x; o.z += z; o.m += mm; F.set(node, o); };
+  for (const m of members) {
+    const e = ends.get(m.id)!;
+    add(m.i, -e.Ni * m.c - e.Vi * m.s, -e.Ni * m.s + e.Vi * m.c, e.Mi);
+    add(m.j, e.Nj * m.c - e.Vj * m.s, e.Nj * m.s + e.Vj * m.c, e.Mj);
+  }
+  return F;
 }
 
 /** A member's displaced shape: axial motion linear, transverse by the Hermite cubic from end displacements and rotations. */

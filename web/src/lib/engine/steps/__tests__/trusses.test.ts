@@ -824,7 +824,7 @@ describe.each([false, true])('compatibility section and support results, inexten
 });
 
 describe.each([false, true])('compatibility equilibrium by component, inextensible=%s', inextensible => {
-  it.skip.each([false, true])('known wrong result: #2613 — check the support couple with offset node first=%s', offsetFirst => {
+  it.each([false, true])('known wrong result: #2613 — check the support couple with offset node first=%s', offsetFirst => {
     const offset = offsetFirst ? modelStore.addNode(0, 4) : undefined;
     const base = modelStore.addNode(0, 0);
     const tip = modelStore.addNode(4, 0);
@@ -846,7 +846,7 @@ describe.each([false, true])('compatibility equilibrium by component, inextensib
     }
   });
 
-  it.skip.each(['x', 'z'] as const)('known wrong result: #2613 — a free joint checks its own %s force scale', axis => {
+  it.each(['x', 'z'] as const)('known wrong result: #2613 — a free joint checks its own %s force scale', axis => {
     const base = modelStore.addNode(0, 0);
     const mid = modelStore.addNode(0, 2);
     const tip = modelStore.addNode(0, 4);

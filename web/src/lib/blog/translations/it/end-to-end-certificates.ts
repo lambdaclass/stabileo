@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Certificati end-to-end: verificare il risultato rispetto al modello",
-  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli di telaio supportati e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
+  "excerpt": "Un certificato che dimostra che un sistema assemblato male è stato risolto bene non vale granché. Come Stabileo ricostruisce da solo i modelli di telaio supportati (i modelli supportati di telai e reticoli) e certifica il risultato rispetto al modello, cosa ha trovato e cosa lascia fuori.",
   "blocks": [
     {
       "k": "p",

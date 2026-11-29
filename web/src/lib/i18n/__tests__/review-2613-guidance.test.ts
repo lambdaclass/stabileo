@@ -47,7 +47,7 @@ it.each([
   [riser.nl.checkLabels["T16 step 3: V(e2) per element vs reference Figure 16-13 data [N, max abs over 134 elements]"], "maximale absolute afwijking over 134 elementen"],
   [strip.it.strip, "Lamina deformata"],
   [strip.nl.strip, "Vervormde strip"],
-  [strip.it.halfShort, 'Prima metà dell’arco'],
+  [strip.it.halfShort, 'Prima metà della lunghezza d’arco'],
   [strip.nl.halfShort, 'Eerste helft van de booglengte'],
   [strip.it.half, "carico sulla prima metà della lunghezza d’arco"],
   [strip.it.optimumRow, "massimo, carico sulla prima metà della lunghezza d’arco"],
@@ -146,7 +146,7 @@ it.each([
 it.each([
   ["it", "rc-other-codes-torsion-unchecked", "φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m."],
   ["it", "governing-envelope-true-peak", "Il massimo con segno può aumentare"],
-  ["it", "snow-companion-basis", "Quando la neve è l’azione di accompagnamento si usa il carico su asta pf separato"],
+  ["it", "snow-companion-basis", "quando la neve è l’azione di accompagnamento si usa il carico lineare separato ricavato dalla pressione su copertura piana"],
   ["nl", "governing-envelope-true-peak", "Het maximum kan stijgen en het minimum met teken kan dalen. De absolute piekwaarde kan stijgen of gelijk blijven."],
   ["nl", "modal-mechanism-refused", "behalve bij zeer lage frequenties: de engine liet positieve eigenwaarden met ω² ≤ 1e-10 rad²/s² weg en de app filterde daarnaast eigenfrequenties onder 1e-3 Hz. Die stabiele eigenvormen blijven nu behouden"],
   ["nl", "seismic-member-mass", "Het onderverdelen van staven door tussenknopen toe te voegen"],

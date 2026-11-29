@@ -26,7 +26,7 @@ const words: Translations = {
   "course.kinematics.gic.rotSpring": "Una molla rotazionale non impedisce la rotazione: la contrasta con un momento k_θ·θ, che si somma all’equazione del nodo. ",
   "course.kinematics.gic.thetaCount": "Rotazioni incognite ",
   "course.kinematics.gic.transTitle": "Traslazioni indipendenti, n_Δ ",
-  "course.kinematics.gic.transRigid": "Per un’asta assialmente rigida la differenza degli spostamenti di estremità proiettata sull’asse è pari all’allungamento imposto αΔTL. Sottratto tale allungamento, la proiezione degli incrementi indipendenti è nulla. Le traslazioni indipendenti rispettano questa condizione e i vincoli.",
+  "course.kinematics.gic.transRigid": "Per un’asta assialmente rigida la differenza degli spostamenti di estremità proiettata sull’asse è pari all’allungamento imposto: con una variazione uniforme di temperatura il vincolo totale è (u_j − u_i)·n = αΔTL. Solo l’incremento indipendente di spostamento ha proiezione assiale nulla. Sottratto tale allungamento, la proiezione degli incrementi indipendenti è nulla. Le traslazioni indipendenti rispettano questa condizione e i vincoli.",
   "course.kinematics.gic.transAxial": "Con la rigidezza assiale le aste possono allungarsi, quindi entrambe le traslazioni di ogni nodo sono indipendenti, tranne quelle che un vincolo impedisce. ",
   "course.kinematics.gic.transCountRigid": "Con n = {n} nodi ci sono 2n traslazioni. I vincoli impongono r_t = {rt} condizioni e le aste che mantengono la lunghezza b = {b}; di tutte, c = {c} sono indipendenti. ",
   "course.kinematics.gic.transCountAxial": "Con n = {n} nodi ci sono 2n traslazioni e i vincoli ne impediscono r_t = {rt}. ",

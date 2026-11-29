@@ -611,7 +611,7 @@ const stepsZh: Translations = {
   "steps.deformation.axialShareOff": "若计入，轴向项将贡献位移的 {pct} %。",
   "steps.deformation.axialTrussAlways": "在桁架中，轴向项就是全部位移，因此即使关闭该选项也会计入。",
   "steps.deformation.axialOffNote": "与矩阵法的差异来自略去了轴向项，而矩阵法是包含轴向项的。",
-  "steps.m.virtualWork.opt.axial.label": "计入轴向项 (N·n·L/EA)",
+  "steps.m.virtualWork.opt.axial.label": "计入框架杆件轴力的虚功 ∫N(x)n(x)/(EA) dx",
   "steps.m.virtualWork.opt.axial.help": "开启时，位移加上轴力的贡献，结果与同样包含轴向项的矩阵法一致，这是更精确的选择。手算通常忽略它，因为在框架和梁中它相对于弯曲很小；关闭它可查看该经典解法及其带来的变化。",
   "steps.m.castigliano.opt.axial.label": `计入轴向应变能 (${axialStrainEnergy})`,
   "steps.m.castigliano.opt.axial.help": "开启时，应变能加上轴力的贡献，结果与同样包含轴向项的矩阵法一致，这是更精确的选择。手算通常忽略它，因为在框架和梁中它相对于弯曲很小；关闭它可查看该经典解法及其带来的变化。",

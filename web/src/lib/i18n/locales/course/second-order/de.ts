@@ -16,8 +16,8 @@ const words: Translations = {
   'course.second-order.refuse.noCompression': 'Kein Stab ist gedrückt: Es gibt keine Knicklast. P-Δ lässt sich trotzdem rechnen: Zug versteift das Tragwerk und kann, wenn NL²/EI groß ist, die Ergebnisse deutlich ändern.',
   'course.second-order.refuse.noPositive': 'Es wurde kein positiver Verzweigungslastfaktor gefunden.',
   'course.second-order.refuse.idleLoad': 'Eine Last wirkt auf eine Verschiebung, die kein Stab aussteift (etwa ein Moment an einem Knoten, an dem alle Stäbe gelenkig angeschlossen sind): Das Tragwerk kann sie nicht aufnehmen.',
-  'course.second-order.doc.bk.internalMode': 'Eigenform {k} (λ = {lambda}): ein Knicken innerhalb eines Stabs mit festgehaltenen Enden; die Knotenverschiebungen können es nicht darstellen, daher wird die Form nicht gezeigt.',
-  'course.second-order.bk.internalNote': '* Knicken innerhalb eines Stabs mit festgehaltenen Enden: Die Knotenverschiebungen können es nicht darstellen, daher wird die Form nicht gezeigt.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): Ein oder mehrere Stäbe können bei verschwindenden Knotenverschiebungen und -verdrehungen knicken. Die Knotenbewegung bildet diese Form nicht ab.",
+  'course.second-order.bk.internalNote': "* Ein oder mehrere Stäbe können bei verschwindenden Knotenverschiebungen und -verdrehungen knicken. Die Knotenbewegung bildet diese Form nicht ab.",
 
   'course.second-order.opts.title': 'Wie gerechnet wird',
   'course.second-order.opts.method': 'Verfahren',
@@ -45,7 +45,7 @@ const words: Translations = {
   'course.second-order.opts.short.rigid': 'dehnstarr',
 
   'course.second-order.pd.b2Line': 'B₂ = 1/(1 − 1/λ₁) mit λ₁ = {lambda}: die Vergrößerung der ersten Knickform.',
-  'course.second-order.pd.ampLine': 'Die Verschiebungen wachsen ×{amp} am Knoten {node}, der sich am meisten bewegt.',
+  'course.second-order.pd.ampLine': "Am Knoten {node} mit der größten Verschiebung erster Ordnung beträgt das Verhältnis der Verschiebungsbeträge zweiter zu erster Ordnung {amp}.",
   'course.second-order.pd.ampReversed': ' Dort zeigt die Verschiebung nach Theorie II. Ordnung entgegengesetzt zu der nach I. Ordnung.',
   'course.second-order.pd.noCompression': 'Kein Stab ist gedrückt: B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "Die erste Knickform konnte nicht berechnet werden ({reason}), daher ist B₂ unbekannt.",

@@ -16,8 +16,8 @@ const words: Translations = {
   'course.second-order.refuse.noCompression': 'Aucune barre n\'est comprimée : il n\'y a pas de charge critique de flambement. Le P-Δ reste calculable : la traction rigidifie la structure et, quand NL²/EI est grand, peut modifier nettement les résultats.',
   'course.second-order.refuse.noPositive': 'Aucun facteur de charge critique positif n\'a été trouvé.',
   'course.second-order.refuse.idleLoad': 'Une charge agit sur un déplacement qu\'aucune barre ne rigidifie (par exemple un couple sur un nœud où toutes les barres sont articulées) : la structure ne peut pas l\'équilibrer.',
-  'course.second-order.doc.bk.internalMode': 'Mode {k} (λ = {lambda}) : un flambement à l\'intérieur d\'une barre aux extrémités bloquées ; les déplacements des nœuds ne peuvent pas le représenter, sa forme n\'est donc pas montrée.',
-  'course.second-order.bk.internalNote': '* Flambement à l\'intérieur d\'une barre aux extrémités bloquées : les déplacements des nœuds ne peuvent pas le représenter, sa forme n\'est donc pas montrée.',
+  'course.second-order.doc.bk.internalMode': "{k} (λ = {lambda}): Une ou plusieurs barres peuvent flamber avec des translations et rotations nodales nulles. Le mouvement des nœuds ne permet pas de tracer ce mode.",
+  'course.second-order.bk.internalNote': "* Une ou plusieurs barres peuvent flamber avec des translations et rotations nodales nulles. Le mouvement des nœuds ne permet pas de tracer ce mode.",
 
   'course.second-order.opts.title': 'Mode de calcul',
   'course.second-order.opts.method': 'Méthode',
@@ -45,7 +45,7 @@ const words: Translations = {
   'course.second-order.opts.short.rigid': 'barres rigides',
 
   'course.second-order.pd.b2Line': 'B₂ = 1/(1 − 1/λ₁) avec λ₁ = {lambda} : l\'amplification du premier mode de flambement.',
-  'course.second-order.pd.ampLine': 'Les déplacements augmentent de ×{amp} au nœud {node}, celui qui bouge le plus.',
+  'course.second-order.pd.ampLine': "Au nœud {node}, choisi pour son déplacement maximal au premier ordre, le rapport des normes des déplacements au second et au premier ordre vaut {amp}.",
   'course.second-order.pd.ampReversed': ' Là, le déplacement du second ordre est de sens opposé à celui du premier ordre.',
   'course.second-order.pd.noCompression': 'Aucune barre n\'est comprimée : B₂ = 1.',
   'course.second-order.pd.firstModeFailed': "Le premier mode de flambement n'a pas pu être calculé ({reason}) ; B₂ reste donc inconnu.",

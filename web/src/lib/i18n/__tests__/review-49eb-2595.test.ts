@@ -1,3 +1,4 @@
+import { articleStrings } from '../../../components/research/grossman2026/article';
 import { expect, it } from 'vitest';
 import { hubTranslations } from '../../../components/tools/hub-i18n';
 import { RESEARCH_DICTIONARIES, STRINGS } from '../../../components/research/i18n';
@@ -43,15 +44,18 @@ it.each([
 it.each([
   ['it', feher.it.halfShort, /prima metà della lunghezza d’arco/i],
   ['it', feher.it.startLost, /solutore.*stato iniziale.*possibile.*scatto/i],
-  ['it', STRINGS.it.springsFoamComparison, /0\.003.*margine.*0\.002/],
+  ['it', articleStrings(STRINGS.it, 'it').springsFoamComparison, /margine di confronto di 0,003.*incertezza di digitalizzazione ±0,002/],
   ['it', STRINGS.it.formMethod, /forza assiale di trazione divisa per la lunghezza/],
   ['it', hubTranslations.it['tools.topic.beams.lead'], /travature reticolari.*sforzi assiali.*spostamenti nodali/],
 ] as const)('known wrong result: #2595 — %s describes the tool output %s', (_, text, condition) => {
   expect(text).toMatch(condition);
 });
 
-it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (_locale, copy) => {
-  expect(copy.springsFoamComparison).toMatch(/0\.003(?!\d).*±0\.002(?!\d)/);
+it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (locale, copy) => {
+  const text = articleStrings(copy, locale).springsFoamComparison;
+  const fmt = new Intl.NumberFormat(locale);
+  expect(text).toContain(fmt.format(0.003));
+  expect(text).toContain('±' + fmt.format(0.002));
   expect(copy.springsNoReference).toContain('±0.002');
 });
 
@@ -83,7 +87,7 @@ it.each([
   ['cirsoc301-member-checks', 'aste compresse con elementi di sezione snelli'],
   ['plastic-collapse-corrected', 'la plastica 3D rifiuta vincoli interni'],
   ['provided-torsion-stirrups', 'providedDepth riporta l’altezza utile calcolata dalle posizioni'],
-  ['snow-companion-basis', 'neve è un’azione di accompagnamento'],
+  ['snow-companion-basis', 'quando la neve è l’azione di accompagnamento'],
   ['snow-combination-validation', 'neve è un’azione di accompagnamento'],
 ] as const)('known wrong result: #2595 — %s identifies the affected input', (id, expected) => {
   expect(notices[id].explanation).toContain(expected);

@@ -610,7 +610,7 @@ const stepsDe: Translations = {
   'steps.deformation.axialShareOff': 'Würde er berücksichtigt, trüge der Normalkraftanteil {pct} % zur Verschiebung bei.',
   'steps.deformation.axialTrussAlways': 'In einem Fachwerk ist der Normalkraftanteil die gesamte Verschiebung, daher wird er auch bei ausgeschalteter Option berücksichtigt.',
   'steps.deformation.axialOffNote': 'Der Unterschied zum Matrizenverfahren rührt vom Weglassen des Normalkraftanteils her, den das Matrizenverfahren berücksichtigt.',
-  'steps.m.virtualWork.opt.axial.label': 'Normalkraftanteil berücksichtigen (N·n·L/EA)',
+  'steps.m.virtualWork.opt.axial.label': "Normalkraftarbeit der Rahmenstäbe berücksichtigen ∫N(x)n(x)/(EA) dx",
   'steps.m.virtualWork.opt.axial.help': 'Eingeschaltet enthält die Verschiebung den Beitrag der Normalkraft, und das Ergebnis stimmt mit dem Matrizenverfahren überein, das ihn ebenfalls berücksichtigt. Das ist die genauere Wahl. Handrechnungen vernachlässigen ihn meist, weil er bei Rahmen und Balken im Vergleich zur Biegung klein ist; schalten Sie ihn aus, um diese klassische Lösung zu sehen und wie stark sie sich ändert.',
   'steps.m.castigliano.opt.axial.label': `Formänderungsenergie aus Normalkraft berücksichtigen (${axialStrainEnergy})`,
   'steps.m.castigliano.opt.axial.help': 'Eingeschaltet enthält die Formänderungsenergie den Beitrag der Normalkraft, und das Ergebnis stimmt mit dem Matrizenverfahren überein, das ihn ebenfalls berücksichtigt. Das ist die genauere Wahl. Handrechnungen vernachlässigen ihn meist, weil er bei Rahmen und Balken im Vergleich zur Biegung klein ist; schalten Sie ihn aus, um diese klassische Lösung zu sehen und wie stark sie sich ändert.',

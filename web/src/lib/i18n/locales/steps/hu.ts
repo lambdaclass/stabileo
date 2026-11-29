@@ -608,7 +608,7 @@ const stepsHu: Translations = {
   "steps.deformation.axialShareOff": "Ha figyelembe vennénk, a tengelyirányú tag az elmozdulás {pct} %-át adná.",
   "steps.deformation.axialTrussAlways": "Rácsos tartóban a tengelyirányú tag a teljes elmozdulás, ezért kikapcsolt opció mellett is figyelembe vesszük.",
   "steps.deformation.axialOffNote": "A mátrixmódszertől való eltérés a tengelyirányú tag elhagyásából ered, amelyet a mátrixmódszer figyelembe vesz.",
-  "steps.m.virtualWork.opt.axial.label": "A tengelyirányú tag figyelembe vétele (N·n·L/EA)",
+  "steps.m.virtualWork.opt.axial.label": "A keretrudak tengelyirányú munkájának figyelembevétele ∫N(x)n(x)/(EA) dx",
   "steps.m.virtualWork.opt.axial.help": "Bekapcsolva az elmozdulás a normálerő hozzájárulásával is bővül, és az eredmény megegyezik a mátrixmódszerével, amely ezt is figyelembe veszi. Ez a pontosabb választás. A kézi megoldások általában elhanyagolják, mert keretekben és gerendákban a hajlításhoz képest kicsi; kapcsolja ki, hogy lássa ezt a klasszikus megoldást, és azt, hogy mennyit változtat.",
   "steps.m.castigliano.opt.axial.label": `A tengelyirányú alakváltozási energia figyelembevétele (${axialStrainEnergy})`,
   "steps.m.castigliano.opt.axial.help": "Bekapcsolva az alakváltozási energia a normálerő hozzájárulásával is bővül, és az eredmény megegyezik a mátrixmódszerével, amely ezt is figyelembe veszi. Ez a pontosabb választás. A kézi megoldások általában elhanyagolják, mert keretekben és gerendákban a hajlításhoz képest kicsi; kapcsolja ki, hogy lássa ezt a klasszikus megoldást, és azt, hogy mennyit változtat.",

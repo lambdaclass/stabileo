@@ -1324,8 +1324,8 @@
     "title": "Rifiuta la neve di accompagnamento ambigua o non disponibile"
   },
   "snow-companion-basis": {
-    "explanation": "Le combinazioni in cui la neve è un’azione di accompagnamento ora scelgono il carico su asta pf separato invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
-    "title": "Neve su copertura piana nelle combinazioni in cui la neve è un’azione di accompagnamento"
+    "explanation": "Nelle combinazioni, quando la neve è l’azione di accompagnamento si usa il carico lineare separato ricavato dalla pressione su copertura piana p_f invece della neve di copertura ridotta per pendenza. La neve fisica resta nelle combinazioni principali e sismiche e nella massa. Rigenera i carichi di neve e le combinazioni, poi riesegui analisi e verifiche. (#2211).",
+    "title": "Carico lineare sull’asta ricavato dalla pressione su copertura piana p_f quando la neve è l’azione di accompagnamento"
   },
   "snow-crossing-profile": {
     "explanation": "Le aste che attraversavano un colmo di neve ricevevano un’unica pressione uniforme e perdevano il momento fisico del carico. I carichi ora si dividono al colmo fisico anche su un’asta non suddivisa, conservando forza e momento. Rigenera tutti i carichi di superficie generati interessati, poi riesegui analisi, combinazioni e verifiche di progetto. Ricalcolare solo i carichi generati memorizzati non li corregge. (#2176; SA-2026-073).",

@@ -610,7 +610,7 @@ const stepsFr: Translations = {
   'steps.deformation.axialShareOff': 'S\'il était inclus, le terme axial contribuerait à {pct} % du déplacement.',
   'steps.deformation.axialTrussAlways': 'Dans un treillis, le terme axial constitue tout le déplacement ; il est donc inclus même avec l\'option désactivée.',
   'steps.deformation.axialOffNote': 'L\'écart avec la méthode matricielle provient de l\'omission du terme axial, que la méthode matricielle inclut.',
-  'steps.m.virtualWork.opt.axial.label': 'Inclure le terme axial (N·n·L/EA)',
+  'steps.m.virtualWork.opt.axial.label': "Inclure le travail axial des barres de portique ∫N(x)n(x)/(EA) dx",
   'steps.m.virtualWork.opt.axial.help': 'Activé, le déplacement ajoute la contribution de l\'effort normal et le résultat coïncide avec la méthode matricielle, qui l\'inclut aussi. C\'est le choix le plus exact. Les solutions à la main le négligent généralement, car dans les portiques et les poutres il est faible devant la flexion ; désactivez-le pour voir cette solution classique et de combien elle change.',
   'steps.m.castigliano.opt.axial.label': `Inclure l’énergie de déformation axiale (${axialStrainEnergy})`,
   'steps.m.castigliano.opt.axial.help': 'Activé, l\'énergie de déformation ajoute la contribution de l\'effort normal et le résultat coïncide avec la méthode matricielle, qui l\'inclut aussi. C\'est le choix le plus exact. Les solutions à la main le négligent généralement, car dans les portiques et les poutres il est faible devant la flexion ; désactivez-le pour voir cette solution classique et de combien elle change.',

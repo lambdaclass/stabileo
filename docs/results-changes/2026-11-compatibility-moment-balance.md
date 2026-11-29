@@ -33,3 +33,5 @@ Regenerate worksheets with opposing couples to see the raw support reaction in t
 Regenerate planar compatibility worksheets that include a concentrated member couple. The diagram now includes both bending moments at the exact load station. Previously it joined neighboring samples across the jump. Support-couple derivations also retain the operand precision needed to see cancellation.
 
 Worksheet equations and tables now format the mantissa and exponent together. In earlier Italian PR builds, a value immediately below a power of ten could be printed one order of magnitude too large. Regenerate copied worksheets that used scientific notation.
+
+A large horizontal load could hide a free joint’s vertical imbalance, and moving the moment origin could hide a missing support couple. The compatibility worksheet now assembles the end actions in each direction and checks the recovered support couple at the support itself. Rebuild the worksheet and check each horizontal, vertical and rotational equilibrium equation.
