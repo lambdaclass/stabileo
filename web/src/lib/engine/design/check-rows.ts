@@ -122,6 +122,10 @@ export function steelCheckRows(v: SteelVerification): CheckRow[] {
   if (v.flexureY) out.push(row('Flexure, weak axis', v.flexureY.clause ?? 'F.6', 'Mu ≤ φb·Mn', Math.abs(v.flexureY.Mu), v.flexureY.phiMn, 'kN·m', v.flexureY, g?.flexure?.comboName, v.flexureY.steps));
   out.push(row('Shear', 'G.2', 'Vu ≤ φv·Vn', Math.abs(v.shear.Vu), v.shear.phiVn, 'kN', v.shear, g?.shear?.comboName, v.shear.steps));
   if (v.shearWeak) out.push(row('Shear, weak axis', 'G.6', 'Vu ≤ φv·Vn', Math.abs(v.shearWeak.Vu), v.shearWeak.phiVn, 'kN', v.shearWeak, g?.shear?.comboName, v.shearWeak.steps));
+  if (v.slenderness) {
+    const clause = v.slenderness.clauseRef ?? 'E.2';
+    out.push(row(clause === 'D.1' ? 'Tension slenderness' : 'Compression slenderness', clause, 'kL/r ≤ limit', v.slenderness.KLr, v.slenderness.limit, '', v.slenderness, g?.slenderness?.comboName, v.slenderness.steps));
+  }
   if (v.interaction) {
     out.push({
       code: 'cirsoc-301', edition: '2018', clause: v.interaction.equation, title: 'Axial and flexure', titleKey: 'check.steel.H1',

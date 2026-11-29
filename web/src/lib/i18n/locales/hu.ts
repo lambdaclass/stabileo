@@ -8165,6 +8165,8 @@ const hu: Translations = {
   "check.steel.F.6": "Hajlítás, gyenge tengely",
   "check.steel.G.2": "Nyírás",
   "check.steel.G.6": "Nyírás, gyenge tengely",
+  "check.steel.E.2": "Nyomott karcsúság",
+  "check.steel.D.1": "Húzott karcsúság",
   "check.steel.H1": "Hajlítás és normálerő együttes hatása",
   "check.steel.E.7": "Nyomási teherbírás karcsú elemekkel",
   "check.steel.F.3": "Hajlítás, erős tengely, nem kompakt vagy karcsú övlemez",

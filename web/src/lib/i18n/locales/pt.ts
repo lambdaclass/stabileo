@@ -9410,6 +9410,8 @@ const pt: Translations = {
   'check.steel.F.6': 'Flexão, eixo fraco',
   'check.steel.G.2': 'Cisalhamento',
   'check.steel.G.6': 'Cisalhamento, eixo fraco',
+  'check.steel.E.2': 'Esbeltez de compressão',
+  'check.steel.D.1': 'Esbeltez de tração',
   'check.steel.H1': 'Flexão e força axial combinadas',
   'check.steel.E.7': 'Resistência à compressão com elementos esbeltos',
   'check.steel.F.3': 'Flexão, eixo forte, mesa não compacta ou esbelta',

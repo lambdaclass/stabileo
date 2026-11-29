@@ -544,6 +544,7 @@ fn certified_enclosures_contain_the_f64_check() {
                     r.flexure_weak.as_ref().map(|o| o.ratio).unwrap_or(0.0),
                     r.shear.ratio,
                     r.interaction.as_ref().map(|o| o.ratio).unwrap_or(0.0),
+                    r.slenderness.as_ref().map(|o| o.ratio).unwrap_or(0.0),
                 ];
                 for (k, (e, x)) in enc.iter().zip(f64s).enumerate() {
                     let tol = 1e-12 * x.abs().max(1.0);
@@ -677,4 +678,80 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
     assert_eq!(val(&r, "Q"), 1.0);
     assert!(val(&r, "Fcr") <= 235.0);
     assert!(r.capacity <= PHI_C * a * 235.0 * 1000.0);
+}
+
+// ───────────── D.1 and E.2 — slenderness limits ─────────────
+
+fn tube(l: f64, extra: Value) -> Cirsoc301MemberData {
+    let mut m = json!({
+        "shape": "CHS", "A": 1.0e-3, "Iz": 1.0e-6, "Iy": 1.0e-6, "h": 0.1, "b": 0.1, "tw": 0.004, "tf": 0.004,
+        "L": l, "Lb": l, "tensionConnection": {"allElementsConnected": true}
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        m[k] = v.clone();
+    }
+    member(m)
+}
+
+fn axial(nu: f64) -> Cirsoc301DesignForces {
+    Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 }
+}
+
+#[test]
+fn compression_slenderness_limit_is_200_and_150_with_dynamic_actions() {
+    // r = √(1e-6/1e-3) = 31,6 mm: L = 6,5 m gives kL/r = 205,5 > 200.
+    let r = check_member(&tube(6.5, json!({})), &axial(1.0));
+    let s = r.slenderness.as_ref().expect("E.2 runs under compression");
+    assert_eq!(s.clause, "E.2");
+    published(s.demand, 6.5 / 0.001f64.sqrt(), 1e-12);
+    assert_eq!(s.capacity, 200.0);
+    assert!(!s.pass && !r.pass);
+    assert_eq!(r.governing_check, "slenderness");
+    assert!(s.steps.iter().any(|m| m.key == "c301.slenderness.noDynamic"));
+    let ok = check_member(&tube(6.0, json!({})), &axial(1.0));
+    assert!(ok.slenderness.as_ref().unwrap().pass);
+    let dynamic = check_member(&tube(6.0, json!({"dynamicActions": true})), &axial(1.0));
+    let d = dynamic.slenderness.as_ref().unwrap();
+    assert_eq!(d.capacity, 150.0);
+    assert!(!d.pass);
+    assert!(!d.steps.iter().any(|m| m.key == "c301.slenderness.noDynamic"));
+}
+
+#[test]
+fn tension_slenderness_limit_is_300_and_250_and_the_waivers_hold() {
+    let t = check_member(&tube(9.0, json!({})), &axial(-1.0));
+    let s = t.slenderness.as_ref().expect("D.1 runs under tension");
+    assert_eq!(s.clause, "D.1");
+    assert_eq!(s.capacity, 300.0);
+    assert!(s.pass, "kL/r = 284,6");
+    let dynamic = check_member(&tube(9.0, json!({"dynamicActions": true})), &axial(-1.0));
+    assert!(!dynamic.slenderness.as_ref().unwrap().pass);
+    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_none());
+    assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(1.0)).slenderness.is_none());
+    assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(-1.0)).slenderness.is_some());
+    assert!(check_member(&tube(20.0, json!({})), &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 1.0, mu_weak: 0.0, vu: 0.0 })
+        .slenderness
+        .is_none());
+}
+
+#[test]
+fn a_single_angle_reads_its_least_principal_radius() {
+    let m = single_angle("concentric", 3.0, 0.1, 0.1, 0.01);
+    let p = angle_props(0.1, 0.1, 0.01);
+    let r = check_member(&m, &axial(1.0));
+    published(r.slenderness.as_ref().unwrap().demand, 3.0 / (p.i_minor / p.area).sqrt(), 1e-12);
+}
+
+#[test]
+fn certified_slenderness_encloses_the_f64_ratio() {
+    let m = tube(6.5, json!({}));
+    let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
+    let enc = cirsoc301_ratio_enclosures(&m, &axial(1.0), &zero).unwrap();
+    let x = check_member(&m, &axial(1.0)).slenderness.unwrap().ratio;
+    assert!(enc[6].lo <= x && x <= enc[6].hi);
+    let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput {
+        members: vec![m],
+        demands: vec![BoundedCirsoc301Demand { forces: axial(1.0), bound: zero }],
+    });
+    assert!(!res[0].certified_ok);
 }

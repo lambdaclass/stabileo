@@ -8939,6 +8939,8 @@ const en: Record<string, string> = {
   'check.steel.F.6': 'Flexure, weak axis',
   'check.steel.G.2': 'Shear',
   'check.steel.G.6': 'Shear, weak axis',
+  'check.steel.E.2': 'Compression slenderness',
+  'check.steel.D.1': 'Tension slenderness',
   'check.steel.H1': 'Combined flexure and axial force',
   'check.steel.E.7': 'Compressive strength with slender elements',
   'check.steel.F.3': 'Flexure, strong axis, noncompact or slender flange',

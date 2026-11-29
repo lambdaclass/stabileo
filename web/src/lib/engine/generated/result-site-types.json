@@ -529,6 +529,9 @@
             "shear": {
               "ref": "CheckOutcome"
             },
+            "slenderness": {
+              "ref": "CheckOutcome"
+            },
             "tension": {
               "ref": "CheckOutcome"
             }

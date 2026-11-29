@@ -228,6 +228,23 @@ test.describe('design desk', () => {
     await expect(page.getByTestId('steel-sheet-fabrication')).toHaveCount(0);
   });
 
+  test('@slow a steel member declares the slenderness waivers of D.1 and E.2 and is checked again', async ({ pro: page }) => {
+    await loadModel(page, '3d-nave-industrial');
+    await solveModel(page);
+    await openDeskStage(page);
+    await page.getByTestId('desk-design').click();
+    if (await page.getByTestId('desk-run-resize').count()) await page.getByTestId('desk-run-resize').setChecked(false);
+    await page.getByTestId('desk-run').click();
+    await expect(page.getByTestId('desk-report')).toContainText(/steel members calculated|barras de acero calculadas/, { timeout: 120_000 });
+    await page.getByTestId('desk-filter-steel').click();
+    await page.locator('[data-testid^="desk-row-"]').first().click();
+    const sized = page.getByTestId('desk-steel-slenderness-sizedByTension');
+    await expect(sized).not.toBeChecked();
+    await sized.check();
+    await expect(page.getByTestId('desk-inspector')).toContainText(/slenderness data belong to the member|datos de esbeltez son de la barra/, { timeout: 60_000 });
+    await expect(page.getByTestId('desk-steel-slenderness-sizedByTension')).toBeChecked();
+  });
+
   test('@smoke a project reopened with its bars is checked again when the desk opens on its analysis', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await solveModel(page);

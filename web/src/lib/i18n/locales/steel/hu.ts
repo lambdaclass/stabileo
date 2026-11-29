@@ -1282,6 +1282,11 @@ const steelHu: Translations = {
   "steel.loadHeight.topFlange": "A felső övön",
   "steel.loadHeight.web": "A gerincen vagy az alsó övön",
   "steel.loadHeight.note": "A teher magassága a rúd adata: az acélellenőrzés újra lefutott.",
+  "steel.slenderness.label": "Karcsúság (D.1, E.2)",
+  "steel.slenderness.dynamic": "Szélen kívüli dinamikus hatások (határok 250 és 150)",
+  "steel.slenderness.sizedByTension": "Húzásra méretezve: a nyomási határ nem vonatkozik rá",
+  "steel.slenderness.pretensioned": "Előfeszített kötél vagy tömör kör keresztmetszetű rúd: a húzási határ nem vonatkozik rá",
+  "steel.slenderness.note": "A karcsúsági adatok a rúdhoz tartoznak: az acélellenőrzés újra lefutott.",
   "steel.sheet.loadHeightTop": "A teher magassága nincs megadva: a felső övön olvasva, az alacsonyabb teherbírással (η = {top}); ami ott megfelel, az bármilyen teherszinten megfelel.",
   "steel.sheet.loadHeightBoth": "A teher magassága nincs megadva: a felső övön η = {top}, a gerincen η = {web}. A sorok a felső övi értelmezést mutatják.",
   "steel.takeoff.title": "Acélkivonat idomonként",
@@ -1291,6 +1296,9 @@ const steelHu: Translations = {
   "steel.checker.coldFormedNotImplemented": "A hidegen alakított keresztmetszeteket a CIRSOC 303-2009 szabályozza, és még nincs megvalósítva: ezeket a rudakat nem számítjuk a CIRSOC 301 szerint.",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}; arány = {ratio}",
+  "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, nyomás)",
+  "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, húzás)",
+  "c301.slenderness.noDynamic": "  A szélen kívül nincs dinamikus hatás: a határok 200 és 300. A rúdon megadva 150-re és 250-re csökkennek.",
   "c301.notEvaluated": "  NINCS KIÉRTÉKELVE — {reason}",
   "c301.d.yieldTitle": "§D.2(a) — Folyás a bruttó keresztmetszeten:",
   "c301.d.yield": "  Ag = {Ag} mm²; Pn = Fy·Ag = {Fy}·{Ag} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)",
@@ -1480,6 +1488,7 @@ const steelHu: Translations = {
   "steel.results.check.flexureWeak": "Hajlítás, gyenge tengely (F.6)",
   "steel.results.check.shear": "Nyírás (G)",
   "steel.results.check.interaction": "Kölcsönhatás (H.1)",
+  "steel.results.check.slenderness": "Karcsúság (D.1, E.2)",
 };
 
 export default steelHu;

@@ -8481,6 +8481,8 @@ const tr: Translations = {
   'check.steel.F.6': 'Eğilme, zayıf eksen',
   'check.steel.G.2': 'Kesme',
   'check.steel.G.6': 'Kesme, zayıf eksen',
+  'check.steel.E.2': 'Basınç narinliği',
+  'check.steel.D.1': 'Çekme narinliği',
   'check.steel.H1': 'Eğilme ve eksenel kuvvet etkileşimi',
   'check.steel.E.7': 'Narin elemanlı kesitlerde basınç dayanımı',
   'check.steel.F.3': 'Eğilme, güçlü eksen, kompakt olmayan veya narin başlık',

@@ -8603,6 +8603,8 @@ const zh: Translations = {
   "check.steel.F.6": "弱轴受弯",
   "check.steel.G.2": "受剪",
   "check.steel.G.6": "弱轴受剪",
+  "check.steel.E.2": "受压长细比",
+  "check.steel.D.1": "受拉长细比",
   "check.steel.H1": "弯矩与轴力组合",
   "check.steel.E.7": "含细长板件的抗压承载力",
   "check.steel.F.3": "强轴受弯，非密实或细长翼缘",
