@@ -53,13 +53,13 @@ describe('the axes in the IFC', () => {
     const { writeIfc } = await import('../../ifc/ifc-writer');
     const { withIfcGrid } = await import('../../ifc/ifc-grid');
     const base = writeIfc({ project: { name: 'P', time: '2026-01-01T00:00:00', app: 'Stabileo' }, storeys: [{ name: 'PB', z: 0 }], members: [], slabs: [], walls: [], footings: [], bars: [], parts: [] });
-    const points = Array.from({ length: 150_000 }, (_, i) => `#${200_000 - i}=IFCCARTESIANPOINT((0.,0.,0.));`);
+    const points = Array.from({ length: 500_000 }, (_, i) => `#${600_000 - i}=IFCCARTESIANPOINT((0.,0.,0.));`);
     const end = base.lastIndexOf('ENDSEC;');
     const step = base.slice(0, end) + points.join('\n') + '\n' + base.slice(end);
     const out = withIfcGrid(step, [{ name: 'A', axis: 'x', at: 0 }, { name: '1', axis: 'y', at: 0 }], { x0: 0, x1: 1, y0: 0, y1: 1 });
     const grid = /^#(\d+)=IFCGRID\(/m.exec(out)![1];
     const storey = /^#(\d+)=IFCBUILDINGSTOREY\('[^']*',\$,'PB'/m.exec(base)![1];
-    expect(Number(grid)).toBeGreaterThan(200_000);
+    expect(Number(grid)).toBeGreaterThan(600_000);
     expect(out).toContain(`,(#${grid}),#${storey});`);
   });
 
