@@ -1,4 +1,3 @@
-import { buildPublicLocales } from '../offered-research';
 import { evidence } from '../../../components/research/grossman2026/evidence';
 import { readFileSync } from 'node:fs';
 import { buildPublicLocales } from '../offered-research';

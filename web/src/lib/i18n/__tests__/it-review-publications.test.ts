@@ -128,6 +128,7 @@ function checkSpacing(locale: string, description: string) {
     tr: /(?<![\d.,])16 donatı çapı, 48 etriye çapı/,
     hu: /(?<![\d.,])16 betonacél-átmérő, a 48 kengyelátmérő/,
     it: /(?<![\d.,])16 diametri delle barre, 48 diametri delle staffe/,
+    nl: /(?<![\d.,])16 staafdiameters, 48 beugeldiameters/,
     zh: /(?<![\d.,])16 倍钢筋直径、48 倍箍筋直径/,
   };
   expect(description, locale).toMatch(limits[locale]);
