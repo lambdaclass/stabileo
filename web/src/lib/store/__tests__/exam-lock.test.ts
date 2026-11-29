@@ -130,3 +130,26 @@ it('known wrong result: #1927 — resuming after a forward wall-clock jump waits
   examLock.syncClock(iso(T0 + 90_001));
   expect(examLock.locked).toBe(false);
 });
+
+describe('a locked exam keeps its room on navigation', () => {
+  it('holds the exam a locked attempt runs in against any other address, and follows the address once released', () => {
+    examLock.enterRoom();
+    examLock.engage({ deadlineAt: iso(T0 + 3_600_000), serverNow: iso(T0) });
+    expect(examLock.routeExam('K7Q2M9XWPA', null)).toBe('K7Q2M9XWPA');
+    expect(examLock.routeExam('K7Q2M9XWPA', 'ZZZZ9999')).toBe('K7Q2M9XWPA');
+    expect(examLock.routeExam('K7Q2M9XWPA', 'K7Q2M9XWPA')).toBe('K7Q2M9XWPA');
+    examLock.release('submitted');
+    expect(examLock.routeExam('K7Q2M9XWPA', null)).toBeNull();
+    expect(examLock.routeExam('K7Q2M9XWPA', 'ZZZZ9999')).toBe('ZZZZ9999');
+  });
+
+  it('follows the address in an unlocked room, outside any exam, and after the deadline lifts the lock', () => {
+    examLock.enterRoom();
+    expect(examLock.routeExam('K7Q2M9XWPA', null)).toBeNull();
+    expect(examLock.routeExam(null, 'K7Q2M9XWPA')).toBe('K7Q2M9XWPA');
+    examLock.engage({ deadlineAt: iso(T0 + 60_000), serverNow: iso(T0) });
+    expect(examLock.routeExam(null, null)).toBeNull();
+    vi.advanceTimersByTime(60_000 + EXAM_GRACE_MS);
+    expect(examLock.routeExam('K7Q2M9XWPA', null)).toBeNull();
+  });
+});

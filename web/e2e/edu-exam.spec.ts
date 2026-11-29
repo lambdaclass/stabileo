@@ -249,7 +249,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
       const { backend, code } = sketchAssignment();
       const a = backend.assignments.get('asg')!;
       a.reveal = 'after_close';
-      a.closes_at = new Date(Date.now() - 30_000 + (beyond ? -60_000 : 60_000)).toISOString();
+      a.closes_at = new Date(Date.now() - (beyond ? 90_000 : 15_000)).toISOString();
       const now = new Date().toISOString();
       backend.attempts.set('att-1', { id: 'att-1', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
         seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: {}, client_score: 0.5 });
@@ -266,6 +266,34 @@ test.describe('@smoke Education — homework and exams with an account', () => {
       await context.close();
     });
   }
+
+  test('known wrong result: #1927 — browser navigation keeps a locked exam in the exam room', async ({ browser }) => {
+    const { backend, code } = sketchAssignment();
+    const now = new Date().toISOString();
+    backend.attempts.set('att-1', { id: 'att-1', assignment_id: 'asg', account_id: STUDENT.id, revision: 0, seed: SEED, started_at: now,
+      deadline_at: new Date(Date.now() + 45 * 60_000).toISOString(), submitted_at: null, answers: {}, client_score: null });
+    const context = await browser.newContext();
+    const student = await person(context, backend, STUDENT, []);
+    await student.goto('/app/exam/' + code + '?e2e=1');
+    const panel = student.getByTestId('exam-panel');
+    await expect(panel).toHaveAttribute('data-phase', 'running', { timeout: 30_000 });
+    await expect(student.locator('.logo-home')).toBeDisabled();
+    const stillLocked = async (how: string) => {
+      await expect.poll(() => new URL(student.url()).pathname, how).toBe('/app/exam/' + code);
+      await expect(panel, how).toHaveAttribute('data-phase', 'running');
+      await expect(student.locator('.ribbon'), how).toHaveCount(0);
+      await expect(student.getByTestId('account-button'), how).toHaveCount(0);
+      await expect(student.getByTestId('exam-countdown').first(), how).toBeVisible();
+    };
+    await student.evaluate((path) => { history.pushState(null, '', '/app/basic'); history.pushState(null, '', path); }, '/app/exam/' + code);
+    await student.goBack();
+    await stillLocked('Back to an editor address');
+    await student.evaluate(() => { history.pushState(null, '', '/app/pro'); dispatchEvent(new PopStateEvent('popstate')); });
+    await stillLocked('a scripted path change');
+    await student.evaluate(() => dispatchEvent(new CustomEvent('stabileo-navigate', { detail: '/blog' })));
+    await stillLocked('a public link');
+    await context.close();
+  });
 
   test('known wrong result: #1927 — all teacher pages load and a writable attempt has no score', async ({ browser }) => {
     const { backend } = sketchAssignment();
