@@ -222,3 +222,15 @@ for (const locale of ['en', 'es'] as const) {
     }
   });
 }
+
+it.skip.each([3, -3])('known wrong result: #2670 labels the placed landing surfaces when the shell mid-plane is at %i m', async z => {
+  const { stairSectionPrimitives } = await import('../plans/stair-detail');
+  const { stairGhostBoxes } = await import('../rebar-3d-stairs');
+  const placed = stairRow({ ...demand(), place: { x: 2, y: 5, z, dir: { x: 0, y: 1 } } }, ctx, undefined, fmt, 'cirsoc201-2025');
+  const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: k => k });
+  const levels = ps.filter(p => p.kind === 'text').map(p => p.text).filter(s => s.startsWith('NPT'));
+  const tops = [z + 0.09, z + 0.09 + 1.75];
+  const boxes = stairGhostBoxes(placed);
+  for (const top of tops) expect(boxes.some(b => Math.abs(b.frame.o[2] + b.to[2] - top) < 1e-9)).toBe(true);
+  expect(levels).toEqual(tops.map(top => 'NPT ' + (top < 0 ? '−' : '+') + Math.abs(top).toFixed(2)));
+});
