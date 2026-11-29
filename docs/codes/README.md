@@ -73,12 +73,20 @@ taken from them.
 Most of the world's codes descend from a few mother codes. Once Stabileo runs a mother code, a derived code is
 mostly a profile of data: the values, tables and procedures that differ.
 
+A solid arrow means the child follows the parent's text; a dotted one, that it takes part of it or an older
+edition, as the label says; "close" means a similar method with no descent. The same edges are in
+`web/src/lib/codes/lineage.ts`, and a test fails when the two differ. Where a code is silent, the parent it
+derives from fills the gap, as [METHOD.md](METHOD.md#filling-what-a-code-leaves-out) sets out.
+
 ```mermaid
 flowchart LR
   NEHRP["NEHRP Provisions<br/>FEMA P-2082"] --> ASCE7["ASCE 7-22<br/>loads"]
   ASCE7 --> C101["CIRSOC 101-2025<br/>Argentina"]
   ASCE7 --> C102["CIRSOC 102-2025<br/>Argentina"]
   ASCE7 -. "late 1990s" .-> C104["CIRSOC 104-2005<br/>Argentina"]
+  UBC -. "spectrum: Ca, Cv, Na, Nv" .-> IC103["INPRES-CIRSOC 103 Part I 2018<br/>Argentina"]
+  ASCE7 -. "period; R, Cd, Ω0" .-> IC103
+  EN -. "ENV 1998 damping factor" .-> IC103
   ASCE7 -. "7-16" .-> SNI1726["SNI 1726:2019<br/>Indonesia"]
   ASCE7 -. "7-16" .-> SNI1727["SNI 1727:2020<br/>Indonesia"]
   ASCE7 -. "7-16 via IBC 2021" .-> BCP["BCP 2021<br/>Pakistan"]

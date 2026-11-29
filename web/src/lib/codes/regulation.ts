@@ -186,8 +186,8 @@ export const REGULATIONS: readonly RegulationInfo[] = [
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-i',
   },
   {
-    // The supplied document is Edición Julio 2005. An earlier audit assumed a 2021
-    // edition; no 2021 text was supplied and no 2021 clause number is used anywhere.
+    // Edición Julio 2005. INTI also publishes an Edición Abril 2021 marked APROBADO, written for CIRSOC 201-2005
+    // and put in force by no resolution found; no 2021 clause number is used anywhere.
     id: 'inpres-cirsoc-103-ii', edition: '2005', name: 'INPRES-CIRSOC 103 Parte II',
     title: 'Reglamento Argentino para Construcciones Sismorresistentes — Parte II: Construcciones de Hormigón Armado',
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-ii',

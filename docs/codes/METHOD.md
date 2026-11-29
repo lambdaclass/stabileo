@@ -59,6 +59,25 @@ or more, weighted by how faithful each is to the official text. The rule and the
 value `checked` until its sources reach the weight. When sources disagree the official text rules, and the
 disagreement is written down: it usually reveals an amendment one copy lacks.
 
+### Filling what a code leaves out
+
+Every code descends from others; the graph in [README.md](README.md#how-the-codes-derive-from-each-other) and `web/src/lib/codes/lineage.ts`
+are the same list, and a test keeps them so.
+
+1. **The code's own clause rules.** A value the code sets is never replaced by a parent's.
+2. **A silent code looks to its mother**, in the edition it follows: CIRSOC 101-2025 to ASCE 7-16, CIRSOC 201-2025
+   to ACI 318-19, CIRSOC 301-2018 to AISC 360-10. A code drawn from two mothers looks to each only for the part it
+   took (BNBC 2020: ASCE 7-05 for loads, EN 1998 for the spectrum). A code that only resembles another (TS 500 and
+   EN 1992-1-1) takes nothing from it.
+3. **A document the code names must exist and match its edition.** CIRSOC 201-2025 §18.1 sends seismic concrete
+   to INPRES-CIRSOC 103 Part II 2026, which is not published. The 2005 edition in force and the 2021 edition INTI
+   publishes as approved were both written for CIRSOC 201-2005, so neither fills a 2025 design; ACI 318-19
+   chapter 18, the mother, does.
+4. **Every filled value says so.** The row names the code and clause it came from and stays unverified until the
+   engineer of record accepts it.
+5. **When the mother's edition is not implemented**, the nearest implemented edition may be used only with the
+   differences between the two written next to the value.
+
 ### 5. Encode it
 
 A profile (data) plus registered procedures (hooks), transcribed twice and checked by CI. See
