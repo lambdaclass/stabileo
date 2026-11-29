@@ -2,7 +2,7 @@
  * Between a live-calc edit and its re-solve the viewports keep drawing the last picture, and
  * nothing else can read it: the store itself is cleared as on any edit.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { modelStore, resultsStore, uiStore, historyStore, verificationStore, tabManager } from '..';
 import { buildProjectFile, deserializeProject } from '../file';
 import { whatIf } from '../whatif.svelte';
@@ -390,4 +390,26 @@ it.each(['case', 'combo'] as const)('known wrong result: #2491 requesting a miss
   await runLiveCalc('2d', uiStore.axisConvention3D);
   expect.soft(scope === 'case' ? resultsStore.activeCaseId : resultsStore.activeComboId).toBe(777);
   expect(resultsStore.results).toBeNull();
+});
+
+it.skip('known wrong result: #2491 a refused base cannot redirect a missing plane case to the first healthy case', async () => {
+  const { solveNow } = await import('../../actions/solve');
+  const base = await solvedPortal();
+  uiStore.loadCasesEnabled = true;
+  const other = modelStore.addLoadCase('Independent', 'W');
+  modelStore.addCombination('Wind', [{ caseId: other, factor: 1 }]);
+  resultsStore.setResults(base);
+  resultsStore.activeCaseId = 777;
+  resultsStore.clear();
+  const diagnostic = { code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' } as const;
+  const solve = vi.spyOn(modelStore, 'solve').mockReturnValueOnce({ ...base, structuredDiagnostics: [diagnostic] });
+  try {
+    expect((await solveNow()).ok).toBe(true);
+    expect(resultsStore.displaySets2D.cases.size).toBeGreaterThan(0);
+    expect(resultsStore.activeCaseId).toBe(777);
+    expect(resultsStore.results).toBeNull();
+  } finally {
+    solve.mockRestore();
+    uiStore.loadCasesEnabled = false;
+  }
 });
