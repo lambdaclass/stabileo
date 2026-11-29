@@ -152,7 +152,7 @@ function lookup(key: string, locale: string): string {
  * re-render the whole app mid-export.
  */
 export function tAt(key: string, locale: string): string {
-	if (locale !== _locale && appDictionaries && !pendingLoads.has(locale)) void ensureLocale(locale);
+	if (locale !== _locale && appDictionaries && !pendingLoads.has(locale)) void import('./export-locale').then((m) => m.ensureExportLocale(locale));
 	return lookup(key, locale);
 }
 

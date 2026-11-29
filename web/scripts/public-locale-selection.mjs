@@ -1,6 +1,7 @@
 import { parseAst } from 'rollup/parseAst';
 
 const functionTypes = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+const exportActionModule = /\/lib\/i18n\/export-locale\.[jt]s$/;
 
 function walk(node, visit, ancestors = []) {
   if (!node?.type) return;
@@ -123,6 +124,32 @@ function classifyArgument(module, argument, ancestors, loaderLocales, current) {
   return null;
 }
 
+function isPreloadWrapper(fn, parent) {
+  return fn.params.length === 0 && parent?.type === 'CallExpression' && parent.arguments[0] === fn
+    && parent.callee.type === 'Identifier' && parent.callee.name === '__vitePreload';
+}
+
+function isOnDemandExportModule(id, info, moduleInfo) {
+  if (!exportActionModule.test(id) || info.importers.length || !info.dynamicImporters.length) return false;
+  return info.dynamicImporters.every(importer => {
+    let startup = false;
+    walk(moduleInfo(importer).ast, (node, ancestors) => {
+      if (node.type === 'ImportExpression' && !ancestors.some((ancestor, index) => functionTypes.has(ancestor.type) && !isPreloadWrapper(ancestor, ancestors[index - 1]))) startup = true;
+    });
+    return !startup;
+  });
+}
+
+function isExportActionArgument(argument, ancestors) {
+  if (argument?.type !== 'Identifier') return false;
+  for (let index = ancestors.length - 1; index >= 0; index--) {
+    const scope = ancestors[index];
+    if (!functionTypes.has(scope.type) || !scope.params.some(param => identifiers(param, argument.name).length)) continue;
+    return scope.params[0].type === 'Identifier' && scope.params[0].name === argument.name && !isAssigned(scope.body, argument.name);
+  }
+  return false;
+}
+
 function staticSources(module) {
   const sources = [];
   for (const statement of module.body) {
@@ -197,10 +224,12 @@ export function selectorStartupSelections(owner, name, moduleInfo, loaderLocales
       }
     }
     for (const site of sites) {
+      const exportAction = isOnDemandExportModule(site.id, moduleInfo(site.id), moduleInfo);
       for (const use of identifiers(site.ast, site.local)) {
         const parent = use.ancestors.at(-1);
         if (parent === declaration || parent?.type === 'ImportSpecifier') continue;
         if (parent?.type !== 'CallExpression' || parent.callee !== use.node || parent.arguments.length !== 1) return refuse(site.id, site.local, use.node);
+        if (exportAction && isExportActionArgument(parent.arguments[0], use.ancestors)) continue;
         const kind = classifyArgument(site.ast, parent.arguments[0], use.ancestors, loaderLocales, site.current);
         if (kind === null) return refuse(site.id, site.local, use.node);
         if (kind === 'page') page = true;

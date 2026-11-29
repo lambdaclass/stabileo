@@ -54,6 +54,14 @@ describe('a lazily loaded language', () => {
     expect(store.OFFERED_LOCALES).not.toContain('de');
   });
 
+  it('that an export asks for through tAt loads from the export module and then renders in it', async () => {
+    const store = await freshStore(true);
+    const { default: full } = await import('../locales/browser/de');
+    const [key, value] = Object.entries(full).find(([k, v]) => store.dictFor('de')[k] !== v)!;
+    expect(store.tAt(key, 'de')).not.toBe(value);
+    await vi.waitFor(() => expect(store.tAt(key, 'de')).toBe(value));
+  });
+
   it('resolves at once for a bundled language', async () => {
     const store = await freshStore(true);
     await expect(store.ensureLocale('es')).resolves.toBeUndefined();

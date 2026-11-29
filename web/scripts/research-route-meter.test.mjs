@@ -379,7 +379,7 @@ function exportRoute(t, calls, path = 'src/lib/i18n/export-locale.js', body = ex
   return fixture;
 }
 
-test('an export loading its locale from the on-demand export module selects no startup dictionary', { skip: 'known wrong result: #2613' }, t => {
+test('an export loading its locale from the on-demand export module selects no startup dictionary', t => {
   const fixture = exportRoute(t, exportAction);
   assert.deepEqual(landingAlternatives(fixture), ['it', 'nl']);
   const artifact = join(dirname(fixture.baseline), 'artifact');
