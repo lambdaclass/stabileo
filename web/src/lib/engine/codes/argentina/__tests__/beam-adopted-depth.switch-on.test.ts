@@ -28,3 +28,9 @@ it('known wrong result: #2670 sheet requirements use the adopted depth of a flan
   expect(result.AsFlexural).toBeCloseTo(required[1]! * 1e4, 9);
   if (required[0] === 1) expect(result.AsCompReq).toBeCloseTo(required[2]! * 1e4, 9);
 });
+
+it.skip('known wrong result: #2670 a single flexural section cannot certify excess steel in the rest of its beam', () => {
+  const section = checkSheetFlexure({ fc: 25, fy: 420, cover: 0.025, b: 0.3, h: 0.8, stirrupDia: 8 }, 25, 0);
+  expect(section.AsFlexural).toBeLessThan(section.AsMin * 0.75);
+  expect(section.AsReq).toBe(section.AsMin);
+});

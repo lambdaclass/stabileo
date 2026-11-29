@@ -51,6 +51,16 @@ describe('the steel area along a line', () => {
     expect(withMinimum(0, 3)).toBe(0);
   });
 
+  it.skip('known wrong result: #2670 every tension station retains the beam minimum if one lacks the one-third surplus', () => {
+    const line = simpleBeam();
+    const stations = line.steel!.filter(s => s.bottom.strength > 0);
+    expect(stations.some(s => s.bottom.provided < (4 / 3) * s.bottom.strength)).toBe(true);
+    const low = stations.reduce((a, b) => a.bottom.strength < b.bottom.strength ? a : b).bottom;
+    const ordinary = (1.4 / ctx.mat.fy) * 25 * (50 - 2.5 - 0.8 - 0.8);
+    expect(low.strength).toBeLessThan(ordinary * 0.75);
+    expect(low.withMin).toBeCloseTo(ordinary, 6);
+  });
+
   it('a verified line is asked nowhere more than it has, and the supports of a simple beam nothing', () => {
     const line = simpleBeam();
     expect(line.status).not.toBe('fail');

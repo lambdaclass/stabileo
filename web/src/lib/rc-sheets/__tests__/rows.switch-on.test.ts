@@ -76,6 +76,18 @@ describe('beam row', () => {
     expect(under.status).toBe('fail');
   });
 
+  it.skip('known wrong result: #2670 a strength-governed support cannot waive the minimum on the opposite face', () => {
+    const d: BeamDemand = { ...v0001, start: env(0, 0, 300), span: env(4.9, 25, 0), end: env(9.8, 0, 20), tu: { value: 0 } };
+    const proposal = beamRow(d, beamCtx, undefined, f).proposed;
+    const cage = { ...proposal, bottom: [{ count: 2, dia: 12 }], top: [{ count: 4, dia: 20 }] };
+    const r = beamRow(d, beamCtx, cage, f);
+    expect(r.flexure.find(x => x.section === 'start' && x.sign === 'neg')!.phiMn).toBeGreaterThan(300);
+    expect(ok(r, 'rcSheets.v.minBottom')).toBe(false);
+    expect(r.req.bottom).toBeGreaterThanOrEqual(1.4 / 420 * 30 * 75);
+    const surplus = beamRow(d, beamCtx, { ...cage, top: [{ count: 4, dia: 25 }] }, f);
+    expect(ok(surplus, 'rcSheets.v.minBottom')).toBe(true);
+  });
+
   it('iterates the proposal until it verifies: a wide beam gets finer bars for crack control', () => {
     const wide: BeamDemand = { ...v0001, b: 0.8, h: 0.5, start: env(0, 0, 150), span: env(4.9, 180, 0), end: env(9.8, 0, 150), tu: { value: 1 } };
     const r = beamRow(wide, beamCtx, undefined, f);
