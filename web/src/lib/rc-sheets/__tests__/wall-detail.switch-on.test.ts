@@ -32,8 +32,8 @@ describe('wall detailing', () => {
     expect(Math.min(...d.verticals.map((v) => v.y))).toBeCloseTo(0.025 + 0.008 + 0.005, 9);
     expect(Math.min(...dist.map((v) => v.x))).toBeCloseTo(0.025 + 0.008 + 0.005, 9);
     expect(d.boundary!.rho).toBeGreaterThan(0.01);
-    expect(d.boundary!.ties).toMatchObject({ dia: 6, clause: '§11.7.4.1, §25.7.2.1' });
-    expect(d.boundary!.ties!.spacing).toBeLessThanOrEqual(Math.min(16 * 0.01, 48 * 0.006, 0.2) + 1e-9);
+    expect(d.boundary!.ties).toMatchObject({ dia: 10, clause: '§11.7.4.1, §25.7.2.1' });
+    expect(d.boundary!.ties!.spacing).toBeLessThanOrEqual(Math.min(16 * 0.01, 48 * 0.010, 0.2) + 1e-9);
   });
 
   it('EN 1992-1-1: at least four links per m² between the curtains, and links round a zone over 2 %', () => {
@@ -63,7 +63,7 @@ it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const)('k
   expect(() => wallDetail({ ...row, thickness: 0.13999 }, code)).toThrow('wall.curtainCover');
 });
 
-it.skip('known wrong result: #2670 uses ACI tie diameters for the boundary of an ACI wall', () => {
+it('known wrong result: #2670 uses ACI tie diameters for the boundary of an ACI wall', () => {
   for (const [bar, required] of [[16, 10], [40, 16]] as const) {
     const r = { ...wall({ t: 0.2, adopted: two(0.15, 0.2, { count: 8, diameter: bar }) }), tieDiameters: [6, 8, 10, 12, 16] };
     const d = wallDetail(r, 'aci318-19');

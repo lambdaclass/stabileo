@@ -270,10 +270,9 @@ export const CIRSOC_COLUMN: ColumnCode = {
   minimum: { side: 0.2, bar: 12, clause: '§10.3.1' },
 };
 
-/** ACI 318-19 §25.7.2.2: No. 10 ties for No. 32 bars and smaller, No. 13 (taken as Ø12) for larger bars and bundles. */
 export const ACI_COLUMN: ColumnCode = {
-  tieDia: (longDia) => (longDia <= 32 ? 10 : 12),
-  tie: { clause: '§25.7.2.2', formula: 'db ≤ No. 32 → No. 10 (Ø10); > No. 32 → No. 13 (Ø12)' },
+  tieDia: (longDia) => (longDia <= 32 ? 10 : 12.7),
+  tie: { clause: '§25.7.2.2', formula: 'db ≤ No. 32 → No. 10 (Ø10); > No. 32 → No. 13 (Ø12.7)' },
 };
 
 

@@ -2,10 +2,11 @@ import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRa
 import { wallInPlane, wallOutOfPlane } from './wall-member';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
+import { wallDetail, wallTieRule, WallTieUnavailable } from './wall-detail';
 import { wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
-import { check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, isGenerous } from './types';
+import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, isGenerous } from './types';
 import { critOf, type Criteria } from './criteria';
 
 const EDITION = '2025' as const;
@@ -116,7 +117,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
 
 const ok1 = (v: number) => v <= 1 + 1e-6;
 
-export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt): WallRow {
+export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt, code: 'aci318-19' | 'cirsoc201-2025' = 'cirsoc201-2025'): WallRow {
   const acv = d.length * d.thickness;
   const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
   const concrete = d.combos.map(k => wallConcreteShear(k.pu, acv, c.mat.fc));
@@ -162,7 +163,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     if (!e.shear.every(ok1) || e.rhoT < e.rhoTMin - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(bars, a.horizontal.diameter), spacing: a.horizontal.spacing } };
     e = evaluate(d, c, a);
   }
-  const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt);
+  const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
   // Hoops the code spaces closer than the project allows: the thinnest of the bars they hold grows, so 6·db (8·db) lifts the spacing.
   for (let guard = 0; c.seismic && !adopted && guard < 8; guard++) {
     if (!seisOf(a).underFloor?.byBars) break;
@@ -245,7 +246,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     },
   ];
 
-  return {
+  const row: WallRow = {
     family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
     req: { rhoL: ev.rhoLMin, rhoT: Math.max(ev.rhoTMin, rhoTShear), sMaxV: ev.sMaxV, sMaxH: ev.sMaxH, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
     proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
@@ -258,6 +259,16 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}),
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
   };
+  if (allowedTie(c, wallTieRule(code)(Math.max(ad.vertical.diameter, ad.boundary?.diameter ?? 0))) === null) {
+    try {
+      wallDetail(row, code);
+    } catch (error) {
+      if (!(error instanceof WallTieUnavailable)) throw error;
+      row.verifications.push(check('rcSheets.v.tieList', false, { clause: '§25.7.2.2', demand: `≥ Ø${error.minimum}` }));
+      row.status = 'fail';
+    }
+  }
+  return row;
 }
 
 /** Whether any combination pulls an end of the wall's section: its in-plane force less its moment over the section modulus. */

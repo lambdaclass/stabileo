@@ -157,7 +157,7 @@ it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-20
   }
 });
 
-it.skip.each([[12, false], [12.69, false], [12.7, true], [16, true]] as const)('known wrong result: #2670 checks the full ACI No. 13 tie diameter for large column bars (%s mm)', (tieDia, ok) => {
+it.each([[12, false], [12.69, false], [12.7, true], [16, true]] as const)('known wrong result: #2670 checks the full ACI No. 13 tie diameter for large column bars (%s mm)', (tieDia, ok) => {
   const a = { ...bars, corner: 40, dx: 40, dy: 40, tieDia };
   const r = rulesFor('aci318-19').columnRow(column(), ctx, a, fmt);
   expect(check(r, 'rcSheets.v.tieDia')?.ok).toBe(ok);

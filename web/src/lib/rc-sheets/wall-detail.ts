@@ -11,10 +11,11 @@
  * with As > 0.02·Ac (9.6.4(1), spacing 9.5.3(3)) and at least four links per m² between the two
  * curtains (9.6.4(2)). TS 500: the edge U-bars lapped as 9.3 asks.
  */
+import { t as translate } from '../i18n';
 import { wallCurtainLayout } from './wall-curtain-layout';
 import { wallVerticalBars } from './wall-member';
 import { barArea } from './bars';
-import { tieDiaFor, tieSpacingLimit } from './column-row';
+import { ACI_COLUMN, CIRSOC_COLUMN, tieSpacingLimit } from './column-row';
 import type { WallRow } from './wall-row';
 import { allowedTie, tieDiametersOf, type SheetCode } from './types';
 import { inPierColumn, type WallPier } from './pier-row';
@@ -56,8 +57,22 @@ export function wallUBarX(detail: WallDetail, end: number, along: number): numbe
   return end === 0 ? fromFace : detail.length - fromFace;
 }
 
+export class WallTieUnavailable extends RangeError {
+  constructor(readonly minimum: number) {
+    super(`${translate('rcSheets.v.tieList')} (≥ Ø${minimum})`);
+  }
+}
+
+export const wallTieRule = (code: SheetCode) => code === 'aci318-19' ? ACI_COLUMN.tieDia : CIRSOC_COLUMN.tieDia;
+
 export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const fam = family(code);
+  const tieFor = (bar: number) => {
+    const minimum = wallTieRule(code)(bar);
+    const dia = allowedTie(row, minimum);
+    if (dia === null) throw new WallTieUnavailable(minimum);
+    return dia;
+  };
   const a = row.adopted, L = row.length, t = row.thickness, cover = row.cover;
   const bars = wallVerticalBars(L, t, cover, a);
   const curtains = a.curtains === 2 ? 2 : 1;
@@ -82,6 +97,8 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     const inZone = verticals.filter((v) => v.x <= zone + 1e-9);
     const rho = inZone.reduce((s, v) => s + barArea(v.dia), 0) * 1e-4 / (zone * t);
     const h = seis.hoops;
+    const minimum = wallTieRule(code)(Math.max(a.vertical.diameter, a.boundary?.diameter ?? 0));
+    if (fam === 'aci' && h.dia < minimum) throw new WallTieUnavailable(minimum);
     boundary = { length: zone, rho, special: seis.special, ties: { dia: h.dia, spacing: h.spacing, clause: h.clause, legs: h.legsAcross } };
     notes.push(seis.special
       ? { key: 'rcSheets.wallFig.n.special', clause: '§18.10.6.3, §18.10.6.4', params: { l: Math.round(zone * 100), sigma: seis.sigma.toFixed(1), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
@@ -94,7 +111,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     const big = Math.max(...inZone.map((v) => v.dia)), small = Math.min(...inZone.map((v) => v.dia));
     let ties: NonNullable<WallDetail['boundary']>['ties'] = null;
     if (fam === 'aci' && rho > 0.01) {
-      const dia = allowedTie(row, tieDiaFor(big)) ?? tieDiametersOf(row).at(-1)!;
+      const dia = tieFor(big);
       ties = { dia, spacing: floorTo(tieSpacingLimit(small, dia, t), 0.025), clause: '§11.7.4.1, §25.7.2.1' };
     } else if (fam === 'ec2' && rho > 0.02) {
       ties = { dia: allowedTie(row, Math.max(6, big / 4)) ?? tieDiametersOf(row).at(-1)!, spacing: floorTo(Math.min(20 * small / 1000, t, 0.4), 0.025), clause: '9.6.4(1), 9.5.3(3)' };
@@ -115,7 +132,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     crossTies = { along, up: notAbove(0.25 / along, a.horizontal.spacing), dia: allowedTie(row, 6) ?? tieDiametersOf(row).at(-1)!, clause: '9.6.4(2)' };
     notes.push({ key: 'rcSheets.wallFig.n.links', clause: '9.6.4(2)', params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
   } else if (fam === 'aci' && curtains === 2 && rhoV > 0.01) {
-    const dia = allowedTie(row, tieDiaFor(a.vertical.diameter)) ?? tieDiametersOf(row).at(-1)!;
+    const dia = tieFor(a.vertical.diameter);
     crossTies = { along: 2 * a.vertical.spacing, up: notAbove(tieSpacingLimit(a.vertical.diameter, dia, t), a.horizontal.spacing), dia, clause: '§11.7.4.1' };
     notes.push({ key: 'rcSheets.wallFig.n.ties', clause: '§11.7.4.1', params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
   } else if (fam === 'aci' && curtains === 2) {

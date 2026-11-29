@@ -69,7 +69,7 @@ describe('a wall past 0.2·f\'c with no neutral axis', () => {
   });
 });
 
-it.skip.each([undefined, seismic])('known wrong result: #2670 refuses unavailable ACI ties in the adopted wall row and its drawing, seismic %o', design => {
+it.each([undefined, seismic])('known wrong result: #2670 refuses unavailable ACI ties in the adopted wall row and its drawing, seismic %o', design => {
   const demand = wall({ pu: 300, mu: 200, vu: 50 });
   const adopted = { vertical: { diameter: 10, spacing: 0.15 }, horizontal: { diameter: 10, spacing: 0.2 }, curtains: 2 as const, boundary: { count: 8, diameter: 16 } };
   const row = (code: 'aci318-19' | 'cirsoc201-2025', tieDiameters: number[]) => rulesFor(code).wallRow(demand, { ...ctx, seismic: design, tieDiameters }, adopted, f);
