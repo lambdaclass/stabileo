@@ -24,7 +24,7 @@ import { barArea } from './bars';
 import { cirsocSlabDevelopment } from './slab-row';
 import type { Fmt } from './format';
 import type { BarShape } from './shape';
-import { check, ratioOf, type CheckLine, type RowStatus, type SheetCode, type StepGroup } from './types';
+import { check, governingRatio, ratioOf, type CheckLine, type RowStatus, type SheetCode, type StepGroup } from './types';
 
 /** The codes the stairs are designed under. */
 export const STAIR_CODES: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19'];
@@ -305,7 +305,7 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
     check('rcSheets.v.stairShear', dz.vu <= phiVc + 1e-6, { clause: '§22.5.5.1', demand: kn(dz.vu), capacity: kn(phiVc), ratio: ratioOf(dz.vu, phiVc) }),
   ];
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const utilization = Math.max(0, ...v.map((l) => l.ratio ?? 0).filter(Number.isFinite));
+  const utilization = governingRatio(v);
   const presumedNote = d.presumed.length ? [{ label: 'rcSheets.s.stairPresumed', value: d.presumed.join(' · ') }] : [];
   const steps: StepGroup[] = [
     { title: 'rcSheets.g.stairLoads', steps: [

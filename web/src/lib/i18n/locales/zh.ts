@@ -16149,6 +16149,7 @@ const zh: Translations = {
   "rcSheets.v.footFlexureY": "柱边处受弯 (Y)",
   "rcSheets.v.footMinY": "最小配筋 (Y)",
   "rcSheets.v.footSpacingY": "钢筋间距 (Y)",
+  "rcSheets.v.footSpacingTop": "钢筋间距（顶部钢筋）",
   "rcSheets.v.footBandY": "短向中心带 (Y)",
   "rcSheets.v.footShearY": "距柱面 d 处的单向剪切 (Y)",
   "rcSheets.v.footAnchorY": "钢筋锚固 (Y)",

@@ -16410,6 +16410,7 @@ const de: Translations = {
   "rcSheets.v.footFlexureY": "Biegung am Stützenanschnitt (Y)",
   "rcSheets.v.footMinY": "Mindestbewehrung (Y)",
   "rcSheets.v.footSpacingY": "Stababstand (Y)",
+  "rcSheets.v.footSpacingTop": "Stababstand (obere Bewehrung)",
   "rcSheets.v.footBandY": "Mittelstreifen der kurzen Richtung (Y)",
   "rcSheets.v.footShearY": "Querkraft (einachsig) im Abstand d vom Anschnitt (Y)",
   "rcSheets.v.footAnchorY": "Verankerung der Stäbe (Y)",

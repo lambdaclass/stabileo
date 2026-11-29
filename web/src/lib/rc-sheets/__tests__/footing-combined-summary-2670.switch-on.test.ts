@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
+import { check, governingRatio, isGenerous } from '../types';
 import type { FootingContext, FootingDemand } from '../footing-types';
 
 const fmt = makeFmt('.');
@@ -16,7 +17,7 @@ const pair = (): FootingDemand => ({ ...col('footing:n1', 'C1', 0, 400), carried
 describe('a combined footing row summarises the checks it makes', () => {
   const proposed = footingRow(pair(), ctx, undefined, fmt);
 
-  it.skip('known wrong result: #2670 checks the top mesh spacing it adopts', () => {
+  it('checks the top mesh spacing it adopts', () => {
     const top = proposed.adopted.top!;
     const sparse = { ...proposed.adopted, top: { dia: 25, spacing: 0.6 } };
     const r = footingRow(pair(), ctx, sparse, fmt);
@@ -26,7 +27,7 @@ describe('a combined footing row summarises the checks it makes', () => {
     expect(footingRow(pair(), ctx, { ...proposed.adopted, top }, fmt).verifications.find((v) => v.label === 'rcSheets.v.footSpacingTop')?.ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 reports the punching stress and capacity of the column that governs', () => {
+  it('reports the punching stress and capacity of the column that governs', () => {
     const all = proposed.combined!.punching;
     const worst = all.reduce((w, p) => (p.utilization > w.utilization ? p : w));
     expect(all[1]!.utilization).toBeGreaterThan(all[0]!.utilization);
@@ -38,5 +39,14 @@ describe('a combined footing row summarises the checks it makes', () => {
   it('reports a utilization no lower than any ratio its verifications give', () => {
     const worst = Math.max(...proposed.verifications.map((v) => v.ratio ?? 0));
     expect(proposed.utilization).toBeGreaterThanOrEqual(worst - 1e-12);
+  });
+});
+
+describe('a row\'s governing ratio', () => {
+  it('keeps an overload against no capacity and reads an unknown ratio as one', () => {
+    expect(governingRatio([check('a', true, { ratio: 0.3 }), check('b', false, { ratio: Number.POSITIVE_INFINITY })])).toBe(Number.POSITIVE_INFINITY);
+    expect(governingRatio([check('a', true, { ratio: 0.3 }), check('b', true, { ratio: Number.NaN })])).toBe(Number.POSITIVE_INFINITY);
+    expect(isGenerous([check('a', true, { ratio: 0.3 }), check('b', true, { ratio: Number.NaN })])).toBe(false);
+    expect(governingRatio([check('a', true, { ratio: 0.3 }), check('b', true)])).toBe(0.3);
   });
 });

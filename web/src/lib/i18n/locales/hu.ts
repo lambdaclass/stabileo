@@ -16094,6 +16094,7 @@ const hu: Translations = {
   "rcSheets.v.footFlexureY": "Hajlítás az oszlop síkjában (Y)",
   "rcSheets.v.footMinY": "Minimális vasalás (Y)",
   "rcSheets.v.footSpacingY": "Vastávolság (Y)",
+  "rcSheets.v.footSpacingTop": "Vastávolság (felső vasalás)",
   "rcSheets.v.footBandY": "A rövid irány középső sávja (Y)",
   "rcSheets.v.footShearY": "Egyirányú nyírás a síktól d távolságban (Y)",
   "rcSheets.v.footAnchorY": "A vasak lehorgonyzása (Y)",

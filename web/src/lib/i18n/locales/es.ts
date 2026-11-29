@@ -16563,6 +16563,7 @@ const es: Record<string, string> = {
   "rcSheets.v.footFlexureY": "Flexión en la cara de la columna (Y)",
   "rcSheets.v.footMinY": "Armadura mínima (Y)",
   "rcSheets.v.footSpacingY": "Separación de las barras (Y)",
+  "rcSheets.v.footSpacingTop": "Separación de las barras (armadura superior)",
   "rcSheets.v.footBandY": "Faja central de la dirección corta (Y)",
   "rcSheets.v.footShearY": "Corte en una dirección a d de la cara (Y)",
   "rcSheets.v.footAnchorY": "Anclaje de las barras (Y)",

@@ -16216,6 +16216,7 @@ const pt: Translations = {
   "rcSheets.v.footFlexureY": "Flexão na face do pilar (Y)",
   "rcSheets.v.footMinY": "Armadura mínima (Y)",
   "rcSheets.v.footSpacingY": "Espaçamento das barras (Y)",
+  "rcSheets.v.footSpacingTop": "Espaçamento das barras (armadura superior)",
   "rcSheets.v.footBandY": "Faixa central da direção curta (Y)",
   "rcSheets.v.footShearY": "Cisalhamento unidirecional a d da face (Y)",
   "rcSheets.v.footAnchorY": "Ancoragem das barras (Y)",

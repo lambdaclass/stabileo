@@ -16410,6 +16410,7 @@ const fr: Translations = {
   "rcSheets.v.footFlexureY": "Flexion au nu du poteau (Y)",
   "rcSheets.v.footMinY": "Armature minimale (Y)",
   "rcSheets.v.footSpacingY": "Espacement des barres (Y)",
+  "rcSheets.v.footSpacingTop": "Espacement des barres (armatures supérieures)",
   "rcSheets.v.footBandY": "Bande centrale de la direction courte (Y)",
   "rcSheets.v.footShearY": "Effort tranchant unidirectionnel à d du nu (Y)",
   "rcSheets.v.footAnchorY": "Ancrage des barres (Y)",

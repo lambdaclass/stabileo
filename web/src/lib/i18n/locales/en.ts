@@ -16574,6 +16574,7 @@ const en: Record<string, string> = {
   "rcSheets.v.footFlexureY": "Flexure at the column face (Y)",
   "rcSheets.v.footMinY": "Minimum reinforcement (Y)",
   "rcSheets.v.footSpacingY": "Bar spacing (Y)",
+  "rcSheets.v.footSpacingTop": "Bar spacing (top bars)",
   "rcSheets.v.footBandY": "Central band of the short direction (Y)",
   "rcSheets.v.footShearY": "One-way shear at d from the face (Y)",
   "rcSheets.v.footAnchorY": "Bar development (Y)",

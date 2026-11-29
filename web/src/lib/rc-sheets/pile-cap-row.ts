@@ -7,7 +7,7 @@ import { edgeSteps } from './footing-steps';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
 import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pilePatterns, PILE_COUNTS, PILE_EMBED, upCap, PILE_UNHELD_TOL, type CapAnalysis } from './pile-cap';
-import { check, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
+import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult } from './footing-types';
 
 type CapAdopted = FootingAdopted & { piles: CapPiles };
@@ -165,7 +165,7 @@ export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdop
     sizing: { mode: c.sizing, reached: prop?.reached ?? !!adopted, from: 'loads' },
     bearing: null, layers: r.layers, x: r.x, y: r.y,
     punching: r.columnPunching, dowels: r.dowels ? { count: r.dowels.count, dia: r.dowels.dia, ldc: Math.max(r.dowels.ldc, r.dowels.ldh), available: r.dowels.available, lap: r.dowels.lap, tension: r.dowels.tension, above: r.dowels.above, offset: r.dowels.offset } : null,
-    utilization: Math.max(0, ...ratios.filter(Number.isFinite)), verifications: v,
+    utilization: governingOf(ratios), verifications: v,
     combos: { headers: ['N', 'Mx', 'My', 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(act.Mx, 1), fmt(act.My, 1), fmt(R, 0)], ratio: R / Math.max(k.capacity, 1e-9), ok: true }; }) },
     status, generous: false, steps: steps(r, a, fmt, prop ? prop.reached : null, edge),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c), cap: k, ...(edge ? { edge } : {}),

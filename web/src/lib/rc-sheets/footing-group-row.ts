@@ -7,7 +7,7 @@ import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels 
 import { tieLimits } from './footing-tie-bars';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
 import { soilChecks, upliftChecks } from './footing-needs';
-import { check, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
+import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingGroup, FootingRow, GroupResult } from './footing-types';
 
 const stripName = (s: GroupAnalysis['strips'][number]) => `${s.dir.toUpperCase()}: ${s.columns.join('–')}`;
@@ -159,7 +159,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
     layers: r.layers, x: direction('x', r, a), y: direction('y', r, a),
     punching: worstPunch ? { vu: worstPunch.punching!.vu, phiVc: worstPunch.punching!.phiVc, utilization: worstPunch.punching!.utilization, bo: worstPunch.punching!.bo, position: worstPunch.punching!.position as 'interior' } : null,
     dowels: firstDowel ? { count: firstDowel.count, dia: firstDowel.dia, ldc: Math.max(firstDowel.ldc, firstDowel.ldh), available: firstDowel.available, lap: firstDowel.lap, tension: firstDowel.tension } : null,
-    utilization: Math.max(0, ...ratios.filter(Number.isFinite)), verifications: v,
+    utilization: governingOf(ratios), verifications: v,
     combos: { headers: ['N', 'Mx', 'My', 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
     status, generous: false, steps: steps(d, g, r, a, code, fmt, prop ? prop.reached : null),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), group,

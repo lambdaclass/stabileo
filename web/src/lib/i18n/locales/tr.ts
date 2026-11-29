@@ -16411,6 +16411,7 @@ const tr: Translations = {
   "rcSheets.v.footFlexureY": "Kolon yüzünde eğilme (Y)",
   "rcSheets.v.footMinY": "Minimum donatı (Y)",
   "rcSheets.v.footSpacingY": "Donatı aralığı (Y)",
+  "rcSheets.v.footSpacingTop": "Donatı aralığı (üst donatı)",
   "rcSheets.v.footBandY": "Kısa doğrultunun orta şeridi (Y)",
   "rcSheets.v.footShearY": "Yüzden d uzaklıkta tek yönlü kesme (Y)",
   "rcSheets.v.footAnchorY": "Donatı kenetlenmesi (Y)",

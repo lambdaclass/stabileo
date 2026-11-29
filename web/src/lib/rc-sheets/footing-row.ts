@@ -5,7 +5,7 @@ import { soilChecks, strapPullChecks, upliftChecks } from './footing-needs';
 import { meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
-import { check, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
+import { check, governingOf, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
 import { tieBars, TIE, tieLimits, tieWidth } from './footing-tie-bars';
 import { combinedRow } from './footing-combined-row';
@@ -203,7 +203,7 @@ function designOf(code: FootingRowCode): FootingRowFn {
       layers: r.layers, x: r.x, y: r.y,
       punching: r.punching ? { vu: r.punching.vu, phiVc: r.punching.phiVc, utilization: r.punching.utilization, bo: r.punching.bo, position: r.punching.position } : null,
       dowels: r.dowels ? { count: r.dowels.count, dia: r.dowels.dia, ldc: Math.max(r.dowels.ldc, r.dowels.ldh), available: r.dowels.available, lap: r.dowels.lap, tension: r.dowels.tension, above: r.dowels.above, offset: r.dowels.offset } : null,
-      utilization: Math.max(0, ...ratios.filter(Number.isFinite)), verifications: v, combos: combosOf(r, fmt), status, generous: false,
+      utilization: governingOf(ratios), verifications: v, combos: combosOf(r, fmt), status, generous: false,
       steps: footingSteps(d, c, r, a, code, fmt, prop, edge),
       founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c),
       ...(edge ? { edge } : {}),
