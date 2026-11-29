@@ -229,3 +229,27 @@ it('known wrong result: #1927 — unloading a span hinge restores the original m
     expect(nodes).toEqual([...input.nodes.keys()]);
   } finally { watch.mockRestore(); motion.mockRestore(); }
 });
+
+it.skip('known wrong result: #1927 — a load boundary beyond the physical peak cannot attract the portal hinge', async () => {
+  historyStore.clear(); uiStore.analysisMode = '2d'; modelStore.clear();
+  await modelStore.loadExample('portal-frame');
+  const reference = modelStore.buildSolverInput(false)!;
+  const mp = memberPlasticMoments(reference, runPlasticCollapse()!.mps);
+  const beam = reference.elements.get(2)!;
+  const a = reference.nodes.get(beam.nodeI)!, b = reference.nodes.get(beam.nodeJ)!;
+  const length = Math.hypot(b.x - a.x, b.z - a.z);
+  const station = length * 0.509;
+  const loads = reference.loads.flatMap((load): typeof reference.loads => {
+    if (load.type !== 'distributed' || load.data.elementId !== beam.id) return [load];
+    expect(load.data.qJ).toBe(load.data.qI);
+    return [{ ...load, data: { ...load.data, b: station } }, { ...load, data: { ...load.data, a: station } }];
+  });
+  const split = { ...reference, loads };
+  for (const input of [reference, split]) {
+    const history = plasticHistory2D(input, { mp: id => mp.get(id)!, np: () => Infinity });
+    const hinge = history.hinges.find(h => h.elementId === beam.id && h.x > 0 && h.x < length);
+    expect(hinge?.x).toBeCloseTo(length / 2, 9);
+    expect(history.isMechanism).toBe(true);
+    expect(history.collapseFactor).toBeCloseTo(1925 / 27, 9);
+  }
+});
