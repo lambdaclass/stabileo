@@ -1138,3 +1138,20 @@ fn review8_screen_partitions_the_linear_result_without_copying_unrelated_diagnos
     assert_eq!(second_order(&diagnostics), second_order(&result.structured_diagnostics));
     assert_eq!(Some(ratio), result.result_summary.unwrap().second_order_ratio);
 }
+
+#[test]
+#[ignore = "known wrong result: #1927 review c4"]
+fn review_1927_reversing_a_case_with_no_tension_creates_no_compression() {
+    let reverse = |r: &AnalysisResults| combine_results_refs(&[CombinationFactor { case_id: 1, factor: -1.0 }], &[(1, r)]).unwrap();
+    let reverse_3d = |r: &AnalysisResults3D| combine_results_3d_refs(&[CombinationFactor { case_id: 1, factor: -1.0 }], &[(1, r)]).unwrap().unwrap();
+    let squeezed = solve_2d(&cantilever_2d(1, -10.0, E, 1.0)).unwrap();
+    assert!(squeezed.element_forces.iter().all(|f| f.n_start < 0.0 && f.n_end < 0.0));
+    assert_eq!(second_order(&reverse(&squeezed).structured_diagnostics), vec![]);
+    let pulled = solve_2d(&cantilever_2d(1, 10.0, E, 1.0)).unwrap();
+    assert_eq!(second_order(&reverse(&pulled).structured_diagnostics), unbounded());
+    let squeezed = solve_3d(&cantilever_3d(1, -10.0, E, 1.0, oblique(), [1.0, 2.0, 3.0])).unwrap();
+    assert!(squeezed.element_forces.iter().all(|f| f.n_start < 0.0 && f.n_end < 0.0));
+    assert_eq!(second_order(&reverse_3d(&squeezed).structured_diagnostics), vec![]);
+    let pulled = solve_3d(&cantilever_3d(1, 10.0, E, 1.0, oblique(), [1.0, 2.0, 3.0])).unwrap();
+    assert_eq!(second_order(&reverse_3d(&pulled).structured_diagnostics), unbounded());
+}
