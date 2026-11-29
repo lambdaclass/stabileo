@@ -47,7 +47,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     {:ok, {assignment, _}} =
       Assignments.create(owner, %{
         "title" => "Parcial",
-        "exercise" => %{"id" => "beam-1"},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 60,
         "reveal" => "on_submit"
       })
@@ -72,7 +72,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     {:ok, {a, _}} =
       Assignments.create(owner, %{
         "title" => "Exam",
-        "exercise" => %{"id" => "beam-1"},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 10,
         "reveal" => "on_submit"
       })
@@ -98,7 +98,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     {:ok, {a, _}} =
       Assignments.create(owner, %{
         "title" => "Exam",
-        "exercise" => %{"id" => "beam-1"},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 10,
         "reveal" => "on_submit"
       })
@@ -140,7 +140,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
       {:ok, {a, _}} =
         Assignments.create(owner, %{
           "title" => "Exam",
-          "exercise" => %{"id" => "beam"},
+          "exercise" => Factory.exercise("beam"),
           "duration_minutes" => 10,
           "reveal" => "on_submit"
         })
@@ -192,7 +192,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
           id: Ecto.UUID.generate(),
           account_id: owner.id,
           title: "T#{i}",
-          exercise: %{"id" => "beam-1"},
+          exercise: Factory.exercise(),
           duration_minutes: 10,
           opens_at: now,
           reveal: "on_submit",
@@ -207,7 +207,7 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
       race(6, fn i ->
         Assignments.create(owner, %{
           "title" => "R#{i}",
-          "exercise" => %{"id" => "beam-1"},
+          "exercise" => Factory.exercise(),
           "duration_minutes" => 10,
           "reveal" => "on_submit"
         })

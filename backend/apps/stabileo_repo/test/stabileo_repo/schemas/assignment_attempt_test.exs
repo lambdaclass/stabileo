@@ -16,7 +16,7 @@ defmodule StabileoRepo.Schemas.AssignmentAttemptTest do
         account_id: owner.id,
         code: "K7Q2M9XWPA",
         title: "TP 3",
-        exercise: %{"id" => "beam-1"},
+        exercise: Factory.exercise(),
         duration_minutes: 90,
         opens_at: ~U[2026-11-12 13:00:00Z],
         reveal: "on_submit"

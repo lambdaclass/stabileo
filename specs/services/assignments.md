@@ -27,7 +27,7 @@
 
 Homework and timed exams for Educational mode. A teacher writes a parametric Educational exercise and shares it as an assignment with a short code. A student opens the code with their account and starts an attempt. The server gives that attempt a seed, which picks the student's variant, and a deadline. While the attempt is open the app locks the rest of Stabileo's tools. At the end the app grades the answers and explains the results to the student.
 
-The backend stores the authored exercise as JSON. At publication it refuses model fields it does not know, members whose two ends are written identically, and a solver-derived answer whose unit is not its quantity's (kN·m for a moment, kN for an axial or shear force, MPa for a stress). Before starting a new attempt it checks the prompts and evaluates the assigned seed’s node coordinates and loads, refusing undefined values and zero-length members before allocating a deadline. Structural solving and grading run in the browser. Lives in `stabileo_assignments`; schemas in `stabileo_repo`.
+The backend stores the authored exercise as JSON. It accepts only an exercise file's envelope: a bare exercise ID, which the exam room cannot open, is refused at publication, and a stored one starts no attempt. At publication it also refuses model fields it does not know, members whose two ends are written identically, and a solver-derived answer whose unit is not its quantity's (kN·m for a moment, kN for an axial or shear force, MPa for a stress). Before starting a new attempt it checks the prompts and evaluates the assigned seed’s node coordinates and loads, refusing undefined values and zero-length members before allocating a deadline. Structural solving and grading run in the browser. Lives in `stabileo_assignments`; schemas in `stabileo_repo`.
 
 ## Features
 
@@ -176,7 +176,7 @@ None: seeds create accounts only.
 | Delete | Assignment and attempts gone from the database |
 | Exam info | No exercise; `attempt` null, then filled after start |
 | Start before `opens_at` / after `closes_at` | 409 `assignment_not_open` / `assignment_closed` |
-| Start with a malformed prompt or a draw placing both ends of a member at the same point | 422 `validation_error` with `details.exercise`; no attempt row or deadline |
+| Start with a malformed prompt, a stored bare exercise ID, or a draw placing both ends of a member at the same point | 422 `validation_error` with `details.exercise`; no attempt row or deadline |
 | Start twice, and eight starts at once | One row, the same id and seed every time |
 | Deadline near `closes_at` | `deadline_at` is `closes_at` |
 | Autosave before / after deadline plus 30 s | 200, stored / 409 `attempt_closed`, last autosave kept |

@@ -18,7 +18,7 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
     {:ok, {assignment, _}} =
       Assignments.create(owner, %{
         "title" => "Parcial 1",
-        "exercise" => %{"id" => "beam-1"},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 60,
         "reveal" => "on_submit"
       })
@@ -116,20 +116,26 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
              "assignment_closed"
   end
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 a stored bare exercise ID starts no attempt", %{
     assignment: a,
     token: token
   } do
-    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: %{"id" => "beam-1"}])
-    body = start(a.code, token) |> json_body(422)
-    assert body["error"] == "validation_error"
-    assert body["details"] == %{"exercise" => ["cannot be opened"]}
-    assert Repo.aggregate(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id), :count) == 0
+    for legacy <- [%{"id" => "beam-1"}, %{"id" => "beam-1", "params" => %{"L" => [7, 11]}}] do
+      Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: legacy])
+      body = start(a.code, token) |> json_body(422)
+      assert body["error"] == "validation_error"
+      assert body["details"] == %{"exercise" => ["cannot be opened"]}
 
-    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: Factory.exercise()])
+      assert Repo.aggregate(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id), :count) ==
+               0
+    end
+
+    Repo.update_all(from(x in Assignment, where: x.id == ^a.id),
+      set: [exercise: Factory.exercise()]
+    )
+
     data = (start(a.code, token) |> json_body(200))["data"]
-    assert data["exercise"] == Factory.exercise()
+    assert data["exercise"] == Map.put(Factory.exercise(), "questionsOnly", true)
     assert Repo.get!(AssignmentAttempt, data["id"]).assignment_id == a.id
   end
 
@@ -156,7 +162,7 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
   } do
     data = (start(a.code, token) |> json_body(200))["data"]
     assert Enum.sort(Map.keys(data)) == @attempt_keys
-    assert data["exercise"] == %{"id" => "beam-1"}
+    assert data["exercise"] == Map.put(Factory.exercise(), "questionsOnly", true)
     assert data["closed"] == false
     assert data["reveal_allowed"] == false
     assert data["answers"] == %{}
@@ -219,20 +225,6 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
 
     assert closed["reveal_allowed"]
     assert closed["exercise"] == envelope
-  end
-
-  test "known wrong result: #1927 legacy parameter ranges persist through reveal", %{
-    assignment: a,
-    token: token
-  } do
-    legacy = %{"id" => "beam-1", "params" => %{"L" => [7, 11]}, "private" => "marking"}
-    Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: legacy])
-    writing = (start(a.code, token) |> json_body(200))["data"]
-    assert writing["exercise"] == Map.take(legacy, ["id", "params"])
-    path = "/attempts/#{writing["id"]}/submit"
-
-    assert (exam_request(:post, path, %{"revision" => 0}, token)
-            |> json_body(200))["data"]["exercise"] == legacy
   end
 
   test "known wrong result: #1927 only answer objects may replace an autosave", %{

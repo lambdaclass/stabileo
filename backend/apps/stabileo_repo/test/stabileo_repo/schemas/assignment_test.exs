@@ -11,7 +11,7 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
       account_id: account.id,
       code: "K7Q2M9XWPA",
       title: "TP 3: vigas",
-      exercise: %{"id" => "beam-1", "params" => %{"L" => [2, 6]}},
+      exercise: Factory.exercise(),
       duration_minutes: 90,
       opens_at: @opens,
       reveal: "on_submit"
@@ -20,13 +20,14 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
 
   defp insert(attrs), do: %Assignment{} |> Assignment.create_changeset(attrs) |> Repo.insert()
 
-  @tag skip: "known wrong result: #1927"
   test "known wrong result: #1927 a bare exercise ID that no client can open is refused" do
     account = Factory.insert(:account)
 
     for exercise <- [%{"id" => "beam-1"}, %{"id" => "beam-1", "params" => %{"L" => [2, 6]}}] do
       assert {:error, changeset} = insert(%{valid_attrs(account) | exercise: exercise})
-      assert %{exercise: ["must identify an exercise or contain an authored model"]} = errors_on(changeset)
+
+      assert %{exercise: ["must identify an exercise or contain an authored model"]} =
+               errors_on(changeset)
     end
 
     assert {:ok, saved} = insert(%{valid_attrs(account) | exercise: Factory.exercise()})
@@ -239,7 +240,7 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     assert saved.account_id == account.id
     assert saved.code == "K7Q2M9XWPA"
     assert saved.title == "TP 3: vigas"
-    assert saved.exercise == %{"id" => "beam-1", "params" => %{"L" => [2, 6]}}
+    assert saved.exercise == Factory.exercise()
     assert saved.duration_minutes == 90
     assert saved.opens_at == @opens
     assert saved.closes_at == ~U[2026-11-12 16:00:00Z]

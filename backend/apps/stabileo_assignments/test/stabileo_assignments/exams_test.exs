@@ -23,7 +23,7 @@ defmodule StabileoAssignments.ExamsTest do
         Map.merge(
           %{
             "title" => "TP 3",
-            "exercise" => %{"id" => "beam-1"},
+            "exercise" => Factory.exercise(),
             "duration_minutes" => 90,
             "opens_at" => "2026-11-12T13:00:00Z",
             "closes_at" => "2026-11-12T16:00:00Z",
@@ -225,7 +225,7 @@ defmodule StabileoAssignments.ExamsTest do
     } do
       a = assignment(owner)
       assert {:ok, {attempt, assignment}} = Exams.start(student, a.code, at(5))
-      assert assignment.exercise == %{"id" => "beam-1"}
+      assert assignment.exercise == Factory.exercise()
 
       saved = Repo.get!(AssignmentAttempt, attempt.id)
       assert saved.account_id == student.id

@@ -91,15 +91,6 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
 
-  def usable_exercise?(%{"id" => id, "params" => ranges}) do
-    nonblank?(id) and is_map(ranges) and
-      Enum.all?(ranges, fn
-        {_, [lo, hi]} -> is_number(lo) and is_number(hi) and lo <= hi
-        _ -> false
-      end)
-  end
-
-  def usable_exercise?(%{"id" => id}), do: nonblank?(id)
   def usable_exercise?(_), do: false
 
   @model_fields ~w(nodes elements supports profile fy nodalLoads distributedLoads hinges truss)
@@ -236,16 +227,10 @@ defmodule StabileoRepo.Schemas.Assignment do
       (not Map.has_key?(spec, "kinematicQuestion") or kinematic?(spec["kinematicQuestion"]))
   end
 
-  def usable_variant?(exercise, seed) do
-    usable_exercise?(exercise) and
-      case exercise do
-        %{"stabileoExercise" => 1, "exercise" => spec} ->
-          StabileoRepo.ExerciseVariant.valid?(spec, seed)
+  def usable_variant?(%{"exercise" => spec} = exercise, seed),
+    do: usable_exercise?(exercise) and StabileoRepo.ExerciseVariant.valid?(spec, seed)
 
-        _ ->
-          true
-      end
-  end
+  def usable_variant?(_, _), do: false
 
   defp coordinate?(value, names), do: StabileoRepo.ExerciseVariant.syntax?(value, names)
 

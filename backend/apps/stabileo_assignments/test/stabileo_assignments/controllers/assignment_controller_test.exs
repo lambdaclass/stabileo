@@ -18,7 +18,7 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     Map.merge(
       %{
         "title" => "TP 3: vigas",
-        "exercise" => %{"id" => "beam-1", "params" => %{"L" => [2, 6]}},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 90,
         "closes_at" => DateTime.utc_now() |> DateTime.add(3, :day) |> DateTime.to_iso8601(),
         "reveal" => "after_close"
@@ -107,7 +107,7 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     data = create(token)
     assert Enum.sort(Map.keys(data)) == Enum.sort(["exercise" | @keys])
     assert data["title"] == "TP 3: vigas"
-    assert data["exercise"] == %{"id" => "beam-1", "params" => %{"L" => [2, 6]}}
+    assert data["exercise"] == Factory.exercise()
     assert data["code"] =~ ~r/^[2-9A-HJ-NP-Z]{10}$/
     assert data["attempt_count"] == 0
     assert data["reveal"] == "after_close"
@@ -125,7 +125,7 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     assert list["meta"]["max_assignments"] == 100
 
     show = request(:get, "/#{data["id"]}", %{}, token) |> json_body(200)
-    assert show["data"]["exercise"]["id"] == "beam-1"
+    assert show["data"]["exercise"]["exercise"]["id"] == "beam-1"
   end
 
   test "PUT /:id updates; 409 assignment_started on the exercise once started", %{token: token} do
@@ -143,7 +143,7 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
       |> json_body(409)
 
     assert body["error"] == "assignment_started"
-    assert Repo.get!(Assignment, data["id"]).exercise["id"] == "beam-1"
+    assert Repo.get!(Assignment, data["id"]).exercise["exercise"]["id"] == "beam-1"
   end
 
   test "DELETE /:id removes it and its attempts", %{token: token} do
@@ -349,7 +349,9 @@ defmodule StabileoAssignments.Controllers.AssignmentControllerTest do
     {:ok, _} = Features.set_assignments_enabled(false)
 
     for {method, path} <- [{:get, "/"}, {:post, "/"}, {:get, "/#{id}"}, {:delete, "/#{id}"}] do
-      body = request(method, path, body(), token) |> json_body(403)
+      body =
+        request(method, path, if(method == :get, do: %{}, else: body()), token) |> json_body(403)
+
       assert body["error"] == "assignments_disabled"
     end
 

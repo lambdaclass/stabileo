@@ -16,7 +16,7 @@ defmodule StabileoAssignments.AssignmentsTest do
     Map.merge(
       %{
         "title" => "TP 3: vigas",
-        "exercise" => %{"id" => "beam-1", "params" => %{"L" => [2, 6]}},
+        "exercise" => Factory.exercise(),
         "duration_minutes" => 90,
         "reveal" => "on_submit"
       },
@@ -71,7 +71,7 @@ defmodule StabileoAssignments.AssignmentsTest do
       refute saved.code == "AAAAAAAAAA"
       assert saved.opens_at == @now
       assert saved.closes_at == nil
-      assert saved.exercise == %{"id" => "beam-1", "params" => %{"L" => [2, 6]}}
+      assert saved.exercise == Factory.exercise()
       assert saved.title == "TP 3: vigas"
     end
 
@@ -190,7 +190,7 @@ defmodule StabileoAssignments.AssignmentsTest do
       assert {:error, :not_found} = Assignments.get(owner, "not-a-uuid")
       assert {:ok, {%{id: id, exercise: exercise}, _}} = Assignments.get(owner, assignment.id)
       assert id == assignment.id
-      assert exercise["id"] == "beam-1"
+      assert exercise["exercise"]["id"] == "beam-1"
     end
   end
 
@@ -218,20 +218,26 @@ defmodule StabileoAssignments.AssignmentsTest do
     test "the exercise changes until someone starts, then 409 assignment_started", %{owner: owner} do
       assignment = create!(owner)
 
-      assert {:ok, {%{exercise: %{"id" => "beam-2"}}, _}} =
-               Assignments.update(owner, assignment.id, %{"exercise" => %{"id" => "beam-2"}})
+      assert {:ok, {%{exercise: exercise}, _}} =
+               Assignments.update(owner, assignment.id, %{
+                 "exercise" => Factory.exercise("beam-2")
+               })
+
+      assert exercise == Factory.exercise("beam-2")
 
       {:ok, _} = Exams.start(Factory.insert(:account), assignment.code, @now)
 
       assert {:error, :assignment_started} =
-               Assignments.update(owner, assignment.id, %{"exercise" => %{"id" => "beam-3"}})
+               Assignments.update(owner, assignment.id, %{
+                 "exercise" => Factory.exercise("beam-3")
+               })
 
-      assert Repo.get!(Assignment, assignment.id).exercise == %{"id" => "beam-2"}
+      assert Repo.get!(Assignment, assignment.id).exercise == Factory.exercise("beam-2")
 
       assert {:ok, {%{title: "Renamed"}, %{attempts: 1}}} =
                Assignments.update(owner, assignment.id, %{
                  "title" => "Renamed",
-                 "exercise" => %{"id" => "beam-2"}
+                 "exercise" => Factory.exercise("beam-2")
                })
     end
 
