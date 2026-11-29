@@ -27,7 +27,7 @@ import { placeCirculation, placeCirculationAsLoads } from '../model/building/cir
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
-import { fitEdgeBeams } from '../model/building/edit-physical';
+import { beamFitOnSlabs, fitEdgeBeams, slabsAlongLine } from '../model/building/edit-physical';
 import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
@@ -424,10 +424,12 @@ function commit(pts: P2[]) {
   }
   const materialId = buildingUi.materialFor(typologyFamily('beam', beam.typology), 'beam');
   const sectionId = beam.typology === 'steel' ? sectionForProfile(beam.profile) : beam.sectionId;
-  const depth = beam.typology === 'flat' ? slab.thickness : sectionId !== null ? modelStore.sections.get(sectionId)?.h ?? beam.height : beam.height;
+  const given = beam.typology === 'flat' ? slab.thickness : sectionId !== null ? modelStore.sections.get(sectionId)?.h ?? beam.height : beam.height;
+  const fit = beamFitOnSlabs(beam.typology, given, slabsAlongLine(line.a, line.b, line.width, ceiling.z));
+  const depth = fit?.height ?? given;
   const placed = report(placeBeamOnPlan({
     a: line.a, b: line.b, width: line.width, height: depth, level: ceiling, materialId, typology: beam.typology,
-    axisZ: slab.rise + beamAxisZ(beam.typology, depth, slab.thickness), ...(sectionId !== null ? { sectionId } : {}),
+    axisZ: fit?.axisZ ?? slab.rise + beamAxisZ(beam.typology, depth, slab.thickness), ...(sectionId !== null && !(fit && beam.typology === 'flat') ? { sectionId } : {}),
   }), 'beam');
   if (placed && beam.mode !== 'axis' && beam.sectionId === null) beam.width = Math.round(line.width * 100) / 100;
   points = placed && beam.mode === 'axis' ? [pts[1]!] : [];

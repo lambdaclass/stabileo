@@ -14,6 +14,7 @@
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
+  import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { layerSegments, placeFacades, wallLines } from '../../../lib/model/building/facades';
 
   const storeys = $derived(sortedLevels(modelStore.grid).slice(1).reverse());
@@ -57,6 +58,7 @@
 
 <section class="pk-card bl" data-testid="building-loads">
   <h4 class="pk-heading">{t('building.loads.title')}</h4>
+  <label class="bl-show" title={t('building.loads.showHint')}><input type="checkbox" bind:checked={() => buildingUi.showLoads, (v) => (buildingUi.showLoads = v)} data-testid="building-loads-show" /> {t('building.loads.show')}</label>
   <Hint text={t('building.loads.hint')} />
 
   <h5 class="bl-h">{t('building.loads.simple')}</h5>
@@ -108,6 +110,7 @@
 <ProAutoLoadsDialog open={autoOpen} onclose={() => (autoOpen = false)} />
 
 <style>
+  .bl-show { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); margin: 0 0 4px; }
   .bl-h { margin: 8px 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
   .bl-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .bl-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }

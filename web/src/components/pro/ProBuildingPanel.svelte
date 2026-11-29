@@ -6,7 +6,7 @@
    * earlier one says what is missing. What is drawn becomes the analysis model and a declared
    * physical element (`model/building`); every placement is one undo step.
    */
-  import { modelStore } from '../../lib/store';
+  import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { buildingUi, BUILDING_TOOLS, type BuildingTool } from '../../lib/store/building-ui.svelte';
   import BuildingSite from './building/BuildingSite.svelte';
@@ -48,6 +48,12 @@
         : tool === 'slabs' && !done.beams ? t('building.steps.needBeams') : null,
   );
   const next = $derived(BUILDING_TOOLS[BUILDING_TOOLS.indexOf(tool) + 1] ?? null);
+  // While the building is modelled its loads are not drawn, unless «Review and loads» turns them on; leaving puts them back as they were.
+  $effect(() => {
+    const before = untrack(() => uiStore.showLoads3D);
+    return () => { uiStore.showLoads3D = before; };
+  });
+  $effect(() => { uiStore.showLoads3D = buildingUi.showLoads; });
   /** Whether the row of steps is shown; kept for the next visit. */
   const STEPS_KEY = 'stabileo-building-steps';
   let stepsOpen = $state((() => { try { return localStorage.getItem(STEPS_KEY) !== 'closed'; } catch { return true; } })());

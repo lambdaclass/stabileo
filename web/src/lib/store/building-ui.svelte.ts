@@ -12,6 +12,8 @@ export type BuildingTool = 'site' | 'storeys' | 'columns' | 'beams' | 'slabs' | 
 export const BUILDING_TOOLS: readonly BuildingTool[] = ['site', 'storeys', 'columns', 'beams', 'slabs', 'stairs', 'review'];
 
 let tool = $state<BuildingTool>('columns');
+/** Whether the loads are drawn while the building is modelled: off, so they do not cover what is drawn; turned on from «Review and loads». */
+let showLoads = $state(false);
 
 const FAMILY: Record<BuildingMaterialKind, TypologyFamily> = {
   column: 'concrete', wall: 'concrete', beam: 'concrete', slab: 'concrete', foundation: 'concrete', steel: 'steel', timber: 'timber',
@@ -30,6 +32,8 @@ function stated(kind: BuildingMaterialKind): number {
 export const buildingUi = {
   get tool() { return tool; },
   set tool(v: BuildingTool) { tool = v; },
+  get showLoads() { return showLoads; },
+  set showLoads(v: boolean) { showLoads = v; },
   material(kind: BuildingMaterialKind): number { return stated(kind); },
   setMaterial(kind: BuildingMaterialKind, id: number) {
     patchDesignData({ buildingMaterials: { ...(designData().buildingMaterials ?? {}), [kind]: id } });

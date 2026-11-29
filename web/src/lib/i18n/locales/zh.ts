@@ -17844,6 +17844,8 @@ const zh: Translations = {
   "building.facades.load": "荷载",
   "building.facades.place": "布置 {n} 道墙",
   "building.facades.placed": "已布置 {n} 道墙荷载；{missing} 道下方没有楼板。",
+  "building.loads.show": "显示荷载",
+  "building.loads.showHint": "建模期间荷载保持隐藏，以免遮挡图形；可在此处显示以便检查。",
 };
 
 export default zh;

@@ -12,7 +12,7 @@ import { deletePlate, plateEntry, setPlateProperties, setPlateRise } from '../..
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
 import { placeSlabOnPlan } from './slab-on-plan';
-import { slabOutlines } from './slab-outlines';
+import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { panelAround } from './slab-panels';
 import { seatSlabSystem, DEFAULT_RIBS, type Ribs } from './slab-systems';
 import type { Level } from '../grid';
@@ -267,20 +267,55 @@ export function copyBeams(list: readonly Picked[], d: P2): number {
 /** The slabs that have a side along the beam: the two a beam between panels parts. */
 export function slabsAlong(g: Picked): number[] {
   const sh = beamShape(g);
-  if (!sh) return [];
-  const L = Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y);
-  const u = { x: (sh.b.x - sh.a.x) / L, y: (sh.b.y - sh.a.y) / L };
-  const off = (p: P2) => Math.abs((p.x - sh.a.x) * -u.y + (p.y - sh.a.y) * u.x);
-  const t = (p: P2) => (p.x - sh.a.x) * u.x + (p.y - sh.a.y) * u.y;
-  const tol = sh.width / 2 + 0.02;
+  return sh ? slabsAlongLine(sh.a, sh.b, sh.width, sh.z).map((o) => o.id) : [];
+}
+
+/** The slabs at `z` with a side along the line from `a` to `b`, within half of `width`. */
+export function slabsAlongLine(a: P2, b: P2, width: number, z: number): SlabOutline[] {
+  const L = Math.hypot(b.x - a.x, b.y - a.y);
+  if (L < 1e-9) return [];
+  const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+  const off = (p: P2) => Math.abs((p.x - a.x) * -u.y + (p.y - a.y) * u.x);
+  const t = (p: P2) => (p.x - a.x) * u.x + (p.y - a.y) * u.y;
+  const tol = width / 2 + 0.02;
   return slabOutlines().filter((o) => {
-    if (Math.abs(o.z - sh.z) > 1e-6) return false;
+    if (Math.abs(o.z - z) > 1e-6) return false;
     return o.pts.some((p, k) => {
       const q = o.pts[(k + 1) % o.pts.length]!;
       const [t0, t1] = [t(p), t(q)].sort((x, y) => x - y);
       return off(p) < tol && off(q) < tol && Math.min(t1!, L) - Math.max(t0!, 0) > 0.1;
     });
-  }).map((o) => o.id);
+  });
+}
+
+/**
+ * Where a beam of this typology sits against the slabs along it, from their faces: a dropped or
+ * edge beam's top on their top, an inverted one's bottom on their lowest face, one below the slab
+ * (or of steel or timber) its top there, a flat one as deep as they are. Null with no slab along,
+ * or for a typology that does not follow the slab.
+ */
+export function beamFitOnSlabs(typology: string | undefined, height: number, sides: readonly SlabOutline[]): { height: number; axisZ: number } | null {
+  if (!sides.length) return null;
+  const top = Math.max(...sides.map((s) => s.rise));
+  const bottom = Math.min(...sides.map((s) => s.rise - s.depth));
+  const ty = typology ?? 'dropped';
+  if (ty === 'flat') return { height: top - bottom, axisZ: (top + bottom) / 2 };
+  if (ty === 'inverted') return { height, axisZ: bottom + height / 2 };
+  if (ty === 'below' || ty === 'steel' || ty === 'timber') return { height, axisZ: bottom - height / 2 };
+  if (ty === 'dropped' || ty === 'edge' || ty === 'postTensioned') return { height, axisZ: top - height / 2 };
+  return null;
+}
+
+/** Fit the beam to the slabs along it (`beamFitOnSlabs`); the new group's id when it moved, else null. */
+export function fitBeam(id: number): number | null {
+  const g = physicalGroups().find((x) => x.id === id);
+  if (!g || g.physical.kind !== 'beam') return null;
+  const sh = beamShape(g);
+  if (!sh) return null;
+  const ty = g.physical.typology ?? 'dropped';
+  const next = beamFitOnSlabs(ty, sh.height, slabsAlongLine(sh.a, sh.b, sh.width, sh.z));
+  if (!next || (Math.abs(next.axisZ - sh.axisZ) < 1e-6 && Math.abs(next.height - sh.height) < 1e-6)) return null;
+  return replaceBeam(g, ty === 'flat' ? { ...next, rect: true, width: sh.width } : { axisZ: next.axisZ });
 }
 
 /**
@@ -329,7 +364,10 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
     for (const g of list) {
       const fresh = modelStore.model.groups.get(g.id);
       if (!fresh) continue;
-      if (g.physical.kind === 'beam' && beam && replaceBeam({ ...fresh, physical: g.physical }, beam) !== null) n++;
+      if (g.physical.kind === 'beam' && beam) {
+        const id = replaceBeam({ ...fresh, physical: g.physical }, beam);
+        if (id !== null) { fitBeam(id); n++; }
+      }
       if (g.physical.kind === 'slab' && slab) {
         if (plateEntry(g.id)) setPlateProperties(g.id, { thickness: slab.thickness, materialId: slab.materialId });
         else for (const q of fresh.members.quads ?? []) modelStore.updateQuad(q, { thickness: slab.thickness, materialId: slab.materialId });
@@ -337,7 +375,8 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
         const precast = slab.typology === 'hollowCore' || slab.typology === 'composite' ? { precast: { depth: slab.thickness, ...(slab.deck ? { deck: slab.deck } : {}), ...((now.data as { precast?: { loadId?: number } } | undefined)?.precast?.loadId !== undefined ? { loadId: (now.data as { precast: { loadId: number } }).precast.loadId } : {}) } } : {};
         modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology, ...precast, ...(slab.typology === 'onGrade' && slab.subgrade ? { subgrade: slab.subgrade } : {}) });
         seatSlabSystem(g.id, slab.typology, slab.ribs, slab.direction);
-        if (slab.rise !== undefined) { setPlateRise(g.id, slab.rise); fitEdgeBeams(g.id); }
+        if (slab.rise !== undefined) setPlateRise(g.id, slab.rise);
+        fitEdgeBeams(g.id);
         n++;
       }
     }
@@ -359,34 +398,15 @@ export function setFixedPoint(list: readonly Picked[], fp: [number, number]): nu
   return n;
 }
 
-
 /**
- * The beams along a slab fitted to the rises around them, as CYPECAD fits the beam at a step: a
- * dropped (or edge, or post-tensioned) beam keeps its top flush with the higher slab, and a flat one
- * grows to cover the step, from the lower slab's underside to the higher one's top. Returns how many
- * beams moved; one undo step.
+ * The beams along a slab fitted to it and to the slab across them (`beamFitOnSlabs`), as CYPECAD
+ * fits the beam at a step: a dropped beam keeps its top flush with the higher slab, a flat one grows
+ * to cover the step and the ribs. Returns how many beams moved; one undo step.
  */
 export function fitEdgeBeams(slabId: number): number {
-  const slabs = new Map(slabOutlines().map((o) => [o.id, o]));
-  if (!slabs.has(slabId)) return 0;
   let n = 0;
   modelStore.batch(() => {
-    for (const g of physicalGroups()) {
-      const ty = g.physical.typology ?? 'dropped';
-      if (g.physical.kind !== 'beam' || !['dropped', 'edge', 'postTensioned', 'flat'].includes(ty)) continue;
-      const along = slabsAlong(g);
-      if (!along.includes(slabId)) continue;
-      const sh = beamShape(g);
-      if (!sh) continue;
-      const sides = along.map((id) => slabs.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
-      const tops = sides.map((s) => s.rise ?? 0), bottoms = sides.map((s) => (s.rise ?? 0) - s.thickness);
-      const top = Math.max(...tops);
-      const next = ty === 'flat'
-        ? { height: top - Math.min(...bottoms), axisZ: (top + Math.min(...bottoms)) / 2 }
-        : { height: sh.height, axisZ: top - sh.height / 2 };
-      if (Math.abs(next.axisZ - sh.axisZ) < 1e-6 && Math.abs(next.height - sh.height) < 1e-6) continue;
-      if (replaceBeam(g, ty === 'flat' ? { ...next, rect: true, width: sh.width } : { axisZ: next.axisZ }) !== null) n++;
-    }
+    for (const g of physicalGroups()) if (g.physical.kind === 'beam' && slabsAlong(g).includes(slabId) && fitBeam(g.id) !== null) n++;
   });
   return n;
 }

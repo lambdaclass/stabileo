@@ -40,8 +40,13 @@ test.describe('@smoke the Building mode in steps', () => {
     const n1 = s.grid!.levels.find((l) => l.name === 'N1')!;
     expect(s.grid!.levels.find((l) => l.name === 'N2')!.similarTo).toBe(n1.id);
 
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'the loads stay hidden while the building is modeled').toBe(false);
     await page.getByTestId('building-tab-review').click();
     await expect(page.getByTestId('building-loads')).toBeVisible();
+    await page.getByTestId('building-loads-show').check();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'shown from the review step').toBe(true);
+    await page.getByTestId('building-loads-show').uncheck();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown())).toBe(false);
     await page.getByTestId('storey-dead-N1').fill('2');
     await page.getByTestId('storey-dead-N1').press('Enter');
     await page.getByTestId('storey-live-N1').fill('3');

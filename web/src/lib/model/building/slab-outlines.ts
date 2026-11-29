@@ -16,6 +16,8 @@ export interface SlabOutline {
   z: number;
   rise: number;
   thickness: number;
+  /** From its top to its lowest face, m: a ribbed slab's ribs, a precast floor's whole depth, else its thickness. */
+  depth: number;
   edges: string[];
   typology?: string;
 }
@@ -30,8 +32,11 @@ export function slabOutlines(): SlabOutline[] {
     if (ns.length < 3) continue;
     const first = (g.members.quads ?? [])[0];
     const thickness = surface?.thickness ?? (first !== undefined ? modelStore.quads.get(first)?.thickness : undefined) ?? 0;
+    const d = g.data as { ribs?: { h: number }; precast?: { depth: number } } | undefined;
+    const ribbed = g.physical.typology === 'joist' || g.physical.typology === 'waffle';
+    const depth = Math.max(thickness, (ribbed ? d?.ribs?.h : undefined) ?? d?.precast?.depth ?? thickness);
     out.push({
-      id: g.id, name: g.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: surface?.rise ?? 0, thickness,
+      id: g.id, name: g.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: surface?.rise ?? 0, thickness, depth,
       edges: g.physical.edges ?? [], ...(g.physical.typology ? { typology: g.physical.typology } : {}),
     });
   }

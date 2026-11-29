@@ -243,7 +243,7 @@
         <span class="pd-size" data-testid="plan-draw-section">{sectionName(b.sectionId)} <button class="pd-x" onclick={() => (b.sectionId = null)} aria-label={t('planDraw.rectangular')} title={t('planDraw.rectangular')}>×</button></span>
       {:else}
         {#if b.mode === 'axis'}<label class="pd-size" title={t('planDraw.beamWidthHint')}>b <input value={cm(b.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.width = v; }} data-testid="plan-draw-width" /> cm</label>{/if}
-        {#if b.typology === 'flat'}<span class="pd-size" title={t('planDraw.flatHint')} data-testid="plan-draw-height-flat">h = {cm(sl.thickness)} cm</span>
+        {#if b.typology === 'flat'}<span class="pd-size" title={t('planDraw.flatHint')} data-testid="plan-draw-height-flat">h = {cm(sl.typology === 'joist' || sl.typology === 'waffle' ? sl.ribs.h : sl.thickness)} cm</span>
         {:else}<label class="pd-size" title={t('planDraw.beamDepthHint')}>h <input value={cm(b.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.height = v; }} data-testid="plan-draw-height" /> cm</label>{/if}
       {/if}
       {#if b.mode === 'axis'}

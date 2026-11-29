@@ -2,7 +2,7 @@
  * The building's slabs and stairs as they are built, to scale, for the solid and sections views: a
  * joist slab's topping and its ribs one way, a waffle's ribs both ways, a hollow-core floor's
  * planks with their cores, a composite slab's concrete over the deck's ribs with the steel sheet
- * drawn under it, and a stair's steps on its waist. The analysis keeps the equivalent plate; this
+ * drawn under it, and a stair's flights with their steps and its landings. The analysis keeps the equivalent plate; this
  * is only what is seen, and it is not pickable.
  */
 import * as THREE from 'three';
@@ -26,7 +26,15 @@ export interface SlabDetailSpec {
   deck?: { height: number; pitch: number; bottom: number; top: number };
 }
 
-export interface StairDetailSpec { a: P2; b: P2; zA: number; zB: number; risers: number; width: number }
+/** A stair or ramp as built: its flights, its landings with their top at their level, its waist. */
+export interface StairDetailSpec {
+  flights: Array<{ a: P2; b: P2; zA: number; zB: number; kind: 'stairs' | 'ramp'; risers?: number }>;
+  landings: Array<{ z: number; parts: P2[][] }>;
+  width: number;
+  waist: number;
+  /** Put on its supports as loads, so not in the analysis model: drawn see-through. */
+  asLoads?: boolean;
+}
 
 /** Whether a slab of this typology is drawn as built rather than as its plate. */
 export const DETAILED_SLABS: ReadonlySet<string> = new Set(['joist', 'waffle', 'hollowCore', 'composite']);
@@ -170,36 +178,55 @@ function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
   }
 }
 
-/** A flight's steps over the line of its waist, carried across its width. */
-function stairDetail(f: StairDetailSpec, s: Soup) {
-  if (f.risers < 1) return;
-  const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
-  if (L < 1e-6) return;
-  const r = (f.zB - f.zA) / f.risers, t = f.risers > 1 ? L / (f.risers - 1) : L;
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  for (let i = 0; i < f.risers; i++) {
-    shape.lineTo(i * t, (i + 1) * r);
-    if (i < f.risers - 1) shape.lineTo((i + 1) * t, (i + 1) * r);
+/**
+ * A flight in section, along it and up from its foot: the steps from the first riser at the foot
+ * to the last one onto the landing at its head, the soffit parallel to the line of the nosings a
+ * waist below the steps' inner corners; a ramp, the waist under its walking surface.
+ */
+export function flightProfile(L: number, H: number, kind: 'stairs' | 'ramp', risers: number, waist: number): Array<[number, number]> {
+  if (kind === 'ramp' || risers < 1) {
+    const c = waist * Math.hypot(1, H / L);
+    return [[0, 0], [L, H], [L, H - c], [0, -c]];
   }
-  shape.closePath();
-  const u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L }, v = { x: -u.y, y: u.x };
-  const o = { x: f.a.x - v.x * f.width / 2, y: f.a.y - v.y * f.width / 2 };
-  // Shape x along the flight, y up, extruded across it.
-  const m = new THREE.Matrix4().set(u.x, 0, v.x, o.x, u.y, 0, v.y, o.y, 0, 1, 0, f.zA, 0, 0, 0, 1);
-  s.add(new THREE.ExtrudeGeometry(shape, { depth: f.width, bevelEnabled: false }), m);
+  const r = H / risers;
+  if (risers === 1) { const lo = Math.min(0, r - waist); return [[0, lo], [L, lo], [L, r], [0, r]]; }
+  const t = L / (risers - 1), c = waist * Math.hypot(1, r / t);
+  const pts: Array<[number, number]> = [[0, 0]];
+  for (let i = 0; i < risers; i++) {
+    pts.push([i * t, (i + 1) * r]);
+    if (i < risers - 1) pts.push([(i + 1) * t, (i + 1) * r]);
+  }
+  pts.push([L, H - r - c], [0, -c]);
+  return pts;
+}
+
+function stairDetail(st: StairDetailSpec, s: Soup) {
+  for (const f0 of st.flights) {
+    const f = f0.zB >= f0.zA ? f0 : { ...f0, a: f0.b, b: f0.a, zA: f0.zB, zB: f0.zA };
+    const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
+    if (L < 1e-6) continue;
+    const shape = new THREE.Shape(flightProfile(L, f.zB - f.zA, f.kind, f.risers ?? 0, st.waist).map(([x, y]) => new THREE.Vector2(x, y)));
+    const u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L }, v = { x: -u.y, y: u.x };
+    const o = { x: f.a.x - v.x * st.width / 2, y: f.a.y - v.y * st.width / 2 };
+    // Shape x along the flight, y up, extruded across it.
+    const m = new THREE.Matrix4().set(u.x, 0, v.x, o.x, u.y, 0, v.y, o.y, 0, 1, 0, f.zA, 0, 0, 0, 1);
+    s.add(new THREE.ExtrudeGeometry(shape, { depth: st.width, bevelEnabled: false }), m);
+  }
+  for (const l of st.landings) for (const part of l.parts) slabOf(s, part, l.z - st.waist, l.z);
 }
 
 export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[]): THREE.Group | null {
   if (!slabs.length && !stairs.length) return null;
-  const concrete = new Soup(), lines: number[] = [];
+  const concrete = new Soup(), loadsOnly = new Soup(), lines: number[] = [];
   for (const s of slabs) slabDetail(s, concrete, lines);
-  for (const f of stairs) stairDetail(f, concrete);
+  for (const st of stairs) stairDetail(st, st.asLoads ? loadsOnly : concrete);
   const group = new THREE.Group();
   group.name = 'buildingDetail';
   group.userData.noPick = true;
   const c = concrete.mesh(CONCRETE());
   if (c) group.add(c);
+  const g = loadsOnly.mesh(CONCRETE);
+  if (g) { const mat = g.material as THREE.MeshStandardMaterial; mat.transparent = true; mat.opacity = 0.3; mat.depthWrite = false; group.add(g); }
   if (lines.length) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3));

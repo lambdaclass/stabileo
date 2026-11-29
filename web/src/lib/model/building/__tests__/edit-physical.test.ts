@@ -142,6 +142,26 @@ describe('moving, deleting and assigning', () => {
     expect(sh.axisZ).toBeCloseTo(0.075, 6);
   });
 
+  it('fits each typology to the slab\'s real faces: under a waffle\'s ribs, an inverted beam on its underside, a flat one as deep as its ribs', () => {
+    const { mid, left, right } = twoBays();
+    const waffle = { thickness: 0.15, typology: 'waffle', ribs: DEFAULT_RIBS, direction: 'x' as const, materialId: 1 };
+    assignType([byName(nameOf(left)), byName(nameOf(right))], null, waffle);
+    const midName = nameOf(mid);
+    expect(beamShape(byName(midName))!.axisZ, 'a dropped beam keeps its top on the slab\'s').toBeCloseTo(-0.25, 6);
+    assignType([byName(midName)], { typology: 'flat', height: 0.15, axisZ: -0.075, rect: true, width: 0.8 }, null);
+    let sh = beamShape(byName(midName))!;
+    expect(sh.height, 'a flat beam as deep as the ribs').toBeCloseTo(DEFAULT_RIBS.h, 6);
+    expect(sh.axisZ).toBeCloseTo(-DEFAULT_RIBS.h / 2, 6);
+    assignType([byName(midName)], { typology: 'inverted', height: 0.6 }, null);
+    sh = beamShape(byName(midName))!;
+    expect(sh.axisZ - sh.height / 2, 'an inverted beam\'s bottom on the ribs\' underside').toBeCloseTo(-DEFAULT_RIBS.h, 6);
+    assignType([byName(midName)], { typology: 'below', height: 0.4 }, null);
+    sh = beamShape(byName(midName))!;
+    expect(sh.axisZ + sh.height / 2, 'a beam below the slab with its top under the ribs').toBeCloseTo(-DEFAULT_RIBS.h, 6);
+    const edge = nameOf(beam({ x: 0, y: 2.5 }, { x: 3, y: 2.5 }));
+    expect(beamShape(byName(edge))!.axisZ).toBeCloseTo(-0.25, 6);
+  });
+
   it('a hollow-core slab kept when the beam between two slabs goes keeps its real depth and its weight', () => {
     const { mid, left, right } = twoBays();
     for (const id of [left, right]) {

@@ -18258,5 +18258,7 @@ const es: Record<string, string> = {
   "building.facades.load": "Carga",
   "building.facades.place": "Colocar {n} muro(s)",
   "building.facades.placed": "{n} carga(s) de muro colocada(s); {missing} sin losa debajo.",
+  "building.loads.show": "Mostrar las cargas",
+  "building.loads.showHint": "Mientras se modela el edificio las cargas quedan ocultas para no tapar el dibujo; mostralas acá para revisarlas.",
 };
 export default es;

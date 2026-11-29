@@ -18106,6 +18106,8 @@ const de: Translations = {
   "building.facades.load": "Last",
   "building.facades.place": "{n} Wand/Wände setzen",
   "building.facades.placed": "{n} Wandlast(en) gesetzt; {missing} ohne Decke darunter.",
+  "building.loads.show": "Lasten anzeigen",
+  "building.loads.showHint": "Beim Modellieren des Gebäudes bleiben die Lasten ausgeblendet, damit sie die Zeichnung nicht verdecken; hier können Sie sie zur Prüfung einblenden.",
 };
 
 export default de;

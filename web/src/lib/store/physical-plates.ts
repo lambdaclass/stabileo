@@ -485,6 +485,11 @@ export function createCircularPlate(o: { center: Vec3; radius: number; hole?: { 
 const faceOffset = (face: PlateSurface['face'], thickness: number, rise = 0) =>
   face ? { frame: 'global' as const, x: 0, y: 0, z: rise + (face === 'top' ? -1 : 1) * thickness / 2 } : undefined;
 
+/** How far up a plate's middle surface lies from its nodes, m: where its shells will be once meshed. */
+export function plateFaceShift(surface: PlateSurface): number {
+  return faceOffset(surface.face, surface.thickness, surface.rise)?.z ?? 0;
+}
+
 /** Every shell of a plate offset so its face lies on its nodes, by its own thickness, unless the shell was offset by hand. */
 function seatPlateFace(quads: readonly number[], plates: readonly number[], surface: PlateSurface, force = false): void {
   if (!surface.face) return;

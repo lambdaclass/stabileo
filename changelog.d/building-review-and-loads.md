@@ -21,9 +21,25 @@ dashed, and a selected beam outlines what carries it at its ends.
 
 In the solid and sections views the building is drawn as it is built: a joist slab's topping and
 ribs one way, a waffle's ribs both ways with its solid drop panels, a hollow-core floor's planks
-with their cores, a composite slab over its deck's ribs, and each flight of a stair with its steps.
-The equivalent plate the analysis uses is shown as a ghost, still there to be picked. A setting in
-the stairs step shows them as ramps instead, their landings where they are.
+with their cores, a composite slab over its deck's ribs, and a stair with its steps from the first
+riser to the last, its soffit a waist under them, its landings with their top at their level; a
+stair placed as loads only is drawn see-through. The equivalent plate the analysis uses is shown as
+a ghost, still there to be picked. A setting in the stairs step shows them as ramps instead, their
+landings where they are. A U stair drawn by its walking line crosses at the turn on one half landing
+when the side between the two square turns is too short for a flight of three risers (CTE DB-SUA
+4.2.2, DIN 18065); the landing is meshed in pieces that share their nodes with both flights.
+
+A slab drawn on the plan has its top at its level before it is meshed too, as its shells will have
+once meshed. Each beam sits against the real faces of the slabs along it, drawn before or after
+them: a dropped beam flush with their top, an inverted one standing on their underside, one below
+the slab (or of steel or timber) hanging from it, a flat one as deep as they are, a joist or waffle
+slab counting its ribs and a precast floor its whole depth. The typology card draws the section
+about to be modeled to scale, with its sizes: the beam against the slab being drawn, the slab with
+its ribs and blocks, cores or deck. In the Slabs panel a joist or waffle slab takes its ribs (depth,
+topping, spacing and width) instead of a thickness it did not use.
+
+While the Building panel is open the loads are hidden, so they do not cover the drawing; «Review and
+loads» shows them on request, and closing the panel puts the view back as it was.
 
 A waffle slab now has solid drop panels at its columns, reaching L/6 from each column's axis towards
 its neighbours (CIRSOC 201-2025 8.2.4), as zones of the plate of the full depth: the mesh gives their
