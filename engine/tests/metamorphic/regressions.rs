@@ -882,7 +882,6 @@ fn issue_758_bounds(c: &Case2, limit: Limit758) -> Result<(f64, f64), String> {
 }
 
 #[test]
-#[ignore = "known wrong result: #2658"]
 fn issue_2658_the_incremental_factor_is_the_certified_lower_bound_on_the_issue_758_certified_cases() {
     use dedaliano_engine::certify::{exact::q, plastic::{build_model, certify_plastic_2d}};
     for (c, _) in issue_758_certified_cases() {

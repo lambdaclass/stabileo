@@ -29,7 +29,7 @@
 use crate::solver::support::{support_dofs_3d};
 use super::exact::*;
 use super::plastic_bundle::{sparse_rows, CubicF, LimitProblem, LinF, YieldComp, YieldMember, YieldPiece};
-use super::plastic::{approx_mp, least_squares, lm_end, lm_pieces, push_breakpoints, simplex_min_sum, ElemLoad, Piece};
+use super::plastic::{least_squares, lm_end, lm_pieces, push_breakpoints, simplex_min_sum, ElemLoad, Piece};
 use crate::solver::plastic::{solve_plastic_3d, PlasticResult3D};
 use crate::types::*;
 use num_traits::{One, Signed, Zero};
@@ -179,36 +179,11 @@ fn mp_3d(sec: &PlasticSectionData3D, strength: PlasticStrength<[f64; 2]>) -> Res
             return Ok(Some([(a.clone(), a), (b.clone(), b)]));
         }
     };
-    let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
-    if !fyk.is_positive() { return Ok(None); }
-    let fq = |x: f64| q(x).ok_or_else(|| "non-finite section dimension".to_string());
-    let exact = |m: Q| -> Result<Option<(Q, Q)>, String> {
-        if !m.is_positive() {
-            return Ok(None);
-        }
-        Ok(Some((m.clone(), m)))
-    };
-    // as `compute_plastic_moments_3d`
-    let mpy = if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        exact(&fyk * fq(b)? * fq(h)? * fq(h)? / qi(4))?
-    } else if sec.iy > 1e-20 {
-        Some(approx_mp(&fyk, sec.iy, sec.a)?)
-    } else {
-        None
-    };
-    let mpz = if let (Some(b), Some(d)) = (sec.b, sec.d) {
-        exact(&fyk * fq(d)? * fq(b)? * fq(b)? / qi(4))?
-    } else if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        exact(&fyk * fq(h)? * fq(b)? * fq(b)? / qi(4))?
-    } else if sec.iz > 1e-20 {
-        Some(approx_mp(&fyk, sec.iz, sec.a)?)
-    } else {
-        None
-    };
-    Ok(match (mpy, mpz) {
-        (Some(y), Some(z)) => Some([y, z]),
-        _ => None,
-    })
+    let [y, z] = crate::solver::plastic_capacity::plastic_moments_3d(sec, fy).map(|mp| mp.ok().flatten().map(|m| {
+        let m = q(m).unwrap();
+        (m.clone(), m)
+    }));
+    Ok(y.zip(z).map(|(y, z)| [y, z]))
 }
 
 /// Exact local y and z directions, following `compute_local_axes_3d` branch

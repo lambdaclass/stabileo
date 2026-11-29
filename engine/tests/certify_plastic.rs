@@ -900,7 +900,6 @@ fn assert_solver_capacity_is_certified(input: &PlasticInput) {
 }
 
 #[test]
-#[ignore = "known wrong result: #2658"]
 fn issue_2658_the_released_factor_is_the_certified_lower_bound_2d() {
     let cantilevers = || make_input(
         vec![(1, 0.0, 0.0), (2, -4.0, 0.0), (3, 4.0, 0.0)], vec![(1, E, 0.3), (2, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],

@@ -772,7 +772,11 @@ fn solve_plastic_3d_contained(input: &PlasticInput3D) -> Result<PlasticResult3D,
         let (section, strength) = input.capacity_data(member)?;
         let mp = match strength {
             PlasticStrength::Prescribed([y, z]) => (y, z),
-            PlasticStrength::YieldStress(fy) => compute_plastic_moments_3d(section, fy),
+            PlasticStrength::YieldStress(fy) => {
+                let [y, z] = super::super::plastic_capacity::plastic_moments_3d(section, fy)
+                    .map(|mp| mp.map_or(f64::NAN, |mp| mp.unwrap_or(f64::INFINITY)));
+                (y, z)
+            }
         };
         Some((member.id, mp))
     }).collect();
@@ -1375,38 +1379,6 @@ fn merged_results(
     }
 }
 
-/// Plastic moments `(Mp_y, Mp_z)` about the local axes (the certificate,
-/// `certify::plastic_3d`, encloses the same formulas exactly).
-fn compute_plastic_moments_3d(sec: &PlasticSectionData3D, fy: f64) -> (f64, f64) {
-    let fy_kn = fy * 1000.0; // MPa → kN/m²
-
-    let mp_y = if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        // Rectangular: Zp_y = b*h²/4
-        fy_kn * b * h * h / 4.0
-    } else if sec.iy > 1e-20 {
-        let h_approx = (12.0 * sec.iy / sec.a).sqrt();
-        let s_el = sec.iy / (h_approx / 2.0);
-        fy_kn * 1.15 * s_el
-    } else {
-        f64::INFINITY
-    };
-
-    let mp_z = if let (Some(b), Some(d)) = (sec.b, sec.d) {
-        // Rectangular: Zp_z = d*b²/4
-        fy_kn * d * b * b / 4.0
-    } else if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        // Assume d = b for square-ish sections
-        fy_kn * h * b * b / 4.0
-    } else if sec.iz > 1e-20 {
-        let b_approx = (12.0 * sec.iz / sec.a).sqrt();
-        let s_el = sec.iz / (b_approx / 2.0);
-        fy_kn * 1.15 * s_el
-    } else {
-        f64::INFINITY
-    };
-
-    (mp_y, mp_z)
-}
 
 #[cfg(test)]
 mod tests {

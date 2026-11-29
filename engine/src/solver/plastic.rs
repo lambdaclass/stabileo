@@ -1058,7 +1058,7 @@ pub fn member_plastic_moments(input: &PlasticInput) -> HashMap<usize, f64> {
         let (section, strength) = input.capacity_data(member)?;
         let mp = match strength {
             PlasticStrength::Prescribed(mp) => mp,
-            PlasticStrength::YieldStress(fy) => compute_plastic_moment(section, fy),
+            PlasticStrength::YieldStress(fy) => super::plastic_capacity::plastic_moment_2d(section, fy).ok()?.unwrap_or(f64::INFINITY),
         };
         Some((member.id, mp))
     }).collect()
@@ -1167,25 +1167,6 @@ fn merged_results(
         equilibrium: None,
         result_summary: None,
         solver_run_meta: None,
-    }
-}
-
-fn compute_plastic_moment(sec: &PlasticSectionData, fy: f64) -> f64 {
-    // fy in MPa, dimensions in m
-    // Mp = fy * Zp (kN·m)
-    // For rectangular: Zp = b*h²/4
-    // For generic: Zp ≈ 1.15 * Iz/(h/2) (approximate shape factor)
-    if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        let zp = b * h * h / 4.0; // m³
-        fy * 1000.0 * zp // MPa * 1000 = kN/m², * m³ = kN·m
-    } else if sec.iz > 1e-20 {
-        // Approximate: assume shape factor 1.15
-        let h_approx = (12.0 * sec.iz / sec.a).sqrt(); // approximate height
-        let s_elastic = sec.iz / (h_approx / 2.0);
-        let zp = 1.15 * s_elastic;
-        fy * 1000.0 * zp
-    } else {
-        f64::INFINITY
     }
 }
 

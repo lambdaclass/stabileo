@@ -105,46 +105,10 @@ fn mp_interval(sec: &PlasticSectionData, strength: PlasticStrength<f64>) -> Resu
             return Ok(Some((m.clone(), m)));
         }
     };
-    let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
-    if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        let (b, h) = (q(b).ok_or("non-finite b")?, q(h).ok_or("non-finite h")?);
-        let m = fyk * &b * &h * &h / qi(4);
-        if !m.is_positive() {
-            return Err("non-positive plastic moment".into());
-        }
-        Ok(Some((m.clone(), m)))
-    } else if sec.iz > 1e-20 {
-        Ok(Some(approx_mp(&fyk, sec.iz, sec.a)?))
-    } else {
-        Ok(None)
-    }
-}
-
-/// Enclosure of the solvers' approximate plastic moment `fyk · 1.15 · I/(h/2)`
-/// with `h = √(12 I / A)` (the root bracketed by adjacent f64 values).
-pub(super) fn approx_mp(fyk: &Q, i: f64, a: f64) -> Result<(Q, Q), String> {
-    let iz = q(i).ok_or("non-finite I")?;
-    let a = q(a).ok_or("non-finite A")?;
-    if !a.is_positive() {
-        return Err("non-positive section area".into());
-    }
-    let x = qi(12) * &iz / &a;
-    let r = to_f64(&x).sqrt();
-    if !r.is_finite() || r <= 0.0 {
-        return Err("section height out of range".into());
-    }
-    let (mut lo, mut hi) = (r, r);
-    while q(lo).ok_or("range")?.pow(2) > x {
-        lo = lo.next_down();
-    }
-    while q(hi).ok_or("range")?.pow(2) < x {
-        hi = hi.next_up();
-    }
-    if lo <= 0.0 {
-        return Err("section height out of range".into());
-    }
-    let k = fyk * qr(23, 20) * qi(2) * iz;
-    Ok((&k / q(hi).unwrap(), &k / q(lo).unwrap()))
+    Ok(crate::solver::plastic_capacity::plastic_moment_2d(sec, fy)?.map(|m| {
+        let m = q(m).unwrap();
+        (m.clone(), m)
+    }))
 }
 
 fn support_restrains(s: &SolverSupport) -> Result<[bool; 3], String> {
