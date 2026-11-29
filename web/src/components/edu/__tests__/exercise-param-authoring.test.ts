@@ -86,3 +86,19 @@ it('known wrong result: #1927 — conflicting draws at a support are rejected at
     { support: 0, types: ['pinned'] }, { support: 0, types: ['fixed'] },
   ] })).not.toHaveLength(0);
 });
+
+it.skip('known wrong result: #1927 — forty independently bound spans survive a JSON round trip', () => {
+  const model: ModelSpec = {
+    nodes: Array.from({ length: 41 }, (_, i) => [i, 0]),
+    elements: Array.from({ length: 40 }, (_, i) => [i, i + 1]),
+    supports: [{ node: 0, type: 'fixed' }],
+  };
+  const names = model.elements.map((_, i) => i ? `L${i + 1}` : 'L');
+  const bindings = names.map((name, index) => ({
+    name, target: { kind: 'segX' as const, index }, range: { min: 1, max: 2, step: 1 },
+  }));
+  const wire = JSON.parse(JSON.stringify(parametrize({ model, bindings, supportChoices: [] })));
+  const values = Object.fromEntries(names.map((name, i) => [name, i % 2 + 1]));
+  expect(resolveModel(wire.model, { values, supports: {} }).nodes)
+    .toEqual(model.nodes.map((_, i) => [Math.floor(i / 2) * 3 + i % 2, 0]));
+});

@@ -82,3 +82,19 @@ describe('the discretization-error map', () => {
     discretizationStore.showMap = false;
   });
 });
+
+it.skip('known wrong result: #1927 — a reaction cannot paint a missing or culled member diagram', async () => {
+  const { renderedResultLayer } = await import('../results-sync');
+  const diagram = new THREE.Group();
+  const reactions = new THREE.Group();
+  const member = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial());
+  const arrow = member.clone();
+  diagram.add(member);
+  reactions.add(arrow);
+  const item = (object: typeof member) => ({ object, material: object.material, geometry: object.geometry });
+  const submitted = { opaque: [item(arrow)], transparent: [], transmissive: [] };
+  expect(renderedResultLayer(submitted, reactions)).toBe(true);
+  expect(renderedResultLayer(submitted, diagram)).toBe(false);
+  submitted.opaque.push(item(member));
+  expect(renderedResultLayer(submitted, diagram)).toBe(true);
+});
