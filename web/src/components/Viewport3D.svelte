@@ -46,6 +46,7 @@
   import { syncUnderlays } from '../lib/three/underlay-3d';
   import { tracked } from '../lib/model/building/drafting-input';
   import { buildSlabSymbols } from '../lib/three/slab-symbols';
+  import { releasedEnds } from '../lib/model/building/edit-physical';
   import { physicalPlates } from '../lib/store/physical-plates';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
@@ -2043,7 +2044,7 @@
       if (ns.length < 3 || ns.some((n) => Math.abs((n.z ?? 0) - z) > 1e-6)) return [];
       return [{ outline: ns.map((n) => ({ x: n.x, y: n.y })), z: z + (e.surface.rise ?? 0), ...(d.typology ? { typology: d.typology } : {}), ...(d.ribs ? { ribs: d.ribs } : {}), ...(e.surface.rise ? { rise: e.surface.rise } : {}) }];
     });
-    slabSymbolsGroup = buildSlabSymbols(list);
+    slabSymbolsGroup = buildSlabSymbols(list, releasedEnds().filter((r) => Math.abs(r.z - z) < 1e-6));
     if (slabSymbolsGroup) scene.add(slabSymbolsGroup);
     invalidate();
   });

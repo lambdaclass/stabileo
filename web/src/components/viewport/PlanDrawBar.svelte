@@ -55,9 +55,9 @@
     // A dialog, a menu or a focused button keeps its own keys.
     if (el && (el.tagName === 'BUTTON' || el.tagName === 'A' || el.closest('[role="dialog"], [role="menu"], [role="listbox"]'))) return;
     const take = () => { e.preventDefault(); e.stopPropagation(); };
-    const pending = planDraw.points.length > 0 || planDraw.typed !== '';
+    const pending = planDraw.points.length > 0 || planDraw.typed !== '' || planDraw.picking !== null;
     if (TYPED_KEY.test(e.key)) { if (planDraw.typing) { planDraw.type(e.key); take(); } }
-    else if (e.key === 'Enter') { if (planDraw.typed) { planDraw.enter(); take(); } else if (planDraw.finish()) take(); }
+    else if (e.key === 'Enter') { if (planDraw.typed) { planDraw.enter(); take(); } else if (!planDraw.picking && planDraw.finish()) take(); }
     else if (e.key === 'Backspace') { planDraw.back(); take(); }
     else if (e.key === 'Escape') { planDraw.cancel(); if (pending) take(); }
     else if (planDraw.kind === 'stair' && e.key.toLowerCase() === 'r') { planDraw.toggleNextPiece(); take(); }
@@ -74,6 +74,16 @@
   });
 </script>
 
+{#if planDraw.picking}
+<div class="pd" role="toolbar" aria-label={t(`buildEdit.pick.${planDraw.picking.action}`)} data-testid="plan-pick-bar">
+  <div class="pd-row">
+    <strong class="pd-pick">{t(`buildEdit.pick.${planDraw.picking.action}`)}</strong>
+    <span class="pd-hint">{t('buildEdit.pickHint')}</span>
+    <span class="pd-grow"></span>
+    <button class="pd-x" onclick={() => planDraw.endPick()} aria-label={t('buildEdit.pickCancel')} title={t('buildEdit.pickCancel')} data-testid="plan-pick-cancel">×</button>
+  </div>
+</div>
+{:else}
 <div class="pd" role="toolbar" aria-label={t(`planDraw.${planDraw.kind}`)} data-testid="plan-draw-bar">
   <div class="pd-row">
     <div class="pd-seg pd-kinds" role="radiogroup" aria-label={t('planDraw.kinds')}>
@@ -203,8 +213,11 @@
   </div>
     <p class="pd-step">{#if planDraw.last}<span class="pd-last" role="status" data-testid="plan-draw-last">{planDraw.last}</span> · {/if}<span data-testid="plan-draw-step">{t(`planDraw.step.${planDraw.step}`)}</span> · {t('planDraw.keys')}</p>
 </div>
+{/if}
 
 <style>
+  .pd-pick { font-size: 0.72rem; color: var(--st-text); }
+  .pd-hint { font-size: 0.66rem; color: var(--st-text-3); white-space: normal; }
   .pd { padding: 4px 8px; font-size: 0.72rem; color: var(--st-text); background: color-mix(in srgb, var(--st-surface) 94%, transparent);
         border: 1px solid color-mix(in srgb, var(--st-accent) 45%, transparent); border-radius: var(--st-radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
   .pd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: nowrap; }

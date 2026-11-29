@@ -163,9 +163,14 @@ function panels(z: number): number[][] {
   return panelCache.panels;
 }
 
+/** A point asked for by an edit (`model/building/edit-physical.ts`): taken with the snaps and aids, then handed to `run`. */
+export interface PlanPick { action: string; from: P2 | null; z: number; run: (p: P2) => string | null }
+let pick = $state<PlanPick | null>(null);
+
 /** A typed point goes where it was typed, aids or not. */
 let exact = false;
 function constrain(p: P2): P2 {
+  if (pick) return exact || !pick.from ? p : aided(p, pick.from, { ortho: ortho || orthoLock, polar: aids.polar, polarStep: aids.polarStep, direction: aids.direction });
   const last = points[points.length - 1];
   if (exact || !last || !linear()) return p;
   return aided(p, last, { ortho: ortho || orthoLock, polar: aids.polar, polarStep: aids.polarStep, direction: aids.direction });
@@ -326,7 +331,16 @@ function commit(pts: P2[]) {
 }
 
 export const planDraw = {
-  get active() { return kind !== null; },
+  get active() { return kind !== null || pick !== null; },
+  get picking(): Readonly<PlanPick> | null { return pick; },
+  /** Ask for a point on the plan for an edit; the drawing in progress, if any, waits. */
+  startPick(p: PlanPick) {
+    pick = p; typed = ''; hover = null; acquired = [];
+    uiStore.workingPlane = 'XY';
+    uiStore.planView3D = true;
+    uiStore.currentTool = 'pan';
+  },
+  endPick() { pick = null; typed = ''; hover = null; },
   get last() { return last; },
   get kind() { return kind; },
   get points() { return points; },
@@ -416,12 +430,12 @@ export const planDraw = {
   /** Whether the storey has a template to capture outlines and wall bands from. */
   get canCapture() { return underlayLevelFor(modelStore.underlays, uiStore.nodeCreateZ) !== null; },
   /** The level the next click lands on: the storey's floor for a column, its ceiling for a beam. */
-  get z(): number { return kind === 'beam' || kind === 'slab' ? beamLevel()?.z ?? uiStore.nodeCreateZ : uiStore.nodeCreateZ; },
+  get z(): number { if (pick) return pick.z; return kind === 'beam' || kind === 'slab' ? beamLevel()?.z ?? uiStore.nodeCreateZ : uiStore.nodeCreateZ; },
   /** The level a beam or a slab is placed on, while drawing them. */
   get beamLevel(): Level | undefined { return kind === 'beam' || kind === 'slab' ? beamLevel() : undefined; },
   /** The sides of the slab the next click would place, and what carries each. */
   get slabEdges(): SlabEdge[] {
-    if (kind !== 'slab' || slab.mode === 'hole' || !hover) return [];
+    if (pick || kind !== 'slab' || slab.mode === 'hole' || !hover) return [];
     const outline = this.preview;
     if (outline.length < 3) return [];
     const z = beamLevel()?.z;
@@ -438,7 +452,7 @@ export const planDraw = {
   },
   /** What the beam the pointer gives frames into at each end, outlined, and the two names. */
   get frames(): { outlines: P2[][]; text: string } | null {
-    if (kind !== 'beam') return null;
+    if (pick || kind !== 'beam') return null;
     const line = beamShape(hover ? [...points, hover] : points);
     const ceiling = beamLevel();
     if (!line || !ceiling) return null;
@@ -465,6 +479,7 @@ export const planDraw = {
     if (uiStore.renderMode3D !== 'sections') { modeBefore ??= uiStore.renderMode3D; uiStore.renderMode3D = 'sections'; }
   },
   stop() {
+    pick = null;
     if (kind === null) return;
     kind = null; points = []; typed = ''; hover = null; ortho = false;
     if (modeBefore) { uiStore.renderMode3D = modeBefore; modeBefore = null; }
@@ -477,12 +492,19 @@ export const planDraw = {
     points = []; typed = '';
   },
   /** Whether a key typed now belongs to the drawing: a length, from a point, along a line. */
-  get typing() { return kind !== null; },
+  get typing() { return kind !== null || pick !== null; },
   add(p: P2) {
+    if (pick) {
+      const run = pick.run;
+      const q = constrain(p);
+      this.endPick();
+      last = run(q) ?? '';
+      return;
+    }
     if (!kind) return;
     const q = constrain(p);
-    const last = points[points.length - 1];
-    if (last && Math.hypot(q.x - last.x, q.y - last.y) < 1e-6) { if (this.finish()) return; return; }
+    const prev = points[points.length - 1];
+    if (prev && Math.hypot(q.x - prev.x, q.y - prev.y) < 1e-6) { if (this.finish()) return; return; }
     const first = points[0];
     if (open() && first && points.length >= 2 && Math.hypot(q.x - first.x, q.y - first.y) < 1e-6) {
       if (kind === 'column') points = [...points, q];
@@ -498,14 +520,15 @@ export const planDraw = {
   /** Back one point, or out of the tool with none. */
   back() {
     if (typed) { typed = typed.slice(0, -1); return; }
+    if (pick) { this.endPick(); return; }
     if (points.length) points = points.slice(0, -1);
     else this.stop();
   },
-  cancel() { if (points.length || typed) { points = []; typed = ''; } else this.stop(); },
-  type(ch: string) { if (kind) typed += ch; },
+  cancel() { if (pick) { this.endPick(); return; } if (points.length || typed) { points = []; typed = ''; } else this.stop(); },
+  type(ch: string) { if (kind || pick) typed += ch; },
   /** The point typed (`drafting-input.ts`): a length towards the pointer, relative, polar or absolute. */
   enter() {
-    const last = points[points.length - 1] ?? null;
+    const last = pick ? pick.from : points[points.length - 1] ?? null;
     const p = typedPoint(typed, last, hover);
     typed = '';
     if (!p) return;
@@ -514,6 +537,7 @@ export const planDraw = {
   },
   /** The outline the next click would place, in plan. */
   get preview(): P2[] {
+    if (pick) return pick.from && hover ? [pick.from, hover] : [];
     if (!kind) return [];
     const pts = hover ? [...points, hover] : [...points];
     if (kind === 'column') {
@@ -538,6 +562,7 @@ export const planDraw = {
   },
   /** Every outline the next click would place: one, or one per wall of a polyline. */
   get outlines(): P2[][] {
+    if (pick) { const one = this.preview; return one.length ? [one] : []; }
     if (kind === 'stair') {
       const c = this.circulation;
       if (!c) return [];
@@ -552,6 +577,7 @@ export const planDraw = {
   },
   /** A rectangle's two sides, from the first corner to the pointer, while one is drawn. */
   get size(): string | null {
+    if (pick) return null;
     if (kind === 'column' && column.mode !== 'polyline') {
       const f = columnFootprint(hover ? [...points, hover] : points);
       if (!f) return null;
@@ -565,7 +591,7 @@ export const planDraw = {
   },
   /** The length from the last point to the pointer, m. */
   get rubber(): number | null {
-    const last = points[points.length - 1];
+    const last = pick ? pick.from : points[points.length - 1];
     return last && hover ? Math.hypot(hover.x - last.x, hover.y - last.y) : null;
   },
 };

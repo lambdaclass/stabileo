@@ -1,7 +1,9 @@
 /**
  * The slabs' symbols in the plan view, as a plan of formwork draws them: a solid slab crossed, the
  * ribs of a joist or waffle slab along their direction, and a raised or lowered slab outlined in
- * its own colour with its rise. Drawn at each slab's top, not pickable.
+ * its own colour with its rise. Drawn just under each slab's top, so the plan view's cut at the
+ * level leaves them in sight, and not pickable. A beam's released end is marked with a small
+ * circle just inside it, as a plan of formwork marks a pin.
  */
 import * as THREE from 'three';
 import type { P2 } from '../model/building/draw-on-plan';
@@ -18,7 +20,7 @@ export interface SlabSymbol {
   rise?: number;
 }
 
-const COLOR = () => ink3(0x8fa3b3), RAISED = () => ink3(0xd9a441);
+const COLOR = () => ink3(0x8fa3b3), RAISED = () => ink3(0xd9a441), RELEASED = () => ink3(0xe8eef3);
 
 /** The segments where the line `y = c` (or `x = c`) cuts a polygon, inside it. */
 function chords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[number, number]> {
@@ -35,14 +37,18 @@ function chords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[num
   return out;
 }
 
-export function buildSlabSymbols(list: readonly SlabSymbol[]): THREE.Group | null {
-  if (!list.length) return null;
+export interface ReleaseSymbol extends P2 { z: number; toward: P2 }
+
+const RELEASE_R = 0.07, RELEASE_IN = 0.16;
+
+export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly ReleaseSymbol[] = []): THREE.Group | null {
+  if (!list.length && !releases.length) return null;
   const group = new THREE.Group();
   group.name = 'slabSymbols';
   group.userData.noPick = true;
   for (const s of list) {
     if (s.outline.length < 3) continue;
-    const z = s.z + 0.002;
+    const z = s.z - 0.003;
     const pts: number[] = [];
     const seg = (a: P2, b: P2) => pts.push(a.x, a.y, z, b.x, b.y, z);
     const xs = s.outline.map((p) => p.x), ys = s.outline.map((p) => p.y);
@@ -74,6 +80,24 @@ export function buildSlabSymbols(list: readonly SlabSymbol[]): THREE.Group | nul
       label.userData.noPick = true;
       group.add(label);
     }
+  }
+  if (releases.length) {
+    const pts: number[] = [];
+    for (const r of releases) {
+      const L = Math.hypot(r.toward.x - r.x, r.toward.y - r.y) || 1;
+      const c = { x: r.x + (r.toward.x - r.x) / L * RELEASE_IN, y: r.y + (r.toward.y - r.y) / L * RELEASE_IN };
+      for (let k = 0; k < 16; k++) {
+        const a0 = (k / 16) * Math.PI * 2, a1 = ((k + 1) / 16) * Math.PI * 2;
+        pts.push(c.x + RELEASE_R * Math.cos(a0), c.y + RELEASE_R * Math.sin(a0), r.z - 0.004, c.x + RELEASE_R * Math.cos(a1), c.y + RELEASE_R * Math.sin(a1), r.z - 0.004);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: RELEASED(), depthTest: false }));
+    lines.renderOrder = 5;
+    lines.name = 'releasedEnds';
+    lines.userData.noPick = true;
+    group.add(lines);
   }
   return group;
 }

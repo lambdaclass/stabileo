@@ -322,4 +322,73 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.keyboard.press('F10');
     await expect(polar).not.toHaveAttribute('aria-pressed', was!);
   });
+
+  test('the selection edits what was drawn: a beam between two slabs asks which stays, an end is released, a beam is extended to a picked point', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [3, 0], [6, 0], [6, 5], [3, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(6);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]], [[5.9, 0], [6.1, 5]], [[2.9, 0], [3.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(5);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await click(page, 1.5, 2.5, 3);
+    await click(page, 4.5, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(2);
+    await page.getByTestId('plan-draw-exit').click();
+
+    const groups = async (kind: string) => (await model(page)).groups!.filter(([, g]) => g.data?.kind === kind).map(([, g]) => (g as unknown as { name: string }).name);
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-elements').click();
+    await click(page, 3, 2.5, 3);
+    await expect(page.getByTestId('building-selection')).toBeVisible();
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V5');
+    const [first] = await groups('slab');
+    await page.getByTestId('edit-delete').click();
+    await expect(page.getByTestId('edit-which-slab')).toBeVisible();
+    await page.getByTestId(`edit-keep-${first}`).click();
+    await expect.poll(() => groups('slab')).toEqual([first]);
+    await expect.poll(() => groups('beam')).toEqual(['V1', 'V2', 'V3', 'V4']);
+
+    await click(page, 1.5, 5, 3);
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V2');
+    await page.getByTestId('edit-release-0').check();
+    await expect(page.getByTestId('edit-done')).toBeVisible();
+    await expect.poll(async () => (await model(page)).elements.some(([, e]) => {
+      const r = (e as { releaseI?: { my?: boolean }; releaseJ?: { my?: boolean } });
+      return !!(r.releaseI?.my || r.releaseJ?.my);
+    })).toBe(true);
+
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    await page.getByTestId('plan-draw-mode-axis').click();
+    await click(page, 0, 1, 3);
+    await click(page, 1.5, 1, 3);
+    await expect.poll(() => groups('beam')).toHaveLength(5);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('pr-select').click();
+    await click(page, 0.75, 1, 3);
+    await expect(page.getByTestId('building-selection-names')).toHaveText('V5');
+    await page.getByTestId('edit-extend').click();
+    await expect(page.getByTestId('plan-pick-bar')).toBeVisible();
+    await click(page, 6, 1.05, 3);
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    await expect(page.getByTestId('edit-done')).toContainText('V5');
+    const m = await model(page);
+    const pos = new Map(m.nodes);
+    const v5 = m.groups!.find(([, g]) => (g as unknown as { name: string }).name === 'V5')![1] as unknown as { members: { elements: number[] } };
+    const xs = v5.members.elements.flatMap((id) => { const e = m.elements.find(([k]) => k === id)![1]; return [pos.get(e.nodeI)!.x, pos.get(e.nodeJ)!.x]; });
+    expect(Math.max(...xs), 'it reaches the beam on the far side').toBeGreaterThan(5.8);
+  });
 });
