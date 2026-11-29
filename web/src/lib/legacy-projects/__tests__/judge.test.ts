@@ -644,3 +644,17 @@ it('accepts only the thermal default warning and reaction sum in the heated scop
   expect(fieldCovered(entry, 'case[2].equilibrium.reactionForceSum[2]', features)).toBe(true);
   expect(fieldCovered(entry, 'case[2].equilibrium.residualOk', features)).toBe(false);
 });
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('replays the %s default material where the release kept it and every other saved material as saved', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const [first, ...rest] = saved.materials;
+  expect(first).toMatchObject({ id: seed.id, name: seed.name, e: seed.e });
+  expect(first).not.toEqual(seed);
+  expect(rest.length).toBeGreaterThan(0);
+  const replay = await savedFixture('3d-nave-industrial', entry.fixtureBlob, release).fixture() as typeof saved;
+  expect(replay.materials).toEqual([seed, ...rest]);
+});
