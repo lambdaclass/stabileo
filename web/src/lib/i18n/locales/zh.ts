@@ -17575,7 +17575,7 @@ const zh: Translations = {
   "planDraw.wallAlign.1": "墙在所画线的左侧",
   "planDraw.wallAlign.0": "所画线为墙的轴线",
   "planDraw.wallAlign.-1": "墙在所画线的右侧",
-  "planDraw.angleHint": "截面在平面上的转角，度。",
+  "planDraw.angleHint": "截面在平面中的转角（度）；按 R 旋转 90°。",
   "planDraw.becomes": "柱或墙",
   "planDraw.becomesHint": "按形状，边长超过厚度五倍时为墙；或按你的指定。",
   "planDraw.as.auto": "按形状",
@@ -17767,6 +17767,10 @@ const zh: Translations = {
   "building.slab.loadsHint": "在此层顶楼板上绘制集中、线和面荷载，并指定数值和荷载工况。",
   "building.slab.loadsStarted": "在平面上绘制荷载：集中、线、矩形或多边形。",
   "planMarks.up": "上",
+  "planDraw.toTop": "顶层",
+  "buildEdit.pick.joistDirection": "小梁：点击其支承的梁",
+  "planDraw.refused.noBeam": "该处没有梁：请点击板格的某根梁。",
+  "planDraw.placed.joistDirection": "小梁沿 {axis}",
 };
 
 export default zh;

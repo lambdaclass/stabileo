@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { planDraw, PLAN_DRAW_KINDS, type BeamMode, type ColumnMode, type LoadMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
+  import { planDraw, PLAN_DRAW_KINDS, TOP, type BeamMode, type ColumnMode, type LoadMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
   import { t, tp } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { modelStore } from '../../lib/store/model.svelte';
@@ -65,6 +65,7 @@
     else if (e.key === 'Backspace') { planDraw.back(); take(); }
     else if (e.key === 'Escape') { planDraw.cancel(); if (pending) take(); }
     else if (planDraw.kind === 'stair' && e.key.toLowerCase() === 'r') { planDraw.toggleNextPiece(); take(); }
+    else if (planDraw.kind === 'column' && c.mode === 'point' && e.key.toLowerCase() === 'r') { c.angle = (c.angle + 90) % 360; take(); }
     else if (e.key.length === 1 && !pending) {
       const k = PLAN_DRAW_KINDS.find((x) => keyOf(x) === e.key.toLowerCase());
       if (k) { planDraw.switchTo(k); take(); }
@@ -163,7 +164,7 @@
       {/if}
       <span class="pd-sep"></span>
       <label class="pd-size">{t('planDraw.from')} <select bind:value={c.levelFrom} data-testid="plan-draw-from"><option value="">{t('planDraw.thisLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
-      <label class="pd-size">{t('planDraw.to')} <select bind:value={c.levelTo} data-testid="plan-draw-to"><option value="">{t('planDraw.nextLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
+      <label class="pd-size">{t('planDraw.to')} <select bind:value={c.levelTo} data-testid="plan-draw-to"><option value="">{t('planDraw.nextLevel')}</option><option value={TOP}>{t('planDraw.toTop')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
     {:else if planDraw.kind === 'stair'}
       {@const st = planDraw.stair}
       <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.stairNext')} title={t('planDraw.stairNextHint')}>

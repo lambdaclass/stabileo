@@ -17837,7 +17837,7 @@ const fr: Translations = {
   "planDraw.wallAlign.1": "Le voile à gauche de la ligne dessinée",
   "planDraw.wallAlign.0": "La ligne dessinée est l’axe du voile",
   "planDraw.wallAlign.-1": "Le voile à droite de la ligne dessinée",
-  "planDraw.angleHint": "La rotation de la section en plan, en degrés.",
+  "planDraw.angleHint": "La rotation de la section en plan, en degrés ; R la tourne de 90°.",
   "planDraw.becomes": "Poteau ou voile",
   "planDraw.becomesHint": "Par sa forme, un voile si son côté dépasse cinq fois son épaisseur ; ou comme vous le dites.",
   "planDraw.as.auto": "Par forme",
@@ -18029,6 +18029,10 @@ const fr: Translations = {
   "building.slab.loadsHint": "Charges ponctuelles, linéiques et surfaciques sur les dalles de ce plafond, avec leur valeur et leur cas de charge.",
   "building.slab.loadsStarted": "Dessinez la charge en plan : ponctuelle, linéique, rectangle ou polygone.",
   "planMarks.up": "MONTÉE",
+  "planDraw.toTop": "le dernier niveau",
+  "buildEdit.pick.joistDirection": "Poutrelles : cliquez sur la poutre où elles s'appuient",
+  "planDraw.refused.noBeam": "Il n'y a pas de poutre ici : cliquez sur une poutre du panneau.",
+  "planDraw.placed.joistDirection": "Poutrelles selon {axis}",
 };
 
 export default fr;

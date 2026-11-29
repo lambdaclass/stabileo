@@ -17551,7 +17551,7 @@ const hu: Translations = {
   "planDraw.wallAlign.1": "A fal a rajzolt vonaltól balra",
   "planDraw.wallAlign.0": "A rajzolt vonal a fal tengelye",
   "planDraw.wallAlign.-1": "A fal a rajzolt vonaltól jobbra",
-  "planDraw.angleHint": "A keresztmetszet elfordulása alaprajzon, fok.",
+  "planDraw.angleHint": "A keresztmetszet elforgatása alaprajzban, fokban; az R 90°-kal elforgatja.",
   "planDraw.becomes": "Oszlop vagy fal",
   "planDraw.becomesHint": "Alakja szerint fal, ha oldala több mint ötszöröse a vastagságnak; vagy ahogy mondja.",
   "planDraw.as.auto": "Alak szerint",
@@ -17743,6 +17743,10 @@ const hu: Translations = {
   "building.slab.loadsHint": "Koncentrált, vonalmenti és felületi terhek e szint födémjein, értékükkel és teheresetükkel.",
   "building.slab.loadsStarted": "Rajzolja meg a terhet az alaprajzon: koncentrált, vonalmenti, téglalap vagy sokszög.",
   "planMarks.up": "FEL",
+  "planDraw.toTop": "a legfelső szint",
+  "buildEdit.pick.joistDirection": "Bordák: kattintson a gerendára, amelyre felfekszenek",
+  "planDraw.refused.noBeam": "Ott nincs gerenda: kattintson a mező egyik gerendájára.",
+  "planDraw.placed.joistDirection": "Bordák {axis} irányban",
 };
 
 export default hu;

@@ -17837,7 +17837,7 @@ const de: Translations = {
   "planDraw.wallAlign.1": "Die Wand links der gezeichneten Linie",
   "planDraw.wallAlign.0": "Die gezeichnete Linie ist die Wandachse",
   "planDraw.wallAlign.-1": "Die Wand rechts der gezeichneten Linie",
-  "planDraw.angleHint": "Die Drehung des Querschnitts im Grundriss, in Grad.",
+  "planDraw.angleHint": "Die Drehung des Querschnitts im Grundriss in Grad; R dreht ihn um 90°.",
   "planDraw.becomes": "Stütze oder Wand",
   "planDraw.becomesHint": "Nach der Form eine Wand, wenn ihre Seite mehr als das Fünffache der Dicke misst; oder wie Sie es sagen.",
   "planDraw.as.auto": "Nach Form",
@@ -18029,6 +18029,10 @@ const de: Translations = {
   "building.slab.loadsHint": "Punkt-, Linien- und Flächenlasten auf den Decken dieser Ebene, mit Wert und Lastfall.",
   "building.slab.loadsStarted": "Zeichnen Sie die Last im Grundriss: Punkt, Linie, Rechteck oder Polygon.",
   "planMarks.up": "AUF",
+  "planDraw.toTop": "die oberste Ebene",
+  "buildEdit.pick.joistDirection": "Balken: klicken Sie auf den Träger, auf dem sie aufliegen",
+  "planDraw.refused.noBeam": "Dort ist kein Träger: klicken Sie auf einen Träger des Feldes.",
+  "planDraw.placed.joistDirection": "Balken in {axis}",
 };
 
 export default de;

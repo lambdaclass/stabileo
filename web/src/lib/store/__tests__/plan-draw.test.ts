@@ -3,7 +3,7 @@ import { modelStore } from '../model.svelte';
 import { historyStore } from '../history.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
-import { planDraw } from '../plan-draw.svelte';
+import { planDraw, TOP } from '../plan-draw.svelte';
 import { familyOfMaterial } from '../../model/building/typology-defaults';
 
 beforeEach(() => {
@@ -166,5 +166,35 @@ describe('drawing on the plan', () => {
     expect(Math.max(...zs)).toBeCloseTo(3, 6);
     historyStore.undo();
     expect(modelStore.quads.size).toBe(0);
+  });
+
+  it('takes a column to the top level when asked, whatever the top is', () => {
+    modelStore.setGrid({ axes: [], levels: [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 6 }] });
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.levelTo = TOP;
+    planDraw.add({ x: 0, y: 0 });
+    planDraw.column.levelTo = '';
+    const col = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+    expect((col?.data as { levelTo?: string }).levelTo).toBe('N2');
+  });
+
+  it('a joist slab placed by panel asks for the beam it rests on, and runs its joists across it', () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) planDraw.add({ x, y });
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) { planDraw.add({ x: a[0], y: a[1] }); planDraw.add({ x: b[0], y: b[1] }); }
+    planDraw.start('slab');
+    planDraw.setMode('panel');
+    planDraw.slab.typology = 'joist';
+    planDraw.add({ x: 2, y: 2 });
+    expect(planDraw.picking?.action).toBe('joistDirection');
+    planDraw.add({ x: 3, y: 0.05 });
+    const slab = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'slab')!;
+    expect((slab.data as { ribs?: { direction: string } }).ribs?.direction).toBe('y');
+    planDraw.slab.typology = 'solid';
   });
 });

@@ -17989,7 +17989,7 @@ const es: Record<string, string> = {
   "planDraw.wallAlign.1": "El tabique a la izquierda de la línea dibujada",
   "planDraw.wallAlign.0": "La línea dibujada es el eje del tabique",
   "planDraw.wallAlign.-1": "El tabique a la derecha de la línea dibujada",
-  "planDraw.angleHint": "El giro de la sección en planta, en grados.",
+  "planDraw.angleHint": "El giro de la sección en planta, en grados; R la gira 90°.",
   "planDraw.becomes": "Columna o tabique",
   "planDraw.becomesHint": "Por su forma, tabique si su lado supera cinco veces el espesor; o como digas.",
   "planDraw.as.auto": "Por forma",
@@ -18181,5 +18181,9 @@ const es: Record<string, string> = {
   "building.slab.loadsHint": "Cargas puntuales, lineales y superficiales sobre las losas de este techo, con su valor e hipótesis.",
   "building.slab.loadsStarted": "Dibujá la carga en planta: puntual, lineal, rectángulo o polígono.",
   "planMarks.up": "SUBE",
+  "planDraw.toTop": "el último nivel",
+  "buildEdit.pick.joistDirection": "Viguetas: hacé clic en la viga donde apoyan",
+  "planDraw.refused.noBeam": "Ahí no hay viga: hacé clic sobre una de las vigas del paño.",
+  "planDraw.placed.joistDirection": "Viguetas en {axis}",
 };
 export default es;

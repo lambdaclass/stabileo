@@ -17642,7 +17642,7 @@ const pt: Translations = {
   "planDraw.wallAlign.1": "A parede à esquerda da linha desenhada",
   "planDraw.wallAlign.0": "A linha desenhada é o eixo da parede",
   "planDraw.wallAlign.-1": "A parede à direita da linha desenhada",
-  "planDraw.angleHint": "O giro da seção em planta, em graus.",
+  "planDraw.angleHint": "O giro da seção em planta, em graus; R a gira 90°.",
   "planDraw.becomes": "Pilar ou parede",
   "planDraw.becomesHint": "Pela forma, parede se o lado passa de cinco vezes a espessura; ou como você disser.",
   "planDraw.as.auto": "Pela forma",
@@ -17834,5 +17834,9 @@ const pt: Translations = {
   "building.slab.loadsHint": "Cargas pontuais, lineares e superficiais sobre as lajes deste teto, com seu valor e caso de carga.",
   "building.slab.loadsStarted": "Desenhe a carga na planta: pontual, linear, retângulo ou polígono.",
   "planMarks.up": "SOBE",
+  "planDraw.toTop": "o último nível",
+  "buildEdit.pick.joistDirection": "Vigotas: clique na viga em que se apoiam",
+  "planDraw.refused.noBeam": "Ali não há viga: clique sobre uma das vigas do painel.",
+  "planDraw.placed.joistDirection": "Vigotas em {axis}",
 };
 export default pt;

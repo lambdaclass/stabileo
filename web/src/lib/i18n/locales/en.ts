@@ -18000,7 +18000,7 @@ const en: Record<string, string> = {
   "planDraw.wallAlign.1": "The wall to the left of the line drawn",
   "planDraw.wallAlign.0": "The line drawn is the wall's axis",
   "planDraw.wallAlign.-1": "The wall to the right of the line drawn",
-  "planDraw.angleHint": "The section turned in plan, degrees.",
+  "planDraw.angleHint": "The section turned in plan, degrees; R turns it by 90°.",
   "planDraw.becomes": "Column or wall",
   "planDraw.becomesHint": "By its shape, a wall when its side is more than five times its thickness; or as you say.",
   "planDraw.as.auto": "By shape",
@@ -18192,5 +18192,9 @@ const en: Record<string, string> = {
   "building.slab.loadsHint": "Point, line and area loads on the slabs of this ceiling, with their value and load case.",
   "building.slab.loadsStarted": "Draw the load on the plan: point, line, rectangle or polygon.",
   "planMarks.up": "UP",
+  "planDraw.toTop": "the top level",
+  "buildEdit.pick.joistDirection": "Joists: click the beam they rest on",
+  "planDraw.refused.noBeam": "There is no beam there: click on one of the panel's beams.",
+  "planDraw.placed.joistDirection": "Joists along {axis}",
 };
 export default en;

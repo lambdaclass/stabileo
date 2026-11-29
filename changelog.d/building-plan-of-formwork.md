@@ -6,3 +6,7 @@ cut through are hatched, and each column and beam is named with its size beside 
 «V2 25×50»); a steel one shows its profile and a timber one is written in brown. The stairs and ramps
 that start on the story's floor show their risers, their landings and an arrow that goes up them,
 and a ramp's arrow carries its slope. Labels are written in model units, as on a printed plan.
+
+A one-way slab placed by a click in its panel then asks for the beam it rests on, and its joists run
+across that beam. A steel or composite column placed by its fixed point turns by 90° with R, and a
+column can be drawn up to the top level, whatever it is, from «to».

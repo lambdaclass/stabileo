@@ -17838,7 +17838,7 @@ const tr: Translations = {
   "planDraw.wallAlign.1": "Perde çizilen çizginin solunda",
   "planDraw.wallAlign.0": "Çizilen çizgi perdenin aksıdır",
   "planDraw.wallAlign.-1": "Perde çizilen çizginin sağında",
-  "planDraw.angleHint": "Kesitin plandaki dönüşü, derece.",
+  "planDraw.angleHint": "Kesitin plandaki dönüşü, derece; R onu 90° döndürür.",
   "planDraw.becomes": "Kolon veya perde",
   "planDraw.becomesHint": "Şekline göre, kenarı kalınlığının beş katını aşarsa perde; ya da sizin dediğiniz gibi.",
   "planDraw.as.auto": "Şekle göre",
@@ -18030,6 +18030,10 @@ const tr: Translations = {
   "building.slab.loadsHint": "Bu tavanın döşemelerine değeri ve yük durumuyla tekil, çizgisel ve yayılı yükler.",
   "building.slab.loadsStarted": "Yükü planda çizin: tekil, çizgisel, dikdörtgen veya çokgen.",
   "planMarks.up": "ÇIKIŞ",
+  "planDraw.toTop": "en üst kot",
+  "buildEdit.pick.joistDirection": "Kirişçikler: oturdukları kirişe tıklayın",
+  "planDraw.refused.noBeam": "Orada kiriş yok: gözün kirişlerinden birine tıklayın.",
+  "planDraw.placed.joistDirection": "Kirişçikler {axis} doğrultusunda",
 };
 
 export default tr;
