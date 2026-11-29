@@ -331,7 +331,8 @@ export function assignType(list: readonly Picked[], beam: BeamChange | null, sla
       if (!fresh) continue;
       if (g.physical.kind === 'beam' && beam && replaceBeam({ ...fresh, physical: g.physical }, beam) !== null) n++;
       if (g.physical.kind === 'slab' && slab) {
-        setPlateProperties(g.id, { thickness: slab.thickness, materialId: slab.materialId });
+        if (plateEntry(g.id)) setPlateProperties(g.id, { thickness: slab.thickness, materialId: slab.materialId });
+        else for (const q of fresh.members.quads ?? []) modelStore.updateQuad(q, { thickness: slab.thickness, materialId: slab.materialId });
         const now = modelStore.model.groups.get(g.id)!;
         const precast = slab.typology === 'hollowCore' || slab.typology === 'composite' ? { precast: { depth: slab.thickness, ...(slab.deck ? { deck: slab.deck } : {}), ...((now.data as { precast?: { loadId?: number } } | undefined)?.precast?.loadId !== undefined ? { loadId: (now.data as { precast: { loadId: number } }).precast.loadId } : {}) } } : {};
         modelStore.setGroupData(g.id, { ...(now.data ?? {}), typology: slab.typology, ...precast, ...(slab.typology === 'onGrade' && slab.subgrade ? { subgrade: slab.subgrade } : {}) });

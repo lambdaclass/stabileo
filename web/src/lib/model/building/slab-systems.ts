@@ -7,7 +7,8 @@
 import { modelStore } from '../../store/model.svelte';
 import { setSlabSystem } from '../../store/special-floors';
 import { addFloorLoadDef, removeFloorLoadDef, removeLoadZone } from '../../store/defined-loads';
-import { addPlateLoad, physicalPlates, setPlateProperties, setPlateZones } from '../../store/physical-plates';
+import { addPlateLoad, physicalPlates, plateEntry, setPlateProperties, setPlateZones } from '../../store/physical-plates';
+import { slabOutlines } from './slab-outlines';
 import { createUseZone } from '../../store/use-zones';
 import { columnsAtLevel, type P2 } from './draw-on-plan';
 import { insidePolygon } from './slab-panels';
@@ -16,6 +17,19 @@ import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../en
 
 export interface Ribs { h: number; c: number; spacing: number; rib: number }
 export const DEFAULT_RIBS: Ribs = { h: 0.3, c: 0.05, spacing: 0.6, rib: 0.12 };
+
+/** A slab's thickness: on its plate when it is one, else on the shells it was placed as. */
+function setSlabThickness(groupId: number, thickness: number): void {
+  if (plateEntry(groupId)) { setPlateProperties(groupId, { thickness }); return; }
+  for (const q of modelStore.model.groups.get(groupId)?.members.quads ?? []) modelStore.updateQuad(q, { thickness });
+}
+
+/** An area load over the whole slab for a case, as a definition that follows its mesh; its id. */
+function addSlabLoad(groupId: number, caseId: number, q: number): number | null {
+  if (plateEntry(groupId)) return addPlateLoad(groupId, caseId, q);
+  const g = modelStore.model.groups.get(groupId);
+  return g ? addFloorLoadDef(`${g.name} · q`, { caseId, q, target: { by: 'group', groupId }, distribution: 'slab' }) : null;
+}
 
 /** The rib geometry of a typology: one-way joists, a two-way waffle; null for any other slab. */
 export function ribbedGeometry(typology: string | undefined, r: Ribs): RibbedGeometry | null {
@@ -50,9 +64,9 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
       seatDropPanels(groupId);
       return;
     }
-    setPlateProperties(groupId, { thickness: m.thickness });
+    setSlabThickness(groupId, m.thickness);
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    const loadId = dead !== undefined && Math.abs(m.extraWeight) > 1e-6 ? addPlateLoad(groupId, dead, m.extraWeight) : null;
+    const loadId = dead !== undefined && Math.abs(m.extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, m.extraWeight) : null;
     setSlabSystem(`S${groupId}`, { ribbed: g, direction });
     const grp = modelStore.model.groups.get(groupId);
     if (grp) modelStore.setGroupData(groupId, { ...(grp.data ?? {}), ribs: { ...ribs, direction, ...(loadId !== null ? { loadId } : {}) } });
@@ -135,9 +149,13 @@ export function seatDropPanels(groupId: number): number {
  * compound. A slab of another type loses what an earlier seat gave it. Null when it is neither.
  */
 export function seatPrecastSystem(groupId: number, typology: string | undefined, direction: 'x' | 'y'): { thickness: number; extraWeight: number } | null {
-  const e = physicalPlates().find((p) => p.id === groupId);
-  if (!e) return null;
-  const data = (e.group.data ?? {}) as Record<string, unknown> & { precast?: { depth: number; deck?: string; loadId?: number } };
+  const o = slabOutlines().find((x) => x.id === groupId);
+  const grp = modelStore.model.groups.get(groupId);
+  if (!o || !grp) return null;
+  const plate = plateEntry(groupId);
+  const firstShell = (grp.members.quads ?? [])[0];
+  const materialId = plate?.surface.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
+  const data = (grp.data ?? {}) as Record<string, unknown> & { precast?: { depth: number; deck?: string; loadId?: number } };
   const before = data.precast;
   const kind = typology === 'hollowCore' || typology === 'composite' ? typology : null;
   if (!kind && !before) return null;
@@ -149,8 +167,8 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
       modelStore.setGroupData(groupId, rest);
       return;
     }
-    const depth = before?.depth ?? e.surface.thickness;
-    const rho = modelStore.materials.get(e.surface.materialId)?.rho ?? CONCRETE_UNIT_WEIGHT;
+    const depth = before?.depth ?? o.thickness;
+    const rho = modelStore.materials.get(materialId)?.rho ?? CONCRETE_UNIT_WEIGHT;
     let heq: number, weight: number;
     const extra: Record<string, unknown> = {};
     if (kind === 'hollowCore') {
@@ -165,10 +183,10 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
       weight = cc.area * rho + deck.sheetWeight;
       extra.deck = { height: deck.height, pitch: deck.pitch, bottom: deck.bottom, top: deck.top };
     }
-    setPlateProperties(groupId, { thickness: heq });
+    setSlabThickness(groupId, heq);
     const extraWeight = weight - rho * heq;
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    const loadId = dead !== undefined && Math.abs(extraWeight) > 1e-6 ? addPlateLoad(groupId, dead, extraWeight) : null;
+    const loadId = dead !== undefined && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
     const now = (modelStore.model.groups.get(groupId)?.data ?? {}) as Record<string, unknown>;
     modelStore.setGroupData(groupId, { ...now, ...extra, spanDirection: direction, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(loadId !== null ? { loadId } : {}) } });
     out = { thickness: heq, extraWeight };
