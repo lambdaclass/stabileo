@@ -138,3 +138,5 @@ For a braced pin-ended member, the local ratio includes both the Euler contribut
 In the rotary-inertia screen, connector and multipoint-constraint endpoints interrupt a continuous span in the same way as an intermediate support. Check each resulting span against the depth criterion.
 
 The 2D limit certificate now bounds the signed axial field on diagonals with partial loads. A purely axially loaded fixed-free frame uses the force integrated from its free end. For a bar restrained at both ends the certificate uses the force range after redistribution, including tapered loads ending at an irrational member length. Zero intensity spans preserve the nodal truss certificate.
+
+The independent sway estimate and the physical upper bound can occupy different warning bands. In that case the near-limit advisory and the unresolved-bound warning are both retained. The returned ratio also retains the governing local member ratio when a separate component is closer to its cantilever limit.

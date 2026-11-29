@@ -720,6 +720,11 @@ fn an_isolated_cantilever_cannot_hide_a_portal_in_the_near_band() {
     value["supports"]["5"] = json!({"id":5,"nodeId":5,"type":"fixed"});
     value["loads"].as_array_mut().unwrap().push(json!({"type":"nodal","data":{"nodeId":6,"fx":-1000,"fz":0,"my":0}}));
     let r = solve_2d(&serde_json::from_value(value).unwrap()).unwrap();
+    let cantilever_length = 23.0_f64 - 20.0;
+    let cantilever_critical = PI.powi(2) * E * 1000.0 * 1e-4 / (2.0 * cantilever_length).powi(2);
+    let member_ratio = 1000.0 / cantilever_critical;
+    assert!(member_ratio > 1.0 / 17.0);
+    assert!((r.result_summary.as_ref().unwrap().second_order_ratio.unwrap() - member_ratio).abs() < 1e-12);
     let findings = second_order(&r.structured_diagnostics);
     assert!(findings.contains(&("LIN-SECOND-ORDER".into(), vec![4])), "{findings:?}");
     assert!(findings.contains(&("LIN-SECOND-ORDER-NEAR".into(), vec![])), "{findings:?}");
@@ -874,9 +879,12 @@ fn symmetric_pin_based_portal_crosses_the_independent_sway_limit() {
     for (multiplier, expected) in [(0.98, near(vec![])), (1.02, warned(vec![]))] {
         let load = critical * dedaliano_engine::known_issues::SECOND_ORDER_RATIO * multiplier;
         let r = solve_2d(&portal("pinned", load, 0.0)).unwrap();
-        let mut phases = second_order(&r.structured_diagnostics);
-        phases.retain(|(phase, _)| phase != "LIN-SECOND-ORDER-UNBOUNDED");
-        assert_eq!(phases, expected);
+        let mut complete = expected;
+        if multiplier < 1.0 {
+            assert!(r.result_summary.as_ref().unwrap().second_order_physical_bound.unwrap() > SECOND_ORDER_RATIO);
+            complete.extend(unbounded());
+        }
+        assert_eq!(second_order(&r.structured_diagnostics), complete);
     }
 }
 
