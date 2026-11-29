@@ -9,6 +9,7 @@ fn first_peak(steps: &[EquilibriumStep]) -> Option<EquilibriumStep> {
     let mut previous = 0.;
     let mut crest = None;
     for step in steps {
+        if !step.load_factor.is_finite() { return None; }
         if step.load_factor > previous {
             crest = Some(step);
         } else if step.load_factor < previous && crest.is_some() {
@@ -201,7 +202,6 @@ fn lee_frame_flat_first_peak_preserves_the_first_frame() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn lee_frame_first_peak_refuses_a_gap_before_the_descent() {
     for gap in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let steps: Vec<_> = [1., 2., gap, 3., 2., 4., 1.].into_iter().enumerate().map(|(i, load_factor)| EquilibriumStep {

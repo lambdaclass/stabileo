@@ -1,4 +1,4 @@
-import { SolveFailure, failureCode, firstPeakIndex, frameFrom, refinedInput, splits, type Split } from './case';
+import { SolveFailure, failureCode, endpointFrame, firstPeakIndex, frameFrom, refinedInput, splits, type Split } from './case';
 import { initSolver, solveArcLength } from '../../../lib/engine/wasm-solver';
 self.onmessage = async ({ data }: MessageEvent<{ split?: Split }>) => {
   try {
@@ -8,14 +8,16 @@ self.onmessage = async ({ data }: MessageEvent<{ split?: Split }>) => {
     let peak: number | null = null;
     for (let step = split; step <= input.maxSteps; step += split) {
       const result = solveArcLength({ ...input, maxSteps: step });
-      const frame = frameFrom(result, step, input);
+      const reached = result.steps.length;
+      if (reached <= step - split || reached > step) throw new SolveFailure('incomplete');
+      const frame = endpointFrame(result, input);
       if (peak === null) {
         const loads: number[] = result.steps.map((s: { loadFactor: number }) => s.loadFactor);
         const i = firstPeakIndex(loads, true);
         if (i >= 0) {
           peak = loads[i];
           const peakStep = i + 1;
-          if (peakStep > step - split && peakStep < step) {
+          if (peakStep > step - split && peakStep < reached) {
             const peakFrame = frameFrom(solveArcLength({ ...input, maxSteps: peakStep }), peakStep, input);
             if (peakFrame.load !== peak) throw new SolveFailure('invalid');
             self.postMessage({ frame: peakFrame, peak });
@@ -23,6 +25,7 @@ self.onmessage = async ({ data }: MessageEvent<{ split?: Split }>) => {
         }
       }
       self.postMessage({ frame, peak });
+      if (!result.converged || reached < step) throw new SolveFailure('incomplete');
     }
     self.postMessage({ done: true, peak });
   } catch (error) { self.postMessage({ error: failureCode(error) }); }

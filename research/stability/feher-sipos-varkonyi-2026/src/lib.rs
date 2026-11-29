@@ -171,7 +171,7 @@ impl State {
         if !r.converged {
             return Err(format!("{NO_EQUILIBRIUM} {to:?} (stopped at {} of the step)", r.load_factor));
         }
-        Ok(State {
+        let next = State {
             n: self.n,
             distribution: self.distribution,
             setting: to,
@@ -179,7 +179,10 @@ impl State {
             input,
             displacements: r.results.displacements,
             iterations: r.iterations,
-        })
+        };
+        next.displacement_vector(&DofNumbering::build_2d(&next.input))
+            .ok_or("incomplete or invalid strip equilibrium")?;
+        Ok(next)
     }
 
     pub fn jump_to(&self, other: &State) -> f64 {
@@ -196,16 +199,17 @@ impl State {
         d
     }
 
-    fn displacement_vector(&self, dofs: &DofNumbering) -> Vec<f64> {
-        let mut u = vec![0.0; dofs.n_total];
+    fn displacement_vector(&self, dofs: &DofNumbering) -> Option<Vec<f64>> {
+        let mut values = vec![None; dofs.n_total];
         for d in &self.displacements {
             for (local, value) in [d.ux, d.uz, d.ry].into_iter().enumerate() {
-                if let Some(&i) = dofs.map.get(&(d.node_id, local)) {
-                    u[i] = value;
+                let i = dofs.global_dof(d.node_id, local)?;
+                if !value.is_finite() || values[i].replace(value).is_some() {
+                    return None;
                 }
             }
         }
-        u
+        values.into_iter().collect()
     }
 
     pub fn lowest_stiffness(&self) -> Option<f64> {
@@ -217,7 +221,7 @@ impl State {
     pub fn critical_mode(&self) -> Option<(f64, Vec<Displacement>)> {
         let dofs = DofNumbering::build_2d(&self.input);
         let (n, nf) = (dofs.n_total, dofs.n_free);
-        let u = self.displacement_vector(&dofs);
+        let u = self.displacement_vector(&dofs)?;
         let mut f = vec![0.0; n];
         let mut k = vec![0.0; n * n];
         assemble_corotational_public(&self.input, &dofs, &u, &mut f, &mut k);

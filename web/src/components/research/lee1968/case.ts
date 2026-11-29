@@ -35,10 +35,18 @@ export class SolveFailure extends Error {
 export function failureCode(error: unknown): Failure {
   return error instanceof SolveFailure ? error.code : 'solveError';
 }
-export function frameFrom(result: { converged: boolean; steps: unknown[]; finalLoadFactor: number; results: { displacements: Frame['displacement'] } }, step: number, input: LeeInput = data.input): Frame {
+type LeeResult = { converged: boolean; steps: unknown[]; finalLoadFactor: number; results: { displacements: Frame['displacement'] } };
+
+export function frameFrom(result: LeeResult, step: number, input: LeeInput = data.input): Frame {
   if (!result.converged || result.steps.length !== step) throw new SolveFailure('incomplete');
+  return endpointFrame(result, input);
+}
+
+export function endpointFrame(result: LeeResult, input: LeeInput): Frame {
+  const step = result.steps.length;
   const displacement = result.results.displacements;
-  if (result.steps.some(s => !s || typeof s !== 'object' || !('loadFactor' in s) || !Number.isFinite(s.loadFactor))) throw new SolveFailure('invalid');
+  if (result.steps.some(s => !s || typeof s !== 'object' || !('loadFactor' in s) || !Number.isFinite(s.loadFactor)
+    || ('converged' in s && s.converged !== true) || (!result.converged && !('converged' in s)))) throw new SolveFailure('invalid');
   if (displacement.length !== Object.keys(input.solver.nodes).length) throw new SolveFailure('invalid');
   const endpoint = result.steps.at(-1) as { loadFactor: number } | undefined;
   if (endpoint?.loadFactor !== result.finalLoadFactor || !Number.isFinite(result.finalLoadFactor) || Object.values(input.solver.nodes).some(n => {
@@ -67,6 +75,7 @@ export function firstPeakIndex(loads: number[], startsUnloaded: boolean) {
   let crest = -1;
   let previous = startsUnloaded ? 0 : loads[0];
   for (const [i, load] of loads.entries()) {
+    if (!Number.isFinite(load)) return -1;
     if (load > previous) crest = i;
     if (load < previous && crest >= 0) return crest;
     previous = load;

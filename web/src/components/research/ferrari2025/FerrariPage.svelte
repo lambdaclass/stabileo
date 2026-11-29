@@ -75,7 +75,7 @@
     active.onmessage = ({ data }: MessageEvent<{ kind: string; lambda?: number; frame?: Frame }>) => {
       if (worker !== active) return;
       if (data.kind === 'buckling' && data.lambda !== undefined) {
-        lambda = data.lambda; displayedMoment = requested; frames = requested === MOMENTS[0] ? [replay.frames[0]] : []; source = 'live';
+        lambda = data.lambda; displayedMoment = requested; frames = []; source = 'live';
         playback.setCount(frames.length);
       } else if (data.kind === 'frame' && data.frame) {
         emitted++;

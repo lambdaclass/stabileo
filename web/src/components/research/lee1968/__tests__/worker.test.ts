@@ -30,7 +30,7 @@ it.each([
   } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
 });
 
-it.skip.each([4, 5, 6, 7])('known wrong result: #2505 — publishes equilibria through step %i before reporting the incomplete batch', async reached => {
+it.each([4, 5, 6, 7])('publishes equilibria through step %i before reporting the incomplete batch', async reached => {
   vi.resetModules();
   const path = [1, 2, 3, 4, 5, 6, 5];
   const sent: { frame?: Frame; peak?: number | null; error?: string }[] = [];

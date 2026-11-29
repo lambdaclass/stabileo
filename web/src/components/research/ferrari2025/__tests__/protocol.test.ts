@@ -57,7 +57,7 @@ it('matches the paper geometry, section, pinned ends and eccentric corner load',
   } }]);
 });
 
-it.skip('known wrong result: #2505 — streams the unloaded state from the requested model before the first continuation frame', async () => {
+it('streams the unloaded state from the requested model before the first continuation frame', async () => {
   const messages: { kind: string; frame?: ReturnType<typeof readFrame> }[] = [];
   const worker = { postMessage: (message: typeof messages[number]) => messages.push(message),
     onmessage: undefined as unknown as (e: { data: typeof replay.model }) => Promise<void> };

@@ -34,7 +34,7 @@ test.describe('Ferrari research', () => {
     await page.getByRole('button', { name: 'Restart replay', exact: true }).click();
     await expect(page.getByTestId('ferrari-source')).toContainText('Precomputed replay');
   });
-  test.skip('known wrong result: #2505 — @smoke preserves slider selection while live frames arrive', async ({ page }) => {
+  test('@smoke preserves slider selection while live frames arrive', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/en/research/stability/ferrari-sigmund-2025/');
     await expectFrame(page, replay.frames.at(-1)!.displacement);
@@ -68,6 +68,8 @@ test.describe('Ferrari research', () => {
     await expect(page.getByRole('slider')).toHaveValue('0');
     await expectFrame(page, replay.frames[0].displacement);
     await send({ kind: 'done' });
+    await expect(page.getByTestId('ferrari-source')).toContainText('Cached result');
+    await expect(page.getByRole('slider')).toHaveAttribute('max', '2');
     for (const index of [1, 2]) {
       await page.getByTestId('ferrari-sign').selectOption({ index });
       await send({ kind: 'buckling', lambda: replay.lambda });

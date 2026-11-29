@@ -84,7 +84,7 @@ fn trace_upper_start(upper: &State, target: Setting) -> UpperStart {
     let unit = crate::model(upper.n, Setting { q: 1., ..target }, upper.chord, upper.distribution);
     let load = assemble_load_vector_2d(&unit, &unit.loads, &dofs, &[]);
     let middle = dofs.map[&(upper.n / 2, 1)];
-    let mut u = upper.displacement_vector(&dofs);
+    let Some(mut u) = upper.displacement_vector(&dofs) else { return UpperStart::Unresolved };
     let mut q = upper.setting.q;
     let mut height_step = STEP / 8.;
     let mut prior = (u.clone(), q);
@@ -372,7 +372,6 @@ fn descending_coarse_trace_keeps_finer_load_subdivisions_available() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn tangent_and_upper_trace_require_one_finite_triplet_per_node() {
     let start = Setting { theta: 1., delta: 0., q: 0. };
     let mut arch = bend(20, start, Distribution::Uniform, 2).unwrap();

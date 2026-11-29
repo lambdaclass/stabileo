@@ -31,21 +31,25 @@ fn member_curves(pg: f64, nodes: &[[f64; 3]], edges: &[[usize; 2]], forces: &[[f
         }
         let length = (nodes[j][0] - nodes[i][0]).hypot(nodes[j][1] - nodes[i][1]);
         let theta = (qa / s).atan();
-        curves.push(
-            (0..=32)
-                .map(|k| {
-                    let t = k as f64 / 32.;
-                    let angle = theta - pg * length * t;
-                    let z = nodes[i][2] + (angle.cos() / theta.cos()).ln() / pg;
-                    [
-                        nodes[i][0] + t * (nodes[j][0] - nodes[i][0]),
-                        nodes[i][1] + t * (nodes[j][1] - nodes[i][1]),
-                        z,
-                        s / angle.cos(),
-                    ]
-                })
-                .collect(),
-        );
+        let curve: Vec<_> = (0..=32)
+            .map(|k| {
+                let t = k as f64 / 32.;
+                let angle = theta - pg * length * t;
+                let z = nodes[i][2] + (angle.cos() / theta.cos()).ln() / pg;
+                [
+                    nodes[i][0] + t * (nodes[j][0] - nodes[i][0]),
+                    nodes[i][1] + t * (nodes[j][1] - nodes[i][1]),
+                    z,
+                    s / angle.cos(),
+                ]
+            })
+            .collect();
+        let end = curve.last().unwrap();
+        let elevation_error = (end[2] - nodes[j][2]).abs();
+        if !elevation_error.is_finite() || elevation_error > 1e-5 {
+            return Err(format!("member {i}-{j} misses its endpoint elevation"));
+        }
+        curves.push(curve);
     }
     Ok(curves)
 }
@@ -161,7 +165,6 @@ fn lightly_loaded_member_has_a_curve_for_its_significant_end_force() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn reconstructed_members_must_reach_the_end_node() {
     let nodes = [[0., 0., 0.], [0.5, 0.5, 0.]];
     assert!(member_curves(1.85, &nodes, &[[0, 1]], &[[0.9e-5, 4e-5, -2e-6]]).is_err());
@@ -176,12 +179,16 @@ fn reconstructed_members_must_reach_the_end_node() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn solved_layout_only_publishes_curves_within_the_endpoint_budget() {
-    if let Ok(layout) = square_with(0.02) {
-        let active = layout.edges.iter().zip(&layout.forces).filter(|(_, f)| f.iter().any(|x| x.abs() > 1e-5));
-        for ((edge, _), curve) in active.zip(&layout.curves) {
-            assert!((layout.nodes[edge[1]][2] - curve.last().unwrap()[2]).abs() <= 1e-5);
+    match square_with(0.02) {
+        Err(reason) => assert!(reason.contains("endpoint elevation"), "{reason}"),
+        Ok(layout) => {
+            let active: Vec<_> = layout.edges.iter().zip(&layout.forces)
+                .filter(|(_, f)| f.iter().any(|x| x.abs() > 1e-5)).collect();
+            assert_eq!(active.len(), layout.curves.len());
+            for ((edge, _), curve) in active.iter().zip(&layout.curves) {
+                assert!((layout.nodes[edge[1]][2] - curve.last().unwrap()[2]).abs() <= 1e-5);
+            }
         }
     }
     assert!(square().is_ok());

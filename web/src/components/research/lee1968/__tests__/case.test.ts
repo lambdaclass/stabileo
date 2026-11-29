@@ -177,7 +177,7 @@ it('selects the first frame on a crest only after the load declines', () => {
   expect(firstPeak(frames.slice(2, 4))).toBeNull();
 });
 
-it.skip('known wrong result: #2505 — withholds the first peak across a nonfinite load sample', () => {
+it('withholds the first peak across a nonfinite load sample', () => {
   for (const gap of [NaN, Infinity, -Infinity]) {
     const frames = [1, 2, gap, 3, 2, 4, 1].map((load, i) => ({ step: i + 1, load, displacement: [] }));
     expect(firstPeak(frames)).toBeNull();

@@ -167,12 +167,22 @@ fn equilibrate(mut state: State) -> Result<State, String> {
     Err("strip equilibrium could not be refined".into())
 }
 
+const RETRACE_TOLERANCE: f64 = 1e-7;
+
 enum Step {
     Continuous(State),
     Hysteretic(State),
-    LargeReversible(State),
+    NeedsSubdivision(State),
     ForwardFailure(String),
     ReverseFailure(State),
+}
+
+fn nonretracing(start: &State, middle: Option<&State>, end: &State, from: f64, via: f64,
+                solve: &impl Fn(&State, f64) -> Result<State, String>) -> Option<bool> {
+    let back_middle = solve(end, via).ok()?;
+    let back = solve(&back_middle, from).ok()?;
+    Some((back.height() - start.height()).abs() >= RETRACE_TOLERANCE ||
+        middle.is_some_and(|s| (back_middle.height() - s.height()).abs() >= RETRACE_TOLERANCE))
 }
 
 fn probe_step(state: &State, from: f64, to: f64, jump: f64, solve: &impl Fn(&State, f64) -> Result<State, String>) -> Step {
@@ -186,26 +196,23 @@ fn probe_step(state: &State, from: f64, to: f64, jump: f64, solve: &impl Fn(&Sta
         Ok(s) => s,
         Err(e) => return Step::ForwardFailure(e),
     };
-    let Ok(reverse_middle) = solve(&next, mid) else { return Step::ReverseFailure(next) };
-    let Ok(returned) = solve(&reverse_middle, from) else { return Step::ReverseFailure(next) };
-    let end_mismatch = (returned.height() - state.height()).abs() >= 1e-7;
-    let mid_mismatch = match &middle {
-        Ok(s) => (reverse_middle.height() - s.height()).abs() >= 1e-7,
-        Err(e) if !end_mismatch => return Step::ForwardFailure(e.clone()),
-        Err(_) => false,
-    };
-    if end_mismatch || mid_mismatch { return Step::Hysteretic(next); }
-    if (next.height() - state.height()).abs() > jump { return Step::LargeReversible(next); }
+    match nonretracing(state, middle.as_ref().ok(), &next, from, mid, solve) {
+        None => return Step::ReverseFailure(next),
+        Some(true) => return Step::Hysteretic(next),
+        Some(false) => {}
+    }
+    let mut interior = match middle { Ok(s) => s, Err(e) => return Step::ForwardFailure(e) };
+    if (next.height() - state.height()).abs() > jump { return Step::NeedsSubdivision(next); }
     let mut lower = None;
     let mut upper = None;
     let (mut a, mut b) = (from, to);
-    let mut interior = middle.unwrap();
-    for _ in 0..8 {
+    for refinement in 0..=8 {
         let left = lower.as_ref().unwrap_or(state);
         let right = upper.as_ref().unwrap_or(&next);
         let lower_change = (interior.height() - left.height()).abs();
         let upper_change = (right.height() - interior.height()).abs();
-        if lower_change.max(upper_change) <= 2. * lower_change.min(upper_change) + 1e-7 { break; }
+        if lower_change.max(upper_change) <= 2. * lower_change.min(upper_change) + 1e-7 { return Step::Continuous(next); }
+        if refinement == 8 { break; }
         let half = 0.5 * (a + b);
         let (start, end, lo, hi) = if lower_change > upper_change {
             (left, &interior, a, half)
@@ -215,7 +222,7 @@ fn probe_step(state: &State, from: f64, to: f64, jump: f64, solve: &impl Fn(&Sta
         let q = 0.5 * (lo + hi);
         let forward = match solve(start, q) { Ok(s) => s, Err(e) => return Step::ForwardFailure(e) };
         let reverse = match solve(end, q) { Ok(s) => s, Err(_) => return Step::ReverseFailure(next) };
-        if (forward.height() - reverse.height()).abs() >= 1e-7 { return Step::Hysteretic(next); }
+        if (forward.height() - reverse.height()).abs() >= RETRACE_TOLERANCE { return Step::Hysteretic(next); }
         if lower_change > upper_change {
             upper = Some(interior);
             b = half;
@@ -225,7 +232,16 @@ fn probe_step(state: &State, from: f64, to: f64, jump: f64, solve: &impl Fn(&Sta
         }
         interior = forward;
     }
-    Step::Continuous(next)
+    Step::NeedsSubdivision(next)
+}
+
+fn confirm_switch_via(start: &State, from: f64, via: f64, to: f64, expected: &State,
+                      solve: &impl Fn(&State, f64) -> Result<State, String>) -> Option<()> {
+    if via == from || via == to { return None; }
+    let middle = solve(start, via).ok()?;
+    let end = solve(&middle, to).ok()?;
+    let matches_endpoint = (end.height() - expected.height()).abs() < RETRACE_TOLERANCE;
+    (matches_endpoint && nonretracing(start, Some(&middle), &end, from, via, solve)?).then_some(())
 }
 
 fn retraced_step(state: &State, from: f64, to: f64, solve: impl Fn(&State, f64) -> Result<State, String>) -> Result<State, String> {
@@ -285,7 +301,10 @@ fn cycle_step(state: &State, bracket: [f64; 2], jump: f64, depth: usize, snaps: 
             let mut refined = None;
             let (mut low_load, mut high_load) = (from, to);
             let mut trial = middle;
-            for _ in 0..depth {
+            for remaining in (0..depth).rev() {
+                if trial == low_load || trial == high_load {
+                    return Err(unresolved([low_load, high_load], refined.as_ref().unwrap_or(state), &high));
+                }
                 match probe_step(refined.as_ref().unwrap_or(state), low_load, trial, jump, solve) {
                     Step::Continuous(left) => {
                         match probe_step(&left, trial, high_load, jump, solve) {
@@ -296,7 +315,7 @@ fn cycle_step(state: &State, bracket: [f64; 2], jump: f64, depth: usize, snaps: 
                                 low_load = trial;
                                 refined = Some(left);
                             }
-                            Step::ReverseFailure(s) | Step::LargeReversible(s) => return Err(unresolved([trial, high_load], &left, &s)),
+                            Step::ReverseFailure(s) | Step::NeedsSubdivision(s) => return Err(unresolved([trial, high_load], &left, &s)),
                             Step::ForwardFailure(_) => return Err(("unresolved_switch", json!({
                                 "bracket": [trial, high_load], "loading": loading, "from": left.height(), "to": null
                             }))),
@@ -307,19 +326,28 @@ fn cycle_step(state: &State, bracket: [f64; 2], jump: f64, depth: usize, snaps: 
                         high_load = trial;
                     }
                     Step::ReverseFailure(s) => return Err(unresolved([low_load, trial], refined.as_ref().unwrap_or(state), &s)),
-                    Step::ForwardFailure(_) | Step::LargeReversible(_) => {
+                    Step::ForwardFailure(_) | Step::NeedsSubdivision(_) if remaining > 0 => {
                         trial = 0.5 * (low_load + trial);
                         continue;
                     }
+                    Step::ForwardFailure(_) | Step::NeedsSubdivision(_) => {
+                        let failure = || unresolved([low_load, high_load], refined.as_ref().unwrap_or(state), &high);
+                        let left = refined.as_ref().ok_or_else(failure)?;
+                        let via = 0.5 * (trial + high_load);
+                        confirm_switch_via(left, low_load, via, high_load, &high, solve).ok_or_else(failure)?;
+                    }
+                }
+                if remaining == 0 {
+                    snaps.push(json!({ "load": 0.5 * (low_load + high_load), "uncertainty": (high_load - low_load).abs() / 2.,
+                        "bracket": [low_load, high_load], "from": refined.as_ref().unwrap_or(state).height(), "to": high.height(), "loading": loading }));
+                    if high_load == to { return Ok(high); }
+                    return cycle_step(&high, [high_load, to], jump, depth - 1, snaps, solve);
                 }
                 trial = 0.5 * (low_load + high_load);
             }
-            snaps.push(json!({ "load": 0.5 * (low_load + high_load), "uncertainty": (high_load - low_load).abs() / 2.,
-                "bracket": [low_load, high_load], "from": refined.as_ref().unwrap_or(state).height(), "to": high.height(), "loading": loading }));
-            if high_load == to { return Ok(high); }
-            return cycle_step(&high, [high_load, to], jump, depth.saturating_sub(1), snaps, solve);
+            return Err(unresolved([low_load, high_load], refined.as_ref().unwrap_or(state), &high));
         }
-        Step::LargeReversible(next) if depth == 0 => return Err(unresolved(bracket, state, &next)),
+        Step::NeedsSubdivision(next) if depth == 0 => return Err(unresolved(bracket, state, &next)),
         Step::ForwardFailure(_) if depth == 0 => return Err(("unresolved_step", json!({ "bracket": bracket, "loading": loading }))),
         _ => {}
     }
@@ -423,7 +451,6 @@ mod narrow_hysteresis {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn a_reversible_discontinuity_remains_unresolved_at_the_subdivision_limit() {
         let strip = Strip { a: 0.5, b: 0.5 };
         for jump in [HEIGHT_INCREMENT.next_down(), HEIGHT_INCREMENT, HEIGHT_INCREMENT.next_up()] {
@@ -439,10 +466,10 @@ mod narrow_hysteresis {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn a_coarse_basin_change_without_a_successful_finer_probe_stays_unresolved() {
         let strip = Strip { a: 0.5, b: 0.5 };
-        for bracket in [[0., 1.], [1., 0.]] {
+        let adjacent = 1_f64.next_up();
+        for bracket in [[0., 1.], [1., 0.], [1., adjacent], [adjacent, 1.]] {
             let [from, to] = bracket;
             let mut events = Vec::new();
             let result = cycle_step(&state(&strip, 0.), bracket, HEIGHT_INCREMENT, 8, &mut events, &|s, q| {
@@ -458,7 +485,6 @@ mod narrow_hysteresis {
     }
 
     #[test]
-    #[ignore = "known wrong result: #2505"]
     fn failed_final_refinement_withholds_the_previous_switch_estimate() {
         let strip = Strip { a: 0.5, b: 0.5 };
         let result = |depth| {
@@ -473,6 +499,35 @@ mod narrow_hysteresis {
         };
         assert_eq!(result(0)["bracket"], json!([0., 1.]));
         assert_eq!(result(2)["bracket"], json!([0., 0.5]));
+    }
+
+    #[test]
+    fn an_inaccessible_midpoint_needs_a_complete_alternate_crossing() {
+        let strip = Strip { a: 0.5, b: 0.5 };
+        for failure in [None, Some("forward"), Some("endpoint"), Some("reverse"), Some("different landing")] {
+            let mut events = Vec::new();
+            let result = cycle_step(&state(&strip, 0.), [0., 1.], HEIGHT_INCREMENT, 2, &mut events, &|s, q| {
+                let on_upper = s.height() >= 20.;
+                if q == 0.875 && ((!on_upper && failure == Some("forward")) || (on_upper && failure == Some("reverse"))) {
+                    return Err("no interior equilibrium".into());
+                }
+                if s.height() == 20.875 && q == 1. {
+                    if failure == Some("endpoint") { return Err("no endpoint equilibrium".into()); }
+                    if failure == Some("different landing") { return Ok(state(&strip, 40.)); }
+                }
+                if on_upper || q == 1. || q == 0.875 { return Ok(state(&strip, 20. + q)); }
+                if q <= 0.5 { return Ok(state(&strip, q)); }
+                Err("no equilibrium on approach".into())
+            });
+            if failure.is_none() {
+                assert!(result.is_ok());
+                assert_eq!(events.len(), 1);
+                assert_eq!(events[0]["bracket"], json!([0.5, 1.]));
+            } else {
+                assert_eq!(result.err().unwrap().1["bracket"], json!([0.5, 1.]));
+                assert!(events.is_empty());
+            }
+        }
     }
 
     #[test]
