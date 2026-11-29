@@ -644,6 +644,24 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-10000) - (-9999.999995)');
   });
 
+  it.skip.each([0, 4])('known wrong result: #2595 — concentrated couple at member endpoint %s', at => {
+    const { bar } = cantilever();
+    modelStore.addPointLoadOnElement(bar, at, 0, { my: 10 });
+    const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
+    if (figure?.kind !== 'fig') throw new Error('Missing moment diagram');
+    const values = figure.sketch.diagram!.members.find(m => m.member === bar)!.values;
+    expect(values.filter(([t]) => t === at / 4).map(([, value]) => value)).toEqual([10, 0]);
+  });
+
+  it.skip('known wrong result: #2595 — cancellation digits can extend beyond ten decimal places', () => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, 0, 0, -0.99999999999);
+    modelStore.addNodalLoad(tip, 0, 0, 1);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-1) - (-0.99999999999)');
+  });
+
   it('known wrong result: #2595 — two opposing couples preserve the support reaction in every output', () => {
     const { base, tip } = cantilever();
     const free = 10000, fixed = -9999.999995;
