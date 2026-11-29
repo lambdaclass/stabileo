@@ -645,6 +645,15 @@ describe.each([false, true])('compatibility section and support results, inexten
     else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
   });
 
+  it.skip.each(['x', 'z'])('known wrong result: #2595 — support force substitution retains the net force along %s', dir => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, dir === 'x' ? -1000 : 0, dir === 'z' ? -1000 : 0, 0);
+    modelStore.addNodalLoad(tip, dir === 'x' ? 1000.01 : 0, dir === 'z' ? 1000.01 : 0, 0);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumF' + dir);
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-1000.01) - (-1000)');
+  });
+
   it('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
     const { base, tip } = cantilever();
     modelStore.addNodalLoad(base, 0, 0, -9999.999995);

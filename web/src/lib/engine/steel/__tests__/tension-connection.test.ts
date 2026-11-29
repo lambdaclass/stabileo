@@ -301,3 +301,13 @@ describe('presets fill topology, never a dimension', () => {
     expect(presetConnection('singleAngle1Line')).toMatchObject({ diameterMm: 16, lines: 1, connected: 'legH' });
   });
 });
+
+it.skip.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace retains fractional connection dimensions', kind => {
+  const end: EndConnection = kind === 'bolted'
+    ? { kind, connected: 'legH', diameterMm: 20, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 100.4 }
+    : { kind, connected: 'legH', weld: 'longitudinal', lengthMm: 100.4 };
+  const result = ok(endNetArea(L100, end));
+  const row = result.messages?.find(message => message.key === 'steel.tc.calc.u');
+  expect(row?.params?.L).toBe(100.4);
+  expect(result.steps.find(step => step.includes('(D.3.2)'))).toContain('/100.4');
+});
