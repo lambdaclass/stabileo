@@ -410,12 +410,16 @@ fn compression_let_off_as_round_off_still_counts_once_a_combination_scales_it_up
     assert_eq!(second_order(&combined.structured_diagnostics), vec![]);
 
     let mut value = serde_json::to_value(cantilever_3d(1, -1.0, E, 1e-9, IDENTITY, [0.0; 3])).unwrap();
-    value["supports"]["1"]["ry"] = json!(false);
-    value["supports"]["1"]["ky"] = json!(1e12);
+    value["supports"]["1"]["rx"] = json!(false);
+    value["supports"]["1"]["kx"] = json!(1e12);
     let tiny = solve_3d(&serde_json::from_value(value).unwrap()).unwrap();
-    assert_eq!(second_order(&tiny.structured_diagnostics), vec![], "3D: a spring support bounds nothing, and 1e-9 kN is round-off");
-    let combined = combine_results_3d_refs(&[CombinationFactor { case_id: 1, factor: 1e10 }], &[(1, &tiny)]).unwrap().unwrap();
-    assert_eq!(second_order(&combined.structured_diagnostics), warned(vec![]));
+    assert_eq!(second_order(&tiny.structured_diagnostics), vec![]);
+    for (force, expected) in [(10.0, vec![]), (20.0, warned(vec![]))] {
+        let combined = combine_results_3d_refs(&[CombinationFactor { case_id: 1, factor: force / 1e-9 }], &[(1, &tiny)]).unwrap().unwrap();
+        let ratio = combined.result_summary.unwrap().second_order_ratio.unwrap();
+        assert!((ratio - cantilever_ratio(force)).abs() < 1e-12);
+        assert_eq!(second_order(&combined.structured_diagnostics), expected);
+    }
 }
 
 /// #1607: results from outside the engine can arrive with no screen; such a case is judged by
