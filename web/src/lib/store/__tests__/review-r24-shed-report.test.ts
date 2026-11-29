@@ -73,3 +73,13 @@ it('known wrong result: #2595 — the portal retains its three pre-change member
     [3, 246.87817482657803, 81.33203411897178, 267.0381],
   ]);
 });
+
+it('known wrong result: #2595 — the portal prints the unit conversion and the applicable buckling cap', () => {
+  expect(runSteelCheck()).toEqual({ checked: 3 });
+  for (const member of verificationStore.steel) {
+    expect(member.compression?.steps).toContainEqual(expect.stringMatching(/Pn = Fcr·Ag = [\d.]+·5380·10⁻³ = [\d.]+ kN/));
+    expect(member.shear?.steps).toContainEqual(expect.stringContaining('Fy·Aw·Cv = 0,6·250·1978·1·10⁻³ = 296.71 kN'));
+    const moment = member.elementId === 3 ? 'min(Mcr, Mp) = 90.37' : 'min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = 157.11';
+    expect(member.flexureZ?.steps).toContainEqual(expect.stringContaining(moment + ' kN·m'));
+  }
+});
