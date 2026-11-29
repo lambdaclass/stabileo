@@ -145,6 +145,42 @@
     verifiedBody = { results: eduStore.results, values };
   }
   let fbRevealed = $state<Record<string, boolean>>(blankRecord(() => false));
+  let verdictResult = untrack(() => eduStore.results);
+  $effect.pre(() => {
+    const results = eduStore.results;
+    if (results === verdictResult) return;
+    verdictResult = results;
+    untrack(() => {
+      for (const [i, flags] of revealedReactions.entries()) {
+        for (const dof of Object.keys(flags)) {
+          if (flags[dof]) reactionAnswers[i][dof] = '';
+          flags[dof] = false;
+          reactionVerif[i][dof] = 'pending';
+        }
+      }
+      for (const [i, revealed] of revealedChars.entries()) {
+        if (revealed) charAnswers[i] = '';
+        revealedChars[i] = false;
+        charVerif[i] = 'pending';
+      }
+      for (const [i, revealed] of revealedDiagrams.entries()) {
+        if (revealed) diagramAnswers[i] = '';
+        revealedDiagrams[i] = false;
+        diagramVerif[i] = 'pending';
+      }
+      for (const key of fbKeys) {
+        if (fbRevealed[key]) fbAnswers[key] = '';
+        fbRevealed[key] = false;
+      }
+      shapeVerif = shapeVerif.map(() => 'pending');
+      kinematicVerif = 'pending';
+      kinematicDegreeVerif = 'pending';
+      hints = [];
+      diagramHints = [];
+      charHints = [];
+      submissionCode = '';
+    });
+  });
   const fbTruth = $derived(freeBody ? freeBodyTruth(freeBody.model, freeBody.bars, eduStore.results?.elementForces) : null);
   const freeBodyComplete = $derived(fbKeys.every((k) => fbVerif[k] === 'correct'));
 

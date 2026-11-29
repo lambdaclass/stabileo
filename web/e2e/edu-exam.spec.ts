@@ -695,19 +695,95 @@ for (const refusal of [false, true]) {
   });
 }
 
-test.skip('@smoke known wrong result: #1927 — a new solve releases verified shapes and revealed numeric answers', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — a new solve releases verified shapes and revealed numeric answers', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await person(context, new Backend(), TEACHER, [{ ...SPEC, diagramShapeQuestions: [{ diagram: 'M', correct: 'auto' }] }]);
   await page.goto('/app/education?e2e=1');
   await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
   await page.getByTestId('edu-practice').click();
   await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  const reaction = page.locator('.dof-input input').first();
+  await reaction.fill('12345');
+  await page.locator('.verify-btn').first().click();
+  await page.locator('.reveal-btn').first().click();
+  await expect(reaction).toHaveValue(/^[+-]?0(?:[.,]0+)?$/);
   await page.getByTestId('edu-step-diagrams').click();
   const shape = page.locator('input[name="shape-0"][value="quadratic"]');
   await shape.check();
   await page.locator('button').filter({ hasText: /verify shapes/i }).click();
+  await page.getByTestId('edu-step-diagrams').click();
   await expect(shape).toBeDisabled();
-  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+  await page.evaluate(async () => {
+    window.__stabileoActions.updateLoad(1, { qI: 0, qJ: 0 });
+    await window.__stabileoActions.solve();
+  });
   await expect(shape).toBeEnabled();
+  await page.getByTestId('edu-step-reactions').click();
+  await expect(reaction).toBeEditable();
+  await expect(reaction).toHaveValue('');
   await context.close();
+});
+
+test('@smoke #1927 — a teacher can export submitted attempts when WASM initialization fails', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const now = new Date().toISOString();
+  backend.attempts.set('new', { id: 'new', assignment_id: 'asg', account_id: STUDENT.id, revision: 1,
+    seed: SEED, started_at: now, deadline_at: now, submitted_at: now, answers: { written: 'saved response' } });
+  const context = await browser.newContext();
+  const page = await person(context, backend, TEACHER, []);
+  await context.route(/dedaliano_engine_bg[^/]*\.wasm/, route => route.fulfill({ status: 503, body: '' }));
+  await page.goto('/app/education?e2e=1');
+  const row = page.getByTestId('assignment-row').filter({ hasText: SPEC.title });
+  await row.getByTestId('assignment-attempts').click();
+  await expect(row.getByTestId('attempt-row')).toContainText(STUDENT.name);
+  await expect(row.getByTestId('attempt-score')).toHaveText('This attempt could not be marked in this browser.');
+  expect(await downloadGrades(page)).toContain(STUDENT.email);
+  await row.getByTestId('attempt-detail').click();
+  await expect(row.getByText(/saved response/)).toBeVisible();
+  await context.close();
+});
+
+test('@smoke #1927 — a pending edit owns its dialog until the request finishes', async ({ browser }) => {
+  const { backend } = sketchAssignment();
+  const context = await browser.newContext();
+  const page = await person(context, backend, TEACHER, []);
+  await page.goto('/app/education?e2e=1');
+  const row = page.getByTestId('assignment-row').filter({ hasText: SPEC.title });
+  await row.getByRole('button', { name: 'edit', exact: true }).click();
+  const dialog = page.getByTestId('assign-dialog');
+  await dialog.getByTestId('assign-name').fill('Committed edit');
+  let resume!: () => void;
+  const pending = new Promise<void>(resolve => { resume = resolve; });
+  const sent = page.waitForRequest(r => r.url().endsWith('/assignments/asg') && r.method() === 'PUT');
+  await page.route('**/assignments/asg', async route => { await pending; await backend.handle(route); });
+  try {
+    await dialog.getByTestId('assign-save').click();
+    await sent;
+    await expect(dialog.locator('button.ghost')).toBeDisabled();
+    await page.locator('.backdrop').dispatchEvent('click');
+    await expect(dialog).toBeVisible();
+    resume();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('assignment-row')).toContainText('Committed edit');
+  } finally { resume(); await context.close(); }
+});
+
+test('@smoke #1927 — a shared link waiting for WASM respects a newer exercise selection', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await person(context, new Backend(), TEACHER, [SPEC]);
+  const shared = { ...SPEC, id: 'shared-cold', title: 'Deferred shared exercise' };
+  const hash = Buffer.from(JSON.stringify({ stabileoExercise: 1, exercise: shared })).toString('base64');
+  let resume!: () => void;
+  const pending = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(/dedaliano_engine_bg[^/]*\.wasm/, async route => { await pending; await route.continue(); });
+  try {
+    await page.goto('/app/education?e2e=1#edu-ex=' + hash, { waitUntil: 'domcontentloaded' });
+    await page.locator('.exercise-card').filter({ hasText: SPEC.title }).click();
+    const gate = page.getByTestId('edu-variant-gate');
+    await expect(gate).toContainText(SPEC.title);
+    resume();
+    await page.waitForFunction(() => window.__stabileo?.solverReady?.());
+    await expect(gate).toContainText(SPEC.title);
+    await expect(gate).not.toContainText(shared.title);
+  } finally { resume(); await context.close(); }
 });
