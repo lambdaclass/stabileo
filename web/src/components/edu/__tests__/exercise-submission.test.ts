@@ -133,3 +133,15 @@ it.each([undefined, 'M', 'V'] as const)('the review preserves a sketch conventio
     if (diagram) expect(html).toMatch(diagram === 'M' ? /class="ds-sign[^>]*>−</ : /class="ds-sign[^>]*>\+</);
   }
 });
+
+it.skip('known wrong result: #1927 a reused exercise ID cannot assign a convention to a legacy sketch', async () => {
+  const { getExerciseSpecs } = await import('../exercise-data');
+  const spec = { ...getExerciseSpecs()[0]!, diagramSketchQuestions: [{ diagram: 'V' as const, elementIndex: 0 }] };
+  const submission: Submission = { ...SUB, exerciseId: spec.id, exerciseRevision: 'a-different-revision',
+    answers: [{ label: 'Drawing', key: 'sk:0', answer: '', outcome: 'pending', sketch: {
+      points: [{ t: 0, value: 0 }, { t: 1, value: -1 }], powers: ['linear'],
+    } }] };
+  const html = render(Review, { props: { submission, spec, onclose() {} } }).body;
+  expect(html).toContain('(1, -1)');
+  expect(html).not.toContain('class="ds-curve');
+});
