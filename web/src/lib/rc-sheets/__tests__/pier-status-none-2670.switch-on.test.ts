@@ -9,7 +9,7 @@ const wall = (status: RowStatus, ok = true) => ({ family: 'wall', key: 'wall:M1:
 const statusOf = (c: RowStatus, w: RowStatus, ok = true) => verticalPiers([col(c)], [wall(w, ok)])[0]!.status;
 
 describe('a pier with a member that has no verdict', () => {
-  it.skip('known wrong result: #2670 has no verdict either', () => {
+  it('has no verdict either', () => {
     expect(statusOf('none', 'ok')).toBe('none');
     expect(statusOf('ok', 'none')).toBe('none');
     expect(statusOf('warn', 'none')).toBe('none');

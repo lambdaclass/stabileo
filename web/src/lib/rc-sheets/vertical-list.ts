@@ -30,6 +30,7 @@ export function verticalLevels(columns: ReadonlyArray<{ level?: string }>, walls
 
 function pierStatus(rows: readonly VerticalRow[], ok: boolean): RowStatus {
   if (!ok || rows.some((r) => r.status === 'fail')) return 'fail';
+  if (!rows.length || rows.some((r) => r.status === 'none')) return 'none';
   return rows.length && rows.every((r) => r.status === 'warn') ? 'warn' : 'ok';
 }
 
