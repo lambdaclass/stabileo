@@ -152,7 +152,7 @@ it('known wrong result: #1927 — the envelope probe recovers crossing moment ca
   expect(envelopeRangeAt(data, 3, 0.5)).toBeNull();
 });
 
-it.skip('known wrong result: #1927 — the painted envelope follows both moment fields through their crossing', async () => {
+it('known wrong result: #1927 — the painted envelope follows both moment fields through their crossing', async () => {
   const { envelopeRangeAt, drawEnvelopeDiagrams } = await import('../draw-diagrams');
   const data = { kind: 'moment' as const, elements: [{ elementId: 3, tPositions: [0, 1],
     posValues: [20, 20], negValues: [10, 10] }], globalMax: 20 };

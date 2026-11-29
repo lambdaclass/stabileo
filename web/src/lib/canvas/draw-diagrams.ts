@@ -1,9 +1,10 @@
 // Render M, V, N diagrams on Canvas 2D
 
+import { envelopeStations } from '../engine/member-diagram';
 import { transverseSign } from '../engine/transverse-sign-2d';
 import type { AnalysisResults, EnvelopeDiagramData } from '../engine/types';
 import { createLabelCollector, type LabelCollector } from './label-layout';
-import { computeDiagramValueAt, computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
+import { planarCurve, computeDiagramValueAt, computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
 import { type UnitSystem, formatDiagramValue, toDisplay } from '../utils/units';
 import { formatBound } from '../utils/certificate-format';
 
@@ -367,13 +368,59 @@ export function envelopeRangeAt(
   return data.kind === 'moment' ? [-upper, -lower] : [lower, upper];
 }
 
+type EnvelopeSource = Pick<AnalysisResults, 'elementForces'>;
+
+const envelopeCache = new WeakMap<EnvelopeDiagramData, { sources: EnvelopeSource[]; moving: boolean; data: EnvelopeDiagramData }>();
+
+function recoverDrawing(data: EnvelopeDiagramData, sources: EnvelopeSource[], moving: boolean): EnvelopeDiagramData {
+  if (!sources.length) return data;
+  const cached = envelopeCache.get(data);
+  if (cached?.moving === moving && cached.sources.length === sources.length && sources.every((s, i) => cached.sources[i] === s)) return cached.data;
+  const rows = sources.map(s => new Map(s.elementForces.map(f => [f.elementId, f])));
+  let globalMax = 0;
+  const elements = data.elements.flatMap(elem => {
+    const forces = rows.flatMap(byId => byId.get(elem.elementId) ?? []);
+    if (forces.length !== sources.length) return [];
+    const curves = forces.map(f => planarCurve(data.kind, f));
+    const positions = envelopeStations(curves, forces[0]!.length, elem.tPositions);
+    const tPositions: number[] = [], posValues: number[] = [], negValues: number[] = [];
+    for (const t of positions) {
+      for (const right of t === 0 ? [true] : t === 1 ? [false] : [false, true]) {
+        let lower = Infinity, upper = -Infinity;
+        for (const curve of curves) {
+          const v = curve.value({ t, right });
+          lower = Math.min(lower, v);
+          upper = Math.max(upper, v);
+        }
+        if (moving && data.kind !== 'moment' && (t === 0 || t === 1)) {
+          const end = elem.tPositions.indexOf(t);
+          lower = Math.min(lower, elem.negValues[end]!);
+          upper = Math.max(upper, elem.posValues[end]!);
+        }
+        if (tPositions.at(-1) === t && negValues.at(-1) === lower && posValues.at(-1) === upper) continue;
+        tPositions.push(t);
+        negValues.push(lower);
+        posValues.push(upper);
+        globalMax = Math.max(globalMax, Math.abs(lower), Math.abs(upper));
+      }
+    }
+    return [{ elementId: elem.elementId, tPositions, negValues, posValues }];
+  });
+  const recovered = { kind: data.kind, elements, globalMax };
+  envelopeCache.set(data, { sources, moving, data: recovered });
+  return recovered;
+}
+
 export function drawEnvelopeDiagrams(
   envelopeData: EnvelopeDiagramData,
   dc: DrawContext,
   scaleMult: number = 1,
   showAllValues: boolean = false,
   towardLocalAxes: boolean = false,
+  sources: Iterable<EnvelopeSource> = [],
+  moving = false,
 ): boolean {
+  envelopeData = recoverDrawing(envelopeData, [...sources], moving);
   let painted = false;
   if (envelopeData.globalMax < 1e-10) return false;
 

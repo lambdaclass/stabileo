@@ -130,6 +130,10 @@
       : resultsStore.movingLoadShowEnvelope ? resultsStore.movingLoadEnvelope?.fullEnvelope : null;
   }
 
+  function envelopeSources(moving: boolean) {
+    return moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : resultsStore.screen.envelopeSources.values();
+  }
+
   function diagramProbe(kind: DiagramKind, id: number, station: number) {
     const envelope = activeEnvelope();
     if (!envelope) {
@@ -137,7 +141,7 @@
       return forces ? { value: diagramPointValue(kind, station, forces), bounds: undefined } : null;
     }
     const moving = !resultsStore.screen.envelopeActive;
-    const states = moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : resultsStore.screen.envelopeSources.values();
+    const states = envelopeSources(moving);
     const bounds = envelopeRangeAt(envelope[kind], id, station, states, moving);
     return { value: bounds?.[0] ?? null, bounds: bounds ?? undefined };
   }
@@ -1429,7 +1433,9 @@
           const envData = dkind === 'moment' ? envSrc.moment
                         : dkind === 'shear'  ? envSrc.shear
                         :                       envSrc.axial;
-          const drewEnvelope = drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(), resultsStore.drawPositiveTowardLocalAxes);
+          const moving = !resultsStore.screen.envelopeActive;
+          const drewEnvelope = drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(),
+            resultsStore.drawPositiveTowardLocalAxes, envelopeSources(moving), moving);
           if (probe && drewEnvelope) canvas.dataset.paintedResults = 'true';
           // Draw envelope legend
           if (!exportFrame) {
