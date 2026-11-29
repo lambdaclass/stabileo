@@ -696,7 +696,7 @@ it('shows the elastic rank refusal for a tied truss without reporting a mechanis
   }
 });
 
-describe.skip('known wrong result: #1927 — guide restraints in the report and member explanation', () => {
+describe('known wrong result: #1927 — guide restraints in the report and member explanation', () => {
   for (const [guide, translation] of [['guidedX', 'uz'], ['guidedZ', 'ux']] as const) {
     for (const member of ['frame', 'truss'] as const) {
       it(`shows the active ${guide} restraints on a ${member}`, () => {
