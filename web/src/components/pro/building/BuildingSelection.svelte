@@ -33,7 +33,10 @@
   const parting = $derived.by(() => { void modelStore.modelVersion; return one ? slabsAlong(one) : []; });
   let asking = $state(false);
   let done = $state('');
-  $effect(() => { void picked; asking = false; });
+  /** The selection an edit left, so its message goes when another selection is made, not when the edit replaces the elements. */
+  let doneFor = '';
+  const pickedKey = $derived(picked.map((g) => g.id).sort((a, b) => a - b).join(','));
+  $effect(() => { if (pickedKey !== doneFor) { done = ''; asking = false; } });
 
   const levelZ = (g: Picked) => modelStore.grid?.levels.find((l) => l.id === (g.physical.levelTo ?? g.physical.levelFrom))?.z ?? uiStore.nodeCreateZ;
   const nameOf = (id: number) => modelStore.model.groups.get(id)?.name ?? `#${id}`;
@@ -50,7 +53,7 @@
     uiStore.setSelection(new Set(), els, true);
     if (plates.length) uiStore.selectPlates(plates, true);
   }
-  const say = (text: string) => { done = text; return text; };
+  const say = (text: string) => { done = text; doneFor = selectedPhysical().map((g) => g.id).sort((a, b) => a - b).join(','); return text; };
 
   /** Ask for a point on the plan, at the selection's level. */
   function pick(action: string, from: P2 | null, run: (p: P2) => string | null) {
