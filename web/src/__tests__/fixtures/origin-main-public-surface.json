@@ -131,9 +131,7 @@
       "en",
       "es",
       "pt",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/optimization/andreassen-2011": [
       "en",
@@ -142,9 +140,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/mechanics/biggins-2026": [
       "en",
@@ -153,9 +149,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/mechanics/heyman-1966": [
       "en",
@@ -164,9 +158,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/mechanics/vella-2024": [
       "en",
@@ -175,9 +167,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/mechanics/gay-neto-2014": [
       "en",
@@ -186,9 +176,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/cqc-1981": [
       "en",
@@ -197,9 +185,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/dadeppo-arch-1975": [
       "en",
@@ -208,9 +194,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/optimisation/fairclough-2026": [
       "en",
@@ -219,25 +203,19 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/stability/feher-sipos-varkonyi-2026": [
       "en",
       "es",
       "pt",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/stability/ferrari-sigmund-2025": [
       "en",
       "es",
       "pt",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/metamaterials/grossman-2026": [
       "en",
@@ -246,9 +224,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/lee-frame-1968": [
       "en",
@@ -257,9 +233,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/macneal-harder-1985": [
       "en",
@@ -268,9 +242,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/mattiasson-elastica": [
       "en",
@@ -279,9 +251,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/navier-plate": [
       "en",
@@ -290,25 +260,19 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/newmark-1959": [
       "en",
       "es",
       "pt",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/form-finding/pastrana-2026": [
       "en",
       "es",
       "pt",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/plastic-collapse": [
       "en",
@@ -317,9 +281,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/riks-crisfield": [
       "en",
@@ -328,9 +290,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/fracture/shauer-2025": [
       "en",
@@ -339,9 +299,7 @@
       "de",
       "fr",
       "tr",
-      "it",
-      "zh",
-      "nl"
+      "zh"
     ],
     "/research/benchmarks/shell-obstacle-course": [
       "en"
