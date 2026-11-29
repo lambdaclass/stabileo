@@ -17,6 +17,7 @@
   import BuildingReview from './building/BuildingReview.svelte';
   import ProGridPanel from './ProGridPanel.svelte';
   import BuildingStorey from './building/BuildingStorey.svelte';
+  import BuildingSelection from './building/BuildingSelection.svelte';
   import HelpTip from '../HelpTip.svelte';
   import { untrack } from 'svelte';
   import { physicalGroups } from '../../lib/store/physical';
@@ -70,6 +71,7 @@
   {#if missing}<p class="pk-warn bd-need" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>{/if}
   {#if last}<p class="pk-hint bd-result" data-testid="building-result" role="status">{last}</p>{/if}
   {#if DRAWN.has(tool) && ready}<BuildingStorey />{/if}
+  <BuildingSelection />
 
   {#if tool === 'site'}
     <BuildingSite />

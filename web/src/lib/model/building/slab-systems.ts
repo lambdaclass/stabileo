@@ -7,6 +7,7 @@
 import { modelStore } from '../../store/model.svelte';
 import { addPlateLoad, setPlateProperties } from '../../store/physical-plates';
 import { setSlabSystem } from '../../store/special-floors';
+import { removeFloorLoadDef } from '../../store/defined-loads';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
 
 export interface Ribs { h: number; c: number; spacing: number; rib: number }
@@ -25,20 +26,29 @@ export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight
 }
 
 /**
- * Seats a slab just placed as its typology: for a ribbed one, the equivalent thickness, the weight
- * load on the dead case and the system. Returns what it did, for the caller to say.
+ * Seats a slab as its typology: for a ribbed one, the equivalent thickness, the ribs' weight on
+ * the dead case and the system; for a solid one, none of them. A slab seated before loses the
+ * weight load it was given then, so a change of type leaves no stale load. Returns what it did.
  */
 export function seatSlabSystem(groupId: number, typology: string | undefined, ribs: Ribs, direction: 'x' | 'y'): { thickness: number; extraWeight: number } | null {
   const g = ribbedGeometry(typology, ribs);
-  if (!g) return null;
-  const m = ribbedModel(g);
+  const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
+  if (!g && !before) return null;
+  const m = g ? ribbedModel(g) : null;
   modelStore.batch(() => {
+    if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+    if (!g || !m) {
+      setSlabSystem(`S${groupId}`, null);
+      const grp = modelStore.model.groups.get(groupId);
+      if (grp) { const { ribs: _drop, ...rest } = (grp.data ?? {}) as Record<string, unknown>; void _drop; modelStore.setGroupData(groupId, rest); }
+      return;
+    }
     setPlateProperties(groupId, { thickness: m.thickness });
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    if (dead !== undefined && Math.abs(m.extraWeight) > 1e-6) addPlateLoad(groupId, dead, m.extraWeight);
+    const loadId = dead !== undefined && Math.abs(m.extraWeight) > 1e-6 ? addPlateLoad(groupId, dead, m.extraWeight) : null;
     setSlabSystem(`S${groupId}`, { ribbed: g, direction });
     const grp = modelStore.model.groups.get(groupId);
-    if (grp) modelStore.setGroupData(groupId, { ...(grp.data ?? {}), ribs: { ...ribs, direction } });
+    if (grp) modelStore.setGroupData(groupId, { ...(grp.data ?? {}), ribs: { ...ribs, direction, ...(loadId !== null ? { loadId } : {}) } });
   });
   return m;
 }

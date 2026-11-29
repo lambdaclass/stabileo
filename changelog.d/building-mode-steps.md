@@ -44,5 +44,15 @@ the model's points, ortho (F8), polar angles (F10) with their step, object track
 fixed X or Y direction. A point can be typed as a length, as `@dx;dy` from the last point, as
 `length<angle`, or as `x;y`.
 
+What was drawn is edited with the usual selection: a card at the top of the Selection panel, and in
+the Building panel, acts on the building elements selected. Columns and beams move by two points; a
+column takes along what frames into it. Beams are copied by two points, extended or trimmed to a
+point on their line, aligned so a face passes through a template line or another element's face,
+split where clicked, joined when in line, released at either end (marked with a circle in plan) and
+given the type set in the drawing bar; slabs take its thickness and type. A column's fixed point
+can be changed. Deleting a beam between two slabs asks which slab stays, and that slab then covers
+the panel the beam leaves. Each point is taken on the plan with the same snaps, aids and typed input
+as the drawing, and each edit is one undo step.
+
 Copying to other stories moved to Transform. The between-axes placing, the Tools tab, the scope
 widget in the corner and the Building card are gone.
