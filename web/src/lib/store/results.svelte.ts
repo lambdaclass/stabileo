@@ -1240,7 +1240,7 @@ function createResultsStore() {
      * taken from the old one's results does not describe the new one — its
      * case or combination ids name something else there.
      */
-    forgetView() { _viewBeforeClear = null; diagramHiddenBySwitch = null; screen.release(); }
+    forgetView() { _viewBeforeClear = null; diagramHiddenBySwitch = null; screen.release(); },
 
     /**
      * After a re-solve: show again what was on screen before the edit cleared
