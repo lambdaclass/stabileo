@@ -23,8 +23,9 @@ function checkModelDescription(template: string) {
   expect(template).toContain('m = ρAL/3 = {m} t');
 
   const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
-  expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/^])/u);
-  expect(rendered).toMatch(/(?<!\d)7 kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<![+−\d.,-])3 m(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<![+−\d.,-])7 kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
+  expect(template).toMatch(/(?<![+−\d.,-])\{rho\} kg\/m³(?![\p{L}\p{N}·/^])/u);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
   expect(template).toMatch(/\{m\} t(?![\p{L}\p{N}·/^])/u);
@@ -115,6 +116,8 @@ describe('Newmark SDOF benchmark', () => {
       expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
       expect(Object.values(translations[locale]).every(v => Array.isArray(v) ? v.length === 3 : v.length > 0)).toBe(true);
       for (const key of Object.keys(translations.en) as (keyof typeof translations.en)[]) {
+        const slots = (value: string | readonly string[]) => [value].flat().map(s => (s.match(/\{\w+\}/g) ?? []).sort());
+        expect(slots(translations[locale][key])).toEqual(slots(translations.en[key]));
         const reference = [translations.en[key]].flat();
         const localized = [translations[locale][key]].flat();
         expect(localized).toHaveLength(reference.length);
@@ -171,6 +174,11 @@ it('known wrong result: #2613 — a space-separated moment unit cannot label the
   expect(() => checkModelDescription(mutation)).toThrow();
 
 });
+it.each([['{L} m', '-{L} m'], ['{L} m', '0.{L} m'], ['{F} kN', '−{F} kN'], ['{F} kN', '0.{F} kN'], ['kg/m³', 'kg/m³/s']])(
+  'known wrong result: #2595 — reject the changed Newmark input %s to %s', (from, to) => {
+    expect(() => checkModelDescription(translations.it.description.replace(from, to))).toThrow();
+  },
+);
 
 it('bounds the coarse trace by the actual phase separation of two cosines', () => {
   const ratio = Math.max(...benchmark.ratios);

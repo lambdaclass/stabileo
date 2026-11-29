@@ -28,7 +28,7 @@ const words: Translations = {
   'course.statics.err.hypostatic': 'La structure est hypostatique : il n\'y a pas de structure de base isostatique à choisir.',
   'course.statics.err.noRedundants': 'Aucun ensemble de libérations ne laisse une structure de base stable.',
   'course.statics.err.tooHyperstatic': 'GH = {gh} dépasse le maximum de {max} inconnues de ce pas à pas.',
-  'course.statics.red.hinge': 'Moment dans la rotule ajoutée en {n}, à l\'extrémité de {m}',
+  'course.statics.red.hinge': 'Moment initial en bout de {m} en {n}, rétabli par les couples +X et −X de part et d’autre de la libération',
   'course.statics.castiglianoChosen': 'On utilise la structure de base que vous avez choisie dans la méthode des forces.',
 
   // Méthode des forces
@@ -65,7 +65,7 @@ const words: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'La bielle coupée est l\'inconnue hyperstatique : Xᵢ = 1 est une paire de forces unitaires opposées sur les deux lèvres de la coupure. En plus de déplacer la structure de base, elle allonge la bielle elle-même, et cet allongement 1·1·L/EA entre dans δᵢᵢ.',
   'course.statics.fm.terms.springs': 'Ressorts : rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Un ressort se déforme de R/k ; il apporte donc rᵢ·rⱼ/k : r est l\'effort du ressort dans chaque état et k sa raideur (k_θ et le moment, pour un ressort en rotation).',
-  'course.statics.fm.terms.springRedundant': 'Le ressort libéré est l\'inconnue hyperstatique : X est son effort. L\'appui se déplace de −X/k ; c\'est pourquoi δᵢᵢ ajoute la flexibilité du ressort, 1/k.',
+  'course.statics.fm.terms.springRedundant': 'Pour un ressort de translation, X est une force et −X/k un déplacement. Pour un ressort de rotation, X est un moment et −X/kθ une rotation. La souplesse correspondante s’ajoute à δᵢᵢ.',
   'course.statics.fm.s5.axialOff': 'Sans déformation axiale : les barres de portique n\'apportent que la flexion. Les bielles conservent leur terme axial.',
   'course.statics.fm.s5.axialKept': '{list} ne travaille qu\'axialement : sa ligne et sa colonne conservent le terme axial, car sans lui son équation ne dirait rien.',
   'course.statics.fm.s5.axialAll': 'Garder le terme axial dans quelques lignes seulement ne suffit pas ici : la matrice mélangée ne serait pas définie positive, donc pas une souplesse. Tous les coefficients gardent le terme axial.',
@@ -86,8 +86,8 @@ const words: Translations = {
   'course.statics.vw.target.relDispZ': 'Déplacement relatif vertical entre {n} et {m} : celui de {m} moins celui de {n}, positif vers le bas.',
   'course.statics.vw.target.relDispAngle': 'Déplacement relatif entre {n} et {m} dans la direction à {a}° de l\'horizontale : celui de {m} moins celui de {n}.',
   'course.statics.vw.target.relRot': 'Rotation relative entre {n} et {m} : la rotation de {m} moins celle de {n}, positive dans le sens antihoraire.',
-  'course.statics.vw.why.disp': 'Une force unitaire ne travaille que dans le déplacement de son point d\'application, selon sa propre direction : c\'est pourquoi le travail virtuel extérieur vaut 1·δ.',
-  'course.statics.vw.why.rot': 'Un couple unitaire travaille dans la rotation du nœud où il agit : le travail virtuel extérieur vaut 1·θ. C\'est pourquoi, pour une rotation, la charge virtuelle est un moment.',
+  'course.statics.vw.why.disp': '1·δ est la contribution de la charge unitaire. Une réaction virtuelle r sur un déplacement imposé c contribue aussi pour r·c.',
+  'course.statics.vw.why.rot': '1·θ est la contribution de la charge unitaire. Une réaction virtuelle r sur un déplacement imposé c contribue aussi pour r·c.',
   'course.statics.vw.why.relDisp': 'Deux forces unitaires égales et opposées, l’une en {n} et l’autre en {m}, travaillent dans la différence de leurs déplacements : 1·δ_{m} − 1·δ_{n} = 1·Δδ. Si elles agissent le long de la droite qui joint les deux nœuds, leur résultante et leur moment sont nuls ; dans toute autre direction la résultante reste nulle mais elles forment un couple ; les réactions découlent tout de même de l’équilibre de la structure et ne sont pas forcément nulles.',
   'course.statics.vw.why.relRot': 'Deux couples unitaires opposés, l\'un en {n} et l\'autre en {m}, travaillent dans la différence des rotations : 1·θ_{m} − 1·θ_{n} = 1·Δθ.',
   'course.statics.vw.extrasWhy': 'Les ressorts, les tassements et la température entrent aussi dans le bilan des travaux. Un ressort se déforme de R/k ; il absorbe donc r·R/k. Un appui qui tasse de c fait travailler sa réaction virtuelle, et ce travail se retranche : −r·c. La température provoque une déformation libre α·ΔT et une courbure α·Δt/h, dans lesquelles travaillent les efforts virtuels n et m.',

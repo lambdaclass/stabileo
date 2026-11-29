@@ -102,7 +102,7 @@ const words: Translations = {
   "course.plastic.st.upper": "Limite superiore",
   "course.plastic.st.boundsCaption": "Ogni tentativo racchiude λc tra un limite inferiore e uno superiore.",
   "course.plastic.st.result": "I due limiti coincidono: λc = {lambda}.",
-  "course.plastic.st.unfinished": "I tentativi non si sono chiusi da soli; il minimo su tutti i meccanismi dà λc = {lambda}.",
+  "course.plastic.st.unfinished": "I tentativi non si sono chiusi. I meccanismi esaminati danno un limite superiore: λc ≤ {lambda}.",
   "course.plastic.whatIsIt": "Che cosa c’è dietro?",
   "course.plastic.rotationTitle": "Rotazione plastica accumulata nella cerniera fino a questo passo",
   "course.plastic.rotationNote": "θp è la rotazione plastica di ogni cerniera: quanto deve ruotare la sezione mentre plasticizza senza rompersi. L’ultima cerniera del meccanismo ha θp = 0.",

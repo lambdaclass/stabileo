@@ -52,6 +52,20 @@ export function par(v: number, sig = 4, zeroBelow = 0): string {
   return v < 0 ? `(${s})` : s;
 }
 
+export function balanceSubstitution(ends: number[], applied: number, reaction: number): string {
+  const rounded = (v: number, digits: number) => {
+    if (v === 0) return 0;
+    const parts = decimalParts(v, digits);
+    return Number(parts.digits + 'e' + (parts.exponent ?? 0));
+  };
+  let digits = 4;
+  for (; digits < 17; digits++) {
+    const sum = ends.reduce((total, v) => total + rounded(v, digits), 0) - rounded(applied, digits);
+    if (num(sum, 4, 0) === num(reaction, 4, 0)) break;
+  }
+  return ends.map(value => par(value, digits, 0)).join(' + ') + ' - ' + par(applied, digits, 0);
+}
+
 /** A signed term to append to a sum: "+ 3.2" or "- 3.2". */
 export function term(v: number, sig = 4): string {
   return v < 0 ? `- ${num(-v, sig)}` : `+ ${num(v, sig)}`;

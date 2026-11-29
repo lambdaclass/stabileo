@@ -6,6 +6,7 @@ import { publicI18n } from '../../lib/i18n/store.svelte';
 
 /** Research interface and article strings; unsupported locales fall back to English. */
 export type ResearchStrings = {
+  researchLanguages: string;
   maxDamage: string;
   forceAxis: string;
   fractureToleranceNote: string;
@@ -913,10 +914,10 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     formEvidenceTitle: "Evidencia y tolerancias",
     formCheckLabel: "Frente a jax_fdm (10 verificaciones); 20 analíticas/del motor abajo",
     formComparison: "Datos propios: comparados con la Ec. (7) y jax_fdm; no se reproducen resultados numéricos del artículo.",
-    formDensityHint: "Introduce 0,5–2 kN/m.",
-    formLoadHint: "Introduce 1–8 kN.",
+    formDensityHint: "Ingresá entre 0,5 y 2 kN/m.",
+    formLoadHint: "Ingresá entre 1 y 8 kN.",
+    formEvidence: "Cinco casos comparan cada coordenada y fuerza con jax_fdm sin modificar en float64. Las tolerancias absolutas son 1e-12 m para coordenadas, 1e-12 kN para fuerzas de referencia y residuos, y 1e-9 kN para fuerzas del reticulado de producción. El archivo de validación registra cada error observado. La reproducción recorre cargas con el mismo solver Rust; no representa iteraciones de convergencia. Las escalas son unos 3 m, 3–12 kN y EA = 200000 kN. El margen de 1e-12 admite redondeo float64 del ensamblaje y Cholesky; 1e-9 kN admite cancelación al recuperar fuerzas elásticas desde desplazamientos pequeños con esta rigidez elevada.",
     researchLanguages: "Esta página está disponible en {languages}. En los demás idiomas se muestra la versión en inglés.",
-    formEvidence: "Cinco casos comparan cada coordenada y fuerza con jax_fdm sin modificar en float64. Las tolerancias absolutas son 1e-12 m para coordenadas, 1e-12 kN para fuerzas de referencia y residuos, y 1e-9 kN para fuerzas de la cercha de producción. El archivo de validación registra cada error observado. La reproducción recorre cargas con el mismo solver Rust; no representa iteraciones de convergencia. Las escalas son unos 3 m, 3–12 kN y EA = 200000 kN. El margen de 1e-12 admite redondeo float64 del ensamblaje y Cholesky; 1e-9 kN admite cancelación al recuperar fuerzas elásticas desde desplazamientos pequeños con esta rigidez elevada.",
     formReference: "Referencia: jax_fdm, MIT, revisión 9a17fd379071fb3511ca914f46e8d1e8c286460e. El manifiesto registra SHA-256 del archivo fuente, hashes de resultados y entorno instalado. No se ha confirmado que esta revisión corresponda a la publicación.",
     formEngineTitle: "Qué verifica el motor de producción",
     formEngine: "El editor recibe la geometría, las traslaciones fijas de los apoyos y la misma carga vertical como reticulado elástico lineal 3D. Con rigideces iguales, la simetría hace que sus fuerzas axiales coincidan con FDM. Los tests también verifican el desplazamiento vertical con la solución elástica exacta. Es un análisis separado de barras inicialmente sin tensión: no se transfieren pretensión ni rigidez geométrica.",
@@ -1893,7 +1894,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     springsTolerance: "Tolleranza",
     springsResult: "Risultato",
     springsLimitations: "Limiti",
-    springsNoReference: "Nessun codice di riferimento è pubblico. I confronti poggiano sul testo dell’articolo, sulle sue forme chiuse, sui dati vettoriali delle Figg. 7–9 e su una digitalizzazione della Fig. 5 raster (incertezza di lettura ±0,002, margine di confronto ±0,003).",
+    springsNoReference: "Nessun codice di riferimento è pubblico. I confronti poggiano sul testo dell’articolo, sulle sue forme chiuse, sui dati vettoriali delle Figg. 7–9 e su una digitalizzazione della Fig. 5 raster (incertezza di lettura stimata ±0,002, margine di confronto ±0,003).",
     springsNotImplemented: "Non abbiamo implementato il metodo semianalitico proprio dell’articolo (i tensori non affini W della sua Eq. 20 nell’approssimazione di campo medio); confrontiamo con i suoi risultati.",
     springsLinearOnly: "Risposta lineare attorno all’equilibrio. L’articolo invece minimizza l’energia non lineare all’1% di deformazione.",
     springsSynchronous: "La riproduzione automatica usa fotogrammi registrati del solutore nativo. Il ricalcolo in tempo reale gira in un worker terminabile.",
@@ -3696,9 +3697,9 @@ const SHELL_TRANSLATIONS: Record<string, Partial<ResearchStrings>> = {
 
 export const RESEARCH_DICTIONARIES = {
   ...STRINGS,
-  de: { ...STRINGS.en, ...springTranslations.de, ...shauerLocales.de, ...pastranaLocales.de, ...SHELL_TRANSLATIONS.de },
-  fr: { ...STRINGS.en, ...springTranslations.fr, ...shauerLocales.fr, ...pastranaLocales.fr, ...SHELL_TRANSLATIONS.fr },
-  tr: { ...STRINGS.en, ...springTranslations.tr, ...shauerLocales.tr, ...pastranaLocales.tr, ...SHELL_TRANSLATIONS.tr },
+  de: { ...STRINGS.en, ...springTranslations.de, ...shauerLocales.de, ...pastranaLocales.de, ...SHELL_TRANSLATIONS.de, researchLanguages: "Diese Seite ist auf {languages} verfügbar. In anderen Sprachen wird die englische Fassung angezeigt." },
+  fr: { ...STRINGS.en, ...springTranslations.fr, ...shauerLocales.fr, ...pastranaLocales.fr, ...SHELL_TRANSLATIONS.fr, researchLanguages: "Cette page est disponible en {languages}. Pour les autres langues, la version anglaise est affichée." },
+  tr: { ...STRINGS.en, ...springTranslations.tr, ...shauerLocales.tr, ...pastranaLocales.tr, ...SHELL_TRANSLATIONS.tr, researchLanguages: "Bu sayfa şu dillerde sunulur: {languages}. Diğer dillerde İngilizce sürüm gösterilir." },
 } as Record<string, ResearchStrings>;
 
 export function rs(): ResearchStrings {
@@ -3726,7 +3727,7 @@ export const STATUS_NAMES: Record<string, Record<string, string>> = {
   tr: { proposed: 'Önerildi', 'reference-reproduced': 'Referans yeniden üretildi', 'implementation-in-progress': 'Uygulama sürüyor', 'numerically-validated': 'Sayısal olarak doğrulandı', 'published-figures-compared': 'Yayımlanmış değerlerle karşılaştırıldı', interactive: 'Etkileşimli' },
   zh: { proposed: '已提议', 'reference-reproduced': '已复现参考结果', 'implementation-in-progress': '实现进行中', 'numerically-validated': '已通过数值验证', 'published-figures-compared': '已与已发表数值比较', interactive: '可交互' },
   ...(__PUBLIC_FEATURES__.research ? { hu: { proposed: 'Javasolt', 'reference-reproduced': 'Referencia reprodukálva', 'implementation-in-progress': 'Megvalósítás folyamatban', 'numerically-validated': 'Numerikusan validálva', 'published-figures-compared': 'Összevetve a közölt értékekkel', interactive: 'Interaktív' } } : {}),
-  it: { proposed: 'Proposto', 'reference-reproduced': 'Riferimento riprodotto', 'implementation-in-progress': 'Implementazione in corso', 'numerically-validated': 'Validato numericamente', 'published-figures-compared': 'Confronto con valori pubblicati', interactive: 'Interattivo' },
+  it: { proposed: 'Proposto', 'reference-reproduced': 'Riferimento riprodotto', 'implementation-in-progress': 'Implementazione in corso', 'numerically-validated': 'Validato numericamente', 'published-figures-compared': 'Confrontato con valori pubblicati', interactive: 'Interattivo' },
   nl: { proposed: 'Voorgesteld', 'reference-reproduced': 'Referentie gereproduceerd', 'implementation-in-progress': 'Implementatie in uitvoering', 'numerically-validated': 'Numeriek gevalideerd', 'published-figures-compared': 'Vergelijking met gepubliceerde waarden', interactive: 'Interactief' },
 };
 

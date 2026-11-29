@@ -126,7 +126,7 @@ const possibleSnap = /cambia ramo\. Uno scatto fisico della lamina è una possib
 
 function checkArcExamples(note: string) {
   expect(note).toMatch(/Con il carico sulla prima metà della lunghezza d’arco i nostri carichi limite/);
-  expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0\.96; 0\) lo scatto/);
+  expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0,96; 0\) lo scatto/);
 }
 
 it('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {

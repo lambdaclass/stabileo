@@ -106,7 +106,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Borne supérieure',
   'course.plastic.st.boundsCaption': 'Chaque essai encadre λc entre une borne inférieure et une borne supérieure.',
   'course.plastic.st.result': 'Les deux bornes se rejoignent : λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Les essais ne se sont pas refermés seuls ; le minimum sur tous les mécanismes donne λc = {lambda}.',
+  'course.plastic.st.unfinished': 'Les essais n’ont pas convergé. Les mécanismes examinés donnent une borne supérieure : λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Qu\'y a-t-il derrière ?',
   'course.plastic.rotationTitle': 'Rotation plastique cumulée dans la rotule jusqu\'à ce pas',

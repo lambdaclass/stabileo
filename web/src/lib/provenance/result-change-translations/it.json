@@ -168,7 +168,7 @@
     "title": "La CIRSOC 201 verifica taglio e torsione con la gabbia valutata"
   },
   "cirsoc201-column-design-axes": {
-    "explanation": "La verifica dei pilastri secondo CIRSOC 201 prendeva Mz come momento del pilastro e lo verificava sull’altezza h della sezione, mentre Mz lo inflette sulla sua larghezza b. Un pilastro rettangolare inflesso soprattutto attorno a Mz veniva progettato con troppo poche barre: il 36 % di acciaio in meno in un esempio 20×40 cm (SA-2026-029). Il momento maggiore ora governa sulla propria altezza, e viene verificato anche il taglio dell’altro asse, che non era verificato in nessun pilastro. Riguarda i modelli con pilastri o pareti CIRSOC 201: quelli rettangolari per il momento, qualsiasi sezione per il taglio.",
+    "explanation": "La verifica dei pilastri secondo CIRSOC 201 prendeva Mz come momento del pilastro e lo verificava sull’altezza h della sezione, mentre Mz lo inflette sulla sua larghezza b. Un pilastro rettangolare inflesso soprattutto attorno a Mz veniva progettato con troppo poche barre: il 36 % di acciaio in meno in un esempio 20×40 cm (SA-2026-029). Ogni momento viene ora verificato rispetto alla corrispondente altezza della sezione, e viene verificato anche il taglio dell’altro asse, che non era verificato in nessun pilastro. Riguarda i modelli con pilastri o pareti CIRSOC 201: quelli rettangolari per il momento, qualsiasi sezione per il taglio.",
     "title": "I pilastri in calcestruzzo armato sono verificati attorno all’asse su cui li inflette ogni momento"
   },
   "cirsoc201-strain-compatibility": {
@@ -309,10 +309,10 @@
   },
   "contact-and-cable-validity": {
     "explanation": "Il contatto ora rifiuta uno stato congelato che non soddisfa le condizioni di contatto dopo l’ultimo calcolo senza smorzamento. I contatti attivi congelati possono portare compressione con la normale penetrazione di penalità; i contatti aperti non devono penetrare né portare forza. Le analisi fuori dal solutore dedicato ai cavi rifiutano gli elementi cavo, inclusi i casi in trazione o scarichi, perché non impongono l’allentamento. Usa l’analisi dei cavi per il comportamento solo a trazione. I riproduttori nativi di base portavano avvisi; ora le richieste web preservano l’identità del cavo, così le analisi avanzate non possono aggirare la validazione (#432, #417). SA-2026-059 conferma la compressione silenziosa dei cavi web su main; risolto nella PR #1921, in attesa di rilascio.",
-    "title": "I contatti congelati non validi e le analisi di aste-cavo vengono trattenuti"
+    "title": "Il solutore rifiuta i contatti congelati non validi e le analisi dei cavi come aste"
   },
   "contact-and-staged-final-validity": {
-    "explanation": "I contatti attivi congelati ora richiedono una compressione assemblata coerente con la penetrazione finale entro la tolleranza di contatto. Entrambi i solutori per fasi rifiutano ogni cavo con cable_analysis_required. La precedente eccezione 2D è ritirata: l’iterazione convergente della rigidezza di Ernst e le forze di estremità positive non stabiliscono un equilibrio del cavo sensibile alla freccia. Le coppie di superfici chiuse ora confrontano la forza assemblata divisa per la rigidezza con la tolleranza di contatto invariata; gli stati sopra il limite restituiscono ancora contact_state_invalid. Ricontrolla i risultati di cavi e contatti (#417, #432; PR #1921).",
+    "explanation": "I contatti attivi congelati ora richiedono una compressione assemblata coerente con la penetrazione finale entro la tolleranza di contatto. Entrambi i solutori per fasi rifiutano ogni cavo con cable_analysis_required. La precedente eccezione 2D è ritirata: l’iterazione convergente della rigidezza di Ernst e le forze di estremità positive non stabiliscono un equilibrio del cavo sensibile alla freccia. Le coppie di superfici chiuse ora confrontano la componente di trazione della forza assemblata divisa per la rigidezza con la tolleranza di contatto invariata; gli stati sopra il limite restituiscono ancora contact_state_invalid. Ricontrolla i risultati di cavi e contatti (#417, #432; PR #1921).",
     "title": "Si controllano l’appoggio di contatto e i fallimenti dei cavi per fasi"
   },
   "corotational-3d-rotations": {
@@ -805,7 +805,7 @@
   },
   "modal-physical-mass-range": {
     "explanation": "Le rotazioni dei vincoli e la riduzione MPC potevano creare inerzia spuria in una direzione fisicamente priva di massa, impedendo all’analisi modale di restituire modi validi. L’assemblaggio modale ora conserva le righe con massa e condensa le coordinate senza massa prima di risolvere. I controlli esistenti di equazione, ortogonalità e certificato restano validi. Riesegui le analisi modali interessate e le risposte dinamiche che ne dipendono.",
-    "title": "L’analisi modale conserva l’immagine della matrice di massa"
+    "title": "L’analisi modale conserva lo spazio immagine della matrice di massa"
   },
   "modal-released-axis": {
     "title": "Spettri modali spaziali con rotazioni di estremità svincolate",
@@ -1128,7 +1128,7 @@
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia storica del software per sezioni piene non precompresse senza sforzo normale (tabella 22.7.1.1). In questo caso la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione. Per le sezioni cave non precompresse senza sforzo normale, sostituisci Acp² con Ag² mantenendo il perimetro esterno pcp.",
+    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia storica del software per sezioni piene non precompresse senza sforzo normale (Nu = 0, tabella 22.7.1.1). In questo caso la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione. Per le sezioni cave non precompresse senza sforzo normale, sostituisci Acp² con Ag² mantenendo il perimetro esterno pcp.",
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {
@@ -1445,7 +1445,7 @@
   },
   "spectral-cqc-and-participation": {
     "explanation": "Con CQC il taglio alla base riportato era ancora combinato con SRSS (19 % più basso con due modi vicini), e la partecipazione modale ometteva la massa che la matrice delle masse consistente accoppia ai vincoli (SA-2026-008).",
-    "title": "Spettro di risposta: taglio alla base CQC e piena partecipazione modale"
+    "title": "Spettro di risposta: taglio alla base CQC e partecipazione modale corretta per la massa accoppiata ai vincoli"
   },
   "spring-and-combination-refusals": {
     "explanation": "Le analisi di cavi e di interazione suolo-struttura ora rifiutano rigidezze dei vincoli non finite. Una combinazione viene rifiutata quando i suoi fattori non nulli si annullano a zero per ogni caso di carico. Rivedi la rigidezza o i fattori interessati prima di calcolare di nuovo.",
@@ -1472,7 +1472,7 @@
     "title": "L’SSI restituisce le reazioni vincolari e include le molle del terreno nelle forze di vincolo"
   },
   "staged-cable-refusal-and-contact-tolerance": {
-    "explanation": "Entrambi i solutori per fasi rifiutano ogni cavo con cable_analysis_required. La precedente eccezione 2D è ritirata: l’iterazione convergente di rigidezza di Ernst e le forze di estremità positive non stabiliscono l’equilibrio di un cavo sensibile alla freccia. Le coppie di superfici chiuse ora confrontano la forza assemblata divisa per la rigidezza con la tolleranza di contatto invariata; gli stati sopra il limite restituiscono ancora contact_state_invalid. Ricontrolla i risultati dei cavi e del contatto (#417, #432; PR #1921).",
+    "explanation": "Entrambi i solutori per fasi rifiutano ogni cavo con cable_analysis_required. La precedente eccezione 2D è ritirata: l’iterazione convergente di rigidezza di Ernst e le forze di estremità positive non stabiliscono l’equilibrio di un cavo sensibile alla freccia. Le coppie di superfici chiuse ora confrontano la componente di trazione della forza assemblata divisa per la rigidezza con la tolleranza di contatto invariata; gli stati sopra il limite restituiscono ancora contact_state_invalid. Ricontrolla i risultati dei cavi e del contatto (#417, #432; PR #1921).",
     "title": "I cavi per fasi vengono rifiutati e la forza normale di trazione al contatto usa la tolleranza di contatto"
   },
   "staged-cable-tension-parity": {

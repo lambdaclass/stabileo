@@ -988,7 +988,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-086",
-          "I carichi sismici statici generati potevano dare forze d’interpiano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni.",
+          "I carichi sismici statici generati potevano dare forze sismiche applicate a ciascun piano e azioni sulle aste errate. Rigenera i carichi interessati e riesegui analisi e progetti. Rigenera con una versione che includa #2316. Con una versione interessata verifica indipendentemente le forze di piano, le quote di applicazione e i momenti ribaltanti prima di usare le sollecitazioni.",
           "Alta",
           "Risolto in #2316, in attesa di rilascio"
         ],
@@ -1586,7 +1586,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L’analisi dei cavi usava il modulo di Ernst, la tangente della legge della corda di un cavo appeso sotto il proprio peso, come se fosse una secante dalla corda rettilinea. La freccia assorbe lunghezza della corda, quindi un cavo richiede più tensione di EA·ε per un dato allungamento, non meno. Dove il solo equilibrio fissa la forza nel cavo, la tensione era giusta; dove il cavo condivide il carico con altre aste (un’antenna strallata, un cavo che controventa un telaio) il cavo riceveva troppa poca tensione e le aste vicine troppa: nell’antenna di prova, 4,34 kN invece di 5,18 kN, e con carichi minori l’iterazione non convergeva. Nell’app riguarda i modelli 3D con aste il cui comportamento è “cavo” e il cui materiale ha una densità."
+      "t": "L’analisi dei cavi usava il modulo di Ernst, la tangente della legge della corda di un cavo appeso sotto il proprio peso, come se fosse una secante dalla corda rettilinea. La freccia assorbe lunghezza della corda, quindi un cavo richiede più tensione di EA·ε per un dato allungamento, non meno. Dove il solo equilibrio fissa la forza nel cavo, la tensione era giusta; dove il cavo condivide il carico con altre aste (un’antenna strallata, un cavo che controventa un telaio) il cavo riceveva troppa poca tensione e le aste vicine troppa: nell’antenna di prova, 4,34 kN invece di 5,18 kN, e con carichi minori l’iterazione non convergeva. Nell’app riguarda i modelli 3D con aste il cui comportamento è “cavo” e il cui materiale ha una densità. Qui ε = (Lch − L₀)/L₀ usa la corda Lch tra gli estremi e la lunghezza a riposo L₀. La deformazione del materiale si misura lungo il cavo."
     },
     {
       "k": "ul",

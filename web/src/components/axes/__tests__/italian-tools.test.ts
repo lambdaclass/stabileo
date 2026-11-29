@@ -29,9 +29,9 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Italian planar con
   uiStore.currentTool = 'influenceLine';
   uiStore.showHelpPanel = true;
   const help = render(ContextHelp).body;
-  const zUp = (featuresForMode(unitFeatureProfile()).globalAxes ? up : DEFAULT_AXES.up) === '+Z';
-  const normal = zUp ? 'y' : 'z';
-  expect(help).toContain(zUp ? 'Rz, Rx, My' : 'Ry, Rx, Mz');
+  const effectiveUp = featuresForMode(unitFeatureProfile()).globalAxes ? up : DEFAULT_AXES.up;
+  const [vertical, normal] = effectiveUp === '+Y' ? ['y', 'z'] : ['z', 'y'];
+  expect(help).toContain(`R${vertical}, Rx, M${normal}`);
   expect(help).toContain('M, V, N');
   expect(render(ToolLoadOptions).body).toContain(`title="Momento flettente (M${normal})"`);
 });

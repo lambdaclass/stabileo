@@ -730,9 +730,38 @@ describe.each([false, true])('compatibility section and support results, inexten
     const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
     if (figure?.kind !== 'fig') throw new Error('Missing moment diagram');
     const values = figure.sketch.diagram!.members.find(m => m.member === bar)!.values;
-    if (moment === 0) expect(values.every(([, value]) => value === 0)).toBe(true);
-    else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
+    if (moment === 0) {
+      expect(values[0]?.[0]).toBe(0);
+      expect(values.at(-1)?.[0]).toBe(1);
+      expect(values.every(([, value]) => value === 0)).toBe(true);
+    } else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
   });
+
+  it.each(['x', 'z'])('known wrong result: #2595 — support force substitution retains the net force along %s', dir => {
+    const { base, tip } = cantilever();
+    modelStore.addNodalLoad(base, dir === 'x' ? -1000 : 0, dir === 'z' ? -1000 : 0, 0);
+    modelStore.addNodalLoad(tip, dir === 'x' ? 1000.01 : 0, dir === 'z' ? 1000.01 : 0, 0);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumF' + dir);
+    expect(balance?.kind === 'calc' && balance.subst).toContain('(-1000.01) - (-1000)');
+  });
+
+  it('known wrong result: #2595 — two member couples balance the applied support couple exactly', () => {
+    const { base, tip } = cantilever();
+    const other = modelStore.addNode(-4, 0);
+    modelStore.addElement(base, other, 'frame');
+    modelStore.addNodalLoad(tip, 0, 0, 500.25);
+    modelStore.addNodalLoad(other, 0, 0, 500.265625);
+    modelStore.addNodalLoad(base, 0, 0, -1000.515625);
+    const blocks = worksheet().flatMap(b => b.kind === 'sub' ? b.blocks : []);
+    const balance = blocks.find(b => b.kind === 'calc' && b.label?.key === 'steps.trusses.eq.sumM');
+    if (balance?.kind !== 'calc') throw new Error('Missing support moment balance');
+    const terms = balance.subst?.split(' = ')[1]?.match(/-?[\d.]+/g)?.map(Number);
+    expect(terms).toHaveLength(3);
+    expect(terms![0] + terms![1] - terms![2]).toBe(0);
+    expect(balance.result).toContain(' = 0');
+  });
+
 
   it('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
     const { base, tip } = cantilever();

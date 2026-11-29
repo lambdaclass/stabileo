@@ -35,3 +35,7 @@ Regenerate planar compatibility worksheets that include a concentrated member co
 Worksheet equations and tables now format the mantissa and exponent together. In earlier Italian PR builds, a value immediately below a power of ten could be printed one order of magnitude too large. Regenerate copied worksheets that used scientific notation.
 
 A large horizontal load could hide a free joint’s vertical imbalance, and moving the moment origin could hide a missing support couple. The compatibility worksheet now assembles the end actions in each direction and checks the recovered support couple at the support itself. Rebuild the worksheet and check each horizontal, vertical and rotational equilibrium equation.
+
+## Reading a printed substitution
+
+Regenerate compatibility worksheets with nearly cancelling support forces or couples. Their substitutions now select operand precision from the entire balance. In a comparison table, an unavailable method or matrix value can no longer hide another row’s discrepancy or certify agreement. CIRSOC 301 reports retain the fractional connection length used for shear lag and the shear area used for nominal resistance. These changes affect the printed calculations. The underlying reactions, resistances and utilizations use the same solver equations.

@@ -771,7 +771,7 @@ export const text = {
  pt: { ...original.pt, ...extrapt, publishedLimitations: 'Não comparado: para estes casos o artigo publica imagens e tabelas de tempos, não valores de flexibilidade nem de iterações.' },
  de: { ...de, ...extrade }, fr: { ...fr, ...extrafr }, tr: { ...tr, ...extratr },
  hu: { ...hu, ...extrahu },
- it: { ...it, ...extrait, publishedLimitations: 'L’articolo riporta immagini e tabelle dei tempi; per questi casi non pubblica i valori di cedevolezza né il numero di iterazioni.' },
+ it: { ...it, ...extrait, publishedLimitations: 'Per questi casi l’articolo pubblica immagini e tabelle dei tempi, senza riportare cedevolezza o numero di iterazioni.' },
  zh: { ...zh, ...extrazh },
  nl: { ...nl, ...extranl },
 };

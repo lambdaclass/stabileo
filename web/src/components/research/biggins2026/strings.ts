@@ -227,7 +227,7 @@ const hu: Strings = {
   comparisonNames: { "threshold-70": "Átpattanási küszöb α/√ε, a fesztáv 70%-át lefedő, középre helyezett minta", k1: "A sík, két végén befogott gerenda első antiszimmetrikus Euler-módusa: k₁/π hullámszám", k0: "A sík, két végén befogott gerenda alap Euler-módusa: k₀/π hullámszám" },
 };
 const it: Strings = {
-  comparisonNames: {"threshold-70": "Soglia di scatto α/√ε, schema centrato sul 70% della luce", "k1": "Primo modo antisimmetrico di Eulero della trave piana incastrata: numero d’onda k₁/π", "k0": "Modo fondamentale di Eulero della trave piana incastrata: numero d’onda k₀/π"},
+  comparisonNames: { "threshold-70": "Soglia di scatto α/√ε, configurazione centrata sul 70% della luce", k1: "Primo modo antisimmetrico di Eulero della trave rettilinea incastrata: numero d’onda k₁/π", k0: "Modo fondamentale di Eulero della trave rettilinea incastrata: numero d’onda k₀/π" },
   resultParameters: "Parametri calcolati",
   alpha: "Curvatura preferita α = Lκ₀",
   force: "Sforzo normale f = NL²/EI (positivo: compressione; negativo: trazione)",

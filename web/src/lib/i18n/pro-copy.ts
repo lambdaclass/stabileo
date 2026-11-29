@@ -10,7 +10,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   fr: /développement|\bb[eê]ta\b/i,
   tr: /geliştirme aşamas|geliştiriliyor|\bbeta\b/i,
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
-  it: /\b(?:in (?:(?:corso|fase) di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
+  it: /\b(?:in (?:(?:corso|fase) di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?(?:Stabileo\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
   nl: /in ontwikkeling\b|ontwikkelfase|wordt\s+(?:(?:nog|momenteel|verder|volop|nu|steeds)\s+)*ontwikkeld|\bb[eè]ta(?:versie|fase|product)?\b/i,
 };
@@ -30,11 +30,11 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
 
 const italianAISubject = String.raw`(?:\b(?:modulo|chatbot|chat|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
 const aiModifier = String.raw`(?:\s+(?:di PRO|integrat[oaie]|per (?:il|la|lo) \p{L}+))*`;
-const designSubject = String.raw`(?:progetto (?:secondo norma(?:tiva)?|normativo)|dimensionamento|progettazione|armatur[ae])`;
+const designSubject = String.raw`(?:progetto (?:secondo norma(?:tiva)?|normativo)|dimensionamento(?:\s+dell[’']acciaio)?|progettazione|armatur[ae])`;
 const article = String.raw`(?:(?:il|la|lo|gli|le)\s+|l[’'])?`;
 const subject = article + '(?:' + italianAISubject + '|' + designSubject + ')';
 const exemptSubject = subject + '(?:\\s+e\\s+' + subject + ')*';
-const modifiers = aiModifier + String.raw`(?:\s+in (?:PRO|Stabileo))?(?:\s*\([^()]*\))?(?:\s+si attiva a parte ed)?`;
+const modifiers = aiModifier + String.raw`(?:\s+in (?:PRO|Stabileo))?(?:\s*\((?:(?:AI|IA)|intelligenza artificiale|armature, dettagli costruttivi e (?:unioni|collegamenti)|opzionale|facoltativ[oa])\))?(?:\s+si attiva a parte ed)?`;
 const beforeClaim = new RegExp(String.raw`(?:^|[.!?;:",]|\bin PRO\s+)\s*` + exemptSubject + modifiers +
   String.raw`[,(]?\s*(?:(?:è|sono|resta|ancora|attualmente|in|versione)\s+)*$`, 'iu');
 const afterClaim = new RegExp('^\\s+' + exemptSubject + String.raw`(?=\s*(?:[.!?;:",]|$))`, 'iu');

@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "A rúdellenőrzésekhez teljes keresztmetszeti állomásadatok szükségesek"
+          "A 0.6.1 hiányzó egyidejű keresztmetszeti igénybevételeket is elfogadhat. Az érintett ellenőrzéseket a 0.6.2 vagy újabb verzióban ismételje meg (SA-2026-071)."
         ],
         [
           "80",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A beton- és acélellenőrzések megőrzik az azonos kombinációhoz és keresztmetszeti állomáshoz tartozó igénybevételeket. A hiányos kombináció- vagy állomásadatokat a program most elutasítja, ahelyett hogy egy végpont eredményét használná fel. A szükséges és a meglévő vasalás állapota elkülönül, és a hiányzó hosszirányú csavarási vasalás megadását a program kifejezetten jelzi."
+      "t": "A beton- és acélellenőrzések megőrzik az azonos kombinációhoz és keresztmetszeti állomáshoz tartozó igénybevételeket. Az érintett ellenőrzéseket futtassa újra a 0.6.2 vagy újabb változattal, mert a 0.6.1 elfogadhatta az egyidejű metszeterők hiányát (SA-2026-071). A szükséges és a meglévő vasalás állapota elkülönül, és a hiányzó hosszirányú csavarási vasalás megadását a program kifejezetten jelzi."
     },
     {
       "k": "h",

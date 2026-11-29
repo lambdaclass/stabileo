@@ -167,7 +167,7 @@ const body: PostBody = {
         ],
         [
           "65",
-          "I contatti congelati non validi e le analisi dei cavi come aste vengono trattenuti"
+          "Il solutore rifiuta i contatti congelati non validi e le analisi dei cavi come aste"
         ],
         [
           "66",
@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "L’analisi modale conserva l’intervallo fisico della massa"
+          "L’analisi modale conserva lo spazio immagine della matrice di massa"
         ],
         [
           "75",

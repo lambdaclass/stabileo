@@ -689,6 +689,18 @@ const hu: Strings = {
 };
 
 const it: Strings = {
+  paperMeshes: "Mesh dell’articolo",
+  validationDescription: "Il flusso Ricerca calcola la mensola rettilinea e i telai con il motore nativo e con WebAssembly di produzione. Tutte le verifiche registrate in VALIDATION.json devono passare: casi regolari e telai rispetto ai riferimenti, teoria di Timoshenko rispetto alla Tabella 3, copertura rispetto alla Tabella 5 e confronto fra i due motori. I due valori fuori piano con distorsione sono controlli di regressione, esclusi dal conteggio dell’accuratezza. Entrambi i motori devono rifiutare i due casi nel piano.",
+  validationHeading: "Cosa verifica la CI",
+  variant: "Risultato calcolato a {deg}°",
+  skewHint: "L’articolo usa 45°. A 0° la mesh è regolare. Ogni modifica avvia il motore di produzione.",
+  skew: "Inclinazione degli elementi",
+  skewLink: "Prova la mesh a parallelogrammi a {deg}° con carico nel piano.",
+  skewArticle: "Nell’articolo i trapezi e i parallelogrammi sono inclinati di 45°. Seleziona un caso distorto e varia l’inclinazione: il motore calcola la nuova mesh nel browser e la confronta con lo stesso riferimento della Tabella 3. A 0° la mesh è regolare. Nel piano il motore rifiuta le mesh MITC4 molto distorte (#798) per evitare risultati affetti da bloccaggio.",
+  skewHeading: "Varia la distorsione",
+  roofRow: "Copertura Scordelis–Lo, un quarto con mesh 16 × 16, spostamento verticale a metà del bordo libero",
+  straightBeam: "Mensola rettilinea",
+  referenceLabel: "Confronto con le soluzioni esatte e il motore nativo",
   ...card.it,
   paperMeshes: "Mesh pubblicate",
   validationDescription: "Il flusso Research risolve la mensola diritta e i telai sia nativamente sia con WebAssembly. Tutti i controlli registrati in VALIDATION.json devono passare: casi regolari e telai rispetto ai riferimenti, teoria di Timoshenko rispetto alla tabella 3, copertura rispetto alla tabella 5 e confronto nativo–WebAssembly. I due valori distorti fuori piano sono riferimenti di regressione, senza attestazione di accuratezza; entrambe le build devono rifiutare i due casi nel piano. Tutti e sei i casi di gusci MITC4 hanno riferimenti. Quattro restituiscono spostamenti e due risultati nel piano sono trattenuti. I quattro valori calcolati sono confrontati con gli spostamenti in punta del paper, 0.4321 e 0.1081 (Tabella 3, p. 10, come riportati in una trascrizione pubblica), che la teoria della trave di Timoshenko riproduce a tutte e quattro le cifre. I sei casi di telaio sono confrontati con formule di Eulero–Bernoulli, non con il paper.",
@@ -706,7 +718,7 @@ const it: Strings = {
   fail: 'Non superato',
   pending: 'Non calcolato',
   issue: 'Limitazione nota / stato nel registro',
-  lead: 'Il motore di produzione di Stabileo, eseguito in questo browser sui casi di mensola rettilinea di MacNeal–Harder e su casi analitici di telaio. Il confronto della copertura usa il risultato registrato.',
+  lead: 'Il motore di produzione di Stabileo, eseguito in questo browser sui casi di mensola rettilinea di MacNeal–Harder e su casi analitici di telaio. Il confronto per la copertura usa il risultato registrato.',
   metaTitle: 'MacNeal–Harder (1985) — benchmark del motore Stabileo',
   metaDescription: 'Benchmark di accuratezza del motore di produzione in diretta, con riferimenti con segno, una tolleranza dichiarata e fallimenti visibili.',
   testedHeading: 'Cosa viene verificato',

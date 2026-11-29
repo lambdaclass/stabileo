@@ -861,7 +861,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Bir yayın doğru parçaları, düz bir çubuğun varsayılan yerel eksenlerini alıyordu; bu eksenler düşeyle arasında 2,56°'den az açı bulunan bir çubukta referans olarak global X'i kullanır. X–Z düzleminin dışındaki bir kemerde bu, üzengi noktalarındaki neredeyse düşey parçaların kesitini 90° döndürüyordu: orada Iy ile Iz yer değiştirmişti. Y–Z düzlemindeki 40 parçalı bir yarım dairede tepe noktasındaki sehim %15 düşük çıkıyordu. Bir parça neredeyse düşey olduğunda hesap motorunun eğri kirişlerini ve Çubuklar sekmesindeki (PRO) yay aracıyla çizilen yayları etkiler; planda eğri olanlar etkilenmez. Daha önce kaydedilmiş yaylar, proje açıldığında düzeltilmiş eksenleri alır."
+      "t": "Bir yayın doğru parçaları, düz bir çubuğun varsayılan yerel eksenlerini alıyordu; bu eksenler düşeyle arasında 2,56°'den az açı bulunan bir çubukta referans olarak global X'i kullanır. Y–Z düzlemindeki kemer örneğinde bu, üzengi noktalarındaki neredeyse düşey parçaların kesitini 90° döndürüyordu: orada Iy ile Iz yer değiştirmişti. Y–Z düzlemindeki 40 parçalı bir yarım dairede tepe noktasındaki sehim %15 düşük çıkıyordu. Bir parça neredeyse düşey olduğunda hesap motorunun eğri kirişlerini ve Çubuklar sekmesindeki (PRO) yay aracıyla çizilen yayları etkiler; planda eğri olanlar etkilenmez. Daha önce kaydedilmiş yaylar, proje açıldığında düzeltilmiş eksenleri alır."
     },
     {
       "k": "ext",
@@ -875,7 +875,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Kablo analizi, kendi ağırlığı altında sarkan bir kablonun kord bağıntısının teğeti olan Ernst modülünü, düz korddan ölçülen bir sekantmış gibi kullanıyordu. Sarkma kord boyunu tüketir; bu yüzden bir kablo belirli bir uzama için EA·ε'dan daha az değil, daha fazla çekme kuvvetine ihtiyaç duyar. Kablo kuvvetinin yalnızca dengeyle belirlendiği durumlarda çekme kuvveti doğruydu; kablonun yükü başka çubuklarla paylaştığı durumlarda (gergili bir direk, bir çerçeveyi çaprazlayan bir kablo) kablo olması gerekenden az, yanındaki çubuklar ise fazla kuvvet alıyordu: test direğinde 5,18 kN yerine 4,34 kN; daha küçük yüklerde ise iterasyon yakınsamıyordu. Uygulamada, davranışı “kablo” olan ve malzemesinin yoğunluğu tanımlı çubuklara sahip 3B modelleri etkiler."
+      "t": "Kablo analizi, kendi ağırlığı altında sarkan bir kablonun kord bağıntısının teğeti olan Ernst modülünü, düz korddan ölçülen bir sekantmış gibi kullanıyordu. Sarkma kord boyunu tüketir; bu yüzden bir kablo belirli bir uzama için EA·ε'dan daha az değil, daha fazla çekme kuvvetine ihtiyaç duyar. Kablo kuvvetinin yalnızca dengeyle belirlendiği durumlarda çekme kuvveti doğruydu; kablonun yükü başka çubuklarla paylaştığı durumlarda (gergili bir direk, bir çerçeveyi çaprazlayan bir kablo) kablo olması gerekenden az, yanındaki çubuklar ise fazla kuvvet alıyordu: test direğinde 5,18 kN yerine 4,34 kN; daha küçük yüklerde ise iterasyon yakınsamıyordu. Uygulamada, davranışı “kablo” olan ve malzemesinin yoğunluğu tanımlı çubuklara sahip 3B modelleri etkiler. Burada ε = (Lch − L₀)/L₀ uçlar arasındaki kiriş boyu Lch ile gerilmesiz boy L₀ üzerinden tanımlıdır. Malzeme birim uzaması kablo boyunca ölçülür."
     },
     {
       "k": "ul",

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { buildPublicLocales } from '../offered-research';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
+import { initSolver } from '../../engine/wasm-solver';
+import { checkSteelTension } from '../../engine/codes/argentina/cirsoc301';
 import { gameStrings } from '../../../components/diagram-game/strings';
 import { exampleStrings } from '../../../components/examples/strings';
 import { mohrTranslations } from '../../../components/mohr/i18n';
@@ -153,6 +155,7 @@ it.each([
 
 it.each([
   ['en', 'automatically'], ['es', 'automáticamente'], ['pt', 'automaticamente'],
+  ['de', 'automatisch'], ['fr', 'automatiquement'], ['tr', 'otomatik'],
   ['hu', 'automatikusan'], ['it', 'automaticamente'], ['zh', '自动'],
 ] as const)('known wrong result: #2595 — both Fehér controls reflect a committed change in %s', (locale, automatic) => {
   expect(mainCopy[locale].runNote).toContain(automatic);
@@ -188,17 +191,24 @@ it('uses Italian decimal commas for all three buckling coefficients and their co
 
 it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const)(
   'known wrong result: #2595 — %s shows both the raw and capped D.3.2 factor',
-  locale => {
+  async locale => {
+    await initSolver();
     const dict = allDictFor(locale);
     const template = dict['c301.d.uShearLag'];
     expect(template.trim()).toBe(dict['steel.tc.calc.u']);
     for (const offset of [15, 10, 5]) {
       const length = 100;
       const raw = 1 - offset / length;
-      const values: Record<string, number> = { xBar: offset, L: length, raw, U: Math.min(raw, 0.9) };
-      const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
-      expect(trace).toContain(`1 − ${offset}/${length} ≈ ${raw}`);
-      checkCappedTrace(trace, values.U);
+      const result = checkSteelTension({
+        Fy: 235, Fu: 360, E: 200000, A: 28.5e-4, Iz: 1943e-8, Iy: 142e-8,
+        h: 0.2, b: 0.1, tw: 0.0056, tf: 0.0085, L: 4, Lb: 4,
+        tensionConnection: { xBar: offset / 1000, length: length / 1000, welded: true },
+      }, 10);
+      const message = result.messages?.find(m => m.key === 'c301.d.uShearLag');
+      expect(message).toBeDefined();
+      const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(message!.params![key]));
+      expect(trace).toContain(`1 − ${offset}/${length} = ${raw}`);
+      checkCappedTrace(trace, Math.min(raw, 0.9));
     }
   },
 );

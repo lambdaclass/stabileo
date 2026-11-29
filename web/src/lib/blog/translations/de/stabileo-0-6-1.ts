@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Bauteilnachweise benötigen vollständige Stationsdaten"
+          "0.6.1 kann fehlende gleichzeitige Schnittgrößen akzeptieren. Betroffene Nachweise mit 0.6.2 oder neuer wiederholen (SA-2026-071)."
         ],
         [
           "80",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Beton- und Stahlnachweise behalten Kräfte derselben Kombination und Station bei. Unvollständige Kombinations- oder Stationsdaten werden abgelehnt, statt Ergebnisse an den Enden einzusetzen. Erforderliche und vorhandene Bewehrungszustände bleiben getrennt; fehlende Angaben zur vorhandenen Torsionslängsbewehrung werden ausdrücklich gemeldet."
+      "t": "Beton- und Stahlnachweise behalten Kräfte derselben Kombination und Station bei. Wiederholen Sie die betroffenen Nachweise ab Version 0.6.2, da Version 0.6.1 fehlende gleichzeitige Schnittgrößen an einer Station akzeptieren konnte (SA-2026-071). Erforderliche und vorhandene Bewehrungszustände bleiben getrennt; fehlende Angaben zur vorhandenen Torsionslängsbewehrung werden ausdrücklich gemeldet."
     },
     {
       "k": "h",

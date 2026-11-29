@@ -71,6 +71,7 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
     'SRSS base shear', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement',
     'X effective mass sum', 'frequency 1', 'frequency 2',
   ]);
+  expect(paragraph).toContain('≤ 1 × 10⁻⁸');
   expect(checks).toHaveLength(9);
   for (const check of checks) {
     expect(check.tolerance).toBeLessThanOrEqual(1e-8);
@@ -137,4 +138,8 @@ it('known wrong result: #2613 — the rendered roof inventory rejects Dutch Y di
   const paragraph = translations.nl.tolerance;
   expect(paragraph).toContain('X-verplaatsingen');
   expect(() => checkRoofInventory(paragraph.replace('X-verplaatsingen', 'Y-verplaatsingen'), validation.checks)).toThrow();
+});
+
+it('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
+  expect(() => checkRoofInventory(translations.it.tolerance.replace('≤', '≥'), validation.checks)).toThrow();
 });

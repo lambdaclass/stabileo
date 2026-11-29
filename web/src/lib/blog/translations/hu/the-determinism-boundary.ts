@@ -226,7 +226,7 @@ const body: PostBody = {
         "Globális egyensúly: ΣR = P, a geometriától, az anyagoktól és a támaszoktól függetlenül.",
         "A merevségi mátrix szimmetriája: K = Kᵀ, konstrukció szerint.",
         "K pozitív definitsége minden mechanizmus nélküli szerkezetre.",
-        "Invariancia merevtest-transzformációkkal szemben: egy modell eltolása vagy elforgatása nem változtatja meg az igénybevételeket."
+        "A geometria, a szelvénytengelyek, a terhek és a támaszirányok együttes forgatásakor az erők és nyomatékok a megfelelő helyi tengelyeken azonosak. A merev eltolás is megőrzi őket."
       ]
     },
     {

@@ -81,7 +81,7 @@ it.each([
 });
 
 it('known wrong result: #2595 — Euler comparison uses a force', () => {
-  expect(exampleStrings.it['tower.about']).toMatch(/carico critico in sommità.*π²EI/);
+  expect(exampleStrings.it['tower.about']).toMatch(/carico critico in sommità.*π²EI\/\(4H²\)/);
 });
 
 it('known wrong result: #2595 — shell displacement keeps its sign and millimetres', () => {

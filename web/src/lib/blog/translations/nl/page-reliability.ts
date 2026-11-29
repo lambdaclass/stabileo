@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Voor resultaten die het toelaten berekent Stabileo, in intervalrekenen, een grens die de exacte waarde van de gecertificeerde grootheid bevat; als dat niet lukt, wordt het resultaat gemarkeerd als niet gecertificeerd, met de reden. De kernwiskunde is in Lean bewezen voor lineaire berekening, combinaties, modale analyse en plastisch bezwijken. Sinds 0.3.0 wordt de grens bij lineaire berekening van raamwerken en vakwerken ook gecontroleerd aan het model zelf, met een onafhankelijke opbouw."
+      "t": "Voor resultaten die het toelaten berekent Stabileo, in intervalrekenen, een grens die de exacte waarde van de gecertificeerde grootheid bevat; als dat niet lukt, wordt het resultaat gemarkeerd als niet gecertificeerd, met de reden. De kernwiskunde is in Lean bewezen voor lineaire berekening, combinaties, modale analyse en plastisch bezwijken. Bij een lineair raamwerk of vakwerk heeft de onafhankelijke herassemblage de modelvergelijkingen alleen gecontroleerd wanneer bij dit resultaat “End-to-end gecontroleerd” staat."
     },
     {
       "k": "link",

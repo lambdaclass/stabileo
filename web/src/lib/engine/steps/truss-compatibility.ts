@@ -8,7 +8,7 @@
 import type { MethodContext, MethodOption } from './registry';
 import type { Applicability, Block, Cell, CompareRow, Step, StepDoc, Tex } from './doc';
 import { tx } from './doc';
-import { num, numText, par } from './format';
+import { balanceSubstitution, num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
 import { curveExtrema, diagramCurvePoints, memberDiagram } from '../member-diagram';
@@ -419,17 +419,14 @@ export function buildCompat(ctx: MethodContext): StepDoc {
       const atI = m.i === s.node;
       const N = atI ? -e.Ni : e.Nj, V = atI ? e.Vi : e.Vj;
       const v = dir === 'x' ? N * m.c - V * m.s : N * m.s + V * m.c;
-      return par(v);
-    }).join(' + ');
+      return v;
+    });
     const sub: Block[] = [];
-    if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${contrib('x')} - ${par(l.fx)}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(r.rx)}\\ ${KN}}` });
-    if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${contrib('z')} - ${par(l.fz)}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(r.rz)}\\ ${KN}}` });
+    if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${balanceSubstitution(contrib('x'), l.fx, r.rx)}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(r.rx)}\\ ${KN}}` });
+    if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${balanceSubstitution(contrib('z'), l.fz, r.rz)}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(r.rz)}\\ ${KN}}` });
     if (s.ry) {
       const ends = at.map(m => m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj);
-      const scale = Math.max(Math.abs(l.my), ...ends.map(Math.abs));
-      const lostDigits = r.my && scale ? Math.max(0, Math.ceil(Math.log10(scale) - Math.log10(Math.abs(r.my)))) : 0;
-      const digits = Math.min(17, 4 + lostDigits);
-      sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${ends.map(value => par(value, digits, 0)).join(' + ')} - ${par(l.my, digits, 0)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
+      sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${balanceSubstitution(ends, l.my, r.my)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
     }
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }

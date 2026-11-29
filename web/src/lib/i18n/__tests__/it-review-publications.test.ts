@@ -13,7 +13,7 @@ const release = (version: string) => readFileSync(new URL(`../../../../../docs/r
 
 it('known wrong result: #2595 — 0.4.0 separates coincident CIRSOC H.1 actions from partial EC3 coverage', () => {
   const limitations = release('0.4.0').split('## 6. Limiti noti')[1].split('##')[0];
-  expect(limitations).toContain('CIRSOC 301 H.1 verifica lo sforzo assiale e i momenti concomitanti della stessa combinazione di carico');
+  expect(limitations).toMatch(/CIRSOC 301 H\.1.*sforzo assiale e flessione.*concomitanti della stessa combinazione/);
   expect(limitations).toMatch(/EC3 §6\.3\.3[^.]*parziale/);
 });
 
@@ -120,16 +120,16 @@ it('known wrong result: #2595 — the DXF release example gives both bending mom
 
 function checkSpacing(locale: string, description: string) {
   const limits: Record<string, RegExp> = {
-    en: /(?<![\d.,])16 bar diameters, 48 tie diameters/,
-    es: /(?<![\d.,])16 diámetros de barra, 48 diámetros de estribo/,
-    pt: /(?<![\d.,])16 diâmetros de barra, 48 diâmetros de estribo/,
-    de: /(?<![\d.,])16 Stabdurchmessern, 48 Bügeldurchmessern/,
-    fr: /(?<![\d.,])16 diamètres de barre, 48 diamètres de cadre/,
-    tr: /(?<![\d.,])16 donatı çapı, 48 etriye çapı/,
-    hu: /(?<![\d.,])16 betonacél-átmérő, a 48 kengyelátmérő/,
-    it: /(?<![\d.,])16 diametri delle barre, 48 diametri delle staffe/,
-    nl: /(?<![\d.,])16 staafdiameters, 48 beugeldiameters/,
-    zh: /(?<![\d.,])16 倍钢筋直径、48 倍箍筋直径/,
+    en: /smallest of 16 bar diameters, 48 tie diameters and the least column dimension/,
+    es: /menor entre 16 diámetros de barra, 48 diámetros de estribo y la menor dimensión de la columna/,
+    pt: /menor entre 16 diâmetros de barra, 48 diâmetros de estribo e a menor dimensão do pilar/,
+    de: /Kleinste aus 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleinsten Stützenabmessung/,
+    fr: /plus petit de 16 diamètres de barre, 48 diamètres de cadre et la plus petite dimension du poteau/,
+    tr: /(?<![\d.,])16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür/,
+    hu: /a 16 betonacél\-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb/,
+    it: /minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro/,
+    nl: /kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting/,
+    zh: /(?<![\d.,])16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值/,
   };
   expect(description, locale).toMatch(limits[locale]);
 }
@@ -141,4 +141,10 @@ it.each(['160 bar diameters, 480 tie diameters', '16 tie diameters, 48 bar diame
 it('known wrong result: #2595 — the first entry of the 0.3.0 range records its release', () => {
   const rows = findPost('safety-advisories')!.i18n.it!.blocks.flatMap(b => b.k === 'table' ? b.rows : []);
   expect(rows.find(row => row[0] === 'SA-2026-005')?.[3]).toBe('Risolto nella 0.3.0 (21 ottobre 2026)');
+});
+
+it('known wrong result: #2595 — reject the largest tie spacing in the governing rule', () => {
+  const valid = exampleStrings.en['rc-column.about'];
+  checkSpacing('en', valid);
+  expect(() => checkSpacing('en', valid.replace('smallest', 'largest'))).toThrow();
 });

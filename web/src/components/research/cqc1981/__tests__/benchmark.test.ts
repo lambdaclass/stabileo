@@ -63,9 +63,14 @@ it('dispatches both combinations through production WASM wrappers with the modal
 });
 
 const numbers = (v: unknown) => JSON.stringify(v).match(/ρ = \(V_CQC² − V_SRSS²\) \/ \(2 V₁ V₂\)|det\([^)]*\)\s*=\s*0|[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g) ?? [];
+const equationNumbers = (v: unknown) => JSON.stringify(v).match(/[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g) ?? [];
 
 it.each([['−20', '+20'], ['−20', '20'], ['10⁻⁸', '10⁸']])('distinguishes %s from %s in translated benchmark data', (original, mutation) => {
   expect(numbers(original)).not.toEqual(numbers(mutation));
+});
+
+it.each([['−20', '20'], ['10⁻⁸', '10⁸']])('known wrong result: #2595 — numeric tokens distinguish %s from %s', (a, b) => {
+  expect(equationNumbers(a)).not.toEqual(equationNumbers(b));
 });
 
 function checkEquations(equations: string) {
@@ -77,6 +82,9 @@ function checkEquations(equations: string) {
   expect(equations).toContain('ξ = 5%');
   expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet) Γ²Sa(?:[.。]|’dır\.)/u);
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
+  expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
+  expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
+  expect(equationNumbers(equations).sort()).toEqual(equationNumbers(translations.en.equations).sort());
 }
 
 it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s'], [') t', ') t/m'], ['kN/m', 'N/m']])('known wrong result: #2595 — rejects %s replaced by %s', (from, to) => {
@@ -136,7 +144,10 @@ it('known wrong result: #2595 — rejects stiffness expressed per millimetre', (
 
 it.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595 — rejects the changed CQC quantity %s', (from, to) => {
   expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
+});
 
+it.each([['1 m/s²', '1 m/s²·s'], ['Γ²Sa', '−Γ²Sa']])('known wrong result: #2595 — reject the changed CQC quantity %s to %s', (from, to) => {
+  for (const copy of Object.values(translations)) expect(() => checkEquations(copy.equations.replace(from, to))).toThrow();
 });
 
 it('evaluates the closed form for every damping ratio offered, matching the shared case at 5%', () => {

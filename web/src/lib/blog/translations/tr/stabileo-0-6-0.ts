@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "Modal analiz fiziksel kütle uzayını korur"
+          "Modal analiz kütle matrisinin görüntü uzayını korur"
         ],
         [
           "75",

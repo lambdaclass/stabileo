@@ -94,7 +94,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Certificati end-to-end per telai e travature reticolari: un verificatore indipendente ricostruisce la rigidezza e i carichi a partire dal modello e certifica gli spostamenti rispetto al modello, non solo rispetto alle matrici assemblate dal motore. Ha già trovato tre casi in cui motore e modello non concordavano.",
-        "Lo stesso modello dà sempre gli stessi numeri, bit per bit, e ogni rapporto, cartella di lavoro e CSV registra quale versione e quali dati lo hanno prodotto.",
+        "Ripetendo il calcolo con la stessa build del solutore e lo stesso ambiente di esecuzione si ottengono gli stessi bit. Ogni rapporto, cartella di lavoro e CSV registra la versione e i dati usati.",
         "Il progetto del calcestruzzo secondo CIRSOC 201 proviene da un’unica implementazione nel motore.",
         "Stime dell’errore di mesh per piastre e gusci, mostrate come stime, mai come certificate."
       ]

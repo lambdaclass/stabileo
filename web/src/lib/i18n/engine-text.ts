@@ -10,6 +10,7 @@
  * message reads "Wi = 1,234.5 kN" in English and "Wi = 1.234,5 kN" in Spanish without the
  * engine knowing either convention exists.
  */
+import { formatSubstitutionOperand } from '../codes/cirsoc301/resistance-traces';
 import { isMessage, type EngineMessage } from '../codes/message';
 import { AMBIGUOUS_ROLLER_Z } from '../engine/support-dofs-3d';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
@@ -62,7 +63,7 @@ export function teAt(m: EngineMessage, locale: string): string {
     if (v === undefined || v === null) return whole;
     // Nested messages resolve inside-out, so a sentence can quote a regulation label.
     if (isMessage(v)) return teAt(v, locale);
-    if (typeof v === 'number') return formatNumber(v, locale);
+    if (typeof v === 'number') return formatSubstitutionOperand(m.key, name, v, locale) ?? formatNumber(v, locale);
     return AXIS_PARAMS.has(name) ? axisTokensIn(axesStore.frame, String(v)) : String(v);
   });
 }

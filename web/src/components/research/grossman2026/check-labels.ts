@@ -366,6 +366,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Réseaux ordonnés, ν (éq. 9 du supplément), 7 réseaux × 37 orientations',
     tr: 'Düzenli kafesler, ν (Ek Denk. 9), 7 kafes × 37 yönelim',
     hu: 'Rendezett rácsok, ν (kiegészítő 9. egyenlet), 7 rács × 37 irány',
+    it: 'Reticoli ordinati, ν (eq. 9 del supplemento), 7 reticoli × 37 orientazioni',
     zh: '有序点阵的 ν（补充材料式 9），7 种点阵 × 37 个方向',
   },
   fig7: {
@@ -378,6 +379,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module d’Young du réseau (3, 2) selon l’orientation, multiplié par l’aire du triangle',
     tr: '(3, 2) kafesinin yönelime göre Young modülü, üçgen alanıyla çarpılmış',
     hu: 'A (3, 2) rács Young-modulusa az irány függvényében, a háromszög területével szorozva',
+    it: 'Modulo di Young del reticolo (3, 2) al variare dell’orientazione, moltiplicato per l’area del triangolo',
     zh: '(3, 2) 点阵杨氏模量随方向的变化，乘以三角形面积',
   },
   'honey-3': {
@@ -390,6 +392,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Nid-d’abeilles : ν selon l’éq. (23), ressorts centraux souples k = 10⁻³',
     tr: 'Petek: Denk. (23)’e göre ν, yumuşak merkez yayları k = 10⁻³',
     hu: 'Méhsejtrács: ν a (23) egyenlet szerint, puha középső rugók, k = 10⁻³',
+    it: 'ν del reticolo a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻³',
     zh: '蜂窝：式 (23) 的 ν，软中心弹簧 k = 10⁻³',
   },
   'honey-6': {
@@ -402,6 +405,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Nid-d’abeilles : ν selon l’éq. (23), ressorts centraux souples k = 10⁻⁶',
     tr: 'Petek: Denk. (23)’e göre ν, yumuşak merkez yayları k = 10⁻⁶',
     hu: 'Méhsejtrács: ν a (23) egyenlet szerint, puha középső rugók, k = 10⁻⁶',
+    it: 'ν del reticolo a nido d’ape, eq. (23), molle centrali cedevoli k = 10⁻⁶',
     zh: '蜂窝：式 (23) 的 ν，软中心弹簧 k = 10⁻⁶',
   },
   'fig9-bulk': {
@@ -414,6 +418,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module de compressibilité B du réseau triangulaire (fig. 9, η = {eta})',
     tr: 'Üçgen kafesin hacim modülü B (Şekil 9, η = {eta})',
     hu: 'A háromszögrács B térfogati modulusa (9. ábra, η = {eta})',
+    it: 'Modulo di compressibilità B del reticolo triangolare (Fig. 9, η = {eta})',
     zh: '三角形点阵的体积模量 B（图 9，η = {eta}）',
   },
   'fig9-shear': {
@@ -426,6 +431,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Module de cisaillement G du réseau triangulaire (fig. 9, η = {eta})',
     tr: 'Üçgen kafesin kayma modülü G (Şekil 9, η = {eta})',
     hu: 'A háromszögrács G nyírási modulusa (9. ábra, η = {eta})',
+    it: 'Modulo di taglio G del reticolo triangolare (Fig. 9, η = {eta})',
     zh: '三角形点阵的剪切模量 G（图 9，η = {eta}）',
   },
   'fig5-periodic': {
@@ -438,6 +444,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Mousse : ν périodique moyen face aux barres d’erreur de la fig. 5 (η = 0 … {last} ; protocoles différents)',
     tr: 'Köpük: periyodik ortalama ν, Şekil 5 hata çubuklarına karşı (η = 0 … {last}; farklı protokoller)',
     hu: 'Hab: a periodikus átlagos ν az 5. ábra hibasávjaihoz képest (η = 0 … {last}; eltérő protokollok)',
+    it: 'ν della schiuma, media periodica rispetto alle barre d’errore delle strisce in Fig. 5 (η = 0 … {last}, protocolli diversi)',
     zh: '泡沫：周期性平均 ν 与图 5 误差棒对比（η = 0 … {last}；方案不同）',
   },
   'zero-crossing': {
@@ -450,6 +457,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'Désordre η auquel le ν de la mousse s’annule (cellules périodiques ; l’article utilise des bandes)',
     tr: 'Köpüğün ν değerinin sıfırı geçtiği düzensizlik η (periyodik hücreler; makale şerit kullandı)',
     hu: 'Az a η rendezetlenség, ahol a hab ν-je nullán halad át (periodikus cellák; a cikk sávokat használt)',
+    it: 'Disordine η per cui il ν della schiuma si annulla (celle periodiche, l’articolo usa strisce)',
     zh: '泡沫 ν 过零时的无序度 η（周期性单元；论文使用条带）',
   },
   strip: {
@@ -462,6 +470,7 @@ const comparisonLabels: Record<string, Record<string, string>> = {
     fr: 'ν de la bande à η = {eta} (13 × 52, moyenne de 10 échantillons)',
     tr: 'η = {eta} için şerit ν değeri (13 × 52, 10 örneğin ortalaması)',
     hu: 'A sáv ν-je η = {eta} esetén (13 × 52, 10 minta átlaga)',
+    it: 'ν della striscia a η = {eta} (13 × 52, media di 10 campioni)',
     zh: 'η = {eta} 时条带的 ν（13 × 52，10 个样本的平均值）',
   },
 };

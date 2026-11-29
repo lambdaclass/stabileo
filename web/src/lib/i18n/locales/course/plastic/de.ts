@@ -106,7 +106,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Obere Schranke',
   'course.plastic.st.boundsCaption': 'Jeder Versuch schließt λc zwischen einer unteren und einer oberen Schranke ein.',
   'course.plastic.st.result': 'Beide Schranken fallen zusammen: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Die Versuche haben sich nicht von selbst geschlossen; das Minimum über alle Mechanismen ergibt λc = {lambda}.',
+  'course.plastic.st.unfinished': 'Die Versuche führten zu keiner Übereinstimmung. Die untersuchten Mechanismen liefern eine obere Schranke: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Was steckt dahinter?',
   'course.plastic.rotationTitle': 'Bis zu diesem Schritt aufsummierte plastische Verdrehung des Gelenks',

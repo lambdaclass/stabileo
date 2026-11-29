@@ -25,7 +25,7 @@ it.each([
   ['steel.tc.calc.weldNoHoles', /ipotesi.*senza fori.*An = Ag/i],
   ['c301.refuse.qNonPositive', /rapporto.*Qa = Aeff\/Ag/],
   ['c301.refuse.e6Connector', /bulloni.*E\.6\.1.*(?:saldature.*precaricati|precaricati.*saldature).*E\.6\.2/],
-  ['steps.trusses.compat.KWhy', /P − P⁰ = k p.*Q − Aᵀ P⁰ = Aᵀ k A q/],
+  ['steps.trusses.compat.KWhy', /P − P⁰ = k p.*Q = Qj \+ Qe.*K q = Q/],
   ['steps.deformation.axialLeftOut', /aste di telaio.*∫N\(x\)n\(x\)/],
   ['steps.m.virtualWork.opt.axial.label', /aste di telaio.*∫N\(x\)n\(x\)/],
   ['steps.m.joints.help', /reazioni.*equilibrio.*nodi.*equilibrio globale/i],
@@ -53,10 +53,12 @@ it.each([
 
 it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (locale, copy) => {
   const text = articleStrings(copy, locale).springsFoamComparison;
-  const fmt = new Intl.NumberFormat(locale);
-  expect(text).toContain(fmt.format(0.003));
-  expect(text).toContain('±' + fmt.format(0.002));
-  expect(copy.springsNoReference).toContain('±' + fmt.format(0.002));
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const margin = number.format(0.003);
+  const uncertainty = '±' + number.format(0.002);
+  expect(text).toContain(margin);
+  expect(text.slice(text.indexOf(margin) + margin.length)).toContain(uncertainty);
+  expect(copy.springsNoReference).toContain(uncertainty);
 });
 
 it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2613 — %s publishes the comparison allowance alongside the Fig. 5 reading uncertainty', (locale, copy) => {

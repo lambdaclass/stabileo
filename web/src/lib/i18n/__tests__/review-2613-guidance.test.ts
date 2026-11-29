@@ -111,7 +111,7 @@ it.each([
   ["it", "course.plastic.doc.assumptions", "|M| = Mp, poi ruota mantenendo il segno del momento durante la plasticizzazione"],
   ["it", "course.plastic.trace.help", "porta una sezione a |M| = Mp"],
   ["it", "course.plastic.trace.help", "ruota mantenendo il segno del momento plastico finché continua la plasticizzazione"],
-  ["it", "course.second-order.opts.help.axial", "N = EA·δ/L, dove δ è l’allungamento meccanico al netto della dilatazione termica libera"],
+  ["it", "course.second-order.opts.help.axial", "N = EA(δ/L − αΔT), dove δ è l’allungamento totale"],
   ["nl", "course.kinematics.dm.stiff.threeWhy", "De momentcorrectie bij vrijgave is tegengesteld aan het vrij te geven eindmoment. De helft van die correctie wordt op het vastgehouden andere uiteinde overgedragen"],
   ["nl", "course.statics.vw.why.relDisp", "Bij samenvallende knopen is de hefboomarm nul en is het moment in elke richting nul. Bij verschillende knoopposities geldt: als de krachten langs de verbindingslijn werken"],
   ["nl", "course.statics.fm.terms.bielaRedundant", "en de verlenging onder eenheidslast, L/EA, is de bijdrage van de staaf aan de flexibiliteitscoëfficiënt δᵢᵢ"],

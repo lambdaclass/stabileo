@@ -102,7 +102,7 @@ const words: Translations = {
   "course.plastic.st.upper": "Bovengrens",
   "course.plastic.st.boundsCaption": "Elke poging legt λc tussen een ondergrens en een bovengrens.",
   "course.plastic.st.result": "De twee grenzen vallen samen: λc = {lambda}.",
-  "course.plastic.st.unfinished": "De pogingen sloten zich niet vanzelf; het minimum over alle mechanismen geeft λc = {lambda}.",
+  "course.plastic.st.unfinished": "De pogingen sloten niet. De onderzochte mechanismen geven een bovengrens: λc ≤ {lambda}.",
   "course.plastic.whatIsIt": "Wat zit erachter?",
   "course.plastic.rotationTitle": "Plastische rotatie opgebouwd in het scharnier tot deze stap",
   "course.plastic.rotationNote": "θp is de plastische rotatie van elk scharnier: hoever de doorsnede moet roteren terwijl ze vloeit zonder te bezwijken. Het laatste scharnier van het mechanisme heeft θp = 0.",

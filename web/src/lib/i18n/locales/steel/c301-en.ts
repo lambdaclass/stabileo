@@ -90,7 +90,7 @@ const c301En: Record<string, string> = {
   'c301.g.cvElastic': '  Slender web: Cv = 1.51·E·kv/((h/tw)²·Fy) = {Cv}  (G.2.5)',
   'c301.g.angle': '  Angle leg (G.4): b = {b} mm, t = {t} mm, Aw = {Aw} mm², b/t = {bt}, limit {lim} → Cv = {Cv}  (kv = 1.2)',
   'c301.g.vn': `  Vn = 0.6·Fy·Aw·Cv = 0.6·${shearForce} = {Vn} kN; φVn = 0.90·Vn = {phiVn} kN`,
-  'c301.g6.title': '§G.6 — Shear along the weak axis (flanges):',
+  'c301.g6.title': '§G.6 — Shear parallel to the flanges:',
   'c301.g6.flanges': '  bf = {bf} mm, tf = {tf} mm, Aw = 2·bf·tf = {Aw} mm², b/tf = {bt}',
   'c301.g6.cv': '  kv = 1.2: 1.10·√(kv·E/Fy) = {lim1}, 1.37·√(kv·E/Fy) = {lim2} → Cv = {Cv}',
   'c301.lengthsPerAxis': '  Flexural buckling lengths per axis: Lx = {Lx} m, Ly = {Ly} m (applied as Kx·Lx/L = {kx} and Ky·Ly/L = {ky} over L = {L} m)',

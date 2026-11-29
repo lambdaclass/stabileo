@@ -179,19 +179,18 @@ it.each([
   expectElevationSpacing(out, spacing);
 });
 
-function expectElevationSpacing(out: Ok, spacing: number) {
+function expectElevationSpacing(out: Ok, spacing: number, cover = 0.04) {
   const { xy, cells, values } = out.views.elevation;
   const ties = values.flatMap((category, i) => {
     const start = 2 * cells[i * 2], end = 2 * cells[i * 2 + 1];
     return category === 1 && xy[start + 1] === xy[end + 1] ? [xy[start + 1]] : [];
   });
-  expect(ties.length).toBeGreaterThan(1);
-  expect(ties[0]).toBeCloseTo(spacing / 2, 12);
-  const interval = (HEIGHT - spacing) / (Math.ceil(HEIGHT / spacing) - 1);
-  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(interval, 12);
-  expect(ties.at(-1)!).toBe(HEIGHT - spacing / 2);
-  expect(ties.at(-1)!).toBeGreaterThan(ties.at(-2)!);
-  expect(ties.at(-1)!).toBeLessThanOrEqual(ties.at(-2)! + spacing);
+  const endCover = cover + 0.005;
+  expect(ties.length).toBe(Math.floor((HEIGHT - 2 * endCover) / spacing) + 1);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
+  expect(ties[0]).toBeGreaterThanOrEqual(endCover);
+  expect(ties[0]).toBeLessThan(endCover + spacing / 2);
+  expect(HEIGHT - ties.at(-1)!).toBeCloseTo(ties[0], 12);
   expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
   return ties;
@@ -210,13 +209,8 @@ it('known wrong result: #2595 — depth alone governs the rectangular column ele
 });
 
 it('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
-  const { xy, cells, values } = run(rcColumn, { b: 0.40, barDia: 20 }).views.elevation;
-  const ties = values.flatMap((category, i) => {
-    const a = xy[2 * cells[2 * i] + 1], b = xy[2 * cells[2 * i + 1] + 1];
-    return category === 1 && a === b ? [a] : [];
-  });
-  expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
-  expect(ties.at(-1)!).toBeGreaterThanOrEqual(HEIGHT - 0.32 / 2);
+  const ties = expectElevationSpacing(run(rcColumn, { b: 0.40, barDia: 20 }), 0.32);
+  expect(ties.at(-1)!).toBeGreaterThanOrEqual(HEIGHT - 0.045 - 0.32 / 2);
 });
 
 it('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
@@ -224,16 +218,22 @@ it('known wrong result: #2613 — a whole number of tie spacings gives a single 
   expect(expectElevationSpacing(out, 0.3)).toHaveLength(10);
 });
 
-it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties divide the clear height equally at %s m maximum spacing', b => {
-  const { xy, cells, values } = run(rcColumn, { b, barDia: 24, perFace: 2 }).views.elevation;
-  const centers = values.flatMap((category, i) => {
-    const first = xy[2 * cells[2 * i] + 1], second = xy[2 * cells[2 * i + 1] + 1];
-    return category === 1 && first === second ? [first] : [];
+it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties never crowd at either end at %s m maximum spacing', b => {
+  const ties = expectElevationSpacing(run(rcColumn, { b, barDia: 24, perFace: 2 }), b);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeGreaterThan(0.010);
+});
+
+it.each([0.30, 0.31, 0.32, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column, width %s', b => {
+  const cover = 0.04;
+  const out = run(rcColumn, { b, cover, perFace: 2 });
+  const spacing = Math.min(b, 16 * 0.020, 48 * 0.010);
+  const { xy, cells, values } = out.views.elevation;
+  const levels = values.flatMap((category, i) => {
+    const a = xy[2 * cells[2 * i] + 1], z = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && a === z ? [z] : [];
   });
-  const intervals = Math.ceil(HEIGHT / b) - 1;
-  expect(centers).toHaveLength(intervals + 1);
-  for (let i = 0; i <= intervals; i++) {
-    expect(centers[i]).toBeCloseTo(b / 2 + i * (HEIGHT - b) / intervals, 12);
-    if (i) expect(centers[i] - centers[i - 1]).toBeGreaterThan(0.010);
-  }
+  expect(levels.length).toBe(Math.floor((3 - 2 * (cover + 0.005)) / spacing) + 1);
+  expect(levels[0]).toBeGreaterThanOrEqual(cover + 0.005);
+  expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeCloseTo(spacing, 12);
 });

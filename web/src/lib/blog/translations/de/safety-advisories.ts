@@ -861,7 +861,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Die geraden Segmente eines Bogens übernahmen die standardmäßigen lokalen Achsen eines geraden Stabs, die bei einem Stab mit weniger als 2,56° Abweichung von der Senkrechten die globale X-Achse als Bezug nehmen. In einem Bogen außerhalb der X–Z-Ebene drehte das den Querschnitt der nahezu senkrechten Segmente an den Kämpfern um 90°: Iy und Iz waren dort vertauscht. Bei einem Halbkreis aus 40 Segmenten in der Y–Z-Ebene fiel die Durchbiegung im Scheitel 15 % zu niedrig aus. Betroffen sind gekrümmte Balken im Rechenkern und Bögen, die mit dem Bogenwerkzeug im Tab Stäbe (PRO) gezeichnet wurden, wenn ein Segment nahezu senkrecht ist; Kurven im Grundriss sind nicht betroffen. Zuvor gespeicherte Bögen erhalten beim Öffnen des Projekts die korrigierten Achsen."
+      "t": "Die geraden Segmente eines Bogens übernahmen die standardmäßigen lokalen Achsen eines geraden Stabs, die bei einem Stab mit weniger als 2,56° Abweichung von der Senkrechten die globale X-Achse als Bezug nehmen. Im Beispielbogen in der Y–Z-Ebene drehte das den Querschnitt der nahezu senkrechten Segmente an den Kämpfern um 90°: Iy und Iz waren dort vertauscht. Bei einem Halbkreis aus 40 Segmenten in der Y–Z-Ebene fiel die Durchbiegung im Scheitel 15 % zu niedrig aus. Betroffen sind gekrümmte Balken im Rechenkern und Bögen, die mit dem Bogenwerkzeug im Tab Stäbe (PRO) gezeichnet wurden, wenn ein Segment nahezu senkrecht ist; Kurven im Grundriss sind nicht betroffen. Zuvor gespeicherte Bögen erhalten beim Öffnen des Projekts die korrigierten Achsen."
     },
     {
       "k": "ext",
@@ -875,7 +875,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Die Seilberechnung verwendete den Ernst-Modul, die Tangente des Sehnengesetzes eines unter Eigengewicht durchhängenden Seils, als wäre er eine Sekante ausgehend von der geraden Sehne. Der Durchhang verbraucht Sehnenlänge, daher braucht ein Seil für eine gegebene Dehnung mehr Zugkraft als EA·ε, nicht weniger. Wo das Gleichgewicht allein die Seilkraft festlegt, war die Zugkraft richtig; wo das Seil die Last mit anderen Stäben teilt (ein abgespannter Mast, ein Seil, das einen Rahmen aussteift), erhielt das Seil zu wenig Zugkraft und die benachbarten Stäbe zu viel: im Testmast 4,34 kN statt 5,18 kN, und bei kleineren Lasten konvergierte die Iteration nicht. In der App betrifft das 3D-Modelle mit Stäben, deren Verhalten „Seil“ ist und deren Material eine Dichte hat."
+      "t": "Die Seilberechnung verwendete den Ernst-Modul, die Tangente des Sehnengesetzes eines unter Eigengewicht durchhängenden Seils, als wäre er eine Sekante ausgehend von der geraden Sehne. Der Durchhang verbraucht Sehnenlänge, daher braucht ein Seil für eine gegebene Dehnung mehr Zugkraft als EA·ε, nicht weniger. Wo das Gleichgewicht allein die Seilkraft festlegt, war die Zugkraft richtig; wo das Seil die Last mit anderen Stäben teilt (ein abgespannter Mast, ein Seil, das einen Rahmen aussteift), erhielt das Seil zu wenig Zugkraft und die benachbarten Stäbe zu viel: im Testmast 4,34 kN statt 5,18 kN, und bei kleineren Lasten konvergierte die Iteration nicht. In der App betrifft das 3D-Modelle mit Stäben, deren Verhalten „Seil“ ist und deren Material eine Dichte hat. Hier bezieht sich ε = (Lch − L₀)/L₀ auf die Sehne Lch zwischen den Enden und die spannungsfreie Länge L₀. Die Materialdehnung wird entlang des Seils gemessen."
     },
     {
       "k": "ul",

@@ -226,7 +226,7 @@ const body: PostBody = {
         "Equilibrio globale: ΣR + ΣF_applicate = 0 per le forze con segno negli stessi assi globali in equilibrio statico.",
         "Simmetria della matrice di rigidezza: K = Kᵀ per i modelli elastici lineari conservativi qui verificati.",
         "La matrice di rigidezza elastica lineare, ridotta ai gradi di libertà liberi di una struttura stabile e correttamente vincolata, è definita positiva.",
-        "Invarianza per trasformazioni di corpo rigido: traslare o ruotare insieme geometria, carichi e direzioni dei vincoli non cambia le sollecitazioni interne."
+        "Se geometria, carichi e direzioni dei vincoli ruotano insieme agli assi delle sezioni, forze e momenti coincidono nei corrispondenti assi locali. Anche una traslazione rigida li conserva."
       ]
     },
     {

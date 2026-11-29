@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Staafelementen of eindige elementen? Twee modellen, niet twee methoden",
-  "excerpt": "Bij een prismatische lineair-elastische Euler–Bernoulli-ligger met consistente knooplasten zijn de knoopverplaatsingen exact. Wat verandert is het model, en bij een hoge ligger geeft het raamwerkmodel een doorbuiging die 19 tot 34% te klein is.",
+  "excerpt": "Bij een prismatische lineair-elastische Euler–Bernoulli-ligger met consistente knooplasten zijn de knoopverplaatsingen exact. Bij de twee getoonde liggers met L/h = 3 en L/h = 2 is de doorbuiging van het raamwerkmodel respectievelijk 19% en 34% kleiner dan die van het schaalmodel.",
   "blocks": [
     {
       "k": "p",

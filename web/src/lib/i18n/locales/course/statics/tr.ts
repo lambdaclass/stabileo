@@ -28,7 +28,7 @@ const words: Translations = {
   'course.statics.err.hypostatic': 'Yapı labil: seçilebilecek izostatik bir esas sistemi yok.',
   'course.statics.err.noRedundants': 'Kararlı bir esas sistem bırakan bir serbest bırakma takımı bulunamadı.',
   'course.statics.err.tooHyperstatic': 'GH = {gh}, bu adım adım çözümün en fazla {max} bilinmeyenlik sınırını aşıyor.',
-  'course.statics.red.hinge': 'Eklenen mafsaldaki moment: {n} düğümü, {m} çubuğunun ucu',
+  'course.statics.red.hinge': '{n} noktasında {m} çubuğunun uç momenti, serbestliğin iki yüzüne +X ve −X momentleri uygulanarak geri yüklenir',
   'course.statics.castiglianoChosen': 'Kuvvet yönteminde seçtiğiniz esas sistem kullanılır.',
 
   // Kuvvet yöntemi
@@ -65,7 +65,7 @@ const words: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'Kesilen pandül çubuk bilinmeyendir: Xᵢ = 1, kesimin iki yüzüne etkiyen zıt yönlü bir çift birim kuvvettir. Esas sistemi hareket ettirmenin yanında pandül çubuğun kendisini de uzatır ve bu 1·1·L/EA uzaması δᵢᵢ terimine girer.',
   'course.statics.fm.terms.springs': 'Yaylar: rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Bir yay R/k kadar şekil değiştirir, bu yüzden rᵢ·rⱼ/k katkısı yapar: r her durumdaki yay kuvveti, k ise yayın rijitliğidir (dönme yayında k_θ ve moment).',
-  'course.statics.fm.terms.springRedundant': 'Serbest bırakılan yay bilinmeyendir: X onun kuvvetidir. Mesnet −X/k kadar hareket eder; bu yüzden δᵢᵢ terimine yayın esnekliği 1/k eklenir.',
+  'course.statics.fm.terms.springRedundant': 'Öteleme yayında X kuvvet, −X/k yer değiştirmedir. Dönme yayında X moment, −X/kθ dönmedir. İlgili esneklik δᵢᵢ terimine eklenir.',
   'course.statics.fm.s5.axialOff': 'Eksenel şekil değiştirme yok: çerçeve çubukları yalnızca eğilme katkısı yapar. Pandül çubuklar eksenel terimlerini korur.',
   'course.statics.fm.s5.axialKept': '{list} yalnızca eksenel çalışır: satırı ve sütunu eksenel terimi korur, çünkü bu terim olmadan denklemi bir şey söylemez.',
   'course.statics.fm.s5.axialAll': 'Eksenel terimi yalnızca bazı satırlarda tutmak burada yetmez: karışık matris pozitif tanımlı olmaz, yani bir esneklik matrisi olmaz. Tüm katsayılar eksenel terimi korur.',
@@ -86,8 +86,8 @@ const words: Translations = {
   'course.statics.vw.target.relDispZ': '{n} ile {m} arasındaki düşey göreli yer değiştirme: {m} düğümününki eksi {n} düğümününki, aşağı doğru pozitif.',
   'course.statics.vw.target.relDispAngle': '{n} ile {m} arasında, yataydan {a}° açılı doğrultudaki göreli yer değiştirme: {m} düğümününki eksi {n} düğümününki.',
   'course.statics.vw.target.relRot': '{n} ile {m} arasındaki göreli dönme: {m} düğümünün dönmesi eksi {n} düğümününki, saat yönünün tersi pozitif.',
-  'course.statics.vw.why.disp': 'Birim kuvvet yalnızca uygulandığı noktanın kendi doğrultusundaki yer değiştirmesi üzerinde iş yapar: dış virtüel işin 1·δ olmasının nedeni budur.',
-  'course.statics.vw.why.rot': 'Birim moment, uygulandığı düğümün dönmesi üzerinde iş yapar: dış virtüel iş 1·θ olur. Bu yüzden bir dönme için virtüel yük bir momenttir.',
+  'course.statics.vw.why.disp': '1·δ birim yükün katkısıdır. Dayatılan c yer değiştirmesindeki sanal r tepkisi ayrıca r·c katkısı yapar.',
+  'course.statics.vw.why.rot': '1·θ birim yükün katkısıdır. Dayatılan c yer değiştirmesindeki sanal r tepkisi ayrıca r·c katkısı yapar.',
   'course.statics.vw.why.relDisp': 'Biri {n}, diğeri {m} noktasında olan eşit ve zıt iki birim kuvvet, yer değiştirmelerinin farkı üzerinde iş yapar: 1·δ_{m} − 1·δ_{n} = 1·Δδ. İki düğümü birleştiren doğru boyunca etkirlerse bileşkeleri ve momentleri sıfırdır; başka her doğrultuda bileşke yine sıfırdır ama bir kuvvet çifti oluştururlar; tepkiler yine de yapının dengesinden çıkar ve sıfır olmak zorunda değildir.',
   'course.statics.vw.why.relRot': 'Biri {n}, diğeri {m} noktasında olan zıt iki birim moment, dönmelerin farkı üzerinde iş yapar: 1·θ_{m} − 1·θ_{n} = 1·Δθ.',
   'course.statics.vw.extrasWhy': 'Yaylar, mesnet çökmeleri ve sıcaklık da iş eşitliğine girer. Bir yay R/k kadar şekil değiştirir, bu yüzden r·R/k kadar iş alır. c kadar çöken bir mesnet, virtüel tepkisine iş yaptırır ve bu iş çıkarılır: −r·c. Sıcaklık serbest bir α·ΔT birim şekil değiştirmesi ve α·Δt/h eğriliği oluşturur; virtüel n ve m kuvvetleri bunlar üzerinde iş yapar.',
