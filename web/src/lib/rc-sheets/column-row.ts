@@ -20,7 +20,7 @@ import { aciDeltaS, storeySways, swayFactor, swayMagnified, type CaseSway } from
 import { SWAY_Q_LIMIT } from '../engine/design/sway';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, columnBarsClear, columnLayout, growColumn, growSymmetric, heldBars, heldOptions, innerTies, layoutDias, pickPractical, startCounts, tiedRule, type InnerRow } from './column-layout';
-import { COLUMN_BAR_RANGE, allowedTie, check, listIn, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type TransverseList, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, isGenerous } from './types';
+import { COLUMN_BAR_RANGE, allowedTie, check, missingForceCheck, listIn, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type TransverseList, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, isGenerous } from './types';
 
 const EDITION = '2025' as const;
 /** §18.7.4.1: a special moment frame's column holds at most 6 % of steel. */
@@ -393,6 +393,8 @@ export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: Col
 }
 
 function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace, code: ColumnCode): ColumnRow {
+  const missing = missingForceCheck(d.missing, d.cases.length);
+  if (missing) return unverifiedColumn(d, c, adopted, missing);
   const tieDiaFor = code.tieDia;
   const Ag = d.b * d.h;
   const sways = storeySways(d, SWAY_Q_LIMIT);

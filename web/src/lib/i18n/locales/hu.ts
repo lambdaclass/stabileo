@@ -16588,6 +16588,7 @@ const hu: Translations = {
   "rcSheets.v.footBetweenLines": "Az alap elfér a szemközti telekhatárok között",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): az oszlop {tu} kN·m csavarása nincs ellenőrizve.",
   "rcSheets.bbs.unresolvedCuts": "A gyártáshoz szálhosszon belüli darabok és meghatározott toldási helyek szükségesek.",
+  "rcSheets.v.noForceCombos": "Egyetlen kombinációhoz sincs ellenőrizhető rúderő",
   "rcSheets.v.columnTieLimit": "Az oszlophoz több mint 2000 kengyel szükséges. Ellenőrizze az oszlop hosszát és a kengyeltávolságot.",
   "rcSheets.v.pileInput": "Érvénytelen cölöpterhelés vagy talajrétegek. Ellenőrizze a határértékeket, és adja meg az összes réteget növekvő mélység szerint.",
   "rcSheets.v.pilePresumed": "A cölöpök megengedett terhe a tervezési adatokból: erősítsd meg a talajvizsgálattal",

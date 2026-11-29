@@ -3,7 +3,7 @@ import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeS
 import { beamBarWhere, hangerBar, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
-import { type BarGroup, type BeamAdopted, type Signed, check, isGenerous } from '../types';
+import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf, hoopPerimeter, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, skinBars, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
@@ -250,7 +250,9 @@ export function makeBeamRow(set: Ec2Set) {
     const e = adopted ? evaluate(set, d, c, a, req, m) : ev;
     const combos = beamCombos(set, d, c, a, req, m, fmt);
     const worst = combos.rows.reduce<(typeof combos.rows)[number] | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined);
+    const missing = missingForceCheck(d.missing, d.combos.length);
     const verifications = [
+      ...(missing ? [missing] : []),
       ...beamVerifications(set, d, req, e, a, m, fmt),
       ...(worst ? [check('rcSheets.v.everyCombo', worst.ok, { clause: '6.1, 6.2, 6.3', demand: worst.combo, ratio: worst.ratio })] : []),
     ];

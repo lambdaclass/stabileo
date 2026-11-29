@@ -3,7 +3,7 @@ import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
 import { unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
-import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
+import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
 import { stackStep, stepCheck } from '../column-stack';
 import {
@@ -78,6 +78,8 @@ function propose(d: ColumnDemand, c: ColumnContext, t: Ts500Mat, ast: number, rh
 }
 
 export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
+  const missing = missingForceCheck(d.missing, d.cases.length);
+  if (missing) return unverifiedColumn(d, c, adopted, missing);
   const t = ts500Mat(c.mat);
   const Ag = d.b * d.h;
   const sways = storeySways(d, SWAY_INDEX);

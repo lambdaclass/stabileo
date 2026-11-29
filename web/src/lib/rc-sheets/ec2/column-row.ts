@@ -3,9 +3,9 @@ import { CRITERION } from '../criteria';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { barArea, roundDown } from '../bars';
 import { COLUMN_PRACTICAL_CLEAR, columnBarsClear, growColumn, heldBars as symmetricHeld, layoutDias, pickPractical } from '../column-layout';
-import { barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { unverifiedColumn, barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
-import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
+import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { EC2_BENDS, lapLength, matOf, minClear, shearCapacity, type Ec2Set, type Mat } from './basis';
 import { stackStep, stepCheck } from '../column-stack';
 
@@ -147,6 +147,8 @@ function propose(set: Ec2Set, d: ColumnDemand, c: ColumnContext, model: ColumnMo
 
 export function makeColumnRow(set: Ec2Set) {
   return function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow {
+  const missing = missingForceCheck(d.missing, d.cases.length);
+  if (missing) return unverifiedColumn(d, c, adopted, missing);
     const m = matOf(c.mat.fc, c.mat.fy, set.p);
     const Ac = d.b * d.h;
     const model = columnModel(set, d, c);

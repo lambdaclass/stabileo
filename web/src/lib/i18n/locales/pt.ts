@@ -16743,6 +16743,7 @@ const pt: Translations = {
   "rcSheets.v.footBetweenLines": "A sapata cabe entre as divisas opostas",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): a torção de {tu} kN·m no pilar não foi verificada.",
   "rcSheets.bbs.unresolvedCuts": "A fabricação exige peças dentro do comprimento comercial e emendas definidas.",
+  "rcSheets.v.noForceCombos": "Nenhuma combinação fornece esforços para verificar o elemento",
   "rcSheets.v.columnTieLimit": "O pilar requer mais de 2000 estribos. Verifique o comprimento e o espaçamento.",
   "rcSheets.v.pileInput": "Carga admissível da estaca ou camadas inválidas. Verifique os limites e introduza todas as camadas por profundidade crescente.",
   "rcSheets.v.pilePresumed": "Carga admissível das estacas tomada dos dados de projeto: confirme-a com o estudo de solo",

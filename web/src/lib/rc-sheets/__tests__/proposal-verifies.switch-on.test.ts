@@ -47,9 +47,10 @@ describe('a combination\'s peak moment is carried by the bars where it acts', ()
       };
       const row = rulesFor(code).beamRow(d, ctx, cut, fmt);
       expect(row.combos.rows[0]!.ratio, code).toBeLessThan(1);
-      expect(row.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok ?? true, code).toBe(true);
+      expect(row.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok, code).toBe(true);
       const old = rulesFor(code).beamRow(demand({ combos: [{ ...k, xNeg: undefined }] }), ctx, cut, fmt);
       expect(old.combos.rows[0]!.ratio, code).toBeGreaterThan(1);
+      expect(old.verifications.find(v => v.label === 'rcSheets.v.everyCombo')?.ok, code).toBe(false);
     }
   });
 });
@@ -166,7 +167,7 @@ describe('a TS 500 slab proposal', () => {
 const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }): BeamDemand => ({
   key: 'beam:9:0', name: 'V9', length: o.L ?? 5, b: o.b, h: o.h,
   start: sec(0, 0, 0), span: sec((o.L ?? 5) / 2, o.mu, 0), end: sec(o.L ?? 5, 0, 0),
-  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [],
+  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [combo({ mSpan: o.mu, mPos: o.mu, xPos: (o.L ?? 5) / 2, v: o.vu ?? 60 })],
 });
 
 describe('a beam that needs compression steel', () => {
@@ -231,7 +232,7 @@ describe('the FIUBA course\'s criteria in CIRSOC beams', () => {
   });
 });
 
-it.skip.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts for incomplete forces', code => {
+it.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts for incomplete forces', code => {
   const k = combo({ mStart: -90, mSpan: 60, mEnd: -130, mPos: 60, mNeg: 130, xPos: 2.8, xNeg: 6 });
   const rules = rulesFor(code);
   const col = { key: 'column:2:0', name: 'C', b: 0.4, h: 0.4, length: 3, lu: 3, psiTop: 1, psiBot: 1, cases: [{ combo: 'U', pu: 120, mxTop: 8, mxBot: 9, myTop: 4, myBot: 5, vx: 5, vy: 7 }] };
