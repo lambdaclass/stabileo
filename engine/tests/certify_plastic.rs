@@ -1185,7 +1185,6 @@ fn review8_direct_confirmation_checks_nonzero_axial_span_geometry() {
 
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_reversing_members_preserves_the_course_portal_certificate() {
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
     let mp = |pairs: &[(usize, f64)]| pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>();

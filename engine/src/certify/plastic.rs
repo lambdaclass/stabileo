@@ -506,8 +506,32 @@ fn field_at_mechanism(
             rhs.push(lambda * (&pc.c[1] + qi(2) * &pc.c[2] * t + qi(3) * &pc.c[3] * t * t) - shear);
         }
     }
-    let correction = rref_solve(&rows, Some(&rhs), base.len()).ok()?.particular?;
-    Some(to_static(base.into_iter().zip(correction).map(|(v, d)| v + d).collect(), lambda.clone()))
+    loop {
+        let correction = rref_solve(&rows, Some(&rhs), base.len()).ok()?.particular?;
+        let candidate = to_static(base.iter().zip(correction).map(|(v, d)| v + d).collect(), lambda.clone());
+        let violation = model.elems.iter().zip(&candidate.elems).enumerate().find_map(|(index, (e, f))| {
+            let capacity = &e.mp.as_ref()?.0;
+            let [fx, fz, mi] = f;
+            let (t, moment) = if mi.abs() > *capacity {
+                (Q::zero(), -mi)
+            } else {
+                let mj = -mi + cross(e, fx, fz) - lambda * elem_end_moment_load(e);
+                if mj.abs() <= *capacity { return None; }
+                (Q::one(), mj)
+            };
+            let j = 3 * index;
+            let mut row = vec![Q::zero(); base.len()];
+            row[j] = -&t * &e.dz;
+            row[j + 1] = &t * &e.dx;
+            row[j + 2] = -Q::one();
+            let base_moment = &t * (cross(e, &base[j], &base[j + 1]) - lambda * elem_end_moment_load(e)) - &base[j + 2];
+            Some((row, moment.signum() * capacity - base_moment))
+        });
+        match violation {
+            Some((row, delta)) => { rows.push(row); rhs.push(delta); }
+            None => return Some(candidate),
+        }
+    }
 }
 
 /// Result of a successful static check.
