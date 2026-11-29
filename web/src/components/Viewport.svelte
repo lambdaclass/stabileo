@@ -1405,6 +1405,7 @@
         } else {
           try {
             // Normal mode: overlay + main diagram
+            if (import.meta.env.VITE_E2E === '1') delete canvas.dataset.overlayPeak;
             let peak: number | null;
             if (resultsStore.overlayResults && !exportFrame) {
               // Compute shared globalMax so both diagrams use the same scale
@@ -1413,11 +1414,13 @@
                 computeDiagramGlobalMax(resultsStore.overlayResults, dkind),
               );
               const overlayColors = { fill: 'rgba(255, 165, 0, 0.12)', stroke: 'rgba(255, 165, 0, 0.5)', text: 'rgba(255, 165, 0, 0.6)' };
-              drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              const overlayPeak = drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              if (import.meta.env.VITE_E2E === '1') canvas.dataset.overlayPeak = String(overlayPeak);
               peak = drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
             } else {
               // The certified ± beside the max label on screen only; a figure export stays as it was.
               const dc = exportFrame ? makeDrawContext() : { ...makeDrawContext(), extremeBound };
+              if (import.meta.env.VITE_E2E === '1') canvas.dataset.overlayPeak = String(overlayPeak);
               peak = drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, resultsStore.drawPositiveTowardLocalAxes);
             }
             if (import.meta.env.VITE_E2E === '1' && !exportFrame && peak !== null) {

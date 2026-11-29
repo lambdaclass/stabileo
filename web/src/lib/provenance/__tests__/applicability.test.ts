@@ -320,7 +320,7 @@ describe('which registered changes concern a model', () => {
     }
   });
 
-  it.skip('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
+  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
     const { ALL_DICTS } = await import('../../i18n/locales/all');
     const { default: change } = await import('../result-changes/fixture-material-thermal-default.json');
     for (const locale of Object.keys(ALL_DICTS)) {
@@ -328,6 +328,20 @@ describe('which registered changes concern a model', () => {
       expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
     }
     expect(change.explanation.en).toMatch(/if .*?(fixture|example)/i);
+  });
+
+  it('scopes the plane magnitude refusal and checks explicit coefficients even without heat', () => {
+    for (const mode of ['2d', '3d']) {
+      for (const method of ['linear', 'abs', 'srss']) {
+        const snapshot = model({ analysisMode: mode, combinations: [{ id: 1, method, factors: [{ caseId: 1, factor: 1 }] }] });
+        expect(ids(snapshot).includes('plane-magnitude-combination-refusal')).toBe(mode === '2d' && method !== 'linear');
+      }
+    }
+    for (const alpha of [undefined, 0, -0.000999, 0.000999, -0.001, 0.001]) {
+      const snapshot = model({ materials: [[1, { ...STEEL, alpha }]] });
+      expect(ids(snapshot).includes('unused-material-thermal-coefficient')).toBe(alpha !== undefined && Math.abs(alpha) >= 0.001);
+      expect(ids(snapshot)).not.toContain('invalid-thermal-coefficient');
+    }
   });
 
   it('a heated later material does not flag an unused first material for fixture replay', () => {

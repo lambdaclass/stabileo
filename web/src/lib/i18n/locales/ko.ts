@@ -1,7 +1,11 @@
 import type { Translations } from '../types';
 
 const ko: Translations = {
-  'materials.workbookAlphaInvalid': "통합 문서의 계수 (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "2차원 해석은 ABS 또는 SRSS로 하중 케이스를 조합할 수 없습니다. 해당 조합에는 공간 해석을 사용하세요.",
+  'material.custom.fyExceedsFu': "항복강도 fy는 기존 인장강도 fu를 초과할 수 없습니다.",
+  'whatif.resp.deltaBound': "절점 변위의 상한",
+  'whatif.resp.reactionBound': "지점 반력의 상한",
+  'materials.workbookAlphaInvalid': "열팽창계수 (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "부재",
   'whatif.node': "절점 {n}",
   'whatif.member': "부재 {n}",

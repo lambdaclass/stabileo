@@ -1,4 +1,5 @@
 /** The rules and reason keys must stay those of PRO's `CustomMaterialPanel.svelte` and `materials.alphaInvalid`. */
+import { t } from '../i18n';
 import { isValidThermalAlpha } from '../engine/thermal-alpha';
 import { parseDecimal } from '../utils/numeric-input';
 import { modelStore, type Material } from '../store/model.svelte';
@@ -36,7 +37,13 @@ export function readAlpha(raw: string, stored?: number): number | null | undefin
   return isValidThermalAlpha(alpha) ? alpha : null;
 }
 
-export function readCustomMaterial(form: CustomMaterialForm, stored?: Pick<Material, 'alpha'>): CustomMaterialRead {
+type StoredStrength = Pick<Material, 'fu' | 'gradeId' | 'userDefined'>;
+
+function exceedsRetainedStrength(fy: number | null | undefined, stored?: StoredStrength) {
+  return fy != null && stored?.fu !== undefined && !stored.gradeId && stored.userDefined !== false && fy > stored.fu;
+}
+
+export function readCustomMaterial(form: CustomMaterialForm, stored?: Pick<Material, 'alpha'> & StoredStrength): CustomMaterialRead {
   const name = form.name.trim();
   if (!name) return { ok: false, reasonKey: 'material.custom.needName' };
   const nu = parseDecimal(form.nu);
@@ -46,6 +53,7 @@ export function readCustomMaterial(form: CustomMaterialForm, stored?: Pick<Mater
   if (nu <= -1 || nu >= 0.5) return { ok: false, reasonKey: 'material.custom.badNu' };
   if (!Number.isFinite(rho) || !(rho >= 0)) return { ok: false, reasonKey: 'material.custom.badRho' };
   if (fy !== null && (!Number.isFinite(fy) || !(fy > 0))) return { ok: false, reasonKey: 'material.custom.badFy' };
+  if (exceedsRetainedStrength(fy, stored)) return { ok: false, reasonKey: 'material.custom.fyExceedsFu' };
   const alpha = readAlpha(form.alpha, stored?.alpha);
   if (alpha === null) return { ok: false, reasonKey: 'materials.alphaInvalid' };
   return {
@@ -74,6 +82,7 @@ export function saveCustomMaterial(choice: CustomMaterialChoice, id: number | nu
   const fields = toMaterialFields(choice);
   const original = id === null ? undefined : modelStore.materials.get(id);
   if (id === null || !original) return modelStore.addMaterial({ ...fields, userDefined: true });
+  if (exceedsRetainedStrength(fields.fy, original)) throw new RangeError(t('material.custom.fyExceedsFu'));
   if (original.e === fields.e && original.nu === fields.nu && original.rho === fields.rho
     && original.fy === fields.fy) {
     modelStore.updateMaterial(id, { name: fields.name, ...(original.alpha !== fields.alpha ? { alpha: fields.alpha } : {}) });

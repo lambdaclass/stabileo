@@ -1,7 +1,11 @@
 import type { Translations } from '../types';
 
 const ar: Translations = {
-  'materials.workbookAlphaInvalid': "المعامل في ورقة العمل (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "لا يدعم التحليل المستوي دمج حالات التحميل بطريقة ABS أو SRSS. استخدم التحليل الفراغي لهذه التراكيب.",
+  'material.custom.fyExceedsFu': "يجب ألا يتجاوز إجهاد الخضوع fy مقاومة الشد القصوى المحفوظة fu.",
+  'whatif.resp.deltaBound': "الحد الأعلى لإزاحة العقدة",
+  'whatif.resp.reactionBound': "الحد الأعلى لرد فعل المسند",
+  'materials.workbookAlphaInvalid': "معامل التمدد الحراري (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "العناصر",
   'whatif.node': "العقدة {n}",
   'whatif.member': "العنصر {n}",
@@ -94,7 +98,7 @@ const ar: Translations = {
   'matEdit.fy': "إجهاد الخضوع",
   'matEdit.alpha': "التمدد الحراري",
   'matEdit.extra': "الخضوع والتمدد الحراري",
-  'matEdit.fyHelp': "يُستخدم في التحليل اللدن وحساب إجهادات المقطع.",
+  'matEdit.fyHelp': "يُستخدم في التحليل اللدن ولمقارنة إجهاد المقطع المحسوب بإجهاد الخضوع (σ/fy).",
   'matEdit.save': "حفظ",
   'matEdit.delete': "حذف المادة",
   'matEdit.invent': "تعريف مادة مخصصة",

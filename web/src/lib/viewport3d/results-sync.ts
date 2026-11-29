@@ -398,6 +398,7 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
   const r3d = resultsStore.screen.results3D;
   const dt = resultsStore.screen.diagram;
   publishDiagramState(0);
+  if (import.meta.env.VITE_E2E === '1') Reflect.deleteProperty(window, '__overlayMomentPeak');
   if (!r3d || !DIAGRAM_3D_TYPES.has(dt)) return;
 
   const leftHand = uiStore.axisConvention3D === 'leftHand';
@@ -467,6 +468,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         }
       });
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
+      if (import.meta.env.VITE_E2E === '1' && kind === 'momentY' && ctx.overlayDiagramGroup.children.length) {
+        Reflect.set(window, '__overlayMomentPeak', ctx.overlayDiagramGroup.userData.peak);
+      }
     }
   }
 }

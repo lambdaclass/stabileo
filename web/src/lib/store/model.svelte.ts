@@ -2425,7 +2425,7 @@ function createModelStore() {
       const constraints = migrateModelConstraints(copy.constraints);
       if (copy.combinations !== undefined) requireCombinationInput(copy.combinations);
       const s = canonicalizeModelAliases(copy);
-      requireStructureInput(s, { allowStoredNullDensity: true, storedSupportKeys: true });
+      requireStructureInput(s, { allowStoredNullDensity: true, storedSupportKeys: true, allowStoredAlphaOutsideRange: true });
       beforeInstall?.();
       if (!is3DWorkspace(mode)) uiStore.analysisPlane2D = plane;
       loadEpoch++;

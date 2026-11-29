@@ -276,7 +276,7 @@ it('known wrong result: #2491 preserves independent concrete detailing on catalo
   expect(modelStore.materials.get(id)?.gradeId).toBeUndefined();
 });
 
-it.skip('known wrong result: #2491 an edited yield strength cannot exceed retained ultimate strength', () => {
+it('known wrong result: #2491 an edited yield strength cannot exceed retained ultimate strength', () => {
   modelStore.clear();
   const material = { name: 'Ungraded', userDefined: true, e: 200000, nu: 0.3, rho: 78, fy: 300, fu: 410 };
   const id = modelStore.addMaterial(material);

@@ -580,7 +580,7 @@ it.each(['2d', '3d'] as const)('retires an envelope when its independent contrib
   }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 keeps a missing requested case unavailable in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 keeps a missing requested case unavailable in %s', mode => {
   resultsStore.clear();
   uiStore.analysisMode = mode;
   const cases = new Map([[1, result(2)], [2, result(3, [refusal()])]]);
@@ -745,7 +745,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 canceled wind cannot w
   expect((mode === '2d' ? resultsStore.results : resultsStore.results3D)?.displacements[0].ux).toBe(3);
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 preserves missing combination and reactions-only view across a solve in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 preserves missing combination and reactions-only view across a solve in %s', mode => {
   resultsStore.clear();
   uiStore.analysisMode = mode;
   const space = mode === '3d';

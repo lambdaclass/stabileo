@@ -1146,10 +1146,13 @@
     }, 30_000);
 
     // Mobile responsive: track window width
+    const pointer = window.matchMedia?.('(pointer: coarse)');
+    const onPointer = () => { uiStore.coarsePointer = pointer?.matches ?? false; };
+    onPointer();
+    pointer?.addEventListener('change', onPointer);
     const onResize = () => {
       uiStore.windowWidth = window.innerWidth;
       uiStore.windowHeight = window.innerHeight;
-      uiStore.coarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     };
     onResize();
     window.addEventListener('resize', onResize);
@@ -1216,6 +1219,7 @@
       if (!uiStore.embedMode && !uiStore.viewerMode) saveWorkspaceToLocalStorage();
       if (autosaveInterval) clearInterval(autosaveInterval);
       window.removeEventListener('resize', onResize);
+      pointer?.removeEventListener('change', onPointer);
       window.removeEventListener('stabileo-export-png', handleExportPNG);
       window.removeEventListener('stabileo-import-coords', handleImportEvent);
       window.removeEventListener('stabileo-import-dxf', handleDxfImportEvent);

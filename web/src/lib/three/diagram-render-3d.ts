@@ -119,6 +119,7 @@ export function createDiagramGroup3D(
     diagrams.set(ef.elementId, diagram);
     globalMax = Math.max(globalMax, Math.abs(diagram.maxValue), Math.abs(diagram.minValue));
   }
+  if (import.meta.env.VITE_E2E === '1') group.userData.peak = globalMax;
   if (globalMax < 1e-10) return group;
 
   // Compute model bounding box for scale reference

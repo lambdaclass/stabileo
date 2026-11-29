@@ -17,6 +17,7 @@ export interface ScreenView {
 
 export interface ScreenModel {
   planeLoads?: (selection: import('./displayed-loads-2d').PlaneLoadSelection) => Load[];
+  responseRows: import('../whatif/response').ResponseRows;
   geometry: string;
   nodes: ReadonlyMap<number, Node>;
   elements: ReadonlyMap<number, Pick<Element, 'id' | 'type' | 'nodeI' | 'nodeJ' | 'materialId' | 'sectionId' | 'releaseI' | 'releaseJ'>>;

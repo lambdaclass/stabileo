@@ -683,11 +683,9 @@ function createResultsStore() {
     },
     get activeCaseId() { return activeCaseId; },
     set activeCaseId(v: number | null) {
-      const cases = uiStore.is3DWorkspace ? perCase3D : perCase;
-      const single = uiStore.is3DWorkspace ? this.singleResults3D : this.singleResults;
-      activeCaseId = v !== null && !cases.has(v) && single ? null : v;
-      if (v !== null && (cases.size || single)) activeView = 'single';
-      if (activeView === 'single' && (cases.size || single)) {
+      activeCaseId = v;
+      if (v !== null) activeView = 'single';
+      if (activeView === 'single' && !advancedOpen()) {
         results = staticResults2D();
         results3D = staticResults3D();
       }
@@ -750,6 +748,7 @@ function createResultsStore() {
       };
       hold();
       this.clearAdvanced();
+      screen.published([...env.positions.map(p => p.results), env.fullEnvelope?.maxAbsResults]);
       movingLoadEnvelope = env;
       activeMovingLoadPosition = 0;
       activeView = 'single';        // Reset view to avoid combo state interference
@@ -1142,11 +1141,11 @@ function createResultsStore() {
 
     clear(opts: { keepScreen?: boolean } = {}) {
       if (opts.keepScreen) screen.keep(); else screen.release();
-      if (results || results3D || (activeView === 'envelope' && liveViewedEnvelope3D())) {
+      if (results || results3D || singleResults || singleResults3D || perCase.size || perCase3D.size || perCombo.size || perCombo3D.size || (activeView === 'envelope' && liveViewedEnvelope3D())) {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
-          diagram: shown !== 'none' ? shown : _lastDiagramType,
+          diagram: shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
           named: liveViewedEnvelope3D()?.definition,
@@ -1238,24 +1237,23 @@ function createResultsStore() {
       const valid: DiagramType[] = is3D
         ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
         : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
-      if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
-      const cases = is3D ? perCase3D : perCase;
-      const combos = is3D ? perCombo3D : perCombo;
+      if (v.diagram === 'none') diagramType = 'none';
+      else if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       if (v.view === 'envelope' && is3D && v.named) {
         const available = this.displaySets3D;
         const selected = completeEnvelopeSelection(available, v.named)
           ? envelopeOver(available.combos, v.named.comboIds, available.cases, v.named.caseIds) : null;
         this.viewEnvelope3D(selected, v.named.name, v.named);
         this.activeView = 'envelope';
-      } else if (v.view === 'envelope' && (is3D ? envelope3D : envelope)) {
+      } else if (v.view === 'envelope') {
         this.activeView = 'envelope';
-      } else if (v.view === 'combo' && v.comboId !== null && combos.has(v.comboId)) {
+      } else if (v.view === 'combo' && v.comboId !== null) {
         activeComboId = v.comboId;
         this.activeView = 'combo';
-      } else if (v.caseId !== null && cases.has(v.caseId)) {
+      } else if (v.caseId !== null) {
         this.activeCaseId = v.caseId;
       }
-      if (v.reactions && (is3D ? results3D : results)) showReactions = true;
+      showReactions = v.reactions;
     },
 
     // ─── 3D Results ─────────────────────────────────────────────

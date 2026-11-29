@@ -48,7 +48,7 @@ describe('generated case names', () => {
     expect(combinationNameShown({ name: 'Mine Y' })).toBe('Mine Y');
   });
 
-  it.skip('known wrong result: #2491 renders the generated combination in the selected axes in the table', async () => {
+  it('known wrong result: #2491 renders the generated combination in the selected axes in the table', async () => {
     const { render } = await import('svelte/server');
     const { default: Table } = await import('../../../components/tables/ResultsTable.svelte');
     axesStore.choice = Y_UP;

@@ -38,6 +38,12 @@
     </optgroup>
   </select>
 </label>
+{#if picked !== null && along && picked !== along.elementId}
+  {@const target = picked}
+  {@const span = whatIf.memberLength(target)}
+  <WifSlider label={t('whatif.member').replace('{n}', String(target))} min={0} max={span} step={span / 200}
+    value={span / 2} format={length} oninput={(v) => onAlong(target, v / span)} testid="{testid}-candidate" />
+{/if}
 {#if member !== undefined}
   {@const span = whatIf.memberLength(member)}
   {#if span > 0}

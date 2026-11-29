@@ -1,7 +1,11 @@
 import type { Translations } from '../types';
 
 const ja: Translations = {
-  'materials.workbookAlphaInvalid': "ワークブックの係数 (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "2次元解析では ABS または SRSS による荷重ケースの組合せは扱えません。これらの組合せには空間解析を使用してください。",
+  'material.custom.fyExceedsFu': "降伏強度 fy は保持される引張強度 fu を超えてはなりません。",
+  'whatif.resp.deltaBound': "節点変位の上限",
+  'whatif.resp.reactionBound': "支点反力の上限",
+  'materials.workbookAlphaInvalid': "熱膨張係数 (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "部材",
   'whatif.node': "節点 {n}",
   'whatif.member': "部材 {n}",

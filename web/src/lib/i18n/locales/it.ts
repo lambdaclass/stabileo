@@ -1,6 +1,10 @@
 import type { Translations } from '../types';
 const it: Translations = {
-  'materials.workbookAlphaInvalid': "Coefficiente nel foglio di calcolo (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",
+  'material.custom.fyExceedsFu': "La tensione di snervamento fy non può superare la resistenza ultima fu mantenuta.",
+  'whatif.resp.deltaBound': "Limite superiore dello spostamento nodale",
+  'whatif.resp.reactionBound': "Limite superiore della reazione vincolare",
+  'materials.workbookAlphaInvalid': "Coefficiente di dilatazione termica (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "Aste",
   'whatif.node': "Nodo {n}",
   'whatif.member': "Asta {n}",

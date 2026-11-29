@@ -172,7 +172,7 @@ test.describe('@smoke tabs on a phone held sideways', () => {
 test.describe('@smoke tabs on a short desktop window', () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
-  test.skip('known wrong result: #2491 follows a primary pointer change at fixed dimensions', async ({ page }) => {
+  test('known wrong result: #2491 follows a primary pointer change at fixed dimensions', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');
     const session = await page.context().newCDPSession(page);
     for (const enabled of [true, false]) {

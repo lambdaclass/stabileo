@@ -1,6 +1,10 @@
 import type { Translations } from '../types';
 const hi: Translations = {
-  'materials.workbookAlphaInvalid': "कार्यपुस्तिका में गुणांक (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "द्विविमीय विश्लेषण में ABS या SRSS से भार स्थितियों का संयोजन उपलब्ध नहीं है। इनके लिए त्रिविमीय विश्लेषण करें।",
+  'material.custom.fyExceedsFu': "पराभव सामर्थ्य fy पहले से दर्ज अंतिम तनन सामर्थ्य fu से अधिक नहीं हो सकता।",
+  'whatif.resp.deltaBound': "नोड विस्थापन की ऊपरी सीमा",
+  'whatif.resp.reactionBound': "आधार प्रतिक्रिया की ऊपरी सीमा",
+  'materials.workbookAlphaInvalid': "तापीय प्रसार गुणांक (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "सदस्य",
   'whatif.node': "नोड {n}",
   'whatif.member': "सदस्य {n}",
@@ -93,7 +97,7 @@ const hi: Translations = {
   'matEdit.fy': "पराभव प्रतिबल",
   'matEdit.alpha': "तापीय प्रसार",
   'matEdit.extra': "पराभव और तापीय प्रसार",
-  'matEdit.fyHelp': "सुघट्य विश्लेषण और अनुभाग के प्रतिबल की गणना में प्रयुक्त।",
+  'matEdit.fyHelp': "सुघट्य विश्लेषण और परिकलित अनुभाग प्रतिबल की पराभव सामर्थ्य से तुलना (σ/fy) में प्रयुक्त।",
   'matEdit.save': "सहेजें",
   'matEdit.delete': "सामग्री हटाएँ",
   'matEdit.invent': "कस्टम सामग्री परिभाषित करें",

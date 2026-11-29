@@ -337,17 +337,22 @@ it('known wrong result: #2491 keeps only the selected factored plane loads with 
   expect(resultsStore.screen.reactionLoads2D).toEqual(expected);
 });
 
-it.skip.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combination cannot cancel opposite loads into a physical state', async method => {
-  await solvedPortal();
+it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combination cannot cancel opposite loads into a physical state', async method => {
+  modelStore.clear();
+  const fixed = modelStore.addNode(0, 0), node = modelStore.addNode(4, 0);
+  modelStore.addElement(fixed, node);
+  modelStore.addSupport(fixed, 'fixed');
   const other = modelStore.addLoadCase('Opposite', 'W');
-  const node = [...modelStore.nodes.keys()][1]!;
   modelStore.addNodalLoad(node, 7, 0, 0, 1);
   modelStore.addNodalLoad(node, -7, 0, 0, other);
   const combo = modelStore.addCombination('Opposed', [{ caseId: 1, factor: 1 }, { caseId: other, factor: 1 }]);
   const valid = modelStore.solveCombinations();
   if (!valid || typeof valid === 'string') throw Error(String(valid));
+  expect(valid.perCombo.get(combo)?.reactions[0].rx).toBe(0);
+  expect(Math.abs(valid.perCase.get(other)!.reactions[0].rx)).toBeCloseTo(7, 10);
   modelStore.updateCombination(combo, { method });
-  expect.soft(typeof modelStore.solveCombinations()).toBe('string');
+  const { t } = await import('../../i18n');
+  expect.soft(modelStore.solveCombinations()).toBe(t('svc.planeMagnitudeUnsupported'));
   resultsStore.setCombinationResults(valid.perCase, valid.perCombo, valid.envelope);
   resultsStore.activeComboId = combo;
   resultsStore.activeView = 'combo';

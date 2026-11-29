@@ -1,7 +1,11 @@
 import type { Translations } from '../types';
 
 const ru: Translations = {
-  'materials.workbookAlphaInvalid': "Коэффициент в книге (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",
+  'material.custom.fyExceedsFu': "Предел текучести fy не должен превышать сохраняемый предел прочности fu.",
+  'whatif.resp.deltaBound': "Верхняя граница перемещения узла",
+  'whatif.resp.reactionBound': "Верхняя граница опорной реакции",
+  'materials.workbookAlphaInvalid': "Коэффициент теплового расширения (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "Стержни",
   'whatif.node': "Узел {n}",
   'whatif.member': "Стержень {n}",
@@ -94,7 +98,7 @@ const ru: Translations = {
   'matEdit.fy': "Предел текучести",
   'matEdit.alpha': "Тепловое расширение",
   'matEdit.extra': "Текучесть и тепловое расширение",
-  'matEdit.fyHelp': "Используется в пластическом расчёте и при определении напряжений в сечении.",
+  'matEdit.fyHelp': "Используется в пластическом расчёте и для сравнения расчётного напряжения в сечении с пределом текучести (σ/fy).",
   'matEdit.save': "Сохранить",
   'matEdit.delete': "Удалить материал",
   'matEdit.invent': "Задать свой материал",

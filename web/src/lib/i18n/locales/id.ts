@@ -1,7 +1,11 @@
 import type { Translations } from '../types';
 
 const id: Translations = {
-  'materials.workbookAlphaInvalid': "Koefisien pada lembar kerja (1/°C): |α| < 0.001 1/°C",
+  'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",
+  'material.custom.fyExceedsFu': "Kuat leleh fy tidak boleh melebihi kuat tarik ultimit fu yang dipertahankan.",
+  'whatif.resp.deltaBound': "Batas atas perpindahan simpul",
+  'whatif.resp.reactionBound': "Batas atas reaksi tumpuan",
+  'materials.workbookAlphaInvalid': "Koefisien muai termal (1/°C): |α| < 10⁻³ 1/°C",
   'whatif.elements': "Batang",
   'whatif.node': "Simpul {n}",
   'whatif.member': "Batang {n}",
@@ -94,7 +98,7 @@ const id: Translations = {
   'matEdit.fy': "Tegangan leleh",
   'matEdit.alpha': "Muai termal",
   'matEdit.extra': "Leleh dan muai termal",
-  'matEdit.fyHelp': "Digunakan dalam analisis plastis dan perhitungan tegangan penampang.",
+  'matEdit.fyHelp': "Digunakan dalam analisis plastis dan untuk membandingkan tegangan penampang hasil perhitungan dengan kuat leleh (σ/fy).",
   'matEdit.save': "Simpan",
   'matEdit.delete': "Hapus material",
   'matEdit.invent': "Tentukan material khusus",

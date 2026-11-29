@@ -512,7 +512,8 @@ describe('against real corpus files', () => {
 
     it('NEGATIVE: against today\'s edited example it differs, so the comparison is not vacuous', async () => {
       const opened = await openAndSolve(readCorpusText(`v0.2.0/${arch.file}`));
-      const { failure } = await againstExample('hinged-arch', 'v0.2.0', { ...arch, fixtureBlob: currentFixtureBlob('hinged-arch-3d')! }, opened, true);
+      const current = await openExample(arch.example, arch.workspace, { solve: true });
+      const failure = fingerprintDifference('hinged-arch with current loads', current.fingerprint, opened.fingerprint);
       expect(failure).toContain('loads[1].distributed3d.qZI');
     }, 120_000);
 
@@ -568,7 +569,7 @@ describe('against real corpus files', () => {
 });
 
 
-it.skip('known wrong result: #2491 preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
+it('known wrong result: #2491 preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
   const earlier = readManifest('v0.2.0');
   const other = readManifest('v0.4.0').examples.find(e => !earlier.examples.some(old => old.example === e.example && old.fixtureBlob === e.fixtureBlob))!;
   expect(await savedFixture(other.example, other.fixtureBlob, 'v0.4.0').fixture()).toBeDefined();

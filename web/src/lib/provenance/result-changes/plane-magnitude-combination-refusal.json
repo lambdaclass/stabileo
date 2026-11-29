@@ -1,0 +1,55 @@
+{
+  "id": "plane-magnitude-combination-refusal",
+  "date": "2026-11-29",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "plane2D",
+      "magnitudeCombinations"
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Recheck planar ABS and SRSS combinations",
+    "es": "Revisar las combinaciones ABS y SRSS planas",
+    "pt": "Rever combinações planas ABS e SRSS",
+    "fr": "Vérifier les combinaisons planes ABS et SRSS",
+    "de": "Ebene ABS- und SRSS-Kombinationen prüfen",
+    "hu": "A síkbeli ABS és SRSS kombinációk ellenőrzése",
+    "tr": "Düzlemsel ABS ve SRSS birleşimlerini denetleyin",
+    "zh": "复核平面 ABS 和 SRSS 组合",
+    "it": "Verificare le combinazioni piane ABS e SRSS",
+    "ar": "مراجعة تراكيب ABS وSRSS المستوية",
+    "hi": "समतलीय ABS और SRSS संयोजनों की जाँच करें",
+    "id": "Periksa kembali kombinasi bidang ABS dan SRSS",
+    "ja": "平面の ABS・SRSS 組合せを再確認",
+    "ko": "평면 ABS 및 SRSS 조합 재검토",
+    "ru": "Перепроверка плоских сочетаний ABS и SRSS"
+  },
+  "explanation": {
+    "en": "2D analysis cannot combine cases using ABS or SRSS. Use a spatial analysis for these combinations.",
+    "es": "El análisis 2D no puede combinar casos con ABS o SRSS. Usá un análisis espacial para estas combinaciones.",
+    "pt": "A análise 2D não combina casos por ABS ou SRSS. Use uma análise espacial para essas combinações.",
+    "fr": "L’analyse 2D ne combine pas les cas par ABS ou SRSS. Utilisez une analyse spatiale pour ces combinaisons.",
+    "de": "Eine 2D-Analyse kann Lastfälle nicht mit ABS oder SRSS kombinieren. Verwenden Sie hierfür eine räumliche Analyse.",
+    "hu": "A 2D számítás nem tudja ABS vagy SRSS módszerrel kombinálni a tehereseteket. Ezekhez térbeli számítás szükséges.",
+    "tr": "2B analiz yük durumlarını ABS veya SRSS ile birleştiremez. Bu birleşimler için uzaysal analiz kullanın.",
+    "zh": "二维分析不支持以 ABS 或 SRSS 组合工况。请对这些组合使用空间分析。",
+    "it": "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",
+    "ar": "لا يدعم التحليل المستوي دمج حالات التحميل بطريقة ABS أو SRSS. استخدم التحليل الفراغي لهذه التراكيب.",
+    "hi": "द्विविमीय विश्लेषण में ABS या SRSS से भार स्थितियों का संयोजन उपलब्ध नहीं है। इनके लिए त्रिविमीय विश्लेषण करें।",
+    "id": "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",
+    "ja": "2次元解析では ABS または SRSS による荷重ケースの組合せは扱えません。これらの組合せには空間解析を使用してください。",
+    "ko": "2차원 해석은 ABS 또는 SRSS로 하중 케이스를 조합할 수 없습니다. 해당 조합에는 공간 해석을 사용하세요.",
+    "ru": "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plane-magnitude-combination-refusal.md",
+    "heading": "Recheck planar ABS and SRSS combinations"
+  }
+}

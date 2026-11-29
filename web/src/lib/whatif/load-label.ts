@@ -2,7 +2,7 @@
 import { planarPointMoment } from '../engine/planar-point-load';
 import { planeDistributedLoad, planeGlobalValue, twoD } from '../axes/display';
 import { userVecParts } from '../axes/user-names';
-import { t, tp } from '../i18n';
+import { i18n, t, tp } from '../i18n';
 import { fmtQ, unitQ } from '../store/display-units.svelte';
 import type { Quantity } from '../utils/units';
 import type { Load } from '../store/model.svelte';
@@ -25,7 +25,7 @@ function temperatureLabel(d: { dtUniform: number; dtGradient: number; dtGradient
   const parts = [d.dtUniform && thermalTerm('ΔT', q(d.dtUniform, 'temperatureDelta')),
     d.dtGradient && thermalTerm('ΔTg', q(d.dtGradient, 'temperatureDelta')),
     d.dtGradientY && thermalTerm('ΔTgy', q(d.dtGradientY, 'temperatureDelta')),
-    d.strain && thermalTerm('ε', String(d.strain))].filter(Boolean);
+    d.strain && thermalTerm('ε', new Intl.NumberFormat(i18n.locale, { maximumSignificantDigits: 17 }).format(d.strain))].filter(Boolean);
   return `${t('whatif.thermal')} ${parts.join(', ') || thermalTerm('ΔT', q(0, 'temperatureDelta'))}`;
 }
 

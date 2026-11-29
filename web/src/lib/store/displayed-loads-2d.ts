@@ -14,6 +14,7 @@
  *
  * The result is matched by identity against the solve's, never read off the selection alone.
  */
+import { isMagnitudeCombination } from '../engine/result-scopes';
 import { sumCombinationFactors } from '../engine/wasm-solver';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -58,12 +59,12 @@ export function capturePlaneLoads(loads: Load[]): (selection: PlaneLoadSelection
   const weight = include ? selfWeightMemberLoads(model, [{ caseId: 0, ...GRAVITY_SELF_WEIGHT }], { plane: true, firstId }) : [];
   const analysis = modelStore.solveAnalysis(false, include);
   const weightedCases = new Set(model.loadCases.filter(lc => selfWeightFor({ analysis }, lc, include).length > 0).map(lc => lc.id));
-  const combinations = new Map(model.combinations.map(c => [c.id, { factors: c.factors.map(f => ({ ...f })) }]));
+  const combinations = new Map(model.combinations.map(c => [c.id, { method: c.method, factors: c.factors.map(f => ({ ...f })) }]));
   return selection => {
     if (selection.kind === 'single') return [...loads, ...weight];
     if (selection.kind !== 'case' && selection.kind !== 'combo') return [];
     const combo = selection.kind === 'combo' ? combinations.get(selection.id) : undefined;
-    if (selection.kind === 'combo' && !combo) return [];
+    if (selection.kind === 'combo' && (!combo || isMagnitudeCombination(combo))) return [];
     return factoredPlaneLoads(selection, combo, loads, weightedCases, weight);
   };
 }

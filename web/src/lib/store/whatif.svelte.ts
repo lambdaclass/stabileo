@@ -35,6 +35,7 @@ import type { Release, Section, SupportType } from './model.svelte';
 import { spaceBendingInertias } from '../engine/solver-service';
 import { solverProperties } from '../section/state';
 import { resultsStore } from './results.svelte';
+import { screenModel } from './screen-model.svelte';
 import { type Response, response2D, response3D } from '../whatif/response';
 import { loadsDrawn2D } from '../viewport/pick-visibility';
 import { currentLoadDrawView, loadsLayerDrawn } from '../viewport3d/load-drawn';
@@ -402,9 +403,9 @@ function screenResponse(): Response | null {
   const screen = resultsStore.screen;
   const result = uiStore.is3DWorkspace ? screen.results3D : screen.results;
   if (!result) return null;
-  const members = [...(resultsStore.screenModelFor(result)?.elements ?? screen.model?.elements ?? modelStore.elements).keys()];
-  if (uiStore.is3DWorkspace) return screen.results3D && response3D(screen.results3D, members);
-  return screen.results && response2D(screen.results, members, screen.envelopeActive ? screen.envelope2D : null);
+  const rows = (resultsStore.screenModelFor(result) ?? screen.model ?? screenModel()).responseRows;
+  if (uiStore.is3DWorkspace) return screen.results3D && response3D(screen.results3D, rows, screen.envelopeActive);
+  return screen.results && response2D(screen.results, rows, screen.envelopeActive ? screen.envelope2D : null);
 }
 
 function captureReference(): void {

@@ -1388,6 +1388,7 @@ export function solveCombinations2D(
   const resolved = resolveCombinationFactors(combinations);
   if (typeof resolved === 'string') return resolved;
   combinations = resolved;
+  if (combinations.some(isMagnitudeCombination)) return t('svc.planeMagnitudeUnsupported');
   if (!hasSettlement(model.supports.values())) return solveCombinations2DCore(model, loadCases, combinations, includeSelfWeight);
   const solved = solveCombinations2DCore({ ...model, supports: withoutSettlement(model.supports) }, loadCases, combinations, includeSelfWeight);
   if (!solved || typeof solved === 'string') return solved;

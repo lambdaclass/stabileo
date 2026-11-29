@@ -19,7 +19,7 @@ const reactionX = (rs: { reactions: Array<{ nodeId: number; fx: number }> }) => 
 describe('what the report is of', () => {
   beforeEach(solvedPortal);
 
-  it.skip('known wrong result: #2491 names the sum of every case at factor 1 for what it is', () => {
+  it('known wrong result: #2491 names the sum of every case at factor 1 for what it is', () => {
     resultsStore.activeCaseId = null;
     resultsStore.activeView = 'single';
     expect(resultSetName()).toBe(t('tables.shownSum'));
@@ -37,7 +37,7 @@ describe('what the report is of', () => {
     expect(reactionX(resultsStore.results3D!)).toBeCloseTo(-10, 6);
   });
 
-  it.skip('known wrong result: #2491 captions a settlement figure in the selected language', async () => {
+  it('known wrong result: #2491 captions a settlement figure in the selected language', async () => {
     const { SETTLEMENT_CASE_ID } = await import('../../engine/settlement-case');
     const cases = new Map(resultsStore.displaySets3D.cases);
     cases.set(SETTLEMENT_CASE_ID, cases.values().next().value!);

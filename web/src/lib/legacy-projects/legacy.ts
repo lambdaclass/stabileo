@@ -118,6 +118,9 @@ export function currentFixtureBlob(id: string): string | null {
  * nothing tells a fixture edit from a migration that reads the old file as another model.
  */
 export function savedFixture(id: string, blob: string, release?: string): { fixture: () => Promise<unknown>; edited: boolean } {
+  if (release !== undefined && !readManifest(release).examples.some(e => e.example === id && e.fixtureBlob === blob)) {
+    throw new Error(`${id}: blob ${blob} is absent from the ${release} manifest`);
+  }
   const edited = blob !== currentFixtureBlob(id);
   const f = edited ? new URL(`${id}@${blob}.json`, EDITED_FIXTURE_DIR) : new URL(`${id}.json`, FIXTURE_DIR);
   if (!existsSync(f)) {
@@ -126,7 +129,7 @@ export function savedFixture(id: string, blob: string, release?: string): { fixt
   const bytes = readFileSync(f);
   if (gitBlob(bytes) !== blob) throw new Error(`legacy-projects/fixtures/${id}@${blob}.json is not that blob (${gitBlob(bytes)}): it was edited.`);
   const json = JSON.parse(bytes.toString('utf8')) as JSONModel;
-  if (release && readManifest(release).examples.some(entry => entry.example === id && entry.fixtureBlob === blob)) {
+  if (release !== undefined) {
     const seed = defaultsForRelease(release).material;
     json.materials = json.materials.map(m =>
       m.id === seed.id && m.name === seed.name && m.e === seed.e ? { ...seed } : m);

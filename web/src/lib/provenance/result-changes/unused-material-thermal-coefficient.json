@@ -1,0 +1,54 @@
+{
+  "id": "unused-material-thermal-coefficient",
+  "date": "2026-11-29",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "outOfRangeMaterialCoefficient"
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Check the units of out-of-range thermal expansion coefficients",
+    "es": "Revisar las unidades del coeficiente de dilatación fuera de rango",
+    "pt": "Verificar as unidades dos coeficientes de dilatação fora do intervalo",
+    "fr": "Vérifier les unités des coefficients de dilatation hors limites",
+    "de": "Einheit unzulässiger Wärmeausdehnungskoeffizienten prüfen",
+    "hu": "Ellenőrizze a tartományon kívüli hőtágulási együttható mértékegységét",
+    "tr": "Sınır dışı ısıl genleşme katsayılarının birimlerini kontrol edin",
+    "zh": "检查超出范围的热膨胀系数的单位",
+    "it": "Verificare le unità dei coefficienti di dilatazione fuori intervallo",
+    "ar": "تحقق من وحدات معاملات التمدد الحراري الخارجة عن النطاق",
+    "hi": "सीमा से बाहर के तापीय प्रसार गुणांकों की इकाइयाँ जाँचें",
+    "id": "Periksa satuan koefisien muai termal di luar rentang",
+    "ja": "範囲外の熱膨張係数の単位を確認",
+    "ko": "범위를 벗어난 열팽창계수의 단위 확인",
+    "ru": "Проверьте единицы коэффициента теплового расширения за пределами диапазона"
+  },
+  "explanation": {
+    "en": "Thermal expansion coefficient (1/°C): |α| < 10⁻³ 1/°C.",
+    "es": "Coeficiente de dilatación térmica (1/°C): |α| < 10⁻³ 1/°C.",
+    "pt": "Coeficiente de dilatação térmica (1/°C): |α| < 10⁻³ 1/°C.",
+    "fr": "Coefficient de dilatation thermique (1/°C): |α| < 10⁻³ 1/°C.",
+    "de": "Wärmeausdehnungskoeffizient (1/°C): |α| < 10⁻³ 1/°C.",
+    "hu": "Hőtágulási együttható (1/°C): |α| < 10⁻³ 1/°C.",
+    "tr": "Isıl genleşme katsayısı (1/°C): |α| < 10⁻³ 1/°C.",
+    "zh": "热膨胀系数 (1/°C): |α| < 10⁻³ 1/°C.",
+    "it": "Coefficiente di dilatazione termica (1/°C): |α| < 10⁻³ 1/°C.",
+    "ar": "معامل التمدد الحراري (1/°C): |α| < 10⁻³ 1/°C.",
+    "hi": "तापीय प्रसार गुणांक (1/°C): |α| < 10⁻³ 1/°C.",
+    "id": "Koefisien muai termal (1/°C): |α| < 10⁻³ 1/°C.",
+    "ja": "熱膨張係数 (1/°C): |α| < 10⁻³ 1/°C.",
+    "ko": "열팽창계수 (1/°C): |α| < 10⁻³ 1/°C.",
+    "ru": "Коэффициент теплового расширения (1/°C): |α| < 10⁻³ 1/°C."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-invalid-thermal-coefficient.md",
+    "heading": "Check the units of out-of-range thermal expansion coefficients"
+  }
+}

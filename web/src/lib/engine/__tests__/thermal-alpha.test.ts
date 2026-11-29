@@ -58,7 +58,7 @@ describe('the thermal expansion coefficient', () => {
   }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 checks explicit material coefficients without thermal loading in %s', async mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 checks explicit material coefficients without thermal loading in %s', async mode => {
   uiStore.analysisMode = mode;
   modelStore.clear();
   const a = modelStore.addNode(0, 0), b = modelStore.addNode(4, 0);

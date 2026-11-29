@@ -843,7 +843,7 @@ it('known wrong result: #2491 named envelopes with the same label keep distinct 
 
 it('known wrong result: #2491 the unchanged moving position and envelope supply their own reference', () => {
   uiStore.analysisMode = '2d';
-  const position = (ux: number) => ({ displacements: [{ nodeId: n1, ux, uz: 0 }], reactions: [], elementForces: [] });
+  const position = (ux: number) => ({ displacements: [n1, n2, n3].map(nodeId => ({ nodeId, ux: nodeId === n1 ? ux : 0, uz: 0 })), reactions: [], elementForces: [] });
   const positions = [3, 5].map((v, i) => ({ refPosition: i, results: position(v) }));
   resultsStore.setMovingLoadEnvelope({ elements: new Map(), positions, fullEnvelope: { maxAbsResults: position(8) }, train: {}, path: [] } as never);
   whatIf.open();
@@ -890,7 +890,7 @@ it('known wrong result: #2491 renders the node editor for a large mesh', async (
   } finally { get.mockRestore(); }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 Explore withholds only the incomplete node or support peak in %s', mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 Explore withholds only the incomplete node or support peak in %s', mode => {
   uiStore.analysisMode = mode;
   const publish = (nodes: number[], supports: number[]) => {
     const r = {
@@ -912,7 +912,7 @@ it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 Explore withholds
   }
 });
 
-it.skip('known wrong result: #2491 distinguishes a component envelope bound from a simultaneous resultant', async () => {
+it('known wrong result: #2491 distinguishes a component envelope bound from a simultaneous resultant', async () => {
   const { computeEnvelope } = await import('../../engine/wasm-solver');
   modelStore.addNodalLoad(n2, 0, P);
   const base = solve();
@@ -928,7 +928,7 @@ it.skip('known wrong result: #2491 distinguishes a component envelope bound from
   for (const key of ['delta', 'reaction']) expect(html.match(new RegExp('data-testid="whatif-resp-' + key + '"[^>]*>([\\s\\S]*?)</tr>'))?.[1]).toMatch(/bound|≤/i);
 });
 
-it.skip('known wrong result: #2491 formats small signed thermal strains in French', () => {
+it('known wrong result: #2491 formats small signed thermal strains in French', () => {
   const locale = i18n.locale;
   try {
     setLocale('fr');

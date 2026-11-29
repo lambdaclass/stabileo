@@ -63,7 +63,11 @@
   const live = $derived(resultsStore.screen.held ? null : shown);
   onMount(() => { void whatIf.startReferenceSolve(); });
   $effect(() => { if (live) whatIf.captureReference(); });
-  const boundKey = (k: ResponseKey, response: Response | null) => response?.componentEnvelopeBound && (k === 'moment' || k === 'shear') ? 'whatif.resp.' + k + 'Bound' : null;
+  function boundKey(k: ResponseKey, response: Response | null) {
+    const bounded = k === 'delta' || k === 'reaction' ? response?.nodalEnvelopeBound
+      : (k === 'moment' || k === 'shear') && response?.componentEnvelopeBound;
+    return bounded ? 'whatif.resp.' + k + 'Bound' : null;
+  }
   const ROWS = $derived<Array<{ k: ResponseKey; key: string }>>([
     { k: 'delta', key: 'whatif.resp.delta' }, { k: 'moment', key: is3D ? 'whatif.resp.momentResultant' : 'whatif.resp.moment' }, { k: 'shear', key: is3D ? 'whatif.resp.shearResultant' : 'whatif.resp.shear' },
     { k: 'axial', key: 'whatif.resp.axial' }, { k: 'reaction', key: 'whatif.resp.reaction' },
