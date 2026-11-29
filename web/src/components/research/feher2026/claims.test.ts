@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
-import mainCopy from './main-copy.json';
-import { translations } from './strings';
+import { expect, it, vi } from 'vitest';
+import * as features from '../../../lib/features';
+import { publicI18n, setPublicLocale } from '../../../lib/i18n/store.svelte';
+import { shapeStrings, translations } from './strings';
 
 it('reports the measured curvature difference and leaves the lost equilibrium unverified', () => {
   for (const s of Object.values(translations)) {
@@ -17,9 +18,21 @@ it.each([
   ['hu', /fesztáv felén/i, /ívhossz/i],
   ['tr', /açıklığın yarıs/i, /yay uzunluğunun ilk yarısı/i],
 ] as const)('known wrong result: #2613 — %s describes the applied half-load in both published versions', (locale, span, arc) => {
-  const detail = translations[locale].why.items.map(item => item.title + ' ' + item.body).join(' ');
-  for (const text of [detail, mainCopy[locale].openNote]) {
-    expect(text).not.toMatch(span);
-    expect(text).toMatch(arc);
+  const previousLocale = publicI18n.locale;
+  const research = vi.spyOn(features, 'research');
+  try {
+    setPublicLocale(locale);
+    for (const enabled of [true, false]) {
+      research.mockReturnValue(enabled);
+      const strings = shapeStrings();
+      const detail = strings.why.items.map(item => item.title + ' ' + item.body).join(' ');
+      expect(detail).not.toMatch(span);
+      expect(detail).toMatch(arc);
+      expect(strings.openNote).not.toMatch(span);
+      if (!enabled) expect(strings.openNote).toMatch(arc);
+    }
+  } finally {
+    setPublicLocale(previousLocale);
+    research.mockRestore();
   }
 });
