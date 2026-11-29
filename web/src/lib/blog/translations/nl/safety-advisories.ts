@@ -862,7 +862,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-064",
-          "Staal-Cb kon uit een andere combinatie komen of uit een niet-gelokaliseerde korte niet-gesteunde overspanning (#1316, #2088). Voer de CIRSOC 301-staaltoetsingen opnieuw uit en beoordeel buigcapaciteit, interactiebenutting en maatgevende combinaties.",
+          "Cb voor staal kon uit een andere combinatie komen en een kort ongesteund segment kon bij de toetsing worden overgeslagen (#1316, #2088). Controleer het momentdiagram over dat segment bij het bepalen van Cb. Bereken CIRSOC 301-staaltoetsingen opnieuw en beoordeel de buigcapaciteit, de benutting van de interactie en de maatgevende combinaties.",
           "Hoog",
           "Verholpen in 0.6.1"
         ],
