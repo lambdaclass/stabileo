@@ -199,3 +199,21 @@ it.each([
   }
   expect(row('0.6.4')).toBe(row('0.6.3'));
 });
+
+it.skip.each([
+  ["en", "axial and transverse", "member line load"],
+  ["es", "axial y transversal", "carga lineal"],
+  ["pt", "axial e transversal", "carga linear"],
+  ["de", "axiale und transversale", "Streckenlast"],
+  ["fr", "axiale et transversale", "charge linéique"],
+  ["tr", "eksenel ve enine", "çizgisel yük"],
+  ["zh", "轴向和横向", "线荷载"],
+  ["hu", "tengelyirányú és keresztirányú", "vonalmenti"],
+  ["nl", "axiale en dwarse", "lijnlast"],
+  ["it", "assiale e trasversale", "carico lineare"],
+] as const)('known wrong result: #2613 — %s identifies the planar load components and the pressure used for a companion member load', (locale, components, lineLoad) => {
+  const explanation = (id: string) => registry.find(change => change.id === id)!.explanation[locale];
+  expect.soft(explanation('cancelling-generated-load-terms')).toContain(components);
+  expect.soft(explanation('snow-companion-basis')).toContain(lineLoad);
+  expect(explanation('snow-companion-basis')).toContain('p_f');
+});
