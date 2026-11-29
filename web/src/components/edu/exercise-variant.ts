@@ -130,19 +130,14 @@ export function variantOf(spec: EduExerciseSpec, which?: number | Variant): Reso
       correct: parametric ? 'auto' : q.correct,
     }));
   }
-  if (!parametric && !spec.questionsOnly && spec.kinematicQuestion) {
+  if (!spec.questionsOnly && spec.kinematicQuestion) {
     const verified = kinematicsOf(model);
     const authored = spec.kinematicQuestion;
-    if (!verified || verified.classification !== authored.classification ||
-        (authored.degree !== undefined && authored.degree !== (verified.degree ?? 0))) throw new Error(t('edu.params.invalidVariant'));
+    if (!verified || (!parametric && (verified.classification !== authored.classification ||
+        (authored.degree !== undefined && authored.degree !== (verified.degree ?? 0))))) throw new Error(t('edu.params.invalidVariant'));
     out.kinematicQuestion = verified;
   }
   if (parametric) {
-    if (spec.kinematicQuestion && !spec.questionsOnly) {
-      const k = kinematicsOf(model);
-      if (k) out.kinematicQuestion = k;
-      else delete out.kinematicQuestion;
-    }
     out.variant = variant;
     if (typeof which === 'number') out.seed = which;
   }

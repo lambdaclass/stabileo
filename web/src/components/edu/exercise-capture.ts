@@ -26,6 +26,7 @@ import type { StructureModel, Node, Element, Support, Load } from '../../lib/sto
 import type { ModelSpec, EduExerciseSpec } from './exercise-spec';
 import { t, tp } from '../../lib/i18n';
 import { lintParams } from './exercise-params';
+import { isWasmReady } from '../../lib/engine/wasm-solver';
 import { lintVariants, variantOf } from './exercise-variant';
 
 /** What could not be captured, so the teacher is told rather than surprised. */
@@ -186,7 +187,7 @@ export type ParseResult =
  * file should be told that, not handed a half-built exercise that fails later
  * with something cryptic in front of a class.
  */
-export function readExerciseEnvelope(text: string): ParseResult {
+export function readExerciseEnvelope(text: string, purpose: 'import' | 'restore' = 'import'): ParseResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -223,7 +224,7 @@ export function readExerciseEnvelope(text: string): ParseResult {
   try {
     const problems = ex.params !== undefined ? lintParams(exercise.model, exercise.params!) : [];
     if (problems.length) return { ok: false, error: tp('edu.capture.errBadParams', { error: problems[0]! }) };
-    variantOf(exercise);
+    variantOf(purpose === 'restore' && !isWasmReady() ? { ...exercise, questionsOnly: true } : exercise);
   } catch (e) {
     return { ok: false, error: tp('edu.capture.errBadParams', { error: (e as Error).message }) };
   }

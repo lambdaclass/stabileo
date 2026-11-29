@@ -35,7 +35,7 @@ export function loadLibrary(): EduExerciseSpec[] {
     // our own storage: a half-written entry from an interrupted save, or one
     // from a newer version of the app, must not break the exercise list.
     return list
-      .map((e) => readExerciseEnvelope(JSON.stringify({ stabileoExercise: 1, exercise: e })))
+      .map((e) => readExerciseEnvelope(JSON.stringify({ stabileoExercise: 1, exercise: e }), 'restore'))
       .filter((r): r is Extract<ParseResult, { ok: true }> => r.ok)
       .map((r) => r.exercise);
   } catch {

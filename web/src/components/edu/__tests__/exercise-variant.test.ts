@@ -228,7 +228,9 @@ it('known wrong result: #1927 — missing diagram and characteristic values rema
 it('known wrong result: #1927 — a guided support asks for vertical force and moment', async () => {
   const spec = beam({ supports: [{ label: 'A', nodeIndex: 0, dofs: 'auto' }] });
   spec.model.supports[0]!.type = 'guidedX';
-  expect(variantOf(spec).supports[0]!.dofs).toEqual(['Ry', 'M']);
+  const values = { L: 6, q: 4 };
+  expect(() => variantOf(spec, { values, supports: { 1: 'rollerX' } })).toThrow();
+  expect(variantOf(spec, { values, supports: { 1: 'pinned' } }).supports[0]!.dofs).toEqual(['Ry', 'M']);
   const { supportTypeName } = await import('../exercise-variant');
   expect(supportTypeName(spec.model.supports[0]!.type)).toMatch(/guid/i);
 });
@@ -354,7 +356,7 @@ it.each(['absent', 'nonfinite'])('known wrong result: #1927 validation requires 
   } finally { mocked.mockRestore(); }
 });
 
-it.skip('known wrong result: #1927 unresolved stability cannot drop an assigned classification on a parametric draw', async () => {
+it('Unresolved stability cannot drop an assigned classification on a parametric draw', async () => {
   const { readExerciseEnvelope } = await import('../exercise-capture');
   const spec = beam({ params: { values: { L: { min: 4, max: 5, step: 1 } } }, supports: [], characteristics: [], diagramShapeQuestions: [],
     model: { nodes: [[0, 0], [2, 0], ['L', 0]], elements: [[0, 1], [1, 2]], supports: [0, 1, 2].map(node => ({ node, type: 'rollerX' as const })) } });

@@ -13,7 +13,7 @@ export function exerciseEnvelope(spec: EduExerciseSpec): JsonObject {
 }
 
 export function exerciseFromEnvelope(json: unknown): EduExerciseSpec | null {
-  const r = readExerciseEnvelope(JSON.stringify(json ?? null));
+  const r = readExerciseEnvelope(JSON.stringify(json ?? null), 'restore');
   return r.ok ? r.exercise : null;
 }
 

@@ -144,7 +144,7 @@ describe('a parametric exercise keeps its parameters', () => {
   });
 });
 
-it.skip('known wrong result: #1927 stored stable assignments survive reopening before the rank engine loads', async () => {
+it('Stored stable assignments survive reopening before the rank engine loads', async () => {
   const { vi } = await import('vitest');
   const wasm = await import('../../../lib/engine/wasm-solver');
   const { exerciseFromEnvelope, exerciseEnvelope } = await import('../exam-grading');
