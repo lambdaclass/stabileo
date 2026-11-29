@@ -494,7 +494,7 @@ pub fn for_2d_loads(input: &SolverInput, loads: &[SolverLoad], analysis: Analysi
         out.push(diagnostic("CERT-MECHANISM"));
     }
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), false, Vec::new(), dynamic_attachments(&input.constraints, &input.connectors, []))); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_2d(input, &Default::default()), 0, Vec::new(), dynamic_attachments(&input.constraints, &input.connectors, []))); }
     if analysis == Analysis::Plastic { out.push(diagnostic("PL-2D-INVARIANCE")); }
     out.extend(loads_2d(loads));
     out
@@ -507,7 +507,7 @@ pub fn for_3d(input: &SolverInput3D, analysis: Analysis) -> Vec<StructuredDiagno
     if analysis == Analysis::Buckling { out.push(diagnostic("BU-ACCURACY")); }
 
     if analysis == Analysis::MaterialNonlinear { out.push(diagnostic("NL-UNCONVERGED-INCREMENT")); }
-    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), !input.curved_beams.is_empty(), deep_curved_beams(input), dynamic_attachments_3d(input))); }
+    if is_dynamic(analysis) { out.extend(rotary_inertia(&screen_model_3d(input, &Default::default()), input.curved_beams.len(), deep_curved_beams(input), dynamic_attachments_3d(input))); }
     if analysis == Analysis::Plastic && !input.curved_beams.is_empty() { out.push(diagnostic("PL-3D-INVARIANCE")); }
     if analysis == Analysis::Modal { out.push(diagnostic("MD-ORTHOGONALITY")); }
     out.extend(model_3d(input));
@@ -1457,7 +1457,7 @@ fn dynamic_attachments(constraints: &[Constraint], connectors: &std::collections
     nodes
 }
 
-fn rotary_inertia(m: &ScreenModel, has_curved_beams: bool, curved: Vec<usize>, attachments: std::collections::HashSet<usize>) -> Vec<StructuredDiagnostic> {
+fn rotary_inertia(m: &ScreenModel, curved_beams: usize, curved: Vec<usize>, attachments: std::collections::HashSet<usize>) -> Vec<StructuredDiagnostic> {
     let length = |b: &ScreenBar| match (m.position.get(&b.ends[0]), m.position.get(&b.ends[1])) {
         (Some(&a), Some(&c)) => norm(sub(c, a)),
         _ => f64::NAN,
@@ -1467,16 +1467,11 @@ fn rotary_inertia(m: &ScreenModel, has_curved_beams: bool, curved: Vec<usize>, a
         let r = chain.iter().map(|&i| m.bars[i].radius).fold(0.0, |a: f64, r| if r.is_nan() { f64::NAN } else { a.max(r) });
         !(r <= ROTARY_INERTIA_DEPTH * l)
     }).flatten().map(|i| m.bars[i].id).collect();
-    if deep.is_empty() && curved.is_empty() {
-        return if has_curved_beams || m.bars.iter().any(|bar| bar.frame) {
-            vec![diagnostic("NL-DYNAMIC-MODES")]
-        } else {
-            Vec::new()
-        };
-    }
     deep.sort_unstable();
     deep.dedup();
-    [(ElementKind::Frame, deep), (ElementKind::CurvedBeam, curved)].into_iter()
+    let slender = curved.len() < curved_beams || m.bars.iter().any(|bar| bar.frame && deep.binary_search(&bar.id).is_err());
+    let unbounded = slender.then(|| diagnostic("NL-DYNAMIC-MODES"));
+    unbounded.into_iter().chain([(ElementKind::Frame, deep), (ElementKind::CurvedBeam, curved)].into_iter()
         .filter(|(_, ids)| !ids.is_empty())
         .map(|(kind, ids)| {
             let mut d = diagnostic("NL-DYNAMIC-GAPS");
@@ -1484,7 +1479,7 @@ fn rotary_inertia(m: &ScreenModel, has_curved_beams: bool, curved: Vec<usize>, a
             d.element_kind = Some(kind);
             d.element_ids = ids;
             d
-        }).collect()
+        })).collect()
 }
 
 fn deep_curved_beams(input: &SolverInput3D) -> Vec<usize> {

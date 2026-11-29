@@ -3645,7 +3645,6 @@ fn has_modes_and_gaps(diagnostics: &[StructuredDiagnostic]) -> (bool, bool) {
 }
 
 #[test]
-#[ignore = "known wrong result: #370"]
 fn a_deep_member_keeps_the_unbounded_mode_warning_for_the_slender_ones_beside_it_370() {
     for analysis in [Analysis::Modal, Analysis::Harmonic, Analysis::TimeHistory] {
         let mut plane = make_beam(2, 1.0, E, 1.0, 0.03_f64.powi(2), "fixed", None, vec![]);
