@@ -1120,6 +1120,17 @@ unsafe impl std::alloc::GlobalAlloc for ScreenAllocationProbe {
 }
 
 #[test]
+#[ignore = "known wrong result: #1927"]
+fn review8_diagnostic_copy_probe_counts_only_the_screening_thread() {
+    let before = DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed);
+    std::thread::spawn(|| std::hint::black_box(vec![0u8; DIAGNOSTIC_BYTES])).join().unwrap();
+    assert_eq!(DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed), before);
+    let here = std::hint::black_box(vec![0u8; DIAGNOSTIC_BYTES]);
+    assert_eq!(DIAGNOSTIC_COPIES.load(std::sync::atomic::Ordering::Relaxed), before + 1);
+    drop(here);
+}
+
+#[test]
 fn review8_screen_partitions_the_linear_result_without_copying_unrelated_diagnostics() {
     let mut value = serde_json::to_value(cantilever_2d(1, -15.0, E, 1.0)).unwrap();
     for part in 1..8 {
