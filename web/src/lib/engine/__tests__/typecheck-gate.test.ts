@@ -64,7 +64,7 @@ describe('the typecheck gate cannot report a false green', () => {
     expect(src).toMatch(/reported no parseable diagnostics/);
   });
 
-  it.fails('known wrong result: #2595 gives the compiler an 8 GB heap, since the default 4 GB runs out on the full app', () => {
+  it('gives the compiler an 8 GB heap, since the default 4 GB runs out on the full app', () => {
     const dir = mkdtempSync(join(tmpdir(), 'typecheck-heap-'));
     const fake = join(dir, 'tsc.mjs');
     const report = join(dir, 'heap');
