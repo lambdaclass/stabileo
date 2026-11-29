@@ -1,4 +1,4 @@
-import { deferred } from '../../code-profiles/deferred';
+import { deferred } from '../../utils/deferred';
 import { combinationLabel, type CombinationInputs, type CombinationTerm, type LoadCombinationSpec, type LoadSymbol } from '../cirsoc101/combinations';
 import type { ClauseRef } from '../regulation';
 import { msg, type EngineMessage } from '../message';

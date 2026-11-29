@@ -10,7 +10,7 @@ import { roleUsable } from '../roles';
 import type { AnyLoadCode, CodeFamilyId, CombinationCode, LoadCodes } from './load-codes';
 import type { LoadCombinationSpec } from '../cirsoc101/combinations';
 import { CIRSOC_FAMILY } from './cirsoc';
-import { deferred } from '../../code-profiles/deferred';
+import { deferred } from '../../utils/deferred';
 import { internationalLoadCodes } from './international-load-codes';
 
 const loadModules = deferred(() => new Map<string, AnyLoadCode>(

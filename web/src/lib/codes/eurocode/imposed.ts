@@ -1,4 +1,4 @@
-import { deferred } from '../../code-profiles/deferred';
+import { deferred } from '../../utils/deferred';
 import type { ElementKind, OccupancyEntry } from '../cirsoc101/live-loads';
 import type { ClauseRef } from '../regulation';
 import { msg, round, type EngineMessage } from '../message';
