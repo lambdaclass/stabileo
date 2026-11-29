@@ -259,3 +259,22 @@ test('known wrong result: #2613 — dictionary credit requires locale-dependent 
   const selected = run('--update');
   assert.equal(selected.status, 0, selected.stderr);
 });
+
+test.skip('known wrong result: #2613 — route replay validates the ancestry, output root and regular inputs', async t => {
+  const { artifactFile } = await import('./route-build-artifact.mjs');
+  const { symlinkSync } = await import('node:fs');
+  const { baseline } = routeFixture(t);
+  const root = dirname(baseline);
+  const directory = join(root, 'artifact');
+  mkdirSync(join(directory, 'dist'), { recursive: true });
+  writeFileSync(join(directory, 'dist', 'index.html'), 'ok');
+  symlinkSync(directory, join(root, 'alias'));
+  assert.throws(() => artifactFile(join(root, 'alias', 'dist'), 'index.html'), /real directories/);
+  assert.throws(() => artifactFile(join(root, 'alias'), 'dist/index.html'), /real directories/);
+  const pipe = join(directory, 'dist', 'pipe');
+  const result = spawnSync('mkfifo', [pipe]);
+  assert.equal(result.status, 0);
+  assert.throws(() => artifactFile(directory, 'dist/pipe'), /regular files/);
+  assert.equal(artifactFile(directory, 'dist/index.html'), join(directory, 'dist', 'index.html'));
+  assert.equal(artifactFile(directory, 'dist', true), join(directory, 'dist'));
+});
