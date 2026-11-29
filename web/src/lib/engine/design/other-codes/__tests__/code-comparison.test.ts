@@ -17,6 +17,8 @@ import { resolveTensionEnds } from '../../../verification-service';
 import { loadCodeFor } from '../../../../codes/families';
 import { velocityPressure as asceQz, KD_BUILDING } from '../../../../codes/asce7/wind';
 import { velocityPressure as cirsocQz } from '../../../../codes/cirsoc102/wind';
+import { responseCoefficient } from '../../../../codes/asce7/seismic';
+import { saR, baseShear as tbdyBaseShear } from '../../../../codes/turkey/tbdy-spectrum';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; });
@@ -183,5 +185,19 @@ describe('C7 — wind velocity pressure, 50 m/s, exposure C, sea level, flat sit
     expect(Math.round((cirsoc(3) / asce(3) - 1) * 1000) / 10).toBe(1.8);
     expect(Math.round(cirsoc(10))).toBe(Math.round(0.613 * 2.41 * (10 / 750) ** (2 / 9.8) * 0.85 * 2500));
     expect(Math.round(cirsoc(10))).toBe(1301);
+  });
+});
+
+describe('C8 — seismic coefficient, ASCE 7-22 against TBDY 2018 on the same SDS = 1.0 and SD1 = 0.4', () => {
+  it('the same plateau and decay; TBDY asks 45 % more at 0.2 s (Ra rises from D = 3), ASCE 10 % more at 3 s (its floor)', () => {
+    const spectrum = { ss: 1, s1: 0.4, fs: 1, f1: 1, sds: 1, sd1: 0.4, ta: 0.08, tb: 0.4, tl: 6 };
+    const tbdy = (t: number) => tbdyBaseShear(1, saR(t, spectrum, 8, 3, 1), 1, 1).vt;
+    const asce = (t: number) => responseCoefficient({ sds: 1, sd1: 0.4, r: 8, ie: 1, t, tl: 6 }).cs;
+    expect(tbdy(0.2)).toBeCloseTo(1 / (3 + 5 * 0.5), 9);
+    expect(asce(0.2)).toBeCloseTo(0.125, 9);
+    expect(Math.round((tbdy(0.2) / asce(0.2) - 1) * 100)).toBe(45);
+    for (const t of [0.4, 1.0]) expect(tbdy(t)).toBeCloseTo(asce(t), 9);
+    expect(tbdy(3)).toBeCloseTo(0.04, 9);
+    expect(asce(3)).toBeCloseTo(0.044, 9);
   });
 });

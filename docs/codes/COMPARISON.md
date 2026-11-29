@@ -99,6 +99,19 @@ it in the pressure equation, CIRSOC 102-2025 keeps it in qz).
 Inside one lineage the codes agree to the rounding of their constants; the difference sits where CIRSOC moved a
 threshold to a round metric value.
 
+### C8. Seismic coefficient, two codes of one family
+
+ASCE 7-22 and TBDY 2018 both build the spectrum from SDS and SD1. With the same SDS = 1.0 and SD1 = 0.4
+(TB = 0.4 s, TL = 6 s) and a ductile concrete frame (ASCE R = 8; TBDY R = 8, D = 3), importance 1.0:
+
+| Period | ASCE 7-22, Cs | TBDY 2018, SaR or the minimum | Why |
+|---|---|---|---|
+| 0.2 s | 0.125 | 0.182 (+45 %) | TBDY's reduction Ra rises from D = 3 at T = 0 to R at TB; ASCE applies R/Ie from T = 0 |
+| 0.4 s and 1.0 s | 0.125, 0.050 | the same | |
+| 3.0 s | 0.044 (floor 0.044·SDS·Ie) | 0.040 (floor 0.04·I·SDS) | ASCE's floor is 10 % higher |
+
+Site factors and the maps differ too; this case isolates the procedure.
+
 ### Both sides together
 
 The C1 beam over a 6 m simple span, with the service loads that give 45 kN·m each (10 kN/m of D and 10 kN/m of
@@ -149,6 +162,9 @@ confirm; the ones marked checked rest on sources weighing 6 with one official or
 | 3.00 | India IS 456, Egypt ECP 203, Hong Kong (checked), TS 500 |
 | 3.10 | Peru E.060 and Thailand MR 2566, both keeping the 1.4D + 1.7L of ACI 318-99 |
 | 3.20 | Mexico City NTC 2023, occupancy group A (group B: 2.80) |
+
+**Two-parameter spectra (C8).** Codes that take ASCE's spectrum keep its plateau and decay, and differ in the
+reduction: TBDY 2018 reduces short periods less than ASCE does.
 
 **Seismic design ordinates.** For a ductile concrete frame at about 0.25–0.30 g on stiff soil, NSR-10, E.030 and
 NCh 433 give design plateaus of 0.157, 0.155 and 0.168 g ([hispanic-america.md](planned/hispanic-america.md)),

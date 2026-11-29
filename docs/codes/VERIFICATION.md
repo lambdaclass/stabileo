@@ -78,13 +78,13 @@ example or the code text, and the cause is recorded with the case.
 | CIRSOC 102-2025 | | velocity pressure against ASCE 7-22 (C7) | | | to be invited |
 | CIRSOC 201-2025 and 2005 | | | flexure and shear (C1, C2); INTI examples in the engine tests | | to be invited |
 | CIRSOC 301-2018 | | | | compression and bolted tension (C3, C5); INTI examples in the engine tests | to be invited |
-| ASCE 7-22 | combinations (C6) | velocity pressure (C7) | | | to be invited |
+| ASCE 7-22 | combinations (C6) | velocity pressure (C7); seismic coefficient (C8) | | | to be invited |
 | ACI 318-19 | | | flexure (C1) | | to be invited |
 | AISC 360-16 | | | | C3, C5 | to be invited |
 | EN 1990, recommended values and the UK annex | combinations (C6) | | | | to be invited |
 | EN 1992-1-1 | | | flexure (C1) | | to be invited |
 | EN 1993-1-1 | | | | C3, C5 | to be invited |
-| TS 500:2000 | combinations (C6) | | | | to be invited |
+| TS 500:2000, TBDY 2018 | combinations (C6) | seismic coefficient against ASCE 7-22 (C8) | | | to be invited |
 
 An entry means the case runs in the app and a test checks it against the clauses by hand. It becomes verified
 when two collaborators have reproduced it. The empty cells are the work ahead, and planned codes join the table
