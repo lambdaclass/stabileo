@@ -171,6 +171,8 @@ export interface FootingDemand {
   /** Wind and earthquake cases that load the support and the service sum leaves out. */
   lateralLeftOut: number;
   combos: FootingAction[];
+  /** The combinations whose solve lacks a reaction at one of its nodes: left out of `combos`, and no verdict without them. */
+  unread?: string[];
   soil: FootingSoil | null;
   /** Held at a property line or a corner, and what balances it. */
   edge?: FootingEdge;

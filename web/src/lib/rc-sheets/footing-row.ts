@@ -152,7 +152,7 @@ const emptyRow = (d: FootingDemand, c: FootingContext, line: CheckLine, a?: Foot
 export function footingCombosRead(d: FootingDemand): { read: number; missing: string[] } {
   const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
   const sets = cols.map((m) => new Set(m.combos.map((k) => k.combo)));
-  const names = [...new Set(sets.flatMap((x) => [...x]))];
+  const names = [...new Set([...sets.flatMap((x) => [...x]), ...cols.flatMap((m) => m.unread ?? [])])];
   const missing = names.filter((n) => sets.some((x) => !x.has(n)));
   return { read: names.length - missing.length, missing };
 }

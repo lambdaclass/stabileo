@@ -34,11 +34,11 @@ const missing = (d: FootingDemand, code: SheetCode, demand: string) => {
 };
 
 describe.each(CODES)('a %s footing whose support lacks a reaction', (code) => {
-  it.skip('known wrong result: #2670 under a column, a combination with no reaction at its node is named missing', () => {
+  it('under a column, a combination with no reaction at its node is named missing', () => {
     const d = byKey(footingDemands(input({ sets: [{ name: 'U1', result: { reactions: both(900) } }, { name: 'U2', result: { reactions: [reaction(2, 800)] } }] })), 'footing:n1');
     missing(d, code, 'U2');
   });
-  it.skip('known wrong result: #2670 under a pier, a combination read at only one of its base nodes is named missing, not summed short', () => {
+  it('under a pier, a combination read at only one of its base nodes is named missing, not summed short', () => {
     const d = byKey(footingDemands(pierInput({ sets: [{ name: 'U1', result: { reactions: both(900) } }, { name: 'U2', result: { reactions: [reaction(1, 800)] } }] })), 'footing:P1');
     expect(d.combos.map((k) => k.combo)).toEqual(['U1']);
     missing(d, code, 'U2');
@@ -54,13 +54,13 @@ describe.each(CODES)('a %s footing whose support lacks a reaction', (code) => {
 });
 
 describe('the service load of a footing whose support lacks a gravity reaction', () => {
-  it.skip('known wrong result: #2670 under a column is unavailable, not the live load alone', () => {
+  it('under a column is unavailable, not the live load alone', () => {
     const d = byKey(footingDemands(input({ cases: [{ type: 'D', result: { reactions: [reaction(2, 400)] } }, { type: 'L', result: { reactions: both(200) } }] })), 'footing:n1');
     expect(d.service).toBeNull();
     expect(d.permanent).toBeUndefined();
     expect(rulesFor('cirsoc201-2025').footingRow(d, ctx, undefined, fmt).verifications.find((v) => v.label === 'rcSheets.v.footNoService')).toMatchObject({ ok: false });
   });
-  it.skip('known wrong result: #2670 under a pier is unavailable when one base node lacks a gravity case', () => {
+  it('under a pier is unavailable when one base node lacks a gravity case', () => {
     const d = byKey(footingDemands(pierInput({ cases: [{ type: 'D', result: { reactions: [reaction(1, 400)] } }, { type: 'L', result: { reactions: both(200) } }] })), 'footing:P1');
     expect(d.service).toBeNull();
     expect(d.permanent).toBeUndefined();
