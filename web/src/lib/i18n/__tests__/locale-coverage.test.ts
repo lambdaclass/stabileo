@@ -216,7 +216,7 @@ it('known wrong result: #1927 — localized questions identify magnitude, statio
   }
 });
 
-it.skip('known wrong result: #1927 — exam explanations and parameterized statements stay in the student language', () => {
+it('known wrong result: #1927 — exam explanations and parameterized statements stay in the student language', () => {
   const keys = Object.keys(en).filter(k => /^exam\.(?:signin|unavailable\.|explain\.|force\.|measure\.)/.test(k) || /^edu\.ex\d+DescP$/.test(k));
   for (const locale of ['id', 'it', 'ja', 'ko', 'ru']) {
     const dict = ALL_DICTS[locale]!;
