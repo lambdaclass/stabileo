@@ -777,6 +777,10 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
   };
 
   let historyUnavailable = false;
+  const forceRows = (r: AnalysisResults): Map<number, ElementForces> | null => {
+    const rows = new Map(r.elementForces.map((ef) => [ef.elementId, ef]));
+    return members.every((mb) => mb.yielded || mb.pieces.every((p) => rows.has(p.id))) ? rows : null;
+  };
   let event = 0;
   eventLoop: for (; event < maxEvents; event++) {
     /*
@@ -794,7 +798,8 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       throw new Error(`Plastic collapse: the solve after ${hinges.length} hinge(s) failed although the `
         + `structure is not a mechanism — ${msg}`);
     }
-    let efOf = new Map(r.elementForces.map((ef) => [ef.elementId, ef]));
+    let efOf = forceRows(r);
+    if (!efOf) { historyUnavailable = true; unresolved = true; break; }
 
     const saved = saveState();
     let undoTrial: (() => void) | undefined;
@@ -892,7 +897,14 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         unresolved = true;
         break eventLoop;
       }
-      efOf = new Map(r.elementForces.map((ef) => [ef.elementId, ef]));
+      const rows = forceRows(r);
+      if (!rows) {
+        discardTrial();
+        historyUnavailable = true;
+        unresolved = true;
+        break eventLoop;
+      }
+      efOf = rows;
     }
     const { unit, unitN, cand, dMin, stressed } = ev;
     if (!Number.isFinite(dMin)) { // nothing left that can yield

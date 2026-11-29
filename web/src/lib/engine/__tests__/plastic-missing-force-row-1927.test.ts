@@ -43,7 +43,7 @@ describe('the plastic history needs a force row for every active member', () => 
     expect(r.hinges.some((h) => h.elementId === 1)).toBe(true);
   });
 
-  it.skip.each([1, 2])('known wrong result: #1927 — a solve missing the row of loaded member %i withholds the history', (id) => {
+  it.each([1, 2])('a solve missing the row of loaded member %i withholds the history', (id) => {
     drop.id = id;
     try {
       const r = plasticHistory2D(beam(), { mp: () => 100, np: () => Infinity });
