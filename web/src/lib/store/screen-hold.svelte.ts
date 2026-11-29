@@ -79,6 +79,7 @@ export function createScreenHold(live: Readonly<ScreenView>, drawable: (d: Diagr
 
   return {
     view,
+    live,
     /** With nothing published, keeps the picture an earlier clear held. */
     keep(): void {
       if (!isLive()) return;

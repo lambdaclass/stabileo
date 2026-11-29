@@ -126,12 +126,13 @@
   let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; bounds?: [number, number]; lines?: string[] } | null = null;
 
   function activeEnvelope() {
-    return resultsStore.screen.envelopeActive ? resultsStore.screen.fullEnvelope
+    const shown = frameScreen();
+    return shown.envelopeActive ? shown.fullEnvelope
       : resultsStore.movingLoadShowEnvelope ? resultsStore.movingLoadEnvelope?.fullEnvelope : null;
   }
 
   function envelopeSources(moving: boolean) {
-    return moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : resultsStore.screen.envelopeSources.values();
+    return moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : frameScreen().envelopeSources.values();
   }
 
   function diagramProbe(kind: DiagramKind, id: number, station: number) {
@@ -140,7 +141,7 @@
       const forces = forcesForFrame(id);
       return forces ? { value: diagramPointValue(kind, station, forces), bounds: undefined } : null;
     }
-    const moving = !resultsStore.screen.envelopeActive;
+    const moving = !frameScreen().envelopeActive;
     const states = envelopeSources(moving);
     const bounds = envelopeRangeAt(envelope[kind], id, station, states, moving);
     return { value: bounds?.[0] ?? null, bounds: bounds ?? undefined };
@@ -238,8 +239,9 @@
    * screen shows. Outside an export they read the stores, as before.
    */
   let exportFrame: ExportFrame | null = null;
+  const frameScreen = () => resultsStore.screenFor(exportFrame !== null);
   const dtNow = () => (exportFrame ? diagramFor(exportFrame.content) : resultsStore.screen.diagram);
-  const resNow = () => (exportFrame ? resultsStore.results : resultsStore.screen.results);
+  const resNow = () => frameScreen().results;
   const forcesForFrame = (id: number) => resNow()?.elementForces.find(f => f.elementId === id);
   const displacementForFrame = (id: number) => resNow()?.displacements.find(d => d.nodeId === id);
   const screenModel = $derived(resultsStore.screen.model ?? modelStore.model);
@@ -294,7 +296,7 @@
 
   function shownPlanarMode() {
     const kind = dtNow();
-    return kind === 'modeShape' || kind === 'bucklingMode' ? resultsStore.screen.planarMode : null;
+    return kind === 'modeShape' || kind === 'bucklingMode' ? frameScreen().planarMode : null;
   }
 
   /** Recalculate whether continuous animation is needed and start/stop the loop. */
@@ -1439,7 +1441,7 @@
           const envData = dkind === 'moment' ? envSrc.moment
                         : dkind === 'shear'  ? envSrc.shear
                         :                       envSrc.axial;
-          const moving = !resultsStore.screen.envelopeActive;
+          const moving = !frameScreen().envelopeActive;
           const drewEnvelope = drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(),
             resultsStore.drawPositiveTowardLocalAxes, envelopeSources(moving), moving);
           if (probe && drewEnvelope) canvas.dataset.paintedResults = 'true';

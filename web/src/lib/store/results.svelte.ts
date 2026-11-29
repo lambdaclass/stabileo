@@ -20,7 +20,7 @@ import { noteStructuralSolve } from '../utils/solve-counter';
 import { planarLoadBasis, withPlanarLoads } from '../engine/planar-result-loads';
 import { resultsToDrawnAxes, envelopeToDrawnAxes, type SignOf } from '../engine/transverse-sign-2d';
 import { planeLoadView } from './displayed-loads-2d';
-import { createScreenHold, type ScreenModelSnapshot } from './screen-hold.svelte';
+import { createScreenHold, type ScreenModelSnapshot, type ScreenView } from './screen-hold.svelte';
 
 export type DiagramType = 'none' | 'moment' | 'shear' | 'axial' | 'deformed' | 'colorMap' | 'axialColor' | 'verification' | 'influenceLine' | 'modeShape' | 'bucklingMode' | 'plasticHinges' | 'despiece'
   // 3D-specific diagram types
@@ -1469,6 +1469,7 @@ function createResultsStore() {
      * other getter stays cleared, so nothing that reports, exports or grades can read it.
      */
     get screen() { return screen.view; },
+    screenFor(exporting: boolean): Readonly<ScreenView> { return exporting ? screen.live : screen.view; },
     /** Drop the held picture: the re-solve it waited for failed or will not come. */
     releaseScreen() { screen.release(); },
     _setScreenModelCapture(fn: () => ScreenModelSnapshot) { screen.setModelCapture(fn); },
