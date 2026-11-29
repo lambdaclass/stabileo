@@ -285,3 +285,28 @@ describe('a couple on a bar that yielded', () => {
     expect(before.some((w) => Math.abs(w) > 1)).toBe(true);
   });
 });
+
+it.skip('known wrong result: #1927 — a certified bending mechanism is available with no history events', async () => {
+  const { collapseMechanism } = await import('../plastic/mechanism');
+  const input = model(4, [1], 'frame', [[1, 'fixed']], [{ type: 'nodal', data: { nodeId: 2, fx: 0, fz: -1, my: 0 } }]);
+  const result = plasticCollapse2D(input, { mp: () => 4, np: () => Infinity, maxEvents: 0 });
+  expect(result.collapseFactor).toBe(1);
+  expect(result.hinges).toHaveLength(0);
+  const shape = collapseMechanism(input, result);
+  expect(shape?.hinges.map(h => [h.member, h.t])).toEqual([[1, 0]]);
+  expect(dotWork(shape!)).toBeCloseTo(4 * Math.abs(shape!.hinges[0]!.theta), 12);
+  function dotWork(view: NonNullable<typeof shape>) {
+    return view.km.work.reduce((total, coefficient, i) => total + coefficient * view.d[i]!, 0);
+  }
+});
+
+it.skip('known wrong result: #1927 — a transverse load separates equal end moments even for a shallow minimum', () => {
+  const input = model(2, [1], 'frame', [[1, 'pinned'], [2, 'rollerX']], [
+    { type: 'nodal', data: { nodeId: 1, fx: 0, fz: 0, my: 1000 } },
+    { type: 'nodal', data: { nodeId: 2, fx: 0, fz: 0, my: -1000 } },
+    { type: 'distributed', data: { elementId: 1, qI: 0.001, qJ: 0.001 } },
+  ]);
+  const history = plasticHistory2D(input, { mp: () => 1000, np: () => Infinity });
+  expect(history.hinges.map(h => h.position).sort()).toEqual([0, 1]);
+  for (const hinge of history.hinges) expect(hinge.loadFactor).toBeCloseTo(1, 11);
+});

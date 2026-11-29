@@ -3,7 +3,7 @@
  * example: their structure, and their numbers against each other, against the
  * hand values of the beam mechanism and against the step-by-step analysis.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
@@ -82,4 +82,18 @@ describe('plastic methods in the catalog', () => {
     expect(last[2]).toBeCloseTo(9625 / 135, 6);
     expect(compare(doc)[0].method).toBeCloseTo(9625 / 135, 6);
   });
+});
+
+it.skip('known wrong result: #1927 — teaching methods withhold a factor that disagrees with the certified portal', async () => {
+  const teaching = await import('../../plastic/solve-limit');
+  const { mpOfContext } = await import('../plastic-common');
+  const sol = teaching.solveLimit(ctx.input, mpOfContext(ctx))!;
+  const wrong = vi.spyOn(teaching, 'solveLimit').mockReturnValue({ ...sol, best: { ...sol.best, lambda: sol.best.lambda * 2 } });
+  try {
+    for (const id of ['plasticStatic', 'plasticKinematic'] as const) {
+      const method = methodById(id)!;
+      expect.soft(method.applies(ctx).ok).toBe(false);
+      expect.soft(compare(method.build!(ctx))).toHaveLength(0);
+    }
+  } finally { wrong.mockRestore(); }
 });
