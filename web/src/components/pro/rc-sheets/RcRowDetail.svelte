@@ -34,7 +34,7 @@
   <RcFixedPoint row={r} />
   <div class="rcw-secs">
     <RcColumnSection row={r} all={rows.column} {code} {endZones} />
-    <RcColumnElevation row={r} {code} {endZones} />
+    <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
   </div>
 {:else if r.family === 'slab'}
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>

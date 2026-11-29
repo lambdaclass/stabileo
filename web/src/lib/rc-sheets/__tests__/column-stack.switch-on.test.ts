@@ -85,18 +85,22 @@ describe('a storey whose faces step in', () => {
     const row = columnRow(storey(0.35, 700, 15), ctx, undefined, f, stackOver(below, { b: 0.35, h: 0.35 }));
     const opts = { scale: 25, fmt: f, tr: (k: string) => k, code: 'cirsoc201-2025', endZones: false, group: 'g' } as never;
     const inclinedOf = (r: typeof row) => columnElevationPrimitives(r, opts).filter((p) => p.kind === 'line' && p.layer.startsWith('ST-ARM-LONG') && Math.abs((p as { a: { x: number } }).a.x - (p as { b: { x: number } }).b.x) > 1) as Array<{ a: { x: number; y: number }; b: { x: number; y: number } }>;
+    const cornerCranks = (r: typeof row) => {
+      const x = r.cover * 1000 + r.adopted.tieDia + r.adopted.corner / 2 + r.adopted.corner / Math.SQRT2;
+      return inclinedOf(r).filter(p => Math.min(Math.abs(p.b.x - x), Math.abs(r.b * 1000 - p.b.x - x)) < 1e-8);
+    };
     const by = 25 + row.adopted.corner / Math.SQRT2;
-    expect(inclinedOf(row).length).toBe(2);
-    for (const p of inclinedOf(row)) {
+    expect(cornerCranks(row).length).toBe(2);
+    for (const p of cornerCranks(row)) {
       expect(Math.abs(p.b.x - p.a.x)).toBeCloseTo(by, 6);
-      expect(Math.abs(p.b.y - p.a.y)).toBeCloseTo(6 * by, 6);
+      expect(Math.abs(p.b.y - p.a.y)).toBeCloseTo(6 * Math.hypot(by, by), 6);
     }
     const bottom = columnRow({ ...storey(0.4, 900, 20), joints: { bottom: 0, top: 0.5 } }, ctx, undefined, f, { fromBelow: true, onFooting: true });
     expect(bottom.onFooting).toBe(true);
     const labels = columnElevationPrimitives(bottom, opts).filter((p) => p.kind === 'text').map((p) => (p as { text: string }).text);
     expect(labels).toContain('rcSheets.elev.footDowels');
-    for (const p of inclinedOf(bottom)) expect(Math.abs(p.b.y - p.a.y)).toBeCloseTo(6 * Math.abs(p.b.x - p.a.x), 6);
-    expect(inclinedOf(bottom).length).toBe(2);
+    for (const p of cornerCranks(bottom)) expect(Math.abs(p.b.y - p.a.y)).toBeCloseTo(6 * bottom.adopted.corner, 6);
+    expect(cornerCranks(bottom).length).toBe(2);
   });
 });
 
@@ -126,19 +130,34 @@ describe('intermediate face bars in a column elevation', () => {
   const low = columnRow({ ...storey(0.4, 900, 15), key: 'column:1:0' }, ctx, cage, f);
   const upper = (onFooting = false) => columnRow(storey(0.4, 700, 10), ctx, cage, f, { fromBelow: true, onFooting });
 
-  it.skip.each([false, true])('known wrong result: #2670 exported face-bar pieces overlap through the actual lap, footing %s', onFooting => {
+  it.each([false, true])('known wrong result: #2670 exported face-bar pieces overlap through the actual lap, footing %s', onFooting => {
     const row = upper(onFooting), lap = columnTieLayout(row, code).lap!;
-    const lines = columnElevationPrimitives(row, opts).flatMap(p => p.kind === 'line' && p.dia === 12 && p.a.x === 200 && p.b.x === 200 ? [p] : []);
+    const lines = columnElevationPrimitives(row, opts, onFooting ? [row] : [low, row]).flatMap(p => p.kind === 'line' && p.dia === 12 && p.a.x === 200 && p.b.x === 200 ? [p] : []);
     expect(lines.some(p => p.a.y === lap.from * 1000 && p.b.y > lap.to * 1000)).toBe(true);
     expect(lines.some(p => p.a.y <= lap.from * 1000 && p.b.y === lap.to * 1000)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 the visible middle bar gets separate incoming and outgoing paths', () => {
-    const row = upper(), html = render(RcColumnElevation, { props: { row, code } }).body;
+  it('known wrong result: #2670 the visible middle bar gets separate incoming and outgoing paths', () => {
+    const row = upper(), html = render(RcColumnElevation, { props: { row, rows: [low, row], code } }).body;
     const incoming = [...html.matchAll(/<polyline\b[^>]*data-testid="rc-elev-lap-bar"[^>]*>/g)];
     expect(incoming).toHaveLength(3);
     const ys = incoming.map(m => m[0].match(/points="([^"]+)"/)![1]!.trim().split(/\s+/).at(-1)!.split(',')[1]);
     expect(new Set(ys).size).toBe(1);
+  });
+
+  it('projects the incoming face diameter of the actual lower storey independently of the upper cage', () => {
+    const lower = columnRow({ ...storey(0.4, 900, 15), key: 'column:1:0' }, ctx, { ...cage, dx: 16 }, f);
+    const row = upper(), lap = columnTieLayout(row, code).lap!;
+    const lines = columnElevationPrimitives(row, opts, [lower, row]).flatMap(p => p.kind === 'line' && p.a.x === 200 && p.b.x === 200 ? [p] : []);
+    expect(lines.some(p => p.dia === 16 && p.b.y === lap.to * 1000)).toBe(true);
+    expect(lines.some(p => p.dia === 12 && p.a.y === lap.from * 1000 && p.b.y > lap.to * 1000)).toBe(true);
+  });
+
+  it('keeps one continuous intermediate elevation where no splice was specified', () => {
+    const lines = columnElevationPrimitives(low, opts).flatMap(p => p.kind === 'line' && p.dia === 12 && p.a.x === 200 && p.b.x === 200 ? [p] : []);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.a.y).toBe(-500);
+    expect(lines[0]!.b.y).toBe(3000);
   });
 
   it('the three-dimensional cage laps the two middle bars through the upper joint', () => {
@@ -148,7 +167,7 @@ describe('intermediate face bars in a column elevation', () => {
     for (const bar of bars) {
       const last = bar.segments.at(-1)!.at(-1)!;
       expect(last[0]).toBeCloseTo(0, 9);
-      expect(last[2]).toBeCloseTo(low.length + columnTieLayout(row, code).jointBottom + row.lap!.length, 9);
+      expect(last[2]).toBeCloseTo(low.length + row.demand.joints!.bottom / 2 + row.lap!.length, 9);
     }
   });
 });
