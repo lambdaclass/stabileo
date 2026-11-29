@@ -267,7 +267,7 @@ const words: Translations = {
   "course.dynamics.mass.cons.caption": "Matrice di massa consistente dello stesso segmento, negli assi locali (t, t·m, t·m²).",
   "course.dynamics.mass.cons.why": "Poiché usa le stesse funzioni di forma di K, il calcolo delle frequenze è un metodo energetico: quando ogni asta usa la massa consistente dà frequenze uguali o superiori a quelle esatte e converge in fretta; le aste con estremi a cerniera che ricadono sulla massa concentrata tolgono questa garanzia.",
   "course.dynamics.mass.guyan.lead": "La condensazione statica conserva le traslazioni dei nodi ({m} gradi di libertà) ed elimina le {s} rotazioni, assumendo che seguano le traslazioni come nella deformata statica.",
-  "course.dynamics.mass.guyan.why": "Se i gradi di libertà eliminati non hanno massa, come le rotazioni con la massa concentrata, la condensazione è esatta. Se ce l’hanno, come con la massa consistente, è un’approssimazione che conserva bene i modi più bassi.",
+  "course.dynamics.mass.guyan.why": "La condensazione statica è esatta per coordinate con inerzia nulla nella matrice di massa assemblata. Una rotazione può conservare un’inerzia nodale anche con la massa concentrata. Eliminare coordinate dotate di inerzia dà un’approssimazione per i modi più bassi.",
   "course.dynamics.mass.guyan.none": "Non resta alcun grado di libertà da condensare.",
   "course.dynamics.mass.guyan.refused": "Con n = {n} non esiste un sistema di Guyan: non resta alcuna traslazione con massa da conservare.",
   "course.dynamics.mass.guyan.freqCaption": "Frequenze del sistema condensato.",
@@ -299,7 +299,7 @@ const words: Translations = {
   "course.dynamics.ui.explain.title": "Che cosa significano questi risultati?",
   "course.dynamics.ui.explain.mode": "Un modo di vibrare è una forma in cui la struttura può oscillare liberamente a una sola frequenza: la forma resta e cambia solo la sua ampiezza, quindi i punti le cui componenti hanno segni opposti si muovono in opposizione di fase. Ci sono tanti modi quanti sono i gradi di libertà con massa.",
   "course.dynamics.ui.explain.freq": "ω è la pulsazione propria del modo, f = ω/2π il numero di oscillazioni al secondo e T = 1/f il periodo. Il modo 1 ha la frequenza più bassa. Quanto ciascun modo partecipa (partecipazione modale) dipende dalla sua forma, dalla matrice di massa e da come è distribuita l’eccitazione, non dalla sua frequenza; la frequenza di eccitazione cambia invece l’amplificazione dinamica, che nei modi poco smorzati cresce vicino alla risonanza.",
-  "course.dynamics.ui.explain.gamma": "Il fattore di partecipazione Γ dice quanto il modo viene eccitato quando tutta la base si muove in una direzione. La massa efficace è la parte della massa totale che vibra in quel modo.",
+  "course.dynamics.ui.explain.gamma": "Il fattore di partecipazione Γ descrive l’eccitazione del modo per un moto uniforme della base. La massa efficace misura la partecipazione modale nella direzione di eccitazione scelta.",
   "course.dynamics.ui.explain.sum": "Σ somma le masse efficaci dei modi calcolati. Un criterio comune è il 90 % in ogni direzione; ciò che serve in ogni caso lo stabilisce la normativa di riferimento. Se non viene raggiunto, servono più modi.",
   "course.dynamics.ui.explain.mass": "La massa viene dalla densità dei materiali (matrice di massa consistente) e dalle masse concentrate che aggiungi nei nodi.",
   "course.dynamics.ui.explain.caption": "Valori del modo {i}.",
@@ -354,7 +354,7 @@ const words: Translations = {
   "course.dynamics.ui.mass.range": "n va da 1 a {max}.",
   "course.dynamics.ui.mass.colThis": "Questo modello",
   "course.dynamics.ui.mass.colEngine": "Motore",
-  "course.dynamics.ui.mass.tableCaption": "Frequenze in Hz con n = {n}. Il motore usa la massa consistente con gli stessi tagli.",
+  "course.dynamics.ui.mass.tableCaption": "Frequenze in Hz con n = {n}. A parità di suddivisione il motore usa la massa consistente e passa alla massa concentrata sulle aste con svincoli di estremità.",
   "course.dynamics.ui.mass.help": "Taglia ogni asta in n segmenti solo per il calcolo e ti lascia scegliere come la sua massa va ai nodi. Vale per questa sezione e per quella a più gradi di libertà.",
 };
 

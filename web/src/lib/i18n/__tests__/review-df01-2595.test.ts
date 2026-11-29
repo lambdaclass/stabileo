@@ -82,7 +82,7 @@ it.each([
 });
 
 it.each([
-  ['0.6.1', /saltare un breve tratto non controventato.*diagramma dei momenti/],
+  ['0.6.1', /tratto di lunghezza nota ma di posizione ignota.*posizione effettiva dei controventi.*diagramma dei momenti/],
   ['0.6.3', /correggi la cartella di lavoro.*reimportala.*verifica vincoli e carichi/i],
 ])('known wrong result: #2595 — release %s explains recovery', (version, condition) => {
   const page = readFileSync(new URL(`../../../../../docs/releases/v${version}.it.md`, import.meta.url), 'utf8');
@@ -130,8 +130,8 @@ it('known wrong result: #2595 — a later unfinished PRO predicate retains its o
   expect(unfinishedProClaims(claim, 'it', { aboutPro: true })).toEqual([claim]);
 });
 
-it('known wrong result: #2595 — the published 0.6.1 article identifies a skipped unbraced segment', () => {
+it('known wrong result: #2595 — the published 0.6.1 article identifies an unlocated unbraced segment', () => {
   const rows = findPost('stabileo-0-6-1')!.i18n.it!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
   const row = rows.find(cells => cells.includes('SA-2026-064'));
-  expect(row?.at(-1)).toMatch(/un’altra combinazione oppure la verifica poteva saltare un breve tratto non controventato.*Controlla il diagramma dei momenti del tratto/);
+  expect(row?.at(-1)).toMatch(/un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota.*posizione effettiva dei controventi.*diagramma dei momenti di quel tratto per la combinazione/);
 });

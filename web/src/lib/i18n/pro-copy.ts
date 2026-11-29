@@ -22,22 +22,28 @@ const DESIGN_OR_AI: Record<CopyLocale, RegExp> = {
   fr: /dimensionnement|ferraillage|armature|\bIA\b/i,
   tr: /tasarım|donatı|yapay zek|\bYZ\b/i,
   hu: /[Mm]éretez|[Vv]asal|[Rr]észletez|[Mm]esterséges intelligenci|\b(MI|AI)\b/,
-  it: /dimensionament|progettazione|progetto (?:secondo norma|normativo)|armatur/i,
+  it: /dimensionament|progettazione|progetto (?:secondo norma(?:tiva)?|normativo)|armatur/i,
   zh: /设计|配筋|详图|人工智能|\bAI\b/,
 };
 
 const italianAISubject = String.raw`(?:\b(?:modulo|assistente|strument[oi]|funzion[ei])\s+(?:AI|IA)|\bl[’'](?:AI|IA)|\bintelligenza artificiale|\bIA\b)`;
 const aiModifier = String.raw`(?:\s+(?:di PRO|integrat[oaie]|per (?:il|la|lo) \p{L}+))*`;
-const aiBeforeClaim = new RegExp(italianAISubject + aiModifier + String.raw`(?:\s+(?:è|sono|ancora|attualmente|in))*\s*$`, 'iu');
-const aiAfterClaim = new RegExp(String.raw`^\s+(?:(?:il|la|lo)\s+|l[’'])?` + italianAISubject, 'i');
+const designSubject = String.raw`(?:progetto (?:secondo norma(?:tiva)?|normativo)|dimensionamento|progettazione|armatur[ae])`;
+const article = String.raw`(?:(?:il|la|lo|gli|le)\s+|l[’'])?`;
+const subject = article + '(?:' + italianAISubject + '|' + designSubject + ')';
+const exemptSubject = subject + '(?:\\s+e\\s+' + subject + ')*';
+const modifiers = aiModifier + String.raw`(?:\s+in (?:PRO|Stabileo))?(?:\s*\([^()]*\))?(?:\s+si attiva a parte ed)?`;
+const beforeClaim = new RegExp(String.raw`(?:^|[.!?;:",]|\bin PRO\s+)\s*` + exemptSubject + modifiers +
+  String.raw`[,(]?\s*(?:(?:è|sono|ancora|attualmente|in|versione)\s+)*$`, 'iu');
+const afterClaim = new RegExp('^\\s+' + exemptSubject + String.raw`(?=\s*(?:[.!?;:",]|$))`, 'iu');
 
 const italianPredicates = new RegExp(UNFINISHED.it.source, 'gi');
 
-function allItalianClaimsConcernAI(sentence: string): boolean {
+function allItalianClaimsExempt(sentence: string): boolean {
   for (const claim of sentence.matchAll(italianPredicates)) {
     const before = sentence.slice(0, claim.index);
     const after = sentence.slice(claim.index + claim[0].length);
-    if (!aiBeforeClaim.test(before) && !aiAfterClaim.test(after)) return false;
+    if (!beforeClaim.test(before) && !afterClaim.test(after)) return false;
   }
   return true;
 }
@@ -58,7 +64,6 @@ function sentences(text: string): string[] {
  */
 export function unfinishedProClaims(text: string, locale: CopyLocale, { aboutPro }: { aboutPro: boolean }): string[] {
   return sentences(text).filter(
-    (s) => UNFINISHED[locale].test(s) && !DESIGN_OR_AI[locale].test(s) &&
-      !(locale === 'it' && allItalianClaimsConcernAI(s)) && (aboutPro || /\bPRO\b/.test(s)),
+    (s) => UNFINISHED[locale].test(s) && !(locale === 'it' ? allItalianClaimsExempt(s) : DESIGN_OR_AI[locale].test(s)) && (aboutPro || /\bPRO\b/.test(s)),
   );
 }

@@ -336,7 +336,7 @@ export const hubTranslations: Record<string, Record<string, string>> = {
     "tools.mohr-3d.subtitle": "Tensioni e direzioni principali di un tensore di tensione 3D, e la trazione su un qualsiasi piano che tagli: disegnate sull’elemento, sulla sfera di tutti i piani e sui tre cerchi di Mohr.",
     "tools.mohr-3d.case": "tensioni principali, von Mises e i tre cerchi di Mohr",
     "tools.topic.beams": "Travi e telai",
-    "tools.topic.beams.lead": "Abbassamento, taglio e momento flettente di travi, travi continue, telai e travature reticolari, con linee d’influenza per i carichi mobili.",
+    "tools.topic.beams.lead": "Abbassamenti, tagli e momenti flettenti per travi e telai. Per le travature reticolari si calcolano sforzi assiali e spostamenti nodali. Le linee d’influenza descrivono gli effetti dei carichi mobili.",
     "tools.topic.stability": "Stabilità e dinamica",
     "tools.topic.stability.lead": "Carichi critici, frequenze proprie, forme modali e la risposta di un telaio a una scossa del terreno.",
     "tools.topic.stresses": "Sezioni e tensioni",

@@ -10,7 +10,7 @@ import channel from '../../provenance/result-changes/f62-channel-minimum-modulus
 import { allDictFor } from '../locales/all';
 import { unfinishedProClaims } from '../pro-copy';
 
-it.skip.each([
+it.each([
   ['course.kinematics.gic.transRigid', /αΔTL.*incrementi indipendenti.*null/],
   ['course.dynamics.mass.guyan.why', /inerzia nulla.*assemblat/],
   ['course.dynamics.ui.explain.gamma', /massa efficace misura la partecipazione.*direzione/],
@@ -40,7 +40,7 @@ it.skip.each([
   expect(allDictFor('it')[key]).toMatch(condition);
 });
 
-it.skip.each([
+it.each([
   ['it', feher.it.halfShort, /prima metà della lunghezza d’arco/i],
   ['it', feher.it.startLost, /solutore.*stato iniziale.*possibile.*scatto/i],
   ['it', STRINGS.it.springsFoamComparison, /0\.003.*margine.*0\.002/],
@@ -50,11 +50,11 @@ it.skip.each([
   expect(text).toMatch(condition);
 });
 
-it.skip.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {
+it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {
   expect(strings.tolerance).toMatch(/≤ 1 × 10⁻⁸/);
 });
 
-it.skip.each([
+it.each([
   ['end-to-end-certificates', /gradi di libertà determinati.*soluzione unica.*limita/],
   ['page-privacy', /calcolo.*cloud.*invia.*dati.*analisi/i],
   ['safety-advisories', /SA-2026-082[^\]]*base della neve.*pesi sismici.*casi di carico sismici.*analisi/],
@@ -70,11 +70,11 @@ it.skip.each([
   expect(post?.i18n.it?.blocks.some(block => condition.test(JSON.stringify(block)))).toBe(true);
 });
 
-it.skip('known wrong result: #2595 — certificate excerpt limits reconstruction to supported frames', () => {
+it('known wrong result: #2595 — certificate excerpt limits reconstruction to supported frames', () => {
   expect(findPost('end-to-end-certificates')!.i18n.it!.excerpt).toContain('i modelli di telaio supportati');
 });
 
-it.skip.each([
+it.each([
   ['cirsoc301-member-checks', 'aste compresse con elementi di sezione snelli'],
   ['plastic-collapse-corrected', 'la plastica 3D rifiuta vincoli interni'],
   ['provided-torsion-stirrups', 'providedDepth riporta l’altezza utile calcolata dalle posizioni'],
@@ -85,7 +85,7 @@ it.skip.each([
   if (id === 'snow-companion-basis') expect(notices[id].title).toContain(expected);
 });
 
-it.skip.each([
+it.each([
   ['pt', 'sentido horário', 'sentido anti-horário'],
   ['ja', '時計回り', '反時計回り'],
   ['ru', 'по часовой стрелке', 'против часовой стрелки'],
@@ -96,11 +96,11 @@ it.skip.each([
   expect(dictionary['ctx.rotate90ccw']).toContain(ccw);
 });
 
-it.skip.each(Object.entries(channel.explanation))('known wrong result: #2595 — %s defines the weak-axis section modulus', (_, text) => {
+it.each(Object.entries(channel.explanation))('known wrong result: #2595 — %s defines the weak-axis section modulus', (_, text) => {
   expect(text).toContain('Sy,min = Iy/cmax');
 });
 
-it.skip.each([
+it.each([
   ['Il piano PRO con strumenti di progettazione è ancora in beta', true],
   ['PRO e l’IA sono in beta', true],
   ['L’assistente IA di PRO è in versione beta', false],
