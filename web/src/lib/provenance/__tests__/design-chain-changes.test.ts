@@ -115,7 +115,7 @@ describe('results version 4: the design chain', () => {
   });
 });
 
-it.skip.each([
+it.each([
   ['asce-one-way-slab-area', /regenerate.+loads/i],
   ['rotated-joint-shear', /recheck.+rotated.+joint/i],
   ['turkish-basis-rain', /review.+saved.+combinations/i],
