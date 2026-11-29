@@ -15110,6 +15110,8 @@ const hu: Translations = {
   'edu.params.supportLimit': 'A feladat túllépi a támaszkombinációk számának határát ({limit}).',
   "edu.builder.memberProperties": "Ez a szerkesztő nem tudja beállítani a rúdtulajdonságokat.",
   "edu.builder.hinge": "Ez a szerkesztő nem tudja elhelyezni a megadott csuklót.",
+  "exam.list.duplicate": "A lista ismétlődő bejegyzést tartalmaz. Frissítse a listát, majd próbálja újra.",
+  "exam.list.incomplete": "A lista csak részben érkezett meg. Frissítse, majd próbálja újra.",
 };
 
 export default hu;

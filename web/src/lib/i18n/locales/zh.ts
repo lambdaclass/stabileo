@@ -15112,6 +15112,8 @@ const zh: Translations = {
   'edu.params.supportLimit': '此练习超过了 {limit} 种支座组合的上限。',
   "edu.builder.memberProperties": "此编辑器无法设置杆件属性。",
   "edu.builder.hinge": "此编辑器无法设置指定的铰接。",
+  "exam.list.duplicate": "列表中存在重复记录。请刷新后重试。",
+  "exam.list.incomplete": "仅收到部分列表。请刷新后重试。",
 };
 
 export default zh;

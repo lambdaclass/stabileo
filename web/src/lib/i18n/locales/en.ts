@@ -15555,5 +15555,7 @@ const en: Record<string, string> = {
   "wind.other.minimumSignCase": "Wind {dir}, solid-sign minimum {c} (§4.8)",
   "edu.builder.memberProperties": "This builder cannot assign member properties.",
   "edu.builder.hinge": "This builder cannot apply the specified hinge.",
+  "exam.list.duplicate": "The assignment list contains a duplicate entry. Refresh it and try again.",
+  "exam.list.incomplete": "Only part of the list was received. Refresh it and try again.",
 };
 export default en;

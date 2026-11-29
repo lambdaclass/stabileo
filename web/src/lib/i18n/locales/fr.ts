@@ -15395,6 +15395,8 @@ const fr: Translations = {
   "wind.other.minimumSignCase": "Vent {dir}, minimum du panneau plein {c} (§4.8)",
   "edu.builder.memberProperties": "Cet éditeur ne peut pas attribuer les propriétés de la barre.",
   "edu.builder.hinge": "Cet éditeur ne peut pas appliquer l’articulation indiquée.",
+  "exam.list.duplicate": "La liste contient une entrée en double. Actualisez-la et réessayez.",
+  "exam.list.incomplete": "Seule une partie de la liste a été reçue. Actualisez-la et réessayez.",
 };
 
 export default fr;

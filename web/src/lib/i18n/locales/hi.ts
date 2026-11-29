@@ -3880,5 +3880,7 @@ const hi: Translations = {
   "exam.measure.sigmaMin": "न्यूनतम अभिलंब प्रतिबल σmin",
   "exam.measure.tauMax": "अधिकतम अपरूपण प्रतिबल τmax",
   "exam.measure.vonMises": "वॉन मीसेस समतुल्य प्रतिबल σvm",
+  "exam.list.duplicate": "सूची में एक प्रविष्टि दो बार है। सूची रीफ़्रेश करके फिर कोशिश करें।",
+  "exam.list.incomplete": "सूची का केवल एक हिस्सा मिला। रीफ़्रेश करके फिर कोशिश करें।",
 };
 export default hi;

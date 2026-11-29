@@ -214,15 +214,16 @@ it('known wrong result: #1927 — insertion ahead of a running teacher traversal
   expect(result.map(row => row.id)).toEqual(['b', 'c', 'd']);
 });
 
-it.skip('known wrong result: #1927 — duplicate and incomplete assignment pages have localized explanations', async () => {
+it('known wrong result: #1927 — duplicate and incomplete assignment pages have localized explanations', async () => {
   const { allPages } = await import('../assignments');
-  const { setLocale, t } = await import('../../i18n');
+  const { i18n, setLocale, t } = await import('../../i18n');
+  const previous = i18n.locale;
   setLocale('es');
   try {
     const read = (data: { id: string }[], total: number) => () => Promise.resolve({ data, meta: { total } });
     await expect(allPages(read([{ id: 'a' }, { id: 'a' }], 2))).rejects.toThrow(t('exam.list.duplicate'));
     await expect(allPages(read([{ id: 'a' }], 2))).rejects.toThrow(t('exam.list.incomplete'));
   } finally {
-    setLocale('en');
+    setLocale(previous);
   }
 });

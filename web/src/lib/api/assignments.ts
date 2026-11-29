@@ -1,4 +1,5 @@
-import { request } from './client';
+import { ApiError, request } from './client';
+import { t } from '../i18n';
 
 export type Reveal = 'on_submit' | 'after_close';
 export type ExamStatus = 'upcoming' | 'open' | 'closed';
@@ -119,13 +120,13 @@ export async function allPages<T extends { id: string }>(read: (params: ListPara
   for (;;) {
     const page = await read({ cursor, limit: 100 });
     for (const row of page.data) {
-      if (seen.has(row.id)) throw new Error('Duplicate assignment list row');
+      if (seen.has(row.id)) throw new ApiError(502, 'assignment_list_duplicate', t('exam.list.duplicate'));
       seen.add(row.id);
       items.push(row);
     }
     const next = page.meta.next_cursor;
     if (next === null || (next === undefined && items.length === page.meta.total)) return items;
-    if (!next || !page.data.length || next !== page.data.at(-1)?.id) throw new Error('Incomplete assignment list');
+    if (!next || !page.data.length || next !== page.data.at(-1)?.id) throw new ApiError(502, 'assignment_list_incomplete', t('exam.list.incomplete'));
     cursor = next;
   }
 }

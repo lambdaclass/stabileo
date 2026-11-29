@@ -3881,6 +3881,8 @@ const id: Translations = {
   "edu.ex7DescP": "Rangka batang segitiga beralas {b} m dan tinggi {h} m menerima beban vertikal {P} kN di puncak. Cari reaksi dan nilai mutlak gaya aksial terbesar.",
   "edu.ex9DescP": "Balok bertumpuan sederhana sepanjang {L} m menerima beban titik {P} kN di tengah. Untuk penampang persegi panjang b=200 mm dan h=400 mm, hitung modulus penampang W = bh²/6 dan tegangan lentur maksimum σ = M/W.",
   "edu.ex11DescP": "Balok kantilever {L} m dari profil IPE 300 menahan {P} kN di ujungnya. Cari nilai mutlak momen lentur terbesar serta tegangan di jepit: tegangan normal bertanda di serat teratas, tegangan geser di sumbu netral dan tegangan ekuivalen von Mises di serat teratas.",
+  "exam.list.duplicate": "Daftar berisi entri ganda. Muat ulang daftar lalu coba lagi.",
+  "exam.list.incomplete": "Hanya sebagian daftar yang diterima. Muat ulang lalu coba lagi.",
 } as const satisfies Record<string, string>;
 
 export default id;

@@ -15197,5 +15197,7 @@ const pt: Translations = {
   "wind.other.minimumSignCase": "Vento {dir}, mínimo de placa sólida {c} (§4.8)",
   "edu.builder.memberProperties": "Este editor não pode atribuir as propriedades da barra.",
   "edu.builder.hinge": "Este editor não pode aplicar a articulação indicada.",
+  "exam.list.duplicate": "A lista contém uma entrada duplicada. Atualize a lista e tente novamente.",
+  "exam.list.incomplete": "Apenas parte da lista foi recebida. Atualize e tente novamente.",
 };
 export default pt;

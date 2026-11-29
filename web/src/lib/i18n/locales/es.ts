@@ -15544,5 +15544,7 @@ const es: Record<string, string> = {
   "wind.other.minimumSignCase": "Viento {dir}, mínimo de cartel macizo {c} (§4.8)",
   "edu.builder.memberProperties": "Este editor no puede asignar las propiedades de la barra.",
   "edu.builder.hinge": "Este editor no puede aplicar la articulación indicada.",
+  "exam.list.duplicate": "La lista contiene una entrada duplicada. Actualizá la lista y volvé a intentarlo.",
+  "exam.list.incomplete": "Solo se recibió parte de la lista. Actualizala y volvé a intentarlo.",
 };
 export default es;

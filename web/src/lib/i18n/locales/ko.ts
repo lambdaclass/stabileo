@@ -3878,6 +3878,8 @@ const ko: Translations = {
   "edu.ex7DescP": "밑변 {b} m, 높이 {h} m의 삼각 트러스 꼭대기에 수직하중 {P} kN이 작용합니다. 지점 반력과 축력의 최대 절댓값을 구하세요.",
   "edu.ex9DescP": "경간 {L} m인 단순보 중앙에 집중하중 {P} kN이 작용합니다. 직사각형 단면 b=200 mm, h=400 mm의 단면계수 W = bh²/6과 최대 휨응력 σ = M/W를 구하세요.",
   "edu.ex11DescP": "길이 {L} m의 IPE 300 캔틸레버 끝에 {P} kN이 작용합니다. 휨모멘트의 최대 절댓값과 고정단 단면 상연의 부호 있는 수직응력, 중립축의 전단응력, 상연의 폰 미제스 등가응력을 구하세요.",
+  "exam.list.duplicate": "목록에 중복 항목이 있습니다. 새로 고친 후 다시 시도하세요.",
+  "exam.list.incomplete": "목록의 일부만 받았습니다. 새로 고친 후 다시 시도하세요.",
 } as const satisfies Record<string, string>;
 
 export default ko;

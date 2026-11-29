@@ -3829,6 +3829,8 @@ const ar: Translations = {
   "exam.cannotGrade": "تعذّر تصحيح هذه المحاولة في هذا المتصفح.",
   "knownIssue.NL-DYNAMIC-MODES": "قد يؤدي إهمال القصور الذاتي الدوراني في الانحناء إلى المبالغة في ترددات الانحناء. يختلف الخطأ باختلاف نمط الاهتزاز. تحقّق من الاستجابة الديناميكية.",
   "knownIssue.NL-UNCONVERGED-INCREMENT": "قد يستمر التحليل المادي غير الخطي بعد خطوة لم تتقارب. تحقّق من التقارب بصورة مستقلة.",
+  "exam.list.duplicate": "تتضمن القائمة إدخالًا مكررًا. حدّث القائمة وحاول مجددًا.",
+  "exam.list.incomplete": "وصل جزء فقط من القائمة. حدّثها وحاول مجددًا.",
 } as const satisfies Record<string, string>;
 
 export default ar;

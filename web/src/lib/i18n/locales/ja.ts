@@ -3871,6 +3871,8 @@ const ja: Translations = {
   "edu.ex7DescP": "底辺{b} m、高さ{h} mの三角トラスの頂点に鉛直荷重{P} kNが作用します。支点反力と軸力の最大絶対値を求めてください。",
   "edu.ex9DescP": "支間{L} mの単純梁中央に{P} kNの集中荷重が作用します。長方形断面 b=200 mm、h=400 mm の断面係数 W = bh²/6 と最大曲げ応力 σ = M/W を求めてください。",
   "edu.ex11DescP": "長さ{L} mの片持ち梁（IPE 300）の先端に{P} kNが作用します。曲げモーメントの最大絶対値と固定端での上縁の符号付き垂直応力、中立軸のせん断応力、上縁のミーゼス相当応力を求めてください。",
+  "exam.list.duplicate": "一覧に重複した項目があります。更新してやり直してください。",
+  "exam.list.incomplete": "一覧の一部しか取得できませんでした。更新してやり直してください。",
 } as const satisfies Record<string, string>;
 
 export default ja;

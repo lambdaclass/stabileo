@@ -3892,5 +3892,7 @@ const it: Translations = {
   "edu.ex7DescP": "Reticolare triangolare di base {b} m e altezza {h} m con carico verticale di {P} kN al vertice. Trova le reazioni e il massimo valore assoluto dello sforzo normale.",
   "edu.ex9DescP": "Trave semplicemente appoggiata di {L} m con carico centrale di {P} kN. Per la sezione rettangolare b=200 mm, h=400 mm, calcola il modulo resistente W = bh²/6 e la tensione massima σ = M/W.",
   "edu.ex11DescP": "Mensola di {L} m in IPE 300 con {P} kN in punta. Trova il massimo valore assoluto del momento e, all’incastro, la tensione normale con segno alla fibra superiore, la tensione tangenziale all’asse neutro e la tensione di von Mises alla fibra superiore.",
+  "exam.list.duplicate": "L’elenco contiene una voce duplicata. Aggiorna l’elenco e riprova.",
+  "exam.list.incomplete": "È arrivata solo una parte dell’elenco. Aggiorna e riprova.",
 };
 export default it;

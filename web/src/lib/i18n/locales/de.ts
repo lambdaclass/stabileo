@@ -15395,6 +15395,8 @@ const de: Translations = {
   "wind.other.minimumSignCase": "Wind {dir}, Mindestlast für geschlossenes Schild {c} (§4.8)",
   "edu.builder.memberProperties": "Dieser Editor kann die Stabeigenschaften nicht zuweisen.",
   "edu.builder.hinge": "Dieser Editor kann das angegebene Gelenk nicht setzen.",
+  "exam.list.duplicate": "Die Liste enthält einen doppelten Eintrag. Aktualisieren Sie die Liste und versuchen Sie es erneut.",
+  "exam.list.incomplete": "Die Liste wurde unvollständig übertragen. Aktualisieren Sie die Liste und versuchen Sie es erneut.",
 };
 
 export default de;

@@ -15395,6 +15395,8 @@ const tr: Translations = {
   "wind.other.minimumSignCase": "Rüzgâr {dir}, dolu levha asgari yükü {c} (§4.8)",
   "edu.builder.memberProperties": "Bu düzenleyici çubuk özelliklerini atayamıyor.",
   "edu.builder.hinge": "Bu düzenleyici belirtilen mafsalı uygulayamıyor.",
+  "exam.list.duplicate": "Listede yinelenen bir kayıt var. Listeyi yenileyip tekrar deneyin.",
+  "exam.list.incomplete": "Listenin yalnızca bir bölümü alındı. Listeyi yenileyip tekrar deneyin.",
 };
 
 export default tr;
