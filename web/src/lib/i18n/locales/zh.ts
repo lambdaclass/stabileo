@@ -119,6 +119,7 @@ const zh: Translations = {
   "engine.memberLoad.invalidInterval": "杆件 {id}：长度 {length} 上的分布荷载区间 [{a}, {b}] 无效",
   "engine.memberLoad.geometryLimit": "杆件 {id}：长度 {length} 上的分布荷载区间 [{a}, {b}] 小于相对几何限值 {limit}",
 
+  "loadPlan.blocked.seismicMassLocation": "无法根据全部重力荷载确定楼层质心。无法生成地震工况及其组合。",
   "loadPlan.blocked.modalUnavailable": "在修正振型力分布之前，无法生成振型反应谱地震荷载。请使用等效静力法。",
   "loadPlan.blocked.seismicBase": "生成等效静力地震荷载需要与地震质量相连且标高有效的支座。",
   "loadPlan.blocked.seismicSteppedBase": "阶梯形基础无法生成等效静力地震荷载。与地震质量相连的支座必须具有相同的标高。",

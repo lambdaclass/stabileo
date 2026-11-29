@@ -1,3 +1,4 @@
+import { seismicInventory } from '../model/loads/seismic-inventory';
 import { needsOccupancyReview } from '../provenance/occupancy-selection';
 /**
  * Applies a previewed load plan (`engine/loads/load-plan.ts`) to the model, as one undo step.
@@ -7,7 +8,7 @@ import { needsOccupancyReview } from '../provenance/occupancy-selection';
  * times.
  */
 import { modelStore } from './index';
-import { physicalPlanRefusal } from './load-plan-model';
+import { loadPlanModel, physicalPlanRefusal } from './load-plan-model';
 import { addGeneratedCombinations, takeBackCompositeCases } from './generated-combinations';
 import type { LoadPlan } from '../engine/loads/load-plan';
 import { eligibleCombinationCase, isCompositeCase, loadCasesWithDirectEffects, type CaseCombination } from '../engine/loads/combination-cases';
@@ -290,6 +291,12 @@ export function applyLoadPlan(p: LoadPlan, opts: ApplyLoadPlanOptions) {
   const expandOptions = { bothSenses: { E: opts.bothSenses }, patternsInCompanions: opts.patternsInCompanions };
   const scope = replaceScope(p, modelStore.loads, modelStore.loadCases, modelStore.combinations, opts.nameOf, modelStore.model.groups.values());
   const replaced = opts.clearExisting ? replacementFromScope(scope, opts.alsoUnmarked) : undefined;
+  if (p.seismicMassInventory) {
+    const now = seismicInventory(loadPlanModel()), removed = new Set(replaced?.loads);
+    if (now.state !== p.seismicMassInventory.state || now.generated.some(id => !removed.has(id)) || now.authored.some(id => removed.has(id))) {
+      return msg('loadPlan.blocked.seismicMassLocation');
+    }
+  }
   const { bindings, cases, retainedCases, caseRetirement } = prepareCombinationCases(p, opts.nameOf, scope, replaced);
   const expanded = expandPlannedCombinations(p, { ...expandOptions, retainedCases }, cases);
   if (hasModalSeismicDerivation(p.derivation) || (p.cases.some(c => c.type === 'E') && p.seismicGeneration !== 'static')) {

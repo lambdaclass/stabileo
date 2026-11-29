@@ -54,6 +54,7 @@ export interface GravityModel {
 }
 
 export interface GravityOptions {
+  massFootprints?: boolean;
   /** `panels`: by tributary area where the beams close panels; `width`: one width everywhere. */
   mode: 'panels' | 'width';
   slab?: 'twoWay' | 'oneWay';
@@ -122,7 +123,7 @@ export interface GravityLayout {
   panelColour: number[];
   widthColour: Map<number, number>;
   /** The loaded panels, by `GravityPiece.panel`: their outline in plan, their level, and whether a roof. */
-  panels: Array<{ polygon: Array<[number, number]>; z: number; roof: boolean }>;
+  panels: Array<{ polygon: Array<[number, number]>; z: number; roof: boolean; massFootprint?: Region }>;
   /** Members whose area load all comes from one side of their axis, ascending; its torque is in no load. */
   oneSided: number[];
   notes: EngineMessage[];
@@ -580,7 +581,7 @@ export function gravityLayout(model: GravityModel, opts: GravityOptions): Gravit
       const index = panelBeams.length;
       panelBeams.push(new Set(one.perBeam.keys()));
       panelLevel.push(levelOrder.indexOf(z));
-      out.panels.push({ polygon: panel.polygon, z, roof });
+      out.panels.push({ polygon: panel.polygon, z, roof, ...(opts.massFootprints ? { massFootprint: footprint } : {}) });
       if (region) {
         const moved = regionToBeams(model, region, [...one.perBeam.keys()]);
         out.panelAreas.push(moved.areas);

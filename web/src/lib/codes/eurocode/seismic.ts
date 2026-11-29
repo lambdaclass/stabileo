@@ -1,8 +1,8 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
 import { combinationLabel, type CombinationTerm, type LoadCombinationSpec } from '../cirsoc101/combinations';
-import { levelLoads } from '../../engine/loads/wind-cases';
-import { snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
+import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
 import { EN1990, EN1998_1 } from './refs';
 import { SEISMIC_ADAPTER, SEISMIC_DEFAULTS, SNOW_ADAPTER, type EcSeismicInput, type EcSnowInput, type GroundType, type ImportanceClass, type Occupancy, type PeriodSystem } from './inputs';
 import { psiFactors, SNOW_ALTITUDE_LIMIT_M } from './basis';
@@ -96,7 +96,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const snowCi = (input.codeInputs?.[SNOW_ADAPTER.eurocode] ?? {}) as EcSnowInput;
   const psi2S = (snowCi.altitude ?? 0) > SNOW_ALTITUDE_LIMIT_M ? psiFactors().eurocode.snowHigh[2] : psiFactors().eurocode.snowLow[2];
   const balanced = cases.findIndex((c) => c.type === 'S' && c.nameKey === 'loads.ec.snowCase.i');
-  const snowByLevel = psi2S > 0 && balanced >= 0 ? snowWeightByLevel(input.model, sink.distributed, sink.nodal, balanced, levels.map((l) => l.elevation)) : levels.map(() => 0);
+  const weigh = familySeismicMass(input, levels, sink, psi2S > 0 ? balanced : -1);
   const topIndex = levels.reduce((k, l, i) => (l.elevation > levels[k]!.elevation ? i : k), 0);
   // ψE = φ·ψ2 by the category of each part of a level's live load (§4.2.4, Table 4.2): the floors'
   // at their storey's φ, a roof with an occupancy of its own at its category and the roof's φ = 1.
@@ -105,8 +105,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
     const e = psiE(input.occupancyKey, i === topIndex, ci.occupancy);
     const roofLive = roofKey ? Math.min(lv.liveRoofKN ?? 0, lv.liveTotalKN) : 0;
     const eRoof = roofKey ? psiE(roofKey, true, ci.occupancy) : e;
-    lv.liveParticipatingKN = e * (lv.liveTotalKN - roofLive) + eRoof * roofLive;
-    lv.weightKN = lv.selfWeightKN + lv.superimposedKN + lv.liveParticipatingKN + psi2S * (snowByLevel[i] ?? 0);
+    weigh(i, e, eRoof, 0, psi2S);
     derivation.push(roofLive > 0
       ? msg('loads.ec.seismic.levelRoof', { elevation: round(lv.elevation, 2), psiE: round(e, 3), live: round(lv.liveTotalKN - roofLive, 1), psiRoof: round(eRoof, 3), liveRoof: round(roofLive, 1), weight: round(lv.weightKN, 1) })
       : msg('loads.ec.seismic.level', { elevation: round(lv.elevation, 2), psiE: round(e, 3), live: round(lv.liveTotalKN, 1), weight: round(lv.weightKN, 1) }));
@@ -182,7 +181,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
           const F = forces[k] ?? 0, Fo = 0.3 * Math.abs(t) * F;
           const Fx = main === 'X' ? F : t * Fo, Fy = main === 'Y' ? F : t * Fo;
           const mt = s * ACCIDENTAL_E * (Math.abs(Fx) * extent(lv.nodeIds, 'y') + Math.abs(Fy) * extent(lv.nodeIds, 'x'));
-          for (const n of levelLoads(input.model.nodes, lv.nodeIds, Fx, Fy, mt)) nodal.push({ nodeId: n.nodeId, caseType: 'E', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0, ...(n.mz ? { mz: n.mz } : {}) });
+          for (const n of seismicLevelLoads(input.model.nodes, lv, Fx, Fy, mt)) nodal.push({ nodeId: n.nodeId, caseType: 'E', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0, ...(n.mz ? { mz: n.mz } : {}) });
         });
       }
     }
@@ -195,7 +194,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
         elevated.forEach((lv, k) => {
           const Fx = COMPONENT_SHARE * (forces[k] ?? 0), Fy = t * Fx;
           const mt = s * ACCIDENTAL_E * Fx * (extent(lv.nodeIds, 'y') + extent(lv.nodeIds, 'x'));
-          for (const n of levelLoads(input.model.nodes, lv.nodeIds, Fx, Fy, mt)) nodal.push({ nodeId: n.nodeId, caseType: 'E', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0, ...(n.mz ? { mz: n.mz } : {}) });
+          for (const n of seismicLevelLoads(input.model.nodes, lv, Fx, Fy, mt)) nodal.push({ nodeId: n.nodeId, caseType: 'E', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0, ...(n.mz ? { mz: n.mz } : {}) });
         });
       }
     }

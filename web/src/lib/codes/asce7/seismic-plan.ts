@@ -1,8 +1,8 @@
 import { derived, type ProvenancedValue } from '../regulation';
 import { combinationLabel, type LoadCombinationSpec } from '../cirsoc101/combinations';
 import { msg, round } from '../message';
-import { levelLoads } from '../../engine/loads/wind-cases';
-import { snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
+import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
 import { ADAPTER, codeInput, SEISMIC_DEFAULTS, type Asce7SeismicInput } from './inputs';
 import { storageOccupancies } from './live-loads';
 import {
@@ -74,17 +74,13 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   // §12.7.2(4): 20 % of the uniform design snow load whatever the slope, pf, where pf exceeds 30 psf; pf as computed, not as named.
   const flat = sink.snowFlat?.caseIndex === snowCase ? sink.snowFlat : undefined;
   const pf = flat?.pf ?? (snowCase >= 0 ? Number(cases[snowCase]!.nameParams?.pf ?? 0) : 0);
-  const snowByLevel = pf > SNOW_IN_W_LIMIT_KNM2 ? snowWeightByLevel(input.model, flat?.distributed ?? sink.distributed, flat?.nodal ?? nodal, snowCase, levels.map((l) => l.elevation)) : null;
+  const includesSnow = pf > SNOW_IN_W_LIMIT_KNM2;
+  const weigh = familySeismicMass(input, levels, sink, includesSnow ? snowCase : -1, flat?.distributed, flat?.nodal);
   for (const lv of elevated) {
-    const k = levels.indexOf(lv);
-    const parts = (input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition) * lv.planAreaM2;
-    const snow = snowByLevel ? 0.2 * snowByLevel[k]! : 0;
-    // The plan reports these levels: their weight is set to §12.7.2's, not the one the generator weighed them with.
-    const roofLive = roofKey ? Math.min(lv.liveRoofKN ?? 0, lv.liveTotalKN) : 0;
-    lv.liveParticipatingKN = share * (lv.liveTotalKN - roofLive) + roofShare * roofLive;
-    lv.weightKN = lv.selfWeightKN + lv.superimposedKN + lv.liveParticipatingKN + parts + snow;
+    const partitionPressure = input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition;
+    weigh(levels.indexOf(lv), share, roofKey ? roofShare : share, partitionPressure, includesSnow ? 0.2 : 0);
   }
-  derivation.push(msg('loads.asce7.seismic.derivation.weight', { share, partition: round(partition, 3), snow: snowByLevel ? 0.2 : 0 }));
+  derivation.push(msg('loads.asce7.seismic.derivation.weight', { share, partition: round(partition, 3), snow: includesSnow ? 0.2 : 0 }));
   const W = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(W > 0)) { unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return none; }
 
@@ -138,9 +134,9 @@ function directionalCases(
           const across = extent(lv.nodeIds, axis === 'X' ? 'y' : 'x');
           const along = orthogonal ? extent(lv.nodeIds, axis === 'X' ? 'x' : 'y') : 0;
           const mt = s * F * ACCIDENTAL * (across + 0.3 * along);
-          const main = levelLoads(nodes, lv.nodeIds, axis === 'X' ? F : 0, axis === 'Y' ? F : 0, mt);
+          const main = seismicLevelLoads(nodes, lv, axis === 'X' ? F : 0, axis === 'Y' ? F : 0, mt);
           if (o === 0) return main;
-          const other = levelLoads(nodes, lv.nodeIds, axis === 'Y' ? 0.3 * o * F : 0, axis === 'X' ? 0.3 * o * F : 0, 0);
+          const other = seismicLevelLoads(nodes, lv, axis === 'Y' ? 0.3 * o * F : 0, axis === 'X' ? 0.3 * o * F : 0, 0);
           return main.map((n, i) => ({ nodeId: n.nodeId, fx: n.fx + other[i]!.fx, fy: n.fy + other[i]!.fy, mz: n.mz }));
         });
         if (!orthogonal) {

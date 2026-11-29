@@ -82,7 +82,7 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
-  'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'ukSnowBasis',
+  'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'familySeismicMassCentre', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
   'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
@@ -1095,6 +1095,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       f.add('ecShellRoofSnow');
     }
   }
+  if (['loads.asce7.seismic.derivation.weight', 'loads.ec.seismic.level', 'loads.ec.seismic.levelRoof', 'loads.tr.seismic.derivation.mass'].some(key => loadNoteKeys.has(key))) f.add('familySeismicMassCentre');
   if (loadNoteKeys.has('loads.asce7.wind.derivation.qh')) f.add('usRoofWind');
   if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
   if (loadNoteKeys.has('loads.ec.seismic.period')) {

@@ -22,6 +22,7 @@ const tr: Translations = {
   "engine.memberLoad.invalidInterval": "Eleman {id}: {length} uzunluğu için geçersiz yayılı yük aralığı [{a}, {b}]",
   "engine.memberLoad.geometryLimit": "Eleman {id}: {length} uzunluğundaki yayılı yük aralığı [{a}, {b}], {limit} bağıl geometri sınırının altında",
 
+  "loadPlan.blocked.seismicMassLocation": "Tüm düşey yüklerden kat kütlesinin konumu belirlenemiyor. Deprem yük durumları ve birleşimleri oluşturulamıyor.",
   "loadPlan.blocked.concentratedRule": "{occupancy} için CIRSOC 101 {article} uyarınca tekil yük kontrolü gerekir. En elverişsiz konumlar değerlendirilmez. Otomatik üretim engellendi; bu etkileri elle modelleyip kontrol edin.",
   "loadPlan.blocked.concentratedLive": "{occupancy} için CIRSOC 101 §4.4 uyarınca {force} kN tekil hareketli yük kontrolü gerekir. En elverişsiz konumlar ve düzgün yayılı/tekil yük alternatifi değerlendirilmez. Otomatik üretim engellendi; bu etkileri elle modelleyip kontrol edin.",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4, §4.8 çatı hareketli yükünden ayrı olarak, en elverişsiz konumlarda tekil çatı etkileri gerektirir. Bu kontroller değerlendirilmez. Otomatik üretim engellendi; çatı etkilerini elle modelleyip kontrol edin.",

@@ -33,6 +33,7 @@ import type { WindCaseSet, WindDirection } from './wind-cases';
 import { gravityLayout, widthSpans, type GravityLayout, type GravityModel } from './plan-gravity';
 import { specialLoads, type ThermalInput, type SoilInput, type FluidInput } from './special-loads';
 import type { OtherStructure } from './wind-other';
+import { seismicInventory } from '../../model/loads/seismic-inventory';
 import { buildSeismicModel, type SeismicModel } from './seismic-mass';
 import { modalSeismicRefusal } from './seismic-generation';
 import type { TorsionalIrregularity } from './seismic-cases';
@@ -45,7 +46,7 @@ import {
 import type { DestinationGroup, OccupancyProbability, SeismicZone, SiteClass } from '../../codes/cirsoc103/spectrum';
 import { SIMULTANEITY_F2 } from '../../codes/cirsoc103/spectrum';
 import type { MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
-import { dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
+import { EngineMessageError, dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
 import type { ProjectRegulations } from '../../codes/roles';
 import { findOption, optionLabel, roleUsable } from '../../codes/roles';
 import { resolveLoadCodes, withOrigin } from '../../codes/families';
@@ -58,6 +59,9 @@ import type { DrawnSection } from '../../section/drawn';
 type PlanShell = { id: number; nodes: number[]; thickness?: number; materialId?: number; curved?: boolean; offset?: import('../../model/element-3d-metadata').ShellOffset };
 
 export interface LoadModelData extends GravityModel {
+  floorMassDefinitions?: Array<{ id: number; generatedBy?: string }>;
+  loads?: readonly import('../../store/model.svelte').Load[];
+  massSource?: import('../dynamics/mass-source').MassSource;
   physicalPlateSource?: string;
   elements: Map<number, {
     id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; type?: 'frame' | 'truss';
@@ -375,6 +379,7 @@ export interface PlannedNodal {
 
 /** The lists a planning step appends to: the plan's cases, loads and what it says about them. */
 export interface PlanSink {
+  massContext?: { layout: GravityLayout; area: ReturnType<typeof planAreaLoads>; levelOfNode: Map<number, number> };
   cases: PlannedCase[];
   nodal: PlannedNodal[];
   distributed: PlannedDistributed[];
@@ -394,6 +399,7 @@ export interface PlanSink {
 export type SeismicPlanSink = PlanSink & { surface: PlannedSurface[]; levelRefusals: EngineMessage[] };
 
 export interface LevelMass {
+  centreOfMass?: { x: number; y: number };
   elevation: number;
   nodeIds: number[];
   planAreaM2: number;
@@ -441,6 +447,7 @@ export interface SeismicPlanDetail {
 export interface LoadPlan {
   physicalPlateSource?: string;
   seismicGeneration?: 'static';
+  seismicMassInventory?: ReturnType<typeof seismicInventory>;
   outcome: PlanOutcome;
   cases: PlannedCase[];
   distributed: PlannedDistributed[];
@@ -519,6 +526,7 @@ export function levelsWithPlanArea(
 /** A shell's weight is spread evenly over the levels its corners are on, so a wall weighs half on each floor. */
 export function selfWeightByLevel(
   model: LoadModelData, levelOfNode: Map<number, number>, count: number,
+  observe?: { member: (id: number, weight: number) => void; shell: (id: number, weight: number) => void },
 ): { weights: number[]; skipped: number; skippedShells: number } {
   const weights = new Array(count).fill(0);
   const sectionWeight = createSectionWeight(model.materials);
@@ -537,6 +545,7 @@ export function selfWeightByLevel(
     let w: number;
     try { w = sectionWeight(sec, el.materialId) * L * meanRatio; }
     catch { skipped++; continue; }
+    observe?.member(el.id, w);
     for (const lv of ends) weights[lv] += w / ends.length;
   }
   let skippedShells = 0;
@@ -548,6 +557,7 @@ export function selfWeightByLevel(
     const corners = q.nodes.map((id) => levelOfNode.get(id)).filter((lv) => lv !== undefined);
     if (corners.length === 0) { skippedShells++; continue; }
     const w = q.thickness! * rho * surfaceArea(xyz);
+    observe?.shell(q.id, w);
     for (const lv of corners) weights[lv] += w / corners.length;
   }
   return { weights, skipped, skippedShells };
@@ -799,6 +809,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   // ── Dead, live and roof live, where the area loads go (`plan-gravity.ts`, `plan-area-loads.ts`) ──
   const panelMode = input.gravity?.mode === 'panels';
   const layout = gravityLayout(input.model, {
+    massFootprints: !!input.seismic?.enabled && !!codes.seismic && 'planFromLevels' in codes.seismic,
     mode: panelMode ? 'panels' : 'width', slab: input.gravity?.slab, spanAxis: input.gravity?.spanAxis, loadEveryPanel: input.gravity?.loadEveryPanel,
     tributaryWidth: input.tributaryWidth, uniformPressure: !input.roof && !input.snow?.enabled,
   });
@@ -1060,7 +1071,15 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   const { seismicWeight, baseShear, seismicDetail } = seismicCode && seismicModel && 'plan' in seismicCode
     ? seismicCode.plan(input, seismicModel, seismicSink)
     : seismicCode && seismicLevels && 'planFromLevels' in seismicCode
-      ? seismicCode.planFromLevels(input, seismicLevels, seismicSink)
+      ? (() => {
+        try {
+          return seismicCode.planFromLevels(input, seismicLevels, { ...seismicSink, massContext: { layout, area, levelOfNode } });
+        } catch (error) {
+          if (!(error instanceof EngineMessageError) || error.key !== 'loadPlan.blocked.seismicMassLocation') throw error;
+          levelRefusals.push(msg(error.key));
+          return { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
+        }
+      })()
       : { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
 
   /*
@@ -1200,6 +1219,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     ...(seismicModel ? { seismicModel } : {}),
     ...(roofWeight ? { roofWeight } : {}),
     seismic: seismicDetail,
+    ...(seismicLevels?.some(l => l.centreOfMass) && cases.some(c => c.type === 'E') ? { seismicMassInventory: seismicInventory(input.model) } : {}),
     ...(cases.some(c => c.type === 'E') ? { seismicGeneration: 'static' as const } : {}),
     ...(input.model.physicalPlateSource ? { physicalPlateSource: input.model.physicalPlateSource } : {}),
     generatedBy: codes.basis.adapterId,
@@ -1224,6 +1244,7 @@ export { describePlanDelta, type CaseAction, type CaseDisposition, type PlanDelt
 export function snowWeightByLevel(
   model: LoadModelData, distributed: readonly PlannedDistributed[], nodal: readonly PlannedNodal[],
   caseIndex: number, elevations: readonly number[], scale: (item: object) => number = () => 1,
+  observe?: (k: number, weight: number, x: number, y: number) => void,
 ): number[] {
   const out = elevations.map(() => 0);
   if (caseIndex < 0 || elevations.length === 0) return out;
@@ -1236,19 +1257,37 @@ export function snowWeightByLevel(
     if (d.caseType !== 'S' || d.caseIndex !== caseIndex) continue;
     const el = model.elements.get(d.elementId);
     const a = el && model.nodes.get(el.nodeI), b = el && model.nodes.get(el.nodeJ);
-    if (!a || !b) continue;
+    if (!a || !b) {
+      if (observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+      continue;
+    }
     const L = Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
     const Lh = Math.hypot(b.x - a.x, b.y - a.y);
-    if (L <= 0) continue;
+    if (L <= 0) {
+      if (observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+      continue;
+    }
     const span = (d.b ?? L) - (d.a ?? 0);
-    const q = Math.abs((d.q + (d.qJ ?? d.q)) / 2);
+    const qj = d.qJ ?? d.q;
+    if (observe && (!Number.isFinite(d.q + qj) || d.q * qj < 0 || span < 0 || (d.a ?? 0) < 0 || (d.b ?? L) > L)) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+    const q = Math.abs((d.q + qj) / 2);
     const verticalLength = d.frame === 'global' ? span : span * (Lh / L);
-    out[nearest(((a.z ?? 0) + (b.z ?? 0)) / 2)]! += q * verticalLength * scale(d);
+    const k = nearest(((a.z ?? 0) + (b.z ?? 0)) / 2), weight = q * verticalLength * scale(d);
+    out[k]! += weight;
+    if (observe && weight > 0) {
+      const t = ((d.a ?? 0) + span * (d.q + 2 * qj) / (3 * (d.q + qj))) / L;
+      observe(k, weight, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+    }
   }
   for (const n of nodal) {
     if (n.caseType !== 'S' || n.caseIndex !== caseIndex) continue;
     const node = model.nodes.get(n.nodeId);
-    if (node) out[nearest(node.z ?? 0)]! += Math.abs(n.fz) * scale(n);
+    if (!node && observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+    if (node) {
+      const k = nearest(node.z ?? 0), weight = Math.abs(n.fz) * scale(n);
+      out[k]! += weight;
+      observe?.(k, weight, node.x, node.y);
+    }
   }
   return out;
 }
