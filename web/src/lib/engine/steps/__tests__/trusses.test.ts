@@ -822,3 +822,51 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(incomplete.filter(r => Number.isNaN(r.matrix))).toHaveLength(release === 'fixed' ? 2 : 1);
   });
 });
+
+describe.each([false, true])('compatibility equilibrium by component, inextensible=%s', inextensible => {
+  it.skip.each([false, true])('known wrong result: #2613 — check the support couple with offset node first=%s', offsetFirst => {
+    const offset = offsetFirst ? modelStore.addNode(0, 4) : undefined;
+    const base = modelStore.addNode(0, 0);
+    const tip = modelStore.addNode(4, 0);
+    modelStore.addElement(base, tip, 'frame');
+    modelStore.addElement(base, offset ?? modelStore.addNode(0, 4), 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(tip, 10000, 0, 0.00002);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const ok = () => compat.build!(ctx).steps.flatMap(s => s.blocks).some(
+      b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(ok()).toBe(true);
+    solved.reactions.get(base)!.my = 0;
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(ok()).toBe(false);
+    } finally {
+      patched.mockRestore();
+    }
+  });
+
+  it.skip.each(['x', 'z'] as const)('known wrong result: #2613 — a free joint checks its own %s force scale', axis => {
+    const base = modelStore.addNode(0, 0);
+    const mid = modelStore.addNode(0, 2);
+    const tip = modelStore.addNode(0, 4);
+    modelStore.addElement(base, mid, 'frame');
+    modelStore.addElement(mid, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, axis === 'z' ? 10000 : 0, axis === 'x' ? 10000 : 0);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const ok = () => compat.build!(ctx).steps.flatMap(s => s.blocks).some(
+      b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(ok()).toBe(true);
+    const bar = [...solved.ends.values()][1];
+    if (axis === 'z') bar.Ni = bar.Nj = 0.005;
+    else { bar.Vi = 0.005; bar.Vj = -0.005; }
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(ok()).toBe(false);
+    } finally {
+      patched.mockRestore();
+    }
+  });
+});

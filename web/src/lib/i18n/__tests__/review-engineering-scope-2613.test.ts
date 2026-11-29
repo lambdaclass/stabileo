@@ -22,3 +22,30 @@ it.each(Object.entries(torsion.explanation))('known wrong result: #2613 — %s d
   expect(explanation).toContain('Acp²');
   expect(explanation).toContain('Ag²');
 });
+
+for (const locale of PUBLIC_LOCALES) {
+  const dictionary = allDictFor(locale);
+  it.skip.each([
+    ['course.plastic.user.compare', /λ ≈ \{lambda\}/],
+    ['course.plastic.mech.vwAgree', /λ ≈ \{lambda\}/],
+    ['course.dynamics.ui.points.help', /W\s*\[kN\]/],
+    ['course.dynamics.sdof.dataCaption', /Ω = 2π f_exc/],
+    ['course.plastic.st.elasticLead', /\|M\| ≤ Mp/],
+    ['steps.m.virtualWork.opt.axial.label', /∫/],
+  ] as const)(`known wrong result: #2613 — ${locale} qualifies %s`, (key, condition) => {
+    expect(dictionary[key]).toMatch(condition);
+  });
+}
+
+it.skip.each([
+  ['steel.tc.calc.an', /nettoaftrek/],
+  ['steel.e4.evaluatedI', /dubbel symmetrisch I-profiel/i],
+  ['c301.refuse.e6Connector', /voorgespannen bouten/],
+  ['steel.panel.codeExperimental', /experimentele resultaten zonder certificering/],
+  ['steps.m.sections.help', /loodrecht/],
+  ['steps.trusses.req.axialDistributedCompat', /lineaire analyse/],
+  ['course.second-order.doc.bk.keff.why', /deelname.*knikvorm/],
+  ['course.second-order.doc.bk.compare.why', /beperkt aantal.*hogere/],
+])('known wrong result: #2613 — Dutch %s gives the applicable condition', (key, condition) => {
+  expect(allDictFor('nl')[key]).toMatch(condition);
+});
