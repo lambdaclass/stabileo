@@ -115,9 +115,9 @@ it('translates an unresolved positive modal frequency as stiffness conditioning'
 });
 
 it.each(refusalLocales.filter(locale => locale !== 'en'))('#2613 — the refusal oracle detects English fallback in %s', locale => {
-  for (const message of [timeHistoryRefusal(engineText)!, { key: 'pro.th.refusal.nonFiniteReactions' }]) {
-    expectLocalized(message.key, locale, teAt(message, locale), message.params);
-    expect(() => expectLocalized(message.key, locale, teAt(message, 'en'), message.params)).toThrow();
+  for (const [message, expectedParams] of [[timeHistoryRefusal(engineText)!, { step: 12, time: 0.024 }], [{ key: 'pro.th.refusal.nonFiniteReactions' }, undefined]] as const) {
+    expectLocalized(message.key, locale, teAt(message, locale), expectedParams);
+    expect(() => expectLocalized(message.key, locale, teAt(message, 'en'), expectedParams)).toThrow();
   }
 });
 
