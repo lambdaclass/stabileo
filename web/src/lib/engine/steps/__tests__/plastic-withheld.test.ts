@@ -31,7 +31,7 @@ beforeAll(async () => {
 });
 
 describe('plastic methods behind the #758 gate', () => {
-  it.skip('known wrong result: #1927 — both methods preserve an unrelated solver failure', () => {
+  it('known wrong result: #1927 — both methods preserve an unrelated solver failure', () => {
     const cause = new Error('invalid plastic capacity');
     refuse.error = cause;
     try {

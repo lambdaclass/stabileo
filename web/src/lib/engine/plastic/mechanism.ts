@@ -30,7 +30,7 @@ export function collapseMechanism(input: SolverInput, r: PlasticCollapseResult):
   if (!r.isMechanism || r.unresolved) return null;
   const bending = r.hinges.filter((h) => h.kind === 'bending' && h.unloadedAt === undefined);
   const removed = new Set(r.hinges.filter((h) => h.kind === 'axial').map((h) => h.elementId));
-  const secs = bending.map((h) => ({ member: h.elementId, t: h.position ?? (h.end === 'start' ? 0 : 1) }));
+  const secs = bending.map((h) => ({ member: h.elementId, face: h.face, t: h.position ?? (h.end === 'start' ? 0 : 1) }));
   const km = buildKinematics({ ...input, loads: loadsOffRemoved(input, removed) }, secs, removed, 'rigid');
   const { R, pivots } = rref(km.rows, km.n);
   const free = [...Array(km.n).keys()].filter((c) => !pivots.includes(c));

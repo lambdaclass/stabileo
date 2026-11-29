@@ -133,7 +133,7 @@ describe('#758 — history evidence', () => {
     const original = wasm.plasticLimit2D;
     const limit = vi.spyOn(wasm, 'plasticLimit2D').mockImplementation((...args) => {
       const result = original(...args);
-      return { ...result, lambda: result.lambda / ratio };
+      return { ...result, lambda: result.lambda / ratio, lambdaUpper: result.lambdaUpper / ratio };
     });
     try {
       const { r } = await collapse('portal-frame');

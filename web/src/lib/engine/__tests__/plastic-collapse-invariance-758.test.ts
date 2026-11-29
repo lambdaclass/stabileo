@@ -19,8 +19,8 @@ import f20843c from './fixtures/plastic-758/fuzz-rich-2d-20843-1.json';
 import f20843 from './fixtures/plastic-758/fuzz-rich-2d-20843-0.json';
 import f20832 from './fixtures/plastic-758/fuzz-rich-2d-20832-0.json';
 
-type Fixture = { solver: Record<string, any>; sections: Record<string, { b: number; h: number }> };
-type Model = { input: SolverInput; mp: Map<number, number> };
+type Fixture = { solver: Record<string, any>; materials: Record<string, { fy: number }>; sections: Record<string, { b: number; h: number; a: number }> };
+type Model = { input: SolverInput; mp: Map<number, number>; np: Map<number, number> };
 
 const FY = 250;
 const REL = 1e-9;
@@ -39,9 +39,10 @@ function fromFixture(f: Fixture): Model {
   } as unknown as SolverInput;
   const mp = new Map([...input.elements.values()].map((e) => {
     const sec = f.sections[String(e.sectionId)];
-    return [e.id, FY * 1000 * sec.b * sec.h * sec.h / 4];
+    return [e.id, f.materials[String(e.materialId)].fy * 1000 * sec.b * sec.h * sec.h / 4];
   }));
-  return { input, mp };
+  const np = new Map([...input.elements.values()].map(e => [e.id, f.materials[String(e.materialId)].fy * 1000 * f.sections[String(e.sectionId)].a]));
+  return { input, mp, np };
 }
 
 /** The Basic course's portal-frame example: fixed bases, columns 0.3×0.3, beam 0.2×0.5, q = 15 kN/m, H = 10 kN. */
@@ -63,7 +64,7 @@ function coursePortal(): Model {
   } as unknown as SolverInput;
   const mpc = FY * 1000 * 0.3 * 0.3 ** 2 / 4;
   const mpb = FY * 1000 * 0.2 * 0.5 ** 2 / 4;
-  return { input, mp: new Map([[1, mpc], [2, mpb], [3, mpc]]) };
+  return { input, np: new Map([...input.elements.values()].map(e => [e.id, FY * 1000 * input.sections.get(e.sectionId)!.a])), mp: new Map([[1, mpc], [2, mpb], [3, mpc]]) };
 }
 
 function lengthOf(input: SolverInput, id: number): number {
@@ -72,7 +73,7 @@ function lengthOf(input: SolverInput, id: number): number {
   return Math.hypot(b.x - a.x, b.z - a.z);
 }
 
-function reversed({ input, mp }: Model, pick: (id: number) => boolean): Model {
+function reversed({ input, mp, np }: Model, pick: (id: number) => boolean): Model {
   const out = structuredClone(input);
   for (const e of out.elements.values()) {
     if (!pick(e.id)) continue;
@@ -96,10 +97,10 @@ function reversed({ input, mp }: Model, pick: (id: number) => boolean): Model {
     }
     return { type: l.type, data: d } as SolverLoad;
   });
-  return { input: out, mp: new Map(mp) };
+  return { input: out, mp: new Map(mp), np: new Map(np) };
 }
 
-function relabelled({ input, mp }: Model, seed: number): Model {
+function relabelled({ input, mp, np }: Model, seed: number): Model {
   const shuffle = (ids: number[]) => {
     const out = [...ids];
     let x = seed * 2654435761 + 1;
@@ -126,12 +127,13 @@ function relabelled({ input, mp }: Model, seed: number): Model {
   const constraints = (input.constraints ?? []).map((c: any) => ({ ...c, masterNode: n(c.masterNode), slaveNode: n(c.slaveNode) }));
   return {
     input: { ...input, nodes, elements, supports, loads, constraints } as SolverInput,
+    np: new Map([...np].map(([id, v]) => [elemId.get(id)!, v])),
     mp: new Map([...mp].map(([id, v]) => [elemId.get(id)!, v])),
   };
 }
 
 /** Lengths × s and forces × f: E, A, I, loads, springs and Mp take their units. */
-function rescaled({ input, mp }: Model, s: number, f: number): Model {
+function rescaled({ input, mp, np }: Model, s: number, f: number): Model {
   const out = structuredClone(input);
   for (const nd of out.nodes.values()) { nd.x *= s; nd.z *= s; }
   for (const m of out.materials.values()) m.e *= f / (s * s);
@@ -163,7 +165,7 @@ function rescaled({ input, mp }: Model, s: number, f: number): Model {
     if (l.type === 'thermal' && d.depth !== undefined) d.depth *= s;
     return { type: l.type, data: d } as SolverLoad;
   });
-  return { input: out, mp: new Map([...mp].map(([k, v]) => [k, v * f * s])) };
+  return { input: out, np: new Map([...np].map(([k, v]) => [k, v * f])), mp: new Map([...mp].map(([k, v]) => [k, v * f * s])) };
 }
 
 it('preserves translation per applied force and rotation per applied moment at a planar spring', () => {
@@ -178,7 +180,7 @@ it('preserves translation per applied force and rotation per applied moment at a
   }
 });
 
-const run = ({ input, mp }: Model) => plasticCollapse2D(input, { mp: (id) => mp.get(id) ?? Infinity, np: () => Infinity });
+const run = ({ input, mp, np }: Model) => plasticCollapse2D(input, { mp: (id) => mp.get(id) ?? Infinity, np: id => np.get(id)! });
 
 const close = (a: number, b: number, what: string) =>
   expect(Math.abs(a - b) <= REL * Math.abs(b), `${what}: ${a} vs ${b}`).toBe(true);

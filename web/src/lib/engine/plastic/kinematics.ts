@@ -20,10 +20,11 @@
  */
 import type { SolverInput, SolverLoad } from '../types';
 
-export interface KinSection { member: number; t: number }
+export interface KinSection { member: number; t: number; face?: 'left' | 'right' }
 
 export interface KinModel {
   n: number;
+  coupleRotation: Map<string, number>;
   /** Compatibility rows: C·d = 0 for every admissible motion. */
   rows: number[][];
   /** Rotation jump at each section, as a row over the unknowns. */
@@ -95,6 +96,15 @@ export function buildKinematics(input: SolverInput, sections: KinSection[], remo
   }
   for (const node of nodalMoment) if (!joint.has(node) && input.nodes.has(node)) joint.set(node, n++);
 
+  const coupleRotation = new Map<string, number>();
+  for (const s of sections) {
+    if (!s.face) continue;
+    const id = key(s.member, s.t);
+    const k = interiorAt.get(id);
+    if (k === undefined) continue;
+    const rot = pieceRot.get(s.member)!;
+    coupleRotation.set(id, coupleRotation.has(id) ? n++ : rot[s.face === 'left' ? k : k - 1]);
+  }
   const rows: number[][] = [];
   const row = () => new Array(n).fill(0);
   for (const e of members) {
@@ -149,12 +159,14 @@ export function buildKinematics(input: SolverInput, sections: KinSection[], remo
       if (!e.hingeEnd && joint.has(e.nodeJ)) { r[joint.get(e.nodeJ)!] += 1; r[rot[rot.length - 1]] -= 1; }
     } else {
       const k = interiorAt.get(key(s.member, s.t))!;
-      r[rot[k]] += 1; r[rot[k - 1]] -= 1;
+      const jointRot = coupleRotation.get(key(s.member, s.t));
+      r[s.face === 'left' && jointRot !== undefined ? jointRot : rot[k]] += 1;
+      r[s.face === 'right' && jointRot !== undefined ? jointRot : rot[k - 1]] -= 1;
     }
     return r;
   });
 
-  const km: KinModel = { n, rows, rotation, work: [], joint, stations, points, nodePoint, piece: pieceRot, geo };
+  const km: KinModel = { n, rows, rotation, coupleRotation, work: [], joint, stations, points, nodePoint, piece: pieceRot, geo };
   km.work = workRow(input, km, input.loads);
   return km;
 
@@ -185,7 +197,7 @@ export function workRow(input: SolverInput, km: KinModel, loads: readonly Solver
       work[2 * b.p] += (my * -g.s) / len; work[2 * b.p + 1] += (my * g.c) / len;
       work[2 * a.p] -= (my * -g.s) / len; work[2 * a.p + 1] -= (my * g.c) / len;
     } else {
-      work[pieceRot.get(m)![pieceAt(m, t).k]] += my;
+      work[km.coupleRotation.get(key(m, t)) ?? pieceRot.get(m)![pieceAt(m, t).k]] += my;
     }
   };
   const GAUSS = [-Math.sqrt(3 / 5), 0, Math.sqrt(3 / 5)];

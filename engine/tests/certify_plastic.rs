@@ -51,13 +51,14 @@ fn nodal(n: usize, fx: f64, fz: f64) -> SolverLoad {
 
 /// `certify_plastic_2d` is released from PL-2D-INVARIANCE where its exact bounds meet at the
 /// solver's factor, and that factor is `exact`.
-fn assert_released(inp: &PlasticInput, exact: f64) {
+fn assert_released(inp: &PlasticInput, reference: Q) {
+    let exact = dedaliano_engine::certify::exact::to_f64(&reference);
     let out = certify_plastic_2d(inp).expect("an exactly certified collapse factor is released");
     let (lo, up) = (out.certificate.lambda_lower.unwrap(), out.certificate.lambda_upper.unwrap());
     assert!(out.certificate.certified && lo <= up);
     assert!(lo <= out.results.collapse_factor && out.results.collapse_factor <= up, "{} outside [{lo}, {up}]", out.results.collapse_factor);
     assert!(out.results.is_mechanism && (out.results.collapse_factor - exact).abs() <= 1e-9 * exact, "{} vs {exact}", out.results.collapse_factor);
-    assert!(up - lo <= 1e-6 * exact && lo <= exact * (1.0 + 1e-12) && exact <= up * (1.0 + 1e-12), "[{lo}, {up}] vs {exact}");
+    assert!(up - lo <= 1e-6 * exact && q(lo).unwrap() <= reference && reference <= q(up).unwrap(), "[{lo}, {up}] vs {exact}");
 }
 
 /// The certified enclosure contains `exact` and is tight to `rel`.
@@ -198,7 +199,7 @@ fn issue_1927_hinge_trials_only_report_second_order_for_a_public_linear_result()
     let linear = solve_2d(&input.solver).unwrap();
     assert!(linear.result_summary.unwrap().second_order_ratio.is_some());
     assert_eq!(PLANE_SECOND_ORDER_REPORTS.with(|count| count.replace(0)), 1);
-    assert_released(&input, 6.0 * MP / 7.0);
+    assert_released(&input, qi(6) * q(MP).unwrap() / qi(7));
     assert_eq!(PLANE_SECOND_ORDER_REPORTS.with(|count| count.get()), 0);
 }
 
@@ -224,7 +225,14 @@ fn portal_frame_mechanisms() {
         assert_encloses(&format!("portal H={hl} V={v}"), &c, exact, 1e-12);
         // the incremental solver agrees up to its own f64 round-off
         assert!(c.solver_deviation.unwrap() < 1e-10, "solver value outside: {c:?}");
-        assert_released(&inp, exact);
+        let mut limits = Vec::new();
+        let mp = q(MP).unwrap();
+        let sway = q(hl).unwrap() * q(h).unwrap();
+        let beam = q(v).unwrap() * q(a).unwrap();
+        if v > 0.0 { limits.push(qi(4) * &mp / &beam); }
+        if hl > 0.0 { limits.push(qi(4) * &mp / &sway); }
+        if v > 0.0 && hl > 0.0 { limits.push(qi(6) * &mp / (sway + beam)); }
+        assert_released(&inp, limits.into_iter().min().unwrap());
     }
 }
 
@@ -403,7 +411,7 @@ fn unsupported_models_are_refused() {
 #[test]
 fn certify_plastic_2d_reports_solver_value() {
     let inp = plastic(portal(4.0, 6.0, 1.0, 1.0));
-    assert_released(&inp, 6.0 * MP / 7.0);
+    assert_released(&inp, qi(6) * q(MP).unwrap() / qi(7));
     let out = certify_plastic_2d_unrefused(&inp).unwrap();
     assert!(out.certificate.certified);
     assert_eq!(out.certificate.solver_collapse_factor, Some(out.results.collapse_factor));
@@ -510,7 +518,7 @@ fn moment_sign_conventions_match_solver() {
     let c = certify(&inp);
     assert_encloses("tip force + nodal couple", &c, MP / 5.0, 1e-12);
     assert!(c.solver_deviation.unwrap() < 1e-12, "{c:?}");
-    assert_released(&inp, MP / 5.0);
+    assert_released(&inp, q(MP).unwrap() / qi(5));
 
     let loads = vec![
         nodal(2, 0.0, 1.0),
@@ -520,7 +528,7 @@ fn moment_sign_conventions_match_solver() {
     let c = certify(&inp);
     assert_encloses("tip force + member couple", &c, MP / 5.0, 1e-12);
     assert!(c.solver_deviation.unwrap() < 1e-12, "{c:?}");
-    assert_released(&inp, MP / 5.0);
+    assert_released(&inp, q(MP).unwrap() / qi(5));
 
     // transverse member load q > 0 acts along local y = (−sin, cos): on a beam
     // along +x it pushes up, like a tip force fz > 0, so they add: M_base = qL²/2 + F L
@@ -878,7 +886,7 @@ fn issue_2658_shared_section_cantilevers_use_the_loaded_material_2d() {
         let mut input = plastic_rect(s);
         input.materials.insert("1".into(), PlasticMaterialData { fy: Some(idle_grade) });
         input.materials.insert("2".into(), PlasticMaterialData { fy: Some(loaded_grade) });
-        assert_released(&input, (loaded_grade / FY) * MP / 40.0);
+        assert_released(&input, q(loaded_grade).unwrap() * qi(1000) * q(B).unwrap() * q(H).unwrap().pow(2) / qi(160));
         assert_containment(solve_plastic_2d(&input), "PL-2D-INVARIANCE");
     }
 }
@@ -970,6 +978,13 @@ fn bending_collapse_survives_partial_axial_loads_on_a_diagonal() {
                 assert_eq!(confirm_2d(&beam, &HashMap::from([(1, 1.0)]), &HashMap::from([(1, 10.0)]), 1.0), Confirmation::Exact);
                 let mut wire = LimitInput { solver: beam, mp: HashMap::from([("1".into(), 1.0)]), np: HashMap::from([("1".into(), 10.0)]) };
                 assert_eq!(certified_limit_2d(&wire).unwrap().confirmation, Confirmation::Exact);
+                if a == Some(0.5) && b == Some(1.0) && intensity == -1.0 && i == 1 {
+                    wire.np.insert("1".into(), 1.0);
+                    assert!(certified_limit_2d(&wire).is_err());
+                    let mut control = wire.clone();
+                    control.solver.loads.retain(|l| matches!(l, SolverLoad::Nodal(_)));
+                    assert_eq!(certified_limit_2d(&control).unwrap().confirmation, Confirmation::Exact);
+                }
                 wire.np.insert("1".into(), 0.01);
                 assert!(certified_limit_2d(&wire).is_err());
             }
@@ -1014,5 +1029,5 @@ fn review_missing_plastic_material_2d() {
     assert!(!certify_collapse_2d(&input, None).certified);
     assert!(certify_plastic_2d(&input).is_err());
     input.mp_overrides = Some(HashMap::from([("1".into(), MP)]));
-    assert_released(&input, MP / 40.0);
+    assert_released(&input, q(MP).unwrap() / qi(40));
 }

@@ -26,7 +26,7 @@ function model(L: number, elementIds: number[], type: 'truss' | 'frame', support
 }
 
 describe('plastic collapse under loads along members', () => {
-  it.skip('known wrong result: #1927 — both faces of an applied couple yield at its physical section', async () => {
+  it('known wrong result: #1927 — both faces of an applied couple yield at its physical section', async () => {
     const { collapseMechanism } = await import('../plastic/mechanism');
     const { dot } = await import('../plastic/kinematics');
     for (const a of [1, 3]) for (const my of [4, -4]) {
@@ -39,13 +39,19 @@ describe('plastic collapse under loads along members', () => {
         const hinge = result.hinges[0];
         expect(hinge.x).toBe(a);
         expect(hinge.loadFactor).toBeCloseTo(1, 14);
+        if (analyze === plasticCollapse2D && result.withheld) {
+          expect(() => plasticLimit2D(input, new Map([[1, 3]]), new Map())).toThrow();
+          expect(result.isMechanism).toBe(false);
+          continue;
+        }
         const mechanism = collapseMechanism(input, result)!;
+        expect(mechanism).not.toBeNull();
         expect(dot(mechanism.km.work, mechanism.d)).toBeCloseTo(3 * Math.abs(mechanism.hinges[0].theta), 14);
       }
     }
   });
 
-  it.skip('known wrong result: #1927 — a positive increment below a trillionth forms the other end hinge', () => {
+  it('known wrong result: #1927 — a positive increment below a trillionth forms the other end hinge', () => {
     for (const higher of [1, 2]) {
       const input = model(2, [1, 2], 'frame', [[1, 'fixed'], [2, 'fixed']], []);
       input.nodes.set(3, { id: 3, x: 1, z: 0 });

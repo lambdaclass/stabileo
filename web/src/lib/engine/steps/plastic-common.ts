@@ -16,6 +16,7 @@ import { solveLimit, type LimitSolution } from '../plastic/solve-limit';
 import { limitModel, asMechanism, type LimitModel, type Mechanism, type Elementary, type Distribution } from '../plastic/limit';
 import { workRow, dot } from '../plastic/kinematics';
 import { checkPoints, momentAt } from '../plastic/sections';
+import { refusedKnownIssues } from '../known-issues';
 import { plasticCollapse2D } from '../plastic-collapse';
 import { plasticLimit2D, PlasticSolverUnavailable } from '../wasm-solver';
 
@@ -53,8 +54,10 @@ function certifiedCollapse(input: MethodContext['input'], mp: (member: number) =
     if (plasticLimit2D(input, new Map(frames.map((e) => [e.id, mp(e.id)])), new Map()).confirmation.kind === 'exact') return { ok: true };
   } catch (error) {
     if (error instanceof PlasticSolverUnavailable) return no('pro.wasmNotReady');
+    if (refusedKnownIssues(error).some(issue => issue.phase === 'PL-2D-INVARIANCE')) return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
+    throw error;
   }
-  return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
+  return no('course.plastic.doc.inconclusive');
 }
 
 export interface PlasticCase {
