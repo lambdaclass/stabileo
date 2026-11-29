@@ -118,7 +118,7 @@ impl Toy {
     }
 
     /// Integrates (S74)–(S75) (RK4, τ in periods) from the inverted equilibrium at µ_i with its
-    /// quasi-static velocity, µ = µ_i − rate·τ, until ψ_S settles past the natural side.
+    /// quasi-static velocity, µ = µ_i − rate·τ.
     pub fn run(&self, rate: f64, psi_a0: f64, phase: f64) -> Option<(f64, f64)> {
         if !rate.is_finite() || rate <= 0.0 || !psi_a0.is_finite() || psi_a0 == 0.0 || !phase.is_finite() { return None; }
         let t = self.t_osc();

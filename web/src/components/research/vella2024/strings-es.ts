@@ -22,7 +22,7 @@ export const es: Strings = {
   showMode: 'Mostrar el modo crítico',
 
   dynamicsHeading: 'Salto dinámico (paso 3)',
-  dynamicsResults: 'La reproducción suelta la lámina con |µ̇| = {rate} ({rateMS} para la lámina del artículo). La semilla crece de {before} rad a {during} rad durante el salto: una amplificación A = {amp}, según la Ec. (2) con t = 0 donde µ = µ*. A depende de la fase de la oscilación de la semilla cuando la lámina llega a la región de amplificación, como en la Fig. S7 del artículo, así que con la fase fija sube y baja con la velocidad. El mayor A sobre doce fases, el análogo de la banda sombreada del artículo, cae por debajo de {threshold} en |µ̇| ≈ {transitionEnvelope}. Soltada rápido, la lámina salta tarde (µ_salto = {muSnapFast} con |µ̇| = 0,3) y simétrica.',
+  dynamicsResults: 'La reproducción suelta la lámina con |µ̇| = {rate} ({rateMS} para la lámina del artículo). La semilla crece de {before} rad a {during} rad durante el salto: una amplificación A = {amp}, según la Ec. (2) con t = 0 donde µ = µ*. A depende de la fase de la oscilación de la semilla cuando la lámina llega a la región de amplificación, como en la Fig. S7 del artículo, así que con la fase fija sube y baja con la velocidad. El mayor A sobre doce fases, el análogo de la banda sombreada del artículo, cae por debajo de {threshold} en |µ̇| ≈ {transitionEnvelope}. Soltada rápido, la lámina salta tarde (µ_salto = {muSnapFast} con |µ̇| = 0,3) con A < 2.',
   trySlow: 'Probá |µ̇| = 0,005',
   tryFast: 'Probá |µ̇| = 0,3',
   tryOneEnd: 'Probá el protocolo de un empotramiento',
@@ -82,7 +82,7 @@ export const es: Strings = {
   absolute: 'abs.',
   differencesHeading: 'Dónde diferimos',
   toyRate: 'Velocidad crítica del modelo de juguete: el artículo da |µ̇_c| ≈ {paper} con una reducción asintótica cerca del silla-nodo; integrando sus ecuaciones (S74)–(S75) y bisecando según si la trayectoria entra en f < 0 obtenemos {ours} ({diff}).',
-  figureCompare: 'Fig. 2c, simulaciones. Leemos los puntos del artículo en la figura (al píxel) e interpolamos nuestros barridos en los mismos |µ̇| hasta 0,3: ambas curvas usan el mayor A entre doce fases iniciales. Para 0,04 ≤ |µ̇| ≤ 0,1, la mediana de las diferencias relativas absolutas es {oneEnd} con un empotramiento móvil desde ΔL/L = 0,2 y {envelope} con dos empotramientos móviles. Los puntos del artículo caen por primera vez bajo A = 2 en |µ̇| ≈ {paperBelow}; los nuestros en ≈ {oursBelow} (un empotramiento).',
+  figureCompare: 'Fig. 2c, simulaciones. Leemos los puntos del artículo en la figura (al píxel) e interpolamos nuestros barridos en los mismos |µ̇| hasta 0,3: ambas curvas usan el mayor A entre doce fases iniciales. Para 0,04 ≤ |µ̇| ≤ 0,1, la mediana de las diferencias relativas absolutas es {oneEnd} con un empotramiento móvil desde ΔL/L = 0,2 y {envelope} con dos empotramientos móviles. La interpolación logarítmica en ambos ejes para A = 2 da |µ̇| ≈ {paperBelow} en el artículo y {oursBelow} en el modelo con un empotramiento móvil.',
   experiments: 'La Tabla S1 (30 experimentos) se dibuja con las velocidades convertidas por |µ̇| = 2,358 s/m × |ΔL̇|, nuestra lectura de las unidades del artículo (las cruces de la Fig. 2c están ahí; el eje superior de la figura implica 2,50 s/m). Los experimentos no son aquí un objetivo numérico.',
 
   sensitivityHeading: 'Sensibilidad',
@@ -93,11 +93,11 @@ export const es: Strings = {
   sensitivityText: 'Reducir Δt a la mitad por debajo de 0,005 T_osc cambia A en {dt}; el α de HHT entre −0,05 y −0,3 lo cambia menos. A con una fase fija se mueve con la malla ({meshPhase} de 48 a 96 elementos con |µ̇| = 0,03), porque la fase de la oscilación en el salto se mueve con µ_A, µ* y las frecuencias; el mayor A sobre la fase se mueve {meshEnvelope}. A casi no depende del tamaño de la semilla (la Ec. 2 lo divide, como muestra el recuadro de la Fig. 2b del artículo), pero el inicio µ₀ lo cambia a través de la misma fase.',
 
   reproducesHeading: 'Qué reproduce esto y qué no',
+  transitionClaim: 'La velocidad de liberación para A = 2 en la Fig. 2c, interpolada en ambas curvas.',
   reproduces: [
-    'Fig. 2c. La primera velocidad muestreada con A < 2 concuerda dentro de la tolerancia indicada.',
     'Los números de la teoría rebajada µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 y τ ≈ 9,203 (analíticamente), y nuestros µ_A, µ* y frecuencia natural 57,86 de elementos finitos en el límite rebajado, dentro de las tolerancias indicadas.',
     'La estructura de bifurcación con el α = π/12 del artículo, con un elemento geométricamente exacto: la inestabilidad antisimétrica precede al pliegue.',
-    'La afirmación cualitativa: las liberaciones lentas amplifican decenas de veces una asimetría pequeña, las rápidas saltan simétricas, y mover ambos extremos sin semilla mantiene el salto simétrico.',
+    'La afirmación cualitativa: las liberaciones lentas amplifican decenas de veces una asimetría pequeña, en las rápidas A < 2, y mover ambos extremos sin semilla mantiene el salto simétrico.',
     'Las constantes, frecuencias y t_osc del modelo de juguete.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const es: Strings = {
   tabs: { snap: 'Salto', stability: 'Estabilidad', rates: 'Velocidades' },
   viewerSnap: 'Asimetría izquierda–derecha z(x) − z(L − x)',
   viewerMode: 'Modo crítico (antisimétrico) en µ_A',
-  caption: 'Longitudes en L, a escala real; dibujada con los dos empotramientos centrados.',
+  caption: 'Longitudes en L, a escala real.',
   modeCaption: 'El modo se dibuja con una amplitud arbitraria (0,05 L).',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Mayor |θ| en cada intervalo de tiempo',

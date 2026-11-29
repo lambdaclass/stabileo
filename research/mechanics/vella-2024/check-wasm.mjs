@@ -23,7 +23,7 @@ const clamp = replay.frames[1].z.indexOf(0);
 assert.ok(clamp >= 0 && run.frames[1].z[clamp] === 0);
 const unset = structuredClone(run);
 unset.frames[1].z[clamp] = null;
-assert.deepEqual(compare(unset, replay), [`frame 1 z[${clamp}]`]);
+assert.deepEqual(compare(unset, replay), ['strip heights', `frame 1 z[${clamp}]`]);
 const changedCompletion = structuredClone(run);
 changedCompletion.outcome.truncated = !changedCompletion.outcome.truncated;
 assert.deepEqual(compare(changedCompletion, replay), ['outcome.truncated']);
@@ -77,6 +77,19 @@ for (const oneEnd of [true, false]) {
   const early = { ...replay.settings, n: 12, start: 0.27, rate: 3, ramp: 5, imperfection: 0.1, dt: 0.02, oneEnd };
   const tail = JSON.parse(simulation_run(JSON.stringify({ ...early, after: 5 })));
   checkInitialRotation(tail);
+  assert.ok(Math.abs(tail.frames[0].theta - early.imperfection) < 1e-12);
+  const shallow = JSON.parse(simulation_run(JSON.stringify({
+    ...replay.settings, n: 16, alpha: 0.005, slenderness: 20000, rate: 0.3, dt: 0.01, oneEnd,
+  })));
+  assert.deepEqual(compare(shallow, shallow), []);
+  for (const f of shallow.frames) {
+    const a2 = shallow.settings.alpha ** 2;
+    const measured = (1 - (f.x.at(-1) - f.x[0])) / a2;
+    assert.ok(Math.abs(measured - f.mu) <= 4 * Number.EPSILON / a2);
+    assert.ok(Math.abs(f.x.at(-1) - (1 - (oneEnd ? shallow.settings.start : f.mu) * a2 / 2)) <= 4 * Number.EPSILON);
+    assert.deepEqual([f.z[0], f.z.at(-1)], [0, 0]);
+    assert.equal(f.z[shallow.settings.n / 2], f.height);
+  }
   const short = JSON.parse(simulation_run(JSON.stringify({ ...early, after: 0 })));
   assert.ok(short.outcome.snapped && short.outcome.tEnd < 0 && short.frames.at(-1).mu > short.critical.muStar);
   assert.equal(short.outcome.tSnap, tail.outcome.tSnap);
@@ -112,6 +125,21 @@ for (const oneEnd of [true, false]) {
   assert.equal(trial.frames.at(-1).t, trial.trace.t.at(-1));
   const k = trial.trace.height.findIndex(h => h > 0);
   assert.ok(trial.trace.t[k - 1] <= trial.outcome.tSnap && trial.outcome.tSnap < trial.trace.t[k]);
+}
+
+const strip = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'reference-results/published.json'))).strip;
+const shortening = strip.initial_shortening_simulations.value;
+for (const alpha of [0.19, 0.2, 0.21, 0.35]) {
+  const settings = { ...replay.settings, n: 12, rate: 0.3, oneEnd: true, imperfection: 0, alpha, start: shortening / alpha ** 2 };
+  const solve = () => JSON.parse(simulation_run(JSON.stringify(settings)));
+  if (alpha < 0.2) {
+    assert.throws(solve, /outside the supported range/);
+  } else {
+    const result = solve();
+    const { x } = result.frames[0];
+    assert.ok(Math.abs(1 - (x.at(-1) - x[0]) - shortening) <= Number.EPSILON);
+    assert.ok(result.outcome.snapped);
+  }
 }
 
 const earlyFold = JSON.parse(simulation_run(JSON.stringify({

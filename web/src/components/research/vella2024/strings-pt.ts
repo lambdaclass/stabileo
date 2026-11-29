@@ -22,7 +22,7 @@ export const pt: Strings = {
   showMode: 'Mostrar o modo crítico',
 
   dynamicsHeading: 'Salto dinâmico (passo 3)',
-  dynamicsResults: 'A reprodução libera a lâmina com |µ̇| = {rate} ({rateMS} para a lâmina do artigo). A semente cresce de {before} rad para {during} rad durante o salto: uma amplificação A = {amp}, pela Eq. (2) com t = 0 onde µ = µ*. A depende da fase da oscilação da semente quando a lâmina chega à região de amplificação, como na Fig. S7 do artigo, então com a fase fixa ela sobe e desce com a taxa. O maior A sobre doze fases, o análogo da faixa sombreada do artigo, cai abaixo de {threshold} em |µ̇| ≈ {transitionEnvelope}. Liberada rápido, a lâmina salta tarde (µ_salto = {muSnapFast} com |µ̇| = 0,3) e simétrica.',
+  dynamicsResults: 'A reprodução libera a lâmina com |µ̇| = {rate} ({rateMS} para a lâmina do artigo). A semente cresce de {before} rad para {during} rad durante o salto: uma amplificação A = {amp}, pela Eq. (2) com t = 0 onde µ = µ*. A depende da fase da oscilação da semente quando a lâmina chega à região de amplificação, como na Fig. S7 do artigo, então com a fase fixa ela sobe e desce com a taxa. O maior A sobre doze fases, o análogo da faixa sombreada do artigo, cai abaixo de {threshold} em |µ̇| ≈ {transitionEnvelope}. Liberada rápido, a lâmina salta tarde (µ_salto = {muSnapFast} com |µ̇| = 0,3) com A < 2.',
   trySlow: 'Experimente |µ̇| = 0,005',
   tryFast: 'Experimente |µ̇| = 0,3',
   tryOneEnd: 'Experimente o protocolo de um engaste',
@@ -34,7 +34,7 @@ export const pt: Strings = {
   rows: {
     'order-mu-a': 'Ordem de convergência de µ_A, |p − 2|',
     'order-mu-star': 'Ordem de convergência de µ*, |p − 2|',
-    'order-shallow-omega': 'Frequência natural do arco abatido, |p − 2|',
+    'order-shallow-omega': 'Erro da ordem de convergência da frequência natural, |p − 2|',
     'asymmetric-first': 'Ordem das instabilidades, µ*/µ_A',
     'symmetric-protocol': 'Liberação simétrica sem perturbação, máximo de |θ| (rad)',
     'slow-amplifies': 'Liberação lenta com perturbação, 1/min(A)',
@@ -82,7 +82,7 @@ export const pt: Strings = {
   absolute: 'abs.',
   differencesHeading: 'Onde diferimos',
   toyRate: 'Taxa crítica do modelo de brinquedo: o artigo dá |µ̇_c| ≈ {paper} a partir de uma redução assintótica perto da sela-nó; integrando suas equações (S74)–(S75) e bissectando conforme a trajetória entra ou não em f < 0 obtemos {ours} ({diff}).',
-  figureCompare: 'Fig. 2c, simulações. Lemos os pontos do artigo na figura (ao pixel) e interpolamos nossas varreduras nos mesmos |µ̇| até 0,3: ambas as curvas usam o maior A entre doze fases iniciais. Para 0,04 ≤ |µ̇| ≤ 0,1, a mediana das diferenças relativas absolutas é {oneEnd} com um engaste móvel a partir de ΔL/L = 0,2 e {envelope} com dois engastes móveis. Os pontos do artigo caem pela primeira vez abaixo de A = 2 em |µ̇| ≈ {paperBelow}; os nossos em ≈ {oursBelow} (um engaste).',
+  figureCompare: 'Fig. 2c, simulações. Lemos os pontos do artigo na figura (ao pixel) e interpolamos nossas varreduras nos mesmos |µ̇| até 0,3: ambas as curvas usam o maior A entre doze fases iniciais. Para 0,04 ≤ |µ̇| ≤ 0,1, a mediana das diferenças relativas absolutas é {oneEnd} com um engaste móvel a partir de ΔL/L = 0,2 e {envelope} com dois engastes móveis. A interpolação logarítmica nos dois eixos para A = 2 dá |µ̇| ≈ {paperBelow} no artigo e {oursBelow} no modelo com um engaste móvel.',
   experiments: 'A Tabela S1 (30 experimentos) é desenhada com as taxas convertidas por |µ̇| = 2,358 s/m × |ΔL̇|, nossa leitura das unidades do artigo (as cruzes da Fig. 2c estão ali; o eixo superior da figura implica 2,50 s/m). Os experimentos não são aqui um alvo numérico.',
 
   sensitivityHeading: 'Sensibilidade',
@@ -93,11 +93,11 @@ export const pt: Strings = {
   sensitivityText: 'Reduzir Δt pela metade abaixo de 0,005 T_osc muda A em {dt}; o α do HHT entre −0,05 e −0,3 muda menos. A com uma fase fixa se move com a malha ({meshPhase} de 48 para 96 elementos com |µ̇| = 0,03), porque a fase da oscilação no salto se move com µ_A, µ* e as frequências; o maior A sobre a fase se move {meshEnvelope}. A quase não depende do tamanho da semente (a Eq. 2 o divide, como mostra o detalhe da Fig. 2b do artigo), mas o início µ₀ o altera pela mesma fase.',
 
   reproducesHeading: 'O que isto reproduz e o que não',
+  transitionClaim: 'A taxa de liberação para A = 2 na Fig. 2c, interpolada nas duas curvas.',
   reproduces: [
-    'Fig. 2c. A primeira taxa amostrada com A < 2 concorda dentro da tolerância indicada.',
     'Os números da teoria abatida µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 e τ ≈ 9,203 (analiticamente), e nossos µ_A, µ* e frequência natural 57,86 de elementos finitos no limite abatido, dentro das tolerâncias indicadas.',
     'A estrutura de bifurcação com o α = π/12 do artigo, com um elemento geometricamente exato: a instabilidade antissimétrica precede a dobra.',
-    'A afirmação qualitativa: liberações lentas amplificam dezenas de vezes uma assimetria pequena, as rápidas saltam simétricas, e mover as duas extremidades sem semente mantém o salto simétrico.',
+    'A afirmação qualitativa: liberações lentas amplificam dezenas de vezes uma assimetria pequena, nas rápidas A < 2, e mover as duas extremidades sem semente mantém o salto simétrico.',
     'As constantes, frequências e t_osc do modelo de brinquedo.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const pt: Strings = {
   tabs: { snap: 'Salto', stability: 'Estabilidade', rates: 'Taxas' },
   viewerSnap: 'Assimetria esquerda–direita z(x) − z(L − x)',
   viewerMode: 'Modo crítico (antissimétrico) em µ_A',
-  caption: 'Comprimentos em L, em escala real; desenhada com os dois engastes centrados.',
+  caption: 'Comprimentos em L, em escala real.',
   modeCaption: 'O modo é desenhado com uma amplitude arbitrária (0,05 L).',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Maior |θ| em cada intervalo de tempo',

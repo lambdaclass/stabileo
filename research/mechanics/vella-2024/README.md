@@ -80,7 +80,7 @@ floor of the internal force).
 - The default two-clamp run starts on the inverted branch at µ₀ = 0.6. The one-clamp preset starts at the study’s ΔL/L = 0.2. The moving clamps accelerate over 0.01 s (SM p. 7)
   to the release rate |µ̇| (decrease of µ per T_osc = 0.108 t*, SM p. 12; µ itself decreases, so
   the signed µ̇ is negative); both clamps with the lowest antisymmetric vibration mode as a seed of
-  nominal midpoint angle θ₀ = 10⁻³ rad (default), or one clamp without a seed (the paper's simulations). The initial translations follow the prescribed modal displacement. At those translations the solver balances all free nodal moments before computing acceleration. The resulting midpoint angle enters the measured gain.
+  midpoint angle θ₀ = 10⁻³ rad (default), or one clamp without a seed (the paper's simulations). The solver adjusts the displacement along that mode until the moment-balanced midpoint angle equals θ₀ cos φ, then computes the initial acceleration.
   The moving clamp brakes over 0.01 s once the jump has ended, or from µ = 0.02 (the stopper) if it
   has not ended by then.
 - Amplification: Eq. (2), t = 0 where µ = µ* (our µ* for the same α and mesh), the jump ending at
@@ -88,7 +88,7 @@ floor of the internal force).
   T_osc (1 by default) after the accepted midpoint velocity crossing at that maximum. An interior crossing estimated from the endpoint velocities splits the step. The retried step must still bracket the crossing before braking or the end timer starts at its endpoint. A run whose midpoint never crosses reports no snap (`snapped: false`,
   every jump value null); a crossing whose first maximum is not observed, or a Newton failure
   before the jump has ended, is an error, never a truncated result.
-  The crossing time is interpolated between the last nonpositive and first positive height and shortening is evaluated from the clamp law there. If either pre-jump angle maximum is exactly zero, its amplification ratio is undefined (`null`), including when the strip snapped. Each ratio uses its own postcritical peak; an empty measurement window has no peak or ratio. A release that never reaches the fold cannot supply a fold-relative time and is refused. Playback retains the accepted frames at the measured angle peak, at the end of the jump and at the last accepted state. Frame coordinates and midpoint height are in units of L. The critical-point heights are in units of αL.
+  The crossing time is interpolated between the last nonpositive and first positive height and shortening is evaluated from the clamp law there. If either pre-jump angle maximum is exactly zero, its amplification ratio is undefined (`null`), including when the strip snapped. Each ratio uses its own postcritical peak; an empty measurement window has no peak or ratio. A release that never reaches the fold cannot supply a fold-relative time and is refused. Playback retains the accepted frames at the measured angle peak, at the end of the jump and at the last accepted state. Frame coordinates and midpoint height are in units of L in the laboratory frame. In a one-clamp release the right support remains stationary. The critical-point heights are in units of αL.
 
 ## Results
 
@@ -151,7 +151,7 @@ Its linear shortening extrapolation is `nominal_mu = mu_star − rate × t`. At 
 0.005 T_osc = 8.59 × 10⁻⁵ s.
 
 **Against Fig. 2c (simulations).** The two-clamp envelope over phase falls below 2 at |µ̇| ≈
-0.158 by log–log interpolation. Using the first sampled rate below 2 for both curves gives 0.15 for the one-moving-clamp envelope and 0.1855 for the digitized paper simulations, a 19.1 % discrepancy. The one-clamp model brackets this crossing between 0.12 and 0.15, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
+0.158 by log–log interpolation. Applying the same log–log interpolation at A = 2 to the one-moving-clamp envelope and digitized paper curve gives rates of 0.1294 and 0.1804, respectively. The discrepancy of 28.3 % exceeds the 20 % tolerance. The one-clamp model brackets this crossing between 0.12 and 0.15, the paper between 0.1801 and 0.1855. Between |µ̇| = 0.04 and 0.1 the paper's 11 points span 11.5–35.6.
 At the same rates the envelopes span 2.9–10.1 for two clamps and 3.4–10.5 for one clamp.
 The paper/model ratios are 2.9–4.2 and 3.4–5.2, respectively.
 Across the 49 sampled paper rates up to |µ̇| = 0.3 the median absolute relative differences
@@ -178,7 +178,7 @@ when the strip reaches the amplification region (mesh, start); the largest A ove
 
 ### Toy model
 
-Toy amplification divides the peak antisymmetric displacement by the prescribed seed amplitude. The initial displacement also depends on the seed phase. A trajectory that reaches the integration time limit before completing the post-crossing interval supplies no amplification or minimum stiffness.
+Toy amplification divides the peak antisymmetric displacement by the prescribed seed amplitude. The initial displacement also depends on the seed phase. Integration ends one reference period after the first positive ψ_S sample. A trajectory that reaches the integration time limit before completing the post-crossing interval supplies no amplification or minimum stiffness.
 
 β = 0.110 and L₀C = 0.655 (p. 20) give µ*vM = 0.24628 (paper 0.247, −0.29 %, from the three-digit
 rounding of β and L₀C), µ_A^vM = 0.24935 (0.25), angular frequencies at µ = ¼ of ω√(m/k)/α =
@@ -193,27 +193,24 @@ of 0.1052 against the paper's 0.0961 from its near-saddle-node reduction (+9.4 %
 
 Reproduced, within the stated tolerances: the shallow theory's µ_A, µ*, τ*, τ_fold; our
 finite-element µ_A, µ* and the natural frequency 57.86 in the shallow limit; the toy model's
-constants, frequencies and t_osc; Fig. 2c’s first sampled envelope rate below A = 2 (within 20 %); the bifurcation order at α = π/12; the qualitative rate effect
+constants, frequencies and t_osc; the bifurcation order at α = π/12; the qualitative rate effect
 (slow releases amplify a small asymmetry by tens, fast releases stay below twofold amplification, and moving both ends without a seed preserves symmetry to the stated tolerance).
 
-Not reproduced: the amplification factors of Fig. 2c in the comparison band; the toy model's critical
+Not reproduced: the one-clamp transition rate at A = 2 and the amplification factors of Fig. 2c in the comparison band; the toy model's critical
 rate (about 10 % off); the experiments (no laboratory comparison is claimed); the paper's DER code,
 which is not published, so its seed, time origin and snap window are our assumptions. Gravity,
 damping, rotary inertia and the stopper's impact are not modelled.
 
 ## Evidence and what the badges count
 
-`VALIDATION.json` has three parts. `checks` (23, all passing) are 10 checks of our own (mesh
+`VALIDATION.json` has three parts. `checks` (22, all passing) are 10 checks of our own (mesh
 orders, bifurcation order, symmetry without a seed, the rate effect, time step, the critical
 heights against the branch's eigenvalue crossings, the Fig. 2a rate against its travel and time)
-and 13 against
-numbers in the paper (all 16 paper verdicts appear in `reference-results/published_comparison.json`), including the
-rate at which Fig. 2c's amplification falls below 2 (one moving clamp, 0.15 against 0.1855, within 20 %, the spread of
-the paper's own points around A = 2). `not_reproduced` lists the comparisons we fail, each with its
-number and the tolerance it would need: Fig. 2c's amplitudes between |µ̇| = 0.04 and 0.1 (median
+and 12 against
+numbers in the paper (all 16 paper verdicts appear in `reference-results/published_comparison.json`). `not_reproduced` lists the one-clamp transition rate (28.3 % error against 20 %), Fig. 2c's amplitudes between |µ̇| = 0.04 and 0.1 (median
 |A_ours/A_paper − 1| = 0.73 for the largest A over phase, 0.77 for the one-clamp envelope, against 0.25) and the
 toy model's critical rate (|0.1052/0.0961 − 1| = 0.094 against 0.01). `differences` keeps the
-row-by-row Fig. 2c numbers. The page's badge against the paper counts all of them: 13 of 16, marked
+row-by-row Fig. 2c numbers. The page's badge against the paper counts all of them: 12 of 16, marked
 as failing. The catalogue records the partial reproduction in its relevance text. Its all-passed flag is false and its status is `interactive`.
 
 The catalogue area is `metamaterials`, the area of the catalogue's two other snap-through papers
@@ -243,9 +240,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   all), snapped, and finite; a missing run or a NaN fails instead of vanishing in a max or min.
 - **WASM parity** (`check-wasm.mjs`, run by `build.sh`): the WASM build gives the same bits on
   every host, and differs from the native `replay.json` only through the last bits of libm,
-  measured across frame scalars and trace channels at 2.42 × 10⁻¹¹ before the snap and 4.34 × 10⁻¹⁰ after it (the asymmetry has grown 34 times
-  by then). Before the snap: 10⁻⁹ on θ, h, t and µ, 1.5 × 10⁻⁷ on the node coordinates (stored
-  rounded to 10⁻⁷). From the snap onward the band is 10⁻⁶ for angles, heights and node coordinates. Time and shortening retain the 10⁻⁹ band throughout frames and traces. Outcome: 10⁻⁸ absolute plus 10⁻⁶ relative; critical points 10⁻⁹.
+  compared at every frame and across all trace channels. Maximum absolute frame/trace scalar differences were 1.13 × 10⁻¹¹ before the snap and 3.34 × 10⁻¹⁰ after it. The corresponding maximum node-coordinate differences were 2.05 × 10⁻¹² and 4.35 × 10⁻¹¹. Before the snap: 10⁻⁹ on θ, h, t and µ, 1.5 × 10⁻⁷ on the full-precision node coordinates. From the snap onward the band is 10⁻⁶ for angles, heights and node coordinates. Time and shortening retain the 10⁻⁹ band throughout frames and traces. Outcome: 10⁻⁸ absolute plus 10⁻⁶ relative; critical points 10⁻⁹.
   Both sides must be finite numbers (a `null` from a non-finite Rust value never passes), `snapped` and `truncated`
   must agree, and without a snap every jump value must be `null` on both sides.
 - Evidence files are compared with a fresh run (`validate` without `--write`), which lists every
@@ -290,7 +285,7 @@ the sensitivity studies.
 ## Open questions for the authors
 
 1. **Rate units.** Is |µ̇| = |ΔL̇|·T_osc·t*/(α²L), with T_osc = 0.108 and t* from the experimental
-   strip? The crosses of Fig. 2c sit at 2.34–2.42 s/m × |ΔL̇| (Table S1 rounding), which that gives
+   strip? The crosses of Fig. 2c sit at 2.30–2.42 s/m × |ΔL̇| (Table S1 rounding), which that gives
    (2.358 s/m); the figure's top axis implies 2.50 s/m.
 2. **Time origin.** The main text puts t = 0 at µ = µ* (and writes µ = µ* − |µ̇|t); SM p. 22 says
    the main text uses µ = µ_A − |µ̇|τ. Which was used for Fig. 2c and Fig. 4? For the DER runs at

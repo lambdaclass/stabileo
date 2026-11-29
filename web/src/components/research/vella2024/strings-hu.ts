@@ -22,7 +22,7 @@ export const hu: Strings = {
   showMode: 'A kritikus alak megjelenítése',
 
   dynamicsHeading: 'Átpattanás (3. lépés)',
-  dynamicsResults: 'A visszajátszás |µ̇| = {rate} sebességgel engedi el a szalagot (a cikk szalagjára {rateMS}). A csíra az ugrás alatt {before} rad-ról {during} rad-ra nő: A = {amp} erősítés a (2) egyenlet szerint, t = 0 ott, ahol µ = µ*. A attól függ, milyen fázisban van a csíra rezgése, amikor a szalag eléri az erősítési tartományt, ahogy a cikk S7 ábráján; rögzített fázisnál ezért a sebességgel együtt nő és csökken. A tizenkét fázisra vett legnagyobb A, a cikk satírozott sávjának megfelelője, |µ̇| ≈ {transitionEnvelope}-nál esik {threshold} alá. Gyorsan elengedve a szalag későn (µ_ugrás = {muSnapFast} |µ̇| = 0,3-nál) és szimmetrikusan pattan át.',
+  dynamicsResults: 'A visszajátszás |µ̇| = {rate} sebességgel engedi el a szalagot (a cikk szalagjára {rateMS}). A csíra az ugrás alatt {before} rad-ról {during} rad-ra nő: A = {amp} erősítés a (2) egyenlet szerint, t = 0 ott, ahol µ = µ*. A attól függ, milyen fázisban van a csíra rezgése, amikor a szalag eléri az erősítési tartományt, ahogy a cikk S7 ábráján; rögzített fázisnál ezért a sebességgel együtt nő és csökken. A tizenkét fázisra vett legnagyobb A, a cikk satírozott sávjának megfelelője, |µ̇| ≈ {transitionEnvelope}-nál esik {threshold} alá. Gyorsan elengedve a szalag későn (µ_ugrás = {muSnapFast} |µ̇| = 0,3-nál) pattan át, A < 2 mellett.',
   trySlow: 'Próbálja ki: |µ̇| = 0,005',
   tryFast: 'Próbálja ki: |µ̇| = 0,3',
   tryOneEnd: 'Próbálja ki az egybefogásos protokollt',
@@ -82,7 +82,7 @@ export const hu: Strings = {
   absolute: 'abszolút',
   differencesHeading: 'Ahol eltérünk',
   toyRate: 'A játékmodell kritikus sebessége: a cikk a nyereg-csomó közeli aszimptotikus redukcióból |µ̇_c| ≈ {paper} értéket ad; a modell (S74)–(S75) egyenleteit integrálva és felezéssel keresve, hogy a pálya belép-e az f < 0 tartományba, {ours} adódik ({diff}).',
-  figureCompare: '2c ábra, szimulációk. A cikk pontjait pixelpontossággal leolvassuk az ábráról, és sorozatainkat ugyanazoknál a |µ̇| értékeknél interpoláljuk 0,3-ig: mindkét görbén az A tizenkét kezdeti fázisra vett maximuma szerepel. A 0,04 ≤ |µ̇| ≤ 0,1 tartományban az abszolút relatív eltérés mediánja a ΔL/L = 0,2-ről induló, egy mozgó befogásos esetben {oneEnd}, két mozgó befogás esetén {envelope}. A cikk pontjai először |µ̇| ≈ {paperBelow}-nál esnek A = 2 alá, a mieink ≈ {oursBelow}-nál (egy befogás).',
+  figureCompare: '2c ábra, szimulációk. A cikk pontjait pixelpontossággal leolvassuk az ábráról, és sorozatainkat ugyanazoknál a |µ̇| értékeknél interpoláljuk 0,3-ig: mindkét görbén az A tizenkét kezdeti fázisra vett maximuma szerepel. A 0,04 ≤ |µ̇| ≤ 0,1 tartományban az abszolút relatív eltérés mediánja a ΔL/L = 0,2-ről induló, egy mozgó befogásos esetben {oneEnd}, két mozgó befogás esetén {envelope}. Az A = 2 értéknél mindkét tengelyen logaritmikusan interpolálva |µ̇| ≈ {paperBelow} a cikkben és {oursBelow} az egy mozgó befogású modellben.',
   experiments: 'Az S1 táblázat (30 kísérlet) |µ̇| = 2,358 s/m × |ΔL̇| szerint átszámított sebességekkel szerepel; ez a cikk mértékegységeinek mi olvasatunk (a 2c ábra keresztjei ott vannak; az ábra felső tengelye 2,50 s/m-nek felel meg). A kísérletek itt nem numerikus célértékek.',
 
   sensitivityHeading: 'Érzékenység',
@@ -93,11 +93,11 @@ export const hu: Strings = {
   sensitivityText: 'Δt felezése 0,005 T_osc alatt A-t {dt}-kal változtatja; a HHT α −0,05 és −0,3 között kevésbé. Rögzített fázisnál A a hálóval változik ({meshPhase} 48-ról 96 elemre |µ̇| = 0,03-nál), mert az átpattanáskori rezgés fázisa µ_A-val, µ*-gal és a frekvenciákkal együtt eltolódik; a fázisra vett legnagyobb A {meshEnvelope}-kal változik. A alig függ a csíra nagyságától (a (2) egyenlet osztással kiejti a csíra nagyságát, ahogy a cikk 2b ábrájának betétje is mutatja), a µ₀ kezdőérték viszont ugyanazon a fázison át megváltoztatja.',
 
   reproducesHeading: 'Mit reprodukál ez, és mit nem',
+  transitionClaim: 'A 2c ábra mindkét görbéjén interpolált tehermentesítési sebesség A = 2 esetén.',
   reproduces: [
-    'A 2c ábrán az első mintavételi sebesség, amelynél A < 2, a megadott tűrésen belül egyezik.',
     'A lapos elmélet µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 és τ ≈ 9,203 számait (analitikusan), valamint végeselemes µ_A, µ* és 57,86 sajátfrekvencia-értékeinket lapos határesetben, a megadott tűréseken belül.',
     'A bifurkációs szerkezetet a cikk α = π/12 szögénél, geometriailag egzakt elemmel: az antiszimmetrikus instabilitás megelőzi a visszafordulási pontot.',
-    'A kvalitatív állítást: a lassú tehermentesítés egy kis aszimmetriát sokszorosára erősít, a gyors szimmetrikusan pattan át, és mindkét vég mozgatása csíra nélkül szimmetrikusan tartja az átpattanást.',
+    'A kvalitatív állítást: a lassú tehermentesítés egy kis aszimmetriát sokszorosára erősít, gyors tehermentesítésnél A < 2, és mindkét vég mozgatása csíra nélkül szimmetrikusan tartja az átpattanást.',
     'A játékmodell állandóit, frekvenciáit és t_osc-át.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const hu: Strings = {
   tabs: { snap: 'Átpattanás', stability: 'Stabilitás', rates: 'Sebességek' },
   viewerSnap: 'Bal–jobb aszimmetria, z(x) − z(L − x)',
   viewerMode: 'Kritikus (antiszimmetrikus) alak µ_A-nál',
-  caption: 'Hosszak L egységben, valódi léptékben; a két befogás középre igazítva.',
+  caption: 'Hosszak L egységben, valódi léptékben.',
   modeCaption: 'Az alak tetszőleges amplitúdóval (0,05 L) van megrajzolva.',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Legnagyobb |θ| időintervallumonként',

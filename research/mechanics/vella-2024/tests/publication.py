@@ -21,7 +21,6 @@ class PublicationTest(unittest.TestCase):
                 if check["id"].startswith("fig2c-amplitude"):
                     self.assertIn("|µ̇|", check["metric"])
 
-    @unittest.skip("known wrong result: #2320")
     def test_crossings_use_the_same_interpolation_on_both_grids(self):
         import csv
         from math import log
@@ -37,7 +36,13 @@ class PublicationTest(unittest.TestCase):
         self.assertFalse(check["passed"])
         self.assertGreater(check["observed"], check["tolerance"])
 
-    @unittest.skip("known wrong result: #2320")
+    def test_fast_release_check_reports_the_largest_gain_across_seed_phases(self):
+        study = Path(__file__).resolve().parents[1]
+        rows = json.loads((study / "reference-results/study.json").read_text())["dynamics"]["seeded"]
+        check = next(c for c in json.loads((study / "VALIDATION.json").read_text())["checks"] if c["id"] == "fast-symmetric")
+        self.assertEqual(check["observed"], max(max(r["phase_amplifications"]) for r in rows if r["rate"] >= 0.3) / 2)
+        self.assertIn("twelve-phase envelope", check["metric"])
+
     def test_rate_factor_range_covers_the_printed_experiments(self):
         import csv
         study = Path(__file__).resolve().parents[1]
@@ -118,6 +123,7 @@ class PublicationTest(unittest.TestCase):
         self.assertGreater(check["observed"], check["tolerance"])
         section = (study / "README.md").read_text().split("### Toy model", 1)[1].split("## ", 1)[0]
         self.assertIn(f"fails the {check['tolerance']:.0%} relative tolerance", section)
+        self.assertIn("one reference period after the first positive ψ_S sample", section)
 
     def test_mesh_claim_names_its_refinement_interval(self):
         study = Path(__file__).resolve().parents[1]
@@ -128,12 +134,12 @@ class PublicationTest(unittest.TestCase):
             self.assertLess(abs(meshes[rate, 96] / meshes[rate, 48] - 1), 0.03)
         self.assertIn("3 % for refinement from 48 to 96 elements", (study / "README.md").read_text())
 
-    def test_transition_is_described_under_the_passing_verdict(self):
+    def test_transition_is_described_under_the_failed_verdict(self):
         study = Path(__file__).resolve().parents[1]
         readme = (study / "README.md").read_text().split("## What is reproduced", 1)[1]
         success, failure = readme.split("Not reproduced:", 1)
-        self.assertIn("first sampled envelope rate below A = 2", success)
-        self.assertNotIn("transition rate", failure.split("##", 1)[0])
+        self.assertNotIn("transition rate", success)
+        self.assertIn("transition rate", failure.split("##", 1)[0])
 
     def test_only_a_verified_bundle_replaces_the_selected_build(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -10,3 +10,10 @@ import { zh } from './strings-zh';
 
 export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, zh };
 export const snapStrings = (): Strings => translations[publicI18n.locale] ?? en;
+
+export function paperClaims(copy: Strings, transitionPassed: boolean) {
+  return {
+    reproduced: transitionPassed ? [copy.transitionClaim, ...copy.reproduces] : copy.reproduces,
+    missed: transitionPassed ? copy.doesnt : [copy.transitionClaim, ...copy.doesnt],
+  };
+}

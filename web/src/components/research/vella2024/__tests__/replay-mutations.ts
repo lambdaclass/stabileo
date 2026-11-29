@@ -31,6 +31,9 @@ export const mutations: Record<string, (r: SnapRun) => void> = {
   },
   'late end of the first jump'(r) { r.outcome.tEnd = r.frames.at(-1)!.t; },
   'missing interior node'(r) { r.frames[1].x.splice(1, 1); r.frames[1].z.splice(1, 1); },
+  'raised left clamp'(r) { r.frames[1].z[0] = 0.01; },
+  'raised right clamp'(r) { r.frames[1].z[r.settings.n] = 0.01; },
+  'translated clamp pair'(r) { r.frames[1].x = r.frames[1].x.map(x => x + 0.01); },
   'incorrect clamp span'(r) { r.frames[1].x = r.frames[1].x.map(x => x / 2); },
   'conflicting heights'(r) {
     const i = r.trace.t.findIndex(t => t !== r.frames.at(-1)!.t && r.frames.some(f => f.t === t));

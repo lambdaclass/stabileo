@@ -11,7 +11,7 @@
   import { num } from '../shell/format';
   import { rs } from '../i18n';
   import { publicI18n } from '../../../lib/i18n/store.svelte';
-  import { snapStrings } from './strings';
+  import { paperClaims, snapStrings } from './strings';
   import { ALPHA_RANGE, ASYMMETRIC, RATE_RANGE, SEED_RANGE, asymmetry, decodeRun, displacementOf, envelopeCurve, logStep, logValue, parseFigure, restGeometry, sameSettings, snapFrame, thetaPeaks, type Settings, type SnapRequest, type SnapReply, type SnapRun } from './protocol';
   import replay from '../../../../../research/mechanics/vella-2024/reference-results/replay.json';
   import study from '../../../../../research/mechanics/vella-2024/reference-results/study.json';
@@ -36,7 +36,12 @@
   let run = $state.raw<SnapRun>(reference);
   let source = $state<'replay' | 'live'>('replay');
   let tab = $state<Tab>('snap');
-  let settings = $state<Settings>({ ...PAPER });
+  const { start: paperStart, ...paperControls } = PAPER;
+  let controls = $state({ ...paperControls });
+  const settings = $derived({
+    ...controls,
+    start: controls.oneEnd ? published.strip.initial_shortening_simulations.value / controls.alpha ** 2 : paperStart,
+  });
   let busy = $state(false);
   let failed = $state(false);
   let narrow = $state(false);
@@ -57,6 +62,8 @@
   const stale = $derived(!sameSettings(run.settings, settings));
   const atPaper = $derived(sameSettings(settings, PAPER));
 
+  const transition = [...validation.checks, ...validation.not_reproduced].find(c => c.id === 'fig2c-transition')!;
+  const claims = $derived(paperClaims(s, transition.passed));
   const d = study.dynamics;
   const peaks = $derived(thetaPeaks(run.trace));
   const thetaSeries = $derived([{ name: s.thetaChart, color: 'var(--rs-plot-ours)', points: peaks.points }]);
@@ -140,7 +147,7 @@
   function restart() { playback.seek(0); playback.play(); }
   function backToPaper() {
     stop();
-    settings = { ...PAPER };
+    controls = { ...paperControls };
     run = reference; source = 'replay'; failed = false;
     showFromStart();
   }
@@ -150,26 +157,26 @@
   }
   function goToStep(step: number) {
     stop();
-    if (source === 'live') { run = reference; source = 'replay'; settings = { ...PAPER }; }
+    if (source === 'live') { run = reference; source = 'replay'; controls = { ...paperControls }; }
     tab = 'snap';
     playback.setCount(run.frames.length);
     playback.seek(step < 0 ? (snapFrame(run) ?? 0) : step);
   }
   function protocolSettings(oneEnd: boolean) {
-    return { oneEnd, imperfection: oneEnd ? 0 : PAPER.imperfection, start: oneEnd ? d.one_end_start : PAPER.start };
+    return { oneEnd, imperfection: oneEnd ? 0 : PAPER.imperfection };
   }
   function setParams(params: Record<string, number | string | boolean>) {
-    const next = { ...PAPER };
+    const next = { ...paperControls };
     if (typeof params.rate === 'number') next.rate = params.rate;
     if (params.oneEnd === true) Object.assign(next, protocolSettings(true));
-    settings = next;
+    controls = next;
     tab = 'snap';
-    if (sameSettings(next, PAPER)) backToPaper(); else compute();
+    if (atPaper) backToPaper(); else compute();
   }
   function setProtocol(id: string) {
     const one = id === 'one';
     if (one === settings.oneEnd) return;
-    Object.assign(settings, protocolSettings(one));
+    Object.assign(controls, protocolSettings(one));
     compute();
   }
 
@@ -227,15 +234,15 @@
     </table>
     <h3>{s.differencesHeading}</h3>
     <p>{fill(s.toyRate, { paper: num(diff.toy_critical_rate.paper, { dp: 4 }), ours: num(diff.toy_critical_rate.ours, { dp: 4 }), diff: `+${pct(diff.toy_critical_rate.relative)}` })}</p>
-    <p>{fill(s.figureCompare, { oneEnd: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude-one-end')!.observed), envelope: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude')!.observed), paperBelow: num(diff.figure_2c.paper_first_rate_below_2, { sig: 2 }), oursBelow: num(diff.figure_2c.ours_one_end_first_rate_below_2, { sig: 2 }) })}</p>
+    <p>{fill(s.figureCompare, { oneEnd: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude-one-end')!.observed), envelope: pct(validation.not_reproduced.find(c => c.id === 'fig2c-amplitude')!.observed), paperBelow: num(transition.reference!, { sig: 4 }), oursBelow: num(transition.computed!, { sig: 4 }) })}</p>
     <p>{s.experiments}</p>
     <h2>{s.sensitivityHeading}</h2>
     <p>{s.sensitivityIntro}</p>
     <SnapChecks {s} sensitivity={d.sensitivity} />
     <p>{fill(s.sensitivityText, { dt: pct(check('dt').observed), meshPhase: pct(meshChange), meshEnvelope: pct(meshEnvelopeChange) })}</p>
     <h2>{s.reproducesHeading}</h2>
-    <ul>{#each s.reproduces as item}<li>{item}</li>{/each}</ul>
-    <ul class="not">{#each s.doesnt as item}<li>{fill(item, { factorMin: num(Math.min(...paperFactors), { sig: 2 }), factorMax: num(Math.max(...paperFactors), { sig: 2 }) })}</li>{/each}</ul>
+    <ul>{#each claims.reproduced as item}<li>{item}</li>{/each}</ul>
+    <ul class="not">{#each claims.missed as item}<li>{fill(item, { factorMin: num(Math.min(...paperFactors), { sig: 2 }), factorMax: num(Math.max(...paperFactors), { sig: 2 }) })}</li>{/each}</ul>
     <p>{s.assumptionsText} <a href="https://github.com/lambdaclass/stabileo/blob/main/research/mechanics/vella-2024/reference/paper-extraction.md">{s.extraction}</a></p>
     <h2>{s.citeHeading}</h2>
     <p>{citation[0]}<span lang="en">{TITLE}</span>{citation[1]} <a href={`https://doi.org/${DOI}`}>{`doi:${DOI}`}</a> · <a href="https://arxiv.org/abs/2312.13908v2">{s.arxiv}</a></p>
@@ -254,7 +261,7 @@
       <div id={`rs-panel-${tab}`} role="tabpanel" aria-labelledby={`rs-tab-${tab}`}>
         <StabileoViewer plane="elevation" editorButton={false} xy={geometry.xy} cells={geometry.cells} cellSize={2} {values} {displacement} deformScale={1}
           range={{ min: -range, max: range }} colourMap="diverging" title={showMode ? s.viewerMode : s.viewerSnap} height="max(280px, min(20rem, 40svh, 75vw))"
-          view={[-0.05, narrow ? -0.55 : -0.32, 1.05, 0.14]} lineWidth={5} showMesh={false} oninteract={() => playback.interact()} />
+          view={[Math.min(-0.05, ...run.frames.map(f => f.x[0] - 0.05)), narrow ? -0.55 : -0.32, 1.05, 0.14]} lineWidth={5} showMesh={false} oninteract={() => playback.interact()} />
         <p class="caption">{s.caption}{#if showMode}{' '}{s.modeCaption}{/if}</p>
         {#if tab === 'stability'}
           <LineChart series={diagramSeries} xLabel={s.muAxis} yLabel={s.diagramAxis} height={220} marker={referenceCritical.muA} markerLabel={s.muAMark} nearest="xy" />
@@ -305,13 +312,13 @@
         <div class="params">
           <label>{s.rate} <strong>{num(settings.rate, { sig: 3 })}</strong>
             <input id="snap-rate" type="range" min="0" max={RATE_STEPS} step="1" value={logStep(RATE_RANGE, RATE_STEPS, settings.rate)}
-              oninput={e => (settings.rate = logValue(RATE_RANGE, RATE_STEPS, Number(e.currentTarget.value)))} onchange={compute} /></label>
+              oninput={e => (controls.rate = logValue(RATE_RANGE, RATE_STEPS, Number(e.currentTarget.value)))} onchange={compute} /></label>
           <label>{s.seed} <strong>{num(settings.imperfection, { sig: 2 })}</strong>
             <input id="snap-seed" type="range" min="0" max={SEED_STEPS} step="1" disabled={settings.oneEnd} value={logStep(SEED_RANGE, SEED_STEPS, Math.max(SEED_RANGE[0], settings.imperfection))}
-              oninput={e => (settings.imperfection = logValue(SEED_RANGE, SEED_STEPS, Number(e.currentTarget.value)))} onchange={compute} /></label>
+              oninput={e => (controls.imperfection = logValue(SEED_RANGE, SEED_STEPS, Number(e.currentTarget.value)))} onchange={compute} /></label>
           <label>{s.alpha} <strong>{degrees(settings.alpha)}</strong>
             <input id="snap-alpha" type="range" min={ALPHA_RANGE[0]} max={ALPHA_RANGE[1]} step="0.01" value={settings.alpha}
-              oninput={e => (settings.alpha = Number(e.currentTarget.value))} onchange={compute} /></label>
+              oninput={e => (controls.alpha = Number(e.currentTarget.value))} onchange={compute} /></label>
         </div>
         <div class="buttons"><button class="primary" onclick={backToPaper} disabled={atPaper && source === 'replay'}>{s.backToPaper}</button></div>
       </fieldset>

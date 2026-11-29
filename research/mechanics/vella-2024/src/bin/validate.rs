@@ -1,5 +1,5 @@
 use serde_json::{json, Map, Value};
-use snap_symmetry_vella_2024::study::{first_downward_bracket, log_interpolate, study, BranchPoint, Figure2a, RatePoint, Study, ASYMMETRIC, PAPER_ALPHA, PHASES, RATES};
+use snap_symmetry_vella_2024::study::{downward_crossing, log_interpolate, study, BranchPoint, Figure2a, RatePoint, Study, ASYMMETRIC, PAPER_ALPHA, PHASES, RATES};
 use snap_symmetry_vella_2024::units::SIMULATIONS;
 use std::{fs, path::Path};
 
@@ -259,7 +259,7 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
     }
     let dt_change = largest(&dt_changes, "dt change")?;
     let slow = least(&d.seeded.iter().map(|p| &p.point).filter(|x| x.rate <= 0.01).map(|x| x.amplification).collect::<Vec<_>>(), "slow seeded runs")?;
-    let fast = largest(&d.seeded.iter().map(|p| &p.point).filter(|x| x.rate >= 0.3).map(|x| x.amplification).collect::<Vec<_>>(), "fast seeded runs")?;
+    let fast = largest(&d.seeded.iter().filter(|p| p.point.rate >= 0.3).map(|p| p.envelope).collect::<Vec<_>>(), "fast seeded runs")?;
     let unseeded = largest(&d.unseeded.iter().map(|x| x[1].abs()).collect::<Vec<_>>(), "unseeded runs")?;
     let diagram = &s.diagram;
     let height_a = zero_crossing(&diagram.inverted, |p| p.spectrum.omega2_antisymmetric)?;
@@ -273,7 +273,7 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
         check("asymmetric-first", "alpha = pi/12, 96 elements: mu* / mu_A (below 1: the antisymmetric instability comes first)", s.paper.meshes.last().map(|m| m.mu_star / m.mu_a).unwrap(), 0.995, "paper p. 2, Fig. 1c"),
         check("symmetric-protocol", "both clamps, no seed, rates 0.01-0.3: largest |theta| (rad), round-off amplified, against a seed of 1e-3", unseeded, 1e-6, "paper p. 2 and p. 14: both ends moved gives no asymmetry"),
         slow_amplifies(slow)?,
-        check("fast-symmetric", "seeded, rates >= 0.3: largest amplification / 2", fast / ASYMMETRIC, 1.0, "paper Fig. 2c: A ~ 1 at fast rates"),
+        check("fast-symmetric", "seeded, rates >= 0.3: largest twelve-phase envelope / 2", fast / ASYMMETRIC, 1.0, "paper Fig. 2c: A ~ 1 at fast rates"),
         check("dt", "amplification change from dt = 0.005 to 0.0025 T_osc, rates 0.03 and 0.1", dt_change, 0.02, "time-step study"),
         check("critical-heights", "alpha = pi/12, 48 elements: |h_A - h where omega2_antisymmetric crosses zero| and |h* - h where omega2_symmetric crosses zero| along the drawn inverted branch, in alpha L (linear interpolation between points 0.002 apart)", heights, CROSSING_TOLERANCE, "diagram"),
         check("fig2a-rate", "Fig. 2a runs: abs(0.001 * slope_mm_s / rate_m_s - 1), largest error for measured clamp travel and prescribed shortening, -1 <= t/T_osc <= 0", rate_units, 1e-9, "units"),
@@ -285,16 +285,16 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
     };
     let one_end = curve(&d.one_end);
     let envelope = curve(&d.seeded);
-    let paper = first_downward_bracket(&figure)?.map(|(rate, _)| rate);
-    let model = first_downward_bracket(&one_end)?.map(|(rate, _)| rate);
+    let (paper_rate, paper) = downward_crossing(&figure)?;
+    let (model_rate, model) = downward_crossing(&one_end)?;
     let mut transition = published(
-        "fig2c-transition", "Fig. 2c: first sampled rate below A = 2 after a downward crossing, paper simulations and one-moving-clamp twelve-phase model envelope",
-        paper[1], model[1], true, 0.2,
+        "fig2c-transition", "Fig. 2c: first downward crossing of A = 2 by log-log interpolation, paper simulations and one-moving-clamp twelve-phase model envelope",
+        paper_rate, model_rate, true, 0.2,
         "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)",
     )?;
     transition["paper_bracket"] = json!(paper);
     transition["model_bracket"] = json!(model);
-    published_checks.push(transition);
+
     checks.extend(published_checks.iter().cloned());
     let band: Vec<(f64, f64)> = figure.iter().copied().filter(|p| (0.04..=0.1).contains(&p.0)).collect();
     let amplitude_comparison = |id: &str, metric: &str, curve: &[(f64, f64)]| -> Result<Value, String> {
@@ -305,12 +305,18 @@ fn evidence(s: &Study, root: &Path) -> Result<(Value, Value), String> {
         Ok(check(id, metric, median(&errors, id)?, 0.25,
             "arXiv:2312.13908v2 p. 3, Fig. 2(c), read off the figure (reference/digitize_fig2c.py)"))
     };
-    let not_reproduced = vec![
+    let mut not_reproduced = vec![
         amplitude_comparison("fig2c-amplitude", "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, our largest A over twelve seed phases (ours lower at every point)", &envelope)?,
         amplitude_comparison("fig2c-amplitude-one-end", "Fig. 2c simulations, 0.04 ≤ |µ̇| ≤ 0.1: median |A_ours / A_paper - 1|, largest A over twelve seed phases with one clamp from DeltaL/L = 0.2", &one_end)?,
         published("toy-critical-rate", "toy model critical rate: |ours / paper - 1|; ours integrates (S74)-(S75) and bisects on whether the trajectory reaches f < 0, the paper's comes from the near-saddle-node reduction (S87)-(S92)",
             pv("toy", "critical_rate"), toy.critical_rate, true, 0.01, &src("toy", "critical_rate"))?,
     ];
+    if transition["passed"] == true {
+        checks.push(transition.clone());
+        published_checks.push(transition);
+    } else {
+        not_reproduced.insert(0, transition);
+    }
     let rows: Vec<Value> = figure
         .iter()
         .filter(|p| p.0 <= 0.3)

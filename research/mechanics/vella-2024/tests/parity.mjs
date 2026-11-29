@@ -50,12 +50,14 @@ test('a jump ending between the two origins requires the measured µ_A peak', ()
   const sample = constantAngle(replay, 0);
   const first = { ...end, t: end.t - 1, theta: 0, height: -1 };
   const last = { ...end, t: end.t / 2, theta: 0, height: 1 };
+  first.z = first.z.with(sample.settings.n / 2, first.height);
+  last.z = last.z.with(sample.settings.n / 2, last.height);
   sample.frames = [first, last];
   Object.assign(sample.outcome, { tSnap: end.t, tEnd: last.t, thetaDuring: null, thetaDuringMuA: null });
   for (const mu of [sample.critical.muA, sample.critical.muA + Number.EPSILON, sample.critical.muA - Number.EPSILON]) {
     first.mu = last.mu = sample.outcome.muSnap = mu;
     sample.trace = { t: [first.t, last.t], mu: [mu,mu], thetaMin: [0,0], thetaMax: [0,0], height: [-1,1] };
-    first.x = last.x = Array.from({ length: sample.settings.n + 1 }, (_, i) => i / sample.settings.n * (1 - mu * sample.settings.alpha ** 2));
+    first.x = last.x = Array.from({ length: sample.settings.n + 1 }, (_, i) => mu * sample.settings.alpha ** 2 / 2 + i / sample.settings.n * (1 - mu * sample.settings.alpha ** 2));
     if (mu >= sample.critical.muA) assert.deepEqual(compare(sample, sample), []);
     else assert.ok(compare(sample, sample).includes('outcome.thetaDuringMuA'));
   }

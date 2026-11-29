@@ -17,9 +17,16 @@ test('@smoke research snap-through: the replay shows a seeded strip that snaps a
   await expect(page.getByText('Research, not a design tool.')).toBeVisible();
   const verify = page.locator('.rs-verify');
   await expect(verify).toContainText('10 of 10 checks pass');
-  await expect(verify).toContainText('13 of 16 checks pass');
+  await expect(verify).toContainText('12 of 16 checks pass');
   await expect(verify.locator('.fail')).toHaveCount(1);
-  await expect(page.locator('table.checks tr.failed')).toHaveCount(3);
+  const failedRows = page.locator('table.checks tr.failed');
+  await expect(failedRows).toHaveCount(4);
+  await expect(failedRows.locator('th')).toHaveText([
+    /^Fig\. 2c, rate where A falls below 2\s*\(One clamp\)$/,
+    'Fig. 2c amplification factor A, 0.04 ≤ |µ̇| ≤ 0.1 (largest over phase)',
+    'Fig. 2c amplification factor A, 0.04 ≤ |µ̇| ≤ 0.1 (one clamp)',
+    'Toy model critical rate |µ̇_c|',
+  ]);
   await expect(page.locator('table.checks').first()).toContainText('Fig. 2c amplification factor A');
   await page.getByRole('button', { name: 'Show the stability diagram' }).click();
   await expect(app).toHaveAttribute('data-tab', 'stability');
@@ -177,7 +184,7 @@ test('@smoke the live snap worker seeks a trace-only crossing and rejects missin
   }
 });
 
-test.skip('@smoke known wrong result: #2320 — one-clamp shortening follows the angle in either control order', async ({ page }) => {
+test('@smoke one-clamp shortening follows the angle in either control order', async ({ page }) => {
   await page.addInitScript(() => {
     Worker.prototype.postMessage = function (message) {
       if (message.settings) document.documentElement.dataset.request = JSON.stringify(message.settings);
@@ -193,5 +200,15 @@ test.skip('@smoke known wrong result: #2320 — one-clamp shortening follows the
     expect(request.oneEnd).toBe(true);
     expect(request.alpha).toBe(0.35);
     expect(request.start * request.alpha ** 2).toBeCloseTo(0.2, 14);
+    for (const alpha of [0.19, 0.2, 0.21]) {
+      await page.locator('#snap-alpha').fill(String(alpha));
+      const next = JSON.parse((await page.locator('html').getAttribute('data-request'))!);
+      expect(next.start * next.alpha ** 2).toBeCloseTo(0.2, 14);
+      expect(next.start > 5).toBe(alpha < 0.2);
+    }
+    await page.getByRole('radio', { name: 'Both clamps' }).click();
+    const both = JSON.parse((await page.locator('html').getAttribute('data-request'))!);
+    expect(both.start).toBe(replay.settings.start);
+    expect(both.imperfection).toBe(replay.settings.imperfection);
   }
 });

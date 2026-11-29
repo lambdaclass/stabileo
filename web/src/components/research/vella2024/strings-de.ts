@@ -22,7 +22,7 @@ export const de: Strings = {
   showMode: 'Kritische Form zeigen',
 
   dynamicsHeading: 'Durchschlag (Schritt 3)',
-  dynamicsResults: 'Die Wiedergabe entlastet den Streifen mit |µ̇| = {rate} ({rateMS} für den Streifen der Arbeit). Der Keim wächst während des Sprungs von {before} rad auf {during} rad: eine Verstärkung A = {amp} nach Gl. (2) mit t = 0 bei µ = µ*. A hängt von der Phase der Keimschwingung ab, wenn der Streifen den Verstärkungsbereich erreicht, wie in Abb. S7 der Arbeit; bei fester Phase steigt und fällt es daher mit der Rate. Das größte A über zwölf Phasen, das Gegenstück zum schattierten Band der Arbeit, fällt bei |µ̇| ≈ {transitionEnvelope} unter {threshold}. Schnell entlastet schlägt der Streifen spät (µ_Sprung = {muSnapFast} bei |µ̇| = 0,3) und symmetrisch durch.',
+  dynamicsResults: 'Die Wiedergabe entlastet den Streifen mit |µ̇| = {rate} ({rateMS} für den Streifen der Arbeit). Der Keim wächst während des Sprungs von {before} rad auf {during} rad: eine Verstärkung A = {amp} nach Gl. (2) mit t = 0 bei µ = µ*. A hängt von der Phase der Keimschwingung ab, wenn der Streifen den Verstärkungsbereich erreicht, wie in Abb. S7 der Arbeit; bei fester Phase steigt und fällt es daher mit der Rate. Das größte A über zwölf Phasen, das Gegenstück zum schattierten Band der Arbeit, fällt bei |µ̇| ≈ {transitionEnvelope} unter {threshold}. Schnell entlastet schlägt der Streifen spät (µ_Sprung = {muSnapFast} bei |µ̇| = 0,3) mit A < 2 durch.',
   trySlow: '|µ̇| = 0,005 ausprobieren',
   tryFast: '|µ̇| = 0,3 ausprobieren',
   tryOneEnd: 'Protokoll mit einer Einspannung ausprobieren',
@@ -82,7 +82,7 @@ export const de: Strings = {
   absolute: 'abs.',
   differencesHeading: 'Wo wir abweichen',
   toyRate: 'Kritische Rate des Spielzeugmodells: Die Arbeit gibt |µ̇_c| ≈ {paper} aus einer asymptotischen Reduktion nahe dem Sattel-Knoten an; Integration seiner Gleichungen (S74)–(S75) und Bisektion danach, ob die Trajektorie f < 0 erreicht, ergibt {ours} ({diff}).',
-  figureCompare: 'Abb. 2c, Simulationen. Wir lesen die Punkte der Arbeit pixelgenau aus der Abbildung ab und interpolieren unsere Ratenreihen bei denselben |µ̇| bis 0,3. Beide Kurven zeigen das größte A über zwölf Anfangsphasen. Für 0,04 ≤ |µ̇| ≤ 0,1 beträgt die mediane absolute relative Abweichung {oneEnd} bei einer bewegten Einspannung ab ΔL/L = 0,2 und {envelope} bei zwei bewegten Einspannungen. Die Punkte der Arbeit fallen erstmals bei |µ̇| ≈ {paperBelow} unter A = 2, unsere bei ≈ {oursBelow} (eine Einspannung).',
+  figureCompare: 'Abb. 2c, Simulationen. Wir lesen die Punkte der Arbeit pixelgenau aus der Abbildung ab und interpolieren unsere Ratenreihen bei denselben |µ̇| bis 0,3. Beide Kurven zeigen das größte A über zwölf Anfangsphasen. Für 0,04 ≤ |µ̇| ≤ 0,1 beträgt die mediane absolute relative Abweichung {oneEnd} bei einer bewegten Einspannung ab ΔL/L = 0,2 und {envelope} bei zwei bewegten Einspannungen. Die doppelt logarithmische Interpolation bei A = 2 ergibt |µ̇| ≈ {paperBelow} für die Arbeit und {oursBelow} für das Modell mit einer bewegten Einspannung.',
   experiments: 'Tabelle S1 (30 Versuche) wird mit Raten gezeichnet, die mit |µ̇| = 2,358 s/m × |ΔL̇| umgerechnet sind, unserer Lesart der Einheiten der Arbeit (dort liegen die Kreuze in Abb. 2c; die obere Achse der Abbildung entspricht 2,50 s/m). Die Versuche sind hier kein numerisches Ziel.',
 
   sensitivityHeading: 'Empfindlichkeit',
@@ -93,11 +93,11 @@ export const de: Strings = {
   sensitivityText: 'Eine Halbierung von Δt unter 0,005 T_osc ändert A um {dt}; das HHT-α zwischen −0,05 und −0,3 ändert es weniger. A bei einer Phase verschiebt sich mit dem Netz ({meshPhase} von 48 auf 96 Elemente bei |µ̇| = 0,03), weil sich die Phase der Schwingung beim Durchschlag mit µ_A, µ* und den Frequenzen verschiebt; das größte A über die Phase verschiebt sich um {meshEnvelope}. A hängt kaum von der Größe des Keims ab (Gl. 2 dividiert sie heraus, wie der Einschub in Abb. 2b der Arbeit zeigt), der Start µ₀ ändert es aber über dieselbe Phase.',
 
   reproducesHeading: 'Was dies reproduziert und was nicht',
+  transitionClaim: 'Die auf beiden Kurven interpolierte Entlastungsrate bei A = 2 in Abb. 2c.',
   reproduces: [
-    'Abb. 2c. Die erste abgetastete Rate mit A < 2 stimmt innerhalb der angegebenen Toleranz überein.',
     'Die Zahlen der flachen Theorie µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 und τ ≈ 9,203 (analytisch) sowie unsere Finite-Elemente-Werte µ_A, µ* und Eigenfrequenz 57,86 im flachen Grenzfall innerhalb der angegebenen Toleranzen.',
     'Die Verzweigungsstruktur beim α = π/12 der Arbeit mit einem geometrisch exakten Element: Die antisymmetrische Instabilität geht dem Umkehrpunkt voraus.',
-    'Die qualitative Aussage: Langsame Entlastung verstärkt eine kleine Asymmetrie um ein Vielfaches, schnelle schlägt symmetrisch durch, und das Bewegen beider Enden ohne Keim hält den Durchschlag symmetrisch.',
+    'Die qualitative Aussage: Langsame Entlastung verstärkt eine kleine Asymmetrie um ein Vielfaches, bei schneller Entlastung gilt A < 2, und das Bewegen beider Enden ohne Keim hält den Durchschlag symmetrisch.',
     'Die Konstanten, Frequenzen und t_osc des Spielzeugmodells.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const de: Strings = {
   tabs: { snap: 'Durchschlag', stability: 'Stabilität', rates: 'Raten' },
   viewerSnap: 'Links-rechts-Asymmetrie z(x) − z(L − x)',
   viewerMode: 'Kritische (antisymmetrische) Form bei µ_A',
-  caption: 'Längen in L, maßstabsgetreu; mit beiden Einspannungen zentriert gezeichnet.',
+  caption: 'Längen in L, maßstabsgetreu.',
   modeCaption: 'Die Form ist mit beliebiger Amplitude (0,05 L) gezeichnet.',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Größtes |θ| je Zeitintervall',

@@ -92,7 +92,7 @@ Newton–Raphson; converged at **N = 100 nodes, δt = 0.01 ms** (Fig. S4). pp. 1
 ## Rate units (inferred, not stated)
 
 The paper never writes \|µ̇\| in terms of ΔL̇. Fig. 2c plots each Table S1 experiment at
-\|µ̇\| ≈ 2.34–2.42 s/m × \|ΔL̇\| (pixel positions of 15 isolated crosses on the figure's embedded
+\|µ̇\| ≈ 2.30–2.42 s/m × \|ΔL̇\| (pixel positions of 17 digitized crosses on the figure's embedded
 raster; the spread is Table S1's two-digit rounding). That matches
 \|µ̇\| = \|ΔL̇\| · T_osc · t* / (α²L) = 2.358 s/m × \|ΔL̇\| with T_osc = 0.108 and t* from the
 experimental thickness 0.05 mm. The figure's **top axis** ticks (0.08 m/s on \|µ̇\| = 0.2) imply

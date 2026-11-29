@@ -28,7 +28,7 @@ export function decodeRun(value: unknown, requested?: Settings): SnapRun {
   const c = r.critical;
   if (!c || ![c.muA, c.muStar, c.heightA, c.heightStar].every(finite) || !(c.muA > c.muStar)) throw new Error('Invalid critical points');
   if (!Array.isArray(r.frames) || r.frames.length < 2 || !r.frames.every(f => [f.t, f.mu, f.theta, f.height].every(finite) && numbers(f.x, nodes) && numbers(f.z, nodes)
-    && f.z[s.n / 2] === Math.sign(f.height) * Math.round(Math.abs(f.height) * 1e7) / 1e7)) throw new Error('Invalid frames');
+    && f.z[s.n / 2] === f.height)) throw new Error('Invalid frames');
   const t = r.trace;
   const k = t?.t?.length ?? 0;
   if (!k || !(['t', 'mu', 'thetaMin', 'thetaMax', 'height'] as const).every(key => numbers(t[key], k))) throw new Error('Invalid trace');

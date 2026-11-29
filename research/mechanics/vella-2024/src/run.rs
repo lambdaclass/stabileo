@@ -39,10 +39,6 @@ thread_local! {
     static PREPARED: RefCell<Option<(Key, Equilibrium, Critical)>> = const { RefCell::new(None) };
 }
 
-fn round(v: f64) -> f64 {
-    (v * 1e7).round() / 1e7
-}
-
 pub fn page(settings: &Settings, cancel: &mut dyn FnMut(f64) -> bool) -> Result<Page, String> {
     settings.validate()?;
     let strip = settings.strip();
@@ -63,21 +59,16 @@ pub fn page(settings: &Settings, cancel: &mut dyn FnMut(f64) -> bool) -> Result<
     let scale = 0.05 / largest;
     let q = &critical.state_a;
     let mode = Mode {
-        x: (0..=n).map(|i| round(i as f64 / n as f64 + q[DOFS * i])).collect(),
-        z: (0..=n).map(|i| round(q[DOFS * i + 1])).collect(),
-        dx: (0..=n).map(|i| round(scale * shape[DOFS * i])).collect(),
-        dz: (0..=n).map(|i| round(scale * shape[DOFS * i + 1])).collect(),
+        x: (0..=n).map(|i| i as f64 / n as f64 + q[DOFS * i]).collect(),
+        z: (0..=n).map(|i| q[DOFS * i + 1]).collect(),
+        dx: (0..=n).map(|i| scale * shape[DOFS * i]).collect(),
+        dz: (0..=n).map(|i| scale * shape[DOFS * i + 1]).collect(),
     };
-    let frames = sim
-        .frames
-        .into_iter()
-        .map(|f| Frame { x: f.x.iter().map(|&v| round(v)).collect(), z: f.z.iter().map(|&v| round(v)).collect(), ..f })
-        .collect();
     Ok(Page {
         settings: *settings,
         rate_m_s: settings.rate / SIMULATIONS.rate_factor(settings.alpha),
         critical,
-        frames,
+        frames: sim.frames,
         trace: sim.trace,
         outcome: sim.outcome,
         mode,

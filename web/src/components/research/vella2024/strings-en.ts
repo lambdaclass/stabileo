@@ -21,7 +21,7 @@ export const en = {
   showMode: 'Show the critical mode',
 
   dynamicsHeading: 'Snap-through (step 3)',
-  dynamicsResults: 'The replay releases the strip at |µ̇| = {rate} ({rateMS} for the paper’s strip). The seed grows from {before} rad to {during} rad during the jump: an amplification A = {amp}, by Eq. (2) with t = 0 where µ = µ*. A depends on the phase of the seed’s oscillation when the strip reaches the amplification region, as in the paper’s Fig. S7, so at a fixed phase it rises and falls with the rate. The largest A over twelve phases, the analogue of the paper’s shaded band, falls below {threshold} at |µ̇| ≈ {transitionEnvelope}. Released fast, the strip snaps late (µ_snap = {muSnapFast} at |µ̇| = 0.3) and symmetrically.',
+  dynamicsResults: 'The replay releases the strip at |µ̇| = {rate} ({rateMS} for the paper’s strip). The seed grows from {before} rad to {during} rad during the jump: an amplification A = {amp}, by Eq. (2) with t = 0 where µ = µ*. A depends on the phase of the seed’s oscillation when the strip reaches the amplification region, as in the paper’s Fig. S7, so at a fixed phase it rises and falls with the rate. The largest A over twelve phases, the analogue of the paper’s shaded band, falls below {threshold} at |µ̇| ≈ {transitionEnvelope}. Released fast, the strip snaps late (µ_snap = {muSnapFast} at |µ̇| = 0.3) with A < 2.',
   trySlow: 'Try |µ̇| = 0.005',
   tryFast: 'Try |µ̇| = 0.3',
   tryOneEnd: 'Try the one-clamp protocol',
@@ -81,7 +81,7 @@ export const en = {
   absolute: 'abs.',
   differencesHeading: 'Where we differ',
   toyRate: 'Toy model critical rate: the paper gives |µ̇_c| ≈ {paper} from an asymptotic reduction near the saddle-node; integrating the toy model’s equations (S74)–(S75) and bisecting on whether the trajectory enters f < 0 gives {ours} ({diff}).',
-  figureCompare: 'Fig. 2c, simulations. We read the paper’s points off the figure (to the pixel) and interpolate our sweeps at the same |µ̇| up to 0.3. Both curves use the largest A over twelve seed phases. Over 0.04 ≤ |µ̇| ≤ 0.1 the median absolute relative difference is {oneEnd} with one moving clamp starting at ΔL/L = 0.2 and {envelope} with two moving clamps. The paper’s points first fall below A = 2 at |µ̇| ≈ {paperBelow}; ours at ≈ {oursBelow} (one clamp).',
+  figureCompare: 'Fig. 2c, simulations. We read the paper’s points off the figure (to the pixel) and interpolate our sweeps at the same |µ̇| up to 0.3. Both curves use the largest A over twelve seed phases. Over 0.04 ≤ |µ̇| ≤ 0.1 the median absolute relative difference is {oneEnd} with one moving clamp starting at ΔL/L = 0.2 and {envelope} with two moving clamps. Log–log interpolation at A = 2 gives |µ̇| ≈ {paperBelow} for the paper and {oursBelow} for the one-clamp model.',
   experiments: 'Table S1 (30 experiments) is drawn with the rates converted by |µ̇| = 2.358 s/m × |ΔL̇|, our reading of the paper’s units (the crosses in Fig. 2c sit there; the figure’s top axis implies 2.50 s/m). Experiments are not a numerical target here.',
 
   sensitivityHeading: 'Sensitivity',
@@ -92,11 +92,11 @@ export const en = {
   sensitivityText: 'Halving Δt below 0.005 T_osc changes A by {dt}; the HHT α between −0.05 and −0.3 changes it less. A at one phase moves with the mesh ({meshPhase} from 48 to 96 elements at |µ̇| = 0.03), because the phase of the oscillation at the snap moves with µ_A, µ* and the frequencies; the largest A over phase moves by {meshEnvelope}. A hardly depends on the seed’s size (Eq. 2 divides it out, as the inset of the paper’s Fig. 2b shows), but the start µ₀ changes it through the same phase.',
 
   reproducesHeading: 'What this reproduces and what it doesn’t',
+  transitionClaim: 'The release rate at A = 2 in Fig. 2c, interpolated on both curves.',
   reproduces: [
-    'Fig. 2c. The first sampled rate with A < 2 agrees within the stated tolerance.',
     'The shallow-theory numbers µ_A = 1/4, µ* ≈ 0.247, τ* ≈ 8.987 and τ ≈ 9.203 (analytically), and our finite-element µ_A, µ* and natural frequency 57.86 in the shallow limit, within the stated tolerances.',
     'The bifurcation structure at the paper’s α = π/12 with a geometrically exact element: the antisymmetric instability precedes the fold.',
-    'The qualitative claim: slow releases amplify a small asymmetry by tens, fast ones snap symmetrically, and moving both ends without a seed keeps the snap symmetric.',
+    'The qualitative claim: slow releases amplify a small asymmetry by tens, fast releases give A < 2, and moving both ends without a seed keeps the snap symmetric.',
     'The toy model’s constants, frequencies and t_osc.',
   ],
   doesnt: [
@@ -116,7 +116,7 @@ export const en = {
   tabs: { snap: 'Snap-through', stability: 'Stability', rates: 'Rates' },
   viewerSnap: 'Left–right asymmetry z(x) − z(L − x)',
   viewerMode: 'Critical (antisymmetric) mode at µ_A',
-  caption: 'Lengths in L, true scale; drawn with the two clamps centred.',
+  caption: 'Lengths in L, true scale.',
   modeCaption: 'The mode is drawn at an arbitrary amplitude (0.05 L).',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Largest |θ| in each time bin',

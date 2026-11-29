@@ -349,8 +349,12 @@ pub fn log_interpolate((x0, y0): (f64, f64), (x1, y1): (f64, f64), x: f64) -> Op
 
 fn crossing(points: &[RatePoint], value: impl Fn(&RatePoint) -> f64) -> Result<f64, String> {
     let curve: Vec<_> = points.iter().map(|p| (p.point.rate, value(p))).collect();
-    let [(r0, a), (r1, b)] = first_downward_bracket(&curve)?;
-    log_interpolate((a, r0), (b, r1), ASYMMETRIC).ok_or_else(|| "undefined rate at A = 2".into())
+    Ok(downward_crossing(&curve)?.0)
+}
+
+pub fn downward_crossing(curve: &[(f64, f64)]) -> Result<(f64, [f64; 2]), String> {
+    let [(r0, a), (r1, b)] = first_downward_bracket(curve)?;
+    log_interpolate((a, r0), (b, r1), ASYMMETRIC).map(|rate| (rate, [r0, r1])).ok_or_else(|| "undefined rate at A = 2".into())
 }
 
 fn unseeded_peak(trace: &Trace) -> Result<f64, String> {

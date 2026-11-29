@@ -133,7 +133,7 @@ pub struct Frame {
     pub mu: f64,
     pub theta: f64,
     pub height: f64,
-    /// Node positions (x/L, z/L), drawn with the two clamps centred on x = ½.
+    /// Node positions (x/L, z/L).
     pub x: Vec<f64>,
     pub z: Vec<f64>,
 }
@@ -226,13 +226,12 @@ impl Sample {
 
 fn frame(strip: &Strip, q: &[f64], t: f64, mu: f64) -> Frame {
     let n = strip.n;
-    let shift = 0.5 * (q[0] + q[DOFS * n]);
     Frame {
         t,
         mu,
         theta: q[DOFS * strip.mid() + 2],
         height: q[DOFS * strip.mid() + 1],
-        x: (0..=n).map(|i| i as f64 / n as f64 + q[DOFS * i] - shift).collect(),
+        x: (0..=n).map(|i| i as f64 / n as f64 + q[DOFS * i]).collect(),
         z: (0..=n).map(|i| q[DOFS * i + 1]).collect(),
     }
 }
@@ -528,6 +527,31 @@ pub fn simulate(settings: &Settings, start: &Equilibrium, mu_star: f64, mu_a: f6
 /// Time the clamps may rest after braking without the jump ending, in T_osc.
 const REST: f64 = 20.0;
 
+fn balance_rotations(strip: &Strip, assembler: &mut Assembler, q: &mut [f64], force: &mut [f64]) -> Result<(), String> {
+    let n = strip.n;
+    let free_rotation = |i: usize| (DOFS..DOFS * n).contains(&i) && i % DOFS == 2;
+    let mut rotations = Band::new(n - 1, 1);
+    assembler.assemble(q, force, |i, j, k| {
+        if free_rotation(i) && free_rotation(j) {
+            rotations.add(i / DOFS - 1, j / DOFS - 1, k);
+        }
+    });
+    let moment_limit = 128.0 * f64::EPSILON * n as f64 * (1.0 + strip.alpha);
+    let balanced = |force: &[f64]| (1..n).map(|i| force[i * DOFS + 2]).all(|m| m.abs() <= moment_limit);
+    if !balanced(force) {
+        let mut correction: Vec<_> = (1..n).map(|i| -force[i * DOFS + 2]).collect();
+        rotations.solve(&mut correction)?;
+        for (i, delta) in (1..n).zip(correction) {
+            q[i * DOFS + 2] += delta;
+        }
+        assembler.assemble(q, force, |_, _, _| {});
+    }
+    if !balanced(force) {
+        return Err("unbalanced free moment at the initial state".into());
+    }
+    Ok(())
+}
+
 fn integrator(settings: &Settings, start: &Equilibrium, profile: Profile) -> Result<Integrator, String> {
     let strip = settings.strip();
     let n = strip.n;
@@ -540,41 +564,30 @@ fn integrator(settings: &Settings, start: &Equilibrium, profile: Profile) -> Res
     let mut assembler = Assembler::new(&strip);
     let mut q = start.q.clone();
     let mut v = vec![0.0; size];
-    if settings.imperfection != 0.0 {
-        let (mode, w2) = antisymmetric_mode(&strip, &mut assembler, &start.q);
-        let omega = w2.max(0.0).sqrt();
-        for i in 0..size {
-            q[i] += settings.imperfection * settings.phase.cos() * mode[i];
-            if i % DOFS != 2 {
-                v[i] = -settings.imperfection * omega * settings.phase.sin() * mode[i];
-            }
-        }
-        v[0] = 0.0;
-        v[DOFS * n] = 0.0;
-    }
-    motion.set(&mut q, n, 0.0);
-    let mut acc = vec![0.0; size];
     let mut force = vec![0.0; size];
-    let free_rotation = |i: usize| (DOFS..DOFS * n).contains(&i) && i % DOFS == 2;
-    let mut rotations = Band::new(n - 1, 1);
-    assembler.assemble(&q, &mut force, |i, j, k| {
-        if free_rotation(i) && free_rotation(j) {
-            rotations.add(i / DOFS - 1, j / DOFS - 1, k);
+    motion.set(&mut q, n, 0.0);
+    if settings.imperfection == 0.0 {
+        balance_rotations(&strip, &mut assembler, &mut q, &mut force)?;
+    } else {
+        let (mode, w2) = antisymmetric_mode(&strip, &mut assembler, &start.q);
+        let target = settings.imperfection * settings.phase.cos();
+        let mut scale = target;
+        for attempt in 0..24 {
+            for i in DOFS..DOFS * n {
+                q[i] = start.q[i] + scale * mode[i];
+            }
+            balance_rotations(&strip, &mut assembler, &mut q, &mut force)?;
+            let error = target - q[DOFS * strip.mid() + 2];
+            if error.abs() <= 32.0 * f64::EPSILON { break; }
+            if attempt == 23 { return Err("initial midpoint angle did not converge".into()); }
+            scale += error;
         }
-    });
-    let moment_limit = 128.0 * f64::EPSILON * n as f64 * (1.0 + strip.alpha);
-    let balanced = |force: &[f64]| (1..n).map(|i| force[i * DOFS + 2]).all(|m| m.abs() <= moment_limit);
-    if !balanced(&force) {
-        let mut correction: Vec<_> = (1..n).map(|i| -force[i * DOFS + 2]).collect();
-        rotations.solve(&mut correction)?;
-        for (i, delta) in (1..n).zip(correction) {
-            q[i * DOFS + 2] += delta;
+        let velocity = -settings.imperfection * w2.max(0.0).sqrt() * settings.phase.sin();
+        for i in (DOFS..DOFS * n).filter(|i| i % DOFS != 2) {
+            v[i] = velocity * mode[i];
         }
-        assembler.assemble(&q, &mut force, |_, _, _| {});
     }
-    if !balanced(&force) {
-        return Err("unbalanced free moment at the initial state".into());
-    }
+    let mut acc = vec![0.0; size];
     let nf = DOFS * (n - 1);
     {
         let mut m = Band::new(nf, 2 * DOFS - 1);

@@ -22,7 +22,7 @@ export const tr: Strings = {
   showMode: 'Kritik modu göster',
 
   dynamicsHeading: 'Sıçrama (3. adım)',
-  dynamicsResults: 'Tekrar oynatım şeridi |µ̇| = {rate} ile bırakır (makalenin şeridi için {rateMS}). Tohum sıçrama sırasında {before} rad’dan {during} rad’a büyür: Denk. (2)’ye göre, µ = µ* olduğu anda t = 0 alınarak A = {amp} büyütme. A, şerit büyütme bölgesine vardığında tohum salınımının fazına bağlıdır (makalenin Şek. S7’sindeki gibi); bu yüzden sabit fazda hızla birlikte inip çıkar. On iki faz üzerinden en büyük A, makaledeki gölgeli bandın karşılığı, |µ̇| ≈ {transitionEnvelope}’da {threshold}’nin altına düşer. Hızlı bırakılan şerit geç (|µ̇| = 0,3’te µ_sıçrama = {muSnapFast}) ve simetrik sıçrar.',
+  dynamicsResults: 'Tekrar oynatım şeridi |µ̇| = {rate} ile bırakır (makalenin şeridi için {rateMS}). Tohum sıçrama sırasında {before} rad’dan {during} rad’a büyür: Denk. (2)’ye göre, µ = µ* olduğu anda t = 0 alınarak A = {amp} büyütme. A, şerit büyütme bölgesine vardığında tohum salınımının fazına bağlıdır (makalenin Şek. S7’sindeki gibi); bu yüzden sabit fazda hızla birlikte inip çıkar. On iki faz üzerinden en büyük A, makaledeki gölgeli bandın karşılığı, |µ̇| ≈ {transitionEnvelope}’da {threshold}’nin altına düşer. Hızlı bırakılan şerit geç (|µ̇| = 0,3’te µ_sıçrama = {muSnapFast}) sıçrar ve A < 2 olur.',
   trySlow: '|µ̇| = 0,005 dene',
   tryFast: '|µ̇| = 0,3 dene',
   tryOneEnd: 'Tek uç protokolünü dene',
@@ -82,7 +82,7 @@ export const tr: Strings = {
   absolute: 'mutlak',
   differencesHeading: 'Nerede ayrılıyoruz',
   toyRate: 'Oyuncak modelin kritik hızı: makale, eyer-düğüm yakınında asimptotik bir indirgemeyle |µ̇_c| ≈ {paper} verir; modelin (S74)–(S75) denklemlerini integre edip yörüngenin f < 0 bölgesine girip girmediğine göre ikiye bölmeyle {ours} buluyoruz ({diff}).',
-  figureCompare: 'Şek. 2c, simülasyonlar. Makalenin noktalarını şekilden piksel hassasiyetiyle okuyor ve taramalarımızı 0,3’e kadar aynı |µ̇| değerlerinde enterpole ediyoruz: iki eğri de on iki başlangıç fazındaki en büyük A değerini gösterir. 0,04 ≤ |µ̇| ≤ 0,1 aralığında mutlak bağıl farkın medyanı, ΔL/L = 0,2’den başlayan tek hareketli uç için {oneEnd}, iki hareketli uç için {envelope}. Makalenin noktaları ilk kez |µ̇| ≈ {paperBelow}’de A = 2’nin altına iner; bizimkiler ≈ {oursBelow}’de (tek uç).',
+  figureCompare: 'Şek. 2c, simülasyonlar. Makalenin noktalarını şekilden piksel hassasiyetiyle okuyor ve taramalarımızı 0,3’e kadar aynı |µ̇| değerlerinde enterpole ediyoruz: iki eğri de on iki başlangıç fazındaki en büyük A değerini gösterir. 0,04 ≤ |µ̇| ≤ 0,1 aralığında mutlak bağıl farkın medyanı, ΔL/L = 0,2’den başlayan tek hareketli uç için {oneEnd}, iki hareketli uç için {envelope}. A = 2 için her iki eksende logaritmik ara değerleme, makalede |µ̇| ≈ {paperBelow}, tek hareketli uçlu modelde ise {oursBelow} verir.',
   experiments: 'Tablo S1 (30 deney), hızlar |µ̇| = 2,358 s/m × |ΔL̇| ile dönüştürülerek çizilir; bu, makalenin birimlerine ilişkin okumamızdır (Şek. 2c’deki çarpılar oradadır; şeklin üst ekseni 2,50 s/m’ye karşılık gelir). Deneyler burada sayısal bir hedef değildir.',
 
   sensitivityHeading: 'Duyarlılık',
@@ -93,11 +93,11 @@ export const tr: Strings = {
   sensitivityText: 'Δt’yi 0,005 T_osc’den 0,0025 T_osc’ye indirmek A’yı {dt} değiştirir; −0,05 ile −0,3 arasındaki HHT α’sı daha az değiştirir. Sabit fazdaki A ağla birlikte değişir (|µ̇| = 0,03’te 48’den 96 elemana {meshPhase}), çünkü sıçramadaki salınım fazı µ_A, µ* ve frekanslarla birlikte kayar; faz üzerinden en büyük A {meshEnvelope} değişir. A tohumun büyüklüğüne neredeyse bağlı değildir (Denk. 2 onu böler; makalenin Şek. 2b’sindeki ek grafik de bunu gösterir), ama başlangıç µ₀ aynı faz üzerinden onu değiştirir.',
 
   reproducesHeading: 'Bu neyi yeniden üretiyor, neyi üretmiyor',
+  transitionClaim: 'Şek. 2c’de A = 2 için her iki eğride ara değerleme ile bulunan bırakma hızı.',
   reproduces: [
-    'Şek. 2c. A < 2 olan ilk örnekleme hızı belirtilen tolerans içinde uyuşuyor.',
     'Basık teorinin µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 ve τ ≈ 9,203 sayıları (analitik olarak) ile basık sınırda sonlu elemanlarla bulduğumuz µ_A, µ* ve 57,86 doğal frekansı, belirtilen toleranslar içinde.',
     'Makaledeki α = π/12’de, geometrik olarak tam bir elemanla çatallanma yapısı: antisimetrik kararsızlık dönüm noktasından önce gelir.',
-    'Nitel iddia: yavaş bırakma küçük bir asimetriyi onlarca kat büyütür, hızlı bırakma simetrik sıçratır ve tohum olmadan iki ucu hareket ettirmek sıçramayı simetrik tutar.',
+    'Nitel iddia: yavaş bırakma küçük bir asimetriyi onlarca kat büyütür, hızlı bırakmada A < 2 olur ve tohum olmadan iki ucu hareket ettirmek sıçramayı simetrik tutar.',
     'Oyuncak modelin sabitleri, frekansları ve t_osc değeri.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const tr: Strings = {
   tabs: { snap: 'Sıçrama', stability: 'Kararlılık', rates: 'Hızlar' },
   viewerSnap: 'Sol–sağ asimetrisi z(x) − z(L − x)',
   viewerMode: 'µ_A’daki kritik (antisimetrik) mod',
-  caption: 'Uzunluklar L biriminde, gerçek ölçekte; iki ankastre uç ortalanmış olarak çizilmiştir.',
+  caption: 'Uzunluklar L biriminde, gerçek ölçekte.',
   modeCaption: 'Mod keyfi bir genlikle (0,05 L) çizilmiştir.',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Her zaman aralığındaki en büyük |θ|',

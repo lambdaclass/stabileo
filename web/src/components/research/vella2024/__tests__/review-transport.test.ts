@@ -25,7 +25,7 @@ it.each([[2, 0], [2.5, 0], [3, 1], [5, 1], [9, 2]])('seeks the nearest frame for
   const mu = replay.outcome.muSnap;
   const n = replay.settings.n;
   const height = (t: number) => (t - time) / 10;
-  const x = Array.from({ length: n + 1 }, (_, i) => i / n * (1 - mu * replay.settings.alpha ** 2));
+  const x = Array.from({ length: n + 1 }, (_, i) => mu * replay.settings.alpha ** 2 / 2 + i / n * (1 - mu * replay.settings.alpha ** 2));
   const frames = [0, 5, 10].map((t, i) => ({ ...replay.frames[i], t, mu, x, theta: 0, height: height(t),
     z: replay.frames[i].z.map((z, j) => j === n / 2 ? height(t) : z) }));
   const t = [0, time, 10];

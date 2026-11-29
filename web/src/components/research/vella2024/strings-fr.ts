@@ -22,7 +22,7 @@ export const fr: Strings = {
   showMode: 'Afficher le mode critique',
 
   dynamicsHeading: 'Claquage (étape 3)',
-  dynamicsResults: 'La relecture relâche la lame à |µ̇| = {rate} ({rateMS} pour la lame de l’article). Le germe passe de {before} rad à {during} rad pendant le saut : une amplification A = {amp}, selon l’éq. (2) avec t = 0 là où µ = µ*. A dépend de la phase de l’oscillation du germe quand la lame atteint la région d’amplification, comme dans la fig. S7 de l’article ; à phase fixée, il monte et descend avec la vitesse. Le plus grand A sur douze phases, l’analogue de la bande grisée de l’article, passe sous {threshold} vers |µ̇| ≈ {transitionEnvelope}. Relâchée vite, la lame claque tard (µ_saut = {muSnapFast} à |µ̇| = 0,3) et symétriquement.',
+  dynamicsResults: 'La relecture relâche la lame à |µ̇| = {rate} ({rateMS} pour la lame de l’article). Le germe passe de {before} rad à {during} rad pendant le saut : une amplification A = {amp}, selon l’éq. (2) avec t = 0 là où µ = µ*. A dépend de la phase de l’oscillation du germe quand la lame atteint la région d’amplification, comme dans la fig. S7 de l’article ; à phase fixée, il monte et descend avec la vitesse. Le plus grand A sur douze phases, l’analogue de la bande grisée de l’article, passe sous {threshold} vers |µ̇| ≈ {transitionEnvelope}. Relâchée vite, la lame claque tard (µ_saut = {muSnapFast} à |µ̇| = 0,3) avec A < 2.',
   trySlow: 'Essayer |µ̇| = 0,005',
   tryFast: 'Essayer |µ̇| = 0,3',
   tryOneEnd: 'Essayer le protocole à un encastrement',
@@ -82,7 +82,7 @@ export const fr: Strings = {
   absolute: 'abs.',
   differencesHeading: 'Là où nous divergeons',
   toyRate: 'Vitesse critique du modèle jouet : l’article donne |µ̇_c| ≈ {paper} par une réduction asymptotique près du nœud-col ; en intégrant ses équations (S74)–(S75) et en cherchant par dichotomie si la trajectoire entre dans f < 0, nous obtenons {ours} ({diff}).',
-  figureCompare: 'Fig. 2c, simulations. Nous lisons les points de l’article sur la figure (au pixel) et interpolons nos balayages aux mêmes |µ̇| jusqu’à 0,3 : les deux courbes donnent le maximum de A sur douze phases initiales. Sur 0,04 ≤ |µ̇| ≤ 0,1, la médiane des écarts relatifs absolus est de {oneEnd} pour un encastrement mobile partant de ΔL/L = 0,2 et de {envelope} pour deux encastrements mobiles. Les points de l’article passent pour la première fois sous A = 2 vers |µ̇| ≈ {paperBelow} ; les nôtres vers ≈ {oursBelow} (un encastrement).',
+  figureCompare: 'Fig. 2c, simulations. Nous lisons les points de l’article sur la figure (au pixel) et interpolons nos balayages aux mêmes |µ̇| jusqu’à 0,3 : les deux courbes donnent le maximum de A sur douze phases initiales. Sur 0,04 ≤ |µ̇| ≤ 0,1, la médiane des écarts relatifs absolus est de {oneEnd} pour un encastrement mobile partant de ΔL/L = 0,2 et de {envelope} pour deux encastrements mobiles. Par interpolation logarithmique sur les deux axes à A = 2, on obtient |µ̇| ≈ {paperBelow} pour l’article et {oursBelow} pour le modèle à un encastrement mobile.',
   experiments: 'Le tableau S1 (30 expériences) est tracé avec des vitesses converties par |µ̇| = 2,358 s/m × |ΔL̇|, notre lecture des unités de l’article (les croix de la fig. 2c s’y trouvent ; l’axe supérieur de la figure implique 2,50 s/m). Les expériences ne sont pas ici une cible numérique.',
 
   sensitivityHeading: 'Sensibilité',
@@ -93,11 +93,11 @@ export const fr: Strings = {
   sensitivityText: 'Diviser Δt par deux sous 0,005 T_osc change A de {dt} ; l’α de HHT entre −0,05 et −0,3 le change moins. A à phase fixée bouge avec le maillage ({meshPhase} de 48 à 96 éléments à |µ̇| = 0,03), car la phase de l’oscillation au claquage bouge avec µ_A, µ* et les fréquences ; le plus grand A sur la phase bouge de {meshEnvelope}. A dépend à peine de la taille du germe (l’éq. 2 la divise, comme le montre l’encart de la fig. 2b de l’article), mais le départ µ₀ le modifie par la même phase.',
 
   reproducesHeading: 'Ce que cela reproduit et ce que cela ne reproduit pas',
+  transitionClaim: 'La vitesse de relâchement pour A = 2 sur la fig. 2c, interpolée sur chaque courbe.',
   reproduces: [
-    'Fig. 2c. La première vitesse échantillonnée avec A < 2 respecte la tolérance indiquée.',
     'Les nombres de la théorie surbaissée µ_A = 1/4, µ* ≈ 0,247, τ* ≈ 8,987 et τ ≈ 9,203 (analytiquement), ainsi que nos µ_A, µ* et fréquence propre 57,86 par éléments finis dans la limite surbaissée, dans les tolérances indiquées.',
     'La structure de bifurcation à l’α = π/12 de l’article avec un élément géométriquement exact : l’instabilité antisymétrique précède le pli.',
-    'L’affirmation qualitative : un relâchement lent amplifie des dizaines de fois une petite asymétrie, un relâchement rapide claque symétriquement, et déplacer les deux extrémités sans germe garde le claquage symétrique.',
+    'L’affirmation qualitative : un relâchement lent amplifie des dizaines de fois une petite asymétrie, pour un relâchement rapide A < 2, et déplacer les deux extrémités sans germe garde le claquage symétrique.',
     'Les constantes, fréquences et t_osc du modèle jouet.',
   ],
   doesnt: [
@@ -117,7 +117,7 @@ export const fr: Strings = {
   tabs: { snap: 'Claquage', stability: 'Stabilité', rates: 'Vitesses' },
   viewerSnap: 'Asymétrie gauche–droite z(x) − z(L − x)',
   viewerMode: 'Mode critique (antisymétrique) en µ_A',
-  caption: 'Longueurs en L, à l’échelle ; dessinée avec les deux encastrements centrés.',
+  caption: 'Longueurs en L, à l’échelle.',
   modeCaption: 'Le mode est dessiné avec une amplitude arbitraire (0,05 L).',
   frame: { time: 't / T_osc', mu: 'µ', theta: 'θ (rad)', height: 'h / L' },
   thetaChart: 'Plus grand |θ| par intervalle de temps',

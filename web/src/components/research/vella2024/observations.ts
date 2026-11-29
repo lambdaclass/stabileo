@@ -59,7 +59,11 @@ export function observationError(run: SnapRun): string | undefined {
   const observations = new Map<number, { mu: number; height: number }>();
   for (const f of frames) {
     if (f.x.length !== s.n + 1 || f.z.length !== s.n + 1) return 'incomplete strip';
-    if (Math.abs(f.x[s.n] - f.x[0] - (1 - f.mu * s.alpha ** 2)) > 1e-7 + Number.EPSILON) return 'clamp span';
+    const shortening = f.mu * s.alpha ** 2;
+    const rightDisplacement = (s.oneEnd ? s.start : f.mu) * s.alpha ** 2 / 2;
+    if (f.z[0] !== 0 || f.z[s.n] !== 0 || f.z[s.n / 2] !== f.height) return 'strip heights';
+    if (Math.abs(f.x[0] - (shortening - rightDisplacement)) > 4 * Number.EPSILON
+      || Math.abs(f.x[s.n] - (1 - rightDisplacement)) > 4 * Number.EPSILON) return 'clamp positions';
     observations.set(f.t, f);
   }
   for (let i = 0; i < count; i++) {

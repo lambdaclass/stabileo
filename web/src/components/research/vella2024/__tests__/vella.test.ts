@@ -10,7 +10,7 @@ import published from '../../../../../../research/mechanics/vella-2024/reference
 import comparison from '../../../../../../research/mechanics/vella-2024/reference-results/published_comparison.json';
 import validation from '../../../../../../research/mechanics/vella-2024/VALIDATION.json';
 import figureCsv from '../../../../../../research/mechanics/vella-2024/reference-results/fig2c_digitized.csv?raw';
-import { snapStrings, translations } from '../strings';
+import { paperClaims, snapStrings, translations } from '../strings';
 import { snapCard } from '../card';
 import { setLocale } from '../../../../lib/i18n/store.svelte';
 import { PUBLIC_LOCALES } from '../../../../lib/i18n/offered';
@@ -189,10 +189,14 @@ it('publishes each paper verdict and both sampling brackets', () => {
     const k = pairs.findIndex((p, i) => i > 0 && p[1] < 2 && pairs[i - 1][1] >= 2);
     return [pairs[k - 1][0], pairs[k][0]];
   };
+  const rateAtTwo = (points: number[][]) => {
+    const [lo, hi] = bracket(points).map(rate => points.find(p => p[0] === rate)!);
+    return lo[0] * (hi[0] / lo[0]) ** (Math.log(2 / lo[1]) / Math.log(hi[1] / lo[1]));
+  };
+  expect(transition.reference).toBeCloseTo(rateAtTwo(parseFigure(figureCsv).simulation), 12);
+  expect(transition.computed).toBeCloseTo(rateAtTwo(study.dynamics.one_end.map(p => [p.rate, p.envelope])), 12);
   expect(transition).toMatchObject({
-    passed: true,
-    reference: bracket(parseFigure(figureCsv).simulation)[1],
-    computed: bracket(study.dynamics.one_end.map(p => [p.rate, p.envelope]))[1],
+    passed: false,
     paper_bracket: bracket(parseFigure(figureCsv).simulation),
     model_bracket: bracket(study.dynamics.one_end.map(p => [p.rate, p.envelope])),
   });
@@ -412,7 +416,7 @@ it('accepts worker replay only for the submitted settings', () => {
   expect(() => decodeRun(replay, { ...replay.settings, rate: 10 * replay.settings.rate })).toThrow('Unexpected snap-through settings');
 });
 
-it.skip('known wrong result: #2320 — each playback support stays at its prescribed height', () => {
+it('each playback support stays at its prescribed height', () => {
   for (const end of [0, replay.settings.n]) {
     const sample = structuredClone(replay);
     sample.frames[1].z[end] = 0.01;
@@ -422,7 +426,9 @@ it.skip('known wrong result: #2320 — each playback support stays at its prescr
   expect(decodeRun(replay).frames[1].z[0]).toBe(0);
 });
 
-it.skip.each(Object.entries(snapCard))('known wrong result: #2320 — %s states the measured fast gain', (locale, card) => {
+it.each(Object.entries(snapCard))('%s states the measured fast gain', (locale, card) => {
   expect(card.hook).toContain('A < 2');
-  expect(translations[locale as keyof typeof translations].doesnt.join(' ')).toContain('A = 2');
+  const transition = comparison.checks.find(c => c.id === 'fig2c-transition')!;
+  expect(paperClaims(translations[locale], transition.passed).missed).toContain(translations[locale].transitionClaim);
+  expect(translations[locale].transitionClaim).toContain('A = 2');
 });

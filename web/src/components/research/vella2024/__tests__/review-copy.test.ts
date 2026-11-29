@@ -16,6 +16,7 @@ it.each(Object.entries(translations))('%s distinguishes growth, peak angle and t
   expect(copy.summary.symmetric).toBe('A < 2');
   expect(copy.summary.asymmetric).toBe('A ≥ 2');
   expect(copy.reproduces.join(' ')).toContain('A < 2');
+  expect(copy.transitionClaim).toContain('A = 2');
   expect(copy.doesnt.join(' ')).not.toContain('A < 2');
 });
 
@@ -46,4 +47,8 @@ it('says that Eq. (2) divides out the seed magnitude in Hungarian', () => {
 it('labels the snap location separately from the verdict in Hungarian', () => {
   expect(translations.hu.summary.snapAt).toBe('Átpattanás helye');
   expect(translations.hu.summary.snapAt).not.toBe(translations.hu.summary.verdict);
+});
+
+it('labels the Portuguese natural-frequency convergence order error', () => {
+  expect(translations.pt.rows['order-shallow-omega']).toBe('Erro da ordem de convergência da frequência natural, |p − 2|');
 });
