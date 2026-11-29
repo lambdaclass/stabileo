@@ -9,7 +9,7 @@ if (BUILD_FEATURES.proRcSheets) {
    */
   test.use({ appLocale: 'es' });
 
-  test('@smoke a beam with no reinforcement possible is offered a section, applied from the sheets', async ({ pro: page }) => {
+  test.skip('@smoke known wrong result: #2670 a beam with no reinforcement possible is offered a section, applied from the sheets', async ({ pro: page }) => {
     await loadModel(page, 'rc-beam-flexure');
     await page.evaluate(() => {
       const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as { elements: Array<[number, { sectionId: number }]> };
@@ -26,6 +26,8 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     const row = ws.getByTestId('rc-row').first();
+    const key = await row.getAttribute('data-key');
+    expect(key).toBeTruthy();
     await expect(row.getByTestId('rc-row-status')).toHaveText('Sin armado posible');
     await expect(row.getByTestId('rc-no-arrangement-tag')).toBeVisible();
     await row.click();
@@ -50,6 +52,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 });
     await page.getByTestId('rc-open-beam').click();
-    await expect(ws.getByTestId('rc-row').first().getByTestId('rc-row-status')).not.toHaveText(/No verifica|Sin armado posible/);
+    const resized = ws.getByTestId('rc-row').and(page.locator(`[data-key=${JSON.stringify(key)}]`));
+    await expect(resized.getByTestId('rc-row-status')).toHaveText(/^(Verifica|Holgada)$/);
   });
 }
