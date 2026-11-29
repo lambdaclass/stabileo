@@ -193,6 +193,7 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   expect(ties.at(-1)!).toBeLessThanOrEqual(ties.at(-2)! + spacing);
   expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
+  return ties;
 }
 
 it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
@@ -217,13 +218,7 @@ it('known wrong result: #2613 — both column ends have a tie within half a nomi
   expect(ties.at(-1)!).toBeGreaterThanOrEqual(HEIGHT - 0.32 / 2);
 });
 
-it.skip('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
+it('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
   const out = run(rcColumn, { b: 0.3, barDia: 20, perFace: 2 });
-  const { xy, cells, values } = out.views.elevation;
-  const heights = values.flatMap((category, i) => {
-    const a = cells[2 * i] * 2, b = cells[2 * i + 1] * 2;
-    return category === 1 && xy[a + 1] === xy[b + 1] ? [xy[a + 1]] : [];
-  });
-  expect(heights).toHaveLength(10);
-  expectElevationSpacing(out, 0.3);
+  expect(expectElevationSpacing(out, 0.3)).toHaveLength(10);
 });

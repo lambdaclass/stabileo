@@ -112,9 +112,11 @@ function elevationView(m: Model): View {
   s.line(-y, 0, -y, HEIGHT); s.line(y, 0, y, HEIGHT);
   const spacing = tieSpacing(m), half = m.h / 2 - m.cover;
   const last = HEIGHT - spacing / 2;
-  const intervals = Math.ceil((last - spacing / 2) / spacing);
-  for (let i = 0; i <= intervals; i++) {
-    const z = Math.min(spacing / 2 + i * spacing, last);
+  const count = Math.ceil(HEIGHT / spacing);
+  for (let i = 0; i < count; i++) {
+    const fromBase = spacing / 2 + i * spacing;
+    const fromTop = last - (count - 1 - i) * spacing;
+    const z = Math.min(last, Math.max(fromBase, fromTop));
     s.line(-half, z, half, z);
   }
   return s.view('elevation', 'm', boundsOf([-m.h / 2, 0, m.h / 2, HEIGHT], 0.08));
