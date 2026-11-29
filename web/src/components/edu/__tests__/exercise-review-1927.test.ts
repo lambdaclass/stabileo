@@ -332,7 +332,7 @@ it('a sketch is graded against its own member row, never the row in its array sl
   expect(sketchTruth({ diagram: 'M', elementIndex: 2 }, result, model)).toBeNull();
 });
 
-it.skip('known wrong result: #1927 — the grading mode is part of the exercise revision', () => {
+it('known wrong result: #1927 — the grading mode is part of the exercise revision', () => {
   const graded = variantOf(exercise(), 1);
   const unmarked = variantOf({ ...exercise(), questionsOnly: true }, 1);
   expect(exerciseRevision(unmarked)).not.toBe(exerciseRevision(graded));

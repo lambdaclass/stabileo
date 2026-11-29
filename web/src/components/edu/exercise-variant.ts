@@ -151,6 +151,7 @@ export function exerciseRevision(ex: ResolvedExerciseSpec): string {
     supports: supports.map(({ nodeIndex, dofs }) => ({ nodeIndex, dofs })),
     characteristics: characteristics.map(({ answer, unit }) => ({ answer, unit })),
     diagramQuestions: diagramQuestions.map(({ answer, unit }) => ({ answer, unit })),
+    ...(ex.questionsOnly ? { questionsOnly: true } : {}),
   });
 }
 
