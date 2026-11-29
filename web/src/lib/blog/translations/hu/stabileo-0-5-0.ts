@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Az egyrudas síkbeli konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál.",
+          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál.",
           "Magas"
         ],
         [

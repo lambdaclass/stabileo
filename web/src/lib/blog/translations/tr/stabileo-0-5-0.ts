@@ -65,7 +65,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Tek çubuklu 2B konsolda en büyük basınç uçta iken katsayı %43 fazla, mesnette iken %37 eksikti.",
+          "Tek çubuklu 2B konsolda en büyük basınç uçta iken katsayı 43 % fazla, mesnette iken 37 % eksikti.",
           "Yüksek"
         ],
         [
