@@ -110,3 +110,7 @@ it('known wrong result: #2595 — the published native bound includes equality',
     else checkRoofInventory(paragraph, checks);
   }
 });
+
+it.skip('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
+  expect(() => checkRoofInventory(translations.it.tolerance.replace('≤', '≥'), validation.checks)).toThrow();
+});

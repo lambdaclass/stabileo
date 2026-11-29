@@ -131,3 +131,9 @@ it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
 it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
   expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
 });
+
+it.skip.each([['{L} m', '-{L} m'], ['{L} m', '0.{L} m'], ['{F} kN', '−{F} kN'], ['{F} kN', '0.{F} kN'], ['kg/m³', 'kg/m³/s']])(
+  'known wrong result: #2595 — reject the changed Newmark input %s to %s', (from, to) => {
+    expect(() => checkModelDescription(translations.it.description.replace(from, to))).toThrow();
+  },
+);

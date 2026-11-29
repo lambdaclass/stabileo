@@ -807,3 +807,7 @@ it('known wrong result: #2595 — the reinforcement exception is a lower bound a
 it('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
   expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
 });
+
+it.skip('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
+  expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m^2. §9.6.1.2, §9.6.1.3, 4/3' })).toThrow();
+});

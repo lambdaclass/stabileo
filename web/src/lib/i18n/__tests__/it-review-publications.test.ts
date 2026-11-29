@@ -127,3 +127,9 @@ it('known wrong result: #2595 — the first entry of the 0.3.0 range records its
   const rows = findPost('safety-advisories')!.i18n.it!.blocks.flatMap(b => b.k === 'table' ? b.rows : []);
   expect(rows.find(row => row[0] === 'SA-2026-005')?.[3]).toBe('Risolto nella 0.3.0 (21 ottobre 2026)');
 });
+
+it.skip('known wrong result: #2595 — reject the largest tie spacing in the governing rule', () => {
+  const valid = exampleStrings.en['rc-column.about'];
+  checkSpacing('en', valid);
+  expect(() => checkSpacing('en', valid.replace('smallest', 'largest'))).toThrow();
+});

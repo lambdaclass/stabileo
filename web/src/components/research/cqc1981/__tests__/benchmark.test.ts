@@ -121,3 +121,7 @@ it('known wrong result: #2595 — rejects stiffness expressed per millimetre', (
 it.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595 — rejects the changed CQC quantity %s', (from, to) => {
   expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
 });
+
+it.skip.each([['1 m/s²', '1 m/s²·s'], ['Γ²Sa', '−Γ²Sa']])('known wrong result: #2595 — reject the changed CQC quantity %s to %s', (from, to) => {
+  for (const copy of Object.values(translations)) expect(() => checkEquations(copy.equations.replace(from, to))).toThrow();
+});
