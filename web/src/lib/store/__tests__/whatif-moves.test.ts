@@ -1073,3 +1073,43 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a refused cut retains 
     expect(modelStore.nodes.get(n3)?.x).toBe(9);
   } finally { split.mockRestore(); }
 });
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a selection without results gets its own reference solve after another selection has one in %s', async mode => {
+  uiStore.analysisMode = mode;
+  const space = mode === '3d';
+  modelStore.addNodalLoad(n2, 0, P);
+  const caseSolve = () => {
+    const r = space ? modelStore.solve3D() : modelStore.solve();
+    if (!r || typeof r === 'string') throw new Error(String(r));
+    return r;
+  };
+  const first = caseSolve();
+  if (space) resultsStore.setResults3D(first as AnalysisResults3D); else resultsStore.setResults(first as ReturnType<typeof solve>);
+  const run = vi.spyOn(calc, 'runLiveCalc').mockResolvedValue();
+  try {
+    whatIf.open();
+    await whatIf.startReferenceSolve();
+    expect(whatIf.reference).not.toBeNull();
+    expect(run).not.toHaveBeenCalled();
+    const second = caseSolve();
+    const caseId = modelStore.model.loadCases[0]?.id ?? 1;
+    if (space) resultsStore.setCombinationResults3D(new Map(), new Map(), null);
+    else resultsStore.setCombinationResults(new Map(), new Map(), null);
+    resultsStore.activeView = 'single';
+    resultsStore.activeCaseId = caseId;
+    expect(whatIf.reference).toBeNull();
+    run.mockImplementation(async () => {
+      if (space) resultsStore.setCombinationResults3D(new Map([[caseId, second as AnalysisResults3D]]), new Map(), null);
+      else resultsStore.setCombinationResults(new Map([[caseId, second as ReturnType<typeof solve>]]), new Map(), null);
+      resultsStore.activeView = 'single';
+      resultsStore.activeCaseId = caseId;
+    });
+    await whatIf.startReferenceSolve();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(whatIf.reference).toEqual(space ? response3D(second as AnalysisResults3D) : response2D(second as ReturnType<typeof solve>));
+    await whatIf.startReferenceSolve();
+    expect(run).toHaveBeenCalledTimes(1);
+  } finally {
+    run.mockRestore();
+  }
+});
