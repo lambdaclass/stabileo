@@ -135,3 +135,15 @@ describe('a wall\'s verticals', () => {
     expect(wallDetail(row, 'cirsoc201-2025').notes.map((n) => n.key)).toContain('rcSheets.wallFig.n.dowels');
   });
 });
+
+it.skip.each([[1, 0], [-1, 0], [0, 1], [0, -1]])('known wrong result: #2670 footing dowel keeps its full radius within cover along (%i,%i)', (nx, ny) => {
+  for (const [clear, turns] of [[0.0081, false], [0.008, false], [0.0079, true]] as const) {
+    const position = 1 - 0.05 - dowelFoot(16, R) - clear;
+    const at = [{ x: nx * position, y: ny * position, dia: 16, n: [-nx, -ny] as [number, number], lap: 0.48 }];
+    const r = footing({ count: 1, bars: { count: 1, dia: 16, tension: false, at } });
+    const [p] = dowelPlaces(r, R);
+    expect(p!.inward).toBe(turns);
+    const tip = dowelShape(r, p!, R).shape.pts[0]![0];
+    expect(Math.max(Math.abs(p!.x + nx * tip), Math.abs(p!.y + ny * tip)) + 0.008 + 0.05).toBeLessThanOrEqual(1 + 1e-9);
+  }
+});

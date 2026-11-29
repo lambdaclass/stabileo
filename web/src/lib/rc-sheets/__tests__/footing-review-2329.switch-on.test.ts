@@ -37,3 +37,12 @@ describe('a group\'s dowels', () => {
     expect(dowelArea(bars as never, { count: 10, dia: 16 })).toBeLessThan(10 * barArea(16));
   });
 });
+
+it.skip('known wrong result: #2670 the footing credits the diameters it actually places, including a partial or extended pier group', () => {
+  const at = [16, 16, 16, 16, 12, 12, 12, 12, 12, 12].map((dia, i) => ({ dia, x: i * 0.1, y: 0, n: [0, 1] as [number, number], lap: 0.6 }));
+  const bars = { count: 10, dia: 16, tension: true, at };
+  for (const [count, dia, sumSquares] of [[10, 16, 4 * 16 ** 2 + 6 * 12 ** 2], [6, 16, 4 * 16 ** 2 + 2 * 12 ** 2], [12, 16, 6 * 16 ** 2 + 6 * 12 ** 2], [10, 20, 10 * 20 ** 2]] as const) {
+    expect(dowelArea(bars, { count, dia })).toBeCloseTo(Math.PI * sumSquares / 400, 9);
+    expect(dowelArea({ ...bars, area: 100 }, { count, dia })).toBeCloseTo(Math.PI * sumSquares / 400, 9);
+  }
+});
