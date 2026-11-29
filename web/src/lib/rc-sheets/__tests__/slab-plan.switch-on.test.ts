@@ -225,7 +225,7 @@ describe('slab one-way shear near the columns', () => {
       ['q4', { x0: 3.0, x1: 3.5, y0: 2.0, y1: 2.5 }],
     ]);
     const near = shellsNearColumns({ nodes, elements, sections } as never, boxes, { x0: 0, x1: 5, y0: 0, y1: 5, z: 3 }, 0.12);
-    expect([...near].sort()).toEqual(['q1', 'q2']);
+    expect([...near]).toEqual([]);
   });
 });
 
@@ -260,7 +260,7 @@ describe('bottom bars run on through the support two panels share', () => {
 });
 
 
-it.skip.each([0, 90])('known wrong result: #2670 keeps shear cells crossing or touching the critical section for column roll %s', (angle) => {
+it.each([0, 90])('known wrong result: #2670 keeps shear cells crossing or touching the critical section for column roll %s', (angle) => {
   const nodes = new Map([[1, { id: 1, x: 2, y: 2, z: 0 }], [2, { id: 2, x: 2, y: 2, z: 3 }]]);
   const elements = new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1, type: 'frame', rollAngle: angle }]]);
   const sections = new Map([[1, { id: 1, b: 0.4, h: 0.6 }]]);

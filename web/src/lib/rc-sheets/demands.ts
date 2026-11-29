@@ -632,18 +632,28 @@ export function wideBeamShear(rows: ReadonlyArray<{ key: string; q: readonly num
  * punching or to the beam–column joint, not to one-way shear. Footprints b along X, h along Y.
  */
 export function shellsNearColumns(m: Pick<DemandInput, 'elements' | 'nodes' | 'sections'>, boxes: ReadonlyMap<string, { x0: number; x1: number; y0: number; y1: number }>, ext: { x0: number; x1: number; y0: number; y1: number; z: number }, d: number): Set<string> {
-  const feet: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
+  const feet = [];
   for (const e of m.elements.values()) {
-    if (!isVertical(m as DemandInput, e)) continue;
-    const sec = m.sections.get(e.sectionId), b = sec?.b ?? 0.3, h = sec?.h ?? 0.3;
-    for (const n of [e.nodeI, e.nodeJ]) {
-      const p = m.nodes.get(n);
-      if (!p || Math.abs(zOf(p) - ext.z) > 0.05 || p.x < ext.x0 - b || p.x > ext.x1 + b || p.y < ext.y0 - h || p.y > ext.y1 + h) continue;
-      feet.push({ x0: p.x - b / 2 - d, x1: p.x + b / 2 + d, y0: p.y - h / 2 - d, y1: p.y + h / 2 + d });
+    const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ), sec = m.sections.get(e.sectionId);
+    if (!a || !b || !sec?.b || !sec.h || (sec.shape && sec.shape !== 'rect')) continue;
+    const line = memberReferenceLine(e, a, b, m.sections);
+    if (Math.hypot(line.i.x - line.j.x, line.i.y - line.j.y) > 1e-9 || Math.abs(line.i.z - line.j.z) < 1e-9) continue;
+    const angle = memberRoll(e, m.sections) * Math.PI / 180;
+    for (const p of [line.i, line.j]) {
+      if (Math.abs(p.z - ext.z) <= 0.05) feet.push({ p, c: Math.cos(angle), s: Math.sin(angle), x: sec.b / 2 + d, y: sec.h / 2 + d });
     }
   }
   const out = new Set<string>();
-  for (const [k, q] of boxes) if (feet.some((f) => q.x0 < f.x1 - 1e-9 && q.x1 > f.x0 + 1e-9 && q.y0 < f.y1 - 1e-9 && q.y1 > f.y0 + 1e-9)) out.add(k);
+  for (const [key, box] of boxes) {
+    const x = (box.x0 + box.x1) / 2, y = (box.y0 + box.y1) / 2;
+    const hx = (box.x1 - box.x0) / 2, hy = (box.y1 - box.y0) / 2;
+    if (feet.some(f => {
+      const dx = x - f.p.x, dy = y - f.p.y;
+      const maxX = Math.abs(dx * f.c + dy * f.s) + hx * Math.abs(f.c) + hy * Math.abs(f.s);
+      const maxY = Math.abs(dy * f.c - dx * f.s) + hx * Math.abs(f.s) + hy * Math.abs(f.c);
+      return maxX < f.x - 1e-9 && maxY < f.y - 1e-9;
+    })) out.add(key);
+  }
   return out;
 }
 

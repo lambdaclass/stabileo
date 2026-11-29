@@ -1,0 +1,52 @@
+{
+  "id": "slab-shear-crossing-cells",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "shells",
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "One-way shear at the column section",
+    "es": "Corte unidireccional en la sección de columna",
+    "pt": "Cisalhamento unidirecional na seção do pilar",
+    "de": "Einachsige Querkraft am Stützenschnitt",
+    "fr": "Effort tranchant unidirectionnel près du poteau",
+    "tr": "Kolon kesitinde tek doğrultulu kesme",
+    "zh": "柱旁截面的单向剪力",
+    "hu": "Egyirányú nyírás az oszlop melletti metszetben",
+    "ar": "القص أحادي الاتجاه عند مقطع العمود",
+    "hi": "स्तंभ खंड पर एकदिशीय अपरूपण",
+    "id": "Geser satu arah di penampang kolom",
+    "it": "Taglio monodirezionale alla sezione del pilastro",
+    "ja": "柱近傍断面の一方向せん断",
+    "ko": "기둥 인접 단면의 일방향 전단",
+    "ru": "Поперечная сила в сечении у колонны"
+  },
+  "explanation": {
+    "en": "Recheck slab shear where a shell cell crosses the critical section near a column.",
+    "es": "Revise el corte de la losa donde una celda cruce la sección crítica junto a una columna.",
+    "pt": "Confira o cisalhamento da laje onde uma célula cruza a seção crítica junto ao pilar.",
+    "de": "Plattenquerkraft prüfen, wenn ein Schalenelement den kritischen Schnitt an einer Stütze kreuzt.",
+    "fr": "Revérifiez le cisaillement si une maille traverse la section critique près du poteau.",
+    "tr": "Bir kabuk elemanı kolon yakınındaki kritik kesiti geçiyorsa döşeme kesmesini yeniden kontrol edin.",
+    "zh": "壳单元跨越柱旁临界截面时，请复核楼板剪力。",
+    "hu": "Ellenőrizze a födém nyírását, ahol a héjelem metszi az oszlop melletti kritikus szelvényt.",
+    "ar": "راجع قص البلاطة عندما تعبر خلية قشرية المقطع الحرج قرب عمود.",
+    "hi": "जहाँ शेल सेल स्तंभ के पास क्रांतिक खंड को पार करे, वहाँ स्लैब का अपरूपण फिर जाँचें।",
+    "id": "Periksa ulang geser pelat jika elemen cangkang melintasi penampang kritis di dekat kolom.",
+    "it": "Ricontrollare il taglio della soletta dove una cella interseca la sezione critica vicino al pilastro.",
+    "ja": "柱付近の危険断面をシェル要素が横切る場合は床版のせん断を再確認してください。",
+    "ko": "쉘 요소가 기둥 인근 위험 단면을 가로지를 때 슬래브 전단을 다시 확인하세요.",
+    "ru": "Перепроверьте поперечную силу плиты, если оболочечный элемент пересекает критическое сечение у колонны."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-shear-crossing-cells.md",
+    "heading": "One-way shear at the column section"
+  }
+}
