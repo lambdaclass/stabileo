@@ -420,4 +420,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'aids.dir.x',
   'aids.dir.y',
   'planDraw.slabMode.panel',
+  'planDraw.key.load',
 ];

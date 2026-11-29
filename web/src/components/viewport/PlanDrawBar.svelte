@@ -1,9 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { planDraw, PLAN_DRAW_KINDS, type BeamMode, type ColumnMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
+  import { planDraw, PLAN_DRAW_KINDS, type BeamMode, type ColumnMode, type LoadMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
   import { t, tp } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { modelStore } from '../../lib/store/model.svelte';
+  import { caseNameShown } from '../../lib/axes/case-names';
 
   import ProfilePick from './ProfilePick.svelte';
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
@@ -28,11 +29,13 @@
   }
   const BEAM_MODES: BeamMode[] = ['rect', 'capture', 'axis', 'faces', 'diagonal'];
   const SLAB_MODES: SlabMode[] = ['panel', 'rect', 'polygon', 'hole'];
+  const LOAD_MODES: LoadMode[] = ['point', 'line', 'rect', 'polygon'];
   const keyOf = (k: PlanDrawKind) => t(`planDraw.key.${k}`).toLowerCase();
   const ALIGN = [[1, '◧'], [0, '◫'], [-1, '◨']] as const;
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const toM = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n / 100 : null; };
-  const c = planDraw.column, b = planDraw.beam, sl = planDraw.slab;
+  const c = planDraw.column, b = planDraw.beam, sl = planDraw.slab, ld = planDraw.load;
+  const defaultCase = $derived(modelStore.model.loadCases.find((x) => x.type === 'L')?.id ?? modelStore.model.loadCases[0]?.id);
   const levels = $derived(planDraw.levels);
 
   $effect(() => { void uiStore.nodeCreateZ; untrack(() => planDraw.drop()); });
@@ -103,6 +106,11 @@
       <div class="pd-seg" role="radiogroup">
         {#each SLAB_MODES as m (m)}<button class:on={sl.mode === m} role="radio" aria-checked={sl.mode === m} onclick={() => planDraw.setMode(m)} title={t(`planDraw.slabMode.${m}Hint`)} data-testid="plan-draw-mode-{m}">{t(`planDraw.slabMode.${m}`)}</button>{/each}
       </div>
+    {:else if planDraw.kind === 'load'}
+      <span class="pd-sep"></span>
+      <div class="pd-seg" role="radiogroup">
+        {#each LOAD_MODES as m (m)}<button class:on={ld.mode === m} role="radio" aria-checked={ld.mode === m} onclick={() => planDraw.setMode(m)} title={t(`planDraw.loadMode.${m}Hint`)} data-testid="plan-draw-mode-{m}">{t(`planDraw.loadMode.${m}`)}</button>{/each}
+      </div>
     {:else if planDraw.kind === 'beam'}
       <span class="pd-sep"></span>
       <div class="pd-seg" role="radiogroup">
@@ -164,6 +172,19 @@
       <label class="pd-size" title={t('planDraw.riserHint')}>{t('planDraw.riser')} <input value={cm(st.riserTarget)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.riserTarget = v; }} data-testid="plan-draw-riser" /> cm</label>
       <label class="pd-size">{t('planDraw.from')} <select bind:value={st.from} data-testid="plan-draw-stair-from"><option value="">{t('planDraw.thisLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
       <label class="pd-size">{t('planDraw.to')} <select bind:value={st.to} data-testid="plan-draw-stair-to"><option value="">{t('planDraw.nextLevel')}</option>{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
+    {:else if planDraw.kind === 'load'}
+      <label class="pd-size" title={t('planDraw.loadValueHint')}><input value={ld.value} onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(n) && n !== 0) ld.value = n; }} data-testid="plan-draw-load-value" /> {ld.mode === 'point' ? 'kN' : ld.mode === 'line' ? 'kN/m' : 'kN/m²'}</label>
+      <label class="pd-size" title={t('planDraw.loadCaseHint')}>
+        <select value={ld.caseId ?? defaultCase} onchange={(e) => (ld.caseId = Number(e.currentTarget.value))} data-testid="plan-draw-load-case">
+          {#each modelStore.model.loadCases as lc (lc.id)}<option value={lc.id}>{caseNameShown(lc)}</option>{/each}
+        </select>
+      </label>
+      {#if ld.mode === 'line'}
+        <label class="pd-size" title={t('planDraw.loadWidthHint')}>{t('planDraw.loadWidth')} <input value={cm(ld.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.width = v; }} data-testid="plan-draw-load-width" /> cm</label>
+      {:else if ld.mode === 'point'}
+        <label class="pd-size" title={t('planDraw.loadSizeHint')}>{t('planDraw.loadSize')} <input value={cm(ld.size)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.size = v; }} data-testid="plan-draw-load-size" /> cm</label>
+      {/if}
+      {#if planDraw.beamLevel}<span class="pd-size" title={t('planDraw.onLevelHint')} data-testid="plan-draw-level">{tp('planDraw.onLevel', { level: planDraw.beamLevel.name })}</span>{/if}
     {:else if planDraw.kind === 'slab'}
       <label class="pd-size" title={t('planDraw.slabTypologyHint')}>
         <select bind:value={sl.typology} data-testid="plan-draw-slab-typology">

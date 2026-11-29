@@ -630,4 +630,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'aids.dir.y',
   'planDraw.slabMode.polygon',
   'planDraw.key.stair',
+  'planDraw.key.load',
+  'planDraw.loadMode.polygon',
 ];

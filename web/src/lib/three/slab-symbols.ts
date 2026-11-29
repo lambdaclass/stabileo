@@ -3,7 +3,8 @@
  * ribs of a joist or waffle slab along their direction, and a raised or lowered slab outlined in
  * its own colour with its rise. Drawn just under each slab's top, so the plan view's cut at the
  * level leaves them in sight, and not pickable. A beam's released end is marked with a small
- * circle just inside it, as a plan of formwork marks a pin.
+ * circle just inside it, as a plan of formwork marks a pin, and a load drawn on the plan by the
+ * outline it is spread over, with its value and case.
  */
 import * as THREE from 'three';
 import type { P2 } from '../model/building/draw-on-plan';
@@ -20,7 +21,7 @@ export interface SlabSymbol {
   rise?: number;
 }
 
-const COLOR = () => ink3(0x8fa3b3), RAISED = () => ink3(0xd9a441), RELEASED = () => ink3(0xe8eef3);
+const COLOR = () => ink3(0x8fa3b3), RAISED = () => ink3(0xd9a441), RELEASED = () => ink3(0xe8eef3), LOAD = () => ink3(0x5fb0e0);
 
 /** The segments where the line `y = c` (or `x = c`) cuts a polygon, inside it. */
 function chords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[number, number]> {
@@ -41,8 +42,10 @@ export interface ReleaseSymbol extends P2 { z: number; toward: P2 }
 
 const RELEASE_R = 0.07, RELEASE_IN = 0.16;
 
-export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly ReleaseSymbol[] = []): THREE.Group | null {
-  if (!list.length && !releases.length) return null;
+export interface LoadSymbol { outline: P2[]; label: string }
+
+export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly ReleaseSymbol[] = [], loads: readonly LoadSymbol[] = [], z = 0): THREE.Group | null {
+  if (!list.length && !releases.length && !loads.length) return null;
   const group = new THREE.Group();
   group.name = 'slabSymbols';
   group.userData.noPick = true;
@@ -80,6 +83,22 @@ export function buildSlabSymbols(list: readonly SlabSymbol[], releases: readonly
       label.userData.noPick = true;
       group.add(label);
     }
+  }
+  for (const l of loads) {
+    if (l.outline.length < 3) continue;
+    const pts: number[] = [];
+    l.outline.forEach((p, i) => { const q = l.outline[(i + 1) % l.outline.length]!; pts.push(p.x, p.y, z - 0.005, q.x, q.y, z - 0.005); });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: LOAD(), depthTest: false }));
+    lines.renderOrder = 5;
+    lines.userData.noPick = true;
+    group.add(lines);
+    const cx = l.outline.reduce((s, p) => s + p.x, 0) / l.outline.length, cy = l.outline.reduce((s, p) => s + p.y, 0) / l.outline.length;
+    const label = createTextSprite(l.label, '#5fb0e0', 40);
+    label.position.set(cx, cy, z - 0.005);
+    label.userData.noPick = true;
+    group.add(label);
   }
   if (releases.length) {
     const pts: number[] = [];

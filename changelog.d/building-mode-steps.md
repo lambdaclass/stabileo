@@ -36,8 +36,17 @@ of its landings, and what fails the riser, tread, Blondel or slope limits; a fli
 first and last riser can be set by hand. Each flight is designed as a stair, and the beams it lands
 on are cut so it bears on them.
 
-Review lists what looks unfinished: a beam with a free end, a column on nothing, a slab with a free
-edge, a story with nothing on it.
+Review lists what looks unfinished, story by story: a beam with a free end, a column on nothing or
+short of a level, a panel closed by beams with no slab, beams that overlap or nearly meet, a slab
+with a free edge, a raised or lowered slab with a side no beam carries, a stair or ramp that lands
+on nothing, an element off its story's template, and a story with nothing to draw over. A click
+takes the reader to the story and selects the elements.
+
+Loads are drawn on the plan too, from the drawing bar (Q) or «Draw loads on the plan» in Slabs:
+point, line, rectangle or polygon, with a value and a load case. Each goes on the slab under it as
+an area load over a zone, so it follows the slab through every mesh: a line load over a strip as
+wide as the wall it stands for, a point load over the square patch of what bears there, with the
+same total. The plan shows each one's outline with its value and case.
 
 While drawing, the status bar has AutoCAD's drafting aids: object snap (F3) with the template's and
 the model's points, ortho (F8), polar angles (F10) with their step, object tracking (F11), and a

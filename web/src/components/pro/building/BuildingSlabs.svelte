@@ -2,7 +2,7 @@
   /**
    * Slabs, drawn on the storey's ceiling: what the next one is (typology and thickness, shared with
    * the bar over the plan), when the slabs are meshed, and the slabs placed whole that wait for
-   * their mesh or can go back to one shell.
+   * their mesh or can go back to one shell. Loads are drawn on the slabs from here too.
    */
   import Hint from '../Hint.svelte';
   import { t, tp } from '../../../lib/i18n';
@@ -25,6 +25,7 @@
   <div class="bs-draw">
     <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-slabs-draw">{t('building.slab.draw')}</button>
     <span class="pk-hint">{t('building.slab.drawHint')}</span>
+    <button class="pk-btn" onclick={() => { planDraw.start('load'); report(t('building.slab.loadsStarted')); }} title={t('building.slab.loadsHint')} data-testid="building-loads-draw">{t('building.slab.loads')}</button>
   </div>
   <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp']} testid="building-slab-typology" />
   <div class="bs-grid">
