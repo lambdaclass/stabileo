@@ -17766,6 +17766,8 @@ const hu: Translations = {
   "building.stairs.deleteOf": "{name} törlése",
   "planDraw.placed.stairLoads": "Lépcső a támaszain: {foot} kN/m a kiindulásnál, {head} kN/m a kilépésnél",
   "planDraw.placed.stairUnsupported": "Az egyik vége alatt nincs gerenda: az a reakció nem került fel.",
+  "physical.typ.boundary": "határvonal",
+  "physical.desc.beam.boundary": "Mezőket zár le gerendamerevség nélkül: egy födémsáv, vagy tengely szerint rajzolva nulla szélességű vonal. A födém azt az oldalt szabadnak tekinti.",
 };
 
 export default hu;

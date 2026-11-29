@@ -18204,5 +18204,7 @@ const es: Record<string, string> = {
   "building.stairs.deleteOf": "Borrar {name}",
   "planDraw.placed.stairLoads": "Escalera en sus apoyos: {foot} kN/m en el arranque, {head} kN/m en la llegada",
   "planDraw.placed.stairUnsupported": "No hay viga bajo uno de sus extremos: esa reacción no se colocó.",
+  "physical.typ.boundary": "zuncho",
+  "physical.desc.beam.boundary": "Cierra paños sin rigidez de viga: una franja de losa, o una línea de ancho cero si se dibuja por el eje. La losa toma ese lado como libre.",
 };
 export default es;

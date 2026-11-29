@@ -17857,5 +17857,7 @@ const pt: Translations = {
   "building.stairs.deleteOf": "Apagar {name}",
   "planDraw.placed.stairLoads": "Escada nos apoios: {foot} kN/m no arranque, {head} kN/m na chegada",
   "planDraw.placed.stairUnsupported": "Não há viga sob uma das extremidades: essa reação não foi colocada.",
+  "physical.typ.boundary": "cinta",
+  "physical.desc.beam.boundary": "Fecha painéis sem a rigidez de uma viga: uma faixa de laje, ou uma linha de largura zero se desenhada pelo eixo. A laje toma esse lado como livre.",
 };
 export default pt;

@@ -17790,6 +17790,8 @@ const zh: Translations = {
   "building.stairs.deleteOf": "删除 {name}",
   "planDraw.placed.stairLoads": "楼梯作用于支座：起步处 {foot} kN/m，到达处 {head} kN/m",
   "planDraw.placed.stairUnsupported": "其一端下方没有梁：该反力未施加。",
+  "physical.typ.boundary": "边界",
+  "physical.desc.beam.boundary": "以无梁刚度的方式闭合板格：一条楼板带，或按轴线绘制时为零宽线。楼板将该边视为自由边。",
 };
 
 export default zh;

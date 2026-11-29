@@ -18052,6 +18052,8 @@ const fr: Translations = {
   "building.stairs.deleteOf": "Supprimer {name}",
   "planDraw.placed.stairLoads": "Escalier sur ses appuis : {foot} kN/m au départ, {head} kN/m à l'arrivée",
   "planDraw.placed.stairUnsupported": "Pas de poutre sous l'une de ses extrémités : cette réaction n'a pas été placée.",
+  "physical.typ.boundary": "chaînage",
+  "physical.desc.beam.boundary": "Ferme des panneaux sans la rigidité d'une poutre : une bande de dalle, ou une ligne de largeur nulle si on la dessine par l'axe. La dalle prend ce côté comme libre.",
 };
 
 export default fr;

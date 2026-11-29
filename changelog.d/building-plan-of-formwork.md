@@ -24,3 +24,8 @@ A stair or ramp can also go into the analysis as loads on its supports, as CYPEC
 apart as one slab along its walking line, and its reactions, dead and live, go as line loads on the
 beam at its foot and at its head, across its width. The stairs placed are listed in their step, each
 with how it went in, and can be deleted from there.
+
+Beams have a «boundary» type, CYPECAD's «zuncho»: it closes panels without a beam's stiffness, as a
+band of slab or, drawn by its axis, as a line of no width. A slab placed in the panel it closes takes
+that side as free. Boundaries are drawn dashed in plan and listed with the story's beams, where they
+are deleted.

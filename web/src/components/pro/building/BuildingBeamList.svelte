@@ -8,6 +8,7 @@
   import { physicalGroups } from '../../../lib/store/physical';
   import { sortedLevels } from '../../../lib/model/grid';
   import { storeyAt } from '../../../lib/model/storeys';
+  import { boundariesAt, deleteBoundary } from '../../../lib/model/building/boundary-on-plan';
 
   const PIN = { my: true, mz: true, t: false };
   const ceiling = $derived.by(() => {
@@ -26,12 +27,16 @@
         pinI: !!(first?.releaseI?.my && first.releaseI.mz), pinJ: !!(lastE?.releaseJ?.my && lastE.releaseJ.mz), first: first?.id, last: lastE?.id, ids: els.map((e) => e.id) };
     }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   });
+  const bounds = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    return ceiling ? boundariesAt(ceiling.z).map((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)!); return { ...b, len: Math.hypot(q!.x - p!.x, q!.y - p!.y) }; }) : [];
+  });
   const pin = (id: number | undefined, end: 'releaseI' | 'releaseJ', on: boolean) => { if (id !== undefined) modelStore.updateElement(id, { [end]: on ? PIN : undefined } as never); };
 </script>
 
-{#if rows.length}
+{#if rows.length || bounds.length}
   <section class="pk-card bl" data-testid="building-beam-list">
-    <h4 class="pk-heading">{tp('building.beams.title', { n: rows.length, level: ceiling?.name ?? '' })}</h4>
+    <h4 class="pk-heading">{tp('building.beams.title', { n: rows.length + bounds.length, level: ceiling?.name ?? '' })}</h4>
     <table class="bl-t">
       <thead><tr><th>{t('building.cols.name')}</th><th>{t('building.cols.section')}</th><th>L</th><th title={t('building.beams.pinHint')}>{t('building.beams.pinI')}</th><th title={t('building.beams.pinHint')}>{t('building.beams.pinJ')}</th></tr></thead>
       <tbody>
@@ -42,6 +47,14 @@
             <td>{r.len.toFixed(2)}</td>
             <td><input type="checkbox" checked={r.pinI} onchange={(e) => pin(r.first, 'releaseI', e.currentTarget.checked)} aria-label={tp('building.beams.pinIOf', { name: r.name })} /></td>
             <td><input type="checkbox" checked={r.pinJ} onchange={(e) => pin(r.last, 'releaseJ', e.currentTarget.checked)} aria-label={tp('building.beams.pinJOf', { name: r.name })} /></td>
+          </tr>
+        {/each}
+        {#each bounds as b (b.groupId)}
+          <tr data-testid="boundary-row-{b.name}">
+            <td><span class="bl-name">{b.name}</span><span class="bl-tag">{t('physical.typ.boundary')}</span></td>
+            <td class="bl-sec">{b.width ? `${Math.round(b.width * 100)} cm` : '—'}</td>
+            <td>{b.len.toFixed(2)}</td>
+            <td colspan="2"><button class="pk-btn bl-del" onclick={() => deleteBoundary(b.groupId)} aria-label={tp('building.stairs.deleteOf', { name: b.name })} data-testid="boundary-delete-{b.name}">×</button></td>
           </tr>
         {/each}
       </tbody>
@@ -56,4 +69,5 @@
   .bl-name { border: none; background: none; color: var(--st-text); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
   .bl-tag { margin-left: 4px; font-size: 0.6rem; color: var(--st-text-3); }
   .bl-sec { color: var(--st-text-2); }
+  .bl-del { padding: 0 6px; }
 </style>

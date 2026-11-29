@@ -18215,5 +18215,7 @@ const en: Record<string, string> = {
   "building.stairs.deleteOf": "Delete {name}",
   "planDraw.placed.stairLoads": "Stair on its supports: {foot} kN/m at the foot, {head} kN/m at the head",
   "planDraw.placed.stairUnsupported": "No beam under one of its ends: that reaction was not placed.",
+  "physical.typ.boundary": "boundary",
+  "physical.desc.beam.boundary": "Closes panels without a beam's stiffness: a band of slab, or a line of no width when drawn by its axis. The slab takes that side as free.",
 };
 export default en;

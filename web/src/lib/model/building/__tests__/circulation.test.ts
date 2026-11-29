@@ -5,6 +5,8 @@ import '../../../store/index';
 import { layoutCirculation, type CirculationSpec } from '../circulation';
 import { deleteCirculation, placeCirculation, placeCirculationAsLoads } from '../circulation-on-plan';
 import { panelAround, panelsAt } from '../slab-panels';
+import { placeSlabOnPlan } from '../slab-on-plan';
+import { deleteBoundary, placeBoundaryOnPlan } from '../boundary-on-plan';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
 import { ribbedGeometry, ribbedModel, DEFAULT_RIBS } from '../slab-systems';
 import { beamAxisZ } from '../typology-defaults';
@@ -102,6 +104,21 @@ describe('panels, beams by typology and ribbed slabs', () => {
     const p = panelAround({ x: 2, y: 2 }, 3)!;
     expect(p.map((q) => [q.x, q.y]).sort()).toEqual([[0, 0], [0, 5], [6, 0], [6, 5]]);
     expect(panelAround({ x: 8, y: 2 }, 3)).toBeNull();
+  });
+
+  it('closes a panel with a boundary of no stiffness: the slab takes that side as free, and the panel opens again when it goes', () => {
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    expect(panelsAt(3)).toHaveLength(0);
+    const bars = modelStore.elements.size;
+    const r = placeBoundaryOnPlan({ a: { x: 6, y: 5 }, b: { x: 0, y: 5 }, level: levels[1]!, width: 0 });
+    expect(modelStore.elements.size, 'no bars, no stiffness').toBe(bars);
+    expect(panelsAt(3)).toHaveLength(1);
+    const slab = placeSlabOnPlan({ corners: panelAround({ x: 3, y: 2.5 }, 3)!, level: levels[1]!, thickness: 0.15, materialId: 1 });
+    expect(slab.edges.filter((e) => e.support === 'free')).toHaveLength(1);
+    historyStore.undo();
+    deleteBoundary(r.groupId!);
+    expect(panelsAt(3)).toHaveLength(0);
   });
 
   it('puts a beam\'s axis where its typology says, against the slab\'s top', () => {

@@ -1,7 +1,7 @@
 /**
  * Everything the plan view of a storey draws over the model, as a plan of formwork: the slabs of
  * its ceiling (crossed, ribbed, raised), the beams' released ends and the loads drawn there, the
- * concrete columns and walls cut through hatched (a composite one with its steel profile inside), each column and beam named with its size (a
+ * boundaries dashed, the concrete columns and walls cut through hatched (a composite one with its steel profile inside), each column and beam named with its size (a
  * steel one with its profile), and the stairs that start on its floor with their risers and arrow.
  */
 import * as THREE from 'three';
@@ -16,6 +16,7 @@ import { planLoadSymbols } from '../model/building/load-on-plan';
 import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
 import { familyOfMaterial } from '../model/building/typology-defaults';
 import { profileOutline } from '../model/building/catalogue-section';
+import { boundariesAt } from '../model/building/boundary-on-plan';
 import { layoutCirculation, type CirculationSpec } from '../model/building/circulation';
 import type { P2 } from '../model/building/draw-on-plan';
 
@@ -89,7 +90,8 @@ export function planSymbols(floor: number, ceiling: number): THREE.Group | null 
   const slabs = buildSlabSymbols(slabsAt(ceiling), releasedEnds().filter((r) => Math.abs(r.z - ceiling) < 1e-6), planLoadSymbols(ceiling), ceiling);
   if (slabs) group.add(slabs);
   const named = cutAndNamed(ceiling);
-  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), z: ceiling - 0.004 });
+  const dashed = boundariesAt(ceiling).flatMap((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)); return p && q ? [[{ x: p.x, y: p.y }, { x: q.x, y: q.y }] as [P2, P2]] : []; });
+  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), dashed, z: ceiling - 0.004 });
   if (marks) group.add(marks);
   return group.children.length ? group : null;
 }

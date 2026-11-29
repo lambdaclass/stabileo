@@ -18053,6 +18053,8 @@ const tr: Translations = {
   "building.stairs.deleteOf": "{name} sil",
   "planDraw.placed.stairLoads": "Mesnetlerinde merdiven: başlangıçta {foot} kN/m, varışta {head} kN/m",
   "planDraw.placed.stairUnsupported": "Uçlarından birinin altında kiriş yok: o tepki yerleştirilmedi.",
+  "physical.typ.boundary": "sınır",
+  "physical.desc.beam.boundary": "Gözleri kiriş rijitliği olmadan kapatır: bir döşeme şeridi ya da eksenden çizilirse sıfır genişlikte bir çizgi. Döşeme o kenarı serbest kabul eder.",
 };
 
 export default tr;

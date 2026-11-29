@@ -20,6 +20,7 @@
         {#if kind === 'beam'}
           {#if ty === 'foundation'}<line class="gnd" x1="2" y1="10" x2="38" y2="10" />{#each [4, 9, 31, 36] as x}<line class="gnd" x1={x} y1="10" x2={x - 3} y2="14" />{/each}<rect class="el" x="13" y="10" width="14" height="14" />
           {:else if ty === 'tie'}<line class="gnd" x1="2" y1="16" x2="38" y2="16" /><rect class="el" x="16" y="9" width="8" height="8" />
+          {:else if ty === 'boundary'}<rect class="ctx" x="2" y="10" width="36" height="5" /><line class="el-d" x1="20" y1="4" x2="20" y2="21" />
           {:else if ty === 'strap'}<line class="gnd" x1="2" y1="22" x2="38" y2="22" /><rect class="ctx" x="2" y="16" width="9" height="6" /><rect class="ctx" x="29" y="16" width="9" height="6" /><rect class="el" x="6" y="12" width="28" height="5" />
           {:else}
             {#if ty === 'edge'}<rect class="ctx" x="2" y="10" width="24" height="5" />{:else}<rect class="ctx" x="2" y="10" width="36" height="5" />{/if}
@@ -85,6 +86,7 @@
   .tp-chip svg :global(.el) { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1.3; }
   .tp-chip svg :global(path.el) { fill: none; stroke-width: 2; }
   .tp-chip svg :global(.ctx) { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
+  .tp-chip svg :global(.el-d) { stroke: var(--st-accent); stroke-width: 1.6; stroke-dasharray: 2 2; }
   .tp-chip svg :global(.ctx-l) { fill: none; stroke: var(--st-text-3); stroke-width: 0.7; }
   .tp-chip svg :global(.gnd) { stroke: var(--st-text-3); stroke-width: 0.9; }
   .tp-chip svg :global(.lvl), .tp-card svg :global(.lvl) { fill: var(--st-text-3); stroke: var(--st-text-3); stroke-width: 0.6; }

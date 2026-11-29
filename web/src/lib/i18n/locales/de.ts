@@ -18052,6 +18052,8 @@ const de: Translations = {
   "building.stairs.deleteOf": "{name} löschen",
   "planDraw.placed.stairLoads": "Treppe auf ihren Auflagern: {foot} kN/m am Antritt, {head} kN/m am Austritt",
   "planDraw.placed.stairUnsupported": "Unter einem ihrer Enden liegt kein Träger: diese Auflagerkraft wurde nicht angesetzt.",
+  "physical.typ.boundary": "Randstreifen",
+  "physical.desc.beam.boundary": "Schließt Felder ohne Steifigkeit eines Trägers: ein Deckenstreifen oder, über die Achse gezeichnet, eine Linie ohne Breite. Die Decke nimmt diese Seite als frei.",
 };
 
 export default de;
