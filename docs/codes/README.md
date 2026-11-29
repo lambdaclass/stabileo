@@ -21,6 +21,7 @@ documents every code Stabileo implements or plans to implement:
 | [editions/cirsoc-earlier.md](editions/cirsoc-earlier.md) | The earlier CIRSOC generations (2005 and 1982): legal status, the differences that change a result, and what an edition choice takes |
 | [roles/seismic.md](roles/seismic.md) | The seismic role across every documented code: families of methods, inputs, process, checks (drift bases) and outputs |
 | [roles/concrete.md](roles/concrete.md) | The reinforced concrete role across codes: safety formats, blocks, cube against cylinder strength, shear, minimum steel |
+| [roles/wind.md](roles/wind.md) | The wind role across codes: what each basic speed means and the factor that goes with it, inputs, process and checks |
 | [COMPARISON.md](COMPARISON.md) | The same structure under different codes: a mother and its derived code, two mothers, two siblings, with worked cases the app computes |
 | [VERIFICATION.md](VERIFICATION.md) | How each code is verified with collaborators outside the project: reference cases, tolerances, status |
 | [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
