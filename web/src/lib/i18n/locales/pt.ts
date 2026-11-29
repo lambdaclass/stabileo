@@ -17846,5 +17846,16 @@ const pt: Translations = {
   "building.cols.copyFrom": "Copiar de",
   "building.cols.renumber": "Renumerar",
   "building.cols.renumberHint": "Nomeia C1, C2, … os pilares escolhidos na ordem em que foram escolhidos; os demais seguem.",
+  "building.stairs.how": "Como entra no cálculo",
+  "building.stairs.asPlates": "Modelada",
+  "building.stairs.asPlatesHint": "Placas inclinadas no modelo, unidas às lajes e vigas onde arranca e chega.",
+  "building.stairs.asLoads": "Cargas nos apoios",
+  "building.stairs.asLoadsHint": "Calculada à parte, como faz o CYPECAD: suas reações passam como cargas lineares à viga do arranque e à da chegada.",
+  "building.stairs.live": "Sobrecarga",
+  "building.stairs.liveHint": "Por m² de planta, para as cargas nos apoios.",
+  "building.stairs.placed": "Escadas e rampas ({n})",
+  "building.stairs.deleteOf": "Apagar {name}",
+  "planDraw.placed.stairLoads": "Escada nos apoios: {foot} kN/m no arranque, {head} kN/m na chegada",
+  "planDraw.placed.stairUnsupported": "Não há viga sob uma das extremidades: essa reação não foi colocada.",
 };
 export default pt;

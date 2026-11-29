@@ -18041,6 +18041,17 @@ const de: Translations = {
   "building.cols.copyFrom": "Kopieren von",
   "building.cols.renumber": "Umnummerieren",
   "building.cols.renumberHint": "Benennt die gewählten Stützen C1, C2, … in der Reihenfolge der Wahl; die übrigen folgen.",
+  "building.stairs.how": "Wie sie in die Berechnung eingeht",
+  "building.stairs.asPlates": "Modelliert",
+  "building.stairs.asPlatesHint": "Geneigte Platten im Modell, verbunden mit den Decken und Trägern an Antritt und Austritt.",
+  "building.stairs.asLoads": "Lasten auf den Auflagern",
+  "building.stairs.asLoadsHint": "Getrennt berechnet, wie CYPECAD es tut: Ihre Auflagerkräfte gehen als Linienlasten auf den Träger am Antritt und am Austritt.",
+  "building.stairs.live": "Nutzlast",
+  "building.stairs.liveHint": "Pro m² Grundriss, für die Lasten auf den Auflagern.",
+  "building.stairs.placed": "Treppen und Rampen ({n})",
+  "building.stairs.deleteOf": "{name} löschen",
+  "planDraw.placed.stairLoads": "Treppe auf ihren Auflagern: {foot} kN/m am Antritt, {head} kN/m am Austritt",
+  "planDraw.placed.stairUnsupported": "Unter einem ihrer Enden liegt kein Träger: diese Auflagerkraft wurde nicht angesetzt.",
 };
 
 export default de;

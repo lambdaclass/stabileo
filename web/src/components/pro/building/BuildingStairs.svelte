@@ -11,6 +11,8 @@
   import StairsEditor from '../desk/stairs/StairsEditor.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import type { CirculationLayout } from '../../../lib/model/building/circulation';
+  import { deleteCirculation } from '../../../lib/model/building/circulation-on-plan';
+  import { modelStore } from '../../../lib/store/model.svelte';
 
   let { report }: { report?: (text: string) => void } = $props();
   const st = planDraw.stair;
@@ -21,6 +23,13 @@
     report?.(t('planDraw.started.stair'));
   }
   const cm = (m: number) => Math.round(m * 1000) / 10;
+  const placed = $derived.by(() => {
+    void modelStore.model.groups;
+    return [...modelStore.model.groups.values()].flatMap((g) => {
+      const d = g.data as { kind?: string; circulation?: { zFrom: number; zTo: number; asLoads?: unknown } } | undefined;
+      return (d?.kind === 'stair' || d?.kind === 'ramp') && d.circulation ? [{ id: g.id, name: g.name, from: d.circulation.zFrom, to: d.circulation.zTo, loads: !!d.circulation.asLoads }] : [];
+    });
+  });
 
   /** The stair unrolled along its walking line, in section: run along, rise up, to fit the box. */
   const W = 300, H = 120, PAD = 14;
@@ -52,12 +61,16 @@
     <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-stairs-draw">{t('building.stairs.draw')}</button>
     <span class="pk-hint">{t('building.stairs.drawHint')}</span>
   </div>
+  <div class="bs-mode" role="radiogroup" aria-label={t('building.stairs.how')}>
+    {#each [false, true] as v (v)}<button class:on={st.asLoads === v} role="radio" aria-checked={st.asLoads === v} onclick={() => (st.asLoads = v)} title={t(v ? 'building.stairs.asLoadsHint' : 'building.stairs.asPlatesHint')} data-testid="building-stair-as-{v ? 'loads' : 'plates'}">{t(v ? 'building.stairs.asLoads' : 'building.stairs.asPlates')}</button>{/each}
+  </div>
   <div class="bs-grid">
     <label>{t('planDraw.stairWidth')} (cm)<input type="number" min="60" step="5" value={cm(st.width)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.width = v / 100; }} data-testid="building-stair-width" /></label>
     <label>{t('planDraw.riser')} (cm)<input type="number" min="10" max="22" step="0.5" value={cm(st.riserTarget)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.riserTarget = v / 100; }} data-testid="building-stair-riser" /></label>
     <label title={t('building.stairs.firstRiserHint')}>{t('building.stairs.firstRiser')} (cm)<input type="number" step="0.5" placeholder="—" value={st.firstRiser === null ? '' : cm(st.firstRiser)} onchange={(e) => { const v = e.currentTarget.value.trim(); st.firstRiser = v === '' ? null : Number(v) / 100; }} data-testid="building-stair-first" /></label>
     <label title={t('building.stairs.lastRiserHint')}>{t('building.stairs.lastRiser')} (cm)<input type="number" step="0.5" placeholder="—" value={st.lastRiser === null ? '' : cm(st.lastRiser)} onchange={(e) => { const v = e.currentTarget.value.trim(); st.lastRiser = v === '' ? null : Number(v) / 100; }} data-testid="building-stair-last" /></label>
     <label title={t('building.stairs.maxSlopeHint')}>{t('building.stairs.maxSlope')} (%)<input type="number" min="2" max="25" step="1" value={Math.round(st.maxSlope * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.maxSlope = v / 100; }} data-testid="building-stair-slope" /></label>
+    <label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} (kN/m²)<input type="number" min="0" step="0.5" value={st.live} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0) st.live = v; }} data-testid="building-stair-live" /></label>
     <label>{t('building.stairs.waist')} (cm)<input type="number" min="8" step="1" value={cm(st.waist)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.waist = v / 100; }} data-testid="building-stair-waist" /></label>
   </div>
 
@@ -93,6 +106,16 @@
   {/if}
 </section>
 
+{#if placed.length}
+  <section class="pk-card" data-testid="building-stairs-placed">
+    <h4 class="pk-heading">{tp('building.stairs.placed', { n: placed.length })}</h4>
+    <ul class="bs-list">
+      {#each placed as p (p.id)}<li><span>{p.name} · {t(p.loads ? 'building.stairs.asLoads' : 'building.stairs.asPlates')} · {p.from.toFixed(2)} → {p.to.toFixed(2)}</span>
+        <button class="pk-btn" onclick={() => deleteCirculation(p.id)} aria-label={tp('building.stairs.deleteOf', { name: p.name })} data-testid="building-stair-delete-{p.name}">×</button></li>{/each}
+    </ul>
+  </section>
+{/if}
+
 <details class="pk-card">
   <summary class="pk-heading">{t('building.stairs.design')}</summary>
   <Hint text={t('building.stairs.hint')} />
@@ -117,4 +140,10 @@
   .bs-land { color: var(--st-text-3); }
   .bs-n { width: 3.4em; min-width: 0; padding: 0 2px; font: inherit; text-align: center; line-height: 1.3; }
   details > summary { cursor: pointer; }
+  .bs-mode { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 4px; border-radius: 4px; background: var(--st-surface-2); }
+  .bs-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+  .bs-mode button.on { background: var(--st-surface-3); color: var(--st-text); }
+  .bs-list { list-style: none; margin: 0; padding: 0; font-size: 0.68rem; }
+  .bs-list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; border-top: 1px solid var(--st-hair); }
+  .bs-list .pk-btn { padding: 0 6px; }
 </style>

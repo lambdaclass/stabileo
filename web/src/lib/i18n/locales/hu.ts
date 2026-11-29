@@ -17755,6 +17755,17 @@ const hu: Translations = {
   "building.cols.copyFrom": "Másolás innen",
   "building.cols.renumber": "Átszámozás",
   "building.cols.renumberHint": "A kijelölt oszlopokat a kijelölés sorrendjében C1, C2, … névvel látja el; a többi követi őket.",
+  "building.stairs.how": "Hogyan kerül a számításba",
+  "building.stairs.asPlates": "Modellezve",
+  "building.stairs.asPlatesHint": "Ferde lemezek a modellben, a kiindulásnál és a kilépésnél a födémekhez és gerendákhoz kapcsolva.",
+  "building.stairs.asLoads": "Terhek a támaszokon",
+  "building.stairs.asLoadsHint": "Külön számítva, ahogy a CYPECAD teszi: reakciói vonalmenti teherként kerülnek a kiindulási és a kilépési gerendára.",
+  "building.stairs.live": "Hasznos teher",
+  "building.stairs.liveHint": "Alaprajzi m²-re, a támaszterhekhez.",
+  "building.stairs.placed": "Lépcsők és rámpák ({n})",
+  "building.stairs.deleteOf": "{name} törlése",
+  "planDraw.placed.stairLoads": "Lépcső a támaszain: {foot} kN/m a kiindulásnál, {head} kN/m a kilépésnél",
+  "planDraw.placed.stairUnsupported": "Az egyik vége alatt nincs gerenda: az a reakció nem került fel.",
 };
 
 export default hu;

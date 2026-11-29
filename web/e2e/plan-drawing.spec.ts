@@ -324,6 +324,10 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect.poll(async () => (await risers.evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).reduce((a, b) => a + b, 0), 'the rise in risers of about 17.5 cm, the pointer the next corner').toBe(17);
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await expect(page.getByTestId('building-stairs-placed')).toContainText('E1');
+    await page.getByTestId('building-stair-as-loads').click();
+    await expect(page.getByTestId('building-stair-as-loads')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('building-stair-as-plates').click();
 
     await page.getByTestId('building-stairs-draw').click();
     await expect(page.getByTestId('drafting-aids'), 'the aids sit on the status bar while drawing').toBeVisible();

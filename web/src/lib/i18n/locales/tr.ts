@@ -18042,6 +18042,17 @@ const tr: Translations = {
   "building.cols.copyFrom": "Şuradan kopyala",
   "building.cols.renumber": "Yeniden numarala",
   "building.cols.renumberHint": "Seçilen kolonları seçildikleri sırayla C1, C2, … olarak adlandırır; diğerleri ardından gelir.",
+  "building.stairs.how": "Hesaba nasıl girer",
+  "building.stairs.asPlates": "Modellenmiş",
+  "building.stairs.asPlatesHint": "Modelde eğik plaklar; başladığı ve vardığı yerde döşeme ve kirişlere bağlı.",
+  "building.stairs.asLoads": "Mesnetlerde yükler",
+  "building.stairs.asLoadsHint": "CYPECAD'in yaptığı gibi ayrı hesaplanır: tepkileri başlangıç ve varış kirişlerine çizgisel yük olarak aktarılır.",
+  "building.stairs.live": "Hareketli yük",
+  "building.stairs.liveHint": "Plan m² başına, mesnet yükleri için.",
+  "building.stairs.placed": "Merdivenler ve rampalar ({n})",
+  "building.stairs.deleteOf": "{name} sil",
+  "planDraw.placed.stairLoads": "Mesnetlerinde merdiven: başlangıçta {foot} kN/m, varışta {head} kN/m",
+  "planDraw.placed.stairUnsupported": "Uçlarından birinin altında kiriş yok: o tepki yerleştirilmedi.",
 };
 
 export default tr;

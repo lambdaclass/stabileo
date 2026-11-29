@@ -18193,5 +18193,16 @@ const es: Record<string, string> = {
   "building.cols.copyFrom": "Copiar de",
   "building.cols.renumber": "Renumerar",
   "building.cols.renumberHint": "Nombra C1, C2, … a las columnas elegidas en el orden en que se eligieron; las demás siguen.",
+  "building.stairs.how": "Cómo entra al cálculo",
+  "building.stairs.asPlates": "Modelada",
+  "building.stairs.asPlatesHint": "Placas inclinadas en el modelo, unidas a las losas y vigas donde arranca y llega.",
+  "building.stairs.asLoads": "Cargas en los apoyos",
+  "building.stairs.asLoadsHint": "Calculada aparte, como hace CYPECAD: sus reacciones pasan como cargas lineales a la viga del arranque y a la de la llegada.",
+  "building.stairs.live": "Sobrecarga",
+  "building.stairs.liveHint": "Por m² de planta, para las cargas en los apoyos.",
+  "building.stairs.placed": "Escaleras y rampas ({n})",
+  "building.stairs.deleteOf": "Borrar {name}",
+  "planDraw.placed.stairLoads": "Escalera en sus apoyos: {foot} kN/m en el arranque, {head} kN/m en la llegada",
+  "planDraw.placed.stairUnsupported": "No hay viga bajo uno de sus extremos: esa reacción no se colocó.",
 };
 export default es;

@@ -12,6 +12,7 @@ import { splitAtNodes } from '../edit/cut-members';
 import { designStairFromFlight } from '../../store/stair-link';
 import { declare, nextName } from './declare';
 import { flightCorners3, type CirculationLayout, type CirculationSpec } from './circulation';
+import type { P2 } from './draw-on-plan';
 
 export interface CirculationPlaced { created: number; groupId?: number; quads: number; stairs: string[] }
 
@@ -55,4 +56,114 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
     out.quads = quads.length;
   });
   return out;
+}
+
+export interface CirculationLoads { groupId?: number; foot: number; head: number; supported: [boolean, boolean]; loads: number }
+
+/**
+ * The other way CYPECAD offers: the stair solved apart, as one slab simply supported along its
+ * walking line from the foot to the head, and its reactions put on what carries it there as line
+ * loads, dead and live, across its width: on the beam along that edge, or else on the slab. Its
+ * weight is the waist's and the steps' per m² of plan; the live load is given per m² of plan.
+ * Declared one physical stair with no plates, which keeps its loads to be removed with it.
+ */
+export function placeCirculationAsLoads(spec: CirculationSpec, layout: CirculationLayout, o: { materialId: number; waist: number; live: number }): CirculationLoads {
+  const out: CirculationLoads = { foot: 0, head: 0, supported: [false, false], loads: 0 };
+  if (!layout.flights.length) return out;
+  const cases = modelStore.model.loadCases;
+  const dead = cases.find((c) => c.type === 'D')?.id ?? cases[0]?.id;
+  const live = cases.find((c) => c.type === 'L')?.id ?? dead;
+  if (dead === undefined) return out;
+  const rho = modelStore.materials.get(o.materialId)?.rho ?? 25;
+  // The pieces unrolled along the walking line: each one's plan length, weight per m² and where it lies.
+  type Piece = { s0: number; s1: number; g: number };
+  const pieces: Piece[] = [];
+  let s = 0;
+  layout.flights.forEach((f, i) => {
+    const dz = Math.abs(f.zB - f.zA), cos = f.length > 1e-9 ? f.length / Math.hypot(f.length, dz) : 1;
+    const g = rho * o.waist / cos + (f.kind === 'stairs' && f.riser ? rho * f.riser / 2 : 0);
+    pieces.push({ s0: s, s1: s + f.length, g });
+    s += f.length;
+    if (i < layout.landings.length) { pieces.push({ s0: s, s1: s + spec.width, g: rho * o.waist }); s += spec.width; }
+  });
+  const S = s;
+  if (S < 1e-6) return out;
+  // Reactions per metre of width, at the foot and at the head, of a beam of span S.
+  const react = (q: (p: Piece) => number) => {
+    let W = 0, M = 0;
+    for (const p of pieces) { const w = q(p) * (p.s1 - p.s0); W += w; M += w * (p.s0 + p.s1) / 2; }
+    return { head: M / S, foot: W - M / S };
+  };
+  const gR = react((p) => p.g), qR = react(() => o.live);
+  out.foot = gR.foot + qR.foot; out.head = gR.head + qR.head;
+  const first = layout.flights[0]!, last = layout.flights[layout.flights.length - 1]!;
+  const edgeAt = (at: P2, toward: P2) => {
+    const L = Math.hypot(toward.x - at.x, toward.y - at.y) || 1;
+    const v = { x: -(toward.y - at.y) / L * spec.width / 2, y: (toward.x - at.x) / L * spec.width / 2 };
+    return { a: { x: at.x - v.x, y: at.y - v.y }, b: { x: at.x + v.x, y: at.y + v.y } };
+  };
+  const ends = [
+    { edge: edgeAt(first.a, first.b), z: first.zA, g: gR.foot, q: qR.foot },
+    { edge: edgeAt(last.b, last.a), z: last.zB, g: gR.head, q: qR.head },
+  ];
+  const loadIds: number[] = [];
+  modelStore.batch(() => {
+    ends.forEach((e, k) => {
+      const placed = loadOnBeam(e.edge, e.z, [[dead, e.g], ...(live !== undefined && e.q > 1e-9 ? [[live, e.q] as [number, number]] : [])]);
+      if (placed.length) { out.supported[k] = true; loadIds.push(...placed); }
+    });
+    const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
+    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), {}, {
+      kind, provenance: 'declared', circulation: {
+        path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
+        asLoads: { loads: loadIds, live: o.live, waist: o.waist },
+      },
+    } as never);
+  });
+  out.loads = loadIds.length;
+  return out;
+}
+
+/** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */
+function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, number]>): number[] {
+  const L = Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y);
+  if (L < 1e-6) return [];
+  const u = { x: (edge.b.x - edge.a.x) / L, y: (edge.b.y - edge.a.y) / L };
+  const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
+  const ids: number[] = [];
+  for (const e of modelStore.elements.values()) {
+    const ni = modelStore.nodes.get(e.nodeI), nj = modelStore.nodes.get(e.nodeJ);
+    if (!ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
+    const len = Math.hypot(nj.x - ni.x, nj.y - ni.y);
+    if (len < 1e-6) continue;
+    const d = { x: (nj.x - ni.x) / len, y: (nj.y - ni.y) / len };
+    if (Math.abs(d.x * u.x + d.y * u.y) < 0.94) continue;
+    if (Math.abs((mid.x - ni.x) * -d.y + (mid.y - ni.y) * d.x) > 0.6) continue;
+    const t = (p: P2) => (p.x - ni.x) * d.x + (p.y - ni.y) * d.y;
+    const [t0, t1] = [t(edge.a), t(edge.b)].sort((p, q) => p - q) as [number, number];
+    const a = Math.max(0, t0), b = Math.min(len, t1);
+    if (b - a < 1e-3) continue;
+    for (const [caseId, w] of byCase) ids.push(modelStore.addDistributedLoad3D(e.id, 0, 0, -w, -w, a, b, caseId, { frame: 'global' }));
+  }
+  return ids;
+}
+
+/** Delete a stair or ramp: its plates (and the nodes only they used), or the loads it was placed as; one undo step. */
+export function deleteCirculation(groupId: number): boolean {
+  const g = modelStore.model.groups.get(groupId);
+  const d = g?.data as { kind?: string; circulation?: { asLoads?: { loads: number[] } } } | undefined;
+  if (!g || (d?.kind !== 'stair' && d?.kind !== 'ramp')) return false;
+  modelStore.batch(() => {
+    for (const id of d.circulation?.asLoads?.loads ?? []) modelStore.removeLoad(id);
+    const nodes = new Set((g.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)?.nodes ?? []));
+    modelStore.removeGroup(groupId);
+    for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
+    const used = new Set<number>();
+    for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
+    for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
+    for (const p of modelStore.plates.values()) for (const n of p.nodes) used.add(n);
+    for (const s of modelStore.supports.values()) used.add(s.nodeId);
+    for (const n of nodes) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
+  });
+  return true;
 }

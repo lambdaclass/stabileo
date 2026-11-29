@@ -3,7 +3,7 @@ import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
 import { layoutCirculation, type CirculationSpec } from '../circulation';
-import { placeCirculation } from '../circulation-on-plan';
+import { deleteCirculation, placeCirculation, placeCirculationAsLoads } from '../circulation-on-plan';
 import { panelAround, panelsAt } from '../slab-panels';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
 import { ribbedGeometry, ribbedModel, DEFAULT_RIBS } from '../slab-systems';
@@ -66,6 +66,29 @@ describe('a stair built into the model', () => {
     expect((g.data as { kind: string }).kind).toBe('stair');
     historyStore.undo();
     expect(modelStore.quads.size).toBe(0);
+  });
+});
+
+describe('a stair put on its supports as loads', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('puts half of a straight flight\'s weight and live load on the beam at its head, across its width, and deletes them with it', () => {
+    placeBeamOnPlan({ a: { x: 4.5, y: -2 }, b: { x: 4.5, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const lay = layoutCirculation(base);
+    const rho = modelStore.materials.get(1)?.rho ?? 25;
+    const f = lay.flights[0]!;
+    const cos = f.length / Math.hypot(f.length, 3);
+    const g = rho * 0.15 / cos + rho * f.riser! / 2;
+    const r = placeCirculationAsLoads(base, lay, { materialId: 1, waist: 0.15, live: 3 });
+    expect(r.supported).toEqual([false, true]);
+    expect(r.head).toBeCloseTo((g + 3) * 4.5 / 2, 6);
+    const total = modelStore.model.loads.filter((l) => l.type === 'distributed3d').reduce((t, l) => {
+      const d = l.data as unknown as { qZI: number; a?: number; b?: number };
+      return t - d.qZI * ((d.b ?? 0) - (d.a ?? 0));
+    }, 0);
+    expect(total).toBeCloseTo(r.head * 1.2, 6);
+    expect(deleteCirculation(r.groupId!)).toBe(true);
+    expect(modelStore.model.loads.filter((l) => l.type === 'distributed3d')).toHaveLength(0);
   });
 });
 

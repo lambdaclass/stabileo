@@ -19,3 +19,8 @@ The list of columns edits each storey's piece: its section is written as width Ã
 from the column's fixed point, the base is fixed or freed from its row, a column copies another's
 sections and buckling data storey by storey, and the picked columns are renumbered C1, C2, â€¦ in the
 order they were picked. The rows of what is selected in the model are marked.
+
+A stair or ramp can also go into the analysis as loads on its supports, as CYPECAD does: it is solved
+apart as one slab along its walking line, and its reactions, dead and live, go as line loads on the
+beam at its foot and at its head, across its width. The stairs placed are listed in their step, each
+with how it went in, and can be deleted from there.

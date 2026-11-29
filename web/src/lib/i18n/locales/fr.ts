@@ -18041,6 +18041,17 @@ const fr: Translations = {
   "building.cols.copyFrom": "Copier depuis",
   "building.cols.renumber": "Renuméroter",
   "building.cols.renumberHint": "Nomme C1, C2, … les poteaux choisis dans l'ordre où ils l'ont été ; les autres suivent.",
+  "building.stairs.how": "Comment il entre dans le calcul",
+  "building.stairs.asPlates": "Modélisé",
+  "building.stairs.asPlatesHint": "Des plaques inclinées dans le modèle, liées aux dalles et poutres au départ et à l'arrivée.",
+  "building.stairs.asLoads": "Charges sur les appuis",
+  "building.stairs.asLoadsHint": "Calculé à part, comme le fait CYPECAD : ses réactions passent en charges linéiques sur la poutre du départ et sur celle de l'arrivée.",
+  "building.stairs.live": "Charge d'exploitation",
+  "building.stairs.liveHint": "Par m² de plan, pour les charges sur les appuis.",
+  "building.stairs.placed": "Escaliers et rampes ({n})",
+  "building.stairs.deleteOf": "Supprimer {name}",
+  "planDraw.placed.stairLoads": "Escalier sur ses appuis : {foot} kN/m au départ, {head} kN/m à l'arrivée",
+  "planDraw.placed.stairUnsupported": "Pas de poutre sous l'une de ses extrémités : cette réaction n'a pas été placée.",
 };
 
 export default fr;

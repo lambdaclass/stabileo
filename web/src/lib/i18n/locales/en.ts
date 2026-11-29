@@ -18204,5 +18204,16 @@ const en: Record<string, string> = {
   "building.cols.copyFrom": "Copy from",
   "building.cols.renumber": "Renumber",
   "building.cols.renumberHint": "Names the picked columns C1, C2, … in the order they were picked; the others follow.",
+  "building.stairs.how": "How it goes into the analysis",
+  "building.stairs.asPlates": "Modeled",
+  "building.stairs.asPlatesHint": "Inclined plates in the model, joined to the slabs and beams where it starts and lands.",
+  "building.stairs.asLoads": "Loads on the supports",
+  "building.stairs.asLoadsHint": "Solved apart, as CYPECAD does: its reactions go as line loads on the beam at its foot and at its head.",
+  "building.stairs.live": "Live load",
+  "building.stairs.liveHint": "Per m² of plan, for the loads on the supports.",
+  "building.stairs.placed": "Stairs and ramps ({n})",
+  "building.stairs.deleteOf": "Delete {name}",
+  "planDraw.placed.stairLoads": "Stair on its supports: {foot} kN/m at the foot, {head} kN/m at the head",
+  "planDraw.placed.stairUnsupported": "No beam under one of its ends: that reaction was not placed.",
 };
 export default en;

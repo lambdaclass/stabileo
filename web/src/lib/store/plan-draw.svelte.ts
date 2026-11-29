@@ -23,7 +23,7 @@ import { compositeSection, encased, profileOutline, sectionForProfile, type Comp
 import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
-import { placeCirculation } from '../model/building/circulation-on-plan';
+import { placeCirculation, placeCirculationAsLoads } from '../model/building/circulation-on-plan';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { axisName } from '../axes/display';
@@ -49,6 +49,8 @@ const stair = $state({
   next: 'stairs' as PieceKind,
   kinds: [] as PieceKind[],
   risers: {} as Record<number, number>,
+  /** Solved apart, its reactions put on what carries it (`placeCirculationAsLoads`), with this live load, kN/m² of plan. */
+  asLoads: false, live: 3,
 });
 
 /** What a point snaps to while drawing on the plan, each turned on or off; `on` is all of them at once (F3). */
@@ -478,8 +480,15 @@ export const planDraw = {
       points = []; typed = '';
       if (!spec) { uiStore.toast(t('planDraw.refused.levels'), 'error'); return true; }
       const lay = layoutCirculation(spec);
-      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist });
       stair.kinds = []; stair.risers = {};
+      if (stair.asLoads) {
+        const r = placeCirculationAsLoads(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist, live: stair.live });
+        if (r.groupId === undefined) { uiStore.toast(t('planDraw.refused.shape'), 'error'); return true; }
+        if (!r.supported.every(Boolean)) uiStore.toast(t('planDraw.placed.stairUnsupported'), 'info');
+        last = `✓ ${tp('planDraw.placed.stairLoads', { foot: r.foot.toFixed(1), head: r.head.toFixed(1) })}`;
+        return true;
+      }
+      const r = placeCirculation(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist });
       if (!r.created) uiStore.toast(t('planDraw.refused.shape'), 'error');
       else last = `✓ ${tp('planDraw.placed.stair', { n: lay.risers, quads: r.quads })}`;
       return true;

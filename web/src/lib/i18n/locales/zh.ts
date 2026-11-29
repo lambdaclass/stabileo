@@ -17779,6 +17779,17 @@ const zh: Translations = {
   "building.cols.copyFrom": "复制自",
   "building.cols.renumber": "重新编号",
   "building.cols.renumberHint": "按选择顺序将所选柱命名为 C1、C2、……；其余依次排在后面。",
+  "building.stairs.how": "如何进入计算",
+  "building.stairs.asPlates": "建模",
+  "building.stairs.asPlatesHint": "模型中的斜板，在起止处与楼板和梁相连。",
+  "building.stairs.asLoads": "支座荷载",
+  "building.stairs.asLoadsHint": "按 CYPECAD 的做法单独计算：其反力作为线荷载作用于起步处和到达处的梁。",
+  "building.stairs.live": "活荷载",
+  "building.stairs.liveHint": "每平方米平面面积，用于支座荷载。",
+  "building.stairs.placed": "楼梯和坡道（{n}）",
+  "building.stairs.deleteOf": "删除 {name}",
+  "planDraw.placed.stairLoads": "楼梯作用于支座：起步处 {foot} kN/m，到达处 {head} kN/m",
+  "planDraw.placed.stairUnsupported": "其一端下方没有梁：该反力未施加。",
 };
 
 export default zh;
