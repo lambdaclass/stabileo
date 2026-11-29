@@ -12,7 +12,7 @@
   import { whatIf } from '../lib/store/whatif.svelte';
   import { showDiagram } from '../lib/store/view-mode';
   import type { DiagramType } from '../lib/store/results.svelte';
-  import { onMount } from 'svelte';
+  import { untrack } from 'svelte';
   import { i18n, t } from '../lib/i18n';
   import { fmtQ, toQ, unitQ } from '../lib/store/display-units.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../lib/geometry/coordinate-system';
@@ -61,7 +61,7 @@
    */
   const shown = $derived(uiStore.liveCalcError ? null : whatIf.screenResponse());
   const live = $derived(resultsStore.screen.held ? null : shown);
-  onMount(() => { void whatIf.startReferenceSolve(); });
+  $effect(() => { if (!whatIf.reference) untrack(() => void whatIf.startReferenceSolve()); });
   $effect(() => { if (live) whatIf.captureReference(); });
   function boundKey(k: ResponseKey, response: Response | null) {
     const bounded = k === 'delta' || k === 'reaction' ? response?.nodalEnvelopeBound

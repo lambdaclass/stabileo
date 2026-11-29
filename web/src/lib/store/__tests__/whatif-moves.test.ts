@@ -1074,7 +1074,7 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a refused cut retains 
   } finally { split.mockRestore(); }
 });
 
-it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a selection without results gets its own reference solve after another selection has one in %s', async mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 a selection without results gets its own reference solve after another selection has one in %s', async mode => {
   uiStore.analysisMode = mode;
   const space = mode === '3d';
   modelStore.addNodalLoad(n2, 0, P);

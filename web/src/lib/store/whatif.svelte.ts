@@ -474,7 +474,7 @@ export const whatIf = {
   async startReferenceSolve(): Promise<void> {
     captureReference();
     const session = baseline;
-    if (!session || references.size || appliedChange || referenceSolve === session || liveSolveBusy()) return;
+    if (!session || references.has(resultSelection()) || appliedChange || referenceSolve === session || liveSolveBusy()) return;
     referenceSolve = session;
     try {
       const { runLiveCalc } = await import('../engine/live-calc');
