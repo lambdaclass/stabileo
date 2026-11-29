@@ -61,9 +61,8 @@ test.describe('Básico exports', () => {
 
     const planeLabels = space ? null : await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(canvas => {
       const context = (canvas as HTMLCanvasElement).getContext('2d')!;
-      const labels: string[] = [];
+      const labels: { text: string; color: string }[] = [];
       const arrows: { color: string; direction: number; x: number }[] = [];
-      const colors: Record<string, string> = {};
       let points: [number, number][] = [];
       const begin = context.beginPath.bind(context), move = context.moveTo.bind(context), line = context.lineTo.bind(context);
       const fill = context.fill.bind(context);
@@ -81,8 +80,8 @@ test.describe('Básico exports', () => {
       const clear = context.clearRect.bind(context);
       const draw = context.fillText.bind(context);
       context.clearRect = (...args) => { labels.length = 0; arrows.length = 0; clear(...args); };
-      context.fillText = (label, ...args) => { labels.push(label); colors[label] = String(context.fillStyle); draw(label, ...args); };
-      return { labels, colors, arrows };
+      context.fillText = (text, ...args) => { labels.push({ text, color: String(context.fillStyle) }); draw(text, ...args); };
+      return { labels, arrows };
     });
     for (const [set, expected, absent] of [
       ['case_1', ['10'], ['30']],
@@ -94,7 +93,7 @@ test.describe('Básico exports', () => {
       const comparison = page.getByTestId('results-view-bar').locator('select').nth(1);
       await comparison.selectOption({ label: 'Imposed settlements' });
       if (planeLabels) {
-        await expect.poll(() => planeLabels.evaluate(({ labels }) => labels.includes('Overlay: Imposed settlements'))).toBe(true);
+        await expect.poll(() => planeLabels.evaluate(({ labels }) => labels.some(label => label.text === 'Overlay: Imposed settlements'))).toBe(true);
       } else {
         await expect(page.getByText('Overlay: Imposed settlements', { exact: true })).toBeVisible();
       }
@@ -106,14 +105,15 @@ test.describe('Básico exports', () => {
       if (planeLabels) {
         const checkForces = async () => {
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          const forces = await planeLabels.evaluate(({ labels, colors, arrows }) => labels.flatMap(label => {
-            const match = /\b(F[xyz])=([+−-]?\d+(?:[.,]\d+)?)\s*kN\b/i.exec(label);
+          const painted = await planeLabels.jsonValue();
+          const forces = painted.labels.flatMap(({ text, color }) => {
+            const match = /\b(F[xyz])=([+−-]?\d+(?:[.,]\d+)?)\s*kN\b/i.exec(text);
             if (!match) return [];
-            const matching = arrows.filter(a => a.color === colors[label]);
+            const matching = painted.arrows.filter(a => a.color === color);
             const direction = matching.sort((a, b) => b.x - a.x)[0]?.direction;
             return [[match[1], Number(match[2].replace(',', '.').replace('−', '-')), direction]];
-          }));
-          expect(forces.sort()).toEqual(expected.map(value => ['Fz', Number(value), value === '90' ? -1 : 1]).sort());
+          });
+          expect(forces.sort(), JSON.stringify(painted)).toEqual(expected.map(value => ['Fz', Number(value), value === '90' ? -1 : 1]).sort());
         };
         await openAdvancedFunction(page, 'whatif');
         if (await page.getByTestId('whatif-show-loads').getAttribute('aria-pressed') === 'false') await page.getByTestId('whatif-show-loads').click();
