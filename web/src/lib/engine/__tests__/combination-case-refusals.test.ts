@@ -79,3 +79,17 @@ it('a named envelope whose sources are not in a clean solve is shown', () => {
   resultsStore.activeView = 'envelope';
   expect(resultsStore.fullEnvelope3D).toBe(env);
 });
+
+it('an envelope shown before a re-solve whose case is refused is withheld after it', () => {
+  resultsStore.setResults3D(clean() as never);
+  const first = new Map([[a, clean()], [b, clean()]]);
+  const combos = new Map([[ab, clean()]]);
+  resultsStore.setCombinationResults3D(first as never, combos as never, recordEnvelopeSources({ maxAbsResults3D: clean() } as never, [...combos.values()]));
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D).not.toBeNull();
+  const again = new Map([[ab, clean()]]);
+  resultsStore.setCombinationResults3D(new Map([[a, clean()], [b, { ...clean(), ...refusal }]]) as never, again as never, recordEnvelopeSources({ maxAbsResults3D: clean() } as never, [...again.values()]));
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D).toBeNull();
+  expect(resultsStore.fullEnvelope3D).toBeNull();
+});
