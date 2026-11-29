@@ -18,6 +18,7 @@ documents every code Stabileo implements or plans to implement:
 | [design/aci-318-cirsoc-201.md](design/aci-318-cirsoc-201.md) | ACI 318 and CIRSOC 201, reinforced concrete |
 | [design/eurocode-2.md](design/eurocode-2.md) | EN 1992-1-1 with the recommended values and the UK annex |
 | [design/steel.md](design/steel.md) | CIRSOC 301, AISC 360 and EN 1993, steel members and connections |
+| [editions/cirsoc-earlier.md](editions/cirsoc-earlier.md) | The earlier CIRSOC generations (2005 and 1982): legal status, the differences that change a result, and what an edition choice takes |
 | [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
 | [planned/brazil-europe.md](planned/brazil-europe.md) | Brazil and the national annexes after the UK, with the second-generation dates |
 | [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |

@@ -10,8 +10,9 @@
 | INPRES-CIRSOC 103 Part I | Seismic, general | 2018 | Resolución 30/2019 |
 
 INTI publishes all of them for free, with their commentaries. The 2005 editions of CIRSOC 101 and 102, which
-Resolución 11/2026 replaced, are also free on INTI; Stabileo lists them and refuses them because it has not
-implemented them.
+Resolución 11/2026 replaced for national works, are also free on INTI. Stabileo lists them and refuses them
+because it has not implemented them. [editions/cirsoc-earlier.md](../editions/cirsoc-earlier.md) records the
+earlier generations and what changes between them.
 
 ## What they cover, and what Stabileo implements
 
