@@ -371,9 +371,9 @@ describe('wall design', () => {
  *   Out of the plane, 5 kN·m/m, no axial load, Ø12 c/22,5 at mid-thickness: As = 5,0265 cm²/m, d = 0,10 m,
  *     a = 5,0265e-4·420/(0,85·25) = 9,935 mm, εt = 0,0227 → φ = 0,90; φMn = 0,9·5,0265e-4·420 000·(0,10 − 0,004967)
  *     = 18,057 kN·m/m → 5/18,057 = 0,2769 (0,540 at Vu = 100 kN, with Ø12 c/45).
- *   In the plane, Pu = 800 kN, Mu = 2600 kN·m, 18 bars Ø12 (n = ⌊4/0,225⌋ + 1) over 3,914 m, by strain
- *     compatibility at φ·Pn = Pu (worked in a script): c = 0,428 m, εt = 0,0247, φ = 0,90, φMn = 2849 kN·m →
- *     2600/2849 = 0,913: no boundary bars. (At Vu = 100 kN the 9 bars of c/45 give 2206 kN·m, hence the boundary.)
+ *   In the plane, Pu = 800 kN, Mu = 2600 kN·m, 19 bars Ø12 (n = ⌈3,914/0,225⌉ + 1, no gap over 0,225 m) over 3,914 m, by
+ *     strain compatibility at φ·Pn = Pu (worked in a script): c = 0,437 m, εt = 0,0242, φ = 0,90, φMn = 2918 kN·m →
+ *     2600/2918 = 0,891: no boundary bars.
  */
 describe('wall design at Vu = 200 kN (§11.6.2)', () => {
   const w200 = (over: Partial<WallDesignInput> = {}) => wall({ vuInPlane: 200, ...over });
@@ -405,7 +405,7 @@ describe('wall design at Vu = 200 kN (§11.6.2)', () => {
     const r = designWall(w200({ muInPlane: 2600 }));
     expect(r.reinforcement.boundary).toBeUndefined();
     expect(r.axialFlexure.ok).toBe(true);
-    expect(r.axialFlexure.utilization).toBeCloseTo(2600 / 2849.1, 2);
+    expect(r.axialFlexure.utilization).toBeCloseTo(2600 / 2918.07, 2);
   });
 });
 

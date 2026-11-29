@@ -72,7 +72,9 @@ describe('known wrong result: #2655 wall axial tension', () => {
   it('uses all placed vertical bars up to the tensile limit and fails beyond it', () => {
     const wall = floor(0).walls[0]!;
     const placed = wall.reinforcement;
-    const count = placed.curtains * (Math.floor(wall.input.length / placed.vertical.spacing) + 1);
+    const span = wall.input.length - 2 * (wall.input.cover + placed.horizontal.diameter / 1000 + placed.vertical.diameter / 2000);
+    const count = placed.curtains * (Math.ceil(span / placed.vertical.spacing - 1e-9) + 1);
+    expect(span / (count / placed.curtains - 1)).toBeLessThanOrEqual(placed.vertical.spacing + 1e-12);
     const limit = PHI_TENSION * wall.input.fy * 1000 * count * Math.PI * (placed.vertical.diameter / 2000) ** 2;
     for (const fraction of [0.999, 1.001]) {
       const check = designWall({ ...wall.input, pu: -fraction * limit, provided: placed }).axialFlexure;

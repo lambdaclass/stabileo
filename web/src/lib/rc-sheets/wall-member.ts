@@ -24,8 +24,8 @@ export function wallVerticalBars(length: number, thickness: number, cover: numbe
   const hd = r.horizontal.diameter / 1000, vd = r.vertical.diameter / 1000;
   const centres = wallCurtainLayout(thickness, cover, r);
   const ys = centres.vertical;
-  const n = Math.max(2, Math.floor(length / r.vertical.spacing) + 1);
   const span = length - 2 * (cover + hd + vd / 2);
+  const n = Math.max(2, Math.ceil(span / r.vertical.spacing - 1e-9) + 1);
   const edge: Array<Bar & { mark: string; boundary: true }> = [];
   if (r.boundary && (!Number.isSafeInteger(r.boundary.count) || r.boundary.count < 0)) {
     throw new EngineMessageError(msg('wall.boundaryBarCount'));

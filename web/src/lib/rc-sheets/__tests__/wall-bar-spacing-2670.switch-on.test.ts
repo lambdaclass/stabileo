@@ -10,7 +10,7 @@ const gaps = (length: number, w: WallReinforcement) => {
 };
 
 describe('a wall\'s distributed vertical bars', () => {
-  it.skip('known wrong result: #2670 are never placed wider apart than the adopted spacing: 2.19 m at 200 mm', () => {
+  it('are never placed wider apart than the adopted spacing: 2.19 m at 200 mm', () => {
     const g = gaps(2.19, r(0.2));
     expect(g.widest).toBeLessThanOrEqual(0.2 + 1e-9);
     expect(g.count).toBe(Math.ceil((2.19 - inset) / 0.2) + 1);
@@ -18,7 +18,7 @@ describe('a wall\'s distributed vertical bars', () => {
     expect(g.last).toBeCloseTo((2.19 - inset) / 2, 9);
   });
 
-  it.skip.each([0.15, 0.2, 0.25, 0.3])('known wrong result: #2670 stay within %s m spacing over every length from 0.6 to 6 m, in one curtain and two', (s) => {
+  it.each([0.15, 0.2, 0.25, 0.3])('stay within %s m spacing over every length from 0.6 to 6 m, in one curtain and two', (s) => {
     for (let L = 0.6; L <= 6; L += 0.037) for (const c of [1, 2] as const) expect(gaps(L, r(s, c)).widest).toBeLessThanOrEqual(s + 1e-9);
   });
 
