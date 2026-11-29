@@ -5,7 +5,6 @@ export const nl: Strings = {
   title: archCard.nl.title,
   lead: archCard.nl.hook,
   referenceLabel: 'Tegenover gepubliceerde oplossingen en een onafhankelijke implementatie',
-  publishedWhy: 'Heymans artikel is hier niet gelezen; de tabel vergelijkt met de gepubliceerde oplossingen die Rizzi et al. (2010) tabelleren.',
 
   ideaHeading: 'Metselwerk als plastisch materiaal',
   idea: 'Heymans plasticiteitstheorie voor metselwerk berust op drie aannames: de steen neemt geen trek op, bezwijkt nooit door druk en de blokken glijden nooit over elkaar. Daaronder is een boog veilig als binnen het metselwerk een drukkrachtlijn te tekenen is die met de belastingen in evenwicht is. Waar de lijn een vlak raakt, blijft die rand onder druk als draaipunt en kan de tegenoverliggende rand van de voeg opengaan; met genoeg scharnieren wordt de boog een mechanisme en bezwijkt hij. Sterkte doet er nauwelijks toe: stabiliteit is een kwestie van geometrie.',

@@ -64,7 +64,7 @@ describe('Newmark SDOF benchmark', () => {
       r.u.forEach((u, i) => expect(Math.abs(u - amplitude * (1 - Math.cos(i * 2 * Math.atan(Math.PI * r.ratio))))).toBeLessThan(1e-10));
     }
     expect(replay.runs[0].maxError).toBeLessThan(0.0005);
-    expect(phaseLagBound(0.025)).toBeCloseTo(0.01 * 8 * Math.PI * (1 - Math.atan(Math.PI * 0.025) / (Math.PI * 0.025)), 9);
+    expect(phaseLagBound(0.025)).toBeCloseTo(0.02 * Math.sin(4 * Math.PI * (1 - Math.atan(Math.PI * 0.025) / (Math.PI * 0.025))) + 1e-10, 9);
   });
   it('recomputes every evidence check from the replay histories', () => {
     const computed = evaluate(replay.runs.map(r => summarize(r.ratio, r.time, r.u)));
@@ -111,7 +111,7 @@ describe('Newmark SDOF benchmark', () => {
   });
   it('has complete research translations with every placeholder filled', () => {
     const values = { L: '1', E: '10', A: '0.01', rho: '300000', m: '1', k: '100', F: '7', omega: '10', T: '0.628319', i: '0', n: '80', t: '0', x: '2.5' };
-    for (const locale of ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl'] as const) {
+    for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const) {
       expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
       expect(Object.values(translations[locale]).every(v => Array.isArray(v) ? v.length === 3 : v.length > 0)).toBe(true);
       for (const key of Object.keys(translations.en) as (keyof typeof translations.en)[]) {
@@ -126,6 +126,12 @@ describe('Newmark SDOF benchmark', () => {
       checkModelDescription(translations[locale].description);
       expect(fill(translations[locale].description, values)).toContain('m = ρAL/3 = 1 t');
       expect(fill(translations[locale].description, values)).toContain('7 kN');
+      for (const v of Object.values(translations[locale]).flat()) expect(fill(v, values)).not.toMatch(/\{\w+\}/);
+      expect(translations[locale].tolerance).toContain('+ 10⁻¹⁰ m');
+      if (locale !== 'en') {
+        expect(translations[locale].lead).not.toBe(translations.en.lead);
+        expect(translations[locale].paper).not.toBe(translations.en.paper);
+      }
       expect(fill(translations[locale].description, values)).toMatch(/k = EA\/L = 100 kN\/m/);
     }
   });
@@ -163,4 +169,23 @@ it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595
 it('known wrong result: #2613 — a space-separated moment unit cannot label the applied force', () => {
   const mutation = translations.en.description.replace('{F} kN', '{F} kN m');
   expect(() => checkModelDescription(mutation)).toThrow();
+
+});
+
+it('bounds the coarse trace by the actual phase separation of two cosines', () => {
+  const ratio = Math.max(...benchmark.ratios);
+  const lag = steps(ratio) * (2 * Math.PI * ratio - 2 * Math.atan(Math.PI * ratio));
+  expect(phaseLagBound(ratio)).toBeCloseTo(2 * amplitude * Math.sin(Math.min(Math.PI, lag) / 2) + 1e-10, 14);
+  const r = replay.runs.find(r => r.ratio === ratio)!;
+  expect(() => summarize(ratio, r.time, r.u.map(() => 0))).toThrow();
+});
+
+it('checks both sides of the strict coarse phase-lag bound with a measured period', () => {
+  const coarse = replay.runs.at(-1)!;
+  const summary = summarize(coarse.ratio, coarse.time, coarse.u);
+  const bound = phaseLagBound(coarse.ratio);
+  for (const maxError of [bound * (1 - Number.EPSILON), bound, bound * (1 + Number.EPSILON)]) {
+    const checks = evaluate([{ ...summary, maxError }]);
+    expect(checks.find(c => c.metric.includes('phase-lag bound'))?.passed).toBe(maxError < bound);
+  }
 });

@@ -1,0 +1,186 @@
+{
+  "checks": [
+    {
+      "computed": 125.80535237375298,
+      "id": "height-0.5-0.2",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.5L, a = 0.5, b = 0.2",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 10(a) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "computed": 125.73966872384833,
+      "id": "height-0.5-0.5",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.5L, a = 0.5, b = 0.5",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 10(b) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "computed": 124.14505391021378,
+      "id": "height-0.5-0.8",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.5L, a = 0.5, b = 0.8",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 10(c) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "computed": 86.59539036924049,
+      "id": "height-0.75-0.2",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.75L, a = 0.5, b = 0.2",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 11(a) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "computed": 85.70042987685964,
+      "id": "height-0.75-0.5",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.75L, a = 0.5, b = 0.5",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 11(b) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "computed": 81.99771826185133,
+      "id": "height-0.75-0.8",
+      "metric": "absolute difference",
+      "name": "Unloaded midpoint height, B = 0.75L, a = 0.5, b = 0.8",
+      "observed": null,
+      "passed": false,
+      "reference": null,
+      "source": "arXiv:2601.20793v2, Figure 11(c) p. 9, measured heights, digitized",
+      "status": "unresolved",
+      "tolerance": 0.7,
+      "unit": "mm"
+    },
+    {
+      "bracket": [
+        2.8173828125,
+        2.81875
+      ],
+      "computed": 2.81806640625,
+      "id": "snap-through-0.5-0.2",
+      "metric": "absolute difference",
+      "name": "Snap-through load, B = 0.5L, a = 0.5, b = 0.2",
+      "observed": 0.15893359375000005,
+      "passed": false,
+      "reference": 2.977,
+      "source": "arXiv:2601.20793v2, Figure 10(a) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.0006835937500000444,
+      "unit": "N"
+    },
+    {
+      "bracket": [
+        0.34550781250000007,
+        0.32500000000000007
+      ],
+      "computed": 0.33525390625000007,
+      "id": "snap-back-0.5-0.2",
+      "metric": "absolute difference",
+      "name": "Snap-back load, B = 0.5L, a = 0.5, b = 0.2",
+      "observed": 0.10674609374999994,
+      "passed": false,
+      "reference": 0.442,
+      "source": "arXiv:2601.20793v2, Figure 10(a) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.01025390625,
+      "unit": "N"
+    },
+    {
+      "bracket": [
+        2.0310546875,
+        2.0328125000000004
+      ],
+      "computed": 2.0319335937500003,
+      "id": "snap-through-0.5-0.5",
+      "metric": "absolute difference",
+      "name": "Snap-through load, B = 0.5L, a = 0.5, b = 0.5",
+      "observed": 0.18906640624999982,
+      "passed": false,
+      "reference": 2.221,
+      "source": "arXiv:2601.20793v2, Figure 10(b) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.0008789062500000888,
+      "unit": "N"
+    },
+    {
+      "bracket": [
+        0.952734375,
+        0.9515625000000001
+      ],
+      "computed": 0.9521484375,
+      "id": "snap-back-0.5-0.5",
+      "metric": "absolute difference",
+      "name": "Snap-back load, B = 0.5L, a = 0.5, b = 0.5",
+      "observed": 0.010851562499999967,
+      "passed": true,
+      "reference": 0.963,
+      "source": "arXiv:2601.20793v2, Figure 10(b) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.0005859374999999667,
+      "unit": "N"
+    },
+    {
+      "bracket": [
+        1.5234375,
+        1.52421875
+      ],
+      "computed": 1.523828125,
+      "id": "snap-through-0.75-0.2",
+      "metric": "absolute difference",
+      "name": "Snap-through load, B = 0.75L, a = 0.5, b = 0.2",
+      "observed": 0.11317187499999992,
+      "passed": false,
+      "reference": 1.637,
+      "source": "arXiv:2601.20793v2, Figure 11(a) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.0003906249999999778,
+      "unit": "N"
+    },
+    {
+      "bracket": [
+        1.3736328125,
+        1.373046875
+      ],
+      "computed": 1.37333984375,
+      "id": "snap-back-0.75-0.2",
+      "metric": "absolute difference",
+      "name": "Snap-back load, B = 0.75L, a = 0.5, b = 0.2",
+      "observed": 0.09066015625000001,
+      "passed": false,
+      "reference": 1.464,
+      "source": "arXiv:2601.20793v2, Figure 11(a) p. 9, end of the unstable branch, digitized",
+      "tolerance": 0.06,
+      "uncertainty": 0.0002929687499999556,
+      "unit": "N"
+    }
+  ],
+  "reproduced_published_results": false,
+  "scope": "Zero-load heights where a measured marker lies within digitization uncertainty, and directional snap loads of the computed curves in Figures 10 and 11 (a = 0.5), digitized from the preprint. A missing zero-load marker or unobserved jump leaves the comparison unresolved."
+}

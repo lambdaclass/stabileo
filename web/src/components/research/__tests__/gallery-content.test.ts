@@ -137,7 +137,7 @@ it('gives every card its own paper’s lead in every language, never another pap
 it('known wrong result: #2613 — Italian gallery identifies the English-only article before navigation', () => {
   setLocale('it');
   const cards = render(Gallery).body.match(/<li class="rs-g-runcard[^>]*>[\s\S]*?<\/li>/g) ?? [];
-  const notice = 'Questo articolo è disponibile solo in inglese.';
+  const notice = 'Questo articolo si apre in inglese.';
   expect(cards.filter(card => card.includes(notice))).toHaveLength(1);
   expect(cards.find(card => card.includes(notice))).toContain('shell-obstacle-course');
 });

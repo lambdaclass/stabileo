@@ -70,7 +70,7 @@ function readTranslations(read) {
 }
 
 function gitIn(root) {
-  return (...args) => execFileSync('git', ['-C', root, ...args], {
+  return (...args) => execFileSync('git', ['-C', root, '--git-dir=.git', ...args], {
     encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
   });
 }

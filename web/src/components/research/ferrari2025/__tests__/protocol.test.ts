@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { modelFromWire, readFrame } from '../protocol';
 import replay from '../../../../../../research/stability/ferrari-sigmund-2025/results/stabileo_results.json';
 const result = () => ({ converged: true, finalLoadFactor: 2.1, steps: [{ converged: true }], results: { displacements: Array.from({ length: 21 }, (_, i) => ({ nodeId: i + 1, ux: i / 1000, uz: -i / 2000, ry: i / 100 })) } });
@@ -55,4 +55,19 @@ it('matches the paper geometry, section, pinned ends and eccentric corner load',
   expect(m.loads).toEqual([{ type: 'nodal', data: {
     nodeId: 11, fx: 0, fz: p.corner_force_N / 1000, my: -p.corner_force_N / 1000 * p.eccentricity_m,
   } }]);
+});
+
+it('streams the unloaded state from the requested model before the first continuation frame', async () => {
+  const messages: { kind: string; frame?: ReturnType<typeof readFrame> }[] = [];
+  const worker = { postMessage: (message: typeof messages[number]) => messages.push(message),
+    onmessage: undefined as unknown as (e: { data: typeof replay.model }) => Promise<void> };
+  vi.stubGlobal('self', worker);
+  try {
+    await import('../run.worker');
+    await worker.onmessage({ data: replay.model });
+    expect(messages[0].kind).toBe('buckling');
+    expect(messages[1]).toEqual({ kind: 'frame', frame: { lambda: 0, theta: 0, displacement: replay.nodes.map(() => 0) } });
+    expect(messages[2].frame!.lambda).toBeGreaterThan(0);
+    expect(messages.at(-1)).toEqual({ kind: 'done' });
+  } finally { vi.unstubAllGlobals(); }
 });

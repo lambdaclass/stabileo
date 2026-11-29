@@ -6,7 +6,7 @@ import { compactModel, editorUrl, projection } from '../form';
 import reference from '../../../../../../research/form-finding/pastrana-2026/reference-results/four_bar.json';
 import frames from '../../../../../../research/form-finding/pastrana-2026/results/stabileo_results.json';
 import { setLocale, publicI18n, PUBLIC_LOCALES } from '../../../../lib/i18n/store.svelte';
-import { rs, researchLocale } from '../../i18n';
+import { rs, researchLocale, STRINGS } from '../../i18n';
 import { paperLanguageNotice, paperTextLocale } from '../../text-locale';
 const baseline = frames.at(-1)!;
 
@@ -66,9 +66,10 @@ describe('four-cable model handoff', () => {
     try {
       for (const locale of PUBLIC_LOCALES) {
         setLocale(locale);
-        expect(paperTextLocale('pastrana-2026')).toBe(['es', 'pt', 'hu', 'it', 'zh', 'nl'].includes(locale) ? locale : 'en');
+        expect(paperTextLocale('pastrana-2026')).toBe(locale);
         expect(researchLocale()).toBe(locale);
         expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages).length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
+        if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
         expect(rs().formExportNote.length).toBeGreaterThan(locale === 'zh' ? 25 : 60);
@@ -77,7 +78,7 @@ describe('four-cable model handoff', () => {
   });
 });
 
-it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Italian']] as const)(
+it.each([['it', 'italiano'], ['de', 'Italienisch'], ['fr', 'italien'], ['tr', 'İtalyanca']] as const)(
   'known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, italian) => {
     const original = publicI18n.locale;
     try {
@@ -90,10 +91,10 @@ it.each([['it', 'italiano'], ['de', 'Italian'], ['fr', 'Italian'], ['tr', 'Itali
         expect(notice).toContain('olandese');
         expect(notice).toContain('Le traduzioni variano secondo il benchmark. Se manca una traduzione viene visualizzato il testo inglese.');
       } else {
-        expect(notice).toContain('Dutch');
-        expect(notice).toMatch(/English.*Spanish.*Portuguese.*Italian.*Chinese/);
-        expect(notice.includes('Hungarian')).toBe(PUBLIC_LOCALES.includes('hu'));
-        expect(notice).toContain('Other languages display this page in English.');
+        const names = new Intl.DisplayNames(locale, { type: 'language' });
+        for (const code of ['en', 'es', 'pt', 'it', 'zh-Hans', 'nl']) expect(notice).toContain(names.of(code));
+        expect(notice.includes(names.of('hu')!)).toBe(PUBLIC_LOCALES.includes('hu'));
+        expect(notice).toContain({ de: 'englische Fassung', fr: 'version anglaise', tr: 'İngilizce sürüm' }[locale]);
       }
     } finally { setLocale(original); }
   },
