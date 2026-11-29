@@ -78,11 +78,15 @@ function meet(p: { a: P2; b: P2 }, q: { a: P2; b: P2 }): P2 | null {
   return { x: p.a.x + r.x * t, y: p.a.y + r.y * t };
 }
 
-export interface SlabOnPlan { corners: P2[]; level: Level; thickness: number; materialId: number; typology?: string }
+export interface SlabOnPlan {
+  corners: P2[]; level: Level; thickness: number; materialId: number; typology?: string;
+  /** Raised (or lowered) from the level, m: the slab keeps its nodes there, its face goes up. */
+  rise?: number;
+}
 export interface SlabPlaced { created: number; groupId?: number; edges: SlabEdge[]; refused?: 'size' | 'shape' }
 
 /**
- * A slab drawn on the plan as a rectangle, on its level: a side carried by a beam is moved onto the
+ * A slab drawn on the plan, a rectangle, a polygon or a panel's outline, on its level: a side carried by a beam is moved onto the
  * beam's line through its nodes, so the slab's mesh takes the beam's nodes; a free side stays where
  * it was drawn. Declared one physical slab with the support of each side.
  */
@@ -111,8 +115,10 @@ export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
       return;
     }
     const g = modelStore.model.groups.get(r.id);
+    const data = (g?.data ?? {}) as { surface?: Record<string, unknown> };
     modelStore.setGroupData(r.id, {
-      ...(g?.data ?? {}), kind: 'slab', levelFrom: d.level.id, levelTo: d.level.id,
+      ...data, kind: 'slab', levelFrom: d.level.id, levelTo: d.level.id,
+      ...(data.surface ? { surface: { ...data.surface, face: 'top', ...(d.rise ? { rise: d.rise } : {}) } } : {}),
       ...(d.typology ? { typology: d.typology } : {}), edges: edges.map((e) => e.support),
     });
     out.groupId = r.id;

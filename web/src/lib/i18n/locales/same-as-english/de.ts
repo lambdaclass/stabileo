@@ -588,4 +588,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'xls.tpl.optionalMark',
   'building.storeys.name',
   'building.cols.name',
+  'aids.ortho',
+  'aids.polar',
+  'aids.dir.x',
+  'aids.dir.y',
+  'planDraw.slabMode.polygon',
+  'planDraw.key.stair',
 ];

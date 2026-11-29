@@ -38,6 +38,15 @@ import { jointHasRelease, type Section } from '../store/model.svelte';
 import { variableSectionPlan } from '../section/variable';
 import { DEFAULT_VARIABLE_SEGMENTS } from '../engine/variable-members';
 import { hasShellOffset, resolveShellOffsetGlobal } from '../engine/shell-offsets';
+import { familyOfMaterial } from '../model/building/typology-defaults';
+
+/** In the rendered views a steel member is drawn blue and a timber one brown, so a plan reads what each is made of; concrete keeps the members' colour. */
+const TINT = { steel: 0x6f9bd1, timber: 0xb38a5c } as const;
+function materialTint(materialId: number | undefined): number | undefined {
+  const m = materialId !== undefined ? modelStore.materials.get(materialId) : undefined;
+  const f = m ? familyOfMaterial(m) : null;
+  return f === 'steel' || f === 'timber' ? TINT[f] : undefined;
+}
 import { physicalPlates } from '../store/physical-plates';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
@@ -320,7 +329,7 @@ export function syncElements(ctx: SceneSyncContext): void {
         `|vs:${variableKey(elem)}` +
         `|${elem.rollAngle ?? ''}:${elem.localYx ?? ''}:${elem.localYy ?? ''}:${elem.localYz ?? ''}|${leftHand ? 'L' : 'R'}` +
         `|off:${elem.offset ? JSON.stringify(elem.offset) : ''}` +
-        `|jnt:${jointKey}` +
+        `|jnt:${jointKey}` + `|m:${materialTint(elem.materialId) ?? ''}` +
         (physical ? `|ph:${physicalKey(id)}` : '');
 
     const existing = ctx.elementGroups.get(id);
@@ -390,6 +399,7 @@ export function syncElements(ctx: SceneSyncContext): void {
         localAxes,
         ...variableDrawing(elem, sec),
         ...(physical ? { physicalLayers: physicalOf(id) } : {}),
+        ...((tint) => (tint !== undefined ? { tint } : {}))(materialTint(elem.materialId)),
       },
     );
     // Basic 3D internal-joint glyph: a small orange octahedron at each released

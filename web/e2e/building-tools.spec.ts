@@ -58,9 +58,8 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('grid-generate-levels').click();
     await page.getByTestId('building-tab-columns').click();
     await page.getByTestId('building-columns-draw').click();
-    await page.getByTestId('plan-draw-snaps').click();
-    await page.getByTestId('plan-snap-on').uncheck();
-    await page.getByTestId('plan-draw-snaps').click();
+    await page.getByTestId('plan-snap-on').click();
+    await expect(page.getByTestId('plan-snap-on')).toHaveAttribute('aria-pressed', 'false');
 
     await click(page, -0.15, -0.15, 0); await click(page, 0.15, 0.15, 0);
     await click(page, 1, -0.1, 0);

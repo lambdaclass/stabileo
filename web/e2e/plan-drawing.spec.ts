@@ -148,6 +148,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect(page.getByTestId('building-storey-borrowed'), 'no template laid: nothing borrowed').toHaveText(/./);
     await page.getByTestId('building-slabs-draw').click();
     await expect(page.getByTestId('plan-draw-level')).toContainText('N1');
+    await expect(page.getByTestId('plan-draw-mode-panel')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('plan-draw-mode-rect').click();
     await click(page, 0.1, 0.1, 3);
     const hover = await at(page, 5.9, 4.9, 3);
     await page.mouse.move(hover.x, hover.y);
@@ -156,9 +158,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.mouse.click(hover.x, hover.y);
     await expect.poll(async () => (await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.edges).toEqual(['beam', 'beam', 'free', 'beam']);
 
-    await page.getByTestId('plan-draw-snaps').click();
-    await page.getByTestId('plan-snap-on').uncheck();
-    await page.getByTestId('plan-draw-snaps').click();
+    await page.getByTestId('plan-snap-on').click();
+    await expect(page.getByTestId('plan-snap-on')).toHaveAttribute('aria-pressed', 'false');
     const near = await at(page, 6.03, 0.04, 3);
     await page.mouse.move(near.x, near.y);
     await page.mouse.move(near.x + 1, near.y);
@@ -251,9 +252,8 @@ test.describe('@smoke drawing the building on the plan', () => {
     expect(tops([m.elements[4]![1].nodeI, m.elements[4]![1].nodeJ]), 'from column to column, at its ceiling').toEqual([[0, 0, 3], [6, 0, 3]]);
 
     await page.getByTestId('plan-draw-mode-rect').click();
-    await page.getByTestId('plan-draw-snaps').click();
-    await page.getByTestId('plan-snap-on').uncheck();
-    await page.getByTestId('plan-draw-snaps').click();
+    await page.getByTestId('plan-snap-on').click();
+    await expect(page.getByTestId('plan-snap-on')).toHaveAttribute('aria-pressed', 'false');
     await click(page, X(2.9), Y(0.3), 3);
     await click(page, X(3.1), Y(4.7), 3);
     await expect.poll(async () => (await model(page)).elements.length, 'the beams it falls short of are reached and cut').toBe(9);
@@ -263,5 +263,63 @@ test.describe('@smoke drawing the building on the plan', () => {
     const [ni, nj] = [last.nodeI, last.nodeJ].map((id) => { const n = pos2.get(id)!; return [n.x - shift.x, n.y - shift.y]; });
     expect([ni![1], nj![1]].map(r6), 'on the axes of the two beams').toEqual([0, 5]);
     for (const n of [ni!, nj!]) expect(Math.abs(n[0]! - 3), 'where it was drawn, to the free point’s centimetre').toBeLessThan(0.011);
+  });
+
+  test('a flat beam inside the slab, a waffle slab by a click in its panel, raised; a stair by its walking line, typed, with its section', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    await page.getByTestId('plan-draw-beam-typology').selectOption('flat');
+    await expect(page.getByTestId('plan-draw-height-flat'), 'a flat beam is as deep as the slab').toBeVisible();
+    await click(page, 0, -0.1, 3); await click(page, 6, 0.1, 3);
+    await page.getByTestId('plan-draw-beam-typology').selectOption('dropped');
+    for (const [a, b] of [[[5.9, 0], [6.1, 5]], [[0, 4.9], [6, 5.1]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'beam').length).toBe(4);
+    const beams = (await model(page)).groups!.filter(([, g]) => g.data?.kind === 'beam').map(([, g]) => g.data?.typology);
+    expect(beams).toEqual(['flat', 'dropped', 'dropped', 'dropped']);
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await page.getByTestId('plan-draw-slab-typology').selectOption('waffle');
+    await expect(page.getByTestId('plan-draw-ribs-h')).toBeVisible();
+    await page.getByTestId('plan-draw-rise').fill('-5');
+    await page.getByTestId('plan-draw-rise').press('Enter');
+    await click(page, 2, 2, 3);
+    await expect.poll(async () => (await model(page)).groups?.find(([, g]) => g.data?.kind === 'slab')?.[1].data?.typology).toBe('waffle');
+    const slab = (await model(page)).groups!.find(([, g]) => g.data?.kind === 'slab')![1].data!;
+    const surface = slab.surface as { face?: string; rise?: number };
+    expect(surface.rise).toBeCloseTo(-0.05, 6);
+    expect(surface.face).toBe('top');
+    await page.getByTestId('plan-draw-exit').click();
+
+    await page.getByTestId('building-tab-stairs').click();
+    await page.getByTestId('building-stairs-draw').click();
+    await click(page, 1, 1, 0);
+    await page.keyboard.type('@4.5;0');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('building-stair-preview'), 'the section grows as it is drawn').toBeVisible();
+    const risers = page.locator('[data-testid^="building-stair-risers-"]');
+    await expect.poll(async () => (await risers.evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).reduce((a, b) => a + b, 0), 'the rise in risers of about 17.5 cm, the pointer the next corner').toBe(17);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+
+    await page.getByTestId('building-stairs-draw').click();
+    await expect(page.getByTestId('drafting-aids'), 'the aids sit on the status bar while drawing').toBeVisible();
+    const polar = page.getByTestId('aid-polar');
+    const was = await polar.getAttribute('aria-pressed');
+    await page.keyboard.press('F10');
+    await expect(polar).not.toHaveAttribute('aria-pressed', was!);
   });
 });

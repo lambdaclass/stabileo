@@ -57,6 +57,8 @@ export interface CreateElementOpts {
    * (`store/physical-frame.ts`). Absent, the member is drawn as its section.
    */
   physicalLayers?: readonly PrismLayer[];
+  /** The member's colour in the rendered views, by what it is made of (steel, timber); absent, the frame colour. */
+  tint?: number;
   /** Element local axes (from computeLocalAxes3D) used to orient extruded sections. */
   localAxes?: { ex: [number, number, number]; ey: [number, number, number]; ez: [number, number, number] };
 }
@@ -97,6 +99,7 @@ export function createElementGroup(
   // A member the physical frame did not cut is drawn as its section, like every steel member.
   const mode = opts.renderMode ?? 'solid';
 
+  if (mode !== 'wireframe' && !opts.selected && !opts.hovered && opts.tint !== undefined) baseColor = opts.tint;
   // In wireframe mode, brighten the base colors to distinguish from the grid
   if (mode === 'wireframe' && !opts.selected && !opts.hovered) {
     baseColor = opts.elementType === 'frame' ? COLORS.frameWire : COLORS.truss;
