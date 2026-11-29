@@ -69,7 +69,7 @@ function runTsc() {
 		for (const config of ['tsconfig.json', 'dictionaries.json']) {
 			copyFileSync(join(here, 'typecheck-projects', config), join(projectDir, config))
 		}
-		result = spawnSync(process.execPath, [TSC, '--build', projectDir, '--pretty', 'false'], {
+		result = spawnSync(process.execPath, ['--max-old-space-size=8192', TSC, '--build', projectDir, '--pretty', 'false'], {
 			cwd: webRoot,
 			encoding: 'utf8',
 			stdio: ['ignore', 'pipe', 'pipe'],

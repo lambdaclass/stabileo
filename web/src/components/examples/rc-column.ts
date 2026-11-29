@@ -82,6 +82,13 @@ export function tieSpacing(m: Model): number {
   return columnTies2025.spacing(m.barDia, TIE_MM, Math.min(m.b, m.h)).spacing;
 }
 
+export function tieLevels(spacing: number, endCover: number): number[] {
+  const end = Math.min(endCover, spacing / 2);
+  const intervals = Math.max(1, Math.ceil((HEIGHT - 2 * end) / spacing));
+  const step = (HEIGHT - 2 * end) / intervals;
+  return Array.from({ length: intervals + 1 }, (_, i) => end + i * step);
+}
+
 function circle(s: Sketch, x: number, y: number, r: number) {
   const n = 12;
   for (let k = 0; k < n; k++) {
@@ -110,14 +117,8 @@ function elevationView(m: Model): View {
   const y = Math.max(...m.bars.map(b => b.y));
   s.category = 1;
   s.line(-y, 0, -y, HEIGHT); s.line(y, 0, y, HEIGHT);
-  const spacing = tieSpacing(m), half = m.h / 2 - m.cover;
-  const endCover = m.cover + TIE_MM / 2000;
-  const intervals = Math.floor((HEIGHT - 2 * endCover) / spacing);
-  const first = (HEIGHT - intervals * spacing) / 2;
-  for (let i = 0; i <= intervals; i++) {
-    const z = first + i * spacing;
-    s.line(-half, z, half, z);
-  }
+  const half = m.h / 2 - m.cover;
+  for (const z of tieLevels(tieSpacing(m), m.cover + TIE_MM / 2000)) s.line(-half, z, half, z);
   return s.view('elevation', 'm', boundsOf([-m.h / 2, 0, m.h / 2, HEIGHT], 0.08));
 }
 

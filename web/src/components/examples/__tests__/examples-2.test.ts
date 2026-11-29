@@ -179,21 +179,26 @@ it.each([
   expectElevationSpacing(out, spacing);
 });
 
-function expectElevationSpacing(out: Ok, spacing: number, cover = 0.04) {
+function tieLevelsOf(out: Ok) {
   const { xy, cells, values } = out.views.elevation;
-  const ties = values.flatMap((category, i) => {
-    const start = 2 * cells[i * 2], end = 2 * cells[i * 2 + 1];
-    return category === 1 && xy[start + 1] === xy[end + 1] ? [xy[start + 1]] : [];
+  return values.flatMap((category, i) => {
+    const a = xy[2 * cells[2 * i] + 1], z = xy[2 * cells[2 * i + 1] + 1];
+    return category === 1 && a === z ? [z] : [];
   });
-  const endCover = cover + 0.005;
-  expect(ties.length).toBe(Math.floor((HEIGHT - 2 * endCover) / spacing) + 1);
-  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
-  expect(ties[0]).toBeGreaterThanOrEqual(endCover);
-  expect(ties[0]).toBeLessThan(endCover + spacing / 2);
-  expect(HEIGHT - ties.at(-1)!).toBeCloseTo(ties[0], 12);
-  expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
+}
+
+function expectElevationSpacing(out: Ok, spacing: number) {
+  const levels = tieLevelsOf(out);
+  expect(levels.length).toBeGreaterThan(1);
+  const interval = levels[1] - levels[0];
+  expect(interval).toBeLessThanOrEqual(spacing + 1e-12);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeCloseTo(interval, 12);
+  expect(levels[0]).toBeGreaterThanOrEqual(0);
+  expect(levels[0]).toBeLessThanOrEqual(spacing / 2 + 1e-12);
+  expect(3 - levels.at(-1)!).toBeLessThanOrEqual(spacing / 2 + 1e-12);
+  expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
-  return ties;
+  return levels;
 }
 
 it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
@@ -210,12 +215,13 @@ it('known wrong result: #2595 — depth alone governs the rectangular column ele
 
 it('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
   const ties = expectElevationSpacing(run(rcColumn, { b: 0.40, barDia: 20 }), 0.32);
-  expect(ties.at(-1)!).toBeGreaterThanOrEqual(HEIGHT - 0.045 - 0.32 / 2);
+  expect(ties[0]).toBeLessThanOrEqual(0.32 / 2);
+  expect(HEIGHT - ties.at(-1)!).toBeLessThanOrEqual(0.32 / 2);
 });
 
 it('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
   const out = run(rcColumn, { b: 0.3, barDia: 20, perFace: 2 });
-  expect(expectElevationSpacing(out, 0.3)).toHaveLength(10);
+  expect(expectElevationSpacing(out, 0.3)).toHaveLength(11);
 });
 
 it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties never crowd at either end at %s m maximum spacing', b => {
@@ -223,17 +229,24 @@ it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties never 
   for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeGreaterThan(0.010);
 });
 
-it.each([0.30, 0.31, 0.32, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column, width %s', b => {
+it.each([0.30, 0.31, 0.32, 0.333, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column within half a spacing, width %s', b => {
   const cover = 0.04;
   const out = run(rcColumn, { b, cover, perFace: 2 });
   const spacing = Math.min(b, 16 * 0.020, 48 * 0.010);
-  const { xy, cells, values } = out.views.elevation;
-  const levels = values.flatMap((category, i) => {
-    const a = xy[2 * cells[2 * i] + 1], z = xy[2 * cells[2 * i + 1] + 1];
-    return category === 1 && a === z ? [z] : [];
-  });
-  expect(levels.length).toBe(Math.floor((3 - 2 * (cover + 0.005)) / spacing) + 1);
-  expect(levels[0]).toBeGreaterThanOrEqual(cover + 0.005);
-  expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
-  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeCloseTo(spacing, 12);
+  expectElevationSpacing(out, spacing);
+  expect(tieLevelsOf(out)[0]).toBeGreaterThanOrEqual(cover + 0.005 - 1e-12);
+});
+
+it('known wrong result: #2595 — a least dimension of 333 mm governs equal tie intervals within half a spacing of both ends', () => {
+  const out = run(rcColumn, { b: 0.333, barDia: 32, perFace: 2 });
+  expectElevationSpacing(out, 0.333);
+});
+
+it.each([0.25, 0.3, 0.35, 0.4, 0.45])('every example column of width %s keeps both tie layout conditions for each bar diameter and cover', b => {
+  for (const barDia of [12, 16, 20, 25, 32]) for (const cover of [0.025, 0.04, 0.06]) {
+    const v = { ...defaults(rcColumn.params), b, barDia, cover, perFace: 2 };
+    if (!barsFit(v)) continue;
+    const out = run(rcColumn, v);
+    expectElevationSpacing(out, Math.min(b, 0.5, 16 * barDia / 1000, 48 * 0.010));
+  }
 });
