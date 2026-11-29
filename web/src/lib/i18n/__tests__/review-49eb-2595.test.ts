@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { hubTranslations } from '../../../components/tools/hub-i18n';
-import { STRINGS } from '../../../components/research/i18n';
+import { RESEARCH_DICTIONARIES, STRINGS } from '../../../components/research/i18n';
 import { translations as feher } from '../../../components/research/feher2026/strings';
 import { translations as cqc } from '../../../components/research/cqc1981/strings';
 import { findPost } from '../../blog';
@@ -48,6 +48,11 @@ it.each([
   ['it', hubTranslations.it['tools.topic.beams.lead'], /travature reticolari.*sforzi assiali.*spostamenti nodali/],
 ] as const)('known wrong result: #2595 — %s describes the tool output %s', (_, text, condition) => {
   expect(text).toMatch(condition);
+});
+
+it.skip.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (_locale, copy) => {
+  expect(copy.springsFoamComparison).toMatch(/0\.003(?!\d).*±0\.002(?!\d)/);
+  expect(copy.springsNoReference).toContain('±0.002');
 });
 
 it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {
