@@ -68,7 +68,7 @@ const body: PostBody = {
         [
           "SA-2026-056",
           "Alta",
-          "Non corretto: la dinamica di modelli misti telaio/guscio vincolati cambia con descrizioni equivalenti del modello. Verifica in modo indipendente le sollecitazioni dinamiche delle aste e le reazioni degli appoggi interessati prima di usarle; non è stabilito alcun coefficiente correttivo a favore di sicurezza."
+          "Non corretto: la dinamica di modelli misti telaio/guscio vincolati cambia con descrizioni equivalenti del modello. Verifica in modo indipendente ogni risposta dinamica utilizzata nei modelli interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi, prima di usarla; non è stabilito alcun coefficiente correttivo a favore di sicurezza."
         ],
         [
           "SA-2026-057",
