@@ -44,7 +44,7 @@ const ko: Translations = {
   'advCat.fn.whatif.desc': "슬라이더로 하중, E, A, I를 바꾸며 응답의 변화를 확인합니다.",
   'advCat.fn.steps.desc': "모델에 적용하는 방법을 그룹별로 정리하고 적용 조건을 표시합니다.",
   'advCat.fn.stepsStiffness.desc': "평면과 공간 구조의 직접 강성법을 행렬별로 설명합니다.",
-  'advCat.fn.stepsFlexibility.desc': "응력법의 부정정력을 선택하고 적합 조건식을 확인합니다.",
+  'advCat.fn.stepsFlexibility.desc': "힘법의 부정정력을 선택하고 적합 조건식을 확인합니다.",
   'advCat.fn.stepsContinuous.desc': "연속보의 세 모멘트 방정식과 모멘트 분배법을 다룹니다.",
   'advCat.fn.stepsFrames.desc': "운동학적 미지수, 횡변위 유무에 따른 모멘트 분배법 및 처짐각법을 다룹니다.",
   'advCat.fn.stepsTrusses.desc': "절점법, 단면법 및 부정정 트러스를 다룹니다.",

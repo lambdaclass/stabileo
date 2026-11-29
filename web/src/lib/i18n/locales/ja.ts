@@ -44,7 +44,7 @@ const ja: Translations = {
   'advCat.fn.whatif.desc': "スライダーで荷重、E、A、I を変更し、応答の変化を確認します。",
   'advCat.fn.steps.desc': "モデルに適用する手法を分類し、各手法の適用条件を示します。",
   'advCat.fn.stepsStiffness.desc': "平面・立体構造の直接剛性法を行列ごとに解説します。",
-  'advCat.fn.stepsFlexibility.desc': "応力法の不静定力を選択すると、適合条件式を表示します。",
+  'advCat.fn.stepsFlexibility.desc': "力法の不静定力を選択すると、適合条件式を表示します。",
   'advCat.fn.stepsContinuous.desc': "連続梁の三連モーメント式とモーメント分配法を解説します。",
   'advCat.fn.stepsFrames.desc': "変位の未知量、横移動の有無に応じたモーメント分配法、たわみ角法を扱います。",
   'advCat.fn.stepsTrusses.desc': "節点法、切断法、不静定トラスを扱います。",
