@@ -307,3 +307,27 @@ it('ambiguous comma grouping cannot silently change the force by three orders of
     expect(markNumber('1.005', 1.005, true, 'kN')).toBe('correct');
   } finally { setLocale(previous); }
 });
+
+it.skip('known wrong result: #1927 a sketch is graded against its own member row, never the row in its array slot', () => {
+  const frame: ModelSpec = {
+    nodes: [[0, 0], [4, 0], [8, 0]], elements: [[0, 1], [1, 2]],
+    supports: [{ node: 0, type: 'fixed' }, { node: 2, type: 'pinned' }],
+    distributedLoads: [{ element: 0, qI: -10, qJ: -10 }],
+  };
+  const result = solveModel(frame);
+  if (typeof result === 'string') throw new Error(result);
+  const model = specModelData(frame);
+  const second = sketchTruth({ diagram: 'M', elementIndex: 1 }, result, model)!;
+  const first = sketchTruth({ diagram: 'M', elementIndex: 0 }, result, model)!;
+  expect(first).not.toEqual(second);
+  const reordered = { ...result, elementForces: [...result.elementForces].reverse() };
+  expect(sketchTruth({ diagram: 'M', elementIndex: 0 }, reordered, model)).toEqual(first);
+  expect(sketchTruth({ diagram: 'M', elementIndex: 1 }, reordered, model)).toEqual(second);
+  const firstMissing = { ...result, elementForces: result.elementForces.filter((f) => f.elementId !== 1) };
+  expect(firstMissing.elementForces).toHaveLength(1);
+  for (const diagram of ['N', 'V', 'M', 'D'] as const) {
+    expect(sketchTruth({ diagram, elementIndex: 0 }, firstMissing, model)).toBeNull();
+  }
+  expect(sketchTruth({ diagram: 'M', elementIndex: 1 }, firstMissing, model)).toEqual(second);
+  expect(sketchTruth({ diagram: 'M', elementIndex: 2 }, result, model)).toBeNull();
+});
