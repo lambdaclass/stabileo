@@ -215,3 +215,21 @@ it('known wrong result: #1927 — localized questions identify magnitude, statio
     expect.soft(ALL_DICTS[lang]!['exam.startWarning']).toContain(room);
   }
 });
+
+it.skip('known wrong result: #1927 — exam explanations and parameterized statements stay in the student language', () => {
+  const keys = Object.keys(en).filter(k => /^exam\.(?:signin|unavailable\.|explain\.|force\.|measure\.)/.test(k) || /^edu\.ex\d+DescP$/.test(k));
+  for (const locale of ['id', 'it', 'ja', 'ko', 'ru']) {
+    const dict = ALL_DICTS[locale]!;
+    for (const key of keys) expect.soft(dict[key], locale + ' ' + key).toBeTruthy();
+    expect.soft(dict['knownIssue.NL-DYNAMIC-GAPS']).toMatch(/r\/L > 0[.,]045/);
+  }
+  for (const [locale, dict] of Object.entries(ALL_DICTS)) {
+    if (dict['edu.ex7Nmax']) expect.soft(dict['edu.ex7Nmax'], locale).toContain('max |N|');
+    if (dict['edu.ex12Desc']) for (const key of ['edu.ex12Desc', 'edu.dq.momentUnderLoad']) {
+      expect.soft(dict[key], locale).toContain('{a}');
+      expect.soft(dict[key], locale).toContain('{P}');
+    }
+  }
+  expect(ALL_DICTS.hi!['exam.explain.kinematic']).toContain('स्थैतिक अनिर्धार्यता की कोटि {degree}');
+  for (const key of keys.filter(k => /^exam\.(?:force|measure)\./.test(k))) expect(ALL_DICTS.hi![key]).toMatch(/[ऀ-ॿ]/);
+});
