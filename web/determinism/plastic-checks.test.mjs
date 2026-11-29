@@ -21,10 +21,13 @@ for (const row of cases) {
   test('accepts the released solver result for ' + row.name, () => {
     assert.deepEqual(problems(cases), []);
   });
-  for (const mutation of ['missing case', 'missing results', 'outside bounds', 'below lower', 'uncertified', 'mismatched solver', 'inverted bounds']) {
+  for (const mutation of ['missing case', 'missing results', 'outside bounds', 'below lower', 'uncertified', 'mismatched solver', 'inverted bounds', 'jointly wrong factor', 'false containment', 'nonzero deviation']) {
     test('known wrong result: #758 ' + row.name + ' ' + mutation, () => {
       const copy = structuredClone(row);
       const { results, certificate } = copy.value;
+      if (mutation === 'jointly wrong factor') results.collapseFactor = certificate.solverCollapseFactor = certificate.lambdaLower = certificate.lambdaUpper = 1;
+      if (mutation === 'false containment') certificate.solverWithinBounds = false;
+      if (mutation === 'nonzero deviation') certificate.solverDeviation = Number.EPSILON;
       if (mutation === 'missing results') delete copy.value.results;
       if (mutation === 'uncertified') certificate.certified = false;
       if (mutation === 'below lower') results.collapseFactor = certificate.solverCollapseFactor = certificate.lambdaLower / 2;
@@ -96,8 +99,6 @@ for (const row of cases) {
     const c = copy.value.certificate;
     const factor = c.lambdaUpper * (1 + 5e-10);
     copy.value.results.collapseFactor = c.solverCollapseFactor = factor;
-    c.solverWithinBounds = false;
-    c.solverDeviation = (factor - c.lambdaUpper) / c.lambdaUpper;
     assert.ok(requirementProblems([copy]).some(p => p.startsWith(row.name + ':')));
   });
 }
