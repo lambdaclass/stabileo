@@ -9,11 +9,12 @@ material, guides and older editions.
 
 | Code | Subject | Edition | Relation |
 |---|---|---|---|
-| NBR 8681 | Actions and safety | 2025 (September 2025) | its own, in the EN 1990 format; ψ by concentration of people |
+| NBR 8681 | Actions and safety | 2025 (September 2025; no source for the 2025 edition opened yet, to confirm) | its own, in the EN 1990 format; ψ by concentration of people |
 | NBR 6120 | Loads on buildings | 2019 | its own; offices 2.5 kN/m², partitions at least 1.0 kN/m² |
-| NBR 6123 | Wind | 2023 | its own; 3-second gust map; the 2023 edition changed only the S3 table (1.11 to 0.83 for return periods of 100 to 15 years) |
-| NBR 15421 | Seismic | 2023 | R, Cd, Ω0 and drift from ASCE 7-05; spectrum from Ca and Cv |
-| NBR 6118 | Concrete | 2023 with Emenda 1:2026 | mostly EN 1992-1-1 with γc = 1.4, αcc = 0.85 and the brittleness factor ηc = (40/fck)^(1/3); its own procedures below |
+| NBR 6123 | Wind | 2023 | its own; V0 a 3-second gust at 10 m, open terrain, 50 years; the 2023 edition kept the 1977/1988 isopleth map and changed the S3 table (1.11 to 0.83 for return periods of 100 to 15 years; whether that is the only change is to confirm) |
+| NBR 15421 | Seismic | 2023 | R, Cd, Ω0 and drift from ASCE 7-05; spectrum from Ca and Cv; zones up to ag = 0.15 g. A 2023-edition source gives ags1 = 0.75·Cv·ag and lists only the "usual" detailing lines (RC frames R = 3), both to settle against the text |
+| NBR 6118 | Concrete | 2023 with Emenda 1:2026 (the amendment not yet found in any source) | mostly EN 1992-1-1 with γc = 1.4, αcc = 0.85 and the brittleness factor ηc = (40/fck)^(1/3) above C40; its own procedures below |
+| NBR 8800 | Steel | 2024, replacing 2008 | γa1 = 1.10, γa2 = 1.35 (university material, to confirm) |
 
 NBR 6118:2023 Table 11.1 gives its own load factors (1.4 on G and Q), so a concrete profile can be built without
 NBR 8681.
@@ -28,7 +29,8 @@ NBR 6118 procedures that need their own hooks:
 - slenderness up to 200, with γn1 above 140.
 
 At a 0.15 g site on stiff soil, NBR 15421 nearly matches EN 1998 type 1 on ground C: plateau 0.45 g against
-0.43 g, and 0.255 g against 0.26 g at 1 s.
+0.43 g, and 0.255 g against 0.26 g at 1 s if ags1 = Cv·ag (0.19 g with the 0.75 factor a 2023 source prints).
+Brazil's hazard stops at 0.15 g, so this is its upper bound.
 
 ## The European national annexes
 

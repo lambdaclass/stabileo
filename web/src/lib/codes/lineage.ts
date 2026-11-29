@@ -120,7 +120,7 @@ export const LINEAGE_EDGES: readonly LineageEdge[] = [
   draws('ASCE7', 'BCP', '7-16 via IBC 2021'),
   draws('ASCE7', 'SBC', '7-10 (2018 edition)'),
   draws('ASCE7', 'NSR', '7-05 wind'),
-  derives('ASCE7', 'NCH432'),
+  draws('ASCE7', 'NCH432', '7-22 procedures, 50-year gust'),
   draws('NEHRP', 'TBDY', 'spectrum model'),
   draws('UBC', 'NSCP'),
   draws('ASCE7', 'BNBC', '7-05'),

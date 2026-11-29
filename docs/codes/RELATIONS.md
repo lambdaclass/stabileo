@@ -25,7 +25,7 @@ Unit conversions: 1 psf = 0.04788 kN/m²; 1 lb = 4.448 N.
 | BCP 2021 (Pakistan) | IBC 2021: ASCE 7-16, ACI 318-19, AISC 360-16 | Its own uniform-hazard maps, with no risk coefficient and no caps near faults; wind 100 mph inland and 120 mph on the coast. The only gazette notification found makes the 2007 seismic provisions (from UBC 97) binding. |
 | SBC 301 (Saudi Arabia) | ASCE 7-10 (2018 edition) | With local maps. SBC 2024 has been mandatory since June 2025; the editions it follows are not confirmed. |
 | NSR-10 Título B (Colombia) | ASCE 7-05 wind, 7-10 factors | |
-| NCh 432:2025 (Chile) | ASCE 7-22 wind | Declared official in August 2026 and applicable from 18 February 2027; until then NCh 432.Of71 applies. Its wind is at strength level, while Chilean combinations have used 1.6 W. |
+| NCh 432:2025 (Chile) | ASCE 7-22 wind procedures | Declared by the MOP (Decreto Exento 584/2026), applicable from about 18 February 2027; until then NCh 432.Of71 applies. It keeps a 50-year 3-second gust with importance factors 0.87 to 1.22, used with NCh 3171's 1.6 W, rather than ASCE 7-22's strength-level maps. |
 | BS EN with UK NA | EN | ξ = 0.925; wind ψ0 = 0.5; snow Ce = Ct = 1 with its own drift cases on pitched roofs; its own wind terrain method. |
 | TCVN 9386:2012 (Vietnam) | EN 1998-1:2004 | A translation with a Vietnamese annex (ag map, type 1 spectrum). TCVN 9386-1:2025 replaces it. Vietnam's load code TCVN 2737:2023 follows the Russian lineage instead. |
 | SS EN, MS EN (Singapore, Malaysia) | EN | National annexes: roofs ψ 0.7, wind ψ0 0.5. Malaysia keeps its own wind code, MS 1553. |

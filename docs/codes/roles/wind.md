@@ -11,8 +11,8 @@ by the load factor that goes with it. The two always travel together: a strength
 
 | Basis | Factor in the strength combination | Codes |
 |---|---|---|
-| 3-second gust, strength level (700-year for ordinary buildings), exposure C, 10 m | 1.0·W | ASCE 7-10 to 7-22 (implemented); CIRSOC 102-2025 (implemented, three maps where ASCE has four); NCh 432:2025 from February 2027; NEC-15; BCP 2021 (100 mph inland, 120 mph on the coast); Dubai |
-| 3-second gust, service level (50-year), as in ASCE 7-05 | 1.6·W | NSR-10 Título B, REP-2021, BNBC 2020; Guatemala's NSE 2024 takes service-level wind times 1.3 (to confirm) |
+| 3-second gust, strength level (700-year for ordinary buildings), exposure C, 10 m | 1.0·W | ASCE 7-10 to 7-22 (implemented); CIRSOC 102-2025 (implemented, three maps where ASCE has four); NEC-15; BCP 2021 (100 mph inland, 120 mph on the coast); Dubai |
+| 3-second gust, service level (50-year), as in ASCE 7-05 | 1.6·W (1.3·W without Kd in NSR-10 and NCh 3171) | NSR-10 Título B, REP-2021, BNBC 2020; NCh 432:2025 from February 2027, which takes ASCE 7-22's procedures with Chile's 50-year gust and importance factors 0.87 to 1.22; Guatemala's NSE 2024 takes service-level wind times 1.3 (to confirm) |
 | 3-second gust, 50 years, own national map | the code's own factor | NBR 6123:2023 (Brazil, S3 by return period); IS 875 Part 3 with q = 0.6·V² and a cyclone factor; TCVN 2737:2023 (20-year gust, to confirm) |
 | 10-minute mean, 50 years, terrain II, 10 m, with a gust factor inside qp | 1.5·W | EN 1991-1-4 (implemented) and the national annexes; the UK annex with its own terrain method (sea, country, town; not implemented, and the app says so) |
 | Regional gust speeds by importance level | 1.0·Wu | AS/NZS 1170.2:2021 (to confirm in the text) |

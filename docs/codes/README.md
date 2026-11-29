@@ -103,7 +103,7 @@ flowchart LR
   ASCE7 -. "7-16 via IBC 2021" .-> BCP["BCP 2021<br/>Pakistan"]
   ASCE7 -. "7-10 (2018 edition)" .-> SBC["SBC 301<br/>Saudi Arabia"]
   ASCE7 -. "7-05 wind" .-> NSR["NSR-10 Título B<br/>Colombia"]
-  ASCE7 --> NCH432["NCh 432:2025 wind<br/>Chile"]
+  ASCE7 -. "7-22 procedures, 50-year gust" .-> NCH432["NCh 432:2025 wind<br/>Chile"]
   NEHRP -. "spectrum model" .-> TBDY["TBDY 2018<br/>Türkiye"]
   UBC["UBC 97<br/>seismic"] -.-> NSCP["NSCP 2015<br/>Philippines"]
   ASCE7 -. "7-05" .-> BNBC["BNBC 2020<br/>Bangladesh"]
