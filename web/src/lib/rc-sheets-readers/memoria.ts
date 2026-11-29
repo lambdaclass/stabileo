@@ -35,9 +35,9 @@ export const SHEET_CODE_ROW: Record<SheetCode, { code: string; edition: string }
   'ts500-2000': { code: 'ts-500', edition: '2000' },
 };
 
-function statusOf(l: CheckLine, ratio: number | null): DesignStatus {
+function statusOf(l: CheckLine): DesignStatus {
   if (!l.ok) return 'fail';
-  return ratio === null ? 'ok' : statusOfRatio(Math.min(ratio, 1));
+  return l.ratio === undefined ? 'ok' : statusOfRatio(l.ratio);
 }
 
 export function sheetCheckRow(l: CheckLine, code: SheetCode, tr: Tr): CheckRow {
@@ -48,7 +48,7 @@ export function sheetCheckRow(l: CheckLine, code: SheetCode, tr: Tr): CheckRow {
       ...(l.demand ? [{ symbol: tr('rcSheets.v.demand'), value: l.demand }] : []),
       ...(l.capacity ? [{ symbol: tr('rcSheets.v.capacity'), value: l.capacity }] : []),
     ],
-    ratio, status: statusOf(l, ratio),
+    ratio, status: statusOf(l),
   };
 }
 
