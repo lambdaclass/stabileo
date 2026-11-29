@@ -58,7 +58,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'Certificados de extremo a extremo para pórticos y reticulados: un verificador independiente reconstruye la rigidez y las cargas a partir del modelo y certifica los desplazamientos contra el modelo, no sólo contra las matrices que armó el motor. Ya encontró tres casos en que motor y modelo no coincidían.',
-            'El mismo modelo da siempre los mismos números, bit a bit, y cada memoria, planilla y CSV registra con qué versión y qué datos se obtuvo.',
+            'Los cálculos repetidos con la misma compilación del solutor y el mismo entorno de ejecución son reproducibles bit a bit. Cada informe, planilla y CSV registra la versión y los datos usados.',
             'El dimensionado de hormigón CIRSOC 201 sale de una sola implementación en el motor.',
             'Estimaciones del error de malla para placas y láminas, presentadas como estimaciones, nunca como certificadas.',
           ],
@@ -108,7 +108,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'End-to-end certificates for frames and trusses: an independent checker rebuilds the stiffness and the loads from the model and certifies the displacements against the model, not only against the matrices the engine assembled. It already found three cases where engine and model disagreed.',
-            'The same model always gives the same numbers, bit for bit, and every report, workbook and CSV records which version and which data produced it.',
+            'Repeated solves with the same solver build and execution environment are bit-for-bit reproducible. Each report, workbook and CSV records the version and input data.',
             'CIRSOC 201 concrete design comes from one implementation in the engine.',
             'Mesh error estimates for plates and shells, shown as estimates, never as certified.',
           ],
@@ -158,7 +158,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'Certificados de ponta a ponta para pórticos e treliças: um verificador independente reconstrói a rigidez e as cargas a partir do modelo e certifica os deslocamentos contra o modelo, não só contra as matrizes que o motor montou. Já encontrou três casos em que motor e modelo não coincidiam.',
-            'O mesmo modelo dá sempre os mesmos números, bit a bit, e cada memória, planilha e CSV registra com que versão e quais dados foi obtido.',
+            'Cálculos repetidos com a mesma compilação do solver e no mesmo ambiente de execução são reproduzíveis bit a bit. Cada relatório, planilha e CSV registra a versão e os dados usados.',
             'O dimensionamento de concreto CIRSOC 201 sai de uma só implementação no motor.',
             'Estimativas do erro de malha para placas e cascas, apresentadas como estimativas, nunca como certificadas.',
           ],

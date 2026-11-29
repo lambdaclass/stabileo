@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Aste di telaio o elementi finiti? Due modelli, non due metodi",
-  "excerpt": "Per un’asta prismatica, il metodo della rigidezza è il caso particolare esatto del metodo degli elementi finiti. Ciò che cambia è il modello, e per una trave alta il modello a telaio dà una freccia dal 19 al 34% troppo piccola.",
+  "excerpt": "Per un’asta prismatica, il metodo della rigidezza è il caso particolare esatto del metodo degli elementi finiti. Per le due travi illustrate con L/h = 3 e L/h = 2, le frecce del modello a telaio sono rispettivamente del 19% e del 34% inferiori a quelle del modello a guscio.",
   "blocks": [
     {
       "k": "p",
@@ -301,7 +301,7 @@ const body: PostBody = {
     {
       "k": "embed",
       "query": "example=deep-beam-bar",
-      "label": "La trave con L/h = 3 in modalità Base: luce di 6 m, sezione 20×200 cm e 10 kN/m, modellata con due elementi trave. Passa il cursore al centro della trave e legge “uz: -0.042 mm”, in accordo con la formula di Eulero-Bernoulli."
+      "label": "La trave con L/h = 3 in modalità Base: luce di 6 m, sezione 20×200 cm e 10 kN/m, modellata con due elementi trave. Passa il cursore al centro della trave e leggi “uz: -0.042 mm”, in accordo con la formula di Eulero-Bernoulli."
     },
     {
       "k": "embed",

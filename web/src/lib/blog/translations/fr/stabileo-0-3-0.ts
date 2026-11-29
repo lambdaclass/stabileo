@@ -87,7 +87,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Certificats de bout en bout pour les portiques et les treillis : un vérificateur indépendant reconstruit la rigidité et les charges à partir du modèle et certifie les déplacements par rapport au modèle, et pas seulement par rapport aux matrices assemblées par le moteur. Il a déjà trouvé trois cas où le moteur et le modèle ne concordaient pas.",
-        "Le même modèle donne toujours les mêmes chiffres, au bit près, et chaque rapport, classeur et CSV enregistre la version et les données qui l'ont produit.",
+        "Des calculs répétés avec le même exécutable du solveur dans le même environnement sont reproductibles bit à bit. Rapport, classeur et CSV consignent la version et les données utilisées.",
         "Le dimensionnement du béton selon CIRSOC 201 provient d'une implémentation unique dans le moteur.",
         "Estimations de l'erreur de maillage pour les plaques et les coques, présentées comme des estimations, jamais comme certifiées."
       ]

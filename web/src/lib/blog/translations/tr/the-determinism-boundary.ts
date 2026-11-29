@@ -219,7 +219,7 @@ const body: PostBody = {
         "Global denge: geometri, malzeme veya mesnetlerden bağımsız olarak ΣR = P.",
         "Rijitlik matrisinin simetrisi: yapısı gereği K = Kᵀ.",
         "Mekanizması olmayan her yapı için K'nın pozitif tanımlılığı.",
-        "Rijit cisim dönüşümleri altında değişmezlik: bir modeli ötelemek veya döndürmek iç kuvvetleri değiştirmez."
+        "Geometri, kesit eksenleri, yükler ve mesnet doğrultuları birlikte döndürüldüğünde kuvvetler ve momentler karşılık gelen yerel eksenlerde aynıdır. Rijit öteleme de bunları korur."
       ]
     },
     {

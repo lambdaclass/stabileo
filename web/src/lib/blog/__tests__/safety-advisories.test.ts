@@ -150,6 +150,11 @@ it.each(releaseRangeLocales)('known wrong result: #2595 — %s dates the first t
   const note = blocks.find(block => block.k === 'note')!;
   expect(note.t).toMatch(releaseRange);
   expect(note.t).toContain(fixedRanges[locale]);
+  if (locale === 'it') {
+    const clause = ': ' + fixedRanges.it;
+    expect(note.t).toContain(clause);
+    expect(note.t.replace(clause, ': non ' + fixedRanges.it)).not.toContain(clause);
+  }
 });
 
 const releaseRange = /SA-2026-001(?!\d).{1,12}(?<!\d)004(?!\d).{1,60}(?<![\d.])0\.2\.0(?!\d|\.\d).{1,30}SA-2026-005(?!\d).{1,12}(?<!\d)020(?!\d).{1,60}(?<![\d.])0\.3\.0(?!\d|\.\d)/;

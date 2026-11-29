@@ -197,7 +197,7 @@ it('known wrong result: #2595 — depth alone governs the rectangular column ele
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
 });
 
-it.skip.each([0.30, 0.31, 0.32, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column, width %s', b => {
+it.each([0.30, 0.31, 0.32, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column, width %s', b => {
   const cover = 0.04;
   const out = run(rcColumn, { b, cover, perFace: 2 });
   const spacing = Math.min(b, 16 * 0.020, 48 * 0.010);

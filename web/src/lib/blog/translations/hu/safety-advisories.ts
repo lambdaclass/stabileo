@@ -1122,7 +1122,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Egy ív egyenes szakaszai az egyenes rúd alapértelmezett helyi tengelyeit kapták, amelyek a függőlegestől 2,56°-on belüli rúdnál a globális X tengelyt veszik referenciának. Az X–Z síkon kívüli ívnél ez a vállaknál lévő, közel függőleges szakaszok keresztmetszetét 90°-kal elforgatta: ott Iy és Iz felcserélődött. Egy 40 szakaszos, Y–Z síkú félkörívnél a tetőpont lehajlása 15 %-kal kisebbre jött ki. A motor görbe rúdjait és a Rudak lap (PRO) ív eszközével rajzolt íveket érinti, ha egy szakasz közel függőleges; az alaprajzi görbéket nem. A korábban mentett ívek a projekt megnyitásakor megkapják a javított tengelyeket."
+      "t": "Egy ív egyenes szakaszai az egyenes rúd alapértelmezett helyi tengelyeit kapták, amelyek a függőlegestől 2,56°-on belüli rúdnál a globális X tengelyt veszik referenciának. Az Y–Z síkú ív példájában ez a vállaknál lévő, közel függőleges szakaszok keresztmetszetét 90°-kal elforgatta: ott Iy és Iz felcserélődött. Egy 40 szakaszos, Y–Z síkú félkörívnél a tetőpont lehajlása 15 %-kal kisebbre jött ki. A motor görbe rúdjait és a Rudak lap (PRO) ív eszközével rajzolt íveket érinti, ha egy szakasz közel függőleges; az alaprajzi görbéket nem. A korábban mentett ívek a projekt megnyitásakor megkapják a javított tengelyeket."
     },
     {
       "k": "ext",
@@ -1136,7 +1136,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A kötélszámítás az Ernst-modulust, vagyis a saját súlya alatt belógó kötél húrtörvényének érintőjét úgy használta, mintha az egyenes húrtól mért szelő lenne. A belógás húrhosszt köt le, így egy adott megnyúláshoz a kötélnek nagyobb húzóerő kell, mint EA·ε, nem kisebb. Ahol a kötélerőt egyedül az egyensúly határozza meg, a húzóerő helyes volt; ahol a kötél más rudakkal osztozik a terhen (kipányvázott árboc, keretet merevítő kötél), a kötél túl kis húzóerőt kapott, a mellette lévő rudak pedig túl nagyot: a tesztárbocban 5,18 kN helyett 4,34 kN-t, kisebb terheknél pedig az iteráció nem konvergált. Az alkalmazásban azokat a 3D modelleket érinti, amelyekben „kötél” viselkedésű rudak vannak, és az anyaguknak van sűrűsége."
+      "t": "A kötélszámítás az Ernst-modulust, vagyis a saját súlya alatt belógó kötél húrtörvényének érintőjét úgy használta, mintha az egyenes húrtól mért szelő lenne. A belógás húrhosszt köt le, így egy adott megnyúláshoz a kötélnek nagyobb húzóerő kell, mint EA·ε, nem kisebb. Ahol a kötélerőt egyedül az egyensúly határozza meg, a húzóerő helyes volt; ahol a kötél más rudakkal osztozik a terhen (kipányvázott árboc, keretet merevítő kötél), a kötél túl kis húzóerőt kapott, a mellette lévő rudak pedig túl nagyot: a tesztárbocban 5,18 kN helyett 4,34 kN-t, kisebb terheknél pedig az iteráció nem konvergált. Az alkalmazásban azokat a 3D modelleket érinti, amelyekben „kötél” viselkedésű rudak vannak, és az anyaguknak van sűrűsége. Itt ε = (Lch − L₀)/L₀ a végpontok közötti Lch húrhossz és a feszültségmentes L₀ hossz alapján. Az anyag nyúlását a kábel mentén mérjük."
     },
     {
       "k": "ul",

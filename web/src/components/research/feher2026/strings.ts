@@ -17,8 +17,8 @@ const en = {
   method: 'We model the strip with 60 members of Stabileo’s production 2D co-rotational frame (EA·L²/EI = 8·10⁵π², so the axial strain stays below 10⁻⁴). For this experiment the engine gained two things: prescribed end rotations and displacements in geometrically nonlinear analysis, and analyses that continue from a converged state. We reach the first state the way the paper does: the clamps turn while B slides, then B is clamped and moved to sin 1, then the load is applied. After that the actuators move in steps of 0.02 rad. Every state is checked for stability: its tangent stiffness must be positive definite.',
   convention: 'How Θ and Δ map to the end tangents was settled against the figures. Θ is half the difference of the tangents and Δ their sum: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. With this reading the shapes of Figure 9(c) fall on the corners of the rectangle, where Figure 9(b) labels them; with Δ as the half sum they would fall halfway along its sides.',
   runHeading: 'What the run shows',
-  runText: 'Every state along the path is stable and none jumps from its neighbour: the midpoint height goes smoothly from y(1/2) = {start} on the arch to {end} on the inverted shape, at the same clamp angles.',
-  cusp: 'The rectangle has to go around the cusp, near (Θ, Δ) = (1.2, 1.2). With its far corner at Δ = 0.6 the strip comes back as an arch. With Θ = 1.05 the path crosses the fold where the arch stops existing, and no equilibrium is found nearby: the strip would snap there.',
+  runText: 'Every sampled state is stable and none jumps from its neighbour: the midpoint height goes smoothly from y(1/2) = {start} on the arch to {end} on the inverted shape, at the same clamp angles.',
+  cusp: 'The rectangle has to go around the cusp, near (Θ, Δ) = (1.2, 1.2). With its far corner at Δ = 0.6 the strip comes back as an arch. With Θ = 1.05, the solver found no nearby equilibrium. A possible fold could explain the stop.',
   tryBelow: 'Try Δ = 0.6',
   tryFold: 'Try Θ = 1.05',
   limitsHeading: 'Limitations',
@@ -45,7 +45,7 @@ const en = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Journal version',
 
-  interactive: 'The app opens on the paper’s case. Its sliders change the load, how it is spread, the number of members and the far corner of the rectangle, and every change recomputes live; “Back to the paper” restores Section 3.4. Under a lighter load the cusp moves and the same rectangle brings the arch back; under a heavier one the path meets a fold and the strip snaps.',
+  interactive: 'The app opens on the paper’s case. Its sliders change the load, how it is spread, the number of members and the far corner of the rectangle, and every change recomputes live; “Back to the paper” restores Section 3.4. Under a lighter load the cusp moves and the same rectangle brings the arch back; under a heavier one the solver found no nearby equilibrium. A possible fold could explain the stop.',
   tryLight: 'Try q = 1.5',
   tryHeavy: 'Try q = 4',
   why: {
@@ -118,8 +118,8 @@ const es: Strings = {
   method: 'Modelamos la lámina con 60 barras del pórtico 2D corrotacional de producción de Stabileo (EA·L²/EI = 8·10⁵π², así la deformación axial queda por debajo de 10⁻⁴). Para este experimento el motor sumó dos cosas: giros y desplazamientos impuestos en el análisis geométricamente no lineal, y análisis que continúan desde un estado convergido. Llegamos al primer estado como el artículo: las mordazas giran mientras B desliza, después B se fija y se lleva a sin 1, y recién entonces se aplica la carga. Desde ahí los actuadores avanzan de a 0,02 rad. En cada estado se verifica la estabilidad: la rigidez tangente tiene que ser definida positiva.',
   convention: 'Cómo se traducen Θ y Δ en las tangentes extremas lo definimos contra las figuras. Θ es la semidiferencia de las tangentes y Δ su suma: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Con esta lectura las formas de la figura 9(c) caen en las esquinas del rectángulo, donde las rotula la figura 9(b); si Δ fuera la semisuma caerían a mitad de sus lados.',
   runHeading: 'Qué muestra la corrida',
-  runText: 'Todos los estados del camino son estables y ninguno salta respecto del anterior: la altura del punto medio pasa en forma continua de y(1/2) = {start} en el arco a {end} en la forma invertida, con los mismos ángulos de mordaza.',
-  cusp: 'El rectángulo tiene que rodear la cúspide, cerca de (Θ, Δ) = (1,2, 1,2). Con la esquina lejana en Δ = 0,6 la lámina vuelve como arco. Con Θ = 1,05 el camino cruza el pliegue donde el arco deja de existir y no hay un equilibrio cercano: ahí la lámina saltaría.',
+  runText: 'Todos los estados muestreados son estables y ninguno salta respecto del anterior: la altura del punto medio pasa en forma continua de y(1/2) = {start} en el arco a {end} en la forma invertida, con los mismos ángulos de mordaza.',
+  cusp: 'El rectángulo tiene que rodear la cúspide, cerca de (Θ, Δ) = (1,2, 1,2). Con la esquina lejana en Δ = 0,6 la lámina vuelve como arco. Con Θ = 1,05, el cálculo no encontró un equilibrio cercano. Un posible pliegue explicaría la detención.',
   tryBelow: 'Probá Δ = 0,6',
   tryFold: 'Probá Θ = 1,05',
   limitsHeading: 'Limitaciones',
@@ -146,7 +146,7 @@ const es: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versión de la revista',
 
-  interactive: 'La app arranca en el caso del artículo. Sus controles cambian la carga, cómo se reparte, la cantidad de barras y la esquina lejana del rectángulo, y cada cambio se recalcula en vivo; «Volver al artículo» restaura la sección 3.4. Con una carga menor la cúspide se mueve y el mismo rectángulo devuelve el arco; con una mayor el camino encuentra un pliegue y la lámina salta.',
+  interactive: 'La app arranca en el caso del artículo. Sus controles cambian la carga, cómo se reparte, la cantidad de barras y la esquina lejana del rectángulo, y cada cambio se recalcula en vivo; «Volver al artículo» restaura la sección 3.4. Con una carga menor la cúspide se mueve y el mismo rectángulo devuelve el arco; con una mayor el cálculo no encontró un equilibrio cercano. Un posible pliegue explicaría la detención.',
   tryLight: 'Probá q = 1,5',
   tryHeavy: 'Probá q = 4',
   why: {
@@ -218,8 +218,8 @@ const pt: Strings = {
   method: 'Modelamos a lâmina com 60 barras do pórtico 2D corrotacional de produção do Stabileo (EA·L²/EI = 8·10⁵π², assim a deformação axial fica abaixo de 10⁻⁴). Para este experimento o motor ganhou duas coisas: rotações e deslocamentos impostos na análise geometricamente não linear, e análises que continuam a partir de um estado convergido. Chegamos ao primeiro estado como o artigo: as garras giram enquanto B desliza, depois B é fixado e levado a sin 1, e só então a carga é aplicada. Daí em diante os atuadores avançam em passos de 0,02 rad. Em cada estado verificamos a estabilidade: a rigidez tangente deve ser definida positiva.',
   convention: 'Como Θ e Δ se traduzem nas tangentes das extremidades foi definido a partir das figuras. Θ é a semidiferença das tangentes e Δ a sua soma: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Com essa leitura as formas da figura 9(c) caem nos cantos do retângulo, onde a figura 9(b) as rotula; se Δ fosse a semissoma, cairiam no meio dos lados.',
   runHeading: 'O que a execução mostra',
-  runText: 'Todos os estados do caminho são estáveis e nenhum salta em relação ao anterior: a altura do ponto médio passa de forma contínua de y(1/2) = {start} no arco a {end} na forma invertida, com os mesmos ângulos das garras.',
-  cusp: 'O retângulo precisa contornar a cúspide, perto de (Θ, Δ) = (1,2, 1,2). Com o canto distante em Δ = 0,6 a lâmina volta como arco. Com Θ = 1,05 o caminho cruza a dobra onde o arco deixa de existir e não há equilíbrio próximo: ali a lâmina saltaria.',
+  runText: 'Todos os estados amostrados são estáveis e nenhum salta em relação ao anterior: a altura do ponto médio passa de forma contínua de y(1/2) = {start} no arco a {end} na forma invertida, com os mesmos ângulos das garras.',
+  cusp: 'O retângulo precisa contornar a cúspide, perto de (Θ, Δ) = (1,2, 1,2). Com o canto distante em Δ = 0,6 a lâmina volta como arco. Com Θ = 1,05, o cálculo não encontrou equilíbrio próximo. Uma possível dobra explicaria a parada.',
   tryBelow: 'Experimente Δ = 0,6',
   tryFold: 'Experimente Θ = 1,05',
   limitsHeading: 'Limitações',
@@ -246,7 +246,7 @@ const pt: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versão da revista',
 
-  interactive: 'O app abre no caso do artigo. Seus controles mudam a carga, como ela se distribui, o número de barras e o canto distante do retângulo, e cada mudança é recalculada ao vivo; «Voltar ao artigo» restaura a seção 3.4. Com uma carga menor a cúspide se move e o mesmo retângulo traz o arco de volta; com uma maior o caminho encontra uma dobra e a lâmina salta.',
+  interactive: 'O app abre no caso do artigo. Seus controles mudam a carga, como ela se distribui, o número de barras e o canto distante do retângulo, e cada mudança é recalculada ao vivo; «Voltar ao artigo» restaura a seção 3.4. Com uma carga menor a cúspide se move e o mesmo retângulo traz o arco de volta; com uma maior o cálculo não encontrou equilíbrio próximo. Uma possível dobra explicaria a parada.',
   tryLight: 'Experimente q = 1,5',
   tryHeavy: 'Experimente q = 4',
   why: {
@@ -318,8 +318,8 @@ const hu: Strings = {
   method: 'A csíkot a Stabileo éles üzemű, síkbeli korotációs keretelemével modellezzük, alapesetben 60 rúddal (EA·L²/EI = 8·10⁵π², így a tengelyirányú alakváltozás 10⁻⁴ alatt marad). Ehhez a kísérlethez a számítómag két képességet kapott: előírt végelfordulásokat és elmozdulásokat geometriailag nemlineáris analízisben, valamint egy konvergált állapotból folytatott analízist. Az első állapotot úgy érjük el, ahogy a cikk: a befogások elfordulnak, miközben B szabadon csúszik, majd B-t rögzítjük és sin 1 távolságra visszük, és csak ezután működtetjük a terhet. Innen az aktuátorok 0,02 rad lépésekben mozognak. Minden állapot stabilitását ellenőrizzük: az érintő merevségi mátrixnak pozitív definitnek kell lennie.',
   convention: 'Azt, hogy Θ és Δ hogyan adja a végérintőket, az ábrák alapján rögzítettük. Θ az érintők különbségének fele, Δ az összegük: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Ezzel az olvasattal a 9(c) ábra alakjai a téglalap sarkaira esnek, ahol a 9(b) ábra jelöli őket; ha Δ a félösszeg volna, az oldalak felére esnének.',
   runHeading: 'Mit mutat a futtatás',
-  runText: 'Az út minden állapota stabil, és egyik sem ugrik el a szomszédjától: a középpont magassága folytonosan változik az ív y(1/2) = {start} értékétől az átfordult alak {end} értékéig, ugyanazoknál a befogási szögeknél.',
-  cusp: 'A téglalapnak meg kell kerülnie a csúcspontot, amely a (Θ, Δ) = (1,2, 1,2) közelében van. Ha a távoli sarok Δ = 0,6-nál van, a csík ívként tér vissza. Θ = 1,05 esetén az út átlépi azt a redőt, ahol az ív megszűnik létezni, és a közelben nincs egyensúlyi helyzet: itt a csík átpattanna.',
+  runText: 'Minden mintavételezett állapot stabil, és egyik sem ugrik el a szomszédjától: a középpont magassága folytonosan változik az ív y(1/2) = {start} értékétől az átfordult alak {end} értékéig, ugyanazoknál a befogási szögeknél.',
+  cusp: 'A téglalapnak meg kell kerülnie a csúcspontot, amely a (Θ, Δ) = (1,2, 1,2) közelében van. Ha a távoli sarok Δ = 0,6-nál van, a csík ívként tér vissza. Θ = 1,05 esetén, a megoldó nem talált közeli egyensúlyt. A leállás egyik magyarázata egy lehetséges redő.',
   tryBelow: 'Próbálja ki: Δ = 0,6',
   tryFold: 'Próbálja ki: Θ = 1,05',
   limitsHeading: 'Korlátok',
@@ -346,7 +346,7 @@ const hu: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Folyóiratváltozat',
 
-  interactive: 'Az alkalmazás a cikk esetével indul. A csúszkák a terhet, annak eloszlását, a rudak számát és a téglalap távoli sarkát változtatják, és minden változtatás élőben újraszámol; a „Vissza a cikkhez” gomb visszaállítja a 3.4. szakasz esetét. Kisebb teher alatt a csúcspont elmozdul, és ugyanaz a téglalap visszahozza az ívet; nagyobb teher alatt az út redőbe ütközik, és a csík átpattan.',
+  interactive: 'Az alkalmazás a cikk esetével indul. A csúszkák a terhet, annak eloszlását, a rudak számát és a téglalap távoli sarkát változtatják, és minden változtatás élőben újraszámol; a „Vissza a cikkhez” gomb visszaállítja a 3.4. szakasz esetét. Kisebb teher alatt a csúcspont elmozdul, és ugyanaz a téglalap visszahozza az ívet; nagyobb teher alatt a megoldó nem talált közeli egyensúlyt. A leállás egyik magyarázata egy lehetséges redő.',
   tryLight: 'Próbálja ki: q = 1,5',
   tryHeavy: 'Próbálja ki: q = 4',
   why: {
@@ -418,8 +418,8 @@ const it: Strings = {
   method: 'Modelliamo la striscia con 60 aste del telaio 2D co-rotazionale di produzione di Stabileo (EA·L²/EI = 8·10⁵π², così la deformazione assiale resta sotto 10⁻⁴). Per questo esperimento il motore ha acquisito due cose: rotazioni e spostamenti imposti alle estremità nell’analisi geometricamente non lineare, e analisi che proseguono da uno stato convergente. Raggiungiamo il primo stato come fa l’articolo: i morsetti ruotano mentre B scorre, poi B viene bloccato e spostato a sin 1, poi si applica il carico. Dopo di che gli attuatori si muovono a passi di 0.02 rad. Ogni stato è verificato per la stabilità: la sua rigidezza tangente deve essere definita positiva.',
   convention: 'Come Θ e Δ si traducono nelle tangenti agli estremi è stato stabilito confrontandosi con le figure. Θ è la metà della differenza delle tangenti e Δ la loro somma: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Con questa lettura le forme della Figura 9(c) cadono sugli angoli del rettangolo, dove la Figura 9(b) le indica; con Δ come semisomma cadrebbero a metà dei suoi lati.',
   runHeading: 'Cosa mostra l’esecuzione',
-  runText: 'Ogni stato lungo il percorso è stabile e nessuno salta rispetto al vicino: l’altezza del punto medio passa con continuità da y(1/2) = {start} sull’arco a {end} sulla forma invertita, con gli stessi angoli agli incastri.',
-  cusp: 'Il rettangolo deve aggirare la cuspide, vicino a (Θ, Δ) = (1.2; 1.2). Con il suo angolo opposto a Δ = 0.6 la lamina torna come arco. Con Θ = 1.05 il percorso attraversa una piega: il solutore non trova un equilibrio vicino e la lamina potrebbe scattare.',
+  runText: 'Ogni stato campionato è stabile e nessuno salta rispetto al vicino: l’altezza del punto medio passa con continuità da y(1/2) = {start} sull’arco a {end} sulla forma invertita, con gli stessi angoli agli incastri.',
+  cusp: 'Il rettangolo deve aggirare la cuspide, vicino a (Θ, Δ) = (1.2; 1.2). Con il suo angolo opposto a Δ = 0.6 la lamina torna come arco. Con Θ = 1.05, il solutore non trova un equilibrio vicino e la lamina potrebbe scattare. Una possibile piega spiegherebbe l’arresto.',
   tryBelow: 'Prova Δ = 0.6',
   tryFold: 'Prova Θ = 1.05',
   limitsHeading: 'Limiti',
@@ -446,7 +446,7 @@ const it: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versione su rivista',
 
-  interactive: 'L’app si apre sul caso dell’articolo. I suoi cursori cambiano il carico, come è distribuito, il numero di aste e l’angolo opposto del rettangolo, e il calcolo riparte quando confermi la modifica; “Torna all’articolo” ripristina la Sezione 3.4. Con un carico più leggero la cuspide si sposta e lo stesso rettangolo riporta l’arco; con uno più pesante il percorso incontra una piega e la lamina potrebbe scattare.',
+  interactive: 'L’app si apre sul caso dell’articolo. I suoi cursori cambiano il carico, come è distribuito, il numero di aste e l’angolo opposto del rettangolo, e il calcolo riparte quando confermi la modifica; “Torna all’articolo” ripristina la Sezione 3.4. Con un carico più leggero la cuspide si sposta e lo stesso rettangolo riporta l’arco; con uno più pesante il solutore non trova un equilibrio vicino e la lamina potrebbe scattare. Una possibile piega spiegherebbe l’arresto.',
   tryLight: 'Prova q = 1.5',
   tryHeavy: 'Prova q = 4',
   why: {
@@ -455,7 +455,7 @@ const it: Strings = {
     items: [
       { title: 'Cosa abbiamo escluso: mesh, allungamento e convenzione degli angoli', body: 'Mesh: da 96 a 192 aste nessun valore della tabella cambia di più dello 0.1 %, e un test del motore verifica che l’errore del telaio scende con il quadrato della lunghezza dell’asta su archi circolari esatti. Allungamento: la rigidezza assiale mantiene la deformazione sotto 10⁻⁴, e la lamina scarica a Θ = 1 giace sulla circonferenza esatta con uno scarto di 3·10⁻⁵ del suo raggio. Convenzione: con Δ letto come somma delle tangenti agli estremi, le cinque forme cadono dove la Figura 9(b) le indica; con la semisomma non cadrebbero lì.' },
       { title: 'Sezione 3.2 e Tabella 1: gli scarti maggiori riguardano il carico sulla prima metà della lunghezza d’arco', body: 'Con il carico uniforme i quattro valori della Sezione 3.2 e della Tabella 1 sono entro l’1.2–2.7 % dell’articolo. Con il carico sulla prima metà della lunghezza d’arco sono tutti fuori: il carico limite in (0.9; 0) è inferiore del 5.4 %, il miglior carico limite lungo Θ = 0.66 è inferiore del 6.5 % e si trova 0.2 più in basso in Δ, e la curvatura in (0.64; 1.16) è superiore del 12 % perché quel punto sta sulla nostra curva di biforcazione, dove la curvatura cambia rapidamente. Il nostro è Q = 2 sulla prima metà della lunghezza d’arco, verticale e di direzione fissa, con lo stesso totale del carico uniforme. Anche con angoli simmetrici il carico su un solo lato rompe la simmetria. Il confronto con un carico su metà della luce orizzontale resta da eseguire. L’articolo riporta questi valori arrotondati (≈ 2.5, ≈ 4.0), quindi parte dello scarto può essere dovuta all’arrotondamento.' },
-      { title: 'Dopo uno scatto, la statica non decide dove atterra la lamina', body: 'Due righe della Tabella 1 sono raggiunte dopo uno scatto: caricato da fermo, l’arco perde stabilità prima di q = 2.5 e salta in un altro stato stabile. Su quale stato atterri lo decide la dinamica del salto, che un modello quasi statico non ha. Spingiamo la lamina lungo il suo modo critico, la forma in cui perde stabilità, e manteniamo lo stato stabile a cui porta. Con il carico uniforme in (0.64; 1.16) atterra dove atterra l’articolo: 11.38 contro 11.7. Con il carico sulla prima metà della lunghezza d’arco in (0.96; 0) atterra su uno stato con curvatura 14.1, mentre l’articolo riporta 7.6, un altro stato stabile agli stessi angoli.' },
+      { title: 'Dopo uno scatto, la statica non decide dove atterra la lamina', body: 'Due righe della Tabella 1 sono raggiunte dopo uno scatto: caricato da fermo, l’arco perde stabilità prima di q = 2.5 e salta in un altro stato stabile. Su quale stato atterri lo decide la dinamica del salto, che un modello quasi statico non ha. Spingiamo la lamina lungo il suo modo critico, la forma in cui perde stabilità, e manteniamo lo stato stabile a cui porta. Con il carico uniforme in (0.64; 1.16) atterra dove atterra l’articolo: 11.38 contro 11.7. Con il carico sulla prima metà della lunghezza d’arco in (0,96; 0) atterra su uno stato con curvatura 14.1, mentre l’articolo riporta 7.6, un altro stato stabile agli stessi angoli.' },
       { title: 'La forma 4 sta accanto alla cuspide, dove l’altezza cambia rapidamente', body: 'Le forme 1, 2, 3 e 5 concordano entro 0.005 della lunghezza della lamina. La forma 4 sta appena oltre la cuspide, dove l’altezza del punto medio cala rapidamente al crescere di Δ: il nostro percorso passa per l’altezza dell’articolo a Δ ≈ 1.22 invece di 1.3. Le altezze dell’articolo derivano dalla digitalizzazione della sua figura, che aggiunge circa ±0.005.' },
       { title: 'La soglia di curvatura del percorso', body: 'L’articolo mantiene la curvatura lungo il percorso sotto 6. La nostra forma invertita alla fine del percorso, che corrisponde alla Figura 9(c), raggiunge circa 10.6 vicino agli incastri. L’articolo può applicare la soglia a un’altra parte del percorso o misurare la curvatura in modo diverso; la riportiamo e non la applichiamo.' },
       { title: 'Due modelli numerici della stessa lamina', body: 'L’articolo risolve l’elastica inestensibile con un proprio metodo numerico. Stabileo risolve la lamina con aste di telaio che seguono la sua rotazione (una formulazione corotazionale): ogni asta è una trave rettilinea il cui allungamento e le cui rotazioni di estremità, misurati dalla sua corda, danno le forze, e la sua rigidezza tangente include come lo sforzo normale e i momenti di estremità cambiano con la geometria. Il raffinamento mostra la convergenza della risposta discretizzata. EA resta finito e la deformazione assiale misurata resta sotto 10⁻⁴. Non può recuperare un diverso enunciato del problema: se il carico, gli angoli o gli arrotondamenti differiscono, il solutore risponde al nostro enunciato, non a quello dell’articolo.' },
@@ -518,8 +518,8 @@ const zh: Strings = {
   method: '我们用 Stabileo 生产环境 2D 共旋框架的 60 根杆件来模拟板条（EA·L²/EI = 8·10⁵π²，因此轴向应变保持在 10⁻⁴ 以下）。为本试验，计算引擎新增了两项功能：几何非线性分析中给定的端部转角和位移，以及从已收敛状态继续进行的分析。我们按论文的方式到达第一个状态：夹具转动的同时 B 滑动，然后将 B 固定并移到 sin 1，再施加荷载。之后作动器以 0.02 rad 为步长移动。每个状态都要检查稳定性：其切线刚度必须正定。',
   convention: 'Θ 和 Δ 如何对应端部切线，是依据图来确定的。Θ 是切线差的一半，Δ 是切线之和：θ(A) = Θ + Δ/2，θ(B) = Δ/2 − Θ。按这种读法，图 9(c) 的各形状正好落在矩形的角点上，与图 9(b) 的标注一致；若把 Δ 取为半和，则它们会落在各边的中点。',
   runHeading: '运行结果显示了什么',
-  runText: '路径上的每个状态都是稳定的，且没有一个状态与其相邻状态之间发生跳变：在相同的夹具角度下，中点高度从拱形的 y(1/2) = {start} 平滑地变到反向形状的 {end}。',
-  cusp: '矩形必须绕过尖点，该点在 (Θ, Δ) = (1.2, 1.2) 附近。远端角点取 Δ = 0.6 时，板条会以拱形返回。取 Θ = 1.05 时，路径越过拱不再存在的折点，附近找不到平衡状态：板条会在该处突跳。',
+  runText: '每个采样状态都是稳定的，且没有一个状态与其相邻状态之间发生跳变：在相同的夹具角度下，中点高度从拱形的 y(1/2) = {start} 平滑地变到反向形状的 {end}。',
+  cusp: '矩形必须绕过尖点，该点在 (Θ, Δ) = (1.2, 1.2) 附近。远端角点取 Δ = 0.6 时，板条会以拱形返回。取 Θ = 1.05 时, 求解器未找到邻近平衡态，可能遇到了折点。',
   tryBelow: '试试 Δ = 0.6',
   tryFold: '试试 Θ = 1.05',
   limitsHeading: '局限',
@@ -546,7 +546,7 @@ const zh: Strings = {
   paper: '预印本 (arXiv:2509.12916v1)',
   journal: '期刊版本',
 
-  interactive: '应用打开时显示论文的算例。其滑块可改变荷载、荷载的分布方式、杆件数量和矩形的远端角点，每次更改都会实时重新计算；「返回论文」可恢复第 3.4 节。荷载较小时，尖点会移动，同一个矩形能使拱返回；荷载较大时，路径会遇到折点，板条发生突跳。',
+  interactive: '应用打开时显示论文的算例。其滑块可改变荷载、荷载的分布方式、杆件数量和矩形的远端角点，每次更改都会实时重新计算；「返回论文」可恢复第 3.4 节。荷载较小时，尖点会移动，同一个矩形能使拱返回；荷载较大时 求解器未找到邻近平衡态，可能遇到了折点。',
   tryLight: '试试 q = 1.5',
   tryHeavy: '试试 q = 4',
   why: {

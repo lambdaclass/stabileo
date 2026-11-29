@@ -680,7 +680,6 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2595"]
 fn reported_shear_operands_reproduce_nominal_capacity() {
     for tw in [0.0065938, 0.007, 0.002] {
         let m = member(json!({"Fy": 250.0, "h": 0.3, "tw": tw, "tf": 0.01}));
@@ -693,7 +692,6 @@ fn reported_shear_operands_reproduce_nominal_capacity() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2595"]
 fn shear_lag_trace_uses_the_actual_length_on_both_sides_of_the_cap() {
     for (offset, length) in [(25.0, 100.4), (15.0, 100.0), (10.0, 100.0), (5.0, 100.0)] {
         let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));

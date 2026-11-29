@@ -72,8 +72,8 @@ function checkEquations(equations: string) {
   expect(equations).toMatch(/ξ = 5\s*%/);
   expect(equations).toMatch(/K = \[\[1020, −20\], \[−20, 1230\]\] kN\/m(?![\p{L}\p{N}·/])/u);
   expect(equations).toContain('det(K − ω²M) = 0');
-  expect(equations).toContain('Sa = 1 m/s²');
-  expect(equations).toContain('Γ²Sa');
+  expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
+  expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
   expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
 }
 
@@ -82,6 +82,7 @@ it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s']])('known wrong result: #
 });
 
 it('supplies complete keys with the same numbers in all public locales', () => {
+  checkEquations(translations.en.equations);
   for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const) {
     expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
     checkEquations(translations[locale].equations);
@@ -122,6 +123,6 @@ it.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595
   expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
 });
 
-it.skip.each([['1 m/s²', '1 m/s²·s'], ['Γ²Sa', '−Γ²Sa']])('known wrong result: #2595 — reject the changed CQC quantity %s to %s', (from, to) => {
+it.each([['1 m/s²', '1 m/s²·s'], ['Γ²Sa', '−Γ²Sa']])('known wrong result: #2595 — reject the changed CQC quantity %s to %s', (from, to) => {
   for (const copy of Object.values(translations)) expect(() => checkEquations(copy.equations.replace(from, to))).toThrow();
 });

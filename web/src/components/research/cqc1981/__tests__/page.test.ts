@@ -67,6 +67,7 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s Checks paragraph i
 });
 
 function checkRoofInventory(paragraph: string, checks: typeof validation.checks) {
+  expect(paragraph).toContain('≤ 1 × 10⁻⁸');
   expect(checks).toHaveLength(9);
   for (const check of checks) {
     expect(check.tolerance).toBeLessThanOrEqual(1e-8);
@@ -111,6 +112,6 @@ it('known wrong result: #2595 — the published native bound includes equality',
   }
 });
 
-it.skip('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
+it('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
   expect(() => checkRoofInventory(translations.it.tolerance.replace('≤', '≥'), validation.checks)).toThrow();
 });

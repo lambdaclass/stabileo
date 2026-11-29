@@ -302,7 +302,7 @@ describe('presets fill topology, never a dimension', () => {
   });
 });
 
-it.skip.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace retains fractional connection dimensions', kind => {
+it.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace retains fractional connection dimensions', kind => {
   const end: EndConnection = kind === 'bolted'
     ? { kind, connected: 'legH', diameterMm: 20, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 100.4 }
     : { kind, connected: 'legH', weld: 'longitudinal', lengthMm: 100.4 };

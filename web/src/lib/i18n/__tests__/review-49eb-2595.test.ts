@@ -43,16 +43,16 @@ it.each([
 it.each([
   ['it', feher.it.halfShort, /prima metà della lunghezza d’arco/i],
   ['it', feher.it.startLost, /solutore.*stato iniziale.*possibile.*scatto/i],
-  ['it', STRINGS.it.springsFoamComparison, /0\.003.*margine.*0\.002/],
+  ['it', STRINGS.it.springsFoamComparison, /0,003.*margine.*0,002/],
   ['it', STRINGS.it.formMethod, /forza assiale di trazione divisa per la lunghezza/],
   ['it', hubTranslations.it['tools.topic.beams.lead'], /travature reticolari.*sforzi assiali.*spostamenti nodali/],
 ] as const)('known wrong result: #2595 — %s describes the tool output %s', (_, text, condition) => {
   expect(text).toMatch(condition);
 });
 
-it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (_locale, copy) => {
-  expect(copy.springsFoamComparison).toMatch(/0\.003(?!\d).*±0\.002(?!\d)/);
-  expect(copy.springsNoReference).toContain('±0.002');
+it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (locale, copy) => {
+  expect(copy.springsFoamComparison).toMatch(locale === 'it' ? /0,003(?!\d).*±0,002(?!\d)/ : /0\.003(?!\d).*±0\.002(?!\d)/);
+  expect(copy.springsNoReference).toContain(locale === 'it' ? '±0,002' : '±0.002');
 });
 
 it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {

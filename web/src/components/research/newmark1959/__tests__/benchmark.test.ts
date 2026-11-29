@@ -12,8 +12,9 @@ function checkTemplate(reference: string, template: string) {
 
 function checkModelDescription(template: string) {
   const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
-  expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/^])/u);
-  expect(rendered).toMatch(/(?<!\d)7 kN(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<![+−\d.,-])3 m(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<![+−\d.,-])7 kN(?![\p{L}\p{N}·/^])/u);
+  expect(template).toMatch(/(?<![+−\d.,-])\{rho\} kg\/m³(?![\p{L}\p{N}·/^])/u);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
   expect(template).toMatch(/\{m\} t(?![\p{L}\p{N}·/^])/u);
@@ -132,7 +133,7 @@ it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595
   expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
 });
 
-it.skip.each([['{L} m', '-{L} m'], ['{L} m', '0.{L} m'], ['{F} kN', '−{F} kN'], ['{F} kN', '0.{F} kN'], ['kg/m³', 'kg/m³/s']])(
+it.each([['{L} m', '-{L} m'], ['{L} m', '0.{L} m'], ['{F} kN', '−{F} kN'], ['{F} kN', '0.{F} kN'], ['kg/m³', 'kg/m³/s']])(
   'known wrong result: #2595 — reject the changed Newmark input %s to %s', (from, to) => {
     expect(() => checkModelDescription(translations.it.description.replace(from, to))).toThrow();
   },

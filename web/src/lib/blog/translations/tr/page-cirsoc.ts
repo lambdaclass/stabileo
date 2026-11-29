@@ -80,7 +80,7 @@ const body: StandingPage['i18n']['en'] = {
         "Tek model: yapıyı çizer ya da içe aktarırsınız (DXF, IFC veya bir Excel şablonu) ve kontroller analizle aynı iç kuvvetleri kullanır; başka bir elektronik tabloya elle hiçbir şey kopyalanmaz.",
         "CIRSOC 101, 102, 103 ve 104'e göre yükler ve kombinasyonlar proje verilerinden üretilir.",
         "Her çubuk için sonuçta istem/kapasite oranı ve belirleyici madde verilir; her adım incelenebilir.",
-        "Çözücü sizin bilgisayarınızda çalışır: model çözülmek üzere hiçbir sunucuya gönderilmez. Kod açıktır (AGPL-3.0).",
+        "Analizi tarayıcıda çalıştırdığınızda çözüm bilgisayarınızda yerel olarak yapılır. Kod açıktır (AGPL-3.0).",
         "Aynı model her zaman aynı sayıları verir ve her rapor, onu üreten sürümü ve verileri kaydeder."
       ]
     },

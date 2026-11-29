@@ -219,7 +219,7 @@ const body: PostBody = {
         "Équilibre global : ΣR = P, quels que soient la géométrie, les matériaux ou les appuis.",
         "Symétrie de la matrice de rigidité : K = Kᵀ par construction.",
         "Caractère défini positif de K pour toute structure sans mécanisme.",
-        "Invariance par transformation de corps rigide : translater ou faire tourner un modèle ne modifie pas les efforts internes."
+        "Si la géométrie, les axes de section, les charges et les directions d’appui tournent ensemble, les forces et moments coïncident dans les axes locaux correspondants. Une translation rigide les conserve aussi."
       ]
     },
     {

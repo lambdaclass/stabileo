@@ -769,7 +769,7 @@ const minimumSteelException = {
 };
 
 function checkCrossover(note: Block) {
-  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/²³])/u);
+  expect(note.k === 'p' && note.t).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/^²³])/u);
   expect(note.k === 'p' && note.t).toMatch(/§9\.6\.1\.2.*§9\.6\.1\.3.*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
 }
 
@@ -808,6 +808,6 @@ it('known wrong result: #2595 — the exception depends on reinforcement require
   expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
 });
 
-it.skip('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
+it('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
   expect(() => checkCrossover({ k: 'p', t: 'Mu = 31.1 kN·m^2. §9.6.1.2, §9.6.1.3, 4/3' })).toThrow();
 });

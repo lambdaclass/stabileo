@@ -861,7 +861,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Les segments droits d'un arc prenaient les axes locaux par défaut d'une barre droite, qui, pour une barre à moins de 2,56° de la verticale, prennent l'axe X global comme référence. Dans un arc hors du plan X–Z, cela faisait tourner de 90° la section des segments presque verticaux aux naissances : Iy et Iz y étaient intervertis. Dans un demi-cercle de 40 segments dans le plan Y–Z, le déplacement à la clé était sous-estimé de 15 %. Cela concerne les poutres courbes du moteur et les arcs dessinés avec l'outil arc de l'onglet Barres (PRO) lorsqu'un segment est presque vertical ; les courbes en plan ne sont pas concernées. Les arcs enregistrés auparavant prennent les axes corrigés à l'ouverture du projet."
+      "t": "Les segments droits d'un arc prenaient les axes locaux par défaut d'une barre droite, qui, pour une barre à moins de 2,56° de la verticale, prennent l'axe X global comme référence. Dans l’exemple de l’arc dans le plan Y–Z, cela faisait tourner de 90° la section des segments presque verticaux aux naissances : Iy et Iz y étaient intervertis. Dans un demi-cercle de 40 segments dans le plan Y–Z, le déplacement à la clé était sous-estimé de 15 %. Cela concerne les poutres courbes du moteur et les arcs dessinés avec l'outil arc de l'onglet Barres (PRO) lorsqu'un segment est presque vertical ; les courbes en plan ne sont pas concernées. Les arcs enregistrés auparavant prennent les axes corrigés à l'ouverture du projet."
     },
     {
       "k": "ext",
@@ -875,7 +875,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L'analyse des câbles utilisait le module d'Ernst, la tangente de la loi de corde d'un câble suspendu sous son poids propre, comme s'il s'agissait d'une sécante depuis la corde rectiligne. La flèche consomme de la longueur de corde : pour un allongement donné, un câble a donc besoin de plus de traction que EA·ε, et non de moins. Là où l'équilibre seul fixe l'effort dans le câble, la traction était juste ; là où le câble partage la charge avec d'autres barres (un mât haubané, un câble qui contrevente un portique), le câble recevait trop peu de traction et les barres voisines en recevaient trop : dans le mât de test, 4,34 kN au lieu de 5,18 kN, et avec des charges plus faibles, l'itération ne convergeait pas. Dans l'application, cela concerne les modèles 3D comportant des barres dont le comportement est « câble » et dont le matériau a une masse volumique."
+      "t": "L'analyse des câbles utilisait le module d'Ernst, la tangente de la loi de corde d'un câble suspendu sous son poids propre, comme s'il s'agissait d'une sécante depuis la corde rectiligne. La flèche consomme de la longueur de corde : pour un allongement donné, un câble a donc besoin de plus de traction que EA·ε, et non de moins. Là où l'équilibre seul fixe l'effort dans le câble, la traction était juste ; là où le câble partage la charge avec d'autres barres (un mât haubané, un câble qui contrevente un portique), le câble recevait trop peu de traction et les barres voisines en recevaient trop : dans le mât de test, 4,34 kN au lieu de 5,18 kN, et avec des charges plus faibles, l'itération ne convergeait pas. Dans l'application, cela concerne les modèles 3D comportant des barres dont le comportement est « câble » et dont le matériau a une masse volumique. Ici ε = (Lch − L₀)/L₀ utilise la corde Lch entre extrémités et la longueur à vide L₀. La déformation du matériau se mesure le long du câble."
     },
     {
       "k": "ul",

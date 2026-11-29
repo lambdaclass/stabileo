@@ -641,11 +641,14 @@ describe.each([false, true])('compatibility section and support results, inexten
     const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
     if (figure?.kind !== 'fig') throw new Error('Missing moment diagram');
     const values = figure.sketch.diagram!.members.find(m => m.member === bar)!.values;
-    if (moment === 0) expect(values.every(([, value]) => value === 0)).toBe(true);
-    else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
+    if (moment === 0) {
+      expect(values[0]?.[0]).toBe(0);
+      expect(values.at(-1)?.[0]).toBe(1);
+      expect(values.every(([, value]) => value === 0)).toBe(true);
+    } else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
   });
 
-  it.skip.each(['x', 'z'])('known wrong result: #2595 — support force substitution retains the net force along %s', dir => {
+  it.each(['x', 'z'])('known wrong result: #2595 — support force substitution retains the net force along %s', dir => {
     const { base, tip } = cantilever();
     modelStore.addNodalLoad(base, dir === 'x' ? -1000 : 0, dir === 'z' ? -1000 : 0, 0);
     modelStore.addNodalLoad(tip, dir === 'x' ? 1000.01 : 0, dir === 'z' ? 1000.01 : 0, 0);
@@ -654,7 +657,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-1000.01) - (-1000)');
   });
 
-  it.skip('known wrong result: #2595 — two member couples balance the applied support couple exactly', () => {
+  it('known wrong result: #2595 — two member couples balance the applied support couple exactly', () => {
     const { base, tip } = cantilever();
     const other = modelStore.addNode(-4, 0);
     modelStore.addElement(base, other, 'frame');

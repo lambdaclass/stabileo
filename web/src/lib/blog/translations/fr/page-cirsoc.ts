@@ -80,7 +80,7 @@ const body: StandingPage['i18n']['en'] = {
         "Un seul modèle : vous dessinez ou importez la structure (DXF, IFC ou un gabarit Excel) et les vérifications utilisent les mêmes efforts que l'analyse, sans rien recopier à la main dans un autre tableur.",
         "Les charges et les combinaisons selon CIRSOC 101, 102, 103 et 104 sont générées à partir des données du projet.",
         "Chaque barre se termine avec son taux de travail S/R et la clause déterminante, et chaque étape peut être examinée.",
-        "Le solveur s'exécute sur votre ordinateur : le modèle n'est envoyé à aucun serveur pour être résolu. Le code est ouvert (AGPL-3.0).",
+        "Lorsque vous lancez le calcul dans le navigateur, le solveur s’exécute localement sur votre ordinateur. Le code est ouvert (AGPL-3.0).",
         "Le même modèle donne toujours les mêmes chiffres, et chaque note de calcul enregistre la version et les données qui l'ont produite."
       ]
     },

@@ -53,6 +53,7 @@ pub struct Msg {
 /// A parameter: a number rounded for display, or text.
 pub enum P {
     N(f64, i32),
+    Operand(f64),
     S(String),
 }
 
@@ -70,6 +71,7 @@ pub fn msg(key: &str, params: &[(&str, P)]) -> Msg {
     for (k, p) in params {
         let v = match p {
             P::N(x, d) => num(*x, *d),
+            P::Operand(x) => serde_json::Number::from_f64(*x).map(Value::Number).unwrap_or_else(|| num(*x, 0)),
             P::S(s) => Value::String(s.clone()),
         };
         m.insert((*k).to_string(), v);
@@ -535,7 +537,7 @@ fn effective_net_area<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
         let mut u = raw.min(lit(0.9));
         st.push(
             "d.uShearLag",
-            &[("xBar", n(xb * 1000.0, 1)), ("L", n(len * 1000.0, 0)), ("raw", n(raw.mid(), 3)), ("U", n(u.mid(), 3))],
+            &[("xBar", P::Operand(xb * 1000.0)), ("L", P::Operand(len * 1000.0)), ("raw", n(raw.mid(), 3)), ("U", n(u.mid(), 3))],
         );
         if let Some(ac) = c.connected_area.filter(|a| *a > 0.0) {
             let lower: T = q(ex::<T>(ac), ex(ag)).min(ex(1.0));
@@ -1695,8 +1697,8 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
         );
         let vn = lit::<T>(0.6) * ex::<T>(fy) * ex::<T>(aw) * cv.dv(lit(1000.0));
         let phi = lit::<T>(PHI_V) * vn;
-        st.push("g.angle", &[("b", n(b, 1)), ("t", n(t, 1)), ("Aw", n(aw, 0)), ("bt", n(bt, 1)), ("lim", n(1.10 * lim, 1)), ("Cv", n(cv.mid(), 3))]);
-        st.push("g.vn", &[("Fy", n(fy, 1)), ("Aw", n(aw, 0)), ("Cv", n(cv.mid(), 3)), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
+        st.push("g.angle", &[("b", n(b, 1)), ("t", n(t, 1)), ("Aw", P::Operand(aw)), ("bt", n(bt, 1)), ("lim", n(1.10 * lim, 1)), ("Cv", n(cv.mid(), 3))]);
+        st.push("g.vn", &[("Fy", P::Operand(fy)), ("Aw", P::Operand(aw)), ("Cv", P::Operand(cv.mid())), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
         return ShearCap { phi_vn: phi, cv, clause: "G.4" };
     }
     let d = m.h * 1000.0;
@@ -1704,7 +1706,7 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
     let tf = m.tf * 1000.0;
     let hw = d - 2.0 * tf;
     let aw = (if built_up(m) { hw } else { d }) * tw;
-    st.push("g.web", &[("d", n(d, 1)), ("tw", n(tw, 1)), ("Aw", n(aw, 0)), ("htw", n(hw / tw, 1))]);
+    st.push("g.web", &[("d", n(d, 1)), ("tw", n(tw, 1)), ("Aw", P::Operand(aw)), ("htw", n(hw / tw, 1))]);
     let htw: T = q(ex::<T>(hw), ex(tw));
     let kv = 5.0;
     let lim: T = q(ex::<T>(kv) * ex(e), ex(fy)).sqrt();
@@ -1719,7 +1721,7 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
     st.push(key, &[("htw", n(htw.mid(), 1)), ("lim", n((lit::<T>(1.10) * lim).mid(), 1)), ("Cv", n(cv.mid(), 3))]);
     let vn = lit::<T>(0.6) * ex::<T>(fy) * ex::<T>(aw) * cv.dv(lit(1000.0));
     let phi = lit::<T>(PHI_V) * vn;
-    st.push("g.vn", &[("Fy", n(fy, 1)), ("Aw", n(aw, 0)), ("Cv", n(cv.mid(), 3)), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
+    st.push("g.vn", &[("Fy", P::Operand(fy)), ("Aw", P::Operand(aw)), ("Cv", P::Operand(cv.mid())), ("Vn", n(vn.mid(), 2)), ("phiVn", n(phi.mid(), 2))]);
     ShearCap { phi_vn: phi, cv, clause: "G.2" }
 }
 

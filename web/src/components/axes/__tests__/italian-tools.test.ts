@@ -3,7 +3,6 @@ import { render } from 'svelte/server';
 import { featuresForMode, unitFeatureProfile } from '../../../../config/public-features.mjs';
 import { axesStore } from '../../../lib/axes/axes.svelte';
 import { DEFAULT_AXES } from '../../../lib/axes/frame';
-import { twoD } from '../../../lib/axes/display';
 import { ensureLocale, setLocale } from '../../../lib/i18n';
 import { solveCombinations2D, validateAndSolve2D, validateAndSolve2DAsync } from '../../../lib/engine/solver-service';
 import { modelStore, uiStore } from '../../../lib/store';
@@ -30,7 +29,8 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — Italian planar con
   uiStore.currentTool = 'influenceLine';
   uiStore.showHelpPanel = true;
   const help = render(ContextHelp).body;
-  const normal = twoD.normal.toLowerCase(), vertical = twoD.vertical.toLowerCase();
+  const effectiveUp = featuresForMode(unitFeatureProfile()).globalAxes ? up : DEFAULT_AXES.up;
+  const [vertical, normal] = effectiveUp === '+Y' ? ['y', 'z'] : ['z', 'y'];
   expect(help).toContain(`R${vertical}, Rx, M${normal}`);
   expect(help).toContain('M, V, N');
   expect(render(ToolLoadOptions).body).toContain(`title="Momento flettente (M${normal})"`);

@@ -219,7 +219,7 @@ const body: PostBody = {
         "Globales Gleichgewicht: ΣR = P, unabhängig von Geometrie, Materialien oder Auflagern.",
         "Symmetrie der Steifigkeitsmatrix: K = Kᵀ durch Konstruktion.",
         "Positive Definitheit von K für jedes Tragwerk ohne Mechanismen.",
-        "Invarianz gegenüber Starrkörpertransformationen: Ein Modell zu verschieben oder zu drehen, ändert die Schnittgrößen nicht."
+        "Werden Geometrie, Querschnittsachsen, Lasten und Lagerrichtungen gemeinsam gedreht, stimmen Kräfte und Momente in den entsprechenden lokalen Achsen überein. Eine starre Verschiebung erhält sie ebenfalls."
       ]
     },
     {

@@ -53,7 +53,7 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const certified = vi.spyOn(kernel, 'engineCertifyMembers');
   expect(runSteelCheck()).toEqual({ checked: 3 });
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
-  expect(hash).toBe('d0b98ca609412186258580ea760e2983eb9189bf7fe079083d701f4915cf2d6c');
+  expect(hash).toBe('ab1c692ec4f3b48208557de9aca43c95c93c42ce381ace22d672900779ecbaad');
   expect(certified).toHaveBeenCalledTimes(3);
   const before = checked.mock.calls.length;
   expect(memoriaInput(k => k, 'en').elements).toHaveLength(3);
@@ -78,7 +78,7 @@ it('known wrong result: #2595 — the portal prints the unit conversion and the 
   expect(runSteelCheck()).toEqual({ checked: 3 });
   for (const member of verificationStore.steel) {
     expect(member.compression?.steps).toContainEqual(expect.stringMatching(/Pn = Fcr·Ag = [\d.]+·5380·10⁻³ = [\d.]+ kN/));
-    expect(member.shear?.steps).toContainEqual(expect.stringContaining('Fy·Aw·Cv = 0,6·250·1978·1·10⁻³ = 296.71 kN'));
+    expect(member.shear?.steps).toContainEqual(expect.stringContaining(`Fy·Aw·Cv = 0,6·250·${((300 - 2 * 10.7) * 7.1).toFixed(2)}·1·10⁻³ = 296.71 kN`));
     const moment = member.elementId === 3 ? 'min(Mcr, Mp) = 90.37' : 'min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = 157.11';
     expect(member.flexureZ?.steps).toContainEqual(expect.stringContaining(moment + ' kN·m'));
   }
