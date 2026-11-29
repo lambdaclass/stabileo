@@ -65,6 +65,9 @@ export interface StairBar {
 /** The stair's section: its concrete outline and the lines its layers run on, m. */
 export interface StairSection { outline: Array<[number, number]>; run: number; rise: number; landingBottom: number; landingTop: number; tl: number; tv: number; angle: number }
 
+export const landingSurfaceZ = (shellElevation: number, thickness: number) => shellElevation + thickness / 2;
+
+
 export interface StairRow {
   family: 'stair';
   key: string; name: string; level?: string;

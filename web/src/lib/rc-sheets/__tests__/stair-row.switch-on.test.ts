@@ -172,7 +172,7 @@ describe('a stair through the sheets\' outputs', () => {
     const dims = ps.filter((p): p is Extract<typeof p, { kind: 'dimension' }> => p.kind === 'dimension').map((p) => p.text);
     const texts = ps.filter((p): p is Extract<typeof p, { kind: 'text' }> => p.kind === 'text').map((p) => p.text);
     expect(dims).toEqual(expect.arrayContaining(['60', '28 × 9 = 252', '60', '372', '17.5 × 10 = 175', '18']));
-    expect(texts).toEqual(expect.arrayContaining(['e = 18', 'NPT +3.00', 'NPT +4.75']));
+    expect(texts).toEqual(expect.arrayContaining(['e = 18', 'NPT +3.09', 'NPT +4.84']));
     const along = ps.filter((p): p is Extract<typeof p, { kind: 'dimension' }> => p.kind === 'dimension' && p.a.y === p.b.y && p.offset === -6);
     expect(along.reduce((t, p) => t + p.b.x - p.a.x, 0)).toBeCloseTo((0.6 + 2.52 + 0.6) * 1000, 6);
   });
@@ -223,7 +223,7 @@ for (const locale of ['en', 'es'] as const) {
   });
 }
 
-it.skip.each([3, -3])('known wrong result: #2670 labels the placed landing surfaces when the shell mid-plane is at %i m', async z => {
+it.each([3, -3])('known wrong result: #2670 labels the placed landing surfaces when the shell mid-plane is at %i m', async z => {
   const { stairSectionPrimitives } = await import('../plans/stair-detail');
   const { stairGhostBoxes } = await import('../rebar-3d-stairs');
   const placed = stairRow({ ...demand(), place: { x: 2, y: 5, z, dir: { x: 0, y: 1 } } }, ctx, undefined, fmt, 'cirsoc201-2025');

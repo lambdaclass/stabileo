@@ -10,7 +10,7 @@ import type { Primitive } from '../../sheets/primitives';
 import { scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import { centimetres } from '../format';
-import type { StairRow } from '../stair-row';
+import { landingSurfaceZ, type StairRow } from '../stair-row';
 import type { SheetCode } from '../types';
 import { HORM, TEXTO, arm, cm, dim, framed, label, pt, type ArmLayer, type PlanCtx } from './draw';
 import { scheduleTables } from './schedule-table';
@@ -53,8 +53,8 @@ function stairDimensions(row: StairRow, c: PlanCtx): Primitive[] {
   out.push(dim(pt(end * K, (rise - tl) * K), pt(end * K, rise * K), -3, cm(f, tl)));
   const ang = sec.angle, mid = Lb + run / 2, soffit = (mid - Lb) * Math.tan(ang) - sec.tv;
   out.push(label(pt(mid * K + Math.sin(ang) * 6 * s, soffit * K - Math.cos(ang) * 6 * s), `e = ${cm(f, sp.waist)}`, 2.2, 'center', (ang * 180) / Math.PI));
-  const z0 = row.demand.place?.z;
-  if (z0 !== undefined) {
+  if (row.demand.place) {
+    const z0 = landingSurfaceZ(row.demand.place.z, tl);
     const level = (x: number, y: number, z: number) => {
       const h = 2.2 * s;
       out.push({ kind: 'polyline', layer: TEXTO, closed: true, points: [pt(x, y), pt(x - h / 2, y + h), pt(x + h / 2, y + h)] });
