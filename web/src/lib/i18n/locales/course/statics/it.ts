@@ -64,7 +64,7 @@ const words: Translations = {
   "course.statics.fm.terms.bielaRedundant": "L’asta tagliata è l’incognita iperstatica: Xᵢ = 1 è una coppia di forze unitarie opposte sulle due facce del taglio. Oltre a spostare la struttura principale, allunga l’asta stessa, e quell’allungamento 1·1·L/EA entra in δᵢᵢ.",
   "course.statics.fm.terms.springs": "Molle: rᵢ·rⱼ/k",
   "course.statics.fm.terms.springsWhy": "Una molla si deforma di R/k, quindi contribuisce con rᵢ·rⱼ/k: r è la forza della molla in ciascuno stato e k la sua rigidezza (k_θ e il momento, per una molla rotazionale).",
-  "course.statics.fm.terms.springRedundant": "Per un resorte traslazionale X è una forza e −X/k uno spostamento. Per un resorte rotazionale X è un momento e −X/kθ una rotazione. La flessibilità corrispondente si somma a δᵢᵢ.",
+  "course.statics.fm.terms.springRedundant": "Per una molla traslazionale X è una forza e −X/k uno spostamento. Per una molla rotazionale X è un momento e −X/kθ una rotazione. La flessibilità corrispondente si somma a δᵢᵢ.",
   "course.statics.fm.s5.axialOff": "Senza deformazione assiale: le aste di telaio contribuiscono solo con la flessione. Le bielle mantengono il loro termine assiale.",
   "course.statics.fm.s5.axialKept": "{list} lavora solo assialmente: la sua riga e la sua colonna mantengono il termine assiale, perché senza di esso la sua equazione non direbbe nulla.",
   "course.statics.fm.s5.axialAll": "Mantenere il termine assiale solo in alcune righe qui non basta: la matrice mista non sarebbe definita positiva, quindi non sarebbe una flessibilità. Ogni coefficiente mantiene il termine assiale.",
