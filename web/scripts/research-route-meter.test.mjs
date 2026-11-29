@@ -369,3 +369,33 @@ for (const [site, call] of [
     assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls + ' ' + call)), []);
   });
 }
+
+const exportModule = "import { choose } from '../../select.js'; export function ensureExport(locale) { return choose(locale); }";
+const exportAction = " globalThis.exportPdf = (loc) => import('./lib/i18n/export-locale.js').then(m => m.ensureExport(loc));";
+
+function exportRoute(t, calls, path = 'src/lib/i18n/export-locale.js', body = exportModule) {
+  const fixture = selectorRoute(t, acceptedCalls + calls);
+  fixture.write(path, body);
+  return fixture;
+}
+
+test('an export loading its locale from the on-demand export module selects no startup dictionary', { skip: 'known wrong result: #2613' }, t => {
+  const fixture = exportRoute(t, exportAction);
+  assert.deepEqual(landingAlternatives(fixture), ['it', 'nl']);
+  const artifact = join(dirname(fixture.baseline), 'artifact');
+  assert.equal(fixture.run('--export-artifact', artifact).status, 0);
+  const replay = fixture.run('--from-artifact', artifact);
+  assert.equal(replay.status, 0, replay.stderr);
+});
+
+for (const [site, calls, path, body] of [
+  ['the same call from a module that is not the export module', exportAction.replace('export-locale', 'export-other'), 'src/lib/i18n/export-other.js'],
+  ['the export module also imported statically', exportAction + " import './lib/i18n/export-locale.js';"],
+  ['the export module imported at startup', " import('./lib/i18n/export-locale.js').then(m => m.ensureExport(globalThis.locale));"],
+  ['the export module selecting an untraced locale', exportAction, undefined, "import { choose } from '../../select.js'; export function ensureExport(locale) { return choose(globalThis.locale); }"],
+  ['the export module selecting a second parameter', exportAction, undefined, "import { choose } from '../../select.js'; export function ensureExport(key, locale) { return choose(locale); }"],
+]) {
+  test(`an export action through ${site} charges every dictionary`, t => {
+    assert.deepEqual(landingAlternatives(exportRoute(t, calls, path, body)), []);
+  });
+}
