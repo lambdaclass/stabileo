@@ -15797,5 +15797,7 @@ const en: Record<string, string> = {
   "building.facades.load": "Load",
   "building.facades.place": "Place {n} wall(s)",
   "building.facades.placed": "{n} wall load(s) placed; {missing} found no slab under them.",
+  "building.loads.show": "Show the loads",
+  "building.loads.showHint": "While modeling the building the loads stay hidden so they don't cover the drawing; show them here to review them.",
 };
 export default en;

@@ -47,8 +47,8 @@ function materialTint(materialId: number | undefined): number | undefined {
   const f = m ? familyOfMaterial(m) : null;
   return f === 'steel' || f === 'timber' ? TINT[f] : undefined;
 }
-import { physicalPlates } from '../store/physical-plates';
-import { detailedSlabIds } from './building-detail';
+import { physicalPlates, plateFaceShift } from '../store/physical-plates';
+import { asBuiltShellKeys } from './building-detail';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
 import type { SolverNode3D } from '../engine/types-3d';
@@ -632,7 +632,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     const geo = plateGeometry(modelStore, pl.group);
     if (!geo) continue;
     const loops = plateLoops(pl.group);
-    const scene = (ids: number[]) => ids.map((nid) => getNode(nid));
+    const dz = renderMode === 'sections' && !project2D ? plateFaceShift(pl.surface) : 0;
+    const scene = (ids: number[]) => ids.map((nid) => { const n = getNode(nid); return n && dz ? { ...n, z: n.z + dz } : n; });
     const outer = scene(loops.outer), holes = loops.holes.map(scene);
     if (outer.some((n) => !n) || holes.some((h) => h.some((n) => !n))) continue;
     const f = geo.frame;
@@ -640,7 +641,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]];
       return [d[0]! * f.u[0] + d[1]! * f.u[1] + d[2]! * f.u[2], d[0]! * f.v[0] + d[1]! * f.v[1] + d[2]! * f.v[2]];
     };
-    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|` + [outer, ...holes].map((l) => l.map((n) => `${n!.x}:${n!.y}:${n!.z}`).join(';')).join('|');
+    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|` + [outer, ...holes].map((l) => l.map((n) => `${n!.x}:${n!.y}:${n!.z}`).join(';')).join('|');
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) { seen.add(key); continue; }
     if (existing) { ctx.shellsParent.remove(existing); disposeObject(existing); }
@@ -732,22 +733,14 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
 }
 
 /**
- * In the solid and sections views a slab of a detailed type is drawn as built (`slab-detail.ts`),
+ * In the solid and sections views a slab of a detailed type, and a stair with its steps, is drawn as built (`slab-detail.ts`),
  * so its equivalent plate is shown only as a ghost, still there to be picked; elsewhere, and in
  * the plan view, which draws the plan of formwork instead, it is drawn as before.
  */
 export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   if (!ctx.initialized) return;
   const on = uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
-  const keys = new Set<string>();
-  if (on) {
-    for (const id of detailedSlabIds()) {
-      const g = modelStore.model.groups.get(id);
-      keys.add(`P${id}`);
-      for (const q of g?.members.quads ?? []) keys.add(`q${q}`);
-      for (const q of g?.members.plates ?? []) keys.add(`p${q}`);
-    }
-  }
+  const keys = on ? asBuiltShellKeys() : new Set<string>();
   for (const [key, group] of ctx.shellGroups) {
     const ghost = keys.has(key);
     group.traverse((c) => {

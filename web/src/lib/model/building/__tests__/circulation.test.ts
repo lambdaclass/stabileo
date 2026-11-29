@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
-import { layoutCirculation, type CirculationSpec } from '../circulation';
+import { layoutCirculation, MIN_RISERS, type CirculationSpec } from '../circulation';
 import { deleteCirculation, placeCirculation, placeCirculationAsLoads } from '../circulation-on-plan';
 import { panelAround, panelsAt } from '../slab-panels';
 import { placeSlabOnPlan } from '../slab-on-plan';
@@ -12,6 +12,7 @@ import { ribbedGeometry, ribbedModel, seatSlabSystem, DEFAULT_RIBS } from '../sl
 import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
+import type { AnalysisResults3D } from '../../../engine/types-3d';
 
 const base: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
 
@@ -48,6 +49,26 @@ describe('a stair laid out along its walking line', () => {
     expect(steep.issues.map((i) => i.kind)).toContain('slopeSteep');
   });
 
+  it('a U drawn by its walking line crosses at the turn on one landing, not on a flight too short to be one', () => {
+    const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 0, y: 2 }] });
+    expect(l.flights.map((f) => f.index)).toEqual([0, 2]);
+    expect(l.landings).toHaveLength(1);
+    const land = l.landings[0]!;
+    expect(land.parts).toHaveLength(3);
+    expect(land.run).toBeCloseTo(2 + 1.2, 9);
+    const xs = land.corners.map((p) => p.x), ys = land.corners.map((p) => p.y);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([2.4, 3.6, -0.6, 2.6].map((v) => expect.closeTo(v, 9)));
+    expect(l.flights[0]!.zB).toBeCloseTo(land.z, 9);
+    expect(l.flights[1]!.zA).toBeCloseTo(land.z, 9);
+    expect(l.flights.reduce((t, f) => t + f.risers!, 0)).toBe(l.risers);
+    expect(l.flights[1]!.zB).toBeCloseTo(3, 9);
+    expect(MIN_RISERS).toBe(3);
+    const long = layoutCirculation({ ...base, zTo: 4.5, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }] });
+    expect(long.flights, 'a middle side long enough keeps its flight').toHaveLength(3);
+    const oblique = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3.5, y: 2 }, { x: 0, y: 2 }] });
+    expect(oblique.flights, 'only between square turns').toHaveLength(3);
+  });
+
   it('flags risers too high and treads too short', () => {
     const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 2, y: 0 }], riserTarget: 0.25 });
     expect(l.issues.map((i) => i.kind)).toEqual(expect.arrayContaining(['riserHigh', 'treadShort']));
@@ -69,6 +90,31 @@ describe('a stair built into the model', () => {
     expect((g.data as { kind: string }).kind).toBe('stair');
     historyStore.undo();
     expect(modelStore.quads.size).toBe(0);
+  });
+
+  it('a U stair is one piece with its half landing: borne at its foot and head, it carries its steps to them', () => {
+    const spec = { ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 0, y: 2 }] };
+    const lay = layoutCirculation(spec);
+    placeCirculation(spec, lay, { materialId: 1, waist: 0.15 });
+    expect(modelStore.quads.size, 'the landing in three plates, sharing nodes with both flights').toBe(lay.flights.reduce((t, f) => t + Math.max(1, Math.round(f.length)), 0) + 3);
+    const edge = (z: number, x: number) => [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - z) < 1e-9 && Math.abs(n.x - x) < 1e-9);
+    for (const n of [...edge(0, 0), ...edge(3, 0)]) modelStore.addSupport(n.id, 'fixed');
+    const r = modelStore.solve3D(false, false, true);
+    expect(typeof r, String(r)).not.toBe('string');
+    const res = r as AnalysisResults3D;
+    const applied = modelStore.model.loads.filter((l) => l.type === 'surface3d').reduce((t, l) => {
+      const d = l.data as unknown as { quadId: number; q: number };
+      const ns = modelStore.quads.get(d.quadId)!.nodes.map((id) => modelStore.nodes.get(id)!);
+      const v = (i: number, j: number) => [ns[j]!.x - ns[i]!.x, ns[j]!.y - ns[i]!.y, (ns[j]!.z ?? 0) - (ns[i]!.z ?? 0)];
+      const [a, b] = [v(0, 2), v(1, 3)];
+      return t + d.q * Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
+    }, 0);
+    expect(applied).toBeGreaterThan(0);
+    const up = res.reactions.reduce((t, x) => t + x.fz, 0);
+    expect(up).toBeCloseTo(applied, 3);
+    const landing = res.displacements.filter((d) => Math.abs((modelStore.nodes.get(d.nodeId)!.z ?? 0) - lay.landings[0]!.z) < 1e-9);
+    expect(landing.length).toBeGreaterThanOrEqual(8);
+    for (const d of landing) expect(Number.isFinite(d.uz) && Math.abs(d.uz) < 0.05, `landing node ${d.nodeId} held by the flights`).toBe(true);
   });
 });
 

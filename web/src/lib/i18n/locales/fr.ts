@@ -15637,6 +15637,8 @@ const fr: Translations = {
   "building.facades.load": "Charge",
   "building.facades.place": "Placer {n} mur(s)",
   "building.facades.placed": "{n} charge(s) de mur placée(s) ; {missing} sans dalle dessous.",
+  "building.loads.show": "Afficher les charges",
+  "building.loads.showHint": "Pendant la modélisation du bâtiment, les charges restent masquées pour ne pas couvrir le dessin ; affichez-les ici pour les vérifier.",
 };
 
 export default fr;

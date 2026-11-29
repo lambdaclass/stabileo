@@ -15350,6 +15350,8 @@ const hu: Translations = {
   "building.facades.load": "Teher",
   "building.facades.place": "{n} fal elhelyezése",
   "building.facades.placed": "{n} falteher elhelyezve; {missing} alatt nincs födém.",
+  "building.loads.show": "Terhek megjelenítése",
+  "building.loads.showHint": "Az épület modellezése közben a terhek rejtve maradnak, hogy ne takarják a rajzot; itt jelenítheti meg őket ellenőrzéshez.",
 };
 
 export default hu;

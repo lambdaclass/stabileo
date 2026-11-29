@@ -15439,5 +15439,7 @@ const pt: Translations = {
   "building.facades.load": "Carga",
   "building.facades.place": "Colocar {n} parede(s)",
   "building.facades.placed": "{n} carga(s) de parede colocada(s); {missing} sem laje embaixo.",
+  "building.loads.show": "Mostrar as cargas",
+  "building.loads.showHint": "Enquanto se modela o edifício as cargas ficam ocultas para não cobrir o desenho; mostre-as aqui para revisá-las.",
 };
 export default pt;

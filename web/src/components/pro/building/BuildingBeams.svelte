@@ -7,9 +7,17 @@
   import TypologyPicker from './TypologyPicker.svelte';
   import BuildingBeamList from './BuildingBeamList.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
+  import { modelStore } from '../../../lib/store';
+  import { profileByName } from '../../../lib/data/steel-profiles';
 
   let { report }: { report: (text: string) => void } = $props();
   const b = planDraw.beam;
+  const sl = planDraw.slab;
+  const slabDepth = $derived(sl.typology === 'joist' || sl.typology === 'waffle' ? sl.ribs.h : sl.thickness);
+  const steel = $derived(b.typology === 'steel' ? profileByName(b.profile) : null);
+  const section = $derived(b.sectionId !== null ? modelStore.sections.get(b.sectionId) : undefined);
+  const beamDepth = $derived(steel ? steel.h / 1000 : section?.h ?? b.height);
+  const beamWidth = $derived(steel ? steel.b / 1000 : section?.b ?? b.width);
 
   function draw() {
     planDraw.start('beam');
@@ -22,7 +30,7 @@
     <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-beams-draw">{t('building.beam.draw')}</button>
     <span class="pk-hint">{t('building.beam.drawHint')}</span>
   </div>
-  <TypologyPicker kind="beam" bind:value={b.typology} testid="building-beam-typology" />
+  <TypologyPicker kind="beam" bind:value={b.typology} dims={{ b: beamWidth, h: beamDepth, t: slabDepth }} testid="building-beam-typology" />
 </section>
 
 <BuildingBeamList />

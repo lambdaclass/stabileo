@@ -32,8 +32,8 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
       quads.push(...made);
       if (steps && made.length) out.stairs.push(designStairFromFlight(steps, spec.width, made));
     }
-    for (const l of layout.landings) {
-      const corners = l.corners.map((c) => ({ x: c.x, y: c.y, z: l.z }));
+    for (const l of layout.landings) for (const part of l.parts) {
+      const corners = part.map((c) => ({ x: c.x, y: c.y, z: l.z }));
       quads.push(...buildFlightInto(flat(corners), { divisions: 1, materialId: o.materialId, waist: o.waist, stepLoad: 0, deadCase: dead }));
     }
     if (!quads.length) return;
@@ -84,7 +84,8 @@ export function placeCirculationAsLoads(spec: CirculationSpec, layout: Circulati
     const g = rho * o.waist / cos + (f.kind === 'stairs' && f.riser ? rho * f.riser / 2 : 0);
     pieces.push({ s0: s, s1: s + f.length, g });
     s += f.length;
-    if (i < layout.landings.length) { pieces.push({ s0: s, s1: s + spec.width, g: rho * o.waist }); s += spec.width; }
+    const l = layout.landings[i];
+    if (l) { pieces.push({ s0: s, s1: s + l.run, g: rho * o.waist }); s += l.run; }
   });
   const S = s;
   if (S < 1e-6) return out;
