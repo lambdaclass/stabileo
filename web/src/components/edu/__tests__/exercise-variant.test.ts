@@ -353,3 +353,13 @@ it.each(['absent', 'nonfinite'])('known wrong result: #1927 validation requires 
     expect(checkResolved({ ...ex, freeBody: false })).toEqual([]);
   } finally { mocked.mockRestore(); }
 });
+
+it.skip('known wrong result: #1927 unresolved stability cannot drop an assigned classification on a parametric draw', async () => {
+  const { readExerciseEnvelope } = await import('../exercise-capture');
+  const spec = beam({ params: { values: { L: { min: 4, max: 5, step: 1 } } }, supports: [], characteristics: [], diagramShapeQuestions: [],
+    model: { nodes: [[0, 0], [2, 0], ['L', 0]], elements: [[0, 1], [1, 2]], supports: [0, 1, 2].map(node => ({ node, type: 'rollerX' as const })) } });
+  expect.soft(readExerciseEnvelope(JSON.stringify({ stabileoExercise: 1, exercise: spec })).ok).toBe(false);
+  expect.soft(() => variantOf(spec, 0)).toThrow();
+  spec.model.supports[0]!.type = 'pinned';
+  expect(variantOf(spec, 0).kinematicQuestion).toEqual({ classification: 'hyperstatic', degree: 1 });
+});
