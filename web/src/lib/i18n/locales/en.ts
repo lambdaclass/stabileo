@@ -16175,7 +16175,7 @@ const en: Record<string, string> = {
   "rcSheets.resize.none.punchCapital": "nor with a capital projecting up to 1 m,",
   "rcSheets.resize.none.punchDrop": "nor with a drop panel as deep as the slab: another column or beams are needed.",
   "loads.ec.ui.vertical": "Vertical component (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g is over 0.25 g: the vertical component is required for horizontal members spanning 20 m or more, cantilevers longer than 5 m, prestressed horizontal components, beams supporting columns and base-isolated structures. It is generated on the whole structure.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g is over 0.25 g: the vertical component is required for horizontal or nearly horizontal members spanning 20 m or more, horizontal or nearly horizontal cantilevers longer than 5 m, prestressed horizontal or nearly horizontal components, beams supporting columns and base-isolated structures. It is generated on the whole structure.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g is not over 0.25 g: §4.3.3.5.2 does not require the vertical component.",
   "autoLoad.fromTableLoCode": "from {lo} kN/m² in {code}",
   "autoLoad.live.partitionTitleCode": "Partitions ({ref})",

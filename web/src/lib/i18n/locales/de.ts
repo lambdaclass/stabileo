@@ -16013,7 +16013,7 @@ const de: Translations = {
   "rcSheets.resize.none.punchCapital": "auch nicht mit einem Stützenkopf bis 1 m Auskragung,",
   "rcSheets.resize.none.punchDrop": "auch nicht mit einer Verstärkung so dick wie die Platte: eine weitere Stütze oder Unterzüge sind nötig.",
   "loads.ec.ui.vertical": "Vertikale Komponente (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g liegt über 0,25 g: die vertikale Komponente ist für horizontale Bauteile mit 20 m Spannweite oder mehr, Kragarme über 5 m, vorgespannte horizontale Bauteile, Träger, die Stützen tragen, und basisisolierte Tragwerke erforderlich. Sie wird auf dem ganzen Tragwerk erzeugt.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g liegt über 0,25 g: die vertikale Komponente ist für horizontale oder annähernd horizontale Bauteile mit 20 m Spannweite oder mehr, horizontale oder annähernd horizontale Kragarme über 5 m, vorgespannte horizontale oder annähernd horizontale Bauteile, Träger, die Stützen tragen, und basisisolierte Tragwerke erforderlich. Sie wird auf dem ganzen Tragwerk erzeugt.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g liegt nicht über 0,25 g: §4.3.3.5.2 verlangt keine vertikale Komponente.",
   "autoLoad.fromTableLoCode": "aus {lo} kN/m² in {code}",
   "autoLoad.live.partitionTitleCode": "Trennwände ({ref})",

@@ -16164,7 +16164,7 @@ const es: Record<string, string> = {
   "rcSheets.resize.none.punchCapital": "ni con un capitel de hasta 1 m de vuelo,",
   "rcSheets.resize.none.punchDrop": "ni con un ábaco de hasta el espesor de la losa: hace falta otra columna o vigas.",
   "loads.ec.ui.vertical": "Componente vertical (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g supera 0,25 g: la componente vertical se exige en elementos horizontales de 20 m de luz o más, voladizos de más de 5 m, elementos horizontales pretensados, vigas que reciben columnas y estructuras con aislamiento de base. Se genera sobre toda la estructura.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g supera 0,25 g: la componente vertical se exige en elementos horizontales o casi horizontales de 20 m de luz o más, voladizos horizontales o casi horizontales de más de 5 m, elementos horizontales o casi horizontales pretensados, vigas que reciben columnas y estructuras con aislamiento de base. Se genera sobre toda la estructura.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g no supera 0,25 g: la §4.3.3.5.2 no exige la componente vertical.",
   "autoLoad.fromTableLoCode": "de {lo} kN/m² de {code}",
   "autoLoad.live.partitionTitleCode": "Tabiques ({ref})",

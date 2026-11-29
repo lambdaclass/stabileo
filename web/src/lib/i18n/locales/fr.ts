@@ -16013,7 +16013,7 @@ const fr: Translations = {
   "rcSheets.resize.none.punchCapital": "ni avec un chapiteau jusqu'à 1 m de débord,",
   "rcSheets.resize.none.punchDrop": "ni avec une retombée aussi épaisse que la dalle : il faut un autre poteau ou des poutres.",
   "loads.ec.ui.vertical": "Composante verticale (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g dépasse 0,25 g : la composante verticale est exigée pour les éléments horizontaux de 20 m de portée ou plus, les consoles de plus de 5 m, les éléments horizontaux précontraints, les poutres supportant des poteaux et les structures à isolation à la base. Elle est générée sur toute la structure.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g dépasse 0,25 g : la composante verticale est exigée pour les éléments horizontaux ou presque horizontaux de 20 m de portée ou plus, les consoles horizontales ou presque horizontales de plus de 5 m, les éléments horizontaux ou presque horizontaux précontraints, les poutres supportant des poteaux et les structures à isolation à la base. Elle est générée sur toute la structure.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g ne dépasse pas 0,25 g : le §4.3.3.5.2 n’exige pas la composante verticale.",
   "autoLoad.fromTableLoCode": "à partir de {lo} kN/m² de {code}",
   "autoLoad.live.partitionTitleCode": "Cloisons ({ref})",

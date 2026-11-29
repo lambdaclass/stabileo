@@ -15817,7 +15817,7 @@ const pt: Translations = {
   "rcSheets.resize.none.punchCapital": "nem com um capitel de até 1 m de balanço,",
   "rcSheets.resize.none.punchDrop": "nem com um ábaco da espessura da laje: é preciso outro pilar ou vigas.",
   "loads.ec.ui.vertical": "Componente vertical (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g excede 0,25 g: a componente vertical é exigida em elementos horizontais com vão de 20 m ou mais, balanços com mais de 5 m, elementos horizontais protendidos, vigas que apoiam pilares e estruturas com isolamento de base. É gerada sobre toda a estrutura.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g excede 0,25 g: a componente vertical é exigida em elementos horizontais ou quase horizontais com vão de 20 m ou mais, balanços horizontais ou quase horizontais com mais de 5 m, elementos horizontais ou quase horizontais protendidos, vigas que apoiam pilares e estruturas com isolamento de base. É gerada sobre toda a estrutura.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g não excede 0,25 g: a §4.3.3.5.2 não exige a componente vertical.",
   "autoLoad.fromTableLoCode": "de {lo} kN/m² de {code}",
   "autoLoad.live.partitionTitleCode": "Divisórias ({ref})",

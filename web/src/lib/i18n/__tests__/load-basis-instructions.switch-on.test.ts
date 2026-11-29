@@ -19,7 +19,7 @@ const languages = [
   [zh, '地形粗糙度', '近水平'],
 ] as const;
 
-it.skip.each([
+it.each([
   ['loads.ec.reduction.alphaA', /A, B: αA = min\(1; r\).*C, D: αA = max\(0[.,]6; min\(1; r\)\)/],
   ['loads.asce7.seismic.derivation.cs', /max\(0[.,]044·SDS·Ie; 0[.,]01\) = \{min\}/],
   ['loads.tr.seismic.derivation.vertical', /\(4\.11\) G \+ \{kv\}·G.*\(4\.12\) 0[.,]9G − \{kv\}·G/],
@@ -28,16 +28,16 @@ it.skip.each([
   for (const [dictionary] of languages) expect(dictionary[key]).toMatch(expression);
 });
 
-it.skip('known wrong result: #2670 — roof snow exposure refers to the surrounding terrain', () => {
+it('known wrong result: #2670 — roof snow exposure refers to the surrounding terrain', () => {
   for (const [dictionary, terrain] of languages) expect(dictionary['loads.asce7.snow.assumption.ce']).toContain(terrain);
 });
 
-it.skip.each(['loads.ec.seismic.verticalWhole', 'loads.ec.seismic.verticalOff', 'loads.ec.ui.verticalAbove'])(
+it.each(['loads.ec.seismic.verticalWhole', 'loads.ec.seismic.verticalOff', 'loads.ec.ui.verticalAbove'])(
   'known wrong result: #2670 — %s includes nearly horizontal members', key => {
     for (const [dictionary, , orientation] of languages) expect(dictionary[key]).toContain(orientation);
   },
 );
 
-it.skip('known wrong result: #2670 — the assembly occupancy label includes dormitories, sports facilities and cinemas', () => {
+it('known wrong result: #2670 — the assembly occupancy label includes dormitories, sports facilities and cinemas', () => {
   for (const use of ['学生宿舍', '体育设施', '电影院']) expect(zh['loads.tr.seismic.use.assembly']).toContain(use);
 });

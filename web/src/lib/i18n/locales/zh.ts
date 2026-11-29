@@ -15757,7 +15757,7 @@ const zh: Translations = {
   "rcSheets.resize.none.punchCapital": "柱帽外伸至 1 m 仍不通过，",
   "rcSheets.resize.none.punchDrop": "托板加厚量达到板厚也不通过，需要增设柱或梁。",
   "loads.ec.ui.vertical": "竖向分量（§4.3.3.5.2）",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g 超过 0.25 g。跨度至少 20 m 的水平构件、长度超过 5 m 的悬臂、预应力水平构件、托柱梁和基础隔震结构必须考虑竖向分量。系统对整个结构生成此分量。",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g 超过 0.25 g。跨度至少 20 m 的水平或近水平构件、长度超过 5 m 的水平或近水平悬臂、预应力水平或近水平构件、托柱梁和基础隔震结构必须考虑竖向分量。系统对整个结构生成此分量。",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g 不超过 0.25 g，§4.3.3.5.2 不要求考虑竖向分量。",
   "autoLoad.fromTableLoCode": "{code} 中的 {lo} kN/m²",
   "autoLoad.live.partitionTitleCode": "隔墙（{ref}）",

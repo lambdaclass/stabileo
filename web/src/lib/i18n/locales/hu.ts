@@ -15732,7 +15732,7 @@ const hu: Translations = {
   "rcSheets.resize.none.punchCapital": "sem legfeljebb 1 m kinyúlású oszlopfővel,",
   "rcSheets.resize.none.punchDrop": "sem a födémmel azonos vastagságú lemezvastagítással: újabb oszlop vagy gerendák szükségesek.",
   "loads.ec.ui.vertical": "Függőleges összetevő (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g nagyobb 0,25 g-nél: a függőleges összetevő előírt a 20 m-es vagy nagyobb fesztávú vízszintes elemekre, az 5 m-nél hosszabb konzolokra, a feszített vízszintes elemekre, az oszlopokat megtámasztó gerendákra és az alapszigetelt szerkezetekre. A teljes szerkezetre generáljuk.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g nagyobb 0,25 g-nél: a függőleges összetevő előírt a 20 m-es vagy nagyobb fesztávú vízszintes vagy közel vízszintes elemekre, az 5 m-nél hosszabb vízszintes vagy közel vízszintes konzolokra, a feszített vízszintes vagy közel vízszintes elemekre, az oszlopokat megtámasztó gerendákra és az alapszigetelt szerkezetekre. A teljes szerkezetre generáljuk.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g nem nagyobb 0,25 g-nél: a §4.3.3.5.2 nem írja elő a függőleges összetevőt.",
   "autoLoad.fromTableLoCode": "a(z) {code} {lo} kN/m² értékéből",
   "autoLoad.live.partitionTitleCode": "Válaszfalak ({ref})",

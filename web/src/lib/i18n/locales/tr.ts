@@ -16014,7 +16014,7 @@ const tr: Translations = {
   "rcSheets.resize.none.punchCapital": "1 m'ye kadar çıkıntılı başlıkla da,",
   "rcSheets.resize.none.punchDrop": "döşeme kalınlığında bir tablayla da sağlamıyor: başka bir kolon veya kirişler gerekir.",
   "loads.ec.ui.vertical": "Düşey bileşen (§4.3.3.5.2)",
-  "loads.ec.ui.verticalAbove": "avg = {avg} g, 0,25 g'yi aşıyor: düşey bileşen 20 m ve üzeri açıklıklı yatay elemanlar, 5 m'den uzun konsollar, öngerilmeli yatay elemanlar, kolon taşıyan kirişler ve taban yalıtımlı yapılar için gereklidir. Tüm taşıyıcı sistem için üretilir.",
+  "loads.ec.ui.verticalAbove": "avg = {avg} g, 0,25 g'yi aşıyor: düşey bileşen 20 m ve üzeri açıklıklı yatay veya yataya yakın elemanlar, 5 m'den uzun yatay veya yataya yakın konsollar, öngerilmeli yatay veya yataya yakın elemanlar, kolon taşıyan kirişler ve taban yalıtımlı yapılar için gereklidir. Tüm taşıyıcı sistem için üretilir.",
   "loads.ec.ui.verticalBelowHint": "avg = {avg} g, 0,25 g'yi aşmıyor: §4.3.3.5.2 düşey bileşeni gerektirmez.",
   "autoLoad.fromTableLoCode": "{code} içindeki {lo} kN/m² değerinden",
   "autoLoad.live.partitionTitleCode": "Bölme duvarları ({ref})",
