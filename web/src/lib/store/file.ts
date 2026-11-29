@@ -1208,7 +1208,7 @@ function protectStoredWorkspace(
   uiStore.toast(notices.join(' '), 'error');
 }
 
-let workspaceRestorePending = false;
+let workspaceRestorePending = 0;
 const unreadDetailing = new Map<string, { ref: string; key: string }>();
 onDetailingWrite(() => unreadDetailing.delete(tabManager.activeTabId ?? ''));
 
@@ -1346,11 +1346,12 @@ export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
  * empty start-up tab is not written over the stored one. Bars the store could not read keep their
  * ref only while the tab's detailing stays the one restored.
  */
-export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void): Promise<void> {
+export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void, isCurrent = () => true): Promise<void> {
   const wanted = session.tabs.filter((tab) => typeof tab.detailingRef === 'string');
-  workspaceRestorePending = true;
+  workspaceRestorePending++;
   try {
     const records = wanted.length > 0 ? await readDetailing(wanted.map((tab) => tab.detailingRef!)) : new Map<string, HeavyDetailing>();
+    if (!isCurrent()) return;
     const lost: DroppedSessionTab[] = [];
     const unread = new Map<TabState, string>();
     const known: [TabState, string, HeavyDetailing][] = [];
@@ -1385,7 +1386,7 @@ export async function restoreWorkspaceDetailing(session: DedalSessionFile, repla
       uiStore.toast(message.replace('{names}', droppedTabNames(lost)), 'error', undefined, true);
     }
   } finally {
-    workspaceRestorePending = false;
+    workspaceRestorePending--;
   }
 }
 

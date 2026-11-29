@@ -492,7 +492,7 @@ describe('the designed and detailed 7-storey building', () => {
     expect(snapshotHoldsWork(modelStore.snapshot())).toBe(false);
   });
 
-  it.skip.each([false, true])('known wrong result: #1927 — leaving during detailing restore cannot add tabs to a new route (edited=%s)', async edited => {
+  it.each([false, true])('known wrong result: #1927 — leaving during detailing restore cannot add tabs to a new route (edited=%s)', async edited => {
     startWith([designed], designed.id);
     expect(await saveWorkspaceSettled()).toBe(true);
     boot();

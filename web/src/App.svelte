@@ -987,12 +987,12 @@
 
   async function restoreEditorWorkspace() {
     const navigation = publicRevision;
+    const isCurrent = () => navigation === publicRevision && !examCode;
     workspaceDeferred = false;
     const savedWorkspace = loadWorkspaceFromLocalStorage();
     if (savedWorkspace && savedWorkspace.tabs.length > 0) {
       const restoreWorkspace = () => {
-        if (navigation !== publicRevision) { workspaceDeferred = true; return; }
-        if (examCode) { workspaceDeferred = true; return; }
+        if (!isCurrent()) return;
         tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
         const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
         if (requestedTab && requestedTab.id !== tabManager.activeTabId) {
@@ -1003,7 +1003,7 @@
         autosaveData = null;
       };
       if (workspaceNeedsDetailing(savedWorkspace)) {
-        await restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace);
+        await restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace, isCurrent);
       } else {
         restoreWorkspace();
       }
@@ -1018,15 +1018,16 @@
     // already derived — appears when it arrives. `loadAutosave` has already told the
     // user about anything it had to refuse; `autosaveStamp` carries the same fact into
     // the banner, so "this is not your newest save" is on screen and not only in a toast.
+    if (!isCurrent()) return;
     if (!savedWorkspace?.tabs.length) {
       void loadAutosave().then((result) => {
-        if (result.value && snapshotHoldsWork(result.value.snapshot)) {
+        if (isCurrent() && result.value && snapshotHoldsWork(result.value.snapshot)) {
           autosaveData = result.value;
           autosaveStamp = { timestamp: result.timestamp, older: result.rejected.length > 0 };
         }
       });
     }
-    if (navigation === publicRevision && !examCode) openStepsHandoff();
+    openStepsHandoff();
   }
 
   /** A structure handed over from an exam's results opens in a tab of its own, after the reader's tabs are back. */
