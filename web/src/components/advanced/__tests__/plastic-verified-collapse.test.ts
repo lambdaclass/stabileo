@@ -114,7 +114,7 @@ it('known wrong result: #1927 — a missing history still displays section capac
     const html = render(Panel, { props: { mps: [{ sectionId: 1, memberIds: [1], materialId: 1,
       name: 'Section A', mp: 100, zp: 0.001, fy: 100, source: 'rectangle', fyAssumed: false }] } }).body;
     expect(html).toContain('data-testid="plastic-history-unavailable"');
-    expect(html).toContain(tp('course.plastic.historyUnavailable', { lambda: (0.05 / 125).toLocaleString((await import('../../../lib/i18n')).i18n.locale, { maximumSignificantDigits: 3 }) }));
+    expect(html).toContain(tp('course.plastic.historyUnavailable', { lambda: (0.05 / 125).toLocaleString((await import('../../../lib/i18n')).i18n.locale, { minimumSignificantDigits: 3, maximumSignificantDigits: 3 }) }));
     expect(html).toContain('Section A');
     expect(html).toContain('Zp =');
     expect(html).toMatch(/Mp = 100(?:[.,]0+)? kN·m\s*\(Zp/);
@@ -122,7 +122,7 @@ it('known wrong result: #1927 — a missing history still displays section capac
   } finally { resultsStore.clearPlastic(); }
 });
 
-it.skip('known wrong result: #1927 — a small collapse factor keeps three significant digits on the panel', async () => {
+it('a small collapse factor keeps three significant digits on the panel', async () => {
   const { resultsStore } = await import('../../../lib/store');
   const { default: Panel } = await import('../PlasticResultPanel.svelte');
   const r = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });

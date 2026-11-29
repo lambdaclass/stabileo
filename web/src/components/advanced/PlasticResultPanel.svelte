@@ -19,6 +19,7 @@
   import { plasticCourse } from '../../lib/store/plastic-course.svelte';
   import { openExplainedCatalog } from '../../lib/actions/step-wizards';
   import { explainedSteps } from '../../lib/store/explained-steps.svelte';
+  import { loadFactorText } from '../../lib/engine/plastic/load-factor-text';
 
   let { mps }: { mps: SectionMp[] } = $props();
   const r = $derived(resultsStore.plasticResult as PlasticCollapseResult | null);
@@ -31,9 +32,7 @@
   const fy = (mpa: number) => `${plainNumber(toQ(mpa, 'stress'), 1)} ${unitQ('stress')}`;
   /** The assumed-fy note, with the value in the chosen unit. */
   const fyAssumedNote = () => t('advanced.mpFyAssumed').replace('{fy}', fy(DEFAULT_FY));
-  const factor = (v: number) => v.toLocaleString(i18n.locale, v !== 0 && Math.abs(v) < 0.001
-    ? { maximumSignificantDigits: 3, useGrouping: false }
-    : { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+  const factor = (v: number) => loadFactorText(v, i18n.locale);
   const goTo = (k: number) => { resultsStore.plasticStep = k; plasticCourse.view = 'steps'; };
   /** Plastic rotation of hinge h at the step on screen (none before it forms, none for an axial yield). */
   const rotation = (h: number) => r?.steps[step]?.rotations?.[h];
