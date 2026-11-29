@@ -47,7 +47,7 @@
     const sidePaths = sides.map((sd) => {
       const a = at(sd.from), b = at(sd.to), m = sd.mid !== null ? at(sd.mid) : null;
       const line = a && b ? (m ? arc(a, m, b) : [a, b]) : [];
-      const mid = line[Math.floor(line.length / 2)] ?? (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P2 : null);
+      const mid = m ? line[Math.floor(line.length / 2)] : (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P2 : null);
       return { points: str(line), label: mid ? s(mid) : null };
     });
     const centres = figure.cells.map((c) => s([c.reduce((t, i) => t + pts[i]![0], 0) / c.length, c.reduce((t, i) => t + pts[i]![1], 0) / c.length]));

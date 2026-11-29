@@ -7,7 +7,7 @@ import PlateShapeDialog from '../PlateShapeDialog.svelte';
 
 beforeAll(initSolver);
 
-it.skip('known wrong result: #2670 each straight plate side number sits halfway along its drawn edge', () => {
+it('known wrong result: #2670 each straight plate side number sits halfway along its drawn edge', () => {
   modelStore.clear();
   const outline = [[0, 0], [4, 0], [4, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   const plate = createPlate({ outline, materialId: 1, thickness: 0.15 });
