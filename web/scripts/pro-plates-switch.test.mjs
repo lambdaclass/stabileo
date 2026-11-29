@@ -1152,3 +1152,22 @@ test('published saved-project checks exclude the draft ASCE seismic catalogue', 
     assert.deepEqual(Object.entries(chunk.modules).filter(([id, mod]) => id.endsWith('/asce7/seismic-systems.ts') && mod.renderedLength > 0).map(([id]) => id), []);
   }
 });
+
+test.skip('known wrong result: #2670 released EC2 parameters build without the unpublished profile registry', async () => {
+  for (const enabled of [false, true]) {
+    await withProductionFeatures({ ...featuresForMode('production'), proPlatesUnified: enabled }, async configFile => {
+      const registry = resolve(root, 'src/lib/code-profiles/registry.ts');
+      const result = await build({
+        root, configFile, logLevel: 'silent',
+        plugins: [{
+          name: 'ec2-profile-inputs',
+          generateBundle() {
+            assert.equal([...this.getModuleIds()].includes(registry), enabled);
+          },
+        }],
+        build: { write: false, lib: { entry: resolve(root, 'src/lib/engine/design/eurocode/ec2-params.ts'), formats: ['es'] } },
+      });
+      assert.ok(result.output.some(chunk => chunk.type === 'chunk' && chunk.exports.includes('EC2_RECOMMENDED')));
+    });
+  }
+});
