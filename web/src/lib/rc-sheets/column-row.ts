@@ -478,9 +478,9 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const shearX = Math.max(0, ...sh.map((x) => x.x)), shearY = Math.max(0, ...sh.map((x) => x.y));
   const vxMax = Math.max(0, ...d.cases.map((cs) => cs.vx ?? 0)), vyMax = Math.max(0, ...d.cases.map((cs) => cs.vy ?? 0));
   const lapLayout = columnLapLayout(d, c, a);
-  const ownSplice = columnSplice(c, longest, !!c.seismic || barsInTension(d, columnBars(d, a, c), all), lapLayout);
-  const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
-  const splice = { ...ownSplice, length: mixedLap(ownSplice.length, longest, stack.belowDia, (dia) => (ownSplice.tension
+  const tension = !!c.seismic || barsInTension(d, columnBars(d, a, c), all);
+  const mixed = stack.belowDia !== undefined && stack.belowDia !== longest;
+  const splice = { tension, length: mixedLap(longest, stack.belowDia, (dia) => columnSplice(c, dia, tension, lapLayout).length, (dia) => (tension
     ? deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, edition: EDITION, confinement: { ...confinementOf(dia, lapLayout.clearCoverMm, lapLayout.spacingMm), ktrMm: lapLayout.ktrMm } }).ldM
     : deriveCompressionDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldcM)) };
   const step = stackStep(stack.offset);
@@ -568,7 +568,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
 
   return {
     family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
-    req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated, barsTension: ownSplice.tension },
+    req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations,
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos,

@@ -7,7 +7,7 @@ import { barCount, barsInTension, columnArea, columnBars, columnLabel, innerCros
 import type { Fmt } from '../format';
 import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { EC2_BENDS, lapLength, matOf, minClear, shearCapacity, type Ec2Set, type Mat } from './basis';
-import { mixedLap, stackStep, stepCheck } from '../column-stack';
+import { stackStep, stepCheck } from '../column-stack';
 
 const KPA = 1000;
 const RESTRAINED = 0.15;
@@ -179,7 +179,7 @@ export function makeColumnRow(set: Ec2Set) {
     const puMax = Math.max(0, ...d.cases.map((k) => k.pu));
     const compressionDominated = puMax > 0.1 * c.mat.fc * KPA * Ac;
     const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
-    const lap = mixedLap(lapLength(m, longest, true), longest, stack.belowDia, (dia) => lapLength(m, dia, true));
+    const lap = lapLength(m, Math.max(longest, stack.belowDia ?? longest), true);
     const step = stackStep(stack.offset);
     const gov = res?.governing;
 

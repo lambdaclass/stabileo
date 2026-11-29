@@ -44,11 +44,11 @@ describe('the lap of the bars from below', () => {
     expect(v.capacity).toContain('Ø25/16');
   });
 
-  it('keeps its own lap where the bars below are no larger', () => {
-    expect(mixedLap(0.5, 16, 16, () => 9)).toBe(0.5);
-    expect(mixedLap(0.5, 16, 12, () => 9)).toBe(0.5);
-    expect(mixedLap(0.5, 16, undefined, () => 9)).toBe(0.5);
-    expect(mixedLap(0.5, 16, 20, () => 0.7)).toBe(0.7);
+  it('uses the lap of the smaller bar and development of the larger in either order', () => {
+    expect(mixedLap(16, 16, () => 0.5, () => 9)).toBe(0.5);
+    expect(mixedLap(16, 12, dia => dia / 100, dia => dia / 50)).toBe(0.32);
+    expect(mixedLap(16, undefined, () => 0.5, () => 9)).toBe(0.5);
+    expect(mixedLap(16, 20, () => 0.5, () => 0.7)).toBe(0.7);
   });
 
   it('reads the larger bar in EN 1992 and TS 500 too', () => {
@@ -172,7 +172,7 @@ describe('intermediate face bars in a column elevation', () => {
   });
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 mixed compression laps are independent of which bar continues from below under %s', (code) => {
+it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 mixed compression laps are independent of which bar continues from below under %s', (code) => {
   const design = rulesFor(code).columnRow;
   const ldc = deriveCompressionDevelopment({ diameterMm: 25, fy: ctx.mat.fy, fc: ctx.mat.fc, edition: '2025' }).ldcM;
   const expected = Math.max(columnSplice(ctx, 16, false).length, ldc);

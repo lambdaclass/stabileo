@@ -49,13 +49,10 @@ export function stepCheck(step: StackStep | null, fmt: Fmt, clause: string): Che
     : check('rcSheets.v.colCrank', true, { clause, demand: at, capacity: `< ${fmt(CRANK_LIMIT * 100, 1)} cm · 1:${fmt(1 / CRANK_SLOPE, 0)}` });
 }
 
-/**
- * The lap of the bars from below with this storey's: its own lap where the bars below are no
- * larger, else the larger of the larger bar's development and the smaller bar's lap (ACI 318-19
- * §25.5.2.2 in tension, §25.5.5.4 in compression).
- */
-export const mixedLap = (own: number, ownDia: number, belowDia: number | undefined, developLarger: (dia: number) => number): number =>
-  belowDia !== undefined && belowDia > ownDia ? Math.max(own, developLarger(belowDia)) : own;
+export function mixedLap(own: number, below: number | undefined, lap: (dia: number) => number, development: (dia: number) => number): number {
+  if (below === undefined || below === own) return lap(own);
+  return Math.max(lap(Math.min(own, below)), development(Math.max(own, below)));
+}
 
 /** Where a storey sits over the one below: that one's pattern of bars, inner rows included, its largest bar, and how far the faces step in, m. */
 export function stackOver(below: Pick<ColumnRow, 'adopted' | 'b' | 'h'>, d: { b: number; h: number }): StackPlace {

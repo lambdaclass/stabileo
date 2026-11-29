@@ -5,7 +5,7 @@ import { barCount, columnLabel, innerCrossties, patternInner, tieLabel, type Col
 import type { Fmt } from '../format';
 import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
-import { mixedLap, stackStep, stepCheck } from '../column-stack';
+import { stackStep, stepCheck } from '../column-stack';
 import {
   anyTension, areaOf, axis, clearOk, crosstiesOf, evenLayout, governing, sectionOf, shearRatios, tieDiaFor, tieMaxOf, tuplesOf, utilOf,
   type AxisResult, type CaseResult, type Tuple,
@@ -143,7 +143,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const vxMax = Math.max(0, ...d.cases.map((cs) => cs.vx ?? 0)), vyMax = Math.max(0, ...d.cases.map((cs) => cs.vy ?? 0));
   const spliceOf = (dia: number) => (tension ? lapOf(t, dia, false, 1) : lbOf(t, dia, false));
   const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
-  const splice = mixedLap(spliceOf(longest), longest, stack.belowDia, spliceOf);
+  const splice = spliceOf(Math.max(longest, stack.belowDia ?? longest));
   const step = stackStep(stack.offset);
   const minDim = Math.min(d.b, d.h);
 
