@@ -203,9 +203,9 @@ export function missingForceCheck(missing: readonly string[] | undefined, count:
   return count ? null : check('rcSheets.v.noForceCombos', false);
 }
 
-/** A row whose demand lacks the forces of some combinations fails with them named: what was read from the rest is no verdict. */
-export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined): R {
-  const reason = missingForceCheck(missing, 1);
+/** A row whose demand lacks the forces of some combinations, or read none at all, fails with the reason named: what was read from the rest is no verdict. */
+export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined, read: number): R {
+  const reason = missingForceCheck(missing, read);
   if (!reason || row.verifications.some(v => v.label === reason.label && v.demand === reason.demand)) return row;
   const checks = (row as { checks?: { ok: boolean } }).checks;
   return {

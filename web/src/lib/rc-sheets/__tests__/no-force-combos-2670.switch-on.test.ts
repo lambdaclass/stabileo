@@ -8,7 +8,7 @@ const wall = (combos: Array<{ combo: string; pu: number; mu: number; vu: number;
 const context = { mat: { fc: 25, fy: 420 }, cover: 0.03, barDia: 10, diameters: [8, 10, 12] };
 const adopted = { vertical: { diameter: 10, spacing: 0.2 }, horizontal: { diameter: 10, spacing: 0.2 }, curtains: 2 as const };
 
-it.skip.each(CODES)('known wrong result: #2670 a %s wall that read no force combination is withheld, not passed', (code) => {
+it.each(CODES)('known wrong result: #2670 a %s wall that read no force combination is withheld, not passed', (code) => {
   const d = wall([]);
   const row = withMissingForces(rulesFor(code).wallRow(d as never, context as never, adopted as never, String), undefined, d.combos.length);
   expect(row.status).toBe('fail');
