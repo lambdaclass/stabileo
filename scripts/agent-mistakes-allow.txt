@@ -65,7 +65,6 @@ switch-default web/src/lib/engine/detailing/slab-wall-drawings.ts: return [nw, n
 switch-default web/src/lib/engine/dynamics/mass-presets.ts: return null;
 
 ## An unrecognized support yields no restraints in the teaching primary-system helper.
-switch-default web/src/lib/engine/force-method/primary.ts: return [false, false, false];
 
 ## The influence UI uses these labels, axis conversions or empty restraint indicators for the remaining quantities.
 switch-default web/src/lib/engine/influence/quantities.ts: return 'kN';
@@ -116,7 +115,6 @@ switch-default web/src/lib/engine/shell-stress.ts: return NaN;
 switch-default web/src/lib/engine/solver-detailed-3d.ts: return false;
 
 ## The detailed trace marks unknown diagnostic categories as unmatched.
-switch-default web/src/lib/engine/solver-detailed.ts: return false;
 
 ## The preliminary support-rank check gives the remaining support types no candidate restraint columns.
 switch-default web/src/lib/engine/solver-service.ts: return [];
@@ -131,7 +129,6 @@ switch-default web/src/lib/engine/steel/tension-connection.ts: return 'faltan h,
 switch-default web/src/lib/engine/steel/torsional-buckling.ts: return 'unknown';
 
 ## The plane teaching model uses a free restraint mask for the remaining support kinds.
-switch-default web/src/lib/engine/steps/plane-model.ts: return { ux: false, uz: false, ry: false };
 
 ## Known wrong on origin/main under #2276; the separately tracked support-mapping fix owns the removal of this fallback.
 

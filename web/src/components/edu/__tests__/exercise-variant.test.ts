@@ -315,7 +315,7 @@ it('known wrong result: #1927 — an assigned singular geometry outside the impo
   }
 });
 
-it.skip.each(['guidedX', 'guidedZ'] as const)('known wrong result: #1927 — %s contributes translation and rotation to planar degree', type => {
+it.each(['guidedX', 'guidedZ'] as const)('known wrong result: #1927 — %s contributes translation and rotation to planar degree', type => {
   const other = type === 'guidedZ' ? 'rollerX' : 'rollerZ';
   const nodes: [number, number][] = type === 'guidedZ' ? [[0, 0], [3, 0]] : [[0, 0], [0, 3]];
   const model = { nodes, elements: [[0, 1]] as [number, number][], supports: [{ node: 0, type }, { node: 1, type: other as 'rollerX' | 'rollerZ' }] };

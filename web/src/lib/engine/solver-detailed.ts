@@ -9,6 +9,7 @@ import type {
   SolverPointLoadOnElement, SolverThermalLoad,
 } from './types';
 import { t } from '../i18n';
+import { planeSupportDofs } from './support-dofs-2d';
 import { solveAllowingNullModes } from './dense-solve';
 import { loadAlpha, loadDepth } from './thermal-alpha';
 import { axialEquivalentLoads } from './axial-span-2d';
@@ -150,21 +151,7 @@ export type DetailedSupport = SolverSupport & { restrainedDofs?: [boolean, boole
 
 function isDofRestrained(sup: SolverSupport, localDof: number): boolean {
   const explicit = (sup as DetailedSupport).restrainedDofs;
-  if (explicit) return !!explicit[localDof];
-  // As a string: the store still writes the legacy 'rollerY' (the same roller as 'rollerZ'),
-  // which the solver's own SupportType no longer names.
-  switch (sup.type as string) {
-    case 'fixed': return true;
-    case 'pinned': return localDof === 0 || localDof === 1;
-    case 'rollerX': return localDof === 1;
-    case 'rollerY':
-    case 'rollerZ': return localDof === 0;
-    /* In the node's own axes — along the surface, normal to it — which is the
-       frame `solveDetailed` gives an inclined-roller node. */
-    case 'inclinedRoller': return localDof === 1;
-    case 'spring': return false;
-    default: return false;
-  }
+  return (explicit ?? planeSupportDofs(sup.type))[localDof] ?? false;
 }
 
 /*

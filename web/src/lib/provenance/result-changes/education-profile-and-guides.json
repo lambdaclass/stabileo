@@ -14,7 +14,8 @@
     "displacements",
     "elementForces",
     "reactions",
-    "solve.ok"
+    "solve.ok",
+    "degree"
   ],
   "title": {
     "en": "Exercise stiffness and guided supports",
