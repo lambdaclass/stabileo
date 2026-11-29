@@ -3573,7 +3573,6 @@ fn review_1927_dynamic_chains_end_at_an_intermediate_restraint() {
     }
 }
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review_1927_restrained_irrational_end_station_bounds_the_force_range() {
     use dedaliano_engine::certify::exact::{q, qi};
     use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};

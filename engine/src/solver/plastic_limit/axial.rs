@@ -14,6 +14,7 @@ struct Change {
 #[derive(Clone, Default)]
 pub(super) struct AxialField {
     physical_stations: bool,
+    continues_to_member_end: bool,
     start_share: Q,
     envelope: Q,
     resultant_radius: Q,
@@ -28,7 +29,7 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
     if restrained {
         for load in &input.loads {
             let SolverLoad::AxialDistributed(load) = load else { continue };
-            if load.b.is_none_or(|b| members.get(&load.element_id).is_none_or(|e| {
+            if load.q_i != load.q_j && load.b.is_none_or(|b| members.get(&load.element_id).is_none_or(|e| {
                 b == (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt()
             })) { fractional_ends.insert(load.element_id); }
         }
@@ -55,7 +56,14 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
         if restrained && !fractional_ends.contains(&e.id) {
             let field = fields.entry(e.id).or_default();
             field.physical_stations = true;
-            field.add_span(q(start).unwrap(), q(end).unwrap(), qa, qb);
+            if end != geometric_length {
+                field.add_span(q(start).unwrap(), q(end).unwrap(), qa, qb);
+            } else if let Some(length) = &e.l {
+                field.add_span(q(start).unwrap(), length.clone(), qa, qb);
+            } else {
+                field.continues_to_member_end = true;
+                field.changes.entry(q(start).unwrap()).or_default().intensity += qa;
+            }
             continue;
         }
         let (a, b) = if start == 0.0 && end == geometric_length {
@@ -177,18 +185,49 @@ pub(super) fn restrained_spans(input: &SolverInput) -> bool {
 
 pub(super) fn restrained_limit(model: &PlasticModel, fields: &HashMap<usize, AxialField>, np: &HashMap<usize, f64>) -> Result<(f64, f64), String> {
     use crate::certify::exact::sqrt_f64_bounds;
-    let mut limit: Option<Q> = None;
+    let mut lower = f64::INFINITY;
+    let mut upper = f64::INFINITY;
     for e in &model.elems {
         let (Some(field), Some(capacity)) = (fields.get(&e.id), np.get(&e.id)) else { continue };
         let capacity = q(*capacity).filter(|v| v.is_positive()).ok_or("invalid axial yield force")?;
         if !field.envelope.is_zero() { return Err("the restrained span has uncertain load stations".into()); }
-        let (min, max) = extrema(field.clone(), e, &Q::one(), Q::zero())?;
-        if min < max {
+        let bounds = if field.continues_to_member_end {
+            uniform_tail_limit(e, field, &capacity)?
+        } else {
+            let (min, max) = extrema(field.clone(), e, &Q::one(), Q::zero())?;
+            if min == max { continue; }
             let scale = if field.physical_stations { Q::one() } else { e.l2.clone() };
-            let factor = (qi(2) * capacity / (max - min)).pow(2) * scale;
-            limit = Some(match limit { Some(v) => v.min(factor), None => factor });
-        }
+            sqrt_f64_bounds(&((qi(2) * capacity / (max - min)).pow(2) * scale))?
+        };
+        lower = lower.min(bounds.0);
+        upper = upper.min(bounds.1);
     }
-    let limit = limit.ok_or("the restrained bars have no finite axial yield limit under these loads")?;
-    sqrt_f64_bounds(&limit)
+    if !upper.is_finite() { return Err("the restrained bars have no finite axial yield limit under these loads".into()); }
+    Ok((lower, upper))
+}
+
+fn uniform_tail_limit(e: &PElem, field: &AxialField, capacity: &Q) -> Result<(f64, f64), String> {
+    use crate::certify::exact::{sqrt_f64_bounds, to_f64_down, to_f64_up};
+    let force_range = |station: &Q| -> Result<Q, String> {
+        let mut field = field.clone();
+        field.changes.entry(station.clone()).or_default();
+        let (min, max) = extrema(field, e, &Q::one(), Q::zero())?;
+        Ok(max - min)
+    };
+    let (lo, hi) = sqrt_f64_bounds(&e.l2)?;
+    let (mut lo, mut hi) = (q(lo).unwrap(), q(hi).unwrap());
+    let double_capacity = qi(2) * capacity;
+    for _ in 0..128 {
+        let wide = force_range(&hi)?;
+        if wide.is_zero() { return Ok((f64::INFINITY, f64::INFINITY)); }
+        let narrow = force_range(&lo)?;
+        if !narrow.is_zero() {
+            let lower = to_f64_down(&(&double_capacity / wide)).ok_or("restrained limit outside floating-point range")?;
+            let upper = to_f64_up(&(&double_capacity / narrow)).ok_or("restrained limit outside floating-point range")?;
+            if upper <= lower.next_up() { return Ok((lower, upper)); }
+        }
+        let mid = (&lo + &hi) / qi(2);
+        if &mid * &mid < e.l2 { lo = mid; } else { hi = mid; }
+    }
+    Err("unable to enclose the restrained axial load range at the member end".into())
 }
