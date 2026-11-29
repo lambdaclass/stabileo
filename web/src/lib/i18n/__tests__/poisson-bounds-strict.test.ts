@@ -19,6 +19,6 @@ const strict: [string, Record<string, string>, RegExp][] = [
   ['zh', zh, /严格介于 −1 和 0\.5 之间/],
 ];
 
-it.skip.each(strict)('known wrong result: #2491 excludes both Poisson endpoints in %s', (_, dict, bounds) => {
+it.each(strict)('excludes both Poisson endpoints in %s', (_, dict, bounds) => {
   expect(dict['material.custom.badNu']).toMatch(bounds);
 });
