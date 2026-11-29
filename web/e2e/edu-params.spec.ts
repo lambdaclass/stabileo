@@ -89,6 +89,11 @@ test.describe('@slow Education — different data for each student', () => {
     await page.locator('.author label', { hasText: 'Title' }).locator('input').fill(TITLE);
     await page.locator('.author textarea').fill('Simply supported beam of {L} m under 10 kN/m.');
     await page.locator('.preset', { hasText: 'Mmax' }).click();
+    const shapes = page.locator('.qgroup').filter({ has: page.getByText('Diagram shapes', { exact: true }) }).locator('.btn-del');
+    await expect(shapes).toHaveCount(2);
+    await shapes.first().click();
+    await shapes.first().click();
+    await expect(shapes).toHaveCount(0);
 
     await page.getByTestId('author-params').locator('summary').click();
     await page.getByTestId('param-add').selectOption('segX:0');
