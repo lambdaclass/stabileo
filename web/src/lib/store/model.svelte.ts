@@ -711,6 +711,7 @@ export interface SurfaceLoad3D {
    */
   q: number;
   frame?: import('../engine/shell-load-integration').ShellLoadFrame;
+  perPlanArea?: true;
   dir?: [number, number, number];
   /** q at each corner, in node order (replaces q). */
   qNodes?: number[];

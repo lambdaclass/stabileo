@@ -276,7 +276,7 @@ describe('loads a definition wrote', () => {
   });
 });
 
-it.skip.each(['quad', 'triangle'] as const)('known wrong result: #2670 — directional floor pressure on a sloped %s uses horizontal plan area', async kind => {
+it.each(['quad', 'triangle'] as const)('known wrong result: #2670 — directional floor pressure on a sloped %s uses horizontal plan area', async kind => {
   const { convertSurfaceLoad } = await import('../../../engine/solver-shells');
   modelStore.clear();
   const corners = [[0,0,0], [Math.sqrt(3),0,1], [Math.sqrt(3),2,1], [0,2,0]].map(([x,y,z]) => modelStore.addNode(x!,y!,z!));

@@ -158,7 +158,8 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (def.distribution === 'slab') {
     const loads: Load[] = [];
     const extra = {
-      ...(def.dir ? { frame: 'global' as const, dir: def.dir } : def.perPlanArea ? { frame: 'projected' as const, dir: [0, 0, -1] as P3 } : {}),
+      ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
+        : def.dir ? { frame: 'global' as const, dir: def.dir } : {}),
       ...(zone ? { region: { normal: [0, 0, 1] as P3, points: zone.outer, ...(zone.holes.length ? { holes: zone.holes } : {}) } } : {}),
     };
     // In a zone, only the shells it reaches: every shell of its plane was given a load, those
