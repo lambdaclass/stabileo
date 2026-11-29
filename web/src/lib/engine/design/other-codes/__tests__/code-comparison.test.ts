@@ -159,3 +159,15 @@ describe('C6 — gravity combinations, the factor sum at D = L and at D = 3L', (
     expect(sums('ts500-2000-basis')).toEqual([3, 5.8]);
   });
 });
+
+describe('RELATIONS.md — shear without links, d = 500 mm, ρ = 1 %, f\'c 25 MPa', () => {
+  it('CIRSOC 201-2025 (ACI 318-19) gives φVc/(bw·d) = 0.44 MPa, EN 1992-1-1 vRd,c = 0.57 MPa', () => {
+    const bw = 0.3, d = 0.5, as = 0.01 * bw * d;
+    const r = evaluateBeamSection({ edition: '2025', fc: 25e6, fy: 420e6, b: bw, h: 0.55, d, As: as })!;
+    const v = r.phiVn / (bw * d) / 1e6;
+    expect(v).toBeCloseTo(0.75 * 0.66 * Math.sqrt(2 / (1 + 0.004 * 500)) * Math.cbrt(0.01) * 5, 6);
+    expect(Math.round(v * 100) / 100).toBe(0.44);
+    const k = 1 + Math.sqrt(200 / 500);
+    expect(Math.round(0.12 * k * Math.cbrt(100 * 0.01 * 25) * 100) / 100).toBe(0.57);
+  });
+});
