@@ -145,7 +145,8 @@ exit 0
         scope = workflow.split('        id: scope\n', 1)[1].split('\n      - ', 1)[0]
         script = scope.split('        run: |\n', 1)[1]
         script = '\n'.join(line[10:] for line in script.splitlines())
-        patterns = dict(re.findall(r"          (RESEARCH_PATHS|NOT_SHIPPED): '([^']+)'", scope))
+        patterns = dict(re.findall(r"          (RESEARCH_PATHS|NOT_SHIPPED): (?:&[\w-]+ )?'([^']+)'", scope))
+        self.assertEqual(set(patterns), {'RESEARCH_PATHS', 'NOT_SHIPPED'})
         ci = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertNotIn('force_routes', ci + workflow)
         self.assertIn('github.event.pull_request.base.sha || github.event.merge_group.base_sha', scope)
