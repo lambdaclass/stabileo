@@ -18096,6 +18096,16 @@ const fr: Translations = {
   "physical.desc.slab.onGrade": "Repose sur le sol comme sur des ressorts : k fois l'aire que porte chaque nœud, réécrits à chaque maillage.",
   "building.stairs.showSteps": "Afficher les marches dans le modèle",
   "building.stairs.showStepsHint": "Dans les vues pleine et par sections, chaque volée avec ses marches ; désactivé, comme des rampes, avec les paliers à leur place.",
+  "building.storeys.foundation": "Fondation",
+  "building.storeys.foundationBelow": "sous l'étage le plus bas",
+  "building.storeys.foundationHint": "Un niveau sous l'étage le plus bas, où sont les semelles : les poteaux dessinés depuis lui s'y appuient, pied encastré. Vide : aucun.",
+  "building.storeys.foundationName": "Fond.",
+  "building.facades.title": "Façades et cloisons depuis le fond de plan",
+  "building.facades.hint": "Les murs d'un calque du fond de plan deviennent des charges linéiques sur la dalle de leur niveau : les deux faces de chaque mur donnent son axe et son épaisseur.",
+  "building.facades.layer": "Calque",
+  "building.facades.load": "Charge",
+  "building.facades.place": "Placer {n} mur(s)",
+  "building.facades.placed": "{n} charge(s) de mur placée(s) ; {missing} sans dalle dessous.",
 };
 
 export default fr;

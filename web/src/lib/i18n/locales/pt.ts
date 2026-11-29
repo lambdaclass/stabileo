@@ -17901,5 +17901,15 @@ const pt: Translations = {
   "physical.desc.slab.onGrade": "Apoia no terreno como sobre molas: k vezes a área que cada nó leva, reescritas a cada malha.",
   "building.stairs.showSteps": "Mostrar os degraus no modelo",
   "building.stairs.showStepsHint": "Nas vistas sólida e por seções, cada lance com seus degraus; desligado, como rampas, com os patamares no lugar.",
+  "building.storeys.foundation": "Fundação",
+  "building.storeys.foundationBelow": "abaixo do pavimento mais baixo",
+  "building.storeys.foundationHint": "Um nível abaixo do pavimento mais baixo, onde estão as sapatas: os pilares desenhados a partir dele apoiam nelas, com a base engastada. Vazio, não há.",
+  "building.storeys.foundationName": "Fund.",
+  "building.facades.title": "Fachadas e paredes a partir da planta de fundo",
+  "building.facades.hint": "As paredes de uma camada da planta de fundo viram cargas lineares sobre a laje do seu nível: as duas faces de cada parede dão seu eixo e sua espessura.",
+  "building.facades.layer": "Camada",
+  "building.facades.load": "Carga",
+  "building.facades.place": "Colocar {n} parede(s)",
+  "building.facades.placed": "{n} carga(s) de parede colocada(s); {missing} sem laje embaixo.",
 };
 export default pt;

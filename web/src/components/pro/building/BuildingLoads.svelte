@@ -14,6 +14,7 @@
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
+  import { layerSegments, placeFacades, wallLines } from '../../../lib/model/building/facades';
 
   const storeys = $derived(sortedLevels(modelStore.grid).slice(1).reverse());
   const uses = OCCUPANCY_TABLE_2025.filter((o) => o.uniformKNm2 !== null);
@@ -36,6 +37,20 @@
     if (!top) return;
     const d = loadOf(top, 'dead'), q = loadOf(top, 'live');
     modelStore.batch(() => { for (const l of storeys.slice(1)) { setStoreyLoad(l, 'dead', d); setStoreyLoad(l, 'live', q); } });
+  }
+  const templated = $derived(modelStore.underlays.filter((u) => (u.layers?.length ?? 0) > 0));
+  let facTpl = $state(''), facLayer = $state(''), facLoad = $state('6'), facWidth = $state('15'), facNote = $state<string | null>(null);
+  $effect(() => { if (!templated.some((u) => u.id === facTpl)) facTpl = templated[0]?.id ?? ''; });
+  const facUnderlay = $derived(templated.find((u) => u.id === facTpl));
+  const facLayers = $derived(facUnderlay?.layers ?? []);
+  $effect(() => { if (!facLayers.includes(facLayer)) facLayer = facLayers.find((l) => /mur|wall|tab|par/i.test(l)) ?? facLayers[0] ?? ''; });
+  const facWalls = $derived(facUnderlay && facLayer ? wallLines(layerSegments(facUnderlay, facLayer), (Number(facWidth.replace(',', '.')) || 15) / 100) : []);
+  function placeWalls() {
+    const u = facUnderlay, w = Number(facLoad.replace(',', '.'));
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id ?? modelStore.model.loadCases[0]?.id;
+    if (!u || !(w > 0) || dead === undefined) return;
+    const r = placeFacades(facWalls, u.z, w, dead);
+    facNote = tp('building.facades.placed', { n: r.placed, missing: r.noSlab });
   }
   const drawn = $derived.by(() => { void modelStore.model.groups; return [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn).length; });
 </script>
@@ -70,7 +85,24 @@
     <button class="pk-btn" onclick={() => planDraw.start('load')} data-testid="building-loads-draw">{t('building.slab.loads')}</button>
     {#if drawn}<span class="pk-hint">{tp('building.loads.drawnN', { n: drawn })}</span>{/if}
   </div>
-  <p class="pk-hint">{t('building.loads.preciseHint')}</p>
+  <Hint text={t('building.loads.preciseHint')} />
+
+  {#if templated.length}
+    <details class="bl-fac" data-testid="building-facades">
+      <summary>{t('building.facades.title')}</summary>
+      <Hint text={t('building.facades.hint')} />
+      <div class="bl-row">
+        <label>{t('building.storeys.template')} <select bind:value={facTpl} data-testid="facade-template">{#each templated as u (u.id)}<option value={u.id}>{u.name}</option>{/each}</select></label>
+        <label>{t('building.facades.layer')} <select bind:value={facLayer} data-testid="facade-layer">{#each facLayers as l (l)}<option value={l}>{l}</option>{/each}</select></label>
+      </div>
+      <div class="bl-row">
+        <label>{t('building.facades.load')} <input class="bl-num" bind:value={facLoad} data-testid="facade-load" /> kN/m</label>
+        <label>{t('planDraw.loadWidth')} <input class="bl-num" bind:value={facWidth} data-testid="facade-width" /> cm</label>
+        <button class="pk-btn" disabled={!facWalls.length} onclick={placeWalls} data-testid="facade-place">{tp('building.facades.place', { n: facWalls.length })}</button>
+      </div>
+      {#if facNote}<p class="pk-hint" role="status" data-testid="facade-note">{facNote}</p>{/if}
+    </details>
+  {/if}
 </section>
 
 <ProAutoLoadsDialog open={autoOpen} onclose={() => (autoOpen = false)} />
@@ -84,5 +116,8 @@
   .bl-u { font-weight: 400; color: var(--st-text-3); }
   .bl-num { width: 3.6em; text-align: right; font: inherit; }
   .bl-all { margin-top: 4px; font-size: 0.66rem; }
-  .bl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .bl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; font-size: 0.68rem; color: var(--st-text-2); }
+  .bl-fac { margin-top: 8px; }
+  .bl-fac summary { cursor: pointer; font-size: 0.68rem; color: var(--st-text-2); }
+  .bl-row select { font: inherit; max-width: 9rem; }
 </style>

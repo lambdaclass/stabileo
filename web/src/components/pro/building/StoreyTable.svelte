@@ -62,6 +62,17 @@
     setLevels([...grid().levels.map((x) => (x.z > l.z + 1e-9 ? { ...x, z: x.z + h } : x)), { id: newLevelId(), name, z: l.z + h }]);
   }
   function remove(l: Level) { setLevels(grid().levels.filter((x) => x.id !== l.id)); }
+  /** The foundation level: the one marked so, else none. Its depth is given below the lowest storey's level. */
+  const foundation = $derived(levels.find((l) => l.foundation));
+  const ground = $derived(levels.filter((l) => !l.foundation)[0]);
+  function setFoundation(text: string) {
+    const d = read(text);
+    if (text.trim() === '' || d === null || d <= 0) { if (foundation) remove(foundation); return; }
+    if (!ground) return;
+    const z = ground.z - d;
+    if (foundation) edit(foundation, { z });
+    else setLevels([...grid().levels, { id: newLevelId(), name: t('building.storeys.foundationName'), z, foundation: true }]);
+  }
   function setEqual(l: Level, on: boolean) {
     const below = [...levels].reverse().find((x) => x.z < l.z - 1e-9);
     if (!below) return;
@@ -74,6 +85,9 @@
 </script>
 
 <div class="st-wrap">
+  <label class="st-fdn" title={t('building.storeys.foundationHint')}>{t('building.storeys.foundation')}
+    <input class="st-num" value={foundation && ground ? show(ground.z - foundation.z) : ''} placeholder="—" onchange={(e) => setFoundation(e.currentTarget.value)} data-testid="storey-foundation" /> {lenUnit} {t('building.storeys.foundationBelow')}
+  </label>
   <table class="st" data-testid="storey-table">
     <thead>
       <tr>
@@ -96,7 +110,7 @@
         {@const active = activeZ !== null && Math.abs(activeZ - l.z) < 1e-6}
         <tr class:on={active} data-testid="storey-row-{l.name}">
           <td class="st-sec">
-            <label class="st-band" class:on={active} class:roof={h === null} class:ground={lowest} class:grp={grouped.has(l.id)} class:grp-top={groupTop.has(l.id)} class:grp-bot={groupBottom.has(l.id)}
+            <label class="st-band" class:on={active} class:roof={h === null} class:ground={lowest} class:grp={grouped.has(l.id)} class:grp-top={groupTop.has(l.id)} class:grp-bot={groupBottom.has(l.id)} class:fdn={!!l.foundation}
                    title={h === null ? `${t('building.storeys.roof')} · ${tp('grid.workOn', { name: l.name })}` : tp('grid.workOn', { name: l.name })}>
               <input class="st-vh" type="radio" name="st-active" checked={active} onchange={() => uiStore.setActiveLevel(l.z)} aria-label={tp('grid.workOn', { name: l.name })} data-testid="storey-activate-{l.name}" />
             </label>
@@ -131,7 +145,9 @@
   .st input[type='checkbox'], .st input[type='radio'] { padding: 0; }
   .st-name { width: 4.2em; }
   .st-num { width: 3.4em; text-align: right; }
+  .st-fdn { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
   .st-sec { padding: 0 4px 0 0; width: 34px; }
+  .st-band.fdn { background: repeating-linear-gradient(135deg, var(--st-surface-2) 0 3px, var(--st-hair-strong) 3px 4px); }
   .st-sec-h { font-size: 0.58rem; }
   .st-band { position: relative; display: block; width: 30px; height: 24px; cursor: pointer; border-bottom: 1.5px solid var(--st-hair-strong);
     background: var(--st-surface-2); }

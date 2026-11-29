@@ -33,3 +33,8 @@ and the PCI Design Handbook, its stiffness as 0.8 of the solid slab; Cofraplus 6
 3 in decks of the Steel Deck Institute), each value replaceable. A slab on grade rests on vertical
 springs of the subgrade modulus times the area each node carries, written again for every mesh, with
 soils to start from (Bowles). A right click stops drawing, and a button takes it up again.
+
+The storeys table takes a foundation level under the lowest storey: the columns drawn from it stand
+on the footings, their base fixed. In «Review and loads», the walls of a template's layer become line
+loads on the slab of their level: the two faces of each wall give its axis and thickness. In the
+drawing bar, the element kind keeps the accent and the way of drawing a quieter mark.
