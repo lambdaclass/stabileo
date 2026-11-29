@@ -147,3 +147,9 @@ it.skip.each([[1, 0], [-1, 0], [0, 1], [0, -1]])('known wrong result: #2670 foot
     expect(Math.max(Math.abs(p!.x + nx * tip), Math.abs(p!.y + ny * tip)) + 0.008 + 0.05).toBeLessThanOrEqual(1 + 1e-9);
   }
 });
+
+it.skip('known wrong result: #2670 refuses a dowel foot too long in either direction', () => {
+  const at = [{ x: 0, y: 0, dia: 16, n: [-1, 0] as [number, number], lap: 0.48 }];
+  const r = footing({ B: 0.2, count: 1, bars: { count: 1, dia: 16, tension: false, at } });
+  expect(() => dowelPlaces(r, R)).toThrow();
+});
