@@ -1,3 +1,4 @@
+import { shellMesh, type ShellCell } from './shell-mesh';
 import { BUILD_FEATURES } from './build-features';
 /**
  * PRO 8/10 from the panels: member behaviour and stiffness modifiers, shear areas, foundation
@@ -7,6 +8,61 @@ import { BUILD_FEATURES } from './build-features';
  * `dynamics-requests`, `pushover-curve`); this checks that each panel writes what they compute.
  */
 import { test, expect, loadModel } from './fixtures';
+
+function checkAnnulus(cells: ShellCell[]): void {
+  const points = new Map(cells.flatMap(cell => cell.nodes.map((id, i) => [id, cell.points[i]!] as const)));
+  const edges = new Map<string, { a: number; b: number; count: number }>();
+  let area = 0;
+  for (const cell of cells) {
+    let twice = 0;
+    cell.nodes.forEach((a, i) => {
+      const b = cell.nodes[(i + 1) % cell.nodes.length]!, p = points.get(a)!, q = points.get(b)!;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      const edge = edges.get(key);
+      if (edge) { expect(edge.count).toBe(1); expect(edge.a).toBe(b); edge.count++; }
+      else edges.set(key, { a, b, count: 1 });
+      expect(p[2]).toBe(0);
+      twice += p[0] * q[1] - q[0] * p[1];
+    });
+    expect(twice).toBeGreaterThan(0);
+    area += twice / 2;
+  }
+  const boundary = [...edges.values()].filter(e => e.count === 1);
+  const next = new Map(boundary.map(e => [e.a, e.b]));
+  expect(next.size).toBe(boundary.length);
+  const rings: number[][] = [];
+  while (next.size) {
+    const first = next.keys().next().value!, ids: number[] = [];
+    let id = first;
+    do {
+      ids.push(id);
+      const to = next.get(id);
+      expect(to).toBeDefined();
+      next.delete(id);
+      id = to!;
+    } while (id !== first);
+    rings.push(ids);
+  }
+  expect(rings).toHaveLength(2);
+  rings.sort((a, b) => Math.max(...b.map(id => points.get(id)![0])) - Math.max(...a.map(id => points.get(id)![0])));
+  const polygonAreas = rings.map((ids, index) => {
+    const cx = index === 0 ? 0 : 1, radius = index === 0 ? 3 : 0.5;
+    const vertices = ids.map(id => points.get(id)!);
+    const corners = vertices.filter((p, i) => {
+      const a = vertices[(i + vertices.length - 1) % vertices.length]!, b = vertices[(i + 1) % vertices.length]!;
+      return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-10;
+    });
+    expect(corners.length).toBeGreaterThanOrEqual(4);
+    for (const p of corners) expect(Math.hypot(p[0] - cx, p[1])).toBeCloseTo(radius, 8);
+    const angles = corners.map(p => Math.atan2(p[1], p[0] - cx)).sort((a, b) => a - b);
+    return angles.reduce((sum, a, i) => {
+      const delta = (angles[i + 1] ?? angles[0]! + 2 * Math.PI) - a;
+      expect(delta).toBeLessThanOrEqual(Math.PI / 2 + 1e-10);
+      return sum + radius ** 2 * Math.sin(delta) / 2;
+    }, 0);
+  });
+  expect(area).toBeCloseTo(polygonAreas[0]! - polygonAreas[1]!, 8);
+}
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -82,6 +138,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
       await page.getByTestId('plate-mesh-apply').click();
       await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length)).toBeGreaterThan(20);
       const plate = await page.evaluate(() => window.__stabileo.quadIds().length);
+      checkAnnulus(await shellMesh(page));
 
       await page.getByTestId('pr-more-moreTools').click();
       await page.getByTestId('pr-cmd-generators').click();
@@ -112,6 +169,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
       await page.getByTestId('ms-apply').click();
       await expect(page.getByTestId('ms-done')).toBeVisible();
       const plate = await page.evaluate(() => window.__stabileo.quadIds().length);
+      checkAnnulus(await shellMesh(page));
       expect(plate).toBeGreaterThan(20);
 
       await page.getByTestId('sf-kind').selectOption('cylinder');
