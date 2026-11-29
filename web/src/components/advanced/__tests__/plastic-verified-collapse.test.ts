@@ -121,3 +121,17 @@ it('known wrong result: #1927 — a missing history still displays section capac
     expect(html).not.toContain('data-testid="plastic-hinges"');
   } finally { resultsStore.clearPlastic(); }
 });
+
+it.skip('known wrong result: #1927 — a small collapse factor keeps three significant digits on the panel', async () => {
+  const { resultsStore } = await import('../../../lib/store');
+  const { default: Panel } = await import('../PlasticResultPanel.svelte');
+  const r = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });
+  const { i18n } = await import('../../../lib/i18n');
+  for (const [lambda, text] of [[0.0015, (0.0015).toLocaleString(i18n.locale, { minimumSignificantDigits: 3 })], [0.0105, (0.0105).toLocaleString(i18n.locale, { minimumSignificantDigits: 3 })]] as const) {
+    resultsStore.setPlasticResult({ ...r, collapseFactor: lambda, steps: [], hinges: [], historyUnavailable: true } as PlasticCollapseResult);
+    try {
+      const html = render(Panel, { props: { mps: [] } }).body;
+      expect(html).toContain(tp('course.plastic.historyUnavailable', { lambda: text }));
+    } finally { resultsStore.clearPlastic(); }
+  }
+});
