@@ -422,7 +422,7 @@
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
   import { routeKind, isAppPath, isDemoPath, isRegisterPath } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
-  import { examCodeFromPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
+  import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
   import { splitAllAtNodes } from './lib/model/edit/cut-members';
@@ -653,7 +653,8 @@
 
   async function syncRouteState() {
     const token = ++publicRevision;
-    const nextExam = examCodeFromPath(location.pathname);
+    const nextExam = examLock.routeExam(examCode, examCodeFromPath(location.pathname));
+    if (nextExam && examCodeFromPath(location.pathname) !== nextExam) history.pushState(null, '', examPath(nextExam));
     const leftExam = !!examCode && !nextExam;
     if (examCode !== nextExam) {
       if (examCode) {

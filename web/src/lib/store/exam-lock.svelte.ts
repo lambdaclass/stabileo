@@ -54,6 +54,11 @@ export const examLock = {
     room = true;
   },
 
+  /** The exam the window must show when the address asks for `next`: a locked attempt keeps its own exam. */
+  routeExam(current: string | null, next: string | null): string | null {
+    return locked && current ? current : next;
+  },
+
   leaveRoom(): void {
     if (locked) examLock.release('left');
     room = false;
