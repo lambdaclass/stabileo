@@ -108,5 +108,14 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(output.read_text(), expected)
 
 
+    @unittest.expectedFailure
+    def test_every_candidate_comparison_receives_the_pull_request_allowances(self):
+        steps = re.split(r'^      - ', route_job(), flags=re.MULTILINE)[1:]
+        candidate = [step for step in steps if re.search(r'node --import "\$reader" \S*check-research-route-size\.mjs|node --import "\$reader" "\$meter"', step)]
+        self.assertEqual(len(candidate), 2)
+        for step in candidate:
+            self.assertIn('PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}', step, step.splitlines()[0])
+
+
 if __name__ == '__main__':
     unittest.main()
