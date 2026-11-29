@@ -34,17 +34,31 @@ still the ones in force.
   Buenos Aires to adhere for public and private works.
 - **No derogation.** Res. 11/2026 neither repeals the 2005 editions nor sets a transition, and does not mention
   projects already started.
-- **Local instruments are older.** INTI publishes the adhesion instruments it knows of. Twelve are dated, from
-  2007 to 2021, so none of them can adopt the 2025 editions:
-  - Mendoza Dto. 3525/2007 and Tucumán Ley 7869/2007;
-  - Salta Res. 136/2008 and Jujuy Dto. 6487/2010;
-  - Rosario Ord. 8993/2012, San Juan Res. 25/2014 and Entre Ríos Res. 734/2014;
-  - Santa Fe Dto. 1339/2015 and Santa Cruz Ley 3242/2017;
-  - Catamarca Res. 88/2018 and Córdoba Ley 10575/2018;
-  - Buenos Aires Dto. 250/2021.
+- **Local instruments.** INTI publishes thirteen provincial and municipal instruments. All were read on
+  29 November 2026; five are scans and were read as images. Their dates run from 2007 to 2024, so none names
+  the 2025 editions. Three, however, follow every update on their own.
 
-  A thirteenth, Chubut's, is undated. Which edition each instrument adopts, and whether it has been updated
-  since, has to be read jurisdiction by jurisdiction.
+| Jurisdiction | Instrument | Adopts | Works | Later editions |
+|---|---|---|---|---|
+| Buenos Aires (province) | Dto. 250/2021 | Res. 247/2012; its annex lists the 2005–2010 codes, and a "103-2005 Part I" that does not exist under that year | provincial public works | not followed |
+| Catamarca | Res. 88/2018 (Obras Públicas) | Res. 247/2012 and the 2005 generation, per its recitals; the INTI copy lacks the page with articles 1 and 2 | to confirm | to confirm |
+| Chubut | Dto. 1575/2024 | Res. 247/2012 (2005 editions), plus 103 Parts I, III, V and VI, CIRSOC 401 and the bridge codes 801 to 804 of 2019–2023 | provincial public works | not followed |
+| Córdoba | Ley 10575/2018 | Res. 247/2012 | provincial public works, and private "where applicable" | **tacit**: a new national code applies unless the Ministry rules otherwise within 60 days of its publication. Without such a ruling, the 2025 editions apply from about 22 March 2026 (to confirm) |
+| Entre Ríos | Res. 734/2014 (Planeamiento) | Res. 247/2012 with all its annexes, from 1 January 2015 | provincial public works | not followed |
+| Jujuy | Dto. 6487/2010 | "the latest code issued by INPRES" (seismic only) | every construction, under Dto. 991/85 | **automatic** for INPRES codes |
+| Mendoza | Dto. 3525/2007 | the whole CIRSOC and INPRES-CIRSOC set "in its most recent versions", by a list a provincial council keeps up to date; it replaced the provincial seismic code CCSR/87 | provincial public works; municipalities invited | through the council's list (to confirm its current state) |
+| Rosario (municipality) | Ord. 8993/2012 | the annexes of Res. 247/2012, from 1 January 2013 | public and private | not followed |
+| Salta | Res. 136/2008 (Consejo Profesional) | INPRES-CIRSOC 103, editions 1991 or 2005, during a transition to 2005 | plans reviewed by the council | not followed |
+| San Juan | Res. 25/2014 (Planeamiento) | the CIRSOC and INPRES-CIRSOC codes of its annex, the 2005–2007 generation; from 8 May 2016 the only ones, replacing the 1983 codes | public and private | not followed |
+| Santa Cruz | Ley 3242/2017 | Res. 247/2012 | public and private | **automatic**: "every update or change" |
+| Santa Fe | Dto. 1339/2015 | Res. 247/2012 | provincial public works (pliegos) | not followed |
+| Tucumán | Ley 7869/2007 | INPRES-CIRSOC 103 (seismic only) | public and private | **automatic** |
+
+- **Not on INTI's list.** The City of Buenos Aires delegates structures to the Reglamentos Técnicos of its building
+  code (Ley 6100 and its amendments, approved by resolutions of the planning secretariat). The structural
+  regulation and the CIRSOC edition it names could not be read: the portal denies access. A 2025 public-works
+  annex of its Ministry of Infrastructure cites CIRSOC 201-2005, 301-2005 and 401-2015, but that is known only
+  from a search excerpt. To confirm.
 
 A building designed before 2026, and a project in a jurisdiction that has not adhered, may therefore have to be
 checked against the 2005 generation. One designed before 2013 may be on the first.
