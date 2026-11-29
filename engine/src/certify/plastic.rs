@@ -2037,10 +2037,17 @@ mod tests {
         }
     }
 
+    fn issue_1261_input() -> crate::types::PlasticInput {
+        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
+        let mut input: crate::types::PlasticInput = serde_json::from_slice(&bytes[2..]).unwrap();
+        let material = input.materials["0"].clone();
+        input.materials.insert("1".to_string(), material);
+        input
+    }
+
     #[test]
     fn mechanism_resource_refusal_is_preserved() {
-        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
-        let input = serde_json::from_slice(&bytes[2..]).unwrap();
+        let input = issue_1261_input();
         let mut model = build_model(&input).unwrap();
         model.elems[0].dx = Q::from_integer(num_bigint::BigInt::one() << (super::super::plastic_budget::MAX_EXACT_BITS as usize + 1));
         let ends = vec![false; model.elems.len()];
@@ -2054,8 +2061,7 @@ mod tests {
 
     #[test]
     fn lp_work_matches_initial_samples() {
-        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
-        let input = serde_json::from_slice(&bytes[2..]).unwrap();
+        let input = issue_1261_input();
         let original = build_model(&input).unwrap();
         for degree in 0..4 {
             for count in [1, 2, 7] {
