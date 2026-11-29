@@ -56,10 +56,10 @@ it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s
   const fmt = new Intl.NumberFormat(locale);
   expect(text).toContain(fmt.format(0.003));
   expect(text).toContain('±' + fmt.format(0.002));
-  expect(copy.springsNoReference).toContain('±0.002');
+  expect(copy.springsNoReference).toContain('±' + fmt.format(0.002));
 });
 
-it.skip.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2613 — %s publishes the comparison allowance alongside the Fig. 5 reading uncertainty', (locale, copy) => {
+it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2613 — %s publishes the comparison allowance alongside the Fig. 5 reading uncertainty', (locale, copy) => {
   const fmt = new Intl.NumberFormat(locale);
   expect(copy.springsNoReference).toContain('±' + fmt.format(0.002));
   expect(copy.springsNoReference).toContain('±' + fmt.format(0.003));
