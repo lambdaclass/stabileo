@@ -155,3 +155,25 @@ it.each(['deserializeProject', 'loadProject', 'loadFile'] as const)('a wind-rele
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
   expect(recheckStore.assessment?.changes.map(c => c.id)).toContain('plate-curved-opening-edits');
 });
+
+it.skip.each(['deserializeProject','loadProject','loadFile'] as const)('known wrong result: #2670 — %s warns after the last stair load and opening curve were lost', async opener => {
+  modelStore.clear();
+  uiStore.analysisMode = 'pro';
+  const nodes = (xy: number[][]) => xy.map(([x,y]) => modelStore.addNode(x!,y!,0));
+  const outline = nodes([[0,0],[8,0],[8,6],[0,6]]);
+  const hole = nodes([[2,2],[4,2],[4,4],[2,4]]);
+  const plate = createPlate({ outline, holes: [hole], materialId: 1, thickness: 0.15 });
+  if ('problem' in plate) throw Error(plate.problem);
+  recheckStore.noteSolved('linear');
+  const project = JSON.parse(serializeProject());
+  project.snapshot.designData = { ...project.snapshot.designData, version: 1, stairs: [{ id: 'S1' }] };
+  project.snapshot.solvedWith.resultsVersion = RESULT_CHANGES.changes.find(c => c.id === 'wind-two-part-moments')!.resultsVersion;
+  const text = JSON.stringify(project);
+  openModel();
+  recheckStore.reset();
+  if (opener === 'deserializeProject') expect(deserializeProject(text)).toBe(true);
+  else if (opener === 'loadProject') await loadProject(new File([text], 'damaged.ded'));
+  else await loadFile(new File([text], 'damaged.ded'));
+  await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual(expect.arrayContaining(['plate-curved-opening-edits','independent-load-producers']));
+});
