@@ -414,4 +414,42 @@ test.describe('@smoke drawing the building on the plan', () => {
     const xs = v5.members.elements.flatMap((id) => { const e = m.elements.find(([k]) => k === id)![1]; return [pos.get(e.nodeI)!.x, pos.get(e.nodeJ)!.x]; });
     expect(Math.max(...xs), 'it reaches the beam on the far side').toBeGreaterThan(5.8);
   });
+
+  test('a boundary closes a panel without stiffness, and a joist slab placed there runs across the beam clicked', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await expect.poll(async () => (await model(page)).elements.length).toBe(4);
+    await page.getByTestId('plan-draw-exit').click();
+    await page.getByTestId('building-tab-beams').click();
+    await page.getByTestId('building-beams-draw').click();
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[-0.1, 0], [0.1, 5]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('plan-draw-mode-axis').click();
+    await page.getByTestId('plan-draw-beam-typology').selectOption('boundary');
+    await click(page, 0, 5, 3);
+    await click(page, 6, 5, 3);
+    await page.keyboard.press('Escape');
+    const bars = (await model(page)).elements.length;
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.typology === 'boundary').length).toBe(1);
+    expect((await model(page)).elements.length, 'a boundary adds no bar').toBe(bars);
+    await page.getByTestId('plan-draw-exit').click();
+    await expect(page.getByTestId('boundary-row-Z1')).toBeVisible();
+
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('building-slabs-draw').click();
+    await page.getByTestId('plan-draw-slab-typology').selectOption('joist');
+    await click(page, 3, 2.5, 3);
+    await expect(page.getByTestId('plan-pick-bar'), 'it asks for the beam the joists rest on').toBeVisible();
+    await click(page, 3, 0, 3);
+    await expect(page.getByTestId('plan-pick-bar')).toHaveCount(0);
+    const slab = (await model(page)).groups!.find(([, g]) => g.data?.kind === 'slab')![1].data as { edges: string[]; ribs: { direction: string } };
+    expect(slab.ribs.direction, 'across the beam along x').toBe('y');
+    expect(slab.edges.filter((e) => e === 'free'), 'the boundary side is free').toHaveLength(1);
+  });
 });

@@ -47,9 +47,9 @@ export function hatchChords(outline: readonly P2[], step: number): Array<[P2, P2
 export interface PlanLabel { at: P2; text: string; color: string }
 export interface StairMark { layout: CirculationLayout; width: number; up: string }
 
-export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; profiles?: P2[][]; z: number }): THREE.Group | null {
-  const profiles = o.profiles ?? [];
-  if (!o.hatch.length && !o.labels.length && !o.stairs.length && !profiles.length) return null;
+export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: StairMark[]; profiles?: P2[][]; dashed?: Array<[P2, P2]>; z: number }): THREE.Group | null {
+  const profiles = o.profiles ?? [], dashed = o.dashed ?? [];
+  if (!o.hatch.length && !o.labels.length && !o.stairs.length && !profiles.length && !dashed.length) return null;
   const group = new THREE.Group();
   group.name = 'planMarks';
   group.userData.noPick = true;
@@ -66,6 +66,17 @@ export function buildPlanMarks(o: { hatch: P2[][]; labels: PlanLabel[]; stairs: 
     const pts: number[] = [];
     for (const out of profiles) out.forEach((p, k) => { const q = out[(k + 1) % out.length]!; pts.push(p.x, p.y, z, q.x, q.y, z); });
     group.add(lines(pts, STEEL, 7));
+  }
+  if (dashed.length) {
+    const pts: number[] = [];
+    for (const [a, b] of dashed) {
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(L / 0.2));
+      for (let k = 0; k < n; k += 2) {
+        const t0 = k / n, t1 = Math.min(1, (k + 1) / n);
+        pts.push(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0, z, a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1, z);
+      }
+    }
+    group.add(lines(pts, STAIR, 7));
   }
   for (const l of o.labels) {
     const s = textLabel(l.text, l.color);

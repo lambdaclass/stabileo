@@ -78,4 +78,4 @@ export function beamAxisZ(typology: string | undefined, h: number, t: number): n
 }
 
 /** Whether a beam of this typology works with the slab as its flange (a T, or an L at an edge). */
-export const slabIsFlange = (typology: string | undefined): boolean => !['below', 'steel', 'timber', 'tie', 'strap', 'foundation'].includes(typology ?? '');
+export const slabIsFlange = (typology: string | undefined): boolean => !['below', 'steel', 'timber', 'tie', 'strap', 'foundation', 'boundary'].includes(typology ?? '');

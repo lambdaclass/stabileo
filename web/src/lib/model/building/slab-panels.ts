@@ -1,11 +1,12 @@
 /**
- * The panels of a storey's ceiling, as CYPECAD finds them: every contour closed by the beams and
- * walls on that level, read as the faces of the plan graph their axes make. A click inside one
+ * The panels of a storey's ceiling, as CYPECAD finds them: every contour closed by the beams,
+ * walls and boundaries on that level, read as the faces of the plan graph their axes make. A click inside one
  * gives the slab its exact outline.
  */
 import { modelStore } from '../../store/model.svelte';
 import { boundedFaces } from '../edit/construct';
 import { wallsAtLevel } from './plan-supports';
+import { boundariesAt } from './boundary-on-plan';
 import type { P2 } from './draw-on-plan';
 
 const onLevel = (id: number, z: number) => Math.abs((modelStore.nodes.get(id)?.z ?? NaN) - z) < 1e-6;
@@ -21,6 +22,7 @@ export function panelsAt(z: number): number[][] {
     adj.set(a, la); adj.set(b, lb);
   };
   for (const e of modelStore.elements.values()) if (onLevel(e.nodeI, z) && onLevel(e.nodeJ, z)) link(e.nodeI, e.nodeJ);
+  for (const b of boundariesAt(z)) link(b.nodes[0], b.nodes[1]);
   for (const w of wallsAtLevel(z)) {
     const L = Math.hypot(w.B.x - w.A.x, w.B.y - w.A.y) || 1;
     const along = (id: number) => { const n = modelStore.nodes.get(id)!; return ((n.x - w.A.x) * (w.B.x - w.A.x) + (n.y - w.A.y) * (w.B.y - w.A.y)) / L; };

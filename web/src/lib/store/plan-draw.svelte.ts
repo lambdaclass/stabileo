@@ -26,6 +26,7 @@ import { layoutCirculation, flightCorners3, type CirculationLayout, type Circula
 import { placeCirculation, placeCirculationAsLoads } from '../model/building/circulation-on-plan';
 import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
+import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
 import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
@@ -391,6 +392,13 @@ function commit(pts: P2[]) {
   const line = beamLine(pts);
   if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); points = []; return; }
   if (!line) { uiStore.toast(t(beam.mode === 'capture' ? 'planDraw.refused.noBand' : 'planDraw.refused.size'), 'error'); points = []; return; }
+  if (beam.typology === 'boundary') {
+    const r = placeBoundaryOnPlan({ a: line.a, b: line.b, level: ceiling, width: beam.mode === 'axis' ? 0 : line.width });
+    if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); points = []; return; }
+    last = `✓ ${modelStore.model.groups.get(r.groupId!)?.name ?? ''}`;
+    points = beam.mode === 'axis' ? [pts[1]!] : [];
+    return;
+  }
   const materialId = buildingUi.materialFor(typologyFamily('beam', beam.typology), 'beam');
   const sectionId = beam.typology === 'steel' ? sectionForProfile(beam.profile) : beam.sectionId;
   const depth = beam.typology === 'flat' ? slab.thickness : sectionId !== null ? modelStore.sections.get(sectionId)?.h ?? beam.height : beam.height;
