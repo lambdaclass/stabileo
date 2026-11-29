@@ -279,7 +279,7 @@ test('known wrong result: #2613 — route replay validates the ancestry, output 
   assert.equal(artifactFile(directory, 'dist', true), join(directory, 'dist'));
 });
 
-test.skip('known wrong result: #2613 — replay reads every captured chunk after Vite removes stylesheet-only chunks', t => {
+test('known wrong result: #2613 — replay reads every captured chunk after Vite removes stylesheet-only chunks', t => {
   const { write, run, dictionary, baseline } = routeFixture(t);
   dictionary('');
   write('src/shared.css', '.reading { max-width: 40rem; }');

@@ -59,7 +59,7 @@ export async function exportRouteBuild(build, config, directory) {
       const dynamic = info.dynamicallyImportedIds.includes(registry);
       if (imported || dynamic) graph.selectors.push({ imported, dynamic, code: info.code });
     },
-    generateBundle(_options, bundle) {
+    writeBundle(_options, bundle) {
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue;
         const { fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports } = chunk;
