@@ -515,10 +515,8 @@ function createResultsStore() {
      */
     set diagramType(v: DiagramType) {
       diagramType = v;
-      if (v !== 'none') {
-        _lastDiagramType = v;
-        _onDiagramShown?.();
-      }
+      _lastDiagramType = v;
+      if (v !== 'none') _onDiagramShown?.();
       if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
       screen.pick(v);
     },
@@ -1084,7 +1082,7 @@ function createResultsStore() {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
-          diagram: shown,
+          diagram: shown === 'none' ? _held?.diagram ?? _lastDiagramType : shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
           reactions: _held ? _held.showReactions : showReactions,

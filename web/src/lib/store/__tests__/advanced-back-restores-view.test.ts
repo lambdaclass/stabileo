@@ -267,7 +267,7 @@ describe('a 2D ↔ 3D switch closes what the new dimension does not have', () =>
   });
 
   for (const diagram of ['momentZ', 'none'] as const) {
-    it.skip(`known wrong result: #1927 — a planar switch preserves the spatial static preference ${diagram}`, () => {
+    it(`known wrong result: #1927 — a planar switch preserves the spatial static preference ${diagram}`, () => {
       solve(true, diagram);
       resultsStore.setModalResult3D(modal3D());
       resultsStore.leaveDimension(false);
