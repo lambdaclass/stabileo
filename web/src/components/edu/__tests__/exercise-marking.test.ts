@@ -203,7 +203,7 @@ describe('known wrong result: #1927 — answers without a question key are refus
     expect(remarkSubmission(plain, keyless(sub, (i) => i === 0))).toBeNull();
     expect(remarkSubmission(plain, keyless(sub, () => true))).toBeNull();
     const marked = remarkSubmission(plain, sub)!;
-    expect(marked.answers.filter((a) => a.key.startsWith('r:')).map((a) => a.outcome)).toEqual(answers.map(() => 'correct'));
+    expect(marked.answers.filter((a) => a.key?.startsWith('r:')).map((a) => a.outcome)).toEqual(answers.map(() => 'correct'));
   });
 
   it('marks the keyed parametric submission it came from', () => {
