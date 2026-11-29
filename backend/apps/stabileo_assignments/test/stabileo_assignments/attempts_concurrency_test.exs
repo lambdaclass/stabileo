@@ -132,6 +132,36 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
     assert {:ok, {_, %{attempts: 1, submitted: 1}}} = Task.await(task)
   end
 
+
+  @tag skip: "known wrong result: #1927"
+  test "a queued save and submit cannot cross the hand-in cutoff", %{owner: owner, student: student} do
+    for write <- [&Exams.save_answers/3, &Exams.submit/3] do
+      {:ok, {a, _}} = Assignments.create(owner, %{"title" => "Exam", "exercise" => %{"id" => "beam"}, "duration_minutes" => 10})
+      {:ok, {attempt, _}} = Exams.start(student, a.code)
+
+      {:ok, task} = Repo.transaction(fn ->
+        deadline = DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.add(-28)
+        Repo.update_all(from(t in AssignmentAttempt, where: t.id == ^attempt.id), set: [deadline_at: deadline])
+        task = Task.async(fn -> write.(student, attempt.id, %{"revision" => 0, "answers" => %{"v" => "late"}}) end)
+
+        assert Enum.any?(1..500, fn _ ->
+          %{rows: [[waiting]]} = Repo.query!("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))")
+          unless waiting, do: Process.sleep(10)
+          waiting
+        end)
+
+        cutoff = DateTime.add(deadline, Exams.grace_seconds() + 1)
+        Process.sleep(max(0, DateTime.diff(cutoff, DateTime.utc_now(), :millisecond) + 1))
+        task
+      end)
+
+      assert {:error, :attempt_closed} = Task.await(task)
+      assert {:ok, {final, _}} = Exams.get(student, attempt.id)
+      assert final.answers == %{}
+      assert final.submitted_at == final.deadline_at
+    end
+  end
+
   test "creates racing at the limit stop at 100", %{owner: owner} do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 

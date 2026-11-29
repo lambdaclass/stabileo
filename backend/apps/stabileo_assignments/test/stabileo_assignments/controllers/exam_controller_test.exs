@@ -397,4 +397,71 @@ defmodule StabileoAssignments.Controllers.ExamControllerTest do
 
     assert start(a.code, nil) |> json_body(401) |> Map.get("error") == "missing_token"
   end
+  @tag skip: "known wrong result: #1927"
+  test "publication and start refuse malformed parameters, symbols and question groups", %{
+    assignment: a,
+    token: token
+  } do
+    model = %{
+      "nodes" => [[0, 0], ["L", 0]],
+      "elements" => [[0, 1]],
+      "supports" => [%{"node" => 0, "type" => "fixed"}]
+    }
+
+    spec = %{
+      "id" => "symbolic",
+      "title" => "Beam",
+      "category" => "statics",
+      "difficulty" => "easy",
+      "model" => model,
+      "params" => %{"values" => %{"L" => %{"min" => 4, "step" => 1, "max" => 6}}}
+    }
+
+    invalid_models = [
+      %{model | "nodes" => [[0, 0], ["LL", 0]]},
+      Map.put(model, "nodalLoads", [%{"node" => 1, "fy" => "-LL"}]),
+      Map.put(model, "distributedLoads", [%{"element" => 0, "qI" => "1+*L"}])
+    ]
+
+    invalid_specs =
+      Enum.map(invalid_models, &Map.put(spec, "model", &1)) ++
+        for {key, row} <- [
+              {"supports", %{"label" => "A", "nodeIndex" => 2, "dofs" => ["Ry"]}},
+              {"characteristics", %{"unit" => "kN"}},
+              {"diagramQuestions", %{"unit" => "kN"}},
+              {"diagramShapeQuestions", %{"diagram" => "X"}},
+              {"diagramSketchQuestions", %{"diagram" => "M", "elementIndex" => 1}}
+            ],
+            value <- [false, [nil], [row]],
+            do: Map.put(spec, key, value)
+
+    invalid = Enum.map(invalid_specs, &%{"stabileoExercise" => 1, "exercise" => &1})
+
+    for exercise <- invalid ++ [%{"id" => "old", "params" => %{"L" => [7, "11"]}},
+                                 %{"id" => "old", "params" => %{"L" => [11, 7]}}] do
+      refute Assignment.usable_exercise?(exercise)
+      Repo.update_all(from(x in Assignment, where: x.id == ^a.id), set: [exercise: exercise])
+      assert (start(a.code, token) |> json_body(422))["details"]["exercise"]
+      refute Repo.exists?(from(t in AssignmentAttempt, where: t.assignment_id == ^a.id))
+    end
+
+    valid = put_in(spec, ["model", "nodes"], [[0, 0], ["1e-2 * (L + 2) / +3", 0]])
+    assert Assignment.usable_exercise?(%{"stabileoExercise" => 1, "exercise" => valid})
+  end
+
+  @tag skip: "known wrong result: #1927"
+  test "each student read persists the final hand-in before exposing it", %{assignment: a, token: token} do
+    id = (start(a.code, token) |> json_body(200))["data"]["id"]
+
+    for {method, path} <- [{:get, "/#{a.code}"}, {:get, "/attempts/#{id}"}, {:post, "/#{a.code}/start"}] do
+      shift(id, :deadline_at, -31)
+      Repo.update_all(from(t in AssignmentAttempt, where: t.id == ^id), set: [submitted_at: nil])
+      body = exam_request(method, path, %{}, token) |> json_body(200)
+      data = body["data"]["attempt"] || body["data"]
+      persisted = Repo.get!(AssignmentAttempt, id)
+      assert persisted.submitted_at == persisted.deadline_at
+      assert data["submitted_at"] == DateTime.to_iso8601(persisted.submitted_at)
+    end
+  end
+
 end
