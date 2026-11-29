@@ -22,7 +22,9 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
     await openAdvancedFunction(page, 'whatif');
     await page.getByTestId('whatif-tab-supports').click();
-    await expect(page.getByRole('tabpanel').locator('option[value="rollerZ"]').first()).toHaveText('Roller Y');
+    for (const [model, shown] of [['X', 'X'], ['Y', 'Z'], ['Z', 'Y']]) {
+      await expect(page.getByRole('tabpanel').locator('option[value="roller' + model + '"]').first()).toHaveText('Roller ' + shown);
+    }
   });
 
   test('@smoke with Y chosen as up, a node written at Y = 3 is stored three metres up and the tables follow', async ({ pro: page }) => {

@@ -132,6 +132,14 @@ test.describe('Básico exports', () => {
         await expect.poll(() => planeLabels.evaluate(({ labels, frame }, { previous, reaction }) =>
           frame > previous && labels.some(label => label.text === 'Rz=' + reaction.toFixed(2) + ' kN' && label.color === '#00e676'),
           { previous, reaction })).toBe(true);
+        if (set !== 'case_1') {
+          const atThree = -2 * settlementMoment / 4;
+          const applied = 3 * 30 - 2 * 10;
+          const expectedByX = [atThree, -applied - atThree];
+          await expect.poll(() => planeLabels.evaluate(state => state.labels
+            .filter(label => label.color === '#00e676' && label.text.startsWith('Rz='))
+            .sort((a, b) => a.x - b.x).map(label => label.text))).toEqual(expectedByX.map(force => 'Rz=' + force.toFixed(2) + ' kN'));
+        }
         await checkForces();
         const beforeSelection = (await planeLabels.jsonValue()).frame;
         await page.evaluate(() => window.__stabileoActions.selectLoad(2));

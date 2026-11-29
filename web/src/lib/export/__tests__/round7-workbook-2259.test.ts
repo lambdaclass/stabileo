@@ -225,3 +225,24 @@ it('blocks an otherwise valid alpha expressed per Fahrenheit degree before repla
   }));
   expect(modelStore.nodes.get(node)?.x).toBe(7);
 });
+
+it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 preserves the ultimate strength used by the reopened %s material editor', async mode => {
+  const { customMaterialForm, readCustomMaterial, saveCustomMaterial } = await import('../../material/custom-material');
+  modelStore.clear();
+  uiStore.analysisMode = mode;
+  const a = modelStore.addNode(0, 0), b = modelStore.addNode(4, 0);
+  modelStore.addElement(a, b);
+  modelStore.addSupport(a, 'fixed');
+  const id = modelStore.addMaterial({ name: 'Test', userDefined: true, e: 200000, nu: 0.3, rho: 78, fy: 300, fu: 410 });
+  const sheets = Object.fromEntries(currentWorkbookSheets(2, { results: false }).map(s => [s.name, s.rows as unknown[][]]));
+  modelStore.clear();
+  expect(applyWorkbook(sheets).problems).toEqual([]);
+  const reopened = modelStore.materials.get(id)!;
+  for (const fy of [409, 410, 411]) {
+    expect.soft(readCustomMaterial({ ...customMaterialForm(reopened), fy }, reopened).ok).toBe(fy <= 410);
+    const edit = () => saveCustomMaterial({ ...reopened, kind: 'custom', fy }, id);
+    if (fy > 410) expect(edit).toThrow();
+    else edit();
+  }
+  expect(modelStore.materials.get(id)).toMatchObject({ fy: 410, fu: 410 });
+});

@@ -82,3 +82,9 @@ describe('the Advanced panel speaks words, not keys', () => {
     }
   });
 });
+
+it.skip('known wrong result: #2491 names the material weight density and the dimensionless displacement ratio', async () => {
+  const { default: hi } = await import('../../i18n/locales/hi');
+  expect(hi['matEdit.gamma']).toContain('प्रति इकाई आयतन भार');
+  expect(DICTS.es['knownIssue.LIN-SMALL-DISPLACEMENT']).toMatch(/desplazamiento transversal relativo dividido por la longitud/i);
+});

@@ -198,3 +198,24 @@ it('known wrong result: #2491 distinguishes empty and unavailable named envelope
   expect(html).toContain(t('scopes.chooseSources'));
   expect(html).not.toContain('title="' + t('scopes.solveFirst') + '"');
 });
+
+it('review #2491 a named envelope with one unavailable contributor stays off screen', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Scopes } = await import('../../../components/pro/ProResultScopes.svelte');
+  const { tp } = await import('../../i18n');
+  const env = { id: 8, name: 'Two cases', purpose: 'service' as const, comboIds: [combos.light, combos.heavy] };
+  modelStore.setResultScopes({ envelopes: [env] });
+  const solved = solve();
+  resultsStore.viewEnvelope3D(envelopeOver(solved.perCombo, env.comboIds), env.name, env);
+  resultsStore.activeView = 'envelope';
+  expect(render(Scopes).body).toContain(tp('scopes.onScreen', { name: env.name }));
+  resultsStore.clear({ keepScreen: true });
+  const subset = new Map(solved.perCombo);
+  subset.delete(combos.heavy);
+  resultsStore.setCombinationResults3D(solved.perCase, subset, null);
+  resultsStore.restoreView(true);
+  expect(resultsStore.displaySets3D.combos.has(combos.light)).toBe(true);
+  expect(render(Scopes).body).not.toContain(tp('scopes.onScreen', { name: env.name }));
+  expect(resultsStore.fullEnvelope3D).toBeNull();
+  expect(resultsStore.screen.results3D).toBeNull();
+});

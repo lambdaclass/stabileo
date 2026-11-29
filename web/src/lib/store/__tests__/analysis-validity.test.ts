@@ -125,7 +125,7 @@ it.each([6, null])('exports the slab-column verdict before reinforcement design 
   expect(members.some(e => e.rows.some(row => row.titleKey === 'check.deflection'))).toBe(true);
   const [elements, checks] = designSheets(tr, 'es');
   const rows = checks!.rows.filter(row => (row[1] === 'beam' || row[1] === 'column') && row[2] === 'check.slabColumnJoint');
-  expect.soft(rows.map(row => row[10])).toEqual(expected.map(() => 'unsupported'));
+  expect.soft(rows.map(row => [members.find(e => e.name === row[0])?.id, row[10]]).sort()).toEqual(expected.map(id => [id, 'unsupported']));
   if (mesh !== null) {
     const states = elements!.rows.filter(row => row[1] === 'beam' || row[1] === 'column').map(row => row[6]);
     expect.soft(states).toEqual(ids.map(() => 'memo.state.open'));

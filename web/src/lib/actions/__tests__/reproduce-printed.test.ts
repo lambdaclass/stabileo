@@ -121,7 +121,13 @@ describe('checking a report value by value', () => {
     const screen = generateReportHtml(data!);
     expect(comparePrintedReport(screen, currentScopeRef())).toMatchObject({ differences: [], structural: [] });
     expect(comparePrintedReport(screen, { kind: 'combo', id: modelStore.combinations[0]!.id })).toBeNull();
-    const first = printedTables(screen).find(table => table.key === 'reactions')!.rows[0]!;
+    const reactions = printedTables(screen).find(table => table.key === 'reactions')!.rows;
+    for (const [column, reference] of [[0, -10], [2, 20 + weight]] as const) {
+      const total = reactions.reduce((sum, row) => sum + Number(row.cells[column]), 0);
+      const rounding = reactions.reduce((sum, row) => sum + 0.5 * 10 ** -(row.cells[column]!.split('.')[1]?.length ?? 0), 0);
+      expect(Math.abs(total - reference)).toBeLessThanOrEqual(rounding);
+    }
+    const first = reactions[0]!;
     const original = first.cells[2]!;
     const start = screen.indexOf('data-printed="reactions"');
     const forged = screen.slice(0, start) + screen.slice(start).replace(`<td class="num">${original}</td>`, '<td class="num">10.10</td>');

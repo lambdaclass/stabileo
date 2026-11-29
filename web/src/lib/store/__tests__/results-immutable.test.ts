@@ -490,12 +490,14 @@ it.each(['2d', '3d'] as const)('keeps the simple-load diagram and preselects the
   const combos = new Map([[bad, result(11)], [good, result(13)]]);
   if (mode === '3d') {
     resultsStore.setResults3D(result(7) as never);
+    resultsStore.diagramType = 'axial';
     resultsStore.setCombinationResults3D(cases as never, combos as never, null);
   } else {
     resultsStore.setResults(result(7) as never);
+    resultsStore.diagramType = 'axial';
     resultsStore.setCombinationResults(cases as never, combos as never, null);
   }
-  resultsStore.diagramType = 'axial';
+  expect(resultsStore.screen.diagram).toBe('axial');
   const shown = () => (mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux;
   expect(shown()).toBe(7);
   expect.soft(resultsStore.diagramType).toBe('axial');
@@ -846,4 +848,27 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a healthy %s case only
   expect(resultsStore.screen.diagram).toBe('none');
   compare.call(resultsStore, null);
   expect(resultsStore.screen.diagram).toBe('axial');
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 rejects a first envelope publication with a replaced contributor in %s', async mode => {
+  const { computeEnvelope, computeEnvelope3D, initSolver } = await import('../../engine/wasm-solver');
+  await initSolver();
+  const a = result(2), b = result(7), changed = result(11);
+  const full = new Map([[1, a], [2, b]]), partial = new Map([[1, a], [2, changed]]);
+  uiStore.analysisMode = mode;
+  if (mode === '3d') {
+    const env = computeEnvelope3D([a, b] as never)!;
+    resultsStore.setCombinationResults3D(new Map(), partial as never, env);
+    expect(resultsStore.envelope3D).toBeNull();
+    resultsStore.setCombinationResults3D(new Map(), full as never, env);
+    expect(resultsStore.envelope3D?.maxAbsResults3D.displacements[0].ux).toBe(7);
+  } else {
+    const plane = (ux: number) => ({ displacements: [{ nodeId: 1, ux, uz: 0, ry: 0 }], reactions: [], elementForces: [] });
+    const first = plane(2), second = plane(7);
+    const env = computeEnvelope([first, second])!;
+    resultsStore.setCombinationResults(new Map(), new Map([[1, first], [2, plane(11)]]), env);
+    expect(resultsStore.envelope).toBeNull();
+    resultsStore.setCombinationResults(new Map(), new Map([[1, first], [2, second]]), env);
+    expect(resultsStore.envelope?.maxAbsResults.displacements[0].ux).toBe(7);
+  }
 });

@@ -103,3 +103,8 @@ it('prefers a title over the same word in an equally ranked description', () => 
   const index = buildIndex([doc('description', { description: ['pandeo'] }), doc('title', { title: ['pandeo'] })]);
   expect(search(index, 'pandeo').map(hit => hit.doc.id)).toEqual(['title', 'description']);
 });
+
+it.skip('known wrong result: #2491 searches constructor as an ordinary word', () => {
+  expect(ids('constructor')).toEqual([]);
+  expect(search(buildIndex([doc('constructor', { title: ['Constructor'] })]), 'constructor')[0]?.doc.id).toBe('constructor');
+});

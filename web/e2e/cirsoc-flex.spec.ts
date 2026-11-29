@@ -21,7 +21,7 @@ type Page = import('@playwright/test').Page;
 /** The workbook's own sheet names, which the selector now uses. */
 const CASES = ['FSR', 'FST', 'FCR', 'FCR-CIR', 'FCO'];
 
-async function openFlex(page: Page) {
+async function openFlex(page: Page, withExample = false) {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
   /*
@@ -29,6 +29,7 @@ async function openFlex(page: Page) {
    * a ribbon command until its two-word label wrapped and took ten pixels of
    * canvas off every Basic user; see the commit that moved it.
    */
+  if (withExample) await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
   await openAdvancedFunction(page, 'cirsocFlex');
   await expect(page.getByTestId('flex-panel')).toBeVisible();
 }
@@ -293,10 +294,8 @@ test.describe('@smoke the calculator behaves like the other advanced functions',
   });
 
   test('it hides while another advanced function is running', async ({ page }) => {
-    await openFlex(page);
+    await openFlex(page, true);
     await page.getByTestId('adv-close').click();
-
-    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
     await openAdvancedFunction(page, 'kinematic');
     await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'kinematic');
     await expect(page.locator('.kp-panel')).toBeVisible();

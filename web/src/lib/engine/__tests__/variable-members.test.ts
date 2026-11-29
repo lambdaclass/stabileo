@@ -199,4 +199,5 @@ it('known wrong result: #2491 a named variable envelope follows its combination 
   expect(resultsStore.displaySets3D.combos.has(id)).toBe(false);
   expect(resultsStore.displaySets3D.combos.get(larger)?.reactions[0].fz).toBeCloseTo(2 * P, 10);
   expect(resultsStore.fullEnvelope3D).toBeNull();
+  expect(resultsStore.results3D).toBeNull();
 });

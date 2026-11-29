@@ -45,17 +45,21 @@ describe('advanced functions catalog', () => {
     expect(ADV_FUNCTIONS.find((f) => f.id === 'influenceLine')!.steps.map(groupOf)).toEqual(['influence']);
   });
 
-  it('has an entry for every function the panel can run, and the panel runs every entry', () => {
-    const keys = [...toolbar.matchAll(/\{ key: '(\w+)'/g)].map((m) => m[1]);
-    const runnable = ADV_FUNCTIONS.filter((f) => !f.stepsGroup).map((f) => f.id);
-    expect(new Set(keys)).toEqual(new Set(runnable));
-    for (const id of runnable) expect(toolbar, `openFunction does not start ${id}`).toContain(`case '${id}':`);
-  });
-
-  it('offers the Mohr circle only in builds with the public tools, whose strings are pruned otherwise', () => {
-    expect(ADV_FUNCTIONS.find((f) => f.id === 'mohr')!.feature).toBe('tools');
-    expect(ADV_FUNCTIONS.filter((f) => f.feature).map((f) => f.id)).toEqual(['mohr']);
-    expect(launcher).toContain('ADV_FUNCTIONS.filter(offered)');
+  it.each([true, false])('matches the runnable functions in a build with tools=%s', async tools => {
+    vi.stubGlobal('__PUBLIC_FEATURES__', { tools });
+    vi.resetModules();
+    try {
+      const { ADV_FUNCTIONS: built } = await import('../catalog');
+      const keys = [...toolbar.matchAll(/\{ key: '(\w+)'/g)].map(m => m[1]).filter(id => tools || id !== 'mohr');
+      const runnable = built.filter(f => !f.stepsGroup).map(f => f.id);
+      expect(new Set(keys)).toEqual(new Set(runnable));
+      for (const id of runnable) expect(toolbar).toContain(`case '${id}':`);
+      expect(built.filter(f => f.feature).map(f => [f.id, f.feature])).toEqual(tools ? [['mohr', 'tools']] : []);
+      expect(launcher).toContain('ADV_FUNCTIONS.filter(offered)');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 
   it('says why a function cannot run', () => {

@@ -267,6 +267,14 @@ test('@slow axial paint shows the opposite forces on a fixed bar under a central
   const labels = await page.locator('.viewport2d-wrapper canvas').first().evaluateHandle(el => {
     const ctx = (el as HTMLCanvasElement).getContext('2d')!;
     const texts = new Set<string>();
+    const styles = getComputedStyle(el);
+    const colors = ['--st-tension', '--st-compression'].map(key => styles.getPropertyValue(key).trim());
+    const mixed = '#' + [1, 3, 5].map(i => Math.round(colors.reduce((sum, color) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 2).toString(16).padStart(2, '0')).join('');
+    const stroke = ctx.stroke.bind(ctx);
+    ctx.stroke = new Proxy(stroke, { apply(draw, receiver, args) {
+      if (ctx.strokeStyle === mixed) texts.add('mixed member stroke');
+      return Reflect.apply(draw, receiver, args);
+    } });
     const clear = ctx.clearRect.bind(ctx);
     ctx.clearRect = (...args) => { texts.clear(); clear(...args); };
     const draw = ctx.fillText.bind(ctx);
@@ -275,6 +283,7 @@ test('@slow axial paint shows the opposite forces on a fixed bar under a central
   });
   await page.getByTestId('whatif-paint-axial').click();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(() => labels.evaluate(s => s.has('mixed member stroke'))).toBe(true);
   await expect.poll(() => labels.evaluate(s => [...s].some(label => /-5\.0.*\+5\.0|\+5\.0.*-5\.0/.test(label)))).toBe(true);
 });
 
