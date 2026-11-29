@@ -18,13 +18,17 @@ const exercise = (): EduExerciseSpec => ({
   model: { ...beam }, characteristics: [], supports: [], diagramQuestions: [],
 });
 
-it('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable stiffness', () => {
+it('known wrong result: #1927 loaded fixed-fixed deflection needs recoverable stiffness', async () => {
   const result = solveModel(beam);
   if (typeof result === 'string') throw new Error(result);
   const model = specModelData(beam);
   const q = { diagram: 'D' } as const;
   const mid = sketchTruth(q, result, model)![20]!;
-  expect(Math.abs(mid)).toBeGreaterThan(0);
+  const length = beam.nodes[1]![0] - beam.nodes[0]![0];
+  const section = model.sections.get(1)!;
+  const { effectiveBendingInertia } = await import('../../../lib/engine/solver-service');
+  const ei = model.materials.get(1)!.e * 1000 * effectiveBendingInertia(section);
+  expect(mid).toBeCloseTo(1000 * beam.distributedLoads![0]!.qI * length ** 4 / (384 * ei), 8);
   for (const incomplete of [{ ...model, materials: new Map() }, { ...model, sections: new Map() }]) {
     expect(sketchTruth(q, result, incomplete)).toBeNull();
     expect(sketchTruth({ diagram: 'M' }, result, incomplete)).toEqual(sketchTruth({ diagram: 'M' }, result, model));
@@ -226,4 +230,43 @@ it('known wrong result: #1927 — reopening the exam restores the original empty
   expect(modelStore.nodes.size).toBe(2);
   leaveExamExercise();
   expect(modelStore.nodes.size).toBe(0);
+});
+
+it.skip('known wrong result: #1927 — a localized negative reaction round trips in practice and review', () => {
+  const raw = new Intl.NumberFormat('ar-EG').format(-12.5);
+  expect(markNumber(raw, -12.5, true)).toBe('correct');
+  expect(markNumber(raw, 12.5, true)).toBe('incorrect');
+});
+
+it.skip('known wrong result: #1927 — homework with missing stress truth cannot earn a score', async () => {
+  const spec = exercise();
+  spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
+  const submission = examSubmission(spec, 0, [{ label: 'stress', key: 'c:0', answer: '42', outcome: 'correct' }]);
+  const { render } = await import('svelte/server');
+  const { default: Review } = await import('../SubmissionReview.svelte');
+  const html = render(Review, { props: { spec, submission, onclose() {} } }).body;
+  expect.soft(remarkSubmission(spec, submission)).toBeNull();
+  expect.soft(html).toContain(t('edu.review.remarkFailed'));
+  expect(html).not.toMatch(/class="score\b/);
+  spec.model.profile = 'IPE 300';
+  expect(remarkSubmission(spec, submission)?.answers[0]?.expected).toBeDefined();
+});
+
+it.skip('known wrong result: #1927 — fixed answer keys must agree with the assigned structure', async () => {
+  const { playableVariant } = await import('../exercise-variant');
+  const spec = exercise();
+  spec.model = { ...beam, supports: [{ node: 0, type: 'fixed' }], distributedLoads: [], nodalLoads: [{ node: 1, fy: -1 }] };
+  spec.diagramShapeQuestions = [{ diagram: 'M', correct: 'cubic' }];
+  expect.soft(() => playableVariant(spec)).toThrow();
+  expect.soft(gradeAttempt(spec, 0, {})).toBeNull();
+  spec.diagramShapeQuestions[0]!.correct = 'linear';
+  expect(playableVariant(spec)).toBeDefined();
+  spec.model.supports.push({ node: 1, type: 'rollerX' });
+  for (const key of [{ classification: 'isostatic' }, { classification: 'hyperstatic', degree: 2 }] as const) {
+    spec.kinematicQuestion = key;
+    expect.soft(() => playableVariant(spec)).toThrow();
+    expect.soft(gradeAttempt(spec, 0, {})).toBeNull();
+  }
+  spec.kinematicQuestion = { classification: 'hyperstatic', degree: 1 };
+  expect(playableVariant(spec)).toBeDefined();
 });

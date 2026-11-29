@@ -327,3 +327,13 @@ it('known wrong result: #1927 — both halves of a ramp draw the same shared ord
   expect(html.match(/M180,117 L180,105/g)).toHaveLength(2);
   expect(html).toContain('M298,129 L298,105');
 });
+
+it.skip('known wrong result: #1927 — inclined interior force displays both signed components', async () => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0], [2, 0]], elements: [[0, 1], [1, 2]], supports: [], nodalLoads: [{ node: 1, fx: 3, fy: -4 }] };
+  const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
+  const { render } = await import('svelte/server');
+  const { default: Drawing } = await import('../FreeBodyStep.svelte');
+  const html = render(Drawing, { props: { model, bars: [bar], answers: {}, truth: null, verif: {}, revealed: {}, exam: true, complete: false, canReveal: false } }).body;
+  expect(html).toContain('Fx = 3 kN');
+  expect(html).toContain('Fy = -4 kN');
+});
