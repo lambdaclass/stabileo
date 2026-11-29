@@ -289,13 +289,20 @@ describe('a span load: its hinge is one section, at the peak of the moment, and 
   });
 });
 
-it.each([-1, 1])('known wrong result: #758 — the unloading column reaches its opposite moment first with lateral load %s', force => {
+function checkPortalReversal(force: number, independent: boolean) {
   const height = 4;
   const m = model([[1, 0, 0], [2, 0, height], [3, 6, height], [4, 6, 0]], [[1, 1, 2], [2, 2, 3], [3, 4, 3]],
     [[1, 'pinned'], [4, 'pinned']], [P(1, 0, -1e11), P(2, force, 0), q(2, -15)]);
   const initial = new Map(solve(m).elementForces.map(e => [e.elementId, computeDiagramValueAt('moment', 1, e)]));
   const mp = (id: number) => id === 2 ? 1e5 : Math.abs(initial.get(id)!);
-  const result = plasticHistory2D(m, { mp, np: () => Infinity });
+  if (independent) {
+    m.nodes.set(5, { id: 5, x: 10, z: 0 });
+    m.nodes.set(6, { id: 6, x: 11, z: 0 });
+    m.elements.set(4, { ...m.elements.get(1)!, id: 4, nodeI: 5, nodeJ: 6 });
+    m.supports.set(3, { id: 3, nodeId: 5, type: 'fixed' });
+    m.loads.push(P(6, 0, -1e8));
+  }
+  const result = plasticHistory2D(m, { mp: id => id === 4 ? Infinity : mp(id), np: () => Infinity });
   const reversing = force > 0 ? 1 : 3;
   const first = result.steps[0];
   expect(first.loadFactor).toBeCloseTo(1, 12);
@@ -305,6 +312,27 @@ it.each([-1, 1])('known wrong result: #758 — the unloading column reaches its 
   expect(next.hingesFormed[0]).toMatchObject({ elementId: reversing, x: height, moment: -initial.get(reversing)! });
   expect(next.loadFactor).toBeCloseTo(1 + 2 * mp(reversing) / (Math.abs(force) * height), 9);
   expect(result.hinges.find(h => h.elementId === reversing)!.unloadedAt).toBeCloseTo(first.loadFactor, 12);
+}
+
+it.each([-1, 1])('known wrong result: #758 — the unloading column reaches its opposite moment first with lateral load %s', force => {
+  checkPortalReversal(force, false);
+});
+
+it.skip.each([-1, 1])('known wrong result: #1927 an independent high-moment cantilever preserves portal reversal %s', force => {
+  checkPortalReversal(force, true);
+});
+
+it.skip('known wrong result: #1927 cancelling distributed loads preserve the single constant-moment hinge', () => {
+  const couple: SolverLoad = { type: 'nodal', data: { nodeId: 2, fx: 0, fz: 0, my: 8 } };
+  const m = model([[1, 0, 0], [2, 0.25, 0]], [[1, 1, 2]], [[1, 'fixed']], [couple]);
+  m.materials.get(1)!.e = 1;
+  m.sections.get(1)!.iz = 1;
+  const reference = run(m);
+  expect(reference.hinges).toHaveLength(1);
+  m.loads.push(q(1, 2), q(1, -2));
+  const combined = run(m);
+  expect(combined.hinges).toEqual(reference.hinges);
+  expect(combined.collapseFactor).toBeCloseTo(MP / 8, 12);
 });
 
 it('known wrong result: #1927 — one requested subdivision still resolves the midspan uniform-load hinge', () => {
