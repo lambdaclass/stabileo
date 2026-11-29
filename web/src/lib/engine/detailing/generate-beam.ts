@@ -1628,7 +1628,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     return resistance;
   };
   const invalidCut = (end: typeof terminations[number]): Cutoff => ({
-    actual: end.actual, theoretical: end.theoretical, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note: '§9.7.3.5 — Vu / φVn: —',
+    actual: end.actual, theoretical: end.theoretical, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note: { key: 'rcSheets.cut.unavailable' },
   });
   const assessCut = (end: typeof terminations[number], layout: StirrupZone[], longitudinal: StationedBarRef[], tiesPresent = true): Cutoff => {
     let worst: { cut: Cutoff; rank: number; ratio: number } | undefined;
@@ -1839,7 +1839,12 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
       });
       return covered ? checked : invalidCut(end);
     });
-    const trace = cuts.map((cut, i) => `${terminations[i]!.label} en x = ${cut.actual.toFixed(3)} m. ${cut.note}`);
+    const trace = cuts.map((cut, i) => {
+      const provision = { lowShear: '(a)', doubleArea: '(b)', extraStirrups: '(c)', illegal: '', notInTension: '' }[cut.legality];
+      const units: Record<string, string> = { vu: 'kN', limit: 'kN', mm: 'mm', dia: 'mm', length: 'mm', spacing: 'mm', area: 'm²/m' };
+      const values = Object.entries(cut.note.params ?? {}).map(([name, value]) => `${name} = ${value} ${units[name] ?? ''}`.trim());
+      return [terminations[i]!.label, `x = ${cut.actual} m`, `§${cut.refs.at(-1)!.clause}${provision}`, ...values].join(' · ');
+    });
     const lapBodies = (bar: BarPath, lo: number, hi: number) => bar.segments.filter(segment => {
       const a = stationOf(segment.start), b = stationOf(segment.end);
       return segment.kind === 'straight' && sameStation(Math.abs(a - b), segment.length)
@@ -1870,7 +1875,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
         if (ids.some(id => plannedEnds.get(id)?.some(end => end.towardEnd === towardEnd
           && end.diameterMm === bar.diameterMm && sameStation(x, end.actual))) || isSplice(bar, x)) continue;
         const note = `${bar.id} · §9.7.3.3 / §9.7.3.5 · x = ${x.toFixed(3)} m`;
-        cuts.push({ actual: x, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note });
+        cuts.push({ actual: x, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note: { key: 'rcSheets.cut.unplanned', params: { bar: bar.id, x } } });
         trace.push(note);
       }
     }

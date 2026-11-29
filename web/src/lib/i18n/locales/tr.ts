@@ -16946,6 +16946,7 @@ const tr: Translations = {
   "rcSheets.cut.lowShear": "§9.7.3.5(a) · Vu = {vu} kN ≤ ⅔φVn = {limit} kN",
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
+  "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.v.columnTieLimit": "Kolon için 2000’den fazla etriye gerekiyor. Kolon boyunu ve etriye aralığını kontrol edin.",
   "rcSheets.v.pileInput": "Kazık yükü veya zemin tabakaları geçersiz. Sınırları kontrol edin ve tüm tabakaları artan derinlik sırasıyla girin.",
   "rcSheets.v.pilePresumed": "Kazık izin verilen yükü tasarım verilerinden alındı: zemin etüdüyle doğrulayın",

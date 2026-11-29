@@ -403,7 +403,7 @@ describe('local cutoff alternatives', () => {
   });
 });
 
-it.skip('known wrong result: #2670 prints the placed cutoff clause instead of coercing a message object', () => {
+it('known wrong result: #2670 prints the placed cutoff clause instead of coercing a message object', () => {
   const beam = generateBeamBars(input());
   expect(beam.cutoffTrace.length).toBeGreaterThan(0);
   for (const trace of beam.cutoffTrace) {

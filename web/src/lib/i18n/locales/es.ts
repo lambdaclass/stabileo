@@ -17098,6 +17098,7 @@ const es: Record<string, string> = {
   "rcSheets.cut.lowShear": "§9.7.3.5(a) · Vu = {vu} kN ≤ ⅔φVn = {limit} kN",
   "rcSheets.cut.doubleArea": "§9.7.3.5(b) · Ø{dia} ≤ 32 mm · As ≥ 2As,req · Vu = {vu} kN ≤ ¾φVn = {limit} kN",
   "rcSheets.cut.extra": "§9.7.3.5(c) · Vu = {vu} kN · L = {length} mm · s ≤ {spacing} mm · Av/s ≥ {area} m²/m · βb = {beta}",
+  "rcSheets.cut.unplanned": "{bar} · §9.7.3.3 / §9.7.3.5 · x = {x} m",
   "rcSheets.v.columnTieLimit": "El armado de la columna supera los 2000 estribos. Revise la longitud y la separación.",
   "rcSheets.v.pileInput": "Carga admisible del pilote o estratos no válidos. Revise los límites e introduzca todos los estratos por profundidad creciente.",
   "rcSheets.v.pilePresumed": "Carga admisible de los pilotes tomada de los datos de diseño: confirmala con el estudio de suelos",
