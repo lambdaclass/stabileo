@@ -29,9 +29,7 @@ pub(super) fn assemble(input: &SolverInput, model: &mut PlasticModel) -> Result<
     let physical = physical_support(input).is_some();
     let geometric_length = |e: &PElem| (crate::certify::exact::to_f64(&e.dx).powi(2) + crate::certify::exact::to_f64(&e.dz).powi(2)).sqrt();
     let mut loads = Vec::new();
-    for load in &input.loads {
-        let SolverLoad::AxialDistributed(load) = load else { continue };
-        if load.q_i == 0.0 && load.q_j == 0.0 { continue; }
+    for load in input.loads.iter().filter_map(active_span) {
         crate::certify::finite::check_magnitudes(load, EXACT_MIN_ABS, EXACT_MAX_ABS)?;
         let e = *members.get(&load.element_id).ok_or("axial span load on unknown element")?;
         let length = geometric_length(e);
@@ -207,8 +205,15 @@ pub(super) fn peak(field: AxialField, e: &PElem, lambda: &Q, start: Q) -> Result
 #[derive(Clone, Copy)]
 pub(super) enum AxialSupport { Both, FreeI, FreeJ }
 
+fn active_span(load: &SolverLoad) -> Option<&crate::types::SolverAxialDistributedLoad> {
+    match load {
+        SolverLoad::AxialDistributed(l) if l.q_i != 0.0 || l.q_j != 0.0 => Some(l),
+        _ => None,
+    }
+}
+
 pub(super) fn physical_support(input: &SolverInput) -> Option<AxialSupport> {
-    if !input.loads.iter().any(|l| matches!(l, SolverLoad::AxialDistributed(_)))
+    if !input.loads.iter().any(|l| active_span(l).is_some())
         || !input.supports.values().all(|s| [s.kx, s.ky, s.kz, s.dx, s.dz, s.dry, s.angle].iter().all(|v| v.unwrap_or(0.0) == 0.0))
     { return None; }
     if input.elements.values().all(|e| e.elem_type == "truss")

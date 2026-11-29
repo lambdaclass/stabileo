@@ -1293,7 +1293,6 @@ fn review8_reversing_members_preserves_the_course_portal_certificate() {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927 review c3"]
 fn review_1927_zero_axial_span_load_keeps_the_ordinary_certificate() {
     use dedaliano_engine::solver::plastic_limit::{limit_analysis_2d_input, LimitInput};
     let truss = |zero: Option<(Option<f64>, Option<f64>)>| {
