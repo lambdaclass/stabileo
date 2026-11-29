@@ -298,3 +298,18 @@ test('known wrong result: #2613 — replay reads every captured chunk after Vite
   const replay = run('--from-artifact', artifact);
   assert.equal(replay.status, 0, replay.stderr);
 });
+
+test.skip('known wrong result: #2613 — replay treats a referenced public directory as the direct build does', t => {
+  const { write, run, dictionary, baseline } = routeFixture(t);
+  dictionary('');
+  write('public/research-wasm/case/engine.wasm', 'wasm');
+  write('src/App.js', 'globalThis.labels = () => import("./labels.js"); globalThis.base = "/research-wasm/case/"; globalThis.engine = "/research-wasm/case/engine.wasm";');
+  const direct = run('--update');
+  assert.equal(direct.status, 0, direct.stderr);
+  const artifact = join(dirname(baseline), 'artifact');
+  const capture = run('--export-artifact', artifact);
+  assert.equal(capture.status, 0, capture.stderr);
+  const replay = run('--from-artifact', artifact);
+  assert.equal(replay.status, 0, replay.stderr);
+  assert.match(replay.stdout, /\/app\/basic: \d+ bytes/);
+});
