@@ -180,7 +180,7 @@ None: seeds create accounts only.
 | Deadline near `closes_at` | `deadline_at` is `closes_at` |
 | Autosave before / after deadline plus 30 s | 200, stored / 409 `attempt_closed`, last autosave kept |
 | Submit, then submit or autosave again | 200 with `submitted_at` / 409 `attempt_submitted` |
-| `reveal_allowed` | `on_submit`: after submit or deadline. `after_close`: only after the closing time and every outstanding deadline, including grace |
+| `reveal_allowed` | `on_submit`: after submit or expiry of the deadline plus grace. `after_close`: only after the closing time and every outstanding deadline, including grace |
 | Owner's attempt list | Student name and email, seed, answers, score; paginated, searchable |
 | Flag off | 403 `assignments_disabled` everywhere |
 | Disabled owner | Their exam is a 404 to students |

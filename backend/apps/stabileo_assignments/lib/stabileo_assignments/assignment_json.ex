@@ -44,23 +44,22 @@ defmodule StabileoAssignments.AssignmentJSON do
       closes_at: assignment.closes_at,
       reveal: assignment.reveal,
       status: Exams.status(assignment, now),
-      attempt: attempt && student_times(attempt, now),
+      attempt: attempt && student_times(attempt),
       now: now
     }
   end
 
-  defp student_times(attempt, now) do
+  defp student_times(attempt) do
     %{
       id: attempt.id,
       started_at: attempt.started_at,
       deadline_at: attempt.deadline_at,
-      submitted_at:
-        attempt.submitted_at || if(Exams.closed?(attempt, now), do: attempt.deadline_at)
+      submitted_at: attempt.submitted_at
     }
   end
 
   def attempt({attempt, assignment}, now) do
-    reveal = Exams.reveal_allowed?(assignment, attempt, now)
+    reveal = not is_nil(attempt.submitted_at) and Exams.reveal_allowed?(assignment, attempt, now)
 
     %{
       id: attempt.id,
@@ -69,11 +68,11 @@ defmodule StabileoAssignments.AssignmentJSON do
       seed: attempt.seed,
       started_at: attempt.started_at,
       deadline_at: attempt.deadline_at,
-      submitted_at: student_times(attempt, now).submitted_at,
+      submitted_at: student_times(attempt).submitted_at,
       answers: attempt.answers,
       revision: attempt.revision,
       client_score: if(reveal, do: attempt.client_score),
-      closed: Exams.closed?(attempt, now),
+      closed: not is_nil(attempt.submitted_at),
       reveal: assignment.reveal,
       closes_at: assignment.closes_at,
       reveal_allowed: reveal,

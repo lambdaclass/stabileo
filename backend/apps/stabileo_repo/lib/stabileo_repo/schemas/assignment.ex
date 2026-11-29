@@ -73,36 +73,53 @@ defmodule StabileoRepo.Schemas.Assignment do
   end
 
   def usable_exercise?(%{"stabileoExercise" => 1, "exercise" => %{"model" => model} = spec}) do
-    Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1])) and usable_model?(model)
+    names =
+      case Map.get(spec, "params", %{}) do
+        params when is_map(params) -> Map.get(params, "values", %{})
+        _ -> nil
+      end
+
+    Enum.all?(~w(id title difficulty category), &nonblank?(spec[&1])) and
+      is_map(names) and usable_model?(model, names) and usable_questions?(spec, model)
   end
 
   def usable_exercise?(%{"stabileoExercise" => _}), do: false
+
+  def usable_exercise?(%{"id" => id, "params" => ranges}) do
+    nonblank?(id) and is_map(ranges) and
+      Enum.all?(ranges, fn
+        {_, [lo, hi]} -> is_number(lo) and is_number(hi) and lo <= hi
+        _ -> false
+      end)
+  end
+
   def usable_exercise?(%{"id" => id}), do: nonblank?(id)
   def usable_exercise?(_), do: false
 
   defp usable_model?(
          %{"nodes" => [_ | _] = nodes, "elements" => [_ | _] = members, "supports" => supports} =
-           model
+           model,
+         names
        ) do
     n = length(nodes)
     m = length(members)
 
     [
-      {nodes, &point?/1},
+      {nodes, &point?(&1, names)},
       {members, &member?(&1, n)},
       {supports, &support?(&1, n)},
-      {Map.get(model, "nodalLoads", []), &nodal_load?(&1, n)},
-      {Map.get(model, "distributedLoads", []), &distributed_load?(&1, m)},
+      {Map.get(model, "nodalLoads", []), &nodal_load?(&1, n, names)},
+      {Map.get(model, "distributedLoads", []), &distributed_load?(&1, m, names)},
       {Map.get(model, "hinges", []), &hinge?(&1, m)},
       {Map.get(model, "truss", []), &index?(&1, m)}
     ]
     |> Enum.all?(fn {entries, valid?} -> rows?(entries, valid?) end)
   end
 
-  defp usable_model?(_), do: false
+  defp usable_model?(_, _), do: false
 
-  defp point?([x, y]), do: coordinate?(x) and coordinate?(y)
-  defp point?(_), do: false
+  defp point?([x, y], names), do: coordinate?(x, names) and coordinate?(y, names)
+  defp point?(_, _), do: false
   defp member?([a, b], n), do: index?(a, n) and index?(b, n) and a != b
   defp member?(_, _), do: false
 
@@ -111,17 +128,19 @@ defmodule StabileoRepo.Schemas.Assignment do
 
   defp support?(_, _), do: false
 
-  defp nodal_load?(%{"node" => id} = row, n),
+  defp nodal_load?(%{"node" => id} = row, n, names),
     do:
       index?(id, n) and
-        Enum.all?(Map.take(row, ~w(fx fy mz)), fn {_, value} -> coordinate?(value) end)
+        Enum.all?(Map.take(row, ~w(fx fy mz)), fn {_, value} -> coordinate?(value, names) end)
 
-  defp nodal_load?(_, _), do: false
+  defp nodal_load?(_, _, _), do: false
 
-  defp distributed_load?(%{"element" => id, "qI" => start} = row, m),
-    do: index?(id, m) and coordinate?(start) and coordinate?(Map.get(row, "qJ", start))
+  defp distributed_load?(%{"element" => id, "qI" => start} = row, m, names),
+    do:
+      index?(id, m) and coordinate?(start, names) and
+        coordinate?(Map.get(row, "qJ", start), names)
 
-  defp distributed_load?(_, _), do: false
+  defp distributed_load?(_, _, _), do: false
 
   defp hinge?(%{"element" => id, "end" => side}, m),
     do: index?(id, m) and side in ["start", "end"]
@@ -129,7 +148,73 @@ defmodule StabileoRepo.Schemas.Assignment do
   defp hinge?(_, _), do: false
   defp index?(value, count), do: is_integer(value) and value >= 0 and value < count
   defp rows?(rows, check), do: is_list(rows) and Enum.all?(rows, check)
-  defp coordinate?(value), do: is_number(value) or nonblank?(value)
+
+  defp usable_questions?(spec, model) do
+    n = length(model["nodes"])
+    m = length(model["elements"])
+
+    fields = [
+      {"supports",
+       fn row ->
+         nonblank?(row["label"]) and index?(row["nodeIndex"], n) and
+           (row["dofs"] == "auto" or
+              (rows?(row["dofs"], &(&1 in ~w(Rx Ry M))) and row["dofs"] != []))
+       end},
+      {"characteristics", fn row -> nonblank?(row["label"]) and is_binary(row["unit"]) end},
+      {"diagramQuestions", fn row -> nonblank?(row["question"]) and is_binary(row["unit"]) end},
+      {"diagramShapeQuestions", fn row -> row["diagram"] in ~w(N V M) end},
+      {"diagramSketchQuestions",
+       fn row -> row["diagram"] in ~w(N V M D) and index?(Map.get(row, "elementIndex", 0), m) end}
+    ]
+
+    Enum.all?(fields, fn {group, valid?} ->
+      rows?(Map.get(spec, group, []), &(is_map(&1) and valid?.(&1)))
+    end) and (not Map.has_key?(spec, "kinematicQuestion") or is_map(spec["kinematicQuestion"]))
+  end
+
+  defp coordinate?(value, _) when is_number(value), do: true
+
+  defp coordinate?(value, names) when is_binary(value) and byte_size(value) <= 200 do
+    expr?(String.trim_leading(value, " "), names, :operand, 0)
+  end
+
+  defp coordinate?(_, _), do: false
+
+  defp expr?("", _, state, depth), do: state == :operator and depth == 0
+  defp expr?(<<" ", rest::binary>>, names, state, depth), do: expr?(rest, names, state, depth)
+
+  defp expr?(<<"(", rest::binary>>, names, :operand, depth),
+    do: expr?(rest, names, :operand, depth + 1)
+
+  defp expr?(<<")", rest::binary>>, names, :operator, depth) when depth > 0,
+    do: expr?(rest, names, :operator, depth - 1)
+
+  defp expr?(<<op, rest::binary>>, names, :operand, depth) when op in [?+, ?-],
+    do: expr?(rest, names, :operand, depth)
+
+  defp expr?(<<op, rest::binary>>, names, :operator, depth) when op in [?+, ?-, ?*, ?/],
+    do: expr?(rest, names, :operand, depth)
+
+  defp expr?(text, names, :operand, depth) do
+    case Regex.run(~r/\A(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|\A[A-Za-z_][A-Za-z_0-9]*/, text) do
+      [token] ->
+        <<first, _::binary>> = token
+
+        (first in ?0..?9 or first == ?. or Map.has_key?(names, token)) and
+          expr?(
+            binary_part(text, byte_size(token), byte_size(text) - byte_size(token)),
+            names,
+            :operator,
+            depth
+          )
+
+      _ ->
+        false
+    end
+  end
+
+  defp expr?(_, _, _, _), do: false
+
   defp nonblank?(value), do: is_binary(value) and String.trim(value) != ""
 
   defp validate_window(changeset) do

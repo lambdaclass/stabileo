@@ -14,10 +14,10 @@ defmodule StabileoAssignments.Exams do
   def exam(%Account{id: account_id}, code) do
     with :ok <- Assignments.enabled(),
          {:ok, {assignment, owner}} <- by_code(code) do
-      attempt =
-        Repo.get_by(AssignmentAttempt, assignment_id: assignment.id, account_id: account_id)
-
-      {:ok, {assignment, owner, attempt}}
+      Repo.transaction(fn ->
+        attempt = attempt_for(assignment.id, account_id)
+        {assignment, owner, attempt && finalize_read(attempt, now())}
+      end)
     end
   end
 
@@ -25,7 +25,7 @@ defmodule StabileoAssignments.Exams do
   Returns the account's attempt, creating it if the window is open. Two starts at once return the
   same row: the insert does nothing on the unique index and the row is read back.
   """
-  def start(%Account{id: account_id}, code, now \\ now()) do
+  def start(%Account{id: account_id}, code, now \\ nil) do
     with :ok <- Assignments.enabled() do
       Repo.transaction(fn -> start_locked(account_id, code, now) end)
     end
@@ -41,14 +41,18 @@ defmodule StabileoAssignments.Exams do
   end
 
   def get(%Account{} = account, id) do
-    with :ok <- Assignments.enabled(),
-         {:ok, attempt} <- fetch(account, id) do
-      {:ok, {attempt, attempt.assignment}}
+    with :ok <- Assignments.enabled() do
+      Repo.transaction(fn ->
+        case fetch(account, id, lock: true) do
+          {:ok, attempt} -> {finalize_read(attempt, now()), attempt.assignment}
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
     end
   end
 
   @doc "Accepted until `deadline_at` plus the grace, and never after the submit."
-  def save_answers(%Account{} = account, id, params, now \\ now()) do
+  def save_answers(%Account{} = account, id, params, now \\ nil) do
     with :ok <- Assignments.enabled(),
          {:ok, answers} <- required_answers(params) do
       locked_write(
@@ -56,13 +60,13 @@ defmodule StabileoAssignments.Exams do
         id,
         now,
         params["revision"],
-        &AssignmentAttempt.answers_changeset(&1, %{answers: answers})
+        fn attempt, _at -> AssignmentAttempt.answers_changeset(attempt, %{answers: answers}) end
       )
     end
   end
 
   @doc "`answers` is optional: without it the last autosave is what gets submitted."
-  def submit(%Account{} = account, id, params, now \\ now()) do
+  def submit(%Account{} = account, id, params, now \\ nil) do
     with :ok <- Assignments.enabled() do
       attrs = Map.take(params, ["answers", "client_score"])
 
@@ -71,7 +75,7 @@ defmodule StabileoAssignments.Exams do
         id,
         now,
         params["revision"],
-        &AssignmentAttempt.submit_changeset(&1, attrs, now)
+        &AssignmentAttempt.submit_changeset(&1, attrs, &2)
       )
     end
   end
@@ -111,9 +115,28 @@ defmodule StabileoAssignments.Exams do
   end
 
   defp existing_or_new(assignment, account_id, now) do
-    case Repo.get_by(AssignmentAttempt, assignment_id: assignment.id, account_id: account_id) do
-      %AssignmentAttempt{} = attempt -> {:ok, attempt}
-      nil -> insert(assignment, account_id, now)
+    case attempt_for(assignment.id, account_id) do
+      %AssignmentAttempt{} = attempt -> {:ok, finalize_read(attempt, now || now())}
+      nil -> insert(assignment, account_id, now || now())
+    end
+  end
+
+  defp attempt_for(assignment_id, account_id) do
+    Repo.one(
+      from(t in AssignmentAttempt,
+        where: t.assignment_id == ^assignment_id and t.account_id == ^account_id,
+        lock: "FOR UPDATE"
+      )
+    )
+  end
+
+  defp finalize_read(attempt, at) do
+    if is_nil(attempt.submitted_at) and closed?(attempt, at) do
+      attempt
+      |> Ecto.Changeset.change(submitted_at: attempt.deadline_at, revision: attempt.revision + 1)
+      |> Repo.update!()
+    else
+      attempt
     end
   end
 
@@ -166,11 +189,12 @@ defmodule StabileoAssignments.Exams do
   defp locked_write(account, id, now, revision, changeset) do
     Repo.transaction(fn ->
       with {:ok, attempt} <- fetch(account, id, lock: true),
-           :ok <- writable(attempt, now),
+           at = now || now(),
+           :ok <- writable(attempt, at),
            :ok <- check_revision(attempt, revision),
            {:ok, saved} <-
              attempt
-             |> changeset.()
+             |> changeset.(at)
              |> Ecto.Changeset.put_change(:revision, revision + 1)
              |> Repo.update() do
         {saved, attempt.assignment}
@@ -225,7 +249,7 @@ defmodule StabileoAssignments.Exams do
 
   defp by_code(_code, _opts), do: {:error, :not_found}
 
-  defp fetch(%Account{id: account_id}, id, opts \\ []) do
+  defp fetch(%Account{id: account_id}, id, opts) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),
          query =
            from(t in AssignmentAttempt,
