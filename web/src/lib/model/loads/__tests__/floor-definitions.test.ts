@@ -306,7 +306,7 @@ it.each(['quad', 'triangle'] as const)('known wrong result: #2670 — directiona
   }
 });
 
-it.skip('known wrong result: #2670 — solver preflight accepts a regenerated horizontal plan load', async () => {
+it('known wrong result: #2670 — solver preflight accepts a regenerated horizontal plan load', async () => {
   const { initSolver } = await import('../../../engine/wasm-solver');
   await initSolver();
   modelStore.clear();

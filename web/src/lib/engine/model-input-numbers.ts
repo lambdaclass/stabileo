@@ -54,7 +54,7 @@ const loadMetadataFields = {
   nodal3d: {},
   distributed3d: { frame: true },
   pointOnElement3d: { frame: true, vehicleAxle: true },
-  surface3d: { dir: true, qNodes: true, vary: true, region: true, frame: true, on: true },
+  surface3d: { perPlanArea: true, dir: true, qNodes: true, vary: true, region: true, frame: true, on: true },
   thermalQuad3d: { on: true },
   prestress3d: {},
   displacement3d: {},
@@ -149,6 +149,9 @@ function requireLoadSelectors(path: string, type: Load['type'], data: Record<str
     const { frame } = data;
     requireInputField(`${path}.frame`, frame === undefined || frame === 'local' || frame === 'global'
       || (frame === 'projected' && type !== 'pointOnElement3d'));
+  }
+  if (type === 'surface3d' && data.perPlanArea !== undefined) {
+    requireInputField(`${path}.perPlanArea`, data.perPlanArea === true && data.frame === 'projected');
   }
   if (type === 'surface3d' || type === 'thermalQuad3d') {
     requireInputField(`${path}.on`, data.on === undefined || data.on === 'plate');

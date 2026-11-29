@@ -3896,7 +3896,7 @@ function createModelStore() {
       } else if (load.type === 'surface3d') {
         const d = load.data as SurfaceLoad3D;
         if (data.q !== undefined) d.q = data.q as number;
-        for (const k of ['frame', 'dir', 'qNodes', 'vary', 'region'] as const) {
+        for (const k of ['frame', 'dir', 'perPlanArea', 'qNodes', 'vary', 'region'] as const) {
           if (k in data) { if (data[k] === undefined || data[k] === null) delete d[k]; else (d as unknown as Record<string, unknown>)[k] = data[k]; }
         }
       } else if (load.type === 'thermalQuad3d') {
