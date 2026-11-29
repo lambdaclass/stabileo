@@ -124,9 +124,13 @@ export interface PartitionLiveAllowance {
 
 /**
  * The §4.3.2 allowance a floor of live load `loKNm2` takes, when `requestedKNm2` is asked for
- * (0: none). One under the minimum is raised to it and the plan says so: §4.3.2 asks at least that much.
+ * (0: none) and `knownKNm2` of known partitions is already in the dead load (§3.1). The known
+ * weight counts toward the 0,75 kN/m² minimum, so the live allowance only has to complete it;
+ * one under what is owed is raised to it, and a floor carrying known partitions under the minimum
+ * is completed even with the allowance off: §4.3.2 asks at least that much wherever partitions
+ * are built.
  */
-export function partitionLiveAllowance(loKNm2: number, requestedKNm2: number): PartitionLiveAllowance {
+export function partitionLiveAllowance(loKNm2: number, requestedKNm2: number, knownKNm2 = 0): PartitionLiveAllowance {
   const refs = [PARTITION_LIVE_REF];
   if (loKNm2 > PARTITION_LIVE_EXEMPTION_KNM2) {
     return {
@@ -134,15 +138,23 @@ export function partitionLiveAllowance(loKNm2: number, requestedKNm2: number): P
       message: msg('loads.cirsoc101.live.partitionExempt', { lo: round(loKNm2, 2), limit: PARTITION_LIVE_EXEMPTION_KNM2 }),
     };
   }
+  const known = knownKNm2 > 0 ? knownKNm2 : 0;
+  const owed = Math.max(0, PARTITION_LIVE_MINIMUM_KNM2 - known);
   const asked = requestedKNm2 > 0 ? requestedKNm2 : 0;
-  const q = asked > 0 ? Math.max(asked, PARTITION_LIVE_MINIMUM_KNM2) : 0;
-  return {
+  const completed = (q: number): PartitionLiveAllowance => ({
     qKNm2: q, exempt: false, refs,
-    message: q === 0
-      ? msg('loads.cirsoc101.live.partitionOff', { min: PARTITION_LIVE_MINIMUM_KNM2 })
-      : asked < PARTITION_LIVE_MINIMUM_KNM2
-        ? msg('loads.cirsoc101.live.partitionBelowMinimum', { q: round(asked, 3), min: PARTITION_LIVE_MINIMUM_KNM2 })
-        : msg('loads.cirsoc101.live.partitionApplied', { q: round(q, 3) }),
+    message: msg('loads.cirsoc101.live.partitionKnownCompleted', { dead: round(known, 3), q: round(q, 3), min: PARTITION_LIVE_MINIMUM_KNM2 }),
+  });
+  if (asked === 0) {
+    if (known === 0) return { qKNm2: 0, exempt: false, refs, message: msg('loads.cirsoc101.live.partitionOff', { min: PARTITION_LIVE_MINIMUM_KNM2 }) };
+    if (owed === 0) return { qKNm2: 0, exempt: false, refs, message: msg('loads.cirsoc101.live.partitionKnownCovers', { dead: round(known, 3), min: PARTITION_LIVE_MINIMUM_KNM2 }) };
+    return completed(owed);
+  }
+  if (asked >= owed) return { qKNm2: asked, exempt: false, refs, message: msg('loads.cirsoc101.live.partitionApplied', { q: round(asked, 3) }) };
+  if (known > 0) return completed(owed);
+  return {
+    qKNm2: owed, exempt: false, refs,
+    message: msg('loads.cirsoc101.live.partitionBelowMinimum', { q: round(asked, 3), min: PARTITION_LIVE_MINIMUM_KNM2 }),
   };
 }
 

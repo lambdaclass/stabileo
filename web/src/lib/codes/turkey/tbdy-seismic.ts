@@ -68,6 +68,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   const base = Math.min(...levels.map((l) => l.elevation));
   const use = massUseOf(input, ti.massUse);
   const n = MASS_PARTICIPATION[use];
+  if (given.massUse === undefined) sink.assumptions.push(msg('loads.tr.seismic.assumption.massUse', { use: msg(`loads.tr.seismic.use.${use}`) }));
   // Tablo 4.3 by occupancy: a roof with an occupancy of its own takes that occupancy's n.
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofUse = roofKey ? occupancyUse(roofKey) ?? use : use;

@@ -37,7 +37,7 @@
   import { MODAL_SEISMIC_ISSUE_URL, MODAL_SEISMIC_UNAVAILABLE } from '../../lib/engine/loads/seismic-generation';
   import ProWindDynamics from './ProWindDynamics.svelte';
   import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
-  import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
+  import { deadComponent, knownPartitionLoad, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
   import ProfileChart from './loads/ProfileChart.svelte';
@@ -125,7 +125,8 @@
    * partitions stays in the dead load (§3.1.4).
    */
   let partitionLive = $state(start.partitionLive);
-  const partitionAllowance = $derived((loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
+  const partitionKnown = $derived(knownPartitionLoad(deadRows));
+  const partitionAllowance = $derived((loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0, partitionKnown));
   /** The bound loads code is CIRSOC 101's: its Tabla 3.1 build-up, §4.3.2 minimum and K_LL labels are shown; another code's are not. */
   const cirsocLoads = $derived(!loadsCode || loadsCode.family === 'cirsoc');
   const partitionInput = $derived(loadsCode?.partitionInput ?? { kind: 'minimum' as const, min: PARTITION_LIVE_MINIMUM_KNM2 });
@@ -876,7 +877,7 @@
                       </label>
                     {:else}
                       <label class="al-field"><span class="al-label">{cirsocLoads ? t('autoLoad.live.partitionValue') : t('autoLoad.live.partitionValueCode')}</span>
-                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind === 'minimum' ? partitionInput.min : 0} testid="al-partition-live-q" wrap="al-unit-field" />
+                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind !== 'minimum' ? 0 : loadsCode?.partition ? partitionInput.min : Math.max(0, partitionInput.min - partitionKnown)} testid="al-partition-live-q" wrap="al-unit-field" />
                       </label>
                     {/if}
                   {/if}

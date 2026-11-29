@@ -22,6 +22,11 @@ export function deadComponent(row: DeadRow): { labelKey: string; q: number } {
   return { labelKey: entry.labelKey, q: deadComponentLoad(entry, { thicknessM: row.thickness, onBattens: row.onBattens }).qKNm2 };
 }
 
+/** The weight of the build-up rows marked as partitions, kN/m² of floor. */
+export function knownPartitionLoad(rows: readonly DeadRow[]): number {
+  return rows.reduce((sum, row) => sum + (row.isPartition ? deadComponent(row).q : 0), 0);
+}
+
 /** What the wind acts on, as the plan reads it. */
 export function windStructurePlan(w: WindStructureConfig): NonNullable<LoadPlanInput['wind']>['structure'] {
   switch (w.kind) {
@@ -64,6 +69,7 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
     dead,
     occupancyKey: m.selectedOccupancy,
     partitionLive: m.partitionLive.on ? m.partitionLive.q : 0,
+    partitionKnown: knownPartitionLoad(m.deadRows),
     tributaryWidth: m.tributaryWidth,
     gravity: { mode: m.gravityMode, slab: m.gravitySlab, spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
     patterns: m.livePatterns,

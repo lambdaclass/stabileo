@@ -98,6 +98,19 @@ describe('partitionLiveAllowance', () => {
     expect(r.message.key).toBe('loads.cirsoc101.live.partitionBelowMinimum');
     expect(partitionLiveAllowance(2, 0).message.key).toBe('loads.cirsoc101.live.partitionOff');
   });
+
+  it('counts known partitions in the dead load toward the minimum and completes only what is owed', () => {
+    const covered = partitionLiveAllowance(2, 0, 1.0);
+    expect([covered.qKNm2, covered.message.key]).toEqual([0, 'loads.cirsoc101.live.partitionKnownCovers']);
+    const off = partitionLiveAllowance(2, 0, 0.5);
+    expect(off.qKNm2).toBeCloseTo(0.25, 12);
+    expect(off.message.key).toBe('loads.cirsoc101.live.partitionKnownCompleted');
+    const short = partitionLiveAllowance(2, 0.1, 0.5);
+    expect([short.qKNm2, short.message.key]).toEqual([off.qKNm2, 'loads.cirsoc101.live.partitionKnownCompleted']);
+    const asked = partitionLiveAllowance(2, 0.5, 0.5);
+    expect([asked.qKNm2, asked.message.key]).toEqual([0.5, 'loads.cirsoc101.live.partitionApplied']);
+    expect(partitionLiveAllowance(4, 0, 0.5).qKNm2).toBe(0);
+  });
 });
 
 describe('the load plan', () => {
@@ -115,6 +128,19 @@ describe('the load plan', () => {
     const p = buildLoadPlan(input({ partitionLive: 0.5 }));
     expect(beamLoad(p, 'L')).toBeCloseTo((2.0 + 0.75) * 3, 9);
     expect(p.derivation.some((m) => m.key === 'loads.cirsoc101.live.partitionBelowMinimum')).toBe(true);
+  });
+
+  it('completes 0,5 kN/m² of known partitions with 0,25 kN/m² of live load, even with the allowance off', () => {
+    const p = buildLoadPlan(input({ partitionLive: 0, partitionKnown: 0.5 }));
+    expect(beamLoad(p, 'L')).toBeCloseTo((2.0 + 0.25) * 3, 9);
+    expect(p.factors.partitionLive?.value).toBeCloseTo(0.25, 12);
+    expect(p.derivation.some((m) => m.key === 'loads.cirsoc101.live.partitionKnownCompleted')).toBe(true);
+  });
+
+  it('adds no live allowance where the known partitions reach 0,75 kN/m²', () => {
+    const p = buildLoadPlan(input({ partitionLive: 0, partitionKnown: 0.9 }));
+    expect(beamLoad(p, 'L')).toBeCloseTo(2.0 * 3, 9);
+    expect(p.derivation.some((m) => m.key === 'loads.cirsoc101.live.partitionKnownCovers')).toBe(true);
   });
 
   it('factored, 1,2 D + 1,6 L carries 0,30 kN/m² more than with the allowance as dead', () => {

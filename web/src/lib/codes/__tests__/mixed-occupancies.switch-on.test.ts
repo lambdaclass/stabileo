@@ -85,6 +85,14 @@ describe('TBDY 2018 Tablo 4.3: a garage takes n = 0,3', () => {
     const p = run('turkey', 'tr_garage_2_5t', 'tr_roof_occasional', { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' } });
     expect(p.levels[1]!.liveParticipatingKN).toBeCloseTo(0.3 * p.levels[1]!.liveTotalKN, 6);
   });
+  it('says the row came from the occupancy, and says nothing once the row is chosen', () => {
+    const tr = { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' };
+    const assumed = run('turkey', 'tr_garage_2_5t', 'tr_roof_occasional', { tbdy2018: tr });
+    expect(assumed.assumptions.map((m) => m.key)).toContain('loads.tr.seismic.assumption.massUse');
+    const chosen = run('turkey', 'tr_garage_2_5t', 'tr_roof_occasional', { tbdy2018: { ...tr, massUse: 'assembly' } });
+    expect(chosen.assumptions.map((m) => m.key)).not.toContain('loads.tr.seismic.assumption.massUse');
+    expect(chosen.levels[1]!.liveParticipatingKN).toBeCloseTo(0.6 * chosen.levels[1]!.liveTotalKN, 6);
+  });
 });
 
 describe('ASCE 7-22: 25 % in storage areas only', () => {

@@ -152,12 +152,12 @@ describe('TBDY 2018: what the generator assumes is said, and what the code forbi
     expect(p.blockedKeys.map((m) => m.key)).toEqual(['loads.tr.seismic.blocked.ductilityXY']);
   });
 
-  it('assumes ZD when no site class is given, and a regular building when regularity is not stated, and says both', () => {
+  it('assumes ZD when no site class is given, a regular building when regularity is not stated, and the Tablo 4.3 row from the occupancy, and says each', () => {
     const i = input();
     const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ss: 1.0, s1: 0.3, bks: 3, system: 'A11' } } });
-    expect(p.assumptions.map((a) => a.key)).toEqual(expect.arrayContaining(['loads.tr.seismic.assumption.soil', 'loads.tr.seismic.assumption.regular']));
+    expect(p.assumptions.map((a) => a.key)).toEqual(expect.arrayContaining(['loads.tr.seismic.assumption.soil', 'loads.tr.seismic.assumption.regular', 'loads.tr.seismic.assumption.massUse']));
     expect(p.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.spectrum')!.params!.soil).toBe('ZD');
-    const stated = withTbdy({ regular: true });
+    const stated = withTbdy({ regular: true, massUse: 'residential' });
     expect(stated.assumptions.some((a) => a.key.startsWith('loads.tr.seismic.assumption.'))).toBe(false);
   });
 });
