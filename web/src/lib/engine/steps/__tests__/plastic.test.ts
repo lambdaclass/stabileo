@@ -85,7 +85,7 @@ describe('plastic methods in the catalog', () => {
   });
 });
 
-it.skip('known wrong result: #2613 — a sampled triangular-load first yield is reported as an estimate', () => {
+it('known wrong result: #2613 — a sampled triangular-load first yield is reported as an estimate', () => {
   modelStore.clear();
   const left = modelStore.addNode(0, 0), right = modelStore.addNode(6, 0);
   const member = modelStore.addElement(left, right, 'frame');
