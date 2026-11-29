@@ -1,3 +1,4 @@
+import { memberDiagram } from '../member-diagram';
 /**
  * The numbers of the compatibility-matrix method (truss-compatibility writes
  * the document): p = A q, K = Aᵀ k A, K q = Q, P = k p + P⁰, then end
@@ -371,21 +372,13 @@ export function memberShape(pm: PlaneModel, m: PMember, kind: MKind, u: (node: n
   return pts;
 }
 
-/** Bending moment along a member (sagging positive), from its end actions and span loads. */
-export function momentAlong(pm: PlaneModel, m: PMember, e: { Vi: number; Mi: number }, t: number): number {
-  const x = t * m.L;
-  let M = -e.Mi + e.Vi * x;
-  for (const l of loadsOn(pm, m.id)) {
-    if (l.kind === 'dist') {
-      const hi = Math.min(x, l.b);
-      if (hi <= l.a) continue;
-      const q = (s: number) => (l.b > l.a ? l.qa + ((l.qb - l.qa) * (s - l.a)) / (l.b - l.a) : 0);
-      // ∫ q(s)(x − s) ds over [a, min(x, b)]: a cubic, Simpson is exact.
-      const mid = (l.a + hi) / 2;
-      M += ((hi - l.a) / 6) * (q(l.a) * (x - l.a) + 4 * q(mid) * (x - mid) + q(hi) * (x - hi));
-    } else if (l.kind === 'point' && l.a < x) {
-      M += l.p * (x - l.a) - l.m;
-    }
-  }
-  return M;
+export function momentCurve(pm: PlaneModel, m: PMember, end: { Vi: number; Mi: number }) {
+  const loads = loadsOn(pm, m.id);
+  const distributed = loads.flatMap(l => l.kind === 'dist' ? [{ a: l.a, b: l.b, qI: l.qa, qJ: l.qb }] : []);
+  const points = loads.flatMap(l => l.kind === 'point' ? [{ a: l.a, jump: -l.m, slope: l.p }] : []);
+  return memberDiagram(m.L, -end.Mi, 0, distributed, points, 'moment', 1, end.Vi);
+}
+
+export function momentAlong(pm: PlaneModel, m: PMember, end: { Vi: number; Mi: number }, t: number): number {
+  return momentCurve(pm, m, end).value({ t });
 }

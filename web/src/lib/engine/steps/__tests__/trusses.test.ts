@@ -625,7 +625,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     ]);
   });
 
-  it.skip.each([10, -10, 0])('known wrong result: #2595 — moment ordinates at an off-grid couple of %s', moment => {
+  it.each([10, -10, 0])('known wrong result: #2595 — moment ordinates at an off-grid couple of %s', moment => {
     const { bar } = cantilever();
     modelStore.addPointLoadOnElement(bar, 2.1, 0, { my: moment });
     const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
@@ -635,7 +635,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     else expect(values.filter(([t]) => t === 2.1 / 4).map(([, value]) => value)).toEqual([moment, 0]);
   });
 
-  it.skip('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
+  it('known wrong result: #2595 — opposing support couple operands retain the cancellation', () => {
     const { base, tip } = cantilever();
     modelStore.addNodalLoad(base, 0, 0, -9999.999995);
     modelStore.addNodalLoad(tip, 0, 0, 10000);
