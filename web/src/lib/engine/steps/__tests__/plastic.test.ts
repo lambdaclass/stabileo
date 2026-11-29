@@ -84,7 +84,7 @@ describe('plastic methods in the catalog', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — teaching methods withhold a factor that disagrees with the certified portal', async () => {
+it('known wrong result: #1927 — teaching methods withhold a factor that disagrees with the certified portal', async () => {
   const teaching = await import('../../plastic/solve-limit');
   const { mpOfContext } = await import('../plastic-common');
   const sol = teaching.solveLimit(ctx.input, mpOfContext(ctx))!;

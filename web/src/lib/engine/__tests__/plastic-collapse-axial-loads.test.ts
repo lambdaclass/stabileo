@@ -286,7 +286,7 @@ describe('a couple on a bar that yielded', () => {
   });
 });
 
-it.skip('known wrong result: #1927 — a certified bending mechanism is available with no history events', async () => {
+it('known wrong result: #1927 — a certified bending mechanism is available with no history events', async () => {
   const { collapseMechanism } = await import('../plastic/mechanism');
   const input = model(4, [1], 'frame', [[1, 'fixed']], [{ type: 'nodal', data: { nodeId: 2, fx: 0, fz: -1, my: 0 } }]);
   const result = plasticCollapse2D(input, { mp: () => 4, np: () => Infinity, maxEvents: 0 });
@@ -300,11 +300,11 @@ it.skip('known wrong result: #1927 — a certified bending mechanism is availabl
   }
 });
 
-it.skip('known wrong result: #1927 — a transverse load separates equal end moments even for a shallow minimum', () => {
+it('known wrong result: #1927 — a transverse load separates equal end moments even for a shallow minimum', () => {
   const input = model(2, [1], 'frame', [[1, 'pinned'], [2, 'rollerX']], [
     { type: 'nodal', data: { nodeId: 1, fx: 0, fz: 0, my: 1000 } },
     { type: 'nodal', data: { nodeId: 2, fx: 0, fz: 0, my: -1000 } },
-    { type: 'distributed', data: { elementId: 1, qI: 0.001, qJ: 0.001 } },
+    { type: 'distributed', data: { elementId: 1, qI: -0.001, qJ: -0.001 } },
   ]);
   const history = plasticHistory2D(input, { mp: () => 1000, np: () => Infinity });
   expect(history.hinges.map(h => h.position).sort()).toEqual([0, 1]);

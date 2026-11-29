@@ -1306,6 +1306,11 @@ export function solvePlastic(config: {
 }
 
 export interface PlasticLimitResult {
+  motion?: {
+    nodes: Record<number, [number, number, number]>;
+    paths: Record<number, Array<[number, number, number]>>;
+    hinges: Array<[number, number, number]>;
+  };
   lambda: number;
   lambdaUpper: number;
   hinges: Array<{ elementId: number; position: number; kind: 'bending' | 'axial'; sign: number }>;

@@ -132,6 +132,7 @@ export interface PlasticCollapseResult extends PlasticResult {
   withheld?: boolean;
   /** The limit analysis's collapse mechanism, where its factor is certified. */
   limitHinges?: PlasticLimitResult['hinges'];
+  limitMotion?: PlasticLimitResult['motion'];
 }
 
 interface Piece { id: number; t0: number; t1: number }
@@ -330,11 +331,11 @@ interface HingeRef { mb: Member; t: number; face?: 'left' | 'right'; run: number
 interface Stage { d: number; efOf: Map<number, ElementForces>; pieces: Map<number, Piece[]> }
 
 function valueAt(kind: 'moment' | 'shear', pieces: readonly Piece[], efOf: Map<number, ElementForces>, t: number, face?: 'left' | 'right'): number {
-  const p = face === 'right' ? pieces.find(pc => pc.t0 === t) : pieces.find((pc) => t >= pc.t0 - 1e-12 && t <= pc.t1 + 1e-12);
+  const p = (face === 'right' ? pieces.find(pc => pc.t0 === t) : undefined) ?? pieces.find((pc) => t >= pc.t0 - 1e-12 && t <= pc.t1 + 1e-12);
   const ef = p && efOf.get(p.id);
   if (!p || !ef) return 0;
   const tl = p.t1 - p.t0 < 1e-12 ? 0 : Math.min(1, Math.max(0, (t - p.t0) / (p.t1 - p.t0)));
-  return computeDiagramValueAt(kind, tl, ef);
+  return computeDiagramValueAt(kind, tl, ef, face === 'right');
 }
 
 /** The step-by-step history. */
@@ -851,7 +852,10 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
         for (const end of [stretch!.t0, stretch!.t1]) {
           const k = mb.t.findIndex((tk, index) => Math.abs(tk - end) < 1e-12 && (!mb.faces[index] || mb.faces[index] === (end === stretch!.t0 ? 'right' : 'left')));
           const sameSign = k >= 0 && Math.sign(mb.acc[k] + dMin * ev.unit[i][k]) === Math.sign(hinges[h].moment);
-          if (sameSign && atMpNow.has(`${mb.id}:${k}`) && (!peak || Math.abs(peak.t - end) < Math.abs(ref.t - end))) return [{ ref, h, t: end, k }];
+          if (!sameSign || !atMpNow.has(`${mb.id}:${k}`) || (peak && Math.abs(peak.t - end) > MOVE_TOL)) continue;
+          const shear = (side: 'left' | 'right') => Math.sign(hinges[h].moment) *
+            (accAt('shear', mb, end, side) + dMin * valueAt('shear', mb.pieces, efOf, end, side));
+          if ((end === 0 || shear('left') <= 0) && (end === 1 || shear('right') >= 0)) return [{ ref, h, t: end, k }];
         }
         return peak && Math.abs(peak.t - ref.t) > MOVE_TOL ? [{ ref, h, t: peak.t, k: -1 }] : [];
       });
@@ -1005,8 +1009,12 @@ export function plasticHistory2D(input: SolverInput, opts: PlasticCollapseOption
       const order = mb.t.map((_, k) => k).filter((k) => mb.bend[k]);
       /* Two sections are one hinge when the moment between them is at Mp too: a constant moment. */
       const atMp = (k0: number, k1: number) => {
-        const m = accAt('moment', mb, (mb.t[k0] + mb.t[k1]) / 2);
-        return Math.sign(m) === Math.sign(mb.acc[k0]) && Math.abs(m) >= mb.mp * (1 - 1e-6);
+        const a = mb.t[k0], b = mb.t[k1];
+        if (a === b || Math.sign(mb.acc[k0]) !== Math.sign(mb.acc[k1])) return false;
+        const loaded = original.loads.some(l => l.type === 'distributed' && l.data.elementId === mb.id
+          && (l.data.qI !== 0 || l.data.qJ !== 0)
+          && (l.data.a ?? 0) < b * mb.L && (l.data.b ?? mb.L) > a * mb.L);
+        return !loaded && accAt('shear', mb, (a + b) / 2) === 0;
       };
       const runs: number[][] = [];
       for (const k of ks) {
@@ -1140,6 +1148,6 @@ export function plasticCollapse2D(input: SolverInput, opts: PlasticCollapseOptio
     ...(unresolved ? { unresolved: true } : {}),
     ...(limit ? { limit } : {}),
     ...(withheld ? { withheld: true } : {}),
-    ...(lp ? { limitHinges: lp.hinges } : {}),
+    ...(lp ? { limitHinges: lp.hinges, limitMotion: lp.motion } : {}),
   };
 }

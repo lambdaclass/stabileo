@@ -44,14 +44,15 @@ export function plasticApplies(ctx: MethodContext): Applicability {
   const lm = limitModel(input, mp);
   if (lm.N > MAX_SECTIONS) return no('course.plastic.req.size', { n: lm.N, max: MAX_SECTIONS });
   if (lm.m > MAX_MECHANISMS) return no('course.plastic.req.mechanisms', { n: lm.m, max: MAX_MECHANISMS });
-  return certifiedCollapse(input, mp);
+  return certifiedCollapse(input, mp, solveLimit(input, mp));
 }
 
 /** Whether the engine releases the collapse factor these methods are compared against (#758). */
-function certifiedCollapse(input: MethodContext['input'], mp: (member: number) => number): Applicability {
+function certifiedCollapse(input: MethodContext['input'], mp: (member: number) => number, teaching: LimitSolution | null): Applicability {
   const frames = [...input.elements.values()].filter((e) => e.type === 'frame');
   try {
-    if (plasticLimit2D(input, new Map(frames.map((e) => [e.id, mp(e.id)])), new Map()).confirmation.kind === 'exact') return { ok: true };
+    const limit = plasticLimit2D(input, new Map(frames.map((e) => [e.id, mp(e.id)])), new Map());
+    if (teaching && limit.confirmation.kind === 'exact' && teaching.best.lambda >= limit.lambda && teaching.best.lambda <= limit.lambdaUpper) return { ok: true };
   } catch (error) {
     if (error instanceof PlasticSolverUnavailable) return no('pro.wasmNotReady');
     if (refusedKnownIssues(error).some(issue => issue.phase === 'PL-2D-INVARIANCE')) return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
@@ -79,7 +80,8 @@ export const noSolutionNote = (pc: PlasticCase): Block =>
 
 export function solveCase(ctx: MethodContext): PlasticCase {
   const mp = mpOfContext(ctx);
-  const sol = solveLimit(ctx.input, mp);
+  const candidate = solveLimit(ctx.input, mp);
+  const sol = candidate && certifiedCollapse(ctx.input, mp, candidate).ok ? candidate : null;
   let incrementalResult: PlasticCase['incrementalResult'] = null;
   try { incrementalResult = plasticCollapse2D(ctx.input, { mp, np: () => Infinity }); } catch { incrementalResult = null; }
   const verified = !!incrementalResult && incrementalResult.isMechanism && !incrementalResult.unresolved && Number.isFinite(incrementalResult.collapseFactor) && incrementalResult.collapseFactor > 0;

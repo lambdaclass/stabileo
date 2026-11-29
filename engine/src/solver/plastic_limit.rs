@@ -27,6 +27,33 @@ pub struct LimitHinge {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LimitMotion {
+    nodes: std::collections::BTreeMap<usize, [f64; 3]>,
+    paths: std::collections::BTreeMap<usize, Vec<[f64; 3]>>,
+    hinges: Vec<(usize, f64, f64)>,
+}
+
+fn checked_motion(model: &crate::certify::plastic::PlasticModel, mechanism: &crate::certify::plastic::Mechanism, check: &crate::certify::plastic::MechanismCheck) -> LimitMotion {
+    use crate::certify::exact::{qi, to_f64};
+    let nodes = model.node_ids.iter().copied().zip(mechanism.nodes.iter().map(|u| u.each_ref().map(to_f64))).collect();
+    let paths = model.elems.iter().zip(&mechanism.elems).map(|(e, motion)| {
+        let [mut x, mut z, _] = mechanism.nodes[e.ni].clone();
+        let mut last = qi(0);
+        let mut path = vec![[0.0, to_f64(&x), to_f64(&z)]];
+        for (t, omega) in motion.hinges.iter().chain(std::iter::once(&qi(1))).zip(&motion.omegas) {
+            let angle = omega * (t - &last);
+            x -= &angle * &e.dz;
+            z += &angle * &e.dx;
+            path.push([to_f64(t), to_f64(&x), to_f64(&z)]);
+            last = t.clone();
+        }
+        (e.id, path)
+    }).collect();
+    let hinges = check.hinges.iter().map(|(id, t, rotation)| (*id, to_f64(t), to_f64(rotation))).collect();
+    LimitMotion { nodes, paths, hinges }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitResult {
     /// Statically admissible load factor: the field it comes with satisfies equilibrium and
@@ -35,6 +62,8 @@ pub struct LimitResult {
     /// Optimum of the linear program on the sampled sections, an upper bound of it.
     pub lambda_upper: f64,
     pub hinges: Vec<LimitHinge>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<LimitMotion>,
     /// What the exact plastic certificate, which shares nothing with this linear program, says
     /// of `lambda`. Outside its scope the caller confirms `lambda` some other way or not at all.
     pub confirmation: Confirmation,
@@ -157,7 +186,7 @@ fn unique_key<V>(map: &HashMap<String, V>, id: usize) -> String {
 }
 
 enum FactorCheck {
-    Bending { lower: f64, upper: f64 },
+    Bending { lower: f64, upper: f64, motion: LimitMotion },
     Contradicted { lower: f64, reason: String },
     Bracketed { lower: f64, upper: f64, reason: String },
     Axial { lower: f64, upper: f64 },
@@ -167,7 +196,7 @@ impl FactorCheck {
     fn confirmation(self, proposed: f64) -> Confirmation {
         match self {
             Self::Bending { lower, .. } if proposed == lower => Confirmation::Exact,
-            Self::Bending { lower, upper } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} differs from the published statically admissible factor {lower}") },
+            Self::Bending { lower, upper, .. } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} differs from the published statically admissible factor {lower}") },
             Self::Contradicted { lower, reason } => Confirmation::Contradicted { lower, reason },
             Self::Bracketed { lower, upper, reason } => Confirmation::Bracketed { lower, upper, reason },
             Self::Axial { lower, .. } if lower == proposed => Confirmation::Exact,
@@ -286,7 +315,7 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
     if lower > up { return Err(format!("inconsistent static and kinematic bounds [{lower}, {up}]")); }
     let contradicted = lambda > up * (1.0 + 1e-7) || lambda < lower * (1.0 - 1e-6);
     if !contradicted && crate::certify::plastic::narrow_collapse_interval(lower, up, lambda) && lower >= lambda * (1.0 - 1e-6) && lambda >= up * (1.0 - 1e-6) {
-        return Ok(FactorCheck::Bending { lower, upper: up });
+        return Ok(FactorCheck::Bending { lower, upper: up, motion: checked_motion(&model, mechanism, mech) });
     }
     let lower = lower * (1.0 - 1e-9);
     let bounds = format!("the exact certificate bounds the collapse factor by [{lower}, {up}]");
@@ -460,7 +489,7 @@ pub fn limit_analysis_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Has
     super::linear::validate_input_2d(&mechanical(input))?;
     if axial::physical_support(input).is_some() {
         if let FactorCheck::Axial { lower, upper } = certificate_encloses(input, mp, np, 0.0)? {
-            return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges: Vec::new(), confirmation: Confirmation::Exact });
+            return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges: Vec::new(), motion: None, confirmation: Confirmation::Exact });
         }
     }
     let stiffness = uniform_stiffness(input);
@@ -717,15 +746,15 @@ pub fn limit_analysis_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Has
             let confirmation = match certificate_encloses(input, mp, np, lambda) {
                 Ok(FactorCheck::Axial { lower, upper }) => {
                     if lambda < lower || lambda > upper { hinges.clear(); }
-                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, confirmation: Confirmation::Exact });
+                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion: None, confirmation: Confirmation::Exact });
                 }
-                Ok(FactorCheck::Bending { lower, upper }) => {
-                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, confirmation: Confirmation::Exact });
+                Ok(FactorCheck::Bending { lower, upper, motion }) => {
+                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion: Some(motion), confirmation: Confirmation::Exact });
                 }
                 Ok(check) => check.confirmation(lambda),
                 Err(reason) => Confirmation::OutOfScope { reason },
             };
-            return Ok(LimitResult { lambda, lambda_upper: lam, hinges, confirmation });
+            return Ok(LimitResult { lambda, lambda_upper: lam, hinges, motion: None, confirmation });
         }
         samples.extend(added);
     }
