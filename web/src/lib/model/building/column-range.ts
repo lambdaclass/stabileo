@@ -80,3 +80,54 @@ export function setColumnRange(groupId: number, fromId: string, toId: string): b
   });
   return true;
 }
+
+/** The node a column stands on: the lowest of its lowest piece. */
+function baseNode(groupId: number): number | undefined {
+  const p = columnPieces(groupId)[0];
+  const e = p ? modelStore.elements.get(p.id) : undefined;
+  return e ? [e.nodeI, e.nodeJ].sort((a, b) => (modelStore.nodes.get(a)?.z ?? 0) - (modelStore.nodes.get(b)?.z ?? 0))[0] : undefined;
+}
+
+/** Fix a column's base, or free it; one undo step. */
+export function setColumnBase(groupId: number, fixed: boolean): boolean {
+  const n = baseNode(groupId);
+  if (n === undefined) return false;
+  const had = [...modelStore.supports.values()].filter((s) => s.nodeId === n);
+  if (fixed === had.length > 0) return true;
+  modelStore.batch(() => {
+    if (fixed) modelStore.addSupport(n, 'fixed3d');
+    else for (const s of had) modelStore.removeSupport(s.id);
+  });
+  return true;
+}
+
+/** Give a column the sections, buckling factors and head releases of another, storey by storey; one undo step. */
+export function copyColumnFrom(target: number, source: number, resize: (id: number, b: number, h: number) => boolean): number {
+  const from = new Map(columnPieces(source).map((p) => [p.lo, p.id]));
+  let n = 0;
+  modelStore.batch(() => {
+    for (const p of columnPieces(target)) {
+      const s = from.get(p.lo);
+      const se = s !== undefined ? modelStore.elements.get(s) : undefined;
+      if (!se) continue;
+      const sec = modelStore.sections.get(se.sectionId);
+      const rect = !!sec?.b && !!sec?.h && !sec.composite && (!sec.shape || sec.shape === 'rect');
+      if (rect) resize(p.id, sec!.b!, sec!.h!);
+      else modelStore.updateElement(p.id, { sectionId: se.sectionId });
+      modelStore.updateElement(p.id, { kStrong: se.kStrong, kWeak: se.kWeak, releaseJ: se.releaseJ } as never);
+      n++;
+    }
+  });
+  return n;
+}
+
+/** Rename columns C1, C2, … in the order given; the others follow in their own order. */
+export function renumberColumns(order: readonly number[]): void {
+  const cols = [...modelStore.model.groups.values()].filter((g) => g.kind === PHYSICAL_GROUP_KIND && data(g)?.kind === 'column')
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const rest = cols.filter((g) => !order.includes(g.id)).map((g) => g.id);
+  modelStore.batch(() => {
+    [...order, ...rest].forEach((id, k) => modelStore.renameGroup(id, `__C${k + 1}`));
+    [...order, ...rest].forEach((id, k) => modelStore.renameGroup(id, `C${k + 1}`));
+  });
+}

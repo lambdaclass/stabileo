@@ -223,6 +223,31 @@ export function columnsAtLevel(z: number): Array<{ node: number; footprint: Foot
   return out;
 }
 
+/**
+ * A column piece cut to b × h, growing from its fixed point as a new storey's section does: the
+ * point stays put, the bar's offsets follow the new centre, and its node does not move. One undo step.
+ */
+export function resizeColumnPiece(id: number, b: number, h: number, fixedPoint: [number, number]): boolean {
+  const e = modelStore.elements.get(id);
+  if (!e || b < 0.05 || h < 0.05) return false;
+  const zs = [e.nodeI, e.nodeJ].map((n) => modelStore.nodes.get(n)?.z ?? 0);
+  const at = columnsAtLevel(Math.max(...zs)).find((c) => c.element === id) ?? columnsAtLevel(Math.min(...zs)).find((c) => c.element === id);
+  if (!at) return false;
+  const f = at.footprint, [fx, fy] = fixedPoint;
+  const anchor = { x: f.center.x + f.u.x * fx * f.b / 2 + f.v.x * fy * f.h / 2, y: f.center.y + f.u.y * fx * f.b / 2 + f.v.y * fy * f.h / 2 };
+  const next: Footprint = { center: { x: anchor.x - f.u.x * fx * b / 2 - f.v.x * fy * h / 2, y: anchor.y - f.u.y * fx * b / 2 - f.v.y * fy * h / 2 }, u: f.u, v: f.v, b, h };
+  modelStore.batch(() => {
+    const ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+    const old = e.offset?.frame === 'global' ? e.offset : undefined;
+    const off = (n: { x: number; y: number }, z: number) => ({ x: next.center.x - n.x, y: next.center.y - n.y, z });
+    const i = off(ni, old?.i?.z ?? 0), j = off(nj, old?.j?.z ?? 0);
+    const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
+    modelStore.updateElement(id, { offset: any ? { frame: 'global', i, j } : undefined } as never);
+    seatColumnSection(id, next);
+  });
+  return true;
+}
+
 function inside(f: Footprint, p: P2, tol: number): boolean {
   const dx = p.x - f.center.x, dy = p.y - f.center.y;
   return Math.abs(dx * f.u.x + dy * f.u.y) <= f.b / 2 + tol && Math.abs(dx * f.v.x + dy * f.v.y) <= f.h / 2 + tol;

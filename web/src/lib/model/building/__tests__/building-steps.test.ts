@@ -3,10 +3,10 @@ import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
-import { footprintAt, footprintFromCorners, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
+import { columnsAtLevel, footprintAt, footprintFromCorners, placeBeamOnPlan, placeColumnOnPlan, resizeColumnPiece } from '../draw-on-plan';
 import { isWallShape, polylineWalls, wallFromFootprint } from '../column-or-wall';
 import { compositeProperties, compositeSection, profileOutline, sectionForProfile } from '../catalogue-section';
-import { columnPieces, setColumnRange } from '../column-range';
+import { columnPieces, copyColumnFrom, renumberColumns, setColumnBase, setColumnRange } from '../column-range';
 import { hasDiaphragm, setDiaphragm, setStoreyLoad, storeyLoad } from '../storey-loads';
 import { buildingIssues } from '../review';
 import { addUnderlays } from '../../../store/underlays';
@@ -137,6 +137,40 @@ describe('a column drawn on one below', () => {
     expect(cols[0]!.members.elements).toHaveLength(2);
     column(5, 0, 'N1', 'N2');
     expect([...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column')).toHaveLength(2);
+  });
+});
+
+describe('the column list', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+  const cols = () => [...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+
+  it('grows a piece from its fixed point: the corner stays where it was, in one undo step', () => {
+    const r = placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.3, 0.3, 0, [-1, -1]), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    const id = r.bars[0]!;
+    expect(resizeColumnPiece(id, 0.5, 0.4, [-1, -1])).toBe(true);
+    const f = columnsAtLevel(3).find((c) => c.element === id)!.footprint;
+    expect([f.b, f.h].sort()).toEqual([0.4, 0.5]);
+    const corner = { x: f.center.x - (f.u.x * f.b + f.v.x * f.h) / 2, y: f.center.y - (f.u.y * f.b + f.v.y * f.h) / 2 };
+    expect(corner.x).toBeCloseTo(0, 6);
+    expect(corner.y).toBeCloseTo(0, 6);
+    historyStore.undo();
+    expect(columnsAtLevel(3).find((c) => c.element === id)!.footprint.b).toBeCloseTo(0.3, 6);
+  });
+
+  it('fixes and frees a base, copies another column storey by storey, and renumbers in the order picked', () => {
+    column(0, 0, 'N0', 'N2'); column(5, 0, 'N0', 'N2'); column(10, 0, 'N0', 'N2');
+    const [c1, c2, c3] = cols().sort((a, b) => a.name.localeCompare(b.name));
+    expect(setColumnBase(c1!.id, false)).toBe(true);
+    expect(modelStore.supports.size).toBe(2);
+    setColumnBase(c1!.id, true);
+    expect(modelStore.supports.size).toBe(3);
+    const piece = columnPieces(c2!.id)[1]!.id;
+    resizeColumnPiece(piece, 0.6, 0.6, [0, 0]);
+    expect(copyColumnFrom(c3!.id, c2!.id, (id, b, h) => resizeColumnPiece(id, b, h, [0, 0]))).toBe(2);
+    const top3 = modelStore.elements.get(columnPieces(c3!.id)[1]!.id)!;
+    expect(modelStore.sections.get(top3.sectionId)!.b).toBeCloseTo(0.6, 6);
+    renumberColumns([c3!.id, c1!.id]);
+    expect([c3, c1, c2].map((g) => modelStore.model.groups.get(g!.id)!.name)).toEqual(['C1', 'C2', 'C3']);
   });
 });
 
