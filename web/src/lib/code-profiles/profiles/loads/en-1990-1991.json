@@ -62,7 +62,7 @@
         {"key": "ec-C3", "label": "C3", "group": "C", "kind": "assembly", "q": 5, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
         {"key": "ec-C4", "label": "C4", "group": "C", "kind": "assembly", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
         {"key": "ec-C5", "label": "C5", "group": "C", "kind": "assembly", "q": 5, "Q": 4.5, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
-        {"key": "ec-D1", "label": "D1", "group": "D", "kind": "commercial", "q": 5, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
+        {"key": "ec-D1", "label": "D1", "group": "D", "kind": "commercial", "q": 4, "Q": 4, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
         {"key": "ec-D2", "label": "D2", "group": "D", "kind": "commercial", "q": 5, "Q": 7, "cite": {"clause": "Table 6.2", "source": "EN 1991-1-1", "label": "imposed loads"}},
         {"key": "ec-E1", "label": "E1", "group": "E", "kind": "storage", "q": 7.5, "Q": 7, "noReduction": true, "cite": {"clause": "Table 6.4", "source": "EN 1991-1-1", "label": "imposed loads"}},
         {"key": "ec-H", "label": "H", "group": "H", "kind": "roof", "q": 0.4, "Q": 1, "noReduction": true, "cite": {"clause": "Table 6.10", "source": "EN 1991-1-1", "label": "imposed loads"}}

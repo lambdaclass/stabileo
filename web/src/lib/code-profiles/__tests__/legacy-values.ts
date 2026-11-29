@@ -42,7 +42,7 @@ export const OLD_PSI: Readonly<Record<EcFamily, {
   imposed: Readonly<Record<ImposedCategory, Psi>>; snowLow: Psi; snowHigh: Psi; wind: Psi; thermal: Psi;
 }>> = {
   eurocode: { imposed: IMPOSED_EN, snowLow: [0.5, 0.2, 0], snowHigh: [0.7, 0.5, 0.2], wind: [0.6, 0.2, 0], thermal: [0.6, 0.5, 0] },
-  uk: { imposed: { ...IMPOSED_EN, H: [0.7, 0, 0] }, snowLow: [0.5, 0.2, 0], snowHigh: [0.5, 0.2, 0], wind: [0.5, 0.2, 0], thermal: [0.6, 0.5, 0] },
+  uk: { imposed: { ...IMPOSED_EN, H: [0.7, 0, 0] }, snowLow: [0.5, 0.2, 0], snowHigh: [0.7, 0.5, 0.2], wind: [0.5, 0.2, 0], thermal: [0.6, 0.5, 0] },
 };
 
 export const OLD_GAMMA = { gSup: 1.35, gInf: 1.0, q: 1.5 } as const;
@@ -64,7 +64,7 @@ const EN_ROWS: readonly EcRow[] = [
   { key: 'ec-C3', cat: 'C', sub: 'C3', kind: 'assembly', qk: 5.0, Qk: 4.0 },
   { key: 'ec-C4', cat: 'C', sub: 'C4', kind: 'assembly', qk: 5.0, Qk: 7.0 },
   { key: 'ec-C5', cat: 'C', sub: 'C5', kind: 'assembly', qk: 5.0, Qk: 4.5 },
-  { key: 'ec-D1', cat: 'D', sub: 'D1', kind: 'commercial', qk: 5.0, Qk: 4.0 },
+  { key: 'ec-D1', cat: 'D', sub: 'D1', kind: 'commercial', qk: 4.0, Qk: 4.0 },
   { key: 'ec-D2', cat: 'D', sub: 'D2', kind: 'commercial', qk: 5.0, Qk: 7.0 },
   { key: 'ec-E1', cat: 'E', sub: 'E1', kind: 'storage', qk: 7.5, Qk: 7.0 },
   { key: 'ec-H', cat: 'H', sub: 'H', kind: 'roof', qk: 0.4, Qk: 1.0 },

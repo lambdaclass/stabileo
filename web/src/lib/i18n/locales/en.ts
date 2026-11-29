@@ -20,7 +20,7 @@ const en: Record<string, string> = {
   "loadPlan.blocked.unmeshedPlateThermal": "A temperature load acts on a plate that has no mesh yet. Mesh the plate (or run an analysis once) and generate the loads again.",
   "loads.asce7.blocked.concentratedLive": "{occupancy} requires a {force} kN concentrated live load check under ASCE 7-22 §4.4 and Table 4.3-1. Governing placements and the uniform/concentrated alternative are not evaluated. Automatic generation is blocked; model and check these actions manually.",
   "loads.asce7.blocked.concentratedRoof": "ASCE 7-22 Table 4.3-1 requires a 300 lb (1.33 kN) concentrated load on roofs subject to maintenance workers, at its most unfavourable position and separately from §4.8 roof live loading. This check is not evaluated. Automatic generation is blocked; model and check the roof actions manually.",
-  "loads.ec.live.localQk": "{occupancy}: the concentrated load Qk = {force} kN acts alone, for local verifications (EN 1991-1-1 6.2.1(4)). The analysis takes the uniform qk; check Qk locally.",
+  "loads.ec.live.localQk": "{occupancy}: the concentrated load Qk = {force} kN acts alone, for local verifications (EN 1991-1-1 6.2.1(3)P, 6.3.1.2(3)). The analysis takes the uniform qk; check Qk locally.",
   "underAudit.text": "Under audit: an internal review found errors in automatic load generation and concrete design, and fixes are still in progress. Check these results independently before using them in a design.",
   "underAudit.details": "Open audit findings",
   'steps.catalog.button': 'Explained step by step',

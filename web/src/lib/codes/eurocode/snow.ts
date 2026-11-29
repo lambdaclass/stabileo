@@ -15,6 +15,13 @@ export function mu1(alphaDeg: number): number {
   return alphaDeg < 60 ? 0.8 * (60 - alphaDeg) / 30 : 0;
 }
 
+/** UK NA to BS EN 1991-1-3, Table NA.1: the loaded slope's factor in the drifted arrangements, the other slope taking none. */
+export function mu1Uk(alphaDeg: number): number {
+  if (alphaDeg <= 15) return 0.8;
+  if (alphaDeg <= 30) return 0.8 + 0.4 * (alphaDeg - 15) / 15;
+  return alphaDeg < 60 ? 1.2 * (60 - alphaDeg) / 30 : 0;
+}
+
 export function ukGroundSnow(zone: number, altitudeM: number): number {
   return 0.15 + (0.1 * zone + 0.05) + (Math.max(altitudeM, 100) - 100) / 525;
 }
@@ -45,7 +52,7 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   if (!geometry || roof.length === 0) { unsupportedKeys.push(msg(chosen ? 'snow.note.emptyRegion' : 'snow.note.noRoof')); return false; }
   // μ1 by the slope of each surface (`snowSlopes`): a panel the slope of the roof over it, flat when none.
   const slopes = snowSlopes(input.model, layout);
-  const ce = EXPOSURE_CE[ci.exposure], ct = ci.ct;
+  const ce = family === 'uk' ? 1 : EXPOSURE_CE[ci.exposure], ct = family === 'uk' ? 1 : ci.ct;
   const nodes = input.model.nodes;
   const across = (p: { x: number; y: number }) => snowCoordinate([p.x, p.y], [geometry.origin.x, geometry.origin.y], geometry.direction);
   const span = (() => {
@@ -65,8 +72,14 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   const sloped = roof.filter((m) => slopeOf(m.id) > 1);
   const duo = ci.roof === 'duopitch' && sloped.some((m) => sideOf(m.id) === 1) && sloped.some((m) => sideOf(m.id) === 2);
   if (ci.roof === 'duopitch' && !duo) derivation.push(msg('loads.ec.snow.duoAsMono'));
+  const muUk = (id: number, panel?: number) => (ci.slidingPrevented ? Math.max(mu1Uk(slopeOf(id, panel)), 0.8) : mu1Uk(slopeOf(id, panel)));
   const sOf = (id: number, arr: Arrangement, panel?: number) => {
     const [k1, k2] = FACTORS[arr], side = sideOf(id);
+    if (family === 'uk' && arr !== 'i') {
+      const loaded = arr === 'ii' ? 2 : 1;
+      const mu = side === loaded ? muUk(id, panel) : side === 0 ? muUk(id, panel) / 2 : 0;
+      return roofSnowLoad(mu, ce, ct, sk);
+    }
     const k = side === 1 ? k1 : side === 2 ? k2 : (k1 + k2) / 2;
     return roofSnowLoad(k * muOf(id, panel), ce, ct, sk);
   };
@@ -75,6 +88,7 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
     EN1991_1_3('5.2', 'roof snow load, eq. 5.1'), EN1991_1_3('Table 5.1', 'Ce'), EN1991_1_3('5.2(8)', 'Ct'),
     EN1991_1_3('Table 5.2', 'mu1'), EN1991_1_3(duo ? '5.3.3' : '5.3.2', duo ? 'duopitch, Figure 5.3' : 'monopitch, Figure 5.2'),
   );
+  if (family === 'uk') refs.push(UK_NA_1991_1_3('NA.2.15', 'Ce = 1.0'), UK_NA_1991_1_3('NA.2.16', 'Ct = 1.0'), ...(duo ? [UK_NA_1991_1_3('NA.2.17', 'drifted duopitch, Table NA.1')] : []));
   derivation.push(msg('loads.ec.snow.basis', { sk: round(sk, 3), ce, ct, roof: msg(duo ? 'loads.ec.snowRoof.duopitch' : 'loads.ec.snowRoof.monopitch') }));
   const seen = new Set<number>();
   const surface = (id: number, panel?: number) => {

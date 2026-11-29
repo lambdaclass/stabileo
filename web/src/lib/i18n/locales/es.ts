@@ -20,7 +20,7 @@ const es: Record<string, string> = {
   "loadPlan.blocked.unmeshedPlateThermal": "Hay una temperatura sobre una placa que todavía no tiene malla. Mallá la placa (o calculá una vez) y volvé a generar las cargas.",
   "loads.asce7.blocked.concentratedLive": "{occupancy} exige verificar una sobrecarga concentrada de {force} kN según ASCE 7-22 §4.4 y la Tabla 4.3-1. No se evalúan las posiciones determinantes ni la alternativa entre carga uniforme y concentrada. La generación automática está bloqueada; modelá y verificá estas acciones manualmente.",
   "loads.asce7.blocked.concentratedRoof": "La Tabla 4.3-1 de ASCE 7-22 exige una carga concentrada de 300 lb (1,33 kN) en cubiertas con acceso de mantenimiento, en su posición más desfavorable y separada de la sobrecarga de cubierta de §4.8. Esta verificación no se evalúa. La generación automática está bloqueada; modelá y verificá las acciones de cubierta manualmente.",
-  "loads.ec.live.localQk": "{occupancy}: la carga concentrada Qk = {force} kN actúa sola, para verificaciones locales (EN 1991-1-1 6.2.1(4)). El análisis toma la carga uniforme qk; verificá Qk localmente.",
+  "loads.ec.live.localQk": "{occupancy}: la carga concentrada Qk = {force} kN actúa sola, para verificaciones locales (EN 1991-1-1 6.2.1(3)P, 6.3.1.2(3)). El análisis toma la carga uniforme qk; verificá Qk localmente.",
   "underAudit.text": "En revisión: una revisión interna detectó errores en la generación automática de cargas y en el diseño de hormigón armado. Las correcciones siguen en curso. Verifique estos resultados de forma independiente antes de utilizarlos en un proyecto.",
   "underAudit.details": "Hallazgos pendientes de la revisión",
   'steps.catalog.button': 'Paso a paso explicado',

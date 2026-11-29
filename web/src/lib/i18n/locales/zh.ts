@@ -14833,7 +14833,7 @@ const zh: Translations = {
   "wind.other.minimumSignCase": "风荷载 {dir}，实体标牌最小值 {c}（§4.8）",
   "loads.asce7.blocked.concentratedLive": "{occupancy} 必须按 ASCE 7-22 §4.4 和表 4.3-1 验算 {force} kN 的集中活荷载。系统未评估控制位置，也未比较均布与集中荷载两种情况。已阻止自动生成，请手动建模并验算这些作用。",
   "loads.asce7.blocked.concentratedRoof": "ASCE 7-22 表 4.3-1 要求对有维护人员上屋面的情况，在最不利位置施加 300 lb（1.33 kN）集中荷载，并与 §4.8 的屋面活荷载分开验算。系统未进行此项验算，已阻止自动生成。请手动建模并验算屋面作用。",
-  "loads.ec.live.localQk": "{occupancy}：集中荷载 Qk = {force} kN 单独作用，用于局部验算（EN 1991-1-1 6.2.1(4)）。整体分析采用均布荷载 qk，请对 Qk 另行做局部验算。",
+  "loads.ec.live.localQk": "{occupancy}：集中荷载 Qk = {force} kN 单独作用，用于局部验算（EN 1991-1-1 6.2.1(3)P, 6.3.1.2(3)）。整体分析采用均布荷载 qk，请对 Qk 另行做局部验算。",
   "containment.dismissHintPro": "仍可在「分析 › 诊断」中查看",
   "containment.dismissHintBasic": "仍可在结果面板中查看",
   "containment.restore": "在模型上再次显示提示",

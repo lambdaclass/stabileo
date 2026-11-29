@@ -13,7 +13,7 @@ describe('a roof slope left to the model is not previewed as 0°', () => {
   it('ASCE 7: pf only, with Cs, ps and pm left blank until the slope or Cs is typed', () => {
     setLocale('en');
     const blank = text(render(Asce7SnowInputs, { props: { value: { pg: 1, slippery: true }, onchange: noop } }).body, 'asce7-snow-preview');
-    expect(blank).toContain('pf = 0.700');
+    expect(blank).toContain('pf = 0.840');
     expect(blank).toContain('Cs = —');
     expect(blank).toContain('ps = —');
     expect(blank).toContain('pm = —');
@@ -21,7 +21,7 @@ describe('a roof slope left to the model is not previewed as 0°', () => {
     expect(typed).not.toContain('—');
     const cs = text(render(Asce7SnowInputs, { props: { value: { pg: 1, cs: 0.5 }, onchange: noop } }).body, 'asce7-snow-preview');
     expect(cs).toContain('Cs = 0.500');
-    expect(cs).toContain('ps = 0.350');
+    expect(cs).toContain('ps = 0.420');
     expect(cs).toContain('pm = —');
   });
   it('TS 498: Pk0 only, with m and Pk left blank until the slope is typed', () => {

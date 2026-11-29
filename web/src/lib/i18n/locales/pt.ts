@@ -21,7 +21,7 @@ const pt: Translations = {
   "loadPlan.blocked.unmeshedPlateThermal": "Há uma carga de temperatura sobre uma placa que ainda não tem malha. Gere a malha da placa (ou calcule uma vez) e gere as cargas novamente.",
   "loads.asce7.blocked.concentratedLive": "{occupancy} exige verificar uma sobrecarga concentrada de {force} kN segundo a ASCE 7-22 §4.4 e a Tabela 4.3-1. As posições determinantes e a alternativa entre carga uniforme e concentrada não são avaliadas. A geração automática está bloqueada; modele e verifique essas ações manualmente.",
   "loads.asce7.blocked.concentratedRoof": "A Tabela 4.3-1 da ASCE 7-22 exige uma carga concentrada de 300 lb (1,33 kN) em coberturas com acesso para manutenção, na posição mais desfavorável e separada da sobrecarga de cobertura de §4.8. Essa verificação não é avaliada. A geração automática está bloqueada; modele e verifique as ações da cobertura manualmente.",
-  "loads.ec.live.localQk": "{occupancy}: a carga concentrada Qk = {force} kN atua sozinha, para verificações locais (EN 1991-1-1 6.2.1(4)). A análise usa a carga uniforme qk; verifique Qk localmente.",
+  "loads.ec.live.localQk": "{occupancy}: a carga concentrada Qk = {force} kN atua sozinha, para verificações locais (EN 1991-1-1 6.2.1(3)P, 6.3.1.2(3)). A análise usa a carga uniforme qk; verifique Qk localmente.",
   "underAudit.text": "Em revisão: uma revisão interna encontrou erros na geração automática de cargas e no dimensionamento de concreto armado. As correções ainda estão em andamento. Verifique estes resultados de forma independente antes de usá-los em um projeto.",
   "underAudit.details": "Constatações pendentes da revisão",
   'steps.catalog.button': 'Passo a passo explicado',

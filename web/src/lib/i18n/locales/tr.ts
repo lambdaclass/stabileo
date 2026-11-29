@@ -22,7 +22,7 @@ const tr: Translations = {
   "loadPlan.blocked.unmeshedPlateThermal": "Henüz ağı oluşturulmamış bir plağa sıcaklık yükü etkiyor. Plağın ağını oluşturun (veya bir kez hesaplayın) ve yükleri yeniden üretin.",
   "loads.asce7.blocked.concentratedLive": "{occupancy}, ASCE 7-22 §4.4 ve Tablo 4.3-1'e göre {force} kN tekil hareketli yük kontrolü gerektirir. Belirleyici konumlar ve yayılı/tekil yük seçeneği değerlendirilmez. Otomatik üretim engellendi; bu etkileri elle modelleyip kontrol edin.",
   "loads.asce7.blocked.concentratedRoof": "ASCE 7-22 Tablo 4.3-1, bakım için erişilen çatılarda, §4.8 çatı hareketli yükünden ayrı olarak, en elverişsiz konumda 300 lb (1,33 kN) tekil yük gerektirir. Bu kontrol değerlendirilmez. Otomatik üretim engellendi; çatı etkilerini elle modelleyip kontrol edin.",
-  "loads.ec.live.localQk": "{occupancy}: Qk = {force} kN tekil yükü tek başına, yerel kontroller için etkir (EN 1991-1-1 6.2.1(4)). Analiz yayılı qk yükünü alır; Qk'yı yerel olarak kontrol edin.",
+  "loads.ec.live.localQk": "{occupancy}: Qk = {force} kN tekil yükü tek başına, yerel kontroller için etkir (EN 1991-1-1 6.2.1(3)P, 6.3.1.2(3)). Analiz yayılı qk yükünü alır; Qk'yı yerel olarak kontrol edin.",
   "underAudit.text": "İnceleme sürüyor: iç denetimde otomatik yük oluşturma ve betonarme tasarımında hatalar bulundu. Düzeltmeler henüz tamamlanmadı. Bu sonuçları bir tasarımda kullanmadan önce bağımsız olarak kontrol edin.",
   "underAudit.details": "İncelemede açık kalan bulgular",
   "advanced.finiteSpectrum": "Yalnızca {n} sonlu mod vardır. Kütlesiz yönlerin sonlu frekansı yoktur.",
