@@ -9,6 +9,7 @@ import frozenInputs from '../../results-snapshot/frozen-inputs.json';
 import { initSolver, solveSSI3D } from '../../engine/wasm-solver';
 import type { ResultChange } from '../../provenance/registry';
 import { RESULT_CHANGES, RESULT_CHANGES as CURRENT_RESULT_CHANGES } from '../../provenance/full-registry';
+import { unscopedChange } from '../../provenance/__tests__/unscoped-change';
 import {
   CORPUS_DIR, againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
   readCorpusText, readManifest, readResults, resultFingerprint, savedFixture, unexplainedMessage,
@@ -17,8 +18,7 @@ import type { Values } from '../capture-results';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { modelStore } from '../../store/model.svelte';
 
-const { title, explanation, changelog, date, prs } = RESULT_CHANGES.changes[0];
-const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => ({ title, explanation, changelog, date, prs, id, area: 'analysis', resultsVersion: 1, when: {}, quantities });
+const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => unscopedChange(id, 1, { quantities });
 const designOnly = change('design-only');
 const shellStresses = change('shell-stresses', ['quadStresses.sigmaXx', 'quadStresses.sigmaYy']);
 const everything = change('everything', ['*']);

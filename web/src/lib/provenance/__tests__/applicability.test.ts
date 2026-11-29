@@ -7,6 +7,7 @@ import frozenArchB from '../../../../results-frozen/solve_arc_length-02231731049
 import reactionRecoveryChange from '../result-changes/arc-length-reactions.json';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { RESULT_CHANGES } from '../full-registry';
+import { unscopedChange } from './unscoped-change';
 import declaredQuantities from 'virtual:result-change-quantities';
 import { describe, it, expect, vi } from 'vitest';
 import { featuresForMode } from '../../../../config/public-features.mjs';
@@ -771,8 +772,8 @@ describe('versions and recorded analyses (a later registry)', () => {
     currentResultsVersion: next,
     changes: [
       ...RESULT_CHANGES.changes,
-      { ...RESULT_CHANGES.changes[0], scope: undefined, examples: undefined, id: 'next-modal', resultsVersion: next, when: { all: ['members', 'analysis:modal'] } },
-      { ...RESULT_CHANGES.changes[0], scope: undefined, examples: undefined, id: 'next-all', resultsVersion: next, when: {} },
+      unscopedChange('next-modal', next, { when: { all: ['members', 'analysis:modal'] } }),
+      unscopedChange('next-all', next),
     ],
   };
   const steel = model({ elements: [member(1, 1, 'truss')] });
