@@ -1016,6 +1016,20 @@ function columnAbove(m: DemandInput, at: readonly El[], node: number, below: El)
   return e ? { e, forward: e.nodeI === node } : undefined;
 }
 
+function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined) {
+  const axB = axesOf(m, below.e), axA = above ? axesOf(m, above.e) : null;
+  if (!axB || (above && !axA)) return null;
+  const sB = below.forward ? 1 : -1, sA = above?.forward === false ? -1 : 1;
+  const world = (f: StationForces | undefined, ax: { ex: V3; ey: V3; ez: V3 }, s: number): V3 =>
+    f ? [0, 1, 2].map((k) => s * (f.torsion * ax.ex[k]! + f.my * ax.ey[k]! + f.mz * ax.ez[k]!)) as V3 : [0, 0, 0];
+  return (b: StationForces | undefined, a: StationForces | undefined): Pick<SlabJointForce, 'unbalancedMomentX' | 'unbalancedMomentY'> => {
+    const hb = world(b, axB, sB), ha = a && axA ? world(a, axA, sA) : [0, 0, 0];
+    const d = [0, 1, 2].map((k) => hb[k]! - ha[k]!);
+    const on = (u: V3) => sB * (d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]);
+    return { unbalancedMomentX: on(axB.ey), unbalancedMomentY: on(axB.ez) };
+  };
+}
+
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
   const inc = incidence(m);
   type Shell = PunchingShell & { nodes: readonly number[]; thickness: number };
@@ -1062,7 +1076,8 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
       const sec = m.sections.get(r.e.sectionId);
       const p = m.nodes.get(node)!;
-      const forces: SlabJointForce[] = m.sets.map((set, k) => {
+      const transfer = slabTransfer(m, r, above);
+      const forces: SlabJointForce[] = !transfer ? [] : m.sets.map((set, k) => {
         const by = forcesOf(set);
         const fb = by.get(r.e.id), fa = above ? by.get(above.e.id) : undefined;
         const b = fb ? extractForcesAtStation(fb, r.forward ? 1 : 0) : undefined;
@@ -1070,7 +1085,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         return {
           combinationId: k, combinationName: set.name,
           axialBelow: b ? -b.n : null, axialAbove: a ? -a.n : above ? null : 0, directlyDelivered: 0,
-          unbalancedMomentX: (b?.my ?? 0) - (a?.my ?? 0), unbalancedMomentY: (b?.mz ?? 0) - (a?.mz ?? 0),
+          ...transfer(b, a),
         };
       });
       out.push({
