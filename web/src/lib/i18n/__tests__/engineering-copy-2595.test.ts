@@ -64,3 +64,17 @@ describe.each(LOCALES)('%s rigid-member and shear copy (#2595)', (locale) => {
     expect(dict['spec.analysis.shearHint']).toMatch(TORSION[locale]);
   });
 });
+
+const STATIONARY: Record<(typeof LOCALES)[number], RegExp> = {
+  en: /stationary/i, es: /estacionari/i, pt: /estacionári/i, de: /stationär/i, fr: /stationnaire/i, tr: /durağan/i, hu: /stacionárius/i, zh: /驻点/, it: /stazionari/i,
+};
+
+describe.each(LOCALES)('%s method-of-sections table (#2595)', (locale) => {
+  const dict = allDictFor(locale);
+
+  it.fails('known wrong result: #2595 interior points where V = 0 are called stationary points, not maxima or minima', () => {
+    for (const key of ['steps.cuts.tab.title', 'steps.cuts.tab.caption', 'steps.m.cuts.help']) {
+      expect(dict[key], key).toMatch(STATIONARY[locale]);
+    }
+  });
+});
