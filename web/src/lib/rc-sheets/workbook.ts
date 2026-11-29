@@ -21,6 +21,7 @@ import { scheduleSheets } from './schedule/exports';
 
 type Tr = (key: string) => string;
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const orDash = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '—' : r2(v));
 const r3 = (v: number) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : '∞');
 const cm = (v: number) => Math.round(v * 100);
 const fmtOf = (v: number, digits = 2): string => v.toFixed(digits);
@@ -68,7 +69,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   for (const r of rows.wall) {
     const k = r.demand.combos;
     walls.push([safeText(r.name), safeText(r.level ?? ''), r2(r.length), r2(r.height), cm(r.thickness),
-      r2(Math.max(0, ...k.map((x) => x.pu))), r2(Math.max(0, ...k.map((x) => x.mu))), r2(Math.max(0, ...k.map((x) => x.vu))),
+      k.length ? r2(Math.max(...k.map((x) => x.pu))) : '—', k.length ? r2(Math.max(...k.map((x) => x.mu))) : '—', k.length ? r2(Math.max(...k.map((x) => x.vu))) : '—',
       r3(r.req.rhoL * 100), r3(r.req.rhoT * 100), [wallLabel(r.adopted), ...(r.pier?.columns.filter((c) => c.host).map((c) => `${safeText(c.name)}: ${c.label} · ${tieLabel({ tieDia: c.tieDia, tieSpacing: c.tieSpacing })}`) ?? [])].join(' · '), r3(worst(r.verifications)), state(r.status)]);
   }
   const schedule: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.line.mark'), tr('rcSheets.line.kind'), tr('rcSheets.col.bars'), tr('rcSheets.line.from'), tr('rcSheets.line.to'), tr('rcSheets.line.length'), 'kg']];
@@ -86,7 +87,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
       : r.adopted.dowels && !r.uncovered ? `${dowelsText(r)}${r.dowels ? ` · ${cm(r.dowels.lap)} cm` : ''}` : '—';
     const piles = r.adopted.piles ? `${r.adopted.piles.at.length} Ø${Math.round(r.adopted.piles.diameter * 100)} · L ${r2(r.adopted.piles.length)} m · ${r.adopted.piles.bars.count} Ø${r.adopted.piles.bars.dia}` : '—';
     const punch = (r.group?.columns ?? []).filter((k) => k.punching?.fix).map((k) => `${safeText(k.name)}: ${k.punching!.fix!.cage ? `${tr('rcSheets.footFig.cage')} ${cageText(k, fmtOf)}` : `${tr('rcSheets.footFig.drop')} ${dropText(k, fmtOf)}`}`).join(' / ') || '—';
-    feet.push([safeText(r.name), safeText(r.level ?? ''), kind, cm(r.B), cm(r.L), cm(r.h), r2(r.founding), r2(r.demand.service?.N ?? 0), r2(r.bearing?.qMax ?? 0), r2(r.bearing?.allowable ?? 0),
+    feet.push([safeText(r.name), safeText(r.level ?? ''), kind, cm(r.B), cm(r.L), cm(r.h), r2(r.founding), orDash(r.demand.service?.N), orDash(r.bearing?.qMax), orDash(r.bearing?.allowable),
       meshText(r.adopted.x), meshText(r.adopted.y), tops, dowels, punch, piles, r3(r.utilization), state(r.status)]);
   }
   const stairs: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.stair.col.flight'), 'ℓ (m)', 'h (cm)', 'Mu (kN·m/m)', tr('rcSheets.stair.bars.main'), tr('rcSheets.stair.bars.top'), tr('rcSheets.stair.bars.dist'), ratio, status]];

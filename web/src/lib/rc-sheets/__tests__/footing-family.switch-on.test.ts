@@ -179,7 +179,7 @@ describe('#2670 the workbook writes what it has, signed, and a dash where a resu
   const r = row(footingDemands(input())[0]!);
   const footingCells = (x: FootingRow) => rcSheetsWorkbook({ beam: [], column: [], slab: [], wall: [], footing: [x], code: 'CIRSOC 201-2025' }, (k) => k).find((s) => s.name === 'rcSheets.family.footing')!.rows[2]!;
 
-  it.skip('known wrong result: #2670 a footing with no service load or bearing result writes dashes, not zeros', () => {
+  it('a footing with no service load or bearing result writes dashes, not zeros', () => {
     const cells = footingCells({ ...r, demand: { ...r.demand, service: undefined }, bearing: undefined } as FootingRow);
     expect(cells.slice(7, 10)).toEqual(['—', '—', '—']);
   });
@@ -190,7 +190,7 @@ describe('#2670 the workbook writes what it has, signed, and a dash where a resu
     expect(cells[8]).toBe(Math.round(r.bearing!.qMax * 100) / 100);
   });
 
-  it.skip('known wrong result: #2670 a wall only in tension writes its signed largest axial force', () => {
+  it('a wall only in tension writes its signed largest axial force', () => {
     const d = { key: 'wall:1:0', name: 'M1', length: 3, height: 3, thickness: 0.2, combos: [{ combo: 'U1', pu: -300, mu: 50, vu: 20, muV: 0, muH: 0 }, { combo: 'U2', pu: -120, mu: 80, vu: 30, muV: 0, muH: 0 }] };
     const w = wallRow(d, { mat: { fc: 25, fy: 420 }, cover: 0.025, barDia: 10, diameters: [10, 12, 16] } as never, undefined, fmt);
     const cells = rcSheetsWorkbook({ beam: [], column: [], slab: [], wall: [w], code: 'CIRSOC 201-2025' }, (k) => k).find((s) => s.name === 'rcSheets.family.wall')!.rows[2]!;
