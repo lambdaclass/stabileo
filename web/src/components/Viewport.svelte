@@ -37,7 +37,7 @@
   import { drawFreeBody, screenPieces, freeBodyFocus, freeBodyGap } from '../lib/canvas/free-body';
   import { freeBodyActions2D } from '../lib/canvas/free-body-2d';
   import { despieceElementSpan, remapLoadSpanToShrunk, distributedResultantForces, DESPIECE_LOAD_COLOR } from '../lib/canvas/draw-despiece';
-  import { displayedLoads2D, despieceNote2D } from '../lib/store/displayed-loads-2d';
+  import { displayedLoads2D, despieceNote2D, loadsBesideReactions2D } from '../lib/store/displayed-loads-2d';
   import { despieceDrawsActions, despieceNoteText } from '../lib/store/displayed-loads-3d';
   import { drawDistributedLoads, drawPointLoadsOnElements, drawThermalLoads, drawMovingLoadAxles, drawMomentSymbol, computeLoadDirection } from '../lib/canvas/draw-loads';
   import { segmentToBoxes } from '../lib/canvas/label-layout';
@@ -882,7 +882,7 @@
     if (loadsVisible) {
     // A load is hidden with the node or member it stands on.
     // A reaction figure must carry the same applied loads as its selected result.
-    const figureLoads = exportFrame?.content === 'reactions' ? displayedLoads2D() : drawnModel.loads;
+    const figureLoads = loadsBesideReactions2D(exportFrame ? exportFrame.content === 'reactions' : reactionsNow() && !!resNow() && dtNow() !== 'despiece', drawnModel);
     const shownLoads = viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;
 
     // Draw nodal loads (grouped by node for stacked labels)

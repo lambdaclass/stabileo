@@ -10,7 +10,7 @@ import { modelStore, resultsStore, uiStore } from '../../store';
 import { freeBodyActions2D } from '../free-body-2d';
 import { computeLoadDirection } from '../draw-loads';
 import { distributedResultantForces } from '../draw-despiece';
-import { displayedLoads2D, despieceNote2D } from '../../store/displayed-loads-2d';
+import { displayedLoads2D, despieceNote2D, loadsBesideReactions2D } from '../../store/displayed-loads-2d';
 import type { AnalysisResults } from '../../engine/types';
 import type { FBAction } from '../free-body';
 import type { Load } from '../../store/model.svelte';
@@ -225,9 +225,7 @@ describe('the resultant of a distributed load, as drawn', () => {
     });
 });
 
-it.skip('known wrong result: #1927 — drawn reactions on screen carry the same factored loads as the reaction figure', async () => {
-  const mod = await import('../../store/displayed-loads-2d') as Record<string, unknown>;
-  const loadsBesideReactions2D = mod.loadsBesideReactions2D as (reactionsDrawn: boolean, model: { loads: typeof modelStore.loads }) => typeof modelStore.loads;
+it('drawn reactions on screen carry the same factored loads as the reaction figure', () => {
   const a = modelStore.addNode(0, 0), b = modelStore.addNode(6, 0);
   const e = modelStore.addElement(a, b, 'frame');
   modelStore.addSupport(a, 'pinned'); modelStore.addSupport(b, 'rollerX');

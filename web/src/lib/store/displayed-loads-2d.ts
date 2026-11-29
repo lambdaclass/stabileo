@@ -45,6 +45,10 @@ export function despieceNote2D(r: AnalysisResults | null | undefined = resultsSt
   return r && (resultsStore.screen.held && r === resultsStore.screen.results ? resultsStore.screen.planeLoadView : planeLoadView(r)).kind === 'envelope' ? 'envelope' : null;
 }
 
+export function loadsBesideReactions2D(reactionsDrawn: boolean, model: { loads: Load[] }): Load[] {
+  return reactionsDrawn ? displayedLoads2D() : model.loads;
+}
+
 /** The applied loads of `r`, the result on screen when absent; none for a result of no one load state. */
 export function displayedLoads2D(r: AnalysisResults | null | undefined = resultsStore.screen.results): Load[] {
   if (!r) return modelStore.loads;
