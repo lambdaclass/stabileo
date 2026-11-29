@@ -128,7 +128,7 @@ test.describe('Básico exports', () => {
         await checkForces();
         const previous = (await planeLabels.jsonValue()).frame;
         await page.evaluate(() => window.__stabileoActions.setReactionView(true));
-        const reaction = set === 'case_1' ? 10 : 2 * settlementMoment / 4;
+        const reaction = set === 'case_1' ? 10 : -2 * settlementMoment / 4;
         await expect.poll(() => planeLabels.evaluate(({ labels, frame }, { previous, reaction }) =>
           frame > previous && labels.some(label => label.text === 'Rz=' + reaction.toFixed(2) + ' kN' && label.color === '#00e676'),
           { previous, reaction })).toBe(true);

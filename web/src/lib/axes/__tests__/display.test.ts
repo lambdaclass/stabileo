@@ -85,7 +85,7 @@ describe('screens that show global axes go through the display layer', () => {
   });
 });
 
-it.skip.each(['node', 'support', 'constraint', 'point'])('known wrong result: #2491 the %s canvas component uses the signed displayed axis', source => {
+it.each(['node', 'support', 'constraint', 'point'])('known wrong result: #2491 the %s canvas component uses the signed displayed axis', source => {
   for (const choice of allChoices()) for (const sign of [-1, 1]) {
     axesStore.choice = choice;
     const text: string[] = [];
