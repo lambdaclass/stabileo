@@ -1387,6 +1387,42 @@ it('known wrong result: #2491 classifies thermal combinations independently and 
   for (const extra of [{}, { combinations: [] }]) expect(modelFeatures({ ...snapshot, ...extra } as never).has('uncombinedLoadCases')).toBe(true);
 });
 
+it.fails('known wrong result: #2491 scopes a combination whose repeated rows of a thermal case add up', async () => {
+  const { modelFeatures } = await import('../model-features');
+  for (const analysisMode of ['2d', '3d']) {
+    const resultScopes = new Set<string>();
+    modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }, { caseId: 2, factor: 2 }] }] } as never, { resultScopes });
+    expect(resultScopes).toContain('nonpositiveThermalCoefficient:combo[3]');
+  }
+});
+
+it('scopes a combination through the net factor of its thermal case rows', async () => {
+  const { modelFeatures } = await import('../model-features');
+  const cases: Array<[Array<{ caseId: number; factor: number }>, boolean]> = [
+    [[{ caseId: 2, factor: 1 }], true],
+    [[{ caseId: 2, factor: 1.5 }, { caseId: 1, factor: 1 }], true],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: 0 }], true],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 0 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: Infinity }], false],
+    [[{ caseId: 2, factor: Number.MAX_VALUE }, { caseId: 2, factor: Number.MAX_VALUE }], false],
+  ];
+  for (const analysisMode of ['2d', '3d']) {
+    for (const [factors, scoped] of cases) {
+      const resultScopes = new Set<string>();
+      modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, factors }] } as never, { resultScopes });
+      expect(resultScopes.has('nonpositiveThermalCoefficient:combo[3]'), JSON.stringify(factors)).toBe(scoped);
+    }
+  }
+});
+
+function thermalComboModel(analysisMode: string) {
+  return { analysisMode, elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: -0.00001 }]],
+    loadCases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Heat', type: 'T' }],
+    loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, caseId: 2 } }] };
+}
+
 it('known wrong result: #2491 tells users of saved planar magnitude results to use a supported method', async () => {
   const { default: notice } = await import('../result-changes/plane-magnitude-combination-refusal.json');
   expect(notice.explanation.en).toMatch(/unreliable/i);
