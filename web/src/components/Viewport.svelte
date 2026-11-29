@@ -585,6 +585,7 @@
     if (import.meta.env.VITE_E2E === '1' && !exportFrame) {
       canvas.dataset.paintedDiagram = 'none';
       delete canvas.dataset.paintedPeak;
+      delete canvas.dataset.overlayPeak;
       canvas.dataset.paintedHeld = String(resultsStore.screen.held);
     }
 
@@ -1405,7 +1406,6 @@
         } else {
           try {
             // Normal mode: overlay + main diagram
-            if (import.meta.env.VITE_E2E === '1') delete canvas.dataset.overlayPeak;
             let peak: number | null;
             if (resultsStore.overlayResults && !exportFrame) {
               // Compute shared globalMax so both diagrams use the same scale
@@ -1420,7 +1420,6 @@
             } else {
               // The certified ± beside the max label on screen only; a figure export stays as it was.
               const dc = exportFrame ? makeDrawContext() : { ...makeDrawContext(), extremeBound };
-              if (import.meta.env.VITE_E2E === '1') canvas.dataset.overlayPeak = String(overlayPeak);
               peak = drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, resultsStore.drawPositiveTowardLocalAxes);
             }
             if (import.meta.env.VITE_E2E === '1' && !exportFrame && peak !== null) {
