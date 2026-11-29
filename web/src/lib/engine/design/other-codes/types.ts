@@ -48,6 +48,8 @@ export interface MemberContext {
   cover?: number;
   /** The bar steel's fy (MPa), from the project's design data; else the default. */
   rebarFy?: number;
+  /** The member ends whose connections decide tension rupture (`memberEndsFor`). */
+  tensionEnds?: readonly import('../../steel/tension-connection').MemberEnd[];
 }
 
 /** One combination at one station: the forces that act together there. */

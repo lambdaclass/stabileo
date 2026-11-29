@@ -16,6 +16,19 @@ import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
 import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
+import { memberNetArea, type TensionSectionInput } from '../../steel/tension-connection';
+
+/**
+ * The member's net section from its end connections: Ae (AISC D3) and the least An (EN 1993-1-1
+ * 6.2.3(2)(b)), m², or null when an end is undescribed or refused, and then the checkers refuse
+ * rupture. The holes are deducted as CIRSOC 301 and AISC B4.3b do (d + 2 mm), which is more than
+ * EN 1993's d0.
+ */
+function netSection(ctx: MemberContext): { Ae: number; An: number } | null {
+  if (!ctx.tensionEnds?.length) return null;
+  const r = memberNetArea(ctx.section as unknown as TensionSectionInput, ctx.tensionEnds);
+  return 'Ae' in r ? { Ae: r.Ae, An: Math.min(...r.perEnd.map((e) => e.result.An)) } : null;
+}
 
 function steelOnly(ctx: MemberContext): { skip: string } | null {
   const fam = materialFamilyOf(ctx.material as never, catalogueGradeFamily).family;
@@ -135,6 +148,7 @@ export const AISC360: OtherCode = {
         // Presets carry fu; without it the checker evaluates gross yielding only (D2-1).
         ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
         ag: p.A, aw: p.Aw,
+        ...(() => { const net = netSection(ctx); return net ? { an: net.Ae, uFactor: 1 } : {}; })(),
         lby: ctx.L, lbz: ctx.L,
         ...(ctx.kStrong !== undefined ? { ky: ctx.kStrong } : {}),
         ...(ctx.kWeak !== undefined ? { kz: ctx.kWeak } : {}),
@@ -229,6 +243,8 @@ export const EC3: OtherCode = {
         elementId: ctx.elementId,
         fy: ctx.material.fy! * PA, e: ctx.material.e * PA,
         a: p.A,
+        ...((ctx.material as { fu?: number }).fu ? { fu: (ctx.material as { fu?: number }).fu! * PA } : {}),
+        ...(() => { const net = netSection(ctx); return net ? { aNet: net.An } : {}; })(),
         wplY: p.Zy, welY: p.Sy, wplZ: p.Zz, welZ: p.Sz,
         iy: p.Iy, iz: p.Iz, it: p.J, iw: p.Cw,
         lcrY: (ctx.kStrong ?? 1) * ctx.L, lcrZ: (ctx.kWeak ?? 1) * ctx.L, lb: ctx.Lb,

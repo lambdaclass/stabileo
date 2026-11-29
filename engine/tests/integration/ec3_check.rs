@@ -7,6 +7,9 @@ fn ipe300_s275() -> Ec3MemberData {
         fy: 275e6,
         e: Some(210e9),
         a: 53.8e-4,       // 53.8 cm²
+        a_net: None,
+        fu: None,
+        gamma_m2: None,
         a_eff: None,      // Class 4 effective properties; unused for Class 1-3
         weff_y: None,
         weff_z: None,
@@ -152,7 +155,7 @@ fn ec3_flexure_no_ltb() {
 /// Test 5: Pure tension.
 #[test]
 fn ec3_pure_tension() {
-    let m = ipe300_s275();
+    let m = Ec3MemberData { a_net: Some(53.8e-4), fu: Some(430e6), ..ipe300_s275() };
 
     let input = Ec3CheckInput {
         members: vec![m],
@@ -280,4 +283,20 @@ fn ec3_multiple_members() {
         results[0].compression_ratio > results[1].compression_ratio,
         "Longer column should have higher ratio"
     );
+}
+
+/// 6.2.3(2)(b): Nu,Rd = 0.9·Anet·fu/γM2 governs at the holes, and tension without Anet is not evaluated.
+#[test]
+fn ec3_tension_reads_the_net_section() {
+    let pull = Ec3DesignForces { element_id: 1, n_ed: Some(1_000_000.0), my_ed: None, mz_ed: None, v_ed: None };
+    let run = |m: Ec3MemberData| check_ec3_members(&Ec3CheckInput { members: vec![m], forces: vec![pull.clone()] }).remove(0);
+    let holed = run(Ec3MemberData { a_net: Some(0.8 * 53.8e-4), fu: Some(430e6), ..ipe300_s275() });
+    let nu_rd = 0.9 * 0.8 * 53.8e-4 * 430e6 / 1.25;
+    assert!(nu_rd < 53.8e-4 * 275e6);
+    assert!((holed.tension_ratio - 1_000_000.0 / nu_rd).abs() < 1e-9, "{}", holed.tension_ratio);
+    let uk = run(Ec3MemberData { a_net: Some(0.8 * 53.8e-4), fu: Some(430e6), gamma_m2: Some(1.1), ..ipe300_s275() });
+    assert!(uk.tension_ratio < holed.tension_ratio);
+    let blind = run(ipe300_s275());
+    assert!(blind.unevaluated.iter().any(|u| u == dedaliano_engine::postprocess::ec3_check::TENSION_NET), "{:?}", blind.unevaluated);
+    assert!(!blind.pass);
 }
