@@ -1,7 +1,7 @@
 import { roundDown } from '../bars';
 import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
-import { barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, tieLabel, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, nextTie, ratioOf, tieDiametersOf, tieFloorOf, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
@@ -90,6 +90,8 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     const r = s.sumPc > 0 ? (1.3 * s.sumPu) / s.sumPc : Number.POSITIVE_INFINITY;
     return r < 1 ? Math.max(1, 1 / (1 - r)) : Number.POSITIVE_INFINITY;
   };
+  const unstable = d.cases.find(cs => !Number.isFinite(betaS(cs.combo)));
+  if (unstable) return unverifiedColumn(d, c, adopted, check(U('rcSheets.v.swayStable'), false, { clause: '7.6', demand: `${unstable.combo} · 1.3·ΣNd`, capacity: '< ΣNk' }));
   const results: CaseResult[] = d.cases.map((cs0) => {
     const cs = swayMagnified(cs0, betaS(cs0.combo), swayAxes);
     const x = axis(d, t, cs, 'x'), y = axis(d, t, cs, 'y');
@@ -157,7 +159,6 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     check(U('rcSheets.v.colSpacing'), spacingOk, { clause: '7.4', capacity: '≥ max(1.5·Ø; 40 mm)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '7.4, 7.4.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', lambdaMax <= 100 + 1e-9, { clause: '7.6', demand: `ℓk/i = ${fmt(lambdaMax, 1)}`, capacity: '≤ 100' }),
-    ...(!Number.isFinite(betaMax) ? [check(U('rcSheets.v.swayStable'), false, { clause: '7.6', demand: '1.3·ΣNd', capacity: '< ΣNk' })] : []),
     check('rcSheets.v.shearX', shearX <= 1 + 1e-6, { clause: '8.1', demand: `${fmt(vxMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.px)))} kN`, ratio: shearX }),
     check('rcSheets.v.shearY', shearY <= 1 + 1e-6, { clause: '8.1', demand: `${fmt(vyMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.py)))} kN`, ratio: shearY }),
     check('rcSheets.v.tieDia', tieDiaOk, { clause: '7.4.1', demand: `Ø${a.tieDia}`, capacity: `≥ Ø${longest}/3 → Ø${tieDiaFor(longest)}` }),

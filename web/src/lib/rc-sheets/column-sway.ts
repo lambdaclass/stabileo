@@ -36,11 +36,10 @@ export function aciDeltaS(d: ColumnDemand, combo: string): CaseSway {
   return r < 1 ? { deltaS: Math.max(1, 1 / (1 - r)), method: 'Pc', Q: own.Q } : { deltaS: Number.POSITIVE_INFINITY, method: 'unstable', Q: own.Q };
 }
 
-/** The case with each end's sway part magnified, M = M + (δs − 1)·Ms, about the axes that are slender in the sway frame; `cap` keeps an unstable storey's δs finite for the section. */
-export function swayMagnified(cs: ColumnCase, deltaS: number, axes: { x: boolean; y: boolean }, cap = 10): ColumnCase {
+export function swayMagnified(cs: ColumnCase, deltaS: number, axes: { x: boolean; y: boolean }): ColumnCase {
   const ms = cs.sway;
   if (!ms || deltaS <= 1 + 1e-12 || (!axes.x && !axes.y)) return cs;
-  const k = Math.min(deltaS, cap) - 1;
+  const k = deltaS - 1;
   const add = (m: number, s: number, on: boolean) => (on ? m + k * s : m);
   return {
     ...cs,

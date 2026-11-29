@@ -1,0 +1,51 @@
+{
+  "id": "column-sway-stability",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column sway stability and magnification",
+    "es": "Estabilidad y amplificación de columnas desplazables",
+    "pt": "Estabilidade e amplificação em pilares deslocáveis",
+    "de": "Stabilität und Vergrößerung bei verschieblichen Stützen",
+    "fr": "Stabilité et amplification des poteaux déplaçables",
+    "tr": "Ötelenen kolonlarda stabilite ve büyütme",
+    "zh": "有侧移柱的稳定性与放大系数",
+    "hu": "Kilendülő oszlopok stabilitása és nyomatéknövelése",
+    "ar": "استقرار الأعمدة المتمايلة وتكبير عزومها",
+    "hi": "पार्श्व विस्थापन वाले स्तंभों की स्थिरता और आवर्धन",
+    "id": "Stabilitas dan pembesaran momen kolom bergoyang",
+    "it": "Stabilità e amplificazione dei pilastri traslabili",
+    "ja": "水平移動柱の安定性と増幅",
+    "ko": "횡변위 기둥의 안정성 및 증폭",
+    "ru": "Устойчивость и увеличение моментов в смещаемых колоннах"
+  },
+  "explanation": {
+    "en": "Recheck columns in sway storeys. Use the full stable magnifier and resolve storey instability before checking section capacity.",
+    "es": "Revise las columnas de pisos desplazables. Use la amplificación estable completa y resuelva la inestabilidad antes de verificar la sección.",
+    "pt": "Confira os pilares de pavimentos deslocáveis. Use a amplificação estável integral e resolva a instabilidade antes de verificar a seção.",
+    "de": "Stützen in verschieblichen Geschossen prüfen. Volle stabile Vergrößerung ansetzen und Instabilität vor dem Querschnittsnachweis beheben.",
+    "fr": "Revérifiez les poteaux des étages déplaçables. Appliquez toute la majoration stable et résolvez l’instabilité avant de vérifier la section.",
+    "tr": "Ötelenen katların kolonlarını yeniden kontrol edin. Kararlı büyütmenin tamamını uygulayın ve kesit kontrolünden önce kararsızlığı giderin.",
+    "zh": "复核有侧移楼层的柱。采用完整的稳定放大系数，解决楼层失稳后再验算截面。",
+    "hu": "Ellenőrizze a kilendülő szintek oszlopait. A stabil nagyítót teljes értékkel vegye figyelembe, az instabilitást a keresztmetszeti ellenőrzés előtt oldja meg.",
+    "ar": "راجع أعمدة الطوابق المتمايلة. استخدم معامل التكبير المستقر كاملاً وعالج عدم الاستقرار قبل التحقق من المقطع.",
+    "hi": "पार्श्व विस्थापन वाले तलों के स्तंभ फिर जाँचें। स्थिर आवर्धक का पूरा मान लें और खंड की जाँच से पहले अस्थिरता दूर करें।",
+    "id": "Periksa kembali kolom pada tingkat bergoyang. Gunakan faktor pembesaran stabil penuh dan atasi ketidakstabilan sebelum memeriksa kapasitas penampang.",
+    "it": "Verificare i pilastri dei piani traslabili. Applicare l’intero amplificatore stabile e risolvere l’instabilità prima della verifica di sezione.",
+    "ja": "水平移動する階の柱を再確認し、安定時は増幅係数の全値を使用し、不安定な場合は断面照査の前に解消してください。",
+    "ko": "횡변위 층의 기둥을 다시 확인하고 안정한 증폭계수 전체를 적용하세요. 층 불안정은 단면 검토 전에 해결하세요.",
+    "ru": "Перепроверьте колонны смещаемых этажей. Учитывайте устойчивое увеличение полностью и устраните потерю устойчивости до проверки сечения."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-sway-stability.md",
+    "heading": "Column sway stability and magnification"
+  }
+}

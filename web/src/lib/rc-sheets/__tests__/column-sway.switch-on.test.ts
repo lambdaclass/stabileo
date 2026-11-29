@@ -122,7 +122,7 @@ it.each(['mx','my'] as const)('known wrong result: #2670 — a second-order %s l
   }
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025', 'ts500-2000'] as const)('known wrong result: #2670 withholds section capacities at and beyond storey instability under %s', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'ts500-2000'] as const)('known wrong result: #2670 withholds section capacities at and beyond storey instability under %s', code => {
   const design = rulesFor(code).columnRow;
   const sumPc = code === 'ts500-2000' ? 3900 : 4000;
   for (const sumPu of [3000, 3030]) {
@@ -137,7 +137,7 @@ it.skip.each(['aci318-19', 'cirsoc201-2025', 'ts500-2000'] as const)('known wron
   expect(finite.combos.rows).toHaveLength(1);
 });
 
-it.skip.each([9.99, 10, 10.01, 20])('known wrong result: #2670 applies the complete finite magnifier %s to the selected sway moments', factor => {
+it.each([9.99, 10, 10.01, 20])('known wrong result: #2670 applies the complete finite magnifier %s to the selected sway moments', factor => {
   const cs = { ...wind, sway: { ...wind.sway!, myTop: -3, myBot: 2 } };
   const r = swayMagnified(cs, factor, { x: true, y: true });
   expect(r.mxTop).toBeCloseTo(10 + factor * 50, 9);

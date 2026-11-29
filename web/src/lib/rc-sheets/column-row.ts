@@ -385,6 +385,16 @@ export const columnRowFor = (code: ColumnCode) => (d: ColumnDemand, c: ColumnCon
 
 export const columnRow = columnRowFor(CIRSOC_COLUMN);
 
+export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine): ColumnRow {
+  const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
+  return {
+    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
+    checks: { ratio: Infinity, ok: false, area: 0, spacingOk: false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
+    verifications: [reason], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
+  };
+}
+
 function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace, code: ColumnCode): ColumnRow {
   const tieDiaFor = code.tieDia;
   const Ag = d.b * d.h;
@@ -393,14 +403,19 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const kSway = swayFactor(d, kMin);
   const klrSway = { x: (kSway * d.lu) / (0.3 * d.h), y: (kSway * d.lu) / (0.3 * d.b) };
   const swayAxes = { x: sways && klrSway.x > 22, y: sways && klrSway.y > 22 };
-  const results: CaseResult[] = d.cases.map((cs) => {
-    const sw = sways ? aciDeltaS(d, cs.combo) : { deltaS: 1, method: 'none' as const, Q: 0 };
+  const cases = d.cases.map(cs => ({ cs, sw: sways ? aciDeltaS(d, cs.combo) : { deltaS: 1, method: 'none' as const, Q: 0 } }));
+  const unstable = cases.find(({ sw }) => !Number.isFinite(sw.deltaS));
+  if (unstable) {
+    const state = d.sway!.byCombo[unstable.cs.combo]!;
+    return unverifiedColumn(d, c, adopted, check('rcSheets.v.swayStable', false, { clause: '§6.6.4.6.2(b)',
+      demand: `${unstable.cs.combo} · ΣPu = ${fmt(state.sumPu, 0)} kN`, capacity: `< 0.75·ΣPc = ${fmt(0.75 * state.sumPc, 0)} kN` }));
+  }
+  const results: CaseResult[] = cases.map(({ cs, sw }) => {
     const magnified = swayMagnified(cs, sw.deltaS, swayAxes);
     const x = axis(d, c, magnified, 'x'), y = axis(d, c, magnified, 'y');
     return { c: cs, x, y, tuples: tuplesOf(magnified, x, y), ratio: 0, sway: sw, magnified };
   });
   const amplification = Math.max(1, ...results.map((r) => secondOrderShare(d, r)));
-  const unstable = results.find((r) => r.sway.method === 'unstable');
   const all = results.flatMap((r) => r.tuples);
   const demands = governing(all);
   const puMax = Math.max(0, ...d.cases.map((cs) => cs.pu));
@@ -496,7 +511,6 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(!adopted && exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '§25.2.3, §10.6.1.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', klrMax <= 100 + 1e-9, { clause: '§6.2.6', demand: `k·lu/r = ${fmt(klrMax, 1)}`, capacity: '≤ 100' }),
     ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.6', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
-    ...(unstable ? [check('rcSheets.v.swayStable', false, { clause: '§6.6.4.6.2(b)', demand: `ΣPu = ${fmt(d.sway!.byCombo[unstable.c.combo]!.sumPu, 0)} kN`, capacity: `< 0.75·ΣPc = ${fmt(0.75 * d.sway!.byCombo[unstable.c.combo]!.sumPc, 0)} kN` })] : []),
     ...(code.course ? courseChecks(d, c, a, fmt) : []),
     check('rcSheets.v.shearX', shearX <= 1 + 1e-6, { clause: '§22.5', demand: `${fmt(vxMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.px)))} kN`, ratio: shearX }),
     check('rcSheets.v.shearY', shearY <= 1 + 1e-6, { clause: '§22.5', demand: `${fmt(vyMax)} kN`, capacity: `${fmt(Math.min(...sh.map((x) => x.py)))} kN`, ratio: shearY }),
