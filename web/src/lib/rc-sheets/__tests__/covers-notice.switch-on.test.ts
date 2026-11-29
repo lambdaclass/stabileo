@@ -93,3 +93,15 @@ it('the slab shortfall identifies the base on blinding and accepts a cover at it
     expect(coverShortfalls(project, { covers: project.covers }, mainBarCoverMm).some(s => s.kind === 'slab')).toBe(false);
   }
 });
+
+it.skip('known wrong result: #2670 preserves distinct fractional millimetres in the notice and its correction', () => {
+  const d = withCovers({ beam: 0.0266, column: 0.0267 });
+  const list = coverShortfalls(d, { covers: d.covers }, mainBarCoverMm).filter(s => s.kind === 'beam' || s.kind === 'column');
+  expect(list.map(s => s.cover)).toEqual([26.6, 26.7]);
+  const english = coversNotice(list, EN);
+  expect(english.change).toContain('26.6');
+  expect(english.change).toContain('26.7');
+  const spanish = coversNotice(list, ES);
+  expect(spanish.change).toContain('26,6');
+  expect(spanish.change).toContain('26,7');
+});

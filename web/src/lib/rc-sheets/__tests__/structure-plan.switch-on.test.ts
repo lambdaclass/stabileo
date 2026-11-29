@@ -177,3 +177,19 @@ describe('the labels of a plan', () => {
     expect(one.drawings.some((x) => x.key.startsWith('structplan:'))).toBe(false);
   });
 });
+
+it.skip.each(['beam', 'column', 'wall', 'vertical'] as const)('known wrong result: #2670 shows only the selected floor slab in a %s plan', family => {
+  const data = rows();
+  expect(structurePlan(family, 'N2', data, model()).slabs).toEqual([]);
+  const rect = { x0: 2, x1: 5, y0: 1, y1: 3 };
+  const level = data.slabPlan[0]!;
+  const setback = { ...level, level: 'N2', panels: [{ ...level.panels[0]!, rect }] };
+  expect(structurePlan(family, 'N2', { ...data, slabPlan: [...data.slabPlan, setback] }, model()).slabs).toEqual([rect]);
+});
+
+it.skip.each([0.125, 0.1255])('known wrong result: #2670 prints the adopted tie spacing on the structure plan at %s m', spacing => {
+  const data = rows(), c = data.column[0]!;
+  const selected = { ...c, adopted: { ...c.adopted, tieSpacing: spacing } };
+  const plan = structurePlan('column', 'N1', { ...data, column: [selected] }, model());
+  expect((plan.items[0] as PlanColumnItem).bars).toContain(spacing === 0.125 ? 'c/12.5' : 'c/12.55');
+});

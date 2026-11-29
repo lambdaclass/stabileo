@@ -270,3 +270,19 @@ it.each([0, 90])('known wrong result: #2670 keeps shear cells crossing or touchi
   const near = shellsNearColumns({ nodes, elements, sections } as never, boxes, { x0: 0, x1: 5, y0: 0, y1: 5, z: 3 }, 0.12);
   expect([...near]).toEqual(['inside']);
 });
+
+it.skip.each([0.125, 0.1255])('known wrong result: #2670 draws the adopted fractional slab mesh spacing at %s m', async spacing => {
+  const { setLocale, i18n } = await import('../../i18n');
+  const locale = i18n.locale;
+  try {
+    setLocale('en');
+    const { rows, geom } = twoPanels();
+    const p = slabPlan('N1', rows, geom, plan);
+    const pk = p.packages.find(x => x.kind === 'support')!;
+    const exact = { ...pk, bars: { ...pk.bars, spacing } };
+    const [drawn] = planDrawing({ ...p, packages: [exact] }, { bottom: true, top: true, base: true }, f);
+    expect(drawn!.label).toBe('Ø' + pk.bars.dia + ' c/' + (spacing === 0.125 ? '12.5' : '12.55') + ' L=' + f(pk.length, 2));
+  } finally {
+    setLocale(locale);
+  }
+});
