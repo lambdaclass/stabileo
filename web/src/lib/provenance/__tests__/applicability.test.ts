@@ -1277,3 +1277,15 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel a
   const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
 });
+
+it.skip.each(['2d', '3d', 'pro'])('known wrong result: #2613 — a later steel section gets its own F.6 guidance in %s', analysisMode => {
+  for (const shape of ['I', 'H', 'C', 'U']) {
+    const channel = shape === 'C' || shape === 'U';
+    const id = channel ? 'f62-channel-minimum-modulus' : 'f62-ih-missing-properties';
+    const first = { id: 1, shape: channel ? 'I' : 'C' }, second = { id: 2, shape };
+    const sections: FeatureSnapshot['sections'] = [[1, first], [2, second]];
+    const elements = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
+    expect(ids(model({ analysisMode, sections, elements }))).toContain(id);
+    expect(ids(model({ analysisMode, sections, elements: [elements[0], member(2, 2, 'frame', { sectionId: 2 })] }))).not.toContain(id);
+  }
+});
