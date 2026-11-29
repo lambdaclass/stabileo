@@ -9,7 +9,7 @@ const at = (pu: number, mu: number) => wallSeismic({ length: 3, height: 3, thick
 const ig = 0.25 * 27 / 12;
 
 describe('the extreme-fibre stress that calls for special boundary elements (§18.10.6.3)', () => {
-  it.skip('known wrong result: #2670 adds a tensile axial force to the bending stress with its sign', () => {
+  it('adds a tensile axial force to the bending stress with its sign', () => {
     const s = at(-1500, 2700);
     expect(s.sigma).toBeCloseTo((-1500 / 0.75 + 2700 * 1.5 / ig) / 1000, 9);
     expect(s.special).toBe(false);

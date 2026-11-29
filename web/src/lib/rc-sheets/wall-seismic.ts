@@ -52,7 +52,7 @@ export function wallSeismic(
   const rhoOf = (m: { diameter: number; spacing: number }) => (m.spacing > 0 ? a.curtains * barArea(m.diameter) * 1e-4 / (m.spacing * t) : 0);
   const rhoL = rhoOf(a.vertical), rhoT = rhoOf(a.horizontal);
   const ig = t * L ** 3 / 12;
-  const sigmas = d.combos.map((k) => (Math.max(0, k.pu) / acv + Math.abs(k.mu) * (L / 2) / ig) / 1000);
+  const sigmas = d.combos.map((k) => (k.pu / acv + Math.abs(k.mu) * (L / 2) / ig) / 1000);
   const sigma = Math.max(0, ...sigmas);
   const carried = !!ctx.belowSpecial && sigma < 0.2 * fc - 1e-9 && sigma >= 0.15 * fc - 1e-9;
   const special = sigma >= 0.2 * fc - 1e-9 || carried;
