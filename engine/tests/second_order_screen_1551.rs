@@ -1105,7 +1105,6 @@ unsafe impl std::alloc::GlobalAlloc for ScreenAllocationProbe {
 }
 
 #[test]
-#[ignore = "known wrong result: #1927"]
 fn review8_screen_partitions_the_linear_result_without_copying_unrelated_diagnostics() {
     let mut value = serde_json::to_value(cantilever_2d(1, -15.0, E, 1.0)).unwrap();
     for part in 1..8 {

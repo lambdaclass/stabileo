@@ -1230,10 +1230,11 @@ pub fn second_order_2d(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisRe
 
 pub(crate) fn second_order_2d_with_bound(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisResults) -> (Vec<StructuredDiagnostic>, f64, Option<f64>) {
     let mut span: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
+    let lengths: std::collections::HashMap<_, _> = r.element_forces.iter().map(|f| (f.element_id, f.length)).collect();
     for load in loads {
         let (id, total) = match load {
             SolverLoad::PointOnElement(p) => (p.element_id, p.px.unwrap_or(0.0).abs()),
-            SolverLoad::AxialDistributed(q) => (q.element_id, q.q_i.abs().max(q.q_j.abs()) * span_length(q.a, q.b, r.element_forces.iter().find(|f| f.element_id == q.element_id).map(|f| f.length))),
+            SolverLoad::AxialDistributed(q) => (q.element_id, q.q_i.abs().max(q.q_j.abs()) * span_length(q.a, q.b, lengths.get(&q.element_id).copied())),
             _ => continue,
         };
         *span.entry(id).or_default() += total;
@@ -1261,23 +1262,8 @@ pub(crate) fn second_order_2d_with_bound(input: &SolverInput, loads: &[SolverLoa
         }
         if components.len() > 1 {
             let (mut found, mut ratio, mut physical) = (Vec::new(), 0.0_f64, Some(0.0_f64));
-            for nodes in components {
-                let mut part = input.clone();
-                part.nodes.retain(|_, nd| nodes.contains(&nd.id));
-                part.supports.retain(|_, sp| nodes.contains(&sp.node_id));
-                part.elements.retain(|_, e| nodes.contains(&e.node_i));
-                let members: std::collections::HashSet<_> = part.elements.values().map(|e| e.id).collect();
-                let part_loads: Vec<_> = loads.iter().filter(|load| match load {
-                    SolverLoad::Nodal(p) => nodes.contains(&p.node_id),
-                    SolverLoad::Distributed(p) => members.contains(&p.element_id),
-                    SolverLoad::Thermal(p) => members.contains(&p.element_id),
-                    SolverLoad::PointOnElement(p) => members.contains(&p.element_id),
-                    SolverLoad::AxialDistributed(p) => members.contains(&p.element_id),
-                }).cloned().collect();
-                let mut response = r.clone();
-                response.displacements.retain(|d| nodes.contains(&d.node_id));
-                response.element_forces.retain(|f| members.contains(&f.element_id));
-                let (diagnostics, observed, upper) = second_order_component(&part, &part_loads, &response, &n, &screen_model_2d(&part, &n));
+            for (part, response) in partition_screen_components(input, loads, r, &components) {
+                let (diagnostics, observed, upper) = second_order_component(&part, &part.loads, &response, &n, &screen_model_2d(&part, &n));
                 let part_bound = physical_screen_bound(&diagnostics, upper, Some(observed));
                 physical = physical.zip(part_bound).map(|(a, b)| a.max(b));
                 attach(&mut found, diagnostics);
@@ -1287,6 +1273,62 @@ pub(crate) fn second_order_2d_with_bound(input: &SolverInput, loads: &[SolverLoa
         }
     }
     second_order_component(input, loads, r, &n, &model)
+}
+
+fn partition_screen_components(
+    input: &SolverInput, loads: &[SolverLoad], result: &AnalysisResults, components: &[std::collections::HashSet<usize>],
+) -> Vec<(SolverInput, AnalysisResults)> {
+    use std::collections::HashMap;
+    let owners: HashMap<_, _> = components.iter().enumerate().flat_map(|(part, nodes)| nodes.iter().map(move |&id| (id, part))).collect();
+    let mut parts: Vec<_> = components.iter().map(|_| (
+        SolverInput {
+            nodes: HashMap::new(), elements: HashMap::new(), supports: HashMap::new(), materials: HashMap::new(), sections: HashMap::new(),
+            loads: Vec::new(), constraints: Vec::new(), connectors: HashMap::new(), solver_options: input.solver_options.clone(), masses: Default::default(),
+        },
+        AnalysisResults {
+            displacements: Vec::new(), reactions: Vec::new(), element_forces: Vec::new(), constraint_forces: Vec::new(),
+            diagnostics: Vec::new(), solver_diagnostics: Vec::new(), structured_diagnostics: Vec::new(), equilibrium: None,
+            result_summary: None, solver_run_meta: None,
+        },
+    )).collect();
+    for (key, node) in &input.nodes {
+        if let Some(&part) = owners.get(&node.id) { parts[part].0.nodes.insert(key.clone(), node.clone()); }
+    }
+    for (key, support) in &input.supports {
+        if let Some(&part) = owners.get(&support.node_id) { parts[part].0.supports.insert(key.clone(), support.clone()); }
+    }
+    let materials: HashMap<_, _> = input.materials.iter().map(|(key, mat)| (mat.id, (key, mat))).collect();
+    let sections: HashMap<_, _> = input.sections.iter().map(|(key, sec)| (sec.id, (key, sec))).collect();
+    let mut members = HashMap::new();
+    for (key, element) in &input.elements {
+        let part = owners[&element.node_i];
+        let model = &mut parts[part].0;
+        model.elements.insert(key.clone(), element.clone());
+        if let Some(&(key, mat)) = materials.get(&element.material_id) {
+            model.materials.entry(key.clone()).or_insert_with(|| mat.clone());
+        }
+        if let Some(&(key, sec)) = sections.get(&element.section_id) {
+            model.sections.entry(key.clone()).or_insert_with(|| sec.clone());
+        }
+        members.insert(element.id, part);
+    }
+    for load in loads {
+        let part = match load {
+            SolverLoad::Nodal(p) => owners.get(&p.node_id),
+            SolverLoad::Distributed(p) => members.get(&p.element_id),
+            SolverLoad::Thermal(p) => members.get(&p.element_id),
+            SolverLoad::PointOnElement(p) => members.get(&p.element_id),
+            SolverLoad::AxialDistributed(p) => members.get(&p.element_id),
+        };
+        if let Some(&part) = part { parts[part].0.loads.push(load.clone()); }
+    }
+    for d in &result.displacements {
+        if let Some(&part) = owners.get(&d.node_id) { parts[part].1.displacements.push(d.clone()); }
+    }
+    for f in &result.element_forces {
+        if let Some(&part) = members.get(&f.element_id) { parts[part].1.element_forces.push(f.clone()); }
+    }
+    parts
 }
 
 fn second_order_component(input: &SolverInput, loads: &[SolverLoad], r: &AnalysisResults, n: &std::collections::HashMap<usize, f64>, model: &ScreenModel) -> (Vec<StructuredDiagnostic>, f64, Option<f64>) {
@@ -1323,8 +1365,10 @@ pub(crate) fn check_physical_band(found: &mut Vec<StructuredDiagnostic>, upper: 
 }
 
 fn screen_model_2d(input: &SolverInput, n: &std::collections::HashMap<usize, f64>) -> ScreenModel {
+    let materials: std::collections::HashMap<_, _> = input.materials.values().map(|m| (m.id, m)).collect();
+    let sections: std::collections::HashMap<_, _> = input.sections.values().map(|s| (s.id, s)).collect();
     let bars = crate::ordered::values(&input.elements).map(|e| {
-        let (ei, shear_compliance, radius) = input.materials.values().find(|m| m.id == e.material_id).zip(input.sections.values().find(|s| s.id == e.section_id))
+        let (ei, shear_compliance, radius) = materials.get(&e.material_id).zip(sections.get(&e.section_id))
             .map_or((f64::NAN, f64::NAN, f64::NAN), |(m, s)| {
                 let modulus = m.e * 1000.0;
                 (modulus * s.iz, crate::element::shear_compliance(modulus, m.nu, s.as_y), (s.iz / s.a).sqrt())
