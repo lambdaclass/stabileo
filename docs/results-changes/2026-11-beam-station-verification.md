@@ -1,3 +1,4 @@
 # Beam checks at concurrent stations
 
 Experimental ACI and CIRSOC beam sheets retain the concurrent axial force, moment, shear and torque at each design station. Shear uses the actual tension-face centroid and the torsion check uses the maximum gap on the four sides. The sheet reports the selected reinforcement and the actual flange compression block.
+Mixed-diameter beam rows now use the actual adjacent bar diameters when establishing which bars fit in the outer layer.

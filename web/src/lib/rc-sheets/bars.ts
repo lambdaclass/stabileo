@@ -37,6 +37,20 @@ const rowCapacity = (inner: number, dia: number) => {
   return Math.max(2, Math.floor((inner + gap) / (dia / 1000 + gap) + 1e-9));
 };
 
+function fillRow(edgeDias: number[], pool: number[], slots: number): number[] {
+  const counts = new Map<number, number>();
+  for (const d of pool) counts.set(d, (counts.get(d) ?? 0) + 1);
+  const pairs: Array<[number, number]> = [];
+  for (const d of [...counts.keys()].sort((p, q) => q - p)) {
+    while ((counts.get(d) ?? 0) >= 2 && 2 * pairs.length + 2 <= slots) { pairs.push([d, d]); counts.set(d, counts.get(d)! - 2); }
+  }
+  const singles = [...counts.entries()].flatMap(([d, n]) => Array<number>(n).fill(d)).sort((p, q) => q - p);
+  const taken = singles.slice(0, Math.max(0, Math.min(singles.length, slots - 2 * pairs.length)));
+  const centre = taken.length % 2 === 1 ? [taken.shift()!] : [];
+  for (let i = 0; i + 1 < taken.length; i += 2) pairs.push([taken[i]!, taken[i + 1]!]);
+  return [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
+}
+
 /**
  * Each bar of a face, row by row from the face in: across from the left side and in from the face, m.
  * The first group's two bars hold the corners; the rest fill the first row symmetrically, the largest
@@ -58,20 +72,15 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
   let first = true;
   while (first || pool.length) {
     const edgeDias = first && corner.count >= 2 ? [corner.dia, corner.dia] : [];
-    const big = Math.max(...edgeDias, ...pool.slice(0, 1), 0);
-    const slots = rowCapacity(inner, big) - edgeDias.length;
-    const counts = new Map<number, number>();
-    for (const d of pool) counts.set(d, (counts.get(d) ?? 0) + 1);
-    const pairs: Array<[number, number]> = [];
-    for (const d of [...counts.keys()].sort((p, q) => q - p)) {
-      while ((counts.get(d) ?? 0) >= 2 && 2 * pairs.length + 2 <= slots) { pairs.push([d, d]); counts.set(d, counts.get(d)! - 2); }
+    const smallest = pool.at(-1) ?? corner.dia;
+    let slots = Math.min(pool.length, Math.max(0, rowCapacity(inner, smallest) - edgeDias.length));
+    let ordered = fillRow(edgeDias, pool, slots);
+    while (slots > 0 && ordered.length > 1) {
+      const pitch = (inner - Math.max(...ordered) / 1000) / (ordered.length - 1);
+      if (ordered.slice(1).every((bar, i) => pitch - (bar + ordered[i]!) / 2000 >= minClearSpacing(Math.max(bar, ordered[i]!)) - 1e-12)) break;
+      ordered = fillRow(edgeDias, pool, --slots);
     }
-    const singles = [...counts.entries()].flatMap(([d, n]) => Array<number>(n).fill(d)).sort((p, q) => q - p);
-    const taken = singles.slice(0, Math.max(0, Math.min(singles.length, slots - 2 * pairs.length)));
-    const centre = taken.length % 2 === 1 ? [taken.shift()!] : [];
-    for (let i = 0; i + 1 < taken.length; i += 2) pairs.push([taken[i]!, taken[i + 1]!]);
-    const inside = [...pairs.flat(), ...centre];
-    const ordered = [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
+    const inside = edgeDias.length ? ordered.slice(1, -1) : ordered;
     if (!ordered.length) break;
     rows.push(ordered);
     for (const d of inside) pool.splice(pool.indexOf(d), 1);

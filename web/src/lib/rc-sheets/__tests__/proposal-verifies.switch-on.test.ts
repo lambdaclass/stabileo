@@ -266,7 +266,7 @@ it.skip('known wrong result: #2670 calculates sheet compression steel for the ce
   }
 });
 
-it.skip('known wrong result: #2670 places mixed face bars at the clear-width limit', () => {
+it('known wrong result: #2670 places mixed face bars at the clear-width limit', () => {
   const groups = [{count: 2, dia: 25}, {count: 1, dia: 20}];
   const gap = minClearSpacing(25);
   const width = 0.070 + 2 * gap + 2 * (0.030 + 0.008);
