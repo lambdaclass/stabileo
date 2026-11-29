@@ -86,7 +86,8 @@ describe('a storey whose faces step in', () => {
     const opts = { scale: 25, fmt: f, tr: (k: string) => k, code: 'cirsoc201-2025', endZones: false, group: 'g' } as never;
     const inclinedOf = (r: typeof row) => columnElevationPrimitives(r, opts).filter((p) => p.kind === 'line' && p.layer.startsWith('ST-ARM-LONG') && Math.abs((p as { a: { x: number } }).a.x - (p as { b: { x: number } }).b.x) > 1) as Array<{ a: { x: number; y: number }; b: { x: number; y: number } }>;
     const cornerCranks = (r: typeof row) => {
-      const x = r.cover * 1000 + r.adopted.tieDia + r.adopted.corner / 2 + r.adopted.corner / Math.SQRT2;
+      const bendSetback = Math.max(0, 4 * r.adopted.tieDia - r.adopted.corner) / 2 * (1 - Math.SQRT1_2);
+      const x = r.cover * 1000 + r.adopted.tieDia + r.adopted.corner / 2 + bendSetback + r.adopted.corner / Math.SQRT2;
       return inclinedOf(r).filter(p => Math.min(Math.abs(p.b.x - x), Math.abs(r.b * 1000 - p.b.x - x)) < 1e-8);
     };
     const by = 25 + row.adopted.corner / Math.SQRT2;
