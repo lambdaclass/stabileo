@@ -108,3 +108,33 @@ it('known wrong result: #2670 empty sheet station evidence cannot become a zero-
   expect(axial([])).toBeUndefined();
   expect(axial(light(0))).toEqual({ min: 0, max: 0 });
 });
+
+describe('the ground-storey C10 strong-column requirement', () => {
+  const cage = { corner: 16, nx: 3, dx: 16, ny: 3, dy: 16, tieDia: 8, tieSpacing: 0.075, confined: { x: 3, y: 3 } };
+  const high = 1506.4358546395604, low = 901.5685504391874;
+  const demand = (cases: ColumnCase[]): ColumnDemand => ({ ...upper, b: 0.4, h: 0.4, lu: 3.1, length: 3.5, cases });
+  const solved = { ...light(high)[0]!, pu: high, puMin: high };
+  const label = 'rcSheets.v.seisColMn';
+
+  it.skip.each([
+    { puMin: low }, { axialRange: { min: low, max: high } },
+  ])('known wrong result: #2670 the weaker axial section governs the installed and proposed cages (%j)', range => {
+    const model = demand([{ ...solved, ...range }]);
+    const design = { ...ctx, minMn: 307.5 };
+    const fixed = columnRow(model, design, cage, f);
+    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false });
+    expect(columnRow(demand([solved]), design, cage, f).verifications.find(v => v.label === label)?.ok).toBe(true);
+    const proposed = columnRow(model, design, undefined, f);
+    expect(proposed.verifications.find(v => v.label === label)?.ok).toBe(true);
+    const atLow = columnRow(demand([{ ...solved, pu: low, puMin: low }]), design, proposed.adopted, f);
+    expect(atLow.verifications.find(v => v.label === label)?.ok).toBe(true);
+  });
+
+  it.skip.each([{ cases: [] }, { cases: [{ ...solved, axialRange: { min: high, max: low } }] }, { cases: [{ ...solved, axialRange: { min: NaN, max: high } }] }])(
+    'known wrong result: #2670 missing or invalid axial evidence withholds the nominal moment %j', ({ cases }) => {
+      const row = columnRow(demand(cases), { ...ctx, minMn: 307.5 }, cage, f);
+      expect(row.verifications.some(v => v.label === label && v.capacity)).toBe(false);
+      expect(row.verifications).toContainEqual(expect.objectContaining({ label: 'seisDes.issue.confinementUnassessed', ok: false }));
+    },
+  );
+});
