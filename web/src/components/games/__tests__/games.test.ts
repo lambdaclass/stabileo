@@ -10,10 +10,7 @@ import { hubStrings } from '../strings';
 import { loadGamesPage } from '../load-page';
 import GamesPage from '../GamesPage.svelte';
 
-const LOCALES: Locale[] = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'];
-for (const locale of Object.keys(LOCALE_NAMES) as Locale[]) {
-  if (!LOCALES.includes(locale)) LOCALES.push(locale);
-}
+const LOCALES = Object.keys(LOCALE_NAMES) as Locale[];
 const width = (s: string) => s.length + (s.match(/[\p{Script=Han}　-〿＀-￯]/gu)?.length ?? 0);
 afterEach(() => setPublicLocale('en'));
 
