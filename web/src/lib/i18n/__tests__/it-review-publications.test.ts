@@ -18,16 +18,16 @@ it('known wrong result: #2595 — 0.4.0 separates coincident CIRSOC H.1 actions 
 });
 
 it.each([
-  ["en", "Tie spacing is the smallest of 16 bar diameters, 48 tie diameters and the least column dimension."],
-  ["es", "La separación de estribos es la menor entre 16 diámetros de barra, 48 diámetros de estribo y la menor dimensión de la columna."],
-  ["pt", "O espaçamento dos estribos é o menor entre 16 diâmetros de barra, 48 diâmetros de estribo e a menor dimensão do pilar."],
-  ["de", "Der Bügelabstand ist das Kleinste aus 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleinsten Stützenabmessung."],
-  ["fr", "L’espacement des cadres est le plus petit de 16 diamètres de barre, 48 diamètres de cadre et la plus petite dimension du poteau."],
-  ["tr", "Etriye aralığı 16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür."],
-  ["hu", "A kengyeltávolság a 16 betonacél-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb."],
-  ["it", "Il passo delle staffe è il minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro."],
-  ["zh", "箍筋间距取 16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值。"],
-  ["nl", "De beugelafstand is de kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting."],
+  ["en", "The maximum permitted tie spacing is the smallest of 16 bar diameters, 48 tie diameters and the least column dimension; the elevation spaces the ties at or below that maximum."],
+  ["es", "La separación máxima permitida de estribos es la menor entre 16 diámetros de barra, 48 diámetros de estribo y la menor dimensión de la columna; el alzado coloca los estribos a esa separación máxima o menos."],
+  ["pt", "O espaçamento máximo permitido dos estribos é o menor entre 16 diâmetros de barra, 48 diâmetros de estribo e a menor dimensão do pilar; a elevação coloca os estribos nesse espaçamento máximo ou abaixo dele."],
+  ["de", "Der größte zulässige Bügelabstand ist das Kleinste aus 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleinsten Stützenabmessung; die Ansicht setzt die Bügel in diesem Höchstabstand oder enger."],
+  ["fr", "L’espacement maximal admis des cadres est le plus petit de 16 diamètres de barre, 48 diamètres de cadre et la plus petite dimension du poteau ; l’élévation place les cadres à cet espacement maximal ou moins."],
+  ["tr", "İzin verilen en büyük etriye aralığı 16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür; görünüş etriyeleri bu en büyük aralıkta veya daha sık yerleştirir."],
+  ["hu", "A megengedett legnagyobb kengyeltávolság a 16 betonacél-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb; a nézet a kengyeleket ennél nem nagyobb távolságra rajzolja."],
+  ["it", "Il passo massimo consentito delle staffe è il minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro; il prospetto dispone le staffe a quel passo massimo o inferiore."],
+  ["zh", "箍筋最大允许间距取 16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值；立面图中的箍筋间距不超过该最大值。"],
+  ["nl", "De grootste toegestane beugelafstand is de kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting; het aanzicht plaatst de beugels op die grootste afstand of dichter."],
 ] as const)('known wrong result: #2595 — %s describes the example’s 2025 tie spacing', (locale, rule) => {
   expect(exampleStrings[locale]['rc-column.about']).toContain(rule);
   checkSpacing(locale, exampleStrings[locale]['rc-column.about']);

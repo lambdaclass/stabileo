@@ -20,7 +20,7 @@ it.each([
   ["nl", "course.second-order.opts.help.axial", "is de mechanische axiale rek nul"],
   ["nl", "course.second-order.doc.bk.euler", "Equivalente kniklengte volgens Euler (K = {K})"],
   ["nl", "course.second-order.opts.help.method", "Bij lineaire knik wordt de eerste-orde-normaalkracht eenmaal berekend en met λ geschaald. Bij een P-Δ-iteratie wordt N telkens bijgewerkt."],
-  ["nl", "course.second-order.doc.intro.so-buckling-phi", "de eerste kritieke factor λ₁ is de eerste toename van het aantal knikvormen"],
+  ["nl", "course.second-order.doc.intro.so-buckling-phi", "de eerste kritieke factor λ₁ is de waarde van λ waarbij het aantal knikvormen voor het eerst toeneemt"],
   ["nl", "steps.m.so-buckling-phi.help", "het aantal inwendige eigenvormen van staven met vastgehouden uiteinden, die de determinant niet nul hoeven te maken"],
   ["nl", "course.second-order.refuse.trussCouple", "Breng het koppel alleen in een momentvaste knoop aan als het daar werkelijk aangrijpt. Behoud bij een koppel in het veld het aangrijpingspunt en modelleer de staaf en verbindingen die het door buiging overdragen."],
   ["it", "course.second-order.doc.bk.euler", "Lunghezza equivalente di Eulero (K = {K})"],
