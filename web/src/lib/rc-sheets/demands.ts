@@ -295,8 +295,8 @@ function carriesPoint(inc: Map<number, El[]>, span: ReadonlyArray<{ e: El; forwa
 function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; forward: boolean }>, bw: number, ln: number, tee: { bf: number; hf: number } | null): BeamDemand['flange'] | null {
   const asked = span.map(({ e }) => m.flangeSides?.(e.id)).filter((x) => x !== undefined);
   if (!asked.length) return null;
-  const sides = asked.find((x) => x.length);
-  const slab = sides ? effectiveFlange(bw, ln, [...sides]) : null;
+  const each = asked.filter((x) => x.length).map((x) => effectiveFlange(bw, ln, [...x]));
+  const slab = each.length && each.every((x) => x) ? { ...each.reduce((w, x) => (x!.bf < w!.bf ? x : w))!, hf: Math.min(...each.map((x) => x!.hf)) } : null;
   const own = tee ? effectiveFlange(bw, ln, [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }]) : null;
   const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const } : slab;
   if (!f || f.bf <= bw + 1e-6) return null;

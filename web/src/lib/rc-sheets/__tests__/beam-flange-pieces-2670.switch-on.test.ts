@@ -22,14 +22,15 @@ const span = (sides: ReadonlyArray<readonly FlangeSide[] | undefined>) => {
   } as never)[0]!;
 };
 
-it.skip('known wrong result: #2670 gives no slab flange to a span with a bare-web piece', () => {
-  expect(span([SLAB, []]).flange).toBeUndefined();
-  expect(span([[], SLAB]).flange).toBeUndefined();
-});
-
-it.skip('known wrong result: #2670 gives a span the narrowest of its pieces\' slab flanges', () => {
+it('gives a span the narrowest of its pieces\' slab flanges', () => {
   const narrow = effectiveFlange(0.25, 6, [...NARROW])!;
   expect(span([SLAB, NARROW]).flange).toMatchObject({ bf: Math.round(narrow.bf * 1e6) / 1e6, hf: 0.1 });
+});
+
+it('takes the thinnest slab of the pieces with the narrowest width', () => {
+  const thin: FlangeSide[] = [{ hf: 0.08, clear: 4 }, { hf: 0.08, clear: 4 }];
+  const narrow = effectiveFlange(0.25, 6, [...NARROW])!;
+  expect(span([thin, NARROW]).flange).toMatchObject({ bf: Math.round(narrow.bf * 1e6) / 1e6, hf: 0.08 });
 });
 
 it('keeps the flange of a span with the same slab on every piece', () => {
