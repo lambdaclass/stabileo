@@ -143,3 +143,23 @@ describe('a parametric exercise keeps its parameters', () => {
     if (r && !r.ok) expect(r.error).toMatch(/Lx/);
   });
 });
+
+it.skip('known wrong result: #1927 stored stable assignments survive reopening before the rank engine loads', async () => {
+  const { vi } = await import('vitest');
+  const wasm = await import('../../../lib/engine/wasm-solver');
+  const { exerciseFromEnvelope, exerciseEnvelope } = await import('../exam-grading');
+  const { readExerciseEnvelope } = await import('../exercise-capture');
+  const spec = sample({ id: 'stored-fixed', params: undefined, model: {
+    nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [{ node: 0, type: 'fixed' }],
+  }, supports: [], characteristics: [], diagramQuestions: [], diagramShapeQuestions: [], kinematicQuestion: { classification: 'isostatic' } });
+  localStorage.setItem(KEY, JSON.stringify([spec]));
+  const ready = vi.spyOn(wasm, 'isWasmReady').mockReturnValue(false);
+  try {
+    const envelope = exerciseEnvelope(spec);
+    expect(readExerciseEnvelope(JSON.stringify(envelope)).ok).toBe(false);
+    expect.soft(loadLibrary().map(s => s.id)).toEqual([spec.id]);
+    expect.soft(exerciseFromEnvelope(envelope)?.id).toBe(spec.id);
+    expect(saveToLibrary({ ...spec, id: 'other', kinematicQuestion: undefined }).ok).toBe(true);
+    expect(JSON.parse(localStorage.getItem(KEY)!).map((s: EduExerciseSpec) => s.id)).toEqual(['other', spec.id]);
+  } finally { ready.mockRestore(); }
+});
