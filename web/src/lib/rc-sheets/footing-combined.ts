@@ -166,11 +166,11 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const pAcross = meshArea(cross, sizeOf, { ...meshAcross, outer: undefined }, c.cover);
   const asMinAlong = prov.AsMin * W, asMinAcross = prov.AsMin * S;
   const spans = cols.map((p) => { const s = axis === 'x' ? p.x : p.y, half = (axis === 'x' ? p.b : p.h) / 2; return [s - half, s + half] as const; });
-  const cantAlong = Math.min(S / 2 - Math.max(...spans.map((x) => x[1])), Math.min(...spans.map((x) => x[0])) + S / 2);
+  const shortestOverhang = (xs: readonly number[]) => Math.min(...xs.filter((x) => x > c.cover));
+  const cantAlong = shortestOverhang([S / 2 - Math.max(...spans.map((x) => x[1])), Math.min(...spans.map((x) => x[0])) + S / 2]);
   const an = code.anchorage;
-  const anchorAlong = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAlong, a.h, c.cover, cantAlong > c.cover ? cantAlong : Infinity);
-  const cantAcross = Math.min(...cols.map(across).filter((x) => x > c.cover));
-  const anchorAcross = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAcross, a.h, c.cover, Number.isFinite(cantAcross) ? cantAcross : Infinity);
+  const anchorAlong = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAlong, a.h, c.cover, cantAlong);
+  const anchorAcross = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAcross, a.h, c.cover, shortestOverhang(cols.map(across)));
   const fin = (x: { ld: number; available: number; hooked: boolean; ok: boolean }) => (Number.isFinite(x.available) ? x : { ...x, available: 0, ok: true });
   const along: FootingDirection = {
     dir: axis, mu: line.mBottom, vu: line.vu, width: W, d: dAlong, asReq: Math.max(asOf(line.mBottom, W, dAlong), asMinAlong), asMin: asMinAlong, asProvided: pAlong.area,

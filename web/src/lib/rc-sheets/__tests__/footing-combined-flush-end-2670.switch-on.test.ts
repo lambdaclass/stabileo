@@ -19,19 +19,19 @@ const cage = (leftCant: number, rightCant: number, dia = 20): FootingAdopted => 
 const along = (a: FootingAdopted) => analyseCombined(pair, ctx, a, code).along.anchorage;
 
 describe('a combined footing anchors each end of its line on its own overhang (#2670)', () => {
-  it.skip('known wrong result: #2670 fails the far end’s short overhang when the other column is flush with its edge', () => {
+  it('fails the far end’s short overhang when the other column is flush with its edge', () => {
     const r = along(cage(0, 0.25));
     expect(r.available).toBeCloseTo(0.25 - ctx.cover, 9);
     expect(r.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 fails it as well when the flush column is the far one', () => {
+  it('fails it as well when the flush column is the far one', () => {
     const r = along(cage(0.25, 0));
     expect(r.available).toBeCloseTo(0.25 - ctx.cover, 9);
     expect(r.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 reads an overhang just past the cover as an overhang to anchor', () => {
+  it('reads an overhang just past the cover as an overhang to anchor', () => {
     const r = along(cage(0, ctx.cover + 0.01));
     expect(r.available).toBeCloseTo(0.01, 9);
     expect(r.ok).toBe(false);
