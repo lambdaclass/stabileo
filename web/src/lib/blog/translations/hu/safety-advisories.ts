@@ -662,7 +662,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-064",
-          "Az acél Cb tényezője származhatott másik teherkombinációból vagy egy rövid, ismeretlen helyű megtámasztatlan szakaszból (#1316, #2088). Futtassa újra a CIRSOC 301 szerinti acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakciós kihasználtságot és a mértékadó teherkombinációkat.",
+          "Az acélellenőrzés Cb tényezője más kombinációból vagy nem lokalizált, rövid, oldalirányban meg nem támasztott szakaszból származhatott (#1316, #2088). Futtassa újra a CIRSOC 301 acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakciós kihasználtságot és a mértékadó kombinációkat. Ismeretlen megtámasztási helyeknél az ellenőrzés középre helyezte a szakaszt, így kihagyhatta a tényleges megtámasztatlan szakaszt. Amíg a megtámasztások helye és az adott kombinációhoz tartozó szakasz nyomatéki ábrája nem ismert, használjon Cb = 1 értéket.",
           "Magas",
           "Javítva a 0.6.1-es verzióban"
         ],

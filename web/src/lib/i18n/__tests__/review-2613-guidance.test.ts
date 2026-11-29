@@ -250,7 +250,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   },
 );
 
-it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   'known wrong result: #2613 — %s gives the conservative Cb for unknown brace positions throughout the release guidance',
   locale => {
     const source = readFileSync(new URL('../../../../../docs/releases/v0.6.1' + (locale === 'en' ? '' : '.' + locale) + '.md', import.meta.url), 'utf8');

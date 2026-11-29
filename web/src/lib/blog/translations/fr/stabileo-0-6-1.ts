@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Élevée",
-          "Le Cb de l’acier pouvait provenir d’une autre combinaison ou d’un court tronçon dont les maintiens étaient inconnus (#1316, #2088). Relancez les vérifications CIRSOC 301 et examinez résistance en flexion, taux d’interaction et combinaisons déterminantes."
+          "Le Cb de l’acier pouvait provenir d’une autre combinaison ou d’un court tronçon dont les maintiens étaient inconnus (#1316, #2088). Relancez les vérifications CIRSOC 301 et examinez résistance en flexion, taux d’interaction et combinaisons déterminantes. En l’absence de positions de maintien, la vérification supposait un tronçon centré et pouvait manquer le tronçon réel. Utilisez Cb = 1 tant que les positions des maintiens et le diagramme des moments sur ce tronçon pour la même combinaison ne sont pas connus."
         ],
         [
           "SA-2026-065",

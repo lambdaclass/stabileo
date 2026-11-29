@@ -862,7 +862,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-064",
-          "Il Cb dell’acciaio poteva venire da un’altra combinazione o da una breve luce non controventata non localizzata (#1316, #2088). Riesegui le verifiche dell’acciaio CIRSOC 301 e rivedi la capacità flessionale, il coefficiente di utilizzo a interazione e le combinazioni dominanti.",
+          "Il Cb dell’acciaio poteva provenire da un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota (#1316, #2088). Verifica la posizione effettiva dei controventi e usa il diagramma dei momenti di quel tratto per la combinazione in esame. Riesegui le verifiche dell’acciaio secondo CIRSOC 301 e rivedi capacità flessionale, coefficiente di utilizzo a interazione e combinazioni determinanti. Con controventi non localizzati la verifica assumeva un intervallo centrato e poteva saltare il tratto reale. Usa Cb = 1 finché non sono note le posizioni dei controventi e il diagramma dei momenti su quel tratto per la stessa combinazione.",
           "Alta",
           "Risolto nella 0.6.1"
         ],

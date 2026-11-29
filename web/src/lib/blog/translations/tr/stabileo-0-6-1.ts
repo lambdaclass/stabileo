@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Yüksek",
-          "Çelik Cb katsayısı başka bir birleşimden veya yanal mesnet konumları bilinmeyen kısa bir aralıktan alınabiliyordu (#1316, #2088). CIRSOC 301 çelik kontrollerini yeniden çalıştırıp eğilme kapasitesini, etkileşim kullanım oranını ve belirleyici birleşimleri inceleyin."
+          "Çelik Cb katsayısı başka bir birleşimden veya yanal mesnet konumları bilinmeyen kısa bir aralıktan alınabiliyordu (#1316, #2088). CIRSOC 301 çelik kontrollerini yeniden çalıştırıp eğilme kapasitesini, etkileşim kullanım oranını ve belirleyici birleşimleri inceleyin. Yanal mesnetlerin konumu bilinmediğinde kontrol ortalanmış bir aralık varsayıyor ve gerçek mesnetsiz bölümü atlayabiliyordu. Mesnet konumları ve aynı birleşimde bu aralığa ait moment diyagramı bilinene kadar Cb = 1 kullanın."
         ],
         [
           "SA-2026-065",
