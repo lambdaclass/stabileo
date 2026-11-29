@@ -73,7 +73,7 @@ impl std::fmt::Display for PathError {
 }
 
 enum UpperStart {
-    Candidate(State),
+    Candidate(Box<State>),
     Descending,
     Unresolved,
 }
@@ -120,7 +120,7 @@ fn trace_upper_start(upper: &State, target: Setting) -> UpperStart {
                         };
                         [d.ux, d.uz, d.ry] = [value(0), value(1), value(2)];
                     }
-                    return UpperStart::Candidate(seed);
+                    return UpperStart::Candidate(Box::new(seed));
                 }
                 let mut energy = 0.;
                 let mut magnitude = 0.;
@@ -272,7 +272,6 @@ pub fn path_with(theta: f64, delta: f64, q: f64, distribution: Distribution, ele
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn upper_start_fits_in_a_tag_and_a_pointer() {
     let bytes = std::mem::size_of::<UpperStart>();
     assert!(bytes <= std::mem::size_of::<[usize; 2]>(), "UpperStart occupies {bytes} bytes");
