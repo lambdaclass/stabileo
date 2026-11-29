@@ -99,11 +99,11 @@ export function bvbsLegs(s: BarShape): BvbsBar['legs'] {
   return legsOf({ segments });
 }
 
-export const fabricationReady = (s: BendingSchedule): boolean => s.rows.every(r => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH);
+export const fabricationReady = (s: BendingSchedule): boolean => !s.fabricationBlock && s.rows.every(r => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH);
 
 /** One record per row: its element is the record's plan, so the marks of each element stay apart. */
 export function scheduleBvbs(s: BendingSchedule, head: { project: string; index: string; grade: string }): string {
-  if (!fabricationReady(s)) throw new Error('rcSheets.bbs.unresolvedCuts');
+  if (!fabricationReady(s)) throw new Error(s.fabricationBlock ?? 'rcSheets.bbs.unresolvedCuts');
   return s.rows.map((r) => bvbsFile([{
     mark: r.mark, count: r.total, diameterMm: r.dia, lengthMm: r.unitLength * 1000, weightKg: r.kg / Math.max(1, r.total),
     legs: bvbsLegs(r.shape), mandrelMm: r.shape.mandrel * 1000,

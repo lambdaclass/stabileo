@@ -119,7 +119,7 @@ it('known wrong result: #2670 line utilization reports the governing verified ra
   expect(sparse.utilization).toBe(Math.max(...sparse.verifications.map(v => v.ratio ?? 0)));
 });
 
-it.skip('known wrong result: #2670 the final hoop determines both the longitudinal elevation and its reach into each support', () => {
+it('known wrong result: #2670 the final hoop determines both the longitudinal elevation and its reach into each support', () => {
   const data = rows(), support = data[0]!.demand.ends!.start;
   const a = beamLine(data, ctx, undefined, fmt).adopted;
   const code = { ...CIRSOC_LINE, shear: (_c: typeof ctx, _q: unknown, st: { dia: number }) => ({ design: st.dia > 8 ? 1000 : 0, nominal: 1000 }) };
@@ -136,7 +136,7 @@ it.skip('known wrong result: #2670 the final hoop determines both the longitudin
   }
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s withholds fabrication of a straight cage that crosses a soffit step or opposing layers', async code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s withholds fabrication of a straight cage that crosses a soffit step or opposing layers', async code => {
   const { rulesFor } = await import('../codes');
   const { bendingSchedule } = await import('../schedule/schedule');
   const { fabricationReady } = await import('../schedule/exports');

@@ -15563,7 +15563,7 @@ const en: Record<string, string> = {
   "rcSheets.v.lineEnvelope": "Envelope covered along the whole beam, bars developed",
   "rcSheets.v.lineMinimum": "Steel placed along the whole beam no less than required, minimum included",
   "rcSheets.v.lineBottomRun": "Bottom steel into the supports",
-  "rcSheets.v.lineFit": "The bars of each section fit in the width",
+  "rcSheets.v.lineFit": "Beam bars must fit across and between both faces at every section and follow each change of soffit or hoop diameter.",
   "rcSheets.v.lineHooks": "Hooked anchorage at the ends",
   "rcSheets.v.lineSplices": "Splices of the continuous bars (12 m bars)",
   "rcSheets.g.lineMethod": "Continuous beam layout",

@@ -15123,7 +15123,7 @@ const hu: Translations = {
   "rcSheets.v.lineEnvelope": "A burkoló a teljes gerendán lefedve, a vasak lehorgonyozva",
   "rcSheets.v.lineMinimum": "A teljes gerendában elhelyezett acél nem kevesebb a szükségesnél, a minimális vasalással együtt",
   "rcSheets.v.lineBottomRun": "Az alsó vasalás eléri a támaszokat",
-  "rcSheets.v.lineFit": "Az egyes keresztmetszetek vasai elférnek a szélességben",
+  "rcSheets.v.lineFit": "A rudaknak minden szelvényben el kell férniük mindkét oldalon és a két oldal között, követve az alsó sík vagy a kengyelátmérő változását.",
   "rcSheets.v.lineHooks": "Kampós lehorgonyzás a végeken",
   "rcSheets.v.lineSplices": "A végigfutó vasak toldásai (12 m-es vasak)",
   "rcSheets.g.lineMethod": "A folytatólagos gerenda vasalása",

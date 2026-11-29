@@ -53,6 +53,7 @@ export interface ScheduleRow {
 export type MarkedElement = ScheduleElement & { marks: MarkedPiece[] };
 
 export interface BendingSchedule {
+  fabricationBlock?: string;
   rows: ScheduleRow[];
   /** Every element with its marked pieces, empty ones left out. */
   marked: MarkedElement[];
@@ -162,6 +163,7 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
   const kg = out.reduce((s, r) => s + r.kg, 0);
   const bends = rulesFor(o.code).bends;
   return {
+    fabricationBlock: elements.find(e => e.fabricationBlock)?.fabricationBlock,
     rows: out, marked: marked.filter((e) => e.marks.length), byDiameter, byFamily,
     total: { length: out.reduce((s, r) => s + r.totalLength, 0), kg, withWaste: kg * (1 + waste) },
     waste, scope, clause: bends.clause, ...(bends.confirm ? { confirm: bends.confirm } : {}),

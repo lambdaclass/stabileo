@@ -45,7 +45,7 @@ export interface Piece {
   elevation?: string;
 }
 
-export interface ScheduleElement { key: string; name: string; level?: string; family: SheetFamily; pieces: Piece[] }
+export interface ScheduleElement { key: string; name: string; level?: string; family: SheetFamily; pieces: Piece[]; fabricationBlock?: string }
 
 export interface PieceRows { line: LineLayout[]; column: ColumnRow[]; slab: SlabRow[]; wall: WallRow[]; slabPlan?: readonly LevelPlan[]; footing?: readonly FootingRow[]; punching?: readonly PunchingRow[]; stair?: readonly StairRow[] }
 
@@ -131,7 +131,7 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
       }));
     }).flat();
   });
-  return { key: line.key, name: line.name, level: line.level, family: 'beam', pieces: [...bars, ...stirrupPieces(line, R)] };
+  return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && v.label === 'rcSheets.v.lineFit')?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
 
 const columnDias = (r: ColumnRow): Array<{ dia: number; count: number }> => {

@@ -15205,7 +15205,7 @@ const pt: Translations = {
   "rcSheets.v.lineEnvelope": "Envoltória coberta em toda a viga, com barras ancoradas",
   "rcSheets.v.lineMinimum": "Aço colocado em toda a viga não menor que o necessário, com a taxa mínima",
   "rcSheets.v.lineBottomRun": "Armadura inferior que chega aos apoios",
-  "rcSheets.v.lineFit": "As barras de cada seção cabem na largura",
+  "rcSheets.v.lineFit": "As barras devem caber nas duas faces e entre elas em cada seção e acompanhar as mudanças de fundo ou diâmetro do estribo.",
   "rcSheets.v.lineHooks": "Ancoragem com gancho nas extremidades",
   "rcSheets.v.lineSplices": "Emendas das barras corridas (barras de 12 m)",
   "rcSheets.g.lineMethod": "Armação da viga contínua",

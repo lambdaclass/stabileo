@@ -15145,7 +15145,7 @@ const zh: Translations = {
   "rcSheets.v.lineEnvelope": "全梁的内力包络均满足，钢筋具有足够锚固",
   "rcSheets.v.lineMinimum": "整根梁的配筋不小于所需钢筋，含最小配筋率",
   "rcSheets.v.lineBottomRun": "底部钢筋伸入支座",
-  "rcSheets.v.lineFit": "各截面的钢筋可布置在截面宽度内",
+  "rcSheets.v.lineFit": "各截面两面钢筋及层间净距必须满足要求，并应处理梁底标高或箍筋直径的变化。",
   "rcSheets.v.lineHooks": "端部弯钩锚固",
   "rcSheets.v.lineSplices": "通长钢筋搭接（12 m 定尺钢筋）",
   "rcSheets.g.lineMethod": "连续梁配筋布置",

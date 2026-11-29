@@ -15552,7 +15552,7 @@ const es: Record<string, string> = {
   "rcSheets.v.lineEnvelope": "Envolvente cubierta en toda la viga, con las barras ancladas",
   "rcSheets.v.lineMinimum": "Acero colocado en toda la viga no menor que el necesario, con la cuantía mínima",
   "rcSheets.v.lineBottomRun": "Armadura inferior que llega a los apoyos",
-  "rcSheets.v.lineFit": "Las barras de cada sección entran en el ancho",
+  "rcSheets.v.lineFit": "Las barras deben caber en ambas caras y entre ellas en cada sección y seguir los cambios de intradós o diámetro de estribo.",
   "rcSheets.v.lineHooks": "Anclaje con gancho en los extremos",
   "rcSheets.v.lineSplices": "Empalmes de las barras corridas (barras de 12 m)",
   "rcSheets.g.lineMethod": "Armado de la viga continua",

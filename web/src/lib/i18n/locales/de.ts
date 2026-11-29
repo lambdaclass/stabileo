@@ -15401,7 +15401,7 @@ const de: Translations = {
   "rcSheets.v.lineEnvelope": "Momentenlinie über den ganzen Balken gedeckt, Stäbe verankert",
   "rcSheets.v.lineMinimum": "Eingelegter Stahl über den ganzen Träger nicht kleiner als erforderlich, Mindestbewehrung eingeschlossen",
   "rcSheets.v.lineBottomRun": "Untere Bewehrung bis in die Auflager",
-  "rcSheets.v.lineFit": "Die Stäbe jedes Querschnitts passen in die Breite",
+  "rcSheets.v.lineFit": "Die Stäbe müssen an und zwischen beiden Seiten in jedem Querschnitt passen und Änderungen der Unterkante oder des Bügeldurchmessers folgen.",
   "rcSheets.v.lineHooks": "Hakenverankerung an den Enden",
   "rcSheets.v.lineSplices": "Stöße der durchlaufenden Stäbe (12-m-Stäbe)",
   "rcSheets.g.lineMethod": "Bewehrung des Durchlaufträgers",

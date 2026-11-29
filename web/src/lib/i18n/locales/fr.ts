@@ -15401,7 +15401,7 @@ const fr: Translations = {
   "rcSheets.v.lineEnvelope": "Enveloppe couverte sur toute la poutre, barres ancrées",
   "rcSheets.v.lineMinimum": "Acier placé sur toute la poutre au moins égal au nécessaire, minimum compris",
   "rcSheets.v.lineBottomRun": "Armature inférieure jusqu'aux appuis",
-  "rcSheets.v.lineFit": "Les barres de chaque section tiennent dans la largeur",
+  "rcSheets.v.lineFit": "Les barres doivent tenir sur les deux faces et entre elles à chaque section et suivre les changements de sous-face ou de diamètre des cadres.",
   "rcSheets.v.lineHooks": "Ancrage par crochet aux extrémités",
   "rcSheets.v.lineSplices": "Recouvrements des barres filantes (barres de 12 m)",
   "rcSheets.g.lineMethod": "Ferraillage de la poutre continue",

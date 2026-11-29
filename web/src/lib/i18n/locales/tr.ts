@@ -15402,7 +15402,7 @@ const tr: Translations = {
   "rcSheets.v.lineEnvelope": "Zarf tüm kiriş boyunca kenetlenmiş çubuklarla karşılanıyor",
   "rcSheets.v.lineMinimum": "Kirişin tamamında yerleştirilen donatı gerekenden az değil, minimum dahil",
   "rcSheets.v.lineBottomRun": "Mesnetlere uzanan alt donatı",
-  "rcSheets.v.lineFit": "Her kesitin çubukları genişliğe sığıyor",
+  "rcSheets.v.lineFit": "Çubuklar her kesitte iki yüze ve aralarına sığmalı, kiriş alt yüzü ve etriye çapı değişimlerini izlemelidir.",
   "rcSheets.v.lineHooks": "Uçlarda kancalı kenetlenme",
   "rcSheets.v.lineSplices": "Sürekli çubuk bindirmeleri (12 m çubuk)",
   "rcSheets.g.lineMethod": "Sürekli kiriş donatısı",
