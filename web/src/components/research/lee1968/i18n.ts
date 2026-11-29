@@ -136,7 +136,7 @@ export const strings = {
     paperWhy: "Non abbiamo potuto consultare Lee, Manuel e Rossow (1968). La tabella confronta i risultati con soluzioni pubblicate successivamente per lo stesso telaio.",
     sourceLabel: 'de Souza, Vanalli & de Luz (2020), §3.3: modello dalla Figura 9, percorso con vincoli incernierati nella Figura 10',
     title: 'Telaio di Lee (1968)',
-    lead: 'Un telaio a L incernierato tracciato fino al suo primo punto limite con il solutore corotazionale a lunghezza d’arco di produzione di Stabileo.',
+    lead: 'Un telaio a L incernierato tracciato oltre il primo punto limite con il solutore corotazionale a lunghezza d’arco di produzione di Stabileo.',
     model: 'Un esempio',
     description: "Due aste di 120 cm con cerniere alle estremità esterne e carico concentrato verso il basso a 24 cm dall’angolo (§3.3, Figura 9). La riproduzione usa 20 elementi. Il modello selezionato usa {n} elementi di telaio Euler–Bernoulli, E = 720 kN/cm², A = 6 cm², I = 2 cm⁴. I dati sono in metri, kN e MPa. Materiale elastico, angolo rigido e deformazione a taglio trascurata.",
     method: 'Il vincolo sferico a lunghezza d’arco segue l’equilibrio oltre il picco. Ogni forma mostrata è lo stato finale di un’esecuzione del solutore di produzione che termina a quel passo. Questo ripete del lavoro perché l’API restituisce solo l’ultimo vettore completo di spostamenti. Non si usa alcun nuovo solutore.',

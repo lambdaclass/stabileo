@@ -207,7 +207,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const)(
       const message = result.messages?.find(m => m.key === 'c301.d.uShearLag');
       expect(message).toBeDefined();
       const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(message!.params![key]));
-      expect(trace).toContain(`1 − ${offset}/${length} = ${raw}`);
+      expect(trace).toContain(`1 − x̄/L = 1 − ${offset}/${length} ≈ ${raw}`);
       checkCappedTrace(trace, Math.min(raw, 0.9));
     }
   },
