@@ -40,6 +40,9 @@ export function compatApplies(ctx: MethodContext): Applicability {
   if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return refuse(`${P}req.constraints`);
   if (hasSpecialSupports(pm)) return refuse('steps.req.special');
   if (hasThermal(pm)) return refuse('steps.req.thermal');
+  if (input.loads.some(load => load.type === 'axialDistributed' && (load.data.qI !== 0 || load.data.qJ !== 0))) {
+    return refuse('steps.trusses.req.axialDistributedCompat');
+  }
   for (const s of pm.supports.values()) {
     if (!['fixed', 'pinned', 'rollerX', 'rollerZ'].includes(s.type)) return refuse(`${P}req.supportTypeCompat`, { n: nodeName(pm, s.node) });
   }

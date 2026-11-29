@@ -190,7 +190,7 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   for (let i = 1; i < ties.length - 1; i++) expect(ties[i] - ties[i - 1]).toBeCloseTo(spacing, 12);
   expect(ties.at(-1)!).toBe(HEIGHT - spacing / 2);
   expect(ties.at(-1)!).toBeGreaterThan(ties.at(-2)!);
-  expect(ties.at(-1)! - ties.at(-2)!).toBeLessThanOrEqual(spacing + Number.EPSILON * HEIGHT);
+  expect(ties.at(-1)!).toBeLessThanOrEqual(ties.at(-2)! + spacing);
   expect(ties.every(z => z > 0 && z < HEIGHT)).toBe(true);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
 }

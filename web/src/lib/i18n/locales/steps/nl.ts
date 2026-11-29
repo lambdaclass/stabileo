@@ -598,6 +598,7 @@ const stepsNl: Translations = {
   "steps.trusses.req.noCut": "Er is geen snede door drie staven gevonden die het vakwerk in tweeën splitst en onbekenden overlaat die op te lossen zijn.",
   "steps.trusses.req.noCutFor": "Staaf {m} kan niet samen met slechts twee andere worden doorgesneden zodat de snede het vakwerk splitst en de drie niet in één punt samenkomen. Selecteer een andere staaf of probeer de knopenmethode.",
   "steps.trusses.req.supportTypeCompat": "De oplegging bij knoop {n} is niet ingeklemd, scharnierend of een roloplegging.",
+  "steps.trusses.req.axialDistributedCompat": "De compatibiliteitsles kan het normaalkrachtverloop bij een verdeelde axiale belasting op een staaf nog niet bepalen.",
   "steps.trusses.req.trussSpanLoad": "Vakwerkstaaf {m} draagt belastingen over haar lengte; in een vakwerk werken de belastingen op de knopen.",
   "steps.trusses.req.momentAtPin": "Knoop {n} draagt een aangebracht moment maar heeft geen stijf verbonden staaf om het op te nemen.",
   "steps.trusses.req.tooManyDofs": "De constructie heeft {n} onbekende verplaatsingen en de methode wordt getoond tot {max}.",

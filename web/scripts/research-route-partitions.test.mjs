@@ -48,7 +48,7 @@ test('known wrong result: #2613 — the migration comparison obtains its meter i
   const { readFileSync } = await import('node:fs');
   const script = readFileSync(new URL('../../.github/scripts/check-initial-locale-budget.sh', import.meta.url), 'utf8');
   assert.match(script, /git .*archive "\$METER_REV"/);
-  assert.equal((script.match(/node "\$meter"/g) ?? []).length, 2);
+  assert.equal((script.match(/node "\$meter"/g) ?? []).length, 3);
 });
 
 test('known wrong result: #2613 — landing dictionary introductions pay only for the selected chunk', () => {

@@ -76,16 +76,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.merge_group.base_sha || 'main' }}
+          ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'main' }}
           path: route-main
           persist-credentials: false
+      - id: capture
+        working-directory: route-main
+        run: |
+          git show HEAD:web/scripts/check-research-route-size.mjs > "$RUNNER_TEMP/base-meter.mjs"
+          if ! grep -Fq 'version: 3, routes: measured' "$RUNNER_TEMP/base-meter.mjs"; then
+            echo required=true >> "$GITHUB_OUTPUT"
+          fi
       - name: Select research isolation enforcement
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
-          RESEARCH_PATHS: '^(research/.*\.(json|csv)$|web/src/components/research/|web/public/research-|web/vite\.research-viewer\.config\.ts$)'
-          NOT_SHIPPED: '^research/tools/'
+          RESEARCH_PATHS: &route_research_paths '^(research/.*\.(json|csv)$|web/src/components/research/|web/public/research-|web/vite\.research-viewer\.config\.ts$)'
+          NOT_SHIPPED: &route_not_shipped '^research/tools/'
         shell: bash
         run: |
           set -euo pipefail
@@ -137,17 +144,76 @@ jobs:
           fi
           nix develop . -c sh -c "cd route-main/web && node scripts/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json' --update"
           nix develop . -c sh -c "cd web && node --test scripts/research-route-budget.test.mjs scripts/research-route-meter.test.mjs scripts/research-route-partitions.test.mjs scripts/research-cargo-notices.test.mjs && node .route-base/check-research-route-size.mjs --baseline '$RUNNER_TEMP/route-main.json'"
-      - name: Check measured translation allowances with the pinned transition meter
+      - if: steps.capture.outputs.required == 'true'
+        name: Export the candidate route build
         env:
-          METER_REV: 20d9f2e61021e45b10bb0fdbfae37d1c0e08530b
-          RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
+          METER_REV: &route_meter_revision 20d9f2e61021e45b10bb0fdbfae37d1c0e08530b
         run: |
-          if grep -Fq 'version: 3, routes: measured' route-main/web/scripts/check-research-route-size.mjs; then
+          git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
+          nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" capture . "$RUNNER_TEMP/route-build"
+      - if: steps.capture.outputs.required == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate-route-build
+          path: ${{ runner.temp }}/route-build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - run: nix develop . -c node --test research/fracture/shauer-2025/wasm/check.test.mjs
+
+  transition-size:
+    if: github.workflow != 'Research' || github.event_name == 'schedule'
+    name: Compare the candidate route artifact with the base
+    needs: route-size
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: route-main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'main' }}
+          path: route-main
+          persist-credentials: false
+      - id: base
+        name: Read the base meter and classify changed paths
+        env:
+          CANDIDATE: ${{ github.sha }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          RESEARCH_PATHS: *route_research_paths
+          NOT_SHIPPED: *route_not_shipped
+        run: |
+          set -euo pipefail
+          git show HEAD:web/scripts/check-research-route-size.mjs > "$RUNNER_TEMP/base-meter.mjs"
+          if grep -Fq 'version: 3, routes: measured' "$RUNNER_TEMP/base-meter.mjs"; then
             exit 0
           fi
+          echo transition=true >> "$GITHUB_OUTPUT"
+          git fetch --quiet --no-tags origin "$CANDIDATE"
+          changed=$(git diff --name-only "HEAD...$CANDIDATE")
+          if [ -z "$EVENT_BASE" ] || grep -E "$RESEARCH_PATHS" <<< "$changed" | grep -vE "$NOT_SHIPPED"; then
+            echo research=true >> "$GITHUB_OUTPUT"
+          else
+            echo research=false >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.base.outputs.transition == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate-route-build
+          path: ${{ runner.temp }}/route-build
+      - if: steps.base.outputs.transition == 'true'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+      - if: steps.base.outputs.transition == 'true'
+        name: Measure the candidate files with the pinned verifier
+        env:
+          METER_REV: *route_meter_revision
+          RESEARCH_ISOLATION: ${{ steps.base.outputs.research }}
+        run: |
           git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh" > "$RUNNER_TEMP/transition-meter.sh"
-          nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" route-main .
-      - run: nix develop . -c node --test research/fracture/shauer-2025/wasm/check.test.mjs
+          nix develop . -c npm ci --prefix web
+          nix develop . -c bash "$RUNNER_TEMP/transition-meter.sh" verify . "$RUNNER_TEMP/route-build"
 
   # Offline: part of the required CI OK (ci.yml calls this workflow), so it never depends on the network.
   catalog:

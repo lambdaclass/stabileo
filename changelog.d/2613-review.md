@@ -1,4 +1,4 @@
 ### Fixed
 #### Compatibility diagrams and Dutch engineering guidance (2026-11-29)
 
-The compatibility worksheet shows the jump across an axial point load and checks force balance separately in each direction. The column example places ties at both ends, and the steel report identifies missing weak-axis properties for I/H sections. Dutch and Italian lessons, release instructions and saved-result notices clarify the assumptions behind the reported quantities.
+The compatibility worksheet shows the jump across an axial point load and checks force balance separately in each direction. For a nonzero distributed axial load it directs the reader to linear analysis. The column example places ties at both ends, and the steel report identifies missing weak-axis properties for I/H sections. Dutch and Italian lessons, release instructions and saved-result notices clarify the assumptions behind the reported quantities.

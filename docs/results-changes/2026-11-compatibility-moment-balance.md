@@ -19,3 +19,5 @@ Worksheet tables, point-load arrows and couple symbols also retain nonzero value
 ## Printed steel verification steps
 
 Regenerate a CIRSOC 301 verification report to update its printed equations. The steps now convert products of stress in MPa and area in mm² to kN. The lateral-torsional buckling steps identify the nominal bending resistance as the lesser of the calculated buckling resistance and the plastic moment. The same three-member portal gives identical numerical verification data before and after these changes.
+
+Rebuild axial diagrams with interior point loads and recheck horizontal and vertical force balance separately. The worksheet now refuses nonzero axially distributed loads whose variation along the span it cannot recover. Use the linear frame analysis for those diagrams.

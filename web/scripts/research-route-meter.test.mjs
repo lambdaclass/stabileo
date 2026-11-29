@@ -190,7 +190,7 @@ test('known wrong result: #2613 — HTML preloading Dutch still charges a subseq
   assert.equal(landing.it, Buffer.byteLength('"it"'));
 });
 
-test.skip('known wrong result: #2613 — independently replay the emitted candidate after its build configuration changes', t => {
+test('known wrong result: #2613 — independently replay the emitted candidate after its build configuration changes', t => {
   const { write, run, dictionary, baseline } = routeFixture(t);
   dictionary('');
   assert.equal(run('--update').status, 0);

@@ -320,7 +320,7 @@
     "title": "Ongeldige bevroren contacten en kabelstaafberekeningen worden achtergehouden"
   },
   "contact-and-staged-final-validity": {
-    "explanation": "Actieve bevroren contacten vereisen nu samengestelde druk die consistent is met de uiteindelijke penetratie binnen de contacttolerantie. Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Gesloten oppervlaktparen vergelijken nu de samengestelde kracht gedeeld door de stijfheid met de ongewijzigde contacttolerantie; toestanden boven de limiet geven nog steeds contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
+    "explanation": "Actieve bevroren contacten vereisen nu samengestelde druk die consistent is met de uiteindelijke penetratie binnen de contacttolerantie. Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Bij gesloten oppervlaktparen geldt de openingstolerantie voor trek gedeeld door de contactstijfheid. Bij actief bevroren contact geldt F/k ≤ −penetratie + contacttolerantie, met F positief bij trek. Inconsistente toestanden geven contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
     "title": "Contactdruk en fouten bij gefaseerde kabels worden gecontroleerd"
   },
   "corotational-3d-rotations": {
@@ -1512,7 +1512,7 @@
     "title": "SSI geeft opleggingsreacties terug en neemt grondveren mee in voorwaardekrachten"
   },
   "staged-cable-refusal-and-contact-tolerance": {
-    "explanation": "Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Voor gesloten oppervlaktparen wordt de geassembleerde normaalkracht met teken gebruikt. Trek gedeeld door de contactstijfheid mag de openingstolerantie niet overschrijden. Bij bevroren contact wordt de kracht ook getoetst aan de uiteindelijke penetratie. Een inconsistente toestand geeft contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
+    "explanation": "Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Voor gesloten oppervlaktparen wordt de geassembleerde normaalkracht met teken gebruikt. Trek gedeeld door de contactstijfheid mag de openingstolerantie niet overschrijden. Bij actief bevroren contact geldt F/k ≤ −penetratie + contacttolerantie, met F positief bij trek. Extra druk door de multiplicator is toegestaan. Een inconsistente toestand geeft contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
     "title": "Gefaseerde kabels worden geweigerd en gesloten contact wordt gecontroleerd op trek en consistentie met de uiteindelijke penetratie"
   },
   "staged-cable-tension-parity": {

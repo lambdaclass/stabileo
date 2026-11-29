@@ -125,7 +125,7 @@ it.each([
   [dutch["cirsoc301-ltb-top-flange"].explanation, "bovenflens (ongunstig bij neerwaartse belasting)"],
   [dutch["ground-motion-coupled-mass"].explanation, "bevat nu de krachtbijdrage −(M_fr·r_r)·a_g, met a_g de grondversnelling"],
   [dutch["rc-other-codes-torsion-unchecked"].explanation, "Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer"],
-  [dutch["staged-cable-refusal-and-contact-tolerance"].explanation, "Voor gesloten oppervlaktparen wordt de geassembleerde normaalkracht met teken gebruikt. Trek gedeeld door de contactstijfheid mag de openingstolerantie niet overschrijden. Bij bevroren contact wordt de kracht ook getoetst aan de uiteindelijke penetratie. Een inconsistente toestand geeft contact_state_invalid."],
+  [dutch["staged-cable-refusal-and-contact-tolerance"].explanation, "Voor gesloten oppervlaktparen wordt de geassembleerde normaalkracht met teken gebruikt. Trek gedeeld door de contactstijfheid mag de openingstolerantie niet overschrijden. Bij actief bevroren contact geldt F/k ≤ −penetratie + contacttolerantie, met F positief bij trek. Extra druk door de multiplicator is toegestaan. Een inconsistente toestand geeft contact_state_invalid."],
   [italian["planar-member-projection-equilibrium"].explanation, "i carichi a direzione globale fissa perpendicolari alla corda corrente"],
   [italian["shell-edge-load-sign"].explanation, "Si inverte il contributo di qn. Nei modelli salvati controlla il suo segno rispetto alla normale uscente"],
   [italian["wind-endpoint-arithmetic"].explanation, "Sono ancora rifiutati gli intervalli di carico che superano un estremo dell’asta oltre quanto spiega l’arrotondamento e quelli sotto il limite di lunghezza"],

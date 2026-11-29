@@ -6,7 +6,7 @@ import { solveReference } from '../reference';
 
 beforeEach(() => modelStore.clear());
 
-it.skip.each([false, true])('known wrong result: #2595 — accept zero axial spans and refuse lost span actions, inextensible %s', inextensible => {
+it.each([false, true])('known wrong result: #2595 — accept zero axial spans and refuse lost span actions, inextensible %s', inextensible => {
   const base = modelStore.addNode(0, 0), tip = modelStore.addNode(4, 0);
   const bar = modelStore.addElement(base, tip, 'frame');
   modelStore.addSupport(base, 'fixed');

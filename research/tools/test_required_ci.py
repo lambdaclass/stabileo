@@ -68,7 +68,7 @@ for path in ['web/src/components/blog/ChangelogView.svelte', 'web/src/lib/change
 assert '[ -z "$BASE" ]' in scope['run']
 main_checkout = next(step for step in route if step.get('with', {}).get('path') == 'route-main')
 assert route.index(main_checkout) < route.index(scope)
-assert main_checkout['with']['ref'] == "${{ github.event.merge_group.base_sha || 'main' }}"
+assert main_checkout['with']['ref'] == "${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || 'main' }}"
 assert main_checkout['with']['fetch-depth'] == 0
 assert 'if' not in main_checkout
 assert scope['env']['CANDIDATE'] == '${{ github.event.pull_request.head.sha || github.sha }}'
@@ -150,15 +150,18 @@ def check_stacked_group(paths, expected):
 check_stacked_group(['web/src/lib/provenance/result-changes.json'], 'false')
 check_stacked_group(['research/papers.json'], 'true')
 
-measured = [step for step in route if 'check-research-route-size.mjs' in step.get('run', '')]
+measured = [step for step in route if '.route-base/check-research-route-size.mjs' in step.get('run', '')]
 def check_transition_meter():
-    step = next(s for s in route if 'transition' in s.get('name', '').lower())
-    assert re.fullmatch(r'[0-9a-f]{40}', step['env']['METER_REV'])
-    assert 'git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh"' in step['run']
-    assert 'bash "$RUNNER_TEMP/transition-meter.sh" route-main .' in step['run']
+    producer = next(s for s in route if 'METER_REV' in s.get('env', {}))
+    verifier = next(s for s in research['jobs']['transition-size']['steps'] if 'METER_REV' in s.get('env', {}))
+    assert re.fullmatch(r'[0-9a-f]{40}', verifier['env']['METER_REV'])
+    assert verifier['env']['METER_REV'] == producer['env']['METER_REV']
+    for step, mode in [(producer, 'capture'), (verifier, 'verify')]:
+        assert 'git show "$METER_REV:.github/scripts/check-initial-locale-budget.sh"' in step['run']
+        assert f'bash "$RUNNER_TEMP/transition-meter.sh" {mode} . "$RUNNER_TEMP/route-build"' in step['run']
     script = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
-    assert 'git -C "$candidate" archive "$METER_REV" web/scripts' in script
-    assert script.count('node "$meter"') == 2
+    assert 'git -C "$checkout" archive "$METER_REV" web/scripts' in script
+    assert script.count('node "$meter"') == 3
 
 
 def check_meter_dependencies():
@@ -199,7 +202,7 @@ for caller, event, route_only, expected in [
     ('Research', 'pull_request', False, {'catalog-online'}),
     ('CI', 'pull_request', False, set(research['jobs']) - {'catalog-online'}),
     ('CI', 'merge_group', False, set(research['jobs']) - {'catalog-online'}),
-    ('CI', 'pull_request', True, {'route-size'}),
+    ('CI', 'pull_request', True, {'route-size', 'transition-size'}),
     ('Research', 'push', False, {'catalog-online'}),
     ('CI', 'push', False, set(research['jobs']) - {'catalog-online'}),
     ('Research', 'schedule', False, set(research['jobs'])),
@@ -288,7 +291,6 @@ class ResearchCacheTests(unittest.TestCase):
 
 
 class TransitionMeterTest(unittest.TestCase):
-    @unittest.skip("known wrong result: #2613")
     def test_transition_evaluates_base_in_a_separate_job(self):
         job = research['jobs']['transition-size']
         self.assertEqual(job['runs-on'], 'ubuntu-24.04')
@@ -297,22 +299,31 @@ class TransitionMeterTest(unittest.TestCase):
         self.assertTrue(any('git show HEAD:web/scripts/check-research-route-size.mjs' in step.get('run', '') for step in job['steps']))
 
     def test_partitioned_base_without_pr_revision(self):
-        step = next(s for s in route if 'METER_REV' in s.get('env', {}))
+        job = research['jobs']['transition-size']
+        step = next(s for s in job['steps'] if s.get('id') == 'base')
         with tempfile.TemporaryDirectory() as scratch:
-            base_scripts = pathlib.Path(scratch, 'route-main/web/scripts')
-            base_scripts.mkdir(parents=True)
-            (base_scripts / 'check-research-route-size.mjs').write_text('version: 3, routes: measured')
-            result = subprocess.run(['bash', '-eu', '-c', step['run']], cwd=scratch,
-                                    env={**os.environ, 'METER_REV': 'missing', 'RUNNER_TEMP': scratch})
+            work = pathlib.Path(scratch)
+            scripts = work / 'web/scripts'
+            scripts.mkdir(parents=True)
+            meter = scripts / 'check-research-route-size.mjs'
+            git(work, 'init', '-q')
+            commit(work, [meter], 'version: 3, routes: measured')
+            meter.write_text('')
+            output = work / 'output'
+            output.touch()
+            env = {**os.environ, 'RUNNER_TEMP': scratch, 'GITHUB_OUTPUT': str(output), 'CANDIDATE': 'missing'}
+            result = subprocess.run(['bash', '-eu', '-c', step['run']], cwd=work, env=env)
             self.assertEqual(result.returncode, 0)
-            inverted = step['run'].replace('if grep', 'if ! grep')
-            self.assertNotEqual(inverted, step['run'])
-            result = subprocess.run(['bash', '-eu', '-c', inverted], cwd=scratch,
-                                    env={**os.environ, 'METER_REV': 'missing', 'RUNNER_TEMP': scratch})
+            self.assertEqual(output.read_text(), '')
+            commit(work, [meter], 'legacy')
+            meter.write_text('version: 3, routes: measured')
+            result = subprocess.run(['bash', '-eu', '-c', step['run']], cwd=work, env=env, capture_output=True)
             self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(output.read_text(), 'transition=true\n')
 
     def test_candidate_cannot_update_the_baseline(self):
-        runner = (root / '.github/scripts/check-initial-locale-budget.sh').read_text()
+        step = next(s for s in research['jobs']['transition-size']['steps'] if 'METER_REV' in s.get('env', {}))
+        runner = subprocess.check_output(['git', 'show', step['env']['METER_REV'] + ':.github/scripts/check-initial-locale-budget.sh'], cwd=root, text=True)
         with tempfile.TemporaryDirectory() as scratch:
             work = pathlib.Path(scratch)
             base = work / 'base'
@@ -325,11 +336,12 @@ class TransitionMeterTest(unittest.TestCase):
             (scripts / 'check-research-route-size.mjs').write_text("""
 import { readFileSync, writeFileSync } from 'node:fs';
 const baseline = process.argv[process.argv.indexOf('--baseline') + 1];
-const size = Number(readFileSync('size'));
+const artifact = process.argv.includes('--from-artifact') ? process.argv[process.argv.indexOf('--from-artifact') + 1] : '.';
+const size = Number(readFileSync(artifact + '/size'));
 if (process.argv.includes('--update')) writeFileSync(baseline, String(size));
 else {
   const before = readFileSync(baseline, 'utf8');
-  writeFileSync('observed-baseline', before);
+  writeFileSync(artifact + '/observed-baseline', before);
   if (size > Number(before)) process.exitCode = 1;
 }
 """)
@@ -345,9 +357,13 @@ else {
             subprocess.run(['git', 'init', '-q'], cwd=candidate, check=True)
             subprocess.run(['git', 'add', '.'], cwd=candidate, check=True)
             tree = subprocess.check_output(['git', 'write-tree'], cwd=candidate, text=True).strip()
+            (scripts / 'check-research-route-size.mjs').write_text('process.exitCode = 0')
+            subprocess.run(['git', 'init', '-q', '--shared', str(base)], check=True)
+            alternates = base / '.git/objects/info/alternates'
+            alternates.write_text(str(candidate / '.git/objects') + '\n')
             for size, status in [('1000', 1), ('100', 0)]:
                 (candidate / 'web/size').write_text(size)
-                result = subprocess.run(['bash', '-c', runner, 'runner', str(base), str(candidate)],
+                result = subprocess.run(['bash', '-c', runner, 'runner', 'verify', str(base), str(candidate / 'web')],
                                         env={**os.environ, 'METER_REV': tree})
                 self.assertEqual(result.returncode, status)
                 self.assertEqual((candidate / 'web/observed-baseline').read_text(), '100')

@@ -11,3 +11,5 @@ The lesson now accumulates every axial point load. It prints the checkmark only 
 The column elevation now puts a tie half a nominal spacing from each end. The last interval can be shorter than the nominal spacing. Check the top tie on drawings copied from this example.
 
 An axial point load within a member produces a jump in its section force. The compatibility worksheet now evaluates the two sides of each load station. Previously it drew the force at the first end over the entire member. The global equilibrium check now scales the horizontal and vertical residuals independently. A large horizontal reaction could previously hide a missing vertical reaction in the worksheet. Regenerate copied diagrams and equilibrium checks.
+
+The worksheet now refuses nonzero distributed axial actions because their equivalent nodal forces lose the variation along the member. This applies with either axial-constraint setting. Recheck previously copied span forces with the frame solver. A zero distributed axial action remains admissible.

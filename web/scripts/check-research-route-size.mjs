@@ -9,6 +9,7 @@
  * Every route counts the largest per-language public dictionary chunk, which it loads lazily: a reader loads one.
  */
 import { localeBytes, measureRouteFiles } from './route-locale-bytes.mjs';
+import { artifactFile, exportRouteBuild, replayRouteBuild } from './route-build-artifact.mjs';
 import { parseAst } from 'rollup/parseAst';
 import { build as viteBuild } from 'vite';
 import { pathToFileURL } from 'node:url';
@@ -78,8 +79,12 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   const baselinePath = arg('--baseline');
   const ceilingPath = arg('--ceiling');
-  if (!baselinePath === !ceilingPath) throw new Error('give exactly one of --baseline <file> or --ceiling <file>');
-  const outDir = mkdtempSync(join(tmpdir(), 'research-route-size-'));
+  const capture = arg('--export-artifact');
+  const replay = arg('--from-artifact');
+  if (!capture && !baselinePath === !ceilingPath) throw new Error('give exactly one of --baseline <file> or --ceiling <file>');
+  const artifact = replay || capture;
+  const outDir = artifact ? artifactFile(artifact, 'dist') : mkdtempSync(join(tmpdir(), 'research-route-size-'));
+  const outputFile = file => replay ? artifactFile(replay, 'dist/' + file) : join(outDir, file);
   process.env.GITHUB_SHA = '000000000000';
   delete process.env.VITE_E2E;
   delete process.env.VITE_APP_TYPE;
@@ -131,7 +136,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
     }
     // A deterministic engine stub makes this gate independent of locally built WASM. It measures
     // web dependency isolation, not the engine binary, which has its own build/validation gates.
-    await build({
+    const config = {
       plugins: [{ name: 'route-size-engine-stub', enforce: 'pre', configResolved(config) {
         for (const feature of ['research', 'tools']) {
           featureSwitches[feature] = JSON.parse(config.define[`__PUBLIC_FEATURES__.${feature}`]);
@@ -152,8 +157,14 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         if (info.importedIds.includes('\0virtual:public-i18n')) publicSelectors += publicLoaderSelectorCount(info.ast);
       }, generateBundle }],
       build: { outDir, emptyOutDir: true, manifest: true }, logLevel: 'error',
-    });
-    const manifest = JSON.parse(readFileSync(join(outDir, '.vite/manifest.json'), 'utf8'));
+    };
+    if (capture) {
+      await exportRouteBuild(build, config, capture);
+      return;
+    }
+    if (replay) replayRouteBuild(config, replay);
+    else await build(config);
+    const manifest = JSON.parse(readFileSync(outputFile('.vite/manifest.json'), 'utf8'));
     const appEntry = Object.keys(manifest).find((key) => manifest[key].name === 'App');
     if (!appEntry) throw new Error('missing App entry');
     function footprint(app, feature = null, detail = null) {
@@ -182,7 +193,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       const htmlDependencies = new Set();
       for (const file of files) {
         if (!/\.(?:js|css|html)$/.test(file)) continue;
-        const source = readFileSync(join(outDir, file), 'utf8');
+        const source = readFileSync(outputFile(file), 'utf8');
         if (file.endsWith('.html')) {
           for (const tag of source.matchAll(/<(?:link|script)\b[^>]*>/gi)) {
             const url = tag[0].match(/\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
@@ -191,7 +202,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         }
         for (const match of source.matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
           const relative = match[1].slice(1).split('?')[0];
-          if (!relative.includes('..') && existsSync(join(outDir, relative)) && statSync(join(outDir, relative)).isFile()) files.add(relative);
+          if (!relative.includes('..') && existsSync(outputFile(relative)) && statSync(outputFile(relative)).isFile()) files.add(relative);
         }
       }
       const alternatives = new Map();
@@ -204,7 +215,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
           additive.push(file);
         }
       }
-      const size = (file) => statSync(join(outDir, file)).size;
+      const size = (file) => statSync(outputFile(file)).size;
       const measured = measureRouteFiles(files, alternatives, size, chunkLocaleBytes);
       for (const file of additive) {
         for (const [locale, bytes] of Object.entries(chunkLocaleBytes.get(file) ?? {})) {
@@ -260,7 +271,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       reviewRouteBaseline(previous, measured, localized);
     }
   } finally {
-    rmSync(outDir, { recursive: true, force: true });
+    if (!artifact) rmSync(outDir, { recursive: true, force: true });
   }
 }
 
