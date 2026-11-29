@@ -19,6 +19,21 @@ export function artifactFile(directory, file, expectDirectory = false) {
   return path;
 }
 
+export function regularOutputFile(directory, file) {
+  const path = resolve(directory, file);
+  if (relative(directory, path).split(sep).includes('..')) return null;
+  let current = directory;
+  for (const part of relative(directory, path).split(sep).filter(Boolean)) {
+    current = join(current, part);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) return null;
+    if (stat.isSymbolicLink()) throw new Error('Route artifacts must contain regular files in real directories');
+    if (current === path) return stat.isFile() ? path : null;
+    if (!stat.isDirectory()) return null;
+  }
+  return null;
+}
+
 function verifyImportEdges(chunk, code) {
   const edges = { imports: new Set(), dynamicImports: new Set() };
   function visit(node) {

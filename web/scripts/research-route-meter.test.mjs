@@ -299,7 +299,7 @@ test('known wrong result: #2613 — replay reads every captured chunk after Vite
   assert.equal(replay.status, 0, replay.stderr);
 });
 
-test.skip('known wrong result: #2613 — replay treats a referenced public directory as the direct build does', t => {
+test('known wrong result: #2613 — replay treats a referenced public directory as the direct build does', t => {
   const { write, run, dictionary, baseline } = routeFixture(t);
   dictionary('');
   write('public/research-wasm/case/engine.wasm', 'wasm');

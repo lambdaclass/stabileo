@@ -9,7 +9,7 @@
  * Every route counts the largest per-language public dictionary chunk, which it loads lazily: a reader loads one.
  */
 import { dictionaryLocale, localeBytes, measuredLocales, measureRouteFiles } from './route-locale-bytes.mjs';
-import { artifactFile, exportRouteBuild, replayRouteBuild } from './route-build-artifact.mjs';
+import { artifactFile, exportRouteBuild, regularOutputFile, replayRouteBuild } from './route-build-artifact.mjs';
 import { routeEngineStub } from './build-route-artifact.mjs';
 import { checkAppLocaleStartup } from './app-locale-startup.mjs';
 import { parseAst } from 'rollup/parseAst';
@@ -77,7 +77,7 @@ function publicLoaderSelectorCount(module) {
 }
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
-  const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } = files;
+  const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync } = files;
   const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   const baselinePath = arg('--baseline');
   const ceilingPath = arg('--ceiling');
@@ -211,7 +211,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         }
         for (const match of source.matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
           const relative = match[1].slice(1).split('?')[0];
-          if (!relative.includes('..') && existsSync(outputFile(relative)) && statSync(outputFile(relative)).isFile()) {
+          if (!relative.includes('..') && regularOutputFile(outDir, relative)) {
             files.add(relative);
             explicitDependencies.add(relative);
           }
