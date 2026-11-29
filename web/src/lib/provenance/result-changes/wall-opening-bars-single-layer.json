@@ -1,0 +1,37 @@
+{
+  "id": "wall-opening-bars-single-layer",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Opening bars of a single-layer wall",
+    "es": "Barras junto a aberturas en tabiques de una capa",
+    "pt": "Barras junto a aberturas em paredes de uma camada",
+    "de": "Öffnungsstäbe einlagiger Wände",
+    "fr": "Barres d’ouverture des voiles à une nappe",
+    "tr": "Tek katlı perdelerde boşluk donatısı",
+    "hu": "Egyrétegű falak nyílásvasai",
+    "zh": "单层配筋墙的洞口钢筋"
+  },
+  "explanation": {
+    "en": "Rerun wall design. Beside an opening a single-layer wall was asked for two Ø16 per side; §11.7.5.1 asks for one Ø16 in a wall with one layer and two in a wall with two, and the check now follows the number of layers.",
+    "es": "Repita el diseño del tabique. Junto a una abertura se pedían dos Ø16 por lado también en tabiques de una sola capa; el artículo 11.7.5.1 pide una barra de 16 mm con una capa y dos con dos capas, y la verificación ahora sigue la cantidad de capas.",
+    "pt": "Refaça o dimensionamento da parede. Junto a uma abertura eram exigidas duas Ø16 por lado também em paredes de uma camada; o 11.7.5.1 pede uma barra de 16 mm com uma camada e duas com duas camadas, e a verificação agora segue o número de camadas.",
+    "de": "Wandbemessung erneuern. Neben einer Öffnung wurden auch bei einlagigen Wänden zwei Ø16 je Seite verlangt; 11.7.5.1 verlangt bei einer Lage einen Ø16 und bei zwei Lagen zwei. Die Prüfung folgt jetzt der Lagenzahl.",
+    "fr": "Recalculez le voile. À côté d’une ouverture, deux Ø16 par côté étaient exigées même pour un voile à une nappe ; l’article 11.7.5.1 demande une barre de 16 mm avec une nappe et deux avec deux nappes, et la vérification suit désormais le nombre de nappes.",
+    "tr": "Perde tasarımını yenileyin. Boşluk yanında tek katlı perdelerde de her yanda iki Ø16 isteniyordu; 11.7.5.1 tek katta bir, iki katta iki adet 16 mm çubuk ister. Kontrol artık kat sayısına göre yapılır.",
+    "hu": "Számítsa újra a falat. Nyílás mellett egyrétegű falnál is oldalanként két Ø16-ot kért; a 11.7.5.1 egy rétegnél egy, két rétegnél két 16 mm-es vasat ír elő, és az ellenőrzés most a rétegszámot követi.",
+    "zh": "请重新计算墙体。洞口旁的单层配筋墙也被要求每侧两根Ø16；第11.7.5.1条规定单层配筋为一根16 mm钢筋、双层为两根，现在验算按配筋层数执行。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-opening-bars-single-layer.md",
+    "heading": "Opening bars of a single-layer wall"
+  }
+}

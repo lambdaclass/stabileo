@@ -7,7 +7,7 @@ const wall = (curtains: 1 | 2, count: number, diameter = 16): WallReinforcement 
 });
 
 describe('§11.7.5.1 bars beside openings follow the number of layers', () => {
-  it.skip('known wrong result: #2670 a single-layer wall needs one Ø16 per side', () => {
+  it('a single-layer wall needs one Ø16 per side', () => {
     expect(wallOpenings(1, wall(1, 1))!.ok).toBe(true);
     expect(wallOpenings(1, wall(1, 1))!.utilization).toBeCloseTo(1, 12);
   });

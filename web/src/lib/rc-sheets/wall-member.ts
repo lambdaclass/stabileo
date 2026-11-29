@@ -114,14 +114,15 @@ export function wallOutOfPlane(o: { length: number; thickness: number; cover: nu
   return out;
 }
 
-/** §11.7.5.1: beside each side of each opening, at least the area of 2Ø16. */
+/** §11.7.5.1: beside each side of each opening, at least the area of 2Ø16 with two layers, 1Ø16 with one. */
 export function wallOpenings(openingCount: number, r: WallReinforcement): WallCheck | null {
   if (!(openingCount > 0)) return null;
-  const need = 2 * area(16);
+  const bars = r.curtains === 1 ? 1 : 2;
+  const need = bars * area(16);
   const have = r.openings ? r.openings.count * area(r.openings.diameter) : 0;
   return {
     category: 'Openings (§11.7.5)', utilization: have > 0 ? need / have : Number.POSITIVE_INFINITY, ok: have >= need - 1e-12,
-    description: `${openingCount} opening(s): ${r.openings ? `${r.openings.count}Ø${r.openings.diameter}` : 'no bars'} beside each side, at least 2Ø16 (${(need * 1e4).toFixed(2)} cm²)`,
+    description: `${openingCount} opening(s): ${r.openings ? `${r.openings.count}Ø${r.openings.diameter}` : 'no bars'} beside each side, at least ${bars}Ø16 (${(need * 1e4).toFixed(2)} cm²)`,
   };
 }
 
