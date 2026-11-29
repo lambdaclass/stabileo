@@ -117,7 +117,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     %{"diagramQuestions" => [%{"question" => "Value?", "unit" => unit, "answer" => answer}]}
   end
 
-  @tag skip: "known wrong result: #1927"
   test "a solver-derived answer carries the unit of its quantity" do
     for kind <- ~w(maxAbs extreme at) do
       assert Assignment.usable_exercise?(authored(@beam, question("moment", "kN·m", kind)))
@@ -161,7 +160,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     assert Assignment.usable_exercise?(authored(@beam, scaled))
   end
 
-  @tag skip: "known wrong result: #1927"
   test "a misspelled model field is refused instead of read as an empty list" do
     assert Assignment.usable_exercise?(authored(@beam))
     assert Assignment.usable_variant?(authored(@beam), 0)
@@ -178,7 +176,6 @@ defmodule StabileoRepo.Schemas.AssignmentTest do
     end
   end
 
-  @tag skip: "known wrong result: #1927"
   test "a member whose ends coincide for every draw is refused even when parameters are declared" do
     unused = %{"params" => %{"values" => %{"L" => %{"min" => 2, "max" => 6, "step" => 1}}}}
     coincident = Map.put(@beam, "nodes", [[0, 0], [0, 0]])

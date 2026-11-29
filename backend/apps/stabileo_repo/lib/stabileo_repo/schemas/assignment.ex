@@ -102,6 +102,8 @@ defmodule StabileoRepo.Schemas.Assignment do
   def usable_exercise?(%{"id" => id}), do: nonblank?(id)
   def usable_exercise?(_), do: false
 
+  @model_fields ~w(nodes elements supports profile fy nodalLoads distributedLoads hinges truss)
+
   defp usable_model?(
          %{"nodes" => [_ | _] = nodes, "elements" => [_ | _] = members, "supports" => supports} =
            model,
@@ -110,23 +112,28 @@ defmodule StabileoRepo.Schemas.Assignment do
     n = length(nodes)
     m = length(members)
 
-    [
-      {nodes, &point?(&1, names)},
-      {members, &member?(&1, n)},
+    Map.drop(model, @model_fields) == %{} and
+      [
+        {nodes, &point?(&1, names)},
+        {members, &member?(&1, nodes)},
       {supports, &support?(&1, n)},
-      {Map.get(model, "nodalLoads", []), &nodal_load?(&1, n, names)},
-      {Map.get(model, "distributedLoads", []), &distributed_load?(&1, m, names)},
-      {Map.get(model, "hinges", []), &hinge?(&1, m)},
-      {Map.get(model, "truss", []), &index?(&1, m)}
-    ]
-    |> Enum.all?(fn {entries, valid?} -> rows?(entries, valid?) end)
+        {Map.get(model, "nodalLoads", []), &nodal_load?(&1, n, names)},
+        {Map.get(model, "distributedLoads", []), &distributed_load?(&1, m, names)},
+        {Map.get(model, "hinges", []), &hinge?(&1, m)},
+        {Map.get(model, "truss", []), &index?(&1, m)}
+      ]
+      |> Enum.all?(fn {entries, valid?} -> rows?(entries, valid?) end)
   end
 
   defp usable_model?(_, _), do: false
 
   defp point?([x, y], names), do: coordinate?(x, names) and coordinate?(y, names)
   defp point?(_, _), do: false
-  defp member?([a, b], n), do: index?(a, n) and index?(b, n) and a != b
+  defp member?([a, b], nodes) do
+    n = length(nodes)
+    index?(a, n) and index?(b, n) and a != b and Enum.at(nodes, a) != Enum.at(nodes, b)
+  end
+
   defp member?(_, _), do: false
 
   defp support?(%{"node" => id, "type" => type}, n),
@@ -192,8 +199,14 @@ defmodule StabileoRepo.Schemas.Assignment do
   defp kinematic?(_), do: false
 
   defp numeric_question?(row, prompt, members) do
-    nonblank?(row[prompt]) and is_binary(row["unit"]) and answer?(row["answer"], members)
+    nonblank?(row[prompt]) and is_binary(row["unit"]) and answer?(row["answer"], members) and
+      unit_of(row["answer"]) in [nil, row["unit"]]
   end
+
+  defp unit_of(%{"kind" => "stress"}), do: "MPa"
+  defp unit_of(%{"force" => "moment"}), do: "kN·m"
+  defp unit_of(%{"force" => force}) when force in ~w(axial shear), do: "kN"
+  defp unit_of(_), do: nil
 
   defp usable_questions?(spec, model) do
     n = length(model["nodes"])

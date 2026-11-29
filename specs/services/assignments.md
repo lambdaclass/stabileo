@@ -27,7 +27,7 @@
 
 Homework and timed exams for Educational mode. A teacher writes a parametric Educational exercise and shares it as an assignment with a short code. A student opens the code with their account and starts an attempt. The server gives that attempt a seed, which picks the student's variant, and a deadline. While the attempt is open the app locks the rest of Stabileo's tools. At the end the app grades the answers and explains the results to the student.
 
-The backend stores the authored exercise as JSON. Before starting a new attempt it checks the prompts and evaluates the assigned seed’s node coordinates and loads, refusing undefined values and zero-length members before allocating a deadline. Structural solving and grading run in the browser. Lives in `stabileo_assignments`; schemas in `stabileo_repo`.
+The backend stores the authored exercise as JSON. At publication it refuses model fields it does not know, members whose two ends are written identically, and a solver-derived answer whose unit is not its quantity's (kN·m for a moment, kN for an axial or shear force, MPa for a stress). Before starting a new attempt it checks the prompts and evaluates the assigned seed’s node coordinates and loads, refusing undefined values and zero-length members before allocating a deadline. Structural solving and grading run in the browser. Lives in `stabileo_assignments`; schemas in `stabileo_repo`.
 
 ## Features
 
