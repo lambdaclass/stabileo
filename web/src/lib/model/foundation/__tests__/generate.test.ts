@@ -323,3 +323,31 @@ it.each([false, true])('known wrong result: #2670 — footing anchorage uses the
   expect([...anchorsFor(bases, { minX: true }).values()]).toEqual([[-1, 0], [-1, 0], [0, 0]]);
   expect([...anchorsFor(bases, { maxX: true }).values()]).toEqual([[0, 0], [0, 0], [1, 0]]);
 });
+
+it.skip('known wrong result: #2670 — a separate interior footing receives only its own wall reaction', () => {
+  modelStore.clear();
+  resultsStore.clear();
+  const base = [0, 1, 2, 3, 4].map(x => modelStore.addNode(x, 0, 0));
+  const top = [0, 1, 2, 3, 4].map(x => modelStore.addNode(x, 0, 3));
+  const quads = base.slice(1).map((n, i) => modelStore.addQuad([base[i]!, n, top[i+1]!, top[i]!], 1, 0.2));
+  const group = modelStore.addGroup('Wall', 'physicalMember', { quads }, { data: { kind: 'wall' } });
+  for (const n of base) modelStore.addSupport(n, 'fixed3d');
+  const soil = modelStore.addSoilProfile('Soil');
+  modelStore.updateSoilProfile(soil, { bearing: { kind: 'allowablePressure', allowableBearingKPa: 200 } });
+  modelStore.setDefaultSoilProfile(soil);
+  const strip = modelStore.addFooting(base[0]!);
+  modelStore.updateFooting(strip, { kind: 'strip', thickness: 0.4, supportedNodeIds: [base[4]!], wallGroupId: group });
+  const single = modelStore.addFooting(base[2]!);
+  const loads = [20, 400, 70, 30, 10];
+  const results = { displacements: [], elementForces: [], quadStresses: [], reactions: base.map((nodeId,i) => ({ nodeId, fx: 0, fy: 0, fz: -loads[i]!, mx: 0, my: 0, mz: 0 })) } as never;
+  resultsStore.setCombinationResults3D(new Map([[1, results]]), new Map([[1, results]]), {} as never);
+  for (const [id, demand] of [[strip, 460], [single, 70]] as const) {
+    const f = modelStore.model.footings.get(id)!;
+    const result = presizeModelFootings([id])[0]!;
+    if (!('size' in result)) throw Error(result.refused);
+    const { B, L, pressure } = result.size;
+    expect((pressure - 25 * f.thickness) * B * L).toBeCloseTo(demand, 8);
+  }
+  const owned = modelStore.model.footings.get(strip)!;
+  expect(new Set([owned.nodeId, ...owned.supportedNodeIds!])).toEqual(new Set([base[0], base[1], base[3], base[4]]));
+});
