@@ -217,6 +217,22 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(Number(s.nameParams!.ps)).toBeCloseTo(30 * PSF, 3);
   });
 
+  it.skip.each(['width', 'panels'] as const)('known wrong result: #2670 — ASCE 7-22 snow mass and derivation at the threshold in %s mode', mode => {
+    const planFor = (pf: number) => buildLoadPlan(input({ gravity: { mode }, tributaryWidth: 1.5,
+      occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: pf / 0.7, ce: 1, ct: 1 } },
+    }));
+    const dry = planFor(0).factors.seismicWeight!.value;
+    for (const psf of [40, 45 - 0.0001, 45, 45 + 0.0001, 50]) {
+      const pf = psf * PSF;
+      const p = planFor(pf);
+      const share = psf > 45 ? 0.15 : 0;
+      expect(p.factors.seismicWeight!.value - dry, String(psf)).toBeCloseTo(share * pf * 36, 8);
+      expect(p.derivation).toContainEqual(expect.objectContaining({
+        key: 'loads.asce7.seismic.derivation.weight22', params: expect.objectContaining({ snow: share, threshold: 45 }),
+      }));
+    }
+  });
+
   it('§12.7.2(4) weighs 20 % of pf as computed, just over 30 psf, not as rounded for its name', () => {
     const W = (pg: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1 } } })).factors.seismicWeight!.value;
     const pgAt = (pf: number) => pf / 0.7;
