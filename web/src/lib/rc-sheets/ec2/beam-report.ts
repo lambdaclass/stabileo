@@ -4,7 +4,7 @@ import type { Fmt } from '../format';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
-import { shearDepth, type BeamEval, type BeamReq } from './beam-row';
+import { shearDepth, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
 type ReqItem = BeamReq['items'][number];
@@ -60,7 +60,7 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
   };
   const legs = Math.max(1, a.stirrups.legs), ab = barArea(sd);
   const perLegProvided = a.stirrups.spacing > 0 ? ab / a.stirrups.spacing : 0;
-  const asl = Math.min(groupsArea(a.bottom), req.top > 0 ? groupsArea(a.top) : groupsArea(a.bottom)) * 1e-4;
+  const asl = shearSteel(a, req.top > 0);
   const fywd = m.fyd * KPA;
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));

@@ -121,6 +121,14 @@ export function shearDepth(d: BeamDemand, c: BeamContext, a: BeamAdopted, hoggin
   }));
 }
 
+/** The longitudinal steel VRd,c reads, m²: the least the adopted bars give at any section on the faces that can be in tension. */
+export function shearSteel(a: BeamAdopted, hogging: boolean): number {
+  return Math.min(...SECTION_NAMES.flatMap((s) => {
+    const g = barsAt(a, s);
+    return [groupsArea(g.bottom), ...(hogging ? [groupsArea(g.top)] : [])];
+  })) * 1e-4;
+}
+
 function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, req: BeamReq, m: Mat): BeamEval {
   const sd = a.stirrups.dia, p = set.p;
   const flex = flexChecks(set, d, c, a, m);
@@ -141,7 +149,7 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, re
   const ab = barArea(sd), legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? ab / a.stirrups.spacing : 0;
   const forShear = Math.max(0, legs * (perLegProvided - req.tPerLeg)) * 1e-4;
-  const asl = Math.min(groupsArea(a.bottom), req.top > 0 ? groupsArea(a.top) : groupsArea(a.bottom)) * 1e-4;
+  const asl = shearSteel(a, req.top > 0);
   const cap = shearCapacity(d.b, shearDepth(d, c, a, req.top > 0), asl, forShear, m, p, req.sigmaCp, req.neglect ? p.cotThetaMax : req.cot);
   const rhoW = a.stirrups.spacing > 0 ? (legs * ab * 1e-4) / (a.stirrups.spacing * d.b) : 0;
   const al = a.torsionLong;

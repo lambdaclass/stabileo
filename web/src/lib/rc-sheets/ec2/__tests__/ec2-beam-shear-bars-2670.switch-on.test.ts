@@ -17,7 +17,7 @@ const cage = (bottom: BarGroup[], at?: BeamAdopted['at']): BeamAdopted => ({ bot
 const capacity = (a: BeamAdopted) => rulesFor('en1992-1-1').beamRow(demand, ctx, a, fmt).verifications.find((v) => v.label === 'rcSheets.v.shear')!.capacity;
 
 describe('EC2 beam shear reads the bars at each section', () => {
-  it.skip('known wrong result: #2670 takes VRd,c from the section with the least tension steel when a section is curtailed', () => {
+  it('takes VRd,c from the section with the least tension steel when a section is curtailed', () => {
     const curtailed = cage([{ count: 8, dia: 20 }], { start: { top, bottom: [{ count: 4, dia: 20 }] } });
     expect(capacity(curtailed)).toBe(capacity(cage([{ count: 4, dia: 20 }])));
     expect(capacity(curtailed)).not.toBe(capacity(cage([{ count: 8, dia: 20 }])));
