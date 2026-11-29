@@ -87,7 +87,11 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(table.locator('thead')).toContainText('Posición');
     await expect(ws.getByTestId('rc-punch-position')).toHaveText(['Columna interior']);
     const row = ws.getByTestId('rc-row').first();
-    await expect(row.locator('td.stc')).toHaveText(/^(Verifica|Holgada|No verifica)$/);
+    const perimeterReaction = 561.9622262194194;
+    const applied = loads.length * 12 + N ** 2 * 0.2 * 25;
+    const demand = 1.4 * (applied - perimeterReaction);
+    await expect(row.locator('td.n').nth(0)).toHaveText(demand.toFixed(1).replace('.', ','));
+    await expect(row.locator('td.stc')).toHaveText('Verifica');
     await row.click();
     const checks = ws.getByTestId('rc-checks').first();
     await expect(checks.locator('tbody tr').first().locator('td').first()).toHaveText('Punzonado');
@@ -124,6 +128,14 @@ if (BUILD_FEATURES.proRcSheets) {
     const num = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'));
     const ties = view.getByTestId('rc-bbs-row').filter({ hasText: 'Estribo cerrado' });
     expect(await ties.count()).toBeGreaterThan(0);
+    const columnTie = ties.filter({ hasText: 'C1s/N0' }).filter({ has: page.locator('td:nth-child(2)', { hasText: /^6$/ }) });
+    await expect(columnTie).toHaveCount(1);
+    const diameter = 0.006, cover = 0.03, side = 0.40 - 2 * cover - diameter;
+    const radius = (4 * diameter + diameter) / 2;
+    const straight = 4 * (side - 2 * radius);
+    const arcs = radius * (3 * Math.PI / 2 + 2 * 3 * Math.PI / 4);
+    const tails = 2 * Math.max(6 * diameter, 0.075);
+    await expect(columnTie.locator('td').nth(6)).toHaveText((straight + arcs + tails).toFixed(2).replace('.', ','));
     for (const tie of (await ties.all()).slice(0, 4)) {
       const cells = await tie.locator('td').allTextContents();
       const unit = num(cells[cells.length - 4]!);
