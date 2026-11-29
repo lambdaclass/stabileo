@@ -26,7 +26,7 @@ const SNAP: Record<string, RegExp> = {
   zh: /突跳/, de: /Durchschl|sprung|spring/i, fr: /claqu|saut/i, tr: /sıçra/i,
 };
 
-it.fails('known wrong result: #2595 no locale claims a snap where the solver only failed to find an equilibrium', () => {
+it('no locale claims a snap where the solver only failed to find an equilibrium', () => {
   for (const [locale, s] of Object.entries(translations)) {
     for (const key of ['runNote', 'cusp', 'interactive', 'lost', 'startLost'] as const) {
       expect(s[key], `${locale}.${key}`).not.toMatch(SNAP[locale]);

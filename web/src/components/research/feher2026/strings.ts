@@ -404,7 +404,7 @@ const it: Strings = {
   convention: 'Come Θ e Δ si traducono nelle tangenti agli estremi è stato stabilito confrontandosi con le figure. Θ è la metà della differenza delle tangenti e Δ la loro somma: θ(A) = Θ + Δ/2, θ(B) = Δ/2 − Θ. Con questa lettura le forme della Figura 9(c) cadono sugli angoli del rettangolo, dove la Figura 9(b) le indica; con Δ come semisomma cadrebbero a metà dei suoi lati.',
   runHeading: 'Cosa mostra l’esecuzione',
   runText: 'Ogni stato campionato è stabile e nessuno salta rispetto al vicino: l’altezza del punto medio passa con continuità da y(1/2) = {start} sull’arco a {end} sulla forma invertita, con gli stessi angoli agli incastri.',
-  cusp: 'Il rettangolo deve aggirare la cuspide, vicino a (Θ, Δ) = (1.2; 1.2). Con il suo angolo opposto a Δ = 0.6 la lamina torna come arco. Con Θ = 1.05, il solutore non trova un equilibrio vicino e la lamina potrebbe scattare. Una possibile piega spiegherebbe l’arresto.',
+  cusp: 'Il rettangolo deve aggirare la cuspide, vicino a (Θ, Δ) = (1.2; 1.2). Con il suo angolo opposto a Δ = 0.6 la lamina torna come arco. Con Θ = 1.05, il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto.',
   tryBelow: 'Prova Δ = 0.6',
   tryFold: 'Prova Θ = 1.05',
   limitsHeading: 'Limiti',
@@ -427,7 +427,7 @@ const it: Strings = {
   paper: 'Preprint (arXiv:2509.12916v1)',
   journal: 'Versione su rivista',
 
-  interactive: 'L’app si apre sul caso dell’articolo. I suoi cursori cambiano il carico, come è distribuito, il numero di aste e l’angolo opposto del rettangolo, e il calcolo riparte quando confermi la modifica; “Torna all’articolo” ripristina la Sezione 3.4. Con un carico più leggero la cuspide si sposta e lo stesso rettangolo riporta l’arco; con uno più pesante il solutore non trova un equilibrio vicino e la lamina potrebbe scattare. Una possibile piega spiegherebbe l’arresto.',
+  interactive: 'L’app si apre sul caso dell’articolo. I suoi cursori cambiano il carico, come è distribuito, il numero di aste e l’angolo opposto del rettangolo, e il calcolo riparte quando confermi la modifica; “Torna all’articolo” ripristina la Sezione 3.4. Con un carico più leggero la cuspide si sposta e lo stesso rettangolo riporta l’arco; con uno più pesante il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto.',
   tryLight: 'Prova q = 1.5',
   tryHeavy: 'Prova q = 4',
   why: {
@@ -453,7 +453,7 @@ const it: Strings = {
   atPaper: 'Si mostra il caso dell’articolo: Sezione 3.4.',
   changed: 'Modificato rispetto all’articolo: {list}.',
   cornerShort: 'angolo opposto',
-  startLost: 'Il solutore non raggiunge lo stato iniziale a Θ = 1, Δ = 0 durante il caricamento. Una possibile interpretazione è uno scatto dell’arco. Prova un q più basso.',
+  startLost: 'Il solutore non è riuscito a verificare un arco iniziale stabile con questo carico (Θ = 1, Δ = 0). Il percorso non viene mostrato. Prova un q più basso.',
 
   caseLabel: 'Vista',
   tabs: { strip: 'Lamina', path: 'Percorso' },
@@ -476,7 +476,7 @@ const it: Strings = {
   run: 'Ricalcola in tempo reale', stop: 'Ferma', restart: 'Riavvia',
   computing: 'Calcolo con Stabileo…',
   error: 'Il solutore non è riuscito a caricarsi o a completare. Il risultato precedente resta disponibile.',
-  lost: 'Il solutore non ha trovato un equilibrio vicino a Θ = {t}, Δ = {d} e ha interrotto il tracciamento. Una possibile interpretazione fisica è lo scatto della lamina.',
+  lost: 'Il solutore non è riuscito a verificare l’equilibrio successivo vicino a Θ = {t}, Δ = {d}.',
   back: 'La lamina è tornata come arco: questo rettangolo non aggira la cuspide.',
   inverted: 'La lamina è finita invertita, senza salti.',
   jumped: 'Vicino a Θ = {t}, Δ = {d} la soluzione calcolata cambia ramo. Uno scatto fisico della lamina è una possibile interpretazione.',
