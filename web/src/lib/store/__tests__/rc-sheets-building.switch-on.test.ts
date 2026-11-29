@@ -56,7 +56,7 @@ describe('the seven-storey example in the sheets', () => {
   }, 600_000);
 });
 
-it.skip('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing', async () => {
+it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing', async () => {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample('pro-edificio-7p').load();
   ensurePhysicalModel();
