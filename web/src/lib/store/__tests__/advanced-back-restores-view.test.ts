@@ -266,6 +266,17 @@ describe('a 2D ↔ 3D switch closes what the new dimension does not have', () =>
     expect(resultsStore.pendingView?.diagram).toBe('moment');
   });
 
+  for (const diagram of ['momentZ', 'none'] as const) {
+    it.skip(`known wrong result: #1927 — a planar switch preserves the spatial static preference ${diagram}`, () => {
+      solve(true, diagram);
+      resultsStore.setModalResult3D(modal3D());
+      resultsStore.leaveDimension(false);
+      expect(resultsStore.diagramType).toBe('none');
+      resultsStore.clear();
+      expect(resultsStore.pendingView?.diagram).toBe(diagram);
+    });
+  }
+
   it('a 3D envelope survives a 3D function opened and closed', () => {
     resultsStore.setResults3D(r3('static3d'));
     resultsStore.setCombinationResults3D(new Map(), new Map([[2, r3('combo3d')]]), { maxAbsResults3D: r3('env3d') } as unknown as FullEnvelope3D);
