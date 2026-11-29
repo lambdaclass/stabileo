@@ -9,7 +9,9 @@ import { liveSolveBusy, trackLiveSolve } from '../../engine/live-calc-state';
 
 const firstLoadValue = () => {
   const d = modelStore.model.loads[0].data as { qI?: number; p?: number; fz?: number; fy?: number };
-  return d.qI ?? d.p ?? d.fz ?? d.fy;
+  const value = d.qI ?? d.p ?? d.fz ?? d.fy;
+  if (value === undefined) throw new Error('The example needs a load for the slider');
+  return value;
 };
 
 beforeEach(async () => {
@@ -28,7 +30,7 @@ afterEach(() => {
 
 describe('Explore while a live solve is running', () => {
   it('waits for it, then applies only the latest value', async () => {
-    const base = firstLoadValue()!;
+    const base = firstLoadValue();
     whatIf.open();
     let finish!: () => void;
     const solving = trackLiveSolve(() => new Promise<void>((done) => { finish = done; }));
