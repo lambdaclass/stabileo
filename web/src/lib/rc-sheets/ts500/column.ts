@@ -5,7 +5,7 @@ import { unverifiedColumn, barCount, columnLabel, innerCrossties, patternInner, 
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { lapOf, lbOf, toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
-import { stackStep, stepCheck } from '../column-stack';
+import { stockLapBasis, stackStep, stepCheck } from '../column-stack';
 import {
   anyTension, areaOf, axis, clearOk, crosstiesOf, evenLayout, governing, sectionOf, shearRatios, tieDiaFor, tieMaxOf, tuplesOf, utilOf,
   type AxisResult, type CaseResult, type Tuple,
@@ -235,6 +235,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos,
     status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
+    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, spliceOf, dia => lapOf(t, dia, false, 1)),
     ...(stack.fromBelow ? { lap: { length: splice, tension } } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),

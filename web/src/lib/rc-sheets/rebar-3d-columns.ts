@@ -1,6 +1,6 @@
 import { confinedTies, jointRise, type ColumnRow } from './column-row';
 import { columnLayout } from './column-layout';
-import { columnTieLayout, type ColumnTieLayout } from './column-ties';
+import { columnTieLayout } from './column-ties';
 import { tiePaths, type TiePath } from './column-tie-path';
 import { hoop, tieAcross, type PieceOptions } from './schedule/pieces';
 import { columnBarPieces, columnDowel, columnStorey, storeyBars, storeyRun } from './column-run';
@@ -12,8 +12,6 @@ const inward = (x: number, y: number): [number, number] => {
   const l = Math.hypot(x, y);
   return l > 1e-9 ? [-x / l, -y / l] : [1, 0];
 };
-
-const lapFrom = (l: ColumnTieLayout) => l.lap?.from ?? 0;
 
 export function columnBars3d(rows: readonly ColumnRow[], r: ColumnRow, f: Frame, o: PieceOptions, R: BendRules): Rebar3d[] {
   const out: Rebar3d[] = [];
@@ -32,10 +30,9 @@ export function columnBars3d(rows: readonly ColumnRow[], r: ColumnRow, f: Frame,
     }
   }
   if (s.dowels) {
-    const lap = r.lap?.length ?? 0, mid = floor + lapFrom(layout);
     for (const bar of columnLayout(r, a, r.cover, r.aggregate).bars) {
-      const shape = columnDowel(r, bar.dia, R), n = inwardOf(bar, r), c = lapOffset(bar.dia, bar.dia);
-      out.push(barOf(shape, laid(shape, f, (u) => [bar.x + c * n[0], bar.y + c * n[1], mid - lap + u]), { ...base, kind: 'dowel', tone: 'dowel' }));
+      const { shape, from } = columnDowel(r, s.down, bar.dia, R, o.code), n = inwardOf(bar, r), c = lapOffset(bar.dia, bar.dia);
+      out.push(barOf(shape, laid(shape, f, (u) => [bar.x + c * n[0], bar.y + c * n[1], from + u]), { ...base, kind: 'dowel', tone: 'dowel' }));
     }
   }
   const t = a.tieDia, d = t / 1000;

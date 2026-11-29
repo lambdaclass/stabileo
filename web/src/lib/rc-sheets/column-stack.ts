@@ -49,6 +49,12 @@ export function stepCheck(step: StackStep | null, fmt: Fmt, clause: string): Che
     : check('rcSheets.v.colCrank', true, { clause, demand: at, capacity: `< ${fmt(CRANK_LIMIT * 100, 1)} cm · 1:${fmt(1 / CRANK_SLOPE, 0)}` });
 }
 
+export function stockLapBasis(diameters: readonly number[], largest: number, own: (dia: number) => number, tension: (dia: number) => number) {
+  const lowerAnchorage: Record<number, { own: number; tension: number }> = {};
+  for (const dia of new Set([...diameters, largest])) lowerAnchorage[dia] = { own: own(dia), tension: tension(dia) };
+  return { stockLap: own(largest), lowerAnchorage };
+}
+
 export function mixedLap(own: number, below: number | undefined, lap: (dia: number) => number, development: (dia: number) => number): number {
   if (below === undefined || below === own) return lap(own);
   return Math.max(lap(Math.min(own, below)), development(Math.max(own, below)));

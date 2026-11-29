@@ -7,7 +7,7 @@ import { unverifiedColumn, barCount, barsInTension, columnArea, columnBars, colu
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { EC2_BENDS, lapLength, matOf, minClear, shearCapacity, type Ec2Set, type Mat } from './basis';
-import { stackStep, stepCheck } from '../column-stack';
+import { stockLapBasis, stackStep, stepCheck } from '../column-stack';
 
 const KPA = 1000;
 const RESTRAINED = 0.15;
@@ -256,7 +256,8 @@ export function makeColumnRow(set: Ec2Set) {
       proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : first.iterations,
       checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
       verifications, combos, status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
-      ...(stack.fromBelow ? { lap: { length: lap } } : {}),
+      ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => lapLength(m, dia, true), dia => lapLength(m, dia, true)),
+    ...(stack.fromBelow ? { lap: { length: lap } } : {}),
       ...(stack.onFooting ? { onFooting: true as const } : {}),
       ...(step ? { step } : {}),
       tieFloor: tieFloorOf(c),

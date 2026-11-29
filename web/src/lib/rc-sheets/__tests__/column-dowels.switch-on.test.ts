@@ -158,7 +158,7 @@ describe('a footing\'s dowels', () => {
 
 describe('known wrong result: #2670 stock laps and separate column dowels', () => {
   const bars = { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
-  it.skip.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
+  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
     const rules = rulesFor(code), o = { code, slabCover: 0.025 };
     for (const L of [3, 13]) {
       const d = { ...storey(0, 0.4, 1500, 5), length: L };
@@ -178,7 +178,7 @@ describe('known wrong result: #2670 stock laps and separate column dowels', () =
     }
   });
 
-  it.skip('anchors the separate dowel below the lower joint and reaches the full upper seismic lap in the schedule and model', async () => {
+  it('anchors the separate dowel below the lower joint and reaches the full upper seismic lap in the schedule and model', async () => {
     const code = 'cirsoc201-2025', o = { code, slabCover: 0.025 } as const;
     const low = columnRow(storey(0, 0.45, 1500, 5), ctx, bars, f);
     const upper = columnRow(storey(1, 0.25, 800, 5), ctx, bars, f, { fromBelow: true, belowDia: 16, offset: 0.1 });

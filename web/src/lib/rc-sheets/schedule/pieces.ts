@@ -163,7 +163,7 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   for (const { dia, count, e: eBar } of groups) {
     for (const pc of columnBarPieces(run, dia, eBar, R)) pieces.push({ kind: pc.kind, count: count * pc.count, shape: pc.shape });
   }
-  if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, dia, R) });
+  if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, s.down, dia, R, o.code).shape });
   const t = r.adopted.tieDia, d = t / 1000;
   const layout = columnTieLayout(r, o.code, { endZones: o.endZones });
   const n = layout.ties.length, nc = confinedTieCount(layout);

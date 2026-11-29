@@ -54,6 +54,7 @@ const offsetTo = (r: ColumnRow, up: ColumnRow) => { const s = faceSteps(r, up); 
 
 export interface ColumnStorey {
   up?: ColumnRow;
+  down?: ColumnRow;
   /** How far the faces of the storey above step in, m. */
   e: number;
   /** Its bars go on into the storey above, cranked in to lap beside that storey's. */
@@ -68,7 +69,7 @@ export function columnStorey(rows: readonly ColumnRow[], r: ColumnRow): ColumnSt
   const up = above(rows, r), down = below(rows, r);
   const e = up ? offsetTo(r, up) : 0;
   const hooked = !up || e >= CRANK_LIMIT - 1e-6;
-  return { up, e, cranked: !hooked, hooked, dowels: !!down && offsetTo(down, r) >= CRANK_LIMIT - 1e-6 };
+  return { up, down, e, cranked: !hooked, hooked, dowels: !!down && offsetTo(down, r) >= CRANK_LIMIT - 1e-6 };
 }
 
 /** Where a storey's lap with the bars from below starts, m up from its bottom node: the face of the joint below, or the start of the middle half under chapter 18; its node where nothing laps. */
@@ -88,7 +89,7 @@ export interface StoreyRun {
 
 export function storeyRun(r: ColumnRow, s: ColumnStorey, code: SheetCode): StoreyRun {
   const from = lapStart(r, code), lapUp = s.up?.lap?.length ?? 0;
-  const own = r.lap?.length ?? lapUp;
+  const own = r.stockLap ?? 0;
   if (s.hooked || !s.up) return { from, top: r.length + jointRise(r.demand, 'top') - r.cover, crankAt: null, own };
   const up = s.up, startUp = lapStart(up, code);
   const crankAt = r.length + (s.e > 1e-3 ? jointRise(up.demand, 'bottom') : startUp);
@@ -141,6 +142,7 @@ export const straightBar = (length: number, dia: number, R: BendRules): BarShape
 export function runPieces(length: number, lap: number, dia: number, R: BendRules, topOf: (length: number) => BarShape): Array<{ shape: BarShape; count: number }> {
   const whole = topOf(length);
   if (developedLength(whole) <= STOCK + 1e-9 || lap >= STOCK / 2) return [{ shape: whole, count: 1 }];
+  if (!(lap > 0)) throw new Error('rcSheets.bbs.unresolvedCuts');
   const extra = developedLength(whole) - length;
   let n = 2;
   while ((length + (n - 1) * lap) / n + extra > STOCK + 1e-9 && n < 20) n++;
@@ -162,5 +164,11 @@ export function columnBarPieces(run: StoreyRun, dia: number, e: number, R: BendR
   return pieces.map((pc, i) => ({ kind: i === pieces.length - 1 ? 'cranked' as const : 'column' as const, ...pc }));
 }
 
-/** A separate dowel where the faces below step in 75 mm or more: twice the storey's lap, half each side of where its lap starts. */
-export const columnDowel = (r: ColumnRow, dia: number, R: BendRules): BarShape => straightBar(2 * (r.lap?.length ?? 0), dia, R);
+export function columnDowel(r: ColumnRow, down: ColumnRow | undefined, dia: number, R: BendRules, code: SheetCode) {
+  const base = down?.lowerAnchorage?.[dia];
+  if (!base || !r.lap) throw new Error('rcSheets.bbs.unresolvedCuts');
+  const anchorage = r.lap.tension !== false || r.confinement ? base.tension : base.own;
+  const lowerFace = jointRise(r.demand, 'bottom') - (r.demand.joints?.bottom ?? 0);
+  const from = lowerFace - anchorage, to = lapStart(r, code) + r.lap.length;
+  return { from, shape: straightBar(to - from, dia, R) };
+}

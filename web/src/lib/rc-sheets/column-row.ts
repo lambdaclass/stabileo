@@ -9,7 +9,7 @@ import { ACI_BENDS, barArea, roundDown } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap } from '../codes/cirsoc201/anchorage';
-import { mixedLap, stackStep, stepCheck, type StackStep } from './column-stack';
+import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { mainCoverCheck } from './beam-row';
 import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
@@ -120,6 +120,8 @@ export interface ColumnRow {
   generous: boolean;
   steps: StepGroup[];
   /** The splice of the bars from the storey below (or the footing's dowels), just above its floor; `from`: where it starts over the face of the joint below, m, as the elevation draws it. */
+  stockLap?: number;
+  lowerAnchorage?: Record<number, { own: number; tension: number }>;
   lap?: { length: number; tension?: boolean; from?: number };
   /** The bottom storey, whose bars lap with its footing's dowels. */
   onFooting?: true;
@@ -589,6 +591,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos,
     status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
+    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => columnSplice(c, dia, tension, lapLayout).length, dia => columnSplice(c, dia, true, lapLayout).length),
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
