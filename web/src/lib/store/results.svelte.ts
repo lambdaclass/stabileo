@@ -136,6 +136,7 @@ function createResultsStore() {
   let diagramType = $state<DiagramType>('none');
   /** Remembers last user-visible diagram so live-calc can restore it after clear() */
   let _lastDiagramType: DiagramType = 'none';
+  let diagramHiddenBySwitch: DiagramType | null = null;
   /*
    * What was on screen when the results were last cleared — the diagram and
    * the case, combination or envelope it was drawn for — so that a re-solve
@@ -625,11 +626,11 @@ function createResultsStore() {
      * fresh-solve publishes, which already reset the workspace around them.
      */
     set diagramType(v: DiagramType) {
+      diagramHiddenBySwitch = null;
       diagramType = v;
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
       if (v !== 'none') {
         _lastDiagramType = v;
-        // Picked while a re-solve is pending: that is the view to come back to.
-        if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
         _onDiagramShown?.();
       }
       screen.pick(v);
@@ -878,7 +879,9 @@ function createResultsStore() {
       if (!drawable(diagramType, to3D)) {
         const valid = to3D ? STATIC_DIAGRAMS_3D : STATIC_DIAGRAMS_2D;
         const back = h && valid.includes(h.diagram) ? h.diagram : 'deformed';
+        const previous = h?.diagram ?? diagramType;
         diagramType = (to3D ? results3D : results) === null ? 'none' : back;
+        diagramHiddenBySwitch = diagramType === 'none' ? previous : null;
       }
       if (_viewBeforeClear && FUNCTION_DIAGRAMS.includes(_viewBeforeClear.diagram)) {
         _viewBeforeClear = { ..._viewBeforeClear, diagram: h?.diagram ?? _lastDiagramType };
@@ -1093,6 +1096,7 @@ function createResultsStore() {
     },
 
     setResults(r: AnalysisResults, preserveDiagram = false) {
+      diagramHiddenBySwitch = null;
       _onStaticPublish?.(r, '2d');
       r = drawn(r);
       screen.published([r]);
@@ -1157,13 +1161,14 @@ function createResultsStore() {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
-          diagram: shown,
+          diagram: shown === 'none' ? diagramHiddenBySwitch ?? shown : shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
           named: liveViewedEnvelope3D()?.definition,
           reactions: _held ? _held.showReactions : showReactions,
         };
       }
+      diagramHiddenBySwitch = null;
       // The held view described the results this clear throws away.
       _held = null;
       _onStaticPublish?.(null, '2d');
@@ -1235,7 +1240,7 @@ function createResultsStore() {
      * taken from the old one's results does not describe the new one — its
      * case or combination ids name something else there.
      */
-    forgetView() { _viewBeforeClear = null; screen.release(); },
+    forgetView() { _viewBeforeClear = null; diagramHiddenBySwitch = null; screen.release(); }
 
     /**
      * After a re-solve: show again what was on screen before the edit cleared
@@ -1277,6 +1282,7 @@ function createResultsStore() {
     },
 
     setResults3D(r: AnalysisResults3D, preserveDiagram = false) {
+      diagramHiddenBySwitch = null;
       _onStaticPublish?.(r, '3d');
       if (_normalise3D) r = _normalise3D(r);
       r = freezeResult(r);
