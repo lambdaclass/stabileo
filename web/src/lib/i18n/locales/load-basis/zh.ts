@@ -200,6 +200,7 @@ const messages: Translations = {
   "loads.asce7.seismic.derivation.mce": "反应谱（§11.4.4，场地类别 {site}）：SDS = 2/3·{sms} = {sds} g，SD1 = 2/3·{sm1} = {sd1} g。",
   "loads.asce7.seismic.derivation.category": "风险类别 {rc}，Ie = {ie}（表 1.5-2），抗震设计类别 {sdc}（§11.6）。表 12.2-1：R = {r}，Cd = {cd}，Ω0 = {omega0}。ρ = {rho}（§12.3.4）。",
   "loads.asce7.seismic.derivation.weight": "有效地震重量 W（§12.7.2）包括自重和恒荷载、储藏区活荷载的 {share}、楼面隔墙荷载 {partition} kN/m²，以及 pf 超过 30 psf 时设计雪荷载的 {snow}。",
+  "loads.asce7.seismic.derivation.weight22": "有效地震重量 W（§12.7.2）包括自重和恒荷载、储藏区活荷载的 {share}、楼面隔墙荷载 {partition} kN/m²，以及 pf 超过 {threshold} psf 时设计雪荷载的 {snow}。",
   "loads.asce7.seismic.derivation.period": "周期（§12.8.2）：Ta = Ct·hn^x = {ct}·{hn}^{x} = {ta} s（式 12.8-7），Cu = {cu}（表 12.8-1），T = {t} s。",
   "loads.asce7.seismic.derivation.cs": "Cs（§12.8.1.1）：SDS/(R/Ie) = {base}，周期对应的上限为 {cap}，下限 0.044·SDS·Ie ≥ 0.01 = {min}，由 S1 得到的下限为 {minS1}。Cs = {cs}。",
   "loads.asce7.seismic.derivation.baseShear": "V = Cs·W = {cs}·{w} = {v} kN（式 12.8-1）。Fx = Cvx·V，k = {k}（§12.8.3）。E 工况取 ρ·QE，其中 ρ = {rho}。",

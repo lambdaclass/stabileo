@@ -200,6 +200,7 @@ const messages: Translations = {
   "loads.asce7.seismic.derivation.mce": "Spectrum (§11.4.4, site class {site}): SDS = 2/3·{sms} = {sds} g, SD1 = 2/3·{sm1} = {sd1} g.",
   "loads.asce7.seismic.derivation.category": "Risk Category {rc}, Ie = {ie} (Table 1.5-2), Seismic Design Category {sdc} (§11.6); Table 12.2-1: R = {r}, Cd = {cd}, Ω0 = {omega0}; ρ = {rho} (§12.3.4).",
   "loads.asce7.seismic.derivation.weight": "Effective seismic weight W (§12.7.2): self-weight and dead loads, {share} of the live load in storage areas, partitions {partition} kN/m² of floor, {snow} of the design snow load where pf is over 30 psf.",
+  "loads.asce7.seismic.derivation.weight22": "Effective seismic weight W (§12.7.2): self-weight and dead loads, {share} of the live load in storage areas, partitions {partition} kN/m² of floor, {snow} of the design snow load where pf is over {threshold} psf.",
   "loads.asce7.seismic.derivation.period": "Period (§12.8.2): Ta = Ct·hn^x = {ct}·{hn}^{x} = {ta} s (Eq. 12.8-7), Cu = {cu} (Table 12.8-1), T = {t} s.",
   "loads.asce7.seismic.derivation.cs": "Cs (§12.8.1.1): SDS/(R/Ie) = {base}, period cap {cap}, minimum 0.044·SDS·Ie ≥ 0.01 = {min}, S1 minimum = {minS1}; Cs = {cs}.",
   "loads.asce7.seismic.derivation.baseShear": "V = Cs·W = {cs}·{w} = {v} kN (Eq. 12.8-1); Fx = Cvx·V with k = {k} (§12.8.3); the E case is ρ·QE with ρ = {rho}.",

@@ -202,6 +202,7 @@ const messages: Translations = {
   "loads.asce7.seismic.derivation.mce": "Spektrum (§11.4.4, Baugrundklasse {site}): SDS = 2/3·{sms} = {sds} g, SD1 = 2/3·{sm1} = {sd1} g.",
   "loads.asce7.seismic.derivation.category": "Risikokategorie {rc}, Ie = {ie} (Tabelle 1.5-2), Erdbebenbemessungskategorie {sdc} (§11.6); Tabelle 12.2-1: R = {r}, Cd = {cd}, Ω0 = {omega0}; ρ = {rho} (§12.3.4).",
   "loads.asce7.seismic.derivation.weight": "Wirksames Erdbebengewicht W (§12.7.2): Eigengewicht und ständige Lasten, {share} der Nutzlast in Lagerflächen, Trennwände {partition} kN/m² Geschossfläche, {snow} der Bemessungsschneelast bei pf über 30 psf.",
+  "loads.asce7.seismic.derivation.weight22": "Wirksames Erdbebengewicht W (§12.7.2): Eigengewicht und ständige Lasten, {share} der Nutzlast in Lagerflächen, Trennwände {partition} kN/m² Geschossfläche, {snow} der Bemessungsschneelast bei pf über {threshold} psf.",
   "loads.asce7.seismic.derivation.period": "Periode (§12.8.2): Ta = Ct·hn^x = {ct}·{hn}^{x} = {ta} s (Gl. 12.8-7), Cu = {cu} (Tabelle 12.8-1), T = {t} s.",
   "loads.asce7.seismic.derivation.cs": "Cs (§12.8.1.1): SDS/(R/Ie) = {base}, Grenze nach Periode {cap}, Minimum 0,044·SDS·Ie ≥ 0,01 = {min}, Minimum aus S1 = {minS1}; Cs = {cs}.",
   "loads.asce7.seismic.derivation.baseShear": "V = Cs·W = {cs}·{w} = {v} kN (Gl. 12.8-1); Fx = Cvx·V mit k = {k} (§12.8.3); der Lastfall E ist ρ·QE mit ρ = {rho}.",

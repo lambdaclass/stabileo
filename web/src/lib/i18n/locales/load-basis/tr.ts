@@ -201,6 +201,7 @@ const messages: Translations = {
   "loads.asce7.seismic.derivation.mce": "Spektrum (§11.4.4, zemin sınıfı {site}): SDS = 2/3·{sms} = {sds} g, SD1 = 2/3·{sm1} = {sd1} g.",
   "loads.asce7.seismic.derivation.category": "Risk kategorisi {rc}, Ie = {ie} (Tablo 1.5-2), deprem tasarım kategorisi {sdc} (§11.6); Tablo 12.2-1: R = {r}, Cd = {cd}, Ω0 = {omega0}; ρ = {rho} (§12.3.4).",
   "loads.asce7.seismic.derivation.weight": "Etkin deprem ağırlığı W (§12.7.2): öz ağırlık ve sabit yükler, depolama alanlarında hareketli yükün {share} kadarı, bölme duvarlar {partition} kN/m², pf 30 psf’yi aşarsa tasarım kar yükünün {snow} kadarı.",
+  "loads.asce7.seismic.derivation.weight22": "Etkin deprem ağırlığı W (§12.7.2): öz ağırlık ve sabit yükler, depolama alanlarında hareketli yükün {share} kadarı, bölme duvarlar {partition} kN/m², pf {threshold} psf’yi aşarsa tasarım kar yükünün {snow} kadarı.",
   "loads.asce7.seismic.derivation.period": "Periyot (§12.8.2): Ta = Ct·hn^x = {ct}·{hn}^{x} = {ta} s (Denk. 12.8-7), Cu = {cu} (Tablo 12.8-1), T = {t} s.",
   "loads.asce7.seismic.derivation.cs": "Cs (§12.8.1.1): SDS/(R/Ie) = {base}, periyot sınırı {cap}, en az 0,044·SDS·Ie ≥ 0,01 = {min}, S1 alt sınırı = {minS1}; Cs = {cs}.",
   "loads.asce7.seismic.derivation.baseShear": "V = Cs·W = {cs}·{w} = {v} kN (Denk. 12.8-1); Fx = Cvx·V, k = {k} (§12.8.3); E yüklemesi ρ·QE, ρ = {rho}.",

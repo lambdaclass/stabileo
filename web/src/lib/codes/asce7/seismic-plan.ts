@@ -14,7 +14,7 @@ import { PSF } from './refs';
 
 export const STORAGE_SHARE = 0.25;
 export const PARTITION_MIN_KNM2 = 10 * PSF;
-export const SNOW_IN_W_LIMIT_KNM2 = 30 * PSF;
+const SNOW_IN_W_LIMIT_PSF = 45;
 export const ACCIDENTAL = 0.05;
 
 export interface Asce7Detail extends SeismicPlanDetail {
@@ -71,16 +71,15 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   // §12.7.2(2): partitions in the floor loads, or a partition weight typed here, bring at least the minimum.
   const partition = (input.partitionLive ?? 0) > 0 || (ci.partitionKNm2 ?? 0) > 0 ? Math.max(ci.partitionKNm2 ?? 0, PARTITION_MIN_KNM2) : 0;
   const snowCase = cases.findIndex((c) => c.type === 'S' && c.nameKey === 'snow.case.balanced');
-  // §12.7.2(4): 20 % of the uniform design snow load whatever the slope, pf, where pf exceeds 30 psf; pf as computed, not as named.
   const flat = sink.snowFlat?.caseIndex === snowCase ? sink.snowFlat : undefined;
   const pf = flat?.pf ?? (snowCase >= 0 ? Number(cases[snowCase]!.nameParams?.pf ?? 0) : 0);
-  const includesSnow = pf > SNOW_IN_W_LIMIT_KNM2;
-  const weigh = familySeismicMass(input, levels, sink, includesSnow ? snowCase : -1, flat?.distributed, flat?.nodal);
+  const snowShare = pf > SNOW_IN_W_LIMIT_PSF * PSF ? 0.15 : 0;
+  const weigh = familySeismicMass(input, levels, sink, snowShare ? snowCase : -1, flat?.distributed, flat?.nodal);
   for (const lv of elevated) {
     const partitionPressure = input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition;
-    weigh(levels.indexOf(lv), share, roofKey ? roofShare : share, partitionPressure, includesSnow ? 0.2 : 0);
+    weigh(levels.indexOf(lv), share, roofKey ? roofShare : share, partitionPressure, snowShare);
   }
-  derivation.push(msg('loads.asce7.seismic.derivation.weight', { share, partition: round(partition, 3), snow: includesSnow ? 0.2 : 0 }));
+  derivation.push(msg('loads.asce7.seismic.derivation.weight22', { threshold: SNOW_IN_W_LIMIT_PSF, share, partition: round(partition, 3), snow: snowShare }));
   const W = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(W > 0)) { unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return none; }
 

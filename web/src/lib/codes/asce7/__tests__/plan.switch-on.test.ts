@@ -8,7 +8,6 @@ import { designPressure, kz, wallCp } from '../wind';
 import { otherRefusals } from '../../__tests__/family-plan-helpers';
 import { MPH, PSF } from '../refs';
 import { PERIOD_PARAMETERS, responseCoefficient } from '../seismic';
-import { SNOW_IN_W_LIMIT_KNM2 } from '../seismic-plan';
 
 function frame(storeys = 3, bay = 6, h = 3.5): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
@@ -217,7 +216,7 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(Number(s.nameParams!.ps)).toBeCloseTo(30 * PSF, 3);
   });
 
-  it.skip.each(['width', 'panels'] as const)('known wrong result: #2670 — ASCE 7-22 snow mass and derivation at the threshold in %s mode', mode => {
+  it.each(['width', 'panels'] as const)('ASCE 7-22 snow mass and derivation at the threshold in %s mode', mode => {
     const planFor = (pf: number) => buildLoadPlan(input({ gravity: { mode }, tributaryWidth: 1.5,
       occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: pf / 0.7, ce: 1, ct: 1 } },
     }));
@@ -233,24 +232,17 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     }
   });
 
-  it('§12.7.2(4) weighs 20 % of pf as computed, just over 30 psf, not as rounded for its name', () => {
-    const W = (pg: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1 } } })).factors.seismicWeight!.value;
-    const pgAt = (pf: number) => pf / 0.7;
-    const over = W(pgAt(SNOW_IN_W_LIMIT_KNM2 + 4e-5)), under = W(pgAt(SNOW_IN_W_LIMIT_KNM2 - 4e-5));
-    expect(over - under).toBeGreaterThan(0.2 * SNOW_IN_W_LIMIT_KNM2 * 30);
-  });
-
   it.each(['width', 'panels'] as const)('counts flat-roof snow mass on a zero-Cs roof in %s mode', mode => {
     const run = (pg: number, cs: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate',
       tributaryWidth: 1.5, gravity: { mode },
       codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1, roofSlopeDeg: 60, cs } },
     }));
-    const pg = 60 * PSF;
+    const pg = 70 * PSF;
     const steep = run(pg, 0), retained = run(pg, 1), dry = run(0, 0);
     expect(steep.outcome).toBe('READY');
     expect(steep.distributed.filter(load => load.caseType === 'S').every(load => load.q === 0 && (load.qJ ?? 0) === 0)).toBe(true);
     expect(steep.nodal.filter(load => load.caseType === 'S').every(load => load.fz === 0)).toBe(true);
-    expect(steep.factors.seismicWeight!.value - dry.factors.seismicWeight!.value).toBeCloseTo(0.2 * 0.7 * pg * 36, 8);
+    expect(steep.factors.seismicWeight!.value - dry.factors.seismicWeight!.value).toBeCloseTo(0.15 * 0.7 * pg * 36, 8);
     expect(steep.factors.baseShear!.value).toBeCloseTo(retained.factors.baseShear!.value, 8);
     expect(steep.factors.baseShear!.value).toBeGreaterThan(dry.factors.baseShear!.value);
     expect(run(29 * PSF / 0.7, 0).factors.seismicWeight!.value).toBe(dry.factors.seismicWeight!.value);
@@ -258,7 +250,7 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
 
   it('§12.7.2(4) takes pf whatever the slope: a slippery roof\'s smaller ps does not lower the weight', () => {
     const W = (slippery: boolean) => {
-      const p = buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: 60 * PSF, ce: 1, ct: 1, slippery, cs: slippery ? 0.5 : 1 } } }));
+      const p = buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: 70 * PSF, ce: 1, ct: 1, slippery, cs: slippery ? 0.5 : 1 } } }));
       return p.factors.seismicWeight!.value;
     };
     expect(W(true)).toBeCloseTo(W(false), 6);

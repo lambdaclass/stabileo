@@ -200,6 +200,7 @@ const messages: Translations = {
   "loads.asce7.seismic.derivation.mce": "Espectro (§11.4.4, classe de sítio {site}): SDS = 2/3·{sms} = {sds} g, SD1 = 2/3·{sm1} = {sd1} g.",
   "loads.asce7.seismic.derivation.category": "Categoria de risco {rc}, Ie = {ie} (Tabela 1.5-2), categoria de projeto sísmico {sdc} (§11.6); Tabela 12.2-1: R = {r}, Cd = {cd}, Ω0 = {omega0}; ρ = {rho} (§12.3.4).",
   "loads.asce7.seismic.derivation.weight": "Peso sísmico W (§12.7.2): peso próprio e permanentes, {share} da sobrecarga em depósitos, divisórias {partition} kN/m² de piso, {snow} da neve de projeto quando pf supera 30 psf.",
+  "loads.asce7.seismic.derivation.weight22": "Peso sísmico W (§12.7.2): peso próprio e permanentes, {share} da sobrecarga em depósitos, divisórias {partition} kN/m² de piso, {snow} da neve de projeto quando pf supera {threshold} psf.",
   "loads.asce7.seismic.derivation.period": "Período (§12.8.2): Ta = Ct·hn^x = {ct}·{hn}^{x} = {ta} s (Eq. 12.8-7), Cu = {cu} (Tabela 12.8-1), T = {t} s.",
   "loads.asce7.seismic.derivation.cs": "Cs (§12.8.1.1): SDS/(R/Ie) = {base}, limite por período {cap}, mínimo 0,044·SDS·Ie ≥ 0,01 = {min}, mínimo por S1 = {minS1}; Cs = {cs}.",
   "loads.asce7.seismic.derivation.baseShear": "V = Cs·W = {cs}·{w} = {v} kN (Eq. 12.8-1); Fx = Cvx·V com k = {k} (§12.8.3); o caso E é ρ·QE com ρ = {rho}.",

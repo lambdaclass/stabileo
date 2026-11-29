@@ -1107,7 +1107,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       f.add('ecShellRoofSnow');
     }
   }
-  if (['loads.asce7.seismic.derivation.weight', 'loads.ec.seismic.level', 'loads.ec.seismic.levelRoof', 'loads.tr.seismic.derivation.mass'].some(key => loadNoteKeys.has(key))) f.add('familySeismicMassCentre');
+  if (['loads.asce7.seismic.derivation.weight', 'loads.asce7.seismic.derivation.weight22', 'loads.ec.seismic.level', 'loads.ec.seismic.levelRoof', 'loads.tr.seismic.derivation.mass'].some(key => loadNoteKeys.has(key))) f.add('familySeismicMassCentre');
   if (loadNoteKeys.has('loads.asce7.wind.derivation.qh')) f.add('usRoofWind');
   if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
   if (loadNoteKeys.has('loads.ec.seismic.period')) {
