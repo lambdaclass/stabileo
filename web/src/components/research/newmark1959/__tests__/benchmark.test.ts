@@ -12,10 +12,11 @@ function checkTemplate(reference: string, template: string) {
 
 function checkModelDescription(template: string) {
   const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
-  expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/])/u);
-  expect(rendered).toMatch(/(?<!\d)7 kN(?![\p{L}\p{N}·/])/u);
+  expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<!\d)7 kN(?![\p{L}\p{N}·/^])/u);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
+  expect(template).toMatch(/\{m\} t(?![\p{L}\p{N}·/^])/u);
 }
 
 it('known wrong result: #2595 — detects swapped mass and density', () => {
@@ -127,6 +128,6 @@ it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
     expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
   });
 
-it.skip.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
+it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
   expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
 });

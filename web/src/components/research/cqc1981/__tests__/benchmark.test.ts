@@ -68,7 +68,8 @@ it.each([['−20', '20'], ['10⁻⁸', '10⁸']])('known wrong result: #2595 —
 });
 
 function checkEquations(equations: string) {
-  expect(equations).toContain('M = diag(10, 10) t');
+  expect(equations).toMatch(/M = diag\(10, 10\) t(?![\p{L}\p{N}·/^])/u);
+  expect(equations).toMatch(/ξ = 5\s*%/);
   expect(equations).toMatch(/K = \[\[1020, −20\], \[−20, 1230\]\] kN\/m(?![\p{L}\p{N}·/])/u);
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
@@ -117,6 +118,6 @@ it('known wrong result: #2595 — rejects stiffness expressed per millimetre', (
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'kN/mm'))).toThrow();
 });
 
-it.skip.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595 — rejects the changed CQC quantity %s', (from, to) => {
+it.each([['10) t', '10) tf'], ['ξ = 5%', 'ξ = 5']])('known wrong result: #2595 — rejects the changed CQC quantity %s', (from, to) => {
   expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
 });

@@ -510,7 +510,7 @@ const body: PostBody = {
           "SA-2026-005",
           "Aste inclinate 2D: sforzo normale senza la componente del carico lungo l’asta",
           "Alta",
-          "Risolto il 21 ottobre 2026"
+          "Risolto nella 0.3.0 (21 ottobre 2026)"
         ],
         [
           "SA-2026-006",

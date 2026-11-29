@@ -42,7 +42,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il punto di incrocio è a Mu = 31,1 kN·m. Qui si adotta il minimo di §9.6.1.2 in tutte le sezioni. L’eccezione di §9.6.1.3 si applica solo se tutte le sezioni contengono almeno 4/3 dell’armatura richiesta dall’analisi. Conviene sapere da che parte dell’incrocio si trova una trave prima di discutere della sua armatura."
+      "t": "Il punto di incrocio è a Mu = 31,1 kN·m. Qui si adotta il minimo di §9.6.1.2 in tutte le sezioni. L’eccezione di §9.6.1.3 si applica solo se tutte le sezioni contengono almeno 4/3 dell’armatura richiesta dall’analisi in quella sezione. Conviene sapere da che parte dell’incrocio si trova una trave prima di discutere della sua armatura."
     },
     {
       "k": "h",

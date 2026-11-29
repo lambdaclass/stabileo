@@ -63,7 +63,7 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   expect(traced.every(([members]) => members.length <= 8)).toBe(true);
 });
 
-it.skip('known wrong result: #2595 — the portal retains its three pre-change member capacities', () => {
+it('known wrong result: #2595 — the portal retains its three pre-change member capacities', () => {
   expect(runSteelCheck()).toEqual({ checked: 3 });
   const capacities = verificationStore.steel.map(row =>
     [row.elementId, row.compression?.phiPn, row.flexureZ?.phiMn, row.shear?.phiVn]);

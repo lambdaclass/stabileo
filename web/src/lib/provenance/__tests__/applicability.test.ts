@@ -1265,7 +1265,7 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — the F.6 notice requi
   }
 });
 
-it.skip.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel alongside a steel I-section in %s', analysisMode => {
+it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel alongside a steel I-section in %s', analysisMode => {
   const sections = [[1, { id: 1, shape: 'I' }], [2, { id: 2, shape: 'U' }]] as FeatureSnapshot['sections'];
   const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');

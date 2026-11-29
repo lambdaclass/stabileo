@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { buildPublicLocales } from '../offered-research';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { gameStrings } from '../../../components/diagram-game/strings';
@@ -140,7 +141,7 @@ it.each([
   ['it-IT', 'Fatto. Puoi chiudere questa finestra.'],
   ['en-US', 'Done. You can close this window.'],
 ])('known wrong result: #2595 — OAuth callback in %s', (language, expected) => {
-  const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
+  const html = callbackHtml(true);
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
@@ -220,7 +221,7 @@ it.each([
   ['en', 'Done. You can close this window.'],
   ['zz', 'C’est fait. Vous pouvez fermer cette fenêtre.'],
 ])('known wrong result: #2595 — OAuth uses the available explicit or browser locale for %s', (saved, expected) => {
-  const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
+  const html = callbackHtml(true);
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
@@ -230,13 +231,18 @@ it.each([
   expect(message.textContent).toBe(expected);
 });
 
-it.skip('known wrong result: #2595 — OAuth uses English for Hungarian when research is off', () => {
-  const html = readFileSync(new URL('../../../../public/oauth-callback.html', import.meta.url), 'utf8');
+it('known wrong result: #2595 — OAuth uses English for Hungarian when research is off', () => {
+  const html = callbackHtml(false);
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
-    __PUBLIC_FEATURES__: { research: false }, URLSearchParams, location: { search: '', pathname: '/' },
+    URLSearchParams, location: { search: '', pathname: '/' },
     history: { replaceState() {} }, navigator: { language: 'hu-HU' },
     document: { getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe('Done. You can close this window.');
 });
+
+function callbackHtml(research: boolean) {
+  const html = readFileSync(new URL('../../../../oauth-callback.html', import.meta.url), 'utf8');
+  return html.replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(research).join(','));
+}

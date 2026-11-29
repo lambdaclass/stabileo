@@ -57,7 +57,9 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   }
   const byLocale = groups => new Map(Object.entries(groups).flatMap(([group, chunk]) => {
     if (!Number.isSafeInteger(chunk?.total) || !Number.isSafeInteger(chunk?.italian)
-      || chunk.italian < 0 || chunk.italian > chunk.total) {
+      || chunk.italian < 0 || chunk.italian > chunk.total
+      || !Number.isSafeInteger(chunk.loaderBytes ?? 0) || (chunk.loaderBytes ?? 0) < 0
+      || (chunk.loaderBytes ?? 0) > chunk.total - chunk.italian) {
       throw new Error(`invalid public chunk byte counts for ${group}`);
     }
     return group.split('+').map(locale => [locale, chunk]);
@@ -84,8 +86,9 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
   const before = maxima(base.publicLocales);
   const after = maxima(candidate.publicLocales);
   for (const [locale, chunk] of candidateLocales) {
-    const previous = baseLocales.get(locale);
-    const beforeOther = previous ? previous.total - previous.italian : before.other;
+    const previous = baseLocales.get(locale) ?? [...candidateLocales].flatMap(([peer, group]) =>
+      group === chunk && baseLocales.has(peer) ? [baseLocales.get(peer)] : [])[0];
+    const beforeOther = previous ? previous.total - previous.italian : (chunk.loaderBytes ?? 0);
     const publicOtherGrowth = chunk.total - chunk.italian - beforeOther;
     const marginalCopy = previous ? chunk.italian - previous.italian
       : Math.min(chunk.italian, Math.max(0, chunk.total - before.total));
@@ -157,7 +160,7 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   return files;
 }
 
-export function italianAppFiles(manifest) {
+export function italianAppFiles(manifest, dictionaryFiles = []) {
   const italian = key => key === 'src/lib/i18n/locales/browser/it.ts' || key === 'virtual:app-i18n/it';
   const reachable = (roots, skipItalian) => {
     const files = new Set(), seen = new Set();
@@ -173,5 +176,9 @@ export function italianAppFiles(manifest) {
     return files;
   };
   const other = reachable(['index.html'], true);
-  return new Set([...reachable(Object.keys(manifest).filter(italian), false)].filter(file => !other.has(file)));
+  const entries = Object.keys(manifest).filter(italian);
+  for (const file of [...entries.map(key => manifest[key].file), ...dictionaryFiles]) {
+    if (other.has(file)) throw new Error(`Italian app dictionary is eager outside its locale loader: ${file}`);
+  }
+  return new Set([...reachable(entries, false)].filter(file => !other.has(file)));
 }

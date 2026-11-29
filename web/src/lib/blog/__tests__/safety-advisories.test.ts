@@ -127,6 +127,18 @@ describe('safety-advisories SA-2026-092', () => {
   });
 });
 
+const fixedRanges = {
+  en: 'SA-2026-001 to 004 were fixed in version 0.2.0, SA-2026-005 to 020 in version 0.3.0',
+  es: 'SA-2026-001 a 004 están corregidos en la versión 0.2.0, SA-2026-005 a 020 en la versión 0.3.0',
+  pt: 'SA-2026-001 a 004 foram corrigidos na versão 0.2.0, SA-2026-005 a 020 na versão 0.3.0',
+  de: 'SA-2026-001 bis 004 wurden in Version 0.2.0 behoben, SA-2026-005 bis 020 in Version 0.3.0',
+  fr: 'SA-2026-001 à 004 ont été corrigés dans la version 0.2.0, SA-2026-005 à 020 dans la version 0.3.0',
+  it: 'sono stati corretti i difetti da SA-2026-001 a 004 nella versione 0.2.0 e da SA-2026-005 a 020 nella versione 0.3.0',
+  zh: 'SA-2026-001 至 004 已在 0.2.0 版本中修复，SA-2026-005 至 020 已在 0.3.0 版本中修复',
+  tr: 'SA-2026-001 ile 004 arası 0.2.0 sürümünde, SA-2026-005 ile 020 arası 0.3.0 sürümünde, SA-2026-021 ile 024 arası 0.4.0 sürümünde ve SA-2026-025 ile 047 arası 0.5.0 sürümünde iki istisna dışında düzeltildi',
+  hu: 'SA-2026-001–004 a 0.2.0-s, az SA-2026-005–020 a 0.3.0-s, az SA-2026-021–024 a 0.4.0-s, az SA-2026-025–047 pedig a 0.5.0-s verzióban javult',
+};
+
 const releaseRangeLocales = Object.keys(LOCALE_NAMES) as PublicLocale[];
 
 it('known wrong result: #2595 — release range checks cover every published advisory translation', () => {
@@ -137,6 +149,7 @@ it.each(releaseRangeLocales)('known wrong result: #2595 — %s dates the first t
   const blocks = findPost('safety-advisories')!.i18n[locale]!.blocks;
   const note = blocks.find(block => block.k === 'note')!;
   expect(note.t).toMatch(releaseRange);
+  expect(note.t).toContain(fixedRanges[locale]);
 });
 
 const releaseRange = /SA-2026-001(?!\d).{1,12}(?<!\d)004(?!\d).{1,60}(?<![\d.])0\.2\.0(?!\d|\.\d).{1,30}SA-2026-005(?!\d).{1,12}(?<!\d)020(?!\d).{1,60}(?<![\d.])0\.3\.0(?!\d|\.\d)/;
@@ -152,7 +165,7 @@ it.each([['0.2.0', '10.2.0'], ['0.3.0', '1.0.3.0'], ['004', '0004'], ['020', '10
     expect(note.t.replace(valid, invalid)).not.toMatch(releaseRange);
   });
 
-it.skip('known wrong result: #2595 — an unresolved range cannot describe a fixed release', () => {
+it('known wrong result: #2595 — an unresolved range cannot describe a fixed release', () => {
   const note = findPost('safety-advisories')!.i18n.en!.blocks.find(b => b.k === 'note')!;
-  expect(note.t.replace('were fixed', 'were still open')).not.toMatch(releaseRange);
+  expect(note.t.replace('were fixed', 'were still open')).not.toContain(fixedRanges.en);
 });

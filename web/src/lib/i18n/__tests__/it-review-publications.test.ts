@@ -34,7 +34,7 @@ it('known wrong result: #2595 — advisory release ranges agree with the rows on
   for (const [first, last, version] of [['001', '004', '0.2.0'], ['005', '020', '0.3.0']]) {
     expect(note).toContain(`da SA-2026-${first} a ${last} nella versione ${version}`);
     expect(rows.find(row => row[0] === 'SA-2026-' + last)?.[3]).toBe('Risolto nella ' + version);
-    expect(rows.find(row => row[0] === 'SA-2026-' + first)?.[3]).toMatch(/^Risolto/);
+    expect(rows.find(row => row[0] === 'SA-2026-' + first)?.[3]).toBe('Risolto nella ' + version + (first === '005' ? ' (21 ottobre 2026)' : ''));
   }
 });
 
@@ -105,14 +105,25 @@ it('known wrong result: #2595 — the DXF release example gives both bending mom
 });
 
 function checkSpacing(locale: string, description: string) {
-  expect(description, locale).toMatch(/16[^.。]*48/);
+  const limits: Record<string, RegExp> = {
+    en: /(?<![\d.,])16 bar diameters, 48 tie diameters/,
+    es: /(?<![\d.,])16 diámetros de barra, 48 diámetros de estribo/,
+    pt: /(?<![\d.,])16 diâmetros de barra, 48 diâmetros de estribo/,
+    de: /(?<![\d.,])16 Stabdurchmessern, 48 Bügeldurchmessern/,
+    fr: /(?<![\d.,])16 diamètres de barre, 48 diamètres de cadre/,
+    tr: /(?<![\d.,])16 donatı çapı, 48 etriye çapı/,
+    hu: /(?<![\d.,])16 betonacél-átmérő, a 48 kengyelátmérő/,
+    it: /(?<![\d.,])16 diametri delle barre, 48 diametri delle staffe/,
+    zh: /(?<![\d.,])16 倍钢筋直径、48 倍箍筋直径/,
+  };
+  expect(description, locale).toMatch(limits[locale]);
 }
 
-it.skip.each(['160 bar diameters, 480 tie diameters', '16 tie diameters, 48 bar diameters'])('known wrong result: #2595 — rejects the incorrect tie rule %s', text => {
+it.each(['160 bar diameters, 480 tie diameters', '16 tie diameters, 48 bar diameters'])('known wrong result: #2595 — rejects the incorrect tie rule %s', text => {
   expect(() => checkSpacing('en', text)).toThrow();
 });
 
-it.skip('known wrong result: #2595 — the first entry of the 0.3.0 range records its release', () => {
+it('known wrong result: #2595 — the first entry of the 0.3.0 range records its release', () => {
   const rows = findPost('safety-advisories')!.i18n.it!.blocks.flatMap(b => b.k === 'table' ? b.rows : []);
   expect(rows.find(row => row[0] === 'SA-2026-005')?.[3]).toBe('Risolto nella 0.3.0 (21 ottobre 2026)');
 });

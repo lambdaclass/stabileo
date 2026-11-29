@@ -207,7 +207,7 @@ it('known wrong result: #2595 — only DSM may bypass the registered teaching me
   expect(registeredMethod('DSM')).toBeUndefined();
 });
 
-it.skip.each([-1e-12, 1e-12])('known wrong result: #2595 — couple-only fixed ends have signed actions for %s', moment => {
+it.each([-(2 ** -40), 2 ** -40, 2 ** -39])('known wrong result: #2595 — couple-only fixed ends have signed actions for %s', moment => {
   const { fe } = fixedFixed(false, e => modelStore.addPointLoadOnElement(e, 3, 0, { my: moment }));
   expect(fe.terms).toHaveLength(1);
   const term = fe.terms[0];

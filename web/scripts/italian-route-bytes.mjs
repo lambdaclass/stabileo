@@ -14,8 +14,8 @@ function children(node, visit) {
 const dictionaryId = id => /\/lib\/i18n\/locales\/(?:[^/]+\/)*it\.ts$/.test(id)
   || /^\0virtual:(?:app|public)-i18n\/it$/.test(id);
 
-function copyLiterals(code, dedicated, parse, owned = new Map()) {
-  if (!dedicated && !owned.size && !/\bit\b/.test(code)) return [];
+function copyLiterals(code, mode, parse, owned = new Map()) {
+  if (mode === 'emitted' && !owned.size) return [];
   const ast = parse(code);
   const bindings = new Map();
   const eligible = new Set();
@@ -39,7 +39,7 @@ function copyLiterals(code, dedicated, parse, owned = new Map()) {
     }
     if (node.type === 'Identifier') identifiers.push(node);
     if (node.type === 'ObjectExpression') {
-      if (dedicated) {
+      if (mode === 'dictionary') {
         copy.add(node);
         return;
       }
@@ -82,7 +82,7 @@ function copyLiterals(code, dedicated, parse, owned = new Map()) {
     if (remaining) owned.set(key, remaining - 1);
     literals.set(node.start, { key, bytes: Buffer.byteLength(code.slice(node.start, node.end)) });
   }
-  for (const value of copy) count(value, [], true);
+  for (const value of copy) count(value, [], mode !== 'emitted');
   if (owned.size) {
     function match(node) {
       if (node.type === 'ObjectExpression') count(node, [], false);
@@ -93,14 +93,39 @@ function copyLiterals(code, dedicated, parse, owned = new Map()) {
   return [...literals.values()];
 }
 
+const localizedModule = /\/src\/components\/(?:research\/(?:gallery-i18n|i18n|[^/]+\/(?:strings|i18n|card))|tools\/(?:[\w-]+-i18n)|mohr\/i18n|examples\/strings)\.ts$/;
+
 export function italianCopyBytes(code, modules, parse) {
   const ids = Object.keys(modules);
-  const dedicated = ids.length > 0 && ids.every(dictionaryId);
+  if (ids.length && ids.every(dictionaryId)) {
+    return copyLiterals(code, 'dictionary', parse).reduce((total, literal) => total + literal.bytes, 0);
+  }
   const owned = new Map();
-  if (!dedicated) for (const id of ids.filter(dictionaryId)) {
+  for (const id of ids) {
+    const dictionary = dictionaryId(id);
+    if (!dictionary && !localizedModule.test(id)) continue;
     const rendered = modules[id]?.code;
     if (!rendered) continue;
-    for (const { key } of copyLiterals(rendered, true, parse)) owned.set(key, (owned.get(key) ?? 0) + 1);
+    for (const { key } of copyLiterals(rendered, dictionary ? 'dictionary' : 'localized', parse)) {
+      owned.set(key, (owned.get(key) ?? 0) + 1);
+    }
   }
-  return copyLiterals(code, dedicated, parse, owned).reduce((total, literal) => total + literal.bytes, 0);
+  return copyLiterals(code, 'emitted', parse, owned).reduce((total, literal) => total + literal.bytes, 0);
+}
+
+const maxPublicDictionaryOverhead = 4582;
+
+export function publicLoaderBytes(code, parse) {
+  const statements = parse(code).body;
+  if (statements.length !== 2) return 0;
+  const [binding, exports] = statements;
+  const declaration = binding.declarations?.[0];
+  if (binding.type !== 'VariableDeclaration' || binding.declarations.length !== 1 ||
+    exports.type !== 'ExportNamedDeclaration' || exports.specifiers.length !== 1 ||
+    exports.specifiers[0].local.name !== declaration.id.name || exports.specifiers[0].exported.name !== 'default') return 0;
+  const object = declaration.init;
+  if (object?.type !== 'ObjectExpression' || !object.properties.every(p => propertyName(p) !== undefined &&
+    p.value.type === 'Literal' && typeof p.value.value === 'string')) return 0;
+  const values = object.properties.reduce((sum, p) => sum + Buffer.byteLength(code.slice(p.value.start, p.value.end)), 0);
+  return Math.min(maxPublicDictionaryOverhead, Buffer.byteLength(code) - values);
 }

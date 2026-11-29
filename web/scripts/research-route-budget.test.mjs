@@ -163,7 +163,7 @@ test('known wrong result: #2595 — Italian copy cannot fund unrelated route gro
 test('credits only literal Italian copy in the emitted chunk', () => {
   const data = '"è"';
   const mixed = `export const labels = {en:{text:"shared"},it:{text:${data},run:()=>"logic"}};`;
-  assert.equal(italianCopyBytes(mixed, { 'labels.ts': {} }, parseAst), Buffer.byteLength(data));
+  assert.equal(italianCopyBytes(mixed, { '/app/src/components/tools/hub-i18n.ts': { code: mixed } }, parseAst), Buffer.byteLength(data));
   assert.equal(italianCopyBytes('export const obj = {it:"unrelated"}', { 'other.ts': {} }, parseAst), 0);
   const dedicated = `export default {title:${data},values:[${data}]};`;
   assert.equal(italianCopyBytes(dedicated, { '/app/src/lib/i18n/locales/steel/it.ts': { code: dedicated } }, parseAst), 2 * Buffer.byteLength(data));
@@ -176,7 +176,7 @@ test('known wrong result: #2595 — a static Italian dictionary binding is count
   const copy = '"città"';
   for (const map of ['{en, it}', '{en, it:it}']) {
     const source = `const en={}, it={label:${copy}}; export const a=${map}, b=${map};`;
-    assert.equal(italianCopyBytes(source, { 'labels.ts': {} }, parseAst), Buffer.byteLength(copy));
+    assert.equal(italianCopyBytes(source, { '/app/src/components/tools/hub-i18n.ts': { code: source } }, parseAst), Buffer.byteLength(copy));
   }
 });
 
@@ -256,7 +256,7 @@ test('known wrong result: #2595 — regrouped Spanish bytes are compared with th
 
 test('known wrong result: #2595 — credits UTF-8 template text without interpolation code', () => {
   const code = 'export default {en:"hi",it:`edizione ${edition + "logic"}: città`}';
-  assert.equal(italianCopyBytes(code, { 'example.ts': {} }, parseAst), Buffer.byteLength('edizione : città'));
+  assert.equal(italianCopyBytes(code, { '/app/src/components/tools/hub-i18n.ts': { code } }, parseAst), Buffer.byteLength('edizione : città'));
 });
 
 test('known wrong result: #2595 — rejects invalid public chunks on either side of a comparison', async () => {
@@ -304,7 +304,7 @@ test('known wrong result: #2595 — only the exclusive Italian dynamic import ea
   }
 });
 
-test.skip('known wrong result: #2595 — a new standalone locale does not inherit unused English bytes', async () => {
+test('known wrong result: #2595 — a new standalone locale does not inherit unused English bytes', async () => {
   const { comparePartitions } = await import('./research-route-budget.mjs');
   const en = { total: 90000, italian: 0 };
   const base = { routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales: { en } };
@@ -314,7 +314,7 @@ test.skip('known wrong result: #2595 — a new standalone locale does not inheri
   assert.throws(() => compare(70000), /research isolation/);
 });
 
-test.skip('known wrong result: #2595 — a static app dictionary fails even within ordinary route growth', async () => {
+test('known wrong result: #2595 — a static app dictionary fails even within ordinary route growth', async () => {
   const { italianAppFiles, comparePartitions } = await import('./research-route-budget.mjs');
   const key = 'src/lib/i18n/locales/browser/it.ts', route = '/app/basic';
   const base = { routes: { [route]: 90000 }, italian: { [route]: 0 }, publicLocales: {} };
@@ -328,7 +328,28 @@ test.skip('known wrong result: #2595 — a static app dictionary fails even with
   assert.throws(() => compare([key], []), /eager|static/);
 });
 
-test.skip('known wrong result: #2595 — a locale-keyed asset configuration is ordinary code', () => {
+test('known wrong result: #2595 — a locale-keyed asset configuration is ordinary code', () => {
   const code = 'export const assets={en:{image:"en.png"},it:{image:"data:image/png;base64,AA=="}}';
   assert.equal(italianCopyBytes(code, { '/app/src/config/assets.ts': { code } }, parseAst), 0);
+});
+
+test('a new public dictionary gets its measured wrapper and keys, with the ordinary growth boundary', async () => {
+  const { comparePartitions } = await import('./research-route-budget.mjs');
+  const { publicLoaderBytes } = await import('./italian-route-bytes.mjs');
+  const code = 'const t={title:"Città"};export{t as default};';
+  const copy = Buffer.byteLength('"Città"');
+  const loaderBytes = publicLoaderBytes(code, parseAst);
+  assert.equal(loaderBytes, Buffer.byteLength(code) - copy);
+  assert.equal(publicLoaderBytes('console.log("app");' + code, parseAst), 0);
+  const base = { routes: baseline, italian: { '/en/': 0, '/app/basic': 0 }, publicLocales: { en: { total: 90000, italian: 0 } } };
+  const check = extra => comparePartitions(base, { ...base, publicLocales: {
+    ...base.publicLocales, it: { total: copy + loaderBytes + extra, italian: copy, loaderBytes },
+  } }, 'true', {});
+  check(128);
+  assert.throws(() => check(129), /research isolation/);
+});
+
+test('an eager app dictionary merged by the bundler still fails isolation', async () => {
+  const { italianAppFiles } = await import('./research-route-budget.mjs');
+  assert.throws(() => italianAppFiles({ 'index.html': { file: 'entry.js' } }, ['entry.js']), /eager/);
 });

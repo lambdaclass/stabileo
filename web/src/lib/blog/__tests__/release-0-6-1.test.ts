@@ -100,7 +100,7 @@ describe('0.6.1 release article', () => {
   });
 });
 
-const readerInstruction = /verifica in modo indipendente le sollecitazioni dinamiche.*prima di usarle/i;
+const readerInstruction = /\*\* [Vv]erifica in modo indipendente le sollecitazioni dinamiche dei modelli misti telaio–guscio vincolati prima di usarle,/;
 
 it.each([0, 1, 2, 3, 4])('known wrong result: #2595 — Italian 0.6.%i requires independent verification before use', patch => {
   const text = readFileSync(new URL(`../../../../../docs/releases/v0.6.${patch}.it.md`, import.meta.url), 'utf8');
@@ -108,7 +108,7 @@ it.each([0, 1, 2, 3, 4])('known wrong result: #2595 — Italian 0.6.%i requires 
   expect(limitation).toMatch(readerInstruction);
 });
 
-it.skip('known wrong result: #2595 — Stabileo performing the independent check is not a reader instruction', () => {
+it('known wrong result: #2595 — Stabileo performing the independent check is not a reader instruction', () => {
   const line = '**SA-2026-056:** Stabileo verifica in modo indipendente le sollecitazioni dinamiche dei modelli misti telaio–guscio vincolati prima di usarle';
   expect(line).not.toMatch(readerInstruction);
 });

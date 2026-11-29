@@ -8,8 +8,9 @@
  * its page chunk; per-page details (load-detail) are excluded, so every paper's code stays out.
  * Every route counts the largest per-language public dictionary chunk, which it loads lazily: a reader loads one.
  */
-import { italianCopyBytes } from './italian-route-bytes.mjs';
+import { italianCopyBytes, publicLoaderBytes } from './italian-route-bytes.mjs';
 import { build } from 'vite';
+import { routeEngineStub } from './build-route-artifact.mjs';
 import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,25 +29,17 @@ const researchChunks = new Set();
 const toolsChunks = new Set();
 const blogPostsChunks = new Set();
 const publicLocaleChunks = new Map();
+const localeLoaders = new Map();
+const appDictionaryChunks = new Set();
 const italianByFile = new Map();
 try {
   // A deterministic engine stub makes this gate independent of locally built WASM. It measures
   // web dependency isolation, not the engine binary, which has its own build/validation gates.
   await build({
-    plugins: [{ name: 'route-size-engine-stub', enforce: 'pre', configResolved(config) {
+    plugins: [{ ...routeEngineStub, configResolved(config) {
       for (const feature of ['research', 'tools']) {
         featureSwitches[feature] = JSON.parse(config.define[`__PUBLIC_FEATURES__.${feature}`]);
       }
-    }, resolveId(id) {
-      if (id.includes('dedaliano_engine_bg.wasm')) return '\0route-size-wasm';
-      if (id.includes('wasm/dedaliano_engine') && id.endsWith('.js')) return '\0route-size-engine';
-    }, transform(code, id) {
-      if (id.endsWith('/lib/engine/wasm-solver.ts')) {
-        return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
-      }
-    }, load(id) {
-      if (id === '\0route-size-wasm') return 'export default "data:application/wasm;base64,AGFzbQEAAAA=";';
-      if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
     }, generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {
@@ -56,6 +49,12 @@ try {
         if (output.type === 'chunk' && Object.keys(output.modules).some((id) => id.includes('/components/tools/') || id.includes('/components/examples/') || id.includes('/components/diagram-game/') || id.includes('/components/games/'))) toolsChunks.add(output.fileName);
         if (output.type === 'chunk') {
           const locales = Object.keys(output.modules).filter(id => id.startsWith('\0virtual:public-i18n/'));
+          if (Object.keys(output.modules).some(id => id === '\0virtual:app-i18n/it' || id.endsWith('/lib/i18n/locales/browser/it.ts'))) {
+            appDictionaryChunks.add(output.fileName);
+          }
+          if (locales.length === 1 && Object.keys(output.modules).length === 1) {
+            localeLoaders.set(output.fileName, publicLoaderBytes(output.code, code => this.parse(code)));
+          }
           if (locales.length) publicLocaleChunks.set(output.fileName, locales.map(id => id.split('/').at(-1)).sort().join('+'));
         }
         if (output.type === 'chunk' && Object.keys(output.modules).some((id) => id.includes('/components/research/') || /\/research\/.*\.json$/.test(id))) {
@@ -68,7 +67,7 @@ try {
   const manifest = JSON.parse(readFileSync(join(outDir, '.vite/manifest.json'), 'utf8'));
   const appEntry = Object.keys(manifest).find((key) => manifest[key].name === 'App');
   if (!appEntry) throw new Error('missing App entry');
-  const lazyItalian = italianAppFiles(manifest);
+  const lazyItalian = italianAppFiles(manifest, appDictionaryChunks);
   function footprint(app, feature = null, detail = null) {
     const loader = Object.keys(manifest).find(key => manifest[key].name === 'load-app');
     const roots = [['index.html', false]];
@@ -134,7 +133,7 @@ try {
   const measured = Object.fromEntries(Object.entries(footprints).map(([route, value]) => [route, value.total]));
   const italian = Object.fromEntries(Object.entries(footprints).map(([route, value]) => [route, value.italian]));
   const publicLocales = Object.fromEntries([...publicLocaleChunks].map(([file, locale]) =>
-    [locale, { total: statSync(join(outDir, file)).size, italian: italianByFile.get(file) ?? 0 }]));
+    [locale, { total: statSync(join(outDir, file)).size, italian: italianByFile.get(file) ?? 0, loaderBytes: locale.includes('it') ? (localeLoaders.get(file) ?? 0) : 0 }]));
   const snapshot = { routes: measured, italian, publicLocales };
   for (const [route, bytes] of Object.entries(measured)) console.log(`${route}: ${bytes} bytes`);
   if (ceilingPath) {

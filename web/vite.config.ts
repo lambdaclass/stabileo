@@ -57,6 +57,7 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
         : mode;
       features = featuresForMode(profile, featureConfig);
       const define = featureDefines(features, command === 'build');
+      define['import.meta.env.STABILEO_OAUTH_LOCALES'] = JSON.stringify(buildPublicLocales(features.research).join(','));
       if (testing) return { environments: { client: { define } } };
       if (command === 'build' && mode === 'production' && process.env.STABILEO_ROUTE_BUDGET_LEGACY === '1') {
         define['import.meta.env.VITE_RESEARCH'] = JSON.stringify(features.research ? '1' : '0');
@@ -336,6 +337,7 @@ const baseConfig = defineConfig({
       }
     : {
         target: 'esnext',
+        rollupOptions: { input: { index: resolve(__dirname, 'index.html'), callback: resolve(__dirname, 'oauth-callback.html') } },
         modulePreload: { resolveDependencies: preloads.resolveDependencies },
       },
   optimizeDeps: {

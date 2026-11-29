@@ -122,18 +122,19 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
   },
 );
 
-const possibleSnap = /ramo.*possibile/;
+const possibleSnap = /cambia ramo\. Uno scatto fisico della lamina è una possibile interpretazione/;
 
 function checkArcExamples(note: string) {
-  expect(note.match(/prima metà della lunghezza d’arco/g)).toHaveLength(2);
+  expect(note).toMatch(/Con il carico sulla prima metà della lunghezza d’arco i nostri carichi limite/);
+  expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0\.96; 0\) lo scatto/);
 }
 
-it.skip('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {
+it('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {
   const phrase = 'prima metà della lunghezza d’arco';
   const wrong = summary.it.openNote.replace('Per il carico sulla ' + phrase, 'Per il carico a metà campata').replace(phrase, phrase + ', ' + phrase);
   expect(() => checkArcExamples(wrong)).toThrow();
 });
 
-it.skip('known wrong result: #2595 — a switch of branch does not establish an impossible snap', () => {
+it('known wrong result: #2595 — a switch of branch does not establish an impossible snap', () => {
   expect('La soluzione cambia ramo impossibile').not.toMatch(possibleSnap);
 });
