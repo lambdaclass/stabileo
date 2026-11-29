@@ -11,13 +11,12 @@
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
-  import { physicalPlates } from '../../../lib/store/physical-plates';
   import { beamAxisZ, typologyFamily } from '../../../lib/model/building/typology-defaults';
   import { sectionForProfile } from '../../../lib/model/building/catalogue-section';
   import type { P2 } from '../../../lib/model/building/draw-on-plan';
   import {
     alignBeamFace, assignType, beamShape, copyBeams, deleteElements, extendBeamTo, joinBeams, moveElements,
-    selectedPhysical, setEndReleased, setFixedPoint, slabsAlong, splitBeamAt, type Picked,
+    selectedPhysical, selectPhysical, setEndReleased, setFixedPoint, slabsAlong, splitBeamAt, type Picked,
   } from '../../../lib/model/building/edit-physical';
 
   const picked = $derived.by(() => {
@@ -42,17 +41,7 @@
   const nameOf = (id: number) => modelStore.model.groups.get(id)?.name ?? `#${id}`;
 
   /** Select what an edit left: the beams placed again have new bars. */
-  function select(ids: number[]) {
-    const els = new Set<number>(), plates: number[] = [];
-    for (const id of ids) {
-      const g = modelStore.model.groups.get(id);
-      if (!g) continue;
-      for (const e of g.members.elements ?? []) els.add(e);
-      if (physicalPlates().some((p) => p.id === id)) plates.push(id);
-    }
-    uiStore.setSelection(new Set(), els, true);
-    if (plates.length) uiStore.selectPlates(plates, true);
-  }
+  const select = (ids: number[]) => selectPhysical(ids);
   const say = (text: string) => { done = text; doneFor = selectedPhysical().map((g) => g.id).sort((a, b) => a - b).join(','); return text; };
 
   /** Ask for a point on the plan, at the selection's level. */
