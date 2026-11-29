@@ -138,7 +138,7 @@ None beyond ownership: an assignment belongs to the account that created it, an 
 - `assignment_attempts`, state: autosave and submit lock the attempt row (`FOR UPDATE`) and check `submitted_at` and the deadline under the lock, so a second submit, or an autosave racing it, cannot change a submitted attempt. The first accepted write advances the revision. A competing write with the same revision receives 409 `stale_revision`.
 - `assignments.exercise`, state across tables: `PUT` locks the assignment row (`FOR UPDATE`) before checking for attempts, and start reads it `FOR SHARE`, so an attempt cannot begin on an exercise that is being replaced.
 
-No idempotency keys: start is idempotent by the unique index, and the rest are last-write-wins or guarded by `submitted_at`.
+The unique assignment–student index makes repeated starts idempotent. Autosave and hand-in lock the attempt and require its current revision. A stale write to an open attempt is rejected, and a submitted attempt cannot be overwritten.
 
 ## Non-functional Requirements
 
