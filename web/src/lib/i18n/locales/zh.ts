@@ -16671,6 +16671,7 @@ const zh: Translations = {
   "rcSheets.foundation.pilesChosen": "规则选择了桩：在给定的容许承载力下，没有任何浅基础满足要求。",
   "rcSheets.v.pileStrata": "单桩容许荷载，来自土层剖面的各土层",
   "rcSheets.v.footDowelCover": "基础内无法在满足指定保护层的同时容纳插筋弯脚。",
+  "rcSheets.v.lineStations": "缺少端部内力或剪力验算截面的梁跨",
   "rcSheets.v.columnTieLimit": "柱箍筋超过 2000 道。请检查柱长和箍筋间距。",
   "rcSheets.v.pileInput": "桩的容许荷载或土层无效。请检查限值，并按深度递增顺序输入所有土层。",
   "rcSheets.v.pilePresumed": "桩容许荷载取自设计数据：请以地勘报告确认",

@@ -1212,16 +1212,21 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const lineSteel = steelOf(a, bars);
   const hookOk = hookEnds.every((x) => x.ldh <= x.room + 1e-6 || x.held);
   const fitOk = spanAdopted.every((sa, k) => (['start', 'span', 'end'] as const).every((sec) => faceLayout(sa.at![sec]!.top, spans[k]!.b, c.cover, sa.stirrups.dia).fits && faceLayout(sa.at![sec]!.bottom, spans[k]!.b, c.cover, sa.stirrups.dia).fits));
+  const missingStations = spans.filter((s, k) => {
+    const points = s.row.demand.env ?? [];
+    return !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
+  });
   const verifications: CheckLine[] = [
-    check('rcSheets.v.lineEnvelope', worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: worst }),
+    ...(missingStations.length ? [check('rcSheets.v.lineStations', false, { demand: missingStations.map(s => s.row.name).join(', ') })] : []),
+    check('rcSheets.v.lineEnvelope', !missingStations.length && worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: worst }),
     ...((sh) => (sh ? [check('rcSheets.v.lineMinimum', false, { clause: code.text.clause.minimum ?? code.text.clause.envelope, demand: `${sh.face === 'bottom' ? '↓' : '↑'} ${fmt(sh.need)} cm² (x = ${fmt(sh.x)} m)`, capacity: `${fmt(sh.provided)} cm²`, ratio: sh.need / Math.max(1e-9, sh.provided) })] : [check('rcSheets.v.lineMinimum', true, { clause: code.text.clause.minimum ?? code.text.clause.envelope })]))(shortestOf(lineSteel)),
     check('rcSheets.v.lineBottomRun', groupsArea([a.bottom]) >= runNeed - 1e-6 && a.bottom.count >= 2, { clause: code.text.clause.bottomRun, demand: `≥ ${fmt(runNeed)} cm²`, capacity: `${fmt(groupsArea([a.bottom]))} cm²`, ratio: runNeed / Math.max(1e-9, groupsArea([a.bottom])) }),
     ...(perimeter ? [check('rcSheets.v.lineIntegrity', groupsArea([a.top]) >= integrityTop - 1e-6 && a.top.count >= 2 && a.bottom.count >= 2, { clause: code.text.clause.integrity, demand: `↑ ≥ ${fmt(integrityTop)} cm²`, capacity: `${fmt(groupsArea([a.top]))} cm²` })] : []),
     ...(worstPi ? [check('rcSheets.v.lineInflectionLd', worstPi.ld <= worstPi.reach + 1e-6, { clause: code.text.clause.inflection, demand: `ld Ø${a.bottom.dia} = ${fmt(worstPi.ld * 100, 0)} cm`, capacity: `Mn/Vu + ℓa = ${fmt(worstPi.reach * 100, 0)} cm (x = ${fmt(worstPi.x)} m)`, ratio: worstPi.ld / Math.max(1e-9, worstPi.reach) })] : []),
-    ...(hangers.length ? [check('rcSheets.v.lineHangers', true, { clause: '—', capacity: hangers.map((h) => `${h.end === 'start' ? '←' : '→'} Vu = ${fmt(h.vu)} kN: ${fmt(h.area)} cm² · ${h.count} × ${stirrupsLabel(h.stirrups).replace(/ c\/\d+$/, '')}`).join(' · ') })] : []),
+    ...(hangers.length ? [check('rcSheets.v.lineHangers', false, { clause: '—', capacity: hangers.map((h) => `${h.end === 'start' ? '←' : '→'} Vu = ${fmt(h.vu)} kN: ${fmt(h.area)} cm² · ${h.count} × ${stirrupsLabel(h.stirrups).replace(/ c\/\d+$/, '')}`).join(' · ') })] : []),
     check('rcSheets.v.lineFit', fitOk, { clause: code.text.clause.fit }),
     check('rcSheets.v.lineHooks', hookOk, { clause: code.text.clause.hooks, ...(shortHook ? { demand: `${shortHook.mark} ${shortHook.end === 0 ? '←' : '→'}: ldh Ø${shortHook.dia} = ${fmt(shortHook.ldh * 100, 0)} cm > ${fmt(Math.max(0, shortHook.room) * 100, 0)} cm` } : {}), capacity: anchorage.map((x) => `Ø${x.dia}: ldh ${fmt(x.ldh * 100, 0)} cm`).join(' · ') }),
-    ...(worstShear ? [check('rcSheets.v.lineShear', ratioOf(worstShear.v, worstShear.phiVn) <= 1 + 1e-6, { clause: code.text.clause.shear, demand: `${fmt(worstShear.v)} kN (x = ${fmt(worstShear.x)} m)`, capacity: `${fmt(worstShear.phiVn)} kN`, ratio: ratioOf(worstShear.v, worstShear.phiVn) })] : []),
+    ...(worstShear ? [check('rcSheets.v.lineShear', !missingStations.length && ratioOf(worstShear.v, worstShear.phiVn) <= 1 + 1e-6, { clause: code.text.clause.shear, demand: `${fmt(worstShear.v)} kN (x = ${fmt(worstShear.x)} m)`, capacity: `${fmt(worstShear.phiVn)} kN`, ratio: ratioOf(worstShear.v, worstShear.phiVn) })] : []),
     ...(endAnchors.length ? [((worstEnd) => check('rcSheets.v.lineEndAnchor', endAnchors.every((x) => x.ldh <= x.room + 1e-6), {
       clause: c.seismic && code.jointHooked ? code.text.clause.jointHooks ?? code.text.clause.hooks : !code.alongBar && endAnchors.some((x) => x.along) && code.alongFallback ? code.alongFallback.clause : code.text.clause.hooks,
       demand: `${worstEnd.along && !code.alongBar ? 'ld' : 'ldh'} Ø${worstEnd.dia} = ${fmt(worstEnd.ldh * 100, 0)} cm`,
@@ -1269,7 +1274,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, anchorage,
     envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
-    spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, utilization: worst, status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
+    spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
   };
 }
 

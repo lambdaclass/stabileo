@@ -16932,6 +16932,7 @@ const fr: Translations = {
   "rcSheets.foundation.pilesChosen": "La règle a choisi des pieux : aucune fondation superficielle ne porte avec la pression admissible donnée.",
   "rcSheets.v.pileStrata": "Charge admissible d'un pieu, des couches du profil de sol",
   "rcSheets.v.footDowelCover": "Le pied de la barre d’attente ne tient pas dans la semelle avec l’enrobage prescrit.",
+  "rcSheets.v.lineStations": "Travées de poutre sans efforts aux extrémités ou sans section de cisaillement vérifiée",
   "rcSheets.v.columnTieLimit": "Le poteau nécessite plus de 2000 cadres. Vérifiez sa longueur et le pas des cadres.",
   "rcSheets.v.pileInput": "Charge admissible du pieu ou couches de sol invalides. Vérifiez les limites et saisissez toutes les couches par profondeur croissante.",
   "rcSheets.v.pilePresumed": "Charge admissible des pieux tirée des données de calcul : à confirmer par l'étude de sol",

@@ -17085,6 +17085,7 @@ const es: Record<string, string> = {
   "rcSheets.foundation.pilesChosen": "La regla eligió pilotes: ninguna fundación superficial alcanza con la tensión admisible dada.",
   "rcSheets.v.pileStrata": "Carga admisible de un pilote, de los estratos del perfil de suelo",
   "rcSheets.v.footDowelCover": "El pie de la barra de espera no cabe en la zapata con el recubrimiento especificado.",
+  "rcSheets.v.lineStations": "Tramos de viga sin fuerzas de extremo o sin estación de corte verificada",
   "rcSheets.v.columnTieLimit": "El armado de la columna supera los 2000 estribos. Revise la longitud y la separación.",
   "rcSheets.v.pileInput": "Carga admisible del pilote o estratos no válidos. Revise los límites e introduzca todos los estratos por profundidad creciente.",
   "rcSheets.v.pilePresumed": "Carga admisible de los pilotes tomada de los datos de diseño: confirmala con el estudio de suelos",

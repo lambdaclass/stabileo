@@ -1,0 +1,51 @@
+{
+  "id": "beam-line-verification-coverage",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Verification of continuous beam lines",
+    "es": "Verificación de vigas continuas",
+    "pt": "Verificação de vigas contínuas",
+    "de": "Nachweis durchlaufender Balken",
+    "fr": "Vérification des poutres continues",
+    "tr": "Sürekli kirişlerin doğrulanması",
+    "zh": "连续梁验算",
+    "hu": "Folytatólagos gerendák ellenőrzése",
+    "ar": "التحقق من الكمرات المستمرة",
+    "hi": "सतत बीमों का सत्यापन",
+    "id": "Verifikasi balok menerus",
+    "it": "Verifica delle travi continue",
+    "ja": "連続梁の照査",
+    "ko": "연속보 검증",
+    "ru": "Проверка неразрезных балок"
+  },
+  "explanation": {
+    "en": "Review each span’s force coverage, the receiving hanger steel and the governing utilization.",
+    "es": "Revise la cobertura de esfuerzos por tramo, las armaduras de suspensión en la viga receptora y la utilización máxima.",
+    "pt": "Revise os esforços por vão, a armadura de suspensão na viga de apoio e a utilização máxima.",
+    "de": "Kräfte jedes Felds, Aufhängebewehrung im tragenden Balken und maßgebende Ausnutzung prüfen.",
+    "fr": "Vérifiez les efforts de chaque travée, les suspentes dans la poutre porteuse et le taux maximal.",
+    "tr": "Her açıklığın kuvvetlerini, taşıyıcı kirişin askı donatısını ve en büyük kullanım oranını denetleyin.",
+    "zh": "复核各跨内力覆盖范围、承托梁吊筋和控制利用率。",
+    "hu": "Ellenőrizze a mezők igénybevételeit, a tartógerenda függesztő vasalását és a mértékadó kihasználtságot.",
+    "ar": "راجع قوى كل بحر وتسليح التعليق في الكمرة الحاملة ونسبة الاستغلال الحاكمة.",
+    "hi": "प्रत्येक स्पैन के बल, सहायक बीम के हैंगर सरिए और अधिकतम उपयोग अनुपात जाँचें।",
+    "id": "Periksa gaya tiap bentang, tulangan penggantung pada balok penumpu dan rasio terbesar.",
+    "it": "Verificare le forze per ogni campata, le armature di sospensione nella trave portante e il rapporto massimo.",
+    "ja": "各スパンの断面力、支持梁の吊り補強筋、最大検定比を確認してください。",
+    "ko": "각 경간의 단면력, 지지보의 매달림 철근과 최대 검토비를 확인하세요.",
+    "ru": "Проверьте усилия в каждом пролёте, подвесную арматуру несущей балки и определяющий коэффициент использования."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-line-verification-coverage.md",
+    "heading": "Verification of continuous beam lines"
+  }
+}

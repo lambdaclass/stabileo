@@ -82,7 +82,7 @@ describe('a continuous beam line', () => {
   });
 });
 
-it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s beam lines withhold verification for unseen span stations and unproved hangers', async code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s beam lines withhold verification for unseen span stations and unproved hangers', async code => {
   const { rulesFor } = await import('../codes');
   const line = rulesFor(code).beamLine;
   const full = rows({ spans: 2 });
@@ -100,7 +100,7 @@ it.skip.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts5
   expect(hung.status).toBe('fail');
 });
 
-it.skip('known wrong result: #2670 line utilization reports the governing verified ratio, including shear', () => {
+it('known wrong result: #2670 line utilization reports the governing verified ratio, including shear', () => {
   const data = rows({ w: 120 }), seed = beamLine(data, ctx, undefined, fmt);
   const sparse = beamLine(data, ctx, { ...seed.adopted, stirrups: [{ dia: 6, legs: 2, spacing: 0.3 }] }, fmt);
   const shear = sparse.verifications.find(v => v.label === 'rcSheets.v.lineShear')!;

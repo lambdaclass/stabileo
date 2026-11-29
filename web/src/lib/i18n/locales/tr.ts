@@ -16933,6 +16933,7 @@ const tr: Translations = {
   "rcSheets.foundation.pilesChosen": "Kural kazık seçti: verilen emniyet gerilmesiyle hiçbir yüzeysel temel taşımıyor.",
   "rcSheets.v.pileStrata": "Bir kazığın emniyetli yükü, zemin profilinin katmanlarından",
   "rcSheets.v.footDowelCover": "Filiz ayağı, belirtilen paspayıyla temele sığmıyor.",
+  "rcSheets.v.lineStations": "Uç kuvveti veya denetlenmiş kesme kesiti eksik kiriş açıklıkları",
   "rcSheets.v.columnTieLimit": "Kolon için 2000’den fazla etriye gerekiyor. Kolon boyunu ve etriye aralığını kontrol edin.",
   "rcSheets.v.pileInput": "Kazık yükü veya zemin tabakaları geçersiz. Sınırları kontrol edin ve tüm tabakaları artan derinlik sırasıyla girin.",
   "rcSheets.v.pilePresumed": "Kazık izin verilen yükü tasarım verilerinden alındı: zemin etüdüyle doğrulayın",

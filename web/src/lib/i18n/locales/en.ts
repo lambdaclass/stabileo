@@ -17096,6 +17096,7 @@ const en: Record<string, string> = {
   "rcSheets.foundation.pilesChosen": "The rule chose piles: no shallow foundation holds at the allowable pressure given.",
   "rcSheets.v.pileStrata": "A pile's allowable load, from the soil profile's strata",
   "rcSheets.v.footDowelCover": "The footing cannot contain the dowel foot with the specified cover.",
+  "rcSheets.v.lineStations": "Beam spans missing end forces or a checked shear station",
   "rcSheets.v.columnTieLimit": "Column tie layout exceeds 2000 ties. Check the column length and tie spacing.",
   "rcSheets.v.pileInput": "Invalid pile allowance or soil layers. Check the limits and enter every layer in increasing depth order.",
   "rcSheets.v.pilePresumed": "Pile allowable load taken from the design data: confirm it with the soil study",
