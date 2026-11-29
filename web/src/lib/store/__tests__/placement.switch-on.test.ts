@@ -87,7 +87,7 @@ describe('the level reference', () => {
     modelStore.updateElementSection(beams[1]!, deep);
     expect(applyPlacement()).toBe(1);
     expect(dz(beams[1]!)).toBeCloseTo(-0.35, 9);
-    expect(beamDrop('slabAxis', 0.12, 0.15)).toBe(0);
+    expect(beamDrop('slabAxis', 0.12, 0.15)).toBeCloseTo((0.15 - 0.12) / 2, 12);
   });
 
   it('gives a column the clear height between the floors\' concrete as it stands, and hooks its bars below the top of the floor', () => {
@@ -289,7 +289,7 @@ describe('where a beam\'s slab meets it', () => {
 });
 
 
-it.skip.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a %s m beam flush at the slab top', h => {
+it.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a %s m beam flush at the slab top', h => {
   const { beams } = floor();
   const original = modelStore.sections.get(modelStore.elements.get(beams[0]!)!.sectionId)!;
   const section = modelStore.addSection({ ...original, name: 'placement fixture', h });

@@ -1,0 +1,51 @@
+{
+  "id": "shallow-beam-slab-axis",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "slabAxisPlacement"
+    ]
+  },
+  "title": {
+    "en": "Shallow concrete beams at the slab centreline",
+    "es": "Vigas de hormigón de poca altura en el eje de la losa",
+    "pt": "Vigas de concreto rasas no eixo da laje",
+    "de": "Flache Betonbalken in der Plattenmitte",
+    "fr": "Poutres béton peu profondes à mi-épaisseur de dalle",
+    "tr": "Döşeme eksenindeki sığ beton kirişler",
+    "zh": "板中面处的浅混凝土梁",
+    "hu": "Lemezközépre helyezett alacsony betongerendák",
+    "ar": "الكمرات الخرسانية الضحلة عند محور البلاطة",
+    "hi": "स्लैब की मध्य सतह पर उथले कंक्रीट बीम",
+    "id": "Balok beton dangkal pada sumbu pelat",
+    "it": "Travi basse in calcestruzzo sull’asse della soletta",
+    "ja": "スラブ中央面の浅いコンクリート梁",
+    "ko": "슬래브 중심면의 얕은 콘크리트 보",
+    "ru": "Невысокие железобетонные балки на оси плиты"
+  },
+  "explanation": {
+    "en": "Reapply placement and recheck both beam-end elevations wherever a beam is shallower than its slab.",
+    "es": "Reaplicá la colocación y revisá las cotas de ambos extremos de las vigas más bajas que su losa.",
+    "pt": "Reaplique o posicionamento e verifique as cotas em ambas as extremidades das vigas menos altas que a laje.",
+    "de": "Platzierung erneut anwenden und beide Endhöhen von Balken prüfen, deren Höhe kleiner als die Plattendicke ist.",
+    "fr": "Réappliquez le positionnement et vérifiez les deux extrémités des poutres moins hautes que leur dalle.",
+    "tr": "Yerleşimi yeniden uygulayın ve döşeme kalınlığından daha sığ kirişlerin iki uç kotunu kontrol edin.",
+    "zh": "重新应用放置设置，并核对梁高小于板厚处的两个梁端标高。",
+    "hu": "Alkalmazza újra az elhelyezést, és ellenőrizze a lemeznél alacsonyabb gerendák mindkét végének magasságát.",
+    "ar": "أعد تطبيق الموضع وراجع منسوب طرفي كل كمرة يقل عمقها عن سمك البلاطة.",
+    "hi": "स्थान फिर लागू करें और जहाँ बीम की गहराई स्लैब से कम है, वहाँ दोनों सिरों की ऊँचाई जाँचें।",
+    "id": "Terapkan kembali penempatan dan cek elevasi kedua ujung balok yang tingginya kurang dari tebal pelat.",
+    "it": "Riapplicare il posizionamento e verificare entrambe le quote di estremità delle travi più basse dello spessore della soletta.",
+    "ja": "配置を再適用し、梁せいがスラブ厚より小さい梁の両端高さを確認してください。",
+    "ko": "배치를 다시 적용하고 깊이가 슬래브 두께보다 작은 보의 양 끝 표고를 확인하세요.",
+    "ru": "Повторно примените привязку и проверьте отметки обоих концов балок, высота которых меньше толщины плиты."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-shallow-beam-slab-axis.md",
+    "heading": "Shallow concrete beams at the slab centreline"
+  }
+}

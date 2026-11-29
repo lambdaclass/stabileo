@@ -26,7 +26,7 @@ export function beamDrop(ref: LevelReference, h: number, slab: number, under = f
   if (ref === 'axes') return 0;
   const slabTop = ref === 'slabTop' ? 0 : slab / 2;
   const top = under ? slabTop - slab : slabTop;
-  return Math.min(0, top - h / 2);
+  return top - h / 2;
 }
 
 /** How far a slab's mid-plane stands off its nodes, m. */
