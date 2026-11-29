@@ -49,7 +49,7 @@ describe('a column stack\'s fixed point', () => {
 });
 
 describe('the axes in the IFC', () => {
-  it.skip('known wrong result: #2670 — assigns the grid to PB after arbitrarily many STEP entities', async () => {
+  it('assigns the grid to PB after arbitrarily many STEP entities', async () => {
     const { writeIfc } = await import('../../ifc/ifc-writer');
     const { withIfcGrid } = await import('../../ifc/ifc-grid');
     const base = writeIfc({ project: { name: 'P', time: '2026-01-01T00:00:00', app: 'Stabileo' }, storeys: [{ name: 'PB', z: 0 }], members: [], slabs: [], walls: [], footings: [], bars: [], parts: [] });

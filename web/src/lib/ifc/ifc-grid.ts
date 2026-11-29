@@ -11,12 +11,12 @@ export interface GridAxisLine { name: string; axis: 'x' | 'y'; at: number }
 export function withIfcGrid(step: string, axes: readonly GridAxisLine[], extent: { x0: number; x1: number; y0: number; y1: number }): string {
   const u = axes.filter((a) => a.axis === 'x'), v = axes.filter((a) => a.axis === 'y');
   if (!u.length || !v.length) return step;
-  const ids = [...step.matchAll(/^#(\d+)=/gm)].map((m) => Number(m[1]));
   const building = /^#\d+=IFCBUILDING\('[^']*',\$,'(?:[^']|'')*',\$,\$,(#\d+),/m.exec(step)?.[1];
   const context = /^#(\d+)=IFCGEOMETRICREPRESENTATIONCONTEXT\(\$,'Model'/m.exec(step)?.[1];
   const storey = /^#(\d+)=IFCBUILDINGSTOREY\(/m.exec(step)?.[1];
-  if (!ids.length || !building || !context || !storey) return step;
-  let next = Math.max(...ids);
+  if (!building || !context || !storey) return step;
+  let next = 0;
+  for (const match of step.matchAll(/^#(\d+)=/gm)) next = Math.max(next, Number(match[1]));
   const lines: string[] = [];
   const add = (e: string) => { lines.push(`#${++next}=${e};`); return `#${next}`; };
   const pt2 = (x: number, y: number) => add(`IFCCARTESIANPOINT((${real(x)},${real(y)}))`);
