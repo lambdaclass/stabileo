@@ -2,6 +2,7 @@ import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, parse, posix, relative, resolve, sep } from 'node:path';
 import { dictionaryLocale } from './route-locale-bytes.mjs';
 import { parseAst } from 'rollup/parseAst';
+import { moduleAccessor } from './public-locale-selection.mjs';
 
 const registry = '\0virtual:public-i18n';
 
@@ -59,7 +60,7 @@ function verifyImportEdges(chunk, code) {
 
 export async function exportRouteBuild(build, config, directory) {
   const plugin = config.plugins[0];
-  const graph = { features: {}, selectors: [], registryCode: '', chunks: [], importers: {} };
+  const graph = { features: {}, selectors: [], registryCode: '', chunks: [], importers: {}, modules: {} };
   const capture = {
     ...plugin,
     configResolved(config) {
@@ -72,7 +73,16 @@ export async function exportRouteBuild(build, config, directory) {
     moduleParsed(info) {
       const imported = info.importedIds.includes(registry);
       const dynamic = info.dynamicallyImportedIds.includes(registry);
-      if (imported || dynamic) graph.selectors.push({ imported, dynamic, code: info.code });
+      if (imported || dynamic) graph.selectors.push({ id: info.id, imported, dynamic, code: info.code });
+      plugin.moduleParsed(info);
+    },
+    buildEnd(error) {
+      const read = moduleAccessor(id => this.getModuleInfo(id));
+      plugin.buildEnd(error, id => {
+        const info = read(id);
+        graph.modules[id] = { code: info.code, importedIds: info.importedIds, importers: info.importers, dynamicImporters: info.dynamicImporters };
+        return info;
+      });
     },
     writeBundle(_options, bundle) {
       for (const chunk of Object.values(bundle)) {
@@ -102,9 +112,14 @@ export function replayRouteBuild(config, directory) {
   }
   plugin.configResolved({ define });
   plugin.transform(graph.registryCode, registry);
-  for (const { imported, dynamic, code } of graph.selectors) {
-    plugin.moduleParsed({ importedIds: imported ? [registry] : [], dynamicallyImportedIds: dynamic ? [registry] : [], ast: parseAst(code) });
+  for (const { id, imported, dynamic, code } of graph.selectors) {
+    plugin.moduleParsed({ id, importedIds: imported ? [registry] : [], dynamicallyImportedIds: dynamic ? [registry] : [], ast: parseAst(code) });
   }
+  plugin.buildEnd(undefined, id => {
+    const info = Object.hasOwn(graph.modules, id) ? graph.modules[id] : null;
+    if (!info) throw new Error('Missing public locale caller ' + id);
+    return { ...info, ast: parseAst(info.code) };
+  });
   const bundle = Object.create(null);
   for (const chunk of graph.chunks) {
     const code = readFileSync(artifactFile(config.build.outDir, chunk.fileName), 'utf8');

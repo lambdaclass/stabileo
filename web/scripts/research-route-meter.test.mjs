@@ -334,11 +334,11 @@ function landingAlternatives(fixture, ...args) {
 const acceptedCalls = "const start = parsePublicPath(location.pathname).locale ?? i18n.locale; async function boot() { await ensure(start); } boot();"
   + " ensure(parsePublicPath(location.pathname).locale); globalThis.picker = { onChange: (code) => choose(code) }; ensure('en');";
 
-test('a selector called with the page locale at startup and from language switches selects one dictionary', { skip: 'known wrong result: #2613' }, t => {
+test('a selector called with the page locale at startup and from language switches selects one dictionary', t => {
   assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls)), ['it', 'nl']);
 });
 
-test('a replayed artifact credits the same page locale selector as the direct build', { skip: 'known wrong result: #2613' }, t => {
+test('a replayed artifact credits the same page locale selector as the direct build', t => {
   const fixture = selectorRoute(t, acceptedCalls);
   assert.deepEqual(landingAlternatives(fixture), ['it', 'nl']);
   const artifact = join(dirname(fixture.baseline), 'artifact');

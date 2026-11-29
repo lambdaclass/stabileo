@@ -1,0 +1,200 @@
+import { parseAst } from 'rollup/parseAst';
+
+const functionTypes = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+
+function walk(node, visit, ancestors = []) {
+  if (!node?.type) return;
+  visit(node, ancestors);
+  ancestors.push(node);
+  for (const [key, child] of Object.entries(node)) {
+    if (key === 'parent') continue;
+    if (Array.isArray(child)) for (const item of child) walk(item, visit, ancestors);
+    else if (child?.type) walk(child, visit, ancestors);
+  }
+  ancestors.pop();
+}
+
+function identifiers(node, name) {
+  const found = [];
+  walk(node, (child, ancestors) => {
+    if (child.type === 'Identifier' && child.name === name) found.push({ node: child, ancestors: [...ancestors] });
+  });
+  return found;
+}
+
+function isAssigned(scope, name) {
+  let assigned = false;
+  walk(scope, (node, ancestors) => {
+    const target = node.type === 'AssignmentExpression' ? node.left : node.type === 'UpdateExpression' ? node.argument : null;
+    if (target?.type === 'Identifier' && target.name === name) assigned = true;
+    if (target && target.type !== 'Identifier' && target.type !== 'MemberExpression') assigned = true;
+    if (node.type === 'VariableDeclarator' && identifiers(node.id, name).length) assigned ||= ancestors.at(-1)?.kind !== 'const';
+  });
+  return assigned;
+}
+
+function topLevelFunction(module, name) {
+  for (const statement of module.body) {
+    const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
+    if (declaration?.type === 'FunctionDeclaration' && declaration.id?.name === name) return declaration;
+  }
+  return null;
+}
+
+function isPathLocale(node) {
+  return node?.type === 'MemberExpression' && !node.computed && node.property.name === 'locale' && isParsedPath(node.object);
+}
+
+function isParsedPath(node) {
+  return node?.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'parsePublicPath'
+    && node.arguments.length === 1 && node.arguments[0].type === 'MemberExpression' && !node.arguments[0].computed
+    && node.arguments[0].object.type === 'Identifier' && node.arguments[0].object.name === 'location'
+    && node.arguments[0].property.name === 'pathname';
+}
+
+function isPageLocale(node) {
+  if (isPathLocale(node)) return true;
+  return node?.type === 'LogicalExpression' && node.operator === '??' && isPathLocale(node.left)
+    && node.right.type === 'MemberExpression' && !node.right.computed && node.right.property.name === 'locale'
+    && node.right.object.type === 'Identifier' && ['i18n', 'publicI18n'].includes(node.right.object.name);
+}
+
+function constantInit(scope, name) {
+  const declarations = [];
+  walk(scope, (node, ancestors) => {
+    if (node.type !== 'VariableDeclarator') return;
+    const pattern = node.id;
+    if (pattern.type === 'Identifier' && pattern.name === name) declarations.push({ init: node.init, kind: ancestors.at(-1).kind });
+    if (pattern.type === 'ObjectPattern' && identifiers(pattern, name).length) {
+      const field = pattern.properties.length === 1 && pattern.properties[0].type === 'Property' && !pattern.properties[0].computed
+        && pattern.properties[0].key.name === 'locale' && pattern.properties[0].value.type === 'Identifier' && pattern.properties[0].value.name === name;
+      declarations.push({ init: field && isParsedPath(node.init) ? { pathLocale: true } : null, kind: ancestors.at(-1).kind });
+    }
+  });
+  return declarations.length === 1 && declarations[0].kind === 'const' ? declarations[0].init : null;
+}
+
+function isHandler(fn, ancestors) {
+  const owner = ancestors.at(-1);
+  return owner?.type === 'Property' && owner.value === fn && !owner.computed && owner.kind === 'init'
+    && /^on[A-Za-z]+$/.test(owner.key.name ?? owner.key.value ?? '');
+}
+
+function classifyArgument(module, argument, ancestors, loaderLocales) {
+  if (argument?.type === 'Literal' && typeof argument.value === 'string') return loaderLocales.has(argument.value) ? null : 'none';
+  if (isPageLocale(argument)) return 'page';
+  if (argument?.type !== 'Identifier') return null;
+  const name = argument.name;
+  for (let index = ancestors.length - 1; index >= 0; index--) {
+    const scope = ancestors[index];
+    if (!functionTypes.has(scope.type) && scope.type !== 'Program') continue;
+    const params = scope.params ?? [];
+    const position = params.findIndex(param => param.type === 'Identifier' && param.name === name);
+    if (position >= 0) {
+      if (params.some((param, other) => other !== position && identifiers(param, name).length) || isAssigned(scope.body, name)) return null;
+      if (isHandler(scope, ancestors.slice(0, index))) return 'switch';
+      if (position === 0 && scope.type === 'FunctionDeclaration' && topLevelFunction(module, scope.id.name) === scope) return { forward: scope.id.name };
+      return null;
+    }
+    if (params.some(param => identifiers(param, name).length)) return null;
+    const init = constantInit(functionTypes.has(scope.type) ? scope.body : scope, name);
+    if (init?.pathLocale || isPageLocale(init)) return 'page';
+    if (init !== null || identifiers(scope.type === 'Program' ? scope : scope.body, name).some(use => use.ancestors.at(-1)?.type === 'VariableDeclarator')) return null;
+  }
+  return null;
+}
+
+function staticSources(module) {
+  const sources = [];
+  for (const statement of module.body) {
+    const source = statement.source?.value;
+    if (source !== undefined && !sources.includes(source)) sources.push(source);
+  }
+  return sources;
+}
+
+function importedBindings(module, info, owner, name) {
+  const sources = staticSources(module);
+  if (sources.length !== info.importedIds.length) return null;
+  const names = [];
+  const reexports = [];
+  for (const statement of module.body) {
+    if (!statement.source || info.importedIds[sources.indexOf(statement.source.value)] !== owner) continue;
+    if (statement.type === 'ExportNamedDeclaration') {
+      for (const specifier of statement.specifiers) {
+        if ((specifier.local.name ?? specifier.local.value) === name) reexports.push(specifier.exported.name ?? specifier.exported.value);
+      }
+      continue;
+    }
+    if (statement.type !== 'ImportDeclaration') return null;
+    for (const specifier of statement.specifiers) {
+      if (specifier.type !== 'ImportSpecifier') return null;
+      if ((specifier.imported.name ?? specifier.imported.value) === name) names.push(specifier.local.name);
+    }
+  }
+  return { names, reexports };
+}
+
+export function isLoaderSelector(module, name, table) {
+  const fn = topLevelFunction(module, name);
+  const param = fn?.params[0];
+  if (param?.type !== 'Identifier' || fn.params.length !== 1 || isAssigned(fn.body, param.name)) return false;
+  const uses = identifiers(module, table).filter(use => use.ancestors.at(-1)?.type !== 'ImportSpecifier');
+  if (uses.length !== 1) return false;
+  const member = uses[0].ancestors.at(-1);
+  return member?.type === 'MemberExpression' && member.object === uses[0].node && member.computed
+    && member.property.type === 'Identifier' && member.property.name === param.name
+    && uses[0].ancestors.includes(fn) && !uses[0].ancestors.slice(uses[0].ancestors.indexOf(fn) + 1).some(node => functionTypes.has(node.type));
+}
+
+export function selectorStartupSelections(owner, name, moduleInfo, loaderLocales, reject = () => {}) {
+  const refuse = (id, fn, node) => { reject(`${id}: ${fn}` + (node ? ` at offset ${node.start}` : '')); return Infinity; };
+  let page = false;
+  const visited = new Set();
+  const pending = [[owner, name, false]];
+  while (pending.length) {
+    const [id, fn, reexported] = pending.pop();
+    if (visited.has(id + '\0' + fn)) continue;
+    visited.add(id + '\0' + fn);
+    const info = moduleInfo(id);
+    const declaration = reexported ? null : topLevelFunction(info.ast, fn);
+    if (!reexported && !declaration) return refuse(id, fn);
+    const exported = reexported || info.ast.body.some(statement => statement.type === 'ExportNamedDeclaration' && statement.declaration === declaration);
+    if (!reexported && info.ast.body.some(statement => statement.type === 'ExportNamedDeclaration' && !statement.source
+      && statement.specifiers.some(specifier => specifier.local.name === fn))) return refuse(id, fn);
+    if (!reexported && info.ast.body.some(statement => statement.type === 'ExportDefaultDeclaration' && statement.declaration === declaration)) return refuse(id, fn);
+    const sites = reexported ? [] : [{ id, ast: info.ast, local: fn }];
+    if (exported) {
+      for (const importer of info.dynamicImporters) {
+        if (identifiers(moduleInfo(importer).ast, fn).length) return refuse(importer, fn);
+      }
+      for (const importer of info.importers) {
+        const importerInfo = moduleInfo(importer);
+        const bindings = importedBindings(importerInfo.ast, importerInfo, id, fn);
+        if (!bindings) return refuse(importer, fn);
+        for (const local of bindings.names) sites.push({ id: importer, ast: importerInfo.ast, local });
+        for (const alias of bindings.reexports) pending.push([importer, alias, true]);
+      }
+    }
+    for (const site of sites) {
+      for (const use of identifiers(site.ast, site.local)) {
+        const parent = use.ancestors.at(-1);
+        if (parent === declaration || parent?.type === 'ImportSpecifier') continue;
+        if (parent?.type !== 'CallExpression' || parent.callee !== use.node || parent.arguments.length !== 1) return refuse(site.id, site.local, use.node);
+        const kind = classifyArgument(site.ast, parent.arguments[0], use.ancestors, loaderLocales);
+        if (kind === null) return refuse(site.id, site.local, use.node);
+        if (kind === 'page') page = true;
+        else if (kind.forward) pending.push([site.id, kind.forward, false]);
+      }
+    }
+  }
+  return page ? 1 : 0;
+}
+
+export function moduleAccessor(getModuleInfo) {
+  return id => {
+    const info = getModuleInfo(id);
+    if (!info || info.code == null) throw new Error('Missing public locale caller ' + id);
+    return { ast: info.ast ?? parseAst(info.code), code: info.code, importedIds: info.importedIds, importers: info.importers, dynamicImporters: info.dynamicImporters };
+  };
+}

@@ -13,6 +13,7 @@ import { artifactFile, exportRouteBuild, regularOutputFile, replayRouteBuild } f
 import { routeEngineStub } from './build-route-artifact.mjs';
 import { checkAppLocaleStartup } from './app-locale-startup.mjs';
 import { parseAst } from 'rollup/parseAst';
+import { isLoaderSelector, moduleAccessor, selectorStartupSelections } from './public-locale-selection.mjs';
 import { build as viteBuild } from 'vite';
 import { pathToFileURL } from 'node:url';
 import * as fs from 'node:fs';
@@ -64,7 +65,7 @@ function selectsOnce(statement, table) {
     && call.callee.computed && call.callee.object.name === table;
 }
 
-function publicLoaderSelectorCount(module) {
+function publicLoaderSelectorCount(module, onSelector) {
   const imports = module.body.filter(statement => statement.source?.value === 'virtual:public-i18n');
   if (!imports.length || imports.some(statement => statement.type === 'ExportAllDeclaration' || (statement.type === 'ExportNamedDeclaration'
     && statement.specifiers.some(specifier => specifier.local.name === 'loaders')))) return Infinity;
@@ -73,8 +74,15 @@ function publicLoaderSelectorCount(module) {
   if (!bindings.length) return 0;
   if (bindings.length !== 1 || bindings[0].type !== 'ImportSpecifier') return Infinity;
   const name = bindings[0].local.name;
-  return publicLoaderUses(module, name) === 1 && module.body.some(statement => selectsOnce(statement, name)) ? 1 : Infinity;
+  if (publicLoaderUses(module, name) !== 1) return Infinity;
+  if (module.body.some(statement => selectsOnce(statement, name))) return 1;
+  const selector = module.body.map(statement => statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement)
+    .find(declaration => declaration?.type === 'FunctionDeclaration' && isLoaderSelector(module, declaration.id.name, name));
+  if (!selector) return Infinity;
+  onSelector(selector.id.name);
+  return 0;
 }
+
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
   const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync } = files;
@@ -99,6 +107,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const dictionaryNames = new Map();
   const appDictionaryFiles = new Map();
   let publicSelectors = 0;
+  const selectorFunctions = [];
   let alternatives = new Set();
   const chunkLocaleBytes = new Map();
   const localized = {};
@@ -155,7 +164,14 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         return routeEngineStub.transform(code, id);
       }, moduleParsed(info) {
         if (info.dynamicallyImportedIds.includes('\0virtual:public-i18n')) publicSelectors = Infinity;
-        if (info.importedIds.includes('\0virtual:public-i18n')) publicSelectors += publicLoaderSelectorCount(info.ast);
+        if (info.importedIds.includes('\0virtual:public-i18n')) {
+          publicSelectors += publicLoaderSelectorCount(info.ast, name => selectorFunctions.push([info.id, name]));
+        }
+      }, buildEnd(error, moduleInfo = moduleAccessor(id => this.getModuleInfo(id))) {
+        if (error) return;
+        const loaderLocales = new Set([...alternatives].map(id => id.split('/').at(-1)));
+        for (const [id, name] of selectorFunctions) publicSelectors += Math.max(1, selectorStartupSelections(id, name, moduleInfo, loaderLocales,
+          site => log(`public dictionaries charged as additive: cannot trace the locale selected by ${site}`)));
       }, generateBundle }],
       build: { outDir, emptyOutDir: true, manifest: true }, logLevel: 'error',
     };
