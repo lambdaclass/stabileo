@@ -410,4 +410,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'rcSheets.exportShort',
   'rcSheets.placement.at',
   'rcSheets.stair.model',
+  'rcSheets.cut.extension',
+  'rcSheets.cut.noTension',
+  'rcSheets.cut.unavailable',
+  'rcSheets.cut.lowShear',
+  'rcSheets.cut.doubleArea',
+  'rcSheets.cut.extra',
+  'rcSheets.cut.unplanned',
 ];

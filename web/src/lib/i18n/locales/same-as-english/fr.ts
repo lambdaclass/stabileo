@@ -850,4 +850,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'rcSheets.fixed.kind.py',
   'rcSheets.fixed.kind.ny',
   'rcSheets.order.total',
+  'rcSheets.cut.extension',
+  'rcSheets.cut.noTension',
+  'rcSheets.cut.unavailable',
+  'rcSheets.cut.lowShear',
+  'rcSheets.cut.doubleArea',
+  'rcSheets.cut.extra',
+  'rcSheets.cut.unplanned',
 ];
