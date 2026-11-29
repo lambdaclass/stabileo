@@ -73,7 +73,7 @@ test.describe('Básico exports', () => {
         if (points.length === 3) {
           const [tip, left, right] = points;
           if (left[1] === right[1] && tip[0] === (left[0] + right[0]) / 2 && right[0] > left[0])
-            arrows.push({ color: String(context.fillStyle), direction: Math.sign(tip[1] - left[1]), x: tip[0], y: tip[1] + 2 * (left[1] - tip[1]) });
+            arrows.push({ color: String(context.fillStyle), direction: Math.sign(tip[1] - left[1]), x: tip[0], y: tip[1] });
         }
         return Reflect.apply(target, receiver, args);
       } });
@@ -112,7 +112,17 @@ test.describe('Básico exports', () => {
         const checkForces = async () => {
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const painted = await planeLabels.jsonValue();
-          const arrows = [...painted.arrows];
+          const node = await page.locator('.viewport2d-wrapper canvas').first().evaluate(canvas => {
+            const point = window.__stabileo.nodeScreenPos(2)!;
+            const box = canvas.getBoundingClientRect();
+            return { x: point.x - box.x, y: point.y - box.y };
+          });
+          const loadColors = new Set(painted.labels.filter(l => /\bF[xyz]=/.test(l.text)).map(l => l.color));
+          const arrows = painted.arrows.filter(a => loadColors.has(a.color) || (a.x === node.x && a.y === node.y));
+          for (const arrow of arrows) {
+            expect(arrow.x).toBeCloseTo(node.x, 8);
+            expect(arrow.y).toBeCloseTo(node.y, 8);
+          }
           const forces = painted.labels.flatMap(({ text, color, x, y }) => {
             const match = /\b(F[xyz])=([+−-]?\d+(?:[.,]\d+)?)\s*kN\b/i.exec(text);
             if (!match) return [];
@@ -121,6 +131,7 @@ test.describe('Básico exports', () => {
             const direction = nearest && arrows.splice(arrows.indexOf(nearest), 1)[0].direction;
             return [[match[1], Number(match[2].replace(',', '.').replace('−', '-')), direction]];
           });
+          expect(arrows).toEqual([]);
           expect(forces.sort(), JSON.stringify(painted)).toEqual(expected.map(value => ['Fz', Number(value) * (value === '90' ? 1 : -1), value === '90' ? -1 : 1]).sort());
         };
         await openAdvancedFunction(page, 'whatif');

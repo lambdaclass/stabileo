@@ -249,3 +249,22 @@ it.each(['2d', 'pro'] as const)('review #2491 preserves the ultimate strength us
   }
   expect(modelStore.materials.get(reopened.id)).toMatchObject({ fy: 410, fu: 410 });
 });
+
+it.skip.each(['2d', 'pro'] as const)('known wrong result: #2491 blocks a contradictory workbook strength before replacing the %s model', mode => {
+  modelStore.clear();
+  uiStore.analysisMode = mode;
+  const keep = modelStore.addNode(7, 0);
+  for (const fy of [409, 410, 411]) {
+    const sheets = { Materials: [['id','name','e','nu','fy','fu'], [1,'Ungraded',200000,0.3,fy,410]],
+      Nodes: [['id','x','y'], [3,0,0], [4,2,0]] };
+    const parsed = parseWorkbook(sheets);
+    const error = { sheet: 'Materials', row: 2, column: 'fy', blocking: true };
+    if (fy > 410) {
+      expect(applyWorkbook(sheets).problems).toContainEqual(expect.objectContaining(error));
+      expect(modelStore.nodes.get(keep)?.x).toBe(7);
+    } else {
+      expect(parsed.problems).not.toContainEqual(expect.objectContaining(error));
+      expect(parsed.model.materials[0]).toMatchObject({ fy, fu: 410 });
+    }
+  }
+});

@@ -46,6 +46,10 @@ it('renders both global line load endpoints in the selected vertical direction',
   const html = render(WhatIfPanel).body;
   expect(html).toContain('q=-3.00→-7.00 kN/m');
   expect(html).toContain('q=4.00→8.00 kN/m');
+  axesStore.choice = { up: '+Z', right: '+X', hand: 'right' };
+  const upright = render(WhatIfPanel).body;
+  expect(upright).toContain('q=3.00→7.00 kN/m');
+  expect(upright).toContain('q=4.00→8.00 kN/m');
 });
 
 it('known wrong result: #1986 custom curve directions are printed in user component order', () => {

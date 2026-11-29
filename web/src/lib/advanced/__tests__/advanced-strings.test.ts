@@ -88,3 +88,9 @@ it('review #2491 names the material weight density and the dimensionless displac
   expect(hi['matEdit.gamma']).toContain('प्रति इकाई आयतन भार');
   expect(DICTS.es['knownIssue.LIN-SMALL-DISPLACEMENT']).toMatch(/desplazamiento transversal relativo dividido por la longitud/i);
 });
+
+it.skip('known wrong result: #2491 names the projected length, redundant force and catalogue applicability', () => {
+  expect.soft(DICTS.es['knownIssue.LIN-SMALL-DISPLACEMENT']).toContain('reducción de la proyección longitudinal de la cuerda');
+  expect.soft(DICTS.ja['advCat.fn.stepsFlexibility.desc']).toContain('不静定力');
+  expect(DICTS.en['advCat.fn.steps.desc']).toContain('which apply to your model');
+});

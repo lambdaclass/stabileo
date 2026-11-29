@@ -965,8 +965,11 @@ it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a cr
 it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
   uiStore.analysisMode = mode;
   const joint = modelStore.addNode(2, 0);
-  modelStore.addNodalLoad(n2, 0, P);
-  modelStore.addNodalLoad(n2, 0, P);
+  const type = mode === '3d' ? 'nodal3d' : 'nodal';
+  for (let i = 0; i < 2; i++) {
+    if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, P, 0, 0, 0);
+    else modelStore.addNodalLoad(n2, 0, P);
+  }
   const original = modelStore.splitMember.bind(modelStore);
   const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
     original(id, stations, { ...options, reuseNodeTol: 0.01 }));
@@ -981,7 +984,7 @@ it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reus
     whatIf.setNodeShift(joint, 0, 1);
     settle();
     expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
-    expect.soft(modelStore.loads[1]).toMatchObject({ data: { nodeId: joint } });
+    expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { nodeId: joint } });
     expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
   } finally { reuse.mockRestore(); }
 });
@@ -1008,4 +1011,48 @@ it('review #2491 Explore clears the live indicator when a solve fails', () => {
     expect(html).toContain('failed solve');
     expect(html).not.toContain('data-testid="whatif-live"');
   } finally { uiStore.liveCalcError = null; }
+});
+
+it.skip('known wrong result: #2491 rejects partial planar peak curves without a row inventory', () => {
+  const result = solve();
+  const curve = (elementId: number, tPositions: number[]) => ({
+    elementId, tPositions, posValues: tPositions.map(() => 3), negValues: tPositions.map(() => -2),
+  });
+  const good = { elements: [curve(m1, [0, 1]), curve(m2, [0, 1])] };
+  const short = { elements: [curve(m1, [0, 1]), curve(m2, [0, 0.5])] };
+  const envelope = { maxAbsResults: result, axial: good, moment: short, shear: good };
+  expect(response2D(result, undefined, envelope as never)).toMatchObject({ axial: 3, moment: NaN, shear: 3 });
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 distinguishes P-delta and static references in %s', mode => {
+  uiStore.analysisMode = mode;
+  const space = mode === '3d';
+  const result = space ? { displacements: [], elementForces: [], reactions: [] } : solve();
+  if (space) resultsStore.setPDeltaResult3D({ results: result } as never);
+  else resultsStore.setPDeltaResult({ results: result } as never);
+  whatIf.open();
+  expect(whatIf.reference).not.toBeNull();
+  whatIf.setAll('e', 2);
+  settle();
+  if (space) resultsStore.setResults3D(result as never);
+  else resultsStore.setResults(result as never);
+  expect(whatIf.reference).toBeNull();
+});
+
+it.skip.each(['2d', '3d'] as const)('known wrong result: #2491 a refused cut retains independent edits in %s', mode => {
+  uiStore.analysisMode = mode;
+  if (mode === '3d') modelStore.addNodalLoad3D(n2, P, 0, 0, 0, 0, 0);
+  else modelStore.addNodalLoad(n2, P, 0);
+  const split = vi.spyOn(modelStore, 'splitMember').mockReturnValue(null);
+  try {
+    whatIf.open();
+    whatIf.setSupportAlong(s1, m1, 0.4);
+    whatIf.setLoadNode(0, n3);
+    whatIf.setNodeShift(n3, 0, 1);
+    settle();
+    expect(split).toHaveBeenCalled();
+    expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
+    expect.soft(modelStore.loads[0]?.data).toMatchObject({ nodeId: n3 });
+    expect(modelStore.nodes.get(n3)?.x).toBe(9);
+  } finally { split.mockRestore(); }
 });

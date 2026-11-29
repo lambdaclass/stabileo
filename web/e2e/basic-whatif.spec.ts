@@ -76,6 +76,13 @@ test.describe('@slow explore', () => {
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await expect.poll(() => page.evaluate(() => window.__stabileo.modelVersion())).toBeGreaterThan(moved);
+    const shifted = await page.evaluate(() => window.__stabileo.freshMaxMoment());
+    expect(shifted).not.toBeNull();
+    expect(shifted).not.toBeCloseTo(fresh!, 9);
+    await expect.poll(() => page.evaluate(() => {
+      const f = window.__stabileo.screenFrame();
+      return f.drawn && !f.held && f.diagram === 'moment' ? f.maxMoment : null;
+    })).toBeCloseTo(shifted!, 9);
     await expect.poll(() => page.evaluate(() => window.__stabileo.viewportPick().hasResults)).toBe(true);
     await page.getByTestId('whatif-tab-loads').click();
 

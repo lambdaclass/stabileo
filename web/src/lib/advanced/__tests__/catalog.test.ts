@@ -108,3 +108,11 @@ it('looks up pending functions with the same runtime tools policy as the launche
     vi.unstubAllGlobals();
   }
 });
+
+it.each([false, true])('dispatches P-delta exclusively to its workspace handler, space=%s', async space => {
+  const { dispatchSecondOrder } = await import('../second-order-dispatch');
+  const handlers = { handleBuckling: vi.fn(), handleBuckling3D: vi.fn(), handlePDelta: vi.fn(), handlePDelta3D: vi.fn() };
+  dispatchSecondOrder('pdelta', space, handlers);
+  const selected = space ? handlers.handlePDelta3D : handlers.handlePDelta;
+  for (const handler of Object.values(handlers)) expect(handler).toHaveBeenCalledTimes(handler === selected ? 1 : 0);
+});

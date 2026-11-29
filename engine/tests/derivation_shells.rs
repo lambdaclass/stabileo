@@ -1158,12 +1158,13 @@ fn shell_coefficient_boundary(family: &str) {
     fix(&mut s, 1);
     let prepared = prepare_static_3d(&s).unwrap();
     let mut load = thermal(1, 20.0, 0.0);
-    for alpha in [Some(-0.000999), Some(0.0), Some(0.000999)] {
+    for alpha in [None, Some(-0.000999), Some(0.0), Some(0.000999)] {
         load.alpha = alpha;
         s.loads = vec![variant(load.clone())];
         for result in [solve_3d(&s).unwrap(), prepared.solve_loads(&s.loads).unwrap()] {
             let ux = result.displacements.iter().find(|d| d.node_id == 2).unwrap().ux;
-            assert!((ux - alpha.unwrap() * load.dt_uniform * pts[1][0]).abs() < 1e-9, "{family} {alpha:?}: {ux}");
+            assert_eq!(result.structured_diagnostics.iter().any(|d| d.code == DiagnosticCode::ThermalDefaultAssumed), alpha.is_none());
+            assert!((ux - alpha.unwrap_or(12e-6) * load.dt_uniform * pts[1][0]).abs() < 1e-9, "{family} {alpha:?}: {ux}");
         }
     }
     load = thermal(1, 0.0, 20.0);

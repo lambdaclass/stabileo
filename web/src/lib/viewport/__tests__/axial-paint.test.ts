@@ -57,3 +57,12 @@ it.each(['moving', 'combination'])('known wrong result: #2491 the %s envelope ax
   whatIf.open();
   try { expect(whatIf.reference?.axial).toBe(9); } finally { whatIf.abandon(); resultsStore.clear(); }
 });
+
+it.skip('known wrong result: #2491 formats mixed small axial forces with a decimal comma', async () => {
+  const { i18n, setLocale } = await import('../../i18n');
+  const previous = i18n.locale;
+  try {
+    setLocale('de');
+    expect(axialPaintLabel(axialPaintRange({ minValue: -0.001, maxValue: 0.002 }), 'SI')).toBe('-0,001 kN / +0,002 kN');
+  } finally { setLocale(previous); }
+});

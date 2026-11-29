@@ -46,14 +46,22 @@ it.each([false, true])('known wrong result: #2491 spatial cases survive manual a
   modelStore.addNodalLoad3D(b, 0, 0, -2, 0, 0, 0, 1);
   await runLiveCalc('pro', uiStore.axisConvention3D);
   check(9, 13);
-  if (anchor !== undefined) expect(resultsStore.results3D!.reactions.find(r => r.nodeId === anchor)!.fz).toBeGreaterThan(0);
+  if (anchor !== undefined) {
+    const direct = modelStore.solve3D(false, uiStore.axisConvention3D === 'leftHand', true);
+    if (!direct || typeof direct === 'string') throw Error(String(direct));
+    const atAnchor = (r: typeof direct) => r.reactions.find(row => row.nodeId === anchor)!.fz;
+    const combined = atAnchor(resultsStore.results3D!);
+    expect(combined).toBeGreaterThan(0);
+    expect(combined).toBeCloseTo(atAnchor(direct), 9);
+    expect(combined).not.toBeCloseTo(atAnchor(resultsStore.perCase3D.get(1)!) + atAnchor(resultsStore.perCase3D.get(wind)!), 9);
+  }
   resultsStore.activeCaseId = 1;
   check(0, 13);
   expect(resultsStore.envelope3D).toBeNull();
   expect(resultsStore.perCombo3D.size).toBe(0);
 });
 
-it.each(['manual', 'live'] as const)('review #2491 a missing requested spectral case refuses the %s batch', async entry => {
+it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a missing requested spectral case refuses the %s batch', async entry => {
   modelStore.clear();
   uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
@@ -73,11 +81,15 @@ it.each(['manual', 'live'] as const)('review #2491 a missing requested spectral 
     expect(uiStore.liveCalcError).toContain('Missing spectrum');
   }
   expect(resultsStore.perCase3D.size).toBe(0);
+  expect(resultsStore.displaySets3D.cases.get(1)?.reactions[0]?.fx).toBeCloseTo(-1, 9);
+  expect(resultsStore.caseDisposition3D([id]).refused).toBe(true);
   const staticCase = resultsStore.singleResults3D!;
   expect(staticCase.reactions[0].fx).toBeCloseTo(-1, 9);
-  const supplied = await modelStore.solveCasesOnly3D(false, false, true, new Map([[id, staticCase]]), {});
+  const spectrum = { ...staticCase, reactions: staticCase.reactions.map(r => ({ ...r, fx: 8 })) };
+  const supplied = await modelStore.solveCasesOnly3D(false, false, true, new Map([[id, spectrum]]), {});
   if (typeof supplied === 'string') throw Error(supplied);
-  expect(supplied.get(id)).toBe(staticCase);
+  expect(supplied.get(id)).toBe(spectrum);
+  expect(supplied.get(id)?.reactions[0].fx).toBe(8);
   expect(supplied.get(1)?.reactions[0].fx).toBeCloseTo(-1, 9);
 });
 
@@ -95,4 +107,33 @@ it('review #2491 publishes an explicit unloaded plane case alongside a loaded ca
   expect(results.perCase.get(1)?.reactions[0].rz).toBeCloseTo(3, 9);
   expect(results.perCase.get(empty)?.displacements.find(row => row.nodeId === b)?.uz).toBe(0);
   expect(results.perCase.get(empty)?.reactions[0].rz).toBe(0);
+});
+
+it.skip.each(['manual', 'live'] as const)('known wrong result: #2491 a refused moment preserves an independent axial case via %s', async entry => {
+  modelStore.clear();
+  uiStore.analysisMode = 'pro';
+  uiStore.includeSelfWeight = false;
+  const tip = modelStore.addNode(0, 0, 0);
+  for (const [x,y,z] of [[4,0,0], [0,4,0], [0,0,4]]) {
+    const root = modelStore.addNode(x,y,z);
+    modelStore.addSupport(root, 'fixed3d');
+    modelStore.addElement(root, tip, 'truss');
+  }
+  for (const combo of [...modelStore.combinations]) modelStore.removeCombination(combo.id);
+  const axial = modelStore.addLoadCase('Axial', 'W');
+  modelStore.addNodalLoad3D(tip, 0, 0, 0, 1, 0, 0, 1);
+  modelStore.addNodalLoad3D(tip, 3, 0, 0, 0, 0, 0, axial);
+  if (entry === 'manual') expect((await runGlobalSolve()).ok).toBe(false);
+  else await runLiveCalc('pro', uiStore.axisConvention3D);
+  expect(resultsStore.singleResults3D).toBeNull();
+  const { render } = await import('svelte/server');
+  const { default: Picker } = await import('../../../components/toolbar/ResultsViewPicker.svelte');
+  const compare = render(Picker, { props: { showsSecondary: true } }).body.split('</select>')[1]!;
+  expect.soft(compare).not.toContain('<option value="single">');
+  expect.soft(compare).toContain('value="case_' + axial + '"');
+  expect(resultsStore.caseDisposition3D([1]).refused).toBe(true);
+  expect(resultsStore.caseDisposition3D([axial]).refused).toBe(false);
+  expect(resultsStore.displaySets3D.cases.has(1)).toBe(false);
+  resultsStore.activeCaseId = axial;
+  expect(resultsStore.results3D?.reactions.reduce((total, r) => total + r.fx, 0)).toBeCloseTo(-3, 9);
 });

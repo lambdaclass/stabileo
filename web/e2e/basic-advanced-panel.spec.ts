@@ -53,6 +53,7 @@ for (const [label, viewport] of [['390×844', { width: 390, height: 844 }], ['36
       await expectFits(page);
 
       await page.getByTestId('adv-group-toggle-analysis').tap();
+      await expect(page.getByTestId('adv-fn-modal')).toHaveAccessibleName(/Dynamic/);
       await expect(page.getByTestId('adv-fn-buckling')).toBeVisible();
       await expect(page.getByTestId('adv-fn-buckling').locator('svg .sup')).toHaveCount(2);
       await tallEnough(page, 'button[data-testid^=adv-fn-]');
@@ -159,6 +160,7 @@ test.describe('@smoke plane-only functions in a 3D workspace', () => {
     await expandStepsCatalog(page);
     for (const method of ['influenceLine', 'plasticKinematic', 'plasticStatic']) {
       await expect(page.getByTestId(`steps-function-${method}`)).toHaveCount(0);
+      await expect(page.locator(`[data-testid="steps-open-${method}"]:enabled`)).toHaveCount(0);
     }
   });
 });

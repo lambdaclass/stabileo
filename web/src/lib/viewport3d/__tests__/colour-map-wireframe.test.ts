@@ -149,6 +149,7 @@ describe('colour maps in wireframe render mode (no element groups)', () => {
     expect([TENSION, COMPRESSION]).not.toContain(eb.getBaseColor(tie));
     expect(eb.getBaseColor(tie)).toBe(COLORS.frameWire);
     const unsigned = resultsStore.results3D!;
+    for (const order of [[r, unsigned], [unsigned, r]]) expect(() => computeEnvelope3D(order)).toThrow(/extrema/i);
     const elements = [{ elementId: tie, tPositions: [0, 1], posValues: [5, 5], negValues: [0, 0] }];
     resultsStore.setCombinationResults3D(new Map(), new Map([[1, unsigned]]), { axial: { kind: 'axial', globalMax: 5, elements }, maxAbsResults3D: unsigned } as never);
     resultsStore.activeView = 'envelope';
