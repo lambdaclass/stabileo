@@ -12,6 +12,7 @@ import { bendingSchedule } from '../schedule/schedule';
 import { footingPlans } from '../plans/footing-detail';
 import { planDrawings, DEFAULT_PLAN_SCALES } from '../plans/sheets';
 import { rcSheetsWorkbook } from '../workbook';
+import { wallRow } from '../wall-row';
 import { sheetsMemoriaElements } from '../../rc-sheets-readers/memoria';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
@@ -171,5 +172,28 @@ describe('the footings in the documents', () => {
     expect(el[0]).toMatchObject({ family: 'footing', name: r.name, heldBy: ['memo.rc.notAdopted'] });
     expect(el[0]!.rows.map((x) => x.titleKey)).toEqual(r.verifications.map((v) => v.label));
     expect(el[0]!.data[0]![1]).toBe(`${r.B.toFixed(2)} × ${r.L.toFixed(2)} × ${r.h.toFixed(2)} m`);
+  });
+});
+
+describe('#2670 the workbook writes what it has, signed, and a dash where a result is absent', () => {
+  const r = row(footingDemands(input())[0]!);
+  const footingCells = (x: FootingRow) => rcSheetsWorkbook({ beam: [], column: [], slab: [], wall: [], footing: [x], code: 'CIRSOC 201-2025' }, (k) => k).find((s) => s.name === 'rcSheets.family.footing')!.rows[2]!;
+
+  it.skip('known wrong result: #2670 a footing with no service load or bearing result writes dashes, not zeros', () => {
+    const cells = footingCells({ ...r, demand: { ...r.demand, service: undefined }, bearing: undefined } as FootingRow);
+    expect(cells.slice(7, 10)).toEqual(['—', '—', '—']);
+  });
+
+  it('a footing with its results writes them', () => {
+    const cells = footingCells(r);
+    expect(cells[7]).toBe(Math.round(r.demand.service!.N * 100) / 100);
+    expect(cells[8]).toBe(Math.round(r.bearing!.qMax * 100) / 100);
+  });
+
+  it.skip('known wrong result: #2670 a wall only in tension writes its signed largest axial force', () => {
+    const d = { key: 'wall:1:0', name: 'M1', length: 3, height: 3, thickness: 0.2, combos: [{ combo: 'U1', pu: -300, mu: 50, vu: 20, muV: 0, muH: 0 }, { combo: 'U2', pu: -120, mu: 80, vu: 30, muV: 0, muH: 0 }] };
+    const w = wallRow(d, { mat: { fc: 25, fy: 420 }, cover: 0.025, barDia: 10, diameters: [10, 12, 16] } as never, undefined, fmt);
+    const cells = rcSheetsWorkbook({ beam: [], column: [], slab: [], wall: [w], code: 'CIRSOC 201-2025' }, (k) => k).find((s) => s.name === 'rcSheets.family.wall')!.rows[2]!;
+    expect(cells.slice(5, 8)).toEqual([-120, 80, 30]);
   });
 });
