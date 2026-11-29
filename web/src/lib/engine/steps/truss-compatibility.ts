@@ -434,7 +434,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
       const scale = Math.max(Math.abs(l.my), ...ends.map(Math.abs));
       const lostDigits = r.my && scale ? Math.max(0, Math.ceil(Math.log10(scale) - Math.log10(Math.abs(r.my)))) : 0;
       const digits = Math.min(17, 4 + lostDigits);
-      sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${ends.map(value => par(value, digits)).join(' + ')} - ${par(l.my, digits)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
+      sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${ends.map(value => par(value, digits, 0)).join(' + ')} - ${par(l.my, digits, 0)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
     }
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }
@@ -486,7 +486,7 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     const msk = sketchOf(pm);
     msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map(m => {
       const curve = momentCurve(pm, m, cm.ends.get(m.id)!);
-      const values = diagramCurvePoints(curve, curveExtrema(curve, m.L)).map(({ t, value }): [number, number] => [t, snapMoment(value)]);
+      const values = diagramCurvePoints(curve, curveExtrema(curve, m.L), 'both').map(({ t, value }): [number, number] => [t, snapMoment(value)]);
       return { member: m.id, values };
     }) };
     diag.push({ kind: 'fig', sketch: msk, caption: tx(`${P}compat.momentCaption`) });

@@ -55,8 +55,8 @@ export function settle(v: number, target: number, scale: number): { rel: string;
 }
 
 /** A number inside a sum or product: wrapped in parentheses when negative. */
-export function par(v: number, sig = 4): string {
-  const s = num(v, sig);
+export function par(v: number, sig = 4, zeroBelow = 1e-12): string {
+  const s = num(v, sig, zeroBelow);
   return v < 0 ? `(${s})` : s;
 }
 
@@ -70,7 +70,7 @@ function roundSig(v: number, sig: number): string {
   // Integers up to 6 digits keep all their digits (4889, not 4889.0 or 4890).
   if (Number.isInteger(v) && a < 1e6) return String(v);
   const digits = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
-  return v.toFixed(Math.min(digits, 10));
+  return v.toFixed(Math.min(digits, 100));
 }
 
 function trim(s: string): string {

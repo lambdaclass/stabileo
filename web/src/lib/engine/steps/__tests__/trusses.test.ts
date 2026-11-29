@@ -644,7 +644,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(balance?.kind === 'calc' && balance.subst).toContain('(-10000) - (-9999.999995)');
   });
 
-  it.skip.each([0, 4])('known wrong result: #2595 — concentrated couple at member endpoint %s', at => {
+  it.each([0, 4])('known wrong result: #2595 — concentrated couple at member endpoint %s', at => {
     const { bar } = cantilever();
     modelStore.addPointLoadOnElement(bar, at, 0, { my: 10 });
     const figure = worksheet().find(b => b.kind === 'fig' && b.sketch.diagram?.color === 'moment');
@@ -653,7 +653,7 @@ describe.each([false, true])('compatibility section and support results, inexten
     expect(values.filter(([t]) => t === at / 4).map(([, value]) => value)).toEqual([10, 0]);
   });
 
-  it.skip('known wrong result: #2595 — cancellation digits can extend beyond ten decimal places', () => {
+  it('known wrong result: #2595 — cancellation digits can extend beyond ten decimal places', () => {
     const { base, tip } = cantilever();
     modelStore.addNodalLoad(base, 0, 0, -0.99999999999);
     modelStore.addNodalLoad(tip, 0, 0, 1);
