@@ -56,15 +56,13 @@ function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, pitch: numbe
   return { eurocodeBends: true, corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: Math.max(tieFloorOf(c), roundDown(TIE_REDUCTION * tieSpacingMax(dia, d.b, d.h))) };
 }
 
-export interface ColumnModel { input: Ec2ColumnInput; l0: ReturnType<typeof effectiveLength>; phiInf: number; ratio: number; section: { b: number; h: number } }
+export interface ColumnModel { input: Ec2ColumnInput; l0: ReturnType<typeof effectiveLength>; phiInf: number; section: { b: number; h: number } }
 
 export function columnModel(set: Ec2Set, d: ColumnDemand, c: ColumnContext): ColumnModel {
   const braced = !unbraced(d);
   const l0 = effectiveLength(d.lu, d.psiTop, d.psiBot, braced);
   const h0 = (2 * d.b * d.h) / (2 * (d.b + d.h)) * 1000;
   const phiInf = ec2CreepCoefficient(c.mat.fc, h0);
-  const known = d.cases.length > 0 && d.cases.every((k) => k.puD !== undefined && k.pu > 1e-9);
-  const ratio = known ? Math.min(1, Math.max(...d.cases.map((k) => k.puD! / k.pu))) : 1;
   const big = (a: number, b: number) => (Math.abs(a) >= Math.abs(b) ? a : b);
   const demands: Ec2ColumnDemand[] = d.cases.flatMap((k) => {
     const planes = [{ M: big(k.mxTop, k.mxBot), ends: [k.mxTop, k.mxBot] as [number, number] }, { M: big(k.myTop, k.myBot), ends: [k.myTop, k.myBot] as [number, number] }];
@@ -73,10 +71,10 @@ export function columnModel(set: Ec2Set, d: ColumnDemand, c: ColumnContext): Col
     return [...ns.map((N) => ({ N, planes, combination: k.combo })), ...inner];
   });
   const input: Ec2ColumnInput = {
-    planes: [{ b: d.b, h: d.h, l0: l0.l0, phiEf: phiInf * ratio }, { b: d.h, h: d.b, l0: l0.l0, phiEf: phiInf * ratio }],
+    planes: [{ b: d.b, h: d.h, l0: l0.l0, phiEf: phiInf }, { b: d.h, h: d.b, l0: l0.l0, phiEf: phiInf }],
     cover: c.cover, linkDia: c.tieDia, barDia: 16, fck: c.mat.fc, fyk: c.mat.fy, params: set.p, braced, demands,
   };
-  return { input, l0, phiInf, ratio, section: { b: d.b, h: d.h } };
+  return { input, l0, phiInf, section: { b: d.b, h: d.h } };
 }
 
 const planeSteel = (a: ColumnAdopted) => [2 * (2 * barArea(a.corner) + a.nx * barArea(a.dx)) * 1e-4, 2 * (2 * barArea(a.corner) + a.ny * barArea(a.dy)) * 1e-4];
@@ -219,7 +217,7 @@ export function makeColumnRow(set: Ec2Set) {
           { label: 'rcSheets.s.materials', formula: 'fck · fyk → fcd · fyd', value: `${fmt(m.fck, 0)} · ${fmt(m.fyk, 0)} → ${fmt(m.fcd)} · ${fmt(m.fyd)} MPa` },
           { label: 'rcSheets.s.height', formula: 'L · l', value: `${fmt(d.length)} · ${fmt(d.lu)} m` },
           { label: 'rcSheets.ec2.s.l0', formula: `k = Ψ/2 ≥ 0.1: k1 = ${fmt(model.l0.k1, 2)}, k2 = ${fmt(model.l0.k2, 2)}; ${model.input.braced ? 'l0 = 0.5·l·√((1 + k1/(0.45 + k1))(1 + k2/(0.45 + k2))) (5.15)' : 'l0 = l·max(√(1 + 10·k1·k2/(k1 + k2)); (1 + k1/(1 + k1))(1 + k2/(1 + k2))) (5.16)'}`, value: `${fmt(model.l0.l0)} m` },
-          { label: 'rcSheets.ec2.s.creep', formula: `φ(∞,t0), RH 50 %, t0 = 28 d (Annex B); φef = φ(∞,t0)·M0Eqp/M0Ed, M0Eqp/M0Ed ≈ ${model.ratio < 1 ? 'NEd,G/NEd' : '1'} (5.8.4(2))`, value: `${fmt(model.phiInf, 2)} → ${fmt(model.phiInf * model.ratio, 2)}` },
+          { label: 'rcSheets.ec2.s.creep', formula: `φ(∞,t0), RH 50 %, t0 = 28 d (Annex B); φef = φ(∞,t0)·M0Eqp/M0Ed, M0Eqp/M0Ed = 1 (5.8.4(2))`, value: `${fmt(model.phiInf, 2)} → ${fmt(model.phiInf, 2)}` },
           ec2SwayStep(d, fmt),
         ],
       },
