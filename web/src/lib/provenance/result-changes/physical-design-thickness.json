@@ -16,7 +16,14 @@
     "fr": "Vérifier l’épaisseur de calcul de la plaque",
     "hu": "A lemez méretezési vastagságának ellenőrzése",
     "tr": "Plak tasarım kalınlığını kontrol edin",
-    "zh": "复核板的设计厚度"
+    "zh": "复核板的设计厚度",
+    "ar": "سماكة البلاطة الفيزيائية للتصميم",
+    "hi": "भौतिक प्लेट की डिज़ाइन मोटाई",
+    "id": "Tebal desain pelat fisik",
+    "it": "Spessore di progetto della piastra fisica",
+    "ja": "物理プレートの設計厚",
+    "ko": "물리 판의 설계 두께",
+    "ru": "Расчётная толщина физической плиты"
   },
   "explanation": {
     "en": "Compare the physical plate thickness with its mesh cells before using a uniform-section check.",
@@ -26,7 +33,14 @@
     "fr": "Comparez l’épaisseur de la plaque à celle des mailles avant de vérifier une section uniforme.",
     "hu": "Állandó keresztmetszet ellenőrzése előtt hasonlítsa össze a lemez és a hálóelemek vastagságát.",
     "tr": "Sabit kesit kontrolünden önce plak kalınlığını ağ hücrelerinin kalınlıklarıyla karşılaştırın.",
-    "zh": "按等截面验算前，请将板厚与各网格单元的厚度逐一核对。"
+    "zh": "按等截面验算前，请将板厚与各网格单元的厚度逐一核对。",
+    "ar": "قارن سماكة البلاطة بسماكات خلايا الشبكة قبل التحقق بمقطع موحد.",
+    "hi": "समान अनुभाग की जाँच से पहले प्लेट की मोटाई को जाल कोशिकाओं की मोटाइयों से मिलाएँ।",
+    "id": "Bandingkan tebal pelat dengan sel mesh sebelum memeriksa penampang seragam.",
+    "it": "Confrontare lo spessore della piastra con le celle della mesh prima della verifica a sezione uniforme.",
+    "ja": "一様断面として照査する前に、板厚を各メッシュセルの厚さと照合してください。",
+    "ko": "균일 단면으로 검토하기 전에 판 두께와 메시 셀 두께를 대조하세요.",
+    "ru": "Перед проверкой по постоянному сечению сравните толщину плиты с толщинами ячеек сетки."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-physical-design-thickness.md",

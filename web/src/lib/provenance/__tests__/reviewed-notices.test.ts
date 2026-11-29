@@ -67,7 +67,7 @@ const regionalEntries = [
   'wind-pressure-at-member-cuts',
 ];
 const locales = 'en es pt de fr tr zh hu ar hi id it ja ko ru'.split(' ');
-it.skip.each(regionalEntries)('known wrong result: #2670 %s supplies a localized title and action for every supported reader', id => {
+it.each(regionalEntries)('known wrong result: #2670 %s supplies a localized title and action for every supported reader', id => {
   const entry = RESULT_CHANGES.changes.find(change => change.id === id)!;
   for (const field of [entry.title, entry.explanation]) {
     expect(Object.keys(field).sort()).toEqual([...locales].sort());
@@ -75,24 +75,24 @@ it.skip.each(regionalEntries)('known wrong result: #2670 %s supplies a localized
   }
 });
 
-it.skip('known wrong result: #2670 the offcut advice needs a concrete schedule', () => {
+it('known wrong result: #2670 the offcut advice needs a concrete schedule', () => {
   const entry = RESULT_CHANGES.changes.find(c => c.id === 'schedule-actual-offcuts')!;
   const applies = (s: FeatureSnapshot) => conditionHolds(entry.when, modelFeatures(s));
   const base = { materials: [[1, { id: 1, name: 'Steel', fy: 355 }]], elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1 }]], designData: { foreignCodes: { concrete: 'aci' } } } as FeatureSnapshot;
   expect(conditionHolds(entry.when, new Set(['aci318']))).toBe(false);
   expect(conditionHolds(entry.when, new Set(['cirsoc201']))).toBe(false);
   expect(applies(base)).toBe(false);
-  expect(applies({ ...base, materials: [[1, { id: 1, fc: 25 }]] })).toBe(true);
-  expect(applies({ materials: [[1, { id: 1, fc: 25 }]], quads: [[5, { id: 5, materialId: 1 }]] })).toBe(true);
+  expect(applies({ ...base, materials: [[1, { id: 1, fc: 25, fy: 25 }]] })).toBe(true);
+  expect(applies({ materials: [[1, { id: 1, fc: 25, fy: 25 }]], quads: [[5, { id: 5, materialId: 1 }]] })).toBe(true);
   expect(applies({ footings: [[4, {}]] })).toBe(true);
   expect(applies({ designData: { stairs: [{}] } })).toBe(true);
 });
 
-it.skip('known wrong result: #2670 cover notices avoid a universal capacity percentage and all splice notices name the workbook', () => {
+it('known wrong result: #2670 cover notices avoid a universal capacity percentage and all splice notices name the workbook', () => {
   const covers = RESULT_CHANGES.changes.find(c => c.id === 'default-covers-table-20-5-1-3-1')!;
   const stock = RESULT_CHANGES.changes.find(c => c.id === 'schedule-spliced-stock')!;
   for (const msg of Object.values(covers.explanation)) expect(msg).not.toMatch(/[%％]/);
-  const workbook = ['workbook', 'libro', 'pasta', 'Arbeitsmapp', 'classeur', 'çalışma kitab', '工作簿', 'munkafüzet', 'المصنف', 'कार्यपुस्त', 'buku kerja', 'cartell', 'ワークブック', '통합 문서', 'книг'];
+  const workbook = ['workbook', 'libro', 'pasta', 'Arbeitsmapp', 'classeur', 'çalışma kitap', '工作簿', 'munkafüzet', 'المصنف', 'कार्यपुस्त', 'buku kerja', 'cartell', 'ワークブック', '통합 문서', 'книг'];
   locales.forEach((locale, i) => expect((stock.explanation as Record<string,string>)[locale]?.toLocaleLowerCase()).toContain(workbook[i]!.toLocaleLowerCase()));
   expect(RESULT_CHANGES.changes.find(c => c.id === 'unified-pro-mesh-preparation')?.explanation.es).toContain('láminas con malla gruesa');
 });

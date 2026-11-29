@@ -16,7 +16,14 @@
     "fr": "Vérifier les appuis continus en pied de voile",
     "tr": "Perde tabanındaki sürekli mesnetleri denetleyin",
     "zh": "检查墙底的连续约束",
-    "hu": "A falalap folytonos megtámasztásának ellenőrzése"
+    "hu": "A falalap folytonos megtámasztásának ellenőrzése",
+    "ar": "المساند المستمرة أسفل الجدران",
+    "hi": "दीवार के आधार पर सतत सहारा",
+    "id": "Tumpuan menerus di dasar dinding",
+    "it": "Vincoli continui alla base delle pareti",
+    "ja": "壁脚の連続支持",
+    "ko": "벽체 하단 연속 지지",
+    "ru": "Непрерывные связи в основании стен"
   },
   "explanation": {
     "en": "Earlier unified wall creation could extend matching point supports into a continuous base restraint. Verify each saved wall edge against the intended foundation and correct the supports before rerunning the analysis.",
@@ -26,7 +33,14 @@
     "fr": "La création d’un voile unifié pouvait prolonger des appuis ponctuels identiques sur toute la base. Comparez les rives enregistrées à la fondation prévue, corrigez les appuis et relancez le calcul.",
     "tr": "Birleşik perde oluşturulurken aynı türdeki noktasal mesnetler tüm taban boyunca sürekli bir mesnede dönüşebiliyordu. Kayıtlı perde kenarlarını tasarlanan temelle karşılaştırın, mesnetleri düzeltin ve analizi yineleyin.",
     "zh": "旧版统一墙体工具可能将相同的点支座扩展为整个墙底的连续约束。请对照预期基础检查已保存的墙边，修正支座并重新分析。",
-    "hu": "Egységes fal létrehozásakor az egyforma ponttámaszok az egész falaljra kiterjedő megtámasztássá válhattak. Vesse össze a mentett faléleket a tervezett alapozással, javítsa a támaszokat, majd ismételje meg a számítást."
+    "hu": "Egységes fal létrehozásakor az egyforma ponttámaszok az egész falaljra kiterjedő megtámasztássá válhattak. Vesse össze a mentett faléleket a tervezett alapozással, javítsa a támaszokat, majd ismételje meg a számítást.",
+    "ar": "قد تمتد مساند نقطية إلى كامل حافة الجدار. طابق كل حافة مع الأساس المقصود وصحح المساند قبل التحليل.",
+    "hi": "बिंदु सहारे पूरी आधार धार पर फैले हो सकते हैं। हर दीवार को इच्छित नींव से मिलाकर सहारे सुधारें और विश्लेषण दोहराएँ।",
+    "id": "Tumpuan titik mungkin diperluas sepanjang tepi dasar. Cocokkan tiap tepi dengan fondasi yang dimaksud, perbaiki tumpuan lalu analisis ulang.",
+    "it": "I vincoli puntuali potevano essere estesi a tutto il bordo. Confrontare ogni bordo con la fondazione prevista e correggere i vincoli prima dell’analisi.",
+    "ja": "点支持が壁脚全体の連続支持に変わった可能性があります。各辺を意図した基礎と照合し、支持を修正して再解析してください。",
+    "ko": "점 지지가 벽체 하단의 연속 지지로 바뀌었을 수 있습니다. 각 변을 의도한 기초와 대조해 지점을 수정한 뒤 해석하세요.",
+    "ru": "Точечные опоры могли распространиться на весь нижний край стены. Сверьте края с проектным фундаментом и исправьте опоры перед расчётом."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-wall-base-edge-supports.md",

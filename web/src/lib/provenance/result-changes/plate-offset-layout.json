@@ -17,7 +17,14 @@
     "fr": "Vérifier le décalage demandé de la coque",
     "tr": "İstenen kabuk eksantrisitesini denetle",
     "hu": "Az előírt héjeltolás ellenőrzése",
-    "zh": "检查指定的壳单元偏移"
+    "zh": "检查指定的壳单元偏移",
+    "ar": "إزاحة خلايا البلاطة",
+    "hi": "प्लेट कोशिकाओं का ऑफसेट",
+    "id": "Offset sel pelat",
+    "it": "Offset delle celle di piastra",
+    "ja": "板セルのオフセット",
+    "ko": "판 셀 오프셋",
+    "ru": "Смещения ячеек плиты"
   },
   "explanation": {
     "en": "Review small physical plate cell offsets and rerun the analysis. A measurable missing shift now blocks the solve.",
@@ -27,7 +34,14 @@
     "fr": "Vérifiez les petits décalages des mailles de la plaque physique et relancez l’analyse. Un décalage mesurable manquant bloque le calcul.",
     "tr": "Fiziksel plak hücrelerinin küçük eksantrisitelerini inceleyip analizi yeniden çalıştırın. Ölçülebilir bir öteleme eksikse çözüm durdurulur.",
     "hu": "Ellenőrizze a fizikai lemez celláinak kis eltolásait, majd futtassa újra a számítást. A mérhető eltolás hiánya leállítja a számítást.",
-    "zh": "请检查物理板单元的微小偏移并重新分析。如果缺少可测量的偏移，计算将停止。"
+    "zh": "请检查物理板单元的微小偏移并重新分析。如果缺少可测量的偏移，计算将停止。",
+    "ar": "راجع الإزاحات الصغيرة وأعد التحليل. يمنع الحل عند غياب إزاحة قابلة للقياس.",
+    "hi": "छोटे ऑफसेट जाँचकर विश्लेषण दोहराएँ। मापने योग्य विस्थापन न लगने पर हल रुकता है।",
+    "id": "Periksa offset kecil dan analisis ulang. Pergeseran terukur yang tidak diterapkan kini menghalangi penyelesaian.",
+    "it": "Verificare i piccoli offset e ripetere l’analisi. Uno scostamento misurabile non applicato blocca il calcolo.",
+    "ja": "小さなオフセットを確認し再解析してください。測定可能なずれが未反映の場合は解析を停止します。",
+    "ko": "작은 오프셋을 확인하고 다시 해석하세요. 측정 가능한 이동이 반영되지 않으면 풀이를 차단합니다.",
+    "ru": "Проверьте малые смещения и повторите расчёт. При отсутствии измеримого заданного смещения решение блокируется."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-plate-offset-layout.md",
