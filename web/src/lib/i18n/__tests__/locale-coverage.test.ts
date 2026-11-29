@@ -263,3 +263,19 @@ it('known wrong result: #1927 the guide and hand-in window use the terms display
   for (const lang of ['en', 'es', 'fr']) expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ']).toContain('Y');
   expect(en['exam.assign.revealAfterCloseHint']).toMatch(/hand-in/);
 });
+
+it.fails('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fiber stress, drawing label and Russian magnitudes', () => {
+  for (const lang of ['de', 'hu']) {
+    expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ'], lang).toContain('Y');
+    expect.soft(ALL_DICTS[lang]!['edu.support.guidedZ'], lang).not.toMatch(/\bZ\b/);
+  }
+  for (const [lang, signed] of [['de', 'mit Vorzeichen'], ['es', 'con signo'], ['fr', 'avec son signe']]) {
+    for (const key of ['edu.ex11Desc', 'edu.ex11DescP']) expect.soft(ALL_DICTS[lang]![key], lang + ' ' + key).toContain(signed);
+  }
+  for (const lang of ['ar', 'id', 'it', 'ja', 'ko', 'ru']) expect.soft(ALL_DICTS[lang]!['exam.yourDrawing'], lang).toBeTruthy();
+  const ru = ALL_DICTS.ru!;
+  expect.soft(ru['edu.ex4Desc']).toContain('максимальные модули');
+  expect.soft(ru['edu.ex11Desc']).toContain('со знаком');
+  expect.soft(ru['edu.ex11Desc']).toContain('крайнем верхнем волокне');
+  expect.soft(ru['edu.ex11Desc']).toContain('максимальный модуль изгибающего момента');
+});
