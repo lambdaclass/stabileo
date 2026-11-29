@@ -205,7 +205,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "Concrete and steel checks retain forces from the same combination and station. 0.6.1 can accept missing concurrent station forces. Rerun affected checks in 0.6.2 or later (SA-2026-071). Required and provided reinforcement states remain separate, and missing longitudinal torsion provision is reported explicitly."
+          "t": "Concrete and steel checks retain forces from the same combination and station. Rerun affected checks in 0.6.2 or later because 0.6.1 could accept missing concurrent station forces (SA-2026-071). Required and provided reinforcement states remain separate, and missing longitudinal torsion provision is reported explicitly."
         },
         {
           "k": "h",
@@ -421,7 +421,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "Las verificaciones de hormigón y acero conservan fuerzas de la misma combinación y estación. La 0.6.1 puede aceptar esfuerzos concomitantes faltantes en una sección. Repita las verificaciones afectadas con la 0.6.2 o posterior (SA-2026-071). Los estados de armadura requerida y provista quedan separados, y la falta de provisión longitudinal para torsión se informa explícitamente."
+          "t": "Las verificaciones de hormigón y acero conservan fuerzas de la misma combinación y estación. Repita las verificaciones afectadas con la 0.6.2 o posterior porque la 0.6.1 podía aceptar esfuerzos concomitantes faltantes en una sección (SA-2026-071). Los estados de armadura requerida y provista quedan separados, y la falta de provisión longitudinal para torsión se informa explícitamente."
         },
         {
           "k": "h",
@@ -637,7 +637,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "As verificações de concreto e aço preservam forças da mesma combinação e estação. A 0.6.1 pode aceitar esforços concomitantes ausentes na seção. Repita as verificações afetadas com a 0.6.2 ou posterior (SA-2026-071). Os estados de armadura necessária e fornecida ficam separados, e a falta de armadura longitudinal fornecida para torção é indicada explicitamente."
+          "t": "As verificações de concreto e aço preservam forças da mesma combinação e estação. Repita as verificações afetadas com a versão 0.6.2 ou posterior porque a 0.6.1 podia aceitar esforços concomitantes ausentes na seção (SA-2026-071). Os estados de armadura necessária e fornecida ficam separados, e a falta de armadura longitudinal fornecida para torção é indicada explicitamente."
         },
         {
           "k": "h",
