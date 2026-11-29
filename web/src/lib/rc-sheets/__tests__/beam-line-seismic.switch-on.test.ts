@@ -74,9 +74,9 @@ describe('a span read inside its line', () => {
 });
 
 it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s compares seismic moment strengths with actual reinforcement depth', code => {
-  const d = { ...demands[0]!, b: 0.7, h: 0.6 };
-  const end = [{ count: 8, dia: 20 }], half = Array.from({ length: 4 }, () => ({ count: 1, dia: 20 }));
-  const quarter = Array.from({ length: 8 }, () => ({ count: 1, dia: 10 }));
+  const d = { ...demands[0]!, b: 0.22, h: 0.4 };
+  const end = [{ count: 6, dia: 28 }], half = [{ count: 66, dia: 6 }];
+  const quarter = [{ count: 33, dia: 6 }];
   const stirrups = { dia: 10, legs: 4, spacing: 0.1 };
   const strength = (t: BarGroup[], comp: BarGroup[]) => {
     const q = evaluateBeamSection({ edition: '2025', fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: d.b, h: d.h, Ag: d.b * d.h,
@@ -86,6 +86,8 @@ it.skip.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #267
     expect(q?.flexureValid).toBe(true);
     return q!.phiMn / q!.phi;
   };
+  expect(groupsArea(quarter)).toBeGreaterThanOrEqual(groupsArea(end) / 4);
+  expect(groupsArea(half)).toBeGreaterThanOrEqual(groupsArea(end) / 2);
   expect(strength(quarter, end)).toBeLessThan(strength(end, end) / 4);
   expect(strength(half, end)).toBeLessThan(strength(end, half) / 2);
   for (const layered of [false, true]) {
