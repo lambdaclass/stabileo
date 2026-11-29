@@ -102,7 +102,7 @@ it('names the maximum distance outside the error bar', () => {
 
 const ENGLISH_COMPARISON = /The paper against Stabileo|curve, \d+ points: largest|Recorded CI result|within tolerance|outside tolerance|\bUnavailable\b/;
 
-it.fails('known wrong result: #2595 every offered locale translates the comparison table', async () => {
+it('every offered locale translates the comparison table', async () => {
   const { setLocale, publicI18n } = await import('../../../../lib/i18n/store.svelte');
   const { LOCALE_NAMES } = await import('../../../../lib/i18n/offered');
   const original = publicI18n.locale;
