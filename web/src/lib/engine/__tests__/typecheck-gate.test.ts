@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 /**
  * The typecheck gate must not be able to pass without having typechecked.
@@ -61,5 +62,14 @@ describe('the typecheck gate cannot report a false green', () => {
     const src = readFileSync(SCRIPT, 'utf8');
     expect(src).toContain('crashed && errors.length === 0');
     expect(src).toMatch(/reported no parseable diagnostics/);
+  });
+
+  it.fails('known wrong result: #2595 gives the compiler an 8 GB heap, since the default 4 GB runs out on the full app', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecheck-heap-'));
+    const fake = join(dir, 'tsc.mjs');
+    const report = join(dir, 'heap');
+    writeFileSync(fake, `import { getHeapStatistics } from 'node:v8';\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(report)}, String(getHeapStatistics().heap_size_limit));\n`);
+    runGate({ STABILEO_TYPECHECK_TSC: fake });
+    expect(Number(readFileSync(report, 'utf8'))).toBeGreaterThanOrEqual(8192 * 1024 * 1024);
   });
 });
