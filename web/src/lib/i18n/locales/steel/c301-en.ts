@@ -12,7 +12,7 @@ const c301En: Record<string, string> = {
   'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Governs: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (given)',
-  'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = nominal hole width + 2 mm, J.3.3 / B.4.2.2)',
+  'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = nominal hole dimension perpendicular to tension + 2 mm, J.3.3 / B.4.2.2)',
   'c301.d.uGiven': '  U = {U} (given)',
   'c301.d.allConnected': '  Every element connected: Ae = An  (D.3(1))',
   'c301.d.plateWeld': '  Plate with longitudinal welds: L = {L} mm, w = {w} mm → U = {U}  (D.3.5)',

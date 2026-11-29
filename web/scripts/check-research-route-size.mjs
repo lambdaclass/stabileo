@@ -8,7 +8,7 @@
  * its page chunk; per-page details (load-detail) are excluded, so every paper's code stays out.
  * Every route counts the largest per-language public dictionary chunk, which it loads lazily: a reader loads one.
  */
-import { localeBytes, measureRouteFiles } from './route-locale-bytes.mjs';
+import { dictionaryLocale, localeBytes, measuredLocales, measureRouteFiles } from './route-locale-bytes.mjs';
 import { artifactFile, exportRouteBuild, replayRouteBuild } from './route-build-artifact.mjs';
 import { parseAst } from 'rollup/parseAst';
 import { build as viteBuild } from 'vite';
@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { growthTable, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, reviewRouteBaseline, routeChunkFiles, routeGrowth } from './research-route-budget.mjs';
+import { exclusiveAppFiles, growthTable, isBlogPostsChunk, isLazyRouteBoundary, overCeilings, reviewRouteBaseline, routeChunkFiles, routeGrowth } from './research-route-budget.mjs';
 
 function dictionaryAlternatives(code) {
   const module = parseAst(code);
@@ -94,6 +94,8 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
   const blogPostsChunks = new Set();
   const publicLocaleChunks = new Map();
   const dictionaryImporters = new Map();
+  const dictionaryNames = new Map();
+  const appDictionaryFiles = new Map();
   let publicSelectors = 0;
   let alternatives = new Set();
   const chunkLocaleBytes = new Map();
@@ -105,7 +107,11 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
       const staticImports = new Set(Object.values(bundle).flatMap(output => output.imports ?? []));
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {
-          chunkLocaleBytes.set(output.fileName, localeBytes(output.code, Object.keys(output.modules)));
+          const ids = Object.keys(output.modules);
+          const rendered = Object.fromEntries(ids.filter(dictionaryLocale).map(id => [id, output.modules[id].code]));
+          chunkLocaleBytes.set(output.fileName, localeBytes(output.code, ids, rendered));
+          const owners = ids.filter(id => !id.includes('virtual:public-i18n/')).map(dictionaryLocale).filter(Boolean);
+          if (owners.length) appDictionaryFiles.set(output.fileName, new Set(owners));
         }
         if (output.type === 'chunk' && isBlogPostsChunk(Object.keys(output.modules))) blogPostsChunks.add(output.fileName);
         if (output.type === 'chunk' && Object.keys(output.modules).some((id) => id.includes('/components/tools/') || id.includes('/components/examples/') || id.includes('/components/diagram-game/') || id.includes('/components/games/'))) toolsChunks.add(output.fileName);
@@ -118,6 +124,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
               throw new Error(`Expected a dedicated lazy public dictionary for ${locales.join(', ')}`);
             }
             const id = locales[0];
+            dictionaryNames.set(output.fileName, id.split('/').at(-1));
             const importers = this.getModuleInfo(id).dynamicImporters;
             dictionaryImporters.set(output.fileName, new Set(importers.map(importer => {
               const file = moduleChunks.get(importer);
@@ -167,6 +174,13 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
     const manifest = JSON.parse(readFileSync(outputFile('.vite/manifest.json'), 'utf8'));
     const appEntry = Object.keys(manifest).find((key) => manifest[key].name === 'App');
     if (!appEntry) throw new Error('missing App entry');
+    const appBytes = new Map(chunkLocaleBytes);
+    for (const locale of measuredLocales) {
+      const exclusive = exclusiveAppFiles(manifest, locale);
+      for (const [file, owners] of appDictionaryFiles) {
+        if (owners.has(locale) && !exclusive.has(file)) appBytes.set(file, { ...appBytes.get(file), [locale]: 0 });
+      }
+    }
     function footprint(app, feature = null, detail = null) {
       const loader = Object.keys(manifest).find(key => manifest[key].name === 'load-app');
       const roots = [['index.html', false]];
@@ -216,7 +230,8 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         }
       }
       const size = (file) => statSync(outputFile(file)).size;
-      const measured = measureRouteFiles(files, alternatives, size, chunkLocaleBytes);
+      const measured = measureRouteFiles(files, alternatives, size, app ? appBytes : chunkLocaleBytes);
+      measured.localeSizes.additiveLocales = additive.map(file => dictionaryNames.get(file));
       for (const file of additive) {
         for (const [locale, bytes] of Object.entries(chunkLocaleBytes.get(file) ?? {})) {
           measured.localeSizes.publicPayload[locale] = Math.max(measured.localeSizes.publicPayload[locale], bytes);

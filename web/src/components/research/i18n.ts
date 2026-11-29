@@ -2179,7 +2179,7 @@ export const STRINGS: Record<'en' | 'es' | 'pt' | 'it' | 'zh' | 'nl', ResearchSt
     step: "passo",
     residualSuffix: "· residuo",
     shauerTitle: "Frattura a campo di fase di una piastra intagliata",
-    shauerLead: "Una piastra quadrata con un intaglio dal bordo sinistro al centro viene tirata in alto fino a separarsi. Il modello a campo di fase AT2 rappresenta la fessura come un campo di danno d tra 0 (integro) e 1 (rotto), diffuso su una lunghezza ℓ. Il pannello dell’esperimento esegue l’implementazione Rust di Stabileo nel visualizzatore di Stabileo; la curva arancione è ciò che ha calcolato il codice Python dell’autore.",
+    shauerLead: "Una piastra quadrata con un intaglio dal bordo sinistro al centro viene tirata in alto fino a separarsi. Il modello a campo di fase AT2 rappresenta la fessura come un campo di danno d con stati di riferimento 0 (integro) e 1 (rotto), diffuso su una lunghezza ℓ. Il pannello dell’esperimento esegue l’implementazione Rust di Stabileo nel visualizzatore di Stabileo; la curva arancione è ciò che ha calcolato il codice Python dell’autore.",
     paperShows: "Cosa mostra l’articolo",
     paperOverview: "Il repository di riferimento fornisce un’implementazione agli elementi finiti in Python della frattura AT2 con tre esempi: una barra tesa, una piastra intagliata e una flessione su tre punti. Il metodo e i confronti di questa pagina fanno riferimento a quel codice al commit 61037c6.",
     replayGrowth: "Nella riproduzione il danno cresce con gradualità davanti all’intaglio mentre",

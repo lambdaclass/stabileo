@@ -72,7 +72,10 @@ function checkRoofInventory(paragraph: string, checks: typeof validation.checks)
     'X effective mass sum', 'frequency 1', 'frequency 2',
   ]);
   expect(checks).toHaveLength(9);
-  for (const check of checks) expect(check.tolerance).toBeLessThanOrEqual(1e-8);
+  for (const check of checks) {
+    expect(check.tolerance).toBeLessThanOrEqual(1e-8);
+    expect(Math.abs(check.observed)).toBeLessThanOrEqual(check.tolerance);
+  }
   const pairs = checks.flatMap(check => check.name.match(/^(SRSS|CQC) roof (\d+) X displacement$/)?.[0] ?? []);
   expect(pairs.sort()).toEqual(['CQC roof 5 X displacement', 'CQC roof 6 X displacement', 'SRSS roof 5 X displacement', 'SRSS roof 6 X displacement']);
   expect(paragraph).toMatch(/(?:\(9 (?:checks|comprobaciones|verificações|Prüfungen|vérifications|kontrol|ellenőrzés|verifiche|controles)\)|（共 9 项检查）)/);
@@ -112,4 +115,9 @@ it('known wrong result: #2613 — roof identifiers cannot be substituted for the
   const good = translations.en.tolerance;
   checkRoofInventory(good, validation.checks);
   expect(() => checkRoofInventory(good.replace('6 (9 checks)', '9 (6 checks)'), validation.checks)).toThrow();
+});
+
+it('known wrong result: #2595 — an observed native error must meet its tolerance', () => {
+  const checks = validation.checks.map((check, i) => i === 0 ? { ...check, observed: 0.01 } : check);
+  expect(() => checkRoofInventory(translations.en.tolerance, checks)).toThrow();
 });

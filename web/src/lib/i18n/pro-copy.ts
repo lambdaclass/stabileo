@@ -10,7 +10,7 @@ const UNFINISHED: Record<CopyLocale, RegExp> = {
   fr: /développement|\bb[eê]ta\b/i,
   tr: /geliştirme aşamas|geliştiriliyor|\bbeta\b/i,
   hu: /fejlesztés alatt|fejlesztési fázis|fejleszt(jük|ik)\b|\bb[eé]t[aá](?:ban\b|verzió|változat|\b)/i,
-  it: /\b(?:in (?:fase di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
+  it: /\b(?:in (?:(?:corso|fase) di )?sviluppo|sviluppando\s+(?:(?:il piano|la modalità|la versione)\s+)?PRO|in via di sviluppo|beta)\b/i,
   zh: /开发中|正在开发|开发阶段|测试版|\b[Bb]eta\b/,
   nl: /in ontwikkeling\b|ontwikkelfase|wordt\s+(?:(?:nog|momenteel|verder|volop|nu|steeds)\s+)*ontwikkeld|\bb[eè]ta(?:versie|fase|product)?\b/i,
 };

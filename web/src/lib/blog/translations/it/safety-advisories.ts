@@ -688,7 +688,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-035",
-          "Passaggio da 3D a 2D: il taglio faceva inflettere le aste attorno all’asse di sezione sbagliato (un portale nel piano Y–Z 13,5 volte troppo rigido)",
+          "Passaggio da 3D a 2D: il taglio faceva inflettere le aste attorno all’asse di sezione sbagliato (un portale nel piano Y–Z 13,5 volte troppo rigido). Ricrea il ritaglio dal modello 3D originale e riesegui la verifica.",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -712,7 +712,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-039",
-          "Importazione da Excel e IFC: Iy e Iz di rettangoli e tubi erano scambiati (una mensola 20 × 40 4 volte troppo flessibile, una 40 × 20 4 volte troppo rigida)",
+          "Importazione da Excel e IFC: Iy e Iz di rettangoli e tubi erano scambiati (una mensola 20 × 40 4 volte troppo flessibile, una 40 × 20 4 volte troppo rigida). Reimporta le sezioni interessate da Excel o IFC prima di ricalcolare.",
           "Alta",
           "Risolto nella 0.5.0"
         ],
@@ -1442,7 +1442,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Come capire se ti riguarda: il modello ha pilastri in calcestruzzo verificati con la CIRSOC 201 le cui barre non sono simmetriche rispetto all’asse di flessione: 6, 10, 14, 18 o 22 barre dal progettista, oppure facce inserite a mano con un numero diverso di barre su facce opposte.",
-        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione.",
+        "Cosa fare: in una versione precedente alla correzione, mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione solo se la gabbia sarà costruita così.",
         "Stato: corretto nella 0.4.0, attivo su stabileo.com dal 25 ottobre 2026. Il motore calcola entrambi i segni e prende il più sfavorevole; le disposizioni simmetriche danno esattamente ciò che davano prima."
       ]
     },
@@ -1622,7 +1622,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. Nell’esempio monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore di circa il 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
+      "t": "In 2D un’asta snerva quando (N/Np)² + |M|/Mp supera 1. In 3D il solutore usava (N/Np)² + (My/Mpy)² + (Mz/Mpz)², con i rapporti dei momenti al quadrato, quindi con sforzo normale combinato con flessione monoassiale lo snervamento arrivava più tardi che in 2D. Nell’esempio monoassiale con N = 0,5·Np il carico al primo snervamento risultava superiore di circa il 15 %. In flessione biassiale il vecchio criterio sottostimava l’utilizzo rispetto al criterio 3D corretto. Lo scarto dipende dalla direzione del momento. Ora il 3D usa (N/Np)² + |My|/Mpy + |Mz|/Mpz, che per flessione attorno a un solo asse è la superficie 2D. Questo solutore è raggiungibile solo dal motore o dalla sua API WASM: nessuna schermata dell’app lo richiama, quindi i risultati ottenuti su stabileo.com non sono interessati."
     },
     {
       "k": "ext",
@@ -1685,7 +1685,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Come capire se sei interessato: il modello di ingresso è piano ed è stato convertito nel piano X–Z per il calcolo 3D, con la rotazione piana mappata sull’asse globale −Y e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
+        "Come capire se sei interessato: il modello 2D è stato mappato nel piano X–Z del solutore 3D, con la rotazione piana mappata sull’asse globale −Y e ha momenti nodali o rotazioni imposte ai vincoli. Le molle rotazionali non sono interessate.",
         "Cosa fare: ricalcola i modelli interessati su stabileo.com e confronta con i risultati che hai già usato. Il rimedio indicato da questo bollettino prima della correzione non si applica più.",
         "Stato: corretto su stabileo.com il 21 ottobre 2026."
       ]

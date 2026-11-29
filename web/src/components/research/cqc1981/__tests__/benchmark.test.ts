@@ -69,7 +69,7 @@ it.each([['−20', '+20'], ['−20', '20'], ['10⁻⁸', '10⁸']])('distinguish
 
 function checkEquations(equations: string) {
   expect(equations).toContain('M = diag(10, 10) t');
-  expect(equations).toContain('K = [[1020, −20], [−20, 1230]] kN/m');
+  expect(equations).toMatch(/K = \[\[1020, −20\], \[−20, 1230\]\] kN\/m(?![\p{L}\p{N}·/])/u);
   expect(equations).toContain('det(K − ω²M) = 0');
   expect(equations).toContain('Sa = 1 m/s²');
   expect(equations).toContain('ξ = 5%');
@@ -125,4 +125,8 @@ it('known wrong result: #2595 — modal base shear squares participation', () =>
 
 it('known wrong result: #2613 — rejects a reversed modal base shear', () => {
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', '−Γ²Sa'))).toThrow();
+});
+
+it('known wrong result: #2595 — rejects stiffness expressed per millimetre', () => {
+  expect(() => checkEquations(translations.it.equations.replace('kN/m', 'kN/mm'))).toThrow();
 });

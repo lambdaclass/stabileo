@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L’articolo 9.6.1.2 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d, con f'c e fy in MPa. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
+      "t": "L’articolo 9.6.1.2 della CIRSOC 201-2025 richiede un’armatura minima a flessione pari al maggiore tra 0,25·√f'c/fy·bw·d e 1,4/fy·bw·d, con f'c e fy in MPa. Di solito la si tratta come un limite che quasi mai viene raggiunto. Nelle travi degli edifici residenziali viene raggiunto di continuo."
     },
     {
       "k": "table",

@@ -66,7 +66,7 @@ it.each([
 });
 
 it.each([
-  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
+  ["nl", "rc-other-codes-torsion-unchecked", "voor ACI 318 boven de toepasselijke torsiedrempel van 22.7.1.1. Voor niet-voorgespannen staven zonder normaalkracht is die φ·0.083·λ·√f'c·Acp²/pcp, met f′c in MPa, Acp in mm² en pcp in mm. Deel het resultaat in N·mm door 10⁶ voor vergelijking met kN·m. Controleer bij normaalkracht de toepasselijke drempel met die normaalkracht"],
   ["nl", "aluminium-weak-axis-shear", "dwarskracht die buiging om de zwakke as veroorzaakt (bij een rechtopstaand I-profiel: dwarskracht evenwijdig aan de flenzen)"],
   ["nl", "buckling-3d-round-off-compression-refused", "binnen de krachtsonzekerheid uit de afrondfout van zijn verlenging maal EA/L"],
   ["nl", "footing-shear-lambda-s", "De weerstanden van funderingen tegen eenrichtingsdwarskracht en pons bevatten"],
@@ -84,7 +84,7 @@ it.each([
 it.each([
   ["it", "safety-advisories", "Fuori dal piano X–Z l’orientamento locale dei segmenti quasi verticali poteva essere errato. Nell’esempio nel piano Y–Z la rotazione di 90° scambiava Iy e Iz: nella semicirconferenza di 40 segmenti la freccia"],
   ["it", "safety-advisories", "lungo la direzione dell’eccitazione hanno lo stesso segno"],
-  ["it", "safety-advisories", "il modello di ingresso è piano ed è stato convertito nel piano X–Z per il calcolo 3D, con la rotazione piana mappata sull’asse globale −Y"],
+  ["it", "safety-advisories", "il modello 2D è stato mappato nel piano X–Z del solutore 3D, con la rotazione piana mappata sull’asse globale −Y"],
   ["it", "safety-advisories", "A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità."],
   ["nl", "jaie-2026-talk", "D/C voor buiging in het midden van de ligger"],
   ["nl", "bars-or-finite-elements", "Bij plaatbuiging interpoleert MITC4 de dwarsschuifrekken om vergrendeling te voorkomen. De hier getoonde ligger draagt dwarskracht door membraanwerking in zijn vlak. Beoordeel zijn nauwkeurigheid aan de hand van de netverfijning."],
@@ -106,8 +106,8 @@ it.each([
   ["it", "stabileo-0-5-0", "La stessa struttura espressa in unità equivalenti, rinumerata, invertita o traslata deve dare la stessa risposta dopo la conversione in unità fisiche comuni"],
   ["it", "the-determinism-boundary", "il bilancio delle forze verticali è esatto: ΣRz"],
   ["it", "the-determinism-boundary", "il bilancio delle forze verticali vale prima e dopo (ΣRz"],
-  ["it", "when-results-change", "può consentire una rotazione libera se gli altri vincoli non la impediscono. In quel caso il modello è un meccanismo, ma il solutore"],
-  ["it", "stabileo-0-6-1", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e i casi di torsione non verificati"],
+  ["it", "when-results-change", "può formare un meccanismo se il collegamento è libero di ruotare e gli altri vincoli non impediscono quella rotazione. In quel caso il solutore"],
+  ["it", "stabileo-0-6-1", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati"],
 ] as const)('known wrong result: #2613 — post %s / %s', (locale, slug, expected) => {
   expect(JSON.stringify((slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug))?.i18n[locale])).toContain(expected);
 });
@@ -128,7 +128,7 @@ it.each([
   ["docs/releases/v0.6.2.it.md", "ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi"],
   ["docs/releases/v0.6.3.it.md", "ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi"],
   ["docs/releases/v0.6.4.it.md", "ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi"],
-  ["docs/releases/v0.6.1.it.md", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e i casi di torsione non verificati"],
+  ["docs/releases/v0.6.1.it.md", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati"],
 ] as const)('known wrong result: #2613 — document %s / %s', (file, expected) => {
   expect(readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8')).toContain(expected);
 });

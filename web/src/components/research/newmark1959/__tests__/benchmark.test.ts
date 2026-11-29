@@ -22,8 +22,8 @@ function checkModelDescription(template: string) {
   expect(template).toContain('m = ρAL/3 = {m} t');
 
   const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
-  expect(rendered).toContain('3 m');
-  expect(rendered).toContain('7 kN');
+  expect(rendered).toMatch(/(?<!\d)3 m(?![\p{L}\p{N}·/])/u);
+  expect(rendered).toMatch(/(?<!\d)7 kN(?![\p{L}\p{N}·/])/u);
   expect(rendered).toContain(`${model.density} kg/m³`);
   expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
 }
@@ -148,3 +148,8 @@ it('known wrong result: #2595 — the step load and member length keep their uni
 it('known wrong result: #2613 — a moment unit cannot label the applied force', () => {
   expect(() => checkModelDescription(translations.it.description.replace('{F} kN', '{F} kN·m'))).toThrow();
 });
+
+it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
+  'known wrong result: #2595 — rejects dimensionally different %s', (unit, wrong) => {
+    expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
+  });

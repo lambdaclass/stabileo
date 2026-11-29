@@ -158,6 +158,13 @@ export function reviewPartitionedBaseline(previous, measured, localized, isolati
       }
     }
   }
+  for (const route of Object.keys(previous.routes)) {
+    const before = previous.localized[route], after = localized[route];
+    const offered = new Set([...Object.keys(after.alternatives), ...(after.additiveLocales ?? [])]);
+    for (const locale of [...Object.keys(before.alternatives), ...(before.additiveLocales ?? [])]) {
+      if (!offered.has(locale)) throw new Error('missing public locale measurement for ' + locale);
+    }
+  }
   return reviewRouteGrowth(previous.routes, measured, isolation, allowances, previous.localized, localized);
 }
 
@@ -224,4 +231,23 @@ export function routeChunkFiles(manifest, roots, check = () => {}, isBoundary = 
   }
   for (const [key, lazy] of roots) visit(key, lazy);
   return files;
+}
+
+export function exclusiveAppFiles(manifest, locale) {
+  const dictionary = key => key === 'src/lib/i18n/locales/browser/' + locale + '.ts' || key.replace(/^\0/, '') === 'virtual:app-i18n/' + locale;
+  const reachable = (roots, skipDictionary) => {
+    const files = new Set(), seen = new Set();
+    function visit(key) {
+      if (seen.has(key)) return;
+      seen.add(key);
+      const chunk = manifest[key];
+      files.add(chunk.file);
+      for (const dep of chunk.imports ?? []) visit(dep);
+      for (const dep of chunk.dynamicImports ?? []) if (!skipDictionary || !dictionary(dep)) visit(dep);
+    }
+    roots.forEach(visit);
+    return files;
+  };
+  const other = reachable(['index.html'], true);
+  return new Set([...reachable(Object.keys(manifest).filter(dictionary), false)].filter(file => !other.has(file)));
 }

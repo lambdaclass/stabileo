@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dictionaryLocale } from './route-locale-bytes.mjs';
 import { parseAst } from 'rollup/parseAst';
 
 const registry = '\0virtual:public-i18n';
@@ -37,7 +38,8 @@ export async function exportRouteBuild(build, config, directory) {
         if (chunk.type !== 'chunk') continue;
         const { fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports } = chunk;
         const modules = Object.keys(chunk.modules);
-        graph.chunks.push({ fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports, modules });
+        const rendered = Object.fromEntries(modules.filter(dictionaryLocale).map(id => [id, chunk.modules[id].code]));
+        graph.chunks.push({ rendered, fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports, modules });
         for (const id of modules) {
           if (id.startsWith(registry + '/')) graph.importers[id] = this.getModuleInfo(id).dynamicImporters;
         }
@@ -65,7 +67,7 @@ export function replayRouteBuild(config, directory) {
   const bundle = Object.create(null);
   for (const chunk of graph.chunks) {
     const code = readFileSync(artifactFile(config.build.outDir, chunk.fileName), 'utf8');
-    const modules = Object.fromEntries(chunk.modules.map(id => [id, {}]));
+    const modules = Object.fromEntries(chunk.modules.map(id => [id, { code: chunk.rendered[id] }]));
     bundle[chunk.fileName] = { ...chunk, type: 'chunk', code, modules };
   }
   plugin.generateBundle.call({ getModuleInfo: id => ({ dynamicImporters: graph.importers[id] }) }, {}, bundle);

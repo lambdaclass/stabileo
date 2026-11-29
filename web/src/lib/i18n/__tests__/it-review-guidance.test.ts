@@ -223,3 +223,18 @@ it('known wrong result: #2613 — Dutch tension traces show raw and capped value
     checkCappedTrace(trace, 0.9);
   }
 });
+
+it.each([
+  ['it', 'Fatto. Puoi chiudere questa finestra.'],
+  ['en', 'Done. You can close this window.'],
+  ['zz', 'C’est fait. Vous pouvez fermer cette fenêtre.'],
+])('known wrong result: #2595 — OAuth uses the available explicit or browser locale for %s', (saved, expected) => {
+  const html = readFileSync(new URL('../../../../oauth-callback.html', import.meta.url), 'utf8').replace('__OAUTH_LOCALES__', JSON.stringify(buildPublicLocales(true)));
+  const message = { textContent: '' };
+  runInNewContext(html.split('<script>')[1].split('</script>')[0], {
+    URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
+    navigator: { language: 'fr-FR' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang-manual' ? '1' : key === 'stabileo-lang' ? saved : null },
+    document: { getElementById: () => message }, setTimeout() {},
+  });
+  expect(message.textContent).toBe(expected);
+});

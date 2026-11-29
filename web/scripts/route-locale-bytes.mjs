@@ -4,7 +4,7 @@ import { parseAst } from 'rollup/parseAst';
 export const measuredLocales = ['it', 'nl'];
 const tableKeys = new Set(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl']);
 
-function dictionaryLocale(id) {
+export function dictionaryLocale(id) {
   return id.match(/(?:\/i18n\/locales\/(?:[^/]+\/)*|virtual:(?:app|public)-i18n\/)(it|nl)(?:\.ts)?$/)?.[1];
 }
 
@@ -39,11 +39,18 @@ function moduleReferences(code, names) {
   return positions;
 }
 
-export function localeBytes(code, moduleIds) {
+export function localeBytes(code, moduleIds, rendered = {}) {
   const owners = new Set(moduleIds.map(dictionaryLocale));
   const dedicated = owners.size === 1 ? [...owners][0] : undefined;
   const bytes = { it: 0, nl: 0 };
-  if (!dedicated && !/\b(?:it|nl)\b/.test(code)) return bytes;
+  const ranges = [];
+  if (!dedicated) for (const id of moduleIds) {
+    const locale = dictionaryLocale(id), source = rendered[id];
+    if (!locale || !source) continue;
+    const start = code.indexOf(source);
+    if (start >= 0 && code.indexOf(source, start + 1) === -1) ranges.push({ start, end: start + source.length, locale });
+  }
+  if (!dedicated && !ranges.length && !/\b(?:it|nl)\b/.test(code)) return bytes;
   const program = parseAst(code);
   const bindings = new Map();
   const dataReferences = new Set();
@@ -108,6 +115,15 @@ export function localeBytes(code, moduleIds) {
     }
   } else {
     visit(program, true);
+    for (const { start, end, locale } of ranges) {
+      for (const statement of program.body) {
+        if (statement.start < start || statement.end > end) continue;
+        const declaration = statement.declaration ?? statement;
+        if (declaration.type === 'VariableDeclaration' && declaration.kind === 'const') {
+          for (const variable of declaration.declarations) attribute(variable.init, locale, false);
+        } else if (statement.type === 'ExportDefaultDeclaration') attribute(declaration, locale, false);
+      }
+    }
   }
   const attributed = new Set([...resolved.values()].flatMap(names => [...names]));
   let references;

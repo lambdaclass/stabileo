@@ -48,7 +48,7 @@ const body: PostBody =  {
         [
           "SA-2026-068",
           "Hoog",
-          "Torsie kon voldoen met ontoereikende ontworpen beugels (#2141). Bereken betonontwerptoetsingen opnieuw en controleer de beugeloppervlakte en de beugelafstand op de wapeningstekeningen. Gebruik die waarden om de dwarscapaciteit en alle getroffen torsiegevallen opnieuw te toetsen, ook eerder geslaagde gevallen. Niet getoetste langswapening is geen voldoende wapeningskorf."
+          "Torsie kon voldoen met ontoereikende ontworpen beugels (#2141). Bereken betonontwerptoetsingen opnieuw en controleer de beugeloppervlakte en de beugelafstand op de wapeningstekeningen. Gebruik die waarden om de dwarscapaciteit en alle getroffen torsiegevallen opnieuw te toetsen, ook eerder geslaagde gevallen. Beoordeel niet-getoetste torsiegevallen afzonderlijk. Niet getoetste langswapening is geen voldoende wapeningskorf."
         ]
       ]
     },

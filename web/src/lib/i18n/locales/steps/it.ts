@@ -752,7 +752,7 @@ const stepsIt: Translations = {
   "steps.m.virtualWork.s2": "Stato reale: M e N",
   "steps.m.virtualWork.s3": "Stato virtuale: carico unitario",
   "steps.m.virtualWork.unitLead": "Si applica un carico unitario in {n}, nella direzione e nel verso dello spostamento cercato, senza alcun altro carico.",
-  "steps.m.virtualWork.unitWhy": "Per il teorema di riduzione, in una struttura iperstatica le forze virtuali possono essere prese su una qualsiasi struttura isostatica di base. Qui il carico unitario è risolto sulla struttura stessa, che è anch’essa uno stato di equilibrio valido e risparmia la scelta di una struttura di base; il risultato è lo stesso.",
+  "steps.m.virtualWork.unitWhy": "Per il teorema di riduzione, in una struttura iperstatica le forze virtuali possono essere prese su una qualsiasi struttura isostatica di base. Qui il carico unitario è risolto sulla struttura stessa, che è anch’essa uno stato di equilibrio valido e risparmia la scelta di una struttura di base; il risultato coincide se si includono tutti i termini di lavoro necessari alla compatibilità. Omettendo il lavoro assiale del telaio, sistemi virtuali diversi possono dare stime diverse.",
   "steps.m.virtualWork.unitCaption": "Carico unitario e diagramma dei momenti virtuali m.",
   "steps.m.virtualWork.s4": "Termine flessionale, asta per asta",
   "steps.m.virtualWork.s5": "Termine assiale",

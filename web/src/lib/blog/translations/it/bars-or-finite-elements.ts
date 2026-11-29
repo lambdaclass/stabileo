@@ -174,7 +174,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "La freccia non è tutto. A quell’altezza la distribuzione delle tensioni normali non è più lineare, quindi nemmeno la formula di Navier si applica. Per questo l’ACI 318, base della CIRSOC 201, tratta come travi alte gli elementi caricati su una faccia e appoggiati sulla faccia opposta, così da formare puntoni compressi, quando la luce libera non supera 4h oppure un carico concentrato si trova entro 2h dalla faccia di un appoggio e richiede un progetto che tenga conto della distribuzione non lineare delle deformazioni, ad esempio con un modello a puntoni e tiranti."
+      "t": "La freccia non è tutto. A quell’altezza la distribuzione delle tensioni normali non è più lineare, quindi nemmeno la formula di Navier si applica. Per questo l’ACI 318, base della CIRSOC 201, tratta come travi alte gli elementi caricati su una faccia e appoggiati sulla faccia opposta, così da formare puntoni compressi, quando la luce libera non supera 4h; per una trave più lunga la regola riguarda la regione tra un carico concentrato e la faccia di un appoggio distante al massimo 2h. In entrambi i casi occorre un progetto che tenga conto della distribuzione non lineare delle deformazioni, ad esempio con un modello a puntoni e tiranti."
     },
     {
       "k": "h",

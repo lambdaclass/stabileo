@@ -1329,7 +1329,7 @@ const steelEs: Record<string, string> = {
   'steel.b41.c21': 'Almas de secciones cajón',
   'steel.b41.c22': 'Alas de secciones cajón',
   'steel.b41.c23': 'Tubos de sección circular',
-  'steel.e4.evaluatedI': 'Perfil I con J y Cw: E.4.4 usa los parámetros torsionales indicados. Por defecto, kz = 1 (torsión impedida y alabeo libre en los extremos) y Lz = L (longitud de la barra).',
+  'steel.e4.evaluatedI': 'Perfil I doblemente simétrico con J y Cw: E.4.4 usa los parámetros torsionales indicados. Por defecto, kz = 1 (torsión impedida y alabeo libre en los extremos) y Lz = L (longitud de la barra).',
   'steel.bracing.hint': 'Arriostramiento por ala y longitudes por eje. Puntos en metros desde el inicio de la barra: el ala superior gobierna con momento positivo, la inferior con negativo. Lx y Ly reemplazan L en el pandeo flexional de cada eje. Los agujeros y el factor U de la sección neta se declaran en la unión extrema de la barra.',
   'steel.bracing.top': 'Puntos arriostrados del ala superior (m)',
   'steel.bracing.bottom': 'Puntos arriostrados del ala inferior (m)',

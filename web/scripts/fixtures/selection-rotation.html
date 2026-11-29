@@ -20,9 +20,11 @@
         uiStore.axisConvention3D = hand;
         for (const arrow of ['↻', '↺']) {
           modelStore.clear();
-          const left = modelStore.addNode(2, 1, 0);
-          const right = modelStore.addNode(4, 1, 0);
-          uiStore.setSelection(new Set([left, right]), new Set());
+          const left = modelStore.addNode(3, 2, 0);
+          const right = modelStore.addNode(5, 2, 0);
+          const top = modelStore.addNode(2, 3, 0);
+          const bottom = modelStore.addNode(6, 1, 0);
+          uiStore.setSelection(new Set([left, right, top, bottom]), new Set());
           uiStore.contextMenu = { x: 0, y: 0 };
           await tick();
           const button = [...document.querySelectorAll('.ctx-item')].find(item => item.textContent.includes(arrow));
@@ -31,7 +33,7 @@
             const { x, y, z } = modelStore.nodes.get(id);
             return { x, y, z };
           };
-          turns.push({ locale, mode, hand, arrow, left: coords(left), right: coords(right) });
+          turns.push({ locale, mode, hand, arrow, left: coords(left), right: coords(right), top: coords(top), bottom: coords(bottom) });
         }
       }
     }

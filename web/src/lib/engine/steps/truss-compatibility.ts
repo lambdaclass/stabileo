@@ -8,10 +8,10 @@
 import type { MethodContext, MethodOption } from './registry';
 import type { Applicability, Block, Cell, CompareRow, Step, StepDoc, Tex } from './doc';
 import { tx } from './doc';
-import { memberDiagram } from '../member-diagram';
 import { num, numText, par } from './format';
 import type { PlaneModel, PMember } from './plane-model';
 import { hasSpecialSupports, hasThermal, loadsOn, membersAt, nodalLoadAt } from './plane-model';
+import { memberDiagram } from '../member-diagram';
 import { sketchOf } from './sketch';
 import { momentAbout, type Act } from './cuts-statics';
 import { fixedEnd, fixedEndBlocks } from './fem';
@@ -483,16 +483,15 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   if (ref) {
     for (const [k, d] of cm.all.entries()) {
       const u = ref.displacements.get(d.node);
-      if (!u) continue;
-      if (d.kind === 'ry') rows.push({ label: depTex(k), method: cm.u[k], matrix: u.ry, unit: 'rad' });
-      else rows.push({ label: depTex(k), method: cm.u[k] * 1000, matrix: (d.kind === 'ux' ? u.ux : u.uz) * 1000, unit: 'mm' });
+      if (d.kind === 'ry') rows.push({ label: depTex(k), method: cm.u[k], matrix: u?.ry ?? NaN, unit: 'rad' });
+      else rows.push({ label: depTex(k), method: cm.u[k] * 1000, matrix: ((d.kind === 'ux' ? u?.ux : u?.uz) ?? NaN) * 1000, unit: 'mm' });
     }
     for (const m of members) {
       rows.push({ label: nTex(pm, m), method: cm.ends.get(m.id)!.Ni, matrix: ref.axial.get(m.id) ?? NaN, unit: 'kN' });
       const em = ref.endMoments.get(m.id);
-      if (cm.kinds.get(m.id) !== 'truss' && em) {
-        if (!m.hingeI) rows.push({ label: forceMeaning(pm, m, 1), method: cm.ends.get(m.id)!.Mi, matrix: em.Mi, unit: 'kN·m' });
-        if (!m.hingeJ) rows.push({ label: forceMeaning(pm, m, 2), method: cm.ends.get(m.id)!.Mj, matrix: em.Mj, unit: 'kN·m' });
+      if (cm.kinds.get(m.id) !== 'truss') {
+        if (!m.hingeI) rows.push({ label: forceMeaning(pm, m, 1), method: cm.ends.get(m.id)!.Mi, matrix: em?.Mi ?? NaN, unit: 'kN·m' });
+        if (!m.hingeJ) rows.push({ label: forceMeaning(pm, m, 2), method: cm.ends.get(m.id)!.Mj, matrix: em?.Mj ?? NaN, unit: 'kN·m' });
       }
     }
     for (const c of comps) {

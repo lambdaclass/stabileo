@@ -1128,7 +1128,7 @@
     "title": "Le travi in calcestruzzo con un solaio sopra sono progettate rispetto alla loro altezza"
   },
   "rc-other-codes-torsion-unchecked": {
-    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia applicabile della 22.7.1.1. Per le aste non precompresse a sforzo normale nullo la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
+    "explanation": "Le verifiche ACI 318 ed EN 1992-1-1 in PRO altre normative leggono solo flessione, taglio e sforzo normale, quindi un’asta in calcestruzzo armato con grande torsione poteva risultare verificata (SA-2026-040). Un’asta simile ora è segnata come torsione non verificata e non passa: per ACI 318 sopra la soglia storica del software per sezioni piene non precompresse senza sforzo normale (tabella 22.7.1.1). In questo caso la soglia è φ·0.083·λ·√f'c·Acp²/pcp (f'c in MPa, Acp in mm² e pcp in mm, soglia in N·mm). Dividi per 10⁶ per convertirla in kN·m. In presenza di sforzo normale verifica la soglia applicabile. Per EN 1992 il blocco si applica ogni volta che l’asta porta torsione. Ricalcola queste verifiche sulle aste in calcestruzzo con torsione.",
     "title": "ACI 318 ed EN 1992: le aste in calcestruzzo con torsione sono segnate come non verificate"
   },
   "rc-settled-seat-certification": {
@@ -1636,7 +1636,7 @@
     "explanation": "L’analisi WASM da oggetti conserva le voci del solutore fornite come coppie chiave-valore iterabili, compresi i connettori in un Set. Rifiuta tabelle di forma non valida, coppie malformate e chiavi duplicate."
   },
   "weld-groups-end-loaded": {
-    "explanation": "Le saldature d’angolo lunghe ora prendono β = 1.2 − 0.002 l/w (lunghezza efficace fissata a 180w oltre 300w) per impostazione predefinita; scegli il carico “altro” per escluderlo. Il rifollamento dei bulloni usa la distanza libera s − dh. Le resistenze dei nodi possono diminuire.",
+    "explanation": "Le saldature d’angolo lunghe ora prendono β = 1.2 − 0.002 l/w (lunghezza efficace fissata a 180w oltre 300w) per impostazione predefinita; scegli il carico “altro” per escluderlo. Per il rifollamento dei bulloni la distanza libera tra fori adiacenti è s − dh. Da un foro al bordo caricato si usa la distanza dal centro al bordo meno dh/2, misurata nella direzione della forza. Le resistenze dei nodi possono diminuire.",
     "title": "Le saldature d’angolo sono per impostazione predefinita caricate in testa; il rifollamento dei bulloni usa s − dh"
   },
   "weld-zero-size-pieces": {

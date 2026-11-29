@@ -1323,7 +1323,7 @@ const steelEn: Record<string, string> = {
   'steel.b41.c21': 'Webs of box sections',
   'steel.b41.c22': 'Flanges of box sections',
   'steel.b41.c23': 'Round tubes',
-  'steel.e4.evaluatedI': 'I-section with J and Cw: E.4.4 uses the specified torsional parameters. The defaults are kz = 1 (twist restrained, warping free at the ends) and Lz = L (member length).',
+  'steel.e4.evaluatedI': 'Doubly symmetric I-section with J and Cw: E.4.4 uses the specified torsional parameters. The defaults are kz = 1 (twist restrained, warping free at the ends) and Lz = L (member length).',
   'steel.bracing.hint': 'Bracing per flange and lengths per axis. Points in metres from the start of the member: the top flange governs under positive moment, the bottom one under negative. Lx and Ly replace L in the flexural buckling about each axis. The holes and the U factor of the net section are stated in the member\'s end connection.',
   'steel.bracing.top': 'Braced points of the top flange (m)',
   'steel.bracing.bottom': 'Braced points of the bottom flange (m)',

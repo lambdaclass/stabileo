@@ -114,7 +114,7 @@ const body: PostBody = {
         "Gusci, solidi, connettori, travi curve e torsione con ingobbamento non sono ancora ricostruiti: sono riportati come fuori ambito, mai come verificati.",
         "Le formule del verificatore codificano la meccanica del modello. Sono scritte separatamente dal motore e confrontate con esso, ma non sono dimostrate.",
         "L’implementazione in Rust non è dimostrata equivalente all’algoritmo in Lean, come per ogni certificato.",
-        "Un certificato dice che il risultato appartiene al modello. Non dice che il modello rappresenti bene la struttura: quello resta il lavoro dell’ingegnere."
+        "Il certificato limita l’errore degli spostamenti sui gradi di libertà determinati del modello. Non dice che il modello rappresenti bene la struttura: quello resta il lavoro dell’ingegnere."
       ]
     },
     {

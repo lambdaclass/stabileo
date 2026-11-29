@@ -21,7 +21,7 @@ const body: PostBody = {
       "items": [
         "Cauchy, τ = T·r / Iₚ. Solo sezioni circolari, e lì è esatta: è l’unico caso in cui le sezioni piane restano piane. La tensione cresce linearmente con il raggio, da un minimo sulla faccia interna a un massimo sulla faccia esterna.",
         "Bredt, τ = T / (2·Aₘ·t). Per sezioni chiuse monocellulari a parete sottile. Per più celle occorrono l’equilibrio del momento torcente e la compatibilità della rotazione torsionale. Il momento torcente è portato da un flusso di taglio che circola attorno all’area racchiusa. Aₘ è l’area racchiusa dalla linea media della parete, non dalla sua faccia esterna; confondere le due è un errore comune.",
-        "De Saint-Venant, τmax ≈ T·t / J con J = (1/3)·Σb·t³. Per una striscia aperta a parete sottile è il massimo approssimato: la tensione cambia segno nello spessore ed è nulla sul piano medio. Senza un percorso chiuso, il flusso deve tornare su se stesso attraverso lo spessore, ed è per questo che lo spessore compare al cubo."
+        "De Saint-Venant, τmax ≈ T·t / J con J = (1/3)·Σb·t³. Per una striscia aperta a parete sottile è il massimo approssimato: la componente parallela alla parete cambia segno nello spessore e si annulla sul piano medio lontano dai bordi stretti. Presso questi bordi il taglio devia attraverso lo spessore. Senza un percorso chiuso, il flusso deve tornare su se stesso attraverso lo spessore, ed è per questo che lo spessore compare al cubo."
       ]
     },
     {

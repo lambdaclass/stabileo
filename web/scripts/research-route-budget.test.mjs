@@ -369,3 +369,35 @@ test('known wrong result: #2595 — rejects invalid public chunks on either side
   }
   for (const italian of [0, 10000]) compare(snapshot({ total: 10000, italian }), snapshot({ total: 10000, italian }), 'true');
 });
+
+test('known wrong result: #2595 — missing Spanish measurement blocks a flat route total', async () => {
+  const { reviewPartitionedBaseline } = await import('./research-route-budget.mjs');
+  const route = '/en/', routes = { [route]: 200 };
+  const chunk = { bytes: 100, localized: { nl: 0, it: 0 } };
+  const snapshot = alternatives => ({ [route]: { shared: 100, sharedAlternative: 100, publicPayload: {}, alternatives } });
+  const before = { version: 3, routes, localized: snapshot({ en: chunk, es: chunk }) };
+  assert.throws(() => reviewPartitionedBaseline(before, routes, snapshot({ en: chunk }), 'true', {}), /missing.*es/);
+});
+
+test('known wrong result: #2595 — mixed chunk retains only its emitted Italian dictionary literals', () => {
+  const dictionary = 'const d={label:"città"};', helper = 'const h={label:"helper"};';
+  const modules = { '/app/src/lib/i18n/locales/it.ts': { code: dictionary }, 'helper.js': { code: helper } };
+  assert.equal(localeBytes(dictionary + helper, Object.keys(modules), Object.fromEntries(Object.entries(modules).map(([id, data]) => [id, data.code]))).it, Buffer.byteLength('"città"'));
+});
+
+test('known wrong result: #2595 — only the exclusive Italian dynamic import earns app dictionary credit', async () => {
+  const { exclusiveAppFiles } = await import('./research-route-budget.mjs');
+  const key = 'src/lib/i18n/locales/browser/it.ts';
+  const graph = {
+    'index.html': { file: 'entry.js', dynamicImports: ['App'] },
+    App: { file: 'app.js', dynamicImports: [key, 'fr'] },
+    [key]: { file: 'it.js', imports: ['dictionary'] },
+    fr: { file: 'fr.js' },
+    dictionary: { file: 'dictionary.js' },
+  };
+  assert.ok(exclusiveAppFiles(graph, 'it').has('dictionary.js'));
+  for (const consumer of ['App', 'fr', 'index.html']) {
+    const eager = { ...graph, [consumer]: { ...graph[consumer], imports: ['dictionary'] } };
+    assert.ok(!exclusiveAppFiles(eager, 'it').has('dictionary.js'), consumer);
+  }
+});
