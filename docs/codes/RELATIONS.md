@@ -22,8 +22,8 @@ Unit conversions: 1 psf = 0.04788 kN/m²; 1 lb = 4.448 N.
 | INPRES-CIRSOC 103-2018 | its own | Argentine zones and spectra. |
 | SNI 1726:2019 | ASCE 7-16 Chapters 11 and 12 | Transcribed in SI with national maps and site factors. Its seismic weight leaves out snow. |
 | SNI 1727:2020 | ASCE 7-16 | Not yet opened. |
-| BCP 2021 (Pakistan) | IBC 2021, so ASCE 7-16 | Inferred from the IBC reference. |
-| SBC 301 (Saudi Arabia) | ASCE 7-10 | With local maps. |
+| BCP 2021 (Pakistan) | IBC 2021: ASCE 7-16, ACI 318-19, AISC 360-16 | Its own uniform-hazard maps, with no risk coefficient and no caps near faults; wind 100 mph inland and 120 mph on the coast. The only gazette notification found makes the 2007 seismic provisions (from UBC 97) binding. |
+| SBC 301 (Saudi Arabia) | ASCE 7-10 (2018 edition) | With local maps. SBC 2024 has been mandatory since June 2025; the editions it follows are not confirmed. |
 | NSR-10 Título B (Colombia) | ASCE 7-05 wind, 7-10 factors | |
 | NCh 432:2025 (Chile) | ASCE 7-22 wind | Declared official in August 2026 and applicable from 18 February 2027; until then NCh 432.Of71 applies. Its wind is at strength level, while Chilean combinations have used 1.6 W. |
 | BS EN with UK NA | EN | ξ = 0.925; wind ψ0 = 0.5; snow Ce = Ct = 1 with its own drift cases on pitched roofs; its own wind terrain method. |

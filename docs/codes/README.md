@@ -20,6 +20,7 @@ documents every code Stabileo implements or plans to implement:
 | [design/steel.md](design/steel.md) | CIRSOC 301, AISC 360 and EN 1993, steel members and connections |
 | [planned/hispanic-america.md](planned/hispanic-america.md) | Mexico, Colombia, Peru and Chile: what is in force, where each code comes from, and what to build |
 | [planned/brazil-europe.md](planned/brazil-europe.md) | Brazil and the national annexes after the UK, with the second-generation dates |
+| [planned/south-asia.md](planned/south-asia.md) | India, Indonesia, Pakistan, the Philippines, Bangladesh and Saudi Arabia |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
 | [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
@@ -78,21 +79,25 @@ flowchart LR
   ASCE7 -. "7-16" .-> SNI1726["SNI 1726:2019<br/>Indonesia"]
   ASCE7 -. "7-16" .-> SNI1727["SNI 1727:2020<br/>Indonesia"]
   ASCE7 -. "7-16 via IBC 2021" .-> BCP["BCP 2021<br/>Pakistan"]
-  ASCE7 -. "7-10" .-> SBC["SBC 301<br/>Saudi Arabia"]
+  ASCE7 -. "7-10 (2018 edition)" .-> SBC["SBC 301<br/>Saudi Arabia"]
   ASCE7 -. "7-05 wind" .-> NSR["NSR-10 Título B<br/>Colombia"]
   ASCE7 --> NCH432["NCh 432:2025 wind<br/>Chile"]
   NEHRP -. "spectrum model" .-> TBDY["TBDY 2018<br/>Türkiye"]
+  UBC["UBC 97<br/>seismic"] -.-> NSCP["NSCP 2015<br/>Philippines"]
+  ASCE7 -. "7-05" .-> BNBC["BNBC 2020<br/>Bangladesh"]
 
   ACI["ACI 318-19<br/>concrete"] --> C201["CIRSOC 201-2025<br/>Argentina"]
   ACI -. "318-14" .-> SNI2847["SNI 2847:2019<br/>Indonesia"]
   ACI -.-> NSRC["NSR-10 Título C<br/>Colombia"]
   ACI -.-> E060["E.060<br/>Peru"]
+  ACI -. "318-19" .-> BCPC["BCP 2021 concrete<br/>Pakistan"]
 
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]
   EN --> NAS["EN + national annexes<br/>EU, EFTA, Singapore, Malaysia"]
   EN -. "EN 1998-1:2004" .-> TCVN9386["TCVN 9386<br/>Vietnam"]
+  EN -. "EN 1998 spectrum" .-> BNBC
   EC2["EN 1992-1-1<br/>concrete"] --> BSEC2["BS EN 1992-1-1 + UK NA"]
   EC2 -. "close" .-> NBR["NBR 6118<br/>Brazil"]
   EC2 -. "close" .-> TS500["TS 500<br/>Türkiye"]
@@ -106,7 +111,8 @@ follows an older edition or keeps only part of the structure. The edition each d
 which profile it extends. Pakistan's BCP 2021 points to ASCE 7-16, so it needs a 7-16 profile beside 7-22.
 [RELATIONS.md](RELATIONS.md) has the numbers behind each relation.
 
-China (GB), India (IS), Japan (AIJ) and Egypt (ECP) have their own lineages and are mapped code by code.
+China (GB), India (IS), Japan (AIJ) and Egypt (ECP) have their own lineages and are mapped code by code. Bangladesh's
+BNBC 2020 is a hybrid: the EN 1998 spectrum shape, ASCE 7 R and Cd, and India's seismic mass rule.
 
 ## Planned families
 
