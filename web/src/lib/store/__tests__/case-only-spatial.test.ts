@@ -63,10 +63,7 @@ it.each([false, true])('known wrong result: #2491 spatial cases survive manual a
 
 it.each(['manual', 'live'] as const)('review #2491 a missing requested spectral case refuses the %s batch', async entry => {
   modelStore.clear();
-  const previousPicker = uiStore.loadCasesEnabled;
-  onTestFinished(() => { uiStore.loadCasesEnabled = previousPicker; });
-  uiStore.analysisMode = entry === 'basic' ? '3d' : 'pro';
-  uiStore.loadCasesEnabled = true;
+  uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
   modelStore.addElement(a, b);
@@ -114,7 +111,10 @@ it('review #2491 publishes an explicit unloaded plane case alongside a loaded ca
 
 for (const oneWay of [false, true]) it.each(['basic', 'global', 'live'] as const)(`known wrong result: #2491 a refused moment preserves an independent axial case via %s (one-way=${oneWay})`, async entry => {
   modelStore.clear();
-  uiStore.analysisMode = 'pro';
+  const previousPicker = uiStore.loadCasesEnabled;
+  onTestFinished(() => { uiStore.loadCasesEnabled = previousPicker; });
+  uiStore.analysisMode = entry === 'basic' ? '3d' : 'pro';
+  uiStore.loadCasesEnabled = true;
   uiStore.includeSelfWeight = false;
   const tip = modelStore.addNode(0, 0, 0);
   for (const [x,y,z] of [[4,0,0], [0,4,0], [0,0,4]]) {
