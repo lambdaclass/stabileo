@@ -264,7 +264,7 @@ it('accepts only representable thicknesses and boolean support conditions', () =
   }
 });
 
-it.skip('known wrong result: #2505 — uses the benchmark hard-support series at changed thickness', () => {
+it('uses the benchmark hard-support series at changed thickness', () => {
   const plate = { ...PAPER_PLATE, family: 'MITC4' as const, hard: true, thickness: 2 * parameters.thickness };
   expect(seriesFor(plate)?.mm).toBe(mindlinCenter(parameters.mindlin_terms, plate.thickness));
 });

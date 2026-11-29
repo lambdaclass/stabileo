@@ -24,14 +24,14 @@
   const layout = $derived(assessed.layout);
   let unitWeight = $state(PAPER_UNIT_WEIGHT);
   const computedWeight = $derived(assessed.weight);
-  const selectedComparison = $derived(assessed.comparison);
   const atPaper = $derived(computedWeight === PAPER_UNIT_WEIGHT);
   let plan = $state(false);
   let author = $state(false);
   let source = $state<'replay' | 'live' | 'cached'>('replay');
   let busy = $state(false);
   let hasLive = false;
-  let failed = $state(false);
+  let failure = $state<'failed' | 'invalid' | null>(null);
+  const selectedComparison = $derived(!busy && !failure && assessed.weight === unitWeight ? assessed.comparison : null);
   let editor = $state('');
   let exportFailed = $state(false);
   let worker: Worker | undefined;
@@ -40,17 +40,20 @@
   const view = $derived(viewerData(author ? referenceCurves : layout.curves,plan));
   const format = (v:number) => new Intl.NumberFormat(researchLocale(), {maximumSignificantDigits:10}).format(v);
   function stop() { playback.interact(); worker?.terminate(); worker = undefined; busy = false; if (source === 'live') source = hasLive ? 'cached' : 'replay'; }
-  function restart() { stop(); failed = false; assessed = assessLayout(result.layout, PAPER_UNIT_WEIGHT); unitWeight = PAPER_UNIT_WEIGHT; hasLive = false; source = 'replay'; author = false; playback.play(); }
+  function restart() { stop(); failure = null; assessed = assessLayout(result.layout, PAPER_UNIT_WEIGHT); unitWeight = PAPER_UNIT_WEIGHT; hasLive = false; source = 'replay'; author = false; playback.play(); }
   function run() {
-    stop(); failed = false; busy = true; author = false;
+    stop(); failure = null; busy = true; author = false;
     const requested = unitWeight;
-    worker = new Worker(new URL('./solve.worker.ts',import.meta.url), {type:'module'});
-    worker.onmessage = (event) => {
+    const active = new Worker(new URL('./solve.worker.ts',import.meta.url), {type:'module'});
+    worker = active;
+    active.onmessage = (event) => {
+      if (worker !== active) return;
+      if (event.data.error) { stop(); failure = 'failed'; return; }
       try { assessed = assessLayout(event.data.layout, requested); hasLive = true; source = 'cached'; }
-      catch { failed = true; source = hasLive ? 'cached' : 'replay'; }
+      catch { failure = 'invalid'; source = hasLive ? 'cached' : 'replay'; }
       worker?.terminate(); worker = undefined; busy = false;
     };
-    worker.onerror = () => { stop(); failed = true; };
+    active.onerror = () => { if (worker === active) { stop(); failure = 'failed'; } };
     source = 'live';
     worker.postMessage({ url: new URL(`${import.meta.env.BASE_URL}research-wasm/fairclough-2026/gridshell_fairclough_2026.js`,location.origin).href, unitWeight: requested });
   }
@@ -96,7 +99,7 @@
     <div bind:this={host} class="experiment">
       <div class="status">
         <p class="notice">{common.notDesign}.</p>
-        <p aria-live="polite" data-testid="source">{author ? text.reference : text[source]}</p>
+        <p aria-live="polite" data-testid="source">{author ? text.reference : busy ? text.live + ' · ' + (hasLive ? text.cached : text.replay) : text[source]}</p>
       </div>
       <StabileoViewer plane={plan ? 'plan' : 'elevation'} {...view} cellSize={2} title={text.area} unit="F/σ" height="clamp(10rem, 45dvh, 23rem)" lineWidth={5}
         showMesh={false} oninteract={stop} editorButton={false} ariaLabel={`${author ? text.author : text.own} · ${text.alt}`}/>
@@ -120,7 +123,7 @@
       {#if !atPaper}<p class="hint">{text.paperOnly}</p>{/if}
       {#if editor && atPaper}<a id="edit" class="editor" href={editor} onclick={stop}>{text.open} · {text.own}</a>{/if}
       {#if exportFailed}<p role="alert">{text.exportFailed}</p>{/if}
-      {#if failed}<p role="alert">{text.failed}</p>{/if}
+      {#if failure}<p role="alert">{text[failure]}</p>{/if}
     </div>
   {/snippet}
 </ExperimentShell>

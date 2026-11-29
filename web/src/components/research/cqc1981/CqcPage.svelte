@@ -4,7 +4,7 @@
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import { Playback } from '../shell/playback.svelte';
   import { num, sci } from '../shell/format';
-  import { benchmark, closedForm, DAMPING, difference, impliedRho, projection, recompute, roof, type Results } from './benchmark';
+  import { BenchmarkFailure, benchmark, closedForm, DAMPING, difference, impliedRho, projection, recompute, roof, type Results } from './benchmark';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import replay from '../../../../../research/benchmarks/cqc-1981/results/stabileo_results.json';
   import validation from '../../../../../research/benchmarks/cqc-1981/VALIDATION.json';
@@ -24,7 +24,7 @@
   let resultXi = $state(benchmark.xi);
   const reference = $derived(closedForm(resultXi));
   let busy = $state(false);
-  let error = $state('');
+  let error = $state<'error' | BenchmarkFailure['label'] | null>(null);
   let host: HTMLDivElement;
   let request = 0;
   const playback = new Playback(80);
@@ -49,7 +49,7 @@
     xi = benchmark.xi;
     resultXi = benchmark.xi;
     source = 'replay';
-    error = '';
+    error = null;
     if (reducedMotion()) {
       playback.seek(30);
       return;
@@ -62,7 +62,7 @@
     const id = ++request;
     playback.pause();
     busy = true;
-    error = '';
+    error = null;
     try {
       const next = await recompute(damping);
       if (id !== request) return;
@@ -71,7 +71,7 @@
       source = 'live';
       playback.seek(30);
     } catch (e) {
-      if (id === request) { xi = resultXi; error = e instanceof Error ? e.message : String(e); }
+      if (id === request) { xi = resultXi; error = e instanceof BenchmarkFailure ? e.label : 'error'; }
     } finally {
       if (id === request) busy = false;
     }
@@ -123,7 +123,7 @@
         <label>{s.rule}<select bind:value={rule} onchange={() => playback.interact()}><option value="SRSS">{s.srss}</option><option value="CQC">{s.cqc}</option></select></label>
         <label>{s.damping}<select data-testid="cqc-damping" value={xi} onchange={e => setDamping(Number(e.currentTarget.value))}>{#each DAMPING as value}<option value={value}>{new Intl.NumberFormat(cqcLocale(), { style: 'percent' }).format(value)}</option>{/each}</select></label>
       </div>
-      {#if error}<p role="alert">{s.error}: {error}</p>{/if}
+      {#if error}<p role="alert">{s.error}{error === 'error' ? '' : ' · ' + s[error]}</p>{/if}
       <StabileoViewer plane="elevation" {...view} cellSize={2} range={{ min: 0, max: 12 }} title={s.viewer} unit="mm" deformScale={40} height="18rem" editorButton={false} showMesh={false} oninteract={() => playback.interact()} />
       <label class="slider">{s.step}<input type="range" min="0" max="30" value={playback.shown} oninput={e => playback.seek(Number(e.currentTarget.value))} /></label>
       <p class="note">{s.viewNote}</p>

@@ -14,7 +14,6 @@ native = None
 
 
 class BenchmarkOutputs(unittest.TestCase):
-    @unittest.skip("known wrong result: #2505")
     def test_reversing_newmark_force_preserves_both_error_bounds(self):
         import contextlib
         import io

@@ -4,6 +4,7 @@ use dedaliano_engine::types::Displacement;
 use dedaliano_engine::types::{SolverInput, SolverNodalLoad, SolverLoad, SolverSupport};
 
 pub const SPRING: f64 = 10.0;
+const EQUILIBRIUM_TOLERANCE: f64 = 1e-11;
 
 fn held(n: usize, area: f64, lambda: f64, theta: f64) -> SolverInput {
     let mut input = roorda(n, 0.);
@@ -31,7 +32,7 @@ fn vector(n: usize, displacements: &[Displacement]) -> Vec<f64> {
 }
 
 pub fn state(n: usize, area: f64, lambda: f64, theta: f64) -> Vec<f64> {
-    let run = solve_corotational_2d(&held(n, area, lambda, theta), 80, 1e-11, 16, false).unwrap();
+    let run = solve_corotational_2d(&held(n, area, lambda, theta), 80, EQUILIBRIUM_TOLERANCE, 16, false).unwrap();
     assert!(run.converged, "corotational solve did not converge at lambda {lambda}, theta {theta}");
     vector(n, &run.results.displacements)
 }
@@ -84,6 +85,7 @@ fn root_load(theta: f64, guess: f64, g: impl Fn(f64) -> f64) -> f64 {
         let c = (a * fb - b * fa) / (fb - fa);
         let fc = g(c);
         if fc == 0. || (b - a).abs() <= 1e-13 * c.abs() || (c - b).abs() <= 1e-14 * c.abs() {
+            assert!(fc.is_finite() && (SPRING * fc).abs() <= EQUILIBRIUM_TOLERANCE, "residual holding moment at theta {theta}: {}", SPRING * fc);
             return c;
         }
         if fc * fb < 0. {
@@ -207,7 +209,6 @@ mod spring_tests {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn discontinuous_rotation_cannot_supply_a_free_branch_load() {
     let jump = std::panic::catch_unwind(|| root_load(0., 1., |q| if q < 1.005 { -0.001 } else { 0.001 }));
     assert!(jump.is_err());

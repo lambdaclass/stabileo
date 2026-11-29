@@ -64,8 +64,14 @@ export function viewer(frame?: Frame, input: LeeInput = data.input) {
   return { ...geometry, displayMode: 'field' as const, displacement, values, range: { min: 0, max: Math.max(1e-9, ...values) } };
 }
 export function firstPeakIndex(loads: number[], startsUnloaded: boolean) {
-  return loads.findIndex((load, i) => i + 1 < loads.length && load > loads[i + 1]
-    && (i ? load > loads[i - 1] : startsUnloaded && load > 0));
+  let crest = -1;
+  let previous = startsUnloaded ? 0 : loads[0];
+  for (const [i, load] of loads.entries()) {
+    if (load > previous) crest = i;
+    if (load < previous && crest >= 0) return crest;
+    previous = load;
+  }
+  return -1;
 }
 
 export function firstPeak(frames: Frame[]) {

@@ -56,7 +56,7 @@ python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate "$run/nati
 
 ## Data and replay
 
-`engine/tests/benchmarks/dadeppo_arch.json` owns the full solver input, the published values and the tolerances; the native test and web worker read that same file. The solver returns complete nodal displacements only at the endpoint, so the replay and live computation rerun prefixes of 20, 40, …, 400 steps. Each frame is a real equilibrium result, never an interpolated shape. The chart plots load factor against step number; it does not mislabel the solver's first-free-DOF scalar as crown displacement. A full live recomputation also reruns the three steps around the peak to place the limit point in the browser.
+`engine/tests/benchmarks/dadeppo_arch.json` owns the full solver input, the published values and the tolerances; the native test and web worker read that same file. The native exporter samples the nodal displacement fields stored on steps 20, 40, …, 400 of a single continuation. The browser independently solves prefixes ending at those checkpoints and reads their endpoint fields. Each frame is a real equilibrium result, never an interpolated shape. The chart plots load factor against step number; it does not mislabel the solver's first-free-DOF scalar as crown displacement. A full live recomputation also reruns the three steps around the peak to place the limit point in the browser.
 
 The live run and the native mesh study divide the same circular arch into equal angles.
 

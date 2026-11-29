@@ -38,7 +38,10 @@ export function compare(c: Case, output: Output): Result {
   const tip = displacement.find(d => d.nodeId === c.tipNode)!;
   const u = -tip.ux / c.length, v = -tip.uz / c.length;
   const errors = c.reference?.map((ref, i) => Math.abs(([u, v][i] - ref) / ref)) ?? null;
-  return { id: c.id, u, v, errors, pass: errors ? errors.every(withinTolerance) : null, displacement };
+  const elements = Object.keys(c.input.elements).length;
+  const ceiling = c.kind === 'force' ? meshErrorCeilings.find(m => m.elements === elements)?.relativeError : tolerance;
+  const pass = errors && errors.every(error => withinTolerance(error) && ceiling !== undefined && error <= ceiling);
+  return { id: c.id, u, v, errors, pass, displacement };
 }
 export async function runCases(onResult?: (r: Result) => void, stopped = () => false, elements = 16): Promise<Result[]> {
   const engine = await import('../../../lib/engine/wasm-solver');

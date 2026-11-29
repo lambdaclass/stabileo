@@ -22,7 +22,7 @@
   let host: HTMLDivElement;
   const playback = new Playback(900, 2000);
   const frame = $derived(cumulativeStep(changing ? [] : result?.steps ?? [], playback.shown));
-  const data = $derived(viewer(frame, solved));
+  const data = $derived(viewer(frame, changing ? params : solved));
   const rows = $derived(result && !changing ? events(result) : []);
   const list = $derived(result && !changing ? checks(result, solved) : []);
   const passed = $derived(list.filter(c => c.passed).length);

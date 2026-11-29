@@ -17,7 +17,6 @@ class LeeEvidence(unittest.TestCase):
         for row in lee.evidence(self.run)[1]['checks'][1:]:
             self.assertEqual(row['computed'], expected)
 
-    @unittest.skip("known wrong result: #2505")
     def test_flat_first_peak(self):
         frames = [dict(step=i + 1, load=value) for i, value in enumerate([1, 2, 2, 1, 3, 1])]
         self.assertIs(lee.first_peak(frames), frames[1])

@@ -200,13 +200,12 @@ fn load_arch_with(state: &State, target: Setting, trace: impl Fn(&State, Setting
                         }
                     }
                 }
-                UpperStart::Descending => return Err(PathError::UnresolvedInversion),
-                UpperStart::Unresolved => {}
+                UpperStart::Descending | UpperStart::Unresolved => {}
             }
             examined = Some(upper.setting.q);
         }
     }
-    Err(PathError::StartUnsolved)
+    Err(if corroborated { PathError::UnresolvedInversion } else { PathError::StartUnsolved })
 }
 
 /// The path of Section 3.4 with the far corner of the rectangle at
@@ -310,7 +309,7 @@ fn start_recognizes_repeat_inversion_after_a_failed_full_increment() {
         Ok(next)
     };
     let target = Setting { q: LOAD_STEP, ..start };
-    assert_eq!(load_arch_with(&arch, target, trace_upper_start, advance).err(), Some(PathError::StartUnsolved));
+    assert_eq!(load_arch_with(&arch, target, trace_upper_start, advance).err(), Some(PathError::UnresolvedInversion));
     let result = load_arch_with(&arch, target, |_, _| UpperStart::Descending, advance);
     assert_eq!(result.err(), Some(PathError::UnresolvedInversion));
 }
@@ -342,7 +341,7 @@ fn two_coarse_inversions_followed_only_by_failed_refinements_are_unresolved() {
         next.setting = to;
         Ok(next)
     });
-    assert_eq!(result.err(), Some(PathError::StartUnsolved));
+    assert_eq!(result.err(), Some(PathError::UnresolvedInversion));
 }
 
 #[test]
@@ -355,7 +354,6 @@ fn descending_samples_and_repeated_inversion_cannot_certify_the_limit_load() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn descending_coarse_trace_keeps_finer_load_subdivisions_available() {
     let start = Setting { theta: 1., delta: 0., q: 0. };
     let arch = bend(20, start, Distribution::Uniform, 2).unwrap();

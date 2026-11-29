@@ -64,7 +64,12 @@ describe('Mattiasson evidence', () => {
     expect(withinTolerance(NaN)).toBe(false);
     for (const ratio of [.999, 1.001]) {
       const o = output(); o.results.displacements.at(-1)!.uz *= 1 + tolerance * ratio;
-      expect(compare(c, o).pass).toBe(ratio < 1);
+      expect(compare(c, o).pass).toBe(false);
+      const moment = cases.find(c => c.kind === 'moment' && c.reference)!;
+      const tip = o.results.displacements.at(-1)!;
+      tip.ux = -moment.reference![0] * moment.length;
+      tip.uz = -moment.reference![1] * moment.length * (1 + tolerance * ratio);
+      expect(compare(moment, o).pass).toBe(ratio < 1);
     }
   });
   it('has eight complete, translated dictionaries and no unresolved claims', () => {
@@ -165,7 +170,7 @@ it.each(meshErrorCeilings.filter(c => c.elements > 16))('solves the $elements-el
   }
 });
 
-it.skip('known wrong result: #2505 — applies the selected force mesh accuracy ceiling to the live tip', async () => {
+it('applies the selected force mesh accuracy ceiling to the live tip', async () => {
   const { refined } = await import('../cases');
   for (const mesh of meshErrorCeilings) {
     const model = refined(c, mesh.elements);

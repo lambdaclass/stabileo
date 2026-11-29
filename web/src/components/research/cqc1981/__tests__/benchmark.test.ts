@@ -130,7 +130,7 @@ it.each(['modes', 'frequency', 'mass', 'SRSS', 'CQC'])('refuses incomplete %s re
   try { await expect(recompute()).rejects.toThrow(); } finally { vi.restoreAllMocks(); }
 });
 
-it.skip.each(['repeated mode', 'negative shear', 'negative displacement'])('known wrong result: #2505 — refuses %s at the live spectrum boundary', async field => {
+it.each(['repeated mode', 'negative shear', 'negative displacement'])('refuses %s at the live spectrum boundary', async field => {
   const engine = await import('../../../../lib/engine/wasm-solver');
   const data = structuredClone(replay.results);
   if (field === 'repeated mode') data.modal.modes[1] = data.modal.modes[0];

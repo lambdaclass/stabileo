@@ -112,7 +112,7 @@ it('finds combined collapse below equal elementary bounds for the longer portal'
   expect(Math.abs(result.collapseFactor - 300)).toBeLessThan(portal.tolerance);
 });
 
-it.skip.each([2, 4])('known wrong result: #2505 — checks both joint moments on beam half %i even when shear is unchanged', async elementId => {
+it.each([2, 4])('checks both joint moments on beam half %i even when shear is unchanged', async elementId => {
   const model = { ...PAPER, vertical: PAPER.horizontal / 2 };
   const result = await run(model);
   const balanced = () => checks(result, model).find(c => c.id === 'equilibrium')!.passed;
@@ -123,7 +123,7 @@ it.skip.each([2, 4])('known wrong result: #2505 — checks both joint moments on
   expect(balanced()).toBe(false);
 });
 
-it.skip('known wrong result: #2505 — checks earlier hinge loads against the applied loading', async () => {
+it('checks earlier hinge loads against the applied loading', async () => {
   const model = { ...PAPER, horizontal: 2 * PAPER.horizontal, vertical: 2 * PAPER.vertical };
   const result = await run(model);
   expect(checks(result, model).every(c => c.passed)).toBe(true);

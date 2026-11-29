@@ -203,7 +203,7 @@ it('interpolates all three finite crown components at the peak', () => {
   }
 });
 
-it.skip('known wrong result: #2505 — refuses two displacements for the same crown in one accepted step', () => {
+it('refuses two displacements for the same crown in one accepted step', () => {
   const frame = replay.frames[0];
   const crown = frame.displacements.find(d => d.nodeId === benchmark.crownNode)!;
   const displacements = [{ ...crown, uz: crown.uz + 1 }, ...frame.displacements];

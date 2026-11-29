@@ -51,21 +51,25 @@ export function closedForm(xi: number): ClosedForm {
   };
 }
 
+export class BenchmarkFailure extends Error {
+  constructor(readonly label: 'modalHeading' | 'srss' | 'cqc') { super(label); }
+}
+
 export async function recompute(xi = shared.xi): Promise<Results> {
   const engine = await import('../../../lib/engine/wasm-solver');
   await engine.initSolver();
   const solver = model();
   const densities = new Map([[1, 0]]);
   const modal: Results['modal'] = engine.solveModal3D(solver, densities, shared.numModes);
-  if (modal.modes.length !== shared.numModes || !modal.modes.every(m => Number.isFinite(m.frequency) && m.frequency > 0
-    && Number.isFinite(m.effectiveMassX) && m.effectiveMassX > 0)) throw new Error('Incomplete CQC modal solution');
+  if (modal.modes.length !== shared.numModes || !modal.modes.every((m, i) => Number.isFinite(m.frequency) && m.frequency > (i ? modal.modes[i - 1].frequency : 0)
+    && Number.isFinite(m.effectiveMassX) && m.effectiveMassX > 0)) throw new BenchmarkFailure('modalHeading');
   const config = { solver, densities, modes: modal.modes, spectrum: shared.spectrum, direction: 'X' as const, xi };
   const spectrum = (rule: 'SRSS' | 'CQC') => {
     const result: SpectrumResult = engine.solveSpectral3D({ ...config, rule });
     const nodes = new Set(result.displacements.map(d => d.nodeId));
-    if (!Number.isFinite(result.baseShear) || result.displacements.length !== solver.nodes.size
-      || !result.displacements.every(d => Number.isFinite(d.ux)) || ![...solver.nodes.keys()].every(id => nodes.has(id))) {
-      throw new Error(`Incomplete ${rule} spectral solution`);
+    if (!Number.isFinite(result.baseShear) || result.baseShear < 0 || result.displacements.length !== solver.nodes.size
+      || !result.displacements.every(d => Number.isFinite(d.ux) && d.ux >= 0) || ![...solver.nodes.keys()].every(id => nodes.has(id))) {
+      throw new BenchmarkFailure(rule === 'SRSS' ? 'srss' : 'cqc');
     }
     return result;
   };

@@ -22,9 +22,12 @@ def load(path):
 
 def first_peak(frames):
     before = 0
-    for frame, after in zip(frames, frames[1:]):
-        if before < frame['load'] > after['load']:
-            return frame
+    crest = None
+    for frame in frames:
+        if frame['load'] > before:
+            crest = frame
+        elif frame['load'] < before and crest is not None:
+            return crest
         before = frame['load']
     return None
 

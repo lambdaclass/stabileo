@@ -17,11 +17,17 @@ pub struct Layout {
 
 pub const PAPER_UNIT_WEIGHT: f64 = 1.65;
 
-fn member_curves(pg: f64, nodes: &[[f64; 3]], edges: &[[usize; 2]], forces: &[[f64; 3]]) -> Vec<Vec<[f64; 4]>> {
+fn member_curves(pg: f64, nodes: &[[f64; 3]], edges: &[[usize; 2]], forces: &[[f64; 3]]) -> Result<Vec<Vec<[f64; 4]>>, String> {
     let mut curves = Vec::new();
-    for (&[i, j], &[s, qa, _]) in edges.iter().zip(forces) {
-        if s <= 1e-5 {
+    for (&[i, j], &[s, qa, qb]) in edges.iter().zip(forces) {
+        if ![s, qa, qb].iter().all(|v| v.is_finite()) {
+            return Err("nonfinite member force".into());
+        }
+        if s.abs().max(qa.abs()).max(qb.abs()) <= 1e-5 {
             continue;
+        }
+        if s <= 0. {
+            return Err("invalid active member force".into());
         }
         let length = (nodes[j][0] - nodes[i][0]).hypot(nodes[j][1] - nodes[i][1]);
         let theta = (qa / s).atan();
@@ -41,7 +47,7 @@ fn member_curves(pg: f64, nodes: &[[f64; 3]], edges: &[[usize; 2]], forces: &[[f
                 .collect(),
         );
     }
-    curves
+    Ok(curves)
 }
 
 pub fn square() -> Result<Layout, String> {
@@ -124,7 +130,7 @@ pub fn square_with(pg: f64) -> Result<Layout, String> {
         .chunks_exact(3)
         .map(|v| [v[0], v[1], v[2]])
         .collect();
-    let curves = member_curves(pg, &nodes, &edges, &forces);
+    let curves = member_curves(pg, &nodes, &edges, &forces)?;
     Ok(Layout {
         volume: solution.obj_val,
         nodes,
@@ -144,10 +150,9 @@ pub fn recompute(unit_weight: Option<f64>) -> Result<String, wasm_bindgen::JsVal
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn lightly_loaded_member_has_a_curve_for_its_significant_end_force() {
     let nodes = [[0., 0., 0.], [0.5, 0.5, 0.]];
-    let curves = member_curves(1.85, &nodes, &[[0, 1]], &[[0.9e-5, 4e-5, -2e-6]]);
+    let curves = member_curves(1.85, &nodes, &[[0, 1]], &[[0.9e-5, 4e-5, -2e-6]]).unwrap();
     assert_eq!(curves.len(), 1);
-    assert!(member_curves(1.85, &nodes, &[[0, 1]], &[[0.; 3]]).is_empty());
+    assert!(member_curves(1.85, &nodes, &[[0, 1]], &[[0.; 3]]).unwrap().is_empty());
 }

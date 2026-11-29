@@ -81,18 +81,18 @@ branch (red) gives its snap-through and snap-back loads.
 
 | Case (a = 0.5) | Quantity | Paper | Ours | Difference |
 |---|---|---|---|---|
-| B = 0.5L, b = 0.2 | unloaded height (measured) | No zero-load marker | 125.8 mm | — |
+| B = 0.5L, b = 0.2 | unloaded height (prediction) | No zero-load marker | 125.8 mm | — |
 | B = 0.5L, b = 0.2 | snap-through load | 2.98 N | 2.82 N | −5.3 % |
 | B = 0.5L, b = 0.2 | snap-back load | 0.44 N | 0.34 N | −24.2 % |
-| B = 0.5L, b = 0.5 | unloaded height (measured) | No zero-load marker | 125.7 mm | — |
+| B = 0.5L, b = 0.5 | unloaded height (prediction) | No zero-load marker | 125.7 mm | — |
 | B = 0.5L, b = 0.5 | snap-through load | 2.22 N | 2.03 N | −8.5 % |
 | B = 0.5L, b = 0.5 | snap-back load | 0.96 N | 0.95 N | −1.1 % |
-| B = 0.5L, b = 0.8 | unloaded height (measured) | No zero-load marker | 124.1 mm | — |
-| B = 0.75L, b = 0.2 | unloaded height (measured) | No zero-load marker | 86.6 mm | — |
+| B = 0.5L, b = 0.8 | unloaded height (prediction) | No zero-load marker | 124.1 mm | — |
+| B = 0.75L, b = 0.2 | unloaded height (prediction) | No zero-load marker | 86.6 mm | — |
 | B = 0.75L, b = 0.2 | snap-through load | 1.64 N | 1.52 N | −6.9 % |
 | B = 0.75L, b = 0.2 | snap-back load | 1.46 N | 1.37 N | −6.2 % |
-| B = 0.75L, b = 0.5 | unloaded height (measured) | No zero-load marker | 85.7 mm | — |
-| B = 0.75L, b = 0.8 | unloaded height (measured) | No zero-load marker | 82.0 mm | — |
+| B = 0.75L, b = 0.5 | unloaded height (prediction) | No zero-load marker | 85.7 mm | — |
+| B = 0.75L, b = 0.8 | unloaded height (prediction) | No zero-load marker | 82.0 mm | — |
 
 The b = 0.8 cases (and b = 0.5 at 0.75L) have no snap in either the paper or our runs. The recorded curves contain the loading and unloading heights for comparison with the experimental markers in each panel.
 
@@ -126,15 +126,15 @@ increments. The loaded-height query now refines each candidate with the free tan
 
 | Row | Paper | Stabileo | Difference | Tolerance |
 |---|---:|---:|---:|---:|
-| Unloaded height, B = 0.5L, b = 0.2 (measured) | No zero-load marker | 125.81 mm | — | 0.7 mm |
-| Unloaded height, B = 0.5L, b = 0.5 (measured) | No zero-load marker | 125.74 mm | — | 0.7 mm |
-| Unloaded height, B = 0.5L, b = 0.8 (measured) | No zero-load marker | 124.15 mm | — | 0.7 mm |
-| Unloaded height, B = 0.75L, b = 0.2 (measured) | No zero-load marker | 86.60 mm | — | 0.7 mm |
-| Unloaded height, B = 0.75L, b = 0.5 (measured) | No zero-load marker | 85.70 mm | — | 0.7 mm |
-| Unloaded height, B = 0.75L, b = 0.8 (measured) | No zero-load marker | 82.00 mm | — | 0.7 mm |
+| Unloaded height, B = 0.5L, b = 0.2 (prediction) | No zero-load marker | 125.81 mm | — | — |
+| Unloaded height, B = 0.5L, b = 0.5 (prediction) | No zero-load marker | 125.74 mm | — | — |
+| Unloaded height, B = 0.5L, b = 0.8 (prediction) | No zero-load marker | 124.15 mm | — | — |
+| Unloaded height, B = 0.75L, b = 0.2 (prediction) | No zero-load marker | 86.60 mm | — | — |
+| Unloaded height, B = 0.75L, b = 0.5 (prediction) | No zero-load marker | 85.70 mm | — | — |
+| Unloaded height, B = 0.75L, b = 0.8 (prediction) | No zero-load marker | 82.00 mm | — | — |
 
 Tolerances: heights, the paper's stated ±0.5 mm measurement uncertainty plus about one pixel of
-the 400 dpi digitization (0.12–0.2 mm on the height axis); loads use the original 0.05 N continuation increment plus about two pixels on the load axis (0.004–0.005 N each). Each reported switch load is the midpoint of the refined interval between the last verified original branch state and a witnessed nonretracing state. The event records both endpoints and their half-width as its uncertainty. Failed trial solves cannot establish either endpoint.
+the 400 dpi digitization (0.12–0.2 mm on the height axis); loads use the original 0.05 N continuation increment plus about two pixels on the load axis (0.004–0.005 N each). The load comparison passes only if the entire switch interval lies within tolerance. An interval crossing the tolerance boundary gives an unresolved comparison. Each reported switch load is the midpoint of the refined interval between the last verified original branch state and a witnessed nonretracing state. The event records both endpoints and their half-width as its uncertainty. Failed trial solves cannot establish either endpoint.
 
 The six lowest-load experimental markers lie at 0.037–0.038 N. None is within the two-pixel
 uncertainty of zero, so a comparison of measured and calculated unloaded height is unavailable.

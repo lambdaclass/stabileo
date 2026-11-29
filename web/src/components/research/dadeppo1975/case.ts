@@ -66,7 +66,7 @@ export function frameFor(run: Run, step: number, input: ArchInput = data.input):
   const endpoint = run.steps.at(-1);
   if (!endpoint?.converged || endpoint.step !== step || !Number.isFinite(endpoint.loadFactor) || endpoint.loadFactor !== run.finalLoadFactor) throw new Error('Invalid endpoint load');
   const nodes = Object.values(input.solver.nodes);
-  if (nodes.some(n => !run.results.displacements.some(d => d.nodeId === n.id && Number.isFinite(d.ux) && Number.isFinite(d.uz)))) throw new Error('Missing or non-finite displacement');
+  if (run.results.displacements.length !== nodes.length || nodes.some(n => !run.results.displacements.some(d => d.nodeId === n.id && Number.isFinite(d.ux) && Number.isFinite(d.uz)))) throw new Error('Missing or non-finite displacement');
   return { step, loadFactor: run.finalLoadFactor, displacements: run.results.displacements };
 }
 

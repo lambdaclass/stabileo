@@ -389,7 +389,7 @@ export function comparisonNames(rows: { id: string; eta?: number; samples?: numb
   const pick = (key: string) => comparisonLabels[key][locale] ?? comparisonLabels[key].en;
   const etas = rows.find(r => r.id === 'fig5-periodic')?.samples?.map(p => p[0]) ?? [];
   const last = etas.length ? nf(Math.max(...etas)) : '…';
-  return Object.fromEntries(rows.map((r) => [r.id, r.eta !== undefined
+  return Object.fromEntries(rows.map((r) => [r.id, r.id.startsWith('fig5-strip-') && r.eta !== undefined
     ? pick('strip').replace('{eta}', nf(r.eta))
-    : (comparisonLabels[r.id] ? pick(r.id).replace('{last}', last).replace('{eta}', nf(0.01)) : r.id)]));
+    : (comparisonLabels[r.id] ? pick(r.id).replace('{last}', last).replace('{eta}', nf(r.eta ?? 0.01)) : r.id)]));
 }

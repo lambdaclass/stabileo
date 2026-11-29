@@ -29,8 +29,7 @@ export function validateLayout(value: unknown, unitWeight = PAPER_UNIT_WEIGHT): 
   let fx = 0, fy = 0, fz = 1;
   let volume = 0;
   for (const [i, [start, end]] of v.edges.entries()) {
-    const [thrust, qa, qb] = v.forces[i];
-    if (thrust <= 1e-5 && Math.max(Math.abs(thrust), Math.abs(qa), Math.abs(qb)) > 1e-5) throw new Error('Non-negligible force on an inactive edge');
+    const [thrust, , qb] = v.forces[i];
     if (end !== 4) continue;
     const [ax, ay] = v.nodes[start], [bx, by] = v.nodes[end];
     const length = Math.hypot(bx - ax, by - ay);
@@ -38,9 +37,10 @@ export function validateLayout(value: unknown, unitWeight = PAPER_UNIT_WEIGHT): 
     fy += thrust * (by - ay) / length;
     fz += qb;
   }
-  const active = v.edges.map(([start, end], i) => ({ start, end, force: v.forces[i] })).filter(edge => edge.force[0] > 1e-5);
+  const active = v.edges.map(([start, end], i) => ({ start, end, force: v.forces[i] })).filter(edge => edge.force.some(component => Math.abs(component) > 1e-5));
   if (active.length !== v.curves.length) throw new Error('Missing active member curve');
   active.forEach(({ start, end, force: [thrust, qa, qb] }, i) => {
+    if (!(thrust > 0)) throw new Error('Invalid active member thrust');
     const a = v.nodes[start], b = v.nodes[end], curve = v.curves[i];
     if (curve[0][0] !== a[0] || curve[0][1] !== a[1]) throw new Error('Mismatched active member start endpoint');
     for (const [endpoint, node] of [[curve[0], a], [curve[32], b]]) {

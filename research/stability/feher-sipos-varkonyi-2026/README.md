@@ -38,7 +38,7 @@ B = (sin 1, 0), with rotary actuators at both ends and a dead load q·Q(s) pushi
   The uniform-load bracket at Θ = 0.9, Δ = 0 moved from 4.246875 to 4.2470703125.
   The half-span limit-load bracket changed from 2.3654296875 to 2.365625 (8.3·10⁻⁵ relative).
 - A path starts only from the loaded arch. The load goes on in steps of 0.25 from the unloaded
-  strip, and a movement over 0.05 triggers load-step refinement. After repeated stable inversions, height-controlled continuation refines the turning region and attempts to recover a stable upper equilibrium at the requested load. If its limit load remains unbounded, the path returns `start_unsolved`. The exported diagnostic records an observed numerical inversion separately. The previous test, a single solve to the full load and
+  strip, and a movement over 0.05 triggers load-step refinement. After repeated stable inversions, height-controlled continuation refines the turning region and attempts to recover a stable upper equilibrium at the requested load. If continuation cannot establish an upper bound on the limit load, the path returns `start_unsolved`. The exported diagnostic records an observed numerical inversion separately. The previous test, a single solve to the full load and
   a positive midpoint height, let a near-flat post-snap state through at 120 members, half-span
   load and q = 4, so the page would have run a path from it.
 

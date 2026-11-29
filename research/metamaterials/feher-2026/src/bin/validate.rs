@@ -75,6 +75,15 @@ fn assess_bracket(comparison: &mut Value, event: Option<&Value>) {
         let to = e["bracket"][1].as_f64().unwrap();
         assert_eq!(computed, Some((from + to) / 2.));
         assert_eq!(e["uncertainty"], (to - from).abs() / 2.);
+        if let Some(reference) = comparison["reference"].as_f64() {
+            let tolerance = comparison["tolerance"].as_f64().unwrap();
+            let max_error = (to - reference).abs().max((from - reference).abs());
+            let min_error = (from.min(to) - reference).max(reference - from.max(to)).max(0.);
+            comparison["passed"] = json!(max_error <= tolerance);
+            if min_error <= tolerance && max_error > tolerance {
+                comparison["status"] = json!("unresolved");
+            }
+        }
         comparison["bracket"] = e["bracket"].clone();
         comparison["uncertainty"] = e["uncertainty"].clone();
     }
@@ -210,7 +219,6 @@ fn one_passing_snap_is_not_a_complete_comparison() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn a_snap_interval_straddling_the_limit_has_no_definite_verdict() {
     for (a, b, expected) in [(0.045, 0.065, "unresolved"), (-0.065, -0.045, "unresolved"),
                               (0.04, 0.06, "pass"), (0.061, 0.065, "fail")] {

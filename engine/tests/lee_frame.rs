@@ -7,11 +7,14 @@ fn benchmark() -> Value {
 
 fn first_peak(steps: &[EquilibriumStep]) -> Option<EquilibriumStep> {
     let mut previous = 0.;
-    for pair in steps.windows(2) {
-        if pair[0].load_factor > previous && pair[0].load_factor > pair[1].load_factor {
-            return Some(pair[0].clone());
+    let mut crest = None;
+    for step in steps {
+        if step.load_factor > previous {
+            crest = Some(step);
+        } else if step.load_factor < previous && crest.is_some() {
+            return crest.cloned();
         }
-        previous = pair[0].load_factor;
+        previous = step.load_factor;
     }
     None
 }
@@ -189,7 +192,6 @@ fn lee_frame_mesh_ratio_holds_the_step_scale_fixed() {
 }
 
 #[test]
-#[ignore = "known wrong result: #2505"]
 fn lee_frame_flat_first_peak_preserves_the_first_frame() {
     let steps: Vec<_> = [1., 2., 2., 1., 3., 1.].iter().enumerate().map(|(i, &load_factor)| EquilibriumStep {
         step: i + 1, load_factor, converged: true, iterations: 1, control_displacement: 0., displacements: Vec::new(),

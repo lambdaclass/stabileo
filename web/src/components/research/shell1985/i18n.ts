@@ -35,6 +35,13 @@ function nativeCylinderError() {
     ? error : undefined;
 }
 
+function nativeVerdict(locale: string, labels: Labels) {
+  const error = nativeCylinderError();
+  if (error === undefined) return labels.pending;
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
+  return (error < references.accuracyTolerance ? labels.pass : labels.fail) + ' · ' + percent.format(error);
+}
+
 function auditText(locale: string, template: string, labels: Labels) {
   const row = recordedRow('roof');
   const state = outcome(row, 'roof');
@@ -48,13 +55,18 @@ function auditText(locale: string, template: string, labels: Labels) {
   for (const mesh of [6, 16]) {
     const cylinder = recordedRow('cylinder', mesh);
     const status = outcome(cylinder, 'cylinder');
-    if (status === 'pending' || status === 'withheld') return labels.cylinder + ' · ' + labels[status];
+    if (status === 'pending' || status === 'withheld') return labels.cylinder + ' · ' + (status === 'withheld' && cylinder?.issue !== 798 ? labels.unavailable : labels[status]);
     errors.push(cylinder!.error!);
   }
   const native = nativeCylinderError();
   if (native === undefined) return labels.cylinder + ' · ' + labels.pending;
   errors.push(native);
   const nf = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (!(errors[0] > errors[1] && errors[1] > errors[2])) {
+    const meshes = [6, 16, 32];
+    return labels.roof + ' · ' + value + ' (' + difference + '%). ' + labels.cylinder + ' · '
+      + errors.map((e, i) => meshes[i] + ' × ' + meshes[i] + ' (' + nf.format(100 * e) + '%)').join(', ');
+  }
   return template.replace('{roof}', value).replace('{difference}', difference)
     .replace('{c6}', nf.format(100 * errors[0])).replace('{c16}', nf.format(100 * errors[1])).replace('{c32}', nf.format(100 * errors[2]));
 }
@@ -155,8 +167,8 @@ const en = {
   registryLink: 'production registry',
   ledgerAfter: ' withholds the distorted hemisphere meshes (known issue #798, SH-MITC4-DISTORTION) and warns about MITC4 convergence on curved shells (#810).',
   native: 'Covered in native CI only',
-  nativeOnly: [
-    ['MITC4 cylinder 32 × 32', 'The corrected #810 model converges within 2%; beyond the live page’s 16 × 16 case file.'],
+  get nativeOnly(): [string, string][] { return [
+    ['MITC4 cylinder 32 × 32', nativeVerdict('en', this)],
     ['Solid-shell roof', 'Reference 0.3024; the original 4/8/16 meshes and accuracy assertions. The production web wrapper does not expose solid-shell inputs.'],
     ['Solid-shell cylinder', 'Reference 1.8248 × 10⁻⁵; 8/16/32 meshes and the original convergence bounds. The production web wrapper does not expose solid-shell inputs.'],
     ['Solid-shell hemisphere, 18° hole', 'Reference 0.094 with quarter loads ±1; 8/16/32 meshes. This page uses ±2 and 0.185, exactly as its MITC4 test.'],
@@ -164,7 +176,7 @@ const en = {
     ['Higher-order shells', 'The production web wrapper does not expose MITC9.'],
     ['Curved shells', 'Covered by the validation CI; not selected for this MITC4 comparison.'],
     ['Flat-plate checks', 'scordelis_lo.rs tests flat plates, not the curved roof.'],
-  ] as [string, string][],
+  ]; },
 };
 
 export type ShellStrings = typeof en;
@@ -246,8 +258,8 @@ const es: ShellStrings = {
   registryLink: 'registro de producción',
   ledgerAfter: ' retiene las mallas distorsionadas del hemisferio (problema conocido #798, SH-MITC4-DISTORTION) y advierte sobre la convergencia de MITC4 en cáscaras curvas (#810).',
   native: 'Cubierto solo en la CI nativa',
-  nativeOnly: [
-    ['Cilindro MITC4 32 × 32', 'El modelo corregido en #810 converge dentro del 2%; queda fuera del archivo de casos de 16 × 16 de la página en vivo.'],
+  get nativeOnly(): [string, string][] { return [
+    ['Cilindro MITC4 32 × 32', nativeVerdict('es', this)],
     ['Cubierta con cáscara sólida', 'Referencia 0,3024; las mallas originales 4/8/16 y sus aserciones de precisión. El envoltorio web de producción no expone entradas de cáscara sólida.'],
     ['Cilindro con cáscara sólida', 'Referencia 1,8248 × 10⁻⁵; mallas 8/16/32 y las cotas de convergencia originales. El envoltorio web de producción no expone entradas de cáscara sólida.'],
     ['Hemisferio con cáscara sólida, abertura de 18°', 'Referencia 0,094 con cargas ±1 en un cuarto; mallas 8/16/32. Esta página usa ±2 y 0,185, igual que su test MITC4.'],
@@ -255,7 +267,7 @@ const es: ShellStrings = {
     ['Cáscaras de orden superior', 'El envoltorio web de producción no expone MITC9.'],
     ['Cáscaras curvas', 'Cubiertas por la CI de validación; no elegidas para esta comparación de MITC4.'],
     ['Verificaciones de placa plana', 'scordelis_lo.rs prueba placas planas, no la cubierta curva.'],
-  ],
+  ]; },
 };
 
 const pt: ShellStrings = {
@@ -335,8 +347,8 @@ const pt: ShellStrings = {
   registryLink: 'registro de produção',
   ledgerAfter: ' retém as malhas distorcidas do hemisfério (problema conhecido #798, SH-MITC4-DISTORTION) e alerta sobre a convergência do MITC4 em cascas curvas (#810).',
   native: 'Coberto apenas na CI nativa',
-  nativeOnly: [
-    ['Cilindro MITC4 32 × 32', 'O modelo corrigido em #810 converge dentro de 2%; fica fora do arquivo de casos de 16 × 16 da página ao vivo.'],
+  get nativeOnly(): [string, string][] { return [
+    ['Cilindro MITC4 32 × 32', nativeVerdict('pt', this)],
     ['Cobertura com casca sólida', 'Referência 0,3024; as malhas originais 4/8/16 e suas asserções de precisão. O wrapper web de produção não expõe entradas de casca sólida.'],
     ['Cilindro com casca sólida', 'Referência 1,8248 × 10⁻⁵; malhas 8/16/32 e os limites de convergência originais. O wrapper web de produção não expõe entradas de casca sólida.'],
     ['Hemisfério com casca sólida, abertura de 18°', 'Referência 0,094 com cargas ±1 em um quarto; malhas 8/16/32. Esta página usa ±2 e 0,185, exatamente como seu teste MITC4.'],
@@ -344,7 +356,7 @@ const pt: ShellStrings = {
     ['Cascas de ordem superior', 'O wrapper web de produção não expõe o MITC9.'],
     ['Cascas curvas', 'Cobertas pela CI de validação; não escolhidas para esta comparação do MITC4.'],
     ['Verificações de placa plana', 'scordelis_lo.rs testa placas planas, não a cobertura curva.'],
-  ],
+  ]; },
 };
 
 const de: ShellStrings = {
@@ -424,8 +436,8 @@ const de: ShellStrings = {
   registryLink: 'Produktionsregister',
   ledgerAfter: ' hält die verzerrten Halbkugelnetze zurück (bekanntes Problem #798, SH-MITC4-DISTORTION) und warnt vor der Konvergenz von MITC4 bei gekrümmten Schalen (#810).',
   native: 'Nur in der nativen CI abgedeckt',
-  nativeOnly: [
-    ['MITC4-Zylinder 32 × 32', 'Das in #810 korrigierte Modell konvergiert innerhalb von 2 %; es liegt außerhalb der 16 × 16-Falldatei der Live-Seite.'],
+  get nativeOnly(): [string, string][] { return [
+    ['MITC4-Zylinder 32 × 32', nativeVerdict('de', this)],
     ['Volumenschalen-Dach', 'Referenz 0,3024; die ursprünglichen Netze 4/8/16 und ihre Genauigkeitsprüfungen. Der Web-Wrapper der Produktion stellt keine Volumenschalen-Eingaben bereit.'],
     ['Volumenschalen-Zylinder', 'Referenz 1,8248 × 10⁻⁵; Netze 8/16/32 und die ursprünglichen Konvergenzschranken. Der Web-Wrapper der Produktion stellt keine Volumenschalen-Eingaben bereit.'],
     ['Volumenschalen-Halbkugel, 18°-Öffnung', 'Referenz 0,094 mit Lasten ±1 am Viertel; Netze 8/16/32. Diese Seite verwendet ±2 und 0,185, genau wie ihr MITC4-Test.'],
@@ -433,7 +445,7 @@ const de: ShellStrings = {
     ['Schalen höherer Ordnung', 'Der Web-Wrapper der Produktion stellt MITC9 nicht bereit.'],
     ['Gekrümmte Schalen', 'Von der Validierungs-CI abgedeckt; nicht für diesen MITC4-Vergleich ausgewählt.'],
     ['Prüfungen ebener Platten', 'scordelis_lo.rs prüft ebene Platten, nicht das gekrümmte Dach.'],
-  ],
+  ]; },
 };
 
 const fr: ShellStrings = {
@@ -513,8 +525,8 @@ const fr: ShellStrings = {
   registryLink: 'registre de production',
   ledgerAfter: ' retient les maillages distordus de l’hémisphère (problème connu #798, SH-MITC4-DISTORTION) et avertit sur la convergence de MITC4 pour les coques courbes (#810).',
   native: 'Couvert uniquement par la CI native',
-  nativeOnly: [
-    ['Cylindre MITC4 32 × 32', 'Le modèle corrigé dans #810 converge à moins de 2 % ; il dépasse le fichier de cas 16 × 16 de la page en direct.'],
+  get nativeOnly(): [string, string][] { return [
+    ['Cylindre MITC4 32 × 32', nativeVerdict('fr', this)],
     ['Toit en coque volumique', 'Référence 0,3024 ; les maillages d’origine 4/8/16 et leurs assertions de précision. L’interface web de production n’expose pas les données de coque volumique.'],
     ['Cylindre en coque volumique', 'Référence 1,8248 × 10⁻⁵ ; maillages 8/16/32 et les bornes de convergence d’origine. L’interface web de production n’expose pas les données de coque volumique.'],
     ['Hémisphère en coque volumique, ouverture de 18°', 'Référence 0,094 avec des charges ±1 sur un quart ; maillages 8/16/32. Cette page utilise ±2 et 0,185, exactement comme son test MITC4.'],
@@ -522,7 +534,7 @@ const fr: ShellStrings = {
     ['Coques d’ordre supérieur', 'L’interface web de production n’expose pas MITC9.'],
     ['Coques courbes', 'Couvertes par la CI de validation ; non retenues pour cette comparaison de MITC4.'],
     ['Vérifications de plaque plane', 'scordelis_lo.rs teste des plaques planes, pas le toit courbe.'],
-  ],
+  ]; },
 };
 
 const tr: ShellStrings = {
@@ -602,8 +614,8 @@ const tr: ShellStrings = {
   registryLink: 'Üretim kaydı',
   ledgerAfter: ' bozuk yarım küre ağlarını vermez (bilinen sorun #798, SH-MITC4-DISTORTION) ve eğrisel kabuklarda MITC4 yakınsaması konusunda uyarır (#810).',
   native: 'Yalnızca yerel CI’da kapsanır',
-  nativeOnly: [
-    ['MITC4 silindir 32 × 32', '#810’da düzeltilen model %2 içinde yakınsar; canlı sayfanın 16 × 16’lık durum dosyasının dışındadır.'],
+  get nativeOnly(): [string, string][] { return [
+    ['MITC4 silindir 32 × 32', nativeVerdict('tr', this)],
     ['Katı kabuk çatı', 'Referans 0,3024; özgün 4/8/16 ağları ve doğruluk kontrolleri. Üretim web sarmalayıcısı katı kabuk girdilerini sunmaz.'],
     ['Katı kabuk silindir', 'Referans 1,8248 × 10⁻⁵; 8/16/32 ağları ve özgün yakınsama sınırları. Üretim web sarmalayıcısı katı kabuk girdilerini sunmaz.'],
     ['Katı kabuk yarım küre, 18° delik', 'Çeyrekte ±1 yüklerle referans 0,094; 8/16/32 ağları. Bu sayfa, MITC4 testiyle tam olarak aynı şekilde ±2 ve 0,185 kullanır.'],
@@ -611,7 +623,7 @@ const tr: ShellStrings = {
     ['Yüksek mertebeden kabuklar', 'Üretim web sarmalayıcısı MITC9’u sunmaz.'],
     ['Eğrisel kabuklar', 'Doğrulama CI’ı kapsar; bu MITC4 karşılaştırması için seçilmedi.'],
     ['Düz plak kontrolleri', 'scordelis_lo.rs eğrisel çatıyı değil, düz plakları test eder.'],
-  ],
+  ]; },
 };
 
 const hu: ShellStrings = {
@@ -691,8 +703,8 @@ const hu: ShellStrings = {
   registryLink: 'éles nyilvántartás',
   ledgerAfter: ' visszatartja a torzult félgömbhálókat (ismert hiba: #798, SH-MITC4-DISTORTION), és figyelmeztet a MITC4 konvergenciájára görbült héjakon (#810).',
   native: 'Csak a natív CI fedi le',
-  nativeOnly: [
-    ['MITC4 henger 32 × 32', 'A #810-ben javított modell 2%-on belül konvergál; kívül esik az élő oldal 16 × 16-os esetfájlján.'],
+  get nativeOnly(): [string, string][] { return [
+    ['MITC4 henger 32 × 32', nativeVerdict('hu', this)],
     ['Tömörhéj tető', 'Referencia 0,3024; az eredeti 4/8/16-os hálók és pontossági ellenőrzéseik. Az éles webes csomagoló nem teszi elérhetővé a tömörhéj-bemeneteket.'],
     ['Tömörhéj henger', 'Referencia 1,8248 × 10⁻⁵; 8/16/32-es hálók és az eredeti konvergenciakorlátok. Az éles webes csomagoló nem teszi elérhetővé a tömörhéj-bemeneteket.'],
     ['Tömörhéj félgömb, 18°-os nyílás', 'Referencia 0,094 ±1 terhekkel a negyedmodellen; 8/16/32-es hálók. Ez az oldal ±2-t és 0,185-öt használ, pontosan úgy, mint a MITC4-tesztje.'],
@@ -700,7 +712,7 @@ const hu: ShellStrings = {
     ['Magasabb rendű héjak', 'Az éles webes csomagoló nem teszi elérhetővé a MITC9-et.'],
     ['Görbült héjak', 'A validációs CI lefedi; ehhez a MITC4-összevetéshez nem választottuk ki.'],
     ['Síklemez-ellenőrzések', 'A scordelis_lo.rs síklemezeket tesztel, nem a görbült tetőt.'],
-  ],
+  ]; },
 };
 
 const zh: ShellStrings = {
@@ -780,8 +792,8 @@ const zh: ShellStrings = {
   registryLink: '生产环境登记表',
   ledgerAfter: '对畸变的半球网格暂不提供结果（已知问题 #798，SH-MITC4-DISTORTION），并就 MITC4 在曲壳上的收敛性给出警告（#810）。',
   native: '仅由原生 CI 覆盖',
-  nativeOnly: [
-    ['MITC4 圆柱 32 × 32', '经 #810 修正的模型收敛到 2% 以内；超出实时页面 16 × 16 的算例文件。'],
+  get nativeOnly(): [string, string][] { return [
+    ['MITC4 圆柱 32 × 32', nativeVerdict('zh', this)],
     ['实体壳屋面', '参考值 0.3024；原有的 4/8/16 网格及其精度断言。生产环境的网页封装未开放实体壳输入。'],
     ['实体壳圆柱', '参考值 1.8248 × 10⁻⁵；8/16/32 网格及原有的收敛界限。生产环境的网页封装未开放实体壳输入。'],
     ['实体壳半球，18° 开孔', '参考值 0.094，四分之一模型荷载 ±1；8/16/32 网格。本页与其 MITC4 测试完全一致，采用 ±2 和 0.185。'],
@@ -789,7 +801,7 @@ const zh: ShellStrings = {
     ['高阶壳', '生产环境的网页封装未开放 MITC9。'],
     ['曲壳', '由验证 CI 覆盖；未选入本次 MITC4 对比。'],
     ['平板检查', 'scordelis_lo.rs 测试的是平板，而不是曲面屋面。'],
-  ],
+  ]; },
 };
 
 export const strings = { en, es, pt, de, fr, tr, hu, zh };

@@ -56,8 +56,8 @@ Native production-engine run (all nine checks passed):
 ## Reproduce
 
 ```sh
-python3 research/benchmarks/cqc-1981/reference.py
 set -eu
+python3 research/benchmarks/cqc-1981/reference.py
 run=$(mktemp -d)
 base=research/benchmarks/cqc-1981
 jq '.checks = []' "$base/VALIDATION.json" > "$run/validation.json"

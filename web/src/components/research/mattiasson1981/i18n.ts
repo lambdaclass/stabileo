@@ -42,7 +42,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 elements",
     "rowU": "horizontal tip displacement u/L",
     "rowV": "vertical tip displacement v/L",
-    "meshLive": "Solve every case live with a finer mesh:",
+    "meshLive": "Choose a mesh for the live solve:",
     "meshRun": "{n} elements",
     "elements": "Elements",
     "magnitude": "Displacement magnitude |u|"
@@ -90,7 +90,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 elementos",
     "rowU": "desplazamiento horizontal del extremo u/L",
     "rowV": "desplazamiento vertical del extremo v/L",
-    "meshLive": "Resolvé todos los casos en vivo con una malla más fina:",
+    "meshLive": "Elegí una malla para el cálculo en vivo:",
     "meshRun": "{n} elementos",
     "elements": "Elementos",
     "magnitude": "Magnitud del desplazamiento |u|"
@@ -138,7 +138,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 elementos",
     "rowU": "deslocamento horizontal da extremidade u/L",
     "rowV": "deslocamento vertical da extremidade v/L",
-    "meshLive": "Resolva todos os casos ao vivo com uma malha mais fina:",
+    "meshLive": "Escolha uma malha para o cálculo ao vivo:",
     "meshRun": "{n} elementos",
     "elements": "Elementos",
     "magnitude": "Magnitude do deslocamento |u|"
@@ -186,7 +186,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 Elemente",
     "rowU": "horizontale Endverschiebung u/L",
     "rowV": "vertikale Endverschiebung v/L",
-    "meshLive": "Alle Fälle live mit einem feineren Netz berechnen:",
+    "meshLive": "Netz für die Live-Berechnung wählen:",
     "meshRun": "{n} Elemente",
     "elements": "Elemente",
     "magnitude": "Betrag der Verschiebung |u|"
@@ -234,7 +234,7 @@ export const strings = {
     "rowName": "PL²/EI = {q} : {component}, 16 éléments",
     "rowU": "déplacement horizontal de l’extrémité u/L",
     "rowV": "déplacement vertical de l’extrémité v/L",
-    "meshLive": "Recalculer tous les cas en direct avec un maillage plus fin :",
+    "meshLive": "Choisir un maillage pour le calcul en direct :",
     "meshRun": "{n} éléments",
     "elements": "Éléments",
     "magnitude": "Norme du déplacement |u|"
@@ -282,7 +282,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 eleman",
     "rowU": "uçta yatay yer değiştirme u/L",
     "rowV": "uçta düşey yer değiştirme v/L",
-    "meshLive": "Tüm durumları daha ince bir ağla canlı çözün:",
+    "meshLive": "Canlı çözüm için bir ağ seçin:",
     "meshRun": "{n} eleman",
     "elements": "Eleman",
     "magnitude": "Yer değiştirme büyüklüğü |u|"
@@ -330,7 +330,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}: {component}, 16 elem",
     "rowU": "a vég vízszintes elmozdulása, u/L",
     "rowV": "a vég függőleges elmozdulása, v/L",
-    "meshLive": "Minden eset élő számítása finomabb hálóval:",
+    "meshLive": "Háló kiválasztása az élő számításhoz:",
     "meshRun": "{n} elem",
     "elements": "Elemek",
     "magnitude": "Elmozdulás nagysága |u|"
@@ -378,7 +378,7 @@ export const strings = {
     "rowName": "PL²/EI = {q}：{component}，16 个单元",
     "rowU": "端部水平位移 u/L",
     "rowV": "端部竖向位移 v/L",
-    "meshLive": "用更细的网格实时求解所有工况：",
+    "meshLive": "选择实时求解的网格：",
     "meshRun": "{n} 个单元",
     "elements": "单元数",
     "magnitude": "位移大小 |u|"

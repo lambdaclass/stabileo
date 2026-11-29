@@ -305,7 +305,7 @@ test('@smoke a failed custom portal solve clears the pending state', async ({ pa
   await expect(page.getByText('No precomputed run available', { exact: true })).toHaveCount(0);
 });
 
-test.skip('known wrong result: #2505 — @smoke Fairclough withholds the previous comparison while solving and after rejecting a layout', async ({ page }) => {
+test('@smoke Fairclough withholds the previous comparison while solving and after rejecting a layout', async ({ page }) => {
   await page.addInitScript(() => {
     window.Worker = class {
       onmessage?: (message: {data: unknown}) => void;
@@ -325,7 +325,7 @@ test.skip('known wrong result: #2505 — @smoke Fairclough withholds the previou
   await expect(comparison).toBeVisible();
 });
 
-test.skip('known wrong result: #2505 — @smoke a pending height change never draws the old portal', async ({ page }) => {
+test('@smoke a pending height change never draws the old portal', async ({ page }) => {
   await page.route(/dedaliano_engine_bg[^/]*\.wasm/, () => {});
   await page.route('**/viewer/viewer.js', route => route.fulfill({contentType: 'text/javascript', body:
     'export function mountScalarFieldViewer(el,p){const update=v=>{el.dataset.xy=JSON.stringify(v.xy)};update(p);return {update,destroy(){}}}'}));

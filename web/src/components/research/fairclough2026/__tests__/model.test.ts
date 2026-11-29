@@ -117,7 +117,7 @@ it('pairs the fixed-weight article volume with its own Table 1 row after reorder
   }
 });
 
-it.skip('known wrong result: #2505 — retains a lightly loaded opposite pair carrying significant end forces', () => {
+it('retains a lightly loaded opposite pair carrying significant end forces', () => {
   const weight = 1.85;
   const layout = structuredClone(result.layout);
   const length = Math.hypot(...layout.nodes[0].slice(0, 2));

@@ -123,7 +123,7 @@ export function mindlinCenter(terms = parameters.mindlin_terms, thickness = para
 /** The series this plate converges to, if one is known: DKT to the thin-plate series, MITC4 with hard support to Reissner–Mindlin. */
 export function seriesFor(p: Plate): { kind: 'kirchhoff' | 'mindlin'; mm: number } | null {
   if (p.family === 'DKT') return { kind: 'kirchhoff', mm: p.thickness === parameters.thickness ? parameters.reference_mm : navierCenter(parameters.terms, p.thickness) };
-  if (p.hard) return { kind: 'mindlin', mm: p.thickness === parameters.thickness ? parameters.mindlin_reference_mm : mindlinCenter(200, p.thickness) };
+  if (p.hard) return { kind: 'mindlin', mm: p.thickness === parameters.thickness ? parameters.mindlin_reference_mm : mindlinCenter(parameters.mindlin_terms, p.thickness) };
   return null;
 }
 
@@ -166,5 +166,5 @@ export function downward(input: Wire, displacements: { nodeId: number; uz: numbe
 }
 
 export function fieldRange(values: number[], reference: number) {
-  return { min: 0, max: Math.max(reference, ...values) };
+  return { min: Math.min(0, ...values), max: Math.max(reference, ...values) };
 }

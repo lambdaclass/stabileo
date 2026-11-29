@@ -110,7 +110,7 @@
       <p role="status" class="mh-summary" data-testid="benchmark-summary">
         {#if busy}{s.running}{:else if rows.length === cases.length}<span>{s.paperMeshes} · <span data-testid="summary-shell">{s.shells}{punct(':')}{tallyText(tally.shell)}</span></span><span class="mh-sep" aria-hidden="true">{" · "}</span><span data-testid="summary-frame">{s.frames}{punct(':')}{tallyText(tally.frame)}</span>{:else}{s.computing}{/if}
       </p>
-      {#if failure}<p role="alert">{s.failed}: {failure}</p>{/if}
+      {#if failure}<p role="alert" title={failure}>{s.failed}</p>{/if}
       <PaneTabs tabs={[{ id: 'viewer', label: s.viewer }, { id: 'results', label: s.results }]} bind:active={tab} />
       <div id="rs-panel-viewer" role="tabpanel" aria-labelledby="rs-tab-viewer" hidden={tab !== 'viewer'}>
         <ScalarFieldViewer plane={current.dimension === 2 ? 'elevation' : 'plan'} {...view} cellSize={current.dimension === 2 ? 2 : 4} deformScale={scale} showMesh={true} title={s.field} ariaLabel={`${caseLabel(current.id, s)} · ${s.field} (m)`} unit="m" height="20rem" editorButton={false} />
@@ -123,7 +123,7 @@
               {s.variant.replace('{deg}', String(skew))}{punct(':')}
               {#if variantBusy}{s.running}
               {:else if variant?.refused}<a class="mh-link" href={ISSUE}>{s.withheld}</a>
-              {:else if variant?.failure}<strong>{s.engineError}</strong> {variant.failure}
+              {:else if variant?.failure}<strong title={variant.failure}>{s.engineError}</strong>{#if variant.failureCode === 'unavailable'} · {s.failed}{/if}
               {:else if variant}{s.reference} {fmt(base.reference)} {unitOf(current)} · Stabileo {fmt(variant.value)} {unitOf(current)} · {s.errorPct} {pct(variant.error)} · {variant.marginal ? (variant.pass ? s.marginal : s.marginalFail) : (variant.pass ? s.pass : s.fail)}{/if}
             </p>
           {/if}

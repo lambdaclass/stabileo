@@ -152,9 +152,12 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
   const mode = possible.length === 1 ? possible[0] : null;
   const lambda = result.collapseFactor;
   const { moments, reactions } = collapseState(result);
+  const proportional = paperEquilibrium(p);
   const eventLoadsMatch = result.steps.length > 0 && result.steps.at(-1)!.loadFactor === lambda
     && result.steps.every((step, i) => Number.isFinite(step.loadFactor) && step.loadFactor >= (i ? result.steps[i - 1].loadFactor : 0)
-      && step.hingesFormed?.every(h => h.loadFactor === step.loadFactor));
+      && step.hingesFormed?.every(h => h.loadFactor === step.loadFactor)
+      && (!proportional || (result.steps.length === portal.events.length
+        && Math.abs(step.loadFactor * p.horizontal / PAPER.horizontal - portal.events[i].loadFactor) < tolerance)));
   const hingesMatch = !paper ? result.steps.every(s => !!s.hingesFormed?.length && s.hingesFormed.every(h => {
     if (!elements.some(e => e.id === h.elementId) || !['start', 'end'].includes(h.end)) return false;
     const node = hingeNode(h);
@@ -198,7 +201,12 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
     if ([...running.values()].flat().some(m => !(Math.abs(m) <= mp * (1 + yieldTolerance)))) yieldedOnTheWay = true;
   }
   const corner = moments.get(1)?.myEnd ?? NaN;
-  const r = reactionsAtSupports ? residual(result, p) : { fx: NaN, fz: NaN, my: NaN };
+  const finalResidual = reactionsAtSupports ? residual(result, p) : {fx: NaN, fz: NaN, my: NaN};
+  const eventsBalanced = reactionsAtSupports && result.steps.every((step, i) => {
+    const forces = residual({ ...result, steps: result.steps.slice(0, i + 1), collapseFactor: step.loadFactor }, p);
+    return paperEquilibrium(p) ? Object.values(forces).every(f => Math.abs(f) < equilibriumTolerance)
+      : relativeResidual(forces, step.loadFactor, p) < RELATIVE_EQUILIBRIUM;
+  });
   const equilibrium = (fx: number, fz: number, my: number) => paperEquilibrium(p)
     ? [fx, fz, my].every(x => Math.abs(x) < equilibriumTolerance)
     : relativeResidual({ fx, fz, my }, lambda, p) < RELATIVE_EQUILIBRIUM;
@@ -208,12 +216,17 @@ export function checks(result: Result, p: Portal = PAPER): { id: CheckId; passed
     return ends && reaction && half && equilibrium(reaction.fx - (ends.myEnd - ends.myStart) / p.height,
       reaction.fz - direction * (half.myEnd - half.myStart) / (p.span / 2), reaction.my + ends.myStart);
   });
+  const jointMoments = [
+    (moments.get(1)?.myEnd ?? NaN) + (moments.get(2)?.myStart ?? NaN),
+    (moments.get(2)?.myEnd ?? NaN) - (moments.get(4)?.myStart ?? NaN),
+    (moments.get(3)?.myEnd ?? NaN) - (moments.get(4)?.myEnd ?? NaN),
+  ];
   const list: { id: CheckId; passed: boolean }[] = [
     { id: 'collapse', passed: Math.abs(lambda - Math.min(...Object.values(bounds))) < tolerance },
     { id: 'mechanism', passed: result.isMechanism && !(result.warnings ?? []).length },
-    { id: 'hinges', passed: eventLoadsMatch && hingesMatch && hingesCarryForces && hingeSetMatches(hingeNodes, possible, moments, mp) },
+    { id: 'hinges', passed: eventLoadsMatch && eventsBalanced && hingesMatch && hingesCarryForces && hingeSetMatches(hingeNodes, possible, moments, mp) },
     { id: 'yield', passed: completeEvents && ends.length === 2 * elements.length && ends.every(m => Math.abs(m) <= mp * (1 + yieldTolerance)) && !yieldedOnTheWay },
-    { id: 'equilibrium', passed: reactionsAtSupports && columnsBalanced && equilibrium(r.fx, r.fz, r.my) },
+    { id: 'equilibrium', passed: reactionsAtSupports && columnsBalanced && equilibrium(finalResidual.fx, finalResidual.fz, finalResidual.my) && jointMoments.every(m => equilibrium(0, 0, m)) },
   ];
   if (mode === 'combined') list.push({ id: 'corner', passed: Math.abs(corner - cornerMoment(lambda, p)) < tolerance && Math.abs(3 * mp + corner - lambda * v * l / 2) < tolerance });
   return list;

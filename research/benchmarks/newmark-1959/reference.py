@@ -28,8 +28,8 @@ def run_bounds(amplitude):
         lag = steps * (omega * dt - theta)
         runs.append({'ratio': ratio, 'steps': steps, 'theta': theta, 'discretePeriod': 2 * math.pi * dt / theta,
                      'elongation': 2 * math.pi * dt / theta / period - 1,
-                     'uncappedPhaseLagBound': amplitude * lag,
-                     'phaseLagBound': 2 * amplitude * math.sin(min(math.pi, lag) / 2)})
+                     'uncappedPhaseLagBound': abs(amplitude) * lag,
+                     'phaseLagBound': 2 * abs(amplitude) * math.sin(min(math.pi, lag) / 2)})
     return runs
 
 

@@ -170,7 +170,7 @@ it('uses the unloaded origin before the first replay sample', () => {
   expect(firstPeak(frames.slice(0, 1))).toBeNull();
 });
 
-it.skip('known wrong result: #2505 — selects the first frame on a crest only after the load declines', () => {
+it('selects the first frame on a crest only after the load declines', () => {
   const frames = [1, 2, 2, 1, 3, 1].map((load, i) => ({ load, step: i + 1, displacement: [] }));
   expect(firstPeak(frames)).toBe(frames[1]);
   expect(firstPeak(frames.slice(0, 3))).toBeNull();

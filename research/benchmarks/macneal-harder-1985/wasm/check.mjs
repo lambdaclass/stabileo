@@ -79,7 +79,7 @@ try {
 
   const checks = [];
   for (const c of cases.filter(c => c.expectedPass)) {
-    checks.push(check(`${c.id}: relative error of the WASM result against its ${c.element === 'frame' ? 'Euler–Bernoulli' : 'Table 3'} reference ${c.reference}`, byId(c.id).error, tolerance));
+    checks.push(accuracyCheck(`${c.id}: relative error of the WASM result against its ${c.element === 'frame' ? 'Euler–Bernoulli' : 'Table 3'} reference ${c.reference}`, byId(c.id).error, tolerance));
   }
   for (const id of ['mitc4-regular-out', 'mitc4-regular-in']) {
     const value = timoshenko(caseOf(id));
@@ -96,7 +96,7 @@ try {
 
   const SOURCE = { beam: 'MacNeal & Harder (1985), Table 3, p. 10 (geometry Fig. 4, p. 7)', roof: 'MacNeal & Harder (1985), Table 5(a), p. 11 (normalization value; model Fig. 8, p. 8)' };
   const TOL = 'relative error, |Stabileo − paper| / paper; Stabileo passes below 2%; the paper awards grade A at or below 2% (p. 14)';
-  const row = (id, name, source, reference, computed) => ({ id, name, source, unit: '', reference, computed, metric: TOL, observed: relative(computed, reference), tolerance, passed: relative(computed, reference) < tolerance });
+  const row = (id, name, source, reference, computed) => ({ id, name, source, unit: '', reference, computed, ...accuracyCheck(TOL, relative(computed, reference), tolerance) });
   const published = [
     row('straight-regular-out', 'Straight cantilever, regular 6×1 MITC4 mesh, out-of-plane tip displacement', SOURCE.beam, caseOf('mitc4-regular-out').reference, byId('mitc4-regular-out').value),
     row('straight-regular-in', 'Straight cantilever, regular 6×1 MITC4 mesh, in-plane tip displacement', SOURCE.beam, caseOf('mitc4-regular-in').reference, byId('mitc4-regular-in').value),

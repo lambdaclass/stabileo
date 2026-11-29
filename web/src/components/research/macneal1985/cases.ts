@@ -8,7 +8,7 @@ export const cases = data.cases;
 export const nativeOnly = data.nativeOnly;
 export const tolerance = data.accuracyTolerance;
 export type Verdict = 'pass' | 'marginal' | 'marginalFail' | 'documented' | 'withheld' | 'mismatch' | 'error';
-export type Result = { id: string; value: number | null; error: number | null; pass: boolean; marginal?: boolean; refused?: boolean; knownIssue?: string; issue?: number; failure?: string; displacement?: Record<string, number>[] };
+export type Result = { id: string; value: number | null; error: number | null; pass: boolean; marginal?: boolean; refused?: boolean; knownIssue?: string; issue?: number; failure?: string; failureCode?: 'unavailable' | 'solve'; displacement?: Record<string, number>[] };
 
 export const category = (c: Case): 'shell' | 'frame' => (c.element === 'frame' ? 'frame' : 'shell');
 export const unitOf = (c: Case) => (c.measurement.component.startsWith('r') ? 'rad' : 'm');
@@ -107,16 +107,18 @@ export function skewedCase(c: Case, degrees: number): Case {
 }
 
 export async function runVariant(c: Case): Promise<Result> {
+  let failureCode: Result['failureCode'] = 'unavailable';
   try {
     const engine = await import('../../../lib/engine/wasm-solver');
     await engine.initSolver();
+    failureCode = 'solve';
     const result = engine.solve3D(inputFor(c) as SolverInput3D);
     if (knownIssueResultDisposition(result).refused) throw new Error(JSON.stringify({ structuredDiagnostics: result.structuredDiagnostics }));
     return compare(c, result.displacements as unknown as Record<string, number>[]);
   } catch (e) {
     const failure = knownIssueRefusal(e) ?? String(e);
     const refused = refusedKnownIssues(e).some(d => d.phase === 'SH-MITC4-DISTORTION' && d.value === 798);
-    return { id: c.id, value: null, error: null, pass: false, failure, ...(refused ? { refused: true, knownIssue: 'SH-MITC4-DISTORTION', issue: 798 } : {}) };
+    return { id: c.id, value: null, error: null, pass: false, failureCode, failure, ...(refused ? { refused: true, knownIssue: 'SH-MITC4-DISTORTION', issue: 798 } : {}) };
   }
 }
 
@@ -140,5 +142,5 @@ export function viewerData(c: Case, result?: Result) {
 }
 
 export function accuracyCheck(metric: string, observed: number, limit: number) {
-  return {metric, observed, tolerance: limit, passed: observed <= limit};
+  return {metric, observed, tolerance: limit, passed: observed < limit};
 }

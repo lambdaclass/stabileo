@@ -50,7 +50,7 @@ it.each(['roof-16', 'cylinder-6', 'cylinder-16'])('withholds stale audit measure
   }
 });
 
-it.skip.each(['missing', 'fail', 'pass'])('known wrong result: #2505 — reports the native-only cylinder verdict for %s evidence', async status => {
+it.each(['missing', 'fail', 'pass'])('reports the native-only cylinder verdict for %s evidence', async status => {
   const validation = structuredClone((await vi.importActual<{default: typeof import('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json')}>('../../../../../../research/benchmarks/shell-obstacle-course/VALIDATION.json')).default);
   const checks = validation.checks;
   const cylinder = checks.find(c => c.id === 'cylinder-32')!;

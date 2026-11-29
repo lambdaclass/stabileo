@@ -36,7 +36,7 @@ test with `NAVIER_RESULTS`.
 
 The page autoplays the replay of the six paper meshes, recomputes them live in a terminable worker
 (Recompute live, Stop, Restart), and lets the reader change the plate: element (DKT or MITC4),
-support (soft, or hard with the rotation along each edge also restrained), mesh divisions per side
+support (soft, or hard with rx restrained on constant-x edges and ry restrained on constant-y edges), mesh divisions per side
 (2 to 32, even, so the centre is a node) and thickness (0.02 to 0.5 m). Each change builds that
 plate with the ported builder and solves it with production WASM in the browser. The reference
 shown follows the plate: the thin-plate series for DKT, the Reissner–Mindlin series for MITC4 with

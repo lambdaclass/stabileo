@@ -288,7 +288,7 @@ jobs:
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
-          python3 -IB research/tools/test_benchmark_outputs.py BenchmarkOutputs.test_recorded_generators_require_a_fresh_successful_export BenchmarkOutputs.test_optimized_newmark_check_rejects_a_stale_period
+          python3 -IB research/tools/test_benchmark_outputs.py BenchmarkOutputs.test_recorded_generators_require_a_fresh_successful_export BenchmarkOutputs.test_optimized_newmark_check_rejects_a_stale_period BenchmarkOutputs.test_reversing_newmark_force_preserves_both_error_bounds
       - name: Newmark 1959 production time-history checks match the committed VALIDATION.json
         run: |
           cp research/benchmarks/newmark-1959/VALIDATION.json "$RUNNER_TEMP/newmark-committed.json"
