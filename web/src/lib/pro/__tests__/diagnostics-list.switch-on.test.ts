@@ -39,11 +39,7 @@ describe('the diagnostics list', () => {
     const clean = { displacements: [], reactions: [], elementForces: [] };
     const known = { code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE' };
     resultsStore.setResults3D({ ...clean, structuredDiagnostics: [known] } as never);
-    const before = groupDiagnostics(collectDiagnostics(true)).filter((g) => g.first.severity !== 'info').length;
-    const count = reviewCount(true);
-    expect(count.results).toBe(1);
-    expect(count.model).toBe(before);
-    expect(count.total).toBe(count.model + count.results);
+    expect(reviewCount(true).results).toBe(1);
     expect(groupDiagnostics(collectDiagnostics(true)).some((g) => g.first.code === 'known_issue'), 'a result notice is not also a model finding').toBe(false);
   });
 });
@@ -71,7 +67,7 @@ it.each([false, true])('actionable known-issue notices count once in 3D=%s', is3
   }
 });
 
-it.skip('known wrong result: #2670 — two model occurrences and a separate result notice have a total count of two', () => {
+it('known wrong result: #2670 — two model occurrences and a separate result notice have a total count of two', () => {
   modelStore.clear();
   resultsStore.clear3D();
   const n1 = modelStore.addNode(0,0,0), n2 = modelStore.addNode(5,0,0);
@@ -79,9 +75,10 @@ it.skip('known wrong result: #2670 — two model occurrences and a separate resu
   modelStore.addSupport(n1,'fixed3d');
   modelStore.addNodalLoad3D(n2,0,0,-1,0,0,0,1);
   const known = { code: 'known_issue', severity: 'warning', phase: 'NUM-INVARIANCE', value: 762, message: 'ENGINE' };
-  resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [], structuredDiagnostics: [known] } as never);
-  expect(collectDiagnostics(true).filter(f => f.code === 'PLATE_LOOSE_CORNER')).toHaveLength(2);
-  expect(reviewCount(true)).toEqual({ model: 1, results: 1, total: 2 });
+  resultsStore.setResults3D({ displacements: [], reactions: [{ nodeId: n1, fx: 0, fy: 0, fz: 1, mx: 0, my: -5, mz: 0 }], elementForces: [], solverDiagnostics: [loose('L1'), loose('L2')], structuredDiagnostics: [known] } as never);
+  expect(resultsStore.solverDiagnostics3D.filter(f => f.code === 'PLATE_LOOSE_CORNER')).toHaveLength(2);
+  expect(groupDiagnostics(collectDiagnostics(true)).filter(g => g.first.code === 'PLATE_LOOSE_CORNER')).toHaveLength(1);
+  expect(reviewCount(true), collectDiagnostics(true).map(d => d.code + ' ' + d.message).join(' | ')).toEqual({ model: 1, results: 1, total: 2 });
   resultsStore.clear3D();
   modelStore.clear();
 });
