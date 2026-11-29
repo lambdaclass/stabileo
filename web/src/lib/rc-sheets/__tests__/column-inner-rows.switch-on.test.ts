@@ -223,3 +223,36 @@ it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual
     expect(row.verifications.find(v => v.label.endsWith('colSpacing'))?.ok).toBe(passes);
   }
 });
+
+describe.skip('known wrong result: #2670 column cage acceptance and concurrent actions', () => {
+  const c = { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 10, diameters: [16, 20, 25] };
+  const bars = { corner: 25, dx: 25, dy: 16, nx: 2, ny: 0, tieDia: 10, tieSpacing: 0.1 };
+  const d = { ...demand(0.4, 0.4, 300, 150, 0), lu: 1 };
+  it.each(CODES)('%s gives the code steel floor and checks the adopted distribution at its own capacity', code => {
+    const design = rulesFor(code).columnRow;
+    const low = design({ ...d, cases: [{ ...d.cases[0]!, mxTop: 0, mxBot: 0 }] }, c, bars, fmt);
+    const r = design(d, c, bars, fmt);
+    const floor = (row: typeof r) => row.verifications.find(v => v.label === 'rcSheets.v.rhoMin')!;
+    expect(r.req.ast).toBeGreaterThan(low.req.ast);
+    expect(floor(r).demand).toBe(floor(low).demand);
+    expect(floor(r).ok).toBe(true);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.biaxial')!.ok).toBe(true);
+    const failed = design({ ...d, cases: [{ ...d.cases[0]!, mxTop: 600 }] }, c, bars, fmt);
+    expect(failed.verifications.find(v => v.label === 'rcSheets.v.biaxial')!.ok).toBe(false);
+  });
+  it.each(CODES)('%s displays the same interaction tuple and shear demand/capacity as the governing single case', code => {
+    const design = rulesFor(code).columnRow, base = d.cases[0]!;
+    const cases = [
+      { ...base, combo: 'C', pu: 1100, puD: 0, vx: 90, vy: 15, mxTop: 0, mxBot: 1 },
+      { ...base, combo: 'T', pu: 100, puMin: -100, puD: 0, vx: 15, vy: 70, mxTop: 1, mxBot: 0, inner: [{ pu: 15, mx: 180, my: 0 }] },
+    ];
+    const r = design({ ...d, cases }, c, bars, fmt);
+    const single = cases.map(k => design({ ...d, cases: [k] }, c, bars, fmt));
+    for (const axis of ['X', 'Y']) {
+      const check = (row: typeof r) => row.verifications.find(v => v.label === 'rcSheets.v.shear' + axis)!;
+      const expected = single.map(check).reduce((worst, v) => v.ratio! > worst.ratio! ? v : worst);
+      expect(check(r)).toMatchObject({ demand: expected.demand, capacity: expected.capacity, ratio: expected.ratio });
+    }
+    expect(r.combos.rows.find(k => k.combo === 'T')!.values[0]).toBe(fmt(15, 1));
+  });
+});
