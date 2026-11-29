@@ -240,3 +240,12 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
     expect(registry.find(change => change.id === 'snow-companion-basis')!.title[locale]).toContain('p_f');
   },
 );
+
+it.skip.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
+  'known wrong result: #2613 — %s relates the unsafe compression distribution to the buckling mode slope',
+  locale => {
+    const blocks = findPost('stabileo-0-5-0')!.i18n[locale]!.blocks;
+    const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+    expect(rows.find(row => row[0] === 'SA-2026-042')?.[2]).toContain('|w′|');
+  },
+);
