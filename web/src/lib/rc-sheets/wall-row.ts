@@ -1,5 +1,5 @@
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
-import { wallInPlane, wallOutOfPlane } from './wall-member';
+import { wallBoundaryFits, wallInPlane, wallOutOfPlane } from './wall-member';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
 import { wallDetail, wallTieRule, WallTieUnavailable } from './wall-detail';
@@ -156,7 +156,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     iterations++;
     if (!e.pm.every(ok1)) {
       const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9);
+      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
       if (next) a = { ...a, boundary: next };
       else a = { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
     }
@@ -173,7 +173,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     const grown = thinner === 'boundary'
       ? { ...a, boundary: { ...ext!, diameter: boundaryBars(c.diameters).sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
       : { ...a, vertical: { ...a.vertical, diameter: nextWallBar(bars, a.vertical.diameter) } };
-    if (JSON.stringify(grown) === JSON.stringify(a)) break;
+    if (JSON.stringify(grown) === JSON.stringify(a) || !wallBoundaryFits(d.length, d.thickness, c.cover, grown)) break;
     a = grown; iterations++;
     e = evaluate(d, c, a);
   }

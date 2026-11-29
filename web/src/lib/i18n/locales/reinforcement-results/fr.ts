@@ -10,6 +10,7 @@ const messages: Translations = {
   'project.adoptedReinforcementIgnored': "Cette version ignore les armatures adoptées enregistrées dans le projet et utilise les armatures de dimensionnement.",
   'wall.curtainCover': "Les barres croisées ne tiennent pas dans le voile avec cet enrobage. Vérifiez l’épaisseur, l’enrobage, les diamètres et le nombre de nappes.",
   'wall.boundaryBarCount': "Saisissez un nombre entier positif ou nul de barres de rive à chaque extrémité du voile.",
+  'wall.boundaryOverlap': "Les barres de rive des deux extrémités du voile se chevauchent. Utilisez des barres de rive moins nombreuses ou plus fines, ou vérifiez la longueur du voile.",
   'wall.tensionAtOpenings': "La traction au droit des ouvertures exige la section nette et les armatures continues qui la traversent.",
   'wall.tensionRequiresBarLayout': "La traction combinée à la flexion exige la disposition des barres verticales.",
   'wall.tensionShearEdition': "La vérification du voile en traction et cisaillement combinés est indisponible pour l’édition {edition}.",

@@ -1,0 +1,37 @@
+{
+  "id": "wall-boundary-bar-overlap",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Wall boundary bars of both ends kept apart",
+    "es": "Barras de borde de ambos extremos del muro separadas",
+    "pt": "Barras de extremidade das duas pontas da parede separadas",
+    "de": "Randstäbe beider Wandenden getrennt",
+    "fr": "Barres de rive des deux extrémités du voile séparées",
+    "tr": "Perdenin iki ucundaki uç donatıları ayrık",
+    "hu": "A fal két végének peremvasai elkülönítve",
+    "zh": "墙两端边缘钢筋互不重叠"
+  },
+  "explanation": {
+    "en": "Rerun wall design and regenerate detailing. On a short wall the boundary bars of the two ends could run past each other or land on the same point and both be counted; such a layout is now refused, and the design proposes only boundary bars that fit.",
+    "es": "Repita el diseño del muro y regenere los detalles. En un muro corto las barras de borde de los dos extremos podían cruzarse o coincidir en el mismo punto y contarse ambas; ahora esa disposición se rechaza y el diseño solo propone barras de borde que entran.",
+    "pt": "Refaça o dimensionamento e o detalhamento das paredes. Numa parede curta as barras de extremidade das duas pontas podiam se cruzar ou cair no mesmo ponto e ser contadas ambas; agora essa disposição é recusada e o dimensionamento só propõe barras de extremidade que cabem.",
+    "de": "Wandbemessung und Bewehrungsdetails erneuern. Bei einer kurzen Wand konnten sich die Randstäbe beider Enden überkreuzen oder am selben Punkt liegen und beide zählen. Eine solche Anordnung wird jetzt abgelehnt, und die Bemessung schlägt nur Randstäbe vor, die Platz finden.",
+    "fr": "Recalculez le voile et régénérez les plans. Sur un voile court, les barres de rive des deux extrémités pouvaient se croiser ou tomber au même point et être comptées toutes deux ; une telle disposition est désormais refusée et le calcul ne propose que des barres de rive qui tiennent.",
+    "tr": "Perde tasarımını ve detaylarını yenileyin. Kısa bir perdede iki ucun uç donatıları birbirini geçebiliyor veya aynı noktaya düşüp ikisi de sayılabiliyordu. Artık böyle bir yerleşim reddedilir ve tasarım yalnızca sığan uç donatısı önerir.",
+    "hu": "Számítsa újra a falat és a vasalási terveket. Rövid falnál a két vég peremvasai átnyúlhattak egymáson vagy egy pontba eshettek, és mindkettő beszámított. Az ilyen elrendezést most elutasítja, és csak elférő peremvasat javasol.",
+    "zh": "请重新计算墙体并生成配筋详图。短墙两端的边缘钢筋可能相互穿越或落在同一点而被重复计入；现在此类布置会被拒绝，设计只提出能放下的边缘钢筋。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-boundary-bar-overlap.md",
+    "heading": "Wall boundary bars of both ends kept apart"
+  }
+}

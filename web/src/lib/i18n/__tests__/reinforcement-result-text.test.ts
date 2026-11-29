@@ -9,6 +9,7 @@ it.each(OFFERED_LOCALES)('retains every required result parameter in %s', async 
     'project.adoptedReinforcementIgnored': [],
     'wall.tensionRequiresBarLayout': [],
     'wall.boundaryBarCount': [],
+    'wall.boundaryOverlap': [],
     'wall.tensionAtOpenings': [],
     'wall.tensionShearEdition': ['edition'],
     'detailing.cutoff.unverified': ['element', 'x'],

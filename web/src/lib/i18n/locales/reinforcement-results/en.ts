@@ -10,6 +10,7 @@ const messages: Translations = {
   'project.adoptedReinforcementIgnored': "This build ignores the adopted reinforcement saved in the project and uses the designed reinforcement.",
   'wall.curtainCover': "The wall cannot contain the crossing bars with the specified cover. Review thickness, cover, bar sizes and number of curtains.",
   'wall.boundaryBarCount': "Enter a whole number of boundary bars, zero or more, at each end of the wall.",
+  'wall.boundaryOverlap': "The boundary bars of the two ends of the wall overlap. Use fewer or thinner boundary bars, or check the wall's length.",
   'wall.tensionAtOpenings': "Wall tension at openings requires a net section and the continuous reinforcement through that section.",
   'wall.tensionRequiresBarLayout': "Combined tension and bending require the vertical bar layout.",
   'wall.tensionShearEdition': "Wall design cannot verify combined tension and shear for edition {edition}.",

@@ -10,6 +10,7 @@ const messages: Translations = {
   'project.adoptedReinforcementIgnored': "Esta versão ignora a armadura adotada salva no projeto e usa a armadura de dimensionamento.",
   'wall.curtainCover': "As barras cruzadas não cabem na parede com o cobrimento especificado. Verifique espessura, cobrimento, diâmetros e número de camadas.",
   'wall.boundaryBarCount': "Informe um número inteiro de barras de extremidade, maior ou igual a zero, em cada ponta da parede.",
+  'wall.boundaryOverlap': "As barras de extremidade das duas pontas da parede se sobrepõem. Use menos barras de extremidade ou mais finas, ou confira o comprimento da parede.",
   'wall.tensionAtOpenings': "A tração em paredes com aberturas exige a seção líquida e a armadura contínua que a atravessa.",
   'wall.tensionRequiresBarLayout': "A tração combinada com flexão exige a disposição das barras verticais.",
   'wall.tensionShearEdition': "Não é possível verificar a parede sob tração e cisalhamento combinados na edição {edition}.",

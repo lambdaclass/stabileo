@@ -59,9 +59,10 @@ describe('EN 1992 walls', () => {
 
   it('count the boundary bars in the 4 % of vertical steel', async () => {
     const { makeWallRow } = await import('../wall-row');
-    const heavy = makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 60, diameter: 25 } }, f);
+    const heavy = makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 56, diameter: 25 } }, f);
     const max = heavy.verifications.find((v) => v.label === 'rcSheets.ec2.v.wallRhoVMax')!;
     expect(max.ok).toBe(false);
     expect(heavy.status).toBe('fail');
+    expect(() => makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 60, diameter: 25 } }, f)).toThrow('wall.boundaryOverlap');
   });
 });

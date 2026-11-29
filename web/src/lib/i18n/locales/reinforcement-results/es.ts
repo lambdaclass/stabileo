@@ -10,6 +10,7 @@ const messages: Translations = {
   'project.adoptedReinforcementIgnored': "Esta versión ignora la armadura adoptada guardada en el proyecto y usa la armadura de diseño.",
   'wall.curtainCover': "Las barras cruzadas no caben en el muro con el recubrimiento especificado. Revise el espesor, el recubrimiento, los diámetros y el número de cortinas.",
   'wall.boundaryBarCount': "Ingresá una cantidad entera de barras de borde, mayor o igual que cero, en cada extremo del tabique.",
+  'wall.boundaryOverlap': "Las barras de borde de los dos extremos del tabique se superponen. Usá menos barras de borde o más finas, o revisá el largo del tabique.",
   'wall.tensionAtOpenings': "La tracción en un tabique con aberturas requiere la sección neta y la armadura continua que la atraviesa.",
   'wall.tensionRequiresBarLayout': "La tracción combinada con flexión requiere la disposición de las barras verticales.",
   'wall.tensionShearEdition': "No se puede verificar el tabique a tracción y corte combinados para la edición {edition}.",

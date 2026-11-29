@@ -4,6 +4,7 @@ const ja: Translations = {
   'project.adoptedReinforcementIgnored': "このバージョンはプロジェクトに保存された採用配筋を無視し、設計配筋を使用します。",
   'wall.tensionRequiresBarLayout': "引張と曲げの組合せを照査するには縦筋の配置が必要です。",
   'wall.boundaryBarCount': "壁の各端部の境界鉄筋の本数には、0 以上の整数を入力してください。",
+  'wall.boundaryOverlap': "壁の両端の境界鉄筋が重なっています。境界鉄筋の本数を減らすか細い鉄筋にするか、壁の長さを確認してください。",
   'wall.tensionAtOpenings': "壁開口部の引張照査には純断面と、その断面を連続して通る鉄筋が必要です。",
   'wall.tensionShearEdition': "{edition} 年版に基づく壁の引張とせん断の組合せ照査はできません。",
   'svc.accountingMismatch': "解析を拒否しました。荷重ケース {case}、成分 {component}。入力値 {entered}、組立値 {assembled}。",

@@ -1,7 +1,7 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallVerticalBars } from '../wall-member';
+import { wallBoundaryFits, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
@@ -109,7 +109,7 @@ export function makeWallRow(set: Ec2Set) {
       iterations++;
       if (!e.pm.every(ok1)) {
         const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-        const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9);
+        const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
         a = next ? { ...a, boundary: next } : { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
       }
       if (!e.out.every((o) => ok1(o.u)) || e.rhoV < e.rhoVMin - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(c.diameters, a.vertical.diameter), spacing: a.vertical.spacing } };

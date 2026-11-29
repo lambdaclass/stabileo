@@ -4,6 +4,7 @@ const ar: Translations = {
   'project.adoptedReinforcementIgnored': "يتجاهل هذا الإصدار التسليح المعتمد المحفوظ في المشروع ويستخدم تسليح التصميم.",
   'wall.tensionRequiresBarLayout': "يتطلب التحقق من الشد مع الانحناء توزيع القضبان الرأسية.",
   'wall.boundaryBarCount': "أدخل عدداً صحيحاً غير سالب لقضبان التسليح الحدّية عند كل طرف من طرفي الجدار.",
+  'wall.boundaryOverlap': "تتداخل قضبان التسليح الحدّية عند طرفي الجدار. استخدم عدداً أقل من القضبان الحدّية أو قضباناً أرفع، أو تحقّق من طول الجدار.",
   'wall.tensionAtOpenings': "يتطلب الشد عند فتحات الجدار المقطع الصافي والتسليح المستمر عبره.",
   'wall.tensionShearEdition': "يتعذر التحقق من الشد والقص معاً في الجدار وفق إصدار {edition}.",
   'svc.accountingMismatch': "رُفض التحليل. حالة الحمل {case}، المركبة {component}. المُدخل {entered}، المُجمّع {assembled}.",

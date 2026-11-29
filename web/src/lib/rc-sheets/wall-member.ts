@@ -18,28 +18,39 @@ import { computeFlexureCapacity } from '../engine/station-design-forces';
 
 const area = (dMm: number) => Math.PI * (dMm / 1000) ** 2 / 4;
 
-/** The vertical bars of a wall in its section, x along the length, y across the thickness, m about the centre. */
-export function wallVerticalBars(length: number, thickness: number, cover: number, r: WallReinforcement): Array<Bar & { mark: string; boundary?: true }> {
-  const out: Array<Bar & { mark: string; boundary?: true }> = [];
+function boundaryLayout(length: number, thickness: number, cover: number, r: WallReinforcement) {
   const hd = r.horizontal.diameter / 1000, vd = r.vertical.diameter / 1000;
   const centres = wallCurtainLayout(thickness, cover, r);
-  const ys = centres.vertical;
   const span = length - 2 * (cover + hd + vd / 2);
-  const n = Math.max(2, Math.ceil(span / r.vertical.spacing - 1e-9) + 1);
+  const clear = (bd: number) => Math.max(0.025, vd, bd);
   const edge: Array<Bar & { mark: string; boundary: true }> = [];
   if (r.boundary && (!Number.isSafeInteger(r.boundary.count) || r.boundary.count < 0)) {
     throw new EngineMessageError(msg('wall.boundaryBarCount'));
   }
   if (r.boundary && r.boundary.count > 0) {
-    // Each end's extra bars, split between the curtains, inward from the end bar at 2·db (≥ 50 mm).
-    const bd = r.boundary.diameter / 1000, pitch = Math.max(0.05, 2 * bd);
-    for (const end of [-1, 1]) for (const [curtain, y] of centres.verticalAt(r.boundary.diameter).entries()) for (let bar = curtain; bar < r.boundary.count; bar += ys.length) {
-      const i = Math.floor(bar / ys.length);
+    const bd = r.boundary.diameter / 1000, pitch = Math.max(0.05, 2 * bd), curtains = centres.vertical.length;
+    for (const end of [-1, 1]) for (const [curtain, y] of centres.verticalAt(r.boundary.diameter).entries()) for (let bar = curtain; bar < r.boundary.count; bar += curtains) {
+      const i = Math.floor(bar / curtains);
       edge.push({ x: end * (span / 2 - (i + 1) * pitch), y, area: area(r.boundary.diameter), boundary: true, mark: `b${end < 0 ? 0 : 1}${curtain}-${i}` });
     }
   }
+  const bd = r.boundary ? r.boundary.diameter / 1000 : 0;
+  const left = edge.filter((b) => b.mark.startsWith('b0')), right = edge.filter((b) => b.mark.startsWith('b1'));
+  const overlaps = left.length > 0 && right.length > 0 && Math.min(...right.map((b) => b.x)) - Math.max(...left.map((b) => b.x)) - bd < clear(bd) - 1e-9;
+  return { centres, span, vd, edge, clear, overlaps };
+}
+
+/** False when the boundary bars of the two ends would come closer than the clear spacing, so the layout cannot be built. */
+export const wallBoundaryFits = (length: number, thickness: number, cover: number, r: WallReinforcement): boolean => !boundaryLayout(length, thickness, cover, r).overlaps;
+
+/** The vertical bars of a wall in its section, x along the length, y across the thickness, m about the centre. */
+export function wallVerticalBars(length: number, thickness: number, cover: number, r: WallReinforcement): Array<Bar & { mark: string; boundary?: true }> {
+  const out: Array<Bar & { mark: string; boundary?: true }> = [];
+  const { centres, span, vd, edge, clear, overlaps } = boundaryLayout(length, thickness, cover, r);
+  if (overlaps) throw new EngineMessageError(msg('wall.boundaryOverlap'));
+  const ys = centres.vertical;
+  const n = Math.max(2, Math.ceil(span / r.vertical.spacing - 1e-9) + 1);
   // A distributed bar closer to an edge bar than the clear spacing §25.2.3 asks is not there to count.
-  const clear = (bd: number) => Math.max(0.025, vd, bd);
   const bdOf = r.boundary ? r.boundary.diameter / 1000 : 0;
   for (const [curtain, y] of ys.entries()) for (let i = 0; i < n; i++) {
     const x = -span / 2 + (span * i) / (n - 1);
@@ -131,9 +142,12 @@ export function proposeWallReinforcement(o: {
   };
   const holds = (r: WallReinforcement) => wallInPlane({ ...o, r }).ok;
   if (holds(base)) return base;
+  let largest: WallReinforcement = base;
   for (const diameter of [12, 16, 20, 25]) for (const count of [2, 4, 6, 8]) {
     const r = { ...base, boundary: { count, diameter } };
+    if (!wallBoundaryFits(o.length, o.thickness, o.cover, r)) continue;
     if (holds(r)) return r;
+    largest = r;
   }
-  return { ...base, boundary: { count: 8, diameter: 25 } };
+  return largest;
 }

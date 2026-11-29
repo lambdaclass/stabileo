@@ -10,6 +10,7 @@ const messages: Translations = {
   'project.adoptedReinforcementIgnored': "Bu sürüm projede kayıtlı kabul edilmiş donatıyı dikkate almaz ve tasarım donatısını kullanır.",
   'wall.curtainCover': "Çapraz donatılar verilen pas payıyla perdeye sığmıyor. Kalınlığı, pas payını, donatı çaplarını ve sıra sayısını kontrol edin.",
   'wall.boundaryBarCount': "Perdenin her iki ucu için sıfır veya daha büyük bir tam sayı olarak uç donatısı adedini girin.",
+  'wall.boundaryOverlap': "Perdenin iki ucundaki uç donatıları üst üste biniyor. Daha az veya daha ince uç donatısı kullanın ya da perde uzunluğunu kontrol edin.",
   'wall.tensionAtOpenings': "Boşluklu perdede çekme kontrolü için net kesit ve bu kesitten geçen sürekli donatı gereklidir.",
   'wall.tensionRequiresBarLayout': "Çekme ve eğilmenin birlikte kontrolü için düşey donatı yerleşimi gereklidir.",
   'wall.tensionShearEdition': "{edition} sürümünde perde için birlikte etkiyen çekme ve kesme doğrulanamıyor.",
