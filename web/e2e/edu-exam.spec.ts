@@ -236,6 +236,24 @@ function sketchAssignment() {
 }
 
 test.describe('@smoke Education — homework and exams with an account', () => {
+  test.skip('known wrong result: #1927 — after-close releases answers and score only beyond grace', () => {
+    const { backend } = sketchAssignment();
+    const a = backend.assignments.get('asg')!;
+    const time = Date.now();
+    a.reveal = 'after_close';
+    const finished = { id: 'finished', assignment_id: 'asg', deadline_at: new Date(time).toISOString(),
+      submitted_at: new Date(time).toISOString(), client_score: 0.5 };
+    backend.attempts.set('finished', finished);
+    for (const delta of [1, -1]) {
+      a.closes_at = new Date(Date.now() - 30_000 + delta * 1_000).toISOString();
+      const received = backend.studentAttempt(finished);
+      expect(received.reveal_allowed).toBe(delta < 0);
+      expect(received.client_score).toBe(delta < 0 ? 0.5 : null);
+      expect(received.exercise.exercise.characteristics[0]).toHaveProperty(delta < 0 ? 'answer' : 'label');
+      if (delta > 0) expect(received.exercise.exercise.characteristics[0]).not.toHaveProperty('answer');
+    }
+  });
+
   test('known wrong result: #1927 — all teacher pages load and a writable attempt has no score', async ({ browser }) => {
     const { backend } = sketchAssignment();
     backend.assignments.set('second', { ...backend.assignments.get('asg'), id: 'second', code: 'SECOND', title: 'Second page' });

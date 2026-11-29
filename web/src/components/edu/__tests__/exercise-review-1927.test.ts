@@ -167,3 +167,63 @@ it('known wrong result: #1927 — ambiguous historical submissions cannot be ass
   expect(matchingSubmissionSpec([original, edited], file)).toBeNull();
   expect(matchingSubmissionSpec([original, { ...original }], file)).toBe(original);
 });
+
+it.skip.each([{ hinges: [{ element: 1, end: 'end' }] }, { hinges: [{ element: 0, end: 'side' }] },
+  { truss: [-1] }, { truss: [1] }])('known wrong result: #1927 — invalid member references cannot enter either solver or the canvas', async fields => {
+  const { fromFile } = await import('../exercise-capture');
+  const model = { ...beam, ...fields } as ModelSpec;
+  const input = { ...exercise(), model };
+  for (const solverType of ['linear', 'pdelta'] as const) {
+    expect.soft(typeof solveModel(model, solverType)).toBe('string');
+    expect.soft(fromFile(JSON.stringify({ stabileoExercise: 1, exercise: { ...input, solverType } })).ok).toBe(false);
+  }
+  const api = { addNode: vi.fn(), addElement: vi.fn(), addSupport: vi.fn(), addNodalLoad: vi.fn(), addDistributedLoad: vi.fn(), addHinge: vi.fn() };
+  expect(() => buildFromSpec(model, api)).toThrow();
+  expect(api.addNode).not.toHaveBeenCalled();
+});
+
+it.skip('known wrong result: #1927 — a questions-only handout imports with its marking key removed', async () => {
+  const { fromFile } = await import('../exercise-capture');
+  const base = exercise();
+  const redacted = { ...base, characteristics: [{ label: 'Moment', unit: 'kN·m' }] };
+  expect(fromFile(JSON.stringify({ stabileoExercise: 1, questionsOnly: true, exercise: redacted })).ok).toBe(true);
+});
+
+it.skip('known wrong result: #1927 — author lint finds the unsampled coincident span', async () => {
+  const { lintVariants } = await import('../exercise-variant');
+  const base = exercise();
+  base.params = { values: { L: { min: 1, max: 64, step: 1 } } };
+  base.model = { ...beam, nodes: [[0, 0], ['L - 19', 0]] };
+  expect(lintVariants(base, { seeds: 0 }).problems.length).toBeGreaterThan(0);
+});
+
+it.skip('known wrong result: #1927 — answers for an unspecified degree use the restrained structure', () => {
+  const base = { ...exercise(), kinematicQuestion: { classification: 'hyperstatic' as const } };
+  const grade = gradeAttempt(base, 0, examSubmission(base, 0, [{ label: 'degree', key: 'kd', answer: '3', outcome: 'pending' }]));
+  expect(grade?.answers.find(a => a.key === 'kd')).toMatchObject({ outcome: 'correct', expected: '3' });
+});
+
+it.skip('known wrong result: #1927 — Arabic decimal answers are graded in practice and on review', () => {
+  const original = i18n.locale;
+  try {
+    setLocale('ar');
+    expect(markNumber('١٢٫٥', 12.5, true)).toBe('correct');
+    setLocale('en');
+    expect(markNumber('١٢٫٥', 12.5, true)).toBe('correct');
+    expect(markNumber('١٢٫٥٫٠', 12.5, true)).toBe('pending');
+  } finally { setLocale(original); }
+});
+
+it.skip('known wrong result: #1927 — reopening the exam restores the original empty workspace', async () => {
+  const { modelStore } = await import('../../../lib/store');
+  const { showExamExercise, leaveExamExercise } = await import('../exercise-session');
+  const { toExercise } = await import('../exercises');
+  leaveExamExercise();
+  modelStore.clear();
+  const ex = toExercise(variantOf(exercise()));
+  showExamExercise(ex);
+  showExamExercise(ex);
+  expect(modelStore.nodes.size).toBe(2);
+  leaveExamExercise();
+  expect(modelStore.nodes.size).toBe(0);
+});

@@ -316,3 +316,14 @@ it.each([-3, 3])('solved end actions balance an interior applied couple of %s', 
   const truth = freeBodyTruth(model, [bar], solved(model))![0]!;
   expect(residual(model, bar, truth, () => 0).m).toBeCloseTo(0, 12);
 });
+
+it.skip('known wrong result: #1927 — both halves of a ramp draw the same shared ordinate', async () => {
+  const model: ModelSpec = { nodes: [[0, 0], [3, 0], [6, 0]], elements: [[0, 1], [1, 2]], supports: [],
+    distributedLoads: [{ element: 0, qI: 0, qJ: 5 }, { element: 1, qI: 5, qJ: 10 }] };
+  const bar = { nodes: [0, 1, 2], elements: [{ index: 0, forward: true }, { index: 1, forward: true }] };
+  const { render } = await import('svelte/server');
+  const { default: Drawing } = await import('../FreeBodyStep.svelte');
+  const html = render(Drawing, { props: { model, bars: [bar], answers: {}, truth: null, verif: {}, revealed: {}, exam: true, complete: false, canReveal: false } }).body;
+  expect(html.match(/M180,117 L180,105/g)).toHaveLength(2);
+  expect(html).toContain('M298,129 L298,105');
+});
