@@ -17947,7 +17947,7 @@ const de: Translations = {
   "buildEdit.copy": "Kopieren",
   "buildEdit.copyHint": "Zwei Punkte im Grundriss: Jeder Träger wird dort neu gesetzt, mit neuem Namen.",
   "buildEdit.assign": "Aktuellen Typ zuweisen",
-  "buildEdit.assignHint": "Gibt den Trägern Typ und Höhe aus der Zeichenleiste und den Decken deren Dicke und Typ, ohne sie zu löschen.",
+  "buildEdit.assignHint": "Gibt den Trägern Typ und Höhe aus der Zeichenleiste und den Decken deren Dicke, Typ und Versatz, ohne sie zu löschen.",
   "buildEdit.delete": "Löschen",
   "buildEdit.whichSlab": "Der Träger trennt zwei Decken. Welche bleibt für das Feld, das er freigibt?",
   "buildEdit.cancel": "Abbrechen",

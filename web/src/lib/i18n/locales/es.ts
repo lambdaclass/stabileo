@@ -18099,7 +18099,7 @@ const es: Record<string, string> = {
   "buildEdit.copy": "Copiar",
   "buildEdit.copyHint": "Dos puntos en planta: cada viga se ubica de nuevo ahí, con nombre nuevo.",
   "buildEdit.assign": "Asignar el tipo actual",
-  "buildEdit.assignHint": "Da a las vigas el tipo y la altura de la barra de dibujo, y a las losas su espesor y tipo, sin borrarlas.",
+  "buildEdit.assignHint": "Da a las vigas el tipo y la altura de la barra de dibujo, y a las losas su espesor, tipo y desnivel, sin borrarlas.",
   "buildEdit.delete": "Borrar",
   "buildEdit.whichSlab": "La viga separa dos losas. ¿Cuál queda en el paño que deja?",
   "buildEdit.cancel": "Cancelar",

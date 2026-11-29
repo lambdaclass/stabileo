@@ -17947,7 +17947,7 @@ const fr: Translations = {
   "buildEdit.copy": "Copier",
   "buildEdit.copyHint": "Deux points en plan : chaque poutre est replacée là, avec un nouveau nom.",
   "buildEdit.assign": "Attribuer le type courant",
-  "buildEdit.assignHint": "Donne aux poutres le type et la hauteur de la barre de dessin, et aux dalles leur épaisseur et leur type, sans les supprimer.",
+  "buildEdit.assignHint": "Donne aux poutres le type et la hauteur de la barre de dessin, et aux dalles leur épaisseur, leur type et leur décalage, sans les supprimer.",
   "buildEdit.delete": "Supprimer",
   "buildEdit.whichSlab": "La poutre sépare deux dalles. Laquelle reste dans le panneau qu'elle libère ?",
   "buildEdit.cancel": "Annuler",

@@ -32,3 +32,7 @@ are deleted.
 
 A slab can be placed as «to define»: it is drawn and seen with a «?», the review lists it, and the
 analysis stops until it gets a type.
+
+At a step between slabs the beam follows, as in CYPECAD: a dropped beam keeps its top flush with the
+higher slab, and a flat one grows from the lower slab's underside to the higher one's top. A slab
+already placed takes a new rise from «Assign current type».

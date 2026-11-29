@@ -18110,7 +18110,7 @@ const en: Record<string, string> = {
   "buildEdit.copy": "Copy",
   "buildEdit.copyHint": "Two points on the plan: each beam is placed again there, with a new name.",
   "buildEdit.assign": "Assign current type",
-  "buildEdit.assignHint": "Gives the beams the typology and depth set in the drawing bar, and the slabs its thickness and type, without deleting them.",
+  "buildEdit.assignHint": "Gives the beams the typology and depth set in the drawing bar, and the slabs its thickness, type and rise, without deleting them.",
   "buildEdit.delete": "Delete",
   "buildEdit.whichSlab": "The beam parts two slabs. Which one stays for the panel it leaves?",
   "buildEdit.cancel": "Cancel",

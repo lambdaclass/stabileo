@@ -17661,7 +17661,7 @@ const hu: Translations = {
   "buildEdit.copy": "Másolás",
   "buildEdit.copyHint": "Két pont az alaprajzon: minden gerenda oda kerül újra, új névvel.",
   "buildEdit.assign": "Aktuális típus hozzárendelése",
-  "buildEdit.assignHint": "A gerendáknak a rajzsáv típusát és magasságát, a födémeknek a vastagságát és típusát adja, törlés nélkül.",
+  "buildEdit.assignHint": "A gerendáknak a rajzsáv típusát és magasságát, a födémeknek a vastagságát, típusát és szintkülönbségét adja, törlés nélkül.",
   "buildEdit.delete": "Törlés",
   "buildEdit.whichSlab": "A gerenda két födémet választ el. Melyik maradjon a felszabaduló mezőben?",
   "buildEdit.cancel": "Mégse",

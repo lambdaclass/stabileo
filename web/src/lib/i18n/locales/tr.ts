@@ -17948,7 +17948,7 @@ const tr: Translations = {
   "buildEdit.copy": "Kopyala",
   "buildEdit.copyHint": "Planda iki nokta: her kiriş oraya yeni bir adla yeniden yerleştirilir.",
   "buildEdit.assign": "Geçerli tipi ata",
-  "buildEdit.assignHint": "Kirişlere çizim çubuğundaki tipi ve yüksekliği, döşemelere kalınlığı ve tipi silmeden verir.",
+  "buildEdit.assignHint": "Kirişlere çizim çubuğundaki tipi ve yüksekliği, döşemelere kalınlığı, tipi ve kot farkını silmeden verir.",
   "buildEdit.delete": "Sil",
   "buildEdit.whichSlab": "Kiriş iki döşemeyi ayırıyor. Boşalttığı gözde hangisi kalsın?",
   "buildEdit.cancel": "İptal",

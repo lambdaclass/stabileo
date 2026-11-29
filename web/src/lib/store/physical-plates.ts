@@ -493,6 +493,16 @@ function seatPlateFace(quads: readonly number[], plates: readonly number[], surf
   for (const q of plates) if (force || !modelStore.plates.get(q)?.offset) modelStore.setShellOffset('plate', q, off);
 }
 
+/** Raise or lower a slab off its level (its nodes stay; its face goes up), on its definition and its shells; one undo step. */
+export function setPlateRise(id: number, rise: number): void {
+  const e = plateEntry(id);
+  if (!e || !Number.isFinite(rise)) return;
+  modelStore.batch(() => {
+    writeSurface(id, (s) => { const { rise: _r, ...rest } = s; void _r; return Math.abs(rise) > 1e-9 ? { ...rest, rise } : rest; });
+    if (e.surface.face) seatPlateFace(e.group.members.quads ?? [], e.group.members.plates ?? [], { ...e.surface, rise }, true);
+  });
+}
+
 /** Change a plate's material or thickness, on its definition and its shells; one undo step. */
 export function setPlateProperties(id: number, props: { materialId?: number; thickness?: number }): void {
   const e = plateEntry(id);

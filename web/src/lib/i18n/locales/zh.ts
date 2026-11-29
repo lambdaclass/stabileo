@@ -17685,7 +17685,7 @@ const zh: Translations = {
   "buildEdit.copy": "复制",
   "buildEdit.copyHint": "在平面上取两点：每根梁以新名称在那里重新放置。",
   "buildEdit.assign": "赋予当前类型",
-  "buildEdit.assignHint": "将绘图栏中的类型和梁高赋予梁，将厚度和类型赋予楼板，不删除它们。",
+  "buildEdit.assignHint": "将绘图栏中的类型和梁高赋予梁，将厚度、类型和高差赋予楼板，不删除它们。",
   "buildEdit.delete": "删除",
   "buildEdit.whichSlab": "这根梁分隔两块楼板。它让出的板格保留哪一块？",
   "buildEdit.cancel": "取消",

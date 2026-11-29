@@ -17752,7 +17752,7 @@ const pt: Translations = {
   "buildEdit.copy": "Copiar",
   "buildEdit.copyHint": "Dois pontos na planta: cada viga é posicionada de novo ali, com nome novo.",
   "buildEdit.assign": "Atribuir o tipo atual",
-  "buildEdit.assignHint": "Dá às vigas o tipo e a altura da barra de desenho, e às lajes sua espessura e tipo, sem apagá-las.",
+  "buildEdit.assignHint": "Dá às vigas o tipo e a altura da barra de desenho, e às lajes sua espessura, tipo e desnível, sem apagá-las.",
   "buildEdit.delete": "Apagar",
   "buildEdit.whichSlab": "A viga separa duas lajes. Qual fica no painel que ela deixa?",
   "buildEdit.cancel": "Cancelar",
