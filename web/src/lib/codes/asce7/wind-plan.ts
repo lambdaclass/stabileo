@@ -5,7 +5,7 @@ import { windLoadCases, type WindAxis, type WindDirection } from '../../engine/l
 import { windHeightField, WindPressureRefusal } from '../../engine/loads/wind-pressure-field';
 import type { LevelMass, LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
 import { ADAPTER, codeInput, WIND_DEFAULTS, type Asce7WindInput } from './inputs';
-import { EXPOSURE_7_22, G_RIGID, KD_BUILDING, MIN_WALL_KNM2, REF, Z_MIN_M, designPressure, gcpi, groundElevationKe, kz, velocityPressure, wallCp } from './wind';
+import { EXPOSURE_7_22, G_RIGID, KD_BUILDING, MIN_ROOF_KNM2, MIN_WALL_KNM2, REF, Z_MIN_M, designPressure, gcpi, groundElevationKe, kz, velocityPressure, wallCp } from './wind';
 import { FT, MPH } from './refs';
 
 export function planAsce7Wind(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
@@ -49,6 +49,7 @@ function planUnchecked(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanS
   // Heights are above the model's lowest level, which is not always at z = 0.
   const base = modelElevations.length ? Math.min(...modelElevations) : 0;
   const h = Math.max(...levels.map((l) => l.elevation - base), 0);
+  const top = Math.max(h, ...pts.map((n) => (n.z ?? 0) - base));
   const xs = pts.map((n) => n.x), ys = pts.map((n) => n.y);
   const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
   const qh = velocityPressure(h, w);
@@ -93,12 +94,14 @@ function planUnchecked(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanS
     });
     // The net wall pressure at each height, carried by the members that stand there over the building's whole height (`windHeightField`).
     const netAt = (z: number) => (designPressure(velocityPressure(Math.max(z - base, 0), w), qh, cp.windward, 0) - designPressure(qh, qh, cp.leeward, 0)) / 1000;
-    const field = (pressure: (z: number) => number) => windHeightField({
-      model: input.model, axis, from: base, to: base + h, region: region ?? undefined,
-      boundaries: [base + Z_MIN_M, base + EXPOSURE_7_22[exposure].zgFt * FT], pressure, width: across > 0 ? across : input.tributaryWidth,
+    const field = (pressure: (z: number) => number, to = h, cut: number[] = []) => windHeightField({
+      model: input.model, axis, from: base, to: base + to, region: region ?? undefined,
+      boundaries: [base + Z_MIN_M, base + EXPOSURE_7_22[exposure].zgFt * FT, ...cut], pressure, width: across > 0 ? across : input.tributaryWidth,
     });
     const pressureField = field(netAt);
-    const minimumField = field(() => MIN_WALL_KNM2);
+    // §27.1.5: the walls' 16 psf up to the roof, and 8 psf on the roof's projection above it, together.
+    const roofRise = top > h + 1e-6;
+    const minimumField = roofRise ? field((z) => (z - base <= h + 1e-9 ? MIN_WALL_KNM2 : MIN_ROOF_KNM2), top, [base + h]) : field(() => MIN_WALL_KNM2);
     const project: WindProject = {
       basicSpeed: V, exposure, siteAltitudeM: ci.groundElevationM ?? 0, kzt, kztSurveyed: kzt !== 1, structureKind: 'building',
       enclosure, meanRoofHeight: Math.max(h, 1), L: Math.max(along, 1), B: Math.max(across, 1), roofSlopeDeg: slope, rigid: true,

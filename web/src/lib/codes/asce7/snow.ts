@@ -13,7 +13,7 @@ export const REF_SNOW = {
   pf: A7('7.3-1', 'flat roof snow load'),
   ce: A7('Table 7.3-1', 'exposure factor'),
   ct: A7('Table 7.3-2', 'thermal factor'),
-  pm: A7('7.3.4', 'minimum snow load for low-slope roofs'),
+  pm: A7('7.3.3', 'minimum snow load for low-slope roofs'),
   ps: A7('7.4-1', 'sloped roof snow load'),
   cs: A7('Figure 7.4-1', 'roof slope factor'),
 };
@@ -48,7 +48,7 @@ export function planAsce7Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   const measured = sloped.length ? sloped.reduce((s, m) => s + (Math.atan(Math.abs(m.dz) / Math.max(m.lh, 1e-9)) * 180) / Math.PI, 0) / sloped.length : 0;
   const typedSlope = ci.roofSlopeDeg ?? input.snow.roofSlopeDeg;
   const slopeDeg = typedSlope ?? measured;
-  // Cs (Figure 7.4-1) and pm (§7.3.4) by the slope of each surface (`snowSlopes`), unless one slope is typed.
+  // Cs (Figure 7.4-1) and pm (§7.3.3) by the slope of each surface (`snowSlopes`), unless one slope is typed.
   const slopes = typedSlope === undefined ? snowSlopes(input.model, layout) : null;
   const riskCategory = ci.riskCategory ?? SNOW_DEFAULTS.riskCategory;
   const ce = ci.ce ?? SNOW_DEFAULTS.ce, ct = ci.ct ?? SNOW_DEFAULTS.ct;

@@ -61,7 +61,7 @@ export const WIND_DEFAULTS = {
   riskCategory: 'II', exposure: 'C', kzt: 1, enclosure: 'enclosed', roofSlopeDeg: 0,
   directions: ['+x', '-x', '+y', '-y'], caseSet: 'all', rigid: true,
 } as const;
-export const SNOW_DEFAULTS = { riskCategory: 'II', ce: 1, ct: 1, slippery: false } as const;
+export const SNOW_DEFAULTS = { riskCategory: 'II', ce: 1, ct: 1.2, slippery: false } as const;
 export const SEISMIC_DEFAULTS = {
   spectrum: 'design', siteClass: 'D', riskCategory: 'II', systemKey: 'steelSMF', periodKey: 'steelMRF', rho: 1,
   directions: { x: true, y: true }, torsion: true, orthogonal: false,
