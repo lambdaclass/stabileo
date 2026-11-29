@@ -33,7 +33,9 @@ describe('EN 1992 beams', () => {
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.axialOnly')!.ok).toBe(false);
     expect(r.status).toBe('fail');
     const p = makeBeamRow(EC2_SET)(tie, ctx, undefined, f);
-    expect(p.verifications.filter((v) => v.label === 'rcSheets.v.axialOnly').every((v) => v.ok)).toBe(true);
+    const axial = p.verifications.filter((v) => v.label === 'rcSheets.v.axialOnly');
+    expect(axial.length).toBeGreaterThan(0);
+    expect(axial.every((v) => v.ok)).toBe(true);
     expect(p.req.bottom).toBeGreaterThanOrEqual(600 / 2 / (500 / 1.15) * 10 - 1e-6);
   });
 });
