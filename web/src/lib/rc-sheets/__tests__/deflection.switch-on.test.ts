@@ -192,7 +192,8 @@ describe('the rows', () => {
   const beam = (service: ServiceSpan | undefined): BeamDemand => ({
     key: 'beam:1:0', name: 'V1', length: 7, b: 0.25, h: 0.5,
     start: env(0, 0, 0), span: env(3.5, 160, 0), end: env(7, 0, 0),
-    negAny: { value: 0 }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 }, combos: [],
+    negAny: { value: 0 }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 },
+    combos: [{ combo: 'U', mStart: 0, mSpan: 160, mEnd: 0, mPos: 160, xPos: 3.5, mNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: 90, nV: 0, t: 0 }],
     ...(service ? { service } : {}),
   } as BeamDemand);
   const heavy = svc({ k: 400, m: 95 }, { k: 200, m: 40 });
@@ -307,7 +308,7 @@ describe('known wrong result: #2670 actual supported length of a slab edge', () 
   const rect = { x0: 0, x1: 4, y0: 0, y1: 4 };
   const beam = { x1: 0, x2: 4, y1: 0, y2: 0, kind: 'beam' as const, b: 0.4, h: 0.2 };
   const wall = { ...beam, x2: 1, kind: 'wall' as const, b: 0.2 };
-  it.skip('credits the wall on its own metre and the beam on the other three', () => {
+  it('credits the wall on its own metre and the beam on the other three', () => {
     for (const beams of [[beam, wall], [wall, beam]]) {
       const edge = slabEdges(rect, 0.2, [], { beams, columns: [] }).y0;
       expect(edge.kind).toBe('beam');
@@ -315,7 +316,7 @@ describe('known wrong result: #2670 actual supported length of a slab edge', () 
     }
   });
 
-  it.skip('uses the union for both beam coverage and continuity at the half-edge boundary', () => {
+  it('uses the union for both beam coverage and continuity at the half-edge boundary', () => {
     for (const [length, held] of [[1.99, false], [2, true], [2.01, true]] as const) {
       const member = { ...beam, x2: length }, neighbour = { x0: 0, x1: length, y0: -4, y1: 0 };
       const edge = slabEdges(rect, 0.2, [neighbour, neighbour], { beams: [member, member], columns: [] }).y0;

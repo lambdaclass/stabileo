@@ -695,41 +695,54 @@ export function slabEdges(
   geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' }>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number }> },
 ): SlabEdges {
   const TOL = 0.05;
-  const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  /** Whether a beam or wall holds the panel's edge across `dir` at its `end`: a column there is that edge's support, not this one's. */
+  type Support = (typeof geom.beams)[number];
+  type Interval = { from: number; to: number };
+  function intervals<T extends Interval>(items: readonly T[]) {
+    const ends = [...new Set(items.flatMap(i => [i.from, i.to]))].sort((a, b) => a - b);
+    return ends.slice(1).map((end, i) => {
+      const start = ends[i]!;
+      return { length: end - start, active: items.filter(item => item.from <= start && item.to >= end) };
+    }).filter(part => part.active.length);
+  }
+  const beamOn = (dir: 'x' | 'y', at: number, a0: number, a1: number) => {
+    const members: Array<Interval & { support: Support }> = [];
+    for (const b of geom.beams) {
+      const [p, q, s0, s1] = dir === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
+      if (Math.abs(p - q) > TOL || Math.abs((p + q) / 2 - at) > Math.max(TOL, b.b / 2)) continue;
+      const from = Math.max(a0, Math.min(s0, s1)), to = Math.min(a1, Math.max(s0, s1));
+      if (to > from) members.push({ from, to, support: b });
+    }
+    const parts = intervals(members);
+    return { parts, covered: parts.reduce((sum, part) => sum + part.length, 0) };
+  };
   const heldAcross = (dir: 'x' | 'y', end: 'lo' | 'hi') => {
     const [d2, at2, b0, b1] = dir === 'x' ? ['y' as const, end === 'lo' ? rect.y0 : rect.y1, rect.x0, rect.x1] : ['x' as const, end === 'lo' ? rect.x0 : rect.x1, rect.y0, rect.y1];
     return beamOn(d2, at2, b0, b1).covered >= 0.5 * (b1 - b0) - 1e-9;
   };
-  const beamOn = (dir: 'x' | 'y', at: number, a0: number, a1: number) => {
-    let covered = 0, best: (typeof geom.beams)[number] | null = null;
-    for (const b of geom.beams) {
-      const [p, q, s0, s1] = dir === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
-      if (Math.abs(p - q) > TOL || Math.abs((p + q) / 2 - at) > Math.max(TOL, b.b / 2)) continue;
-      const cov = overlap(Math.min(s0, s1), Math.max(s0, s1), a0, a1);
-      if (cov <= 0) continue;
-      covered += cov;
-      if (!best || (b.kind === 'wall' && best.kind !== 'wall') || b.b > best.b) best = b;
-    }
-    return { covered, best };
-  };
   const edge = (dir: 'x' | 'y', at: number, a0: number, a1: number, side: 'lo' | 'hi'): SlabEdge => {
     const len = a1 - a0;
     const perp = dir === 'x' ? rect.x1 - rect.x0 : rect.y1 - rect.y0;
-    const shared = others.reduce((s, q) => {
+    const neighbours = others.flatMap(q => {
       const [qlo, qhi, q0, q1] = dir === 'x' ? [q.x0, q.x1, q.y0, q.y1] : [q.y0, q.y1, q.x0, q.x1];
       const touches = side === 'lo' ? Math.abs(qhi - at) <= TOL : Math.abs(qlo - at) <= TOL;
-      return touches ? s + overlap(a0, a1, q0, q1) : s;
-    }, 0);
+      const from = Math.max(a0, q0), to = Math.min(a1, q1);
+      return touches && to > from ? [{ from, to }] : [];
+    });
+    const shared = intervals(neighbours).reduce((sum, part) => sum + part.length, 0);
     const continuous = shared >= 0.5 * len - 1e-9;
-    const { covered, best } = beamOn(dir, at, a0, a1);
-    if (best && covered >= 0.5 * len - 1e-9) {
-      if (best.kind === 'wall') return { continuous, kind: 'wall', alpha: WALL_ALPHA, half: best.b / 2 };
-      const hb = Math.max(best.h ?? h, h);
-      const sides = continuous ? 2 : 1;
-      const Ib = tInertia(best.b, hb, h, Math.min(hb - h, 4 * h), sides);
+    const { covered, parts } = beamOn(dir, at, a0, a1);
+    if (parts.length && covered >= 0.5 * len - 1e-9) {
       const Is = ((continuous ? perp : perp / 2) * h ** 3) / 12;
-      return { continuous, kind: 'beam', alpha: Is > 0 ? Ib / Is : 0, half: best.b / 2 };
+      const stiffness = (b: Support) => {
+        if (b.kind === 'wall') return WALL_ALPHA;
+        const hb = Math.max(b.h ?? h, h);
+        const Ib = tInertia(b.b, hb, h, Math.min(hb - h, 4 * h), continuous ? 2 : 1);
+        return Is > 0 ? Ib / Is : 0;
+      };
+      const alpha = parts.reduce((sum, part) => sum + part.length * Math.max(...part.active.map(i => stiffness(i.support))), 0) / len;
+      const wall = parts.every(part => part.active.some(i => i.support.kind === 'wall'));
+      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2))));
+      return { continuous, kind: wall ? 'wall' : 'beam', alpha, half };
     }
     const cols = geom.columns.filter((k) => {
       const [p, s, ext] = dir === 'x' ? [k.x, k.y, k.b] : [k.y, k.x, k.h];
