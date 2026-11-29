@@ -251,3 +251,17 @@ it.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts 
     }
   }
 });
+
+it.skip('known wrong result: #2670 calculates sheet compression steel for the centroids of the reported cage', async () => {
+  const { cirsoc201Engine } = await import('../../engine/codes/argentina/cirsoc201-engine');
+  const c = { ...ctx, cover: 0.03 }, d = simple({ b: 0.2, h: 0.3, mu: 90 });
+  const design = rulesFor('cirsoc201-2025').beamRow;
+  const picked = design(d, c, undefined, fmt).proposed;
+  for (const cage of [picked, { ...picked, top: [{ count: 2, dia: 20 }] }]) {
+    const r = design(d, c, cage, fmt), sd = cage.stirrups.dia;
+    const dt = d.h - faceLayout(cage.bottom, d.b, c.cover, sd).centroidFromFace, dc = faceLayout(cage.top, d.b, c.cover, sd).centroidFromFace;
+    const raw = cirsoc201Engine('designBeam')(Float64Array.of(2025, 25e6, 420e6, 0, d.b, d.h, dt, dc, 0, 0, 0, 90000, 0, 1, 0));
+    expect(raw[0]).toBe(1);
+    expect(r.req.compression?.top).toBeCloseTo(raw[2]! * 1e4 * 1.3, 8);
+  }
+});
