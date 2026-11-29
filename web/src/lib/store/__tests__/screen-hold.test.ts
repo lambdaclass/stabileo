@@ -358,3 +358,36 @@ it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combinat
   resultsStore.activeView = 'combo';
   expect(resultsStore.screen.reactionLoads2D).toEqual([]);
 });
+
+it.skip.each(['basic', 'global', 'live'] as const)('known wrong result: #2491 keeps the selected plane combination unavailable after its removal through %s', async entry => {
+  const { solveNow } = await import('../../actions/solve');
+  const { runGlobalSolve } = await import('../../engine/live-calc');
+  try {
+    await solvedPortal();
+    uiStore.loadCasesEnabled = true;
+    const combo = modelStore.addCombination('Selected', [{ caseId: 1, factor: 2 }]);
+    expect((await solveNow()).ok).toBe(true);
+    resultsStore.activeComboId = combo;
+    resultsStore.activeView = 'combo';
+    resultsStore.diagramType = 'moment';
+    expect(resultsStore.results).not.toBeNull();
+    modelStore.removeCombination(combo);
+    if (entry === 'live') await runLiveCalc('2d', uiStore.axisConvention3D);
+    else expect((await (entry === 'basic' ? solveNow() : runGlobalSolve())).ok).toBe(true);
+    expect(resultsStore.activeView).toBe('combo');
+    expect(resultsStore.activeComboId).toBe(combo);
+    expect(resultsStore.results).toBeNull();
+  } finally { uiStore.loadCasesEnabled = false; }
+});
+
+it.skip.each(['case', 'combo'] as const)('known wrong result: #2491 requesting a missing %s while waiting retires the earlier picture and restores the new scope', async scope => {
+  await solvedPortal();
+  resultsStore.clear({ keepScreen: true });
+  expect(resultsStore.screen.held).toBe(true);
+  if (scope === 'case') resultsStore.activeCaseId = 777;
+  else { resultsStore.activeView = 'combo'; resultsStore.activeComboId = 777; }
+  expect.soft(resultsStore.screen.results).toBeNull();
+  await runLiveCalc('2d', uiStore.axisConvention3D);
+  expect.soft(scope === 'case' ? resultsStore.activeCaseId : resultsStore.activeComboId).toBe(777);
+  expect(resultsStore.results).toBeNull();
+});
