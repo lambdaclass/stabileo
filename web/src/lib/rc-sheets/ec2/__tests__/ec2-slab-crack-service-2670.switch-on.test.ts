@@ -26,7 +26,7 @@ const crackLine = (r: ReturnType<typeof row>) => r.verifications.find((v) => v.l
 const refusal = (r: ReturnType<typeof row>) => r.verifications.find((v) => v.label === 'rcSheets.ec2.v.crackNoService');
 
 describe('EC2 slab crack control reads σs from the stored service moment (#2670)', () => {
-  it.skip('known wrong result: #2670 takes σs from the sustained service moment on the cracked section', () => {
+  it('takes σs from the sustained service moment on the cracked section', () => {
     const r = row(slab({ service: service(18, 10) }), ctx, adopted, f);
     const m = matOf(25, 500, EC2_SET.p);
     const ms = 18 + DEFAULT_SUSTAINED * 10;
@@ -39,19 +39,19 @@ describe('EC2 slab crack control reads σs from the stored service moment (#2670
     expect(r.status).not.toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 refuses crack control without a service state', () => {
+  it('refuses crack control without a service state', () => {
     const r = row(slab(), ctx, adopted, f);
     expect(refusal(r)?.ok).toBe(false);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 refuses crack control when service is switched off', () => {
+  it('refuses crack control when service is switched off', () => {
     const r = row(slab({ service: service(18, 10), serviceOff: true }), ctx, adopted, f);
     expect(refusal(r)?.ok).toBe(false);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 refuses a face in tension other than the stored service strip', () => {
+  it('refuses a face in tension other than the stored service strip', () => {
     const d = slab({ service: service(18, 10), m: { bottomX: { value: 40 }, bottomY: { value: 25 }, topX: { value: 0 }, topY: { value: 0 } } });
     const r = row(d, ctx, adopted, f);
     expect(refusal(r)?.ok).toBe(false);

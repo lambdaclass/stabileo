@@ -6,9 +6,9 @@ import type { Fmt } from '../format';
 import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
-import { crackFace, interactionStrut, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
+import { crackFace, interactionStrut, sustainedServiceMoment, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
-import { combinedStates, resolved, type DeflectionSettings, type Serviceable } from '../deflection';
+import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 12;
 const GUESS_DIA = 16;
@@ -131,13 +131,9 @@ export function shearSteel(a: BeamAdopted, hogging: boolean): number {
 }
 
 function serviceMoments(d: BeamDemand, c: BeamContext): { moment: Record<'top' | 'bottom', number | null>; creep: number } {
-  const own = d as BeamDemand & Serviceable, given = (c as BeamContext & { deflection?: DeflectionSettings }).deflection;
-  const settings = resolved(given, own.service);
-  if (own.serviceOff || !own.service) return { moment: { top: null, bottom: null }, creep: settings.creep };
-  const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
-  const ms = Math.max(0, ...spans.map((x) => combinedStates(x, resolved(given, x).sustained).sustained.m));
+  const { ms, creep } = sustainedServiceMoment(d as BeamDemand & Serviceable, (c as BeamContext & { deflection?: DeflectionSettings }).deflection);
   const cantilever = d.ends?.start.kind === 'free' || d.ends?.end.kind === 'free';
-  return { moment: cantilever ? { top: ms, bottom: null } : { top: null, bottom: ms }, creep: settings.creep };
+  return { moment: cantilever ? { top: ms, bottom: null } : { top: null, bottom: ms }, creep };
 }
 
 function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, req: BeamReq, m: Mat): BeamEval {

@@ -170,6 +170,10 @@ const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }
   negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [combo({ mSpan: o.mu, mPos: o.mu, xPos: (o.L ?? 5) / 2, v: o.vu ?? 60 })],
 });
 
+const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (code.includes('en1992')
+  ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } } } as BeamDemand
+  : d);
+
 describe('a beam that needs compression steel', () => {
   const c30 = { ...ctx, cover: 0.03 };
   it('is proposed doubly reinforced and verifies in every code but TS 500, whose 2 % caps its tension steel: 20 × 30 of 4,5 m under 90 kN·m', () => {
@@ -178,7 +182,7 @@ describe('a beam that needs compression steel', () => {
     expect(ts.verifications.find((v) => v.label === 'rcSheets.ts500.v.rhoMax')!.ok).toBe(false);
     for (const f of ['top', 'bottom'] as const) expect(new Set(faceBars(ts.proposed[f], 0.2, 0.03, ts.proposed.stirrups.dia).map((x) => x.row)).size).toBeLessThanOrEqual(2);
     for (const code of CODES.filter((x) => x !== 'ts500-2000')) {
-      const r = rulesFor(code).beamRow(simple({ b: 0.2, h: 0.3, mu: 90, L: 4.5 }), c30, undefined, fmt);
+      const r = rulesFor(code).beamRow(withService(code, simple({ b: 0.2, h: 0.3, mu: 90, L: 4.5 }), 90 / 1.35), c30, undefined, fmt);
       expect(r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label), code).toEqual([]);
       expect(r.flexure.every((f) => f.ductile), code).toBe(true);
       expect(groupsArea(r.proposed.top), code).toBeGreaterThan(2 * barArea(10));
