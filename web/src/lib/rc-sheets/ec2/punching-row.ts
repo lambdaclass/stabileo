@@ -1,4 +1,4 @@
-import { checkSlabJointPunching, slabJointPosition, RESIDUAL_TOL, type JointPositionResult } from '../slab-punching';
+import { checkSlabJointPunching, slabJointPosition, type JointPositionResult } from '../slab-punching';
 import type { Fmt } from '../format';
 import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
@@ -44,7 +44,7 @@ export function makePunchingRow(set: Ec2Set) {
     const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
     const dd = d.thickness - c.cover - c.topBarDia / 1000;
     const unsupported = r.status === 'UNSUPPORTED' || position.position === null || !(dd > 0);
-    const contributions = r.contributions.filter((k) => Number.isFinite(k.Vu) && Math.abs(k.equilibriumResidual) / k.residualDenominator <= RESIDUAL_TOL);
+    const contributions = r.contributions.filter(k => k.status !== 'UNSUPPORTED');
     if (unsupported || !contributions.length || r.unsupported.length > 0 || contributions.length < r.contributions.length) {
       return {
         family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: position.position ?? '—', vu: 0, phiVc: 0, utilization: 0,

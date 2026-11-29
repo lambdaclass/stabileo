@@ -23,13 +23,17 @@ const ctx = { fc: 25, fy: 420, cover: 0.025, topBarDia: 12 };
 describe('punching', () => {
   it('leaves a joint unverified, in every code, where a combination\'s forces do not balance, even if another passes', () => {
     const d = demand([force(), force({ combinationId: 2, combinationName: 'broken', directlyDelivered: 500 })]);
-    for (const code of ['cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const) {
+    for (const code of ['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const) {
       const r = rulesFor(code).punchingRow(d, ctx, f);
+      const good = rulesFor(code).punchingRow(demand([force()]), ctx, f);
+      expect(good.status, code).toBe('ok');
+      const reverse = demand([force({ axialBelow: null, axialAbove: 450 })]);
+      reverse.joint.elementBelow = null;
+      expect(rulesFor(code).punchingRow(reverse, ctx, f).status, code).toBe('none');
       expect(r.status, code).toBe('none');
       expect(r.verifications[0]!.label, code).toBe('rcSheets.v.punchingUnsupported');
       expect(r.verifications[0]!.ok, code).toBe(false);
     }
-    expect(rulesFor('ts500-2000').punchingRow(demand([force()]), ctx, f).status).not.toBe('none');
   });
 
   it('EN 1992 reads the moments a joint transfers: more moment, more shear stress', () => {
@@ -43,7 +47,7 @@ describe('punching', () => {
 describe('the steps the sheets write', () => {
   const prose = /\b(the|of|where|at|as|bars|beam|shears|mean|links|principal|secondary|face|ends|carries)\b/;
   it('name a punching joint\'s position through a translated label in every code, and EN 1992 keeps its prose in labels', async () => {
-    for (const code of ['cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const) {
+    for (const code of ['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'ts500-2000'] as const) {
       const r = rulesFor(code).punchingRow(demand([force()]), ctx, f);
       const steps = r.steps.flatMap((g) => g.steps);
       expect(steps.some((s) => s.label === 'rcSheets.punchPos.interior'), code).toBe(true);

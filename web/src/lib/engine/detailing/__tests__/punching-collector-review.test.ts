@@ -12,14 +12,14 @@ const input = (forces: SlabJointForce[]): SlabPunchingInput => ({
     elementBelow: forces[0]!.axialBelow === null ? null : 2, elementAbove: forces[0]!.axialAbove === null ? null : 3, forces },
 });
 
-it.skip.each([[null, 450], [-450, null], [0, 450], [-450, 0]] as const)('known wrong result: #2670 refuses reversed punching on an open or measured face %s/%s', (below, above) => {
+it.each([[null, 450], [-450, null], [0, 450], [-450, 0]] as const)('known wrong result: #2670 refuses reversed punching on an open or measured face %s/%s', (below, above) => {
   const r = checkSlabJointPunching(input([force(1, below, above)]));
   expect(r.status).toBe('UNSUPPORTED');
   expect(r.unsupported.map(v => v.key)).toContain('detailing.slabPunching.upliftNotEstablished');
   expect(r.contributions[0]?.status).toBe('UNSUPPORTED');
 });
 
-it.skip.each([force(2, 400, 600), force(2, 900, 600, 0, 500)])('known wrong result: #2670 reports every rejected contribution and withholds an overall punching verdict', (broken) => {
+it.each([force(2, 400, 600), force(2, 900, 600, 0, 500)])('known wrong result: #2670 reports every rejected contribution and withholds an overall punching verdict', (broken) => {
   const r = checkSlabJointPunching(input([broken, force(1, 900, 600, 0, 100)]));
   expect(r.status).toBe('UNSUPPORTED');
   expect(r.maturity).toBe('UNSUPPORTED');
@@ -28,7 +28,7 @@ it.skip.each([force(2, 400, 600), force(2, 900, 600, 0, 500)])('known wrong resu
   expect(r.governingCombination).toBe('1');
 });
 
-it.skip('known wrong result: #2670 audits the eccentric governing utilization on the lower-shear combination', () => {
+it('known wrong result: #2670 audits the eccentric governing utilization on the lower-shear combination', () => {
   const concentric = force(1, 950, 600), eccentric = force(2, 900, 600, 100);
   const plain = checkSlabJointPunching(input([concentric])), bent = checkSlabJointPunching(input([eccentric]));
   expect(bent.utilization).toBeGreaterThan(plain.utilization);

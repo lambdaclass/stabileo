@@ -1,0 +1,52 @@
+{
+  "id": "slab-punching-signed-combinations",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "shells",
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Slab punching direction and combination status",
+    "es": "Sentido y combinaciones de punzonado de losas",
+    "pt": "Sentido e combinações de punção em lajes",
+    "de": "Durchstanzrichtung und Lastkombinationen",
+    "fr": "Sens du poinçonnement et combinaisons",
+    "tr": "Döşeme zımbalama yönü ve birleşimler",
+    "zh": "楼板冲切方向与组合状态",
+    "hu": "Átszúródás iránya és kombinációi",
+    "ar": "اتجاه الثقب وحالة التركيبات في البلاطة",
+    "hi": "स्लैब पंचिंग दिशा और संयोजन स्थिति",
+    "id": "Arah geser pons dan status kombinasi pelat",
+    "it": "Direzione del punzonamento e combinazioni",
+    "ja": "床版の押抜き方向と荷重組合せ",
+    "ko": "슬래브 뚫림 방향 및 조합 상태",
+    "ru": "Направление продавливания плиты и сочетания"
+  },
+  "explanation": {
+    "en": "Recheck slab-column joints with a missing column or rejected load combinations. Verify the force direction and eccentric utilization for every combination.",
+    "es": "Revise los nudos losa-columna con una columna ausente o combinaciones rechazadas. Compruebe el sentido de la fuerza y la utilización excéntrica en cada combinación.",
+    "pt": "Reveja as ligações laje-pilar com um pilar ausente ou combinações rejeitadas. Confira o sentido da força e a utilização excêntrica em cada combinação.",
+    "de": "Plattenstützenknoten mit fehlender Stütze oder verworfenen Kombinationen erneut prüfen. Kraftrichtung und exzentrische Ausnutzung je Kombination prüfen.",
+    "fr": "Revérifiez les nœuds dalle-poteau avec poteau absent ou combinaisons rejetées. Vérifiez le sens des efforts et le taux de travail excentré pour chaque combinaison.",
+    "tr": "Kolonu eksik veya birleşimi reddedilmiş döşeme-kolon düğümlerini yeniden inceleyin. Her birleşimde kuvvet yönünü ve dışmerkezli kullanım oranını kontrol edin.",
+    "zh": "复核柱缺失或荷载组合被拒绝的板柱节点。逐一检查各组合的受力方向及偏心冲切利用率。",
+    "hu": "Ellenőrizze újra a hiányzó oszlopú vagy elutasított kombinációjú csomópontokat, minden kombinációnál az erő irányát és a külpontos kihasználtságot.",
+    "ar": "راجع وصلات البلاطة والعمود ذات العمود المفقود أو تركيبات الأحمال المرفوضة. تحقق من اتجاه القوة ونسبة الاستغلال مع اللامركزية لكل تركيبة.",
+    "hi": "जहाँ स्तंभ अनुपस्थित हो या भार संयोजन अस्वीकृत हो, वहाँ स्लैब-स्तंभ जोड़ फिर जाँचें। हर संयोजन के लिए बल की दिशा और उत्केन्द्रित उपयोग अनुपात जाँचें।",
+    "id": "Periksa kembali sambungan pelat-kolom dengan kolom yang tidak ada atau kombinasi yang ditolak. Periksa arah gaya dan rasio eksentris tiap kombinasi.",
+    "it": "Ricontrollare i nodi solaio-pilastro con pilastro mancante o combinazioni respinte. Verificare direzione della forza e utilizzo eccentrico per ogni combinazione.",
+    "ja": "柱が片側にない場合や荷重組合せが棄却された場合は床版・柱接合部を再確認し、各組合せの力の方向と偏心を考慮した検定比を確認してください。",
+    "ko": "한쪽 기둥이 없거나 하중 조합이 거부된 슬래브-기둥 접합부에서 각 조합의 힘 방향과 편심 검토비를 확인하세요.",
+    "ru": "Перепроверьте узлы плита–колонна с отсутствующей колонной или отклонёнными сочетаниями. Проверьте направление усилия и коэффициент использования с учётом эксцентриситета для каждого сочетания."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-punching-signed-combinations.md",
+    "heading": "Slab punching direction and combination status"
+  }
+}

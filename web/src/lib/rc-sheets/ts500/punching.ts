@@ -15,7 +15,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const geometryOk = position.position !== null && dd > 0 && d.joint.b > 0 && d.joint.h > 0;
   const crit = geometryOk ? criticalSection(d.joint.b, d.joint.h, dd, position.position!) : null;
   const bx = d.joint.b + dd, by = d.joint.h + dd;
-  const usable = r.contributions.filter((k) => Math.abs(k.equilibriumResidual) / Math.max(k.residualDenominator, 1e-9) <= 1e-6 && !(k.axialBelow != null && k.axialAbove != null && k.axialBelow - k.axialAbove < -1e-9));
+  const usable = r.contributions.filter(k => k.status !== 'UNSUPPORTED');
   const per = usable.map((k) => {
     const f = d.joint.forces.find((x) => x.combinationId === k.combinationId);
     const vpd = k.Vu;

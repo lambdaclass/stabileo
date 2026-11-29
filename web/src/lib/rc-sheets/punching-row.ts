@@ -76,7 +76,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   ];
   const combos: ComboTable = {
     headers: ['ΔN', 'Mu', 'Vu'],
-    rows: r.contributions.map((k) => ({ combo: k.combinationName, values: [fmt(k.axialStep, 1), fmt(k.unbalancedMoment, 1), fmt(k.Vu, 1)], ratio: k.utilization, ok: k.utilization <= 1 + 1e-6 })),
+    rows: r.contributions.map((k) => ({ combo: k.combinationName, values: [fmt(k.axialStep, 1), fmt(k.unbalancedMoment, 1), fmt(k.Vu, 1)], ratio: k.utilization, ok: k.status === 'OK' })),
   };
   const p = r.perimeter;
   const integrity = { bars: c.integrity?.required ?? INTEGRITY_BARS, dia: c.integrity?.dia ?? c.topBarDia };

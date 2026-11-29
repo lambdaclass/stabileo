@@ -16,7 +16,6 @@ import {
   RESIDUAL_TOL, checkSlabJointPunching, slabJointPosition,
   type AdjoiningShell, type SlabColumnJoint, type SlabJointForce, type SlabPunchingInput,
 } from '../slab-punching';
-import { criticalSection, punchingResistance, PHI_SHEAR } from '../../engine/detailing/punching-shear';
 import { unsupportedLabel } from '../punching-row';
 type FloorNode = { x: number; y: number; z?: number };
 
@@ -83,13 +82,6 @@ function punchInput(over: Partial<SlabPunchingInput> = {}): SlabPunchingInput {
     staleAnalysis: false,
     ...over,
   };
-}
-
-/** φV_c as a FORCE, computed independently of the module under test. */
-function phiVcForce(position: 'interior' | 'edge' | 'corner'): number {
-  const crit = criticalSection(COL.b, COL.h, D, position);
-  const res = punchingResistance(FC, crit, position);
-  return PHI_SHEAR * res.vc * crit.bo * crit.d * 1000;
 }
 
 // ─── Position, measured from the slab around the joint ───────────
@@ -238,7 +230,7 @@ describe('the punching free body', () => {
 
   it('compares against the resistance an independent calculation gives', () => {
     const r = checkSlabJointPunching(punchInput());
-    expect(r.phiVc).toBeCloseTo(phiVcForce('interior'), 6);
+    expect(r.phiVc).toBeCloseTo(0.75 * 1.65 * (4 * 0.583) * 0.183 * 1000, 6);
     expect(r.utilization).toBeCloseTo(r.Vu / r.phiVc, 6);
     expect(r.perimeter!.bo).toBeCloseTo(2 * ((COL.b + D) + (COL.h + D)), 9);
     expect(r.perimeter!.d).toBeCloseTo(D, 9);
@@ -290,7 +282,8 @@ describe('a missing column is a free-body boundary, not a zero', () => {
         forces: [force({ axialBelow: null, axialAbove: 450 })],
       }),
     }));
-    expect(r.Vu).toBeCloseTo(450, 6);
+    expect(r.status).toBe('UNSUPPORTED');
+    expect(r.contributions[0]?.Vu).toBeCloseTo(450, 6);
     expect(r.elementBelow).toBeNull();
     expect(r.assumptions.map((m) => m.key))
       .toContain('detailing.slabPunching.noColumnBelow');
@@ -383,7 +376,7 @@ describe('what it refuses, and why each refusal is not a pass', () => {
         ],
       }),
     }));
-    expect(r.status).not.toBe('UNSUPPORTED');
+    expect(r.status).toBe('UNSUPPORTED');
     expect(r.governingCombination).toBe('ok');
     expect(r.Vu).toBeCloseTo(200, 6);
     expect(r.unsupported.map((m) => m.key))
