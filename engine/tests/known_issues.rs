@@ -3365,7 +3365,11 @@ fn a_semicircle_uses_its_arc_for_the_deep_member_screen() {
     for (radius, expected) in [(0.135_f64, "NL-DYNAMIC-MODES"), (0.15, "NL-DYNAMIC-GAPS")] {
         for section in arch.sections.values_mut() { section.iy = section.a * radius.powi(2); section.iz = section.iy; }
         for analysis in [Analysis::Modal, Analysis::TimeHistory, Analysis::Harmonic] {
-            assert_warning(&for_3d(&arch, analysis), expected, 370.0);
+            let diagnostics = for_3d(&arch, analysis);
+            assert_warning(&diagnostics, expected, 370.0);
+            if expected == "NL-DYNAMIC-MODES" {
+                assert!(diagnostics.iter().all(|d| d.phase.as_deref() != Some("NL-DYNAMIC-GAPS")), "{diagnostics:?}");
+            }
         }
     }
 }
