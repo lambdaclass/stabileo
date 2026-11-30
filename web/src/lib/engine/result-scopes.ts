@@ -132,6 +132,15 @@ export function envelopeMembers(
   ];
 }
 
+const selections = new WeakMap<FullEnvelope3D, Pick<NamedEnvelope, 'comboIds' | 'caseIds'>>();
+export function envelopeSelection(env: FullEnvelope3D) { return selections.get(env); }
+
+export function completeEnvelopeSelection(available: { cases: ReadonlyMap<number, AnalysisResults3D>; combos: ReadonlyMap<number, AnalysisResults3D> }, env: Pick<NamedEnvelope, 'comboIds' | 'caseIds'>): boolean {
+  const cases = env.caseIds ?? [];
+  const eligible = (set: ReadonlyMap<number, AnalysisResults3D>, id: number) => set.has(id) && !isMagnitudeResult(set.get(id));
+  return env.comboIds.length + cases.length > 0 && env.comboIds.every(id => eligible(available.combos, id)) && cases.every(id => eligible(available.cases, id));
+}
+
 /**
  * The envelope of a set of combinations (and, with `perCase`, load cases), or null when none of them
  * solved. An SRSS or ABS combination named among them is left out (`isMagnitudeCombination`).
@@ -155,6 +164,10 @@ export function envelopeOver(
     envelope.maxAbsResults3D.plateStresses = env.plateStresses;
     envelope.maxAbsResults3D.quadStresses = env.quadStresses;
   }
+  selections.set(envelope, {
+    comboIds: sets.filter(s => s.source.kind === 'combination').map(s => s.source.id),
+    caseIds: sets.filter(s => s.source.kind === 'case').map(s => s.source.id),
+  });
   return envelope;
 }
 

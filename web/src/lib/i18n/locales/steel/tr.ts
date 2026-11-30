@@ -818,7 +818,7 @@ const steelTr: Translations = {
   'material.custom.needName': 'Ad eksik.',
   'material.custom.needNumbers': 'E, Poisson oranı veya birim hacim ağırlığı eksik.',
   'material.custom.badE': 'E sıfırdan büyük olmalıdır.',
-  'material.custom.badNu': 'Poisson oranı −1 ile 0,5 arasında olmalıdır: bu aralığın dışında hacim modülü veya kayma modülü negatif çıkar.',
+  'material.custom.badNu': "Poisson oranı −1’den büyük ve 0,5’ten küçük olmalıdır. −1’de kayma modülü, 0,5’te hacim modülü tanımsızdır. İlgili sınır aşıldığında karşılık gelen modül negatiftir.",
   'material.custom.badRho': 'Birim hacim ağırlığı negatif olamaz.',
   'material.custom.badFy': 'fy isteğe bağlıdır, ancak belirtilirse sıfırdan büyük olmalıdır.',
   'material.sheet.title': 'Malzeme bilgi kartı',
