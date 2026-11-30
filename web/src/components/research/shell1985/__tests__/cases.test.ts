@@ -188,5 +188,4 @@ it('keeps the roof displacement consistent with the percent and names either mis
   }
   expect(strings.de.checkRefusals).toContain('von beiden Laufzeiten');
   expect(strings.hu.checkRefusals).toContain('legalább az egyik');
-  expect(strings.it.checkRefusals).toContain('almeno uno dei due ambienti non rifiuta');
 });

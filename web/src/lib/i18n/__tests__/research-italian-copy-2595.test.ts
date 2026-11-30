@@ -15,9 +15,10 @@ it('Italian lee1968 provenance gives 0,01 kN as the tabulation resolution, not a
   expect(text).not.toMatch(/limite a 0,01 kN/);
 });
 
-it('Italian shell1985 refusal check counts the meshes not refused, as in English', () => {
-  expect(shell.en.checkRefusals).toMatch(/not withheld/);
-  expect(shell.it.checkRefusals).toMatch(/non rifiutate/);
+it('Italian shell1985 refusal check counts the meshes at least one runtime does not refuse, as in English', () => {
+  expect(shell.en.checkRefusals).toMatch(/not withheld by both runtimes/);
+  expect(shell.it.checkRefusals).toContain('almeno uno dei due ambienti non rifiuta');
+  expect(shell.it.checkRefusals).not.toMatch(/non rifiutate/);
   expect(shell.it.checkRefusals).not.toMatch(/senza rifiuto/);
 });
 
