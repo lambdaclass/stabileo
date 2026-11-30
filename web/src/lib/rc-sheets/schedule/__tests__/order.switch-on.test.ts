@@ -4,7 +4,7 @@ import { stairRow } from '../../stair-row';
 import { scheduleOf } from '../schedule';
 import { stairPieces } from '../pieces';
 import { concreteOf, orderText, purchaseOrder, stockBarKg } from '../order';
-import { shapeWeight } from '../../shape';
+import { developedLength, shapeWeight } from '../../shape';
 
 const fmt = makeFmt('.');
 const ctx = { fc: 25, fy: 420, cover: 0.025, diameters: [8, 10, 12, 16] };
@@ -25,7 +25,10 @@ describe('the purchase order', () => {
     expect(o.levels[0]!.kg).toBeCloseTo(kg, 6);
     expect(o.levels[0]!.withWaste).toBeCloseTo(kg * 1.1, 6);
     for (const bar of o.levels[0]!.bars) expect(bar.stockBars).toBeGreaterThanOrEqual(Math.ceil(bar.withWaste / stockBarKg(bar.dia) - 1e-9));
-    expect(o.levels[0]!.bars.map((bar) => [bar.dia, bar.stockBars])).toEqual([[8, 9], [10, 6]]);
+    const perMark = (dia: number) => stairPieces(a).pieces.filter((m) => m.shape.dia === dia)
+      .reduce((t, m) => t + Math.ceil(m.count / Math.floor(12 / developedLength(m.shape) + 1e-9)), 0);
+    expect([perMark(8), perMark(10)]).toEqual([10, 8]);
+    expect(o.levels[0]!.bars.map((bar) => [bar.dia, bar.stockBars])).toEqual([[8, 10], [10, 8]]);
     expect(o.levels[0]!.ratio).toBeCloseTo(kg / m3, 6);
   });
 
