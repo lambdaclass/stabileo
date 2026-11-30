@@ -2,7 +2,7 @@
   import SiteHeader from './components/site/SiteHeader.svelte';
   import EditorPending from './components/site/EditorPending.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, retirePrerender, manualPublicScrollRestoration } from './lib/public-navigation';
   import { tick } from 'svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { publicI18n, setLocale, ensureLocale, ensurePublicLocale, i18n } from './lib/i18n/store.svelte';
@@ -70,9 +70,10 @@
       if (page) pages[next.kind] = page;
       adoptLocaleFromPath();
       current = next;
+      const restoreScroll = retirePrerender();
       prerendered = false;
       await tick();
-      if (token === revision) resetPublicScroll(hash);
+      if (token === revision) restoreScroll(hash);
     } catch (error) {
       console.error('Navigation failed', error);
       if (token !== revision) return;
