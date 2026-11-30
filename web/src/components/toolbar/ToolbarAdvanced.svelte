@@ -83,7 +83,7 @@
   import SecondOrderOptions from '../advanced/SecondOrderOptions.svelte';
   import PDeltaSummary from '../advanced/PDeltaSummary.svelte';
   import BucklingDetails from '../advanced/BucklingDetails.svelte';
-  import { pdeltaBasic2D, bucklingBasic2D, withFirstModeB2, currentSecondOrder, rerunSecondOrder } from '../../lib/actions/second-order';
+  import { pdeltaBasic2D, bucklingBasic2D, withFirstModeB2, currentSecondOrder, rerunSecondOrder, runPlaneSecondOrder } from '../../lib/actions/second-order';
   import { solveModal, solveModal3D as wasmModal3D, solveBuckling3D as wasmBuckling3D, initSolver, isWasmReady } from '../../lib/engine/wasm-solver';
   import { bucklingFailureToast } from '../../lib/engine/buckling-failure';
   import { solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
@@ -600,8 +600,8 @@
       case 'mohr': if (__PUBLIC_FEATURES__.tools) openMohr({ kind: is3D ? 'space' : 'plane' }); return;
       case 'pdelta':
       case 'buckling':
-        dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D });
-        if (!is3D && !resultsStore.pdeltaResult && !resultsStore.bucklingResult) selectedSecondOrder = null;
+        if (is3D) dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D });
+        else selectedSecondOrder = runPlaneSecondOrder(() => dispatchSecondOrder(id, false, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D }));
         return;
       case 'modal': if (is3D) void handleModal3D(); else handleModal(); return;
       case 'plastic':

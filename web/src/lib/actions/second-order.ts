@@ -50,6 +50,11 @@ export function currentSecondOrder(selected: 'pdelta' | 'buckling' | null) {
   return selected;
 }
 
+export function runPlaneSecondOrder(run: () => void): 'pdelta' | 'buckling' | null {
+  run();
+  return currentSecondOrder(null);
+}
+
 /** Open one of the second-order explained methods over the model on screen, with the panel's assumptions. */
 export function openSecondOrderSteps(methodId: string, s: Pick<SoSettings, 'method' | 'axialRigid'> = secondOrderSettings.snapshot()): void {
   openExplainedMethod(methodId);

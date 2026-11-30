@@ -93,6 +93,7 @@
   import { toolStretch } from '../lib/model/loads/load-stretch';
   import { resolveNodePlacement2D, type NodePlacement } from '../lib/viewport/node-placement';
   import { modeDrawGeometry } from '../lib/engine/second-order/mode-geometry';
+  import { queryInMode, type DiagramQuery } from '../lib/canvas/diagram-query';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -120,8 +121,7 @@
   // Box selection state
   let boxSelect: { startX: number; startY: number; endX: number; endY: number } | null = null;
 
-  // Diagram query state (click on diagram to see value)
-  let diagramQuery: { elementId: number; t: number; value: number; worldX: number; worldY: number } | null = null;
+  let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
   let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
@@ -168,7 +168,7 @@
   $effect(() => {
     resultsStore.diagramType;
     resultsStore.results;
-    diagramQuery = null;
+    clickedQuery = null;
     diagramHover = null;
   });
 
@@ -180,7 +180,6 @@
   });
   $effect(() => {
     uiStore.selectMode;
-    diagramQuery = null;
     invalidate();
   });
   $effect(() => {
@@ -1521,6 +1520,7 @@
       return;
     }
 
+    const diagramQuery = queryInMode(clickedQuery, uiStore.selectMode);
     if (diagramQuery && resultsStore.results) {
       const dt = dtNow();
       if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
@@ -2292,17 +2292,17 @@
                   const value = diagramPointValue(dt, t, ef);
                   if (value === null) {
                     resultsStore.stressQuery = null;
-                    diagramQuery = null;
+                    clickedQuery = null;
                     uiStore.toast(diagramExtremaNotice(), 'error');
                   } else {
-                    diagramQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy };
+                    clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode };
                   }
                 }
               }
             }
           } else {
             resultsStore.stressQuery = null;
-            diagramQuery = null;
+            clickedQuery = null;
           }
         }
       } else if (uiStore.multiKindSelect && sm !== 'stress' && sm !== 'shells') {
@@ -2390,7 +2390,7 @@
         }
       } else {
         // ── Elements mode (default): select nodes/bars, drag, box select ──
-        diagramQuery = null;
+        clickedQuery = null;
 
         // Diagram query still works for reading values (but no stress query)
         const dt = resultsStore.diagramType;
@@ -2410,7 +2410,7 @@
                 const value = computeDiagramValueAt(dt as 'moment' | 'shear' | 'axial', t, ef);
                 const wx = ni.x + t * edx;
                 const wy = ni.y + t * edy;
-                diagramQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy };
+                clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode };
               }
             }
           }
