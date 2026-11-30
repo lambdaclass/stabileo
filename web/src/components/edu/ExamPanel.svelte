@@ -174,7 +174,7 @@
       </div>
     {/if}
     {#if exercise}
-      {#key session.attempt?.id}
+      {#key `${session.attempt?.id}:${session.restored}`}
         <fieldset disabled={session.frozen} inert={session.frozen}><EduExerciseView {exercise} exam initialAnswers={session.answers} onanswers={(a) => session.update(a)} /></fieldset>
       {/key}
     {:else if setupFailed}

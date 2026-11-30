@@ -48,6 +48,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
   let attempt = $state.raw<Attempt | null>(null);
   let spec = $state.raw<EduExerciseSpec | null>(null);
   let answers = $state.raw<SubmittedAnswer[]>([]);
+  let restored = $state(0);
   let saveState = $state<SaveState>('idle');
   let note = $state<ExamNote>(null);
   let busy = $state(false);
@@ -171,7 +172,9 @@ function createAttemptSession(deps: ExamSessionDeps) {
       return false;
     }
     savedStamp = stamp;
-    answers = submission?.answers ?? [];
+    const next = submission?.answers ?? [];
+    if (canonicalJson(next) !== canonicalJson(answers)) restored++;
+    answers = next;
     return true;
   }
 
@@ -372,6 +375,8 @@ function createAttemptSession(deps: ExamSessionDeps) {
     get attempt() { return attempt; },
     get spec() { return spec; },
     get answers() { return answers; },
+    /** Counts the times the server's or a draft's answers replaced the session's, for a form that must remount to show them. */
+    get restored() { return restored; },
     get saveState() { return saveState; },
     get note() { return note; },
     get busy() { return busy; },
@@ -489,6 +494,7 @@ export function createExamSession(deps: ExamSessionDeps) {
     get attempt() { return current.attempt; },
     get spec() { return current.spec; },
     get answers() { return current.answers; },
+    get restored() { return current.restored; },
     get saveState() { return current.saveState; },
     get note() { return current.note; },
     get busy() { return current.busy; },

@@ -718,12 +718,12 @@ it('known wrong result: #1927 a restored draft reconciles its outstanding write 
   } finally { vi.unstubAllGlobals(); }
 });
 
-describe.skip('known wrong result: #1927 — answers another tab saved replace the form, not only the session', () => {
+describe('known wrong result: #1927 — answers another tab saved replace the form, not only the session', () => {
   const saved = (value: string) => ({ ...examSubmission(spec(), 3141592653, answer(value)) }) as unknown as Record<string, unknown>;
 
   it('counts a restore that changed the answers, so the exercise view is mounted again with them', async () => {
     const { api, d } = deps();
-    const s = createExamSession(d) as ReturnType<typeof createExamSession> & { restored: number };
+    const s = createExamSession(d);
     await s.load(EXAM.code);
     await s.start();
     const before = s.restored;
@@ -739,6 +739,6 @@ describe.skip('known wrong result: #1927 — answers another tab saved replace t
 
   it('keys the exam view on the restore count as well as the attempt', () => {
     const panel = readFileSync(new URL('../ExamPanel.svelte', import.meta.url), 'utf8');
-    expect(panel).toMatch(/\{#key [^}]*session\.attempt\?\.id[^}]*session\.restored[^}]*\}\s*<fieldset[^>]*><EduExerciseView /);
+    expect(panel).toMatch(/\{#key `\$\{session\.attempt\?\.id\}:\$\{session\.restored\}`\}\s*<fieldset[^>]*><EduExerciseView /);
   });
 });
