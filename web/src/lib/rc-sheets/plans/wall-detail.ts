@@ -66,7 +66,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions): Primi
     const near = Math.min(...c.bars.map((b) => b.y));
     for (const b of c.bars.filter((q) => Math.abs(q.y - near) < 1e-6)) ps.push(seg(arm('BORDE', b.dia), pt(b.x * K, 0), pt(b.x * K, H), b.dia));
   }
-  ps.push(dim(pt(0, 0), pt(L, 0), -6, o.fmt(d.length, 2)), dim(pt(0, 0), pt(0, H), 6, o.fmt(row.height, 2)));
+  ps.push(dim(pt(0, 0), pt(L, 0), -6, cm(o.fmt, d.length)), dim(pt(0, 0), pt(0, H), 6, cm(o.fmt, row.height)));
   return ps;
 }
 
@@ -104,7 +104,7 @@ export function wallSectionPrimitives(row: WallRow, o: WallPlanOptions): Primiti
     const xs = c.outline.map((q) => q.x * K);
     ps.push(label(pt((Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...c.outline.map((q) => q.y * K)) + 2 * s), columnTag(c), 2.2, 'center'));
   }
-  ps.push(dim(pt(0, 0), pt(L, 0), -6, o.fmt(d.length, 2)), dim(pt(L, 0), pt(L, T), -6, cm(o.fmt, d.thickness)));
+  ps.push(dim(pt(0, 0), pt(L, 0), -6, cm(o.fmt, d.length)), dim(pt(L, 0), pt(L, T), -6, cm(o.fmt, d.thickness)));
   const local = (p: Record<string, string | number>) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' && !Number.isInteger(v) ? o.fmt(v, 1) : typeof v === 'string' && /^\d+\.\d+$/.test(v) ? o.fmt(Number(v), v.split('.')[1]!.length) : v]));
   const notes = [wallLabel(row.adopted), ...d.notes.map((n) => `${n.params ? o.tr(n.key, local(n.params)) : o.tr(n.key)}${n.clause ? ` — ${n.clause}` : ''}`)];
   notes.forEach((n, i) => ps.push(label(pt(0, -(14 + i * 4) * s), n, 2.2)));
