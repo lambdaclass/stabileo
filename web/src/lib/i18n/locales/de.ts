@@ -18133,6 +18133,20 @@ const de: Translations = {
   "building.elements.loads": "Im Grundriss gezeichnete Lasten",
   "building.elements.value": "Wert",
   "building.elements.case": "Lastfall",
+  "building.fixBaseHint": "Am Fuß eingespannt: der Stützenfuß verdreht sich nicht; ohne Haken ist er gelenkig",
+  "building.fixedPointShort": "Fixpunkt",
+  "planDraw.beamWidthFromDrawing": "Die Breite ergibt sich aus dem gezeichneten oder erfassten Rechteck",
+  "planDraw.fromDrawing": "aus der Zeichnung",
+  "planDraw.sizeFromDrawing": "Querschnitt aus der Zeichnung",
+  "planDraw.materialHint": "Das Material jedes Elements dieser Art, das ab jetzt gezeichnet wird; das eines einzelnen ändert man in seiner Liste",
+  "planDraw.method": "Methode",
+  "planDraw.rightDragPans": "Mit rechter Maustaste ziehen: Ansicht verschieben",
+  "planDraw.undoLast": "Letztes rückgängig machen",
+  "planMarks.down": "AB",
+  "viewport.clickToStopDrawing": "Klicken, um das Zeichnen zu beenden",
+  "viewport.modeDrawing": "Zeichnen: {kind}",
+  "building.draw.tools": "Zeichenwerkzeuge",
+  "building.draw.stop": "Beenden",
 };
 
 export default de;

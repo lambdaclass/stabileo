@@ -18133,6 +18133,20 @@ const fr: Translations = {
   "building.elements.loads": "Charges dessinées en plan",
   "building.elements.value": "Valeur",
   "building.elements.case": "Cas de charge",
+  "building.fixBaseHint": "Encastré en pied : le pied du poteau ne tourne pas ; décoché, il est articulé",
+  "building.fixedPointShort": "Point fixe",
+  "planDraw.beamWidthFromDrawing": "La largeur vient du rectangle dessiné ou capturé",
+  "planDraw.fromDrawing": "du dessin",
+  "planDraw.sizeFromDrawing": "Section du dessin",
+  "planDraw.materialHint": "Le matériau de chaque élément de ce type dessiné désormais ; celui de chacun se change dans sa liste",
+  "planDraw.method": "Méthode",
+  "planDraw.rightDragPans": "Glisser avec le clic droit : déplacer la vue",
+  "planDraw.undoLast": "Annuler le dernier",
+  "planMarks.down": "DESCEND",
+  "viewport.clickToStopDrawing": "Cliquer pour arrêter de dessiner",
+  "viewport.modeDrawing": "Dessin : {kind}",
+  "building.draw.tools": "Outils de dessin",
+  "building.draw.stop": "Terminer",
 };
 
 export default fr;

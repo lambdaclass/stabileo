@@ -41,12 +41,14 @@ function building() {
   };
 }
 
-/** The scope is chosen beside the storey, in the Building mode, once the active storey is one of a group. */
+/** The scope is chosen beside the storey on the plan, once the storey on it is one of a group. */
 async function openScope(page: import('@playwright/test').Page): Promise<void> {
   await page.getByTestId('pr-stage-model').click();
   await ribbonCmd(page, 'building');
   await page.getByTestId('building-tab-beams').click();
-  await page.getByTestId('building-storey-select').selectOption('L1');
+  await page.getByTestId('building-beams-draw').click();
+  await page.getByTestId('plan-draw-exit').click();
+  await page.getByTestId('plan-view-level').selectOption('L1');
   await expect(page.getByTestId('building-storey-group')).toBeVisible();
 }
 

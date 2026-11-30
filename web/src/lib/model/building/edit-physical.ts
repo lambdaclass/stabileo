@@ -12,6 +12,7 @@ import { deletePlate, plateEntry, setPlateProperties, setPlateRise } from '../..
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
 import { placeSlabOnPlan } from './slab-on-plan';
+import { deleteCirculation, isCirculation } from './circulation-on-plan';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { panelAround } from './slab-panels';
 import { seatSlabSystem, DEFAULT_RIBS, type Ribs } from './slab-systems';
@@ -85,6 +86,7 @@ function beamEndBar(g: Picked, which: 0 | 1): { bar: number; end: 'start' | 'end
 /** Remove an element's bars, shells and the nodes only it used; supports and other members keep theirs. */
 function removeMembers(g: ModelGroup) {
   if (plateEntry(g.id)) { deletePlate(g.id); return; }
+  if (isCirculation(g)) { deleteCirculation(g.id); return; }
   const nodes = new Set<number>();
   for (const id of g.members.elements ?? []) { const e = modelStore.elements.get(id); if (e) { nodes.add(e.nodeI); nodes.add(e.nodeJ); } }
   for (const id of g.members.quads ?? []) for (const n of modelStore.quads.get(id)?.nodes ?? []) nodes.add(n);
@@ -416,15 +418,17 @@ export function fitEdgeBeams(slabId: number): number {
  * systems an edit may have made): their bars, a drawn slab as its whole plate, and a slab placed
  * one shell per panel as its shells.
  */
-export function selectPhysical(ids: readonly number[]): void {
-  const els = new Set<number>(), plates: number[] = [], shells = new Set<string>();
+export function selectPhysical(ids: readonly number[], add = false): void {
+  const els = new Set<number>(add ? uiStore.selectedElements : []), plates: number[] = [], shells = new Set<string>(add ? uiStore.selectedShells : []);
+  const kept = add ? [...uiStore.selectedPlates] : [];
   for (const id of ids) {
     const g = modelStore.model.groups.get(id);
     if (!g || g.kind !== PHYSICAL_GROUP_KIND) continue;
     for (const e of g.members.elements ?? []) els.add(e);
-    if (plateEntry(id)) plates.push(id);
+    // A stair is picked whole, as a plate is, even put on its supports as loads with nothing of its own to light.
+    if (plateEntry(id) || isCirculation(g)) plates.push(id);
     else for (const q of g.members.quads ?? []) shells.add(`q${q}`);
   }
-  uiStore.setSelection(new Set(), els, true, shells);
-  if (plates.length) uiStore.selectPlates(plates, true);
+  uiStore.setSelection(new Set(add ? uiStore.selectedNodes : []), els, true, shells);
+  if (kept.length || plates.length) uiStore.selectPlates([...kept, ...plates], true);
 }

@@ -52,7 +52,7 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.getByTestId('building-tab-beams').click();
     await page.getByTestId('building-beams-draw').click();
     await expect(page.getByTestId('plan-draw-kind-beam')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('building-storey-select').locator('option:checked'), 'the storey stays the one its columns were drawn on').toContainText('N0');
+    await expect(page.getByTestId('plan-view-level').locator('option:checked'), 'the storey stays the one its columns were drawn on').toContainText('N0');
     await expect(page.getByTestId('plan-draw-level'), 'and its beams go on its ceiling').toContainText('N1');
     await page.getByTestId('plan-draw-mode-axis').click();
     await page.getByTestId('plan-draw-width').fill('20');
@@ -109,9 +109,9 @@ test.describe('@smoke drawing the building on the plan', () => {
 
     await page.getByTestId('plan-draw-exit').click();
     await page.getByTestId('building-tab-beams').click();
-    await page.getByTestId('building-storey-select').selectOption({ index: 0 });
+    await page.getByTestId('plan-view-level').selectOption({ index: 0 });
     await expect(page.getByTestId('building-storey-borrowed'), 'the storey above draws over the one below').toContainText('N0');
-    await page.getByTestId('building-storey-select').selectOption({ index: 1 });
+    await page.getByTestId('plan-view-level').selectOption({ index: 1 });
     await expect(page.getByTestId('building-storey-template')).toContainText('plan');
     await page.getByTestId('building-beams-draw').click();
     await page.getByTestId('plan-draw-mode-faces').click();
@@ -329,7 +329,7 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect(page.getByTestId('building-stair-as-loads')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('building-stair-as-plates').click();
 
-    await page.getByTestId('building-stairs-draw').click();
+    await expect(page.getByTestId('building-stairs-draw'), 'the stair tool stays on after a stair is placed, its button pressed').toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('drafting-aids'), 'the aids sit on the status bar while drawing').toBeVisible();
     const polar = page.getByTestId('aid-polar');
     const was = await polar.getAttribute('aria-pressed');
@@ -571,5 +571,49 @@ test.describe('@smoke drawing the building on the plan', () => {
     await page.getByTestId('storey-foundation').fill('1.5');
     await page.getByTestId('storey-foundation').press('Enter');
     await expect.poll(async () => (await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { grid: { levels: Array<{ z: number; foundation?: boolean }> } } })).snapshot.grid.levels.find((l) => l.foundation)?.z).toBe(-1.5);
+  });
+
+  test('the view\'s button takes the figure of what is drawn and stops it; a click on a stair in plan takes the stair, not the slab over it', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await expect(page.getByTestId('pointer-mode')).toHaveAttribute('data-mode', 'draw-column');
+    await expect(page.getByTestId('building-columns-draw'), 'the panel\'s button pressed while it draws').toHaveAttribute('aria-pressed', 'true');
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) {
+      await click(page, x - 0.15, y - 0.15, 0);
+      await click(page, x + 0.15, y + 0.15, 0);
+    }
+    await page.getByTestId('plan-draw-kind-beam').click();
+    await expect(page.getByTestId('pointer-mode')).toHaveAttribute('data-mode', 'draw-beam');
+    await expect(page.getByTestId('plan-draw-right-drag'), 'the bar says a right drag moves the view').toBeVisible();
+    const before = await at(page, 0, 0, 0);
+    await page.mouse.move(before.x + 40, before.y - 200);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(before.x + 120, before.y - 200, { steps: 6 });
+    await page.mouse.up({ button: 'right' });
+    await expect(page.getByTestId('plan-draw-bar'), 'a right drag moves the view and keeps drawing').toBeVisible();
+    await expect.poll(async () => (await at(page, 0, 0, 0)).x - before.x).toBeGreaterThan(40);
+    for (const [a, b] of [[[0, -0.1], [6, 0.1]], [[5.9, 0], [6.1, 5]], [[-0.1, 0], [0.1, 5]], [[0, 4.9], [6, 5.1]]] as const) {
+      await click(page, a[0], a[1], 3);
+      await click(page, b[0], b[1], 3);
+    }
+    await page.getByTestId('plan-draw-kind-slab').click();
+    await click(page, 3, 2.5, 3);
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.getByTestId('plan-draw-kind-stair').click();
+    await click(page, 1, 1.2, 0);
+    await click(page, 5, 1.2, 0);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'stair').length).toBe(1);
+    await page.getByTestId('pointer-mode').click();
+    await expect(page.getByTestId('plan-draw-bar'), 'a click on the view\'s button stops drawing').toHaveCount(0);
+
+    const ids = async () => { const g = (await model(page)).groups!; return { stair: g.find(([, x]) => x.data?.kind === 'stair')![0], slab: g.find(([, x]) => x.data?.kind === 'slab')![0] }; };
+    const { stair, slab } = await ids();
+    await page.getByTestId('pr-select').click();
+    await page.getByTestId('select-mode-shells').click();
+    await click(page, 3, 1.2, 0);
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the stair under the ceiling\'s slab').toEqual([stair]);
+    await click(page, 3, 3.8, 3);
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.plateSelection())).plates, 'the slab where there is no stair').toEqual([slab]);
   });
 });

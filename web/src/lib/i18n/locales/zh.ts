@@ -17871,6 +17871,20 @@ const zh: Translations = {
   "building.elements.loads": "平面上绘制的荷载",
   "building.elements.value": "数值",
   "building.elements.case": "荷载工况",
+  "building.fixBaseHint": "柱底固结：柱脚不转动；不勾选则为铰接",
+  "building.fixedPointShort": "定位点",
+  "planDraw.beamWidthFromDrawing": "宽度取自绘制或捕捉的矩形",
+  "planDraw.fromDrawing": "取自图纸",
+  "planDraw.sizeFromDrawing": "截面取自图纸",
+  "planDraw.materialHint": "此后绘制的此类构件的材料；单个构件的材料在其列表中修改",
+  "planDraw.method": "方式",
+  "planDraw.rightDragPans": "右键拖动：移动视图",
+  "planDraw.undoLast": "撤销上一个",
+  "planMarks.down": "下",
+  "viewport.clickToStopDrawing": "点击以停止绘制",
+  "viewport.modeDrawing": "正在绘制：{kind}",
+  "building.draw.tools": "绘图工具",
+  "building.draw.stop": "结束",
 };
 
 export default zh;

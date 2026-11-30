@@ -14,22 +14,14 @@
   import BuildingStairList from './BuildingStairList.svelte';
   import { buildingView } from '../../../lib/store/building-view.svelte';
 
-  let { report }: { report?: (text: string) => void } = $props();
   const st = planDraw.stair;
   const c = $derived(planDraw.circulation);
 
-  function draw() {
-    planDraw.start('stair');
-    report?.(t('planDraw.started.stair'));
-  }
   const cm = (m: number) => Math.round(m * 1000) / 10;
 </script>
 
 <section class="pk-card" data-testid="building-stairs">
-  <div class="bs-draw">
-    <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-stairs-draw">{t('building.stairs.draw')}</button>
-    <span class="pk-hint">{t('building.stairs.drawHint')}</span>
-  </div>
+  <p class="pk-hint bk-hint">{t('building.stairs.drawHint')}</p>
   <div class="bs-mode" role="radiogroup" aria-label={t('building.stairs.how')}>
     {#each [false, true] as v (v)}<button class:on={st.asLoads === v} role="radio" aria-checked={st.asLoads === v} onclick={() => (st.asLoads = v)} title={t(v ? 'building.stairs.asLoadsHint' : 'building.stairs.asPlatesHint')} data-testid="building-stair-as-{v ? 'loads' : 'plates'}">{t(v ? 'building.stairs.asLoads' : 'building.stairs.asPlates')}</button>{/each}
   </div>
@@ -77,7 +69,6 @@
 </details>
 
 <style>
-  .bs-draw { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--st-hair); }
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 6px; margin: 4px 0 6px; }
   .bs-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   .bs-grid input { font-size: 0.72rem; }

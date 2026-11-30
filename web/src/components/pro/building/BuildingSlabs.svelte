@@ -12,7 +12,6 @@
   import { buildingSlabMeshes, removeBuildingSlabMeshes } from './slab-mesh-commands';
   import { deckOf } from '../../../lib/model/building/slab-catalogue';
 
-  let { report }: { report: (text: string) => void } = $props();
   const sl = planDraw.slab;
   const ribbed = $derived(sl.typology === 'joist' || sl.typology === 'waffle');
   const cmInput = (m: number) => Math.round(m * 1000) / 10;
@@ -20,18 +19,10 @@
   const meshes = $derived(buildingSlabMeshes());
   let simplified = $state<string | null>(null);
   function simplify() { simplified = removeBuildingSlabMeshes(meshes.meshed); }
-  function draw() {
-    planDraw.start('slab');
-    report(t('planDraw.started.slab'));
-  }
 </script>
 
 <section class="pk-card" data-testid="building-slabs">
-  <div class="bs-draw">
-    <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-slabs-draw">{t('building.slab.draw')}</button>
-    <span class="pk-hint">{t('building.slab.drawHint')}</span>
-    <button class="pk-btn" onclick={() => { planDraw.start('load'); report(t('building.slab.loadsStarted')); }} title={t('building.slab.loadsHint')} data-testid="building-loads-draw">{t('building.slab.loads')}</button>
-  </div>
+  <p class="pk-hint bk-hint">{t('building.slab.drawHint')}</p>
   <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp']} dims={{ t: sl.thickness, ribs: sl.ribs, deck: deckOf(sl.deck) }} testid="building-slab-typology" />
   <div class="bs-grid">
     {#if ribbed}
@@ -57,7 +48,6 @@
 <BuildingSlabList />
 
 <style>
-  .bs-draw { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--st-hair); }
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; margin: 4px 0 6px; }
   .bs-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem; color: var(--st-text-2); }
   .bs-grid input { font-size: 0.72rem; }

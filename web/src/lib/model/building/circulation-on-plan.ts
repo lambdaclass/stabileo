@@ -25,6 +25,19 @@ const stored = (spec: CirculationSpec): StoredCirculation => ({
   ...(spec.risers ? { risers: spec.risers } : {}), ...(spec.firstRiser !== undefined ? { firstRiser: spec.firstRiser } : {}), ...(spec.lastRiser !== undefined ? { lastRiser: spec.lastRiser } : {}),
 });
 
+/** Whether a group is a stair or a ramp. */
+export function isCirculation(g: { data?: unknown }): boolean {
+  const k = (g.data as { kind?: string } | undefined)?.kind;
+  return k === 'stair' || k === 'ramp';
+}
+
+/** The shells of the model's stairs and ramps («q12»), which the plan draws as stairs rather than as plates. */
+export function circulationShellKeys(): Set<string> {
+  const out = new Set<string>();
+  for (const g of modelStore.model.groups.values()) if (isCirculation(g)) for (const q of g.members.quads ?? []) out.add(`q${q}`);
+  return out;
+}
+
 /** The model's stairs and ramps, each laid out again from what it keeps. */
 export function storedCirculations(): Array<{ id: number; kind: 'stair' | 'ramp'; quads: number[]; circulation: StoredCirculation; layout: CirculationLayout }> {
   const out: ReturnType<typeof storedCirculations> = [];
@@ -167,10 +180,10 @@ function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, nu
 /** Delete a stair or ramp: its plates (and the nodes only they used), or the loads it was placed as; one undo step. */
 export function deleteCirculation(groupId: number): boolean {
   const g = modelStore.model.groups.get(groupId);
-  const d = g?.data as { kind?: string; circulation?: { asLoads?: { loads: number[] } } } | undefined;
-  if (!g || (d?.kind !== 'stair' && d?.kind !== 'ramp')) return false;
+  const d = g?.data as { circulation?: { asLoads?: { loads: number[] } } } | undefined;
+  if (!g || !isCirculation(g)) return false;
   modelStore.batch(() => {
-    for (const id of d.circulation?.asLoads?.loads ?? []) modelStore.removeLoad(id);
+    for (const id of d?.circulation?.asLoads?.loads ?? []) modelStore.removeLoad(id);
     const nodes = new Set((g.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)?.nodes ?? []));
     modelStore.removeGroup(groupId);
     for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);

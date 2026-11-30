@@ -25,7 +25,7 @@ describe('the plan of formwork over a storey', () => {
     for (const [a, b] of ch) for (const p of [a, b]) { expect(p.x).toBeGreaterThan(-1e-9); expect(p.x).toBeLessThan(1 + 1e-9); expect(p.y).toBeGreaterThan(-1e-9); expect(p.y).toBeLessThan(1 + 1e-9); }
   });
 
-  it('names each column and beam with its size, hatches the concrete cut, and draws the stairs that start on the floor', () => {
+  it('names each column and beam with its size, hatches the concrete cut, and draws the stairs that start on the floor and those that arrive at it', () => {
     const concrete = modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 } as never);
     for (const [x, y] of [[0, 0], [5, 0]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.4, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: concrete });
     placeBeamOnPlan({ a: { x: 0, y: 0 }, b: { x: 5, y: 0 }, width: 0.25, height: 0.5, level: levels[1]!, materialId: concrete });
@@ -35,8 +35,11 @@ describe('the plan of formwork over a storey', () => {
     const marks = g.getObjectByName('planMarks')!;
     const texts = sprites(marks).length;
     expect(texts).toBeGreaterThanOrEqual(4);
-    expect(marks.children.filter((c) => c instanceof THREE.LineSegments).length).toBeGreaterThanOrEqual(2);
-    expect(sprites(planSymbols(3, 3)!.getObjectByName('planMarks')!).length, 'the stair starts on the floor below, its arrow not on the top level').toBe(texts - 1);
+    const segs = (g: THREE.Object3D) => { const out: THREE.LineSegments[] = []; g.traverse((o) => { if (o instanceof THREE.LineSegments) out.push(o); }); return out; };
+    expect(segs(marks).length).toBeGreaterThanOrEqual(2);
+    const top = planSymbols(3, 3)!.getObjectByName('planMarks')!;
+    expect(sprites(top).length, 'on the storey it arrives at, the stair is labelled to go down instead of up').toBe(texts);
+    expect(segs(top).some((l) => (l.material as THREE.LineBasicMaterial).opacity < 1), 'and drawn fainter').toBe(true);
   });
 
   it('draws a composite column\'s steel profile inside its hatched concrete', () => {

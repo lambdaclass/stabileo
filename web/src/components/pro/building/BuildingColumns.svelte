@@ -11,20 +11,12 @@
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { TYPOLOGIES } from '../../../lib/model/physical/types';
 
-  let { report }: { report: (text: string) => void } = $props();
   const c = planDraw.column;
 
-  function draw() {
-    planDraw.start('column');
-    report(t('planDraw.started.column'));
-  }
 </script>
 
 <section class="pk-card" data-testid="building-columns">
-  <div class="bk-draw">
-    <button class="pk-btn pk-btn-primary" onclick={draw} data-testid="building-columns-draw">{t('building.col.draw')}</button>
-    <span class="pk-hint">{t('building.col.drawHint')}</span>
-  </div>
+  <p class="pk-hint bk-hint">{t('building.col.drawHint')}</p>
   <TypologyPicker kind="column" bind:value={() => c.typology, (v) => planDraw.setTypology(v)} testid="building-col-typology" />
   {#if c.typology === 'concrete'}
     <div class="bk-as" role="radiogroup" aria-label={t('planDraw.becomes')} title={t('planDraw.becomesHint')}>
@@ -47,7 +39,6 @@
   .bk-as { display: inline-flex; gap: 2px; padding: 2px; margin: 4px 0; border-radius: 4px; background: var(--st-surface-2); }
   .bk-as button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
   .bk-as button.on { background: var(--st-surface-3); color: var(--st-text); }
-  .bk-draw { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--st-hair); }
   .bk-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; margin: 4px 0; }
   .bk-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem; color: var(--st-text-2); }
   .bk-field select { font-size: 0.72rem; max-width: 12rem; }
