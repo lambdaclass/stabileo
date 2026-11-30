@@ -8,7 +8,7 @@ const SHARED: Record<string, string> = {
   fr: 'plusieurs barres', tr: 'birden fazla çubuk', zh: '多根杆件', hu: 'több rúd',
 };
 
-describe.skip('known wrong result: #1927 — the free body explanation covers a support shared by several bars', () => {
+describe('known wrong result: #1927 — the free body explanation covers a support shared by several bars', () => {
   it.each(Object.keys(SHARED))('%s states the single-bar rule and the shared-support sum', (locale) => {
     expect(text(locale)).toBeDefined();
     for (const slot of ['{bar}', '{node}', '{dof}']) expect(text(locale)).toContain(slot);

@@ -12447,7 +12447,7 @@ const pt: Translations = {
   'exam.stepByStep': 'Ver a resolução passo a passo',
   'exam.cannotGrade': 'Não conseguimos corrigir esta tentativa neste navegador.',
   "exam.explain.reaction": "Calcule a reação {dof} em {support} por equilíbrio. Separe os corpos nas rótulas internas e equilibre cada um. Estruturas hiperestáticas também exigem compatibilidade.",
-  "exam.explain.freeBody": "Para {bar}, equilibre cada componente no nó {node}. Quando uma única barra chega ao apoio, a ação {dof} do nó na barra é a soma da reação e da força ou do binário aplicado ao nó na mesma convenção de sinais.",
+  "exam.explain.freeBody": "Para {bar}, equilibre cada componente no nó {node}. Quando uma única barra chega ao apoio, a ação {dof} do nó na barra é a soma da reação e da força ou do binário aplicado ao nó na mesma convenção de sinais. Quando várias barras compartilham o apoio, a reação mais a força ou o binário aplicado ao nó é igual à soma das ações do nó sobre essas barras.",
   "exam.explain.kinematic": "A contagem dá o grau {degree}. Zero indica isostaticidade apenas se a estrutura for estável e as equações de equilíbrio independentes.",
   "exam.explain.shape": "Para {diagram}, trabalhe entre ações concentradas. Sem carga distribuída, o cortante é constante e o momento linear. Carga transversal uniforme dá cortante linear e momento parabólico. A componente transversal de uma força pontual causa salto de cortante e mudança na inclinação do momento. Um binário pontual causa salto no momento.",
   'exam.explain.sketch': 'Seu desenho é comparado com o diagrama {diagram} da barra {member} em 41 pontos, e o grau de cada trecho é conferido.',

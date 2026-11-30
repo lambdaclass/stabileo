@@ -12805,7 +12805,7 @@ const en: Record<string, string> = {
   'exam.stepByStep': 'See the step-by-step solution',
   'exam.cannotGrade': 'This attempt could not be marked in this browser.',
   "exam.explain.reaction": "Find reaction {dof} at {support} by equilibrium. Cut at internal hinges and balance each free body. Indeterminate structures also require compatibility.",
-  "exam.explain.freeBody": "For {bar}, balance each component at joint {node}. When one bar meets a support, its joint-on-bar action {dof} equals the reaction plus any applied nodal force or couple in the same sign convention.",
+  "exam.explain.freeBody": "For {bar}, balance each component at joint {node}. When one bar meets a support, its joint-on-bar action {dof} equals the reaction plus any applied nodal force or couple in the same sign convention. When several bars share the support, the reaction plus the applied nodal force or couple equals the sum of the joint-on-bar actions on those bars.",
   "exam.explain.kinematic": "The count gives degree {degree}. Zero indicates static determinacy only when the structure is stable and the equilibrium equations are independent.",
   "exam.explain.shape": "For {diagram}, work between concentrated actions. Without distributed load, shear is constant and moment linear. Uniform transverse load gives linear shear and parabolic moment. The transverse component of a point force jumps shear and changes the moment slope. A point couple jumps moment.",
   'exam.explain.sketch': 'Your drawing is compared with the {diagram} diagram of member {member} at 41 points, and the degree of each span is checked.',

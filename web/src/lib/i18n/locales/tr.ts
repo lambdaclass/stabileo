@@ -12259,7 +12259,7 @@ const tr: Translations = {
   'exam.stepByStep': 'Adım adım çözümü gör',
   'exam.cannotGrade': 'Bu deneme bu tarayıcıda puanlanamadı.',
   "exam.explain.reaction": "{support} mesnedindeki {dof} tepkisini dengeden bulun. İç mafsallardan ayırıp her serbest cismin dengesini yazın. Hiperstatik yapılarda uygunluk koşulları da gerekir.",
-  "exam.explain.freeBody": "{bar} için {node} düğümünde her bileşenin dengesini yazın. Mesnede tek çubuk bağlandığında düğümün çubuğa uyguladığı {dof}, aynı işaret düzeninde mesnet tepkisi ile düğüme uygulanan kuvvet veya momentin toplamıdır.",
+  "exam.explain.freeBody": "{bar} için {node} düğümünde her bileşenin dengesini yazın. Mesnede tek çubuk bağlandığında düğümün çubuğa uyguladığı {dof}, aynı işaret düzeninde mesnet tepkisi ile düğüme uygulanan kuvvet veya momentin toplamıdır. Mesnede birden fazla çubuk bağlandığında, mesnet tepkisi ile düğüme uygulanan kuvvet veya momentin toplamı, düğümün bu çubuklara uyguladığı etkilerin toplamına eşittir.",
   "exam.explain.kinematic": "Sayım {degree} derecesini verir. Sıfır ancak yapı kararlı ve denge denklemleri bağımsızsa izostatikliği gösterir.",
   "exam.explain.shape": "{diagram} için tekil yükler arasındaki bölgeleri inceleyin. Yayılı yük yoksa kesme sabit, moment doğrusaldır. Düzgün yayılı enine yükte kesme doğrusal, moment paraboliktir. Tekil kuvvetin enine bileşeninde kesme sıçrar ve momentin eğimi değişir. Tekil moment, moment diyagramında sıçrama oluşturur.",
   'exam.explain.sketch': 'Çiziminiz {member} numaralı çubuğun {diagram} diyagramıyla 41 noktada karşılaştırılır ve her bölümün derecesi kontrol edilir.',

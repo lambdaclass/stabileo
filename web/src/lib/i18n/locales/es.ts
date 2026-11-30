@@ -12794,7 +12794,7 @@ const es: Record<string, string> = {
   'exam.stepByStep': 'Ver la resolución paso a paso',
   'exam.cannotGrade': 'No pudimos corregir este intento en este navegador.',
   "exam.explain.reaction": "Calcule la reacción {dof} en {support} por equilibrio. Corte en las rótulas internas y equilibre cada cuerpo libre. Las estructuras hiperestáticas también requieren compatibilidad.",
-  "exam.explain.freeBody": "Para {bar}, equilibre cada componente en el nudo {node}. Si una sola barra llega al apoyo, la acción {dof} del nudo sobre la barra es la suma de la reacción y de la fuerza o el par aplicado al nudo con la misma convención de signos.",
+  "exam.explain.freeBody": "Para {bar}, equilibre cada componente en el nudo {node}. Si una sola barra llega al apoyo, la acción {dof} del nudo sobre la barra es la suma de la reacción y de la fuerza o el par aplicado al nudo con la misma convención de signos. Si varias barras comparten el apoyo, la reacción más la fuerza o el par aplicado al nudo es igual a la suma de las acciones del nudo sobre esas barras.",
   "exam.explain.kinematic": "El recuento da el grado {degree}. Cero indica isostaticidad solo si la estructura es estable y las ecuaciones de equilibrio son independientes.",
   "exam.explain.shape": "Para {diagram}, trabaje entre acciones concentradas. Sin carga distribuida, el cortante es constante y el momento lineal. Una carga transversal uniforme da cortante lineal y momento parabólico. La componente transversal de una fuerza puntual produce un salto de cortante y cambia la pendiente del momento. Un par puntual produce un salto de momento.",
   'exam.explain.sketch': 'Tu dibujo se compara con el diagrama {diagram} de la barra {member} en 41 puntos, y se revisa el grado de cada tramo.',
