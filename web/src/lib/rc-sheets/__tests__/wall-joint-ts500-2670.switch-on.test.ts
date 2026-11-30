@@ -29,12 +29,12 @@ function pair(below: number, above: number) {
 const roomy: WallJoint = { bars: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear: 0.1, least: 0.025 } };
 
 describe('#2670 a TS 500 wall joint does not print a CIRSOC/ACI clearance as TS 500', () => {
-  it.skip('known wrong result: #2670: under TS 500 the joint spacing is refused as not verified against TS 500, with no clause and no minimum', () => {
+  it('under TS 500 the joint spacing is refused as not verified against TS 500, with no clause and no minimum', () => {
     const c = wallJointCheck(roomy, 'ts500-2000', f);
     expect(c).toEqual({ label: 'rcSheets.ts500.u.wallJoint', ok: false, demand: '100.0 mm', capacity: '—' });
   });
 
-  it.skip('known wrong result: #2670: through the sheet rows: the M6 joint that holds under CIRSOC is refused under TS 500', () => {
+  it('through the sheet rows: the M6 joint that holds under CIRSOC is refused under TS 500', () => {
     const { lo, rows } = pair(0.15, 0.325);
     const t = withWallJoint(lo, rows, 'ts500-2000', f);
     expect(t.verifications.filter((v) => v.label.includes('wallJoint')).map((v) => [v.label, v.ok, v.clause])).toEqual([['rcSheets.ts500.u.wallJoint', false, undefined]]);
@@ -49,7 +49,7 @@ describe('#2670 a TS 500 wall joint does not print a CIRSOC/ACI clearance as TS 
     expect(withWallJoint(lo, rows, 'cirsoc201-2025', f).verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: every offered locale says the TS 500 joint is not verified', () => {
+  it('every offered locale says the TS 500 joint is not verified', () => {
     for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.ts500.u.wallJoint'], l).toMatch(/TS 500/);
   });
 });

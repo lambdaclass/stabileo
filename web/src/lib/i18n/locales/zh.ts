@@ -15583,6 +15583,7 @@ const zh: Translations = {
   "rcSheets.ts500.u.barDia": "最小钢筋直径（需按 TS 500 原文确认）",
   "rcSheets.ts500.u.colSpacing": "钢筋净间距（需按 TS 500 原文确认）",
   "rcSheets.ts500.u.colSpliceC": "层底受压钢筋搭接（需按 TS 500 原文确认）",
+  "rcSheets.ts500.u.wallJoint": "墙竖筋与上层的接头：搭接区钢筋净距未按 TS 500 验算（无其规范文本）",
   "rcSheets.ts500.u.colSpliceT": "层底受拉钢筋搭接（需按 TS 500 原文确认）",
   "rcSheets.ts500.u.fitBottom": "底筋可布置在截面宽度内（需按 TS 500 原文确认）",
   "rcSheets.ts500.u.fitTop": "顶筋可布置在截面宽度内（需按 TS 500 原文确认）",

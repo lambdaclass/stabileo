@@ -15839,6 +15839,7 @@ const de: Translations = {
   "rcSheets.ts500.u.barDia": "Mindeststabdurchmesser (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.colSpacing": "Lichter Stababstand (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.colSpliceC": "Druckstoß am Geschossfuß (am Text der TS 500 noch zu bestätigen)",
+  "rcSheets.ts500.u.wallJoint": "Wandvertikalen am Stoß mit dem Geschoss darüber: lichter Abstand im Stoß nicht nach TS 500 nachgewiesen (ihr Text liegt nicht vor)",
   "rcSheets.ts500.u.colSpliceT": "Zugstoß am Geschossfuß (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.fitBottom": "Untere Stäbe passen in die Breite (am Text der TS 500 noch zu bestätigen)",
   "rcSheets.ts500.u.fitTop": "Obere Stäbe passen in die Breite (am Text der TS 500 noch zu bestätigen)",

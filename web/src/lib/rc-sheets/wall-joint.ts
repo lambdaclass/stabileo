@@ -74,14 +74,16 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
   return { bars, unlapped: hi.length - taken.size, tightest, overlap: touching < -1e-6, crank: Math.max(0, ...bars.map((b) => b.crank)) };
 }
 
-/** The check a wall carries for its joint with the storey above: fails when a bar of the storey above has no bar to lap, two bars stand closer than the minimum, or a crank is too large to bend at 1:6. */
+/** The check a wall carries for its joint with the storey above: fails when a bar of the storey above has no bar to lap, two bars stand closer than the minimum, or a crank is too large to bend at 1:6. Under TS 500 it is refused: no TS 500 text gives the minimum here. */
 export function wallJointCheck(j: WallJoint, code: SheetCode, fmt: (v: number, d: number) => string): CheckLine {
+  const demand = j.unlapped > 0 ? `${j.unlapped} Ø ✗` : j.tightest ? `${fmt(j.tightest.clear * 1000, 1)} mm` : '—';
+  if (wallCodeFamily(code) === 'ts500') return check('rcSheets.ts500.u.wallJoint', false, { demand, capacity: '—' });
   const clause = wallCodeFamily(code) === 'ec2' ? '8.2(2), 8.7.2' : '§25.2.1, §25.5.1';
   const clearOk = !j.tightest || j.tightest.clear >= j.tightest.least - 1e-6;
   const ok = j.unlapped === 0 && !j.overlap && clearOk && j.crank <= CRANK_LIMIT + 1e-9;
   return check('rcSheets.v.wallJoint', ok, {
     clause,
-    demand: j.unlapped > 0 ? `${j.unlapped} Ø ✗` : j.tightest ? `${fmt(j.tightest.clear * 1000, 1)} mm` : '—',
+    demand,
     capacity: j.tightest ? `≥ ${fmt(j.tightest.least * 1000, 1)} mm` : '—',
   });
 }

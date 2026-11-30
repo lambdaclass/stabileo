@@ -15559,6 +15559,7 @@ const hu: Translations = {
   "rcSheets.ts500.u.barDia": "A vasak minimális átmérője (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.colSpacing": "Vasak közötti szabad távolság (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.colSpliceC": "Nyomott toldás a szint alján (a TS 500 szövegével még ellenőrizendő)",
+  "rcSheets.ts500.u.wallJoint": "Falfüggőlegesek a felső szinttel való csatlakozásnál: a toldás szabad távolsága TS 500 szerint nincs igazolva (szövege nem áll rendelkezésre)",
   "rcSheets.ts500.u.colSpliceT": "Húzott toldás a szint alján (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.fitBottom": "Az alsó vasak elférnek a szélességben (a TS 500 szövegével még ellenőrizendő)",
   "rcSheets.ts500.u.fitTop": "A felső vasak elférnek a szélességben (a TS 500 szövegével még ellenőrizendő)",

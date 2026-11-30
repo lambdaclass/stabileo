@@ -16001,6 +16001,7 @@ const en: Record<string, string> = {
   "rcSheets.ts500.u.barDia": "Minimum bar diameter (to be confirmed against the text of TS 500)",
   "rcSheets.ts500.u.colSpacing": "Clear spacing between bars (to be confirmed against the text of TS 500)",
   "rcSheets.ts500.u.colSpliceC": "Compression splice at the storey base (to be confirmed against the text of TS 500)",
+  "rcSheets.ts500.u.wallJoint": "Wall verticals at the joint with the storey above: clear spacing in the lap not verified against TS 500 (its text is not available)",
   "rcSheets.ts500.u.colSpliceT": "Tension splice at the storey base (to be confirmed against the text of TS 500)",
   "rcSheets.ts500.u.fitBottom": "Bottom bars fit in the width (to be confirmed against the text of TS 500)",
   "rcSheets.ts500.u.fitTop": "Top bars fit in the width (to be confirmed against the text of TS 500)",
