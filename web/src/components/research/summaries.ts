@@ -61,7 +61,7 @@ export const SUMMARIES: Record<string, Summary & { it: string; nl: string }> = {
     hu: snapCard.hu.hook + " Egy kéttömegű von Mises-rácsos modell ezt az állapottér egy olyan tartományán való átmeneti áthaladással magyarázza, ahol az aszimmetrikus merevség negatív, és amelyet a gyors pályák átugranak.",
     zh: snapCard.zh.hook + "一个双质量 von Mises 桁架模型把这解释为在状态空间中短暂穿过一个不对称刚度为负的区域，而快速的轨迹会越过这个区域。",
     it: snapCard.it.hook + " Nel modello di von Mises a due masse le traiettorie lente attraversano una regione con rigidezza antisimmetrica negativa, mentre quelle rapide la evitano.",
-    nl: snapCard.nl.hook + " Snelle bewegingen vermijden dat gebied.",
+    nl: snapCard.nl.hook + " Een von Mises-vakwerk met twee massa's verklaart dit als een kortstondige doorgang door een gebied van de toestandsruimte waar de asymmetrische stijfheid negatief is, dat snelle trajecten overslaan.",
   },
   'zmyslony-2026': {
     en: 'Elastica theory and photomechanical experiments on an arch whose preferred curvature varies along its length and in time. A shallow-arch theory projects the curvature pattern onto Euler buckling modes; overlap with the fundamental mode makes the arch snap, other patterns give a continuous switch to a higher mode. Patterns with the largest energy release and the lowest threshold are found, and the same control applies to passive pre-curved arches loaded at the boundaries.',

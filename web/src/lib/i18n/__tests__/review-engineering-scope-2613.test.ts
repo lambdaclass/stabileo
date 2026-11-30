@@ -94,3 +94,11 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2613 — %s reports the measured f
   const { SUMMARIES } = await import('../../../components/research/summaries');
   expect(SUMMARIES['wang-2024'][locale]).toContain('A < 2');
 });
+
+it.each([
+  ['it', /rigidezza antisimmetrica negativa/],
+  ['nl', /gebied[^.]*stijfheid negatief/],
+] as const)('known wrong result: #2613 — %s Wang summary names the negative-stiffness region the fast trajectories skip', async (locale, region) => {
+  const { SUMMARIES } = await import('../../../components/research/summaries');
+  expect(SUMMARIES['wang-2024'][locale]).toMatch(region);
+});

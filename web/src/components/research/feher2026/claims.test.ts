@@ -17,6 +17,9 @@ it.each([
   ['fr', /demi-portée/i, /longueur d.arc/i],
   ['hu', /fesztáv felén|fél fesztáv/i, /ívhossz/i],
   ['tr', /açıklığın yarıs|yarım açıklı/i, /yay uzunluğunun ilk yarısı/i],
+  ['pt', /meio vão|metade do vão/i, /primeira metade do comprimento de arco/i],
+  ['it', /mezza campata|metà (?:della )?campata/i, /prima metà della lunghezza d.arco/i],
+  ['nl', /halve overspanning|helft van de overspanning/i, /eerste helft van de booglengte/i],
 ] as const)('known wrong result: #2613 — %s describes the applied half-load in both published versions', (locale, span, arc) => {
   const previousLocale = publicI18n.locale;
   const research = vi.spyOn(features, 'research');
