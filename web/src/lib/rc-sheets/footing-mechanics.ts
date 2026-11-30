@@ -174,3 +174,22 @@ export const upliftHolds = (u: UpliftReading): boolean => Number.isFinite(u.N) &
 
 export const baseWeight = (B: number, L: number, h: number, lever: number, fillWeight: number): number =>
   (CONCRETE_WEIGHT * h + fillWeight * Math.max(0, lever - h)) * B * L;
+
+/**
+ * The sections where a beam's moment can peak: the samples, each break (with both sides of a couple
+ * applied at it, as `s > axis`), and every section between two of them where the shear changes sign.
+ */
+export function sections(samples: readonly number[], breaks: readonly number[], V: (s: number) => number): number[] {
+  const xs = [...samples, ...breaks.flatMap((b) => [b, b + 1e-10])].sort((a, b) => a - b);
+  const out = [...xs];
+  for (let i = 1; i < xs.length; i++) {
+    let a = xs[i - 1]!, b = xs[i]!, va = V(a);
+    if (b - a < 1e-12 || va * V(b) >= 0) continue;
+    for (let k = 0; k < 60; k++) {
+      const m = (a + b) / 2, vm = V(m);
+      if (va * vm <= 0) b = m; else { a = m; va = vm; }
+    }
+    out.push((a + b) / 2);
+  }
+  return out;
+}

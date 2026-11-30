@@ -2,7 +2,7 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { pressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
-import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, centred, fieldOf, serviceBearing, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, centred, fieldOf, sections, serviceBearing, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookFits, meshArea } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
@@ -150,8 +150,8 @@ export function bandReading(a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: n
     return { M, V };
   };
   const closure = at(S / 2 + 1e-9).M;
-  const xs = Array.from({ length: SLICES + 1 }, (_, i) => -S / 2 + (i * S) / SLICES);
-  for (const c of cols) xs.push(...span(c));
+  const samples = Array.from({ length: SLICES + 1 }, (_, i) => -S / 2 + (i * S) / SLICES), breaks = cols.flatMap((c) => [...span(c), dir === 'x' ? c.x : c.y]);
+  const xs = [...sections(samples, breaks, (s) => at(s).V), ...sections(samples, breaks, (s) => at(s).V - closure / S)];
   let mBottom = 0, mTop = 0;
   for (const s of xs) {
     const m = at(s).M;

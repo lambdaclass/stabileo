@@ -1,7 +1,7 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import { pressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bearingStrength, beyond, cantileverAcross, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bearingStrength, beyond, cantileverAcross, sections, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -85,14 +85,12 @@ export function lineReading(f: ReturnType<typeof pressureField>, a: Pick<Footing
     }
     return { M, V };
   };
-  const xs = Array.from({ length: 97 }, (_, i) => -S / 2 + (i * S) / 96);
-  for (const c of cols) xs.push(...span(c));
+  const xs = sections(Array.from({ length: 97 }, (_, i) => -S / 2 + (i * S) / 96), cols.flatMap((c) => [...span(c), axis === 'x' ? c.x : c.y]), (s) => at(s).V);
   let mBottom = 0, mTop = 0, atTop = 0;
-  const axes = cols.map((c) => (axis === 'x' ? c.x : c.y)), a0 = Math.min(...axes), a1 = Math.max(...axes);
   for (const s of xs) {
     const { M } = at(s);
     if (M > mBottom) mBottom = M;
-    if (-M > mTop && s >= a0 - 1e-9 && s <= a1 + 1e-9) { mTop = -M; atTop = s; }
+    if (-M > mTop) { mTop = -M; atTop = s; }
   }
   let vu = 0;
   for (const c of cols) for (const s of [span(c)[0] - d, span(c)[1] + d]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
