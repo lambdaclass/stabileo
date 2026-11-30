@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-describe.skip('known wrong result: #1927 — an exam whose engine fails to load is not called unreadable', () => {
+describe('known wrong result: #1927 — an exam whose engine fails to load is not called unreadable', () => {
   it('names the engine when it cannot start, and the exercise only when building it fails', async () => {
     const { prepareExam } = await import('../exam-setup');
     await expect(prepareExam(() => Promise.reject(new Error('wasm')), () => 1)).resolves.toEqual({ failed: 'engine' });

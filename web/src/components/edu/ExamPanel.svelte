@@ -9,6 +9,7 @@
   import { createExamSession } from './exam-session.svelte';
   import { questionKeys } from './exam-grading';
   import { initSolver } from '../../lib/engine/wasm-solver';
+  import { prepareExam } from './exam-setup';
   import { playableVariant } from './exercise-variant';
   import { toExercise, type EduExercise } from './exercises';
   import { leaveExamExercise, showExamExercise } from './exercise-session';
@@ -25,7 +26,7 @@
   let confirmSubmit = $state(false);
   let exercise = $state.raw<EduExercise | null>(null);
   let shownFor = '';
-  let setupFailed = $state(false);
+  let setupFailed = $state<'engine' | 'exercise' | null>(null);
   let retrySetup = $state(0);
   let expectedKeys = $state.raw<string[]>([]);
 
@@ -65,17 +66,17 @@
     let current = true;
     exercise = null;
     expectedKeys = [];
-    setupFailed = false;
-    void initSolver().then(() => {
-      if (!current) return;
+    setupFailed = null;
+    void prepareExam(initSolver, () => {
       const variant = playableVariant(spec, a.seed);
-      const ex = toExercise(variant);
-      showExamExercise(ex);
-      exercise = ex;
-      expectedKeys = questionKeys(variant);
+      return { variant, ex: toExercise(variant) };
+    }).then((setup) => {
+      if (!current) return;
+      if ('failed' in setup) { setupFailed = setup.failed; return; }
+      try { showExamExercise(setup.built.ex); } catch { setupFailed = 'exercise'; return; }
+      exercise = setup.built.ex;
+      expectedKeys = questionKeys(setup.built.variant);
       shownFor = a.id;
-    }).catch(() => {
-      if (current) setupFailed = true;
     });
     return () => { current = false; };
   });
@@ -177,7 +178,7 @@
         <fieldset disabled={session.frozen} inert={session.frozen}><EduExerciseView {exercise} exam initialAnswers={session.answers} onanswers={(a) => session.update(a)} /></fieldset>
       {/key}
     {:else if setupFailed}
-      <p role="alert">{t('exam.unavailable.badExercise')}</p>
+      <p role="alert">{setupFailed === 'engine' ? t('engine.unavailable') : t('exam.unavailable.badExercise')}</p>
       <button class="ghost" onclick={() => retrySetup++}>{t('exam.refresh')}</button>
     {/if}
   {:else if session.phase === 'closed'}
