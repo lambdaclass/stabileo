@@ -32,20 +32,20 @@ const ve = (r: ReturnType<typeof seis>) => r.checks.find((k) => k.label === 'rcS
 
 describe('#2670 the capacity shear of a seismic beam', () => {
   it.each([0.3, 0.1])('divides the probable moments by the actual clear span, %s m', (clear) => {
-    const ref = seis({ faces: { start: 0.2, end: 0.2 } });
-    const short = seis({ length: clear + 0.4, faces: { start: 0.2, end: 0.2 } });
+    const ref = seis({ faces: { start: 0.2, end: 0.2, shearAt: 0.45 } });
+    const short = seis({ length: clear + 0.4, faces: { start: 0.2, end: 0.2, shearAt: 0.45 } });
     expect(ref.ln).toBeCloseTo(5.6, 9);
     expect(short.ln).toBeCloseTo(clear, 9);
     expect(short.ve - short.vg).toBeCloseTo((ref.ve - ref.vg) * 5.6 / clear, 6);
   });
 
   it('a clear span of 0.5 m or more is used as it is', () => {
-    const r = seis({ length: 0.9, faces: { start: 0.2, end: 0.2 } });
+    const r = seis({ length: 0.9, faces: { start: 0.2, end: 0.2, shearAt: 0.45 } });
     expect(r.ln).toBeCloseTo(0.5, 9);
   });
 
   it('faces that leave no clear span fail the Ve check instead of passing it', () => {
-    const r = seis({ length: 0.3, faces: { start: 0.2, end: 0.2 } });
+    const r = seis({ length: 0.3, faces: { start: 0.2, end: 0.2, shearAt: 0.45 } });
     expect(ve(r).ok).toBe(false);
   });
 
