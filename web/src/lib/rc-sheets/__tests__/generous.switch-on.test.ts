@@ -10,11 +10,16 @@ import { makeFmt } from '../format';
 const f = makeFmt('.');
 const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
 const beamCtx = { mat: { fc: 30, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
-const beam: BeamDemand = {
+const only = (d: Omit<BeamDemand, 'combos'>): BeamDemand => ({ ...d, combos: [{
+  combo: 'U', mStart: d.start.pos.value - d.start.neg.value, mSpan: d.span.pos.value - d.span.neg.value, mEnd: d.end.pos.value - d.end.neg.value,
+  mPos: Math.max(d.start.pos.value, d.span.pos.value, d.end.pos.value), mNeg: Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value),
+  nStart: 0, nSpan: 0, nEnd: 0, v: d.vu.value, nV: 0, t: d.tu.value,
+}] });
+const beam: BeamDemand = only({
   key: 'beam:1:0', name: 'V1', length: 6, b: 0.3, h: 0.6,
   start: env(0, 0, 120), span: env(3, 140, 0), end: env(6, 0, 120),
-  negAny: { value: 0 }, nNegAny: 0, vu: { value: 110 }, nAtV: 0, tu: { value: 0 }, combos: [],
-};
+  negAny: { value: 0 }, nNegAny: 0, vu: { value: 110 }, nAtV: 0, tu: { value: 0 },
+});
 
 describe('the generous rule', () => {
   it('reads the governing ratio of the checks, below 0.5 and only when every check holds', () => {
@@ -34,7 +39,7 @@ describe('the generous rule', () => {
     expect(governingRatio(more.verifications)).toBeGreaterThanOrEqual(0.5);
     expect(more.status).toBe('ok');
     expect(more.generous).toBe(false);
-    const light: BeamDemand = { ...beam, start: env(0, 0, 25), span: env(3, 30, 0), end: env(6, 0, 25), vu: { value: 20 } };
+    const light: BeamDemand = only({ ...beam, start: env(0, 0, 25), span: env(3, 30, 0), end: env(6, 0, 25), vu: { value: 20 } });
     const heavy = beamRow(light, beamCtx, { ...p.proposed, bottom: [{ count: 4, dia: 20 }], top: [{ count: 4, dia: 20 }] }, f);
     expect(governingRatio(heavy.verifications)).toBeLessThan(0.5);
     expect(heavy.status).toBe('warn');
