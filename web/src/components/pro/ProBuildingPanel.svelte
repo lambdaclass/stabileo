@@ -17,7 +17,7 @@
   import BuildingReview from './building/BuildingReview.svelte';
   import BuildingLoads from './building/BuildingLoads.svelte';
   import ProGridPanel from './ProGridPanel.svelte';
-  import BuildingStorey from './building/BuildingStorey.svelte';
+  import BuildingDrawButtons from './building/BuildingDrawButtons.svelte';
   import BuildingSelection from './building/BuildingSelection.svelte';
   import HelpTip from '../HelpTip.svelte';
   import { untrack } from 'svelte';
@@ -88,11 +88,11 @@
         </ol>
       </nav>
     {/if}
+    {#if ready}<BuildingDrawButtons {tool} {report} />{/if}
   </div>
 
   {#if missing}<p class="pk-warn bd-need" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>{/if}
   {#if last}<p class="pk-hint bd-result" data-testid="building-result" role="status">{last}</p>{/if}
-  {#if DRAWN.has(tool) && ready}<BuildingStorey />{/if}
   <BuildingSelection />
 
   {#if tool === 'site'}
@@ -100,13 +100,13 @@
   {:else if tool === 'storeys'}
     <ProGridPanel embedded />
   {:else if tool === 'columns'}
-    <BuildingColumns {report} />
+    <BuildingColumns />
   {:else if tool === 'beams'}
-    <BuildingBeams {report} />
+    <BuildingBeams />
   {:else if tool === 'slabs'}
-    <BuildingSlabs {report} />
+    <BuildingSlabs />
   {:else if tool === 'stairs'}
-    <BuildingStairs {report} />
+    <BuildingStairs />
   {:else}
     <BuildingLoads />
     <BuildingReview {issues} />
@@ -118,7 +118,9 @@
 </div>
 
 <style>
-  .bd-head { position: sticky; top: 0; z-index: 3; margin: 0 0 6px; padding: 0 0 6px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
+  /* The panel's top inset is the head's own: with it outside, the head rode up that far before it stuck. */
+  .bd { padding-top: 0; }
+  .bd-head { position: sticky; top: 0; z-index: 3; margin: 0 0 6px; padding: 12px 0 6px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
   .bd-head.closed { padding-bottom: 4px; }
   .bd-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
   .bd-head.closed .bd-bar { margin-bottom: 0; }

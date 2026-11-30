@@ -16,6 +16,7 @@ import { displayUnits } from '../store/display-units.svelte';
 import { loadedSegment } from '../model/loads/load-stretch';
 import { colourCategory, categoryHex, firstGroupIndex } from '../viewport/element-colour';
 import { viewVisibility, visibleElements, visibleNodes, visiblePlates, visibleQuads } from '../store/view-state.svelte';
+import { circulationShellKeys } from '../model/building/circulation-on-plan';
 import * as THREE from 'three';
 import { physicalLayersOf, projectPhysicalFrame } from '../store/physical-frame';
 import { modelStore, uiStore, resultsStore } from '../store';
@@ -1427,10 +1428,13 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
   const selShells = uiStore.selectedShells;
   const drawShells = shellMode !== 'never' && (shellShowAll || selShells.size > 0 || uiStore.selectedPlates.size > 0);
   const shellLabel = selShells.size > 0 && selShells.size <= LABEL_CAP;
+  // The plan draws a stair as a stair: its plates are hidden there, and so are their triads.
+  const drawnApart = drawShells && uiStore.planView3D && uiStore.analysisMode === 'pro' ? circulationShellKeys() : null;
   if (drawShells) {
     const addShellTriad = (key: string, nodeIds: number[]) => {
       const isSel = selShells.has(key);
       if (!shellShowAll && !isSel) return;
+      if (drawnApart?.has(key)) return;
       const verts = nodeIds.map(id => modelStore.nodes.get(id));
       if (verts.some(v => !v) || verts.length < 3) return;
       const axes = shellLocalAxes(verts as Array<{ x: number; y: number; z?: number }>);

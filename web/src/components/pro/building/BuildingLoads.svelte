@@ -11,7 +11,6 @@
   import { sortedLevels, type Level } from '../../../lib/model/grid';
   import { setStoreyLoad, storeyLoad, type StoreyLoad } from '../../../lib/model/building/storey-loads';
   import { OCCUPANCY_TABLE_2025 } from '../../../lib/codes/cirsoc101/live-loads';
-  import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
   import Hint from '../Hint.svelte';
   import BuildingLoadList from './BuildingLoadList.svelte';
@@ -86,7 +85,6 @@
   <h5 class="bl-h">{t('building.loads.precise')}</h5>
   <div class="bl-row">
     <button class="pk-btn" onclick={() => (autoOpen = true)} data-testid="building-loads-auto">{t('autoLoad.autoGenBtn')}</button>
-    <button class="pk-btn" onclick={() => planDraw.start('load')} data-testid="building-loads-draw">{t('building.slab.loads')}</button>
     {#if drawn}<span class="pk-hint">{tp('building.loads.drawnN', { n: drawn })}</span>{/if}
   </div>
   <Hint text={t('building.loads.preciseHint')} />

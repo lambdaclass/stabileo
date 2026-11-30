@@ -71,3 +71,22 @@ deck or soil and material; a load's value and case. A stair shows its section an
 with a new width, risers, finishes, waist, live load or way of modeling, the section following the
 values before they are applied. Each edit is one undo step and goes through the same model the
 members', plates' and specifications' panels show.
+
+On the plan, a stair is drawn as an architect's plan draws it: its treads solid up to where the plan
+cuts it, 1.2 m over its floor, a break line across the flight there and what lies over it dashed, each
+landing outlined over a light fill, and the walking line from a circle at the foot to an arrow at the
+head, labelled to go up; the storey above shows the stair arriving, fainter, labelled to go down. Its
+plates are no longer drawn there, so a flight no longer changes colour where it passes under the
+ceiling's halftone. A click on a stair or a wall in plan takes it whole, where the slab of the ceiling
+over them used to be taken; among plates under the pointer, the storey's own comes before its
+ceiling's slab and what shows from below, and hidden ones are passed over. A stair put on its
+supports as loads can be picked too, and deleting it removes its loads.
+
+While a tool draws on the plan, the pointer is a CAD cross with the figure of what is drawn, and the
+view's mode button shows that figure and stops the drawing when clicked. The panel's drawing buttons
+sit under the steps, held while the panel scrolls, and stop the drawing when pressed again. The
+storey is chosen on the plan's bar, which also shows its template and the scope over equal storeys,
+instead of a card repeated in every step. The bar at the bottom puts what is drawn and how on its
+first line, the next element's typology, section, material and storey on the second, as each
+element's list edits them, and the keys, a right click to stop and a right drag to move the view on
+the last; it can undo the last element placed.

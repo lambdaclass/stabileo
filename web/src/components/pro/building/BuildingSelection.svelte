@@ -25,6 +25,7 @@
   });
   const beams = $derived(picked.filter((g) => g.physical.kind === 'beam'));
   const columns = $derived(picked.filter((g) => g.physical.kind === 'column'));
+  const walls = $derived(picked.filter((g) => g.physical.kind === 'wall'));
   const slabs = $derived(picked.filter((g) => g.physical.kind === 'slab'));
   const one = $derived(beams.length === 1 && picked.length === 1 ? beams[0]! : null);
   const shape = $derived.by(() => { void modelStore.modelVersion; return one ? beamShape(one) : null; });
@@ -126,7 +127,7 @@
     </header>
 
     <div class="bs-row">
-      <button class="pk-btn" onclick={() => twoPoints('move')} disabled={!columns.length && !beams.length} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
+      <button class="pk-btn" onclick={() => twoPoints('move')} disabled={!columns.length && !walls.length && !beams.length} title={t('buildEdit.moveHint')} data-testid="edit-move">{t('buildEdit.move')}</button>
       <button class="pk-btn" onclick={() => twoPoints('copy')} disabled={!beams.length} title={t('buildEdit.copyHint')} data-testid="edit-copy">{t('buildEdit.copy')}</button>
       <button class="pk-btn" onclick={assign} disabled={!beams.length && !slabs.length} title={t('buildEdit.assignHint')} data-testid="edit-assign">{t('buildEdit.assign')}</button>
       <button class="pk-btn bs-del" onclick={() => (parting.length === 2 ? (asking = true) : remove())} data-testid="edit-delete">{t('buildEdit.delete')}</button>

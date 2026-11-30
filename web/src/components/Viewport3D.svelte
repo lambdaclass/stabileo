@@ -34,12 +34,14 @@
   import { currentShellContourField, shellStressInputs } from '../lib/store/shell-contour';
   import { shellComponentValue, shellComponentMeta, shellComponentLabelKey } from '../lib/engine/shell-stress';
   import { toneObject } from '../lib/viewport3d/category-tone';
-  import { toneBelowPlanCut, clearPlanCut, planCutFor, planClipZ, planCutVersion, underPlanFloor } from '../lib/viewport3d/plan-cut';
+  import { toneBelowPlanCut, clearPlanCut, planCutFor, planClipZ, planCutVersion, planPickRank, underPlanFloor } from '../lib/viewport3d/plan-cut';
   import { storeyAt } from '../lib/model/storeys';
   import { viewCategories, type ViewCategory } from '../lib/store/view-categories.svelte';
   import { syncUnderlays } from '../lib/three/underlay-3d';
   import { tracked } from '../lib/model/building/drafting-input';
-  import { planSymbols } from '../lib/viewport3d/plan-symbols';
+  import { planSymbols, stairAt, wallAt } from '../lib/viewport3d/plan-symbols';
+  import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
+  import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
   import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
   import { buildBuildingDetail } from '../lib/three/slab-detail';
@@ -74,6 +76,7 @@
   import PlanDrawBar from './viewport/PlanDrawBar.svelte';
   import PlanGrips from './viewport/PlanGrips.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
+  import { buildingUi } from '../lib/store/building-ui.svelte';
   import { beamSnapPoints, columnSnapPoints } from '../lib/model/building/draw-on-plan';
   import { askAboutNewMember } from '../lib/model/edit/connection-questions';
   import { addThermalLoadIfAny } from '../lib/store/load-ops';
@@ -92,8 +95,9 @@
   import { ElementsBatched } from '../lib/three/elements-batched';
   import { ElementsPicking } from '../lib/three/elements-picking';
   import { fatLineResolution } from '../lib/three/create-element-mesh';
-  import { resolveHitUserData, shellSelectionKey } from '../lib/viewport3d/picking';
-  import { plateOfShell, platesInMarquee } from '../lib/store/physical-plates';
+  import { resolveHitUserData, shellSelectionKey, shownInScene } from '../lib/viewport3d/picking';
+  import { physicalOfShell, plateOfShell, platesInMarquee } from '../lib/store/physical-plates';
+  import { selectPhysical, selectedPhysical } from '../lib/model/building/edit-physical';
   import { selectPiece } from '../lib/store/curved-members';
   import { zoneDraw } from '../lib/store/zone-draw.svelte';
   import { useZoneMap } from '../lib/store/use-zone-map.svelte';
@@ -342,6 +346,8 @@
   // Cursor style based on active tool
   let cursorStyle = $derived.by(() => {
     if (uiStore.measureMode) return 'crosshair';
+    // Drawing on the plan, the cross of a CAD program with the figure of what is drawn.
+    if (planDraw.active) return cadCursor(drawGlyphOf(planDraw.picking ? null : planDraw.kind, planDraw.column));
     if (uiStore.selectMode === 'stress') return 'crosshair';
     // Picking a plate's corners is drawing, as a member is: the cross, not the hand the select
     // and pan tools show over a node.
@@ -1371,7 +1377,7 @@
     const storey = storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ);
     const cut = uiStore.planView3D && uiStore.planCutZ !== null
       ? planCutFor(uiStore.nodeCreateZ, { lowest: storey.lowest, ceiling: storey.ceiling !== null, below: uiStore.planBelow, topZ: planClipZ(uiStore.planCutZ) }) : null;
-    toneBelowPlanCut(planned, cut, [shellsParent]);
+    toneBelowPlanCut(planned, cut, [shellsParent], cut && uiStore.analysisMode === 'pro' ? circulationShellKeys() : undefined);
     nodesInstanced.setClipBelow(cut?.below === 'hidden' ? cut.nodeFloorZ : null);
     elementsBatched.setPlanFloor(cut ? cut.keepFromZ ?? cut.floorZ : null, cut?.below ?? 'hidden');
   }
@@ -1912,6 +1918,7 @@
     uiStore.localAxesMode3D;
     uiStore.shellAxesMode3D;
     uiStore.analysisMode;
+    uiStore.planView3D;
     modelStore.nodes;
     modelStore.elements;
     modelStore.plates;
@@ -2000,12 +2007,14 @@
   let slabSymbolsGroup: THREE.Group | null = null;
   $effect(() => {
     void modelStore.modelVersion; void modelStore.model.groups; void i18n.locale;
+    void uiStore.selectedElements; void uiStore.selectedShells; void uiStore.selectedPlates;
     const on = uiStore.analysisMode === 'pro' && uiStore.planView3D;
     const ceiling = on ? storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling : null;
     if (!scene) return;
     if (slabSymbolsGroup) { scene.remove(slabSymbolsGroup); disposeObject(slabSymbolsGroup); slabSymbolsGroup = null; }
     if (!on) { invalidate(); return; }
-    slabSymbolsGroup = planSymbols(uiStore.nodeCreateZ, ceiling?.z ?? uiStore.nodeCreateZ);
+    const picked = new Set(untrack(() => selectedPhysical()).filter((g) => g.physical.kind === 'stair' || g.physical.kind === 'ramp').map((g) => g.id));
+    slabSymbolsGroup = planSymbols(uiStore.nodeCreateZ, ceiling?.z ?? uiStore.nodeCreateZ, picked);
     if (slabSymbolsGroup) scene.add(slabSymbolsGroup);
     invalidate();
   });
@@ -3476,6 +3485,27 @@
   }
 
   /**
+   * The stair or wall under the pointer on the plan of a storey, taken by its drawing: a stair's
+   * plates are not drawn there, a wall's stand edge-on to the ray, and the ceiling's slab lies over both.
+   */
+  function drawnOnPlanAt(): number | null {
+    if (uiStore.analysisMode !== 'pro' || !uiStore.planView3D) return null;
+    const floor = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(new THREE.Plane(GLOBAL_Z.clone(), -uiStore.nodeCreateZ), floor)) return null;
+    const p = { x: floor.x, y: floor.y };
+    return stairAt(p, uiStore.nodeCreateZ) ?? wallAt(p, storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling?.z ?? uiStore.nodeCreateZ);
+  }
+  /** The plates and shells under the pointer that are drawn, nearest first; on the plan, the storey's own before its ceiling's slab and what shows from below. */
+  function shellHitsUnderPointer(): Array<{ type: string; id: number }> {
+    const hits = raycaster.intersectObjects(shellsParent.children, true)
+      .filter((h) => shownInScene(h.object))
+      .map((h) => resolveHitUserData(h))
+      .filter((ud): ud is { type: string; id: number } => ud !== null && (ud.type === 'physicalPlate' || shellSelectionKey(ud) !== null));
+    if (uiStore.planView3D) hits.sort((a, b) => planPickRank(a) - planPickRank(b));
+    return hits;
+  }
+
+  /**
    * Double-click in PRO opens the quick editor on what is under the pointer: a node first, as
    * a point is the most specific thing at a joint, then a member, then a shell
    * (`ProQuickEdit.svelte`). The two clicks before it have already selected it.
@@ -3504,7 +3534,15 @@
     if (nodeHit !== null && nodeHit !== undefined) { quickEdit.open({ kind: 'node', id: nodeHit }, e.clientX, e.clientY); return; }
     const memberHit = first(elementsParent, ['element'])?.id ?? screenPick(e, 'member');
     if (memberHit !== null && memberHit !== undefined) { quickEdit.open({ kind: 'member', id: memberHit }, e.clientX, e.clientY); return; }
-    const shellHit = first(shellsParent, ['plate', 'quad']);
+    // A stair or wall taken on the plan is edited in its step's list, opened on it by the clicks before.
+    const drawn = drawnOnPlanAt();
+    if (drawn !== null) {
+      const kind = (modelStore.model.groups.get(drawn)?.data as { kind?: string } | undefined)?.kind;
+      buildingUi.tool = kind === 'wall' ? 'columns' : 'stairs';
+      uiStore.proActiveTab = 'building';
+      return;
+    }
+    const shellHit = shellHitsUnderPointer().find((h) => h.type === 'plate' || h.type === 'quad');
     if (shellHit) quickEdit.open({ kind: shellHit.type as 'plate' | 'quad', id: shellHit.id }, e.clientX, e.clientY);
   }
 
@@ -3637,18 +3675,19 @@
      * mesh is only ever the plate; an element of a plate's mesh is the plate when picking plates whole.
      */
     const pickShell = (): boolean => {
-      for (const hit of raycaster.intersectObjects(shellsParent.children, true)) {
-        const ud = resolveHitUserData(hit);
-        if (ud?.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
-        const key = shellSelectionKey(ud);
-        if (key) {
-          const plate = uiStore.shellPickScope === 'plate' ? plateOfShell(key) : null;
-          if (plate !== null) uiStore.selectPlates([plate], addToSel);
-          else uiStore.selectShell(key, addToSel);
-          return true;
-        }
-      }
-      return false;
+      const whole = uiStore.shellPickScope === 'plate';
+      const drawn = whole ? drawnOnPlanAt() : null;
+      if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      const ud = shellHitsUnderPointer()[0];
+      if (!ud) return false;
+      if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
+      const key = shellSelectionKey(ud)!;
+      const plate = whole ? plateOfShell(key) : null;
+      const element = whole && plate === null ? physicalOfShell(key) : null;
+      if (plate !== null) uiStore.selectPlates([plate], addToSel);
+      else if (element !== null) selectPhysical([element], addToSel);
+      else uiStore.selectShell(key, addToSel);
+      return true;
     };
 
     if (sm === 'shells') {

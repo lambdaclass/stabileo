@@ -15664,6 +15664,20 @@ const tr: Translations = {
   "building.elements.loads": "Planda çizilen yükler",
   "building.elements.value": "Değer",
   "building.elements.case": "Yük durumu",
+  "building.fixBaseHint": "Tabanda ankastre: kolon tabanı dönmez; işaretsizken mafsallıdır",
+  "building.fixedPointShort": "Sabit nokta",
+  "planDraw.beamWidthFromDrawing": "Genişlik çizilen veya yakalanan dikdörtgenden gelir",
+  "planDraw.fromDrawing": "çizimden",
+  "planDraw.sizeFromDrawing": "Çizimden kesit",
+  "planDraw.materialHint": "Bundan sonra çizilen bu türdeki her elemanın malzemesi; her birininki kendi listesinde değiştirilir",
+  "planDraw.method": "Yöntem",
+  "planDraw.rightDragPans": "Sağ tıkla sürükle: görünümü kaydır",
+  "planDraw.undoLast": "Sonuncuyu geri al",
+  "planMarks.down": "İNİŞ",
+  "viewport.clickToStopDrawing": "Çizmeyi bırakmak için tıklayın",
+  "viewport.modeDrawing": "Çiziliyor: {kind}",
+  "building.draw.tools": "Çizim araçları",
+  "building.draw.stop": "Bitir",
 };
 
 export default tr;

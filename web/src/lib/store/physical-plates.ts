@@ -69,6 +69,15 @@ export function plateOfShell(key: string): number | null {
   return null;
 }
 
+/** The physical element other than a plate (a stair, a ramp, a wall) whose mesh holds the shell `key`. */
+export function physicalOfShell(key: string): number | null {
+  const kind = key[0] === 'q' ? 'quads' : key[0] === 'p' ? 'plates' : null;
+  const id = Number(key.slice(1));
+  if (!kind || !Number.isFinite(id)) return null;
+  for (const g of modelStore.model.groups.values()) if (physicalDataOf(g) && !plateSurfaceOf(g) && g.members[kind]?.includes(id)) return g.id;
+  return null;
+}
+
 /** The selection keys of a plate's shells. */
 export function plateShellKeys(id: number): string[] {
   const g = modelStore.model.groups.get(id);

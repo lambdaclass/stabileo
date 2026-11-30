@@ -2,7 +2,7 @@
  * Everything the plan view of a storey draws over the model, as a plan of formwork: the slabs of
  * its ceiling (crossed, ribbed, raised), the beams' released ends and the loads drawn there, the
  * boundaries dashed, the concrete columns and walls cut through hatched (a composite one with its steel profile inside), each column and beam named with its size (a
- * steel one with its profile), and the stairs that start on its floor with their risers and arrow.
+ * steel one with its profile), and the stairs that start on its floor or arrive at it, as a plan draws them (`stair-plan.ts`).
  */
 import * as THREE from 'three';
 import { modelStore } from '../store/model.svelte';
@@ -10,7 +10,7 @@ import { physicalGroups } from '../store/physical';
 import { physicalPlates } from '../store/physical-plates';
 import { t } from '../i18n';
 import { buildSlabSymbols, type SlabSymbol } from '../three/slab-symbols';
-import { buildPlanMarks, type PlanLabel, type StairMark } from '../three/plan-marks';
+import { buildPlanMarks, type PlanLabel } from '../three/plan-marks';
 import { releasedEnds, beamShape } from '../model/building/edit-physical';
 import { planLoadSymbols } from '../model/building/load-on-plan';
 import { supportsAtLevel, supportCorners } from '../model/building/plan-supports';
@@ -20,6 +20,7 @@ import { profileOutline } from '../model/building/catalogue-section';
 import { boundariesAt } from '../model/building/boundary-on-plan';
 import { storedCirculations } from '../model/building/circulation-on-plan';
 import type { P2 } from '../model/building/draw-on-plan';
+import { insideFootprint, stairPlan, STAIR_CUT_M } from '../model/building/stair-plan';
 
 const COLOR = { concrete: '#b8c2ca', steel: '#8fb6e6', timber: '#d1a878', other: '#b8c2ca' } as const;
 const cm = (m: number) => Math.round(m * 100);
@@ -37,7 +38,7 @@ const familyOf = (materialId: number | undefined) => {
 };
 
 /** The columns and walls standing up to `ceiling`, and the beams on it: hatch for the concrete ones, a label for each. */
-function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[]; profiles: P2[][] } {
+function cutAndNamed(ceiling: number, clear: readonly P2[][] = []): { hatch: P2[][]; labels: PlanLabel[]; profiles: P2[][] } {
   const hatch: P2[][] = [], labels: PlanLabel[] = [], profiles: P2[][] = [];
   const groups = new Map(physicalGroups().map((g) => [g.name, g]));
   for (const s of supportsAtLevel(ceiling)) {
@@ -70,27 +71,48 @@ function cutAndNamed(ceiling: number): { hatch: P2[][]; labels: PlanLabel[]; pro
       const len = Math.hypot(j.x - i.x, j.y - i.y);
       if (len > longest) { longest = len; mid = { x: (i.x + j.x) / 2, y: (i.y + j.y) / 2 }; }
     }
-    labels.push({ at: { x: mid.x + v.x * off, y: mid.y + v.y * off }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
+    // On the side clear of a stair's plan, so its name and the stair's do not overlap.
+    const side = insideFootprint({ x: mid.x + v.x * off, y: mid.y + v.y * off }, clear) ? -1 : 1;
+    labels.push({ at: { x: mid.x + v.x * off * side, y: mid.y + v.y * off * side }, text: `${g.name} ${size}`.trim(), color: COLOR[fam] });
   }
   return { hatch, labels, profiles };
 }
 
-/** The stairs and ramps whose foot is on `floor`, laid out again from what they were drawn with. */
-function stairsFrom(floor: number): StairMark[] {
-  return storedCirculations().filter((s) => Math.abs(s.circulation.zFrom - floor) < 1e-6).map((s) => ({ layout: s.layout, width: s.circulation.width, up: t('planMarks.up') }));
+/** The stairs and ramps that start on `floor`, and those that arrive at it from the storey below, as the plan draws them. */
+function stairsAt(floor: number): Array<{ id: number; arriving: boolean; plan: ReturnType<typeof stairPlan> }> {
+  return storedCirculations().flatMap((s) => {
+    const c = s.circulation;
+    const departing = Math.abs(c.zFrom - floor) < 1e-6, arriving = Math.abs(c.zTo - floor) < 1e-6;
+    return departing || arriving ? [{ id: s.id, arriving: !departing, plan: stairPlan(s.layout, c.width, c.zFrom + STAIR_CUT_M, c.path) }] : [];
+  });
+}
+
+/** The wall standing up to `ceiling` whose cut on the plan holds `p`: seen from above, a ray only grazes its plate. */
+export function wallAt(p: P2, ceiling: number): number | null {
+  const byName = new Map(physicalGroups().filter((g) => g.physical.kind === 'wall').map((g) => [g.name, g.id]));
+  for (const s of supportsAtLevel(ceiling)) if (s.kind === 'wall' && s.name && insideFootprint(p, [supportCorners(s)])) return byName.get(s.name) ?? null;
+  return null;
+}
+
+/** The stair or ramp starting on `floor` whose plan holds `p`, which a click on the plan takes. */
+export function stairAt(p: P2, floor: number): number | null {
+  return stairsAt(floor).find((s) => !s.arriving && insideFootprint(p, s.plan.footprint))?.id ?? null;
 }
 
 /** The plan view's symbols for the storey from `floor` to `ceiling` (the same level on the top one). */
-export function planSymbols(floor: number, ceiling: number): THREE.Group | null {
+export function planSymbols(floor: number, ceiling: number, selected: ReadonlySet<number> = new Set()): THREE.Group | null {
   const group = new THREE.Group();
   group.name = 'planSymbols';
   group.userData.noPick = true;
   const slabs = buildSlabSymbols(slabsAt(ceiling), releasedEnds().filter((r) => Math.abs(r.z - ceiling) < 1e-6), planLoadSymbols(ceiling), ceiling);
   if (slabs) group.add(slabs);
-  const named = cutAndNamed(ceiling);
+  const stairs = stairsAt(floor);
+  const named = cutAndNamed(ceiling, stairs.flatMap((st) => st.plan.footprint));
   const drops = physicalPlates().filter((e) => Math.abs((modelStore.nodes.get(e.group.members.nodes?.[0] ?? -1)?.z ?? NaN) - ceiling) < 1e-6).flatMap((e) => (e.surface.zones ?? []).map((z) => z.outline.map(([x, y]) => ({ x, y }))));
   const dashed = boundariesAt(ceiling).flatMap((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)); return p && q ? [[{ x: p.x, y: p.y }, { x: q.x, y: q.y }] as [P2, P2]] : []; });
-  const marks = buildPlanMarks({ ...named, stairs: stairsFrom(floor), dashed, drops, z: ceiling - 0.004 });
+  const text = { up: t('planMarks.up'), down: t('planMarks.down') };
+  const marks = buildPlanMarks({ ...named, stairs: stairs.map((st) => ({ plan: st.plan, z: floor + 0.02, arriving: st.arriving, selected: selected.has(st.id), text })), dashed, drops, z: ceiling - 0.004 });
   if (marks) group.add(marks);
   return group.children.length ? group : null;
 }
+

@@ -15377,6 +15377,20 @@ const hu: Translations = {
   "building.elements.loads": "Alaprajzon rajzolt terhek",
   "building.elements.value": "Érték",
   "building.elements.case": "Tehereset",
+  "building.fixBaseHint": "Alul befogott: az oszloptalp nem fordul el; jelöletlenül csuklós",
+  "building.fixedPointShort": "Fix pont",
+  "planDraw.beamWidthFromDrawing": "A szélesség a rajzolt vagy befogott téglalapból adódik",
+  "planDraw.fromDrawing": "a rajzból",
+  "planDraw.sizeFromDrawing": "Keresztmetszet a rajzból",
+  "planDraw.materialHint": "Az ezentúl rajzolt, ilyen fajtájú elemek anyaga; az egyesekét a listájukban lehet módosítani",
+  "planDraw.method": "Módszer",
+  "planDraw.rightDragPans": "Jobb gombbal húzva: a nézet mozgatása",
+  "planDraw.undoLast": "Az utolsó visszavonása",
+  "planMarks.down": "LE",
+  "viewport.clickToStopDrawing": "Kattintson a rajzolás befejezéséhez",
+  "viewport.modeDrawing": "Rajzolás: {kind}",
+  "building.draw.tools": "Rajzeszközök",
+  "building.draw.stop": "Befejezés",
 };
 
 export default hu;

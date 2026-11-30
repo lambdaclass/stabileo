@@ -173,3 +173,9 @@ export function worldPerPixel(camera: THREE.Camera, point: THREE.Vector3, height
   const d = c.position.distanceTo(point);
   return (2 * d * Math.tan((c.fov * Math.PI) / 360)) / Math.max(heightPx, 1);
 }
+
+/** Whether `o` and every parent of it are drawn: a ray meets hidden objects as well. */
+export function shownInScene(o: THREE.Object3D | null): boolean {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
+}
