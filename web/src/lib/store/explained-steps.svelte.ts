@@ -90,6 +90,7 @@ function optionsOf(id: string): Record<string, boolean> {
 
 function build(id: string): void {
   const m = methodById(id);
+  const launching = view === null;
   view = 'doc';
   doc = null; error = null;
   if (!m?.build) { error = tx('steps.view.failed'); return; }
@@ -98,7 +99,7 @@ function build(id: string): void {
   const ok = m.applies(ctx);
   if (!ok.ok) {
     error = ok.reason;
-    if (fromTool && ok.issue) {
+    if (fromTool && launching && ok.issue) {
       view = null;
       uiStore.toast(tp(ok.reason.key, ok.reason.params), 'error');
     }

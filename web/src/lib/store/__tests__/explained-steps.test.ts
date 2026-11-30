@@ -67,7 +67,7 @@ it('#2491 refuses a tool launch of a withheld method with a toast and opens noth
   expect(uiStore.toasts.at(-1)!.type).toBe('error');
 });
 
-it.fails.each(['refresh', 'setOption', 'setParam'] as const)('known wrong result: #2491 keeps a tool-opened document open with its reason when a %s finds the method withheld', async (how) => {
+it.each(['refresh', 'setOption', 'setParam'] as const)('#2491 keeps a tool-opened document open with its reason when a %s finds the method withheld', async (how) => {
   const top = await portalWithoutLoads();
   explainedSteps.openMethod('plasticKinematic', 'tool');
   expect(explainedSteps.view).toBe('doc');
