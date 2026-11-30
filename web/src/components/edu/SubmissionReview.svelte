@@ -35,7 +35,8 @@
     if (spec && !engineReady) void initSolver().then(() => { engineReady = true; }, () => { engineFailed = true; });
   });
   const remark = $derived(engineReady && spec ? remarkSubmission(spec, submission) : null);
-  const rows = $derived<RemarkedAnswer[]>(remark?.answers ?? submission.answers.map((a) => ({ ...a, recorded: a.outcome })));
+  const unverified = $derived(!!spec && engineReady && !remark);
+  const rows = $derived<RemarkedAnswer[]>(remark?.answers ?? submission.answers.map((a) => ({ ...a, recorded: a.outcome, ...(unverified ? { outcome: 'pending' as const } : {}) })));
   const score = $derived(scoreOf({ ...submission, answers: rows }));
   const variantText = $derived(spec && remark?.variant ? describeVariant(spec, remark.variant) : '');
 

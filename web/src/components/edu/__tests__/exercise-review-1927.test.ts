@@ -340,7 +340,7 @@ it('known wrong result: #1927 — the grading mode is part of the exercise revis
   expect(exerciseRevision(graded)).toBe(exerciseRevision(variantOf(exercise(), 1)));
 });
 
-it.skip('known wrong result: #1927 — a submission that cannot be marked again does not show the student file\'s own verdicts', async () => {
+it('known wrong result: #1927 — a submission that cannot be marked again does not show the student file\'s own verdicts', async () => {
   const spec = exercise();
   spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
   const submission = examSubmission(spec, 0, [
