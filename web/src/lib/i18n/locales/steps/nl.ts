@@ -904,7 +904,7 @@ const stepsNl: Translations = {
   "steps.cuts.tab.endI": "Uiteinde {n}",
   "steps.cuts.tab.endJ": "Uiteinde {n}",
   "steps.cuts.tab.extreme": "Stationair punt van M (V = 0). Het is een extreem als V van teken wisselt.",
-  "steps.cuts.tab.caption": "N, V en M aan de uiteinden van elke staaf en bij de maxima of minima van het moment binnen de segmenten.",
+  "steps.cuts.tab.caption": "N, V en M aan de uiteinden van elke staaf en bij de stationaire punten van het moment (V = 0) binnen de segmenten.",
   "steps.cuts.tab.compareStatics": "Omdat de reacties uit evenwicht kwamen, hangen deze waarden alleen van de statica af en komen ze op afronding na overeen met de matrixmethode.",
   "steps.cuts.tab.compareRef": "Een deel van de uitgangsgegevens (de reacties of de staafeindkrachten) kwam uit de matrixoplossing, dus overeenstemming is te verwachten. De vergelijking bevestigt dat de sneden de snedekrachten van die oplossing over de hele constructie reproduceren.",
   "steps.cuts.dia.intro": "De lijnen worden getekend uit de wetten van elk segment. Elk wordt uitgezet aan de −y-zijde van de staaf waar de waarde positief is, zodat het moment aan de kant van de vezel op trek ligt.",

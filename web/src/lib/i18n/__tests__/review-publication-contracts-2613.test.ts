@@ -142,3 +142,32 @@ it.each(['de', 'fr', 'hu'])('known wrong result: #2613 — %s uses decimal comma
     expect(allDictFor(locale)[prefix + 'rupture']).toContain('0,75·');
   }
 });
+
+it.each(['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'])('known wrong result: #2613 — %s cuts table caption names the V = 0 stationary rows, not only extrema', (locale) => {
+  const caption = allDictFor(locale)['steps.cuts.tab.caption'];
+  expect(caption).toMatch(/[(（]V = 0[)）]/);
+  expect(caption).not.toMatch(/máximos|maxima|minima|maximum|minimum|最大值|maximumain|massimi/i);
+});
+
+const trussExtraTerms: Record<string, RegExp> = {
+  es: /temperatura, resortes y desplazamientos impuestos/, en: /temperature, spring and prescribed-displacement terms/,
+  pt: /temperatura, molas e deslocamentos impostos/, de: /Temperatur, Federn und vorgeschriebenen Verschiebungen/,
+  fr: /température, de ressorts et de déplacements imposés/, hu: /hőmérsékleti, rugó- és előírt elmozdulási/,
+  tr: /sıcaklık, yay ve öngörülen yer değiştirme/, zh: /温度、弹簧和给定位移/, it: /termici, delle molle e dei cedimenti/,
+  nl: /temperatuur, veren en voorgeschreven verplaatsingen/,
+};
+
+it.each(Object.keys(trussExtraTerms))('known wrong result: #2613 — %s keeps the truss temperature, spring and settlement terms beside the axial term', (locale) => {
+  expect(allDictFor(locale)['steps.deformation.axialTrussAlways']).toMatch(trussExtraTerms[locale]);
+});
+
+const jointReactionsFallback: Record<string, RegExp> = {
+  es: /si no, empieza por un nudo resoluble/, en: /otherwise it starts at a solvable joint/, pt: /senão, começa por um nó resolúvel/,
+  de: /sonst beginnt das Verfahren an einem lösbaren Knoten/, fr: /sinon elle commence par un nœud résoluble/,
+  hu: /ha nem, egy megoldható csomópontból indul/, tr: /değilse çözülebilir bir düğümden başlar/, zh: /否则从一个可解的结点开始/,
+  it: /altrimenti inizia da un nodo risolvibile/, nl: /Anders begint de methode bij een oplosbare knoop/,
+};
+
+it.each(Object.keys(jointReactionsFallback))('known wrong result: #2613 — %s joints method does not promise reactions from global equilibrium in every truss', (locale) => {
+  expect(allDictFor(locale)['steps.m.joints.help']).toMatch(jointReactionsFallback[locale]);
+});

@@ -102,7 +102,7 @@ export const es: Translations = {
   'steps.cuts.tab.endI': 'Extremo {n}',
   'steps.cuts.tab.endJ': 'Extremo {n}',
   'steps.cuts.tab.extreme': 'Punto estacionario de M (V = 0). Solo es un extremo si V cambia de signo.',
-  'steps.cuts.tab.caption': 'N, V y M en los extremos de cada barra y en los máximos o mínimos del momento dentro de los tramos.',
+  'steps.cuts.tab.caption': 'N, V y M en los extremos de cada barra y en los puntos estacionarios del momento (V = 0) dentro de los tramos.',
   'steps.cuts.tab.compareStatics': 'Como las reacciones salieron del equilibrio, estos valores dependen sólo de la estática y coinciden con los del método matricial salvo por el redondeo.',
   'steps.cuts.tab.compareRef': 'Parte de los datos de partida (las reacciones o los esfuerzos en los extremos de las barras) vino de la resolución matricial, así que la coincidencia es esperable. La comparación confirma que los cortes reproducen los esfuerzos de ese cálculo en toda la estructura.',
 
@@ -213,7 +213,7 @@ export const en: Translations = {
   'steps.cuts.tab.endI': 'End {n}',
   'steps.cuts.tab.endJ': 'End {n}',
   'steps.cuts.tab.extreme': 'Stationary point of M (V = 0). It is an extremum if V changes sign.',
-  'steps.cuts.tab.caption': 'N, V and M at the ends of each member and at the maxima or minima of the moment inside the segments.',
+  'steps.cuts.tab.caption': 'N, V and M at the ends of each member and at the stationary points of the moment (V = 0) inside the segments.',
   'steps.cuts.tab.compareStatics': 'Since the reactions came from equilibrium, these values depend on statics only and agree with the matrix method up to rounding.',
   'steps.cuts.tab.compareRef': 'Part of the starting data (the reactions or the member end forces) came from the matrix solve, so agreement is expected. The comparison confirms that the cuts reproduce that solution\'s internal forces over the whole structure.',
 
@@ -324,7 +324,7 @@ export const pt: Translations = {
   'steps.cuts.tab.endI': 'Extremidade {n}',
   'steps.cuts.tab.endJ': 'Extremidade {n}',
   'steps.cuts.tab.extreme': 'Ponto estacionário de M (V = 0). É um extremo se V mudar de sinal.',
-  'steps.cuts.tab.caption': 'N, V e M nas extremidades de cada barra e nos máximos ou mínimos do momento dentro dos trechos.',
+  'steps.cuts.tab.caption': 'N, V e M nas extremidades de cada barra e nos pontos estacionários do momento (V = 0) dentro dos trechos.',
   'steps.cuts.tab.compareStatics': 'Como as reações saíram do equilíbrio, estes valores dependem só da estática e coincidem com os do método matricial a menos do arredondamento.',
   'steps.cuts.tab.compareRef': 'Parte dos dados de partida (as reações ou os esforços nas extremidades das barras) veio da resolução matricial, então a coincidência é esperada. A comparação confirma que os cortes reproduzem os esforços desse cálculo em toda a estrutura.',
 

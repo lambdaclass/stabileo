@@ -904,7 +904,7 @@ const stepsIt: Translations = {
   "steps.cuts.tab.endI": "Estremità {n}",
   "steps.cuts.tab.endJ": "Estremità {n}",
   "steps.cuts.tab.extreme": "Punto stazionario di M (V = 0). È un estremo se V cambia segno.",
-  "steps.cuts.tab.caption": "N, V e M alle estremità di ogni asta e nei massimi o minimi del momento all’interno dei tratti.",
+  "steps.cuts.tab.caption": "N, V e M alle estremità di ogni asta e nei punti stazionari del momento (V = 0) all’interno dei tratti.",
   "steps.cuts.tab.compareStatics": "Poiché le reazioni derivano dall’equilibrio, questi valori dipendono solo dalla statica e concordano con il metodo matriciale a meno degli arrotondamenti.",
   "steps.cuts.tab.compareRef": "Parte dei dati di partenza (le reazioni o le forze di estremità delle aste) deriva dalla soluzione matriciale, quindi la concordanza è attesa. Il confronto conferma che le sezioni riproducono le sollecitazioni di quella soluzione su tutta la struttura.",
   "steps.cuts.dia.intro": "I diagrammi sono tracciati dalle leggi di ciascun tratto. Ognuno è tracciato sul lato −y dell’asta dove il valore è positivo, quindi il momento sta dal lato della fibra tesa.",
