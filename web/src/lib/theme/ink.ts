@@ -5,6 +5,7 @@
  */
 
 let light = false;
+const CACHE_MAX = 4096;
 const cache = new Map<string, string>();
 const cacheHex = new Map<number, number>();
 
@@ -85,6 +86,7 @@ export function ink(c: string): string {
   if (hit) return hit;
   const p = parse(c);
   const out = p ? fmt(toLight(p)) : c;
+  if (cache.size >= CACHE_MAX) cache.clear();
   cache.set(c, out);
   return out;
 }
@@ -115,16 +117,23 @@ export function themeCanvas(ctx: CanvasRenderingContext2D): CanvasRenderingConte
     for (let o = Object.getPrototypeOf(ctx); o && !d; o = Object.getPrototypeOf(o)) d = Object.getOwnPropertyDescriptor(o, prop);
     if (!d?.set || !d.get) continue;
     const { get, set } = d;
+    const given = new Map<unknown, unknown>();
     Object.defineProperty(ctx, prop, {
       configurable: true,
-      get() { return get.call(this); },
-      set(v: unknown) { set.call(this, typeof v === 'string' ? ink(v) : v); },
+      get() { const shown = get.call(this); return given.get(shown) ?? shown; },
+      set(v: unknown) {
+        set.call(this, typeof v === 'string' ? ink(v) : v);
+        if (typeof v === 'string') given.set(get.call(this), v);
+      },
     });
   }
   return ctx;
 }
 
-export function themedContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+export function themedContext(canvas: HTMLCanvasElement, plain = false): CanvasRenderingContext2D | null {
   const ctx = canvas.getContext('2d');
-  return ctx ? themeCanvas(ctx) : null;
+  return ctx && !plain ? themeCanvas(ctx) : ctx;
 }
+
+/** For colours already right for the theme on screen (read from CSS tokens), and for white masks tinted later. */
+export const plainContext = (canvas: HTMLCanvasElement) => themedContext(canvas, true);

@@ -106,7 +106,7 @@
         var stLight = stPref === 'light' || (stPref !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
         var stEditor = /^\/app(\/|$)/.test(location.pathname);
         if (stEditor || stLight) document.documentElement.dataset.theme = stLight ? 'light' : 'dark';
-        if (stLight) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f7fa');
+        if (stLight || stEditor) document.querySelector('meta[name="theme-color"]').setAttribute('content', stLight ? '#f4f7fa' : '#23272f');
       } catch (e) {}
     </script>
   </head>

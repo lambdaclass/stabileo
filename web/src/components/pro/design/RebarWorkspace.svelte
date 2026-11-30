@@ -537,7 +537,7 @@
     position: absolute; inset: auto 0 1rem 0; margin: 0 auto; width: max-content;
     display: flex; align-items: center; gap: 0.5rem;
     padding: 0.4rem 0.8rem; border-radius: 999px;
-    background: var(--st-surface-2, var(--st-surface-2)); border: 1px solid var(--st-border, var(--st-hair-strong));
+    background: var(--st-surface-2); border: 1px solid var(--st-border, var(--st-hair-strong));
     color: var(--text, #d7dce6); font-size: 0.76rem; pointer-events: none; z-index: 2;
   }
   .spinner {

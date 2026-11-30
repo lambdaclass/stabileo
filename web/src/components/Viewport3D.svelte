@@ -4958,7 +4958,7 @@
     cursor: pointer;
   }
 
-  .coord-btn-cancel:hover { background: var(--st-surface-3); }
+  .coord-btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
   .diagram-legend {
     position: absolute;

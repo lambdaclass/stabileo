@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { COLORS } from '../three/selection-helpers';
-import { themedContext } from '../theme/ink';
+import { plainContext } from '../theme/ink';
 
 const RING_PX = 24;
 
@@ -19,7 +19,7 @@ function ring(): THREE.Texture {
   const size = 64;
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const g = themedContext(c)!;
+  const g = plainContext(c)!;
   g.strokeStyle = '#ffffff';
   g.lineWidth = 7;
   g.beginPath();

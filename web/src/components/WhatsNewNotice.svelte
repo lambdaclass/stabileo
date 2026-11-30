@@ -39,7 +39,7 @@
     box-sizing: border-box;
     padding: 0.8rem 0.9rem;
     background: var(--st-surface-2, #1e2430);
-    color: var(--st-text, var(--st-text));
+    color: var(--st-text);
     border: 1px solid var(--st-warn, #d9a441);
     border-radius: var(--st-radius, 6px);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -55,9 +55,9 @@
     font-size: 0.75rem;
     padding: 0.3rem 0.7rem;
     border-radius: var(--st-radius, 6px);
-    border: 1px solid var(--st-hair-strong, var(--st-hair-strong));
+    border: 1px solid var(--st-hair-strong);
     background: transparent;
-    color: var(--st-text, var(--st-text));
+    color: var(--st-text);
     cursor: pointer;
     text-decoration: none;
   }

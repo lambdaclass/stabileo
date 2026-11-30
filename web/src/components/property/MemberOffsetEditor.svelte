@@ -117,7 +117,7 @@
   .mo-clear { color: var(--st-danger); border-color: color-mix(in srgb, var(--st-danger) 40%, transparent); background: transparent; }
   .mo-clear:disabled { opacity: 0.4; cursor: not-allowed; }
   .mo-active { font-size: 0.66rem; color: var(--st-value); }
-  .mo-warn { font-size: 0.66rem; color: #e0a030; font-style: italic; }
+  .mo-warn { font-size: 0.66rem; color: var(--st-warn); font-style: italic; }
   /* In the PRO panel kit: tokens, no rule, the card's own heading. */
   .mo.bare { border-top: none; padding-top: 0; gap: 0.45rem; }
   .mo.bare .mo-row label { font-size: 0.7rem; color: var(--st-text-2); }

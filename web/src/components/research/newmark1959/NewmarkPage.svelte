@@ -122,8 +122,8 @@
       <div class="chart" bind:clientWidth={chartWidth}>
         <svg viewBox="0 0 500 {chartHeight}" role="img" aria-label={s.alt} style:font-size="{font}px">
           <path d="M45,{top} V{axis} H480" fill="none" stroke="currentColor" />
-          <path d={exactCurve()} fill="none" stroke="var(--rs-plot-exact)" stroke-width="2" />
-          <path d={curve(run.u)} fill="none" stroke="var(--rs-plot-run)" stroke-width="2" stroke-dasharray="5 3" />
+          <path d={exactCurve()} fill="none" style:stroke="var(--rs-plot-exact)" stroke-width="2" />
+          <path d={curve(run.u)} fill="none" style:stroke="var(--rs-plot-run)" stroke-width="2" stroke-dasharray="5 3" />
           {#each [0, 10, 20] as value}<text x="39" y={y(value / 1000) + font / 3} text-anchor="end">{nf(value, 0)}</text>{/each}
           {#each [0, 2, 4] as cycle}<text x={x(cycle * period)} y={axis + font + 2} text-anchor="middle">{nf(cycle * period, 2)}</text>{/each}
           <text x="5" y={font}>mm</text><text x="480" y={axis + 2 * font + 6} text-anchor="end">{s.time}</text>

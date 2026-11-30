@@ -309,7 +309,7 @@
     background: var(--st-surface-3);
     color: var(--st-text-2);
   }
-  .btn-cancel:hover { background: var(--st-surface-3); }
+  .btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
   .btn-profile {
     width: 100%;

@@ -1508,7 +1508,7 @@
   }
   .ssp-sc-icon { color: var(--st-value); font-size: 0.95rem; line-height: 1; }
   .ssp-sc-head { color: var(--st-value); font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
-  .ssp-sc-body { color: #9fbfbc; font-size: 0.66rem; line-height: 1.4; }
+  .ssp-sc-body { color: color-mix(in srgb, var(--st-value) 40%, var(--st-text-2)); font-size: 0.66rem; line-height: 1.4; }
   .ssp-sc-nums { display: block; margin-top: 3px; font-family: monospace; color: var(--st-value); }
 
   .ssp-deviation {
@@ -1519,7 +1519,7 @@
   }
   .ssp-dev-icon { color: var(--st-amber-text); font-size: 0.95rem; line-height: 1; font-weight: 700; }
   .ssp-dev-head { color: var(--st-amber-text); font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
-  .ssp-dev-body { color: #b8a97f; font-size: 0.66rem; line-height: 1.4; }
+  .ssp-dev-body { color: color-mix(in srgb, var(--st-amber-text) 40%, var(--st-text-2)); font-size: 0.66rem; line-height: 1.4; }
   .ssp-dev-nums { display: block; margin-top: 3px; font-family: monospace; color: var(--st-amber-text); }
 
   .ssp-header {

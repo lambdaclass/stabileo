@@ -9,6 +9,7 @@ const lightness = (rgb: string) => {
 class FakeContext {
   #fill = '';
   #stroke = '';
+  get painted(): string { return this.#fill; }
   get fillStyle(): string { return this.#fill; }
   set fillStyle(v: string) { this.#fill = v; }
   get strokeStyle(): string { return this.#stroke; }
@@ -50,7 +51,12 @@ describe('colours drawn for the dark ground, on the light one', () => {
     setInkTheme(true);
     const ctx = themeCanvas(new FakeContext() as unknown as CanvasRenderingContext2D);
     ctx.fillStyle = '#ffffff';
-    expect(lightness(ctx.fillStyle as string)).toBeLessThan(0.15);
+    expect(lightness((ctx as unknown as FakeContext).painted)).toBeLessThan(0.15);
+    expect(ctx.fillStyle, 'it reads back what it was given, so saving and setting it again converts nothing twice').toBe('#ffffff');
+    const kept = ctx.fillStyle;
+    ctx.fillStyle = '#000000';
+    ctx.fillStyle = kept;
+    expect(lightness((ctx as unknown as FakeContext).painted)).toBeLessThan(0.15);
     const gradient = {} as CanvasGradient;
     ctx.strokeStyle = gradient;
     expect(ctx.strokeStyle).toBe(gradient);
