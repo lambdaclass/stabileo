@@ -23,7 +23,7 @@ const tieByHand = (r: ReturnType<typeof footingRow>) =>
 
 describe('a deep two-pile cap\'s tie from its heavier side', () => {
   for (const My of [120, -120]) {
-    it.skip(`known wrong result: #2670 My = ${My}: the tie is the heavier pile's R·a/z, whichever side it is on`, () => {
+    it(`My = ${My}: the tie is the heavier pile's R·a/z, whichever side it is on`, () => {
       const r = footingRow(demand(700, My), ctx, undefined, fmt);
       expect(r.cap!.piles).toHaveLength(2);
       expect(r.cap!.deep).toBe(true);
@@ -47,7 +47,7 @@ describe('a cap at a property line, its column past its piles, proposed for the 
     piles: { ...spec, capacity: 0, source: 'layers', strata: ground }, edge: { anchor: [side, 0], source: 'lines', balance: 'eccentric', partners: [] },
   });
   for (const side of [1, -1] as const) {
-    it.skip(`known wrong result: #2670 anchor [${side}, 0]: every tie and minimum the cap reports is met by the mesh it was given`, () => {
+    it(`anchor [${side}, 0]: every tie and minimum the cap reports is met by the mesh it was given`, () => {
       const r = footingRow(atLine(side), counted, undefined, fmt);
       const t = r.cap!.stm!;
       expect(t).not.toBeNull();

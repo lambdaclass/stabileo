@@ -274,7 +274,8 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   if (deep) {
     const z = 0.9 * dd, col = cols[0]!;
     const theta = Math.min(...piles.map((p) => Math.atan2(z, Math.max(1e-6, Math.hypot(p[0] - col.x, p[1] - col.y))))) * 180 / Math.PI;
-    const tie = (dir: Axis) => Math.max(0, ...byCombo.map((k) => piles.reduce((t, p, i) => t + (along(dir, p) > along(dir, col) ? k.R[i]! * (along(dir, p) - along(dir, col)) / z : 0), 0)));
+    const side = (dir: Axis, sd: 1 | -1, k: (typeof byCombo)[number]) => piles.reduce((t, p, i) => { const a = sd * (along(dir, p) - along(dir, col)); return t + (a > 0 ? k.R[i]! * a / z : 0); }, 0);
+    const tie = (dir: Axis) => Math.max(0, ...byCombo.flatMap((k) => [side(dir, 1, k), side(dir, -1, k)]));
     const tx = tie('x'), ty = tie('y'), Ap = (Math.PI * D * D) / 4;
     const banded = (dir: Axis) => bandLines(piles, dir).length > 0;
     const laid = (dir: Axis) => meshArea(dir, { B: a.B, L: a.L, ex: 0, ey: 0 }, dir === 'x' ? a.x : a.y, cover);
@@ -382,23 +383,34 @@ export function capMeshes(d: FootingDemand, c: FootingContext, a: FootingAdopted
     if (JSON.stringify([nx, ny]) === JSON.stringify([x, y])) break;
     x = { dia: nx.dia, spacing: nx.spacing }; y = { dia: ny.dia, spacing: ny.spacing };
   }
-  const r = analyseCap(d, c, { ...a, x, y }, code), t = r.result.stm;
-  if (!t) return { x, y };
+  const r = analyseCap(d, c, { ...a, x, y }, code);
+  if (!r.result.stm) return { x, y };
   const size = { B: a.B, L: a.L, ex: 0, ey: 0 }, s = footingSpacing(c, a.h).s;
-  const banded = (dir: Axis, m: FootingMesh): FootingMesh => {
-    const lines = bandLines(a.piles.at, dir), tie = dir === 'x' ? t.asx : t.asy;
+  const banded = (dir: Axis, m: FootingMesh, q: CapAnalysis): FootingMesh => {
+    const t = q.result.stm!, lines = bandLines(a.piles.at, dir), tie = dir === 'x' ? t.asx : t.asy;
     if (!lines.length || tie <= 1e-9) return m;
     const tries = list.filter((dia) => dia >= m.dia), top = tries[tries.length - 1] ?? m.dia;
     const band = (dia: number) => { const width = bandWidth(a.piles.diameter, c.cover, dia), count = Math.max(2, Math.ceil(tie / lines.length / barArea(dia) - 1e-9)); return { width, count, pitch: (width - dia / 1000) / (count - 1) }; };
     const dia = [0.1, 0.075, 0].flatMap((floor) => tries.filter((k) => { const b = band(k); return b.pitch >= Math.max(floor, barPitch(k)) - 1e-9; }))[0] ?? top;
     const { width, count } = band(dia);
-    const mesh = dia === m.dia ? m : proposeLayer(dir, size, (dir === 'x' ? r.x : r.y).asReq, s, [dia], capCover(c.cover), true);
-    let out: FootingMesh = { dia, spacing: mesh.spacing, bands: { at: lines, width, count } };
-    const between = (k: FootingMesh) => { const l = meshArea(dir, size, k, capCover(c.cover)); return l.area - l.band; };
-    for (let i = 0; i < 20 && lines.length >= 2 && between(out) < CAP_SECONDARY * tie - 1e-9 && out.spacing > 0.075 + 1e-9; i++) out = { ...out, spacing: Math.round((out.spacing - 0.025) * 1000) / 1000 };
-    return out;
+    const mesh = dia === m.dia ? m : proposeLayer(dir, size, (dir === 'x' ? q.x : q.y).asReq, s, [dia], capCover(c.cover), true);
+    return { dia, spacing: mesh.spacing, bands: { at: lines, width, count } };
   };
-  return { x: banded('x', x), y: banded('y', y) };
+  const between = (dir: Axis, k: FootingMesh) => { const l = meshArea(dir, size, k, capCover(c.cover)); return l.area - l.band; };
+  let out = { x: banded('x', x, r), y: banded('y', y, r) };
+  for (let i = 0; i < 40; i++) {
+    const q = analyseCap(d, c, { ...a, ...out }, code), t = q.result.stm;
+    if (!t) break;
+    let moved = false;
+    for (const dir of ['x', 'y'] as const) {
+      const m = out[dir], row = dir === 'x' ? q.x : q.y, tie = dir === 'x' ? t.asx : t.asy;
+      if (m.bands && t.tie[dir] < tie - 1e-6) { out = { ...out, [dir]: banded(dir, { dia: m.dia, spacing: m.spacing }, q) }; moved = true; continue; }
+      const short = row.asProvided < row.asReq - 1e-6 || (bandLines(a.piles.at, dir).length >= 2 && !!m.bands && between(dir, m) < CAP_SECONDARY * tie - 1e-9);
+      if (short && m.spacing > 0.075 + 1e-9) { out = { ...out, [dir]: { ...m, spacing: Math.round((m.spacing - 0.025) * 1000) / 1000 } }; moved = true; }
+    }
+    if (!moved) break;
+  }
+  return out;
 }
 
 /** The cap's top bars, along each axis a load off its piles bends it upward on: the lightest mesh of the diameters offered whose φMn takes that moment, the depth read again from the bars chosen. */
