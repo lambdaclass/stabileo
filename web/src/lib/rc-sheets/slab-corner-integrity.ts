@@ -73,11 +73,15 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
       for (const layer of rule.faces) for (const d of ['x', 'y'] as const) {
         const a = other(d), e = edges[d], sign = inward[d];
         const sMax = p.row.faces[face(d, 'bottom')].sMax;
-        const along = faceAt[d] + sign * side / 2, across = faceAt[a] + inward[a] * side / 2;
-        samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });
-        const have = stripCheck(plan.packages, layer, d, along, across, p.name, required, sMax);
-        if (have.provided >= required - 1e-6) continue;
-        const bars = have.provided <= 1e-6 ? mesh : proposeMesh(required - have.provided, sMax, plan.diameters);
+        const mine = plan.packages.filter((pk) => pk.dir === d);
+        const alongCuts = squareCuts(faceAt[d], faceAt[d] + sign * side, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
+        const acrossCuts = squareCuts(faceAt[a], faceAt[a] + inward[a] * side, mine.flatMap((pk) => [pk.band.from, pk.band.to]));
+        const least = Math.min(...alongCuts.flatMap((along) => acrossCuts.map((across) => {
+          samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });
+          return stripCheck(plan.packages, layer, d, along, across, p.name, required, sMax).provided;
+        })));
+        if (least >= required - 1e-6) continue;
+        const bars = least <= 1e-6 ? mesh : proposeMesh(required - least, sMax, plan.diameters);
         const start = corner[d] - sign * (e.half - plan.cover), end = faceAt[d] + sign * side;
         const x0 = Math.min(start, end), x1 = Math.max(start, end);
         const yv = layer === 'top' ? y.top(p.h, d, bars.dia, p.row.adopted.topX.dia || bars.dia) : y.bottom(p.row, d, bars.dia);
@@ -94,6 +98,13 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
     }
   }
   return samples;
+}
+
+/** The middles of the pieces the boundaries strictly inside [a, b] cut it into. */
+function squareCuts(a: number, b: number, boundaries: readonly number[]): number[] {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const at = [lo, ...[...new Set(boundaries.filter((v) => v > lo + 1e-6 && v < hi - 1e-6))].sort((p, q) => p - q), hi];
+  return at.slice(1).map((v, i) => (at[i]! + v) / 2);
 }
 
 /**

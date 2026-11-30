@@ -33,13 +33,13 @@ const topXAt = (packages: readonly SlabPackage[], along: number, across: number)
 const cornerAdded = (packages: readonly SlabPackage[]) => packages.some((pk) => pk.kind === 'corner' && pk.layer === 'top' && pk.dir === 'x' && pk.from < 0.6 && pk.band.from < 0.6);
 
 describe('top corner bars over the whole corner square', () => {
-  it.skip('known wrong result: #2670 a top package whose run ends just past the square\'s middle leaves its outer half bare', () => {
+  it('a top package whose run ends just past the square\'s middle leaves its outer half bare', () => {
     const packages = layOut([top({ to: 0.65, runs: [{ face: 'top', from: 0, to: 0.65 }] })]);
     expect(cornerAdded(packages)).toBe(true);
     expect(topXAt(packages, 0.9, 0.6).provided).toBeGreaterThanOrEqual(required - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 a top package whose strip ends just past the square\'s middle leaves its far side bare', () => {
+  it('a top package whose strip ends just past the square\'s middle leaves its far side bare', () => {
     const packages = layOut([top({ band: { from: 0, to: 0.65 }, count: 4 })]);
     expect(cornerAdded(packages)).toBe(true);
     expect(topXAt(packages, 0.6, 0.9).provided).toBeGreaterThanOrEqual(required - 1e-9);
