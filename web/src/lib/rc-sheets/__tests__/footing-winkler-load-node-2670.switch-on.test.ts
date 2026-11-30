@@ -10,7 +10,7 @@ const reaction = (w: WinklerStrip) => {
 };
 
 describe('#2670: a Winkler strip carries each column load where it stands', () => {
-  it.skip('known wrong result: #2670 balances a load 80 mm off a 0,2 m grid node about the strip\'s start', () => {
+  it('balances a load 80 mm off a 0,2 m grid node about the strip\'s start', () => {
     const w = strip([{ s: 4.08, P: 500, M: 0 }]);
     const { r, P, M } = reaction(w);
     expect(r.q.every((q) => q >= -15)).toBe(true);
@@ -19,7 +19,7 @@ describe('#2670: a Winkler strip carries each column load where it stands', () =
     expect(r.s.some((x) => Math.abs(x - 4.08) < 1e-12)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 balances two loads off the grid, one with a couple', () => {
+  it('balances two loads off the grid, one with a couple', () => {
     const w = strip([{ s: 1.33, P: 400, M: 0 }, { s: 7.71, P: 300, M: 50 }]);
     const { P, M } = reaction(w);
     expect(P).toBeCloseTo(700, 6);

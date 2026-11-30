@@ -53,29 +53,43 @@ export const endFactor = (s: number, S: number, ends: number): number => {
   return t >= 1 ? 1 : ends + (1 - ends) * Math.max(0, t);
 };
 
+/** The grid's nodes: evenly about `dx` apart, with a node at every load; a free interior node within a quarter step of a load moves onto it. */
+function stripNodes(S: number, dx: number, at: readonly number[]): number[] {
+  const n = Math.max(2, Math.ceil(S / dx)) + 1, h = S / (n - 1);
+  const s = Array.from({ length: n }, (_, i) => i * h), pinned = new Set<number>([0, n - 1]);
+  const extra: number[] = [];
+  for (const x of at) {
+    const i = Math.round(x / h);
+    if (Math.abs(s[i]! - x) < 1e-9) { pinned.add(i); continue; }
+    if (!pinned.has(i) && Math.abs(s[i]! - x) < h / 4) { s[i] = x; pinned.add(i); continue; }
+    extra.push(x);
+  }
+  return [...s, ...extra].sort((a, b) => a - b).filter((x, i, all) => i === 0 || x - all[i - 1]! > 1e-9);
+}
+
 export function winklerStrip(w: WinklerStrip): WinklerResult {
-  const n = Math.max(2, Math.ceil(w.S / (w.dx ?? 0.2))) + 1;
-  const h = w.S / (n - 1);
-  const s = Array.from({ length: n }, (_, i) => i * h);
+  const at = w.loads.map((p) => Math.max(0, Math.min(w.S, p.s)));
+  const s = stripNodes(w.S, w.dx ?? 0.2, at), n = s.length;
+  const Ls = s.slice(1).map((x, i) => x - s[i]!);
   const N = 2 * n;
   const K = Array.from({ length: N }, () => new Array<number>(N).fill(0));
   const f = new Array<number>(N).fill(0);
-  const e = w.EI, L = h;
-  const ke = [
+  const e = w.EI;
+  const keOf = (L: number) => [
     [12 * e / L ** 3, 6 * e / L ** 2, -12 * e / L ** 3, 6 * e / L ** 2],
     [6 * e / L ** 2, 4 * e / L, -6 * e / L ** 2, 2 * e / L],
     [-12 * e / L ** 3, -6 * e / L ** 2, 12 * e / L ** 3, -6 * e / L ** 2],
     [6 * e / L ** 2, 2 * e / L, -6 * e / L ** 2, 4 * e / L],
   ];
-  for (let el = 0; el < n - 1; el++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * el + i]![2 * el + j]! += ke[i]![j]!;
+  for (let el = 0; el < n - 1; el++) { const ke = keOf(Ls[el]!); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * el + i]![2 * el + j]! += ke[i]![j]!; }
   const stiff = s.map((x) => w.ks * endFactor(x, w.S, w.ends));
-  const area = s.map((_, i) => w.b * (i === 0 || i === n - 1 ? h / 2 : h));
+  const area = s.map((_, i) => (w.b * ((Ls[i - 1] ?? 0) + (Ls[i] ?? 0))) / 2);
   const preload = w.preload ?? 0;
-  for (const p of w.loads) {
-    const i = Math.max(0, Math.min(n - 1, Math.round(p.s / h)));
+  w.loads.forEach((p, k) => {
+    const i = s.findIndex((x) => Math.abs(x - at[k]!) < 1e-9);
     f[2 * i]! += p.P;
     f[2 * i + 1]! -= p.M;
-  }
+  });
   let contact = s.map(() => true), u: number[] = [];
   for (let pass = 0; pass <= n; pass++) {
     const Kc = K.map((r) => [...r]);
@@ -92,7 +106,7 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
   const y = s.map((_, i) => u[2 * i]!);
   const q = y.map((v, i) => (contact[i] ? stiff[i]! * v : -preload));
   const curv = (el: number, xi: number) => {
-    const v1 = u[2 * el]!, t1 = u[2 * el + 1]!, v2 = u[2 * el + 2]!, t2 = u[2 * el + 3]!;
+    const L = Ls[el]!, v1 = u[2 * el]!, t1 = u[2 * el + 1]!, v2 = u[2 * el + 2]!, t2 = u[2 * el + 3]!;
     return ((-6 + 12 * xi) * v1 + L * (-4 + 6 * xi) * t1 + (6 - 12 * xi) * v2 + L * (-2 + 6 * xi) * t2) / (L * L);
   };
   const M = s.map((_, i) => {
@@ -100,6 +114,6 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
     return -e * parts.reduce((a, b) => a + b, 0) / parts.length;
   });
   M[0] = 0; M[n - 1] = 0;
-  const V = Array.from({ length: n - 1 }, (_, i) => (M[i + 1]! - M[i]!) / h);
+  const V = Array.from({ length: n - 1 }, (_, i) => (M[i + 1]! - M[i]!) / Ls[i]!);
   return { s, y, q, M, V };
 }
