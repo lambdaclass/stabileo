@@ -28,13 +28,13 @@ describe('a pile cap whose actions are incomplete', () => {
   });
 
   it('fails an adopted single cap whose column has no service action', () => {
-    const r = footingRow(column('C1', 0, { service: undefined }), ctx, single.adopted, fmt)!;
+    const r = footingRow(column('C1', 0, { service: null }), ctx, single.adopted, fmt)!;
     expect(lines(r, 'rcSheets.v.footNoService')).toMatchObject([{ ok: false, demand: 'C1' }]);
     expect(r.status).toBe('fail');
   });
 
   it('fails an adopted combined cap whose carried column has no service action', () => {
-    const r = footingRow({ ...column('C1', 0), carried: column('C2', 1.5, { service: undefined }) }, ctx, combined.adopted, fmt)!;
+    const r = footingRow({ ...column('C1', 0), carried: column('C2', 1.5, { service: null }) }, ctx, combined.adopted, fmt)!;
     expect(lines(r, 'rcSheets.v.footNoService')).toMatchObject([{ ok: false, demand: 'C2' }]);
     expect(r.status).toBe('fail');
   });

@@ -9,7 +9,7 @@ const footingRow = rulesFor('cirsoc201-2025').footingRow;
 const ctx: FootingContext = { fc: 25, fy: 420, cover: 0.05, sizing: 'minimum', diameters: [10, 12, 16, 20, 25] };
 const column = (n: number, x: number, loaded = true): FootingDemand => ({
   key: `footing:n${n}`, name: `C${n}`, nodeId: n, at: { x, y: 0, z: 0 }, column: { b: 0.4, h: 0.4, storey: 3 },
-  service: loaded ? { combo: 'D + L', N: 600, Mx: 0, My: 0, Vx: 0, Vy: 0 } : undefined, lateralLeftOut: 0,
+  service: loaded ? { combo: 'D + L', N: 600, Mx: 0, My: 0, Vx: 0, Vy: 0 } : null, lateralLeftOut: 0,
   combos: [{ combo: 'U', N: 840, Mx: 0, My: 0, Vx: 0, Vy: 0 }], soil: { name: 'S', allowable: 150 },
 });
 const strip = (loaded: boolean): FootingGroup => ({ kind: 'strip', members: [column(1, 0), column(2, 2, loaded), column(3, 4)], axis: 'x', reason: 'overlap' });

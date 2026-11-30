@@ -15,8 +15,8 @@ const loaded = { combo: 'D + L', N: 400, Mx: 0, My: 0, Vx: 0, Vy: 0 };
 
 describe('a foundation layout\'s count of rows that do not verify', () => {
   const good = footingRow(demand('C1', 0, loaded), ctx, undefined, fmt);
-  const missing = footingRow(demand('C2', 10, undefined), ctx, undefined, fmt);
-  const outOfScope = footingRow({ ...demand('C3', 20, loaded), column: undefined }, ctx, undefined, fmt);
+  const missing = footingRow(demand('C2', 10, null), ctx, undefined, fmt);
+  const outOfScope = footingRow({ ...demand('C3', 20, loaded), column: null }, ctx, undefined, fmt);
 
   it('counts a row with a failing line though its status is not fail', () => {
     expect(missing.status).not.toBe('fail');
