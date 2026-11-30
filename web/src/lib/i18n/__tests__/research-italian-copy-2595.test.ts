@@ -3,6 +3,10 @@ import { strings as plastic } from '../../../components/research/plastic-collaps
 import { strings as lee } from '../../../components/research/lee1968/i18n';
 import { strings as macneal } from '../../../components/research/macneal1985/i18n';
 import { strings as shell } from '../../../components/research/shell1985/i18n';
+import { strings as dadeppo } from '../../../components/research/dadeppo1975/i18n';
+import { translations as fairclough } from '../../../components/research/fairclough2026/translations';
+import { translations as feher } from '../../../components/research/feher2026/strings';
+import feherMain from '../../../components/research/feher2026/main-copy.json';
 
 it('Italian plastic-collapse limits do not deny the load ratio the page lets readers vary', () => {
   expect(plastic.it.limits.join(' ')).not.toMatch(/solo rapporto di carico/);
@@ -29,4 +33,18 @@ it.each([
 ] as const)('Italian macneal1985 %s writes decimals with a comma', (key, values) => {
   expect(macneal.it[key]).not.toMatch(/\d\.\d/);
   for (const value of values) expect(macneal.it[key]).toContain(value);
+});
+
+const pointDecimals = (value: unknown) =>
+  JSON.stringify(value).replace(/Sezione \d+\.\d+|arXiv:\d+\.\d+v\d+|GPL-\d+\.\d+/g, '').match(/\d\.\d+/g) ?? [];
+
+it.each([
+  ['dadeppo1975', dadeppo.it, ['8,97', '0,6116', '1,1372', '0,0498', '1,25', '+0,46%']],
+  ['fairclough2026', fairclough.it, ['ρgL/σ = 1,65', 'ν = 0,3']],
+  ['feher2026 main copy', feherMain.it, ['circa 0,08 più in basso', '(0,64; 1,16)', 'curvatura 14,1, non 7,6', 'circa 10,6']],
+  ['feher2026', feher.it, ['(0,64; 1,16)', 'curvatura 14,1, mentre', '(1,3; 1,3)', '(≈ 2,5; ≈ 4,0)', 'Prova Δ = 0,6']],
+] as const)('Italian %s research prose writes decimals with a comma and separates tuples with semicolons', (_page, dict, values) => {
+  expect(pointDecimals(dict)).toEqual([]);
+  const text = JSON.stringify(dict);
+  for (const value of values) expect(text).toContain(value);
 });
