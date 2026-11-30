@@ -365,7 +365,7 @@ it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combinat
   expect(resultsStore.screen.diagram).toBe('none');
 });
 
-it.fails.each(['abs', 'srss'] as const)('known wrong result: #2491 opens a combinations-only plane publication at the first combination its view offers when a %s one precedes it', async method => {
+it.each(['abs', 'srss'] as const)('#2491 opens a combinations-only plane publication at the first combination its view offers when a %s one precedes it', async method => {
   modelStore.clear();
   resultsStore.clear();
   const fixed = modelStore.addNode(0, 0), node = modelStore.addNode(4, 0);

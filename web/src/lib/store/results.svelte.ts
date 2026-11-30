@@ -1193,7 +1193,7 @@ function createResultsStore() {
       perCase = pc;
       perCombo = pco;
       envelope = env;
-      results = initialCombination(singleResults, pc, pco, env?.maxAbsResults, !comboRefused2D());
+      results = initialCombination(singleResults, pc, planeCombos(), env?.maxAbsResults, !comboRefused2D());
       // Preserve current diagram type if it's a results-based view
       const resultsDiagrams: DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
       if (!resultsDiagrams.includes(diagramType)) {
