@@ -826,7 +826,7 @@ const stepsTr: Translations = {
 
   // ── Castigliano
   'steps.m.cuts.title': 'Kesim yöntemiyle iç kuvvetler (segment başına N, V ve M)',
-  'steps.m.cuts.help': "Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu yerdeki en büyük veya en küçük moment de bulunur. İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır. Kapalı çevrimde tepkiler her zaman matris çözümünden alınır.",
+  'steps.m.cuts.help': "Her çubuğu başlangıcından x uzaklıktaki genel bir kesitten keser ve o uç ile kesim arasındaki parçanın dengesini yazar. Böylece segment segment N(x), V(x) ve M(x) elde edilir; uç değerleri ve kesme kuvvetinin sıfır olduğu yerlerde momentin durağan noktaları da bulunur (ekstremum yalnızca kesme kuvveti işaret değiştirdiğinde). İzostatik bir yapıda önce mesnet tepkilerini dengeden bulur; hiperstatik bir yapıda bunları matris çözümünden alır. Kapalı çevrimde tepkiler her zaman matris çözümünden alınır.",
   'steps.m.cuts.requires': 'ankastre, sabit mafsallı veya kayıcı mesnetli, yay, mesnet çökmesi veya sıcaklık yükü içermeyen, en çok 30 çubuklu ve eğilen çubuklardan oluşan bir düzlem (2B) çerçeve veya kiriş.',
   'steps.cuts.req.tooMany': 'Modelde {n} çubuk var; belgenin okunabilir kalması için bu adım adım çözüm en çok {max} çubuğu işler.',
   'steps.cuts.req.truss': '{m} çubuğu bir kafes çubuğu. Bu yöntem eğilen çubuklarla çalışır; kafes kirişlerin Kafes kirişler grubunda kendi yöntemleri vardır.',

@@ -3,7 +3,7 @@ import type { Translations } from '../../types';
 
 export const es: Translations = {
   'steps.m.cuts.title': 'Esfuerzos por cortes (N, V y M por tramos)',
-  'steps.m.cuts.help': "Corta cada barra en una sección genérica a distancia x de su extremo inicial y plantea el equilibrio de la parte entre ese extremo y el corte. Así escribe N(x), V(x) y M(x) tramo por tramo, con sus valores en los extremos y el máximo o mínimo del momento donde el esfuerzo de corte se anula. Si la estructura es isostática obtiene antes las reacciones por equilibrio; si es hiperestática las toma de la resolución matricial. En un circuito cerrado las reacciones siempre se toman de la solución matricial.",
+  'steps.m.cuts.help': "Corta cada barra en una sección genérica a distancia x de su extremo inicial y plantea el equilibrio de la parte entre ese extremo y el corte. Así escribe N(x), V(x) y M(x) tramo por tramo, con sus valores en los extremos y los puntos estacionarios del momento donde el esfuerzo de corte se anula (un extremo solo si el corte cambia de signo). Si la estructura es isostática obtiene antes las reacciones por equilibrio; si es hiperestática las toma de la resolución matricial. En un circuito cerrado las reacciones siempre se toman de la solución matricial.",
   'steps.m.cuts.requires': 'un pórtico o una viga plana (2D) de barras que flexionan, con empotramientos, apoyos articulados o móviles, sin resortes, asentamientos ni cargas térmicas, y de hasta 30 barras.',
 
   'steps.cuts.req.tooMany': 'El modelo tiene {n} barras; este paso a paso trabaja con hasta {max} para que el documento se pueda leer.',
@@ -114,7 +114,7 @@ export const es: Translations = {
 
 export const en: Translations = {
   'steps.m.cuts.title': 'Internal forces by cuts (N, V and M by segment)',
-  'steps.m.cuts.help': "Cuts each member at a generic section a distance x from its start and writes the equilibrium of the piece between that end and the cut. This gives N(x), V(x) and M(x) segment by segment, with their values at the ends and the maximum or minimum moment where the shear vanishes. For a statically determinate structure it first finds the reactions by equilibrium; for an indeterminate one it takes them from the matrix solve. For a closed loop the reactions always come from the matrix solution.",
+  'steps.m.cuts.help': "Cuts each member at a generic section a distance x from its start and writes the equilibrium of the piece between that end and the cut. This gives N(x), V(x) and M(x) segment by segment, with their values at the ends and the stationary points of the moment where the shear vanishes (an extremum only where the shear changes sign). For a statically determinate structure it first finds the reactions by equilibrium; for an indeterminate one it takes them from the matrix solve. For a closed loop the reactions always come from the matrix solution.",
   'steps.m.cuts.requires': 'a plane (2D) frame or beam of members that bend, on fixed, pinned or roller supports, without springs, settlements or thermal loads, and with at most 30 members.',
 
   'steps.cuts.req.tooMany': 'The model has {n} members; this step by step handles up to {max} so the document stays readable.',
@@ -225,7 +225,7 @@ export const en: Translations = {
 
 export const pt: Translations = {
   'steps.m.cuts.title': 'Esforços por cortes (N, V e M por trechos)',
-  'steps.m.cuts.help': "Corta cada barra numa seção genérica a uma distância x da sua extremidade inicial e escreve o equilíbrio da parte entre essa extremidade e o corte. Assim obtém N(x), V(x) e M(x) trecho por trecho, com os valores nas extremidades e o momento máximo ou mínimo onde a cortante se anula. Se a estrutura é isostática, calcula antes as reações por equilíbrio; se é hiperestática, toma-as da resolução matricial. Em um circuito fechado as reações vêm sempre da solução matricial.",
+  'steps.m.cuts.help': "Corta cada barra numa seção genérica a uma distância x da sua extremidade inicial e escreve o equilíbrio da parte entre essa extremidade e o corte. Assim obtém N(x), V(x) e M(x) trecho por trecho, com os valores nas extremidades e os pontos estacionários do momento onde a cortante se anula (um extremo só onde a cortante muda de sinal). Se a estrutura é isostática, calcula antes as reações por equilíbrio; se é hiperestática, toma-as da resolução matricial. Em um circuito fechado as reações vêm sempre da solução matricial.",
   'steps.m.cuts.requires': 'um pórtico ou uma viga plana (2D) de barras que fletem, com engastes, apoios articulados ou móveis, sem molas, recalques nem cargas térmicas, e com até 30 barras.',
 
   'steps.cuts.req.tooMany': 'O modelo tem {n} barras; este passo a passo trabalha com até {max} para que o documento continue legível.',
