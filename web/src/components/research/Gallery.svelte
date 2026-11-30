@@ -85,14 +85,14 @@
     <div class="rs-g-filters">
       <div role="group" aria-label={s.field}>
         <span class="rs-g-flabel">{s.field}</span>
-        <button class:on={field === null} onclick={() => (field = null)}>{s.all}</button>
-        {#each fields as f (f)}<button class:on={field === f} onclick={() => (field = f)}>{fieldName(f)}</button>{/each}
+        <button class:on={field === null} aria-pressed={field === null} onclick={() => (field = null)}>{s.all}</button>
+        {#each fields as f (f)}<button class:on={field === f} aria-pressed={field === f} onclick={() => (field = f)}>{fieldName(f)}</button>{/each}
       </div>
       {#if statuses.length > 1}
         <div role="group" aria-label={s.status}>
           <span class="rs-g-flabel">{s.status}</span>
-          <button class:on={status === null} onclick={() => (status = null)}>{s.all}</button>
-          {#each statuses as st (st)}<button class:on={status === st} onclick={() => (status = st)}>{statusName(st)}</button>{/each}
+          <button class:on={status === null} aria-pressed={status === null} onclick={() => (status = null)}>{s.all}</button>
+          {#each statuses as st (st)}<button class:on={status === st} aria-pressed={status === st} onclick={() => (status = st)}>{statusName(st)}</button>{/each}
         </div>
       {/if}
     </div>

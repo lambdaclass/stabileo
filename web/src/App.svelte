@@ -445,7 +445,7 @@
   import { modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
-  import { theme, applyTheme, clearTheme } from './lib/store/theme.svelte';
+  import { theme, applyTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
   import { setInkTheme } from './lib/theme/ink';
@@ -1100,7 +1100,6 @@
   });
 
   function paintTheme(t: 'dark' | 'light'): void {
-    applyTheme(t);
     setInkTheme(t === 'light');
     refreshCanvasTheme();
     setSceneTheme(t === 'light');
@@ -1115,8 +1114,8 @@
     theme.notify();
     if (uiStore.is3DWorkspace) void tick().then(() => requestAnimationFrame(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d'))));
   });
-  onMount(() => () => clearTheme());
-  $effect(() => { if (publicActive) clearTheme(); else applyTheme(theme.current); });
+  onMount(() => () => applyTheme(theme.current, 'public'));
+  $effect(() => applyTheme(theme.current, publicActive ? 'public' : 'editor'));
 
   onMount(() => {
     if (accountsEnabled) void authStore.init();

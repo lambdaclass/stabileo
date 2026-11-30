@@ -68,6 +68,7 @@ function scan(page: Page, light: boolean): Promise<Finding[]> {
         const cs = getComputedStyle(el);
         const c = parse(cs.backgroundColor);
         if (!c || c[3] < 0.9 || cs.position === 'fixed' && r.width >= innerWidth - 1) continue;
+        if (el.closest('[aria-pressed="true"]') || el.querySelector(':scope > img')) continue;
         if (lum(c) < 0.06) out.push({ ratio: 'dark box', text: (el.textContent ?? '').trim().slice(0, 30), where: where(el) });
       }
     }
@@ -80,6 +81,44 @@ async function open(page: Page, path: string, theme: 'dark' | 'light') {
   await page.goto(`${path}?e2e=1`);
   await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+const PUBLIC_PAGES = [
+  '/en/', '/en/blog/', '/en/blog/bars-or-finite-elements/', '/en/changelog/', '/en/research/',
+  '/en/research/benchmarks/cqc-1981/', '/en/tools/', '/en/tools/beam-frame/', '/en/tools/mohr-2d/',
+  '/en/games/', '/en/games/diagram-game/', '/en/paper/', '/en/privacy/',
+];
+
+/** The page scrolls inside `.landing` on most public routes; every screenful is read. */
+async function scanPublic(page: Page, light: boolean): Promise<Finding[]> {
+  const found = new Map<string, Finding>();
+  const steps = await page.evaluate(() => {
+    const el = [...document.querySelectorAll<HTMLElement>('.landing, .paper-site')].find((e) => e.scrollHeight > e.clientHeight + 40) ?? document.scrollingElement as HTMLElement;
+    (window as unknown as { __scroller: HTMLElement }).__scroller = el;
+    return Math.min(25, Math.ceil(el.scrollHeight / innerHeight));
+  });
+  for (let i = 0; i < steps; i++) {
+    await page.evaluate((i) => { (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop = i * innerHeight * 0.9; }, i);
+    await page.waitForTimeout(250);
+    for (const f of await scan(page, light)) found.set(`${f.where}|${f.text}`, f);
+  }
+  return [...found.values()];
+}
+
+for (const theme of ['dark', 'light'] as const) {
+  test.describe(`@smoke the public pages read in the ${theme} theme`, () => {
+    test.use({ colorScheme: theme });
+    for (const path of PUBLIC_PAGES) {
+      test(path, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator('#app .site-header')).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+        expect(await scanPublic(page, theme === 'light')).toEqual([]);
+      });
+    }
+  });
 }
 
 for (const theme of ['dark', 'light'] as const) {

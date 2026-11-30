@@ -288,6 +288,10 @@
   .rg-play { color: #e5482a; font-size: 18px; }
   .rg-open-label { font-weight: 600; font-size: 16px; }
   .rg-open-note { font-size: 12px; color: #8fa3b3; }
+  :global(:root[data-theme='light']) .rg-frame { background: #eef2f5; }
+  :global(:root[data-theme='light']) .rg-open { background: rgba(255, 255, 255, 0.92); color: #0c1620; border-color: rgba(52, 66, 79, 0.25); }
+  :global(:root[data-theme='light']) .rg-open-note { color: #4f5f6d; }
+  :global(:root[data-theme='light']) .rg-error { color: #b3261e; }
   .rg-save { margin-top: 1.4rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; background: var(--card); border: 1px solid var(--hair); border-radius: 3px; padding: 18px 22px; }
   .rg-save > div { flex: 1 1 360px; }
   .rg-save-title { margin: 0; font-family: var(--lp-display); font-weight: 600; font-size: 1.2rem; color: var(--fg); }

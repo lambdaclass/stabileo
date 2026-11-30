@@ -130,7 +130,7 @@
 <style>
   .portal { color: var(--fg); max-height: 100%; overflow-y: auto; }
   .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
-  button { min-height: 44px; min-width: 44px; padding: .65rem .8rem; border: 1px solid var(--hair); border-radius: 4px; background: var(--lp-ink); color: var(--fg); cursor: pointer; }
+  button { min-height: 44px; min-width: 44px; padding: .65rem .8rem; border: 1px solid var(--hair); border-radius: 4px; background: var(--lp-ground); color: var(--fg); cursor: pointer; }
   label { display: block; }
   input { width: 100%; min-height: 44px; margin: 0; }
   table { width: 100%; border-collapse: collapse; font-size: clamp(.75rem, 2vw, .9rem); table-layout: fixed; }

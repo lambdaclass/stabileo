@@ -9,6 +9,7 @@
   import { routeKind } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
   import { modeToPath } from './lib/app-mode';
+  import { theme, applyTheme } from './lib/store/theme.svelte';
 
   function adoptLocaleFromPath() {
     const { locale } = parsePublicPath(location.pathname);
@@ -21,6 +22,7 @@
   if (!document.querySelector(`link[hreflang][href*="${location.pathname}"]`)) document.querySelector('[type$=json]')?.remove();
   /** Once loaded, the application owns the page. */
   let app = $state<typeof import('./App.svelte').default | null>(null);
+  $effect(() => { if (!app) applyTheme(theme.current, 'public'); });
 
   let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;

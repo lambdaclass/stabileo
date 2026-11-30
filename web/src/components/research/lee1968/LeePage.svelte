@@ -24,7 +24,7 @@
   const peak = $derived(firstPeak(frames));
   const fmt = (n: number, digits = 4) => new Intl.NumberFormat(publicI18n.locale, { maximumFractionDigits: digits }).format(n);
   const percent = (load: number) => `≈ ${new Intl.NumberFormat(publicI18n.locale, { style: 'percent', signDisplay: 'always', maximumFractionDigits: 0 }).format(percentAgainstReference(load) / 100)}`;
-  const series = $derived([{ name: 'Stabileo', color: '#60a5fa', points: frames.map(point) }]);
+  const series = $derived([{ name: 'Stabileo', color: 'var(--rs-plot-run)', points: frames.map(point) }]);
   const readout = $derived(current ? fill(s.readout, { step: String(current.step), load: fmt(current.load), u: fmt(point(current)[0], 3) }) : '');
   const total = benchmark.input.maxSteps;
   const status = $derived(source === 'stopped' ? `${s.stopped} ${frames.length}/${total}` : `${source === 'replay' ? s.replay : source === 'live' ? s.live : s.cached} · ${frames.length}/${total}`);

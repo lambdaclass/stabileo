@@ -417,6 +417,11 @@
   --rs-plot-variant: #7fb3ff;
   --rs-plot-grid: var(--st-canvas-grid);
   --rs-plot-axis: var(--st-text-2);
+  --rs-plot-exact: #e59b44;
+  --rs-plot-run: #60a5fa;
+  --rs-warn-text: #d9a441;
+  --tool-tension: #f4a582;
+  --tool-compression: #92c5de;
   --rs-viewer-h: clamp(16rem, 42dvh, 24rem);
 }
 
@@ -498,6 +503,17 @@
   --st-provisional-text: #6e35a3;
   --st-provisional-bg: rgba(160, 102, 211, 0.12);
   --st-neutral: #66737e;
+
+  --rs-text-prose: #22313d;
+  --rs-control-border: #8494a1;
+  --rs-link: #b3341c;
+  --rs-plot-ref: #b8481c;
+  --rs-plot-variant: #2c6cb4;
+  --rs-plot-exact: #a35a0c;
+  --rs-plot-run: #1d5a96;
+  --rs-warn-text: #835c00;
+  --tool-tension: #b4441c;
+  --tool-compression: #1f5f8b;
 
 }
 :root[data-theme='light'] .pro-panel,

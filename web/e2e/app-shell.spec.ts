@@ -611,13 +611,18 @@ test.describe('@smoke the light theme', () => {
     await expect(page.getByTestId('cfg-theme'), 'the title bar button and Settings are one setting').toHaveValue('dark');
   });
 
-  test('the editor theme stays in the editor: the home page it links to keeps its own look', async ({ page }) => {
-    await page.addInitScript(() => { try { localStorage.setItem('stabileo-theme', 'light'); } catch { /* private */ } });
+  test('the home page takes the editor theme: light carries over, and dark is the site ink rather than the editor slate', async ({ page }) => {
+    await page.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) localStorage.setItem('stabileo-theme', 'dark'); sessionStorage.setItem('seeded', '1'); } catch { /* private */ } });
     await openBasic(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.locator('.app-header').getByTestId('tb-home').click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
     await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.locator('.app-header').getByTestId('tb-home').click();
+    await expect(page.locator('#app .site-header')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 

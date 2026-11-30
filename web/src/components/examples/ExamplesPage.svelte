@@ -225,7 +225,7 @@
 
 <style>
   .examples { font-synthesis: none; font-variant-numeric: tabular-nums; }
-  .examples :global(.nav) { background: var(--lp-ink); }
+  .examples :global(.nav) { background: var(--lp-ground); }
   .examples main.sec { padding: clamp(5rem, 7vw, 6rem) 0 4rem; }
   .examples-wrap { max-width: 96rem; --lp-gut: clamp(1rem, 3vw, 2.5rem); }
   .gallery { max-width: 68rem; }

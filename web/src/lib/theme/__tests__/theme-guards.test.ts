@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = fileURLToPath(new URL('../../../', import.meta.url));
 const BASELINE = fileURLToPath(new URL('./theme-guards.baseline.json', import.meta.url));
-const PUBLIC = /\/(landing|blog|research|site|tools|games|register|legal|paper|diagram-game|admin|__tests__)\//;
+const UNTHEMED = /\/(admin|__tests__)\//;
 
 function files(dir: string, ext: RegExp): string[] {
   const out: string[] = [];
@@ -20,7 +20,7 @@ function files(dir: string, ext: RegExp): string[] {
 }
 
 const rel = (p: string) => relative(SRC, p);
-const editor = (p: string) => !PUBLIC.test(`/${rel(p)}`);
+const themed = (p: string) => !UNTHEMED.test(`/${rel(p)}`);
 
 /** Literal colours in a component's styles, leaving out black shadows and scrims, which read on either ground. */
 function styleLiterals(path: string): number {
@@ -45,21 +45,21 @@ function rawContexts(path: string): number {
 function census() {
   const styles: Record<string, number> = {};
   for (const p of [...files(join(SRC, 'components'), /\.(svelte|css)$/), ...files(join(SRC, 'styles'), /\.css$/), join(SRC, 'App.svelte')]) {
-    if (!editor(p) || p.endsWith('tokens.css')) continue;
+    if (!themed(p) || p.endsWith('tokens.css')) continue;
     const n = styleLiterals(p);
     if (n) styles[rel(p)] = n;
   }
   const scene: Record<string, number> = {};
   for (const dir of ['lib/three', 'lib/viewport3d']) {
     for (const p of files(join(SRC, dir), /\.ts$/)) {
-      if (!editor(p)) continue;
+      if (!themed(p)) continue;
       const n = sceneLiterals(p);
       if (n) scene[rel(p)] = n;
     }
   }
   const contexts: Record<string, number> = {};
   for (const p of [...files(join(SRC, 'components'), /\.svelte$/), ...files(join(SRC, 'lib'), /\.ts$/)]) {
-    if (!editor(p)) continue;
+    if (!themed(p)) continue;
     const n = rawContexts(p);
     if (n) contexts[rel(p)] = n;
   }
@@ -68,7 +68,7 @@ function census() {
 
 type Census = ReturnType<typeof census>;
 
-describe('new editor code follows the theme', () => {
+describe('new code follows the theme, in the editor and on the public pages', () => {
   const now = census();
   if (process.env.UPDATE_THEME_BASELINE) writeFileSync(BASELINE, `${JSON.stringify(now, null, 1)}\n`);
   const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Census;
@@ -78,7 +78,7 @@ describe('new editor code follows the theme', () => {
     .map(([f, n]) => `${f}: ${base[kind][f] ?? 0} → ${n}`);
 
   it('components read colour tokens instead of writing colours', () => {
-    expect(grew('styles'), 'use var(--st-…) from styles/tokens.css; a colour literal stays the same in both themes').toEqual([]);
+    expect(grew('styles'), 'use var(--st-…) from styles/tokens.css, or on a public page the ground variables (--bg, --fg, --fg-2, --hair, --card) and --lp-*; a colour literal stays the same in both themes').toEqual([]);
   });
 
   it('3D colours go through ink3 or the shared palette', () => {
