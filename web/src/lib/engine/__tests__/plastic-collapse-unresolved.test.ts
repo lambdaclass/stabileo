@@ -63,6 +63,25 @@ describe('an analysis that runs out of events', () => {
     expect(whole.unresolved).toBeUndefined();
     expect(whole.isMechanism).toBe(true);
   });
+
+  it('is released on the panel only as the certified limit, with the cut history marked as approximate', () => {
+    const exact = (6 + 4 * Math.sqrt(2)) * 100 / (10 * 6 ** 2);
+    const history = plasticHistory2D(propped(), { mp: () => 100, np: () => Infinity, maxEvents: 1 });
+    const cut = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity, maxEvents: 1 });
+    expect(cut.withheld).toBeUndefined();
+    expect(cut.collapseFactor).toBeCloseTo(exact, 12);
+    expect(cut.limit).toEqual({ lambda: cut.collapseFactor, historyLambda: history.collapseFactor });
+    expect(cut.limit!.historyLambda).toBeLessThan(cut.collapseFactor * (1 - 1e-6));
+    expect(cut.hinges).toHaveLength(1);
+    expect(verifiedCollapse(cut)).toBe(true);
+    const whole = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity, maxEvents: 2 });
+    expect(whole.withheld).toBeUndefined();
+    expect(whole.limit).toBeUndefined();
+    expect(whole.unresolved).toBeUndefined();
+    expect(whole.hinges).toHaveLength(2);
+    expect(whole.collapseFactor).toBeCloseTo(exact, 12);
+    expect(verifiedCollapse(whole)).toBe(true);
+  });
 });
 
 describe('a mechanism formed by the last allowed event', () => {
