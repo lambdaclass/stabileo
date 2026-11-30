@@ -23,15 +23,15 @@ const rows = (o: { column?: string; wall?: string; span?: string[] } = {}): Stru
 const statusOf = (family: 'beam' | 'column' | 'wall', r: StructureRows) => structurePlan(family, 'N1', r, model()).items.map((x) => x.status);
 
 describe('a plan item whose row has no verdict', () => {
-  it.skip('known wrong result: #2670 a column with no verdict is drawn as unverified, not as passing', () => {
+  it('a column with no verdict is drawn as unverified, not as passing', () => {
     expect(statusOf('column', rows({ column: 'none' }))).toEqual(['none']);
   });
 
-  it.skip('known wrong result: #2670 a wall with no verdict is drawn as unverified, not as passing', () => {
+  it('a wall with no verdict is drawn as unverified, not as passing', () => {
     expect(statusOf('wall', rows({ wall: 'none' }))).toEqual(['none']);
   });
 
-  it.skip('known wrong result: #2670 a beam line with a span that has no verdict is unverified', () => {
+  it('a beam line with a span that has no verdict is unverified', () => {
     const { line, rows: spans } = twoSpanLine();
     expect(lineRowStatus({ ...line, status: 'ok' }, [{ ...spans[0]!, status: 'ok' }, { ...spans[1]!, status: 'none' }])).toBe('none');
     expect(statusOf('beam', rows({ span: ['ok', 'none'] }))).toEqual(['none']);

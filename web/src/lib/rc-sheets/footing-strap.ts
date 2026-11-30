@@ -1,6 +1,7 @@
 import { strapForces } from '../engine/foundation/strap-footing';
 import { shiftAt } from './footing-balance';
 import { lineRowStatus, type LineLayout } from './beam-line';
+import { verifies } from './types';
 import type { BeamContext, BeamComboForces, BeamDemand, BeamRow, SectionEnv } from './beam-row';
 import type { Fmt } from './format';
 import type { FootingAdopted, FootingDemand, FootingRow, StrapResult } from './footing-types';
@@ -115,7 +116,7 @@ function sizeStrap(rules: Pick<SheetRules, 'beamRow' | 'beamLine'>, ctx: BeamCon
     const spanned = rules.beamRow(d, ctx, line.spanAdopted[0], fmt);
     return { beam: spanned, line, b: section.b, h };
   };
-  const ok = (r: ReturnType<typeof run>) => lineRowStatus(r.line, [r.beam]) !== 'fail';
+  const ok = (r: ReturnType<typeof run>) => verifies(lineRowStatus(r.line, [r.beam]));
   const holds = (h: number) => rules.beamRow(demand(section.b, h), ctx, undefined, fmt).status !== 'fail';
   if (fixed) return run(section.h);
   if (holds(section.h)) { const first = run(section.h); if (ok(first)) return first; }
@@ -142,7 +143,7 @@ export function withStrapBeams(row: FootingRow, beams: ReadonlyMap<string, { bea
   const lines = [...(edge?.straps ?? []), ...(group?.straps ?? [])].map((s) => {
     if (!s.line || !s.beam) return { label: 'rcSheets.v.footStrapBeam', ok: false, demand: `${s.partner} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: Infinity };
     const st = lineRowStatus(s.line, [s.beam]);
-    return { label: 'rcSheets.v.footStrapBeam', ok: st !== 'fail', demand: `${s.line.name} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: s.line.utilization };
+    return { label: 'rcSheets.v.footStrapBeam', ok: verifies(st), demand: `${s.line.name} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: s.line.utilization };
   });
   const fail = lines.some((l) => !l.ok);
   return { ...row, ...(edge ? { edge } : {}), ...(group ? { group } : {}), verifications: [...row.verifications, ...lines], status: fail ? 'fail' : row.status };

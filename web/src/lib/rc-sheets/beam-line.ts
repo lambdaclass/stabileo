@@ -1398,8 +1398,9 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
 }
 
 /** A line's row: failing when it or a span fails, generous when every check of the line and its spans has room to spare. */
-export function lineRowStatus(line: Pick<LineLayout, 'status' | 'verifications'>, spans: ReadonlyArray<Pick<BeamRow, 'status' | 'verifications'>>): 'ok' | 'warn' | 'fail' {
+export function lineRowStatus(line: Pick<LineLayout, 'status' | 'verifications'>, spans: ReadonlyArray<Pick<BeamRow, 'status' | 'verifications'>>): RowStatus {
   if (line.status === 'fail' || spans.some((r) => r.status === 'fail')) return 'fail';
+  if (line.status === 'none' || spans.some((r) => r.status === 'none')) return 'none';
   return governingRatio([...line.verifications, ...spans.flatMap((r) => r.verifications)]) < GENEROUS_BELOW ? 'warn' : 'ok';
 }
 

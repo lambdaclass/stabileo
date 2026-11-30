@@ -23,6 +23,8 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string }> =
 
 export type RowStatus = 'ok' | 'warn' | 'fail' | 'none';
 
+export const verifies = (s: RowStatus): boolean => s === 'ok' || s === 'warn';
+
 export { SLAB_MESH_DIAMETERS, SLAB_BAR_RANGE, BEAM_BAR_RANGE, COLUMN_BAR_RANGE, TIE_BAR_RANGE, WALL_BAR_RANGE, FOOTING_BAR_RANGE, inRange } from '../model/reinforcement-bars';
 
 /** The stirrups, hoops and ties a context may use when it states none, mm. */

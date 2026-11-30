@@ -50,7 +50,7 @@
 <figure class="rst" data-testid="rc-struct-plan" data-family={plan.family} data-level={plan.level}>
   <figcaption>{tp('rcSheets.structPlan.title', { family, level: plan.level || '—' })}</figcaption>
   <div class="rst-legend">
-    {#each ['ok', 'warn', 'fail'] as s (s)}<span class="lg st-{s}"><i></i>{t(`rcSheets.status.${s}`)}</span>{/each}
+    {#each ['ok', 'warn', 'fail', 'none'] as s (s)}<span class="lg st-{s}"><i></i>{t(`rcSheets.status.${s}`)}</span>{/each}
     <span class="dim">{t(`rcSheets.structPlan.key.${plan.family}`)}</span>
   </div>
   <div class="rst-fit" bind:clientWidth={width}>
@@ -114,6 +114,7 @@
   .st-ok { --c: var(--st-ok); }
   .st-warn { --c: var(--st-text-2); }
   .st-fail { --c: var(--st-danger); }
+  .st-none { --c: var(--st-text-3, var(--st-text-2)); }
   .slab { fill: var(--st-surface-3, rgba(128, 128, 128, 0.08)); stroke: var(--st-text-3); stroke-width: 0.6; opacity: 0.45; }
   .axis { stroke: var(--st-text-3); stroke-width: 0.7; stroke-dasharray: 10 3 2 3; opacity: 0.7; }
   .bubble { fill: var(--st-surface); stroke: var(--st-text-3); stroke-width: 0.8; }

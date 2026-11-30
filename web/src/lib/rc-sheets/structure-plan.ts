@@ -15,13 +15,13 @@ import type { ColumnRow } from './column-row';
 import type { WallRow } from './wall-row';
 import type { LevelPlan, PlanRect } from './slab-plan';
 import type { Box } from './slab-plan-labels';
-import type { CheckLine, ColumnAdopted } from './types';
+import type { CheckLine, ColumnAdopted, RowStatus } from './types';
 import { verticalLevels } from './vertical-list';
 
 export type Pt = [number, number];
 export type StructureFamily = 'beam' | 'column' | 'wall' | 'vertical';
 export const STRUCTURE_FAMILIES: readonly StructureFamily[] = ['beam', 'vertical'];
-export type PlanStatus = 'ok' | 'warn' | 'fail';
+export type PlanStatus = RowStatus;
 
 interface ItemBase { key: string; name: string; status: PlanStatus; bars: string; check?: CheckLine }
 
@@ -105,7 +105,7 @@ export function bandOutline(a: Pt, b: Pt, t: number): Pt[] {
   return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]];
 }
 
-const statusOf = (s: string): PlanStatus => (s === 'fail' ? 'fail' : s === 'warn' ? 'warn' : 'ok');
+const statusOf = (s: string): PlanStatus => (s === 'fail' || s === 'warn' || s === 'ok' ? s : 'none');
 
 function columnRoll(m: StructureModel, node: number): number {
   const p = m.nodes.get(node);
@@ -185,7 +185,7 @@ export function familyLevels(family: StructureFamily, rows: Pick<StructureRows, 
   return [...new Set(list.map((r) => r.level ?? ''))];
 }
 
-/** The plan of one family on one level, over its level's slabs or, on a level with none, the first level's. Axes run 1 m past what is drawn at both ends. */
+/** The plan of one family on one level, over its level's slabs. Axes run 1 m past what is drawn at both ends. */
 export function structurePlan(family: StructureFamily, level: string, rows: StructureRows, m: StructureModel): StructurePlan {
   const unplaced: string[] = [];
   const items: PlanItem[] = family === 'beam' ? beamItems(rows, level, m, unplaced)
