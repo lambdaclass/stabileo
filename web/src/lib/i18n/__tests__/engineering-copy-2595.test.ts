@@ -104,7 +104,7 @@ it.each(LOCALES)('%s drift title cites the INPRES-CIRSOC 103 clause the drift re
 describe.each(LOCALES)('%s influence-line loading help (#2595)', (locale) => {
   const dict = allDictFor(locale);
 
-  it.fails('known wrong result: #2595 an optional point load adds max(0, Pηmax) or min(0, Pηmin), not always P at the extreme ordinate', () => {
+  it('an optional point load adds max(0, Pηmax) or min(0, Pηmin), not always P at the extreme ordinate', () => {
     for (const key of ['course.influence.load.help', 'course.influence.load.PTip']) {
       expect(dict[key], key).toContain('max(0, Pηmax)');
       expect(dict[key], key).toContain('min(0, Pηmin)');
