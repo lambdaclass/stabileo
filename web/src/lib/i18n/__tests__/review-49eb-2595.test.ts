@@ -37,6 +37,7 @@ it.each([
   ['steps.m.castigliano.s3', /minimo lavoro/],
   ['steps.m.castigliano.f2', /secondo teorema/],
   ['course.dynamics.mdof.err.shear.otherParts', /usa solo le aste del telaio/],
+  ['pro.shellInfoSlab', /stessi ID dei nodi\)\. Nodi condivisi = collegati/],
 ] as const)('known wrong result: #2595 — %s qualifies the worksheet or design assumption', (key, condition) => {
   expect(allDictFor('it')[key]).toMatch(condition);
 });
