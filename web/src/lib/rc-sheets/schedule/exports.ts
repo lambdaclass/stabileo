@@ -4,7 +4,7 @@ import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
 import { legLengths, type BarShape } from '../shape';
 import { bvbsFile, bvbsText, legsOf, type BvbsBar } from './bvbs';
-import { STOCK_LENGTH, type BendingSchedule, type ScheduleRow } from './schedule';
+import { STOCK_LENGTH, type BendingSchedule, type KindCount, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
 import { groupTitle, SCHEDULE_VIEWS, scheduleView, usesText, type ScheduleView } from './views';
 
@@ -17,6 +17,8 @@ const LINE_KINDS: readonly PieceKind[] = ['continuous', 'support', 'span', 'bent
 
 /** The i18n key naming a piece: a line's bars by the elevation's own words. */
 export const kindKey = (k: PieceKind): string => (LINE_KINDS.includes(k) ? `rcSheets.line.kind.${k}` : `rcSheets.bbs.kind.${k}`);
+
+export const kindsText = (kinds: readonly KindCount[], tr: Tr): string => (kinds.length === 1 ? tr(kindKey(kinds[0]!.kind)) : kinds.map((k) => `${tr(kindKey(k.kind))} ×${k.count}`).join(', '));
 
 /** The legs as a schedule writes them in text: a, b, c… in cm between the intersections of their centrelines, then the laps. */
 export const shapeText = (s: BarShape): string =>
@@ -48,7 +50,7 @@ function elementTable(s: BendingSchedule, tr: Tr): Array<Array<string | number>>
   const bbs = (k: string) => tr(`rcSheets.bbs.${k}`);
   const head = [bbs('element'), tr('rcSheets.col.level'), bbs('mark'), 'Ø (mm)', bbs('kind'), bbs('perElement'), bbs('equal'), bbs('total'), bbs('shape'), bbs('unitLength'), bbs('totalLength'), 'kg'];
   const body = s.rows.map((r: ScheduleRow) => [
-    safeText(r.element), safeText(r.level ?? ''), r.mark, r.dia, tr(kindKey(r.kind)), r.perElement, r.equal, r.total,
+    safeText(r.element), safeText(r.level ?? ''), r.mark, r.dia, kindsText(r.kinds, tr), r.perElement, r.equal, r.total,
     shapeText(r.shape), r2(r.unitLength), r2(r.totalLength), r1(r.kg),
   ]);
   return [head, ...body, ...summary(s, tr, { dia: 3, count: 7, length: 10 })];

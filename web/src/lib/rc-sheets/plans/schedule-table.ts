@@ -7,7 +7,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { drawTable, type Cell } from '../../sheets/plans/table';
 import { shapeFigure } from '../../sheets/plans/bending-schedule';
-import { kindKey } from '../schedule/exports';
+import { kindsText } from '../schedule/exports';
 import { labelledLegs, sketchOf } from '../schedule/sketch';
 import type { ScheduleRow } from '../schedule/schedule';
 import { TEXTO, arm, type ArmLayer, type PlanCtx } from './draw';
@@ -31,7 +31,7 @@ export function scheduleTables(key: string, title: string, rows: readonly Schedu
     { label: bbs('shape'), width: 50, align: 'center' as const }, { label: bbs('total'), width: 14, align: 'right' as const },
     { label: bbs('unitLength'), width: 26, align: 'right' as const }, { label: bbs('totalLength'), width: 26, align: 'right' as const }, { label: 'kg', width: 16, align: 'right' as const },
   ];
-  const body: Cell[][] = rows.map((r) => [scheduleMark(r), c.tr(kindKey(r.kind)), String(r.dia), { figure: figure(r, layerOf(r)) }, String(r.total), c.fmt(r.unitLength, 2), c.fmt(r.totalLength, 2), c.fmt(r.kg, 1)]);
+  const body: Cell[][] = rows.map((r) => [scheduleMark(r), kindsText(r.kinds, c.tr), String(r.dia), { figure: figure(r, layerOf(r)) }, String(r.total), c.fmt(r.unitLength, 2), c.fmt(r.totalLength, 2), c.fmt(r.kg, 1)]);
   const kg = rows.reduce((s, r) => s + r.kg, 0), len = rows.reduce((s, r) => s + r.totalLength, 0);
   body.push([bbs('sum'), '', '', '', '', '', c.fmt(len, 2), c.fmt(kg, 1)]);
   const pages = Math.ceil(body.length / SCHEDULE_ROWS), out: DrawingInput[] = [];

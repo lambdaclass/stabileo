@@ -14,7 +14,7 @@ const beam = (key: string, support: number, span: number): ScheduleElement => ({
 ] });
 
 describe('#2670 equal support and span bars in one beam', () => {
-  it.skip('known wrong result: #2670 share a mark and keep each use with its count', () => {
+  it('share a mark and keep each use with its count', () => {
     const s = scheduleOf([beam('line:V1', 2, 3)], { code: 'cirsoc201-2025' });
     const row = s.rows.find((r) => r.shape.pts[1]![0] === 2.4)!;
     expect(row.total).toBe(5);
@@ -29,7 +29,7 @@ describe('#2670 equal support and span bars in one beam', () => {
     expect(sheet).toContain('rcSheets.line.kind.support ×2, rcSheets.line.kind.span ×3');
   });
 
-  it.skip('known wrong result: #2670 do not group with a beam that splits them differently', () => {
+  it('do not group with a beam that splits them differently', () => {
     const s = scheduleOf([beam('line:V1', 2, 3), beam('line:V2', 3, 2)], { code: 'cirsoc201-2025' });
     expect(new Set(s.rows.map((r) => r.element))).toEqual(new Set(['line:V1', 'line:V2']));
   });
