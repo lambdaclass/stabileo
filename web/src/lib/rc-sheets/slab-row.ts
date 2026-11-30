@@ -277,7 +277,7 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
         { label: 'rcSheets.s.slabMin', formula: 'As,min = 0.0018·b·h', value: `${fmt(prov.AsMin)} cm²/m` },
       ],
     },
-    ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt)),
+    ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt, share)),
     ...(code.development ? [developmentSteps(d, c, a, code.development, fmt)] : []),
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
@@ -295,13 +295,13 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
   };
 }
 
-function faceSteps(f: SlabFace, d: SlabDemand, r: SlabFaceResult, mesh: MeshBars, fmt: Fmt): StepGroup {
+function faceSteps(f: SlabFace, d: SlabDemand, r: SlabFaceResult, mesh: MeshBars, fmt: Fmt, share: number): StepGroup {
   const src = d.m[f].source;
   const steps: Step[] = [
     { label: 'rcSheets.s.muSlab', formula: 'Mu (Wood–Armer)', value: `${fmt(r.mu)} kN·m/m${src ? ` (${src.combo})` : ''}` },
-    { label: 'rcSheets.s.d', formula: 'd = h − r − Ø/2', value: `${fmt(r.d * 100, 1)} cm` },
+    { label: 'rcSheets.s.d', formula: f.endsWith('X') ? 'd = h − r − Øx/2' : 'd = h − r − Øx − Øy/2', value: `${fmt(r.d * 100, 1)} cm` },
     { label: 'rcSheets.s.asStrength', formula: 'Mu ≤ φ·As·fy·(d − a/2)', value: `${fmt(r.asStrength)} cm²/m` },
-    ...(r.asDistribution ? [{ label: 'rcSheets.s.slabDistribution', formula: 'As,rep ≥ max(0.0018·b·h; As,ppal/5)', value: `${fmt(r.asDistribution)} cm²/m` }] : []),
+    ...(r.asDistribution ? [{ label: 'rcSheets.s.slabDistribution', formula: `As,rep ≥ ${fmt(share, 2)}·As,ppal`, value: `${fmt(r.asDistribution)} cm²/m` }] : []),
     { label: 'rcSheets.s.asReq', formula: r.asDistribution ? 'max(As; As,min; As,rep)' : 'max(As; As,min)', value: `${fmt(r.asReq)} cm²/m` },
     { label: 'rcSheets.s.sMax', formula: 's,max', value: `${fmt(r.sMax * 100, 0)} cm` },
     { label: 'rcSheets.s.adopted', formula: mesh.dia ? meshLabel(mesh) : '—', value: `${fmt(meshArea(mesh))} cm²/m`, ok: r.ok },
