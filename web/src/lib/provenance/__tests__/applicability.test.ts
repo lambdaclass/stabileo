@@ -1426,6 +1426,24 @@ it('scopes a combination through the net factor of its thermal case rows', async
   }
 });
 
+it.each(['abs', 'srss'])('#2491 scopes a %s combination through the net factor its solve combines the thermal case with', async (method) => {
+  const { modelFeatures } = await import('../model-features');
+  const cases: Array<[Array<{ caseId: number; factor: number }>, boolean]> = [
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 0.5 }, { caseId: 2, factor: -0.5 }], false],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -0.5 }, { caseId: 1, factor: 1 }], true],
+    [[{ caseId: 2, factor: -1 }, { caseId: 2, factor: -1 }], true],
+    [[{ caseId: 2, factor: -1 }], true],
+  ];
+  for (const analysisMode of ['2d', '3d']) {
+    for (const [factors, scoped] of cases) {
+      const resultScopes = new Set<string>();
+      modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, method, factors }] } as never, { resultScopes });
+      expect(resultScopes.has('nonpositiveThermalCoefficient:combo[3]'), analysisMode + JSON.stringify(factors)).toBe(scoped);
+    }
+  }
+});
+
 function thermalComboModel(analysisMode: string) {
   return { analysisMode, elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: -0.00001 }]],
     loadCases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Heat', type: 'T' }],
