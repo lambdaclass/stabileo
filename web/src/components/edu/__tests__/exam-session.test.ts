@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api/client';
 import type { Attempt, Exam } from '../../../lib/api/assignments';
 import { examLock, EXAM_GRACE_MS } from '../../../lib/store/exam-lock.svelte';
 import { getExerciseSpecs } from '../exercise-data';
-import { exerciseEnvelope } from '../exam-grading';
+import { examSubmission, exerciseEnvelope } from '../exam-grading';
 import { createExamSession, type ExamSessionDeps } from '../exam-session.svelte';
 import type { SubmittedAnswer } from '../exercise-submission';
 
@@ -715,4 +716,29 @@ it('known wrong result: #1927 a restored draft reconciles its outstanding write 
     expect(reopened.phase).toBe('running');
     expect(api.saveAnswers.mock.calls.map(([, body, revision]) => [body.answers[0].answer, revision])).toEqual([['A', 0], ['A', 0], ['B', 1]]);
   } finally { vi.unstubAllGlobals(); }
+});
+
+describe.skip('known wrong result: #1927 — answers another tab saved replace the form, not only the session', () => {
+  const saved = (value: string) => ({ ...examSubmission(spec(), 3141592653, answer(value)) }) as unknown as Record<string, unknown>;
+
+  it('counts a restore that changed the answers, so the exercise view is mounted again with them', async () => {
+    const { api, d } = deps();
+    const s = createExamSession(d) as ReturnType<typeof createExamSession> & { restored: number };
+    await s.load(EXAM.code);
+    await s.start();
+    const before = s.restored;
+    expect(typeof before).toBe('number');
+    api.attempt.mockResolvedValueOnce(attempt({ revision: 2, answers: saved('Other tab') }));
+    await s.refresh();
+    expect(s.answers.map((a) => a.answer)).toEqual(['Other tab']);
+    expect(s.restored).toBe(before + 1);
+    api.attempt.mockResolvedValueOnce(attempt({ revision: 2, answers: saved('Other tab'), now: iso(Date.now() + 1000) }));
+    await s.refresh();
+    expect(s.restored).toBe(before + 1);
+  });
+
+  it('keys the exam view on the restore count as well as the attempt', () => {
+    const panel = readFileSync(new URL('../ExamPanel.svelte', import.meta.url), 'utf8');
+    expect(panel).toMatch(/\{#key [^}]*session\.attempt\?\.id[^}]*session\.restored[^}]*\}\s*<fieldset[^>]*><EduExerciseView /);
+  });
 });
