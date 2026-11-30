@@ -21,9 +21,10 @@
 use dedaliano_engine::solver::nonlinear_dynamic::{
     design_3bay_smf, design_3bay_smf_custom, design_3bay_smf_parametric,
     design_8st_omega_upper_base_w14x120, load_catalog_bin, run_ida_suite, run_ida_suite_rel,
-    sdof_sa_exact, DampingMode, GroundMotionRecord, IdaSuiteResult, MechanismTraceResult,
-    PushoverResult, SmfDesignSpec, SmfModel2D, G_ACC,
+    sdof_sa_exact, ComplianceAudit, DampingMode, GroundMotionRecord, IdaSuiteResult,
+    MechanismTraceResult, PushoverResult, SmfDesignSpec, SmfModel2D, SynchronizedRoofTrace, G_ACC,
 };
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::env;
@@ -778,6 +779,341 @@ fn cmd_run_v3(catalog_path: &str, out_path: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct AdjudicatedRecordResult {
+    suite_key: String,
+    record_id: String,
+    dt_refine_factor: usize,
+    sa_lo_g: f64,
+    sa_hi_g: f64,
+    rel_width_pct: f64,
+    coll_cause: String,
+    coll_story: usize,
+    coll_time_s: f64,
+    max_idr_at_coll: f64,
+    energy_res_at_coll: f64,
+    force_res_at_coll: f64,
+    n_attempts: usize,
+}
+
+#[derive(Serialize)]
+struct StaticDesignSupplement {
+    n_stories: usize,
+    variant: String,
+    steel_tons: f64,
+    periods_s: Vec<f64>,
+    eigen_residuals: Vec<f64>,
+    max_m_ortho_err: f64,
+    beams: Vec<String>,
+    cols_ext: Vec<String>,
+    cols_int: Vec<String>,
+    compliance: ComplianceAudit,
+}
+
+#[derive(Serialize)]
+struct V4SupplementOutput {
+    adjudicated_6: Vec<AdjudicatedRecordResult>,
+    worst_eres_20st_baseline_audit: serde_json::Value,
+    mode2_only_ablation: IdaSuiteResult,
+    synchronized_roof_traces: BTreeMap<String, BTreeMap<String, SynchronizedRoofTrace>>,
+}
+
+fn refine_accel(ag: &[f64], factor: usize) -> Vec<f64> {
+    if factor <= 1 {
+        return ag.to_vec();
+    }
+    let mut out = Vec::with_capacity((ag.len() - 1) * factor + 1);
+    for i in 0..(ag.len() - 1) {
+        let a0 = ag[i];
+        let a1 = ag[i + 1];
+        for k in 0..factor {
+            out.push(a0 + (a1 - a0) * (k as f64) / (factor as f64));
+        }
+    }
+    out.push(*ag.last().unwrap());
+    out
+}
+
+fn adjudicate_single_record(
+    suite_key: &str,
+    model: &SmfModel2D,
+    rec: &GroundMotionRecord,
+    damping: DampingMode,
+) -> AdjudicatedRecordResult {
+    let t1 = model.modal.periods[0];
+    let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1, 0.05);
+    let mut best = None;
+    for &fac in &[1usize, 2usize, 4usize] {
+        let ag_r = refine_accel(&rec.accel_ms2, fac);
+        let dt_r = rec.dt_s / (fac as f64);
+        let run_at = |sa_g: f64| {
+            let sc = (sa_g * G_ACC) / sa_raw;
+            model.run_time_history(&ag_r, dt_r, sc, damping, 0.10, false)
+        };
+        let mut n_att = 0usize;
+        let mut sa_lo = 0.0_f64;
+        let mut sa_hi = 0.5_f64;
+        let mut last_coll = None;
+        for _ in 0..7 {
+            let r = run_at(sa_hi);
+            n_att += 1;
+            if r.collapsed {
+                last_coll = Some(r);
+                break;
+            }
+            sa_lo = sa_hi;
+            sa_hi *= 2.0;
+        }
+        if last_coll.is_some() {
+            for _ in 0..15 {
+                if sa_hi > 0.0 && (sa_hi - sa_lo) / sa_hi <= 0.01 {
+                    break;
+                }
+                let mid = 0.5 * (sa_lo + sa_hi);
+                let r = run_at(mid);
+                n_att += 1;
+                if r.collapsed {
+                    sa_hi = mid;
+                    last_coll = Some(r);
+                } else {
+                    sa_lo = mid;
+                }
+            }
+        }
+        let lc = last_coll.unwrap();
+        let res = AdjudicatedRecordResult {
+            suite_key: suite_key.to_string(),
+            record_id: rec.record_id.clone(),
+            dt_refine_factor: fac,
+            sa_lo_g: sa_lo,
+            sa_hi_g: sa_hi,
+            rel_width_pct: 100.0 * (sa_hi - sa_lo) / sa_hi.max(1e-12),
+            coll_cause: lc.coll_cause.clone(),
+            coll_story: lc.coll_story,
+            coll_time_s: lc.coll_time_s,
+            max_idr_at_coll: lc.max_idr_at_coll,
+            energy_res_at_coll: lc.energy_residual,
+            force_res_at_coll: lc.max_step_force_res_rel,
+            n_attempts: n_att,
+        };
+        let resolved = res.coll_cause == "drift_threshold";
+        best = Some(res);
+        if resolved {
+            break;
+        }
+    }
+    best.unwrap()
+}
+
+fn cmd_run_v4_supplement(cat_path: &str, out_supp: &str, out_static: &str) -> Result<(), String> {
+    let catalog = load_catalog_bin(cat_path)?;
+    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
+        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
+
+    println!("=== 1. Adjudicating ALL 6 numerical-failure endpoints (strict ForceRes<1e-4, 64x sub, dt/2..dt/4) ===");
+    let cases: Vec<(&str, SmfDesignSpec, DampingMode, &str)> = vec![
+        ("20st_chao_goel_lee_modal",    design_3bay_smf(20, "chao_goel_lee"),                       DampingMode::Modal { zeta: 0.05 },          "christchurch2011_NZ_CCCC_HN1"),
+        ("8st_park_medina_modal",       design_3bay_smf(8, "park_medina"),                          DampingMode::Modal { zeta: 0.05 },          "illapel2015_C1_CO02_HNN"),
+        ("8st_park_medina_rayleigh",    design_3bay_smf(8, "park_medina"),                          DampingMode::RayleighTangent { zeta: 0.05 },"illapel2015_C1_CO02_HNN"),
+        ("sens_pdelta_1.2_baseline",    design_3bay_smf_parametric(8, "baseline", 2.5, 0.025, 0.020, 1.2), DampingMode::Modal { zeta: 0.05 },          "illapel2015_C1_CO02_HNN"),
+        ("sens_zeta_2pct_baseline",     design_3bay_smf(8, "baseline"),                             DampingMode::Modal { zeta: 0.02 },          "laquila2009_IT_GSA_HNN"),
+        ("sens_zeta_3pct_omega_upper",  design_3bay_smf(8, "omega_upper"),                          DampingMode::Modal { zeta: 0.03 },          "illapel2015_C1_CO02_HNN"),
+    ];
+    let mut adjudicated_6 = Vec::new();
+    for (skey, spec, dmode, rid) in cases {
+        let m = SmfModel2D::build(spec)?;
+        let r = adjudicate_single_record(skey, &m, rec_map[rid], dmode);
+        println!(
+            "  [{:28}] {:28} | fac={} | [{:.6}, {:.6}] ({:.2}%) | {} st={} idr={:.2}% E={:.2e} F={:.2e}",
+            r.suite_key, r.record_id, r.dt_refine_factor, r.sa_lo_g, r.sa_hi_g, r.rel_width_pct,
+            r.coll_cause, r.coll_story, 100.0 * r.max_idr_at_coll, r.energy_res_at_coll, r.force_res_at_coll
+        );
+        adjudicated_6.push(r);
+    }
+
+    println!("\n=== 2. Auditing 20st_baseline_modal strictly (no du<1e-10 bypass) + locating worst E_res attempt ===");
+    let m20b = SmfModel2D::build(design_3bay_smf(20, "baseline"))?;
+    let t1_20 = m20b.modal.periods[0];
+    let per_rec_20: Vec<(usize, f64, f64, String, f64, bool, String, usize)> = catalog
+        .par_iter()
+        .map(|rec| {
+            let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_20, 0.05);
+            let mut sa_lo = 0.0_f64;
+            let mut sa_hi = 0.5_f64;
+            let mut found = false;
+            let mut n_att = 0usize;
+            let mut we = -1.0_f64;
+            let mut wf = -1.0_f64;
+            let mut wsa = 0.0_f64;
+            let mut wcoll = false;
+            let mut wcause = String::new();
+            let mut wst = 0usize;
+            let mut upd = |sa_g: f64, r: &dedaliano_engine::solver::nonlinear_dynamic::TimeHistoryResult| {
+                n_att += 1;
+                if r.max_step_force_res_rel > wf {
+                    wf = r.max_step_force_res_rel;
+                }
+                if r.energy_residual > we {
+                    we = r.energy_residual;
+                    wsa = sa_g;
+                    wcoll = r.collapsed;
+                    wcause = r.coll_cause.clone();
+                    wst = r.coll_story;
+                }
+            };
+            for _ in 0..7 {
+                let r = m20b.run_time_history(&rec.accel_ms2, rec.dt_s, (sa_hi * G_ACC) / sa_raw, DampingMode::Modal { zeta: 0.05 }, 0.10, false);
+                upd(sa_hi, &r);
+                if r.collapsed {
+                    found = true;
+                    break;
+                }
+                sa_lo = sa_hi;
+                sa_hi *= 2.0;
+            }
+            if found {
+                for _ in 0..15 {
+                    if (sa_hi - sa_lo) / sa_hi <= 0.01 {
+                        break;
+                    }
+                    let mid = 0.5 * (sa_lo + sa_hi);
+                    let r = m20b.run_time_history(&rec.accel_ms2, rec.dt_s, (mid * G_ACC) / sa_raw, DampingMode::Modal { zeta: 0.05 }, 0.10, false);
+                    upd(mid, &r);
+                    if r.collapsed {
+                        sa_hi = mid;
+                    } else {
+                        sa_lo = mid;
+                    }
+                }
+            }
+            (n_att, we, wf, rec.record_id.clone(), wsa, wcoll, wcause, wst)
+        })
+        .collect();
+    let total_att_20: usize = per_rec_20.iter().map(|x| x.0).sum();
+    let worst_f = per_rec_20.iter().map(|x| x.2).fold(0.0_f64, f64::max);
+    let w_row = per_rec_20
+        .iter()
+        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .unwrap();
+    let (worst_e, worst_rec, worst_sa, worst_coll, worst_cause, worst_st) = (
+        w_row.1,
+        w_row.3.clone(),
+        w_row.4,
+        w_row.5,
+        w_row.6.clone(),
+        w_row.7,
+    );
+    println!(
+        "  20st_baseline_modal strict audit: attempts={total_att_20} | worst_E={worst_e:.3e} (rec={worst_rec}, Sa={worst_sa:.4}g, coll={worst_coll}, cause={worst_cause}, st={worst_st}) | worst_ForceRes={worst_f:.3e}"
+    );
+    let worst_eres_20st_baseline_audit = serde_json::json!({
+        "total_attempts": total_att_20,
+        "worst_eres": worst_e,
+        "worst_record_id": worst_rec,
+        "worst_sa_g": worst_sa,
+        "worst_collapsed": worst_coll,
+        "worst_cause": worst_cause,
+        "worst_story": worst_st,
+        "worst_force_res_rel": worst_f,
+    });
+
+    println!("\n=== 3. Running Mode-2-only damping ablation on 8st_baseline (zeta2=3.755%, others=5.0%) ===");
+    let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline"))?;
+    let (rz8, _) = m8b.compute_rayleigh_modal_projections(0.05);
+    let m2_zetas = [0.05, rz8[1], 0.05, 0.05, 0.05, 0.05];
+    let mode2_only_ablation = run_ida_suite_rel(
+        &m8b,
+        DampingMode::ModalCustom { zetas: m2_zetas },
+        &catalog,
+        7,
+        Some(0.01),
+    )?;
+    println!(
+        "  8st_baseline Mode-2-only (zeta2={:.3}%): Sa_GM={:.4}g | Up={:.1}% | dr/nf={}/{} | maxE={:.2e} | maxF={:.2e} | {:.1}s",
+        100.0 * rz8[1],
+        mode2_only_ablation.sa_coll_g_gm_all.point,
+        100.0 * mode2_only_ablation.upper_half_coll_frac_all.point,
+        mode2_only_ablation.n_coll_drift_threshold,
+        mode2_only_ablation.n_coll_numerical_failure,
+        mode2_only_ablation.all_attempts_eres_max,
+        mode2_only_ablation.all_attempts_force_res_max,
+        mode2_only_ablation.elapsed_s,
+    );
+
+    println!("\n=== 4. Running synchronized ROOF-COLLAPSE causal mechanism traces (8st & 12st) ===");
+    let roof_cases: Vec<(usize, &[(&str, f64)])> = vec![
+        (8,  &[("izmit1999_TK_4101_HNN", 0.684), ("chichi1999_A_B084_HNE", 0.610), ("chichi1999_A_B065_HNN", 0.407)]),
+        (12, &[("izmit1999_TK_4101_HNN", 0.358), ("chichi1999_A_B084_HNE", 0.206), ("chichi1999_A_B065_HNN", 0.313)]),
+    ];
+    let mut synchronized_roof_traces = BTreeMap::new();
+    for (n, recs_sa) in roof_cases {
+        let base_m = SmfModel2D::build(design_3bay_smf(n, "baseline"))?;
+        let t1_base = base_m.modal.periods[0];
+        for &var in &["baseline", "omega_iso", "omega_upper"] {
+            let model = SmfModel2D::build(design_3bay_smf(n, var))?;
+            let mut mtraces = BTreeMap::new();
+            for &(rid, sa_g) in recs_sa {
+                let rec = rec_map[rid];
+                let sa_raw_b = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_base, 0.05);
+                let sc = (sa_g * G_ACC) / sa_raw_b;
+                let tr = model.run_synchronized_roof_trace(
+                    &rec.accel_ms2,
+                    rec.dt_s,
+                    sc,
+                    DampingMode::Modal { zeta: 0.05 },
+                    0.10,
+                );
+                println!(
+                    "  [{:2}st_{:11}] {:22} @{:.3}g | coll={} st={:2} tC={:5.2} tBY={:?} tTY={:?} | pkVN={:6.1}kN (M1={:6.1}, HM={:6.1}) maxIDR={:5.2}%",
+                    n, var, rid, sa_g, tr.collapsed, tr.coll_story, tr.coll_time_s,
+                    tr.first_base_yield_s.map(|x| (x * 100.0).round() / 100.0),
+                    tr.first_top_yield_s.map(|x| (x * 100.0).round() / 100.0),
+                    tr.at_peak_vn_vn_iner_kn, tr.at_peak_vn_vn_mode1_kn, tr.at_peak_vn_vn_higher_kn,
+                    100.0 * tr.peak_idrs.iter().cloned().fold(0.0_f64, f64::max),
+                );
+                mtraces.insert(rid.to_string(), tr);
+            }
+            synchronized_roof_traces.insert(format!("{n}st_{var}"), mtraces);
+        }
+    }
+
+    println!("\n=== 5. Exporting full 24-design static force/drift/theta/eigen supplement ===");
+    let mut static_supp = BTreeMap::new();
+    for n in [4usize, 8, 12, 20] {
+        for var in ["baseline", "asce_k2", "park_medina", "chao_goel_lee", "omega_iso", "omega_upper"] {
+            let m = SmfModel2D::build(design_3bay_smf(n, var))?;
+            let comp = m.audit_code_compliance()?;
+            static_supp.insert(
+                format!("{n}st_{var}"),
+                StaticDesignSupplement {
+                    n_stories: n,
+                    variant: var.to_string(),
+                    steel_tons: m.spec.steel_tons,
+                    periods_s: m.modal.periods.clone(),
+                    eigen_residuals: m.modal.eigen_residuals.clone(),
+                    max_m_ortho_err: m.modal.max_m_ortho_err,
+                    beams: m.spec.beams.iter().map(|s| s.name.clone()).collect(),
+                    cols_ext: m.spec.cols_ext.iter().map(|s| s.name.clone()).collect(),
+                    cols_int: m.spec.cols_int.iter().map(|s| s.name.clone()).collect(),
+                    compliance: comp,
+                },
+            );
+        }
+    }
+    fs::write(out_static, serde_json::to_string_pretty(&static_supp).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    let supp = V4SupplementOutput {
+        adjudicated_6,
+        worst_eres_20st_baseline_audit,
+        mode2_only_ablation,
+        synchronized_roof_traces,
+    };
+    fs::write(out_supp, serde_json::to_string_pretty(&supp).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    println!("Saved V4 supplement -> {out_supp} & static supplement -> {out_static}");
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
@@ -815,6 +1151,13 @@ fn main() {
                 Err("Expected: run-v3 <catalog.bin> <out_v3.json>".into())
             } else {
                 cmd_run_v3(&args[2], &args[3])
+            }
+        }
+        "run-v4-supplement" => {
+            if args.len() != 5 {
+                Err("Expected: run-v4-supplement <catalog.bin> <out_v4_supp.json> <out_static_supp.json>".into())
+            } else {
+                cmd_run_v4_supplement(&args[2], &args[3], &args[4])
             }
         }
         other => Err(format!("Unknown subcommand: {other}")),
