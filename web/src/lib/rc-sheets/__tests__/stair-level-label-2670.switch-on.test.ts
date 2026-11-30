@@ -27,7 +27,7 @@ const levelTexts = (locale: string) => {
 };
 
 describe('#2670 a stair landing level is labelled in the reader\'s language', () => {
-  it.skip('known wrong result: #2670: every offered locale has its own level label, and English does not read the Spanish NPT', () => {
+  it('known wrong result: #2670: every offered locale has its own level label, and English does not read the Spanish NPT', () => {
     for (const locale of Object.keys(dicts)) {
       const label = dicts[locale]!['rcSheets.stair.level'];
       expect(label, locale).toMatch(/\{level\}/);

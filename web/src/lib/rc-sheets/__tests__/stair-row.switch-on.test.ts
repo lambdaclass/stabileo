@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
 import { i18n } from '../../i18n';
+import es from '../../i18n/locales/es';
 import RcStairSvg from '../../../components/pro/rc-sheets/RcStairSvg.svelte';
 import { stairSectionPrimitives } from '../plans/stair-detail';
 import { makeFmt } from '../format';
 import { stairRow, stairSection, type StairDemand } from '../stair-row';
 
 const fmt = makeFmt('.');
+const spanish = (key: string, params?: Record<string, string | number>) => (es[key as keyof typeof es] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name]));
 const ctx = { fc: 25, fy: 420, cover: 0.025, diameters: [8, 10, 12, 16] };
 const spec = { riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic' as const, finishes: 1, live: 5 };
 const demand = (over: Partial<StairDemand['spec']> = {}): StairDemand => ({ key: 'stair:e1', name: 'E1', source: 'desk', spec: { ...spec, ...over }, place: null, quads: [], presumed: [] });
@@ -169,7 +171,7 @@ describe('a stair through the sheets\' outputs', () => {
   it('dimensions its section as a stair is set out: landings and treads along the bottom, risers up the side, the waist, each landing\'s level', async () => {
     const { stairSectionPrimitives } = await import('../plans/stair-detail');
     const placed = stairRow({ ...demand(), place: { x: 0, y: 0, z: 3, dir: { x: 1, y: 0 } } }, ctx, undefined, fmt, 'cirsoc201-2025');
-    const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: (k: string) => k });
+    const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: spanish });
     const dims = ps.filter((p): p is Extract<typeof p, { kind: 'dimension' }> => p.kind === 'dimension').map((p) => p.text);
     const texts = ps.filter((p): p is Extract<typeof p, { kind: 'text' }> => p.kind === 'text').map((p) => p.text);
     expect(dims).toEqual(expect.arrayContaining(['60', '28 × 9 = 252', '60', '372', '17.5 × 10 = 175', '18']));
@@ -228,7 +230,7 @@ it.each([3, -3])('known wrong result: #2670 labels the placed landing surfaces w
   const { stairSectionPrimitives } = await import('../plans/stair-detail');
   const { stairGhostBoxes } = await import('../rebar-3d-stairs');
   const placed = stairRow({ ...demand(), place: { x: 2, y: 5, z, dir: { x: 0, y: 1 } } }, ctx, undefined, fmt, 'cirsoc201-2025');
-  const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: k => k });
+  const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: spanish });
   const levels = ps.filter(p => p.kind === 'text').map(p => p.text).filter(s => s.startsWith('NPT'));
   const tops = [z + 0.09, z + 0.09 + 1.75];
   const boxes = stairGhostBoxes(placed);

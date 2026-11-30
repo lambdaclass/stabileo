@@ -17070,6 +17070,7 @@ const en: Record<string, string> = {
   "rcSheets.stair.presumedLoads": "1 kN/m² finishes and a stair live load",
   "rcSheets.stair.presumedTitle": "Presumed (check it)",
   "rcSheets.stair.section": "Longitudinal section",
+  "rcSheets.stair.level": "FFL {level}",
   "rcSheets.stair.unsupported": "This code has no stair design: the stair is designed under CIRSOC 201 or ACI 318.",
   "rcSheets.stair.bars.main": "Main",
   "rcSheets.stair.bars.top": "Top",

@@ -16645,6 +16645,7 @@ const zh: Translations = {
   "rcSheets.stair.presumedLoads": "面层 1 kN/m² 及楼梯活载",
   "rcSheets.stair.presumedTitle": "假定（请核查）",
   "rcSheets.stair.section": "纵剖面",
+  "rcSheets.stair.level": "完成面标高 {level}",
   "rcSheets.stair.unsupported": "该规范不含楼梯：楼梯按 CIRSOC 201 或 ACI 318 计算。",
   "rcSheets.stair.bars.main": "主筋",
   "rcSheets.stair.bars.top": "上部",

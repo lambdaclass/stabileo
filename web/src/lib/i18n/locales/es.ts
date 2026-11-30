@@ -17059,6 +17059,7 @@ const es: Record<string, string> = {
   "rcSheets.stair.presumedLoads": "solados 1 kN/m² y sobrecarga de escalera",
   "rcSheets.stair.presumedTitle": "Supuesto (revisalo)",
   "rcSheets.stair.section": "Corte longitudinal",
+  "rcSheets.stair.level": "NPT {level}",
   "rcSheets.stair.unsupported": "Este reglamento no trae escaleras: la escalera se calcula con CIRSOC 201 o ACI 318.",
   "rcSheets.stair.bars.main": "Principal",
   "rcSheets.stair.bars.top": "Superior",

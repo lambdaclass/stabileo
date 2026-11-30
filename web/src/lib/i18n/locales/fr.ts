@@ -16906,6 +16906,7 @@ const fr: Translations = {
   "rcSheets.stair.presumedLoads": "revêtements 1 kN/m² et charge d'escalier",
   "rcSheets.stair.presumedTitle": "Supposé (à vérifier)",
   "rcSheets.stair.section": "Coupe longitudinale",
+  "rcSheets.stair.level": "Niveau fini {level}",
   "rcSheets.stair.unsupported": "Ce règlement ne traite pas les escaliers : l'escalier est calculé selon CIRSOC 201 ou ACI 318.",
   "rcSheets.stair.bars.main": "Principales",
   "rcSheets.stair.bars.top": "Supérieures",

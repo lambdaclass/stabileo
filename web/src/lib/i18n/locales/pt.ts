@@ -16712,6 +16712,7 @@ const pt: Translations = {
   "rcSheets.stair.presumedLoads": "revestimentos 1 kN/m² e sobrecarga de escada",
   "rcSheets.stair.presumedTitle": "Suposto (confira)",
   "rcSheets.stair.section": "Corte longitudinal",
+  "rcSheets.stair.level": "Nível acabado {level}",
   "rcSheets.stair.unsupported": "Esta norma não traz escadas: a escada é calculada com CIRSOC 201 ou ACI 318.",
   "rcSheets.stair.bars.main": "Principal",
   "rcSheets.stair.bars.top": "Superior",

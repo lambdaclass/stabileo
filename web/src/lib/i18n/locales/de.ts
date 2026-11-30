@@ -16906,6 +16906,7 @@ const de: Translations = {
   "rcSheets.stair.presumedLoads": "Belag 1 kN/m² und Treppen-Nutzlast",
   "rcSheets.stair.presumedTitle": "Angenommen (bitte prüfen)",
   "rcSheets.stair.section": "Längsschnitt",
+  "rcSheets.stair.level": "OKFF {level}",
   "rcSheets.stair.unsupported": "Diese Norm bemisst keine Treppen: die Treppe wird nach CIRSOC 201 oder ACI 318 bemessen.",
   "rcSheets.stair.bars.main": "Haupt",
   "rcSheets.stair.bars.top": "Oben",

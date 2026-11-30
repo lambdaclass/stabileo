@@ -58,7 +58,7 @@ function stairDimensions(row: StairRow, c: PlanCtx): Primitive[] {
     const level = (x: number, y: number, z: number) => {
       const h = 2.2 * s;
       out.push({ kind: 'polyline', layer: TEXTO, closed: true, points: [pt(x, y), pt(x - h / 2, y + h), pt(x + h / 2, y + h)] });
-      out.push(label(pt(x + h, y + h * 1.2), `NPT ${z >= 0 ? '+' : '−'}${f(Math.abs(z), 2)}`, 2.2));
+      out.push(label(pt(x + h, y + h * 1.2), c.tr('rcSheets.stair.level', { level: `${z >= 0 ? '+' : '−'}${f(Math.abs(z), 2)}` }), 2.2));
     };
     level(Math.max(0.3, Lb / 2) * K, 0, z0);
     level((Lb + run + Math.max(0.3, Lt / 2)) * K, rise * K, z0 + rise);

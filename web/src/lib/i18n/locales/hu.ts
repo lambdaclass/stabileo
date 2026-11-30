@@ -16887,6 +16887,7 @@ const hu: Translations = {
   "rcSheets.stair.presumedLoads": "1 kN/m² burkolat és lépcső hasznos teher",
   "rcSheets.stair.presumedTitle": "Feltételezett (ellenőrizd)",
   "rcSheets.stair.section": "Hosszmetszet",
+  "rcSheets.stair.level": "Kész padlószint {level}",
   "rcSheets.stair.unsupported": "Ez a szabvány nem méretez lépcsőt: a lépcső CIRSOC 201 vagy ACI 318 szerint készül.",
   "rcSheets.stair.bars.main": "Fő",
   "rcSheets.stair.bars.top": "Felső",

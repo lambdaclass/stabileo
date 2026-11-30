@@ -16907,6 +16907,7 @@ const tr: Translations = {
   "rcSheets.stair.presumedLoads": "1 kN/m² kaplama ve merdiven hareketli yükü",
   "rcSheets.stair.presumedTitle": "Varsayılan (kontrol edin)",
   "rcSheets.stair.section": "Boyuna kesit",
+  "rcSheets.stair.level": "Bitmiş döşeme kotu {level}",
   "rcSheets.stair.unsupported": "Bu yönetmelik merdiven içermiyor: merdiven CIRSOC 201 veya ACI 318 ile hesaplanır.",
   "rcSheets.stair.bars.main": "Ana",
   "rcSheets.stair.bars.top": "Üst",
