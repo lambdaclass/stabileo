@@ -800,7 +800,8 @@
   }
 
   let viewBannerHidden = $state<string | null>(null);
-  $effect(() => { if (!viewBase.current && !uiStore.simplified2DMode) viewBannerHidden = null; });
+  const cutStats = $derived(uiStore.analysisMode === '2d' ? uiStore.simplified2DStats : null);
+  $effect(() => { if (!viewBase.current && !uiStore.simplified2DMode && !cutStats) viewBannerHidden = null; });
   const viewBannerKey = $derived(`${tabManager.activeTabId}|${viewBase.current?.mode ?? ''}|${uiStore.analysisMode}|${uiStore.simplified2DStats?.plane ?? ''}|${uiStore.simplified2DStats?.offset ?? ''}`);
   const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));
 
@@ -2196,15 +2197,15 @@
         <!-- The colour map's scale. One component for both viewports: the ramp
              is defined once, so the legend that explains it should be too. -->
         <ColourScaleLegend />
-        {#if (uiStore.simplified2DMode || viewBase.current) && viewBannerHidden !== viewBannerKey}
-          {@const st = uiStore.simplified2DMode ? uiStore.simplified2DStats : null}
+        {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && viewBannerHidden !== viewBannerKey}
+          {@const st = cutStats}
           {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}
           <div class="simplified-banner" class:view-only={!uiStore.simplified2DMode} role="status" data-testid="view-banner">
             {#if viewBase.current}<span class="view-badge" data-testid="view-badge">{viewName()}</span>{/if}
             <span class="vb-title">
               {#if st?.offset !== undefined && st.plane}
                 {t('view.cut')} · {st.plane === 'xy' ? 'Z' : st.plane === 'xz' ? 'Y' : 'X'} = {st.offset} m
-              {:else if uiStore.simplified2DMode}
+              {:else if st}
                 {t('app.simplified2d.banner')}
               {:else}
                 {tp('view.banner', { base: viewBaseName })}

@@ -82,6 +82,7 @@ export function restoreBase(): ViewBase | null {
   const name = modelStore.model.name;
   current = null;
   warned = false;
+  for (const note of uiStore.toasts.filter((n) => n.actionId === 'view-to-tab')) uiStore.dismissToast(note.id);
   resetSwitchBackup();
   resultsStore.clear();
   resultsStore.clear3D();
