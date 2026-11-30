@@ -184,3 +184,13 @@ it('applies the selected force mesh accuracy ceiling to the live tip', async () 
     expect(compare(model, out).pass).toBe(false);
   }
 });
+
+it('opens the solver description with a reference scope in each locale’s own language', () => {
+  const english = describeCase(strings.en, 'en', { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 }).solverDescription;
+  const englishScope = english.slice(0, english.indexOf(' 20 '));
+  for (const [locale, dictionary] of Object.entries(strings)) {
+    if (locale === 'en') continue;
+    const text = describeCase(dictionary, locale, { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 });
+    expect(text.solverDescription, locale).not.toContain(englishScope);
+  }
+});
