@@ -232,8 +232,10 @@ export function readExerciseEnvelope(text: string, purpose: 'import' | 'restore'
 }
 
 export function fromFile(text: string): ParseResult {
-  const parsed = readExerciseEnvelope(text);
+  const engine = isWasmReady();
+  const parsed = readExerciseEnvelope(text, engine ? 'import' : 'restore');
   if (!parsed.ok) return parsed;
+  if (!engine) return parsed.exercise.params === undefined ? parsed : { ok: false, error: t('edu.engineNotReady') };
   try {
     const { problems } = lintVariants(parsed.exercise);
     return problems.length ? { ok: false, error: tp('edu.capture.errBadParams', { error: problems[0]! }) } : parsed;

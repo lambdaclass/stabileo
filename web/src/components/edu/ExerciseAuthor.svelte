@@ -433,8 +433,7 @@
     let text: string;
     try { text = await file.text(); }
     catch { importError = t('edu.author.errFileRead'); return; }
-    try { await initSolver(); }
-    catch { importError = t('edu.engineNotReady'); return; }
+    await initSolver().catch(() => {});
     const result = fromFile(text);
     if (!result.ok) { importError = result.error; return; }
     importError = '';

@@ -23,7 +23,7 @@ const plain: EduExerciseSpec = {
 };
 const file = (exercise: unknown) => JSON.stringify({ stabileoExercise: 1, exercise });
 
-it.skip('known wrong result: #1927 — a non-parametric exercise file imports without the engine', async () => {
+it('a non-parametric exercise file imports without the engine', async () => {
   const { fromFile } = await import('../exercise-capture');
   const result = fromFile(file(plain));
   expect(result).toEqual({ ok: true, exercise: plain });
@@ -33,7 +33,7 @@ it('a parametric exercise file without the engine is refused as engine not ready
   const { fromFile } = await import('../exercise-capture');
   const parametric = { ...plain, params: { values: { L: { min: 4, max: 6, step: 1 } } } };
   const result = fromFile(file(parametric));
-  expect(result.ok).toBe(false);
+  expect(result).toEqual({ ok: false, error: t('edu.engineNotReady') });
 });
 
 it('a file that is not an exercise is still refused for what it is without the engine', async () => {
