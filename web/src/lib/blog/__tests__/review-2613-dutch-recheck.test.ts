@@ -61,3 +61,10 @@ it('SA-2026-092 limits the passing check to the cancelling fibre in es, en and p
     expect(text).toContain(phrase);
   }
 });
+
+const dutchPosts = import.meta.glob<{ default: { blocks?: { k: string; rows?: string[][] }[] } }>('../translations/nl/*.ts', { eager: true });
+
+it.each(Object.keys(dutchPosts))('%s writes numeric table cells with a Dutch decimal comma', (path) => {
+  const cells = (dutchPosts[path].default.blocks ?? []).flatMap(b => b.k === 'table' ? (b.rows ?? []).flat() : []);
+  expect(cells.filter(cell => /^[−-]?\d+\.\d+(\s?\S{0,4})?$/.test(cell))).toEqual([]);
+});

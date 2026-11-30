@@ -41,8 +41,8 @@ const body: PostBody = {
         [
           "SA-2026-005",
           "Dakspant van een zadeldak: normaalkracht aan de voet (kN)",
-          "-56.67",
-          "-41.67"
+          "-56,67",
+          "-41,67"
         ],
         [
           "SA-2026-007",
@@ -53,19 +53,19 @@ const body: PostBody = {
         [
           "SA-2026-014",
           "Hernummerd ruimtelijk raamwerk: plastische bezwijkfactor",
-          "176.47",
-          "424.3"
+          "176,47",
+          "424,3"
         ],
         [
           "SA-2026-015",
           "Mast met tuidraden: trek in de tuidraad (kN)",
-          "5.18",
-          "4.34"
+          "5,18",
+          "4,34"
         ],
         [
           "SA-2026-013",
           "Koker van gebogen schalen: moment aan de inklemming (kN·m/m)",
-          "35.0",
+          "35,0",
           "0"
         ]
       ]
