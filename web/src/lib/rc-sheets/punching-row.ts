@@ -46,7 +46,7 @@ export interface PunchingFigure {
   openBearingDeg: number | null;
   reinforcement?: { legDiameter: number; legs: number; spacing: number; lines: number; extent: number; overCeiling: boolean; clause: string };
   /** Bottom bars drawn through the column, each way, and their diameter. */
-  integrity?: { bars: number; dia: number };
+  integrity?: { x: number; y: number; dia: number };
 }
 
 /** The governing shear as the check compares it, stresses on the critical section with the moment's share in them; the forces where no section was read. */
@@ -79,7 +79,8 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     rows: r.contributions.map((k) => ({ combo: k.combinationName, values: [fmt(k.axialStep, 1), fmt(k.unbalancedMoment, 1), fmt(k.Vu, 1)], ratio: k.utilization, ok: k.status === 'OK' })),
   };
   const p = r.perimeter;
-  const integrity = { bars: c.integrity?.required ?? INTEGRITY_BARS, dia: c.integrity?.dia ?? c.topBarDia };
+  const integrity = c.integrity ? { x: c.integrity.x, y: c.integrity.y, dia: c.integrity.dia } : { x: INTEGRITY_BARS, y: INTEGRITY_BARS, dia: c.topBarDia };
+  const integrityRequired = c.integrity?.required ?? INTEGRITY_BARS;
   const steps: StepGroup[] = [{
     title: 'rcSheets.g.punching',
     steps: [
@@ -90,7 +91,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
         { label: 'rcSheets.s.punchVc', formula: "φvc = φ·min(0.33; 0.17(1 + 2/β); 0.083(2 + αs·d/bo))·λs·√f'c", value: `φVc = ${fmt(r.phiVc)} kN` },
       ] : []),
       { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A (+ γv·Mu)', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
-      { label: 'rcSheets.s.punchIntegrity', formula: `${integrity.bars} Ø${integrity.dia} (X) · ${integrity.bars} Ø${integrity.dia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
+      { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity.dia} (X) · ${integrityRequired} Ø${integrity.dia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
       { label: 'rcSheets.s.punchScope', value: '' },
     ],
   }];

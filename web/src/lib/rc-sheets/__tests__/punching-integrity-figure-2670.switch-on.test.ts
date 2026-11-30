@@ -17,13 +17,13 @@ const d: PunchingDemand = {
 const pctx = { fc: 25, fy: 420, cover: 0.025, topBarDia: 12 };
 
 describe('#2670 the punching figure draws the integrity bars the slab carries, each way', () => {
-  it.skip('known wrong result: #2670 a slab with 3 bars in X and 1 in Y is drawn with 3 and 1, not the 2 each way it needs', () => {
+  it('a slab with 3 bars in X and 1 in Y is drawn with 3 and 1, not the 2 each way it needs', () => {
     const short = punchingRow(d, { ...pctx, integrity: { x: 3, y: 1, required: 2, dia: 10 } }, f);
     expect(short.figure?.integrity).toEqual({ x: 3, y: 1, dia: 10 });
     expect(short.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 a slab that holds draws its own counts, and without plan data the sheet draws its proposal of two each way', () => {
+  it('a slab that holds draws its own counts, and without plan data the sheet draws its proposal of two each way', () => {
     expect(punchingRow(d, { ...pctx, integrity: { x: 3, y: 2, required: 2, dia: 10 } }, f).figure?.integrity).toEqual({ x: 3, y: 2, dia: 10 });
     expect(punchingRow(d, pctx, f).figure?.integrity).toEqual({ x: 2, y: 2, dia: 12 });
   });

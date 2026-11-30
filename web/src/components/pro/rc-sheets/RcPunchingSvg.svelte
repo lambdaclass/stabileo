@@ -34,8 +34,8 @@
   const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const offLabel = $derived(fig.rounded ? `2d = ${cm(fig.offset)} cm` : `d/2 = ${cm(fig.offset)} cm`);
   const ties = (n: number, half: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -half / 2 + (i * half) / (n - 1)));
-  const integrityX = $derived(fig.integrity ? ties(fig.integrity.bars, by) : []);
-  const integrityY = $derived(fig.integrity ? ties(fig.integrity.bars, bx) : []);
+  const integrityX = $derived(fig.integrity ? ties(fig.integrity.x, by) : []);
+  const integrityY = $derived(fig.integrity ? ties(fig.integrity.y, bx) : []);
   const edges = $derived([...free].map((s) => s === 'px' ? { x1: X(bx), y1: Y(box.y0), x2: X(bx), y2: Y(box.y1) } : s === 'nx' ? { x1: X(-bx), y1: Y(box.y0), x2: X(-bx), y2: Y(box.y1) } : s === 'py' ? { x1: X(box.x0), y1: Y(by), x2: X(box.x1), y2: Y(by) } : { x1: X(box.x0), y1: Y(-by), x2: X(box.x1), y2: Y(-by) }));
 </script>
 
@@ -58,7 +58,7 @@
   <ul class="rpu-notes">
     <li>{tp('rcSheets.punchFig.perimeter', { bo: fmt(fig.bo), d: cm(fig.d) })} — {fig.clause}</li>
     <li>{t(`rcSheets.punchFig.pos.${fig.position}`)}</li>
-    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.bars, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
+    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (X) · ${fig.integrity.y} (Y)`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
     {#if fig.reinforcement}
       <li class="warn">{tpn('rcSheets.punchFig.stirrups', fig.reinforcement.lines, { dia: fig.reinforcement.legDiameter, s: cm(fig.reinforcement.spacing), legs: fig.reinforcement.legs, ext: cm(fig.reinforcement.extent) })} — {fig.reinforcement.clause}</li>
       {#if fig.reinforcement.overCeiling}<li class="bad">{t('rcSheets.punchFig.overCeiling')}</li>{/if}

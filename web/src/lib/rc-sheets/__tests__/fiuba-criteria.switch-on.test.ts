@@ -230,12 +230,12 @@ describe('punching sheet: integrity bars (§8.7.4.2.2)', () => {
   it('proposes two bottom bars each way and draws them; checks them against what the slab plan carries', () => {
     expect(slabJointPosition(5, adjoining).position).toBe('interior');
     const r = punchingRow(d, pctx, f);
-    expect(r.figure?.integrity).toEqual({ bars: 2, dia: 12 });
+    expect(r.figure?.integrity).toEqual({ x: 2, y: 2, dia: 12 });
     expect(r.steps[0]!.steps.some((s) => s.label === 'rcSheets.s.punchIntegrity')).toBe(true);
     expect(r.verifications.some((v) => v.label === 'rcSheets.v.punchingIntegrity')).toBe(false);
     const held = punchingRow(d, { ...pctx, integrity: { x: 3, y: 2, required: 2, dia: 10 } }, f);
     expect(ok(held, 'rcSheets.v.punchingIntegrity')).toBe(true);
-    expect(held.figure?.integrity).toEqual({ bars: 2, dia: 10 });
+    expect(held.figure?.integrity).toEqual({ x: 3, y: 2, dia: 10 });
     const short = punchingRow(d, { ...pctx, integrity: { x: 3, y: 1, required: 2, dia: 10 } }, f);
     expect(ok(short, 'rcSheets.v.punchingIntegrity')).toBe(false);
     expect(short.verifications.find((v) => v.label === 'rcSheets.v.punchingIntegrity')!.clause).toBe('§8.7.4.2.2');
