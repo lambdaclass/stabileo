@@ -5,7 +5,7 @@ import { critOf } from './criteria';
 import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, centred, fieldOf, serviceBearing, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookFits, meshArea } from './footing-mesh';
-import { dowelArea, dowelLap, dowelReach, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
+import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
 import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
 import { ratioOf } from './types';
@@ -355,12 +355,9 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const bs = bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h, ...(p.demand.column?.area ? { area: p.demand.column.area } : {}) }, c.members?.[p.demand.key]?.columnFc ?? c.fc, c.fc);
     const phiBn = Math.min(bs.column, bs.footing);
     const dw = a.columns?.[p.demand.key];
-    let dowels: GroupColumn['dowels'] = null;
-    if (p.demand.column && an && dw && dw.count > 0) {
-      const bars = c.members?.[p.demand.key]?.columnBars, tension = bars?.tension ?? false, mat = { fc: c.fc, fy: c.fy };
-      const required = Math.max(p.demand.column.dowelMin ?? 0.005 * (p.demand.column.area ?? p.b * p.h) * 1e4, (10 * Math.max(0, pu[i]! - phiBn)) / (0.65 * c.fy));
-      dowels = { ...dw, area: dowelArea(bars, dw), required, ldc: an.ldc(mat, dw.dia), ldh: tension ? an.ldh(mat, dw.dia) : 0, available: a.h - c.cover - (a.x.dia + a.y.dia) / 1000, lap: dowelLap(an, bars, { fc: c.members?.[p.demand.key]?.columnFc ?? c.fc, fy: c.fy }, dw.dia, tension), tension, ...dowelReach(bars, dw.dia, leverOf(p.demand, a.h) - a.h) };
-    }
+    const dowels: GroupColumn['dowels'] = p.demand.column
+      ? columnDowels({ column: p.demand.column, b: p.b, h: p.h }, dw, c.members?.[p.demand.key]?.columnBars, c.members?.[p.demand.key]?.columnFc ?? c.fc, pu[i]!, phiBn, c, code, a, leverOf(p.demand, a.h), c.cover)
+      : null;
     return { key: p.demand.key, name: p.demand.name, x: p.x, y: p.y, b: p.b, h: p.h, N: p.demand.service?.N ?? 0, punching: punching[i]!, bearing: { pu: pu[i]!, phiBn }, dowels, anchor: p.anchor };
   });
   const ties: GroupTie[] = tied ? cols.map((p, i) => {
