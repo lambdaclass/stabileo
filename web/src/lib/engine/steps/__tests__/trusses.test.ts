@@ -898,4 +898,33 @@ describe.each([false, true])('compatibility equilibrium by component, inextensib
       patched.mockRestore();
     }
   });
+
+  it.each([
+    ['x', 0.005, false], ['z', 0.005, false], ['x', 0.99e-6, true], ['z', 0.99e-6, true], ['x', 1e-6, false], ['z', 1e-6, false],
+  ] as const)('known wrong result: #2613 — a support load along %s does not mask a free-joint residual of %s kN', (axis, error, ok) => {
+    const base = modelStore.addNode(0, 0);
+    const mid = modelStore.addNode(0, 2);
+    const tip = modelStore.addNode(0, 4);
+    modelStore.addElement(base, mid, 'frame');
+    modelStore.addElement(mid, tip, 'frame');
+    modelStore.addSupport(base, 'fixed');
+    modelStore.addNodalLoad(base, axis === 'x' ? 10000 : 0, axis === 'z' ? 10000 : 0);
+    const ctx = { ...ctxNow(), options: { inextensible } };
+    const solved = compatibility.compatSolve(ctx.pm, inextensible)!;
+    const blocks = () => compat.build!(ctx).steps.flatMap(s => s.blocks);
+    const okNote = () => blocks().some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualOk');
+    expect(okNote()).toBe(true);
+    const reaction = solved.reactions.get(base)!;
+    expect(Math.abs(axis === 'x' ? reaction.rx : reaction.rz)).toBeCloseTo(10000, 6);
+    const bar = [...solved.ends.values()][1];
+    if (axis === 'z') bar.Ni = bar.Nj = error;
+    else { bar.Vi = error; bar.Vj = -error; }
+    const patched = vi.spyOn(compatibility, 'compatSolve').mockReturnValue(solved);
+    try {
+      expect(okNote()).toBe(ok);
+      expect(blocks().some(b => b.kind === 'note' && b.text.key === 'steps.trusses.compat.residualBad')).toBe(!ok);
+    } finally {
+      patched.mockRestore();
+    }
+  });
 });
