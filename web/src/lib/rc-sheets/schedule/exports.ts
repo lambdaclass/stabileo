@@ -77,7 +77,7 @@ function mergedTable(s: BendingSchedule, view: Exclude<ScheduleView, 'element'>,
 
 /** The schedule as a view lays it out: the element view is the table each element group is listed in. */
 export function viewTable(s: BendingSchedule, view: ScheduleView, tr: Tr): Array<Array<string | number>> {
-  return view === 'element' ? elementTable(s, tr) : mergedTable(s, view, tr);
+  return [...(s.confirm ? [[tr(s.confirm)]] : []), ...(view === 'element' ? elementTable(s, tr) : mergedTable(s, view, tr))];
 }
 
 export function scheduleSheet(s: BendingSchedule, tr: Tr, code: string, view: ScheduleView = 'element'): WorkbookSheet {

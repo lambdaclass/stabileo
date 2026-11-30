@@ -10,7 +10,7 @@ const els: ScheduleElement[] = [{ key: 'C1', name: 'C1', family: 'column', level
 const tr = (k: string) => `«${k}»`;
 
 describe('#2670 the schedule exports carry the warning that the bending rules are assumed', () => {
-  it.skip('known wrong result: #2670 a TS 500 CSV and every workbook sheet say the bending rules are assumed', () => {
+  it('a TS 500 CSV and every workbook sheet say the bending rules are assumed', () => {
     const s = scheduleOf(els, { code: 'ts500-2000' });
     expect(s.confirm).toBe('rcSheets.bbs.confirmTs500');
     for (const view of SCHEDULE_VIEWS) expect(scheduleCsv(s, tr, view)).toContain('«rcSheets.bbs.confirmTs500»');
