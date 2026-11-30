@@ -26,4 +26,4 @@ export const tieLimits = (cr: Criteria) => ({
 });
 
 /** The normal force a tied footing's soil friction acts on, kN: the service axial load in compression, none under uplift. */
-export const tieFrictionNormal = (service: { N: number } | undefined): number => Math.max(0, service?.N ?? 0);
+export const tieFrictionNormal = (service: { N: number } | null | undefined): number => Math.max(0, service?.N ?? 0);
