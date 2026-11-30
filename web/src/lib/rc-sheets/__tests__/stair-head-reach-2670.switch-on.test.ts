@@ -16,7 +16,7 @@ const seg = (p: [number, number], q: [number, number]) => Math.hypot(q[0] - p[0]
 const topLine = (r: ReturnType<typeof stairRow>) => r.verifications.find((v) => v.label === 'rcSheets.v.stairTop')!;
 
 describe('a monolithic stair\'s top bars reach by their own development length', () => {
-  it.skip('known wrong result: #2670 the top bars\' reach takes the top bar\'s development length, not the bottom bar\'s', () => {
+  it('the top bars\' reach takes the top bar\'s development length, not the bottom bar\'s', () => {
     const spec = { ...base, landingBottom: 0, landingTop: 0 };
     const top = { dia: 16, spacing: 0.2 };
     const r = rowOf(spec, { main: { dia: 8, spacing: 0.2 }, top });
@@ -37,7 +37,7 @@ describe('a monolithic stair\'s head top steel across the last riser', () => {
   const sTopOf = (r: ReturnType<typeof stairRow>) => r.section.landingBottom + r.section.run + r.section.landingTop - (ctx.cover + (r.adopted.top!.dia / 2000));
   const reachOf = (r: ReturnType<typeof stairRow>) => (r.section.landingBottom + r.section.run + r.section.landingTop) / 4 + ldTop(r.adopted.top!.dia, r.adopted.top!.spacing);
 
-  it.skip('known wrong result: #2670 where the reach passes the last riser, the bar crossing up the flight\'s top layer reaches as far', () => {
+  it('where the reach passes the last riser, the bar crossing up the flight\'s top layer reaches as far', () => {
     const r = rowOf(base);
     const sRiser = base.landingBottom + r.section.run;
     expect(sTopOf(r) - reachOf(r)).toBeLessThan(sRiser);
@@ -45,7 +45,7 @@ describe('a monolithic stair\'s head top steel across the last riser', () => {
     expect(Math.min(...landing.shape.pts.map((p) => p[0]))).toBeLessThanOrEqual(sTopOf(r) - reachOf(r) + 1e-3);
   });
 
-  it.skip('known wrong result: #2670 a crossing bar with less steel than the top bars fails the top check', () => {
+  it('a crossing bar with less steel than the top bars fails the top check', () => {
     const r = rowOf(base, { main: { dia: 8, spacing: 0.2 }, top: { dia: 12, spacing: 0.1 } });
     expect(topLine(r).ok).toBe(false);
     expect(r.status).toBe('fail');

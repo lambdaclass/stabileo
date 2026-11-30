@@ -153,7 +153,8 @@ const lengthOf = (pts: ReadonlyArray<[number, number]>) => pts.slice(1).reduce((
  * Every bar keeps to the concrete: the waist's layers are parallel to its soffit and to the line
  * of the steps' inner corners.
  */
-export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdopted, c: StairContext, ld: number, monolithic: boolean): StairBar[] {
+export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdopted, c: StairContext, dev: StairDevelopment, monolithic: boolean): StairBar[] {
+  const ld = dev.main, ldTop = dev.top;
   const db = a.main.dia / 1000, e = c.cover + db / 2, w = spec.width, m = Math.tan(sec.angle), root = Math.hypot(1, m), cos = 1 / root, sin = m / root;
   const Lb = sec.landingBottom, Lt = sec.landingTop, run = sec.run, rise = sec.rise, tl = sec.tl, end = Lb + run + Lt, tv = sec.tv;
   const soffitBar = (s: number) => (s - Lb) * m - tv + e * root;
@@ -188,21 +189,23 @@ export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdop
   const onTopLine = (z: number, et: number) => Lb + (z + et * root) / m;
   let crossRun: Array<[number, number]> = [];
   if (Lt > 0) {
-    const zb = rise - tl + e, xx = Math.min(onTopLine(zb, e), sEnd), lo = Lb + 0.05;
-    const start = along([xx, zb], Math.min(ld, Math.max(0, (xx - lo) / cos)), -1);
+    const zb = rise - tl + e;
+    const xx = Math.min(onTopLine(zb, e), sEnd), lo = Lb + 0.05;
+    const toReach = monolithic && a.top ? (xx - headReachEnd(sec, a.top, c, ldTop)) / cos : 0;
+    const start = along([xx, zb], Math.min(Math.max(ld, toReach), Math.max(0, (xx - lo) / cos)), -1);
     push('landing', a.main, [start, [xx, zb], [sEnd, zb], [sEnd, zb + legBottom]]);
     crossRun = [[xx, zb], [sEnd, zb]];
   }
   if (monolithic && a.top) {
-    const dt = a.top.dia / 1000, et = c.cover + dt / 2, reach = end / 4 + ld, leg = tl - 2 * et;
+    const dt = a.top.dia / 1000, et = c.cover + dt / 2, reach = end / 4 + ldTop, leg = tl - 2 * et;
     const s0 = et;
     if (Lb > 0) {
       const z = -et, sBreak = onTopLine(z, et), level = reach - (sBreak - s0);
       if (level <= 0) push('topFoot', a.top, [[s0, z - leg], [s0, z], [s0 + reach, z]]);
       else {
-        const meet = Lb + (z + tv - et * root) / m, past = Math.min(ld, Math.max(0, meet - sBreak));
+        const meet = Lb + (z + tv - et * root) / m, past = Math.min(ldTop, Math.max(0, meet - sBreak));
         push('topFoot', a.top, [[s0, z - leg], [s0, z], [sBreak + past, z]]);
-        const from = along([sBreak, topLine(sBreak, et)], Math.min(ld, (tl - 2 * et) / sin), -1);
+        const from = along([sBreak, topLine(sBreak, et)], Math.min(ldTop, (tl - 2 * et) / sin), -1);
         push('topFootFlight', a.top, [from, along([sBreak, topLine(sBreak, et)], level, 1)]);
       }
     } else {
@@ -278,6 +281,15 @@ function sample(pts: ReadonlyArray<[number, number]>, n: number): Array<[number,
   return out;
 }
 
+/** Development lengths of a stair's bottom (main) and top bars, m. */
+export interface StairDevelopment { main: number; top: number }
+
+/** Where along the run a monolithic head support's top steel must reach to, m: ℓn/4 + the top bar's ld from the support. */
+function headReachEnd(sec: StairSection, top: { dia: number }, c: StairContext, ldTop: number): number {
+  const end = sec.landingBottom + sec.run + sec.landingTop;
+  return end - c.cover - top.dia / 2000 - (end / 4 + ldTop);
+}
+
 /** The stair's bars proposed for its moments, spacing and the least steel. */
 export function proposeStair(dz: StairDesign, spec: StairDesignSpec, c: StairContext): StairAdopted {
   const h = Math.min(spec.waist, spec.landingThickness ?? spec.waist), sMax = Math.min(3 * h, 0.3), asMin = 0.0018 * h;
@@ -296,8 +308,10 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
   const proposed = dz ? proposeStair(dz, spec, c) : { main: { dia: 12, spacing: 0.15 }, dist: { dia: 8, spacing: 0.25 } };
   const a = adopted ?? proposed;
   const ld = cirsocSlabDevelopment({ fc: c.fc, fy: c.fy }, a.main.dia, false, spec.waist, { cover: c.cover, spacing: a.main.spacing }).ldM;
+  const ldTop = a.top ? cirsocSlabDevelopment({ fc: c.fc, fy: c.fy }, a.top.dia, true, spec.waist, { cover: c.cover, spacing: a.top.spacing }).ldM : ld;
   const monolithic = spec.ends === 'monolithic';
-  const bars = stairBars(spec, sec, a, c, ld, monolithic);
+  const bars = stairBars(spec, sec, a, c, { main: ld, top: ldTop }, monolithic);
+  const crossesRiser = monolithic && !!a.top && sec.landingTop > 0 && headReachEnd(sec, a.top, c, ldTop) < sec.landingBottom + sec.run;
   if (!dz) {
     const withheld = supported && d.mixedThicknesses
       ? check('rcSheets.v.stairThicknesses', false, { demand: [d.mixedThicknesses.flight, d.mixedThicknesses.landings].map((ts) => ts.map((t) => fmt(t * 100, 1)).join(' · ')).join(' | ') + ' cm' })
@@ -319,7 +333,7 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
     check('rcSheets.v.stairFlexure', dz.mu <= mnBottom + 1e-6 && bottom.ductile, { clause: '§22.3', demand: knm(dz.mu), capacity: `${barText(a.main)} · φMn = ${knm(mnBottom)}`, ratio: ratioOf(dz.mu, mnBottom) }),
     check('rcSheets.v.stairMin', asMain >= asMin - 1e-12, { clause: '§7.6.1.1', demand: cm2(asMin), capacity: cm2(asMain), ratio: ratioOf(asMin, asMain) }),
     check('rcSheets.v.stairSpacing', a.main.spacing <= sMax + 1e-9, { clause: '§7.7.2.3', demand: cm(a.main.spacing), capacity: `≤ ${cm(sMax)}` }),
-    ...(monolithic ? [check('rcSheets.v.stairTop', !!a.top && dz.muNeg <= mnTop + 1e-6 && top.ductile && asTop >= asMin - 1e-12 && a.top.spacing <= sMax + 1e-9, { clause: '§6.5.2', demand: `${knm(dz.muNeg)} · ${cm2(asMin)} · ≤ ${cm(sMax)}`, capacity: a.top ? `${barText(a.top)} · φMn = ${knm(mnTop)}` : '—', ratio: ratioOf(dz.muNeg, mnTop) })] : []),
+    ...(monolithic ? [check('rcSheets.v.stairTop', !!a.top && dz.muNeg <= mnTop + 1e-6 && top.ductile && asTop >= asMin - 1e-12 && a.top.spacing <= sMax + 1e-9 && (!crossesRiser || asMain >= asTop - 1e-12), { clause: '§6.5.2', demand: `${knm(dz.muNeg)} · ${cm2(asMin)} · ≤ ${cm(sMax)}${crossesRiser ? ` · ${barText(a.main)} ≥ ${cm2(asTop)}` : ''}`, capacity: a.top ? `${barText(a.top)} · φMn = ${knm(mnTop)}` : '—', ratio: ratioOf(dz.muNeg, mnTop) })] : []),
     check('rcSheets.v.stairDistribution', asDist >= asMin - 1e-12 && a.dist.spacing <= sDistMax + 1e-9, { clause: '§24.4.3.2', demand: `${cm2(asMin)} · ≤ ${cm(sDistMax)}`, capacity: `${barText(a.dist)} (${cm2(asDist)})`, ratio: ratioOf(asMin, asDist) }),
     check('rcSheets.v.stairShear', dz.vu <= phiVc + 1e-6, { clause: '§22.5.5.1', demand: kn(dz.vu), capacity: kn(phiVc), ratio: ratioOf(dz.vu, phiVc) }),
   ];
