@@ -60,7 +60,11 @@ function i18n(): { keys: Set<string>; prefixes: Set<string> } {
 /** Things on screen no user should ever read. */
 function badTokens(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(/\b(NaN|undefined|null|Infinity)\b/g)) out.push(m[1]);
+  for (const m of text.matchAll(/\b(NaN|undefined|null|Infinity)\b/g)) {
+    const from = text.lastIndexOf('\n', m.index) + 1;
+    const to = text.indexOf('\n', m.index);
+    out.push(`${m[1]} in "${text.slice(from, to < 0 ? undefined : to).slice(0, 120)}"`);
+  }
   const { keys, prefixes } = i18n();
   for (const m of text.matchAll(/\b[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+\b/g)) {
     const tok = m[0];
