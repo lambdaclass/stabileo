@@ -124,7 +124,7 @@ const words: Translations = {
   "course.dynamics.mdof.dof.keptMassless": "保留有质量的自由度（{kept} 个）。没有质量的自由度（{cond} 个）不产生惯性力，通过静力方式凝聚消去。",
   "course.dynamics.mdof.dof.keptGuyan": "保留平动自由度（{kept} 个）。转动自由度（{cond} 个）虽然有质量，仍通过静力方式凝聚消去；其转动惯量近似地分配到平动自由度上。",
   "course.dynamics.mdof.mass.lumped": "集中质量：每段的质量 ρ·A·L 各一半分配到两端，作用于两个平动方向。杆段不提供转动质量；只有指定的节点转动惯量作用于转动自由度。",
-  "course.dynamics.mdof.mass.lumped.why": "这是课堂上的简化：M 为对角矩阵，每个质量都能在图中看到。它忽略了转动惯量和质量沿杆件的分布；把杆件划分得更细可以减小误差。",
+  "course.dynamics.mdof.mass.lumped.why": "这是课堂上的简化：M 为对角矩阵，每个质量都能在图中看到。它忽略了杆件质量的转动惯量（另行指定的节点转动惯量仍然保留）和质量沿杆件的分布；把杆件划分得更细可以减小误差。",
   "course.dynamics.mdof.mass.consistent": "一致质量：每段贡献一个 6 × 6 质量矩阵，由与其刚度矩阵相同的形函数构造。它耦合平动和转动。",
   "course.dynamics.mdof.mass.consistent.why": "这是计算引擎的模态分析所用的质量。当所有杆件都使用一致质量时，其频率不会低于精确值，通常略高；带铰端而退回到集中质量的杆件则不再有这一保证。随着杆件划分变细，频率很快收敛。",
   "course.dynamics.mdof.mass.guyan": "凝聚一致质量：先组装一致质量，再凝聚消去转动自由度，只留下带质量的平动自由度。",
