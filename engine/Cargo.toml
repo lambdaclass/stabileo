@@ -149,6 +149,11 @@ harness = false
 name = "eigen_bench"
 harness = false
 
+[[bin]]
+name = "stabileo_ida"
+path = "src/bin/stabileo_ida.rs"
+required-features = ["parallel"]
+
 [profile.release]
 opt-level = 3
 lto = true
