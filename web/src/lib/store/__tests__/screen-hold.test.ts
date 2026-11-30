@@ -365,6 +365,47 @@ it.each(['abs', 'srss'] as const)('known wrong result: #2491 a plane %s combinat
   expect(resultsStore.screen.diagram).toBe('none');
 });
 
+it.fails.each(['abs', 'srss'] as const)('known wrong result: #2491 opens a combinations-only plane publication at the first combination its view offers when a %s one precedes it', async method => {
+  modelStore.clear();
+  resultsStore.clear();
+  const fixed = modelStore.addNode(0, 0), node = modelStore.addNode(4, 0);
+  modelStore.addElement(fixed, node);
+  modelStore.addSupport(fixed, 'fixed');
+  modelStore.addNodalLoad(node, 7, -3, 0, 1);
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const magnitude = modelStore.addCombination('Magnitude', [{ caseId: 1, factor: 1 }]);
+  const linear = modelStore.addCombination('Linear', [{ caseId: 1, factor: 2 }]);
+  const valid = modelStore.solveCombinations();
+  if (!valid || typeof valid === 'string') throw Error(String(valid));
+  expect([...valid.perCombo.keys()]).toEqual([magnitude, linear]);
+  modelStore.updateCombination(magnitude, { method });
+  resultsStore.setCombinationResults(new Map(), valid.perCombo, null);
+  expect(resultsStore.displaySets2D.combos.has(magnitude)).toBe(false);
+  expect(resultsStore.activeView).toBe('combo');
+  expect(resultsStore.activeComboId).toBe(linear);
+  expect(resultsStore.results).toBe(resultsStore.perCombo.get(linear));
+  expect(resultsStore.results!.reactions[0].rx).toBeCloseTo(-14, 10);
+});
+
+it('#2491 opens a combinations-only plane publication at its first combination when every one is linear', () => {
+  modelStore.clear();
+  resultsStore.clear();
+  const fixed = modelStore.addNode(0, 0), node = modelStore.addNode(4, 0);
+  modelStore.addElement(fixed, node);
+  modelStore.addSupport(fixed, 'fixed');
+  modelStore.addNodalLoad(node, 7, -3, 0, 1);
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const first = modelStore.addCombination('First', [{ caseId: 1, factor: 1 }]);
+  modelStore.addCombination('Second', [{ caseId: 1, factor: 2 }]);
+  const valid = modelStore.solveCombinations();
+  if (!valid || typeof valid === 'string') throw Error(String(valid));
+  resultsStore.setCombinationResults(new Map(), valid.perCombo, null);
+  expect(resultsStore.activeView).toBe('combo');
+  expect(resultsStore.activeComboId).toBe(first);
+  expect(resultsStore.results).toBe(resultsStore.perCombo.get(first));
+  expect(resultsStore.results!.reactions[0].rx).toBeCloseTo(-7, 10);
+});
+
 it.each(['basic', 'global', 'live'] as const)('known wrong result: #2491 keeps the selected plane combination unavailable after its removal through %s', async entry => {
   const { solveNow } = await import('../../actions/solve');
   const { runGlobalSolve } = await import('../../engine/live-calc');
