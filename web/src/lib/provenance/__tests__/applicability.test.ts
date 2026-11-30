@@ -1384,6 +1384,8 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel a
   const sections: FeatureSnapshot['sections'] = [[iSection.id, iSection], [channel.id, channel]];
   const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
+  const steelChannel = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
+  expect(ids(model({ analysisMode, sections, elements: steelChannel }))).toContain('f62-channel-minimum-modulus');
 });
 
 it('flags envelope publication only for saved definitions with contributors', () => {
