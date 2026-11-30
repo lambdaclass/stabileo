@@ -8,7 +8,7 @@ const b = 0.3, h = 0.5, d = 0.45;
 const tcrOf = () => torsionState(C25, ctx, b, h, shearState(C25, b, h, d, 0, 0), 0, 'equilibrium').tcr;
 
 describe('TS 500 torsion cracking interaction', () => {
-  it.skip('known wrong result: #2670 shear on a section whose axial tension leaves no cracking shear capacity triggers torsion design', () => {
+  it('shear on a section whose axial tension leaves no cracking shear capacity triggers torsion design', () => {
     const sh = shearState(C25, b, h, d, 50, -1000);
     expect(sh.vcr).toBe(0);
     const t = torsionState(C25, ctx, b, h, sh, 0.25 * tcrOf(), 'equilibrium');
@@ -17,7 +17,7 @@ describe('TS 500 torsion cracking interaction', () => {
     expect(t.aoS).toBeGreaterThan(0);
   });
 
-  it.skip('known wrong result: #2670 compatibility torsion above the cracking torque is designed, for the cracking torque', () => {
+  it('compatibility torsion above the cracking torque is designed, for the cracking torque', () => {
     const tcr = tcrOf();
     const t = torsionState(C25, ctx, b, h, shearState(C25, b, h, d, 0, 0), 2 * tcr, 'compatibility');
     expect(t.interaction).toBeCloseTo(4, 9);
