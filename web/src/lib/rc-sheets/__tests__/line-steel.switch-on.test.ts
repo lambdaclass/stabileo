@@ -18,7 +18,11 @@ function beamDemand(w = 30, L = 5, b = 0.25, h = 0.5) {
   const d: BeamDemand = {
     key: 'beam:1:0', name: 'V1', length: L, b, h,
     start: sec(0, 0, 0), span: sec(L / 2, (w * L * L) / 8, 0), end: sec(L, 0, 0),
-    negAny: { value: 0 }, nNegAny: 0, vu: { value: (w * L) / 2 }, nAtV: 0, tu: { value: 0 }, combos: [], env,
+    negAny: { value: 0 }, nNegAny: 0, vu: { value: (w * L) / 2 }, nAtV: 0, tu: { value: 0 }, env,
+    combos: [{
+      combo: 'U', mStart: 0, mSpan: (w * L * L) / 8, mEnd: 0, mPos: (w * L * L) / 8, mNeg: 0, xPos: L / 2, nStart: 0, nSpan: 0, nEnd: 0, v: (w * L) / 2, nV: 0, t: 0,
+      stations: env.map((e) => ({ x: e.x, m: e.pos, n: 0, v: w * (L / 2 - e.x), t: 0, shear: true })),
+    }],
     supportHalf: { start: 0.1, end: 0.1 }, ends: { start: end, end },
     line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'V1' },
   };
