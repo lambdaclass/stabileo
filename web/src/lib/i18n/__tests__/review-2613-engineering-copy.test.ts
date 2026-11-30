@@ -18,6 +18,8 @@ it.each([
   ["it", "course.kinematics.dsm.rigid.help", "la deformazione assiale meccanica è nulla e si conserva la dilatazione termica libera"],
   ["nl", "course.second-order.opts.help.axial", "N = EA(δ/L − αΔT), met δ de totale verlenging"],
   ["nl", "course.second-order.opts.help.axial", "is de mechanische axiale rek nul"],
+  ["nl", "course.second-order.doc.intro.elastic", "N = EA(δ/L − αΔT), met δ de totale verlenging"],
+  ["nl", "course.second-order.doc.first.nElastic", "N = EA(δ/L − αΔT) (druk negatief)"],
   ["nl", "course.second-order.doc.bk.euler", "Equivalente kniklengte volgens Euler (K = {K})"],
   ["nl", "course.second-order.opts.help.method", "Bij lineaire knik wordt de eerste-orde-normaalkracht eenmaal berekend en met λ geschaald. Bij een P-Δ-iteratie wordt N telkens bijgewerkt."],
   ["nl", "course.second-order.doc.intro.so-buckling-phi", "de eerste kritieke factor λ₁ is de waarde van λ waarbij het aantal knikvormen voor het eerst toeneemt"],
