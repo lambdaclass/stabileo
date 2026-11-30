@@ -158,7 +158,7 @@ export const it = {
   "scalarViewer.soon": " (a breve)",
   "scalarViewer.editorNote": "L’apertura degli esperimenti nell’editor arriva con la modalità ricerca",
   "scalarViewer.keyboard": "Tastiera: i tasti freccia spostano la vista, Maiusc+frecce orbitano in 3D, + e - zoom, 0 o Home adatta la vista",
-};
+} satisfies ViewerStrings;
 
 export const zh = {
   "scalarViewer.view": "视图",

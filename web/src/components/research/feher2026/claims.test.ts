@@ -40,8 +40,8 @@ it.each([
   }
 });
 
-it.each(['it', 'nl'] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', locale => {
-  expect(translations[locale].tableIntro).toMatch(/median/);
+it.each([['it', /distanze mediane/], ['nl', /mediane afstanden/]] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', (locale, median) => {
+  expect(translations[locale].tableIntro).toMatch(median);
   expect(translations[locale].tableIntro).toContain('0.01125 rad');
 });
 
