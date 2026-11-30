@@ -13,7 +13,6 @@ it.each([
   'beamSkin.add',
   'beamSkin.remove',
   'plan.det.beam-skin.t',
-  'design.batch.perFaceOutOfRange',
 ])('calls beam side-face bars skin reinforcement in %s, never wall reinforcement', (key) => {
   expect(italian[key]).toMatch(/di pelle/);
   expect(italian[key]).not.toMatch(/di parete/);
@@ -30,11 +29,11 @@ it('translates Tabla 22.4.2.1 as Tabella', () => {
   expect(text).not.toMatch(/Tabla/);
 });
 
-it.fails('known wrong result: #2595 — the plane DSM banner names the X–Z plane degrees of freedom ux, uz, θy', () => {
+it('the plane DSM banner names the X–Z plane degrees of freedom ux, uz, θy', () => {
   expect(italian['dsm.mode2dBanner3dof']).toContain('(ux, uz, θy)');
 });
 
-it.fails('known wrong result: #2595 — the column face-bar limit names bars per face, not beam skin reinforcement', () => {
-  expect(italian['design.batch.perFaceOutOfRange']).toMatch(/^Barre per faccia \{perFace\}/);
+it('the column face-bar limit names bars per face, not beam skin reinforcement', () => {
+  expect(italian['design.batch.perFaceOutOfRange']).toMatch(/^Barre di faccia per lato \{perFace\}/);
   expect(italian['design.batch.perFaceOutOfRange']).not.toMatch(/di pelle/);
 });
