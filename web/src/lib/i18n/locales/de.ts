@@ -16942,6 +16942,7 @@ const de: Translations = {
   "rcSheets.v.footBetweenLines": "Fundament liegt zwischen den gegenüberliegenden Grundstücksgrenzen",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): Stützentorsion von {tu} kN·m ungeprüft.",
   "rcSheets.bbs.unresolvedCuts": "Für die Fertigung müssen Zuschnitte in Handelslänge und die Stoßlagen feststehen.",
+  "rcSheets.bbs.unbendable": "Die Biegungen eines Stabs passen nicht auf seine Schenkel: ein Schenkel ist kürzer, als die Bögen an seinen Enden davon beanspruchen.",
   "rcSheets.v.noForceCombos": "Keine Kombination liefert Schnittgrößen für den Nachweis",
   "rcSheets.v.colPatternDowels": "Separate Anschlussstäbe bei unterschiedlicher Stabanordnung",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

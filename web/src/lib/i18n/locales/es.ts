@@ -17095,6 +17095,7 @@ const es: Record<string, string> = {
   "rcSheets.v.footBetweenLines": "La base cabe entre las medianeras opuestas",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): no se verificó la torsión de {tu} kN·m en la columna.",
   "rcSheets.bbs.unresolvedCuts": "La fabricación requiere cortes dentro del largo comercial y empalmes definidos.",
+  "rcSheets.bbs.unbendable": "Los doblados de una barra no caben en sus tramos: un tramo es más corto que lo que toman los arcos de sus extremos.",
   "rcSheets.v.noForceCombos": "Ninguna combinación aporta esfuerzos para verificar el miembro",
   "rcSheets.v.colPatternDowels": "Esperas independientes para distribuciones distintas",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

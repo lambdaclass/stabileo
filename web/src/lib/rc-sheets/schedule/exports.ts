@@ -2,7 +2,7 @@ import { centimetres } from '../format';
 /** The bending schedule written out: a workbook sheet, CSV, and BVBS records for bending machines. */
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
-import { legLengths, planarLegs, type BarShape } from '../shape';
+import { bendsFit, legLengths, planarLegs, type BarShape } from '../shape';
 import { bvbsFile, bvbsText, legsOf, type BvbsBar } from './bvbs';
 import { STOCK_LENGTH, type BendingSchedule, type KindCount, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
@@ -106,7 +106,13 @@ export function bvbsLegs(s: BarShape): BvbsBar['legs'] {
   return legsOf({ segments });
 }
 
-export const fabricationReady = (s: BendingSchedule): boolean => !s.fabricationBlock && s.rows.every(r => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH);
+export const fabricationIssue = (s: BendingSchedule): string | null => {
+  if (s.fabricationBlock) return s.fabricationBlock;
+  if (!s.rows.every((r) => bendsFit(r.shape))) return 'rcSheets.bbs.unbendable';
+  return s.rows.every((r) => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH) ? null : 'rcSheets.bbs.unresolvedCuts';
+};
+
+export const fabricationReady = (s: BendingSchedule): boolean => fabricationIssue(s) === null;
 
 /** Each group of elements' plan name as a BVBS record writes it, its level and names, made unique among the groups by a number. */
 function bvbsPlans(rows: readonly ScheduleRow[]): Map<string, string> {
@@ -125,7 +131,8 @@ function bvbsPlans(rows: readonly ScheduleRow[]): Map<string, string> {
 
 /** One record per row: its elements' group is the record's plan, so the marks of each group stay apart. */
 export function scheduleBvbs(s: BendingSchedule, head: { project: string; index: string; grade: string }): string {
-  if (!fabricationReady(s)) throw new Error(s.fabricationBlock ?? 'rcSheets.bbs.unresolvedCuts');
+  const issue = fabricationIssue(s);
+  if (issue) throw new Error(issue);
   const plans = bvbsPlans(s.rows);
   return s.rows.map((r) => bvbsFile([{
     mark: r.mark, count: r.total, diameterMm: r.dia, lengthMm: r.unitLength * 1000, weightKg: r.kg / Math.max(1, r.total),

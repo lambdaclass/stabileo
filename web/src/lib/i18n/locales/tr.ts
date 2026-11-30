@@ -16943,6 +16943,7 @@ const tr: Translations = {
   "rcSheets.v.footBetweenLines": "Temel karşılıklı parsel sınırları arasına sığıyor",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): kolonun {tu} kN·m burulması kontrol edilmedi.",
   "rcSheets.bbs.unresolvedCuts": "İmalat için ticari boya sığan parçalar ve tanımlı ek yerleri gerekir.",
+  "rcSheets.bbs.unbendable": "Bir çubuğun bükümleri kollarına sığmıyor: bir kol, uçlarındaki yayların ondan aldığından kısa.",
   "rcSheets.v.noForceCombos": "Eleman kontrolü için iç kuvvet sağlayan birleşim yok",
   "rcSheets.v.colPatternDowels": "Farklı donatı düzenleri için ayrı filizler",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

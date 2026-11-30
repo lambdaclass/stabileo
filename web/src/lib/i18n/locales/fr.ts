@@ -16942,6 +16942,7 @@ const fr: Translations = {
   "rcSheets.v.footBetweenLines": "La semelle tient entre les limites de propriété opposées",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}) : la torsion du poteau de {tu} kN·m reste à vérifier.",
   "rcSheets.bbs.unresolvedCuts": "La fabrication exige des pièces dans la longueur commerciale et des recouvrements définis.",
+  "rcSheets.bbs.unbendable": "Les pliages d'une barre ne tiennent pas sur ses branches : une branche est plus courte que ce qu'en prennent les arcs à ses extrémités.",
   "rcSheets.v.noForceCombos": "Aucune combinaison ne fournit les efforts nécessaires à la vérification",
   "rcSheets.v.colPatternDowels": "Attentes séparées pour des répartitions de barres différentes",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

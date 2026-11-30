@@ -46,6 +46,12 @@ export function developedLength(s: BarShape): number {
   return legLengths(s).reduce((a, b) => a + b, 0) - saved + lapLength(s);
 }
 
+export function bendsFit(s: BarShape): boolean {
+  const r = (s.mandrel + s.dia / 1000) / 2;
+  const setback = bendAngles(s).map((t) => r * Math.tan(t / 2));
+  return legLengths(s).every((l, i) => l + 1e-9 >= (setback[i - 1] ?? 0) + (setback[i] ?? 0));
+}
+
 export function shapeWeight(s: BarShape, count = 1): number {
   const area = (Math.PI * (s.dia / 1000) ** 2) / 4;
   return count * area * developedLength(s) * STEEL_DENSITY;

@@ -16748,6 +16748,7 @@ const pt: Translations = {
   "rcSheets.v.footBetweenLines": "A sapata cabe entre as divisas opostas",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): a torção de {tu} kN·m no pilar não foi verificada.",
   "rcSheets.bbs.unresolvedCuts": "A fabricação exige peças dentro do comprimento comercial e emendas definidas.",
+  "rcSheets.bbs.unbendable": "As dobras de uma barra não cabem nos seus trechos: um trecho é mais curto do que os arcos nas suas pontas tomam dele.",
   "rcSheets.v.noForceCombos": "Nenhuma combinação fornece esforços para verificar o elemento",
   "rcSheets.v.colPatternDowels": "Arranques separados para disposições diferentes",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",

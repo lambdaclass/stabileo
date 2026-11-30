@@ -16593,6 +16593,7 @@ const hu: Translations = {
   "rcSheets.v.footBetweenLines": "Az alap elfér a szemközti telekhatárok között",
   "rcSheets.leftOut.torsionUnchecked": "{name} ({level}): az oszlop {tu} kN·m csavarása nincs ellenőrizve.",
   "rcSheets.bbs.unresolvedCuts": "A gyártáshoz szálhosszon belüli darabok és meghatározott toldási helyek szükségesek.",
+  "rcSheets.bbs.unbendable": "Egy betonacél hajlításai nem férnek el a szárain: egy szár rövidebb, mint amennyit a végein lévő ívek elvesznek belőle.",
   "rcSheets.v.noForceCombos": "Egyetlen kombinációhoz sincs ellenőrizhető rúderő",
   "rcSheets.v.colPatternDowels": "Eltérő vaskiosztásnál külön indítóvasak",
   "rcSheets.cut.extension": "§9.7.3.3 · Δx < max(d, 12db) = {mm} mm",
