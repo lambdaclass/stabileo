@@ -22,7 +22,7 @@ beforeAll(async () => { await initSolver(); });
 
 describe('#2670 the wall shear line reads demand, capacity, ratio and combination from one governing case', () => {
   for (const code of codes) {
-    it.skip(`known wrong result: #2670 ${code}: Vu, the capacity and the ratio of the shear line belong to the combination the Vu step names`, () => {
+    it(`${code}: Vu, the capacity and the ratio of the shear line belong to the combination the Vu step names`, () => {
       const r = rulesFor(code).wallRow(wall, ctx, mesh, f);
       const line = r.verifications.find((v) => v.label.includes('wallShear'))!;
       const step = r.steps.flatMap((g) => g.steps).find((s) => s.label.includes('rcSheets.s.vu'))!;
@@ -35,7 +35,7 @@ describe('#2670 the wall shear line reads demand, capacity, ratio and combinatio
   }
 
   for (const code of codes) {
-    it.skip(`known wrong result: #2670 ${code}: the base-moment equation carries the shear's moment from the strip height`, () => {
+    it(`${code}: the base-moment equation carries the shear's moment from the strip height`, () => {
       const r = rulesFor(code).wallRow(wall, ctx, mesh, f);
       const base = r.steps.flatMap((g) => g.steps).find((s) => s.label === 'rcSheets.s.wallBase')!;
       expect(base.formula).toContain('Σ(V·dz)');

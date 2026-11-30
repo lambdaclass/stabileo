@@ -2,7 +2,7 @@ import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
 import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type Step, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapOf, toConfirm as U, ts500Mat, vcrOf, vmaxOf, type Ts500Mat } from './basis';
 import { axialLimits, capacityAt, type RectSection } from './biaxial';
@@ -75,15 +75,14 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, t, ad) : e;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
-  const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
-  const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
-  const vrMin = Math.min(Infinity, ...ev.vr);
+  const ipm = worst(ev.pm), iout = worst(ev.out);
+  const gov = wallShearGoverning(d.combos, ev.shear, ev.vr);
 
   const verifications: CheckLine[] = [
     ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
     check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '7.1', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) }),
-    check(U('rcSheets.v.wallShear'), ev.shear.every(ok1), { clause: '8.1', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(Number.isFinite(vrMin) ? vrMin : 0)} kN`, ratio: Math.max(0, ...ev.shear) }),
+    check(U('rcSheets.v.wallShear'), ev.shear.every(ok1), { clause: '8.1', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),
     check('rcSheets.v.wallOut', ev.out.every(ok1), { clause: '7.1', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...ev.out) }),
     check(U('rcSheets.v.wallRhoL'), ev.rhoL >= RHO_MIN - 1e-9, { clause: 'TS 500', demand: `${fmt(RHO_MIN * 100, 3)} %`, capacity: `${fmt(ev.rhoL * 100, 3)} %`, ratio: ratioOf(RHO_MIN, ev.rhoL) }),
     check(U('rcSheets.v.wallRhoT'), ev.rhoT >= Math.max(RHO_MIN, ev.rhoTShear) - 1e-9, { clause: '8.1', demand: `${fmt(Math.max(RHO_MIN, ev.rhoTShear) * 100, 3)} %`, capacity: `${fmt(ev.rhoT * 100, 3)} %`, ratio: ratioOf(Math.max(RHO_MIN, ev.rhoTShear), ev.rhoT) }),
@@ -107,8 +106,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
       steps: [
         { label: 'rcSheets.s.wallGeometry', formula: 'ℓw × hw × t', value: `${fmt(d.length)} × ${fmt(d.height)} m × ${fmt(d.thickness * 100, 0)} cm` },
         ...materialSteps(t, fmt),
-        { label: 'rcSheets.s.wallBase', formula: 'N = −Σσvv·t·w; M = Σ(N·e); V = Στ·t·w', value: '' },
-        { label: 'rcSheets.s.vu', formula: 'Vd', value: `${fmt(vuMax)} kN (${d.combos[ish]?.combo ?? ''})` },
+        { label: 'rcSheets.s.wallBase', formula: WALL_BASE_FORMULA, value: '' },
+        { label: 'rcSheets.s.vu', formula: 'Vd', value: `${fmt(gov.vu)} kN (${gov.combo})` },
         { label: 'rcSheets.ts500.s.wallScope', value: '' },
       ],
     },
@@ -118,7 +117,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
         { label: 'rcSheets.ts500.s.vcr', formula: 'Vcr = 0.65·fctd·t·d·(1 + 0.07·Nd/Ac); d = 0.8·ℓw', value: '' },
         { label: 'rcSheets.s.wallRhoTReq', formula: 'ρh ≥ (Vd − 0.8·Vcr)/(fywd·t·d)', value: `${fmt(ev.rhoTShear * 100, 3)} %` },
         { label: 'rcSheets.s.wallMin', formula: 'ρv,min · ρh,min', value: `${fmt(RHO_MIN * 100, 3)} · ${fmt(RHO_MIN * 100, 3)} %` },
-        { label: 'rcSheets.s.wallVn', formula: 'Vr = min(0.8·Vcr + ρh·fywd·t·d; 0.22·fcd·t·d)', value: `${fmt(Number.isFinite(vrMin) ? vrMin : 0)} kN`, ok: ev.shear.every(ok1) },
+        { label: 'rcSheets.s.wallVn', formula: 'Vr = min(0.8·Vcr + ρh·fywd·t·d; 0.22·fcd·t·d)', value: `${fmt(gov.capacity)} kN`, ok: ev.shear.every(ok1) },
       ],
     },
     {

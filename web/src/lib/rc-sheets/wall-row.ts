@@ -97,7 +97,7 @@ interface Eval {
   pmOk: boolean[]; outVOk: boolean[]; outHOk: boolean[]; shearOk: boolean[];
   rhoL: number; rhoT: number; rhoLMin: number; rhoTMin: number;
   sMaxV: number; sMaxH: number; shearSteel: boolean;
-  phiVnMin: number;
+  phiVn: number[];
 }
 
 function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
@@ -118,15 +118,22 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
     pm: inPlane.map((x) => x?.utilization ?? 0), out: outOf.map((xs) => Math.max(0, ...xs.map((x) => x.utilization))), shear: sh.map((x) => x.utilization),
     pmOk: inPlane.map((x) => x?.ok ?? true), outVOk: outOf.map((xs) => xs.every((x) => horizontal(x) || x.ok)), outHOk: outOf.map((xs) => xs.every((x) => !horizontal(x) || x.ok)), shearOk: sh.map((x) => x.ok),
     rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,
-    phiVnMin: Math.min(...sh.map((x) => x.phiVn), Infinity),
+    phiVn: sh.map((x) => x.phiVn),
   };
 }
 
 const all = (xs: readonly boolean[]) => xs.every(Boolean);
 
+export const WALL_BASE_FORMULA = 'N = −Σσvv·t·w; M = Σ(N·e) + Σ(V·dz); V = Στ·t·w';
+
+/** The combination with the largest shear ratio, with its own Vu, capacity and ratio. */
+export function wallShearGoverning(combos: ReadonlyArray<{ combo: string; vu: number }>, ratios: readonly number[], capacities: readonly number[]): { combo: string; vu: number; capacity: number; ratio: number } {
+  const i = ratios.reduce((w, x, j) => (x > ratios[w]! ? j : w), 0);
+  return { combo: combos[i]?.combo ?? '', vu: combos[i]?.vu ?? 0, capacity: capacities[i] ?? 0, ratio: ratios[i] ?? 0 };
+}
+
 export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt, code: 'aci318-19' | 'cirsoc201-2025' = 'cirsoc201-2025'): WallRow {
   const acv = d.length * d.thickness;
-  const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
   const concrete = d.combos.map(k => wallConcreteShear(k.pu, acv, c.mat.fc));
   const shearOverConcrete = d.combos.some((k, i) => k.vu > concrete[i]!);
   // §18.10.2.2 under chapter 18, §11.7.2.3 always.
@@ -189,13 +196,14 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const tMin = minimumWallThickness(d.height, d.length, EDITION).thickness;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
   const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
+  const gov = wallShearGoverning(d.combos, ev.shear, ev.phiVn);
 
   const seis = c.seismic ? seisOf(ad) : null;
   const verifications: CheckLine[] = [
     ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
     ...(c.pier ? [] : [check('rcSheets.v.wallPM', all(ev.pmOk), { clause: '§11.5.2, §22.4', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) })]),
-    check('rcSheets.v.wallShear', all(ev.shearOk), { clause: '§11.5.4', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(ev.phiVnMin)} kN`, ratio: Math.max(0, ...ev.shear) }),
+    check('rcSheets.v.wallShear', all(ev.shearOk), { clause: '§11.5.4', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),
     check('rcSheets.v.wallOut', all(ev.outVOk) && all(ev.outHOk), { clause: '§11.5.1, §22.2', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...ev.out) }),
     check('rcSheets.v.wallRhoL', ev.rhoL >= ev.rhoLMin - 1e-9, { clause: '§11.6', demand: `${fmt(ev.rhoLMin * 100, 3)} %`, capacity: `${fmt(ev.rhoL * 100, 3)} %`, ratio: ratioOf(ev.rhoLMin, ev.rhoL) }),
     check('rcSheets.v.wallRhoT', ev.rhoT >= ev.rhoTMin - 1e-9, { clause: '§11.6', demand: `${fmt(ev.rhoTMin * 100, 3)} %`, capacity: `${fmt(ev.rhoT * 100, 3)} %`, ratio: ratioOf(ev.rhoTMin, ev.rhoT) }),
@@ -221,8 +229,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
       steps: [
         { label: 'rcSheets.s.wallGeometry', formula: 'lw × hw × t', value: `${fmt(d.length)} × ${fmt(d.height)} m × ${fmt(d.thickness * 100, 0)} cm` },
         { label: 'rcSheets.s.materials', formula: "f'c · fy", value: `${fmt(c.mat.fc, 0)} · ${fmt(c.mat.fy, 0)} MPa` },
-        { label: 'rcSheets.s.wallBase', formula: 'N = −Σσvv·t·w; M = Σ(N·e); V = Στ·t·w', value: '' },
-        { label: 'rcSheets.s.vu', formula: 'Vu', value: `${fmt(vuMax)} kN (${d.combos[ish]?.combo ?? ''})` },
+        { label: 'rcSheets.s.wallBase', formula: WALL_BASE_FORMULA, value: '' },
+        { label: 'rcSheets.s.vu', formula: 'Vu', value: `${fmt(gov.vu)} kN (${gov.combo})` },
       ],
     },
     {
@@ -231,7 +239,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
         { label: 'rcSheets.s.vc', formula: "Vc = αc·√f'c·Acv", value: `${fmt(concrete[ish] ?? 0)} kN (${d.combos[ish]?.combo ?? ''})` },
         { label: 'rcSheets.s.wallRhoTReq', formula: 'ρt ≥ (Vu/φ − Vc)/(fy·Acv)', value: `${fmt(rhoTShear * 100, 3)} %` },
         { label: 'rcSheets.s.wallMin', formula: 'ρl,min · ρt,min (§11.6)', value: `${fmt(ev.rhoLMin * 100, 3)} · ${fmt(ev.rhoTMin * 100, 3)} %` },
-        { label: 'rcSheets.s.wallVn', formula: "φVn = φ·min(Vc + ρt·fy·Acv; 0.66·√f'c·Acv)", value: `${fmt(ev.phiVnMin)} kN`, ok: all(ev.shearOk) },
+        { label: 'rcSheets.s.wallVn', formula: "φVn = φ·min(Vc + ρt·fy·Acv; 0.66·√f'c·Acv)", value: `${fmt(gov.capacity)} kN`, ok: all(ev.shearOk) },
       ],
     },
     {

@@ -5,7 +5,7 @@ import { wallBoundaryArea, wallBoundaryFits, wallEndStrips, wallVerticalBars } f
 import { wallTieListCheck } from '../wall-detail';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapLength, matOf, momentCapacity, shearCapacity, type Ec2Set, type Layer, type Mat } from './basis';
 
@@ -63,7 +63,7 @@ interface Eval {
   rhoV: number; rhoH: number; rhoVMin: number; rhoHMin: number; rhoHShear: number;
   /** The vertical steel over the whole wall, the boundary bars with the mesh. */
   rhoVTotal: number;
-  sMaxV: number; sMaxH: number; vrdMin: number; vrdc: number; cot: number;
+  sMaxV: number; sMaxH: number; vrd: number[]; vrdc: number; cot: number;
 }
 
 function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m: Mat): Eval {
@@ -89,7 +89,7 @@ function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m:
     shear: d.combos.map((k, i) => ratioOf(k.vu, shear[i]!.vrd)),
     rhoV, rhoH, rhoVMin: 0.002, rhoHMin: Math.max(0.25 * rhoVTotal, 0.001), rhoHShear, rhoVTotal,
     sMaxV: Math.min(3 * t, 0.4), sMaxH: 0.4,
-    vrdMin: Math.min(Infinity, ...shear.map((s) => s.vrd)), vrdc: s0.vrdc, cot: s0.cotTheta,
+    vrd: shear.map((s) => s.vrd), vrdc: s0.vrdc, cot: s0.cotTheta,
   };
 }
 
@@ -122,15 +122,15 @@ export function makeWallRow(set: Ec2Set) {
     const ev = adopted ? evaluate(set, d, c, ad, m) : e;
     const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
     const outU = ev.out.map((o, i) => Math.max(o.u, ev.outH[i] ?? 0));
-    const ipm = worst(ev.pm), iout = worst(outU), ish = worst(ev.shear);
-    const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
+    const ipm = worst(ev.pm), iout = worst(outU);
+    const gov = wallShearGoverning(d.combos, ev.shear, ev.vrd);
     const gOut = ev.out[iout];
 
     const verifications: CheckLine[] = [
       ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
       ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
       check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '6.1, 6.1(4)', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) }),
-      check('rcSheets.v.wallShear', ev.shear.every(ok1), { clause: '6.2.2(1), 6.2.3(3)', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(ev.vrdMin)} kN`, ratio: Math.max(0, ...ev.shear) }),
+      check('rcSheets.v.wallShear', ev.shear.every(ok1), { clause: '6.2.2(1), 6.2.3(3)', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),
       check('rcSheets.v.wallOut', outU.every(ok1), { clause: '6.1, 5.8.8', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...outU) }),
       check('rcSheets.v.wallRhoL', ev.rhoV >= ev.rhoVMin - 1e-9, { clause: '9.6.2(1)', demand: `${fmt(ev.rhoVMin * 100, 3)} %`, capacity: `${fmt(ev.rhoV * 100, 3)} %`, ratio: ratioOf(ev.rhoVMin, ev.rhoV) }),
       check('rcSheets.ec2.v.wallRhoVMax', ev.rhoVTotal <= 0.04 + 1e-9, { clause: '9.6.2(1)', demand: `${fmt(ev.rhoVTotal * 100, 3)} %`, capacity: '≤ 4 %' }),
@@ -155,8 +155,8 @@ export function makeWallRow(set: Ec2Set) {
         steps: [
           { label: 'rcSheets.s.wallGeometry', formula: 'lw × hw × t', value: `${fmt(d.length)} × ${fmt(d.height)} m × ${fmt(d.thickness * 100, 0)} cm` },
           { label: 'rcSheets.s.materials', formula: 'fck · fyk → fcd · fyd', value: `${fmt(m.fck, 0)} · ${fmt(m.fyk, 0)} → ${fmt(m.fcd)} · ${fmt(m.fyd)} MPa` },
-          { label: 'rcSheets.s.wallBase', formula: 'N = −Σσvv·t·w; M = Σ(N·e); V = Στ·t·w', value: '' },
-          { label: 'rcSheets.s.vu', formula: 'VEd', value: `${fmt(vuMax)} kN (${d.combos[ish]?.combo ?? ''})` },
+          { label: 'rcSheets.s.wallBase', formula: WALL_BASE_FORMULA, value: '' },
+          { label: 'rcSheets.s.vu', formula: 'VEd', value: `${fmt(gov.vu)} kN (${gov.combo})` },
         ],
       },
       {
@@ -166,7 +166,7 @@ export function makeWallRow(set: Ec2Set) {
           { label: 'rcSheets.ec2.s.vrdc', formula: 'VRd,c (6.2.2(1))', value: `${fmt(ev.vrdc)} kN` },
           { label: 'rcSheets.ec2.s.wallRhoTReq', formula: 'ρh = VEd/(z·fywd·cotθ)/t', value: `${fmt(ev.rhoHShear * 100, 3)} % (cotθ = ${fmt(ev.cot, 2)})` },
           { label: 'rcSheets.s.wallMin', formula: 'ρv ≥ 0.002 (9.6.2(1)); ρh ≥ max(0.25·ρv; 0.001) (9.6.3(1))', value: `${fmt(ev.rhoVMin * 100, 3)} · ${fmt(ev.rhoHMin * 100, 3)} %` },
-          { label: 'rcSheets.s.wallVn', formula: 'VRd = max(VRd,c; min(VRd,s; VRd,max))', value: `${fmt(ev.vrdMin)} kN`, ok: ev.shear.every(ok1) },
+          { label: 'rcSheets.s.wallVn', formula: 'VRd = max(VRd,c; min(VRd,s; VRd,max))', value: `${fmt(gov.capacity)} kN`, ok: ev.shear.every(ok1) },
         ],
       },
       {
