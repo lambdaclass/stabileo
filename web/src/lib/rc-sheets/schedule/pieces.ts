@@ -28,7 +28,7 @@ import { dowelGroups, dowelPlaces, dowelsCovered } from '../footing-dowels';
 import type { PunchingFigure, PunchingRow } from '../punching-row';
 import { punchingLegs } from '../punching-bars';
 import { rulesFor } from '../codes';
-import { stockCutShapes } from '../stock-cuts';
+import { lineBarCuts } from '../line-cuts';
 import { closedHoop, crankedBar, crossTie, developedLength, hookLeg, hookedStraight, uBar, type BarShape, type BendRules } from '../shape';
 import type { SheetCode, SheetFamily, Stirrups } from '../types';
 import type { StairBarRole, StairRow } from '../stair-row';
@@ -122,16 +122,11 @@ function stirrupPieces(line: LineLayout, R: BendRules): Piece[] {
 function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
   const bars: Piece[] = line.bars.flatMap(b => {
     if (!b.shape.laps) return [{ kind: b.kind, count: b.bars.count, shape: b.shape, elevation: b.mark }];
-    const splices = line.splices.filter(sp => sp.mark === b.mark);
-    const explicit = splices.every(sp => sp.cohort !== undefined);
-    const cohorts = explicit ? new Set(splices.map(sp => sp.cohort)).size : splices.length / b.shape.laps.count;
-    if (cohorts !== 1 && cohorts !== 2) throw new Error('rcSheets.bbs.unresolvedCuts');
-    return Array.from({ length: cohorts }, (_, index) => {
-      const laps = splices.filter((sp, i) => explicit ? sp.cohort === index : i % cohorts === index);
-      return stockCutShapes(b.shape, laps).map((shape, part) => ({
-        kind: b.kind, count: laps[0]!.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
-      }));
-    }).flat();
+    const cuts = lineBarCuts(line, b);
+    if (!cuts) throw new Error('rcSheets.bbs.unresolvedCuts');
+    return cuts.flatMap((c, index) => c.shapes.map((shape, part) => ({
+      kind: b.kind, count: c.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
+    })));
   });
   return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && (v.label === 'rcSheets.v.lineFit' || v.label === 'rcSheets.v.lineSplices' || v.label === 'rcSheets.s.lineCutoff'))?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
