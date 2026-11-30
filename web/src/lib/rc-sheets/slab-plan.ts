@@ -238,12 +238,15 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const from = Math.max(a0, Math.min(s0, s1)), to = Math.min(a1, Math.max(s0, s1));
       if (to - from > 1e-9) covered.push({ from, to, kind: b.kind, half: b.b / 2 });
     }
-    covered.sort((p, q) => p.from - q.from);
+    const cuts = [...new Set(covered.flatMap((c) => [c.from, c.to]))].sort((p, q) => p - q);
     const merged: typeof covered = [];
-    for (const c of covered) {
-      const last = merged[merged.length - 1];
-      if (last && c.from <= last.to + TOL) { last.to = Math.max(last.to, c.to); last.half = Math.max(last.half, c.half); if (c.kind === 'beam') last.kind = 'beam'; }
-      else merged.push({ ...c });
+    for (let i = 1; i < cuts.length; i++) {
+      const u = cuts[i - 1]!, w = cuts[i]!, last = merged[merged.length - 1];
+      const on = covered.filter((c) => c.from <= u + 1e-9 && c.to >= w - 1e-9);
+      if (!on.length) { if (last && w - u <= TOL) last.to = w; continue; }
+      const half = Math.max(...on.map((c) => c.half)), kind = on.some((c) => c.kind === 'beam') ? 'beam' as const : 'wall' as const;
+      if (last && last.to >= u - TOL && Math.abs(last.half - half) < 1e-9 && last.kind === kind) last.to = w;
+      else merged.push({ from: u, to: w, kind, half });
     }
     const gapOf = (g0: number, g1: number) => {
       const cols = columnsOn(d, at, g0, g1);
@@ -280,9 +283,16 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       for (const [s0, s1] of subtract(a0, a1, fromBelow)) {
         for (const pc of classify(d, atLo, s0, s1, 'free')) supports.push({ id: '', dir: d, at: atLo, ...pc, above: p.key });
       }
-      const inner = [...new Set(geom.columns.map((k) => (d === 'x' ? k.x : k.y)).filter((v) => v > atLo + TOL && v < atHi - TOL)
-        .filter((v) => columnsOn(d, v, a0, a1).length).map((v) => Math.round(v / TOL) * TOL))].sort((u, v) => u - v);
-      for (const v of inner) for (const pc of classify(d, v, a0, a1, 'columns')) supports.push({ id: '', dir: d, at: v, ...pc, below: p.key, above: p.key });
+      const beamLines = geom.beams.flatMap((b) => {
+        const [u, w, s0, s1] = d === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
+        return Math.abs(u - w) <= TOL && Math.min(a1, Math.max(s0, s1)) - Math.max(a0, Math.min(s0, s1)) > TOL ? [(u + w) / 2] : [];
+      });
+      const columnLines = geom.columns.map((k) => (d === 'x' ? k.x : k.y)).filter((v) => columnsOn(d, v, a0, a1).length);
+      const inner = [...new Set([...columnLines, ...beamLines].filter((v) => v > atLo + TOL && v < atHi - TOL).map((v) => Math.round(v / TOL) * TOL))].sort((u, v) => u - v);
+      for (const v of inner) {
+        const held = columnsOn(d, v, a0, a1).length > 0;
+        for (const pc of classify(d, v, a0, a1, 'columns')) if (held || pc.kind !== 'columns') supports.push({ id: '', dir: d, at: v, ...pc, below: p.key, above: p.key });
+      }
     }
   }
   supports.forEach((s, i) => { s.id = `${s.dir.toUpperCase()}${i + 1}`; });

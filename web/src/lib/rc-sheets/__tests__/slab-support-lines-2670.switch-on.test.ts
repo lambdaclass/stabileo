@@ -20,7 +20,7 @@ describe('the supports of a slab plan, as the beams lie', () => {
   const two = [demand('A', 0, 4, 0, 5), demand('B', 4, 9, 0, 5)];
   const sides = [beam(0, 0, 0, 5), beam(4, 0, 4, 5), beam(9, 0, 9, 5), beam(0, 5, 9, 5)];
 
-  it.skip('known wrong result: #2670 a narrow edge beam next to a wide one along one panel keeps its own width', () => {
+  it('a narrow edge beam next to a wide one along one panel keeps its own width', () => {
     const p = planOf([demand('A', 0, 9, 0, 5)], [beam(0, 0, 0, 5), beam(9, 0, 9, 5), beam(0, 5, 9, 5), beam(0, 0, 4, 0, 0.2), beam(4, 0, 9, 0, 0.5)]);
     expect(pieceAt(p, 'y', 0, 2).map((s) => s.half)).toEqual([0.1]);
     expect(pieceAt(p, 'y', 0, 6).map((s) => s.half)).toEqual([0.25]);
@@ -38,7 +38,7 @@ describe('the supports of a slab plan, as the beams lie', () => {
     expect(pieceAt(p, 'y', 0, 6).map((s) => s.half)).toEqual([0.15]);
   });
 
-  it.skip('known wrong result: #2670 a beam across a panel, with no column on its line, is a support', () => {
+  it('a beam across a panel, with no column on its line, is a support', () => {
     const p = planOf([demand('A', 0, 6, 0, 5)], [beam(0, 0, 6, 0), beam(0, 5, 6, 5), beam(0, 0, 0, 5), beam(6, 0, 6, 5), beam(3, 0, 3, 5)]);
     const mid = pieceAt(p, 'x', 3, 2.5);
     expect(mid.map((s) => s.kind)).toEqual(['beam']);
