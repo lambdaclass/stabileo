@@ -22,14 +22,14 @@ const demand = (vu: number, tu: number, combos: BeamComboForces[]): BeamDemand =
 });
 const bottom = [{ count: 3, dia: 16 }];
 const top = [{ count: 2, dia: 12 }];
-const dEff = 0.5 - faceLayout(bottom, 0.3, ctx.cover, 8).centroidFromFace;
+const dEff = 0.5 - faceLayout(bottom, 0.3, ctx.cover, 10).centroidFromFace;
 
 describe('TS 500 beam shear limits per combination', () => {
-  it.skip('known wrong result: #2670 a lower shear under axial tension past 3·Vcr asks the dense spacing', () => {
+  it('a lower shear under axial tension past 3·Vcr asks the dense spacing', () => {
     const peak = shearState(C25, 0.3, 0.5, dEff, 150, 0), b = shearState(C25, 0.3, 0.5, dEff, 100, -1600);
     expect(peak.dense).toBe(false);
     expect(b.dense).toBe(true);
-    const s = 0.15;
+    const s = 0.14;
     expect(s).toBeLessThan(peak.sMax);
     expect(s).toBeGreaterThan(b.sMax);
     const r = ts500Rules.beamRow(demand(150, 0, [combo('A', 150, 0, 0), combo('B', 100, -1600, 0)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 4, spacing: s } }, f);
@@ -39,9 +39,9 @@ describe('TS 500 beam shear limits per combination', () => {
     expect(r.combos.rows.find((x) => x.combo === 'B')!.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 torsion that cracks only under the tension combination needs its longitudinal steel', () => {
+  it('torsion that cracks only under the tension combination needs its longitudinal steel', () => {
     const peak = shearState(C25, 0.3, 0.5, dEff, 60, 0), b = shearState(C25, 0.3, 0.5, dEff, 50, -1000);
-    expect(torsionState(C25, ctx, 0.3, 0.5, peak, 10, 'equilibrium').design).toBe(false);
+    expect(torsionState(C25, ctx, 0.3, 0.5, peak, 10, 'equilibrium', 10).design).toBe(false);
     const tb = torsionState(C25, ctx, 0.3, 0.5, b, 10, 'equilibrium', 10);
     expect(tb.design).toBe(true);
     const r = ts500Rules.beamRow(demand(60, 10, [combo('A', 60, 0, 10), combo('B', 50, -1000, 10)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 2, spacing: 0.1 } }, f);
