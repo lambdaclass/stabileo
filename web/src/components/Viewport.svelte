@@ -3146,7 +3146,10 @@
   // ── Thin wrappers that delegate to spatial-queries.ts, passing what can be picked ──
 
   function findNearestNode(x: number, y: number, maxDist: number) {
-    return _findNearestNode(x, y, maxDist, pickable().nodes);
+    const nodes = pickable().nodes;
+    const drawn = new Map([...nodes].map(([id, node]) => [id, { ...node, ...project2DNode(node) }]));
+    const hit = _findNearestNode(x, y, maxDist, drawn);
+    return hit ? nodes.get(hit.id) ?? null : null;
   }
 
   /** The projected nodes a snap can catch: those drawn. */

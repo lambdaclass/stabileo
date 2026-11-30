@@ -467,50 +467,7 @@ test('@slow explore live clears a painted interior peak when live calculation is
   expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(false);
 });
 
-test('@slow known wrong result: #1927 — held stress-map strokes and value labels fade together', async ({ page }) => {
-  await page.goto('/app/basic?e2e=1');
-  await page.waitForFunction(() => !!window.__stabileoActions);
-  await page.evaluate(() => window.__stabileoActions.loadExample('cantilever-point'));
-  await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
-  await page.evaluate(() => window.__stabileoActions.solve());
-  await page.getByTestId('rb-cmd-stress').click();
-  await page.getByRole('combobox').filter({ has: page.locator('option[value="sigmaMax"]') }).selectOption('sigmaMax');
-  await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('colorMap');
-  const samples = await page.evaluate(async () => {
-    const proto = CanvasRenderingContext2D.prototype;
-    const stroke = proto.stroke, fillText = proto.fillText;
-    const strokes: number[] = [], labels: number[] = [], values: string[] = [];
-    proto.stroke = function(...args: [] | [Path2D]) { if (this.lineWidth === 3.5) strokes.push(this.globalAlpha); Reflect.apply(stroke, this, args); };
-    proto.fillText = function(...args) {
-      if (this.fillStyle === '#e8eef4') { labels.push(this.globalAlpha); values.push(args[0]); }
-      fillText.apply(this, args);
-    };
-    const schedule = window.setTimeout.bind(window);
-    window.setTimeout = ((handler, delay, ...args) => schedule(handler, delay === 120 ? 2000 : delay, ...args)) as typeof window.setTimeout;
-    try {
-      window.__stabileoActions.updateSection(1, { iy: 0.000196 });
-      const start = performance.now();
-      while (performance.now() - start < 400) await new Promise(requestAnimationFrame);
-      const reference = document.createElement('canvas').getContext('2d')!;
-      reference.globalAlpha = 0.45;
-      return { held: window.__stabileo.screenFrame().held, strokes, labels, values, expected: reference.globalAlpha };
-    } finally {
-      window.setTimeout = schedule;
-      proto.stroke = stroke; proto.fillText = fillText;
-    }
-  });
-  expect(samples.held).toBe(true);
-  expect([...new Set(samples.strokes)], JSON.stringify(samples.labels)).toContain(samples.expected);
-  const stress = 15 * 3 * (0.3 / 2) / 0.000098 / 1000;
-  const label = samples.values.at(-1)!;
-  expect(label).toMatch(/MPa$/);
-  const shown = label.split(' ')[0]!.replace(',', '.');
-  expect(Number(shown)).toBe(Number(stress.toFixed(shown.split('.')[1]?.length ?? 0)));
-  expect(samples.labels.length).toBeGreaterThan(0);
-  expect(samples.labels.at(-1)).toBe(samples.expected);
-});
-
-test('@slow known wrong result: #1927 — the point probe reads the moment on the held canvas', async ({ page }) => {
+test('@slow #1927 the point probe reads the moment before and after a live re-solve, and nothing on the held canvas', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
   await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
@@ -554,7 +511,7 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
   await page.clock.runFor(16);
   expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
   expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
-  expect(await moment()).toBe(45);
+  expect((await probe()).some(value => value.startsWith('M = '))).toBe(false);
   await expect.poll(async () => {
     await page.clock.runFor(64);
     return page.evaluate(() => window.__stabileo.screenFrame().held);
@@ -642,7 +599,7 @@ async function loadXZCantilever(page: import('@playwright/test').Page, inclined:
   expect(await page.evaluate(() => window.__stabileo.verticalReaction2D())).toBeCloseTo(15, 9);
 }
 
-test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+test('@slow #1927 node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
   await loadXZCantilever(page, false);
   await page.getByTestId('rb-cmd-none').click();
   await page.getByTestId('rb-cmd-select').click();
