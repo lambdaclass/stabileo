@@ -6,7 +6,7 @@ import { meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
-import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, upCap, PILE_UNHELD_TOL, type CapAnalysis } from './pile-cap';
+import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, PILE_UNHELD_TOL, type CapAnalysis } from './pile-cap';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult } from './footing-types';
 
@@ -131,7 +131,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
     { label: 'rcSheets.s.pileLoads', formula: 'Pi = ΣN/n ± Σ(N·e + w)·xi/Σx²', value: `${k.piles.length} × ${fmt(Math.min(...k.piles.map((p) => p.service)), 0)}…${fmt(Math.max(...k.piles.map((p) => p.service)), 0)} kN` },
     { label: 'rcSheets.s.footSize', formula: 'B × L × h', value: `${cm(a.B)} × ${cm(a.L)} × ${cm(a.h)} cm`, ...(reached !== null ? { ok: reached } : {}) },
     { label: 'rcSheets.s.footGroupMesh', formula: 'X · Y', value: `${meshText(a.x)} · ${meshText(a.y)}` },
-    { label: 'rcSheets.s.pileBars', formula: 'Pu ≤ 0,65·0,80·Po', value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · eØ${a.piles.hoop.dia} c/${cm(a.piles.hoop.spacing)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
+    { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · eØ${a.piles.hoop.dia} c/${cm(a.piles.hoop.spacing)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
   ];
   const shear: Step[] = [
     ...k.punching.map((p) => ({ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 })),

@@ -13,7 +13,7 @@ const d: FootingDemand = {
 };
 
 describe('a pile cap\'s pile bars step', () => {
-  for (const sep of ['.', ','] as const) it.skip(`known wrong result: #2670 prints the φ the section uses, in the sheet's separator '${sep}'`, () => {
+  for (const sep of ['.', ','] as const) it(`prints the φ the section uses, in the sheet's separator '${sep}'`, () => {
     const fmt = makeFmt(sep);
     const r = rulesFor('cirsoc201-2025').footingRow(d, ctx, undefined, fmt)!;
     const step = r.steps.flatMap((g) => g.steps).find((s) => s.label === 'rcSheets.s.pileBars')!;
