@@ -4,7 +4,9 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
-import '../../store/index';
+import { resultsStore } from '../../store';
+import { figureCaption } from '../../export/figure';
+import { t } from '../../i18n';
 import { initSolver } from '../wasm-solver';
 import { SETTLEMENT_CASE_ID } from '../settlement-case';
 
@@ -88,6 +90,10 @@ describe('an imposed settlement in a 2D combination', () => {
     if (!r || typeof r === 'string') throw new Error(String(r));
     // Not 2.8 × 10 mm at the settled support.
     expect(uz(r.perCombo.get(k)! as never, m)).toBeCloseTo(SETTLE, 9);
+    resultsStore.setCombinationResults(r.perCase, r.perCombo, r.envelope ?? null);
+    resultsStore.activeCaseId = SETTLEMENT_CASE_ID;
+    expect(resultsStore.results).not.toBeNull();
+    expect(figureCaption()).toContain(t('svc.settlementCase'));
   });
 });
 
@@ -133,5 +139,47 @@ describe('a settlement in the Advanced multi-case solve', () => {
     const out = addSettlementToMultiCase3D(r, settle, combos, 'Settlement', new Map());
     expect(out.caseResults.map((c: { name: string }) => c.name)).toEqual(['D', 'L', 'Settlement']);
     expect(uz(out.combinationResults[0].results, mid)).toBeCloseTo(SETTLE, 9);
+  });
+});
+
+describe.each(['sequential', 'parallel'])('the %s combination publication', route => {
+  it.each(['solveEach', 'pdelta', 'linear'] as const)('judges the separate settlement result by its use in %s', async method => {
+    const { resultsStore } = await import('../../store');
+    beam();
+    if (method === 'solveEach') {
+      const support = [...modelStore.supports.values()].find(s => s.nodeId === tip)!;
+      modelStore.updateSupport(support.id, { uplift: true });
+      modelStore.adoptAnalysis({ combinationMethod: 'solveEach' });
+    }
+    let magnitude: number | undefined;
+    if (method === 'pdelta') {
+      modelStore.adoptAnalysis({ perCombination: 'pdelta' });
+      magnitude = modelStore.addCombination('ABS', [{ caseId: dead, factor: 1 }]);
+      modelStore.updateCombination(magnitude, { method: 'abs' });
+    }
+    const b = route === 'parallel'
+      ? await modelStore.solveCombinations3DParallel(false, false, true)
+      : modelStore.solveCombinations3D(false, false, true);
+    if (!b || typeof b === 'string') throw new Error(String(b));
+    const own = b.perCombo.get(combo)!;
+    expect(uz(own, mid)).toBeCloseTo(SETTLE, 9);
+    if (method === 'solveEach') expect(own.nonlinear?.converged).toBe(true);
+    if (method === 'pdelta') expect(own.secondOrder?.converged).toBe(true);
+    const settlement = b.perCase.get(SETTLEMENT_CASE_ID)!;
+    expect(uz(settlement, mid)).toBeCloseTo(SETTLE, 9);
+    if (magnitude !== undefined) expect(b.perCombo.has(magnitude)).toBe(true);
+    const cases = new Map(b.perCase).set(SETTLEMENT_CASE_ID, {
+      ...settlement, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }],
+    });
+    resultsStore.setCombinationResults3D(cases, b.perCombo, b.envelope);
+    resultsStore.activeComboId = combo;
+    resultsStore.activeView = 'combo';
+    if (method === 'linear') expect(resultsStore.results3D).toBeNull();
+    else expect(resultsStore.results3D?.displacements.find(d => d.nodeId === mid)?.uz).toBeCloseTo(SETTLE, 9);
+    if (magnitude !== undefined) {
+      resultsStore.activeComboId = magnitude;
+      expect(resultsStore.results3D).toBeNull();
+      expect(resultsStore.displaySets3D.combos.has(magnitude)).toBe(false);
+    }
   });
 });

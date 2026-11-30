@@ -62,7 +62,7 @@ function runTsc() {
 		process.exit(2)
 	}
 	try {
-		execFileSync(process.execPath, [TSC, '-p', 'tsconfig.json', '--noEmit'], {
+		execFileSync(process.execPath, ['--max-old-space-size=8192', TSC, '-p', 'tsconfig.json', '--noEmit'], {
 			cwd: webRoot,
 			encoding: 'utf8',
 			stdio: ['ignore', 'pipe', 'pipe'],

@@ -31,6 +31,8 @@ function rows(name: string, sheets = currentWorkbookSheets(5)): Record<string, s
 }
 
 it('labels an all-loads solve consistently without attributing it to the first case', async () => {
+  uiStore.analysisMode = '3d';
+  uiStore.loadCasesEnabled = false;
   const { b } = beam();
   const [dead, live] = modelStore.model.loadCases;
   modelStore.addNodalLoad3D(b, 0, 0, -10, 0, 0, 0, dead!.id);
@@ -52,6 +54,22 @@ it('labels an all-loads solve consistently without attributing it to the first c
     expect(r.maxSourceId).toBe(0);
     expect(r.minSourceId).toBe(0);
   }
+});
+
+it('exports independent PRO cases without combinations under their own source IDs', async () => {
+  const { b } = beam();
+  const [dead, live] = modelStore.model.loadCases;
+  modelStore.addNodalLoad3D(b, 0, 0, -10, 0, 0, 0, dead!.id);
+  modelStore.addNodalLoad3D(b, 0, 0, -20, 0, 0, 0, live!.id);
+  expect((await solveNow()).ok).toBe(true);
+  expect(resultsStore.perCombo3D.size).toBe(0);
+  const reactions = rows('Reactions');
+  for (const [id, expected] of [[dead!.id, 10], [live!.id, 20]]) {
+    const own = reactions.filter(r => r.source === 'case' && r.sourceId === id);
+    expect(own).toHaveLength(1);
+    expect(own[0]!['Fz [kN]']).toBeCloseTo(expected, 9);
+  }
+  expect(resultsStore.singleResults3D!.reactions[0].fz).toBeCloseTo(30, 9);
 });
 
 it.each([

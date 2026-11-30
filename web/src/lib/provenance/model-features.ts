@@ -35,6 +35,7 @@ import { modelAliasRefusalFeature } from '../model/canonical-aliases';
 import type { ArcSpec } from '../model/curved-member';
 import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/plate-analysis';
 import { plateSurfaceOf } from '../model/physical/plate';
+import { isValidThermalAlpha, thermalAlphaOf } from '../engine/thermal-alpha';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { is3DWorkspace } from '../utils/workspace';
@@ -71,12 +72,14 @@ export const FEATURE_IDS = [
   'physicalPlateDefinitions', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
+  'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'memberFloorZones', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
+  'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
@@ -121,7 +124,7 @@ interface FeatureSnapshotFields {
   nodeToSurfacePairs?: unknown[];
   upliftSupports?: unknown[];
   nodes?: Entries<{ x: number; y: number; z?: number }>;
-  materials?: Entries<Mat>;
+  materials?: Entries<Mat & { alpha?: number; userDefined?: boolean }>;
   elements?: Entries<Elem>;
   sections?: Entries<{ id: number; a?: number; shearAreas?: unknown }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
@@ -129,10 +132,12 @@ interface FeatureSnapshotFields {
   loads?: FeatureLoad[];
   loadCases?: Array<{
     id: number; name?: string; type?: string; spectral?: unknown; alternatives?: string; axisNamed?: boolean;
+    reference?: boolean; solve?: boolean;
     group?: string; snowBasis?: 'flatRoof'; generated?: boolean; autoLoadsRetired?: true;
     includes?: ReadonlyArray<{ caseId?: number; factor: number }>; reduction?: { ratio: number }; notional?: unknown;
   }>;
   combinations?: unknown[];
+  resultScopes?: { envelopes?: readonly { comboIds?: readonly number[]; caseIds?: readonly number[] }[] };
   combinationRules?: unknown[];
   solidShells?: Entries<ShellSnapshot>;
   quad9s?: Entries<ShellSnapshot>;
@@ -157,6 +162,7 @@ export interface FeatureSnapshot extends FeatureSnapshotFields {
 }
 
 export interface FeatureContext {
+  resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
   drawPlane2D?: DrawPlane;
@@ -467,14 +473,8 @@ function hasOpposedGeneratedLines(cases: NonNullable<FeatureSnapshot['loadCases'
   const { order, looped } = caseOrder(cases);
   for (const id of order) {
     if (looped.has(id)) continue;
-    const factors = new Map<number, bigint>();
     const includes = byId.get(id)?.includes;
-    for (const term of Array.isArray(includes) ? includes : []) {
-      if (!term) continue;
-      const { caseId, factor } = term;
-      if (caseId === undefined || !byId.has(caseId) || !Number.isFinite(factor)) continue;
-      factors.set(caseId, (factors.get(caseId) ?? 0n) + dyadicInteger(factor));
-    }
+    const factors = netFactors((Array.isArray(includes) ? includes : []).filter(term => term?.caseId !== undefined && byId.has(term.caseId)));
     const signs = signsByCase.get(id) ?? new Map<string, number>();
     for (const [source, factor] of factors) {
       if (factor === 0n) continue;
@@ -487,6 +487,21 @@ function hasOpposedGeneratedLines(cases: NonNullable<FeatureSnapshot['loadCases'
     if (signs.size) signsByCase.set(id, signs);
   }
   return false;
+}
+
+function netFactors(terms: ReadonlyArray<{ caseId?: number; factor: number } | null | undefined>): Map<number, bigint> {
+  const net = new Map<number, bigint>();
+  for (const term of terms) {
+    if (term?.caseId === undefined || !Number.isFinite(term.factor)) continue;
+    net.set(term.caseId, (net.get(term.caseId) ?? 0n) + dyadicInteger(term.factor));
+  }
+  return net;
+}
+
+const FACTOR_OVERFLOW = dyadicInteger(Number.MAX_VALUE) + dyadicInteger(2 ** 970);
+
+function finiteNonzero(net: bigint | undefined): boolean {
+  return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
 /** The features of one saved model. */
@@ -572,6 +587,11 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
 
   const quads = values(s.quads);
+  const shellMaterials = (entries: Entries<ShellSnapshot>) => new Map(
+    (Array.isArray(entries) ? entries : []).flatMap(entry => entry?.[1] ? [[entry[0], entry[1].materialId] as const] : []),
+  );
+  const quadMaterials = shellMaterials(s.quads);
+  const plateMaterials = shellMaterials(s.plates);
   const massCarriers = [...elements, ...quads, ...values(s.plates), ...values(s.quad9s), ...values(s.solidShells), ...values(s.curvedShells)];
   let minElasticModulus = Infinity;
   let maxElasticModulus = 0;
@@ -740,6 +760,14 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (pressureSigns.get(source) === -sign) f.add('opposedShellPressures');
     pressureSigns.set(source, sign);
   };
+  const thermalCases = new Map<string, Set<number>>();
+  const noteThermal = (feature: 'assumedThermalFamily' | 'nonpositiveThermalCoefficient', id: number) => {
+    f.add(feature);
+    if (!ctx.resultScopes) return;
+    const ids = thermalCases.get(feature) ?? new Set<number>();
+    ids.add(id);
+    thermalCases.set(feature, ids);
+  };
   for (const l of loads) {
     const t = hasLoadType(l) ? l.type : '';
     const d = l.data ?? {};
@@ -804,7 +832,22 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     const partialDistributed = t.startsWith('distributed') && (positive(d.a) || d.b !== undefined);
     if (partialDistributed) f.add('partialDistributedMemberLoads');
     if (t.startsWith('pointOnElement') || partialDistributed) f.add('pointOrPartialMemberLoads');
+    if ((t === 'thermal' || t === 'thermalQuad3d') && (d.dtUniform || d.dtGradient || d.dtGradientY)) {
+      const materialId = t === 'thermal' ? elementById.get(d.elementId as number)?.materialId
+        : (d.on === 'plate' ? plateMaterials : quadMaterials).get(d.quadId as number);
+      const material = materialId === undefined ? undefined : materials.get(materialId);
+      const alpha = material?.alpha;
+      if (material && alpha === undefined && thermalAlphaOf(material) === undefined && thermalAlphaOf({ ...material, userDefined: false }) !== undefined) {
+        noteThermal('assumedThermalFamily', (d.caseId ?? 1) as number);
+      }
+      if (alpha !== undefined) {
+        if (materialId === 1 && isValidThermalAlpha(alpha)) f.add('heatedFirstMaterialWithCoefficient');
+        if (!isValidThermalAlpha(alpha)) f.add('invalidThermalCoefficient');
+        else if (alpha <= 0) noteThermal('nonpositiveThermalCoefficient', (d.caseId ?? 1) as number);
+      }
+    }
     if (t === 'thermal') f.add('memberThermalLoads');
+    if (t === 'thermalQuad3d') f.add('shellThermalLoads');
     if (t === 'displacement3d' && SETTLEMENT_KEYS.some((k) => !!d[k])) f.add('caseDisplacements');
     if (t === 'thermal' && released.has(d.elementId as number)) f.add('thermalAtRelease');
     if (/edge/i.test(t)) f.add('shellEdgeLoads');
@@ -822,6 +865,26 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (['D', 'L', 'Lr'].includes(type)) {
         if (t === 'surface3d') shellGravity = true;
         if (t === 'distributed3d' || t === 'distributed') memberGravity = true;
+      }
+    }
+  }
+  if (ctx.resultScopes && thermalCases.size) {
+    const composite = (c: typeof cases[number]) => c.includes?.length || c.notional || c.reduction;
+    const compositeIds = new Set(cases.filter(composite).map(c => c.id));
+    for (const [feature, ids] of thermalCases) {
+      for (const id of ids) {
+        const source = cases.find(c => c.id === id);
+        if (source && (source.spectral || composite(source))) continue;
+        ctx.resultScopes.add(feature + ':case[' + id + ']');
+        if (!compositeIds.size && !source?.reference && source?.solve !== false) {
+          ctx.resultScopes.add(feature + ':base');
+        }
+        for (const value of Array.isArray(s.combinations) ? s.combinations : []) {
+          const combo = value as { id?: number; factors?: { caseId: number; factor: number }[] };
+          if (!Array.isArray(combo?.factors) || combo.factors.some(row => row?.factor !== 0 && compositeIds.has(row?.caseId))) continue;
+          const terms = combo.factors.filter(row => row?.caseId === id);
+          if (terms.every(row => Number.isFinite(row.factor)) && finiteNonzero(netFactors(terms).get(id))) ctx.resultScopes.add(feature + ':combo[' + combo.id + ']');
+        }
       }
     }
   }
@@ -891,6 +954,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (types.has('E') || cases.some((c) => c.spectral) || s.massSource) f.add('seismic');
   if (types.has('S')) f.add('snow');
   if (types.has('W') || types.has('Wa')) f.add('wind');
+  if (Array.isArray(s.resultScopes?.envelopes) && s.resultScopes.envelopes.some(env =>
+    (env?.comboIds?.length ?? 0) + (env?.caseIds?.length ?? 0) > 0)) f.add('namedEnvelopeSources');
+  if (cases.length && (s.combinations === undefined || (Array.isArray(s.combinations) && !s.combinations.length))) f.add('uncombinedLoadCases');
   const combos = (Array.isArray(s.combinations) && s.combinations.length > 0) || (Array.isArray(s.combinationRules) && s.combinationRules.length > 0);
   if (loadPlanInCompositeCase) f.add('loadPlanInCompositeCase');
   if (cases.some(c => c.autoLoadsRetired === true)) f.add('retiredAutoLoadsCases');
@@ -992,5 +1058,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const inferredSSI = is3DWorkspace(mode) && supports.some((sp) => !!sp.curves);
   if (inferredSSI) f.add('analysis:ssi');
   if (ctx.analysesRun?.includes('ssi') || inferredSSI) f.add('ssiHistory');
+  if (!f.has('invalidThermalCoefficient') && [...materials.values()].some(m => typeof m.alpha === 'number' && Number.isFinite(m.alpha) && !isValidThermalAlpha(m.alpha))) {
+    f.add('outOfRangeMaterialCoefficient');
+  }
   return f;
 }

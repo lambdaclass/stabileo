@@ -79,6 +79,7 @@ export function newlyRecorded(path, baseFormat, headFormat, format = FORMAT, for
 
 export function decide({ snapshots, baseRegistry, headRegistry, fragments, format = FORMAT, formatAdditions = FORMAT_ADDITIONS, changedFixtures = [], caseExample = {}, caseFeatures = {} }) {
   const changed = [];
+  const transitions = new Map();
   const { problems, added } = compareSources(baseRegistry, headRegistry);
   const entries = (headRegistry?.unnumbered ?? []).filter((c) => added.includes(c.id));
   if (problems.length) {
@@ -94,6 +95,7 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
     const diff = (exact ? compareFrozen : compareValues)(s.base.values ?? {}, s.head.values ?? {});
     const added = diff.added.filter((path) => (exact || !newlyRecorded(path, s.base.format ?? 1, s.head.format ?? 1, format, formatAdditions)));
     const counted = { ...diff, added };
+    transitions.set(s.file, new Map(diff.changed.map(change => [change.path, change])));
     if (counted.changed.length || counted.removed.length || counted.added.length) {
       changed.push({ file: s.file, paths: [...counted.changed.map((c) => c.path), ...counted.removed, ...counted.added], report: formatCaseReport(s.file, counted) });
     }
@@ -125,7 +127,11 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
   if (entries.length === 0) missing.push(`no new entry in ${REGISTRY}`);
   for (const c of changed) {
     if (listed.has(caseExample[c.file])) continue;
-    const uncovered = c.paths.filter((path) => !entries.some((entry) => entry.scope !== 'examples' && fieldCovered(entry, path, caseFeatures[c.file])));
+    const uncovered = c.paths.filter(path => {
+      const change = transitions.get(c.file)?.get(path);
+      return !entries.some(entry => entry.scope !== 'examples' && (entry.quantityScope !== 'thermalLoads' || change)
+        && fieldCovered(entry, path, caseFeatures[c.file], change));
+    });
     if (!c.paths.length || uncovered.length) missing.push(`no applicable entry can explain ${c.file}: ${uncovered.join(', ') || 'deleted coverage'}`);
   }
 

@@ -9,15 +9,17 @@ import frozenInputs from '../../results-snapshot/frozen-inputs.json';
 import { initSolver, solveSSI3D } from '../../engine/wasm-solver';
 import type { ResultChange } from '../../provenance/registry';
 import { RESULT_CHANGES, RESULT_CHANGES as CURRENT_RESULT_CHANGES } from '../../provenance/full-registry';
+import { unscopedChange } from '../../provenance/__tests__/unscoped-change';
 import {
-  againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
+  CORPUS_DIR, againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
   readCorpusText, readManifest, readResults, resultFingerprint, savedFixture, unexplainedMessage,
 } from '../legacy';
 import type { Values } from '../capture-results';
+import type { Workspace } from '../legacy';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { modelStore } from '../../store/model.svelte';
 
-const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => ({ ...RESULT_CHANGES.changes[0], id, area: 'analysis', resultsVersion: 1, when: {}, quantities });
+const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => unscopedChange(id, 1, { quantities });
 const designOnly = change('design-only');
 const shellStresses = change('shell-stresses', ['quadStresses.sigmaXx', 'quadStresses.sigmaYy']);
 const everything = change('everything', ['*']);
@@ -337,13 +339,17 @@ describe('against real corpus files', () => {
           'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'independent-applied-force-checks', 'compensated-applied-force-totals',
           ...plateWithdrawals,
           'reduced-stiffness-rank',
+          'incomplete-all-loads-batch',
           ...(includeSSI ? ['ssi-support-reactions'] : []),
         ]));
+        function checkHistoricalMergeOrder(opened: { changes: ResultChange[] }) {
         if (includeSSI) {
         if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         } else {
         if (mainFirst) expect(opened.changes.slice(-15).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         }
+        }
+        checkHistoricalMergeOrder({ changes: opened.changes.filter(c => c.id !== 'incomplete-all-loads-batch') });
         const then = readResults(`v0.4.0/${entry.results}`);
         const stress = Object.keys(then).find((k) => /^base\.quadStresses\[[^\]]+\]\.sigmaXx$/.test(k))!;
         const disp = Object.keys(then).find((k) => /^base\.displacements\[[^\]]+\]\.uz$/.test(k) && then[k] !== 0)!;
@@ -507,8 +513,8 @@ describe('against real corpus files', () => {
     }, 120_000);
 
     it('NEGATIVE: against today\'s edited example it differs, so the comparison is not vacuous', async () => {
-      const opened = await openAndSolve(readCorpusText(`v0.2.0/${arch.file}`));
-      const { failure } = await againstExample('hinged-arch', 'v0.2.0', { ...arch, fixtureBlob: currentFixtureBlob('hinged-arch-3d')! }, opened, true);
+      const current = await openExample(arch.example, arch.workspace, { solve: true });
+      const { failure } = await againstExample('hinged-arch with current loads', 'v0.2.0', arch, current, true);
       expect(failure).toContain('loads[1].distributed3d.qZI');
     }, 120_000);
 
@@ -563,3 +569,105 @@ describe('against real corpus files', () => {
   });
 });
 
+
+it('known wrong result: #2491 preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
+  const earlier = readManifest('v0.2.0');
+  const other = readManifest('v0.4.0').examples.find(e => !earlier.examples.some(old => old.example === e.example && old.fixtureBlob === e.fixtureBlob))!;
+  expect(await savedFixture(other.example, other.fixtureBlob, 'v0.4.0').fixture()).toBeDefined();
+  expect(() => savedFixture(other.example, other.fixtureBlob, 'v0.2.0')).toThrow(/manifest/);
+  const { createHash } = await import('node:crypto');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { basename, join } = await import('node:path');
+  const folder = mkdtempSync(join(import.meta.dirname, '../../templates/fixtures/test-replay-'));
+  const material = { id: 1, name: 'Acero A36', e: 200000, nu: 0.3, rho: 76, fy: 310, alpha: -5e-6 };
+  const bytes = Buffer.from(JSON.stringify({ name: basename(folder), materials: [material] }));
+  const id = basename(folder) + '/unrecorded';
+  const blob = createHash('sha1').update('blob ' + bytes.length + '\x00').update(bytes).digest('hex');
+  try {
+    writeFileSync(join(folder, 'unrecorded.json'), bytes);
+    expect(() => savedFixture(id, blob, 'v0.2.0')).toThrow(/manifest/);
+    const replay = await savedFixture(id, blob).fixture();
+    expect(replay).toEqual({ name: basename(folder), materials: [material] });
+    const recorded = readManifest('v0.2.0').examples[0]!;
+    expect(recorded.fixtureBlob).not.toBe(blob);
+    const path = new URL('fixtures/' + recorded.example + '@' + blob + '.json', CORPUS_DIR);
+    writeFileSync(path, bytes, { flag: 'wx' });
+    try {
+      expect(() => savedFixture(recorded.example, blob, 'v0.2.0')).toThrow(/manifest/);
+      expect(await savedFixture(recorded.example, blob).fixture()).toEqual({ name: basename(folder), materials: [material] });
+    } finally {
+      rmSync(path);
+    }
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+it.each(['custom-thermal-family', 'signed-thermal-expansion', 'invalid-thermal-coefficient'])('known wrong result: #2491 %s cannot explain a dead-load reaction in a thermally loaded project', id => {
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id] };
+  const before = { 'solve.ok': true, 'case[1].reactions[n1].rz': 10, 'case[2].reactions[n1].rz': 5 };
+  const after = { ...before, 'case[1].reactions[n1].rz': 3 };
+  expect(judge('Dead and temperature', before, after, [entry]).kind).toBe('unexplained');
+  expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') },
+    'case[1].reactions[n1].rz', ['analysis:linear', ...entry.when!.any!])).toBe(false);
+});
+
+it('limits a signed coefficient change to the heated physical case and its nonzero combination', () => {
+  const id = 'signed-thermal-expansion';
+  const resultScopes = new Set<string>();
+  const snapshot = {
+    materials: [[1, { id: 1, e: 200000, alpha: -5e-6 }]],
+    elements: [[1, { id: 1, materialId: 1, nodeI: 1, nodeJ: 2 }]],
+    loadCases: [{ id: 1, name: 'Dead' }, { id: 2, name: 'Temperature' }],
+    loads: [{ type: 'thermal', data: { elementId: 1, caseId: 2, dtUniform: 20 } }],
+    combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }] }, { id: 4, factors: [{ caseId: 2, factor: 0 }] }],
+  } as FeatureSnapshot;
+  const features = [...modelFeatures(snapshot, { resultScopes }), ...resultScopes];
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id], resultScopes: [...resultScopes] };
+  for (const [scope, covered] of [['case[1]', false], ['case[2]', true], ['combo[3]', true], ['combo[4]', false], ['base', true]] as const) {
+    const path = scope + '.reactions[n1].rz';
+    expect(judge(scope, { [path]: 4 }, { [path]: 9 }, [entry]).kind).toBe(covered ? 'explained' : 'unexplained');
+    expect(judge(scope, { [path]: 4 }, { [path]: false }, [entry]).kind).toBe('unexplained');
+    expect(judge(scope, { [path]: 4 }, {}, [entry]).kind).toBe('unexplained');
+    expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') }, path, features)).toBe(covered);
+  }
+});
+
+it('accepts only the thermal default warning and reaction sum in the heated scope', () => {
+  const id = 'custom-thermal-family';
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id].filter((q): q is string => typeof q === 'string') };
+  const features = ['plane2D', 'analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:case[2]'];
+  const before = 'warning:known_issue';
+  const after = before + ' warning:thermal_default_assumed';
+  expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after })).toBe(true);
+  expect(fieldCovered(entry, 'case[1].diagnosticCodes', features, { before, after })).toBe(false);
+  expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after: 'warning:thermal_default_assumed' })).toBe(false);
+  expect(fieldCovered(entry, 'case[2].equilibrium.reactionForceSum[2]', features)).toBe(true);
+  expect(fieldCovered(entry, 'case[2].equilibrium.residualOk', features)).toBe(false);
+});
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('#2491 opens the %s replay with the release default material in the slot the fixture shares with it', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const differing = Object.keys(saved.materials[0]!).filter(key => (saved.materials[0] as Record<string, unknown>)[key] !== (seed as Record<string, unknown>)[key]);
+  expect(differing.length).toBeGreaterThan(0);
+  await openExample('3d-nave-industrial', entry.workspace as Workspace, { solve: false, release, fixtureBlob: entry.fixtureBlob });
+  expect(modelStore.materials.get(seed.id)).toEqual(seed);
+});
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('replays the %s default material where the release kept it and every other saved material as saved', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const [first, ...rest] = saved.materials;
+  expect(first).toMatchObject({ id: seed.id, name: seed.name, e: seed.e });
+  expect(first).not.toEqual(seed);
+  expect(rest.length).toBeGreaterThan(0);
+  const replay = await savedFixture('3d-nave-industrial', entry.fixtureBlob, release).fixture() as typeof saved;
+  expect(replay.materials).toEqual([seed, ...rest]);
+});
