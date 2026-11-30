@@ -1,6 +1,7 @@
 /** The verdicts of the legacy-projects test (#718), and the negative tests that prove they fail. */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { modelFeatures, type FeatureSnapshot } from '../../provenance/model-features';
+import { plasticWireSections } from '../../engine/plastic-moments';
 import * as applicability from '../../provenance/applicability';
 import refinementEvidence from '../../../../../docs/results-changes/1753-refinement-corpus-evidence.json';
 import appliedForceEvidence from '../../../../../docs/results-changes/2223-independent-applied-force-corpus-evidence.json';
@@ -609,6 +610,23 @@ it('distinguishes an absent yield record from a supplied plastic moment on the s
   expect(modelFeatures({}, { plasticInput: wire })).toContain('missingDerivedPlasticMaterial');
   expect(modelFeatures({}, { plasticInput: { ...wire, mpOverrides: { 1: [10, 20] } } })).not.toContain('missingDerivedPlasticMaterial');
   expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
+});
+
+it('looks up a supplied plastic moment by the wire section the member is solved with, not by its element id', () => {
+  const moment = (sectionId: number, materialId: number, mp: number) => ({ sectionId, materialId, memberIds: [], name: `S${sectionId}`,
+    mp, zp: 1, fy: 235, source: 'geometry' as const, fyAssumed: false });
+  const elements = new Map([7, 8].map((id, i) => [id, { id, type: 'frame', sectionId: 3, materialId: 4 + i }]));
+  const wired = plasticWireSections({ elements, sections: new Map([[3, { id: 3, a: 0.01, iz: 1e-4 }]]) },
+    [moment(3, 4, 10), moment(3, 5, 20)], m => m.mp);
+  expect([...wired.elements.values()].map(e => [e.id, e.sectionId])).toEqual([[7, 3], [8, 4]]);
+  expect(wired.mpOverrides).toEqual({ 3: 10, 4: 20 });
+  const plasticInput = { solver: { elements: Object.fromEntries([...wired.elements].map(([id, e]) => [id, e])) },
+    sections: wired.sections, materials: {}, mpOverrides: wired.mpOverrides };
+  expect(modelFeatures({}, { plasticInput })).not.toContain('missingDerivedPlasticMaterial');
+  for (const dropped of ['3', '4']) {
+    const mpOverrides = Object.fromEntries(Object.entries(wired.mpOverrides).filter(([id]) => id !== dropped));
+    expect(modelFeatures({}, { plasticInput: { ...plasticInput, mpOverrides } }), dropped).toContain('missingDerivedPlasticMaterial');
+  }
 });
 
 it('A non-default section cannot excuse a doubled pin reaction', () => {
