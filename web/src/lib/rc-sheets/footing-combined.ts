@@ -2,7 +2,7 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { pressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bearingStrength, beyond, cantileverAcross, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
-import { layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
+import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { ratioOf } from './types';
@@ -199,7 +199,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const ldTop = ldStraight <= topRoom + 1e-9 || !an || !(topMesh.dia > 0) ? ldStraight : an.ldh({ fc: c.fc, fy: c.fy }, topMesh.dia);
   const top = {
     mu: line.mTop, asReq: topReq, asProvided: pTop.area, phiMn: capOf(pTop.area, W, dTop),
-    anchorage: { ld: ldTop, available: topRoom, hooked: ldTop !== ldStraight, ok: !(line.mTop > 1e-6) || ldTop <= topRoom + 1e-9 },
+    anchorage: { ld: ldTop, available: topRoom, hooked: ldTop !== ldStraight, ok: !(line.mTop > 1e-6) || (ldTop <= topRoom + 1e-9 && (ldTop === ldStraight || hookFits(an!, topMesh.dia, a.h, c.cover))) },
   };
   const bearingStrengths = cols.map((p, i) => ({ ...bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, c.fc), pu: pu[i]! }));
   const dowels = cols.map((p, i) => p.demand.column

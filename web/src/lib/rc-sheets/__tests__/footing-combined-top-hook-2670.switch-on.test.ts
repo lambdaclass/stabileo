@@ -20,7 +20,7 @@ const top = (h: number) => {
 };
 
 describe('a combined footing\'s hooked top bars must fit their hook in its depth', () => {
-  it.skip('known wrong result: #2670 fails a hook deeper than the footing', () => {
+  it('fails a hook deeper than the footing', () => {
     expect(hookFits(CIRSOC_FOOTING_ANCHORAGE, 25, 0.35, 0.05)).toBe(false);
     const t = top(0.35);
     expect(t.mu).toBeGreaterThan(0);
