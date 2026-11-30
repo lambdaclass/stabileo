@@ -14,19 +14,23 @@ const histories = ['linear', 'nonlinear'] as const;
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('known wrong result: #2364 the older #2223 nodal project stays quiet before the planar weight change', () => {
+it('known wrong result: #2364 the older #2223 nodal project without structural stiffness stays quiet, with or without combinations', () => {
   const weightNotice = branchNotices.find(change => change.id === 'exact-plane-self-weight')!;
   for (const analysisMode of modes) {
     for (const analysis of histories) {
       const stamp = { ...stampSolve(analysis, null), resultsVersion: weightNotice.resultsVersion - 1 };
+      const support = { id: 1, nodeId: 1, type: analysisMode === '2d' ? 'fixed' as const : 'fixed3d' as const };
       const snapshot: FeatureSnapshot = {
         analysisMode,
-        supports: [[1, { nodeId: 1, type: analysisMode === '2d' ? 'fixed' : 'fixed3d' }]],
-        loads: [{ type: 'nodal3d', data: { nodeId: 1, fz: -20, caseId: 1 } }],
+        supports: [[1, support]],
+        loads: [{ type: 'nodal3d', data: { nodeId: 1, fx: 0, fy: 0, fz: -20, mx: 0, my: 0, mz: 0, caseId: 1 } }],
         loadCases: [{ id: 1, type: 'D' }],
         includeSelfWeight: true,
       };
-      expect(assessProject(snapshot, stamp, analysisMode).changes).toEqual([]);
+      const combined = { ...snapshot, combinations: [{ id: 1, factors: [{ caseId: 1, factor: 1 }] }] };
+      for (const saved of [combined, snapshot, { ...snapshot, combinations: [] }]) {
+        expect(assessProject(saved, stamp, analysisMode).changes).toEqual([]);
+      }
     }
   }
 });

@@ -350,6 +350,11 @@ const baseConfig = defineConfig({
         extends: true,
         test: {
           name: 'unit',
+          env: process.env.VITEST && existsSync(resolve(__dirname, '../.git')) ? {
+            RETAINED_SPAN_LANDING: execFileSync('git', ['-C', __dirname, 'log', '--first-parent', '--diff-merges=first-parent',
+              '--no-patch', '--diff-filter=A', '-1', '--format=%H', 'HEAD', '--', 'src/lib/provenance/result-changes/gravity-retained-span-midpoint.json'],
+              { encoding: 'utf8' }).trim(),
+          } : {},
           setupFiles: ['./vitest.setup.ts', './vitest.worker-loop.setup.ts'],
           // Everything except the production-build tests, which get their own pass.
           exclude: [...NOT_VITEST, ...PRODUCTION_BUILD_TESTS, ...RESULTS_SNAPSHOT_TESTS, ...EXCLUDED_SWITCH_ON_UNIT_TESTS],

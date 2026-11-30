@@ -398,3 +398,18 @@ test.describe('the generators are unaffected', () => {
     await expect(page.getByTestId('material-division-catalogue')).toHaveCount(0);
   });
 });
+
+test('@smoke rejecting a thermal coefficient restores the saved value', async ({ page }) => {
+  await openMaterialsTab(page);
+  const alpha = page.getByTestId('mat-alpha-1');
+  await expect(alpha).toHaveAttribute('inputmode', 'text');
+  await alpha.fill('-5');
+  await alpha.press('Tab');
+  for (const rejected of ['1000', '-1000']) {
+    await alpha.fill(rejected);
+    await alpha.press('Tab');
+    await expect(alpha).toHaveValue('-5');
+    const materials = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.materials);
+    expect(new Map<number, { alpha: number }>(materials).get(1)?.alpha).toBe(-5 * 1e-6);
+  }
+});

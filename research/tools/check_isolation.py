@@ -6,6 +6,32 @@ import sys
 DATA = re.compile(r"research/(?:papers\.json|[^/]+/[^/]+/(?:VALIDATION\.json|results/stabileo_results\.json|reference-results/[^/]+\.(?:csv|json)))$")
 ENGINE_TEST_DATA = re.compile(r"research/[^/]+/[^/]+/reference-results/[^/]+\.json$")
 QUOTED = re.compile(r'''["'`]([^"'`\n]+)["'`]''')
+ENGINE_MANIFEST_PATH = re.compile(r'concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)((?:\s*,\s*"[^"\n]*")+)(?:\s*,)?\s*\)')
+
+
+def rust_without_comments(source):
+    tokens = re.compile(r'(?P<raw>b?r(?P<hash>\#*)"(?s:.*?)"(?P=hash))|"(?:\\.|[^"\\])*"|//[^\n]*|/\*')
+    parts = []
+    start = 0
+    while match := tokens.search(source, start):
+        parts.append(source[start:match.start()])
+        end = match.end()
+        if match[0] == "/*":
+            depth = 1
+            for boundary in re.finditer(r"/\*|\*/", source[end:]):
+                depth += 1 if boundary[0] == "/*" else -1
+                if not depth:
+                    end += boundary.end()
+                    break
+            else:
+                end = len(source)
+            parts.append(" " + "\n" * source.count("\n", match.start(), end))
+        elif match[0].startswith("//"):
+            parts.append(" ")
+        else:
+            parts.append(match[0])
+        start = end
+    return "".join(parts) + source[start:]
 
 
 def check(root):
@@ -15,7 +41,13 @@ def check(root):
         for path in (root / tree).rglob("*"):
             if not path.is_file() or path.suffix not in {".rs", ".toml", ".ts", ".js", ".svelte", ".css"} or "target" in path.parts:
                 continue
-            for line, text in enumerate(path.read_text().splitlines(), 1):
+            source = path.read_text()
+            if tree == "engine" and path.suffix == ".rs" and "CARGO_MANIFEST_DIR" in source:
+                source = rust_without_comments(source)
+                source = ENGINE_MANIFEST_PATH.sub(
+                    lambda m: '"' + str(pathlib.Path(str(root / "engine") + "".join(re.findall(r'"([^"]*)"', m[1]))).resolve()) + '"' + '\n' * m[0].count('\n'), source
+                )
+            for line, text in enumerate(source.splitlines(), 1):
                 for raw in QUOTED.findall(text):
                     if re.fullmatch(r'\s*sourcePath="research/[^/]+/[^/]+"\s*', text):
                         continue

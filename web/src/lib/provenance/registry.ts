@@ -12,6 +12,7 @@
  * change that makes the same saved model give different numbers gets an entry here. The versions
  * in `numbered.json` are frozen; each later merge to main that adds entries takes the next one.
  */
+import { PRO_WORKSPACE_EVIDENCE } from './recheck-features';
 import { researchBuilt } from '../features';
 import metadata from 'virtual:result-change-metadata';
 import { conditionGroups } from '../../../scripts/results-snapshot/applicability.mjs';
@@ -19,12 +20,16 @@ import { REGISTRY_LOCALES, resultChangeLocaleProblems } from '../../../scripts/r
 
 export { REGISTRY_LOCALES };
 export type RegistryLocale = (typeof REGISTRY_LOCALES)[number];
-export type Localised = Record<RegistryLocale, string> & { hu?: string };
+const supplementalLocales = ['ar', 'hi', 'id', 'it', 'ja', 'ko', 'ru'] as const;
+type SupplementalLocale = (typeof supplementalLocales)[number] | 'hu';
+export type Localised = Record<RegistryLocale, string> & Partial<Record<SupplementalLocale, string>>;
 
 export function registryLocale(locale: string): RegistryLocale;
-export function registryLocale(locale: string, first: Localised, ...rest: Localised[]): RegistryLocale | 'hu';
-export function registryLocale(locale: string, ...texts: Localised[]): RegistryLocale | 'hu' {
-  if (locale === 'hu' && researchBuilt() && texts.length > 0 && texts.every(text => typeof text.hu === 'string' && !!text.hu.trim())) return 'hu';
+export function registryLocale(locale: string, first: Localised, ...rest: Localised[]): RegistryLocale | SupplementalLocale;
+export function registryLocale(locale: string, ...texts: Localised[]): RegistryLocale | SupplementalLocale {
+  const supplemental = locale === 'hu' ? researchBuilt() : (supplementalLocales as readonly string[]).includes(locale);
+  const key = locale as SupplementalLocale;
+  if (supplemental && texts.length > 0 && texts.every(text => typeof text[key] === 'string' && !!text[key]?.trim())) return key;
   return (REGISTRY_LOCALES as readonly string[]).includes(locale) ? (locale as RegistryLocale) : 'en';
 }
 
@@ -74,6 +79,7 @@ export interface ResultChange {
    * (`quadNodalStresses`) or one field of it (`quadStresses.sigmaXx`). Absent: it explains no
    * difference in a solve's results, which is right for a design change and strict for any other.
    */
+  quantityScope?: 'thermalLoads';
   quantities?: Array<string | ScopedQuantity>;
   title: Localised;
   explanation: Localised;
@@ -116,6 +122,12 @@ export { conditionGroups } from '../../../scripts/results-snapshot/applicability
 
 const QUANTITY = /^(\*|solve\.ok|[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)?)$/;
 
+const RETIRED_FEATURES_BY_CHANGE: ReadonlyMap<string, readonly string[]> = new Map([
+  ['perforated-plate-grid', ['unifiedPlateMeshes']],
+  ['plates-coarse-as-modelled-meshed', ['coarseShellsPro']],
+  ['plates-conforming-batch-mesh', ['coarseShellsPro', 'unifiedPlateMeshes']],
+]);
+
 /**
  * Refuse a malformed registry rather than read it partially: a change that silently fails to
  * load is a change nobody is told about. Returns the problems (empty: valid).
@@ -137,6 +149,7 @@ export function validateRegistry(r: ResultChangeRegistry, knownFeatures: Readonl
     if (!['analysis', 'design', 'loads'].includes(c.area)) problems.push(`${where}: unknown area ${c.area}`);
     problems.push(...resultChangeLocaleProblems(c));
     if (!c.changelog?.file || !c.changelog?.heading) problems.push(`${where}: missing changelog link`);
+    if (c.quantityScope !== undefined && (c.quantityScope !== 'thermalLoads' || !c.when?.any?.length)) problems.push(where + ': invalid quantity scope');
     if (c.quantities !== undefined && (!Array.isArray(c.quantities) || c.quantities.length === 0
       || c.quantities.some((q) => typeof q === 'string' ? !QUANTITY.test(q)
         : !q || typeof q !== 'object' || typeof q.quantity !== 'string' || !QUANTITY.test(q.quantity)
@@ -158,9 +171,12 @@ export function validateRegistry(r: ResultChangeRegistry, knownFeatures: Readonl
       if (c.examples !== undefined) problems.push(`${where}: examples are listed only with scope "examples"`);
     }
     const groups = conditionGroups(c.when ?? {});
+    const retiredFeatures = RETIRED_FEATURES_BY_CHANGE.get(c.id);
     for (const g of groups) {
       if (g.length === 0) problems.push(`${where}: empty condition group`);
-      for (const f of g) if (!knownFeatures.has(f)) problems.push(`${where}: unknown feature "${f}"`);
+      for (const f of g) {
+        if (!knownFeatures.has(f) && f !== PRO_WORKSPACE_EVIDENCE && !retiredFeatures?.includes(f)) problems.push(`${where}: unknown feature "${f}"`);
+      }
     }
   }
   if (!r.changes.some((c) => c.resultsVersion === r.currentResultsVersion)) {

@@ -3,6 +3,7 @@
   import { modelAuditFeatures } from './lib/provenance/under-audit';
   import { verificationStore } from './lib/store/verification.svelte';
   import { accountGate } from './lib/store/account-gate.svelte';
+  import { editorNeedsAccount, framedByAnotherPage } from './lib/store/editor-gate';
   import { userComponent, axisName, twoD } from './lib/axes/display';
   import { provideEditorActivity } from './lib/utils/editor-activity';
   // First: every dictionary entry, before anything here renders (the store starts with the public
@@ -45,6 +46,8 @@
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
   import { syncModelTabWithResults } from './lib/store/view-mode';
   import { t, i18n, setLocale } from './lib/i18n';
+  import { planeName } from './lib/axes/user-names';
+  import { DRAW_PLANES } from './lib/geometry/plane-projection';
   import { LOCALE_NAMES } from './lib/i18n/offered';
   import { OFFERED_LOCALES } from './lib/i18n/store.svelte';
   import { deleteSelection } from './lib/actions/delete-selection';
@@ -224,7 +227,7 @@
   let wizardOnlyWasOpen = false;
   $effect(() => {
     const w = dsmStepsStore.isOpen || fmStepsStore.isOpen;
-    if (!w && wizardOnlyWasOpen && untrack(() => explainedSteps.returnToCatalog)) explainedSteps.openCatalog();
+    if (!w && wizardOnlyWasOpen && untrack(() => explainedSteps.returnToCatalog)) explainedSteps.reopenCatalog();
     wizardOnlyWasOpen = w;
   });
 
@@ -405,6 +408,7 @@
   import { whatIf } from './lib/store/whatif.svelte';
   import { solveSharedView } from './lib/utils/solve-shared-view';
   import { runLiveCalc, runGlobalSolve, registerLiveCalcCanceller } from './lib/engine/live-calc';
+  import { liveCalcFollowsEdits } from './lib/engine/live-calc-state';
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
   import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
@@ -641,7 +645,7 @@
 
   async function syncRouteState() {
     const token = ++publicRevision;
-    if (__PUBLIC_FEATURES__.tools) restoreMovedRoute();
+    if (__PUBLIC_FEATURES__.tools || __PUBLIC_FEATURES__.diagramGame) restoreMovedRoute();
     if (location.pathname.startsWith('/hu/')) {
       const { restoreUnpublishedResearchRoute } = await import('./lib/research-fallback');
       if (token !== publicRevision) return;
@@ -777,9 +781,7 @@
   function restoreAutosave() {
     if (autosaveData) {
       // As a .ded open adopts it (`adoptStoredProject`): its hand edits and exports with it.
-      adoptStoredProject(autosaveData.snapshot, autosaveData.name);
-      // Restore analysis mode and axis convention from autosave
-      if (autosaveData.analysisMode) uiStore.analysisMode = autosaveData.analysisMode;
+      adoptStoredProject(autosaveData.snapshot, autosaveData.name, autosaveData.analysisMode);
       if (autosaveData.axisConvention3D) uiStore.axisConvention3D = autosaveData.axisConvention3D;
       if (autosaveData.viewportPresentation3D) uiStore.viewportPresentation3D = autosaveData.viewportPresentation3D;
       // As a .ded open does: the project's own toggle, so an older PRO autosave is migrated with
@@ -950,6 +952,19 @@
     if (fig) { downloadDataUrlPNG(fig.dataUrl, embed); return; }
     if (canvas) downloadCanvasPNG(canvas, embed);
   }
+
+  /* Opening the editor asks for the account first when the admin site says so; turning it down goes back home. */
+  $effect(() => {
+    const needed = accountsEnabled && editorNeedsAccount({
+      configKnown: authStore.configKnown,
+      restoring: authStore.status === 'loading',
+      required: authStore.editorRequiresAccount,
+      signedIn: authStore.isAuthenticated,
+      embedded: uiStore.embedMode || uiStore.viewerMode || framedByAnotherPage(),
+      editorShown: !publicActive,
+    });
+    if (needed) untrack(() => accountGate.requireForEditor(() => navigatePublic('/')));
+  });
 
   onMount(() => {
     if (accountsEnabled) void authStore.init();
@@ -1131,8 +1146,15 @@
     }, 30_000);
 
     // Mobile responsive: track window width
-    uiStore.windowWidth = window.innerWidth;
-    const onResize = () => { uiStore.windowWidth = window.innerWidth; };
+    const pointer = window.matchMedia?.('(pointer: coarse)');
+    const onPointer = () => { uiStore.coarsePointer = pointer?.matches ?? false; };
+    onPointer();
+    pointer?.addEventListener('change', onPointer);
+    const onResize = () => {
+      uiStore.windowWidth = window.innerWidth;
+      uiStore.windowHeight = window.innerHeight;
+    };
+    onResize();
     window.addEventListener('resize', onResize);
 
     // Listen for PNG export event from Toolbar
@@ -1197,6 +1219,7 @@
       if (!uiStore.embedMode && !uiStore.viewerMode) saveWorkspaceToLocalStorage();
       if (autosaveInterval) clearInterval(autosaveInterval);
       window.removeEventListener('resize', onResize);
+      pointer?.removeEventListener('change', onPointer);
       window.removeEventListener('stabileo-export-png', handleExportPNG);
       window.removeEventListener('stabileo-import-coords', handleImportEvent);
       window.removeEventListener('stabileo-import-dxf', handleDxfImportEvent);
@@ -1258,24 +1281,26 @@
 
       const prevDiagram = resultsStore.diagramType;
       uiStore.liveCalcError = null;
+      const solveFollows = liveCalcFollowsEdits(_lc, _mode);
 
-      // Only clear stale results when model or mode actually changed
       if (modelChanged) {
         if (resultsStore.results || resultsStore.results3D) {
-          resultsStore.clear();
+          resultsStore.clear({ keepScreen: solveFollows });
         }
       }
 
-      // If live calc is ON, debounce the auto-solve to avoid firing on every
-      // tiny model mutation while the user is dragging or typing.
       // Manual solve (runGlobalSolve) remains immediate and cancels any pending debounce.
-      if (_lc && _mode !== 'pro' && _mode !== 'edu') {
-        cancelPendingLiveCalc();
-        const delay = !is3DWorkspace(_mode) ? 120 : 200;
+      cancelPendingLiveCalc();
+      const currentExploreResult = whatIf.active && !modelChanged && (is3DWorkspace(_mode) ? resultsStore.results3D : resultsStore.results);
+      if (solveFollows && !currentExploreResult) {
+        // Explore paces its own edits to the solves (whatif.svelte.ts), so its re-solve starts at once.
+        const delay = whatIf.active ? 0 : !is3DWorkspace(_mode) ? 120 : 200;
         liveCalcTimer = setTimeout(() => {
           liveCalcTimer = null;
           runLiveCalc(_mode, uiStore.axisConvention3D, prevDiagram);
         }, delay);
+      } else if (!solveFollows) {
+        resultsStore.releaseScreen();
       }
     });
 
@@ -1658,7 +1683,7 @@
         assistant specifically because the two answer the same impulse, "I am
         stuck", one automatically and one with a person on the other end.
       -->
-      {#if uiStore.appMode === 'pro'}<ProSaveStatus /><ProVideosOffer />{/if}
+      {#if uiStore.appMode === 'pro'}{#if !uiStore.compactTabs}<ProSaveStatus />{/if}<ProVideosOffer />{/if}
       <ContactMenu />
 
       <!--
@@ -1755,6 +1780,17 @@
   {#if uiStore.appMode === 'basico'}
     <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
     <ToolOptionsBar />
+  {/if}
+
+  {#if !uiStore.is3DWorkspace && uiStore.analysisPlane2D === undefined}
+    <div class="saved-plane-choice" role="group" aria-label={t('svc.savedPlaneRequired')}>
+      <span>{t('svc.savedPlaneRequired')}</span>
+      {#each DRAW_PLANES as plane (plane)}
+        <button type="button" onclick={() => { uiStore.drawPlane2D = plane; void requestAutosave('timer'); }}>
+          {planeName(plane)}
+        </button>
+      {/each}
+    </div>
   {/if}
 
   <!--
@@ -2495,6 +2531,14 @@
 </div>
 
 <style>
+  .saved-plane-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+  }
+
   .import-textarea {
     width: 100%;
     background: var(--st-surface-2);
@@ -4284,11 +4328,11 @@
      its title and aria-label. Nothing is hidden that was not also said
      another way.
   */
-  @media (max-width: 460px) {
+  @media (max-width: 640px) {
     .logo-text { display: none; }
   }
 
-  @media (max-width: 410px) {
+  @media (max-width: 540px) {
     .ai-word { display: none; }
     .btn-ai { width: 32px; padding: 0; justify-content: center; border-radius: 50%; }
 
@@ -4297,9 +4341,17 @@
        The separator is a divider between two groups that are already told
        apart by which edge they sit on.
     */
-    .app-header { gap: 0.4rem; padding-left: 0.375rem; padding-right: 0.375rem; }
+    .app-header { gap: 0.25rem; padding-left: 0.25rem; padding-right: 0.25rem; }
     .separator { display: none; }
-    .header-actions { gap: 0.375rem; }
+    .header-actions { gap: 0.25rem; }
+    .logo { gap: 0.125rem; }
+  }
+
+  @media (max-width: 370px) {
+    .app-header { gap: 0.125rem; }
+    .header-actions { gap: 0.125rem; }
+    .logo { gap: 0; }
+    .mode-select-mobile { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
   }
 
   /*

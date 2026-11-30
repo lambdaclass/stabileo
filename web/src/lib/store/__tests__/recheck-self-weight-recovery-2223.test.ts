@@ -128,13 +128,15 @@ for (const mode of ['2d', '3d'] as const) {
   });
 }
 
-it('#2364 saves the same notice stamp and features as main with global axes off', () => {
+it.each([{}, { combinations: [] }])('#2364 saves the independent-case notice stamp and features with global axes off and %j', combinationFields => {
   vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
   const stamp = unknownStamp();
   const store = createRecheckStore();
+  const support = { id: 1, nodeId: 1, type: 'fixed' as const, drz: Math.PI / 180 };
   store.openProject({
+    ...combinationFields,
     solvedWith: stamp,
-    supports: [[1, { nodeId: 1, type: 'fixed', drz: Math.PI / 180 }]],
+    supports: [[1, support]],
     loadCases: [{ id: 1, type: 'D', axisNamed: true }],
     analysis: { selfWeight: [{ caseId: 1, ...GRAVITY_SELF_WEIGHT }] },
   }, '2d');
@@ -142,7 +144,7 @@ it('#2364 saves the same notice stamp and features as main with global axes off'
   expect(store.captureNotice()).toEqual({
     stamp,
     features: [
-      'forceSummaryResults', 'plane2D', 'settlements', 'selfWeight',
+      'forceSummaryResults', 'plane2D', 'settlements', 'selfWeight', 'uncombinedLoadCases',
       'analysis:linear', 'analysis:pdelta', 'analysis:modal', 'analysis:buckling',
       'analysis:spectral', 'analysis:timeHistory', 'analysis:plastic', 'analysis:nonlinear',
       'analysis:harmonic', 'analysis:ssi',

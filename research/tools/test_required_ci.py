@@ -17,7 +17,8 @@ assert jobs['ci-ok']['needs'][0] == 'superseded'
 assert jobs['research']['uses'] == './.github/workflows/research.yml'
 assert jobs['research']['needs'] == 'changes'
 assert jobs['research']['if'] == "needs.changes.outputs.research == 'true'"
-filters = yaml.safe_load(jobs['changes']['steps'][1]['with']['filters'])
+path_filter = next(step for step in jobs['changes']['steps'] if step.get('id') == 'filter')
+filters = yaml.safe_load(path_filter['with']['filters'])
 assert {'research/**', 'web/**', '.github/workflows/research.yml'} <= set(x for x in filters['research'] if isinstance(x, str))
 triggers = research.get('on', research.get(True))
 assert 'workflow_call' in triggers
@@ -43,7 +44,7 @@ for name, job in research['jobs'].items():
         if 'catalog.py check' in run and job.get('if') != "github.workflow == 'Research'":
             assert '--offline' in run, (name, run)
 for job, tests in {
-    'isolation': ['test_asset_identity.py', 'test_docker_context.py'],
+    'isolation': ['test_asset_identity.py', 'test_docker_context.py', 'test_compare_evidence.py'],
     'catalog': ['test_grossman_catalog.py'],
 }.items():
     assert research['jobs'][job]['if'] == "${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}"
@@ -173,6 +174,15 @@ print('ok required research CI propagates failures and accepts skipped jobs')
 koiter = research["jobs"]["koiter"]
 assert koiter["runs-on"].endswith("|| 'ubuntu-24.04' }}") and koiter["if"] == "${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}"
 assert any("cargo test --release --locked" in step.get("run", "") for step in koiter["steps"])
+for job, evidence in {'engine-benchmarks': ['research/benchmarks/cqc-1981/VALIDATION.json', 'research/benchmarks/newmark-1959/VALIDATION.json'],
+                      'koiter': ['VALIDATION.json', 'reference-results/published_comparison.json']}.items():
+    commands = [line.strip() for step in research["jobs"][job]["steps"] for line in step.get("run", "").splitlines()]
+    for path in evidence:
+        copied = next(i for i, c in enumerate(commands) if f"cp {path} " in c)
+        writer = 'cargo test' if job == 'koiter' else ('cqc' if '/cqc-' in path else 'newmark')
+        regenerated = next(i for i, c in enumerate(commands) if 'cargo test' in c and writer in c and (job != 'koiter' or i > copied))
+        compared = next(i for i, c in enumerate(commands) if "compare_evidence.py" in c and f" {path}" in c)
+        assert copied < regenerated < compared, (job, path, copied, regenerated, compared)
 
 assert set(triggers['pull_request']['paths']) == {'research/**', 'web/src/components/research/**', '.github/workflows/research.yml'}
 for caller, event, route_only, expected in [
@@ -196,11 +206,140 @@ for caller, event, route_only, expected in [
     assert selected == expected, (caller, event, route_only, selected)
 print('ok online audit runs on research PRs without duplicating required jobs')
 
+class EvidenceExportTests(unittest.TestCase):
+    def test_cqc_rejects_a_stale_mode_shape(self):
+        import json
+        import shutil
+        command = next(s['run'] for s in research['jobs']['engine-benchmarks']['steps']
+                       if 'CQC_VALIDATION_OUT=' in s.get('run', ''))
+        for stale in (False, True):
+            with self.subTest(stale=stale), tempfile.TemporaryDirectory() as tmp:
+                base = pathlib.Path(tmp)
+                folder = pathlib.Path('research/benchmarks/cqc-1981')
+                replay = folder / 'results/stabileo_results.json'
+                (base / replay.parent).mkdir(parents=True)
+                validation = folder / 'VALIDATION.json'
+                for path in (replay, validation):
+                    shutil.copy(root / path, base / path)
+                (base / 'research/tools').symlink_to(root / 'research/tools')
+                runner = base / 'nix'
+                runner.write_text('#!/bin/sh\ncp "$ORIGINAL/VALIDATION.json" "$CQC_VALIDATION_OUT"\n'
+                                  'if test -n "$CQC_REPLAY_OUTPUT"; then cp "$ORIGINAL/results/stabileo_results.json" "$CQC_REPLAY_OUTPUT"; fi\n')
+                runner.chmod(0o755)
+                if stale:
+                    stored = json.loads((base / replay).read_text())
+                    stored['results']['modal']['modes'][0]['displacements'][-1]['ux'] += 1
+                    (base / replay).write_text(json.dumps(stored))
+                attempt = subprocess.run(['bash', '-ec', command], cwd=base, capture_output=True,
+                                         env={**os.environ, 'RUNNER_TEMP': tmp, 'ORIGINAL': str(root / folder),
+                                              'PATH': tmp + ':' + os.environ['PATH']})
+                self.assertEqual(attempt.returncode == 0, not stale, attempt.stderr)
+
+    def test_native_assertion_steps_detect_missing_tests(self):
+        cases = {
+            'Plastic collapse native assertions': ['plastic_collapse_benchmark::portal_combined_mechanism'],
+            'Mattiasson elliptic-integral accuracy and mesh refinement': [
+                'research_benchmarks::mattiasson_' + name for name in ['1', '2', '5', '10', 'original_area_extensible', 'load_step_independence']
+            ],
+        }
+        steps = research['jobs']['engine-benchmarks']['steps']
+        for name, names in cases.items():
+            command = next(s['run'] for s in steps if s.get('name') == name)
+            with tempfile.TemporaryDirectory() as tmp:
+                for missing in [None, *names]:
+                    with self.subTest(name=name, missing=missing):
+                        lines = ['test ' + n + ' ... ok' for n in names if n != missing]
+                        runner = pathlib.Path(tmp) / 'nix'
+                        runner.write_text("#!/bin/sh\ncat <<'OUTPUT'\n" + '\n'.join(lines) + '\nOUTPUT\n')
+                        runner.chmod(0o755)
+                        run = subprocess.run(['bash', '-eo', 'pipefail', '-c', command], capture_output=True,
+                                             env={**os.environ, 'RUNNER_TEMP': tmp, 'PATH': tmp + ':' + os.environ['PATH']})
+                        self.assertEqual(run.returncode == 0, missing is None)
+
+    def test_documented_cqc_reproduction_requires_both_fresh_outputs(self):
+        import shutil
+        study = pathlib.Path('research/benchmarks/cqc-1981')
+        readme = (root / study / 'README.md').read_text()
+        command = readme.split('## Reproduce', 1)[1].split('```sh\n', 1)[1].split('```', 1)[0]
+        for omitted in ['', 'validation', 'replay']:
+            with self.subTest(omitted=omitted), tempfile.TemporaryDirectory() as tmp:
+                base = pathlib.Path(tmp)
+                shutil.copytree(root / study, base / study)
+                (base / 'research/tools').symlink_to(root / 'research/tools')
+                (base / 'engine').symlink_to(root / 'engine')
+                stub = base / 'make'
+                stub.write_text('#!/bin/sh\nset -eu\n'
+                                'if test -n "${CQC_VALIDATION_OUT:-}" && test "$OMITTED" != validation; then cp "$SOURCE/VALIDATION.json" "$CQC_VALIDATION_OUT"; fi\n'
+                                'if test -n "${CQC_REPLAY_OUTPUT:-}" && test "$OMITTED" != replay; then cp "$SOURCE/results/stabileo_results.json" "$CQC_REPLAY_OUTPUT"; fi\n')
+                stub.chmod(0o755)
+                (base / 'nix').symlink_to(stub)
+                result = subprocess.run(['bash', '-c', command], cwd=base, capture_output=True,
+                                        env={**os.environ, 'PATH': tmp + ':' + os.environ['PATH'], 'TMPDIR': tmp,
+                                             'SOURCE': str(root / study), 'OMITTED': omitted})
+                self.assertEqual(result.returncode == 0, omitted == '', result.stderr)
+
+    def test_omitted_export_probe_observes_an_intervening_stale_restore(self):
+        from unittest.mock import patch
+        command = next(step for step in research['jobs']['engine-benchmarks']['steps']
+                       if step.get('name', '').startswith('CQC 1981 production modal'))
+        amended = command['run'].replace('          ', '').splitlines()
+        exporter = next(i for i, line in enumerate(amended) if 'CQC_VALIDATION_OUT=' in line)
+        amended.insert(exporter + 1, 'cp "$RUNNER_TEMP/cqc-committed.json" research/benchmarks/cqc-1981/VALIDATION.json')
+        probe = type(self)('test_missing_export_cannot_certify_committed_results')
+        with patch.dict(command, run='\n'.join(amended)):
+            verdict = probe.run()
+        self.assertTrue(verdict.failures, 'a stale restore went undetected by the omitted-export probe')
+
+    def test_missing_export_cannot_certify_committed_results(self):
+        import shutil
+        for name in ('cqc-1981', 'newmark-1959', 'ferrari-sigmund-2025'):
+            koiter = name == 'ferrari-sigmund-2025'
+            folder = pathlib.Path('research', 'stability' if koiter else 'benchmarks', name)
+            outputs = ['VALIDATION.json']
+            if koiter:
+                outputs.append('reference-results/published_comparison.json')
+                steps = research['jobs']['koiter']['steps']
+                first = next(i for i, s in enumerate(steps) if s.get('name') == 'Keep the committed evidence for comparison')
+                steps = steps[first:]
+            else:
+                prefix = name.split('-')[0].upper()
+                steps = [next(s for s in research['jobs']['engine-benchmarks']['steps'] if prefix + '_VALIDATION_OUT=' in s.get('run', ''))]
+                if prefix == 'CQC':
+                    outputs.append('results/stabileo_results.json')
+            for omitted in [None, *outputs]:
+                with self.subTest(name=name, omitted=omitted), tempfile.TemporaryDirectory() as tmp:
+                    base = pathlib.Path(tmp)
+                    study = base / folder
+                    study.mkdir(parents=True)
+                    for output in outputs:
+                        target = study / output
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(root / folder / output, target)
+                    (base / 'research/tools').symlink_to(root / 'research/tools')
+                    executable = base / ('cargo' if koiter else 'nix')
+                    stub = ['#!/bin/sh', 'set -eu']
+                    if koiter:
+                        stub.append('test "${UPDATE_FERRARI:-}" = 1 || exit 0')
+                    for output in outputs:
+                        dest = output if koiter else ('$CQC_REPLAY_OUTPUT' if output.startswith('results/') else '$' + prefix + '_VALIDATION_OUT')
+                        stub.append(f'if test "$OMITTED" != "{output}"; then cp "$SOURCE/{output}" "{dest}"; fi')
+                    executable.write_text('\n'.join(stub) + '\n')
+                    executable.chmod(0o755)
+                    env = {**os.environ, 'SOURCE': str(root / folder), 'OMITTED': omitted or '',
+                           'RUNNER_TEMP': tmp, 'GITHUB_WORKSPACE': tmp, 'PATH': tmp + ':' + os.environ['PATH']}
+                    for step in steps:
+                        attempt = subprocess.run(['bash', '-eo', 'pipefail', '-c', step['run']], cwd=study if koiter else base,
+                                                 capture_output=True, env={**env, **step.get('env', {})})
+                        if attempt.returncode:
+                            break
+                    self.assertEqual(attempt.returncode == 0, omitted is None, attempt.stderr)
+
+
 class ResearchCacheTests(unittest.TestCase):
     def test_registered_bundles_and_cache_invalidation(self):
         steps = jobs['research-wasm']['steps']
         caches = {step['id'].removeprefix('research-'): step for step in steps if step.get('id', '').startswith('research-')}
-        assert set(caches) == {'shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastrana-2026', 'fairclough-2026', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966'}, sorted(caches)
+        assert set(caches) == {'shauer-2025', 'andreassen-2011', 'biggins-2026', 'grossman-2026', 'pastrana-2026', 'fairclough-2026', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'vella-2024'}, sorted(caches)
         for name, cache in caches.items():
             assert cache['with']['path'] == f'web/public/research-wasm/{name}', name
         build = next(step for step in steps if step.get('name') == 'Build research WASM (cache misses, in parallel)')
@@ -260,7 +399,8 @@ class ResearchCacheTests(unittest.TestCase):
                                 ('andreassen-2011', 'research/optimization/andreassen-2011'), ('pastrana-2026', 'research/form-finding/pastrana-2026'),
                                 ('biggins-2026', 'research/mechanics/biggins-2026'), ('fairclough-2026', 'research/optimisation/fairclough-2026'),
                                 ('feher-sipos-varkonyi-2026', 'research/stability/feher-sipos-varkonyi-2026'),
-                                ('heyman-1966', 'research/mechanics/heyman-1966')]:
+                                ('heyman-1966', 'research/mechanics/heyman-1966'),
+                                ('vella-2024', 'research/mechanics/vella-2024')]:
                 for relative in ['src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'build.sh', 'build.rs', 'wasm/build.rs', 'build/linker.ld', 'wasm/build/memory-limits.json', '.cargo/config.toml', 'wasm/build.sh']:
                     assert invalidated(checkout / crate / relative) == {name}, (crate, relative)
         print('ok research caches invalidate for their own inputs, and every engine change for all of them')

@@ -1,4 +1,5 @@
 import { test as it, expect, CURRENT_STAMP, type Page } from './fixtures';
+import { openAdvancedFunction } from './advanced-panel';
 
 async function openPointLoadedCantilever(page: Page, mode: '2d' | '3d', native: boolean,
   load: { p: number; px?: number; my?: number; isGlobal?: boolean } = { p: 0, px: 10, isGlobal: true },
@@ -9,6 +10,7 @@ async function openPointLoadedCantilever(page: Page, mode: '2d' | '3d', native: 
     version: '2.0', name: 'Point-loaded cantilever', analysisMode: mode,
     snapshot: {
       solvedWith: stamp,
+      ...(mode === '2d' ? { drawPlane2D: 'xy' } : {}),
       nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 0, y: 4, z: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, releaseI: {}, releaseJ: {} }]],
       materials: [[1, { id: 1, name: 'Test material', e: 200000, nu: 0.3, rho: 0 }]],
@@ -23,8 +25,7 @@ async function openPointLoadedCantilever(page: Page, mode: '2d' | '3d', native: 
 
 async function openReport(page: Page, nonlinear: boolean) {
   if (nonlinear) {
-    await page.getByTestId('rb-cmd-advanced').click();
-    await page.locator('button.adv-btn', { hasText: 'P-Δ' }).click();
+    await openAdvancedFunction(page, 'pdelta');
     await expect(page.getByText(/P-Δ converged in/)).toBeVisible();
     await page.getByTestId('rb-cmd-deformed').click();
   }

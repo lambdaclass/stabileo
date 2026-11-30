@@ -1,0 +1,34 @@
+export const snapCard = {
+  en: {
+    title: 'How release speed affects asymmetry in a snapping strip',
+    hook: 'A steel strip clamped at an angle snaps from its inverted to its natural shape. Pull the ends apart slowly and a tiny asymmetry grows tens of times during the jump. At high release speeds, the peak asymmetry stays below twice its pre-snap value (A < 2).',
+  },
+  es: {
+    title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
+    hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',
+  },
+  pt: {
+    title: 'Como a velocidade de liberação afeta a assimetria de uma lâmina',
+    hook: 'Uma lâmina de aço engastada em ângulo salta da forma invertida para a natural. Separando as extremidades devagar, uma assimetria mínima cresce dezenas de vezes durante o salto. Na liberação rápida, a assimetria máxima fica abaixo do dobro do valor anterior ao salto (A < 2).',
+  },
+  de: {
+    title: 'Wie die Entlastungsgeschwindigkeit die Asymmetrie beim Durchschlagen beeinflusst',
+    hook: 'Ein schräg eingespannter Stahlstreifen schlägt von seiner umgestülpten in seine natürliche Form durch. Werden die Enden langsam auseinandergezogen, wächst eine winzige Asymmetrie beim Sprung um ein Vielfaches. Bei schneller Entlastung bleibt die maximale Asymmetrie unter dem Doppelten ihres Werts vor dem Durchschlag (A < 2).',
+  },
+  fr: {
+    title: 'Comment la vitesse de relâchement influe sur l’asymétrie d’une lame',
+    hook: 'Une lame d’acier encastrée en biais passe brusquement de sa forme inversée à sa forme naturelle. Si l’on écarte lentement les extrémités, une infime asymétrie est amplifiée des dizaines de fois pendant le saut. Lors d’un relâchement rapide, l’asymétrie maximale reste inférieure au double de sa valeur avant le saut (A < 2).',
+  },
+  tr: {
+    title: 'Bırakma hızı şeridin sıçramasındaki asimetriyi nasıl etkiler?',
+    hook: 'Açılı ankastre bir çelik şerit ters şeklinden doğal şekline sıçrar. Uçlar yavaşça ayrılırsa küçük bir asimetri sıçrama sırasında onlarca kat büyür. Hızlı bırakmada en büyük asimetri, sıçrama öncesindeki değerin iki katından küçük kalır (A < 2).',
+  },
+  hu: {
+    title: 'Hogyan hat a tehermentesítés sebessége a szalag átpattanásának aszimmetriájára?',
+    hook: 'Egy ferdén befogott acélszalag kifordított alakjából a természetes alakjába pattan át. Ha a végeket lassan húzzuk szét, egy parányi aszimmetria az ugrás alatt sokszorosára nő. Gyors tehermentesítéskor az aszimmetria maximuma az átpattanás előtti érték kétszerese alatt marad (A < 2).',
+  },
+  zh: {
+    title: '释放速度如何影响钢条突跳时的不对称性',
+    hook: '一根以一定角度固定的钢条从倒置形状突跳到自然形状。缓慢拉开两端，微小的不对称在跳跃中放大数十倍。快速释放时，不对称性的峰值低于突跳前峰值的两倍（A < 2）。',
+  },
+};

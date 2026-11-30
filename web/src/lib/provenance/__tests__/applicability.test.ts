@@ -7,6 +7,7 @@ import frozenArchB from '../../../../results-frozen/solve_arc_length-02231731049
 import reactionRecoveryChange from '../result-changes/arc-length-reactions.json';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { RESULT_CHANGES } from '../full-registry';
+import { unscopedChange } from './unscoped-change';
 import declaredQuantities from 'virtual:result-change-quantities';
 import { describe, it, expect, vi } from 'vitest';
 import { featuresForMode } from '../../../../config/public-features.mjs';
@@ -39,6 +40,23 @@ function model(over: Partial<FeatureSnapshot> = {}): FeatureSnapshot {
 const ids = (s: FeatureSnapshot, stamp: SolveStamp | null = null) => assessProject(s, stamp, s.analysisMode).changes.map((c) => c.id);
 
 describe('which registered changes concern a model', () => {
+  it('known wrong result: #2491 only rechecks a partial spatial batch for load-carrying models with combinations', () => {
+    const change = 'incomplete-all-loads-batch';
+    const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
+    const geometry: Partial<FeatureSnapshot>[] = [
+      { elements: [member(1, 1, 'frame')] },
+      { plates: [[1, { id: 1 }]] },
+      { quads: [[1, { id: 1 }]] },
+      { connectors: [[1, { kShear: 1 }]] },
+    ];
+    expect(ids(model({ combinations }))).not.toContain(change);
+    for (const structure of geometry) {
+      expect(ids(model({ ...structure, combinations }))).toContain(change);
+      expect(ids(model(structure))).not.toContain(change);
+      expect(ids(model({ ...structure, combinations, analysisMode: '2d' }))).not.toContain(change);
+    }
+  });
+
   it('#2460 and #2461 scope plate remesh notices and their declared result changes', () => {
     const entry = RESULT_CHANGES.changes.find(change => change.id === 'physical-plate-remesh')!;
     const surface = { loops: [4], materialId: 1, thickness: 0.2, mesh: { size: 2, element: 'quad', followMembers: false } };
@@ -92,6 +110,25 @@ describe('which registered changes concern a model', () => {
     const before = { ...stampSolve('linear', null), resultsVersion: entry.resultsVersion - 1 };
     expect(ids(curved, before)).toContain(entry.id);
     expect(ids(curved)).toContain(entry.id);
+  });
+
+  it('covers saved modal and dependent results of pin-ended frames', () => {
+    const entry = RESULT_CHANGES.changes.find(change => change.id === 'modal-massive-translation')!;
+    for (const analysisMode of ['2d', '3d', 'pro']) {
+      const frame = model({
+        analysisMode,
+        nodes: [node(1, 0), node(2, 3, 4)],
+        elements: [member(1, 1, 'frame', { releaseI: { rz: true }, releaseJ: { rz: true } })],
+      });
+      const before = (kind: 'modal' | 'spectral' | 'linear') =>
+        ({ ...stampSolve(kind, null), resultsVersion: entry.resultsVersion - 1 });
+      expect(ids(frame, before('modal')), analysisMode).toContain(entry.id);
+      expect(ids(frame, before('spectral')), analysisMode).toContain(entry.id);
+      const seismic = { ...frame, loadCases: [{ id: 2, type: 'E' }] };
+      expect(ids(seismic, before('linear')), analysisMode).toContain(entry.id);
+      expect(ids(frame, before('linear')), analysisMode).not.toContain(entry.id);
+      expect(ids(frame, stampSolve('modal', null)), analysisMode).not.toContain(entry.id);
+    }
   });
 
   it('#2007: scopes physical mass range changes to modal constraints or support rotations', () => {
@@ -267,6 +304,71 @@ describe('which registered changes concern a model', () => {
     const straight = model({ elements: [member(1, 1, 'frame')] });
     expect(modelFeatures(straight).has('arcMembers')).toBe(false);
     expect(ids(straight)).not.toContain('arc-member-local-axes');
+  });
+
+  it.each(['member', 'plate', 'quad'] as const)('scopes the signed-alpha notice to the heated %s material', kind => {
+    for (const alpha of [undefined, 0, -5e-6, 5e-6]) {
+      const snapshot = model({
+        elements: [member(1, 1, 'frame')],
+        materials: [[1, { ...STEEL, alpha }], [2, { ...CONCRETE, alpha: -5e-6 }]],
+        plates: [[1, { id: 1, materialId: kind === 'plate' ? 1 : 2 }]],
+        quads: [[1, { id: 1, materialId: kind === 'quad' ? 1 : 2 }]],
+        loads: kind === 'member' ? [{ type: 'thermal', data: { elementId: 1, dtUniform: 20 } }]
+          : [{ type: 'thermalQuad3d', data: { on: kind, quadId: 1, dtUniform: 20 } }],
+      });
+      expect(ids(snapshot).includes('fixture-material-thermal-default')).toBe(alpha !== undefined && Math.abs(alpha) < 1e-3);
+      expect(ids(snapshot).includes('signed-thermal-expansion')).toBe(alpha !== undefined && alpha <= 0);
+    }
+  });
+
+  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
+    const { ALL_DICTS } = await import('../../i18n/locales/all');
+    const { default: change } = await import('../result-changes/fixture-material-thermal-default.json');
+    for (const locale of Object.keys(ALL_DICTS)) {
+      expect.soft(Reflect.get(change.title, locale)).toEqual(expect.stringMatching(/\S/));
+      expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
+    }
+    expect(change.explanation.en).toMatch(/if .*?(fixture|example)/i);
+  });
+
+  it('scopes the plane magnitude refusal and checks explicit coefficients even without heat', () => {
+    for (const mode of ['2d', '3d']) {
+      for (const method of ['linear', 'abs', 'srss']) {
+        const snapshot = model({ analysisMode: mode, combinations: [{ id: 1, method, factors: [{ caseId: 1, factor: 1 }] }] });
+        expect(ids(snapshot).includes('plane-magnitude-combination-refusal')).toBe(mode === '2d' && method !== 'linear');
+      }
+    }
+    for (const alpha of [undefined, 0, -0.000999, 0.000999, -0.001, 0.001]) {
+      const snapshot = model({ materials: [[1, { ...STEEL, alpha }]] });
+      expect(ids(snapshot).includes('unused-material-thermal-coefficient')).toBe(alpha !== undefined && Math.abs(alpha) >= 0.001);
+      expect(ids(snapshot)).not.toContain('invalid-thermal-coefficient');
+    }
+  });
+
+  it('a heated later material does not flag an unused first material for fixture replay', () => {
+    const snapshot = model({
+      materials: [[1, { ...STEEL, alpha: 0 }], [2, { ...CONCRETE, alpha: 0 }]],
+      elements: [member(1, 2, 'frame')],
+      loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20 } }],
+    });
+    expect(ids(snapshot)).not.toContain('fixture-material-thermal-default');
+  });
+
+  it.each(['member', 'plate', 'quad'] as const)('flags the previous modulus assumption on a heated %s', kind => {
+    const loads = kind === 'member' ? [{ type: 'thermal', data: { elementId: 1, dtGradientY: 10 } }]
+      : [{ type: 'thermalQuad3d', data: { on: kind, quadId: 1, dtGradient: 10 } }];
+    for (const userDefined of [true, false, undefined]) {
+      const snapshot = model({ elements: [member(1, 1, 'frame')], plates: [[1, { id: 1, materialId: 2 }]],
+        quads: [[1, { id: 1, materialId: 3 }]], materials: (['member', 'plate', 'quad'] as const).map((target, i) =>
+          [i + 1, { ...STEEL, id: i + 1, e: 70000, userDefined: target === kind ? userDefined : userDefined === false }]), loads });
+      expect(ids(snapshot).includes('custom-thermal-family')).toBe(userDefined !== false);
+    }
+  });
+
+  it('excludes a prescribed strain without any temperature change', () => {
+    const snapshot = model({ elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: 0 }]],
+      loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 0, dtGradient: 0, strain: 0.001 } }] });
+    expect(ids(snapshot)).not.toContain('signed-thermal-expansion');
   });
 
   it('shows the member thermal change only for models with temperature loads on members (#407)', () => {
@@ -508,6 +610,39 @@ describe('which registered changes concern a model', () => {
     expect(ids(model())).not.toContain(change);
   });
 
+  it('known wrong result: #2100: P-Delta refusal notices require structural stiffness and applicable solve history', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'pdelta-equilibrium-refusal')!;
+    const before = { ...stampSolve('pdelta', null), resultsVersion: entry.resultsVersion - 1 };
+    const current = { ...before, resultsVersion: entry.resultsVersion };
+    for (const analysisMode of ['2d', 'pro']) {
+      const empty = model({ analysisMode });
+      for (const stamp of [null, unknownStamp(), before]) {
+        expect(ids(empty, stamp)).not.toContain(entry.id);
+      }
+      for (const snapshot of [
+        { ...empty, elements: [member(1, 1, 'frame')] },
+        { ...empty, elements: [member(1, 1, 'truss')] },
+        model({ ...empty, supports: [[1, { nodeId: 1, type: 'spring', kx: 1 }]] }),
+      ]) {
+        expect(ids(snapshot)).toContain(entry.id);
+        expect(ids(snapshot, before)).toContain(entry.id);
+        expect(ids(snapshot, current)).not.toContain(entry.id);
+        for (const analysis of ['linear', 'nonlinear'] as const) {
+          const other = { ...stampSolve(analysis, null), resultsVersion: before.resultsVersion };
+          expect(ids(snapshot, other)).not.toContain(entry.id);
+        }
+      }
+    }
+    for (const snapshot of [
+      model({ quads: [[1, {}]] }),
+      model({ quads: [[1, { curved: true }]] }),
+      model({ connectors: [[1, { kShear: 1 }]] }),
+      model({ constraints: [{ type: 'equalDOF', masterNode: 1, slaveNode: 2, dofs: [0] }] }),
+    ]) {
+      expect(ids(snapshot, before)).toContain(entry.id);
+    }
+  });
+
   it('unknown analysis history without stiffness elements has no linear result to re-check', () => {
     expect(ids(model({ supports: [], loadCases: [] }))).toEqual([]);
   });
@@ -518,6 +653,50 @@ describe('which registered changes concern a model', () => {
     expect(ids(model({ loads, elements: [member(1, 1, 'truss')] }), { resultsVersion: 30, analyses: ['linear'] } as SolveStamp)).toContain('safety-containment-diagnostics');
     expect(ids(model({ loads, elements: [member(1, 1, 'truss')] }), { resultsVersion: 30, analyses: ['linear'] } as SolveStamp)).toContain('fail-closed-ratios');
     expect(ids(model({ loads }), previous)).toEqual([]);
+  });
+
+  it('known wrong result: #2491 tells only a model with structural stiffness and no combination about independent load cases, whatever version the registry gives the change', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'independent-load-cases')!;
+    const before = { resultsVersion: entry.resultsVersion - 1, analyses: ['linear'] } as SolveStamp;
+    const current = { ...before, resultsVersion: entry.resultsVersion };
+    const combinations = [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }];
+    const loads = [{ type: 'nodal3d', data: { caseId: 1, nodeId: 1, fz: -20 } }];
+    for (const analysisMode of ['2d', '3d', 'pro']) {
+      for (const stamp of [null, before]) {
+        expect(ids(model({ analysisMode, loads }), stamp)).not.toContain(entry.id);
+        expect(ids(model({ analysisMode, loads, combinations: [] }), stamp)).not.toContain(entry.id);
+      }
+      for (const structure of [
+        { elements: [member(1, 1, 'frame')] },
+        { elements: [member(1, 1, 'truss')] },
+        { quads: [[1, { id: 1 }]] },
+        { plates: [[1, { id: 1 }]] },
+        { connectors: [[1, { kShear: 1 }]] },
+        { supports: [[1, { nodeId: 1, type: 'spring3d', kz: 1 }]] },
+      ] as Partial<FeatureSnapshot>[]) {
+        const stiff = model({ analysisMode, loads, ...structure });
+        expect(ids(stiff, before)).toContain(entry.id);
+        expect(ids(stiff)).toContain(entry.id);
+        expect(ids({ ...stiff, combinations: [] }, before)).toContain(entry.id);
+        expect(ids(stiff, current)).not.toContain(entry.id);
+        expect(ids({ ...stiff, combinations }, before)).not.toContain(entry.id);
+        expect(ids({ ...stiff, loadCases: [] }, before)).not.toContain(entry.id);
+      }
+    }
+  });
+
+  it.each(['2d', '3d'] as const)('known wrong result: #2588 — %s does not mistake the support tuple key for missing structural input', analysisMode => {
+    const change = 'malformed-structural-input';
+    const type = analysisMode === '2d' ? 'fixed' : 'fixed3d';
+    const snapshot = model({
+      analysisMode,
+      nodes: [node(1, 0), node(2, 5)],
+      elements: [member(1, 1, 'frame')],
+      supports: [[1, { nodeId: 1, type }]],
+    });
+    expect.soft(ids(snapshot)).not.toContain(change);
+    expect.soft(ids({ ...snapshot, supports: [[1, { nodeId: 1, type, kx: 'invalid' }]] })).toContain(change);
+    expect(ids({ ...snapshot, supports: [[1, { nodeId: 1, type, id: null }]] as never })).toContain(change);
   });
 
   it('tells a truss-only model with a support spring about the orphan-rotation fix, and not one without', () => {
@@ -593,8 +772,8 @@ describe('versions and recorded analyses (a later registry)', () => {
     currentResultsVersion: next,
     changes: [
       ...RESULT_CHANGES.changes,
-      { ...RESULT_CHANGES.changes[0], scope: undefined, examples: undefined, id: 'next-modal', resultsVersion: next, when: { all: ['members', 'analysis:modal'] } },
-      { ...RESULT_CHANGES.changes[0], scope: undefined, examples: undefined, id: 'next-all', resultsVersion: next, when: {} },
+      unscopedChange('next-modal', next, { when: { all: ['members', 'analysis:modal'] } }),
+      unscopedChange('next-all', next),
     ],
   };
   const steel = model({ elements: [member(1, 1, 'truss')] });
@@ -865,7 +1044,7 @@ it('rechecks kinematic motion and dormant stiffness changes in both dimensions',
   for (const analysisMode of ['2d', '3d', 'pro']) {
     for (const snapshot of [
       model({ analysisMode, elements: [member(1, 1, 'frame')] }),
-      model({ analysisMode, constraints: [{ type: 'rigidLink', masterNode: 1, slaveNode: 2, dofs: [] }] }),
+      model({ analysisMode, constraints: [{ type: 'rigidLink', masterNode: 1, slaveNode: 2 }] }),
       model({ analysisMode, supports: [[1, { nodeId: 1, type: 'spring', kx: 1 }]] as never }),
     ]) {
       expect(ids(snapshot)).toContain(id);
@@ -1175,4 +1354,104 @@ it.each(['production', 'test'] as const)('#2364 uses stable self-weight and sett
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pro', () => {
+  const id = 'empty-rigid-link-mask';
+  for (const analysisMode of ['2d', '3d', 'pro']) {
+    const link = { type: 'rigidLink', masterNode: 1, slaveNode: 2 };
+    expect(ids(model({ analysisMode, constraints: [{ ...link, dofs: [] }] }))).toContain(id);
+    for (const constraint of [link, { ...link, dofs: [0, 1, 2] }]) {
+      expect(ids(model({ analysisMode, constraints: [constraint] }))).not.toContain(id);
+    }
+  }
+});
+
+it('flags envelope publication only for saved definitions with contributors', () => {
+  for (const [comboIds, caseIds, affected] of [[[], [], false], [[2], [], true], [[], [1], true]] as const) {
+    const snapshot = model({ combinations: [{ id: 2, factors: [{ caseId: 1, factor: 1 }] }],
+      resultScopes: { envelopes: [{ comboIds, caseIds }] } });
+    expect(ids(snapshot).includes('envelope-contributor-publication')).toBe(affected);
+  }
+});
+
+it('known wrong result: #2491 classifies thermal combinations independently and recognises omitted combinations', async () => {
+  const { modelFeatures } = await import('../model-features');
+  const heat = { id: 2, name: 'Heat', type: 'T' };
+  const snapshot = { analysisMode: '2d', elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: -0.00001 }]],
+    loadCases: [heat, { id: 7, includes: [{ caseId: 2, factor: 1 }] }],
+    loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, caseId: 2 } }] };
+  const resultScopes = new Set<string>();
+  modelFeatures({ ...snapshot, combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }] }] } as never, { resultScopes });
+  expect.soft(resultScopes.has('nonpositiveThermalCoefficient:combo[3]')).toBe(true);
+  for (const extra of [{}, { combinations: [] }]) expect(modelFeatures({ ...snapshot, ...extra } as never).has('uncombinedLoadCases')).toBe(true);
+});
+
+it('marks load cases uncombined while combination rules have produced no combination', async () => {
+  const { modelFeatures } = await import('../model-features');
+  const snapshot = { analysisMode: '2d', elements: [member(1, 1, 'frame')], materials: [[1, STEEL]], loadCases: [{ id: 1, name: 'Dead', type: 'D' }] };
+  const rules = [{ id: 'r1', purpose: 'strength', terms: [{ symbol: 'D', factor: 1.4 }] }];
+  expect(modelFeatures({ ...snapshot, combinationRules: rules } as never).has('uncombinedLoadCases')).toBe(true);
+  expect(modelFeatures({ ...snapshot, combinationRules: rules, combinations: [] } as never).has('uncombinedLoadCases')).toBe(true);
+  expect(modelFeatures({ ...snapshot, combinationRules: rules, combinations: [{ id: 3, factors: [{ caseId: 1, factor: 1.4 }] }] } as never).has('uncombinedLoadCases')).toBe(false);
+});
+
+it('scopes a combination whose repeated rows of a thermal case add up', async () => {
+  const { modelFeatures } = await import('../model-features');
+  for (const analysisMode of ['2d', '3d']) {
+    const resultScopes = new Set<string>();
+    modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }, { caseId: 2, factor: 2 }] }] } as never, { resultScopes });
+    expect(resultScopes).toContain('nonpositiveThermalCoefficient:combo[3]');
+  }
+});
+
+it('scopes a combination through the net factor of its thermal case rows', async () => {
+  const { modelFeatures } = await import('../model-features');
+  const cases: Array<[Array<{ caseId: number; factor: number }>, boolean]> = [
+    [[{ caseId: 2, factor: 1 }], true],
+    [[{ caseId: 2, factor: 1.5 }, { caseId: 1, factor: 1 }], true],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: 0 }], true],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 0 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: Infinity }], false],
+    [[{ caseId: 2, factor: Number.MAX_VALUE }, { caseId: 2, factor: Number.MAX_VALUE }], false],
+  ];
+  for (const analysisMode of ['2d', '3d']) {
+    for (const [factors, scoped] of cases) {
+      const resultScopes = new Set<string>();
+      modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, factors }] } as never, { resultScopes });
+      expect(resultScopes.has('nonpositiveThermalCoefficient:combo[3]'), JSON.stringify(factors)).toBe(scoped);
+    }
+  }
+});
+
+it.each(['abs', 'srss'])('#2491 scopes a %s combination through the net factor its solve combines the thermal case with', async (method) => {
+  const { modelFeatures } = await import('../model-features');
+  const cases: Array<[Array<{ caseId: number; factor: number }>, boolean]> = [
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -1 }, { caseId: 1, factor: 1 }], false],
+    [[{ caseId: 2, factor: 0.5 }, { caseId: 2, factor: -0.5 }], false],
+    [[{ caseId: 2, factor: 1 }, { caseId: 2, factor: -0.5 }, { caseId: 1, factor: 1 }], true],
+    [[{ caseId: 2, factor: -1 }, { caseId: 2, factor: -1 }], true],
+    [[{ caseId: 2, factor: -1 }], true],
+  ];
+  for (const analysisMode of ['2d', '3d']) {
+    for (const [factors, scoped] of cases) {
+      const resultScopes = new Set<string>();
+      modelFeatures({ ...thermalComboModel(analysisMode), combinations: [{ id: 3, method, factors }] } as never, { resultScopes });
+      expect(resultScopes.has('nonpositiveThermalCoefficient:combo[3]'), analysisMode + JSON.stringify(factors)).toBe(scoped);
+    }
+  }
+});
+
+function thermalComboModel(analysisMode: string) {
+  return { analysisMode, elements: [member(1, 1, 'frame')], materials: [[1, { ...STEEL, alpha: -0.00001 }]],
+    loadCases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Heat', type: 'T' }],
+    loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, caseId: 2 } }] };
+}
+
+it('known wrong result: #2491 tells users of saved planar magnitude results to use a supported method', async () => {
+  const { default: notice } = await import('../result-changes/plane-magnitude-combination-refusal.json');
+  expect(notice.explanation.en).toMatch(/unreliable/i);
+  expect(notice.explanation.en).toMatch(/supported analysis method/i);
 });

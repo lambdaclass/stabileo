@@ -8,7 +8,7 @@ export const cases = data.cases;
 export const nativeOnly = data.nativeOnly;
 export const tolerance = data.accuracyTolerance;
 export type Verdict = 'pass' | 'marginal' | 'marginalFail' | 'documented' | 'withheld' | 'mismatch' | 'error';
-export type Result = { id: string; value: number | null; error: number | null; pass: boolean; marginal?: boolean; refused?: boolean; knownIssue?: string; issue?: number; failure?: string; displacement?: Record<string, number>[] };
+export type Result = { id: string; value: number | null; error: number | null; pass: boolean; marginal?: boolean; refused?: boolean; knownIssue?: string; issue?: number; failure?: string; failureCode?: 'unavailable' | 'solve'; displacement?: Record<string, number>[] };
 
 export const category = (c: Case): 'shell' | 'frame' => (c.element === 'frame' ? 'frame' : 'shell');
 export const unitOf = (c: Case) => (c.measurement.component.startsWith('r') ? 'rad' : 'm');
@@ -82,6 +82,46 @@ export async function runCases(onResult?: (r: Result) => void): Promise<Result[]
   return rows;
 }
 
+/** Distorted shapes of Fig. 4: interior stations shift by ∓d at the root edge and ±d at the free edge. */
+export const distortable = (c: Case) => c.element === 'MITC4' && !/-regular-/.test(c.id);
+export const PAPER_SKEW = 45;
+const WIDTH = 0.2;
+
+export function skewOffset(degrees: number): number {
+  return Number((WIDTH / 2 * Math.tan(degrees * Math.PI / 180)).toFixed(12));
+}
+
+export function skewedCase(c: Case, degrees: number): Case {
+  if (!distortable(c)) throw new Error(`Not a distorted MacNeal–Harder mesh: ${c.id}`);
+  const d = skewOffset(degrees);
+  const length = Math.max(...Object.values(c.input.nodes).map(n => n.x));
+  const trapezoidal = c.id.includes('trapezoidal');
+  const nodes = Object.fromEntries(Object.entries(c.input.nodes).map(([id, n]) => {
+    const station = Math.round(n.x);
+    const interior = station > 0 && station < length;
+    const sign = trapezoidal && station % 2 === 0 ? -1 : 1;
+    const top = 'y' in n && n.y > 0;
+    return [id, { ...n, x: interior ? station + sign * (top ? d : -d) : station }];
+  }));
+  return { ...c, input: { ...c.input, nodes } } as Case;
+}
+
+export async function runVariant(c: Case): Promise<Result> {
+  let failureCode: Result['failureCode'] = 'unavailable';
+  try {
+    const engine = await import('../../../lib/engine/wasm-solver');
+    await engine.initSolver();
+    failureCode = 'solve';
+    const result = engine.solve3D(inputFor(c) as SolverInput3D);
+    if (knownIssueResultDisposition(result).refused) throw new Error(JSON.stringify({ structuredDiagnostics: result.structuredDiagnostics }));
+    return compare(c, result.displacements as unknown as Record<string, number>[]);
+  } catch (e) {
+    const failure = knownIssueRefusal(e) ?? String(e);
+    const refused = refusedKnownIssues(e).some(d => d.phase === 'SH-MITC4-DISTORTION' && d.value === 798);
+    return { id: c.id, value: null, error: null, pass: false, failureCode, failure, ...(refused ? { refused: true, knownIssue: 'SH-MITC4-DISTORTION', issue: 798 } : {}) };
+  }
+}
+
 export function viewerData(c: Case, result?: Result) {
   const nodes = Object.values(c.input.nodes).sort((a, b) => a.id - b.id);
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -99,4 +139,8 @@ export function viewerData(c: Case, result?: Result) {
   }) : null;
   const displayMode: 'field' | 'geometry' = values ? 'field' : 'geometry';
   return { xy, cells, displacement, values, displayMode, range: { min: 0, max: Math.max(...(values ?? [1]), 1e-12) } };
+}
+
+export function accuracyCheck(metric: string, observed: number, limit: number) {
+  return {metric, observed, tolerance: limit, passed: observed < limit};
 }

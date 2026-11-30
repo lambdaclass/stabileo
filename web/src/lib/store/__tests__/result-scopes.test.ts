@@ -182,3 +182,70 @@ describe('"all" leaves out the service combinations a code wrote, everywhere', (
     expect(scopeEdits.toggle({ active: [combos.heavy] }, cs, sls)).toEqual([combos.heavy, sls]);
   });
 });
+
+it('known wrong result: #2491 distinguishes empty and unavailable named envelopes from a displayed envelope', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Scopes } = await import('../../../components/pro/ProResultScopes.svelte');
+  const { t, tp } = await import('../../i18n');
+  const empty = { id: 8, name: 'Empty', purpose: 'service' as const, comboIds: [] };
+  modelStore.setResultScopes({ envelopes: [empty] });
+  solve();
+  resultsStore.viewEnvelope3D(null, empty.name, empty);
+  resultsStore.activeView = 'envelope';
+  const html = render(Scopes).body;
+  expect(html).not.toContain(tp('scopes.onScreen', { name: empty.name }));
+  expect(html).toContain(t('pro.noResults'));
+  expect(html).toContain(t('scopes.chooseSources'));
+  expect(html).not.toContain('title="' + t('scopes.solveFirst') + '"');
+});
+
+it('review #2491 a named envelope with one unavailable contributor stays off screen', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Scopes } = await import('../../../components/pro/ProResultScopes.svelte');
+  const { tp } = await import('../../i18n');
+  const env = { id: 8, name: 'Two cases', purpose: 'service' as const, comboIds: [combos.light, combos.heavy] };
+  modelStore.setResultScopes({ envelopes: [env] });
+  const solved = solve();
+  resultsStore.viewEnvelope3D(envelopeOver(solved.perCombo, env.comboIds), env.name, env);
+  resultsStore.activeView = 'envelope';
+  expect(render(Scopes).body).toContain(tp('scopes.onScreen', { name: env.name }));
+  resultsStore.clear({ keepScreen: true });
+  const subset = new Map(solved.perCombo);
+  subset.delete(combos.heavy);
+  resultsStore.setCombinationResults3D(solved.perCase, subset, null);
+  resultsStore.restoreView(true);
+  expect(resultsStore.displaySets3D.combos.has(combos.light)).toBe(true);
+  expect(render(Scopes).body).not.toContain(tp('scopes.onScreen', { name: env.name }));
+  expect(resultsStore.fullEnvelope3D).toBeNull();
+  expect(resultsStore.screen.results3D).toBeNull();
+});
+
+it.each(['abs', 'srss'] as const)('known wrong result: #2491 withholds a named envelope after a contributor changes to %s', method => {
+  const env = { id: 7, name: 'Both', comboIds: [combos.light, combos.lateral] };
+  solve();
+  resultsStore.viewEnvelope3D(envelopeOver(resultsStore.perCombo3D, env.comboIds), env.name, env);
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.screen.results3D).not.toBeNull();
+  modelStore.updateCombination(combos.lateral, { method });
+  solve();
+  resultsStore.restoreView(true);
+  expect(resultsStore.displaySets3D.combos.get(combos.lateral)?.magnitude?.method).toBe(method);
+  expect.soft(resultsStore.fullEnvelope3D).toBeNull();
+  resultsStore.viewEnvelope3D(envelopeOver(resultsStore.perCombo3D, env.comboIds), env.name, env);
+  expect(resultsStore.fullEnvelope3D).toBeNull();
+  expect(resultsStore.screen.results3D).toBeNull();
+});
+
+it.each(['','Dead only'])('known wrong result: #2491 restores the same contributor subset with label %j', name => {
+  solve();
+  const subset = envelopeOver(resultsStore.perCombo3D, [combos.light])!;
+  resultsStore.viewEnvelope3D(subset, name);
+  resultsStore.activeView = 'envelope';
+  resultsStore.clear({ keepScreen: true });
+  solve();
+  resultsStore.restoreView(true);
+  const selected = resultsStore.fullEnvelope3D;
+  expect(selected).not.toBeNull();
+  expect(tip(selected!.maxAbsResults3D)).toEqual(tip(subset.maxAbsResults3D));
+  expect(selected).not.toBe(resultsStore.envelope3D);
+});

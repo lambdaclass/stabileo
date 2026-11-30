@@ -133,7 +133,7 @@ export function computeAxialDiagram(
 /**
  * Compute the value of a diagram (M, V, or N) at a given normalized position t ∈ [0,1]
  */
-export function computeDiagramValueAt(kind: PlanarKind, t: number, ef: PlanarForces): number {
+export function computeDiagramValueAt(kind: PlanarKind, t: number, ef: PlanarForces, right = false): number {
   const { length } = ef;
   if (!(length > 0 && Number.isFinite(length))) throw unavailableDiagramExtrema();
   if (kind === 'axial') {
@@ -145,8 +145,9 @@ export function computeDiagramValueAt(kind: PlanarKind, t: number, ef: PlanarFor
     return diagramLineValue(moment ? ef.mStart : ef.vStart, 0, moment ? -ef.vStart : 0, t * length, t);
   }
   const curve = planarCurve(kind, ef);
-  if (!curve.hasDistributedActions) return curve.value({ t });
-  return checkedCurveValue(curve, { t }, indexDiagramExtrema(curveExtrema(curve, length, t)));
+  const station = { t, right };
+  if (!curve.hasDistributedActions) return curve.value(station);
+  return checkedCurveValue(curve, station, indexDiagramExtrema(curveExtrema(curve, length, t)));
 }
 
 export function prepareDiagramValueAt(kind: PlanarKind, ef: PlanarForces): (t: number) => number {
@@ -229,4 +230,23 @@ export function computeDisplacementAt(
     throw new Error('Member displacement recovery did not return finite displacement and rotation.');
   }
   return sample;
+}
+
+export function envelopeExtrema(data?: { elements: { elementId: number; tPositions: number[]; posValues: number[]; negValues: number[] }[] }) {
+  const ranges = new Map<number, { minValue: number; maxValue: number }>();
+  for (const { elementId, tPositions, posValues, negValues } of data?.elements ?? []) {
+    if (!Array.isArray(tPositions) || !Array.isArray(posValues) || !Array.isArray(negValues) ||
+        tPositions[0] !== 0 || tPositions.at(-1) !== 1 ||
+        tPositions.length !== posValues.length || tPositions.length !== negValues.length) continue;
+    let maxValue = 0, minValue = 0;
+    const valid = tPositions.every((station, i) => {
+      const positive = posValues[i], negative = negValues[i];
+      if (!Number.isFinite(station) || (i > 0 && station < tPositions[i - 1]!) || !Number.isFinite(positive) || !Number.isFinite(negative) || positive < 0 || negative > 0) return false;
+      maxValue = Math.max(maxValue, positive);
+      minValue = Math.min(minValue, negative);
+      return true;
+    });
+    if (valid) ranges.set(elementId, { maxValue, minValue });
+  }
+  return ranges;
 }
