@@ -4,7 +4,7 @@ import { barArea } from './bars';
 import { critOf } from './criteria';
 import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, fieldOf, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
-import { hookFits, meshArea } from './footing-mesh';
+import { hookFits, meshArea, meshSpan } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
 import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
@@ -337,13 +337,15 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const r = read[i]!, width = b.hi - b.lo, d = dOf(b.dir), S = b.dir === 'x' ? a.B : a.L;
     const dTop = topLayerZ(a, c.cover, b.dir, a.tops?.[b.dir]?.dia ?? 12);
     const asB = bottomPerM[b.dir] * width + extraIn(a, c.cover, b.dir, 'bottom', b.lo, b.hi), asT = topPerM[b.dir] * width + extraIn(a, c.cover, b.dir, 'top', b.lo, b.hi);
+    const inStrip = (m: FootingAdopted['x'] | undefined) => (m && m.dia > 0 ? meshSpan(b.dir, flat, { dia: m.dia, spacing: m.spacing }, c.cover).positions.filter((q) => q >= b.lo - 1e-9 && q <= b.hi + 1e-9).length * barArea(m.dia) : 0);
+    const pB = inStrip(b.dir === 'x' ? a.x : a.y) + extraIn(a, c.cover, b.dir, 'bottom', b.lo, b.hi), pT = inStrip(a.tops?.[b.dir]) + extraIn(a, c.cover, b.dir, 'top', b.lo, b.hi);
     const { span, overhang } = spanOf(b.cols, b.dir, S);
     const Lo = ks ? characteristicLength(E, a.h, ks) : null;
     const rigid = Lo ? span <= cr.footingRigidLength * Lo + 1e-9 && overhang <= (cr.footingRigidLength / 2) * Lo + 1e-9 : null;
     const out: GroupStrip = {
       dir: b.dir, at: (b.lo + b.hi) / 2, width, columns: b.cols.map((p) => p.demand.name), mBottom: r.mBottom, mTop: r.mTop, vu: r.vu, d,
       asBottom: asOf(r.mBottom, width, d), asTop: asOf(r.mTop, width, dTop), asBottomProvided: asB, asTopProvided: asT,
-      phiMnBottom: capOf(asB, width, d), phiMnTop: capOf(asT, width, dTop), phiVc: vcOf(asB, width, d), span, overhang, Lo, rigid,
+      phiMnBottom: capOf(asB, width, d), phiMnTop: capOf(asT, width, dTop), phiVc: vcOf(asB, width, d), placed: { phiMnBottom: capOf(pB, width, d), phiMnTop: capOf(pT, width, dTop), phiVc: vcOf(pB, width, d) }, span, overhang, Lo, rigid,
     };
     if (rigid === false && ks) out.winkler = winklerOf(b, a, c, lever, E, ks, strapped);
     if (out.winkler) {

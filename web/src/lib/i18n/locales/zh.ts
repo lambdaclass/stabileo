@@ -16832,6 +16832,7 @@ const zh: Translations = {
   "rcSheets.u.capStmStrut": "承台压杆：未验算，未按有效面积校核各压杆的内力",
   "rcSheets.u.capPileUplift": "受拉桩向上冲切承台：未验算",
   "rcSheets.u.footPunchSection": "柱冲切：未验算，基础边缘对其临界截面的切割方式与计算所用的内柱、边柱或角柱截面不同",
+  "rcSheets.u.footStripPlaced": "条带钢筋：未验算，条带仅按每米钢筋网分摊面积满足要求，按其内实际布置的钢筋不满足",
   "rcSheets.ec2.u.punchEdgeMoment": "传递弯矩作用下边柱或角柱的冲切：未验算，其 β 按内柱的 u1/W1 计算，而非按边柱或角柱周长",
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",

@@ -382,6 +382,8 @@ export interface GroupStrip {
   mBottom: number; mTop: number; vu: number; phiVc: number; d: number;
   asBottom: number; asTop: number; asBottomProvided: number; asTopProvided: number;
   phiMnBottom: number; phiMnTop: number;
+  /** The same capacities from the bars whose centres lie inside the strip rather than its share of the meshes per metre. */
+  placed: { phiMnBottom: number; phiMnTop: number; phiVc: number };
   /** The largest span between columns along it, m, and against the rigid length π/2·Lo when the soil states its subgrade modulus. */
   span: number; overhang: number;
   Lo: number | null; rigid: boolean | null;

@@ -30,11 +30,11 @@ describe.each(CODES)('#2670 %s a mat strip credited a share of the mesh per metr
   const a = { ...base.adopted, x: { dia: 16, spacing: 0.3 }, y: { dia: 16, spacing: 0.3 } } as FootingAdopted;
   const s0 = strips(R.footingRow(mat(800), ctx, a, fmt)).find((s) => s.dir === 'x' && s.columns.join() === 'C3,C4')!;
 
-  it.skip('known wrong result: #2670: the middle strip holds fewer bars than its share: the bars inside it give less moment', () => {
+  it('the middle strip holds fewer bars than its share: the bars inside it give less moment', () => {
     expect(s0.placed.phiMnBottom).toBeLessThan(s0.phiMnBottom - 1);
   });
 
-  it.skip('known wrong result: #2670: a bottom moment between the two passes the strip line and is named not verified', () => {
+  it('a bottom moment between the two passes the strip line and is named not verified', () => {
     const N = (800 * (s0.placed.phiMnBottom + s0.phiMnBottom)) / 2 / s0.mBottom;
     const r = R.footingRow(mat(N), ctx, a, fmt);
     const name = 'X: C3–C4';
@@ -48,6 +48,6 @@ describe.each(CODES)('#2670 %s a mat strip credited a share of the mesh per metr
   });
 });
 
-it.skip('known wrong result: #2670: the strip-steel line reads in every offered locale', () => {
+it('#2670 the strip-steel line reads in every offered locale', () => {
   for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict[LABEL], l).toMatch(/\S/);
 });

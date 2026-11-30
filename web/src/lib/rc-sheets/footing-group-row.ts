@@ -29,6 +29,8 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
     const name = stripName(s);
     out.push(check('rcSheets.v.footStripBottom', s.mBottom <= s.phiMnBottom + 1e-6, { clause: `§13.3.4.1, §13.2.7.1 · ${name}`, demand: `${knm(s.mBottom)} · ${cm2(s.asBottom)}`, capacity: `${knm(s.phiMnBottom)} · ${cm2(s.asBottomProvided)}`, ratio: ratioOf(s.mBottom, s.phiMnBottom) }));
     if (s.mTop > 1e-6) out.push(check('rcSheets.v.footStripTop', s.mTop <= s.phiMnTop + 1e-6, { clause: `§13.3.4.1, §13.2.7.1 · ${name}`, demand: `${knm(s.mTop)} · ${cm2(s.asTop)}`, capacity: `${knm(s.phiMnTop)} · ${cm2(s.asTopProvided)}`, ratio: ratioOf(s.mTop, s.phiMnTop) }));
+    const short = [s.mBottom <= s.phiMnBottom + 1e-6 && s.mBottom > s.placed.phiMnBottom + 1e-6 ? `${knm(s.mBottom)} > ${knm(s.placed.phiMnBottom)}` : '', s.mTop > 1e-6 && s.mTop <= s.phiMnTop + 1e-6 && s.mTop > s.placed.phiMnTop + 1e-6 ? `${knm(s.mTop)} > ${knm(s.placed.phiMnTop)}` : '', s.vu <= s.phiVc + 1e-6 && s.vu > s.placed.phiVc + 1e-6 ? `${kn(s.vu)} > ${kn(s.placed.phiVc)}` : ''].filter(Boolean);
+    if (short.length) out.push(check('rcSheets.u.footStripPlaced', false, { clause: `§13.3.4.1 · ${name}`, demand: short.join(' · '), capacity: '—' }));
     out.push(check('rcSheets.v.footStripShear', s.vu <= s.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause} · ${name}`, demand: kn(s.vu), capacity: kn(s.phiVc), ratio: ratioOf(s.vu, s.phiVc) }));
     if (s.rigid === null) out.push(check('rcSheets.v.footRigidUnknown', true, { clause: CRITERION, demand: name }));
     else {
