@@ -51,7 +51,7 @@
   import { drawPlasticCourseLayer, tapPlasticHinge } from '../lib/canvas/plastic-course-layer';
   import { plasticCourse } from '../lib/store/plastic-course.svelte';
   import { computeElementStress } from '../lib/store/results.svelte';
-  import { colourScaleSource } from '../lib/store/result-view';
+  import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { colourRampCss, colourMapUnit } from '../lib/three/colour-ramp';
   import {
     drawGrid as _drawGrid,
@@ -720,7 +720,7 @@
       const elemMaxes = new Map<number, number>();
 
       if (kind === 'stressRatio' || kind === 'vonMises' || kind === 'sigmaMax' || kind === 'tauMax') {
-        for (const ef of shown.elementForces) {
+        for (const ef of stressMapWithheld() ? [] : shown.elementForces) {
           const elem = displayModel().elements.get(ef.elementId);
           if (!elem) continue;
           const sec = displayModel().sections.get(elem.sectionId);

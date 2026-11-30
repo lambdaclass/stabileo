@@ -13261,6 +13261,8 @@ const fr: Translations = {
   'despiece.selectToSee': 'Grand modèle : sélectionnez des barres ou des nœuds pour voir leurs actions.',
   'despiece.noteEnvelope': 'Une enveloppe n\'est pas un état d\'équilibre : choisissez un cas ou une combinaison pour voir son corps libre.',
   'stress.envelopeNoState': 'Une enveloppe n\'est pas un état d\'équilibre : choisissez un cas ou une combinaison pour voir les contraintes dans cette section.',
+  'colorMap.envelopeNoState': 'Une enveloppe n\'est pas un état d\'équilibre : choisissez un cas ou une combinaison pour représenter les contraintes.',
+  'prop.envelopeEndForces': 'Enveloppe : chaque extrémité affiche sa propre plus grande valeur absolue, qui peut provenir d\'une autre combinaison que celle de l\'autre extrémité.',
   'despiece.noteMagnitude': 'Une combinaison SRSS ou ABS a des grandeurs sans signe, sans équilibre : choisissez un autre résultat pour voir son corps libre.',
   'despiece.noteSpectral': 'Inclut une réponse spectrale, qui n\'a pas de charges appliquées à dessiner : seules les charges statiques sont affichées.',
   'despiece.panelShow': 'Afficher',

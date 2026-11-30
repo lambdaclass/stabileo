@@ -3409,6 +3409,8 @@ const zh: Translations = {
   "field.resultName": "名称：",
   "stress.panelTitle": "截面分析",
   "stress.envelopeNoState": "包络不是平衡状态：请选择一个工况或组合以查看此截面的应力。",
+  "colorMap.envelopeNoState": "包络不是平衡状态：请选择一个工况或组合以显示应力。",
+  "prop.envelopeEndForces": "包络：每一端显示其自身的最大绝对值，可能来自与另一端不同的组合。",
   "stress.close": "关闭（Esc）",
   "stress.moveAlongElem": "沿杆件移动（x/L）",
   "stress.forces3dHelp": "此截面处的 3D 内力。\nN = 轴力（+ 受拉，- 受压）\nVy = XY 平面内的剪力（产生 Mz）\nVz = XZ 平面内的剪力（产生 My）",

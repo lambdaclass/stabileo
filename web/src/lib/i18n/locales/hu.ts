@@ -2976,6 +2976,8 @@ const hu: Translations = {
   "field.resultName": "Név:",
   "stress.panelTitle": "Keresztmetszet-analízis",
   "stress.envelopeNoState": "A burkoló nem egyensúlyi állapot: válasszon egy teheresetet vagy kombinációt a keresztmetszet feszültségeinek megtekintéséhez.",
+  "colorMap.envelopeNoState": "A burkoló nem egyensúlyi állapot: válasszon egy teheresetet vagy kombinációt a feszültségek megjelenítéséhez.",
+  "prop.envelopeEndForces": "Burkoló: mindkét végpont a saját legnagyobb abszolút értékét mutatja, amely más kombinációból származhat, mint a másik végponté.",
   "stress.close": "Bezárás (Esc)",
   "stress.moveAlongElem": "Mozgatás a rúd mentén (x/L)",
   "stress.forces3dHelp": "Térbeli igénybevételek ebben a keresztmetszetben.\nN = normálerő (+ húzás, - nyomás)\nVy = nyíróerő az XY síkban (Mz-t okoz)\nVz = nyíróerő az XZ síkban (My-t okoz)",

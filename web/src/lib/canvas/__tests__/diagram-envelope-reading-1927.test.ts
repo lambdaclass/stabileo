@@ -4,6 +4,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { computeDiagramValueAt } from '../../engine/diagrams';
 import { envelopeSources } from '../../engine/envelope-sources';
 import { readDiagram } from '../diagram-query';
+import { stressMapWithheld } from '../../store/result-view';
 import type { AnalysisResults } from '../../engine/types';
 
 beforeEach(async () => {
@@ -82,4 +83,19 @@ it('#1927 an envelope offers no load-state forces to a section or stress readout
   resultsStore.activeComboId = [...modelStore.combinations][0]!.id;
   expect(resultsStore.loadStateForces(member)).toEqual(combos[0]!.elementForces.find(f => f.elementId === member));
   expect(resultsStore.screen.envelopeActive).toBe(false);
+});
+
+it('#1927 a stress colour map paints no envelope, and paints a combination and the force maps', () => {
+  oppositeTipLoads();
+  resultsStore.diagramType = 'colorMap';
+  for (const kind of ['stressRatio', 'vonMises', 'sigmaMax', 'tauMax', 'stress'] as const) {
+    resultsStore.colorMapKind = kind;
+    expect(stressMapWithheld(), kind).toBe(true);
+  }
+  resultsStore.colorMapKind = 'moment';
+  expect(stressMapWithheld()).toBe(false);
+  resultsStore.colorMapKind = 'vonMises';
+  resultsStore.activeView = 'combo';
+  resultsStore.activeComboId = [...modelStore.combinations][0]!.id;
+  expect(stressMapWithheld()).toBe(false);
 });

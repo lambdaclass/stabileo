@@ -13804,6 +13804,8 @@ const es: Record<string, string> = {
   'despiece.selectToSee': 'Modelo grande: seleccioná barras o nudos para ver sus acciones.',
   'despiece.noteEnvelope': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para ver su despiece.',
   'stress.envelopeNoState': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para ver las tensiones en esta sección.',
+  'colorMap.envelopeNoState': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para pintar las tensiones.',
+  'prop.envelopeEndForces': 'Envolvente: cada extremo muestra su mayor valor absoluto, que puede venir de otra combinación que el del otro extremo.',
   'despiece.noteMagnitude': 'Una combinación SRSS o ABS tiene magnitudes sin signo, sin equilibrio: elegí otro resultado para ver su despiece.',
   'despiece.noteSpectral': 'Incluye una respuesta espectral, que no tiene cargas aplicadas que dibujar: solo se muestran las cargas estáticas.',
   'despiece.panelShow': 'Mostrar',

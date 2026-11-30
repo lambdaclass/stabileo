@@ -14,7 +14,7 @@ import { t, tp } from '../i18n';
 import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
-import { colourScaleSource } from '../store/result-view';
+import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { createDeformedLines, createDeformedShells, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
@@ -539,7 +539,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   // Restore default state if not in color mode
-  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification')) {
+  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification') || stressMapWithheld()) {
     if (ctx.colorMapApplied) {
       clearHeatmapMeshes(ctx);
       forEachElementVisual(ctx, (id, group) => {

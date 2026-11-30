@@ -740,8 +740,7 @@ test('@slow #1927 the flexure check takes its demand from a chosen combination',
   expect(Math.abs(Number(await mu.inputValue()))).toBeCloseTo(35 / 18, 1);
 });
 
-test('@slow known wrong result: #1927 the stress colour map paints no stresses from an envelope, which is no load state', async ({ page }) => {
-  test.fail(true, 'known wrong result: #1927');
+test('@slow #1927 the stress colour map paints no stresses from an envelope, which is no load state', async ({ page }) => {
   await loadTwoPointEnvelope(page);
   await page.getByTestId('rb-cmd-stress').click();
   await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('colorMap');
@@ -757,8 +756,7 @@ test('@slow #1927 the stress colour map paints a chosen combination', async ({ p
   await expect(page.getByTestId('colour-map-envelope-no-state')).toHaveCount(0);
 });
 
-test('@slow known wrong result: #1927 the element panel computes no stresses from an envelope and labels its end forces as per-end envelope values', async ({ page }) => {
-  test.fail(true, 'known wrong result: #1927');
+test('@slow #1927 the element panel computes no stresses from an envelope and labels its end forces as per-end envelope values', async ({ page }) => {
   await loadTwoPointEnvelope(page);
   await page.getByTestId('rb-cmd-select').click();
   await clickAtThreeQuarters(page);

@@ -13270,6 +13270,8 @@ const tr: Translations = {
   'despiece.selectToSee': 'Büyük model: etkilerini görmek için çubukları veya düğümleri seçin.',
   'despiece.noteEnvelope': 'Zarf bir denge durumu değildir: serbest cismini görmek için bir durum veya kombinasyon seçin.',
   'stress.envelopeNoState': 'Zarf bir denge durumu değildir: bu kesitteki gerilmeleri görmek için bir yükleme veya kombinasyon seçin.',
+  'colorMap.envelopeNoState': 'Zarf bir denge durumu değildir: gerilmeleri renklendirmek için bir yükleme veya kombinasyon seçin.',
+  'prop.envelopeEndForces': 'Zarf: her uç kendi en büyük mutlak değerini gösterir; bu değer diğer ucunkinden farklı bir kombinasyondan gelebilir.',
   'despiece.noteMagnitude': 'SRSS veya ABS kombinasyonu işaretsiz ve dengede olmayan büyüklükler içerir: serbest cismini görmek için başka bir sonuç seçin.',
   'despiece.noteSpectral': 'Çizilecek uygulanmış yükü olmayan bir spektral tepki içeriyor: yalnızca statik yükler gösteriliyor.',
   'despiece.panelShow': 'Göster',
