@@ -184,9 +184,7 @@ export function groupRoom(cols: readonly Placed[], a: Pick<FootingAdopted, 'B' |
     const S = dir === 'x' ? a.B : a.L;
     const pos = (p: Placed) => (dir === 'x' ? p.x : p.y), half = (p: Placed) => (dir === 'x' ? p.b : p.h) / 2;
     const hiOver = S / 2 - Math.max(...cols.map((p) => pos(p) + half(p))), loOver = S / 2 + Math.min(...cols.map((p) => pos(p) - half(p)));
-    const hi = hiOver > NO_CANTILEVER ? S / 2 - Math.max(...cols.map((p) => pos(p) - half(p))) : Infinity;
-    const lo = loOver > NO_CANTILEVER ? S / 2 + Math.min(...cols.map((p) => pos(p) + half(p))) : Infinity;
-    const held = Math.min(hi, lo);
+    const held = Math.min(hiOver > NO_CANTILEVER ? hiOver : Infinity, loOver > NO_CANTILEVER ? loOver : Infinity);
     return Number.isFinite(held) ? held : S / 2;
   };
   return Math.min(room('x'), room('y')) - cover;

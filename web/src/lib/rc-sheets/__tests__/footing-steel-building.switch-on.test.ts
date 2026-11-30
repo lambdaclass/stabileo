@@ -29,7 +29,7 @@ describe('the room a mat\'s bars have to anchor past its outer columns', () => {
     const flush = groupRoom(cols, { B: 12, L: 6.3 }, 0.05);
     const overhung = groupRoom(cols, { B: 13, L: 6.3 }, 0.05);
     expect(flush).toBeGreaterThan(overhung);
-    expect(overhung).toBeCloseTo(0.5 + 0.3 - 0.05, 6);
+    expect(overhung).toBeCloseTo(0.5 - 0.05, 6);
   });
 
   it('is half the mat, finite, in a direction flush on both sides, where its bars develop from the span\'s middle', () => {
