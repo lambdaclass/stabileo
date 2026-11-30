@@ -419,6 +419,10 @@ it('checks the complete tied building document against every designed physical m
   for (const cert of doc!.certificates) {
     expect(reached.has(cert.elementId)).toBe(true);
     expect(cert.certifiedHash).toBe(verificationStore.certifiedHashFor(cert.elementId));
+    if (verificationStore.outcomeFor(cert.elementId)?.outcome === 'VERIFIED') {
+      expect(typeof cert.certifiedHash, String(cert.elementId)).toBe('string');
+      expect(cert.certifiedHash!.length, String(cert.elementId)).toBeGreaterThan(0);
+    }
     expect(cert.provisional).toBe(verificationStore.outcomeFor(cert.elementId)?.outcome === 'PROVISIONAL_BIAXIAL');
     expect(cert.loadSplit).toBeUndefined();
   }

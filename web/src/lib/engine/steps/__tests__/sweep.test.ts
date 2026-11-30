@@ -585,7 +585,9 @@ it('known wrong result: #1927 — each course example leaves its matrix comparis
     "mdofModal": ["course.dynamics.mdof.eig.engineCheckCaption", ["f_{1}", "f_{6}"]],
     "massDiscretization": ["course.dynamics.mdof.eig.engineCheckCaption", ["f_{1}", "f_{2}"]],
   };
-  for (const method of allMethods().filter(m => !m.wizard && m.build)) {
+  const built = allMethods().filter(m => !m.wizard && m.build);
+  expect(Object.keys(references).filter(id => !built.some(m => m.id === id))).toEqual([]);
+  for (const method of built) {
     await modelStore.loadExample(method.example);
     const ctx = context()!;
     const doc = method.build!(ctx);
@@ -602,9 +604,11 @@ it('known wrong result: #1927 — an unavailable plastic solver reports initiali
   const { vi } = await import('vitest');
   const unavailable = vi.spyOn(engine, 'plasticLimit2D').mockImplementation(() => { throw new engine.PlasticSolverUnavailable(); });
   try {
-    for (const method of allMethods().filter(m => ['plasticStatic', 'plasticKinematic'].includes(m.id))) {
-      await modelStore.loadExample(method.example);
-      expect(method.applies(context()!)).toEqual({ ok: false, reason: { key: 'pro.wasmNotReady' } });
+    for (const id of ['plasticStatic', 'plasticKinematic']) {
+      const method = allMethods().find(m => m.id === id);
+      expect(method, id).toBeDefined();
+      await modelStore.loadExample(method!.example);
+      expect(method!.applies(context()!)).toEqual({ ok: false, reason: { key: 'pro.wasmNotReady' } });
     }
   } finally { unavailable.mockRestore(); }
 });
