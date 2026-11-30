@@ -20,6 +20,8 @@ export interface WallPier {
   key: string; name: string;
   ratio: number; ok: boolean; combo: string;
   columns: Array<{ key: string; name: string; host: boolean; outline: P[]; bars: Array<P & { dia: number }>; tieDia: number; tieSpacing: number; label: string }>;
+  /** m³ the pier's columns share with its walls, the same on every leg: an order counts it once per pier. */
+  shared: number;
 }
 
 export interface PierDesign {
@@ -85,9 +87,11 @@ export const pierLine = (p: PierDesign, fmt: Fmt): CheckLine => check('rcSheets.
 });
 
 /** The pier's working, as a wall's or a column's steps show it. */
+export const pierSharedVolume = (pier: Pier): number => pier.columns.reduce((s, c) => s + c.overlap, 0) * pier.height;
+
 export function pierSteps(p: PierDesign, fmt: Fmt): StepGroup {
   const w = p.check.ratios.reduce((b, x, i) => (x > p.check.ratios[b]! ? i : b), 0), k = p.combos[w];
-  const vol = p.pier.columns.reduce((s, c) => s + c.overlap, 0) * p.pier.height;
+  const vol = pierSharedVolume(p.pier);
   return {
     title: 'rcSheets.g.pier',
     steps: [
@@ -114,7 +118,7 @@ export function legOfPier(row: WallRow, p: PierDesign, fmt: Fmt): WallRow {
     key: z.key, name: z.name, host: z.host === row.key, outline: z.corners.map(local),
     bars: zoneBarsInPlan(z).map((b) => ({ ...local(b), dia: b.dia })), tieDia: z.adopted.tieDia, tieSpacing: z.adopted.tieSpacing, label: columnLabel(z.adopted),
   }));
-  const pier: WallPier = { key: p.pier.key, name: p.pier.name, ratio: p.check.ratio, ok: p.check.ok, combo: p.check.combo, columns };
+  const pier: WallPier = { key: p.pier.key, name: p.pier.name, ratio: p.check.ratio, ok: p.check.ok, combo: p.check.combo, columns, shared: pierSharedVolume(p.pier) };
   const at = row.verifications.findIndex((v) => v.label === 'rcSheets.v.wallShear');
   const lines = [...forcesLine(p), pierLine(p, fmt)];
   const verifications = at >= 0 ? [...row.verifications.slice(0, at), ...lines, ...row.verifications.slice(at)] : [...lines, ...row.verifications];

@@ -4,7 +4,7 @@
  * cubic metre of concrete by level and by family, the figure a take-off is checked against.
  *
  * The concrete is the elements' own: a beam's spans b·h·length, a column's b·h·storey, a slab's
- * lx·ly·h, a wall's length·height·thickness, a footing's body, drops, piles and pedestal, a
+ * lx·ly·h, a wall's length·height·thickness less, once per pier, what its columns share with its walls, a footing's body, drops, piles and pedestal, a
  * stair's section by its width. The bars are the schedule's, each piece in its element's level.
  *
  * Pure.
@@ -59,6 +59,7 @@ export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level:
     ...rows.column.map((r) => ({ family: columnFamily(r), level: r.level ?? '', m3: r.b * r.h * r.length })),
     ...rows.slab.map((r) => ({ family: 'slab' as const, level: r.level ?? '', m3: r.lx * r.ly * r.h })),
     ...rows.wall.map((r) => ({ family: 'wall' as const, level: r.level ?? '', m3: r.length * r.height * r.thickness })),
+    ...[...new Map(rows.wall.filter((r) => r.pier).map((r) => [r.pier!.key, { family: 'wall' as const, level: r.level ?? '', m3: -r.pier!.shared }])).values()],
     ...(rows.footing ?? []).map((r) => ({ family: 'footing' as const, level: r.level ?? '', m3: footingConcrete(r) })),
     ...(rows.stair ?? []).filter((r) => !r.unsupported).map((r) => ({ family: 'stair' as const, level: r.level ?? '', m3: stairArea(r) * r.demand.spec.width })),
   ];

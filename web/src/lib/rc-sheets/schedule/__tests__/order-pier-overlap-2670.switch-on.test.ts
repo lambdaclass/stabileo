@@ -25,14 +25,14 @@ const ordered = (walls: PierWall[], withColumn: boolean) => {
 };
 
 describe('#2670 a column inside its pier\'s wall', () => {
-  it.skip('known wrong result: #2670 is cast once: the order counts the wall and the part of the column outside it', () => {
+  it('is cast once: the order counts the wall and the part of the column outside it', () => {
     const { total, order } = ordered([wall('w1', 0, 0, 3, 0)], true);
     expect(total).toBeCloseTo((3 * 0.2 + 0.5 * 0.1) * 3, 9);
     expect(order.total.concrete).toBeCloseTo(1.95, 9);
     expect(order.total.byFamily.wall?.concrete).toBeCloseTo(1.95, 9);
   });
 
-  it.skip('known wrong result: #2670 is taken off once for a pier of two walls, each of whose rows carries the pier', () => {
+  it('is taken off once for a pier of two walls, each of whose rows carries the pier', () => {
     const { total } = ordered([wall('w1', 0, 0, 3, 0), wall('w2', 3, 0, 3, 3)], true);
     expect(total).toBeCloseTo((3 * 0.2 + 3 * 0.2 + 0.5 * 0.1) * 3, 9);
   });
