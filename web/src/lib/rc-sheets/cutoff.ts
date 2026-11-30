@@ -27,6 +27,8 @@ export function cutoffStations<T extends { x: number }>(stations: readonly T[], 
   return stations.filter(station => station.x === before || station.x === after);
 }
 
+const CUT_TOL = 1e-9;
+
 export function cutoffPosition(theoretical: number, d: number, diameterMm: number, towardEnd: boolean): number {
   const extension = Math.max(d, 12 * diameterMm / 1000);
   return towardEnd ? theoretical + extension : theoretical - extension;
@@ -62,7 +64,7 @@ export function evaluateCutoff(opts: {
   const baseRefs = [c('9.7.3.3')];
 
   const required = cutoffPosition(opts.theoretical, opts.d, opts.diameterMm, opts.towardEnd);
-  if (!(Number.isFinite(actual) && Number.isFinite(required) && (opts.towardEnd ? actual >= required : actual <= required))) {
+  if (!(Number.isFinite(actual) && Number.isFinite(required) && (opts.towardEnd ? actual >= required - CUT_TOL : actual <= required + CUT_TOL))) {
     return { theoretical: opts.theoretical, actual, legality: 'illegal', refs: baseRefs, note: msg('rcSheets.cut.extension', { mm: ext * 1000 }) };
   }
   if (!opts.inTensionZone) {

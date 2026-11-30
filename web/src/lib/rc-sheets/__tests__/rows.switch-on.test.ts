@@ -160,7 +160,7 @@ describe('beam line', () => {
     expect(open.cutoffs.filter((x) => x.mark === bar.mark)).toEqual([]);
   });
 
-  it.skip('known wrong result: #2670 cuts it where the stirrups give (c), and not where they only carry the shear there', () => {
+  it('cuts it where the stirrups give (c), and not where they only carry the shear there', () => {
     const tight = beamLine([row], beamCtx, { ...adopted, stirrups: [{ dia: 8, legs: 2, spacing: 0.045 }] }, f);
     const kept = tight.bars.find((b) => b.kind === 'span')!;
     expect([kept.from, kept.to]).toEqual([0, L]);
