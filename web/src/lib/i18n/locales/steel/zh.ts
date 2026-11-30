@@ -768,7 +768,7 @@ const steelZh: Translations = {
   "material.custom.needName": "缺少名称。",
   "material.custom.needNumbers": "缺少 E、泊松比或重度。",
   "material.custom.badE": "E 必须大于零。",
-  "material.custom.badNu": "泊松比必须在 −1 和 0.5 之间：超出该范围，体积模量或剪切模量会变为负值。",
+  'material.custom.badNu': "泊松比必须严格介于 −1 和 0.5 之间。等于 −1 时剪切模量无定义，等于 0.5 时体积模量无定义；越过各自界限后，相应模量为负。",
   "material.custom.badRho": "重度不能为负。",
   "material.custom.badFy": "fy 为可选项，但如果给出，必须大于零。",
   "material.sheet.title": "材料数据表",

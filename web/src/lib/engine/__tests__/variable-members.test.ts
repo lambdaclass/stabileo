@@ -154,3 +154,50 @@ describe('variable-section members', () => {
   });
 
 });
+
+it.each([false,true])('known wrong result: #2491 a collapsed envelope retains its independent contributors (parallel=%s)', async parallel => {
+  const { resultsStore, uiStore } = await import('../../store');
+  uiStore.analysisMode = 'pro';
+  const { b } = cantilever(3);
+  modelStore.addNodalLoad3D(b, 0, 0, -P, 0, 0, 0, 1);
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const id = modelStore.addCombination('Applied', [{ caseId: 1, factor: 1 }]);
+  const bundle = parallel ? await modelStore.solveCombinations3DParallel(false, false, true) : modelStore.solveCombinations3D(false, false, true);
+  if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
+  const combo = bundle.perCombo.get(id)!;
+  expect(combo.elementForces[0].pieces).toHaveLength(3);
+  const refused = { ...combo, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
+  resultsStore.setCombinationResults3D(bundle.perCase, new Map([...bundle.perCombo, [999, refused as never]]), bundle.envelope ?? null);
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.fullEnvelope3D?.maxAbsResults3D.reactions[0].fz).toBeCloseTo(P, 10);
+});
+
+it('known wrong result: #2491 a named variable envelope follows its combination dependencies across publication', async () => {
+  const { resultsStore, uiStore } = await import('../../store');
+  const { envelopeOver } = await import('../result-scopes');
+  uiStore.analysisMode = 'pro';
+  const { b } = cantilever(3);
+  modelStore.addNodalLoad3D(b, 0, 0, -P, 0, 0, 0, 1);
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const id = modelStore.addCombination('Applied', [{ caseId: 1, factor: 1 }]);
+  const other = modelStore.addLoadCase('Other', 'W');
+  modelStore.addNodalLoad3D(b, 0, 0, -2 * P, 0, 0, 0, other);
+  const larger = modelStore.addCombination('Larger', [{ caseId: other, factor: 1 }]);
+  const bundle = modelStore.solveCombinations3D(false, false, true);
+  if (!bundle || typeof bundle === 'string') throw Error(String(bundle));
+  expect(bundle.envelope.maxAbsResults3D.reactions[0].fz).toBeCloseTo(2 * P, 10);
+  const named = envelopeOver(bundle.perCombo, [id])!;
+  resultsStore.setCombinationResults3D(bundle.perCase, bundle.perCombo, bundle.envelope ?? null);
+  resultsStore.viewEnvelope3D(named, 'Applied');
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.results3D?.reactions[0].fz).toBeCloseTo(P, 10);
+  const source = bundle.perCase.get(1)!;
+  const refused = { ...source, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
+  resultsStore.setCombinationResults3D(new Map([...bundle.perCase, [1, refused as never]]), bundle.perCombo, bundle.envelope ?? null);
+  resultsStore.viewEnvelope3D(named, 'Applied');
+  resultsStore.activeView = 'envelope';
+  expect(resultsStore.displaySets3D.combos.has(id)).toBe(false);
+  expect(resultsStore.displaySets3D.combos.get(larger)?.reactions[0].fz).toBeCloseTo(2 * P, 10);
+  expect(resultsStore.fullEnvelope3D).toBeNull();
+  expect(resultsStore.results3D).toBeNull();
+});

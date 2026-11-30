@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { drawNodalLoad, drawReactions, drawConstraintForces } from '../../viewport/draw-entities';
+import { drawPointLoadsOnElements } from '../../canvas/draw-loads';
+import { createLabelCollector } from '../../canvas/label-layout';
 import { axesStore } from '../axes.svelte';
 import { allChoices, DEFAULT_AXES } from '../frame';
 import {
@@ -80,4 +83,33 @@ describe('screens that show global axes go through the display layer', () => {
     const forbidden = [/\{dsp\(d\.u[xyz]\)\}/, /\{frc\(r\.f[xyz]\)\}/, /fmtQ\(r\.f[xyz], 'force'\)/, /fmtQ\(d\.u[xyz], 'displacement'\)/, /\[X, \$\{/, /'Y' : TWO_D/];
     for (const f of seam) for (const re of forbidden) expect(read(f), `${f} ${re}`).not.toMatch(re);
   });
+});
+
+it.each(['node', 'support', 'constraint', 'point'])('known wrong result: #2491 the %s canvas component uses the signed displayed axis', source => {
+  for (const choice of allChoices()) for (const sign of [-1, 1]) {
+    axesStore.choice = choice;
+    const text: string[] = [];
+    const stroke = () => {};
+    const ctx = { beginPath: stroke, closePath: stroke, moveTo: stroke, lineTo: stroke, arc: stroke,
+      stroke, fill: stroke, fillText: (value: string) => text.push(value) } as unknown as CanvasRenderingContext2D;
+    const labels = { ...createLabelCollector(), add: (entry: { text: string }) => text.push(entry.text) };
+    const screen = { x: 20, y: 20 };
+    const fx = sign * 2, fz = sign * 3, my = sign * 4;
+    const force = source === 'node' ? 'F' : 'R';
+    const digits = source === 'node' ? 0 : 2;
+    const expected = [
+      force + twoD.horizontal.toLowerCase() + '=' + twoD.x(fx).toFixed(digits) + ' kN',
+      force + twoD.vertical.toLowerCase() + '=' + twoD.z(fz).toFixed(digits) + ' kN',
+      'M' + twoD.normal.toLowerCase() + '=' + twoD.rot(my).toFixed(source === 'point' ? 1 : digits) + ' kN·m',
+    ];
+    if (source === 'node') drawNodalLoad(ctx, screen, { fx, fz, my }, 'red', undefined, labels);
+    if (source === 'support') drawReactions(ctx, [{ nodeId: 1, rx: fx, rz: fz, my }], () => screen);
+    if (source === 'constraint') drawConstraintForces(ctx, [
+      { nodeId: 1, dof: 'ux', force: fx }, { nodeId: 1, dof: 'uz', force: fz }, { nodeId: 1, dof: 'ry', force: my },
+    ], () => screen);
+    if (source === 'point') drawPointLoadsOnElements([{ elementId: 1, a: 0.5, p: 0, my, caseColor: 'red' }], {
+      ctx, labels, getNode: x => ({ x, y: 0 }), getElement: () => ({ nodeI: 1, nodeJ: 2 }), worldToScreen: (x, y) => ({ x, y }),
+    });
+    expect(text.sort(), JSON.stringify(choice)).toEqual((source === 'point' ? expected.slice(2) : expected).sort());
+  }
 });

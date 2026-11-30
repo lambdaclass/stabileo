@@ -835,7 +835,7 @@ const steelPt: Record<string, string> = {
   'material.custom.needName': 'Falta o nome.',
   'material.custom.needNumbers': 'Faltam E, o coeficiente de Poisson ou o peso específico.',
   'material.custom.badE': 'E tem de ser maior que zero.',
-  'material.custom.badNu': 'O coeficiente de Poisson tem de estar entre −1 e 0,5: fora desse intervalo o módulo volumétrico ou o de cisalhamento fica negativo.',
+  'material.custom.badNu': "O coeficiente de Poisson deve ser maior que −1 e menor que 0,5. Em −1 o módulo de cisalhamento é indefinido e em 0,5 o módulo volumétrico é indefinido. Além desses limites o módulo correspondente é negativo.",
   'material.custom.badRho': 'O peso específico não pode ser negativo.',
   'material.custom.badFy': 'fy é opcional, mas se for declarado tem de ser maior que zero.',
   'material.sheet.title': 'Ficha do material',

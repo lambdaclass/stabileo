@@ -768,7 +768,7 @@ const steelHu: Translations = {
   "material.custom.needName": "Hiányzik a név.",
   "material.custom.needNumbers": "Hiányzik az E, a Poisson-tényező vagy a térfogatsúly.",
   "material.custom.badE": "Az E-nek nullánál nagyobbnak kell lennie.",
-  "material.custom.badNu": "A Poisson-tényezőnek −1 és 0,5 között kell lennie: ezen kívül vagy a kompressziós, vagy a nyírási modulus negatív lesz.",
+  'material.custom.badNu': "A Poisson-tényezőnek szigorúan −1 és 0,5 közé kell esnie. −1-nél a nyírási modulus, 0,5-nél a térfogati modulus nem értelmezett. Az adott határon túl a megfelelő modulus negatív.",
   "material.custom.badRho": "A térfogatsúly nem lehet negatív.",
   "material.custom.badFy": "Az fy nem kötelező, de ha meg van adva, nullánál nagyobbnak kell lennie.",
   "material.sheet.title": "Anyagadatlap",

@@ -819,7 +819,7 @@ const steelDe: Translations = {
   'material.custom.needName': 'Der Name fehlt.',
   'material.custom.needNumbers': 'E, Querdehnzahl oder Wichte fehlt.',
   'material.custom.badE': 'E muss größer als null sein.',
-  'material.custom.badNu': 'Die Querdehnzahl muss zwischen −1 und 0,5 liegen: Außerhalb dieses Bereichs wird entweder der Kompressions- oder der Schubmodul negativ.',
+  'material.custom.badNu': "Die Querdehnzahl muss strikt zwischen −1 und 0,5 liegen. Bei −1 ist der Schubmodul undefiniert, bei 0,5 der Kompressionsmodul. Jenseits der jeweiligen Grenze ist der entsprechende Modul negativ.",
   'material.custom.badRho': 'Die Wichte darf nicht negativ sein.',
   'material.custom.badFy': 'fy ist optional, muss aber, wenn angegeben, größer als null sein.',
   'material.sheet.title': 'Materialdatenblatt',

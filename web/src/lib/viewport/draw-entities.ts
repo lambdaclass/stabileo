@@ -6,7 +6,7 @@
  */
 
 import { userComponent, along, twoD } from '../axes/display';
-import { drawMomentSymbol } from '../canvas/draw-loads';
+import { drawMomentSymbol, planeComponentText } from '../canvas/draw-loads';
 import type { LabelCollector } from '../canvas/label-layout';
 import { addMemberTags } from '../canvas/member-tags';
 import {
@@ -696,7 +696,7 @@ export function drawNodalLoad(
 
     labels.block({ x1: screen.x, y1: screen.y, x2: screen.x, y2: screen.y - arrowLen * dir });
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.vertical}=${plainQuantity(Math.abs(vertical), 'force', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.vertical}=${planeComponentText('z', vertical, 2, plainQuantity)}`,
       colour: color,
       font: '12px sans-serif',
       box: {
@@ -725,7 +725,7 @@ export function drawNodalLoad(
 
     labels.block({ x1: screen.x, y1: screen.y, x2: screen.x - arrowLen * dir, y2: screen.y });
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.horizontal}=${plainQuantity(Math.abs(loadData.fx), 'force', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.horizontal}=${planeComponentText('x', loadData.fx, 2, plainQuantity)}`,
       colour: color,
       /*
        * A horizontal force is drawn as a horizontal arrow, so its value has
@@ -756,7 +756,7 @@ export function drawNodalLoad(
     drawMomentSymbol(ctx, screen.x, screen.y, moment, color, r, K);
 
     labels.add({
-      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${plainQuantity(Math.abs(moment), 'moment', 2, canvasUnitSystem())}`,
+      text: `${prefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${planeComponentText('rot', moment, 2, plainQuantity)}`,
       colour: color,
       font: '12px sans-serif',
       box: {
@@ -818,11 +818,10 @@ export function drawReactions(
       ctx.closePath();
       ctx.fill();
 
-      // Label — absolute value + unit (direction given by arrow)
       ctx.font = 'bold 10px sans-serif';
       ctx.fillStyle = '#00e676';
       ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.vertical}=${fixedQuantity(Math.abs(vertical), 'force', 2, canvasUnitSystem())}`, x, y1 + dir * 12);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.vertical}=${planeComponentText('z', vertical, 2)}`, x, y1 + dir * 12);
     }
 
     // Draw Rx (horizontal reaction) — arrow shows force FROM support ON structure
@@ -850,7 +849,7 @@ export function drawReactions(
       ctx.font = 'bold 10px sans-serif';
       ctx.fillStyle = '#00e676';
       ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.horizontal}=${fixedQuantity(Math.abs(r.rx), 'force', 2, canvasUnitSystem())}`, x1 - dir * 5, y - 8);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.horizontal}=${planeComponentText('x', r.rx, 2)}`, x1 - dir * 5, y - 8);
     }
 
     // Draw displayed moment reaction as arc arrow — shows moment FROM support ON structure
@@ -878,7 +877,7 @@ export function drawReactions(
       ctx.font = 'bold 10px sans-serif';
       ctx.fillStyle = '#00e676';
       ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.moment}=${fixedQuantity(Math.abs(moment), 'moment', 2, canvasUnitSystem())}`, s.x, s.y - radius - 5);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.moment}=${planeComponentText('rot', moment, 2)}`, s.x, s.y - radius - 5);
     }
   }
   ctx.textAlign = 'left'; // reset
@@ -916,7 +915,7 @@ export function drawConstraintForces(
       ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - headSize * 0.5, s.y + dir * headSize); ctx.lineTo(s.x + headSize * 0.5, s.y + dir * headSize);
       ctx.closePath(); ctx.fill();
       ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.vertical}=${fixedQuantity(Math.abs(cf.force), 'force', 2, canvasUnitSystem())}`, s.x, y1 + dir * 12);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.vertical}=${planeComponentText('z', cf.force, 2)}`, s.x, y1 + dir * 12);
     } else if (cf.dof === 'ux') {
       const dir = cf.force > 0 ? 1 : -1;
       const x1 = s.x - dir * arrowLen;
@@ -926,7 +925,7 @@ export function drawConstraintForces(
       ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - dir * headSize, s.y - headSize * 0.5); ctx.lineTo(s.x - dir * headSize, s.y + headSize * 0.5);
       ctx.closePath(); ctx.fill();
       ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.horizontal}=${fixedQuantity(Math.abs(cf.force), 'force', 2, canvasUnitSystem())}`, x1 - dir * 5, s.y - 8);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.horizontal}=${planeComponentText('x', cf.force, 2)}`, x1 - dir * 5, s.y - 8);
     } else if (isRotational) {
       const radius = 18;
       ctx.strokeStyle = C; ctx.lineWidth = 2;
@@ -934,7 +933,7 @@ export function drawConstraintForces(
       const tipAngle = cf.force < 0 ? -Math.PI * 0.7 : Math.PI * 0.2;
       ctx.fillStyle = C; ctx.beginPath(); ctx.arc(s.x + radius * Math.cos(tipAngle), s.y + radius * Math.sin(tipAngle), 3, 0, Math.PI * 2); ctx.fill();
       ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${TWO_D_REACTION_LABELS.moment}=${fixedQuantity(Math.abs(cf.force), 'moment', 2, canvasUnitSystem())}`, s.x, s.y - radius - 5);
+      ctx.fillText(`${TWO_D_REACTION_LABELS.moment}=${planeComponentText('rot', cf.force, 2)}`, s.x, s.y - radius - 5);
     }
   }
   ctx.textAlign = 'left';
