@@ -24,7 +24,7 @@ const planOf = (d: SlabDemand) => {
 };
 
 describe('top-face moments inside a slab panel', () => {
-  it.skip('known wrong result: #2670 a factored top moment below the cracking moment still gets the least steel over it', () => {
+  it('a factored top moment below the cracking moment still gets the least steel over it', () => {
     const h = 0.15, m = mcr(h) / 2;
     const { row, plan } = planOf(panel(h, m));
     const asMin = row.faces.topX.asMin;
@@ -35,7 +35,7 @@ describe('top-face moments inside a slab panel', () => {
     expect(field[0]!.required).toBeGreaterThanOrEqual(asMin - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 a cracking top moment whose strength steel is less than the least steel is checked against the least steel', () => {
+  it('a cracking top moment whose strength steel is less than the least steel is checked against the least steel', () => {
     const h = 0.2, m = mcr(h) * 1.02;
     const { row, plan } = planOf(panel(h, m));
     expect(row.faces.topX.asStrength).toBeLessThan(row.faces.topX.asMin);

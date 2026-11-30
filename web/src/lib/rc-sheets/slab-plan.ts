@@ -529,13 +529,13 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     }
   }
 
-  /** Each panel's top moments wherever they crack it (past 0.62·√f'c·h²/6), the strength steel scaled to each (an upper bound: As grows faster than M): the bars there must carry them, and a top mesh over the panel is laid where they do not. */
+  /** Each panel's top moments inside it: the bars there must carry the strength steel scaled to each (an upper bound: As grows faster than M), and never less than the face's least steel. */
   const fieldNeeds = (p: Panel, d: PlanDir) => {
-    const f = face(d, 'top'), mMax = p.row.demand.m[f].value, req = p.row.faces[f].asStrength;
-    if (!(mMax > 1e-9) || !(req > 1e-9)) return [];
-    const r = p.rect, mcr = (0.62 * Math.sqrt(c.mat.fc) * 1000 * p.h * p.h) / 6;
-    return (p.row.demand.topField ?? []).filter((s) => s.x >= r.x0 - 1e-9 && s.x <= r.x1 + 1e-9 && s.y >= r.y0 - 1e-9 && s.y <= r.y1 + 1e-9 && (d === 'x' ? s.topX : s.topY) > mcr)
-      .map((s) => ({ along: d === 'x' ? s.x : s.y, across: d === 'x' ? s.y : s.x, required: (req * (d === 'x' ? s.topX : s.topY)) / mMax }));
+    const f = face(d, 'top'), mMax = p.row.demand.m[f].value, fr = p.row.faces[f];
+    if (!(mMax > 1e-9)) return [];
+    const r = p.rect;
+    return (p.row.demand.topField ?? []).filter((s) => s.x >= r.x0 - 1e-9 && s.x <= r.x1 + 1e-9 && s.y >= r.y0 - 1e-9 && s.y <= r.y1 + 1e-9 && (d === 'x' ? s.topX : s.topY) > 1e-9)
+      .map((s) => ({ along: d === 'x' ? s.x : s.y, across: d === 'x' ? s.y : s.x, required: Math.max((fr.asStrength * (d === 'x' ? s.topX : s.topY)) / mMax, fr.asMin) }));
   };
   const fieldChecks = (p: Panel, d: PlanDir) => fieldNeeds(p, d).map((n) => stripCheck(packages, 'top', d, n.along, n.across, p.name, n.required, p.row.faces[face(d, 'top')].sMax));
   for (const d of ['x', 'y'] as const) {
