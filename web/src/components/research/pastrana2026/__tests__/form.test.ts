@@ -68,7 +68,7 @@ describe('four-cable model handoff', () => {
         setLocale(locale);
         expect(paperTextLocale('pastrana-2026')).toBe(locale);
         expect(researchLocale()).toBe(locale);
-        expect(paperLanguageNotice('pastrana-2026', rs().researchLanguages).length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
+        expect(paperLanguageNotice('pastrana-2026').length).toBeGreaterThan(locale === 'zh' ? 20 : 40);
         if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
@@ -87,7 +87,7 @@ it.each([
   const original = publicI18n.locale;
   try {
     setLocale(locale);
-    const notice = paperLanguageNotice('pastrana-2026', rs().researchLanguages);
+    const notice = paperLanguageNotice('pastrana-2026');
     expect(notice).toMatch(languages);
     expect(notice.includes(hungarian)).toBe(PUBLIC_LOCALES.includes('hu'));
     expect(notice).toContain(fallback);
