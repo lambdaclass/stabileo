@@ -159,6 +159,8 @@ export function crankOffsets(r: ColumnRow, s: ColumnStorey): Array<{ dia: number
   return [...out.values()];
 }
 
+export const columnFamily = (r: Pick<ColumnRow, 'pier'>): 'wall' | 'column' => (r.pier ? 'wall' : 'column');
+
 function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions, R: BendRules): ScheduleElement {
   const pieces: Piece[] = [];
   const s = columnStorey(rows, r), run = storeyRun(r, s, o.code);
@@ -177,7 +179,7 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   };
   append(plain.crossties, n - nc);
   if (nc) append(placedColumnTies(r, true, R).crossties, nc);
-  return r.pier ? { key: r.key, name: `${r.pier.name} (${r.name})`, level: r.level, family: 'wall', pieces } : { key: r.key, name: r.name, level: r.level, family: 'column', pieces };
+  return { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
 }
 
 export function slabLayerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {

@@ -9,7 +9,7 @@ const rows = { line: [], slab: [], wall: [], column: [column('column:C1'), colum
 const empty = { marked: [], waste: 0 } as unknown as BendingSchedule;
 
 describe('#2670 a pier storey\'s concrete', () => {
-  it.skip('known wrong result: #2670 is booked to walls, like its steel', () => {
+  it('is booked to walls, like its steel', () => {
     expect(concreteOf(rows).map((c) => c.family)).toEqual(['column', 'wall']);
     const n1 = purchaseOrder(rows, empty).levels.find((l) => l.level === 'N1')!;
     expect(n1.byFamily.wall?.concrete).toBeCloseTo(0.45, 12);

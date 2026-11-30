@@ -12,6 +12,7 @@
 import { footingConcrete } from '../footing-layouts';
 import { developedLength, shapeWeight, type BarShape } from '../shape';
 import { buildSchedule } from './stock';
+import { columnFamily } from './pieces';
 import type { BeamRow } from '../beam-row';
 import type { LineLayout } from '../beam-line';
 import type { ColumnRow } from '../column-row';
@@ -55,7 +56,7 @@ const stairArea = (r: StairRow): number => {
 export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level: string; m3: number }> {
   return [
     ...rows.line.map((l) => ({ family: 'beam' as const, level: l.level ?? '', m3: l.spans.reduce((t, s) => t + s.b * s.h * Math.max(0, s.x1 - s.x0), 0) })),
-    ...rows.column.map((r) => ({ family: 'column' as const, level: r.level ?? '', m3: r.b * r.h * r.length })),
+    ...rows.column.map((r) => ({ family: columnFamily(r), level: r.level ?? '', m3: r.b * r.h * r.length })),
     ...rows.slab.map((r) => ({ family: 'slab' as const, level: r.level ?? '', m3: r.lx * r.ly * r.h })),
     ...rows.wall.map((r) => ({ family: 'wall' as const, level: r.level ?? '', m3: r.length * r.height * r.thickness })),
     ...(rows.footing ?? []).map((r) => ({ family: 'footing' as const, level: r.level ?? '', m3: footingConcrete(r) })),
