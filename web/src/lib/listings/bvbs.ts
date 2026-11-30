@@ -21,7 +21,7 @@ export interface BvbsBar {
   mandrelMm: number;
 }
 
-const clean = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/@/g, '').slice(0, 30);
+export const bvbsText = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/@/g, '').slice(0, 30);
 
 /** The checksum of a record's text up to and with the «@» before the C block. */
 export function bvbsChecksum(text: string): number {
@@ -32,7 +32,7 @@ export function bvbsChecksum(text: string): number {
 
 /** One BF2D record, CR LF ended. */
 export function bvbsRecord(bar: BvbsBar, head: { project: string; plan: string; index: string; grade: string }): string {
-  const h = `BF2D@Hj${clean(head.project)}@r${clean(head.plan)}@i${clean(head.index)}@p${clean(bar.mark)}@l${Math.round(bar.lengthMm)}@n${bar.count}@e${bar.weightKg.toFixed(3)}@d${bar.diameterMm}@g${clean(head.grade)}@s${Math.round(bar.mandrelMm)}@v@a@`;
+  const h = `BF2D@Hj${bvbsText(head.project)}@r${bvbsText(head.plan)}@i${bvbsText(head.index)}@p${bvbsText(bar.mark)}@l${Math.round(bar.lengthMm)}@n${bar.count}@e${bar.weightKg.toFixed(3)}@d${bar.diameterMm}@g${bvbsText(head.grade)}@s${Math.round(bar.mandrelMm)}@v@a@`;
   const g = `G${bar.legs.map((x) => `l${Math.round(x.l)}@w${Math.round(x.w)}@`).join('')}`;
   const body = `${h}${g}C`;
   return `${body}${bvbsChecksum(body)}@\r\n`;

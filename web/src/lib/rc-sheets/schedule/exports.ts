@@ -3,7 +3,7 @@ import { centimetres } from '../format';
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
 import { legLengths, type BarShape } from '../shape';
-import { bvbsFile, legsOf, type BvbsBar } from './bvbs';
+import { bvbsFile, bvbsText, legsOf, type BvbsBar } from './bvbs';
 import { STOCK_LENGTH, type BendingSchedule, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
 import { groupTitle, SCHEDULE_VIEWS, scheduleView, usesText, type ScheduleView } from './views';
@@ -101,11 +101,27 @@ export function bvbsLegs(s: BarShape): BvbsBar['legs'] {
 
 export const fabricationReady = (s: BendingSchedule): boolean => !s.fabricationBlock && s.rows.every(r => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH);
 
-/** One record per row: its element is the record's plan, so the marks of each element stay apart. */
+/** Each group of elements' plan name as a BVBS record writes it, its level and names, made unique among the groups by a number. */
+function bvbsPlans(rows: readonly ScheduleRow[]): Map<string, string> {
+  const plans = new Map<string, string>(), taken = new Set<string>();
+  for (const r of rows) {
+    const group = r.elements.join('|');
+    if (plans.has(group)) continue;
+    const base = bvbsText([r.level, r.element].filter(Boolean).join(' '));
+    let plan = base;
+    for (let n = 2; taken.has(plan); n++) plan = bvbsText(`${base.slice(0, 30 - String(n).length - 1)}#${n}`);
+    taken.add(plan);
+    plans.set(group, plan);
+  }
+  return plans;
+}
+
+/** One record per row: its elements' group is the record's plan, so the marks of each group stay apart. */
 export function scheduleBvbs(s: BendingSchedule, head: { project: string; index: string; grade: string }): string {
   if (!fabricationReady(s)) throw new Error(s.fabricationBlock ?? 'rcSheets.bbs.unresolvedCuts');
+  const plans = bvbsPlans(s.rows);
   return s.rows.map((r) => bvbsFile([{
     mark: r.mark, count: r.total, diameterMm: r.dia, lengthMm: r.unitLength * 1000, weightKg: r.kg / Math.max(1, r.total),
     legs: bvbsLegs(r.shape), mandrelMm: r.shape.mandrel * 1000,
-  }], { ...head, plan: r.element })).join('');
+  }], { ...head, plan: plans.get(r.elements.join('|'))! })).join('');
 }
