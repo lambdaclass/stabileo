@@ -898,24 +898,24 @@ it('known wrong result: #2491 retains a signed plane envelope when only a siblin
   } finally { modelStore.removeCombination(signed); modelStore.removeCombination(unsigned); }
 });
 
-it.fails('known wrong result: #2491 a held 3d envelope retires if a source refuses after an edit in 2d', async () => {
+it.fails('known wrong result: #2491 a held 3d envelope cleared in 2d is judged by its own sources, not by a refused plane case', async () => {
   const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   resultsStore.clear();
   resultsStore.clear3D();
+  const plane = { displacements: [{ nodeId: 1, ux: 1, uz: 0, ry: 0 }], reactions: [], elementForces: [], structuredDiagnostics: [refusal()] };
+  resultsStore.setCombinationResults(new Map([[1, plane]]) as never, new Map(), null);
   uiStore.analysisMode = '3d';
   const source = result(7);
   resultsStore.setCombinationResults3D(new Map(), new Map([[1, source as never]]), computeEnvelope3D([source as never]));
   resultsStore.activeView = 'envelope';
   resultsStore.diagramType = 'axial';
+  expect(resultsStore.screen.results3D?.displacements[0].ux).toBe(7);
   uiStore.analysisMode = '2d';
   resultsStore.clear({ keepScreen: true });
   uiStore.analysisMode = '3d';
   expect(resultsStore.screen.held).toBe(true);
   expect(resultsStore.screen.results3D?.displacements[0].ux).toBe(7);
-  source.structuredDiagnostics.push(refusal());
-  expect(resultsStore.screen.held).toBe(false);
-  expect(resultsStore.screen.results3D).toBeNull();
 });
 
 it('a held 3d envelope over healthy sources stays held after an edit in 2d', async () => {
