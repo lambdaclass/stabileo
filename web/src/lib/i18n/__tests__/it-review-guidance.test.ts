@@ -123,11 +123,15 @@ it.each([
   expect(JSON.stringify(body)).toContain(expected);
 });
 
+const advisoryBlocks = () => findPost('safety-advisories')!.i18n.it!.blocks;
+
 it.each(Array.from({ length: 10 }, (_, i) => 54 + i))('known wrong result: #2595 — release status of advisory %i', number => {
-  const blocks = findPost('safety-advisories')!.i18n.it!.blocks;
-  const row = blocks.flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-0' + number);
+  const row = advisoryBlocks().flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-0' + number);
   expect(row?.[3]).toBe(number === 56 ? 'Irrisolto: verifica indipendente prima dell’uso' : 'Risolto nella 0.6.0');
-  expect(blocks.find(block => block.k === 'note')?.t).toContain('nella 0.6.0, tranne SA-2026-056');
+});
+
+it('known wrong result: #2595 — advisory release note names the 0.6.0 fixes and the SA-2026-056 exception', () => {
+  expect(advisoryBlocks().find(block => block.k === 'note')?.t).toContain('nella 0.6.0, tranne SA-2026-056');
 });
 
 it.each([
