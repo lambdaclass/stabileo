@@ -11,12 +11,12 @@ const light = { dia: 8, legs: 2, spacing: 0.2 };
 const query = { demand: { b: 0.3, h: 0.5 }, tension: [{ count: 3, dia: 16 }], compression: [{ count: 2, dia: 12 }], sd: 10, sagging: true, nc: 0 };
 
 describe('TS 500 beam shear resistance capped at Vmax', () => {
-  it.skip('known wrong result: #2670 heavy stirrups do not lift the resistance past 0.22·fcd·bw·d', () => {
+  it('heavy stirrups do not lift the resistance past 0.22·fcd·bw·d', () => {
     const s = shearState(C25, 0.3, 0.5, 0.45, 0, 0);
     expect(vrOf(C25, s, heavy)).toBeCloseTo(s.vmax, 9);
   });
 
-  it.skip('known wrong result: #2670 the cutoff rule reads the capped resistance', () => {
+  it('the cutoff rule reads the capped resistance', () => {
     const r = TS500_LINE.shear(ctx, query, heavy);
     const d = 0.5 - faceLayout(query.tension, 0.3, ctx.cover, query.sd).centroidFromFace;
     expect(r.design).toBeCloseTo(vmaxOf(C25, 0.3, d), 9);

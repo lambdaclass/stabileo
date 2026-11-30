@@ -20,7 +20,7 @@ export function shearState(t: Ts500Mat, b: number, h: number, d: number, vd: num
 }
 
 export const vrOf = (t: Ts500Mat, s: ShearState, st: Stirrups): number =>
-  s.vc + (st.spacing > 0 ? st.legs * barArea(st.dia) * 1e-4 / st.spacing : 0) * t.fyd * 1000 * s.d;
+  Math.min(s.vc + (st.spacing > 0 ? st.legs * barArea(st.dia) * 1e-4 / st.spacing : 0) * t.fyd * 1000 * s.d, s.vmax);
 
 export interface TorsionState {
   se: number; tcr: number; td: number; tdDesign: number;
