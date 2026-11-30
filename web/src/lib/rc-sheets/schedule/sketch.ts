@@ -53,6 +53,8 @@ const STRETCH = 3;
  * each on the side of the bar away from its middle. With `text`, the bar keeps room for its labels
  * and may stretch up to three times one way (a sketch, its legs written).
  */
+export const sketchLegText = (lengthM: number, decimal: Parameters<typeof centimetres>[1] = '.'): string => centimetres(Math.round(lengthM * 1000) / 1000, decimal);
+
 export function fitSketch(d: Diagram, box: SketchBox): { d: string; legs: Array<RcShapeLeg & { pos: Pt2; side: 'above' | 'below' | 'left' | 'right' }> } {
   const { min, max } = d.extent;
   const w = Math.max(max.x - min.x, 1e-9);
@@ -64,7 +66,7 @@ export function fitSketch(d: Diagram, box: SketchBox): { d: string; legs: Array<
   };
   const labels = labelledLegs(d).filter((l) => !box.text || orthogonal(l));
   const sideOf = (l: RcShapeLeg) => (l.horizontal ? (l.at.y >= cy - 1e-9 ? 'above' as const : 'below' as const) : (l.at.x < cx - 1e-9 ? 'left' as const : 'right' as const));
-  const digits = Math.max(1, ...labels.map((l) => centimetres(l.lengthM).length));
+  const digits = Math.max(1, ...labels.map((l) => sketchLegText(l.lengthM).length));
   const tw = box.text ? digits * box.text.char + 4 : 0, th = box.text ? box.text.h + 3 : 0;
   const room = (side: 'above' | 'below' | 'left' | 'right', size: number) => (labels.some((l) => sideOf(l) === side) ? size : 0);
   const left = box.pad + room('left', tw), right = box.pad + room('right', tw), top = box.pad + room('above', th), bottom = box.pad + room('below', th);

@@ -1,8 +1,8 @@
 <script lang="ts">
   /** A bar folded flat as a schedule draws it, each distinct leg dimensioned in cm beside it, sized to the row. */
-  import { centimetres, decimalFor } from '../../../lib/rc-sheets/format';
+  import { decimalFor } from '../../../lib/rc-sheets/format';
   import { i18n } from '../../../lib/i18n';
-  import { sketchOf, fitSketch } from '../../../lib/rc-sheets/schedule/sketch';
+  import { sketchOf, fitSketch, sketchLegText } from '../../../lib/rc-sheets/schedule/sketch';
   import { shapeText } from '../../../lib/rc-sheets/schedule/exports';
   import type { BarShape } from '../../../lib/rc-sheets/shape';
 
@@ -18,7 +18,7 @@
 <svg class="rcb" viewBox="0 0 {BOX.w} {BOX.h}" width={BOX.w} height={BOX.h} role="img" aria-label={shapeText(shape)} data-testid="rc-bbs-sketch">
   <path d={fit.d} />
   {#each fit.legs as l, i (i)}
-    <text x={l.pos.x + dx(l.side)} y={l.pos.y + dy(l.side)} text-anchor={anchor(l.side)} data-testid="rc-bbs-sketch-leg">{centimetres(l.lengthM, decimalFor(i18n.locale))}</text>
+    <text x={l.pos.x + dx(l.side)} y={l.pos.y + dy(l.side)} text-anchor={anchor(l.side)} data-testid="rc-bbs-sketch-leg">{sketchLegText(l.lengthM, decimalFor(i18n.locale))}</text>
   {/each}
 </svg>
 
