@@ -10,7 +10,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../wall-detail';
 import { wallLabel, type WallRow } from '../wall-row';
-import { scheduleElements } from '../schedule/pieces';
+import { scheduleElements, wallAbove, wallVerticalLap } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import type { SheetCode } from '../types';
 import { HORM, arm, cm, dim, framed, label, pt, rect, seg, type ArmLayer, type PlanCtx } from './draw';
@@ -20,15 +20,16 @@ const K = 1000, FOOT = 0.35, FOOT_OUT = 300;
 
 export interface WallPlanOptions extends PlanCtx { code: SheetCode; group: string }
 
-export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions): Primitive[] {
+export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: readonly WallRow[]): Primitive[] {
   const d = wallDetail(row, o.code), s = o.scale, L = d.length * K, H = row.height * K, cov = d.cover * K;
   const ps: Primitive[] = [rect(HORM, 0, 0, L, H)];
   const y0 = Math.min(...d.verticals.map((v) => v.y));
   const face = d.verticals.filter((q) => Math.abs(q.y - y0) < 1e-6);
-  const lapOf = (dia: number) => (row.stack?.above ? row.vLaps?.find((x) => x.dia === dia)?.lap ?? 0 : 0) * K;
-  for (const v of face) ps.push(seg(arm(v.boundary ? 'BORDE' : 'VERT', v.dia), pt(v.x * K, 0), pt(v.x * K, H + lapOf(v.dia)), v.dia));
+  const up = wallAbove(all, row);
+  const lapOf = (v: (typeof face)[number]) => (up ? wallVerticalLap(row, up, v.dia, v.boundary, d.horizontals.dia) : 0) * K;
+  for (const v of face) ps.push(seg(arm(v.boundary ? 'BORDE' : 'VERT', v.dia), pt(v.x * K, 0), pt(v.x * K, H + lapOf(v)), v.dia));
   const first = face.reduce<(typeof face)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
-  if (first && lapOf(first.dia) > 0) ps.push(dim(pt(first.x * K, H), pt(first.x * K, H + lapOf(first.dia)), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lapOf(first.dia) / K) })));
+  if (first && lapOf(first) > 0) ps.push(dim(pt(first.x * K, H), pt(first.x * K, H + lapOf(first)), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lapOf(first) / K) })));
   if (row.onFooting) {
     const foot = FOOT * K;
     ps.push(rect(HORM, -FOOT_OUT, -foot, L + FOOT_OUT, 0));
@@ -120,7 +121,7 @@ const wallLayer = (r: ScheduleRow): ArmLayer => (r.kind === 'horizontal' || r.ki
 
 export function wallPlans(row: WallRow, all: readonly WallRow[], o: WallPlanOptions): DrawingInput[] {
   return [
-    framed(`${row.key}:elev`, `${o.tr('rcSheets.wallFig.title', { name: row.name })} · ${o.tr('rcSheets.wallFig.elevation')}`, wallElevationPrimitives(row, o), o.scale, o.group),
+    framed(`${row.key}:elev`, `${o.tr('rcSheets.wallFig.title', { name: row.name })} · ${o.tr('rcSheets.wallFig.elevation')}`, wallElevationPrimitives(row, o, all), o.scale, o.group),
     framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.wallFig.plan')}`, wallSectionPrimitives(row, o), o.scale, o.group),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), wallScheduleRows(row, all, o.code), wallLayer, o, o.group),
   ];

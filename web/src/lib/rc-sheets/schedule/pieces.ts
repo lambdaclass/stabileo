@@ -212,15 +212,22 @@ function slabPieces(r: SlabRow, o: PieceOptions, R: BendRules): ScheduleElement 
 
 export const wallAbove = (rows: readonly WallRow[], r: WallRow): WallRow | undefined => (r.stack?.above ? rows.find((x) => x.key === r.stack!.above) : undefined) ?? above(rows, r);
 
+const wallUpDia = (up: WallRow, boundary: boolean) => (boundary ? up.adopted.boundary?.diameter ?? up.adopted.vertical.diameter : up.adopted.vertical.diameter);
+
+/** The lap of a wall's vertical into the storey above: the longer of its own and the bar above's, each by its own storey's lap rules. */
+export function wallVerticalLap(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number): number {
+  const own = r.vLaps?.find((x) => x.dia === dia)?.lap ?? r.hLap * dia / Math.max(1, horizontalDia);
+  return up ? Math.max(own, up.vLaps?.find((x) => x.dia === wallUpDia(up, boundary))?.lap ?? 0) : own;
+}
+
 /**
  * A wall's vertical bar as its pieces, bottom first: hooked into the slab at the top storey, else on
  * up through the floor, the top piece cranked in at 1:6 by one bar's diameter (`crank`, m) so it
  * laps in contact beside the bar above over the larger lap of the two.
  */
 export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules): { lap: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
-  const own = r.vLaps?.find((x) => x.dia === dia)?.lap ?? r.hLap * dia / Math.max(1, horizontalDia);
-  const upDia = up ? (boundary ? up.adopted.boundary?.diameter ?? up.adopted.vertical.diameter : up.adopted.vertical.diameter) : 0;
-  const lap = Math.max(own, upDia > dia ? up?.vLaps?.find((x) => x.dia === upDia)?.lap ?? 0 : 0);
+  const upDia = up ? wallUpDia(up, boundary) : 0;
+  const lap = wallVerticalLap(r, up, dia, boundary, horizontalDia);
   if (!up) return { lap, crank: 0, pieces: stockPieces(r.height - r.cover, lap, dia, R, true) };
   const crank = lapOffset(dia, upDia), mandrel = R.mandrel(dia, 'longitudinal');
   return { lap, crank, pieces: runPieces(r.height + lap, lap, dia, R, (l) => crankedBar(l - lap, crank, lap, dia, mandrel, 1 / CRANK_SLOPE)) };

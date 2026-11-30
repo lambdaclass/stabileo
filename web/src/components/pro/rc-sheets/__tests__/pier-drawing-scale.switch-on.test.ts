@@ -104,7 +104,7 @@ for (const lap of [0.4, 1.6]) {
       expect(p.points).toHaveLength(4);
       for (const [j, x] of [tip, origin, origin, tip].entries()) expect(p.points[j]!.x / 1000).toBeCloseTo(x, 9);
     }
-    const horizontal = wallElevationPrimitives(placed, wallOptions).filter(p => p.kind === 'line' && p.layer === 'ST-ARM-HOR-Ø8');
+    const horizontal = wallElevationPrimitives(placed, wallOptions, [placed]).filter(p => p.kind === 'line' && p.layer === 'ST-ARM-HOR-Ø8');
     for (const i of [0, 1]) expect(horizontal.some(p => p.kind === 'line'
       && Math.abs(p.a.x / 1000 - stations[2 * i]!) < 1e-9 && Math.abs(p.b.x / 1000 - stations[2 * i + 1]!) < 1e-9)).toBe(true);
   });

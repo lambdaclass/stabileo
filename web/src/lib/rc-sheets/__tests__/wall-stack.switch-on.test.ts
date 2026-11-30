@@ -42,7 +42,7 @@ describe('the storeys of a wall', () => {
     const lap = lo.vLaps!.find((x) => x.dia === lo.adopted.vertical.diameter)!.lap;
     expect(developedLength(vertical(lo.key).shape)).toBeGreaterThanOrEqual(3 + lap - 1e-9);
     expect(developedLength(vertical(hi.key).shape)).toBeLessThan(developedLength(vertical(lo.key).shape) - lap + 0.2);
-    const tops = (r: WallRow) => Math.max(...wallElevationPrimitives(r, { scale: 25, fmt: f, tr: (k: string) => k, code: 'cirsoc201-2025', group: 'g' } as never)
+    const tops = (r: WallRow) => Math.max(...wallElevationPrimitives(r, { scale: 25, fmt: f, tr: (k: string) => k, code: 'cirsoc201-2025', group: 'g' } as never, rows)
       .filter((p) => p.kind === 'line' && p.layer.startsWith('ST-ARM-VERT')).map((p) => Math.max((p as { a: { y: number } }).a.y, (p as { b: { y: number } }).b.y)));
     expect(tops(rows[0]!)).toBeCloseTo((3 + lap) * 1000, 6);
     expect(tops(rows[1]!)).toBeCloseTo(3000, 6);

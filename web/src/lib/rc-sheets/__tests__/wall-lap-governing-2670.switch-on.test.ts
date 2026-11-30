@@ -35,7 +35,7 @@ describe('a wall\'s verticals lapped with equal bars in the storey above', () =>
     expect(lapOf(hi, dia)).toBeGreaterThan(lapOf(lo, dia) + 0.05);
   });
 
-  it.skip('known wrong result: #2670 lap over the governing of the two storeys\' laps in the schedule, the 3D pieces and the elevation', () => {
+  it('lap over the governing of the two storeys\' laps in the schedule, the 3D pieces and the elevation', () => {
     const { lo, hi, rows, dia } = pair(pressed, pulled);
     const lap = lapOf(hi, dia);
     const v = wallVerticalPieces(lo, hi, dia, false, lo.adopted.horizontal.diameter, R);
