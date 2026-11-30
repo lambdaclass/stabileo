@@ -24,6 +24,15 @@ describe.each(LOCALES)('%s engineering copy (#2595)', (locale) => {
     expect(dict['fm.mx.hinges']).toMatch(/k − 1[^]*\bk\b/);
   });
 
+  it('displacement-method axial force subtracts the free thermal strain', () => {
+    expect(dict['course.kinematics.dm.introStates']).toContain('N = EA·(ΔL/L − αΔT)');
+    expect(dict['course.kinematics.dm.introStates']).not.toMatch(/\(EA\/L\)·ΔL|\s$/);
+  });
+
+  it.each(['course.statics.vw.why.disp', 'course.statics.vw.why.rot', 'course.statics.vw.extrasWhy', 'course.statics.vw.settleLead'])('%s gives the prescribed-displacement term the −r·c sign of the worksheet equation', (key) => {
+    expect(dict[key]).toContain('−r·c');
+  });
+
   it('small-displacement warning names the chord rotation |Δu|/L', () => {
     expect(dict['knownIssue.LIN-SMALL-DISPLACEMENT']).toContain('|Δu|/L');
     expect(dict['knownIssue.LIN-SMALL-DISPLACEMENT']).toMatch(/0[.,]1 rad/);
