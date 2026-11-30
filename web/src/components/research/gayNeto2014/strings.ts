@@ -313,7 +313,7 @@ const it: Strings = {
   tipX: 'X della punta (m)', tipZ: 'Z della punta (m)',
   steps: ['Peso proprio sul fondale', 'Trazione orizzontale', 'Sollevamento dell’estremità libera'],
   fairlead: 'Estremità libera', touchdown: 'Punto di contatto (lungo la linea)', anchor: 'Tensione all’ancoraggio',
-  defaults: 'I valori di riferimento sono per i parametri propri del tutorial (1 MN, 186 m, μ = 0.2).',
+  defaults: 'I valori di riferimento sono per i parametri propri del tutorial (1 MN, 186 m, μ = 0,2).',
   coordinates: 'Scala reale, x lungo il fondale e z verso l’alto, in metri. Colore: momento flettente.',
   cantileverNote: 'Una mensola di 1 m con una forza di 1000 N trasversale alla punta, in dieci incrementi.',
   inputs: 'File di input', code: 'Codice di riferimento (BSD-3-Clause)',
