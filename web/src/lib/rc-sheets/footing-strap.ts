@@ -138,9 +138,10 @@ export function withStrapBeams(row: FootingRow, beams: ReadonlyMap<string, { bea
   };
   const edge = row.edge ? { ...row.edge, straps: row.edge.straps.map(fit) } : undefined;
   const group = row.group ? { ...row.group, straps: row.group.straps.map(fit) } : undefined;
-  const lines = [...(edge?.straps ?? []), ...(group?.straps ?? [])].filter((s) => s.line).map((s) => {
-    const st = lineRowStatus(s.line!, [s.beam!]);
-    return { label: 'rcSheets.v.footStrapBeam', ok: st !== 'fail', demand: `${s.line!.name} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: s.line!.utilization };
+  const lines = [...(edge?.straps ?? []), ...(group?.straps ?? [])].map((s) => {
+    if (!s.line || !s.beam) return { label: 'rcSheets.v.footStrapBeam', ok: false, demand: `${s.partner} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: Infinity };
+    const st = lineRowStatus(s.line, [s.beam]);
+    return { label: 'rcSheets.v.footStrapBeam', ok: st !== 'fail', demand: `${s.line.name} ${Math.round(s.b * 100)}×${Math.round(s.h * 100)}`, ratio: s.line.utilization };
   });
   const fail = lines.some((l) => !l.ok);
   return { ...row, ...(edge ? { edge } : {}), ...(group ? { group } : {}), verifications: [...row.verifications, ...lines], status: fail ? 'fail' : row.status };

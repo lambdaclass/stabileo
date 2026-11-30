@@ -18,7 +18,7 @@ const demand = (balance: 'strap' | 'eccentric'): FootingDemand => ({
 const lines = (r: FootingRow) => r.verifications.filter((v) => v.label === 'rcSheets.v.footStrapBeam');
 
 describe('a strapped footing given its strap beams', () => {
-  it.skip('known wrong result: #2670 fails a strap whose beam was not designed, instead of leaving it out', () => {
+  it('fails a strap whose beam was not designed, instead of leaving it out', () => {
     const row = footingRow(demand('strap'), ctx, undefined, fmt)!;
     expect(row.edge!.straps).toHaveLength(1);
     const r = withStrapBeams(row, new Map(), () => 'missing');
