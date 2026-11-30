@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "De fout heeft altijd hetzelfde teken: Bredt komt te laag uit. Bij t/rₘ = 0,50 geldt Bredt/τₒ = 0,85 en Bredt/τgemiddeld = 1,0625."
+      "t": "Bij t/rₘ = 0,50 geldt Bredt/τₒ = 0,85 en Bredt/τgemiddeld = 1,0625."
     },
     {
       "k": "p",

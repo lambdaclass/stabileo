@@ -149,6 +149,7 @@ it.each([
   ["it", "the-determinism-boundary", "il bilancio delle forze verticali vale prima e dopo (ΣRz"],
   ["it", "when-results-change", "può formare un meccanismo se il collegamento è libero di ruotare e gli altri vincoli non impediscono quella rotazione. In quel caso il solutore"],
   ["it", "stabileo-0-6-1", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati"],
+  ["it", "when-results-change", "La verifica di equilibrio risultava soddisfatta per casi in cui la verifica stessa lasciava fuori dei carichi"],
 ] as const)('known wrong result: #2613 — post %s / %s', (locale, slug, expected) => {
   expect(JSON.stringify((slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug))?.i18n[locale])).toContain(expected);
 });
@@ -170,6 +171,13 @@ it.each([
   ["docs/releases/v0.6.3.it.md", "ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi"],
   ["docs/releases/v0.6.4.it.md", "ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi"],
   ["docs/releases/v0.6.1.it.md", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati"],
+  ["docs/releases/v0.6.0.nl.md", "onveilige buffers van lengte nul"],
 ] as const)('known wrong result: #2613 — document %s / %s', (file, expected) => {
   expect(readFileSync(new URL('../../../../../' + file, import.meta.url), 'utf8')).toContain(expected);
+});
+
+it('the Dutch Bredt quote does not call Bredt low against the mean stress it exceeds', () => {
+  const quote = JSON.stringify(findPost('torsion-bredt-saint-venant')?.i18n.nl);
+  expect(quote).toContain('Bredt/τgemiddeld = 1,0625');
+  expect(quote).not.toContain('Bredt komt te laag uit');
 });

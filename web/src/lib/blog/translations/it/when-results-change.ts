@@ -249,7 +249,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-034",
-          "La verifica di equilibrio tornava per casi in cui la verifica lasciava fuori dei carichi",
+          "La verifica di equilibrio risultava soddisfatta per casi in cui la verifica stessa lasciava fuori dei carichi",
           "Media"
         ],
         [
