@@ -2634,7 +2634,6 @@
               } else {
                 diagramHover = null;
               }
-              }
             }
           } else {
             diagramHover = null;
