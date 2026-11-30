@@ -20,7 +20,7 @@ const demand = (flange?: { bf: number; hf: number }): BeamDemand => ({
 const flangeStep = (r: ReturnType<typeof ts500Rules.beamRow>) => r.steps.flatMap((g) => g.steps).find((s) => s.label === 'rcSheets.ts500.s.flangeGiven');
 
 describe('TS 500 flange step text', () => {
-  it.skip('known wrong result: #2670 the given flange step prints only symbols, no Spanish word, in its formula', () => {
+  it('the given flange step prints only symbols, no Spanish word, in its formula', () => {
     const r = ts500Rules.beamRow(demand({ bf: 1, hf: 0.12 }), ctx, undefined, f);
     const s = flangeStep(r)!;
     expect(s.formula).toBe('b · hf');
