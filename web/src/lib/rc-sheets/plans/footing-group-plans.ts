@@ -77,12 +77,11 @@ export function groupSectionPrimitives(row: FootingRow, det: GroupDetail, o: Foo
 const scheduleLayer = (r: ScheduleRow): ArmLayer => (r.kind === 'footingX' ? 'INFX' : r.kind === 'footingY' ? 'INFY' : r.kind === 'footingTop' ? 'SUPX' : r.kind === 'footingPunch' ? 'EST' : 'LONG');
 
 export function groupPlans(row: FootingRow, o: FootingPlanOptions): DrawingInput[] {
-  if (!(row.B > 0) || row.uncovered) return [];
-  const det = groupDetail(row, rulesFor(o.code).bends);
+  const det: GroupDetail = row.uncovered ? { layers: [], dowels: [], cages: [], drops: [] } : groupDetail(row, rulesFor(o.code).bends);
   const el = scheduleElements({ line: [], column: [], slab: [], wall: [], footing: [row] }, { code: o.code, slabCover: 0.02 });
   return [
     framed(`${row.key}:plan`, `${o.tr('rcSheets.footFig.title', { name: row.name })} · ${o.tr('rcSheets.footFig.plan')}`, groupPlanPrimitives(row, det, o), o.scale, o.group),
-    framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.projectionX')}`, groupSectionPrimitives(row, det, o), o.scale, o.group),
+    ...(row.uncovered ? [] : [framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.projectionX')}`, groupSectionPrimitives(row, det, o), o.scale, o.group)]),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), scheduleOf(el, { code: o.code, scope: 'element' }).rows, scheduleLayer, o, o.group),
   ];
 }

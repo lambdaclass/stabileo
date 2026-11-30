@@ -23,7 +23,7 @@ import { beamPlans } from './beam-elevation';
 import { columnPlans } from './column-elevation';
 import { slabLevelPlans } from './slab-level';
 import { wallPlans } from './wall-detail';
-import { footingPlans } from './footing-detail';
+import { footingDrawn, footingPlans } from './footing-detail';
 import { stairPlans } from './stair-detail';
 import { settingOut } from '../fixed-points';
 import type { StairRow } from '../stair-row';
@@ -50,7 +50,7 @@ export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
     beam: levels(rows.line),
     vertical: levels([...rows.column, ...rows.wall]),
     slab: levels(rows.slabPlan.filter(p => p.packages.length)),
-    footing: levels((rows.footing ?? []).filter(r => !r.uncovered && r.B > 0)),
+    footing: levels((rows.footing ?? []).filter(footingDrawn)),
     stair: levels((rows.stair ?? []).filter(r => !r.unsupported)),
   };
 }

@@ -13,7 +13,7 @@ import { dowelsText } from '../footing-dowels';
 import { footingLabel } from '../footing-row';
 import type { FootingRow } from '../footing-types';
 import { rulesFor } from '../codes';
-import { scheduleElements } from '../schedule/pieces';
+import { ownStrapResults, scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import type { SheetCode } from '../types';
 import { HORM, arm, cm, dim, framed, label, pt, rect, seg, type ArmLayer, type PlanCtx } from './draw';
@@ -126,13 +126,15 @@ function pilePrimitives(row: FootingRow, o: FootingPlanOptions): { plan: Primiti
   return { plan, section };
 }
 
+export const footingDrawn = (row: FootingRow): boolean => row.B > 0 && (!row.uncovered || ownStrapResults(row, [row]).length > 0);
+
 export function footingPlans(row: FootingRow, o: FootingPlanOptions): DrawingInput[] {
+  if (!footingDrawn(row)) return [];
   if (row.group) return groupPlans(row, o);
-  if (!(row.B > 0) || (row.uncovered && !row.edge?.straps.length)) return [];
   const det = footingDetail(row, rulesFor(o.code).bends), piles = pilePrimitives(row, o);
   return [
     framed(`${row.key}:plan`, `${o.tr('rcSheets.footFig.title', { name: row.name })} · ${o.tr('rcSheets.footFig.plan')}`, [...footingPlanPrimitives(det, o, row), ...piles.plan], o.scale, o.group),
-    framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.section')}`, [...footingSectionPrimitives(det, row, o), ...piles.section], o.scale, o.group),
+    ...(row.uncovered ? [] : [framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.footFig.section')}`, [...footingSectionPrimitives(det, row, o), ...piles.section], o.scale, o.group)]),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), footingScheduleRows(row, o.code), scheduleLayer, o, o.group),
   ];
 }

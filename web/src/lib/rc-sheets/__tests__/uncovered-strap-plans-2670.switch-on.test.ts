@@ -49,7 +49,7 @@ const strapPieces = (r: FootingRow) => scheduleElements({ line: [], column: [], 
 describe('an uncovered strip whose straps have their beams', () => {
   const r = uncovered(true);
 
-  it.skip('known wrong result: #2670 schedules the straps\' bars and draws them on its plan sheet with their schedule', () => {
+  it('schedules the straps\' bars and draws them on its plan sheet with their schedule', () => {
     expect(r.uncovered).toBe(true);
     expect(r.group!.straps.length).toBeGreaterThan(0);
     expect(strapPieces(r).length).toBeGreaterThan(0);
@@ -61,7 +61,7 @@ describe('an uncovered strip whose straps have their beams', () => {
     expect(ds.map((d) => d.key)).toContain(`${r.key}-bbs`);
   });
 
-  it.skip('known wrong result: #2670 is offered on the footing family\'s levels and drawn by the plan export', () => {
+  it('is offered on the footing family\'s levels and drawn by the plan export', () => {
     expect(drawableLevels(rows([r])).footing).toEqual([r.level ?? '']);
     const { drawings } = planDrawings(rows([r]), { families: ['footing'], levels: null }, { format: 'A3', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr });
     expect(drawings.map((d) => d.key)).toContain(`${r.key}:plan`);
