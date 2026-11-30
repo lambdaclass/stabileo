@@ -99,9 +99,17 @@ function toSegment(p: P, a: P, b: P): number {
 
 const ends = (w: PierWall): [P, P] => [{ x: w.plan.x1, y: w.plan.y1 }, { x: w.plan.x2, y: w.plan.y2 }];
 
+/** An end of one wall meets `o` where it lies within half `o`'s thickness of it and not past either of its ends along its axis. */
+function endMeets(e: P, o: PierWall): boolean {
+  const [a, b] = ends(o), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  const along = len > 0 ? ((e.x - a.x) * dx + (e.y - a.y) * dy) / len : 0;
+  const past = Math.max(0, -along, along - len);
+  return past <= PIER_TOL && toSegment(e, a, b) <= o.thickness / 2 + PIER_TOL;
+}
+
 /** How far each end of `w` runs on into the walls it meets, m: half the thickness of the thickest it meets there. */
 function runOn(w: PierWall, others: readonly PierWall[]): [number, number] {
-  return ends(w).map((e) => Math.max(0, ...others.filter((o) => o !== w).filter((o) => toSegment(e, ...ends(o)) <= o.thickness / 2 + PIER_TOL).map((o) => o.thickness / 2))) as [number, number];
+  return ends(w).map((e) => Math.max(0, ...others.filter((o) => o !== w).filter((o) => endMeets(e, o)).map((o) => o.thickness / 2))) as [number, number];
 }
 
 /** The polygon of the union, its ring closing points dropped; null where it is not one piece. */
@@ -129,7 +137,7 @@ export function recognizePiers(walls: readonly PierWall[], columns: readonly Pie
     const join = (a: string, b: string) => parent.set(root(a), root(b));
     for (const a of ws) for (const b of ws) {
       if (a.key >= b.key) continue;
-      const meet = ends(a).some((e) => toSegment(e, ...ends(b)) <= b.thickness / 2 + PIER_TOL) || ends(b).some((e) => toSegment(e, ...ends(a)) <= a.thickness / 2 + PIER_TOL)
+      const meet = ends(a).some((e) => endMeets(e, b)) || ends(b).some((e) => endMeets(e, a))
         || overlapArea(foot.get(a.key)!, foot.get(b.key)!) > PIER_AREA_TOL;
       if (meet) join(a.key, b.key);
     }

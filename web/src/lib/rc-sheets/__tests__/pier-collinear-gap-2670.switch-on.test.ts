@@ -5,7 +5,7 @@ const wall = (key: string, x1: number, y1: number, x2: number, y2: number): Pier
 const groups = (ws: PierWall[]) => recognizePiers(ws, []).map((p) => p.walls.map((w) => w.key).sort());
 const reach = (ws: PierWall[], key: string) => Math.max(...recognizePiers(ws, []).flatMap((p) => p.walls).filter((w) => w.key === key).flatMap((w) => w.corners.map((c) => c.x)));
 
-describe.skip('known wrong result: #2670 walls meet only where they touch', () => {
+describe('#2670: walls meet only where they touch', () => {
   it('keeps two collinear walls 80 mm apart as two piers, neither run across the gap', () => {
     const ws = [wall('a', 0, 0, 3, 0), wall('b', 3.08, 0, 6, 0)];
     expect(groups(ws)).toEqual([['a'], ['b']]);
