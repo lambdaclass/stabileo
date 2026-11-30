@@ -2,7 +2,7 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { pressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
-import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, centred, fieldOf, sections, serviceBearing, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, bandAcross, centred, fieldOf, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookFits, meshArea } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
@@ -259,7 +259,6 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const cases: PunchingCase[][] = cols.map(() => []);
   const perCombo: GroupAnalysis['combos'] = [];
   const comboReads: Array<{ strips: Array<{ mBottom: number; mTop: number; vu: number }>; bands: Array<{ mu: number; vu: number }> }> = [];
-  const cantAcross = (p: Placed) => (across ? cantileverAcross(p, across, W) : 0);
   const tieForce = cols.map(() => ({ max: 0, byCombo: {} as Record<string, number> }));
   const nets: Array<{ combo: string; N: number; dead?: { least: number } }> = [];
   for (const name of ref.combos.map((x) => x.combo)) {
@@ -284,8 +283,8 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
       const q = acts[i]!;
       pu[i] = Math.max(pu[i]!, q.N);
       if (across) {
-        const v = cantAcross(p), qq = (q.N + pulls[i]!) / W;
-        own.bands[i] = { mu: (qq * v * v) / 2, vu: qq * Math.max(0, v - dOf(across)) };
+        const t = across === 'x' ? p.x : p.y;
+        own.bands[i] = bandAcross(q.N + pulls[i]!, transverseMoment(q, t, across, lever, pulls[i]!), W, t, (across === 'x' ? p.b : p.h) / 2, dOf(across));
         bandMu[i] = Math.max(bandMu[i]!, own.bands[i]!.mu);
         bandVu[i] = Math.max(bandVu[i]!, own.bands[i]!.vu);
       }

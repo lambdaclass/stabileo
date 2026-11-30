@@ -1,7 +1,7 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import { pressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bearingStrength, beyond, cantileverAcross, sections, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -150,10 +150,10 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     line.vu = Math.max(line.vu, lr.vu); line.closure = Math.max(line.closure, Math.abs(lr.closure));
     const parts: number[] = [], bandsHere: Array<{ mu: number; vu: number }> = [];
     cols.forEach((p, i) => {
-      const q = acts[i]!.N / W, cant = across(p);
-      bandMu[i] = Math.max(bandMu[i]!, (q * cant * cant) / 2);
-      bandVu[i] = Math.max(bandVu[i]!, q * Math.max(0, cant - dAcross));
-      bandsHere.push({ mu: (q * cant * cant) / 2, vu: q * Math.max(0, cant - dAcross) });
+      const band = bandAcross(acts[i]!.N, transverseMoment(acts[i]!, cross === 'x' ? p.x : p.y, cross, lever), W, cross === 'x' ? p.x : p.y, (cross === 'x' ? p.b : p.h) / 2, dAcross);
+      bandMu[i] = Math.max(bandMu[i]!, band.mu);
+      bandVu[i] = Math.max(bandVu[i]!, band.vu);
+      bandsHere.push(band);
       pu[i] = Math.max(pu[i]!, acts[i]!.N);
       const pp = footingPunching(f, { ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, layers.d, acts[i]!, stub, c.fc);
       if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name };

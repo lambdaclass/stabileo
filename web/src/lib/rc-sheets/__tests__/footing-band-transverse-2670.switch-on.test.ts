@@ -18,7 +18,7 @@ const uniform = (N: number) => (N / W) * c ** 2 / 2;
 const graded = (N: number, M: number) => uniform(N) + (12 * Math.abs(M)) / W ** 3 * (0.2 * c ** 2 / 2 + c ** 3 / 3);
 
 describe('a column band across a footing under a transverse column moment', () => {
-  it.skip('known wrong result: #2670: a combined footing: the band carries the pressure gradient of the moment', () => {
+  it('a combined footing: the band carries the pressure gradient of the moment', () => {
     const run = (Mx: number) => analyseCombined({ ...column(1, 0, 560), carried: column(2, 3, 840, Mx) }, ctx, { B: 4.6, L: W, h: 0.6, ex: 1.8, ey: 0, x: mesh, y: mesh, top: mesh }, code).bands[1]!;
     const flat = run(0), pushed = run(200);
     expect(flat.mu).toBeCloseTo(uniform(840), 6);
@@ -26,7 +26,7 @@ describe('a column band across a footing under a transverse column moment', () =
     expect(pushed.vu).toBeGreaterThan(flat.vu);
   });
 
-  it.skip('known wrong result: #2670: a group strip: the band carries the pressure gradient of the moment', () => {
+  it('a group strip: the band carries the pressure gradient of the moment', () => {
     const run = (Mx: number) => {
       const g: FootingGroup = { kind: 'strip', members: [column(1, 0, 840), column(2, 4, 840, Mx), column(3, 8, 840)], axis: 'x', reason: 'overlap' };
       return analyseGroup(g, ctx, { B: 10, L: W, h: 0.6, ex: 4, ey: 0, x: mesh, y: mesh, tops: { x: mesh }, columns: {} } as FootingAdopted, code).bands[1]!;

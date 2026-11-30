@@ -193,3 +193,34 @@ export function sections(samples: readonly number[], breaks: readonly number[], 
   }
   return out;
 }
+
+/**
+ * A column's band across a footing W wide: its soil carries the column's N and Mt (about the footing's
+ * centre line, moving the resultant toward +t), linear and lost where it would pull. The moment at each
+ * face of the column (centred at `at`, `half` wide each side) and the shear at `d` past it, the larger side.
+ */
+export function bandAcross(N: number, Mt: number, W: number, at: number, half: number, d: number): { mu: number; vu: number } {
+  if (!(N > 0) || !(W > 0)) return { mu: 0, vu: 0 };
+  const f = pressureField(W, 1, N, Mt, 0);
+  const past = (s: number, side: 1 | -1, arm: boolean) => {
+    const end = side * W / 2, n = 400, h = (end - s) / n;
+    let sum = 0;
+    for (let k = 0; k <= n; k++) {
+      const t = s + k * h, w = k === 0 || k === n ? 1 : k % 2 ? 4 : 2;
+      sum += w * f.at(t, 0) * (arm ? Math.abs(t - s) : 1);
+    }
+    return Math.abs(sum * h / 3);
+  };
+  let mu = 0, vu = 0;
+  for (const side of [-1, 1] as const) {
+    const face = at + side * half;
+    if (Math.abs(face) < W / 2) mu = Math.max(mu, past(face, side, true));
+    const cut = face + side * d;
+    if (Math.abs(cut) < W / 2) vu = Math.max(vu, past(cut, side, false));
+  }
+  return { mu, vu };
+}
+
+/** A column's moment across a footing about its centre line, as `bandAcross` takes it: its load (plus `extra` at the column) at `t` and its own moment and base shear across. */
+export const transverseMoment = (a: Pick<FootingAction, 'N' | 'Mx' | 'My' | 'Vx' | 'Vy'>, t: number, cross: 'x' | 'y', lever: number, extra = 0): number =>
+  (a.N + extra) * t + (cross === 'x' ? a.My + lever * a.Vx : -(a.Mx - lever * a.Vy));
