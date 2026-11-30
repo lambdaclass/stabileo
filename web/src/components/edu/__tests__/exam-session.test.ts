@@ -4,7 +4,8 @@ import { ApiError } from '../../../lib/api/client';
 import type { Attempt, Exam } from '../../../lib/api/assignments';
 import { examLock, EXAM_GRACE_MS } from '../../../lib/store/exam-lock.svelte';
 import { getExerciseSpecs } from '../exercise-data';
-import { examSubmission, exerciseEnvelope } from '../exam-grading';
+import { examSubmission, exerciseEnvelope, exerciseFromEnvelope, gradeAttempt } from '../exam-grading';
+import { exerciseRevision, variantOf } from '../exercise-variant';
 import { createExamSession, type ExamSessionDeps } from '../exam-session.svelte';
 import type { SubmittedAnswer } from '../exercise-submission';
 
@@ -203,7 +204,13 @@ describe('during the attempt', () => {
     s.update(answer('mine'));
     await (method === 'submit' ? s.submit() : s.flush());
     const body = api[method].mock.calls[0]![1];
-    expect((method === 'submit' ? body.answers : body).exerciseRevision).toEqual(expect.any(String));
+    const stored = method === 'submit' ? body.answers : body;
+    const assigned = exerciseFromEnvelope(exerciseEnvelope(spec()))!;
+    const seed = attempt().seed;
+    expect(stored.exerciseRevision).toBe(exerciseRevision(variantOf(assigned, seed)));
+    const grade = gradeAttempt(assigned, seed, stored, '', EXAM.code);
+    expect(grade).not.toBeNull();
+    expect(grade!.answers.map((a) => a.answer)).toContain('mine');
   });
 
   it('known wrong result: #1927 — lost acknowledgement recovers the committed revision and saves the latest edit', async () => {

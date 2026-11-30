@@ -129,7 +129,7 @@ it('known wrong result: #1927 — parameter import diagnostics use the selected 
   } finally { setLocale('en'); }
 });
 
-it.skip('known wrong result: #1927 — import validation builds the parameter ranges once, however many expressions the model has', () => {
+it('known wrong result: #1927 — import validation builds the parameter ranges once, however many expressions the model has', () => {
   const rangeReads = (expressions: number) => {
     let reads = 0;
     const values = new Proxy({ L: { min: 1, max: 10_001, step: 1 }, q: { min: 1, max: 10_001, step: 1 } }, {

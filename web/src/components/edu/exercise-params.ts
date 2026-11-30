@@ -173,13 +173,21 @@ export function lintParams(model: ParametricModelSpec, p: ExerciseParams): strin
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) problems.push(tp('edu.params.error.name', { name: k }));
     if (rangeValues(r).length === 0) problems.push(tp('edu.params.error.range', { name: k, ...r }));
   }
+  let defaults: Record<string, number> | Error | undefined;
+  const defaultValues = () => {
+    if (defaults === undefined) {
+      try { defaults = defaultVariant(p).values; } catch (e) { defaults = e as Error; }
+    }
+    if (defaults instanceof Error) throw defaults;
+    return defaults;
+  };
   for (const { where, expr } of modelExprs(model)) {
     const missing = exprNames(expr).filter(name => !Object.hasOwn(p.values, name));
     if (missing.length) {
       for (const name of missing) problems.push(`${where}: ${tp('edu.params.error.unknown', { name })}`);
       continue;
     }
-    try { evalExpr(expr, defaultVariant(p).values); } catch (e) { problems.push(`${where}: ${(e as Error).message}`); }
+    try { evalExpr(expr, defaultValues()); } catch (e) { problems.push(`${where}: ${(e as Error).message}`); }
   }
   for (const c of p.supportChoices ?? []) {
     if (!model.supports[c.support]) problems.push(tp('edu.params.error.missingSupport', { id: c.support }));
