@@ -4,7 +4,7 @@ import { barArea } from './bars';
 import { critOf } from './criteria';
 import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingReading, bearingStrength, cantileverAcross, CONCRETE_WEIGHT, centred, fieldOf, serviceBearing, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
-import { meshArea } from './footing-mesh';
+import { hookFits, meshArea } from './footing-mesh';
 import { dowelArea, dowelLap, dowelReach, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
 import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
@@ -349,7 +349,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const dia = Math.max(a.x.dia, a.y.dia);
   const ld = an && dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, dia) : 0;
   const available = groupRoom(cols, a, c.cover);
-  const anchorage = { ld, available, ok: !an || ld <= available + 1e-9 };
+  const anchorage = { ld, available, ok: !an || (ld <= available + 1e-9 && (!(dia > 0) || hookFits(an, dia, a.h, c.cover))) };
   const columns: GroupColumn[] = cols.map((p, i) => {
     const bs = bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h, ...(p.demand.column?.area ? { area: p.demand.column.area } : {}) }, c.members?.[p.demand.key]?.columnFc ?? c.fc, c.fc);
     const phiBn = Math.min(bs.column, bs.footing);

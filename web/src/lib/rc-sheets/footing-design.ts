@@ -22,6 +22,7 @@ const EDITION = '2025' as const;
 export interface FootingAnchorage {
   ld(mat: Materials, dia: number, h: number, layout: { cover: number; spacing: number }): number;
   ldh(mat: Materials, dia: number): number;
+  hookRise(dia: number): number;
   ldc(mat: Materials, dia: number): number;
   lap(mat: Materials, dia: number, tension: boolean): number;
   clause: { straight: string; hooked: string; compression: string };

@@ -104,7 +104,7 @@ export function proposeLayer(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' |
 /**
  * The anchorage of a layer past the face where its moment is largest (§13.2.8.3): straight when
  * the code's ld fits between the face and the bar's end, else with a standard hook when its ldh
- * does. Bars under a code with no anchorage rules do not anchor.
+ * does and its bend and leg stay under the top cover. Bars under a code with no anchorage rules do not anchor.
  */
 export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials, m: FootingMesh, h: number, cover: number, cantilever: number): { ld: number; available: number; hooked: boolean; ok: boolean } {
   const available = Math.max(0, cantilever - cover);
@@ -113,5 +113,8 @@ export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials,
   const ld = an.ld(mat, m.dia, h, { cover, spacing: m.spacing });
   if (ld <= available + 1e-9) return { ld, available, hooked: false, ok: true };
   const ldh = an.ldh(mat, m.dia);
-  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 };
+  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 && hookFits(an, m.dia, h, cover) };
 }
+
+/** A bottom bar's standard hook, its bend and leg, stays under the top cover of a footing `h` deep. */
+export const hookFits = (an: FootingAnchorage, dia: number, h: number, cover: number): boolean => cover + dia / 2000 + an.hookRise(dia) <= h - cover + 1e-9;
