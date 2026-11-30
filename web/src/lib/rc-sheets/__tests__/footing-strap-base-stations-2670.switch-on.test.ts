@@ -7,7 +7,7 @@ const base = (env: Array<{ x: number; pos: number; neg: number; v: number }>) =>
 const demand = (b: BeamDemand) => strapDemand({ key: 's', name: 's', L, b: 0.3, h: 0.5, halves: [0, 0], base: b, loads: [] });
 
 describe('a strap over a modelled beam keeps the beam\'s own envelope', () => {
-  it.skip('known wrong result: #2670 keeps a peak the beam has between the strap\'s own stations', () => {
+  it('keeps a peak the beam has between the strap\'s own stations', () => {
     const xp = 0.51 * L;
     const r = demand(base([{ x: 0, pos: 0, neg: 0, v: 0 }, { x: xp, pos: 30, neg: 80, v: 50 }, { x: L, pos: 0, neg: 0, v: 0 }]));
     expect(Math.max(...r.env.map((e) => e.neg))).toBe(80);
@@ -15,7 +15,7 @@ describe('a strap over a modelled beam keeps the beam\'s own envelope', () => {
     expect(Math.max(...r.env.map((e) => e.v))).toBe(50);
   });
 
-  it.skip('known wrong result: #2670 holds the beam\'s last value past its last station, not its first', () => {
+  it('holds the beam\'s last value past its last station, not its first', () => {
     const r = demand(base([{ x: 0, pos: 0, neg: 0, v: 0 }, { x: L / 2, pos: 10, neg: 60, v: 40 }]));
     const last = r.env.at(-1)!;
     expect(last.x).toBe(L);

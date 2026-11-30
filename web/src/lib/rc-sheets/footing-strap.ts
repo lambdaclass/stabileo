@@ -30,7 +30,7 @@ const sectionAt = (x: number, neg: number, combo: string | null, pos = 0): Secti
  */
 export function strapDemand(o: { key: string; name: string; level?: string; L: number; b: number; h: number; halves: [number, number]; base?: BeamDemand; loads: readonly StrapLoad[] }): BeamDemand {
   const { L, base } = o;
-  const xs = [...new Set([...Array.from({ length: 33 }, (_, i) => (i / 32) * L), ...o.loads.map((l) => (l.reversed ? L - l.along : l.along)), o.halves[0], L - o.halves[1]].map((x) => Math.round(x * 1e4) / 1e4))].sort((p, q) => p - q);
+  const xs = [...new Set([...Array.from({ length: 33 }, (_, i) => (i / 32) * L), ...o.loads.map((l) => (l.reversed ? L - l.along : l.along)), o.halves[0], L - o.halves[1], ...(base?.env ?? []).map((e) => e.x).filter((x) => x >= 0 && x <= L)].map((x) => Math.round(x * 1e4) / 1e4))].sort((p, q) => p - q);
   const names = [...new Set(o.loads.flatMap((l) => l.demand.combos.map((k) => k.combo)))];
   const at = (combo: string, x: number) => o.loads.reduce((acc, l) => {
     const k = l.demand.combos.find((q) => q.combo === combo);
@@ -43,7 +43,8 @@ export function strapDemand(o: { key: string; name: string; level?: string; L: n
     const env = base?.env ?? [];
     if (!env.length) return { pos: 0, neg: 0, v: 0 };
     const j = env.findIndex((e) => e.x >= x - 1e-9);
-    if (j <= 0) return env[0]!;
+    if (j < 0) return env.at(-1)!;
+    if (j === 0) return env[0]!;
     const a = env[j - 1]!, b = env[j]!, t = (x - a.x) / Math.max(b.x - a.x, 1e-9);
     return { pos: a.pos + t * (b.pos - a.pos), neg: a.neg + t * (b.neg - a.neg), v: a.v + t * (b.v - a.v) };
   };
