@@ -38,7 +38,7 @@ const inside = (l: LineLayout) => {
 };
 
 describe('a line\'s continuous bars in 3D', () => {
-  it.skip('known wrong result: #2670 lie inside every span they run through when the widths change along the line', () => {
+  it('lie inside every span they run through when the widths change along the line', () => {
     const l = line([0.6, 0.3], [6, 3]);
     expect(new Set(l.spans.map((s) => s.b))).toEqual(new Set([0.6, 0.3]));
     expect(l.bars.some((b) => b.kind === 'continuous')).toBe(true);

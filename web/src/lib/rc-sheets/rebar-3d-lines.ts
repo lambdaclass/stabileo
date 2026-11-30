@@ -49,7 +49,7 @@ export function lineSlots(l: LineLayout): Map<LineBar, Place[]> {
       return taken.map((q) => ({ s: q.x - b / 2, dv: q.depth - d0 }));
     };
     if (cont && !out.has(cont)) {
-      const x = l.length / 2, slots = layout(x, []);
+      const narrow = l.spans.reduce((p, q) => (q.b < p.b ? q : p)), x = (narrow.x0 + narrow.x1) / 2, slots = layout(x, []);
       out.set(cont, placeIn(slots, slots.slice(0, cont.bars.count), widthAt(x)));
     }
     const flangeOf = (bar: LineBar): number[] | null => {
