@@ -1424,6 +1424,7 @@ const en: Record<string, string> = {
   'flex.pick.armed': 'Click a member in the model, at the station you want to take.',
   'flex.pick.needsResults': 'Solve the model first: the demand comes from the results.',
   'flex.pick.noForces': 'That member has no computed forces.',
+  'flex.pick.envelope': 'An envelope is no state of equilibrium: choose a case or a combination to take the demand from a member.',
   'flex.pick.took': 'Loads taken from member {el}, at {pct} % along it. They stay editable.',
   'flex.in.cover': 'Cover to bar center',
   'flex.in.stirrup': 'Stirrup',

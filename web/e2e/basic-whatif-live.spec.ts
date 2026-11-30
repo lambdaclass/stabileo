@@ -715,8 +715,7 @@ for (const inclined of [true, false]) {
   });
 }
 
-test('@slow known wrong result: #1927 the flexure check takes no demand from an envelope, which is no load state', async ({ page }) => {
-  test.fail(true, 'known wrong result: #1927');
+test('@slow #1927 the flexure check takes no demand from an envelope, which is no load state', async ({ page }) => {
   await loadTwoPointEnvelope(page);
   await openAdvancedFunction(page, 'cirsocFlex');
   const mu = page.getByText('Mu [kN·m]', { exact: true }).locator('..').locator('input');

@@ -1064,6 +1064,7 @@ const fr: Translations = {
   'flex.pick.armed': 'Cliquez sur une barre du modèle, à l\'abscisse que vous voulez reprendre.',
   'flex.pick.needsResults': 'Calculez d\'abord le modèle : la sollicitation provient des résultats.',
   'flex.pick.noForces': 'Cette barre n\'a pas d\'efforts calculés.',
+  'flex.pick.envelope': 'Une enveloppe n\'est pas un état d\'équilibre : choisissez un cas ou une combinaison pour prendre la sollicitation d\'une barre.',
   'flex.pick.took': 'Sollicitations reprises de la barre {el}, à {pct} % de sa longueur. Elles restent modifiables.',
   'flex.in.cover': 'Enrobage à l\'axe des barres',
   'flex.in.stirrup': 'Cadre',

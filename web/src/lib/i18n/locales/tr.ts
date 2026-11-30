@@ -1073,6 +1073,7 @@ const tr: Translations = {
   'flex.pick.armed': 'Modelde, almak istediğiniz istasyonda bir çubuğa tıklayın.',
   'flex.pick.needsResults': 'Önce modeli çözün: tesirler sonuçlardan gelir.',
   'flex.pick.noForces': 'Bu çubuk için hesaplanmış iç kuvvet yok.',
+  'flex.pick.envelope': 'Zarf bir denge durumu değildir: bir elemandan tasarım etkisini almak için bir yükleme veya kombinasyon seçin.',
   'flex.pick.took': 'Yükler {el} çubuğundan, boyunun %{pct} noktasından alındı. Düzenlenebilir kalırlar.',
   'flex.in.cover': 'Donatı eksenine pas payı',
   'flex.in.stirrup': 'Etriye',

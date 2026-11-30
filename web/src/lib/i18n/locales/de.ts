@@ -1064,6 +1064,7 @@ const de: Translations = {
   'flex.pick.armed': 'Klicken Sie im Modell auf einen Stab, an der Stelle, die Sie übernehmen möchten.',
   'flex.pick.needsResults': 'Berechnen Sie zuerst das Modell: Die Beanspruchung stammt aus den Ergebnissen.',
   'flex.pick.noForces': 'Für diesen Stab liegen keine berechneten Schnittgrößen vor.',
+  'flex.pick.envelope': 'Eine Umhüllende ist kein Gleichgewichtszustand: Wählen Sie einen Lastfall oder eine Kombination, um die Beanspruchung eines Stabs zu übernehmen.',
   'flex.pick.took': 'Lasten aus Stab {el} übernommen, bei {pct} % seiner Länge. Sie bleiben bearbeitbar.',
   'flex.in.cover': 'Achsabstand der Bewehrung',
   'flex.in.stirrup': 'Bügel',

@@ -1417,6 +1417,7 @@ const es: Record<string, string> = {
   'flex.pick.armed': 'Hacé click en una barra del modelo, en la sección que quieras tomar.',
   'flex.pick.needsResults': 'Primero calculá el modelo: las solicitaciones salen de los resultados.',
   'flex.pick.noForces': 'Esa barra no tiene esfuerzos calculados.',
+  'flex.pick.envelope': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para tomar la solicitación de una barra.',
   'flex.pick.took': 'Cargas tomadas de la barra {el}, al {pct} % de su largo. Se pueden editar.',
   'flex.in.cover': 'Recubrimiento a eje',
   'flex.in.stirrup': 'Estribo',

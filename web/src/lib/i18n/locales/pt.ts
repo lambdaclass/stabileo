@@ -7148,6 +7148,7 @@ const pt: Translations = {
   'flex.pick.armed': 'Clique numa barra do modelo, na seção que quiser usar.',
   'flex.pick.needsResults': 'Calcule o modelo primeiro: os esforços vêm dos resultados.',
   'flex.pick.noForces': 'Essa barra não tem esforços calculados.',
+  'flex.pick.envelope': 'Uma envoltória não é um estado de equilíbrio: escolha um caso ou uma combinação para tomar a solicitação de uma barra.',
   'flex.pick.took': 'Cargas tomadas da barra {el}, a {pct} % do seu comprimento. Podem ser editadas.',
   'flex.in.cover': 'Cobrimento ao eixo',
   'flex.in.stirrup': 'Estribo',
