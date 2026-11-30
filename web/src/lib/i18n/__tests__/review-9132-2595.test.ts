@@ -29,3 +29,12 @@ it('translates Tabla 22.4.2.1 as Tabella', () => {
   expect(text).toMatch(/Tabella 22\.4\.2\.1/);
   expect(text).not.toMatch(/Tabla/);
 });
+
+it.fails('known wrong result: #2595 — the plane DSM banner names the X–Z plane degrees of freedom ux, uz, θy', () => {
+  expect(italian['dsm.mode2dBanner3dof']).toContain('(ux, uz, θy)');
+});
+
+it.fails('known wrong result: #2595 — the column face-bar limit names bars per face, not beam skin reinforcement', () => {
+  expect(italian['design.batch.perFaceOutOfRange']).toMatch(/^Barre per faccia \{perFace\}/);
+  expect(italian['design.batch.perFaceOutOfRange']).not.toMatch(/di pelle/);
+});
