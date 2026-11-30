@@ -104,9 +104,10 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
   const y = barHeights(plan.cover);
   const out: PlanIntegrity[] = [];
   const touches = (b: LevelGeometry['beams'][number], k: LevelGeometry['columns'][number]) => {
-    const dx = b.x2 - b.x1, dy = b.y2 - b.y1, l2 = dx * dx + dy * dy;
-    const t = l2 > 0 ? Math.max(0, Math.min(1, ((k.x - b.x1) * dx + (k.y - b.y1) * dy) / l2)) : 0;
-    return Math.hypot(b.x1 + t * dx - k.x, b.y1 + t * dy - k.y) <= Math.max(k.b, k.h) / 2 + b.b / 2 + TOL;
+    const off = (t: number) => Math.hypot(Math.max(0, Math.abs(b.x1 + t * (b.x2 - b.x1) - k.x) - k.b / 2), Math.max(0, Math.abs(b.y1 + t * (b.y2 - b.y1) - k.y) - k.h / 2));
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 80; i++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (off(m1) <= off(m2)) hi = m2; else lo = m1; }
+    return Math.min(off(0), off(1), off((lo + hi) / 2)) <= b.b / 2 + TOL;
   };
   for (const k of geom.columns.filter((q) => q.b > 0 && q.h > 0 && !geom.beams.some((b) => touches(b, q)))) {
     const host = plan.panels.filter((p) => k.x >= p.rect.x0 - TOL && k.x <= p.rect.x1 + TOL && k.y >= p.rect.y0 - TOL && k.y <= p.rect.y1 + TOL);
@@ -116,7 +117,11 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
       const at = (dd: PlanDir) => (dd === 'x' ? k.x : k.y), ext = (dd: PlanDir) => (dd === 'x' ? k.b : k.h);
       const core: [number, number] = [at(d) - ext(d) / 2 + inset, at(d) + ext(d) / 2 - inset];
       const across: [number, number] = [at(a) - ext(a) / 2 + inset, at(a) + ext(a) / 2 - inset];
-      if (core[1] - core[0] < TOL || across[1] - across[0] < TOL) continue;
+      const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
+      if (core[1] - core[0] < TOL || across[1] - across[0] < TOL) {
+        out.push({ x: k.x, y: k.y, dir: d, bars: 0, required, dia });
+        continue;
+      }
       const slab: [number, number] = [Math.min(...host.map((p) => lo(p.rect, d))) + plan.cover, Math.max(...host.map((p) => hi(p.rect, d))) - plan.cover];
       const h = Math.min(...host.map((p) => p.h));
       const bottomRuns = (pk: SlabPackage) => (pk.dir === d && pk.layer === 'bottom' ? pk.runs.filter((r) => r.face === 'bottom') : []);
@@ -133,7 +138,6 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
         return barPositions(pk).filter((v) => v >= across[0] - 1e-9 && v <= across[1] + 1e-9 && continuous(v, from, to)).length;
       };
       let bars = plan.packages.reduce((t, pk) => t + through(pk), 0);
-      const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
       if (bars < required) {
         const width = across[1] - across[0];
         const l = plan.lap(dia, false, h, width);

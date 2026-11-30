@@ -18,7 +18,7 @@ const at = (p: ReturnType<typeof plan>, x: number, y: number) => p.integrity.fil
 const beamY = (x: number): PlanBeam => ({ x1: x, y1: 0, x2: x, y2: 6, b: 0.2, kind: 'beam' });
 
 describe('integrity bars at a column no beam touches, by the footprints', () => {
-  it.skip('known wrong result: #2670 a beam clear of a narrow column\'s side does not excuse its integrity bars', () => {
+  it('a beam clear of a narrow column\'s side does not excuse its integrity bars', () => {
     const p = plan([{ x: 3, y: 3, b: 0.3, h: 0.9 }], [beamY(3.5)]);
     expect(at(p, 3, 3).map((k) => k.dir).sort()).toEqual(['x', 'y']);
     expect(at(p, 3, 3).every((k) => k.bars >= k.required)).toBe(true);
@@ -32,7 +32,7 @@ describe('integrity bars at a column no beam touches, by the footprints', () => 
     expect(at(plan([{ x: 3, y: 3, b: 0.3, h: 0.9 }], [beamY(3)]), 3, 3)).toEqual([]);
   });
 
-  it.skip('known wrong result: #2670 a column whose core is too narrow for the bars fails its integrity check rather than skipping it', () => {
+  it('a column whose core is too narrow for the bars fails its integrity check rather than skipping it', () => {
     const p = plan([{ x: 3, y: 3, b: 0.08, h: 0.4 }]);
     const ks = at(p, 3, 3);
     expect(ks.map((k) => k.dir).sort()).toEqual(['x', 'y']);
