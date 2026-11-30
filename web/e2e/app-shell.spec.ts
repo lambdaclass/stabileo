@@ -298,6 +298,10 @@ test.describe('@smoke examples and tutorials', () => {
     await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(8);
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('href', 'https://www.youtube.com/@stabileoapp');
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('target', '_blank');
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('[data-testid="tutorials-dialog"]'));
+    expect(await inside(), 'the dialog takes the keyboard when it opens').toBe(true);
+    for (let i = 0; i < 12; i++) await page.keyboard.press(i % 3 ? 'Tab' : 'Shift+Tab');
+    expect(await inside(), 'and keeps it while it is open').toBe(true);
   });
 
   test('Project no longer holds the examples or the tutorials', async ({ page }) => {
