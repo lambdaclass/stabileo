@@ -1358,7 +1358,7 @@ const steelIt: Translations = {
   "c301.refuse.noShearLag": "il collegamento non dà U: servono U, tutti gli elementi collegati, una piastra saldata oppure x̄ e L (D.3)",
   "c301.refuse.unknownShape": "la forma della sezione «{shape}» non ha classificazione nella Tabella B.4.1a",
   "c301.refuse.elementInvalid": "l’elemento compresso «{kind}» non è valido per la Tabella B.4.1a",
-  "c301.refuse.qNonPositive": "il rapporto adimensionale tra area efficace e area lorda risulta Qa = Aeff/Ag = {Qa} è ≤ 0 (A = {A} mm², Σ(b − be)·t = {lost} mm²). Verifica la coerenza tra area della sezione, larghezze e spessori degli elementi compressi (§E.7).",
+  "c301.refuse.qNonPositive": "il rapporto adimensionale tra area efficace e area lorda risulta Qa = Aeff/Ag = {Qa} ≤ 0 (A = {A} mm², Σ(b − be)·t = {lost} mm²). Verifica la coerenza tra area della sezione, larghezze e spessori degli elementi compressi (§E.7).",
   "c301.refuse.fcrAboveFy": "Fcr = {Fcr} MPa > Fy = {Fy} MPa: la capacità a compressione supererebbe il carico di schiacciamento",
   "c301.refuse.chsTooSlender": "D/t = {Dt} > 0,45·E/Fy = {lim}: E.7.2(c) non copre questo tubo",
   "c301.refuse.e4NoJCw": "§E.4: kz·Lz > ky·L e mancano J o Cw per l’instabilità torsionale",

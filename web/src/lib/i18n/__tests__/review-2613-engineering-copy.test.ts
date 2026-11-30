@@ -71,7 +71,7 @@ it.each([
   ["it", "steps.m.cuts.help", "gli estremi del momento cercati agli estremi dei tratti, su entrambi i lati delle discontinuità e negli zeri interni del taglio"],
   ["it", "steel.assume.noTests", "Sono disponibili benchmark automatici e test per singoli articoli. Resta da completare la validazione professionale indipendente."],
   ["it", "regulations.problem.experimentalAdapter", "per il ruolo selezionato questo adattatore registra la norma senza eseguire la verifica. I risultati sperimentali degli adattatori operativi richiedono validazione professionale."],
-  ["it", "c301.refuse.qNonPositive", "il rapporto adimensionale tra area efficace e area lorda risulta Qa"],
+  ["it", "c301.refuse.qNonPositive", "il rapporto adimensionale tra area efficace e area lorda risulta Qa = Aeff/Ag = {Qa} ≤ 0 (A = "],
   ["it", "c301.refuse.e6Connector", "bulloni serrati a contatto (E.6.1), oppure saldature o bulloni precaricati (E.6.2)"],
 ] as const)('known wrong result: #2613 — lesson %s / %s', (locale, key, expected) => {
   expect(allDictFor(locale)[key]).toContain(expected);
