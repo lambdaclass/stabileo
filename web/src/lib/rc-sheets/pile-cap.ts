@@ -144,9 +144,19 @@ export function pileLoads(cols: ReadonlyArray<CapColumn>, acts: ReadonlyArray<Fo
     if (b.axis === 'x') Sx = -weight * gx; else Sy = -weight * gy;
     if (b.kind === 'strap') { const v = (Math.abs(q.N) * e + w) / Math.max(0.1, (b.L ?? 0) - e); V += v; N += v; }
   }
-  const sxx = piles.reduce((t, p) => t + (p[0] - gx) ** 2, 0), syy = piles.reduce((t, p) => t + (p[1] - gy) ** 2, 0);
-  const unheld = Math.max(sxx > 1e-9 ? 0 : Math.abs(Sx), syy > 1e-9 ? 0 : Math.abs(Sy));
-  return { R: piles.map((p) => N / n + (sxx > 1e-9 ? (Sx * (p[0] - gx)) / sxx : 0) + (syy > 1e-9 ? (Sy * (p[1] - gy)) / syy : 0)), V, unheld };
+  const { a, b, unheld } = groupMoments(piles.map((p) => [p[0] - gx, p[1] - gy] as P2), Sx, Sy);
+  return { R: piles.map((p) => N / n + a * (p[0] - gx) + b * (p[1] - gy)), V, unheld };
+}
+
+/** The linear pile-load field a + b that a group about its centroid takes for the moments Sx = ΣR·x and Sy = ΣR·y, Σxy included; `unheld` is the moment about the axis the piles stand in one line along, or all of it on a single pile. */
+export function groupMoments(at: readonly P2[], Sx: number, Sy: number): { a: number; b: number; unheld: number } {
+  const sxx = at.reduce((t, p) => t + p[0] ** 2, 0), syy = at.reduce((t, p) => t + p[1] ** 2, 0), sxy = at.reduce((t, p) => t + p[0] * p[1], 0);
+  const trace = sxx + syy, det = sxx * syy - sxy * sxy;
+  if (trace <= 1e-9) return { a: 0, b: 0, unheld: Math.hypot(Sx, Sy) };
+  if (det > 1e-9 * trace * trace) return { a: (Sx * syy - Sy * sxy) / det, b: (Sy * sxx - Sx * sxy) / det, unheld: 0 };
+  const len = sxx >= syy ? Math.hypot(sxx, sxy) : Math.hypot(sxy, syy), ux = (sxx >= syy ? sxx : sxy) / len, uy = (sxx >= syy ? sxy : syy) / len;
+  const held = (Sx * ux + Sy * uy) / trace;
+  return { a: held * ux, b: held * uy, unheld: Math.abs(Sx * uy - Sy * ux) };
 }
 
 /** The mesh of a deep cap, spread over it, carries at least this share of its ties' steel; the rest is in bands over the piles. */
