@@ -26,7 +26,7 @@ describe('#2670 the wall shear line reads demand, capacity, ratio and combinatio
       const r = rulesFor(code).wallRow(wall, ctx, mesh, f);
       const line = r.verifications.find((v) => v.label.includes('wallShear'))!;
       const step = r.steps.flatMap((g) => g.steps).find((s) => s.label.includes('rcSheets.s.vu'))!;
-      const governing = wall.combos.find((k) => step.value.includes(`(${k.combo})`))!;
+      const governing = wall.combos.find((k) => (step.value ?? "").includes(`(${k.combo})`))!;
       expect(governing).toBeDefined();
       expect(kN(line.demand)).toBeCloseTo(governing.vu, 2);
       expect(kN(step.value)).toBeCloseTo(governing.vu, 2);
