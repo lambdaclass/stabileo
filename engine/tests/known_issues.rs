@@ -3674,3 +3674,26 @@ fn a_deep_member_keeps_the_unbounded_mode_warning_for_the_slender_ones_beside_it
         assert_eq!(has_modes_and_gaps(&for_3d(&space, analysis)), (false, true));
     }
 }
+
+#[test]
+fn plastic_review_1927_short_diagonal_load_governs_when_it_adds_enough_compression() {
+    use dedaliano_engine::certify::exact::{q, qi};
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = plastic_review_fixture("partial");
+    for load in &mut input.solver.loads {
+        if let SolverLoad::AxialDistributed(l) = load {
+            l.q_i = -50.0;
+            l.q_j = -50.0;
+        }
+    }
+    let exact = 2.0 * std::f64::consts::SQRT_2 - 2.0;
+    let lp = limit_analysis_2d_input(&input).unwrap();
+    assert!((lp.lambda - exact).abs() <= 1e-12 * exact, "{}", lp.lambda);
+    match certified_limit_2d(&input) {
+        Ok(r) => {
+            assert!((q(r.lambda).unwrap() + qi(2)).pow(2) < qi(8), "{}", r.lambda);
+            assert!((q(r.lambda_upper).unwrap() + qi(2)).pow(2) > qi(8), "{}", r.lambda_upper);
+        }
+        Err(e) => assert!(e.contains("PL-2D-INVARIANCE"), "{e}"),
+    }
+}
