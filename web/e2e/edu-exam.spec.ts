@@ -587,7 +587,7 @@ test('@smoke known wrong result: #1927 — assigning an edited exercise keeps it
   await context.close();
 });
 
-test.fixme('@smoke known wrong result: #1927 — assigning a parametric exercise before the engine has loaded opens the dialog once it loads', async ({ browser }) => {
+test('@smoke known wrong result: #1927 — assigning a parametric exercise before the engine has loaded opens the dialog once it loads', async ({ browser }) => {
   const backend = new Backend();
   const context = await browser.newContext();
   let release!: () => void;

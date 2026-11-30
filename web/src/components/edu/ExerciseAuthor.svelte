@@ -341,8 +341,8 @@
   });
 
 
-  function showVariants() {
-    if (!draft) return;
+  async function showVariants() {
+    if (!draft || !(await engineLoaded())) return;
     variantLint = lintVariants(draft);
     previewVariants = Array.from({ length: 3 }, () => {
       const ex = variantOf(draft, Math.floor(Math.random() * 2 ** 32));
@@ -352,10 +352,22 @@
     });
   }
 
-  function variantsOk(): boolean {
+  async function engineLoaded(): Promise<boolean> {
+    try { await initSolver(); return true; }
+    catch { variantLint = { problems: [t('edu.engineNotReady')], checked: 0 }; return false; }
+  }
+
+  async function variantsOk(): Promise<boolean> {
     if (!draft || !parametric) return true;
-    variantLint = lintVariants(draft);
+    const checking = draft;
+    if (!(await engineLoaded()) || checking !== draft) return false;
+    variantLint = lintVariants(checking);
     return variantLint.problems.length === 0;
+  }
+
+  async function whenVariantsOk(action: (ex: EduExerciseSpec) => void) {
+    const checking = draft;
+    if (checking && await variantsOk() && checking === draft) action(checking);
   }
   const hasQuestions = $derived(
     (draft?.supports.length ?? 0) + (draft?.characteristics.length ?? 0) +
@@ -396,21 +408,22 @@
   let shareLink = $state('');
 
   function save() {
-    if (!draft || !variantsOk()) return;
-    const { ok } = saveToLibrary(draft);
-    saveMsg = ok ? t('edu.author.saved') : t('edu.author.saveFailed');
-    if (ok) onsaved(draft);
+    void whenVariantsOk((ex) => {
+      const { ok } = saveToLibrary(ex);
+      saveMsg = ok ? t('edu.author.saved') : t('edu.author.saveFailed');
+      if (ok) onsaved(ex);
+    });
   }
 
   function download() {
-    if (!draft || !variantsOk()) return;
-    saveFile(`${draft.id}.stabileo-ej.json`, () => new Blob([toFile(draft)], { type: 'application/json' }));
+    void whenVariantsOk((ex) => saveFile(`${ex.id}.stabileo-ej.json`, () => new Blob([toFile(ex)], { type: 'application/json' })));
   }
 
   function share() {
-    if (!draft || !variantsOk()) return;
-    shareLink = toShareLink(draft, location.origin + location.pathname);
-    navigator.clipboard?.writeText(shareLink).catch(() => {});
+    void whenVariantsOk((ex) => {
+      shareLink = toShareLink(ex, location.origin + location.pathname);
+      navigator.clipboard?.writeText(shareLink).catch(() => {});
+    });
   }
 
   let importError = $state('');
@@ -947,7 +960,7 @@
         -->
         <button
           class="btn-ghost"
-          onclick={() => draft && variantsOk() && onpreview(draft)}
+          onclick={() => whenVariantsOk(onpreview)}
           disabled={problems.length > 0 || !hasQuestions}
           data-testid="edu-preview-student"
         >{t('edu.author.previewAsStudent')}</button>
@@ -956,7 +969,7 @@
         {#if onassign}
           <button
             class="btn-ghost"
-            onclick={() => draft && variantsOk() && onassign(draft)}
+            onclick={() => onassign && whenVariantsOk(onassign)}
             disabled={problems.length > 0 || !hasQuestions}
             data-testid="edu-author-assign"
           >{t('exam.assign.open')}</button>

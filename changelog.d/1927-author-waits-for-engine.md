@@ -1,0 +1,1 @@
+Exercise authoring: Assign, Preview, Save, Download, Share and Show variants on a parametric exercise now wait for the calculation engine to load before checking the variants. Clicked earlier, every variant failed to solve and the action silently did nothing.
