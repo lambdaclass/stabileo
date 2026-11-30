@@ -14,7 +14,7 @@ export interface PlanLabelPlace { at: Pt; box: Box }
 
 export interface PlanTextSize { char: number; height: number; gap: number; legChar?: number; legHeight?: number }
 
-const ALONG = [0.5, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((i) => [0.5 - i * 0.05, 0.5 + i * 0.05])];
+const ALONG = [0.5, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.5 - i * 0.05, 0.5 + i * 0.05])];
 /** What a label crossing each thing costs: a label or a leg length, a rod, a distribution line's arrow, the dashed line itself. */
 const COST = { box: 6, rod: 3, tip: 4, band: 1 };
 
@@ -66,8 +66,7 @@ export function placePlanLabels(bars: readonly PlanBarDrawing[], text: (b: PlanB
     const fixed = horizontal ? a[1] : a[0];
     let best: { place: PlanLabelPlace; score: number } | null = null;
     for (const t of ALONG) {
-      const u = Math.min(Math.max(lo + t * (hi - lo), lo + w / 2), hi - w / 2);
-      const mid = hi - lo < w ? (lo + hi) / 2 : u;
+      const mid = hi - lo < w ? hi - w / 2 + t * (w - (hi - lo)) : Math.min(Math.max(lo + t * (hi - lo), lo + w / 2), hi - w / 2);
       for (const side of [1, -1]) {
         const place: PlanLabelPlace = horizontal
           ? ((y) => ({ at: [mid, y] as Pt, box: { x0: mid - w / 2, y0: y, x1: mid + w / 2, y1: y + h } }))(side > 0 ? fixed + s.gap : fixed - s.gap - h)

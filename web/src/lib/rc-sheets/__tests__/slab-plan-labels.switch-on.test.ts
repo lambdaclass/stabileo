@@ -37,7 +37,7 @@ describe('the level plan\'s layers', () => {
     }
   });
 
-  it.skip('known wrong result: #2670 keeps each package label beside its own bar and clear of every other label and leg length', () => {
+  it('keeps each package label beside its own bar and clear of every other label and leg length', () => {
     const bars = planDrawing(plan, { base: true, bottom: true, top: true }, fmt);
     const places = placePlanLabels(bars, (b) => `${b.mark} · ${b.label}`, (m) => String(Math.round(m * 100)), size);
     const boxes = bars.map((b) => places.get(b.id)!.box);
@@ -76,7 +76,7 @@ describe('a package label wider than its bar\'s longest leg', () => {
   } as unknown as PlanBarDrawing;
   const text = () => 'X'.repeat(20);
 
-  it.skip('known wrong result: #2670 slides along past its bar until it clears a box over one end', () => {
+  it('slides along past its bar until it clears a box over one end', () => {
     const box = placePlanLabels([bar], text, () => '10', size, [{ x0: -0.3, y0: 0.03, x1: 0, y1: 0.2 }]).get('wide')!.box;
     expect(overlap(box, { x0: -0.3, y0: 0.03, x1: 0, y1: 0.2 })).toBe(false);
     expect(box.y0).toBeCloseTo(size.gap, 9);
