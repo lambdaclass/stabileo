@@ -3,7 +3,7 @@ import { cageLegs, dropRect } from './footing-punching';
 import type { FootingPlan } from './footing-mechanics';
 import { footingDetail, type FootingDetail, type FootingLayerBars } from './footing-detail';
 import { meshSpan } from './footing-mesh';
-import { extraPositions } from './footing-group';
+import { extraPositions, topLayerZ } from './footing-group';
 import type { FootingMesh, FootingRow, GroupExtra } from './footing-types';
 import type { DowelRow } from './footing-dowels';
 
@@ -37,12 +37,10 @@ export function groupDetail(r: Row, R: BendRules): GroupDetail {
   const a = r.adopted, c = r.cover;
   const lowerDia = (r.layers.lower === 'x' ? a.x.dia : a.y.dia) / 1000;
   const tx = a.tops?.x, ty = a.tops?.y;
-  const topLower = a.B >= a.L ? 'x' : 'y';
-  const topLowerDia = ((topLower === 'x' ? tx : ty)?.dia ?? 0) / 1000;
   const zOf = (dir: 'x' | 'y', face: 'bottom' | 'top', dia: number) => {
     const db = dia / 1000;
     if (face === 'bottom') return c + (r.layers.lower === dir ? db / 2 : lowerDia + db / 2);
-    return a.h - c - (topLower === dir || !topLowerDia ? db / 2 : topLowerDia + db / 2);
+    return topLayerZ(a, c, dir, dia);
   };
   const shapeOf = (dir: 'x' | 'y', face: 'bottom' | 'top', dia: number) => {
     const len = (dir === 'x' ? a.B : a.L) - 2 * c;

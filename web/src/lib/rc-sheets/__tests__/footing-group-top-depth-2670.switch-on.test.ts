@@ -15,7 +15,7 @@ const g: FootingGroup = { kind: 'mat', members: [column(1, 0, 0), column(2, 6, 0
 const top = { dia: 16, spacing: 0.15 };
 
 describe('#2670: a mat\'s top bars carry hogging at the depth they are laid at', () => {
-  it.skip('known wrong result: #2670 reads the outer top direction at h − c − Ø/2 and the crossing one a bar lower', () => {
+  it('reads the outer top direction at h − c − Ø/2 and the crossing one a bar lower', () => {
     const a: FootingAdopted = { B: 8, L: 8, h: 0.6, ex: 3, ey: 3, x: { dia: 12, spacing: 0.15 }, y: { dia: 12, spacing: 0.15 }, tops: { x: top, y: top }, columns: {} };
     const r = analyseGroup(g, ctx, a, code), { capOf } = stripReading(ctx, a.h, code);
     const zOf = { x: 0.6 - 0.05 - 0.008, y: 0.6 - 0.05 - 0.016 - 0.008 };
@@ -26,7 +26,7 @@ describe('#2670: a mat\'s top bars carry hogging at the depth they are laid at',
     }
   });
 
-  it.skip('known wrong result: #2670 puts the y direction outside when the mat is longer along y', () => {
+  it('puts the y direction outside when the mat is longer along y', () => {
     const a: FootingAdopted = { B: 8, L: 9, h: 0.6, ex: 3, ey: 3, x: { dia: 12, spacing: 0.15 }, y: { dia: 12, spacing: 0.15 }, tops: { x: top, y: top }, columns: {} };
     const r = analyseGroup(g, ctx, a, code), { capOf } = stripReading(ctx, a.h, code);
     const zOf = { y: 0.6 - 0.05 - 0.008, x: 0.6 - 0.05 - 0.016 - 0.008 };

@@ -232,6 +232,12 @@ function spanOf(cols: readonly Placed[], dir: Axis, S: number): { span: number; 
   return { span, overhang: xs.length ? Math.max(xs[0]! + S / 2, S / 2 - xs[xs.length - 1]!) : 0 };
 }
 
+/** A group's top bar centre above the base, m: the longer direction outermost under the top cover, the other under it. */
+export function topLayerZ(a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'tops'>, cover: number, dir: Axis, dia: number): number {
+  const outer: Axis = a.B >= a.L ? 'x' : 'y', outerDia = (a.tops?.[outer]?.dia ?? 0) / 1000, db = dia / 1000;
+  return a.h - cover - (outer === dir || !outerDia ? db / 2 : outerDia + db / 2);
+}
+
 export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopted, code: FootingRowCode): GroupAnalysis {
   const ref = g.members[0]!, cr = critOf(c);
   const lever = leverOf(ref, a.h), stub = lever - a.h;
@@ -307,7 +313,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const E = groupModulus(c.fc), ks = ref.soil?.subgrade ?? null;
   const strips: GroupStrip[] = bands.map((b, i) => {
     const r = read[i]!, width = b.hi - b.lo, d = dOf(b.dir), S = b.dir === 'x' ? a.B : a.L;
-    const dTop = a.h - c.cover - (a.tops?.[b.dir]?.dia ?? 12) / 2000;
+    const dTop = topLayerZ(a, c.cover, b.dir, a.tops?.[b.dir]?.dia ?? 12);
     const asB = bottomPerM[b.dir] * width + extraIn(a, b.dir, 'bottom', b.lo, b.hi), asT = topPerM[b.dir] * width + extraIn(a, b.dir, 'top', b.lo, b.hi);
     const { span, overhang } = spanOf(b.cols, b.dir, S);
     const Lo = ks ? characteristicLength(E, a.h, ks) : null;
