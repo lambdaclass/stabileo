@@ -601,7 +601,9 @@ test('@smoke known wrong result: #1927 — assigning a parametric exercise befor
   await teacher.getByTestId('edu-author-assign').click();
   release();
   await expect(teacher.getByTestId('assign-save')).toBeVisible();
-  await expect(teacher.getByTestId('param-lint-ok')).toBeVisible();
+  await expect(teacher.getByTestId('param-lint-ok')).toBeAttached();
+  await expect(teacher.getByTestId('param-lint-ok')).toContainText('5 variants checked');
+  await expect(teacher.getByTestId('param-lint-bad')).toHaveCount(0);
   await teacher.getByTestId('assign-save').click();
   await expect(teacher.getByTestId('assign-link')).toBeVisible();
   expect([...backend.assignments.values()][0]?.exercise).toMatchObject({ exercise: { id: SPEC.id, params: PARAMS } });
