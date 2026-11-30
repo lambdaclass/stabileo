@@ -191,7 +191,9 @@ describe('pieces of each family', () => {
     expect(bx.count).toBe(layerPositions(4, r.adopted.bottomX.spacing, 0.02 + r.adopted.bottomX.dia / 2000).n);
     expect(developedLength(bx.shape)).toBeCloseTo(5 - 0.04, 9);
     const tx = e!.pieces.find((p) => p.kind === 'slabTop')!;
-    expect(tx.shape.pts[0]).toEqual([0, expect.closeTo(-(0.15 - 0.04), 9)]);
+    const rad = r.adopted.topX.dia / 2000;
+    expect(rad).toBe(0.004);
+    expect(tx.shape.pts[0]).toEqual([expect.closeTo(rad, 9), expect.closeTo(-(0.15 - 0.04 - 2 * rad), 9)]);
   });
 
   it('a level with a slab plan schedules its packages, which cross panels, instead of the panels\' layers', () => {

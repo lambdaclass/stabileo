@@ -8,7 +8,7 @@ const cover = 0.02;
 const rows = level().rows;
 
 describe('#2670 a downturned top slab bar keeps its cover on the outside of the steel', () => {
-  it.skip.each(['topX', 'topY'] as const)('known wrong result: #2670 the %s legs stand one radius inside the cover line and end above the bottom cover', (f) => {
+  it.each(['topX', 'topY'] as const)('the %s legs stand one radius inside the cover line and end above the bottom cover', (f) => {
     let hooked = 0;
     for (const r of rows) {
       const l = slabLayer(r, f, cover, R);

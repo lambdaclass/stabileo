@@ -180,16 +180,23 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   return r.pier ? { key: r.key, name: `${r.pier.name} (${r.name})`, level: r.level, family: 'wall', pieces } : { key: r.key, name: r.name, level: r.level, family: 'column', pieces };
 }
 
+export function slabLayerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {
+  const top = f.startsWith('top'), outer = f.endsWith('X');
+  const od = a[top ? 'topX' : 'bottomX'].dia / 1000, own = a[f].dia / 1000;
+  const fromFace = cover + (outer ? own / 2 : od + own / 2);
+  return top ? h - fromFace : fromFace;
+}
+
 export function slabLayer(r: SlabRow, f: SlabFace, cover: number, R: BendRules): { across: number[]; shape: BarShape } | null {
   const m = r.adopted[f];
   if (!m.dia || m.spacing <= 0) return null;
   const alongX = f.endsWith('X');
   const run = slabBarRun(alongX ? r.lx : r.ly, cover);
   if (!run) return null;
-  const len = run.length;
-  const legs = r.h - 2 * cover;
+  const len = run.length, rad = m.dia / 2000;
+  const legs = slabLayerHeight(r.h, f, r.adopted, cover) - cover - rad;
   const shape = f.startsWith('top') && legs > hookLeg(90, m.dia, R.mandrel(m.dia, 'longitudinal'), 0)
-    ? { pts: [[0, -legs], [0, 0], [len, 0], [len, -legs]] as Array<[number, number]>, mandrel: R.mandrel(m.dia, 'longitudinal'), dia: m.dia }
+    ? { pts: [[rad, -legs], [rad, 0], [len - rad, 0], [len - rad, -legs]] as Array<[number, number]>, mandrel: R.mandrel(m.dia, 'longitudinal'), dia: m.dia }
     : straight(len, m.dia, R);
   return { across: layerPositions(alongX ? r.ly : r.lx, m.spacing, cover + m.dia / 2000).at, shape };
 }

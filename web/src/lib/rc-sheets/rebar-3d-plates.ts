@@ -3,9 +3,9 @@ import { dowelGroupOf, dowelGroups, dowelPlaces, type ColumnAxes } from './footi
 import { footingDetail } from './footing-detail';
 import { pileDetail } from './pile-cap-detail';
 import { wallDetail, wallInward, wallUBarX } from './wall-detail';
-import { SLAB_FACES, type SlabFace } from './slab-row';
+import { SLAB_FACES } from './slab-row';
 import { lineBars3d } from './rebar-3d-lines';
-import { ownStrapResults, packageShape, slabLayer, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
+import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
 import { asFoundation, barOf, laid, type Frame, type Rebar3d, type Rebar3dFrames, type Rebar3dRows, type RebarTone, WORLD } from './rebar-3d-geometry';
 import type { ColumnRow } from './column-row';
 import type { FootingRow } from './footing-types';
@@ -40,7 +40,7 @@ export function slabBars3d(rows: Rebar3dRows, frames: Rebar3dFrames, o: PieceOpt
     for (const f of SLAB_FACES) {
       const l = slabLayer(r, f, o.slabCover, R);
       if (!l) continue;
-      const height = layerHeight(r.h, f, r.adopted, o.slabCover), alongX = f.endsWith('X');
+      const height = slabLayerHeight(r.h, f, r.adopted, o.slabCover), alongX = f.endsWith('X');
       const base = { element: r.key, rows: [r.key], family: 'slab' as const, ...levelOf(r.level), kind: f.startsWith('top') ? 'slabTop' as const : 'slabBottom' as const, tone: f as RebarTone, set: `${r.key}:${f}` };
       for (const across of l.across) {
         const place = (u: number, v: number): [number, number, number] => (alongX ? [b.x0 + o.slabCover + u, b.y0 + across, soffit + height + v] : [b.x0 + across, b.y0 + o.slabCover + u, soffit + height + v]);
@@ -51,12 +51,6 @@ export function slabBars3d(rows: Rebar3dRows, frames: Rebar3dFrames, o: PieceOpt
   return out;
 }
 
-function layerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {
-  const top = f.startsWith('top'), outer = f.endsWith('X');
-  const od = a[top ? 'topX' : 'bottomX'].dia / 1000, own = a[f].dia / 1000;
-  const fromFace = cover + (outer ? own / 2 : od + own / 2);
-  return top ? h - fromFace : fromFace;
-}
 
 export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: PieceOptions, R: BendRules): Rebar3d[] {
   const out: Rebar3d[] = [];
