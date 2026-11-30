@@ -26,6 +26,8 @@ export interface WinklerResult {
   M: number[];
   /** Each element's moment at its start and end, kN·m; its shear, kN. */
   Mends: Array<[number, number]>; V: number[];
+  /** Whether the contact pattern settled with some of the strip bearing; otherwise the readings are those of the last pass and hold no equilibrium with the soil. */
+  settled: boolean;
 }
 
 function solveBanded(K: number[][], f: number[], band: number): number[] {
@@ -92,7 +94,7 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
     f[2 * i]! += p.P;
     f[2 * i + 1]! += p.M;
   });
-  let contact = s.map(() => true), u: number[] = [];
+  let contact = s.map(() => true), u: number[] = [], settled = false;
   for (let pass = 0; pass <= n; pass++) {
     const Kc = K.map((r) => [...r]);
     const loads = [...f];
@@ -102,7 +104,8 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
     });
     u = solveBanded(Kc, loads, 3);
     const next = s.map((_, i) => stiff[i]! * u[2 * i]! + preload > 0);
-    if (!next.some(Boolean) || next.every((c, i) => c === contact[i])) break;
+    if (!next.some(Boolean)) break;
+    if (next.every((c, i) => c === contact[i])) { settled = true; break; }
     contact = next;
   }
   const y = s.map((_, i) => u[2 * i]!);
@@ -117,5 +120,5 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
     return parts.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
   });
   const V = Mends.map(([a, b], el) => (b - a) / Ls[el]!);
-  return { s, y, q, M, Mends, V };
+  return { s, y, q, M, Mends, V, settled };
 }

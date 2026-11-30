@@ -17093,6 +17093,7 @@ const fr: Translations = {
   "rcSheets.u.capStmStrut": "Bielles de la semelle : non vérifiées, l'effort de chaque bielle face à sa section efficace n'est pas contrôlé",
   "rcSheets.u.capPileUplift": "Poinçonnement vers le haut des pieux tendus à travers la semelle : non vérifié",
   "rcSheets.u.footPunchSection": "Poinçonnement au poteau : non vérifié, les bords de la semelle coupent son contour critique autrement que le contour intérieur, de rive ou d'angle avec lequel il a été lu",
+  "rcSheets.u.footWinklerContact": "Bande sur sol élastique : non vérifiée, son contact avec le sol ne se stabilise pas (elle se soulève entièrement ou les itérations ne convergent pas)",
   "rcSheets.u.pileBarAnchor": "Ancrage des barres du pieu dans la semelle pour la traction du pieu : non vérifié",
   "rcSheets.u.footStripPlaced": "Armatures de la bande : non vérifiées, la bande passe seulement avec sa part des treillis par mètre et non avec les barres qui se trouvent à l'intérieur",
   "rcSheets.ec2.u.punchEdgeMoment": "Poinçonnement d'un poteau de rive ou d'angle sous moment transmis : non vérifié, son β est lu avec u1/W1 du poteau intérieur, et non sur le contour de rive ou d'angle",

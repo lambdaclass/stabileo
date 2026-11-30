@@ -38,6 +38,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
       out.push(check('rcSheets.v.footRigid', s.rigid || !!s.winkler, { clause: `${CRITERION} · ${name}`, demand: `L = ${m(s.span)} · L'' = ${m(s.overhang)}`, capacity: `≤ ${fmt(k, 2)}·Lo = ${m(k * s.Lo!)} · ${fmt(k / 2, 2)}·Lo = ${m((k / 2) * s.Lo!)}` }));
     }
     if (s.winkler) {
+      if (!s.winkler.settled) out.push(check('rcSheets.u.footWinklerContact', false, { clause: `${CRITERION} · ${name}`, demand: name, capacity: '—' }));
       out.push(check('rcSheets.v.footWinklerSettle', s.winkler.y <= cr.footingWinklerSettlement + 1e-9, { clause: `${CRITERION} · ${name}`, demand: `${fmt(s.winkler.y * 1000, 1)} mm`, capacity: `≤ ${fmt(cr.footingWinklerSettlement * 1000, 1)} mm` }));
       const qa = (d.soil?.allowable ?? 0) * (b?.edgeFactor ?? 1);
       out.push(check('rcSheets.v.footWinklerPressure', s.winkler.q <= qa + 1e-6, { clause: `§13.3.1.1 · ${name}`, demand: `${fmt(s.winkler.q, 0)} kPa`, capacity: `≤ ${fmt(qa, 0)} kPa`, ratio: s.winkler.q / Math.max(qa, 1e-9) }));

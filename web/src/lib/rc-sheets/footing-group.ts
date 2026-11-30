@@ -411,15 +411,16 @@ function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: 
   };
   const s = run((d) => d.service);
   if (!s) return undefined;
-  let mBottom = 0, mTop = 0, vu = 0;
+  let mBottom = 0, mTop = 0, vu = 0, settled = s.settled;
   for (const name of new Set(b.cols.flatMap((p) => p.demand.combos.map((x) => x.combo)))) {
     const r = run((d) => d.combos.find((x) => x.combo === name));
     if (!r) return undefined;
+    settled &&= r.settled;
     const ends = r.Mends.flat();
     mBottom = Math.max(mBottom, ...ends); mTop = Math.max(mTop, ...ends.map((m) => -m)); vu = Math.max(vu, ...r.V.map(Math.abs));
   }
   const out = { y: Math.max(...s.y), q: Math.max(...s.q) + weight, mBottom, mTop, vu };
-  return Object.values(out).every(Number.isFinite) ? out : undefined;
+  return Object.values(out).every(Number.isFinite) ? { ...out, settled } : undefined;
 }
 
 type StripBandDemand = { strips: readonly { mBottom: number; mTop: number; vu: number }[]; bands: readonly { mu: number; vu: number }[] };

@@ -388,7 +388,7 @@ export interface GroupStrip {
   span: number; overhang: number;
   Lo: number | null; rigid: boolean | null;
   /** On springs (GA §14.3), where it is not rigid: the largest settlement, m, and soil pressure, kPa, in service, and the moments, kN·m, factored. */
-  winkler?: { y: number; q: number; mBottom: number; mTop: number; vu: number };
+  winkler?: { y: number; q: number; mBottom: number; mTop: number; vu: number; settled: boolean };
 }
 
 /** The tie at the first floor that holds a strip along a property line across it, one per column (FIUBA Cim. §6). */

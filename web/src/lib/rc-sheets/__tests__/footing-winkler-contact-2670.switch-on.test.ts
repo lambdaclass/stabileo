@@ -28,13 +28,13 @@ const a: FootingAdopted = { B: 10, L: 1.2, h: 0.4, ex: 4, ey: 0, x: mesh, y: mes
 const group = (U: number): FootingGroup => ({ kind: 'strip', members: [column(1, 0, U), column(2, 4, U), column(3, 8, U)], axis: 'x', reason: 'overlap' });
 
 describe('#2670 a strip on springs whose contact does not settle', () => {
-  it.skip('known wrong result: #2670: a strip lifted off along its whole length is not settled; one pressed down is', () => {
+  it('a strip lifted off along its whole length is not settled; one pressed down is', () => {
     const base = { S: 8, b: 1, EI: 2e5, ks: 30000, ends: 1, preload: 10 };
     expect(winklerStrip({ ...base, loads: [{ s: 4, P: -500, M: 0 }] }).settled).toBe(false);
     expect(winklerStrip({ ...base, loads: [{ s: 4, P: 400, M: 0 }] }).settled).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: a group strip with a combination that lifts it off is not settled and its row fails on that line', () => {
+  it('a group strip with a combination that lifts it off is not settled and its row fails on that line', () => {
     const s = analyseGroup(group(-400), ctx, a, code).strips[0]!;
     expect(s.winkler!.settled).toBe(false);
     for (const c of ['cirsoc201-2025', 'aci318-19'] as const) {
@@ -44,13 +44,13 @@ describe('#2670 a strip on springs whose contact does not settle', () => {
     }
   });
 
-  it.skip('known wrong result: #2670: the same strip pressed down in every combination is settled and has no such line (negative)', () => {
+  it('the same strip pressed down in every combination is settled and has no such line (negative)', () => {
     expect(analyseGroup(group(1000), ctx, a, code).strips[0]!.winkler!.settled).toBe(true);
     const r = rulesFor('cirsoc201-2025').footingRow(groupDemand(group(1000)), ctx, a, fmt);
     expect(r.verifications.some((v) => v.label === LABEL)).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: the line reads in every offered locale', () => {
+  it('the line reads in every offered locale', () => {
     for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict[LABEL], l).toMatch(/\S/);
   });
 });

@@ -16899,6 +16899,7 @@ const pt: Translations = {
   "rcSheets.u.capStmStrut": "Bielas do bloco: não verificadas, a força de cada biela contra sua área efetiva não é verificada",
   "rcSheets.u.capPileUplift": "Punção para cima das estacas tracionadas através do bloco: não verificada",
   "rcSheets.u.footPunchSection": "Punção no pilar: não verificada, as bordas da sapata cortam sua seção crítica de forma diferente da seção interna, de borda ou de canto com que foi lida",
+  "rcSheets.u.footWinklerContact": "Faixa sobre solo elástico: não verificada, seu contato com o solo não se estabiliza (descola por completo ou as iterações não convergem)",
   "rcSheets.u.pileBarAnchor": "Ancoragem das barras da estaca no bloco para a tração da estaca: não verificada",
   "rcSheets.u.footStripPlaced": "Armadura da faixa: não verificada, a faixa passa apenas com sua parcela das malhas por metro e não com as barras que ficam dentro dela",
   "rcSheets.ec2.u.punchEdgeMoment": "Punção em pilar de borda ou de canto com momento transferido: não verificada, seu β é lido com u1/W1 de pilar interno, não com o perímetro de borda ou de canto",
