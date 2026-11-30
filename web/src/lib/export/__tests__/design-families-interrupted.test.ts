@@ -6,34 +6,59 @@ import { designFamiliesWithWorkerYields, familyOf, ready } from './design-famili
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-it.each(['sync', 'worker'] as const)('known wrong result: #1927 — %s reports only pieces reached in this frame invocation', async (entry) => {
-  await ready('rc-qa-diagnostic');
-  const families = ['column', 'beam'] as const;
-  const run = (maxRunMs?: number) => entry === 'sync'
+const families = ['column', 'beam'] as const;
+
+function runFamilies(entry: 'sync' | 'worker', maxRunMs?: number) {
+  return entry === 'sync'
     ? designRunStore.designFamilies(families, { maxRunMs })
     : designFamiliesWithWorkerYields([...families], { maxRunMs });
-  let now = 0;
-  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
-  const full = await run();
+}
+
+function designLastOfEachFamily() {
+  expect(designRunStore.computeDemands().ok).toBe(true);
+  const last = (type: string) => [...verificationStore.contexts.values()].filter(ctx => ctx.elementType === type).at(-1)!.elementId;
+  const prior = designRunStore.autoDesign([last('column'), last('beam')], { deferDetailing: true });
+  expect(prior.ok).toBe(true);
+  for (const f of families) expect([...prior.outcomes!.keys()].some(id => verificationStore.contextFor(id)?.elementType === f)).toBe(true);
+}
+
+it.each(['sync', 'worker'] as const)('%s designs both frame families when the run is not cut short', async (entry) => {
+  await ready('rc-qa-diagnostic');
+  vi.spyOn(performance, 'now').mockImplementation(() => 0);
+  const full = await runFamilies(entry);
   expect(full.ok).toBe(true);
   for (const f of families) expect(familyOf(full, f).processed).toBeGreaterThan(0);
   expect(familyOf(full, 'column').designed).toBeGreaterThan(0);
-  clock.mockImplementation(() => ++now);
+});
+
+it.each(['sync', 'worker'] as const)('known wrong result: #1927 — %s reports only pieces reached in this frame invocation', async (entry) => {
+  await ready('rc-qa-diagnostic');
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => ++now);
+  designLastOfEachFamily();
   const detail = vi.spyOn(detailingStore, 'generate');
-  const empty = await run(0);
+  const empty = await runFamilies(entry, 0);
   expect(verificationStore.runSummary?.aborted).toBe(true);
   expect(empty.ok).toBe(false);
   for (const f of families) expect(familyOf(empty, f)).toMatchObject({
     state: 'failed', processed: 0, designed: 0, refused: 0, notModelled: 0, errorKey: 'design.cmd.truncated',
   });
-  clock.mockImplementation(() => now);
+  expect(detail).not.toHaveBeenCalled();
+});
+
+it.each(['sync', 'worker'] as const)('known wrong result: #1927 — %s reports only the pieces a partial frame invocation reached', async (entry) => {
+  await ready('rc-qa-diagnostic');
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  designLastOfEachFamily();
+  const detail = vi.spyOn(detailingStore, 'generate');
   const adapter = designRunStore.currentAdapter()!;
   const verify = adapter.verify.bind(adapter);
   vi.spyOn(adapter, 'verify').mockImplementation((ctx, bars) => {
     if (designRunStore.phase === 'autoDesign') now++;
     return verify(ctx, bars);
   });
-  const partial = await run(0);
+  const partial = await runFamilies(entry, 0);
   expect(partial.ok).toBe(false);
   expect(familyOf(partial, 'column').processed).toBe(1);
   expect(familyOf(partial, 'beam').processed).toBe(0);
