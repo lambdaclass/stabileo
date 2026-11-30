@@ -7,6 +7,8 @@ async function measure(worker: boolean, options: {
   missing?: string[];
   env?: Record<string, string>;
   ceilings?: Record<string, number>;
+  workerUrl?: string;
+  symlinks?: string[];
 } = {}) {
   const switches = options.switches ?? { research: true, tools: true };
   const manifest: Record<string, { file: string; name?: string }> = {
@@ -19,14 +21,15 @@ async function measure(worker: boolean, options: {
     ])),
   };
   for (const key of options.missing ?? []) delete manifest[key];
+  const workerSource = `new Worker("${options.workerUrl ?? '/assets/solver-worker-fixture.js'}")`;
   const files: Record<string, string> = {
     'index.html': '<html></html>',
     'app.js': '',
     'research.js': '',
     'tools.js': '',
-    'CalculatorTool.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
-    'BatchTool.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
-    'ModelTool.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
+    'CalculatorTool.js': worker ? workerSource : '',
+    'BatchTool.js': worker ? workerSource : '',
+    'ModelTool.js': worker ? workerSource : '',
     'MohrTool.js': '',
     'ToolViewer.js': '"published calculator";',
     'MainBatchTool.js': '"published batch calculator";',
@@ -53,7 +56,12 @@ async function measure(worker: boolean, options: {
       mkdtempSync: () => '/fixture',
       rmSync() {},
       statSync: (path: string) => ({ size: Buffer.byteLength(files[relative(path)]), isFile: () => true }),
-      existsSync: (path: string) => relative(path) in files,
+      lstatSync: (path: string) => {
+        const entry = relative(path);
+        const directory = path === '/fixture' || Object.keys(files).some(file => file.startsWith(entry + '/'));
+        if (!directory && !(entry in files)) return undefined;
+        return { isFile: () => !directory, isDirectory: () => directory, isSymbolicLink: () => options.symlinks?.includes(entry) ?? false };
+      },
     },
     process,
     log: (text: string) => logs.push(text),
@@ -72,6 +80,17 @@ describe('route worker footprint', () => {
       expect(logs).toContain(`/en/tools/${route}/: ${bytes} bytes`);
     }
     expect(logs).toContain(`/en/tools/mohr-2d/: ${Buffer.byteLength(files['index.html'])} bytes`);
+  });
+
+  it('a referenced directory is not a route dependency', async () => {
+    const { logs, files } = await measure(true, { workerUrl: '/assets' });
+    const bytes = Buffer.byteLength(files['index.html']) + Buffer.byteLength(files['CalculatorTool.js']);
+    expect(logs).toContain(`/en/tools/simply-supported-beam/: ${bytes} bytes`);
+  });
+
+  it('a referenced symbolic link in the build output is refused', async () => {
+    await expect(measure(true, { symlinks: ['assets/solver-worker-fixture.js'] }))
+      .rejects.toThrow('Route artifacts must contain regular files in real directories');
   });
 
   it('routes without a worker retain their measured footprint', async () => {

@@ -85,7 +85,7 @@ function publicLoaderSelectorCount(module, onSelector) {
 
 
 export async function checkRouteSize({ build = viteBuild, files = fs, process = globalThis.process, log = console.log } = {}) {
-  const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync } = files;
+  const { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, lstatSync } = files;
   const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   const baselinePath = arg('--baseline');
   const ceilingPath = arg('--ceiling');
@@ -227,7 +227,7 @@ export async function checkRouteSize({ build = viteBuild, files = fs, process = 
         }
         for (const match of source.matchAll(/["'(](\/[^"'()\s]+)["')]/g)) {
           const relative = match[1].slice(1).split('?')[0];
-          if (!relative.includes('..') && regularOutputFile(outDir, relative)) {
+          if (!relative.includes('..') && regularOutputFile(outDir, relative, lstatSync)) {
             files.add(relative);
             explicitDependencies.add(relative);
           }
