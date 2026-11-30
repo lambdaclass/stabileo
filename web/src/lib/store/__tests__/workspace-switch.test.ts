@@ -153,11 +153,21 @@ describe('a cut into the plane goes to its own tab', () => {
     expect(tabManager.activeTabId).not.toBe(spaceTab);
     expect(currentWorkspace()).toBe('plane');
     expect(modelStore.elements.size).toBe(1);
-    expect(uiStore.simplified2DMode).toBe(true);
+    expect(uiStore.simplified2DStats?.offset).toBe(0);
+    expect(uiStore.simplified2DMode, 'the new tab is there to edit the cut').toBe(false);
+    const cutTab = tabManager.activeTabId!;
 
     tabManager.switchTab(spaceTab);
     expect(currentWorkspace()).toBe('space');
     expect(modelStore.elements.size).toBe(3);
     expect(uiStore.simplified2DMode).toBe(false);
+
+    tabManager.switchTab(cutTab);
+    expect(uiStore.simplified2DStats?.offset).toBe(0);
+    expect(uiStore.simplified2DMode).toBe(false);
+
+    enterSpace();
+    expect(currentWorkspace()).toBe('space');
+    expect(uiStore.simplified2DStats, 'a cut taken up to space is a model of its own').toBeNull();
   });
 });

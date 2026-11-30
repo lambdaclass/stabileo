@@ -198,6 +198,12 @@ test.describe('@smoke the two controls over a 3D model', () => {
     const home = await dir();
     expect(angle(home, top), 'the second press turns to the home view').toBeGreaterThan(20);
     await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    await page.getByTestId('dock-fit').click();
+    await page.evaluate(() => window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[0], 40, 40, 0));
+    await page.getByTestId('dock-fit').click();
+    expect(angle(await dir(), top), 'after an edit the press frames the new model again').toBeLessThan(1);
+    await page.getByTestId('cam-menu').click();
     await page.getByTestId('cam-view-front').click();
     await page.getByTestId('cam-menu').click();
     await page.getByTestId('cam-home').click();

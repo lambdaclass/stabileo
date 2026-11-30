@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modalFocus } from '../../lib/utils/modal-focus';
   import { t } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
@@ -56,7 +57,7 @@
 
 <div class="lib-overlay" role="dialog" aria-modal="true" aria-label={t('pro.exampleBtn')} data-testid="examples-dialog">
   <button class="lib-backdrop" aria-label={t('ribbon.close')} onclick={() => examplesUi.close()}></button>
-  <div class="lib-sheet">
+  <div class="lib-sheet" use:modalFocus>
     <div class="lib-head">
       <h3>{t('pro.exampleBtn')}</h3>
       <div class="lib-shelves" role="tablist">

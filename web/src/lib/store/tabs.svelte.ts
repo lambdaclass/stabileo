@@ -143,7 +143,7 @@ function createTabManager() {
       // Explore started from — the one the user built.
       modelSnapshot: whatIf.baseline ?? modelStore.snapshot(),
       analysisMode: uiStore.analysisMode,
-      simplified2D: uiStore.simplified2DMode ? uiStore.simplified2DStats : null,
+      simplified2D: uiStore.analysisMode === '2d' ? uiStore.simplified2DStats : null,
       viewBase: viewBase.current ?? undefined,
       modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
@@ -243,7 +243,7 @@ function createTabManager() {
       uiStore.resetSession();
       // The 3D original a cut was taken from belongs to the tab it was cut in, never to the next one.
       resetSwitchBackup();
-      uiStore.simplified2DMode = !!state.simplified2D;
+      uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
       modeLock.locked = !!state.modeLocked;

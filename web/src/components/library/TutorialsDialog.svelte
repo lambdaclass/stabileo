@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modalFocus } from '../../lib/utils/modal-focus';
   import { i18n, t, tp } from '../../lib/i18n';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
   import { DEMOS, type DemoGroup } from '../../lib/tour/demos';
@@ -28,7 +29,7 @@
 
 <div class="tut-overlay" role="dialog" aria-modal="true" aria-label={t('demo.menu.title')} data-testid="tutorials-dialog">
   <button class="tut-backdrop" aria-label={t('ribbon.close')} onclick={() => examplesUi.close()}></button>
-  <div class="tut-sheet">
+  <div class="tut-sheet" use:modalFocus>
     <div class="tut-head">
       <h3>{t('demo.menu.title')}</h3>
       <button class="tut-close" onclick={() => examplesUi.close()} aria-label={t('ribbon.close')} data-testid="tutorials-close">×</button>

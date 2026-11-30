@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modalFocus } from '../../lib/utils/modal-focus';
   import type { Snippet } from 'svelte';
 
   /** A modal over the editor: backdrop and Escape both close it. */
@@ -11,7 +12,7 @@
 
 <div class="sd-overlay" role="dialog" aria-modal="true" aria-label={title} data-testid={testid}>
   <button class="sd-backdrop" aria-label={closeLabel} onclick={onClose}></button>
-  <div class="sd-sheet" style:width="min({width}px, calc(100vw - 32px))">
+  <div class="sd-sheet" use:modalFocus style:width="min({width}px, calc(100vw - 32px))">
     <h3>{title}</h3>
     {@render children()}
   </div>

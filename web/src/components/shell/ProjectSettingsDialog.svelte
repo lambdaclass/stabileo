@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modalFocus } from '../../lib/utils/modal-focus';
   import { t } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import { untrack } from 'svelte';
@@ -29,7 +30,7 @@
 
 <div class="ps-overlay" role="dialog" aria-modal="true" aria-labelledby="ps-title" data-testid="project-settings">
   <button class="ps-backdrop" aria-label={t('ribbon.close')} onclick={() => projectSettings.close()}></button>
-  <div class="ps-sheet st-pro-surface">
+  <div class="ps-sheet st-pro-surface" use:modalFocus>
     <header class="ps-head">
       <div class="ps-title">
         <h3 id="ps-title">{t('appShell.projectSettings')}</h3>

@@ -4036,16 +4036,16 @@
     invalidate();
   }
 
-  let framedAt: number[] | null = null;
+  let framedAt: { pose: number[]; model: number } | null = null;
   const cameraPose = () => (controls ? [...camera.position.toArray(), ...controls.target.toArray()] : []);
-  /** A second press with the camera still where the first left it goes back to the home view. */
+  /** A second press with the camera still where the first left it, on the same model, goes back to the home view. */
   function fitThenHome() {
     const now = cameraPose();
     const reach = Math.max(1e-6, camera.position.distanceTo(controls.target));
-    const still = framedAt !== null && now.every((v, i) => Math.abs(v - framedAt![i]) < reach * 0.01);
+    const still = framedAt !== null && framedAt.model === modelStore.modelVersion && now.every((v, i) => Math.abs(v - framedAt!.pose[i]) < reach * 0.01);
     if (still) setView('iso');
     else frameView();
-    framedAt = cameraPose();
+    framedAt = { pose: cameraPose(), model: modelStore.modelVersion };
   }
 
   // ─── Navigation: what a drag does, and the plan view ──────────

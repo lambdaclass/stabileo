@@ -65,13 +65,18 @@ function adoptBasicWeight(weight: ReturnType<typeof basicSelfWeight>): void {
   uiStore.selfWeightCaseId = weight?.caseId ?? null;
 }
 
-/** A model taken from this tab opens in a tab of its own; a plane cut keeps its plane and its banner there. */
+/** A model taken from this tab opens in a tab of its own, to be edited; a plane cut keeps its plane and its banner there. */
 function openDerivedTab(name: string, derived: ModelSnapshot, mode: '2d' | '3d' | 'pro', cut: { stats: typeof uiStore.simplified2DStats; plane: typeof uiStore.drawPlane2D } | null): void {
   tabManager.openCopy(name, { ...derived, name }, mode);
   if (!cut?.stats) return;
   uiStore.drawPlane2D = cut.plane;
-  uiStore.simplified2DMode = true;
   uiStore.simplified2DStats = cut.stats;
+}
+
+/** A cut taken up to space or PRO is a model of its own from then on. */
+function forgetCut(): void {
+  uiStore.simplified2DMode = false;
+  uiStore.simplified2DStats = null;
 }
 
 /** Basic reads its toggle, PRO its rule: carry the rule into the toggle so the results stay the same. */
@@ -90,12 +95,16 @@ export function enterSpace(): void {
     return;
   }
   if (hasBackup()) restore3D();
-  else uiStore.analysisMode = '3d';
+  else {
+    forgetCut();
+    uiStore.analysisMode = '3d';
+  }
 }
 
 /** Up to PRO: the same model. An empty one starts with PRO's material pair, as a new PRO tab does. */
 export function enterPro(): void {
   if (leaveView()?.base === 'pro') return;
+  forgetCut();
   const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
   resultsStore.clear();
   resultsStore.clear3D();

@@ -157,6 +157,7 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
     await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
     await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
+    await expect(page.getByTestId('toast-view-to-tab'), 'its button has no view left to move').toHaveCount(0);
   });
 });
 
