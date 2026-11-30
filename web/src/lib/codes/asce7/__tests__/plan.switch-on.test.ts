@@ -3,11 +3,12 @@ import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
 import { ADAPTER } from '../inputs';
-import { designPressure, kz, wallCp } from '../wind';
+import { designPressure, kz, MIN_ROOF_KNM2, MIN_WALL_KNM2, wallCp } from '../wind';
+import { windHeightField } from '../../../engine/loads/wind-pressure-field';
 import { otherRefusals } from '../../__tests__/family-plan-helpers';
 import { MPH, PSF } from '../refs';
 import { PERIOD_PARAMETERS, responseCoefficient } from '../seismic';
-import { SNOW_IN_W_LIMIT_KNM2 } from '../seismic-plan';
+import { RHO_HIGH_SDC, SNOW_IN_W_LIMIT_KNM2, SNOW_IN_W_SHARE } from '../seismic-plan';
 
 function frame(storeys = 3, bay = 6, h = 3.5): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
@@ -100,7 +101,7 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(Math.abs(lateral)).toBeCloseTo(integral * 6, 1);
   });
 
-  it('V = Cs·W with W of §12.7.2 (no live load for offices), distributed by §12.8.3', () => {
+  it('V = Cs·W with W of §12.7.2 (no live load for offices), distributed by §12.8.3 with ρ = 1.3 in Seismic Design Category D', () => {
     const W = plan.factors.seismicWeight!.value;
     const elevated = plan.levels.filter((l) => l.elevation > 0);
     expect(W).toBeCloseTo(elevated.reduce((s, l) => s + l.selfWeightKN + l.superimposedKN, 0), 6);
@@ -109,7 +110,7 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(plan.factors.baseShear!.value).toBeCloseTo(cs * W, 6);
     const ex = plan.cases.findIndex((c) => c.type === 'E');
     const fx = plan.nodal.filter((n) => n.caseType === 'E' && n.caseIndex === ex).reduce((s, n) => s + n.fx, 0);
-    expect(fx).toBeCloseTo(cs * W, 6);
+    expect(fx).toBeCloseTo(RHO_HIGH_SDC * cs * W, 6);
   });
 
   it('combines by §2.3.1 and §2.3.6 with Ev = 0,2·S_DS·D, each combination saying it is ASCE 7-22', () => {
@@ -120,16 +121,19 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(plan.combinations.every((c) => c.origin?.code === 'asce7-22-basis' && c.origin.family === 'aci-aisc')).toBe(true);
   });
 
-  it('pm of §7.3.4 governs the flat roof: 30 psf for Risk Category II', () => {
+  it('pm of §7.3.3 governs the flat roof: 30 psf for Risk Category II', () => {
     const s = plan.cases.find((c) => c.type === 'S')!;
     expect(Number(s.nameParams!.ps)).toBeCloseTo(30 * PSF, 3);
   });
 
-  it('§12.7.2(4) weighs 20 % of pf as computed, just over 30 psf, not as rounded for its name', () => {
+  it('§12.7.2(4) of 7-22 weighs 15 % of pf as computed, just over 45 psf, not as rounded for its name', () => {
     const W = (pg: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1 } } })).factors.seismicWeight!.value;
     const pgAt = (pf: number) => pf / 0.7;
+    expect(SNOW_IN_W_LIMIT_KNM2).toBeCloseTo(45 * PSF, 9);
+    expect(SNOW_IN_W_SHARE).toBe(0.15);
     const over = W(pgAt(SNOW_IN_W_LIMIT_KNM2 + 4e-5)), under = W(pgAt(SNOW_IN_W_LIMIT_KNM2 - 4e-5));
-    expect(over - under).toBeGreaterThan(0.2 * SNOW_IN_W_LIMIT_KNM2 * 30);
+    expect(over - under).toBeGreaterThan(SNOW_IN_W_SHARE * SNOW_IN_W_LIMIT_KNM2 * 30);
+    expect(W(pgAt(40 * PSF))).toBeCloseTo(W(pgAt(20 * PSF)), 6);
   });
 
   it('§12.7.2(4) takes pf whatever the slope: a slippery roof\'s smaller ps does not lower the weight', () => {
@@ -179,5 +183,65 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     const sum = (k: 'fx' | 'fy') => p.nodal.filter((n) => n.caseType === 'E' && n.caseIndex === i0).reduce((s, n) => s + n[k], 0);
     expect(sum('fy') / sum('fx')).toBeCloseTo(0.3, 9);
     expect(sum('fx')).toBeCloseTo(1.3 * p.factors.baseShear!.value, 6);
+  });
+});
+
+describe('§12.3.4.2 redundancy factor', () => {
+  const firstE = (seismic: Record<string, unknown>) => {
+    const p = buildLoadPlan(input({ codeInputs: { ...input().codeInputs, [ADAPTER.seismic]: { sds: 1.0, sd1: 0.6, s1: 0.5, tl: 8, ...seismic } } }));
+    const i = p.cases.findIndex((c) => c.type === 'E');
+    const fx = p.nodal.filter((n) => n.caseType === 'E' && n.caseIndex === i).reduce((t, n) => t + n.fx, 0);
+    return { ratio: fx / p.factors.baseShear!.value, assumed: p.assumptions.some((m) => m.key === 'loads.asce7.seismic.assumption.rho') };
+  };
+
+  it('takes 1.3 in Seismic Design Category D when ρ is not typed, and says so', () => {
+    const r = firstE({});
+    expect(r.ratio).toBeCloseTo(1.3, 9);
+    expect(r.assumed).toBe(true);
+  });
+
+  it('keeps a typed ρ = 1.0 without the note', () => {
+    const r = firstE({ rho: 1 });
+    expect(r.ratio).toBeCloseTo(1.0, 9);
+    expect(r.assumed).toBe(false);
+  });
+
+  it('keeps 1.0 in Seismic Design Category B', () => {
+    const r = firstE({ sds: 0.25, sd1: 0.1, s1: 0.05 });
+    expect(r.ratio).toBeCloseTo(1.0, 9);
+    expect(r.assumed).toBe(false);
+  });
+});
+
+describe('§27.1.5 minimum wind load', () => {
+  const gable = () => {
+    const m = frame();
+    const eave = 3 * 3.5;
+    m.nodes.set(100, { id: 100, x: 3, y: 0, z: eave + 1.5 });
+    m.nodes.set(101, { id: 101, x: 3, y: 6, z: eave + 1.5 });
+    for (const [id, i, j] of [[200, 13, 100], [201, 100, 14], [202, 16, 101], [203, 101, 15]] as const) m.elements.set(id, { id, nodeI: i, nodeJ: j, sectionId: 1, materialId: 1 });
+    return m;
+  };
+  const minimumCase = (model: LoadModelData) => {
+    const p = buildLoadPlan(input({ occupancyKey: 'residentialPrivate', model }));
+    const i = p.cases.findIndex((c) => c.nameKey === 'autoLoad.windMinimumCase' && c.nameParams?.dir === '+X');
+    return p.distributed.filter((d) => d.caseIndex === i);
+  };
+
+  it('adds 8 psf on the roof projected above the eave to the 16 psf on the walls, and leaves the walls as they were', () => {
+    const flat = minimumCase(frame()), roofed = minimumCase(gable());
+    expect(flat.some((d) => d.elementId >= 200)).toBe(false);
+    expect(roofed.filter((d) => d.elementId >= 200).length).toBeGreaterThan(0);
+    const walls = (xs: typeof flat) => xs.filter((d) => d.elementId < 200).map((d) => [d.elementId, d.a, d.b, d.qX, d.qY]);
+    expect(walls(roofed)).toEqual(walls(flat));
+  });
+
+  it('the roof band weighs 8 psf over its projected area', () => {
+    const eave = 3 * 3.5;
+    const total = (f: ReturnType<typeof windHeightField>) => [...f.loads.values(), ...f.baseLoads.values()].reduce((a, b) => a + b, 0);
+    const withRoof = windHeightField({ model: gable() as never, axis: 'x', from: 0, to: eave + 1.5, boundaries: [eave], pressure: (z) => (z <= eave + 1e-9 ? MIN_WALL_KNM2 : MIN_ROOF_KNM2), width: 6 });
+    const wallsOnly = windHeightField({ model: frame() as never, axis: 'x', from: 0, to: eave, pressure: () => MIN_WALL_KNM2, width: 6 });
+    expect(MIN_ROOF_KNM2).toBeCloseTo(8 * PSF, 9);
+    expect(total(withRoof) - total(wallsOnly)).toBeCloseTo(MIN_ROOF_KNM2 * 6 * 1.5, 6);
   });
 });

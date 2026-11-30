@@ -4,7 +4,7 @@ import type { LoadCombinationSpec } from '../cirsoc101/combinations';
 import { combinationLabel } from '../cirsoc101/combinations';
 import { snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
 import { levelLoads } from '../../engine/loads/wind-cases';
-import { seismicInputOf, type MassUse, type SoilClass } from './inputs';
+import { TR_SEISMIC, seismicInputOf, type MassUse, type SoilClass, type TbdyInput } from './inputs';
 import { occupancyUse } from './ts498-loads';
 import { TBDY } from './refs';
 import {
@@ -21,6 +21,8 @@ export interface TbdyDetail {
 export type TbdyPlanDetail = SeismicPlanDetail & { tbdy: TbdyDetail };
 
 const ECCENTRICITY = 0.05;
+/** 4.7.4 defines Dbi = (ηbi/1,2)² up to ηbi = 2,0 and is silent above it; Dbi stays at its value there instead of falling back to 1. */
+const DBI_ETA_MAX = 2;
 const ORTHOGONAL = 0.3;
 
 type Out = { seismicWeight: ProvenancedValue<number> | undefined; baseShear: ProvenancedValue<number> | undefined; seismicDetail: SeismicPlanDetail | undefined };
@@ -49,6 +51,10 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   if (ti.soil === 'ZF') return block('loads.tr.seismic.blocked.zf');
   const sysX = findSystem(ti.system), sysY = findSystem(ti.systemY ?? ti.system);
   if (!sysX || !sysY) return block('loads.tr.seismic.blocked.system', { system: (!sysX ? ti.system : ti.systemY) ?? '' });
+  if (sysX.ductility !== sysY.ductility) return block('loads.tr.seismic.blocked.ductilityXY', { x: sysX.key, y: sysY.key });
+  const given = (input.codeInputs?.[TR_SEISMIC] ?? {}) as TbdyInput;
+  if (given.soil === undefined) sink.assumptions.push(msg('loads.tr.seismic.assumption.soil', { soil: ti.soil }));
+  if (given.regular === undefined) sink.assumptions.push(msg('loads.tr.seismic.assumption.regular'));
 
   const spec = designSpectrum(ti.soil as Exclude<SoilClass, 'ZF'>, ti.ss!, ti.s1!);
   const importance = IMPORTANCE[ti.bks];
@@ -62,6 +68,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   const base = Math.min(...levels.map((l) => l.elevation));
   const use = massUseOf(input, ti.massUse);
   const n = MASS_PARTICIPATION[use];
+  if (given.massUse === undefined) sink.assumptions.push(msg('loads.tr.seismic.assumption.massUse', { use: msg(`loads.tr.seismic.use.${use}`) }));
   // Tablo 4.3 by occupancy: a roof with an occupancy of its own takes that occupancy's n.
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofUse = roofKey ? occupancyUse(roofKey) ?? use : use;
@@ -133,7 +140,8 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   }
   sink.refs.push(TBDY('4.2.1.2', 'Denk. 4.1'), TBDY('4.4.1', 'Denk. 4.8'), TBDY('4.7.1.1', 'Denk. 4.19'), TBDY('4.7.2', 'Denk. 4.21–4.23'));
 
-  const dbi = eta > 1.2 && eta <= 2 ? (eta / 1.2) ** 2 : 1;
+  const dbi = eta > 1.2 ? (Math.min(eta, DBI_ETA_MAX) / 1.2) ** 2 : 1;
+  if (eta > DBI_ETA_MAX) sink.assumptions.push(msg('loads.tr.seismic.assumption.dbiCap', { eta: round(eta, 3), dbi: round(dbi, 3) }));
   const e = ECCENTRICITY * dbi;
   sink.refs.push(TBDY('4.5.10.2', 'Denk. 4.17'), ...(dbi > 1 ? [TBDY('4.7.4', 'Denk. 4.29')] : []));
   sink.derivation.push(msg('loads.tr.seismic.derivation.torsion', { e: round(ECCENTRICITY * 100, 1), dbi: round(dbi, 3) }));

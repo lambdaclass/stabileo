@@ -25,8 +25,9 @@
 //! * Vs ≤ 0,66·√f'c·bw·d (22.5.1.2) [2/3·√f'c·bw·d, 11.5.7.9].
 //! * Av,min = max(0,062·√f'c, 0,35)·bw·s/fyt (9.6.3.4) [max(√f'c/16, 0,33)·bw·s/fyt, 11.5.6.3],
 //!   required where Vu > φ·0,085·λ·√f'c·bw·d (9.6.3.1) [Vu > 0,5·φ·Vc, 11.5.6.1]. The only
-//!   exemption taken is the shallow member, h ≤ 250 mm (Tabla 9.6.3.1; [11.5.6.1(b)]); the
-//!   others need data this checker does not receive, so it asks for the minimum.
+//!   exemption taken is the shallow member, h ≤ 250 mm, which Tabla 9.6.3.1 exempts only while
+//!   Vu ≤ φ·Vc [and 11.5.6.1(b) exempts outright]; the others need data this checker does not
+//!   receive, so it asks for the minimum.
 //!
 //! Every formula is generic over `Real` (`certify::real`): the f64 instantiation is the
 //! checker, the interval one is the certified check (`certify::design`), so both evaluate the
@@ -544,9 +545,11 @@ pub(crate) fn min_shear_threshold<T: Real>(m: &Cirsoc201MemberData, vc: T) -> T 
 
 /// Whether the minimum shear reinforcement is required at `vu` and missing.
 pub(crate) fn min_shear_missing<T: Real>(m: &Cirsoc201MemberData, s: &ShearStateR<T>, vu: T) -> Tri {
-    let shallow = m.h <= 0.25;
-    if shallow {
-        return Tri::False;
+    if m.h <= 0.25 {
+        return match m.edition {
+            Cirsoc201Edition::E2025 => (T::lit(PHI_V) * s.vc).lt(vu).and(s.av_below_min),
+            Cirsoc201Edition::E2005 => Tri::False,
+        };
     }
     min_shear_threshold(m, s.vc).lt(vu).and(s.av_below_min)
 }

@@ -29,12 +29,14 @@ const storey = (k: number, b: number, pu: number, m: number): ColumnDemand => ({
 });
 
 describe('the lap of a column\'s bars', () => {
-  it('in compression is §25.5.5.1\'s, a third longer under 21 MPa', () => {
-    expect(compressionLapMm(420, 16)).toBeCloseTo(0.071 * 420 * 16, 9);
-    expect(compressionLapMm(420, 16, 20)).toBeCloseTo((4 / 3) * 0.071 * 420 * 16, 9);
+  it('in compression is §25.5.5.1\'s from 20 MPa, a third longer below', () => {
+    expect(compressionLapMm(420, 16)).toBeCloseTo(0.07 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 20)).toBeCloseTo(0.07 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 17)).toBeCloseTo((4 / 3) * 0.07 * 420 * 16, 9);
     expect(compressionLapMm(420, 8)).toBe(300);
-    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.47712, 9), tension: false });
-    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.63616, 9);
+    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.4704, 9), tension: false });
+    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.4704, 9);
+    expect(columnSplice({ ...ctx, mat: { fc: 17, fy: 420 } }, 16, false).length).toBeCloseTo(0.6272, 9);
   });
 
   it('in tension is a class B lap, never shorter than the compression lap the other combinations ask', () => {

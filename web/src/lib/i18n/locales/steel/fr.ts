@@ -1337,6 +1337,11 @@ const steelFr: Translations = {
   'steel.loadHeight.topFlange': 'Sur la semelle supérieure',
   'steel.loadHeight.web': 'Sur l\'âme ou la semelle inférieure',
   'steel.loadHeight.note': 'La hauteur de la charge est une donnée de la barre : la vérification acier a été relancée.',
+  'steel.slenderness.label': 'Élancement (D.1, E.2)',
+  'steel.slenderness.dynamic': 'Actions dynamiques hors vent (limites 250 et 150)',
+  'steel.slenderness.sizedByTension': 'Dimensionnée en traction : la limite en compression ne s\'applique pas',
+  'steel.slenderness.pretensioned': 'Câble ou barre ronde précontrainte : la limite en traction ne s\'applique pas',
+  'steel.slenderness.note': 'Les données d\'élancement appartiennent à la barre : la vérification acier a été relancée.',
   'steel.sheet.loadHeightTop': 'Hauteur de la charge non déclarée : lecture sur la semelle supérieure, la plus faible capacité (η = {top}) ; ce qui est conforme là l\'est quelle que soit la hauteur de la charge.',
   'steel.sheet.loadHeightBoth': 'Hauteur de la charge non déclarée : sur la semelle supérieure η = {top}, sur l\'âme η = {web}. Les lignes correspondent à la lecture sur la semelle supérieure.',
   'steel.takeoff.title': 'Métré acier par profilé',
@@ -1346,6 +1351,9 @@ const steelFr: Translations = {
   'steel.checker.coldFormedNotImplemented': 'Le CIRSOC 303-2009 régit les profilés formés à froid et n\'est pas encore implémenté : ces barres ne sont pas calculées avec le CIRSOC 301.',
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value} ; taux = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, en compression)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, en traction)',
+  'c301.slenderness.noDynamic': '  Aucune action dynamique hors vent : limites 200 et 300. Déclarées sur la barre, elles passent à 150 et 250.',
   'c301.notEvaluated': '  NON ÉVALUÉ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Plastification de la section brute :',
   'c301.d.yield': '  Ag = {Ag} mm² ; Pn = Fy·Ag = {Fy}·{Ag} = {Pn} kN ; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)',
@@ -1535,6 +1543,7 @@ const steelFr: Translations = {
   'steel.results.check.flexureWeak': 'Flexion, axe faible (F.6)',
   'steel.results.check.shear': 'Cisaillement (G)',
   'steel.results.check.interaction': 'Interaction (H.1)',
+  'steel.results.check.slenderness': 'Élancement (D.1, E.2)',
 };
 
 export default steelFr;

@@ -308,9 +308,12 @@ export function deriveCompressionDevelopment(input: { diameterMm: number; fy: nu
   };
 }
 
-/** §25.5.5.1: compression lap splice, mm, never under 300 mm, a third longer where f'c is under 21 MPa. */
-export const compressionLapMm = (fy: number, diameterMm: number, fc = 21): number =>
-  Math.max(fy <= 420 ? 0.071 * fy * diameterMm : (0.13 * fy - 24) * diameterMm, MIN_LAP_MM) * (fc < 21 - 1e-9 ? 4 / 3 : 1);
+/**
+ * §25.5.5.1: compression lap splice, mm, 0,07·fy·db up to fy = 420 MPa, never under 300 mm. The clause covers
+ * f'c ≥ 20 MPa; below it the lap is a third longer, as ACI 318-19 25.5.5.2 asks.
+ */
+export const compressionLapMm = (fy: number, diameterMm: number, fc = 20): number =>
+  Math.max(fy <= 420 ? 0.07 * fy * diameterMm : (0.13 * fy - 24) * diameterMm, MIN_LAP_MM) * (fc < 20 - 1e-9 ? 4 / 3 : 1);
 
 export interface LapResult {
   /** Lap length, m. */

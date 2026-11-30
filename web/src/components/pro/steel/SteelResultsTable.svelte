@@ -27,7 +27,7 @@
 
   type Status = 'pass' | 'fail' | 'notEvaluated';
   interface CheckRow {
-    key: 'tension' | 'compression' | 'flexureStrong' | 'flexureWeak' | 'shear' | 'interaction';
+    key: 'tension' | 'compression' | 'flexureStrong' | 'flexureWeak' | 'shear' | 'interaction' | 'slenderness';
     clause: string; demand: string; capacity: string; ratio: number; status: Status;
     reason?: EngineMessage; messages: EngineMessage[];
   }
@@ -67,6 +67,7 @@
       add('flexureWeak', v.flexureY, v.flexureY ? kNm(v.flexureY.Mu) : '', v.flexureY ? kNm(v.flexureY.phiMn) : '');
       add('shear', v.shear, kN(v.shear.Vu), kN(v.shear.phiVn));
       add('interaction', v.interaction, v.interaction ? v.interaction.value.toFixed(3) : '', '1.000');
+      add('slenderness', v.slenderness, v.slenderness ? v.slenderness.KLr.toFixed(1) : '', v.slenderness ? v.slenderness.limit.toFixed(0) : '');
       const gov = checks.reduce((a, b) => (b.ratio > a.ratio ? b : a), checks[0]!);
       // A held member (a limit state not evaluated, or a datum it does not state) is not a pass.
       const status: Status = v.overallStatus === 'fail' ? 'fail'

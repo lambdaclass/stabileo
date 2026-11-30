@@ -375,6 +375,8 @@ export function jointHasRelease(j: Joint3D | undefined): boolean {
 import type { ProvidedReinforcement } from '../design-contract/reinforcement';
 export type { RebarGroup, RebarLayer, StirrupDef, LongBarGroup, BeamContinuity, BeamRegions, ColumnReinforcement, ProvidedReinforcement } from '../design-contract/reinforcement';
 
+export interface SteelSlendernessData { dynamicActions?: boolean; sizedByTension?: boolean; pretensioned?: boolean }
+
 export interface Element extends Element3DMetadata {
   id: number;
   /** A name of the user's ("V101", "C3 PB"), beside the number; absent when there is none. */
@@ -475,6 +477,12 @@ export interface Element extends Element3DMetadata {
    * reading would pass (`cirsoc301-verdict.ts`).
    */
   steelLoadHeight?: 'web' | 'topFlange';
+  /**
+   * What CIRSOC 301 D.1 and E.2 need beyond the geometry: dynamic actions other than wind (limits
+   * 250 and 150), a member sized by tension (no compression limit), a pretensioned cable or round bar
+   * (no tension limit). Absent: none of them, and the check says so.
+   */
+  steelSlenderness?: SteelSlendernessData;
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
 }

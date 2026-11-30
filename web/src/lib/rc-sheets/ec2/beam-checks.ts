@@ -10,7 +10,7 @@ export interface TorsionGeom { tef: number; ak: number; uk: number; trdc: number
 export function torsionGeom(b: number, h: number, edgeToBar: number, m: Mat): TorsionGeom {
   const tef = Math.min(Math.max((b * h) / (2 * (b + h)), 2 * edgeToBar), Math.min(b, h) / 2);
   const ak = (b - tef) * (h - tef), uk = 2 * (b - tef + (h - tef));
-  return { tef, ak, uk, trdc: 2 * ak * tef * m.fctd * KPA, nu: 0.6 * (1 - m.fck / 250) };
+  return { tef, ak, uk, trdc: 2 * ak * tef * m.fctd * KPA, nu: 0.6 * (1 - m.fckShear / 250) };
 }
 
 export const torsionMax = (g: TorsionGeom, m: Mat, cot: number) => (2 * g.nu * m.fcdShear * KPA * g.ak * g.tef) / (cot + 1 / cot);

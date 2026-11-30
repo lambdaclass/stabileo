@@ -11,6 +11,7 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  */
 import { computeStationDemands } from '../../verification-service';
 import { memberLengths } from '../../steel/unbraced-length';
+import { memberEndsFor } from '../../steel/tension-connection';
 import type { AnalysisResults3D } from '../../types-3d';
 import type { LoadCombination, Element, Section, Material, Node, Support } from '../../../store/model.svelte';
 import { classifyElement } from '../../codes/argentina/cirsoc201';
@@ -83,6 +84,7 @@ export function memberContexts(
       demands: d.demands,
       tuples,
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
+      tensionEnds: memberEndsFor(id, model as never, len?.chain),
       ...(opts.designData ? { cover: kind === 'beam' ? opts.designData.cover.beam : opts.designData.cover.column, rebarFy: opts.designData.rebarFy } : {}),
     });
   }

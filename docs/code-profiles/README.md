@@ -23,9 +23,11 @@ validates (`validate.ts`) and converts imperial units to SI.
 ## What a profile holds
 
 - **meta**: id, title, edition, revision, country, maturity, maintainers and the sources it cites.
-  Each source's `id` is the regulation id the app prints in citations (`EN 1990`, `cirsoc-101`).
-- **Values** `{ "v": 1.5, "unit": "-", "cite": { "clause": "2.4.2.4(1)" }, "status": "checked" }`.
-  `cite.source` names one of the meta's sources; without it, the first one.
+  Every source has a `kind` (below) and may have a `url`. A code text's `id` is the regulation id
+  the app prints in citations (`EN 1990`, `cirsoc-101`).
+- **Values** `{ "v": 1.5, "unit": "-", "cite": { "clause": "2.4.2.4(1)", "alsoIn": ["guide", "notes"] }, "status": "checked" }`.
+  `cite.source` names the code text the clause belongs to, one of the meta's sources; without it,
+  the first one. `cite.alsoIn` names the other sources where the same value was read.
 - **Tables** with axes, and **keyed tables** with named rows (the ψ factors), so that an annex
   replaces single rows.
 - **Formulas** by id from a closed catalog (`formulas.ts`), with named coefficients:
@@ -47,9 +49,36 @@ or German code, so start from the closest parent.
 
 | Status | Meaning |
 |---|---|
-| `transcribed` (or no status) | One person read it from the code. |
-| `checked` | A second person re-read it from the text, independently. |
-| `toConfirm` | Not yet compared with the text. The app may use it, flagged. |
+| `transcribed` (or no status) | Read from one source. |
+| `checked` | Confirmed in sources that weigh 6 or more, one of them official or legal. |
+| `toConfirm` | Not yet compared with the text, or the sources disagree. The app may use it, flagged. |
+
+### Three sources for every value
+
+A value is confirmed in three sources or more, weighted by how faithful each is to the official
+text. A source's `kind` sets its weight:
+
+| `kind` | What it is | Weight |
+|---|---|---|
+| `official` | The issuing body's text | 3 |
+| `legal` | A repository allowed to publish it (a government portal, Public.Resource.Org) | 2 |
+| `faithfulCopy` | A third party's copy of the official text, with its header, edition and licence visible | 2 |
+| `university` | A course or thesis that reproduces or applies the clause | 2 |
+| `handbook` | A manual, textbook, official commentary or published worked example | 2 |
+| `thirdParty` | Anything of unclear provenance | 1 |
+
+The validator adds the weights of the distinct sources a value's cites name (its own source and
+`alsoIn`) and refuses `checked` below 6 or without an official or legal source. When the sources
+disagree, the official text rules, the value stays `toConfirm`, and the disagreement goes in the
+code's file under [`docs/codes/`](../codes/README.md): it usually reveals an amendment one copy
+lacks. A cite's own source is always the code text (`official`, `legal` or `faithfulCopy`); the
+other kinds can only corroborate it.
+
+The own source names the code; it counts only when a copy of that text was actually read. So a value
+is marked `checked` when its `alsoIn` sources alone weigh 6 or more and one of them is a legal or
+faithful copy of the text. Where no legal copy can be read (the UK annex to BS EN 1991-1-1 is
+withdrawn from Public.Resource.Org), the value keeps `transcribed` and its `alsoIn` still lists every
+source that agrees, so the next reader sees how far it was checked.
 
 A profile with `"maturity": "validated"` cannot hold any `toConfirm` value. Maturity goes from
 `draft` to `provisional` with a valid schema and a second transcription, and to `validated` when
@@ -89,7 +118,8 @@ For a first survey, the identity alone tells which profile a country would exten
    Include values and clause numbers only: the repository is public, so never paste the code's
    text, tables as images, or the PDF.
 3. Three reviews: the author; another engineer who works with that code, ideally from the
-   country, who checks every cite against the text and marks what they re-read as `checked`;
+   country, who checks every cite against the text and the other sources, and marks as `checked`
+   what reaches the weight above;
    a maintainer, who checks the schema, the formula forms and the tests.
 4. CI validates the profile: units, axes, ψ0 ≥ ψ1 ≥ ψ2, γ ≥ 1, a cite on every value, no
    `toConfirm` in a validated profile.

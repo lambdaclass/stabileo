@@ -10,49 +10,57 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "EN 1992-1-1", "title": "EN 1992-1-1, Design of concrete structures: general rules and rules for buildings", "edition": "2004"}
+      {"id": "EN 1992-1-1", "title": "EN 1992-1-1, Design of concrete structures: general rules and rules for buildings", "edition": "2004", "kind": "official"},
+      {"id": "EN 1992-1-1 (PRO)", "title": "EN 1992-1-1:2004 with corrigenda 2008 and 2010, Public.Resource.Org copy", "edition": "2004+AC:2010", "kind": "legal", "url": "https://law.resource.org/pub/eu/eurocode.html"},
+      {"id": "DIN EN 1992-1-1 (Nds. MBl.)", "title": "DIN EN 1992-1-1:2011-01, German text with the CEN recommended values, reproduced in Nds. MBl. Nr. 37 g/2012", "edition": "2011", "kind": "official"},
+      {"id": "NA to BS EN 1992-1-1 (PRO)", "title": "NA to BS EN 1992-1-1 with Amendment 1 (2009), Public.Resource.Org copy; Table NA.1 restates each recommended value", "edition": "2009", "kind": "legal"},
+      {"id": "JRC EUR 26566", "title": "JRC, Eurocode 2: Background and Applications, Design of concrete buildings, worked examples", "edition": "2014", "kind": "handbook"},
+      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook"},
+      {"id": "eurocodeapplied", "title": "eurocodeapplied.com, punching shear notes", "edition": "2026", "kind": "thirdParty"}
     ]
   },
   "materials": {
     "steel": {
-      "es": {"v": 200000, "unit": "MPa", "cite": {"clause": "3.2.7(4)"}}
+      "es": {"v": 200000, "unit": "MPa", "cite": {"clause": "3.2.7(4)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "JRC EUR 26566"]}, "status": "checked"}
     }
   },
   "resistance": {
     "kind": "gamma",
-    "gammaC": {"v": 1.5, "cite": {"clause": "2.4.2.4(1), Table 2.1N"}},
-    "gammaS": {"v": 1.15, "cite": {"clause": "2.4.2.4(1), Table 2.1N"}},
-    "alphaCC": {"v": 1.0, "cite": {"clause": "3.1.6(1)P"}},
-    "alphaCCShear": {"v": 1.0, "cite": {"clause": "3.1.6(1)P"}},
-    "alphaCT": {"v": 1.0, "cite": {"clause": "3.1.6(2)P"}}
+    "gammaC": {"v": 1.5, "cite": {"clause": "2.4.2.4(1), Table 2.1N", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
+    "gammaS": {"v": 1.15, "cite": {"clause": "2.4.2.4(1), Table 2.1N", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
+    "alphaCC": {"v": 1.0, "cite": {"clause": "3.1.6(1)P", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "eurocodeapplied"]}, "status": "checked"},
+    "alphaCCShear": {"v": 1.0, "cite": {"clause": "3.1.6(1)P", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)"]}, "status": "checked"},
+    "alphaCT": {"v": 1.0, "cite": {"clause": "3.1.6(2)P", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)"]}, "status": "checked"}
   },
   "beams": {
-    "minSteel": {"f": "minSteel.tensileRatio", "k": {"c": 0.26, "floor": 0.0013}, "cite": {"clause": "9.2.1.1(1)"}},
-    "maxRatio": {"v": 0.04, "unit": "-", "cite": {"clause": "9.2.1.1(3)"}},
+    "minSteel": {"f": "minSteel.tensileRatio", "k": {"c": 0.26, "floor": 0.0013}, "cite": {"clause": "9.2.1.1(1)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
+    "maxRatio": {"v": 0.04, "unit": "-", "cite": {"clause": "9.2.1.1(3)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
     "xuLimit": {
       "unit": "-",
-      "cite": {"clause": "5.5(4)", "label": "xu/d without redistribution, delta = 1: (1 - k1)/k2 up to C50/60, (1 - k3)/k4 above at the epsilon_cu2 of C90/105"},
+      "status": "checked",
+      "cite": {"clause": "5.5(4)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)"], "label": "xu/d without redistribution, delta = 1: (1 - k1)/k2 up to C50/60, (1 - k3)/k4 above at the epsilon_cu2 of C90/105"},
       "interp": "step",
       "axes": [
         {"name": "fckUpTo", "values": [50, 90]}
       ],
       "values": [0.45, 0.32]
     },
-    "linkMin": {"f": "minLinks.sqrtFc", "k": {"c": 0.08}, "cite": {"clause": "9.2.2(5)"}},
-    "linkMaxSpacing": {"v": 0.75, "unit": "-", "cite": {"clause": "9.2.2(6)"}}
+    "linkMin": {"f": "minLinks.sqrtFc", "k": {"c": 0.08}, "cite": {"clause": "9.2.2(5)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
+    "linkMaxSpacing": {"v": 0.75, "unit": "-", "cite": {"clause": "9.2.2(6)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"}
   },
   "shear": {
     "f": "shear.variableStrut",
-    "k": {"crdc": 0.18, "k1": 0.15, "vmin": 0.035, "cotMin": 1, "cotMax": 2.5, "nu1": 1},
-    "cite": {"clause": "6.2.2(1), 6.2.3(2), 6.2.3(3)"}
+    "k": {"crdc": 0.18, "k1": 0.15, "vmin": 0.035, "cotMin": 1, "cotMax": 2.5, "cotMaxTension": 2.5, "nu1": 1, "fckMax": 90},
+    "cite": {"clause": "6.2.2(1), 6.2.3(2), 6.2.3(3)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]},
+    "status": "checked"
   },
   "punching": {
-    "vmax": {"f": "punching.vmax", "k": {"c": 0.4}, "cite": {"clause": "6.4.5(3)"}}
+    "vmax": {"f": "punching.vmax", "k": {"c": 0.4}, "cite": {"clause": "6.4.5(3)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "JRC EUR 26566", "eurocodeapplied"]}, "status": "checked"}
   },
   "columns": {
-    "rhoMin": {"f": "columnSteel.axialOrArea", "k": {"axial": 0.1, "floor": 0.002}, "cite": {"clause": "9.5.2(2)"}},
-    "rhoMax": {"v": 0.04, "unit": "-", "cite": {"clause": "9.5.2(3)"}},
-    "minBarDia": {"v": 8, "unit": "mm", "cite": {"clause": "9.5.2(1)"}},
-    "slenderness": {"f": "slenderness.limitABC", "k": {"c": 20}, "cite": {"clause": "5.8.3.1(1)"}}
+    "rhoMin": {"f": "columnSteel.axialOrArea", "k": {"axial": 0.1, "floor": 0.002}, "cite": {"clause": "9.5.2(2)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"},
+    "rhoMax": {"v": 0.04, "unit": "-", "cite": {"clause": "9.5.2(3)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)"]}, "status": "checked"},
+    "minBarDia": {"v": 8, "unit": "mm", "cite": {"clause": "9.5.2(1)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "TCC EC2 lecture 1"]}, "status": "checked"},
+    "slenderness": {"f": "slenderness.limitABC", "k": {"c": 20}, "cite": {"clause": "5.8.3.1(1)", "alsoIn": ["EN 1992-1-1 (PRO)", "DIN EN 1992-1-1 (Nds. MBl.)", "NA to BS EN 1992-1-1 (PRO)", "JRC EUR 26566"]}, "status": "checked"}
   }
 }

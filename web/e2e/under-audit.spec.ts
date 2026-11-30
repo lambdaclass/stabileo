@@ -38,6 +38,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.getByTestId('pro-auto-loads-btn').click();
     await alSection(page, 'wind');
     await page.getByTestId('al-enable-wind').check();
+    await page.getByTestId('al-wind-speed').fill('45');
     await dwellingFloorLoads(page);
     await page.getByTestId('al-preview-btn').click();
     await expect(page.getByTestId('al-preview').getByTestId('under-audit-notice')).toBeVisible();

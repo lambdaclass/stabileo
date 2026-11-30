@@ -44,7 +44,7 @@ import {
 } from '../../codes/regulation';
 import type { DestinationGroup, OccupancyProbability, SeismicZone, SiteClass } from '../../codes/cirsoc103/spectrum';
 import { SIMULTANEITY_F2 } from '../../codes/cirsoc103/spectrum';
-import type { MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
+import type { HeightRegularity, MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
 import { dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
 import type { ProjectRegulations } from '../../codes/roles';
 import { findOption, optionLabel, roleUsable } from '../../codes/roles';
@@ -105,6 +105,11 @@ export interface SeismicCodeInputs {
   /** Tabla 6.2 row for the approximate period. */
   periodSystem: PeriodSystem;
   regularity: PlanRegularity;
+  /** Tabla 2.4. Absent: not stated, read as regular and said. */
+  heightRegularity?: HeightRegularity;
+  /** Tabla 2.3 lines 4b (re-entrant corners of 15 % or more) and 3b (elements neither perpendicular nor doubly symmetric). */
+  reentrantCorners?: boolean;
+  nonOrthogonal?: boolean;
   /** Tabla 3.3 — how much of the imposed load is present during the earthquake. */
   occupancy: OccupancyProbability;
   /** §5.1.2 — the owner elected elastic behaviour, so R = 1,5 whatever the system. */
@@ -133,6 +138,11 @@ export interface LoadPlanInput {
    * only), patterned with it, and not at all when Lo is over 3,85 kN/m² (`partitionLiveAllowance`).
    */
   partitionLive?: number;
+  /**
+   * The weight of the known partitions already in `dead`, kN/m² of floor. CIRSOC 101-2025 counts
+   * it toward the §4.3.2 minimum (`partitionLiveAllowance`); the other families' allowances do not.
+   */
+  partitionKnown?: number;
   /** Tributary width used to convert area loads to line loads on beams, m. */
   tributaryWidth: number;
   /**
@@ -755,8 +765,9 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    */
   const partitionAsked = input.partitionLive ?? 0;
   // The code's own partition allowance (`ImposedLoadCode.partition`); CIRSOC 101 §4.3.2 where it has none.
-  const partition = (codes.loads.partition ?? partitionLiveAllowance)(lo, partitionAsked);
-  if (partitionAsked > 0) {
+  const partition = (codes.loads.partition ?? partitionLiveAllowance)(lo, partitionAsked, input.partitionKnown ?? 0);
+  const knownCounts = !codes.loads.partition && (input.partitionKnown ?? 0) > 0;
+  if (partitionAsked > 0 || partition.qKNm2 > 0 || knownCounts) {
     derivation.push(partition.message);
     refs.push(...partition.refs);
   }
@@ -1226,7 +1237,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
       occupancy: fromProject(lo, 'kN/m²'),
       liveReduced: fromProject(liveDesign, 'kN/m²'),
       deadTotal: fromProject(deadTotal, 'kN/m²'),
-      ...(partitionAsked > 0 ? { partitionLive: fromProject(partitionQ, 'kN/m²') } : {}),
+      ...(partitionQ > 0 ? { partitionLive: fromProject(partitionQ, 'kN/m²') } : {}),
       windQh, ...(windGust ? { windGust } : {}), seismicWeight, baseShear,
     },
     levels: seismicCode && 'planFromLevels' in seismicCode ? seismicLevels! : windLevels,

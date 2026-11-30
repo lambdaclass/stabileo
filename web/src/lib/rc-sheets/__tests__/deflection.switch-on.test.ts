@@ -117,6 +117,19 @@ describe('EN 1992-1-1 §7.4', () => {
     expect(fragile.line.ratio).toBeCloseTo((8 / 0.55) / (ld * 7 / 8), 4);
   });
 
+  /*
+   * A lightly reinforced slab strip, C30/37, B500, ρ = 0,3 % (ρ0 = 0,548 %), As = 1,5·As,req, simply supported:
+   *   (7.16a) gives 11 + 1,5·√30·0,548/0,3 + 3,2·√30·(0,548/0,3 − 1)^1,5 = 11 + 15,0 + 13,1 = 39,2, times 1,5 = 58,7.
+   *   The UK annex caps it at 40·K = 40 (NA Table NA.5, note 6): a slab at l/d = 45 must be calculated.
+   */
+  it('caps l/d at 40·K under the UK annex, and not under the recommended values', () => {
+    const x = beamInput({ member: 'slab', ends: 'simple', fc: 30, fy: 500, L: 4.5, settings: {}, section: { b: 1, h: 0.13, d: 0.1, dPrime: 0.03, As: 1.5 * 0.003 * 0.1, AsPrime: 0, AsReq: 0.003 * 0.1 } });
+    expect(EC2.check(x, f).line.label).toBe('rcSheets.v.deflectionDepth');
+    const uk = ec2Deflection(MECH, { ldMaxK: 40 }).check(x, f);
+    expect(uk.line.label).not.toBe('rcSheets.v.deflectionDepth');
+    expect(ec2Deflection(MECH, { ldMaxK: 40 }).check({ ...x, L: 3.9 }, f).line.ratio).toBeCloseTo(39 / 40, 6);
+  });
+
   it('calculates with ζ interpolation and Ec,eff = Ecm/(1 + φ) under the quasi-permanent loads, against l/250', () => {
     const x = beamInput({ fc: 30, fy: 500, settings: { always: true, creep: 2 } });
     const o = EC2.check(x, f);

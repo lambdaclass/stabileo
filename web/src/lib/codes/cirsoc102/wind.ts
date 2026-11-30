@@ -515,7 +515,7 @@ export function computeWindPressures(p: WindProject): WindResult {
     factors,
     qhNm2: qh,
     pressures,
-    minimum: { wallNm2: 750, roofNm2: 400, refs: [REF_MIN] },
+    minimum: { wallNm2: MIN_WALL_KNM2 * 1000, roofNm2: MIN_ROOF_KNM2 * 1000, refs: [REF_MIN] },
     unsupported,
     assumptions,
     ...(gust ? { gust } : {}),
@@ -528,12 +528,16 @@ export function computeWindPressures(p: WindProject): WindResult {
  * The regulation states it as a pressure on projected area, and requires the wall and
  * roof parts to be applied simultaneously. Returns the governing total.
  */
+/** §2.1.5: the minimum design wind load on the walls and on the roof projected on a vertical plane, kN/m². */
+export const MIN_WALL_KNM2 = 0.75;
+export const MIN_ROOF_KNM2 = 0.4;
+
 export function applyMinimumWindLoad(
   computedTotalN: number,
   projectedWallAreaM2: number,
   projectedRoofAreaM2: number,
 ): { totalN: number; governedByMinimum: boolean; minimumN: number; refs: ClauseRef[] } {
-  const minimumN = 750 * projectedWallAreaM2 + 400 * projectedRoofAreaM2;
+  const minimumN = MIN_WALL_KNM2 * 1000 * projectedWallAreaM2 + MIN_ROOF_KNM2 * 1000 * projectedRoofAreaM2;
   const governedByMinimum = minimumN > Math.abs(computedTotalN);
   return {
     totalN: governedByMinimum ? minimumN : computedTotalN,

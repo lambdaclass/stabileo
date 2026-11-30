@@ -177,6 +177,9 @@ pub fn steel_ratio_enclosures(
     let phi_vn: Interval = shear_capacity(m);
 
     let tension = loaded_ratio(CHECK_NAMES[0], n.max(zero), phi_pn_t)?;
+    if tension.hi > crate::check::TENSION_NET_FLOOR && (m.fu.is_none() || m.an.is_none()) {
+        return Err(crate::postprocess::steel_check::TENSION_NET.into());
+    }
     let compression = loaded_ratio(CHECK_NAMES[1], (-n).max(zero), phi_pn_c)?;
     let flex_y = loaded_ratio(CHECK_NAMES[2], my, phi_mn_y)?;
     let flex_z = loaded_ratio(CHECK_NAMES[3], mz, phi_mn_z)?;
@@ -333,7 +336,10 @@ pub fn ec3_ratio_enclosures(
         }
     }
     let compression = loaded_ratio(EC3_CHECK_NAMES[0], (-n).max(zero), caps.nb_rd)?;
-    let tension = loaded_ratio(EC3_CHECK_NAMES[1], n.max(zero), caps.npl_rd)?;
+    let tension = loaded_ratio(EC3_CHECK_NAMES[1], n.max(zero), caps.nt_rd)?;
+    if tension.hi > crate::check::TENSION_NET_FLOOR && (m.a_net.is_none() || m.fu.is_none()) {
+        return Err(crate::postprocess::ec3_check::TENSION_NET.into());
+    }
     let flex_y = loaded_ratio(EC3_CHECK_NAMES[2], my, caps.mb_rd)?;
     let flex_z = loaded_ratio(EC3_CHECK_NAMES[3], mz, caps.mc_z_rd)?;
     let shear = loaded_ratio(EC3_CHECK_NAMES[4], v, caps.vpl_rd)?;
@@ -694,8 +700,8 @@ pub struct CertifiedCirsoc301CheckInput {
     pub demands: Vec<BoundedCirsoc301Demand>,
 }
 
-pub const CIRSOC301_CHECK_NAMES: [&str; 6] =
-    ["Tension D.2", "Compression E", "Flexure-x F", "Flexure-y F.6", "Shear G", "Interaction H.1"];
+pub const CIRSOC301_CHECK_NAMES: [&str; 7] =
+    ["Tension D.2", "Compression E", "Flexure-x F", "Flexure-y F.6", "Shear G", "Interaction H.1", "Slenderness D.1/E.2"];
 
 fn tri_or(a: Tri, b: Tri) -> Tri {
     match (a, b) {
@@ -721,7 +727,7 @@ fn refused_cap<T>(name: &str, r: Result<T, String>) -> impl FnOnce() -> Result<T
     move || r.map_err(|m| format!("{name}: not evaluated ({m})"))
 }
 
-/// Interval enclosures of the six CIRSOC 301 ratios for one demand box,
+/// Interval enclosures of the seven CIRSOC 301 ratios for one demand box,
 /// through the same generic capacity functions as `cirsoc301_check::check_member`.
 /// A check refused (not evaluated) while its demand may be non-zero refuses
 /// the box: the f64 check fails it, it is never certified.
@@ -729,7 +735,7 @@ pub fn cirsoc301_ratio_enclosures(
     m: &Cirsoc301MemberData,
     f: &Cirsoc301DesignForces,
     b: &DemandBound,
-) -> Result<[Interval; 6], String> {
+) -> Result<[Interval; 7], String> {
     use crate::postprocess::cirsoc301_check as c3;
     let n = around(f.nu, b.n, "Nu")?;
     let mx = around(f.mu_strong, b.my, "Mux")?.abs();
@@ -781,7 +787,20 @@ pub fn cirsoc301_ratio_enclosures(
         let ry = flex_y_full.clone()?;
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
-    let out = [tension, compression, flex_x, flex_y, shear, interaction];
+    let slender = |compression: bool| -> Result<Interval, String> {
+        let Some((limit, _)) = c3::slenderness_limit(m, compression) else { return Ok(zero) };
+        c3::member_klr::<Interval>(m).map_or(Ok(zero), |klr| Ok(klr.dv(Interval::point(limit))))
+    };
+    let slenderness = match (n.lt(zero), zero.lt(n)) {
+        (Tri::True, _) => slender(false)?,
+        (_, Tri::True) => slender(true)?,
+        (Tri::False, Tri::False) => zero,
+        _ => {
+            let both = slender(false)?.hull(slender(true)?);
+            Interval::new(0.0, both.hi.max(0.0))
+        }
+    };
+    let out = [tension, compression, flex_x, flex_y, shear, interaction, slenderness];
     for (r, name) in out.iter().zip(CIRSOC301_CHECK_NAMES) {
         if !r.is_finite() {
             return Err(format!("{name}: enclosure not finite"));
@@ -1336,6 +1355,7 @@ mod tests {
         m.rz *= s.sqrt();
         m.cw = if g.unit() < 0.2 { None } else { m.cw.map(|c| c * s * s * s) };
         m.fu = if g.unit() < 0.3 { None } else { m.fu };
+        m.an = if g.unit() < 0.2 { None } else { Some(m.ag * g.range(0.7, 1.0)) };
         m.aw = if g.unit() < 0.2 { None } else { m.aw };
         m.cb = Some(g.range(1.0, 2.2));
         m.ky = Some(g.range(0.5, 2.1));
@@ -1361,6 +1381,10 @@ mod tests {
 
     const ZERO_BOUND: DemandBound = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
 
+    fn unresolved_rupture(m: &SteelMemberData, n_max: f64) -> bool {
+        n_max > crate::check::TENSION_NET_FLOOR * tension_capacity::<f64>(m) && (m.fu.is_none() || m.an.is_none())
+    }
+
     /// The f64 check and the interval twin agree on point inputs: the
     /// enclosure contains the f64 value and is ulp-tight.
     #[test]
@@ -1369,7 +1393,7 @@ mod tests {
         for i in 0..3000 {
             let m = random_member(&mut g, i);
             let f = random_forces(&mut g, i);
-            if m.aw.is_none() {
+            if m.aw.is_none() || unresolved_rupture(&m, f.n) {
                 assert!(steel_ratio_enclosures(&m, &f, &ZERO_BOUND).is_err(), "member {i}");
                 continue;
             }
@@ -1396,7 +1420,7 @@ mod tests {
                 mz: f.mz.unwrap().abs() * g.range(0.0, 0.3),
                 v_weak: 0.0, v_strong: f.v_strong.unwrap().abs() * g.range(0.0, 0.3),
             };
-            if m.aw.is_none() {
+            if m.aw.is_none() || unresolved_rupture(&m, f.n + b.n) {
                 assert!(steel_ratio_enclosures(&m, &f, &b).is_err(), "member {i}");
                 continue;
             }
@@ -1544,6 +1568,9 @@ mod tests {
             fy: 355e6,
             e: None,
             a: 5.381e-3,
+            a_net: Some(5.381e-3),
+            fu: Some(490e6),
+            gamma_m2: None,
             a_eff: None,
             wpl_y: 6.28e-4,
             wel_y: 5.57e-4,

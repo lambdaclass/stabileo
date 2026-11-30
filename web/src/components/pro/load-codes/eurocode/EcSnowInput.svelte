@@ -28,15 +28,19 @@
     {/if}
     <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}</span>
       <input type="number" step="1" value={v.altitude ?? ''} oninput={(e) => set('altitude', num(e))} data-testid="ec-snow-altitude" /></label>
-    <label class="ec-field"><span class="pk-label">C<sub>t</sub></span>
-      <input type="number" step="0.05" min="0" value={v.ct} oninput={(e) => set('ct', num(e))} /></label>
+    {#if !uk}
+      <label class="ec-field"><span class="pk-label">C<sub>t</sub></span>
+        <input type="number" step="0.05" min="0" value={v.ct} oninput={(e) => set('ct', num(e))} /></label>
+    {/if}
   </div>
-  <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.snowExposure')}</span>
-    <select value={v.exposure} onchange={(e) => set('exposure', e.currentTarget.value as Value['exposure'])} data-testid="ec-snow-exposure">
-      <option value="windswept">{t('loads.ec.exposure.windswept')} · Ce = 0.8</option>
-      <option value="normal">{t('loads.ec.exposure.normal')} · Ce = 1.0</option>
-      <option value="sheltered">{t('loads.ec.exposure.sheltered')} · Ce = 1.2</option>
-    </select></label>
+  {#if !uk}
+    <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.snowExposure')}</span>
+      <select value={v.exposure} onchange={(e) => set('exposure', e.currentTarget.value as Value['exposure'])} data-testid="ec-snow-exposure">
+        <option value="windswept">{t('loads.ec.exposure.windswept')} · Ce = 0.8</option>
+        <option value="normal">{t('loads.ec.exposure.normal')} · Ce = 1.0</option>
+        <option value="sheltered">{t('loads.ec.exposure.sheltered')} · Ce = 1.2</option>
+      </select></label>
+  {/if}
   <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.roofShape')}</span>
     <select value={v.roof} onchange={(e) => set('roof', e.currentTarget.value as Value['roof'])} data-testid="ec-snow-roof">
       <option value="duopitch">{t('loads.ec.snowRoof.duopitch')}</option>

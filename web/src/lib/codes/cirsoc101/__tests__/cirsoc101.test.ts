@@ -279,15 +279,16 @@ describe('§4.7.3 – §4.7.6 — limits on the reduction', () => {
     expect(many.lKNm2).toBeCloseTo(2.0, 9);
   });
 
-  it('§4.7.5 never reduces places of public assembly', () => {
+  it('§4.7.5 never reduces public assembly loads of 5 kN/m² or less', () => {
     const r = reduceLiveLoad({ loKNm2: 5, tributaryAreaM2: 5000, elementKind: 'interiorColumn', floorsSupported: 5, publicAssembly: true });
     expect(r.reduced).toBe(false);
     expect(r.refs[0].clause).toBe('4.7.5');
   });
 
-  it('§4.7.5 outranks §4.7.3 — an assembly area is not reduced by 20 % either', () => {
+  it('§4.7.5 leaves heavier assembly loads to §4.7.3: 20 % off for a member carrying two floors or more, none for one', () => {
     const r = reduceLiveLoad({ loKNm2: 7, tributaryAreaM2: 5000, elementKind: 'interiorColumn', floorsSupported: 5, publicAssembly: true });
-    expect(r.lKNm2).toBe(7);
+    expect(r.lKNm2).toBeCloseTo(0.8 * 7, 12);
+    expect(reduceLiveLoad({ loKNm2: 7, tributaryAreaM2: 5000, elementKind: 'interiorColumn', floorsSupported: 1, publicAssembly: true }).lKNm2).toBe(7);
   });
 
   it('§4.7.6 blocks the reduction when a one-way slab strip is too wide', () => {

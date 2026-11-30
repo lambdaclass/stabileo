@@ -47,6 +47,9 @@ fn default_buckling_curve() -> BucklingCurve {
     BucklingCurve::B
 }
 
+/// 6.2.3(2)(b) needs the net area at the holes and fu; without them tension is not evaluated.
+pub const TENSION_NET: &str = "Tension 6.2.3(2)(b): aNet and fu not given";
+
 /// EC3 steel member data.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +62,15 @@ pub struct Ec3MemberData {
     pub e: Option<f64>,
     /// Gross area A (m²)
     pub a: f64,
+    /// Net area at the holes, Anet (m²), for 6.2.3(2)(b). Absent: tension is not evaluated.
+    #[serde(default)]
+    pub a_net: Option<f64>,
+    /// Ultimate strength fu (Pa), for 6.2.3(2)(b).
+    #[serde(default)]
+    pub fu: Option<f64>,
+    /// gamma_M2 (default 1.25, the recommended value)
+    #[serde(default)]
+    pub gamma_m2: Option<f64>,
     /// Effective area Aeff (m²) of a Class 4 section under uniform
     /// compression (EN 1993-1-5 4.3). Absent: computed from `geometry`
     /// (EN 1993-1-5 4.4); with neither, compression is refused.
@@ -642,6 +654,8 @@ pub(crate) fn compute_chi<T: Real>(lambda_bar: T, alpha: T) -> T {
 /// Capacities of an EC3 member (independent of the design forces).
 pub(crate) struct Ec3Capacities<T> {
     pub npl_rd: T,
+    /// Nt,Rd = min(Npl,Rd, Nu,Rd), 6.2.3(2); Npl,Rd alone without Anet and fu.
+    pub nt_rd: T,
     /// Nc,Rd and My,c,Rd (γM0), the denominators of the cross-section
     /// check 6.2.9.2/6.2.9.3 for Class 3 and 4.
     pub nc_rd: T,
@@ -721,6 +735,13 @@ pub(crate) fn ec3_capacities<T: Real>(m: &Ec3MemberData) -> Ec3Capacities<T> {
     // Cross-section resistances. Tension yields the gross section (6.2.3
     // eq. 6.6) whatever the class; local buckling is a compression effect.
     let npl_rd = (T::exact(m.a) * fy).dv(gamma_m0);
+    let nt_rd = match (m.a_net, m.fu) {
+        (Some(an), Some(fu)) => {
+            let nu_rd = (T::lit(0.9) * T::exact(an) * T::exact(fu)).dv(T::exact(m.gamma_m2.unwrap_or(1.25)));
+            npl_rd.min(nu_rd)
+        }
+        _ => npl_rd,
+    };
     // Cross-section resistance in compression (6.2.4), A or Aeff.
     let nc_rd = (area * fy).dv(gamma_m0);
     let mc_y_rd = (w_y * fy).dv(gamma_m0);
@@ -767,6 +788,7 @@ pub(crate) fn ec3_capacities<T: Real>(m: &Ec3MemberData) -> Ec3Capacities<T> {
 
     Ec3Capacities {
         npl_rd,
+        nt_rd,
         nc_rd,
         mc_y_rd,
         e_n_y: T::exact(props.e_n_y),
@@ -967,7 +989,7 @@ fn check_single_ec3_member(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3CheckRe
     let mz_ed = f.mz_ed.unwrap_or(0.0);
     let v_ed = f.v_ed.unwrap_or(0.0);
 
-    let Ec3Capacities { npl_rd, nb_rd, mb_rd, mc_z_rd, vpl_rd, chi_y, chi_z, chi_lt, mcr, .. } = caps;
+    let Ec3Capacities { nt_rd, nb_rd, mb_rd, mc_z_rd, vpl_rd, chi_y, chi_z, chi_lt, mcr, .. } = caps;
 
     let mut ledger = CheckLedger::new();
     if matches!(m.section_class, SectionClass::Class4) {
@@ -992,7 +1014,10 @@ fn check_single_ec3_member(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3CheckRe
 
     let compression_ratio =
         ledger.ratio_if_loaded("Compression 6.3.1", crate::check::positive_part(-n_ed), nb_rd);
-    let tension_ratio = ledger.ratio_if_loaded("Tension 6.2.3", crate::check::positive_part(n_ed), npl_rd);
+    let tension_ratio = ledger.ratio_if_loaded("Tension 6.2.3", crate::check::positive_part(n_ed), nt_rd);
+    if tension_ratio > crate::check::TENSION_NET_FLOOR && (m.a_net.is_none() || m.fu.is_none()) {
+        ledger.flag(TENSION_NET);
+    }
 
     ledger.require_finite("LTB chi_LT", chi_lt);
     let flexure_ratio_y = ledger.ratio_if_loaded("Flexure-y 6.3.2", my_ed.abs(), mb_rd);

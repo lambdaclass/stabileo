@@ -6,6 +6,9 @@
 const c301Es: Record<string, string> = {
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; relación = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compresión)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tracción)',
+  'c301.slenderness.noDynamic': '  Sin acciones dinámicas fuera del viento: límites 200 y 300. Con ellas se declaran en la barra y bajan a 150 y 250.',
   'c301.notEvaluated': '  NO EVALUADO — {reason}',
 
   // §D
@@ -211,6 +214,7 @@ const c301Es: Record<string, string> = {
   'steel.results.check.flexureWeak': 'Flexión, eje débil (F.6)',
   'steel.results.check.shear': 'Corte (G)',
   'steel.results.check.interaction': 'Interacción (H.1)',
+  'steel.results.check.slenderness': 'Esbeltez (D.1, E.2)',
 };
 
 export default c301Es;

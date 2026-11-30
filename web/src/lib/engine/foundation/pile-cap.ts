@@ -71,7 +71,7 @@ export function pileReactions(piles: ReadonlyArray<{ x: number; y: number }>, N:
 export function pileCapOneWayVc(fc: number, W: number, d: number, as: number, edition: Cirsoc201Edition): Omit<PileCapShear, 'vu' | 'utilization'> {
   const rhoW = W > 0 && d > 0 ? as / (W * d) : 0;
   if (edition === '2005') {
-    return { phiVc: 0.75 * 0.17 * Math.sqrt(Math.min(fc, 70)) * W * d * 1000, basis: 'cirsoc2005', lambdaS: 1, rhoW, capped: false };
+    return { phiVc: 0.75 * 0.17 * shearSqrtFc(fc) * W * d * 1000, basis: 'cirsoc2005', lambdaS: 1, rhoW, capped: false };
   }
   const { vc, lambdaS } = slabVc(fc, W, d, rhoW);
   const vcMax = 0.42 * shearSqrtFc(fc) * W * d * 1000;

@@ -36,6 +36,7 @@ import { computeLocalAxes3D, memberRoll } from './local-axes-3d';
 import { hasMemberOffset, memberOffsetAt, type OffsetCarrier } from './member-offsets';
 import { checkShapedColumn, grossAreaOf, type ColumnShape } from './design/shaped-column';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
+import { specifiedCoverMm } from '../codes/cirsoc201/cover';
 import { seatedLongitudinalHalfExtents, stirrupBendHoldsBar, stirrupCentrelineHalfExtents } from '../codes/cirsoc201/transverse-cage';
 import { beamBarRowLayout, beamBarSeatDiameter, drawnBeamBarSlot, orderBeamRowSeats } from './detailing/generate-beam';
 import type { ProvidedReinforcement, RebarGroup, RebarLayer, StirrupDef, BeamContinuity, LongBarGroup, ColumnReinforcement } from '../store/model.svelte';
@@ -831,13 +832,7 @@ export interface SectionLayout {
  * @param cover Clear cover (m)
  * @param stirrupDia Stirrup diameter (mm)
  */
-/**
- * Which edition's spacing rule to apply, and the aggregate size it needs.
- *
- * Optional everywhere so existing callers keep working. The default reproduces the
- * pre-2025 behaviour exactly (2005 clauses, no aggregate term), so adding the parameter
- * cannot move a result on its own — only passing a 2025 edition can.
- */
+/** Which edition's spacing rule to apply, and the aggregate size it needs. The default is the edition in force with no aggregate term. */
 export interface SpacingRule {
   edition: RegulationEdition;
   maxAggregateSizeMm: number;
@@ -990,7 +985,7 @@ export function computeSectionLayout(
     const botTopY = Math.max(...bottom.bars.map(b => b.y + b.diameter / 2000));
     const topBotY = Math.min(...top.bars.map(b => b.y - b.diameter / 2000));
     const crossClear = topBotY - botTopY;
-    const minCrossClear = minClearBetweenLayers(rule.edition).minClear;
+    const minCrossClear = minClearBetweenLayers(rule.edition, rule.maxAggregateSizeMm).minClear;
     if (crossClear < minCrossClear - 0.001) {
       issues.push({
         type: 'overlap', face: 'cross', row: -1,
@@ -2237,7 +2232,7 @@ function evaluateProvidedReinforcement(
       const minClear = minClearSpacingInLayer(spacingRule.edition, {
         barDiameterMm: bottomDiameter, maxAggregateSizeMm: spacingRule.maxAggregateSizeMm,
       }).minClear;
-      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition).minClear);
+      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition, spacingRule.maxAggregateSizeMm).minClear);
       const seats = orderBeamRowSeats(layout.slots);
       const up = seatedLongitudinalHalfExtents(section.b, section.h, section.cover, seatingSection.stirrupDia, diameter).corner.halfUp
         - (finalGeometry?.topLower ?? 0);
@@ -3365,6 +3360,7 @@ function evaluateProvidedReinforcement(
       : 0.3;
     const shaped = checkShapedColumn({
       shape: sh, bars: provided.shaped, ties, fc: section.fc, fy: section.fy, cover: section.cover,
+      ...(provided.shaped?.spiral ? { spiralCoverMin: specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: provided.shaped.diameter, stirrupMm: provided.shaped.spiral.diameter, spiral: true }) / 1000 } : {}),
       secondaryShearAxis: axes.secondaryShear,
       tuples: hasTuples ? allTuples : [], magnifier: deltaNs, maxTieSpacing: sMaxTie,
       shearCapacity: (bw, d, Nu) => ties ? computeShearCapacity(ties.diameter, ties.legs, ties.spacing, bw, d, section.fc, section.fy, Nu, { Ag: grossAreaOf(sh), rhoW: 0, edition: spacingRule.edition }).phiVn

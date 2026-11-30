@@ -18,6 +18,8 @@ export interface CoverCase {
   stirrupMm?: number;
   /** Under execution control (the table's first column). Absent: true. */
   control?: boolean;
+  /** Columns: the transverse steel is a spiral, whose row (c) asks 35 mm where ties ask 25. */
+  spiral?: boolean;
 }
 
 /** Row (c), beams and columns: the main bars' cover, 35 mm but at least db + 5 mm, under control. */
@@ -25,7 +27,8 @@ export const mainBarCoverMm = (dbMm: number, control = true): number => (control
 
 /**
  * The least clear cover to the outermost steel, mm: to the stirrups of a beam or column, where both
- * their own row (25 mm) and the main bars' row behind them (`mainBarCoverMm` less the stirrup) apply.
+ * their own row (25 mm, 35 for a spiral) and the main bars' row behind them (`mainBarCoverMm` less the
+ * stirrup) apply.
  */
 export function specifiedCoverMm(c: CoverCase): number {
   const control = c.control ?? true;
@@ -34,5 +37,5 @@ export function specifiedCoverMm(c: CoverCase): number {
   if (c.exposure !== 'interior') return (c.dbMm > 16 ? 40 : 35) + add;
   if (c.element === 'slab' || c.element === 'wall') return c.dbMm > 32 ? c.dbMm + dbAdd : Math.max(25 + add, c.dbMm + dbAdd);
   const st = c.stirrupMm ?? 0;
-  return Math.max(25 + add, mainBarCoverMm(c.dbMm, control) - st);
+  return Math.max((c.spiral ? 35 : 25) + add, mainBarCoverMm(c.dbMm, control) - st);
 }

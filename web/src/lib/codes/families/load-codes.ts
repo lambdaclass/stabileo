@@ -77,7 +77,7 @@ export interface ImposedLoadCode extends CodeModule {
    */
   imposedGroup?(occupancyKey: string): string | undefined;
   /** The partition allowance, by the code's own rule (`partitions.ts`). Absent: CIRSOC 101 §4.3.2. */
-  partition?(loKNm2: number, requestedKNm2: number): import('../cirsoc101/live-loads').PartitionLiveAllowance;
+  partition?(loKNm2: number, requestedKNm2: number, knownKNm2?: number): import('../cirsoc101/live-loads').PartitionLiveAllowance;
   /** What the dialog offers for the allowance. Absent: CIRSOC 101's minimum of 0,75 kN/m². */
   partitionInput?: import('./partitions').PartitionInput;
   /** The roof's imposed load for maintenance, where the code has its own; such a code has no heavy and light roofs. Absent: CIRSOC 101 §4.8.1. */

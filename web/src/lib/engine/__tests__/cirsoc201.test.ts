@@ -273,6 +273,13 @@ describe('CIRSOC 201 Verification', () => {
       expect(result.Mc).toBeGreaterThan(30);
     });
 
+    it('reads Pu at or above 0,75·Pc as an unstable column, not as no amplification', () => {
+      const r = checkSlender(colParams, 800, 30, 7.0);
+      expect(r.isSlender).toBe(true);
+      expect(r.delta_ns).toBe(10);
+      expect(r.steps.join(' ')).toMatch(/inestable/);
+    });
+
     it('amplification should increase with length', () => {
       const short = checkSlender(colParams, 500, 30, 3.0);
       const tall = checkSlender(colParams, 500, 30, 6.0);
@@ -319,6 +326,26 @@ describe('CIRSOC 201 Verification', () => {
       expect(result.slender).toBeDefined();
       expect(result.slender!.isSlender).toBe(true);
       expect(result.slender!.Mc).toBeGreaterThan(30);
+    });
+  });
+
+  describe('§6.2.5.3: second-order moment at most 1,4 times the first-order one', () => {
+    const column = (Lu: number, Nu: number): VerificationInput => ({
+      elementId: 4, elementType: 'column', Mu: 30, Vu: 20, Nu, b: 0.30, h: 0.30, fc: 25, fy: 420,
+      cover: 0.025, stirrupDia: 8, Lu,
+    });
+    const codes = (i: VerificationInput) => (verifyElement(i).diagnostics ?? []).map((d) => d.code);
+
+    it('fails a 2025 column amplified past 1,4 that every strength check passes', () => {
+      const r = verifyElement(column(6, 300));
+      expect(r.slender!.delta_ns).toBeGreaterThan(1.4);
+      expect(r.slender!.delta_ns).toBeLessThan(2);
+      expect(codes(column(6, 300))).toEqual(['VERIF_FAIL_SLENDER']);
+    });
+
+    it('passes one amplified under 1,4', () => {
+      expect(verifyElement(column(4, 500)).slender!.delta_ns).toBeLessThan(1.4);
+      expect(codes(column(4, 500))).not.toContain('VERIF_FAIL_SLENDER');
     });
   });
 

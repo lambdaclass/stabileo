@@ -306,8 +306,8 @@ describe('column row', () => {
     expect(above.verifications.some((v) => v.label === 'rcSheets.v.colSpliceC' || v.label === 'rcSheets.v.colSpliceT')).toBe(true);
   });
 
-  it('laps column bars 0.071·fy·db in compression, and as a class B tension splice otherwise', () => {
-    expect(columnSplice(ctx, 16, false).length).toBeCloseTo(0.071 * 420 * 16 / 1000, 6);
+  it('laps column bars 0.07·fy·db in compression (§25.5.5.1), and as a class B tension splice otherwise', () => {
+    expect(columnSplice(ctx, 16, false).length).toBeCloseTo(0.07 * 420 * 16 / 1000, 6);
     expect(columnSplice(ctx, 16, true).length).toBeGreaterThan(columnSplice(ctx, 16, false).length);
   });
 

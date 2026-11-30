@@ -89,6 +89,28 @@ fn cirsoc201_shear_without_stirrups_uses_row_c() {
     assert!(!r.pass);
 }
 
+/// A beam 250 mm deep is exempt from Av,min under 2025 only while Vu ≤ φ·Vc (Tabla 9.6.3.1).
+#[test]
+fn cirsoc201_2025_shallow_beam_needs_the_minimum_above_phi_vc() {
+    let m = section(25e6, 420e6, 0.30, 0.25, 0.21, 6.0e-4);
+    let below = check(m.clone(), forces(None, Some(1_000.0), None));
+    assert!(!below.min_shear_reinforcement_missing);
+    let phi_vc = 0.75 * below.vc;
+    let above = check(m, forces(None, Some(1.05 * phi_vc), None));
+    assert!(above.min_shear_reinforcement_missing, "Vu = 1,05·φVc on a shallow beam with no stirrups");
+    assert!(!above.pass);
+}
+
+/// Under 2005 the shallow beam stays exempt at any shear ([11.5.6.1(b)]).
+#[test]
+fn cirsoc201_2005_shallow_beam_stays_exempt() {
+    let mut m = section(25e6, 420e6, 0.30, 0.25, 0.21, 6.0e-4);
+    m.edition = Cirsoc201Edition::E2005;
+    let vc = check(m.clone(), forces(None, Some(1_000.0), None)).vc;
+    let r = check(m, forces(None, Some(0.9 * 0.75 * vc), None));
+    assert!(!r.min_shear_reinforcement_missing);
+}
+
 /// The 2005 edition: Vc = √f'c/6·bw·d (11.3.1.1), not the 0,17 of ACI 318M.
 #[test]
 fn cirsoc201_2005_concrete_shear_is_one_sixth() {

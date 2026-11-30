@@ -71,7 +71,7 @@ export function footingSteps(d: FootingDemand, c: FootingContext, r: FootingAnal
     ...(dw ? [
       { label: 'rcSheets.s.footDowels', formula: 'As ≥ 0,005·Ag', value: `${dw.count} Ø${dw.dia} · ${fmt(dw.area, 2)} ≥ ${fmt(dw.required, 2)} cm²`, ok: dw.area >= dw.required - 1e-6 },
       { label: 'rcSheets.s.footDowelLd', formula: dw.tension ? 'máx(ldc; ldh) ≤ h − c − 2Ø' : 'ldc ≤ h − c − 2Ø', value: `${cm(Math.max(dw.ldc, dw.ldh))} ≤ ${cm(dw.available)} cm`, ok: Math.max(dw.ldc, dw.ldh) <= dw.available + 1e-9 },
-      { label: 'rcSheets.s.footLap', formula: dw.tension ? '1,3·ld' : '0,071·fy·db', value: `${cm(dw.lap)} cm` },
+      { label: 'rcSheets.s.footLap', formula: dw.tension ? '1,3·ld' : '0,07·fy·db', value: `${cm(dw.lap)} cm` },
     ] : []),
   ];
   return [

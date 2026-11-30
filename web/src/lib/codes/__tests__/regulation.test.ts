@@ -26,6 +26,12 @@ describe('regulation registry', () => {
     expect(r?.inForce?.effectiveFrom).toBe('2026-01-22');
   });
 
+  it('records Resolución 247/2012 for CIRSOC 104-2005, the snow code still in force', () => {
+    const r = findRegulation('cirsoc-104', '2005');
+    expect(r?.inForce?.instrument).toContain('247/2012');
+    expect(r?.inForce?.effectiveFrom).toBe('2013-01-01');
+  });
+
   it('makes no legal claim about the 2005 edition', () => {
     // Resolución 11/2026 does not explicitly derogate prior editions, so the app must
     // not assert that it did.
