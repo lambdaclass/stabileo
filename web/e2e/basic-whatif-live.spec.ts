@@ -652,3 +652,36 @@ test('@slow #1927 — the XZ section marker is perpendicular to the inclined mem
   expect(Math.abs(by)).toBeGreaterThan(1);
   expect((dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by))).toBeCloseTo(0, 9);
 });
+
+test('@slow known wrong result: #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
+  test.fail(true, 'known wrong result: #1927');
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => window.__stabileo?.solverReady());
+  await page.evaluate(() => window.__stabileoActions.loadModelData({
+    name: 'Two point loads',
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }],
+    sections: [{ id: 1, name: 'Beam', a: 0.01, iy: 0.0001, iz: 0.0001, j: 0.00001, b: 0.1, h: 0.2, shape: 'rect' }],
+    nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 6, y: 0, z: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'fixed' }, { id: 2, nodeId: 2, type: 'fixed' }],
+    loads: [1, 5].map((a, i) => ({ type: 'pointOnElement', data: { id: i + 1, elementId: 1, a, p: -10, caseId: i + 1 } })),
+    plates: [], quads: [], constraints: [],
+    loadCases: [{ id: 1, name: 'Near', type: 'D' }, { id: 2, name: 'Far', type: 'L' }],
+    combinations: [1, 2].map(id => ({ id, name: 'Unit ' + id, factors: [{ caseId: id, factor: 1 }] })),
+  }));
+  await page.getByTestId('rb-cmd-load').click();
+  await page.locator('.combos-fold > summary').click();
+  await page.getByTestId('load-cases-toggle').check();
+  await page.getByTestId('selfweight-toggle').uncheck();
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
+  await openAdvancedFunction(page, 'stress');
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(page.getByTestId('stress-envelope-no-state')).toBeVisible();
+  await expect(page.getByTestId('stress-envelope-no-state')).toContainText(/envolvente|envelope/i);
+});
