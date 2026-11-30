@@ -1100,7 +1100,10 @@ function createResultsStore() {
     },
 
     get showReactions() { return showReactions; },
-    set showReactions(v: boolean) { showReactions = v; },
+    set showReactions(v: boolean) {
+      showReactions = v;
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, reactions: v };
+    },
 
     get showConstraintForces() { return showConstraintForces; },
     set showConstraintForces(v: boolean) { showConstraintForces = v; },

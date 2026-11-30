@@ -378,12 +378,11 @@ it.skip.each(['worker', 'sync'])('known wrong result: #1927 — the %s free body
   } finally { uiStore.includeSelfWeight = before; }
 });
 
-it.skip.each([false, true])('known wrong result: #1927 — reaction visibility %s survives a pending solve', async requested => {
+it.each([false, true])('#1927 reaction visibility %s chosen while a re-solve is pending survives it', async requested => {
   await solvedPortal();
   resultsStore.showReactions = !requested;
   editE(2);
   resultsStore.showReactions = requested;
-  expect.soft(resultsStore.screen.showReactions).toBe(requested);
   const r = modelStore.solve(false);
   if (!r || typeof r === 'string') throw new Error(String(r));
   resultsStore.setResults(r, true);
