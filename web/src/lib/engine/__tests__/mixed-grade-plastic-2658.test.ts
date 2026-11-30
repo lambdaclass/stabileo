@@ -95,10 +95,10 @@ it.each([0, -1, NaN, Infinity])('known wrong result: #1927 — a declared yield 
   const element = modelStore.elements.get(loaded)!;
   const original = modelStore.materials.get(element.materialId)!;
   modelStore.materials.set(element.materialId, { ...original, fy });
-  const input = modelStore.buildSolverInput(false)!;
-  const teaching = () => mpOfContext({ input } as Parameters<typeof mpOfContext>[0]);
+  const teaching = () => mpOfContext({ input: modelStore.buildSolverInput(false)! } as Parameters<typeof mpOfContext>[0]);
   const pro = () => plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements);
-  for (const run of [teaching, pro, runPlasticCollapse]) expect.soft(run).toThrow(/member|element|barra/i);
+  expect.soft(teaching).toThrow(Number.isFinite(fy) ? /member|element|barra/i : new RegExp(`materials\\.${element.materialId}\\.fy`));
+  for (const run of [pro, runPlasticCollapse]) expect.soft(run).toThrow(/member|element|barra/i);
   modelStore.materials.set(element.materialId, { ...original, fy: undefined });
   expect(pro().moments.find(m => m.memberIds.includes(loaded))?.fyAssumed).toBe(true);
 });
