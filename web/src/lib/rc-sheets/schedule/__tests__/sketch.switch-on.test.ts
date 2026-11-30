@@ -33,4 +33,13 @@ describe('a schedule sketch of a bar shape', () => {
     const ys = [...straight.d.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => Number(m[2]));
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(5);
   });
+
+  it.skip('known wrong result: #2670 draws a hoop whose hooks leave legs off the millimetre inside its box, the right way round', () => {
+    const fit = fitSketch(sketchOf(closedHoop(0.23, 0.61, 8, 0.032, 0.075)), { w: 190, h: 50, pad: 3, text: { h: 11, char: 6.6 } });
+    const xy = [...fit.d.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    expect(xy.length).toBeGreaterThanOrEqual(4);
+    expect(xy.every(([x, y]) => x >= 3 - 1e-6 && x <= 187 + 1e-6 && y >= 3 - 1e-6 && y <= 47 + 1e-6)).toBe(true);
+    const right = fit.legs.find((l) => l.side === 'right')!, left = fit.legs.find((l) => l.side === 'left')!;
+    expect(right.pos.x).toBeGreaterThan(left.pos.x);
+  });
 });
