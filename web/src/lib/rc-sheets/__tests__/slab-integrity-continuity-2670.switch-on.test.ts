@@ -29,13 +29,13 @@ const yBars = (over: Partial<SlabPackage> = {}) => span(0, 5, { dir: 'y', ...ove
 const addedX = (packages: readonly SlabPackage[]) => packages.filter((pk) => pk.kind === 'integrity' && pk.dir === 'x');
 
 describe('integrity bars continuous through a column core', () => {
-  it.skip('known wrong result: #2670 two runs that only butt past the core are not continuous', () => {
+  it('two runs that only butt past the core are not continuous', () => {
     const { packages, x } = layOut([span(0, 2.8), span(2.8, 5), yBars()]);
     expect(addedX(packages)).toHaveLength(1);
     expect(x.bars).toBeGreaterThanOrEqual(x.required);
   });
 
-  it.skip('known wrong result: #2670 a package whose strip holds the bar\'s line but has no bar on it does not continue it', () => {
+  it('a package whose strip holds the bar\'s line but has no bar on it does not continue it', () => {
     const { packages } = layOut([span(0, 2.8), span(2.4, 5, { bars: { dia: 10, spacing: 0.2 }, stagger: 0.1, count: 24 }), yBars()]);
     expect(addedX(packages)).toHaveLength(1);
   });

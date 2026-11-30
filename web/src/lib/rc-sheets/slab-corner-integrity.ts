@@ -137,18 +137,23 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
       const h = Math.min(...host.map((p) => p.h));
       const bottomRuns = (pk: SlabPackage) => (pk.dir === d && pk.layer === 'bottom' ? pk.runs.filter((r) => r.face === 'bottom') : []);
       const continuous = (v: number, from: number, to: number) => {
-        let reach = from;
-        const runs = plan.packages.filter((pk) => v >= pk.band.from - 1e-9 && v <= pk.band.to + 1e-9).flatMap(bottomRuns).sort((r, q) => r.from - q.from);
-        for (const r of runs) if (r.from <= reach + 1e-6) reach = Math.max(reach, r.to);
+        let reach = from, lapped = 0;
+        const runs = plan.packages.filter((pk) => barPositions(pk).some((u) => Math.abs(u - v) <= 1e-6))
+          .flatMap((pk) => bottomRuns(pk).map((r) => ({ ...r, lap: plan.lap(pk.bars.dia, false, h, pk.bars.spacing) })))
+          .sort((r, q) => r.from - q.from);
+        for (const r of runs) {
+          if (r.to > reach && (r.from <= from + 1e-6 || r.from <= reach - Math.max(lapped, r.lap) + 1e-6)) { reach = r.to; lapped = r.lap; }
+        }
         return reach >= to - 1e-6;
       };
       const through = (pk: SlabPackage) => {
-        if (!bottomRuns(pk).some((r) => r.from <= core[0] + 1e-6 && r.to >= core[1] - 1e-6)) return 0;
+        if (!bottomRuns(pk).some((r) => r.from <= Math.max(core[0], slab[0]) + 1e-6 && r.to >= Math.min(core[1], slab[1]) - 1e-6)) return 0;
         const l = plan.lap(pk.bars.dia, false, h, pk.bars.spacing);
         const from = Math.max(core[0] - l, slab[0]), to = Math.min(core[1] + l, slab[1]);
         return barPositions(pk).filter((v) => v >= across[0] - 1e-9 && v <= across[1] + 1e-9 && continuous(v, from, to)).length;
       };
-      let bars = plan.packages.reduce((t, pk) => t + through(pk), 0);
+      const count = () => plan.packages.reduce((t, pk) => t + through(pk), 0);
+      let bars = count();
       if (bars < required) {
         const width = across[1] - across[0];
         const l = plan.lap(dia, false, h, width);
@@ -162,7 +167,7 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
           layer: 'bottom', dir: d, kind: 'integrity', bars: { dia, spacing: width }, from: x0, to: x1, band: { from: across[0], to: across[1] },
           shape: { pts, mandrel: plan.mandrel(dia), dia }, runs: [{ face: 'bottom', from: x0, to: x1 }], panels: host.map((p) => p.key), reach: [],
         }, required);
-        bars += required;
+        bars = count();
       }
       out.push({ x: k.x, y: k.y, dir: d, bars, required, dia });
     }
