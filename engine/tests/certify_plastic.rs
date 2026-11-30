@@ -1296,19 +1296,19 @@ fn review8_reversing_members_preserves_the_course_portal_certificate() {
 fn review_1927_zero_axial_span_load_keeps_the_ordinary_certificate() {
     use dedaliano_engine::solver::plastic_limit::{limit_analysis_2d_input, LimitInput};
     let truss = |zero: Option<(Option<f64>, Option<f64>)>| {
-        let mut loads = vec![nodal(2, 1.0, -1.0)];
+        let mut loads = vec![nodal(2, 0.0, -1.0)];
         if let Some((a, b)) = zero {
             loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
         }
         let solver = make_input(
-            vec![(1, 0.0, 0.0), (2, 1.0, 0.0), (3, 2.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+            vec![(1, 0.0, 0.0), (2, 1.0, 1.0), (3, 2.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
             vec![(1, "truss", 1, 2, 1, 1, false, false), (2, "truss", 2, 3, 1, 1, false, false)],
-            vec![(1, 1, "pinned"), (2, 2, "pinned"), (3, 3, "pinned")], loads,
+            vec![(1, 1, "pinned"), (2, 3, "pinned")], loads,
         );
         LimitInput { solver, mp: HashMap::new(), np: HashMap::from([("1".into(), 3.0), ("2".into(), 3.0)]) }
     };
     let cantilever = |zero: Option<(Option<f64>, Option<f64>)>| {
-        let mut loads = vec![nodal(2, 0.0, 0.0)];
+        let mut loads = vec![nodal(2, 0.0, -1.0)];
         if let Some((a, b)) = zero {
             loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
         }
@@ -1318,11 +1318,13 @@ fn review_1927_zero_axial_span_load_keeps_the_ordinary_certificate() {
         );
         LimitInput { solver, mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 3.0)]) }
     };
-    for model in [truss as fn(_) -> LimitInput, cantilever] {
-        let plain = limit_analysis_2d_input(&model(None)).map(|r| (r.lambda, r.lambda_upper));
+    for (model, hand) in [(truss as fn(_) -> LimitInput, 3.0 * 2f64.sqrt()), (cantilever, 2.0)] {
+        let plain = limit_analysis_2d_input(&model(None)).map(|r| (r.lambda, r.lambda_upper)).expect("the baseline must have a limit");
+        assert!(plain.0.is_finite() && plain.1.is_finite(), "{plain:?}");
+        assert!((plain.0 - hand).abs() <= 1e-9 * hand && plain.0 <= plain.1, "{plain:?} vs {hand}");
         for zero in [(None, None), (Some(0.25), Some(0.75))] {
-            let with_zero = limit_analysis_2d_input(&model(Some(zero))).map(|r| (r.lambda, r.lambda_upper));
-            assert_eq!(format!("{with_zero:?}"), format!("{plain:?}"));
+            let with_zero = limit_analysis_2d_input(&model(Some(zero))).map(|r| (r.lambda, r.lambda_upper)).expect("a zero span load keeps the limit");
+            assert_eq!(with_zero, plain);
         }
     }
 }
