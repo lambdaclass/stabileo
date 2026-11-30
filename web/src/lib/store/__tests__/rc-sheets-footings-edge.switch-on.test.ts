@@ -133,7 +133,7 @@ describe('two columns a metre apart', () => {
       expect(r.ex).toBeCloseTo(n2 * 1 / (n1 + n2), 1);
       expect(!!r.adopted.top).toBe(r.combined!.mTop > 1e-6);
       expect(r.adopted.with).toBe(r.demand.carried!.key);
-      expect(r.status, r.name).not.toBe('fail');
+      expect(r.verifications.filter((v) => !v.ok).map((v) => [v.label, v.demand]), r.name).toEqual(r.name === 'C5 + C6' ? [['rcSheets.u.footColumnLift', 'U16: 0.9 D + 1.0 E (E-X — Earthquake) (C6)']] : []);
     }
     expect(f.some((r) => r.name === 'C3' || r.name === 'C6')).toBe(false);
     expect(footingOverlaps(f).pairs).toEqual([]);

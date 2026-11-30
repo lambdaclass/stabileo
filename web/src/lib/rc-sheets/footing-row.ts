@@ -169,6 +169,19 @@ export function footingTensionCombos(d: FootingDemand): string[] {
   });
 }
 
+/** Each combination that presses the footing on the soil while a column of it pulls up, with the columns that do: the dowels' tension, the bearing and the bending under them are not checked. */
+export function footingLiftingColumns(d: FootingDemand): string[] {
+  if (d.piles) return [];
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  if (cols.length < 2) return [];
+  return d.combos.flatMap(({ combo }) => {
+    const ks = cols.map((m) => m.combos.find((k) => k.combo === combo));
+    if (!ks.every(Boolean) || !(ks.reduce((t, k) => t + k!.N, 0) > 0)) return [];
+    const lifting = cols.filter((_, i) => ks[i]!.N < 0).map((m) => m.name);
+    return lifting.length ? [`${combo} (${lifting.join(', ')})`] : [];
+  });
+}
+
 function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
   const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
   if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
@@ -184,7 +197,12 @@ export function footingRowFor(code: FootingRowCode): FootingRowFn {
     const { read, missing } = footingCombosRead(d);
     const forced = designed.status === 'none' ? designed : withMissingService(withMissingForces(designed, missing, read), d);
     const tension = forced.status === 'none' ? [] : footingTensionCombos(d);
-    const row = tension.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] } : forced;
+    const lifting = forced.status === 'none' ? [] : footingLiftingColumns(d);
+    const refused = [
+      ...(tension.length ? [check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] : []),
+      ...(lifting.length ? [check('rcSheets.u.footColumnLift', false, { demand: lifting.join(', ') })] : []),
+    ];
+    const row = refused.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, ...refused] } : forced;
     const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
     if (!limits || !(row.B > 0 && row.L > 0)) return row;
     const corners = footingCorners(row);

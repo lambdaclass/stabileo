@@ -27,13 +27,13 @@ const lines = (r: { verifications: Array<{ label: string; ok: boolean; demand?: 
 
 describe.each(CODES)('#2670 a %s footing under several columns where one lifts while the total presses down', (code) => {
   const row = (d: FootingDemand) => rulesFor(code).footingRow(d, ctx, undefined, fmt);
-  it.skip('known wrong result: #2670: combined: the lifting column is named, not verified, and the row fails', () => {
+  it('combined: the lifting column is named, not verified, and the row fails', () => {
     const r = row({ ...col(1, 0, [act('U1', 400), act('U2', 600)]), carried: col(2, 3, [act('U1', 600), act('U2', -100)]) });
     expect(lines(r)).toEqual([[false, 'U2 (C2)']]);
     expect(r.status).toBe('fail');
     expect(r.verifications.some((v) => v.label === 'rcSheets.v.footNoCompression')).toBe(false);
   });
-  it.skip('known wrong result: #2670: strip: the lifting column is named in each combination it lifts', () => {
+  it('strip: the lifting column is named in each combination it lifts', () => {
     const r = row(groupDemand({ kind: 'strip', axis: 'x', reason: 'overlap', members: [col(1, 0, [act('U1', 600), act('U2', 500), act('U3', 500)]), col(2, 1.2, [act('U1', 600), act('U2', -50), act('U3', 400)]), col(3, 2.4, [act('U1', 600), act('U2', 500), act('U3', -1)])] }));
     expect(lines(r)).toEqual([[false, 'U2 (C2), U3 (C3)']]);
     expect(r.status).toBe('fail');
@@ -49,6 +49,6 @@ describe.each(CODES)('#2670 a %s footing under several columns where one lifts w
   });
 });
 
-it.skip('known wrong result: #2670: every offered locale names the lifting column as not verified', () => {
+it('every offered locale names the lifting column as not verified', () => {
   for (const [l, dict] of Object.entries(dicts)) expect(dict[LABEL], l).toBeTruthy();
 });

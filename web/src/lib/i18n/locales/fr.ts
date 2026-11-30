@@ -17089,6 +17089,7 @@ const fr: Translations = {
   "rcSheets.v.capTopY": "Moment négatif en Y : armatures supérieures à la charge de l'ingénieur",
   "rcSheets.u.capTie": "Longrines entre semelles : non vérifiées, les longrines entre semelles ne sont pas dimensionnées",
   "rcSheets.u.flange": "Table de compression non vérifiée : le maillage de la dalle n'établit pas si une dalle borde la poutre",
+  "rcSheets.u.footColumnLift": "Poteau qui soulève la semelle alors que le total la comprime : traction des attentes, appui local et flexion sous lui non vérifiés",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",
   "rcSheets.s.pileBars": "Armatures du pieu",
