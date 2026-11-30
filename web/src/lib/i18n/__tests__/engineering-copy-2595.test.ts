@@ -116,7 +116,7 @@ const DEAD_LOAD_ON_LOAD_PATH: Record<string, string> = {
   en: 'covers all members on the load path',
   es: 'va en todas las barras del recorrido',
   pt: 'vai em todas as barras do percurso',
-  de: 'wirkt auf allen Stäben des Lastwegs',
+  de: 'auf allen Stäben des Lastwegs',
   fr: 'couvre toutes les barres du trajet',
   tr: 'yük yolundaki tüm çubuklara',
   hu: 'a teherút összes rúdját fedi',
@@ -131,6 +131,4 @@ function expectDeadLoadOnLoadPath(locale: string) {
   expect(dict['course.influence.load.help']).toContain(phrase);
 }
 
-it.fails.each(Object.keys(DEAD_LOAD_ON_LOAD_PATH).filter(locale => locale !== 'it'))('known wrong result: #2595 — the %s loading help puts g where the influence-line document does, on the load path', expectDeadLoadOnLoadPath);
-
-it('the Italian loading help puts g on the load path, as its influence-line document does', () => expectDeadLoadOnLoadPath('it'));
+it.each(Object.keys(DEAD_LOAD_ON_LOAD_PATH))('%s loading help puts g where the influence-line document does, on the load path', expectDeadLoadOnLoadPath);

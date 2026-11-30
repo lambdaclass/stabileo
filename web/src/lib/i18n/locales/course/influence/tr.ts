@@ -40,7 +40,7 @@ const words: Translations = {
   'course.influence.panel.explain': 'Adım adım açıklama',
 
   'course.influence.load.title': 'Çizgiyi yüklemek: en büyük ve en küçük',
-  'course.influence.load.help': 'Çizgi her yükün nereye konacağını gösterir. Sabit yük g tüm yapıya, hareketli yük q çizginin aranan işarete sahip olduğu yere konur; P ise yalnızca uç ordinat aranan işarete sahipse oraya konur: max(0, Pηmax) veya min(0, Pηmin).',
+  'course.influence.load.help': 'Çizgi her yükün nereye konacağını gösterir. Sabit yük g yük yolundaki tüm çubuklara, hareketli yük q çizginin aranan işarete sahip olduğu yere konur; P ise yalnızca uç ordinat aranan işarete sahipse oraya konur: max(0, Pηmax) veya min(0, Pηmin).',
   'course.influence.load.gLabel': 'g sabit',
   'course.influence.load.qLabel': 'q hareketli',
   'course.influence.load.PLabel': 'P tekil',

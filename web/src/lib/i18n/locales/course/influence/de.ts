@@ -40,7 +40,7 @@ const words: Translations = {
   'course.influence.panel.explain': 'Schritt-für-Schritt-Erklärung',
 
   'course.influence.load.title': 'Die Linie belasten: Maximum und Minimum',
-  'course.influence.load.help': 'Die Linie zeigt, wohin jede Last gehört. Die ständige Last g wirkt auf dem ganzen Tragwerk, die Verkehrslast q dort, wo die Linie das gesuchte Vorzeichen hat, P an der extremen Ordinate, und nur wenn diese das gesuchte Vorzeichen hat: max(0, Pηmax) bzw. min(0, Pηmin).',
+  'course.influence.load.help': 'Die Linie zeigt, wohin jede Last gehört. Die ständige Last g wirkt auf allen Stäben des Lastwegs, die Verkehrslast q dort, wo die Linie das gesuchte Vorzeichen hat, P an der extremen Ordinate, und nur wenn diese das gesuchte Vorzeichen hat: max(0, Pηmax) bzw. min(0, Pηmin).',
   'course.influence.load.gLabel': 'g ständig',
   'course.influence.load.qLabel': 'q Verkehr',
   'course.influence.load.PLabel': 'P Einzellast',

@@ -40,7 +40,7 @@ export const es: Translations = {
   'course.influence.panel.explain': 'Explicación paso a paso',
 
   'course.influence.load.title': 'Cargar la línea: máximo y mínimo',
-  'course.influence.load.help': 'La línea dice dónde poner cada carga. La permanente g va en toda la estructura; la sobrecarga q, donde la línea tiene el signo buscado; P, en la ordenada extrema y solo si esa ordenada tiene el signo buscado: max(0, Pηmax) o min(0, Pηmin).',
+  'course.influence.load.help': 'La línea dice dónde poner cada carga. La permanente g va en todas las barras del recorrido; la sobrecarga q, donde la línea tiene el signo buscado; P, en la ordenada extrema y solo si esa ordenada tiene el signo buscado: max(0, Pηmax) o min(0, Pηmin).',
   'course.influence.load.gLabel': 'g permanente',
   'course.influence.load.qLabel': 'q sobrecarga',
   'course.influence.load.PLabel': 'P concentrada',
@@ -209,7 +209,7 @@ export const en: Translations = {
   'course.influence.panel.explain': 'Step-by-step explanation',
 
   'course.influence.load.title': 'Loading the line: maximum and minimum',
-  'course.influence.load.help': 'The line tells where each load goes. The dead load g covers the whole structure; the live load q goes where the line has the sign sought; P, at the extreme ordinate and only where that ordinate has the sign sought: max(0, Pηmax) or min(0, Pηmin).',
+  'course.influence.load.help': 'The line tells where each load goes. The dead load g covers all members on the load path; the live load q goes where the line has the sign sought; P, at the extreme ordinate and only where that ordinate has the sign sought: max(0, Pηmax) or min(0, Pηmin).',
   'course.influence.load.gLabel': 'g dead',
   'course.influence.load.qLabel': 'q live',
   'course.influence.load.PLabel': 'P point',
@@ -378,7 +378,7 @@ export const pt: Translations = {
   'course.influence.panel.explain': 'Explicação passo a passo',
 
   'course.influence.load.title': 'Carregar a linha: máximo e mínimo',
-  'course.influence.load.help': 'A linha diz onde colocar cada carga. A permanente g vai na estrutura inteira; a sobrecarga q, onde a linha tem o sinal procurado; P, na ordenada extrema e só se essa ordenada tiver o sinal procurado: max(0, Pηmax) ou min(0, Pηmin).',
+  'course.influence.load.help': 'A linha diz onde colocar cada carga. A permanente g vai em todas as barras do percurso; a sobrecarga q, onde a linha tem o sinal procurado; P, na ordenada extrema e só se essa ordenada tiver o sinal procurado: max(0, Pηmax) ou min(0, Pηmin).',
   'course.influence.load.gLabel': 'g permanente',
   'course.influence.load.qLabel': 'q sobrecarga',
   'course.influence.load.PLabel': 'P concentrada',

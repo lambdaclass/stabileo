@@ -38,7 +38,7 @@ const words: Translations = {
   "course.influence.panel.minSub": "最小",
   "course.influence.panel.explain": "分步讲解",
   "course.influence.load.title": "对影响线加载：最大值与最小值",
-  "course.influence.load.help": "影响线指明每个荷载的作用位置。恒载 g 作用于整个结构；活载 q 作用于影响线具有所求符号的位置；P 作用于极值纵标处，且仅当该纵标具有所求符号时布置：max(0, Pηmax) 或 min(0, Pηmin)。",
+  "course.influence.load.help": "影响线指明每个荷载的作用位置。恒载 g 布置在所有允许加载的杆件上；活载 q 作用于影响线具有所求符号的位置；P 作用于极值纵标处，且仅当该纵标具有所求符号时布置：max(0, Pηmax) 或 min(0, Pηmin)。",
   "course.influence.load.gLabel": "g 恒载",
   "course.influence.load.qLabel": "q 活载",
   "course.influence.load.PLabel": "P 集中",

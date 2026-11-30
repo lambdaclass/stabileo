@@ -40,7 +40,7 @@ const words: Translations = {
   'course.influence.panel.explain': 'Explication pas à pas',
 
   'course.influence.load.title': 'Charger la ligne : maximum et minimum',
-  'course.influence.load.help': 'La ligne indique où placer chaque charge. La charge permanente g couvre toute la structure ; la charge d’exploitation q, là où la ligne a le signe cherché ; P, à l’ordonnée extrême, et seulement si cette ordonnée a le signe cherché : max(0, Pηmax) ou min(0, Pηmin).',
+  'course.influence.load.help': 'La ligne indique où placer chaque charge. La charge permanente g couvre toutes les barres du trajet ; la charge d’exploitation q, là où la ligne a le signe cherché ; P, à l’ordonnée extrême, et seulement si cette ordonnée a le signe cherché : max(0, Pηmax) ou min(0, Pηmin).',
   'course.influence.load.gLabel': 'g permanente',
   'course.influence.load.qLabel': 'q exploitation',
   'course.influence.load.PLabel': 'P ponctuelle',

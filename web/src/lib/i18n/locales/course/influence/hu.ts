@@ -38,7 +38,7 @@ const words: Translations = {
   "course.influence.panel.minSub": "min",
   "course.influence.panel.explain": "Magyarázat lépésről lépésre",
   "course.influence.load.title": "A vonal megterhelése: maximum és minimum",
-  "course.influence.load.help": "A vonal megmutatja, hova kerül az egyes teher. A g állandó teher a teljes szerkezetet fedi; a q hasznos teher oda kerül, ahol a vonal a keresett előjelű; a P a szélső ordinátára, de csak ha az a keresett előjelű: max(0, Pηmax) vagy min(0, Pηmin).",
+  "course.influence.load.help": "A vonal megmutatja, hova kerül az egyes teher. A g állandó teher a teherút összes rúdját fedi; a q hasznos teher oda kerül, ahol a vonal a keresett előjelű; a P a szélső ordinátára, de csak ha az a keresett előjelű: max(0, Pηmax) vagy min(0, Pηmin).",
   "course.influence.load.gLabel": "g állandó",
   "course.influence.load.qLabel": "q hasznos",
   "course.influence.load.PLabel": "P koncentrált",
