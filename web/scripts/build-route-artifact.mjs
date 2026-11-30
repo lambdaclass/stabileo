@@ -19,6 +19,15 @@ export const routeEngineStub = {
   }
 };
 
+export const ROUTE_METER_DEFINES = ['__PUBLIC_FEATURES__.research', '__PUBLIC_FEATURES__.tools', 'import.meta.env.STABILEO_OAUTH_LOCALES'];
+
+export function routeMeterDefines(define) {
+  return Object.fromEntries(ROUTE_METER_DEFINES.map(key => {
+    if (define?.[key] === undefined) throw new Error(`route meter define ${key} is missing`);
+    return [key, define[key]];
+  }));
+}
+
 export async function buildRouteArtifact(directory) {
   process.env.GITHUB_SHA = '000000000000';
   delete process.env.VITE_E2E;
@@ -31,10 +40,7 @@ export async function buildRouteArtifact(directory) {
     plugins: [routeEngineStub, {
       name: 'route-artifact-inventory',
       configResolved(config) {
-        define = Object.fromEntries(['research', 'tools'].map(name => {
-          const key = `__PUBLIC_FEATURES__.${name}`;
-          return [key, config.define[key]];
-        }));
+        define = routeMeterDefines(config.define);
       },
       writeBundle(_, bundle) {
         for (const chunk of Object.values(bundle)) {

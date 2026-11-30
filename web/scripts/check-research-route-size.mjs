@@ -10,7 +10,7 @@
  */
 import { italianCopyBytes, publicLoaderBytes } from './italian-route-bytes.mjs';
 import { build } from 'vite';
-import { routeEngineStub } from './build-route-artifact.mjs';
+import { routeEngineStub, routeMeterDefines } from './build-route-artifact.mjs';
 import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -38,10 +38,11 @@ try {
   // web dependency isolation, not the engine binary, which has its own build/validation gates.
   await build({
     plugins: [{ ...routeEngineStub, configResolved(config) {
+      const define = routeMeterDefines(config.define);
       for (const feature of ['research', 'tools']) {
-        featureSwitches[feature] = JSON.parse(config.define[`__PUBLIC_FEATURES__.${feature}`]);
+        featureSwitches[feature] = JSON.parse(define[`__PUBLIC_FEATURES__.${feature}`]);
       }
-      lazyPublicLocales.push(...JSON.parse(config.define['import.meta.env.STABILEO_OAUTH_LOCALES']).split(',').filter(locale => locale !== 'en'));
+      lazyPublicLocales.push(...JSON.parse(define['import.meta.env.STABILEO_OAUTH_LOCALES']).split(',').filter(locale => locale !== 'en'));
     }, generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type === 'chunk' && baselinePath) {

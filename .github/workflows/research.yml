@@ -237,7 +237,7 @@ jobs:
         with:
           use-flakehub: false
       - run: .github/scripts/retry-infra.sh nix develop . -c sh -c 'cd web && npm ci'
-      - run: nix develop . -c sh -c 'cd web && node --test scripts/research-route-budget.test.mjs scripts/research-cargo-notices.test.mjs'
+      - run: nix develop . -c sh -c 'cd web && node --test scripts/research-route-budget.test.mjs scripts/route-artifact-defines.test.mjs scripts/research-cargo-notices.test.mjs'
       - run: nix develop . -c node --test research/fracture/shauer-2025/wasm/check.test.mjs
 
   # Offline: part of the required CI OK (ci.yml calls this workflow), so it never depends on the network.
