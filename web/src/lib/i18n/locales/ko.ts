@@ -2034,7 +2034,6 @@ const ko: Translations = {
   'tour.buildOptionsTitle': '구조물을 구성하세요',
   'tour.buildOptionsDesc': '모델을 만드는 세 가지 방법이 있습니다:<br/><br/>&#x2022; <strong>도구</strong> — 그림판처럼 절점, 부재, 지점, 하중을 그리세요<br/>&#x2022; <strong>오른쪽 패널</strong> — 수치 데이터를 직접 입력하세요<br/>&#x2022; <strong>사전 로드 예제</strong> — 가장 빠른 시작 방법<br/><br/>예제로 시작하는 것을 권장합니다. 시작해봅시다 &#x2192;',
   'tour.examplesTitle': '예제를 불러오세요',
-  'tour.examplesDesc3D': '아무 예제나 선택하면 즉시 불러옵니다.<br/><br/>Stabileo 2D의 모든 모델을 계산할 수 있습니다 (트러스 제외).<br/><br/>또한 3차원을 활용하는 <strong>3D 예제</strong>도 있습니다.<br/><br/>또는 아래 버튼으로 추천 예제를 불러오세요.',
   'tour.examplesDesc2D': '아무 예제나 선택하면 즉시 불러옵니다.<br/><br/>또는 아래 버튼으로 추천 예제를 불러오세요.',
   'tour.examplesBtn3D': '3D 라멘',
   'tour.examplesBtn2D': '라멘 예제',

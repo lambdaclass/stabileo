@@ -87,3 +87,9 @@ describe.each(LOCALES)('%s method-of-sections table (#2595)', (locale) => {
     }
   });
 });
+
+it.each(LOCALES)('%s publishes no stale 2D-only force-method or 3D-truss claim', (locale) => {
+  const dict = allDictFor(locale);
+  expect(dict['fm.err.only2d']).toBeUndefined();
+  expect(dict['tour.examplesDesc3D']).toBeUndefined();
+});

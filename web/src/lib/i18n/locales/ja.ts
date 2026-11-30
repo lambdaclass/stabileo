@@ -2037,7 +2037,6 @@ const ja: Translations = {
   'tour.buildOptionsTitle': '構造を組み立てる',
   'tour.buildOptionsDesc': 'モデルを作成する3つの方法：<br/><br/>&#x2022; <strong>ツール</strong> — ペイントのように節点、部材、支点、荷重を描画<br/>&#x2022; <strong>右パネル</strong> — 数値を直接入力<br/>&#x2022; <strong>プリセット例題</strong> — 最も簡単な開始方法<br/><br/>例題から始めることをお勧めします。そちらへ行きましょう →',
   'tour.examplesTitle': '例題を読み込む',
-  'tour.examplesDesc3D': '任意の例題をクリックして即座に読み込みます。<br/><br/>Stabileo 2Dのすべてのモデル（トラスを除く）を計算できます。<br/><br/>さらに3次元を活用する<strong>3D例題</strong>もあります。<br/><br/>または下のボタンでおすすめの例題を読み込みます。',
   'tour.examplesDesc2D': '任意の例題をクリックして即座に読み込みます。<br/><br/>または下のボタンでおすすめの例題を読み込みます。',
   'tour.examplesBtn3D': '3Dラーメン',
   'tour.examplesBtn2D': 'ラーメン例題',

@@ -2034,7 +2034,6 @@ const id: Translations = {
   'tour.buildOptionsTitle': 'Bangun struktur Anda',
   'tour.buildOptionsDesc': 'Ada tiga cara untuk membuat model:<br/><br/>&#x2022; <strong>Alat</strong> — Gambar titik simpul, batang, tumpuan, dan beban seperti di Paint<br/>&#x2022; <strong>Panel kanan</strong> — Masukkan data numerik langsung<br/>&#x2022; <strong>Contoh siap pakai</strong> — Cara tercepat untuk memulai<br/><br/>Kami sarankan mulai dengan contoh. Mari ke sana &#x2192;',
   'tour.examplesTitle': 'Muat contoh',
-  'tour.examplesDesc3D': 'Pilih contoh manapun untuk memuatnya secara instan.<br/><br/>Anda dapat menghitung semua model yang ada di Stabileo 2D (kecuali rangka batang).<br/><br/>Dan ada juga <strong>Contoh 3D</strong> untuk memanfaatkan tiga dimensi.<br/><br/>Atau gunakan tombol di bawah untuk memuat yang direkomendasikan.',
   'tour.examplesDesc2D': 'Pilih contoh manapun untuk memuatnya secara instan.<br/><br/>Atau gunakan tombol di bawah untuk memuat yang direkomendasikan.',
   'tour.examplesBtn3D': 'Portal 3D',
   'tour.examplesBtn2D': 'Contoh Portal',
