@@ -41,7 +41,7 @@ function run(S: { top: BarGroup[]; bottom: BarGroup[] }, E: { top: BarGroup[]; b
 }
 
 describe('#2670 a seismic beam reads each end and each sense of bending at its own depths', () => {
-  it.skip('known wrong result: #2670 different top and bottom bars at each end: the probable moments use the tension face of that end', () => {
+  it('different top and bottom bars at each end: the probable moments use the tension face of that end', () => {
     const r = run({ top: g(3, 25), bottom: g(2, 12) }, { top: g(2, 16), bottom: g(3, 20) });
     const neg0 = pm(face(25), face(12), As(3, 25), As(2, 12));
     const pos0 = pm(face(12), face(25), As(2, 12), As(3, 25));
@@ -53,7 +53,7 @@ describe('#2670 a seismic beam reads each end and each sense of bending at its o
     expect(r.steps.find((s) => s.label === 'rcSheets.s.seisMpr')!.value).toBe(`${fmt(neg0)} · ${fmt(pos1)} kN·m`);
   });
 
-  it.skip.each([[25, 12], [12, 25]])('known wrong result: #2670 top Ø%i and bottom Ø%i at both ends: each sense reads its own tension face', (top, bottom) => {
+  it.each([[25, 12], [12, 25]])('top Ø%i and bottom Ø%i at both ends: each sense reads its own tension face', (top, bottom) => {
     const r = run({ top: g(3, top), bottom: g(3, bottom) }, { top: g(3, top), bottom: g(3, bottom) });
     const neg = pm(face(top), face(bottom), As(3, top), As(3, bottom));
     const pos = pm(face(bottom), face(top), As(3, bottom), As(3, top));

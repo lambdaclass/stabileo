@@ -67,6 +67,10 @@ export function beamSeismic(
   const sd = a.stirrups.dia;
   const S = at('start'), E = at('end'), M = at('span');
   const area = (g: BarGroup[]) => groupsArea(g);
+  const endSteel = (x: BeamSide) => ({
+    top: area(x.top), bottom: area(x.bottom),
+    depth: { top: faceLayout(x.top, d.b, c.cover, sd).centroidFromFace, bottom: faceLayout(x.bottom, d.b, c.cover, sd).centroidFromFace },
+  });
   const dEff = d.h - faceLayout(S.bottom, d.b, c.cover, sd).centroidFromFace;
   const dPrime = faceLayout(S.top, d.b, c.cover, sd).centroidFromFace;
   const ln = Math.max(0, d.length - (d.faces ? d.faces.start + d.faces.end : 0));
@@ -74,7 +78,7 @@ export function beamSeismic(
   const vg = gravityShear(d.combos);
   const cap = beamCapacityShear({
     b: d.b, h: d.h, d: dEff, dPrime, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy,
-    ends: [{ top: area(S.top), bottom: area(S.bottom) }, { top: area(E.top), bottom: area(E.bottom) }],
+    ends: [endSteel(S), endSteel(E)],
     ln, vg: [vg, vg], hoops: { diameter: sd, legs: a.stirrups.legs, spacing: a.stirrups.spacing, length: 2 * d.h }, longMinDiaMm: dbMin, overstrength: c.overstrength,
   });
   const sVe = Number.isNaN(cap.ve) ? undefined : hoopSpacingFor(cap.ve, cap.vcZero, d.b, dEff, c.mat.fc, c.mat.fy, sd, a.stirrups.legs);

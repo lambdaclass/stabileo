@@ -35,8 +35,8 @@ export function probableMoment(b: number, d: number, dPrime: number, fc: number,
 
 export interface BeamCapacityInput {
   b: number; h: number; d: number; dPrime: number; fc: number; fy: number; fyt: number;
-  /** Top and bottom steel at each end face, cm². */
-  ends: [{ top: number; bottom: number }, { top: number; bottom: number }];
+  /** Top and bottom steel at each end face, cm²; `depth`, each face's steel centroid from that face, m, else `d` and `dPrime` for both senses. */
+  ends: [BeamEndSteel, BeamEndSteel];
   /** Slab bars inside the effective flange at each end, cm², added to the top. */
   slabTop?: [number, number];
   /** Clear span, m. */
@@ -57,11 +57,21 @@ export interface BeamCapacityResult {
   hoops: { length: number; spacing: number; lengthOk: boolean; spacingOk: boolean };
 }
 
+export interface BeamEndSteel { top: number; bottom: number; depth?: { top: number; bottom: number } }
+
 const area = (dia: number) => (Math.PI * dia * dia) / 400; // cm²
 
 export function beamCapacityShear(i: BeamCapacityInput): BeamCapacityResult {
-  const neg = (k: 0 | 1) => probableMoment(i.b, i.d, i.dPrime, i.fc, i.fy, i.overstrength, i.ends[k].top + (i.slabTop?.[k] ?? 0), i.ends[k].bottom);
-  const pos = (k: 0 | 1) => probableMoment(i.b, i.d, i.dPrime, i.fc, i.fy, i.overstrength, i.ends[k].bottom, i.ends[k].top);
+  const at = (k: 0 | 1, tension: 'top' | 'bottom') => {
+    const f = i.ends[k].depth;
+    return f ? { d: i.h - f[tension], dPrime: f[tension === 'top' ? 'bottom' : 'top'] } : { d: i.d, dPrime: i.dPrime };
+  };
+  const mpr = (k: 0 | 1, tension: 'top' | 'bottom', t: number, c: number) => {
+    const { d, dPrime } = at(k, tension);
+    return probableMoment(i.b, d, dPrime, i.fc, i.fy, i.overstrength, t, c);
+  };
+  const neg = (k: 0 | 1) => mpr(k, 'top', i.ends[k].top + (i.slabTop?.[k] ?? 0), i.ends[k].bottom);
+  const pos = (k: 0 | 1) => mpr(k, 'bottom', i.ends[k].bottom, i.ends[k].top);
   const mprNeg: [number, number] = [neg(0), neg(1)], mprPos: [number, number] = [pos(0), pos(1)];
   const vSeismic = Math.max(mprNeg[0] + mprPos[1], mprPos[0] + mprNeg[1]) / i.ln;
   const ve = vSeismic + Math.max(i.vg[0], i.vg[1]);
