@@ -5,7 +5,7 @@
   import { formatAnswer, markNumber, readAnswer } from './exercise-marking';
   import {
     BAR_ENDS, END_DOFS, barName, endElement, freeBodyKey, freeBodyUnit, shownBar, studentBalanced,
-    type BarEnd, type BarTruth, type EndAction, type EndDof, type FreeBodyBar,
+    type BarEnd, type BarTruth, type EndDof, type FreeBodyBar,
   } from './free-body-step';
 
   type VerifState = 'pending' | 'correct' | 'incorrect';
@@ -48,16 +48,16 @@
     const next = { ...verif };
     const notes: string[] = [];
     bars.forEach((barN, b) => {
-      const student = {} as Record<BarEnd, EndAction>;
+      const student = {} as Record<BarEnd, Record<EndDof, string>>;
       let entered = true, wrong = false;
       for (const end of BAR_ENDS) {
-        student[end] = { Fx: 0, Fy: 0, M: 0 };
+        student[end] = { Fx: '', Fy: '', M: '' };
         for (const dof of END_DOFS) {
           const key = freeBodyKey(b, end, dof);
           const v = num(answers[key]);
           next[key] = markNumber(answers[key] ?? '', component(b, end, dof), true, freeBodyUnit(dof));
           if (next[key] === 'pending' || v === null) { entered = false; continue; }
-          student[end][dof] = v;
+          student[end][dof] = answers[key]!;
           if (next[key] === 'incorrect') wrong = true;
         }
       }

@@ -1,6 +1,6 @@
 import type { ElementForces } from '../../lib/engine/types';
 import { tp } from '../../lib/i18n';
-import { TOLERANCE } from './exercise-marking';
+import { TOLERANCE, readEntered, type EnteredNumber } from './exercise-marking';
 import type { ModelSpec, ResolvedExerciseSpec } from './exercise-spec';
 
 export type BarEnd = 'i' | 'j';
@@ -150,18 +150,20 @@ export function freeBodyLabel(bars: FreeBodyBar[], key: string): string {
 
 export const freeBodyUnit = (dof: EndDof) => (dof === 'M' ? 'kN·m' : 'kN');
 
-function roundingHalfWidth(v: number): number {
-  if (Number.isInteger(v)) return 0;
-  const [mantissa, exponent = '0'] = Math.abs(v).toString().split('e');
-  return 0.5 * 10 ** (Number(exponent) - (mantissa!.split('.')[1]?.length ?? 0));
-}
-
 /**
  * Whether the student's own diagram of one bar is in equilibrium. The true end actions balance the bar's
  * loads, so the student's balance is their difference from the truth, summed: no load needs redrawing.
  * Each residual may also be as large as the last decimal the student wrote allows; an integer counts as exact.
+ * Takes the entered text, since a number has already lost its trailing zeros. False when any entry is unreadable.
  */
-export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Record<BarEnd, EndAction>, truth: BarTruth): boolean {
+export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, entered: Record<BarEnd, Record<EndDof, string>>, truth: BarTruth): boolean {
+  const student = {} as Record<BarEnd, Record<EndDof, EnteredNumber>>;
+  for (const end of BAR_ENDS) {
+    const read = END_DOFS.map((dof) => readEntered(entered[end][dof]));
+    if (read.some((r) => r === null)) return false;
+    const [Fx, Fy, M] = read as EnteredNumber[];
+    student[end] = { Fx: Fx!, Fy: Fy!, M: M! };
+  }
   const [ox, oy] = model.nodes[bar.nodes[0]!]!;
   const [ex, ey] = model.nodes[bar.nodes[bar.nodes.length - 1]!]!;
   const length = Math.hypot(ex - ox, ey - oy);
@@ -173,19 +175,19 @@ export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Rec
   for (const end of BAR_ENDS) {
     const arm = end === 'i' ? 0 : length;
     const { Fx, Fy, M } = truth[end];
-    const dx = student[end].Fx - Fx, dy = student[end].Fy - Fy;
+    const dx = student[end].Fx.value - Fx, dy = student[end].Fy.value - Fy;
     const transverse = ux * dy - uy * dx;
     axial += ux * dx + uy * dy;
     shear += transverse;
-    moment += M - student[end].M + arm * transverse;
+    moment += M - student[end].M.value + arm * transverse;
     axialScale = Math.max(axialScale, Math.abs(ux * Fx + uy * Fy));
     shearScale = Math.max(shearScale, Math.abs(ux * Fy - uy * Fx));
     momentScale = Math.max(momentScale, Math.abs(M), arm * Math.abs(ux * Fy - uy * Fx));
-    const hx = roundingHalfWidth(student[end].Fx), hy = roundingHalfWidth(student[end].Fy);
+    const hx = student[end].Fx.halfWidth, hy = student[end].Fy.halfWidth;
     const transverseRounding = Math.abs(ux) * hy + Math.abs(uy) * hx;
     axialRounding += Math.abs(ux) * hx + Math.abs(uy) * hy;
     shearRounding += transverseRounding;
-    momentRounding += roundingHalfWidth(student[end].M) + arm * transverseRounding;
+    momentRounding += student[end].M.halfWidth + arm * transverseRounding;
   }
   const within = (residual: number, scale: number, rounding: number) => Math.abs(residual) <= Math.max(TOLERANCE * scale, rounding);
   return within(axial, axialScale, axialRounding) && within(shear, shearScale, shearRounding) && within(moment, momentScale, momentRounding);

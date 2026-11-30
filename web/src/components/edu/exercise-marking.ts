@@ -22,16 +22,28 @@ export const TOLERANCE = 0.05;
 
 export type Outcome = 'correct' | 'incorrect' | 'pending';
 
-export function readAnswer(raw: string): number | null {
+export interface EnteredNumber {
+  value: number;
+  halfWidth: number;
+}
+
+export function readEntered(raw: string): EnteredNumber | null {
   const digits = raw.trim().replace(/^[\u061c\u200e\u200f](?=[+-])/, '').replace(/[٠-٩۰-۹०-९]/g, ch => {
     const code = ch.charCodeAt(0);
     return String(code - (code >= 0x966 ? 0x966 : code >= 0x6f0 ? 0x6f0 : 0x660));
   });
   if (/^[+-]?[1-9]\d{0,2},\d{3}(?:e[+-]?\d+)?$/i.test(digits)) return null;
   const token = digits.replace(/[٫,]/, '.');
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) return null;
+  const parts = /^[+-]?(?:\d+(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i.exec(token);
+  if (!parts) return null;
   const value = Number(token);
-  return Number.isFinite(value) ? value : null;
+  if (!Number.isFinite(value)) return null;
+  const decimals = (parts[1] ?? parts[2] ?? '').length;
+  return { value, halfWidth: decimals === 0 ? 0 : 0.5 * 10 ** (Number(parts[3] ?? 0) - decimals) };
+}
+
+export function readAnswer(raw: string): number | null {
+  return readEntered(raw)?.value ?? null;
 }
 
 export function markDegree(raw: string, expected: number): Outcome {

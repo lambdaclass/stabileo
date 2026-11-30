@@ -3,7 +3,7 @@ import { initSolver } from '../../../lib/engine/wasm-solver';
 import type { ElementForces } from '../../../lib/engine/types';
 import { getExerciseSpecs } from '../exercise-data';
 import { previewText, solveModel, specNodeIds, variantOf } from '../exercise-variant';
-import { readAnswer, remarkSubmission } from '../exercise-marking';
+import { readEntered, remarkSubmission } from '../exercise-marking';
 import { questionKeys } from '../exam-grading';
 import { toExercise } from '../exercises';
 import { readDisplayedReaction } from '../edu-reactions';
@@ -15,6 +15,11 @@ import {
 
 beforeAll(async () => {
   await initSolver();
+});
+
+const text = (s: Record<'i' | 'j', Record<'Fx' | 'Fy' | 'M', number>>) => ({
+  i: { Fx: String(s.i.Fx), Fy: String(s.i.Fy), M: String(s.i.M) },
+  j: { Fx: String(s.j.Fx), Fy: String(s.j.Fy), M: String(s.j.M) },
 });
 
 const resolved = (id: string) => variantOf(getExerciseSpecs().find((s) => s.id === id)!);
@@ -140,12 +145,12 @@ describe('free-body answers', () => {
     const bars = freeBodyBars(ex.model);
     const truth = freeBodyTruth(ex.model, bars, solved(ex.model))!;
     const column = truth[0]!;
-    expect(studentBalanced(ex.model, bars[0]!, column, column)).toBe(true);
+    expect(studentBalanced(ex.model, bars[0]!, text(column), column)).toBe(true);
     const shifted = { i: { ...column.i, Fx: column.i.Fx + 4 }, j: { ...column.j, Fx: column.j.Fx - 4 } };
     const h = ex.model.nodes[1]![1];
     shifted.j.M = column.j.M + 4 * h;
-    expect(studentBalanced(ex.model, bars[0]!, shifted, column)).toBe(true);
-    expect(studentBalanced(ex.model, bars[0]!, { ...column, i: { ...column.i, Fx: column.i.Fx + 4 } }, column)).toBe(false);
+    expect(studentBalanced(ex.model, bars[0]!, text(shifted), column)).toBe(true);
+    expect(studentBalanced(ex.model, bars[0]!, text({ ...column, i: { ...column.i, Fx: column.i.Fx + 4 } }), column)).toBe(false);
   });
 });
 
@@ -204,9 +209,9 @@ it('known wrong result: #1927 — axial force cannot mask a transverse imbalance
   const model: ModelSpec = { nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [] };
   const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
   const truth = { i: { Fx: 1000, Fy: 0, M: 0 }, j: { Fx: -1000, Fy: 0, M: 0 } };
-  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+  expect(studentBalanced(model, bar, text(truth), truth)).toBe(true);
   for (const changed of [{ Fy: 40 }, { M: 40 }]) {
-    expect(studentBalanced(model, bar, { ...truth, i: { ...truth.i, ...changed } }, truth)).toBe(false);
+    expect(studentBalanced(model, bar, text({ ...truth, i: { ...truth.i, ...changed } }), truth)).toBe(false);
   }
 });
 
@@ -243,9 +248,9 @@ it('known wrong result: #1927 — rotating an axial bar preserves the transverse
   const model: ModelSpec = { nodes: [[0, 0], [3, 4]], elements: [[0, 1]], supports: [] };
   const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
   const truth = { i: { Fx: 600, Fy: 800, M: 0 }, j: { Fx: -600, Fy: -800, M: 0 } };
-  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+  expect(studentBalanced(model, bar, text(truth), truth)).toBe(true);
   for (const change of [{ Fx: 596, Fy: 803 }, { M: 5 }]) {
-    expect(studentBalanced(model, bar, { ...truth, i: { ...truth.i, ...change } }, truth)).toBe(false);
+    expect(studentBalanced(model, bar, text({ ...truth, i: { ...truth.i, ...change } }), truth)).toBe(false);
   }
 });
 
@@ -306,8 +311,8 @@ it('known wrong result: #1927 — a lightly loaded span requires its support rea
   const zero = { Fx: 0, Fy: 0, M: 0 };
   expect(truth.i.Fy).toBeCloseTo(0.04, 12);
   expect(truth.j.Fy).toBeCloseTo(0.04, 12);
-  expect(studentBalanced(model, bar, { i: zero, j: zero }, truth)).toBe(false);
-  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+  expect(studentBalanced(model, bar, text({ i: zero, j: zero }), truth)).toBe(false);
+  expect(studentBalanced(model, bar, text(truth), truth)).toBe(true);
 });
 
 it.each([-3, 3])('solved end actions balance an interior applied couple of %s', mz => {
@@ -368,11 +373,11 @@ it('balances a clockwise end moment against the counterclockwise couple of the e
   const model: ModelSpec = { nodes: [[0, 0], [4, 0]], elements: [[0, 1]], supports: [] };
   const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
   const truth = { i: { Fx: 0, Fy: 10, M: -40 }, j: { Fx: 0, Fy: -10, M: 0 } };
-  expect(studentBalanced(model, bar, truth, truth)).toBe(true);
+  expect(studentBalanced(model, bar, text(truth), truth)).toBe(true);
   const couple = { i: { ...truth.i, Fy: truth.i.Fy - 1 }, j: { ...truth.j, Fy: truth.j.Fy + 1 } };
-  expect(studentBalanced(model, bar, { i: couple.i, j: { ...couple.j, M: 4 } }, truth)).toBe(true);
-  expect(studentBalanced(model, bar, { i: couple.i, j: { ...couple.j, M: -4 } }, truth)).toBe(false);
-  expect(studentBalanced(model, bar, couple, truth)).toBe(false);
+  expect(studentBalanced(model, bar, text({ i: couple.i, j: { ...couple.j, M: 4 } }), truth)).toBe(true);
+  expect(studentBalanced(model, bar, text({ i: couple.i, j: { ...couple.j, M: -4 } }), truth)).toBe(false);
+  expect(studentBalanced(model, bar, text(couple), truth)).toBe(false);
 });
 
 it('known wrong result: #1927 — a diagonal bar in pure tension is balanced when its end components are entered rounded', () => {
@@ -383,23 +388,42 @@ it('known wrong result: #1927 — a diagonal bar in pure tension is balanced whe
   const truth = { i: { Fx: -fx, Fy: -fy, M: 0 }, j: { Fx: fx, Fy: fy, M: 0 } };
   expect(fx).not.toBe(8.66);
   const rounded = { i: { Fx: -8.66, Fy: -5, M: 0 }, j: { Fx: 8.66, Fy: 5, M: 0 } };
-  expect(studentBalanced(model, bar, rounded, truth)).toBe(true);
-  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, M: 0.1 } }, truth)).toBe(false);
-  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fx: 8.6 } }, truth)).toBe(false);
-  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fy: 6 } }, truth)).toBe(false);
+  expect(studentBalanced(model, bar, text(rounded), truth)).toBe(true);
+  expect(studentBalanced(model, bar, text({ ...rounded, j: { ...rounded.j, M: 0.1 } }), truth)).toBe(false);
+  expect(studentBalanced(model, bar, text({ ...rounded, j: { ...rounded.j, Fx: 8.6 } }), truth)).toBe(false);
+  expect(studentBalanced(model, bar, text({ ...rounded, j: { ...rounded.j, Fy: 6 } }), truth)).toBe(false);
 });
 
-it.skip('known wrong result: #1927 — a free body entered with trailing zeros keeps the precision the student wrote', () => {
+it('known wrong result: #1927 — a free body entered with trailing zeros keeps the precision the student wrote', () => {
   const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [] };
   const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
   const truth = { i: { Fx: -1.04, Fy: 0, M: 0 }, j: { Fx: 0.96, Fy: 0, M: 0 } };
-  const typed = (fx: string) => {
-    const read = (text: string) => readAnswer(text)!;
-    return { i: { Fx: read(`-${fx}`), Fy: read('0'), M: read('0') }, j: { Fx: read(fx), Fy: read('0'), M: read('0') } };
-  };
+  const typed = (fx: string) => ({ i: { Fx: `-${fx}`, Fy: '0', M: '0' }, j: { Fx: fx, Fy: '0', M: '0' } });
   expect(studentBalanced(model, bar, typed('1.0'), truth)).toBe(true);
   expect(studentBalanced(model, bar, typed('1.000e0'), truth)).toBe(false);
   expect(studentBalanced(model, bar, typed('1.00'), truth)).toBe(false);
   expect(studentBalanced(model, bar, typed('1'), truth)).toBe(false);
   expect(studentBalanced(model, bar, typed('1,0'), truth)).toBe(true);
+});
+
+it('reads the precision of an entered answer from the text the student wrote', () => {
+  expect(readEntered('1.0')).toEqual({ value: 1, halfWidth: 0.05 });
+  expect(readEntered('-1,2300')!.value).toBe(-1.23);
+  expect(readEntered('-1,2300')!.halfWidth).toBeCloseTo(0.00005, 12);
+  expect(readEntered('.50')!.halfWidth).toBeCloseTo(0.005, 12);
+  expect(readEntered('1.5e3')).toEqual({ value: 1500, halfWidth: 50 });
+  expect(readEntered('15e2')).toEqual({ value: 1500, halfWidth: 0 });
+  expect(readEntered('7.')).toEqual({ value: 7, halfWidth: 0 });
+  expect(readEntered('٧٫٠')).toEqual({ value: 7, halfWidth: 0.05 });
+  expect(readEntered('1,000')).toBeNull();
+  expect(readEntered('abc')).toBeNull();
+});
+
+it('does not call a free body balanced while one of its entries is unreadable', () => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [] };
+  const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const truth = { i: { Fx: -1, Fy: 0, M: 0 }, j: { Fx: 1, Fy: 0, M: 0 } };
+  const entered = { i: { Fx: '-1', Fy: '0', M: '0' }, j: { Fx: '1', Fy: '0', M: '0' } };
+  expect(studentBalanced(model, bar, entered, truth)).toBe(true);
+  expect(studentBalanced(model, bar, { ...entered, j: { ...entered.j, M: 'x' } }, truth)).toBe(false);
 });
