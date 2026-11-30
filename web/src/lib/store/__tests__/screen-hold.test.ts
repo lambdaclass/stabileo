@@ -80,6 +80,36 @@ describe('the picture held for a live re-solve', () => {
     expect(resultsStore.screen.held).toBe(false);
   });
 
+  it('lets a click read only the drawn diagram over the drawn results, and nothing while held', async () => {
+    const shown = await solvedPortal();
+    expect(resultsStore.queryable2D).toEqual({ diagram: 'moment', results: shown });
+    editE(2);
+    resultsStore.diagramType = 'shear';
+    expect(resultsStore.screen.held).toBe(true);
+    expect(resultsStore.screen.diagram).toBe('shear');
+    expect(resultsStore.queryable2D).toBeNull();
+    await runLiveCalc('2d', uiStore.axisConvention3D);
+    const query = resultsStore.queryable2D;
+    expect(query?.diagram).toBe(resultsStore.screen.diagram);
+    expect(query?.diagram).toBe('shear');
+    expect(query?.results).toBe(resultsStore.screen.results);
+    expect(query?.results).not.toBe(shown);
+  });
+
+  it('lets a space click read only the drawn diagram over the drawn results, and nothing once they are gone', async () => {
+    uiStore.analysisMode = '3d';
+    await modelStore.loadExample('3d-portal-frame');
+    const r = modelStore.solve3D();
+    if (!r || typeof r === 'string') throw Error(String(r));
+    resultsStore.setResults3D(r);
+    resultsStore.diagramType = 'momentY';
+    expect(resultsStore.queryable3D).toEqual({ diagram: resultsStore.screen.diagram, results: resultsStore.screen.results3D });
+    expect(resultsStore.queryable3D?.diagram).toBe('momentY');
+    expect(resultsStore.queryable2D).toBeNull();
+    editE(2);
+    expect(resultsStore.queryable3D).toBeNull();
+  });
+
   it('is not taken when live calc is off', async () => {
     await solvedPortal();
     uiStore.liveCalc = false;

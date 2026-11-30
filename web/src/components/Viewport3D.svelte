@@ -2086,7 +2086,7 @@
       stressMarkerGroup = null;
     }
 
-    if (!sq || !resultsStore.results3D || !initialized) return;
+    if (!sq || !resultsStore.queryable3D || !initialized) return;
 
     stressMarkerGroup = new THREE.Group();
     const pos = new THREE.Vector3(sq.worldX, sq.worldY, sq.worldZ ?? 0);
@@ -3413,7 +3413,7 @@
     }
 
     // ── Stress mode: click on element → stress query ──
-    if (uiStore.selectMode === 'stress' && resultsStore.results3D) {
+    if (uiStore.selectMode === 'stress' && resultsStore.queryable3D) {
       const elemHits = raycaster.intersectObjects(elementsParent.children, true);
       for (const hit of elemHits) {
         const ud = resolveHitUserData(hit);
@@ -3794,10 +3794,10 @@
     }
 
     if (!newHover) {
-      // ─── Diagram hover tooltip ─────────────────────────────────
-      const dt = resultsStore.diagramType;
-      const r3d = resultsStore.results3D;
-      if (r3d && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
+      const query = resultsStore.queryable3D;
+      const dt = query?.diagram;
+      const r3d = query?.results;
+      if (r3d && dt && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
         const diagramHits = raycaster.intersectObjects(resultsParent.children, true);
         let diagramTooltip: string | null = null;
         for (const hit of diagramHits) {

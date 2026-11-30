@@ -94,6 +94,7 @@
   import { resolveNodePlacement2D, type NodePlacement } from '../lib/viewport/node-placement';
   import { modeDrawGeometry } from '../lib/engine/second-order/mode-geometry';
   import { queryInMode, type DiagramQuery } from '../lib/canvas/diagram-query';
+  import type { DiagramType } from '../lib/store/results.svelte';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -124,7 +125,7 @@
   let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
 
   function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
     try {
@@ -1520,8 +1521,8 @@
       return;
     }
 
-    const diagramQuery = queryInMode(clickedQuery, uiStore.selectMode);
-    if (diagramQuery && resultsStore.results) {
+    const diagramQuery = resultsStore.queryable2D ? queryInMode(clickedQuery, uiStore.selectMode, dtNow()) : null;
+    if (diagramQuery) {
       const dt = dtNow();
       if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
         const s = uiStore.worldToScreen(diagramQuery.worldX, diagramQuery.worldY);
@@ -1549,7 +1550,7 @@
     }
 
     // Draw stress query marker (section analysis point)
-    if (resultsStore.stressQuery && resultsStore.results) {
+    if (resultsStore.stressQuery && resultsStore.queryable2D) {
       const sq = resultsStore.stressQuery;
       const s = uiStore.worldToScreen(sq.worldX, sq.worldY);
 
@@ -1588,7 +1589,7 @@
     }
 
     // Draw diagram hover crosshair + tooltip (only if no click query active)
-    if (diagramHover && resultsStore.results && !diagramQuery) {
+    if (diagramHover && diagramHover.diagram === dtNow() && resultsStore.queryable2D && !diagramQuery) {
       const dt = dtNow();
       if (dt === 'moment' || dt === 'shear' || dt === 'axial' || dt === 'deformed' || dt === 'colorMap') {
         const s = uiStore.worldToScreen(diagramHover.worldX, diagramHover.worldY);
@@ -1644,8 +1645,7 @@
       if (hoverNode) {
         const lines: string[] = [t('viewport.nodeTooltip').replace('{id}', String(hoverNode.id))];
         lines.push(`(${fmtCoord(twoD.x(hoverNode.x))}, ${fmtCoord(twoD.z(get2DDisplayedVertical(hoverNode)))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
-        // Show displacement if results exist
-        if (resultsStore.results) {
+        if (resultsStore.queryable2D) {
           const d = resultsStore.getDisplacement(hoverNode.id);
           if (d) {
             lines.push(`δ: ${displacementText(Math.sqrt(d.ux**2 + get2DDisplayDisplacementVertical(d)**2), 3, uiStore.unitSystem)}`);
@@ -1664,7 +1664,7 @@
           const lines: string[] = [t('viewport.elemTooltip').replace('{id}', String(hoverElem.id)).replace('{type}', hoverElem.type)];
           const L = modelStore.getElementLength(hoverElem.id);
           lines.push(`L: ${fmtCoord(L)} ${unitQ('length')}`);
-          if (resultsStore.results) {
+          if (resultsStore.queryable2D) {
             const f = resultsStore.getElementForces(hoverElem.id);
             if (f) {
               lines.push(`M: ${fmtQ(f.mStart, 'moment')}/${fmtQ(f.mEnd, 'moment')} ${unitQ('moment')}`);
@@ -2270,9 +2270,9 @@
       const sm = uiStore.selectMode;
 
       if (sm === 'stress') {
-        // ── Stress mode: click on element → stress query + diagram query ──
-        const dt = resultsStore.diagramType;
-        if (resultsStore.results) {
+        const query = resultsStore.queryable2D;
+        const dt = query?.diagram;
+        if (query) {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
             const ni = modelStore.getNode(nearElem.nodeI);
@@ -2295,7 +2295,7 @@
                     clickedQuery = null;
                     uiStore.toast(diagramExtremaNotice(), 'error');
                   } else {
-                    clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode };
+                    clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
                   }
                 }
               }
@@ -2392,9 +2392,8 @@
         // ── Elements mode (default): select nodes/bars, drag, box select ──
         clickedQuery = null;
 
-        // Diagram query still works for reading values (but no stress query)
-        const dt = resultsStore.diagramType;
-        if (resultsStore.results && (dt === 'moment' || dt === 'shear' || dt === 'axial')) {
+        const dt = resultsStore.queryable2D?.diagram;
+        if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
             const ni = modelStore.getNode(nearElem.nodeI);
@@ -2410,7 +2409,7 @@
                 const value = computeDiagramValueAt(dt as 'moment' | 'shear' | 'axial', t, ef);
                 const wx = ni.x + t * edx;
                 const wy = ni.y + t * edy;
-                clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode };
+                clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
               }
             }
           }
@@ -2528,8 +2527,9 @@
     }
 
     // Diagram hover: compute value at mouse projection on nearest element
-    if (resultsStore.results && !isPanning && draggedNodeId === null) {
-      const dt = resultsStore.diagramType;
+    const query = resultsStore.queryable2D;
+    if (query && !isPanning && draggedNodeId === null) {
+      const dt = query.diagram;
       if (dt === 'moment' || dt === 'shear' || dt === 'axial' || dt === 'deformed' || dt === 'colorMap') {
         const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
         if (nearElem) {
@@ -2548,7 +2548,7 @@
               const ef = resultsStore.getElementForces(nearElem.id);
               if (ef) {
                 const value = diagramPointValue(dt, t, ef);
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, diagram: dt };
               } else {
                 diagramHover = null;
               }
@@ -2586,11 +2586,11 @@
                 const ry = disp.ry;
                 const totalDisp = Math.sqrt(ux * ux + uz * uz);
                 diagramHover = {
-                  elementId: nearElem.id, t, value: totalDisp, worldX: wx, worldY: wy,
+                  elementId: nearElem.id, t, value: totalDisp, worldX: wx, worldY: wy, diagram: dt,
                   lines: [
-                    `${TWO_D_DISPLACEMENT_LABELS.horizontal}: ${displacementText(resultComponents(axesStore.frame, resultsStore.results).plane(ux, 'x') / 1000, 3, uiStore.unitSystem)}`,
-                    `${TWO_D_DISPLACEMENT_LABELS.vertical}: ${displacementText(resultComponents(axesStore.frame, resultsStore.results).plane(uz, 'z') / 1000, 3, uiStore.unitSystem)}`,
-                    `${TWO_D_DISPLACEMENT_LABELS.rotation}: ${resultComponents(axesStore.frame, resultsStore.results).plane(ry, 'rot').toFixed(4)} rad`,
+                    `${TWO_D_DISPLACEMENT_LABELS.horizontal}: ${displacementText(resultComponents(axesStore.frame, query.results).plane(ux, 'x') / 1000, 3, uiStore.unitSystem)}`,
+                    `${TWO_D_DISPLACEMENT_LABELS.vertical}: ${displacementText(resultComponents(axesStore.frame, query.results).plane(uz, 'z') / 1000, 3, uiStore.unitSystem)}`,
+                    `${TWO_D_DISPLACEMENT_LABELS.rotation}: ${resultComponents(axesStore.frame, query.results).plane(ry, 'rot').toFixed(4)} rad`,
                   ],
                 };
               } else {
@@ -2628,7 +2628,7 @@
                   label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
                   qty = cmKind === 'stressRatio' ? null : 'stress';
                 }
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty, diagram: dt };
               } else {
                 diagramHover = null;
               }

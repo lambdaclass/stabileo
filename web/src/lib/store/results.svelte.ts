@@ -1611,6 +1611,15 @@ function createResultsStore() {
      * other getter stays cleared, so nothing that reports, exports or grades can read it.
      */
     get screen() { return screen.view; },
+    /** What a click or hover may read: the drawn diagram over the drawn results, or null while the screen holds a picture the store no longer has. */
+    get queryable2D(): { diagram: DiagramType; results: AnalysisResults } | null {
+      const s = screen.view;
+      return !s.held && api.results && s.results === api.results ? { diagram: s.diagram, results: api.results } : null;
+    },
+    get queryable3D(): { diagram: DiagramType; results: AnalysisResults3D } | null {
+      const s = screen.view;
+      return !s.held && api.results3D && s.results3D === api.results3D ? { diagram: s.diagram, results: api.results3D } : null;
+    },
     /** Drop the held picture: the re-solve it waited for failed or will not come. */
     releaseScreen() { screen.release(); },
     screenModelFor(result: object): ScreenModel | undefined { return screen.modelFor(result); },
