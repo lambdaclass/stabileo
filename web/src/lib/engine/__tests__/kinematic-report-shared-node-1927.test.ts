@@ -18,10 +18,10 @@ const sourcedAt = (input: SolverInput) => {
   return Object.fromEntries(row.dofBreakdown.lines.map(l => [l.dof, l.sources.map(s => s.fromNodeId).sort()]));
 };
 
-it.skip.each([
+it.each([
   ['rollerX then rollerZ', [[1, 1, 'rollerX'], [2, 1, 'rollerZ'], [3, 2, 'rollerX']]],
   ['rollerZ then rollerX', [[1, 1, 'rollerZ'], [2, 1, 'rollerX'], [3, 2, 'rollerX']]],
-] as const)('known wrong result: #1927 — two rollers at one node restrain both translations in the bar-by-bar analysis (%s)', (_, supports) => {
+] as const)('two rollers at one node restrain both translations in the bar-by-bar analysis (%s)', (_, supports) => {
   const input = beam(supports as unknown as Array<[number, number, string]>);
   const pinned = beam([[1, 1, 'pinned'], [3, 2, 'rollerX']]);
   const row = generateKinematicReport(input)!.elementAnalysis.find(e => e.elemId === 1)!;

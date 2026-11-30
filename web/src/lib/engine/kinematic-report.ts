@@ -1028,6 +1028,27 @@ function buildDofBreakdown(
   return { lines, totalConstraints, needed, summary };
 }
 
+function supportDetailsByNode(rows: PlaneSupportDetail[]): Map<number, PlaneSupportDetail> {
+  const byNode = new Map<number, PlaneSupportDetail>();
+  for (const row of rows) {
+    const held = byNode.get(row.nodeId);
+    if (!held) {
+      byNode.set(row.nodeId, row);
+      continue;
+    }
+    const restrained = [...new Set([...held.restrained, ...row.restrained])];
+    byNode.set(row.nodeId, {
+      ...held,
+      type: `${held.type} + ${row.type}`,
+      restrained,
+      dofs: restrained.length,
+      restrainedDofs: `${held.restrainedDofs}; ${row.restrainedDofs}`,
+      ...(held.inclinedNormal === undefined && row.inclinedNormal !== undefined ? { inclinedNormal: row.inclinedNormal } : {}),
+    });
+  }
+  return byNode;
+}
+
 function generatePerElementAnalysis(
   input: SolverInput,
   globalClassification: KinematicReport['classification'],
@@ -1043,7 +1064,7 @@ function generatePerElementAnalysis(
   }
 
   // Pre-build support lookup by nodeId
-  const supportByNode = new Map(supportDetails.filter(row => row.dofs > 0).map(row => [row.nodeId, row]));
+  const supportByNode = supportDetailsByNode(supportDetails.filter(row => row.dofs > 0));
   const supportedNodes = new Set(supportByNode.keys());
 
   // Pre-build element connectivity: for each node, list of elements connected
