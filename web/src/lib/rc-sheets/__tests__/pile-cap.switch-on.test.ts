@@ -57,7 +57,7 @@ describe('a pile cap proposed', () => {
     expect(r.cap!.group.capacity).toBeCloseTo(0.7 * 6 * 600, 6);
     expect(r.cap!.group.service).toBeCloseTo(2000 + 25 * r.B * r.L * r.h, 3);
     for (const p of r.cap!.piles) expect(p.service).toBeCloseTo(r.cap!.group.service / 6, 3);
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
     expect(Math.min(r.layers.dx, r.layers.dy)).toBeGreaterThanOrEqual(0.3);
   });
 

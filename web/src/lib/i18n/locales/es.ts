@@ -17240,7 +17240,7 @@ const es: Record<string, string> = {
   "rcSheets.v.capBandSpacingY": "Separación de las barras de la banda en Y",
   "rcSheets.v.capTopX": "Momento negativo en X: armadura superior a cargo del proyectista",
   "rcSheets.v.capTopY": "Momento negativo en Y: armadura superior a cargo del proyectista",
-  "rcSheets.v.capTie": "Riostras entre cabezales a tracción o compresión",
+  "rcSheets.u.capTie": "Riostras entre cabezales: no verificadas, las riostras entre cabezales no se dimensionan",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
   "rcSheets.s.pileBars": "Armadura del pilote",

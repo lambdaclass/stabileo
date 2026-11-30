@@ -22,7 +22,7 @@ describe('a pile cap whose actions are incomplete', () => {
 
   it('verifies the complete single and combined caps with no line on missing actions', () => {
     for (const r of [single, combined]) {
-      expect(r.status).toBe('ok');
+      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
       expect([...lines(r, 'rcSheets.v.footNoService'), ...lines(r, 'rcSheets.v.forcesMissing'), ...lines(r, 'rcSheets.v.noForceCombos')]).toEqual([]);
     }
   });

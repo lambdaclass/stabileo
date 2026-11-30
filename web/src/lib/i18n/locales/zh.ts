@@ -16826,7 +16826,7 @@ const zh: Translations = {
   "rcSheets.v.capBandSpacingY": "沿 Y 向条带内的钢筋间距",
   "rcSheets.v.capTopX": "沿 X 向的负弯矩：顶部钢筋由工程师确定",
   "rcSheets.v.capTopY": "沿 Y 向的负弯矩：顶部钢筋由工程师确定",
-  "rcSheets.v.capTie": "承台之间受拉或受压的拉梁",
+  "rcSheets.u.capTie": "承台之间的拉梁：未验算，承台之间的拉梁未设计",
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",
   "rcSheets.s.pileBars": "桩的钢筋",

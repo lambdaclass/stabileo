@@ -20,7 +20,7 @@ describe('a pile cap\'s column dowels (§16.3.4.1)', () => {
   const single = footingRow(column('C1', 0, 0.5, 1400), ctx, undefined, fmt)!;
 
   it('a proposed cap shows its dowel line and holds it', () => {
-    expect(single.status).toBe('ok');
+    expect(single.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
     expect(lines(single, 'rcSheets.v.footDowelArea')).toMatchObject([{ ok: true }]);
   });
 

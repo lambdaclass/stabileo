@@ -17087,7 +17087,7 @@ const de: Translations = {
   "rcSheets.v.capBandSpacingY": "Stababstand im Streifen in Y",
   "rcSheets.v.capTopX": "Stützmoment in X: obere Bewehrung durch den Tragwerksplaner",
   "rcSheets.v.capTopY": "Stützmoment in Y: obere Bewehrung durch den Tragwerksplaner",
-  "rcSheets.v.capTie": "Zerrbalken zwischen Pfahlkopfplatten auf Zug oder Druck",
+  "rcSheets.u.capTie": "Zerrbalken zwischen Pfahlkopfplatten: nicht nachgewiesen, Zerrbalken zwischen Pfahlkopfplatten werden nicht bemessen",
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",
   "rcSheets.s.pileBars": "Bewehrung des Pfahls",

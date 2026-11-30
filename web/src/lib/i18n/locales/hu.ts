@@ -16735,7 +16735,7 @@ const hu: Translations = {
   "rcSheets.v.capBandSpacingY": "A sáv betonacéljainak távolsága Y irányban",
   "rcSheets.v.capTopX": "Negatív nyomaték X irányban: a felső vasalás a tervezőre marad",
   "rcSheets.v.capTopY": "Negatív nyomaték Y irányban: a felső vasalás a tervezőre marad",
-  "rcSheets.v.capTie": "Fejgerendák közötti húzott vagy nyomott kötőgerendák",
+  "rcSheets.u.capTie": "Fejgerendák közötti kötőgerendák: nincs igazolva, a fejgerendák közötti kötőgerendák nincsenek méretezve",
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",
   "rcSheets.s.pileBars": "A cölöp vasalása",

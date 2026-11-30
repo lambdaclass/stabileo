@@ -17087,7 +17087,7 @@ const fr: Translations = {
   "rcSheets.v.capBandSpacingY": "Espacement des barres de la bande en Y",
   "rcSheets.v.capTopX": "Moment négatif en X : armatures supérieures à la charge de l'ingénieur",
   "rcSheets.v.capTopY": "Moment négatif en Y : armatures supérieures à la charge de l'ingénieur",
-  "rcSheets.v.capTie": "Longrines entre semelles en traction ou compression",
+  "rcSheets.u.capTie": "Longrines entre semelles : non vérifiées, les longrines entre semelles ne sont pas dimensionnées",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",
   "rcSheets.s.pileBars": "Armatures du pieu",

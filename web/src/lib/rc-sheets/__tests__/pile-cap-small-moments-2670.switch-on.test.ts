@@ -33,7 +33,7 @@ describe('a moment across a line of piles is never read as rounding (GA §8.3)',
   it('with no moment across the line there is no pile-line check and the cap holds', () => {
     const r = footingRow(column(0, 0), ctx, pair, fmt)!;
     expect(lines(r, 'rcSheets.v.pileLine')).toHaveLength(0);
-    expect(r.status).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
   });
 });
 

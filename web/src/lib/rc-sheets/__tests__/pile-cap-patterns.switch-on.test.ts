@@ -60,7 +60,7 @@ describe('a cap under a wall', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.max(...ys) - Math.min(...ys));
     expect(r.B).toBeGreaterThanOrEqual(4);
     expect(r.B).toBeGreaterThan(r.L);
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
   });
 
   it('takes, of the patterns that hold, the one with the least concrete in cap and piles', () => {
@@ -141,7 +141,7 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     const top = r.verifications.find((v) => v.label === 'rcSheets.v.capTopX');
     expect(top?.ok).toBe(true);
     expect(r.adopted.tops?.x).toBeDefined();
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
   });
 
   it('draws and schedules the top bars the cap was given', async () => {

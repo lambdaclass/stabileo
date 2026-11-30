@@ -23,7 +23,7 @@ const demand: FootingDemand = {
 };
 
 describe('#2670 an un-strapped pile cap does not pass a cap-to-cap tie it never designs', () => {
-  it.skip('known wrong result: #2670: the tie line fails as not verified, with the tie force and no capacity', () => {
+  it('the tie line fails as not verified, with the tie force and no capacity', () => {
     const r = footingRow(demand, ctx, undefined, fmt)!;
     expect(r.cap!.tie).not.toBeNull();
     const lines = r.verifications.filter((v) => v.label.includes('capTie') && !v.label.includes('capTieOnPiles'));
@@ -32,7 +32,14 @@ describe('#2670 an un-strapped pile cap does not pass a cap-to-cap tie it never 
     expect(r.status).not.toBe('ok');
   });
 
-  it.skip('known wrong result: #2670: every offered locale says the cap-to-cap tie is not verified', () => {
+  it('a cap strapped to its partner carries no cap-to-cap tie line and still holds its strap lines', () => {
+    const strapped: FootingDemand = { ...demand, edge: { anchor: [1, 0], source: 'lines', balance: 'strap', partners: [{ axis: 'x', key: 'footing:n2', nodeId: 2, name: 'C2', L: 5, column: { b: 0.5, h: 0.5 }, permanent: 5000 }] } };
+    const r = footingRow(strapped, ctx, undefined, fmt)!;
+    expect(r.cap!.tie).toBeNull();
+    expect(r.verifications.filter((v) => v.label.includes('capTie'))).toEqual([]);
+  });
+
+  it('every offered locale says the cap-to-cap tie is not verified', () => {
     for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.capTie'], l).toBeTruthy();
     for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.v.capTie'], l).toBeUndefined();
   });

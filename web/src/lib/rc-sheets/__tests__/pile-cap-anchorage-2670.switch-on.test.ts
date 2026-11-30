@@ -25,7 +25,7 @@ describe('a deep pile cap\'s tie anchored past its piles (§23.8.3)', () => {
   it('a two-pile cap with room past its piles shows its anchorage line and holds it', () => {
     expect(proposed.cap!.deep).toBe(true);
     expect(anchorX(proposed)?.ok).toBe(true);
-    expect(proposed.status).toBe('ok');
+    expect(proposed.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
   });
 
   it('a cap cut back to the piles\' outer faces leaves no room for the tie\'s hook and fails', () => {
@@ -56,7 +56,7 @@ describe('a proposed deep pile cap carried out past its piles for the tie\'s hoo
   for (const My of [0, 120, -120]) {
     it(`My = ${My}: the proposed cap holds its anchorage line, with ldh of room past the outermost pile's face`, () => {
       const r = footingRow({ ...demand, combos: [{ ...demand.combos[0]!, My }] }, ctx, undefined, fmt);
-      expect(r.status).toBe('ok');
+      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
       for (const dir of ['x', 'y'] as const) {
         const k = (dir === 'x' ? r.x : r.y)!;
         expect(r.verifications.find((v) => v.label === `rcSheets.v.footAnchor${dir.toUpperCase()}`)?.ok).toBe(true);

@@ -17251,7 +17251,7 @@ const en: Record<string, string> = {
   "rcSheets.v.capBandSpacingY": "Bar spacing in the band along Y",
   "rcSheets.v.capTopX": "Hogging moment along X: top bars for the engineer",
   "rcSheets.v.capTopY": "Hogging moment along Y: top bars for the engineer",
-  "rcSheets.v.capTie": "Ties between caps in tension or compression",
+  "rcSheets.u.capTie": "Ties between caps: not verified, cap-to-cap ties are not designed",
   "rcSheets.s.pileSpec": "Piles",
   "rcSheets.s.pileLoads": "Service loads on the piles",
   "rcSheets.s.pileBars": "The pile's bars",

@@ -17088,7 +17088,7 @@ const tr: Translations = {
   "rcSheets.v.capBandSpacingY": "Y yönünde şeritteki donatı aralığı",
   "rcSheets.v.capTopX": "X yönünde negatif moment: üst donatı mühendise bırakılır",
   "rcSheets.v.capTopY": "Y yönünde negatif moment: üst donatı mühendise bırakılır",
-  "rcSheets.v.capTie": "Başlıklar arası çekme veya basınç bağ kirişleri",
+  "rcSheets.u.capTie": "Başlıklar arası bağ kirişleri: doğrulanmadı, başlıklar arası bağ kirişleri boyutlandırılmıyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",
