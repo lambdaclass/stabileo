@@ -73,20 +73,24 @@ export const actionOf = (combo: string, r: Pick<Reaction3D, 'fx' | 'fy' | 'fz' |
   ({ combo, N: r.fz, Mx: -r.mx, My: -r.my, Vx: -r.fx, Vy: -r.fy });
 
 /** A combined footing of two columns the sheets design: square to the axes, as `combineFootings` and the sheets make it. */
-const designedCombined = (f: FootingRecord) => f.kind === 'combined' && f.supportedNodeIds?.length === 1 && Math.abs(((f.rotationDeg % 90) + 90) % 90) < 1e-6;
+const offQuarter = (f: Pick<FootingRecord, 'rotationDeg'>) => { const r = ((f.rotationDeg % 90) + 90) % 90; return Math.min(r, 90 - r) > 1e-6; };
+
+const designedCombined = (f: FootingRecord) => f.kind === 'combined' && f.supportedNodeIds?.length === 1 && !offQuarter(f);
 
 function modelled(f: FootingRecord, all: readonly FootingRecord[]): ModelledFooting {
   const quarter = ((Math.round(f.rotationDeg / 90) % 4) + 4) % 4;
-  const turned = designedCombined(f) ? false : Math.abs(((f.rotationDeg % 180) + 180) % 180) > 1e-6;
-  const outOfScope = designedCombined(f) ? undefined : f.kind !== 'isolated' || (f.supportedNodeIds?.length ?? 0) > 0 ? 'kind' as const : turned ? 'rotated' as const : undefined;
+  const outOfScope = designedCombined(f) ? undefined : f.kind !== 'isolated' || (f.supportedNodeIds?.length ?? 0) > 0 ? 'kind' as const : offQuarter(f) ? 'rotated' as const : undefined;
   const straps = (f.straps ?? []).map((s) => s.nodeId ?? all.find((g) => g.id === s.toFootingId)?.nodeId).filter((n): n is number => n !== undefined);
-  // The plan in global axes: a quarter turn swaps the sides and turns the offset.
   const [B, L] = quarter % 2 ? [f.L, f.B] : [f.B, f.L];
-  const c = [1, 0, -1, 0][quarter]!, sn = [0, 1, 0, -1][quarter]!;
-  const ex = f.eccentricityB * c - f.eccentricityL * sn, ey = f.eccentricityB * sn + f.eccentricityL * c;
+  const turn = (b: number, l: number): [number, number] => {
+    const c = [1, 0, -1, 0][quarter]!, sn = [0, 1, 0, -1][quarter]!;
+    return [b * c - l * sn, b * sn + l * c];
+  };
+  const [ex, ey] = turn(f.eccentricityB, f.eccentricityL);
+  const anchor = f.anchor ? turn(f.anchor[0], f.anchor[1]) : undefined;
   return {
     id: f.id, name: f.name, B, L, h: f.thickness, ex, ey,
-    cover: f.cover, founding: f.foundingElevation, ...(f.anchor ? { anchor: f.anchor } : {}), ...(straps.length ? { straps } : {}), ...(outOfScope ? { outOfScope } : {}),
+    cover: f.cover, founding: f.foundingElevation, ...(anchor ? { anchor } : {}), ...(straps.length ? { straps } : {}), ...(outOfScope ? { outOfScope } : {}),
   };
 }
 
@@ -108,7 +112,7 @@ function modelledPier(p: FootingPier, all: readonly FootingRecord[], nodes: Foot
   if (!f || !at) return undefined;
   const c = { x: (p.box.x0 + p.box.x1) / 2, y: (p.box.y0 + p.box.y1) / 2 };
   const m = modelled({ ...f, kind: 'isolated', supportedNodeIds: [] }, all);
-  return { ...m, ex: m.ex + at.x - c.x, ey: m.ey + at.y - c.y, ...(Math.abs(((f.rotationDeg % 90) + 90) % 90) > 1e-6 ? { outOfScope: 'rotated' as const } : {}) };
+  return { ...m, ex: m.ex + at.x - c.x, ey: m.ey + at.y - c.y, ...(offQuarter(f) ? { outOfScope: 'rotated' as const } : {}) };
 }
 
 /** A pier's footing: the reactions of every node along its base summed about the centre of its box, which stands for its column. */
@@ -186,8 +190,7 @@ function withModelGroups(out: FootingDemand[], groups: readonly FootingRecord[],
     const kind = f.kind === 'mat' ? 'mat' as const : 'strip' as const;
     const keys = members.map((d) => d.key);
     const soil = m.soilOf(f.soilProfileId);
-    const offQuarter = Math.abs(((f.rotationDeg % 90) + 90) % 90) > 1e-6;
-    for (const d of members) { const { outOfScope: _o, ...rest } = base; held.set(d.key, { footing: { ...rest, ex: base.ex + at.x - d.at.x, ey: base.ey + at.y - d.at.y, group: { kind, members: keys }, ...(offQuarter ? { outOfScope: 'rotated' as const } : {}) }, soil }); }
+    for (const d of members) { const { outOfScope: _o, ...rest } = base; held.set(d.key, { footing: { ...rest, ex: base.ex + at.x - d.at.x, ey: base.ey + at.y - d.at.y, group: { kind, members: keys }, ...(offQuarter(f) ? { outOfScope: 'rotated' as const } : {}) }, soil }); }
   }
   return out.map((d) => { const f = held.get(d.key); return f ? { ...d, footing: f.footing, soil: f.soil } : d; });
 }

@@ -23,7 +23,7 @@ function input(footings: FootingRecord[], nodes: Array<[number, { x: number; y: 
 const isolated = (rotationDeg: number, over: Partial<FootingRecord> = {}): FootingRecord => ({ id: 7, name: 'Z7', nodeId: 1, kind: 'isolated', B: 2, L: 2.4, thickness: 0.5, rotationDeg, eccentricityB: 0.2, eccentricityL: 0, cover: 0.05, foundingElevation: -1.5, soilProfileId: 3, ...over });
 
 describe('a modelled footing turned a quarter', () => {
-  it.skip('known wrong result: #2670 an isolated footing turned 90° reads in global axes instead of being refused', () => {
+  it('an isolated footing turned 90° reads in global axes instead of being refused', () => {
     const [d] = footingDemands(input([isolated(90, { anchor: [1, 0] })]));
     expect(d!.footing!.outOfScope).toBeUndefined();
     expect(d!.footing).toMatchObject({ B: 2.4, L: 2, anchor: [0, 1] });
@@ -31,21 +31,21 @@ describe('a modelled footing turned a quarter', () => {
     expect(d!.footing!.ey).toBeCloseTo(0.2, 9);
   });
 
-  it.skip('known wrong result: #2670 an isolated footing turned 270° turns its offset and its property-line anchor the other way', () => {
+  it('an isolated footing turned 270° turns its offset and its property-line anchor the other way', () => {
     const [d] = footingDemands(input([isolated(270, { anchor: [1, 0] })]));
     expect(d!.footing!.outOfScope).toBeUndefined();
     expect(d!.footing).toMatchObject({ B: 2.4, L: 2, anchor: [0, -1] });
     expect(d!.footing!.ey).toBeCloseTo(-0.2, 9);
   });
 
-  it.skip('known wrong result: #2670 a combined footing turned 90° turns its property-line anchor with its plan', () => {
+  it('a combined footing turned 90° turns its property-line anchor with its plan', () => {
     const comb: FootingRecord = { id: 8, name: 'Z8', nodeId: 1, kind: 'combined', B: 4, L: 1.5, thickness: 0.5, rotationDeg: 90, eccentricityB: 1.2, eccentricityL: 0, cover: 0.05, foundingElevation: -1.5, soilProfileId: 3, supportedNodeIds: [2], anchor: [0, 1] };
     const [d] = footingDemands(input([comb], [[1, { x: 0, y: 0, z: 0 }], [2, { x: 0, y: 2.4, z: 0 }]]));
     expect(d!.footing!.outOfScope).toBeUndefined();
     expect(d!.footing!.anchor).toEqual([-1, 0]);
   });
 
-  it.skip('known wrong result: #2670 the row of an isolated footing turned 90° is the row of the same plan typed unturned', () => {
+  it('the row of an isolated footing turned 90° is the row of the same plan typed unturned', () => {
     const [turned] = footingDemands(input([isolated(90, { eccentricityB: 0 })]));
     const [plain] = footingDemands(input([isolated(0, { B: 2.4, L: 2, eccentricityB: 0 })]));
     const a = footingRow(turned!, ctx, undefined, fmt)!, b = footingRow(plain!, ctx, undefined, fmt)!;
