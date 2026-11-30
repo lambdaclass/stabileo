@@ -25,8 +25,10 @@ let current = $state.raw<ViewBase | null>(null);
 let warned = false;
 let landedVersion = -1;
 
+/** Key order and id counters change when a tab is restored, without the model changing. */
 function fingerprint(s: ModelSnapshot): string {
-  return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined });
+  return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
+    (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 }
 
 export const viewBase = {
