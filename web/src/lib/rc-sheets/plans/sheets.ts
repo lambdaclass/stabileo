@@ -21,7 +21,8 @@ import type { SheetCode } from '../types';
 import type { Fmt } from '../format';
 import { beamPlans } from './beam-elevation';
 import { columnPlans } from './column-elevation';
-import { slabLevelPlans } from './slab-level';
+import { slabLevelPlans, stirredJoints } from './slab-level';
+import type { PunchingRow } from '../punching-row';
 import { wallPlans } from './wall-detail';
 import { footingDrawn, footingPlans } from './footing-detail';
 import { stairPlans } from './stair-detail';
@@ -42,14 +43,14 @@ export interface PlanScales { elevation: number; plan: number }
 export const DEFAULT_PLAN_SCALES: PlanScales = { elevation: 20, plan: 50 };
 
 /** `structure`: each family's level plans, drawn ahead of its elements when families are asked for. */
-export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[] }
+export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; punching?: readonly PunchingRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[] }
 
 export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
   const levels = (items: ReadonlyArray<{ level?: string }>) => items.map(r => r.level ?? '');
   return {
     beam: levels(rows.line),
     vertical: levels([...rows.column, ...rows.wall]),
-    slab: levels(rows.slabPlan.filter(p => p.packages.length)),
+    slab: levels(rows.slabPlan.filter(p => p.packages.length || stirredJoints(p.level, rows.punching ?? []).length)),
     footing: levels((rows.footing ?? []).filter(footingDrawn)),
     stair: levels((rows.stair ?? []).filter(r => !!r.design)),
   };
@@ -103,8 +104,9 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   for (const level of rows.slabPlan) {
     const pick = sel.element ? elementLevel !== undefined && level.level === elementLevel : sel.families.includes('slab') && levelOk(sel, level.level);
     const plan = sel.element ? { ...level, packages: level.packages.filter((p) => p.panels.includes(sel.element!)) } : level;
-    if (!pick || !plan.packages.length) continue;
-    drawings.push(...slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }));
+    const punching = sel.element ? [] : rows.punching ?? [];
+    if (!pick || !(plan.packages.length || stirredJoints(plan.level, punching).length)) continue;
+    drawings.push(...slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }, punching));
   }
   drawings.push(...alike((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) })));
   drawings.push(...alike((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) })));

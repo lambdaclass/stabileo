@@ -38,7 +38,7 @@ describe('#2670 an exported slab plan carries its punching stirrups', () => {
     expect(punchingLegs(row.figure!).length).toBeGreaterThan(0);
   });
 
-  it.skip('known wrong result: #2670: the level\'s plan draws every leg where the 3D view stands it, and its schedule lists them', () => {
+  it('known wrong result: #2670: the level\'s plan draws every leg where the 3D view stands it, and its schedule lists them', () => {
     const legs = punchingLegs(row.figure!);
     const { drawings } = planDrawings(rows(), { families: ['slab'], levels: null }, options);
     const circles = drawings.flatMap((d) => d.primitives).filter((p): p is Extract<typeof p, { kind: 'circle' }> => p.kind === 'circle');

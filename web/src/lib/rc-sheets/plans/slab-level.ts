@@ -11,6 +11,8 @@ import type { Primitive } from '../../sheets/primitives';
 import { meshLabel } from '../bars';
 import { planDrawing, type LevelPlan, type PlanLayer, type SlabPackage } from '../slab-plan';
 import { legLabelBox, placePlanLabels } from '../slab-plan-labels';
+import { punchingLegs } from '../punching-bars';
+import type { PunchingRow } from '../punching-row';
 import { scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import type { SheetCode } from '../types';
@@ -83,18 +85,36 @@ export function slabLayerPrimitives(plan: LevelPlan, layer: PlanLayer, c: PlanCt
   return ps;
 }
 
-export function slabScheduleRows(plan: LevelPlan, code: SheetCode, slabCover: number): ScheduleRow[] {
-  return scheduleOf(scheduleElements({ line: [], column: [], slab: [], wall: [], slabPlan: [plan] }, { code, slabCover }), { code, scope: 'element' }).rows;
+export function stirredJoints(level: string, punching: readonly PunchingRow[]): PunchingRow[] {
+  return punching.filter((r) => r.level === level && !!r.figure && punchingLegs(r.figure).length > 0);
 }
 
-export function slabLevelPlans(plan: LevelPlan, o: SlabPlanOptions): DrawingInput[] {
+function punchingPrimitives(joints: readonly PunchingRow[], c: PlanCtx): Primitive[] {
+  const ps: Primitive[] = [];
+  for (const r of joints) {
+    const fig = r.figure!, dia = fig.reinforcement!.legDiameter, L = arm('EST', dia), at = r.demand.joint.at;
+    const legs = punchingLegs(fig);
+    for (const [x, y] of legs) ps.push({ kind: 'circle', layer: L, c: pt((at.x + x) * K, (at.y + y) * K), r: dia / 2, fill: true, dia });
+    const reach = Math.max(...legs.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
+    ps.push(label(pt((at.x + reach) * K + 2 * c.scale, (at.y + reach) * K + 2 * c.scale), `${r.name} · ${legs.length} Ø${dia}`, 2.2));
+  }
+  return ps;
+}
+
+export function slabScheduleRows(plan: LevelPlan, code: SheetCode, slabCover: number, punching: readonly PunchingRow[] = []): ScheduleRow[] {
+  return scheduleOf(scheduleElements({ line: [], column: [], slab: [], wall: [], slabPlan: [plan], punching: stirredJoints(plan.level, punching) }, { code, slabCover }), { code, scope: 'element' }).rows;
+}
+
+export function slabLevelPlans(plan: LevelPlan, o: SlabPlanOptions, punching: readonly PunchingRow[] = []): DrawingInput[] {
   const out: DrawingInput[] = [];
+  const joints = stirredJoints(plan.level, punching);
   for (const layer of ['bottom', 'top'] as const) {
-    if (!plan.packages.some((p) => p.layer === layer && (!p.base || layer === 'bottom'))) continue;
+    const stirrups = layer === 'top' ? punchingPrimitives(joints, o) : [];
+    if (!stirrups.length && !plan.packages.some((p) => p.layer === layer && (!p.base || layer === 'bottom'))) continue;
     const title = o.tr('rcSheets.plans.slabLayer', { level: plan.level || '—', layer: o.tr(layer === 'top' ? 'rcSheets.planFig.top' : 'rcSheets.planFig.bottom') });
-    out.push(framed(`slabplan:${plan.level}:${layer}`, title, slabLayerPrimitives(plan, layer, o), o.scale, o.group));
+    out.push(framed(`slabplan:${plan.level}:${layer}`, title, [...slabLayerPrimitives(plan, layer, o), ...stirrups], o.scale, o.group));
   }
   const byMark = new Map(plan.packages.map((p) => [p.mark, p]));
-  out.push(...scheduleTables(`slabplan:${plan.level}`, o.tr('rcSheets.plans.schedule', { name: plan.level || '—' }), slabScheduleRows(plan, o.code, o.slabCover), (r) => (byMark.get(r.mark) ? packageLayer(byMark.get(r.mark)!) : 'INFX'), o, o.group));
+  out.push(...scheduleTables(`slabplan:${plan.level}`, o.tr('rcSheets.plans.schedule', { name: plan.level || '—' }), slabScheduleRows(plan, o.code, o.slabCover, joints), (r) => (r.family === 'punching' ? 'EST' : byMark.get(r.mark) ? packageLayer(byMark.get(r.mark)!) : 'INFX'), o, o.group));
   return out;
 }
