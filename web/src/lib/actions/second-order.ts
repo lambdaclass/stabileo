@@ -50,9 +50,15 @@ export function currentSecondOrder(selected: 'pdelta' | 'buckling' | null) {
   return selected;
 }
 
-export function runPlaneSecondOrder(run: () => void): 'pdelta' | 'buckling' | null {
+export function runPlaneSecondOrder(kind: 'pdelta' | 'buckling', run: () => void): 'pdelta' | 'buckling' | null {
+  const published = () => kind === 'pdelta' ? resultsStore.pdeltaResult : resultsStore.bucklingResult;
+  const before = published();
   run();
-  return currentSecondOrder(null);
+  const after = published();
+  if (after && after !== before) return kind;
+  if (resultsStore.pdeltaResult) resultsStore.clearPDelta();
+  if (resultsStore.bucklingResult) resultsStore.clearBuckling();
+  return null;
 }
 
 /** Open one of the second-order explained methods over the model on screen, with the panel's assumptions. */

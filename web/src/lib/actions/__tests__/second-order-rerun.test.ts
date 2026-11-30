@@ -4,7 +4,7 @@ import { runPDelta2D } from '../../engine/second-order/run-pdelta';
 import { runBuckling2D } from '../../engine/second-order/run-buckling';
 import { DEFAULT_SETTINGS } from '../../engine/second-order/settings';
 import { column } from '../../engine/second-order/__tests__/fixtures';
-import { rerunSecondOrder, runPlaneSecondOrder } from '../second-order';
+import { currentSecondOrder, rerunSecondOrder, runPlaneSecondOrder } from '../second-order';
 
 afterEach(() => resultsStore.clearAdvanced());
 
@@ -65,20 +65,63 @@ it.each(['pdelta', 'buckling'] as const)('reruns the restored %s even with a sta
 });
 
 describe('a plane P-Δ or buckling started from the list stays open only with a result', () => {
-  it.each(['pdelta', 'buckling'] as const)('a %s run that publishes nothing returns to the list', () => {
+  it.each(['pdelta', 'buckling'] as const)('a %s run that publishes nothing returns to the list', kind => {
     resultsStore.clearAdvanced();
-    expect(runPlaneSecondOrder(() => {})).toBeNull();
+    expect(runPlaneSecondOrder(kind, () => {})).toBeNull();
+  });
+
+  const publishPDelta = () => {
+    const got = runPDelta2D(column('fixed', null, 4, 100, 5), DEFAULT_SETTINGS);
+    if (!got.ok) throw new Error('refused');
+    resultsStore.setPDeltaResult(got.result);
+  };
+  const publishBuckling = () => {
+    const got = runBuckling2D(column('fixed', null, 4, 100), DEFAULT_SETTINGS);
+    if (!got.ok) throw new Error('refused');
+    resultsStore.setBucklingResult(got.result as never);
+  };
+
+  it.each([
+    ['buckling', publishPDelta],
+    ['pdelta', publishBuckling],
+  ] as const)('a failed %s run with the other result on screen opens neither', (kind, publishOther) => {
+    publishOther();
+    const open = runPlaneSecondOrder(kind, () => {});
+    expect(open).toBeNull();
+    expect(currentSecondOrder(open)).toBeNull();
+    expect(resultsStore.pdeltaResult).toBeNull();
+    expect(resultsStore.bucklingResult).toBeNull();
+  });
+
+  it.each([
+    ['buckling', publishPDelta, publishBuckling],
+    ['pdelta', publishBuckling, publishPDelta],
+  ] as const)('a %s run that publishes over the other result opens the requested kind', (kind, publishOther, publishRequested) => {
+    publishOther();
+    const open = runPlaneSecondOrder(kind, publishRequested);
+    expect(open).toBe(kind);
+    expect(currentSecondOrder(open)).toBe(kind);
+  });
+
+  it.each([
+    ['pdelta', publishPDelta],
+    ['buckling', publishBuckling],
+  ] as const)('a %s rerun that publishes nothing does not reopen the earlier result', (kind, publish) => {
+    publish();
+    const open = runPlaneSecondOrder(kind, () => {});
+    expect(open).toBeNull();
+    expect(currentSecondOrder(open)).toBeNull();
   });
 
   it('a published P-Δ keeps the P-Δ entry open', () => {
     const got = runPDelta2D(column('fixed', null, 4, 100, 5), DEFAULT_SETTINGS);
     if (!got.ok) throw new Error('refused');
-    expect(runPlaneSecondOrder(() => resultsStore.setPDeltaResult(got.result))).toBe('pdelta');
+    expect(runPlaneSecondOrder('pdelta', () => resultsStore.setPDeltaResult(got.result))).toBe('pdelta');
   });
 
   it('a published buckling keeps the buckling entry open', () => {
     const got = runBuckling2D(column('fixed', null, 4, 100), DEFAULT_SETTINGS);
     if (!got.ok) throw new Error('refused');
-    expect(runPlaneSecondOrder(() => resultsStore.setBucklingResult(got.result as never))).toBe('buckling');
+    expect(runPlaneSecondOrder('buckling', () => resultsStore.setBucklingResult(got.result as never))).toBe('buckling');
   });
 });

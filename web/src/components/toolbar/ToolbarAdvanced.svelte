@@ -601,7 +601,7 @@
       case 'pdelta':
       case 'buckling':
         if (is3D) dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D });
-        else selectedSecondOrder = runPlaneSecondOrder(() => dispatchSecondOrder(id, false, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D }));
+        else selectedSecondOrder = runPlaneSecondOrder(id, () => dispatchSecondOrder(id, false, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D }));
         return;
       case 'modal': if (is3D) void handleModal3D(); else handleModal(); return;
       case 'plastic':
