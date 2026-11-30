@@ -653,7 +653,7 @@ test('@slow #1927 — the XZ section marker is perpendicular to the inclined mem
   expect((dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by))).toBeCloseTo(0, 9);
 });
 
-test('@slow #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
+async function loadTwoPointEnvelope(page: import('@playwright/test').Page) {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => window.__stabileo?.solverReady());
   await page.evaluate(() => window.__stabileoActions.loadModelData({
@@ -675,12 +675,20 @@ test('@slow #1927 the section panel computes no stresses from an envelope, which
   await page.evaluate(() => window.__stabileoActions.solve());
   await page.getByTestId('rb-cmd-momentY').click();
   await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
-  await openAdvancedFunction(page, 'stress');
+}
+
+async function clickAtThreeQuarters(page: import('@playwright/test').Page) {
   const at = await page.evaluate(() => {
     const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
     return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
   });
   await page.mouse.click(at.x, at.y);
+}
+
+test('@slow #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await openAdvancedFunction(page, 'stress');
+  await clickAtThreeQuarters(page);
   await expect(page.getByTestId('stress-envelope-no-state')).toBeVisible();
   await expect(page.getByTestId('stress-envelope-no-state')).toContainText(/envolvente|envelope/i);
 });
@@ -706,3 +714,29 @@ for (const inclined of [true, false]) {
     expect(placed.a / placed.length).toBeCloseTo(0.5, 2);
   });
 }
+
+test('@slow known wrong result: #1927 the flexure check takes no demand from an envelope, which is no load state', async ({ page }) => {
+  test.fail(true, 'known wrong result: #1927');
+  await loadTwoPointEnvelope(page);
+  await openAdvancedFunction(page, 'cirsocFlex');
+  const mu = page.getByText('Mu [kN·m]', { exact: true }).locator('..').locator('input');
+  const before = await mu.inputValue();
+  await page.getByTestId('flex-pick-loads').click();
+  await expect(page.locator('.fp-note-live')).toBeVisible();
+  await clickAtThreeQuarters(page);
+  await expect(page.locator('.fp-note-live')).toHaveCount(0);
+  await expect(page.locator('.fp-note').filter({ hasText: /envelope/i })).toBeVisible();
+  expect(await mu.inputValue()).toBe(before);
+});
+
+test('@slow #1927 the flexure check takes its demand from a chosen combination', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_2');
+  await openAdvancedFunction(page, 'cirsocFlex');
+  const mu = page.getByText('Mu [kN·m]', { exact: true }).locator('..').locator('input');
+  await page.getByTestId('flex-pick-loads').click();
+  await clickAtThreeQuarters(page);
+  await expect(page.locator('.fp-note-live')).toHaveCount(0);
+  await expect(page.locator('.fp-note').filter({ hasText: /member|barra/i })).toBeVisible();
+  expect(Math.abs(Number(await mu.inputValue()))).toBeCloseTo(35 / 18, 1);
+});
