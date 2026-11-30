@@ -40,6 +40,7 @@ export function stripStraps(cols: readonly At[], axis: Axis, lever: number, a: P
     return [{
       axis, partner: s.partner.name, partnerKey: s.partner.key, L: s.L, e: s.e, b: sec.b, h: sec.h, M, V, factor: P1 !== 0 ? (P1 + s.V) / P1 : 1, relief: Number.isFinite(relief) ? relief : 0,
       combo, byCombo, pull: s.V, R1: P1 + s.V, P1, holder: p.demand.key, column: p.demand.name, from: { x: p.demand.at.x, y: p.demand.at.y },
+      ...(s.partner.permanent !== undefined ? { partnerPermanent: s.partner.permanent } : {}),
       ...(s.partner.beam ? { group: s.partner.beam.group } : {}),
     }];
   });

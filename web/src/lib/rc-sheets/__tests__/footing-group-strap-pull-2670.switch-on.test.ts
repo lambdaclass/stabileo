@@ -19,14 +19,14 @@ const strip = (permanent: number | undefined): FootingGroup => ({ kind: 'strip',
 const pulls = (permanent: number | undefined) => footingRow(groupDemand(strip(permanent)), ctx, undefined, fmt)!.verifications.filter((v) => v.label === 'rcSheets.v.footStrapPull');
 
 describe('a strip strapped across at each column', () => {
-  it.skip('known wrong result: #2670 checks each strap\'s pull against its partner\'s permanent load', () => {
+  it('checks each strap\'s pull against its partner\'s permanent load', () => {
     const r = footingRow(groupDemand(strip(2000)), ctx, undefined, fmt)!;
     expect(r.group!.straps).toHaveLength(3);
     expect(r.group!.straps.every((s) => s.pull! > 0 && s.partnerPermanent === 2000)).toBe(true);
     expect(pulls(2000).map((v) => v.ok)).toEqual([true, true, true]);
   });
 
-  it.skip('known wrong result: #2670 fails a strap whose partner\'s permanent load does not hold its pull, or is unknown', () => {
+  it('fails a strap whose partner\'s permanent load does not hold its pull, or is unknown', () => {
     const r = footingRow(groupDemand(strip(1)), ctx, undefined, fmt)!;
     expect(pulls(1).map((v) => v.ok)).toEqual([false, false, false]);
     expect(r.status).toBe('fail');
@@ -35,7 +35,7 @@ describe('a strip strapped across at each column', () => {
 });
 
 describe('a strap\'s pull line', () => {
-  it.skip('known wrong result: #2670 fails, rather than disappears, when the pull is unknown', () => {
+  it('fails, rather than disappears, when the pull is unknown', () => {
     const s = { partner: 'P1', partnerPermanent: 500 } as StrapResult;
     const v = strapPullChecks([s], fmt);
     expect(v).toHaveLength(1);

@@ -36,9 +36,11 @@ export const upliftChecks = (u: UpliftReading | null, fmt: Fmt): CheckLine[] => 
 export const STRAP_PULL_FACTOR = 1.5;
 
 /** Each strap's pull on the footing it runs to against that footing's permanent load, 1,5·ΔR ≤ N2 (GA §12): unknown, it does not pass. */
-export const strapPullChecks = (straps: readonly StrapResult[], fmt: Fmt): CheckLine[] => straps.flatMap((s) => (s.pull === undefined ? [] : [check('rcSheets.v.footStrapPull',
-  s.partnerPermanent !== undefined && STRAP_PULL_FACTOR * s.pull <= s.partnerPermanent + 1e-6, {
-    clause: CRITERION, demand: `${fmt(STRAP_PULL_FACTOR, 1)}·ΔR = ${fmt(STRAP_PULL_FACTOR * s.pull, 0)} kN · ${s.partner}`,
+export const strapPullChecks = (straps: readonly StrapResult[], fmt: Fmt): CheckLine[] => straps.map((s) => {
+  const pull = s.pull !== undefined && Number.isFinite(s.pull) ? s.pull : undefined;
+  return check('rcSheets.v.footStrapPull', pull !== undefined && s.partnerPermanent !== undefined && STRAP_PULL_FACTOR * pull <= s.partnerPermanent + 1e-6, {
+    clause: CRITERION, demand: `${fmt(STRAP_PULL_FACTOR, 1)}·ΔR = ${pull !== undefined ? fmt(STRAP_PULL_FACTOR * pull, 0) : '—'} kN · ${s.partner}`,
     capacity: s.partnerPermanent !== undefined ? `N2,D = ${fmt(s.partnerPermanent, 0)} kN` : '—',
-    ratio: s.partnerPermanent && s.partnerPermanent > 0 ? (STRAP_PULL_FACTOR * s.pull) / s.partnerPermanent : Infinity,
-  })]));
+    ratio: pull !== undefined && s.partnerPermanent && s.partnerPermanent > 0 ? (STRAP_PULL_FACTOR * pull) / s.partnerPermanent : Infinity,
+  });
+});
