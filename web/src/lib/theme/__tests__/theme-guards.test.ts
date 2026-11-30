@@ -22,10 +22,11 @@ function files(dir: string, ext: RegExp): string[] {
 const rel = (p: string) => relative(SRC, p);
 const themed = (p: string) => !UNTHEMED.test(`/${rel(p)}`);
 
-/** Literal colours in a component's styles, leaving out black shadows and scrims, which read on either ground. */
+/** Literal colours in a component's styles, leaving out black shadows and scrims, which read on either ground, and the fallbacks of tokens. */
 function styleLiterals(path: string): number {
   const text = readFileSync(path, 'utf8');
-  const css = path.endsWith('.svelte') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : text;
+  const css = (path.endsWith('.svelte') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : text)
+    .replace(/var\((--[\w-]+)\s*,\s*(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\s*\)/g, 'var($1)');
   return (css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\((?!\s*0\s*,\s*0\s*,\s*0\s*[,)])[^)]*\)/g) ?? []).length;
 }
 
