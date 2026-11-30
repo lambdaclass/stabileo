@@ -105,6 +105,7 @@ describe('an advisory is shown once', () => {
     expect(typeof clean).not.toBe('string');
     resultsStore.setResults({ ...(clean as object), structuredDiagnostics: [{ code: 'known_issue', severity: 'warning', phase: 'NL-3', value: 426, message: 'ENGINE' }] } as never);
     expect(resultsStore.knownIssues.messages.join(' ')).toContain('#426');
+    await (await import('../../course/load-course')).loadCourse();
     const { default: Advanced } = await import('../../../components/toolbar/ToolbarAdvanced.svelte');
     const html = render(Advanced).body;
     expect(html).toContain('button');

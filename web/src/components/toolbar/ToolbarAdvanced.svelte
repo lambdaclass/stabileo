@@ -64,7 +64,7 @@
   import { whatIf } from '../../lib/store/whatif.svelte';
   import { explainedSteps } from '../../lib/store/explained-steps.svelte';
   import { openExplainedCatalog } from '../../lib/actions/step-wizards';
-  import { loadCourse } from '../../lib/course/load-course';
+  import { courseLoaded, loadCourse } from '../../lib/course/load-course';
   import CirsocFlexPanel from '../CirsocFlexPanel.svelte';
   import { t } from '../../lib/i18n';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
@@ -558,7 +558,7 @@
 
 
   let {}: { flat?: boolean } = $props();
-  let courseReady = $state(false);
+  let courseReady = $state(courseLoaded());
   $effect(() => {
     if (!courseReady) loadCourse().then(() => { courseReady = true; }, () => { courseReady = true; });
   });
@@ -671,7 +671,6 @@
       <AdvancedLauncher onOpen={openFunction} />
     {/if}
   {/if}
-  {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
   {#if pdR}
     <PDeltaSummary result={pdR} />
     <PDeltaCertificate result={pdR} />
@@ -773,7 +772,6 @@
     overflow-wrap: anywhere;
   }
   .adv-withheld p { margin: 0 0 6px; }
-  .adv-known { margin: 0; padding: 6px 8px; border-left: 2px solid var(--st-amber, var(--st-accent)); font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); overflow-wrap: anywhere; }
   .adv-withheld p:last-of-type { margin: 0; }
   .adv-note-close {
     position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; background: none; border: none; border-radius: 4px;
