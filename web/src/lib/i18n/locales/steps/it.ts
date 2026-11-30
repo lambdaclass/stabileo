@@ -627,7 +627,7 @@ const stepsIt: Translations = {
   "steps.deformation.subtitle.simple": "Trave appoggiata",
   "steps.deformation.subtitle.cantilever": "Trave a mensola",
   "steps.deformation.req.truss": "L’asta {m} è un’asta di travatura reticolare; questo metodo lavora con aste che si flettono.",
-  "steps.deformation.req.constraints": "Il modello ha vincoli o connettori, che questo metodo non copre.",
+  "steps.deformation.req.constraints": "Il modello ha vincoli interni o connettori, che questo metodo non copre.",
   "steps.deformation.axialIgnored": "I carichi orizzontali producono solo sforzo normale e non contano nella flessione, quindi sono esclusi da questo calcolo.",
   "steps.deformation.load.point": "Carico concentrato",
   "steps.deformation.load.couple": "Coppia (positiva in senso antiorario)",

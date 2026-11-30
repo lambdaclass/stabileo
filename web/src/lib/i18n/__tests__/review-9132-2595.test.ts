@@ -38,6 +38,6 @@ it('the column face-bar limit names bars per face, not beam skin reinforcement',
   expect(italian['design.batch.perFaceOutOfRange']).not.toMatch(/di pelle/);
 });
 
-it.fails.each(['steps.deformation.req.constraints'])('known wrong result: #2595 — %s names internal constraints, not the supports every model has', (key) => {
+it.each(['steps.req.constraints', 'steps.deformation.req.constraints'])('%s names internal constraints, not the supports every model has', (key) => {
   expect(italian[key]).toContain('vincoli interni o connettori');
 });
