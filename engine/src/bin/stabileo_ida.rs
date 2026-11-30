@@ -424,12 +424,81 @@ fn cmd_run_suite(catalog_path: &str, out_path: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_append_cgl(catalog_path: &str, json_path: &str) -> Result<(), String> {
+    let t_start = Instant::now();
+    let catalog = load_catalog_bin(catalog_path)?;
+    let raw = fs::read_to_string(json_path).map_err(|e| format!("Read {json_path}: {e}"))?;
+    let mut doc: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|e| format!("Parse {json_path}: {e}"))?;
+
+    let heights = [4usize, 8, 12, 20];
+    let dampings = [
+        ("modal", DampingMode::Modal { zeta: 0.05 }),
+        ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
+    ];
+
+    let mut added_runs = 0usize;
+    for &n in &heights {
+        let spec = design_3bay_smf(n, "chao_goel_lee");
+        let model = SmfModel2D::build(spec)?;
+        let po_full = model.run_pushover(0.005, 0.08)?;
+        let po_compact = PushoverResult {
+            roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
+            v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
+            v_max_n: po_full.v_max_n,
+        };
+        doc["pushovers"]
+            .as_object_mut()
+            .unwrap()
+            .insert(format!("{n}st_chao_goel_lee"), serde_json::to_value(po_compact).unwrap());
+
+        for &(dlabel, dmode) in &dampings {
+            let key = format!("{n}st_chao_goel_lee_{dlabel}");
+            let res = run_ida_suite(&model, dmode, &catalog, 7)?;
+            added_runs += res.total_runs;
+            println!(
+                "  [{key:28}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | HO6={:.3}g | Upper={:4.1}% | E_res_med={:.1e} | {:.1}s",
+                res.steel_tons,
+                res.periods_s[0],
+                res.sa_coll_g_gm_all.point,
+                res.sa_coll_g_gm_heldout6.point,
+                100.0 * res.upper_half_coll_frac_all.point,
+                res.energy_res_median_precollapse,
+                res.elapsed_s
+            );
+            doc["core_matrix"]
+                .as_object_mut()
+                .unwrap()
+                .insert(key, serde_json::to_value(res).unwrap());
+        }
+    }
+
+    let prev_runs = doc["meta"]["total_nonlinear_time_histories"].as_u64().unwrap_or(0) as usize;
+    let prev_elapsed = doc["meta"]["total_elapsed_s"].as_f64().unwrap_or(0.0);
+    let new_runs = prev_runs + added_runs;
+    let new_elapsed = prev_elapsed + t_start.elapsed().as_secs_f64();
+    let n_core = doc["core_matrix"].as_object().unwrap().len();
+    doc["meta"]["n_core_suites"] = serde_json::json!(n_core);
+    doc["meta"]["total_nonlinear_time_histories"] = serde_json::json!(new_runs);
+    doc["meta"]["total_elapsed_s"] = serde_json::json!(new_elapsed);
+    doc["meta"]["throughput_runs_per_sec"] = serde_json::json!((new_runs as f64) / new_elapsed);
+
+    let out = serde_json::to_string_pretty(&doc).map_err(|e| format!("Serialize: {e}"))?;
+    fs::write(json_path, out).map_err(|e| format!("Write {json_path}: {e}"))?;
+    println!(
+        "Appended 8 Chao-Goel-Lee (2007) suites ({added_runs} TH runs in {:.1}s) -> total {new_runs} TH runs.",
+        t_start.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
         eprintln!("Usage:");
         eprintln!("  stabileo_ida verify-oracle <oracle.json> <catalog.bin>");
         eprintln!("  stabileo_ida run-suite <catalog.bin> <out.json>");
+        eprintln!("  stabileo_ida append-cgl <catalog.bin> <existing_out.json>");
         std::process::exit(1);
     }
     let res = match args[1].as_str() {
@@ -445,6 +514,13 @@ fn main() {
                 Err("Expected: run-suite <catalog.bin> <out.json>".into())
             } else {
                 cmd_run_suite(&args[2], &args[3])
+            }
+        }
+        "append-cgl" => {
+            if args.len() != 4 {
+                Err("Expected: append-cgl <catalog.bin> <existing_out.json>".into())
+            } else {
+                cmd_append_cgl(&args[2], &args[3])
             }
         }
         other => Err(format!("Unknown subcommand: {other}")),

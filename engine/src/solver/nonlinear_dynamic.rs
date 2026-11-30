@@ -751,12 +751,32 @@ pub fn omega_upper_legendre(n: usize, k_exp: f64, t1: f64, eta: f64, ts: f64) ->
     om
 }
 
-pub fn park_medina_2007_profile(n: usize, t1: f64) -> Vec<f64> {
+/// Empirical mid-height parabolic shear perturbation (`mid_parabolic`, legacy key `park_medina`).
+pub fn mid_parabolic_profile(n: usize, t1: f64) -> Vec<f64> {
     let mut v = vec![0.0; n];
     for i in 0..n {
         let z = (i as f64) / (n as f64);
         v[i] = ((1.0 - z.powf(1.8)) + 0.10 * t1 * z * (1.0 - z)).max(0.08);
     }
+    let v0 = v[0];
+    for val in &mut v {
+        *val /= v0;
+    }
+    v
+}
+
+/// Exact Chao, Goel & Lee (2007, Earthquake Spectra 23(3): 547-569) PBPD inelastic
+/// story-shear distribution: beta_i = (sum_{j=i}^N w_j h_j / (w_N h_N))^(0.75 * T^(-0.2)).
+pub fn chao_goel_lee_2007_profile(n: usize, t1: f64) -> Vec<f64> {
+    let exp = 0.75 * t1.powf(-0.2);
+    let mut wh_cum = vec![0.0; n];
+    let mut acc = 0.0;
+    for i in (0..n).rev() {
+        acc += (i + 1) as f64;
+        wh_cum[i] = acc;
+    }
+    let top = wh_cum[n - 1];
+    let mut v: Vec<f64> = wh_cum.iter().map(|&s| (s / top).powf(exp)).collect();
     let v0 = v[0];
     for val in &mut v {
         *val /= v0;
@@ -814,7 +834,8 @@ pub fn design_3bay_smf_parametric(
     let v_des: Vec<f64> = match variant {
         "baseline" => v_elf.clone(),
         "asce_k2" => asce_elf_shear_profile(n, 2.0),
-        "park_medina" => park_medina_2007_profile(n, t1_est),
+        "mid_parabolic" | "park_medina" => mid_parabolic_profile(n, t1_est),
+        "chao_goel_lee" => chao_goel_lee_2007_profile(n, t1_est),
         "omega_upper" => {
             let om = omega_upper_legendre(n, k_elf, t1_est, eta, 0.6);
             v_elf.iter().zip(om.iter()).map(|(a, b)| a * b).collect()
@@ -903,7 +924,8 @@ pub fn design_3bay_smf_parametric(
 pub enum DampingMode {
     /// Chopra–McKenna (2016) modal damping on lowest `min(N, 6)` eigenmodes.
     Modal { zeta: f64 },
-    /// Current-tangent Rayleigh damping `C = a0 * M + a1 * K_T` anchored at `(w1, w3)`.
+    /// Committed-tangent Rayleigh damping `C = a0 * M + a1 * K_{T,comm}` anchored at `(w1, w3)`
+    /// (excluding zero-length plastic hinges per Zareian & Medina 2010 and Chopra & McKenna 2016).
     RayleighTangent { zeta: f64 },
 }
 
