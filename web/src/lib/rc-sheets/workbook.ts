@@ -118,6 +118,7 @@ function orderSheet(o: PurchaseOrder, tr: Tr): WorkbookSheet {
   const dias = o.total.bars.map((b) => b.dia);
   const rows: WorkbookSheet['rows'] = [[tr('rcSheets.order.title'), `${o.stockLength} m · ${Math.round(o.waste * 100)} %`], [tr('rcSheets.col.level'), tr('rcSheets.order.concrete'), 'kg', 'kg/m³', ...dias.map((d) => `Ø${d}`)]];
   for (const l of [...o.levels, o.total]) rows.push([l === o.total ? tr('rcSheets.order.total') : safeText(l.level || '—'), Math.round(l.concrete * 100) / 100, Math.round(l.withWaste), l.ratio === null ? '—' : Math.round(l.ratio), ...dias.map((d) => l.bars.find((b) => b.dia === d)?.stockBars ?? 0)]);
+  for (const u of o.unlapped) rows.push([tr('rcSheets.bbs.unresolvedCuts'), safeText(u.element), `Ø${u.dia}`, Math.round(u.length * 100) / 100]);
   return { name: tr('rcSheets.order.title'), rows };
 }
 

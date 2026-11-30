@@ -16778,6 +16778,7 @@ const tr: Translations = {
   "rcSheets.order.concreteLine": "beton {m3} m³",
   "rcSheets.order.barsLine": "{n} adet Ø{dia} {length} m çubuk ({kg} kg)",
   "rcSheets.order.wasteNote": "Çelik %{waste} fire ile. Beton miktarına pompa hattında kalan beton dahil değildir.",
+  "rcSheets.order.unlapped": "{element}: {stock} m ticari boydan uzun {length} m Ø{dia} donatıların bindirmesi tanımlı değil. Sipariş bindirme boylarını içermez; sipariş vermeden önce bindirmeyi tanımlayın.",
   "rcSheets.family.stair": "Merdivenler",
   "rcSheets.tab.stair": "Merdivenler",
   "rcSheets.v.stairCode": "Bu yönetmelikte merdiven tasarımı yok: merdivenler CIRSOC 201 veya ACI 318 ile hesaplanır",

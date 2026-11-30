@@ -16583,6 +16583,7 @@ const pt: Translations = {
   "rcSheets.order.concreteLine": "concreto {m3} m³",
   "rcSheets.order.barsLine": "{n} barras Ø{dia} de {length} m ({kg} kg)",
   "rcSheets.order.wasteNote": "Aço com {waste} % de perda. O concreto não inclui o que percorre a tubulação da bomba.",
+  "rcSheets.order.unlapped": "{element}: barras Ø{dia} de {length} m, mais longas que a barra comercial de {stock} m, sem emenda definida. O pedido não inclui seus traspasses; defina a emenda antes de pedir.",
   "rcSheets.family.stair": "Escadas",
   "rcSheets.tab.stair": "Escadas",
   "rcSheets.v.stairCode": "Norma sem escadas: calculam-se com CIRSOC 201 ou ACI 318",

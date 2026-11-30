@@ -16941,6 +16941,7 @@ const en: Record<string, string> = {
   "rcSheets.order.concreteLine": "concrete {m3} m³",
   "rcSheets.order.barsLine": "{n} bars Ø{dia} of {length} m ({kg} kg)",
   "rcSheets.order.wasteNote": "Steel with {waste} % waste. The concrete leaves out what runs through the pump's line.",
+  "rcSheets.order.unlapped": "{element}: Ø{dia} bars {length} m long, over the {stock} m stock, have no splice designed. The order leaves out their laps; design the splice before ordering.",
   "rcSheets.family.stair": "Stairs",
   "rcSheets.tab.stair": "Stairs",
   "rcSheets.v.stairCode": "No stair design under this code: stairs are designed under CIRSOC 201 or ACI 318",

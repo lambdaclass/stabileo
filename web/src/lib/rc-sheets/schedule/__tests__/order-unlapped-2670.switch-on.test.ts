@@ -11,13 +11,13 @@ const tr = (k: string, p?: Record<string, string | number>) => (p ? `${k}(${Obje
 const fmt = (v: number, d: number) => v.toFixed(d);
 
 describe('#2670 a bar longer than stock with no splice designed', () => {
-  it.skip('known wrong result: #2670 is named by the order, which leaves out its laps, and by the order\'s text', () => {
+  it('is named by the order, which leaves out its laps, and by the order\'s text', () => {
     const o = purchaseOrder(rows, schedule(bar(13)));
     expect(o.unlapped).toEqual([{ level: 'N1', element: 'L1', dia: 12, length: 13 }]);
     expect(orderText(o, tr, fmt)).toContain('rcSheets.order.unlapped');
   });
 
-  it.skip('known wrong result: #2670 is not named once its laps are designed, nor at stock length', () => {
+  it('is not named once its laps are designed, nor at stock length', () => {
     const spliced = lapped(bar(13), 0.6);
     expect(spliced.laps).toBeDefined();
     for (const s of [spliced, bar(STOCK_LENGTH)]) {

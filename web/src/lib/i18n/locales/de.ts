@@ -16777,6 +16777,7 @@ const de: Translations = {
   "rcSheets.order.concreteLine": "Beton {m3} m³",
   "rcSheets.order.barsLine": "{n} Stäbe Ø{dia} zu {length} m ({kg} kg)",
   "rcSheets.order.wasteNote": "Stahl mit {waste} % Verschnitt. Der Beton ohne den Inhalt der Pumpenleitung.",
+  "rcSheets.order.unlapped": "{element}: Ø{dia}-Stäbe mit {length} m, länger als der {stock}-m-Lagerstab, ohne festgelegten Stoß. Die Bestellung enthält ihre Übergreifungen nicht; den Stoß vor der Bestellung festlegen.",
   "rcSheets.family.stair": "Treppen",
   "rcSheets.tab.stair": "Treppen",
   "rcSheets.v.stairCode": "Keine Treppenbemessung nach dieser Norm: Treppen werden nach CIRSOC 201 oder ACI 318 bemessen",

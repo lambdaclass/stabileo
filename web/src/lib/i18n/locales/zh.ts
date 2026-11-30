@@ -16516,6 +16516,7 @@ const zh: Translations = {
   "rcSheets.order.concreteLine": "混凝土 {m3} m³",
   "rcSheets.order.barsLine": "{n} 根 Ø{dia}，每根 {length} m（{kg} kg）",
   "rcSheets.order.wasteNote": "钢筋含 {waste} % 损耗。混凝土量未计入泵管内的残留量。",
+  "rcSheets.order.unlapped": "{element}：Ø{dia} 钢筋长 {length} m，超过 {stock} m 定尺，未设计搭接。订单未计入其搭接长度；订货前请先设计搭接。",
   "rcSheets.family.stair": "楼梯",
   "rcSheets.tab.stair": "楼梯",
   "rcSheets.v.stairCode": "该规范无楼梯设计：楼梯按 CIRSOC 201 或 ACI 318 计算",

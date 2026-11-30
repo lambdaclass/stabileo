@@ -16777,6 +16777,7 @@ const fr: Translations = {
   "rcSheets.order.concreteLine": "béton {m3} m³",
   "rcSheets.order.barsLine": "{n} barres Ø{dia} de {length} m ({kg} kg)",
   "rcSheets.order.wasteNote": "Acier avec {waste} % de chutes. Le béton ne compte pas celui de la conduite de la pompe.",
+  "rcSheets.order.unlapped": "{element} : barres Ø{dia} de {length} m, plus longues que la barre commerciale de {stock} m, sans recouvrement défini. La commande ne compte pas leurs recouvrements ; définir le recouvrement avant de commander.",
   "rcSheets.family.stair": "Escaliers",
   "rcSheets.tab.stair": "Escaliers",
   "rcSheets.v.stairCode": "Pas d'escaliers dans ce règlement : ils sont calculés selon CIRSOC 201 ou ACI 318",

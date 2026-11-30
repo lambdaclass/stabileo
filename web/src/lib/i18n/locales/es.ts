@@ -16930,6 +16930,7 @@ const es: Record<string, string> = {
   "rcSheets.order.concreteLine": "hormigón {m3} m³",
   "rcSheets.order.barsLine": "{n} barras Ø{dia} de {length} m ({kg} kg)",
   "rcSheets.order.wasteNote": "Acero con {waste} % de desperdicio. El hormigón no incluye el que recorre la cañería de la bomba.",
+  "rcSheets.order.unlapped": "{element}: barras Ø{dia} de {length} m, más largas que la barra comercial de {stock} m, sin empalme definido. El pedido no incluye sus solapes; defina el empalme antes de pedir.",
   "rcSheets.family.stair": "Escaleras",
   "rcSheets.tab.stair": "Escaleras",
   "rcSheets.v.stairCode": "Reglamento sin escaleras: se calculan con CIRSOC 201 o ACI 318",

@@ -16756,6 +16756,7 @@ const hu: Translations = {
   "rcSheets.order.concreteLine": "beton {m3} m³",
   "rcSheets.order.barsLine": "{n} db Ø{dia} {length} m-es szál ({kg} kg)",
   "rcSheets.order.wasteNote": "Acél {waste} % hulladékkal. A mennyiség nem tartalmazza a szivattyú vezetékében maradó betont.",
+  "rcSheets.order.unlapped": "{element}: a {stock} m-es kereskedelmi szálnál hosszabb, {length} m-es Ø{dia} betonacéloknak nincs megtervezett toldása. A rendelés nem tartalmazza az átfedéseket; rendelés előtt tervezze meg a toldást.",
   "rcSheets.family.stair": "Lépcsők",
   "rcSheets.tab.stair": "Lépcsők",
   "rcSheets.v.stairCode": "E szabvány szerint nincs lépcsőméretezés: a lépcsők CIRSOC 201 vagy ACI 318 szerint készülnek",
