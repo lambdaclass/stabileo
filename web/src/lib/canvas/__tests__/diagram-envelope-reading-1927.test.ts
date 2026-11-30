@@ -1,4 +1,5 @@
 import { it, expect, beforeEach, afterEach } from 'vitest';
+import { render } from 'svelte/server';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { initSolver } from '../../engine/wasm-solver';
 import { computeDiagramValueAt } from '../../engine/diagrams';
@@ -98,4 +99,20 @@ it('#1927 a stress colour map paints no envelope, and paints a combination and t
   resultsStore.activeView = 'combo';
   resultsStore.activeComboId = [...modelStore.combinations][0]!.id;
   expect(stressMapWithheld()).toBe(false);
+});
+
+it('#1927 the element panel computes no stresses from an envelope and labels its end forces as per-end envelope values; a combination gets its stresses', async () => {
+  const { member } = oppositeTipLoads();
+  uiStore.selectElement(member);
+  const { default: ElementDetails } = await import('../../../components/property/ElementDetails.svelte');
+  const envelope = render(ElementDetails, { props: { showResults: true } }).body;
+  expect(envelope).toContain('data-testid="prop-envelope-end-forces"');
+  expect(envelope).toContain('data-testid="prop-envelope-no-stress"');
+  expect(envelope).not.toContain('σ_vm:');
+  resultsStore.activeView = 'combo';
+  resultsStore.activeComboId = [...modelStore.combinations][0]!.id;
+  const combo = render(ElementDetails, { props: { showResults: true } }).body;
+  expect(combo).toContain('σ_vm:');
+  expect(combo).not.toContain('prop-envelope-end-forces');
+  expect(combo).not.toContain('prop-envelope-no-stress');
 });
