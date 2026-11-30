@@ -127,14 +127,16 @@ export function cageLegs(p: FootingPlan, d: number, cover: number, cage: Punchin
 export function punchingReading(cases: readonly PunchingCase[], s: PunchingSite, fix?: PunchingFix): PunchingReading | null {
   if (!cases.length) return null;
   const p = s.plan, root = sqrtFcCapped(s.fc);
-  const dIn = s.d + (fix?.drop?.hd ?? 0);
+  const hd = fix?.drop?.hd ?? 0;
+  const dIn = hd > 0 && fix!.drop!.w >= (s.d + hd) / 2 - 1e-9 ? s.d + hd : s.d;
   let col: (ReturnType<typeof footingPunching> & { combo: string }) | null = null;
   for (const k of cases) { const r = footingPunching(k.f, p, dIn, k.a, s.stub, s.fc); if (!col || r.vu > col.vu) col = { ...r, combo: k.combo }; }
   const c = col!;
   let phiV = c.phiVc, vs: number | undefined, ceiling: number | undefined, legs: number | undefined;
   const sections: PunchingSection[] = [];
+  const lines = fix?.cage ? cageLegs(p, s.d, s.cover, fix.cage) : [];
+  const outermost = lines.reduce((last, l, k) => (l.length ? k : last), -1);
   if (fix?.cage) {
-    const lines = cageLegs(p, s.d, s.cover, fix.cage);
     const placed = lines.filter((l) => l.length);
     legs = placed.length ? Math.min(...placed.map((l) => l.length)) : 0;
     vs = (legs * barArea(fix.cage.dia) * 100 * s.fy) / (c.bo * 1000 * fix.cage.spacing * 1000);
@@ -142,8 +144,8 @@ export function punchingReading(cases: readonly PunchingCase[], s: PunchingSite,
     ceiling = PHI_SHEAR * 0.5 * root;
   }
   sections.push({ at: 'column', vu: c.vu, phiV, bo: c.bo, d: dIn, combo: c.combo });
-  if (fix?.cage) {
-    const o = outerReading(cases, s, columnRect(p), fix.cage.first + (fix.cage.lines - 1) * fix.cage.spacing + s.d / 2, s.d, 'outer', () => 0.17 * root);
+  if (fix?.cage && outermost >= 0) {
+    const o = outerReading(cases, s, columnRect(p), fix.cage.first + outermost * fix.cage.spacing + s.d / 2, s.d, 'outer', () => 0.17 * root);
     if (o) sections.push(o);
   }
   if (fix?.drop) {

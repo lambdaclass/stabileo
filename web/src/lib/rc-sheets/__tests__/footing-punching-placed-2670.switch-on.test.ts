@@ -7,7 +7,7 @@ const centred = (N: number, B: number): PunchingCase[] => [{ f: pressureField(B,
 const cage = { dia: 12, spacing: 0.25, first: 0.125, lines: 3, legs: 12 };
 
 describe('§22.6.4.2: the section past the stirrups is read past the outermost line that has legs', () => {
-  it.skip('known wrong result: #2670 a third line beyond the footing\'s cover moves no section outward', () => {
+  it('a third line beyond the footing\'s cover moves no section outward', () => {
     const s = site(1.8), N = 1500, q = N / (1.8 * 1.8);
     expect(cageLegs(s.plan, s.d, s.cover, cage).map((l) => l.length > 0)).toEqual([true, true, false]);
     const outer = punchingReading(centred(N, 1.8), s, { cage })!.sections.find((x) => x.at === 'outer');
@@ -30,7 +30,7 @@ describe('§22.6.4.1: a drop is credited at the column only where it reaches the
   const s = site(3), cases = centred(3000, 3);
   const column = (w: number) => punchingReading(cases, s, { drop: { hd: 0.3, w } })!.sections.find((x) => x.at === 'column')!;
 
-  it.skip('known wrong result: #2670 a drop narrower than half its depth gives the column section the base\'s depth', () => {
+  it('a drop narrower than half its depth gives the column section the base\'s depth', () => {
     expect(column(0.2).d).toBeCloseTo(0.5, 9);
     expect(column(0.4 - 1e-4).d).toBeCloseTo(0.5, 9);
   });
