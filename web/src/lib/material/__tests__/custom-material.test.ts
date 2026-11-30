@@ -266,6 +266,35 @@ it.each(['e', 'nu', 'rho', 'fy'] as const)('marks an edited legacy %s as authore
   expect(modelStore.materials.get(id)).toMatchObject({ [field]: material[field] / 2, userDefined: true });
 });
 
+it.each([
+  ['name', { name: 'Renamed legacy' }],
+  ['alpha', { alpha: 7e-6 }],
+] as const)('#2491 keeps a legacy material whose %s alone was saved through a profile change', (_, change) => {
+  const material = { name: 'Legacy', e: 100000, nu: 0.25, rho: 20, fy: 300 };
+  modelStore.clear();
+  const id = modelStore.addMaterial(material);
+  const { element } = cantilever(id);
+  saveCustomMaterial({ kind: 'custom', ...material, ...change }, id);
+  const saved = modelStore.materials.get(id)!;
+  expect(saved).toMatchObject({ ...material, ...change });
+  expect(saved.userDefined).toBeUndefined();
+  assignMemberProfile(element, PROFILE_FAMILIES.IPN[0]!, 'AR');
+  expect(modelStore.elements.get(element)?.materialId).toBe(id);
+  expect(modelStore.materials.get(id)).toEqual(saved);
+  expect(thermalAlphaOf(saved)).toBe(thermalAlphaOf({ ...saved, userDefined: true }));
+});
+
+it('#2491 still gives an automatic material its catalogue grade through a profile change', () => {
+  const material = { name: 'Automatic', e: 200000, nu: 0.3, rho: 78.5, userDefined: false };
+  modelStore.clear();
+  const id = modelStore.addMaterial(material);
+  const { element } = cantilever(id);
+  assignMemberProfile(element, PROFILE_FAMILIES.IPN[0]!, 'AR');
+  const assigned = modelStore.materials.get(modelStore.elements.get(element)!.materialId)!;
+  expect(assigned.id).not.toBe(id);
+  expect(assigned.gradeId).toBe(commercialDefaultFor('IPN', material, 'AR')!.id);
+});
+
 it('known wrong result: #2491 preserves independent concrete detailing on catalogue detachment', () => {
   modelStore.clear();
   const concrete = { name: 'Batch', gradeId: 'cirsoc-h30', e: 30000, nu: 0.2, rho: 25 };
