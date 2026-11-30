@@ -78,12 +78,12 @@ describe('one release check for 2D plastic collapse (#758)', () => {
     expect(mismatches).toEqual([]);
   }, 600_000);
 
-  it('an inconclusive engine answer withholds in the panel, the run and the steps', async () => {
+  it('a bracketed (not exact) engine answer withholds in the panel, the run and the steps', async () => {
     await load('portal-frame');
     const real = wasm.plasticLimit2D;
     vi.spyOn(wasm, 'plasticLimit2D').mockImplementation((...args) => {
       const r = real(...args);
-      return { ...r, confirmation: { ...r.confirmation, kind: 'inconclusive' } } as ReturnType<typeof real>;
+      return { ...r, confirmation: { kind: 'bracketed' as const, reason: 'mocked', lower: r.lambda, upper: r.lambdaUpper } };
     });
     expect(bendingCheck()).toBe('inconclusive');
     expect(panel()).toBe('plastic');

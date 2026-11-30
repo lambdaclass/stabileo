@@ -57,16 +57,6 @@ for (const width of [390, 820]) {
       await page.getByTestId('so-options-toggle').click();
       await noOverflow(page, 'so-method', `${width}-so`);
     });
-    test('plastic collapse panel, released', async ({ page }) => {
-      test.skip(!MODULES.includes('plastic'));
-      test.setTimeout(120_000);
-      await boot(page, width, 'portal-frame');
-      await openAdvancedFunction(page, 'plastic');
-      await expect(page.getByTestId('plastic-verdict')).toBeVisible();
-      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
-      await page.getByTestId('plastic-curve').locator('summary').click();
-      await noOverflow(page, 'plastic-curve', `${width}-plastic`);
-    });
     test('plastic collapse panel', async ({ page }) => {
       test.skip(!MODULES.includes('plastic'));
       test.setTimeout(120_000);
@@ -94,6 +84,15 @@ for (const width of [390, 820]) {
       const close = (await page.getByTestId('plastic-withheld-close').boundingBox())!;
       expect(close.height, `${width}: the note's close is too small to tap`).toBeGreaterThanOrEqual(width <= 600 ? 44 : 24);
       await noOverflow(page, 'plastic-withheld', `${width}-plastic`);
+    });
+    test('plastic collapse panel, released', async ({ page }) => {
+      test.setTimeout(120_000);
+      await boot(page, width, 'portal-frame');
+      await openAdvancedFunction(page, 'plastic');
+      await expect(page.getByTestId('plastic-verdict')).toBeVisible();
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+      await page.getByTestId('plastic-curve').locator('summary').click();
+      await noOverflow(page, 'plastic-curve', `${width}-plastic`);
     });
     test('plastic collapse refusal', async ({ page }) => {
       test.setTimeout(120_000);
