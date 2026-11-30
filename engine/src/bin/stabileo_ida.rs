@@ -19,8 +19,10 @@
 //!       all 12 OpenSeesPy 149-EQ IDA benchmarks and all 6x5 reference EQ traces.
 
 use dedaliano_engine::solver::nonlinear_dynamic::{
-    design_3bay_smf, design_3bay_smf_parametric, load_catalog_bin, run_ida_suite, sdof_sa_exact,
-    DampingMode, GroundMotionRecord, IdaSuiteResult, PushoverResult, SmfModel2D, G_ACC,
+    design_3bay_smf, design_3bay_smf_custom, design_3bay_smf_parametric,
+    design_8st_omega_upper_base_w14x120, load_catalog_bin, run_ida_suite, run_ida_suite_rel,
+    sdof_sa_exact, DampingMode, GroundMotionRecord, IdaSuiteResult, MechanismTraceResult,
+    PushoverResult, SmfDesignSpec, SmfModel2D, G_ACC,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -227,6 +229,8 @@ fn cmd_run_suite(catalog_path: &str, out_path: &str) -> Result<(), String> {
                 roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
                 v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
                 v_max_n: po_full.v_max_n,
+                converged_to_target: po_full.converged_to_target,
+                achieved_roof_drift: po_full.achieved_roof_drift,
             };
             pushovers.insert(format!("{n}st_{var}"), po_compact);
 
@@ -446,6 +450,8 @@ fn cmd_append_cgl(catalog_path: &str, json_path: &str) -> Result<(), String> {
             roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
             v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
             v_max_n: po_full.v_max_n,
+            converged_to_target: po_full.converged_to_target,
+            achieved_roof_drift: po_full.achieved_roof_drift,
         };
         doc["pushovers"]
             .as_object_mut()
@@ -492,6 +498,286 @@ fn cmd_append_cgl(catalog_path: &str, json_path: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct FlagshipCV3Output {
+    meta: BTreeMap<String, serde_json::Value>,
+    core_matrix: BTreeMap<String, IdaSuiteResult>,
+    sensitivity_matrix: BTreeMap<String, IdaSuiteResult>,
+    ablation_matrix: BTreeMap<String, IdaSuiteResult>,
+    pushovers: BTreeMap<String, PushoverResult>,
+    mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>>,
+}
+
+fn spec_cache_key(spec: &SmfDesignSpec, dtag: &str) -> String {
+    let b: Vec<&str> = spec.beams.iter().map(|x| x.name.as_str()).collect();
+    let ce: Vec<&str> = spec.cols_ext.iter().map(|x| x.name.as_str()).collect();
+    let ci: Vec<&str> = spec.cols_int.iter().map(|x| x.name.as_str()).collect();
+    format!(
+        "{}|{}|{}|{}|{:.4}|{:.4}|{:.3}|{}",
+        spec.n_stories,
+        b.join(","),
+        ce.join(","),
+        ci.join(","),
+        spec.beam_dp,
+        spec.col_dp,
+        spec.pdelta_factor,
+        dtag
+    )
+}
+
+fn cmd_run_v3(catalog_path: &str, out_path: &str) -> Result<(), String> {
+    let t_start = Instant::now();
+    let catalog = load_catalog_bin(catalog_path)?;
+    let n_recs = catalog.len();
+    println!("=============================================================================");
+    println!("STABILEO V3 CERTIFIED CAMPAIGN (ALL-ATTEMPT E_RES + SUBSTEP ADJUDICATION + <=1% TOL)");
+    println!("Loaded {n_recs} real earthquake records from {catalog_path}");
+    println!("=============================================================================");
+
+    let mut cache: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+    let mut unique_runs_total = 0usize;
+    let mut unique_suites_count = 0usize;
+
+    let mut eval_or_cached = |spec: SmfDesignSpec,
+                              dmode: DampingMode,
+                              dtag: &str,
+                              label: &str|
+     -> Result<IdaSuiteResult, String> {
+        let ckey = spec_cache_key(&spec, dtag);
+        if let Some(prev) = cache.get(&ckey) {
+            let mut cloned = prev.clone();
+            cloned.variant = spec.variant.clone();
+            println!(
+                "  [{label:38}] [DEDUP exact schedule] Sa_GM={:.3}g | Up={:4.1}% | drift={}/numfail={}",
+                cloned.sa_coll_g_gm_all.point,
+                100.0 * cloned.upper_half_coll_frac_all.point,
+                cloned.n_coll_drift_threshold,
+                cloned.n_coll_numerical_failure
+            );
+            return Ok(cloned);
+        }
+        let model = SmfModel2D::build(spec)?;
+        let res = run_ida_suite_rel(&model, dmode, &catalog, 7, Some(0.01))?;
+        unique_runs_total += res.total_runs;
+        unique_suites_count += 1;
+        println!(
+            "  [{label:38}] steel={:6.2}t | T1={:.3}s | Sa_GM={:.3}g | Up={:4.1}% | dr/nf={:3}/{:2} | maxW={:.2}% | allMaxE={:.1e} | {:.1}s",
+            res.steel_tons,
+            res.periods_s[0],
+            res.sa_coll_g_gm_all.point,
+            100.0 * res.upper_half_coll_frac_all.point,
+            res.n_coll_drift_threshold,
+            res.n_coll_numerical_failure,
+            res.max_bracket_rel_width_pct,
+            res.all_attempts_eres_max,
+            res.elapsed_s
+        );
+        cache.insert(ckey, res.clone());
+        Ok(res)
+    };
+
+    let heights = [4usize, 8, 12, 20];
+    let variants = [
+        "baseline",
+        "asce_k2",
+        "park_medina",
+        "chao_goel_lee",
+        "omega_iso",
+        "omega_upper",
+    ];
+    let dampings = [
+        ("modal", DampingMode::Modal { zeta: 0.05 }),
+        ("rayleigh", DampingMode::RayleighTangent { zeta: 0.05 }),
+    ];
+
+    let mut core_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+    let mut pushovers: BTreeMap<String, PushoverResult> = BTreeMap::new();
+
+    for &n in &heights {
+        for &var in &variants {
+            let spec = design_3bay_smf(n, var);
+            let model = SmfModel2D::build(spec.clone())?;
+            let po_full = model.run_pushover(0.005, 0.08)?;
+            pushovers.insert(
+                format!("{n}st_{var}"),
+                PushoverResult {
+                    roof_disp_m: po_full.roof_disp_m.iter().step_by(4).copied().collect(),
+                    v_base_n: po_full.v_base_n.iter().step_by(4).copied().collect(),
+                    v_max_n: po_full.v_max_n,
+                    converged_to_target: po_full.converged_to_target,
+                    achieved_roof_drift: po_full.achieved_roof_drift,
+                },
+            );
+            for &(dlabel, dmode) in &dampings {
+                let key = format!("{n}st_{var}_{dlabel}");
+                let res = eval_or_cached(spec.clone(), dmode, dlabel, &key)?;
+                core_matrix.insert(key, res);
+            }
+        }
+    }
+
+    // 2. Parametric sensitivity sweeps on 8-story SMF (Modal 5%)
+    println!("\nRunning 35 sensitivity suites (deduplicating exact schedule identities)...");
+    let mut sensitivity_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+    for &eta in &[1.5_f64, 2.0, 2.5, 3.0] {
+        for &var in &["omega_upper", "omega_iso"] {
+            let key = format!("sens_eta_{:.1}_{var}", eta);
+            let spec = design_3bay_smf_parametric(8, var, eta, 0.025, 0.020, 1.0);
+            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
+            sensitivity_matrix.insert(key, res);
+        }
+    }
+    for &dp_b in &[0.015_f64, 0.025, 0.035] {
+        let dp_c = dp_b * 0.8;
+        for &var in &["baseline", "omega_upper", "omega_iso"] {
+            let key = format!("sens_dp_{:.3}_{var}", dp_b);
+            let spec = design_3bay_smf_parametric(8, var, 2.5, dp_b, dp_c, 1.0);
+            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
+            sensitivity_matrix.insert(key, res);
+        }
+    }
+    for &zeta in &[0.02_f64, 0.03, 0.05] {
+        let dtag = format!("modal_{:.0}pct", zeta * 100.0);
+        for &var in &["baseline", "omega_upper", "omega_iso"] {
+            let key = format!("sens_zeta_{:.0}pct_{var}", zeta * 100.0);
+            let spec = design_3bay_smf(8, var);
+            let res = eval_or_cached(spec, DampingMode::Modal { zeta }, &dtag, &key)?;
+            sensitivity_matrix.insert(key, res);
+        }
+    }
+    for &pd in &[0.0_f64, 1.0, 1.2] {
+        for &var in &["baseline", "omega_upper", "omega_iso"] {
+            let key = format!("sens_pdelta_{:.1}_{var}", pd);
+            let spec = design_3bay_smf_parametric(8, var, 2.5, 0.025, 0.020, pd);
+            let res = eval_or_cached(spec, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
+            sensitivity_matrix.insert(key, res);
+        }
+    }
+
+    // 3. Targeted Codex P1 Controlled Ablation Matrix (8 suites!)
+    println!("\nRunning 8 controlled ablations (kappa2=1.0, base W14x120, mass-first catalog, Rayleigh-projected modal)...");
+    let mut ablation_matrix: BTreeMap<String, IdaSuiteResult> = BTreeMap::new();
+
+    // 3a. kappa2 = 1.0 on 8-story omega_upper (Modal + Rayleigh)
+    let spec_k1 = design_3bay_smf_custom(8, "omega_upper", 2.5, 1.0, false, 0.025, 0.020, 1.0);
+    for &(dlabel, dmode) in &dampings {
+        let key = format!("ablat_8st_omega_upper_kappa2_1.0_{dlabel}");
+        let res = eval_or_cached(spec_k1.clone(), dmode, dlabel, &key)?;
+        ablation_matrix.insert(key, res);
+    }
+
+    // 3b. Exact controlled single-change ablation: 8-story omega_upper with ONLY Story 1-2 ext cols W14x132 -> W14x120
+    let spec_b120 = design_8st_omega_upper_base_w14x120();
+    for &(dlabel, dmode) in &dampings {
+        let key = format!("ablat_8st_omega_upper_base_w14x120_{dlabel}");
+        let res = eval_or_cached(spec_b120.clone(), dmode, dlabel, &key)?;
+        ablation_matrix.insert(key, res);
+    }
+
+    // 3c. Strict lightest-mass-first AISC beam catalog ordering on 8-story (baseline, omega_iso, omega_upper)
+    for &var in &["baseline", "omega_iso", "omega_upper"] {
+        let spec_mf = design_3bay_smf_custom(
+            8,
+            var,
+            2.5,
+            0.8281_f64.powf(-0.4),
+            true,
+            0.025,
+            0.020,
+            1.0,
+        );
+        let key = format!("ablat_8st_massfirst_{var}_modal");
+        let res = eval_or_cached(spec_mf, DampingMode::Modal { zeta: 0.05 }, "modal", &key)?;
+        ablation_matrix.insert(key, res);
+    }
+
+    // 3d. Controlled Rayleigh-projected modal damping on 8-story baseline
+    let m8b = SmfModel2D::build(design_3bay_smf(8, "baseline"))?;
+    let (rz, _) = m8b.compute_rayleigh_modal_projections(0.05);
+    let mut zetas6 = [0.05_f64; 6];
+    for (k, &zk) in rz.iter().take(6).enumerate() {
+        zetas6[k] = zk;
+    }
+    let res_rp = eval_or_cached(
+        design_3bay_smf(8, "baseline"),
+        DampingMode::ModalCustom { zetas: zetas6 },
+        "modal_ray_proj",
+        "ablat_8st_baseline_modal_rayleigh_proj",
+    )?;
+    ablation_matrix.insert("ablat_8st_baseline_modal_rayleigh_proj".to_string(), res_rp);
+
+    // 4. Direct Nonlinear FE Mechanism Traces (story shears V_j(t), base-hinge yield onset, top/base shear ratios)
+    println!("\nRunning direct nonlinear FE causal mechanism traces (8st & 12st)...");
+    let bench_rids = [
+        "izmit1999_A_YPT_HNN",
+        "chichi1999_A_WNT0_HNE",
+        "laquila2009_IT_AQV_HNE",
+        "christchurch2011_NZ_CCCC_HN1",
+        "pazarcik2023_TK_3138_HNN",
+    ];
+    let rec_map: BTreeMap<&str, &GroundMotionRecord> =
+        catalog.iter().map(|r| (r.record_id.as_str(), r)).collect();
+    let mut mechanism_traces: BTreeMap<String, BTreeMap<String, MechanismTraceResult>> = BTreeMap::new();
+    for &(n, sa_target_g) in &[(8usize, 0.45_f64), (12usize, 0.30_f64)] {
+        let base_model = SmfModel2D::build(design_3bay_smf(n, "baseline"))?;
+        let t1_base = base_model.modal.periods[0];
+        for &var in &["baseline", "omega_iso", "omega_upper"] {
+            let model = SmfModel2D::build(design_3bay_smf(n, var))?;
+            let mut mtraces = BTreeMap::new();
+            for &rid in &bench_rids {
+                let rec = rec_map[rid];
+                // Common fixed-period intensity Sa(T1_base) = sa_target_g!
+                let sa_raw_base = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1_base, 0.05);
+                let scale = (sa_target_g * G_ACC) / sa_raw_base;
+                let tr = model.run_mechanism_trace(
+                    &rec.accel_ms2,
+                    rec.dt_s,
+                    scale,
+                    DampingMode::Modal { zeta: 0.05 },
+                    0.10,
+                );
+                mtraces.insert(rid.to_string(), tr);
+            }
+            mechanism_traces.insert(format!("{n}st_{var}"), mtraces);
+        }
+    }
+
+    let total_elapsed = t_start.elapsed().as_secs_f64();
+    let mut meta = BTreeMap::new();
+    meta.insert("solver".into(), serde_json::json!("Stabileo (dedaliano-engine 0.4.0 Rust + Rayon, V3 Certified)"));
+    meta.insert("n_records".into(), serde_json::json!(n_recs));
+    meta.insert("n_core_suites".into(), serde_json::json!(core_matrix.len()));
+    meta.insert("n_sensitivity_suites".into(), serde_json::json!(sensitivity_matrix.len()));
+    meta.insert("n_ablation_suites".into(), serde_json::json!(ablation_matrix.len()));
+    meta.insert("n_unique_physical_suites".into(), serde_json::json!(unique_suites_count));
+    meta.insert("unique_nonlinear_time_histories".into(), serde_json::json!(unique_runs_total));
+    meta.insert("total_elapsed_s".into(), serde_json::json!(total_elapsed));
+    meta.insert(
+        "throughput_runs_per_sec".into(),
+        serde_json::json!((unique_runs_total as f64) / total_elapsed.max(1e-6)),
+    );
+
+    let out = FlagshipCV3Output {
+        meta,
+        core_matrix,
+        sensitivity_matrix,
+        ablation_matrix,
+        pushovers,
+        mechanism_traces,
+    };
+    let json = serde_json::to_string_pretty(&out).map_err(|e| format!("Serialize: {e}"))?;
+    fs::write(out_path, json).map_err(|e| format!("Write {out_path}: {e}"))?;
+    println!(
+        "\nSTABILEO V3 CERTIFIED CAMPAIGN COMPLETE: {} labeled suites ({} unique physical evaluations, {} unique TH runs) in {:.1}s ({:.1} runs/s) -> {out_path}",
+        out.core_matrix.len() + out.sensitivity_matrix.len() + out.ablation_matrix.len(),
+        unique_suites_count,
+        unique_runs_total,
+        total_elapsed,
+        (unique_runs_total as f64) / total_elapsed.max(1e-6)
+    );
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
@@ -499,6 +785,7 @@ fn main() {
         eprintln!("  stabileo_ida verify-oracle <oracle.json> <catalog.bin>");
         eprintln!("  stabileo_ida run-suite <catalog.bin> <out.json>");
         eprintln!("  stabileo_ida append-cgl <catalog.bin> <existing_out.json>");
+        eprintln!("  stabileo_ida run-v3 <catalog.bin> <out_v3.json>");
         std::process::exit(1);
     }
     let res = match args[1].as_str() {
@@ -521,6 +808,13 @@ fn main() {
                 Err("Expected: append-cgl <catalog.bin> <existing_out.json>".into())
             } else {
                 cmd_append_cgl(&args[2], &args[3])
+            }
+        }
+        "run-v3" => {
+            if args.len() != 4 {
+                Err("Expected: run-v3 <catalog.bin> <out_v3.json>".into())
+            } else {
+                cmd_run_v3(&args[2], &args[3])
             }
         }
         other => Err(format!("Unknown subcommand: {other}")),

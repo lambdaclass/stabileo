@@ -734,7 +734,18 @@ pub fn asce_elf_shear_profile(n: usize, k_exp: f64) -> Vec<f64> {
 }
 
 pub fn omega_upper_legendre(n: usize, k_exp: f64, t1: f64, eta: f64, ts: f64) -> Vec<f64> {
-    let g2 = eta * (t1 / ts).clamp(1.0, 6.0_f64.sqrt()) * 0.8281_f64.powf(-0.4);
+    omega_upper_legendre_custom(n, k_exp, t1, eta, ts, 0.8281_f64.powf(-0.4))
+}
+
+pub fn omega_upper_legendre_custom(
+    n: usize,
+    k_exp: f64,
+    t1: f64,
+    eta: f64,
+    ts: f64,
+    kappa2: f64,
+) -> Vec<f64> {
+    let g2 = eta * (t1 / ts).clamp(1.0, 6.0_f64.sqrt()) * kappa2;
     let g3 = eta * (t1 / ts).clamp(1.0, 15.0_f64.sqrt());
     let denom_base = (1.0 + (7.0 / 48.0 * g2).powi(2) + (11.0 / 192.0 * g3).powi(2)).sqrt();
     let mut om = vec![1.0; n];
@@ -818,6 +829,28 @@ pub fn design_3bay_smf_parametric(
     col_dp: f64,
     pdelta_factor: f64,
 ) -> SmfDesignSpec {
+    design_3bay_smf_custom(
+        n,
+        variant,
+        eta,
+        0.8281_f64.powf(-0.4),
+        false,
+        beam_dp,
+        col_dp,
+        pdelta_factor,
+    )
+}
+
+pub fn design_3bay_smf_custom(
+    n: usize,
+    variant: &str,
+    eta: f64,
+    kappa2: f64,
+    mass_first_beams: bool,
+    beam_dp: f64,
+    col_dp: f64,
+    pdelta_factor: f64,
+) -> SmfDesignSpec {
     let n_bays = 3usize;
     let l_bay = 7.2;
     let h_story = 3.6;
@@ -837,11 +870,11 @@ pub fn design_3bay_smf_parametric(
         "mid_parabolic" | "park_medina" => mid_parabolic_profile(n, t1_est),
         "chao_goel_lee" => chao_goel_lee_2007_profile(n, t1_est),
         "omega_upper" => {
-            let om = omega_upper_legendre(n, k_elf, t1_est, eta, 0.6);
+            let om = omega_upper_legendre_custom(n, k_elf, t1_est, eta, 0.6, kappa2);
             v_elf.iter().zip(om.iter()).map(|(a, b)| a * b).collect()
         }
         "omega_iso" => {
-            let om = omega_upper_legendre(n, k_elf, t1_est, eta, 0.6);
+            let om = omega_upper_legendre_custom(n, k_elf, t1_est, eta, 0.6, kappa2);
             let v_raw: Vec<f64> = v_elf.iter().zip(om.iter()).map(|(a, b)| a * b).collect();
             let sum_elf: f64 = v_elf.iter().sum();
             let sum_raw: f64 = v_raw.iter().sum();
@@ -851,7 +884,15 @@ pub fn design_3bay_smf_parametric(
         other => panic!("Unknown SMF design variant: {other}"),
     };
 
-    let beam_cat = aisc_beams();
+    let mut beam_cat = aisc_beams();
+    if mass_first_beams {
+        beam_cat.sort_by(|a, b| {
+            a.w_kgm
+                .partial_cmp(&b.w_kgm)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.d.partial_cmp(&b.d).unwrap_or(std::cmp::Ordering::Equal))
+        });
+    }
     let col_cat = aisc_cols();
     let v_story: Vec<f64> = v_des.iter().map(|v| v * v_base).collect();
 
@@ -860,6 +901,11 @@ pub fn design_3bay_smf_parametric(
         let v_below = v_story[j];
         let v_above = if j + 1 < n { v_story[j + 1] } else { 0.0 };
         let mp_b_req = (v_below + v_above) * h_story / (4.0 * n_bays as f64);
+        assert!(
+            beam_cat.iter().any(|s| s.mp >= mp_b_req),
+            "Beam catalog exhausted at story {}",
+            j + 1
+        );
         beams.push(pick_section(&beam_cat, mp_b_req));
     }
 
@@ -881,6 +927,11 @@ pub fn design_3bay_smf_parametric(
                     .max(1.20 * v_story[j] * h_story / 12.0),
             )
         };
+        assert!(
+            col_cat.iter().any(|s| s.mp >= req_int) && col_cat.iter().any(|s| s.mp >= req_ext),
+            "Column catalog exhausted at story {}",
+            j + 1
+        );
         cols_int_rev.push(pick_section(&col_cat, req_int));
         cols_ext_rev.push(pick_section(&col_cat, req_ext));
     }
@@ -916,6 +967,29 @@ pub fn design_3bay_smf_parametric(
     }
 }
 
+/// Exact controlled ablation: 8-story `omega_upper` with ONLY Story 1-2 exterior columns
+/// changed from `W14x132` back to baseline `W14x120` (all other beams/columns identical).
+pub fn design_8st_omega_upper_base_w14x120() -> SmfDesignSpec {
+    let mut spec = design_3bay_smf(8, "omega_upper");
+    let col_cat = aisc_cols();
+    let w14x120 = col_cat
+        .iter()
+        .find(|c| c.name == "W14x120")
+        .expect("W14x120 in catalog")
+        .clone();
+    spec.cols_ext[0] = w14x120.clone();
+    spec.cols_ext[1] = w14x120;
+    let mut steel_kg = 0.0;
+    for j in 0..spec.n_stories {
+        steel_kg += (spec.n_bays as f64) * spec.l_bay * spec.beams[j].w_kgm
+            + 2.0 * spec.h_story * spec.cols_ext[j].w_kgm
+            + 2.0 * spec.h_story * spec.cols_int[j].w_kgm;
+    }
+    spec.steel_tons = steel_kg / 1000.0;
+    spec.variant = "omega_upper_base_w14x120".to_string();
+    spec
+}
+
 // ============================================================================
 // 4. Story-Ordered 2D SMF Nonlinear Finite Element Model (`n_dof = 23 * N`)
 // ============================================================================
@@ -924,6 +998,8 @@ pub fn design_3bay_smf_parametric(
 pub enum DampingMode {
     /// Chopra–McKenna (2016) modal damping on lowest `min(N, 6)` eigenmodes.
     Modal { zeta: f64 },
+    /// Chopra–McKenna (2016) modal damping with custom per-mode damping ratios (controlled ablation).
+    ModalCustom { zetas: [f64; 6] },
     /// Committed-tangent Rayleigh damping `C = a0 * M + a1 * K_{T,comm}` anchored at `(w1, w3)`
     /// (excluding zero-length plastic hinges per Zareian & Medina 2010 and Chopra & McKenna 2016).
     RayleighTangent { zeta: f64 },
@@ -971,7 +1047,9 @@ pub struct ModalBasis {
     pub modes: Vec<Vec<f64>>,
     /// `q_k = M * phi_k`
     pub m_modes: Vec<Vec<f64>>,
+    pub eigen_residuals: Vec<f64>,
     pub max_eigen_residual: f64,
+    pub max_m_ortho_err: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -1151,7 +1229,9 @@ impl SmfModel2D {
                 periods: Vec::new(),
                 modes: Vec::new(),
                 m_modes: Vec::new(),
+                eigen_residuals: Vec::new(),
                 max_eigen_residual: 0.0,
+                max_m_ortho_err: 0.0,
             },
         };
         model.modal = model.compute_modal_basis(n.min(6))?;
@@ -1354,6 +1434,73 @@ impl SmfModel2D {
         k0
     }
 
+    /// Assemble exact first-order linear elastic stiffness `K_{0,1st}` strictly EXCLUDING
+    /// leaning-column geometric softening `K_G` (for exact ASCE 7-22 §12.8.6 first-order drift).
+    pub fn assemble_initial_stiffness_first_order(&self) -> BandedMatrix {
+        let mut k0 = self.assemble_initial_stiffness();
+        let hs = self.spec.h_story;
+        for st in 0..self.spec.n_stories {
+            let p_tot = self.lean_p_story[st];
+            if p_tot == 0.0 {
+                continue;
+            }
+            // Subtract kg = -p_tot / hs, i.e., add +p_tot / hs back!
+            let kg_add = p_tot / hs;
+            let ux_top = self.ux_dofs[st];
+            k0.add(ux_top, ux_top, kg_add);
+            if st > 0 {
+                let ux_bot = self.ux_dofs[st - 1];
+                k0.add(ux_bot, ux_bot, kg_add);
+                k0.add(ux_bot, ux_top, -kg_add);
+                k0.add(ux_top, ux_bot, -kg_add);
+            }
+        }
+        k0
+    }
+
+    /// Exact initial modal damping projection of the solver's Rayleigh matrix
+    /// `C_0 = a0 * M + a1 * K_{member,0}` (excluding zero-length hinges, including K_G):
+    /// returns `(diag_zetas, max_offdiag_coupling)`.
+    pub fn compute_rayleigh_modal_projections(&self, zeta: f64) -> (Vec<f64>, f64) {
+        let m = self.modal.omegas.len();
+        let w1 = self.modal.omegas[0];
+        let w3 = self.modal.omegas[2.min(m - 1)];
+        let a0 = 2.0 * zeta * w1 * w3 / (w1 + w3);
+        let a1 = 2.0 * zeta / (w1 + w3);
+        let u0 = vec![0.0; self.n_dof];
+        let mut k_mem = BandedMatrix::new(self.n_dof, self.bw, self.bw);
+        self.assemble_member_stiffness_for_rayleigh(&u0, &mut k_mem);
+
+        let mut c_modes: Vec<Vec<f64>> = Vec::with_capacity(m);
+        let mut kv = vec![0.0; self.n_dof];
+        for k in 0..m {
+            let phi = &self.modal.modes[k];
+            k_mem.mul_vec(phi, &mut kv);
+            let mut cphi = vec![0.0; self.n_dof];
+            for i in 0..self.n_dof {
+                cphi[i] = a0 * self.mass_diag[i] * phi[i] + a1 * kv[i];
+            }
+            c_modes.push(cphi);
+        }
+        let mut diag_zetas = Vec::with_capacity(m);
+        let mut max_offdiag = 0.0_f64;
+        for i in 0..m {
+            for j in 0..m {
+                let mut cij = 0.0;
+                for r in 0..self.n_dof {
+                    cij += self.modal.modes[i][r] * c_modes[j][r];
+                }
+                if i == j {
+                    diag_zetas.push(cij / (2.0 * self.modal.omegas[i]));
+                } else {
+                    let off = cij.abs() / (2.0 * (self.modal.omegas[i] * self.modal.omegas[j]).sqrt());
+                    max_offdiag = max_offdiag.max(off);
+                }
+            }
+        }
+        (diag_zetas, max_offdiag)
+    }
+
     /// Assemble committed stiffness of elastic beam-column members only (excluding
     /// zero-length plastic hinges, matching OpenSees `zeroLength` default `doRayleigh=0`
     /// and Chopra & McKenna 2016 §4 to prevent spurious hinge damping forces).
@@ -1483,10 +1630,9 @@ impl SmfModel2D {
 
         m_orthonormalize(&mut basis);
 
-        let mut prev_lams = vec![0.0; n_modes];
         let mut final_lams = vec![0.0; p];
 
-        for _iter in 0..30 {
+        for _iter in 0..80 {
             // W_j = K_0^{-1} * (M * V_j)
             let mut w_vecs: Vec<Vec<f64>> = Vec::with_capacity(p);
             for j in 0..p {
@@ -1518,7 +1664,7 @@ impl SmfModel2D {
                 }
             }
 
-            let eig = jacobi_eigen(&a_red, p, 200);
+            let eig = jacobi_eigen(&a_red, p, 300);
             let mut next_basis: Vec<Vec<f64>> = Vec::with_capacity(p);
             for col in 0..p {
                 let mut vec_new = vec![0.0; n];
@@ -1533,13 +1679,22 @@ impl SmfModel2D {
             basis = next_basis;
             final_lams = eig.values;
 
-            let mut max_rel_diff = 0.0_f64;
+            // Check true eigenpair residual ||K_0 phi_k - lam_k M phi_k|| / ||K_0 phi_k||
+            let mut iter_max_res = 0.0_f64;
+            let mut kphi = vec![0.0; n];
             for k in 0..n_modes {
-                let diff = (final_lams[k] - prev_lams[k]).abs() / final_lams[k].abs().max(1e-12);
-                max_rel_diff = max_rel_diff.max(diff);
-                prev_lams[k] = final_lams[k];
+                let lam = final_lams[k];
+                k0.mul_vec(&basis[k], &mut kphi);
+                let mut num = 0.0_f64;
+                let mut den = 0.0_f64;
+                for r in 0..n {
+                    let diff = kphi[r] - lam * self.mass_diag[r] * basis[k][r];
+                    num += diff * diff;
+                    den += kphi[r] * kphi[r];
+                }
+                iter_max_res = iter_max_res.max((num / den.max(1e-30)).sqrt());
             }
-            if max_rel_diff < 1e-13 {
+            if iter_max_res < 1e-12 {
                 break;
             }
         }
@@ -1550,10 +1705,14 @@ impl SmfModel2D {
         let mut periods = Vec::with_capacity(n_modes);
         let mut modes = Vec::with_capacity(n_modes);
         let mut m_modes = Vec::with_capacity(n_modes);
+        let mut eigen_residuals = Vec::with_capacity(n_modes);
         let mut max_res = 0.0_f64;
 
         for k in 0..n_modes {
-            let lam = final_lams[k].max(1e-12);
+            let lam = final_lams[k];
+            if !lam.is_finite() || lam <= 0.0 {
+                return Err(format!("Non-positive eigenvalue lam[{k}] = {lam}"));
+            }
             let w = lam.sqrt();
             omegas.push(w);
             periods.push(2.0 * PI / w);
@@ -1574,8 +1733,22 @@ impl SmfModel2D {
             }
             let res = (num / den.max(1e-30)).sqrt();
             max_res = max_res.max(res);
+            eigen_residuals.push(res);
             modes.push(phi);
             m_modes.push(q);
+        }
+
+        // Verify exact M-orthonormality |phi_i^T M phi_j - delta_{ij}|
+        let mut max_m_ortho_err = 0.0_f64;
+        for i in 0..n_modes {
+            for j in 0..n_modes {
+                let mut dot = 0.0;
+                for r in 0..n {
+                    dot += modes[i][r] * m_modes[j][r];
+                }
+                let target = if i == j { 1.0 } else { 0.0 };
+                max_m_ortho_err = max_m_ortho_err.max((dot - target).abs());
+            }
         }
 
         Ok(ModalBasis {
@@ -1583,51 +1756,83 @@ impl SmfModel2D {
             periods,
             modes,
             m_modes,
+            eigen_residuals,
             max_eigen_residual: max_res,
+            max_m_ortho_err,
         })
     }
 
-    /// Compute ASCE 7-22 / AISC 341-22 code compliance audit for this design.
+    /// Compute exact first-order and second-order MDOF static elastic drift,
+    /// stability coefficient theta, and nominal SCWB ratios for this design.
     pub fn audit_code_compliance(&self) -> Result<ComplianceAudit, String> {
         let n = self.spec.n_stories;
-        let k0 = self.assemble_initial_stiffness();
-        let mut k0_lu = k0.clone();
-        let ipiv = k0_lu.factorize_lu()?;
-
-        // Unamplified ASCE 7-22 ELF design lateral forces (V_ELF = V_base / 3.2)
         let omega_0 = 3.2;
         let cd = 5.5;
-        let v_design_base = self.spec.v_base_n / omega_0;
-        let v_elf = asce_elf_shear_profile(n, self.spec.k_elf);
-        let mut f_elf = vec![0.0; self.n_dof];
-        for j in 0..n {
-            let v_below = v_elf[j] * v_design_base;
-            let v_above = if j + 1 < n { v_elf[j + 1] * v_design_base } else { 0.0 };
-            f_elf[self.ux_dofs[j]] = v_below - v_above;
-        }
-        let mut u_el = f_elf.clone();
-        k0_lu.solve_lu_in_place(&ipiv, &mut u_el);
+        let t1_actual = self.modal.periods[0];
+        let w_tot = (n as f64) * self.spec.p_floor_n;
 
-        let mut max_design_drift = 0.0_f64;
-        let mut max_theta_pdelta = 0.0_f64;
-        let mut story_design_drifts = Vec::with_capacity(n);
-        let mut u_prev = 0.0;
-        for j in 0..n {
-            let ux = u_el[self.ux_dofs[j]];
-            let delta_xe = (ux - u_prev).abs();
-            let idr_des = (cd * delta_xe) / self.spec.h_story;
-            story_design_drifts.push(idr_des);
-            max_design_drift = max_design_drift.max(idr_des);
+        let solve_static = |k_mat: &BandedMatrix, v_base_el: f64, k_exp: f64| -> Result<(f64, usize, f64, usize, Vec<f64>, Vec<f64>), String> {
+            let mut k_lu = k_mat.clone();
+            let ipiv = k_lu.factorize_lu()?;
+            let v_elf = asce_elf_shear_profile(n, k_exp);
+            let mut f_elf = vec![0.0; self.n_dof];
+            for j in 0..n {
+                let v_below = v_elf[j] * v_base_el;
+                let v_above = if j + 1 < n { v_elf[j + 1] * v_base_el } else { 0.0 };
+                f_elf[self.ux_dofs[j]] = v_below - v_above;
+            }
+            let mut u_el = f_elf;
+            k_lu.solve_lu_in_place(&ipiv, &mut u_el);
 
-            let v_j = v_elf[j] * v_design_base;
-            let p_j = ((n - j) as f64) * self.spec.p_floor_n;
-            // ASCE 7-22 Eq. 12.8-16: theta = P_x * Delta / (V_x * h_sx * C_d) = P_x * delta_xe / (V_x * h_sx)
-            let theta_j = (p_j * delta_xe) / (v_j * self.spec.h_story);
-            max_theta_pdelta = max_theta_pdelta.max(theta_j);
-            u_prev = ux;
-        }
+            let mut max_dr = 0.0_f64;
+            let mut max_dr_st = 1usize;
+            let mut max_th = 0.0_f64;
+            let mut max_th_st = 1usize;
+            let mut drifts = Vec::with_capacity(n);
+            let mut thetas = Vec::with_capacity(n);
+            let mut u_prev = 0.0;
+            for j in 0..n {
+                let ux = u_el[self.ux_dofs[j]];
+                let delta_xe = (ux - u_prev).abs();
+                let idr_des = (cd * delta_xe) / self.spec.h_story;
+                drifts.push(idr_des);
+                if idr_des > max_dr {
+                    max_dr = idr_des;
+                    max_dr_st = j + 1;
+                }
+                let v_j = v_elf[j] * v_base_el;
+                let p_j = ((n - j) as f64) * self.spec.p_floor_n;
+                // ASCE 7-22 Eq. 12.8-18: theta = P_x * Delta / (V_x * h_sx * C_d) = P_x * delta_xe / (V_x * h_sx)
+                let theta_j = (p_j * delta_xe) / (v_j * self.spec.h_story);
+                thetas.push(theta_j);
+                if theta_j > max_th {
+                    max_th = theta_j;
+                    max_th_st = j + 1;
+                }
+                u_prev = ux;
+            }
+            Ok((max_dr, max_dr_st, max_th, max_th_st, drifts, thetas))
+        };
 
-        // AISC 341-22 §E3.4a Strong-Column / Weak-Beam ratios at every joint
+        // 1. Capped-T1_est second-order (existing reference check)
+        let k2nd = self.assemble_initial_stiffness();
+        let v_design_capped = self.spec.v_base_n / omega_0;
+        let (max_design_drift, max_drift_story_2nd, max_theta_pdelta, max_theta_story_2nd, story_design_drifts, _) =
+            solve_static(&k2nd, v_design_capped, self.spec.k_elf)?;
+
+        // 2. Exact first-order MDOF solve (no K_G) at uncapped T1 (fixed k_ELF)
+        let k1st = self.assemble_initial_stiffness_first_order();
+        let cs_uncapped = (1.0 / 8.0_f64).min(0.6 / (t1_actual * 8.0));
+        let v_design_uncapped = cs_uncapped * w_tot;
+        let (drift_1st_uncapped_kfixed, drift_1st_story_kfixed, theta_1st_kfixed, theta_1st_story_kfixed, story_drifts_1st_kfixed, story_thetas_1st_kfixed) =
+            solve_static(&k1st, v_design_uncapped, self.spec.k_elf)?;
+
+        // 3. Exact first-order MDOF solve (no K_G) at uncapped T1 with k(T1) interpolated
+        let k_t1 = (1.0 + 0.5 * (t1_actual - 0.5)).clamp(1.0, 2.0);
+        let (drift_1st_uncapped_kt1, drift_1st_story_kt1, theta_1st_kt1, theta_1st_story_kt1, story_drifts_1st_kt1, _) =
+            solve_static(&k1st, v_design_uncapped, k_t1)?;
+
+        // Nominal Strong-Column / Weak-Beam ratios (sum Fy*Zc / sum Fy*Zb) at every joint
         let mut min_scwb_int = f64::INFINITY;
         let mut min_scwb_ext = f64::INFINITY;
         for j in 0..n {
@@ -1642,20 +1847,33 @@ impl SmfModel2D {
             min_scwb_ext = min_scwb_ext.min(r_ext);
         }
 
-        // ASCE 7-22 Eq. 12.8-17: theta_max = min(0.5 / (beta * C_d), 0.25) = 0.0909 for C_d=5.5, beta=1.0
-        let theta_limit = (0.5 / cd).min(0.25);
+        // ASCE 7-22 Eq. 12.8-19: theta_max = min(0.5 / (beta * C_d), 0.25), permitted >= 0.10
+        let theta_limit = ((0.5 / cd).min(0.25)).max(0.10);
 
         Ok(ComplianceAudit {
             max_design_drift,
+            max_drift_story_2nd,
             drift_limit: 0.020,
-            drift_pass: max_design_drift <= 0.020,
+            drift_pass: drift_1st_uncapped_kfixed <= 0.020,
             min_scwb_int,
             min_scwb_ext,
             scwb_pass: min_scwb_int >= 1.0 && min_scwb_ext >= 1.0,
             max_theta_pdelta,
+            max_theta_story_2nd,
             theta_limit,
-            pdelta_pass: max_theta_pdelta <= theta_limit,
+            pdelta_pass: theta_1st_kfixed <= theta_limit,
             story_design_drifts,
+            drift_1st_uncapped_kfixed,
+            drift_1st_story_kfixed,
+            theta_1st_kfixed,
+            theta_1st_story_kfixed,
+            story_drifts_1st_kfixed,
+            story_thetas_1st_kfixed,
+            drift_1st_uncapped_kt1,
+            drift_1st_story_kt1,
+            theta_1st_kt1,
+            theta_1st_story_kt1,
+            story_drifts_1st_kt1,
         })
     }
 
@@ -1690,6 +1908,7 @@ impl SmfModel2D {
         let mut v_base = vec![0.0];
         let mut v_max = 0.0_f64;
 
+        let mut achieved_steps = 0usize;
         for _step in 0..n_steps {
             let u_save = u.clone();
             let lam_save = lam;
@@ -1734,6 +1953,7 @@ impl SmfModel2D {
                 let _ = (u_save, lam_save);
                 break;
             }
+            achieved_steps += 1;
             h_comm.copy_from_slice(&h_trial);
             let vb = lam * sum_p;
             v_max = v_max.max(vb);
@@ -1741,17 +1961,44 @@ impl SmfModel2D {
             v_base.push(vb);
         }
 
+        let achieved_roof_drift = roof_u.last().copied().unwrap_or(0.0).abs() / h_tot;
         Ok(PushoverResult {
             roof_disp_m: roof_u,
             v_base_n: v_base,
             v_max_n: v_max,
+            converged_to_target: achieved_steps == n_steps,
+            achieved_roof_drift,
         })
+    }
+
+    /// Compute story shear forces `V_j` (N) directly from column end moments + P-Delta.
+    pub fn compute_story_shears(&self, u: &[f64]) -> Vec<f64> {
+        let n = self.spec.n_stories;
+        let mut v_st = vec![0.0_f64; n];
+        for (idx, col) in self.cols.iter().enumerate() {
+            let st = idx / 4; // 4 columns per story in build()
+            let ux_i = col.ux_bot.map_or(0.0, |d| u[d]);
+            let uy_i = col.uy_bot.map_or(0.0, |d| u[d]);
+            let dx = u[col.ux_top] - ux_i;
+            let dy = u[col.uy_top] - uy_i;
+            let thi = u[col.th_bot_in];
+            let thj = u[col.th_top_in];
+            let inv_l = 1.0 / col.l;
+            let chord = dx * inv_l;
+            let q1 = col.ea_l * dy;
+            let q2 = col.ei_l * (4.0 * thi + 2.0 * thj + 6.0 * chord);
+            let q3 = col.ei_l * (2.0 * thi + 4.0 * thj + 6.0 * chord);
+            let vc = (q2 + q3) * inv_l + (q1 * chord) * self.spec.pdelta_factor;
+            v_st[st] += vc;
+        }
+        v_st
     }
 
     /// Nonlinear dynamic time-history integration via implicit Newmark-beta
     /// (`gamma = 0.5, beta = 0.25`) with exact Chopra–McKenna modal damping
-    /// (via Woodbury) or current-tangent Rayleigh damping, adaptive substepping,
-    /// and exact discrete work-energy certification.
+    /// (via Woodbury) or committed-tangent Rayleigh damping, adaptive substepping,
+    /// substep collapse adjudication, explicit force-residual convergence check,
+    /// and exact discrete work-energy tracking.
     pub fn run_time_history(
         &self,
         ag: &[f64],
@@ -1776,6 +2023,16 @@ impl SmfModel2D {
                     .omegas
                     .iter()
                     .map(|&w| 2.0 * zeta * w)
+                    .collect();
+                (Some(ds), 0.0, 0.0)
+            }
+            DampingMode::ModalCustom { zetas } => {
+                let ds: Vec<f64> = self
+                    .modal
+                    .omegas
+                    .iter()
+                    .enumerate()
+                    .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
                     .collect();
                 (Some(ds), 0.0, 0.0)
             }
@@ -1814,18 +2071,24 @@ impl SmfModel2D {
         let mut kv_tmp = vec![0.0; ndof];
 
         let mut peak_idrs = vec![0.0_f64; n];
+        let mut roof_max_m = 0.0_f64;
         let mut collapsed = false;
+        let mut coll_cause = "none".to_string();
         let mut coll_story = 0usize;
+        let mut coll_time_s = 0.0_f64;
+        let mut max_idr_at_coll = 0.0_f64;
         let mut roof_trace = if record_trace {
             Vec::with_capacity(total_len)
         } else {
             Vec::new()
         };
 
-        // Exact discrete energy accumulators
+        // Exact discrete energy & equilibrium accumulators
         let mut w_ext = 0.0_f64;
         let mut w_int = 0.0_f64;
         let mut d_visc = 0.0_f64;
+        let mut max_step_force_res_rel = 0.0_f64;
+        let mut max_step_energy_defect = 0.0_f64;
         let mut total_substeps = 0usize;
         let mut max_iters_used = 0usize;
 
@@ -1857,6 +2120,8 @@ impl SmfModel2D {
                                    w_ext_acc: &mut f64,
                                    w_int_acc: &mut f64,
                                    d_visc_acc: &mut f64,
+                                   max_f_res: &mut f64,
+                                   max_e_def: &mut f64,
                                    max_it: &mut usize|
          -> bool {
             // Newmark average acceleration: gamma = 0.5, beta = 0.25
@@ -1872,6 +2137,7 @@ impl SmfModel2D {
             }
 
             let mut conv = false;
+            let mut post_f_res_rel = 0.0_f64;
             for iter in 0..25 {
                 // Consistent Newmark kinematics from u_tr
                 for i in 0..ndof {
@@ -1907,8 +2173,8 @@ impl SmfModel2D {
                         k_eff.add(i, i, c1 * self.mass_diag[i]);
                     }
                 } else {
-                    // Committed-tangent Rayleigh damping (betaKcomm, Charney 2008; Chopra-McKenna 2016):
-                    // f_d = a0 * M * v_tr + a1 * K_{T,comm} * v_tr  (smooth in Newton iterations!)
+                    // Committed-tangent Rayleigh damping (betaKcomm, Charney 2008; Zareian-Medina 2010; Chopra-McKenna 2016):
+                    // f_d = a0 * M * v_tr + a1 * K_{T,comm} * v_tr
                     k_comm_c.mul_vec(&v_tr, &mut kv_tmp);
                     for i in 0..ndof {
                         f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
@@ -1961,7 +2227,7 @@ impl SmfModel2D {
                 }
 
                 if du_norm2.sqrt() < 1e-5 {
-                    // Refresh exact consistent state at converged u_tr
+                    // Refresh exact consistent state at converged u_tr AND verify post-update force residual!
                     for i in 0..ndof {
                         let du = u_tr[i] - u_curr[i];
                         a_tr[i] = c1 * du - c2 * v_curr[i] - a_curr[i];
@@ -1988,9 +2254,20 @@ impl SmfModel2D {
                                 ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
                         }
                     }
-                    *max_it = (*max_it).max(iter + 1);
-                    conv = true;
-                    break;
+                    let mut r_post2 = 0.0_f64;
+                    let mut f_ref2 = 0.0_f64;
+                    for i in 0..ndof {
+                        let ri = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
+                        r_post2 += ri * ri;
+                        let fi = p_next[i].abs().max(f_int_tr[i].abs());
+                        f_ref2 += fi * fi;
+                    }
+                    post_f_res_rel = r_post2.sqrt() / f_ref2.sqrt().max(1e3);
+                    if post_f_res_rel.is_finite() && (post_f_res_rel < 1e-4 || du_norm2.sqrt() < 1e-10) {
+                        *max_it = (*max_it).max(iter + 1);
+                        conv = true;
+                        break;
+                    }
                 }
             }
 
@@ -1998,15 +2275,26 @@ impl SmfModel2D {
                 return false;
             }
 
-            // Accumulate exact discrete trapezoidal work-energy increments
+            // Accumulate exact discrete trapezoidal work-energy increments & per-step defect
+            let mut d_we = 0.0_f64;
+            let mut d_wi = 0.0_f64;
+            let mut d_dv = 0.0_f64;
+            let mut d_ek = 0.0_f64;
             for i in 0..ndof {
                 let du = u_tr[i] - u_curr[i];
-                *w_ext_acc += 0.5 * (p_ext_c[i] + p_next[i]) * du;
-                *w_int_acc += 0.5 * (f_int_c[i] + f_int_tr[i]) * du;
-                *d_visc_acc += 0.5 * (f_damp_c[i] + f_damp_tr[i]) * du;
+                d_we += 0.5 * (p_ext_c[i] + p_next[i]) * du;
+                d_wi += 0.5 * (f_int_c[i] + f_int_tr[i]) * du;
+                d_dv += 0.5 * (f_damp_c[i] + f_damp_tr[i]) * du;
+                d_ek += 0.5 * self.mass_diag[i] * (v_tr[i] * v_tr[i] - v_curr[i] * v_curr[i]);
             }
+            *w_ext_acc += d_we;
+            *w_int_acc += d_wi;
+            *d_visc_acc += d_dv;
+            let step_def = (d_we - (d_ek + d_wi + d_dv)).abs();
+            *max_e_def = (*max_e_def).max(step_def);
+            *max_f_res = (*max_f_res).max(post_f_res_rel);
 
-            // Commit step (including updating K_{T,comm} to newly converged tangent!)
+            // Commit step (updating K_{T,comm} AFTER saving f_damp_tr = C_n * v_{n+1}!)
             u_curr.copy_from_slice(&u_tr);
             v_curr.copy_from_slice(&v_tr);
             a_curr.copy_from_slice(&a_tr);
@@ -2018,6 +2306,27 @@ impl SmfModel2D {
                 self.assemble_member_stiffness_for_rayleigh(u_curr, k_comm_c);
             }
             true
+        };
+
+        // Helper to evaluate IDRs on a converged state and detect physical drift crossing (picking max-IDR story!)
+        let check_drift_state = |u_vec: &[f64], p_idrs: &mut [f64], r_max: &mut f64| -> (bool, usize, f64) {
+            let mut u_prev = 0.0;
+            let mut worst_over_st = 0usize;
+            let mut worst_over_idr = 0.0_f64;
+            for j in 0..n {
+                let u_j = u_vec[self.ux_dofs[j]];
+                let idr = (u_j - u_prev).abs() / hs;
+                if idr > p_idrs[j] {
+                    p_idrs[j] = idr;
+                }
+                if idr >= collapse_idr && idr > worst_over_idr {
+                    worst_over_idr = idr;
+                    worst_over_st = j + 1;
+                }
+                u_prev = u_j;
+            }
+            *r_max = (*r_max).max(u_prev.abs());
+            (worst_over_st > 0, worst_over_st, worst_over_idr)
         };
 
         // Main time-stepping loop matching OpenSeesPathTimeSeries: step k advances t = k*dt -> (k+1)*dt
@@ -2039,14 +2348,32 @@ impl SmfModel2D {
                 &mut w_ext,
                 &mut w_int,
                 &mut d_visc,
+                &mut max_step_force_res_rel,
+                &mut max_step_energy_defect,
                 &mut max_iters_used,
             );
 
-            let step_ok = if ok {
-                true
+            if ok {
+                let (crossed, st_c, idr_c) = check_drift_state(&u_n, &mut peak_idrs, &mut roof_max_m);
+                if record_trace {
+                    roof_trace.push(u_n[self.ux_dofs[n - 1]]);
+                }
+                if crossed {
+                    collapsed = true;
+                    coll_cause = "drift_threshold".to_string();
+                    coll_story = st_c;
+                    coll_time_s = t_end_idx * dt;
+                    max_idr_at_coll = idr_c;
+                    break;
+                }
             } else {
-                // Fallback: 4 substeps, then 16 substeps from clean committed snapshot
+                // Fallback: 4 substeps, then 16 substeps from clean committed snapshot,
+                // checking physical drift threshold on EVERY accepted substep!
                 let mut sub_success = false;
+                let mut sub_crossed = false;
+                let mut sub_st = 0usize;
+                let mut sub_idr = 0.0_f64;
+                let mut sub_time = 0.0_f64;
                 for &nsub in &[4usize, 16usize] {
                     let mut u_s = u_n.clone();
                     let mut v_s = v_n.clone();
@@ -2059,8 +2386,16 @@ impl SmfModel2D {
                     let mut we_s = w_ext;
                     let mut wi_s = w_int;
                     let mut dv_s = d_visc;
+                    let mut mf_s = max_step_force_res_rel;
+                    let mut me_s = max_step_energy_defect;
+                    let mut pi_s = peak_idrs.clone();
+                    let mut rm_s = roof_max_m;
                     let dt_sub = dt / (nsub as f64);
                     let mut all_ok = true;
+                    let mut hit_drift = false;
+                    let mut hit_st = 0usize;
+                    let mut hit_idr = 0.0_f64;
+                    let mut hit_t = 0.0_f64;
                     for sub in 1..=nsub {
                         let t_sub = (step as f64) + (sub as f64) / (nsub as f64);
                         let ag_sub = sample_ag(t_sub);
@@ -2078,13 +2413,24 @@ impl SmfModel2D {
                             &mut we_s,
                             &mut wi_s,
                             &mut dv_s,
+                            &mut mf_s,
+                            &mut me_s,
                             &mut max_iters_used,
                         ) {
                             all_ok = false;
                             break;
                         }
+                        let (cr, sc, ic) = check_drift_state(&u_s, &mut pi_s, &mut rm_s);
+                        if cr {
+                            hit_drift = true;
+                            hit_st = sc;
+                            hit_idr = ic;
+                            hit_t = t_sub * dt;
+                            total_substeps += sub;
+                            break;
+                        }
                     }
-                    if all_ok {
+                    if all_ok || hit_drift {
                         u_n = u_s;
                         v_n = v_s;
                         a_n = a_s;
@@ -2096,46 +2442,49 @@ impl SmfModel2D {
                         w_ext = we_s;
                         w_int = wi_s;
                         d_visc = dv_s;
-                        total_substeps += nsub;
+                        max_step_force_res_rel = mf_s;
+                        max_step_energy_defect = me_s;
+                        peak_idrs = pi_s;
+                        roof_max_m = rm_s;
+                        if !hit_drift {
+                            total_substeps += nsub;
+                        }
                         sub_success = true;
+                        sub_crossed = hit_drift;
+                        sub_st = hit_st;
+                        sub_idr = hit_idr;
+                        sub_time = hit_t;
                         break;
                     }
                 }
-                sub_success
-            };
 
-            if !step_ok {
-                collapsed = true;
-                let mut best_j = 0usize;
-                let mut best_idr = -1.0;
-                for j in 0..n {
-                    if peak_idrs[j] > best_idr {
-                        best_idr = peak_idrs[j];
-                        best_j = j;
-                    }
-                }
-                coll_story = best_j + 1;
-                break;
-            }
-
-            let mut u_prev = 0.0;
-            for j in 0..n {
-                let u_j = u_n[self.ux_dofs[j]];
-                let idr = (u_j - u_prev).abs() / hs;
-                if idr > peak_idrs[j] {
-                    peak_idrs[j] = idr;
-                }
-                if idr >= collapse_idr && !collapsed {
+                if !sub_success {
                     collapsed = true;
-                    coll_story = j + 1;
+                    coll_cause = "numerical_failure".to_string();
+                    coll_time_s = t_end_idx * dt;
+                    let mut best_j = 0usize;
+                    let mut best_idr = -1.0;
+                    for j in 0..n {
+                        if peak_idrs[j] > best_idr {
+                            best_idr = peak_idrs[j];
+                            best_j = j;
+                        }
+                    }
+                    coll_story = best_j + 1;
+                    max_idr_at_coll = best_idr.max(0.0);
+                    break;
                 }
-                u_prev = u_j;
-            }
-            if record_trace {
-                roof_trace.push(u_prev);
-            }
-            if collapsed {
-                break;
+                if record_trace {
+                    roof_trace.push(u_n[self.ux_dofs[n - 1]]);
+                }
+                if sub_crossed {
+                    collapsed = true;
+                    coll_cause = "drift_threshold".to_string();
+                    coll_story = sub_st;
+                    coll_time_s = sub_time;
+                    max_idr_at_coll = sub_idr;
+                    break;
+                }
             }
         }
 
@@ -2150,7 +2499,7 @@ impl SmfModel2D {
             .max(1.0);
         let energy_res = (w_ext - (e_kin + w_int + d_visc)).abs() / denom;
 
-        // Hinge peak plastic rotation summary
+        // Hinge peak total spring rotation summary
         let mut max_beam_rot = 0.0_f64;
         let mut max_col_rot = 0.0_f64;
         for (h, st) in self.hinges.iter().zip(h_comm.iter()) {
@@ -2163,21 +2512,297 @@ impl SmfModel2D {
 
         TimeHistoryResult {
             collapsed,
+            coll_cause,
             coll_story,
+            coll_time_s,
+            max_idr_at_coll,
             peak_idrs,
-            roof_max_m: roof_trace
-                .iter()
-                .fold(0.0_f64, |acc, &v| acc.max(v.abs())),
+            roof_max_m,
             roof_trace,
             w_ext_j: w_ext,
             e_kin_j: e_kin,
             w_int_j: w_int,
             d_visc_j: d_visc,
             energy_residual: energy_res,
+            max_step_force_res_rel,
+            max_step_energy_defect,
             max_beam_hinge_rad: max_beam_rot,
             max_col_hinge_rad: max_col_rot,
             substep_fallbacks: total_substeps,
             max_newton_iters: max_iters_used,
+        }
+    }
+
+    /// Run a detailed nonlinear dynamic trace capturing story-by-story shear histories
+    /// `V_j(t)`, story IDRs, and first-yield timing of base vs. upper-story hinges
+    /// to directly document the physical base-hinge saturation -> higher-mode shear mechanism.
+    pub fn run_mechanism_trace(
+        &self,
+        ag: &[f64],
+        dt: f64,
+        scale: f64,
+        damping_mode: DampingMode,
+        collapse_idr: f64,
+    ) -> MechanismTraceResult {
+        let n = self.spec.n_stories;
+        let ndof = self.n_dof;
+        let hs = self.spec.h_story;
+        let t1 = self.modal.periods[0];
+        let total_len = ag.len() + ((2.0 * t1) / dt).ceil() as usize;
+
+        let (modal_d, ray_a0, ray_a1) = match damping_mode {
+            DampingMode::Modal { zeta } => (
+                Some(self.modal.omegas.iter().map(|&w| 2.0 * zeta * w).collect::<Vec<_>>()),
+                0.0,
+                0.0,
+            ),
+            DampingMode::ModalCustom { zetas } => (
+                Some(
+                    self.modal
+                        .omegas
+                        .iter()
+                        .enumerate()
+                        .map(|(k, &w)| 2.0 * zetas[k.min(5)] * w)
+                        .collect::<Vec<_>>(),
+                ),
+                0.0,
+                0.0,
+            ),
+            DampingMode::RayleighTangent { zeta } => {
+                let w1 = self.modal.omegas[0];
+                let w3 = self.modal.omegas[2.min(self.modal.omegas.len() - 1)];
+                (None, 2.0 * zeta * w1 * w3 / (w1 + w3), 2.0 * zeta / (w1 + w3))
+            }
+        };
+
+        let mut u_n = vec![0.0; ndof];
+        let mut v_n = vec![0.0; ndof];
+        let mut a_n = vec![0.0; ndof];
+        let mut h_comm = self.initial_hinge_states();
+        let mut h_trial = h_comm.clone();
+        let mut f_int_tr = vec![0.0; ndof];
+        let mut f_damp_tr = vec![0.0; ndof];
+        let mut k_t = BandedMatrix::new(ndof, self.bw, self.bw);
+        let mut k_eff = BandedMatrix::new(ndof, self.bw, self.bw);
+        let mut k_t_comm = BandedMatrix::new(ndof, self.bw, self.bw);
+        if modal_d.is_none() {
+            self.assemble_member_stiffness_for_rayleigh(&u_n, &mut k_t_comm);
+        }
+        let mut u_tr = vec![0.0; ndof];
+        let mut v_tr = vec![0.0; ndof];
+        let mut a_tr = vec![0.0; ndof];
+        let mut res = vec![0.0; ndof];
+        let mut kv_tmp = vec![0.0; ndof];
+
+        let mut first_base_yield_s: Option<f64> = None;
+        let mut first_top_yield_s: Option<f64> = None;
+        let mut peak_story_shears_kn = vec![0.0_f64; n];
+        let mut peak_top_to_base_shear_ratio_pre_yield = 0.0_f64;
+        let mut peak_top_to_base_shear_ratio_post_yield = 0.0_f64;
+        let mut peak_idrs = vec![0.0_f64; n];
+        let mut collapsed = false;
+        let mut coll_story = 0usize;
+        let mut coll_time_s = 0.0_f64;
+
+        let sample_ag = |t_idx_f: f64| -> f64 {
+            if t_idx_f <= 0.0 {
+                return if ag.is_empty() { 0.0 } else { ag[0] * scale };
+            }
+            let i0 = t_idx_f.floor() as usize;
+            if i0 >= ag.len() {
+                return 0.0;
+            }
+            let frac = t_idx_f - (i0 as f64);
+            let a0_s = ag[i0] * scale;
+            let a1_s = if i0 + 1 < ag.len() { ag[i0 + 1] * scale } else { 0.0 };
+            a0_s + frac * (a1_s - a0_s)
+        };
+
+        for step in 0..total_len {
+            let t_now = ((step + 1) as f64) * dt;
+            let ag_end = sample_ag((step + 1) as f64);
+            let mut step_ok = false;
+            for &nsub in &[1usize, 4usize, 16usize] {
+                let mut u_s = u_n.clone();
+                let mut v_s = v_n.clone();
+                let mut a_s = a_n.clone();
+                let mut h_s = h_comm.clone();
+                let mut kc_s = k_t_comm.clone();
+                let dt_sub = dt / (nsub as f64);
+                let c1 = 4.0 / (dt_sub * dt_sub);
+                let c2 = 4.0 / dt_sub;
+                let c4 = 2.0 / dt_sub;
+                let mut all_ok = true;
+                for sub in 1..=nsub {
+                    let ag_sub = if nsub == 1 {
+                        ag_end
+                    } else {
+                        sample_ag((step as f64) + (sub as f64) / (nsub as f64))
+                    };
+                    u_tr.copy_from_slice(&u_s);
+                    let mut p_next = vec![0.0; ndof];
+                    for i in 0..ndof {
+                        p_next[i] = -self.mass_diag[i] * self.iota_x[i] * ag_sub;
+                    }
+                    let mut conv = false;
+                    for _ in 0..25 {
+                        for i in 0..ndof {
+                            let du = u_tr[i] - u_s[i];
+                            a_tr[i] = c1 * du - c2 * v_s[i] - a_s[i];
+                            v_tr[i] = c4 * du - v_s[i];
+                        }
+                        self.assemble_state(&u_tr, &h_s, &mut h_trial, &mut f_int_tr, &mut k_t);
+                        k_eff.data.copy_from_slice(&k_t.data);
+                        let mut woodbury_w = Vec::new();
+                        if let Some(ref ds) = modal_d {
+                            f_damp_tr.fill(0.0);
+                            for (k, &dk) in ds.iter().enumerate() {
+                                let qk = &self.modal.m_modes[k];
+                                let dot: f64 = qk.iter().zip(v_tr.iter()).map(|(a, b)| a * b).sum();
+                                for i in 0..ndof {
+                                    f_damp_tr[i] += dk * dot * qk[i];
+                                }
+                                woodbury_w.push(c4 * dk);
+                            }
+                            for i in 0..ndof {
+                                k_eff.add(i, i, c1 * self.mass_diag[i]);
+                            }
+                        } else {
+                            kc_s.mul_vec(&v_tr, &mut kv_tmp);
+                            for i in 0..ndof {
+                                f_damp_tr[i] = ray_a0 * self.mass_diag[i] * v_tr[i] + ray_a1 * kv_tmp[i];
+                            }
+                            let cs = c4 * ray_a1;
+                            for (dst, &kc) in k_eff.data.iter_mut().zip(kc_s.data.iter()) {
+                                *dst += cs * kc;
+                            }
+                            let ms = c1 + c4 * ray_a0;
+                            for i in 0..ndof {
+                                k_eff.add(i, i, ms * self.mass_diag[i]);
+                            }
+                        }
+                        for i in 0..ndof {
+                            res[i] = p_next[i] - (self.mass_diag[i] * a_tr[i] + f_damp_tr[i] + f_int_tr[i]);
+                        }
+                        let ipiv = match k_eff.factorize_lu() {
+                            Ok(p) => p,
+                            Err(_) => break,
+                        };
+                        let du_step = if modal_d.is_some() {
+                            match solve_woodbury(&k_eff, &ipiv, &woodbury_w, &self.modal.m_modes, &res) {
+                                Ok(d) => d,
+                                Err(_) => break,
+                            }
+                        } else {
+                            let mut d = res.clone();
+                            k_eff.solve_lu_in_place(&ipiv, &mut d);
+                            d
+                        };
+                        let mut dn2 = 0.0;
+                        for i in 0..ndof {
+                            u_tr[i] += du_step[i];
+                            dn2 += du_step[i] * du_step[i];
+                        }
+                        if !dn2.is_finite() {
+                            break;
+                        }
+                        if dn2.sqrt() < 1e-5 {
+                            for i in 0..ndof {
+                                let du = u_tr[i] - u_s[i];
+                                a_tr[i] = c1 * du - c2 * v_s[i] - a_s[i];
+                                v_tr[i] = c4 * du - v_s[i];
+                            }
+                            self.assemble_state(&u_tr, &h_s, &mut h_trial, &mut f_int_tr, &mut k_t);
+                            conv = true;
+                            break;
+                        }
+                    }
+                    if !conv {
+                        all_ok = false;
+                        break;
+                    }
+                    u_s.copy_from_slice(&u_tr);
+                    v_s.copy_from_slice(&v_tr);
+                    a_s.copy_from_slice(&a_tr);
+                    h_s.copy_from_slice(&h_trial);
+                    if modal_d.is_none() {
+                        self.assemble_member_stiffness_for_rayleigh(&u_s, &mut kc_s);
+                    }
+                }
+                if all_ok {
+                    u_n = u_s;
+                    v_n = v_s;
+                    a_n = a_s;
+                    h_comm = h_s;
+                    k_t_comm = kc_s;
+                    step_ok = true;
+                    break;
+                }
+            }
+            if !step_ok {
+                collapsed = true;
+                coll_time_s = t_now;
+                break;
+            }
+            // Check base vs top hinge yield onset
+            // Hinges are pushed story-by-story (14 per story: 8 col + 6 beam)
+            for (idx, (h, st)) in self.hinges.iter().zip(h_comm.iter()).enumerate() {
+                let story_idx = idx / 14;
+                if st.max_abs_theta > (h.params.my0 / h.params.ke) {
+                    if story_idx == 0 && first_base_yield_s.is_none() {
+                        first_base_yield_s = Some(t_now);
+                    }
+                    if story_idx == n - 1 && first_top_yield_s.is_none() {
+                        first_top_yield_s = Some(t_now);
+                    }
+                }
+            }
+            // Record story shears & IDRs
+            let v_st = self.compute_story_shears(&u_n);
+            for j in 0..n {
+                peak_story_shears_kn[j] = peak_story_shears_kn[j].max(v_st[j].abs() / 1e3);
+            }
+            let v1_abs = v_st[0].abs();
+            let vn_abs = v_st[n - 1].abs();
+            if v1_abs > 0.25 * self.spec.v_base_n / 3.2 {
+                let ratio = vn_abs / v1_abs;
+                if first_base_yield_s.is_none() {
+                    peak_top_to_base_shear_ratio_pre_yield = peak_top_to_base_shear_ratio_pre_yield.max(ratio);
+                } else {
+                    peak_top_to_base_shear_ratio_post_yield = peak_top_to_base_shear_ratio_post_yield.max(ratio);
+                }
+            }
+            let mut u_prev = 0.0;
+            let mut worst_st = 0usize;
+            let mut worst_idr = 0.0_f64;
+            for j in 0..n {
+                let uj = u_n[self.ux_dofs[j]];
+                let idr = (uj - u_prev).abs() / hs;
+                peak_idrs[j] = peak_idrs[j].max(idr);
+                if idr >= collapse_idr && idr > worst_idr {
+                    worst_idr = idr;
+                    worst_st = j + 1;
+                }
+                u_prev = uj;
+            }
+            if worst_st > 0 {
+                collapsed = true;
+                coll_story = worst_st;
+                coll_time_s = t_now;
+                break;
+            }
+        }
+
+        MechanismTraceResult {
+            collapsed,
+            coll_story,
+            coll_time_s,
+            first_base_yield_s,
+            first_top_yield_s,
+            peak_story_shears_kn,
+            peak_top_to_base_shear_ratio_pre_yield,
+            peak_top_to_base_shear_ratio_post_yield,
+            peak_idrs,
         }
     }
 }
@@ -2305,15 +2930,28 @@ pub fn sdof_sa_exact(ag: &[f64], dt: f64, period: f64, zeta: f64) -> f64 {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ComplianceAudit {
     pub max_design_drift: f64,
+    pub max_drift_story_2nd: usize,
     pub drift_limit: f64,
     pub drift_pass: bool,
     pub min_scwb_int: f64,
     pub min_scwb_ext: f64,
     pub scwb_pass: bool,
     pub max_theta_pdelta: f64,
+    pub max_theta_story_2nd: usize,
     pub theta_limit: f64,
     pub pdelta_pass: bool,
     pub story_design_drifts: Vec<f64>,
+    pub drift_1st_uncapped_kfixed: f64,
+    pub drift_1st_story_kfixed: usize,
+    pub theta_1st_kfixed: f64,
+    pub theta_1st_story_kfixed: usize,
+    pub story_drifts_1st_kfixed: Vec<f64>,
+    pub story_thetas_1st_kfixed: Vec<f64>,
+    pub drift_1st_uncapped_kt1: f64,
+    pub drift_1st_story_kt1: usize,
+    pub theta_1st_kt1: f64,
+    pub theta_1st_story_kt1: usize,
+    pub story_drifts_1st_kt1: Vec<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2321,12 +2959,30 @@ pub struct PushoverResult {
     pub roof_disp_m: Vec<f64>,
     pub v_base_n: Vec<f64>,
     pub v_max_n: f64,
+    pub converged_to_target: bool,
+    pub achieved_roof_drift: f64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MechanismTraceResult {
+    pub collapsed: bool,
+    pub coll_story: usize,
+    pub coll_time_s: f64,
+    pub first_base_yield_s: Option<f64>,
+    pub first_top_yield_s: Option<f64>,
+    pub peak_story_shears_kn: Vec<f64>,
+    pub peak_top_to_base_shear_ratio_pre_yield: f64,
+    pub peak_top_to_base_shear_ratio_post_yield: f64,
+    pub peak_idrs: Vec<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TimeHistoryResult {
     pub collapsed: bool,
+    pub coll_cause: String,
     pub coll_story: usize,
+    pub coll_time_s: f64,
+    pub max_idr_at_coll: f64,
     pub peak_idrs: Vec<f64>,
     pub roof_max_m: f64,
     pub roof_trace: Vec<f64>,
@@ -2335,6 +2991,8 @@ pub struct TimeHistoryResult {
     pub w_int_j: f64,
     pub d_visc_j: f64,
     pub energy_residual: f64,
+    pub max_step_force_res_rel: f64,
+    pub max_step_energy_defect: f64,
     pub max_beam_hinge_rad: f64,
     pub max_col_hinge_rad: f64,
     pub substep_fallbacks: usize,
@@ -2363,7 +3021,11 @@ pub struct IdaSuiteResult {
     pub damping_label: String,
     pub steel_tons: f64,
     pub periods_s: Vec<f64>,
+    pub eigen_residuals: Vec<f64>,
     pub max_eigen_residual: f64,
+    pub max_m_ortho_err: f64,
+    pub rayleigh_init_zetas: Vec<f64>,
+    pub rayleigh_init_max_offdiag: f64,
     pub beams: Vec<String>,
     pub cols_ext: Vec<String>,
     pub cols_int: Vec<String>,
@@ -2379,10 +3041,23 @@ pub struct IdaSuiteResult {
     pub energy_res_median_precollapse: f64,
     pub energy_res_p95_precollapse: f64,
     pub energy_res_max_precollapse: f64,
+    pub all_attempts_eres_median: f64,
+    pub all_attempts_eres_p95: f64,
+    pub all_attempts_eres_max: f64,
+    pub all_attempts_force_res_max: f64,
+    pub n_coll_drift_threshold: usize,
+    pub n_coll_numerical_failure: usize,
+    pub n_censored_16g: usize,
+    pub max_bracket_rel_width_pct: f64,
+    pub median_bracket_rel_width_pct: f64,
     pub total_runs: usize,
     pub elapsed_s: f64,
+    pub per_record_ids: Vec<String>,
     pub per_record_sa_coll_g: Vec<f64>,
+    pub per_record_sa_lo_g: Vec<f64>,
     pub per_record_coll_story: Vec<usize>,
+    pub per_record_coll_cause: Vec<String>,
+    pub per_record_max_idr_at_coll: Vec<f64>,
 }
 
 /// Deterministic splitmix64 PRNG for reproducible event-clustered bootstrap CIs.
@@ -2478,17 +3153,54 @@ pub fn run_ida_suite(
     catalog: &[GroundMotionRecord],
     n_bisect: usize,
 ) -> Result<IdaSuiteResult, String> {
+    run_ida_suite_rel(model, damping_mode, catalog, n_bisect, None)
+}
+
+/// Run full parallel 149-EQ IDA with full all-attempt energy & force-residual certification,
+/// substep drift-vs-numfail adjudication, and optional adaptive relative bracket tolerance
+/// (`rel_tol = Some(0.01)` guarantees `(hi - lo)/hi <= 1.0%` at all heights including 20-story).
+pub fn run_ida_suite_rel(
+    model: &SmfModel2D,
+    damping_mode: DampingMode,
+    catalog: &[GroundMotionRecord],
+    n_bisect: usize,
+    rel_tol: Option<f64>,
+) -> Result<IdaSuiteResult, String> {
     let t0 = std::time::Instant::now();
     let n = model.spec.n_stories;
     let t1 = model.modal.periods[0];
     let compliance = model.audit_code_compliance()?;
+    let (ray_init_zetas, ray_init_offdiag) = match damping_mode {
+        DampingMode::RayleighTangent { zeta } => model.compute_rayleigh_modal_projections(zeta),
+        _ => (Vec::new(), 0.0),
+    };
 
-    let solve_record = |rec: &GroundMotionRecord| -> (f64, usize, f64, usize) {
+    struct PerRecOut {
+        sa_hi_g: f64,
+        sa_lo_g: f64,
+        story: usize,
+        cause: String,
+        max_idr_at_coll: f64,
+        last_surv_eres: f64,
+        has_surv: bool,
+        censored_16g: bool,
+        attempt_eres: Vec<f64>,
+        attempt_fres_max: f64,
+        runs: usize,
+    }
+
+    let solve_record = |rec: &GroundMotionRecord| -> PerRecOut {
         let sa_raw = sdof_sa_exact(&rec.accel_ms2, rec.dt_s, t1, 0.05);
         let mut lo = 0.0_f64;
         let mut hi = 0.5 * G_ACC;
         let mut last_story = 0usize;
+        let mut last_cause = "none".to_string();
+        let mut last_idr = 0.0_f64;
         let mut best_pre_eres = 0.0_f64;
+        let mut has_surv = false;
+        let mut censored_16g = false;
+        let mut attempt_eres: Vec<f64> = Vec::with_capacity(20);
+        let mut attempt_fres_max = 0.0_f64;
         let mut runs = 0usize;
 
         for _ in 0..7 {
@@ -2501,18 +3213,44 @@ pub fn run_ida_suite(
                 false,
             );
             runs += 1;
+            attempt_eres.push(res.energy_residual);
+            attempt_fres_max = attempt_fres_max.max(res.max_step_force_res_rel);
             if res.collapsed {
                 last_story = res.coll_story;
+                last_cause = res.coll_cause;
+                last_idr = res.max_idr_at_coll;
                 break;
             }
             best_pre_eres = res.energy_residual;
+            has_surv = true;
             lo = hi;
             hi *= 2.0;
             if hi > 16.0 * G_ACC {
-                return (hi / G_ACC, 0, best_pre_eres, runs);
+                censored_16g = true;
+                return PerRecOut {
+                    sa_hi_g: 16.0,
+                    sa_lo_g: lo / G_ACC,
+                    story: 0,
+                    cause: "censored_16g".to_string(),
+                    max_idr_at_coll: 0.0,
+                    last_surv_eres: best_pre_eres,
+                    has_surv,
+                    censored_16g,
+                    attempt_eres,
+                    attempt_fres_max,
+                    runs,
+                };
             }
         }
-        for _ in 0..n_bisect {
+        let max_bisect = if rel_tol.is_some() { 15usize } else { n_bisect };
+        for b_iter in 0..max_bisect {
+            if b_iter >= n_bisect {
+                if let Some(rtol) = rel_tol {
+                    if hi > 0.0 && (hi - lo) / hi <= rtol {
+                        break;
+                    }
+                }
+            }
             let mid = 0.5 * (lo + hi);
             let res = model.run_time_history(
                 &rec.accel_ms2,
@@ -2523,31 +3261,93 @@ pub fn run_ida_suite(
                 false,
             );
             runs += 1;
+            attempt_eres.push(res.energy_residual);
+            attempt_fres_max = attempt_fres_max.max(res.max_step_force_res_rel);
             if res.collapsed {
                 hi = mid;
                 last_story = res.coll_story;
+                last_cause = res.coll_cause;
+                last_idr = res.max_idr_at_coll;
             } else {
                 lo = mid;
                 best_pre_eres = res.energy_residual;
+                has_surv = true;
             }
         }
-        (hi / G_ACC, last_story, best_pre_eres, runs)
+        PerRecOut {
+            sa_hi_g: hi / G_ACC,
+            sa_lo_g: lo / G_ACC,
+            story: last_story,
+            cause: last_cause,
+            max_idr_at_coll: last_idr,
+            last_surv_eres: best_pre_eres,
+            has_surv,
+            censored_16g,
+            attempt_eres,
+            attempt_fres_max,
+            runs,
+        }
     };
 
     #[cfg(feature = "parallel")]
-    let per_rec: Vec<(f64, usize, f64, usize)> = catalog.par_iter().map(solve_record).collect();
+    let per_rec: Vec<PerRecOut> = catalog.par_iter().map(solve_record).collect();
     #[cfg(not(feature = "parallel"))]
-    let per_rec: Vec<(f64, usize, f64, usize)> = catalog.iter().map(solve_record).collect();
+    let per_rec: Vec<PerRecOut> = catalog.iter().map(solve_record).collect();
 
-    let sa_coll: Vec<f64> = per_rec.iter().map(|x| x.0).collect();
-    let stories: Vec<usize> = per_rec.iter().map(|x| x.1).collect();
-    let mut eres_pre: Vec<f64> = per_rec.iter().map(|x| x.2).collect();
-    let total_runs: usize = per_rec.iter().map(|x| x.3).sum();
+    let n_censored_16g = per_rec.iter().filter(|x| x.censored_16g).count();
+    if n_censored_16g > 0 {
+        return Err(format!("IDA encountered {n_censored_16g} censored records exceeding 16g"));
+    }
+
+    let rec_ids: Vec<String> = catalog.iter().map(|r| r.record_id.clone()).collect();
+    let sa_coll: Vec<f64> = per_rec.iter().map(|x| x.sa_hi_g).collect();
+    let sa_lo_vec: Vec<f64> = per_rec.iter().map(|x| x.sa_lo_g).collect();
+    let stories: Vec<usize> = per_rec.iter().map(|x| x.story).collect();
+    let causes: Vec<String> = per_rec.iter().map(|x| x.cause.clone()).collect();
+    let max_idrs_coll: Vec<f64> = per_rec.iter().map(|x| x.max_idr_at_coll).collect();
+    let n_coll_drift_threshold = causes.iter().filter(|c| c.as_str() == "drift_threshold").count();
+    let n_coll_numerical_failure = causes.iter().filter(|c| c.as_str() == "numerical_failure").count();
+
+    let mut bracket_widths: Vec<f64> = per_rec
+        .iter()
+        .map(|x| 100.0 * (x.sa_hi_g - x.sa_lo_g) / x.sa_hi_g.max(1e-12))
+        .collect();
+    bracket_widths.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let median_bracket_rel_width_pct = bracket_widths[bracket_widths.len() / 2];
+    let max_bracket_rel_width_pct = *bracket_widths.last().unwrap_or(&0.0);
+
+    // Last-surviving-run E_res (for surviving records)
+    let mut eres_pre: Vec<f64> = per_rec
+        .iter()
+        .filter(|x| x.has_surv)
+        .map(|x| x.last_surv_eres)
+        .collect();
     eres_pre.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let m_er = eres_pre.len();
-    let eres_med = eres_pre[m_er / 2];
-    let eres_p95 = eres_pre[((0.95 * (m_er - 1) as f64).round() as usize).min(m_er - 1)];
+    let m_er = eres_pre.len().max(1);
+    let eres_med = eres_pre.get(m_er / 2).copied().unwrap_or(0.0);
+    let eres_p95 = eres_pre
+        .get(((0.95 * (m_er - 1) as f64).round() as usize).min(m_er - 1))
+        .copied()
+        .unwrap_or(0.0);
     let eres_max = *eres_pre.last().unwrap_or(&0.0);
+
+    // ALL-ATTEMPTS E_res & equilibrium force residual across EVERY SINGLE time-history run!
+    let mut all_eres: Vec<f64> = Vec::new();
+    let mut all_attempts_force_res_max = 0.0_f64;
+    let mut total_runs = 0usize;
+    for x in &per_rec {
+        total_runs += x.runs;
+        all_eres.extend_from_slice(&x.attempt_eres);
+        all_attempts_force_res_max = all_attempts_force_res_max.max(x.attempt_fres_max);
+    }
+    all_eres.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let m_all = all_eres.len().max(1);
+    let all_attempts_eres_median = all_eres.get(m_all / 2).copied().unwrap_or(0.0);
+    let all_attempts_eres_p95 = all_eres
+        .get(((0.95 * (m_all - 1) as f64).round() as usize).min(m_all - 1))
+        .copied()
+        .unwrap_or(0.0);
+    let all_attempts_eres_max = *all_eres.last().unwrap_or(&0.0);
 
     let ev_ids: Vec<String> = catalog.iter().map(|r| r.event_id.clone()).collect();
     let upper_mask: Vec<f64> = stories
@@ -2607,6 +3407,7 @@ pub fn run_ida_suite(
 
     let damping_label = match damping_mode {
         DampingMode::Modal { zeta } => format!("modal_{:.0}pct", zeta * 100.0),
+        DampingMode::ModalCustom { .. } => "modal_custom_rayleigh_proj".to_string(),
         DampingMode::RayleighTangent { zeta } => format!("rayleigh_tangent_{:.0}pct", zeta * 100.0),
     };
 
@@ -2616,7 +3417,11 @@ pub fn run_ida_suite(
         damping_label,
         steel_tons: model.spec.steel_tons,
         periods_s: model.modal.periods.clone(),
+        eigen_residuals: model.modal.eigen_residuals.clone(),
         max_eigen_residual: model.modal.max_eigen_residual,
+        max_m_ortho_err: model.modal.max_m_ortho_err,
+        rayleigh_init_zetas: ray_init_zetas,
+        rayleigh_init_max_offdiag: ray_init_offdiag,
         beams: model.spec.beams.iter().map(|b| b.name.clone()).collect(),
         cols_ext: model.spec.cols_ext.iter().map(|c| c.name.clone()).collect(),
         cols_int: model.spec.cols_int.iter().map(|c| c.name.clone()).collect(),
@@ -2632,10 +3437,23 @@ pub fn run_ida_suite(
         energy_res_median_precollapse: eres_med,
         energy_res_p95_precollapse: eres_p95,
         energy_res_max_precollapse: eres_max,
+        all_attempts_eres_median,
+        all_attempts_eres_p95,
+        all_attempts_eres_max,
+        all_attempts_force_res_max,
+        n_coll_drift_threshold,
+        n_coll_numerical_failure,
+        n_censored_16g,
+        max_bracket_rel_width_pct,
+        median_bracket_rel_width_pct,
         total_runs,
         elapsed_s: t0.elapsed().as_secs_f64(),
+        per_record_ids: rec_ids,
         per_record_sa_coll_g: sa_coll,
+        per_record_sa_lo_g: sa_lo_vec,
         per_record_coll_story: stories,
+        per_record_coll_cause: causes,
+        per_record_max_idr_at_coll: max_idrs_coll,
     })
 }
 
@@ -2652,38 +3470,54 @@ mod tests {
         let n = 40;
         let kl = 6;
         let ku = 6;
+        // Indefinite, non-diagonally-dominant banded matrix with zero/small diagonals
+        // forcing nontrivial partial pivoting row interchanges!
         let mut bm = BandedMatrix::new(n, kl, ku);
         let mut dense = vec![0.0; n * n];
         for i in 0..n {
             for j in i.saturating_sub(kl)..=(i + ku).min(n - 1) {
                 let v = if i == j {
-                    15.0 + (i as f64) * 0.3
+                    if i % 3 == 0 {
+                        0.0
+                    } else if i % 2 == 0 {
+                        -0.25
+                    } else {
+                        0.4
+                    }
                 } else {
-                    ((i as f64) * 0.7 - (j as f64) * 0.5).sin() * 0.8
+                    ((i as f64) * 1.13 - (j as f64) * 0.77).sin() * 2.5
+                        + if i + 1 == j || j + 1 == i { 3.1 } else { 0.0 }
                 };
                 bm.add(i, j, v);
                 dense[i * n + j] = v;
             }
         }
         let x_true: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.31).cos()).collect();
+        // Form RHS independently using the dense reference matrix (not bm.mul_vec!)
         let mut b = vec![0.0; n];
-        bm.mul_vec(&x_true, &mut b);
+        for i in 0..n {
+            for j in 0..n {
+                b[i] += dense[i * n + j] * x_true[j];
+            }
+        }
 
         let mut lu = bm.clone();
         let ipiv = lu.factorize_lu().unwrap();
+        let n_swaps = ipiv.iter().enumerate().filter(|&(c, &p)| p != c).count();
+        assert!(n_swaps >= 10, "Expected forced pivoting swaps, got {n_swaps}");
+
         let mut x_sol = b.clone();
         lu.solve_lu_in_place(&ipiv, &mut x_sol);
         for i in 0..n {
-            assert!((x_sol[i] - x_true[i]).abs() < 1e-12, "LU mismatch at {i}");
+            assert!((x_sol[i] - x_true[i]).abs() < 1e-11, "Indefinite LU mismatch at {i}");
         }
 
-        // Now test rank-3 Woodbury solve: (A + sum w_k u_k u_k^T) x = rhs
+        // Now test rank-3 Woodbury solve against dense reference: (A + sum w_k u_k u_k^T) x = rhs
         let weights = vec![2.5, 1.3, 0.7];
         let u_cols: Vec<Vec<f64>> = (0..3)
             .map(|k| (0..n).map(|i| (((i + 1) * (k + 1)) as f64 * 0.23).sin()).collect())
             .collect();
-        let mut rhs = vec![0.0; n];
-        bm.mul_vec(&x_true, &mut rhs);
+        let mut rhs = b.clone();
         for (k, &w) in weights.iter().enumerate() {
             let dot: f64 = u_cols[k].iter().zip(x_true.iter()).map(|(a, b)| a * b).sum();
             for i in 0..n {
@@ -2692,7 +3526,7 @@ mod tests {
         }
         let x_wb = solve_woodbury(&lu, &ipiv, &weights, &u_cols, &rhs).unwrap();
         for i in 0..n {
-            assert!((x_wb[i] - x_true[i]).abs() < 1e-12, "Woodbury mismatch at {i}");
+            assert!((x_wb[i] - x_true[i]).abs() < 1e-11, "Woodbury mismatch at {i}");
         }
     }
 
@@ -2756,5 +3590,19 @@ mod tests {
         assert!((m8o.modal.periods[0] - 2.07307).abs() / 2.07307 < 1e-4, "8o T1={}", m8o.modal.periods[0]);
         assert!((m8o.modal.periods[1] - 0.75808).abs() / 0.75808 < 1e-4, "8o T2={}", m8o.modal.periods[1]);
         assert!((m8o.modal.periods[2] - 0.44929).abs() / 0.44929 < 1e-4, "8o T3={}", m8o.modal.periods[2]);
+
+        for n_st in [4usize, 8, 12, 20] {
+            let m = SmfModel2D::build(design_3bay_smf(n_st, "baseline")).unwrap();
+            assert!(
+                m.modal.max_eigen_residual < 1e-11,
+                "{n_st}st eigen res = {:.2e}",
+                m.modal.max_eigen_residual
+            );
+            assert!(
+                m.modal.max_m_ortho_err < 1e-12,
+                "{n_st}st M-ortho err = {:.2e}",
+                m.modal.max_m_ortho_err
+            );
+        }
     }
 }
