@@ -879,7 +879,7 @@ const it: ShellStrings = {
   checkCylinder32: "Cilindro 32 × 32 (nativo): errore relativo rispetto a −1,8248 × 10⁻⁵",
   checkConvergence: "Cilindro da 6 a 32: massimo rapporto fra errori successivi (inferiore a 1)",
   checkParity: "WebAssembly rispetto al nativo, copertura e cilindro: massima differenza relativa",
-  checkRefusals: "Mesh dell’emisfero senza rifiuto #798 in entrambi gli ambienti",
+  checkRefusals: "Mesh dell’emisfero che almeno uno dei due ambienti non rifiuta con #798",
   checkBuilders: "Generatori del browser rispetto al file dei casi: massima differenza relativa",
   paperHeading: "Confronto con l’articolo",
   paperText: "Non abbiamo potuto consultare le tabelle di Belytschko et al. (1985), il cui articolo non è ad accesso aperto. Il riferimento 0,3024 per la copertura è il valore di normalizzazione di MacNeal e Harder (1985), Tabella 5(a), p. 11, che riporta 0,0940 per la loro convenzione di carico sull’emisfero. Per il cilindro il riferimento |u_y| = 1,8248 × 10⁻⁵ (u_y = −1,8248 × 10⁻⁵) proviene dai test del motore.",

@@ -362,7 +362,7 @@ const nl: FerrariStrings = {
   tryNegative: "Volg het tegengestelde moment",
   tryLarger: "Volg het grotere tegengestelde moment",
   pathNote: "Elk opgeslagen punt is getoetst met de native productiesolver. De browseruitkomst is vergeleken met diens eindtoestand. Het pad is niet vergeleken met figuur 2b.",
-  rows: {"lambda-numerical": "Kritieke belasting λ₁, gepubliceerde numerieke waarde", "lambda-closed": "Kritieke belasting λ₁, gesloten oplossing", "alpha-closed": "Lineaire coëfficiënt α (λ/λ₁), gesloten oplossing", "beta-closed": "Kwadratische coëfficiënt β (λ/λ₁), gesloten oplossing"},
+  rows: {"lambda-numerical": "Kritieke lastfactor λ₁, gepubliceerde numerieke waarde", "lambda-closed": "Kritieke lastfactor λ₁, gesloten oplossing", "alpha-closed": "Lineaire coëfficiënt α (λ/λ₁), gesloten oplossing", "beta-closed": "Kwadratische coëfficiënt β (λ/λ₁), gesloten oplossing"},
 };
 
 export const translations = { en, es, pt, de, fr, tr, hu, it, zh, nl };

@@ -524,7 +524,7 @@
     "title": "Zwaartekrachtbelasting over een begrensde opening in een aangesloten reeks dakspanten"
   },
   "gravity-carrier-slope-limit": {
-    "explanation": "Generatie blokkeert nu wanneer coördinaatafrondfout kan veranderen of een staaf de zwaartekrachtbelasting draagt. Dit omvat het voorbeeld van de geodetische koepel. Genereer betrokken belastingen opnieuw en definieer de dragerbelastingen expliciet als de generatie blokkeert.",
+    "explanation": "Generatie blokkeert nu wanneer afrondfouten in coördinaten kunnen bepalen of een staaf de zwaartekrachtbelasting wel of niet draagt. Dit omvat het voorbeeld van de geodetische koepel. Genereer betrokken belastingen opnieuw en definieer de dragerbelastingen expliciet als de generatie blokkeert.",
     "title": "Zwaartekrachtgeneratie weigert onbepaalde hellingen van dragers"
   },
   "gravity-coverage-decisions": {

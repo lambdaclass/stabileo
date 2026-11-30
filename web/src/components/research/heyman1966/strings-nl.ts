@@ -24,7 +24,7 @@ export const nl: Strings = {
   tryDeep: 'Probeer α = 145°',
 
   checksHeading: 'Vergelijking met gepubliceerde oplossingen',
-  tableIntro: 'Rizzi, Cocchetti, Colasante en Rusconi (2010) geven in hun tabel 1 (p. 469) de minimale dikte t/r, de hoek β van het flankscharnier vanaf de sleutel en de genormaliseerde horizontale spatkracht h = H/(w r), met w = γ t d, voor vier halve openingshoeken α. Onze berekeningen gebruiken 2·round(800·α/90) wigstenen; β is de top van de parabool door de excentriciteiten rond het flankscharnier. ✓ geeft overeenstemming aan binnen 10⁻⁴ relatief voor t/r en h en 0.01° voor β.',
+  tableIntro: 'Rizzi, Cocchetti, Colasante en Rusconi (2010) geven in hun tabel 1 (p. 469) de minimale dikte t/r, de hoek β van het flankscharnier vanaf de sleutel en de genormaliseerde horizontale spatkracht h = H/(w r), met w = γ t d, voor vier halve openingshoeken α. Onze berekeningen gebruiken 2·round(800·α/90) wigstenen; β is de top van de parabool door de excentriciteiten rond het flankscharnier. ✓ geeft overeenstemming aan binnen 10⁻⁴ relatief voor t/r en h en 0,01° voor β.',
   table: { quantity: 'Grootheid', published: 'Gepubliceerd', ours: 'Stabileo', difference: 'Verschil' },
   milankovitch: 'α = {a}°, werkelijke gewichten tegenover Milankovitch',
   ccr: 'α = {a}°, gewicht op de hartlijn tegenover CCR',
@@ -33,7 +33,7 @@ export const nl: Strings = {
   convergence: 'Met weinig wigstenen kunnen de scharnieren alleen op voegen zitten, dus t/r nadert de gepubliceerde waarde van onderaf: {n51} met 51 wigstenen, {n101} met 101 en {n201} met 201. Een onafhankelijke implementatie van hetzelfde model in Python met de HiGHS-solver geeft dezelfde waarden tot op {python}.',
 
   ringHeading: 'Een ring onder een puntlast',
-  ringText: 'Het tweede tabblad belast een halfcirkelvormige ring met een binnenstraal van 2.35 m, een dikte van 0.30 m, een diepte van 1 m en γ = 20 kN/m³, zonder aanvulling, met een verticale belasting op de rug boven een kwart van de vrije overspanning. Voor deze ring wordt geen gepubliceerde bezwijkbelasting vergeleken: hij wordt getoetst aan de kinematische grens en de onafhankelijke implementatie. De belasting groeit tot de drukkrachtlijn vier vlakken raakt; dan verandert de boog in drie starre lichamen.',
+  ringText: 'Het tweede tabblad belast een halfcirkelvormige ring met een binnenstraal van 2,35 m, een dikte van 0,30 m, een diepte van 1 m en γ = 20 kN/m³, zonder aanvulling, met een verticale belasting op de rug boven een kwart van de vrije overspanning. Voor deze ring wordt geen gepubliceerde bezwijkbelasting vergeleken: hij wordt getoetst aan de kinematische grens en de onafhankelijke implementatie. De belasting groeit tot de drukkrachtlijn vier vlakken raakt; dan verandert de boog in drie starre lichamen.',
   ringTable: { voussoirs: 'Wigstenen', static: 'Statisch (kN)', kinematic: 'Kinematisch (kN)' },
   ringHinges: 'Met 31 wigstenen vormen de scharnieren zich bij {list}, gemeten vanaf het linker oplegpunt. Tot 40 wigstenen, waar elk mechanisme wordt opgesomd, komen de twee grenzen overeen tot 10⁻¹³.',
   notEnumerated: 'niet opgesomd',
@@ -87,7 +87,7 @@ export const nl: Strings = {
   thin: 'Deze ring is te dun om onder zijn eigen gewicht te blijven staan: er past geen drukkrachtlijn, dus er is geen bezwijkbelasting te vinden.',
   staleResult: 'De vorige resultaten worden getoond. Bereken opnieuw voor resultaten bij de huidige instellingen.',
   legend: { title: 'Legenda', stone: 'Wigstenen', line: 'Drukkrachtlijn', outside: 'Lijn buiten de steen', hinge: 'Scharnier, op het vlak waar het ontstaat', load: 'Puntlast P' },
-  neverStands: 'Geen enkele dikte tot t/r = 1.99 laat deze boog staan: er past geen drukkrachtlijn, dus er is geen minimale dikte om te tonen.',
+  neverStands: 'Geen enkele dikte tot t/r = 1,99 laat deze boog staan: er past geen drukkrachtlijn, dus er is geen minimale dikte om te tonen.',
   unbounded: 'In dit model laat geen enkele belasting op deze positie de ring bezwijken: voor elke belasting past een drukkrachtlijn binnen de voegen. De voorwaarden worden alleen in de voegen gecontroleerd, dus een ring met weinig wigstenen kan dit doen.',
   noMechanism: 'Hier wordt geen mechanisme geanimeerd: de lijn raakt {k} vlakken, niet de {m} afwisselende scharnieren van een mechanisme.',
   positionAt: 'belasting op {p} van de overspanning',

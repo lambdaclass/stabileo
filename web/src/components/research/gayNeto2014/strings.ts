@@ -395,7 +395,7 @@ const nl: Strings = {
   fairlead: 'Vrij uiteinde', touchdown: 'Touchdown (langs de leiding)', anchor: 'Trekkracht bij het anker',
   defaults: 'De referentiewaarden gelden voor de eigen parameters van de tutorial (1 MN, 186 m, μ = 0.2).',
   coordinates: 'Ware schaal, x langs de zeebodem en z omhoog, in meter. Kleur: buigend moment.',
-  cantileverNote: 'Een ligger van 1 m op één inklemming met een dwarskracht van 1000 N op het uiteinde, in tien stappen.',
+  cantileverNote: 'Een ligger van 1 m op één inklemming met een dwarse kracht van 1000 N op het uiteinde, in tien stappen.',
   inputs: 'Invoerbestanden', code: 'Referentiecode (BSD-3-Clause)',
   tableIntro: 'We hebben de figuren van het artikel niet vergeleken: we hadden geen toegang tot de volledige tekst. De referenties zijn de resultaten die met GIRAFFE, de code van de auteur, zijn gepubliceerd, een onafhankelijke exacte oplossing voor de ligger op één inklemming en de analytische kettinglijn voor de riser. Het verschil is het grootste over alles wat is vergeleken: de tien stappen van de ligger op één inklemming ten opzichte van de figuur, de 134 elementen van de riser voor moment en dwarskracht, en het hele hangende deel van de leiding.',
   table: { quantity: 'Grootheid', reference: 'Referentie', ours: 'Stabileo', difference: 'Max. verschil', tolerance: 'Tolerantie' },

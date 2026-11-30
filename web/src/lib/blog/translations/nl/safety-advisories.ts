@@ -982,7 +982,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-085",
-          "Een korte hoeklas kon een te grote effectieve been toegerekend krijgen (#2244). Bereken getroffen toetsingen van lasgroepen opnieuw.",
+          "Een korte hoeklas kon een te grote effectieve beenlengte toegerekend krijgen (#2244). Bereken getroffen toetsingen van lasgroepen opnieuw.",
           "—",
           "Verholpen in 0.6.2"
         ],

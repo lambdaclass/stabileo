@@ -380,7 +380,7 @@ export const springTranslations = {
     "springsPrestressMethod": "Bizim eklememiz: kısaltılmış doğal uzunluklar, Newton gevşemesi ve denge çevresinde doğrusal tepki.",
     "springsComparison": "Makale ile karşılaştırma",
     "springsFoamHeading": "Köpük: oksetik geçiş",
-    "springsFoamComparison": "y yönündeki periyodik ν: bize ait {seeds} tohum, {cells} × {cells} hücre, sıfır geçişi {cross}, ν(0,5) = {last}, ν(0,49) = {near}. Makale yaklaşık 0,46 ve −0,1 belirtir. Şekil 5’teki on yukarı işaretin hata çubukları ve {allowance} karşılaştırma payı (sayısallaştırma belirsizliği ±{uncertainty}) içindedir. Farklı protokollerin karşılaştırılması şeridi doğrulamaz. Şekil 5 on gerçekleşme belirtir.",
+    "springsFoamComparison": "y yönündeki periyodik ν: bize ait {seeds} tohum, {cells} × {cells} hücre, sıfır geçişi {cross}, ν(0,5) = {last}, ν(0,49) = {near}. Makale yaklaşık 0,46 ve −0,1 belirtir. Sonuçlar, Şekil 5’teki on yukarı yönlü hata çubuğunun üst sınırlarının {allowance} karşılaştırma payı (sayısallaştırma belirsizliği ±{uncertainty}) eklenmiş değerlerini aşmaz. Farklı protokollerin karşılaştırılması şeridi doğrulamaz. Şekil 5 on gerçekleşme belirtir.",
     "springsDisorderAxis": "düzensizlik η",
     "springsPoissonAxis": "Poisson oranı ν",
     "springsFoamPlot": "Düzensizliğe göre Poisson oranı",

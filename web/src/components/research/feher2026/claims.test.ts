@@ -32,7 +32,9 @@ it.each([
       expect(detail).not.toMatch(span);
       expect(detail).toMatch(arc);
       expect(strings.openNote).not.toMatch(span);
-      if (!enabled) expect(strings.openNote).toMatch(arc);
+      expect(strings.openNote).toMatch(enabled ? /✗/ : arc);
+      if (enabled) expect(strings.openNote).toBe(translations[locale].openNote);
+      expect(detail).toMatch(/96[^.]*192/);
     }
   } finally {
     setPublicLocale(previousLocale);
@@ -40,9 +42,21 @@ it.each([
   }
 });
 
-it.each([['it', /distanze mediane/, '0,01125 rad'], ['nl', /mediane afstanden/, '0.01125 rad']] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', (locale, median, tolerance) => {
+it.each([['it', /distanze mediane/, '0,01125 rad'], ['nl', /mediane afstanden/, '0,01125 rad']] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', (locale, median, tolerance) => {
   expect(translations[locale].tableIntro).toMatch(median);
   expect(translations[locale].tableIntro).toContain(tolerance);
+});
+
+it('the Dutch copy uses decimal commas in its table intro', () => {
+  expect(translations.nl.tableIntro).toContain('tussen 0,002 en 0,005 striplengtes');
+  expect(translations.nl.tableIntro).toContain('binnen 0,008 voor hoogtes');
+  expect(translations.nl.tableIntro).not.toMatch(/\b0\.\d/);
+});
+
+it('the Dutch mesh-refinement check is limited to limit loads and peak curvatures', () => {
+  const body = translations.nl.why.items.map(item => item.body).join(' ');
+  expect(body).toContain('van 96 naar 192 staven veranderen de grenslasten en de gerapporteerde piekkrommingen niet meer dan 0,1 %');
+  expect(body).not.toContain('geen enkele waarde in de tabel');
 });
 
 it('the Portuguese copy reruns after a confirmed change and says “na primeira metade”', () => {
