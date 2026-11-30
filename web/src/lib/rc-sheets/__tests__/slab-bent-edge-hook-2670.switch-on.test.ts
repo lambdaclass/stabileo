@@ -18,7 +18,7 @@ const frame = (b: number): PlanBeam[] => [
 const planOf = (b: number) => slabPlan('N1', [rules.slabRow(demand, ctx, undefined, f)], { level: 'N1', beams: frame(b), columns: [] }, { ...ctx, bent: true });
 
 describe('bent bars hooked into an edge beam', () => {
-  it.skip('known wrong result: #2670 a bent bar hooked into an edge beam too narrow for its hook fails like a straight top bar', () => {
+  it('a bent bar hooked into an edge beam too narrow for its hook fails like a straight top bar', () => {
     const p = planOf(0.12);
     const bent = p.packages.filter((pk) => pk.kind === 'bent');
     expect(bent.length).toBeGreaterThan(0);

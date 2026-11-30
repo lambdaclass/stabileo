@@ -345,6 +345,12 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   };
 
   /** Where a top bar crossing `s` stops on one side, and how far past the face it had to reach. */
+  const edgeAnchor = (ends: readonly PlanSupport[], dia: number) => {
+    const held = ends.filter((s) => s.half > 0);
+    if (!held.length) return undefined;
+    const available = Math.max(0, Math.min(...held.map((s) => 2 * s.half - c.cover))), needed = ldh(dia);
+    return { available, needed, ok: needed <= available + 1e-9 };
+  };
   const topEnd = (s: PlanSupport, side: 'below' | 'above', dia: number, frac: number, spacing: number) => {
     const sign = side === 'above' ? 1 : -1;
     const faceAt = s.at + sign * s.half;
@@ -405,11 +411,13 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const r0 = faceLo + bendAt * ln, r1 = faceHi - bendAt * ln;
       const leg = legDown(p.h, yt, 'top', mesh.dia);
       const pts: Array<[number, number]> = [[0, yt - leg], [0, yt], [r0 - run - x0, yt], [r0 - x0, yb], [r1 - x0, yb], [r1 + run - x0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]];
+      const anchor = edgeAnchor([...(e0.edge ? [sLo] : []), ...(e1.edge ? [sHi] : [])], mesh.dia);
       add({
         layer: 'bottom', dir: d, kind: 'bent', bars: half2, stagger: mesh.spacing, from: x0, to: x1, band, shape: { pts, mandrel: bentMandrel(mesh.dia), dia: mesh.dia },
         runs: [{ face: 'top', from: x0, to: r0 - run }, { face: 'bottom', from: r0, to: r1 }, { face: 'top', from: r1 + run, to: x1 }],
         panels: [p.key, ...[sLo.below, sHi.above].filter((k): k is string => !!k)],
         reach: [{ at: sLo.at, length: e0.reach, needed: e0.needed }, { at: sHi.at, length: e1.reach, needed: e1.needed }],
+        ...(anchor ? { anchor } : {}),
       });
       bentIn.set(`${p.key}|${d}`, packages[packages.length - 1]!);
     }
@@ -510,7 +518,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const e0 = topEnd(s, 'below', bars.dia, st.frac, developedAt), e1 = topEnd(s, 'above', bars.dia, st.frac, developedAt);
       const x0 = e0.end, x1 = e1.end;
       const edge = e0.edge || e1.edge;
-      const anchor = edge && s.half > 0 ? { available: Math.max(0, 2 * s.half - c.cover), needed: ldh(bars.dia), ok: ldh(bars.dia) <= 2 * s.half - c.cover + 1e-9 } : undefined;
+      const anchor = edge ? edgeAnchor([s], bars.dia) : undefined;
       add({
         layer: 'top', dir: s.dir, kind: cantSide ? 'cantilever' : edge ? 'edge' : 'support', bars, ...(staggerFrom ? { stagger: staggerFrom(st.from) } : {}), from: x0, to: x1, band: { from: st.from, to: st.to },
         shape: { pts: [[0, yt - leg], [0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]], mandrel: mandrel(bars.dia), dia: bars.dia },
