@@ -599,7 +599,10 @@
         return;
       case 'mohr': if (__PUBLIC_FEATURES__.tools) openMohr({ kind: is3D ? 'space' : 'plane' }); return;
       case 'pdelta':
-      case 'buckling': dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D }); return;
+      case 'buckling':
+        dispatchSecondOrder(id, is3D, { handleBuckling, handleBuckling3D, handlePDelta, handlePDelta3D });
+        if (!is3D && !resultsStore.pdeltaResult && !resultsStore.bucklingResult) selectedSecondOrder = null;
+        return;
       case 'modal': if (is3D) void handleModal3D(); else handleModal(); return;
       case 'plastic':
         if (reason === 'plastic') plasticWithheld = unavailableReasonKey[reason];

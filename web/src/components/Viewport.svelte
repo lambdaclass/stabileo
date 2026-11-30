@@ -179,6 +179,11 @@
     }
   });
   $effect(() => {
+    uiStore.selectMode;
+    diagramQuery = null;
+    invalidate();
+  });
+  $effect(() => {
     if (!resultsStore.results && uiStore.selectMode === 'stress' && !uiStore.liveCalc) {
       uiStore.selectMode = 'elements';
     }
