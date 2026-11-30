@@ -113,8 +113,8 @@ export function footingBars3d(r: FootingRow, all: readonly FootingRow[], columns
     }
     const rowOf = (key: string | undefined) => columns.find((c) => c.key === key);
     const axesOf = (row: ColumnRow): ColumnAxes | undefined => { const cf = frames.column(row); return cf ? { x: [cf.x[0], cf.x[1]], y: [cf.y[0], cf.y[1]] } : undefined; };
-    const laid = dowelPlaces(r, R, { first: rowOf(r.demand.column?.rowKey), second: rowOf(r.demand.carried?.column?.rowKey), axes: axesOf });
-    const places = dowelsCovered(laid) ? laid : [];
+    const placed = dowelPlaces(r, R, { first: rowOf(r.demand.column?.rowKey), second: rowOf(r.demand.carried?.column?.rowKey), axes: axesOf });
+    const places = dowelsCovered(placed) ? placed : [];
     const groups = new Map(dowelGroups(r, places, R).map((g) => [g.key, g]));
     for (const p of places) {
       const g = groups.get(dowelGroupOf(p))!;

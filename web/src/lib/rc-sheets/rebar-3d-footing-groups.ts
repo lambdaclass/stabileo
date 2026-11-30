@@ -27,8 +27,8 @@ export function groupFootingBars3d(r: FootingRow, all: readonly FootingRow[], co
     out.push(barOf(k.shape, laid(k.shape, f, (u, v) => [leg.x - v * leg.toward[0], leg.y - v * leg.toward[1], k.z0 + u]), { ...base, kind: 'footingPunch', tone: 'footingPunch', set: `${r.key}:punch:${k.key}` }));
   }
   const axesOf = (row: ColumnRow): ColumnAxes | undefined => { const cf = frames.column(row); return cf ? { x: [cf.x[0], cf.x[1]], y: [cf.y[0], cf.y[1]] } : undefined; };
-  const laid = groupDowelRows(r).map((m) => ({ ...m, places: dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey), axes: axesOf }) }));
-  for (const m of laid.every((k) => dowelsCovered(k.places)) ? laid : []) {
+  const placed = groupDowelRows(r).map((m) => ({ ...m, places: dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey), axes: axesOf }) }));
+  for (const m of placed.every((k) => dowelsCovered(k.places)) ? placed : []) {
     const places = m.places;
     const groups = new Map(dowelGroups(m.row, places, R).map((g) => [g.key, g]));
     for (const p of places) {
