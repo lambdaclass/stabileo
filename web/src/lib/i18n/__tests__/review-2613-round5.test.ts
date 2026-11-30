@@ -59,3 +59,11 @@ it('the Portuguese steel guidance requires declared thicknesses and Fu and never
     expect(pt[key]).not.toMatch(/inferid/);
   }
 });
+
+it('the Dutch free-body labels follow the English and drop the Spanish term despiece', async () => {
+  const { default: nl } = await import('../locales/nl');
+  for (const key of ['advHelp.despiece.label', 'viewExport.despieceNote', 'figures.despiece', 'calcReport.partDespieceLong']) {
+    expect(nl[key], key).not.toMatch(/despiece/i);
+  }
+  expect(nl['viewExport.despieceNote']).toContain('Geavanceerd › ' + nl['advHelp.despiece.label']);
+});
