@@ -213,7 +213,7 @@ function checks(d: BeamDemand, e: Evaluation, a: BeamAdopted, bottomReq: number,
       check(U('rcSheets.v.al'), e.ok.al, { clause: '8.2', demand: `${fmt(tor.asl)} cm²`, capacity: `${fmt(e.alProvided)} cm²`, ratio: ratioOf(tor.asl, e.alProvided) }),
       check(U('rcSheets.v.torsionSection'), e.ok.torsionSection, { clause: '8.2', demand: `${fmt(sec.vt)} kN`, capacity: `${fmt(sec.vtMax)} kN`, ratio: ratioOf(sec.vt, sec.vtMax) }),
     ] : d.tu.value > 1e-6 ? [check('rcSheets.ts500.v.torsionMinOnly', true, { clause: '8.2', demand: `(Vd/Vcr)² + (Td/Tcr)² = ${fmt(tor.interaction, 3)}`, capacity: '≤ 1' })] : []),
-    ...(skin ? [check('rcSheets.ts500.v.skin', skin.area >= skin.need - 1e-6, { clause: 'TS 500', demand: `${fmt(skin.need)} cm²`, capacity: `Ø${skin.mesh.dia} c/${fmt(skin.mesh.spacing * 100, 1)} cm = ${fmt(skin.area)} cm²`, ratio: ratioOf(skin.need, skin.area) })] : []),
+    ...(skin ? [check('rcSheets.ts500.v.skin', false, { clause: 'TS 500', demand: `${fmt(skin.need)} cm²`, capacity: `Ø${skin.mesh.dia} c/${fmt(skin.mesh.spacing * 100, 1)} cm` })] : []),
     ...((w) => (w ? [check('rcSheets.v.everyCombo', e.ok.combos, { clause: '7.1, 8.1', demand: w.combo, ratio: w.ratio })] : []))(e.combos.reduce<ComboRatio | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined)),
   ];
 }

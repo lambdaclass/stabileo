@@ -17,7 +17,7 @@ const demand = (h: number): BeamDemand => ({
 });
 
 describe('TS 500 skin steel the cage does not carry', () => {
-  it.skip('known wrong result: #2670 a web deeper than 600 mm cannot pass its skin line, since the adopted bars have no side-face steel', () => {
+  it('a web deeper than 600 mm cannot pass its skin line, since the adopted bars have no side-face steel', () => {
     const r = ts500Rules.beamRow(demand(0.8), ctx, undefined, f);
     const skin = r.verifications.find((v) => v.label === 'rcSheets.ts500.v.skin')!;
     expect(skin.ok).toBe(false);
