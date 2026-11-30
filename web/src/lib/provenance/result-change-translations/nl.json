@@ -317,7 +317,7 @@
   },
   "contact-and-cable-validity": {
     "explanation": "Contact weigert nu een bevroren toestand die na de laatste berekening zonder demping de contactvoorwaarden niet haalt. Actieve bevroren contacten mogen druk dragen met gewone penaltypenetratie; open contacten mogen niet penetreren of kracht dragen. Berekeningen buiten de speciale kabelsolver weigeren kabelelementen, ook bij trek of onbelaste gevallen, omdat ze geen slap worden afdwingen. Gebruik kabelberekening voor gedrag dat alleen trek opneemt. De native basisreproducties hadden waarschuwingen; webaanvragen behouden nu de kabelidentiteit, zodat geavanceerde berekeningen de validatie niet kunnen omzeilen (#432, #417). SA-2026-059 bevestigt stille kabeldruk in het web op main; opgelost in PR #1921, wacht op release.",
-    "title": "Ongeldige bevroren contacten en kabelstaafberekeningen worden achtergehouden"
+    "title": "De solver weigert ongeldige bevroren contacten en analyses die kabels als staven behandelen"
   },
   "contact-and-staged-final-validity": {
     "explanation": "Actieve bevroren contacten vereisen nu samengestelde druk die consistent is met de uiteindelijke penetratie binnen de contacttolerantie. Beide gefaseerde solvers weigeren elke kabel met cable_analysis_required. De voormalige 2D-uitzondering is ingetrokken: geconvergeerde Ernst-stijfheidsiteratie en positieve eindkrachten stellen geen doorhangafhankelijk kabelevenwicht vast. Bij gesloten oppervlaktparen geldt de openingstolerantie voor trek gedeeld door de contactstijfheid. Bij actief bevroren contact geldt F/k ≤ −penetratie + contacttolerantie, met F positief bij trek. Inconsistente toestanden geven contact_state_invalid. Controleer kabel- en contactresultaten opnieuw (#417, #432; PR #1921).",
@@ -829,7 +829,7 @@
   },
   "modal-physical-mass-range": {
     "explanation": "Opleggingsrotaties en MPC-reductie konden valse traagheid creëren in een fysiek massaloze richting, waardoor modale analyse geldige eigenvormen achterhield. Modale assemblage behoudt nu rijen met massa en condenseert massaloze coördinaten vóór de berekening. De bestaande controles op vergelijking, orthogonaliteit en certificaat blijven gelden. Voer betrokken modale analyses en afhankelijke dynamische responsen opnieuw uit.",
-    "title": "Modale analyse behoudt het fysieke massabereik"
+    "title": "Modale analyse behoudt het bereik van de massamatrix"
   },
   "modal-released-axis": {
     "explanation": "Ruimtelijke modale analyse kan eindige eigenvormen terugvinden wanneer een geïsoleerde vrijgegeven eindrotatie geen stijfheid of traagheid heeft. Voer betrokken modale analyses en afhankelijke responsspectra opnieuw uit.",

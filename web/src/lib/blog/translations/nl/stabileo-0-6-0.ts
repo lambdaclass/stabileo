@@ -167,7 +167,7 @@ const body: PostBody = {
         ],
         [
           "65",
-          "Ongeldige bevroren contacten en kabelstaafanalyses worden achtergehouden"
+          "De solver weigert ongeldige bevroren contacten en analyses die kabels als staven behandelen"
         ],
         [
           "66",
@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "Modale analyse behoudt het fysieke massabereik"
+          "Modale analyse behoudt het bereik van de massamatrix"
         ],
         [
           "75",

@@ -68,3 +68,21 @@ it.each(Object.keys(dutchPosts))('%s writes numeric table cells with a Dutch dec
   const cells = (dutchPosts[path].default.blocks ?? []).flatMap(b => b.k === 'table' ? (b.rows ?? []).flat() : []);
   expect(cells.filter(cell => /^[−-]?\d+\.\d+(\s?\S{0,4})?$/.test(cell))).toEqual([]);
 });
+
+it('the Dutch 0.4.0 notes keep heavy cables as a limitation to verify independently', () => {
+  const text = readFileSync(new URL('../../../../../docs/releases/v0.4.0.nl.md', import.meta.url), 'utf8');
+  expect(text).not.toContain('Dit beantwoordt de 0.3.0-beperking');
+  expect(text).not.toContain('behalve zware kabels');
+  expect(text).toContain('Controleer de trekkracht in zware kabels onafhankelijk, inclusief het eigengewicht.');
+});
+
+it.each([
+  'docs/releases/v0.6.0.nl.md',
+  'web/src/lib/provenance/result-change-translations/nl.json',
+  'web/src/lib/blog/translations/nl/stabileo-0-6-0.ts',
+])('%s says the solver refuses invalid contacts and keeps the range of the mass matrix', (path) => {
+  const text = readFileSync(new URL(`../../../../../${path}`, import.meta.url), 'utf8');
+  expect(text).toContain('De solver weigert ongeldige bevroren contacten en analyses die kabels als staven behandelen');
+  expect(text).toContain('Modale analyse behoudt het bereik van de massamatrix');
+  expect(text).not.toMatch(/fysieke massabereik|kabelstaaf\w* worden achtergehouden/);
+});
