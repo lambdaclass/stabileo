@@ -112,7 +112,7 @@ it.each([
 
 it.each([
   ["cusp", feher.it.cusp, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
-  ["limits", feher.it.limits, "senza escludere altri equilibri"],
+  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra che esista una piega"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
   ["interactive", feher.it.interactive, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
@@ -123,6 +123,10 @@ it.each([
   ["accuracy", articleStrings('it').accuracy, "peso unitario soddisfa |Δλ| ≤ Δs / ‖f_ref‖"],
 ] as const)('Italian research and tool guidance for %s', (key, actual, expected) => {
   expect(actual, key).toContain(expected);
+});
+
+it('Italian Fehér limits do not presuppose a fold near the lost branch', () => {
+  expect(feher.it.limits).not.toContain('perdere il ramo vicino alla piega');
 });
 
 it.each(['pt', 'tr', 'zh'] as const)('known wrong result: #2595 — %s names the missing yield strength for case 14', locale => {
