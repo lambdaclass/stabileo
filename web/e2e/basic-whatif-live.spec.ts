@@ -669,8 +669,7 @@ test('@slow known wrong result: #1927 — node hover uses the drawn XZ coordinat
 
 test('@slow #1927 — the XZ section marker is perpendicular to the inclined member on the canvas', async ({ page }) => {
   await loadXZCantilever(page, true);
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await page.getByTestId('adv-stress').click();
+  await openAdvancedFunction(page, 'stress');
   const endpoints = await page.evaluate(() => [window.__stabileo.nodeScreenPos(1)!, window.__stabileo.nodeScreenPos(2)!]);
   const [a, b] = endpoints;
   const segments = await page.evaluateHandle(() => {
