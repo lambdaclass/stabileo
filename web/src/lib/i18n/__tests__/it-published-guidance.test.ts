@@ -80,6 +80,17 @@ it.each([
   expect(JSON.stringify(body)).toContain(expected);
 });
 
+it('known wrong result: #2595 — Italian conceptual tools post says no licences are needed', () => {
+  const body = JSON.stringify(findPost('conceptual-side-advanced-tools')?.i18n.it);
+  expect(body).not.toContain('licenziare');
+  expect(body).toContain('non servono licenze');
+});
+
+it('known wrong result: #2595 — Italian advisory status agrees with the results it refers to', () => {
+  const body = JSON.stringify(findPost('safety-advisories')?.i18n.it);
+  expect(body).toContain('i risultati dinamici interessati prima di usarli');
+});
+
 it('uses decimal commas in the Italian determinism comparison tables', () => {
   const tables = findPost('the-determinism-boundary')!.i18n.it!.blocks.filter(block => block.k === 'table');
   expect(tables.flatMap(table => table.rows.flat())).toContain('80,8');
