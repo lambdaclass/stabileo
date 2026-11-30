@@ -26,19 +26,19 @@ const model = (pts: Array<[number, number, number]>, quads: number[][]) => ({
 const BEAM: Array<[number, number, number]> = [[1, 0, 0], [2, 1, 0]];
 
 describe('#2670 the slab beside a beam piece: present, absent, or not established', () => {
-  it.skip('known wrong result: #2670: a slab whose mesh runs along the piece at other nodes is found beside it', () => {
+  it('a slab whose mesh runs along the piece at other nodes is found beside it', () => {
     const m = model([...BEAM, [3, 0.3, 0], [4, 0, 1], [5, 0.3, 1], [6, 1, 1]], [[1, 3, 5, 4], [3, 2, 6, 5]]);
     const f = beamFlangeSides(m as never).get(1);
     expect(f).not.toBe('unknown');
     expect(f && f !== 'unknown' ? f.sides : null).toEqual([{ hf: 0.12, clear: 1 - 0.25 / 2 }]);
   });
 
-  it.skip('known wrong result: #2670: a slab along only part of the piece is not established', () => {
+  it('a slab along only part of the piece is not established', () => {
     const m = model([...BEAM, [3, 0.3, 0], [5, 0.3, 1], [6, 1, 1]], [[3, 2, 6, 5]]);
     expect(beamFlangeSides(m as never).get(1)).toBe('unknown');
   });
 
-  it.skip('known wrong result: #2670: a slab that crosses the piece is not established', () => {
+  it('a slab that crosses the piece is not established', () => {
     const m = model([...BEAM, [3, 0.2, -1], [4, 0.8, -1], [5, 0.8, 1], [6, 0.2, 1]], [[3, 4, 5, 6]]);
     expect(beamFlangeSides(m as never).get(1)).toBe('unknown');
   });
@@ -75,7 +75,7 @@ const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [
 const f = makeFmt('.');
 
 describe('#2670 a span with a piece whose slab is not established', () => {
-  it.skip('known wrong result: #2670: gets no flange and says the flange is not established', () => {
+  it('gets no flange and says the flange is not established', () => {
     for (const s of [[SLAB, 'unknown'], ['unknown', SLAB], [SLAB, SLAB, 'unknown']] as const) {
       const d = span(s);
       expect(d.flange).toBeUndefined();
@@ -90,7 +90,7 @@ describe('#2670 a span with a piece whose slab is not established', () => {
   });
 
   for (const code of ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'ts500-2000'] as const) {
-    it.skip(`known wrong result: #2670: ${code}: the beam row fails the flange as not verified`, () => {
+    it(`${code}: the beam row fails the flange as not verified`, () => {
       const r = rulesFor(code).beamRow(span([SLAB, 'unknown']), ctx, undefined, f);
       expect(r.verifications.filter((v) => v.label === 'rcSheets.u.flange').map((v) => v.ok)).toEqual([false]);
       expect(r.status).toBe('fail');
@@ -102,7 +102,7 @@ describe('#2670 a span with a piece whose slab is not established', () => {
     });
   }
 
-  it.skip('known wrong result: #2670: every offered locale says the flange is not verified', () => {
+  it('every offered locale says the flange is not verified', () => {
     for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.flange'], l).toBeTruthy();
   });
 });

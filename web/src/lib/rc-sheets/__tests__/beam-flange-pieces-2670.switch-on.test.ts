@@ -38,7 +38,7 @@ it('keeps the flange of a span with the same slab on every piece', () => {
   expect(span([SLAB, SLAB]).flange).toMatchObject({ bf: Math.round(full.bf * 1e6) / 1e6, hf: 0.12, kind: 'T' });
 });
 
-it.skip('known wrong result: #2670 gives no slab flange to a span with a piece that finds no slab beside it', () => {
+it('gives no slab flange to a span with a piece that finds no slab beside it', () => {
   expect(span([SLAB, []]).flange).toBeUndefined();
   expect(span([[], SLAB]).flange).toBeUndefined();
   expect(span([SLAB, SLAB, []]).flange).toBeUndefined();

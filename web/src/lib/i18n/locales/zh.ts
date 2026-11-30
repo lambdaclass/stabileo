@@ -16827,6 +16827,7 @@ const zh: Translations = {
   "rcSheets.v.capTopX": "沿 X 向的负弯矩：顶部钢筋由工程师确定",
   "rcSheets.v.capTopY": "沿 Y 向的负弯矩：顶部钢筋由工程师确定",
   "rcSheets.u.capTie": "承台之间的拉梁：未验算，承台之间的拉梁未设计",
+  "rcSheets.u.flange": "楼板翼缘未验算：楼板网格无法确定梁旁是否有楼板",
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",
   "rcSheets.s.pileBars": "桩的钢筋",

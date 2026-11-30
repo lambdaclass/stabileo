@@ -209,6 +209,8 @@ export function missingForceCheck(missing: readonly string[] | undefined, count:
   return count ? null : check('rcSheets.v.noForceCombos', false);
 }
 
+export const flangeUnknownCheck = (d: { flangeUnknown?: true }): CheckLine[] => (d.flangeUnknown ? [check('rcSheets.u.flange', false)] : []);
+
 /** A row whose demand lacks the forces of some combinations, or read none at all, fails with the reason named: what was read from the rest is no verdict. */
 export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined, read: number, oblique?: readonly string[]): R {
   const reason = missingForceCheck(missing, read, oblique);

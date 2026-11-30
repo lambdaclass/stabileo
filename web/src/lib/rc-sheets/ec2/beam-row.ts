@@ -3,7 +3,7 @@ import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeS
 import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth, torsionLayout } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
-import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
+import { type BarGroup, type BeamAdopted, type Signed, check, flangeUnknownCheck, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, sustainedServiceMoment, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
@@ -277,6 +277,7 @@ export function makeBeamRow(set: Ec2Set) {
     const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
     const verifications = [
       ...(missing ? [missing] : []),
+      ...flangeUnknownCheck(d),
       ...beamVerifications(set, d, checked, e, a, m, fmt),
       ...(worst ? [check('rcSheets.v.everyCombo', worst.ok, { clause: '6.1, 6.2, 6.3', demand: worst.combo, ratio: worst.ratio })] : []),
     ];

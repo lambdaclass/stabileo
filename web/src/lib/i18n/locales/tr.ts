@@ -17089,6 +17089,7 @@ const tr: Translations = {
   "rcSheets.v.capTopX": "X yönünde negatif moment: üst donatı mühendise bırakılır",
   "rcSheets.v.capTopY": "Y yönünde negatif moment: üst donatı mühendise bırakılır",
   "rcSheets.u.capTie": "Başlıklar arası bağ kirişleri: doğrulanmadı, başlıklar arası bağ kirişleri boyutlandırılmıyor",
+  "rcSheets.u.flange": "Döşeme tablası doğrulanmadı: döşeme ağı kirişin yanında döşeme olup olmadığını belirlemiyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",

@@ -17088,6 +17088,7 @@ const de: Translations = {
   "rcSheets.v.capTopX": "Stützmoment in X: obere Bewehrung durch den Tragwerksplaner",
   "rcSheets.v.capTopY": "Stützmoment in Y: obere Bewehrung durch den Tragwerksplaner",
   "rcSheets.u.capTie": "Zerrbalken zwischen Pfahlkopfplatten: nicht nachgewiesen, Zerrbalken zwischen Pfahlkopfplatten werden nicht bemessen",
+  "rcSheets.u.flange": "Plattenbalkengurt nicht nachgewiesen: das Netz der Platte legt nicht fest, ob neben dem Balken eine Platte liegt",
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",
   "rcSheets.s.pileBars": "Bewehrung des Pfahls",

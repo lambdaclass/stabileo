@@ -71,7 +71,7 @@ export interface DemandInput {
   /** Half the support's extent along the beam at an element's end, m. */
   faceOffset?: (elementId: number, end: 'i' | 'j') => number;
   /** The slab beside a beam element as flange sides, none where it has no slab; given only when beams are designed with the slab as a compression flange (Table 6.3.2.1), and undefined for a beam left out of it. */
-  flangeSides?: (elementId: number) => readonly FlangeSide[] | undefined;
+  flangeSides?: (elementId: number) => readonly FlangeSide[] | 'unknown' | undefined;
   /** On how many sides a beam element has slab. */
   slabSides?: (elementId: number) => number;
   /** The slabs beside a beam element, for its drawing (`beamSlabsBeside`). */
@@ -309,10 +309,12 @@ function carriesPoint(inc: Map<number, El[]>, span: ReadonlyArray<{ e: El; forwa
  * beside it, or from its own T section's flange cut to that width; reduced 40 % where the span
  * carries a concentrated load (FIUBA §8.10, p. 52).
  */
-function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; forward: boolean }>, bw: number, ln: number, tee: { bf: number; hf: number } | null): BeamDemand['flange'] | null {
+function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; forward: boolean }>, bw: number, ln: number, tee: { bf: number; hf: number } | null): BeamDemand['flange'] | 'unknown' | null {
   const asked = span.map(({ e }) => m.flangeSides?.(e.id)).filter((x) => x !== undefined);
   if (!asked.length) return null;
-  const each = asked.filter((x) => x.length).map((x) => effectiveFlange(bw, ln, [...x]));
+  if (!tee && asked.includes('unknown')) return 'unknown';
+  const known = asked.filter((x): x is readonly FlangeSide[] => x !== 'unknown');
+  const each = known.length === asked.length && known.every((x) => x.length) ? known.map((x) => effectiveFlange(bw, ln, [...x])) : [];
   const slab = each.length && each.every((x) => x) ? { ...each.reduce((w, x) => (x!.bf < w!.bf ? x : w))!, hf: Math.min(...each.map((x) => x!.hf)) } : null;
   const own = tee ? effectiveFlange(bw, ln, [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }]) : null;
   const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const } : slab;
@@ -463,7 +465,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
-        ...((fl) => (fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, x1 - x0, tee) : null),
+        ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, x1 - x0, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
         ...(oblique.length ? { oblique } : {}),

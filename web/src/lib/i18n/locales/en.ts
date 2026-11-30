@@ -17252,6 +17252,7 @@ const en: Record<string, string> = {
   "rcSheets.v.capTopX": "Hogging moment along X: top bars for the engineer",
   "rcSheets.v.capTopY": "Hogging moment along Y: top bars for the engineer",
   "rcSheets.u.capTie": "Ties between caps: not verified, cap-to-cap ties are not designed",
+  "rcSheets.u.flange": "Slab flange not verified: the slab mesh does not establish whether a slab is beside the beam",
   "rcSheets.s.pileSpec": "Piles",
   "rcSheets.s.pileLoads": "Service loads on the piles",
   "rcSheets.s.pileBars": "The pile's bars",

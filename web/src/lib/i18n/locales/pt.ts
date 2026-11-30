@@ -16894,6 +16894,7 @@ const pt: Translations = {
   "rcSheets.v.capTopX": "Momento negativo em X: armadura superior a cargo do projetista",
   "rcSheets.v.capTopY": "Momento negativo em Y: armadura superior a cargo do projetista",
   "rcSheets.u.capTie": "Vigas de travamento entre blocos: não verificadas, as vigas entre blocos não são dimensionadas",
+  "rcSheets.u.flange": "Mesa de laje não verificada: a malha da laje não estabelece se há laje junto à viga",
   "rcSheets.s.pileSpec": "Estacas",
   "rcSheets.s.pileLoads": "Cargas de serviço nas estacas",
   "rcSheets.s.pileBars": "Armadura da estaca",

@@ -2,7 +2,7 @@ import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamF
 import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
-import { check, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
+import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, mrOf, sectionOf, type SectionNeed, type Ts500Flexure } from './beam-flexure';
 import { shearState, torsionState, vrOf, type ShearState, type TorsionState } from './beam-shear';
@@ -167,6 +167,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const e = adopted ? evaluate(d, c, t, a, req) : ev;
   const verifications = checks(d, e, a, bottomReq, topReq, skin, fmt);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
+  verifications.unshift(...flangeUnknownCheck(d));
   if (missing) verifications.unshift(missing);
   const allOk = verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);

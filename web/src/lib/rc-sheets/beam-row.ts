@@ -15,7 +15,7 @@ import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabe
 import type { Fmt } from './format';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
-import { BEAM_BAR_RANGE, check, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type MeshBars, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
+import { BEAM_BAR_RANGE, check, flangeUnknownCheck, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type MeshBars, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
 
 const EDITION = '2025' as const;
 const PHI_V = 0.75;
@@ -71,6 +71,8 @@ export interface BeamDemand {
    * `twice` where slabs are modelled over that flange too, so the analysis counts it twice.
    */
   flange?: { bf: number; hf: number; kind?: 'T' | 'L'; reduced?: true; own?: true; twice?: true };
+  /** A piece of the span whose slab mesh does not establish whether a slab is beside it: no flange is taken and the row fails. */
+  flangeUnknown?: true;
   /** The slabs beside the span, sides read along the line (+1 to its left), for its sections' drawing, m. */
   slabs?: ReadonlyArray<{ side: 1 | -1; hf: number; top: number; placed?: true }>;
   /** The physical beam this span belongs to and its place in it. */
@@ -623,6 +625,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   const verifications: CheckLine[] = [
     ...(missing ? [missing] : []),
+    ...flangeUnknownCheck(d),
     ...(d.combos.some(ambiguousSummary) ? [check('rcSheets.v.concurrentBeamStations', false, { demand: d.combos.filter(ambiguousSummary).map(k => k.combo).join(', ') })] : []),
     ...e.flex.filter((x) => x.mu > 1e-6).map((x) => check(x.sign === 'pos' ? `rcSheets.v.flexPos.${x.section}` : `rcSheets.v.flexNeg.${x.section}`, x.ok, {
       clause: '§22.2, §21.2', demand: `${f2(x.mu)} kN·m`, capacity: `${f2(x.phiMn)} kN·m`, ratio: ratioOf(x.mu, x.phiMn),

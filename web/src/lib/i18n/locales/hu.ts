@@ -16736,6 +16736,7 @@ const hu: Translations = {
   "rcSheets.v.capTopX": "Negatív nyomaték X irányban: a felső vasalás a tervezőre marad",
   "rcSheets.v.capTopY": "Negatív nyomaték Y irányban: a felső vasalás a tervezőre marad",
   "rcSheets.u.capTie": "Fejgerendák közötti kötőgerendák: nincs igazolva, a fejgerendák közötti kötőgerendák nincsenek méretezve",
+  "rcSheets.u.flange": "Lemezöv nincs igazolva: a lemez hálója nem állapítja meg, hogy van-e lemez a gerenda mellett",
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",
   "rcSheets.s.pileBars": "A cölöp vasalása",

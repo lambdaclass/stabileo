@@ -39,29 +39,69 @@ export type PlacedFlange = Flange & { datum: 'insertion' | 'assumed' };
 export const FLANGE_LEVEL_TOLERANCE = 1e-3;
 type FlangeGeometry = { bw: number; planLength: number; sides: FlangeSide[]; datum: PlacedFlange['datum'] };
 
-type SlabContact = { kind: 'edge'; side: 1 | -1 } | { kind: 'crossing' };
+type Quad = FlangeModel['quads'] extends ReadonlyMap<number, infer Q> ? Q : never;
+type SlabAlong = { q: Quad; pts: Node[]; kind: 'edge' | 'crossing'; sides: Array<1 | -1> };
 
-function slabContact(a: Node, b: Node, pts: Node[]): SlabContact | undefined {
-  const i = pts.findIndex(p => p.id === a.id), j = pts.findIndex(p => p.id === b.id);
-  if (i < 0 || j < 0 || i === j) return undefined;
-  const forward = (i + 1) % pts.length === j;
-  if (forward || (j + 1) % pts.length === i) {
-    let area = 0;
-    for (let k = 0; k < pts.length; k++) {
-      const p = pts[k]!, q = pts[(k + 1) % pts.length]!;
-      area += (p.x - a.x) * (q.y - a.y) - (p.y - a.y) * (q.x - a.x);
+/**
+ * The horizontal shells at a beam piece's level that run along it, found by geometry rather than
+ * by shared nodes: those with an edge on the piece's line, on the side they lie, and those the
+ * piece runs through, on both. `unknown` where they cover a side over part of the piece only.
+ */
+function slabsAlong(m: FlangeModel, a: Node, b: Node, L: number): { along: SlabAlong[]; unknown: boolean } {
+  const tol = FLANGE_LEVEL_TOLERANCE, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+  const cover = new Map<1 | -1, Array<[number, number]>>([[1, []], [-1, []]]);
+  const along: SlabAlong[] = [];
+  const clip = (x: number, y: number): [number, number] | null => { const lo = Math.max(0, Math.min(x, y)), hi = Math.min(L, Math.max(x, y)); return hi - lo > tol ? [lo, hi] : null; };
+  for (const q of m.quads.values()) {
+    const found = q.nodes.map((id) => m.nodes.get(id));
+    if (found.some((p) => !p || Math.abs((p.z ?? 0) - (a.z ?? 0)) > tol)) continue;
+    const pts = found as Node[], n = pts.length;
+    const o = pts.map((p) => ux * (p.y - a.y) - uy * (p.x - a.x)), t = pts.map((p) => ux * (p.x - a.x) + uy * (p.y - a.y));
+    if (o.some((v) => v > tol) && o.some((v) => v < -tol)) {
+      const on: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const r = (k + 1) % n, op = o[k]!, or = o[r]!;
+        if (Math.abs(op) <= tol) on.push(t[k]!);
+        if ((op > tol && or < -tol) || (op < -tol && or > tol)) on.push(t[k]! + (t[r]! - t[k]!) * op / (op - or));
+      }
+      const span = clip(Math.min(...on), Math.max(...on));
+      if (!span) continue;
+      for (const s of [1, -1] as const) cover.get(s)!.push(span);
+      along.push({ q, pts, kind: 'crossing', sides: [1, -1] });
+      continue;
     }
-    return area === 0 ? undefined : { kind: 'edge', side: (area > 0) === forward ? 1 : -1 };
+    const side: 1 | -1 = o.some((v) => v > tol) ? 1 : -1;
+    const spans: Array<[number, number]> = [];
+    for (let k = 0; k < n; k++) {
+      const r = (k + 1) % n;
+      if (Math.abs(o[k]!) > tol || Math.abs(o[r]!) > tol) continue;
+      const span = clip(t[k]!, t[r]!);
+      if (span) spans.push(span);
+    }
+    if (!spans.length || !o.some((v) => Math.abs(v) > tol)) continue;
+    cover.get(side)!.push(...spans);
+    along.push({ q, pts, kind: 'edge', sides: [side] });
   }
-  const offsets = pts.map(p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
-  return Math.min(...offsets) < 0 && Math.max(...offsets) > 0 ? { kind: 'crossing' } : undefined;
+  const partial = [...cover.values()].some((spans) => {
+    if (!spans.length) return false;
+    spans.sort((x, y) => x[0] - y[0]);
+    let reach = 0;
+    for (const [lo, hi] of spans) {
+      if (lo > reach + tol) return true;
+      reach = Math.max(reach, hi);
+    }
+    return reach < L - tol;
+  });
+  return { along, unknown: partial };
 }
 
 export function beamFlanges(m: FlangeModel): Map<number, PlacedFlange> {
   const out = new Map<number, PlacedFlange>();
   const P = (id: number) => m.nodes.get(id)!;
   const len = (id: number) => { const e = m.elements.get(id)!; const a = P(e.nodeI), b = P(e.nodeJ); return Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)); };
-  for (const [id, { bw, planLength, sides, datum }] of beamFlangeSides(m)) {
+  for (const [id, g] of beamFlangeSides(m)) {
+    if (g === 'unknown') continue;
+    const { bw, planLength, sides, datum } = g;
     const span = m.spanOf?.(id);
     const ln = span && span.length ? span.reduce((s, x) => s + len(x), 0) : planLength;
     const f = effectiveFlange(bw, ln, sides);
@@ -70,9 +110,9 @@ export function beamFlanges(m: FlangeModel): Map<number, PlacedFlange> {
   return out;
 }
 
-/** Each horizontal beam's flange sides (slab thickness and clear distance to the next web), before §6.3.2.1's span term. */
-export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry> {
-  const out = new Map<number, FlangeGeometry>();
+/** Each horizontal beam's flange sides (slab thickness and clear distance to the next web), before §6.3.2.1's span term; 'unknown' where the slab mesh does not establish whether a slab is beside it, and no entry where none is. */
+export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry | 'unknown'> {
+  const out = new Map<number, FlangeGeometry | 'unknown'>();
   const byNode = new Map<number, number[]>();
   for (const q of m.quads.values()) for (const n of q.nodes) (byNode.get(n) ?? byNode.set(n, []).get(n)!).push(q.id);
   const P = (id: number) => m.nodes.get(id)!;
@@ -83,19 +123,15 @@ export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry> {
     const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < 1e-6) continue;
     const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
-    const shared = (byNode.get(e.nodeI) ?? []).filter((q) => (byNode.get(e.nodeJ) ?? []).includes(q));
+    const { along, unknown } = slabsAlong(m, a, b, L);
+    if (unknown || along.some((x) => x.kind === 'crossing')) { out.set(e.id, 'unknown'); continue; }
     const sides = new Map<1 | -1, FlangeSide>();
     // The beam's top face, on its own axis: the nodes plus its declared insertion.
     const h = m.sections.get(e.sectionId)?.h;
     const line = memberReferenceLine(e, a, b, m.sections);
     const beamTop = h ? Math.max(line.i.z, line.j.z) + h / 2 : undefined;
     let datum: PlacedFlange['datum'] = hasMemberOffset(e) ? 'insertion' : 'assumed';
-    for (const qid of shared) {
-      const q = m.quads.get(qid)!;
-      const pts = q.nodes.map(P);
-      if (pts.some((p) => Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3)) continue; // a horizontal slab at the beam's level
-      const contact = slabContact(a, b, pts);
-      if (contact?.kind !== 'edge') continue;
+    for (const { q, pts, sides: on } of along) {
       if (hasShellOffset(q) || hasMemberOffset(e)) {
         // Placed by the model: a flange only where the slab's top is the beam's.
         const so = hasShellOffset(q) ? resolveShellOffsetGlobal(q.offset!, pts.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }))) : { x: 0, y: 0, z: 0 };
@@ -104,32 +140,33 @@ export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry> {
         if (Math.abs(beamTop - slabMid) > q.thickness / 2 + FLUSH_TOLERANCE) continue;
         datum = 'insertion';
       }
-      const side = contact.side;
-      // The clear distance to the next web: the nearest parallel beam on that side at the same
-      // level; with none (a slab edge, a cantilever), the farthest node of the slab on that side.
-      let next = Infinity;
-      for (const o of m.elements.values()) {
-        if (o.id === e.id) continue;
-        const p = m.nodes.get(o.nodeI), r = m.nodes.get(o.nodeJ);
-        if (!p || !r || Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3 || Math.abs((r.z ?? 0) - (a.z ?? 0)) > 1e-3) continue;
-        const ol = Math.hypot(r.x - p.x, r.y - p.y);
-        if (ol < 1e-6 || Math.abs(ux * (r.y - p.y) - uy * (r.x - p.x)) / ol > 1e-3) continue; // not parallel
-        const off = ux * (p.y - a.y) - uy * (p.x - a.x);
-        if (side * off > 1e-3) next = Math.min(next, side * off);
-      }
-      let far = next;
-      if (!Number.isFinite(far)) {
-        far = 0;
-        for (const id of byNode.keys()) {
-          const pp = P(id);
-          if (Math.abs((pp.z ?? 0) - (a.z ?? 0)) > 1e-3) continue;
-          const off = side * (ux * (pp.y - a.y) - uy * (pp.x - a.x));
-          if (off > far) far = off;
+      for (const side of on) {
+        // The clear distance to the next web: the nearest parallel beam on that side at the same
+        // level; with none (a slab edge, a cantilever), the farthest node of the slab on that side.
+        let next = Infinity;
+        for (const o of m.elements.values()) {
+          if (o.id === e.id) continue;
+          const p = m.nodes.get(o.nodeI), r = m.nodes.get(o.nodeJ);
+          if (!p || !r || Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3 || Math.abs((r.z ?? 0) - (a.z ?? 0)) > 1e-3) continue;
+          const ol = Math.hypot(r.x - p.x, r.y - p.y);
+          if (ol < 1e-6 || Math.abs(ux * (r.y - p.y) - uy * (r.x - p.x)) / ol > 1e-3) continue; // not parallel
+          const off = ux * (p.y - a.y) - uy * (p.x - a.x);
+          if (side * off > 1e-3) next = Math.min(next, side * off);
         }
+        let far = next;
+        if (!Number.isFinite(far)) {
+          far = 0;
+          for (const id of byNode.keys()) {
+            const pp = P(id);
+            if (Math.abs((pp.z ?? 0) - (a.z ?? 0)) > 1e-3) continue;
+            const off = side * (ux * (pp.y - a.y) - uy * (pp.x - a.x));
+            if (off > far) far = off;
+          }
+        }
+        const prev = sides.get(side);
+        const clear = Math.max(0, far - (Number.isFinite(next) ? bw : bw / 2));
+        if (!prev || q.thickness < prev.hf) sides.set(side, { hf: q.thickness, clear });
       }
-      const prev = sides.get(side);
-      const clear = Math.max(0, far - (Number.isFinite(next) ? bw : bw / 2));
-      if (!prev || q.thickness < prev.hf) sides.set(side, { hf: q.thickness, clear });
     }
     if (sides.size === 0) continue;
     out.set(e.id, { bw, planLength: L, sides: [...sides.values()], datum });
@@ -224,8 +261,6 @@ export interface SlabBeside { side: 1 | -1; hf: number; top: number; placed?: tr
  */
 export function beamSlabsBeside(m: FlangeModel): Map<number, SlabBeside[]> {
   const out = new Map<number, SlabBeside[]>();
-  const byNode = new Map<number, number[]>();
-  for (const q of m.quads.values()) for (const n of q.nodes) (byNode.get(n) ?? byNode.set(n, []).get(n)!).push(q.id);
   for (const e of m.elements.values()) {
     const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ), h = m.sections.get(e.sectionId)?.h;
     if (!a || !b || !h || Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-3) continue;
@@ -233,16 +268,14 @@ export function beamSlabsBeside(m: FlangeModel): Map<number, SlabBeside[]> {
     if (L < 1e-6) continue;
     const beamTop = sectionTop(m, e, a, b);
     const sides = new Map<1 | -1, SlabBeside>();
-    for (const qid of (byNode.get(e.nodeI) ?? []).filter((q) => (byNode.get(e.nodeJ) ?? []).includes(q))) {
-      const q = m.quads.get(qid)!, pts = q.nodes.map((id) => m.nodes.get(id)!);
-      if (pts.some((p) => Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3)) continue;
+    const { along, unknown } = slabsAlong(m, a, b, L);
+    if (unknown) continue;
+    for (const { q, pts, sides: on } of along) {
       const placed = hasShellOffset(q) || hasMemberOffset(e);
       const so = hasShellOffset(q) ? resolveShellOffsetGlobal(q.offset!, pts.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }))) : { x: 0, y: 0, z: 0 };
       if (placed && (!so || beamTop === undefined)) continue;
       const top = placed ? (a.z ?? 0) + so!.z + q.thickness / 2 - beamTop! : 0;
-      const contact = slabContact(a, b, pts);
-      if (!contact) continue;
-      for (const side of contact.kind === 'edge' ? [contact.side] : [1, -1] as const) {
+      for (const side of on) {
         const prev = sides.get(side);
         if (!prev || q.thickness < prev.hf) sides.set(side, { side, hf: q.thickness, top: Math.round(top * 1e6) / 1e6, ...(placed ? { placed: true as const } : {}) });
       }

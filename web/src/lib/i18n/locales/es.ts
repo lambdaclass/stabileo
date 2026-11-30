@@ -17241,6 +17241,7 @@ const es: Record<string, string> = {
   "rcSheets.v.capTopX": "Momento negativo en X: armadura superior a cargo del proyectista",
   "rcSheets.v.capTopY": "Momento negativo en Y: armadura superior a cargo del proyectista",
   "rcSheets.u.capTie": "Riostras entre cabezales: no verificadas, las riostras entre cabezales no se dimensionan",
+  "rcSheets.u.flange": "Ala de losa no verificada: la malla de la losa no establece si hay losa junto a la viga",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
   "rcSheets.s.pileBars": "Armadura del pilote",
