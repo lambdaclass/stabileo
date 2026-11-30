@@ -641,4 +641,15 @@ test.describe('@smoke the light theme', () => {
     await openBasic(page);
     await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
   });
+
+  test('on a tablet the toggle gives its width back to the title bar', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 720 });
+    await openBasic(page);
+    await page.getByTestId('ws-pro').click();
+    await expect(page.getByTestId('pro-settings')).toBeVisible();
+    await expect(page.getByTestId('theme-toggle')).toBeHidden();
+    expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByTestId('theme-toggle')).toBeVisible();
+  });
 });

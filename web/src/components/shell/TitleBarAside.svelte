@@ -116,4 +116,8 @@
     .ta-feedback .ta-label { display: none; }
     .ta-feedback { padding: 0 7px; }
   }
+
+  @media (max-width: 899px) {
+    .ta-theme { display: none; }
+  }
 </style>
