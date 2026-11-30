@@ -19,6 +19,7 @@ import { tagCertifyJob } from '../engine/certify-tags';
 import type { SolverInput } from '../engine/types';
 import { knownIssueMessage } from '../engine/known-issue-message';
 import { plasticCourse } from '../store/plastic-course.svelte';
+import type { PlasticRelease } from '../advanced/catalog';
 
 export interface PlasticRun {
   result: PlasticCollapseResult;
@@ -56,7 +57,6 @@ function plasticSetup() {
   return { input, mps, mp, moments, np };
 }
 
-export type PlasticRelease = 'certified' | 'withheld' | 'unchecked';
 
 /**
  * Whether the collapse analysis of the model as it stands would be released: the same engine check

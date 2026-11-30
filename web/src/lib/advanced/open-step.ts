@@ -1,14 +1,14 @@
 import { openExplainedMethod, openFlexibilityWizard, openStiffnessWizard } from '../actions/step-wizards';
 import { openSecondOrderSteps } from '../actions/second-order';
 
-import { ownerOfMethod, unavailableReasonKey } from './catalog';
+import { ownerOfMethod, plasticReleased, unavailableReasonKey } from './catalog';
 import { uiStore } from '../store/ui.svelte';
 import { plasticRelease } from '../actions/plastic';
 
 export function stepBlockedReason(id: string): string | null {
   const owner = ownerOfMethod(id);
   if (owner?.requires.plane && uiStore.is3DWorkspace) return 'advanced.only2d';
-  return owner?.id === 'plastic' && plasticRelease() === 'withheld' ? unavailableReasonKey.plastic : null;
+  return owner?.id === 'plastic' && !plasticReleased(plasticRelease()) ? unavailableReasonKey.plastic : null;
 }
 
 /** Open a step-by-step method from the Advanced list or from inside a function; going back returns there. */
