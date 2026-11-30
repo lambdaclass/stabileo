@@ -7,7 +7,7 @@ import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
-import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, PILE_UNHELD_TOL, strapForce, type CapAnalysis } from './pile-cap';
+import { analyseCap, CAP_SECONDARY, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, strapForce, type CapAnalysis } from './pile-cap';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult } from './footing-types';
 
@@ -92,7 +92,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
   out.push(pull.service > 1e-6 || pull.factored > 1e-6
     ? check('rcSheets.v.pileTension', pullHolds(pull), { clause: withCriterion('§13.4.1.1, §22.4.3'), demand: `T = ${kn(pull.service)} · Tu = ${kn(pull.factored)}`, capacity: `${fmt(pull.share * 100, 0)} %·Qf = ${kn(pull.capacity)} · φAs·fy = ${kn(pull.phiTn)}`, ratio: Math.max(ratioOf(Math.max(pull.service, pull.factored), pull.capacity), ratioOf(pull.factored, pull.phiTn)) })
     : check('rcSheets.v.pileUplift', true, { clause: '§13.4.1.1', demand: `${kn(minS)} · ${kn(r.leastFactored)}`, capacity: '≥ 0 kN' }));
-  if (r.unheld > PILE_UNHELD_TOL) out.push(check('rcSheets.v.pileLine', false, { clause: CRITERION, demand: `${fmt(r.unheld, 1)} kN·m`, capacity: '0 kN·m' }));
+  if (r.unheld > r.noise) out.push(check('rcSheets.v.pileLine', false, { clause: CRITERION, demand: `${fmt(r.unheld, 1)} kN·m`, capacity: '0 kN·m' }));
   if (r.lineClear) out.push(check('rcSheets.v.pileLineClear', r.lineClear.least >= r.lineClear.keep - 1e-9, { clause: CRITERION, demand: cm(r.lineClear.least), capacity: `≥ ${cm(r.lineClear.keep)}` }));
   if (r.tieAsked) out.push(check('rcSheets.v.capTieOnPiles', true, { clause: CRITERION }));
   out.push(check('rcSheets.v.pileGroup', k.group.service <= k.group.capacity + 1e-6, { clause: CRITERION, demand: kn(k.group.service), capacity: `${fmt(k.efficiency, 2)}·${n}·${kn(k.capacity)} = ${kn(k.group.capacity)}`, ratio: ratioOf(k.group.service, k.group.capacity) }));
@@ -119,7 +119,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, demand: `ldh ${cm(x.anchorage.ld)}`, capacity: Number.isFinite(x.anchorage.available) ? cm(x.anchorage.available) : '—' }));
     out.push(check(`rcSheets.v.footMin${X}`, x.asProvided >= x.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(x.asMin), capacity: cm2(x.asProvided) }));
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= Math.min(0.45, cr.footingMaxSpacing) + 1e-9, { clause: spacingClause(cr.footingMaxSpacing, a.h), demand: cm(m.spacing), capacity: `≤ ${cm(Math.min(0.45, cr.footingMaxSpacing))}` }));
-    if (x.top.m > CAP_TOP_TOL) out.push(check(`rcSheets.v.capTop${X}`, x.top.phiMn >= x.top.m - 1e-6, { clause: '§13.2.7.1', demand: `${fmt(x.top.m, 1)} kN·m`, capacity: a.tops?.[x.dir] ? `${meshText(a.tops[x.dir]!)} · φMn = ${fmt(x.top.phiMn, 1)} kN·m` : '—', ratio: ratioOf(x.top.m, x.top.phiMn) }));
+    if (x.top.m > r.noise) out.push(check(`rcSheets.v.capTop${X}`, x.top.phiMn >= x.top.m - 1e-6, { clause: '§13.2.7.1', demand: `${fmt(x.top.m, 1)} kN·m`, capacity: a.tops?.[x.dir] ? `${meshText(a.tops[x.dir]!)} · φMn = ${fmt(x.top.phiMn, 1)} kN·m` : '—', ratio: ratioOf(x.top.m, x.top.phiMn) }));
   }
   const dMin = Math.min(r.layers.dx, r.layers.dy);
   out.push(check('rcSheets.v.footMinD', dMin >= 0.3 - 1e-9, { clause: '§13.4.6.2', demand: cm(dMin), capacity: '≥ 30,0 cm' }));

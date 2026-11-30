@@ -20,13 +20,13 @@ const lines = (r: { verifications: { label: string; ok: boolean; demand?: string
 describe('a moment across a line of piles is never read as rounding (GA §8.3)', () => {
   const pair = withPiles([[-0.75, 0], [0.75, 0]]);
 
-  it.skip('known wrong result: #2670 0,3 kN·m across a two-pile line fails the pile-line check', () => {
+  it('0,3 kN·m across a two-pile line fails the pile-line check', () => {
     const r = footingRow(column(0.3, 0), ctx, pair, fmt)!;
     expect(lines(r, 'rcSheets.v.pileLine')).toMatchObject([{ ok: false }]);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 0,01 kN·m across it fails too', () => {
+  it('0,01 kN·m across it fails too', () => {
     expect(lines(footingRow(column(0.01, 0), ctx, pair, fmt)!, 'rcSheets.v.pileLine')).toMatchObject([{ ok: false }]);
   });
 
@@ -46,7 +46,7 @@ describe('a top moment under 1 kN·m still asks for top bars (§13.2.7.1)', () =
     expect(Number(top(400)[0]!.demand!.split(' ')[0])).toBeCloseTo(400 - offset, 0);
   });
 
-  it.skip('known wrong result: #2670 a top moment of about 0,5 kN·m with no top bars fails', () => {
+  it('a top moment of about 0,5 kN·m with no top bars fails', () => {
     expect(top(offset + 0.5)).toMatchObject([{ ok: false }]);
   });
 

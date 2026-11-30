@@ -204,8 +204,11 @@ export const beyondShare = (t: number, D: number): number => Math.max(0, Math.mi
 /** A cap's top face along one axis: the moment that bends it upward, kN·m, the steel it asks and has, cm², and the bars' φMn. */
 export interface CapTop { m: number; as: number; provided: number; phiMn: number }
 
-/** A top moment under this, kN·m, is rounding: no top bars are asked. */
-export const CAP_TOP_TOL = 1;
+/** The rounding floor of a cap's moments, kN·m: a billionth of the largest moment its columns' actions can put on it, so no moment of the structure's own scale is read as zero. */
+export function capMomentNoise(cols: readonly CapColumn[], span: number): number {
+  const acts = cols.flatMap((c) => [c.demand.service, ...c.demand.combos]).filter((q): q is FootingAction => !!q);
+  return 1e-9 * Math.max(1, ...acts.map((q) => Math.abs(q.N) * span + Math.abs(q.Mx) + Math.abs(q.My)));
+}
 
 /** φ of a pile's bars in tension (§21.2.2, tension-controlled). */
 export const PILE_TENSION_PHI = 0.9;
@@ -220,6 +223,8 @@ export interface CapAnalysis {
   leastFactored: number;
   /** The largest moment, kN·m, about an axis the piles stand in one line along: what no pile load can take. */
   unheld: number;
+  /** The moment, kN·m, under which a reading is rounding (`capMomentNoise`). */
+  noise: number;
   x: FootingDirection & { top: CapTop }; y: FootingDirection & { top: CapTop };
   result: CapResult;
   columnPunching: { vu: number; phiVc: number; utilization: number; bo: number; position: 'interior' | 'edge' | 'corner' } | null;
@@ -250,6 +255,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const factored = piles.map((_, i) => Math.max(0, ...byCombo.map((k) => k.R[i]!)));
   const leastFactored = Math.min(...byCombo.flatMap((k) => pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'least'), balance, lever).R));
   const unheld = Math.max(sv.unheld, ...byCombo.map((k) => k.unheld));
+  const noise = capMomentNoise(cols, Math.max(a.B, a.L));
   const pull = { service: Math.max(0, -Math.min(...sv.R)), factored: Math.max(0, -leastFactored), shaft: read ? read.shaft : null };
   const phi = 0.75, strip = stripReading(c, a.h, code);
   const plainVc = (beta: number, sides: number, bo: number) => plainPunchingVc(c.fc, beta, alphaOfSides(sides), dd, bo);
@@ -305,7 +311,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     if (!deep) shear.push({ dir, at, vu, phiVc });
     const top = a.tops?.[dir], dTop = a.h - c.cover - (dir === 'y' && a.tops?.x ? a.tops.x.dia / 1000 : 0) - (top?.dia ?? 16) / 2000;
     const topArea = top ? meshArea(dir, { B: a.B, L: a.L, ex: 0, ey: 0 }, top, c.cover).area : 0;
-    const topSide = { m: mTop, as: mTop > CAP_TOP_TOL ? strip.asOf(mTop, W, dTop) : 0, provided: topArea, phiMn: topArea > 0 ? strip.capOf(topArea, W, dTop) : 0 };
+    const topSide = { m: mTop, as: mTop > noise ? strip.asOf(mTop, W, dTop) : 0, provided: topArea, phiMn: topArea > 0 ? strip.capOf(topArea, W, dTop) : 0 };
     const reach = (sd: 1 | -1) => {
       const far = piles.filter((p) => cols.some((col) => sd * (along(dir, p) - along(dir, col)) > 1e-9));
       if (!far.length) return Infinity;
@@ -365,7 +371,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     tie: tieOn ? { force: tieForce, as: (tieForce * 10) / (0.9 * c.fy) } : null,
   };
   return {
-    layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
+    layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, noise, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
     x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, straps: sv.straps,
     lineClear: ((least) => (least === null ? null : { least, keep: pileLineKeep(D, cr.footingPileLineClear) }))(pileLineClearance(cols, piles)),
   };
@@ -374,8 +380,8 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
 /** Whether the cap holds: every pile under its allowable load and none pulled, service or factored, no moment across a line of piles, the group under its efficiency, each section's shear and punching, the struts and nodes of a deep cap, d ≥ 300 mm (§13.4.6.2), and with its steel its bottom bars anchored. */
 export const capHolds = (r: CapAnalysis, withSteel = true): boolean => {
   const k = r.result;
-  return k.beyond === undefined && (!r.lineClear || r.lineClear.least >= r.lineClear.keep - 1e-9) && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= PILE_UNHELD_TOL
-    && [r.x, r.y].every((x) => x.top.m <= CAP_TOP_TOL || x.top.phiMn >= x.top.m - 1e-6) && k.group.service <= k.group.capacity + 1e-6
+  return k.beyond === undefined && (!r.lineClear || r.lineClear.least >= r.lineClear.keep - 1e-9) && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= r.noise
+    && [r.x, r.y].every((x) => x.top.m <= r.noise || x.top.phiMn >= x.top.m - 1e-6) && k.group.service <= k.group.capacity + 1e-6
     && k.shear.every((s) => s.vu <= s.phiVc + 1e-6) && k.punching.every((p) => p.vu <= p.phiVc + 1e-6)
     && (!k.stm || (k.stm.theta >= 25 - 1e-9 && k.stm.node.column <= k.stm.node.columnCap + 1e-6 && k.stm.node.pile <= k.stm.node.pileCap + 1e-6))
     && Math.min(r.layers.dx, r.layers.dy) >= 0.3 - 1e-9
@@ -388,8 +394,6 @@ export const pullHolds = (t: CapResult['tension']): boolean => Math.max(t.servic
 /** The strength reduction of a cast-in-place pile without a casing (Table 13.4.3.2(a)), the pile the sheets presume. */
 export const PILE_PHI = 0.55;
 
-/** A moment across a line of piles under this, kN·m, is rounding. */
-export const PILE_UNHELD_TOL = 0.5;
 
 /** A pile's bars as columns are, the soil confining it (GA §8.5): at least the criterion's share of its section and six bars, enough that φ·0,80·Po carries the largest factored load (§22.4.2.1, φ of Table 13.4.3.2), and hoops at the code's spacing (§25.7.2.1). */
 export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria'>, tu = 0): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
@@ -469,7 +473,7 @@ export function capTops(d: FootingDemand, c: FootingContext, a: FootingAdopted &
   for (let k = 0; k < 3; k++) {
     const r = analyseCap(d, c, { ...a, ...(tops ? { tops } : {}) }, code);
     const next: NonNullable<FootingAdopted['tops']> = {};
-    for (const x of [r.x, r.y]) if (x.top.m > CAP_TOP_TOL) next[x.dir] = proposeLayer(x.dir, size, x.top.as, s, all, c.cover, true);
+    for (const x of [r.x, r.y]) if (x.top.m > r.noise) next[x.dir] = proposeLayer(x.dir, size, x.top.as, s, all, c.cover, true);
     const done = Object.keys(next).length ? next : undefined;
     if (JSON.stringify(done) === JSON.stringify(tops)) break;
     tops = done;
