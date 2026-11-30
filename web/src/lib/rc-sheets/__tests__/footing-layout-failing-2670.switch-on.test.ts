@@ -18,13 +18,13 @@ describe('a foundation layout\'s count of rows that do not verify', () => {
   const missing = footingRow(demand('C2', 10, undefined), ctx, undefined, fmt);
   const outOfScope = footingRow({ ...demand('C3', 20, loaded), column: undefined }, ctx, undefined, fmt);
 
-  it.skip('known wrong result: #2670 counts a row with a failing line though its status is not fail', () => {
+  it('counts a row with a failing line though its status is not fail', () => {
     expect(missing.status).not.toBe('fail');
     expect(missing.verifications.some((v) => !v.ok)).toBe(true);
     expect(layoutSummary([good, missing], 'cirsoc201-2025').failing).toBe(1);
   });
 
-  it.skip('known wrong result: #2670 counts every row the sheets could not design', () => {
+  it('counts every row the sheets could not design', () => {
     expect(outOfScope.status).not.toBe('fail');
     expect(layoutSummary([good, missing, outOfScope], 'cirsoc201-2025').failing).toBe(2);
   });
