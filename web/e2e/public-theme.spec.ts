@@ -65,6 +65,31 @@ test.describe('@smoke one theme for the site and the editor', () => {
       await expect(html(page)).not.toHaveAttribute('data-theme');
     });
 
+    test('a 3D viewer on a public page follows the theme while it is open', async ({ page }) => {
+      await page.goto('/en/research/benchmarks/macneal-harder-1985/');
+      const canvas = page.locator('.sfv-canvas canvas').first();
+      await expect(canvas).toBeVisible({ timeout: 30_000 });
+      const corner = async () => {
+        const png = (await canvas.screenshot()).toString('base64');
+        return page.evaluate(async (b64) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${b64}`;
+          await img.decode();
+          const c = document.createElement('canvas');
+          [c.width, c.height] = [img.width, img.height];
+          const ctx = c.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          const [r, g, b] = ctx.getImageData(img.width - 6, 6, 1, 1).data;
+          return (r + g + b) / 3;
+        }, png);
+      };
+      await expect.poll(corner).toBeLessThan(60);
+      await siteToggle(page).click();
+      await expect.poll(corner).toBeGreaterThan(200);
+      await siteToggle(page).click();
+      await expect.poll(corner).toBeLessThan(60);
+    });
+
     test('on a phone the toggle stays in the site header', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/en/tools/');

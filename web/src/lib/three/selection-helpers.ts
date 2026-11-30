@@ -58,6 +58,10 @@ const LIGHT_SCENE: Record<string, number> = {
 /** The editor's dark theme is lighter than the ink of the public pages. */
 const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
 
+export function sceneBackground(light: boolean, surface: 'editor' | 'public'): number {
+  return light ? LIGHT_SCENE.background : surface === 'editor' ? EDITOR_DARK_SCENE.background : DARK_SCENE.background;
+}
+
 /** Recolours the shared palette in place; scenes built afterwards read the new values. */
 export function setSceneTheme(light: boolean, surface: 'editor' | 'public' = 'editor'): void {
   for (const [k, v] of Object.entries(DARK_SCENE)) COLORS[k] = light ? ink3(v) : v;

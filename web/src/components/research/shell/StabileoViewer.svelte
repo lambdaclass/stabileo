@@ -10,8 +10,7 @@
    */
   import { viewerInteraction } from './viewer-interaction';
   import { holdPrerender } from '../../../lib/prerender-hold';
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { theme } from '../../../lib/store/theme.svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { ScalarFieldPlane } from '../../viewport/scalar-field-plane';
 
   type Props = Record<string, unknown> & {
@@ -44,11 +43,7 @@
     holdPrerender(import(/* @vite-ignore */ `${BASE}viewer.js`))
       .then((m: { mountScalarFieldViewer: (el: HTMLElement, p: Record<string, unknown>) => typeof handle }) => {
         if (cancelled) return;
-        mountViewer = () => {
-          mountedTheme = untrack(() => theme.current);
-          return m.mountScalarFieldViewer(host, untrack(viewerProps));
-        };
-        handle = mountViewer();
+        handle = m.mountScalarFieldViewer(host, viewerProps());
       })
       .catch((err) => {
         console.warn('research: the viewer bundle could not be loaded', err);
@@ -62,17 +57,6 @@
   $effect(() => {
     const next = viewerProps();
     handle?.update(next);
-  });
-
-  let mountViewer: (() => typeof handle) | null = null;
-  let mountedTheme: string | null = null;
-  $effect(() => {
-    const t = theme.current;
-    if (t === mountedTheme || !mountViewer) return;
-    void tick().then(() => {
-      handle?.destroy();
-      handle = mountViewer!();
-    });
   });
 
   onDestroy(() => handle?.destroy());
