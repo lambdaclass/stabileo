@@ -1,7 +1,7 @@
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';
-import { modelStore, type Element, type Plate, type Quad } from './model.svelte';
+import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import { certificateStore } from './certificate.svelte';
@@ -92,10 +92,10 @@ uiStore.onSessionReset(() => forgetDesignView());
 // An analysis reads the definitions' loads current, even inside the moment a rewrite waits for.
 modelStore._setBeforeAnalysisInput(flushDefinedLoadsSync);
 
-modelStore._setOnMutation(() => {
+modelStore._setOnMutation(discardScreen => {
   // A deleted member leaves every selection, once the edit that deletes it has run.
   queueMicrotask(pruneDeletedMembers);
-  resultsStore.clear({ keepScreen: liveCalcFollowsEdits(uiStore.liveCalc, uiStore.analysisMode) });
+  resultsStore.clear({ keepScreen: !discardScreen && liveCalcFollowsEdits(uiStore.liveCalc, uiStore.analysisMode) });
   verificationStore.invalidateAnalysis();
   // The other materials' checks read the results just cleared.
   clearMaterialChecks();
@@ -182,44 +182,7 @@ resultsStore._setTransverseSignProvider((elementId) => {
 
 uiStore._setReleaseLiveScreen(() => resultsStore.releaseScreen());
 
-resultsStore._setScreenModelCapture(() => {
-  const nodes = new Map([...modelStore.nodes].map(([id, n]) => [id, { ...n }]));
-  const elements = new Map([...modelStore.elements].map(([id, e]) => [id, { ...e }]));
-  const memberGeometry = (e: Element) => JSON.stringify([e.type, e.nodeI, e.nodeJ, e.offset, e.localYx, e.localYy, e.localYz, e.rollAngle, modelStore.sections.get(e.sectionId)?.rotation ?? 0]);
-  const shellGeometry = (s: Plate | Quad) => JSON.stringify([s.nodes, s.offset, s.thickness, 'curved' in s && !!s.curved]);
-  const geometry = new Map([...elements].map(([id, e]) => [id, memberGeometry(e)]));
-  const plates = new Map([...modelStore.plates].map(([id, s]) => [id, shellGeometry(s)]));
-  const quads = new Map([...modelStore.quads].map(([id, s]) => [id, shellGeometry(s)]));
-  const sections = new Map(modelStore.sections), materials = new Map(modelStore.materials);
-  type GeometryMaps = Pick<typeof modelStore, 'nodes' | 'elements' | 'plates' | 'quads' | 'sections'>;
-  let cached: (GeometryMaps & { version: number; result: unknown; ok: boolean }) | undefined;
-  return {
-    nodes, elements, sections, materials, supports: new Map([...modelStore.supports].map(([id, support]) => [id, { ...support }])),
-    loads: modelStore.loads.map(load => ({ ...load, data: { ...load.data } } as typeof load)),
-    loadCases: modelStore.model.loadCases.map(c => ({ ...c })), combinations: modelStore.model.combinations.map(c => ({ ...c, factors: c.factors.map(f => ({ ...f })) })),
-    plates: new Map(modelStore.plates), quads: new Map(modelStore.quads), groups: new Map(modelStore.model.groups),
-    includeSelfWeight: uiStore.includeSelfWeight, planeAnalysis: modelStore.solveAnalysis(false, uiStore.includeSelfWeight),
-    analysis: { ...modelStore.analysis },
-    fits(result) {
-      const version = modelStore.modelVersion;
-      if (cached?.version === version && cached.result === result && cached.nodes === modelStore.nodes
-          && cached.sections === modelStore.sections && cached.elements === modelStore.elements && cached.plates === modelStore.plates && cached.quads === modelStore.quads) return cached.ok;
-      const ok = nodes.size === modelStore.nodes.size && elements.size === modelStore.elements.size
-        && plates.size === modelStore.plates.size && quads.size === modelStore.quads.size
-        && [...nodes].every(([id, { x, y, z }]) => {
-          const n = modelStore.nodes.get(id);
-          return n?.x === x && n.y === y && n.z === z;
-        })
-        && [...modelStore.elements].every(([id, e]) => geometry.get(id) === memberGeometry(e))
-        && [...modelStore.plates].every(([id, s]) => plates.get(id) === shellGeometry(s))
-        && [...modelStore.quads].every(([id, s]) => quads.get(id) === shellGeometry(s))
-        && result.elementForces.every(f => elements.has(f.elementId))
-        && result.displacements.every(d => nodes.has(d.nodeId));
-      cached = { version, result, ok, sections: modelStore.sections, nodes: modelStore.nodes, elements: modelStore.elements, plates: modelStore.plates, quads: modelStore.quads };
-      return ok;
-    },
-  };
-});
+resultsStore._setScreenModel(screenModel);
 
 // Members of variable section are published as one member each, from any analysis that solved
 // them as pieces (`engine/variable-members.ts`), the advanced ones included.
@@ -346,3 +309,5 @@ import { transverseSign } from '../engine/transverse-sign-2d';
 import { installViewModeRules } from './view-mode';
 import { captureProjectProvenance } from './project-provenance';
 installViewModeRules();
+
+import { screenModel } from './screen-model.svelte';

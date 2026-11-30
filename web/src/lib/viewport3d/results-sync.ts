@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
-import { tp } from '../i18n';
+import { t, tp } from '../i18n';
+import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
 import { colourScaleSource } from '../store/result-view';
@@ -26,7 +27,8 @@ import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
 import { dofQuantity } from '../utils/units';
-import type { Diagram3DKind } from '../engine/diagrams-3d';
+import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../viewport/axial-paint';
+import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
 import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, displaceShellFace, type HeatmapVariable } from '../three/stress-heatmap';
@@ -61,21 +63,20 @@ function projectFlag(): boolean {
 export const DIAGRAM_3D_TYPES: Set<string> = new Set(['momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion']);
 
 /** Build a node map projected to scene coordinates (handles 2D→XZ swap for embedded models). */
-let projectedNodesCache: { source: typeof modelStore.nodes; key: string; map: Map<number, { id: number; x: number; y: number; z?: number }> } | null = null;
+let projectedNodesCache: { key: string; map: Map<number, { id: number; x: number; y: number; z?: number }> } | null = null;
 
 function getProjectedNodes(): Map<number, { id: number; x: number; y: number; z?: number }> {
   const project2D = projectFlag();
   // Node coords only change with modelVersion — one rebuild per edit total,
   // not one per animation frame / per results publish.
   const key = `${modelStore.modelVersion}|${project2D}`;
-  const source = resultsStore.screen.model?.nodes ?? modelStore.nodes;
-  if (projectedNodesCache?.key === key && projectedNodesCache.source === source) return projectedNodesCache.map;
+  if (projectedNodesCache?.key === key) return projectedNodesCache.map;
   const projected = new Map<number, { id: number; x: number; y: number; z?: number }>();
-  for (const [id, n] of source) {
+  for (const [id, n] of modelStore.nodes) {
     const p = projectNodeToScene(n, project2D);
     projected.set(id, { id, x: p.x, y: p.y, z: p.z });
   }
-  projectedNodesCache = { key, source, map: projected };
+  projectedNodesCache = { key, map: projected };
   return projected;
 }
 
@@ -145,6 +146,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (!ctx.initialized) return;
 
   const dt = resultsStore.screen.diagram;
+  const isDeformedLike = dt === 'deformed' || dt === 'modeShape' || dt === 'bucklingMode';
   /*
    * A time-history instant takes the deformed view when the user asked to see it, and only for
    * the model it was computed on: a frame keyed by node id over an edited model would move the
@@ -155,7 +157,8 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
 
   // Restore element opacity when not showing deformed shape
   // A mode shape needs its own analysis, not a static solve.
-  const showingDeformed = (dt === 'deformed' && resultsStore.screen.results3D) || resultsStore.screen.modeDisplacements || thFrame;
+  const shapeShown = (dt === 'modeShape' && !!resultsStore.modalResult3D) || (dt === 'bucklingMode' && !!resultsStore.bucklingResult3D);
+  const showingDeformed = (resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame;
   for (const group of ctx.elementGroups.values()) {
     group.traverse((child) => {
       // Skip picking helpers, heatmap overlays and section edge outlines —
@@ -214,12 +217,35 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     displacements = r3d.displacements;
     // Scale x1 = true physical deformation (1:1). No auto-amplification.
     // The user increases the scale slider to amplify if needed.
-  } else if (dt === 'modeShape' || dt === 'bucklingMode') {
-    const mode = resultsStore.screen.modeDisplacements;
+  } else if (dt === 'modeShape') {
+    const modal = resultsStore.modalResult3D;
+    if (!modal || !modal.modes.length) { dropDeformed(); return; }
+    const mode = modal.modes[resultsStore.activeModeIndex];
     if (!mode) { dropDeformed(); return; }
-    scale = computeStructureBBox() * MODE_SPAN * Math.sin(performance.now() / 500);
-    displacements = mode;
-    modeColor = dt === 'modeShape' ? 0x7fd4cc : 0xd9a441;
+    /*
+     * A mode is a shape with no physical amplitude (the eigenvector is
+     * normalized to max = 1), so its largest motion spans 15 % of the structure
+     * whatever the deformed view's scale, as the 2D view draws it at a fixed
+     * size. This used that scale divided by 100, from when it started at 100;
+     * since it starts at 1 a mode moved 0.15 % of the structure and read as
+     * standing still, and at 1000 it would span 150 %.
+     */
+    const structureSize = computeStructureBBox();
+    const modeScale = structureSize * MODE_SPAN;
+    scale = modeScale * Math.sin(performance.now() / 500);
+    displacements = mode.displacements;
+    modeColor = 0x7fd4cc; // --st-value
+  } else if (dt === 'bucklingMode') {
+    const buckling = resultsStore.bucklingResult3D;
+    if (!buckling || !buckling.modes.length) { dropDeformed(); return; }
+    const mode = buckling.modes[resultsStore.activeBucklingMode];
+    if (!mode) { dropDeformed(); return; }
+    // As a mode shape: 15 % of the structure.
+    const structureSize = computeStructureBBox();
+    const modeScale = structureSize * MODE_SPAN;
+    scale = modeScale * Math.sin(performance.now() / 500);
+    displacements = mode.displacements;
+    modeColor = 0xd9a441; // --st-warn
   } else {
     // Any other diagram — including 'none' after a model swap.
     dropDeformed();
@@ -265,21 +291,21 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   let eiMap: Map<number, ElementEI> | undefined;
   if (staticDeformed && exact) {
     eiMap = new Map<number, ElementEI>();
-    for (const [id, elem] of (resultsStore.screen.model?.elements ?? modelStore.elements)) {
-      const ei = eiOf((resultsStore.screen.model?.materials ?? modelStore.materials).get(elem.materialId), (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId), resultsStore.screen.model?.analysis ?? modelStore.analysis);
+    for (const [id, elem] of modelStore.elements) {
+      const ei = eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis);
       if (ei) eiMap.set(id, ei);
     }
   }
 
   ctx.deformedGroup = createDeformedLines(
-    visibleElements(resultsStore.screen.model?.elements),
+    visibleElements(),
     getProjectedNodes(),
     displacements,
     staticDeformed && exact && r3d ? r3d.elementForces : [],
     scale,
     eiMap,
     sigHand,
-    resultsStore.screen.model?.sections ?? modelStore.sections,
+    modelStore.sections,
   );
   if (modeColor !== null) {
     ctx.deformedGroup.userData.material.color.setHex(modeColor);
@@ -372,6 +398,7 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
   const r3d = resultsStore.screen.results3D;
   const dt = resultsStore.screen.diagram;
   publishDiagramState(0);
+  if (import.meta.env.VITE_E2E === '1') Reflect.deleteProperty(window, '__overlayMomentPeak');
   if (!r3d || !DIAGRAM_3D_TYPES.has(dt)) return;
 
   const leftHand = uiStore.axisConvention3D === 'leftHand';
@@ -379,20 +406,20 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
   const projectedNodes = getProjectedNodes();
 
   // Check if envelope dual curves should be rendered
-  const isEnvelope = resultsStore.screen.envelopeActive && resultsStore.screen.fullEnvelope3D;
+  const isEnvelope = resultsStore.screen.envelopeActive && resultsStore.screen.envelope3D;
   if (isEnvelope) {
-    const envData = resultsStore.screen.fullEnvelope3D!;
+    const envData = resultsStore.screen.envelope3D!;
     const envDiagram = envData[kind as keyof typeof envData] as import('../engine/types-3d').EnvelopeDiagramData3D | undefined;
     if (envDiagram && 'elements' in envDiagram) {
       ctx.diagramGroup = createEnvelopeDiagramGroup3D(
-        visibleElements(resultsStore.screen.model?.elements),
+        visibleElements(),
         projectedNodes,
         envDiagram,
         kind,
         resultsStore.diagramScale,
         resultsStore.showDiagramValues,
         leftHand,
-        resultsStore.screen.model?.sections ?? modelStore.sections,
+        modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
         uiStore.unitSystem,
       );
@@ -401,14 +428,14 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
   } else {
     // Normal single diagram
     ctx.diagramGroup = createDiagramGroup3D(
-      visibleElements(resultsStore.screen.model?.elements),
+      visibleElements(),
       projectedNodes,
       r3d.elementForces,
       kind,
       resultsStore.diagramScale,
       resultsStore.showDiagramValues,
       leftHand,
-      resultsStore.screen.model?.sections ?? modelStore.sections,
+      modelStore.sections,
       resultsStore.drawPositiveTowardLocalAxes,
       uiStore.unitSystem,
     );
@@ -416,17 +443,17 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
     publishDiagramState(ctx.diagramGroup.children.length);
 
     // Overlay diagram (comparison)
-    const overlay3D = resultsStore.screen.overlayResults3D;
+    const overlay3D = resultsStore.overlayResults3D;
     if (overlay3D) {
       ctx.overlayDiagramGroup = createDiagramGroup3D(
-        visibleElements(resultsStore.screen.model?.elements),
+        visibleElements(),
         projectedNodes,
         overlay3D.elementForces,
         kind,
         resultsStore.diagramScale,
         false, // don't show values on overlay to avoid clutter
         leftHand,
-        resultsStore.screen.model?.sections ?? modelStore.sections,
+        modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
       );
       // Tint overlay with orange color
@@ -441,6 +468,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         }
       });
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
+      if (import.meta.env.VITE_E2E === '1' && kind === 'momentY' && ctx.overlayDiagramGroup.children.length) {
+        Reflect.set(window, '__overlayMomentPeak', ctx.overlayDiagramGroup.userData.peak);
+      }
     }
   }
 }
@@ -475,6 +505,14 @@ export function renderedShellContour(lists: RenderedLists): boolean {
     object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&
     material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry);
   return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
+}
+
+function axialRangeReader() {
+  const envelope = resultsStore.screen.envelopeActive ? envelopeAxialRanges(resultsStore.screen.envelope3D?.axial) : null;
+  return (member: ElementForces3D) => {
+    if (resultsStore.screen.results3D?.magnitude || hasUnsignedForces(member)) return null;
+    return envelope ? envelope.get(member.elementId) : signedAxialRange(() => computeDiagram3D(member, 'axial'));
+  };
 }
 
 export function syncColorMap3D(ctx: ResultsSyncContext): void {
@@ -532,13 +570,14 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   if (dt === 'axialColor') {
+    const axialRange3D = axialRangeReader();
     clearHeatmapMeshes(ctx);
     forEachElementVisual(ctx, (id, group) => {
       if (group) showOriginalMeshes(group, true);
       const ef = forcesMap.get(id);
-      if (!ef) return;
-      const nAvg = (ef.nStart + ef.nEnd) / 2;
-      const c = axialForceColor(nAvg);
+      const range = ef && axialRange3D(ef);
+      const c = !range ? (modelStore.elements.get(id)?.type === 'truss' ? COLORS.truss : wireframe ? COLORS.frameWire : COLORS.frame)
+        : range.mixed ? 0x895a70 : axialForceColor(Math.sign(range.tension || range.compression || 0));
       if (group) setGroupColor(group, c);
       // The batched wireframe primary is where a plain member's colour lives:
       // without this, axial colours are silently invisible in wireframe.
@@ -634,8 +673,16 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
     ctx.verificationLabelsGroup = null;
   }
 
-  if (resultsStore.screen.diagram !== 'verification') return;
-  if (!verificationStore.hasResults && !verificationStore.hasDemandData) return;
+  const axial = resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D;
+  if (!axial && (resultsStore.screen.diagram !== 'verification' || (!verificationStore.hasResults && !verificationStore.hasDemandData))) return;
+  const forces = new Map(axial ? axial.elementForces.map(ef => [ef.elementId, ef] as const) : []);
+  const axialRange3D = axialRangeReader();
+  const axialLabel = (id: number) => {
+    const ef = forces.get(id);
+    const range = ef && axialRange3D(ef);
+    if (range && !range.mixed) return null;
+    return { text: range ? axialPaintLabel(range, uiStore.unitSystem) : t('whatif.paint.axialUnavailable'), color: '#e8eef4' };
+  };
 
   const project2D = projectFlag();
 
@@ -645,8 +692,8 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
   // Same partial-registry trap as the colour maps: in wireframe the labels
   // would appear only on the handful of members that happen to have a group.
   forEachElementVisual(ctx, (id) => {
-    const v = verificationStore.memberVerdict(id);
-    const label = verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label;
+    const v = axial ? null : verificationStore.memberVerdict(id);
+    const label = v ? verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label : axialLabel(id);
     if (!label) return;
 
     const elem = modelStore.elements.get(id);

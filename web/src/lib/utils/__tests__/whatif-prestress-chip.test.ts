@@ -1,18 +1,22 @@
-/**
- * The what-if panel names each load by its values, in the project's units. A 3D tendon's chip
- * printed its force as the stored kN with no unit («P=500»), beside chips reading «P=50.99 tf».
- */
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import WhatIfLoads from '../../../components/whatif/WhatIfLoads.svelte';
+import { whatIf } from '../../store/whatif.svelte';
+import { modelStore, uiStore } from '../../store';
+import { fmtQ, unitQ } from '../../store/display-units.svelte';
+import { t } from '../../i18n';
 
-const src = readFileSync(fileURLToPath(new URL('../../../components/WhatIfPanel.svelte', import.meta.url)), 'utf8');
-
-describe('the what-if prestress chip', () => {
-  it('formats the tendon force as a force, with its unit', () => {
-    const line = src.split('\n').find((l) => l.includes("l.type === 'prestress3d'"));
-    expect(line).toBeDefined();
-    expect(line).toMatch(/P=\$\{F\(l\.data\.force\b/);
-    expect(line).not.toMatch(/P=\$\{l\.data\.force\}/);
-  });
+it('known wrong result: #2491 identifies original prestress in the project force unit', () => {
+  const units = uiStore.unitSystem;
+  try {
+    modelStore.clear();
+    uiStore.unitSystem = 'MKS';
+    const member = modelStore.addElement(modelStore.addNode(0, 0), modelStore.addNode(4, 0));
+    modelStore.addLoadEntry({ type: 'prestress3d', data: { id: 0, elementId: member, force: 500, eI: 0, eM: 0.2, eJ: 0 } });
+    whatIf.open();
+    whatIf.setLoadFactor(0, 2);
+    const chip = render(WhatIfLoads).body.match(/<div class="wif-item-title[^>]*>(.*?)<\/div>/s)?.[1];
+    expect(chip).toContain('P=' + fmtQ(500, 'force') + ' ' + unitQ('force'));
+    expect(chip).toContain(t('whatif.resp.original'));
+  } finally { whatIf.abandon(); modelStore.clear(); uiStore.unitSystem = units; }
 });

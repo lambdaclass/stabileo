@@ -26,7 +26,27 @@ export function matchesDeclaredQuantity(quantities, relativePath) {
   return quantities.includes(collection) || (!!indexedField && quantities.includes(`${collection}.${indexedField}`));
 }
 
-export function fieldCovered(entry, path, features) {
+export function scopeAllowsQuantity(entry, path, features) {
+  if (!entry.quantityScope) return true;
+  if (path.includes('.equilibrium.') && !(features?.includes('plane2D') && /\.equilibrium\.reactionForceSum\[2\]$/.test(path))) return false;
+  if (path.includes('.resultSummary.') && !/\.resultSummary\.(displacement[XYZ]|displacementResultant|rotation|reactionResultant)\.(minValue|maxValue)$/.test(path)) return false;
+  const scope = path.split('.')[0];
+  return entry.quantityScope === 'thermalLoads' && entry.when?.any?.some(feature => features?.includes(feature + ':' + scope)) === true;
+}
+
+export function thermalTransitionCovered(path, transition) {
+  if (path.endsWith('.diagnosticCodes')) {
+    if (typeof transition?.before !== 'string' || typeof transition.after !== 'string') return false;
+    const before = transition.before.split(/\s+/).filter(Boolean).sort();
+    const after = transition.after.split(/\s+/).filter(Boolean).sort();
+    return JSON.stringify(after) === JSON.stringify([...before, 'warning:thermal_default_assumed'].sort());
+  }
+  return Number.isFinite(transition?.before) && Number.isFinite(transition?.after);
+}
+
+export function fieldCovered(entry, path, features, transition) {
+  if (entry.quantityScope === 'thermalLoads' && (transition || path.endsWith('.diagnosticCodes')) && !thermalTransitionCovered(path, transition)) return false;
+  if (!scopeAllowsQuantity(entry, path, features)) return false;
   if (!Array.isArray(features) || !entry.when || typeof entry.when !== 'object' || Array.isArray(entry.when) || !Array.isArray(entry.quantities)) return false;
   const family = resultFamily(path);
   const loadResult = ['generatedLoads', 'snowDerivation', 'snowResult'].includes(family);

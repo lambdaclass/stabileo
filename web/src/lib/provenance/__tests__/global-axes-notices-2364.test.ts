@@ -14,7 +14,7 @@ const histories = ['linear', 'nonlinear'] as const;
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('known wrong result: #2364 the older #2223 nodal project stays quiet before the planar weight change', () => {
+it('known wrong result: #2364 the older #2223 nodal project without structural stiffness stays quiet, with or without combinations', () => {
   const weightNotice = branchNotices.find(change => change.id === 'exact-plane-self-weight')!;
   for (const analysisMode of modes) {
     for (const analysis of histories) {
@@ -29,7 +29,10 @@ it('known wrong result: #2364 the older #2223 nodal project stays quiet before t
       };
       expect('elements' in legacy).toBe(false);
       for (const snapshot of [legacy, { ...legacy, elements: [] }]) {
-        expect(assessProject(snapshot, stamp, analysisMode).changes).toEqual([]);
+        const combined = { ...snapshot, combinations: [{ id: 1, factors: [{ caseId: 1, factor: 1 }] }] };
+        for (const saved of [combined, snapshot, { ...snapshot, combinations: [] }]) {
+          expect(assessProject(saved, stamp, analysisMode).changes).toEqual([]);
+        }
       }
     }
   }

@@ -780,8 +780,8 @@
     function isAnimating(): boolean {
       const dt = resultsStore.screen.diagram;
       const animDeformed = resultsStore.animateDeformed && dt === 'deformed' && !!resultsStore.screen.results3D;
-      const animMode = dt === 'modeShape' && !!resultsStore.screen.modeDisplacements;
-      const animBuckling = dt === 'bucklingMode' && !!resultsStore.screen.modeDisplacements;
+      const animMode = dt === 'modeShape' && !!resultsStore.modalResult3D;
+      const animBuckling = dt === 'bucklingMode' && !!resultsStore.bucklingResult3D;
       // Despiece is a one-shot pull-apart; keep rendering only while it plays.
       const animDespiece = dt === 'despiece' && !!resultsStore.results3D
         && (performance.now() - despieceStart) < DESPIECE_ANIM_MS + 80;
@@ -948,8 +948,8 @@
       // Animate deformed shape (oscillating scale like 2D viewport)
       const _dt = resultsStore.screen.diagram;
       const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
-      const _animMode = _dt === 'modeShape' && resultsStore.screen.modeDisplacements;
-      const _animBuckling = _dt === 'bucklingMode' && resultsStore.screen.modeDisplacements;
+      const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
+      const _animBuckling = _dt === 'bucklingMode' && resultsStore.bucklingResult3D;
       if (_animDeformed || _animMode || _animBuckling) {
         if (_animMode || _animBuckling) {
           // Mode shapes always animate — syncDeformed handles the sin() internally
@@ -1830,9 +1830,9 @@
     resultsStore.diagramScale;
     resultsStore.showDiagramValues;
     resultsStore.drawPositiveTowardLocalAxes; // rebuild diagrams immediately on toggle (no re-solve)
-    resultsStore.screen.overlayResults3D;
+    resultsStore.overlayResults3D;
     resultsStore.screen.envelopeActive;
-    resultsStore.screen.fullEnvelope3D;
+    resultsStore.screen.envelope3D;
     uiStore.unitSystem; // value labels are in the chosen units
     displayUnits.decimals; // and with the decimals the reader set
     syncDiagrams3D();
@@ -2098,7 +2098,7 @@
       stressMarkerGroup = null;
     }
 
-    if (!sq || !resultsStore.results3D || !initialized) return;
+    if (!sq || !resultsStore.queryable3D || !initialized) return;
 
     stressMarkerGroup = new THREE.Group();
     const pos = new THREE.Vector3(sq.worldX, sq.worldY, sq.worldZ ?? 0);
@@ -3425,7 +3425,7 @@
     }
 
     // ── Stress mode: click on element → stress query ──
-    if (uiStore.selectMode === 'stress' && resultsStore.results3D) {
+    if (uiStore.selectMode === 'stress' && resultsStore.queryable3D) {
       const elemHits = raycaster.intersectObjects(elementsParent.children, true);
       for (const hit of elemHits) {
         const ud = resolveHitUserData(hit);
@@ -3806,10 +3806,10 @@
     }
 
     if (!newHover) {
-      // ─── Diagram hover tooltip ─────────────────────────────────
-      const dt = resultsStore.diagramType;
-      const r3d = resultsStore.results3D;
-      if (r3d && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
+      const query = resultsStore.queryable3D;
+      const dt = query?.diagram;
+      const r3d = query?.results;
+      if (r3d && dt && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
         const diagramHits = raycaster.intersectObjects(resultsParent.children, true);
         let diagramTooltip: string | null = null;
         for (const hit of diagramHits) {
@@ -4388,6 +4388,7 @@
   onmouseleave={handleMouseLeave}
   oncontextmenu={handleContextMenu3D}
 >
+  {#if resultsStore.screen.held}<span class="pending-result" role="status">{t('pro.calculating')}</span>{/if}
   {#if uiStore.planView3D}<PlanViewChip />{/if}
 
   <!-- The despiece, drawn over the scene in screen space (`canvas/free-body.ts`); only while it is on. -->
@@ -4599,7 +4600,7 @@
   <!-- Diagram legend -->
   {#if diagramLegend && resultsStore.screen.results3D}
     <div class="diagram-legend">
-      {#if resultsStore.screen.envelopeActive && resultsStore.screen.fullEnvelope3D}
+      {#if resultsStore.screen.envelopeActive && resultsStore.screen.envelope3D}
         <span class="legend-color" style="background: #4169E1;"></span>
         <span class="legend-text">{t('viewport3d.envPlus')}</span>
         <span class="legend-color" style="background: #E15041; margin-left: 8px;"></span>
@@ -4608,9 +4609,9 @@
         <span class="legend-color" style="background: {diagramLegend.color};"></span>
         <span class="legend-text">{diagramLegend.name}</span>
       {/if}
-      {#if resultsStore.screen.overlayResults3D && resultsStore.screen.overlayLabel}
+      {#if resultsStore.overlayResults3D && resultsStore.overlayLabel}
         <span class="legend-color" style="background: #FFA500; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.screen.overlayLabel)}</span>
+        <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.overlayLabel)}</span>
       {/if}
     </div>
   {/if}
@@ -4719,6 +4720,7 @@
 
 
 <style>
+  .pending-result { position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; background: var(--st-surface); color: var(--st-text); padding: 0.25rem 0.5rem; }
   .viewport3d-wrapper {
     width: 100%;
     height: 100%;

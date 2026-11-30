@@ -437,17 +437,14 @@ export function applyElementVisibility(
 
 // ─── Supports ────────────────────────────────────────────────
 
-const displayedSceneModel = () => resultsStore.screen.model ?? modelStore.model;
-
 export function syncSupports(ctx: SceneSyncContext): void {
-  const model = displayedSceneModel();
   if (!ctx.initialized) return;
   // Turned off by the reader (Settings › Model), or standing on a hidden node.
   const storeSupports = !uiStore.showSupports
-    ? new Map([...model.supports].filter(() => false))
+    ? new Map([...modelStore.supports].filter(() => false))
     : viewVisibility.active
-      ? new Map([...model.supports].filter(([, s]) => !viewVisibility.isNodeHidden(s.nodeId)))
-      : model.supports;
+      ? new Map([...modelStore.supports].filter(([, s]) => !viewVisibility.isNodeHidden(s.nodeId)))
+      : modelStore.supports;
   const project2D = projectFlag();
 
   // Remove stale
@@ -463,7 +460,7 @@ export function syncSupports(ctx: SceneSyncContext): void {
   // every tick, so without the per-support signature it disposed+recreated EVERY
   // gizmo each frame; now an unchanged support is left untouched.
   for (const [id, sup] of storeSupports) {
-    const node = model.nodes.get(sup.nodeId);
+    const node = modelStore.nodes.get(sup.nodeId);
     if (!node) continue;
 
     // Determine gizmo type: if dofRestraints present, derive visual type
@@ -731,7 +728,7 @@ const LOAD_DIMMED = 0x5d6d7a;
  * a load drawn node to node sat off where it acts. Null when the member has no segment.
  */
 export function loadStationInScene(elementId: number, s: number | undefined, project2D: boolean): { x: number; y: number; z: number } | null {
-  const seg = loadedSegment(displayedSceneModel() as never, elementId);
+  const seg = loadedSegment(modelStore.model as never, elementId);
   if (!seg) return null;
   const t = s === undefined ? 1 : Math.min(1, Math.max(0, s / seg.L));
   const p = [0, 1, 2].map((k) => seg.I[k]! + (seg.J[k]! - seg.I[k]!) * t);
@@ -739,7 +736,6 @@ export function loadStationInScene(elementId: number, s: number | undefined, pro
 }
 
 export function loadsSignature(project2D: boolean): string {
-  const model = displayedSceneModel();
   const parts: (string | number)[] = [
     uiStore.showLoads3D ? 1 : 0,
     uiStore.hideLoadsWithDiagram ? 1 : 0,
@@ -754,13 +750,12 @@ export function loadsSignature(project2D: boolean): string {
     uiStore.unitSystem, JSON.stringify(displayUnits.decimals), uiStore.loadArrowScale,
   ];
   const np = (id: number | undefined): string => {
-    const n = id != null ? model.nodes.get(id) : undefined;
+    const n = id != null ? modelStore.nodes.get(id) : undefined;
     return n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
   };
-  const positions = (ids: readonly number[]) => JSON.stringify(ids.map(np));
-  for (const load of model.loads) {
+  for (const load of modelStore.loads) {
     const d = load.data as unknown as Record<string, number | undefined>;
-    parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1, model.loadCases));
+    parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1));
     // Every drawing placed by nodes holds their positions, or it stays where a moved node left it:
     // a tendon (its profile also along the member's z, so the roll and section rotation), a
     // member's temperature, a slab's, an imposed displacement.
@@ -769,27 +764,26 @@ export function loadsSignature(project2D: boolean): string {
     } else if (load.type === 'distributed' || load.type === 'distributed3d'
       || load.type === 'pointOnElement' || load.type === 'pointOnElement3d'
       || load.type === 'thermal' || load.type === 'prestress3d') {
-      const elem = model.elements.get(d.elementId as number);
+      const elem = modelStore.elements.get(d.elementId as number);
       // element endpoints + (for distributed3d) the local frame that orients qY/qZ
-      parts.push(elem ? positions([elem.nodeI, elem.nodeJ]) : '_',
+      parts.push(elem ? np(elem.nodeI) + np(elem.nodeJ) : '_',
         elem?.localYx ?? '', elem?.localYy ?? '', elem?.localYz ?? '', elem?.rollAngle ?? '',
         // A rigid end offset moves the segment a member load is drawn on.
         elem?.offset ? JSON.stringify(elem.offset) : '',
         // Local loads are drawn along the displayed axes: section rotation and convention.
-        elem ? (model.sections.get(elem.sectionId)?.rotation ?? 0) : '', uiStore.axisConvention3D,
+        elem ? (modelStore.sections.get(elem.sectionId)?.rotation ?? 0) : '', uiStore.axisConvention3D,
         (d as { frame?: string }).frame ?? '', (d as { qXI?: number }).qXI ?? '', (d as { qXJ?: number }).qXJ ?? '');
     } else if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
-      const shell = (d as { on?: string }).on === 'plate' ? model.plates.get(d.quadId as number) : model.quads.get(d.quadId as number);
-      parts.push(shell ? positions(shell.nodes) : '_');
+      const shell = (d as { on?: string }).on === 'plate' ? modelStore.plates.get(d.quadId as number) : modelStore.quads.get(d.quadId as number);
+      parts.push(shell ? shell.nodes.map((nid: number) => np(nid)).join('') : '_');
     }
   }
   // Load zones: their name and their outline where it is.
-  for (const g of model.groups.values()) if (g.kind === 'loadZone') parts.push('zone', g.name, (g.members.nodes ?? []).map(np).join(';'));
+  for (const g of modelStore.model.groups.values()) if (g.kind === 'loadZone') parts.push('zone', g.name, (g.members.nodes ?? []).map(np).join(';'));
   return parts.join('|');
 }
 
 export function syncLoads(ctx: SceneSyncContext): void {
-  const model = displayedSceneModel();
   if (!ctx.initialized) return;
   const project2D = projectFlag();
 
@@ -812,9 +806,9 @@ export function syncLoads(ctx: SceneSyncContext): void {
   const drawView = currentLoadDrawView();
   if (!loadsLayerDrawn(drawView)) return;
 
-  const loads = model.loads;
+  const loads = modelStore.loads;
   // A load zone is drawn before anything loads it: it is drawn to be loaded.
-  if (loads.length === 0 && ![...model.groups.values()].some((g) => g.kind === 'loadZone')) return;
+  if (loads.length === 0 && ![...modelStore.model.groups.values()].some((g) => g.kind === 'loadZone')) return;
 
   // Compute max force magnitude for scaling
   let maxForce = 0;
@@ -862,7 +856,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
 
   // Color helper
   function getCaseColor(caseId: number | undefined): number {
-    const hex = modelStore.getLoadCaseColor(caseId ?? 1, model.loadCases);
+    const hex = modelStore.getLoadCaseColor(caseId ?? 1);
     return parseInt(hex.replace('#', ''), 16);
   }
 
@@ -877,7 +871,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
     batch.own(load.data.id, selected.size === 0 ? null : selected.has(load.data.id) ? COLORS.nodeSelected : LOAD_DIMMED);
 
     if (load.type === 'nodal') {
-      const node = model.nodes.get(load.data.nodeId);
+      const node = modelStore.nodes.get(load.data.nodeId);
       if (!node) continue;
       const pos = projectNodeToScene(node, project2D);
       const vertical = get2DDisplayNodalLoadVertical(load.data);
@@ -891,7 +885,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
         cc,
       );
     } else if (load.type === 'nodal3d') {
-      const node = model.nodes.get(load.data.nodeId);
+      const node = modelStore.nodes.get(load.data.nodeId);
       if (!node) continue;
       const d = load.data;
       batch.addNodalLoadArrow(
@@ -903,10 +897,10 @@ export function syncLoads(ctx: SceneSyncContext): void {
         cc,
       );
     } else if (load.type === 'distributed') {
-      const elem = model.elements.get(load.data.elementId);
+      const elem = modelStore.elements.get(load.data.elementId);
       if (!elem) continue;
-      const nI = model.nodes.get(elem.nodeI);
-      const nJ = model.nodes.get(elem.nodeJ);
+      const nI = modelStore.nodes.get(elem.nodeI);
+      const nJ = modelStore.nodes.get(elem.nodeJ);
       if (!nI || !nJ) continue;
       const posI = projectNodeToScene(nI, project2D);
       const posJ = projectNodeToScene(nJ, project2D);
@@ -917,10 +911,10 @@ export function syncLoads(ctx: SceneSyncContext): void {
         maxQ, 'Z', undefined, cc,
       );
     } else if (load.type === 'distributed3d') {
-      const elem = model.elements.get(load.data.elementId);
+      const elem = modelStore.elements.get(load.data.elementId);
       if (!elem) continue;
-      const nI = model.nodes.get(elem.nodeI);
-      const nJ = model.nodes.get(elem.nodeJ);
+      const nI = modelStore.nodes.get(elem.nodeI);
+      const nJ = modelStore.nodes.get(elem.nodeJ);
       if (!nI || !nJ) continue;
       // Compute local axes to get the actual ey/ez directions in global coordinates
       const posI = { id: 0, x: nI.x, y: nI.y, z: nI.z ?? 0 } as SolverNode3D;
@@ -932,7 +926,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
       // The axes the user sees and types the load along: the analysis roll
       // (element roll + section rotation) and the chosen convention.
       const localAxes = computeLocalAxes3D(posI, posJ, elemLocalY,
-        (elem.rollAngle ?? 0) + (model.sections.get(elem.sectionId)?.rotation ?? 0),
+        (elem.rollAngle ?? 0) + (modelStore.sections.get(elem.sectionId)?.rotation ?? 0),
         uiStore.axisConvention3D === 'leftHand');
       const ey = { x: localAxes.ey[0], y: localAxes.ey[1], z: localAxes.ey[2] };
       const ez = { x: localAxes.ez[0], y: localAxes.ez[1], z: localAxes.ez[2] };
@@ -979,9 +973,9 @@ export function syncLoads(ctx: SceneSyncContext): void {
     else if (load.type === 'surface3d') {
       const d = load.data;
       const onPlate = d.on === 'plate';
-      const shell = onPlate ? model.plates.get(d.quadId) : model.quads.get(d.quadId);
+      const shell = onPlate ? modelStore.plates.get(d.quadId) : modelStore.quads.get(d.quadId);
       if (!shell) continue;
-      const ns = shell.nodes.map((nid: number) => model.nodes.get(nid));
+      const ns = shell.nodes.map((nid: number) => modelStore.nodes.get(nid));
       if (ns.some((n: any) => !n)) continue;
       // The fill a click takes is the part the load covers (a rectangle, a range), not the whole
       // shell: a load on a rectangle of a slab claimed every click on the slab.
@@ -1000,10 +994,10 @@ export function syncLoads(ctx: SceneSyncContext): void {
     // pointOnElement (2D): draw the applied load in its actual local direction
     // instead of a hard-coded downward arrow.
     else if (load.type === 'pointOnElement') {
-      const elem = model.elements.get(load.data.elementId);
+      const elem = modelStore.elements.get(load.data.elementId);
       if (!elem) continue;
-      const nI = model.nodes.get(elem.nodeI);
-      const nJ = model.nodes.get(elem.nodeJ);
+      const nI = modelStore.nodes.get(elem.nodeI);
+      const nJ = modelStore.nodes.get(elem.nodeJ);
       if (!nI || !nJ) continue;
       const L = Math.sqrt((nJ.x-nI.x)**2 + (nJ.y-nI.y)**2 + ((nJ.z??0)-(nI.z??0))**2);
       const t = L > 0 ? load.data.a / L : 0.5;
@@ -1040,10 +1034,10 @@ export function syncLoads(ctx: SceneSyncContext): void {
     // pointOnElement3d: resolve the local Y/Z load components into global space
     // using the element's local frame, then draw the resulting arrow.
     else if (load.type === 'pointOnElement3d') {
-      const elem = model.elements.get(load.data.elementId);
+      const elem = modelStore.elements.get(load.data.elementId);
       if (!elem) continue;
-      const nI = model.nodes.get(elem.nodeI);
-      const nJ = model.nodes.get(elem.nodeJ);
+      const nI = modelStore.nodes.get(elem.nodeI);
+      const nJ = modelStore.nodes.get(elem.nodeJ);
       if (!nI || !nJ) continue;
       // At a from the start of the flexible segment, as the engine places it (past a rigid offset).
       const at = loadStationInScene(load.data.elementId, load.data.a, project2D);
@@ -1051,7 +1045,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
       const { x: px, y: py, z: pz } = at;
 
       // The axes the user sees and types the load along (model/member-load-axes.ts).
-      const localAxes = memberLoadAxes(elem, model.nodes, model.sections, uiStore.axisConvention3D === 'leftHand');
+      const localAxes = memberLoadAxes(elem, modelStore.nodes, modelStore.sections, uiStore.axisConvention3D === 'leftHand');
       if (!localAxes) continue;
       // Its force and moment, local or global, as the solve reads them; the axes already carry the
       // displayed convention.
@@ -1066,8 +1060,8 @@ export function syncLoads(ctx: SceneSyncContext): void {
     }
     // A temperature or an initial strain: said at the member's middle.
     else if (load.type === 'thermal') {
-      const elem = model.elements.get(load.data.elementId);
-      const nI = elem && model.nodes.get(elem.nodeI), nJ = elem && model.nodes.get(elem.nodeJ);
+      const elem = modelStore.elements.get(load.data.elementId);
+      const nI = elem && modelStore.nodes.get(elem.nodeI), nJ = elem && modelStore.nodes.get(elem.nodeJ);
       if (!elem || !nI || !nJ) continue;
       const a = projectNodeToScene(nI, project2D), b = projectNodeToScene(nJ, project2D);
       const d = load.data;
@@ -1086,15 +1080,15 @@ export function syncLoads(ctx: SceneSyncContext): void {
     }
     // A tendon: its profile along the member, and its force.
     else if (load.type === 'prestress3d') {
-      const elem = model.elements.get(load.data.elementId);
-      const nI = elem && model.nodes.get(elem.nodeI), nJ = elem && model.nodes.get(elem.nodeJ);
+      const elem = modelStore.elements.get(load.data.elementId);
+      const nI = elem && modelStore.nodes.get(elem.nodeI), nJ = elem && modelStore.nodes.get(elem.nodeJ);
       if (!elem || !nI || !nJ) continue;
       const a = projectNodeToScene(nI, project2D), b = projectNodeToScene(nJ, project2D);
       let ax;
       try {
         ax = computeLocalAxes3D({ id: 0, x: nI.x, y: nI.y, z: nI.z ?? 0 }, { id: 0, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 },
           elem.localYx !== undefined ? { x: elem.localYx, y: elem.localYy ?? 0, z: elem.localYz ?? 0 } : undefined,
-          (elem.rollAngle ?? 0) + (model.sections.get(elem.sectionId)?.rotation ?? 0));
+          (elem.rollAngle ?? 0) + (modelStore.sections.get(elem.sectionId)?.rotation ?? 0));
       } catch { continue; }
       const pts = Array.from({ length: 13 }, (_, k) => {
         const t = k / 12, e = tendonEccentricity(load.data, t);
@@ -1105,8 +1099,8 @@ export function syncLoads(ctx: SceneSyncContext): void {
     }
     // A slab's temperature: said at its middle.
     else if (load.type === 'thermalQuad3d') {
-      const quad = load.data.on === 'plate' ? model.plates.get(load.data.quadId) : model.quads.get(load.data.quadId);
-      const ns = quad?.nodes.map((nid: number) => model.nodes.get(nid));
+      const quad = load.data.on === 'plate' ? modelStore.plates.get(load.data.quadId) : modelStore.quads.get(load.data.quadId);
+      const ns = quad?.nodes.map((nid: number) => modelStore.nodes.get(nid));
       if (!quad || !ns || ns.some((n) => !n)) continue;
       const ps = (ns as Array<{ x: number; y: number; z?: number }>).map((n) => projectNodeToScene(n as never, project2D));
       batch.markArea(ps);
@@ -1117,7 +1111,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
     }
     // An imposed displacement: an arrow along it at the node, and its values.
     else if (load.type === 'displacement3d') {
-      const node = model.nodes.get(load.data.nodeId);
+      const node = modelStore.nodes.get(load.data.nodeId);
       if (!node) continue;
       const p = projectNodeToScene(node, project2D);
       const d = load.data;
@@ -1134,9 +1128,9 @@ export function syncLoads(ctx: SceneSyncContext): void {
 
   // Load zones: their outline, closed, and their name (`floor-definitions.ts`).
   if (!project2D) {
-    for (const g of model.groups.values()) {
+    for (const g of modelStore.model.groups.values()) {
       if (g.kind !== 'loadZone') continue;
-      const pts = (g.members.nodes ?? []).map((id) => model.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n)
+      const pts = (g.members.nodes ?? []).map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n)
         .map((n) => projectNodeToScene(n as never, project2D));
       if (pts.length < 3) continue;
       batch.addPolyline([...pts, pts[0]!], COLORS.load);

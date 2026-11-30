@@ -27,8 +27,9 @@
   import { projectNode, to2D, to3D } from '../lib/geometry/plane-projection';
   import { placementStore } from '../lib/store/placement.svelte';
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
-  import { drawDiagrams, drawEnvelopeDiagrams, envelopeRangeAt, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
-  import { computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
+  import { drawDiagrams, drawEnvelopeDiagrams, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
+  import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../lib/viewport/axial-paint';
+  import { computeElementDiagram, computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { solverBendingForces2D } from '../lib/engine/transverse-sign-2d';
   import { effectiveBendingInertia } from '../lib/engine/solver-service';
@@ -37,7 +38,7 @@
   import { drawFreeBody, screenPieces, freeBodyFocus, freeBodyGap } from '../lib/canvas/free-body';
   import { freeBodyActions2D } from '../lib/canvas/free-body-2d';
   import { despieceElementSpan, remapLoadSpanToShrunk, distributedResultantForces, DESPIECE_LOAD_COLOR } from '../lib/canvas/draw-despiece';
-  import { displayedLoads2D, despieceNote2D, loadsBesideReactions2D } from '../lib/store/displayed-loads-2d';
+  import { displayedLoads2D, despieceNote2D } from '../lib/store/displayed-loads-2d';
   import { despieceDrawsActions, despieceNoteText } from '../lib/store/displayed-loads-3d';
   import { drawDistributedLoads, drawPointLoadsOnElements, drawThermalLoads, drawMovingLoadAxles, drawMomentSymbol, computeLoadDirection } from '../lib/canvas/draw-loads';
   import { segmentToBoxes } from '../lib/canvas/label-layout';
@@ -92,6 +93,8 @@
   import { toolStretch } from '../lib/model/loads/load-stretch';
   import { resolveNodePlacement2D, type NodePlacement } from '../lib/viewport/node-placement';
   import { modeDrawGeometry } from '../lib/engine/second-order/mode-geometry';
+  import { queryInMode, type DiagramQuery } from '../lib/canvas/diagram-query';
+  import type { DiagramType } from '../lib/store/results.svelte';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -119,39 +122,10 @@
   // Box selection state
   let boxSelect: { startX: number; startY: number; endX: number; endY: number } | null = null;
 
-  // Diagram query state (click on diagram to see value)
-  let diagramQuery: { elementId: number; t: number; value: number; bounds?: [number, number]; worldX: number; worldY: number } | null = null;
+  let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; bounds?: [number, number]; lines?: string[] } | null = null;
-
-  function activeEnvelope() {
-    const shown = frameScreen();
-    return shown.envelopeActive ? shown.fullEnvelope
-      : resultsStore.movingLoadShowEnvelope ? resultsStore.movingLoadEnvelope?.fullEnvelope : null;
-  }
-
-  function envelopeSources(moving: boolean) {
-    return moving ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) : frameScreen().envelopeSources.values();
-  }
-
-  function diagramProbe(kind: DiagramKind, id: number, station: number) {
-    const envelope = activeEnvelope();
-    if (!envelope) {
-      const forces = forcesForFrame(id);
-      return forces ? { value: diagramPointValue(kind, station, forces), bounds: undefined } : null;
-    }
-    const moving = !frameScreen().envelopeActive;
-    const states = envelopeSources(moving);
-    const bounds = envelopeRangeAt(envelope[kind], id, station, states, moving);
-    return { value: bounds?.[0] ?? null, bounds: bounds ?? undefined };
-  }
-
-  function rangeLines(kind: DiagramKind, bounds: [number, number]) {
-    const quantity = kind === 'moment' ? 'moment' : 'force';
-    const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
-    return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
-  }
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
 
   function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
     try {
@@ -193,10 +167,9 @@
 
   // Clear diagram query/hover when results or diagram type changes
   $effect(() => {
-    resultsStore.screen.diagram;
-    resultsStore.screen.results;
-    activeEnvelope();
-    diagramQuery = null;
+    resultsStore.diagramType;
+    resultsStore.results;
+    clickedQuery = null;
     diagramHover = null;
   });
 
@@ -205,6 +178,10 @@
     if (uiStore.selectMode !== 'stress') {
       resultsStore.stressQuery = null;
     }
+  });
+  $effect(() => {
+    uiStore.selectMode;
+    invalidate();
   });
   $effect(() => {
     if (!resultsStore.results && uiStore.selectMode === 'stress' && !uiStore.liveCalc) {
@@ -219,7 +196,7 @@
 
   /** Get a node projected to the current 2D drawing plane. */
   function getProjectedNode(id: number) {
-    const n = modelForFrame().nodes.get(id);
+    const n = modelStore.getNode(id);
     return n ? project2DNode(n) : undefined;
   }
 
@@ -239,14 +216,13 @@
    * screen shows. Outside an export they read the stores, as before.
    */
   let exportFrame: ExportFrame | null = null;
-  const frameScreen = () => resultsStore.screenFor(exportFrame !== null);
   const dtNow = () => (exportFrame ? diagramFor(exportFrame.content) : resultsStore.screen.diagram);
-  const resNow = () => frameScreen().results;
-  const forcesForFrame = (id: number) => resNow()?.elementForces.find(f => f.elementId === id);
-  const displacementForFrame = (id: number) => resNow()?.displacements.find(d => d.nodeId === id);
-  const screenModel = $derived(resultsStore.screen.model ?? modelStore.model);
-  const modelForFrame = () => exportFrame ? modelStore.model : screenModel;
-  const HELD_DIM_MS = 250;
+  const resNow = () => (exportFrame ? resultsStore.results : resultsStore.screen.results);
+  const displayModel = () => (!exportFrame && resultsStore.screen.model) || modelStore;
+  const resultNode = (id: number) => {
+    const node = displayModel().nodes.get(id);
+    return node && project2DNode(node);
+  };
   const valuesNow = () => (exportFrame ? exportFrame.options.values : resultsStore.showDiagramValues);
   const reactionsNow = () => (exportFrame
     ? exportFrame.content === 'reactions' || exportFrame.content === 'despiece'
@@ -294,19 +270,15 @@
     }
   }
 
-  function shownPlanarMode() {
-    const kind = dtNow();
-    return kind === 'modeShape' || kind === 'bucklingMode' ? frameScreen().planarMode : null;
-  }
-
   /** Recalculate whether continuous animation is needed and start/stop the loop. */
   function updateAnimating() {
     const wasAnimating = animating;
     animating =
       (resultsStore.ilAnimating && !!resultsStore.influenceLine) ||
       (resultsStore.animateDeformed && dtNow() === 'deformed' && !!resNow()) ||
-      !!shownPlanarMode() ||
-      (dtNow() === 'despiece' && !!resNow() && (performance.now() - despieceStart) < DESPIECE_ANIM_MS);
+      (resultsStore.diagramType === 'modeShape' && !!resultsStore.modalResult) ||
+      (resultsStore.diagramType === 'bucklingMode' && !!resultsStore.bucklingResult) ||
+      (resultsStore.diagramType === 'despiece' && !!resultsStore.results && (performance.now() - despieceStart) < DESPIECE_ANIM_MS);
     // If we just became animating, kick the loop
     if ((animating || uiStore.continuousRendering) && !wasAnimating && rafId === null) {
       rafId = requestAnimationFrame(drawOnce);
@@ -326,15 +298,12 @@
   $effect(() => { resultsStore.results; resultsStore.diagramType; invalidate(); });
   $effect(() => {
     resultsStore.screen.results; resultsStore.screen.diagram; resultsStore.screen.showReactions;
-    const held = resultsStore.screen.held;
+    resultsStore.screen.held;
     invalidate();
-    if (!held) return;
-    const dim = setTimeout(invalidate, HELD_DIM_MS + 20);
-    return () => clearTimeout(dim);
   });
   // Despiece: restart the pull-apart animation whenever the view (re)activates.
   $effect(() => {
-    if (resultsStore.screen.diagram === 'despiece') {
+    if (resultsStore.diagramType === 'despiece') {
       despieceStart = performance.now();
       updateAnimating();
       invalidate();
@@ -355,7 +324,7 @@
     invalidate();
   });
   $effect(() => { resultsStore.influenceLine; influenceTool.envelope; invalidate(); });
-  $effect(() => { resultsStore.screen.overlayResults; resultsStore.screen.overlayLabel; invalidate(); });
+  $effect(() => { resultsStore.overlayResults; resultsStore.overlayLabel; invalidate(); });
   $effect(() => { resultsStore.movingLoadEnvelope; resultsStore.activeMovingLoadPosition; resultsStore.movingLoadShowEnvelope; invalidate(); });
   $effect(() => { resultsStore.modalResult; resultsStore.activeModeIndex; invalidate(); });
   $effect(() => { resultsStore.bucklingResult; resultsStore.activeBucklingMode; invalidate(); });
@@ -385,7 +354,7 @@
   $effect(() => { uiStore.showNodeLabels; uiStore.showElementLabels; uiStore.showLengths; invalidate(); });
   $effect(() => { uiStore.elementColorMode; invalidate(); });
   // Each member's group, only while colouring by group.
-  const memberGroups = $derived(uiStore.elementColorMode === 'byGroup' ? firstGroupIndex([...screenModel.groups.values()].filter((g) => g.kind !== 'floorLoad')) : null);
+  const memberGroups = $derived(uiStore.elementColorMode === 'byGroup' ? firstGroupIndex([...modelStore.model.groups.values()].filter((g) => g.kind !== 'floorLoad')) : null);
   $effect(() => { void memberGroups; invalidate(); });
   $effect(() => { uiStore.localAxesMode3D; uiStore.elementSelectionManual; invalidate(); });
   $effect(() => { uiStore.hideLoadsWithDiagram; invalidate(); });
@@ -420,23 +389,21 @@
 
   // Draw context helper for canvas renderers
   function makeDrawContext() {
-    const drawnModel = modelForFrame();
     return {
       ctx: ctx!,
       worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
-      getNode: (id: number) => { const n = drawnModel.nodes.get(id); return n ? project2DNode(n) : undefined; },
-      isNodeHidden: (id: number) => viewVisibility.isNodeHidden(id),
+      getNode: resultNode,
       // A hidden member is not drawn: no diagram, no deformed shape, no loads on it.
       getElement: (id: number) => {
-        const elem = viewVisibility.isElementHidden(id) ? undefined : drawnModel.elements.get(id);
+        const elem = viewVisibility.isElementHidden(id) ? undefined : displayModel().elements.get(id);
         return elem ? { nodeI: elem.nodeI, nodeJ: elem.nodeJ, materialId: elem.materialId, sectionId: elem.sectionId, type: elem.type } : undefined;
       },
       getMaterial: (id: number) => {
-        const mat = drawnModel.materials.get(id);
+        const mat = displayModel().materials.get(id);
         return mat ? { e: mat.e } : undefined;
       },
       getSection: (id: number) => {
-        const sec = drawnModel.sections.get(id);
+        const sec = displayModel().sections.get(id);
         // 2D bending uses effective inertia (accounts for section rotation via Mohr)
         return sec ? { iz: effectiveBendingInertia(sec) } : undefined;
       },
@@ -471,11 +438,10 @@
    * tail and running straight through the node it was applied to.
    */
   function memberScreenSegments(): { x1: number; y1: number; x2: number; y2: number }[] {
-    const drawnModel = modelForFrame();
     const segs: { x1: number; y1: number; x2: number; y2: number }[] = [];
-    for (const el of drawnModel.elements.values()) {
-      const a = drawnModel.nodes.get(el.nodeI);
-      const b = drawnModel.nodes.get(el.nodeJ);
+    for (const el of modelStore.elements.values()) {
+      const a = modelStore.getNode(el.nodeI);
+      const b = modelStore.getNode(el.nodeJ);
       if (!a || !b) continue;
       const pa = project2DNode(a);
       const pb = project2DNode(b);
@@ -484,7 +450,7 @@
       segs.push({ x1: sa.x, y1: sa.y, x2: sb.x, y2: sb.y });
     }
     if (nodeLabelsNow()) {
-      for (const n of drawnModel.nodes.values()) {
+      for (const n of modelStore.nodes.values()) {
         const pn = project2DNode(n);
         const s = uiStore.worldToScreen(pn.x, pn.y);
         segs.push({ x1: s.x, y1: s.y - 12, x2: s.x + 14, y2: s.y + 2 });
@@ -515,7 +481,7 @@
   onMount(() => {
     const unregisterFigures = registerFigure2D({
       render: renderExportFrame,
-      nodes: () => [...modelStore.model.nodes.values()].filter((n) => !viewVisibility.isNodeHidden(n.id)).map((n) => project2DNode(n)),
+      nodes: () => [...modelStore.nodes.values()].filter((n) => !viewVisibility.isNodeHidden(n.id)).map((n) => project2DNode(n)),
     });
     ctx = canvas.getContext('2d')!;
     // Text on the drawing follows the reader's label size (Settings › Model).
@@ -535,7 +501,7 @@
 
     // Listen for zoom-to-fit events (same mechanism as Viewport3D)
     const handleZoomToFitEvent = (retries = 3) => {
-      if (modelStore.model.nodes.size === 0) return;
+      if (modelStore.nodes.size === 0) return;
       /*
        * Wait for the canvas to have its final size before framing against it.
        *
@@ -556,7 +522,7 @@
         requestAnimationFrame(() => handleZoomToFitEvent(retries - 1));
         return;
       }
-      const projected = [...modelStore.model.nodes.values()].map(n => project2DNode(n));
+      const projected = [...modelStore.nodes.values()].map(n => project2DNode(n));
       uiStore.zoomToFit(projected, canvas.width, canvas.height);
       invalidate();
     };
@@ -570,21 +536,21 @@
     const onZoomToSelection = () => {
       const ids = new Set<number>(uiStore.selectedNodes);
       for (const id of uiStore.selectedElements) {
-        const e = modelStore.model.elements.get(id);
+        const e = modelStore.elements.get(id);
         if (e) { ids.add(e.nodeI); ids.add(e.nodeJ); }
       }
       for (const id of uiStore.selectedSupports) {
-        const sup = modelStore.model.supports.get(id);
+        const sup = modelStore.supports.get(id);
         if (sup) ids.add(sup.nodeId);
       }
-      for (const load of modelStore.model.loads) {
+      for (const load of modelStore.loads) {
         if (!uiStore.selectedLoads.has(load.data.id)) continue;
         const d = load.data as { nodeId?: number; elementId?: number };
         if (d.nodeId !== undefined) ids.add(d.nodeId);
-        const e = d.elementId !== undefined ? modelStore.model.elements.get(d.elementId) : undefined;
+        const e = d.elementId !== undefined ? modelStore.elements.get(d.elementId) : undefined;
         if (e) { ids.add(e.nodeI); ids.add(e.nodeJ); }
       }
-      const pts = [...ids].map((id) => modelStore.model.nodes.get(id)).filter((n) => !!n).map((n) => project2DNode(n!));
+      const pts = [...ids].map((id) => modelStore.getNode(id)).filter((n) => !!n).map((n) => project2DNode(n!));
       if (!pts.length) return;
       uiStore.zoomToFit(pts, canvas.width, canvas.height);
       invalidate();
@@ -619,15 +585,13 @@
   let lastFrameTime = 0;
 
   function draw() {
-    const drawnModel = modelForFrame();
     if (!ctx) return;
     const shown = resNow();
-    const probe = import.meta.env.VITE_E2E === '1' && !exportFrame && new URLSearchParams(location.search).has('e2e');
-    if (probe) {
-      canvas.dataset.paintedResults = 'false';
+    if (import.meta.env.VITE_E2E === '1' && !exportFrame) {
       canvas.dataset.paintedDiagram = 'none';
-      delete canvas.dataset.paintedMoment;
-      canvas.dataset.paintedHold = String(resultsStore.screen.held);
+      delete canvas.dataset.paintedPeak;
+      delete canvas.dataset.overlayPeak;
+      canvas.dataset.paintedHeld = String(resultsStore.screen.held);
     }
 
     /*
@@ -664,7 +628,6 @@
 
     // Advance IL animation
     const now = performance.now();
-    const resultOpacity = resultsStore.screen.held && !exportFrame && now - resultsStore.screen.heldSince > HELD_DIM_MS ? 0.45 : 1;
     if (resultsStore.ilAnimating && resultsStore.influenceLine && lastFrameTime > 0) {
       const dt = (now - lastFrameTime) / 1000; // seconds
       const speed = resultsStore.ilAnimSpeed * 0.3; // base: ~3.3s to traverse
@@ -699,14 +662,18 @@
     const colorMapOverrides = new Map<number, string>();
     // The value behind each member's colour, for its label when values are shown.
     let colorMapValues: { values: Map<number, number>; kind: string } | null = null;
+    const axialLabels = new Map<number, { text: string; color: string }>();
     if (shown && dtNow() === 'axialColor') {
       // Axial color: blue = compression, red = tension, intensity by magnitude
-      let globalMaxN = 0;
-      for (const ef of shown.elementForces) {
-        const absN = Math.max(Math.abs(ef.nStart), Math.abs(ef.nEnd));
-        if (absN > globalMaxN) globalMaxN = absN;
-      }
-      if (globalMaxN > 1e-10) {
+      const signed = resultsStore.screen.envelopeActive ? envelopeAxialRanges(resultsStore.screen.envelope2D?.axial) : null;
+      const ranges = shown.elementForces.flatMap(ef => {
+        const range = signed ? signed.get(ef.elementId) : signedAxialRange(() => computeElementDiagram('axial', ef, 0, 0, ef.length, 0));
+        if (range) return [{ id: ef.elementId, ...range }];
+        axialLabels.set(ef.elementId, { text: t('whatif.paint.axialUnavailable'), color: '#e8eef4' });
+        return [];
+      });
+      const globalMaxN = ranges.reduce((m, r) => Math.max(m, r.peak), 0);
+      if (globalMaxN > 0) {
         const axTheme = canvasTheme();
         /*
          * Tension and compression are the palette's, not screen primaries.
@@ -729,15 +696,12 @@
           const g = (i: number, base: number) => Math.round(rgb[i] * n + base * (1 - n));
           return `rgb(${g(0, 143)},${g(1, 163)},${g(2, 179)})`;
         };
-        for (const ef of shown.elementForces) {
-          const avgN = (ef.nStart + ef.nEnd) / 2;
-          const intensity = Math.min(Math.abs(avgN) / globalMaxN, 1.0);
-          if (avgN > 0.001) {
-            colorMapOverrides.set(ef.elementId, mix(tensionRgb, intensity));
-          } else if (avgN < -0.001) {
-            colorMapOverrides.set(ef.elementId, mix(compressionRgb, intensity));
-          } else {
-            colorMapOverrides.set(ef.elementId, axTheme.neutralMember);
+        for (const range of ranges) {
+          const { id, tension, mixed, peak } = range;
+          const rgb = mixed ? tensionRgb.map((v, i) => (v + compressionRgb[i]) / 2) : tension > 0 ? tensionRgb : compressionRgb;
+          colorMapOverrides.set(id, peak > 0 ? mix(rgb, peak / globalMaxN) : axTheme.neutralMember);
+          if (peak > 0) {
+            axialLabels.set(id, { text: axialPaintLabel(range, uiStore.unitSystem), color: mixed ? '#e8eef4' : tension > 0 ? '#ff6b6b' : '#6bc5ff' });
           }
         }
       }
@@ -748,10 +712,10 @@
 
       if (kind === 'stressRatio' || kind === 'vonMises' || kind === 'sigmaMax' || kind === 'tauMax') {
         for (const ef of shown.elementForces) {
-          const elem = drawnModel.elements.get(ef.elementId);
+          const elem = displayModel().elements.get(ef.elementId);
           if (!elem) continue;
-          const sec = drawnModel.sections.get(elem.sectionId);
-          const mat = drawnModel.materials.get(elem.materialId);
+          const sec = displayModel().sections.get(elem.sectionId);
+          const mat = displayModel().materials.get(elem.materialId);
           /*
            * `fy` is required by the RATIO alone — it is the denominator. Von
            * Mises, the normal stress and the shear stress are absolute
@@ -815,8 +779,9 @@
     }
 
     // Pre-compute bar count per node (for hinge offset logic)
+    const paintedModel = displayModel();
     const nodeBarCount = new Map<number, number>();
-    for (const elem of drawnModel.elements.values()) {
+    for (const elem of paintedModel.elements.values()) {
       nodeBarCount.set(elem.nodeI, (nodeBarCount.get(elem.nodeI) ?? 0) + 1);
       nodeBarCount.set(elem.nodeJ, (nodeBarCount.get(elem.nodeJ) ?? 0) + 1);
     }
@@ -825,32 +790,16 @@
     // own separated solid members + ghost remnants; the full member would
     // otherwise show through under the dashed remnant).
     if (dtNow() !== 'despiece') {
-      for (const elem of drawnModel.elements.values()) {
+      for (const elem of paintedModel.elements.values()) {
         if (viewVisibility.isElementHidden(elem.id)) continue;
-        const color = colorMapOverrides.get(elem.id);
-        ctx.globalAlpha = color ? resultOpacity : 1;
-        const drewMember = drawElement(elem, color, nodeBarCount);
-        if (probe && color && drewMember) canvas.dataset.paintedResults = 'true';
+        drawElement(elem, paintedModel, colorMapOverrides.get(elem.id), nodeBarCount);
       }
     }
-
-    ctx.globalAlpha = 1;
 
     // Member local axes (Basic 2D): one unified "Local axes" setting (localAxesMode3D).
     if (!exportFrame) drawLocalAxes2D();
 
-    ctx.globalAlpha = resultOpacity;
-
-    // Draw axial value labels when axialColor mode is active
-    if (shown && dtNow() === 'axialColor') {
-      for (const ef of shown.elementForces) {
-        const avgN = (ef.nStart + ef.nEnd) / 2;
-        if (Math.abs(avgN) < 0.001) continue;
-        const sign = avgN > 0 ? '+' : '';
-        // High-contrast text: bright red for tension, bright cyan for compression
-        drawMemberValueLabel(ef.elementId, `${sign}${fixedQuantity(avgN, 'force', 1, uiStore.unitSystem)}`, avgN > 0 ? '#ff6b6b' : '#6bc5ff');
-      }
-    }
+    for (const [id, label] of axialLabels) drawMemberValueLabel(id, label.text, label.color);
 
     /*
      * A colour map says "more" and "less"; with values shown, each member
@@ -871,10 +820,8 @@
       }
     }
 
-    ctx.globalAlpha = 1;
-
     // Draw supports, unless the reader turned them off or hid their node
-    if (uiStore.showSupports) for (const sup of drawnModel.supports.values()) {
+    if (uiStore.showSupports) for (const sup of modelStore.supports.values()) {
       if (viewVisibility.isNodeHidden(sup.nodeId)) continue;
       drawSupport(sup);
     }
@@ -883,15 +830,17 @@
     const diagramActive = !!(shown && dtNow() !== 'none');
     const loadsVisible = exportFrame
       ? exportFrame.options.loads && (exportFrame.content === 'model' || exportFrame.content === 'reactions')
-      : uiStore.showLoads && !(uiStore.hideLoadsWithDiagram && diagramActive);
+      : loadsDrawn2D(uiStore.showLoads, uiStore.hideLoadsWithDiagram, diagramActive);
 
     // Draw all loads (nodal, distributed, point, thermal) if visible
-    if (loadsVisible) {
     // A load is hidden with the node or member it stands on.
     // A reaction figure must carry the same applied loads as its selected result.
-    const figureLoads = loadsBesideReactions2D(exportFrame ? exportFrame.content === 'reactions' : reactionsNow() && !!resNow() && dtNow() !== 'despiece', drawnModel);
-    const shownLoads = viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;
+    const figureLoads = (reactionsNow() || (!exportFrame && diagramActive && resultsStore.screen.scopedPlaneDiagram)) && resNow()
+      ? (exportFrame ? displayedLoads2D() : resultsStore.screen.reactionLoads2D)
+      : paintedModel.loads;
+    const shownLoads = !loadsVisible ? [] : viewVisibility.active ? figureLoads.filter((l) => !isLoadHidden(l.data as never)) : figureLoads;
 
+    if (loadsVisible) {
     // Draw nodal loads (grouped by node for stacked labels)
     {
       const nodalByNode = new Map<number, Array<{ type: string; data: any }>>();
@@ -907,7 +856,7 @@
           const caseId = (ld.data as any).caseId ?? 1;
           drawNodalLoad(
             ld,
-            modelStore.getLoadCaseColor(caseId, drawnModel.loadCases),
+            modelStore.getLoadCaseColor(caseId),
             caseLabel(caseId),
             currentFrameLabels!,
           );
@@ -926,7 +875,7 @@
             elementId: d.elementId, qI: d.qI, qJ: d.qJ,
             angle: d.angle, isGlobal: d.isGlobal,
             a: d.a, b: d.b,
-            caseColor: modelStore.getLoadCaseColor(caseId, drawnModel.loadCases),
+            caseColor: modelStore.getLoadCaseColor(caseId),
             caseName: caseLabel(caseId),
           };
         });
@@ -956,7 +905,7 @@
             elementId: d.elementId, a: d.a, p: d.p,
             px: d.px, my: d.my ?? d.mz,
             angle: d.angle, isGlobal: d.isGlobal,
-            caseColor: modelStore.getLoadCaseColor(caseId, drawnModel.loadCases),
+            caseColor: modelStore.getLoadCaseColor(caseId),
             caseName: caseLabel(caseId),
           };
         });
@@ -993,7 +942,7 @@
           pos.refPosition,
           env.train,
           env.path,
-          (id: number) => drawnModel.nodes.get(id),
+          (id: number) => modelStore.getNode(id),
         );
         if (axlePositions.length > 0) {
           drawMovingLoadAxles(axlePositions, makeDrawContext());
@@ -1004,21 +953,21 @@
     // Draw selected load highlights
     if (!exportFrame && uiStore.selectedLoads.size > 0) {
       for (const loadId of uiStore.selectedLoads) {
-        const load = drawnModel.loads.find(l => l.data.id === loadId);
+        const load = shownLoads.find(l => l.data.id === loadId);
         if (!load) continue;
         let hx = 0, hy = 0;
         if (load.type === 'nodal') {
           const d = load.data as { nodeId: number };
-          const node = drawnModel.nodes.get(d.nodeId);
+          const node = paintedModel.nodes.get(d.nodeId);
           if (!node) continue;
           const pn = project2DNode(node);
           hx = pn.x; hy = pn.y;
         } else {
           const d = load.data as { elementId: number; a?: number };
-          const elem = drawnModel.elements.get(d.elementId);
+          const elem = paintedModel.elements.get(d.elementId);
           if (!elem) continue;
-          const ni = getProjectedNode(elem.nodeI);
-          const nj = getProjectedNode(elem.nodeJ);
+          const ni = resultNode(elem.nodeI);
+          const nj = resultNode(elem.nodeJ);
           if (!ni || !nj) continue;
           if (load.type === 'pointOnElement' && d.a != null) {
             const L = Math.sqrt((nj.x - ni.x) ** 2 + (nj.y - ni.y) ** 2);
@@ -1046,7 +995,7 @@
     }
 
     // Draw nodes (projected to current 2D drawing plane)
-    for (const node of drawnModel.nodes.values()) {
+    for (const node of paintedModel.nodes.values()) {
       if (viewVisibility.isNodeHidden(node.id)) continue;
       drawNode(project2DNode(node));
     }
@@ -1223,21 +1172,32 @@
      * modes, listed them, and left the structure standing still.
      */
     const mdt = dtNow();
-    const mode = shownPlanarMode();
-    if (mode) {
-      const animScale = 50 / uiStore.zoom * Math.sin(performance.now() / 500);
-      const mdc = {
-        ctx,
-        worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
-        ...modeDrawGeometry(mode.result, drawnModel),
-        isElementHidden: viewVisibility.isElementHidden,
-        isNodeHidden: viewVisibility.isNodeHidden,
-      };
-      ctx.save();
-      ctx.globalAlpha = resultOpacity;
-      const drewMode = drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, mdt === 'modeShape' ? '#4ecdc4' : '#e96941');
-      ctx.restore();
-      if (probe && drewMode) canvas.dataset.paintedResults = 'true';
+    if (mdt === 'modeShape' && resultsStore.modalResult) {
+      const mode = resultsStore.modalResult.modes[resultsStore.activeModeIndex];
+      if (mode) {
+        const animScale = 50 / uiStore.zoom * Math.sin(performance.now() / 500);
+        const mdc = {
+          ctx,
+          worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
+          nodes: modelStore.nodes as Map<number, { x: number; y: number }>,
+          elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
+        };
+        drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, '#4ecdc4');
+      }
+    } else if (mdt === 'bucklingMode' && resultsStore.bucklingResult) {
+      const mode = resultsStore.bucklingResult.modes[resultsStore.activeBucklingMode];
+      if (mode) {
+        const animScale = 50 / uiStore.zoom * Math.sin(performance.now() / 500);
+        const mdc = {
+          ctx,
+          worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
+          ...modeDrawGeometry(resultsStore.bucklingResult, {
+            nodes: modelStore.nodes as Map<number, { x: number; y: number }>,
+            elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
+          }),
+        };
+        drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, '#e96941');
+      }
     }
 
     /*
@@ -1246,13 +1206,12 @@
      * the line, said so, and showed nothing.
      */
     if (!shown && dtNow() === 'influenceLine' && resultsStore.influenceLine) {
-      const drewLine = drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
-      if (probe && drewLine) canvas.dataset.paintedResults = 'true';
+      drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
     }
 
     // Draw results
     if (shown) {
-      ctx.globalAlpha = resultOpacity;
+      ctx.globalAlpha = resultsStore.screen.held && !exportFrame ? 0.45 : 1;
       const dt = dtNow();
       setDiagramUnitSystem(uiStore.unitSystem);
 
@@ -1261,8 +1220,7 @@
         const animScale = resultsStore.animateDeformed && !exportFrame
           ? scale * Math.sin(performance.now() / (500 / resultsStore.animSpeed))
           : scale;
-        const drewDeformation = drawDeformed(shown, makeDrawContext(), uiStore.zoom, animScale);
-        if (probe && drewDeformation) canvas.dataset.paintedResults = 'true';
+        drawDeformed(shown, makeDrawContext(), uiStore.zoom, animScale);
         drawDeformedValues(animScale);
       } else if (dt === 'despiece') {
         // Member free-body / "despiece": pull members off their joints (animated)
@@ -1273,14 +1231,14 @@
         const fbNote = despieceNote2D();
         const fbActs = despieceDrawsActions(fbNote);
         const reactions = new Map<number, { rx: number; rz: number; my: number }>();
-        for (const sup of drawnModel.supports.values()) {
-          const r = shown.reactions.find(r => r.nodeId === sup.nodeId);
+        for (const sup of modelStore.supports.values()) {
+          const r = resultsStore.getReaction(sup.nodeId);
           if (r) reactions.set(sup.nodeId, { rx: r.rx, rz: r.rz, my: r.my });
         }
-        const despieceElements = [...drawnModel.elements.values()].map(e => ({ id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ }));
-        const despieceNode = (id: number) => { const n = drawnModel.nodes.get(id); return n ? project2DNode(n) : undefined; };
+        const despieceElements = [...modelStore.elements.values()].map(e => ({ id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ }));
+        const despieceNode = (id: number) => { const n = modelStore.getNode(id); return n ? project2DNode(n) : undefined; };
         const despieceForces = (id: number) => {
-          const f = shown.elementForces.find(f => f.elementId === id);
+          const f = resultsStore.getElementForces(id);
           return f ? { elementId: f.elementId, nStart: f.nStart, nEnd: f.nEnd, vStart: f.vStart, vEnd: f.vEnd, mStart: f.mStart, mEnd: f.mEnd } : undefined;
         };
         // One free-body drawing for the screen and the figures (`canvas/free-body.ts`): pieces cut
@@ -1363,7 +1321,7 @@
               if (Math.abs(m) > 1e-9) drawMomentSymbol(ctx!, s.x, s.y, m, LOAD, 16 * vSize);
             } else if (load.type === 'distributed' || load.type === 'pointOnElement') {
               const d = load.data as { elementId: number; qI?: number; qJ?: number; a?: number; b?: number; p?: number; px?: number; my?: number; mz?: number; angle?: number; isGlobal?: boolean };
-              const el = drawnModel.elements.get(d.elementId); if (!el) continue;
+              const el = modelStore.elements.get(d.elementId); if (!el) continue;
               const ni = baseCtx.getNode(el.nodeI), nj = baseCtx.getNode(el.nodeJ); if (!ni || !nj) continue;
               const span = fbSpan(el.id, ni, nj);
               const elemCtx = { ...baseCtx, getNode: (id: number) => id === el.nodeI ? span.aI : id === el.nodeJ ? span.aJ : baseCtx.getNode(id) };
@@ -1399,7 +1357,7 @@
           }
           if (!exportFrame) overlayLabels.flush(ctx!);
         }
-        const piecesDrawn = drawFreeBody({
+        drawFreeBody({
           ctx: ctx!,
           toScreen: (p) => uiStore.worldToScreen(p.x, p.y),
           members: fbMembers,
@@ -1423,28 +1381,15 @@
           labels: currentFrameLabels,
           obstacles: fbObstacles,
         });
-        if (probe && piecesDrawn.size) canvas.dataset.paintedResults = 'true';
       } else if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
         const dkind = dt as DiagramKind;
-        const painted = probe ? {
-          onDiagramPainted: (d: { maxAbsValue: number }) => {
-            canvas.dataset.paintedResults = 'true';
-            canvas.dataset.paintedDiagram = dkind;
-            if (dkind === 'moment') canvas.dataset.paintedMoment = String(Math.max(
-              Number(canvas.dataset.paintedMoment ?? 0), Math.abs(d.maxAbsValue),
-            ));
-          },
-        } : {};
         // Check if we should render envelope dual curves
-        const envSrc = activeEnvelope();
+        const envSrc = resultsStore.screen.envelopeActive && resultsStore.screen.envelope2D;
         if (envSrc) {
           const envData = dkind === 'moment' ? envSrc.moment
                         : dkind === 'shear'  ? envSrc.shear
                         :                       envSrc.axial;
-          const moving = !frameScreen().envelopeActive;
-          const drewEnvelope = drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(),
-            resultsStore.drawPositiveTowardLocalAxes, envelopeSources(moving), moving);
-          if (probe && drewEnvelope) canvas.dataset.paintedResults = 'true';
+          drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(), resultsStore.drawPositiveTowardLocalAxes);
           // Draw envelope legend
           if (!exportFrame) {
           ctx.save();
@@ -1466,19 +1411,25 @@
         } else {
           try {
             // Normal mode: overlay + main diagram
-            if (resultsStore.screen.overlayResults && !exportFrame) {
+            let peak: number | null;
+            if (resultsStore.overlayResults && !exportFrame) {
               // Compute shared globalMax so both diagrams use the same scale
               const sharedMax = Math.max(
                 computeDiagramGlobalMax(shown, dkind),
-                computeDiagramGlobalMax(resultsStore.screen.overlayResults, dkind),
+                computeDiagramGlobalMax(resultsStore.overlayResults, dkind),
               );
               const overlayColors = { fill: 'rgba(255, 165, 0, 0.12)', stroke: 'rgba(255, 165, 0, 0.5)', text: 'rgba(255, 165, 0, 0.6)' };
-              drawDiagrams(resultsStore.screen.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
-              drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound, ...painted }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              const overlayPeak = drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              if (import.meta.env.VITE_E2E === '1') canvas.dataset.overlayPeak = String(overlayPeak);
+              peak = drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
             } else {
               // The certified ± beside the max label on screen only; a figure export stays as it was.
-              const dc = exportFrame ? makeDrawContext() : { ...makeDrawContext(), extremeBound, ...painted };
-              drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, resultsStore.drawPositiveTowardLocalAxes);
+              const dc = exportFrame ? makeDrawContext() : { ...makeDrawContext(), extremeBound };
+              peak = drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, resultsStore.drawPositiveTowardLocalAxes);
+            }
+            if (import.meta.env.VITE_E2E === '1' && !exportFrame && peak !== null) {
+              canvas.dataset.paintedDiagram = dkind;
+              canvas.dataset.paintedPeak = String(peak);
             }
           } catch (error) {
             if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
@@ -1487,8 +1438,7 @@
           }
         }
       } else if (dt === 'influenceLine' && resultsStore.influenceLine) {
-        const drewLine = drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
-        if (probe && drewLine) canvas.dataset.paintedResults = 'true';
+        drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
       } else if (dt === 'plasticHinges' && resultsStore.plasticResult
         && !drawPlasticCourseLayer({ ctx, worldToScreen: (wx, wy) => uiStore.worldToScreen(wx, wy) }, makeDrawContext(),
           { scale: resultsStore.diagramScale, values: valuesNow(), towardLocal: resultsStore.drawPositiveTowardLocalAxes })) {
@@ -1500,35 +1450,30 @@
         const stepRes = pr.steps[resultsStore.plasticStep]?.results;
         if (stepRes) {
           const scaleAll = Math.max(...pr.steps.map((st) => computeDiagramGlobalMax(st.results, 'moment')));
-          drawDiagrams(stepRes, 'moment', { ...makeDrawContext(), onDiagramPainted: () => { if (probe) canvas.dataset.paintedResults = 'true'; } }, resultsStore.diagramScale, valuesNow(), undefined, scaleAll, resultsStore.drawPositiveTowardLocalAxes);
+          drawDiagrams(stepRes, 'moment', makeDrawContext(), resultsStore.diagramScale, valuesNow(), undefined, scaleAll, resultsStore.drawPositiveTowardLocalAxes);
         }
         const mdc = {
           ctx,
           worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
-          nodes: drawnModel.nodes as Map<number, { x: number; y: number }>,
-          elements: drawnModel.elements as Map<number, { nodeI: number; nodeJ: number }>,
-          isElementHidden: viewVisibility.isElementHidden,
+          nodes: modelStore.nodes as Map<number, { x: number; y: number }>,
+          elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
         };
-        const drewHinge = drawPlasticHinges(resultsStore.plasticResult, resultsStore.plasticStep, mdc, uiStore.zoom);
-        if (probe && drewHinge) canvas.dataset.paintedResults = 'true';
+        drawPlasticHinges(resultsStore.plasticResult, resultsStore.plasticStep, mdc, uiStore.zoom);
       }
 
       // Draw reactions when results exist and toggle is on. In despiece the
       // free-body overlay already draws each reaction ONCE — don't double them.
-      if (reactionsNow() && dtNow() !== 'despiece') {
-        const drewReaction = drawReactions();
-        if (probe && drewReaction) canvas.dataset.paintedResults = 'true';
-      }
+      if (reactionsNow() && dtNow() !== 'despiece') drawReactions();
       if (resultsStore.showConstraintForces && !exportFrame) drawConstraintForces();
 
       // Overlay label
-      if (!exportFrame && resultsStore.screen.overlayResults && resultsStore.screen.overlayLabel) {
+      if (!exportFrame && resultsStore.overlayResults && resultsStore.overlayLabel) {
         const dt = dtNow();
         if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
           ctx.fillStyle = 'rgba(255, 165, 0, 0.7)';
           ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillText(t('viewport.overlay').replace('{label}', resultsStore.screen.overlayLabel), 10, height - 15);
+          ctx.fillText(t('viewport.overlay').replace('{label}', resultsStore.overlayLabel), 10, height - 15);
           ctx.textAlign = 'left';
         }
       }
@@ -1576,7 +1521,8 @@
       return;
     }
 
-    if (diagramQuery && shown) {
+    const diagramQuery = resultsStore.queryable2D ? queryInMode(clickedQuery, uiStore.selectMode, dtNow()) : null;
+    if (diagramQuery) {
       const dt = dtNow();
       if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
         const s = uiStore.worldToScreen(diagramQuery.worldX, diagramQuery.worldY);
@@ -1596,23 +1542,23 @@
         const displayVal = dt === 'moment' ? -diagramQuery.value : diagramQuery.value;
         const xPos = (diagramQuery.t * 100).toFixed(1);
         drawTooltip(s.x + 12, s.y - 25, [
-          ...(diagramQuery.bounds ? rangeLines(dt, diagramQuery.bounds) : [`${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`]),
+          `${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`,
           `x/L = ${xPos}%`,
-          ...(diagramQuery.bounds ? [] : diagramCertLine(diagramQuery.elementId, dt)),
+          ...diagramCertLine(diagramQuery.elementId, dt),
         ]);
       }
     }
 
     // Draw stress query marker (section analysis point)
-    if (resultsStore.stressQuery && shown) {
+    if (resultsStore.stressQuery && resultsStore.queryable2D) {
       const sq = resultsStore.stressQuery;
       const s = uiStore.worldToScreen(sq.worldX, sq.worldY);
 
       // Find element direction for perpendicular line
-      const elem = drawnModel.elements.get(sq.elementId);
+      const elem = modelStore.elements.get(sq.elementId);
       if (elem) {
-        const ni = getProjectedNode(elem.nodeI);
-        const nj = getProjectedNode(elem.nodeJ);
+        const ni = modelStore.getNode(elem.nodeI);
+        const nj = modelStore.getNode(elem.nodeJ);
         if (ni && nj) {
           const edx = nj.x - ni.x;
           const edy = nj.y - ni.y;
@@ -1643,7 +1589,7 @@
     }
 
     // Draw diagram hover crosshair + tooltip (only if no click query active)
-    if (diagramHover && shown && !diagramQuery) {
+    if (diagramHover && diagramHover.diagram === dtNow() && resultsStore.queryable2D && !diagramQuery) {
       const dt = dtNow();
       if (dt === 'moment' || dt === 'shear' || dt === 'axial' || dt === 'deformed' || dt === 'colorMap') {
         const s = uiStore.worldToScreen(diagramHover.worldX, diagramHover.worldY);
@@ -1667,8 +1613,6 @@
         const xPos = (diagramHover.t * 100).toFixed(1);
         if (diagramHover.value === null) {
           drawTooltip(s.x + 12, s.y - 25, [diagramExtremaNotice(), `x/L = ${xPos}%`]);
-        } else if (diagramHover.bounds && (dt === 'moment' || dt === 'shear' || dt === 'axial')) {
-          drawTooltip(s.x + 12, s.y - 25, [...rangeLines(dt, diagramHover.bounds), `x/L = ${xPos}%`]);
         } else if (diagramHover.lines) {
           // Multi-line tooltip (e.g. deformed mode: ux, uz, θy)
           drawTooltip(s.x + 12, s.y - 25, [
@@ -1697,33 +1641,32 @@
 
     // Draw hover tooltip (suppress when diagram hover or diagram query is active to avoid overlap)
     if (uiStore.currentTool === 'select' && !boxSelect && draggedNodeId === null && !diagramHover && !diagramQuery) {
-      const hoverNode = findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight), modelForFrame());
+      const hoverNode = findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight));
       if (hoverNode) {
         const lines: string[] = [t('viewport.nodeTooltip').replace('{id}', String(hoverNode.id))];
         const projected = project2DNode(hoverNode);
         lines.push(`(${fmtCoord(twoD.x(projected.x))}, ${fmtCoord(twoD.z(projected.y))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
-        // Show displacement if results exist
-        if (shown) {
-          const d = displacementForFrame(hoverNode.id);
+        if (resultsStore.queryable2D) {
+          const d = resultsStore.getDisplacement(hoverNode.id);
           if (d) {
             lines.push(`δ: ${displacementText(Math.sqrt(d.ux**2 + get2DDisplayDisplacementVertical(d)**2), 3, uiStore.unitSystem)}`);
           }
-          const r = resNow()?.reactions.find(r => r.nodeId === hoverNode.id);
+          const r = resultsStore.getReaction(hoverNode.id);
           if (r) {
             const rb = forceReactionBound(certificateStore.reactionBound<ReactionBound2D>(false, hoverNode.id));
             const pm = rb === null ? '' : ` ± ${formatBound(toQ(rb, 'force'))}`;
-            lines.push(`R: ${fmtQ(resultComponents(axesStore.frame, shown).plane(r.rx, 'x'), 'force')}; ${fmtQ(resultComponents(axesStore.frame, shown).plane(r.rz, 'z'), 'force')}${pm} ${unitQ('force')}`);
+            lines.push(`R: ${fmtQ(resultComponents(axesStore.frame, resultsStore.results).plane(r.rx, 'x'), 'force')}; ${fmtQ(resultComponents(axesStore.frame, resultsStore.results).plane(r.rz, 'z'), 'force')}${pm} ${unitQ('force')}`);
           }
         }
         drawTooltip(uiStore.mouseX + 15, uiStore.mouseY - 10, lines);
       } else {
-        const hoverElem = findNearestElement(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight), modelForFrame());
+        const hoverElem = findNearestElement(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight));
         if (hoverElem) {
           const lines: string[] = [t('viewport.elemTooltip').replace('{id}', String(hoverElem.id)).replace('{type}', hoverElem.type)];
-          const L = modelStore.getElementLength(hoverElem.id, modelForFrame());
+          const L = modelStore.getElementLength(hoverElem.id);
           lines.push(`L: ${fmtCoord(L)} ${unitQ('length')}`);
-          if (shown) {
-            const f = forcesForFrame(hoverElem.id);
+          if (resultsStore.queryable2D) {
+            const f = resultsStore.getElementForces(hoverElem.id);
             if (f) {
               lines.push(`M: ${fmtQ(f.mStart, 'moment')}/${fmtQ(f.mEnd, 'moment')} ${unitQ('moment')}`);
               lines.push(`V: ${fmtQ(f.vStart, 'force')}/${fmtQ(f.vEnd, 'force')} ${unitQ('force')}`);
@@ -1780,10 +1723,10 @@
   /** A value beside a member's midpoint, on a dark box so it reads over any colour. */
   function drawMemberValueLabel(elementId: number, label: string, color: string) {
     if (!ctx || viewVisibility.isElementHidden(elementId)) return;
-    const elem = modelForFrame().elements.get(elementId);
+    const elem = displayModel().elements.get(elementId);
     if (!elem) return;
-    const ni = getProjectedNode(elem.nodeI);
-    const nj = getProjectedNode(elem.nodeJ);
+    const ni = resultNode(elem.nodeI);
+    const nj = resultNode(elem.nodeJ);
     if (!ni || !nj) return;
     const si = uiStore.worldToScreen(ni.x, ni.y);
     const sj = uiStore.worldToScreen(nj.x, nj.y);
@@ -1819,7 +1762,7 @@
     ctx.textBaseline = 'alphabetic';
     for (const { nodeId, magnitude } of picks) {
       if (viewVisibility.isNodeHidden(nodeId)) continue;
-      const n = modelForFrame().nodes.get(nodeId), d = byId.get(nodeId);
+      const n = displayModel().nodes.get(nodeId), d = byId.get(nodeId);
       if (!n || !d) continue;
       const p = project2DNode(n);
       const s = uiStore.worldToScreen(p.x + d.ux * scale, p.y + d.uz * scale);
@@ -1838,9 +1781,9 @@
     _drawNode(ctx!, node, (wx, wy) => uiStore.worldToScreen(wx, wy), !exportFrame && uiStore.selectedNodes.has(node.id), nodeLabelsNow());
   }
 
-  function drawElement(elem: { id: number; type: string; nodeI: number; nodeJ: number; materialId: number; sectionId: number; releaseI?: { my: boolean; mz: boolean; t: boolean }; releaseJ?: { my: boolean; mz: boolean; t: boolean } }, colorOverride?: string, nodeBarCount?: Map<number, number>) {
-    const niRaw = modelForFrame().nodes.get(elem.nodeI);
-    const njRaw = modelForFrame().nodes.get(elem.nodeJ);
+  function drawElement(elem: { id: number; type: string; nodeI: number; nodeJ: number; materialId: number; sectionId: number; releaseI?: { my: boolean; mz: boolean; t: boolean }; releaseJ?: { my: boolean; mz: boolean; t: boolean } }, geometry: ReturnType<typeof displayModel>, colorOverride?: string, nodeBarCount?: Map<number, number>) {
+    const niRaw = geometry.nodes.get(elem.nodeI);
+    const njRaw = geometry.nodes.get(elem.nodeJ);
     if (!niRaw || !njRaw) return;
     const ni = project2DNode(niRaw);
     const nj = project2DNode(njRaw);
@@ -1854,11 +1797,10 @@
       showLengths: exportFrame ? exportFrame.options.lengths : uiStore.showLengths,
       zoom: uiStore.zoom,
       diagramType: dtNow(),
-      worldLength: modelStore.getElementLength(elem.id, modelForFrame()),
+      worldLength: Math.hypot(njRaw.x - niRaw.x, njRaw.y - niRaw.y, (njRaw.z ?? 0) - (niRaw.z ?? 0)),
       labels: currentFrameLabels,
     };
     _drawElement(ctx!, elem, ni, nj, opts, colorOverride, nodeBarCount);
-    return true;
   }
 
   // Local-axis colors match the 3D triad (x = red, z = blue). In Basic 2D the
@@ -1875,7 +1817,7 @@
   function drawLocalAxes2D() {
     const mode = uiStore.localAxesMode3D; // unified Basic "Local axes" setting
     if (mode === 'never') return;
-    const showAll = mode === 'always' && modelForFrame().elements.size <= 1500;
+    const showAll = mode === 'always' && modelStore.elements.size <= 1500;
     // "When selected" = manual selection only (result-query/AI highlights excluded),
     // consistent with the 3D triads.
     const selected = showAll || !uiStore.elementSelectionManual ? null : uiStore.selectedElements;
@@ -1884,11 +1826,11 @@
     const leftHand = uiStore.axisConvention3D === 'leftHand';
     const AX = 34; // arrow length in px (legible at normal zoom; zoom-independent)
 
-    for (const elem of modelForFrame().elements.values()) {
+    for (const elem of modelStore.elements.values()) {
       const isSel = selected ? selected.has(elem.id) : false;
       if (!showAll && !isSel) continue;
-      const niRaw = modelForFrame().nodes.get(elem.nodeI);
-      const njRaw = modelForFrame().nodes.get(elem.nodeJ);
+      const niRaw = modelStore.getNode(elem.nodeI);
+      const njRaw = modelStore.getNode(elem.nodeJ);
       if (!niRaw || !njRaw) continue;
       const ni = project2DNode(niRaw);
       const nj = project2DNode(njRaw);
@@ -1947,21 +1889,20 @@
   }
 
   function drawSupport(sup: { id: number; nodeId: number; type: string; dx?: number; dz?: number; dry?: number; dy?: number; drz?: number; angle?: number; isGlobal?: boolean }) {
-    const node = modelForFrame().nodes.get(sup.nodeId);
+    const node = modelStore.getNode(sup.nodeId);
     if (!node) return;
     const pn = project2DNode(node);
     const screen = uiStore.worldToScreen(pn.x, pn.y);
-    _drawSupport(ctx!, sup, screen, !exportFrame && uiStore.selectedSupports.has(sup.id), (nid) => modelStore.getElementAngleAtNode(nid, modelForFrame()));
+    _drawSupport(ctx!, sup, screen, !exportFrame && uiStore.selectedSupports.has(sup.id), (nid) => modelStore.getElementAngleAtNode(nid));
   }
 
   /** A load's case, written before its value: not in Basic with load cases off, where none shows. */
   function caseLabel(caseId: number): string | undefined {
-    return uiStore.showLoadCasePicker ? modelStore.getLoadCaseName(caseId, modelForFrame().loadCases) : undefined;
+    return uiStore.showLoadCasePicker ? modelStore.getLoadCaseName(caseId) : undefined;
   }
 
   function drawNodalLoad(load: { type: string; data: any }, caseColor: string | undefined, caseName: string | undefined, labels: LabelCollector) {
-    if (viewVisibility.isNodeHidden(load.data.nodeId)) return;
-    const node = modelForFrame().nodes.get(load.data.nodeId);
+    const node = modelStore.getNode(load.data.nodeId);
     if (!node) return;
     const pn = project2DNode(node);
     const screen = uiStore.worldToScreen(pn.x, pn.y);
@@ -1971,9 +1912,9 @@
   function drawReactions() {
     const res = resNow();
     if (!res) return;
-    return _drawReactions(ctx!, res.reactions as ReactionData[], (nodeId) => {
+    _drawReactions(ctx!, res.reactions as ReactionData[], (nodeId) => {
       // A reaction is drawn with its support: not at a node the view hides.
-      const node = viewVisibility.isNodeHidden(nodeId) ? undefined : modelForFrame().nodes.get(nodeId);
+      const node = viewVisibility.isNodeHidden(nodeId) ? undefined : displayModel().nodes.get(nodeId);
       if (!node) return null;
       const pn = project2DNode(node);
       return uiStore.worldToScreen(pn.x, pn.y);
@@ -1984,7 +1925,7 @@
     const forces = resultsStore.constraintForces;
     if (!forces || forces.length === 0) return;
     _drawConstraintForces(ctx!, forces as ConstraintForceData[], (nodeId) => {
-      const node = modelForFrame().nodes.get(nodeId);
+      const node = modelStore.getNode(nodeId);
       if (!node) return null;
       const pn = project2DNode(node);
       return uiStore.worldToScreen(pn.x, pn.y);
@@ -2330,13 +2271,13 @@
       const sm = uiStore.selectMode;
 
       if (sm === 'stress') {
-        // ── Stress mode: click on element → stress query + diagram query ──
-        const dt = dtNow();
-        if (resNow()) {
-          const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight), modelForFrame());
+        const query = resultsStore.queryable2D;
+        const dt = query?.diagram;
+        if (query) {
+          const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = getProjectedNode(nearElem.nodeI);
-            const nj = getProjectedNode(nearElem.nodeJ);
+            const ni = modelStore.getNode(nearElem.nodeI);
+            const nj = modelStore.getNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
@@ -2347,22 +2288,22 @@
               const wy = ni.y + t * edy;
               resultsStore.stressQuery = { elementId: nearElem.id, t, worldX: wx, worldY: wy };
               if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
-                const reading = diagramProbe(dt, nearElem.id, t);
-                if (reading) {
-                  const { value, bounds } = reading;
+                const ef = resultsStore.getElementForces(nearElem.id);
+                if (ef) {
+                  const value = diagramPointValue(dt, t, ef);
                   if (value === null) {
                     resultsStore.stressQuery = null;
-                    diagramQuery = null;
+                    clickedQuery = null;
                     uiStore.toast(diagramExtremaNotice(), 'error');
                   } else {
-                    diagramQuery = { elementId: nearElem.id, t, value, bounds, worldX: wx, worldY: wy };
+                    clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
                   }
                 }
               }
             }
           } else {
             resultsStore.stressQuery = null;
-            diagramQuery = null;
+            clickedQuery = null;
           }
         }
       } else if (uiStore.multiKindSelect && sm !== 'stress' && sm !== 'shells') {
@@ -2450,26 +2391,26 @@
         }
       } else {
         // ── Elements mode (default): select nodes/bars, drag, box select ──
-        diagramQuery = null;
+        clickedQuery = null;
 
-        // Diagram query still works for reading values (but no stress query)
-        const dt = dtNow();
-        if (resNow() && (dt === 'moment' || dt === 'shear' || dt === 'axial')) {
-          const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight), modelForFrame());
+        const dt = resultsStore.queryable2D?.diagram;
+        if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
+          const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = getProjectedNode(nearElem.nodeI);
-            const nj = getProjectedNode(nearElem.nodeJ);
+            const ni = modelStore.getNode(nearElem.nodeI);
+            const nj = modelStore.getNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
               const lenSq = edx * edx + edy * edy;
               let t = ((world.x - ni.x) * edx + (world.y - ni.y) * edy) / lenSq;
               t = Math.max(0, Math.min(1, t));
-              const reading = diagramProbe(dt, nearElem.id, t);
-              if (reading) {
-                const { value, bounds } = reading;
-                if (value === null) uiStore.toast(diagramExtremaNotice(), 'error');
-                else diagramQuery = { elementId: nearElem.id, t, value, bounds, worldX: ni.x + t * edx, worldY: ni.y + t * edy };
+              const ef = resultsStore.getElementForces(nearElem.id);
+              if (ef) {
+                const value = computeDiagramValueAt(dt as 'moment' | 'shear' | 'axial', t, ef);
+                const wx = ni.x + t * edx;
+                const wy = ni.y + t * edy;
+                clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
               }
             }
           }
@@ -2587,11 +2528,11 @@
     }
 
     // Diagram hover: compute value at mouse projection on nearest element
-    const shown = resNow();
-    if (shown && !isPanning && draggedNodeId === null) {
-      const dt = dtNow();
+    const query = resultsStore.queryable2D;
+    if (query && !isPanning && draggedNodeId === null) {
+      const dt = query.diagram;
       if (dt === 'moment' || dt === 'shear' || dt === 'axial' || dt === 'deformed' || dt === 'colorMap') {
-        const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose), modelForFrame());
+        const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
         if (nearElem) {
           const ni = getProjectedNode(nearElem.nodeI);
           const nj = getProjectedNode(nearElem.nodeJ);
@@ -2605,10 +2546,10 @@
             const wy = ni.y + t * edy;
 
             if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
-              const reading = diagramProbe(dt, nearElem.id, t);
-              if (reading) {
-                const { value, bounds } = reading;
-                diagramHover = { elementId: nearElem.id, t, value, bounds, worldX: wx, worldY: wy };
+              const ef = resultsStore.getElementForces(nearElem.id);
+              if (ef) {
+                const value = diagramPointValue(dt, t, ef);
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, diagram: dt };
               } else {
                 diagramHover = null;
               }
@@ -2616,16 +2557,16 @@
               // Compute displacement using Hermite cubic interpolation (same as drawDeformed)
               // Linear interpolation gives wrong values when both end nodes have zero displacement
               // (e.g. simply supported beam: uy=0 at both ends, but deflects at midspan)
-              const di = displacementForFrame(nearElem.nodeI);
-              const dj = displacementForFrame(nearElem.nodeJ);
-              const ef = forcesForFrame(nearElem.id);
+              const di = resultsStore.getDisplacement(nearElem.nodeI);
+              const dj = resultsStore.getDisplacement(nearElem.nodeJ);
+              const ef = resultsStore.getElementForces(nearElem.id);
               if (di && dj && ef && ni && nj) {
                 // Get EI for particular solution
-                const elem = modelForFrame().elements.get(nearElem.id);
+                const elem = modelStore.elements.get(nearElem.id);
                 let EI: number | undefined;
                 if (elem) {
-                  const mat = modelForFrame().materials.get(elem.materialId);
-                  const sec = modelForFrame().sections.get(elem.sectionId);
+                  const mat = modelStore.materials.get(elem.materialId);
+                  const sec = modelStore.sections.get(elem.sectionId);
                   if (mat && sec) EI = mat.e * 1000 * effectiveBendingInertia(sec); // kN·m²
                 }
                 // A truss member stays straight between its nodes (see draw-deformed.ts).
@@ -2646,11 +2587,11 @@
                 const ry = disp.ry;
                 const totalDisp = Math.sqrt(ux * ux + uz * uz);
                 diagramHover = {
-                  elementId: nearElem.id, t, value: totalDisp, worldX: wx, worldY: wy,
+                  elementId: nearElem.id, t, value: totalDisp, worldX: wx, worldY: wy, diagram: dt,
                   lines: [
-                    `${TWO_D_DISPLACEMENT_LABELS.horizontal}: ${displacementText(resultComponents(axesStore.frame, shown).plane(ux, 'x') / 1000, 3, uiStore.unitSystem)}`,
-                    `${TWO_D_DISPLACEMENT_LABELS.vertical}: ${displacementText(resultComponents(axesStore.frame, shown).plane(uz, 'z') / 1000, 3, uiStore.unitSystem)}`,
-                    `${TWO_D_DISPLACEMENT_LABELS.rotation}: ${resultComponents(axesStore.frame, shown).plane(ry, 'rot').toFixed(4)} rad`,
+                    `${TWO_D_DISPLACEMENT_LABELS.horizontal}: ${displacementText(resultComponents(axesStore.frame, query.results).plane(ux, 'x') / 1000, 3, uiStore.unitSystem)}`,
+                    `${TWO_D_DISPLACEMENT_LABELS.vertical}: ${displacementText(resultComponents(axesStore.frame, query.results).plane(uz, 'z') / 1000, 3, uiStore.unitSystem)}`,
+                    `${TWO_D_DISPLACEMENT_LABELS.rotation}: ${resultComponents(axesStore.frame, query.results).plane(ry, 'rot').toFixed(4)} rad`,
                   ],
                 };
               } else {
@@ -2658,7 +2599,7 @@
               }
             } else if (dt === 'colorMap') {
               // Show the colorMap kind's value
-              const ef = forcesForFrame(nearElem.id);
+              const ef = resultsStore.getElementForces(nearElem.id);
               if (ef) {
                 const cmKind = resultsStore.colorMapKind;
                 let value: number | null;
@@ -2676,9 +2617,9 @@
                 } else {
                   // The painter's own value for the stress maps (MPa, or σ/fy for the ratio). This
                   // used to add |N|, |M| and |V| and call it a ratio, in no unit at all.
-                  const elem = modelForFrame().elements.get(nearElem.id);
-                  const sec = elem ? modelForFrame().sections.get(elem.sectionId) : undefined;
-                  const mat = elem ? modelForFrame().materials.get(elem.materialId) : undefined;
+                  const elem = modelStore.elements.get(nearElem.id);
+                  const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
+                  const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
                   const st = sec && mat ? computeElementStress(ef, sec, mat) : null;
                   value = !st ? NaN
                     : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
@@ -2688,7 +2629,7 @@
                   label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
                   qty = cmKind === 'stressRatio' ? null : 'stress';
                 }
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty, diagram: dt };
               } else {
                 diagramHover = null;
               }
@@ -3139,9 +3080,9 @@
    * here, so nothing hidden or turned off is clicked, hovered, dragged,
    * loaded, edited or taken by a marquee.
    */
-  function pickable(model: ReturnType<typeof modelForFrame> = modelStore.model) {
+  function pickable() {
     return pickable2D(
-      model,
+      { nodes: modelStore.nodes, elements: modelStore.elements, supports: modelStore.supports, loads: modelStore.model.loads },
       {
         anyHidden: viewVisibility.active,
         isNodeHidden: (id) => viewVisibility.isNodeHidden(id),
@@ -3167,18 +3108,16 @@
   /** What a click at this point could mean, the most specific first. */
   function pickTargets(wx: number, wy: number, sx: number, sy: number, kinds: { nodes: boolean; elements: boolean }): PickTarget[] {
     const out: PickTarget[] = [];
-    const displayed = modelForFrame();
-    const reach = pickable(displayed);
+    const reach = pickable();
     if (kinds.nodes) {
-      const projected = getProjectedNodes(reach.nodes);
-      const near = _findNodesNear(wx, wy, pickTol(PICK_PX.tight), projected);
+      const near = _findNodesNear(wx, wy, pickTol(PICK_PX.tight), reach.nodes);
       // A node on a grid point just outside the tolerance still counts, as before.
-      const ids = near.length ? near : _findNodesNear(sx, sy, pickTol(PICK_PX.tight), projected).slice(0, 1);
-      for (const id of ids) if (modelStore.nodes.has(id)) out.push({ kind: 'node', id });
+      const ids = near.length ? near : _findNodesNear(sx, sy, pickTol(PICK_PX.tight), reach.nodes).slice(0, 1);
+      for (const id of ids) out.push({ kind: 'node', id });
     }
     if (kinds.elements) {
-      for (const id of _findElementsNear(wx, wy, pickTol(PICK_PX.tight), reach.elements, getProjectedNodes(displayed.nodes))) {
-        if (modelStore.elements.has(id)) out.push({ kind: 'element', id });
+      for (const id of _findElementsNear(wx, wy, pickTol(PICK_PX.tight), reach.elements, getProjectedNodes())) {
+        out.push({ kind: 'element', id });
       }
     }
     return out;
@@ -3186,10 +3125,8 @@
 
   // ── Thin wrappers that delegate to spatial-queries.ts, passing what can be picked ──
 
-  function findNearestNode(x: number, y: number, maxDist: number, model: ReturnType<typeof modelForFrame> = modelStore.model) {
-    const nodes = pickable(model).nodes;
-    const hit = _findNearestNode(x, y, maxDist, getProjectedNodes(nodes));
-    return hit ? nodes.get(hit.id) ?? null : null;
+  function findNearestNode(x: number, y: number, maxDist: number) {
+    return _findNearestNode(x, y, maxDist, pickable().nodes);
   }
 
   /** The projected nodes a snap can catch: those drawn. */
@@ -3201,16 +3138,16 @@
   }
 
   /** Build a projected node map for hit testing / picking in the current 2D plane. */
-  function getProjectedNodes(nodes = modelStore.nodes): Map<number, { id: number; x: number; y: number }> {
+  function getProjectedNodes(): Map<number, { id: number; x: number; y: number }> {
     const map = new Map<number, { id: number; x: number; y: number }>();
-    for (const node of nodes.values()) {
+    for (const node of modelStore.nodes.values()) {
       map.set(node.id, project2DNode(node));
     }
     return map;
   }
 
-  function findNearestElement(x: number, y: number, maxDist: number, model: ReturnType<typeof modelForFrame> = modelStore.model) {
-    return _findNearestElement(x, y, maxDist, pickable(model).elements, getProjectedNodes(model.nodes));
+  function findNearestElement(x: number, y: number, maxDist: number) {
+    return _findNearestElement(x, y, maxDist, pickable().elements, getProjectedNodes());
   }
 
   function findNearestSupport(x: number, y: number, maxDist: number) {
@@ -3419,6 +3356,7 @@
          with the axes; the canvas shrinks for the sheet, so it rises with it. -->
     <div class="vp-delete"><SelectionClipboardButtons floating /><SelectionDeleteButton floating /></div>
   {/if}
+  {#if resultsStore.screen.held}<span class="pending-result" role="status">{t('pro.calculating')}</span>{/if}
   <canvas
     bind:this={canvas}
     onmousedown={handleMouseDown}
@@ -3458,6 +3396,7 @@
 </div>
 
 <style>
+  .pending-result { position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; background: var(--st-surface); color: var(--st-text); padding: 0.25rem 0.5rem; }
   .viewport2d-wrapper {
     width: 100%;
     height: 100%;

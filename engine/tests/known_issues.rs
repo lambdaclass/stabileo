@@ -77,9 +77,6 @@ fn curved_shells_and_warped_mitc9_and_arches_are_flagged_only_when_present() {
     let mut s = base.clone();
     s.curved_shells.insert("7".into(), SolverCurvedShellElement { id: 7, nodes: [1, 2, 3, 4], material_id: 1, thickness: 0.2, normals: None });
     assert!(ids(&for_3d(&s, Analysis::Linear)).is_empty());
-    let d = dedaliano_engine::known_issues::loads_3d(&[SolverLoad3D::CurvedShellThermal(SolverPlateThermalLoad { element_id: 7, dt_uniform: 0.0, dt_gradient: 10.0, alpha: None })]);
-    assert!(d.is_empty(), "{d:?}");
-
     // MITC9: warped geometry is no longer flagged (SH-7 fixed, #411).
     let add_nodes = |s: &mut SolverInput3D, pts: &[[f64; 3]]| {
         for (k, p) in pts.iter().enumerate() {
@@ -3695,5 +3692,31 @@ fn plastic_review_1927_short_diagonal_load_governs_when_it_adds_enough_compressi
             assert!((q(r.lambda_upper).unwrap() + qi(2)).pow(2) > qi(8), "{}", r.lambda_upper);
         }
         Err(e) => assert!(e.contains("PL-2D-INVARIANCE"), "{e}"),
+    }
+}
+
+#[test]
+fn each_heated_shell_reports_only_an_assumed_coefficient() {
+    use SolverLoad3D::{PlateThermal, QuadThermal, Quad9Thermal, CurvedShellThermal};
+    let variants: [(fn(SolverPlateThermalLoad) -> SolverLoad3D, ElementKind); 4] = [
+        (PlateThermal, ElementKind::Plate), (QuadThermal, ElementKind::Quad),
+        (Quad9Thermal, ElementKind::Quad9), (CurvedShellThermal, ElementKind::CurvedShell),
+    ];
+    for (load, kind) in variants {
+        for (dt_uniform, dt_gradient) in [(0.0, 0.0), (12.0, 0.0), (-12.0, 0.0), (0.0, 10.0), (0.0, -10.0)] {
+            for alpha in [None, Some(0.0), Some(-5e-6), Some(5e-6)] {
+                let d = dedaliano_engine::known_issues::loads_3d(&[load(SolverPlateThermalLoad {
+                    element_id: 7, dt_uniform, dt_gradient, alpha,
+                })]);
+                if alpha.is_none() && (dt_uniform != 0.0 || dt_gradient != 0.0) {
+                    assert_eq!(d.len(), 1);
+                    let w = &d[0];
+                    assert_eq!((w.code, w.severity, w.phase.as_deref(), w.element_kind, w.element_ids.as_slice()),
+                        (DiagnosticCode::ThermalDefaultAssumed, Severity::Warning, Some("alpha"), Some(kind), &[7][..]));
+                } else {
+                    assert!(d.is_empty(), "{d:?}");
+                }
+            }
+        }
     }
 }

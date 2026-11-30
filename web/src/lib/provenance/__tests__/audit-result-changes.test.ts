@@ -225,6 +225,26 @@ it('#2586 compares generated member loads within each effective case', () => {
   expect.soft(opposed([...model.loadCases!, { id: 3, includes: [...include(1).includes, { caseId: 3, factor: 1 }] }])).toBe(false);
 });
 
+it('#2586 nets a composite case only over finite rows of known cases', () => {
+  const model: FeatureSnapshot = {
+    analysisMode: 'pro',
+    loadCases: [{ id: 1, type: 'E', alternatives: 'E' }, { id: 2, type: 'E', alternatives: 'E' }],
+    loads: [
+      { type: 'distributed3d', data: { elementId: 1, caseId: 1, frame: 'global', qZI: 3, qZJ: 3, generatedBy: 'inpres103-2018' } },
+      { type: 'distributed3d', data: { elementId: 1, caseId: 2, frame: 'global', qZI: -3, qZJ: -3, generatedBy: 'inpres103-2018' } },
+    ],
+  };
+  const opposed = (includes: unknown[]) =>
+    modelFeatures({ ...model, loadCases: [...model.loadCases!, { id: 3, includes } as never] }).has('opposedGeneratedLineLoads');
+  const ignored = [null, { factor: 1 }, { caseId: 2, factor: Number.NaN }, { caseId: 2, factor: Number.POSITIVE_INFINITY }, { caseId: 99, factor: 1 }];
+  for (const row of ignored) {
+    expect.soft(opposed([{ caseId: 1, factor: 1 }, row]), JSON.stringify(row)).toBe(false);
+    expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, row]), JSON.stringify(row)).toBe(true);
+  }
+  expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.5 }, { caseId: 2, factor: 0.5 }])).toBe(true);
+  expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.5 }, { caseId: 2, factor: -0.5 }])).toBe(false);
+});
+
 it.each(['invalid-self-weight-target', 'subdivided-member-self-weight'])('#2565 — registers %s in every shipped locale', id => {
   const change = RESULT_CHANGES.changes.find(c => c.id === id);
   expect(change).toBeDefined();
