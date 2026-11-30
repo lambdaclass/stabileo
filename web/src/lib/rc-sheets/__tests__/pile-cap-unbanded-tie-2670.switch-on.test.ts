@@ -25,7 +25,7 @@ const inBandByHand = (r: ReturnType<typeof footingRow>) => {
 };
 
 describe('a deep cap\'s tie over its line of piles, laid as an even mesh with no bands', () => {
-  it.skip('known wrong result: #2670 only the bars inside the band over the piles carry the tie', () => {
+  it('only the bars inside the band over the piles carry the tie', () => {
     const r = footingRow(demand, ctx, two(0.15), fmt);
     expect(r.cap!.deep).toBe(true);
     expect(r.adopted.x.bands).toBeUndefined();
@@ -35,7 +35,7 @@ describe('a deep cap\'s tie over its line of piles, laid as an even mesh with no
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 a mesh dense enough that its bars over the piles carry the tie holds it', () => {
+  it('a mesh dense enough that its bars over the piles carry the tie holds it', () => {
     const r = footingRow(demand, ctx, two(0.075), fmt);
     expect(r.cap!.stm!.tie.x).toBeCloseTo(inBandByHand(r), 9);
     expect(tieX(r)?.ok).toBe(true);

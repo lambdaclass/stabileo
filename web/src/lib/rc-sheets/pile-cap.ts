@@ -6,7 +6,7 @@ import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { dowelArea, dowelLap, dowelReach, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type FootingRowCode } from './footing-design';
 import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, r3 } from './footing-mechanics';
-import { barPitch, hookFits, meshArea, proposeLayer } from './footing-mesh';
+import { barPitch, hookFits, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
 
@@ -284,10 +284,15 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     const tie = (dir: Axis) => Math.max(0, ...byCombo.flatMap((k) => [side(dir, 1, k), side(dir, -1, k)]));
     const tx = tie('x'), ty = tie('y'), Ap = (Math.PI * D * D) / 4;
     const banded = (dir: Axis) => bandLines(piles, dir).length > 0;
-    const laid = (dir: Axis) => meshArea(dir, { B: a.B, L: a.L, ex: 0, ey: 0 }, dir === 'x' ? a.x : a.y, cover);
+    const laid = (dir: Axis) => {
+      const m = dir === 'x' ? a.x : a.y, size = { B: a.B, L: a.L, ex: 0, ey: 0 };
+      if (m.bands || !banded(dir)) return meshArea(dir, size, m, cover);
+      const w = bandWidth(D, c.cover, m.dia), lines = bandLines(piles, dir), at = meshSpan(dir, size, m, cover).positions, one = m.dia > 0 ? barArea(m.dia) : 0;
+      return { area: at.length * one, band: at.filter((p) => lines.some((k) => Math.abs(p - k) <= w / 2 + 1e-9)).length * one };
+    };
     const between = (dir: Axis) => { if (bandLines(piles, dir).length < 2) return null; const l = laid(dir); return l.area - l.band; };
     const pitch = (dir: Axis) => { const b = (dir === 'x' ? a.x : a.y).bands; return b && b.count > 1 ? { at: (b.width - (dir === 'x' ? a.x : a.y).dia / 1000) / (b.count - 1), least: barPitch((dir === 'x' ? a.x : a.y).dia) } : null; };
-    const inBand = (dir: Axis) => { const m = dir === 'x' ? a.x : a.y; return banded(dir) && m.bands ? meshArea(dir, { B: a.B, L: a.L, ex: 0, ey: 0 }, m, cover).band : directions[dir === 'x' ? 0 : 1]!.asProvided; };
+    const inBand = (dir: Axis) => (banded(dir) ? laid(dir).band : directions[dir === 'x' ? 0 : 1]!.asProvided);
     stm = { z, theta, tx, ty, asx: (tx * 10) / (phi * c.fy), asy: (ty * 10) / (phi * c.fy), banded: { x: banded('x'), y: banded('y') }, tie: { x: inBand('x'), y: inBand('y') }, mesh: { x: between('x'), y: between('y') }, pitch: { x: pitch('x'), y: pitch('y') }, node: {
       column: Math.max(0, ...byCombo.map((k) => k.acts[0]!.N)), columnCap: phi * 0.85 * 1.0 * c.fc * (col.demand.column?.area ?? col.b * col.h) * 1000,
       pile: Math.max(0, ...factored), pileCap: phi * 0.85 * 0.6 * c.fc * Ap * 1000,
