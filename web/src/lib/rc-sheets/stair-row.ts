@@ -21,6 +21,7 @@ import { stairDesign, type StairDesign, type StairDesignSpec } from '../engine/d
 import { slabVc } from '../engine/design/slabs/one-way-shear';
 import { treadCount } from '../model/stair';
 import { barArea } from './bars';
+import { stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
 import { cirsocSlabDevelopment } from './slab-row';
 import type { Fmt } from './format';
 import { developedLength, type BarShape } from './shape';
@@ -92,12 +93,16 @@ export interface StairRow {
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const PHI_FLEX = 0.9, PHI_SHEAR = 0.75;
+const PHI_SHEAR = 0.75;
 
 /** The largest spacing in 25 mm steps giving `as`, m²/m, with bars of `dia`, within `max`. */
 const spacingFor = (as: number, dia: number, max: number) => Math.max(0.075, Math.min(max, Math.floor((barArea(dia) * 1e-4) / Math.max(as, 1e-9) / 0.025 + 1e-9) * 0.025));
 const perMetre = (b: { dia: number; spacing: number }) => (barArea(b.dia) * 1e-4) / b.spacing;
-const phiMn = (as: number, d: number, c: StairContext) => { const a = (as * c.fy) / (0.85 * c.fc); return PHI_FLEX * as * c.fy * (d - a / 2) * 1000; };
+const strip = (as: number, h: number, d: number, c: StairContext) => {
+  if (!(as > 0)) return { phiMn: 0, ductile: false };
+  const { epsT, epsTMin } = stripStrain(as * 1e4, h, d, c.fc, c.fy, '2025');
+  return { phiMn: stripCapacity(as * 1e4, h, d, c.fc, c.fy, '2025'), ductile: epsT >= epsTMin - 1e-9 };
+};
 
 /** The lightest diameter of those offered whose spacing for `as` is 10 cm or more, else the largest. */
 function pick(as: number, sMax: number, diameters: readonly number[], least: number): { dia: number; spacing: number } {
@@ -300,7 +305,8 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
   }
   const h = Math.min(spec.waist, spec.landingThickness ?? spec.waist), db = a.main.dia / 1000, d0 = h - c.cover - db / 2;
   const asMain = perMetre(a.main), asTop = a.top ? perMetre(a.top) : 0, asDist = perMetre(a.dist), asMin = 0.0018 * h;
-  const mnBottom = phiMn(asMain, d0, c), mnTop = a.top ? phiMn(asTop, h - c.cover - a.top.dia / 2000, c) : 0;
+  const bottom = strip(asMain, h, d0, c), top = a.top ? strip(asTop, h, h - c.cover - a.top.dia / 2000, c) : { phiMn: 0, ductile: false };
+  const mnBottom = bottom.phiMn, mnTop = top.phiMn;
   const { vc } = slabVc(c.fc, 1, d0, asMain / d0), phiVc = PHI_SHEAR * vc;
   const thick = dz.rows.find((r) => r.titleKey === 'check.stair.thickness');
   const hMin = thick?.demand ?? 0;
@@ -309,10 +315,10 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
   const barText = (b: { dia: number; spacing: number }) => `Ø${b.dia} c/${fmt(b.spacing * 100, Number.isInteger(Math.round(b.spacing * 1000) / 10) ? 0 : 1)}`;
   const v: CheckLine[] = [
     check('rcSheets.v.stairThickness', hMin <= h + 1e-9, { clause: '§7.3.1.1', demand: cm(hMin), capacity: cm(h), ratio: ratioOf(hMin, h) }),
-    check('rcSheets.v.stairFlexure', dz.mu <= mnBottom + 1e-6, { clause: '§22.3', demand: knm(dz.mu), capacity: `${barText(a.main)} · φMn = ${knm(mnBottom)}`, ratio: ratioOf(dz.mu, mnBottom) }),
+    check('rcSheets.v.stairFlexure', dz.mu <= mnBottom + 1e-6 && bottom.ductile, { clause: '§22.3', demand: knm(dz.mu), capacity: `${barText(a.main)} · φMn = ${knm(mnBottom)}`, ratio: ratioOf(dz.mu, mnBottom) }),
     check('rcSheets.v.stairMin', asMain >= asMin - 1e-12, { clause: '§7.6.1.1', demand: cm2(asMin), capacity: cm2(asMain), ratio: ratioOf(asMin, asMain) }),
     check('rcSheets.v.stairSpacing', a.main.spacing <= sMax + 1e-9, { clause: '§7.7.2.3', demand: cm(a.main.spacing), capacity: `≤ ${cm(sMax)}` }),
-    ...(monolithic ? [check('rcSheets.v.stairTop', !!a.top && dz.muNeg <= mnTop + 1e-6, { clause: '§6.5.2', demand: knm(dz.muNeg), capacity: a.top ? `${barText(a.top)} · φMn = ${knm(mnTop)}` : '—', ratio: ratioOf(dz.muNeg, mnTop) })] : []),
+    ...(monolithic ? [check('rcSheets.v.stairTop', !!a.top && dz.muNeg <= mnTop + 1e-6 && top.ductile && asTop >= asMin - 1e-12 && a.top.spacing <= sMax + 1e-9, { clause: '§6.5.2', demand: `${knm(dz.muNeg)} · ${cm2(asMin)} · ≤ ${cm(sMax)}`, capacity: a.top ? `${barText(a.top)} · φMn = ${knm(mnTop)}` : '—', ratio: ratioOf(dz.muNeg, mnTop) })] : []),
     check('rcSheets.v.stairDistribution', asDist >= asMin - 1e-12 && a.dist.spacing <= sDistMax + 1e-9, { clause: '§24.4.3.2', demand: `${cm2(asMin)} · ≤ ${cm(sDistMax)}`, capacity: `${barText(a.dist)} (${cm2(asDist)})`, ratio: ratioOf(asMin, asDist) }),
     check('rcSheets.v.stairShear', dz.vu <= phiVc + 1e-6, { clause: '§22.5.5.1', demand: kn(dz.vu), capacity: kn(phiVc), ratio: ratioOf(dz.vu, phiVc) }),
   ];

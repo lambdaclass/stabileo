@@ -18,7 +18,7 @@ const yieldingPhiMn = (dia: number, spacing: number, d: number) => {
 };
 
 describe('a stair section checked with the strain its steel reaches', () => {
-  it.skip('known wrong result: #2670 fails main bars so heavy the steel does not yield, and credits less than the yielding formula', () => {
+  it('fails main bars so heavy the steel does not yield, and credits less than the yielding formula', () => {
     const d = 0.18 - 0.025 - 0.0125;
     const as = (Math.PI * 0.025 ** 2) / 4 / 0.1, c = (as * ctx.fy) / (0.85 * ctx.fc) / 0.85;
     expect((0.003 * (d - c)) / c).toBeLessThan(ctx.fy / 200000);
@@ -29,7 +29,7 @@ describe('a stair section checked with the strain its steel reaches', () => {
     expect(phiMnText(flex.capacity)).toBeLessThan(yieldingPhiMn(25, 0.1, d) - 1);
   });
 
-  it.skip('known wrong result: #2670 fails top bars so heavy the steel does not yield', () => {
+  it('fails top bars so heavy the steel does not yield', () => {
     const r = withBars({ top: { dia: 25, spacing: 0.075 } });
     expect(line(r, 'rcSheets.v.stairTop').ok).toBe(false);
     expect(r.status).toBe('fail');
@@ -43,13 +43,13 @@ describe('a stair section checked with the strain its steel reaches', () => {
 });
 
 describe('a monolithic stair top face held to the least steel and the widest spacing', () => {
-  it.skip('known wrong result: #2670 fails top bars wider apart than 3h and 30 cm', () => {
+  it('fails top bars wider apart than 3h and 30 cm', () => {
     const r = withBars({ top: { dia: 10, spacing: 0.35 } });
     expect(line(r, 'rcSheets.v.stairTop').ok).toBe(false);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 fails top bars below 0.0018·h even when they carry the moment', () => {
+  it('fails top bars below 0.0018·h even when they carry the moment', () => {
     const r = withBars({ top: { dia: 6, spacing: 0.1 } });
     expect((Math.PI * 0.006 ** 2) / 4 / 0.1).toBeLessThan(0.0018 * 0.18);
     expect(line(r, 'rcSheets.v.stairTop').ok).toBe(false);
