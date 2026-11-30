@@ -285,7 +285,7 @@ function createAttemptSession(deps: ExamSessionDeps) {
       saveState = dirty ? 'pending' : 'saved';
       if (dirty && saveTimer === null) saveTimer = setTimeout(() => { saveTimer = null; void session.flush(); }, debounceMs);
     } catch (e) {
-      if (disposed || frozen) return;
+      if (disposed || frozen || phase !== 'running') return;
       if (e instanceof ApiError && e.code === 'stale_revision') {
         fail(e);
         return;

@@ -750,8 +750,8 @@ describe('known wrong result: #1927 — answers another tab saved replace the fo
   });
 });
 
-it.skip.each(['stale_revision', 'attempt_submitted'] as const)(
-  'known wrong result: #1927 — an autosave failing with %s after the submit succeeded leaves the attempt submitted', async code => {
+it.each(['stale_revision', 'attempt_submitted'] as const)(
+  'an autosave failing with %s after the submit succeeded leaves the attempt submitted', async code => {
     let reject!: (e: unknown) => void;
     const { api, d } = deps({ saveAnswers: vi.fn(() => new Promise<Attempt>((_, no) => { reject = no; })) });
     api.submit.mockImplementationOnce(async (_id: string, body: { answers: Record<string, unknown> }) => {
