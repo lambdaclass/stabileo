@@ -128,3 +128,19 @@ it('known wrong result: #1927 — parameter import diagnostics use the selected 
     expect(messages.join(' ')).not.toContain('unknown parameter');
   } finally { setLocale('en'); }
 });
+
+it.skip('known wrong result: #1927 — import validation builds the parameter ranges once, however many expressions the model has', () => {
+  const rangeReads = (expressions: number) => {
+    let reads = 0;
+    const values = new Proxy({ L: { min: 1, max: 10_001, step: 1 }, q: { min: 1, max: 10_001, step: 1 } }, {
+      ownKeys(target) { reads++; return Reflect.ownKeys(target); },
+    });
+    const model: ParametricModelSpec = {
+      nodes: Array.from({ length: expressions }, (_, i) => [`L + ${i}`, 'q'] as [string, string]),
+      elements: [], supports: [],
+    };
+    expect(lintParams(model, { values })).toEqual([]);
+    return reads;
+  };
+  expect(rangeReads(200)).toBe(rangeReads(1));
+});
