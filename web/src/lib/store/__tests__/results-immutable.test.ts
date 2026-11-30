@@ -898,7 +898,7 @@ it('known wrong result: #2491 retains a signed plane envelope when only a siblin
   } finally { modelStore.removeCombination(signed); modelStore.removeCombination(unsigned); }
 });
 
-it.fails('known wrong result: #2491 a held 3d envelope cleared in 2d is judged by its own sources, not by a refused plane case', async () => {
+it('known wrong result: #2491 a held 3d envelope cleared in 2d is judged by its own sources, not by a refused plane case', async () => {
   const { initSolver, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   resultsStore.clear();

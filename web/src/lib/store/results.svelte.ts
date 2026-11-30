@@ -540,24 +540,48 @@ function createResultsStore() {
   const staticUnder2D = (): void => { results = _held ? _held.results : staticResults2D(); };
   const staticUnder3D = (): void => { results3D = _held ? _held.results3D : staticResults3D(); };
 
+  function shownDiagram(space: boolean): DiagramType {
+    if (!space && activeView === 'envelope' && !advancedOpen() && envelope && comboRefused2D()) return 'none';
+    const refused = space ? api.knownIssues3D.refused : api.knownIssues.refused;
+    if (!refused) return diagramType;
+    return independentSelection(space) ? diagramType : 'none';
+  }
+  function independentSelection(space: boolean): boolean {
+    if (advancedOpen()) return false;
+    const comparison = space ? [overlayResults3D, timeHistoryView.storedDiagnostics] : overlayResults;
+    if (knownIssueResultDisposition(comparison).refused) return false;
+    const result = space ? api.results3D : api.results;
+    return !!result && result === (space ? staticResults3D() : staticResults2D());
+  }
+  function screenSpace(): boolean {
+    const space = api.results3D !== null;
+    return space === (api.results !== null) ? uiStore.is3DWorkspace : space;
+  }
+
   function screenValidity(): () => boolean {
     if (activeView !== 'envelope') return () => true;
-    const named = liveViewedEnvelope3D();
-    const cases = perCase3D, combos = perCombo3D;
-    const base = uiStore.is3DWorkspace ? baseCheck3D() : baseCheck2D();
-    if (named?.check) {
-      const check = named.check;
-      return () => check.valid(cases, combos);
+    if (screenSpace()) {
+      const named = liveViewedEnvelope3D();
+      const cases = perCase3D, combos = perCombo3D;
+      if (named?.check) {
+        const check = named.check;
+        return () => check.valid(cases, combos);
+      }
+      const base = baseCheck3D();
+      if (!named && base) return base.valid;
+      const sources = [...cases.values(), ...combos.values()];
+      return () => !knownIssueResultDisposition(sources).refused;
     }
-    if (!named && base) return base.valid;
-    const sources = uiStore.is3DWorkspace ? [...cases.values(), ...combos.values()] : [...perCase.values(), ...perCombo.values()];
+    const base = baseCheck2D();
+    if (base) return base.valid;
+    const sources = [...perCase.values(), ...perCombo.values()];
     return () => !knownIssueResultDisposition(sources).refused;
   }
 
   const screen = createScreenHold({
     get results() { return api.results; },
     get results3D() { return api.results3D; },
-    get diagram(): DiagramType { return api.diagramType; },
+    get diagram(): DiagramType { return shownDiagram(screenSpace()); },
     get secondOrder() {
       return uiStore.is3DWorkspace ? !!results3D && results3D === pdeltaResult3D?.results : !!results && results === pdeltaResult?.results;
     },
@@ -638,21 +662,8 @@ function createResultsStore() {
         movingLoadRunning
       );
     },
-    get diagramType() {
-      const space = uiStore.is3DWorkspace;
-      if (!space && activeView === 'envelope' && !advancedOpen() && envelope && comboRefused2D()) return 'none' as const;
-      const refused = space ? this.knownIssues3D.refused : this.knownIssues.refused;
-      if (!refused) return diagramType;
-      return this.independentSelection ? diagramType : 'none' as const;
-    },
-    get independentSelection(): boolean {
-      const space = uiStore.is3DWorkspace;
-      if (advancedOpen()) return false;
-      const comparison = space ? [overlayResults3D, timeHistoryView.storedDiagnostics] : overlayResults;
-      if (knownIssueResultDisposition(comparison).refused) return false;
-      const result = space ? this.results3D : this.results;
-      return !!result && result === (space ? staticResults3D() : staticResults2D());
-    },
+    get diagramType() { return shownDiagram(uiStore.is3DWorkspace); },
+    get independentSelection(): boolean { return independentSelection(uiStore.is3DWorkspace); },
     /**
      * Putting a diagram on screen is a MODE change, so it carries the rule
      * with it — like `uiStore.currentTool`, the dependency is inverted through
