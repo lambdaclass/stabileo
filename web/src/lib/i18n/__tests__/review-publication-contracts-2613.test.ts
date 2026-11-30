@@ -56,6 +56,7 @@ it.each([
   ["it", "steps.cuts.tab.extreme", "Punto stazionario di M (V = 0). È un estremo se V cambia segno."],
   ["it", "steel.assume.notInferable.bracingPoints", "inserisci Lb oppure le posizioni dei controventi per ciascuna ala. Verifica separatamente quale elemento fornisce il ritegno e se è efficace"],
   ["it", "steel.assume.notInferable.effectiveLength", "per ciascun asse vale 1,0 se lasci vuoto il relativo campo"],
+  ["nl", "steel.workflow.results.noCertifiable", "Een afzonderlijke grenstoestand kan voldoen. De professionele validatie van het ontwerp staat nog open."],
   ["it", "steel.workflow.results.noCertifiable", "Una singola verifica di stato limite può risultare soddisfatta. La certificazione professionale resta da eseguire."],
   ["it", "material.modal.noAuthority", "La scelta imposta le proprietà del materiale e da sola non avvia una verifica secondo norma."],
   ["it", "c301.refuse.e5Ratio", "la verifica del Capitolo H richiesta per questo collegamento dell’angolare non è implementata"],

@@ -788,7 +788,7 @@
     "title": "Verdeelde belastingen op omgekeerde 3D-staven"
   },
   "member-recovery-round4": {
-    "explanation": "Vlak herstel geeft de afschuifstijfheid nu door. Ruimtelijk herstel accepteert opnieuw elke eindige positieve buigstijfheid. Doorbuiging bij hover leest dezelfde Rust-krommeberekening die voor het tekenen wordt gebruikt, voordat wereldcoördinaten worden toegevoegd. Voer berekeningen opnieuw uit en bekijk herstelde doorbuigingen, rotaties en bruikbaarheid; knooposplossingen en certificaatgrenzen zijn ongewijzigd. Dit corrigeert regressies op de niet-gemergde #2143-tak (PR #2170).",
+    "explanation": "Vlak herstel geeft de afschuifstijfheid nu door. Ruimtelijk herstel accepteert opnieuw elke eindige positieve buigstijfheid. Doorbuiging bij hover leest dezelfde Rust-krommeberekening die voor het tekenen wordt gebruikt, voordat wereldcoördinaten worden toegevoegd. Voer berekeningen opnieuw uit en bekijk herstelde doorbuigingen, rotaties en bruikbaarheid; knoopoplossingen en certificaatgrenzen zijn ongewijzigd. Dit corrigeert regressies op de niet-gemergde #2143-tak (PR #2170).",
     "title": "Staafherstel behoudt afschuifstijfheid en ruimtelijke stijfheid"
   },
   "merged-path-convergence-state": {

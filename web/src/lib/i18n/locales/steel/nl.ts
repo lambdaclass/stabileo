@@ -511,7 +511,7 @@ const steelNl: Translations = {
   "steel.k.strong": "K sterke as",
   "steel.k.hint": "Factor voor de effectieve lengte bij buigknik. Leeg: 1.0, juist voor een geschoord, zijdelings onverschuifbaar raamwerk of een verplaatsbaar raamwerk berekend met de directe berekeningsmethode; een verplaatsbaar raamwerk getoetst op een eerste-orde berekening heeft een eigen K nodig.",
   "steel.k.now": "K sterk / zwak nu: {k}",
-  "steel.workflow.results.noCertifiable": "Er is geen certificeerbaar resultaat. De toetser levert getallen en geen enkele wordt als voldoende gepresenteerd.",
+  "steel.workflow.results.noCertifiable": "Een afzonderlijke grenstoestand kan voldoen. De professionele validatie van het ontwerp staat nog open.",
   "steel.workflow.results.capabilitiesTitle": "Wat er in code bestaat",
   "steel.workflow.results.capabilities": "Zes toetsingsfuncties — trek, druk, buiging, dwarskracht, interactie en de hele staaf — in 769 regels die draaien en waarden teruggeven.",
   "steel.workflow.results.testsTitle": "Welke tests er bestaan",
