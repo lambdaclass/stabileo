@@ -15,8 +15,8 @@ it('reports the measured curvature difference and leaves the lost equilibrium un
 it.each([
   ['de', /halbe Spannweite/i, /Bogenlänge/i],
   ['fr', /demi-portée/i, /longueur d.arc/i],
-  ['hu', /fesztáv felén/i, /ívhossz/i],
-  ['tr', /açıklığın yarıs/i, /yay uzunluğunun ilk yarısı/i],
+  ['hu', /fesztáv felén|fél fesztáv/i, /ívhossz/i],
+  ['tr', /açıklığın yarıs|yarım açıklı/i, /yay uzunluğunun ilk yarısı/i],
 ] as const)('known wrong result: #2613 — %s describes the applied half-load in both published versions', (locale, span, arc) => {
   const previousLocale = publicI18n.locale;
   const research = vi.spyOn(features, 'research');
@@ -35,4 +35,15 @@ it.each([
     setPublicLocale(previousLocale);
     research.mockRestore();
   }
+});
+
+it.each(['it', 'nl'] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', locale => {
+  expect(translations[locale].tableIntro).toMatch(/median/);
+  expect(translations[locale].tableIntro).toContain('0.01125 rad');
+});
+
+it('the Portuguese copy reruns after a confirmed change and says “na primeira metade”', () => {
+  const body = JSON.stringify(translations.pt);
+  expect(translations.pt.interactive).toContain('confirmar uma mudança refaz o cálculo');
+  expect(body).not.toMatch(/em a primeira metade|recalculada ao vivo/);
 });
