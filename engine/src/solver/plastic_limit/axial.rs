@@ -272,3 +272,40 @@ fn physical_member_limit(e: &PElem, field: &AxialField, support: AxialSupport, c
     }
     Err("unable to enclose the axial load range at the member end".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn member(id: usize, ni: usize, dx: i64, dz: i64) -> PElem {
+        PElem {
+            id, ni, nj: ni + 1, dx: qi(dx), dz: qi(dz), l2: qi(dx * dx + dz * dz), l: None,
+            rel_i: false, rel_j: false, mp: None, loads: Vec::new(), pieces: Vec::new(),
+        }
+    }
+
+    fn radius(r: Q) -> AxialField {
+        AxialField { resultant_radius: r, ..AxialField::default() }
+    }
+
+    fn model(elems: Vec<PElem>) -> PlasticModel {
+        PlasticModel { node_ids: vec![1, 2, 3, 4], restrained: vec![[false; 3]; 4], nodal: vec![[qi(0), qi(0), qi(0)]; 4], elems }
+    }
+
+    #[test]
+    fn each_of_k_uncertain_resultants_is_sampled_at_k_times_its_radius() {
+        let m = model(vec![member(1, 0, 3, 4), member(2, 1, 1, 0), member(3, 2, 2, 0)]);
+        let fields = HashMap::from([(1, radius(Q::new(1.into(), 3.into()))), (2, radius(qi(5))), (3, radius(Q::zero()))]);
+        let mut out = resultant_perturbations(&m, &fields);
+        out.sort_by_key(|p| p.0);
+        assert_eq!(out, vec![(0, Q::new(2.into(), 1.into()), Q::new(8.into(), 3.into())), (1, qi(10), qi(0))]);
+    }
+
+    #[test]
+    fn a_single_uncertain_resultant_is_sampled_at_its_own_radius() {
+        let m = model(vec![member(1, 0, 3, 4), member(2, 1, 1, 0)]);
+        let fields = HashMap::from([(1, radius(qi(2))), (2, radius(Q::zero()))]);
+        assert_eq!(resultant_perturbations(&m, &fields), vec![(0, qi(6), qi(8))]);
+        assert!(resultant_perturbations(&m, &HashMap::new()).is_empty());
+    }
+}
