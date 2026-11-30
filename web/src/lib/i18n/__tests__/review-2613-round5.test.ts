@@ -7,6 +7,7 @@ import { nl as heyman } from '../../../components/research/heyman1966/strings-nl
 import { strings as shell } from '../../../components/research/shell1985/i18n';
 import { findPost } from '../../blog';
 import dutch from '../../provenance/result-change-translations/nl.json';
+import steelPt from '../locales/steel/pt';
 
 const release = (file: string) => readFileSync(new URL('../../../../../docs/releases/' + file, import.meta.url), 'utf8');
 
@@ -46,4 +47,15 @@ it('the Dutch Heyman copy uses decimal commas', () => {
   expect(heyman.ringText).toContain('0,30 m');
   expect(heyman.neverStands).toContain('t/r = 1,99');
   for (const text of [heyman.tableIntro, heyman.ringText, heyman.neverStands]) expect(text).not.toMatch(/\d\.\d/);
+});
+
+it('the Portuguese steel guidance requires declared thicknesses and Fu and never assumes Ae = Ag', () => {
+  const pt = steelPt as Record<string, string>;
+  expect(pt['steel.assume.webAndFlangeThicknessInferred']).toContain('exige as espessuras de alma e mesa declaradas');
+  expect(pt['steel.assume.ultimateStrengthInferred']).toContain('exige a resistência à ruptura Fu declarada');
+  expect(pt['steel.assume.netAreaEqualsGross']).toContain('Ae = An·U');
+  expect(pt['steel.assume.netAreaEqualsGross']).toContain('Ae = Ag nunca é assumida');
+  for (const key of ['steel.assume.webAndFlangeThicknessInferred', 'steel.assume.ultimateStrengthInferred']) {
+    expect(pt[key]).not.toMatch(/inferid/);
+  }
 });

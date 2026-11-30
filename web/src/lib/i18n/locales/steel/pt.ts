@@ -50,9 +50,9 @@ const steelPt: Record<string, string> = {
 
   // ─── Hipóteses do verificador existente ───
   'steel.assume.unbracedLengthIsMemberLength': "Comprimento destravado: o da barra física (os trechos colineares sem nada que os trave, juntos), salvo se uma Lb for declarada na barra. As posições das contenções na mesa comprimida também podem definir o comprimento do trecho destravado.",
-  'steel.assume.webAndFlangeThicknessInferred': 'Espessuras de alma e mesa inferidas como frações da largura quando a seção não as declara.',
-  'steel.assume.ultimateStrengthInferred': 'Resistência à ruptura inferida como 1,25·fy quando o material não a declara.',
-  'steel.assume.netAreaEqualsGross': 'Área líquida efetiva igual à área bruta: sem desconto de furos e sem fator de defasagem de cortante.',
+  'steel.assume.webAndFlangeThicknessInferred': 'A verificação exige as espessuras de alma e mesa declaradas. Sem elas, as verificações que dependem da esbeltez das chapas ficam não avaliadas.',
+  'steel.assume.ultimateStrengthInferred': 'A verificação exige a resistência à ruptura Fu declarada do material. Sem Fu declarada, a ruptura por tração fica não avaliada.',
+  'steel.assume.netAreaEqualsGross': 'A ruptura por tração usa Ae = An·U, a partir das ligações de extremidade descritas. Sem esses dados a verificação fica não avaliada: Ae = Ag nunca é assumida.',
   'steel.assume.noPlasticMomentCap': 'O limite Mp ≤ 1,5·My da expressão F.2.1 não é aplicado: o momento plástico não tem limite superior.',
   'steel.assume.torsionalLengthIsMemberLength': 'A flambagem torcional e flexo-torcional (§E.4) toma kz = 1 no comprimento da barra (extremos com torção impedida e empenamento livre) e o centro de cisalhamento de chapas finas; uma barra com extremos que podem girar precisa de um kz maior.',
   'steel.assume.momentGradientIsUnity': 'Cb = 1,0 onde a F.1.1 não permite calculá-lo (a extremidade livre de um balanço) ou o segmento não tem diagrama de momentos; nos demais casos é calculado a partir do diagrama.',
