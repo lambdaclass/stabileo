@@ -65,17 +65,18 @@ export const MAX_CRANK = CRANK_LIMIT;
 export const spread = (length: number, spacing: number): number => (spacing > 0 ? Math.max(2, Math.ceil(length / spacing - 1e-9) + 1) : 0);
 
 /** Stirrups over a zone as the elevation places them: the first at `first` (min(5 cm; s/2) when not given), then one each spacing. */
-export const stirrupsOver = (from: number, to: number, spacing: number, first = Math.min(0.05, spacing / 2)): number => {
-  if (spacing <= 0 || to - from < 1e-6) return 0;
-  return Math.max(1, Math.floor((to - from - first) / spacing + 1e-9) + 1);
-};
+export const stirrupsOver = (from: number, to: number, spacing: number, first = Math.min(0.05, spacing / 2)): number =>
+  zoneStirrups({ from, to, stirrups: { spacing }, first }).length;
 
 /** A zone of stirrups: `first` from the end it is set out from, the start or, with `fromEnd`, the end. */
 export interface StirrupZone { from: number; to: number; stirrups: { spacing: number }; first?: number; fromEnd?: boolean }
 
-/** Where each stirrup of a zone stands, m, as the elevation, the schedule and the model all place them. */
+/** Where each stirrup of a zone stands, m, as the elevation, the schedule and the model all place them; a zone shorter than `first` has one, at its middle. */
 export function zoneStirrups(z: StirrupZone): number[] {
-  const s = z.stirrups.spacing, first = z.first ?? Math.min(0.05, s / 2), n = stirrupsOver(z.from, z.to, s, first);
+  const s = z.stirrups.spacing, length = z.to - z.from;
+  if (s <= 0 || length < 1e-6) return [];
+  const set = z.first ?? Math.min(0.05, s / 2), first = set > length ? length / 2 : set;
+  const n = Math.floor((length - first) / s + 1e-9) + 1;
   return Array.from({ length: n }, (_, i) => (z.fromEnd ? z.to - first - i * s : z.from + first + i * s));
 }
 
