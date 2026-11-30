@@ -339,3 +339,23 @@ it('known wrong result: #1927 — the grading mode is part of the exercise revis
   expect(exerciseRevision(variantOf({ ...exercise(), questionsOnly: undefined }, 1))).toBe(exerciseRevision(graded));
   expect(exerciseRevision(graded)).toBe(exerciseRevision(variantOf(exercise(), 1)));
 });
+
+it.skip('known wrong result: #1927 — a submission that cannot be marked again does not show the student file\'s own verdicts', async () => {
+  const spec = exercise();
+  spec.characteristics = [{ label: 'stress', unit: 'MPa', answer: { kind: 'stress', measure: 'sigmaMin', t: 0, element: 0 } }];
+  const submission = examSubmission(spec, 0, [
+    { label: 'stress', key: 'c:0', answer: '42', outcome: 'correct' },
+    { label: 'stress again', key: 'c:0', answer: '43', outcome: 'incorrect' },
+  ]);
+  const { render } = await import('svelte/server');
+  const { default: Review } = await import('../SubmissionReview.svelte');
+  const html = render(Review, { props: { spec, submission, onclose() {} } }).body;
+  expect(remarkSubmission(spec, submission)).toBeNull();
+  expect(html).toContain(t('edu.review.remarkFailed'));
+  expect(html).toContain('42');
+  expect(html).not.toContain(`✓ ${t('edu.review.ok')}`);
+  expect(html).not.toContain(`✗ ${t('edu.review.bad')}`);
+  expect(html.match(new RegExp(`— ${t('edu.review.pending')}`, 'g'))).toHaveLength(2);
+  const unknown = render(Review, { props: { spec: null, submission, onclose() {} } }).body;
+  expect(unknown).toContain(`✓ ${t('edu.review.ok')}`);
+});
