@@ -8,6 +8,6 @@ The common planar stability check now includes a guided support’s reaction cou
 
 The static-degree count, detailed stiffness solver and teaching model now use the same planar support components. A guide contributes a rotational restraint at a frame node and one transverse translational restraint. Recheck exercise classifications and guided-support teaching solutions that previously omitted those reactions.
 
-A catalogue profile alone cannot explain changed support reactions. The legacy comparison flags such changes for investigation.
+Where equilibrium alone determines the support reactions, a catalogue profile cannot change them. The legacy comparison flags every reaction change for investigation, including those of redundant or spring-supported structures, where a different profile can legitimately change the reactions.
 
 The planar and spatial kinematic reports count finite spring displacements among the unknowns. The planar member breakdown carries an inclined roller’s normal direction to each connected member.

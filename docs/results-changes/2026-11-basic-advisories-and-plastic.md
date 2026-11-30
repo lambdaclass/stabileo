@@ -72,8 +72,9 @@ numbering, member direction and units, up to 4.6×. The engine's `plastic_limit_
 limit analysis and releases its factor only where the exact plastic certificate's rational static
 and kinematic bounds, independent of the linear program, meet at it to 1e-6; `certify_plastic_2d`
 is released on the same condition. Axial span loads (Basic's self-weight on columns) go to the end
-nodes by their consistent shares, which bend nothing and do the same work in any mechanism of
-rigid segments. Anywhere else the result stays withheld with the same message, the two-beam #1475
+nodes by their consistent shares, which bend nothing and do the same work in any bending mechanism
+whose members stay rigid and axially inextensible. An axial collapse keeps the load along the span:
+the axial checks below integrate it there. Anywhere else the result stays withheld with the same message, the two-beam #1475
 case and the #758 reproductions included.
 
 The Basic panel reports that factor. Its step-by-step hinge history is a sequence of linear solves
