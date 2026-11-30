@@ -5714,7 +5714,7 @@ const es: Record<string, string> = {
   'pro.shellInfoTransfer': 'Las losas/muros se acoplan a vigas y columnas SOLO a través de NODOS COMPARTIDOS — no hay acople continuo losa-viga sobre el borde. La carga cruza únicamente donde un nodo de la losa y un nodo de la viga son el mismo nodo.',
   'pro.shellInfoMesh': 'Mallar subdivide la losa/muro en quads más chicos, creando MÁS nodos de losa a lo largo de cada borde.',
   'pro.shellInfoSplit': 'Si esos nodos de borde NO se comparten con la viga, la carga no se transfiere de forma continua a lo largo de la viga — solo en las esquinas originales. Dejá “Dividir vigas del contorno” ACTIVADO (por defecto): el generador divide cada viga del borde en los nodos de la malla para que compartan nodos. Desactivalo solo si vas a compartir/dividir los nodos vos mismo.',
-  'pro.shellInfoSlab': 'Ruta manual: subdividí primero las vigas de apoyo y luego mallá la losa para que sus nodos de borde coincidan con los nodos de la viga (mismos IDs). Nodos coincidentes = conectados; los bordes sin coincidencia no transfieren carga entre sí.',
+  'pro.shellInfoSlab': 'Ruta manual: subdividí primero las vigas de apoyo y luego mallá la losa para que sus nodos de borde coincidan con los nodos de la viga (mismos IDs). Solo un nodo compartido los conecta: nodos distintos en las mismas coordenadas quedan desconectados y no transfieren carga entre sí.',
   'pro.meshSplitBeams': 'Dividir vigas del contorno para compartir nodos de borde',
   'pro.shellWarnDisconnected': '{n} losa(s)/muro(s) tienen una esquina sin conexión a nada más (ni viga, ni apoyo, ni otra losa). Ahí no se transfiere carga — agregá un nodo compartido o apoyo, o mallá para que los bordes compartan nodos con la viga.',
   'pro.startMidEnd': 'Inicio / Medio / Fin',

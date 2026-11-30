@@ -5721,7 +5721,7 @@ const en: Record<string, string> = {
   'pro.shellInfoTransfer': 'Shells couple to beams and columns ONLY through SHARED NODES — there is no continuous shell-to-beam edge coupling. Load crosses only where a shell node and a beam node are the same node.',
   'pro.shellInfoMesh': 'Meshing subdivides the slab/wall into smaller quads, creating MORE shell nodes along every edge.',
   'pro.shellInfoSplit': 'If those new edge nodes are NOT shared with the beam, load does not transfer continuously along that beam — only at the original corners. Keep “Split surrounding beams” ON (default): the generator splits each edge beam at the mesh nodes so they share nodes. Turn it off only if you will share/split nodes yourself.',
-  'pro.shellInfoSlab': 'Manual route: subdivide the supporting beams first, then mesh the slab so its edge nodes coincide with the beam nodes (shared node IDs). Matching nodes = connected; unmatched edges carry no load between them.',
+  'pro.shellInfoSlab': 'Manual route: subdivide the supporting beams first, then mesh the slab so its edge nodes coincide with the beam nodes (shared node IDs). Only a shared node connects them: separate nodes at the same coordinates stay disconnected and carry no load between them.',
   'pro.meshSplitBeams': 'Split surrounding beams to share edge nodes',
   'pro.shellWarnDisconnected': '{n} shell(s) have a corner attached to nothing else (no beam, support, or other shell). Load cannot transfer there — add a shared node or support, or mesh so edges share beam nodes.',
   'pro.startMidEnd': 'Start / Mid / End',

@@ -5274,7 +5274,7 @@ const tr: Translations = {
   'pro.shellInfoTransfer': 'Kabuklar kirişlere ve kolonlara YALNIZCA ORTAK DÜĞÜMLER üzerinden bağlanır; kabukla kiriş arasında sürekli kenar bağlantısı yoktur. Yük yalnızca kabuk düğümüyle kiriş düğümünün aynı düğüm olduğu yerlerden geçer.',
   'pro.shellInfoMesh': 'Ağ oluşturma, döşemeyi/perdeyi daha küçük dörtgenlere böler ve her kenar boyunca DAHA FAZLA kabuk düğümü oluşturur.',
   'pro.shellInfoSplit': 'Bu yeni kenar düğümleri kirişle ORTAK DEĞİLSE, yük o kiriş boyunca sürekli aktarılmaz, yalnızca ilk köşelerden aktarılır. “Çevredeki kirişleri böl” seçeneğini AÇIK tutun (varsayılan): oluşturucu her kenar kirişini ağ düğümlerinde böler, böylece düğümleri ortak olur. Yalnızca düğümleri kendiniz ortaklaştıracak/bölecekseniz kapatın.',
-  'pro.shellInfoSlab': 'Elle yöntem: önce taşıyıcı kirişleri bölün, ardından döşemenin ağını, kenar düğümleri kiriş düğümleriyle çakışacak şekilde oluşturun (ortak düğüm kimlikleri). Eşleşen düğümler = bağlı; eşleşmeyen kenarlar aralarında yük taşımaz.',
+  'pro.shellInfoSlab': 'Elle yöntem: önce taşıyıcı kirişleri bölün, ardından döşemenin ağını, kenar düğümleri kiriş düğümleriyle çakışacak şekilde oluşturun (ortak düğüm kimlikleri). Onları yalnızca ortak bir düğüm bağlar: aynı koordinatlardaki ayrı düğümler bağlantısız kalır ve aralarında yük aktarmaz.',
   'pro.meshSplitBeams': 'Kenar düğümlerini ortak kullanmak için çevredeki kirişleri böl',
   'pro.shellWarnDisconnected': '{n} kabuğun başka hiçbir şeye (kiriş, mesnet veya başka kabuk) bağlı olmayan bir köşesi var. Yük orada aktarılamaz; ortak bir düğüm veya mesnet ekleyin ya da ağı kenarlar kiriş düğümlerini paylaşacak şekilde oluşturun.',
   'pro.startMidEnd': 'Başlangıç / Orta / Bitiş',

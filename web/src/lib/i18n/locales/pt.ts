@@ -5584,7 +5584,7 @@ const pt: Translations = {
   'contour.line.hits': "{n} de {of} pontos sobre placas",
   'pro.shellContour': 'Contorno lajes/paredes',
   'pro.shellInfoMesh': 'Gerar malha subdivide a laje/parede em quads menores, criando MAIS nós de laje ao longo de cada borda.',
-  'pro.shellInfoSlab': 'Caminho manual: subdivida primeiro as vigas de apoio e depois gere a malha da laje para que os seus nós de borda coincidam com os nós da viga (mesmos IDs). Nós coincidentes = conectados; as bordas sem coincidência não transferem carga entre si.',
+  'pro.shellInfoSlab': 'Caminho manual: subdivida primeiro as vigas de apoio e depois gere a malha da laje para que os seus nós de borda coincidam com os nós da viga (mesmos IDs). Só um nó compartilhado os conecta: nós distintos nas mesmas coordenadas ficam desconectados e não transferem carga entre si.',
   'pro.shellInfoSplit': 'Se esses nós de borda NÃO forem compartilhados com a viga, a carga não se transfere de forma contínua ao longo da viga — apenas nos cantos originais. Deixe “Dividir vigas do contorno” ATIVADO (padrão): o gerador divide cada viga da borda nos nós da malha para que compartilhem nós. Desative-o apenas se você mesmo for compartilhar/dividir os nós.',
   'pro.shellInfoTitle': 'Como as lajes/paredes conectam e transferem carga',
   'pro.shellInfoTransfer': 'As lajes/paredes acoplam-se a vigas e pilares APENAS através de NÓS COMPARTILHADOS — não há acoplamento contínuo laje-viga ao longo da borda. A carga cruza unicamente onde um nó da laje e um nó da viga são o mesmo nó.',

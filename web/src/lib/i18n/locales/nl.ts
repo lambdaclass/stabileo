@@ -5463,7 +5463,7 @@ const nl: Translations = {
   "pro.shellInfoTransfer": "Schalen koppelen alleen aan liggers en kolommen via GEDEELDE KNOPEN: er is geen doorlopende koppeling van schaalrand aan ligger. Belasting gaat alleen over waar een schaalknoop en een liggerknoop dezelfde knoop zijn.",
   "pro.shellInfoMesh": "Het netten verdeelt de vloer/wand in kleinere vierhoeken en maakt MEER schaalknopen langs elke rand.",
   "pro.shellInfoSplit": "Als die nieuwe randknopen NIET met de ligger worden gedeeld, gaat belasting niet doorlopend over langs die ligger, alleen bij de oorspronkelijke hoeken. Laat “Omliggende liggers splitsen” AAN staan (standaard): de generator splitst elke randligger bij de netknopen zodat ze knopen delen. Zet het alleen uit als je zelf knopen deelt/splitst.",
-  "pro.shellInfoSlab": "Handmatige route: verdeel eerst de dragende liggers en maak dan het net van de vloer zodat zijn randknopen samenvallen met de liggerknopen (gedeelde knoop-ID's). Overeenkomende knopen = verbonden; niet-overeenkomende randen dragen geen belasting tussen elkaar over.",
+  "pro.shellInfoSlab": "Handmatige route: verdeel eerst de dragende liggers en maak dan het net van de vloer zodat zijn randknopen samenvallen met de liggerknopen (gedeelde knoop-ID's). Alleen een gedeelde knoop verbindt ze: afzonderlijke knopen op dezelfde coördinaten blijven los en dragen geen belasting over.",
   "pro.meshSplitBeams": "Omliggende liggers splitsen om randknopen te delen",
   "pro.shellWarnDisconnected": "{n} schaal/schalen hebben een hoek die aan niets anders vastzit (geen ligger, oplegging of andere schaal). Belasting kan daar niet overgaan: voeg een gedeelde knoop of oplegging toe, of maak het net zo dat randen liggerknopen delen.",
   "pro.startMidEnd": "Begin / Midden / Einde",
