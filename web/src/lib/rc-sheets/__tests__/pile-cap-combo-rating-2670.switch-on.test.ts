@@ -17,7 +17,7 @@ const usual = { combo: '1.2D+1.6L', N: 2800, Mx: 0, My: 0, Vx: 0, Vy: 0 };
 const adopted = footingRow(demand([usual]), ctx, undefined, fmt)!.adopted;
 
 describe('a pile cap\'s combination table', () => {
-  it.skip('known wrong result: #2670 rates each combination\'s largest factored pile load against the pile\'s factored strength', () => {
+  it('rates each combination\'s largest factored pile load against the pile\'s factored strength', () => {
     const r = footingRow(demand([usual, { combo: 'over', N: 20000, Mx: 0, My: 0, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
     const phiPn = r.cap!.section.phiPn;
     for (const q of r.combos.rows) {
@@ -26,5 +26,14 @@ describe('a pile cap\'s combination table', () => {
       expect(q.ok).toBe(q.ratio <= 1);
     }
     expect(r.combos.rows.map((q) => [q.combo, q.ok])).toEqual([['1.2D+1.6L', true], ['over', false]]);
+  });
+
+  it('fails a combination that pulls a pile the cap cannot hold down, though its largest load is within strength', () => {
+    const r = footingRow(demand([usual, { combo: 'pull', N: 500, Mx: 0, My: 3000, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
+    const pull = r.combos.rows.find((q) => q.combo === 'pull')!;
+    expect(r.cap!.tension.factored).toBeGreaterThan(r.cap!.tension.capacity);
+    expect(pull.ratio).toBeLessThanOrEqual(1);
+    expect(pull.ok).toBe(false);
+    expect(r.combos.rows.find((q) => q.combo === '1.2D+1.6L')!.ok).toBe(true);
   });
 });

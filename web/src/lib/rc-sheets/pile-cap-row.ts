@@ -166,7 +166,7 @@ export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdop
     bearing: null, layers: r.layers, x: r.x, y: r.y,
     punching: r.columnPunching, dowels: r.dowels ? { count: r.dowels.count, dia: r.dowels.dia, ldc: Math.max(r.dowels.ldc, r.dowels.ldh), available: r.dowels.available, lap: r.dowels.lap, tension: r.dowels.tension, above: r.dowels.above, offset: r.dowels.offset } : null,
     utilization: governingOf(ratios), verifications: v,
-    combos: { headers: ['N', 'Mx', 'My', 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(act.Mx, 1), fmt(act.My, 1), fmt(R, 0)], ratio: R / Math.max(k.capacity, 1e-9), ok: true }; }) },
+    combos: { headers: ['N', 'Mx', 'My', 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(act.Mx, 1), fmt(act.My, 1), fmt(R, 0)], ratio: ratioOf(R, k.section.phiPn), ok: R <= k.section.phiPn + 1e-6 && (Math.min(...q.R) >= 0 || pullHolds(k.tension)) }; }) },
     status, generous: false, steps: steps(r, a, fmt, prop ? prop.reached : null, edge),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c), cap: k, ...(edge ? { edge } : {}),
   };
