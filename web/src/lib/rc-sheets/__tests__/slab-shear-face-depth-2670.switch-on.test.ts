@@ -24,7 +24,7 @@ describe('a slab\'s one-way shear reads each tension face with its own steel and
     ['Y: thicker, sparser bottom bars', 'Y', { bottomX: { dia: 12, spacing: 0.3 }, bottomY: { dia: 12, spacing: 0.3 }, topX: { dia: 8, spacing: 0.2 }, topY: { dia: 8, spacing: 0.1 } }],
   ];
   for (const [name, dir, a] of cases) {
-    it.skip(`known wrong result: #2670 ${name}`, () => {
+    it(name, () => {
       const row = rules.slabRow(demand, ctx, a, f);
       const bottom = `bottom${dir}` as const, top = `top${dir}` as const;
       expect(meshArea(a[bottom])).toBeLessThan(meshArea(a[top]));

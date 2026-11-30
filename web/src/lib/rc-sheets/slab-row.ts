@@ -228,11 +228,15 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
     const ductile = !strain || strain.epsT >= strain.epsTMin - 1e-9;
     faces[f] = { ...r, phiMn, ok: as >= r.asReq - 1e-6 && phiMn >= r.mu - 1e-6 && spacingOk && ductile, ...(strain ? { strain } : {}) };
   }
-  const shearCap = (dir: 'X' | 'Y') => {
-    const face: SlabFace = meshArea(a[`top${dir}`]) > 0 ? `top${dir}` : `bottom${dir}`;
-    const tension = cantilever ? meshArea(a[`top${dir}`]) : Math.min(meshArea(a[`bottom${dir}`]), meshArea(a[face]) || Infinity);
-    const r = evaluateBeamSections([{ edition: EDITION, fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: 1, h: d.h, d: faces[face].d, As: tension * 1e-4, Ag: d.h }])?.[0];
+  const faceShear = (face: SlabFace, area: number) => {
+    const r = evaluateBeamSections([{ edition: EDITION, fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: 1, h: d.h, d: faces[face].d, As: area * 1e-4, Ag: d.h }])?.[0];
     return r && r.shearValid ? 0.75 * r.Vc / 1e3 : 0;
+  };
+  const shearCap = (dir: 'X' | 'Y') => {
+    const top: SlabFace = `top${dir}`, bottom: SlabFace = `bottom${dir}`;
+    if (cantilever) return faceShear(meshArea(a[top]) > 0 ? top : bottom, meshArea(a[top]));
+    const steel = [bottom, top].filter((f) => meshArea(a[f]) > 0);
+    return steel.length ? Math.min(...steel.map((f) => faceShear(f, meshArea(a[f])))) : faceShear(bottom, 0);
   };
   const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearCap('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearCap('Y') } };
   const minClause = (f: SlabFace) => {
