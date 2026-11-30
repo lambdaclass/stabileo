@@ -27,7 +27,7 @@
   import { projectNode, to2D, to3D } from '../lib/geometry/plane-projection';
   import { placementStore } from '../lib/store/placement.svelte';
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
-  import { drawDiagrams, drawEnvelopeDiagrams, envelopeRangeAt, displayedEnvelopeRange, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
+  import { drawDiagrams, drawEnvelopeDiagrams, envelopeRangeAt, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
   import { computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { solverBendingForces2D } from '../lib/engine/transverse-sign-2d';
@@ -150,7 +150,7 @@
   function rangeLines(kind: DiagramKind, bounds: [number, number]) {
     const quantity = kind === 'moment' ? 'moment' : 'force';
     const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
-    return displayedEnvelopeRange(kind, bounds).map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
+    return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
   function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {

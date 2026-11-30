@@ -374,7 +374,7 @@ export function envelopeRangeAt(
     if (!found) return null;
   }
   if (!Number.isFinite(lower) || !Number.isFinite(upper)) return null;
-  return data.kind === 'moment' ? [-upper, -lower] : [lower, upper];
+  return displayedEnvelopeRange(data.kind, [lower, upper]);
 }
 
 type EnvelopeSource = Pick<AnalysisResults, 'elementForces'>;
