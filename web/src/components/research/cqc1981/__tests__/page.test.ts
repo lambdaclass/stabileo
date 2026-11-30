@@ -143,3 +143,8 @@ it('known wrong result: #2613 — the rendered roof inventory rejects Dutch Y di
 it('known wrong result: #2595 — reject an inverted native CQC tolerance', () => {
   expect(() => checkRoofInventory(translations.it.tolerance.replace('≤', '≥'), validation.checks)).toThrow();
 });
+
+it.each([['it', 'Variano solo i rapporti di smorzamento proposti.'], ['nl', 'Alleen de aangeboden dempingsverhoudingen variëren.']] as const)(
+  'the %s limitations say only the offered damping ratios vary', (locale, sentence) => {
+    expect(translations[locale].limitations.at(-1)).toContain(sentence);
+  });
