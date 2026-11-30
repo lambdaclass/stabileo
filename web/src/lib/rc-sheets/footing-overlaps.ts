@@ -21,6 +21,7 @@ export const footingCorners = (r: Pick<FootingRow, 'B' | 'L' | 'ex' | 'ey'> & { 
 };
 
 const levelsMeet = (a: FootingRow, b: FootingRow): boolean => {
+  if (!Number.isFinite(a.founding) || !Number.isFinite(b.founding) || !Number.isFinite(a.h) || !Number.isFinite(b.h)) return true;
   const [lower, upper] = a.founding <= b.founding ? [a, b] : [b, a];
   return upper.founding - lower.founding <= lower.h + 1e-9;
 };

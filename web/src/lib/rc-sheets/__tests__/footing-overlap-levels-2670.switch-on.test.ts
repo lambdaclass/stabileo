@@ -23,6 +23,12 @@ describe('two footings overlapping in plan at different levels', () => {
     expect(meets(pad('A', 0, 0, 0.3), pad('B', 1, 0.31, 0.8))).toBe(false);
   });
 
+  it('meet when either level is unknown', () => {
+    expect(meets(pad('A', 0, Number.NaN, 0.3), pad('B', 1, 5, 0.3))).toBe(true);
+    expect(meets({ ...pad('A', 0, 0, 0.3), founding: undefined } as unknown as FootingRow, pad('B', 1, 5, 0.3))).toBe(true);
+    expect(meets(pad('A', 0, 0, Number.NaN), pad('B', 1, 5, 0.3))).toBe(true);
+  });
+
   it('stand apart when their plans do not meet, at any level', () => {
     expect(meets(pad('A', 0, 0, 0.5), pad('B', 5, 0, 0.5))).toBe(false);
   });
