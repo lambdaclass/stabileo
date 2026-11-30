@@ -1,5 +1,5 @@
 import { pressureField, type PressureField } from '../engine/foundation/pressure-field';
-import { criticalGeometry, eccentricShear } from '../engine/detailing/punching-moment';
+import { criticalGeometry, eccentricShear, type Side } from '../engine/detailing/punching-moment';
 import { ALPHA_S, PHI_SHEAR, sqrtFcCapped, type ColumnPosition } from '../engine/detailing/punching-shear';
 import type { FootingAction, FootingSoil } from './footing-types';
 
@@ -102,13 +102,34 @@ export function faceReading(f: PressureField, p: FootingPlan, dir: 'x' | 'y', d:
   return { mu, vu, atFace, cantilevers: [Math.max(0, S / 2 - (c + half)), Math.max(0, c - half + S / 2)] };
 }
 
-export interface FootingPunching { vu: number; Vu: number; phiVc: number; vc: number; utilization: number; bo: number; beta: number; position: ColumnPosition }
+export type Rect = { x0: number; x1: number; y0: number; y1: number };
+
+export const columnRect = (p: FootingPlan): Rect => ({ x0: p.xc - p.b / 2, x1: p.xc + p.b / 2, y0: p.yc - p.h / 2, y1: p.yc + p.h / 2 });
+export const grow = (r: Rect, a: number): Rect => ({ x0: r.x0 - a, x1: r.x1 + a, y0: r.y0 - a, y1: r.y1 + a });
+export const clip = (r: Rect, X: number, Y: number): Rect => ({ x0: Math.max(r.x0, -X), x1: Math.min(r.x1, X), y0: Math.max(r.y0, -Y), y1: Math.min(r.y1, Y) });
+
+/** A rectangle's sides as a critical section inside the plan less `inset`: a side at or past an edge is left out, the others cut at the edges. */
+export function sidesIn(r: Rect, B: number, L: number, inset = 0): Side[] {
+  const X = B / 2 - inset, Y = L / 2 - inset;
+  const c = clip(r, X, Y);
+  if (c.x1 - c.x0 < 1e-9 || c.y1 - c.y0 < 1e-9) return [];
+  const out: Side[] = [];
+  if (r.y0 > -Y + 1e-6) out.push({ x0: c.x0, y0: r.y0, x1: c.x1, y1: r.y0 });
+  if (r.y1 < Y - 1e-6) out.push({ x0: c.x0, y0: r.y1, x1: c.x1, y1: r.y1 });
+  if (r.x0 > -X + 1e-6) out.push({ x0: r.x0, y0: c.y0, x1: r.x0, y1: c.y1 });
+  if (r.x1 < X - 1e-6) out.push({ x0: r.x1, y0: c.y0, x1: r.x1, y1: c.y1 });
+  return out;
+}
+
+export interface FootingPunching { vu: number; Vu: number; phiVc: number; vc: number; utilization: number; bo: number; beta: number; position: ColumnPosition; sectionChecked: boolean }
 
 /**
  * Two-way shear at d/2 from the column (§22.6.4.1): the column load less the soil inside the
  * perimeter, its moments by eccentric shear (§8.4.4.2), vc of Table 22.6.5.2 with λs = 1
  * (§13.2.6.2(b)). A face within d/2 of an edge cuts the perimeter there.
  */
+const SIDES_OF: Record<ColumnPosition, number> = { interior: 4, edge: 3, corner: 2 };
+
 export function footingPunching(f: PressureField, p: FootingPlan, d: number, a: FootingAction, stub: number, fc: number): FootingPunching {
   const nearX = Math.min(p.B / 2 - (p.xc + p.b / 2), p.xc - p.b / 2 + p.B / 2) <= d / 2 + 1e-6;
   const nearY = Math.min(p.L / 2 - (p.yc + p.h / 2), p.yc - p.h / 2 + p.L / 2) <= d / 2 + 1e-6;
@@ -121,7 +142,9 @@ export function footingPunching(f: PressureField, p: FootingPlan, d: number, a: 
   const beta = Math.max(p.b, p.h) / Math.max(1e-9, Math.min(p.b, p.h));
   const vc = plainPunchingVc(fc, beta, ALPHA_S[position], d, g.bo);
   const phiVc = PHI_SHEAR * vc;
-  return { vu: ecc.vu, Vu, phiVc, vc, utilization: ecc.vu / phiVc, bo: g.bo, beta, position };
+  const laid = sidesIn(grow(columnRect(p), d / 2), p.B, p.L);
+  const sectionChecked = laid.length === SIDES_OF[position] && Math.abs(laid.reduce((t, s) => t + Math.hypot(s.x1 - s.x0, s.y1 - s.y0), 0) - g.bo) <= 1e-6;
+  return { vu: ecc.vu, Vu, phiVc, vc, utilization: ecc.vu / phiVc, bo: g.bo, beta, position, sectionChecked };
 }
 
 /** §22.8.3: φ·0,85·f'c·A1, times √(A2/A1) ≤ 2 on the footing, A2 the largest area like the column's and concentric with it that the top holds. */

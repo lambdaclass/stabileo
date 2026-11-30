@@ -17092,6 +17092,7 @@ const fr: Translations = {
   "rcSheets.u.footColumnLift": "Poteau qui soulève la semelle alors que le total la comprime : traction des attentes, appui local et flexion sous lui non vérifiés",
   "rcSheets.u.capStmStrut": "Bielles de la semelle : non vérifiées, l'effort de chaque bielle face à sa section efficace n'est pas contrôlé",
   "rcSheets.u.capPileUplift": "Poinçonnement vers le haut des pieux tendus à travers la semelle : non vérifié",
+  "rcSheets.u.footPunchSection": "Poinçonnement au poteau : non vérifié, les bords de la semelle coupent son contour critique autrement que le contour intérieur, de rive ou d'angle avec lequel il a été lu",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",
   "rcSheets.s.pileBars": "Armatures du pieu",

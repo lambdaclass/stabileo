@@ -16898,6 +16898,7 @@ const pt: Translations = {
   "rcSheets.u.footColumnLift": "Pilar que puxa a sapata para cima enquanto o total a comprime: tração nas esperas, apoio local e flexão sob ele não verificados",
   "rcSheets.u.capStmStrut": "Bielas do bloco: não verificadas, a força de cada biela contra sua área efetiva não é verificada",
   "rcSheets.u.capPileUplift": "Punção para cima das estacas tracionadas através do bloco: não verificada",
+  "rcSheets.u.footPunchSection": "Punção no pilar: não verificada, as bordas da sapata cortam sua seção crítica de forma diferente da seção interna, de borda ou de canto com que foi lida",
   "rcSheets.s.pileSpec": "Estacas",
   "rcSheets.s.pileLoads": "Cargas de serviço nas estacas",
   "rcSheets.s.pileBars": "Armadura da estaca",

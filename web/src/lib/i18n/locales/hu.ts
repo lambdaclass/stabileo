@@ -16740,6 +16740,7 @@ const hu: Translations = {
   "rcSheets.u.footColumnLift": "A talpat felfelé húzó oszlop, miközben az összteher lenyomja: a csatlakozó vasak húzása, a helyi nyomás és az alatta lévő hajlítás nincs igazolva",
   "rcSheets.u.capStmStrut": "A fejgerenda nyomott rácsrudai: nincs igazolva, az egyes rácsrudak ereje a hatékony területükhöz képest nincs ellenőrizve",
   "rcSheets.u.capPileUplift": "A húzott cölöpök felfelé irányuló átszúródása a fejgerendán: nincs igazolva",
+  "rcSheets.u.footPunchSection": "Átszúródás az oszlopnál: nincs igazolva, az alap szélei a kritikus keresztmetszetet másként vágják, mint a belső, szélső vagy sarok keresztmetszet, amellyel számolva lett",
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",
   "rcSheets.s.pileBars": "A cölöp vasalása",

@@ -17245,6 +17245,7 @@ const es: Record<string, string> = {
   "rcSheets.u.footColumnLift": "Columna que tira hacia arriba de la base mientras el total la comprime: tracción en los pelos, apoyo local y flexión bajo ella no verificados",
   "rcSheets.u.capStmStrut": "Bielas del cabezal: no verificadas, la fuerza de cada biela contra su área efectiva no se comprueba",
   "rcSheets.u.capPileUplift": "Punzonado hacia arriba de los pilotes traccionados: no verificado",
+  "rcSheets.u.footPunchSection": "Punzonado en la columna: no verificado, los bordes de la base cortan su sección crítica de otra forma que la sección interior, de borde o de esquina con que se leyó",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
   "rcSheets.s.pileBars": "Armadura del pilote",

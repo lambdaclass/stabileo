@@ -106,7 +106,7 @@ export interface CombinedAnalysis {
   along: FootingDirection; across: FootingDirection;
   top: { mu: number; asReq: number; asProvided: number; phiMn: number; anchorage: { ld: number; available: number; hooked: boolean; ok: boolean } };
   bands: Array<{ width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number }>;
-  punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string }>;
+  punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean }>;
   bearingStrength: Array<{ column: number; footing: number; root: number; pu: number }>;
   dowels: Array<ColumnDowelReading | null>;
   sMax: number;
@@ -157,7 +157,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
       bandsHere.push(band);
       pu[i] = Math.max(pu[i]!, acts[i]!.N);
       const pp = footingPunching(f, { ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, layers.d, acts[i]!, stub, c.fc);
-      if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name };
+      if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name, sectionChecked: pp.sectionChecked };
       parts.push(pp.utilization);
     });
     perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts], bands: bandsHere });

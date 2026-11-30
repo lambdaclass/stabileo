@@ -17093,6 +17093,7 @@ const tr: Translations = {
   "rcSheets.u.footColumnLift": "Toplam yük temeli bastırırken temeli yukarı çeken kolon: filiz çekmesi, yerel ezilme ve altındaki eğilme doğrulanmadı",
   "rcSheets.u.capStmStrut": "Başlık basınç çubukları: doğrulanmadı, her çubuğun kuvveti etkin alanına göre kontrol edilmiyor",
   "rcSheets.u.capPileUplift": "Çekilen kazıkların başlıkta yukarı doğru zımbalanması: doğrulanmadı",
+  "rcSheets.u.footPunchSection": "Kolonda zımbalama: doğrulanmadı, temelin kenarları kritik kesiti, hesapta kullanılan iç, kenar veya köşe kesitinden farklı biçimde kesiyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",

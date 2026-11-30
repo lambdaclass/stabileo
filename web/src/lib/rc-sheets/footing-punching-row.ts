@@ -18,6 +18,10 @@ export const dropText = (k: Punched, fmt: Fmt): string => {
   return dr ? `${fmt(dr.w * 100, 0)} · ${fmt(dr.hd * 100, 0)} cm` : '';
 };
 
+/** A failing line where the footing's edges cut the column's critical section other than as the interior, edge or corner section its punching was read on. */
+export const punchSectionLine = (p: { sectionChecked: boolean; position: string }, at: string): CheckLine[] =>
+  p.sectionChecked ? [] : [check('rcSheets.u.footPunchSection', false, { clause: `§22.6.4.1 · ${at}`, demand: p.position, capacity: '—' })];
+
 /**
  * The punching lines of the columns of a footing: the concrete alone (§22.6, §13.2.6.2(b)); with
  * stirrups the section at d/2 on φ·(0,17·√f'c + vs) (§22.6.6.1, §22.6.7.2), the ceiling φ·0,5·√f'c
@@ -30,6 +34,7 @@ export function punchingChecks(columns: readonly Punched[], fmt: Fmt): CheckLine
   for (const k of columns) {
     const p = k.punching;
     if (!p) continue;
+    out.push(...punchSectionLine(p, k.name));
     const fix = p.fix, secs = p.sections ?? [];
     if (!fix) { out.push(check('rcSheets.v.footPunching', p.utilization <= 1 + 1e-6, { clause: `§22.6, §13.2.6.2(b) · ${k.name}`, demand: mpa(p.vu), capacity: mpa(p.phiVc), ratio: p.utilization })); continue; }
     for (const s of secs) {

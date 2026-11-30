@@ -1,6 +1,7 @@
 import type { Fmt } from './format';
 import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
+import { punchSectionLine } from './footing-punching-row';
 import { soilChecks, upliftChecks } from './footing-needs';
 import { analyseCombined, proposeCombined, type CombinedAnalysis } from './footing-combined';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
@@ -30,6 +31,7 @@ function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted,
   if (a.top) out.push(check('rcSheets.v.footSpacingTop', a.top.spacing <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(a.top.spacing), capacity: `≤ ${cm(r.sMax)}` }));
   out.push(check(`rcSheets.v.footShear${X}`, L.vu <= L.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(L.vu), capacity: kn(L.phiVc), ratio: ratioOf(L.vu, L.phiVc) }));
   out.push(...upliftChecks(r.uplift, fmt));
+  r.punching.forEach((p, i) => out.push(...punchSectionLine(p, r.cols[i]!.demand.name)));
   r.punching.forEach((p, i) => out.push(check('rcSheets.v.footPunching', p.utilization <= 1 + 1e-6, { clause: `§22.6, §13.2.6.2(b) · ${r.cols[i]!.demand.name}`, demand: `${fmt(p.vu, 3)} MPa`, capacity: `${fmt(p.phiVc, 3)} MPa`, ratio: p.utilization })));
   const dMin = Math.min(r.layers.dx, r.layers.dy);
   out.push(check('rcSheets.v.footMinD', dMin >= MIN_D - 1e-9, { clause: '§13.3.1.2', demand: cm(dMin), capacity: `≥ ${cm(MIN_D)}` }));

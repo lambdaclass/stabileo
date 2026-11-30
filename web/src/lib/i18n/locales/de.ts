@@ -17092,6 +17092,7 @@ const de: Translations = {
   "rcSheets.u.footColumnLift": "Stütze, die am Fundament zieht, während die Summe es andrückt: Zug in den Anschlussstäben, örtliche Pressung und Biegung darunter nicht nachgewiesen",
   "rcSheets.u.capStmStrut": "Druckstreben der Pfahlkopfplatte: nicht nachgewiesen, die Kraft jeder Strebe gegenüber ihrer wirksamen Fläche wird nicht geprüft",
   "rcSheets.u.capPileUplift": "Durchstanzen der gezogenen Pfähle nach oben durch die Pfahlkopfplatte: nicht nachgewiesen",
+  "rcSheets.u.footPunchSection": "Durchstanzen an der Stütze: nicht nachgewiesen, die Fundamentränder schneiden den kritischen Rundschnitt anders als der Innen-, Rand- oder Eckschnitt, mit dem er gelesen wurde",
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",
   "rcSheets.s.pileBars": "Bewehrung des Pfahls",

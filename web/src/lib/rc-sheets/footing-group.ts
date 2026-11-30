@@ -326,7 +326,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   });
   const punching: Array<GroupColumn['punching']> = cols.map((p, i) => {
     const pr = punchingReading(cases[i]!, sites[i]!, a.punching?.[p.demand.key]);
-    return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, legs: pr.legs } : {}) } : null;
+    return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sectionChecked: pr.sectionChecked, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, legs: pr.legs } : {}) } : null;
   });
   const { asOf, capOf, vcOf } = stripReading(c, a.h, code);
   const flat = { B: a.B, L: a.L, ex: 0, ey: 0 };

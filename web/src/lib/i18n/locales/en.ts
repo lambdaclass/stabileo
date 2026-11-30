@@ -17256,6 +17256,7 @@ const en: Record<string, string> = {
   "rcSheets.u.footColumnLift": "A column pulling up on the footing while the total presses it down: dowel tension, local bearing and bending under it not verified",
   "rcSheets.u.capStmStrut": "Struts of the cap: not verified, each strut's force against its effective area is not checked",
   "rcSheets.u.capPileUplift": "Upward punching of the pulled piles through the cap: not verified",
+  "rcSheets.u.footPunchSection": "Punching at the column: not verified, the footing's edges cut its critical section other than as the interior, edge or corner section it was read on",
   "rcSheets.s.pileSpec": "Piles",
   "rcSheets.s.pileLoads": "Service loads on the piles",
   "rcSheets.s.pileBars": "The pile's bars",

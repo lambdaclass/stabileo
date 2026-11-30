@@ -2,7 +2,9 @@ import type { PressureField } from '../engine/foundation/pressure-field';
 import { gammaV, type Side } from '../engine/detailing/punching-moment';
 import { PHI_SHEAR, sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { barArea } from './bars';
-import { alphaOfSides, ceilTo, footingPunching, plainPunchingVc, punchingShear, r3, soilInside, type FootingPlan } from './footing-mechanics';
+import { alphaOfSides, ceilTo, clip, columnRect, footingPunching, grow, plainPunchingVc, punchingShear, r3, sidesIn, soilInside, type FootingPlan, type Rect } from './footing-mechanics';
+
+export { columnRect, sidesIn };
 import type { FootingAction, PunchingCage, PunchingDrop, PunchingFix, PunchingSection } from './footing-types';
 
 /** One combination as a column punches its footing: the soil under the whole base and the column's action at its node. */
@@ -16,12 +18,10 @@ export interface PunchingCase { f: PressureField; a: FootingAction; combo: strin
 export interface PunchingSite { plan: FootingPlan; d: number; stub: number; fc: number; fy: number; h: number; cover: number; reach: number }
 
 export interface PunchingReading {
-  vu: number; phiVc: number; utilization: number; bo: number; position: 'interior' | 'edge' | 'corner'; combo: string;
+  vu: number; phiVc: number; utilization: number; bo: number; position: 'interior' | 'edge' | 'corner'; combo: string; sectionChecked: boolean;
   sections: PunchingSection[];
   fix?: PunchingFix; vs?: number; ceiling?: number; legs?: number;
 }
-
-type Rect = { x0: number; x1: number; y0: number; y1: number };
 
 /** Leg diameters stirrups for punching are chosen from, mm. */
 export const LEG_DIAMETERS: readonly number[] = [10, 12, 16, 20];
@@ -31,25 +31,10 @@ const MIN_GAP = 0.1;
 export const LEG_INSET = 0.05;
 const MAX_LINES = 40, MAX_DROP = 1.5, STEP = 0.05;
 
-export const columnRect = (p: FootingPlan): Rect => ({ x0: p.xc - p.b / 2, x1: p.xc + p.b / 2, y0: p.yc - p.h / 2, y1: p.yc + p.h / 2 });
-const grow = (r: Rect, a: number): Rect => ({ x0: r.x0 - a, x1: r.x1 + a, y0: r.y0 - a, y1: r.y1 + a });
-const clip = (r: Rect, X: number, Y: number): Rect => ({ x0: Math.max(r.x0, -X), x1: Math.min(r.x1, X), y0: Math.max(r.y0, -Y), y1: Math.min(r.y1, Y) });
 
 /** A drop's plan, m from the footing's centroid: the column's grown by `w`, within the footing. */
 export const dropRect = (p: FootingPlan, drop: PunchingDrop): Rect => clip(grow(columnRect(p), drop.w), p.B / 2, p.L / 2);
 
-/** A rectangle's sides as a critical section inside the plan less `inset`: a side at or past an edge is left out, the others cut at the edges. */
-export function sidesIn(r: Rect, B: number, L: number, inset = 0): Side[] {
-  const X = B / 2 - inset, Y = L / 2 - inset;
-  const c = clip(r, X, Y);
-  if (c.x1 - c.x0 < 1e-9 || c.y1 - c.y0 < 1e-9) return [];
-  const out: Side[] = [];
-  if (r.y0 > -Y + 1e-6) out.push({ x0: c.x0, y0: r.y0, x1: c.x1, y1: r.y0 });
-  if (r.y1 < Y - 1e-6) out.push({ x0: c.x0, y0: r.y1, x1: c.x1, y1: r.y1 });
-  if (r.x0 > -X + 1e-6) out.push({ x0: r.x0, y0: c.y0, x1: r.x0, y1: c.y1 });
-  if (r.x1 < X - 1e-6) out.push({ x0: r.x1, y0: c.y0, x1: r.x1, y1: c.y1 });
-  return out;
-}
 
 const lenOf = (s: Side) => Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
 
@@ -155,7 +140,7 @@ export function punchingReading(cases: readonly PunchingCase[], s: PunchingSite,
   }
   const utilization = Math.max(...sections.map((x) => x.vu / x.phiV), ceiling ? c.vu / ceiling : 0);
   return {
-    vu: c.vu, phiVc: phiV, utilization, bo: c.bo, position: c.position, combo: c.combo, sections,
+    vu: c.vu, phiVc: phiV, utilization, bo: c.bo, position: c.position, combo: c.combo, sectionChecked: c.sectionChecked, sections,
     ...(fix ? { fix } : {}), ...(vs !== undefined ? { vs, ceiling, legs } : {}),
   };
 }

@@ -363,7 +363,7 @@ export interface GroupColumn {
   x: number; y: number; b: number; h: number;
   N: number;
   punching: {
-    vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string;
+    vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean;
     /** What carries what the concrete alone does not, every section it is read at, and with stirrups vs and the ceiling on vu, MPa, and the legs on the line that has fewest. */
     fix?: PunchingFix; sections?: PunchingSection[]; vs?: number; ceiling?: number; legs?: number;
   } | null;
