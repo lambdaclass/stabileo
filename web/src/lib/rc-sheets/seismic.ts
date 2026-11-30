@@ -53,10 +53,10 @@ export function faceRule(d: SeismicSection, c: SeismicMaterial, stirrupDia: numb
   return { maxEnd, minAny, quarterOk: minAny >= 0.25 * maxEnd && maxEnd > 0, halfOk, more };
 }
 
-/** Gravity shear at the ends: the largest of the combinations with no earthquake case, else half the design shear. */
-function gravityShear(combos: Array<{ seismic?: boolean; v: number }>, vu: number): number {
+/** Gravity shear at the ends: the largest of the combinations with no earthquake case; NaN, failing the Ve check, when every combination has one. */
+function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
   const g = combos.filter((k) => !k.seismic);
-  return g.length ? Math.max(...g.map((k) => k.v)) : vu / 2;
+  return g.length ? Math.max(...g.map((k) => k.v)) : NaN;
 }
 
 export function beamSeismic(
@@ -69,15 +69,15 @@ export function beamSeismic(
   const area = (g: BarGroup[]) => groupsArea(g);
   const dEff = d.h - faceLayout(S.bottom, d.b, c.cover, sd).centroidFromFace;
   const dPrime = faceLayout(S.top, d.b, c.cover, sd).centroidFromFace;
-  const ln = Math.max(0.5, d.length - (d.faces ? d.faces.start + d.faces.end : 0));
+  const ln = Math.max(0, d.length - (d.faces ? d.faces.start + d.faces.end : 0));
   const dbMin = Math.min(...[...S.top, ...S.bottom, ...E.top, ...E.bottom].filter((g) => g.count > 0).map((g) => g.dia), 99);
-  const vg = gravityShear(d.combos, d.vu.value);
+  const vg = gravityShear(d.combos);
   const cap = beamCapacityShear({
     b: d.b, h: d.h, d: dEff, dPrime, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy,
     ends: [{ top: area(S.top), bottom: area(S.bottom) }, { top: area(E.top), bottom: area(E.bottom) }],
     ln, vg: [vg, vg], hoops: { diameter: sd, legs: a.stirrups.legs, spacing: a.stirrups.spacing, length: 2 * d.h }, longMinDiaMm: dbMin, overstrength: c.overstrength,
   });
-  const sVe = hoopSpacingFor(cap.ve, cap.vcZero, d.b, dEff, c.mat.fc, c.mat.fy, sd, a.stirrups.legs);
+  const sVe = Number.isNaN(cap.ve) ? undefined : hoopSpacingFor(cap.ve, cap.vcZero, d.b, dEff, c.mat.fc, c.mat.fy, sd, a.stirrups.legs);
   const veCapped = cap.ve / 0.75 - (cap.vcZero ? 0 : 0.17 * shearSqrtFc(c.mat.fc) * d.b * dEff * 1000) > 0.66 * Math.sqrt(c.mat.fc) * d.b * dEff * 1000;
   const sZone = Math.min(cap.hoops.spacing, sVe ?? cap.hoops.spacing);
   const { maxEnd, minAny, quarterOk, halfOk, more } = faceRule(d, c, sd, S, M, E);

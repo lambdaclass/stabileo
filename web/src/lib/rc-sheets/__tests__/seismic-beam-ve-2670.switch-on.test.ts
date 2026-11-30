@@ -31,7 +31,7 @@ const seis = (o: Partial<BeamDemand>) => beamSeismic({ ...d, ...o }, { ...ctx, o
 const ve = (r: ReturnType<typeof seis>) => r.checks.find((k) => k.label === 'rcSheets.v.seisBeamVe')!;
 
 describe('#2670 the capacity shear of a seismic beam', () => {
-  it.skip.each([0.3, 0.1])('known wrong result: #2670 divides the probable moments by the actual clear span, %s m', (clear) => {
+  it.each([0.3, 0.1])('divides the probable moments by the actual clear span, %s m', (clear) => {
     const ref = seis({ faces: { start: 0.2, end: 0.2 } });
     const short = seis({ length: clear + 0.4, faces: { start: 0.2, end: 0.2 } });
     expect(ref.ln).toBeCloseTo(5.6, 9);
@@ -49,7 +49,7 @@ describe('#2670 the capacity shear of a seismic beam', () => {
     expect(ve(r).ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 with only earthquake combinations the gravity shear is not read as half the design shear', () => {
+  it('with only earthquake combinations the gravity shear is not read as half the design shear', () => {
     const r = seis({ combos: d.combos.map((k) => ({ ...k, seismic: true })) });
     expect(r.vg).not.toBeCloseTo(d.vu.value / 2, 6);
     expect(ve(r).ok).toBe(false);
