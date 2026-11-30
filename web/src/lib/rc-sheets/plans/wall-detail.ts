@@ -10,7 +10,9 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../wall-detail';
 import { wallLabel, type WallRow } from '../wall-row';
-import { scheduleElements, wallAbove, wallHorizontalShapes, wallVerticalLap } from '../schedule/pieces';
+import { scheduleElements, wallAbove, wallHorizontalShapes, wallVerticalPieces } from '../schedule/pieces';
+import { wallJoint } from '../wall-joint';
+import { CRANK_SLOPE } from '../column-stack';
 import { rulesFor } from '../codes';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import type { SheetCode } from '../types';
@@ -26,11 +28,21 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   const ps: Primitive[] = [rect(HORM, 0, 0, L, H)];
   const y0 = Math.min(...d.verticals.map((v) => v.y));
   const face = d.verticals.filter((q) => Math.abs(q.y - y0) < 1e-6);
-  const up = wallAbove(all, row);
-  const lapOf = (v: (typeof face)[number]) => (up ? wallVerticalLap(row, up, v.dia, v.boundary, d.horizontals.dia) : 0) * K;
-  for (const v of face) ps.push(seg(arm(v.boundary ? 'BORDE' : 'VERT', v.dia), pt(v.x * K, 0), pt(v.x * K, H + lapOf(v)), v.dia));
-  const first = face.reduce<(typeof face)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
-  if (first && lapOf(first) > 0) ps.push(dim(pt(first.x * K, H), pt(first.x * K, H + lapOf(first)), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lapOf(first) / K) })));
+  const up = wallAbove(all, row), joint = up ? wallJoint(row, up, o.code) : null, bends = rulesFor(o.code).bends;
+  const laps: Array<{ x: number; lap: number }> = [];
+  d.verticals.forEach((v, i) => {
+    if (Math.abs(v.y - y0) >= 1e-6) return;
+    const layer = arm(v.boundary ? 'BORDE' : 'VERT', v.dia), x = v.x * K, at = joint?.bars[i];
+    if (!up || !at) return void ps.push(seg(layer, pt(x, 0), pt(x, H), v.dia));
+    if (at.mate === null) return void ps.push(seg(layer, pt(x, 0), pt(x, H - cov), v.dia));
+    const { lap, crank } = wallVerticalPieces(row, up, v.dia, v.boundary, d.horizontals.dia, bends, at);
+    const top = x + at.offset[0] * K, l = lap * K, run = (crank * K) / CRANK_SLOPE;
+    if (crank > 1e-6) ps.push(seg(layer, pt(x, 0), pt(x, H - run), v.dia), seg(layer, pt(x, H - run), pt(top, H), v.dia), seg(layer, pt(top, H), pt(top, H + l), v.dia));
+    else ps.push(seg(layer, pt(x, 0), pt(x, H + l), v.dia));
+    laps.push({ x: top, lap: l });
+  });
+  const first = laps.reduce<(typeof laps)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
+  if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
   if (row.onFooting) {
     const foot = FOOT * K;
     ps.push(rect(HORM, -FOOT_OUT, -foot, L + FOOT_OUT, 0));

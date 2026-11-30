@@ -37,7 +37,7 @@ function expected(lo: WallRow, hi: WallRow) {
 const near = (lines: Line[], x: number, y: number) => lines.some((l) => [l.a, l.b].some((p) => Math.abs(p.x - x) < 1e-6 && Math.abs(p.y - y) < 1e-6));
 
 describe('#2670 the wall elevation draws the joint the check verifies', () => {
-  it.skip('known wrong result: #2670: upper storey sparser (M6): mated bars crank to their mate and lap; the others stop under the floor', () => {
+  it('upper storey sparser (M6): mated bars crank to their mate and lap; the others stop under the floor', () => {
     const { lo, hi, rows } = pair(0.15, 0.325);
     const lines = verticalLines(wallElevationPrimitives(lo, opts, rows)), want = expected(lo, hi), H = 3000;
     const mated = want.filter((w) => w.bar.mate !== null), stopped = want.filter((w) => w.bar.mate === null);
@@ -57,7 +57,7 @@ describe('#2670 the wall elevation draws the joint the check verifies', () => {
     }
   });
 
-  it.skip('known wrong result: #2670: same spacing above: every bar laps the bar over it (negative case, tops unchanged at H + lap)', () => {
+  it('same spacing above: every bar laps the bar over it (negative case, tops unchanged at H + lap)', () => {
     const { lo, hi, rows } = pair(0.2, 0.2);
     const lines = verticalLines(wallElevationPrimitives(lo, opts, rows)), want = expected(lo, hi);
     expect(want.every((w) => w.bar.mate !== null)).toBe(true);
