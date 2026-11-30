@@ -146,8 +146,8 @@ function bearingLines(m: StairModelInput, normals: ReadonlyMap<number, { x: numb
 }
 
 /**
- * The level shells at height `z` that the flight's foot (side −1) or head (+1) meets, read within its
- * width: how far they reach from it, m, and their thickness. A landing ends at the first wall or beam
+ * The level shells at height `z` that the flight's foot (side −1) or head (+1) meets across its width,
+ * each joined to the flight or to the one before it: how far they reach from it, m, and their thickness. A landing ends at the first wall or beam
  * that crosses the flight's width at its level: past it is the floor it bears on, not the landing.
  */
 function landingLength(m: StairModelInput, level: readonly number[], f: FlightPlace, z: number, side: -1 | 1, bearings: ReadonlyArray<readonly [P, P]>): { length: number; thickness?: number; thicknesses: number[] } {
@@ -163,17 +163,19 @@ function landingLength(m: StairModelInput, level: readonly number[], f: FlightPl
     if (hi > lo) { const k = Math.max(0, Math.round(((da + db) / 2) * 100)); covered.set(k, (covered.get(k) ?? 0) + hi - lo); }
   }
   const stop = Math.min(Infinity, ...[...covered].filter(([, c]) => c >= 0.5 * (f.w1 - f.w0)).map(([k]) => k / 100));
+  const joined = level.flatMap((id) => {
+    const q = m.quads.get(id)!, ps = q.nodes.map((n) => pt(m, n)).filter((p): p is P => !!p);
+    if (!ps.length || Math.abs(ps[0]!.z - z) > TOL) return [];
+    const w = ps.map(wOf), d = ps.map((p) => side * (sOf(p) - edge));
+    if (Math.min(...d) < -TOL || Math.min(...w) >= f.w1 - TOL || Math.max(...w) <= f.w0 + TOL) return [];
+    return [{ thickness: q.thickness, from: Math.min(...d), to: Math.min(stop, Math.max(...d)) }];
+  }).filter((c) => c.from < stop - TOL).sort((a, b) => a.from - b.from);
   let reach = 0, thickness: number | undefined;
   const thicknesses: number[] = [];
-  for (const id of level) {
-    const q = m.quads.get(id)!, ps = q.nodes.map((n) => pt(m, n)).filter((p): p is P => !!p);
-    if (!ps.length || Math.abs(ps[0]!.z - z) > TOL) continue;
-    const inside = ps.every((p) => wOf(p) >= f.w0 - TOL && wOf(p) <= f.w1 + TOL && side * (sOf(p) - edge) >= -TOL);
-    if (!inside) continue;
-    const d = ps.map((p) => side * (sOf(p) - edge)), far = Math.min(stop, Math.max(...d));
-    if (Math.min(...d) >= stop - TOL) continue;
-    thicknesses.push(q.thickness);
-    if (far > reach) { reach = far; thickness = q.thickness; }
+  for (const c of joined) {
+    if (c.from > reach + TOL) break;
+    thicknesses.push(c.thickness);
+    if (c.to > reach) { reach = c.to; thickness = c.thickness; }
   }
   return { length: Math.round(Math.min(reach, LANDING_MAX) * 1000) / 1000, ...(thickness !== undefined ? { thickness } : {}), thicknesses };
 }

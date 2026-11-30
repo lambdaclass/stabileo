@@ -21,15 +21,15 @@ function model(foot: Q[], head: Q[] = [{ x0: 3.52, x1: 4.5, y0: 0, y1: 1.2, z: 1
 }
 
 describe("a stair's landings read from the shells joined to its flight", () => {
-  it.skip('known wrong result: #2670 reads a foot landing wider than the flight, its length along the run', () => {
+  it('reads a foot landing wider than the flight, its length along the run', () => {
     expect(model([{ x0: 0, x1: 1, y0: -0.5, y1: 1.7, z: 0 }]).spec.landingBottom).toBeCloseTo(1, 9);
   });
 
-  it.skip('known wrong result: #2670 reads a head landing wider than the flight', () => {
+  it('reads a head landing wider than the flight', () => {
     expect(model([{ x0: 0, x1: 1, y0: 0, y1: 1.2, z: 0 }], [{ x0: 3.52, x1: 4.5, y0: -0.3, y1: 2, z: 1.75 }]).spec.landingTop).toBeCloseTo(0.98, 9);
   });
 
-  it.skip('known wrong result: #2670 stops a landing at a gap: a shell past it is not part of the landing', () => {
+  it('stops a landing at a gap: a shell past it is not part of the landing', () => {
     expect(model([{ x0: 0.5, x1: 1, y0: 0, y1: 1.2, z: 0 }, { x0: -1.5, x1: -0.5, y0: 0, y1: 1.2, z: 0 }]).spec.landingBottom).toBeCloseTo(0.5, 9);
   });
 
