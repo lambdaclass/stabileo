@@ -74,7 +74,10 @@ export function wallInPlane(o: { length: number; thickness: number; cover: numbe
   const range = axialRange(outline, bars, mat);
   let u: number, phiMn = 0, c: number | undefined;
   const phiPn = o.pu < 0 ? wallTensileCapacity(bars.reduce((sum, bar) => sum + bar.area, 0), o.fy) : range.max;
-  if (o.mu === 0) u = phiPn > 0 ? Math.abs(o.pu) / phiPn : Infinity;
+  if (o.mu === 0) {
+    u = phiPn > 0 ? Math.abs(o.pu) / phiPn : Infinity;
+    if (o.pu > 0) c = Number.POSITIVE_INFINITY;
+  }
   else if (o.pu > range.max || o.pu < range.min) u = Infinity;
   else {
     // In-plane bending: the strain varies along the length, the section's x.
@@ -84,7 +87,7 @@ export function wallInPlane(o: { length: number; thickness: number; cover: numbe
     u = phiMn > 1e-9 ? Math.abs(o.mu) / phiMn : Number.POSITIVE_INFINITY;
   }
   return {
-    category: 'In-plane P-M', utilization: u, ok: o.mu === 0 ? u <= 1 : u <= 1 + 1e-9, phiMn, ...(o.mu === 0 ? { phiPn } : {}), ...(c !== undefined && Number.isFinite(c) ? { c } : {}),
+    category: 'In-plane P-M', utilization: u, ok: o.mu === 0 ? u <= 1 : u <= 1 + 1e-9, phiMn, ...(o.mu === 0 ? { phiPn } : {}), ...(c !== undefined && !Number.isNaN(c) ? { c } : {}),
     description: `Pu = ${o.pu.toFixed(0)} kN, Mu = ${o.mu.toFixed(0)} kN·m, ${o.mu === 0 ? `φPn = ${phiPn.toFixed(0)} kN` : `φMn = ${phiMn.toFixed(0)} kN·m`} on ${bars.length} bars (strain compatibility)`,
   };
 }

@@ -59,7 +59,7 @@ export function wallSeismic(
   const sigma = Math.max(0, ...sigmas);
   const carried = !!ctx.belowSpecial && sigma < 0.2 * fc - 1e-9 && sigma >= 0.15 * fc - 1e-9;
   const special = sigma >= 0.2 * fc - 1e-9 || carried;
-  const c = Math.max(0, ...cs.filter((x): x is number => x !== undefined && Number.isFinite(x)));
+  const c = Math.max(0, ...cs.filter((x): x is number => x !== undefined && !Number.isNaN(x)));
   const noAxis = special && !(c > 1e-9);
 
   const ends = a.boundary && a.boundary.count > 0 ? a.boundary.diameter : a.vertical.diameter;
