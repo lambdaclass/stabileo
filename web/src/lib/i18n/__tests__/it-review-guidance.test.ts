@@ -261,7 +261,7 @@ function callbackHtml(research: boolean) {
   return html.replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(research).join(','));
 }
 
-it.fails('known wrong result: #2595 — the Italian Fehér limits do not take a missed nearby equilibrium as proof of a fold', () => {
+it('the Italian Fehér limits do not take a missed nearby equilibrium as proof of a fold', () => {
   expect(feher.it.limits).toContain('non dimostra che esista una piega');
   expect(feher.it.limits).not.toContain('vicino alla piega');
 });
