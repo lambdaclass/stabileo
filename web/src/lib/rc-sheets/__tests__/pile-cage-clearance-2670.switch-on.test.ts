@@ -26,7 +26,7 @@ describe('a pile\'s cage clearance', () => {
   const spec: PileSpec = { diameter: 0.5, length: 12, capacity: 600, source: 'presumed', efficiency: 0.7 };
   const base = footingRow(demand(spec, 2000), ctx, undefined, fmt)!;
 
-  it.skip('known wrong result: #2670 fails the section of an adopted pile whose cage does not fit round its hoop', () => {
+  it('fails the section of an adopted pile whose cage does not fit round its hoop', () => {
     const tight = { ...base.adopted, piles: { ...base.adopted.piles!, diameter: 0.3, bars: { count: 24, dia: 25 }, hoop: { dia: 10, spacing: 0.3 } } };
     expect(clearOf(0.3, 24, 25, 10)).toBeLessThan(least(25));
     const r = footingRow(demand({ ...spec, diameter: 0.3 }, 2000), ctx, tight, fmt)!;
@@ -40,12 +40,12 @@ describe('a pile\'s cage clearance', () => {
     expect(section(base).ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 never proposes a cage that does not fit: a 300 mm pile asked for more than any cage carries', () => {
+  it('never proposes a cage that does not fit: a 300 mm pile asked for more than any cage carries', () => {
     const b = pileBars(0.3, 1e6, ctx);
     expect(clearOf(0.3, b.count, b.dia, b.hoop.dia)).toBeGreaterThanOrEqual(least(b.dia) - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 proposes only cages that fit, whatever the load', () => {
+  it('proposes only cages that fit, whatever the load', () => {
     for (const D of [0.3, 0.4, 0.5, 0.6]) for (const pu of [0, 500, 1500, 3000]) {
       const b = pileBars(D, pu, ctx);
       expect(clearOf(D, b.count, b.dia, b.hoop.dia)).toBeGreaterThanOrEqual(least(b.dia) - 1e-9);
