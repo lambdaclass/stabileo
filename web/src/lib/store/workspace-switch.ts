@@ -132,8 +132,8 @@ export function enterPlane(): 'ask' | 'done' {
  * (`model/shells-as-members.ts`), their loads on those members; what Basic does not compute at all
  * (constraints, connectors, a scoped self-weight rule) is left out.
  */
-export function basicCopySnapshot(snapshot: ModelSnapshot, weight = basicSelfWeight(snapshot.analysis?.selfWeight)): ModelSnapshot {
-  const converted = shellsAsMembers(snapshot, { on: weight?.on ?? true, caseId: weight?.caseId ?? null }).snapshot;
+export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
+  const converted = shellsAsMembers(snapshot).snapshot;
   const { selfWeight: _rule, ...analysis } = converted.analysis ?? {};
   const groups = converted.groups?.map(([id, g]) => [id, {
     ...g, members: { ...g.members, plates: undefined, quads: undefined },
@@ -154,7 +154,7 @@ export function basicCopySnapshot(snapshot: ModelSnapshot, weight = basicSelfWei
 export function openBasicCopy(nameSuffix: string): void {
   const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
   const name = nameWith(nameSuffix);
-  tabManager.openCopy(name, { ...basicCopySnapshot(modelStore.snapshot(), weight), name }, '3d');
+  tabManager.openCopy(name, { ...basicCopySnapshot(modelStore.snapshot()), name }, '3d');
   adoptBasicWeight(weight);
 }
 
@@ -169,7 +169,7 @@ export function viewProInBasic(): void {
   const name = modelStore.model.name;
   resultsStore.clear();
   resultsStore.clear3D();
-  modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot(), weight), analysisMode: '3d' });
+  modelStore.restore({ ...basicCopySnapshot(modelStore.snapshot()), analysisMode: '3d' });
   modelStore.model.name = name;
   uiStore.analysisMode = '3d';
   uiStore.showNodeLabels3D = nodeIds;

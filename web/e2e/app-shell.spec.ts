@@ -263,6 +263,14 @@ test.describe('@smoke examples and tutorials', () => {
     await tabs.first().click();
     await expect(tabs.first()).toHaveAttribute('data-mode', '2D');
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(kept);
+
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('ex-group-pro').click();
+    await page.locator('[data-testid="pp-gallery"] .pp-ex').first().click();
+    await expect(page.getByTestId('pp-example-confirm'), 'a PRO example from a held tab replaces nothing either').toHaveCount(0);
+    await expect(tabs).toHaveCount(3);
+    await expect(tabs.first()).toHaveAttribute('data-mode', '2D');
   });
 
   test('"Don\'t show at start" is remembered', async ({ page }) => {
@@ -340,6 +348,11 @@ test.describe('@smoke the side panel follows the model between modes', () => {
     await page.getByTestId('ws-space').click();
     await expect(page.getByTestId('basic-panel')).toHaveAttribute('data-panel', 'data');
     await expect(page.getByTestId('dt-tab-nodes')).toHaveClass(/active/);
+
+    await page.getByTestId('ws-pro').click();
+    await page.getByTestId('pro-panel-close').click();
+    await page.getByTestId('ws-space').click();
+    await expect(page.getByTestId('basic-panel'), 'a panel closed in PRO stays closed in Basic').toHaveCount(0);
   });
 });
 

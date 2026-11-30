@@ -751,7 +751,7 @@
         const tab = proTabFor(basicPanel, basicDataTab);
         if (tab) uiStore.proActiveTab = tab;
       } else if (prev === 'pro' && mode === 'basico') {
-        if (!uiStore.proPanelVisible) return;
+        if (!uiStore.proPanelVisible) { basicPanel = null; return; }
         const next = basicPanelFor(uiStore.proActiveTab);
         basicDataTab = next.dataTab;
         basicPanel = next.panel;
@@ -800,7 +800,7 @@
   }
 
   let viewBannerHidden = $state<string | null>(null);
-  const cutStats = $derived(uiStore.analysisMode === '2d' ? uiStore.simplified2DStats : null);
+  const cutStats = $derived(uiStore.is3DWorkspace ? null : uiStore.simplified2DStats);
   $effect(() => { if (!viewBase.current && !uiStore.simplified2DMode && !cutStats) viewBannerHidden = null; });
   const viewBannerKey = $derived(`${tabManager.activeTabId}|${viewBase.current?.mode ?? ''}|${uiStore.analysisMode}|${uiStore.simplified2DStats?.plane ?? ''}|${uiStore.simplified2DStats?.offset ?? ''}`);
   const viewBaseName = $derived(viewBase.current?.mode === 'pro' ? t('appShell.modeProfessional') : t('appShell.modeSpace'));

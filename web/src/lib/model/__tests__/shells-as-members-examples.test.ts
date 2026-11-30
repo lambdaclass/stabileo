@@ -24,7 +24,7 @@ describe.each(['pro-edificio-7p', 'mat-foundation'])('the PRO example %s, read i
     const proResult = modelStore.solve3D(false, false, true);
     if (!proResult || typeof proResult === 'string') throw new Error(String(proResult));
 
-    const c = shellsAsMembers(pro, { on: false, caseId: null });
+    const c = shellsAsMembers(pro);
     expect(c.snapshot.quads).toEqual([]);
     expect(c.strips + c.joined + c.wallColumns).toBeGreaterThan(0);
     modelStore.restore({ ...c.snapshot, constraints: [], connectors: [], analysisMode: '3d' });

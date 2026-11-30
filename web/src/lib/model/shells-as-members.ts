@@ -57,7 +57,7 @@ const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
  * shared equally among its edges as a uniform load per metre, so the total is kept. The slabs'
  * own weight, which the strips do not carry, is added as a load in the self-weight case.
  */
-export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: number | null }): ShellConversion {
+export function shellsAsMembers(s: Snap): ShellConversion {
   const nodes = new Map(s.nodes.map(([id, n]) => [id, [n.x, n.y, n.z ?? 0] as V]));
   const materials = new Map(s.materials.map(([id, m]) => [id, m]));
   const sections = new Map(s.sections.map(([id, sec]) => [id, sec]));
@@ -87,12 +87,6 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
   const walls = shells.filter(isWall);
   const byKey = new Map(shells.map((sh) => [sh.key, sh]));
 
-  const caseFor = (() => {
-    const cases = s.loadCases ?? [];
-    const chosen = selfWeight.caseId;
-    return (chosen !== null && cases.some((c) => c.id === chosen)) ? chosen : (cases.find((c) => c.type === 'D') ?? cases[0])?.id;
-  })();
-
   const shellNodeSet = new Set(shells.flatMap((sh) => sh.nodes));
   const usedByMembers = new Set<number>();
   for (const e of elements.values()) { usedByMembers.add(e.nodeI); usedByMembers.add(e.nodeJ); }
@@ -100,18 +94,19 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
   const nodalLoaded = new Set(s.loads.filter((l) => l.type === 'nodal3d' || l.type === 'nodal').map((l) => l.data.nodeId as number));
   const slabNodes = new Set(slabs.flatMap((sh) => sh.nodes));
 
-  const derivedMaterial = (base: number, kind: 'strip' | 'arm', cache: Map<number, number>) => {
-    const hit = cache.get(base);
+  /** A copy of a material that weighs `rho`: a strip carries its slab's weight, a beam under a slab its own and the slab's, an arm nothing. */
+  const derivedMaterial = (base: number, kind: 'strip' | 'beam' | 'arm', rho = 0) => {
+    const key = `${kind}|${base}|${round(rho, 1e-6)}`;
+    const hit = derivedMaterials.get(key);
     if (hit !== undefined) return hit;
     const m = materials.get(base);
     const id = newId('material');
-    const name = t(kind === 'strip' ? 'shellConv.stripMaterial' : 'shellConv.armMaterial').replace('{name}', m?.name ?? `#${base}`);
-    materials.set(id, { ...(m ?? { e: 30000, nu: 0.2 }), id, name, rho: 0 } as SnapMaterial);
-    cache.set(base, id);
+    const name = t(kind === 'strip' ? 'shellConv.stripMaterial' : kind === 'beam' ? 'shellConv.beamMaterial' : 'shellConv.armMaterial').replace('{name}', m?.name ?? `#${base}`);
+    materials.set(id, { ...(m ?? { e: 30000, nu: 0.2 }), id, name, rho } as SnapMaterial);
+    derivedMaterials.set(key, id);
     return id;
   };
-  const stripMaterials = new Map<number, number>();
-  const armMaterials = new Map<number, number>();
+  const derivedMaterials = new Map<string, number>();
 
   const sectionCache = new Map<string, number>();
   const section = (key: string, make: (id: number) => SnapSection) => {
@@ -133,10 +128,11 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
     return id;
   };
 
-  const memberLoads = new Map<string, V>();
-  const pushMemberLoad = (memberId: number, caseId: number | undefined, w: V) => {
+  const memberLoads = new Map<string, { i: V; j: V }>();
+  const pushMemberLoad = (memberId: number, caseId: number | undefined, wI: V, wJ: V) => {
     const k = `${memberId}|${caseId ?? ''}`;
-    memberLoads.set(k, add(memberLoads.get(k) ?? [0, 0, 0], w));
+    const was = memberLoads.get(k) ?? { i: [0, 0, 0] as V, j: [0, 0, 0] as V };
+    memberLoads.set(k, { i: add(was.i, wI), j: add(was.j, wJ) });
   };
   const nodalAdds = new Map<string, V>();
   const pushNodal = (nodeId: number, caseId: number | undefined, f: V) => {
@@ -145,7 +141,7 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
   };
 
   // ── Slabs: a grillage along the mesh edges ──
-  const edges = new Map<string, { a: number; b: number; width: number; tArea: number; area: number; materialId: number; normal: V }>();
+  const edges = new Map<string, { a: number; b: number; width: number; tArea: number; area: number; weight: number; materialId: number; normal: V }>();
   for (const sh of slabs) {
     const n = sh.nodes.length;
     for (let i = 0; i < n; i++) {
@@ -153,10 +149,11 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
       const L = len(sub(nodes.get(b)!, nodes.get(a)!));
       if (L <= 0) continue;
       const k = edgeKey(a, b);
-      const e = edges.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), width: 0, tArea: 0, area: 0, materialId: sh.materialId, normal: sh.normal };
+      const e = edges.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), width: 0, tArea: 0, area: 0, weight: 0, materialId: sh.materialId, normal: sh.normal };
       e.width += sh.area / ((n / 2) * L);
       e.tArea += sh.thickness * sh.area;
       e.area += sh.area;
+      e.weight += (materials.get(sh.materialId)?.rho ?? 0) * sh.thickness * sh.area / n;
       edges.set(k, e);
     }
   }
@@ -167,13 +164,17 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
   for (const [k, e] of edges) {
     const thick = e.tArea / e.area;
     const pa = nodes.get(e.a)!, pb = nodes.get(e.b)!;
+    const perMetre = e.weight / len(sub(pb, pa));
     const ex = unit(sub(pb, pa));
     const ey = unit(cross(e.normal, ex));
     const bw = round(e.width), tt = round(thick);
     const beam = existingByEdge.get(k);
     const beamEl = beam !== undefined ? elements.get(beam) : undefined;
-    if (beamEl && beamEl.type === 'frame') {
-      const sec = sections.get(beamEl.sectionId);
+    const beamSec = beamEl?.type === 'frame' ? sections.get(beamEl.sectionId) : undefined;
+    const drawnAreas = (beamSec as unknown as { drawn?: { areas?: Array<{ materialId: number | null; a: number }> } } | undefined)?.drawn?.areas;
+    const weighedArea = drawnAreas?.length ? drawnAreas.reduce((acc, p) => acc + (p.materialId == null ? p.a : 0), 0) : beamSec?.a ?? 0;
+    if (beamEl && beamEl.type === 'frame' && !(perMetre > 0 && weighedArea <= 0)) {
+      const sec = beamSec;
       if (sec) {
         const eb = materials.get(beamEl.materialId)?.e ?? 1;
         const es = materials.get(e.materialId)?.e ?? eb;
@@ -188,35 +189,36 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
         const sid = section(`T|${beamEl.sectionId}|${bw}|${tt}|${round(n, 1e-3)}`, (id) => ({
           ...sec, id, name: t('shellConv.tBeam').replace('{name}', sec.name), iy, iz, j, declared: true,
         }) as SnapSection);
-        elements.set(beam!, { ...beamEl, sectionId: sid });
+        const rhoBeam = materials.get(beamEl.materialId)?.rho ?? 0;
+        const materialId = perMetre > 0 ? derivedMaterial(beamEl.materialId, 'beam', rhoBeam + perMetre / weighedArea) : beamEl.materialId;
+        elements.set(beam!, { ...beamEl, sectionId: sid, materialId });
         memberOfEdge.set(k, beam!);
         joined++;
         continue;
       }
     }
     const sid = section(`S|${bw}|${tt}`, rect(t('shellConv.strip').replace('{b}', bw.toFixed(2)).replace('{t}', tt.toFixed(2)), bw, tt, bw * tt ** 3 / 6));
-    memberOfEdge.set(k, addMember(e.a, e.b, derivedMaterial(e.materialId, 'strip', stripMaterials), sid, ey));
+    memberOfEdge.set(k, addMember(e.a, e.b, derivedMaterial(e.materialId, 'strip', perMetre / (bw * tt)), sid, ey));
     strips++;
   }
 
-  /** A slab shell's force spread over its edges as uniform loads per metre, in global axes. */
-  const spreadOnEdges = (sh: Shell, f: V, caseId: number | undefined) => {
+  /**
+   * A slab shell's corner forces carried by its edges: half of each to either edge at that corner,
+   * as a linear load per metre whose resultant sits where those halves act, so force and moment stay.
+   */
+  const spreadOnEdges = (sh: Shell, corner: V[], caseId: number | undefined) => {
     const n = sh.nodes.length;
     for (let i = 0; i < n; i++) {
       const a = sh.nodes[i], b = sh.nodes[(i + 1) % n];
       const member = memberOfEdge.get(edgeKey(a, b));
       const L = len(sub(nodes.get(b)!, nodes.get(a)!));
       if (member === undefined || L <= 0) continue;
-      pushMemberLoad(member, caseId, mul(f, 1 / (n * L)));
+      const fa = mul(corner[i], 0.5), fb = mul(corner[(i + 1) % n], 0.5);
+      const qa = mul(sub(mul(fa, 4), mul(fb, 2)), 1 / L), qb = mul(sub(mul(fb, 4), mul(fa, 2)), 1 / L);
+      const forward = elements.get(member)!.nodeI === a;
+      pushMemberLoad(member, caseId, forward ? qa : qb, forward ? qb : qa);
     }
   };
-
-  if (selfWeight.on) {
-    for (const sh of slabs) {
-      const rho = materials.get(sh.materialId)?.rho ?? 0;
-      if (rho > 0) spreadOnEdges(sh, [0, 0, -rho * sh.thickness * sh.area], caseFor);
-    }
-  }
 
   // ── Walls: a wide column on each wall's axis, with rigid arms at its levels ──
   const wallGroups: Shell[][] = [];
@@ -298,7 +300,7 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
     const armSid = section(`A|${round(maxIz, 1e-6)}|${round(maxA, 1e-6)}`, (id) => ({
       id, name: t('shellConv.arm'), a: maxA * 10, iy: maxIz * ARM_STIFFNESS, iz: maxIz * ARM_STIFFNESS, j: maxIz * ARM_STIFFNESS, shape: 'generic', declared: true,
     }) as SnapSection);
-    const armMat = derivedMaterial(mat, 'arm', armMaterials);
+    const armMat = derivedMaterial(mat, 'arm');
     for (const n of gNodes) {
       const z = round(nodes.get(n)![2], 1e-3);
       const c = colNodes.get(z);
@@ -336,14 +338,14 @@ export function shellsAsMembers(s: Snap, selfWeight: { on: boolean; caseId: numb
     if (isWall(sh)) {
       sh.nodes.forEach((n, i) => { const to = wallCornerTarget(sh, n); if (to !== undefined) pushNodal(to, data.caseId, r.forces[i] as V); });
     } else {
-      spreadOnEdges(sh, r.forces.reduce((acc, f) => add(acc, f as V), [0, 0, 0] as V), data.caseId);
+      spreadOnEdges(sh, r.forces as V[], data.caseId);
     }
   }
   for (const [k, w] of memberLoads) {
     const [m, c] = k.split('|');
     kept.push({ type: 'distributed3d', data: {
       id: newId('load'), elementId: Number(m), frame: 'global',
-      qXI: w[0], qXJ: w[0], qYI: w[1], qYJ: w[1], qZI: w[2], qZJ: w[2],
+      qXI: w.i[0], qXJ: w.j[0], qYI: w.i[1], qYJ: w.j[1], qZI: w.i[2], qZJ: w.j[2],
       ...(c ? { caseId: Number(c) } : {}),
     } });
   }

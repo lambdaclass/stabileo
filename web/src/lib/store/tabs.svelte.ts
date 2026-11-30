@@ -143,7 +143,7 @@ function createTabManager() {
       // Explore started from — the one the user built.
       modelSnapshot: whatIf.baseline ?? modelStore.snapshot(),
       analysisMode: uiStore.analysisMode,
-      simplified2D: uiStore.analysisMode === '2d' ? uiStore.simplified2DStats : null,
+      simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
       viewBase: viewBase.current ?? undefined,
       modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
