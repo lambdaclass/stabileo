@@ -23,7 +23,7 @@ import { treadCount } from '../model/stair';
 import { barArea } from './bars';
 import { cirsocSlabDevelopment } from './slab-row';
 import type { Fmt } from './format';
-import type { BarShape } from './shape';
+import { developedLength, type BarShape } from './shape';
 import { check, governingRatio, ratioOf, type CheckLine, type RowStatus, type SheetCode, type StepGroup } from './types';
 
 /** The codes the stairs are designed under. */
@@ -59,6 +59,8 @@ export interface StairBar {
   shape: BarShape;
   /** For a bar across the width: where its rows stand in the section, m. */
   rows?: Array<[number, number]>;
+  /** For a bar along the run: each bar's offset across the width from the stair's axis, m. */
+  across: number[];
   length: number;
 }
 
@@ -148,12 +150,16 @@ export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdop
   const Lb = sec.landingBottom, Lt = sec.landingTop, run = sec.run, rise = sec.rise, tl = sec.tl, end = Lb + run + Lt, tv = sec.tv;
   const soffitBar = (s: number) => (s - Lb) * m - tv + e * root;
   const onSoffit = (z: number) => Lb + (z + tv - e * root) / m;
-  const count = (b: { dia: number; spacing: number }) => Math.floor((w - 2 * c.cover - b.dia / 1000) / b.spacing + 1e-9) + 1;
+  const spanOf = (b: { dia: number }) => w - 2 * c.cover - b.dia / 1000;
+  const count = (b: { dia: number; spacing: number }) => barsOver(spanOf(b), b.spacing);
   const bars: StairBar[] = [];
-  const push = (role: StairBarRole, b: { dia: number; spacing: number }, pts: Array<[number, number]>, n = count(b)) => {
+  const push = (role: StairBarRole, b: { dia: number; spacing: number }, pts: Array<[number, number]>, rows?: Array<[number, number]>) => {
     const p = pts.map(([x, y]) => [r3(x), r3(y)] as [number, number]);
-    bars.push({ mark: '', role, dia: b.dia, spacing: b.spacing, count: n, shape: { pts: p, mandrel: (6 * b.dia) / 1000, dia: b.dia }, length: r3(lengthOf(p)) });
+    const shape = { pts: p, mandrel: (6 * b.dia) / 1000, dia: b.dia };
+    const n = rows ? rows.length : count(b), span = spanOf(b);
+    bars.push({ mark: '', role, dia: b.dia, spacing: b.spacing, count: n, shape, length: r3(developedLength(shape)), ...(rows ? { rows, across: [] } : { across: Array.from({ length: n }, (_, k) => -span / 2 + (k * span) / (n - 1)) }) });
   };
+
   const along = (from: [number, number], len: number, dir: 1 | -1): [number, number] => [from[0] + dir * len * cos, from[1] + dir * len * sin];
   const legBottom = tl - 2 * e, sEnd = end - e;
   const main: Array<[number, number]> = [];
@@ -207,10 +213,9 @@ export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdop
   const dd = a.dist.dia / 1000, across = w - 2 * c.cover, hook = Math.max(0.1, 12 * dd), off = db / 2 + dd / 2;
   const leaves = onSoffit(rise - tl + e);
   const bottomRuns = [clipS(main.slice(Lb > 0 ? 1 : 0), -Infinity, Lt > 0 ? leaves : Infinity), ...(crossRun.length ? [clipS(crossRun, Lb + run, Infinity)] : [])].filter((r) => r.length > 1);
-  const rowsOn = (runs: Array<Array<[number, number]>>, dz: number) => runs.flatMap((r) => sample(r, Math.floor(lengthOf(r) / a.dist.spacing + 1e-9) + 1)).map(([s, z]) => [r3(s), r3(z + dz)] as [number, number]);
+  const rowsOn = (runs: Array<Array<[number, number]>>, dz: number) => runs.flatMap((r) => sample(r, barsOver(lengthOf(r), a.dist.spacing))).map(([s, z]) => [r3(s), r3(z + dz)] as [number, number]);
   const bottomRows = rowsOn(bottomRuns, off * root);
-  push('dist', a.dist, [[0, hook], [0, 0], [across, 0], [across, hook]], bottomRows.length);
-  bars[bars.length - 1]!.rows = bottomRows;
+  push('dist', a.dist, [[0, hook], [0, 0], [across, 0], [across, hook]], bottomRows);
   const topRuns: Array<Array<[number, number]>> = [];
   if (Lt > 0) {
     topRuns.push(clipS(main, Math.min(onSoffit(zCap), sEnd), Infinity));
@@ -226,15 +231,17 @@ export function stairBars(spec: StairDesignSpec, sec: StairSection, a: StairAdop
       const legged = b.role === 'topFoot' || b.role === 'topHead';
       return pts.slice(1).map((q, i) => [pts[i]!, q] as Array<[number, number]>).filter(([p0, q], i) => !(legged && i === 0) && Math.abs(q[0] - p0[0]) > 1e-6);
     };
-    topRows.push(...tops.flatMap(runsOf).flatMap((r) => sample(r, Math.max(2, Math.floor(lengthOf(r) / a.dist.spacing) + 1))).map(([s, z]) => [r3(s), r3(z - (dt / 2 + dd / 2) * root)] as [number, number]));
+    topRows.push(...tops.flatMap(runsOf).flatMap((r) => sample(r, Math.max(2, barsOver(lengthOf(r), a.dist.spacing)))).map(([s, z]) => [r3(s), r3(z - (dt / 2 + dd / 2) * root)] as [number, number]));
   }
   if (topRows.length) {
-    push('distTop', a.dist, [[0, -hook], [0, 0], [across, 0], [across, -hook]], topRows.length);
-    bars[bars.length - 1]!.rows = topRows;
+    push('distTop', a.dist, [[0, -hook], [0, 0], [across, 0], [across, -hook]], topRows);
   }
   bars.forEach((b, i) => { b.mark = String(i + 1); });
   return bars;
 }
+
+/** Bars at both ends of `span` and between them, no further apart than `spacing`. */
+export const barsOver = (span: number, spacing: number): number => Math.ceil(span / spacing - 1e-9) + 1;
 
 /** The part of a polyline between `s0` and `s1` along the run. */
 function clipS(pts: ReadonlyArray<[number, number]>, s0: number, s1: number): Array<[number, number]> {

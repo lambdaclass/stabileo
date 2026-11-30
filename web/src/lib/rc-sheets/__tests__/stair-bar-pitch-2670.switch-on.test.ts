@@ -12,7 +12,7 @@ const row = (over: Partial<StairDemand['spec']> = {}, place: StairDemand['place'
 const gaps = (rows: ReadonlyArray<[number, number]>) => rows.slice(1).map((p, i) => Math.hypot(p[0] - rows[i]![0], p[1] - rows[i]![1]));
 
 describe('#2670 a stair\'s bars are never further apart than their adopted spacing', () => {
-  it.skip.each([1.2, 1.25, 1.0, 0.9])('known wrong result: #2670 across a %s m flight the main and top bars span the width at no more than their spacing', (width) => {
+  it.each([1.2, 1.25, 1.0, 0.9])('across a %s m flight the main and top bars span the width at no more than their spacing', (width) => {
     const r = row({ width });
     for (const b of r.bars.filter((x) => !x.rows)) {
       const span = width - 2 * ctx.cover - b.dia / 1000;
@@ -22,7 +22,7 @@ describe('#2670 a stair\'s bars are never further apart than their adopted spaci
     }
   });
 
-  it.skip.each([0.4, 0.55, 0.7])('known wrong result: #2670 distribution rows along one run, bottom landing %s m, sit at no more than the distribution spacing', (landingBottom) => {
+  it.each([0.4, 0.55, 0.7])('distribution rows along one run, bottom landing %s m, sit at no more than the distribution spacing', (landingBottom) => {
     const b = row({ landingTop: 0, landingBottom }).bars.find((x) => x.role === 'dist')!;
     const g = gaps(b.rows!);
     expect(g.length).toBeGreaterThan(4);
@@ -30,7 +30,7 @@ describe('#2670 a stair\'s bars are never further apart than their adopted spaci
     expect(Math.max(...g)).toBeGreaterThan(b.spacing / 2);
   });
 
-  it.skip('known wrong result: #2670 every bar\'s length is its developed length on the mandrel, the length the schedule cuts', () => {
+  it('every bar\'s length is its developed length on the mandrel, the length the schedule cuts', () => {
     const r = row();
     for (const b of r.bars.filter((x) => x.shape.pts.length > 2)) expect(b.length, b.role).toBeCloseTo(developedLength(b.shape), 3);
   });

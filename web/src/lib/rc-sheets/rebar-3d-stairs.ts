@@ -24,10 +24,7 @@ export function stairBars3d(r: StairRow, cover: number): Rebar3d[] {
       for (const [s, z] of b.rows) out.push({ ...base, segments: [b.shape.pts.map(([u, v]) => at(s, -w / 2 + cover + u, z + v))] });
       continue;
     }
-    for (let k = 0; k < b.count; k++) {
-      const u = (k - (b.count - 1) / 2) * b.spacing;
-      out.push({ ...base, segments: [b.shape.pts.map(([s, z]) => at(s, u, z))] });
-    }
+    for (const u of b.across) out.push({ ...base, segments: [b.shape.pts.map(([s, z]) => at(s, u, z))] });
   }
   return out;
 }

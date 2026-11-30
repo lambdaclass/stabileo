@@ -154,7 +154,7 @@ describe('a stair through the sheets\' outputs', () => {
     expect(e.pieces.map((p) => p.kind)).toEqual(r.bars.map((b) => ({ main: 'stairMain', landing: 'stairLanding', topFoot: 'stairTop', topFootFlight: 'stairTop', topHead: 'stairTop', dist: 'stairDist', distTop: 'stairDist' })[b.role]));
     expect(e.pieces.map(p => [p.count, p.shape])).toEqual(r.bars.map(b => [b.count, b.shape]));
     const main = r.bars.find((b) => b.role === 'main')!;
-    expect(main.count).toBe(Math.floor((1.2 - 2 * 0.025 - main.dia / 1000) / main.spacing + 1e-9) + 1);
+    expect(main.count).toBe(Math.ceil((1.2 - 2 * 0.025 - main.dia / 1000) / main.spacing - 1e-9) + 1);
   });
 
   it('draws its section to scale with every position and its schedule', async () => {
