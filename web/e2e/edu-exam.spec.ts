@@ -587,6 +587,27 @@ test('@smoke known wrong result: #1927 — assigning an edited exercise keeps it
   await context.close();
 });
 
+test.fixme('@smoke known wrong result: #1927 — assigning a parametric exercise before the engine has loaded opens the dialog once it loads', async ({ browser }) => {
+  const backend = new Backend();
+  const context = await browser.newContext();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await context.route('**/*dedaliano_engine_bg*.wasm', async (route) => { await held; await route.continue(); });
+  const teacher = await person(context, backend, TEACHER, [SPEC]);
+  await teacher.goto('/app/education?e2e=1');
+  await teacher.locator('.card-act', { hasText: 'Edit' }).first().click();
+  await expect(teacher.getByTestId('edu-author-assign')).toBeEnabled();
+  expect(await teacher.evaluate(() => window.__stabileo?.solverReady?.() ?? false)).toBe(false);
+  await teacher.getByTestId('edu-author-assign').click();
+  release();
+  await expect(teacher.getByTestId('assign-save')).toBeVisible();
+  await expect(teacher.getByTestId('param-lint-ok')).toBeVisible();
+  await teacher.getByTestId('assign-save').click();
+  await expect(teacher.getByTestId('assign-link')).toBeVisible();
+  expect([...backend.assignments.values()][0]?.exercise).toMatchObject({ exercise: { id: SPEC.id, params: PARAMS } });
+  await context.close();
+});
+
 test('@smoke known wrong result: #1927 — a failed assigned draw blocks manual submission', async ({ browser }) => {
   const { backend, code } = sketchAssignment();
   const row = backend.assignments.get('asg')!;
