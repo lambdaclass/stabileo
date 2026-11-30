@@ -48,7 +48,7 @@ import { wallHeights, wallStacks } from '../rc-sheets/wall-stack';
 import type { SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, SLAB_BAR_RANGE, listIn, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, SLAB_BAR_RANGE, listIn, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
 import { designPierAt, foundationPiers, memberAxes, storeyPiers, withApart, withPierColumns, withPierFeet, withWallFeet, type PierHooks } from './rc-sheets-piers';
@@ -492,7 +492,7 @@ const redesigners = new Map<string, Redesign>();
 export const redesignerOf = (key: string): Redesign | undefined => redesigners.get(key);
 
 /** A physical beam designed again whole, every span with another width, depth or concrete: its line and the spans as the line lays them out; by line group. */
-export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { line: LineLayout; spans: BeamRow[]; status: 'ok' | 'warn' | 'fail' };
+export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { line: LineLayout; spans: BeamRow[]; status: RowStatus };
 const lineRedesigners = new Map<number, LineRedesign>();
 export const lineRedesignerOf = (group: number): LineRedesign | undefined => lineRedesigners.get(group);
 
