@@ -177,7 +177,6 @@ class GitFlowTest(unittest.TestCase):
         finally:
             rep.ROOT = orig
 
-    @unittest.expectedFailure
     def test_a_reproducer_more_than_a_hundred_commits_before_the_head_counts(self):
         d = Path(tempfile.mkdtemp())
         g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()
