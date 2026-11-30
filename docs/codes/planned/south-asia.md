@@ -7,19 +7,19 @@ or legal text.
 
 | Country | Codes | Notes |
 |---|---|---|
-| India | IS 875 Parts 1, 2, 3 (2015) and 5; IS 1893 Part 1:2016 with Amendments 1 (2017) and 2 (2020); IS 456:2000; IS 13920:2016; IS 800:2007 | The 2025 seventh revision split IS 1893 into Part 1 (general provisions) and Part 5 (buildings); both were withdrawn in March 2026, and the BIS listing still shows them withdrawn (checked). The 2016 edition applies. Part 1 was published on 22 Dec 2025 per a shop listing of the BIS record; earlier notes said November (to confirm). |
+| India | IS 875 Part 1:1987, Part 2:1987, Part 3:2015 (with amendments of 2016 and 2020), Part 4:2021 and Part 5:1987; IS 1893 Part 1:2016 with Amendments 1 (2017) and 2 (2020); IS 456:2000; IS 13920:2016; IS 800:2007 | The 2025 seventh revision split IS 1893 into Part 1 (general provisions) and Part 5 (buildings); both were withdrawn in March 2026, and the BIS listing still shows them withdrawn (checked). The 2016 edition applies. A BIS notification of 13 Nov 2025 says both parts were established on 3 Nov 2025, with the 2016 edition to be withdrawn on 3 May 2026; a shop listing gives 22 Dec 2025 (a disagreement on the date, to confirm). No re-issue was found by November 2026. |
 | Indonesia | SNI 1726:2019 (seismic), SNI 1727:2020 (loads), SNI 2847:2019 (concrete), SNI 1729:2020 (steel) | SNI 1727 has no wind map, so wind speed is typed |
 | Pakistan | BCP 2021 | The only gazette notification found makes the 2007 seismic provisions binding |
 | Philippines | NSCP 2015 | The eighth edition was launched in 2024 (checked), moving seismic from UBC 97 to ASCE 7-05; no DPWH order adopting it was found (to confirm) |
 | Bangladesh | BNBC 2020 | A law in the gazette |
-| Saudi Arabia | SBC 2024 (301 loads, 304 concrete) | Mandatory since 30 June 2025, after a 180-day transition from January 2025 (three secondary sources, to confirm). The mother editions of SBC 301 and 304-2024 were not found; the 2018 editions follow ASCE 7-16 and ACI 318-14 |
+| Saudi Arabia | SBC 2024 (301 loads, 304 concrete, 306 steel, and the new 307, 310, 311, 312 and 313-TG; free on sbc.gov.sa with registration) | Mandatory since 30 June 2025, after a 180-day transition from January 2025 (three secondary sources, to confirm). The mother editions are not stated in anything read: SBC 301-2024 keeps ASCE 7's chapter and table numbering, and the Saudi engineering council trained on SBC 304 with ACI 318-19 (to confirm); the 2018 editions follow ASCE 7-16 and ACI 318-14 |
 
 ## Where they come from
 
 | Code | Mother | Main differences |
 |---|---|---|
 | IS 875 | its own | 50-year gust wind with q = 0.6·V²; a cyclone factor; live load reduction by number of storeys |
-| IS 1893-1:2016 | its own | Design earthquake as half the MCE (Z/2); three fixed spectra by soil; R up to 5; drift 0.004 under the reduced forces |
+| IS 1893-1:2016 | its own | Design earthquake as half the MCE (Z/2); three fixed spectra by soil; R up to 5 (special RC frames); drift 0.004·h under the unfactored design forces; a minimum base-shear table (read with both amendments in the BIS text on Public.Resource.Org, to confirm) |
 | IS 456:2000 | the CP 110 and BS 8110 family | Strength on 150 mm cubes; γc 1.5 on 0.67·fck, γs 1.15; block 0.36·fck·b·xu at 0.42·xu; xu,max/d 0.48 (Fe 415) or 0.46 (Fe 500) |
 | IS 13920:2016 | its own, with ACI chapter 18 ideas | Strong column factor 1.4 |
 | IS 800:2007 | its own, with the EN 1993 method | γm0 1.10, γm1 1.25; buckling curves a to d |
