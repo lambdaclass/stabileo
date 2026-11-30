@@ -22,15 +22,15 @@ const joint = (arms: Arm[]) => {
 };
 
 describe('#2670 a slab-column joint is spared punching only where beams frame it along two perpendicular directions', () => {
-  it.skip('known wrong result: #2670: a truss member along one axis does not stand for a beam', () => {
+  it('a truss member along one axis does not stand for a beam', () => {
     expect(joint([{ to: [3, 0, 3] }, { to: [0, 3, 3], type: 'truss' }])).toHaveLength(1);
   });
 
-  it.skip('known wrong result: #2670: two beams that are not perpendicular, binned to x and y, do not spare it', () => {
+  it('two beams that are not perpendicular, binned to x and y, do not spare it', () => {
     expect(joint([{ to: [3, 0, 3] }, { to: [3, 3.05, 3] }])).toHaveLength(1);
   });
 
-  it.skip('known wrong result: #2670: an inclined brace does not stand for a beam', () => {
+  it('an inclined brace does not stand for a beam', () => {
     expect(joint([{ to: [3, 0, 3] }, { to: [0, 3, 6] }])).toHaveLength(1);
   });
 

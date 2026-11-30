@@ -91,6 +91,7 @@ function direction(m: DemandInput, e: El): [number, number, number] {
   const l = Math.hypot(...v) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
+const FRAMED_SQUARE = 1e-3;
 const isVertical = (m: DemandInput, e: El) => Math.abs(direction(m, e)[2]) > VERTICAL;
 const lengthOf = (m: DemandInput, e: El) => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
@@ -1012,13 +1013,10 @@ function basePlan(pts: readonly Pt[], uOf: (p: Pt) => number): { x1: number; y1:
 type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };
 
-/** Beams reach the joint along both plan axes: they, not the slab around the column, take its load. */
+/** Level frame beams reach the joint along two perpendicular directions: they, not the slab around the column, take its load. */
 function framedBothWays(m: DemandInput, at: readonly El[], node: number): boolean {
-  const dirs = at.filter((o) => !isVertical(m, o)).map((o) => {
-    const a = m.nodes.get(o.nodeI === node ? o.nodeI : o.nodeJ)!, b = m.nodes.get(o.nodeI === node ? o.nodeJ : o.nodeI)!;
-    return Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'x' : 'y';
-  });
-  return dirs.includes('x') && dirs.includes('y');
+  const plan = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => Math.abs(v[2]) <= FRAMED_SQUARE && Math.hypot(v[0], v[1]) > 0);
+  return plan.some((u, i) => plan.slice(i + 1).some((v) => Math.abs(u[0] * v[0] + u[1] * v[1]) <= FRAMED_SQUARE * Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1])));
 }
 
 /** The column standing on the joint, whatever group it was drawn in. */
