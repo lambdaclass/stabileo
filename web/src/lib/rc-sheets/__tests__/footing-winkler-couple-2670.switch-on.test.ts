@@ -8,7 +8,7 @@ const sides = (r: ReturnType<typeof winklerStrip>, x: number) => {
 };
 
 describe('#2670: a Winkler strip keeps the moment jump at a column couple', () => {
-  it.skip('known wrong result: #2670 reads −C/2 and +C/2 either side of a couple at midspan, and the shear from each element\'s own ends', () => {
+  it('reads −C/2 and +C/2 either side of a couple at midspan, and the shear from each element\'s own ends', () => {
     const r = winklerStrip({ ...base, loads: [{ s: 4, P: 0, M: 100 }] });
     expect(Math.max(...r.M.map(Math.abs))).toBeCloseTo(50, 6);
     const at = sides(r, 4);
@@ -19,17 +19,27 @@ describe('#2670: a Winkler strip keeps the moment jump at a column couple', () =
     r.V.forEach((v, el) => expect(v).toBeCloseTo((r.Mends[el]![1] - r.Mends[el]![0]) / (r.s[el + 1]! - r.s[el]!), 9));
   });
 
-  it.skip('known wrong result: #2670 reads a couple at an end as the end moment', () => {
+  it('reads a couple at an end as the end moment', () => {
     const r = winklerStrip({ ...base, loads: [{ s: 0, P: 0, M: 100 }] });
     expect(r.M[0]).toBeCloseTo(100, 6);
     expect(r.Mends[0]![0]).toBeCloseTo(100, 6);
     expect(r.Mends.at(-1)![1]).toBeCloseTo(0, 6);
   });
 
-  it.skip('known wrong result: #2670 reads no jump and zero end moments under a plain load', () => {
+  it('reads no jump and zero end moments under a plain load', () => {
     const r = winklerStrip({ ...base, loads: [{ s: 4, P: 400, M: 0 }] });
     const at = sides(r, 4);
     expect(at.left).toBeCloseTo(at.right!, 6);
     expect(r.Mends[0]![0]).toBeCloseTo(0, 6);
+  });
+});
+
+describe('#2670: a Winkler strip turns a column couple the way the rigid reading does', () => {
+  it('bears more on the +s side under a positive couple, as N·e at +s would, with a stiff strip near the rigid gradient', () => {
+    const S = 4, b = 1, P = 400, C = 80;
+    const r = winklerStrip({ S, b, EI: 1e9, ks: 30000, ends: 1, preload: 0, loads: [{ s: 2, P, M: C }] });
+    const qAt = (x: number) => r.q[r.s.findIndex((v) => Math.abs(v - x) < 1e-9)]!;
+    expect(qAt(S)).toBeGreaterThan(qAt(0));
+    expect(qAt(S) - qAt(0)).toBeCloseTo((12 * C) / (b * S * S), 0);
   });
 });

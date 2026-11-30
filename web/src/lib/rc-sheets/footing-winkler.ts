@@ -22,8 +22,10 @@ export interface WinklerStrip {
 export interface WinklerResult {
   /** Settlement at each node, m, positive down; the soil pressure the spring there adds to the preload, kPa, minus the preload where the strip lifts off. */
   s: number[]; y: number[]; q: number[];
-  /** Moment at each node, kN·m, positive with the bottom in tension; shear between nodes, kN. */
-  M: number[]; V: number[];
+  /** Moment at each node, kN·m, positive with the bottom in tension: where a couple makes it jump, the side of larger magnitude. */
+  M: number[];
+  /** Each element's moment at its start and end, kN·m; its shear, kN. */
+  Mends: Array<[number, number]>; V: number[];
 }
 
 function solveBanded(K: number[][], f: number[], band: number): number[] {
@@ -88,7 +90,7 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
   w.loads.forEach((p, k) => {
     const i = s.findIndex((x) => Math.abs(x - at[k]!) < 1e-9);
     f[2 * i]! += p.P;
-    f[2 * i + 1]! -= p.M;
+    f[2 * i + 1]! += p.M;
   });
   let contact = s.map(() => true), u: number[] = [];
   for (let pass = 0; pass <= n; pass++) {
@@ -109,11 +111,11 @@ export function winklerStrip(w: WinklerStrip): WinklerResult {
     const L = Ls[el]!, v1 = u[2 * el]!, t1 = u[2 * el + 1]!, v2 = u[2 * el + 2]!, t2 = u[2 * el + 3]!;
     return ((-6 + 12 * xi) * v1 + L * (-4 + 6 * xi) * t1 + (6 - 12 * xi) * v2 + L * (-2 + 6 * xi) * t2) / (L * L);
   };
+  const Mends = Ls.map((_, el) => [-e * curv(el, 0), -e * curv(el, 1)] as [number, number]);
   const M = s.map((_, i) => {
-    const parts = [...(i > 0 ? [curv(i - 1, 1)] : []), ...(i < n - 1 ? [curv(i, 0)] : [])];
-    return -e * parts.reduce((a, b) => a + b, 0) / parts.length;
+    const parts = [...(i > 0 ? [Mends[i - 1]![1]] : []), ...(i < n - 1 ? [Mends[i]![0]] : [])];
+    return parts.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
   });
-  M[0] = 0; M[n - 1] = 0;
-  const V = Array.from({ length: n - 1 }, (_, i) => (M[i + 1]! - M[i]!) / Ls[i]!);
-  return { s, y, q, M, V };
+  const V = Mends.map(([a, b], el) => (b - a) / Ls[el]!);
+  return { s, y, q, M, Mends, V };
 }

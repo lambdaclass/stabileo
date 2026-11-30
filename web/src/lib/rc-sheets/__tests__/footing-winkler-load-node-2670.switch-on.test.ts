@@ -23,7 +23,7 @@ describe('#2670: a Winkler strip carries each column load where it stands', () =
     const w = strip([{ s: 1.33, P: 400, M: 0 }, { s: 7.71, P: 300, M: 50 }]);
     const { P, M } = reaction(w);
     expect(P).toBeCloseTo(700, 6);
-    expect(M).toBeCloseTo(400 * 1.33 + 300 * 7.71 - 50, 6);
+    expect(M).toBeCloseTo(400 * 1.33 + 300 * 7.71 + 50, 6);
   });
 
   it('keeps a load on a grid node where it was', () => {

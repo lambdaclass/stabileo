@@ -392,7 +392,8 @@ function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: 
   for (const name of new Set(b.cols.flatMap((p) => p.demand.combos.map((x) => x.combo)))) {
     const r = run((d) => d.combos.find((x) => x.combo === name));
     if (!r) return undefined;
-    mBottom = Math.max(mBottom, ...r.M); mTop = Math.max(mTop, ...r.M.map((m) => -m)); vu = Math.max(vu, ...r.V.map(Math.abs));
+    const ends = r.Mends.flat();
+    mBottom = Math.max(mBottom, ...ends); mTop = Math.max(mTop, ...ends.map((m) => -m)); vu = Math.max(vu, ...r.V.map(Math.abs));
   }
   const out = { y: Math.max(...s.y), q: Math.max(...s.q) + weight, mBottom, mTop, vu };
   return Object.values(out).every(Number.isFinite) ? out : undefined;
