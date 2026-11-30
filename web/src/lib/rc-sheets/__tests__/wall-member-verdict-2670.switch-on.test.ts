@@ -18,7 +18,7 @@ const line = (r: ReturnType<typeof wallRow>, label: string) => r.verifications.f
 beforeAll(async () => { await initSolver(); });
 
 describe('#2670 the wall row takes each member check\'s own verdict', () => {
-  it.skip('known wrong result: #2670 an in-plane moment 5e-7 over φMn fails the member and the row alike', () => {
+  it('an in-plane moment 5e-7 over φMn fails the member and the row alike', () => {
     const phiMn = wallInPlane({ ...base, pu: 400, mu: 1, r: mesh }).phiMn;
     const mu = phiMn * (1 + 5e-7);
     const member = wallInPlane({ ...base, pu: 400, mu, r: mesh });
@@ -36,9 +36,11 @@ describe('#2670 the wall row takes each member check\'s own verdict', () => {
     expect(r.combos.rows[0]!.ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 a horizontal out-of-plane moment the first mesh cannot carry grows the horizontals until it holds', () => {
-    const muH = 3 / wallOutOfPlane({ ...base, pu: 400, mu: 0, muV: 0, muH: 1, r: mesh }).find((x) => x.category === 'Out-of-plane (horizontal bars)')!.utilization;
+  it('a horizontal out-of-plane moment the first mesh cannot carry grows the horizontals until it holds', () => {
+    const muH = 1.5 / wallOutOfPlane({ ...base, pu: 400, mu: 0, muV: 0, muH: 1, r: { ...mesh, curtains: 1 } }).find((x) => x.category === 'Out-of-plane (horizontal bars)')!.utilization;
     const r = wallRow(demand({ muH }), ctx, undefined, f);
+    expect(r.proposed.curtains).toBe(1);
+    expect(r.proposed.horizontal.diameter ** 2 / r.proposed.horizontal.spacing).toBeGreaterThan(10 ** 2 / 0.2);
     const held = wallOutOfPlane({ ...base, pu: 400, mu: 0, muV: 0, muH, r: r.proposed });
     expect(held.every((x) => x.ok)).toBe(true);
     expect(line(r, 'rcSheets.v.wallOut').ok).toBe(true);

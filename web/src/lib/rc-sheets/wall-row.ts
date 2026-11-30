@@ -94,6 +94,7 @@ export const wallLabel = (a: WallAdopted): string =>
 
 interface Eval {
   pm: number[]; out: number[]; shear: number[];
+  pmOk: boolean[]; outVOk: boolean[]; outHOk: boolean[]; shearOk: boolean[];
   rhoL: number; rhoT: number; rhoLMin: number; rhoTMin: number;
   sMaxV: number; sMaxH: number; shearSteel: boolean;
   phiVnMin: number;
@@ -109,16 +110,19 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const sMaxV = shearSteel ? Math.min(s0, d.length / 3) : s0, sMaxH = shearSteel ? Math.min(s0, d.length / 5) : s0;
   const r = a;
   const base = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy };
-  const pm = d.combos.map((k) => (c.pier ? 0 : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r }).utilization));
-  const out = d.combos.map((k) => Math.max(0, ...wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }).map((x) => x.utilization)));
+  const inPlane = d.combos.map((k) => (c.pier ? null : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r })));
+  const outOf = d.combos.map((k) => wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }));
+  const horizontal = (x: { category: string }) => x.category === 'Out-of-plane (horizontal bars)';
   const sh = d.combos.map((k) => checkWallInPlaneShear({ length: d.length, thickness: d.thickness, fc: c.mat.fc, pu: k.pu, vu: k.vu, rhoT, fy: c.mat.fy, edition: EDITION }));
   return {
-    pm, out, shear: sh.map((x) => x.utilization), rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,
+    pm: inPlane.map((x) => x?.utilization ?? 0), out: outOf.map((xs) => Math.max(0, ...xs.map((x) => x.utilization))), shear: sh.map((x) => x.utilization),
+    pmOk: inPlane.map((x) => x?.ok ?? true), outVOk: outOf.map((xs) => xs.every((x) => horizontal(x) || x.ok)), outHOk: outOf.map((xs) => xs.every((x) => !horizontal(x) || x.ok)), shearOk: sh.map((x) => x.ok),
+    rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,
     phiVnMin: Math.min(...sh.map((x) => x.phiVn), Infinity),
   };
 }
 
-const ok1 = (v: number) => v <= 1 + 1e-6;
+const all = (xs: readonly boolean[]) => xs.every(Boolean);
 
 export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt, code: 'aci318-19' | 'cirsoc201-2025' = 'cirsoc201-2025'): WallRow {
   const acv = d.length * d.thickness;
@@ -153,17 +157,17 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const boundaries = boundaryBars(c.diameters).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
     .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
   while (iterations < 12) {
-    const allOk = e.pm.every(ok1) && e.out.every(ok1) && e.shear.every(ok1) && e.rhoL >= e.rhoLMin - 1e-9 && e.rhoT >= e.rhoTMin - 1e-9;
+    const allOk = all(e.pmOk) && all(e.outVOk) && all(e.outHOk) && all(e.shearOk) && e.rhoL >= e.rhoLMin - 1e-9 && e.rhoT >= e.rhoTMin - 1e-9;
     if (allOk) break;
     iterations++;
-    if (!e.pm.every(ok1)) {
+    if (!all(e.pmOk)) {
       const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
       const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
       if (next) a = { ...a, boundary: next };
       else a = { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
     }
-    if (!e.out.every(ok1) || e.rhoL < e.rhoLMin - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(bars, a.vertical.diameter), spacing: a.vertical.spacing } };
-    if (!e.shear.every(ok1) || e.rhoT < e.rhoTMin - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(bars, a.horizontal.diameter), spacing: a.horizontal.spacing } };
+    if (!all(e.outVOk) || e.rhoL < e.rhoLMin - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(bars, a.vertical.diameter), spacing: a.vertical.spacing } };
+    if (!all(e.shearOk) || !all(e.outHOk) || e.rhoT < e.rhoTMin - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(bars, a.horizontal.diameter), spacing: a.horizontal.spacing } };
     e = evaluate(d, c, a);
   }
   const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
@@ -190,9 +194,9 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const verifications: CheckLine[] = [
     ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
-    ...(c.pier ? [] : [check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '§11.5.2, §22.4', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) })]),
-    check('rcSheets.v.wallShear', ev.shear.every(ok1), { clause: '§11.5.4', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(ev.phiVnMin)} kN`, ratio: Math.max(0, ...ev.shear) }),
-    check('rcSheets.v.wallOut', ev.out.every(ok1), { clause: '§11.5.1, §22.2', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...ev.out) }),
+    ...(c.pier ? [] : [check('rcSheets.v.wallPM', all(ev.pmOk), { clause: '§11.5.2, §22.4', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) })]),
+    check('rcSheets.v.wallShear', all(ev.shearOk), { clause: '§11.5.4', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(ev.phiVnMin)} kN`, ratio: Math.max(0, ...ev.shear) }),
+    check('rcSheets.v.wallOut', all(ev.outVOk) && all(ev.outHOk), { clause: '§11.5.1, §22.2', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...ev.out) }),
     check('rcSheets.v.wallRhoL', ev.rhoL >= ev.rhoLMin - 1e-9, { clause: '§11.6', demand: `${fmt(ev.rhoLMin * 100, 3)} %`, capacity: `${fmt(ev.rhoL * 100, 3)} %`, ratio: ratioOf(ev.rhoLMin, ev.rhoL) }),
     check('rcSheets.v.wallRhoT', ev.rhoT >= ev.rhoTMin - 1e-9, { clause: '§11.6', demand: `${fmt(ev.rhoTMin * 100, 3)} %`, capacity: `${fmt(ev.rhoT * 100, 3)} %`, ratio: ratioOf(ev.rhoTMin, ev.rhoT) }),
     check('rcSheets.v.wallSpacing', ad.vertical.spacing <= ev.sMaxV + 1e-6 && ad.horizontal.spacing <= ev.sMaxH + 1e-6, { clause: '§11.7.2, §11.7.3', capacity: `V ≤ ${fmt(ev.sMaxV * 100, 0)} · H ≤ ${fmt(ev.sMaxH * 100, 0)} cm` }),
@@ -207,7 +211,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, ev.out[i] ?? 0);
-      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ratio <= 1 + 1e-6 };
+      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]! };
     }),
   };
   const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';
@@ -227,15 +231,15 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
         { label: 'rcSheets.s.vc', formula: "Vc = αc·√f'c·Acv", value: `${fmt(concrete[ish] ?? 0)} kN (${d.combos[ish]?.combo ?? ''})` },
         { label: 'rcSheets.s.wallRhoTReq', formula: 'ρt ≥ (Vu/φ − Vc)/(fy·Acv)', value: `${fmt(rhoTShear * 100, 3)} %` },
         { label: 'rcSheets.s.wallMin', formula: 'ρl,min · ρt,min (§11.6)', value: `${fmt(ev.rhoLMin * 100, 3)} · ${fmt(ev.rhoTMin * 100, 3)} %` },
-        { label: 'rcSheets.s.wallVn', formula: "φVn = φ·min(Vc + ρt·fy·Acv; 0.66·√f'c·Acv)", value: `${fmt(ev.phiVnMin)} kN`, ok: ev.shear.every(ok1) },
+        { label: 'rcSheets.s.wallVn', formula: "φVn = φ·min(Vc + ρt·fy·Acv; 0.66·√f'c·Acv)", value: `${fmt(ev.phiVnMin)} kN`, ok: all(ev.shearOk) },
       ],
     },
     {
       title: 'rcSheets.g.wallFlexure',
       steps: [
         { label: 'rcSheets.s.wallBoundary', formula: 'As,ext (Pu, Mu)', value: boundaryLabel },
-        ...(c.pier ? [] : [{ label: 'rcSheets.s.wallPM', formula: 'φMn(Pu) ≥ Mu', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: ev.pm.every(ok1) }]),
-        { label: 'rcSheets.s.wallOut', formula: 'Mv, Mh ≤ φMn (b = 1 m)', value: `${fmt(Math.max(0, ...ev.out), 3)}`, ok: ev.out.every(ok1) },
+        ...(c.pier ? [] : [{ label: 'rcSheets.s.wallPM', formula: 'φMn(Pu) ≥ Mu', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: all(ev.pmOk) }]),
+        { label: 'rcSheets.s.wallOut', formula: 'Mv, Mh ≤ φMn (b = 1 m)', value: `${fmt(Math.max(0, ...ev.out), 3)}`, ok: all(ev.outVOk) && all(ev.outHOk) },
       ],
     },
     ...(seis ? [{ title: 'rcSheets.g.seismic', steps: seis.steps }] : []),
