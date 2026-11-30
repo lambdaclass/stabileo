@@ -24,6 +24,8 @@ const usual = { combo: '1.2D+1.6L', N: 2800, Mx: 0, My: 0, Vx: 0, Vy: 0 };
 const adopted = rulesFor('cirsoc201-2025').footingRow(demand([usual]), ctx, undefined, fmt)!.adopted;
 const uplift = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.filter((v) => v.label === 'rcSheets.u.capPileUplift').map((v) => [v.ok, v.demand]);
 
+const pileBars = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.filter((v) => v.label === 'rcSheets.u.pileBarAnchor').map((v) => [v.ok, v.demand]);
+
 describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap with a pile pulled up', (code) => {
   it('names the pulled piles whose upward punching is not verified', () => {
     const r = rulesFor(code).footingRow(demand([usual, { combo: 'pull', N: 500, Mx: 0, My: 3000, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
@@ -31,6 +33,13 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap wit
     expect(r.cap!.tension.factored).toBeGreaterThan(0);
     expect(pulled.length).toBeGreaterThan(0);
     expect(uplift(r)).toEqual([[false, pulled.join(', ')]]);
+  });
+
+  it.skip('known wrong result: #2670: a pile pull carried by its bars names their anchorage into the cap as not verified', () => {
+    const r = rulesFor(code).footingRow(demand([usual, { combo: 'pull', N: 500, Mx: 0, My: 3000, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
+    expect(r.verifications.some((v) => v.label === 'rcSheets.v.pileTension')).toBe(true);
+    expect(pileBars(r)).toEqual([[false, `Tu = ${fmt(r.cap!.tension.factored, 1)} kN`]]);
+    expect(r.status).toBe('fail');
   });
 
   it('a cap with every pile pressed carries no such line', () => {
