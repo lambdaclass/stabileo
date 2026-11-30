@@ -139,6 +139,7 @@ flowchart LR
   NTC["NTC CDMX 2023<br/>Mexico"] -. "close" .-> CSCR
   NTC -. "close" .-> RNC["RNC-07<br/>Nicaragua"]
   ASCE7 -. "7-16 via IBC 2018" .-> PRBC["PRBC 2018<br/>Puerto Rico"]
+  ASCE7 -. "7-22" .-> CDCRD["CDCRD 2026<br/>Dominican Republic"]
   UBC -. "UBC 94" .-> CHOC["CHOC-08<br/>Honduras"]
 
   EN -. "EN 1990, 1998" .-> SI413["SI 412, SI 413:2023<br/>Israel"]
@@ -203,7 +204,7 @@ already runs, and whether the code text is available for free.
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |
 | Canada, Australia, New Zealand | NBC 2020 Part 4 (2025 edition adopted by mid-2027); AS/NZS 1170.0–3 and AS 1170.4 through NCC 2025; NZS 1170.5 through B1/VM1 Second Edition | CSA A23.3:19 (2024 edition revises φ); AS 3600; NZS 3101 | NBC free from the NRC; NCC free, AS sold; New Zealand-only standards free |
-| Central America, the Caribbean, Ecuador, Bolivia | NEC-15 (on ASCE 7-10); AGIES NSE 2024 (on ASCE 7-22); REP-2021 (on ASCE 7-05); CSCR-2010; R-001; PRBC 2018; COVENIN 1756; NBDS-2023 | ACI 318 editions from 318-08 to 318S-19 by reference | Ecuador, Costa Rica, Guatemala, Panamá and Dominican texts official and free |
+| Central America, the Caribbean, Ecuador, Bolivia | NEC-15 (on ASCE 7-10); AGIES NSE 2024 (on ASCE 7-22); REP-2021 (on ASCE 7-05); CSCR-2010; the Dominican CDCRD (on ASCE 7-22); PRBC 2018; COVENIN 1756-1:2019; NBDS-2023 | ACI 318 editions from 318-08 to 318S-19 by reference | Ecuador, Costa Rica, Guatemala, Panamá and Dominican texts official and free |
 | Africa, the Middle East | KS EN (Kenya), ES EN (Ethiopia), SI 412/413:2023 (Israel), SANS 10160 (South Africa), RPA 2024 (Algeria), DBC 2021 (Dubai), the Oman Building Code (2025) and OSC 2013 (Oman), Iraq 2014 | EN 1992 national annexes; ACI 318 in the Gulf; BS 8110 practice | mostly sold; Dubai and Kenya free |
 | Southeast Asia, Hong Kong, Taiwan, Nepal | SS EN and MS EN with national annexes; Thai MR 2566 with DPT 1301/1302-61; Taiwan seismic specification (2022); Hong Kong codes of practice; NBC 105:2025; MNBC 2020/2025 | Hong Kong concrete 2013; Taiwan concrete (ACI 318-05); ACI 318-99 factors in Thailand | Hong Kong, Taiwan, Thai regulations, Nepal and Myanmar free; Singapore and Malaysia sold |
 
