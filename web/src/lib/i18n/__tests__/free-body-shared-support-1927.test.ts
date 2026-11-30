@@ -19,3 +19,11 @@ describe('known wrong result: #1927 — the free body explanation covers a suppo
     expect(text('en')).toContain('When several bars share the support, the reaction plus the applied nodal force or couple equals the sum of the joint-on-bar actions on those bars.');
   });
 });
+
+it('French explanations read with any force label, not as \u201cdu effort tranchant\u201d', () => {
+  const fr = (ALL_DICTS as Record<string, Record<string, string>>).fr!;
+  for (const key of ['exam.explain.maxAbs', 'exam.explain.extremeMax', 'exam.explain.extremeMin']) {
+    expect(fr[key]).toContain('{force}');
+    expect(fr[key]).not.toMatch(/\bdu \{force\}/);
+  }
+});
