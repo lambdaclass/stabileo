@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+import { rulesFor } from '../codes';
+import { makeFmt } from '../format';
+import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
+
+const fmt = makeFmt('.');
+const footingRow = rulesFor('cirsoc201-2025').footingRow;
+const ctx: FootingContext = { fc: 30, fy: 420, cover: 0.055, sizing: 'full', diameters: [12, 16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } };
+const spec: PileSpec = { diameter: 0.5, length: 12, capacity: 600, source: 'presumed', efficiency: 0.7 };
+
+function demand(N: number, My: number): FootingDemand {
+  return {
+    key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: 0.5, h: 0.5 },
+    service: { combo: 'D + L', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, lateralLeftOut: 0,
+    combos: [{ combo: '1.2D+1.6L', N: 1.4 * N, Mx: 0, My, Vx: 0, Vy: 0 }],
+    soil: { name: 'S', allowable: 150 }, piles: spec,
+  };
+}
+
+const tieByHand = (r: ReturnType<typeof footingRow>) =>
+  Math.max(...r.cap!.piles.map((p) => p.factored * Math.abs(p.x + r.ex))) / r.cap!.stm!.z;
+
+describe('a deep two-pile cap\'s tie from its heavier side', () => {
+  for (const My of [120, -120]) {
+    it.skip(`known wrong result: #2670 My = ${My}: the tie is the heavier pile's R·a/z, whichever side it is on`, () => {
+      const r = footingRow(demand(700, My), ctx, undefined, fmt);
+      expect(r.cap!.piles).toHaveLength(2);
+      expect(r.cap!.deep).toBe(true);
+      const R = r.cap!.piles.map((p) => p.factored);
+      expect(Math.abs(R[0]! - R[1]!)).toBeGreaterThan(1);
+      expect(r.cap!.stm!.tx).toBeCloseTo(tieByHand(r), 3);
+    });
+  }
+
+  it('with no moment both sides give the same tie', () => {
+    const r = footingRow(demand(700, 0), ctx, undefined, fmt);
+    expect(r.cap!.stm!.tx).toBeCloseTo(tieByHand(r), 3);
+  });
+});
