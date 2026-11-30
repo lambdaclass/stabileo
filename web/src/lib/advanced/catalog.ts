@@ -181,16 +181,23 @@ export function linkedMethods(): string[] {
 
 export type AdvUnavailable = 'plane' | 'model' | 'results' | 'plastic';
 
-/** Why a function cannot run on this model, or null. `results` is advisory: opening still says so. */
-export function unavailable(f: AdvFunction, state: { is3D: boolean; members: number; solved: boolean }): AdvUnavailable | null {
+export interface AdvModelState {
+  is3D: boolean;
+  members: number;
+  solved: boolean;
+  plastic?: () => 'certified' | 'withheld' | 'unchecked';
+}
+
+/** Why a function cannot run on this model, or null. `results` is advisory: opening still says so. Plastic is withheld unless `plastic` says otherwise. */
+export function unavailable(f: AdvFunction, state: AdvModelState): AdvUnavailable | null {
   if (f.requires.plane && state.is3D) return 'plane';
   if (f.requires.model && state.members === 0) return 'model';
-  if (f.id === 'plastic') return 'plastic';
+  if (f.id === 'plastic' && (state.plastic?.() ?? 'withheld') === 'withheld') return 'plastic';
   if (f.requires.results && !state.solved) return 'results';
   return null;
 }
 
-export function refusal(f: AdvFunction, state: { is3D: boolean; members: number; solved: boolean }): Exclude<AdvUnavailable, 'plastic'> | null {
+export function refusal(f: AdvFunction, state: AdvModelState): Exclude<AdvUnavailable, 'plastic'> | null {
   const why = unavailable(f, state);
   return why === 'plastic' ? null : why;
 }

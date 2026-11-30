@@ -36,7 +36,7 @@ function bendingCheck() {
 
 const stepsVerdict = (id: string) => methodsIn('plastic').find((m) => m.id === id)!.applies(methodContext()!);
 
-describe.skip('known wrong result: #1927 — one release check for 2D plastic collapse (#758)', () => {
+describe('one release check for 2D plastic collapse (#758)', () => {
   it('the Advanced panel releases portal-frame, which the engine certifies, and so do its step links', async () => {
     await load('portal-frame');
     expect(bendingCheck()).toBe('exact');

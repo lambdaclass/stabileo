@@ -16,9 +16,8 @@ import { solveLimit, type LimitSolution } from '../plastic/solve-limit';
 import { limitModel, asMechanism, type LimitModel, type Mechanism, type Elementary, type Distribution } from '../plastic/limit';
 import { workRow, dot } from '../plastic/kinematics';
 import { checkPoints, momentAt } from '../plastic/sections';
-import { refusedKnownIssues } from '../known-issues';
-import { plasticCollapse2D } from '../plastic-collapse';
-import { plasticLimit2D, PlasticSolverUnavailable } from '../wasm-solver';
+import { plasticCollapse2D, certifiedCollapse2D, type CertifiedCollapse } from '../plastic-collapse';
+import { PlasticSolverUnavailable } from '../wasm-solver';
 
 export const MAX_SECTIONS = 20;
 export const MAX_MECHANISMS = 10;
@@ -47,17 +46,14 @@ export function plasticApplies(ctx: MethodContext): Applicability {
   return certifiedCollapse(input, mp, solveLimit(input, mp));
 }
 
-/** Whether the engine releases the collapse factor these methods are compared against (#758). */
 function certifiedCollapse(input: MethodContext['input'], mp: (member: number) => number, teaching: LimitSolution | null): Applicability {
-  const frames = [...input.elements.values()].filter((e) => e.type === 'frame');
-  try {
-    const limit = plasticLimit2D(input, new Map(frames.map((e) => [e.id, mp(e.id)])), new Map());
-    if (teaching && limit.confirmation.kind === 'exact' && teaching.best.lambda >= limit.lambda && teaching.best.lambda <= limit.lambdaUpper) return { ok: true };
-  } catch (error) {
+  let check: CertifiedCollapse;
+  try { check = certifiedCollapse2D(input, mp, () => Infinity); } catch (error) {
     if (error instanceof PlasticSolverUnavailable) return no('pro.wasmNotReady');
-    if (refusedKnownIssues(error).some(issue => issue.phase === 'PL-2D-INVARIANCE')) return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
     throw error;
   }
+  if (check.kind === 'refused') return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
+  if (check.kind === 'exact' && teaching && teaching.best.lambda >= check.limit.lambda && teaching.best.lambda <= check.limit.lambdaUpper) return { ok: true };
   return no('course.plastic.doc.inconclusive');
 }
 

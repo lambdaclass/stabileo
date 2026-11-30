@@ -90,7 +90,7 @@
   import { amplification } from '../../lib/engine/pdelta-amplification';
   import { getPredefinedTrains, solveMovingLoadsAsync } from '../../lib/engine/moving-loads';
   import type { SectionMp } from '../../lib/engine/plastic-moments';
-  import { runPlasticCollapse, PlasticWithheld } from '../../lib/actions/plastic';
+  import { runPlasticCollapse, PlasticWithheld, plasticRelease } from '../../lib/actions/plastic';
   import PlasticResultPanel from '../advanced/PlasticResultPanel.svelte';
   import { collapseVerdict } from '../advanced/plastic/user-compare';
   import InfluencePanel from '../advanced/InfluencePanel.svelte';
@@ -578,7 +578,7 @@
   function openFunction(id: string): void {
     const fn = advFunction(id);
     if (!fn) return;
-    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults() };
+    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults(), plastic: plasticRelease };
     const refused = refusal(fn, state);
     if (refused) {
       uiStore.toast(t(unavailableReasonKey[refused]), 'error');

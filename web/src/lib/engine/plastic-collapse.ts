@@ -1148,6 +1148,25 @@ function withCanonicalSpans(input: SolverInput): SolverInput {
   return { ...input, loads };
 }
 
+export type CertifiedCollapse =
+  | { kind: 'exact'; limit: PlasticLimitResult }
+  | { kind: 'refused' }
+  | { kind: 'inconclusive' };
+
+/** The engine's release check for a 2D collapse factor (#758): exact and finite, or withheld. */
+export function certifiedCollapse2D(input: SolverInput, mp: (elementId: number) => number, np: (elementId: number) => number): CertifiedCollapse {
+  const original = withCanonicalSpans(input);
+  const elements = [...original.elements.values()];
+  const mpOf = new Map(elements.map((e) => [e.id, e.type === 'truss' ? Infinity : mp(e.id)]));
+  const npOf = new Map(elements.map((e) => [e.id, np(e.id)]));
+  let limit: PlasticLimitResult;
+  try { limit = plasticLimit2D(original, mpOf, npOf); } catch (error) {
+    if (refusedKnownIssues(error).some(issue => issue.phase === 'PL-2D-INVARIANCE')) return { kind: 'refused' };
+    throw error;
+  }
+  return limit.confirmation.kind === 'exact' && Number.isFinite(limit.lambda) && limit.lambda > 0 ? { kind: 'exact', limit } : { kind: 'inconclusive' };
+}
+
 export function plasticCollapse2D(input: SolverInput, opts: PlasticCollapseOptions): PlasticCollapseResult {
   const original = withCanonicalSpans(input);
   let result: PlasticCollapseResult;
@@ -1169,17 +1188,12 @@ export function plasticCollapse2D(input: SolverInput, opts: PlasticCollapseOptio
   let isMechanism = history.isMechanism;
   let unresolved = !!historyUnresolved;
   if (!history.unloaded) {
-    const elements = [...original.elements.values()];
-    const mpOf = new Map(elements.map((e) => [e.id, e.type === 'truss' ? Infinity : opts.mp(e.id)]));
-    const npOf = new Map(elements.map((e) => [e.id, opts.np(e.id)]));
-    try { lp = plasticLimit2D(original, mpOf, npOf); } catch (error) {
-      if (!refusedKnownIssues(error).some(issue => issue.phase === 'PL-2D-INVARIANCE')) throw error;
-    }
-    if (!lp || lp.confirmation.kind !== 'exact' || !(Number.isFinite(lp.lambda) && lp.lambda > 0)) {
-      lp = null;
+    const check = certifiedCollapse2D(input, opts.mp, opts.np);
+    if (check.kind !== 'exact') {
       withheld = true;
       unresolved = true;
     } else {
+      lp = check.limit;
       collapseFactor = lp.lambda;
       if (!history.historyUnavailable && !(settled && lambda >= lp.lambda * (1 - 1e-6) && lambda <= lp.lambda * (1 + 1e-7))) limit = { lambda: lp.lambda, historyLambda: lambda };
       isMechanism = true;

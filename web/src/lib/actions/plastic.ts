@@ -10,7 +10,7 @@
  */
 import { modelStore, uiStore } from '../store';
 import { plasticMoments, capacityForSection, plasticMaterials, plasticWireSections, type SectionMp } from '../engine/plastic-moments';
-import { plasticCollapse2D, type PlasticCollapseResult } from '../engine/plastic-collapse';
+import { plasticCollapse2D, certifiedCollapse2D, type PlasticCollapseResult } from '../engine/plastic-collapse';
 import { advancedRefusal2D, variableRefusal2D } from '../engine/solver-service';
 import { t } from '../i18n';
 import { input2DToWireObject } from '../engine/wasm-solver';
@@ -39,6 +39,40 @@ function withheld(): PlasticWithheld {
   }));
 }
 
+function plasticSetup() {
+  const mps = plasticMoments(modelStore.sections, modelStore.materials, modelStore.elements);
+  const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
+  if (!input) return null;
+  const refusal = variableRefusal2D(modelStore.model) ?? advancedRefusal2D(input);
+  if (refusal) throw new Error(refusal);
+  const capacity = capacityForSection(mps);
+  const moments = memberPlasticMoments(input, mps);
+  const mp = (id: number) => moments.get(id) ?? Infinity;
+  const np = (id: number) => {
+    const e = input.elements.get(id)!;
+    const a = input.sections.get(e.sectionId)?.a ?? 0;
+    return capacity(e).fy * 1000 * a;
+  };
+  return { input, mps, mp, moments, np };
+}
+
+export type PlasticRelease = 'certified' | 'withheld' | 'unchecked';
+
+/**
+ * Whether the collapse analysis of the model as it stands would be released: the same engine check
+ * `plasticCollapse2D` applies. `unchecked` when the run stops before it, with its own message.
+ */
+export function plasticRelease(): PlasticRelease {
+  let setup: ReturnType<typeof plasticSetup>;
+  try { setup = plasticSetup(); } catch { return 'unchecked'; }
+  if (!setup) return 'unchecked';
+  try {
+    return certifiedCollapse2D(setup.input, setup.mp, setup.np).kind === 'exact' ? 'certified' : 'withheld';
+  } catch {
+    return 'unchecked';
+  }
+}
+
 /**
  * Throws, with the static solve's own message, on a model the static solve
  * refuses: the collapse analysis starts from that solve, and ran on a beam on
@@ -46,25 +80,14 @@ function withheld(): PlasticWithheld {
  * refused too: its λc = 0 read as "does not collapse".
  */
 export function runPlasticCollapse(): PlasticRun | null {
-  const mps = plasticMoments(modelStore.sections, modelStore.materials, modelStore.elements);
-  const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
-  if (!input) return null;
-  const refusal = variableRefusal2D(modelStore.model) ?? advancedRefusal2D(input);
-  if (refusal) throw new Error(refusal);
-  const capacity = capacityForSection(mps);
-  const mp = memberPlasticMoments(input, mps);
-  const result = plasticCollapse2D(input, {
-    mp: (id) => mp.get(id) ?? Infinity,
-    np: (id) => {
-      const e = input.elements.get(id)!;
-      const a = input.sections.get(e.sectionId)?.a ?? 0;
-      return capacity(e).fy * 1000 * a;
-    },
-  });
+  const setup = plasticSetup();
+  if (!setup) return null;
+  const { input, mps, mp, np } = setup;
+  const result = plasticCollapse2D(input, { mp, np });
   if (result.unloaded) throw new Error(t('advanced.plasticNoLoads'));
   if (result.withheld) throw withheld();
   tagPlasticCertificate(result, input, mps);
-  plasticCourse.remember(input, mp, result);
+  plasticCourse.remember(input, setup.moments, result);
   return { result, mps };
 }
 
