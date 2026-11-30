@@ -4,7 +4,7 @@
    * risers. Opened: its name, its section as it stands, and its values to edit again (`StairDraft`).
    */
   import { modelStore, uiStore } from '../../../lib/store';
-  import { t } from '../../../lib/i18n';
+  import { t, tp } from '../../../lib/i18n';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { elementFold } from '../../../lib/store/element-fold.svelte';
   import { deleteCirculation, storedCirculations } from '../../../lib/model/building/circulation-on-plan';
@@ -13,6 +13,7 @@
   import ElementList from './elements/ElementList.svelte';
   import ElementItem from './elements/ElementItem.svelte';
   import StairDraft from './StairDraft.svelte';
+  import { buildingIssues } from '../../../lib/model/building/review';
 
   const rows = $derived.by(() => {
     void modelStore.model.groups; void modelStore.modelVersion;
@@ -20,6 +21,8 @@
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   });
   const fold = elementFold(() => rows.map((r) => r.id));
+  /** The slab each stair modeled with plates rests on, a joint the analysis cannot solve yet. */
+  const onSlab = $derived.by(() => { void modelStore.model.groups; void modelStore.modelVersion; return new Map(buildingIssues().filter((i) => i.kind === 'stairOnSlab' && i.group !== undefined).map((i) => [i.group!, i.slab ?? ''])); });
 
   function apply(id: number, c: CirculationEdit) {
     const was = fold.isPicked(id);
@@ -35,7 +38,15 @@
     <ElementItem id={r.id} name={r.name} kind="stair"
       meta={`${t(r.circulation.asLoads ? 'building.stairs.asLoads' : 'building.stairs.asPlates')} · ${r.circulation.zFrom.toFixed(2)} → ${r.circulation.zTo.toFixed(2)}${r.layout.risers ? ` · ${r.layout.risers} ${t('building.elements.risers')}` : ''}`}
       selected={fold.isPicked(r.id)} open={fold.open === r.id} ontoggle={(o) => fold.toggle(r.id, o)} onselect={() => selectPhysical([r.id])} ondelete={() => deleteCirculation(r.id)}>
+      {#if onSlab.has(r.id)}
+        <div class="ei-row"><p class="pk-warn sl-warn" data-testid="stair-on-slab-{r.name}">{tp('building.review.stairOnSlab', { name: r.name, slab: onSlab.get(r.id) ?? '' })}</p>
+          <button class="pk-btn" onclick={() => apply(r.id, { asLoads: true })} data-testid="stair-to-loads-{r.name}">{t('building.review.stairAsLoads')}</button></div>
+      {/if}
       {#key r.id}<StairDraft name={r.name} circulation={r.circulation} waist={r.waist} onapply={(c) => apply(r.id, c)} />{/key}
     </ElementItem>
   {/each}
 </ElementList>
+
+<style>
+  .sl-warn { flex: 1; margin: 0; font-size: 0.66rem; }
+</style>

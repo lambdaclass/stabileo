@@ -6412,8 +6412,6 @@ const zh: Translations = {
   "planDraw.noLevel": "此高度不是楼层：请选择要绘制的楼层。",
   "planDraw.placed.column": "已放置柱：{n} 根杆件。",
   "planDraw.placed.beam": "已放置梁：{n} 根杆件。",
-  "planDraw.started.column": "在平面上绘制柱：视图底部的工具条显示其尺寸和固定点。",
-  "planDraw.started.beam": "在平面上绘制梁：视图底部的工具条显示其宽度和高度。",
   "physical.kind.beam": "梁",
   "physical.kind.brace": "支撑",
   "physical.kind.slab": "楼板",
@@ -15091,7 +15089,6 @@ const zh: Translations = {
   "planDraw.as.wall": "墙",
   "planDraw.placed.walls": "{n} 道墙，{shells} 个壳",
   "planDraw.refused.profile": "该型钢不在目录中，或放不进所画轮廓。",
-  "planDraw.started.slab": "在平面上绘制楼板：视图底部的工具条显示其厚度。",
   "underlay.showAll": "在三维中显示所有楼层的底图",
   "underlay.useOn": "也用于",
   "underlay.useOnDo": "使用",
@@ -15158,7 +15155,6 @@ const zh: Translations = {
   "planDraw.stairNextHint": "下一段绘制的是台阶还是坡道（R）。",
   "planDraw.stairWidth": "宽度",
   "planDraw.stairWidthHint": "楼梯净宽，cm。",
-  "planDraw.started.stair": "在平面上绘制楼梯的行走线：面板以剖面显示。",
   "planDraw.slabMode.panel": "区格",
   "planDraw.slabMode.rect": "矩形",
   "planDraw.slabMode.polygon": "多边形",
@@ -15273,7 +15269,6 @@ const zh: Translations = {
   "planDraw.placed.load.area": "{level} 上 {v} kN/m² 面荷载",
   "building.slab.loads": "在平面上绘制荷载",
   "building.slab.loadsHint": "在此层顶楼板上绘制集中、线和面荷载，并指定数值和荷载工况。",
-  "building.slab.loadsStarted": "在平面上绘制荷载：集中、线、矩形或多边形。",
   "planMarks.up": "上",
   "planDraw.toTop": "顶层",
   "buildEdit.pick.joistDirection": "小梁：点击其支承的梁",
@@ -15393,6 +15388,10 @@ const zh: Translations = {
   "viewport.modeDrawing": "正在绘制：{kind}",
   "building.draw.tools": "绘图工具",
   "building.draw.stop": "结束",
+  "building.review.stairOnSlab": "{name} 以板建模并支承在楼板 {slab} 上：此连接暂时无法计算。请将其作为荷载施加在支座上。",
+  "building.review.stairAsLoads": "作为荷载",
+  "plates.analysisStairOnSlab": "分析已停止。楼梯 {stair} 以板建模并支承在楼板 {slab} 上：两者的网格在此处不共享节点，且楼梯的板不会为了与楼板相接而重新划分网格。请将楼梯作为荷载施加在其支座上（建筑 → 楼梯与坡道）。",
+  "pro.memberOf": "{name} 的一根杆件",
 };
 
 export default zh;

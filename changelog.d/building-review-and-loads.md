@@ -90,3 +90,14 @@ instead of a card repeated in every step. The bar at the bottom puts what is dra
 first line, the next element's typology, section, material and storey on the second, as each
 element's list edits them, and the keys, a right click to stop and a right drag to move the view on
 the last; it can undo the last element placed.
+
+The two ways of modelling mix. Bars and shells drawn with the other tools join the Building panel's
+lists while it is open, read as columns, walls, beams and slabs on their levels as the Physical
+panel reads them, with no step of their own; what the Building mode drew is left as it is. The
+Delete key on an element of the building picked whole deletes it as its list does: a slab with no
+mesh yet, a stair with its plates or with the loads it was put as, a beam or a column, leaving no
+empty element; one bar of a longer beam still goes as a bar. The members table names each unnamed
+bar after the element it belongs to. A stair modeled with plates that rests on a slab is listed by
+the review and in its stair's fold, with a button to put it on its supports as loads, and the
+analysis names the stair when that joint stops it: a stair's plates are not meshed again to meet a
+slab's, so that joint cannot be solved yet.

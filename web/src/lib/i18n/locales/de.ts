@@ -6219,8 +6219,6 @@ const de: Translations = {
   "planDraw.noLevel": "Diese Höhe ist keine Ebene: Wählen Sie eine Ebene zum Zeichnen.",
   "planDraw.placed.column": "Stütze gesetzt: {n} Stäbe.",
   "planDraw.placed.beam": "Balken gesetzt: {n} Stäbe.",
-  "planDraw.started.column": "Zeichnen Sie die Stützen im Grundriss: Die Leiste unten in der Ansicht hat ihre Größe und ihren Festpunkt.",
-  "planDraw.started.beam": "Zeichnen Sie die Balken im Grundriss: Die Leiste unten in der Ansicht hat ihre Breite und Höhe.",
   'physical.kind.beam': 'Balken',
   'physical.kind.brace': 'Verband',
   'physical.kind.slab': 'Decke',
@@ -15376,7 +15374,6 @@ const de: Translations = {
   "planDraw.as.wall": "Wand",
   "planDraw.placed.walls": "{n} Wände, {shells} Schalen",
   "planDraw.refused.profile": "Dieses Profil ist nicht im Katalog oder passt nicht in den gezeichneten Umriss.",
-  "planDraw.started.slab": "Zeichnen Sie die Decken im Grundriss: die Leiste unten in der Ansicht hat ihre Dicke.",
   "underlay.showAll": "Die Zeichnungen aller Geschosse in 3D zeigen",
   "underlay.useOn": "Auch verwenden in",
   "underlay.useOnDo": "Verwenden",
@@ -15443,7 +15440,6 @@ const de: Translations = {
   "planDraw.stairNextHint": "Was die nächste gezeichnete Seite ist: Stufen oder Rampe (R).",
   "planDraw.stairWidth": "Breite",
   "planDraw.stairWidthHint": "Die lichte Breite der Treppe in cm.",
-  "planDraw.started.stair": "Zeichnen Sie die Lauflinie der Treppe im Grundriss: das Panel zeigt sie im Schnitt.",
   "planDraw.slabMode.panel": "Feld",
   "planDraw.slabMode.rect": "Rechteck",
   "planDraw.slabMode.polygon": "Polygon",
@@ -15558,7 +15554,6 @@ const de: Translations = {
   "planDraw.placed.load.area": "Flächenlast von {v} kN/m² auf {level}",
   "building.slab.loads": "Lasten im Grundriss zeichnen",
   "building.slab.loadsHint": "Punkt-, Linien- und Flächenlasten auf den Decken dieser Ebene, mit Wert und Lastfall.",
-  "building.slab.loadsStarted": "Zeichnen Sie die Last im Grundriss: Punkt, Linie, Rechteck oder Polygon.",
   "planMarks.up": "AUF",
   "planDraw.toTop": "die oberste Ebene",
   "buildEdit.pick.joistDirection": "Balken: klicken Sie auf den Träger, auf dem sie aufliegen",
@@ -15678,6 +15673,10 @@ const de: Translations = {
   "viewport.modeDrawing": "Zeichnen: {kind}",
   "building.draw.tools": "Zeichenwerkzeuge",
   "building.draw.stop": "Beenden",
+  "building.review.stairOnSlab": "{name} ist mit Platten modelliert und liegt auf der Decke {slab} auf: dieser Anschluss kann noch nicht berechnet werden. Setzen Sie sie als Lasten auf ihre Auflager.",
+  "building.review.stairAsLoads": "Als Lasten",
+  "plates.analysisStairOnSlab": "Analyse abgebrochen. Die Treppe {stair} ist mit Platten modelliert und liegt auf der Decke {slab} auf: dort teilen ihre Netze keine Knoten, und die Platten einer Treppe werden nicht neu vernetzt, um die der Decke zu treffen. Setzen Sie die Treppe als Lasten auf ihre Auflager (Gebäude → Treppen und Rampen).",
+  "pro.memberOf": "Ein Stab von {name}",
 };
 
 export default de;

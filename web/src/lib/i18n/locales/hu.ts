@@ -5939,8 +5939,6 @@ const hu: Translations = {
   "planDraw.noLevel": "Ez a magasság nem szint: válasszon szintet a rajzoláshoz.",
   "planDraw.placed.column": "Oszlop elhelyezve: {n} rúd.",
   "planDraw.placed.beam": "Gerenda elhelyezve: {n} rúd.",
-  "planDraw.started.column": "Rajzolja meg az oszlopokat az alaprajzon: a nézet alján lévő sávban van a méretük és a fix pontjuk.",
-  "planDraw.started.beam": "Rajzolja meg a gerendákat az alaprajzon: a nézet alján lévő sávban van a szélességük és a magasságuk.",
   "physical.kind.beam": "Gerenda",
   "physical.kind.brace": "Merevítő",
   "physical.kind.slab": "Födém",
@@ -15089,7 +15087,6 @@ const hu: Translations = {
   "planDraw.as.wall": "Fal",
   "planDraw.placed.walls": "{n} fal, {shells} héj",
   "planDraw.refused.profile": "Ez a szelvény nincs a katalógusban, vagy nem fér a rajzolt körvonalba.",
-  "planDraw.started.slab": "Rajzolja meg a födémeket az alaprajzon: a nézet alján lévő sávban van a vastagságuk.",
   "underlay.showAll": "Minden szint rajza 3D-ben",
   "underlay.useOn": "Használat még itt",
   "underlay.useOnDo": "Használat",
@@ -15156,7 +15153,6 @@ const hu: Translations = {
   "planDraw.stairNextHint": "Mi a következő rajzolt oldal: fokok vagy rámpa (R).",
   "planDraw.stairWidth": "Szélesség",
   "planDraw.stairWidthHint": "A lépcső szabad szélessége, cm.",
-  "planDraw.started.stair": "Rajzolja meg a lépcső járásvonalát az alaprajzon: a panel metszetben mutatja.",
   "planDraw.slabMode.panel": "Mező",
   "planDraw.slabMode.rect": "Téglalap",
   "planDraw.slabMode.polygon": "Sokszög",
@@ -15271,7 +15267,6 @@ const hu: Translations = {
   "planDraw.placed.load.area": "{v} kN/m² felületi teher: {level}",
   "building.slab.loads": "Terhek rajzolása alaprajzon",
   "building.slab.loadsHint": "Koncentrált, vonalmenti és felületi terhek e szint födémjein, értékükkel és teheresetükkel.",
-  "building.slab.loadsStarted": "Rajzolja meg a terhet az alaprajzon: koncentrált, vonalmenti, téglalap vagy sokszög.",
   "planMarks.up": "FEL",
   "planDraw.toTop": "a legfelső szint",
   "buildEdit.pick.joistDirection": "Bordák: kattintson a gerendára, amelyre felfekszenek",
@@ -15391,6 +15386,10 @@ const hu: Translations = {
   "viewport.modeDrawing": "Rajzolás: {kind}",
   "building.draw.tools": "Rajzeszközök",
   "building.draw.stop": "Befejezés",
+  "building.review.stairOnSlab": "{name} lemezekkel modellezett, és a(z) {slab} födémre támaszkodik: ez a csatlakozás még nem számítható. Tegye terhekként a támaszaira.",
+  "building.review.stairAsLoads": "Terhekként",
+  "plates.analysisStairOnSlab": "Az elemzés leállt. A(z) {stair} lépcső lemezekkel modellezett, és a(z) {slab} födémre támaszkodik: ott a hálóik nem osztoznak csomópontokon, és egy lépcső lemezeit nem hálózza újra a program, hogy a födéméhez illeszkedjenek. Tegye a lépcsőt terhekként a támaszaira (Épület → Lépcsők és rámpák).",
+  "pro.memberOf": "{name} egyik rúdja",
 };
 
 export default hu;

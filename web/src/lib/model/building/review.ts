@@ -17,7 +17,7 @@ import { slabOutlines } from './slab-outlines';
 
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
-  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending';
+  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab';
 export interface BuildingIssue {
   kind: IssueKind;
   /** Whether it stops a sound model (`error`) or is worth a look (`warn`). */
@@ -25,6 +25,10 @@ export interface BuildingIssue {
   level?: Level;
   name?: string;
   elements: number[];
+  /** The physical element it is about, picked whole from the list. */
+  group?: number;
+  /** The slab it meets. */
+  slab?: string;
   at?: { x: number; y: number; z: number };
 }
 
@@ -150,9 +154,31 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
       const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
       const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
-      if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
+      const slab = slabUnder(g.members.quads);
+      // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
+      if (slab) out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: slab.name, group: g.id, elements: [], ...(levelOf(levels, slab.z) ? { level: levelOf(levels, slab.z)! } : {}) });
+      else if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, group: g.id, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
     }
   }
+}
+
+/**
+ * The slab a stair's plates meet: a node of its flights or landings on a slab's plane, inside its
+ * outline or on it. Its plates are not meshed again to meet the slab's, so the joint cannot be
+ * solved; as loads on its supports, it can.
+ */
+function slabUnder(quads: readonly number[]): { name: string; z: number } | null {
+  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
+  const near = (p: { x: number; y: number }, o: readonly { x: number; y: number }[]) => o.some((a, i) => {
+    const b = o[(i + 1) % o.length]!, L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2)) : 0;
+    return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < 0.05;
+  });
+  for (const s of slabOutlines()) {
+    const z = s.z + s.rise;
+    if (pts.some((p) => Math.abs((p.z ?? 0) - z) < 1e-3 && (insidePolygon(p, s.pts) || near(p, s.pts)))) return { name: s.name, z: s.z };
+  }
+  return null;
 }
 
 /** Elements drawn off their storey's template: a column off its floor's, a beam off the plan under its ceiling. */

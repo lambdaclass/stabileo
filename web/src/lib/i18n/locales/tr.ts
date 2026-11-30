@@ -6228,8 +6228,6 @@ const tr: Translations = {
   "planDraw.noLevel": "Bu yükseklik bir kot değil: çizmek için bir kot seçin.",
   "planDraw.placed.column": "Kolon yerleştirildi: {n} çubuk.",
   "planDraw.placed.beam": "Kiriş yerleştirildi: {n} çubuk.",
-  "planDraw.started.column": "Kolonları planda çizin: görünümün altındaki çubukta boyutları ve sabit noktaları var.",
-  "planDraw.started.beam": "Kirişleri planda çizin: görünümün altındaki çubukta genişlik ve yükseklikleri var.",
   'physical.kind.beam': 'Kiriş',
   'physical.kind.brace': 'Çapraz',
   'physical.kind.slab': 'Döşeme',
@@ -15376,7 +15374,6 @@ const tr: Translations = {
   "planDraw.as.wall": "Perde",
   "planDraw.placed.walls": "{n} perde, {shells} kabuk",
   "planDraw.refused.profile": "Bu profil katalogda yok veya çizilen çevreye sığmıyor.",
-  "planDraw.started.slab": "Döşemeleri planda çizin: görünümün altındaki çubukta kalınlıkları var.",
   "underlay.showAll": "Tüm katların çizimlerini 3B'de göster",
   "underlay.useOn": "Şuralarda da kullan",
   "underlay.useOnDo": "Kullan",
@@ -15443,7 +15440,6 @@ const tr: Translations = {
   "planDraw.stairNextHint": "Sonraki çizilen kenarın ne olduğu: basamak veya rampa (R).",
   "planDraw.stairWidth": "Genişlik",
   "planDraw.stairWidthHint": "Merdivenin net genişliği, cm.",
-  "planDraw.started.stair": "Merdivenin yürüme çizgisini planda çizin: panel onu kesitte gösterir.",
   "planDraw.slabMode.panel": "Panel",
   "planDraw.slabMode.rect": "Dikdörtgen",
   "planDraw.slabMode.polygon": "Çokgen",
@@ -15558,7 +15554,6 @@ const tr: Translations = {
   "planDraw.placed.load.area": "{level} üzerinde {v} kN/m² yayılı yük",
   "building.slab.loads": "Planda yük çiz",
   "building.slab.loadsHint": "Bu tavanın döşemelerine değeri ve yük durumuyla tekil, çizgisel ve yayılı yükler.",
-  "building.slab.loadsStarted": "Yükü planda çizin: tekil, çizgisel, dikdörtgen veya çokgen.",
   "planMarks.up": "ÇIKIŞ",
   "planDraw.toTop": "en üst kot",
   "buildEdit.pick.joistDirection": "Kirişçikler: oturdukları kirişe tıklayın",
@@ -15678,6 +15673,10 @@ const tr: Translations = {
   "viewport.modeDrawing": "Çiziliyor: {kind}",
   "building.draw.tools": "Çizim araçları",
   "building.draw.stop": "Bitir",
+  "building.review.stairOnSlab": "{name} plaklarla modellenmiş ve {slab} döşemesine oturuyor: bu birleşim henüz hesaplanamıyor. Mesnetlerine yük olarak koyun.",
+  "building.review.stairAsLoads": "Yük olarak",
+  "plates.analysisStairOnSlab": "Analiz durduruldu. {stair} merdiveni plaklarla modellenmiş ve {slab} döşemesine oturuyor: orada ağları düğüm paylaşmıyor ve bir merdivenin plakları döşemeninkilerle buluşmak için yeniden ağlanmıyor. Merdiveni mesnetlerine yük olarak koyun (Bina → Merdivenler ve rampalar).",
+  "pro.memberOf": "{name} elemanının bir çubuğu",
 };
 
 export default tr;

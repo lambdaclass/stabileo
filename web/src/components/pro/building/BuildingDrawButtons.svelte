@@ -9,25 +9,24 @@
   import DrawGlyph from '../../viewport/DrawGlyph.svelte';
   import type { BuildingTool } from '../../../lib/store/building-ui.svelte';
 
-  let { tool, report }: { tool: BuildingTool; report: (text: string) => void } = $props();
+  let { tool }: { tool: BuildingTool } = $props();
 
   /** What each step draws, its own first; the test id each one keeps. */
-  const TOOLS: Partial<Record<BuildingTool, Array<{ kind: PlanDrawKind; label: string; started: string; testid: string }>>> = {
-    columns: [{ kind: 'column', label: 'building.col.draw', started: 'planDraw.started.column', testid: 'building-columns-draw' }],
-    beams: [{ kind: 'beam', label: 'building.beam.draw', started: 'planDraw.started.beam', testid: 'building-beams-draw' }],
+  const TOOLS: Partial<Record<BuildingTool, Array<{ kind: PlanDrawKind; label: string; testid: string }>>> = {
+    columns: [{ kind: 'column', label: 'building.col.draw', testid: 'building-columns-draw' }],
+    beams: [{ kind: 'beam', label: 'building.beam.draw', testid: 'building-beams-draw' }],
     slabs: [
-      { kind: 'slab', label: 'building.slab.draw', started: 'planDraw.started.slab', testid: 'building-slabs-draw' },
-      { kind: 'load', label: 'building.slab.loads', started: 'building.slab.loadsStarted', testid: 'building-loads-draw' },
+      { kind: 'slab', label: 'building.slab.draw', testid: 'building-slabs-draw' },
+      { kind: 'load', label: 'building.slab.loads', testid: 'building-loads-draw' },
     ],
-    stairs: [{ kind: 'stair', label: 'building.stairs.draw', started: 'planDraw.started.stair', testid: 'building-stairs-draw' }],
-    review: [{ kind: 'load', label: 'building.slab.loads', started: 'building.slab.loadsStarted', testid: 'building-loads-draw' }],
+    stairs: [{ kind: 'stair', label: 'building.stairs.draw', testid: 'building-stairs-draw' }],
+    review: [{ kind: 'load', label: 'building.slab.loads', testid: 'building-loads-draw' }],
   };
   const list = $derived(TOOLS[tool] ?? []);
 
-  function press(k: PlanDrawKind, started: string) {
-    if (planDraw.kind === k) { planDraw.stop(); return; }
-    planDraw.start(k);
-    report(t(started));
+  function press(k: PlanDrawKind) {
+    if (planDraw.kind === k) planDraw.stop();
+    else planDraw.start(k);
   }
 </script>
 
@@ -35,7 +34,7 @@
   <div class="bdb" role="group" aria-label={t('building.draw.tools')}>
     {#each list as d, i (d.kind)}
       {@const on = planDraw.kind === d.kind}
-      <button class="bdb-btn" class:main={i === 0} class:on aria-pressed={on} onclick={() => press(d.kind, d.started)}
+      <button class="bdb-btn" class:main={i === 0} class:on aria-pressed={on} onclick={() => press(d.kind)}
               title={on ? `${t('planDraw.exit')} (${t('planDraw.rightClickStops')})` : `${t(d.label)} (${t(`planDraw.key.${d.kind}`)})`} data-testid={d.testid}>
         <span class="bdb-glyph"><DrawGlyph glyph={drawGlyphOf(d.kind, planDraw.column)} size={15} /></span>
         <span class="bdb-label">{on ? tp('viewport.modeDrawing', { kind: t(`planDraw.kind.${d.kind}`) }) : t(d.label)}</span>
