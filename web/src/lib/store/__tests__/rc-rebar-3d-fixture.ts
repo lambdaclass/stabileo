@@ -6,7 +6,7 @@ import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
-import { bar3dLength, type Frame, type Rebar3d, type V3 } from '../../rc-sheets/rebar-3d';
+import { bar3dLength, developedLength3d, type Frame, type Rebar3d, type V3 } from '../../rc-sheets/rebar-3d';
 import { scheduleElements, type PieceOptions, type PieceRows } from '../../rc-sheets/schedule/pieces';
 import { developedLength } from '../../rc-sheets/shape';
 import { setFoundationSystem } from '../rc-sheets-footings';
@@ -29,7 +29,11 @@ export function pieceLengths(rows: PieceRows, bars: readonly Rebar3d[], o: Piece
   const schedule = new Map<string, number[]>(), view = new Map<string, number[]>();
   const push = (m: Map<string, number[]>, k: string, v: number, n = 1) => { const l = m.get(k) ?? []; for (let i = 0; i < n; i++) l.push(v); m.set(k, l); };
   for (const e of scheduleElements(rows, o)) for (const p of e.pieces) push(schedule, keyOf(e.key, p.kind, p.shape.dia), developedLength(p.shape) * 1000, p.count);
-  for (const b of bars) push(view, keyOf(b.element, b.kind, b.dia), bar3dLength(b) * 1000);
+  const lines = new Set(rows.line.map((l) => l.key));
+  for (const b of bars) {
+    if (lines.has(b.element)) for (const seg of b.segments) push(view, keyOf(b.element, b.kind, b.dia), developedLength3d(seg, b.mandrel, b.dia) * 1000);
+    else push(view, keyOf(b.element, b.kind, b.dia), bar3dLength(b) * 1000);
+  }
   for (const m of [schedule, view]) for (const l of m.values()) l.sort((p, q) => p - q);
   return { schedule, view };
 }

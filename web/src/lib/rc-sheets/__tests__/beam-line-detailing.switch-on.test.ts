@@ -18,7 +18,7 @@ import { TS500_LINE } from '../ts500/line';
 import { rulesFor } from '../codes';
 import { twoSpanLine } from '../plans/__tests__/fixtures';
 import { lineBars3d } from '../rebar-3d-lines';
-import { bar3dLength, WORLD } from '../rebar-3d-geometry';
+import { developedLength3d, WORLD } from '../rebar-3d-geometry';
 import { scheduleElements } from '../schedule/pieces';
 
 const fmt = makeFmt('.');
@@ -226,7 +226,7 @@ describe('a line longer than a stock bar', () => {
   const { line } = lineOf([{ L: 6, h: 0.55 }, { L: 6, h: 0.55 }, { L: 6, h: 0.55 }]);
   const cont = line.bars.filter((b) => b.kind === 'continuous');
 
-  it.skip('known wrong result: #2670 draws in 3D the same lapped pieces the schedule cuts, one per stock length', () => {
+  it('draws each lapped bar once in 3D, cut into the pieces the schedule orders, none over 12 m', () => {
     const R = rulesFor('cirsoc201-2025').bends;
     const lengths = (xs: number[]) => xs.map((v) => v * 1000).sort((p, q) => p - q);
     const scheduled = new Map<string, number[]>(), drawn = new Map<string, number[]>();
@@ -235,11 +235,12 @@ describe('a line longer than a stock bar', () => {
       const k = String(p.shape.dia);
       scheduled.set(k, [...(scheduled.get(k) ?? []), ...Array.from({ length: p.count }, () => developedLength(p.shape))]);
     }
-    for (const b of lineBars3d(line, WORLD, R, { element: line.key, rows: [], family: 'beam' })) {
-      if (b.kind !== 'continuous') continue;
+    const bars3d = lineBars3d(line, WORLD, R, { element: line.key, rows: [], family: 'beam' }).filter((b) => b.kind === 'continuous');
+    for (const b of bars3d) {
       const k = String(b.dia);
-      drawn.set(k, [...(drawn.get(k) ?? []), bar3dLength(b)]);
+      drawn.set(k, [...(drawn.get(k) ?? []), ...b.segments.map((seg) => developedLength3d(seg, b.mandrel, b.dia))]);
     }
+    for (const c of cont) expect(bars3d.filter((b) => b.mark === c.mark)).toHaveLength(c.bars.count);
     expect(scheduled.size).toBeGreaterThan(0);
     for (const [k, xs] of scheduled) {
       const a = lengths(xs), b = lengths(drawn.get(k) ?? []);

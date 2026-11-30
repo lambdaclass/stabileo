@@ -4,6 +4,7 @@ import { flangeTopAcross } from './flange-bars';
 import { spanIndexAt } from './line-geometry';
 import { hoop, tieAcross, zoneStirrups } from './schedule/pieces';
 import { barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
+import { cohortOf, lineBarCuts } from './line-cuts';
 import type { BarShape, BendRules } from './shape';
 
 type Base = Pick<Rebar3d, 'element' | 'rows' | 'family' | 'level'>;
@@ -108,10 +109,13 @@ export function lineBars3d(l: LineLayout, f: Frame, R: BendRules, base: Base): R
   const slots = lineSlots(l);
   for (const b of l.bars) {
     const places = slots.get(b) ?? [];
+    const cuts = lineBarCuts(l, b);
     places.forEach((p, i) => {
       const dv = b.kind === 'bent' ? 0 : b.face === 'bottom' ? p.dv : -p.dv;
-      const pts = laid(b.shape, f, (u, v) => [u, p.s, v - hMax / 2 + dv]);
-      out.push(barOf(b.shape, pts, { ...base, kind: b.kind, tone: b.kind, mark: b.mark }, spliceCentres(l, b, i)));
+      const at = (u: number, v: number): [number, number, number] => [u, p.s, v - hMax / 2 + dv];
+      const tag = { ...base, kind: b.kind, tone: b.kind, mark: b.mark };
+      if (!cuts) { out.push(barOf(b.shape, laid(b.shape, f, at), tag, spliceCentres(l, b, i))); return; }
+      out.push({ ...tag, dia: b.shape.dia, mandrel: b.shape.mandrel, segments: cohortOf(cuts, i).shapes.map((s) => laid(s, f, at)) });
     });
   }
   const section = (spanIdx: number, dia: number) => {
