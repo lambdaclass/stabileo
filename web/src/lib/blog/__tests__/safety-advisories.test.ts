@@ -184,5 +184,6 @@ it.each([['0.2.0', '10.2.0'], ['0.3.0', '1.0.3.0'], ['004', '0004'], ['020', '10
 
 it('known wrong result: #2595 — an unresolved range cannot describe a fixed release', () => {
   const note = findPost('safety-advisories')!.i18n.en!.blocks.find(b => b.k === 'note')!;
-  expect(note.t.replace('were fixed', 'were still open')).not.toContain(fixedReleaseRanges.en);
+  expectFixedReleaseRanges(note.t, 'en');
+  expect(() => expectFixedReleaseRanges(note.t.replace('were fixed', 'were still open'), 'en')).toThrow();
 });
