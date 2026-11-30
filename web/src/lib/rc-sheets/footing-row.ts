@@ -190,7 +190,7 @@ export function footingRowFor(code: FootingRowCode): FootingRowFn {
     const corners = footingCorners(row);
     const fits = (['x', 'y'] as const).every(axis => {
       const range = limits[axis];
-      return !range || corners.every(point => point[axis] >= range[0] && point[axis] <= range[1]);
+      return !range || corners.every(point => point[axis] >= range[0] - 1e-9 && point[axis] <= range[1] + 1e-9);
     });
     return { ...row, status: fits ? row.status : 'fail', verifications: [...row.verifications, check('rcSheets.v.footBetweenLines', fits)] };
   }) });
