@@ -162,19 +162,21 @@ export function bandReading(a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: n
   return { mBottom, mTop, vu, qMax: f.qMax };
 }
 
-/** Where an added band's bars lie across, m from the centroid: within its band, at most its spacing apart. */
-export function extraPositions(e: Pick<GroupExtra, 'lo' | 'hi' | 'mesh'>): number[] {
+/** Where an added band's bars lie across, m from the centroid: within its band, at most its spacing apart, and only those inside the side cover. */
+export function extraPositions(e: Pick<GroupExtra, 'dir' | 'lo' | 'hi' | 'mesh'>, a: Pick<FootingAdopted, 'B' | 'L'>, cover: number): number[] {
   if (!(e.mesh.dia > 0) || !(e.mesh.spacing > 0) || e.hi - e.lo < 1e-9) return [];
   const lo = e.lo + e.mesh.spacing / 2, hi = e.hi - e.mesh.spacing / 2;
-  if (hi - lo < 1e-9) return [(e.lo + e.hi) / 2];
+  const span = (e.dir === 'x' ? a.L : a.B) / 2 - cover - e.mesh.dia / 2000;
+  const inside = (ps: number[]) => ps.filter((p) => Math.abs(p) <= span + 1e-9);
+  if (hi - lo < 1e-9) return inside([(e.lo + e.hi) / 2]);
   const n = Math.ceil((hi - lo) / e.mesh.spacing - 1e-9) + 1;
-  return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+  return inside(Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1)));
 }
 
 /** The added bars' area along `dir` on `face` lying between `lo` and `hi` across, cm². */
-export function extraIn(a: Pick<FootingAdopted, 'extra'>, dir: Axis, face: 'bottom' | 'top', lo: number, hi: number): number {
+export function extraIn(a: Pick<FootingAdopted, 'extra' | 'B' | 'L'>, cover: number, dir: Axis, face: 'bottom' | 'top', lo: number, hi: number): number {
   let t = 0;
-  for (const e of a.extra ?? []) if (e.dir === dir && e.face === face) t += extraPositions(e).filter((p) => p >= lo - 1e-9 && p <= hi + 1e-9).length * barArea(e.mesh.dia);
+  for (const e of a.extra ?? []) if (e.dir === dir && e.face === face) t += extraPositions(e, a, cover).filter((p) => p >= lo - 1e-9 && p <= hi + 1e-9).length * barArea(e.mesh.dia);
   return t;
 }
 
@@ -314,7 +316,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const strips: GroupStrip[] = bands.map((b, i) => {
     const r = read[i]!, width = b.hi - b.lo, d = dOf(b.dir), S = b.dir === 'x' ? a.B : a.L;
     const dTop = topLayerZ(a, c.cover, b.dir, a.tops?.[b.dir]?.dia ?? 12);
-    const asB = bottomPerM[b.dir] * width + extraIn(a, b.dir, 'bottom', b.lo, b.hi), asT = topPerM[b.dir] * width + extraIn(a, b.dir, 'top', b.lo, b.hi);
+    const asB = bottomPerM[b.dir] * width + extraIn(a, c.cover, b.dir, 'bottom', b.lo, b.hi), asT = topPerM[b.dir] * width + extraIn(a, c.cover, b.dir, 'top', b.lo, b.hi);
     const { span, overhang } = spanOf(b.cols, b.dir, S);
     const Lo = ks ? characteristicLength(E, a.h, ks) : null;
     const rigid = Lo ? span <= cr.footingRigidLength * Lo + 1e-9 && overhang <= (cr.footingRigidLength / 2) * Lo + 1e-9 : null;
@@ -348,7 +350,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   }
   for (const b of bandList) need.bottom[across!] = Math.max(need.bottom[across!], (b.asReq / b.width) * (across === 'x' ? a.L : a.B));
   const minOf = (dir: Axis) => prov.AsMin * (dir === 'x' ? a.L : a.B);
-  const all = (dir: Axis) => extraIn(a, dir, 'bottom', -Infinity, Infinity) + extraIn(a, dir, 'top', -Infinity, Infinity);
+  const all = (dir: Axis) => extraIn(a, c.cover, dir, 'bottom', -Infinity, Infinity) + extraIn(a, c.cover, dir, 'top', -Infinity, Infinity);
   const minSteel = { x: minOf('x'), y: minOf('y'), xProvided: (bottomPerM.x + topPerM.x) * a.L + all('x'), yProvided: (bottomPerM.y + topPerM.y) * a.B + all('y') };
   const an = code.anchorage;
   const dia = Math.max(a.x.dia, a.y.dia, a.tops?.x?.dia ?? 0, a.tops?.y?.dia ?? 0, ...(a.extra ?? []).map((e) => e.mesh.dia));

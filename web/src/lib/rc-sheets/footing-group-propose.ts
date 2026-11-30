@@ -53,10 +53,10 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
     for (const dia of list) {
       const sp = Math.min(sMax, down25((barArea(dia) * (hi - lo)) / Math.max(asReq, 1e-9)));
       const e = { dir: k, face, lo, hi, mesh: { dia, spacing: sp } };
-      if (sp >= 0.1 - 1e-9 && extraPositions(e).length * barArea(dia) >= asReq - 1e-9) return e;
+      if (sp >= 0.1 - 1e-9 && extraPositions(e, size, c.cover).length * barArea(dia) >= asReq - 1e-9) return e;
     }
     const dia = list[list.length - 1] ?? 16;
-    for (let sp = 0.1; sp >= 0.05 - 1e-9; sp -= 0.025) { const e = { dir: k, face, lo, hi, mesh: { dia, spacing: Math.round(sp * 1000) / 1000 } }; if (extraPositions(e).length * barArea(dia) >= asReq - 1e-9) return e; }
+    for (let sp = 0.1; sp >= 0.05 - 1e-9; sp -= 0.025) { const e = { dir: k, face, lo, hi, mesh: { dia, spacing: Math.round(sp * 1000) / 1000 } }; if (extraPositions(e, size, c.cover).length * barArea(dia) >= asReq - 1e-9) return e; }
     return { dir: k, face, lo, hi, mesh: { dia, spacing: 0.05 } };
   };
   const first = (k: Axis): FootingMesh => ({ dia: pick(k)[0] ?? 12, spacing: 0.2 });

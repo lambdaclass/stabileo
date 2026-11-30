@@ -22,7 +22,7 @@ const added = (a: FootingAdopted) => {
 };
 
 describe('#2670: a group footing credits only the added bars it can lay inside the cover', () => {
-  it.skip('known wrong result: #2670 drops the two bars 50 mm from the edges of a 1,2 m strip at 100 mm', () => {
+  it('drops the two bars 50 mm from the edges of a 1,2 m strip at 100 mm', () => {
     const a: FootingAdopted = { ...base, extra: [{ dir: 'x', face: 'bottom', lo: -0.6, hi: 0.6, mesh: mesh(12, 0.1) }] };
     const got = added(a);
     expect(got.strip).toBeCloseTo(10 * bar12, 9);

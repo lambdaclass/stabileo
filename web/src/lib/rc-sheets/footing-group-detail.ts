@@ -59,8 +59,7 @@ export function groupDetail(r: Row, R: BendRules): GroupDetail {
   (a.extra ?? []).forEach((e: GroupExtra, i) => {
     if (!(e.mesh.dia > 0)) return;
     const { len, shape } = shapeOf(e.dir, e.face, e.mesh.dia);
-    const span = (e.dir === 'x' ? a.L : a.B) / 2 - c - e.mesh.dia / 2000;
-    const positions = extraPositions(e).filter((p) => Math.abs(p) <= span + 1e-9);
+    const positions = extraPositions(e, a, c);
     layers.push({ dir: e.dir, dia: e.mesh.dia, z: zOf(e.dir, e.face, e.mesh.dia), from: -len / 2, to: len / 2, hooked: true, ends: [true, true], shape, face: e.face, set: `extra${i}`, positions, inBand: 0 });
   });
   const dowels: GroupDowels[] = [];
