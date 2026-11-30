@@ -286,6 +286,8 @@ describe('pieces of each family', () => {
     expect(stirrups).toBe(line.zones.reduce((s, z) => s + stirrupsOver(z.from, z.to, z.stirrups.spacing), 0));
     expect(stirrupsOver(0, 1, 0.2)).toBe(5);
     const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
+    expect(s.rows.length).toBeGreaterThan(0);
+    expect(s.rows.every((r) => typeof r.mark === 'string' && r.mark.length > 0)).toBe(true);
     expect(s.rows.every((r) => r.element === line.name)).toBe(true);
     const sheets = rcSheetsWorkbook({ beam: [], line: [line], column: [], slab: [], wall: [], code: 'CIRSOC 201-2025' }, (k) => k, s);
     expect(sheets.map((x) => x.name)).toContain('rcSheets.bbs.title');

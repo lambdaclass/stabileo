@@ -16,6 +16,7 @@ describe('a schedule sketch of a bar shape', () => {
     expect(labelledLegs(d).filter((l) => Math.round(l.lengthM * 1000) === 300)).toHaveLength(2);
     const fit = fitSketch(d, { w: 100, h: 50, pad: 5 });
     const xy = [...fit.d.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(xy.length).toBeGreaterThanOrEqual(4);
     expect(xy.every(([x, y]) => x! >= 5 - 1e-6 && x! <= 95 + 1e-6 && y! >= 5 - 1e-6 && y! <= 45 + 1e-6)).toBe(true);
   });
 
