@@ -1046,7 +1046,7 @@ export function pinnedDefects(): void {
 
     test('D4 plastic collapse: withheld (#758), it says why and leaves the solved view as it was', async ({ page }) => {
       const ctx = await boot(page);
-      await loadNamed(ctx, 'portal-frame');
+      await loadNamed(ctx, 'three-hinge-arch');
       await solveFromRibbon(ctx);
       await openList(ctx);
       const before = await shot(page);

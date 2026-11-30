@@ -57,10 +57,20 @@ for (const width of [390, 820]) {
       await page.getByTestId('so-options-toggle').click();
       await noOverflow(page, 'so-method', `${width}-so`);
     });
-    test('plastic collapse panel', async ({ page }) => {
+    test('plastic collapse panel, released', async ({ page }) => {
       test.skip(!MODULES.includes('plastic'));
       test.setTimeout(120_000);
       await boot(page, width, 'portal-frame');
+      await openAdvancedFunction(page, 'plastic');
+      await expect(page.getByTestId('plastic-verdict')).toBeVisible();
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+      await page.getByTestId('plastic-curve').locator('summary').click();
+      await noOverflow(page, 'plastic-curve', `${width}-plastic`);
+    });
+    test('plastic collapse panel', async ({ page }) => {
+      test.skip(!MODULES.includes('plastic'));
+      test.setTimeout(120_000);
+      await boot(page, width, 'three-hinge-arch');
       await openAdvancedFunction(page, 'plastic');
       const withheld = page.getByTestId('plastic-withheld');
       await expect(withheld).toContainText(/plastic collapse factor/i);
