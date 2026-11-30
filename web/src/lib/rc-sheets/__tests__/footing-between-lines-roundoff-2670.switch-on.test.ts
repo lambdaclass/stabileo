@@ -16,7 +16,7 @@ const lineCheck = (B: number) => {
   return rulesFor('cirsoc201-2025').footingRow(d, ctx, a, fmt).verifications.find((v) => v.label === 'rcSheets.v.footBetweenLines');
 };
 
-describe.skip('known wrong result: #2670 a footing flush with a property line is between the lines', () => {
+describe('#2670: a footing flush with a property line is between the lines', () => {
   it('holds a footing whose edge is the line, though its corner reads 1e-16 m past it', () => {
     expect(0.7 - 0.4 - 1 / 2).toBeLessThan(-0.2);
     expect(lineCheck(1)?.ok).toBe(true);
