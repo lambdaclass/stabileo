@@ -3,7 +3,7 @@ import { initSolver } from '../../../lib/engine/wasm-solver';
 import type { ElementForces } from '../../../lib/engine/types';
 import { getExerciseSpecs } from '../exercise-data';
 import { previewText, solveModel, specNodeIds, variantOf } from '../exercise-variant';
-import { remarkSubmission } from '../exercise-marking';
+import { readAnswer, remarkSubmission } from '../exercise-marking';
 import { questionKeys } from '../exam-grading';
 import { toExercise } from '../exercises';
 import { readDisplayedReaction } from '../edu-reactions';
@@ -387,4 +387,19 @@ it('known wrong result: #1927 — a diagonal bar in pure tension is balanced whe
   expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, M: 0.1 } }, truth)).toBe(false);
   expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fx: 8.6 } }, truth)).toBe(false);
   expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fy: 6 } }, truth)).toBe(false);
+});
+
+it.skip('known wrong result: #1927 — a free body entered with trailing zeros keeps the precision the student wrote', () => {
+  const model: ModelSpec = { nodes: [[0, 0], [1, 0]], elements: [[0, 1]], supports: [] };
+  const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const truth = { i: { Fx: -1.04, Fy: 0, M: 0 }, j: { Fx: 0.96, Fy: 0, M: 0 } };
+  const typed = (fx: string) => {
+    const read = (text: string) => readAnswer(text)!;
+    return { i: { Fx: read(`-${fx}`), Fy: read('0'), M: read('0') }, j: { Fx: read(fx), Fy: read('0'), M: read('0') } };
+  };
+  expect(studentBalanced(model, bar, typed('1.0'), truth)).toBe(true);
+  expect(studentBalanced(model, bar, typed('1.000e0'), truth)).toBe(false);
+  expect(studentBalanced(model, bar, typed('1.00'), truth)).toBe(false);
+  expect(studentBalanced(model, bar, typed('1'), truth)).toBe(false);
+  expect(studentBalanced(model, bar, typed('1,0'), truth)).toBe(true);
 });
