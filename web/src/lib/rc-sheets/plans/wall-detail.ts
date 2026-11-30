@@ -10,7 +10,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../wall-detail';
 import { wallLabel, type WallRow } from '../wall-row';
-import { scheduleElements, wallAbove, wallHorizontalShapes, wallVerticalPieces } from '../schedule/pieces';
+import { scheduleElements, wallAbove, wallDowel, wallHorizontalShapes, wallVerticalPieces } from '../schedule/pieces';
 import { wallJoint } from '../wall-joint';
 import { CRANK_SLOPE } from '../column-stack';
 import { rulesFor } from '../codes';
@@ -41,6 +41,11 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     else ps.push(seg(layer, pt(x, 0), pt(x, H + l), v.dia));
     laps.push({ x: top, lap: l });
   });
+  for (const dw of joint?.dowels ?? []) {
+    if (Math.abs(dw.at[1] - y0) > dw.dia / K + 1e-6) continue;
+    const { lap } = wallDowel(row, up!, dw.dia, d.horizontals.dia, bends);
+    ps.push(seg(arm('LONG', dw.dia), pt(dw.at[0] * K, H - lap * K), pt(dw.at[0] * K, H + lap * K), dw.dia));
+  }
   const first = laps.reduce<(typeof laps)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
   if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
   if (row.onFooting) {

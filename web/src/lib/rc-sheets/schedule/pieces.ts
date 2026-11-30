@@ -237,6 +237,12 @@ export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: num
   return { lap, crank, pieces: runPieces(r.height + lap, lap, dia, R, top) };
 }
 
+/** A dowel lapping an upper vertical of `dia` that no lower bar laps: straight, the governing lap below the floor and above it. */
+export function wallDowel(r: WallRow, up: WallRow, dia: number, horizontalDia: number, R: BendRules): { lap: number; shape: BarShape } {
+  const lap = wallVerticalLap(r, up, dia, false, horizontalDia, dia);
+  return { lap, shape: straightBar(2 * lap, dia, R) };
+}
+
 export function wallHorizontalShapes(r: WallRow, det: WallDetail, R: BendRules): { horizontal: BarShape; ubar: BarShape | null } {
   const hd = det.horizontals.dia, len = r.length - 2 * r.cover;
   if (det.ends.kind === 'ubar') return { horizontal: lapped(straight(len, hd, R), r.hLap), ubar: uBar(r.thickness - 2 * r.cover - hd / 1000, det.ends.lap, hd, R.mandrel(hd, 'longitudinal')) };
@@ -275,6 +281,9 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
     }
   });
   for (const g of groups.values()) pieces.push({ kind: g.kind, count: g.count, shape: g.shape });
+  const dowels = new Map<number, number>();
+  for (const d of joint?.dowels ?? []) dowels.set(d.dia, (dowels.get(d.dia) ?? 0) + 1);
+  for (const [dia, count] of dowels) pieces.push({ kind: 'dowel', count, shape: wallDowel(r, up!, dia, det.horizontals.dia, R).shape });
   const grid = wallGrid(r, det), levels = grid.horizontals.length;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   pieces.push({ kind: 'horizontal', count: levels * (ubar ? det.horizontals.y.length : 1), shape: horizontal });

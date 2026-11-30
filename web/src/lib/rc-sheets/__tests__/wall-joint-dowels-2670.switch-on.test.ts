@@ -31,7 +31,7 @@ function pair(below: number, above: number, aboveDia = 10) {
 const upperAt = (lo: WallRow, hi: WallRow) => wallDetail(hi, C).verticals.map((v) => [v.x, v.y - hi.thickness / 2 + lo.thickness / 2] as const);
 
 describe('#2670 dowels where the storey above has more verticals than the wall below can lap', () => {
-  it.skip('known wrong result: #2670: every upper bar no lower bar laps gets a dowel in contact beside it, and the joint then verifies', () => {
+  it('every upper bar no lower bar laps gets a dowel in contact beside it, and the joint then verifies', () => {
     const { lo, hi, rows } = pair(0.325, 0.15), j = wallJoint(lo, hi, C);
     const up = upperAt(lo, hi), free = up.length - j.bars.filter((b) => b.mate !== null).length;
     expect(free).toBeGreaterThan(0);
@@ -47,7 +47,7 @@ describe('#2670 dowels where the storey above has more verticals than the wall b
     expect(line.ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: the clearance check covers the dowels: its tightest clear is no more than any dowel\'s clear to a bar it does not lap', () => {
+  it('the clearance check covers the dowels: its tightest clear is no more than any dowel\'s clear to a bar it does not lap', () => {
     const { lo, hi } = pair(0.325, 0.15), j = wallJoint(lo, hi, C), up = upperAt(lo, hi);
     let least = Infinity;
     for (const d of j.dowels) up.forEach(([x, y], k) => { if (k !== d.mate) least = Math.min(least, Math.hypot(d.at[0] - x, d.at[1] - y) - 0.010); });
@@ -55,7 +55,7 @@ describe('#2670 dowels where the storey above has more verticals than the wall b
     expect(j.tightest!.clear).toBeLessThanOrEqual(least + 1e-12);
   });
 
-  it.skip('known wrong result: #2670: the schedule, the 3D view and the elevation carry the same dowels, each lapped both sides over the governing lap', () => {
+  it('the schedule, the 3D view and the elevation carry the same dowels, each lapped both sides over the governing lap', () => {
     const { lo, hi, rows } = pair(0.325, 0.15), j = wallJoint(lo, hi, C);
     const lap = wallVerticalLap(lo, hi, 10, false, 8, 10);
     const listed = scheduleElements({ line: [], column: [], slab: [], wall: rows }, opts).find((e) => e.key === lo.key)!.pieces.filter((p) => p.kind === 'dowel');
@@ -73,7 +73,7 @@ describe('#2670 dowels where the storey above has more verticals than the wall b
     for (const d of j.dowels) expect(drawn.some((l) => Math.abs(l.a.x - d.at[0] * 1000) < 1e-6 && Math.abs(l.a.y - (3 - lap) * 1000) < 1e-6 && Math.abs(l.b.y - (3 + lap) * 1000) < 1e-6)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: negative: with as many bars below as above there are no dowels', () => {
+  it('negative: with as many bars below as above there are no dowels', () => {
     const { lo, hi, rows } = pair(0.15, 0.325);
     expect(wallJoint(lo, hi, C).dowels).toEqual([]);
     expect(scheduleElements({ line: [], column: [], slab: [], wall: rows }, opts).find((e) => e.key === lo.key)!.pieces.some((p) => p.kind === 'dowel')).toBe(false);

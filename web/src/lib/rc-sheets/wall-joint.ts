@@ -10,8 +10,12 @@ type Pt = [number, number];
 /** A lower storey's vertical at the joint: the upper bar it laps (`mate`, an index into the upper storey's verticals), or none, and then it stops straight under the floor. `offset` is its top leg's move in the lower wall's plan, m. */
 export interface WallJointBar { mate: number | null; offset: Pt; crank: number; mateDia: number }
 
+/** A straight bar lapping an upper vertical (`mate`) that no lower bar laps, at `at` in the lower wall's plan, in contact beside it. */
+export interface WallJointDowel { mate: number; at: Pt; dia: number }
+
 export interface WallJoint {
   bars: WallJointBar[];
+  dowels: WallJointDowel[];
   unlapped: number;
   tightest: { clear: number; least: number } | null;
   overlap: boolean;
@@ -39,7 +43,7 @@ function norm(v: Pt): Pt {
 
 /**
  * How a wall's verticals meet the storey above: each upper bar laps the nearest lower bar still free,
- * which is cranked to lie beside it; every other lower bar stops straight. The clearance between every
+ * which is cranked to lie beside it, or else a dowel beside it; every other lower bar stops straight. The clearance between every
  * two bars in the lap zone that are not a lapping pair is checked against the code's minimum clear
  * spacing between parallel bars in a layer (CIRSOC 201-2025 / ACI 318-19 §25.2.1, EN 1992-1-1 8.2(2)).
  */
@@ -59,9 +63,16 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
     const offset: Pt = dl >= c ? [d[0] - (c * d[0]) / dl, d[1] - (c * d[1]) / dl] : [d[0] + c * n[0], d[1] + c * n[1]];
     bars[i] = { mate: j, offset, crank: Math.hypot(offset[0], offset[1]), mateDia: h.dia };
   }
+  const dowels: WallJointDowel[] = hi.flatMap((h, j) => {
+    if (taken.has(j)) return [];
+    const n = wallInward({ x: h.at[0], y: h.at[1] }, r), c = lapOffset(h.dia, h.dia);
+    return [{ mate: j, at: [h.at[0] + c * n[0], h.at[1] + c * n[1]] as Pt, dia: h.dia }];
+  });
+  const pairOf = (j: number) => { const i = bars.findIndex((b) => b.mate === j); return i >= 0 ? i : lo.length + dowels.findIndex((d) => d.mate === j); };
   const zone = [
     ...lo.flatMap((v, i) => (bars[i]!.mate === null ? [] : [{ at: [v.x + bars[i]!.offset[0], v.y + bars[i]!.offset[1]] as Pt, dia: v.dia, pair: i }])),
-    ...hi.map((h, j) => ({ at: h.at, dia: h.dia, pair: bars.findIndex((b) => b.mate === j) })),
+    ...dowels.map((d, k) => ({ at: d.at, dia: d.dia, pair: lo.length + k })),
+    ...hi.map((h, j) => ({ at: h.at, dia: h.dia, pair: pairOf(j) })),
   ];
   let tightest: WallJoint['tightest'] = null, touching = Infinity;
   for (let a = 0; a < zone.length; a++) for (let b = a + 1; b < zone.length; b++) {
@@ -71,7 +82,7 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
     const least = wallMinClear(code, Math.max(p.dia, q.dia));
     if (!tightest || clear - least < tightest.clear - tightest.least) tightest = { clear, least };
   }
-  return { bars, unlapped: hi.length - taken.size, tightest, overlap: touching < -1e-6, crank: Math.max(0, ...bars.map((b) => b.crank)) };
+  return { bars, dowels, unlapped: hi.length - taken.size - dowels.length, tightest, overlap: touching < -1e-6, crank: Math.max(0, ...bars.map((b) => b.crank)) };
 }
 
 /** The check a wall carries for its joint with the storey above: fails when a bar of the storey above has no bar to lap, two bars stand closer than the minimum, or a crank is too large to bend at 1:6. Under TS 500 it is refused: no TS 500 text gives the minimum here. */

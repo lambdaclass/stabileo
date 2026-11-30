@@ -71,12 +71,17 @@ describe('wall verticals at a joint where the storey above has its own spacing (
     }
   });
 
-  it('the lower row carries the joint check: it holds for M6 and fails when bars above outnumber the bars below', () => {
+  it('the lower row carries the joint check: it holds for M6, holds with dowels when bars above outnumber the bars below, and fails when a dowel stands closer than the minimum', () => {
     const ok = pair(0.15, 0.325), m6 = withWallJoint(ok.lo, ok.rows, 'cirsoc201-2025', f);
     const line = m6.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!;
     expect(line.ok).toBe(true);
     expect(m6.status).toBe(ok.lo.status);
-    const dense = pair(0.325, 0.15), short = withWallJoint(dense.lo, dense.rows, 'cirsoc201-2025', f);
+    const dense = pair(0.325, 0.15), doweled = withWallJoint(dense.lo, dense.rows, 'cirsoc201-2025', f);
+    expect(wallJoint(dense.lo, dense.hi, 'cirsoc201-2025').dowels.length).toBeGreaterThan(0);
+    expect(doweled.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(true);
+    const tight = pair(0.325, 0.04), jt = wallJoint(tight.lo, tight.hi, 'cirsoc201-2025'), short = withWallJoint(tight.lo, tight.rows, 'cirsoc201-2025', f);
+    expect(jt.dowels.length).toBeGreaterThan(0);
+    expect(jt.tightest!.clear).toBeLessThanOrEqual(0.04 - 0.010 - 0.010 + 1e-9);
     expect(short.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(false);
     expect(short.status).toBe('fail');
     expect(withWallJoint(ok.hi, ok.rows, 'cirsoc201-2025', f)).toBe(ok.hi);

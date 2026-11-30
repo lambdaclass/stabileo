@@ -6,7 +6,7 @@ import { wallDetail, wallInward, wallUBarX } from './wall-detail';
 import { wallJoint } from './wall-joint';
 import { SLAB_FACES } from './slab-row';
 import { lineBars3d } from './rebar-3d-lines';
-import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
+import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallDowel, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
 import { asFoundation, barOf, laid, type Frame, type Rebar3d, type Rebar3dFrames, type Rebar3dRows, type RebarTone, WORLD } from './rebar-3d-geometry';
 import type { ColumnRow } from './column-row';
 import type { FootingRow } from './footing-types';
@@ -69,6 +69,10 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
       z += pc.shape.pts.reduce((m, p) => Math.max(m, p[0]), 0) - lap;
     }
   });
+  for (const d of joint?.dowels ?? []) {
+    const { lap, shape } = wallDowel(r, up!, d.dia, det.horizontals.dia, R);
+    out.push(barOf(shape, laid(shape, f, (u, w) => [d.at[0] + w, d.at[1] - t / 2, r.height - lap + u]), { ...base, kind: 'dowel', tone: 'dowel' }));
+  }
   const grid = wallGrid(r, det), hd = det.horizontals.dia / 1000;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   for (const z of grid.horizontals) {
