@@ -33,7 +33,7 @@ function stack(lowerTies: number[], upperTies: number[]): { lo: WallRow; hi: Wal
 const jointLines = (r: WallRow) => r.verifications.filter((v) => v.label.startsWith('rcSheets.v.wallJoint'));
 
 describe('#2670 a wall whose joint cannot be built shows the joint check refused, never omitted', () => {
-  it.skip('known wrong result: #2670: the storey above cannot draw its boundary links: the lower wall fails with the joint refused, naming that storey', () => {
+  it('the storey above cannot draw its boundary links: the lower wall fails with the joint refused, naming that storey', () => {
     const { lo, rows } = stack([6, 8], [6]);
     expect(() => wallDetail(rows[1]!, 'en1992-1-1')).toThrow(WallTieUnavailable);
     expect(lo.status).not.toBe('fail');
@@ -42,7 +42,7 @@ describe('#2670 a wall whose joint cannot be built shows the joint check refused
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670: the lower storey cannot draw its own links: its joint is refused too, naming itself', () => {
+  it('the lower storey cannot draw its own links: its joint is refused too, naming itself', () => {
     const { lo, rows } = stack([6], [6, 8]);
     const r = withWallJoint(lo, rows, 'en1992-1-1', fmt);
     expect(jointLines(r)).toEqual([{ label: 'rcSheets.v.wallJointRefused', ok: false, demand: 'wall:1:0', capacity: '≥ Ø6.25' }]);
@@ -55,7 +55,7 @@ describe('#2670 a wall whose joint cannot be built shows the joint check refused
     expect(jointLines(r).map((v) => v.label)).toEqual(['rcSheets.v.wallJoint']);
   });
 
-  it.skip('known wrong result: #2670: every offered locale names the refusal', () => {
+  it('every offered locale names the refusal', () => {
     for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.v.wallJointRefused'], l).toMatch(/\S/);
   });
 });

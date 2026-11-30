@@ -16823,6 +16823,7 @@ const en: Record<string, string> = {
   "rcSheets.storey.foundations": "Foundations",
   "rcSheets.v.colCrank": "The section steps less than 7.5 cm per face: the bars from below cranked at 1:6",
   "rcSheets.v.wallJoint": "Wall verticals at the joint with the storey above: each bar above laps a bar from below cranked beside it, the others stop; clear spacing between bars in the lap",
+  "rcSheets.v.wallJointRefused": "Wall verticals at the joint with the storey above: not verified, the detail of the wall named cannot be built (its tie diameter is not in the list)",
   "rcSheets.s.lineJoined": "Top bars of neighbouring supports run on: less than max(d; 12·db) would be left between their cut points",
   "rcSheets.s.lineKnee": "Frame corner: the bend's radius within the lever arm",
   "rcSheets.s.lineKneeHaunch": "Frame corner with heavy top steel: a haunch is advisable",

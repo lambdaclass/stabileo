@@ -2,7 +2,7 @@ import { minClearSpacingFor } from '../codes/cirsoc201/spacing';
 import { CRANK_LIMIT, lapOffset } from './column-stack';
 import { minClear as ec2MinClear } from './ec2/basis';
 import { check, type CheckLine, type SheetCode } from './types';
-import { wallCodeFamily, wallDetail, wallInward } from './wall-detail';
+import { wallCodeFamily, wallDetail, wallInward, WallTieUnavailable } from './wall-detail';
 import type { WallRow } from './wall-row';
 
 type Pt = [number, number];
@@ -86,12 +86,16 @@ export function wallJointCheck(j: WallJoint, code: SheetCode, fmt: (v: number, d
   });
 }
 
-/** A wall row with the check of its joint with the storey above, failing the row when the joint fails. */
+function jointRefused(r: WallRow, up: WallRow, code: SheetCode, error: unknown): CheckLine {
+  const blocked = [r, up].find((w) => { try { wallDetail(w, code); return false; } catch { return true; } }) ?? r;
+  return check('rcSheets.v.wallJointRefused', false, { demand: blocked.name, capacity: error instanceof WallTieUnavailable ? `≥ Ø${error.minimum}` : '—' });
+}
+
+/** A wall row with the check of its joint with the storey above, failing the row when the joint fails or cannot be built. */
 export function withWallJoint(r: WallRow, rows: readonly WallRow[], code: SheetCode, fmt: (v: number, d: number) => string): WallRow {
   const up = r.stack?.above ? rows.find((x) => x.key === r.stack!.above) : undefined;
   if (!up) return r;
-  let j: WallJoint;
-  try { j = wallJoint(r, up, code); } catch { return r; }
-  const c = wallJointCheck(j, code, fmt);
+  let c: CheckLine;
+  try { c = wallJointCheck(wallJoint(r, up, code), code, fmt); } catch (error) { c = jointRefused(r, up, code, error); }
   return { ...r, verifications: [...r.verifications, c], status: c.ok ? r.status : 'fail' };
 }

@@ -16465,6 +16465,7 @@ const pt: Translations = {
   "rcSheets.storey.foundations": "Fundações",
   "rcSheets.v.colCrank": "A seção muda menos de 7,5 cm por face: barras de baixo desviadas com inclinação 1:6",
   "rcSheets.v.wallJoint": "Verticais da parede na junta com o pavimento de cima: cada barra de cima emenda com uma de baixo desviada ao seu lado, as demais param; espaçamento livre entre barras na emenda",
+  "rcSheets.v.wallJointRefused": "Verticais da parede na junta com o pavimento de cima: não verificadas, o detalhe da parede indicada não pode ser montado (o diâmetro de estribo não está na lista)",
   "rcSheets.s.lineJoined": "Barras superiores de apoios vizinhos corridas: entre seus cortes ficaria menos que max(d; 12·db)",
   "rcSheets.s.lineKnee": "Nó de canto: o raio de dobramento não supera o braço interno",
   "rcSheets.s.lineKneeHaunch": "Nó de canto com muita armadura superior: convém uma mísula",

@@ -16812,6 +16812,7 @@ const es: Record<string, string> = {
   "rcSheets.storey.foundations": "Fundaciones",
   "rcSheets.v.colCrank": "La sección cambia menos de 7,5 cm por cara: barras de abajo desviadas con pendiente 1:6",
   "rcSheets.v.wallJoint": "Verticales del muro en la junta con el piso de arriba: cada barra de arriba empalma con una de abajo desviada a su lado, las demás se cortan; separación libre entre barras en el empalme",
+  "rcSheets.v.wallJointRefused": "Verticales del muro en la junta con el piso de arriba: no verificadas, no se puede armar el detalle del muro indicado (falta el diámetro de estribo en la lista)",
   "rcSheets.s.lineJoined": "Barras superiores de apoyos vecinos corridas: entre sus cortes quedaría menos que max(d; 12·db)",
   "rcSheets.s.lineKnee": "Nudo de esquina: el radio de doblado no supera el brazo interno",
   "rcSheets.s.lineKneeHaunch": "Nudo de esquina con mucha armadura superior: conviene una cartela",

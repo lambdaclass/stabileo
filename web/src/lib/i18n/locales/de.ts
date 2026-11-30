@@ -16659,6 +16659,7 @@ const de: Translations = {
   "rcSheets.storey.foundations": "Fundamente",
   "rcSheets.v.colCrank": "Der Querschnitt springt weniger als 7,5 cm je Seite: Stäbe von unten mit Neigung 1:6 gekröpft",
   "rcSheets.v.wallJoint": "Wandvertikalen am Stoß mit dem Geschoss darüber: jeder obere Stab übergreift einen daneben gekröpften unteren Stab, die übrigen enden; lichter Abstand zwischen den Stäben im Stoß",
+  "rcSheets.v.wallJointRefused": "Wandvertikalen am Stoß mit dem Geschoss darüber: nicht nachgewiesen, das Detail der genannten Wand lässt sich nicht bilden (ihr Bügeldurchmesser fehlt in der Liste)",
   "rcSheets.s.lineJoined": "Obere Zulagen benachbarter Auflager durchlaufend: zwischen ihren Abbruchstellen bliebe weniger als max(d; 12·db)",
   "rcSheets.s.lineKnee": "Rahmenecke: der Biegeradius bleibt innerhalb des inneren Hebelarms",
   "rcSheets.s.lineKneeHaunch": "Rahmenecke mit viel oberer Bewehrung: eine Voute ist ratsam",

@@ -16659,6 +16659,7 @@ const fr: Translations = {
   "rcSheets.storey.foundations": "Fondations",
   "rcSheets.v.colCrank": "La section change de moins de 7,5 cm par face : barres du dessous dévoyées à 1:6",
   "rcSheets.v.wallJoint": "Verticales du voile à la jonction avec l'étage supérieur : chaque barre du dessus est recouverte par une barre du dessous dévoyée à côté, les autres s'arrêtent ; espacement libre entre barres dans le recouvrement",
+  "rcSheets.v.wallJointRefused": "Verticales du voile à la jonction avec l'étage supérieur : non vérifiées, le détail du voile indiqué ne peut pas être établi (son diamètre d'épingle manque dans la liste)",
   "rcSheets.s.lineJoined": "Barres supérieures d'appuis voisins filantes : entre leurs arrêts il resterait moins que max(d ; 12·db)",
   "rcSheets.s.lineKnee": "Nœud d'angle : le rayon de cintrage ne dépasse pas le bras de levier",
   "rcSheets.s.lineKneeHaunch": "Nœud d'angle fortement armé en partie supérieure : un gousset est conseillé",

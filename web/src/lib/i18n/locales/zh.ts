@@ -16398,6 +16398,7 @@ const zh: Translations = {
   "rcSheets.storey.foundations": "基础",
   "rcSheets.v.colCrank": "截面每侧错台小于 7.5 cm：下层钢筋按 1:6 弯折",
   "rcSheets.v.wallJoint": "墙竖筋与上层的接头：上层每根钢筋与下层一根弯折到其旁的钢筋搭接，其余截断；搭接区钢筋净距",
+  "rcSheets.v.wallJointRefused": "墙竖筋与上层的接头：未验算，所示墙的配筋详图无法生成（其拉筋直径不在列表中）",
   "rcSheets.s.lineJoined": "相邻支座的顶部钢筋连续通过：否则其截断点之间将不足 max(d; 12·db)",
   "rcSheets.s.lineKnee": "框架角部：弯折半径在力臂范围内",
   "rcSheets.s.lineKneeHaunch": "框架角部顶部钢筋较多：建议设置加腋",

@@ -16430,6 +16430,7 @@ const hu: Translations = {
   "rcSheets.storey.foundations": "Alapozás",
   "rcSheets.v.colCrank": "A keresztmetszet oldalanként 7,5 cm-nél kevesebbet változik: az alsó vasak 1:6 hajlással elhúzva",
   "rcSheets.v.wallJoint": "Falfüggőlegesek a felső szinttel való csatlakozásnál: minden felső vas mellé elhúzott alsó vassal toldódik, a többi véget ér; vasak közti szabad távolság a toldásban",
+  "rcSheets.v.wallJointRefused": "Falfüggőlegesek a felső szinttel való csatlakozásnál: nincs igazolva, a megnevezett fal részlete nem képezhető (kengyelátmérője nincs a listában)",
   "rcSheets.v.pierPM": "A falpillér normálereje és hajlítása (falak és oszlop egy keresztmetszetként)",
   "rcSheets.v.columnInPier": "Falba épített oszlop: nincs saját vasalása, rúdjai a falpillér oszlopzónája",
   "rcSheets.v.pierApart": "Az oszlop és a fal átfedi egymást, ezzel a szabvánnyal külön méretezve: az átfedés betonja és rúdjai kétszer számítanak",
