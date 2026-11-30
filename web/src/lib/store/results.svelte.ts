@@ -1303,8 +1303,8 @@ function createResultsStore() {
       _viewBeforeClear = null;
       if (!v) return;
       const valid: DiagramType[] = is3D
-        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
-        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
+        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'despiece']
+        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
       if (v.diagram === 'none') diagramType = 'none';
       else if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       if (v.view === 'envelope' && is3D && v.named) {

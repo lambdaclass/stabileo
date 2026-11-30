@@ -243,7 +243,7 @@ it.skip('known wrong result: #1927 — a held planar comparison retains both for
   expect(screen().overlayLabel).toBe('reference load');
 });
 
-it.skip('known wrong result: #1927 — a planar free body stays open through a live re-solve with its new loads and reactions', async () => {
+it('#1927 a planar free body stays open through a live re-solve with its new loads and reactions', async () => {
   const previous = await solvedPortal();
   const removed = displayedLoads2D()[0]!.data.id;
   resultsStore.diagramType = 'despiece';
@@ -295,7 +295,7 @@ it.skip.each(['shellVonMises', 'shellBending', 'stress'] as const)('known wrong 
   } finally { viewState.shellMesh = 'auto'; }
 });
 
-it.skip('known wrong result: #1927 — a spatial free body stays open through a live re-solve with its new loads and reactions', async () => {
+it('#1927 a spatial free body stays open through a live re-solve with its new loads and reactions', async () => {
   const { loadsSignature } = await import('../../viewport3d/scene-sync');
   solvedCantilever3D();
   resultsStore.diagramType = 'despiece';
