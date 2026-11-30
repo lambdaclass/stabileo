@@ -903,8 +903,8 @@ export function sweepSwitching(): void {
             ctx.cond = 'switch';
             ctx.step.label = `${name} [switch] ${fn.key}`;
             /*
-             * The plain views are taken AFTER one round trip: a round trip by itself changes
-             * the 2D view (the solved drawing does not come back — see D17), and measuring
+             * The plain views are taken AFTER one round trip: a round trip by itself may change
+             * the 2D view, and measuring
              * a function against a view the switch itself changed would blame the function.
              */
             await openList(ctx);
@@ -1179,8 +1179,7 @@ export function pinnedDefects(): void {
       expect(await FUNCTIONS.find((f) => f.key === 'trainLoad')!.follow!(ctx)).toBeNull();
     });
 
-    test('D17 a 2D → 3D → 2D round trip discards the solve', async ({ page }) => {
-      test.fail(!process.env.SWEEP_PINS_STRICT, 'the solved drawing does not come back: the model is shown unsolved. May be intended (the solve belongs to one workspace), but nothing says so');
+    test('D17 a 2D → 3D → 2D round trip keeps the solved drawing', async ({ page }) => {
       const ctx = await boot(page);
       await loadNamed(ctx, 'portal-frame');
       await solveFromRibbon(ctx);
