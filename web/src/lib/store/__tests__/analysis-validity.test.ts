@@ -38,9 +38,8 @@ import { readinessBanner } from '../../engine/detailing/document-render';
 import { slabColumnJoints, floorPaths, type JointMember } from '../../engine/design/analysis-validity';
 import { solveCombinations3D, validateAndSolve3D } from '../../engine/solver-service';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { DEFAULT_RUN_MS } from '../../engine/design/candidate-search';
 import qa8 from '../../templates/fixtures/rc-design-qa-8.json';
-import { detailFrame } from './detail-exterior-frame';
+import { WHOLE_FRAME_RUN_MS, detailFrame } from './detail-exterior-frame';
 import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithWorkerYields, physicalBeams } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
@@ -358,7 +357,7 @@ it.each([
     building(6, { columnSide: 0.4 });
     const document = vi.spyOn(detailingStore, 'buildDocument');
     let now = 0;
-    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now += DEFAULT_RUN_MS + 1);
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now += WHOLE_FRAME_RUN_MS + 1);
     try {
       await expect(async () => build()).rejects.toThrow(/design.cmd.truncated/);
       expect(document).not.toHaveBeenCalled();

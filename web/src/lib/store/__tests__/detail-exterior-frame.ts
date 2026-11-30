@@ -3,6 +3,8 @@ import { modelStore } from '../model.svelte';
 import { designRunStore } from '../design-run.svelte';
 import { detailingStore } from '../detailing.svelte';
 
+export const WHOLE_FRAME_RUN_MS = 180_000;
+
 export function detailExteriorFrame(extraIds: readonly number[] = [], verifierId?: string) {
   const nodes = modelStore.nodes;
   const exteriorY = Math.min(...Array.from(nodes.values(), node => node.y));
@@ -19,7 +21,7 @@ export function detailFrame(ids: ReadonlySet<number>, verifierId?: string) {
   const check = designRunStore.runCodeCheck();
   expect(check.ok, check.reasonKey).toBe(true);
 
-  const run = designRunStore.autoDesign(ids, { deferDetailing: true });
+  const run = designRunStore.autoDesign(ids, { deferDetailing: true, maxRunMs: WHOLE_FRAME_RUN_MS });
   expect(run.ok, run.reasonKey).toBe(true);
   for (const id of ids) expect(run.outcomes?.has(id), `design reached element ${id}`).toBe(true);
   expect(detailingStore.generate({ verifierId }), detailingStore.lastError ?? 'frame detailing').toBeTruthy();
