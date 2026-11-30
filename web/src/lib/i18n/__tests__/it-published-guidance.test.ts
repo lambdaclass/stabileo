@@ -100,10 +100,10 @@ it.each([
 });
 
 it.each([
-  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino e la lamina potrebbe scattare"],
+  ["cusp", feher.it.cusp, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
   ["limits", feher.it.limits, "senza escludere altri equilibri"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
-  ["interactive", feher.it.interactive, "la lamina potrebbe scattare"],
+  ["interactive", feher.it.interactive, "il solutore non ha trovato un equilibrio vicino. Una possibile piega potrebbe spiegare l’arresto."],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
   ["riser", riserHook.it, "come varia il momento flettente vicino al distacco"],
   ["damageLimitation", STRINGS.it.damageLimitation, "Un danno negativo produce una rigidezza superiore a quella integra"],
