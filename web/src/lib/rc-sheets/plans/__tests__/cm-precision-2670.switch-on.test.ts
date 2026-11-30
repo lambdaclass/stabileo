@@ -5,7 +5,7 @@ import { makeFmt } from '../../format';
 const comma = makeFmt(','), point = makeFmt('.');
 
 describe('#2670 centimetre dimension labels keep millimetre precision', () => {
-  it.skip('known wrong result: #2670 a 275 mm tread reads 27,5, so ten of them add up to the 275 cm run', () => {
+  it('a 275 mm tread reads 27,5, so ten of them add up to the 275 cm run', () => {
     expect(cm(comma, 0.275)).toBe('27,5');
     expect(cm(point, 0.275)).toBe('27.5');
     expect(cm(comma, 0.0125)).toBe('1,3');

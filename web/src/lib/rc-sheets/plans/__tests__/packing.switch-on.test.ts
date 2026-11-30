@@ -33,7 +33,10 @@ describe('a beam\'s drawings', () => {
 
   it('dimension each span once, in centimetres, as every other dimension', () => {
     for (const d of drawings.filter((x) => !x.paper)) {
-      for (const q of dims(d)) expect(q.text).toMatch(/^\d+$/);
+      for (const q of dims(d)) {
+        expect(q.text).toMatch(/^\d+(\.\d)?$/);
+        expect(Math.abs(Number(q.text) * 10 - Math.hypot(q.a.x - q.b.x, q.a.y - q.b.y))).toBeLessThanOrEqual(0.5 + 1e-6);
+      }
       const keys = dims(d).filter((q) => Math.abs(q.a.y - q.b.y) < 1e-6).map((q) => `${Math.round(Math.min(q.a.x, q.b.x))}:${Math.round(Math.max(q.a.x, q.b.x))}:${Math.round(q.a.y)}`);
       expect(new Set(keys).size).toBe(keys.length);
     }
