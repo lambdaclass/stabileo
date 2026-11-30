@@ -58,7 +58,7 @@ const body: PostBody = {
         ],
         [
           "Verhouding van de grootste tot de kleinste oppervlakte",
-          "1.80"
+          "1,80"
         ],
         [
           "Runs die overeenkwamen over Mu = 207 kN·m",
@@ -70,11 +70,11 @@ const body: PostBody = {
         ],
         [
           "D/C voor buiging in het midden van de ligger vóór de correctie",
-          "1.10"
+          "1,10"
         ],
         [
           "D/C voor buiging in het midden van de ligger na de correctie",
-          "0.97"
+          "0,97"
         ]
       ]
     },
