@@ -17,7 +17,7 @@ const demand = (edge: FootingEdge): FootingDemand => ({
 const line = (r: ReturnType<typeof footingRow>, label: string) => r!.verifications.find((v) => v.label === label);
 
 describe('a footing balanced by a tie', () => {
-  it.skip('known wrong result: #2670 with no footing inside to tie to, fails: its pull has no verified path', () => {
+  it('with no footing inside to tie to, fails: its pull has no verified path', () => {
     const r = footingRow(demand({ anchor: [-1, 0], source: 'row', balance: 'tie', partners: [] }), ctx, undefined, fmt)!;
     expect(r.edge!.ties).toHaveLength(1);
     expect(r.edge!.ties[0]!.partner).toBeFalsy();
@@ -26,7 +26,7 @@ describe('a footing balanced by a tie', () => {
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 tied toward a corner with a partner on one axis only, fails on the other', () => {
+  it('tied toward a corner with a partner on one axis only, fails on the other', () => {
     const r = footingRow(demand({ anchor: [-1, -1], source: 'row', balance: 'tie', partners: [partner('x', 5)] }), ctx, undefined, fmt)!;
     const lines = r.verifications.filter((v) => v.label === 'rcSheets.v.footTieNoPartner');
     expect(lines.map((v) => [v.demand, v.ok])).toEqual([['Y', false]]);
