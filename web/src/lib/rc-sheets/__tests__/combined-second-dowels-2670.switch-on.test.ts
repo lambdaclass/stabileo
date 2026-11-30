@@ -15,13 +15,13 @@ const combined = (dowels2?: { count: number; dia: number }): DowelRow => ({
 const atSecond = (r: DowelRow) => dowelPlaces(r, R).filter((p) => p.x > 2);
 
 describe('#2670 a combined footing places the dowels its second column is checked with', () => {
-  it.skip('known wrong result: #2670: with no set of its own the second column is checked with the first set, and gets those 8 Ø16 placed', () => {
+  it('with no set of its own the second column is checked with the first set, and gets those 8 Ø16 placed', () => {
     const second = atSecond(combined());
     expect(second).toHaveLength(8);
     expect(second.every((p) => p.dia === 16)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: the second set\'s lap starts where its own column\'s does: 0,3 m over the top, not the first column\'s 0', () => {
+  it('the second set\'s lap starts where its own column\'s does: 0,3 m over the top, not the first column\'s 0', () => {
     const r = combined({ count: 4, dia: 20 }), second = atSecond(r);
     expect(second).toHaveLength(4);
     const z = 0.05 + 0.024 + 0.01;

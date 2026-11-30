@@ -9,6 +9,7 @@ import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc
 import { barPitch, hookFits, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
+import { columnDowelSet } from './footing-types';
 
 /** The pile heads stand this far into the cap, m, over the part cut off them. */
 export const PILE_EMBED = 0.1;
@@ -358,7 +359,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     const colFc = (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, bars = i === 0 ? c.columnBars : c.second?.columnBars;
     const bs = bearingStrength({ B: a.B, L: a.L, xc: col.x, yc: col.y, b: col.b, h: col.h, ...(column.area ? { area: column.area } : {}) }, colFc, c.fc);
     const pu = Math.max(0, ...col.demand.combos.map((k) => k.N)), phiBn = Math.min(bs.column, bs.footing);
-    return [{ at: col.demand.name, pu, phiBn, dowels: columnDowels({ column, b: col.b, h: col.h }, i === 0 ? a.dowels : a.dowels2 ?? a.dowels, bars, colFc, pu, phiBn, c, code, a, lever, cover) }];
+    return [{ at: col.demand.name, pu, phiBn, dowels: columnDowels({ column, b: col.b, h: col.h }, columnDowelSet(a, i), bars, colFc, pu, phiBn, c, code, a, lever, cover) }];
   });
   const dowels = bearing[0]?.dowels ?? null;
   const tieOn = !balance.some((b) => b.kind === 'strap');

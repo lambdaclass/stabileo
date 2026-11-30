@@ -255,6 +255,8 @@ export interface FootingAdopted {
 /** The bars a footing's dowels repeat: how many, the thickest, whether any takes tension at the base, and the column's own lap with them, m, starting `lapFrom` over its foot. */
 export interface ColumnBarsAtBase { count: number; dia: number; tension: boolean; lap?: number; lapFrom?: number; area?: number; at?: NonNullable<FootingColumn['bars']>['at'] }
 
+export const columnDowelSet = (a: Pick<FootingAdopted, 'dowels' | 'dowels2'>, i: number): FootingDowels | undefined => (i === 0 ? a.dowels : a.dowels2 ?? a.dowels);
+
 export const placedDowelDiameter = (dw: { dia: number }, base: { dia: number }, bar: { dia: number }): number =>
   dw.dia === base.dia ? bar.dia : dw.dia;
 

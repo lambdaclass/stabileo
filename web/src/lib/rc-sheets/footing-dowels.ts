@@ -8,7 +8,7 @@
 import { columnLayout } from './column-layout';
 import type { ColumnRow } from './column-row';
 import { CRANK_SLOPE, inwardOf, lapOffset } from './column-stack';
-import { placedDowelDiameter, type FootingRow } from './footing-types';
+import { columnDowelSet, placedDowelDiameter, type FootingRow } from './footing-types';
 import type { BarShape, BendRules } from './shape';
 
 /** A column's longitudinal bars sit about this far inside its faces, m: where dowels go with no bars to follow. */
@@ -17,7 +17,7 @@ export const DOWEL_INSET = 0.05;
 type Rect = { x0: number; x1: number; y0: number; y1: number };
 
 /** A dowel in the footing's plan, m from its centroid: the way out of the column, its diameter, lap and crank, m, and whether its foot is turned in. */
-export interface DowelPlace { x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number; inward: boolean; covered: boolean }
+export interface DowelPlace { x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number; above: number; inward: boolean; covered: boolean }
 
 /** How a column's own axes lie in plan: where its b and its h point. Absent, b along X and h along Y, as the footing's plan draws it. */
 export interface ColumnAxes { x: [number, number]; y: [number, number] }
@@ -38,9 +38,9 @@ export const dowelFoot = (dia: number, R: BendRules): number => Math.max(0.15, R
 export const dowelBase = (r: Pick<FootingRow, 'adopted' | 'cover'>, dia: number): number => r.cover + (r.adopted.x.dia + r.adopted.y.dia) / 1000 + dia / 2000;
 
 /** One dowel as bent: the first axis points out of the column (its foot there, or turned in), the second up from where it stands on the mesh. */
-export function dowelShape(r: DowelRow, p: Pick<DowelPlace, 'dia' | 'lap' | 'offset' | 'inward'>, R: BendRules): { shape: BarShape; z: number; foot: number; crankAt: number; rise: number } {
+export function dowelShape(r: DowelRow, p: Pick<DowelPlace, 'dia' | 'lap' | 'offset' | 'above' | 'inward'>, R: BendRules): { shape: BarShape; z: number; foot: number; crankAt: number; rise: number } {
   const db = p.dia / 1000, z = dowelBase(r, p.dia), foot = dowelFoot(p.dia, R);
-  const crankAt = r.adopted.h - z + (r.dowels?.above ?? 0), rise = crankAt + p.lap, f = p.inward ? -foot : foot;
+  const crankAt = r.adopted.h - z + p.above, rise = crankAt + p.lap, f = p.inward ? -foot : foot;
   const bend = Math.max(db, crankAt - p.offset / CRANK_SLOPE);
   const pts: Array<[number, number]> = p.offset > 1e-6 ? [[f, 0], [0, 0], [0, bend], [-p.offset, crankAt], [-p.offset, rise]] : [[f, 0], [0, 0], [0, rise]];
   return { shape: { pts, mandrel: R.mandrel(p.dia, 'longitudinal'), dia: p.dia }, z, foot, crankAt, rise };
@@ -81,21 +81,21 @@ function underColumn(rect: Rect, count: number, row: ColumnRow | undefined, axes
 export function dowelPlaces(r: DowelRow, R: BendRules, columns: { first?: ColumnRow; second?: ColumnRow; axes?: (row: ColumnRow) => ColumnAxes | undefined } = {}): DowelPlace[] {
   const a = r.adopted, dw = a.dowels, rects = columnRects(r);
   if (!rects.column || !dw || !(dw.count > 0) || !(dw.dia > 0)) return [];
-  const lap = r.dowels?.lap ?? 0, offset = r.dowels?.offset ?? 0;
-  const raw: Array<{ x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number }> = [];
+  const lap = r.dowels?.lap ?? 0, offset = r.dowels?.offset ?? 0, above = r.dowels?.above ?? 0;
+  const raw: Array<{ x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number; above: number }> = [];
   const bars = r.demand.column?.bars, at = bars?.at ?? [];
   if (at.length) {
     const own = dw.dia === bars!.dia, ox = r.demand.at.x + a.ex, oy = r.demand.at.y + a.ey;
     for (const b of at.slice(0, dw.count)) {
       const dia = placedDowelDiameter(dw, bars!, b);
-      raw.push({ x: b.x - ox, y: b.y - oy, out: [-b.n[0], -b.n[1]], dia, lap: own ? b.lap : lap, offset: lapOffset(dia, b.dia) });
+      raw.push({ x: b.x - ox, y: b.y - oy, out: [-b.n[0], -b.n[1]], dia, lap: own ? b.lap : lap, offset: lapOffset(dia, b.dia), above });
     }
-    for (const p of around(rects.column, dw.count - raw.length)) raw.push({ ...p, dia: dw.dia, lap, offset });
+    for (const p of around(rects.column, dw.count - raw.length)) raw.push({ ...p, dia: dw.dia, lap, offset, above });
   } else {
-    for (const p of underColumn(rects.column, dw.count, columns.first, columns.first && columns.axes?.(columns.first))) raw.push({ ...p, dia: dw.dia, lap, offset });
-    const d2 = a.dowels2;
-    const lap2 = r.secondDowels?.lap ?? lap, offset2 = r.secondDowels?.offset ?? offset;
-    if (rects.second && d2 && d2.count > 0) for (const p of underColumn(rects.second, d2.count, columns.second, columns.second && columns.axes?.(columns.second))) raw.push({ ...p, dia: d2.dia, lap: lap2, offset: offset2 });
+    for (const p of underColumn(rects.column, dw.count, columns.first, columns.first && columns.axes?.(columns.first))) raw.push({ ...p, dia: dw.dia, lap, offset, above });
+    const d2 = columnDowelSet(a, 1);
+    const lap2 = r.secondDowels?.lap ?? lap, offset2 = r.secondDowels?.offset ?? offset, above2 = r.secondDowels?.above ?? above;
+    if (rects.second && d2 && d2.count > 0) for (const p of underColumn(rects.second, d2.count, columns.second, columns.second && columns.axes?.(columns.second))) raw.push({ ...p, dia: d2.dia, lap: lap2, offset: offset2, above: above2 });
   }
   const hx = a.B / 2 - r.cover, hy = a.L / 2 - r.cover;
   return raw.map((p) => {

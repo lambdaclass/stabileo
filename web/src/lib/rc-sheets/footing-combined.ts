@@ -7,6 +7,7 @@ import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh } from './footing-types';
+import { columnDowelSet } from './footing-types';
 
 const EDITION = '2025' as const;
 const STEP = 0.1, STEP_H = 0.05, MAX_PLAN = 15, MAX_H = 2.5;
@@ -201,7 +202,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   };
   const bearingStrengths = cols.map((p, i) => ({ ...bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, c.fc), pu: pu[i]! }));
   const dowels = cols.map((p, i) => p.demand.column
-    ? columnDowels({ column: p.demand.column, b: p.b, h: p.h }, i === 0 ? a.dowels : a.dowels2 ?? a.dowels, i === 0 ? c.columnBars : c.second?.columnBars, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, pu[i]!, Math.min(bearingStrengths[i]!.column, bearingStrengths[i]!.footing), c, code, a, lever, c.cover)
+    ? columnDowels({ column: p.demand.column, b: p.b, h: p.h }, columnDowelSet(a, i), i === 0 ? c.columnBars : c.second?.columnBars, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, pu[i]!, Math.min(bearingStrengths[i]!.column, bearingStrengths[i]!.footing), c, code, a, lever, c.cover)
     : null);
   const combos = perCombo.map((k) => ({
     combo: k.combo, N: k.N, mx: k.mx, my: k.my, qMax: k.qMax,
