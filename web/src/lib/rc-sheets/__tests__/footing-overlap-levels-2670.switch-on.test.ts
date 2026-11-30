@@ -8,7 +8,7 @@ const pad = (key: string, x: number, founding: number, h: number) =>
 const meets = (a: FootingRow, b: FootingRow) => footingOverlaps([a, b]).pairs.length === 1;
 
 describe('two footings overlapping in plan at different levels', () => {
-  it.skip('known wrong result: #2670 stand apart when the upper one\'s underside is above the lower one\'s top, though under the thicker one\'s depth', () => {
+  it('stand apart when the upper one\'s underside is above the lower one\'s top, though under the thicker one\'s depth', () => {
     expect(meets(pad('A', 0, 0, 0.3), pad('B', 1, 0.6, 0.8))).toBe(false);
     expect(meets(pad('B', 1, 0.6, 0.8), pad('A', 0, 0, 0.3))).toBe(false);
   });
@@ -18,7 +18,7 @@ describe('two footings overlapping in plan at different levels', () => {
     expect(meets(pad('A', 0, 0, 0.5), pad('B', 1, 0, 0.5))).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 meet when the upper one sits on the lower one\'s top, and stand apart a centimetre above it', () => {
+  it('meet when the upper one sits on the lower one\'s top, and stand apart a centimetre above it', () => {
     expect(meets(pad('A', 0, 0, 0.3), pad('B', 1, 0.3, 0.8))).toBe(true);
     expect(meets(pad('A', 0, 0, 0.3), pad('B', 1, 0.31, 0.8))).toBe(false);
   });
