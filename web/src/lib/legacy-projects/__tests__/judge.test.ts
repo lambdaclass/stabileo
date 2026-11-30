@@ -15,6 +15,7 @@ import {
   readCorpusText, readManifest, readResults, resultFingerprint, savedFixture, unexplainedMessage,
 } from '../legacy';
 import type { Values } from '../capture-results';
+import type { Workspace } from '../legacy';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { modelStore } from '../../store/model.svelte';
 
@@ -643,6 +644,18 @@ it('accepts only the thermal default warning and reaction sum in the heated scop
   expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after: 'warning:thermal_default_assumed' })).toBe(false);
   expect(fieldCovered(entry, 'case[2].equilibrium.reactionForceSum[2]', features)).toBe(true);
   expect(fieldCovered(entry, 'case[2].equilibrium.residualOk', features)).toBe(false);
+});
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('#2491 opens the %s replay with the release default material in the slot the fixture shares with it', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const differing = Object.keys(saved.materials[0]!).filter(key => (saved.materials[0] as Record<string, unknown>)[key] !== (seed as Record<string, unknown>)[key]);
+  expect(differing.length).toBeGreaterThan(0);
+  await openExample('3d-nave-industrial', entry.workspace as Workspace, { solve: false, release, fixtureBlob: entry.fixtureBlob });
+  expect(modelStore.materials.get(seed.id)).toEqual(seed);
 });
 
 it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('replays the %s default material where the release kept it and every other saved material as saved', async release => {
