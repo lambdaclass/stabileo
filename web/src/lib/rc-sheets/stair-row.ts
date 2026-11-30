@@ -40,6 +40,8 @@ export interface StairDemand {
   quads: number[];
   /** What was presumed rather than read: i18n keys. */
   presumed: string[];
+  /** The distinct shell thicknesses of the flight and of the landings, m, set when either part has more than one: the stair is then not designed. */
+  mixedThicknesses?: { flight: number[]; landings: number[] };
 }
 
 export interface StairContext { fc: number; fy: number; cover: number; diameters: readonly number[] }
@@ -284,14 +286,17 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
   const spec = d.spec, sec = stairSection(spec);
   const base = { family: 'stair' as const, key: d.key, name: d.name, ...(d.level !== undefined ? { level: d.level } : {}), demand: d, section: sec };
   const supported = STAIR_CODES.includes(code);
-  const dz = supported ? stairDesign(spec, { fc: c.fc, fy: c.fy, cover: c.cover, barDia: c.diameters[0] ?? 12, distDia: 8 }) : null;
+  const dz = supported && !d.mixedThicknesses ? stairDesign(spec, { fc: c.fc, fy: c.fy, cover: c.cover, barDia: c.diameters[0] ?? 12, distDia: 8 }) : null;
   const proposed = dz ? proposeStair(dz, spec, c) : { main: { dia: 12, spacing: 0.15 }, dist: { dia: 8, spacing: 0.25 } };
   const a = adopted ?? proposed;
   const ld = cirsocSlabDevelopment({ fc: c.fc, fy: c.fy }, a.main.dia, false, spec.waist, { cover: c.cover, spacing: a.main.spacing }).ldM;
   const monolithic = spec.ends === 'monolithic';
   const bars = stairBars(spec, sec, a, c, ld, monolithic);
   if (!dz) {
-    return { ...base, design: null, proposed, adopted: a, isAdopted: !!adopted, bars, ld, verifications: [check('rcSheets.v.stairCode', false, { demand: code })], status: 'none', utilization: 0, steps: [], unsupported: code };
+    const withheld = supported && d.mixedThicknesses
+      ? check('rcSheets.v.stairThicknesses', false, { demand: [d.mixedThicknesses.flight, d.mixedThicknesses.landings].map((ts) => ts.map((t) => fmt(t * 100, 1)).join(' · ')).join(' | ') + ' cm' })
+      : check('rcSheets.v.stairCode', false, { demand: code });
+    return { ...base, design: null, proposed, adopted: a, isAdopted: !!adopted, bars, ld, verifications: [withheld], status: 'none', utilization: 0, steps: [], ...(supported ? {} : { unsupported: code }) };
   }
   const h = Math.min(spec.waist, spec.landingThickness ?? spec.waist), db = a.main.dia / 1000, d0 = h - c.cover - db / 2;
   const asMain = perMetre(a.main), asTop = a.top ? perMetre(a.top) : 0, asDist = perMetre(a.dist), asMin = 0.0018 * h;

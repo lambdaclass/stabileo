@@ -16781,6 +16781,7 @@ const fr: Translations = {
   "rcSheets.family.stair": "Escaliers",
   "rcSheets.tab.stair": "Escaliers",
   "rcSheets.v.stairCode": "Pas d'escaliers dans ce règlement : ils sont calculés selon CIRSOC 201 ou ACI 318",
+  "rcSheets.v.stairThicknesses": "Coques d'épaisseurs différentes dans la volée ou les paliers (volée | paliers) : une seule épaisseur de paillasse et une de palier ne les représentent pas, l'escalier n'est donc pas calculé",
   "rcSheets.v.stairThickness": "Épaisseur pour la flèche (longueur développée)",
   "rcSheets.v.stairFlexure": "Flexion, armatures inférieures",
   "rcSheets.v.stairMin": "Armatures minimales",

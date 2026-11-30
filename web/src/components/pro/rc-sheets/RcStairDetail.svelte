@@ -19,6 +19,8 @@
 
 {#if row.unsupported}
   <p class="note" data-testid="rc-stair-unsupported">{t('rcSheets.stair.unsupported')}</p>
+{:else if !row.design}
+  <p class="note" data-testid="rc-stair-withheld">{row.verifications.map((v) => t(v.label)).join(' · ')}</p>
 {:else}
   {#if row.demand.presumed.length}
     <p class="note" data-testid="rc-stair-presumed">{t('rcSheets.stair.presumedTitle')}: {row.demand.presumed.map((k) => t(k)).join(' · ')}</p>

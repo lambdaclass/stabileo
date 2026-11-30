@@ -16782,6 +16782,7 @@ const tr: Translations = {
   "rcSheets.family.stair": "Merdivenler",
   "rcSheets.tab.stair": "Merdivenler",
   "rcSheets.v.stairCode": "Bu yönetmelikte merdiven tasarımı yok: merdivenler CIRSOC 201 veya ACI 318 ile hesaplanır",
+  "rcSheets.v.stairThicknesses": "Kolda veya sahanlıklarda farklı kalınlıkta kabuklar (kol | sahanlıklar): tek bir kol kalınlığı ve tek bir sahanlık kalınlığı bunları temsil edemez, bu nedenle merdiven hesaplanmaz",
   "rcSheets.v.stairThickness": "Sehim için kalınlık (açınım boyu)",
   "rcSheets.v.stairFlexure": "Eğilme, alt donatı",
   "rcSheets.v.stairMin": "Minimum donatı",

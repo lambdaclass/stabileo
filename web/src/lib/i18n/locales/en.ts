@@ -16945,6 +16945,7 @@ const en: Record<string, string> = {
   "rcSheets.family.stair": "Stairs",
   "rcSheets.tab.stair": "Stairs",
   "rcSheets.v.stairCode": "No stair design under this code: stairs are designed under CIRSOC 201 or ACI 318",
+  "rcSheets.v.stairThicknesses": "Shells of different thickness in the flight or the landings (flight | landings): one waist and one landing thickness cannot represent them, so the stair is not designed",
   "rcSheets.v.stairThickness": "Thickness for deflection (developed length)",
   "rcSheets.v.stairFlexure": "Flexure, bottom steel",
   "rcSheets.v.stairMin": "Minimum steel",

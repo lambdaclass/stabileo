@@ -16934,6 +16934,7 @@ const es: Record<string, string> = {
   "rcSheets.family.stair": "Escaleras",
   "rcSheets.tab.stair": "Escaleras",
   "rcSheets.v.stairCode": "Reglamento sin escaleras: se calculan con CIRSOC 201 o ACI 318",
+  "rcSheets.v.stairThicknesses": "Losas de distinto espesor en el tramo o en los descansos (tramo | descansos): un único espesor de tramo y uno de descanso no las representan, así que la escalera no se calcula",
   "rcSheets.v.stairThickness": "Espesor por flecha (longitud desarrollada)",
   "rcSheets.v.stairFlexure": "Flexión, armadura inferior",
   "rcSheets.v.stairMin": "Armadura mínima",

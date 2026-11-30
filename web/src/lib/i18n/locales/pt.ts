@@ -16587,6 +16587,7 @@ const pt: Translations = {
   "rcSheets.family.stair": "Escadas",
   "rcSheets.tab.stair": "Escadas",
   "rcSheets.v.stairCode": "Norma sem escadas: calculam-se com CIRSOC 201 ou ACI 318",
+  "rcSheets.v.stairThicknesses": "Lajes de espessuras diferentes no lance ou nos patamares (lance | patamares): uma única espessura de lance e uma de patamar não as representam, por isso a escada não é calculada",
   "rcSheets.v.stairThickness": "Espessura pela flecha (comprimento desenvolvido)",
   "rcSheets.v.stairFlexure": "Flexão, armadura inferior",
   "rcSheets.v.stairMin": "Armadura mínima",

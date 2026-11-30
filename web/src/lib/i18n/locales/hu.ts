@@ -16760,6 +16760,7 @@ const hu: Translations = {
   "rcSheets.family.stair": "Lépcsők",
   "rcSheets.tab.stair": "Lépcsők",
   "rcSheets.v.stairCode": "E szabvány szerint nincs lépcsőméretezés: a lépcsők CIRSOC 201 vagy ACI 318 szerint készülnek",
+  "rcSheets.v.stairThicknesses": "Eltérő vastagságú héjak a karban vagy a pihenőkben (kar | pihenők): egyetlen kar- és pihenővastagság nem írja le őket, ezért a lépcső nincs méretezve",
   "rcSheets.v.stairThickness": "Vastagság lehajlásra (kiterített hossz)",
   "rcSheets.v.stairFlexure": "Hajlítás, alsó vasalás",
   "rcSheets.v.stairMin": "Minimális vasalás",

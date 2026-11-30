@@ -111,7 +111,7 @@
   const planLevels = $derived(drawableLevels({ ...rows, footing: footingView }));
   const drawable = $derived(Object.values(planLevels).some(levels => levels.length));
   const drawable3D = $derived(rows.line.length + rows.column.length + rows.wall.length + rows.slabPlan.length + footingView.length > 0
-    || rows.stair.some(row => !row.unsupported && row.demand.place));
+    || rows.stair.some(row => !!row.design && row.demand.place));
   const proposals = $derived(shown.filter((r): r is Exclude<ListRow, { family: 'punching' }> => r.family !== 'punching'));
   function adoptShown() {
     if (!schedule && currentSheetRows(rows)) adoptAll(proposals);

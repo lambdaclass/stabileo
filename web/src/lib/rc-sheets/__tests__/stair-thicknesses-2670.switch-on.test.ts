@@ -36,7 +36,7 @@ describe('a stair read from the model whose shells a single thickness per part c
     expect(d!.spec.landingTop).toBeCloseTo(0.98, 9);
   });
 
-  it.skip('known wrong result: #2670 withholds the design when the foot landing is thinner than the head landing', () => {
+  it('withholds the design when the foot landing is thinner than the head landing', () => {
     const r = rowOf({ foot: 0.22, head: 0.25 });
     expect(r.status).toBe('none');
     expect(r.verifications.map((v) => [v.label, v.ok])).toEqual([['rcSheets.v.stairThicknesses', false]]);
@@ -44,15 +44,15 @@ describe('a stair read from the model whose shells a single thickness per part c
     expect(r.verifications[0]!.demand).toContain('25');
   });
 
-  it.skip('known wrong result: #2670 withholds the design when the head landing is thinner than the foot landing', () => {
+  it('withholds the design when the head landing is thinner than the foot landing', () => {
     expect(rowOf({ foot: 0.25, head: 0.22 }).status).toBe('none');
   });
 
-  it.skip('known wrong result: #2670 withholds the design when one landing is made of shells of different thickness', () => {
+  it('withholds the design when one landing is made of shells of different thickness', () => {
     expect(rowOf({ foot: 0.22, footOuter: 0.25, head: 0.22 }).status).toBe('none');
   });
 
-  it.skip('known wrong result: #2670 withholds the design when the flight is made of shells of different thickness', () => {
+  it('withholds the design when the flight is made of shells of different thickness', () => {
     const r = rowOf({ flight: 0.22, flightUpper: 0.25 });
     expect(r.status).toBe('none');
     expect(r.verifications.map((v) => v.label)).toEqual(['rcSheets.v.stairThicknesses']);

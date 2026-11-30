@@ -51,7 +51,7 @@ export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
     vertical: levels([...rows.column, ...rows.wall]),
     slab: levels(rows.slabPlan.filter(p => p.packages.length)),
     footing: levels((rows.footing ?? []).filter(footingDrawn)),
-    stair: levels((rows.stair ?? []).filter(r => !r.unsupported)),
+    stair: levels((rows.stair ?? []).filter(r => !!r.design)),
   };
 }
 

@@ -73,7 +73,7 @@ export function stairScheduleRows(row: StairRow, code: SheetCode): ScheduleRow[]
 const scheduleLayer = (r: ScheduleRow): ArmLayer => (r.kind === 'stairTop' ? 'SUP' : r.kind === 'stairDist' ? 'HOR' : 'INF');
 
 export function stairPlans(row: StairRow, o: StairPlanOptions): DrawingInput[] {
-  if (row.unsupported) return [];
+  if (!row.design) return [];
   return [
     framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.stair.section')}`, stairSectionPrimitives(row, o), o.scale, o.group),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), stairScheduleRows(row, o.code), scheduleLayer, o, o.group),

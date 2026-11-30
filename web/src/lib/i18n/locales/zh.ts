@@ -16520,6 +16520,7 @@ const zh: Translations = {
   "rcSheets.family.stair": "楼梯",
   "rcSheets.tab.stair": "楼梯",
   "rcSheets.v.stairCode": "该规范无楼梯设计：楼梯按 CIRSOC 201 或 ACI 318 计算",
+  "rcSheets.v.stairThicknesses": "梯段或平台中的壳厚度不同（梯段 | 平台）：单一的梯段厚度和平台厚度无法表示它们，因此不对楼梯进行设计",
   "rcSheets.v.stairThickness": "挠度控制厚度（展开长度）",
   "rcSheets.v.stairFlexure": "受弯，底部钢筋",
   "rcSheets.v.stairMin": "最小配筋",

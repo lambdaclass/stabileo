@@ -63,7 +63,7 @@ export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level:
     ...rows.wall.map((r) => ({ family: 'wall' as const, level: r.level ?? '', m3: r.length * r.height * r.thickness })),
     ...[...new Map(rows.wall.filter((r) => r.pier).map((r) => [r.pier!.key, { family: 'wall' as const, level: r.level ?? '', m3: -r.pier!.shared }])).values()],
     ...(rows.footing ?? []).map((r) => ({ family: 'footing' as const, level: r.level ?? '', m3: footingConcrete(r) })),
-    ...(rows.stair ?? []).filter((r) => !r.unsupported).map((r) => ({ family: 'stair' as const, level: r.level ?? '', m3: stairArea(r) * r.demand.spec.width })),
+    ...(rows.stair ?? []).filter((r) => !!r.design).map((r) => ({ family: 'stair' as const, level: r.level ?? '', m3: stairArea(r) * r.demand.spec.width })),
   ];
 }
 

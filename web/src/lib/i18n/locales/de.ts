@@ -16781,6 +16781,7 @@ const de: Translations = {
   "rcSheets.family.stair": "Treppen",
   "rcSheets.tab.stair": "Treppen",
   "rcSheets.v.stairCode": "Keine Treppenbemessung nach dieser Norm: Treppen werden nach CIRSOC 201 oder ACI 318 bemessen",
+  "rcSheets.v.stairThicknesses": "Schalen unterschiedlicher Dicke im Lauf oder in den Podesten (Lauf | Podeste): eine Laufdicke und eine Podestdicke bilden sie nicht ab, die Treppe wird daher nicht bemessen",
   "rcSheets.v.stairThickness": "Dicke für die Durchbiegung (abgewickelte Länge)",
   "rcSheets.v.stairFlexure": "Biegung, untere Bewehrung",
   "rcSheets.v.stairMin": "Mindestbewehrung",
