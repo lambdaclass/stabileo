@@ -21,7 +21,7 @@ const withDrop = (r: FootingRow): FootingRow => ({ ...r, adopted: { ...r.adopted
 const bars = (r: FootingRow) => footingPlans(r, o).find((d) => d.key === `${r.key}:plan`)!.primitives.filter((p) => /ST-ARM-INF[XY]/.test(p.layer));
 
 describe('a strip\'s drop in plan', () => {
-  it.skip('known wrong result: #2670 draws the drop\'s own mesh at the positions and extents the section and the schedule use', () => {
+  it('draws the drop\'s own mesh at the positions and extents the section and the schedule use', () => {
     const r = withDrop(base), det = groupDetail(r, rulesFor('cirsoc201-2025').bends);
     const own = det.drops.flatMap((d) => d.layers);
     expect(own.length).toBeGreaterThan(0);

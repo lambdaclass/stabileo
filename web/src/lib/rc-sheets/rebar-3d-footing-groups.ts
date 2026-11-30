@@ -1,4 +1,4 @@
-import { groupDetail, groupDowelRows } from './footing-group-detail';
+import { groupDetail, groupDowelRows, groupLayers } from './footing-group-detail';
 import { dowelGroupOf, dowelGroups, dowelPlaces, type ColumnAxes } from './footing-dowels';
 import { asFoundation, barOf, laid, type Rebar3d, type Rebar3dFrames } from './rebar-3d-geometry';
 import { lineBars3d } from './rebar-3d-lines';
@@ -16,7 +16,7 @@ export function groupFootingBars3d(r: FootingRow, all: readonly FootingRow[], co
   if (r.uncovered) return straps;
   const det = groupDetail(r, R);
   const out: Rebar3d[] = [];
-  for (const l of [...det.layers, ...det.drops.flatMap((d) => d.layers)]) {
+  for (const l of groupLayers(det)) {
     const kind = l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const;
     for (const p of l.positions) {
       const place = (u: number, v: number): [number, number, number] => (l.dir === 'x' ? [l.from + u, p, l.z + v] : [p, l.from + u, l.z + v]);

@@ -23,6 +23,8 @@ export interface GroupDrop { key: string; name: string; rect: { x0: number; x1: 
 
 export interface GroupDetail { layers: GroupLayerBars[]; dowels: GroupDowels[]; cages: GroupCage[]; drops: GroupDrop[] }
 
+export const groupLayers = (det: Pick<GroupDetail, 'layers' | 'drops'>): GroupLayerBars[] => [...det.layers, ...det.drops.flatMap((d) => d.layers)];
+
 type Row = Pick<FootingRow, 'adopted' | 'cover' | 'layers' | 'demand' | 'group' | 'h'>;
 
 /**

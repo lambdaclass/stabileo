@@ -22,7 +22,7 @@ import { firstLevel, wallDetail, wallLevels, type WallDetail } from '../wall-det
 import type { WallRow } from '../wall-row';
 import type { FootingRow, StrapResult } from '../footing-types';
 import { footingDetail } from '../footing-detail';
-import { groupDetail, groupDowelRows } from '../footing-group-detail';
+import { groupDetail, groupDowelRows, groupLayers } from '../footing-group-detail';
 import { pileDetail } from '../pile-cap-detail';
 import { dowelGroups, dowelPlaces } from '../footing-dowels';
 import type { PunchingFigure, PunchingRow } from '../punching-row';
@@ -325,7 +325,7 @@ export function groupPieces(r: FootingRow, R: BendRules, columns: readonly Colum
   const det = groupDetail(r, R);
   const dowels = groupDowelRows(r).flatMap((m) => dowelGroups(m.row, dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey) }), R));
   return [
-    ...[...det.layers, ...det.drops.flatMap((d) => d.layers)].map((l) => ({ axis: l.dir, kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
+    ...groupLayers(det).map((l) => ({ axis: l.dir, kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
     ...det.cages.map((k) => ({ kind: 'footingPunch' as const, count: k.legs.length, shape: k.shape })),
     ...dowels.map((g) => ({ kind: 'dowel' as const, count: g.count, shape: g.shape })),
   ];
