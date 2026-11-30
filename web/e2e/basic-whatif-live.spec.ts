@@ -684,3 +684,25 @@ test('@slow #1927 the section panel computes no stresses from an envelope, which
   await expect(page.getByTestId('stress-envelope-no-state')).toBeVisible();
   await expect(page.getByTestId('stress-envelope-no-state')).toContainText(/envolvente|envelope/i);
 });
+
+for (const inclined of [true, false]) {
+  test(`@slow #1927 a point load clicked onto ${inclined ? 'an inclined' : 'a level'} member in the XZ plane lands where it was clicked`, async ({ page }) => {
+    await loadXZCantilever(page, inclined);
+    await page.getByTestId('rb-cmd-load').click();
+    const before = await page.evaluate(() => window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').length);
+    const at = await page.evaluate(() => {
+      const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+      return { x: a.x + 0.5 * (b.x - a.x), y: a.y + 0.5 * (b.y - a.y) };
+    });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').length)).toBe(before + 1);
+    const placed = await page.evaluate(() => {
+      const nodes = new Map<number, { x: number; y: number; z: number }>(JSON.parse(window.__stabileo.serializeProject()).snapshot.nodes);
+      const i = nodes.get(1)!, j = nodes.get(2)!;
+      const load = window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').at(-1)!;
+      return { a: (load.data as { a: number }).a, length: Math.hypot(j.x - i.x, j.y - i.y, j.z - i.z) };
+    });
+    expect(placed.length).toBeGreaterThan(1);
+    expect(placed.a / placed.length).toBeCloseTo(0.5, 2);
+  });
+}
