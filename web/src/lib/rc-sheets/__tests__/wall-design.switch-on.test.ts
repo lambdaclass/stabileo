@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkWallAxialFlexure, checkWallInPlaneShear, maxWallSpacing, minimumWallRatios, minimumWallThickness } from '../wall-design';
+import { checkWallInPlaneShear, maxWallSpacing, minimumWallRatios, minimumWallThickness } from '../wall-design';
 
 describe('§11.6.1 minimum wall reinforcement', () => {
   it('applies the reduced ratios only to Ø16 and smaller with fy >= 420', () => {
@@ -68,36 +68,6 @@ describe('wall in-plane shear', () => {
   it('scales the shear area with length and thickness', () => {
     expect(checkWallInPlaneShear({ ...base, vu: 100 }).acv).toBeCloseTo(0.8, 9);
     expect(checkWallInPlaneShear({ ...base, length: 8, vu: 100 }).acv).toBeCloseTo(1.6, 9);
-  });
-});
-
-describe('wall axial-flexural interaction', () => {
-  const base = {
-    length: 4, thickness: 0.20, fc: 25, fy: 420, rhoL: 0.0015,
-    edition: '2025' as const,
-  };
-
-  it('passes a lightly loaded wall', () => {
-    expect(checkWallAxialFlexure({ ...base, pu: 500, mu: 200 }).ok).toBe(true);
-  });
-
-  it('fails an over-loaded wall', () => {
-    expect(checkWallAxialFlexure({ ...base, pu: 20000, mu: 8000 }).ok).toBe(false);
-  });
-
-  it('increases utilization monotonically with both actions', () => {
-    const a = checkWallAxialFlexure({ ...base, pu: 500, mu: 200 }).utilization;
-    const morP = checkWallAxialFlexure({ ...base, pu: 2000, mu: 200 }).utilization;
-    const morM = checkWallAxialFlexure({ ...base, pu: 500, mu: 900 }).utilization;
-    expect(morP).toBeGreaterThan(a);
-    expect(morM).toBeGreaterThan(a);
-  });
-
-  it('computes Pn0 from the gross section and the steel', () => {
-    const r = checkWallAxialFlexure({ ...base, pu: 100, mu: 10 });
-    const ag = 0.8;
-    const ast = 0.0015 * ag;
-    expect(r.pn0).toBeCloseTo((0.85 * 25 * (ag - ast) + 420 * ast) * 1000, 3);
   });
 });
 

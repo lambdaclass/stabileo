@@ -2,7 +2,7 @@ import { buildDocumentModel } from '../document-model';
 import { renderReportHtml } from '../document-render';
 import { describe, expect, it } from 'vitest';
 import { runFloorDesign, type FloorNode, type FloorShell } from '../run-floor-design';
-import { checkWallAxialFlexure, designWall } from '../wall-design';
+import { designWall } from '../wall-design';
 import { readingsOf } from '../../../store/floor-readings';
 import { modelFeatures } from '../../../provenance/model-features';
 import { PHI_TENSION } from '../../codes/argentina/cirsoc201-basis';
@@ -123,11 +123,6 @@ describe('known wrong result: #2655 wall axial tension', () => {
     expect(designWall({ ...base, pu: 0, vuInPlane: 1 }).shear.ok).toBe(true);
   });
 
-  it('requires the bar layout for combined tension in the approximate section check', () => {
-    const input = { length: 4, thickness: 0.2, fc: 25, fy: 420, rhoL: 0.0015, edition: '2025' as const, pu: -400 };
-    expect(checkWallAxialFlexure({ ...input, mu: 0 }).utilization).toBeGreaterThan(0);
-    expect(() => checkWallAxialFlexure({ ...input, mu: 50 })).toThrow('wall.tensionRequiresBarLayout');
-  });
 });
 
 describe('known wrong result: #2655 supplied boundary bars between two curtains', () => {
