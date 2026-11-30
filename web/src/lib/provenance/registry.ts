@@ -79,6 +79,7 @@ export interface ResultChange {
    * (`quadNodalStresses`) or one field of it (`quadStresses.sigmaXx`). Absent: it explains no
    * difference in a solve's results, which is right for a design change and strict for any other.
    */
+  quantityScope?: 'thermalLoads';
   quantities?: Array<string | ScopedQuantity>;
   title: Localised;
   explanation: Localised;
@@ -148,6 +149,7 @@ export function validateRegistry(r: ResultChangeRegistry, knownFeatures: Readonl
     if (!['analysis', 'design', 'loads'].includes(c.area)) problems.push(`${where}: unknown area ${c.area}`);
     problems.push(...resultChangeLocaleProblems(c));
     if (!c.changelog?.file || !c.changelog?.heading) problems.push(`${where}: missing changelog link`);
+    if (c.quantityScope !== undefined && (c.quantityScope !== 'thermalLoads' || !c.when?.any?.length)) problems.push(where + ': invalid quantity scope');
     if (c.quantities !== undefined && (!Array.isArray(c.quantities) || c.quantities.length === 0
       || c.quantities.some((q) => typeof q === 'string' ? !QUANTITY.test(q)
         : !q || typeof q !== 'object' || typeof q.quantity !== 'string' || !QUANTITY.test(q.quantity)

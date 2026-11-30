@@ -1,5 +1,6 @@
 import metadata from 'virtual:result-change-metadata';
 import { RESULT_CHANGES } from '../full-registry';
+import { unscopedChange } from './unscoped-change';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -132,7 +133,7 @@ describe('result-change registry', () => {
     const nextVersion = RESULT_CHANGES.currentResultsVersion + 1;
     const bad = {
       ...RESULT_CHANGES,
-      changes: [{ ...RESULT_CHANGES.changes[0], id: 'x', resultsVersion: nextVersion, when: { any: ['noSuchFeature'] } }],
+      changes: [unscopedChange('x', nextVersion, { when: { any: ['noSuchFeature'] } })],
     };
     const problems = validateRegistry(bad, new Set(FEATURE_IDS));
     expect(problems.some((p) => p.includes('noSuchFeature'))).toBe(true);
@@ -140,7 +141,7 @@ describe('result-change registry', () => {
   });
 
   it.each(REGISTRY_LOCALES)('refuses an entry without its %s title or explanation', (locale) => {
-    const entry = RESULT_CHANGES.changes[0];
+    const entry = unscopedChange('text-only', RESULT_CHANGES.currentResultsVersion);
     const title = { ...entry.title, [locale]: ' ' };
     const explanation: Partial<typeof entry.explanation> = { ...entry.explanation };
     delete explanation[locale];
@@ -176,7 +177,7 @@ describe('result-change registry', () => {
   });
 
   it('accepts a scoped numerical quantity only with complete response fingerprints', () => {
-    const entry = { ...RESULT_CHANGES.changes.find((c) => c.scope === undefined)!, resultsVersion: RESULT_CHANGES.currentResultsVersion };
+    const entry = unscopedChange('scoped-quantity', RESULT_CHANGES.currentResultsVersion);
     const scope = { quantity: 'displacements.rz', before: 'a'.repeat(64), after: 'b'.repeat(64) };
     const check = (q: unknown) => validateRegistry({ ...RESULT_CHANGES, changes: [{ ...entry, quantities: [q] } as typeof entry] }, new Set(FEATURE_IDS));
     expect(check(scope)).toEqual([]);
@@ -200,7 +201,7 @@ describe('result-change registry', () => {
 });
 
 it('rejects missing or malformed PR metadata before a consumer reads includes', () => {
-  const entry = { ...RESULT_CHANGES.changes.find((c) => c.scope === undefined)!, resultsVersion: RESULT_CHANGES.currentResultsVersion };
+  const entry = unscopedChange('pr-metadata', RESULT_CHANGES.currentResultsVersion);
   for (const prs of [undefined, null, '2095', [0], [-1], [1.5], ['2095']]) {
     expect(validateRegistry({ ...RESULT_CHANGES, changes: [{ ...entry, prs } as typeof entry] }, new Set(FEATURE_IDS))).toContain(`change ${entry.id}: prs must be a list of positive integer issue or PR numbers`);
   }

@@ -83,6 +83,10 @@ export function solvableModel<M extends ModelData>(model: M): M {
   };
 }
 
+export function solvableStructure<M extends ModelData>(model: M): M {
+  return pruneModel(model, true);
+}
+
 function pruneModel<M extends ModelData>(model: M, dropLoose: boolean): M {
   const inactive = new Set<number>();
   for (const e of model.elements.values()) if ((e as El).behaviour === 'inactive') inactive.add(e.id);

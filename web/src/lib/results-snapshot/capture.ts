@@ -326,9 +326,11 @@ export async function openedFeatures(c: SnapshotCase, fixture?: unknown): Promis
     context.storedElements = source?.elements.map(member => [member.id, member]);
   }
   const refusal = await open(c, fixture);
+  context.resultScopes = new Set<string>();
   const features: string[] = refusal
     ? [is3DWorkspace(c.workspace) ? 'space3D' : 'plane2D', 'analysis:linear', refusal.feature]
     : [...modelFeatures(modelStore.snapshot(), context)];
+  features.push(...context.resultScopes);
   if ('example' in c.source) features.push(`example:${c.source.example}`);
   return features;
 }

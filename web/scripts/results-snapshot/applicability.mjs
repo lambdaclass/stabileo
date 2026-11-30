@@ -18,8 +18,28 @@ export function conditionAllowsResult(w, path) {
   return conditionGroups(w).every(g => g.some(f => !f.startsWith('analysis:') || f === feature));
 }
 
-export function fieldCovered(entry, path, features, removed = false) {
+export function scopeAllowsQuantity(entry, path, features) {
+  if (!entry.quantityScope) return true;
+  if (path.includes('.equilibrium.') && !(features?.includes('plane2D') && /\.equilibrium\.reactionForceSum\[2\]$/.test(path))) return false;
+  if (path.includes('.resultSummary.') && !/\.resultSummary\.(displacement[XYZ]|displacementResultant|rotation|reactionResultant)\.(minValue|maxValue)$/.test(path)) return false;
+  const scope = path.split('.')[0];
+  return entry.quantityScope === 'thermalLoads' && entry.when?.any?.some(feature => features?.includes(feature + ':' + scope)) === true;
+}
+
+export function thermalTransitionCovered(path, transition) {
+  if (path.endsWith('.diagnosticCodes')) {
+    if (typeof transition?.before !== 'string' || typeof transition.after !== 'string') return false;
+    const before = transition.before.split(/\s+/).filter(Boolean).sort();
+    const after = transition.after.split(/\s+/).filter(Boolean).sort();
+    return JSON.stringify(after) === JSON.stringify([...before, 'warning:thermal_default_assumed'].sort());
+  }
+  return Number.isFinite(transition?.before) && Number.isFinite(transition?.after);
+}
+
+export function fieldCovered(entry, path, features, transition, removed = false) {
   if (removed && !(Array.isArray(entry.removedPaths) && entry.removedPaths.includes(path))) return false;
+  if (entry.quantityScope === 'thermalLoads' && (transition || path.endsWith('.diagnosticCodes')) && !thermalTransitionCovered(path, transition)) return false;
+  if (!scopeAllowsQuantity(entry, path, features)) return false;
   if (!Array.isArray(features) || !entry.when || typeof entry.when !== 'object' || Array.isArray(entry.when) || !Array.isArray(entry.quantities)) return false;
   const family = resultFamily(path);
   const loadResult = ['generatedLoads', 'snowDerivation', 'snowResult'].includes(family);
@@ -50,13 +70,13 @@ export function unexplainedDiff(diff, excuse) {
   const entries = (excuse?.entries ?? []).filter((e) => e.scope !== 'examples');
   const features = excuse?.features ?? [];
   const by = new Set();
-  const keep = (path, removed = false) => {
-    const entry = entries.find(e => fieldCovered(e, path, features, removed));
+  const keep = (path, transition, removed = false) => {
+    const entry = entries.find(e => (e.quantityScope !== 'thermalLoads' || transition) && fieldCovered(e, path, features, transition, removed));
     if (entry) by.add(entry.id);
     return !entry;
   };
-  const changed = diff.changed.filter((c) => keep(c.path));
-  const removed = diff.removed.filter(path => keep(path, true));
+  const changed = diff.changed.filter((c) => keep(c.path, { before: c.before, after: c.after }));
+  const removed = diff.removed.filter(path => keep(path, undefined, true));
   const added = diff.added.filter(path => keep(path));
   return { changed, removed, added, differs: changed.length > 0 || removed.length > 0 || added.length > 0, explainedBy: [...by] };
 }

@@ -8,6 +8,7 @@
  * copy of the picture with a caption band under it. One routine for the PNG export and the
  * report's figures.
  */
+import { resultCaseName } from '../engine/settlement-case';
 import { axesStore } from '../axes/axes.svelte';
 import { caseNameIn, combinationNameIn } from '../axes/case-names';
 import type { AxesFrame } from '../axes/frame';
@@ -40,15 +41,15 @@ export function resultSetName(f: AxesFrame = axesStore.frame): string {
   const v = resultsStore.activeView;
   if (v === 'combo' && resultsStore.activeComboId !== null) {
     const c = modelStore.combinations.find((x) => x.id === resultsStore.activeComboId);
-    return c ? combinationNameIn(f, c) : `${t('pro.comboN')}${resultsStore.activeComboId}`;
+    return c ? combinationNameIn(f, c, modelStore.loadCases) : `${t('pro.comboN')}${resultsStore.activeComboId}`;
   }
   // A single load case is the single view with a case chosen.
-  if (v === 'single' && resultsStore.activeCaseId !== null && resultsStore.perCase3D.size > 0) {
+  if (v === 'single' && resultsStore.activeCaseId !== null) {
     const c = modelStore.loadCases.find((x) => x.id === resultsStore.activeCaseId);
-    return c ? caseNameIn(f, c) : `${t('pro.caseN')}${resultsStore.activeCaseId}`;
+    return c ? caseNameIn(f, c) : resultCaseName(resultsStore.activeCaseId, [], t('svc.settlementCase'), t('pro.caseN'));
   }
   if (v === 'envelope') return resultsStore.viewedEnvelopeName ?? t('tables.mode.envelope');
-  if (v === 'single' && Math.max(resultsStore.perCase3D.size, resultsStore.perCase.size) > 1) return t('tables.shownSum');
+  if (v === 'single' && resultsStore.hasMultipleSolvedCases) return t('tables.shownSum');
   return t('tables.shown');
 }
 

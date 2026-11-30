@@ -114,7 +114,7 @@ def harness_closure(src=ROOT / 'engine/src'):
                 todo.append(target)
         if f.name in ('mod.rs', 'lib.rs'):
             todo += [t for e in re.findall(r'^\s*pub use (\w+)::', body, re.M) if (t := module_file(src, here + [e]))]
-    return {f.relative_to(ROOT).as_posix() if f.is_relative_to(ROOT) else str(f) for f in seen}
+    return seen
 
 
 
@@ -172,13 +172,13 @@ class VerifyChanges(unittest.TestCase):
         self.assertEqual(run(''), 'verify=true\nkani=true\n')
 
     def test_everything_the_harnesses_reach_is_a_kani_input(self):
-        reached = harness_closure()
+        reached = {p.relative_to(ROOT).as_posix() for p in harness_closure()}
         self.assertIn('engine/src/element/frame.rs', reached)
         self.assertIn('engine/src/certify/finite.rs', reached)
         self.assertEqual(sorted(p for p in reached if not verify_changes.kani_input(p)), [])
 
     def test_the_closure_follows_grouped_imports_super_and_reexports(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             src = pathlib.Path(tmp)
             files = {
                 'kani_proofs.rs': 'use crate::a::*;\nuse crate::b::helper;\nfn h() { top(); helper::x(); crate::c::d::f(); }\n',
@@ -192,7 +192,7 @@ class VerifyChanges(unittest.TestCase):
             for name, text in files.items():
                 (src / name).parent.mkdir(parents=True, exist_ok=True)
                 (src / name).write_text(text)
-            reached = {pathlib.Path(p).relative_to(src).as_posix() for p in harness_closure(src)}
+            reached = {p.relative_to(src).as_posix() for p in harness_closure(src)}
         self.assertEqual(reached, {'kani_proofs.rs', 'a/top.rs', 'a/near.rs', 'b/helper.rs', 'c/d.rs', 'e.rs',
                                    'f/inner.rs', 'g.rs', 'h/deep.rs', 'r/mod.rs', 'r/sub.rs'})
 

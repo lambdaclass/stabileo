@@ -51,44 +51,97 @@ describe('recheckStore', () => {
     expect(stamp.analyses).toEqual(['linear']);
   });
 
-  it('keeps telling a project solved in this build that its loads came from an older generator, until they are generated again', async () => {
-    const generated = (resultsVersion?: number) => ({
-      ...(steelTruss() as object),
-      loads: [{ type: 'distributed3d', data: { caseId: 1, generatedBy: 'cirsoc-101' } }],
-      designData: { loadBasis: resultsVersion === undefined ? {} : { resultsVersion } },
-      solvedWith: { ...recheckStore.capture()!, analyses: ['linear'] },
-    }) as never;
-    recheckStore.openProject(generated(), 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.noticeOpen).toBe(true);
-    expect(recheckStore.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
-    recheckStore.acknowledge();
-    recheckStore.noteSolved('linear');
-    const solved = { ...(generated() as object), solvedWith: recheckStore.capture() };
-    recheckStore.reset();
-    recheckStore.openProject(solved as never, 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.noticeOpen).toBe(true);
-    expect(recheckStore.assessment?.changes.map((c) => c.id)).toEqual(['generated-area-loads-headroom', 'snow-panel-geometry', 'concentrated-live-actions', 'gravity-width-mass', 'gravity-stations-and-exact-coverage', 'gravity-coverage-decisions', 'gravity-exact-ownership', 'gravity-local-deck-coverage', 'gravity-retained-span-midpoint', 'gravity-physical-thresholds', 'gravity-resolved-cover']);
-    recheckStore.reset();
-    recheckStore.openProject({ ...solved, designData: { loadBasis: { resultsVersion: RESULTS_VERSION } } } as never, 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.noticeOpen).toBe(false);
-    recheckStore.reset();
-    const headroom = RESULT_CHANGES.changes.find((c) => c.id === 'generated-area-loads-headroom')!.resultsVersion;
-    recheckStore.openProject(generated(headroom - 1), 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
-    recheckStore.reset();
-    recheckStore.openProject(generated(headroom), 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual(['snow-panel-geometry', 'concentrated-live-actions', 'gravity-width-mass', 'gravity-stations-and-exact-coverage', 'gravity-coverage-decisions', 'gravity-exact-ownership', 'gravity-local-deck-coverage', 'gravity-retained-span-midpoint', 'gravity-physical-thresholds', 'gravity-resolved-cover']);
-    expect(recheckStore.noticeOpen).toBe(true);
-    recheckStore.reset();
-    const { designData: _basis, ...unstamped } = generated() as unknown as Record<string, unknown>;
-    recheckStore.openProject(unstamped as never, 'pro');
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-    expect(recheckStore.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
+  describe.each(['checkout', 'shared landing', 'separate landings'] as const)('%s', history => {
+    it('keeps telling a project solved in this build that its loads came from an older generator, until they are generated again', async () => {
+      const retained = 'gravity-retained-span-midpoint';
+      const lastPair = ['gravity-physical-thresholds', 'gravity-resolved-cover'];
+      const registry = history === 'checkout' ? RESULT_CHANGES : {
+        ...RESULT_CHANGES,
+        changes: RESULT_CHANGES.changes.map(c => ({
+          ...c,
+          resultsVersion: lastPair.includes(c.id) || (c.id === retained && history === 'shared landing')
+            ? RESULTS_VERSION
+            : c.id === retained ? RESULTS_VERSION - 1 : Math.min(c.resultsVersion, RESULTS_VERSION - 1),
+        })),
+      };
+      const store = history === 'checkout' ? recheckStore : createRecheckStore(async () => {
+        const module = await import('../../provenance/applicability');
+        return {
+          ...module,
+          assessProject: (...args: Parameters<typeof module.assessProject>) =>
+            module.assessProject(args[0], args[1], args[2], registry, args[4], args[5]),
+        };
+      });
+      const generated = (resultsVersion?: number) => ({
+        ...(steelTruss() as object),
+        loads: [{ type: 'distributed3d', data: { caseId: 1, generatedBy: 'cirsoc-101' } }],
+        designData: { loadBasis: resultsVersion === undefined ? {} : { resultsVersion } },
+        solvedWith: { ...store.capture()!, analyses: ['linear'] },
+      }) as never;
+      store.openProject(generated(), 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expect(store.noticeOpen).toBe(true);
+      expect(store.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
+      store.acknowledge();
+      store.noteSolved('linear');
+      const solved = { ...(generated() as object), solvedWith: store.capture() };
+      store.reset();
+      store.openProject(solved as never, 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expect(store.noticeOpen).toBe(true);
+      const common = [
+        'generated-area-loads-headroom', 'snow-panel-geometry', 'concentrated-live-actions', 'gravity-width-mass',
+        'gravity-stations-and-exact-coverage', 'gravity-coverage-decisions', 'gravity-exact-ownership',
+        'gravity-local-deck-coverage',
+      ];
+      const sharedIds = [...common, ...lastPair, retained];
+      const separateIds = [...common, retained, ...lastPair];
+      const sharedLanding = '10048eec5d40719fe8d256f5477bfe7f91ea734a';
+      const landing = process.env.RETAINED_SPAN_LANDING;
+      if (history === 'checkout') expect([sharedLanding, '108ae8a2d341b368bc41cba8fc5fa70172cfffb9']).toContain(landing);
+      const shared = history === 'shared landing' || (history === 'checkout' && landing === sharedLanding);
+      const expectNotices = (afterHeadroom = false) => {
+        const expected = (ids: string[]) => afterHeadroom ? ids.slice(1) : ids;
+        const notices = store.assessment?.changes.map(c => c.id);
+        if (history === 'checkout') {
+          const versions = [retained, ...lastPair].map(id => registry.changes.find(c => c.id === id)!.resultsVersion);
+          expect(versions).toEqual(shared ? [114, 114, 114] : [130, 133, 133]);
+        }
+        expect(notices).toEqual(expected(shared ? sharedIds : separateIds));
+      };
+      expectNotices();
+      store.reset();
+      store.openProject({ ...solved, designData: { loadBasis: { resultsVersion: RESULTS_VERSION } } } as never, 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expect(store.noticeOpen).toBe(false);
+      store.reset();
+      if (history === 'checkout') {
+        store.openProject(generated(131), 'pro');
+        await vi.waitFor(() => expect(store.pending).toBe(false));
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(shared ? [] : lastPair);
+        expect(store.noticeOpen).toBe(!shared);
+        store.reset();
+      } else {
+        store.openProject(generated(RESULTS_VERSION - 1), 'pro');
+        await vi.waitFor(() => expect(store.pending).toBe(false));
+        expect(store.assessment?.changes.map(c => c.id)).toEqual(history === 'separate landings' ? lastPair : [...lastPair, retained]);
+        store.reset();
+      }
+      const headroom = RESULT_CHANGES.changes.find((c) => c.id === 'generated-area-loads-headroom')!.resultsVersion;
+      store.openProject(generated(headroom - 1), 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expect(store.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
+      store.reset();
+      store.openProject(generated(headroom), 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expectNotices(true);
+      expect(store.noticeOpen).toBe(true);
+      store.reset();
+      const { designData: _basis, ...unstamped } = generated() as unknown as Record<string, unknown>;
+      store.openProject(unstamped as never, 'pro');
+      await vi.waitFor(() => expect(store.pending).toBe(false));
+      expect(store.assessment?.changes.map((c) => c.id)).toContain('generated-area-loads-headroom');
+    });
   });
 
   it.each(['2d', '3d', 'pro'])('#2144 keeps the exact snow regeneration notices after re-solving in %s', async mode => {
@@ -441,12 +494,13 @@ describe('edited projects with older provenance', () => {
     expect(combined.stale).toBe(true);
     const allChanges = store.assessment?.changes ?? [];
     expect(allChanges?.filter(c => c.id === 'compensated-applied-force-totals')).toHaveLength(1);
+    expect(allChanges.filter(c => c.id === 'explore-spatial-inertia')).toHaveLength(1);
     const rcNoticeIds = ['rc-beam-line-check-parity', 'rc-detailing-verification', 'rc-drawn-hoop-verification', 'rc-drawn-joint-and-corner-verification', 'rc-drawn-station-checks', 'rc-final-depth-drawing', 'rc-settled-seat-certification', 'rc-torsion-evidence', 'rc-torsion-shear-containment'];
     if (unifiedPlates()) rcNoticeIds.unshift('default-covers-table-20-5-1-3-1');
     const rcNotices = new Set(rcNoticeIds);
     expect(allChanges.filter(c => rcNotices.has(c.id)).map(c => c.id).sort()).toEqual(rcNoticeIds);
     {
-      const store = { assessment: { changes: allChanges.filter(c => c.id !== 'compensated-applied-force-totals' && !rcNotices.has(c.id)) } };
+      const store = { assessment: { changes: allChanges.filter(c => c.id !== 'compensated-applied-force-totals' && c.id !== 'explore-spatial-inertia' && !rcNotices.has(c.id)) } };
     if (includeSSI) {
     expect(store.assessment?.changes.map(c => c.id).sort()).toEqual(['active-combination-completeness', 'adopted-column-interaction', 'adopted-column-tie-spacing', 'beam-adopted-reinforcement', 'beam-chord-deflection', 'beam-line-verification-coverage', 'beam-station-verification', 'beam-stock-cuts', 'cirsoc-axial-torsion-threshold', 'cirsoc-torsion-cage-verification', 'column-actual-bar-spacing', 'column-mixed-splice', 'column-stock-dowel-anchorage', 'column-sway-moment-review', 'column-sway-stability', 'column-tie-zones', 'combined-section-shear-refusal', 'complete-concurrent-demands', 'concurrent-check-demands', 'concurrent-depth-and-load-context', 'concurrent-design-demands', 'concurrent-secondary-slenderness', 'concurrent-torsion-reinforcement', 'continuous-beam-final-cage', 'design-span-station-coverage', 'fail-closed-ratios', 'fixed-reinforcement-practical-maximum', 'flange-spans-and-behaviour', 'foundation-ground-assumptions', 'frame-row-force-coverage', 'harmonic-modal-or-direct-per-frequency', 'harmonic-modal-residual-checked', 'harmonic-omitted-modes', 'linear-pin-coupling', 'linear-second-order-warning', 'linear-small-displacement-warning', 'linear-span-rotation-warning', 'linear-stability-refusals', 'material-nonlinear-3d-orphan-dofs', 'member-diagram-extrema-design', 'member-recovery-round4', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-reference-and-initial-shaft-stiffness', 'nonlinear-supported-and-soil-equilibrium', 'plastic-3d-member-without-capacity-refused', 'provided-torsion-stirrups', 'reduced-stiffness-rank', 'rotated-column-edge-placement', 'safety-containment-diagnostics', 'schedule-actual-offcuts', 'secondary-shear-longitudinal', 'secondary-stirrup-legs', 'section-stress-cut-magnitudes', 'serviceability-depth-limits', 'shared-demand-completeness', 'shared-span-axis-and-torsion-provision', 'sheet-member-coverage', 'signed-service-deflections', 'slab-main-crack-spacing', 'slab-support-direction-depth', 'soft-rotation-not-orphan', 'span-check-shear-thermal', 'ssi-support-reactions', 'stair-landing-surface-levels', 'steel-cb-combination', 'steel-diagram-moment-gradient', 'steel-station-coordinates-and-shear', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'torsion-secondary-shear']);
     } else {

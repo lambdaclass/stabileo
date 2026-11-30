@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { modelStore, type Section } from '../store/model.svelte';
+import type { JSONModel } from '../templates/load-fixture';
 import releaseDefaults from './release-defaults.json';
 import { resultPropertyFingerprint } from '../model/result-properties';
 import { historyStore } from '../store/history.svelte';
@@ -41,7 +42,7 @@ import declaredQuantities from 'virtual:result-change-quantities';
 import { resultValues, type Values } from './capture-results';
 import { compareValues, formatCaseReport, parseSnapshot, storeNumber, type SnapshotDiff } from '../../../scripts/results-snapshot/compare.mjs';
 import { compareLegacy } from './vector-floor';
-import { conditionAllowsResult } from '../../../scripts/results-snapshot/applicability.mjs';
+import { conditionAllowsResult, scopeAllowsQuantity, thermalTransitionCovered } from '../../../scripts/results-snapshot/applicability.mjs';
 
 export type Workspace = '2d' | '3d' | 'pro';
 
@@ -117,7 +118,10 @@ export function currentFixtureBlob(id: string): string | null {
  * against the blob id). An example edited since with no recorded fixture fails: without it
  * nothing tells a fixture edit from a migration that reads the old file as another model.
  */
-export function savedFixture(id: string, blob: string): { fixture: () => Promise<unknown>; edited: boolean } {
+export function savedFixture(id: string, blob: string, release?: string): { fixture: () => Promise<unknown>; edited: boolean } {
+  if (release !== undefined && !readManifest(release).examples.some(e => e.example === id && e.fixtureBlob === blob)) {
+    throw new Error(`${id}: blob ${blob} is absent from the ${release} manifest`);
+  }
   const edited = blob !== currentFixtureBlob(id);
   const f = edited ? new URL(`${id}@${blob}.json`, EDITED_FIXTURE_DIR) : new URL(`${id}.json`, FIXTURE_DIR);
   if (!existsSync(f)) {
@@ -125,7 +129,12 @@ export function savedFixture(id: string, blob: string): { fixture: () => Promise
   }
   const bytes = readFileSync(f);
   if (gitBlob(bytes) !== blob) throw new Error(`legacy-projects/fixtures/${id}@${blob}.json is not that blob (${gitBlob(bytes)}): it was edited.`);
-  const json = JSON.parse(bytes.toString('utf8')) as unknown;
+  const json = JSON.parse(bytes.toString('utf8')) as JSONModel;
+  if (release !== undefined) {
+    const seed = defaultsForRelease(release).material;
+    json.materials = json.materials.map(m =>
+      m.id === seed.id && m.name === seed.name && m.e === seed.e ? { ...seed } : m);
+  }
   return { fixture: async () => structuredClone(json), edited };
 }
 
@@ -232,8 +241,9 @@ export async function openSession(text: string, opts: { beforeOpen?: (session: R
 export async function assessedChanges(): Promise<ResultChange[]> {
   await recheckStore.retry();
   if (recheckStore.loadFailed || recheckStore.pending) throw new Error('the re-check assessment did not complete');
-  const features = modelFeatures(modelStore.snapshot(), { analysisMode: uiStore.analysisMode, analysesRun: ['linear'], analysesRecorded: ANALYSIS_KINDS });
-  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
+  const resultScopes = new Set<string>();
+  const features = modelFeatures(modelStore.snapshot(), { resultScopes, analysisMode: uiStore.analysisMode, analysesRun: ['linear'], analysesRecorded: ANALYSIS_KINDS });
+  return (recheckStore.assessment?.changes ?? []).map((c) => ({ ...c, resultScopes: [...features, ...resultScopes], quantities: conditionHolds(c.when ?? {}, features) ? declaredQuantities[c.id] : [] }));
 }
 
 /**
@@ -248,7 +258,7 @@ export async function captureExample(
 }
 
 type ExampleOptions = { solve?: boolean; keepCombinations?: boolean } & (
-  { release?: never; fixture?: () => Promise<unknown> } | { release: string; fixture: () => Promise<unknown> }
+  { release?: never; fixture?: () => Promise<unknown> } | { release: string; fixtureBlob: string }
 );
 
 export async function openExample(
@@ -256,7 +266,8 @@ export async function openExample(
 ): Promise<{ values: Values; fingerprint: Values }> {
   const defaults = opts.release === undefined ? undefined : defaultsForRelease(opts.release);
   reset(workspace);
-  await modelStore.loadExample(id, opts.fixture, {
+  const load = opts.release === undefined ? opts.fixture : savedFixture(id, opts.fixtureBlob, opts.release).fixture;
+  await modelStore.loadExample(id, load, {
     keepCombinations: opts.keepCombinations,
     defaults: defaults ? { material: defaults.material, section: defaults.section as Section } : undefined,
   });
@@ -355,9 +366,8 @@ export async function againstExample(
   name: string, version: string, entry: Pick<ManifestEntry, 'example' | 'workspace' | 'fixtureBlob'>,
   opened: Pick<Opened, 'values' | 'fingerprint'>, solved: boolean,
 ): Promise<{ failure: string | null; verdict: Verdict | null; reference: string }> {
-  const { fixture } = savedFixture(entry.example, entry.fixtureBlob);
   const ref = await openExample(entry.example, entry.workspace, {
-    solve: solved, fixture, release: version, keepCombinations: KEPT_COMBINATIONS.has(version),
+    solve: solved, fixtureBlob: entry.fixtureBlob, release: version, keepCombinations: KEPT_COMBINATIONS.has(version),
   });
   const reference = `${entry.example} as ${version} defined it (${entry.fixtureBlob.slice(0, 9)})`;
   const model = fingerprintDifference(`${name} against ${reference}: the model`, ref.fingerprint, opened.fingerprint);
@@ -425,8 +435,8 @@ export function resultFingerprint(values: Values): string {
  * file must open as the same model whatever the solver does. `*` covers a result set's values,
  * not whether the solve refuses, raises an error or finds a combination unstable.
  */
-export function declaresMove(change: Pick<ResultChange, 'quantities' | 'when'>, path: string, results?: { before: string; after: string }): boolean {
-  if (!conditionAllowsResult(change.when ?? {}, path)) return false;
+export function declaresMove(change: Pick<ResultChange, 'quantities' | 'when'> & { quantityScope?: string; resultScopes?: string[] }, path: string, results?: { before: string; after: string }): boolean {
+  if (!scopeAllowsQuantity(change, path, change.resultScopes) || !conditionAllowsResult(change.when ?? {}, path)) return false;
   const declared = (change.quantities ?? []).flatMap((q) => typeof q === 'string' ? [q]
     : results?.before && results.after && q.before === results.before && q.after === results.after ? [q.quantity] : []);
   if (path === 'solve.ok' || path === 'unstableCombinations') return declared.includes(path);
@@ -492,7 +502,8 @@ export function judge(name: string, reference: Values, current: Values, changes:
   const used = new Set<ResultChange>();
   const results = { before: resultFingerprint(reference), after: resultFingerprint(current) };
   const explained = (path: string) => {
-    const by = changes.filter((c) => declaresMove(c, path, results));
+    const by = changes.filter(c => declaresMove(c, path, results) &&
+      (c.quantityScope !== 'thermalLoads' || thermalTransitionCovered(path, { before: refGated[path], after: curGated[path] })));
     for (const c of by) used.add(c);
     return by.length > 0;
   };
