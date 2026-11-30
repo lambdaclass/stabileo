@@ -128,7 +128,7 @@ const placed = (cols: readonly CapColumn[], a: Pick<FootingAdopted, 'ex' | 'ey'>
  * adds its end force V = (P·e + |w|)/(L − e). `unheld` is the moment about an axis the piles
  * stand in one line along, which they cannot take.
  */
-export function pileLoads(cols: ReadonlyArray<CapColumn>, acts: ReadonlyArray<FootingAction | undefined>, piles: readonly P2[], weight: number, balance: readonly CapBalance[], lever: number): { R: number[]; V: number; unheld: number } {
+export function pileLoads(cols: ReadonlyArray<CapColumn>, acts: ReadonlyArray<FootingAction | undefined>, piles: readonly P2[], weight: number, balance: readonly CapBalance[], lever: number): { R: number[]; V: number; unheld: number; straps: Partial<Record<Axis, number>> } {
   const n = piles.length, gx = piles.reduce((t, p) => t + p[0], 0) / n, gy = piles.reduce((t, p) => t + p[1], 0) / n;
   let N = weight, Sx = -weight * gx, Sy = -weight * gy, V = 0;
   cols.forEach((c, i) => {
@@ -137,15 +137,21 @@ export function pileLoads(cols: ReadonlyArray<CapColumn>, acts: ReadonlyArray<Fo
     const w = shiftAt(q, lever);
     N += q.N; Sx += q.N * (c.x - gx) + w.x; Sy += q.N * (c.y - gy) + w.y;
   });
+  const straps: Partial<Record<Axis, number>> = {};
   for (const b of balance) {
-    const q = acts[0], c = cols[0]!;
+    const q = acts[0];
     if (!q || b.kind === 'piles') continue;
-    const e = Math.abs(b.axis === 'x' ? c.x - gx : c.y - gy), w = Math.abs(b.axis === 'x' ? shiftAt(q, lever).x : shiftAt(q, lever).y);
     if (b.axis === 'x') Sx = -weight * gx; else Sy = -weight * gy;
-    if (b.kind === 'strap') { const v = (Math.abs(q.N) * e + w) / Math.max(0.1, (b.L ?? 0) - e); V += v; N += v; }
+    if (b.kind === 'strap') { const v = strapForce(q, cols[0]!, [gx, gy], b, lever); straps[b.axis] = v; V += v; N += v; }
   }
   const { a, b, unheld } = groupMoments(piles.map((p) => [p[0] - gx, p[1] - gy] as P2), Sx, Sy);
-  return { R: piles.map((p) => N / n + a * (p[0] - gx) + b * (p[1] - gy)), V, unheld };
+  return { R: piles.map((p) => N / n + a * (p[0] - gx) + b * (p[1] - gy)), V, unheld, straps };
+}
+
+/** The column's offset from the piles' centroid `g` toward the line, m, and the force the strap takes from one action, kN: signed, positive where it pulls its partner up and loads the cap's piles, from the column's load and moment about the piles together. */
+export function strapForce(q: FootingAction, col: Pick<CapColumn, 'x' | 'y'>, g: P2, b: CapBalance, lever: number): number {
+  const k = b.axis === 'x' ? 0 : 1, w = shiftAt(q, lever), off = (k === 0 ? col.x : col.y) - g[k];
+  return (b.sign * (q.N * off + (k === 0 ? w.x : w.y))) / Math.max(0.1, (b.L ?? 0) - Math.abs(off));
 }
 
 /** The linear pile-load field a + b that a group about its centroid takes for the moments Sx = ΣR·x and Sy = ΣR·y, Σxy included; `unheld` is the moment about the axis the piles stand in one line along, or all of it on a single pile. */
@@ -201,7 +207,8 @@ export interface CapAnalysis {
   dowels: ColumnDowelReading | null;
   /** Bearing and dowels under each column that has one, in the order of `cols`. */
   bearing: Array<{ at: string; pu: number; phiBn: number; dowels: ColumnDowelReading | null }>;
-  strap: { V: number; service: number } | null;
+  /** The service strap force along each strapped axis, kN, signed as `strapForce`. */
+  straps: Partial<Record<Axis, number>>;
 }
 
 /** Every reading of a pile cap with these dimensions, piles and bars (CIRSOC 201 / ACI 318 §13.4, ch. 23). */
@@ -337,7 +344,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   };
   return {
     layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
-    x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, strap: sv.V > 0 ? { V: sv.V, service: sv.V } : null,
+    x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, straps: sv.straps,
   };
 }
 

@@ -7,7 +7,7 @@ import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
-import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, PILE_UNHELD_TOL, type CapAnalysis } from './pile-cap';
+import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, PILE_UNHELD_TOL, strapForce, type CapAnalysis } from './pile-cap';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult } from './footing-types';
 
@@ -72,12 +72,11 @@ function capEdge(d: FootingDemand, r: CapAnalysis, a: CapAdopted): FootingEdgeRe
   const bal = capBalance(d), first = r.cols[0]!, n = a.piles.at.length;
   const gx = a.piles.at.reduce((t, p) => t + p[0], 0) / n, gy = a.piles.at.reduce((t, p) => t + p[1], 0) / n;
   const straps: StrapResult[] = bal.filter((b) => b.kind === 'strap').map((b) => {
-    const p = d.edge!.partners.find((x) => x.axis === b.axis)!, e = Math.abs(b.axis === 'x' ? first.x - gx : first.y - gy);
-    const sec = a.straps?.[b.axis] ?? p.beam ?? strapDefault(d, a, b.axis), P1 = Math.abs(d.service?.N ?? 0);
+    const p = d.edge!.partners.find((x) => x.axis === b.axis)!, e = Math.abs(b.axis === 'x' ? first.x - gx : first.y - gy), arm = Math.max(0.1, p.L - e);
+    const sec = a.straps?.[b.axis] ?? p.beam ?? strapDefault(d, a, b.axis), P1 = d.service?.N ?? 0, Vs = r.straps[b.axis] ?? 0;
     let M = 0, combo: string | null = null;
-    for (const q of d.combos) { const m = Math.abs(q.N) * e + Math.abs(b.axis === 'x' ? q.My + r.lever * q.Vx : q.Mx - r.lever * q.Vy); if (m > M) { M = m; combo = q.combo; } }
-    const V = M / Math.max(0.1, p.L - e), Vs = (P1 * e) / Math.max(0.1, p.L - e);
-    return { axis: b.axis, partner: p.name, partnerKey: p.key, L: p.L, e, b: sec.b, h: sec.h, M, V, factor: P1 > 0 ? (P1 + Vs) / P1 : 1, relief: Vs, combo, R1: P1 + Vs, P1, pull: Vs, ...(p.permanent !== undefined ? { partnerPermanent: p.permanent } : {}), ...(p.beam ? { group: p.beam.group } : {}) };
+    for (const q of d.combos) { const m = Math.abs(strapForce(q, first, [gx, gy], b, r.lever)) * arm; if (m > M) { M = m; combo = q.combo; } }
+    return { axis: b.axis, partner: p.name, partnerKey: p.key, L: p.L, e, b: sec.b, h: sec.h, M, V: M / arm, factor: P1 > 0 ? (P1 + Vs) / P1 : 1, relief: Vs, combo, R1: P1 + Vs, P1, pull: Math.max(0, Vs), ...(p.permanent !== undefined ? { partnerPermanent: p.permanent } : {}), ...(p.beam ? { group: p.beam.group } : {}) };
   });
   return { position: d.edge.anchor[0] && d.edge.anchor[1] ? 'corner' : 'edge', balance: d.edge.balance, anchor: d.edge.anchor, source: d.edge.source, straps, ties: [], columnMoment: 0, unpartnered: [] };
 }

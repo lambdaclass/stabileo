@@ -22,19 +22,19 @@ const pullLine = (r: ReturnType<typeof footingRow>) => r.verifications.find((v) 
 
 describe('a strapped pile cap\'s pull on its partner with the column\'s moment (GA §8.5)', () => {
   for (const My of [150, -150]) {
-    it.skip(`known wrong result: #2670 My = ${My}: the pull is (N·e + M)/(L − e), the column's offset and its moment about the piles, signed, toward the line`, () => {
+    it(`My = ${My}: the pull is (N·e + M)/(L − e), the column's offset and its moment about the piles, signed, toward the line`, () => {
       const r = footingRow(demand(My, 5000), ctx, undefined, fmt), s = r.edge!.straps[0]!;
       expect(s.pull).toBeCloseTo((1500 * s.e + My) / (5 - s.e), 6);
       expect(s.R1).toBeCloseTo(1500 + s.pull!, 6);
     });
   }
 
-  it.skip('known wrong result: #2670 the factored strap moment is the largest signed N·e + M, not |N|·e + |M|', () => {
+  it('the factored strap moment is the largest signed N·e + M, not |N|·e + |M|', () => {
     const s = footingRow(demand(-150, 5000), ctx, undefined, fmt).edge!.straps[0]!;
     expect(s.M).toBeCloseTo(2100 * s.e - 1.4 * 150, 6);
   });
 
-  it.skip('known wrong result: #2670 a partner that holds the pull without the moment but not with it fails', () => {
+  it('a partner that holds the pull without the moment but not with it fails', () => {
     const probe = footingRow(demand(150, 5000), ctx, undefined, fmt), s = probe.edge!.straps[0]!;
     const without = (1500 * s.e) / (5 - s.e), withM = s.pull!;
     const permanent = STRAP_PULL_FACTOR * (without + withM) / 2;
