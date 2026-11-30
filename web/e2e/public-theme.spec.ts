@@ -54,6 +54,14 @@ test.describe('@smoke one theme for the site and the editor', () => {
       await expect(header.getByTestId('theme-toggle')).toHaveAttribute('aria-pressed', 'false');
     });
 
+    test('the prerendered pages carry the site dark default, so the boot script only has to switch to light', async ({ request }) => {
+      for (const path of ['/en/', '/es/blog/', '/en/research/']) {
+        const html = await (await request.get(path)).text();
+        expect(html, path).toMatch(/<html lang="\w+">/);
+        expect(html, path).toContain('name="theme-color" content="#0c1620"');
+      }
+    });
+
     test('a choice made in one tab reaches the others', async ({ page, context }) => {
       await page.goto('/en/blog/');
       const other = await context.newPage();
