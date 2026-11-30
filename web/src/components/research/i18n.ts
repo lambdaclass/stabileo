@@ -3696,9 +3696,9 @@ const SHELL_TRANSLATIONS: Record<string, Partial<ResearchStrings>> = {
 
 export const RESEARCH_DICTIONARIES = {
   ...STRINGS,
-  de: { ...STRINGS.en, ...springTranslations.de, ...shauerLocales.de, ...pastranaLocales.de, ...SHELL_TRANSLATIONS.de, researchLanguages: "Diese Seite ist auf {languages} verfügbar. In anderen Sprachen wird die englische Fassung angezeigt." },
-  fr: { ...STRINGS.en, ...springTranslations.fr, ...shauerLocales.fr, ...pastranaLocales.fr, ...SHELL_TRANSLATIONS.fr, researchLanguages: "Cette page est disponible en {languages}. Pour les autres langues, la version anglaise est affichée." },
-  tr: { ...STRINGS.en, ...springTranslations.tr, ...shauerLocales.tr, ...pastranaLocales.tr, ...SHELL_TRANSLATIONS.tr, researchLanguages: "Bu sayfa şu dillerde sunulur: {languages}. Diğer dillerde İngilizce sürüm gösterilir." },
+  de: { ...STRINGS.en, ...springTranslations.de, ...shauerLocales.de, ...pastranaLocales.de, ...SHELL_TRANSLATIONS.de, researchLanguages: "Diese Seite ist auf {languages} verfügbar. In anderen Sprachen wird die englische Fassung angezeigt.", onlyEnglish: "Dieser Artikel ist nur auf Englisch verfügbar.", opensInEnglish: "Dieser Artikel wird auf Englisch geöffnet." },
+  fr: { ...STRINGS.en, ...springTranslations.fr, ...shauerLocales.fr, ...pastranaLocales.fr, ...SHELL_TRANSLATIONS.fr, researchLanguages: "Cette page est disponible en {languages}. Pour les autres langues, la version anglaise est affichée.", onlyEnglish: "Cet article n’est disponible qu’en anglais.", opensInEnglish: "Cet article s’ouvre en anglais." },
+  tr: { ...STRINGS.en, ...springTranslations.tr, ...shauerLocales.tr, ...pastranaLocales.tr, ...SHELL_TRANSLATIONS.tr, researchLanguages: "Bu sayfa şu dillerde sunulur: {languages}. Diğer dillerde İngilizce sürüm gösterilir.", onlyEnglish: "Bu makale yalnızca İngilizce olarak sunulur.", opensInEnglish: "Bu makale İngilizce açılır." },
 } as Record<string, ResearchStrings>;
 
 export function rs(): ResearchStrings {

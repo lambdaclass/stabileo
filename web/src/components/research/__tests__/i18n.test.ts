@@ -5,7 +5,7 @@ import { strings as shells } from '../shell1985/i18n';
 import { numbers } from './localized-numbers';
 import { expect, it } from 'vitest';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
-import { rs } from '../i18n';
+import { RESEARCH_DICTIONARIES, rs } from '../i18n';
 import { topoptStrings } from '../andreassen2011/i18n';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
@@ -135,4 +135,10 @@ it('preserves the leading sign on an even negative superscript power', () => {
 
 it('distinguishes subtraction from addition in the stiffness formula', () => {
   expect(numbers('1 − 10⁻⁹', 'en')).not.toEqual(numbers('1 + 10⁻⁹', 'en'));
+});
+
+it.each(['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'])('%s tells the gallery reader when a card opens in English', locale => {
+  const dictionary = RESEARCH_DICTIONARIES[locale];
+  expect(dictionary.onlyEnglish).not.toBe('');
+  expect(dictionary.opensInEnglish).not.toBe('');
 });
