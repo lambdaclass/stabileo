@@ -156,23 +156,40 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
 }
 
 /** Where across its strip each bar of a package lies, m: as `barsAcross` spaces them, and an integrity pair at the core's two sides. */
-export function barPositions(pk: Pick<SlabPackage, 'kind' | 'band' | 'bars' | 'count'>): number[] {
+export function barPositions(pk: Pick<SlabPackage, 'kind' | 'band' | 'bars' | 'count' | 'stagger'>): number[] {
   if (pk.kind === 'integrity') return pk.count === 1 ? [(pk.band.from + pk.band.to) / 2] : Array.from({ length: pk.count }, (_, i) => pk.band.from + (i * (pk.band.to - pk.band.from)) / Math.max(1, pk.count - 1));
-  const edge = Math.min(0.05, pk.bars.spacing / 2);
+  const edge = Math.min(0.05, pk.bars.spacing / 2) + (pk.stagger ?? 0);
   return Array.from({ length: pk.count }, (_, i) => pk.band.from + edge + i * pk.bars.spacing);
 }
 
-/** The bars of one face and direction lying at a point, added up per metre against what is required there. */
+/** The widest gap between neighbouring bars, m; infinite with fewer than two. */
+export function widestGap(positions: readonly number[]): number {
+  const at = [...new Set(positions.map((v) => Math.round(v * 1e6) / 1e6))].sort((p, q) => p - q);
+  return at.length < 2 ? Infinity : Math.max(...at.slice(1).map((v, i) => v - at[i]!));
+}
+
+/** The gap between the placed bars on either side of `across`, m; at a bar, the wider of its two gaps. */
+function gapAt(positions: readonly number[], across: number): number | undefined {
+  const at = [...new Set(positions.map((v) => Math.round(v * 1e6) / 1e6))].sort((p, q) => p - q), n = at.length;
+  if (n < 2) return undefined;
+  const i = at.findIndex((v) => v >= across - 1e-9);
+  if (i < 0) return at[n - 1]! - at[n - 2]!;
+  if (i === 0) return at[1]! - at[0]!;
+  if (Math.abs(at[i]! - across) <= 1e-9) return Math.max(at[i]! - at[i - 1]!, i + 1 < n ? at[i + 1]! - at[i]! : 0);
+  return at[i]! - at[i - 1]!;
+}
+
 export function governingCheck(checks: readonly SlabPlanCheck[], margin: (c: SlabPlanCheck) => number): SlabPlanCheck | undefined {
   const failing = checks.filter((c) => !c.ok);
   return [...(failing.length ? failing : checks)].sort((p, q) => margin(p) - margin(q))[0];
 }
 
+/** The bars of one face and direction lying at a point, added up per metre against what is required there, spaced as they are placed. */
 export function stripCheck(packages: readonly SlabPackage[], layer: PlanLayer, d: PlanDir, at: number, across: number, where: string, required: number, sMax: number): SlabPlanCheck {
   const present = packages.filter((pk) => pk.dir === d && across >= pk.band.from - 1e-9 && across <= pk.band.to + 1e-9
     && pk.runs.some((r) => r.face === layer && at >= r.from - 1e-9 && at <= r.to + 1e-9));
   const provided = present.reduce((t, pk) => t + meshArea(pk.bars), 0);
   const perM = present.reduce((t, pk) => t + 1 / pk.bars.spacing, 0);
-  const spacing = perM > 0 ? 1 / perM : Infinity;
+  const spacing = gapAt(present.flatMap((pk) => barPositions(pk)), across) ?? (perM > 0 ? 1 / perM : Infinity);
   return { layer, dir: d, where, required, provided, spacing, sMax, ok: provided >= required - 1e-6 && spacing <= sMax + 1e-6 };
 }

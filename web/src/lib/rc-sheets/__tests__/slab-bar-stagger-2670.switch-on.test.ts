@@ -4,6 +4,7 @@ import type { SlabDemand } from '../slab-row';
 import { barPositions, slabPlan, type PlanBeam, type SlabPackage } from '../slab-plan';
 import { stripCheck } from '../slab-corner-integrity';
 import { rulesFor } from '../codes';
+import { SHEET_CODE_LIST } from '../types';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
@@ -32,7 +33,7 @@ const bottomAcross = (pks: readonly SlabPackage[], at: number) =>
   pks.filter((pk) => pk.dir === 'x' && pk.runs.some((r) => r.face === 'bottom' && at >= r.from && at <= r.to)).flatMap((pk) => barPositions(pk)).sort((a, b) => a - b);
 
 describe('bars of two packages on one strip', () => {
-  it.skip('known wrong result: #2670 a straight and a bent package laid together alternate across the strip, at the panel mesh spacing', () => {
+  it('a straight and a bent package laid together alternate across the strip, at the panel mesh spacing', () => {
     const { rows, plan } = twoPanels(true);
     const s = rows[0]!.adopted.bottomX.spacing;
     expect(plan.packages.some((pk) => pk.kind === 'bent' && pk.dir === 'x' && pk.panels[0] === 'A')).toBe(true);
@@ -59,7 +60,7 @@ describe('bars of two packages on one strip', () => {
     expect(c.spacing).toBeCloseTo(rows[0]!.adopted.bottomX.spacing, 9);
   });
 
-  it.skip('known wrong result: #2670 two packages whose bars coincide are spaced at their own spacing, and fail a smaller limit', () => {
+  it('two packages whose bars coincide are spaced at their own spacing, and fail a smaller limit', () => {
     const c = stripCheck([pkg({}), pkg({ id: 'q' })], 'bottom', 'x', 2, 2.5, 'A', 0, 0.3);
     expect(c.spacing).toBeCloseTo(0.4, 9);
     expect(c.ok).toBe(false);
@@ -75,6 +76,24 @@ describe('bars of two packages on one strip', () => {
     const c = stripCheck([pkg({})], 'bottom', 'x', 2, 2.5, 'A', 0, 0.4);
     expect(c.spacing).toBeCloseTo(0.4, 9);
     expect(c.ok).toBe(true);
+  });
+
+  it('over every support, under every code, with bent bars or not, the top bars laid leave no gap wider than the support check allows', () => {
+    for (const code of SHEET_CODE_LIST) for (const bent of [false, true]) {
+      const r = rulesFor(code);
+      const rows = [demand('A', 0, 4, 0, 5, [8, 5, 12, 6]), demand('B', 4, 9, 0, 5, [10, 6, 14, 7])].map((d) => r.slabRow(d, ctx, undefined, f));
+      const p = slabPlan('N1', rows, { level: 'N1', beams: frame([0, 4, 9], [0, 5]), columns: [] }, { ...ctx, bent }, r.slabPlan);
+      for (const s of p.supports) {
+        const c = p.checks.find((x) => x.where === s.id);
+        if (!c) continue;
+        const at = s.at;
+        const ys = [...new Set(p.packages.filter((pk) => pk.dir === s.dir && pk.runs.some((q) => q.face === 'top' && at >= q.from && at <= q.to))
+          .flatMap((pk) => barPositions(pk)).filter((v) => v >= s.from && v <= s.to).map((v) => Math.round(v * 1e6)))].sort((u, v) => u - v);
+        expect(ys.length, `${code} ${bent} ${s.id}`).toBeGreaterThan(1);
+        const widest = Math.max(...ys.slice(1).map((v, i) => (v - ys[i]!) / 1e6));
+        expect(widest, `${code} ${bent} ${s.id}`).toBeLessThanOrEqual(c.sMax + 1e-6);
+      }
+    }
   });
 
   it('without bent bars the mesh is laid at its spacing', () => {

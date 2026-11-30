@@ -5,9 +5,9 @@ import { barArea, meshArea, meshLabel, proposeMesh } from './bars';
 import type { Fmt } from './format';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { developedLength, legLengths, shapeWeight, type BarShape } from './shape';
-import { barHeights, cornerBars, integrityBars, governingCheck, stripCheck, type ExtraBarsPlan } from './slab-corner-integrity';
+import { barHeights, barPositions, cornerBars, integrityBars, governingCheck, stripCheck, widestGap, type ExtraBarsPlan } from './slab-corner-integrity';
 import { cirsocSlabDevelopment, cirsocSlabLap, type SlabBarLayout, type SlabFace, type SlabRow } from './slab-row';
-import type { Materials, MeshBars } from './types';
+import { listIn, SLAB_BAR_RANGE, type Materials, type MeshBars } from './types';
 
 export type PlanDir = 'x' | 'y';
 export type PlanLayer = 'bottom' | 'top';
@@ -107,6 +107,8 @@ export interface SlabPackage {
   panels: string[];
   /** A bar of the uniform bottom mesh, said in a note rather than drawn. */
   base?: boolean;
+  /** How far across its strip its bars are shifted, m, to lie between another package's bars. */
+  stagger?: number;
   /** How far past each support face it reaches, and what it had to. */
   reach: Array<{ at: number; length: number; needed: number }>;
   /** Anchorage into an edge beam or wall: what is there for it, and the hooked length it needs, m. */
@@ -316,11 +318,11 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   const yBottom = (p: Panel, d: PlanDir, dia: number) => heights.bottom(p.row, d, dia);
   const yTop = heights.top, legDown = heights.leg;
   const add = (pk: Omit<SlabPackage, 'id' | 'mark' | 'count' | 'length' | 'weight'>, bars?: number) => {
-    const count = bars ?? barsAcross(pk.band.to - pk.band.from, pk.bars.spacing);
+    const count = bars ?? barsAcross(pk.band.to - pk.band.from - (pk.stagger ?? 0), pk.bars.spacing);
     packages.push({ ...pk, id: '', mark: '', count, length: developedLength(pk.shape), weight: shapeWeight(pk.shape, count) });
   };
 
-  const bentIn = new Map<string, MeshBars>();
+  const bentIn = new Map<string, SlabPackage>();
   const edgeSupports = (p: Panel, d: PlanDir, end: 'lo' | 'hi') => supports.filter((s) => s.dir === d && Math.abs(s.at - (end === 'lo' ? lo(p.rect, d) : hi(p.rect, d))) <= TOL && (end === 'lo' ? s.above === p.key : s.below === p.key));
   const bendable = (p: Panel, d: PlanDir) => {
     if (!c.bent || isCantilever(p, d)) return false;
@@ -382,7 +384,6 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const band = { from: lo(p.rect, a), to: hi(p.rect, a) };
       const half2 = { dia: mesh.dia, spacing: mesh.spacing * 2 };
       straight(half2, 'span', band);
-      bentIn.set(`${p.key}|${d}`, half2);
       const [sLo, sHi] = [edgeSupports(p, d, 'lo')[0]!, edgeSupports(p, d, 'hi')[0]!];
       const faceLo = sLo.at + sLo.half, faceHi = sHi.at - sHi.half, ln = faceHi - faceLo;
       const yt = yTop(p.h, d, mesh.dia, p.row.adopted.topX.dia || mesh.dia), yb = y;
@@ -395,11 +396,12 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const leg = legDown(p.h, yt, 'top', mesh.dia);
       const pts: Array<[number, number]> = [[0, yt - leg], [0, yt], [r0 - run - x0, yt], [r0 - x0, yb], [r1 - x0, yb], [r1 + run - x0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]];
       add({
-        layer: 'bottom', dir: d, kind: 'bent', bars: half2, from: x0, to: x1, band, shape: { pts, mandrel: bentMandrel(mesh.dia), dia: mesh.dia },
+        layer: 'bottom', dir: d, kind: 'bent', bars: half2, stagger: mesh.spacing, from: x0, to: x1, band, shape: { pts, mandrel: bentMandrel(mesh.dia), dia: mesh.dia },
         runs: [{ face: 'top', from: x0, to: r0 - run }, { face: 'bottom', from: r0, to: r1 }, { face: 'top', from: r1 + run, to: x1 }],
         panels: [p.key, ...[sLo.below, sHi.above].filter((k): k is string => !!k)],
         reach: [{ at: sLo.at, length: e0.reach, needed: e0.needed }, { at: sHi.at, length: e1.reach, needed: e1.needed }],
       });
+      bentIn.set(`${p.key}|${d}`, packages[packages.length - 1]!);
     }
   }
 
@@ -448,14 +450,22 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     const { req, sMax, sides } = topReq(s);
     const cantSide = (['below', 'above'] as const).find((k) => s[k] && s.below !== s.above && sideOf(s, k).cantilever);
     if (req <= 1e-6 && !cantSide) continue;
-    const bent = (['below', 'above'] as const).map((k) => s[k] ? bentIn.get(`${s[k]}|${s.dir}`) : undefined).filter((m): m is MeshBars => !!m);
-    const bentArea = bent.reduce((t, m) => t + meshArea(m), 0);
-    const bentPerM = bent.reduce((t, m) => t + 1 / m.spacing, 0);
-    if (bent.length && bentArea >= req - 1e-6 && (bentPerM > 0 ? 1 / bentPerM : Infinity) <= sMax + 1e-6) continue;
+    const bent = (['below', 'above'] as const).map((k) => s[k] ? bentIn.get(`${s[k]}|${s.dir}`) : undefined).filter((pk): pk is SlabPackage => !!pk);
+    const bentArea = bent.reduce((t, pk) => t + meshArea(pk.bars), 0);
+    const bentPerM = bent.reduce((t, pk) => t + 1 / pk.bars.spacing, 0);
+    const bentAt = bent.flatMap((pk) => barPositions(pk)).filter((v) => v >= s.from - TOL && v <= s.to + TOL);
+    if (bent.length && bentArea >= req - 1e-6 && widestGap(bentAt) <= sMax + 1e-6) continue;
     let bars: MeshBars;
+    let staggerFrom: ((from: number) => number) | undefined;
     if (bent.length) {
-      const room = 1 / sMax - bentPerM;
-      bars = proposeMesh(Math.max(req - bentArea, 1e-3), Math.min(room > 1e-9 ? 1 / room : Infinity, 0.5), c.diameters);
+      const need = Math.max(req - bentArea, 1e-3), bs = bent[0]!.bars.spacing, first = barPositions(bent[0]!)[0]!;
+      const phase = (v: number) => ((v % bs) + bs) % bs;
+      const onLattice = bent.every((pk) => Math.abs(pk.bars.spacing - bs) < 1e-9 && barPositions(pk).every((v) => Math.min(phase(v - first), bs - phase(v - first)) < 1e-6));
+      const dia = onLattice && bs / 2 <= sMax + 1e-6 ? listIn(c.diameters, SLAB_BAR_RANGE).find((x) => barArea(x) / need >= bs - 1e-9) : undefined;
+      if (dia) {
+        bars = { dia, spacing: bs };
+        staggerFrom = (from) => phase(first + bs / 2 - from - Math.min(0.05, bs / 2));
+      } else bars = proposeMesh(need, sMax, c.diameters);
     } else {
       const fit = sides.map((p) => p.row.adopted[face(s.dir, 'top')]).filter((m) => m.dia > 0 && meshArea(m) >= req - 1e-6 && m.spacing <= sMax + 1e-6)
         .sort((m, n) => meshArea(m) - meshArea(n))[0];
@@ -492,7 +502,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const edge = e0.edge || e1.edge;
       const anchor = edge && s.half > 0 ? { available: Math.max(0, 2 * s.half - c.cover), needed: ldh(bars.dia), ok: ldh(bars.dia) <= 2 * s.half - c.cover + 1e-9 } : undefined;
       add({
-        layer: 'top', dir: s.dir, kind: cantSide ? 'cantilever' : edge ? 'edge' : 'support', bars, from: x0, to: x1, band: { from: st.from, to: st.to },
+        layer: 'top', dir: s.dir, kind: cantSide ? 'cantilever' : edge ? 'edge' : 'support', bars, ...(staggerFrom ? { stagger: staggerFrom(st.from) } : {}), from: x0, to: x1, band: { from: st.from, to: st.to },
         shape: { pts: [[0, yt - leg], [0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]], mandrel: mandrel(bars.dia), dia: bars.dia },
         runs: [{ face: 'top', from: x0, to: x1 }], panels: sides.map((p) => p.key),
         reach: [...(e0.edge ? [] : [{ at: s.at - s.half, length: e0.reach, needed: e0.needed }]), ...(e1.edge ? [] : [{ at: s.at + s.half, length: e1.reach, needed: e1.needed }])],
