@@ -15644,6 +15644,7 @@ const pt: Translations = {
   "rcSheets.ts500.u.colSpacing": "Espaçamento livre entre barras (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.colSpliceC": "Emenda por compressão na base do pavimento (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.wallJoint": "Verticais da parede na junta com o pavimento de cima: espaçamento livre na emenda não verificado pela TS 500 (o texto não está disponível)",
+  "rcSheets.ts500.u.slenderLimit": "Esbeltez sem deslocamento lateral: isenção por ℓk/i ≤ 34 − 12·M1/M2 acima de 40 não verificada segundo a TS 500 (seu texto não está disponível)",
   "rcSheets.ts500.u.colSpliceT": "Emenda por tração na base do pavimento (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.fitBottom": "As barras inferiores cabem na largura (a confirmar com o texto da TS 500)",
   "rcSheets.ts500.u.fitTop": "As barras superiores cabem na largura (a confirmar com o texto da TS 500)",

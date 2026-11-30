@@ -24,7 +24,7 @@ const column = (lambda: number): ColumnDemand => ({
 const refusal = (lambda: number) => rulesFor('ts500-2000').columnRow(column(lambda), ctx, undefined, f).verifications.filter((v) => v.label === KEY);
 
 describe('#2670 TS 500 non-sway exemption above ℓk/i = 40 is not certified from 34 − 12·M1/M2 alone', () => {
-  it.skip('known wrong result: #2670: ℓk/i = 43 at M1/M2 = −1 (limit 46, above the 40 that CIRSOC 201 §6.2.5.1(c) caps it at) is refused, not passed unmagnified', () => {
+  it('ℓk/i = 43 at M1/M2 = −1 (limit 46, above the 40 that CIRSOC 201 §6.2.5.1(c) caps it at) is refused, not passed unmagnified', () => {
     const r = rulesFor('ts500-2000').columnRow(column(43), ctx, undefined, f);
     const lines = r.verifications.filter((v) => v.label === KEY);
     expect(lines).toHaveLength(1);
@@ -39,7 +39,7 @@ describe('#2670 TS 500 non-sway exemption above ℓk/i = 40 is not certified fro
     expect(refusal(47)).toEqual([]);
   });
 
-  it.skip('known wrong result: #2670: every offered locale has the refusal text', () => {
+  it('every offered locale has the refusal text', () => {
     for (const [code, d] of Object.entries(dicts)) expect(d[KEY], code).toMatch(/TS 500/);
   });
 });

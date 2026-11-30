@@ -15840,6 +15840,7 @@ const fr: Translations = {
   "rcSheets.ts500.u.colSpacing": "Espacement libre entre barres (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.colSpliceC": "Recouvrement en compression à la base de l'étage (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.wallJoint": "Verticales du voile à la jonction avec l'étage supérieur : espacement libre dans le recouvrement non vérifié selon TS 500 (son texte n'est pas disponible)",
+  "rcSheets.ts500.u.slenderLimit": "Élancement sans déplacement latéral : exemption par ℓk/i ≤ 34 − 12·M1/M2 au-delà de 40 non vérifiée selon la TS 500 (son texte n'est pas disponible)",
   "rcSheets.ts500.u.colSpliceT": "Recouvrement en traction à la base de l'étage (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.fitBottom": "Les barres inférieures tiennent dans la largeur (à confirmer dans le texte de la TS 500)",
   "rcSheets.ts500.u.fitTop": "Les barres supérieures tiennent dans la largeur (à confirmer dans le texte de la TS 500)",

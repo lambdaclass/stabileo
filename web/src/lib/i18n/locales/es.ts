@@ -15991,6 +15991,7 @@ const es: Record<string, string> = {
   "rcSheets.ts500.u.colSpacing": "Separación libre entre barras (a confirmar con el texto de TS 500)",
   "rcSheets.ts500.u.colSpliceC": "Empalme por compresión en la base del piso (a confirmar con el texto de TS 500)",
   "rcSheets.ts500.u.wallJoint": "Verticales del muro en la junta con el piso de arriba: separación libre en el empalme no verificada según TS 500 (su texto no está disponible)",
+  "rcSheets.ts500.u.slenderLimit": "Esbeltez no arriostrada: exención por ℓk/i ≤ 34 − 12·M1/M2 por encima de 40 no verificada según TS 500 (su texto no está disponible)",
   "rcSheets.ts500.u.colSpliceT": "Empalme por tracción en la base del piso (a confirmar con el texto de TS 500)",
   "rcSheets.ts500.u.fitBottom": "Las barras inferiores entran en el ancho (a confirmar con el texto de TS 500)",
   "rcSheets.ts500.u.fitTop": "Las barras superiores entran en el ancho (a confirmar con el texto de TS 500)",

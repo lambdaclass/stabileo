@@ -162,6 +162,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     check(U('rcSheets.v.barDia'), thinnest >= MIN_DIA, { clause: '7.4', demand: `Ø${thinnest}`, capacity: `≥ Ø${MIN_DIA}` }),
     check(U('rcSheets.v.colSpacing'), spacingOk, { clause: '7.4', capacity: '≥ max(1.5·Ø; 40 mm)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '7.4, 7.4.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
+    ...uncappedExemption(results, fmt),
     check('rcSheets.v.slenderMax', lambdaMax <= 100 + 1e-9, { clause: '7.6', demand: `ℓk/i = ${fmt(lambdaMax, 1)}`, capacity: '≤ 100' }),
     columnShearSummary(d.cases, sh, 'x', fmt, '8.1'),
     columnShearSummary(d.cases, sh, 'y', fmt, '8.1'),
@@ -243,6 +244,15 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     tieFloor: tieFloorOf(c),
     ...(c.aggregate !== undefined ? { aggregate: c.aggregate } : {}),
   };
+}
+
+const CAPPED_EXEMPTION = 40;
+
+function uncappedExemption(results: CaseResult[], f: Fmt): CheckLine[] {
+  const axes = results.flatMap((r) => [r.x, r.y]).filter((a) => !a.slender && a.lambda > CAPPED_EXEMPTION + 1e-9);
+  if (!axes.length) return [];
+  const worst = axes.reduce((a, b) => (b.lambda > a.lambda ? b : a));
+  return [check('rcSheets.ts500.u.slenderLimit', false, { demand: `ℓk/i = ${f(worst.lambda, 1)}`, capacity: `34 − 12·M1/M2 = ${f(worst.lim, 1)} > ${CAPPED_EXEMPTION}` })];
 }
 
 function slenderSteps(g: CaseResult, f: Fmt): StepGroup {

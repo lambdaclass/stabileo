@@ -15841,6 +15841,7 @@ const tr: Translations = {
   "rcSheets.ts500.u.colSpacing": "Çubuklar arası net aralık (TS 500 metniyle doğrulanacak)",
   "rcSheets.ts500.u.colSpliceC": "Kat tabanında basınç bindirmesi (TS 500 metniyle doğrulanacak)",
   "rcSheets.ts500.u.wallJoint": "Üst katla birleşimde perde düşey donatısı: bindirmede net aralık TS 500'e göre doğrulanmadı (metni mevcut değil)",
+  "rcSheets.ts500.u.slenderLimit": "Yanal ötelenmesi önlenmiş narinlik: 40'ın üzerinde ℓk/i ≤ 34 − 12·M1/M2 muafiyeti TS 500'e göre doğrulanmadı (metni mevcut değil)",
   "rcSheets.ts500.u.colSpliceT": "Kat tabanında çekme bindirmesi (TS 500 metniyle doğrulanacak)",
   "rcSheets.ts500.u.fitBottom": "Alt çubuklar genişliğe sığıyor (TS 500 metniyle doğrulanacak)",
   "rcSheets.ts500.u.fitTop": "Üst çubuklar genişliğe sığıyor (TS 500 metniyle doğrulanacak)",
