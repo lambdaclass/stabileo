@@ -362,10 +362,11 @@ for (const workspace of ['2d', '3d'] as const) {
     whatIf.open();
     whatIf.setSupportNode(s3, n2);
     settle();
-    const count = uiStore.toasts.length;
+    const toast = vi.spyOn(uiStore, 'toast');
     whatIf.setSupportNode(s1, n2);
     settle();
-    expect(uiStore.toasts.length).toBe(count + 1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    toast.mockRestore();
     expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n2);
   });
@@ -374,10 +375,11 @@ for (const workspace of ['2d', '3d'] as const) {
     it(`refuses an unsplittable station ${t} in ${workspace}`, () => {
       uiStore.analysisMode = workspace;
       whatIf.open();
-      const count = uiStore.toasts.length;
+      const toast = vi.spyOn(uiStore, 'toast');
       whatIf.setSupportAlong(s3, m1, t);
       settle();
-      expect(uiStore.toasts.length).toBe(count + 1);
+      expect(toast).toHaveBeenCalledTimes(1);
+      toast.mockRestore();
       expect(modelStore.elements.size).toBe(2);
       expect(modelStore.supports.get(s3)?.nodeId).toBe(n3);
     });
