@@ -821,7 +821,7 @@ const steelFr: Translations = {
   'material.custom.needName': 'Le nom manque.',
   'material.custom.needNumbers': 'E, le coefficient de Poisson ou le poids volumique manque.',
   'material.custom.badE': 'E doit être supérieur à zéro.',
-  'material.custom.badNu': 'Le coefficient de Poisson doit être compris entre −1 et 0,5 : hors de cet intervalle, le module de compressibilité ou le module de cisaillement devient négatif.',
+  'material.custom.badNu': "Le coefficient de Poisson doit être strictement compris entre −1 et 0,5. À −1 le module de cisaillement est indéfini, à 0,5 le module de compressibilité est indéfini. Au-delà de ces limites le module correspondant est négatif.",
   'material.custom.badRho': 'Le poids volumique ne peut pas être négatif.',
   'material.custom.badFy': 'fy est facultatif, mais s\'il est indiqué il doit être supérieur à zéro.',
   'material.sheet.title': 'Fiche du matériau',

@@ -825,7 +825,7 @@ const steelEn: Record<string, string> = {
   'material.custom.needName': 'The name is missing.',
   'material.custom.needNumbers': 'E, Poisson\u2019s ratio or the unit weight is missing.',
   'material.custom.badE': 'E must be greater than zero.',
-  'material.custom.badNu': 'Poisson\u2019s ratio must lie between \u22121 and 0.5: outside that range either the bulk or the shear modulus comes out negative.',
+  'material.custom.badNu': "Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.",
   'material.custom.badRho': 'The unit weight cannot be negative.',
   'material.custom.badFy': 'fy is optional, but if it is stated it must be greater than zero.',
   'material.sheet.title': 'Material data sheet',

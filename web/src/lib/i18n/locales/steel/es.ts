@@ -839,7 +839,7 @@ const steelEs: Record<string, string> = {
   'material.custom.needName': 'Falta el nombre.',
   'material.custom.needNumbers': 'Faltan E, el coeficiente de Poisson o el peso específico.',
   'material.custom.badE': 'E tiene que ser mayor que cero.',
-  'material.custom.badNu': 'El coeficiente de Poisson tiene que estar entre −1 y 0,5: fuera de ese rango el módulo volumétrico o el de corte sale negativo.',
+  'material.custom.badNu': "El coeficiente de Poisson debe ser estrictamente mayor que −1 y menor que 0,5. En −1 no se define el módulo de corte y en 0,5 no se define el módulo volumétrico. Más allá de esos límites el módulo correspondiente es negativo.",
   'material.custom.badRho': 'El peso específico no puede ser negativo.',
   'material.custom.badFy': 'fy es opcional, pero si se declara tiene que ser mayor que cero.',
   'material.sheet.title': 'Ficha del material',

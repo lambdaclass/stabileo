@@ -38,6 +38,74 @@ describe('applyGeneratedModel — undo', () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 
+  it('remaps a supplied default from another material ID without claiming the first fixture material', async () => {
+    const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
+    const defaults = { material: { ...modelStore.materials.get(1)!, id: 7 }, section: { ...modelStore.sections.get(1)! } };
+    Object.assign(g.json.materials[0], { name: 'Measured', e: 173219, nu: 0.27, rho: 76 });
+    g.json.materials.push({ ...defaults.material });
+    g.json.elements[1]!.materialId = 7;
+    await modelStore.loadExample('authored', async () => g.json, { defaults });
+    const [first, second] = [...modelStore.elements.values()];
+    expect(modelStore.materials.get(first!.materialId)).toMatchObject({ name: 'Measured', e: 173219, nu: 0.27, rho: 76 });
+    expect(modelStore.materials.get(second!.materialId)).toMatchObject({ name: defaults.material.name, e: defaults.material.e });
+    for (const [id, material] of modelStore.materials) expect(material.id).toBe(id);
+  });
+
+  it('known wrong result: #2491 keeps an omitted coefficient when the supplied default declares zero', async () => {
+    const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
+    const material = { ...modelStore.materials.get(1)! };
+    delete material.alpha;
+    g.json.materials[0] = material;
+    await modelStore.loadExample('authored', async () => g.json, {
+      defaults: { material: { ...material, alpha: 0 }, section: modelStore.sections.get(1)! },
+    });
+    const first = [...modelStore.elements.values()][0]!;
+    expect(modelStore.materials.get(first.materialId)).not.toHaveProperty('alpha');
+  });
+
+  it.each(['2d', '3d'] as const)('solves authored free expansion when the %s replay seed declares zero', async mode => {
+    const { uiStore } = await import('../ui.svelte');
+    const { solvePDelta, solvePDelta3D } = await import('../../engine/wasm-solver');
+    uiStore.analysisMode = mode;
+    const seed = { ...modelStore.materials.get(1)!, alpha: 0 };
+    const section = modelStore.sections.get(1)!;
+    for (const alpha of [undefined, 0]) {
+      const material = { ...seed };
+      if (alpha === undefined) Reflect.deleteProperty(material, 'alpha');
+      await modelStore.loadExample('thermal-bar', async () => ({
+        name: 'Thermal bar', materials: [material], sections: [section], combinations: [], loadCases: [], plates: [], quads: [], constraints: [],
+        nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
+        elements: [{ id: 1, nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, type: 'frame' }],
+        supports: [{ id: 1, nodeId: 1, type: mode === '2d' ? 'fixed' : 'fixed3d' }],
+        loads: [{ type: 'thermal', data: { elementId: 1, dtUniform: 20, dtGradient: 0 } }],
+      }), { defaults: { material: seed, section } });
+      const nonlinear = mode === '2d' ? solvePDelta(modelStore.buildSolverInput()!) : solvePDelta3D(modelStore.buildSolverInput3D()!);
+      expect(nonlinear.converged).toBe(true);
+      for (const result of [mode === '2d' ? modelStore.solve() : modelStore.solve3D(),
+        mode === '2d' ? await modelStore.solveAsync() : await modelStore.solve3DAsync(), nonlinear.results]) {
+        if (!result || typeof result === 'string') throw Error(String(result));
+        expect(result.displacements.find((d: { nodeId: number }) => d.nodeId === 2)?.ux).toBeCloseTo((alpha ?? 12e-6) * 20 * 4, 12);
+      }
+    }
+  });
+
+  it('retains the generated material even when its name and E match the initial steel', async () => {
+    const g = emitModel(generateTruss({ panelsPerHalf: 3 }), { name: 'Truss', profiles: PROFILES });
+    const material = g.json.materials[0];
+    modelStore.clear();
+    const defaults = { material: { ...modelStore.materials.get(1)! }, section: { ...modelStore.sections.get(1)! } };
+    Object.assign(material, { name: defaults.material.name, e: defaults.material.e, alpha: -5e-6, fy: 310, rho: 76, nu: 0.27 });
+    for (const apply of [
+      () => applyGeneratedModel(g, { source: 'generator-truss', atIso: AT, params: {} }),
+      () => modelStore.loadExample('authored', async () => g.json),
+      () => modelStore.loadExample('authored', async () => g.json, { defaults }),
+    ]) {
+      await apply();
+      const first = [...modelStore.elements.values()][0]!;
+      expect(modelStore.materials.get(first.materialId)).toMatchObject({ name: material.name, alpha: -5e-6, fy: 310, rho: 76, nu: 0.27 });
+    }
+  });
+
   it('is ONE undo step back to the model that was replaced — never the empty in-between', () => {
     // A non-empty model on screen, then Generate over it.
     const first = emitModel(generateLatticeColumn({ divisions: 6 }), { name: 'Columna', profiles: PROFILES });

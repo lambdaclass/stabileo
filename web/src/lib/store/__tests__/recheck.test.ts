@@ -485,13 +485,14 @@ describe('edited projects with older provenance', () => {
     expect(combined.stale).toBe(true);
     const allChanges = store.assessment?.changes ?? [];
     expect(allChanges?.filter(c => c.id === 'compensated-applied-force-totals')).toHaveLength(1);
+    expect(allChanges.filter(c => c.id === 'explore-spatial-inertia')).toHaveLength(1);
     const rcNoticeIds = ['rc-beam-line-check-parity', 'rc-detailing-verification', 'rc-drawn-hoop-verification', 'rc-drawn-joint-and-corner-verification', 'rc-drawn-station-checks', 'rc-final-depth-drawing', 'rc-settled-seat-certification', 'rc-torsion-evidence', 'rc-torsion-shear-containment'];
     const reportNoticeId = 'steel-check-reported-lengths';
     expect(allChanges.filter(change => change.id === reportNoticeId)).toHaveLength(1);
     const rcNotices = new Set(rcNoticeIds);
     expect(allChanges.filter(c => rcNotices.has(c.id)).map(c => c.id).sort()).toEqual(rcNoticeIds);
     {
-      const store = { assessment: { changes: allChanges.filter(c => c.id !== 'compensated-applied-force-totals' && c.id !== reportNoticeId && !rcNotices.has(c.id)) } };
+      const store = { assessment: { changes: allChanges.filter(c => c.id !== 'compensated-applied-force-totals' && c.id !== 'explore-spatial-inertia' && c.id !== reportNoticeId && !rcNotices.has(c.id)) } };
       const steelReports = store.assessment.changes.filter(c => c.id === 'cirsoc301-report-operands');
       expect(steelReports.map(c => c.id)).toEqual(['cirsoc301-report-operands']);
       store.assessment.changes = store.assessment.changes.filter(c => !steelReports.includes(c));

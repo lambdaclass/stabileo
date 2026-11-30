@@ -1,0 +1,58 @@
+{
+  "id": "incomplete-all-loads-batch",
+  "date": "2026-11-28",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "space3D",
+      "combinations",
+      "analysis:linear"
+    ],
+    "any": [
+      "members",
+      "shells",
+      "connectors"
+    ]
+  },
+  "title": {
+    "en": "Recalculate all loads when a spatial batch omitted a requested case",
+    "es": "Recalcular todas las cargas si falta un caso solicitado",
+    "pt": "Recalcular todas as cargas quando faltar um caso solicitado",
+    "de": "Alle Lasten bei fehlendem angefordertem Lastfall neu berechnen",
+    "fr": "Recalculer toutes les charges si un cas demandé manque",
+    "tr": "Tüm yükleri eksik yük durumu için yeniden hesaplayın",
+    "zh": "缺少所需工况时重新计算全部荷载",
+    "hu": "Az összes teher újraszámítása hiányzó teheresetnél",
+    "it": "Ricalcolare tutti i carichi se manca un caso richiesto",
+    "ar": "إعادة حساب جميع الأحمال عند غياب حالة مطلوبة",
+    "hi": "माँगा गया भार प्रकरण अनुपस्थित हो तो सभी भारों की फिर गणना करें",
+    "id": "Hitung ulang semua beban jika kasus yang diminta hilang",
+    "ja": "要求された荷重ケースが欠けた場合は全荷重を再計算",
+    "ko": "요청한 하중 케이스가 누락되면 전체 하중 재계산",
+    "ru": "Пересчитайте все нагрузки при отсутствии запрошенного загружения"
+  },
+  "explanation": {
+    "en": "The all-loads view could omit forces from a missing load case. Solve again and regenerate reports.",
+    "es": "La vista de todas las cargas podía omitir las fuerzas de un caso ausente. Volvé a calcular y generá los informes de nuevo.",
+    "pt": "A vista de todas as cargas podia omitir as forças de um caso ausente. Recalcule e gere os relatórios novamente.",
+    "de": "In der Ansicht aller Lasten konnten Kräfte eines fehlenden Lastfalls fehlen. Berechnen Sie das Modell erneut und erstellen Sie die Berichte neu.",
+    "fr": "La vue de toutes les charges pouvait omettre les forces d’un cas manquant. Relancez le calcul et générez de nouveaux rapports.",
+    "tr": "Tüm yükler görünümünde eksik bir yük durumunun kuvvetleri atlanabiliyordu. Analizi yenileyip raporları yeniden oluşturun.",
+    "zh": "全部荷载视图可能漏掉缺失工况的力。请重新求解并生成报告。",
+    "hu": "Az összes terhet mutató nézetből kimaradhattak egy hiányzó tehereset erői. Futtassa újra a számítást és készítsen új jelentést.",
+    "it": "La vista di tutti i carichi poteva omettere le forze di un caso mancante. Ripetere il calcolo e rigenerare le relazioni.",
+    "ar": "كان عرض جميع الأحمال قد يغفل قوى حالة تحميل مفقودة. أعد التحليل وأنشئ التقارير من جديد.",
+    "hi": "सभी भारों के दृश्य में अनुपस्थित प्रकरण के बल छूट सकते थे। फिर से विश्लेषण करके रिपोर्ट दोबारा बनाएँ।",
+    "id": "Tampilan semua beban dapat mengabaikan gaya dari kasus beban yang hilang. Jalankan analisis dan buat kembali laporan.",
+    "ja": "全荷重の表示から、欠けた荷重ケースの力が抜けることがありました。再解析し、報告書を再作成してください。",
+    "ko": "전체 하중 보기에서 누락된 하중 케이스의 힘이 빠질 수 있었습니다. 다시 해석하고 보고서를 새로 생성하세요.",
+    "ru": "В результатах для всех нагрузок могли отсутствовать силы пропущенного загружения. Повторите расчёт и сформируйте отчёты заново."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-incomplete-all-loads-batch.md",
+    "heading": "Recalculate all loads when a spatial batch omitted a requested case"
+  }
+}

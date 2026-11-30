@@ -76,7 +76,14 @@
                   <!-- Tables are set for numbers (monospace, right-aligned, one
                        line). A sentence in a cell wraps and reads as prose,
                        or a phone shows only its first words. -->
-                  {#if i === 0}<th scope="row">{cell}</th>{:else}<td class:post-cell-text={cell.length > 24}>{q(cell)}</td>{/if}
+                  {#if i === 0}<th scope="row">{cell}</th>
+                  {:else}
+                    <td class:post-cell-text={cell.length > 24}>
+                      {#if /^SA-\d{4}-\d+$/.test(row[0] ?? '')}
+                        {#each q(cell).split(/(#\d+\b)/) as part}{#if /^#\d+$/.test(part)}<a href={'https://github.com/lambdaclass/stabileo/issues/' + part.slice(1)}>{part}</a>{:else}{part}{/if}{/each}
+                      {:else}{q(cell)}{/if}
+                    </td>
+                  {/if}
                 {/each}
               </tr>
             {/each}

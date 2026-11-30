@@ -1,0 +1,51 @@
+{
+  "id": "fixture-material-thermal-default",
+  "date": "2026-11-28",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "heatedFirstMaterialWithCoefficient"
+    ]
+  },
+  "title": {
+    "en": "Preserve the fixture material's thermal coefficient",
+    "es": "Conservar la dilatación térmica del material del ejemplo",
+    "pt": "Preservar o coeficiente térmico do material do exemplo",
+    "de": "Wärmeausdehnungskoeffizienten des Beispielmaterials beibehalten",
+    "fr": "Préserver le coefficient de dilatation du matériau de l’exemple",
+    "tr": "Örnek malzemenin ısıl genleşme katsayısını koru",
+    "zh": "保留示例材料的热膨胀系数",
+    "it": "Conservare il coefficiente termico del materiale dell’esempio",
+    "hi": "उदाहरण की सामग्री का तापीय प्रसार गुणांक सुरक्षित रखें",
+    "ar": "الحفاظ على معامل التمدد الحراري لمادة المثال",
+    "hu": "A példaanyag hőtágulási együtthatójának megőrzése",
+    "id": "Pertahankan koefisien termal material contoh",
+    "ja": "サンプル材料の熱膨張係数を保持",
+    "ko": "예제 재료의 열팽창계수 유지",
+    "ru": "Сохранение коэффициента теплового расширения материала примера"
+  },
+  "explanation": {
+    "en": "If the project came from an example, compare the first material’s thermal expansion coefficient with the source example. Earlier example loaders could copy the default material’s coefficient when the example omitted it. For other projects verify the coefficient against the material specification.",
+    "es": "Si el proyecto proviene de un ejemplo, compará el coeficiente de dilatación del primer material con el ejemplo original. Antes podía heredarse el del material predeterminado cuando el ejemplo lo omitía. En otros proyectos verificá el valor con la especificación del material.",
+    "pt": "Se o projeto veio de um exemplo, compare o coeficiente de dilatação do primeiro material com o exemplo original. Antes, quando o exemplo omitia esse valor, podia ser usado o do material padrão. Nos demais projetos, confira a especificação do material.",
+    "de": "Stammt das Projekt aus einem Beispiel, vergleichen Sie den Wärmeausdehnungskoeffizienten des ersten Werkstoffs mit dem Originalbeispiel. Früher konnte ein fehlender Wert vom Standardwerkstoff übernommen werden. Prüfen Sie den Wert bei anderen Projekten anhand der Werkstoffdaten.",
+    "fr": "Si le projet provient d’un exemple, comparez le coefficient de dilatation du premier matériau avec l’exemple d’origine. Une valeur omise pouvait être remplacée par celle du matériau par défaut. Pour les autres projets, vérifiez la fiche du matériau.",
+    "tr": "Proje bir örnekten oluşturulduysa ilk malzemenin ısıl genleşme katsayısını özgün örnekle karşılaştırın. Önceki sürümler örnekte belirtilmeyen katsayıyı varsayılan malzemeden alabiliyordu. Diğer projelerde katsayıyı malzeme verileriyle doğrulayın.",
+    "zh": "如果项目源自示例，请对照原始示例核查第一种材料的热膨胀系数。早期版本可能会将示例省略的系数替换为默认材料的数值。其他项目请对照材料规格核实。",
+    "it": "Se il progetto deriva da un esempio, confrontare il coefficiente di dilatazione del primo materiale con l’esempio originale. Se il valore mancava, le versioni precedenti potevano usare quello del materiale predefinito. Negli altri progetti verificare la specifica del materiale.",
+    "hi": "यदि परियोजना किसी उदाहरण पर आधारित है, तो पहली सामग्री के तापीय प्रसार गुणांक की मूल उदाहरण से तुलना करें। पुराने संस्करण उदाहरण में मान न दिए जाने पर डिफ़ॉल्ट सामग्री का गुणांक ले सकते थे। अन्य परियोजनाओं में सामग्री के विनिर्देश से जाँचें।",
+    "ar": "إذا كان المشروع مأخوذاً من مثال، فقارن معامل التمدد الحراري للمادة الأولى بالمثال الأصلي. كانت الإصدارات السابقة قد تنسخ معامل المادة الافتراضية إذا أغفله المثال. وفي المشاريع الأخرى تحقق من مواصفات المادة.",
+    "hu": "Ha a projekt példából származik, hasonlítsa össze az első anyag hőtágulási együtthatóját az eredeti példával. Régebben a hiányzó értéket az alapértelmezett anyagból vehette át a program. Más projektekben ellenőrizze az anyag adatlapját.",
+    "id": "Jika proyek berasal dari contoh, bandingkan koefisien muai termal material pertama dengan contoh aslinya. Versi terdahulu dapat menyalin koefisien material bawaan jika contoh tidak mencantumkannya. Untuk proyek lain, periksa spesifikasi material.",
+    "ja": "プロジェクトがサンプルに由来する場合は、最初の材料の熱膨張係数を元のサンプルと照合してください。以前の版では、省略された係数に既定材料の値が入ることがありました。その他のプロジェクトでは材料仕様書で確認してください。",
+    "ko": "예제에서 만든 프로젝트라면 첫 번째 재료의 열팽창계수를 원본 예제와 비교하세요. 이전 버전에서는 예제에서 생략한 계수에 기본 재료의 값이 들어갈 수 있었습니다. 그 밖의 프로젝트에서는 재료 사양을 확인하세요.",
+    "ru": "Если проект создан по примеру, сравните коэффициент теплового расширения первого материала с исходным примером. Раньше при отсутствии коэффициента в примере могло подставляться значение материала по умолчанию. Для остальных проектов сверьтесь со спецификацией материала."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-fixture-material-thermal-default.md",
+    "heading": "Preserve the fixture material's thermal coefficient"
+  }
+}

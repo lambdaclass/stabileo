@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { initSolver, hasCertifyExport, certifyLinear2D, certifyLinear3D, solveBuckling, certifyBuckling2D } from '../wasm-solver';
-import { roundDirected, formatBound, formatLambda } from '../../utils/certificate-format';
+import { roundDirected, formatBound, formatLambda, formatDirected, formatEnclosure, formatSeparated } from '../../utils/certificate-format';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -107,6 +107,42 @@ describe('a printed bound is still a bound', () => {
     expect(roundDirected(1.239, 'down', 3)).toBe(1.23);
     expect(roundDirected(3, 'down', 4)).toBe(3);
     expect(roundDirected(3, 'up', 4)).toBe(3);
+  });
+
+  const DIRECTED_SIGS = [3, 4, 6, 17];
+  const EXTREME_MAGNITUDES = [5e-324, 1e-322, 1e-320, 1e-310, 1e-308, 1e-300, 1e-291, 1e-290, 1e-200, 1, 1e200, 1e307, 1.7e308, Number.MAX_VALUE];
+
+  it('never turns a finite value into NaN, and keeps the rounding direction at every magnitude', () => {
+    for (const m of EXTREME_MAGNITUDES) {
+      for (const x of [m, -m]) {
+        for (const sig of DIRECTED_SIGS) {
+          const up = roundDirected(x, 'up', sig);
+          const down = roundDirected(x, 'down', sig);
+          expect(Number.isNaN(up), `up ${x} sig ${sig}`).toBe(false);
+          expect(Number.isNaN(down), `down ${x} sig ${sig}`).toBe(false);
+          expect(up >= x, `up ${x} sig ${sig} gave ${up}`).toBe(true);
+          expect(down <= x, `down ${x} sig ${sig} gave ${down}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('prints no NaN or Infinity for any finite bound', () => {
+    const printed = EXTREME_MAGNITUDES.flatMap((m) => [m, -m]).flatMap((x) => [
+      formatBound(Math.abs(x)),
+      formatLambda(x, 'up'),
+      formatLambda(x, 'down'),
+      formatDirected(x, 'up'),
+      formatDirected(x, 'down'),
+      formatEnclosure(-Math.abs(x), Math.abs(x)),
+      ...formatSeparated(Math.abs(x), Math.abs(x) / 2),
+    ]);
+    for (const text of printed) expect(text).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('bounds a vanishing truss moment certificate instead of printing NaN', () => {
+    expect(formatBound(Number.MIN_VALUE)).not.toMatch(/NaN/);
+    expect(Number(formatBound(Number.MIN_VALUE))).toBeGreaterThanOrEqual(Number.MIN_VALUE);
   });
 
   it('formats', () => {
