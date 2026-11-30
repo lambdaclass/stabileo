@@ -16896,6 +16896,7 @@ const pt: Translations = {
   "rcSheets.u.capTie": "Vigas de travamento entre blocos: não verificadas, as vigas entre blocos não são dimensionadas",
   "rcSheets.u.flange": "Mesa de laje não verificada: a malha da laje não estabelece se há laje junto à viga",
   "rcSheets.u.footColumnLift": "Pilar que puxa a sapata para cima enquanto o total a comprime: tração nas esperas, apoio local e flexão sob ele não verificados",
+  "rcSheets.u.capStmStrut": "Bielas do bloco: não verificadas, a força de cada biela contra sua área efetiva não é verificada",
   "rcSheets.s.pileSpec": "Estacas",
   "rcSheets.s.pileLoads": "Cargas de serviço nas estacas",
   "rcSheets.s.pileBars": "Armadura da estaca",

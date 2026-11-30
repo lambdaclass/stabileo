@@ -23,7 +23,7 @@ const demand = (N: number): FootingDemand => ({
 const strut = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.filter((v) => v.label === 'rcSheets.u.capStmStrut').map((v) => [v.ok, v.demand]);
 
 describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s deep pile cap does not pass struts it never checks', (code) => {
-  it.skip('known wrong result: #2670: the strut line fails as not verified, with the strut angle', () => {
+  it('the strut line fails as not verified, with the strut angle', () => {
     const r = rulesFor(code).footingRow(demand(700), ctx, undefined, fmt);
     const t = r.cap!.stm!;
     expect(strut(r)).toEqual([[false, `θ = ${fmt(t.theta, 1)}°`]]);
@@ -37,6 +37,6 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s deep pile ca
   });
 });
 
-it.skip('known wrong result: #2670: every offered locale says the struts are not verified', () => {
+it('every offered locale says the struts are not verified', () => {
   for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.capStmStrut'], l).toBeTruthy();
 });

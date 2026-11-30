@@ -17090,6 +17090,7 @@ const de: Translations = {
   "rcSheets.u.capTie": "Zerrbalken zwischen Pfahlkopfplatten: nicht nachgewiesen, Zerrbalken zwischen Pfahlkopfplatten werden nicht bemessen",
   "rcSheets.u.flange": "Plattenbalkengurt nicht nachgewiesen: das Netz der Platte legt nicht fest, ob neben dem Balken eine Platte liegt",
   "rcSheets.u.footColumnLift": "Stütze, die am Fundament zieht, während die Summe es andrückt: Zug in den Anschlussstäben, örtliche Pressung und Biegung darunter nicht nachgewiesen",
+  "rcSheets.u.capStmStrut": "Druckstreben der Pfahlkopfplatte: nicht nachgewiesen, die Kraft jeder Strebe gegenüber ihrer wirksamen Fläche wird nicht geprüft",
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",
   "rcSheets.s.pileBars": "Bewehrung des Pfahls",

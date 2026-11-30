@@ -16829,6 +16829,7 @@ const zh: Translations = {
   "rcSheets.u.capTie": "承台之间的拉梁：未验算，承台之间的拉梁未设计",
   "rcSheets.u.flange": "楼板翼缘未验算：楼板网格无法确定梁旁是否有楼板",
   "rcSheets.u.footColumnLift": "总荷载下压基础时向上拉拔基础的柱：插筋受拉、局部承压及其下方受弯未验算",
+  "rcSheets.u.capStmStrut": "承台压杆：未验算，未按有效面积校核各压杆的内力",
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",
   "rcSheets.s.pileBars": "桩的钢筋",

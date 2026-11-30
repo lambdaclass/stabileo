@@ -17243,6 +17243,7 @@ const es: Record<string, string> = {
   "rcSheets.u.capTie": "Riostras entre cabezales: no verificadas, las riostras entre cabezales no se dimensionan",
   "rcSheets.u.flange": "Ala de losa no verificada: la malla de la losa no establece si hay losa junto a la viga",
   "rcSheets.u.footColumnLift": "Columna que tira hacia arriba de la base mientras el total la comprime: tracción en los pelos, apoyo local y flexión bajo ella no verificados",
+  "rcSheets.u.capStmStrut": "Bielas del cabezal: no verificadas, la fuerza de cada biela contra su área efectiva no se comprueba",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
   "rcSheets.s.pileBars": "Armadura del pilote",

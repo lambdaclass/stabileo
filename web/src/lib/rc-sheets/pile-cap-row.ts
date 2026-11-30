@@ -106,6 +106,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     out.push(check('rcSheets.v.capStmAngle', t.theta >= 25 - 1e-9, { clause: '§23.2.7', demand: `θ = ${fmt(t.theta, 1)}°`, capacity: '≥ 25°' }));
     out.push(check('rcSheets.v.capStmNodeColumn', t.node.column <= t.node.columnCap + 1e-6, { clause: '§23.9.1', demand: kn(t.node.column), capacity: kn(t.node.columnCap), ratio: ratioOf(t.node.column, t.node.columnCap) }));
     out.push(check('rcSheets.v.capStmNodePile', t.node.pile <= t.node.pileCap + 1e-6, { clause: '§23.4.3, §23.9.1', demand: kn(t.node.pile), capacity: kn(t.node.pileCap), ratio: ratioOf(t.node.pile, t.node.pileCap) }));
+    out.push(check('rcSheets.u.capStmStrut', false, { demand: `θ = ${fmt(t.theta, 1)}°` }));
   }
   for (const x of [r.x, r.y]) {
     const X = x.dir.toUpperCase(), m = x.dir === 'x' ? a.x : a.y;
