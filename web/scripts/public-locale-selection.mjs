@@ -129,12 +129,46 @@ function isPreloadWrapper(fn, parent) {
     && parent.callee.type === 'Identifier' && parent.callee.name === '__vitePreload';
 }
 
+function startupReach(ast) {
+  const parents = new Map();
+  walk(ast, (node, ancestors) => parents.set(node, ancestors.at(-1)));
+  const enclosing = node => {
+    for (let child = node, parent = parents.get(node); parent; child = parent, parent = parents.get(parent)) {
+      if (functionTypes.has(parent.type) && !isPreloadWrapper(parent, parents.get(parent))) return parent;
+    }
+    return null;
+  };
+  const visiting = new Set();
+  const runs = fn => {
+    if (visiting.has(fn)) return false;
+    visiting.add(fn);
+    const result = invoked(fn);
+    visiting.delete(fn);
+    return result;
+  };
+  const inStartup = node => {
+    const fn = enclosing(node);
+    return fn === null || runs(fn);
+  };
+  const invoked = fn => {
+    const parent = parents.get(fn);
+    if (parent?.type === 'CallExpression' || parent?.type === 'NewExpression') return inStartup(parent);
+    const name = fn.type === 'FunctionDeclaration' ? fn.id?.name
+      : parent?.type === 'VariableDeclarator' && parent.init === fn && parent.id.type === 'Identifier' ? parent.id.name : null;
+    if (!name) return false;
+    return identifiers(ast, name).some(use => use.node !== fn.id && use.node !== parent.id && inStartup(use.node));
+  };
+  return inStartup;
+}
+
 function isOnDemandExportModule(id, info, moduleInfo) {
   if (!exportActionModule.test(id) || info.importers.length || !info.dynamicImporters.length) return false;
   return info.dynamicImporters.every(importer => {
+    const ast = moduleInfo(importer).ast;
+    const inStartup = startupReach(ast);
     let startup = false;
-    walk(moduleInfo(importer).ast, (node, ancestors) => {
-      if (node.type === 'ImportExpression' && !ancestors.some((ancestor, index) => functionTypes.has(ancestor.type) && !isPreloadWrapper(ancestor, ancestors[index - 1]))) startup = true;
+    walk(ast, node => {
+      if (node.type === 'ImportExpression' && inStartup(node)) startup = true;
     });
     return !startup;
   });

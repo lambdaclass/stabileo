@@ -379,6 +379,11 @@ function exportRoute(t, calls, path = 'src/lib/i18n/export-locale.js', body = ex
   return fixture;
 }
 
+test('an export action in a named function that only an event handler calls selects no startup dictionary', t => {
+  const calls = " function exportIn(loc) { return import('./lib/i18n/export-locale.js').then(m => m.ensureExport(loc)); } globalThis.exportPdf = (loc) => exportIn(loc);";
+  assert.deepEqual(landingAlternatives(exportRoute(t, calls)), ['it', 'nl']);
+});
+
 test('an export loading its locale from the on-demand export module selects no startup dictionary', t => {
   const fixture = exportRoute(t, exportAction);
   assert.deepEqual(landingAlternatives(fixture), ['it', 'nl']);
@@ -392,6 +397,11 @@ for (const [site, calls, path, body] of [
   ['the same call from a module that is not the export module', exportAction.replace('export-locale', 'export-other'), 'src/lib/i18n/export-other.js'],
   ['the export module also imported statically', exportAction + " import './lib/i18n/export-locale.js';"],
   ['the export module imported at startup', " import('./lib/i18n/export-locale.js').then(m => m.ensureExport(globalThis.locale));"],
+  ['the export module imported from a function called at startup', " function bootExport() { return import('./lib/i18n/export-locale.js').then(m => m.ensureExport('nl')); } bootExport();"],
+  ['the export module imported from an arrow called at startup', " const bootExport = () => import('./lib/i18n/export-locale.js').then(m => m.ensureExport('nl')); bootExport();"],
+  ['the export module imported from an immediately invoked function', " (() => import('./lib/i18n/export-locale.js').then(m => m.ensureExport('nl')))();"],
+  ['the export module imported from a function a startup function calls', " function loadExport() { return import('./lib/i18n/export-locale.js').then(m => m.ensureExport('nl')); } function startExport() { return loadExport(); } startExport();"],
+  ['the export module imported from a callback run at startup', " Promise.resolve().then(() => import('./lib/i18n/export-locale.js')).then(m => m.ensureExport('nl'));"],
   ['the export module selecting an untraced locale', exportAction, undefined, "import { choose } from '../../select.js'; export function ensureExport(locale) { return choose(globalThis.locale); }"],
   ['the export module selecting a second parameter', exportAction, undefined, "import { choose } from '../../select.js'; export function ensureExport(key, locale) { return choose(locale); }"],
 ]) {
