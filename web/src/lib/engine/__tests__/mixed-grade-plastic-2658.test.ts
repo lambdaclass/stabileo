@@ -94,8 +94,8 @@ it.each([0, -1, NaN, Infinity])('known wrong result: #1927 — a declared yield 
   const { loaded } = cantilevers('2d', 355);
   const element = modelStore.elements.get(loaded)!;
   const original = modelStore.materials.get(element.materialId)!;
-  const input = modelStore.buildSolverInput(false)!;
   modelStore.materials.set(element.materialId, { ...original, fy });
+  const input = modelStore.buildSolverInput(false)!;
   const teaching = () => mpOfContext({ input } as Parameters<typeof mpOfContext>[0]);
   const pro = () => plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements);
   for (const run of [teaching, pro, runPlasticCollapse]) expect.soft(run).toThrow(/member|element|barra/i);
