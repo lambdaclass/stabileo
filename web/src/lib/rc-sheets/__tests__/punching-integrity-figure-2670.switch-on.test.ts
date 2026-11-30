@@ -15,7 +15,7 @@ const d: PunchingDemand = {
 };
 
 describe('#2670 the punching figure draws only integrity bars that were measured', () => {
-  it.skip('known wrong result: #2670: leaves the integrity bars out of the figure when the plan gave none', () => {
+  it('leaves the integrity bars out of the figure when the plan gave none', () => {
     const r = punchingRow(d, { fc: 25, fy: 420, cover: 0.025, topBarDia: 12 }, makeFmt(','));
     expect(r.figure).toBeDefined();
     expect(r.figure!.integrity).toBeUndefined();

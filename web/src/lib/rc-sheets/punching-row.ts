@@ -79,7 +79,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     rows: r.contributions.map((k) => ({ combo: k.combinationName, values: [fmt(k.axialStep, 1), fmt(k.unbalancedMoment, 1), fmt(k.Vu, 1)], ratio: k.utilization, ok: k.status === 'OK' })),
   };
   const p = r.perimeter;
-  const integrity = c.integrity ? { x: c.integrity.x, y: c.integrity.y, dia: c.integrity.dia } : { x: INTEGRITY_BARS, y: INTEGRITY_BARS, dia: c.topBarDia };
+  const integrity = c.integrity ? { x: c.integrity.x, y: c.integrity.y, dia: c.integrity.dia } : undefined;
   const integrityRequired = c.integrity?.required ?? INTEGRITY_BARS;
   const steps: StepGroup[] = [{
     title: 'rcSheets.g.punching',
@@ -91,7 +91,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
         { label: 'rcSheets.s.punchVc', formula: "φvc = φ·min(0.33; 0.17(1 + 2/β); 0.083(2 + αs·d/bo))·λs·√f'c", value: `φVc = ${fmt(r.phiVc)} kN` },
       ] : []),
       { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A; vu = Vu/(bo·d) + γv·Mu·c/Jc', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
-      { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity.dia} (X) · ${integrityRequired} Ø${integrity.dia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
+      { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (X) · ${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
       { label: 'rcSheets.s.punchScope', value: '' },
     ],
   }];
@@ -102,7 +102,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     status: unsupported ? 'none' : verifications.every((v) => v.ok) ? 'ok' : 'fail', steps, isAdopted: true,
     ...(p && position.position ? { figure: {
       b: d.joint.b, h: d.joint.h, d: p.d, offset: p.halfX - d.joint.b / 2, rounded: false, bo: p.bo, clause: '§22.6.4.1',
-      position: position.position, openBearingDeg: position.openBearingDeg, integrity,
+      position: position.position, openBearingDeg: position.openBearingDeg, ...(integrity ? { integrity } : {}),
       ...(r.reinforcement ? { reinforcement: { legDiameter: r.reinforcement.legDiameter, legs: r.reinforcement.legs, spacing: r.reinforcement.spacing, lines: r.reinforcement.lines, extent: r.reinforcement.extent, overCeiling: r.reinforcement.overCeiling, clause: '§22.6.7' } } : {}),
     } satisfies PunchingFigure } : {}),
   };
