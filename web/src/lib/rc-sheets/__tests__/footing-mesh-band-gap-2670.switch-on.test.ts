@@ -5,7 +5,7 @@ import { barArea } from '../bars';
 const gaps = (p: number[]) => p.slice(1).map((x, i) => x - p[i]!);
 
 describe('§25.2.1: the band and the outer mesh of a short direction keep a bar pitch apart', () => {
-  it.skip('known wrong result: #2670 a 2,00 × 2,18 m footing lays no outer bar 7 mm from the band\'s end bar', () => {
+  it('a 2,00 × 2,18 m footing lays no outer bar 7 mm from the band\'s end bar', () => {
     const a = { B: 2, L: 2.18, ex: 0, ey: 0 }, m = { dia: 16, spacing: 0.1, outer: 0.2 };
     const s = meshSpan('x', a, m, 0.075);
     expect(s.band).toBeDefined();
@@ -14,7 +14,7 @@ describe('§25.2.1: the band and the outer mesh of a short direction keep a bar 
     expect(s.positions[0]).toBeGreaterThanOrEqual(-1.09 + 0.075 + 0.008 - 1e-9);
   });
 
-  it.skip('known wrong result: #2670 an outer strip just wider than its spacing is not split below a bar pitch', () => {
+  it('an outer strip just wider than its spacing is not split below a bar pitch', () => {
     const a = { B: 2, L: 2.326, ex: 0, ey: 0 }, m = { dia: 16, spacing: 0.1, outer: 0.075 };
     const s = meshSpan('x', a, m, 0.075);
     expect(s.band!.lo - s.positions[0]!).toBeCloseTo(0.08, 9);

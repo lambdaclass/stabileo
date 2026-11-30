@@ -28,6 +28,13 @@ const evenly = (lo: number, hi: number, s: number): number[] => {
   return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
 };
 
+const pitched = (lo: number, hi: number, s: number, pitch: number): number[] => {
+  const gap = hi - lo;
+  if (gap < pitch - 1e-9) return [lo];
+  const n = Math.ceil(gap / s - 1e-9);
+  return evenly(lo, hi, gap / n < pitch - 1e-9 ? gap / Math.max(1, Math.floor(gap / pitch + 1e-9)) : s);
+};
+
 /** The bars of a layer laid across its footing: every bar within the cover, at most `spacing` apart, or `outer` apart outside the band. */
 export function meshSpan(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'>, m: FootingMesh, cover: number): MeshSpan {
   if (!(m.dia > 0) || !(m.spacing > 0)) return { positions: [], inBand: 0 };
@@ -37,9 +44,9 @@ export function meshSpan(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex
   if (!isBanded(dir, a.B, a.L) || !(m.outer && m.outer > 0)) return { positions: evenly(lo, hi, m.spacing), inBand: 0 };
   const width = Math.min(a.B, a.L), centre = dir === 'x' ? -a.ey : -a.ex;
   const b0 = Math.max(lo, centre - width / 2), b1 = Math.min(hi, centre + width / 2);
-  const band = evenly(b0, b1, m.spacing);
-  const below = b0 - lo > 1e-6 ? evenly(lo, b0, m.outer).slice(0, -1) : [];
-  const above = hi - b1 > 1e-6 ? evenly(b1, hi, m.outer).slice(1) : [];
+  const band = evenly(b0, b1, m.spacing), pitch = barPitch(m.dia);
+  const below = b0 - lo > 1e-6 ? pitched(lo, b0, m.outer, pitch).slice(0, -1) : [];
+  const above = hi - b1 > 1e-6 ? pitched(b1, hi, m.outer, pitch).slice(1) : [];
   return { positions: [...below, ...band, ...above], inBand: band.length, band: { lo: b0, hi: b1 } };
 }
 
