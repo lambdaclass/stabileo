@@ -17,6 +17,9 @@ import { bvbsLegs, scheduleBvbs, shapeText } from '../schedule/exports';
 import { TS500_LINE } from '../ts500/line';
 import { rulesFor } from '../codes';
 import { twoSpanLine } from '../plans/__tests__/fixtures';
+import { lineBars3d } from '../rebar-3d-lines';
+import { bar3dLength, WORLD } from '../rebar-3d-geometry';
+import { scheduleElements } from '../schedule/pieces';
 
 const fmt = makeFmt('.');
 const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
@@ -222,6 +225,29 @@ describe('stirrups', () => {
 describe('a line longer than a stock bar', () => {
   const { line } = lineOf([{ L: 6, h: 0.55 }, { L: 6, h: 0.55 }, { L: 6, h: 0.55 }]);
   const cont = line.bars.filter((b) => b.kind === 'continuous');
+
+  it.skip('known wrong result: #2670 draws in 3D the same lapped pieces the schedule cuts, one per stock length', () => {
+    const R = rulesFor('cirsoc201-2025').bends;
+    const lengths = (xs: number[]) => xs.map((v) => v * 1000).sort((p, q) => p - q);
+    const scheduled = new Map<string, number[]>(), drawn = new Map<string, number[]>();
+    for (const p of scheduleElements({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 })[0]!.pieces) {
+      if (p.kind !== 'continuous') continue;
+      const k = String(p.shape.dia);
+      scheduled.set(k, [...(scheduled.get(k) ?? []), ...Array.from({ length: p.count }, () => developedLength(p.shape))]);
+    }
+    for (const b of lineBars3d(line, WORLD, R, { element: line.key, rows: [], family: 'beam' })) {
+      if (b.kind !== 'continuous') continue;
+      const k = String(b.dia);
+      drawn.set(k, [...(drawn.get(k) ?? []), bar3dLength(b)]);
+    }
+    expect(scheduled.size).toBeGreaterThan(0);
+    for (const [k, xs] of scheduled) {
+      const a = lengths(xs), b = lengths(drawn.get(k) ?? []);
+      expect(b.length).toBe(a.length);
+      a.forEach((v, i) => expect(Math.abs(v - b[i]!)).toBeLessThanOrEqual(1));
+      expect(Math.max(...xs)).toBeLessThanOrEqual(12 + 1e-9);
+    }
+  });
 
   it('laps its continuous bars into pieces no longer than 12 m, the laps in their length and weight', () => {
     for (const b of cont) {
