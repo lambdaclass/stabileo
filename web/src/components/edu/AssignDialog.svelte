@@ -7,6 +7,7 @@
   import type { EduExerciseSpec } from './exercise-spec';
   import { exerciseEnvelope } from './exam-grading';
   import { fromLocalInput, toLocalInput } from './exam-time';
+  import { assignmentProblem } from './assignment-form';
 
   interface Props {
     /** The exercise to assign; absent when editing one that exists. */
@@ -32,17 +33,16 @@
   const link = $derived(created ? `${location.origin}${examPath(created.code)}` : '');
 
   function validationProblem() {
-    const name = title.trim();
-    if (!name || Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name)).length > 120) return t('exam.assign.errTitle');
-    if (!Number.isInteger(duration) || duration < 1 || duration > 600) return t('exam.assign.errDuration');
-    const o = fromLocalInput(opens, editing?.opens_at);
-    const c = fromLocalInput(closes, editing?.closes_at);
-    if (invalidOpens || (opens && !o)) return t('exam.assign.errInvalid');
-    if (invalidCloses || (closes && !c)) return t('exam.assign.errCloses');
-    if (o && c && Date.parse(c) <= Date.parse(o)) return t('exam.assign.errOrder');
-    if (!o && c && Date.parse(c) <= Date.now()) return t('exam.assign.errOrder');
-    if (reveal === 'after_close' && !c) return t('exam.assign.errRevealNeedsClose');
-    return '';
+    const messages = {
+      errTitle: t('exam.assign.errTitle'),
+      errDuration: t('exam.assign.errDuration'),
+      errInvalid: t('exam.assign.errInvalid'),
+      errCloses: t('exam.assign.errCloses'),
+      errOrder: t('exam.assign.errOrder'),
+      errRevealNeedsClose: t('exam.assign.errRevealNeedsClose'),
+    };
+    const p = assignmentProblem({ title, duration, opens, closes, reveal, invalidOpens, invalidCloses }, editing);
+    return p ? messages[p] : '';
   }
   const problem = $derived(validationProblem());
 
