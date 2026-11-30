@@ -169,13 +169,20 @@ export function footingTensionCombos(d: FootingDemand): string[] {
   });
 }
 
+function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
+  const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
+  if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
+  const line = check('rcSheets.v.footNoService', false, { clause: d.piles ? '§13.4.1.1' : '§13.3.1.1', demand: [...new Set(unloaded)].join(', ') });
+  return { ...row, status: 'fail', verifications: [line, ...row.verifications] };
+}
+
 export function footingRowFor(code: FootingRowCode): FootingRowFn {
   const memo = designMemo<FootingRow>();
   const design = designOf(code);
   return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => {
     const designed = design(d, c, adopted, fmt, cap);
     const { read, missing } = footingCombosRead(d);
-    const forced = designed.status === 'none' ? designed : withMissingForces(designed, missing, read);
+    const forced = designed.status === 'none' ? designed : withMissingService(withMissingForces(designed, missing, read), d);
     const tension = forced.status === 'none' ? [] : footingTensionCombos(d);
     const row = tension.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] } : forced;
     const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
