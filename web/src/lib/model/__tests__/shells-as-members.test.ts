@@ -73,13 +73,13 @@ describe('shells read as members for Basic', () => {
   beforeEach(() => { modelStore.clear(); });
 
   it('a flat slab becomes a grillage along its mesh, and the columns carry every kilonewton of it', () => {
-    const c = shellsAsMembers(slabOnColumns(), { on: true, caseId: 1 });
+    const c = shellsAsMembers(slabOnColumns());
     expect(c.slabShells).toBe(4);
     expect(c.strips).toBe(12);
     expect(c.snapshot.quads).toEqual([]);
     expect(c.snapshot.loads.some((l) => l.type === 'surface3d')).toBe(false);
-    const stripMaterial = c.snapshot.materials.find(([, m]) => m.rho === 0);
-    expect(stripMaterial, 'the strips weigh nothing: the slab weight is a load').toBeTruthy();
+    const stripRho = c.snapshot.materials.map(([, m]) => m.rho).filter((rho) => rho !== 25);
+    expect(stripRho, 'the strips weigh the slab: two directions, each over the whole of it, at half its density').toEqual([12.5]);
 
     const r = solveBasic3D(c.snapshot, true);
     const sumFz = r.reactions.reduce((acc, x) => acc + x.fz, 0);
@@ -87,14 +87,37 @@ describe('shells read as members for Basic', () => {
     expect(sumFz).toBeCloseTo(slabLoad + slabWeight + columns, 6);
   });
 
-  it('without self-weight the slab adds only its load', () => {
-    const c = shellsAsMembers(slabOnColumns(), { on: false, caseId: null });
+  it('the slab weight follows the self-weight switch after the conversion, as every member weight does', () => {
+    const c = shellsAsMembers(slabOnColumns());
     const r = solveBasic3D(c.snapshot, false);
     expect(r.reactions.reduce((acc, x) => acc + x.fz, 0)).toBeCloseTo(80, 6);
   });
 
+  it('a pressure that grows across the slab keeps its resultant where it was', () => {
+    const s = slabOnColumns();
+    const x = new Map(s.nodes.map(([id, n]) => [id, n.x]));
+    const quads = new Map(s.quads!.map(([id, q]) => [id, q]));
+    s.loads = s.loads.map((l) => ({ ...l, data: { ...l.data, qNodes: quads.get(l.data.quadId as number)!.nodes.map((n) => 2.5 * x.get(n)!) } }));
+    const c = shellsAsMembers(s);
+    const at = new Map(c.snapshot.nodes.map(([id, n]) => [id, n.x]));
+    const members = new Map(c.snapshot.elements.map(([id, e]) => [id, e]));
+    let force = 0, moment = 0;
+    for (const l of c.snapshot.loads) {
+      if (l.type !== 'distributed3d') continue;
+      const e = members.get(l.data.elementId as number)!;
+      const [xi, xj] = [at.get(e.nodeI)!, at.get(e.nodeJ)!];
+      const yi = s.nodes.find(([id]) => id === e.nodeI)![1].y, yj = s.nodes.find(([id]) => id === e.nodeJ)![1].y;
+      const L = Math.hypot(xj - xi, yj - yi);
+      const [qi, qj] = [l.data.qZI as number, l.data.qZJ as number];
+      force += (qi + qj) * L / 2;
+      moment += L * (qi * (2 * xi + xj) + qj * (xi + 2 * xj)) / 6;
+    }
+    expect(force).toBeCloseTo(-80, 6);
+    expect(moment / force, 'the resultant stays at two thirds of the span').toBeCloseTo(8 / 3, 6);
+  });
+
   it('where a beam runs along a slab edge, the strip joins it as a T section instead of doubling it', () => {
-    const plain = shellsAsMembers(slabOnColumns(true), { on: true, caseId: 1 });
+    const plain = shellsAsMembers(slabOnColumns(true));
     expect(plain.joined).toBe(4);
     expect(plain.strips).toBe(8);
     const beamNow = plain.snapshot.elements.find(([id]) => id === 40)![1];
@@ -107,7 +130,7 @@ describe('shells read as members for Basic', () => {
   });
 
   it('a wall becomes a wide column with rigid arms to its supports, and its pressure reaches the ground', () => {
-    const c = shellsAsMembers(wallOnFooting(), { on: false, caseId: null });
+    const c = shellsAsMembers(wallOnFooting());
     expect(c.wallShells).toBe(4);
     expect(c.wallColumns).toBe(2);
     expect(c.arms).toBeGreaterThanOrEqual(2);

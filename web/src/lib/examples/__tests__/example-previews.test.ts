@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { EXAMPLES_2D, EXAMPLES_3D } from '../basic-examples';
 import { PRO_EXAMPLES } from '../../data/pro-examples';
 import { getFixture, is2DFixture } from '../../templates/fixture-index';
@@ -7,7 +8,7 @@ import { codeExampleText, type CodeExampleId } from '../../templates/examples';
 import { codeToModel } from '../../model/code/format';
 import { buildPreview, type ExamplePreview, type PreviewSource } from '../preview-geometry';
 
-const FILE = 'src/lib/examples/previews.generated.json';
+const FILE = fileURLToPath(new URL('../previews.generated.json', import.meta.url));
 
 type Raw = {
   nodes: PreviewSource['nodes'];
@@ -54,7 +55,7 @@ async function computeAll(): Promise<Record<string, ExamplePreview>> {
 describe('example previews', () => {
   it('cover every example in the gallery and match the models', async () => {
     const computed = await computeAll();
-    if (process.env.UPDATE_EXAMPLE_PREVIEWS === '1' || !existsSync(FILE)) {
+    if (process.env.UPDATE_EXAMPLE_PREVIEWS === '1') {
       writeFileSync(FILE, JSON.stringify(computed) + '\n');
     }
     const stored = JSON.parse(readFileSync(FILE, 'utf8'));

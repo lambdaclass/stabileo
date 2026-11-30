@@ -9,7 +9,7 @@
   let { target, onView, onCopy, onStay }: Props = $props();
 
   const pro = proOnlyContent();
-  const conv = shellsAsMembers(modelStore.snapshot(), { on: false, caseId: null });
+  const conv = shellsAsMembers(modelStore.snapshot());
   const thermal = modelStore.loads.filter((l) => l.type === 'thermalQuad3d').length;
   const simplified = [
     conv.slabShells && tp('downgrade.slabsAsGrillage', { n: conv.slabShells }),

@@ -17,4 +17,10 @@ export const proNav = {
     uiStore.proPanelVisible = true;
   },
   openRegulations() { projectSettings.show('regulations'); },
+  /** A side-panel tab on screen, out from under the project properties when it was asked from there. */
+  showTab(tab: typeof uiStore.proActiveTab) {
+    uiStore.proActiveTab = tab;
+    uiStore.proPanelVisible = true;
+    projectSettings.close();
+  },
 };

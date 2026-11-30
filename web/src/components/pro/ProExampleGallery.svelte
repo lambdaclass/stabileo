@@ -11,14 +11,14 @@
   import ExamplePreview from '../library/ExamplePreview.svelte';
   import { isHeavyExample, type ProExample, type ProExampleGroup } from '../../lib/data/pro-examples';
 
-  type Props = { groups: ProExampleGroup[]; onLoad: (ex: ProExample) => void };
-  let { groups, onLoad }: Props = $props();
+  type Props = { groups: ProExampleGroup[]; onLoad: (ex: ProExample) => void; replaces?: () => boolean };
+  let { groups, onLoad, replaces = () => true }: Props = $props();
 
   let asking = $state<string | null>(null);
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
 
   function choose(ex: ProExample) {
-    if (hasModel() && asking !== ex.id) { asking = ex.id; return; }
+    if (hasModel() && replaces() && asking !== ex.id) { asking = ex.id; return; }
     asking = null;
     onLoad(ex);
   }
