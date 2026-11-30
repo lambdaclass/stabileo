@@ -749,3 +749,41 @@ describe('known wrong result: #1927 — answers another tab saved replace the fo
     expect(panel).toMatch(/\{#key `\$\{session\.attempt\?\.id\}:\$\{session\.restored\}`\}\s*<fieldset[^>]*><EduExerciseView /);
   });
 });
+
+it.skip.each(['stale_revision', 'attempt_submitted'] as const)(
+  'known wrong result: #1927 — an autosave failing with %s after the submit succeeded leaves the attempt submitted', async code => {
+    let reject!: (e: unknown) => void;
+    const { api, d } = deps({ saveAnswers: vi.fn(() => new Promise<Attempt>((_, no) => { reject = no; })) });
+    api.submit.mockImplementationOnce(async (_id: string, body: { answers: Record<string, unknown> }) => {
+      const submitted = attempt({ revision: 1, answers: body.answers, submitted_at: iso(T0), closed: true, reveal_allowed: true });
+      api.attempt.mockResolvedValue(submitted);
+      return submitted;
+    });
+    const s = createExamSession(d);
+    await s.load(EXAM.code);
+    await s.start();
+    s.update(answer('draft'));
+    const save = s.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    s.update(answer('final'));
+    await s.submit();
+    expect(s.phase).toBe('closed');
+    reject(new ApiError(409, code, ''));
+    await save;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect([s.phase, s.unavailable, s.note]).toEqual(['closed', null, null]);
+    expect(api.submit).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('an autosave failing while the attempt is still running is reported as a conflict', async () => {
+  const { api, d } = deps();
+  api.saveAnswers.mockRejectedValueOnce(new ApiError(409, 'stale_revision', ''));
+  api.attempt.mockResolvedValueOnce(attempt({ revision: 3, answers: { answers: answer('other device') } }));
+  const s = createExamSession(d);
+  await s.load(EXAM.code);
+  await s.start();
+  s.update(answer('mine'));
+  await s.flush();
+  expect([s.phase, s.unavailable]).toEqual(['unavailable', 'conflict']);
+});
