@@ -1387,6 +1387,15 @@ it('known wrong result: #2491 classifies thermal combinations independently and 
   for (const extra of [{}, { combinations: [] }]) expect(modelFeatures({ ...snapshot, ...extra } as never).has('uncombinedLoadCases')).toBe(true);
 });
 
+it('marks load cases uncombined while combination rules have produced no combination', async () => {
+  const { modelFeatures } = await import('../model-features');
+  const snapshot = { analysisMode: '2d', elements: [member(1, 1, 'frame')], materials: [[1, STEEL]], loadCases: [{ id: 1, name: 'Dead', type: 'D' }] };
+  const rules = [{ id: 'r1', purpose: 'strength', terms: [{ symbol: 'D', factor: 1.4 }] }];
+  expect(modelFeatures({ ...snapshot, combinationRules: rules } as never).has('uncombinedLoadCases')).toBe(true);
+  expect(modelFeatures({ ...snapshot, combinationRules: rules, combinations: [] } as never).has('uncombinedLoadCases')).toBe(true);
+  expect(modelFeatures({ ...snapshot, combinationRules: rules, combinations: [{ id: 3, factors: [{ caseId: 1, factor: 1.4 }] }] } as never).has('uncombinedLoadCases')).toBe(false);
+});
+
 it('scopes a combination whose repeated rows of a thermal case add up', async () => {
   const { modelFeatures } = await import('../model-features');
   for (const analysisMode of ['2d', '3d']) {
