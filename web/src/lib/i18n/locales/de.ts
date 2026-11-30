@@ -16964,6 +16964,7 @@ const de: Translations = {
   "rcSheets.v.pileUplift": "Kein Pfahl im Gebrauch auf Zug",
   "rcSheets.v.pileTension": "Zugpfahl: Mantelreibung und Bewehrung",
   "rcSheets.v.pileLine": "Die Pfähle nehmen das Moment quer zu ihrer Reihe auf",
+  "rcSheets.v.pileLineClear": "Achse jedes Pfahls mit Abstand zur Grundstücksgrenze",
   "rcSheets.v.capTieOnPiles": "Die Pfahlkopfplatte nimmt ihre Ausmitte über die Pfähle auf: Zugbänder werden nur für Einzelfundamente bemessen",
   "rcSheets.v.pileGroup": "Tragfähigkeit der Pfahlgruppe mit ihrem Wirkungsgrad",
   "rcSheets.v.pileSpacing": "Anzahl der Pfähle und Achsabstand",

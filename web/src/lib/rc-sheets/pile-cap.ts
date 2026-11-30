@@ -86,24 +86,43 @@ export function capBalance(d: FootingDemand): CapBalance[] {
   });
 }
 
+/** The property lines a cap is held at along axis `k`, m in the columns' frame: each anchored column's outer face. */
+export function heldLines(cols: readonly CapColumn[], k: 0 | 1): { lo: number | null; hi: number | null } {
+  const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
+  const lo = cols.filter((c) => (c.demand.edge?.anchor[k] ?? 0) < 0).map((c) => pos(c) - half(c));
+  const hi = cols.filter((c) => (c.demand.edge?.anchor[k] ?? 0) > 0).map((c) => pos(c) + half(c));
+  return { lo: lo.length ? Math.min(...lo) : null, hi: hi.length ? Math.max(...hi) : null };
+}
+
+/** How far a pile's axis stays off a property line, m: the criterion's clearance, and never less than its radius and 10 cm. */
+export const pileLineKeep = (D: number, clear: number): number => Math.max(clear, D / 2 + 0.1);
+
+/** The least distance from a pile's axis to a line the cap is held at, m, inward positive; null with no held line. */
+export function pileLineClearance(cols: readonly CapColumn[], piles: readonly P2[]): number | null {
+  let least: number | null = null;
+  for (const k of [0, 1] as const) {
+    const l = heldLines(cols, k);
+    for (const p of piles) {
+      if (l.lo !== null) least = Math.min(least ?? Infinity, p[k] - l.lo);
+      if (l.hi !== null) least = Math.min(least ?? Infinity, l.hi - p[k]);
+    }
+  }
+  return least;
+}
+
 /** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. */
-export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[] } {
+export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[]; fits: boolean } {
   const N = cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0), 0) || 1;
   const g: P2 = [cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.x, 0) / N, cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.y, 0) / N];
-  const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15, D / 2 + past), keep = Math.max(clear, D / 2 + 0.1);
-  const lines = (k: 0 | 1) => {
-    const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
-    const lo = cols.filter((c) => (c.demand.edge?.anchor[k] ?? 0) < 0).map((c) => pos(c) - half(c));
-    const hi = cols.filter((c) => (c.demand.edge?.anchor[k] ?? 0) > 0).map((c) => pos(c) + half(c));
-    return { lo: lo.length ? Math.min(...lo) : null, hi: hi.length ? Math.max(...hi) : null };
-  };
+  const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15, D / 2 + past), keep = pileLineKeep(D, clear);
   const piles = pattern.map(([x, y]) => [x + g[0], y + g[1]] as P2);
   const ext = { x: { lo: 0, hi: 0 }, y: { lo: 0, hi: 0 } };
+  let fits = true;
   for (const k of [0, 1] as const) {
-    const l = lines(k), ps = piles.map((p) => p[k]);
-    let shift = 0;
-    if (l.hi !== null) shift = Math.min(shift, l.hi - keep - Math.max(...ps));
-    if (l.lo !== null) shift = Math.max(shift, l.lo + keep - Math.min(...ps));
+    const l = heldLines(cols, k), ps = piles.map((p) => p[k]);
+    const least = l.lo !== null ? l.lo + keep - Math.min(...ps) : -Infinity, most = l.hi !== null ? l.hi - keep - Math.max(...ps) : Infinity;
+    if (least > most + 1e-9) fits = false;
+    const shift = least > most ? (least + most) / 2 : Math.min(Math.max(0, least), most);
     piles.forEach((p) => { p[k] += shift; });
     const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
     let lo = Math.min(...piles.map((p) => p[k] - edge), ...cols.map((c) => pos(c) - half(c) - 0.1));
@@ -115,7 +134,7 @@ export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec
     ext[k === 0 ? 'x' : 'y'] = { lo, hi };
   }
   const cx = (ext.x.lo + ext.x.hi) / 2, cy = (ext.y.lo + ext.y.hi) / 2;
-  return { B: r3(ext.x.hi - ext.x.lo), L: r3(ext.y.hi - ext.y.lo), ex: r3(cx), ey: r3(cy), piles: piles.map(([x, y]) => [r3(x - cx), r3(y - cy)] as P2) };
+  return { B: r3(ext.x.hi - ext.x.lo), L: r3(ext.y.hi - ext.y.lo), ex: r3(cx), ey: r3(cy), piles: piles.map(([x, y]) => [r3(x - cx), r3(y - cy)] as P2), fits };
 }
 
 /** Where each column stands from the cap's centroid. */
@@ -209,6 +228,8 @@ export interface CapAnalysis {
   bearing: Array<{ at: string; pu: number; phiBn: number; dowels: ColumnDowelReading | null }>;
   /** The service strap force along each strapped axis, kN, signed as `strapForce`. */
   straps: Partial<Record<Axis, number>>;
+  /** The least distance from a pile's axis to a held property line and the clearance it needs, m; null with no held line. */
+  lineClear: { least: number; keep: number } | null;
 }
 
 /** Every reading of a pile cap with these dimensions, piles and bars (CIRSOC 201 / ACI 318 §13.4, ch. 23). */
@@ -346,13 +367,14 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   return {
     layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
     x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, straps: sv.straps,
+    lineClear: ((least) => (least === null ? null : { least, keep: pileLineKeep(D, cr.footingPileLineClear) }))(pileLineClearance(cols, piles)),
   };
 }
 
 /** Whether the cap holds: every pile under its allowable load and none pulled, service or factored, no moment across a line of piles, the group under its efficiency, each section's shear and punching, the struts and nodes of a deep cap, d ≥ 300 mm (§13.4.6.2), and with its steel its bottom bars anchored. */
 export const capHolds = (r: CapAnalysis, withSteel = true): boolean => {
   const k = r.result;
-  return k.beyond === undefined && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= PILE_UNHELD_TOL
+  return k.beyond === undefined && (!r.lineClear || r.lineClear.least >= r.lineClear.keep - 1e-9) && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= PILE_UNHELD_TOL
     && [r.x, r.y].every((x) => x.top.m <= CAP_TOP_TOL || x.top.phiMn >= x.top.m - 1e-6) && k.group.service <= k.group.capacity + 1e-6
     && k.shear.every((s) => s.vu <= s.phiVc + 1e-6) && k.punching.every((p) => p.vu <= p.phiVc + 1e-6)
     && (!k.stm || (k.stm.theta >= 25 - 1e-9 && k.stm.node.column <= k.stm.node.columnCap + 1e-6 && k.stm.node.pile <= k.stm.node.pileCap + 1e-6))

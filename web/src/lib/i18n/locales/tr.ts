@@ -16965,6 +16965,7 @@ const tr: Translations = {
   "rcSheets.v.pileUplift": "Serviste çekmeye çalışan kazık yok",
   "rcSheets.v.pileTension": "Çekmeye çalışan kazık: gövde sürtünmesi ve donatı",
   "rcSheets.v.pileLine": "Kazıklar dizilerine dik momenti karşılıyor",
+  "rcSheets.v.pileLineClear": "Her kazık ekseni parsel sınırından uzakta",
   "rcSheets.v.capTieOnPiles": "Kazık başlığı dışmerkezliğini kazıklarla karşılar: bağ kirişi yalnızca tekil temeller için boyutlandırılır",
   "rcSheets.v.pileGroup": "Kazık grubunun verimliliğiyle kapasitesi",
   "rcSheets.v.pileSpacing": "Kazık sayısı ve eksenler arası aralık",

@@ -48,7 +48,8 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
         const meshed: CapAdopted = { ...base, ...capMeshes(d, c, base, code), piles: { ...base.piles, bars: { count: pb.count, dia: pb.dia }, hoop: pb.hoop } };
         const tops = capTops(d, c, meshed, code);
         const a: CapAdopted = tops ? { ...meshed, tops } : meshed;
-        last = a;
+        if (plan.fits || !last) last = a;
+        if (!plan.fits) break;
         const r = analyseCap(d, c, a, code), k = r.result;
         const soil = Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && Math.max(k.tension.service, k.tension.factored) <= k.tension.capacity + 1e-6 && k.group.service <= k.group.capacity + 1e-6;
         if (!soil) break;
@@ -92,6 +93,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     ? check('rcSheets.v.pileTension', pullHolds(pull), { clause: withCriterion('§13.4.1.1, §22.4.3'), demand: `T = ${kn(pull.service)} · Tu = ${kn(pull.factored)}`, capacity: `${fmt(pull.share * 100, 0)} %·Qf = ${kn(pull.capacity)} · φAs·fy = ${kn(pull.phiTn)}`, ratio: Math.max(ratioOf(Math.max(pull.service, pull.factored), pull.capacity), ratioOf(pull.factored, pull.phiTn)) })
     : check('rcSheets.v.pileUplift', true, { clause: '§13.4.1.1', demand: `${kn(minS)} · ${kn(r.leastFactored)}`, capacity: '≥ 0 kN' }));
   if (r.unheld > PILE_UNHELD_TOL) out.push(check('rcSheets.v.pileLine', false, { clause: CRITERION, demand: `${fmt(r.unheld, 1)} kN·m`, capacity: '0 kN·m' }));
+  if (r.lineClear) out.push(check('rcSheets.v.pileLineClear', r.lineClear.least >= r.lineClear.keep - 1e-9, { clause: CRITERION, demand: cm(r.lineClear.least), capacity: `≥ ${cm(r.lineClear.keep)}` }));
   if (r.tieAsked) out.push(check('rcSheets.v.capTieOnPiles', true, { clause: CRITERION }));
   out.push(check('rcSheets.v.pileGroup', k.group.service <= k.group.capacity + 1e-6, { clause: CRITERION, demand: kn(k.group.service), capacity: `${fmt(k.efficiency, 2)}·${n}·${kn(k.capacity)} = ${kn(k.group.capacity)}`, ratio: ratioOf(k.group.service, k.group.capacity) }));
   const gap = n > 1 ? Math.min(...a.piles.at.flatMap((p, i) => a.piles.at.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) : Infinity;

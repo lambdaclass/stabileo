@@ -16613,6 +16613,7 @@ const hu: Translations = {
   "rcSheets.v.pileUplift": "Használatban egyik cölöp sem húzott",
   "rcSheets.v.pileTension": "Húzott cölöp: palástsúrlódás és vasalás",
   "rcSheets.v.pileLine": "A cölöpök felveszik a sorukra merőleges nyomatékot",
+  "rcSheets.v.pileLineClear": "Minden cölöp tengelye távol a telekhatártól",
   "rcSheets.v.capTieOnPiles": "A cölöpfej a külpontosságot a cölöpökkel veszi fel: vonóvasat csak talpakhoz méretezünk",
   "rcSheets.v.pileGroup": "A cölöpcsoport teherbírása a hatásfokával",
   "rcSheets.v.pileSpacing": "Cölöpök száma és tengelytávolsága",

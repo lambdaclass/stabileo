@@ -21,12 +21,12 @@ const clearLine = (r: { verifications: { label: string; ok: boolean }[] }) => r.
 const xs = (r: { ex: number; adopted: { piles?: { at: [number, number][] } } }) => r.adopted.piles!.at.map((p) => p[0] + r.ex);
 
 describe('a pile cap held at two property lines along one axis', () => {
-  it.skip('known wrong result: #2670 a pattern wider than the room between the lines does not fit, instead of a second shift undoing the first', () => {
+  it('a pattern wider than the room between the lines does not fit, instead of a second shift undoing the first', () => {
     const plan = capPlan(capColumns(between(1)), [[-0.75, 0], [0.75, 0]], spec, KEEP);
     expect(plan.fits).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 a pattern that fits keeps every pile at least the clearance off both lines', () => {
+  it('a pattern that fits keeps every pile at least the clearance off both lines', () => {
     const plan = capPlan(capColumns(between(1)), [[0, -0.75], [0, 0.75]], spec, KEEP);
     expect(plan.fits).toBe(true);
     for (const p of plan.piles) {
@@ -35,7 +35,7 @@ describe('a pile cap held at two property lines along one axis', () => {
     }
   });
 
-  it.skip('known wrong result: #2670 the proposed cap between the lines prints the clearance line, and holds only with every pile clear of both', () => {
+  it('the proposed cap between the lines prints the clearance line, and holds only with every pile clear of both', () => {
     const r = footingRow(between(1), ctx, undefined, fmt)!;
     expect(clearLine(r)).toHaveLength(1);
     const clear = xs(r).every((x) => x >= -0.25 + KEEP - 1e-9 && x <= 1.25 - KEEP + 1e-9);
@@ -54,22 +54,22 @@ describe('an adopted pile cap at a property line: each pile at least the clearan
     return footingRow(edge, ctx, { ...base.adopted, piles: { ...base.adopted.piles!, at } }, fmt)!;
   };
 
-  it.skip('known wrong result: #2670 the proposed cap prints the line and holds it', () => {
+  it('the proposed cap prints the line and holds it', () => {
     expect(clearLine(base)).toMatchObject([{ ok: true }]);
     expect(Math.max(...xs(base))).toBeLessThanOrEqual(0.25 - KEEP + 1e-9);
   });
 
-  it.skip('known wrong result: #2670 a pile moved 1 cm closer than the clearance fails the line and the cap', () => {
+  it('a pile moved 1 cm closer than the clearance fails the line and the cap', () => {
     const r = moved(0.25 - KEEP + 0.01);
     expect(clearLine(r)).toMatchObject([{ ok: false }]);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 a pile moved past the line fails', () => {
+  it('a pile moved past the line fails', () => {
     expect(clearLine(moved(0.4))).toMatchObject([{ ok: false }]);
   });
 
-  it.skip('known wrong result: #2670 a pile at exactly the clearance holds the line', () => {
+  it('a pile at exactly the clearance holds the line', () => {
     expect(clearLine(moved(0.25 - KEEP))).toMatchObject([{ ok: true }]);
   });
 

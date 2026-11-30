@@ -16770,6 +16770,7 @@ const pt: Translations = {
   "rcSheets.v.pileUplift": "Nenhuma estaca tracionada em serviço",
   "rcSheets.v.pileTension": "Estaca tracionada: atrito do fuste e armadura",
   "rcSheets.v.pileLine": "As estacas resistem ao momento transversal à sua linha",
+  "rcSheets.v.pileLineClear": "Eixo de cada estaca afastado da divisa",
   "rcSheets.v.capTieOnPiles": "O bloco absorve a excentricidade com as estacas: o tirante é dimensionado só para sapatas",
   "rcSheets.v.pileGroup": "Capacidade do grupo de estacas com sua eficiência",
   "rcSheets.v.pileSpacing": "Número de estacas e espaçamento entre eixos",

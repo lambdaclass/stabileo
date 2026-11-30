@@ -17117,6 +17117,7 @@ const es: Record<string, string> = {
   "rcSheets.v.pileUplift": "Ningún pilote traccionado en servicio",
   "rcSheets.v.pileTension": "Pilote traccionado: fricción del fuste y armadura",
   "rcSheets.v.pileLine": "Los pilotes toman el momento transversal a su línea",
+  "rcSheets.v.pileLineClear": "Eje de cada pilote separado de la medianera",
   "rcSheets.v.capTieOnPiles": "El cabezal toma su excentricidad con los pilotes: el tensor se dimensiona sólo para bases",
   "rcSheets.v.pileGroup": "Capacidad del grupo de pilotes con su eficiencia",
   "rcSheets.v.pileSpacing": "Cantidad de pilotes y separación entre ejes",

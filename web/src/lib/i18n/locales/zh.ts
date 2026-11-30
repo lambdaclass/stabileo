@@ -16703,6 +16703,7 @@ const zh: Translations = {
   "rcSheets.v.pileUplift": "正常使用下没有桩受拔",
   "rcSheets.v.pileTension": "受拉桩：桩侧摩阻与配筋",
   "rcSheets.v.pileLine": "桩可承受垂直于其排列线的弯矩",
+  "rcSheets.v.pileLineClear": "每根桩轴线与地界线保持距离",
   "rcSheets.v.capTieOnPiles": "承台由桩承担偏心：拉梁仅为独立基础设计",
   "rcSheets.v.pileGroup": "考虑效率的群桩承载力",
   "rcSheets.v.pileSpacing": "桩数与桩轴线间距",
