@@ -73,31 +73,40 @@ const balancedAxisOf = (g: FootingGroup): Axis | undefined => tiedAxisOf(g) ?? s
 const strapPulls = (cols: readonly Placed[], pick: (d: FootingDemand) => FootingAction | null | undefined, axis: Axis | undefined, lever: number): number[] =>
   cols.map((p) => { const q = axis ? pick(p.demand) : null; return q ? stripStrapPull(p, q, axis!, lever)?.V ?? 0 : 0; });
 
-/** The columns' resultant with each strap's pull added at its column, its moments taken as `summed` takes the columns' own. */
-function withPulls(t: FootingAction, cols: readonly Placed[], pulls: readonly number[], balanced: Axis | undefined): FootingAction {
+/** The resultant with each vertical load added at its place, its moments taken as `summed` takes the columns' own. */
+function withLoads(t: FootingAction, loads: ReadonlyArray<{ x: number; y: number; V: number }>, balanced: Axis | undefined): FootingAction {
   const r = { ...t };
-  cols.forEach((c, i) => {
-    const v = pulls[i]!;
-    r.N += v;
-    if (balanced !== 'x') r.My += v * c.x;
-    if (balanced !== 'y') r.Mx -= v * c.y;
-  });
+  for (const { x, y, V } of loads) {
+    r.N += V;
+    if (balanced !== 'x') r.My += V * x;
+    if (balanced !== 'y') r.Mx -= V * y;
+  }
   return r;
 }
+
+const withPulls = (t: FootingAction, cols: readonly Placed[], pulls: readonly number[], balanced: Axis | undefined): FootingAction =>
+  withLoads(t, cols.map((c, i) => ({ x: c.x, y: c.y, V: pulls[i]! })), balanced);
 
 /** The column's place on the footing as punching reads it. */
 const columnPlan = (a: Pick<FootingAdopted, 'B' | 'L'>, p: Placed): FootingPlan => ({ ...centred(a), xc: p.x, yc: p.y, b: p.b, h: p.h, ...(p.demand.column?.area ? { area: p.demand.column.area } : {}) });
 
-/** The concrete of the drops under the columns, m³. */
-export function dropsVolume(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey' | 'punching'>): number {
-  if (!a.punching) return 0;
-  return placeMembers(g, a).reduce((t, p) => {
+/** Each drop's concrete, m³, at its centre on the footing. */
+function drops(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey' | 'punching'>): Array<{ x: number; y: number; volume: number }> {
+  if (!a.punching) return [];
+  return placeMembers(g, a).flatMap((p) => {
     const dr = a.punching?.[p.demand.key]?.drop;
-    if (!dr) return t;
+    if (!dr) return [];
     const r = dropRect(columnPlan(a, p), dr);
-    return t + Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0) * dr.hd;
-  }, 0);
+    return [{ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, volume: Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0) * dr.hd }];
+  });
 }
+
+/** The concrete of the drops under the columns, m³. */
+export const dropsVolume = (g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey' | 'punching'>): number =>
+  drops(g, a).reduce((t, d) => t + d.volume, 0);
+
+const dropWeights = (g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey' | 'punching'>) =>
+  drops(g, a).map((d) => ({ x: d.x, y: d.y, V: CONCRETE_WEIGHT * d.volume }));
 
 export function groupBearing(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'ex' | 'ey' | 'punching'>): ServiceBearing | null {
   const ref = g.members[0]!;
@@ -105,7 +114,7 @@ export function groupBearing(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' 
   const s = summed(cols, (d) => d.service, 'D + L', balancedAxisOf(g));
   if (!s) return null;
   const pulled = withPulls(s, cols, strapPulls(cols, (d) => d.service, strappedAcross(g), leverOf(ref, a.h)), balancedAxisOf(g));
-  return serviceBearing(centred(a), { ...pulled, N: pulled.N + CONCRETE_WEIGHT * dropsVolume(g, a) }, a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
+  return serviceBearing(centred(a), withLoads(pulled, dropWeights(g, a), balancedAxisOf(g)), a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
 }
 
 /** Column lines along `dir`: the columns' positions across it, clustered within half a metre; a core falls in the band of the line nearest it. */

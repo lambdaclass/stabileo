@@ -15,7 +15,7 @@ const plain = { B: 5, L: 2, h: 0.5, ex: 1.5, ey: 0, x: mesh, y: mesh, tops: { x:
 const dropped = (keys: string[]): FootingAdopted => ({ ...plain, punching: Object.fromEntries(keys.map((k) => [k, { drop: { w: 0.3, hd: 0.4 } }])) } as FootingAdopted);
 
 describe('#2670 a strip\'s drops weigh at their own columns', () => {
-  it.skip('known wrong result: #2670: a drop under one column moves the service resultant toward it', () => {
+  it('known wrong result: #2670: a drop under one column moves the service resultant toward it', () => {
     const a = dropped(['footing:n2']);
     const b = groupBearing(g, a)!;
     const drop = CONCRETE_WEIGHT * dropsVolume(g, a);
