@@ -37,7 +37,7 @@ export interface WallDetail {
   notes: WallDetailNote[];
 }
 
-const family = (code: SheetCode): 'aci' | 'ec2' | 'ts500' => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? 'ec2' : code === 'ts500-2000' ? 'ts500' : 'aci');
+export const wallCodeFamily = (code: SheetCode): 'aci' | 'ec2' | 'ts500' => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? 'ec2' : code === 'ts500-2000' ? 'ts500' : 'aci');
 const floorTo = (x: number, step: number) => Math.round(Math.max(step, Math.floor(x / step + 1e-9) * step) * 1e6) / 1e6;
 /** At most `limit`, on the grid of `step` where `step` fits under it, else on 25 mm: never above the limit. */
 const notAbove = (limit: number, step: number) => (step <= limit + 1e-9 ? floorTo(limit, step) : floorTo(limit, 0.025));
@@ -72,12 +72,12 @@ export function wallTieListCheck(row: WallRow, code: SheetCode): CheckLine | nul
     return null;
   } catch (error) {
     if (!(error instanceof WallTieUnavailable)) throw error;
-    return check('rcSheets.v.tieList', false, { clause: family(code) === 'ec2' ? '9.6.4' : '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
+    return check('rcSheets.v.tieList', false, { clause: wallCodeFamily(code) === 'ec2' ? '9.6.4' : '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
   }
 }
 
 export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
-  const fam = family(code);
+  const fam = wallCodeFamily(code);
   const pick = (minimum: number) => {
     const dia = allowedTie(row, minimum);
     if (dia === null) throw new WallTieUnavailable(minimum);

@@ -45,6 +45,7 @@ import { lineRowStatus, type LineAdopted, type LineLayout } from '../rc-sheets/b
 import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { wallHeights, wallStacks } from '../rc-sheets/wall-stack';
+import { withWallJoint } from '../rc-sheets/wall-joint';
 import type { SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
@@ -765,6 +766,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   feet = withWallFeet(feet, wall);
   const onFootingWalls = new Set(founded ? feet.flatMap((f) => f.pier?.walls ?? []) : []);
   wall.forEach((r, i) => { if (onFootingWalls.has(r.key)) wall[i] = { ...r, onFooting: true }; });
+  wall.forEach((r, i) => { wall[i] = withWallJoint(r, wall, code, fmt); });
   const punching: PunchingRow[] = [];
   const slabStrength = new Map<(typeof D.punching)[number]['slab'], number>();
   for (const d of D.punching) {

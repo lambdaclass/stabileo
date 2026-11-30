@@ -16558,6 +16558,7 @@ const tr: Translations = {
   'designData.opt.off.aggregateTs500': 'TS 500 altında uygulanmaz: kolon çubuk aralığı, metniyle doğrulanana kadar max(1,5·Ø; 40 mm) alınır.',
   "rcSheets.storey.foundations": "Temeller",
   "rcSheets.v.colCrank": "Kesit yüz başına 7,5 cm'den az değişiyor: alttan gelen donatı 1:6 eğimle kırılır",
+  "rcSheets.v.wallJoint": "Üst katla birleşimde perde düşey donatısı: üstteki her çubuk yanına kırılan alttaki bir çubukla bindirilir, diğerleri biter; bindirmede çubuklar arası net aralık",
   "rcSheets.s.lineJoined": "Komşu mesnetlerin üst ilave donatısı sürekli: kesim noktaları arasında max(d; 12·db)'den az kalırdı",
   "rcSheets.s.lineKnee": "Çerçeve köşesi: büküm yarıçapı iç kolu aşmaz",
   "rcSheets.s.lineKneeHaunch": "Üst donatısı yoğun çerçeve köşesi: guse önerilir",

@@ -16557,6 +16557,7 @@ const de: Translations = {
   'designData.opt.off.aggregateTs500': 'Unter TS 500 nicht angewandt: Der Stützenstababstand wird als max(1,5·Ø; 40 mm) angenommen, bis er am Text bestätigt ist.',
   "rcSheets.storey.foundations": "Fundamente",
   "rcSheets.v.colCrank": "Der Querschnitt springt weniger als 7,5 cm je Seite: Stäbe von unten mit Neigung 1:6 gekröpft",
+  "rcSheets.v.wallJoint": "Wandvertikalen am Stoß mit dem Geschoss darüber: jeder obere Stab übergreift einen daneben gekröpften unteren Stab, die übrigen enden; lichter Abstand zwischen den Stäben im Stoß",
   "rcSheets.s.lineJoined": "Obere Zulagen benachbarter Auflager durchlaufend: zwischen ihren Abbruchstellen bliebe weniger als max(d; 12·db)",
   "rcSheets.s.lineKnee": "Rahmenecke: der Biegeradius bleibt innerhalb des inneren Hebelarms",
   "rcSheets.s.lineKneeHaunch": "Rahmenecke mit viel oberer Bewehrung: eine Voute ist ratsam",

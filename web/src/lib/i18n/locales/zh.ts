@@ -16296,6 +16296,7 @@ const zh: Translations = {
   "designData.opt.off.aggregateTs500": "TS 500 下不适用：在对照其原文确认之前，柱的间距取 max(1.5·Ø; 40 mm)。",
   "rcSheets.storey.foundations": "基础",
   "rcSheets.v.colCrank": "截面每侧错台小于 7.5 cm：下层钢筋按 1:6 弯折",
+  "rcSheets.v.wallJoint": "墙竖筋与上层的接头：上层每根钢筋与下层一根弯折到其旁的钢筋搭接，其余截断；搭接区钢筋净距",
   "rcSheets.s.lineJoined": "相邻支座的顶部钢筋连续通过：否则其截断点之间将不足 max(d; 12·db)",
   "rcSheets.s.lineKnee": "框架角部：弯折半径在力臂范围内",
   "rcSheets.s.lineKneeHaunch": "框架角部顶部钢筋较多：建议设置加腋",

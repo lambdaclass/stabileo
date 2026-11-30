@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
-import { initSolver } from '../../engine/wasm-solver';
+import { describe, it, expect } from 'vitest';
 import { wallRow, type WallDemand, type WallRow } from '../wall-row';
 import { scheduleElements } from '../schedule/pieces';
 import { wallBars3d } from '../rebar-3d-plates';
@@ -8,6 +7,7 @@ import { developedLength } from '../shape';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
 import type { WallAdopted } from '../types';
+import { wallJoint, wallJointCheck, wallMinClear, withWallJoint, type WallJoint } from '../wall-joint';
 
 const f = makeFmt('.');
 const R = rulesFor('cirsoc201-2025').bends;
@@ -41,7 +41,7 @@ function joint(below: number, above: number, curtains: 1 | 2 = 1) {
 const apart = (p: number[], q: number[]) => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!);
 
 describe('wall verticals at a joint where the storey above has its own spacing (M6)', () => {
-  it.skip('known wrong result: #2670: each upper bar laps one lower bar in contact beside it; no other bar is nearer than the minimum clear spacing; the rest stop under the floor', () => {
+  it('each upper bar laps one lower bar in contact beside it; no other bar is nearer than the minimum clear spacing; the rest stop under the floor', () => {
     const { tops, bases, lower } = joint(0.15, 0.325);
     expect(bases.length).toBeGreaterThan(0);
     expect(tops).toHaveLength(bases.length);
@@ -69,5 +69,33 @@ describe('wall verticals at a joint where the storey above has its own spacing (
       expect(new Set(lower.map((b) => `${bottom(b)[0]}|${bottom(b)[1]}`)).size).toBe(bases.length);
       for (const b of bases) expect(Math.min(...tops.map((t) => apart(t, b)))).toBeCloseTo(0.010, 9);
     }
+  });
+
+  it('the lower row carries the joint check: it holds for M6 and fails when bars above outnumber the bars below', () => {
+    const ok = pair(0.15, 0.325), m6 = withWallJoint(ok.lo, ok.rows, 'cirsoc201-2025', f);
+    const line = m6.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!;
+    expect(line.ok).toBe(true);
+    expect(m6.status).toBe(ok.lo.status);
+    const dense = pair(0.325, 0.15), short = withWallJoint(dense.lo, dense.rows, 'cirsoc201-2025', f);
+    expect(short.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(false);
+    expect(short.status).toBe('fail');
+    expect(withWallJoint(ok.hi, ok.rows, 'cirsoc201-2025', f)).toBe(ok.hi);
+  });
+
+  it('the clear spacing at the joint fails below the code minimum and holds at it (CIRSOC 201-2025 §25.2.1: 25 mm for Ø10)', () => {
+    const at = (clear: number): WallJoint => ({ bars: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear, least: 0.025 } });
+    expect(wallJointCheck(at(0.025), 'cirsoc201-2025', f).ok).toBe(true);
+    expect(wallJointCheck(at(0.0249), 'cirsoc201-2025', f).ok).toBe(false);
+    expect(wallJointCheck({ ...at(0.03), crank: 0.0751 }, 'cirsoc201-2025', f).ok).toBe(false);
+    expect(wallMinClear('cirsoc201-2025', 10)).toBeCloseTo(0.025, 12);
+    expect(wallMinClear('cirsoc201-2025', 32)).toBeCloseTo(0.032, 12);
+    expect(wallMinClear('en1992-1-1', 10)).toBeCloseTo(0.025, 12);
+    const m6 = pair(0.15, 0.325), j = wallJoint(m6.lo, m6.hi, 'cirsoc201-2025');
+    expect(j.unlapped).toBe(0);
+    expect(j.overlap).toBe(false);
+    expect(j.tightest!.least).toBeCloseTo(0.025, 12);
+    expect(j.tightest!.clear).toBeCloseTo((2.5 - 2 * 0.038) / 8 - 0.010 - 0.010 - 0.010, 9);
+    expect(j.crank).toBeLessThan(0.075);
+    expect(wallJointCheck({ ...at(0.03), overlap: true }, 'cirsoc201-2025', f).ok).toBe(false);
   });
 });

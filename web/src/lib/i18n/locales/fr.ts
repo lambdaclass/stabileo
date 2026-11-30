@@ -16557,6 +16557,7 @@ const fr: Translations = {
   'designData.opt.off.aggregateTs500': 'Non appliqué selon la TS 500 : l\'espacement des poteaux est pris égal à max(1,5·Ø ; 40 mm) jusqu\'à confirmation dans son texte.',
   "rcSheets.storey.foundations": "Fondations",
   "rcSheets.v.colCrank": "La section change de moins de 7,5 cm par face : barres du dessous dévoyées à 1:6",
+  "rcSheets.v.wallJoint": "Verticales du voile à la jonction avec l'étage supérieur : chaque barre du dessus est recouverte par une barre du dessous dévoyée à côté, les autres s'arrêtent ; espacement libre entre barres dans le recouvrement",
   "rcSheets.s.lineJoined": "Barres supérieures d'appuis voisins filantes : entre leurs arrêts il resterait moins que max(d ; 12·db)",
   "rcSheets.s.lineKnee": "Nœud d'angle : le rayon de cintrage ne dépasse pas le bras de levier",
   "rcSheets.s.lineKneeHaunch": "Nœud d'angle fortement armé en partie supérieure : un gousset est conseillé",

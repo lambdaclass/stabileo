@@ -13,6 +13,7 @@ import type { LineBar, LineLayout } from '../beam-line';
 import { columnHoopShape, columnCrossTieShape } from '../column-tie-path';
 import { placedColumnTies, type ColumnRow } from '../column-row';
 import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
+import { wallJoint, type WallJointBar } from '../wall-joint';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
@@ -211,23 +212,29 @@ export const wallAbove = (rows: readonly WallRow[], r: WallRow): WallRow | undef
 
 const wallUpDia = (up: WallRow, boundary: boolean) => (boundary ? up.adopted.boundary?.diameter ?? up.adopted.vertical.diameter : up.adopted.vertical.diameter);
 
-/** The lap of a wall's vertical into the storey above: the longer of its own and the bar above's, each by its own storey's lap rules. */
-export function wallVerticalLap(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number): number {
+/** The lap of a wall's vertical into the storey above: the longer of its own and the bar above's (`upDia`, else the storey's own size for the kind), each by its own storey's lap rules. */
+export function wallVerticalLap(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, upDia?: number): number {
   const own = r.vLaps?.find((x) => x.dia === dia)?.lap ?? r.hLap * dia / Math.max(1, horizontalDia);
-  return up ? Math.max(own, up.vLaps?.find((x) => x.dia === wallUpDia(up, boundary))?.lap ?? 0) : own;
+  return up ? Math.max(own, up.vLaps?.find((x) => x.dia === (upDia ?? wallUpDia(up, boundary)))?.lap ?? 0) : own;
 }
 
 /**
- * A wall's vertical bar as its pieces, bottom first: hooked into the slab at the top storey, else on
- * up through the floor, the top piece cranked in at 1:6 by one bar's diameter (`crank`, m) so it
- * laps in contact beside the bar above over the larger lap of the two.
+ * A wall's vertical bar as its pieces, bottom first: hooked into the slab at the top storey; under a
+ * storey, as `at` places it at the joint (`wallJoint`): cranked at 1:6 by `crank` (m) to lap beside its
+ * mate over the larger lap of the two, or stopped straight when no bar above laps it. Without `at`,
+ * the bar above stands right over it and the crank is one bar's diameter.
  */
-export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules): { lap: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
-  const upDia = up ? wallUpDia(up, boundary) : 0;
-  const lap = wallVerticalLap(r, up, dia, boundary, horizontalDia);
+export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules, at?: WallJointBar): { lap: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
+  if (up && at?.mate === null) {
+    const own = wallVerticalLap(r, undefined, dia, boundary, horizontalDia);
+    return { lap: own, crank: 0, pieces: stockPieces(r.height - r.cover, own, dia, R, false) };
+  }
+  const upDia = up ? at?.mateDia ?? wallUpDia(up, boundary) : 0;
+  const lap = wallVerticalLap(r, up, dia, boundary, horizontalDia, up ? upDia : undefined);
   if (!up) return { lap, crank: 0, pieces: stockPieces(r.height - r.cover, lap, dia, R, true) };
-  const crank = lapOffset(dia, upDia), mandrel = R.mandrel(dia, 'longitudinal');
-  return { lap, crank, pieces: runPieces(r.height + lap, lap, dia, R, (l) => crankedBar(l - lap, crank, lap, dia, mandrel, 1 / CRANK_SLOPE)) };
+  const crank = at ? at.crank : lapOffset(dia, upDia), mandrel = R.mandrel(dia, 'longitudinal');
+  const top = (l: number) => (crank > 1e-6 ? crankedBar(l - lap, crank, lap, dia, mandrel, 1 / CRANK_SLOPE) : straightBar(l, dia, R));
+  return { lap, crank, pieces: runPieces(r.height + lap, lap, dia, R, top) };
 }
 
 export function wallHorizontalShapes(r: WallRow, det: WallDetail, R: BendRules): { horizontal: BarShape; ubar: BarShape | null } {
@@ -257,16 +264,17 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
   const pieces: Piece[] = [];
   const det = wallDetail(r, o.code);
   const up = wallAbove(rows, r);
-  const groups = new Map<string, { dia: number; boundary: boolean; count: number }>();
-  for (const v of det.verticals) {
-    const k = `${v.dia}|${v.boundary}`;
-    const g = groups.get(k) ?? { dia: v.dia, boundary: v.boundary, count: 0 };
-    g.count++;
-    groups.set(k, g);
-  }
-  for (const g of groups.values()) {
-    for (const pc of wallVerticalPieces(r, up, g.dia, g.boundary, det.horizontals.dia, R).pieces) pieces.push({ kind: g.boundary ? 'boundary' : 'vertical', count: g.count * pc.count, shape: pc.shape });
-  }
+  const joint = up ? wallJoint(r, up, o.code) : null;
+  const groups = new Map<string, { kind: 'boundary' | 'vertical'; shape: BarShape; count: number }>();
+  det.verticals.forEach((v, i) => {
+    for (const pc of wallVerticalPieces(r, up, v.dia, v.boundary, det.horizontals.dia, R, joint?.bars[i]).pieces) {
+      const kind = v.boundary ? 'boundary' as const : 'vertical' as const, k = `${kind}|${JSON.stringify(pc.shape)}`;
+      const g = groups.get(k) ?? { kind, shape: pc.shape, count: 0 };
+      g.count += pc.count;
+      groups.set(k, g);
+    }
+  });
+  for (const g of groups.values()) pieces.push({ kind: g.kind, count: g.count, shape: g.shape });
   const grid = wallGrid(r, det), levels = grid.horizontals.length;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   pieces.push({ kind: 'horizontal', count: levels * (ubar ? det.horizontals.y.length : 1), shape: horizontal });
