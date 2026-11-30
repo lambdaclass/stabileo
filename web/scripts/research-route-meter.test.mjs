@@ -409,3 +409,40 @@ for (const [site, calls, path, body] of [
     assert.deepEqual(landingAlternatives(exportRoute(t, calls, path, body)), []);
   });
 }
+
+const startupExport = loc => `import('./lib/i18n/export-locale.js').then(m => m.ensureExport(${loc}))`;
+
+for (const [site, call] of [
+  ['a language-switch handler invoked at startup', "globalThis.picker.onChange('nl');"],
+  ['a language-switch handler invoked through a string key at startup', "globalThis.picker['onChange']('nl');"],
+  ['a language-switch handler read into a variable at startup', "const change = globalThis.picker.onChange; change('nl');"],
+  ['an untraced computed call at startup beside a language-switch handler', "globalThis.picker[globalThis.key]('nl');"],
+]) {
+  test(`known wrong result: #2613 — a selector with ${site} charges every dictionary`, t => {
+    assert.deepEqual(landingAlternatives(selectorRoute(t, acceptedCalls + ' ' + call)), []);
+  });
+}
+
+for (const [site, calls] of [
+  ['an object method invoked at startup', ` const exporter = { run(loc) { return ${startupExport('loc')}; } }; exporter.run('nl');`],
+  ['an object property arrow invoked at startup', ` const exporter = { run: (loc) => ${startupExport('loc')} }; exporter.run('nl');`],
+  ['a member-assigned function invoked at startup', exportAction + " globalThis.exportPdf('nl');"],
+  ['a member-assigned function invoked through a string key at startup', exportAction + " globalThis['exportPdf']('nl');"],
+  ['a function stored where the meter cannot follow it', ` const actions = [(loc) => ${startupExport('loc')}]; actions[0]('nl');`],
+  ['a function returned from a factory', ` function makeExport() { return (loc) => ${startupExport('loc')}; } globalThis.exportPdf = makeExport();`],
+  ['a method under a computed key', ` const exporter = { [globalThis.key](loc) { return ${startupExport('loc')}; } }; globalThis.exporter = exporter;`],
+]) {
+  test(`known wrong result: #2613 — an export action through ${site} charges every dictionary`, t => {
+    assert.deepEqual(landingAlternatives(exportRoute(t, calls)), []);
+  });
+}
+
+for (const [site, calls] of [
+  ['an object method only an event handler can call', ` globalThis.exporter = { run(loc) { return ${startupExport('loc')}; } };`],
+  ['a member-assigned function beside an unrelated startup member call', exportAction + " globalThis.console.log('ready');"],
+  ['a language-switch handler beside an unrelated startup member access', " globalThis.picker.label = 'x';"],
+]) {
+  test(`${site} still selects one dictionary`, t => {
+    assert.deepEqual(landingAlternatives(exportRoute(t, calls)), ['it', 'nl']);
+  });
+}

@@ -94,10 +94,11 @@ function constantInit(scope, name) {
   return declarations.length === 1 && declarations[0].kind === 'const' ? declarations[0].init : null;
 }
 
-function isHandler(fn, ancestors) {
+function isHandler(module, fn, ancestors) {
   const owner = ancestors.at(-1);
-  return owner?.type === 'Property' && owner.value === fn && !owner.computed && owner.kind === 'init'
-    && /^on[A-Za-z]+$/.test(owner.key.name ?? owner.key.value ?? '');
+  if (owner?.type !== 'Property' || owner.value !== fn || owner.computed || owner.kind !== 'init') return false;
+  const key = owner.key.name ?? owner.key.value ?? '';
+  return /^on[A-Za-z]+$/.test(key) && !startupReach(module).reachesMember(key);
 }
 
 function classifyArgument(module, argument, ancestors, loaderLocales, current) {
@@ -112,7 +113,7 @@ function classifyArgument(module, argument, ancestors, loaderLocales, current) {
     const position = params.findIndex(param => param.type === 'Identifier' && param.name === name);
     if (position >= 0) {
       if (params.some((param, other) => other !== position && identifiers(param, name).length) || isAssigned(scope.body, name)) return null;
-      if (isHandler(scope, ancestors.slice(0, index))) return 'switch';
+      if (isHandler(module, scope, ancestors.slice(0, index))) return 'switch';
       if (position === 0 && scope.type === 'FunctionDeclaration' && topLevelFunction(module, scope.id.name) === scope) return { forward: scope.id.name };
       return null;
     }
@@ -129,9 +130,23 @@ function isPreloadWrapper(fn, parent) {
     && parent.callee.type === 'Identifier' && parent.callee.name === '__vitePreload';
 }
 
+function memberKey(node) {
+  if (!node.computed) return node.property.name;
+  return node.property.type === 'Literal' ? String(node.property.value) : null;
+}
+
 function startupReach(ast) {
   const parents = new Map();
-  walk(ast, (node, ancestors) => parents.set(node, ancestors.at(-1)));
+  const members = [];
+  walk(ast, (node, ancestors) => {
+    parents.set(node, ancestors.at(-1));
+    if (node.type === 'MemberExpression') members.push(node);
+  });
+  const assignedMembers = new Set();
+  for (const member of members) {
+    const parent = parents.get(member);
+    if (parent?.type === 'AssignmentExpression' && parent.operator === '=' && parent.left === member && functionTypes.has(parent.right.type)) assignedMembers.add(member);
+  }
   const enclosing = node => {
     for (let child = node, parent = parents.get(node); parent; child = parent, parent = parents.get(parent)) {
       if (functionTypes.has(parent.type) && !isPreloadWrapper(parent, parents.get(parent))) return parent;
@@ -150,14 +165,31 @@ function startupReach(ast) {
     const fn = enclosing(node);
     return fn === null || runs(fn);
   };
+  const reachesMember = key => members.some(member => {
+    if (assignedMembers.has(member)) return false;
+    const name = memberKey(member);
+    const parent = parents.get(member);
+    const untraced = name === null && (parent?.type === 'CallExpression' || parent?.type === 'NewExpression') && parent.callee === member;
+    return (name === key || untraced) && inStartup(member);
+  });
+  const propertyKey = (fn, parent) => {
+    if ((parent?.type === 'Property' || parent?.type === 'MethodDefinition' || parent?.type === 'PropertyDefinition') && parent.value === fn) {
+      return parent.computed && parent.key.type !== 'Literal' ? null : String(parent.key.name ?? parent.key.value);
+    }
+    if (parent?.type === 'AssignmentExpression' && parent.right === fn && parent.left.type === 'MemberExpression') return memberKey(parent.left);
+    return undefined;
+  };
   const invoked = fn => {
     const parent = parents.get(fn);
     if (parent?.type === 'CallExpression' || parent?.type === 'NewExpression') return inStartup(parent);
+    const member = propertyKey(fn, parent);
+    if (member !== undefined) return member === null || inStartup(parent) && reachesMember(member);
     const name = fn.type === 'FunctionDeclaration' ? fn.id?.name
       : parent?.type === 'VariableDeclarator' && parent.init === fn && parent.id.type === 'Identifier' ? parent.id.name : null;
-    if (!name) return false;
+    if (!name) return true;
     return identifiers(ast, name).some(use => use.node !== fn.id && use.node !== parent.id && inStartup(use.node));
   };
+  inStartup.reachesMember = reachesMember;
   return inStartup;
 }
 
