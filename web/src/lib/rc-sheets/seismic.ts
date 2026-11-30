@@ -131,6 +131,16 @@ export function columnConfinementOf(
   return detailedColumnConfinement({ b: d.b, h: d.h, cover: c.cover, lu: d.lu, fc: c.mat.fc, fyt: c.mat.fy, longMinDiaMm: longMin, tieDiaMm: a.tieDia, legsB: 2 + ct.x, legsH: 2 + ct.y, hx: ct.hx, provided: { length: Math.max(d.b, d.h, d.lu / 6, 0.45), spacing: a.tieSpacing }, pu, nl: ct.held });
 }
 
+/** Of the two faces across `axis`, the lesser distance from the centroid to the area centroid of the face's outer row: the bars within one diameter of the outermost. */
+export function outerRow(bars: ReadonlyArray<{ x: number; y: number; area: number }>, axis: 'x' | 'y'): number {
+  const face = (sign: 1 | -1) => {
+    const at = bars.map((q) => ({ c: sign * q[axis], a: q.area, dia: Math.sqrt((4 * q.area) / Math.PI) }));
+    const reach = Math.max(...at.map((q) => q.c)), row = at.filter((q) => q.c >= reach - q.dia - 1e-9);
+    return row.reduce((t, q) => t + q.a * q.c, 0) / row.reduce((t, q) => t + q.a, 0);
+  };
+  return Math.min(face(1), face(-1));
+}
+
 export function columnSeismic(
   d: { b: number; h: number; lu: number; cases: Array<ColumnAxialCase & { vx?: number; vy?: number }> },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
@@ -147,8 +157,8 @@ export function columnSeismic(
   const { x: mprX, y: mprY } = probable ?? probableColumnMoments(outline, bars, c.mat.fc, c.overstrength * c.mat.fy, axial);
   const ties = (legs: number) => ({ diameter: a.tieDia, legs, spacing: a.tieSpacing });
   const vx = Math.max(0, ...d.cases.map((k) => k.vx ?? 0)), vy = Math.max(0, ...d.cases.map((k) => k.vy ?? 0));
-  const shX = columnCapacityShear({ b: d.b, h: d.h, d: d.h - c.cover - 0.02, fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprX, mprX], lu: d.lu, vu: vx, pu: puMax, ties: ties(2 + ct.x) });
-  const shY = columnCapacityShear({ b: d.h, h: d.b, d: d.b - c.cover - 0.02, fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprY, mprY], lu: d.lu, vu: vy, pu: puMax, ties: ties(2 + ct.y) });
+  const shX = columnCapacityShear({ b: d.b, h: d.h, d: d.h / 2 + outerRow(bars, 'y'), fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprX, mprX], lu: d.lu, vu: vx, pu: puMax, ties: ties(2 + ct.x) });
+  const shY = columnCapacityShear({ b: d.h, h: d.b, d: d.b / 2 + outerRow(bars, 'x'), fc: c.mat.fc, fyt: c.mat.fy, mpr: [mprY, mprY], lu: d.lu, vu: vy, pu: puMax, ties: ties(2 + ct.y) });
   const allHeld = !conf.high || ct.held >= ct.perimeter;
   return {
     so: conf.so, lo: conf.lo, mpr: { x: mprX, y: mprY },
