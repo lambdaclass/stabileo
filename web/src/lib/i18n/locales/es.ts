@@ -17246,6 +17246,7 @@ const es: Record<string, string> = {
   "rcSheets.u.capStmStrut": "Bielas del cabezal: no verificadas, la fuerza de cada biela contra su área efectiva no se comprueba",
   "rcSheets.u.capPileUplift": "Punzonado hacia arriba de los pilotes traccionados: no verificado",
   "rcSheets.u.footPunchSection": "Punzonado en la columna: no verificado, los bordes de la base cortan su sección crítica de otra forma que la sección interior, de borde o de esquina con que se leyó",
+  "rcSheets.u.pileBarAnchor": "Anclaje de las barras del pilote en el cabezal para la tracción del pilote: no verificado",
   "rcSheets.u.footStripPlaced": "Armadura de la faja: no verificada, la faja verifica solo con su parte de las mallas por metro y no con las barras que caen dentro de ella",
   "rcSheets.ec2.u.punchEdgeMoment": "Punzonado en una columna de borde o de esquina con momento transferido: no verificado, su β se lee con u1/W1 de columna interior, no con el perímetro de borde o de esquina",
   "rcSheets.s.pileSpec": "Pilotes",

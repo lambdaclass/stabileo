@@ -92,6 +92,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
   out.push(pull.service > 1e-6 || pull.factored > 1e-6
     ? check('rcSheets.v.pileTension', pullHolds(pull), { clause: withCriterion('§13.4.1.1, §22.4.3'), demand: `T = ${kn(pull.service)} · Tu = ${kn(pull.factored)}`, capacity: `${fmt(pull.share * 100, 0)} %·Qf = ${kn(pull.capacity)} · φAs·fy = ${kn(pull.phiTn)}`, ratio: Math.max(ratioOf(Math.max(pull.service, pull.factored), pull.capacity), ratioOf(pull.factored, pull.phiTn)) })
     : check('rcSheets.v.pileUplift', true, { clause: '§13.4.1.1', demand: `${kn(minS)} · ${kn(r.leastFactored)}`, capacity: '≥ 0 kN' }));
+  if (pull.factored > 1e-6) out.push(check('rcSheets.u.pileBarAnchor', false, { clause: '§13.4.1.1, §22.4.3', demand: `Tu = ${kn(pull.factored)}`, capacity: '—' }));
   if (r.unheld > r.noise) out.push(check('rcSheets.v.pileLine', false, { clause: CRITERION, demand: `${fmt(r.unheld, 1)} kN·m`, capacity: '0 kN·m' }));
   if (r.lineClear) out.push(check('rcSheets.v.pileLineClear', r.lineClear.least >= r.lineClear.keep - 1e-9, { clause: CRITERION, demand: cm(r.lineClear.least), capacity: `≥ ${cm(r.lineClear.keep)}` }));
   if (r.tieAsked) out.push(check('rcSheets.v.capTieOnPiles', true, { clause: CRITERION }));

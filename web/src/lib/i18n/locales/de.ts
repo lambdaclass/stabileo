@@ -17093,6 +17093,7 @@ const de: Translations = {
   "rcSheets.u.capStmStrut": "Druckstreben der Pfahlkopfplatte: nicht nachgewiesen, die Kraft jeder Strebe gegenüber ihrer wirksamen Fläche wird nicht geprüft",
   "rcSheets.u.capPileUplift": "Durchstanzen der gezogenen Pfähle nach oben durch die Pfahlkopfplatte: nicht nachgewiesen",
   "rcSheets.u.footPunchSection": "Durchstanzen an der Stütze: nicht nachgewiesen, die Fundamentränder schneiden den kritischen Rundschnitt anders als der Innen-, Rand- oder Eckschnitt, mit dem er gelesen wurde",
+  "rcSheets.u.pileBarAnchor": "Verankerung der Pfahlbewehrung in der Pfahlkopfplatte für den Pfahlzug: nicht nachgewiesen",
   "rcSheets.u.footStripPlaced": "Bewehrung des Streifens: nicht nachgewiesen, der Streifen besteht nur mit seinem Anteil der Matten je Meter, nicht mit den Stäben, die in ihm liegen",
   "rcSheets.ec2.u.punchEdgeMoment": "Durchstanzen an einer Rand- oder Eckstütze mit übertragenem Moment: nicht nachgewiesen, β wird mit u1/W1 der Innenstütze statt mit dem Rand- oder Eckrundschnitt ermittelt",
   "rcSheets.s.pileSpec": "Pfähle",

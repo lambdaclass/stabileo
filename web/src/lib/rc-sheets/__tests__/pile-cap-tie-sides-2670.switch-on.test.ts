@@ -53,7 +53,7 @@ describe('a cap at a property line, its column past its piles, proposed for the 
       expect(t).not.toBeNull();
       expect(t.tie.x).toBeGreaterThanOrEqual(t.asx - 1e-6);
       expect(t.tie.y).toBeGreaterThanOrEqual(t.asy - 1e-6);
-      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.stm ? ['rcSheets.u.capStmStrut'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
+      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.tension.factored > 0 ? ['rcSheets.u.pileBarAnchor'] : []), ...(r.cap!.stm ? ['rcSheets.u.capStmStrut'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
     });
   }
 });

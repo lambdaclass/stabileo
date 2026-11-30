@@ -35,7 +35,7 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap wit
     expect(uplift(r)).toEqual([[false, pulled.join(', ')]]);
   });
 
-  it.skip('known wrong result: #2670: a pile pull carried by its bars names their anchorage into the cap as not verified', () => {
+  it('a pile pull carried by its bars names their anchorage into the cap as not verified', () => {
     const r = rulesFor(code).footingRow(demand([usual, { combo: 'pull', N: 500, Mx: 0, My: 3000, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
     expect(r.verifications.some((v) => v.label === 'rcSheets.v.pileTension')).toBe(true);
     expect(pileBars(r)).toEqual([[false, `Tu = ${fmt(r.cap!.tension.factored, 1)} kN`]]);
@@ -46,9 +46,11 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap wit
     const r = rulesFor(code).footingRow(demand([usual]), ctx, adopted, fmt)!;
     expect(r.cap!.tension.factored).toBe(0);
     expect(uplift(r)).toEqual([]);
+    expect(pileBars(r)).toEqual([]);
   });
 });
 
 it('every offered locale says a pulled pile\'s punching is not verified', () => {
   for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.capPileUplift'], l).toBeTruthy();
+  for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.pileBarAnchor'], l).toBeTruthy();
 });
