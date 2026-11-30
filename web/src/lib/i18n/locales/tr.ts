@@ -13268,6 +13268,7 @@ const tr: Translations = {
   'timelapse.optional': 'İsteğe bağlı',
   'despiece.selectToSee': 'Büyük model: etkilerini görmek için çubukları veya düğümleri seçin.',
   'despiece.noteEnvelope': 'Zarf bir denge durumu değildir: serbest cismini görmek için bir durum veya kombinasyon seçin.',
+  'stress.envelopeNoState': 'Zarf bir denge durumu değildir: bu kesitteki gerilmeleri görmek için bir yükleme veya kombinasyon seçin.',
   'despiece.noteMagnitude': 'SRSS veya ABS kombinasyonu işaretsiz ve dengede olmayan büyüklükler içerir: serbest cismini görmek için başka bir sonuç seçin.',
   'despiece.noteSpectral': 'Çizilecek uygulanmış yükü olmayan bir spektral tepki içeriyor: yalnızca statik yükler gösteriliyor.',
   'despiece.panelShow': 'Göster',

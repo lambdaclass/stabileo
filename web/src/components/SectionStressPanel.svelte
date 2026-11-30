@@ -222,7 +222,7 @@
     if (!sec || !supportsDetailedAnalysis(sec)) return null;
 
     if (is3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
       /*
        * No cast. `as never` was here, and it is what let the panel read a
@@ -231,7 +231,7 @@
        */
       return canonicalPanelResult(sec, stationForces3D(ef, query.t));
     }
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
     return canonicalPanelResult(sec, stationForces2D(ef, query.t));
   });
@@ -282,7 +282,7 @@
     const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
     const mat = modelStore.materials.get(elem.materialId);
     if (!sec || !mat) return null;
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
 
     const resolved = analyzeSectionStress(ef, sec, mat.fy, query.t);
@@ -331,7 +331,7 @@
       const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
       const mat = modelStore.materials.get(elem.materialId);
       if (!sec || !mat) return null;
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
 
       const halfH = ef.length > 0 ? (sec.h ?? Math.sqrt(12 * (sec.iy ?? sec.iz) / sec.a)) / 2 : 0.1;
@@ -348,7 +348,7 @@
     const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
     const mat = modelStore.materials.get(elem.materialId);
     if (!sec || !mat) return null;
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
 
     // Get raw 2D forces at position t
@@ -654,6 +654,9 @@
   // Unified accessors (panel uses these)
   // When isRotated2D, analysis3D is populated (from decomposed forces), analysis2D is null
   const uses3DPath = $derived(is3D || isRotated2D || eccentricActive);
+  const noLoadState = $derived(!!query && (is3D
+    ? resultsStore.getElementForces3D(query.elementId) !== undefined && resultsStore.loadStateForces3D(query.elementId) === undefined
+    : resultsStore.getElementForces(query.elementId) !== undefined && resultsStore.loadStateForces(query.elementId) === undefined));
   const hasAnalysis = $derived(uses3DPath ? analysis3D !== null : analysis2D !== null);
 
   /** Why the stresses are missing, when the engine failed or is not loaded. */
@@ -839,12 +842,12 @@
   const criticalSections = $derived.by(() => {
     if (!query) return [];
     if (is3D && resultsStore.results3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return [];
       return suggestCriticalSections3D(ef).map(s => ({ t: s.t, reason: s.reason }));
     }
     if (!is3D && resultsStore.results) {
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return [];
       return suggestCriticalSections(ef);
     }
@@ -866,7 +869,7 @@
     let maxSY = 1e-6, maxSZ = 1e-6, maxTY = 1e-6;
 
     if (is3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections3D(ef);
       for (const cs of crits) {
@@ -881,7 +884,7 @@
       }
     } else if (isRotated2D) {
       // Rotated 2D: compute biaxial scales at critical sections
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections(ef);
       const alpha = (sec.rotation ?? 0) * Math.PI / 180;
@@ -900,7 +903,7 @@
         }
       }
     } else {
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections(ef);
       for (const cs of crits) {
@@ -969,7 +972,22 @@
   }
 </script>
 
-{#if query && hasAnalysis}
+{#if noLoadState}
+  <div class="ssp-panel ssp-amorphous-warning" class:docked={docked} data-testid="stress-envelope-no-state"
+    style="{uiStore.isMobile && tourStore.isActive ? `bottom:auto; top:${uiStore.floatingToolsTopOffset}px` : ''}"
+  >
+    {#if !docked}
+      <div class="ssp-header">
+        <span class="ssp-title">{t('stress.panelTitle')}</span>
+        <button class="ssp-close" onclick={close}>&#x2715;</button>
+      </div>
+    {/if}
+    <div class="ssp-amorph-msg">
+      <span class="ssp-amorph-icon">⚠</span>
+      <p>{t('stress.envelopeNoState')}</p>
+    </div>
+  </div>
+{:else if query && hasAnalysis}
   <div class="ssp-panel" class:docked={docked}
     style="{uiStore.isMobile && tourStore.isActive ? `bottom:auto; top:${uiStore.floatingToolsTopOffset}px; max-height:calc(100vh - ${uiStore.floatingToolsTopOffset}px - 45vh - 16px)` : ''}"
   >

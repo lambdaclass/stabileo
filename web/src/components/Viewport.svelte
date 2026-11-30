@@ -29,7 +29,7 @@
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
   import { drawDiagrams, drawEnvelopeDiagrams, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
   import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../lib/viewport/axial-paint';
-  import { computeElementDiagram, computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
+  import { computeElementDiagram, computeDisplacementAt } from '../lib/engine/diagrams';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { solverBendingForces2D } from '../lib/engine/transverse-sign-2d';
   import { effectiveBendingInertia } from '../lib/engine/solver-service';
@@ -126,7 +126,7 @@
   let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number] } | null = null;
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number]; range?: DiagramKind } | null = null;
 
   function diagramSource(): DiagramSource {
     const envelope = resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null;
@@ -141,15 +141,6 @@
     const quantity = kind === 'moment' ? 'moment' : 'force';
     const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
     return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
-  }
-
-  function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
-    try {
-      return computeDiagramValueAt(...args);
-    } catch (error) {
-      if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
-      return null;
-    }
   }
 
   function diagramExtremaNotice(): string {
@@ -1632,8 +1623,8 @@
         const xPos = (diagramHover.t * 100).toFixed(1);
         if (diagramHover.value === null) {
           drawTooltip(s.x + 12, s.y - 25, [diagramExtremaNotice(), `x/L = ${xPos}%`]);
-        } else if (diagramHover.bounds && (dt === 'moment' || dt === 'shear' || dt === 'axial')) {
-          drawTooltip(s.x + 12, s.y - 25, [...rangeLines(dt, diagramHover.bounds), `x/L = ${xPos}%`]);
+        } else if (diagramHover.bounds && diagramHover.range) {
+          drawTooltip(s.x + 12, s.y - 25, [...rangeLines(diagramHover.range, diagramHover.bounds), `x/L = ${xPos}%`]);
         } else if (diagramHover.lines) {
           // Multi-line tooltip (e.g. deformed mode: ux, uz, θy)
           drawTooltip(s.x + 12, s.y - 25, [
@@ -2569,7 +2560,7 @@
             if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
               const reading = readDiagram(dt, nearElem.id, t, diagramSource());
               if (reading) {
-                diagramHover = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, worldX: wx, worldY: wy, diagram: dt };
+                diagramHover = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, range: dt, worldX: wx, worldY: wy, diagram: dt };
               } else {
                 diagramHover = null;
               }
@@ -2618,40 +2609,31 @@
                 diagramHover = null;
               }
             } else if (dt === 'colorMap') {
-              // Show the colorMap kind's value
-              const ef = resultsStore.getElementForces(nearElem.id);
-              if (ef) {
-                const cmKind = resultsStore.colorMapKind;
-                let value: number | null;
-                let label: string;
-                let qty: 'force' | 'moment' | 'stress' | null;
-                if (cmKind === 'moment' || cmKind === 'momentY' || cmKind === 'momentZ') {
-                  value = diagramPointValue('moment', t, ef);
-                  label = 'M'; qty = 'moment';
-                } else if (cmKind === 'shear' || cmKind === 'shearY' || cmKind === 'shearZ') {
-                  value = diagramPointValue('shear', t, ef);
-                  label = 'V'; qty = 'force';
-                } else if (cmKind === 'axial') {
-                  value = diagramPointValue('axial', t, ef);
-                  label = 'N'; qty = 'force';
-                } else {
-                  // The painter's own value for the stress maps (MPa, or σ/fy for the ratio). This
-                  // used to add |N|, |M| and |V| and call it a ratio, in no unit at all.
-                  const elem = modelStore.elements.get(nearElem.id);
-                  const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
-                  const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
-                  const st = sec && mat ? computeElementStress(ef, sec, mat) : null;
-                  value = !st ? NaN
-                    : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
-                    : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
-                    : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
-                    : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
-                  label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                  qty = cmKind === 'stressRatio' ? null : 'stress';
-                }
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty, diagram: dt };
+              const cmKind = resultsStore.colorMapKind;
+              const force: DiagramKind | null = cmKind === 'moment' || cmKind === 'momentY' || cmKind === 'momentZ' ? 'moment'
+                : cmKind === 'shear' || cmKind === 'shearY' || cmKind === 'shearZ' ? 'shear'
+                : cmKind === 'axial' ? 'axial' : null;
+              if (force) {
+                const reading = readDiagram(force, nearElem.id, t, diagramSource());
+                diagramHover = reading
+                  ? { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, range: force, worldX: wx, worldY: wy, label: force === 'moment' ? 'M' : force === 'shear' ? 'V' : 'N', qty: force === 'moment' ? 'moment' : 'force', diagram: dt }
+                  : null;
+              } else if (resultsStore.getElementForces(nearElem.id)) {
+                const ef = resultsStore.loadStateForces(nearElem.id);
+                const elem = modelStore.elements.get(nearElem.id);
+                const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
+                const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
+                const st = ef && sec && mat ? computeElementStress(ef, sec, mat) : null;
+                const value = !ef ? null : !st ? NaN
+                  : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
+                  : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
+                  : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
+                  : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
+                const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt };
               } else {
                 diagramHover = null;
+              }
               }
             }
           } else {

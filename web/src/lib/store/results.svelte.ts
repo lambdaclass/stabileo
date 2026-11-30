@@ -1504,6 +1504,11 @@ function createResultsStore() {
       return this.results3D?.elementForces.find(f => f.elementId === elementId);
     },
 
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces3D(elementId: number): ElementForces3D | undefined {
+      return api.isEnvelopeActive ? undefined : this.getElementForces3D(elementId);
+    },
+
     get maxDisplacement3D(): number {
       const r = this.results3D;
       if (!r) return 0;
@@ -1560,6 +1565,11 @@ function createResultsStore() {
 
     getElementForces(elementId: number) {
       return this.results?.elementForces.find(f => f.elementId === elementId);
+    },
+
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces(elementId: number): ElementForces | undefined {
+      return api.isEnvelopeActive || movingLoadShowEnvelope ? undefined : this.getElementForces(elementId);
     },
 
     get maxMoment(): number {

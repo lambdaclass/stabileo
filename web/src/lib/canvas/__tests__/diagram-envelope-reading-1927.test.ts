@@ -73,3 +73,13 @@ it('#1927 a single solved state still reads its one value', () => {
   expect(reading).toEqual({ value: computeDiagramValueAt('moment', 0.5, forces) });
   expect(reading?.bounds).toBeUndefined();
 });
+
+it('#1927 an envelope offers no load-state forces to a section or stress readout, and a combination does', () => {
+  const { member, combos } = oppositeTipLoads();
+  expect(resultsStore.getElementForces(member)).toBeDefined();
+  expect(resultsStore.loadStateForces(member)).toBeUndefined();
+  resultsStore.activeView = 'combo';
+  resultsStore.activeComboId = [...modelStore.combinations][0]!.id;
+  expect(resultsStore.loadStateForces(member)).toEqual(combos[0]!.elementForces.find(f => f.elementId === member));
+  expect(resultsStore.screen.envelopeActive).toBe(false);
+});

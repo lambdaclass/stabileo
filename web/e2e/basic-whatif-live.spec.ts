@@ -653,8 +653,7 @@ test('@slow #1927 — the XZ section marker is perpendicular to the inclined mem
   expect((dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by))).toBeCloseTo(0, 9);
 });
 
-test('@slow known wrong result: #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
-  test.fail(true, 'known wrong result: #1927');
+test('@slow #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => window.__stabileo?.solverReady());
   await page.evaluate(() => window.__stabileoActions.loadModelData({

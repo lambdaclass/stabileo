@@ -13455,6 +13455,7 @@ const pt: Translations = {
   'timelapse.optional': 'Opcional',
   'despiece.selectToSee': 'Modelo grande: selecione barras ou nós para ver suas ações.',
   'despiece.noteEnvelope': 'Uma envoltória não é um estado de equilíbrio: escolha um caso ou uma combinação para ver seu diagrama de corpo livre.',
+  'stress.envelopeNoState': 'Uma envoltória não é um estado de equilíbrio: escolha um caso ou uma combinação para ver as tensões nesta seção.',
   'despiece.noteMagnitude': 'Uma combinação SRSS ou ABS tem magnitudes sem sinal, sem equilíbrio: escolha outro resultado para ver seu diagrama de corpo livre.',
   'despiece.noteSpectral': 'Inclui uma resposta espectral, que não tem cargas aplicadas para desenhar: só as cargas estáticas são mostradas.',
   'despiece.panelShow': 'Mostrar',

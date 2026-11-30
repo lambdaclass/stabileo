@@ -13802,6 +13802,7 @@ const es: Record<string, string> = {
   'timelapse.optional': 'Opcional',
   'despiece.selectToSee': 'Modelo grande: seleccioná barras o nudos para ver sus acciones.',
   'despiece.noteEnvelope': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para ver su despiece.',
+  'stress.envelopeNoState': 'Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para ver las tensiones en esta sección.',
   'despiece.noteMagnitude': 'Una combinación SRSS o ABS tiene magnitudes sin signo, sin equilibrio: elegí otro resultado para ver su despiece.',
   'despiece.noteSpectral': 'Incluye una respuesta espectral, que no tiene cargas aplicadas que dibujar: solo se muestran las cargas estáticas.',
   'despiece.panelShow': 'Mostrar',

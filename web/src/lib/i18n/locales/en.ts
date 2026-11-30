@@ -13813,6 +13813,7 @@ const en: Record<string, string> = {
   'timelapse.optional': 'Optional',
   'despiece.selectToSee': 'Large model: select members or nodes to see their actions.',
   'despiece.noteEnvelope': 'An envelope is no state of equilibrium: choose a case or a combination to see its free body.',
+  'stress.envelopeNoState': 'An envelope is no state of equilibrium: choose a case or a combination to see the stresses in this section.',
   'despiece.noteMagnitude': 'An SRSS or ABS combination has magnitudes without a sign, in no equilibrium: choose another result to see its free body.',
   'despiece.noteSpectral': 'Includes a spectral response, which has no applied loads to draw: only the static loads are shown.',
   'despiece.panelShow': 'Show',

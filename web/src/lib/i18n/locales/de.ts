@@ -13259,6 +13259,7 @@ const de: Translations = {
   'timelapse.optional': 'Optional',
   'despiece.selectToSee': 'Großes Modell: Wählen Sie Stäbe oder Knoten aus, um ihre Schnittkräfte zu sehen.',
   'despiece.noteEnvelope': 'Eine Einhüllende ist kein Gleichgewichtszustand: Wählen Sie einen Lastfall oder eine Kombination, um ihr Freikörperbild zu sehen.',
+  'stress.envelopeNoState': 'Eine Umhüllende ist kein Gleichgewichtszustand: Wählen Sie einen Lastfall oder eine Kombination, um die Spannungen in diesem Querschnitt zu sehen.',
   'despiece.noteMagnitude': 'Eine SRSS- oder ABS-Kombination hat Beträge ohne Vorzeichen, ohne Gleichgewicht: Wählen Sie ein anderes Ergebnis, um sein Freikörperbild zu sehen.',
   'despiece.noteSpectral': 'Enthält eine Spektralantwort, die keine anzuzeigenden aufgebrachten Lasten hat: Nur die statischen Lasten werden angezeigt.',
   'despiece.panelShow': 'Anzeigen',
