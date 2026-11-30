@@ -182,6 +182,8 @@ export interface FootingDemand {
   edge?: FootingEdge;
   /** The other column of a combined footing, as its own demand; its node is this footing's too. */
   carried?: FootingDemand;
+  /** The side, −1, 0 or 1 along X and Y, at which a property line holds the carried column where this footing's own anchor does not: its edge there is not read. */
+  carriedHeld?: [number, number];
   /** Ties from footings at a line that end at this one (FIUBA Cim. §6.5). */
   pulls?: TiePull[];
   /** The level the footing's underside is founded at, m: the project's common founding level. Absent: its top at the node. */

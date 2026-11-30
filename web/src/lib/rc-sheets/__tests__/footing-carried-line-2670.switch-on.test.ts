@@ -24,7 +24,7 @@ const others = [col(3, 8, 0), col(4, 0, 6), col(5, 8, 6)];
 const rowsOf = (pair: FootingDemand) => withEdges([pair, ...others], { lines: { minX: true }, setup: {}, straps: [] });
 
 describe('#2670 a modelled combined footing whose carried column stands at a property line', () => {
-  it.skip('known wrong result: #2670: the carried column at the line is named, and the row fails on that line in every footing code', () => {
+  it('the carried column at the line is named, and the row fails on that line in every footing code', () => {
     const pair = { ...col(1, 2.5, 3), carried: col(2, 0, 3) };
     const d = rowsOf(pair)[0]!;
     expect(d.carriedHeld).toEqual([-1, 0]);
@@ -42,7 +42,7 @@ describe('#2670 a modelled combined footing whose carried column stands at a pro
     expect(rulesFor('cirsoc201-2025').footingRow(inward, ctx, undefined, fmt).verifications.some((v) => v.label === LABEL)).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: the line reads in every offered locale', () => {
+  it('the line reads in every offered locale', () => {
     for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict[LABEL], l).toMatch(/\S/);
   });
 });

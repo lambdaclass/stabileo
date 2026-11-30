@@ -16741,6 +16741,7 @@ const hu: Translations = {
   "rcSheets.u.capStmStrut": "A fejgerenda nyomott rácsrudai: nincs igazolva, az egyes rácsrudak ereje a hatékony területükhöz képest nincs ellenőrizve",
   "rcSheets.u.capPileUplift": "A húzott cölöpök felfelé irányuló átszúródása a fejgerendán: nincs igazolva",
   "rcSheets.u.footPunchSection": "Átszúródás az oszlopnál: nincs igazolva, az alap szélei a kritikus keresztmetszetet másként vágják, mint a belső, szélső vagy sarok keresztmetszet, amellyel számolva lett",
+  "rcSheets.u.footCarriedLine": "Telekhatár a második oszlopnál: nincs igazolva, az alap nincs a hordozott oszlop melletti telekhatárhoz igazítva",
   "rcSheets.u.footWinklerContact": "Rugalmas ágyazású sáv: nincs igazolva, a talajjal való érintkezése nem áll be (teljesen felemelkedik, vagy az iteráció nem konvergál)",
   "rcSheets.u.pileBarAnchor": "A cölöp betéteinek lehorgonyzása a fejgerendába a cölöp húzására: nincs igazolva",
   "rcSheets.u.footStripPlaced": "A sáv vasalása: nincs igazolva, a sáv csak a hálók méterenkénti részével felel meg, a benne fekvő betétekkel nem",

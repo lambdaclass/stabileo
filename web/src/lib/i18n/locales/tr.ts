@@ -17094,6 +17094,7 @@ const tr: Translations = {
   "rcSheets.u.capStmStrut": "Başlık basınç çubukları: doğrulanmadı, her çubuğun kuvveti etkin alanına göre kontrol edilmiyor",
   "rcSheets.u.capPileUplift": "Çekilen kazıkların başlıkta yukarı doğru zımbalanması: doğrulanmadı",
   "rcSheets.u.footPunchSection": "Kolonda zımbalama: doğrulanmadı, temelin kenarları kritik kesiti, hesapta kullanılan iç, kenar veya köşe kesitinden farklı biçimde kesiyor",
+  "rcSheets.u.footCarriedLine": "İkinci kolonda parsel sınırı: doğrulanmadı, temel, taşıdığı kolonun bulunduğu sınıra göre konumlanmıyor",
   "rcSheets.u.footWinklerContact": "Elastik zemin üzerindeki şerit: doğrulanmadı, zeminle teması oturmuyor (tamamen kalkıyor veya iterasyonlar yakınsamıyor)",
   "rcSheets.u.pileBarAnchor": "Kazık çekmesi için kazık donatısının başlığa ankrajı: doğrulanmadı",
   "rcSheets.u.footStripPlaced": "Şerit donatısı: doğrulanmadı, şerit yalnızca hasırların metre başına payıyla sağlıyor, içinde kalan çubuklarla sağlamıyor",

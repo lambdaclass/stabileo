@@ -36,6 +36,7 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
   const pts = live.map((d) => ({ id: d.nodeId, x: d.at.x, y: d.at.y }));
   const axes: SupportPoint[] = live.flatMap((d) => (d.pier?.points?.length ? d.pier.points.map((q) => ({ id: d.nodeId, x: q.x, y: q.y })) : [{ id: d.nodeId, x: d.at.x, y: d.at.y, hx: (d.column?.b ?? 0) / 2, hy: (d.column?.h ?? 0) / 2 }]));
   const fromLines = anchorsHeld(axes, o.lines);
+  const carriedLines = anchorsHeld([...axes, ...live.flatMap((d) => (d.carried?.column ? [{ id: -1 - d.nodeId, x: d.carried.at.x, y: d.carried.at.y, hx: d.carried.column.b / 2, hy: d.carried.column.h / 2 }] : []))], o.lines);
   const limits: NonNullable<FootingDemand['propertyLimits']> = {};
   for (const axis of ['x', 'y'] as const) {
     const opposed = axis === 'x' ? o.lines.minX && o.lines.maxX : o.lines.minY && o.lines.maxY;
@@ -49,7 +50,7 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
     limits[axis] = [min, max];
   }
   return demands.map((sourceDemand) => {
-    const d = limits.x || limits.y ? { ...sourceDemand, propertyLimits: limits } : sourceDemand;
+    const d = withCarriedHeld(limits.x || limits.y ? { ...sourceDemand, propertyLimits: limits } : sourceDemand, fromLines, carriedLines);
     if (!d.column || d.footing?.outOfScope) return d;
     const s = o.setup[d.key];
     const lined = fromLines.get(d.nodeId) ?? [0, 0];
@@ -96,4 +97,12 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
     }
     return { ...d, edge: { anchor, source, balance, partners } };
   });
+}
+
+
+function withCarriedHeld(d: FootingDemand, own: Map<number, [number, number]>, carried: Map<number, [number, number]>): FootingDemand {
+  if (!d.carried?.column) return d;
+  const at = carried.get(-1 - d.nodeId) ?? [0, 0], mine = own.get(d.nodeId) ?? [0, 0], model = d.footing?.anchor ?? [0, 0];
+  const miss = (k: 0 | 1) => (at[k] && at[k] !== mine[k] && at[k] !== model[k] ? at[k] : 0);
+  return miss(0) || miss(1) ? { ...d, carriedHeld: [miss(0), miss(1)] } : d;
 }

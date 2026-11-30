@@ -30,6 +30,7 @@ function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted,
   }
   if (a.top) out.push(check('rcSheets.v.footSpacingTop', a.top.spacing <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(a.top.spacing), capacity: `≤ ${cm(r.sMax)}` }));
   out.push(check(`rcSheets.v.footShear${X}`, L.vu <= L.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(L.vu), capacity: kn(L.phiVc), ratio: ratioOf(L.vu, L.phiVc) }));
+  if (d.carriedHeld) out.push(check('rcSheets.u.footCarriedLine', false, { demand: d.carried?.name ?? '', capacity: '—' }));
   out.push(...upliftChecks(r.uplift, fmt));
   r.punching.forEach((p, i) => out.push(...punchSectionLine(p, r.cols[i]!.demand.name)));
   r.punching.forEach((p, i) => out.push(check('rcSheets.v.footPunching', p.utilization <= 1 + 1e-6, { clause: `§22.6, §13.2.6.2(b) · ${r.cols[i]!.demand.name}`, demand: `${fmt(p.vu, 3)} MPa`, capacity: `${fmt(p.phiVc, 3)} MPa`, ratio: p.utilization })));

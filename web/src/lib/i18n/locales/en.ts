@@ -17257,6 +17257,7 @@ const en: Record<string, string> = {
   "rcSheets.u.capStmStrut": "Struts of the cap: not verified, each strut's force against its effective area is not checked",
   "rcSheets.u.capPileUplift": "Upward punching of the pulled piles through the cap: not verified",
   "rcSheets.u.footPunchSection": "Punching at the column: not verified, the footing's edges cut its critical section other than as the interior, edge or corner section it was read on",
+  "rcSheets.u.footCarriedLine": "Property line at the second column: not verified, the footing is not held at the line that the column it carries stands on",
   "rcSheets.u.footWinklerContact": "Strip on elastic soil: not verified, its contact with the soil does not settle (it lifts off entirely, or the passes do not converge)",
   "rcSheets.u.pileBarAnchor": "Anchorage of the pile bars into the cap for the pile's pull: not verified",
   "rcSheets.u.footStripPlaced": "Strip steel: not verified, the strip passes only on its share of the meshes per metre and not on the bars that lie inside it",
