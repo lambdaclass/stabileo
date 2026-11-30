@@ -6,6 +6,7 @@
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
+  import { primaryViewChoice } from '../../lib/store/result-view-choice';
   import { knownIssueMessage } from '../../lib/engine/known-issue-message';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
@@ -66,7 +67,7 @@
   /** Individual load cases, in the order the solver produced them. */
   const sets = $derived(uiStore.is3DWorkspace ? resultsStore.displaySets3D : resultsStore.displaySets2D);
   const caseKeys = $derived([...sets.cases.keys()]);
-  const hasEnvelope = $derived(uiStore.is3DWorkspace ? resultsStore.fullEnvelope3D !== null : resultsStore.fullEnvelope !== null);
+  const choice = $derived(primaryViewChoice(uiStore.is3DWorkspace));
 </script>
 
 {#each containment.messages as message}
@@ -96,10 +97,7 @@
     <select
       id="results-case"
       aria-label={t('results.primary')}
-      value={resultsStore.activeView === 'envelope' ? 'envelope'
-           : resultsStore.activeView === 'single' && resultsStore.activeCaseId !== null ? `case_${resultsStore.activeCaseId}`
-           : resultsStore.activeView === 'combo' ? `combo_${resultsStore.activeComboId ?? ''}`
-           : 'single'}
+      value={choice.value}
       onchange={(e) => {
         const v = (e.currentTarget as HTMLSelectElement).value;
         if (v === 'single') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; }
@@ -119,8 +117,8 @@
       {#each modelStore.combinations.filter(c => sets.combos.has(c.id)) as combo}
         <option value={`combo_${combo.id}`}>{combinationNameShown(combo)}</option>
       {/each}
-      {#if hasEnvelope}
-        <option value="envelope">{t('resultsTable.envelope')}</option>
+      {#if choice.envelope}
+        <option value="envelope">{choice.envelope.name ?? t('resultsTable.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>
       {/if}
     </select>
   </div>

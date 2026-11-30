@@ -38,11 +38,11 @@ beforeEach(() => {
 afterEach(() => { resultsStore.viewEnvelope3D(null); resultsStore.activeView = 'single'; uiStore.analysisMode = '3d'; });
 
 const envelopeOptions = (html: string) =>
-  [...html.split('</select>')[0]!.matchAll(/<option value="envelope"[^>]*>([^<]*)<\/option>/g)].map(m => m[1]);
+  [...html.split('</select>')[0]!.matchAll(/<option value="envelope"[^>]*>(.*?)<\/option>/gs)].map(m => m[1]!.replace(/<!--.*?-->/gs, '').trim());
 
 const selectors = [['ResultsViewPicker', () => render(Picker).body], ['ResultsTable', () => render(ResultsTable).body]] as const;
 
-it.fails.each(selectors)('known wrong result: #2491 %s offers a shown named envelope whose sources are unavailable, under its name', (_, html) => {
+it.each(selectors)('#2491 %s offers a shown named envelope whose sources are unavailable, under its name', (_, html) => {
   const empty = { id: 8, name: 'Empty', comboIds: [] };
   resultsStore.viewEnvelope3D(null, empty.name, empty);
   resultsStore.activeView = 'envelope';
@@ -51,9 +51,10 @@ it.fails.each(selectors)('known wrong result: #2491 %s offers a shown named enve
   expect(options).toHaveLength(1);
   expect(options[0]).toContain(empty.name);
   expect(options[0]).toContain(t('pro.noResults'));
+  expect(html()).toMatch(/<option value="envelope"[^>]*selected/);
 });
 
-it.fails.each(selectors)('known wrong result: #2491 %s names a shown named envelope with results by its name', (_, html) => {
+it.each(selectors)('#2491 %s names a shown named envelope with results by its name', (_, html) => {
   resultsStore.viewEnvelope3D(envelopeOver(resultsStore.perCombo3D, [combos.lateral])!, 'Wind only', { comboIds: [combos.lateral] });
   resultsStore.activeView = 'envelope';
   const options = envelopeOptions(html());

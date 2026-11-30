@@ -8,6 +8,7 @@
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { uiStore, resultsStore, modelStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
+  import { primaryViewChoice } from '../../lib/store/result-view-choice';
 
   let { showsPrimary = true, showsSecondary = false, inBar = false }: { showsPrimary?: boolean; showsSecondary?: boolean; inBar?: boolean } = $props();
   const is3D = $derived(uiStore.is3DWorkspace);
@@ -18,7 +19,7 @@
   }
   const caseKeys = $derived([...sets.cases.keys()]);
   const comboKeys = $derived([...sets.combos.keys()]);
-  const hasEnvelope = $derived(is3D ? resultsStore.fullEnvelope3D !== null : resultsStore.fullEnvelope !== null);
+  const choice = $derived(primaryViewChoice(is3D));
 </script>
 
 <div class="rvp" class:in-bar={inBar} data-testid={inBar ? 'results-view-bar' : 'results-view-panel'}>
@@ -32,10 +33,7 @@
     -->
     <select
       aria-label={t('results.primary')}
-      value={resultsStore.activeView === 'envelope' ? 'envelope'
-                 : resultsStore.activeView === 'single' && resultsStore.activeCaseId !== null ? `case_${resultsStore.activeCaseId}`
-                 : resultsStore.activeView === 'combo' ? `combo_${resultsStore.activeComboId ?? ''}`
-                 : 'single'}
+      value={choice.value}
       onchange={(e) => {
         const val = (e.target as HTMLSelectElement).value;
         const clearOverlay = () => { if (is3D) resultsStore.setOverlay3D(null); else resultsStore.setOverlay(null); };
@@ -64,7 +62,7 @@
         {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}
         <option value={`combo_${comboId}`}>{(combo ? combinationNameShown(combo) : undefined) ?? `${t('results.comboFallback')} ${comboId}`}</option>
       {/each}
-      {#if hasEnvelope}<option value="envelope">{t('results.envelope')}</option>{/if}
+      {#if choice.envelope}<option value="envelope">{choice.envelope.name ?? t('results.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>{/if}
     </select>
   </div>
   <!--
@@ -84,8 +82,9 @@
           if (is3D) resultsStore.setOverlay3D(resultsStore.singleResults3D, t('results.simpleLoads'));
           else resultsStore.setOverlay(resultsStore.singleResults, t('results.simpleLoads'));
         } else if (val === 'envelope') {
-          if (is3D) resultsStore.setOverlay3D(resultsStore.fullEnvelope3D?.maxAbsResults3D ?? null, t('results.envelope'));
-          else resultsStore.setOverlay(resultsStore.fullEnvelope?.maxAbsResults ?? null, t('results.envelope'));
+          const label = choice.envelope?.name ?? t('results.envelope');
+          if (is3D) resultsStore.setOverlay3D(resultsStore.fullEnvelope3D?.maxAbsResults3D ?? null, label);
+          else resultsStore.setOverlay(resultsStore.fullEnvelope?.maxAbsResults ?? null, label);
         } else if (val.startsWith('case_')) {
           const id = Number(val.replace('case_', ''));
           const label = caseLabel(id);
@@ -120,8 +119,8 @@
           {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}
           <option value={`combo_${comboId}`}>{(combo ? combinationNameShown(combo) : undefined) ?? `${t('results.comboFallback')} ${comboId}`}</option>
         {/each}
-        {#if hasEnvelope}
-          <option value="envelope">{t('results.envelope')}</option>
+        {#if choice.envelope?.available}
+          <option value="envelope">{choice.envelope.name ?? t('results.envelope')}</option>
         {/if}
       </select>
     </div>
