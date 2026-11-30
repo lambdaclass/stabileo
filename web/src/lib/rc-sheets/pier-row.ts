@@ -87,7 +87,7 @@ export const pierLine = (p: PierDesign, fmt: Fmt): CheckLine => check('rcSheets.
 });
 
 /** The pier's working, as a wall's or a column's steps show it. */
-export const pierSharedVolume = (pier: Pier): number => pier.columns.reduce((s, c) => s + c.overlap, 0) * pier.height;
+export const pierSharedVolume = (pier: Pier): number => pier.columns.reduce((s, c) => s + c.overlap * c.shared, 0);
 
 export function pierSteps(p: PierDesign, fmt: Fmt): StepGroup {
   const w = p.check.ratios.reduce((b, x, i) => (x > p.check.ratios[b]! ? i : b), 0), k = p.combos[w];

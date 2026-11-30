@@ -54,7 +54,7 @@ describe('the steps\' formulas', () => {
 
   it('writes a pier\'s working with no English words', () => {
     const p = {
-      pier: { key: 'pier:w1', name: 'M1 + C1', z: 0, height: 3, walls: [], columns: [{ key: 'c', name: 'C1', corners: [], overlap: 0.08, legs: ['w1'] }], outline: { outer: [], holes: [] }, area: 1.2, centroid: { x: 1, y: 0.1 } },
+      pier: { key: 'pier:w1', name: 'M1 + C1', z: 0, height: 3, walls: [], columns: [{ key: 'c', name: 'C1', corners: [], overlap: 0.08, shared: 3, legs: ['w1'] }], outline: { outer: [], holes: [] }, area: 1.2, centroid: { x: 1, y: 0.1 } },
       legs: [], zones: [], check: { ok: true, ratio: 0.4, ratios: [0.4], combo: 'U1', bars: '8 Ø16', ast: 16 }, combos: [{ combo: 'U1', n: 900, mx: 120, my: 40 }], missing: [],
     } as unknown as PierDesign;
     const words = pierSteps(p, makeFmt(',')).steps.flatMap((s) => englishIn(s.formula ?? ''));

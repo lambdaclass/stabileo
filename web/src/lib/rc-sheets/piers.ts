@@ -28,6 +28,8 @@ export interface PierColumnPart {
   corners: P[];
   /** Plan area it shares with the walls, m². */
   overlap: number;
+  /** Height it shares with those walls, m. */
+  shared: number;
   /** The walls it overlaps, by key. */
   legs: string[];
 }
@@ -119,6 +121,24 @@ function single(m: MultiPolygon): { outer: P[]; holes: P[][] } | null {
   return { outer: open(m[0]![0]!), holes: m[0]!.slice(1).map(open) };
 }
 
+/** The storeys' levels: sorted, each the lowest of the levels less than LEVEL_TOL above it. */
+function storeyLevels(zs: readonly number[]): number[] {
+  const out: number[] = [];
+  for (const z of [...zs].sort((a, b) => a - b)) if (!out.length || z - out.at(-1)! >= LEVEL_TOL) out.push(z);
+  return out;
+}
+
+/** The one storey a member at `z` belongs to: the highest level not above it. */
+function storeyOf(levels: readonly number[], z: number): number | undefined {
+  return levels.findLast((l) => l <= z);
+}
+
+/** The height a column shares with the walls it overlaps, m. */
+function sharedHeight(c: PierColumn, legs: readonly PierWall[]): number {
+  const top = Math.max(...legs.map((w) => w.z + w.height)), bottom = Math.min(...legs.map((w) => w.z));
+  return Math.max(0, Math.min(c.z + c.height, top) - Math.max(c.z, bottom));
+}
+
 /**
  * The storey's groups of walls that meet, with the columns overlapping them. Each group is a pier;
  * those with no column are kept apart by `columns.length` for the caller. A group whose outline is
@@ -126,11 +146,10 @@ function single(m: MultiPolygon): { outer: P[]; holes: P[][] } | null {
  */
 export function recognizePiers(walls: readonly PierWall[], columns: readonly PierColumn[]): Pier[] {
   const out: Pier[] = [];
-  const levels: number[] = [];
-  for (const w of walls) if (!levels.some((z) => Math.abs(z - w.z) < LEVEL_TOL)) levels.push(w.z);
-  for (const z of levels.sort((a, b) => a - b)) {
-    const ws = walls.filter((w) => Math.abs(w.z - z) < LEVEL_TOL);
-    const cs = columns.filter((c) => Math.abs(c.z - z) < LEVEL_TOL);
+  const levels = storeyLevels([...walls, ...columns].map((m) => m.z));
+  for (const z of levels) {
+    const ws = walls.filter((w) => storeyOf(levels, w.z) === z);
+    const cs = columns.filter((c) => storeyOf(levels, c.z) === z);
     const foot = new Map(ws.map((w) => [w.key, wallCorners(w)]));
     const parent = new Map<string, string>([...ws.map((w) => [w.key, w.key] as const), ...cs.map((c) => [c.key, c.key] as const)]);
     const root = (k: string): string => (parent.get(k) === k ? k : root(parent.get(k)!));
@@ -165,7 +184,7 @@ export function recognizePiers(walls: readonly PierWall[], columns: readonly Pie
         name: [...sorted.map((w) => w.name), ...mine.map((c) => c.name)].join(' + '),
         z, height: Math.max(...list.map((w) => w.height)),
         walls: pieces,
-        columns: mine.map((c, i) => ({ key: c.key, name: c.name, corners: parts[i]!, overlap: multiArea(polygonClipping.intersection(ring(parts[i]!), wallsUnion)).a, legs: legsOf.get(c.key)! })),
+        columns: mine.map((c, i) => ({ key: c.key, name: c.name, corners: parts[i]!, overlap: multiArea(polygonClipping.intersection(ring(parts[i]!), wallsUnion)).a, shared: sharedHeight(c, list.filter((w) => legsOf.get(c.key)!.includes(w.key))), legs: legsOf.get(c.key)! })),
         outline, area: m.a, centroid: { x: m.sx / m.a, y: m.sy / m.a },
       });
     }
