@@ -1,1 +1,34 @@
-export const shellCardTitle = 'Shell obstacle course — Belytschko et al. (1985)';
+export const card = {
+  en: {
+    title: 'Shell obstacle course — Belytschko et al. (1985)',
+    hook: 'Refine the roof and cylinder meshes to check live displacement accuracy. The engine withholds the hemisphere under #798.',
+  },
+  es: {
+    title: 'Pista de obstáculos para cáscaras — Belytschko et al. (1985)',
+    hook: 'Refiná las mallas de la cubierta y del cilindro para comprobar la precisión en vivo. El motor retiene el resultado del hemisferio por #798.',
+  },
+  pt: {
+    title: 'Pista de obstáculos para cascas — Belytschko et al. (1985)',
+    hook: 'Refine as malhas da cobertura e do cilindro para verificar a precisão ao vivo. O motor retém o resultado do hemisfério por causa de #798.',
+  },
+  de: {
+    title: 'Hindernisparcours für Schalen — Belytschko et al. (1985)',
+    hook: 'Die Genauigkeit von Dach und Zylinder live mit feineren Netzen prüfen. Für die Halbkugel hält die Engine das Ergebnis wegen #798 zurück.',
+  },
+  fr: {
+    title: 'Parcours d’obstacles pour coques — Belytschko et al. (1985)',
+    hook: 'Raffinez les maillages du toit et du cylindre pour vérifier la précision en direct. Le moteur retient le résultat de l’hémisphère en raison de #798.',
+  },
+  tr: {
+    title: 'Kabuk engel parkuru — Belytschko et al. (1985)',
+    hook: 'Çatı ve silindir ağlarını sıklaştırarak doğruluğu canlı inceleyin. Motor #798 nedeniyle yarım küre sonucunu vermiyor.',
+  },
+  hu: {
+    title: 'Héjelemek akadálypályája — Belytschko et al. (1985)',
+    hook: 'Finomítsa a tető és a henger hálóját a pontosság élő ellenőrzéséhez. A motor a #798 miatt visszatartja a félgömb eredményét.',
+  },
+  zh: {
+    title: '壳单元障碍赛 — Belytschko et al. (1985)',
+    hook: '加密屋面和圆柱网格，实时检查位移精度。由于已知问题 #798，引擎不提供半球结果。',
+  },
+};

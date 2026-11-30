@@ -445,7 +445,23 @@
           "sd": 0.008117622455492269
         }
       ],
-      "rule": "CQC"
+      "rule": "CQC",
+      "structuredDiagnostics": [
+        {
+          "code": "known_issue",
+          "message": "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
+          "phase": "NL-DYNAMIC-GAPS",
+          "severity": "warning",
+          "value": 370.0
+        },
+        {
+          "code": "known_issue",
+          "message": "3D modal analysis can return non-orthogonal or duplicate modes. Effective masses, response-spectrum combinations and harmonic responses by modal superposition may be wrong, by large factors; independently verify the modal basis (known issue #759, MD-ORTHOGONALITY)",
+          "phase": "MD-ORTHOGONALITY",
+          "severity": "warning",
+          "value": 759.0
+        }
+      ]
     },
     "SRSS": {
       "baseShear": 14.38757061438127,
@@ -597,7 +613,23 @@
           "sd": 0.008117622455492269
         }
       ],
-      "rule": "SRSS"
+      "rule": "SRSS",
+      "structuredDiagnostics": [
+        {
+          "code": "known_issue",
+          "message": "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
+          "phase": "NL-DYNAMIC-GAPS",
+          "severity": "warning",
+          "value": 370.0
+        },
+        {
+          "code": "known_issue",
+          "message": "3D modal analysis can return non-orthogonal or duplicate modes. Effective masses, response-spectrum combinations and harmonic responses by modal superposition may be wrong, by large factors; independently verify the modal basis (known issue #759, MD-ORTHOGONALITY)",
+          "phase": "MD-ORTHOGONALITY",
+          "severity": "warning",
+          "value": 759.0
+        }
+      ]
     },
     "modal": {
       "cumulativeMassRatioX": 1.0,
@@ -792,6 +824,54 @@
         "omega1": 10.090154648804152,
         "omega2": 11.099044065288505
       },
+      "structuredDiagnostics": [
+        {
+          "code": "known_issue",
+          "message": "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
+          "phase": "NL-DYNAMIC-GAPS",
+          "severity": "warning",
+          "value": 370.0
+        },
+        {
+          "code": "known_issue",
+          "message": "3D modal analysis can return non-orthogonal or duplicate modes. Effective masses, response-spectrum combinations and harmonic responses by modal superposition may be wrong, by large factors; independently verify the modal basis (known issue #759, MD-ORTHOGONALITY)",
+          "phase": "MD-ORTHOGONALITY",
+          "severity": "warning",
+          "value": 759.0
+        },
+        {
+          "code": "residual_ok",
+          "message": "PASS: self-check modal_residual:1: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+          "phase": "self_check:modal_residual:1",
+          "severity": "info",
+          "threshold": 1e-6,
+          "value": 0.0
+        },
+        {
+          "code": "residual_ok",
+          "message": "PASS: self-check modal_orthogonality:1: 2.220e-16 (warning at 1.000e-10, refusal at 2.000e-10)",
+          "phase": "self_check:modal_orthogonality:1",
+          "severity": "info",
+          "threshold": 1.0000155431723448e-10,
+          "value": 2.220446049250313e-16
+        },
+        {
+          "code": "residual_ok",
+          "message": "PASS: self-check modal_residual:2: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+          "phase": "self_check:modal_residual:2",
+          "severity": "info",
+          "threshold": 1e-6,
+          "value": 0.0
+        },
+        {
+          "code": "residual_ok",
+          "message": "PASS: self-check modal_orthogonality:2: 3.165e-16 (warning at 2.000e-10, refusal at 4.000e-10)",
+          "phase": "self_check:modal_orthogonality:2",
+          "severity": "info",
+          "threshold": 2.0000184515686393e-10,
+          "value": 3.164622522642097e-16
+        }
+      ],
       "totalMass": 20.0
     }
   }

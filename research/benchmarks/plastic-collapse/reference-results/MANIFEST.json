@@ -1,0 +1,8 @@
+{
+  "what": "Hand-calculated mechanism bounds for our example and the parameter sweep; no published values (the book was not available to check).",
+  "source": "wasm/check.mjs from engine/tests/benchmarks/plastic_collapse.json",
+  "command": "node research/benchmarks/plastic-collapse/wasm/check.mjs [--write]",
+  "files_sha256": {
+    "hand_calculation.json": "acc678ede4c994f44b2438eb72cf29045b41345689722591e8ca6f84ada42a48"
+  }
+}

@@ -34,6 +34,39 @@ class Isolation(unittest.TestCase):
             (root / "engine/lib.rs").write_text('include_str!("../research/papers.json");')
             self.assertTrue(isolation.check(root))
 
+    def test_engine_manifest_relative_research_reads_follow_the_same_allowlist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "Cargo.toml").write_text("[workspace]\n")
+            source = root / "engine/tests/benchmarks/arch.rs"
+            source.parent.mkdir(parents=True)
+            for suffix, forbidden in [
+                ("/../research/benchmarks/paper/README.md", True),
+                ("/../research/benchmarks/paper/results/stabileo_results.json", True),
+                ("/../research/benchmarks/paper/reference-results/table.json", False),
+                ("/tests/fixtures/case.json", False),
+            ]:
+                with self.subTest(suffix=suffix):
+                    source.write_text(
+                        'std::fs::read_to_string(concat!(\n'
+                        f'    env!("CARGO_MANIFEST_DIR"), "{suffix}"\n'
+                        ')).unwrap();\n'
+                    )
+                    self.assertEqual(bool(isolation.check(root)), forbidden)
+
+
+    def test_split_manifest_paths_obey_the_import_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / 'Cargo.toml').write_text('[workspace]')
+            source = root / 'engine/tests/example.rs'
+            source.parent.mkdir(parents=True)
+            for tail, forbidden in [('README.md', True), ('reference-results/table.json', False)]:
+                source.write_text(f'include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/..", "/resea",\n "rch/a/b/", "{tail}",));')
+                self.assertEqual(bool(isolation.check(root)), forbidden)
+                source.write_text(source.read_text().replace('"/resea",', '"/resea", /* split /* nested */ path */'))
+                self.assertEqual(bool(isolation.check(root)), forbidden)
+
     def test_engine_tests_may_include_only_reference_results_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

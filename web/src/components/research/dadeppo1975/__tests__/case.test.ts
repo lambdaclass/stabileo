@@ -156,3 +156,57 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
     expect(archStrings('xx')).toBe(strings.en);
   });
 });
+
+it('requires a finite endpoint load from the last converged step', () => {
+  const frame = replay.frames[0];
+  const run = { converged: true, finalLoadFactor: frame.loadFactor, steps: replay.steps.slice(0, frame.step), results: { displacements: frame.displacements } };
+  expect(frameFor(run, frame.step)).toEqual(frame);
+  for (const load of [NaN, Infinity, run.finalLoadFactor + 1]) {
+    expect(() => frameFor({ ...run, finalLoadFactor: load }, frame.step)).toThrow();
+  }
+});
+
+it('requires each crown frame to come from its full-path peak bracket', () => {
+  const prefixes = peakBracket(replay.steps).prefixes;
+  const frames = prefixes.map(step => ({ ...replay.frames[0], step, loadFactor: replay.steps[step - 1].loadFactor })) as [Frame, Frame, Frame];
+  expect(limitPoint(replay.steps, frames).loadFactor).toBe(replay.limitPoint.loadFactor);
+  for (const i of [0, 1, 2]) {
+    const stale = [...frames] as typeof frames;
+    stale[i] = { ...frames[i], loadFactor: frames[i].loadFactor + 1 };
+    expect(() => limitPoint(replay.steps, stale)).toThrow();
+  }
+});
+
+it('rejects a skipped, failed or nonfinite interior equilibrium', () => {
+  const frame = replay.frames[0];
+  for (const change of [{ step: 16 }, { converged: false }, { loadFactor: NaN }]) {
+    const steps = replay.steps.slice(0, frame.step);
+    steps[16] = { ...steps[16], ...change };
+    const run = { converged: true, finalLoadFactor: frame.loadFactor, steps, results: { displacements: frame.displacements } };
+    expect(() => frameFor(run, frame.step)).toThrow();
+    expect(() => compare(steps)).toThrow();
+  }
+});
+
+it('interpolates all three finite crown components at the peak', () => {
+  const steps = [1, 4, 3].map((loadFactor, i) => ({ step: i + 1, converged: true, loadFactor }));
+  const frames = steps.map(({ step, loadFactor }) => ({
+    step, loadFactor, displacements: [{ nodeId: benchmark.crownNode, ux: step, uz: -2 * step, ry: step ** 2 }],
+  })) as [Frame, Frame, Frame];
+  expect(limitPoint(steps, frames).crown).toEqual({ uOverR: 2.25 / benchmark.radius, vOverR: 4.5 / benchmark.radius, rotation: 2.25 ** 2 });
+  for (const frame of frames) {
+    const crown = frame.displacements[0];
+    const ry = crown.ry;
+    Object.assign(crown, { ry: null });
+    expect(() => limitPoint(steps, frames)).toThrow();
+    crown.ry = ry;
+  }
+});
+
+it('refuses two displacements for the same crown in one accepted step', () => {
+  const frame = replay.frames[0];
+  const crown = frame.displacements.find(d => d.nodeId === benchmark.crownNode)!;
+  const displacements = [{ ...crown, uz: crown.uz + 1 }, ...frame.displacements];
+  const run = { converged: true, finalLoadFactor: frame.loadFactor, steps: replay.steps.slice(0, frame.step), results: { displacements } };
+  expect(() => frameFor(run, frame.step)).toThrow();
+});
