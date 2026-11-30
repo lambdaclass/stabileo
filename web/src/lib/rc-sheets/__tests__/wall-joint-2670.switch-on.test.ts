@@ -88,7 +88,7 @@ describe('wall verticals at a joint where the storey above has its own spacing (
   });
 
   it('the clear spacing at the joint fails below the code minimum and holds at it (CIRSOC 201-2025 §25.2.1: 25 mm for Ø10)', () => {
-    const at = (clear: number): WallJoint => ({ bars: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear, least: 0.025 } });
+    const at = (clear: number): WallJoint => ({ bars: [], dowels: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear, least: 0.025 } });
     expect(wallJointCheck(at(0.025), 'cirsoc201-2025', f).ok).toBe(true);
     expect(wallJointCheck(at(0.0249), 'cirsoc201-2025', f).ok).toBe(false);
     expect(wallJointCheck({ ...at(0.03), crank: 0.0751 }, 'cirsoc201-2025', f).ok).toBe(false);

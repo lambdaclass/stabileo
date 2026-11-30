@@ -26,7 +26,7 @@ function pair(below: number, above: number) {
   return { lo: rows[0]!, rows };
 }
 
-const roomy: WallJoint = { bars: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear: 0.1, least: 0.025 } };
+const roomy: WallJoint = { bars: [], dowels: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear: 0.1, least: 0.025 } };
 
 describe('#2670 a TS 500 wall joint does not print a CIRSOC/ACI clearance as TS 500', () => {
   it('under TS 500 the joint spacing is refused as not verified against TS 500, with no clause and no minimum', () => {
