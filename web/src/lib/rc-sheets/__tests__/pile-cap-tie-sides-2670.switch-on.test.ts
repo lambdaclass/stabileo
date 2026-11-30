@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
+import { criteriaOf } from '../criteria';
 import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
 
 const fmt = makeFmt('.');
@@ -36,4 +37,23 @@ describe('a deep two-pile cap\'s tie from its heavier side', () => {
     const r = footingRow(demand(700, 0), ctx, undefined, fmt);
     expect(r.cap!.stm!.tx).toBeCloseTo(tieByHand(r), 3);
   });
+});
+
+describe('a cap at a property line, its column past its piles, proposed for the tie it reports', () => {
+  const ground = [{ name: 'clay', thickness: 30, shaftFrictionKPa: 60, tipResistanceKPa: 2000 }];
+  const counted = { ...ctx, criteria: criteriaOf({ footingPileTensionShare: 70 }) };
+  const atLine = (side: 1 | -1): FootingDemand => ({
+    ...demand(1500, 0), combos: [{ combo: '1.2D+1.6L', N: 2100, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
+    piles: { ...spec, capacity: 0, source: 'layers', strata: ground }, edge: { anchor: [side, 0], source: 'lines', balance: 'eccentric', partners: [] },
+  });
+  for (const side of [1, -1] as const) {
+    it.skip(`known wrong result: #2670 anchor [${side}, 0]: every tie and minimum the cap reports is met by the mesh it was given`, () => {
+      const r = footingRow(atLine(side), counted, undefined, fmt);
+      const t = r.cap!.stm!;
+      expect(t).not.toBeNull();
+      expect(t.tie.x).toBeGreaterThanOrEqual(t.asx - 1e-6);
+      expect(t.tie.y).toBeGreaterThanOrEqual(t.asy - 1e-6);
+      expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    });
+  }
 });
