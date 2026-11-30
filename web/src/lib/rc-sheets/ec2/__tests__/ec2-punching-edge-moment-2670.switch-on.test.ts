@@ -34,13 +34,13 @@ const CODES: SheetCode[] = ['en1992-1-1', 'bs-en1992-1-1'];
 describe.each(CODES)('#2670 %s punching at an edge or corner column under a transferred moment', (code) => {
   const row = (x: PunchingDemand) => rulesFor(code).punchingRow(x, ctx, f);
   const lines = (r: ReturnType<typeof row>) => r.verifications.filter((v) => v.label === LABEL).map((v) => [v.ok, v.clause, v.demand]);
-  it.skip('known wrong result: #2670: an edge column with a small moment is not verified, naming the combinations that carry one', () => {
+  it('an edge column with a small moment is not verified, naming the combinations that carry one', () => {
     const r = row(demand(edge, 5));
     expect(r.position).toBe('edge');
     expect(lines(r)).toEqual([[false, '6.4.3(4)', 'U2']]);
     expect(r.status).toBe('fail');
   });
-  it.skip('known wrong result: #2670: a corner column with a moment about the other axis is not verified', () => {
+  it('a corner column with a moment about the other axis is not verified', () => {
     const r = row(demand(corner, 0, 5));
     expect(r.position).toBe('corner');
     expect(lines(r)).toEqual([[false, '6.4.3(4)', 'U2']]);
@@ -59,6 +59,6 @@ describe.each(CODES)('#2670 %s punching at an edge or corner column under a tran
   });
 });
 
-it.skip('known wrong result: #2670: the edge-moment line reads in every offered locale', () => {
+it('#2670 the edge-moment line reads in every offered locale', () => {
   for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict[LABEL], l).toMatch(/\S/);
 });

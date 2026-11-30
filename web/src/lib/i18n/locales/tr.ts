@@ -17094,6 +17094,7 @@ const tr: Translations = {
   "rcSheets.u.capStmStrut": "Başlık basınç çubukları: doğrulanmadı, her çubuğun kuvveti etkin alanına göre kontrol edilmiyor",
   "rcSheets.u.capPileUplift": "Çekilen kazıkların başlıkta yukarı doğru zımbalanması: doğrulanmadı",
   "rcSheets.u.footPunchSection": "Kolonda zımbalama: doğrulanmadı, temelin kenarları kritik kesiti, hesapta kullanılan iç, kenar veya köşe kesitinden farklı biçimde kesiyor",
+  "rcSheets.ec2.u.punchEdgeMoment": "Aktarılan momentli kenar veya köşe kolonunda zımbalama: doğrulanmadı, β kenar veya köşe çevresiyle değil, iç kolonun u1/W1 değeriyle hesaplanıyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",

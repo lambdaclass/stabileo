@@ -81,10 +81,12 @@ export function makePunchingRow(set: Ec2Set) {
     const uOut = govForce / (vrdc2 * dd * 1000);
     const capForce = govForce > 1e-9 ? (vrdc * g.u1 * dd * 1000 * gov.Vu) / govForce : (vrdc * g.u1 * dd * 1000) / beta;
 
+    const edgeMoments = contributions.filter((x) => { const fo = d.joint.forces.find((y) => y.combinationId === x.combinationId); return Math.abs(fo?.unbalancedMomentX ?? 0) + Math.abs(fo?.unbalancedMomentY ?? 0) > 1e-9; }).map((x) => x.combinationName);
     const verifications: CheckLine[] = [
       check('rcSheets.v.punching', concreteOk, { clause: '6.4.3(2), 6.4.4(1)', demand: `vEd = ${fmt(vEd, 3)} MPa`, capacity: `${fmt(concreteOk ? vrdc : vrdc2, 3)} MPa`, ratio: ratioOf(vEd, concreteOk ? vrdc : vrdc2) }),
       check('rcSheets.ec2.v.punchingMax', maxOk, { clause: '6.4.5(3)', demand: `vEd,0 = ${fmt(vEd0, 3)} MPa`, capacity: `${fmt(vrdMax, 3)} MPa`, ratio: ratioOf(vEd0, vrdMax) }),
       ...(concreteOk && rhoReq > 0 ? [check('rcSheets.ec2.v.punchingRho', true, { clause: '6.4.4(1)', demand: `ρl ≥ ${fmt(rhoReq * 100, 3)} %`, capacity: `≤ ${fmt(RHO_MAX * 100, 0)} %` })] : []),
+      ...(pos !== 'interior' && edgeMoments.length ? [check('rcSheets.ec2.u.punchEdgeMoment', false, { clause: '6.4.3(4)', demand: edgeMoments.join(', '), capacity: '—' })] : []),
       ...(!concreteOk ? [check('rcSheets.ec2.v.punchingLinks', false, { clause: '6.4.5(1), 9.4.3', demand: `Asw ≥ ${fmt(asw)} cm² / perimeter, sr = 0.75·d`, capacity: '—' })] : []),
     ];
     const combos: ComboTable = {
