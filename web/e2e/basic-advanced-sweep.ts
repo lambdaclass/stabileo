@@ -482,7 +482,7 @@ const FUNCTIONS: Fn[] = [
   { key: 'pdelta', find: entry('pdelta'), shows: (p) => p.getByTestId('pdelta-result') },
   { key: 'buckling', find: entry('buckling'), draws: true, shows: (p) => p.locator('.adv-result-info').filter({ hasText: /λcr = \d/ }) },
   { key: 'modal', find: entry('modal'), draws: true, shows: (p) => p.locator('.adv-result-info').filter({ hasText: /f = [\d.]+ Hz/ }) },
-  { key: 'plastic', find: entry('plastic'), only2d: true, draws: true, drawsUnless: /No collapse/, shows: (p) => p.getByTestId('plastic-verdict') },
+  { key: 'plastic', find: entry('plastic'), only2d: true },
   {
     key: 'influenceLine', find: entry('influenceLine'), only2d: true,
     follow: async (ctx) => {
@@ -1042,6 +1042,25 @@ export function pinnedDefects(): void {
       await runFn(ctx, 'pdelta');
       await pressBack(page);
       expect((await page.evaluate(() => window.__stabileo.viewportPick())).hasResults).toBe(false);
+    });
+
+    test('D4 plastic collapse: withheld (#758), it says why and leaves the solved view as it was', async ({ page }) => {
+      const ctx = await boot(page);
+      await loadNamed(ctx, 'portal-frame');
+      await solveFromRibbon(ctx);
+      await openList(ctx);
+      const before = await shot(page);
+      await runFn(ctx, 'plastic');
+      await expect(page.getByTestId('plastic-withheld')).toContainText(/4[.,]6/);
+      await expect(page.getByTestId('plastic-withheld').locator('a')).toHaveCount(0);
+      await expect(page.getByTestId('plastic-verdict')).toHaveCount(0);
+      // The refusal is the function's answer, under its own header, and "← Back" leaves it.
+      await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'plastic');
+      const d = await diff(page, before, await shot(page));
+      expect(d.changed).toBeLessThan(Math.max(400, d.total * 0.002));
+      await page.getByTestId('adv-close').click();
+      await expect(page.getByTestId('adv-running')).toHaveCount(0);
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
     });
 
     test('D4 plastic collapse: the hinge view closes and Back restores the solved view', async ({ page }) => {

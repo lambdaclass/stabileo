@@ -128,10 +128,7 @@ test.describe('@slow plastic collapse, withheld', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
-    await page.evaluate(async () => {
-      await window.__stabileoActions.loadExample('cantilever-point');
-      window.__stabileoActions.tieNodes(1, 2, [0]);
-    });
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     await openAdvancedFunction(page, 'plastic');
 
     const withheld = page.getByTestId('plastic-withheld');
