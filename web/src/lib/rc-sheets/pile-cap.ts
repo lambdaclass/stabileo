@@ -6,7 +6,7 @@ import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { dowelArea, dowelLap, dowelReach, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type FootingRowCode } from './footing-design';
 import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, r3 } from './footing-mechanics';
-import { barPitch, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
+import { barPitch, hookFits, meshArea, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
 
@@ -87,10 +87,10 @@ export function capBalance(d: FootingDemand): CapBalance[] {
 }
 
 /** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. */
-export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[] } {
+export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[] } {
   const N = cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0), 0) || 1;
   const g: P2 = [cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.x, 0) / N, cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.y, 0) / N];
-  const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15), keep = Math.max(clear, D / 2 + 0.1);
+  const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15, D / 2 + past), keep = Math.max(clear, D / 2 + 0.1);
   const lines = (k: 0 | 1) => {
     const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
     const lo = cols.filter((c) => (c.demand.edge?.anchor[k] ?? 0) < 0).map((c) => pos(c) - half(c));
@@ -266,9 +266,15 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     const top = a.tops?.[dir], dTop = a.h - c.cover - (dir === 'y' && a.tops?.x ? a.tops.x.dia / 1000 : 0) - (top?.dia ?? 16) / 2000;
     const topArea = top ? meshArea(dir, { B: a.B, L: a.L, ex: 0, ey: 0 }, top, c.cover).area : 0;
     const topSide = { m: mTop, as: mTop > CAP_TOP_TOL ? strip.asOf(mTop, W, dTop) : 0, provided: topArea, phiMn: topArea > 0 ? strip.capOf(topArea, W, dTop) : 0 };
-    const cant = Math.min(...cols.map((col) => Math.min(S / 2 - (along(dir, col) + (dir === 'x' ? col.b : col.h) / 2), along(dir, col) - (dir === 'x' ? col.b : col.h) / 2 + S / 2)));
-    const anchorage = layerAnchorage(code.anchorage, { fc: c.fc, fy: c.fy }, m, a.h, cover, Math.max(cant, 0));
-    return { dir, mu, vu, width: W, d: dD, asReq: Math.max(asFlex, asMin), asMin, asProvided: pArea, phiMn, phiVc, anchorage: { ...anchorage, hooked: true, ok: anchorage.ok || !code.anchorage }, mTop, top: topSide } as FootingDirection & { mTop: number; top: CapTop };
+    const reach = (sd: 1 | -1) => {
+      const far = piles.filter((p) => cols.some((col) => sd * (along(dir, p) - along(dir, col)) > 1e-9));
+      if (!far.length) return Infinity;
+      return deep ? Math.min(...far.map((p) => S / 2 - sd * along(dir, p) - D / 2)) : Math.min(...cols.map((col) => S / 2 - sd * along(dir, col) - (dir === 'x' ? col.b : col.h) / 2));
+    };
+    const available = Math.max(0, Math.min(reach(1), reach(-1)) - cover), an = code.anchorage;
+    const ldh = an && m.dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia) : 0;
+    const anchorage = { ld: ldh, available, hooked: true, ok: !(m.dia > 0) || (!!an && ldh <= available + 1e-9 && hookFits(an, m.dia, a.h, cover)) };
+    return { dir, mu, vu, width: W, d: dD, asReq: Math.max(asFlex, asMin), asMin, asProvided: pArea, phiMn, phiVc, anchorage, mTop, top: topSide } as FootingDirection & { mTop: number; top: CapTop };
   });
   let stm: CapResult['stm'] = null;
   if (deep) {
@@ -322,7 +328,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   };
 }
 
-/** Whether the cap holds: every pile under its allowable load and none pulled, service or factored, no moment across a line of piles, the group under its efficiency, each section's shear and punching, the struts and nodes of a deep cap, d ≥ 300 mm (§13.4.6.2). */
+/** Whether the cap holds: every pile under its allowable load and none pulled, service or factored, no moment across a line of piles, the group under its efficiency, each section's shear and punching, the struts and nodes of a deep cap, d ≥ 300 mm (§13.4.6.2), and with its steel its bottom bars anchored. */
 export const capHolds = (r: CapAnalysis, withSteel = true): boolean => {
   const k = r.result;
   return k.beyond === undefined && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= PILE_UNHELD_TOL
@@ -330,7 +336,7 @@ export const capHolds = (r: CapAnalysis, withSteel = true): boolean => {
     && k.shear.every((s) => s.vu <= s.phiVc + 1e-6) && k.punching.every((p) => p.vu <= p.phiVc + 1e-6)
     && (!k.stm || (k.stm.theta >= 25 - 1e-9 && k.stm.node.column <= k.stm.node.columnCap + 1e-6 && k.stm.node.pile <= k.stm.node.pileCap + 1e-6))
     && Math.min(r.layers.dx, r.layers.dy) >= 0.3 - 1e-9
-    && (!withSteel || (k.section.pu <= k.section.phiPn + 1e-6 && pileCageFits(k.section.cage)));
+    && (!withSteel || (k.section.pu <= k.section.phiPn + 1e-6 && pileCageFits(k.section.cage) && r.x.anchorage.ok && r.y.anchorage.ok));
 };
 
 /** Whether a pile pulled holds: its pull, service or factored, within the shaft friction the criterion lets it count (none by default, so no pile is pulled in any combination), and its factored pull within its bars. */

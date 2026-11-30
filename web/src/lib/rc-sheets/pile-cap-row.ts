@@ -4,6 +4,7 @@ import { foundingOf, pedestalOf, pedestalSectionOf, proposeDowels, spacingClause
 import { proposeCombinedDowels } from './footing-combined';
 import { meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
+import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
 import { analyseCap, CAP_SECONDARY, CAP_TOP_TOL, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, PILE_UNHELD_TOL, type CapAnalysis } from './pile-cap';
@@ -37,7 +38,7 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
   for (const n of PILE_COUNTS.filter((k) => k >= Math.max(cr.footingPileMinCount, cols.length))) {
     let holds = false;
     for (const pattern of pilePatterns(n, s, along, aspect)) {
-      const plan = capPlan(cols, pattern, spec, cr.footingPileLineClear);
+      let past = 0, plan = capPlan(cols, pattern, spec, cr.footingPileLineClear);
       for (let h = minH; h <= CAP_MAX_H + 1e-9; h = Math.round((h + CAP_STEP_H) * 1000) / 1000) {
         const bars0 = pileBars(spec.diameter, 0, c);
         const base: CapAdopted = { B: plan.B, L: plan.L, h, ex: plan.ex, ey: plan.ey, x: { dia: 12, spacing: 0.2 }, y: { dia: 12, spacing: 0.2 }, ...dowels,
@@ -52,6 +53,12 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
         const soil = Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && Math.max(k.tension.service, k.tension.factored) <= k.tension.capacity + 1e-6 && k.group.service <= k.group.capacity + 1e-6;
         if (!soil) break;
         if (capHolds(r)) { holds = true; if (!best || volume(a) < volume(best) - 1e-9) best = a; break; }
+        const short = Math.max(...[r.x, r.y].map((k) => (k.anchorage.ok ? 0 : k.anchorage.ld - k.anchorage.available)));
+        if (capHolds(r, false) && k.section.pu <= k.section.phiPn + 1e-6 && pileCageFits(k.section.cage) && short > 0 && Number.isFinite(short) && past < CAP_MAX_H) {
+          past = ceilTo(Math.max(spec.diameter / 2, 0.15, past) + short);
+          const wider = capPlan(cols, pattern, spec, cr.footingPileLineClear, past);
+          if (wider.B > plan.B + 1e-9 || wider.L > plan.L + 1e-9) { plan = wider; h = Math.round((h - CAP_STEP_H) * 1000) / 1000; }
+        }
       }
     }
     if (holds && ++holding >= 2) break;
@@ -108,6 +115,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     if (bp) out.push(check(`rcSheets.v.capBandSpacing${X}`, bp.at >= bp.least - 1e-9, { clause: '§25.2.1', demand: cm(bp.at), capacity: `≥ ${cm(bp.least)}` }));
     const between = k.stm?.mesh[x.dir] ?? null;
     if (between !== null && tie > 1e-9) out.push(check(`rcSheets.v.capSecondary${X}`, between >= CAP_SECONDARY * tie - 1e-6, { clause: CRITERION, demand: `${fmt(CAP_SECONDARY, 2)} · ${cm2(tie)} = ${cm2(CAP_SECONDARY * tie)}`, capacity: cm2(between), ratio: ratioOf(CAP_SECONDARY * tie, between) }));
+    out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, demand: `ldh ${cm(x.anchorage.ld)}`, capacity: Number.isFinite(x.anchorage.available) ? cm(x.anchorage.available) : '—' }));
     out.push(check(`rcSheets.v.footMin${X}`, x.asProvided >= x.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(x.asMin), capacity: cm2(x.asProvided) }));
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= Math.min(0.45, cr.footingMaxSpacing) + 1e-9, { clause: spacingClause(cr.footingMaxSpacing, a.h), demand: cm(m.spacing), capacity: `≤ ${cm(Math.min(0.45, cr.footingMaxSpacing))}` }));
     if (x.top.m > CAP_TOP_TOL) out.push(check(`rcSheets.v.capTop${X}`, x.top.phiMn >= x.top.m - 1e-6, { clause: '§13.2.7.1', demand: `${fmt(x.top.m, 1)} kN·m`, capacity: a.tops?.[x.dir] ? `${meshText(a.tops[x.dir]!)} · φMn = ${fmt(x.top.phiMn, 1)} kN·m` : '—', ratio: ratioOf(x.top.m, x.top.phiMn) }));

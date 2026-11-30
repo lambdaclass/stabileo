@@ -28,26 +28,42 @@ describe('a deep pile cap\'s tie anchored past its piles (§23.8.3)', () => {
     expect(proposed.status).toBe('ok');
   });
 
-  it.skip('known wrong result: #2670 a cap cut back to the piles\' outer faces leaves no room for the tie\'s hook and fails', () => {
+  it('a cap cut back to the piles\' outer faces leaves no room for the tie\'s hook and fails', () => {
     const r = withB(2 * outer);
     expect(r.cap!.deep).toBe(true);
     expect(anchorX(r)?.ok).toBe(false);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 the anchorage is measured from the pile\'s outer face: a little more than ldh passes, a little less fails', () => {
-    const ldh = proposed.x.anchorage.ld;
+  it('the anchorage is measured from the pile\'s outer face: a little more than ldh passes, a little less fails', () => {
+    const ldh = proposed.x!.anchorage.ld;
     const edge = (B: number) => B / 2 - outer - proposed.cover;
     const over = withB(2 * (outer + proposed.cover + ldh + 0.01)), under = withB(2 * (outer + proposed.cover + ldh - 0.01));
     expect(edge(over.B)).toBeCloseTo(ldh + 0.01, 9);
-    expect(over.x.anchorage.available).toBeCloseTo(ldh + 0.01, 9);
+    expect(over.x!.anchorage.available).toBeCloseTo(ldh + 0.01, 9);
     expect(anchorX(over)?.ok).toBe(true);
-    expect(under.x.anchorage.available).toBeCloseTo(ldh - 0.01, 9);
+    expect(under.x!.anchorage.available).toBeCloseTo(ldh - 0.01, 9);
     expect(anchorX(under)?.ok).toBe(false);
   });
 
   it('a direction no pile stands past the column in needs no anchorage length', () => {
     expect(new Set(proposed.adopted.piles!.at.map((p) => p[1])).size).toBe(1);
-    expect(proposed.y.anchorage.ok).toBe(true);
+    expect(proposed.y!.anchorage.ok).toBe(true);
   });
+});
+
+describe('a proposed deep pile cap carried out past its piles for the tie\'s hook', () => {
+  for (const My of [0, 120, -120]) {
+    it(`My = ${My}: the proposed cap holds its anchorage line, with ldh of room past the outermost pile's face`, () => {
+      const r = footingRow({ ...demand, combos: [{ ...demand.combos[0]!, My }] }, ctx, undefined, fmt);
+      expect(r.status).toBe('ok');
+      for (const dir of ['x', 'y'] as const) {
+        const k = (dir === 'x' ? r.x : r.y)!;
+        expect(r.verifications.find((v) => v.label === `rcSheets.v.footAnchor${dir.toUpperCase()}`)?.ok).toBe(true);
+        if (!r.cap!.deep || !Number.isFinite(k.anchorage.available)) continue;
+        const S = dir === 'x' ? r.B : r.L, far = Math.max(...r.adopted.piles!.at.map((p) => Math.abs(p[dir === 'x' ? 0 : 1])));
+        expect(S / 2 - far - spec.diameter / 2 - r.cover).toBeGreaterThanOrEqual(k.anchorage.ld - 1e-9);
+      }
+    });
+  }
 });
