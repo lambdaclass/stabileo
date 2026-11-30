@@ -22,6 +22,12 @@ import { buildPublicFeatures } from './build-public-features';
  * crawler to ignore lastmod.
  */
 export const POST_LASTMOD = new Map<string, string>();
+/**
+ * Published pages left out of the sitemap: they declare `noindex` (an ad's landing page such
+ * as /register), and listing a URL that asks not to be indexed contradicts it.
+ */
+export const UNLISTED_PATHS: ReadonlySet<string> = new Set(['/register']);
+
 /** A post's publication day, for its feed entry and its card. */
 export const POST_DATE = new Map<string, string>();
 
@@ -97,6 +103,8 @@ export async function publicPaths(): Promise<string[]> {
     const day = researchLastReview(path);
     if (day) POST_LASTMOD.set(path, day);
   }
-  return ['/', ...pages, '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
+  // /register is drawn by the client router, but visitors (an ad's link) arrive on it
+  // directly: without its own file the server answers 404. Published only with accounts.
+  return ['/', ...pages, '/register', '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
 }
 
