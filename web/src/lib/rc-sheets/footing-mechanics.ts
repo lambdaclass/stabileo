@@ -23,6 +23,9 @@ export const cantileverAcross = (p: { x: number; y: number; b: number; h: number
 };
 
 /** The soil's push inside a rectangle of the plan, kN. */
+/** Either sense punches: a column loaded less than the soil or piles inside its perimeter is punched upward. */
+export const punchingShear = (N: number, inside: number): number => Math.abs(N - inside);
+
 export function soilInside(f: PressureField, r: { x0: number; x1: number; y0: number; y1: number }): number {
   const n = 12, w = r.x1 - r.x0, l = r.y1 - r.y0;
   if (!(w > 0) || !(l > 0)) return 0;
@@ -113,7 +116,7 @@ export function footingPunching(f: PressureField, p: FootingPlan, d: number, a: 
   const edgeAxis = nearX ? 'x' as const : 'y' as const;
   const g = criticalGeometry(p.b, p.h, d, position, edgeAxis);
   const inside = soilInside(f, { x0: Math.max(-p.B / 2, p.xc - (p.b + d) / 2), x1: Math.min(p.B / 2, p.xc + (p.b + d) / 2), y0: Math.max(-p.L / 2, p.yc - (p.h + d) / 2), y1: Math.min(p.L / 2, p.yc + (p.h + d) / 2) });
-  const Vu = Math.max(0, a.N - inside);
+  const Vu = punchingShear(a.N, inside);
   const ecc = eccentricShear({ b: p.b, h: p.h, d, position, edgeAxis, Vu, Mx: a.Mx - stub * a.Vy, My: a.My + stub * a.Vx });
   const beta = Math.max(p.b, p.h) / Math.max(1e-9, Math.min(p.b, p.h));
   const vc = plainPunchingVc(fc, beta, ALPHA_S[position], d, g.bo);

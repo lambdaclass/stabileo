@@ -5,7 +5,7 @@ import { barArea } from './bars';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
-import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, r3 } from './footing-mechanics';
+import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, punchingShear, r3 } from './footing-mechanics';
 import { barPitch, hookFits, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
@@ -269,7 +269,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     for (const k of byCombo) {
       const q = k.acts[cols.indexOf(col)]!;
       const inside = piles.reduce((t, p, i) => t + k.R[i]! * (1 - beyondShare(Math.max(r.x0 - p[0], p[0] - r.x1, r.y0 - p[1], p[1] - r.y1), D)), 0);
-      const st = sectionStress(sides, dd, Math.max(0, q.N - inside), q.Mx - stub * q.Vy, q.My + stub * q.Vx, col.x, col.y);
+      const st = sectionStress(sides, dd, punchingShear(q.N, inside), q.Mx - stub * q.Vy, q.My + stub * q.Vx, col.x, col.y);
       const v = phi * plainVc(Math.max(col.b, col.h) / Math.max(1e-9, Math.min(col.b, col.h)), sides.length, st.bo);
       if (st.vu / v > worst.vu / worst.phiVc) worst = { vu: st.vu, phiVc: v, bo: st.bo, combo: k.combo };
     }

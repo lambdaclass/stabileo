@@ -2,7 +2,7 @@ import type { PressureField } from '../engine/foundation/pressure-field';
 import { gammaV, type Side } from '../engine/detailing/punching-moment';
 import { PHI_SHEAR, sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { barArea } from './bars';
-import { alphaOfSides, ceilTo, footingPunching, plainPunchingVc, r3, soilInside, type FootingPlan } from './footing-mechanics';
+import { alphaOfSides, ceilTo, footingPunching, plainPunchingVc, punchingShear, r3, soilInside, type FootingPlan } from './footing-mechanics';
 import type { FootingAction, PunchingCage, PunchingDrop, PunchingFix, PunchingSection } from './footing-types';
 
 /** One combination as a column punches its footing: the soil under the whole base and the column's action at its node. */
@@ -90,7 +90,7 @@ function outerReading(cases: readonly PunchingCase[], s: PunchingSite, area: Rec
   const inside = clip(r, p.B / 2, p.L / 2);
   let worst: PunchingSection | null = null;
   for (const k of cases) {
-    const Vu = Math.max(0, k.a.N - soilInside(k.f, inside));
+    const Vu = punchingShear(k.a.N, soilInside(k.f, inside));
     const st = sectionStress(sides, d, Vu, k.a.Mx - s.stub * k.a.Vy, k.a.My + s.stub * k.a.Vx, p.xc, p.yc);
     const phiV = PHI_SHEAR * vcOf(sides, st.bo);
     if (!worst || st.vu / phiV > worst.vu / worst.phiV) worst = { at, vu: st.vu, phiV, bo: st.bo, d, combo: k.combo };
