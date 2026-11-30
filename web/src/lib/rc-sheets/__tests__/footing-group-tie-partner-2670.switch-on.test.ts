@@ -16,7 +16,7 @@ const strip = (over: Partial<FootingDemand>): FootingGroup => ({ kind: 'strip', 
 const noPartner = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string; clause?: string }> }) => r.verifications.filter((v) => v.label === 'rcSheets.v.footTieNoPartner').map((v) => [v.ok, v.demand, v.clause]);
 
 describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s strip held at a line by ties at its columns', (code) => {
-  it.skip('known wrong result: #2670: fails each tie that has no footing inward to take its pull', () => {
+  it('fails each tie that has no footing inward to take its pull', () => {
     const g = strip({ edge });
     expect(tiedAcross(g)).toBe(true);
     const r = rulesFor(code).footingRow(groupDemand(g), ctx, undefined, fmt);

@@ -73,6 +73,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
       check('rcSheets.v.footTieArm', t.H >= lim.minH - 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `H = ${m(t.H)}`, capacity: `≥ ${m(lim.minH)}` }),
       check('rcSheets.v.footTieOffset', t.e <= lim.maxE * t.H + 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `e = ${m(t.e)}`, capacity: `≤ ${m(lim.maxE * t.H)}`, ratio: t.e / (lim.maxE * t.H) }),
       check('rcSheets.v.footTieSlide', t.mu * t.Ns >= lim.slide * t.Ts - 1e-6, { clause: `${CRITERION} · ${t.column}`, demand: `${fmt(lim.slide, 1)}·Ts = ${kn(lim.slide * t.Ts)}`, capacity: `μ·Ns = ${kn(t.mu * t.Ns)}`, ratio: (lim.slide * t.Ts) / Math.max(t.mu * t.Ns, 1e-9) }),
+      check('rcSheets.v.footTieNoPartner', false, { clause: `${CRITERION} · ${t.column}`, demand: t.axis.toUpperCase() }),
     );
   }
   out.push(...strapPullChecks(r.straps, fmt));
