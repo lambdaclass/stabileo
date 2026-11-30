@@ -6380,8 +6380,6 @@ const fr: Translations = {
   "planDraw.noLevel": "Cette hauteur n'est pas un niveau : choisissez un niveau où dessiner.",
   "planDraw.placed.column": "Poteau placé : {n} barres.",
   "planDraw.placed.beam": "Poutre placée : {n} barres.",
-  "planDraw.started.column": "Dessinez les poteaux sur le plan : la barre en bas de la vue porte leur taille et leur point fixe.",
-  "planDraw.started.beam": "Dessinez les poutres sur le plan : la barre en bas de la vue porte leur largeur et leur hauteur.",
   'physical.kind.beam': 'Poutre',
   'physical.kind.brace': 'Contreventement',
   'physical.kind.slab': 'Dalle',
@@ -17845,7 +17843,6 @@ const fr: Translations = {
   "planDraw.as.wall": "Voile",
   "planDraw.placed.walls": "{n} voiles, {shells} coques",
   "planDraw.refused.profile": "Ce profilé n’est pas au catalogue ou n’entre pas dans le contour dessiné.",
-  "planDraw.started.slab": "Dessinez les dalles en plan : la barre en bas de la vue porte leur épaisseur.",
   "underlay.showAll": "Voir en 3D les fonds de plan de tous les niveaux",
   "underlay.useOn": "Utiliser aussi à",
   "underlay.useOnDo": "Utiliser",
@@ -17912,7 +17909,6 @@ const fr: Translations = {
   "planDraw.stairNextHint": "Ce qu’est le prochain côté dessiné : marches ou rampe (R).",
   "planDraw.stairWidth": "Largeur",
   "planDraw.stairWidthHint": "La largeur libre de l’escalier, en cm.",
-  "planDraw.started.stair": "Dessinez la ligne de foulée de l’escalier en plan : le panneau la montre en coupe.",
   "planDraw.slabMode.panel": "Panneau",
   "planDraw.slabMode.rect": "Rectangle",
   "planDraw.slabMode.polygon": "Polygone",
@@ -18027,7 +18023,6 @@ const fr: Translations = {
   "planDraw.placed.load.area": "Charge surfacique de {v} kN/m² sur {level}",
   "building.slab.loads": "Dessiner des charges en plan",
   "building.slab.loadsHint": "Charges ponctuelles, linéiques et surfaciques sur les dalles de ce plafond, avec leur valeur et leur cas de charge.",
-  "building.slab.loadsStarted": "Dessinez la charge en plan : ponctuelle, linéique, rectangle ou polygone.",
   "planMarks.up": "MONTÉE",
   "planDraw.toTop": "le dernier niveau",
   "buildEdit.pick.joistDirection": "Poutrelles : cliquez sur la poutre où elles s'appuient",
@@ -18147,6 +18142,10 @@ const fr: Translations = {
   "viewport.modeDrawing": "Dessin : {kind}",
   "building.draw.tools": "Outils de dessin",
   "building.draw.stop": "Terminer",
+  "building.review.stairOnSlab": "{name} est modélisé avec des plaques et repose sur la dalle {slab} : cette liaison ne peut pas encore être calculée. Placez-le en charges sur ses appuis.",
+  "building.review.stairAsLoads": "En charges",
+  "plates.analysisStairOnSlab": "Analyse arrêtée. L'escalier {stair} est modélisé avec des plaques et repose sur la dalle {slab} : leurs maillages n'y partagent pas de nœuds, et les plaques d'un escalier ne sont pas remaillées pour rejoindre celles de la dalle. Placez l'escalier en charges sur ses appuis (Bâtiment → Escaliers et rampes).",
+  "pro.memberOf": "Une barre de {name}",
 };
 
 export default fr;

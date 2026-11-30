@@ -24,6 +24,8 @@
   import { physicalGroups } from '../../lib/store/physical';
   import { designData } from '../../lib/store/design-data';
   import { buildingIssues } from '../../lib/model/building/review';
+  import { adoptDrawnElsewhere } from '../../lib/model/building/organize-import';
+  import { planDraw } from '../../lib/store/plan-draw.svelte';
 
   const levels = $derived(modelStore.grid?.levels ?? []);
   const ready = $derived(levels.length >= 2);
@@ -55,13 +57,17 @@
     return () => { uiStore.showLoads3D = before; };
   });
   $effect(() => { uiStore.showLoads3D = buildingUi.showLoads; });
+  // Bars and shells drawn with the other tools join the building's lists as they are, inferred; a moment after the edit, not on every stroke of a drawing.
+  $effect(() => {
+    void modelStore.modelVersion; void modelStore.model.groups;
+    if (planDraw.active) return;
+    const wait = setTimeout(() => adoptDrawnElsewhere(), 300);
+    return () => clearTimeout(wait);
+  });
   /** Whether the row of steps is shown; kept for the next visit. */
   const STEPS_KEY = 'stabileo-building-steps';
   let stepsOpen = $state((() => { try { return localStorage.getItem(STEPS_KEY) !== 'closed'; } catch { return true; } })());
   function toggleSteps() { stepsOpen = !stepsOpen; try { localStorage.setItem(STEPS_KEY, stepsOpen ? 'open' : 'closed'); } catch { /* not kept */ } }
-  let last = $state<string | null>(null);
-  const report = (text: string) => (last = text);
-  $effect(() => { void tool; last = null; });
 </script>
 
 <div class="pk bd" data-testid="building-panel">
@@ -88,11 +94,10 @@
         </ol>
       </nav>
     {/if}
-    {#if ready}<BuildingDrawButtons {tool} {report} />{/if}
+    {#if ready}<BuildingDrawButtons {tool} />{/if}
   </div>
 
   {#if missing}<p class="pk-warn bd-need" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>{/if}
-  {#if last}<p class="pk-hint bd-result" data-testid="building-result" role="status">{last}</p>{/if}
   <BuildingSelection />
 
   {#if tool === 'site'}
@@ -141,5 +146,4 @@
     font-size: 0.66rem; color: var(--st-text-3); cursor: help; }
   .bd-need { margin: 0 0 6px; font-size: 0.72rem; }
   .bd-next { align-self: flex-start; font-size: 0.7rem; margin: 6px 0; }
-  .bd-result { background: var(--st-surface); padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); }
 </style>
