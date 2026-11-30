@@ -935,7 +935,7 @@ it('a held 3d envelope over healthy sources stays held after an edit in 2d', asy
   expect(resultsStore.screen.results3D?.displacements[0].ux).toBe(7);
 });
 
-it.fails.each(['2d', '3d'] as const)('known wrong result: #2491 an envelope view restored onto a solve without an envelope leaves the case results on screen in %s', async mode => {
+it.each(['2d', '3d'] as const)('known wrong result: #2491 an envelope view restored onto a solve without an envelope leaves the case results on screen in %s', async mode => {
   const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
   await initSolver();
   resultsStore.clear();

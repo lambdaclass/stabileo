@@ -1312,7 +1312,7 @@ function createResultsStore() {
         this.viewEnvelope3D(selected, v.named.name, definition);
         this.activeView = 'envelope';
       } else if (v.view === 'envelope') {
-        this.activeView = 'envelope';
+        if (is3D ? this.fullEnvelope3D : this.envelope) this.activeView = 'envelope';
       } else if (v.view === 'combo' && v.comboId !== null) {
         activeComboId = v.comboId;
         this.activeView = 'combo';
