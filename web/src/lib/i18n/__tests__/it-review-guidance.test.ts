@@ -71,7 +71,7 @@ it.each([
   ["springsPrestressLabel", STRINGS.it["springsPrestressLabel"], "Pretensione"],
   ["formEditorLabel", STRINGS.it["formEditorLabel"], "stesso carico verticale, senza pretensione"],
   ["springsStripSeries", STRINGS.it["springsStripSeries"], "Stabileo, striscia"],
-  ["lost", feher.it["lost"], "possibile interpretazione fisica"],
+  ["lost", feher.it["lost"], "non è riuscito a verificare l’equilibrio successivo"],
   ["dilution-floppy", checkLabel({ id: 'dilution-floppy', name: 'dilution' }, 'it'), "G/k < 10⁻⁶"],
   ["plate mesh release note", JSON.stringify(CHANGELOG.map(entry => itemsByArea(entry, 'it'))), "Il generatore della mesh"],
 ] as const)('known wrong result: #2595 — %s', (_label, actual, expected) => {
