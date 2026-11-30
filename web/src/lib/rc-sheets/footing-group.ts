@@ -345,7 +345,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const all = (dir: Axis) => extraIn(a, dir, 'bottom', -Infinity, Infinity) + extraIn(a, dir, 'top', -Infinity, Infinity);
   const minSteel = { x: minOf('x'), y: minOf('y'), xProvided: (bottomPerM.x + topPerM.x) * a.L + all('x'), yProvided: (bottomPerM.y + topPerM.y) * a.B + all('y') };
   const an = code.anchorage;
-  const dia = Math.max(a.x.dia, a.y.dia);
+  const dia = Math.max(a.x.dia, a.y.dia, a.tops?.x?.dia ?? 0, a.tops?.y?.dia ?? 0, ...(a.extra ?? []).map((e) => e.mesh.dia));
   const ld = an && dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, dia) : 0;
   const available = groupRoom(cols, a, c.cover);
   const anchorage = { ld, available, ok: !an || (ld <= available + 1e-9 && (!(dia > 0) || hookFits(an, dia, a.h, c.cover))) };

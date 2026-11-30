@@ -16,7 +16,7 @@ const mesh = (dia: number) => ({ dia, spacing: 0.15 });
 const base: FootingAdopted = { B: 10, L: 1.2, h: 0.6, ex: 4, ey: 0, x: mesh(12), y: mesh(12), columns: {} };
 const ldh = (dia: number) => CIRSOC_FOOTING_ANCHORAGE.ldh({ fc: 25, fy: 420 }, dia);
 
-describe.skip('known wrong result: #2670 a group footing anchors its thickest tension bar, top and added bars included', () => {
+describe('#2670: a group footing anchors its thickest tension bar, top and added bars included', () => {
   it('reads the bottom mesh alone when nothing thicker is laid', () => {
     expect(analyseGroup(g, ctx, { ...base, tops: { x: mesh(10) } }, code).anchorage.ld).toBeCloseTo(ldh(12), 9);
   });
