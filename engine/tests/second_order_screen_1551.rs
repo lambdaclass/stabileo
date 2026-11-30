@@ -1172,3 +1172,21 @@ fn review_1927_reversing_a_case_with_no_tension_creates_no_compression() {
     let pulled = solve_3d(&cantilever_3d(1, 10.0, E, 1.0, oblique(), [1.0, 2.0, 3.0])).unwrap();
     assert_eq!(second_order(&reverse_3d(&pulled).structured_diagnostics), unbounded());
 }
+
+#[test]
+fn review_1927_a_spring_supported_column_tip_is_screened_as_free() {
+    let p = 15.0;
+    let tip = |support: serde_json::Value| {
+        let mut model = serde_json::to_value(cantilever_2d(1, -p, E, 1.0)).unwrap();
+        model["supports"]["2"] = support;
+        solve_2d(&serde_json::from_value(model).unwrap()).unwrap()
+    };
+    let ratio = |r: &AnalysisResults| r.result_summary.as_ref().unwrap().second_order_ratio.unwrap();
+    for k in [1.0, 1e3, 1e7] {
+        let sprung = tip(json!({"id": 2, "nodeId": 2, "type": "spring", "ky": k}));
+        assert!((sprung.element_forces[0].n_start + p).abs() < 1e-9 * p, "{:?}", sprung.element_forces[0]);
+        assert!((ratio(&sprung) - cantilever_ratio(p)).abs() <= 1e-12 * cantilever_ratio(p), "k = {k}: {} against the free cantilever {}", ratio(&sprung), cantilever_ratio(p));
+    }
+    let braced = tip(json!({"id": 2, "nodeId": 2, "type": "pinned"}));
+    assert!(ratio(&braced) <= cantilever_ratio(p) / 4.0 * (1.0 + 1e-12), "a rigid pin braces the tip: {}", ratio(&braced));
+}
