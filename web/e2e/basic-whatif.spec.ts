@@ -180,7 +180,8 @@ test.describe('@slow explore in 3D', () => {
     const moment = page.getByTestId('whatif-resp-moment');
     await expect(moment.locator('.wif-now')).toHaveText('—');
     await expect(moment.locator('.wif-pct')).toBeEmpty();
-    await expect(page.getByTestId('whatif-live')).not.toHaveClass(/busy/);
+    await expect(page.getByTestId('whatif-live')).toHaveCount(0);
+    await expect(panel).not.toContainText('Calculating');
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBe(0);
     await page.getByTestId('whatif-reset').click();
     await expect(page.getByTestId('whatif-error')).toHaveCount(0, { timeout: 20_000 });

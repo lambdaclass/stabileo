@@ -60,7 +60,7 @@ test.describe('@slow influence lines and envelopes in Basic', () => {
 
     await page.getByTestId('il-explain').click();
     await expect(page.getByTestId('steps-doc')).toBeVisible();
-    await expect(page.getByTestId('steps-doc')).toContainText('Influence line');
+    await expect(page.getByTestId('bp-title').locator('[aria-current=page]')).toHaveText('Influence line');
     if (SHOTS) await page.getByTestId('basic-panel').screenshot({ path: `${SHOTS}/il-doc.png` });
     await page.getByTestId('steps-back').click();
     await expect(page.getByTestId('il-panel')).toBeVisible();
