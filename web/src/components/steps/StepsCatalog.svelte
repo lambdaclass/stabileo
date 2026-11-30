@@ -126,7 +126,7 @@
                 {#if v.ok}
                   <p class="sc-state ok">✓ {t('steps.catalog.ready')}</p>
                 {:else}
-                  <p class="sc-state no" role="status" data-testid={v.issue ? `steps-withheld-${m.id}` : undefined}>{t('steps.catalog.notReady')} <Prose text={say(v.reason).replace(/\s*\(#\d+\)\s*$/, '')} />
+                  <p class="sc-state no" role={v.issue ? 'alert' : 'status'} data-testid={v.issue ? `steps-withheld-${m.id}` : undefined}>{t('steps.catalog.notReady')} <Prose text={say(v.reason).replace(/\s*\(#\d+\)\s*$/, '')} />
                     {#if v.issue}<a href="https://github.com/lambdaclass/stabileo/issues/{v.issue}" target="_blank" rel="noopener noreferrer">{t('plastic.withheldIssue').replace('{issue}', String(v.issue))}</a>{/if}
                   </p>
                 {/if}
