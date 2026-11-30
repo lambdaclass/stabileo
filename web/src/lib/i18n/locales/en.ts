@@ -4575,7 +4575,7 @@ const en: Record<string, string> = {
   'diag.model.semiRigidNotAligned': "Semi-rigid ends the solve will refuse: these members' bending axes do not follow the global axes, and the rotational spring acts in global axes only. Remove them, or use an end release.",
   'diag.model.variableRefused': "A section at end J the solve does not use: these members are trusses or one-way members, or their two sections do not blend (see the member's specification). They are solved and designed prismatic, with end I's section.",
   'diag.model.tendonEndUnplaced': "A tendon anchored at a released, jointed or semi-rigid end the solve cannot separate from its node: the member has offsets, or the released axis is not a global one. The anchor acts on the node, as at a rigid end, so what meets the member there takes part of it.",
-  'diag.model.thermalDepthUnknown': "A temperature gradient on a section with no stated depth (or width, side to side): it is taken over the equivalent rectangle, √(12·I/A), which is exact for a rectangle but about 44 % too deep for an IPE 300, so its gradient moment comes out about 30 % low. Give the section its dimensions for the real one.",
+  'diag.model.thermalDepthUnknown': "A temperature gradient on a section with no stated depth (or width, side to side): it is taken over the equivalent rectangle, √(12·I/A), which is exact for a rectangle but about 44 % too deep for an IPE 300, so its gradient moment comes out about 31 % low. Give the section its dimensions for the real one.",
   'diag.engine.sparse': "Sparse (Cholesky) solver, {n} free degrees of freedom",
   'diag.engine.dense': "Dense solver, {n} free degrees of freedom",
   'diag.engine.residualFallback': "The sparse solver's residual was high ({r}); the dense solver was used.",
