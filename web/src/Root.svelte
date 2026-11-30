@@ -25,6 +25,7 @@
   let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;
   let failed = $state(false);
+  let prerendered = $state(!!document.getElementById('prerender'));
   $effect(() => { if (!app && current.kind !== 'landing' && current.kind !== 'app') return idlePrefetchPublicPages(); });
   $effect(() => { if (!app && current.kind !== 'app') return manualPublicScrollRestoration(); });
 
@@ -69,6 +70,7 @@
       if (page) pages[next.kind] = page;
       adoptLocaleFromPath();
       current = next;
+      prerendered = false;
       await tick();
       if (token === revision) resetPublicScroll(hash);
     } catch (error) {
@@ -77,6 +79,7 @@
       if (next.kind !== 'app' && token > 1) { location.reload(); return; }
       current = next;
       failed = true;
+      prerendered = false;
       document.getElementById('prerender')?.remove();
       if (next.kind !== 'app') window.addEventListener('online', () => void sync(), { once: true });
     }
@@ -119,7 +122,7 @@
   });
 </script>
 
-{#if !app && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
+{#if !app && !prerendered && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
   <SiteHeader path={current.path} />
 {/if}
 
