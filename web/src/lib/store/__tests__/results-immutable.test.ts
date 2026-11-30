@@ -934,3 +934,51 @@ it('a held 3d envelope over healthy sources stays held after an edit in 2d', asy
   expect(resultsStore.screen.held).toBe(true);
   expect(resultsStore.screen.results3D?.displacements[0].ux).toBe(7);
 });
+
+it.fails.each(['2d', '3d'] as const)('known wrong result: #2491 an envelope view restored onto a solve without an envelope leaves the case results on screen in %s', async mode => {
+  const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  resultsStore.clear();
+  resultsStore.clear3D();
+  uiStore.analysisMode = mode;
+  const plane = (ux: number) => ({ displacements: [{ nodeId: 1, ux, uz: 0, ry: 0 }], reactions: [], elementForces: [] });
+  if (mode === '3d') {
+    const a = result(2), b = result(7);
+    resultsStore.setCombinationResults3D(new Map([[1, a as never]]), new Map([[2, b as never]]), computeEnvelope3D([b as never]));
+  } else {
+    const a = plane(2), b = plane(7);
+    resultsStore.setCombinationResults(new Map([[1, a]]) as never, new Map([[2, b]]) as never, computeEnvelope([b]));
+  }
+  resultsStore.activeView = 'envelope';
+  resultsStore.diagramType = 'deformed';
+  expect((mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(7);
+  resultsStore.clear();
+  resultsStore.clear3D();
+  if (mode === '3d') resultsStore.setCombinationResults3D(new Map([[1, result(3) as never]]), new Map(), null);
+  else resultsStore.setCombinationResults(new Map([[1, plane(3)]]) as never, new Map(), null);
+  resultsStore.restoreView(mode === '3d');
+  expect(resultsStore.activeView).not.toBe('envelope');
+  expect((mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(3);
+});
+
+it.each(['2d', '3d'] as const)('an envelope view restored onto a solve with an envelope shows the new envelope in %s', async mode => {
+  const { initSolver, computeEnvelope, computeEnvelope3D } = await import('../../engine/wasm-solver');
+  await initSolver();
+  resultsStore.clear();
+  resultsStore.clear3D();
+  uiStore.analysisMode = mode;
+  const plane = (ux: number) => ({ displacements: [{ nodeId: 1, ux, uz: 0, ry: 0 }], reactions: [], elementForces: [] });
+  const publish = (ux: number) => {
+    if (mode === '3d') { const b = result(ux); resultsStore.setCombinationResults3D(new Map([[1, result(1) as never]]), new Map([[2, b as never]]), computeEnvelope3D([b as never])); }
+    else { const b = plane(ux); resultsStore.setCombinationResults(new Map([[1, plane(1)]]) as never, new Map([[2, b]]) as never, computeEnvelope([b])); }
+  };
+  publish(7);
+  resultsStore.activeView = 'envelope';
+  resultsStore.diagramType = 'deformed';
+  resultsStore.clear();
+  resultsStore.clear3D();
+  publish(9);
+  resultsStore.restoreView(mode === '3d');
+  expect(resultsStore.activeView).toBe('envelope');
+  expect((mode === '3d' ? resultsStore.results3D : resultsStore.results)?.displacements[0].ux).toBe(9);
+});
