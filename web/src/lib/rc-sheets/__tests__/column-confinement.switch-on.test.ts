@@ -1,6 +1,6 @@
 import { columnJointSection } from '../joints';
 import { describe, it, expect } from 'vitest';
-import { columnRow, confinedFaceBars, confinedTies, type ColumnCase, type ColumnDemand } from '../column-row';
+import { columnRow, confinedFaceBars, confinedTies, stackPattern, type ColumnCase, type ColumnDemand } from '../column-row';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
 import { columnSection } from '../drawing';
 import { scheduleElements } from '../schedule/pieces';
@@ -90,18 +90,22 @@ describe('chapter 18 confinement of a column', () => {
 });
 
 describe('§10.7.4.1: a column face offset 75 mm or more takes separate dowels', () => {
-  const offset = (o: number) => columnRow(upper, ctx, undefined, f, { pattern: { nx: 3, ny: 4, maxDia: 12 }, fromBelow: true, offset: o })
-    .verifications.find((v) => v.label === 'rcSheets.v.colOffset');
+  const kept = stackPattern(columnRow(upper, ctx, undefined, f).adopted);
+  const stepped = (o: number) => columnRow(upper, ctx, undefined, f, { pattern: kept, fromBelow: true, offset: o });
+  const offset = (o: number) => stepped(o).verifications.find((v) => v.label === 'rcSheets.v.colOffset');
   it('at exactly 7.5 cm, and above it', () => {
+    expect(stackPattern(stepped(0.075).adopted)).toEqual(kept);
     expect(offset(0.075)?.capacity).toBe('≥ 7.5 cm');
     expect(offset(0.1)).toBeDefined();
   });
   it('not below it', () => {
+    expect(stackPattern(stepped(0.07).adopted)).toEqual(kept);
     expect(offset(0.07)).toBeUndefined();
+    expect(stepped(0.07).verifications.find((v) => v.label === 'rcSheets.v.colCrank')?.capacity).toContain('< 7.5 cm');
   });
 });
 
-it('known wrong result: #2670 empty sheet station evidence cannot become a zero-force joint', () => {
+it('empty sheet station evidence cannot become a zero-force joint', () => {
   const r = columnRow(upper, ctx, undefined, f);
   const axial = (cases: ColumnCase[]) =>
     columnJointSection({ ...r, demand: { ...r.demand, cases } }, ctx.mat.fc, ctx.mat.fy, ctx.cover).axial;
@@ -118,11 +122,11 @@ describe('the ground-storey C10 strong-column requirement', () => {
 
   it.each([
     { puMin: low }, { axialRange: { min: low, max: high } },
-  ])('known wrong result: #2670 the weaker axial section governs the installed and proposed cages (%j)', range => {
+  ])('the weaker axial section governs the installed and proposed cages (%j)', range => {
     const model = demand([{ ...solved, ...range }]);
     const design = { ...ctx, minMn: 307.5 };
     const fixed = columnRow(model, design, cage, f);
-    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false, ratio: expect.closeTo(307.5 / 307.0191068686711, 8) });
+    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false, ratio: expect.closeTo(307.5 / 300.40744707372767, 8) });
     expect(columnRow(demand([solved]), design, cage, f).verifications.find(v => v.label === label)?.ok).toBe(true);
     const proposed = columnRow(model, design, undefined, f);
     expect(proposed.verifications.find(v => v.label === label)?.ok).toBe(true);
@@ -130,11 +134,14 @@ describe('the ground-storey C10 strong-column requirement', () => {
     expect(atLow.verifications.find(v => v.label === label)?.ok).toBe(true);
   });
 
-  it.each([{ cases: [] }, { cases: [{ ...solved, axialRange: { min: high, max: low } }] }, { cases: [{ ...solved, axialRange: { min: NaN, max: high } }] }])(
-    'known wrong result: #2670 missing or invalid axial evidence withholds the nominal moment %j', ({ cases }) => {
-      const row = columnRow(demand(cases), { ...ctx, minMn: 307.5 }, cage, f);
-      expect(row.verifications.some(v => v.label === label && v.capacity)).toBe(false);
-      expect(row.verifications).toContainEqual(expect.objectContaining({ label: 'seisDes.issue.confinementUnassessed', ok: false }));
-    },
-  );
+  it.each([
+    { cases: [], refusal: 'rcSheets.v.noForceCombos' },
+    { cases: [{ ...solved, axialRange: { min: high, max: low } }], refusal: 'seisDes.issue.confinementUnassessed' },
+    { cases: [{ ...solved, axialRange: { min: NaN, max: high } }], refusal: 'seisDes.issue.confinementUnassessed' },
+  ])('missing or invalid axial evidence withholds the nominal moment %j', ({ cases, refusal }) => {
+    const row = columnRow(demand(cases), { ...ctx, minMn: 307.5 }, cage, f);
+    expect(row.verifications.some(v => v.label === label && v.capacity)).toBe(false);
+    expect(row.verifications).toContainEqual(expect.objectContaining({ label: refusal, ok: false }));
+    expect(row.status).toBe('fail');
+  });
 });
