@@ -42,10 +42,17 @@ const axialComponent: Record<string, string> = {
   nl: 'verdeelde axiale belasting',
 };
 
+const pointLoadRefusal = /nodal and member point loads|cargas nodales y puntuales|cargas nodais e pontuais|Einzellasten am Stab|charges nodales et ponctuelles|koncentrált terhek esetén|tekil yükler için|carichi nodali o puntuali|杆上集中荷载|knoop- en puntlasten|puntlasten op (de|een) staaf/;
+
 it.each(Object.keys(axialComponent))('%s refuses axial recovery for the distributed axial component only', (locale) => {
   const text = allDictFor(locale)['steps.trusses.req.axialDistributedCompat'];
   expect(text).toContain(axialComponent[locale]);
-  expect(text).not.toMatch(/nodal and member point loads|cargas nodales y puntuales|cargas nodais e pontuais|Einzellasten am Stab|charges nodales et ponctuelles|koncentrált terhek esetén|tekil yükler için|carichi nodali o puntuali|杆上集中荷载/);
+  expect(text).not.toMatch(pointLoadRefusal);
+});
+
+it('the point-load refusal check catches the Dutch wording', () => {
+  expect('De les weigert knoop- en puntlasten op een staaf.').toMatch(pointLoadRefusal);
+  expect('De les weigert puntlasten op de staaf.').toMatch(pointLoadRefusal);
 });
 
 const nodalInertia: Record<string, string> = {
@@ -128,4 +135,14 @@ it.each(Object.keys(tonnes))('%s point-mass help asks for a mass in tonnes, not 
 
 it.each(locales)('%s SDOF refusal does not claim omitted masses always raise the frequency', (locale) => {
   expect(allDictFor(locale)['course.dynamics.sdof.err.otherMasses']).not.toMatch(/higher than the real|más alta que la real|mais alta que a real|più alta di quella reale|zu hoch heraus|plus haute que la réelle|magasabb lenne|gerçeğinden yüksek|偏高|hoger uitkomen/);
+});
+
+it.each(Object.keys(nodalInertia))('%s says only the segments give the rotations no mass in the lumped caption', (locale) => {
+  const caption = allDictFor(locale)['course.dynamics.mass.lumped.caption'];
+  expect(caption).toContain(nodalInertia[locale]);
+  expect(caption).not.toMatch(/The rotations have no mass|Los giros no tienen masa|As rotações não têm massa/);
+});
+
+it('the Italian point-mass help names the step-by-step explanations', () => {
+  expect(allDictFor('it')['course.dynamics.ui.points.help']).toContain('le spiegazioni passo dopo passo');
 });

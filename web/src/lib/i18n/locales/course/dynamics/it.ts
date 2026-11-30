@@ -315,7 +315,7 @@ const words: Translations = {
   "course.dynamics.ui.points.hint": "Una massa concentrata vale solo per l’analisi dinamica, mai come carico. Cambiarla ricalcola i modi.",
   "course.dynamics.ui.points.badValue": "La massa deve essere un numero maggiore o uguale a zero.",
   "course.dynamics.ui.points.badNode": "Quel nodo non è nel modello.",
-  "course.dynamics.ui.points.help": "Inserisci la massa concentrata in tonnellate: per un serbatoio, di una macchina o di un solaio. Se conosci il peso W in kN, m = W/g dà la massa in tonnellate con g in m/s². L’analisi dinamica e i passo dopo passo di questa sezione la usano. m [t] = W [kN] / g [m/s²].",
+  "course.dynamics.ui.points.help": "Inserisci la massa concentrata in tonnellate: per un serbatoio, di una macchina o di un solaio. Se conosci il peso W in kN, m = W/g dà la massa in tonnellate con g in m/s². L’analisi dinamica e le spiegazioni passo dopo passo di questa sezione la usano. m [t] = W [kN] / g [m/s²].",
   "course.dynamics.ui.sdof.title": "Sistema a un grado di libertà",
   "course.dynamics.ui.sdof.undefined": "non impostato",
   "course.dynamics.ui.sdof.fromModel": "Dal modello",
