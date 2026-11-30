@@ -27,7 +27,7 @@ const twoLayersTop = [{ count: 9, dia: 25 }];
 const depthOf = (bars: { count: number; dia: number }[]) => 0.5 - faceLayout(bars, 0.3, ctx.cover, 8).centroidFromFace;
 
 describe('TS 500 beam shear depth from the tension face', () => {
-  it.skip('known wrong result: #2670 a hogging beam with two layers of top bars works its stirrups over the top bars\' depth', () => {
+  it('a hogging beam with two layers of top bars works its stirrups over the top bars\' depth', () => {
     const a = { bottom, top: twoLayersTop, stirrups: { dia: 8, legs: 2, spacing: 0.1 } };
     const dTop = depthOf(twoLayersTop);
     expect(dTop).toBeLessThan(depthOf(bottom) - 0.02);
@@ -36,7 +36,7 @@ describe('TS 500 beam shear depth from the tension face', () => {
     expect(shear.capacity).toBe(`${f(vrOf(C25, shearState(C25, 0.3, 0.5, dTop, 150, 0), a.stirrups))} kN`);
   });
 
-  it.skip('known wrong result: #2670 a stirrup spacing between the two depths\' limits fails', () => {
+  it('a stirrup spacing between the two depths\' limits fails', () => {
     const dTop = depthOf(twoLayersTop), dBottom = depthOf(bottom);
     const s = Math.round(((dTop + dBottom) / 4) * 1000) / 1000;
     expect(s).toBeGreaterThan(dTop / 2);
@@ -45,7 +45,7 @@ describe('TS 500 beam shear depth from the tension face', () => {
     expect(r.verifications.find((v) => v.label === 'rcSheets.ts500.u.stirrupSpacing')!.ok).toBe(false);
   });
 
-  it.skip('known wrong result: #2670 the row reports the spacing limit and stirrup need of its final evaluation', () => {
+  it('the row reports the spacing limit and stirrup need of its final evaluation', () => {
     const a = { bottom, top: twoLayersTop, stirrups: { dia: 8, legs: 4, spacing: 0.1 } };
     const r = ts500Rules.beamRow(demand(220), ctx, a, f);
     const sh = shearState(C25, 0.3, 0.5, depthOf(twoLayersTop), 150, 0);

@@ -1,6 +1,6 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeStirrups, roundDown } from '../bars';
-import { beamBarWhere, hangerBar, peakSection, searchFaces, torsionLayout } from '../beam-row';
+import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth, torsionLayout } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { type BarGroup, type BeamAdopted, type Signed, check, missingForceCheck, isGenerous } from '../types';
@@ -111,15 +111,6 @@ export function flexChecks(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
     const active = it.mu > 1e-6 || Math.abs(it.n) > 1e-6;
     return { section: it.section, sign: it.sign, phiMn: r.mrd, mu: it.mu, nc: it.n, epsT: r.epsS, epsTMin: r.epsMin, d: r.d, ductile, ok: !active || (r.feasible && r.mrd >= it.mu - 1e-6 && ductile) };
   });
-}
-
-/** The effective depth the stirrups work over, m: the shallowest tension face the adopted bars give at a section. */
-export function shearDepth(d: BeamDemand, c: BeamContext, a: BeamAdopted, hogging: boolean): number {
-  const sd = a.stirrups.dia;
-  return Math.min(...SECTION_NAMES.flatMap((s) => {
-    const g = barsAt(a, s);
-    return [g.bottom, ...(hogging ? [g.top] : [])].filter((x) => x.some((y) => y.count > 0)).map((x) => d.h - faceLayout(x, d.b, c.cover, sd).centroidFromFace);
-  }));
 }
 
 /** The longitudinal steel VRd,c reads, m²: the least the adopted bars give at any section on the faces that can be in tension. */

@@ -173,6 +173,15 @@ const sectionOf = (d: Pick<BeamDemand, 'start' | 'span' | 'end'>, s: SectionName
 
 const barsAt = (a: BeamAdopted, s: SectionName) => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
 
+/** The effective depth the stirrups work over, m: the shallowest tension face the adopted bars give at a section. */
+export function shearDepth(d: BeamDemand, c: BeamContext, a: BeamAdopted, hogging: boolean): number {
+  const sd = a.stirrups.dia;
+  return Math.min(...SECTION_NAMES.flatMap((s) => {
+    const g = barsAt(a, s);
+    return [g.bottom, ...(hogging ? [g.top] : [])].filter((x) => x.some((y) => y.count > 0)).map((x) => d.h - faceLayout(x, d.b, c.cover, sd).centroidFromFace);
+  }));
+}
+
 /** The section nearest to where a combination's peak moment acts, whose bars carry it; null where the demand does not say where. */
 export function peakSection(d: Pick<BeamDemand, 'start' | 'span' | 'end'>, x: number | undefined): SectionName | null {
   if (x === undefined) return null;

@@ -1,5 +1,5 @@
 import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, zeroMomentRatio, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
@@ -27,13 +27,11 @@ interface Evaluation {
 
 interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
 
-const shearDepth = (d: BeamDemand, c: BeamContext, a: BeamAdopted) => d.h - faceLayout(a.bottom, d.b, c.cover, a.stirrups.dia).centroidFromFace;
-
 function evaluate(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, req: Requirement): Evaluation {
   const sd = a.stirrups.dia;
   const flex = flexChecks(c, t, d, a);
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
-  const sh = shearState(t, d.b, d.h, shearDepth(d, c, a), d.vu.value, d.nAtV);
+  const sh = shearState(t, d.b, d.h, shearDepth(d, c, a, req.top > 0), d.vu.value, d.nAtV);
   const tor = torsionState(t, c, d.b, d.h, sh, d.tu.value, c.torsion, sd);
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
@@ -41,7 +39,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, re
   const sMax = Math.min(sh.sMax, tor.sMax);
   const vr = vrOf(t, sh, a.stirrups);
   const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
-  const combos = comboRatios(d, c, t, a);
+  const combos = comboRatios(d, c, t, a, req.top > 0);
   const ok = {
     shear: sh.vd <= vr + 1e-6, vmax: sh.vd <= sh.vmax + 1e-6,
     stirrups: perLegProvided >= perLegRequired - 1e-6, spacing: a.stirrups.spacing <= sMax + 1e-6,
@@ -165,8 +163,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   ];
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: perLeg, legs, sMax, al: tor0.asl, torsionNeglected: !tor0.design, tuDesign: tor0.tdDesign, skin: skin?.mesh ?? null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
-    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, c, t, a, fmt),
+    req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.tor.asl, torsionNeglected: !e.tor.design, tuDesign: e.tor.tdDesign, skin: skin?.mesh ?? null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, c, t, a, topReq > 0, fmt),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
 }
@@ -200,18 +198,18 @@ function checks(d: BeamDemand, e: Evaluation, a: BeamAdopted, bottomReq: number,
   ];
 }
 
-function comboTable(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, fmt: Fmt): ComboTable {
-  const ratios = comboRatios(d, c, t, a);
+function comboTable(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, hogging: boolean, fmt: Fmt): ComboTable {
+  const ratios = comboRatios(d, c, t, a, hogging);
   return {
     headers: ['M i', 'M x*', 'M j', 'V', 'T', 'N'],
     rows: d.combos.map((k, i) => ({ combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(k.v, 1), fmt(k.t, 1), fmt(k.nSpan, 1)], ratio: ratios[i]!.ratio, ok: ratios[i]!.ratio <= 1 + 1e-6 })),
   };
 }
 
-function comboRatios(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted): ComboRatio[] {
+function comboRatios(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, hogging: boolean): ComboRatio[] {
   const sd = a.stirrups.dia;
   const S = barsAt(a, 'start'), M = barsAt(a, 'span'), E = barsAt(a, 'end');
-  const dS = shearDepth(d, c, a);
+  const dS = shearDepth(d, c, a, hogging);
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
   return d.combos.map((k) => {

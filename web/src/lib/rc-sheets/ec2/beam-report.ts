@@ -5,7 +5,8 @@ import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
-import { shearDepth, shearSteel, type BeamEval, type BeamReq } from './beam-row';
+import { shearDepth } from '../beam-row';
+import { shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
 type ReqItem = BeamReq['items'][number];
