@@ -374,3 +374,17 @@ it('balances a clockwise end moment against the counterclockwise couple of the e
   expect(studentBalanced(model, bar, { i: couple.i, j: { ...couple.j, M: -4 } }, truth)).toBe(false);
   expect(studentBalanced(model, bar, couple, truth)).toBe(false);
 });
+
+it.skip('known wrong result: #1927 — a diagonal bar in pure tension is balanced when its end components are entered rounded', () => {
+  const angle = Math.PI / 6;
+  const model: ModelSpec = { nodes: [[0, 0], [2 * Math.cos(angle), 2 * Math.sin(angle)]], elements: [[0, 1]], supports: [] };
+  const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };
+  const fx = 10 * Math.cos(angle), fy = 10 * Math.sin(angle);
+  const truth = { i: { Fx: -fx, Fy: -fy, M: 0 }, j: { Fx: fx, Fy: fy, M: 0 } };
+  expect(fx).not.toBe(8.66);
+  const rounded = { i: { Fx: -8.66, Fy: -5, M: 0 }, j: { Fx: 8.66, Fy: 5, M: 0 } };
+  expect(studentBalanced(model, bar, rounded, truth)).toBe(true);
+  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, M: 0.1 } }, truth)).toBe(false);
+  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fx: 8.6 } }, truth)).toBe(false);
+  expect(studentBalanced(model, bar, { ...rounded, j: { ...rounded.j, Fy: 6 } }, truth)).toBe(false);
+});
