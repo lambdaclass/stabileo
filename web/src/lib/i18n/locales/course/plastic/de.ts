@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'Mitte der Last',
   'course.plastic.kin.positionTitle': 'Lage des Gelenks unter einer Streckenlast',
   'course.plastic.kin.positionLead': 'Unter einer Streckenlast ist die Lage des Gelenks nicht im Voraus bekannt. Man beginnt in der Mitte der Last, zeichnet die Momente und verschiebt das Gelenk zum Punkt des größten Moments, bis es liegen bleibt.',
-  'course.plastic.kin.positionWhy': 'Liegt der gesuchte Punkt glatt im Feld, entspricht das dλ/dx = 0: Dort verschwindet die Querkraft und das Moment ist gleich Mp. Fällt er auf eine Einzellast, wechselt die Querkraft dort sprunghaft das Vorzeichen, ohne null zu werden.',
+  'course.plastic.kin.positionWhy': 'Liegt der gesuchte Punkt glatt im Feld, entspricht das dλ/dx = 0: Dort verschwindet die Querkraft und |M| = Mp. Fällt er auf eine Einzellast, wechselt die Querkraft dort sprunghaft das Vorzeichen, ohne null zu werden.',
   'course.plastic.kin.checkLead': 'Für das kleinste λ werden die Momente gezeichnet: Mp mit Vorzeichen in den Gelenken, im Übrigen das, was das Gleichgewicht ergibt. Überschreitet |M| nirgends Mp, ist der Mechanismus der maßgebende.',
 
   'course.plastic.st.s1': 'Unbestimmtheit und kritische Querschnitte',

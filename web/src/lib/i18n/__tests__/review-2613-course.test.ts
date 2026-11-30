@@ -85,6 +85,12 @@ it.each(Object.keys(pointLoadHinge))('%s limits the zero-shear hinge rule to smo
   expect(allDictFor(locale)['course.plastic.kin.positionWhy']).toContain(pointLoadHinge[locale]);
 });
 
+it.each(locales)('known wrong result: #2613 — %s gives the smooth-hinge moment as a magnitude, so a hogging hinge is −Mp', (locale) => {
+  const text = allDictFor(locale)['course.plastic.kin.positionWhy'];
+  expect(text).toContain('|M| = Mp');
+  expect(text).not.toMatch(/(?<!\|)M(?:oment)?\s*(?:=|equals|vale|ist gleich|vaut)\s*Mp|Mp-vel|Mp değerine|弯矩等于/);
+});
+
 it.each(locales)('%s does not infer a different mechanism from a virtual-work disagreement', (locale) => {
   const text = allDictFor(locale)['course.plastic.mech.vwDiffer'];
   expect(text).toContain('λc');

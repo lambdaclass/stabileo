@@ -115,6 +115,8 @@ it.each([
   ["it", "course.plastic.trace.help", "porta una sezione a |M| = Mp"],
   ["it", "course.plastic.trace.help", "ruota mantenendo il segno del momento plastico finché continua la plasticizzazione"],
   ["it", "course.second-order.opts.help.axial", "N = EA(δ/L − αΔT), dove δ è l’allungamento totale"],
+  ["zh", "course.second-order.opts.help.axial", "采用刚性杆件时，与手算相同，杆件保持长度：其杆端位移相互联系，N 由平衡得出"],
+  ["it", "course.statics.gh.redundants", "esattamente {g} componenti scalari indipendenti di reazione o di sollecitazione interna"],
   ["nl", "course.kinematics.dm.stiff.threeWhy", "De momentcorrectie bij vrijgave is tegengesteld aan het vrij te geven eindmoment. De helft van die correctie wordt op het vastgehouden andere uiteinde overgedragen"],
   ["nl", "course.statics.vw.why.relDisp", "Bij samenvallende knopen is de hefboomarm nul en is het moment in elke richting nul. Bij verschillende knoopposities geldt: als de krachten langs de verbindingslijn werken"],
   ["nl", "course.statics.fm.terms.bielaRedundant", "en de verlenging onder eenheidslast, L/EA, is de bijdrage van de staaf aan de flexibiliteitscoëfficiënt δᵢᵢ"],

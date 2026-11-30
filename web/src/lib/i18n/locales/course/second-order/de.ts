@@ -4,7 +4,7 @@ const words: Translations = {
   'course.second-order.refuse.constraints': 'Dieses Verfahren nimmt keine Zwangsbedingungen oder Verbindungselemente zwischen Knoten auf. Verwenden Sie die konsistente geometrische Matrix, die der Rechenkern löst.',
   'course.second-order.refuse.thermal': 'Dieses Verfahren nimmt keine Temperaturlasten auf. Verwenden Sie die konsistente geometrische Matrix, die der Rechenkern löst.',
   'course.second-order.refuse.inclined': 'Dieses Verfahren nimmt keine schrägen Lager oder gedrehten Federn auf. Verwenden Sie die konsistente geometrische Matrix, die der Rechenkern löst.',
-  'course.second-order.refuse.rigidSettlement': "Dieser Lehrsolver unterstützt vorgeschriebene Auflagersetzungen bei dehnstarren Stäben nicht. Aktiviere die Axialsteifigkeit.",
+  'course.second-order.refuse.rigidSettlement': "Dieser Lehrsolver unterstützt vorgeschriebene Auflagersetzungen bei dehnstarren Stäben nicht. Aktivieren Sie die Axialsteifigkeit.",
   'course.second-order.refuse.rigidIndeterminate': 'Mit dehnstarren Stäben folgen die Normalkräfte dieses Tragwerks nicht aus dem Gleichgewicht: Es gibt überzählige Stäbe oder Stäbe mit zwei festgehaltenen Enden. Verwenden Sie Stäbe mit Dehnsteifigkeit.',
   'course.second-order.refuse.rigidLocked': 'Mit dehnstarren Stäben bleibt keine freie Verschiebung übrig. Verwenden Sie Stäbe mit Dehnsteifigkeit.',
   'course.second-order.refuse.noFree': 'Das Tragwerk hat keine freien Knotenverschiebungen, und dieses P-Δ braucht sie. Stäbe mit festgehaltenen Enden werden innen trotzdem vergrößert und können allein knicken: Teilen Sie die Stäbe (n > 1) oder nutzen Sie die Knickanalyse mit den φ-Funktionen, die diese inneren Formen zählt.',

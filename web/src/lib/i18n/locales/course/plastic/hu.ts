@@ -75,7 +75,7 @@ const words: Translations = {
   "course.plastic.kin.midLoad": "a teher közepe",
   "course.plastic.kin.positionTitle": "A csukló helye megoszló teher alatt",
   "course.plastic.kin.positionLead": "Megoszló teher alatt a csukló helye előre nem ismert. A teher közepén indul, megrajzoljuk a nyomatékokat, és a csukló a csúcsnyomaték pontjára mozdul, amíg már nem változik.",
-  "course.plastic.kin.positionWhy": "Ha a keresett pont a mező sima belső pontja, ez dλ/dx = 0-nak felel meg: ott a nyíróerő eltűnik, és a nyomaték egyenlő az Mp-vel. Ha koncentrált teherre esik, ott a nyíróerő ugrással vált előjelet, és nem lesz nulla.",
+  "course.plastic.kin.positionWhy": "Ha a keresett pont a mező sima belső pontja, ez dλ/dx = 0-nak felel meg: ott a nyíróerő eltűnik, és |M| = Mp. Ha koncentrált teherre esik, ott a nyíróerő ugrással vált előjelet, és nem lesz nulla.",
   "course.plastic.kin.checkLead": "A legkisebb λ-hoz megrajzoljuk a nyomatékokat: a csuklókban az Mp előjelével, máshol azzal, amit az egyensúly ad. Ha az |M| mindenhol az Mp-n belül marad, a mechanizmus a tönkremeneteli mechanizmus.",
   "course.plastic.st.s1": "Határozatlanság és kritikus keresztmetszetek",
   "course.plastic.st.s2": "Egyensúlyi egyenletek",

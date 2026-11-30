@@ -84,7 +84,7 @@ export const es: Translations = {
   'course.plastic.kin.midLoad': 'centro de la carga',
   'course.plastic.kin.positionTitle': 'Posición de la rótula bajo carga distribuida',
   'course.plastic.kin.positionLead': 'Bajo una carga distribuida no se sabe de antemano dónde se forma la rótula. Se empieza en el centro de la carga, se trazan los momentos y la rótula se mueve al punto donde el momento es máximo, hasta que deja de moverse.',
-  'course.plastic.kin.positionWhy': 'Si el punto buscado es un punto regular del tramo, es lo mismo que pedir dλ/dx = 0: ahí el corte se anula y el momento vale Mp. Si cae sobre una carga concentrada, el corte cambia de signo con un salto sin anularse.',
+  'course.plastic.kin.positionWhy': 'Si el punto buscado es un punto regular del tramo, es lo mismo que pedir dλ/dx = 0: ahí el corte se anula y |M| = Mp. Si cae sobre una carga concentrada, el corte cambia de signo con un salto sin anularse.',
   'course.plastic.kin.checkLead': 'Para el menor λ se trazan los momentos: Mp con su signo en las rótulas y, en el resto, lo que dé el equilibrio. Si en ningún punto |M| supera Mp, el mecanismo es el de colapso.',
 
   'course.plastic.st.s1': 'Hiperestaticidad y secciones críticas',
@@ -267,7 +267,7 @@ export const en: Translations = {
   'course.plastic.kin.midLoad': 'middle of the load',
   'course.plastic.kin.positionTitle': 'Position of the hinge under a distributed load',
   'course.plastic.kin.positionLead': 'Under a distributed load the hinge position is not known in advance. It starts at the middle of the load, the moments are drawn and the hinge moves to the point of peak moment, until it stays put.',
-  'course.plastic.kin.positionWhy': 'If the point is a smooth interior point of the span, this amounts to dλ/dx = 0: the shear vanishes there and the moment equals Mp. If it falls on a concentrated load, the shear changes sign there with a jump instead of vanishing.',
+  'course.plastic.kin.positionWhy': 'If the point is a smooth interior point of the span, this amounts to dλ/dx = 0: the shear vanishes there and |M| = Mp. If it falls on a concentrated load, the shear changes sign there with a jump instead of vanishing.',
   'course.plastic.kin.checkLead': 'For the smallest λ the moments are drawn: Mp with its sign at the hinges and, elsewhere, whatever equilibrium gives. If |M| stays within Mp everywhere, the mechanism is the collapse mechanism.',
 
   'course.plastic.st.s1': 'Indeterminacy and critical sections',
@@ -450,7 +450,7 @@ export const pt: Translations = {
   'course.plastic.kin.midLoad': 'centro da carga',
   'course.plastic.kin.positionTitle': 'Posição da rótula sob carga distribuída',
   'course.plastic.kin.positionLead': 'Sob uma carga distribuída não se sabe de antemão onde a rótula se forma. Começa-se no centro da carga, traçam-se os momentos e a rótula passa ao ponto de momento máximo, até que ela não se mova mais.',
-  'course.plastic.kin.positionWhy': 'Se o ponto procurado é um ponto regular do vão, equivale a pedir dλ/dx = 0: ali o cortante se anula e o momento vale Mp. Se cai sobre uma carga concentrada, o cortante muda de sinal com um salto sem se anular.',
+  'course.plastic.kin.positionWhy': 'Se o ponto procurado é um ponto regular do vão, equivale a pedir dλ/dx = 0: ali o cortante se anula e |M| = Mp. Se cai sobre uma carga concentrada, o cortante muda de sinal com um salto sem se anular.',
   'course.plastic.kin.checkLead': 'Para o menor λ traçam-se os momentos: Mp com seu sinal nas rótulas e, no resto, o que o equilíbrio der. Se em nenhum ponto |M| ultrapassa Mp, o mecanismo é o de colapso.',
 
   'course.plastic.st.s1': 'Hiperestaticidade e seções críticas',

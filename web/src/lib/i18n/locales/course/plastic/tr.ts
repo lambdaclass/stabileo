@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'yükün ortası',
   'course.plastic.kin.positionTitle': 'Yayılı yük altında mafsalın konumu',
   'course.plastic.kin.positionLead': 'Yayılı yük altında mafsalın nerede oluşacağı önceden bilinmez. Yükün ortasından başlanır, momentler çizilir ve mafsal momentin en büyük olduğu noktaya taşınır; bu, mafsal yerinde kalana kadar sürer.',
-  'course.plastic.kin.positionWhy': 'Aranan nokta açıklığın düzgün bir iç noktasıysa bu, dλ/dx = 0 koşuluna eşdeğerdir: orada kesme kuvveti sıfırdır ve moment Mp değerine eşittir. Nokta tekil bir yükün üstüne düşerse kesme kuvveti orada sıfır olmadan sıçramayla işaret değiştirir.',
+  'course.plastic.kin.positionWhy': 'Aranan nokta açıklığın düzgün bir iç noktasıysa bu, dλ/dx = 0 koşuluna eşdeğerdir: orada kesme kuvveti sıfırdır ve |M| = Mp olur. Nokta tekil bir yükün üstüne düşerse kesme kuvveti orada sıfır olmadan sıçramayla işaret değiştirir.',
   'course.plastic.kin.checkLead': 'En küçük λ için momentler çizilir: mafsallarda işaretiyle Mp, diğer yerlerde dengenin verdiği değerler. |M| hiçbir yerde Mp değerini aşmıyorsa mekanizma göçme mekanizmasıdır.',
 
   'course.plastic.st.s1': 'Hiperstatiklik ve kritik kesitler',

@@ -81,7 +81,7 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'milieu de la charge',
   'course.plastic.kin.positionTitle': 'Position de la rotule sous une charge répartie',
   'course.plastic.kin.positionLead': 'Sous une charge répartie, on ne sait pas d\'avance où se forme la rotule. On part du milieu de la charge, on trace les moments et on déplace la rotule au point de moment maximal, jusqu\'à ce qu\'elle ne bouge plus.',
-  'course.plastic.kin.positionWhy': 'Si le point cherché est un point régulier de la travée, cela revient à écrire dλ/dx = 0 : l\'effort tranchant s\'y annule et le moment vaut Mp. S\'il tombe sur une charge concentrée, l\'effort tranchant y change de signe par un saut sans s\'annuler.',
+  'course.plastic.kin.positionWhy': 'Si le point cherché est un point régulier de la travée, cela revient à écrire dλ/dx = 0 : l\'effort tranchant s\'y annule et |M| = Mp. S\'il tombe sur une charge concentrée, l\'effort tranchant y change de signe par un saut sans s\'annuler.',
   'course.plastic.kin.checkLead': 'Pour le plus petit λ, on trace les moments : Mp avec son signe dans les rotules et, ailleurs, ce que donne l\'équilibre. Si |M| ne dépasse Mp nulle part, le mécanisme est celui de ruine.',
 
   'course.plastic.st.s1': 'Hyperstaticité et sections critiques',

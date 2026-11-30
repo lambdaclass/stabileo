@@ -78,7 +78,7 @@ const words: Translations = {
   "course.plastic.kin.midLoad": "荷载中点",
   "course.plastic.kin.positionTitle": "分布荷载下铰的位置",
   "course.plastic.kin.positionLead": "在分布荷载下，铰的位置事先未知。从荷载中点开始，绘出弯矩，铰移到弯矩峰值点，直至位置不再变化。",
-  "course.plastic.kin.positionWhy": "若该点是跨内的光滑点，这相当于 dλ/dx = 0：该处剪力为零，弯矩等于 Mp。若该点落在集中荷载处，剪力在该处跳跃变号而不为零。",
+  "course.plastic.kin.positionWhy": "若该点是跨内的光滑点，这相当于 dλ/dx = 0：该处剪力为零，|M| = Mp。若该点落在集中荷载处，剪力在该处跳跃变号而不为零。",
   "course.plastic.kin.checkLead": "对最小的 λ 绘出弯矩：铰处为带符号的 Mp，其他位置为平衡所给出的值。若各处 |M| 均不超过 Mp，该机构就是破坏机构。",
   "course.plastic.st.s1": "超静定次数与控制截面",
   "course.plastic.st.s2": "平衡方程",

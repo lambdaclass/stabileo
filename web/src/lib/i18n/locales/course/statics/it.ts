@@ -15,7 +15,7 @@ const words: Translations = {
   "course.statics.gh.verdict.iso": "Il conteggio dà GH = 0: tante incognite quante equazioni di equilibrio. Se la struttura è cinematicamente stabile è isostatica e l’equilibrio dà ogni reazione e sollecitazione; vincoli come tre carrelli paralleli danno GH = 0 e comunque un meccanismo.",
   "course.statics.gh.verdict.hyper": "Se la struttura è cinematicamente stabile, è iperstatica di grado {g}: ci sono {g} incognite in più delle equazioni di equilibrio.",
   "course.statics.gh.verdict.hypo": "La struttura è labile (GH = {g}): mancano vincoli ed è un meccanismo.",
-  "course.statics.gh.redundants": "Per il metodo delle forze, GH = {g} è il numero di incognite iperstatiche X_i: si svincolano esattamente {g} vincoli o sollecitazioni interne per ottenere una struttura principale isostatica.",
+  "course.statics.gh.redundants": "Per il metodo delle forze, GH = {g} è il numero di incognite iperstatiche X_i: si svincolano esattamente {g} componenti scalari indipendenti di reazione o di sollecitazione interna per ottenere una struttura principale isostatica.",
   "course.statics.gh.necessary": "Il conteggio è una condizione necessaria, non sufficiente: una struttura con GH ≥ 0 può comunque essere un meccanismo se i vincoli sono mal disposti (tre carrelli paralleli, tre cerniere allineate). L’analisi cinematica lo verifica.",
   "course.statics.gh.dsm": "Il metodo della rigidezza funziona allo stesso modo qualunque sia il grado: le sue incognite sono gli spostamenti dei nodi.",
   "course.statics.err.count": "Gli svincoli che hai scelto sommano {chosen} incognite e GH = {gh}: la struttura principale ne richiede esattamente {gh}. Con meno resta iperstatica se la struttura principale è stabile; con più diventa un meccanismo.",
