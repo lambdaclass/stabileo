@@ -50,6 +50,8 @@ it.each([
   ['course.influence.states.moving', /min\(0,.*max\(0,/],
   ['steps.m.compatibility.opt.inextensible.help', /N·L\/\(EA\)/],
   ['steps.trusses.compat.endsLeadTruss', /aste.*esercitano sul nodo/],
+  ['steps.fem.point', /kN alla distanza a = \{a\} m dall’estremo i/],
+  ['steps.fem.couple', /\) alla distanza a = \{a\} m dall’estremo i/],
   ['steel.cb.reason.computed', /\|Mmax\|.*\|MA\|.*\|MB\|.*\|MC\|/],
   ['c301.f.ltbElastic', /min\(Mcr, Mp\)/],
   ['c301.f.ltbInelastic', /min\(Cb.*Mp\)/],
