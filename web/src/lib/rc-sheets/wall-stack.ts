@@ -29,3 +29,23 @@ export function wallStacks(walls: readonly Placed[]): Map<string, { below?: stri
   }
   return out;
 }
+
+/** The height of the whole wall each storey belongs to, from the lowest storey's base to the highest one's top, by key. */
+export function wallHeights(walls: readonly Placed[], stacks = wallStacks(walls)): Map<string, number> {
+  const byKey = new Map(walls.map((w) => [w.key, w] as const));
+  const end = (from: Placed, dir: 'below' | 'above') => {
+    const seen = new Set([from.key]);
+    let w = from;
+    for (let next = stacks.get(w.key)?.[dir]; next !== undefined && !seen.has(next); next = stacks.get(w.key)?.[dir]) {
+      seen.add(next);
+      w = byKey.get(next) ?? w;
+    }
+    return w;
+  };
+  const out = new Map<string, number>();
+  for (const w of walls) {
+    const lo = end(w, 'below'), hi = end(w, 'above');
+    out.set(w.key, lo.z !== undefined && hi.z !== undefined ? hi.z + hi.height - lo.z : w.height);
+  }
+  return out;
+}

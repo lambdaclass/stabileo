@@ -39,15 +39,18 @@ export interface WallSeismic {
 const so = (hx: number) => Math.min(0.15, Math.max(0.1, (100 + (350 - hx * 1000) / 3) / 1000));
 const floorTo = (x: number, step: number) => Math.round(Math.max(step, Math.floor(x / step + 1e-9) * step) * 1e6) / 1e6;
 
+/** hw/lw of §18.10.2.2, hw the height of the whole wall over all its storeys. */
+export const wallAspect = (d: { length: number; height: number }, ctx: { wallHeight?: number }): number => (ctx.wallHeight ?? d.height) / d.length;
+
 export function wallSeismic(
   d: { length: number; height: number; thickness: number; combos: readonly WallComboForces[] },
-  ctx: { mat: { fc: number; fy: number }; cover: number; /** The storey below has special boundary elements, which go on up while σ ≥ 0.15·f'c (§18.10.6.3). */ belowSpecial?: boolean } & TransverseList,
+  ctx: { mat: { fc: number; fy: number }; cover: number; /** The storey below has special boundary elements, which go on up while σ ≥ 0.15·f'c (§18.10.6.3). */ belowSpecial?: boolean; wallHeight?: number } & TransverseList,
   a: WallAdopted, cs: ReadonlyArray<number | undefined>, fmt: Fmt, minimumTie = tieDiaFor,
 ): WallSeismic {
   const L = d.length, t = d.thickness, fc = ctx.mat.fc, fy = ctx.mat.fy;
   const acv = L * t, root = shearSqrtFc(fc);
   const vu = Math.max(0, ...d.combos.map((k) => k.vu));
-  const twoCurtains = vu > 0.17 * root * acv * 1000 || d.height / L >= 2;
+  const twoCurtains = vu > 0.17 * root * acv * 1000 || wallAspect(d, ctx) >= 2;
   const lowShear = vu <= 0.083 * root * acv * 1000;
   const rhoOf = (m: { diameter: number; spacing: number }) => (m.spacing > 0 ? a.curtains * barArea(m.diameter) * 1e-4 / (m.spacing * t) : 0);
   const rhoL = rhoOf(a.vertical), rhoT = rhoOf(a.horizontal);

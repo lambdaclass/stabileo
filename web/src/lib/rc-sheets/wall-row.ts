@@ -3,7 +3,7 @@ import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
-import { wallSeismic, type WallSeismic } from './wall-seismic';
+import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
 import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, isGenerous } from './types';
@@ -45,6 +45,8 @@ export interface WallContext extends TransverseList {
   criteria?: Criteria;
   /** The storey below has special boundary elements (chapter 18). */
   belowSpecial?: boolean;
+  /** The height of the whole wall this storey belongs to, m; absent, the storey's own. */
+  wallHeight?: number;
   /** A wall of a pier: its in-plane axial force and bending are the pier's, and `boundary` the least end bars the pier asks of it. */
   pier?: { boundary?: { count: number; diameter: number } };
 }
@@ -124,7 +126,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const concrete = d.combos.map(k => wallConcreteShear(k.pu, acv, c.mat.fc));
   const shearOverConcrete = d.combos.some((k, i) => k.vu > concrete[i]!);
   // §18.10.2.2 under chapter 18, §11.7.2.3 always.
-  const curtains: 1 | 2 = d.thickness > 0.25 || (c.seismic && (shearOverConcrete || d.height / d.length >= 2)) ? 2 : 1;
+  const curtains: 1 | 2 = d.thickness > 0.25 || (c.seismic && (shearOverConcrete || wallAspect(d, c) >= 2)) ? 2 : 1;
   const rhoTShear = Math.max(0, ...d.combos.map((k, i) => k.vu / PHI_WALL_SHEAR - concrete[i]!)) / (shearFy(c.mat.fy) * 1000 * acv);
 
   const meshFor = (dia: number, rho: number, sMax: number) => ({ diameter: dia, spacing: roundDown(Math.max(0.075, Math.min(sMax, curtains * barArea(dia) * 1e-4 / Math.max(rho * d.thickness, 1e-9)))) });
