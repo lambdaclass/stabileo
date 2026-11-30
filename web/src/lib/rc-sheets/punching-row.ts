@@ -90,7 +90,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
         { label: 'rcSheets.s.punchPerimeter', formula: 'bo (d/2) · β · d', value: `${fmt(p.bo)} m · ${fmt(p.beta)} · ${fmt(p.d * 100, 1)} cm` },
         { label: 'rcSheets.s.punchVc', formula: "φvc = φ·min(0.33; 0.17(1 + 2/β); 0.083(2 + αs·d/bo))·λs·√f'c", value: `φVc = ${fmt(r.phiVc)} kN` },
       ] : []),
-      { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A (+ γv·Mu)', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
+      { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A; vu = Vu/(bo·d) + γv·Mu·c/Jc', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
       { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity.dia} (X) · ${integrityRequired} Ø${integrity.dia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
       { label: 'rcSheets.s.punchScope', value: '' },
     ],

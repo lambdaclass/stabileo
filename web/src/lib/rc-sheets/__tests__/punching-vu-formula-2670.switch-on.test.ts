@@ -15,7 +15,7 @@ const d: PunchingDemand = {
 };
 
 describe('#2670 the punching Vu step keeps the force and the moment transfer apart', () => {
-  it.skip('known wrong result: #2670 Vu is ΔN − q·A in kN, and γv·Mu enters the perimeter stress, not the force', () => {
+  it('Vu is ΔN − q·A in kN, and γv·Mu enters the perimeter stress, not the force', () => {
     const r = punchingRow(d, { fc: 25, fy: 420, cover: 0.025, topBarDia: 12 }, makeFmt(','));
     const step = r.steps.flatMap((g) => g.steps).find((s) => s.label === 'rcSheets.s.punchVu')!;
     expect(step.formula).not.toContain('(+ γv·Mu)');
