@@ -174,13 +174,10 @@ test.describe('@smoke Education — drawing the diagram', () => {
     await openExercise(page);
     await page.getByTestId('edu-step-diagrams').click();
 
-    // Left untouched, both spans say "constant". Under a uniform load the
-    // shear is linear and the moment quadratic, and the student is told which
-    // is which rather than just "wrong".
     await page.locator('.verify-btn', { hasText: /Verify the drawing/i }).click();
     const notes = page.locator('.sketch-notes');
-    await expect(notes.nth(0), 'the shear').toContainText(/you chose constant, but it is linear/i);
-    await expect(notes.nth(1), 'the moment').toContainText(/you chose constant, but it is quadratic/i);
+    await expect(notes.nth(0), 'the shear').toHaveText(/^\s*Span 1: you chose zero, but it is linear\.\s*$/i);
+    await expect(notes.nth(1), 'the moment').toHaveText(/^\s*Span 1: you chose zero, but it is quadratic\.\s*$/i);
   });
 });
 
