@@ -117,6 +117,12 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
 );
 
 it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
+  '%s substitutes the nominal shear with the 0.6 factor of CIRSOC 301 G.2.1', locale => {
+    expect(allDictFor(locale)['c301.g.vn']).toMatch(/= 0[.,]6·\{Fy\}·\{Aw\}·\{Cv\}( × |·)10⁻³ = \{Vn\} kN/);
+  },
+);
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'nl', 'zh'] as const)(
   'known wrong result: #2595 — %s reports the engine default for torsional length', locale => {
     expect(allDictFor(locale)['steel.e4.evaluatedI']).toContain('Lz = L');
   },
