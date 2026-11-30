@@ -134,6 +134,17 @@ defmodule StabileoRepo.Schemas.AssignmentAttemptTest do
       |> Repo.update()
 
     assert Repo.get!(AssignmentAttempt, saved.id).answers == %{"r1" => "12.5"}
+
+    for bad <- ["x", ["r1"], 3] do
+      changeset = AssignmentAttempt.submit_changeset(saved, %{answers: bad}, @started)
+      assert %{answers: ["is invalid"]} = errors_on(changeset)
+      assert {:error, _} = Repo.update(changeset)
+    end
+
+    stored = Repo.get!(AssignmentAttempt, saved.id)
+    assert stored.answers == %{"r1" => "12.5"}
+    assert stored.submitted_at == nil
+    assert stored.revision == saved.revision
   end
 
   test "submit stamps the time and takes a score from 0 to 1", %{assignment: a, student: s} do
