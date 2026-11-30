@@ -562,7 +562,7 @@ test('@slow known wrong result: #1927 — the point probe reads the moment on th
   expect(await moment()).toBe(90);
 });
 
-test('@slow known wrong result: #1927 — both envelope branches are labelled on hover and click', async ({ page }) => {
+test('@slow #1927 both envelope branches are labelled on hover and click', async ({ page }) => {
   await page.goto('/app/basic?e2e=1');
   await page.evaluate(() => window.__stabileoActions.loadModelData({
     name: 'Opposite tip loads',
