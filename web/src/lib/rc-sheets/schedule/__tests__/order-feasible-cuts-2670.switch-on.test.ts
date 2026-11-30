@@ -10,11 +10,11 @@ const rows = { line: [], column: [], slab: [], wall: [] };
 const stock = (o: ReturnType<typeof purchaseOrder>, level: string | null, dia = 16) => (level === null ? o.total : o.levels.find((l) => l.level === level)!).bars.find((b) => b.dia === dia)!.stockBars;
 
 describe('#2670 the purchase order buys bars the pieces can be cut from', () => {
-  it.skip('known wrong result: #2670 four 7 m pieces with 10 % waste take four 12 m bars, not three', () => {
+  it('four 7 m pieces with 10 % waste take four 12 m bars, not three', () => {
     expect(stock(purchaseOrder(rows, schedule([{ level: 'N1', marks: [{ shape: bar(7), count: 4 }] }], 0.1)), 'N1')).toBe(4);
   });
 
-  it.skip('known wrong result: #2670 the total is the sum of each pour\'s order', () => {
+  it('the total is the sum of each pour\'s order', () => {
     const o = purchaseOrder(rows, schedule([{ level: 'N1', marks: [{ shape: bar(5), count: 1 }] }, { level: 'N2', marks: [{ shape: bar(5), count: 1 }] }], 0));
     expect(stock(o, 'N1')).toBe(1);
     expect(stock(o, 'N2')).toBe(1);

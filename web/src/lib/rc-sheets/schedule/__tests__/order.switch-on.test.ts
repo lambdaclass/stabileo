@@ -24,7 +24,8 @@ describe('the purchase order', () => {
     const kg = a.bars.reduce((t, x) => t + shapeWeight(x.shape, x.count), 0);
     expect(o.levels[0]!.kg).toBeCloseTo(kg, 6);
     expect(o.levels[0]!.withWaste).toBeCloseTo(kg * 1.1, 6);
-    for (const bar of o.levels[0]!.bars) expect(bar.stockBars).toBe(Math.ceil(bar.withWaste / stockBarKg(bar.dia) - 1e-9));
+    for (const bar of o.levels[0]!.bars) expect(bar.stockBars).toBeGreaterThanOrEqual(Math.ceil(bar.withWaste / stockBarKg(bar.dia) - 1e-9));
+    expect(o.levels[0]!.bars.map((bar) => [bar.dia, bar.stockBars])).toEqual([[8, 9], [10, 6]]);
     expect(o.levels[0]!.ratio).toBeCloseTo(kg / m3, 6);
   });
 

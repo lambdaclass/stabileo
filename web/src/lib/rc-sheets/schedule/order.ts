@@ -10,7 +10,8 @@
  * Pure.
  */
 import { footingConcrete } from '../footing-layouts';
-import { shapeWeight } from '../shape';
+import { developedLength, shapeWeight, type BarShape } from '../shape';
+import { buildSchedule } from './stock';
 import type { BeamRow } from '../beam-row';
 import type { LineLayout } from '../beam-line';
 import type { ColumnRow } from '../column-row';
@@ -64,8 +65,9 @@ export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level:
 
 /** The order by level, the levels in `order` first, and its total. */
 export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readonly string[] = []): PurchaseOrder {
-  const at = new Map<string, { concrete: number; byFamily: OrderLevel['byFamily']; byDia: Map<number, number> }>();
-  const of = (level: string) => { let v = at.get(level); if (!v) { v = { concrete: 0, byFamily: {}, byDia: new Map() }; at.set(level, v); } return v; };
+  type Pour = { concrete: number; byFamily: OrderLevel['byFamily']; byDia: Map<number, number>; pieces: Array<{ shape: BarShape; count: number }> };
+  const at = new Map<string, Pour>();
+  const of = (level: string) => { let v = at.get(level); if (!v) { v = { concrete: 0, byFamily: {}, byDia: new Map(), pieces: [] }; at.set(level, v); } return v; };
   const fam = (v: ReturnType<typeof of>, f: SheetFamily) => (v.byFamily[f] ??= { concrete: 0, kg: 0 });
   for (const c of concreteOf(rows)) { const v = of(c.level); v.concrete += c.m3; fam(v, c.family).concrete += c.m3; }
   for (const e of s.marked) {
@@ -74,22 +76,26 @@ export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readon
       const kg = shapeWeight(m.shape, m.count);
       v.byDia.set(m.shape.dia, (v.byDia.get(m.shape.dia) ?? 0) + kg);
       fam(v, e.family).kg += kg;
+      v.pieces.push({ shape: m.shape, count: m.count });
     }
   }
-  const levelOf = (level: string, v: { concrete: number; byFamily: OrderLevel['byFamily']; byDia: Map<number, number> }): OrderLevel => {
-    const bars = [...v.byDia].sort((a, b) => a[0] - b[0]).map(([dia, kg]) => { const withWaste = kg * (1 + s.waste); return { dia, kg, withWaste, stockBars: Math.ceil(withWaste / stockBarKg(dia) - 1e-9) }; });
+  const cut = (v: Pour) => new Map(buildSchedule(v.pieces.map((p, i) => ({ mark: `${i}`, diameterMm: p.shape.dia, cuttingLength: developedLength(p.shape), quantity: p.count, shape: '', massKg: 0, ...(p.shape.laps ? { pieces: p.shape.laps.count + 1 } : {}) })), STOCK_LENGTH).byDiameter.map((d) => [d.diameterMm, d.stockBars]));
+  const levelOf = (level: string, v: Pick<Pour, 'concrete' | 'byFamily' | 'byDia'>, cuts: ReadonlyMap<number, number>): OrderLevel => {
+    const bars = [...v.byDia].sort((a, b) => a[0] - b[0]).map(([dia, kg]) => { const withWaste = kg * (1 + s.waste); return { dia, kg, withWaste, stockBars: Math.max(cuts.get(dia) ?? 0, Math.ceil(withWaste / stockBarKg(dia) - 1e-9)) }; });
     const kg = bars.reduce((t, b) => t + b.kg, 0);
     return { level, concrete: v.concrete, byFamily: v.byFamily, kg, withWaste: kg * (1 + s.waste), bars, ratio: v.concrete > 1e-9 ? kg / v.concrete : null };
   };
   const rank = (l: string) => { const i = order.indexOf(l); return i < 0 ? order.length : i; };
-  const levels = [...at].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true })).map(([l, v]) => levelOf(l, v));
+  const levels = [...at].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true })).map(([l, v]) => levelOf(l, v, cut(v)));
+  const ordered = new Map<number, number>();
+  for (const l of levels) for (const b of l.bars) ordered.set(b.dia, (ordered.get(b.dia) ?? 0) + b.stockBars);
   const all = { concrete: 0, byFamily: {} as OrderLevel['byFamily'], byDia: new Map<number, number>() };
   for (const [, v] of at) {
     all.concrete += v.concrete;
     for (const [d, kg] of v.byDia) all.byDia.set(d, (all.byDia.get(d) ?? 0) + kg);
     for (const [f, x] of Object.entries(v.byFamily) as Array<[SheetFamily, { concrete: number; kg: number }]>) { const t = (all.byFamily[f] ??= { concrete: 0, kg: 0 }); t.concrete += x.concrete; t.kg += x.kg; }
   }
-  return { levels, total: levelOf('', all), waste: s.waste, stockLength: STOCK_LENGTH };
+  return { levels, total: levelOf('', all, ordered), waste: s.waste, stockLength: STOCK_LENGTH };
 }
 
 /** The order as text to paste in a message: each level's concrete and its stock bars by diameter. */
