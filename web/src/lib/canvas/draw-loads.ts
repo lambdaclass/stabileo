@@ -19,6 +19,10 @@ function temperatureDeltaText(v: number): string {
   return `${v > 0 ? '+' : ''}${shown === 0 ? 0 : shown}${unitLabel('temperatureDelta', us)}`;
 }
 
+export function planeComponentText(axis: 'x' | 'z' | 'rot', value: number, decimals: number, format = fixedQuantity): string {
+  return format(twoD[axis](value), axis === 'rot' ? 'moment' : 'force', decimals, canvasUnitSystem());
+}
+
 interface DrawContext {
   ctx: CanvasRenderingContext2D;
   worldToScreen: (wx: number, wy: number) => { x: number; y: number };
@@ -668,7 +672,7 @@ export function drawPointLoadsOnElements(
 
       const yOff = (Math.abs(load.p) > 1e-10 ? 14 : 0) + (Math.abs(px) > 1e-10 ? 14 : 0);
       labels.add({
-        text: `${ptCasePrefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${fixedQuantity(Math.abs(my), 'moment', 1, canvasUnitSystem())}`,
+        text: `${ptCasePrefix}${TWO_D_NODAL_LOAD_LABELS.moment}=${planeComponentText('rot', my, 1)}`,
         colour: ptColor,
         font: '12px sans-serif',
         box: {

@@ -1,0 +1,55 @@
+{
+  "id": "plane-magnitude-combination-refusal",
+  "date": "2026-11-29",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "plane2D",
+      "magnitudeCombinations"
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Recheck planar ABS and SRSS combinations",
+    "es": "Revisar las combinaciones ABS y SRSS planas",
+    "pt": "Rever combinações planas ABS e SRSS",
+    "fr": "Vérifier les combinaisons planes ABS et SRSS",
+    "de": "Ebene ABS- und SRSS-Kombinationen prüfen",
+    "hu": "A síkbeli ABS és SRSS kombinációk ellenőrzése",
+    "tr": "Düzlemsel ABS ve SRSS birleşimlerini denetleyin",
+    "zh": "复核平面 ABS 和 SRSS 组合",
+    "it": "Verificare le combinazioni piane ABS e SRSS",
+    "ar": "مراجعة تراكيب ABS وSRSS المستوية",
+    "hi": "समतलीय ABS और SRSS संयोजनों की जाँच करें",
+    "id": "Periksa kembali kombinasi bidang ABS dan SRSS",
+    "ja": "平面の ABS・SRSS 組合せを再確認",
+    "ko": "평면 ABS 및 SRSS 조합 재검토",
+    "ru": "Перепроверка плоских сочетаний ABS и SRSS"
+  },
+  "explanation": {
+    "en": "Earlier planar ABS and SRSS combinations used signed addition, so opposing loads could cancel. Saved diagrams and reports are unreliable. Evaluate these combinations using a supported analysis method.",
+    "es": "Las combinaciones planas ABS y SRSS anteriores usaban una suma con signo, por lo que cargas opuestas podían cancelarse. Los diagramas e informes guardados no son fiables. Evaluá estas combinaciones con un método de análisis compatible.",
+    "pt": "As combinações planas ABS e SRSS anteriores usavam a soma com sinal, de modo que cargas opostas podiam se anular. Os diagramas e relatórios salvos não são confiáveis. Avalie essas combinações com um método de análise compatível.",
+    "de": "Frühere ebene ABS- und SRSS-Kombinationen verwendeten eine vorzeichenbehaftete Summe. Gegenläufige Lasten konnten sich aufheben. Gespeicherte Diagramme und Berichte sind unzuverlässig. Verwenden Sie für diese Kombinationen ein unterstütztes Analyseverfahren.",
+    "fr": "Les anciennes combinaisons planes ABS et SRSS utilisaient une somme algébrique. Des charges opposées pouvaient s’annuler. Les diagrammes et rapports enregistrés ne sont pas fiables. Évaluez ces combinaisons avec une méthode d’analyse prise en charge.",
+    "tr": "Önceki düzlemsel ABS ve SRSS birleşimlerinde işaretli toplama kullanıldığı için zıt yükler birbirini götürebiliyordu. Kaydedilen diyagramlar ve raporlar güvenilir değildir. Bu birleşimleri desteklenen bir analiz yöntemiyle değerlendirin.",
+    "zh": "以前的平面 ABS 和 SRSS 组合采用带符号相加，相反方向的荷载可能相互抵消。已保存的图表和报告不可靠。请使用受支持的分析方法评估这些组合。",
+    "hu": "A korábbi síkbeli ABS- és SRSS-kombinációk előjeles összeadást használtak, így az ellentétes terhek kiolthatták egymást. A mentett ábrák és jelentések megbízhatatlanok. Ezeket a kombinációkat támogatott számítási módszerrel értékelje.",
+    "ar": "كانت تراكيب ABS وSRSS المستوية السابقة تستخدم الجمع الجبري، لذلك كان من الممكن أن تلغي الأحمال المتعاكسة بعضها. المخططات والتقارير المحفوظة غير موثوقة. قيّم هذه التراكيب باستخدام طريقة تحليل مدعومة.",
+    "hi": "पहले समतलीय ABS और SRSS संयोजनों में चिह्न सहित जोड़ किया जाता था, जिससे विपरीत भार एक-दूसरे को निरस्त कर सकते थे। सहेजे गए आरेख और रिपोर्ट विश्वसनीय नहीं हैं। इन संयोजनों का मूल्यांकन किसी समर्थित विश्लेषण विधि से करें।",
+    "id": "Kombinasi ABS dan SRSS bidang sebelumnya menggunakan penjumlahan bertanda sehingga beban yang berlawanan dapat saling meniadakan. Diagram dan laporan yang tersimpan tidak dapat diandalkan. Evaluasi kombinasi ini dengan metode analisis yang didukung.",
+    "it": "Le precedenti combinazioni piane ABS e SRSS usavano la somma algebrica, quindi carichi opposti potevano annullarsi. I diagrammi e le relazioni salvati non sono affidabili. Valutare queste combinazioni con un metodo di analisi supportato.",
+    "ja": "以前の平面解析では ABS・SRSS 組合せを符号付きで加算していたため、逆向きの荷重が相殺される場合がありました。保存済みの図表と報告書は信頼できません。これらの組合せは対応する解析手法で評価してください。",
+    "ko": "이전 평면 ABS 및 SRSS 조합에서는 부호를 포함해 더했기 때문에 반대 방향의 하중이 상쇄될 수 있었습니다. 저장된 도표와 보고서는 신뢰할 수 없습니다. 지원되는 해석 방법으로 해당 조합을 평가하세요.",
+    "ru": "В прежних плоских сочетаниях ABS и SRSS использовалось сложение с учётом знака, и противоположные нагрузки могли компенсироваться. Сохранённые эпюры и отчёты недостоверны. Оцените эти сочетания с помощью поддерживаемого метода расчёта."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plane-magnitude-combination-refusal.md",
+    "heading": "Recheck planar ABS and SRSS combinations"
+  }
+}

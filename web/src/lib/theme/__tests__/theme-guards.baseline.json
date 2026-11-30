@@ -161,7 +161,7 @@
   "lib/viewport3d/build-timelapse-view.ts": 7,
   "lib/viewport3d/grid.ts": 2,
   "lib/viewport3d/load-handles.ts": 1,
-  "lib/viewport3d/results-sync.ts": 17,
+  "lib/viewport3d/results-sync.ts": 18,
   "lib/viewport3d/scene-setup.ts": 3,
   "lib/viewport3d/scene-sync.ts": 4,
   "lib/viewport3d/shell-overlay.ts": 2,

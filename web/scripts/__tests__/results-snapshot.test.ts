@@ -90,6 +90,24 @@ describe('the gate', () => {
   const registered = { ...registry, unnumbered: [{ id: 'new', when: {}, quantities: ['*'] }] };
   const caseFeatures = { 'web/results-snapshots/c.json': ['space3D', 'analysis:linear'], 'web/results-snapshots/d.json': ['space3D', 'analysis:linear'] };
   const breaking = { file: 'changelog.d/a.md', text: '### BREAKING (results)\n#### A (2026-10-28)\n' };
+  it('review #2491 thermal magnitude coverage requires a retained field and the plane reaction moment sum', () => {
+    const file = 'web/results-snapshots/thermal.json';
+    const entry = { id: 'new', quantityScope: 'thermalLoads', when: { any: ['assumedThermalFamily'] }, quantities: ['displacements', 'equilibrium'] };
+    const gate = (path: string, before?: unknown, after?: unknown, dimension = 'plane2D') => decide({
+      snapshots: [{ file, base: snap(before === undefined ? {} : { [path]: before }), head: snap(after === undefined ? {} : { [path]: after }) }],
+      baseRegistry: registry, headRegistry: { ...registry, unnumbered: [entry] }, fragments: [breaking],
+      caseFeatures: { [file]: [dimension, 'analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:base'] },
+    }).ok;
+    const tip = 'base.displacements[n3].ux';
+    expect.soft(gate(tip, 1, 2)).toBe(true);
+    expect.soft(gate(tip, 1, false)).toBe(false);
+    expect.soft(gate(tip, false, 1)).toBe(false);
+    expect.soft(gate(tip, 1)).toBe(false);
+    expect.soft(gate(tip, undefined, 1)).toBe(false);
+    for (const index of [0, 1, 2]) expect.soft(gate('base.equilibrium.reactionForceSum[' + index + ']', 0, 1)).toBe(index === 2);
+    expect(gate('base.equilibrium.reactionForceSum[2]', 0, 1, 'space3D')).toBe(false);
+  });
+
   const moved = [{ file: 'web/results-snapshots/c.json', base: snap({ v: 1 }), head: snap({ v: 1.01 }) }];
 
   it.each([
