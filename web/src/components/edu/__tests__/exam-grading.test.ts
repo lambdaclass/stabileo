@@ -184,24 +184,24 @@ it('known wrong result: #1927 — every numbered step localizes its position as 
   }
 });
 
-it('known wrong result: #1927 — review grades keyed work alongside unattributed legacy rows', () => {
+it('known wrong result: #1927 — keyed work beside an unattributed legacy row has no grade, and the keyed work alone is graded', () => {
   const base = spec();
   const rows = rightReactions(base, 5);
   const extra = { label: 'Legacy row', answer: 'legacy entry', outcome: 'correct' as const };
-  const work = examSubmission(base, 5, [...rows, extra]);
-  const grade = gradeAttempt(base, 5, work);
+  expect(gradeAttempt(base, 5, examSubmission(base, 5, [...rows, extra]))).toBeNull();
+  const grade = gradeAttempt(base, 5, examSubmission(base, 5, rows));
   expect(grade?.correct).toBe(rows.length);
   expect(grade?.total).toBe(questionKeys(variantOf(base, 5)).length);
 });
 
-it('known wrong result: #1927 — review independently marks a legacy file with a known exercise', async () => {
+it('known wrong result: #1927 — review refuses to mark a legacy file again and shows what it said', async () => {
   const { render } = await import('svelte/server');
   const { default: Review } = await import('../SubmissionReview.svelte');
   const base = spec();
   const submission = examSubmission(base, 5, [{ label: 'Legacy row', answer: 'legacy entry', outcome: 'correct' }]);
   const html = render(Review, { props: { submission, spec: base, onclose() {} } }).body;
-  expect.soft(html).toContain('review-remarked');
-  expect.soft(html).not.toContain(tp('edu.review.remarkFailed', {}));
+  expect(html).not.toContain('review-remarked');
+  expect(html).toContain(tp('edu.review.remarkFailed', {}));
   expect(html).toContain('legacy entry');
 });
 
