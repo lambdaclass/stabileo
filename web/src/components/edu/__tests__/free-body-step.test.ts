@@ -375,7 +375,7 @@ it('balances a clockwise end moment against the counterclockwise couple of the e
   expect(studentBalanced(model, bar, couple, truth)).toBe(false);
 });
 
-it.skip('known wrong result: #1927 — a diagonal bar in pure tension is balanced when its end components are entered rounded', () => {
+it('known wrong result: #1927 — a diagonal bar in pure tension is balanced when its end components are entered rounded', () => {
   const angle = Math.PI / 6;
   const model: ModelSpec = { nodes: [[0, 0], [2 * Math.cos(angle), 2 * Math.sin(angle)]], elements: [[0, 1]], supports: [] };
   const bar: FreeBodyBar = { nodes: [0, 1], elements: [{ index: 0, forward: true }] };

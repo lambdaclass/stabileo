@@ -150,9 +150,16 @@ export function freeBodyLabel(bars: FreeBodyBar[], key: string): string {
 
 export const freeBodyUnit = (dof: EndDof) => (dof === 'M' ? 'kN·m' : 'kN');
 
+function roundingHalfWidth(v: number): number {
+  if (Number.isInteger(v)) return 0;
+  const [mantissa, exponent = '0'] = Math.abs(v).toString().split('e');
+  return 0.5 * 10 ** (Number(exponent) - (mantissa!.split('.')[1]?.length ?? 0));
+}
+
 /**
  * Whether the student's own diagram of one bar is in equilibrium. The true end actions balance the bar's
  * loads, so the student's balance is their difference from the truth, summed: no load needs redrawing.
+ * Each residual may also be as large as the last decimal the student wrote allows; an integer counts as exact.
  */
 export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Record<BarEnd, EndAction>, truth: BarTruth): boolean {
   const [ox, oy] = model.nodes[bar.nodes[0]!]!;
@@ -162,6 +169,7 @@ export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Rec
   const ux = (ex - ox) / length, uy = (ey - oy) / length;
   let axial = 0, shear = 0, moment = 0;
   let axialScale = 0, shearScale = 0, momentScale = 0;
+  let axialRounding = 0, shearRounding = 0, momentRounding = 0;
   for (const end of BAR_ENDS) {
     const arm = end === 'i' ? 0 : length;
     const { Fx, Fy, M } = truth[end];
@@ -173,7 +181,12 @@ export function studentBalanced(model: ModelSpec, bar: FreeBodyBar, student: Rec
     axialScale = Math.max(axialScale, Math.abs(ux * Fx + uy * Fy));
     shearScale = Math.max(shearScale, Math.abs(ux * Fy - uy * Fx));
     momentScale = Math.max(momentScale, Math.abs(M), arm * Math.abs(ux * Fy - uy * Fx));
+    const hx = roundingHalfWidth(student[end].Fx), hy = roundingHalfWidth(student[end].Fy);
+    const transverseRounding = Math.abs(ux) * hy + Math.abs(uy) * hx;
+    axialRounding += Math.abs(ux) * hx + Math.abs(uy) * hy;
+    shearRounding += transverseRounding;
+    momentRounding += roundingHalfWidth(student[end].M) + arm * transverseRounding;
   }
-  const tol = (scale: number) => TOLERANCE * scale;
-  return Math.abs(axial) <= tol(axialScale) && Math.abs(shear) <= tol(shearScale) && Math.abs(moment) <= tol(momentScale);
+  const within = (residual: number, scale: number, rounding: number) => Math.abs(residual) <= Math.max(TOLERANCE * scale, rounding);
+  return within(axial, axialScale, axialRounding) && within(shear, shearScale, shearRounding) && within(moment, momentScale, momentRounding);
 }
