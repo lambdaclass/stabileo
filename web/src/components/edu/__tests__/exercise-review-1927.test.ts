@@ -357,5 +357,5 @@ it('known wrong result: #1927 — a submission that cannot be marked again does 
   expect(html).not.toContain(`✗ ${t('edu.review.bad')}`);
   expect(html.match(new RegExp(`— ${t('edu.review.pending')}`, 'g'))).toHaveLength(2);
   const unknown = render(Review, { props: { spec: null, submission, onclose() {} } }).body;
-  expect(unknown).toContain(`✓ ${t('edu.review.ok')}`);
+  expect(unknown).not.toContain(`✓ ${t('edu.review.ok')}`);
 });

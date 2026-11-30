@@ -22,7 +22,7 @@ const submission: Submission = {
   ],
 };
 
-it.skip.each([['engine not ready', spec], ['exercise unknown', null]] as const)(
+it.each([['engine not ready', spec], ['exercise unknown', null]] as const)(
   'known wrong result: #1927 — a submission that was not marked again never shows the file\'s own verdicts (%s)', async (_, given) => {
     const { render } = await import('svelte/server');
     const { default: Review } = await import('../SubmissionReview.svelte');

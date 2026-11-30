@@ -35,7 +35,7 @@
     if (spec && !engineReady) void initSolver().then(() => { engineReady = true; }, () => { engineFailed = true; });
   });
   const remark = $derived(engineReady && spec ? remarkSubmission(spec, submission) : null);
-  const unverified = $derived(!!spec && engineReady && !remark);
+  const unverified = $derived(spec !== undefined && !remark);
   const rows = $derived<RemarkedAnswer[]>(remark?.answers ?? submission.answers.map((a) => ({ ...a, recorded: a.outcome, ...(unverified ? { outcome: 'pending' as const } : {}) })));
   const score = $derived(scoreOf({ ...submission, answers: rows }));
   const variantText = $derived(spec && remark?.variant ? describeVariant(spec, remark.variant) : '');
@@ -67,7 +67,7 @@
 
   {#if spec && !engineReady}
     <p role="status">{t(engineFailed ? 'edu.engineNotReady' : 'exam.loading')}</p>
-  {:else if !spec || remark}
+  {:else if spec === undefined || remark}
   <div class="score" class:all-right={score.correct === score.total}>
     {score.correct} / {score.total} {t('edu.review.correct')}
     {#if score.answered < score.total}
