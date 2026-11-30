@@ -21,6 +21,7 @@ import { stairDesign, type StairDesign, type StairDesignSpec } from '../engine/d
 import { slabVc } from '../engine/design/slabs/one-way-shear';
 import { treadCount } from '../model/stair';
 import { barArea } from './bars';
+import { keyText } from './criteria';
 import { stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
 import { cirsocSlabDevelopment } from './slab-row';
 import type { Fmt } from './format';
@@ -324,14 +325,14 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
   ];
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
   const utilization = governingRatio(v);
-  const presumedNote = d.presumed.length ? [{ label: 'rcSheets.s.stairPresumed', value: d.presumed.join(' · ') }] : [];
+  const presumedNote = d.presumed.length ? [{ label: 'rcSheets.s.stairPresumed', value: d.presumed.map(keyText).join(' · ') }] : [];
   const steps: StepGroup[] = [
     { title: 'rcSheets.g.stairLoads', steps: [
       ...presumedNote,
       { label: 'rcSheets.s.stairGeometry', formula: 'n · a × p · θ', value: `${spec.steps} · ${cm(spec.riser)} × ${cm(spec.tread)} · ${fmt((sec.angle * 180) / Math.PI, 1)}°` },
-      { label: 'rcSheets.s.stairLoads', formula: 'D tramo · D descanso · L', value: `${fmt(dz.loads.deadFlight, 2)} · ${fmt(dz.loads.deadLanding, 2)} · ${fmt(dz.loads.live, 2)} kN/m²` },
+      { label: 'rcSheets.s.stairLoads', value: `${fmt(dz.loads.deadFlight, 2)} · ${fmt(dz.loads.deadLanding, 2)} · ${fmt(dz.loads.live, 2)} kN/m²` },
       { label: 'rcSheets.s.stairWu', formula: 'max(1,4D; 1,2D + 1,6L)', value: `${fmt(dz.loads.wuFlight, 2)} · ${fmt(dz.loads.wuLanding, 2)} kN/m²` },
-      { label: 'rcSheets.s.stairSpan', formula: 'ℓ (planta) · Mu', value: `${fmt(dz.geometry.span, 2)} m · ${knm(dz.mu)}` },
+      { label: 'rcSheets.s.stairSpan', formula: 'ℓ · Mu', value: `${fmt(dz.geometry.span, 2)} m · ${knm(dz.mu)}` },
     ] },
     { title: 'rcSheets.g.stairBars', steps: [
       { label: 'rcSheets.s.stairMain', formula: 'As ≥ máx(As,req; 0,0018·h)', value: `${barText(a.main)} (${cm2(asMain)})` },

@@ -12,8 +12,11 @@ export const CRITERION = '{criterion}';
 export const withCriterion = (clause?: string): string => (clause ? `${clause}; ${CRITERION}` : CRITERION);
 
 /** A text with the criterion's token in the reader's language. */
+/** An i18n key inside a sheet's text, translated where the text is shown. */
+export const keyText = (key: string): string => `{t:${key}}`;
+
 export const localizeCriterion = (s: string | undefined, tr: (key: string) => string): string =>
-  s ? s.split(CRITERION).join(tr('rcSheets.criterion')) : '';
+  s ? s.split(CRITERION).join(tr('rcSheets.criterion')).replace(/\{t:([\w.-]+)\}/g, (_, key: string) => tr(key)) : '';
 
 export type CriterionFamily = 'beam' | 'column' | 'slab' | 'wall' | 'footing';
 export const CRITERION_FAMILIES: readonly CriterionFamily[] = ['beam', 'column', 'slab', 'wall', 'footing'];
