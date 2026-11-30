@@ -5,7 +5,7 @@ import type { FootingAction, FootingSoil } from './footing-types';
 
 export const CONCRETE_WEIGHT = 25;
 export const ASSUMED_FILL_WEIGHT = 18;
-/** The share of the base that must stay in contact under service loads: the resultant inside the middle third along one axis. */
+/** The share of the base that must stay in contact under service loads: under one-axis eccentricity, contact 3·(B/2 − e) = B/2 puts the resultant at e = B/3, past the middle third's B/6 where contact first opens. */
 export const MIN_CONTACT = 0.5;
 
 /** A footing's plan and where its column stands, m: the column centre at (xc, yc) from the centroid, b along X, h along Y. */
