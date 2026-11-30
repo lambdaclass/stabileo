@@ -19,7 +19,8 @@ Page: `/research/metamaterials/grossman-2026` (web/src/components/research/gross
 | Eq. (23), Fig. 6: honeycomb Poisson's ratio, triangulated with soft centre springs | Periodic network, l = 0.05 ... 0.95 | Max difference 3.4e-3 with the paper's k_radial = 1e-3, 3.4e-6 with 1e-6 (the error is O(k_radial)) |
 | Supplemental Eq. (9), Fig. 4: ordered lattices | Exact (Cauchy-Born) moduli of the periodic lattice | Equal to 7.1e-15 for spring constants k ∝ 1/l^2 (see Open questions) |
 | Fig. 7: Young's modulus of the (3, 2) lattice against orientation | Same, times the area of one triangle | Max difference 6.0e-4 over the 741 points of the line (vector data) |
-| Fig. 9 at eta = 0 | B = sqrt(3)/2, G = sqrt(3)/4 | 2.7e-3 (reading precision of the figure) |
+| Fig. 9, first plotted mean at eta ≈ 0.01 | B and G averaged over ten periodic 26 × 26 realizations | Absolute tolerance 0.005 for each modulus |
+| Fig. 9, η = 0.09785 | Ten periodic 26 × 26 realizations give B = 0.842829 and G = 0.429860. The digitized means are 0.81475 and 0.41921. | Both differences exceed 0.005. See `reference-results/fig9_disorder.json`. |
 
 Not reproduced: the simulation dots of Fig. 7 (the paper does not say how its strip measures
 Young's modulus; our reading, vertical force through mid-height over width and strain, does not reproduce those dots), and the theory curves of Figs. 8 and 9 for eta > 0 (the paper's mean-field method;
@@ -67,14 +68,16 @@ two-dimensional, central forces only, unit lattice spacing and k = 1 unless stat
 
 `cargo test --release` runs `tests/validation.rs`: 31 named checks, each with a stated tolerance,
 written to `target/VALIDATION.json` and compared with the committed `VALIDATION.json`.
-The paper checks also generate `target/PUBLISHED_COMPARISON.json`, including source links;
-the same test checks the committed comparison for freshness in CI.
+The same test writes the paper against Stabileo, `target/reference-results/published_comparison.json`,
+in the catalogue's row schema (the paper's value, ours, the difference and the tolerance, or the
+largest difference over a curve), and checks the committed copy for freshness in CI. The page shows
+these rows in its comparison table.
 The nonlinear-energy curvature check uses central differences at strains 0.01 and 0.005,
 with Richardson extrapolation removing the leading step-size error. This avoids amplifying
 prestress-energy cancellation at a 1e-4 step; freshness tolerances remain unchanged.
 To refresh the evidence after an intentional change, run `cargo test --release --locked`,
 inspect all 31 checks (a stale-record assertion may fail), then copy `target/VALIDATION.json`
-to `VALIDATION.json` and rerun. Computed observations allow absolute roundoff of 1e-12 plus
+to `VALIDATION.json` and `target/reference-results/*.json` to `reference-results/` and rerun. Computed observations allow absolute roundoff of 1e-12 plus
 relative roundoff of 1e-8; categories, names, metrics, declared tolerances and pass/fail flags
 must match exactly. Non-finite observations are always rejected.
 
@@ -100,6 +103,17 @@ Independent of the paper:
 Against the paper: the rows of the table above. Tolerances: 1e-9 or tighter for identities;
 O(k_radial) for Eq. (23); 0.01 (line width plus calibration) for vector-figure data; the paper's
 own error bars (plus 0.003 digitisation) for the cross-protocol Fig. 5 comparison; 0.02 in eta for "nu = 0 at eta ~ 0.46".
+
+`reference-results/published_comparison.json` holds these rows in the catalogue's schema: Eq. (9),
+Fig. 7 and Eq. (23) as curves (the largest difference over 259, 741 and 19 points), B and G of
+Fig. 9 at eta ≈ 0.01 as two values read from the vector data (tolerance 0.005 each). The first bulk and shear points are both at 0.01002, within the digitization precision of 0.01. The figure supplies no mean at zero. The independent perfect-lattice check uses the analytical moduli. The remaining comparisons cover the
+periodic foam against the Fig. 5 error bars as the largest distance outside a bar (tolerance 0.003,
+the digitisation precision), and the zero crossing against the text's 0.46. All of these pass.
+The direct strip comparison with the same Fig. 5 markers is in `reference-results/fig5_strip_comparison.json`, in the same schema: four of its ten
+rows fall outside the digitised error bars and allowance. Our top edge receives a displacement increment,
+whereas the paper prescribes the final coordinates of the top vertices. The page shows both files in one table, failures included.
+With four direct strip comparisons outside their bounds, the catalogue records
+`reproduced_published_results: false` and the status stays `numerically-validated`.
 
 The browser bundle is checked in Node by `wasm/check.mjs` (exact lattice values, Eq. 23, input
 refusal) in the research-wasm CI job.
@@ -172,8 +186,10 @@ and seeds. Our linear boundary condition is an increment ε × 52, whereas the
 paper describes setting the top vertices to y = 52(1 + ε). We explicitly compare
 these different prescriptions instead of calling ours the paper's protocol.
 
-`reference-results/published_comparison.json` records all ten upward Fig. 5 markers, retaining the
-published error bars and 0.003 digitisation allowance. Four comparisons fail:
+`reference-results/fig5_strip_comparison.json` records all ten upward Fig. 5 markers, retaining the
+published error bars and 0.003 digitisation allowance. Each row gives the marker (the paper's
+value), our strip mean, their difference and, as tolerance, the error bar on the side of our value
+plus 0.003, so a row passes exactly when our mean lies inside the widened bar. Four comparisons fail:
 eta = 0, 0.05, 0.1 and 0.2. The page displays those failures alongside the
 cross-protocol periodic comparisons; periodic agreement is not strip validation.
 Widths 26 and 52 now have separate checks for the displayed 0.354 and 0.345.
@@ -184,6 +200,7 @@ uses `reference-results/replay.json`, generated by `cargo run --release --bin re
 the same native solver. The WASM check compares Poisson ratios, every displacement,
 force and prescribed displacement at eta = 0, 0.3 and 0.5 against those frames.
 Published web inputs are `VALIDATION.json`, `reference-results/published_comparison.json`,
+`reference-results/fig5_strip_comparison.json`,
 `results/stabileo_results.json`, `reference-results/replay.json`, and the reference data.
 
 Responsive, keyboard-camera and real-worker Playwright regressions

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DIR, LEGACY, NUMBERED, ORDER_FILE, readRegistry, readRegistryAt, writeOrderFile } from '../result-changes/registry.mjs';
+import { DIR, LEGACY, NUMBERED, ORDER_FILE, readRegistry, readRegistryAt, readSourcesAt, writeOrderFile } from '../result-changes/registry.mjs';
 
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); });
@@ -178,6 +178,34 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     roots.push(copy);
     for (const path of [DIR, ORDER_FILE]) cpSync(join(root, path), join(copy, path), { recursive: true });
     expect(() => readRegistry(copy)).toThrow(/stale/);
+  });
+
+  it('a nested source archive uses only its own result-change history', () => {
+    const { root, fragment, commit } = repo();
+    const archived = readRegistry(root);
+    writeOrderFile(root);
+    fragment('outer');
+    commit('land a change in the enclosing checkout');
+    const copy = mkdtempSync(join(root, 'archive-'));
+    for (const path of [DIR, ORDER_FILE]) cpSync(join(root, path), join(copy, path), { recursive: true });
+    unlinkSync(join(copy, DIR, 'outer.json'));
+    const receipt = readFileSync(join(copy, ORDER_FILE), 'utf8');
+    expect(readRegistry(root).currentResultsVersion).toBe(archived.currentResultsVersion + 1);
+    expect.soft(readRegistry(copy)).toEqual(archived);
+    expect.soft(readSourcesAt('HEAD', copy)).toBeNull();
+    expect.soft(readRegistryAt('HEAD', copy)).toBeNull();
+    expect.soft(() => writeOrderFile(copy)).toThrow();
+    expect.soft(readFileSync(join(copy, ORDER_FILE), 'utf8')).toEqual(receipt);
+    writeFileSync(join(copy, DIR, 'unexpected.json'), JSON.stringify({ id: 'unexpected' }));
+    expect(() => readRegistry(copy)).toThrow(/stale/);
+  });
+
+  it('an empty export has no enclosing legacy or numbered revisions', () => {
+    const { root } = repo();
+    const copy = mkdtempSync(join(root, 'export-'));
+    expect(readRegistryAt('HEAD~1', root)?.currentResultsVersion).toBe(29);
+    expect.soft(readRegistryAt('HEAD~1', copy)).toBeNull();
+    expect(readSourcesAt('HEAD', copy)).toBeNull();
   });
 
   it('reads a commit from before the move in the single file it had', () => {

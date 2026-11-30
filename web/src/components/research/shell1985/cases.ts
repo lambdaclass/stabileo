@@ -37,7 +37,14 @@ export function responseRatio(c: Case, value: number): number {
 export function compare(c: Case, displacements: Record<string, number>[]): Result {
   // Signed, as in the engine test: the roof and the pinched cylinder deflect downward, the
   // hemisphere outward, so a response in the wrong direction fails instead of passing on magnitude.
-  const value = displacements.find(d => d.nodeId === c.measurement.node)?.[c.measurement.component] ?? NaN;
+  const nodes = Object.values(c.input.nodes);
+  if (!Array.isArray(displacements) || displacements.length !== nodes.length) throw new Error(`Incomplete displacement field: ${c.id}`);
+  const byNode = new Map(displacements.map(d => [d.nodeId, d]));
+  if (!nodes.every(n => {
+    const d = byNode.get(n.id);
+    return d && [d.ux, d.uy, d.uz].every(Number.isFinite);
+  })) throw new Error(`Invalid displacement field: ${c.id}`);
+  const value = byNode.get(c.measurement.node)?.[c.measurement.component] ?? NaN;
   if (!Number.isFinite(value)) throw new Error(`Missing or non-finite displacement: ${c.id}`);
   const error = Math.abs(responseRatio(c, value) - 1);
   return { id: c.id, value, error, pass: error < c.tolerance, displacement: displacements };
@@ -56,11 +63,11 @@ export function shown(result?: Result): { value: number | null; error: number | 
   return { value: result.value, error: result.error };
 }
 
-export async function runCases(onResult?: (r: Result) => void): Promise<Result[]> {
+export async function runCases(onResult?: (r: Result) => void, only: Case[] = cases): Promise<Result[]> {
   const engine = await import('../../../lib/engine/wasm-solver');
   await engine.initSolver();
   const rows: Result[] = [];
-  for (const c of cases) {
+  for (const c of only) {
     let row: Result;
     try {
       const result = engine.solve3D(inputFor(c));

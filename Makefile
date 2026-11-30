@@ -704,6 +704,7 @@ research.wasm: web.deps
 	$(NIX_RUN) research/mechanics/gay-neto-2014/build.sh
 	$(NIX_RUN) research/stability/feher-sipos-varkonyi-2026/build.sh
 	$(NIX_RUN) research/mechanics/heyman-1966/build.sh
+	$(NIX_RUN) research/mechanics/vella-2024/build.sh
 	$(NIX_RUN) research/metamaterials/grossman-2026/wasm/build.sh
 	$(NIX_RUN) research/form-finding/pastrana-2026/wasm/build.sh
 	$(NIX_RUN) research/optimisation/fairclough-2026/wasm/build.sh
@@ -992,9 +993,10 @@ test.research.feher:
 	$(NIX_RUN) cargo test --locked -p dedaliano-engine --test validation corotational_prescribed
 
 evidence.research.feher:
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write
-	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(FEHER_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
+	@set -eu; records=$$(mktemp -d); trap 'rm -rf "$$records"' EXIT; \
+	FEHER_BUILD_RECORD="$$records/replay" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json; \
+	FEHER_BUILD_RECORD="$$records/validate" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write; \
+	$(NIX_RUN) python3 -I research/stability/feher-sipos-varkonyi-2026/record_manifest.py $(FEHER_DIR)/reference-results/MANIFEST.json "$$records/replay" "$$records/validate"
 
 HEYMAN_DIR = research/mechanics/heyman-1966
 .PHONY: test.research.heyman evidence.research.heyman
@@ -1006,6 +1008,23 @@ evidence.research.heyman:
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(HEYMAN_DIR)/Cargo.toml --bin replay -- $(HEYMAN_DIR)/reference-results/replay.json
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(HEYMAN_DIR)/Cargo.toml --bin validate -- --write
 	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(HEYMAN_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
+
+VELLA_DIR = research/mechanics/vella-2024
+.PHONY: test.research.vella validate.research.vella evidence.research.vella
+validate.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate
+
+test.research.vella: validate.research.vella
+	$(NIX_RUN) node --test $(VELLA_DIR)/tests/parity.mjs
+	python3 -B -I $(VELLA_DIR)/tests/publication.py
+	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
+
+evidence.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py --inputs
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin replay -- $(VELLA_DIR)/reference-results/replay.json
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate -- --write
+	python3 -B $(VELLA_DIR)/manifest.py --outputs
 
 .PHONY: test.engine.reactions-wasm
 test.engine.reactions-wasm: wasm
