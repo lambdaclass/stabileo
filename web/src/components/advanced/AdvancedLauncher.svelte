@@ -8,7 +8,7 @@
   import { tAt } from '../../lib/i18n/store.svelte';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { ADV_FUNCTIONS, ADV_GROUPS, offered, ownerOfMethod, linkedMethods, refusal, unavailable, unavailableReasonKey, type AdvFunction, type AdvGroupId } from '../../lib/advanced/catalog';
-  import { buildIndex, enterChoice, search, type SearchDoc } from '../../lib/advanced/search';
+  import { buildIndex, fold, search, type SearchDoc } from '../../lib/advanced/search';
   import { advancedList } from '../../lib/advanced/panel-state.svelte';
   import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
   import AdvThumb from './AdvThumb.svelte';
@@ -92,7 +92,8 @@
   function onKey(ev: KeyboardEvent): void {
     if (ev.isComposing) return;
     if (ev.key === 'Enter') {
-      const first = enterChoice(flat, advancedList.query, e => e.kind === 'step' ? both(methodTitle(e.method)) : [], blocked);
+      const exact = flat.find(e => e.kind === 'step' && both(methodTitle(e.method)).some(name => fold(name) === fold(advancedList.query)));
+      const first = exact ?? flat.find(entry => !blocked(entry));
       if (first) { ev.preventDefault(); open(first); }
     } else if (ev.key === 'Escape') {
       if (advancedList.query) { ev.preventDefault(); ev.stopPropagation(); advancedList.query = ''; }

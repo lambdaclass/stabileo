@@ -166,9 +166,3 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
   hits.sort((a, b) => b.score - a.score || a.order - b.order);
   return hits.map(({ doc, score }) => ({ doc, score }));
 }
-
-export function enterChoice<T>(entries: readonly T[], query: string, exactNames: (e: T) => readonly string[], blocked: (e: T) => boolean): T | undefined {
-  const usable = entries.filter(e => !blocked(e));
-  const q = fold(query);
-  return usable.find(e => exactNames(e).some(name => fold(name) === q)) ?? usable[0];
-}

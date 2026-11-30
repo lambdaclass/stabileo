@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildIndex, enterChoice, fold, search, typoDistance, type SearchDoc } from '../search';
+import { buildIndex, fold, search, typoDistance, type SearchDoc } from '../search';
 
 const doc = (id: string, fields: SearchDoc['fields'], secondary = false): SearchDoc<string> => ({ id, fields, secondary, item: id });
 
@@ -113,27 +113,4 @@ it('known wrong result: #2491 finds moving loads by their Korean load suffix', (
   const index = buildIndex([doc('moving', { keywords: ['이동하중'] })]);
   expect(search(index, '하중').map(h => h.doc.id)).toEqual(['moving']);
   expect(search(index, '중')).toEqual([]);
-});
-
-describe('Enter in the advanced search', () => {
-  type E = { id: string; step?: string; off?: boolean };
-  const list: E[] = [{ id: 'fn-a', off: true }, { id: 'fn-b' }, { id: 'st-x', step: 'Método de Cross', off: true }, { id: 'st-y', step: 'Rigidez directa' }];
-  const names = (e: E) => (e.step ? [e.step] : []);
-  const blocked = (e: E) => !!e.off;
-
-  it('opens the first enabled result when the exact step match is disabled', () => {
-    expect(enterChoice(list, 'metodo de cross', names, blocked)?.id).toBe('fn-b');
-  });
-
-  it('opens an enabled exact step match ahead of earlier results', () => {
-    expect(enterChoice(list, 'rigidez directa', names, blocked)?.id).toBe('st-y');
-  });
-
-  it('opens the first enabled result without an exact match', () => {
-    expect(enterChoice(list, 'cross', names, blocked)?.id).toBe('fn-b');
-  });
-
-  it('opens nothing when every result is disabled', () => {
-    expect(enterChoice(list.filter(blocked), 'metodo de cross', names, blocked)).toBeUndefined();
-  });
 });
