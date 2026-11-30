@@ -21,13 +21,13 @@ describe('a spread footing pulled up is held by its weight at the combination\'s
   const row = (up: FootingAction) => footingRow(column('C1', 0, up), ctx, adopted, fmt)!;
   const G = Number(upliftLine(row(pull(-1)))[0]!.capacity!.split('= ')[1]!.split(' ')[0]) / 0.9;
 
-  it.skip('known wrong result: #2670 a pull between 0,6 G and 0,9 G under 0,6D fails', () => {
+  it('a pull between 0,6 G and 0,9 G under 0,6D fails', () => {
     const r = row(pull(-0.75 * G, 0.6));
     expect(upliftLine(r)).toMatchObject([{ ok: false }]);
     expect(r.status).toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 just under 0,6 G under 0,6D holds, just over fails', () => {
+  it('just under 0,6 G under 0,6D holds, just over fails', () => {
     expect(upliftLine(row(pull(-0.6 * G + 1, 0.6)))).toMatchObject([{ ok: true }]);
     expect(upliftLine(row(pull(-0.6 * G - 1, 0.6)))).toMatchObject([{ ok: false }]);
   });
@@ -44,7 +44,7 @@ describe('a combined footing pulled up reads the same factor', () => {
   const row = (up: FootingAction) => footingRow(pair(up), ctx, adopted, fmt)!;
   const G = Number(upliftLine(row(pull(-1)))[0]!.capacity!.split('= ')[1]!.split(' ')[0]) / 0.9;
 
-  it.skip('known wrong result: #2670 a pull of 0,75 G fails under 0,6D and holds under 0,9D', () => {
+  it('a pull of 0,75 G fails under 0,6D and holds under 0,9D', () => {
     expect(upliftLine(row(pull(-0.75 * G, 0.6)))).toMatchObject([{ ok: false }]);
     expect(upliftLine(row(pull(-0.75 * G, 0.9)))).toMatchObject([{ ok: true }]);
   });

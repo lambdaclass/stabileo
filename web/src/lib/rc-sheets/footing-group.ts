@@ -255,11 +255,12 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const comboReads: Array<{ strips: Array<{ mBottom: number; mTop: number; vu: number }>; bands: Array<{ mu: number; vu: number }> }> = [];
   const cantAcross = (p: Placed) => (across ? cantileverAcross(p, across, W) : 0);
   const tieForce = cols.map(() => ({ max: 0, byCombo: {} as Record<string, number> }));
-  const nets: Array<{ combo: string; N: number }> = [];
+  const nets: Array<{ combo: string; N: number; dead?: { least: number } }> = [];
   for (const name of ref.combos.map((x) => x.combo)) {
     const pick = (d: FootingDemand) => d.combos.find((x) => x.combo === name);
     const at0 = summed(cols, pick, name, tied ?? strapped);
-    nets.push({ combo: name, N: at0?.N ?? NaN });
+    const deads = cols.map((p) => pick(p.demand)?.dead?.least).filter((f): f is number => f !== undefined);
+    nets.push({ combo: name, N: at0?.N ?? NaN, ...(deads.length ? { dead: { least: Math.min(...deads) } } : {}) });
     if (!at0 || !(at0.N > 0)) continue;
     const pulls = strapPulls(cols, pick, strapped, lever);
     const at = { ...at0, N: at0.N + pulls.reduce((t, v) => t + v, 0) };

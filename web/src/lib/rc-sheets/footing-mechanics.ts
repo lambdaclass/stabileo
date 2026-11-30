@@ -153,19 +153,24 @@ export function bearingReading(s: ServiceBearing, soil: Pick<FootingSoil, 'allow
   return { ...s, allowable, edgeFactor: k, use: bearingUse(s, allowable ?? 0, k), ok: allowable ? bearingHolds(s, allowable, k) : false };
 }
 
-/** The share of a base's own weight, and of the fill over it, counted to hold it down: the 0,9 the combinations give the dead load. */
+/** The share of a base's own weight, and of the fill over it, counted to hold it down where the combination gives no dead-load factor: the 0,9 the combinations give the dead load. */
 export const UPLIFT_WEIGHT_FACTOR = 0.9;
 
-export interface UpliftReading { combo: string; N: number; weight: number }
+export interface UpliftReading { combo: string; N: number; weight: number; factor: number }
 
-/** The combination that pulls the base up the most, with the weight that holds it down; a combination without an axial force counts as one, so it never passes. */
-export function upliftOf(combos: readonly { combo: string; N: number }[], weight: number): UpliftReading | null {
+/** The combination that pulls the base up the most past its weight at that combination's least dead-load factor; a combination without an axial force counts as one, so it never passes. */
+export function upliftOf(combos: readonly { combo: string; N: number; dead?: { least: number } }[], weight: number): UpliftReading | null {
   let worst: UpliftReading | null = null;
-  for (const k of combos) if (!(k.N > 0) && (!worst || (Number.isFinite(worst.N) && !(k.N >= worst.N)))) worst = { combo: k.combo, N: k.N, weight };
+  const margin = (u: UpliftReading) => (Number.isFinite(u.N) ? -u.N - u.factor * u.weight : Infinity);
+  for (const k of combos) {
+    if (k.N > 0) continue;
+    const u = { combo: k.combo, N: k.N, weight, factor: k.dead?.least ?? UPLIFT_WEIGHT_FACTOR };
+    if (!worst || margin(u) > margin(worst)) worst = u;
+  }
   return worst;
 }
 
-export const upliftHolds = (u: UpliftReading): boolean => Number.isFinite(u.N) && -u.N <= UPLIFT_WEIGHT_FACTOR * u.weight + 1e-9;
+export const upliftHolds = (u: UpliftReading): boolean => Number.isFinite(u.N) && -u.N <= u.factor * u.weight + 1e-9;
 
 export const baseWeight = (B: number, L: number, h: number, lever: number, fillWeight: number): number =>
   (CONCRETE_WEIGHT * h + fillWeight * Math.max(0, lever - h)) * B * L;

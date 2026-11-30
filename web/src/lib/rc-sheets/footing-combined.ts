@@ -136,11 +136,12 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const pu = [0, 0];
   const across = (p: PlacedColumn) => cantileverAcross(p, cross, W);
   const bandWidth = (p: PlacedColumn) => Math.min(S, (axis === 'x' ? p.b : p.h) + dAcross);
-  const nets: Array<{ combo: string; N: number }> = [];
+  const nets: Array<{ combo: string; N: number; dead?: { least: number } }> = [];
   for (const name of d.combos.map((x) => x.combo)) {
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name));
     const net = acts.every(Boolean) ? acts.reduce((t, x) => t + x!.N, 0) : NaN;
-    nets.push({ combo: name, N: net });
+    const deads = acts.map((x) => x?.dead?.least).filter((f): f is number => f !== undefined);
+    nets.push({ combo: name, N: net, ...(deads.length ? { dead: { least: Math.min(...deads) } } : {}) });
     if (!(net > 0)) continue;
     const at = atCentroid(cols, (x) => x.combos.find((q) => q.combo === name), lever, name);
     const f = pressureField(a.B, a.L, at.N, at.My, -at.Mx);
