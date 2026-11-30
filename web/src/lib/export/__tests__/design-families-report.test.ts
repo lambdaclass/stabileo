@@ -141,8 +141,10 @@ describe('the run reports what happened, family by family', () => {
       await ready('rc-qa-diagnostic-shells');
       let posted = false;
       let received = false;
+      let receivedDuringSearch = false;
       port1.once('message', () => {
         received = true;
+        receivedDuringSearch = designRunStore.phase === 'autoDesign';
         clock.mockReturnValue(DEFAULT_RUN_MS + 1);
       });
 
@@ -159,6 +161,7 @@ describe('the run reports what happened, family by family', () => {
       try {
         const frameReport = await designFamiliesWithWorkerYields(frame);
         expect(received).toBe(true);
+        expect(receivedDuringSearch).toBe(true);
         const floorReport = await designFamiliesWithWorkerYields(floors);
         expect(designOutput()).toStrictEqual(expected);
         expect(frameReport.ok).toBe(synchronous.ok);

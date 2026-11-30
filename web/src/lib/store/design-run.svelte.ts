@@ -55,7 +55,7 @@ import {
 } from '../engine/design/member-context';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { runOrientationDiagnostic } from '../engine/design/orientation-diagnostic';
-import { runDesign, designMember, DEFAULT_RUN_MS } from '../engine/design/candidate-search';
+import { runDesignSteps, designMember, DEFAULT_RUN_MS } from '../engine/design/candidate-search';
 import { getDesignCode } from '../engine/design/code-adapter';
 import { emptyRunSummary, type DesignRunSummary, type MemberDesignOutcome } from '../engine/design/outcome';
 import type { RunProgress } from '../engine/design/candidate-search';
@@ -82,6 +82,8 @@ function modelData(): ContextModelData {
     supports: modelStore.supports as never,
   };
 }
+
+type AutoDesignOptions = { maxRunMs?: number; deferDetailing?: boolean; edited?: 'keep' | 'overwrite' };
 
 type DesignFamilyOptions = { verifierId?: string; edited?: 'keep' | 'overwrite'; maxRunMs?: number };
 
@@ -331,7 +333,14 @@ function createDesignRunStore() {
    *    (failing) candidates are retained on the outcome for review and are never
    *    assigned, never certified and never counted as passing.
    */
-  function autoDesign(
+  function autoDesign(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): CommandResult {
+    const stages = autoDesignStages(elementIds, opts);
+    let stage = stages.next();
+    while (!stage.done) stage = stages.next();
+    return stage.value;
+  }
+
+  function* autoDesignStages(
     elementIds: Iterable<number>,
     /**
      * `edited`: what to do with members a person edited and did not lock, keep their bars or
@@ -339,8 +348,8 @@ function createDesignRunStore() {
      * command, so no button designs over a person's bars without asking. Locked members are
      * never redesigned.
      */
-    opts: { maxRunMs?: number; deferDetailing?: boolean; edited?: 'keep' | 'overwrite' } = {},
-  ): CommandResult {
+    opts: AutoDesignOptions,
+  ): Generator<void, CommandResult, void> {
     lastError = null;
     const a = adapter();
     if (!a) return fail('design.error.noAdapter');
@@ -372,11 +381,22 @@ function createDesignRunStore() {
     abortFlag = { aborted: false };
     progress = { done: 0, total: ctxs.length, verified: 0, elementId: -1 };
     try {
-      const summary = runDesign(a, ctxs, {
+      let paused = 0;
+      const steps = runDesignSteps(a, ctxs, {
         signal: abortFlag,
         maxRunMs: opts.maxRunMs ?? DEFAULT_RUN_MS,
         onProgress: (p) => { progress = p; },
+        clock: () => performance.now() - paused,
       });
+      let step = steps.next();
+      while (!step.done) {
+        const pausedAt = performance.now();
+        yield;
+        paused += performance.now() - pausedAt;
+        step = steps.next();
+      }
+      const summary = step.value;
+      yield;
       summary.outcomes = spanOutcomesToPieces(summary.outcomes, ctxOf);
       publishOutcomes(summary, opts.deferDetailing ?? false);
       return { ok: true };
@@ -598,7 +618,7 @@ function createDesignRunStore() {
         if (target.length > 0) {
           // The global command owns detailing, including its verifier. Run its feedback
           // once, before reading the repaired outcomes into the family summaries.
-          autoDesign(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
+          yield* autoDesignStages(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
           yield;
           detailingStore.generate({ verifierId: opts.verifierId });
           yield;
