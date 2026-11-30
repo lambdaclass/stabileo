@@ -17202,6 +17202,7 @@ const en: Record<string, string> = {
   "rcSheets.v.footRigidUnknown": "Strip rigidity not checked: the soil states no subgrade modulus; it is read as rigid",
   "rcSheets.v.footWinklerSettle": "Largest settlement of the strip on springs (Winkler)",
   "rcSheets.v.footWinklerPressure": "Largest soil pressure under the strip on springs",
+  "rcSheets.v.footColumnInside": "Column inside the footing",
   "rcSheets.v.footGroupAnchor": "Anchorage of the bottom bars, hooked, past the outer columns' faces",
   "rcSheets.s.footFounding": "Founding level (underside)",
   "rcSheets.s.footGroupMesh": "Bottom / top meshes",

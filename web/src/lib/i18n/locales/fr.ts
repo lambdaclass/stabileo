@@ -17038,6 +17038,7 @@ const fr: Translations = {
   "rcSheets.v.footRigidUnknown": "Rigidité de la bande non vérifiée : le sol n'indique pas de module de réaction ; elle est calculée rigide",
   "rcSheets.v.footWinklerSettle": "Tassement maximal de la bande sur ressorts (Winkler)",
   "rcSheets.v.footWinklerPressure": "Pression maximale du sol sous la bande sur ressorts",
+  "rcSheets.v.footColumnInside": "Poteau à l’intérieur de la semelle",
   "rcSheets.v.footGroupAnchor": "Ancrage des barres inférieures, avec crochet, au-delà des faces des poteaux extrêmes",
   "rcSheets.s.footFounding": "Niveau de fondation (sous-face)",
   "rcSheets.s.footGroupMesh": "Treillis inférieurs / supérieurs",

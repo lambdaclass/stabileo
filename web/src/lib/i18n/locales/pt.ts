@@ -16844,6 +16844,7 @@ const pt: Translations = {
   "rcSheets.v.footRigidUnknown": "Rigidez da faixa não verificada: o solo não declara coeficiente de reação; é calculada como rígida",
   "rcSheets.v.footWinklerSettle": "Recalque máximo da faixa sobre molas (Winkler)",
   "rcSheets.v.footWinklerPressure": "Pressão máxima do solo sob a faixa sobre molas",
+  "rcSheets.v.footColumnInside": "Pilar dentro da sapata",
   "rcSheets.v.footGroupAnchor": "Ancoragem das barras inferiores, com gancho, além da face dos pilares extremos",
   "rcSheets.s.footFounding": "Cota de assentamento (face inferior)",
   "rcSheets.s.footGroupMesh": "Malhas inferior / superior",

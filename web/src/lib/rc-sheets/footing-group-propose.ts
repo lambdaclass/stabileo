@@ -135,7 +135,9 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
     const W = Math.min(Math.max(ceilTo(wide), ceilTo(qNet > 0 ? N / qNet / S : wide)), Math.max(ceilTo(wide), widest));
     const held = heldAcross(g);
     const line = held < 0 ? Math.min(...pts.map((p) => p[across] - half(p, across))) : held > 0 ? Math.max(...pts.map((p) => p[across] + half(p, across))) : 0;
-    ext[across] = held < 0 ? { lo: line, hi: line + W, heldLo: true, heldHi: false } : held > 0 ? { lo: line - W, hi: line, heldLo: false, heldHi: true } : { lo: res[across] - W / 2, hi: res[across] + W / 2, heldLo: false, heldHi: false };
+    const lo = Math.min(...pts.map((p) => p[across] - half(p, across) - SIDE)), hi = Math.max(...pts.map((p) => p[across] + half(p, across) + SIDE));
+    const free = Math.max(W / 2, res[across] - lo, hi - res[across]);
+    ext[across] = held < 0 ? { lo: line, hi: Math.max(line + W, hi), heldLo: true, heldHi: false } : held > 0 ? { lo: Math.min(line - W, lo), hi: line, heldLo: false, heldHi: true } : { lo: res[across] - free, hi: res[across] + free, heldLo: false, heldHi: false };
   }
   const dowels = proposeGroupDowels(g, c);
   const len = (e: Extent) => (e.heldLo && e.heldHi ? e.hi - e.lo : ceilTo(e.hi - e.lo));

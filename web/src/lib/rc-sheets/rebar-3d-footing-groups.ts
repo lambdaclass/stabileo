@@ -1,5 +1,5 @@
 import { groupDetail, groupDowelRows, groupLayers } from './footing-group-detail';
-import { dowelGroupOf, dowelGroups, dowelPlaces, type ColumnAxes } from './footing-dowels';
+import { dowelGroupOf, dowelGroups, dowelPlaces, dowelsCovered, type ColumnAxes } from './footing-dowels';
 import { asFoundation, barOf, laid, type Rebar3d, type Rebar3dFrames } from './rebar-3d-geometry';
 import { lineBars3d } from './rebar-3d-lines';
 import { ownStrapResults } from './schedule/pieces';
@@ -27,8 +27,9 @@ export function groupFootingBars3d(r: FootingRow, all: readonly FootingRow[], co
     out.push(barOf(k.shape, laid(k.shape, f, (u, v) => [leg.x - v * leg.toward[0], leg.y - v * leg.toward[1], k.z0 + u]), { ...base, kind: 'footingPunch', tone: 'footingPunch', set: `${r.key}:punch:${k.key}` }));
   }
   const axesOf = (row: ColumnRow): ColumnAxes | undefined => { const cf = frames.column(row); return cf ? { x: [cf.x[0], cf.x[1]], y: [cf.y[0], cf.y[1]] } : undefined; };
-  for (const m of groupDowelRows(r)) {
-    const places = dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey), axes: axesOf });
+  const laid = groupDowelRows(r).map((m) => ({ ...m, places: dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey), axes: axesOf }) }));
+  for (const m of laid.every((k) => dowelsCovered(k.places)) ? laid : []) {
+    const places = m.places;
     const groups = new Map(dowelGroups(m.row, places, R).map((g) => [g.key, g]));
     for (const p of places) {
       const g = groups.get(dowelGroupOf(p))!;

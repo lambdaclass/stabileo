@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { columnRow, type ColumnDemand } from '../column-row';
-import { dowelFoot, dowelGroups, dowelPlaces, dowelShape, dowelsText, type DowelRow } from '../footing-dowels';
+import { dowelFoot, dowelGroups, dowelPlaces, dowelsCovered, dowelShape, dowelsText, type DowelRow } from '../footing-dowels';
 import { firstLevel, wallDetail, wallInward, wallLevels } from '../wall-detail';
 import { verticalLap, verticalLaps, wallInTension, wallRow, type WallDemand } from '../wall-row';
 import { tensionLap } from '../column-row';
@@ -54,8 +54,9 @@ describe('a column footing\'s dowels', () => {
   });
 
   it('turn their feet in at a property line, where out of the column would leave the concrete, and keep them inside', () => {
-    expect(() => dowelPlaces(footing({ B: 1.2, ex: -0.4 }), R, { first: col })).toThrow();
+    expect(dowelsCovered(dowelPlaces(footing({ B: 1.2, ex: -0.4 }), R, { first: col }))).toBe(false);
     const r = footing({ B: 1.2, ex: -0.38 }), places = dowelPlaces(r, R, { first: col });
+    expect(dowelsCovered(places)).toBe(true);
     const hx = 1.2 / 2 - 0.05;
     expect(places.filter((p) => p.inward).length).toBeGreaterThan(0);
     expect(places.filter((p) => !p.inward).length).toBeGreaterThan(0);
@@ -151,5 +152,7 @@ it.each([[1, 0], [-1, 0], [0, 1], [0, -1]])('known wrong result: #2670 footing d
 it('known wrong result: #2670 refuses a dowel foot too long in either direction', () => {
   const at = [{ x: 0, y: 0, dia: 16, n: [-1, 0] as [number, number], lap: 0.48 }];
   const r = footing({ B: 0.2, count: 1, bars: { count: 1, dia: 16, tension: false, at } });
-  expect(() => dowelPlaces(r, R)).toThrow();
+  const [p] = dowelPlaces(r, R);
+  expect(p!.covered).toBe(false);
+  expect(dowelsCovered([p!])).toBe(false);
 });

@@ -16687,6 +16687,7 @@ const hu: Translations = {
   "rcSheets.v.footRigidUnknown": "A sáv merevsége nem ellenőrzött: a talajhoz nincs ágyazási tényező; merevként számolva",
   "rcSheets.v.footWinklerSettle": "A rugókon fekvő sáv legnagyobb süllyedése (Winkler)",
   "rcSheets.v.footWinklerPressure": "Legnagyobb talajnyomás a rugókon fekvő sáv alatt",
+  "rcSheets.v.footColumnInside": "Az oszlop az alaptesten belül",
   "rcSheets.v.footGroupAnchor": "Az alsó vasak horgos lehorgonyzása a szélső oszlopok lapján túl",
   "rcSheets.s.footFounding": "Alapozási sík (alsó lap)",
   "rcSheets.s.footGroupMesh": "Alsó / felső hálók",

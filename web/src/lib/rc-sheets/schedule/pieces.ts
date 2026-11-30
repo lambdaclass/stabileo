@@ -24,7 +24,7 @@ import type { FootingRow, StrapResult } from '../footing-types';
 import { footingDetail } from '../footing-detail';
 import { groupDetail, groupDowelRows, groupLayers } from '../footing-group-detail';
 import { pileDetail } from '../pile-cap-detail';
-import { dowelGroups, dowelPlaces } from '../footing-dowels';
+import { dowelGroups, dowelPlaces, dowelsCovered } from '../footing-dowels';
 import type { PunchingFigure, PunchingRow } from '../punching-row';
 import { punchingLegs } from '../punching-bars';
 import { rulesFor } from '../codes';
@@ -303,32 +303,44 @@ export function ownStrapResults(r: FootingRow, all: readonly FootingRow[]): Stra
 
 const ownStraps = (r: FootingRow, all: readonly FootingRow[]): LineLayout[] => ownStrapResults(r, all).map((s) => s.line!);
 
+const DOWEL_COVER = 'rcSheets.v.footDowelCover';
+
 /** A footing's two bottom layers, hooked up where they need it, a combined footing's top bars, a pile cap's piles' bars and hoops, its dowels by shape (`footing-dowels.ts`), and the strap beams it holds. */
 function footingPieces(r: FootingRow, all: readonly FootingRow[], R: BendRules, columns: readonly ColumnRow[]): ScheduleElement {
-  if (r.group) return { key: r.key, name: r.name, level: r.level, family: 'footing', pieces: [...(r.uncovered ? [] : groupPieces(r, R, columns)), ...ownStraps(r, all).flatMap((l) => linePieces(l, R).pieces)] };
+  if (r.group) {
+    const own = r.uncovered ? null : groupPieces(r, R, columns);
+    return { key: r.key, name: r.name, level: r.level, family: 'footing', ...(own?.block ? { fabricationBlock: own.block } : {}), pieces: [...(own?.pieces ?? []), ...ownStraps(r, all).flatMap((l) => linePieces(l, R).pieces)] };
+  }
   const det = footingDetail(r, R);
   const pieces: Piece[] = r.uncovered ? [] : det.layers.map((l) => ({ kind: l.dir === 'x' ? 'footingX' : 'footingY', count: l.positions.length, shape: l.shape }));
   if (!r.uncovered) for (const t of det.tops) pieces.push({ kind: 'footingTop', axis: t.dir, count: t.positions.length, shape: t.shape });
   const piles = r.uncovered ? null : pileDetail(r, R);
   if (piles) pieces.push({ kind: 'pileBar', count: piles.piles.length * piles.bar.ring.length, shape: piles.bar.shape }, { kind: 'pileHoop', count: piles.piles.length * piles.hoop.zs.length, shape: piles.hoop.shape });
+  let block: string | undefined;
   if (!r.uncovered) {
     const rowOf = (key: string | undefined) => (key ? columns.find((c) => c.key === key) : undefined);
     const places = dowelPlaces(r, R, { first: rowOf(r.demand.column?.rowKey), second: rowOf(r.demand.carried?.column?.rowKey) });
-    for (const g of dowelGroups(r, places, R)) pieces.push({ kind: 'dowel', count: g.count, shape: g.shape });
+    if (dowelsCovered(places)) for (const g of dowelGroups(r, places, R)) pieces.push({ kind: 'dowel', count: g.count, shape: g.shape });
+    else block = DOWEL_COVER;
   }
   for (const l of ownStraps(r, all)) pieces.push(...linePieces(l, R).pieces);
-  return { key: r.key, name: r.name, level: r.level, family: 'footing', pieces };
+  return { key: r.key, name: r.name, level: r.level, family: 'footing', ...(block ? { fabricationBlock: block } : {}), pieces };
 }
 
 /** A strip's or mat's meshes and added bars, bottom and top, each drop's own mesh, each column's stirrup legs for punching, and each column's or core's dowels by shape, one under each of its bars. */
-export function groupPieces(r: FootingRow, R: BendRules, columns: readonly ColumnRow[] = []): Piece[] {
+export function groupPieces(r: FootingRow, R: BendRules, columns: readonly ColumnRow[] = []): { pieces: Piece[]; block?: string } {
   const det = groupDetail(r, R);
-  const dowels = groupDowelRows(r).flatMap((m) => dowelGroups(m.row, dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey) }), R));
-  return [
-    ...groupLayers(det).map((l) => ({ axis: l.dir, kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
-    ...det.cages.map((k) => ({ kind: 'footingPunch' as const, count: k.legs.length, shape: k.shape })),
-    ...dowels.map((g) => ({ kind: 'dowel' as const, count: g.count, shape: g.shape })),
-  ];
+  const laid = groupDowelRows(r).map((m) => ({ row: m.row, places: dowelPlaces(m.row, R, { first: columns.find((c) => c.key === m.rowKey) }) }));
+  const covered = laid.every((m) => dowelsCovered(m.places));
+  const dowels = covered ? laid.flatMap((m) => dowelGroups(m.row, m.places, R)) : [];
+  return {
+    pieces: [
+      ...groupLayers(det).map((l) => ({ axis: l.dir, kind: l.face === 'top' ? 'footingTop' as const : l.dir === 'x' ? 'footingX' as const : 'footingY' as const, count: l.positions.length, shape: l.shape })),
+      ...det.cages.map((k) => ({ kind: 'footingPunch' as const, count: k.legs.length, shape: k.shape })),
+      ...dowels.map((g) => ({ kind: 'dowel' as const, count: g.count, shape: g.shape })),
+    ],
+    ...(covered ? {} : { block: DOWEL_COVER }),
+  };
 }
 
 /** A punching stirrup's leg: through the slab between its top and bottom bars, hooked over both. */

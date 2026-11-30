@@ -8,7 +8,6 @@
 import { columnLayout } from './column-layout';
 import type { ColumnRow } from './column-row';
 import { CRANK_SLOPE, inwardOf, lapOffset } from './column-stack';
-import { t } from '../i18n';
 import { placedDowelDiameter, type FootingRow } from './footing-types';
 import type { BarShape, BendRules } from './shape';
 
@@ -18,7 +17,7 @@ export const DOWEL_INSET = 0.05;
 type Rect = { x0: number; x1: number; y0: number; y1: number };
 
 /** A dowel in the footing's plan, m from its centroid: the way out of the column, its diameter, lap and crank, m, and whether its foot is turned in. */
-export interface DowelPlace { x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number; inward: boolean }
+export interface DowelPlace { x: number; y: number; out: [number, number]; dia: number; lap: number; offset: number; inward: boolean; covered: boolean }
 
 /** How a column's own axes lie in plan: where its b and its h point. Absent, b along X and h along Y, as the footing's plan draws it. */
 export interface ColumnAxes { x: [number, number]; y: [number, number] }
@@ -77,7 +76,7 @@ function underColumn(rect: Rect, count: number, row: ColumnRow | undefined, axes
 /**
  * Every dowel of the footing in its plan, m from its centroid: under its column's bars (the second
  * column's too), or under a pier's bars, as many as adopted; a dowel whose foot would leave the
- * concrete has it turned in.
+ * concrete has it turned in, and one that leaves it either way is not covered.
  */
 export function dowelPlaces(r: DowelRow, R: BendRules, columns: { first?: ColumnRow; second?: ColumnRow; axes?: (row: ColumnRow) => ColumnAxes | undefined } = {}): DowelPlace[] {
   const a = r.adopted, dw = a.dowels, rects = columnRects(r);
@@ -103,10 +102,11 @@ export function dowelPlaces(r: DowelRow, R: BendRules, columns: { first?: Column
     const f = dowelFoot(p.dia, R), radius = p.dia / 2000;
     const fits = (s: number) => Math.abs(p.x + p.out[0] * s) + radius <= hx + 1e-9 && Math.abs(p.y + p.out[1] * s) + radius <= hy + 1e-9;
     const inward = !fits(f);
-    if (!fits(0) || (inward && !fits(-f))) throw new RangeError(t('rcSheets.v.footDowelCover'));
-    return { ...p, inward };
+    return { ...p, inward, covered: fits(0) && (!inward || fits(-f)) };
   });
 }
+
+export const dowelsCovered = (places: readonly DowelPlace[]): boolean => places.every((p) => p.covered);
 
 const groupKey = (p: Pick<DowelPlace, 'dia' | 'lap' | 'offset' | 'inward'>) => `${p.dia}|${Math.round(p.lap * 1000)}|${Math.round(p.offset * 1000)}|${p.inward}`;
 

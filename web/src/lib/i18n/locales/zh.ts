@@ -16777,6 +16777,7 @@ const zh: Translations = {
   "rcSheets.v.footRigidUnknown": "未验算条形基础刚度：土未给出基床系数；按刚性处理",
   "rcSheets.v.footWinklerSettle": "弹簧支承（Winkler）条形基础的最大沉降",
   "rcSheets.v.footWinklerPressure": "弹簧支承条形基础下的最大地基压力",
+  "rcSheets.v.footColumnInside": "柱位于基础范围内",
   "rcSheets.v.footGroupAnchor": "底部钢筋锚固，带弯钩，伸过外侧柱面",
   "rcSheets.s.footFounding": "基础埋置标高（底面）",
   "rcSheets.s.footGroupMesh": "底部 / 顶部钢筋网",

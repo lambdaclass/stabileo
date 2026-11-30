@@ -25,7 +25,7 @@ const mesh = { dia: 12, spacing: 0.15 };
 const outside = (a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'>) => Math.max(...placeMembers(g, a).map((p) => Math.max(Math.abs(p.x) + p.b / 2 - a.B / 2, Math.abs(p.y) + p.h / 2 - a.L / 2)));
 const inside = (row: ReturnType<typeof groupRow>) => row!.verifications.filter((v) => v.label === 'rcSheets.v.footColumnInside');
 
-describe.skip('known wrong result: #2670: a strip carries every column it holds inside its concrete', () => {
+describe('#2670: a strip carries every column it holds inside its concrete', () => {
   it('proposes a strip under an off-axis core wide enough to hold the whole core', () => {
     const row = groupRow(d, ctx, undefined, fmt, code)!;
     expect(outside(row.adopted)).toBeLessThanOrEqual(1e-9);

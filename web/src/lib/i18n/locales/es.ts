@@ -17191,6 +17191,7 @@ const es: Record<string, string> = {
   "rcSheets.v.footRigidUnknown": "Rigidez de la faja sin verificar: el suelo no declara coeficiente de balasto; se calcula como rígida",
   "rcSheets.v.footWinklerSettle": "Asentamiento máximo de la faja sobre resortes (Winkler)",
   "rcSheets.v.footWinklerPressure": "Presión máxima del suelo bajo la faja sobre resortes",
+  "rcSheets.v.footColumnInside": "Columna dentro de la zapata",
   "rcSheets.v.footGroupAnchor": "Anclaje de las barras inferiores, con gancho, pasada la cara de las columnas extremas",
   "rcSheets.s.footFounding": "Nivel de fundación (cara inferior)",
   "rcSheets.s.footGroupMesh": "Mallas inferior / superior",

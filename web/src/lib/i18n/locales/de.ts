@@ -17038,6 +17038,7 @@ const de: Translations = {
   "rcSheets.v.footRigidUnknown": "Steifigkeit des Streifens nicht geprüft: der Boden nennt keinen Bettungsmodul; er wird als starr gerechnet",
   "rcSheets.v.footWinklerSettle": "Größte Setzung des Streifens auf Federn (Winkler)",
   "rcSheets.v.footWinklerPressure": "Größte Bodenpressung unter dem Streifen auf Federn",
+  "rcSheets.v.footColumnInside": "Stütze innerhalb des Fundaments",
   "rcSheets.v.footGroupAnchor": "Verankerung der unteren Stäbe mit Haken hinter den äußeren Stützenflächen",
   "rcSheets.s.footFounding": "Gründungsebene (Unterseite)",
   "rcSheets.s.footGroupMesh": "Untere / obere Bewehrungsnetze",

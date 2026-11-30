@@ -1,5 +1,5 @@
 import { barPositions } from './slab-corner-integrity';
-import { dowelGroupOf, dowelGroups, dowelPlaces, type ColumnAxes } from './footing-dowels';
+import { dowelGroupOf, dowelGroups, dowelPlaces, dowelsCovered, type ColumnAxes } from './footing-dowels';
 import { footingDetail } from './footing-detail';
 import { pileDetail } from './pile-cap-detail';
 import { wallDetail, wallInward, wallUBarX } from './wall-detail';
@@ -113,7 +113,8 @@ export function footingBars3d(r: FootingRow, all: readonly FootingRow[], columns
     }
     const rowOf = (key: string | undefined) => columns.find((c) => c.key === key);
     const axesOf = (row: ColumnRow): ColumnAxes | undefined => { const cf = frames.column(row); return cf ? { x: [cf.x[0], cf.x[1]], y: [cf.y[0], cf.y[1]] } : undefined; };
-    const places = dowelPlaces(r, R, { first: rowOf(r.demand.column?.rowKey), second: rowOf(r.demand.carried?.column?.rowKey), axes: axesOf });
+    const laid = dowelPlaces(r, R, { first: rowOf(r.demand.column?.rowKey), second: rowOf(r.demand.carried?.column?.rowKey), axes: axesOf });
+    const places = dowelsCovered(laid) ? laid : [];
     const groups = new Map(dowelGroups(r, places, R).map((g) => [g.key, g]));
     for (const p of places) {
       const g = groups.get(dowelGroupOf(p))!;

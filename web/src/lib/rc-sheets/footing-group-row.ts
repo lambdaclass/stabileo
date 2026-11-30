@@ -2,7 +2,7 @@ import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { foundingOf, MIN_D, pedestalOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
-import { analyseGroup, stripBandRatios, type GroupAnalysis } from './footing-group';
+import { analyseGroup, placeMembers, stripBandRatios, type GroupAnalysis } from './footing-group';
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
@@ -17,6 +17,10 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
   const cr = critOf(c);
   const kn = (v: number) => `${fmt(v, 1)} kN`, knm = (v: number) => `${fmt(v, 1)} kN·m`, cm2 = (v: number) => `${fmt(v, 2)} cm²`, cm = (v: number) => `${fmt(v * 100, 1)} cm`, m = (v: number) => `${fmt(v, 2)} m`;
   out.push(check(`rcSheets.v.footGroup.${g.reason}`, true, { clause: g.reason === 'cover' ? CRITERION : '§13.3.4', demand: g.members.map((x) => x.name).join(', ') }));
+  for (const p of placeMembers(g, a)) {
+    const past = Math.max(Math.abs(p.x) + p.b / 2 - a.B / 2, Math.abs(p.y) + p.h / 2 - a.L / 2);
+    out.push(check('rcSheets.v.footColumnInside', past <= 1e-9, { clause: CRITERION, demand: p.demand.name, capacity: `${m(a.B)} × ${m(a.L)}` }));
+  }
   if (d.soil?.presumed) out.push(check('rcSheets.v.footPresumedSoil', true, { demand: `qadm = ${fmt(d.soil.allowable, 0)} kPa` }));
   const b = r.bearing;
   out.push(...soilChecks(d, b, fmt, needs, '§13.3.1.1, §13.3.4.3'));

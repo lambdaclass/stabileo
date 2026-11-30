@@ -17039,6 +17039,7 @@ const tr: Translations = {
   "rcSheets.v.footRigidUnknown": "Şerit rijitliği kontrol edilmedi: zemin yatak katsayısı belirtmiyor; rijit kabul edilir",
   "rcSheets.v.footWinklerSettle": "Yaylar üzerindeki şeridin en büyük oturması (Winkler)",
   "rcSheets.v.footWinklerPressure": "Yaylar üzerindeki şerit altında en büyük zemin basıncı",
+  "rcSheets.v.footColumnInside": "Kolon temelin içinde",
   "rcSheets.v.footGroupAnchor": "Alt donatının, kancalı olarak, uç kolon yüzlerinden sonra ankrajı",
   "rcSheets.s.footFounding": "Temel taban kotu (alt yüz)",
   "rcSheets.s.footGroupMesh": "Alt / üst hasırlar",
