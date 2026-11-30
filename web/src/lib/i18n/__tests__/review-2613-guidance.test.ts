@@ -269,7 +269,7 @@ it.each([
   ['en', 'each applicable active combination'], ['es', 'cada combinación activa aplicable'],
   ['pt', 'cada combinação ativa aplicável'], ['de', 'jede anwendbare aktive Kombination'],
   ['fr', 'chaque combinaison active applicable'], ['hu', 'minden alkalmazható aktív kombináció'],
-  ['tr', 'geçerli her etkin birleşim'], ['zh', '每个适用的活动组合'],
+  ['tr', 'geçerli her etkin birleşim'], ['zh', '每个适用的启用的荷载组合'],
   ['nl', 'elke toepasselijke actieve combinatie'], ['it', 'ogni combinazione attiva applicabile'],
 ] as const)('known wrong result: #2613 — %s rechecks each concurrent reinforcement demand before selecting the governing case', (locale, scope) => {
   const blocks = findPost('safety-advisories')!.i18n[locale]!.blocks;
