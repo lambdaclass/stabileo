@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, expect, it, vi } from 'vitest';
 import { examCodeFromPath } from '../lib/app-mode';
+import { examLock } from '../lib/store/exam-lock.svelte';
 import { restoreMovedRoute } from '../lib/legacy-routes';
 import { restoreUnpublishedResearchRoute } from '../lib/research-fallback';
 import main from './fixtures/origin-main-public-surface.json';
@@ -28,7 +29,7 @@ function navigation(file: string, name: string): string {
 }
 
 function navigationState(location: URL) {
-  return { location, revision: 0, publicRevision: 0, examCodeFromPath, examCode: examCodeFromPath(location.pathname) };
+  return { location, revision: 0, publicRevision: 0, examCodeFromPath, examLock, examCode: examCodeFromPath(location.pathname) };
 }
 
 async function resolve(file: string, name: string, flag: string, path: string, expected: string, lazy = false) {
