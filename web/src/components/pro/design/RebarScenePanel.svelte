@@ -231,7 +231,7 @@
      which would put two reds for one meaning in one panel. See
      `concrete-status-tokens.test.ts`, which asserts the mirror in both directions.
   */
-  .warn { color: var(--st-danger); }
+  .warn { color: #e0444a; }
   .states { list-style: none; margin: 0; padding: 0; font-size: 0.76rem; }
   .states li { display: flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0; }
   .states strong {

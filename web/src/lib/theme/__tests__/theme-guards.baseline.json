@@ -83,7 +83,7 @@
   "components/pro/design/OutcomeBadge.svelte": 10,
   "components/pro/design/ProjectRegulationsPanel.svelte": 1,
   "components/pro/design/ProvisionalBanner.svelte": 1,
-  "components/pro/design/RebarScenePanel.svelte": 12,
+  "components/pro/design/RebarScenePanel.svelte": 13,
   "components/pro/design/RebarStatusPanel.svelte": 10,
   "components/pro/design/RebarViewport3D.svelte": 1,
   "components/pro/design/RebarWorkspace.svelte": 5,
