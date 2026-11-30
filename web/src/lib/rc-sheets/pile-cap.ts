@@ -4,7 +4,7 @@ import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { barArea } from './bars';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
-import { dowelArea, dowelLap, dowelReach, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type FootingRowCode } from './footing-design';
+import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, r3 } from './footing-mechanics';
 import { barPitch, hookFits, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
@@ -198,8 +198,9 @@ export interface CapAnalysis {
   x: FootingDirection & { top: CapTop }; y: FootingDirection & { top: CapTop };
   result: CapResult;
   columnPunching: { vu: number; phiVc: number; utilization: number; bo: number; position: 'interior' | 'edge' | 'corner' } | null;
-  dowels: { count: number; dia: number; ldc: number; ldh: number; available: number; lap: number; tension: boolean; above: number; offset: number; area: number; required: number } | null;
-  bearing: { pu: number; phiBn: number };
+  dowels: ColumnDowelReading | null;
+  /** Bearing and dowels under each column that has one, in the order of `cols`. */
+  bearing: Array<{ at: string; pu: number; phiBn: number; dowels: ColumnDowelReading | null }>;
   strap: { V: number; service: number } | null;
 }
 
@@ -316,18 +317,15 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const tension = { ...pull, capacity: pull.shaft === null ? 0 : cr.footingPileTensionShare * pull.shaft, share: cr.footingPileTensionShare, phiTn: (PILE_TENSION_PHI * c.fy * asPile) / 10 };
   const Po = 0.85 * c.fc * (Ap - asPile * 1e-4) * 1000 + c.fy * asPile * 1e-4 * 1000;
   const service = sv.R, n = piles.length;
-  const capFc = c.columnFc ?? c.fc;
-  const first = cols[0]!, bs = bearingStrength({ B: a.B, L: a.L, xc: first.x, yc: first.y, b: first.b, h: first.h, ...(first.demand.column?.area ? { area: first.demand.column.area } : {}) }, capFc, c.fc);
-  const pu1 = Math.max(0, ...d.combos.map((k) => k.N)), phiBn = Math.min(bs.column, bs.footing);
-  const an = code.anchorage, dw = a.dowels;
-  const dowels = d.column && an && dw && dw.count > 0 ? (() => {
-    const tension = c.columnBars?.tension ?? false, mat = { fc: c.fc, fy: c.fy };
-    return {
-      ...dw, area: dowelArea(c.columnBars, dw), required: Math.max(d.column!.dowelMin ?? 0.005 * (d.column!.area ?? first.b * first.h) * 1e4, (10 * Math.max(0, pu1 - phiBn)) / (0.65 * c.fy)),
-      ldc: an.ldc(mat, dw.dia), ldh: tension ? an.ldh(mat, dw.dia) : 0, available: a.h - cover - (a.x.dia + a.y.dia) / 1000,
-      lap: dowelLap(an, c.columnBars, { fc: capFc, fy: c.fy }, dw.dia, tension), tension, ...dowelReach(c.columnBars, dw.dia, stub),
-    };
-  })() : null;
+  const bearing = cols.flatMap((col, i) => {
+    const column = col.demand.column;
+    if (!column) return [];
+    const colFc = (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, bars = i === 0 ? c.columnBars : c.second?.columnBars;
+    const bs = bearingStrength({ B: a.B, L: a.L, xc: col.x, yc: col.y, b: col.b, h: col.h, ...(column.area ? { area: column.area } : {}) }, colFc, c.fc);
+    const pu = Math.max(0, ...col.demand.combos.map((k) => k.N)), phiBn = Math.min(bs.column, bs.footing);
+    return [{ at: col.demand.name, pu, phiBn, dowels: columnDowels({ column, b: col.b, h: col.h }, i === 0 ? a.dowels : a.dowels2 ?? a.dowels, bars, colFc, pu, phiBn, c, code, a, lever, cover) }];
+  });
+  const dowels = bearing[0]?.dowels ?? null;
   const tieOn = !balance.some((b) => b.kind === 'strap');
   const tieForce = cr.footingPileTieShare * Math.max(0, ...d.combos.map((k) => k.N), ...(d.carried?.combos.map((k) => k.N) ?? []));
   const result: CapResult = {
@@ -339,7 +337,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   };
   return {
     layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
-    x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing: { pu: pu1, phiBn }, strap: sv.V > 0 ? { V: sv.V, service: sv.V } : null,
+    x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, strap: sv.V > 0 ? { V: sv.V, service: sv.V } : null,
   };
 }
 

@@ -4,7 +4,7 @@ import { barArea } from './bars';
 import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bearingStrength, beyond, cantileverAcross, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
-import { MIN_D, footingSpacing, dowelArea, dowelLap, dowelReach, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type FootingDowelReading, type FootingRowCode } from './footing-design';
+import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh } from './footing-types';
 
@@ -109,7 +109,7 @@ export interface CombinedAnalysis {
   bands: Array<{ width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number }>;
   punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string }>;
   bearingStrength: Array<{ column: number; footing: number; root: number; pu: number }>;
-  dowels: Array<(FootingDowelReading & { area: number; required: number }) | null>;
+  dowels: Array<ColumnDowelReading | null>;
   sMax: number;
   combos: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; ratio: number }>;
   closure: number;
@@ -201,18 +201,9 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     anchorage: { ld: ldTop, available: topRoom, hooked: ldTop !== ldStraight, ok: !(line.mTop > 1e-6) || ldTop <= topRoom + 1e-9 },
   };
   const bearingStrengths = cols.map((p, i) => ({ ...bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, c.fc), pu: pu[i]! }));
-  const dowels = cols.map((p, i) => {
-    const dw = i === 0 ? a.dowels : a.dowels2 ?? a.dowels;
-    if (!p.demand.column || !an || !dw || !(dw.count > 0)) return null;
-    const bs = bearingStrengths[i]!;
-    const excess = Math.max(0, pu[i]! - Math.min(bs.column, bs.footing));
-    const required = Math.max(0.005 * p.b * p.h * 1e4, (10 * excess) / (0.65 * c.fy));
-    const bars = i === 0 ? c.columnBars : c.second?.columnBars;
-    const tension = bars?.tension ?? false, mat = { fc: c.fc, fy: c.fy };
-    const ldc = an.ldc(mat, dw.dia), ldh = tension ? an.ldh(mat, dw.dia) : 0;
-    const lap = dowelLap(an, bars, { fc: (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, fy: c.fy }, dw.dia, tension);
-    return { ...dw, area: dowelArea(bars, dw), required, ldc, ldh, available: a.h - c.cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(bars, dw.dia, lever - a.h) };
-  });
+  const dowels = cols.map((p, i) => p.demand.column
+    ? columnDowels({ column: p.demand.column, b: p.b, h: p.h }, i === 0 ? a.dowels : a.dowels2 ?? a.dowels, i === 0 ? c.columnBars : c.second?.columnBars, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, pu[i]!, Math.min(bearingStrengths[i]!.column, bearingStrengths[i]!.footing), c, code, a, lever, c.cover)
+    : null);
   const combos = perCombo.map((k) => ({
     combo: k.combo, N: k.N, mx: k.mx, my: k.my, qMax: k.qMax,
     ratio: Math.max(ratioOf(k.parts[0]!, along.phiMn), ratioOf(k.parts[1]!, top.phiMn), ratioOf(k.parts[2]!, along.phiVc), ...k.parts.slice(3), ...k.bands.flatMap((b, i) => [ratioOf(b.mu, bands[i]!.phiMn), ratioOf(b.vu, bands[i]!.phiVc)])),

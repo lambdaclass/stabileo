@@ -1,13 +1,11 @@
 import type { Fmt } from './format';
-import { foundingOf, MIN_D, pedestalOf, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
+import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
 import { soilChecks, upliftChecks } from './footing-needs';
 import { analyseCombined, proposeCombined, type CombinedAnalysis } from './footing-combined';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingRow } from './footing-types';
 
-type DowelReading = { count: number; dia: number; ldc: number; ldh: number; available: number; lap: number; tension: boolean; above: number; offset: number } | null | undefined;
-const rowDowels = (d: DowelReading) => (d ? { count: d.count, dia: d.dia, ldc: Math.max(d.ldc, d.ldh), available: d.available, lap: d.lap, tension: d.tension, above: d.above, offset: d.offset } : null);
 
 function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted, code: FootingRowCode, fmt: Fmt, needs?: number): CheckLine[] {
   const out: CheckLine[] = [];

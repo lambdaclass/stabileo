@@ -1,6 +1,6 @@
 import type { Fmt } from './format';
 import { CRITERION, critOf, withCriterion } from './criteria';
-import { foundingOf, pedestalOf, pedestalSectionOf, proposeDowels, spacingClause, type FootingRowCode } from './footing-design';
+import { foundingOf, pedestalOf, pedestalSectionOf, proposeDowels, rowDowels, spacingClause, type FootingRowCode } from './footing-design';
 import { proposeCombinedDowels } from './footing-combined';
 import { meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
@@ -122,11 +122,15 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
   }
   const dMin = Math.min(r.layers.dx, r.layers.dy);
   out.push(check('rcSheets.v.footMinD', dMin >= 0.3 - 1e-9, { clause: '§13.4.6.2', demand: cm(dMin), capacity: '≥ 30,0 cm' }));
-  out.push(check('rcSheets.v.footBearingStrength', r.bearing.pu <= r.bearing.phiBn + 1e-6 || (!!r.dowels && r.dowels.area >= r.dowels.required - 1e-6), { clause: '§22.8', demand: kn(r.bearing.pu), capacity: kn(r.bearing.phiBn), ratio: ratioOf(r.bearing.pu, r.bearing.phiBn) }));
-  if (r.dowels) {
-    out.push(check('rcSheets.v.footDowelArea', r.dowels.area >= r.dowels.required - 1e-6, { clause: '§16.3.4.1', demand: cm2(r.dowels.required), capacity: `${r.dowels.count} Ø${r.dowels.dia} (${cm2(r.dowels.area)})` }));
-    const need = Math.max(r.dowels.ldc, r.dowels.ldh);
-    out.push(check('rcSheets.v.footDowelAnchor', need <= r.dowels.available + 1e-9, { clause: code.anchorage?.clause.compression ?? '', demand: `ldc ${cm(need)}`, capacity: cm(r.dowels.available) }));
+  const named = r.bearing.length > 1;
+  for (const b of r.bearing) {
+    const dw = b.dowels, at = named ? ` · ${b.at}` : '';
+    out.push(check('rcSheets.v.footBearingStrength', b.pu <= b.phiBn + 1e-6 || (!!dw && dw.area >= dw.required - 1e-6), { clause: `§22.8${at}`, demand: kn(b.pu), capacity: kn(b.phiBn), ratio: ratioOf(b.pu, b.phiBn) }));
+    if (dw) {
+      out.push(check('rcSheets.v.footDowelArea', dw.area >= dw.required - 1e-6, { clause: `§16.3.4.1${at}`, demand: cm2(dw.required), capacity: `${dw.count} Ø${dw.dia} (${cm2(dw.area)})` }));
+      const need = Math.max(dw.ldc, dw.ldh);
+      out.push(check('rcSheets.v.footDowelAnchor', need <= dw.available + 1e-9, { clause: `${code.anchorage?.clause.compression ?? ''}${at}`, demand: `ldc ${cm(need)}`, capacity: cm(dw.available) }));
+    } else out.push(check('rcSheets.v.footDowelArea', false, { clause: `§16.3.4.1${at}` }));
   }
   if (k.tie) out.push(check('rcSheets.v.capTie', true, { clause: withCriterion('§18.13.3'), demand: `T = ${kn(k.tie.force)}`, capacity: `As ≥ ${cm2(k.tie.as)}` }));
   return out;
@@ -172,7 +176,7 @@ export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdop
     B: a.B, L: a.L, h: a.h, ex: a.ex, ey: a.ey, cover, proposed: prop?.adopted ?? a, adopted: a, isAdopted: !!own,
     sizing: { mode: c.sizing, reached: prop?.reached ?? !!adopted, from: 'loads' },
     bearing: null, layers: r.layers, x: r.x, y: r.y,
-    punching: r.columnPunching, dowels: r.dowels ? { count: r.dowels.count, dia: r.dowels.dia, ldc: Math.max(r.dowels.ldc, r.dowels.ldh), available: r.dowels.available, lap: r.dowels.lap, tension: r.dowels.tension, above: r.dowels.above, offset: r.dowels.offset } : null,
+    punching: r.columnPunching, dowels: rowDowels(r.dowels), ...(r.bearing.length > 1 ? { secondDowels: rowDowels(r.bearing[1]!.dowels) } : {}),
     utilization: governingOf(ratios), verifications: v,
     combos: { headers: ['N', 'Mx', 'My', 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(act.Mx, 1), fmt(act.My, 1), fmt(R, 0)], ratio: ratioOf(R, k.section.phiPn), ok: R <= k.section.phiPn + 1e-6 && (Math.min(...q.R) >= 0 || pullHolds(k.tension)) }; }) },
     status, generous: false, steps: steps(r, a, fmt, prop ? prop.reached : null, edge),
