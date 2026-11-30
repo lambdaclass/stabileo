@@ -40,17 +40,14 @@ describe('a moment across a line of piles is never read as rounding (GA §8.3)',
 describe('a top moment under 1 kN·m still asks for top bars (§13.2.7.1)', () => {
   const square = withPiles([[-0.75, -0.75], [-0.75, 0.75], [0.75, -0.75], [0.75, 0.75]]);
   const top = (My: number) => lines(footingRow(column(0, My), ctx, square, fmt)!, 'rcSheets.v.capTopX');
-  const offset = 300 - Number(top(300)[0]!.demand!.split(' ')[0]);
+  const read = (My: number) => Number(top(My)[0]!.demand!.split(' ')[0]);
 
-  it('the top moment grows one for one with My past the cap\'s own relief', () => {
-    expect(Number(top(400)[0]!.demand!.split(' ')[0])).toBeCloseTo(400 - offset, 0);
+  it('past uplift the top moment at a column face grows by a third of My: the two piles beyond lose My·0,75/2,25 each, 0,5 m from the face', () => {
+    expect(read(1000) - read(900)).toBeCloseTo(100 / 3, 0);
   });
 
-  it('a top moment of about 0,5 kN·m with no top bars fails', () => {
-    expect(top(offset + 0.5)).toMatchObject([{ ok: false }]);
-  });
-
-  it('below the relief there is no top moment and no line', () => {
-    expect(top(offset - 5)).toHaveLength(0);
+  it('with no moment the top line still reads the cap\'s own weight beyond the outer pile line, by hand 1,2·25·L·h·(B/2 − 0,75)²/2', () => {
+    const len = proposed.B / 2 - 0.75;
+    expect(read(0)).toBeCloseTo(1.2 * 25 * proposed.L * proposed.h * len * len / 2, 0);
   });
 });

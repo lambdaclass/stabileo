@@ -200,6 +200,24 @@ export function bandLines(piles: readonly P2[], dir: Axis): number[] {
 export const bandWidth = (D: number, cover: number, dia: number): number => D + 2 * Math.max(0, capCover(cover) + dia / 2000 - PILE_EMBED);
 
 /** The share of a pile's reaction on the far side of a section at signed distance `t` past it (§13.4.6.7): all of it a half diameter past, none a half diameter short, linear between. */
+/**
+ * What acts on a cap beyond the cut at `s` along `dir` (`side` the way beyond), as the free body there
+ * takes it: the piles' share, the columns' loads and couples, and the cap's factored weight, `S`
+ * its length along `dir` about its centre; v upward, kN, and m sagging about the cut, kN·m.
+ */
+export function capCut(dir: Axis, s: number, side: 1 | -1, k: { R: readonly number[]; acts: readonly FootingAction[]; w: number }, piles: readonly P2[], cols: readonly CapColumn[], D: number, S: number, lever: number): { v: number; m: number } {
+  const at = (p: P2 | { x: number; y: number }) => (Array.isArray(p) ? p[dir === 'x' ? 0 : 1] : dir === 'x' ? p.x : p.y);
+  const arm = (x: number) => side * (x - s), len = Math.max(0, Math.min(S, S / 2 - side * s)), w = (k.w * len) / S;
+  let v = -w, m = -w * len / 2;
+  piles.forEach((p, i) => { v += k.R[i]! * beyondShare(arm(at(p)), D); if (arm(at(p)) > 0) m += k.R[i]! * arm(at(p)); });
+  cols.forEach((c, j) => {
+    if (!(arm(at(c)) > 0)) return;
+    const q = k.acts[j]!, shift = shiftAt(q, lever);
+    v -= q.N; m -= q.N * arm(at(c)) + side * (dir === 'x' ? shift.x : shift.y);
+  });
+  return { v, m };
+}
+
 export const beyondShare = (t: number, D: number): number => Math.max(0, Math.min(1, (t + D / 2) / D));
 
 /** A cap's top face along one axis: the moment that bends it upward, kN·m, the steel it asks and has, cm², and the bars' φMn. */
@@ -252,7 +270,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const weightAt = (q: FootingAction, side: 'least' | 'most') => (q.dead?.[side] ?? (side === 'most' ? CAP_WEIGHT_FACTOR : CAP_WEIGHT_UPLIFT)) * weight;
   const names = d.combos.map((k) => k.combo);
   const byCombo = names.map((n) => ({ combo: n, acts: cols.map((k) => k.demand.combos.find((q) => q.combo === n)) })).filter((k) => k.acts.every(Boolean))
-    .map((k) => { const l = pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'most'), balance, lever); return { combo: k.combo, acts: k.acts as FootingAction[], R: l.R, unheld: l.unheld }; });
+    .map((k) => { const w = weightAt(k.acts[0]!, 'most'); const l = pileLoads(cols, k.acts, piles, w, balance, lever); return { combo: k.combo, acts: k.acts as FootingAction[], R: l.R, unheld: l.unheld, w }; });
   const factored = piles.map((_, i) => Math.max(0, ...byCombo.map((k) => k.R[i]!)));
   const leastFactored = Math.min(...byCombo.flatMap((k) => pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'least'), balance, lever).R));
   const unheld = Math.max(sv.unheld, ...byCombo.map((k) => k.unheld));
@@ -287,10 +305,8 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const farthest = Math.max(...cols.flatMap((col) => piles.map((p) => Math.hypot(p[0] - col.x, p[1] - col.y))));
   const deep = cols.length === 1 && farthest <= 2 * (a.h - PILE_EMBED) + 1e-9;
   const along = (dir: Axis, p: P2 | { x: number; y: number }) => (Array.isArray(p) ? p[dir === 'x' ? 0 : 1] : dir === 'x' ? p.x : p.y);
-  const planeShear = (dir: Axis, s: number, side: 1 | -1, k: (typeof byCombo)[number]) =>
-    Math.abs(piles.reduce((t, p, i) => t + k.R[i]! * beyondShare(side * (along(dir, p) - s), D), 0) - cols.reduce((t, col, j) => t + (side * (along(dir, col) - s) > 0 ? k.acts[j]!.N : 0), 0));
-  const planeMoment = (dir: Axis, s: number, side: 1 | -1, k: (typeof byCombo)[number]) =>
-    piles.reduce((t, p, i) => t + (side * (along(dir, p) - s) > 0 ? k.R[i]! * side * (along(dir, p) - s) : 0), 0) - cols.reduce((t, col, j) => t + (side * (along(dir, col) - s) > 0 ? k.acts[j]!.N * side * (along(dir, col) - s) : 0), 0);
+  const planeShear = (dir: Axis, s: number, side: 1 | -1, k: (typeof byCombo)[number]) => Math.abs(capCut(dir, s, side, k, piles, cols, D, dir === 'x' ? a.B : a.L, lever).v);
+  const planeMoment = (dir: Axis, s: number, side: 1 | -1, k: (typeof byCombo)[number]) => capCut(dir, s, side, k, piles, cols, D, dir === 'x' ? a.B : a.L, lever).m;
   const shear: CapResult['shear'] = [];
   const prov = slabProvisions('2025', c.fy, a.h);
   const directions = (['x', 'y'] as const).map((dir) => {

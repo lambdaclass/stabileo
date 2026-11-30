@@ -15,7 +15,7 @@ function setup(My2: number) {
 }
 
 describe('#2670 a pile cap\'s cut sees the column couples and the cap\'s weight on its side', () => {
-  it.skip('known wrong result: #2670: a combined cap with 300 kN·m on its second column: the moment at a cut is the same from either side', () => {
+  it('a combined cap with 300 kN·m on its second column: the moment at a cut is the same from either side', () => {
     const { cols, k } = setup(300);
     for (const s of [-1.0, 0, 0.3, 1.0]) {
       const right = capCut('x', s, 1, k, piles, cols, 0.5, S, lever), left = capCut('x', s, -1, k, piles, cols, 0.5, S, lever);
@@ -23,7 +23,7 @@ describe('#2670 a pile cap\'s cut sees the column couples and the cap\'s weight 
     }
   });
 
-  it.skip('known wrong result: #2670: by hand at s = 0 with no couple: piles 2 and 3 beyond, C2 at 1,2 m, cap weight 1,1 m long at 1,1 m', () => {
+  it('by hand at s = 0 with no couple: piles 2 and 3 beyond, C2 at 1,2 m, cap weight 1,1 m long at 1,1 m', () => {
     const { cols, k } = setup(0);
     const hand = k.R[2]! * 0.6 + k.R[3]! * 1.8 - 500 * 1.2 - weight * (2.2 / S) * 1.1;
     expect(capCut('x', 0, 1, k, piles, cols, 0.5, S, lever).m).toBeCloseTo(hand, 6);
