@@ -66,11 +66,15 @@ describe('the typecheck gate cannot report a false green', () => {
 
   it('gives the compiler an 8 GB heap, since the default 4 GB runs out on the full app', () => {
     const dir = mkdtempSync(join(tmpdir(), 'typecheck-heap-'));
-    const fake = join(dir, 'tsc.mjs');
-    const report = join(dir, 'heap');
-    writeFileSync(fake, `import { getHeapStatistics } from 'node:v8';\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(report)}, String(getHeapStatistics().heap_size_limit));\n`);
-    runGate({ STABILEO_TYPECHECK_TSC: fake });
-    expect(Number(readFileSync(report, 'utf8'))).toBeGreaterThanOrEqual(8192 * 1024 * 1024);
+    try {
+      const fake = join(dir, 'tsc.mjs');
+      const report = join(dir, 'heap');
+      writeFileSync(fake, `import { getHeapStatistics } from 'node:v8';\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(report)}, String(getHeapStatistics().heap_size_limit));\n`);
+      runGate({ STABILEO_TYPECHECK_TSC: fake });
+      expect(Number(readFileSync(report, 'utf8'))).toBeGreaterThanOrEqual(8192 * 1024 * 1024);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
