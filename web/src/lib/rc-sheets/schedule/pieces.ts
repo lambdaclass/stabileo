@@ -93,8 +93,7 @@ export { stockPieces, columnStorey, columnDowel };
 export function lapped(shape: BarShape, lap: number): BarShape {
   const L = developedLength(shape);
   if (L <= STOCK + 1e-9 || !(lap > 0) || lap >= STOCK / 2) return shape;
-  let n = 2;
-  while ((L + (n - 1) * lap) / n > STOCK + 1e-9 && n < 40) n++;
+  const n = Math.max(2, Math.ceil((L - lap) / (STOCK - lap) - 1e-9));
   return { ...shape, laps: { count: n - 1, length: lap } };
 }
 
