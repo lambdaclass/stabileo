@@ -73,6 +73,18 @@ const balancedAxisOf = (g: FootingGroup): Axis | undefined => tiedAxisOf(g) ?? s
 const strapPulls = (cols: readonly Placed[], pick: (d: FootingDemand) => FootingAction | null | undefined, axis: Axis | undefined, lever: number): number[] =>
   cols.map((p) => { const q = axis ? pick(p.demand) : null; return q ? stripStrapPull(p, q, axis!, lever)?.V ?? 0 : 0; });
 
+/** The columns' resultant with each strap's pull added at its column, its moments taken as `summed` takes the columns' own. */
+function withPulls(t: FootingAction, cols: readonly Placed[], pulls: readonly number[], balanced: Axis | undefined): FootingAction {
+  const r = { ...t };
+  cols.forEach((c, i) => {
+    const v = pulls[i]!;
+    r.N += v;
+    if (balanced !== 'x') r.My += v * c.x;
+    if (balanced !== 'y') r.Mx -= v * c.y;
+  });
+  return r;
+}
+
 /** The column's place on the footing as punching reads it. */
 const columnPlan = (a: Pick<FootingAdopted, 'B' | 'L'>, p: Placed): FootingPlan => ({ ...centred(a), xc: p.x, yc: p.y, b: p.b, h: p.h, ...(p.demand.column?.area ? { area: p.demand.column.area } : {}) });
 
@@ -92,8 +104,8 @@ export function groupBearing(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' 
   const cols = placeMembers(g, a);
   const s = summed(cols, (d) => d.service, 'D + L', balancedAxisOf(g));
   if (!s) return null;
-  const drops = CONCRETE_WEIGHT * dropsVolume(g, a) + strapPulls(cols, (d) => d.service, strappedAcross(g), leverOf(ref, a.h)).reduce((t, v) => t + v, 0);
-  return serviceBearing(centred(a), { ...s, N: s.N + drops }, a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
+  const pulled = withPulls(s, cols, strapPulls(cols, (d) => d.service, strappedAcross(g), leverOf(ref, a.h)), balancedAxisOf(g));
+  return serviceBearing(centred(a), { ...pulled, N: pulled.N + CONCRETE_WEIGHT * dropsVolume(g, a) }, a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
 }
 
 /** Column lines along `dir`: the columns' positions across it, clustered within half a metre; a core falls in the band of the line nearest it. */
@@ -268,7 +280,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     nets.push({ combo: name, N: at0?.N ?? NaN, ...(deads.length ? { dead: { least: Math.min(...deads) } } : {}) });
     if (!at0 || !(at0.N > 0)) continue;
     const pulls = strapPulls(cols, pick, strapped, lever);
-    const at = { ...at0, N: at0.N + pulls.reduce((t, v) => t + v, 0) };
+    const at = withPulls(at0, cols, pulls, tied ?? strapped);
     const f = fieldOf(plan, at, lever);
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name)!);
     const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => ({ mu: 0, vu: 0 })) };
@@ -324,7 +336,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
       asBottom: asOf(r.mBottom, width, d), asTop: asOf(r.mTop, width, dTop), asBottomProvided: asB, asTopProvided: asT,
       phiMnBottom: capOf(asB, width, d), phiMnTop: capOf(asT, width, dTop), phiVc: vcOf(asB, width, d), span, overhang, Lo, rigid,
     };
-    if (rigid === false && ks) out.winkler = winklerOf(b, a, c, lever, E, ks);
+    if (rigid === false && ks) out.winkler = winklerOf(b, a, c, lever, E, ks, strapped);
     if (out.winkler) {
       out.mBottom = Math.max(out.mBottom, out.winkler.mBottom); out.mTop = Math.max(out.mTop, out.winkler.mTop); out.vu = Math.max(out.vu, out.winkler.vu);
       out.asBottom = asOf(out.mBottom, width, d); out.asTop = asOf(out.mTop, width, dTop);
@@ -378,11 +390,12 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     uplift: upliftOf(nets, baseWeight(a.B, a.L, a.h, lever, ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT) + CONCRETE_WEIGHT * dropsVolume(g, a)) };
 }
 
-function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: FootingAdopted, c: FootingContext, lever: number, E: number, ks: number): GroupStrip['winkler'] {
+function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: FootingAdopted, c: FootingContext, lever: number, E: number, ks: number, strapped: Axis | undefined): GroupStrip['winkler'] {
   const S = b.dir === 'x' ? a.B : a.L, width = b.hi - b.lo, EI = E * width * a.h ** 3 / 12, cr = critOf(c);
   const weight = CONCRETE_WEIGHT * a.h;
   const run = (pick: (d: FootingDemand) => FootingAction | null | undefined) => {
-    const loads = b.cols.map((p) => { const q = pick(p.demand); return q ? { s: (b.dir === 'x' ? p.x : p.y) + S / 2, P: q.N, M: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) } : null; });
+    const pulls = strapPulls(b.cols, pick, strapped, lever);
+    const loads = b.cols.map((p, i) => { const q = pick(p.demand); return q ? { s: (b.dir === 'x' ? p.x : p.y) + S / 2, P: q.N + pulls[i]!, M: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) } : null; });
     return loads.every(Boolean) ? winklerStrip({ S, b: width, EI, ks, ends: cr.footingWinklerEnds, loads: loads as never, preload: weight }) : null;
   };
   const s = run((d) => d.service);
