@@ -1247,6 +1247,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       zones = zonesOf(); along = shearAlong(zones);
     }
   }
+  if (!adopted && a.stirrups && new Set(a.stirrups.map((st) => st.dia)).size > 1) {
+    const dia = Math.max(...a.stirrups.map((st) => st.dia));
+    a.stirrups = a.stirrups.map((st) => ({ ...st, dia }));
+    spanAdopted.forEach((sa, k) => { sa.stirrups = a.stirrups![k]!; });
+    zones = zonesOf(); along = shearAlong(zones);
+  }
   if (!adopted && initialHoops?.some((st, k) => {
     const final = a.stirrups![k]!;
     return final.dia !== st.dia || final.spacing !== st.spacing || final.legs !== st.legs;

@@ -66,7 +66,7 @@ describe('extra top bars over neighbouring supports', () => {
     }
   });
 
-  it.skip('known wrong result: #2670 makes a joined bar that would cover every support the top run where every section keeps the area its span row asks', () => {
+  it('makes a joined bar that would cover every support the top run where every section keeps the area its span row asks', () => {
     const l = lineOf([3, 3, 3, 3], 150, 30);
     expect(l.adopted.top).toEqual({ count: 5, dia: 16 });
     expect(l.joined).toEqual([]);
@@ -74,7 +74,7 @@ describe('extra top bars over neighbouring supports', () => {
     expect(l.status).not.toBe('fail');
   });
 
-  it.skip('known wrong result: #2670 proposes one stirrup diameter along the line, so its cage is checked for fit', () => {
+  it('proposes one stirrup diameter along the line, so its cage is checked for fit', () => {
     const rows = rowsOf([3, 3, 3, 3], 150, 30);
     const l = beamLine(rows, bctx, undefined, fmt, CIRSOC_LINE);
     expect(new Set(l.adopted.stirrups!.map((st) => st.dia)).size).toBe(1);
