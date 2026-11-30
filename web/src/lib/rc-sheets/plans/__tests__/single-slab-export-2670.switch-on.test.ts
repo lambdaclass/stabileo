@@ -17,7 +17,7 @@ const serving = (key: string) => new Set(plan.packages.filter((p) => p.panels.in
 const drawings = (sel: PlanSelection) => planDrawings(pr, sel, o).drawings;
 
 describe('#2670 a single slab panel exports only the bars that serve it', () => {
-  it.skip.each(['L1', 'L2'])('known wrong result: #2670 panel %s alone draws and schedules only its own packages', (key) => {
+  it.each(['L1', 'L2'])('panel %s alone draws and schedules only its own packages', (key) => {
     const ds = drawings({ families: [], levels: null, element: key });
     const own = serving(key);
     expect(own.size).toBeGreaterThan(0);

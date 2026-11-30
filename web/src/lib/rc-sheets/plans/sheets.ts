@@ -100,8 +100,9 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   }
   drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) })));
   drawings.push(...alike(rows.wall.filter((r) => want('vertical', r.key, r.level)), (row) => wallPlans(row, rows.wall, { ...e, code: o.code, group: group('vertical', row.level) })));
-  for (const plan of rows.slabPlan) {
-    const pick = sel.element ? elementLevel !== undefined && plan.level === elementLevel : sel.families.includes('slab') && levelOk(sel, plan.level);
+  for (const level of rows.slabPlan) {
+    const pick = sel.element ? elementLevel !== undefined && level.level === elementLevel : sel.families.includes('slab') && levelOk(sel, level.level);
+    const plan = sel.element ? { ...level, packages: level.packages.filter((p) => p.panels.includes(sel.element!)) } : level;
     if (!pick || !plan.packages.length) continue;
     drawings.push(...slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }));
   }
