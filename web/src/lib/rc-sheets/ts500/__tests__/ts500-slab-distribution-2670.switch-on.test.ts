@@ -10,7 +10,7 @@ const slab = (bottomX: number, topX: number, topY = 0): SlabDemand => ({ key: 's
 const minLine = (r: ReturnType<typeof ts500Rules.slabRow>, face: string) => r.verifications.find((v) => v.label === `rcSheets.ts500.u.slabMin.${face}`);
 
 describe('TS 500 one-way slab distribution steel from the provided main steel', () => {
-  it.skip('known wrong result: #2670 heavier adopted main bars raise the distribution requirement to a fifth of them', () => {
+  it('heavier adopted main bars raise the distribution requirement to a fifth of them', () => {
     const proposed = ts500Rules.slabRow(slab(9, 0), ctx, undefined, f).adopted;
     const heavy = { ...proposed, bottomX: { dia: 12, spacing: 0.1 } };
     expect(meshArea(heavy.bottomX)).toBeGreaterThan(2 * meshArea(proposed.bottomX));
@@ -18,7 +18,7 @@ describe('TS 500 one-way slab distribution steel from the provided main steel', 
     expect(minLine(r, 'bottomY')!.demand).toBe(`${f(0.2 * meshArea(heavy.bottomX))} cm²/m`);
   });
 
-  it.skip('known wrong result: #2670 a hogging main top face with no transverse moment gets top distribution steel', () => {
+  it('a hogging main top face with no transverse moment gets top distribution steel', () => {
     const r = ts500Rules.slabRow(slab(9, 12), ctx, undefined, f);
     expect(meshArea(r.adopted.topX)).toBeGreaterThan(0);
     const line = minLine(r, 'topY')!;
