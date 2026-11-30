@@ -51,7 +51,7 @@ describe('a slab plan keeps the failing sample of a support or field check', () 
   });
 
   for (const across of [1.25, 2.5, 3.75]) {
-    it.skip(`known wrong result: #2670 fails the support when its sample at ${across} m has more steel but too wide a spacing`, () => {
+    it(`fails the support when its sample at ${across} m has more steel but too wide a spacing`, () => {
       coarse.where = 'X3'; coarse.across = across;
       const p = threePanels();
       const x3 = p.checks.filter((c) => c.where === 'X3');
@@ -71,7 +71,7 @@ describe('a slab plan keeps the failing sample of a support or field check', () 
   });
 
   for (const along of [1, 2]) {
-    it.skip(`known wrong result: #2670 fails the field when its sample at x = ${along} m has the larger ratio but too wide a spacing`, () => {
+    it(`fails the field when its sample at x = ${along} m has the larger ratio but too wide a spacing`, () => {
       coarse.where = 'A'; coarse.along = along; coarse.across = along === 1 ? 1 : 2.5;
       const p = fieldPanel();
       const field = p.checks.filter((c) => c.where === 'A' && c.layer === 'top' && c.dir === 'x' && !c.kind);

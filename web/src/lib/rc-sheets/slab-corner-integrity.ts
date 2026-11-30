@@ -163,6 +163,11 @@ export function barPositions(pk: Pick<SlabPackage, 'kind' | 'band' | 'bars' | 'c
 }
 
 /** The bars of one face and direction lying at a point, added up per metre against what is required there. */
+export function governingCheck(checks: readonly SlabPlanCheck[], margin: (c: SlabPlanCheck) => number): SlabPlanCheck | undefined {
+  const failing = checks.filter((c) => !c.ok);
+  return [...(failing.length ? failing : checks)].sort((p, q) => margin(p) - margin(q))[0];
+}
+
 export function stripCheck(packages: readonly SlabPackage[], layer: PlanLayer, d: PlanDir, at: number, across: number, where: string, required: number, sMax: number): SlabPlanCheck {
   const present = packages.filter((pk) => pk.dir === d && across >= pk.band.from - 1e-9 && across <= pk.band.to + 1e-9
     && pk.runs.some((r) => r.face === layer && at >= r.from - 1e-9 && at <= r.to + 1e-9));

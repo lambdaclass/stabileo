@@ -5,7 +5,7 @@ import { barArea, meshArea, meshLabel, proposeMesh } from './bars';
 import type { Fmt } from './format';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { developedLength, legLengths, shapeWeight, type BarShape } from './shape';
-import { barHeights, cornerBars, integrityBars, stripCheck, type ExtraBarsPlan } from './slab-corner-integrity';
+import { barHeights, cornerBars, integrityBars, governingCheck, stripCheck, type ExtraBarsPlan } from './slab-corner-integrity';
 import { cirsocSlabDevelopment, cirsocSlabLap, type SlabBarLayout, type SlabFace, type SlabRow } from './slab-row';
 import type { Materials, MeshBars } from './types';
 
@@ -568,11 +568,10 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     const samples = crossing.length ? [...new Set(crossing.map((pk) => (Math.max(pk.band.from, s.from) + Math.min(pk.band.to, s.to)) / 2))] : [(s.from + s.to) / 2];
     if (req <= 1e-6) continue;
     const along = s.below && s.above ? s.at : s.below ? s.at - s.half - TOL : s.at + s.half + TOL;
-    const worst = samples.map((v) => stripCheck(packages, 'top', s.dir, along, v, s.id, req, sMax)).sort((p, q) => p.provided - q.provided)[0]!;
-    checks.push(worst);
+    checks.push(governingCheck(samples.map((v) => stripCheck(packages, 'top', s.dir, along, v, s.id, req, sMax)), (x) => x.provided)!);
   }
   for (const d of ['x', 'y'] as const) for (const p of panels) {
-    const worst = fieldChecks(p, d).sort((u, v) => u.provided / Math.max(u.required, 1e-9) - v.provided / Math.max(v.required, 1e-9))[0];
+    const worst = governingCheck(fieldChecks(p, d), (x) => x.provided / Math.max(x.required, 1e-9));
     if (worst) checks.push(worst);
   }
   for (const x of cornerSamples) checks.push({ ...stripCheck(packages, x.layer, x.dir, x.along, x.across, x.where, x.required, x.sMax), kind: 'corner' });
