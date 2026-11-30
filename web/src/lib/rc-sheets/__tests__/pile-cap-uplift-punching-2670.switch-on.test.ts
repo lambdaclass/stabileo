@@ -25,7 +25,7 @@ const adopted = rulesFor('cirsoc201-2025').footingRow(demand([usual]), ctx, unde
 const uplift = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.filter((v) => v.label === 'rcSheets.u.capPileUplift').map((v) => [v.ok, v.demand]);
 
 describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap with a pile pulled up', (code) => {
-  it.skip('known wrong result: #2670: names the pulled piles whose upward punching is not verified', () => {
+  it('names the pulled piles whose upward punching is not verified', () => {
     const r = rulesFor(code).footingRow(demand([usual, { combo: 'pull', N: 500, Mx: 0, My: 3000, Vx: 0, Vy: 0 }]), ctx, adopted, fmt)!;
     const pulled = r.cap!.piles.map((p, i) => [p, i] as const).filter(([p]) => p.x < 0).map(([, i]) => `P${i + 1}`);
     expect(r.cap!.tension.factored).toBeGreaterThan(0);
@@ -40,6 +40,6 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('#2670 a %s pile cap wit
   });
 });
 
-it.skip('known wrong result: #2670: every offered locale says a pulled pile\'s punching is not verified', () => {
+it('every offered locale says a pulled pile\'s punching is not verified', () => {
   for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.u.capPileUplift'], l).toBeTruthy();
 });

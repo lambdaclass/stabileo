@@ -141,7 +141,7 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     const top = r.verifications.find((v) => v.label === 'rcSheets.v.capTopX');
     expect(top?.ok).toBe(true);
     expect(r.adopted.tops?.x).toBeDefined();
-    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(r.cap!.stm ? ['rcSheets.u.capStmStrut', 'rcSheets.u.capTie'] : ['rcSheets.u.capTie']);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.stm ? ['rcSheets.u.capStmStrut'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
   });
 
   it('draws and schedules the top bars the cap was given', async () => {

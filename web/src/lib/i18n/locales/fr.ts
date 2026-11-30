@@ -17091,6 +17091,7 @@ const fr: Translations = {
   "rcSheets.u.flange": "Table de compression non vérifiée : le maillage de la dalle n'établit pas si une dalle borde la poutre",
   "rcSheets.u.footColumnLift": "Poteau qui soulève la semelle alors que le total la comprime : traction des attentes, appui local et flexion sous lui non vérifiés",
   "rcSheets.u.capStmStrut": "Bielles de la semelle : non vérifiées, l'effort de chaque bielle face à sa section efficace n'est pas contrôlé",
+  "rcSheets.u.capPileUplift": "Poinçonnement vers le haut des pieux tendus à travers la semelle : non vérifié",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",
   "rcSheets.s.pileBars": "Armatures du pieu",

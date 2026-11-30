@@ -134,6 +134,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
       out.push(check('rcSheets.v.footDowelAnchor', need <= dw.available + 1e-9, { clause: `${code.anchorage?.clause.compression ?? ''}${at}`, demand: `ldc ${cm(need)}`, capacity: cm(dw.available) }));
     } else out.push(check('rcSheets.v.footDowelArea', false, { clause: `§16.3.4.1${at}` }));
   }
+  if (r.pulled.length) out.push(check('rcSheets.u.capPileUplift', false, { demand: r.pulled.map((i) => `P${i + 1}`).join(', ') }));
   if (k.tie) out.push(check('rcSheets.u.capTie', false, { clause: withCriterion('§18.13.3'), demand: `T = ${kn(k.tie.force)}`, capacity: '—' }));
   return out;
 }

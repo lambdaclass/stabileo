@@ -240,6 +240,8 @@ export interface CapAnalysis {
   tieAsked: boolean;
   /** The least pile load under the factored combinations, kN: below zero a pile is pulled. */
   leastFactored: number;
+  /** The piles pulled in some factored combination, by index: their punching upward through the cap is not checked. */
+  pulled: number[];
   /** The largest moment, kN·m, about an axis the piles stand in one line along: what no pile load can take. */
   unheld: number;
   /** The moment, kN·m, under which a reading is rounding (`capMomentNoise`). */
@@ -272,7 +274,9 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const byCombo = names.map((n) => ({ combo: n, acts: cols.map((k) => k.demand.combos.find((q) => q.combo === n)) })).filter((k) => k.acts.every(Boolean))
     .map((k) => { const w = weightAt(k.acts[0]!, 'most'); const l = pileLoads(cols, k.acts, piles, w, balance, lever); return { combo: k.combo, acts: k.acts as FootingAction[], R: l.R, unheld: l.unheld, w }; });
   const factored = piles.map((_, i) => Math.max(0, ...byCombo.map((k) => k.R[i]!)));
-  const leastFactored = Math.min(...byCombo.flatMap((k) => pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'least'), balance, lever).R));
+  const leastLoads = byCombo.map((k) => pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'least'), balance, lever).R);
+  const leastFactored = Math.min(...leastLoads.flat());
+  const pulled = piles.map((_, i) => i).filter((i) => leastLoads.some((R) => R[i]! < 0));
   const unheld = Math.max(sv.unheld, ...byCombo.map((k) => k.unheld));
   const noise = capMomentNoise(cols, Math.max(a.B, a.L));
   const pull = { service: Math.max(0, -Math.min(...sv.R)), factored: Math.max(0, -leastFactored), shaft: read ? read.shaft : null };
@@ -388,7 +392,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     tie: tieOn ? { force: tieForce, as: (tieForce * 10) / (0.9 * c.fy) } : null,
   };
   return {
-    layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, unheld, noise, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
+    layers, lever, weight, cols, service, factored, leastFactored: Number.isFinite(leastFactored) ? leastFactored : 0, pulled, unheld, noise, tieAsked: d.edge?.balance === 'tie', byCombo: byCombo.map((k) => ({ combo: k.combo, R: k.R })),
     x: directions[0]! as FootingDirection & { top: CapTop }, y: directions[1]! as FootingDirection & { top: CapTop }, result, columnPunching, dowels, bearing, straps: sv.straps,
     lineClear: ((least) => (least === null ? null : { least, keep: pileLineKeep(D, cr.footingPileLineClear) }))(pileLineClearance(cols, piles)),
   };

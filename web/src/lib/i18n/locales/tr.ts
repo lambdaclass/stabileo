@@ -17092,6 +17092,7 @@ const tr: Translations = {
   "rcSheets.u.flange": "Döşeme tablası doğrulanmadı: döşeme ağı kirişin yanında döşeme olup olmadığını belirlemiyor",
   "rcSheets.u.footColumnLift": "Toplam yük temeli bastırırken temeli yukarı çeken kolon: filiz çekmesi, yerel ezilme ve altındaki eğilme doğrulanmadı",
   "rcSheets.u.capStmStrut": "Başlık basınç çubukları: doğrulanmadı, her çubuğun kuvveti etkin alanına göre kontrol edilmiyor",
+  "rcSheets.u.capPileUplift": "Çekilen kazıkların başlıkta yukarı doğru zımbalanması: doğrulanmadı",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",
