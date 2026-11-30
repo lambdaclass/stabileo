@@ -21,7 +21,7 @@ function legs(a: PierWall, b: PierWall, vx: number, vy: number) {
 }
 
 describe('#2670 a column\'s shear on skew pier legs is resolved, not projected leg by leg', () => {
-  it.skip('known wrong result: #2670: legs at 0° and 60°, 100 kN along Y: the legs carry 57,74 and 115,47 kN, whose Y components sum to 100', () => {
+  it('legs at 0° and 60°, 100 kN along Y: the legs carry 57,74 and 115,47 kN, whose Y components sum to 100', () => {
     const c60 = Math.cos(Math.PI / 3), s60 = Math.sin(Math.PI / 3);
     const [v0, v60] = legs(wall('w1', 0, 0, 3, 0), wall('w2', 0, 0, 3 * c60, 3 * s60), 0, 100);
     expect(v60! * s60).toBeCloseTo(100, 6);

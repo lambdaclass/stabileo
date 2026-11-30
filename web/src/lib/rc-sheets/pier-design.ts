@@ -56,6 +56,26 @@ export function pierCombos(pier: Pick<Pier, 'centroid'>, walls: readonly Pick<Wa
   return { combos, missing };
 }
 
+const PARALLEL = 0.9;
+
+/** The share along `u` of shear `v` carried by legs along `dirs` (u among them): the least-norm forces, one per direction, that sum to v; a direction's force split among its legs. */
+export function legShear(v: P, u: P, dirs: readonly P[]): number {
+  const groups: Array<{ d: P; n: number }> = [];
+  for (const o of dirs) {
+    const g = groups.find((x) => Math.abs(x.d.x * o.x + x.d.y * o.y) > PARALLEL);
+    if (g) g.n++; else groups.push({ d: o, n: 1 });
+  }
+  const mine = groups.find((x) => Math.abs(x.d.x * u.x + x.d.y * u.y) > PARALLEL);
+  if (!mine) return 0;
+  const along = (x: P) => x.x * u.x + x.y * u.y;
+  const a = groups.reduce((s, g) => ({ xx: s.xx + g.d.x * g.d.x, xy: s.xy + g.d.x * g.d.y, yy: s.yy + g.d.y * g.d.y }), { xx: 0, xy: 0, yy: 0 });
+  const det = a.xx * a.yy - a.xy * a.xy;
+  if (groups.length < 2 || Math.abs(det) < 1e-9) return along(v) / mine.n;
+  const w = { x: (a.yy * v.x - a.xy * v.y) / det, y: (a.xx * v.y - a.xy * v.x) / det };
+  const f = mine.d.x * w.x + mine.d.y * w.y;
+  return (f * Math.sign(along(mine.d))) / mine.n;
+}
+
 /** A wall of a pier with the shear of the columns it runs along added in each combination: a column's share goes to the walls parallel to it, split among them. */
 export function legDemand(d: WallDemand, pier: Pick<Pier, 'columns'>, columns: readonly ColumnDemand[], walls: ReadonlyMap<string, Pick<PierWall, 'plan'>>): WallDemand {
   if (!d.plan) return d;
@@ -68,8 +88,8 @@ export function legDemand(d: WallDemand, pier: Pick<Pier, 'columns'>, columns: r
     for (const part of mine) {
       const b = columns.find((c) => c.key === part.key)?.cases.find((x) => x.combo === k.combo)?.base;
       if (!b) continue;
-      const parallel = part.legs.filter((l) => { const w = walls.get(l); if (!w) return false; const o = unit(w).u; return Math.abs(o.x * u.x + o.y * u.y) > 0.9; }).length;
-      v += (b.vx * u.x + b.vy * u.y) / Math.max(1, parallel);
+      const dirs = part.legs.flatMap((l) => { const w = walls.get(l); return w ? [unit(w).u] : []; });
+      v += legShear({ x: b.vx, y: b.vy }, u, dirs);
     }
     return { ...k, vu: Math.abs(v) };
   });
