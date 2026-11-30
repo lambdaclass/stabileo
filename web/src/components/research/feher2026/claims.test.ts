@@ -40,9 +40,9 @@ it.each([
   }
 });
 
-it.each([['it', /distanze mediane/], ['nl', /mediane afstanden/]] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', (locale, median) => {
+it.each([['it', /distanze mediane/, '0,01125 rad'], ['nl', /mediane afstanden/, '0.01125 rad']] as const)('the %s table intro states median curve distances and the optimum-angle tolerance', (locale, median, tolerance) => {
   expect(translations[locale].tableIntro).toMatch(median);
-  expect(translations[locale].tableIntro).toContain('0.01125 rad');
+  expect(translations[locale].tableIntro).toContain(tolerance);
 });
 
 it('the Portuguese copy reruns after a confirmed change and says “na primeira metade”', () => {
