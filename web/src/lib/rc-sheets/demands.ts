@@ -1014,7 +1014,7 @@ type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };
 
 /** Level frame beams reach the joint along two perpendicular directions: they, not the slab around the column, take its load. */
-function framedBothWays(m: DemandInput, at: readonly El[], node: number): boolean {
+function framedBothWays(m: DemandInput, at: readonly El[]): boolean {
   const plan = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => Math.abs(v[2]) <= FRAMED_SQUARE && Math.hypot(v[0], v[1]) > 0);
   return plan.some((u, i) => plan.slice(i + 1).some((v) => Math.abs(u[0] * v[0] + u[1] * v[1]) <= FRAMED_SQUARE * Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1])));
 }
@@ -1082,7 +1082,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const node = r.forward ? r.e.nodeJ : r.e.nodeI;
       const shells = shellsAt.get(node);
       if (!shells?.length) return;
-      if (framedBothWays(m, inc.get(node) ?? [], node)) return;
+      if (framedBothWays(m, inc.get(node) ?? [])) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
       const sec = m.sections.get(r.e.sectionId);
       const p = m.nodes.get(node)!;
