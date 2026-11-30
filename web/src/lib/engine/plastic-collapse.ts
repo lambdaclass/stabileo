@@ -1,4 +1,3 @@
-import { DIAGRAM_EXTREMA_UNAVAILABLE } from "./member-diagram";
 /**
  * Plastic collapse of a plane frame, step by step.
  *
@@ -52,6 +51,7 @@ import type { SolverInput, SolverLoad, SolverElement, AnalysisResults, ElementFo
 import type { PlasticHinge, PlasticResult, PlasticStep } from './result-types';
 import { canonicalSpanLoad, generatedMemberBounds, memberLength, spanEndpoints, splitSpanLoad } from './member-span-loads';
 import { refusedKnownIssues } from './known-issues';
+import { DIAGRAM_EXTREMA_UNAVAILABLE } from './member-diagram';
 import { solve, plasticLimit2D, type PlasticLimitResult } from './wasm-solver';
 // The normalized reading: the diagnosis in the active language and the app's axis names.
 import { analyzeKinematics } from './kinematic-2d';
