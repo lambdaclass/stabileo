@@ -1,8 +1,3 @@
-import { build } from 'vite';
-import { writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
 export const routeEngineStub = {
   name: 'route-size-engine-stub',
   enforce: 'pre',
@@ -18,37 +13,3 @@ export const routeEngineStub = {
     if (id === '\0route-size-engine') return 'export function initSync() {} export function solve_3d() { return "{}"; }';
   }
 };
-
-export async function buildRouteArtifact(directory) {
-  process.env.GITHUB_SHA = '000000000000';
-  delete process.env.VITE_E2E;
-  delete process.env.VITE_APP_TYPE;
-  const chunks = [];
-  let define;
-  await build({
-    build: { outDir: join(directory, 'dist'), emptyOutDir: true, manifest: true },
-    logLevel: 'error',
-    plugins: [routeEngineStub, {
-      name: 'route-artifact-inventory',
-      configResolved(config) {
-        define = Object.fromEntries(['research', 'tools'].map(name => {
-          const key = `__PUBLIC_FEATURES__.${name}`;
-          return [key, config.define[key]];
-        }));
-      },
-      writeBundle(_, bundle) {
-        for (const chunk of Object.values(bundle)) {
-          if (chunk.type !== 'chunk') continue;
-          const modules = Object.fromEntries(Object.entries(chunk.modules).map(([id, module]) =>
-            [id, id.includes('/src/components/') || id.includes('/i18n/locales/') || id.startsWith('\0virtual:') ? { code: module.code } : {}]));
-          chunks.push({ fileName: chunk.fileName, modules });
-        }
-      },
-    }],
-  });
-  writeFileSync(join(directory, 'chunks.json'), JSON.stringify({ define, chunks }));
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  await buildRouteArtifact(resolve(process.argv[2]));
-}
