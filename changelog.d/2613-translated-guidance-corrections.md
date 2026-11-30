@@ -1,0 +1,4 @@
+### Fixed
+#### Translated course, slab and benchmark guidance (2026-11-30)
+
+The cuts method in every language calls the zero-shear points of the moment stationary points, extrema only where the shear changes sign. The multi-degree-of-freedom lesson says lumped member mass loses member rotary inertia while assigned nodal rotary inertia stays. The slab mesh help in every language says only a shared node joins the slab to its beams. Dutch notes and lessons state the axial force with its thermal term, name lap splices and pile reactions correctly, keep the heavy-cable verification and the mass-matrix range, and restore the moment-balance notices. Research pages give their current scope and comparison criteria in Dutch, Italian, Portuguese, Hungarian and Turkish, and German, French and Turkish gallery cards say when a page opens in English.
