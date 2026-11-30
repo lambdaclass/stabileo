@@ -13,11 +13,14 @@ by the load factor that goes with it. The two always travel together: a strength
 |---|---|---|
 | 3-second gust, strength level (700-year for ordinary buildings), exposure C, 10 m | 1.0·W | ASCE 7-10 to 7-22 (implemented); CIRSOC 102-2025 (implemented, three maps where ASCE has four); NEC-15; BCP 2021 (100 mph inland, 120 mph on the coast); Dubai |
 | 3-second gust, service level (50-year), as in ASCE 7-05 | 1.6·W (1.3·W without Kd in NSR-10 and NCh 3171) | NSR-10 Título B, REP-2021, BNBC 2020; NCh 432:2025 from February 2027, which takes ASCE 7-22's procedures with Chile's 50-year gust and importance factors 0.87 to 1.22; Guatemala's NSE 2024 takes service-level wind times 1.3 (to confirm) |
-| 3-second gust, 50 years, own national map | the code's own factor | NBR 6123:2023 (Brazil, S3 by return period); IS 875 Part 3 with q = 0.6·V² and a cyclone factor; TCVN 2737:2023 (20-year gust, to confirm) |
+| 3-second gust, own national map | the code's own factor | NBR 6123:2023 (Brazil, 50 years, S3 by return period); IS 875 Part 3 with q = 0.6·V² and a cyclone factor; TCVN 2737:2023 (20-year gust with γf = 2.1, to confirm) |
 | 10-minute mean, 50 years, terrain II, 10 m, with a gust factor inside qp | 1.5·W | EN 1991-1-4 (implemented) and the national annexes; the UK annex with its own terrain method (sea, country, town; not implemented, and the app says so) |
 | Regional gust speeds by importance level | 1.0·Wu | AS/NZS 1170.2:2021 (to confirm in the text) |
 | Reference velocity pressure, 1-in-50 | 1.4·W | NBC 2020 (read in the official text) |
-| Basic pressure w0, 50 years, at least 0.30 kN/m² | the general code's factor (to confirm) | GB 50009 under GB 55001 |
+| Basic pressure w0, 50-year 10-minute mean, at least 0.30 kN/m² | 1.5 (γQ), with an amplification of at least 1.2 on the main structure (to confirm) | GB 50009 under GB 55001 |
+| 10-minute mean, 50 years, terrain A | 1.4 | SP 20.13330 (Russia, to confirm) |
+| 10-minute mean at 10 m, terrain C, 500 years (100 in the code's own definitions) | 1.0 | KDS 41 12 00 (Korea, to confirm) |
+| V0 of 30 to 46 m/s set by the ministry, q = 0.6·E·V0² | allowable stress, no factor | Japan's Enforcement Order (to confirm) |
 | Pressure by height band, no terrain or gust factor | 1.3·W (TS 500) | TS 498:1997 (implemented) |
 
 Comparing an EN speed with an ASCE one needs the gust-to-mean conversion, about 1.4 to 1.5 in open terrain

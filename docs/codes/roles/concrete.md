@@ -13,7 +13,7 @@ pages and keep their status; most planned codes are still to confirm. The worked
 | Material resistance factors | φc = 0.65 on concrete, φs = 0.85 on steel | α1·φc·f'c over β1·c, both from f'c | CSA A23.3:19 (2024 edition revises them) |
 | EN partial factors | γc = 1.5 and γs = 1.15 on the materials, αcc on fcd | parabola-rectangle, or 0.8·x with η | EN 1992-1-1 and the national annexes (implemented with the recommended values; UK profile under way), NBR 6118 (γc 1.4, αcc 0.85, ηc), Italy NTC 2018; TS 500 is close |
 | Cube strength, BS line | γc 1.5 on 0.67·fcu, γs 1.15 | 0.36·fck·b·xu at 0.42·xu (IS 456) | IS 456, ECP 203, the Hong Kong code of practice (close to BS 8110), NBC 110 Nepal (on IS 456:1978) |
-| Cube strength, Chinese | γc 1.4, γs 1.1 on design strengths | α1·fc over 0.8·xn | GB 55008 over GB/T 50010 |
+| Cube strength, Chinese | γc not less than 1.4, γs not less than 1.1 on design strengths | α1·fc over 0.8·xn | GB 55008 over GB/T 50010 |
 | Design resistances (Russia) | normative strengths divided into design resistances, long-term factor 0.9 | rectangular block on Rb | SP 63.13330, TCVN 5574 (a transcription) |
 | Allowable stress | long-term Fc/3, short-term 2Fc/3 | elastic | AIJ RC standard (Japan), within the Building Standard Law's routes |
 

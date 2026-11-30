@@ -23,7 +23,7 @@ or legal text.
 | IS 456:2000 | the CP 110 and BS 8110 family | Strength on 150 mm cubes; γc 1.5 on 0.67·fck, γs 1.15; block 0.36·fck·b·xu at 0.42·xu; xu,max/d 0.48 (Fe 415) or 0.46 (Fe 500) |
 | IS 13920:2016 | its own, with ACI chapter 18 ideas | Strong column factor 1.4 |
 | IS 800:2007 | its own, with the EN 1993 method | γm0 1.10, γm1 1.25; buckling curves a to d |
-| SNI 1726:2019, SNI 1727:2020 | ASCE 7-16 | National maps; no snow |
+| SNI 1726:2019, SNI 1727:2020 | ASCE 7-16 | National maps; no snow. Read in SNI 1726 (BSN decree 693/KEP/BSN/12/2019): the ASCE 7-16 combinations with 0.5·L below 4.78 kN/m², SDS = 2/3·Fa·SS, special RC frames R 8, Ω0 3, Cd 5.5, Cs ≥ 0.044·SDS·Ie, drift 0.020, 0.015, 0.010 hsx (to confirm) |
 | SNI 2847:2019 | ACI 318M-14 | With listed deviations |
 | BCP 2021 | IBC 2021: ASCE 7-16, ACI 318-19, AISC 360-16 | Uniform-hazard maps with no risk coefficient; wind 100 mph inland and 120 mph on the coast |
 | NSCP 2015 | UBC 97 (seismic), ASCE 7-10 (wind), ACI 318-14 | Two zones with near-source factors |
@@ -92,7 +92,7 @@ The family allows about 0.003 to 0.004 of elastic drift, about three times what 
 | Country | What is free | Where |
 |---|---|---|
 | India | Every BIS-written standard | BIS portal, with registration; legal copies on Public.Resource.Org and archive.org |
-| Indonesia | SNI 1726:2019 | Ministry of Public Works portal |
+| Indonesia | SNI 1726:2019 | a BSN committee copy on the Public Works portal (sitaba.pu.go.id), marked not for commercial use |
 | Pakistan | BCP 2021 | pec.org.pk |
 | Bangladesh | BNBC 2020 | Bangladesh gazette |
 | Saudi Arabia | SBC 301 and 304-2024 | sbc.gov.sa, with registration |

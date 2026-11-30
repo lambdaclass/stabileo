@@ -5,7 +5,7 @@
 | Code | Subject | Edition in Stabileo | Status in November 2026 |
 |---|---|---|---|
 | TBDY 2018, *Türkiye Bina Deprem Yönetmeliği* | Seismic | 2018 | In force (Resmî Gazete, 18 March 2018), free; site values from AFAD's hazard map (tdth.afad.gov.tr) |
-| TS 498 | Imposed loads, snow, wind | 1997 | Replaced by TS 498:2021, which TBDY's undated reference makes the one to use |
+| TS 498 | Imposed loads, snow, wind | 1997 | Replaced by TS 498:2021 with amendment T1:2023, which TBDY's undated reference makes the one to use. For steel buildings, the steel regulation takes snow and wind from TS EN 1991-1-3 and 1991-1-4 (to confirm) |
 | TS 500 | Concrete; load combinations | 2000 with amendments of 2001, 2002 and 2014 | In force; TBDY §4.4.4 replaces its seismic combinations |
 
 TS 498 and TS 500 are sold by TSE. University copies serve as cross-checks.
@@ -16,7 +16,7 @@ TS 498 and TS 500 are sold by TSE. University copies serve as cross-checks.
 |---|---|---|
 | TBDY 2018 §2 | Hazard levels DD-1 to DD-4, site factors FS and F1, spectrum with TL = 6 s | yes, from SS and S1 typed for DD-2 |
 | TBDY 2018 §3, §4 | Building importance, design class (DTS), height class (BYS), systems with R and D, irregularities, equivalent lateral load method, period, mass with n, accidental torsion with Dbi, 100 % + 30 %, vertical effect | yes; modal analysis is left to the analysis module |
-| TBDY 2018 §4.9 | Drift at the DD-3 level | not yet |
+| TBDY 2018 §4.9 | Drift at the DD-3 level: δ = (R/I)·Δ, λ·δmax/h ≤ 0.008·κ with brittle infill attached or 0.016·κ with infill separated by flexible joints, κ = 1 for concrete and 0.5 for steel, λ the DD-3 to DD-2 spectral ratio at the period | not yet |
 | TS 498:1997 | Imposed loads (Çizelge 7), reduction by number of floors, snow by zone and altitude, wind by height band | yes |
 | TS 498:2021 | Nine snow zones with the roof factors of TS EN 1991-1-3, a load added to balconies over 10 m² | not yet |
 | TS 500:2000 §6.2.6 | Combinations 1.4G + 1.6Q, wind 1.3 | yes |
@@ -81,7 +81,7 @@ Corrections made:
 - **Flat roofs reached for maintenance:** up to 1/20 they carry the 2.0 kN/m² of an occasionally used roof.
 
 Still open:
-- the TS 498:2021 profile;
+- the TS 498:2021 profile, with amendment T1:2023;
 - the 1.2G of TBDY 4.4.4.2(a) for steel designed with load and resistance factors.
 
 ## Official sources

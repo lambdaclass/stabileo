@@ -62,7 +62,10 @@ family's procedure plus its own data.
 | NBC 2020 | Rd·Ro/IE-amplified | 0.025 hs, 0.02 high importance, 0.01 post-disaster |
 | China | elastic drift under the frequent earthquake | 1/550 for concrete frames, from GB/T 50011 |
 | Taiwan | elastic drift under about the 30-year earthquake | 0.005 |
-| SP 14.13330 | none for ordinary buildings | — |
+| Japan | drift under K at Co = 0.2 (allowable stress) | 1/200, or 1/120 where no notable damage results |
+| KDS 41 17 00, SNI 1726 | Cd-amplified, ASCE form | 0.010, 0.015, 0.020 by grade (Korea); 0.020, 0.015, 0.010 hsx by risk category (Indonesia) |
+| TBDY 2018 | λ·(R/I)·Δ/h at DD-3, λ the DD-3 to DD-2 spectral ratio | 0.008·κ with attached brittle infill, 0.016·κ with separated infill; κ = 1 concrete, 0.5 steel |
+| SP 14.13330 | none for ordinary buildings; base-isolated buildings 0.005 to 0.010 h | — |
 
 On one basis (elastic drift under reduced forces for an R ≈ 8 frame) NSR-10, E.030 and NCh 433 allow about
 0.0012 to 0.002, three to four times less than ASCE 7 (0.0036) and IS 1893 (0.004). Applying one code's limit
