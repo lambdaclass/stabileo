@@ -50,10 +50,14 @@ const mixed = engine.solve_multi_case_2d({
 const bound = result => result.resultSummary.secondOrderPhysicalBound;
 assert.ok(bound(mixed.caseResults[0].results) > 0);
 assert.equal(bound(mixed.combinationResults[2].results), bound(mixed.caseResults[0].results));
-for (const result of [engine.solve_2d(separated), ...mixed.combinationResults.slice(0, 2).map(row => row.results)]) {
+for (const result of [engine.solve_2d(separated), mixed.combinationResults[0].results]) {
   assert.ok(findings(result).some(d => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED'));
   assert.equal(bound(result), undefined);
 }
+const reversed = mixed.combinationResults[1].results;
+assert.deepEqual(reversed.elementForces.map(f => [f.elementId, f.nStart, f.nEnd]),
+  reversed.elementForces.map(f => f.elementId === 4 ? [4, -beamLoad.data.fx, -beamLoad.data.fx] : [f.elementId, 0, 0]));
+assert.ok(!findings(reversed).some(d => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED'));
 for (const fraction of [0.74, 0.76]) {
   for (const flexible of [false, true]) {
     const models = JSON.parse(readFileSync(prefix + '-shear-' + fraction + '-' + flexible + '.json', 'utf8'));
