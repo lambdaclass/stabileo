@@ -15789,6 +15789,7 @@ const es: Record<string, string> = {
   "rcSheets.cmdDesc": "Armaduras principales de vigas, columnas y losas, fila por fila, a partir de los esfuerzos del análisis",
   "rcSheets.title": "Armado por planillas",
   "rcSheets.desc": "Calcula las armaduras principales de vigas, columnas y losas con {code}, una fila por elemento, con los esfuerzos de las combinaciones de diseño. Stabileo propone las barras; vos las adoptás o las cambiás, y cada fila muestra su cálculo paso a paso.",
+  "rcSheets.testingNotice": "Módulo nuevo en prueba: verificá los resultados de forma independiente",
   "rcSheets.open": "Abrir las planillas",
   "rcSheets.export": "Exportar a Excel",
   "rcSheets.close": "Cerrar",

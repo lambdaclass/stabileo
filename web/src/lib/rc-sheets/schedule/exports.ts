@@ -97,7 +97,7 @@ export function scheduleSheets(s: BendingSchedule, tr: Tr, code: string): Workbo
 }
 
 export function scheduleCsv(s: BendingSchedule, tr: Tr, view: ScheduleView = 'element'): string {
-  return viewTable(s, view, tr).map((r) => r.map(csvCell).join(',')).join('\n');
+  return [[tr('rcSheets.testingNotice')], ...viewTable(s, view, tr)].map((r) => r.map(csvCell).join(',')).join('\n');
 }
 
 export function bvbsLegs(s: BarShape): BvbsBar['legs'] {

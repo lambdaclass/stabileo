@@ -136,15 +136,15 @@ describe('schedule view exports', () => {
 
   it('the CSV follows the view: merged rows with their elements, a subtotal per group, and the sums', () => {
     const unified = scheduleCsv(s, id, 'unified').split('\n');
-    expect(unified[0]!.startsWith('rcSheets.bbs.elements')).toBe(true);
+    expect(unified[1]!.startsWith('rcSheets.bbs.elements')).toBe(true);
     expect(unified.filter((l) => /a=\d+/.test(l))).toHaveLength(scheduleView(s, 'unified').groups[0]!.rows.length);
     expect(unified.some((l) => l.includes('V1 (N2), V2 (N10), C1 (N2), C2 (N2)'))).toBe(true);
     const family = scheduleCsv(s, id, 'family').split('\n');
-    expect(family[0]!.startsWith('rcSheets.bbs.groupBy.family')).toBe(true);
+    expect(family[1]!.startsWith('rcSheets.bbs.groupBy.family')).toBe(true);
     expect(family.filter((l) => l.includes('rcSheets.bbs.subtotal'))).toHaveLength(4);
     expect(family.some((l) => l.includes('kg + 10 %'))).toBe(true);
     expect(scheduleCsv(s, id)).toBe(scheduleCsv(s, id, 'element'));
-    expect(scheduleCsv(s, id).split('\n')[0]!.startsWith('rcSheets.bbs.element,')).toBe(true);
+    expect(scheduleCsv(s, id).split('\n')[1]!.startsWith('rcSheets.bbs.element,')).toBe(true);
   });
 
   it('the workbook carries every view as a sheet, the element view first', () => {

@@ -45,6 +45,7 @@
   import { designData } from '../../../lib/store/design-data';
   import { modelStore, resultsStore } from '../../../lib/store';
   import { sheetsSolve, solveAndDesign } from '../../../lib/store/rc-sheets-solve.svelte';
+  import RcTestingNotice from './RcTestingNotice.svelte';
 
   let { onclose, tab = $bindable<SheetTab>('beam') }: { onclose: () => void; tab?: SheetTab } = $props();
 
@@ -198,6 +199,7 @@
     </div>
     <button type="button" class="rcs-btn rcw-close" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-close">✕</button>
   </header>
+  <div class="rcw-testing"><RcTestingNotice /></div>
 
   {#if plansOpen}
     <RcPlansExport {rows} current={openRow && openRow.family !== 'punching' ? { key: openRow.key, name: openRow.name } : null} onclose={() => (plansOpen = false)} />
@@ -380,6 +382,7 @@
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }
+  .rcw-testing { padding: 6px 12px 0; }
   .rcw-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 16px; }
   .rcw-empty { color: var(--st-text-2); font-size: 0.8rem; max-width: 60ch; }
   .rcw-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }

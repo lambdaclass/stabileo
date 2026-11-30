@@ -12,6 +12,7 @@
   import RcLeftOut from './RcLeftOut.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import RcSheetsWorkspace from './RcSheetsWorkspace.svelte';
+  import RcTestingNotice from './RcTestingNotice.svelte';
   import RcRebar3d from './RcRebar3d.svelte';
   import RcCodePicker from './RcCodePicker.svelte';
   import { SHEET_CODES } from '../../../lib/rc-sheets/types';
@@ -46,6 +47,7 @@
 </script>
 
 <div class="rcp" data-testid="rc-sheets-panel">
+  <RcTestingNotice />
   <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /></div>
   <p class="rcp-intro" data-testid="rc-code-desc">{tp('rcSheets.desc', { code: SHEET_CODES[code].name })}</p>
   <RcCoversNotice />

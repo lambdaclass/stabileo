@@ -15639,6 +15639,7 @@ const tr: Translations = {
   "rcSheets.cmdDesc": "Kiriş, kolon ve döşemelerin ana donatısı, analiz kuvvetlerinden satır satır",
   "rcSheets.title": "Donatı tabloları",
   "rcSheets.desc": "Kiriş, kolon ve döşemelerin ana donatısını {code} ile, tasarım kombinasyonlarının kuvvetleriyle, eleman başına bir satır olarak hesaplar. Stabileo çubukları önerir; siz benimser ya da değiştirirsiniz ve her satır hesabını adım adım gösterir.",
+  "rcSheets.testingNotice": "Test aşamasında yeni modül: sonuçları bağımsız olarak doğrulayın",
   "rcSheets.open": "Tabloları aç",
   "rcSheets.export": "Excel'e aktar",
   "rcSheets.close": "Kapat",

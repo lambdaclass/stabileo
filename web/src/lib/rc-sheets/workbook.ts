@@ -98,6 +98,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     stairs.push([safeText(r.name), safeText(r.level ?? ''), `${s.steps} × ${cm1(s.riser)}/${cm1(s.tread)}`, r.design ? r2(r.design.geometry.span) : '—', cm(s.waist), r.design ? r2(r.design.mu) : '—',
       stairBar(r.adopted.main), stairBar(r.adopted.top), stairBar(r.adopted.dist), r3(r.utilization), state(r.status)]);
   }
+  const notice = tr('rcSheets.testingNotice');
   return [
     { name: tr('rcSheets.family.beam'), rows: beams },
     { name: tr('rcSheets.sheet.schedule'), rows: schedule },
@@ -110,7 +111,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     ...(bending?.rows.length ? scheduleSheets(bending, tr, rows.code) : []),
     ...(setting?.length ? [settingOutSheet(setting, tr)] : []),
     ...(bending?.rows.length ? [orderSheet(purchaseOrder({ line: rows.line ?? [], column: rows.column, slab: rows.slab, wall: rows.wall, footing: rows.footing ?? [], stair: rows.stair ?? [] }, bending, rows.levels ?? []), tr)] : []),
-  ];
+  ].map((sheet) => ({ ...sheet, rows: [[...(sheet.rows[0] ?? []), notice], ...sheet.rows.slice(1)] }));
 }
 
 /** The purchase order's sheet: each level's concrete, its steel with the waste, kg per m³ and its stock bars by diameter, and the total. */

@@ -103,7 +103,8 @@ describe('schedule rows and totals', () => {
   it('writes a CSV and a workbook sheet with the table, the diameters with waste and the families', () => {
     const s = scheduleOf(els, { code: 'cirsoc201-2025' });
     const csv = scheduleCsv(s, (k) => k).split('\n');
-    expect(csv[0]).toContain('rcSheets.bbs.mark');
+    expect(csv[0]).toBe('rcSheets.testingNotice');
+    expect(csv[1]).toContain('rcSheets.bbs.mark');
     expect(csv.filter((l) => l.startsWith('C1 = C2'))).toHaveLength(2);
     expect(csv.some((l) => l.includes('kg + 10 %'))).toBe(true);
     const sheet = scheduleSheet(s, (k) => k, 'CIRSOC 201-2025');

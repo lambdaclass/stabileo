@@ -15359,6 +15359,7 @@ const hu: Translations = {
   "rcSheets.cmdDesc": "Gerendák, oszlopok és födémek főbb vasalása soronként, az analízis igénybevételeiből",
   "rcSheets.title": "Vasalási táblázatok",
   "rcSheets.desc": "Kiszámítja a gerendák, oszlopok és födémek főbb vasalását a(z) {code} szerint, elemenként egy sorban, a méretezési kombinációk igénybevételeiből. A Stabileo javasolja a vasakat; Ön elfogadja vagy módosítja őket, és minden sor lépésről lépésre mutatja a számítását.",
+  "rcSheets.testingNotice": "Tesztelés alatt álló új modul: az eredményeket ellenőrizze függetlenül",
   "rcSheets.open": "A táblázatok megnyitása",
   "rcSheets.export": "Exportálás Excelbe",
   "rcSheets.close": "Bezárás",

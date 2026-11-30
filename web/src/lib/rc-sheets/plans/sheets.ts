@@ -158,7 +158,7 @@ export function planSheets(drawings: readonly DrawingInput[], levels: ReadonlyMa
   const L = (k: string) => tr(`rcSheets.plans.tb.${k}`);
   return buildSheetSet({
     drawings: fitFormats(drawings, format).drawings, settings: { format, prefix: 'E-', start: 0 }, label: (k) => tr(k), dense: true,
-    project: { project: project.name, ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}) },
+    project: { project: project.name, status: tr('rcSheets.testingNotice'), ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}) },
     titleBlock: {
       layout: 'standard',
       lines: [`${L('level')}: {planta}`, `${L('date')}: {fecha}`, `${L('author')}: {profesional} · ${L('licence')}: {matricula}`],

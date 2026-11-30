@@ -80,6 +80,7 @@ export function rowBars(r: BeamRow | LineLayout | ColumnRow | SlabRow | WallRow,
 export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, tr: Tr, n2: (v: number) => string): MemoriaElement[] {
   const cm = (v: number) => n2(v * 100);
   const codeDatum: [string, string] = [tr('rcSheets.code'), SHEET_CODES[code].name];
+  const notice = tr('rcSheets.testingNotice');
   const held = (adopted: boolean) => (adopted ? {} : { heldBy: [tr('memo.rc.notAdopted')] });
   const level = (l?: string) => (l ? { level: l } : {});
   const checks = (v: readonly CheckLine[]) => v.map((l) => sheetCheckRow(l, code, tr));
@@ -89,41 +90,41 @@ export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, t
     out.push({
       id: `rc-${l.key}`, family: 'beam', name: `${l.name} — ${tr('memo.rc.line')}`, ...level(l.level),
       data: [[tr('memo.el.length'), `${n2(l.length)} m`], ...bars(l), codeDatum],
-      rows: checks(l.verifications), notes: [], ...held(l.isAdopted),
+      rows: checks(l.verifications), notes: [notice], ...held(l.isAdopted),
     });
   }
   for (const r of rows.beam) {
     out.push({
       id: `rc-${r.key}`, family: 'beam', name: r.name, ...level(r.level),
       data: [[tr('memo.el.section'), `${cm(r.b)}×${cm(r.h)} cm`], [tr('memo.el.length'), `${n2(r.length)} m`], ...bars(r), codeDatum],
-      rows: checks(r.verifications), notes: [], ...held(r.isAdopted),
+      rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }
   for (const r of rows.column) {
     out.push({
       id: `rc-${r.key}`, family: 'column', name: r.name, ...level(r.level),
       data: [[tr('memo.el.section'), `${cm(r.b)}×${cm(r.h)} cm`], [tr('memo.el.length'), `${n2(r.length)} m`], ...bars(r), codeDatum],
-      rows: checks(r.verifications), notes: [], ...held(r.isAdopted),
+      rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }
   for (const r of rows.slab) {
     out.push({
       id: `rc-${r.key}`, family: 'slab', name: r.name, ...level(r.level),
       data: [[tr('memo.el.thickness'), `${cm(r.h)} cm`], [tr('memo.el.span'), `${n2(r.lx)} × ${n2(r.ly)} m`], ...bars(r), codeDatum],
-      rows: checks(r.verifications), notes: [], ...held(r.isAdopted),
+      rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }
   for (const r of rows.wall) {
     out.push({
       id: `rc-${r.key}`, family: 'wall', name: r.name, ...level(r.level),
       data: [[tr('memo.el.size'), `${n2(r.length)} × ${n2(r.height)} × ${n2(r.thickness)} m`], ...bars(r), codeDatum],
-      rows: checks(r.verifications), notes: [], ...held(r.isAdopted),
+      rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }
   for (const r of rows.punching) {
     out.push({
       id: `rc-${r.key}`, family: 'slab', name: `${r.name} — ${tr('rcSheets.family.punching')}`, ...level(r.level),
-      data: [[tr('rcSheets.s.punchPosition'), r.position], codeDatum], rows: checks(r.verifications), notes: [],
+      data: [[tr('rcSheets.s.punchPosition'), r.position], codeDatum], rows: checks(r.verifications), notes: [notice],
     });
   }
   for (const r of rows.footing ?? []) {
@@ -135,7 +136,7 @@ export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, t
         ...(r.adopted.dowels && !r.uncovered ? [[tr('rcSheets.foot.dowels'), dowelsText(r)] as [string, string]] : []),
         codeDatum,
       ],
-      rows: checks(r.verifications), notes: [], ...held(r.isAdopted),
+      rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }
   return out;

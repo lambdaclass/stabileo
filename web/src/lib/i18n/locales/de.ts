@@ -15638,6 +15638,7 @@ const de: Translations = {
   "rcSheets.cmdDesc": "Hauptbewehrung von Balken, Stützen und Platten, Zeile für Zeile, aus den Schnittgrößen der Berechnung",
   "rcSheets.title": "Bewehrungstabellen",
   "rcSheets.desc": "Berechnet die Hauptbewehrung von Balken, Stützen und Platten nach {code}, eine Zeile pro Bauteil, mit den Schnittgrößen der Bemessungskombinationen. Stabileo schlägt die Stäbe vor; Sie übernehmen oder ändern sie, und jede Zeile zeigt ihre Berechnung Schritt für Schritt.",
+  "rcSheets.testingNotice": "Neues Modul in Erprobung: Ergebnisse unabhängig prüfen",
   "rcSheets.open": "Tabellen öffnen",
   "rcSheets.export": "Nach Excel exportieren",
   "rcSheets.close": "Schließen",

@@ -15382,6 +15382,7 @@ const zh: Translations = {
   "rcSheets.cmdDesc": "根据分析内力逐行列出梁、柱和楼板的主筋",
   "rcSheets.title": "钢筋设计表",
   "rcSheets.desc": "按 {code} 根据设计组合的内力计算梁、柱和楼板的主筋，每个构件占一行。Stabileo 给出建议配筋，可采用或修改。每行均展示分步计算。",
+  "rcSheets.testingNotice": "新模块测试中：请独立核对结果",
   "rcSheets.open": "打开设计表",
   "rcSheets.export": "导出到 Excel",
   "rcSheets.close": "关闭",

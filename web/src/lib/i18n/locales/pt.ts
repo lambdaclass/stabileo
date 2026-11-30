@@ -15442,6 +15442,7 @@ const pt: Translations = {
   "rcSheets.cmdDesc": "Armaduras principais de vigas, pilares e lajes, linha por linha, a partir dos esforços da análise",
   "rcSheets.title": "Armação por planilhas",
   "rcSheets.desc": "Calcula as armaduras principais de vigas, pilares e lajes com {code}, uma linha por elemento, com os esforços das combinações de projeto. O Stabileo propõe as barras; você as adota ou altera, e cada linha mostra o cálculo passo a passo.",
+  "rcSheets.testingNotice": "Módulo novo em teste: verifique os resultados de forma independente",
   "rcSheets.open": "Abrir as planilhas",
   "rcSheets.export": "Exportar para Excel",
   "rcSheets.close": "Fechar",
