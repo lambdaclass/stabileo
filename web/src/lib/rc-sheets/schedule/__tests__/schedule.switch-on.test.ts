@@ -109,7 +109,12 @@ describe('schedule rows and totals', () => {
     const sheet = scheduleSheet(s, (k) => k, 'CIRSOC 201-2025');
     expect(sheet.name).toBe('rcSheets.bbs.title');
     expect(sheet.rows[2]).toContain('a=500');
-    expect(shapeText(closedHoop(0.24, 0.24, 8, 0.032, 0.075)).split(' ')).toHaveLength(6);
+    const [legs, turns, mandrel, ...rest] = shapeText(closedHoop(0.24, 0.24, 8, 0.032, 0.075)).split(' · ');
+    expect(legs!.split(' ')).toHaveLength(6);
+    expect(turns!.replace('°', '').split(' ').every((w) => w.startsWith('+'))).toBe(true);
+    expect(turns!.split(' ')).toHaveLength(5);
+    expect(mandrel).toBe('D=3.2');
+    expect(rest).toEqual([]);
   });
 });
 

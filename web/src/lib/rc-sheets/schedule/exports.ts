@@ -2,7 +2,7 @@ import { centimetres } from '../format';
 /** The bending schedule written out: a workbook sheet, CSV, and BVBS records for bending machines. */
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
-import { legLengths, type BarShape } from '../shape';
+import { legLengths, planarLegs, type BarShape } from '../shape';
 import { bvbsFile, bvbsText, legsOf, type BvbsBar } from './bvbs';
 import { STOCK_LENGTH, type BendingSchedule, type KindCount, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
@@ -20,9 +20,14 @@ export const kindKey = (k: PieceKind): string => (LINE_KINDS.includes(k) ? `rcSh
 
 export const kindsText = (kinds: readonly KindCount[], tr: Tr): string => (kinds.length === 1 ? tr(kindKey(kinds[0]!.kind)) : kinds.map((k) => `${tr(kindKey(k.kind))} ×${k.count}`).join(', '));
 
-/** The legs as a schedule writes them in text: a, b, c… in cm between the intersections of their centrelines, then the laps. */
-export const shapeText = (s: BarShape): string =>
-  legLengths(s).map((l, i) => `${String.fromCharCode(97 + (i % 26))}=${centimetres(l)}`).join(' ') + (s.laps ? ` + ${s.laps.count}×${centimetres(s.laps.length)}` : '');
+/** The legs as a schedule writes them in text: a, b, c… in cm between the intersections of their centrelines, the turns between them signed with the first one positive, the mandrel, then the laps. */
+export const shapeText = (s: BarShape): string => {
+  const legs = legLengths(s).map((l, i) => `${String.fromCharCode(97 + (i % 26))}=${centimetres(l)}`).join(' ');
+  const turns = planarLegs(s).slice(0, -1).map((x) => Math.round(x.w * 10) / 10);
+  const sign = Math.sign(turns.find((w) => w !== 0) ?? 1);
+  const bent = turns.length ? ` · ${turns.map((w) => `${w * sign > 0 ? '+' : ''}${w * sign}`).join(' ')}° · D=${centimetres(s.mandrel)}` : '';
+  return legs + bent + (s.laps ? ` + ${s.laps.count}×${centimetres(s.laps.length)}` : '');
+};
 
 /** The sums under a table, in its Ø, count and total length columns (kg and kg with waste right of the length). */
 function summary(s: BendingSchedule, tr: Tr, col: { dia: number; count: number; length: number }): Array<Array<string | number>> {

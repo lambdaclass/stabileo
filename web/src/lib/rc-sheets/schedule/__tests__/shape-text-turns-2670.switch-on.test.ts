@@ -6,7 +6,7 @@ const u: BarShape = { pts: [[0, 1], [0, 0], [3, 0], [3, 1]], mandrel: 0.064, dia
 const z: BarShape = { pts: [[0, 1], [0, 0], [3, 0], [3, -1]], mandrel: 0.064, dia: 16 };
 
 describe('#2670 the schedule\'s shape text', () => {
-  it.skip('known wrong result: #2670 tells a U from a Z with equal legs by its signed turns, and gives the mandrel', () => {
+  it('tells a U from a Z with equal legs by its signed turns, and gives the mandrel', () => {
     expect(shapeText(u)).toBe('a=100 b=300 c=100 · +90 +90° · D=6.4');
     expect(shapeText(z)).toBe('a=100 b=300 c=100 · +90 -90° · D=6.4');
     expect(shapeText({ ...z, pts: [...z.pts].reverse() as BarShape['pts'] })).toBe(shapeText(z));
