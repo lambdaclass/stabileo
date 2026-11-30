@@ -2811,7 +2811,7 @@ const ar: Translations = {
   'pro.shrinkageLabel': '(انكماش)',
   'pro.adopted': 'المعتمد:',
   'pro.noSlabs': 'لا توجد بلاطات (رباعيات) بنتائج إجهاد في النموذج.',
-  'pro.driftTitle': 'انزياح الطوابق — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'انزياح الطوابق — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'الحد',
   'pro.noVerifiableElems': 'لم يتم العثور على عناصر قابلة للتحقق. تأكد من أن المواد لها f\'c ≤ 80 MPa (خرسانة) أو fy > 80 MPa (فولاذ) وأن المقاطع لها خصائص محددة.',
   'pro.verifyPrompt': 'اضغط "تحقق من العناصر" لتشغيل تحقق CIRSOC 201 / 301',

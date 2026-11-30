@@ -5586,7 +5586,7 @@ const it: Translations = {
   'pro.shrinkageLabel': "(ritiro)",
   'pro.adopted': "Adottato:",
   'pro.noSlabs': "Nessun solaio (quadrilateri) con risultati di tensione nel modello.",
-  'pro.driftTitle': "Spostamento d’interpiano — CIRSOC 103 §5.2.8",
+  'pro.driftTitle': "Spostamento d’interpiano — INPRES-CIRSOC 103 §6.4",
   'pro.driftLimit': "Limite",
   'pro.codeTimber': "NDS (legno)",
   'pro.codeMasonry': "Muratura",

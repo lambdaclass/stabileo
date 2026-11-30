@@ -2809,7 +2809,7 @@ const ja: Translations = {
   'pro.shrinkageLabel': '（収縮）',
   'pro.adopted': '採用：',
   'pro.noSlabs': 'モデルに応力結果を持つスラブ（クワッド）がありません。',
-  'pro.driftTitle': '層間変位 — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': '層間変位 — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': '許容限界',
   'pro.noVerifiableElems': '検定可能な部材が見つかりません。材料のf\'c ≤ 80 MPa（コンクリート）またはfy > 80 MPa（鋼材）と断面特性が定義されていることを確認してください。',
   'pro.verifyPrompt': '「部材を検定」を押してCIRSOC 201 / 301検定を実行',

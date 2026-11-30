@@ -2948,7 +2948,7 @@ const id: Translations = {
   'pro.shrinkageLabel': '(susut)',
   'pro.adopted': 'Diadopsi:',
   'pro.noSlabs': 'Tidak ada pelat (quad) dengan hasil tegangan dalam model.',
-  'pro.driftTitle': 'Simpangan antar lantai — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Simpangan antar lantai — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Batas',
   'pro.noVerifiableElems': 'Tidak ditemukan elemen yang dapat diverifikasi. Pastikan material memiliki f\'c ≤ 80 MPa (beton) atau fy > 80 MPa (baja) dan penampang memiliki properti yang didefinisikan.',
   'pro.verifyPrompt': 'Tekan "Verifikasi elemen" untuk menjalankan verifikasi CIRSOC 201 / 301',

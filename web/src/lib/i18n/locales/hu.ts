@@ -5154,7 +5154,7 @@ const hu: Translations = {
   "pro.shrinkageLabel": "(zsugorodás)",
   "pro.adopted": "Felvett:",
   "pro.noSlabs": "Nincs feszültségeredményű födém (négyszögelem) a modellben.",
-  "pro.driftTitle": "Szintek közti elmozdulás – CIRSOC 103 §5.2.8",
+  "pro.driftTitle": "Szintek közti elmozdulás – INPRES-CIRSOC 103 §6.4",
   "pro.driftLimit": "Határérték",
   "pro.codeTimber": "NDS (fa)",
   "pro.codeMasonry": "Falazat",

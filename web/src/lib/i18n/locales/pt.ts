@@ -5220,7 +5220,7 @@ const pt: Translations = {
   'pro.driftLimit': 'Limite',
   'pro.driftNone': 'Não foram detectados pavimentos com deslocamentos laterais.',
   'pro.driftTab': 'Drift',
-  'pro.driftTitle': 'Drift entre pavimentos — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Drift entre pavimentos — INPRES-CIRSOC 103 §6.4',
   'pro.dtGradient': 'ΔT gradiente',
   'pro.dtUniform': 'ΔT uniforme',
   'pro.eccentricConnection': 'Ligação excêntrica',

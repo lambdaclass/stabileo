@@ -5428,7 +5428,7 @@ const fr: Translations = {
   'pro.shrinkageLabel': '(retrait)',
   'pro.adopted': 'Retenu :',
   'pro.noSlabs': 'Aucune dalle (quadrangles) avec résultats de contraintes dans le modèle.',
-  'pro.driftTitle': 'Déplacement relatif entre étages — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Déplacement relatif entre étages — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Limite',
   'pro.codeTimber': 'NDS (bois)',
   'pro.codeMasonry': 'Maçonnerie',

@@ -2954,7 +2954,7 @@ const ru: Translations = {
   'pro.shrinkageLabel': '(усадка)',
   'pro.adopted': 'Принято:',
   'pro.noSlabs': 'Нет плит (четырёхугольников) с результатами напряжений в модели.',
-  'pro.driftTitle': 'Межэтажные перемещения — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Межэтажные перемещения — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Предел',
   'pro.noVerifiableElems': 'Проверяемые элементы не найдены. Убедитесь, что материалы имеют f\'c ≤ 80 MPa (бетон) или fy > 80 MPa (сталь) и сечения имеют определённые свойства.',
   'pro.verifyPrompt': 'Нажмите «Проверить элементы» для проверки по CIRSOC 201 / 301',

@@ -93,3 +93,10 @@ it.each(LOCALES)('%s publishes no stale 2D-only force-method or 3D-truss claim',
   expect(dict['fm.err.only2d']).toBeUndefined();
   expect(dict['tour.examplesDesc3D']).toBeUndefined();
 });
+
+it.each(LOCALES)('%s drift title cites the INPRES-CIRSOC 103 clause the drift report uses', (locale) => {
+  const dict = allDictFor(locale);
+  const clause = /INPRES-CIRSOC 103 §6\.4/;
+  expect(dict['report.driftTitle']).toMatch(clause);
+  expect(dict['pro.driftTitle']).toMatch(clause);
+});

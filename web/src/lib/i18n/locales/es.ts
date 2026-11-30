@@ -5877,7 +5877,7 @@ const es: Record<string, string> = {
   'pro.shrinkageLabel': '(retracción)',
   'pro.adopted': 'Adopto:',
   'pro.noSlabs': 'No hay losas (quads) con resultados de tensiones en el modelo.',
-  'pro.driftTitle': 'Deriva de entrepiso — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Deriva de entrepiso — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Límite',
   'pro.codeTimber': 'NDS (Madera)',
   'pro.codeMasonry': 'Mampostería',

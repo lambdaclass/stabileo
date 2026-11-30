@@ -5437,7 +5437,7 @@ const tr: Translations = {
   'pro.shrinkageLabel': '(rötre)',
   'pro.adopted': 'Seçilen:',
   'pro.noSlabs': 'Modelde gerilme sonucu olan döşeme (dörtgen) yok.',
-  'pro.driftTitle': 'Göreli kat ötelemesi — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Göreli kat ötelemesi — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Sınır',
   'pro.codeTimber': 'NDS (Ahşap)',
   'pro.codeMasonry': 'Yığma',

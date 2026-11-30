@@ -5884,7 +5884,7 @@ const en: Record<string, string> = {
   'pro.shrinkageLabel': '(shrinkage)',
   'pro.adopted': 'Adopt:',
   'pro.noSlabs': 'No slabs (quads) with stress results in the model.',
-  'pro.driftTitle': 'Story drift — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Story drift — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Limit',
   'pro.codeTimber': 'NDS (Timber)',
   'pro.codeMasonry': 'Masonry',

@@ -2910,7 +2910,7 @@ const hi: Translations = {
   'pro.shrinkageLabel': '(सिकुड़न)',
   'pro.adopted': 'अपनाया:',
   'pro.noSlabs': 'मॉडल में प्रतिबल परिणामों वाला कोई स्लैब (क्वाड) नहीं।',
-  'pro.driftTitle': 'अंतरमंज़िल ड्रिफ्ट — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'अंतरमंज़िल ड्रिफ्ट — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'सीमा',
   'pro.noVerifiableElems': 'कोई सत्यापनीय तत्व नहीं मिला। सुनिश्चित करें कि सामग्रियों में f\'c <= 80 MPa (कंक्रीट) या fy > 80 MPa (स्टील) है और सेक्शन में गुण परिभाषित हैं।',
   'pro.verifyPrompt': 'CIRSOC 201 / 301 सत्यापन चलाने के लिए "तत्व सत्यापित करें" दबाएँ',

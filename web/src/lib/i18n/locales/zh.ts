@@ -5632,7 +5632,7 @@ const zh: Translations = {
   "pro.shrinkageLabel": "（收缩）",
   "pro.adopted": "采用：",
   "pro.noSlabs": "模型中没有带应力结果的楼板（四边形）。",
-  "pro.driftTitle": "层间位移：CIRSOC 103 §5.2.8",
+  "pro.driftTitle": "层间位移：INPRES-CIRSOC 103 §6.4",
   "pro.driftLimit": "限值",
   "pro.codeTimber": "NDS（木结构）",
   "pro.codeMasonry": "砌体",

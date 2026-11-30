@@ -5428,7 +5428,7 @@ const de: Translations = {
   'pro.shrinkageLabel': '(Schwinden)',
   'pro.adopted': 'Gewählt:',
   'pro.noSlabs': 'Keine Decken (Vierecke) mit Spannungsergebnissen im Modell.',
-  'pro.driftTitle': 'Geschossverschiebung – CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Geschossverschiebung – INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Grenzwert',
   'pro.codeTimber': 'NDS (Holz)',
   'pro.codeMasonry': 'Mauerwerk',
