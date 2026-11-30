@@ -115,6 +115,7 @@ describe('blog posts', () => {
           expect(body, `${locale} body missing`).toBeTruthy();
           expect(body.title.trim()).not.toBe('');
           expect(body.excerpt.trim()).not.toBe('');
+          expect(body.excerpt.length + (body.excerpt.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0), `${locale} excerpt is wider than a result page shows`).toBeLessThanOrEqual(300);
           expect(body.blocks.length).toBeGreaterThan(5);
 
           for (const b of body.blocks) {

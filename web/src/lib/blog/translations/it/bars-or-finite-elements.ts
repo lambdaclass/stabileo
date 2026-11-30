@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Aste di telaio o elementi finiti? Due modelli, non due metodi",
-  "excerpt": "Per una trave prismatica elastica lineare di Euler–Bernoulli con carichi nodali consistenti gli spostamenti nodali sono esatti. Ciò che cambia è il modello, e nei due esempi con L/h = 3 e 2 il modello di Eulero–Bernoulli sottostima la freccia dal 19 al 34% rispetto al modello a guscio: del 19% per L/h = 3 e del 34% per L/h = 2.",
+  "excerpt": "Per una trave prismatica elastica lineare di Euler–Bernoulli con carichi nodali consistenti, l’elemento dà spostamenti nodali esatti. Nelle due travi illustrate, con L/h = 3 e L/h = 2, il modello a telaio dà frecce rispettivamente del 19% e del 34% inferiori a quelle del modello a guscio.",
   "blocks": [
     {
       "k": "p",

@@ -138,7 +138,7 @@ it.each([
   ["nl", "the-determinism-boundary", "Voor herleidbaarheid moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de combinatie, snede en staaf van het solverresultaat behouden. Ook dat resultaat heeft een beperking"],
   ["nl", "the-determinism-boundary", "vereist een gecontroleerde verwijzing naar het solverresultaat: combinatie, snede, element"],
   ["nl", "tiic-2026-second-place", "daarvoor moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de bijbehorende solveruitvoer behouden"],
-  ["it", "bars-or-finite-elements", "nei due esempi con L/h = 3 e 2 il modello di Eulero–Bernoulli sottostima la freccia dal 19 al 34%"],
+  ["it", "bars-or-finite-elements", "con L/h = 3 e L/h = 2, il modello a telaio dà frecce rispettivamente del 19% e del 34% inferiori a quelle del modello a guscio"],
   ["it", "conceptual-side-advanced-tools", "non vede mai perché il solo conteggio è insufficiente"],
   ["it", "page-reliability", "La dimostrazione in Lean del limite per la statica lineare non si estende ai certificati P-Δ, spettrali, armonici o delle storie temporali."],
   ["it", "page-reliability", "con un limite dimostrato in Lean per la statica lineare; i certificati P-Δ, spettrali, armonici e delle storie temporali hanno un altro ambito"],

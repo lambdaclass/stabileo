@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt of Saint-Venant: welke torsietheorie geldt, en wat de verkeerde keuze kost",
-  "excerpt": "De tabel vergelijkt spanningen aan het buitenoppervlak: in de vier tabelvoorbeelden ligt de Bredt-spanning 2,4 tot 15% onder de exacte buitenvezelspanning τₒ. Bij vergelijking met de gemiddelde spanning over de wanddikte verandert de noemer. Het geval met 15 % verschil valt buiten de dunwandige aanname.",
+  "excerpt": "De tabel vergelijkt spanningen aan het buitenoppervlak: in de vier tabelvoorbeelden ligt de Bredt-spanning 2,4 tot 15% onder de exacte buitenvezelspanning τₒ. Bij vergelijking met de gemiddelde spanning over de wanddikte verandert de noemer. Het geval van 15 % valt buiten de dunwandige aanname.",
   "blocks": [
     {
       "k": "p",

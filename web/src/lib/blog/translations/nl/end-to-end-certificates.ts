@@ -3,7 +3,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "End-to-end certificaten: het resultaat toetsen aan het model",
-  "excerpt": "Een certificaat dat bewijst dat een verkeerd opgebouwd stelsel correct is opgelost, is niet veel waard. Hoe Stabileo ondersteunde raamwerken en vakwerken onafhankelijk opnieuw opbouwt en de verplaatsingen certificeert als de modelgebonden controle slaagt, wat dat opleverde en wat het buiten beschouwing laat.",
+  "excerpt": "Een certificaat dat bewijst dat een verkeerd opgebouwd stelsel correct is opgelost, is weinig waard. Hoe Stabileo ondersteunde raamwerken en vakwerken onafhankelijk opnieuw opbouwt en de verplaatsingen certificeert als de modelgebonden controle slaagt, wat dat opleverde en wat het weglaat.",
   "blocks": [
     {
       "k": "p",
