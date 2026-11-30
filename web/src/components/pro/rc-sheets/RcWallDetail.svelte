@@ -138,9 +138,7 @@
             {#if d.ends.kind === 'ubar'}
               <path d={ubar(v, 0)} /><path d={ubar(v, 1)} />
             {:else}
-              {@const y = Y(v, d.horizontals.y[0]!)}
-              <path d="M {X(v, 0.15)} {y} L {X(v, d.cover)} {y} L {X(v, d.cover)} {y - 8}" />
-              <path d="M {X(v, d.length - 0.15)} {y} L {X(v, d.length - d.cover)} {y} L {X(v, d.length - d.cover)} {y - 8}" />
+              {#each d.horizontals.y as y, i (i)}<circle cx={X(v, d.cover)} cy={Y(v, y)} r="2" data-testid="rc-wall-plan-hook" /><circle cx={X(v, d.length - d.cover)} cy={Y(v, y)} r="2" data-testid="rc-wall-plan-hook" />{/each}
             {/if}
           </g>
         {/if}

@@ -23,14 +23,14 @@ describe('#2670 a one-curtain wall\'s hooked horizontals', () => {
     expect(shape.pts.some((q) => Math.abs(q[1]) > 1e-6)).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 in section, every horizontal stays on its curtain from cover to cover: the hooks are seen end on', () => {
+  it('in section, every horizontal stays on its curtain from cover to cover: the hooks are seen end on', () => {
     const ys = d.horizontals.y.map((y) => y * 1000);
     const pts = hor(section!.primitives).flatMap(pointsOf);
     expect(pts.length).toBeGreaterThan(0);
     for (const q of pts) expect(ys.some((y) => Math.abs(q.y - y) < 1e-6), `(${q.x}, ${q.y})`).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 in elevation, each level draws the scheduled shape with its hooks', () => {
+  it('in elevation, each level draws the scheduled shape with its hooks', () => {
     const lines = hor(elevation!.primitives).filter((p) => p.kind === 'polyline');
     const cov = r.cover * 1000;
     const levels = new Set(lines.map((p) => p.kind === 'polyline' ? Math.round(p.points[1]!.y * 1000) : 0));

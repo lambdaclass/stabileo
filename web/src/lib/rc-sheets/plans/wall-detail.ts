@@ -10,7 +10,8 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../wall-detail';
 import { wallLabel, type WallRow } from '../wall-row';
-import { scheduleElements, wallAbove, wallVerticalLap } from '../schedule/pieces';
+import { scheduleElements, wallAbove, wallHorizontalShapes, wallVerticalLap } from '../schedule/pieces';
+import { rulesFor } from '../codes';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
 import type { SheetCode } from '../types';
 import { HORM, arm, cm, dim, framed, label, pt, rect, seg, type ArmLayer, type PlanCtx } from './draw';
@@ -45,7 +46,8 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     }
   }
   const hd = d.horizontals.dia, levels = wallLevels(row.height, d.horizontals.spacing, Infinity, firstLevel(row, d.horizontals.spacing));
-  for (const y of levels) ps.push(seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
+  const hooked = d.ends.kind === 'hook' ? wallHorizontalShapes(row, d, rulesFor(o.code).bends).horizontal : null;
+  for (const y of levels) ps.push(hooked ? { kind: 'polyline', layer: arm('HOR', hd), points: hooked.pts.map(([u, w]) => pt(cov + u * K, (y + w) * K)), dia: hd } : seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
   if (d.ends.kind === 'ubar') {
     const lift = 0.6 * s;
     for (const y of levels) for (const end of [0, 1]) {
@@ -75,16 +77,14 @@ export function wallSectionPrimitives(row: WallRow, o: WallPlanOptions): Primiti
   const d = wallDetail(row, o.code), s = o.scale, L = d.length * K, T = d.thickness * K, cov = d.cover * K, hd = d.horizontals.dia;
   const ps: Primitive[] = [rect(HORM, 0, 0, L, T)];
   const hor = arm('HOR', hd);
-  for (const y of d.horizontals.y) ps.push(seg(hor, pt(cov, y * K), pt(L - cov, y * K), hd));
+  const hooked = d.ends.kind === 'hook' ? wallHorizontalShapes(row, d, rulesFor(o.code).bends).horizontal : null;
+  for (const y of d.horizontals.y) ps.push(hooked ? { kind: 'polyline', layer: hor, points: hooked.pts.map(([u]) => pt(cov + u * K, y * K)), dia: hd } : seg(hor, pt(cov, y * K), pt(L - cov, y * K), hd));
   if (d.ends.kind === 'ubar' && d.horizontals.y.length === 2) {
     const [ya, yb] = d.horizontals.y.map(y => y * K) as [number, number];
     for (const end of [0, 1]) {
       const xe = wallUBarX(d, end, 0) * K, tip = wallUBarX(d, end, d.ends.lap) * K;
       ps.push({ kind: 'polyline', layer: hor, points: [pt(tip, ya), pt(xe, ya), pt(xe, yb), pt(tip, yb)], dia: hd });
     }
-  } else if (d.ends.kind === 'hook') {
-    const y = d.horizontals.y[0]! * K, leg = 10 * hd;
-    ps.push({ kind: 'polyline', layer: hor, points: [pt(150, y), pt(cov, y), pt(cov, y - leg)], dia: hd }, { kind: 'polyline', layer: hor, points: [pt(L - 150, y), pt(L - cov, y), pt(L - cov, y - leg)], dia: hd });
   }
   const t = d.boundary?.ties;
   if (t && d.boundary) {

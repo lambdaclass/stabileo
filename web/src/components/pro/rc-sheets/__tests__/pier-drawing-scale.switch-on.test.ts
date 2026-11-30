@@ -6,6 +6,9 @@ import { wallElevationPrimitives, wallSectionPrimitives, type WallPlanOptions } 
 import { makeFmt } from '../../../../lib/rc-sheets/format';
 import type { WallRow } from '../../../../lib/rc-sheets/wall-row';
 import type { WallAdopted } from '../../../../lib/rc-sheets/types';
+import { wallDetail } from '../../../../lib/rc-sheets/wall-detail';
+import { wallHorizontalShapes } from '../../../../lib/rc-sheets/schedule/pieces';
+import { rulesFor } from '../../../../lib/rc-sheets/codes';
 
 const adopted: WallAdopted = { vertical: { diameter: 10, spacing: 0.2 }, horizontal: { diameter: 8, spacing: 0.2 }, curtains: 2 };
 const B = 0.4, H = 0.6, L = 3, T = 0.2;
@@ -114,9 +117,15 @@ it('keeps single-curtain wall hooks separate from lapped U-bars', () => {
   const placed = { ...row, adopted: { ...row.adopted, curtains: 1 as const } };
   const html = render(RcWallDetail, { props: { row: placed, code: 'aci318-19' } }).body;
   expect(html).not.toContain('data-testid="rc-wall-elev-ends"');
+  const ends = html.split('data-testid="rc-wall-plan-ends"')[1]!.split('</g>')[0]!;
+  expect(ends).not.toContain('<path');
+  expect(ends.match(/data-testid="rc-wall-plan-hook"/g)).toHaveLength(2 * wallDetail(placed, 'aci318-19').horizontals.y.length);
+  const shape = wallHorizontalShapes(placed, wallDetail(placed, 'aci318-19'), rulesFor('aci318-19').bends).horizontal;
   const hooks = wallSectionPrimitives(placed, wallOptions).filter(p => p.kind === 'polyline' && p.layer === 'ST-ARM-HOR-Ø8');
-  expect(hooks).toHaveLength(2);
-  expect(hooks.every(p => p.kind === 'polyline' && p.points.length === 3)).toBe(true);
+  expect(hooks).toHaveLength(wallDetail(placed, 'aci318-19').horizontals.y.length);
+  for (const p of hooks) if (p.kind === 'polyline') expect(p.points.map(q => q.x)).toEqual(shape.pts.map(([u]) => expect.closeTo(placed.cover * 1000 + u * 1000, 6)));
+  expect(shape.pts.length).toBeGreaterThan(2);
+  expect(hooks.every(p => p.kind === 'polyline' && p.points.every(q => q.y === p.points[0]!.y))).toBe(true);
 });
 
 it('known wrong result: #2670 the column is centred on the first wall endpoint in every projection', () => {
