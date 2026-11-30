@@ -756,3 +756,24 @@ test('@slow #1927 the stress colour map paints a chosen combination', async ({ p
   await expect(page.locator('.cs-legend')).toBeVisible();
   await expect(page.getByTestId('colour-map-envelope-no-state')).toHaveCount(0);
 });
+
+test('@slow known wrong result: #1927 the element panel computes no stresses from an envelope and labels its end forces as per-end envelope values', async ({ page }) => {
+  test.fail(true, 'known wrong result: #1927');
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('rb-cmd-select').click();
+  await clickAtThreeQuarters(page);
+  await expect.poll(() => page.evaluate(() => window.__stabileo.selection())).toEqual([1]);
+  await expect(page.getByTestId('prop-envelope-end-forces')).toBeVisible();
+  await expect(page.getByTestId('prop-envelope-no-stress')).toBeVisible();
+  await expect(page.getByText('σ_vm:', { exact: true })).toHaveCount(0);
+});
+
+test('@slow #1927 the element panel computes the stresses of a chosen combination', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_2');
+  await page.getByTestId('rb-cmd-select').click();
+  await clickAtThreeQuarters(page);
+  await expect.poll(() => page.evaluate(() => window.__stabileo.selection())).toEqual([1]);
+  await expect(page.getByText('σ_vm:', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('prop-envelope-end-forces')).toHaveCount(0);
+});
