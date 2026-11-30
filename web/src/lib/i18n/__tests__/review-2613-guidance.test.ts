@@ -172,7 +172,7 @@ it.each(['compatibility-lesson-force-balance', 'gallery-column-tie-spacing', 'co
     expect(notice.title.nl?.trim()).toBeTruthy();
     const action = {
       'compatibility-lesson-force-balance': 'Maak overgenomen rekenbladen opnieuw. Kleine axiale puntlasten',
-      'compatibility-lesson-moment-balance': 'Maak overgenomen rekenbladen opnieuw. Het evenwicht omvat de momenten',
+      'compatibility-lesson-moment-balance': 'Maak overgenomen rekenbladen opnieuw. De evenwichtsnotitie toetst nu de momenten',
       'gallery-column-tie-spacing': 'Controleer de aanzichten en beugelafstanden',
     } as const;
     expect(notice.explanation.nl).toContain(action[id]);
@@ -280,4 +280,10 @@ it.each([
     expect.soft(note.split('\n').find(line => line.startsWith('| [SA-2026-' + advisory + ']'))?.toLocaleLowerCase(locale)).toContain(scope.toLocaleLowerCase(locale));
     expect.soft(rows.find(row => row[0] === 'SA-2026-' + advisory)?.[1].toLocaleLowerCase(locale)).toContain(scope.toLocaleLowerCase(locale));
   }
+});
+
+it('the Dutch moment-balance notice keeps the unavailable reference moments and the member-couple jumps', () => {
+  const notice = JSON.parse(readFileSync(new URL('../../provenance/result-changes/compatibility-lesson-moment-balance.json', import.meta.url), 'utf8'));
+  expect(notice.explanation.nl).toContain('Ontbrekende referentie-eindmomenten worden als niet beschikbaar gemarkeerd.');
+  expect(notice.explanation.nl).toContain('Koppels op staven verschijnen als sprongen op de plaats van de belasting.');
 });
