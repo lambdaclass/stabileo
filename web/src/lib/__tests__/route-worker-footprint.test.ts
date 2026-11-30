@@ -3,8 +3,26 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { buildPublicLocales } from '../i18n/offered-research';
 
 const webRoot = fileURLToPath(new URL('../../../', import.meta.url));
+
+const dictionaryFile = (locale: string) => `assets/public-${locale}.js`;
+
+function dictionaryFiles(research: boolean) {
+  return Object.fromEntries(buildPublicLocales(research).filter(locale => locale !== 'en')
+    .map((locale, index) => [dictionaryFile(locale), `export default ${JSON.stringify(`${locale} `.repeat(index + 1))};`]));
+}
+
+function dictionaryModules(fileName: string) {
+  const locale = /^assets\/public-(\w+)\.js$/.exec(fileName)?.[1];
+  return locale ? { [`\0virtual:public-i18n/${locale}`]: {} } : {};
+}
+
+function largestDictionary(files: Record<string, string>) {
+  return Math.max(...Object.keys(files).filter(file => Object.keys(dictionaryModules(file)).length)
+    .map(file => Buffer.byteLength(files[file])));
+}
 
 async function measure(worker: boolean, options: {
   switches?: { research: boolean; tools: boolean };
@@ -36,7 +54,9 @@ async function measure(worker: boolean, options: {
     'MainBatchTool.js': '"published batch calculator";',
     'assets/solver-worker-fixture.js': 'import("/assets/worker-dependency.js");',
     'assets/worker-dependency.js': '"worker implementation";',
+    ...dictionaryFiles(switches.research),
   };
+  for (const key of options.missing ?? []) delete files[key];
   const artifact = mkdtempSync(join(webRoot, 'node_modules', '.route-fixture-'));
   try {
     const dist = join(artifact, 'dist');
@@ -47,8 +67,11 @@ async function measure(worker: boolean, options: {
     }
     mkdirSync(join(dist, '.vite'));
     writeFileSync(join(dist, '.vite/manifest.json'), JSON.stringify(manifest));
-    const chunks = Object.keys(files).filter(file => file.endsWith('.js')).map(fileName => ({ fileName, modules: {} }));
-    const define = Object.fromEntries(Object.entries(switches).map(([key, value]) => [`__PUBLIC_FEATURES__.${key}`, JSON.stringify(value)]));
+    const chunks = Object.keys(files).filter(file => file.endsWith('.js')).map(fileName => ({ fileName, modules: dictionaryModules(fileName) }));
+    const define = {
+      ...Object.fromEntries(Object.entries(switches).map(([key, value]) => [`__PUBLIC_FEATURES__.${key}`, JSON.stringify(value)])),
+      'import.meta.env.STABILEO_OAUTH_LOCALES': JSON.stringify(buildPublicLocales(switches.research).join(',')),
+    };
     writeFileSync(join(artifact, 'chunks.json'), JSON.stringify({ chunks, define }));
     const routes = Object.fromEntries([
       '/en/', '/es/', '/pt/', '/app/basic', '/app/education', '/app/pro', '/en/research/', '/en/tools/',
@@ -76,15 +99,15 @@ describe('route worker footprint', () => {
       ['simply-supported-beam', 'CalculatorTool'], ['continuous-beam', 'BatchTool'], ['beam-frame', 'ModelTool'],
     ]) {
       const bytes = ['index.html', 'tools.js', `${detail}.js`, 'assets/solver-worker-fixture.js', 'assets/worker-dependency.js']
-        .reduce((total, file) => total + Buffer.byteLength(files[file]), 0);
+        .reduce((total, file) => total + Buffer.byteLength(files[file]), largestDictionary(files));
       expect(logs).toContain(`/en/tools/${route}/: ${bytes} bytes`);
     }
-    expect(logs).toContain(`/en/tools/mohr-2d/: ${Buffer.byteLength(files['index.html'])} bytes`);
+    expect(logs).toContain(`/en/tools/mohr-2d/: ${Buffer.byteLength(files['index.html']) + largestDictionary(files)} bytes`);
   });
 
   it('routes without a worker retain their measured footprint', async () => {
     const { logs, files } = await measure(false);
-    const bytes = Buffer.byteLength(files['index.html']);
+    const bytes = Buffer.byteLength(files['index.html']) + largestDictionary(files);
     for (const route of ['/en/', '/app/basic', '/en/research/', '/en/tools/simply-supported-beam/']) {
       expect(logs).toContain(`${route}: ${bytes} bytes`);
     }
@@ -102,7 +125,7 @@ describe('route size build switches', () => {
       switches: { research: research === '1', tools: tools === '1' }, missing,
       env: { VITE_RESEARCH: research === '1' ? '0' : '1', VITE_TOOLS: tools === '1' ? '0' : '1' },
     });
-    const bytes = Buffer.byteLength(files['index.html']);
+    const bytes = Buffer.byteLength(files['index.html']) + largestDictionary(files);
     for (const route of ['/en/', '/es/', '/pt/', '/app/basic', '/app/education', '/app/pro']) {
       expect(logs).toContain(`${route}: ${bytes} bytes`);
     }
@@ -124,7 +147,7 @@ describe('route size build switches', () => {
       const options = { switches: { research: false, tools: false }, missing: ['CalculatorTool', 'BatchTool', 'ModelTool', 'MohrTool'].map(name => `src/components/tools/${name}.svelte`) };
       const { files } = await measure(false, options);
       const detail = route.includes('simply-supported-beam') ? 'ToolViewer.js' : route.includes('continuous-beam') ? 'MainBatchTool.js' : null;
-      const bytes = Buffer.byteLength(files['index.html']) + (detail ? Buffer.byteLength(files[detail]) : 0);
+      const bytes = Buffer.byteLength(files['index.html']) + largestDictionary(files) + (detail ? Buffer.byteLength(files[detail]) : 0);
       for (const headroom of [-1, 0, 1]) {
         const result = await measure(false, { ...options, ceilings: { [route]: bytes + headroom } });
         expect(result.logs).toContain(`${route}: ${bytes} bytes`);
@@ -141,6 +164,10 @@ describe('route size build switches', () => {
     ['src/components/tools/MainBatchTool.svelte', 'for MainBatchTool.svelte'],
   ])('known wrong result: #2099 — a default published feature with missing %s fails', async (missing, entry) => {
     await expect(measure(false, { switches: { research: false, tools: false }, missing: [missing] })).rejects.toThrow(`missing manifest entry ${entry}`);
+  });
+
+  it('an offered locale without its dictionary chunk fails', async () => {
+    await expect(measure(false, { missing: [dictionaryFile('it')] })).rejects.toThrow('missing public dictionary chunk for it');
   });
 
   it.each([
