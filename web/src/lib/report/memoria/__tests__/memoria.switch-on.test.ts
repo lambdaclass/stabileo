@@ -80,6 +80,7 @@ describe('check rows', () => {
   });
 
   it('every row title has its words in es, en and pt', () => {
+    expect(rows.filter((r) => !r.titleKey).map((r) => `${r.code} ${r.clause} ${r.title}`)).toEqual([]);
     for (const dict of [es, en, pt] as Array<Record<string, string>>) {
       const missing = [...new Set(rows.map((r) => r.titleKey).filter((k): k is string => !!k && !(k in dict)))];
       expect(missing).toEqual([]);
