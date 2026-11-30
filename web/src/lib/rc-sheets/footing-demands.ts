@@ -21,7 +21,7 @@ export interface FootingDemandInput {
   columnAt(nodeId: number): (FootingColumn & { name: string }) | null;
   /** The soil a footing bears on: its own profile, else the project's default. */
   soilOf(profileId: number | null): FootingSoil | null;
-  sets: ReadonlyArray<{ name: string; result: Reactions }>;
+  sets: ReadonlyArray<{ name: string; result: Reactions; deadFactors?: readonly number[] }>;
   /** The load cases solved apart, by type ('D', 'L', 'W', …). */
   cases: ReadonlyArray<{ type: string; result: Reactions }>;
   levelAt?(z: number): string;
@@ -57,7 +57,12 @@ const loads = (r: Pick<Reaction3D, 'fx' | 'fy' | 'fz' | 'mx' | 'my'>) => Math.ab
 /** What the solve puts on a footing's nodes: each combination read at all of them (the rest named unread), the gravity cases summed where every one reached every node, and the lateral cases that load any. */
 function readAt<P>(m: FootingDemandInput, pts: ReadonlyArray<{ n: number; p: P }>, sum: (combo: string, rs: Array<Reaction3D & { p: P }>) => FootingAction) {
   const combos: FootingAction[] = [], unread: string[] = [];
-  for (const s of m.sets) { const rs = reactionsAt(s.result, pts); if (rs) combos.push(sum(s.name, rs)); else unread.push(s.name); }
+  for (const s of m.sets) {
+    const rs = reactionsAt(s.result, pts);
+    if (!rs) { unread.push(s.name); continue; }
+    const f = s.deadFactors;
+    combos.push(f?.length ? { ...sum(s.name, rs), dead: { least: Math.min(...f), most: Math.max(...f) } } : sum(s.name, rs));
+  }
   const gravity = m.cases.filter((k) => GRAVITY_CASES.has(k.type)).map((k) => ({ type: k.type, rs: reactionsAt(k.result, pts) }));
   const whole = gravity.length > 0 && gravity.every((g) => g.rs);
   const lateral = m.cases.filter((k) => LATERAL_CASES.has(k.type) && pts.some(({ n }) => { const r = reactionAt(k.result, n); return !!r && loads(r); })).length;

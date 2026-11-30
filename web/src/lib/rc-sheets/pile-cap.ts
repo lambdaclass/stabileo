@@ -222,11 +222,12 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const bottom = spec.strata?.reduce((t, s) => t + s.thickness, 0) ?? 0;
   const balance = capBalance(d);
   const sv = pileLoads(cols, cols.map((k) => k.demand.service ?? undefined), piles, weight, balance, lever);
+  const weightAt = (q: FootingAction, side: 'least' | 'most') => (q.dead?.[side] ?? (side === 'most' ? CAP_WEIGHT_FACTOR : CAP_WEIGHT_UPLIFT)) * weight;
   const names = d.combos.map((k) => k.combo);
   const byCombo = names.map((n) => ({ combo: n, acts: cols.map((k) => k.demand.combos.find((q) => q.combo === n)) })).filter((k) => k.acts.every(Boolean))
-    .map((k) => { const l = pileLoads(cols, k.acts, piles, CAP_WEIGHT_FACTOR * weight, balance, lever); return { combo: k.combo, acts: k.acts as FootingAction[], R: l.R, unheld: l.unheld }; });
+    .map((k) => { const l = pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'most'), balance, lever); return { combo: k.combo, acts: k.acts as FootingAction[], R: l.R, unheld: l.unheld }; });
   const factored = piles.map((_, i) => Math.max(0, ...byCombo.map((k) => k.R[i]!)));
-  const leastFactored = Math.min(...byCombo.flatMap((k) => pileLoads(cols, k.acts, piles, CAP_WEIGHT_UPLIFT * weight, balance, lever).R));
+  const leastFactored = Math.min(...byCombo.flatMap((k) => pileLoads(cols, k.acts, piles, weightAt(k.acts[0]!, 'least'), balance, lever).R));
   const unheld = Math.max(sv.unheld, ...byCombo.map((k) => k.unheld));
   const pull = { service: Math.max(0, -Math.min(...sv.R)), factored: Math.max(0, -leastFactored), shaft: read ? read.shaft : null };
   const phi = 0.75, strip = stripReading(c, a.h, code);

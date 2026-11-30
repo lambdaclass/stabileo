@@ -7,7 +7,11 @@ import type { LineLayout } from './beam-line';
  * What one combination puts on a footing at its support node, global axes: N downward
  * (compression positive), Mx and My right-handed about X and Y, Vx and Vy horizontal; kN, kN·m.
  */
-export interface FootingAction { combo: string; N: number; Mx: number; My: number; Vx: number; Vy: number }
+export interface FootingAction {
+  combo: string; N: number; Mx: number; My: number; Vx: number; Vy: number;
+  /** The least and most factor the combination gives a dead-load case: what a weight the sheets add (a cap, its soil) takes in it. Absent where the combination's factors are unknown. */
+  dead?: { least: number; most: number };
+}
 
 export interface FootingSoil {
   name: string;

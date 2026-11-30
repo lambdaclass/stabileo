@@ -22,7 +22,7 @@ const weight = CONCRETE_WEIGHT * adopted.B * adopted.L * adopted.h;
 const total = (combos: FootingAction[]) => footingRow(demand(combos), ctx, adopted, fmt).cap!.piles.reduce((t, p) => t + p.factored, 0);
 
 describe('a pile cap\'s weight at each combination\'s own dead-load factor', () => {
-  it.skip('known wrong result: #2670 reads the dead-load factors of the combination where the loads are built', () => {
+  it('reads the dead-load factors of the combination where the loads are built', () => {
     const reaction = { nodeId: 1, fx: 0, fy: 0, fz: 1400, mx: 0, my: 0, mz: 0 };
     const input: FootingDemandInput = {
       supportNodes: [1], nodes: new Map([[1, { x: 0, y: 0, z: 0 }]]), footings: [],
@@ -35,7 +35,7 @@ describe('a pile cap\'s weight at each combination\'s own dead-load factor', () 
   });
 
   for (const f of [1.4, 0.9, 0]) {
-    it.skip(`known wrong result: #2670 a combination whose dead load is factored ${f} loads its piles in all with N + ${f} times the cap's weight`, () => {
+    it(`a combination whose dead load is factored ${f} loads its piles in all with N + ${f} times the cap's weight`, () => {
       expect(total([withDead(k, f)])).toBeCloseTo(1400 + f * weight, 6);
     });
   }
