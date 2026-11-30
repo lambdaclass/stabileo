@@ -7179,7 +7179,6 @@ const fr: Translations = {
   'ai.setup.activate': 'Activer',
   'ai.setup.active': 'IA active pour cette session',
   'ai.setup.removeKey': 'Retirer la clé',
-  'ai.setup.trust': 'Votre clé est stockée uniquement dans cet onglet du navigateur (sessionStorage). Elle n\'est envoyée qu\'au proxy backend de Stabileo pour traiter les requêtes d\'IA. Fermer l\'onglet l\'efface.',
   'ai.setup.invalidKey': 'Saisissez une clé API valide.',
   'ai.setup.configure': 'Configurer l\'IA',
 

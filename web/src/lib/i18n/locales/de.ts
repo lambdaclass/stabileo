@@ -7179,7 +7179,6 @@ const de: Translations = {
   'ai.setup.activate': 'Aktivieren',
   'ai.setup.active': 'KI für diese Sitzung aktiv',
   'ai.setup.removeKey': 'Schlüssel entfernen',
-  'ai.setup.trust': 'Ihr Schlüssel wird nur in diesem Browser-Tab gespeichert (sessionStorage). Er wird nur an den Backend-Proxy von Stabileo gesendet, um KI-Anfragen auszuführen. Durch Schließen des Tabs wird er gelöscht.',
   'ai.setup.invalidKey': 'Bitte geben Sie einen gültigen API-Schlüssel ein.',
   'ai.setup.configure': 'KI konfigurieren',
 

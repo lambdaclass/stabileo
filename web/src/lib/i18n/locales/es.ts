@@ -7626,7 +7626,6 @@ const es: Record<string, string> = {
   'ai.setup.activate': 'Activar',
   'ai.setup.active': 'IA activa para esta sesión',
   'ai.setup.removeKey': 'Quitar clave',
-  'ai.setup.trust': 'Tu clave se almacena solo en esta pestaña del navegador (sessionStorage). Se envía únicamente al proxy backend de Stabileo para ejecutar las consultas de IA. Cerrar la pestaña la borra.',
   'ai.setup.invalidKey': 'Ingresá una clave API válida.',
   'ai.setup.configure': 'Configurar IA',
 

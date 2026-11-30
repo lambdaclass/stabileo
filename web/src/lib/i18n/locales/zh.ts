@@ -7359,7 +7359,6 @@ const zh: Translations = {
   "ai.setup.activate": "启用",
   "ai.setup.active": "本次会话已启用 AI",
   "ai.setup.removeKey": "移除密钥",
-  "ai.setup.trust": "您的密钥仅存储在此浏览器标签页中 (sessionStorage)，仅发送给 Stabileo 后端代理以完成 AI 请求。关闭标签页即会清除。",
   "ai.setup.invalidKey": "请输入有效的 API 密钥。",
   "ai.setup.configure": "配置 AI",
   "design.cmd.computeDemands": "计算设计内力",

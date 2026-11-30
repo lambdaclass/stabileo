@@ -7633,7 +7633,6 @@ const en: Record<string, string> = {
   'ai.setup.activate': 'Activate',
   'ai.setup.active': 'AI active for this session',
   'ai.setup.removeKey': 'Remove key',
-  'ai.setup.trust': 'Your key is stored only in this browser tab (sessionStorage). It is sent only to the Stabileo backend proxy to fulfill AI requests. Closing the tab erases it.',
   'ai.setup.invalidKey': 'Please enter a valid API key.',
   'ai.setup.configure': 'Configure AI',
 

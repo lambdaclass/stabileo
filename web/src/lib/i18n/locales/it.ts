@@ -7315,7 +7315,6 @@ const it: Translations = {
   'ai.setup.activate': "Attiva ",
   'ai.setup.active': "AI attiva in questa sessione ",
   'ai.setup.removeKey': "Rimuovi la chiave ",
-  'ai.setup.trust': "La tua chiave è conservata solo in questa scheda del browser (sessionStorage). Viene inviata solo al proxy del backend di Stabileo per soddisfare le richieste AI. Chiudendo la scheda viene cancellata. ",
   'ai.setup.invalidKey': "Inserisci una chiave API valida. ",
   'ai.setup.configure': "Configura l’AI ",
   'design.cmd.computeDemands': "Calcola le sollecitazioni",

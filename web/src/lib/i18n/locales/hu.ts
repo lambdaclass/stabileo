@@ -6883,7 +6883,6 @@ const hu: Translations = {
   "ai.setup.activate": "Aktiválás",
   "ai.setup.active": "Az MI aktív ebben a munkamenetben",
   "ai.setup.removeKey": "Kulcs eltávolítása",
-  "ai.setup.trust": "A kulcsot csak ebben a böngészőlapban tároljuk (sessionStorage). Csak a Stabileo háttér-proxyhoz kerül elküldésre az MI-kérések teljesítéséhez. A lap bezárása törli.",
   "ai.setup.invalidKey": "Adjon meg érvényes API-kulcsot.",
   "ai.setup.configure": "MI beállítása",
   "design.cmd.computeDemands": "Igénybevételek számítása",

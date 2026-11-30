@@ -7188,7 +7188,6 @@ const tr: Translations = {
   'ai.setup.activate': 'Etkinleştir',
   'ai.setup.active': 'Yapay zekâ bu oturum için etkin',
   'ai.setup.removeKey': 'Anahtarı kaldır',
-  'ai.setup.trust': 'Anahtarınız yalnızca bu tarayıcı sekmesinde (sessionStorage) saklanır. Yalnızca yapay zekâ isteklerini karşılamak için Stabileo arka uç vekil sunucusuna gönderilir. Sekmeyi kapatmak onu siler.',
   'ai.setup.invalidKey': 'Lütfen geçerli bir API anahtarı girin.',
   'ai.setup.configure': 'Yapay zekâyı yapılandır',
 
