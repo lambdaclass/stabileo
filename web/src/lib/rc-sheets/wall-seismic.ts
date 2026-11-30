@@ -82,7 +82,8 @@ export function wallSeismic(
   };
 
   if (special) {
-    boundaryLength = Math.min(L / 2, Math.max(c - 0.1 * L, c / 2, 0));
+    const extent = Math.max(c - 0.1 * L, c / 2, 0), capped = extent > L / 2 + 1e-9;
+    boundaryLength = Math.min(L / 2, extent);
     const sMax = floorTo(Math.min(t / 3, (6 * dbMin) / 1000, so(hx)), 0.025);
     floorCheck([['t/3', t / 3], ['6·db', (6 * dbMin) / 1000], ['so', so(hx)]], '6·db', '§18.10.6.4(e)');
     const core = Math.max(0.05, boundaryLength - ctx.cover);
@@ -101,7 +102,9 @@ export function wallSeismic(
       carried
         ? { label: 'rcSheets.s.wallSigmaCarried', formula: 'σ = Pu/Ag + Mu·(lw/2)/Ig ≥ 0.15·f\'c (§18.10.6.3)', value: `${fmt(sigma)} MPa` }
         : { label: 'rcSheets.s.wallSigma', formula: 'σ = Pu/Ag + Mu·(lw/2)/Ig ≥ 0.2·f\'c (§18.10.6.3)', value: `${fmt(sigma)} MPa` },
-      { label: 'rcSheets.s.wallBoundaryLength', formula: 'max(c − 0.1·lw; c/2) (§18.10.6.4(a))', value: `${fmt(boundaryLength * 100, 0)} cm` },
+      capped
+        ? { label: 'rcSheets.s.wallBoundaryLength', formula: 'min(max(c − 0.1·lw; c/2); lw/2) (§18.10.6.4(a))', value: `${fmt(extent * 100, 0)} cm > lw/2 → ${fmt(boundaryLength * 100, 0)} cm` }
+        : { label: 'rcSheets.s.wallBoundaryLength', formula: 'max(c − 0.1·lw; c/2) (§18.10.6.4(a))', value: `${fmt(boundaryLength * 100, 0)} cm` },
       { label: 'rcSheets.s.wallBoundaryHoops', formula: 's ≤ min(t/3; 6·db; so), so = 100 + (350 − hx)/3 mm (§18.10.6.4(e))', value: `Ø${hoops.dia} c/${fmt(sMax * 100, 1)}` },
     );
   } else {

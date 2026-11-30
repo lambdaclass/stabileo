@@ -10,7 +10,7 @@ const stepOf = (c: number) => wallSeismic(loaded, ctx, a, [c], f).steps.flatMap(
 const extent = (c: number) => stepOf(c).find((s) => s.label === 'rcSheets.s.wallBoundaryLength')!;
 
 describe('#2670 the special boundary extent prints the value it uses', () => {
-  it.skip('known wrong result: #2670: c = 0,8·lw: the formula gives 210 cm, capped at lw/2 = 150 cm at each end, and the step says so', () => {
+  it('c = 0,8·lw: the formula gives 210 cm, capped at lw/2 = 150 cm at each end, and the step says so', () => {
     const s = wallSeismic(loaded, ctx, a, [2.4], f);
     expect(s.special).toBe(true);
     expect(s.boundaryLength).toBeCloseTo(1.5, 12);
