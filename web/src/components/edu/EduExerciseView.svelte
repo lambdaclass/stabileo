@@ -8,7 +8,7 @@
   import { reactionDofLabel, readSupportReaction, type ReactionDof } from './edu-reactions';
   import type { SolveTimings } from '../../lib/engine/types';
   import {
-    toSubmissionFile, toSubmissionCode,
+    toSubmissionFile, handInCode, issuedCode, type IssuedCode,
     type Submission, type SubmittedAnswer,
   } from './exercise-submission';
   import DiagramSketch from './DiagramSketch.svelte';
@@ -178,7 +178,7 @@
       hints = [];
       diagramHints = [];
       charHints = [];
-      submissionCode = '';
+      issued = null;
     });
   });
   const fbTruth = $derived(freeBody ? freeBodyTruth(freeBody.model, freeBody.bars, eduStore.results?.elementForces) : null);
@@ -242,7 +242,8 @@
   // app gave it, and whether they revealed it instead of solving it.
   let studentName = $state('');
   let showFeedback = $state(false);
-  let submissionCode = $state('');
+  let issued = $state<IssuedCode | null>(null);
+  const shownCode = $derived(issuedCode(issued, buildSubmission()));
   let handinNote = $state('');
 
   function collectAnswers(): SubmittedAnswer[] {
@@ -370,8 +371,8 @@
   }
 
   function copySubmissionCode() {
-    submissionCode = toSubmissionCode(buildSubmission());
-    navigator.clipboard?.writeText(submissionCode).catch(() => {});
+    issued = handInCode(buildSubmission());
+    navigator.clipboard?.writeText(issued.code).catch(() => {});
     handinNote = t('edu.handin.codeCopied');
   }
 
@@ -994,8 +995,8 @@
       </div>
     {/if}
     {#if handinNote}<p class="handin-note">{handinNote}</p>{/if}
-    {#if submissionCode}
-      <textarea class="handin-code" readonly rows="3" value={submissionCode}></textarea>
+    {#if shownCode}
+      <textarea class="handin-code" readonly rows="3" value={shownCode}></textarea>
     {/if}
   </section>
   {/if}

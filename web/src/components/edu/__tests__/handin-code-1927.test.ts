@@ -11,7 +11,7 @@ const base: Submission = {
   ],
 } as Submission;
 
-describe.skip('known wrong result: #1927 — a hand-in code belongs to the answers it was made from', () => {
+describe('known wrong result: #1927 — a hand-in code belongs to the answers it was made from', () => {
   const { issuedCode, handInCode } = submission as unknown as {
     issuedCode: (issued: { code: string; of: string } | null, now: Submission) => string;
     handInCode: (sub: Submission) => { code: string; of: string };
@@ -38,7 +38,9 @@ describe.skip('known wrong result: #1927 — a hand-in code belongs to the answe
 
   it('is the only way the exercise view shows a code', () => {
     const view = readFileSync(new URL('../EduExerciseView.svelte', import.meta.url), 'utf8');
-    expect(view).toMatch(/issuedCode\(/);
-    expect(view).not.toMatch(/value=\{submissionCode\}/);
+    const shown = view.match(/<textarea class="handin-code"[^>]*value=\{(\w+)\}/)?.[1];
+    expect(shown).toBeDefined();
+    expect(view).toMatch(new RegExp(`const ${shown} = \\$derived\\(issuedCode\\(`));
+    expect(view.match(new RegExp(`\\b${shown}\\s*=`, 'g'))).toHaveLength(1);
   });
 });

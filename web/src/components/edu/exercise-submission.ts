@@ -182,6 +182,24 @@ export function toSubmissionCode(sub: Submission): string {
   return btoa(unescape(encodeURIComponent(toSubmissionFile(sub))));
 }
 
+export interface IssuedCode {
+  code: string;
+  of: string;
+}
+
+function submissionContent({ submittedAt: _at, ...content }: Submission): string {
+  return JSON.stringify(content);
+}
+
+export function handInCode(sub: Submission): IssuedCode {
+  return { code: toSubmissionCode(sub), of: submissionContent(sub) };
+}
+
+/** The issued code while the submission still holds what it was made from, otherwise empty. */
+export function issuedCode(issued: IssuedCode | null, now: Submission): string {
+  return issued && issued.of === submissionContent(now) ? issued.code : '';
+}
+
 export function fromSubmissionCode(code: string): SubmissionParse {
   const cleaned = code.trim().replace(/\s+/g, '');
   if (!cleaned) return { ok: false, error: 'emptyCode' };
