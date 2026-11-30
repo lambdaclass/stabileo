@@ -1576,8 +1576,8 @@
       // Find element direction for perpendicular line
       const elem = modelStore.elements.get(sq.elementId);
       if (elem) {
-        const ni = modelStore.getNode(elem.nodeI);
-        const nj = modelStore.getNode(elem.nodeJ);
+        const ni = getProjectedNode(elem.nodeI);
+        const nj = getProjectedNode(elem.nodeJ);
         if (ni && nj) {
           const edx = nj.x - ni.x;
           const edy = nj.y - ni.y;
@@ -2032,8 +2032,8 @@
         const axis = uiStore.jointAxis;
         const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
         if (nearElem) {
-          const ni = modelStore.getNode(nearElem.nodeI);
-          const nj = modelStore.getNode(nearElem.nodeJ);
+          const ni = getProjectedNode(nearElem.nodeI);
+          const nj = getProjectedNode(nearElem.nodeJ);
           if (ni && nj) {
             const di = (world.x - ni.x) ** 2 + (world.y - ni.y) ** 2;
             const dj = (world.x - nj.x) ** 2 + (world.y - nj.y) ** 2;
@@ -2069,8 +2069,8 @@
           // Click on bar → split and add hinges at the split point
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj && ((nj.x - ni.x) ** 2 + (nj.y - ni.y) ** 2) > 1e-10) {
               // (zero-length guard: a degenerate element would make t NaN)
               const edx = nj.x - ni.x;
@@ -2223,8 +2223,8 @@
           // No node nearby — try element for PointLoadOnElement
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const dx = nj.x - ni.x;
               const dy = nj.y - ni.y;
@@ -2297,8 +2297,8 @@
         if (query) {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
@@ -2418,8 +2418,8 @@
         if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
