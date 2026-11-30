@@ -28,7 +28,7 @@ describe('a strip strapped across at columns with unequal pulls', () => {
 
   it('each combination\'s pressure takes each pull at its column', () => {
     const r = analyseGroup(g, ctx, a, code);
-    expect(r.straps.map((s) => s.byCombo.U)).toEqual([expect.closeTo(pull(840), 9), expect.closeTo(pull(1680), 9)]);
+    expect(r.straps.map((s) => s.byCombo?.U)).toEqual([expect.closeTo(pull(840), 9), expect.closeTo(pull(1680), 9)]);
     expect(r.combos[0]!.N).toBeCloseTo(840 + 1680 + pull(840) + pull(1680), 6);
     expect(r.combos[0]!.my).toBeCloseTo(-2 * (840 + pull(840)) + 2 * (1680 + pull(1680)), 6);
   });
