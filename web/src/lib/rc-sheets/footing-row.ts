@@ -7,7 +7,7 @@ import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
 import { check, governingOf, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
-import { tieBars, TIE, tieLimits, tieWidth } from './footing-tie-bars';
+import { tieBars, TIE, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { combinedRow } from './footing-combined-row';
 import { groupRow } from './footing-group-row';
 import { capRow } from './pile-cap-row';
@@ -28,7 +28,7 @@ export { tieBars, TIE, tieLimits };
 function tieOf(d: FootingDemand, axis: 'x' | 'y', H: number, e: number, t: FootingAnalysis['balanced'][number], c: FootingContext): TieResult {
   const cr = critOf(c), lim = tieLimits(cr);
   const p = d.edge?.partners.find((q) => q.axis === axis);
-  const Ns = d.service ? Math.abs(d.service.N) : 0, Ts = t.service;
+  const Ns = tieFrictionNormal(d.service), Ts = t.service;
   const least = p ? (Ts * p.L) / (TIE.es * lim.stretch * H) * 1e4 : 0;
   const bars = tieBars(t.force, c.fy, c.diameters, least, cr.footingTieMinBars);
   const b = tieWidth(c.cover, bars, cr.footingTieMinWidth);

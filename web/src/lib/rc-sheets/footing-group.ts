@@ -6,7 +6,7 @@ import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingR
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { meshArea } from './footing-mesh';
 import { dowelArea, dowelLap, dowelReach, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
-import { tieBars, tieLimits, tieWidth } from './footing-tie-bars';
+import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
 import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingLayers, GroupColumn, GroupExtra, GroupStrap, GroupStrip, GroupTie } from './footing-types';
@@ -364,8 +364,8 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   });
   const ties: GroupTie[] = tied ? cols.map((p, i) => {
     const lim = tieLimits(cr), H = p.demand.column!.storey! + lever, e = Math.abs(tied === 'x' ? p.x : p.y);
-    const Ns = p.demand.service?.N ?? 0, sw = p.demand.service ? (tied === 'x' ? p.demand.service.My + lever * p.demand.service.Vx : p.demand.service.Mx - lever * p.demand.service.Vy) : 0;
-    const Ts = (Ns * e + Math.abs(sw)) / H;
+    const Ns = tieFrictionNormal(p.demand.service), N = Math.abs(p.demand.service?.N ?? 0), sw = p.demand.service ? (tied === 'x' ? p.demand.service.My + lever * p.demand.service.Vx : p.demand.service.Mx - lever * p.demand.service.Vy) : 0;
+    const Ts = (N * e + Math.abs(sw)) / H;
     const bars = tieBars(tieForce[i]!.max, c.fy, c.diameters, 0, cr.footingTieMinBars);
     const b = tieWidth(c.cover, bars, cr.footingTieMinWidth);
     return { column: p.demand.name, axis: tied, H, Tu: tieForce[i]!.max, ...bars, e, Ns, Ts, b, h: cr.footingTieMinDepth, mu: lim.mu, byCombo: tieForce[i]!.byCombo, stretch: null };

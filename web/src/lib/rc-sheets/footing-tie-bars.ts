@@ -24,3 +24,6 @@ export const tieLimits = (cr: Criteria) => ({
   maxNs: cr.footingTieMaxLoad, minH: cr.footingTieMinArm, maxE: 1 / cr.footingTieOffset, slide: cr.footingTieSlide,
   mu: Math.tan((2 / 3) * (cr.footingTieFriction * Math.PI) / 180), phi: cr.footingTieFriction, stretch: 1 / cr.footingTieStretch,
 });
+
+/** The normal force a tied footing's soil friction acts on, kN: the service axial load in compression, none under uplift. */
+export const tieFrictionNormal = (service: { N: number } | undefined): number => Math.max(0, service?.N ?? 0);
