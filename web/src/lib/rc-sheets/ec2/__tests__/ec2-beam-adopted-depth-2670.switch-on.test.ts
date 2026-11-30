@@ -26,7 +26,7 @@ describe('#2670: EC2 link spacing under torsion reads the adopted bars\' geometr
     expect(r.req.sMax).toBeCloseTo(ukOver8(0.025 + 0.008 + 0.008), 9);
   });
 
-  it.skip('known wrong result: #2670 reads u_k/8 from Ø25 bars in Ø12 links and fails 0,12 m against 0,113 m', () => {
+  it('reads u_k/8 from Ø25 bars in Ø12 links and fails 0,12 m against 0,113 m', () => {
     const a = cage(25, 12, 0.12);
     expect(row(a).req.sMax).toBeCloseTo(ukOver8(0.025 + 0.012 + 0.0125), 9);
     expect(spacingOk(a)).toBe(false);
