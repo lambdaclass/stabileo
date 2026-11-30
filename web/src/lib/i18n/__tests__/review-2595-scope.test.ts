@@ -135,6 +135,18 @@ function checkArcExamples(note: string) {
   expect(note).toMatch(/Per il carico sulla prima metà della lunghezza d’arco in \(0,96; 0\) lo scatto/);
 }
 
+it('every Italian Fehér string writes decimals with a comma and numeric pairs as (a; b)', () => {
+  const text = JSON.stringify(feher.it).replace(/Sezion[ei] \d\.\d|arXiv:[\w.]+/g, '');
+  expect(text).not.toMatch(/\d\.\d/);
+  expect(text).not.toMatch(/\(\d[\d,]*, \d/);
+});
+
+it('the Italian Fehér open note writes decimals with a comma and pairs as (a; b)', () => {
+  expect(summary.it.openNote).not.toMatch(/\d\.\d/);
+  expect(summary.it.openNote).toContain('(0,64; 1,16)');
+  expect(summary.it.openNote).not.toMatch(/\(\d[\d,]*, /);
+});
+
 it('known wrong result: #2595 — repeating the arc length in one example cannot qualify the other', () => {
   const phrase = 'prima metà della lunghezza d’arco';
   const wrong = summary.it.openNote.replace('Per il carico sulla ' + phrase, 'Per il carico a metà campata').replace(phrase, phrase + ', ' + phrase);

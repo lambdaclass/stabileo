@@ -100,10 +100,10 @@ it.each([
 });
 
 it.each([
-  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino e la lamina potrebbe scattare"],
+  ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
   ["limits", feher.it.limits, "senza escludere altri equilibri"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
-  ["interactive", feher.it.interactive, "la lamina potrebbe scattare"],
+  ["interactive", feher.it.interactive, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
   ["riser", riserHook.it, "come varia il momento flettente vicino al distacco"],
   ["damageLimitation", STRINGS.it.damageLimitation, "Un danno negativo produce una rigidezza superiore a quella integra"],
@@ -112,6 +112,14 @@ it.each([
   ["accuracy", articleStrings('it').accuracy, "peso unitario soddisfa |Δλ| ≤ Δs / ‖f_ref‖"],
 ] as const)('Italian research and tool guidance for %s', (key, actual, expected) => {
   expect(actual, key).toContain(expected);
+});
+
+it.each([
+  ["cusp", feher.it.cusp],
+  ["interactive", feher.it.interactive],
+  ["runNote", feher.it.runNote],
+] as const)('the Italian Fehér %s claims no snap the English does not make', (key, actual) => {
+  expect(actual, key).not.toMatch(/potrebbe scattare|scatt\w* della lamina/);
 });
 
 it.each(['pt', 'tr', 'zh'] as const)('known wrong result: #2595 — %s names the missing yield strength for case 14', locale => {
