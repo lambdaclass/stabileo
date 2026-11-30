@@ -9,13 +9,13 @@ const turned = (deg: number, leg = 3): BarShape => {
 const tip = (s: BarShape) => s.pts[s.pts.length - 1]!;
 
 describe('two bars bent through different angles', () => {
-  it.skip.each([[44.6, 45.4], [45, 45.01]])('known wrong result: #2670 keep their own keys at %s° and %s°', (a, b) => {
+  it.each([[44.6, 45.4], [45, 45.01]])('keep their own keys at %s° and %s°', (a, b) => {
     const [p, q] = [tip(turned(a)), tip(turned(b))];
     expect(Math.hypot(p[0] - q[0], p[1] - q[1])).toBeGreaterThan(0.0005);
     expect(shapeKey(turned(a))).not.toBe(shapeKey(turned(b)));
   });
 
-  it.skip('known wrong result: #2670 get their own marks in the schedule', () => {
+  it('get their own marks in the schedule', () => {
     const s = scheduleOf([{ key: 'line:V1', name: 'V1', family: 'beam', level: 'N1', pieces: [
       { kind: 'continuous', count: 2, shape: turned(44.6) }, { kind: 'continuous', count: 3, shape: turned(45.4) },
     ] }], { code: 'cirsoc201-2025' });
