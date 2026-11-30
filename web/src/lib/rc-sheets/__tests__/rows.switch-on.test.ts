@@ -179,6 +179,7 @@ describe('seismic provisions', () => {
   it('a column takes a second row inside its faces: counted in the area and the capacity, drawn, and checked for spacing', async () => {
     const { columnBars, columnArea, columnLabel } = await import('../column-row');
     const { columnSection } = await import('../drawing');
+    const { columnLayout } = await import('../column-layout');
     const col: ColumnDemand = { key: 'column:9:0', name: 'C9', b: 0.3, h: 0.3, length: 3, lu: 2.7, psiTop: 1, psiBot: 1, cases: [{ combo: 'U', pu: 1100, mxTop: 80, mxBot: -64, myTop: 30, myBot: -18, vx: 30, vy: 30 }] };
     const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 8, diameters: [16] };
     const one = { corner: 16, nx: 2, dx: 16, ny: 2, dy: 16, tieDia: 8, tieSpacing: 0.15 };
@@ -188,7 +189,7 @@ describe('seismic provisions', () => {
     expect(columnLabel(two)).toContain('(b, 2)');
     expect(columnSection(col.b, col.h, 0.03, two).bars).toHaveLength(16);
     const inner = columnBars(col, two, ctx as never).slice(12);
-    const outerY = Math.max(...columnBars(col, one, ctx as never).map((b) => b.y));
+    const outerY = Math.max(...columnLayout(col, one, ctx.cover).bars.filter((b) => b.row === 'b').map((b) => b.y));
     expect(Math.max(...inner.map((b) => b.y))).toBeCloseTo(outerY - 0.016 - 0.04, 9);
     const r1 = columnRow(col, ctx, one, f), r2 = columnRow(col, ctx, two, f);
     expect(r2.checks.ratio).toBeLessThan(r1.checks.ratio);
@@ -393,12 +394,15 @@ describe('wall row', () => {
 
   it('fails a wall without boundary bars under that moment', () => {
     const r = wallRow(wall, ctx, undefined, f);
-    const bare = wallRow(wall, ctx, { ...r.proposed, boundary: { count: 0, diameter: 16 } }, f);
+    const bare = wallRow(wall, ctx, { ...r.proposed, vertical: { diameter: 12, spacing: 0.225 }, boundary: { count: 0, diameter: 16 } }, f);
+    expect(ok(bare, 'rcSheets.v.wallRhoL')).toBe(true);
     expect(ok(bare, 'rcSheets.v.wallPM')).toBe(false);
+    expect(bare.status).toBe('fail');
   });
 
   it('meshes with the thinnest allowed diameter whose bars stand the criterion\'s spacing apart or more, the thickest where none does', () => {
-    const at = (meshDiameters: number[], wallMeshSpacing?: number) => wallRow(wall, { ...ctx, meshDiameters, ...(wallMeshSpacing ? { criteria: { ...criteriaOf(), wallMeshSpacing } } : {}) }, undefined, f).proposed;
+    const inPlane: WallDemand = { ...wall, combos: wall.combos.map((k) => ({ ...k, muV: 0, muH: 0 })) };
+    const at = (meshDiameters: number[], wallMeshSpacing?: number) => wallRow(inPlane, { ...ctx, meshDiameters, ...(wallMeshSpacing ? { criteria: { ...criteriaOf(), wallMeshSpacing } } : {}) }, undefined, f).proposed;
     const mesh = at([8, 10, 12, 16]);
     expect(Math.min(mesh.vertical.spacing, mesh.horizontal.spacing)).toBeGreaterThanOrEqual(0.15 - 1e-9);
     const thinner = [8, 10, 12, 16].filter((x) => x < mesh.vertical.diameter);
