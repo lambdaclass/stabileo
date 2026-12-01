@@ -26,8 +26,17 @@ if (BUILD_FEATURES.proPlatesUnified) {
       const note = (c: Element) => {
         const step = c.getAttribute('data-step');
         const shown = c.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && c.getBoundingClientRect().height > 0;
-        if (step && seen[seen.length - 1]?.[0] !== step) seen.push([step, shown]);
+        const last = seen[seen.length - 1];
+        if (!step) return;
+        if (last?.[0] !== step) seen.push([step, shown]);
+        else if (shown) last[1] = true;
       };
+      const everyFrame = () => {
+        const c = document.querySelector(card);
+        if (c) note(c);
+        requestAnimationFrame(everyFrame);
+      };
+      requestAnimationFrame(everyFrame);
       new MutationObserver((records) => {
         for (const r of records) {
           if (r.type === 'attributes') {
@@ -60,11 +69,61 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect(loaded.types).not.toContain('E');
     expect(loaded.cases.some((n) => /seismic|earthquake/i.test(n))).toBe(false);
     expect(loaded.census.combinations).toBeGreaterThan(0);
+    const wind = await page.evaluate(() => {
+      const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: {
+        nodes: Array<[number, { x: number; y: number; z?: number }]>;
+        elements: Array<[number, { nodeI: number; nodeJ: number }]>;
+        loads: Array<{ type: string; data: { caseId?: number; elementId?: number; frame?: string; qXI?: number; qXJ?: number; qYI?: number; qYJ?: number; a?: number; b?: number } }>;
+        regulations: { roles: { wind: { settings: { dialog: { windDirs: string[] } } } } };
+      } };
+      const snap = p.snapshot;
+      const nodes = new Map(snap.nodes), elements = new Map(snap.elements);
+      const length = (id: number) => {
+        const e = elements.get(id)!, i = nodes.get(e.nodeI)!, j = nodes.get(e.nodeJ)!;
+        return Math.hypot(j.x - i.x, j.y - i.y, (j.z ?? 0) - (i.z ?? 0));
+      };
+      const cases = (window.__stabileo.loadCases() as Array<{ id: number; type?: string; name: string }>).filter((c) => c.type === 'W');
+      return {
+        configured: snap.regulations.roles.wind.settings.dialog.windDirs,
+        cases: cases.map((c) => {
+          const own = snap.loads.filter((l) => l.data.caseId === c.id);
+          const force = { x: 0, y: 0 };
+          for (const l of own) {
+            if (l.type !== 'distributed3d' || l.data.frame !== 'global') continue;
+            const run = (l.data.b ?? length(l.data.elementId!)) - (l.data.a ?? 0);
+            force.x += ((l.data.qXI ?? 0) + (l.data.qXJ ?? 0)) / 2 * run;
+            force.y += ((l.data.qYI ?? 0) + (l.data.qYJ ?? 0)) / 2 * run;
+          }
+          return { name: c.name, loads: own.length, global: own.filter((l) => l.type === 'distributed3d' && l.data.frame === 'global').length, force };
+        }),
+      };
+    });
+    expect(wind.configured, 'the house\'s wind settings').toEqual(['+x', '-x', '+y', '-y']);
+    expect(wind.cases.length).toBeGreaterThan(0);
+    const named = new Set<string>();
+    for (const c of wind.cases) {
+      expect(c.loads, `${c.name}: loads of its own`).toBeGreaterThan(0);
+      expect(c.global, `${c.name}: every load a member load in global axes`).toBe(c.loads);
+      const dirs = [...c.name.matchAll(/([+−-])([XY])\b/g)].map(([, sign, axis]) => ({ sign: sign === '+' ? 1 : -1, axis: axis!.toLowerCase() as 'x' | 'y' }));
+      expect(dirs.length, `${c.name}: names its direction`).toBeGreaterThan(0);
+      const scale = Math.hypot(c.force.x, c.force.y);
+      expect(scale, `${c.name}: a nonzero wind force`).toBeGreaterThan(0);
+      for (const axis of ['x', 'y'] as const) {
+        const d = dirs.find((x) => x.axis === axis);
+        if (d) expect(Math.sign(c.force[axis]), `${c.name}: pushes ${d.sign > 0 ? '+' : '-'}${axis}`).toBe(d.sign);
+        else expect(Math.abs(c.force[axis]), `${c.name}: nothing along ${axis}`).toBeLessThan(1e-6 * scale);
+      }
+      for (const d of dirs) named.add(`${d.sign > 0 ? '+' : '-'}${d.axis}`);
+    }
+    expect([...named].sort(), 'wind in each configured direction and no other').toEqual([...wind.configured].sort());
 
     await page.getByTestId('pr-project').click();
     await page.getByTestId('pp-examples').click();
-    await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
-    await gallery.locator('[data-example="pro-rc-party-wall"] .pg-go').click();
+    const partyWall = gallery.locator('[data-example="pro-rc-party-wall"]');
+    await partyWall.locator('.pp-ex').click();
+    await expect(partyWall.getByTestId('pp-example-confirm'), 'with a model open the card asks first and loads nothing').toBeVisible();
+    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(42);
+    await partyWall.locator('.pg-go').click();
     await expect(page.locator('.toast-error').filter({ hasText: 'Could not generate loads for' })).toContainText('A height band has no physical carrier for its wind load.');
     await expect(page.getByTestId('example-progress')).toHaveCount(0);
     expect((await steps()).map(([step]) => step)).not.toContain('draw');
