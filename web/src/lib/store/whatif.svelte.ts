@@ -272,7 +272,7 @@ function placeAlong(): true | false | { failedMember: number } {
     add(a, (nodeId) => {
       const i = modelStore.model.loads.indexOf(load);
       if (i < 0) throw new Error(translate('whatif.invalidPlacement'));
-      modelStore.model.loads[i] = { ...load, data: { ...load.data, nodeId } } as typeof load;
+      modelStore.model.loads = modelStore.model.loads.map((l, k) => (k === i ? { ...load, data: { ...load.data, nodeId } } as typeof load : l));
     });
   }
   for (const [key, a] of Object.entries(supportAlong)) {

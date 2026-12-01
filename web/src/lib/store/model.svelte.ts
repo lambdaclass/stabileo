@@ -62,6 +62,7 @@ import { pruneScopes, scopeBundle3D, type ResultScopes } from '../engine/result-
 import type { CombinationRule } from '../engine/loads/combination-rules';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
+import { LOAD_TARGET, indexLoadsByTarget, type LoadTarget, type LoadTargetIndex } from '../model/loads/load-target-index';
 import { variableCutSection, variableRefusal } from '../section/variable';
 import { findCoincidentNode } from '../engine/mesh-weld';
 import { NodeIndex } from '../model/edit/node-index';
@@ -760,19 +761,7 @@ export type Load = (
   | { type: 'displacement3d'; data: NodeDisplacement3D }
 ) & { data: { seismicGeneration?: 'static' | 'unverified' } };
 
-/**
- * What each type of load stands on, by the number it carries: a node (`nodeId`), a member
- * (`elementId`) or a shell (`quadId`, a plate's with `on: 'plate'`). One table for whatever
- * deletes, renumbers or checks what a load names, so a new type of load says here where it sits.
- * Each delete kept its own list, and the lists written before tendons and imposed displacements
- * left those on a number the next member or node drawn would take.
- */
-export const LOAD_TARGET: Record<Load['type'], 'node' | 'member' | 'shell'> = {
-  nodal: 'node', nodal3d: 'node', displacement3d: 'node',
-  distributed: 'member', pointOnElement: 'member', thermal: 'member',
-  distributed3d: 'member', pointOnElement3d: 'member', prestress3d: 'member',
-  surface3d: 'shell', thermalQuad3d: 'shell',
-};
+export { LOAD_TARGET };
 /** The node a load stands on; undefined for one on a member or a shell. */
 export const loadNodeId = (l: Load): number | undefined =>
   LOAD_TARGET[l.type] === 'node' ? (l.data as { nodeId: number }).nodeId : undefined;
@@ -1616,7 +1605,8 @@ function createModelStore() {
       });
     }
     const { bounds, lengths, points } = memberLoadGeometry({ ...model, sections }).partition(original, nodes, elements, segmentIds);
-    const { kept, added } = splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points);
+    const loaded = loadIndex().on('member', [elementId]);
+    const { kept, added } = loaded ? splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points) : { kept: [], added: [] };
 
     if (!_undoBatching) _pushUndo?.();
     const outerBatching = _undoBatching;
@@ -1626,7 +1616,7 @@ function createModelStore() {
       model.nodes = nodes;
       model.elements = elements;
       model.sections = sections;
-      model.loads = [...kept, ...added];
+      if (loaded) model.loads = [...kept, ...added];
 
       // A group that held the member now holds every segment of it.
       let touched = false;
@@ -1785,8 +1775,15 @@ function createModelStore() {
     return entries.map(entry => entry.data.id);
   }
 
-  function retainLoads(keep: (load: Load) => boolean): void {
-    model.loads = model.loads.filter(keep);
+  let loadIndexMemo: { loads: Load[]; length: number; index: LoadTargetIndex } | undefined;
+  function loadIndex(): LoadTargetIndex {
+    const loads = model.loads;
+    if (loadIndexMemo?.loads !== loads || loadIndexMemo.length !== loads.length) loadIndexMemo = { loads, length: loads.length, index: indexLoadsByTarget(loads) };
+    return loadIndexMemo.index;
+  }
+
+  function retainLoads(target: LoadTarget, ids: ReadonlySet<number>, keep: (load: Load) => boolean): void {
+    if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
   }
 
   function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
@@ -1817,7 +1814,7 @@ function createModelStore() {
     dropFromGroups('elements', ids);
     for (const id of ids) replaceInSelfWeight(id);
     // Every load on the member, a tendon too (`LOAD_TARGET`).
-    retainLoads((l) => { const m = loadMemberId(l); return m === undefined || !ids.has(m); });
+    retainLoads('member', ids, (l) => { const m = loadMemberId(l); return m === undefined || !ids.has(m); });
     // A footing SURVIVES the loss of its column: its node, its dimensions and its soil
     // are all still there, and its bearing and thickness are still checkable. What it
     // loses is the punching perimeter and the dowel geometry, so the reference is cleared
@@ -1851,7 +1848,7 @@ function createModelStore() {
     if (!_bulkMutating) model.elements = new Map(model.elements);
     for (const [supId, sup] of model.supports) if (ids.has(sup.nodeId)) model.supports.delete(supId);
     if (!_bulkMutating) model.supports = new Map(model.supports);
-    retainLoads((l) => { const n = loadNodeId(l); return n === undefined || !ids.has(n); });
+    retainLoads('node', ids, (l) => { const n = loadNodeId(l); return n === undefined || !ids.has(n); });
     // Cascade to connectors/constraints: a dangling node reference is worse
     // than a missing entity — the engine silently skips it (zero stiffness)
     // while the connectivity preflight keeps crediting it as an edge.
@@ -1909,14 +1906,14 @@ function createModelStore() {
       // Cascade to surface/thermal loads on these quads — otherwise the load
       // dangles (still in the loads table, .ded and URL share) and is silently
       // dropped at solve time (convertSurfaceLoad: `if (!quad) return out`).
-      retainLoads(l => !onShell(l, quads));
+      retainLoads('shell', quads, l => !onShell(l, quads));
     }
     if (plates.size) {
       for (const id of plates) model.plates.delete(id);
       dropFromGroups('plates', plates);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       // The loads on them go with them, as a quad's do.
-      retainLoads((l) => !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && plates.has(l.data.quadId) && l.data.on === 'plate'));
+      retainLoads('shell', plates, (l) => !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && plates.has(l.data.quadId) && l.data.on === 'plate'));
     }
   }
 
@@ -2368,6 +2365,7 @@ function createModelStore() {
     get elements() { return model.elements; },
     get supports() { return model.supports; },
     get loads() { return model.loads; },
+    loadsByTarget(): LoadTargetIndex { return loadIndex(); },
     get materials() { return model.materials; },
     get sections() { return model.sections; },
     get loadCases() { return model.loadCases; },

@@ -54,6 +54,7 @@ import { designData } from './design-data';
 import { agreesWithPlateSpring, inconsistentPlateSprings, plateSpringRequirements, springSupport } from '../model/physical/plate-springs';
 import { t, tp } from '../i18n';
 import type { ModelGroup, SupportType, SurfaceLoad3D } from './model.svelte';
+import type { LoadTargetIndex } from '../model/loads/load-target-index';
 
 export type { PlateStatus };
 
@@ -675,7 +676,7 @@ export interface PlateMeshPlan {
 }
 
 /** Plain uniform area loads on every shell given, case by case, that a plate's own load can take the place of: those loads, and the cases and values it is given. */
-export function uniformLoads(keys: readonly string[], byShell: ReadonlyMap<string, Array<{ id: number; caseId: number; q: number }>>): { gone: number[]; cases: Array<{ caseId: number; q: number; ids: number[] }> } {
+export function uniformLoads(keys: readonly string[], byShell: ShellAreaLoads): { gone: number[]; cases: Array<{ caseId: number; q: number; ids: number[] }> } {
   const byCase = new Map<number, Array<{ id: number; key: string; q: number }>>();
   for (const key of keys) for (const l of byShell.get(key) ?? []) (byCase.get(l.caseId) ?? byCase.set(l.caseId, []).get(l.caseId)!).push({ ...l, key });
   const gone: number[] = [], cases: Array<{ caseId: number; q: number; ids: number[] }> = [];
@@ -689,16 +690,23 @@ export function uniformLoads(keys: readonly string[], byShell: ReadonlyMap<strin
   return { gone, cases };
 }
 
-export function shellAreaLoads(): Map<string, Array<{ id: number; caseId: number; q: number }>> {
+type ShellAreaLoads = ReadonlyMap<string, ReadonlyArray<{ id: number; caseId: number; q: number }>>;
+const shellAreaMemo = new WeakMap<LoadTargetIndex, ShellAreaLoads>();
+
+export function shellAreaLoads(): ShellAreaLoads {
+  const index = modelStore.loadsByTarget();
+  const memo = shellAreaMemo.get(index);
+  if (memo) return memo;
   const plain = (d: SurfaceLoad3D) => Object.keys(d).every((k) => ['id', 'quadId', 'on', 'q', 'caseId'].includes(k));
   const out = new Map<string, Array<{ id: number; caseId: number; q: number }>>();
-  for (const l of modelStore.loads) {
+  for (const l of [...index.of.shell.values()].flat()) {
     if (l.type !== 'surface3d') continue;
     const d = l.data as SurfaceLoad3D;
     const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
     // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
     (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) && !scenarioSurfaceIntentOf(l) ? d.q : NaN });
   }
+  shellAreaMemo.set(index, out);
   return out;
 }
 
@@ -716,15 +724,15 @@ interface PlanIndex {
 
 function planIndex(): PlanIndex {
   const loadsOn: PlanIndex['loadsOn'] = new Map();
-  for (const load of modelStore.loads) {
-    if (load.type !== 'surface3d' && load.type !== 'thermalQuad3d') continue;
+  const loads = modelStore.loadsByTarget();
+  for (const load of [...loads.of.shell.values()].flat()) {
     const d = load.data as { on?: string; quadId: number };
     const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
     (loadsOn.get(key) ?? loadsOn.set(key, []).get(key)!).push(load);
   }
   const held = plateNodeReferences();
   for (const sp of modelStore.supports.values()) held.add(sp.nodeId);
-  for (const l of modelStore.loads) if ('nodeId' in l.data) held.add((l.data as { nodeId: number }).nodeId);
+  for (const n of loads.of.node.keys()) held.add(n);
   const shellsAt = new Map<number, number>();
   for (const shell of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of new Set(shell.nodes)) shellsAt.set(n, (shellsAt.get(n) ?? 0) + 1);
   return { byShell: shellAreaLoads(), loadsOn, held, shellsAt };
