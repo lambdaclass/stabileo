@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { modelStore } from '../../store/model.svelte';
-import { historyStore } from '../../store/history.svelte';
-import '../../store/index';
-import { physicalGroups } from '../../store/physical';
-import { draftBuilding } from '../building-draft';
-import { parseBuildingSpec } from '../capabilities/building-spec';
+import { modelStore } from '../../../store/model.svelte';
+import { historyStore } from '../../../store/history.svelte';
+import '../../../store/index';
+import { physicalGroups } from '../../../store/physical';
+import { draftBuilding } from '../draft';
+import { parseBuildingSpec } from '../spec';
 
 const all = (nx: number, ny: number) => {
   const cells: Array<[number, number]> = [];

@@ -1,7 +1,7 @@
-import { tp, t } from '../../i18n';
+import { tp, t, capitalized } from '../../i18n';
 import { letterName } from '../../model/grid';
-import { AiActionError, promptLabel } from './limits';
-import { isPlainObject } from './actions';
+import { AiActionError, promptLabel } from '../../ai/capabilities/limits';
+import { isPlainObject } from '../../ai/capabilities/actions';
 
 export type Cell = [number, number];
 export interface Run { from: Cell; to: Cell }
@@ -225,4 +225,25 @@ export function buildingCounts(s: BuildingSpec): { columns: number; beams: numbe
     slabs: n.slabs + new Set(l.slabs.map(key)).size,
     walls: n.walls + bays(l.walls),
   }), { columns: 0, beams: 0, slabs: 0, walls: 0 });
+}
+
+const counted = (what: string, n: number) => tp(`ai.sum.bld.${what}.${n === 1 ? 'one' : 'other'}`, { n });
+
+/** The draft's summary line: zero counts and the sizes of what is not built are left out. */
+export function buildingSummary(s: BuildingSpec): string {
+  const n = buildingCounts(s);
+  const cm = (v: number) => Math.round(v * 100);
+  const sep = t('ai.sum.bld.sep');
+  const parts = (['columns', 'beams', 'slabs', 'walls'] as const).filter((k) => n[k] > 0).map((k) => counted(k, n[k]));
+  const sizes = [
+    ...(n.columns ? [tp('ai.sum.bld.columnSize', { v: `${cm(s.column.b)}×${cm(s.column.h)}` })] : []),
+    ...(n.beams ? [tp('ai.sum.bld.beamSize', { v: `${cm(s.beam.b)}×${cm(s.beam.h)}` })] : []),
+    ...(n.slabs ? [tp('ai.sum.bld.slabSize', { v: cm(s.slabThickness) })] : []),
+    ...(n.walls ? [tp('ai.sum.bld.wallSize', { v: cm(s.wallThickness) })] : []),
+  ];
+  const loads = n.slabs && (s.deadLoad || s.liveLoad) ? tp('ai.sum.bld.loads', { d: s.deadLoad, l: s.liveLoad }) : '';
+  return tp('ai.sum.building', {
+    nx: s.axesX.length, ny: s.axesY.length, levels: counted('storeys', s.levels.length - 1),
+    parts: parts.join(sep), sizes: capitalized(sizes.join(sep)), loads,
+  });
 }

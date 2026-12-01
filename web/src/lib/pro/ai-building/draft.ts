@@ -1,14 +1,14 @@
-import { modelStore } from '../store/model.svelte';
-import type { ModelSnapshot } from '../store/history.svelte';
-import { rectSection } from '../store/design-resize';
-import { addFloorLoadDef } from '../store/defined-loads';
-import { physicalGroups } from '../store/physical';
-import { placeFrame, placeSlabs, placeWall } from '../model/building/build-on-grid';
-import { familyOfMaterial } from '../model/building/typology-defaults';
-import type { StructuralGrid } from '../model/grid';
-import { CONCRETE } from '../data/non-metal-grades';
-import { t } from '../i18n';
-import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './capabilities/building-spec';
+import { modelStore } from '../../store/model.svelte';
+import type { ModelSnapshot } from '../../store/history.svelte';
+import { rectSection } from '../../store/design-resize';
+import { addFloorLoadDef } from '../../store/defined-loads';
+import { physicalGroups } from '../../store/physical';
+import { placeFrame, placeSlabs, placeWall } from '../../model/building/build-on-grid';
+import { familyOfMaterial } from '../../model/building/typology-defaults';
+import type { StructuralGrid } from '../../model/grid';
+import { CONCRETE } from '../../data/non-metal-grades';
+import { t } from '../../i18n';
+import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './spec';
 
 export const DRAFT_CONCRETE_GRADE = 'cirsoc-h25';
 const SLAB_MESH_SIZE = 1;
