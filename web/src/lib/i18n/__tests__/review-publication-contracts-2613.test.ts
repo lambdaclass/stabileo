@@ -137,7 +137,7 @@ it.each([
   expect(value).toContain(phrase);
 });
 
-it.each(['de', 'fr', 'hu'])('known wrong result: #2613 — %s uses decimal commas for each tension resistance factor', locale => {
+it.each(['de', 'fr', 'hu', 'it', 'nl'])('known wrong result: #2613 — %s uses decimal commas for each tension resistance factor', locale => {
   for (const prefix of ['steel.tc.calc.', 'c301.d.']) {
     expect(allDictFor(locale)[prefix + 'yield']).toContain('0,90·');
     expect(allDictFor(locale)[prefix + 'rupture']).toContain('0,75·');

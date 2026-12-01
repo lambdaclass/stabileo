@@ -43,14 +43,14 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il teorema alla base del limite è dimostrato in Lean. Nell’app, il pannello dei risultati mostra la riga “Verificato end-to-end” con il limite sull’errore di spostamento, oppure il motivo per cui non è stato possibile verificarlo."
+      "t": "Il teorema alla base del limite è dimostrato in Lean. Nell’app, il pannello dei risultati mostra la riga “Verificato da capo a capo” con il limite sull’errore di spostamento, oppure il motivo per cui non è stato possibile verificarlo."
     },
     {
       "k": "img",
       "base": "blog/certificate",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Base con l’esempio del telaio a portale risolto. In Verifiche del risultato nel pannello dei risultati, la riga “Verificato end-to-end: un riassemblaggio indipendente del modello concorda; errore di spostamento ≤ 3.68e-15” compare sotto il certificato.",
+      "alt": "Stabileo Base con l’esempio del telaio a portale risolto. In Verifiche del risultato nel pannello dei risultati, la riga “Verificato da capo a capo: un riassemblaggio indipendente del modello concorda; errore di spostamento ≤ 3.68e-15” compare sotto il certificato.",
       "caption": "La riga nel pannello dei risultati, sull’esempio del telaio a portale."
     },
     {

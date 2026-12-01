@@ -307,7 +307,7 @@ const body: PostBody = {
       "k": "ext",
       "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md",
       "label": "SA-2026-092",
-      "t": "Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0.0995 m, z = 0). De oude berekening gaf 4.5697 MPa resulterende schuifspanning en 7.9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Onafhankelijke berekening — Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6.4625 MPa. De bijbehorende Von Mises-spanning is 11.1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
+      "t": "Het voorbeeld van de dunne buis plaatst de vezel in de lokale assen van de staaf (y = 0,0995 m, z = 0). De oude berekening gaf 4,5697 MPa resulterende schuifspanning en 7,9149 MPa Von Mises, en de toetsing slaagde voor beide tekens van het wringend moment. Onafhankelijke berekening — Wanneer de schuifspanningsbijdragen elkaar versterken, is de som met teken 6,4625 MPa. De bijbehorende Von Mises-spanning is 11,1934 MPa, wat de vloeigrens van 9 MPa overschrijdt. Wanneer de bijdragen elkaar opheffen, is de Von Mises-spanning bijna nul en slaagt de toetsing."
     },
     {
       "k": "note",
@@ -634,7 +634,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-026",
-          "EC3 6.2.6-dwarskracht (alleen rekenkern en WASM): zonder afschuifoppervlak werd Av = 0.5·A genomen, Vpl,Rd 57 % te hoog bij een HEB 300, en gecertificeerd",
+          "EC3 6.2.6-dwarskracht (alleen rekenkern en WASM): zonder afschuifoppervlak werd Av = 0,5·A genomen, Vpl,Rd 57 % te hoog bij een HEB 300, en gecertificeerd",
           "Gemiddeld",
           "Verholpen in 0.5.0"
         ],
@@ -766,7 +766,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-048",
-          "CIRSOC 301-staal: Cb miste een tekenwisseling aan de uiteinden van een opgegeven niet-gesteunde lengte korter dan de staaf (bij elk profiel met Lb korter dan de staaf konden ook eindmomenten in Mmax ontbreken. Een U-profiel in dubbele kromming kreeg Cb = 2.55 in plaats van 1, wat de kipcapaciteit overschatte); 0.2.0 tot 0.5.0, de desktop-alfa's en stabileo.com tot 8 november 2026",
+          "CIRSOC 301-staal: Cb miste een tekenwisseling aan de uiteinden van een opgegeven niet-gesteunde lengte korter dan de staaf (bij elk profiel met Lb korter dan de staaf konden ook eindmomenten in Mmax ontbreken. Een U-profiel in dubbele kromming kreeg Cb = 2,55 in plaats van 1, wat de kipcapaciteit overschatte); 0.2.0 tot 0.5.0, de desktop-alfa's en stabileo.com tot 8 november 2026",
           "Hoog",
           "Verholpen na 0.5.0; op stabileo.com sinds 8 november 2026"
         ],
@@ -832,7 +832,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-059",
-          "Geavanceerde webanalyses konden kabels zonder waarschuwing drukweerstand geven (P-Delta-herhaling: −4.599884347090908 kN); controleer de berekende normaalkrachten op druk in kabels die alleen trek kunnen opnemen bij geavanceerde analyses, directe analyse en onderwijswizards",
+          "Geavanceerde webanalyses konden kabels zonder waarschuwing drukweerstand geven (P-Delta-herhaling: −4,599884347090908 kN); controleer de berekende normaalkrachten op druk in kabels die alleen trek kunnen opnemen bij geavanceerde analyses, directe analyse en onderwijswizards",
           "Hoog",
           "Verholpen in 0.6.0"
         ],
@@ -1422,7 +1422,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Bij H-belastingen moet je volgens CIRSOC 101-2025 ook rekening houden met het wegvallen van belastingen. De combinaties 0.9 D + 1.6 H en 1.2 D + 1.6 H werden nooit gegenereerd, dus waar het eigen gewicht de gronddruk weerstaat (kantelen of glijden van een wand) kwam het effect te laag uit. Ze worden nu gegenereerd, met of zonder wind of aardbeving in het model."
+      "t": "Bij H-belastingen moet je volgens CIRSOC 101-2025 ook rekening houden met het wegvallen van belastingen. De combinaties 0,9 D + 1,6 H en 1,2 D + 1,6 H werden nooit gegenereerd, dus waar het eigen gewicht de gronddruk weerstaat (kantelen of glijden van een wand) kwam het effect te laag uit. Ze worden nu gegenereerd, met of zonder wind of aardbeving in het model."
     },
     {
       "k": "ext",
@@ -1436,7 +1436,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De momenten in de stations bereiken de kolomtoetsing als grootheden zonder teken, maar de capaciteit onder normaalkracht en buiging om één as werd voor slechts één teken berekend, met de bovenzijde onder druk. Bij 6, 10, 14, 18 of 22 staven plaatst de ontwerper de extra staven aan de onder- en rechterzijde, dus dat is het sterke teken: bij omgekeerd moment is de capaciteit lager, en die werd nooit getoetst. Een kolom van 30×30 cm met 6 Ø20 onder 100 kN drukkracht draagt de ene kant op 101.57 kN·m en de andere kant op 78.57, en slaagde voor Mu = 100 kN·m. Het raakt de CIRSOC 201-kolomtoetsing onder buiging om één as (van de staven die een staaf heeft, van de ontwerper en van de hercontrole van de rekenkern); de tweeassige toetsing nam al het slechtste kwadrant."
+      "t": "De momenten in de stations bereiken de kolomtoetsing als grootheden zonder teken, maar de capaciteit onder normaalkracht en buiging om één as werd voor slechts één teken berekend, met de bovenzijde onder druk. Bij 6, 10, 14, 18 of 22 staven plaatst de ontwerper de extra staven aan de onder- en rechterzijde, dus dat is het sterke teken: bij omgekeerd moment is de capaciteit lager, en die werd nooit getoetst. Een kolom van 30×30 cm met 6 Ø20 onder 100 kN drukkracht draagt de ene kant op 101,57 kN·m en de andere kant op 78,57, en slaagde voor Mu = 100 kN·m. Het raakt de CIRSOC 201-kolomtoetsing onder buiging om één as (van de staven die een staaf heeft, van de ontwerper en van de hercontrole van de rekenkern); de tweeassige toetsing nam al het slechtste kwadrant."
     },
     {
       "k": "ul",
@@ -1458,7 +1458,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Als combinaties zijn gedefinieerd en geen ervan is berekend, lezen funderingen en verbindingen het resultaat op het scherm, waarin elke belasting factor 1 heeft: ze werden ontworpen voor de gebruiksbelastingen in plaats van de gefactoreerde combinaties. Het gebeurde met live berekening aan (na een bewerking wordt alleen “Alle belastingen” opnieuw berekend zolang het enkele aanzicht op het scherm staat) of wanneer de combinatieberekening mislukte en de enkele berekening het overnam. In een portaal onder 1.2D + 1.6W kwam de reactie van een fundering 15 % te laag uit; met permanente en veranderlijke belasting 29 tot 38 %. Hetzelfde gebeurde bij vloeren en wanden, bij de staaloptimalisatie en bij een lege lijst actieve combinaties. Elk ontwerp weigert nu, met opgave van de reden, tot de combinaties zijn berekend."
+      "t": "Als combinaties zijn gedefinieerd en geen ervan is berekend, lezen funderingen en verbindingen het resultaat op het scherm, waarin elke belasting factor 1 heeft: ze werden ontworpen voor de gebruiksbelastingen in plaats van de gefactoreerde combinaties. Het gebeurde met live berekening aan (na een bewerking wordt alleen “Alle belastingen” opnieuw berekend zolang het enkele aanzicht op het scherm staat) of wanneer de combinatieberekening mislukte en de enkele berekening het overnam. In een portaal onder 1,2D + 1,6W kwam de reactie van een fundering 15 % te laag uit; met permanente en veranderlijke belasting 29 tot 38 %. Hetzelfde gebeurde bij vloeren en wanden, bij de staaloptimalisatie en bij een lege lijst actieve combinaties. Elk ontwerp weigert nu, met opgave van de reden, tot de combinaties zijn berekend."
     },
     {
       "k": "ext",
@@ -1472,7 +1472,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Bij tweeassige buiging konden de controles die een scharnier sluiten dat teruglopend draait en een gesloten scharnier heropenen dat buiten het vloeioppervlak werd geduwd, in een cyclus raken. De solver ging verder vanuit de toestand waarin de elementvolgorde hem liet en duwde een gesloten doorsnede door het vloeioppervlak: dezelfde constructie, hernummerd, gaf bezwijkfactoren van 75.9 tot 424.3, tegen een gecertificeerde 176.47. De analyse stopt nu in de laatste consistente toestand en meldt die factor als ondergrens, met een waarschuwing, voor elke nummering hetzelfde. Het raakt de 3D-pushover van het PRO-tabblad."
+      "t": "Bij tweeassige buiging konden de controles die een scharnier sluiten dat teruglopend draait en een gesloten scharnier heropenen dat buiten het vloeioppervlak werd geduwd, in een cyclus raken. De solver ging verder vanuit de toestand waarin de elementvolgorde hem liet en duwde een gesloten doorsnede door het vloeioppervlak: dezelfde constructie, hernummerd, gaf bezwijkfactoren van 75,9 tot 424,3, tegen een gecertificeerde 176,47. De analyse stopt nu in de laatste consistente toestand en meldt die factor als ondergrens, met een waarschuwing, voor elke nummering hetzelfde. Het raakt de 3D-pushover van het PRO-tabblad."
     },
     {
       "k": "ext",
@@ -1530,7 +1530,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De grondcurven volgden de referenties niet waarnaar ze verwezen. Zachte klei liet de J-term van Matlock weg (uiterste weerstand een derde tot de helft te laag dicht bij het oppervlak); zand gebruikte altijd de cyclische factor A = 0.9 en een getrapte k-tabel; stijve klei sprong bij y50 van de halve naar de volle weerstand en viel daarna terug naar 70 %. De t-z- en q-z-curven (alleen rekenkern en WASM) misten de schaftomtrek en het puntoppervlak. Het betreft PRO → Geavanceerd → Grond-constructie-interactie. Het paneel vraagt nu om J en de belasting van het zand, en de rekenkern weigert een curve waarvan een invoer ontbreekt in plaats van die aan te nemen. Wat je moet doen: voer die modellen opnieuw uit en controleer doorbuigingen en momenten van palen opnieuw. Controleer bij t-z en q-z ook de axiale zetting, schachtweerstand en puntweerstand."
+      "t": "De grondcurven volgden de referenties niet waarnaar ze verwezen. Zachte klei liet de J-term van Matlock weg (uiterste weerstand een derde tot de helft te laag dicht bij het oppervlak); zand gebruikte altijd de cyclische factor A = 0,9 en een getrapte k-tabel; stijve klei sprong bij y50 van de halve naar de volle weerstand en viel daarna terug naar 70 %. De t-z- en q-z-curven (alleen rekenkern en WASM) misten de schaftomtrek en het puntoppervlak. Het betreft PRO → Geavanceerd → Grond-constructie-interactie. Het paneel vraagt nu om J en de belasting van het zand, en de rekenkern weigert een curve waarvan een invoer ontbreekt in plaats van die aan te nemen. Wat je moet doen: voer die modellen opnieuw uit en controleer doorbuigingen en momenten van palen opnieuw. Controleer bij t-z en q-z ook de axiale zetting, schachtweerstand en puntweerstand."
     },
     {
       "k": "ext",
@@ -1586,7 +1586,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "De kabelanalyse gebruikte de modulus van Ernst, de raaklijn van de koordewet van een kabel die onder zijn eigen gewicht hangt, alsof het een secant vanaf het rechte koorde was. Doorhang neemt koordelengte in beslag, dus een kabel heeft voor een gegeven rek meer trek nodig dan EA·ε, niet minder. Waar evenwicht alleen de kabelkracht bepaalt, was de trek juist; waar de kabel de belasting deelt met andere staven (een mast met tuidraden, een kabel die een raamwerk verbindt) kreeg de kabel te weinig trek en de staven ernaast te veel: in de testmast 4.34 kN in plaats van 5.18 kN, en bij kleinere belastingen convergeerde de iteratie niet. In de app raakt het 3D-modellen met staven met gedrag “kabel” en een materiaal met dichtheid."
+      "t": "De kabelanalyse gebruikte de modulus van Ernst, de raaklijn van de koordewet van een kabel die onder zijn eigen gewicht hangt, alsof het een secant vanaf het rechte koorde was. Doorhang neemt koordelengte in beslag, dus een kabel heeft voor een gegeven rek meer trek nodig dan EA·ε, niet minder. Waar evenwicht alleen de kabelkracht bepaalt, was de trek juist; waar de kabel de belasting deelt met andere staven (een mast met tuidraden, een kabel die een raamwerk verbindt) kreeg de kabel te weinig trek en de staven ernaast te veel: in de testmast 4,34 kN in plaats van 5,18 kN, en bij kleinere belastingen convergeerde de iteratie niet. In de app raakt het 3D-modellen met staven met gedrag “kabel” en een materiaal met dichtheid. Hier gebruikt ε = (Lch − L₀)/L₀ de koorde Lch van uiteinde tot uiteinde en de spanningsloze lengte L₀. De materiaalrek wordt langs de kabel gemeten."
     },
     {
       "k": "ul",

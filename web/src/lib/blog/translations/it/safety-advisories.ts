@@ -1264,7 +1264,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-132",
-          "I progetti Basic riaperti senza un piano di disegno salvato potevano essere calcolati nel piano errato. Verifica il piano previsto, le direzioni dei carichi e gli appoggi, quindi ripeti le analisi, le combinazioni e le verifiche di progetto interessate.",
+          "I progetti Base riaperti senza un piano di disegno salvato potevano essere calcolati nel piano errato. Verifica il piano previsto, le direzioni dei carichi e gli appoggi, quindi ripeti le analisi, le combinazioni e le verifiche di progetto interessate.",
           "Alta",
           "Prossimo rilascio dopo la 0.6.4"
         ]

@@ -77,13 +77,13 @@ const body: PostBody = {
         [
           "SA-2026-043",
           "32",
-          "Harmonische analyse verloor de correctie van de weggelaten eigenvormen wanneer één eigenvorm veel slapper was dan de rest: 79 keer ernaast bij 2.3 Hz in een voorbeeld",
+          "Harmonische analyse verloor de correctie van de weggelaten eigenvormen wanneer één eigenvorm veel slapper was dan de rest: 79 keer ernaast bij 2,3 Hz in een voorbeeld",
           "Hoog"
         ],
         [
           "SA-2026-035",
           "—",
-          "Een 3D-naar-2D-snede liet staven buigen om de verkeerde doorsnedeas: een Y–Z-portaal 13.5 keer te stijf",
+          "Een 3D-naar-2D-snede liet staven buigen om de verkeerde doorsnedeas: een Y–Z-portaal 13,5 keer te stijf",
           "Hoog"
         ],
         [
@@ -131,7 +131,7 @@ const body: PostBody = {
         "Herhaalde eigenwaarden behouden hun multipliciteit, en statische en modale resultaten controleren hun eigen evenwicht en orthogonaliteit voordat ze worden getoond.",
         "In Basic splitsen P-Δ en de kritieke last elke staaf in elementen, sluit plastisch bezwijken scharnieren die ontlasten, en neemt de invloedslijn van het buigend moment een doorbuigend moment als positief, net als elk ander moment in Basic.",
         "Een toetsing die niet kan worden geëvalueerd, wordt geweigerd in plaats van te voldoen, en een slappe maar echte knooprotatie wordt niet langer vergrendeld wanneer het model een veel stijver deel heeft.",
-        "Lineaire analyse waarschuwt wanneer een rotatie 0.1 rad overschrijdt, ook binnen de overspanning van een staaf (inclusief de helling die afschuifvervorming aan de as toevoegt en de kromming van een temperatuurgradiënt bij een vrijgemaakt uiteinde, #1569) en op de eigen verplaatsingen van een combinatie, en wanneer drukkracht de momenten met meer dan 10 % kan versterken; zolang deze versterkingswaarschuwing actief is, toont Stabileo geen CIRSOC 301-toetsresultaten. Waar een rotatie wordt gewaarschuwd, voer je een geometrisch niet-lineaire analyse (grote rotaties) uit; waar de versterking wordt gewaarschuwd, een P-Δ- of andere tweede-orde-analyse."
+        "Lineaire analyse waarschuwt wanneer een rotatie 0,1 rad overschrijdt, ook binnen de overspanning van een staaf (inclusief de helling die afschuifvervorming aan de as toevoegt en de kromming van een temperatuurgradiënt bij een vrijgemaakt uiteinde, #1569) en op de eigen verplaatsingen van een combinatie, en wanneer drukkracht de momenten met meer dan 10 % kan versterken; zolang deze versterkingswaarschuwing actief is, toont Stabileo geen CIRSOC 301-toetsresultaten. Waar een rotatie wordt gewaarschuwd, voer je een geometrisch niet-lineaire analyse (grote rotaties) uit; waar de versterking wordt gewaarschuwd, een P-Δ- of andere tweede-orde-analyse."
       ]
     },
     {
@@ -145,7 +145,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Geweigerd: de 2D-factor voor plastisch bezwijken, die tot 4.6 keer kan veranderen met de nummering, de richting van staven en de eenheden (#758); een knikfactor buiten de grenzen van zijn eigen certificaat (#741); MITC4-schalen op vervormde elementennetten onder aanzienlijke buiging in het vlak (#798); en MITC4- en MITC9-schalen op gedraaide geometrie (#1057).",
+        "Geweigerd: de 2D-factor voor plastisch bezwijken, die tot 4,6 keer kan veranderen met de nummering, de richting van staven en de eenheden (#758); een knikfactor buiten de grenzen van zijn eigen certificaat (#741); MITC4-schalen op vervormde elementennetten onder aanzienlijke buiging in het vlak (#798); en MITC4- en MITC9-schalen op gedraaide geometrie (#1057).",
         "Gewaarschuwd: onder andere tijdsdomeinanalyse, 3D modale superpositie, bijna singuliere modellen, contact, materieel niet-lineaire analyse en verbindingen met ongelijke stijfheden.",
         "Behalve wat het weigert, verandert de beperking één getal: de 2D-reactie van een scharnierende oplegging die ook een veer in de vastgehouden richting draagt, bevat nu de kracht van die veer. Elke andere waarde van de 145.515 in het resultatencorpus is identiek."
       ]

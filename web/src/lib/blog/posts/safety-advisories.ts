@@ -386,7 +386,7 @@ export const safetyAdvisories: Post = {
         {
           k: 'ul',
           items: [
-            'Cómo saber si te afecta: usaste el factor de pandeo 3D o el análisis P-Delta 3D en estructuras con secciones abiertas de pared delgada y poca rigidez torsional: cruciformes, ángulos simples o dobles, tes, canales. Las secciones doble te con simetría doble, en las que gobierna la flexión, no están afectadas. La resistencia torsional calculada de forma independiente (CIRSOC 301 E.4) se conserva. Repetí los análisis P-Delta 3D afectados y las verificaciones que usan sus solicitaciones.',
+            'Cómo saber si te afecta: usaste el factor de pandeo 3D o el análisis P-Delta 3D en estructuras con secciones abiertas de pared delgada y poca rigidez torsional: cruciformes, ángulos simples o dobles, tes, canales. Las secciones doble te con simetría doble, en las que gobierna la flexión, no están afectadas. La resistencia al pandeo torsional calculada de forma independiente (CIRSOC 301 E.4) se conserva. Repetí los análisis P-Delta 3D afectados y las verificaciones que usan sus solicitaciones.',
             'Qué hacer: volvé a resolver en stabileo.com los modelos afectados y compará con los resultados que ya usaste. La alternativa que este aviso daba antes de la corrección ya no corresponde.',
             'Estado: corregido en stabileo.com el 21 de octubre de 2026.',
           ],
@@ -802,7 +802,7 @@ export const safetyAdvisories: Post = {
         {
           k: 'ul',
           items: [
-            'How to tell if you are affected: you used the 3D buckling factor or 3D P-Delta for structures with open thin-walled sections of low torsional stiffness: cruciforms, single or double angles, tees, channels. Doubly symmetric I-sections, where flexural buckling governs, are not affected. Only the independently calculated torsional resistance (CIRSOC 301 E.4) is unaffected. Rerun affected 3D P-Delta analyses and every check using their member demands.',
+            'How to tell if you are affected: you used the 3D buckling factor or 3D P-Delta for structures with open thin-walled sections of low torsional stiffness: cruciforms, single or double angles, tees, channels. Doubly symmetric I-sections, where flexural buckling governs, are not affected. The independently calculated torsional-buckling resistance (CIRSOC 301 E.4) is unaffected. Rerun affected 3D P-Delta analyses and every check using their member demands.',
             'What to do: re-solve the affected models on stabileo.com and compare with the results you already used. The workaround this advisory gave before the fix no longer applies.',
             'Status: fixed on stabileo.com on 21 October 2026.',
           ],

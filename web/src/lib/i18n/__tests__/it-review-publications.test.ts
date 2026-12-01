@@ -104,7 +104,7 @@ for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'
 it.each([
   ['en', 'on the safe side'], ['es', 'del lado seguro'], ['pt', 'a favor da segurança'],
   ['de', 'auf der sicheren Seite'], ['fr', 'du côté de la sécurité'], ['tr', 'güvenli tarafta'],
-  ['hu', 'a biztonság javára'], ['it', 'a favore di sicurezza'], ['zh', '偏安全'],
+  ['hu', 'a biztonság javára'], ['it', 'a favore di sicurezza'], ['zh', '偏安全'], ['nl', 'aan de veilige kant'],
 ] as const)('known wrong result: #2595 — %s qualifies the Case 17 approximation', (locale, claim) => {
   const text = allDictFor(locale)['steel.b41.c17'];
   expect(text).toContain('hc/hp');

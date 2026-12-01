@@ -108,7 +108,7 @@ it.each([
   [STRINGS.nl.springsStripSeries, "Stabileo: lineaire strip van 13 × 52"],
   [STRINGS.nl.hybridModel, "Als het geschiedenisveld is ingeschakeld, wordt H bij elke stap"],
   [FIELD_NAMES.nl['limit-analysis'], "Grenslastanalyse en metselwerk"],
-  [riser.nl.method, "zodat Newton lokaal kwadratisch kan convergeren nabij een reguliere oplossing op een gladde tak met ongewijzigde contact- en wrijvingstoestand"],
+  [riser.nl.method, "De kwadratische convergentie van Newton is lokaal en vereist een regulier evenwicht met een niet-singuliere tangent, zonder overgangen in contact of wrijving"],
   [teAt({ key: 'svc.engine.axialJointMechanism', params: { node: 1 } }, 'nl'), "of de kinematische rand- en koppelvoorwaarden te schenden"],
   [changelog, "alleen de beschikbare snedekrachten en momenten te toetsen"],
   [changelog, "de ontbrekende verhindering van starre rotatie in het vlak"],

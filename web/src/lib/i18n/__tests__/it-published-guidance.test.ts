@@ -68,7 +68,7 @@ it.each([
   ["safety-advisories", "SA-2026-061 — Correzione della PR #1952 pubblicata nella 0.6.0."],
   ["safety-advisories", "SA-2026-063 — Correzione della PR #2009 pubblicata nella 0.6.0."],
   ["stabileo-0-6-1", "Verificale indipendentemente o riesegui le verifiche con la 0.6.2"],
-  ["same-model-same-numbers", "SA-2026-035 ricrea il taglio 2D dal modello 3D originale e per SA-2026-039 reimporta"],
+  ["same-model-same-numbers", "SA-2026-035 ricrea il ritaglio 2D dal modello 3D originale e per SA-2026-039 reimporta"],
   ["when-results-change", "Sotto il peso proprio la compressione è massima all’incastro e il fattore era troppo basso"],
   ["torsion-bredt-saint-venant", "Bredt approssima la tensione media"],
   ["the-determinism-boundary", "ΣR + ΣF_applicate = 0"],
@@ -101,7 +101,7 @@ it.each([
 
 it.each([
   ["cusp", feher.it.cusp, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
-  ["limits", feher.it.limits, "senza escludere altri equilibri"],
+  ["limits", feher.it.limits, "non trovare un equilibrio vicino non dimostra una piega né esclude altri equilibri"],
   ["interactive", feher.it.interactive, "il calcolo riparte quando confermi la modifica"],
   ["interactive", feher.it.interactive, "il solutore non trova un equilibrio vicino. Una possibile piega spiegherebbe l’arresto"],
   ["why", JSON.stringify(feher.it.why.items), "EA resta finito e la deformazione assiale misurata"],
