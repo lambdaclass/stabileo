@@ -1800,7 +1800,7 @@
           canSolve={proPanelRef?.canSolve() ?? false}
           canReport={proPanelRef?.canReport() ?? false}
           isSolving={proPanelRef?.isSolving() ?? false}
-          errorCount={proPanelRef?.errorCount() ?? 0}
+          errorCount={proPanelRef?.errorCount() ?? null}
           proPanel={uiStore.proActiveTab}
           onOpenProject={() => { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }}
         />

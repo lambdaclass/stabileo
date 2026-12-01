@@ -8,6 +8,12 @@ export const meshProgress = $state<{ now: { phase: 'planning' | 'meshing'; done:
 const running = $derived(!!meshProgress.now);
 export const meshRunning = (): boolean => running;
 
+/** `count` as last read outside a plate-mesh run; null while a run holds it and it was never read. */
+export function heldWhileMeshing(count: () => number): () => number | null {
+  let last: number | null = null;
+  return () => (__PUBLIC_FEATURES__.proPlatesUnified && meshRunning() ? last : (last = count()));
+}
+
 export function setMeshProgress(phase: 'planning' | 'meshing', done: number, total: number, why: MeshProgressFor = 'analysis'): void {
   meshProgress.now = { phase, done, total, for: why };
 }

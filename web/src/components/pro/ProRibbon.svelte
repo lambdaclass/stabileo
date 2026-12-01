@@ -61,7 +61,7 @@
     canReport: boolean;
     isSolving: boolean;
     /** Model checks that must be cleared before solving. */
-    errorCount: number;
+    errorCount: number | null;
     /** Which right-panel view is open, so Project can light up. */
     proPanel: string | null;
     onOpenProject: () => void;
@@ -201,7 +201,7 @@
   );
 
   const badges = $derived.by((): Record<string, Badge> => ({
-    model: modelStore.nodes.size === 0
+    model: modelStore.nodes.size === 0 || errorCount === null
       ? null
       : errorCount > 0
         ? { tone: 'danger', text: String(errorCount) }
