@@ -129,14 +129,19 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';
 
-function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+export function plateMeshInventoryHolds(model: PlateAnalysisModel, group: PlateGroup): boolean {
   const surface = plateSurfaceOf(group);
-  if (!surface) return 'invalid';
+  if (!surface) return false;
   const { quads = [], plates = [] } = group.members ?? {};
   if (!Array.isArray(quads) || !Array.isArray(plates)
-    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return 'invalid';
-  const count = quads.length + plates.length;
-  if (surface.meshed && surface.meshed.cells !== count) return 'invalid';
+    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return false;
+  return !surface.meshed || surface.meshed.cells === quads.length + plates.length;
+}
+
+function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+  const surface = plateSurfaceOf(group);
+  if (!surface || !plateMeshInventoryHolds(model, group)) return 'invalid';
+  const count = (group.members?.quads?.length ?? 0) + (group.members?.plates?.length ?? 0);
   const mesh = plateMeshFeatures(model, group, surface.mesh);
   if (mesh.refused) return mesh.refused;
   if (!count || !surface.meshed) return 'unmeshed';

@@ -2,7 +2,7 @@ import { physicalFootprintGrid } from '../model/building/physical-footprint-grid
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
 import { unifiedPlates } from '../features';
-import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, type PlateStatus } from '../model/physical/plate-analysis';
+import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, type PlateStatus } from '../model/physical/plate-analysis';
 import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-refusal';
 /**
  * Physical plates in the model (`model/physical/plate.ts`): made from an outline, meshed on demand
@@ -331,7 +331,7 @@ export function plateStatus(id: number): PlateStatus {
   else {
     const f = featuresOf(e);
     const shells = (e.group.members.quads?.length ?? 0) + (e.group.members.plates?.length ?? 0);
-    if (!f) s = 'invalid';
+    if (!f || !plateMeshInventoryHolds(modelStore.model, e.group)) s = 'invalid';
     else if (!e.surface.meshed || shells === 0) s = 'unmeshed';
     else s = signatureOf(e, f, specOf(e)) === storedKey(e.surface.meshed) && (e.surface.meshed.original || !meshHangsNeighbours(e, f)) ? 'current' : 'stale';
   }
