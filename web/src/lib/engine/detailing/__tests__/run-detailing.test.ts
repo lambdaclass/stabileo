@@ -447,3 +447,33 @@ it('known wrong result: #2670 uses each solved shear with its own axial force fo
   solved.comboResults.push(low);
   expect(note()).toBe(alone);
 });
+
+describe('a cutoff under torsion below φTth (§9.5.4.1, §22.7.1.1)', () => {
+  const phiTth = 0.75 * 0.083 * Math.sqrt(25) * 1000 * (0.3 * 0.6) ** 2 / (2 * (0.3 + 0.6));
+  function withTorsion(torsion: number) {
+    const model = scenario();
+    for (const s of model.contexts.get(12)!.stations!.comboResults[0]!.stations) s.torsion = torsion;
+    const assemblies = runDetailing(model).assemblies;
+    return {
+      refused: assemblies.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified').map(u => u.params?.x).sort(),
+      cuts: assemblies.flatMap(a => a.provenance.trace).filter(note => /^(Corte|Armadura superior)/.test(note)),
+    };
+  }
+
+  it.skip('known wrong result: #2670 reads a solver-noise torsion as none: the cuts keep the proof they have without it', () => {
+    const none = withTorsion(0);
+    expect(none.refused).toEqual([]);
+    expect(none.cuts.some(note => note.includes('Corte derecho') && note.includes('§9.7.3.5(a)'))).toBe(true);
+    expect(withTorsion(0.001)).toEqual(none);
+    expect(withTorsion(-0.001)).toEqual(none);
+    expect(withTorsion(0.99 * phiTth)).toEqual(none);
+  });
+
+  it('refuses the tension-zone cuts once torsion reaches φTth, in either sense', () => {
+    for (const torsion of [phiTth * 1.0001, -phiTth * 1.0001, 4 * phiTth]) {
+      const { refused, cuts } = withTorsion(torsion);
+      expect(refused).toEqual(expect.arrayContaining(['0.723', '5.277']));
+      expect(cuts.some(note => note.includes('§9.7.3.5(a)'))).toBe(false);
+    }
+  });
+});
