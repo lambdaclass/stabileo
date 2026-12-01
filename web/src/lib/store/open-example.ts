@@ -19,18 +19,40 @@ async function engineReady(): Promise<boolean> {
 
 /**
  * An example from another mode turns the tab to that mode, or opens a tab of its own when this one
- * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched.
+ * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
+ * and an example that does not load leaves the tab and the mode as they were.
  */
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
-  examplesUi.close();
+  const origin = tabManager.activeTabId;
   if (target === 'pro' && !(await engineReady())) return false;
+  if (tabManager.activeTabId !== origin) return false;
+  examplesUi.close();
   clearPhoneSheet();
-  if (opensElsewhere(target)) tabManager.createTab();
+  const was = { analysisMode: uiStore.analysisMode, proPanelVisible: uiStore.proPanelVisible };
+  const created = opensElsewhere(target);
+  if (created) tabManager.createTab();
+  const opened = tabManager.activeTabId;
   if (target === 'pro' && uiStore.appMode !== 'pro') {
     uiStore.analysisMode = 'pro';
     uiStore.proPanelVisible = true;
   }
-  return load();
+  let loaded = false;
+  try {
+    loaded = await load();
+  } finally {
+    if (!loaded) undo(created ? opened : null, origin, was);
+  }
+  return loaded;
+}
+
+function undo(opened: string | null, origin: string | null, was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean }): void {
+  if (opened && origin && opened !== origin) {
+    tabManager.switchTab(origin);
+    tabManager.discardTab(opened);
+    return;
+  }
+  uiStore.analysisMode = was.analysisMode;
+  uiStore.proPanelVisible = was.proPanelVisible;
 }
 
 export function holdsAnotherMode(target: ExampleShelf): boolean {

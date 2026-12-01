@@ -162,7 +162,7 @@ describe('each entry point, with the engine down', () => {
       expect(tabManager.activeTabId).toBe(active);
       expect(uiStore.analysisMode).toBe('3d');
       expect(uiStore.proPanelVisible).toBe(false);
-      expect(uiStore.toasts.map((n) => n.type)).toEqual(['error']);
+      expect(uiStore.toasts.map((n) => [n.type, n.message])).toEqual([['error', t('engine.unavailable')]]);
     }
     modeLock.locked = false;
   });

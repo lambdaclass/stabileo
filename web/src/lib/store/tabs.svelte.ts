@@ -563,6 +563,12 @@ function createTabManager() {
     closeTab(id: string): void {
       if (tabs.length <= 1) return; // can't close last tab
       if (!confirm(t('tabs.closeConfirm'))) return;
+      this.discardTab(id);
+    },
+
+    /** Drop a tab nothing was done in yet, without asking. */
+    discardTab(id: string): void {
+      if (tabs.length <= 1) return;
 
       const idx = tabs.findIndex(t => t.id === id);
       if (idx === -1) return;
