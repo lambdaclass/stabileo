@@ -63,6 +63,9 @@ it('an undo after the first slice takes back the whole remesh of the plates shar
   const r = await applyPlateMeshesAsync(plans, (done) => { if (done > 0 && !undone) { undone = true; historyStore.undo(); } }, 0);
   expect(undone).toBe(true);
   expect(r.refused.map((x) => x.reason)).toContain('interrupted');
+  expect(r.refused.map((x) => x.id).sort()).toEqual([...ids].sort());
+  expect(r.plates).toBe(0);
+  expect(r.cells).toBe(0);
   expect(sharedEdge(ids[0]!).length).toBe(3);
   expect(sharedEdge(ids[1]!)).toEqual(sharedEdge(ids[0]!));
   historyStore.redo();
@@ -107,4 +110,34 @@ it('a read right after an edit between slices applies none of the plates planned
   expect(fingerprint([ids[2]!])).toEqual(apart);
   expect(r.refused).toEqual([{ id: ids[2], reason: 'interrupted' }]);
   expect(r.plates).toBe(2);
+});
+
+it('an edit and then two undos between slices report none of the plates the second undo took back', async () => {
+  const ids = slabs();
+  const found = fingerprint(ids);
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  let added = -1;
+  const r = await applyPlateMeshesAsync(plans, (done) => {
+    if (done > 0 && added < 0) { added = modelStore.addNode(50, 50, 0); historyStore.undo(); historyStore.undo(); }
+  }, 0);
+  expect(added).toBeGreaterThan(0);
+  expect(fingerprint(ids)).toEqual(found);
+  expect(r.plates).toBe(0);
+  expect(r.cells).toBe(0);
+  expect(r.refused.map((x) => x.id).sort()).toEqual([...ids].sort());
+  expect(r.refused.every((x) => x.reason === 'interrupted')).toBe(true);
+});
+
+it('an edit and then one undo between slices still reports the plates whose meshes the undo kept', async () => {
+  const ids = slabs();
+  const plans = ids.map((id) => planPlateMesh(id, { size: 0.5, element: 'quad' })!);
+  let added = -1;
+  const r = await applyPlateMeshesAsync(plans, (done) => {
+    if (done > 0 && added < 0) { added = modelStore.addNode(50, 50, 0); historyStore.undo(); }
+  }, 0);
+  expect(added).toBeGreaterThan(0);
+  expect(sharedEdge(ids[0]!).length).toBe(7);
+  expect(r.plates).toBe(2);
+  expect(r.cells).toBe(ids.slice(0, 2).reduce((n, id) => n + plateEntry(id)!.group.members.quads!.length + (plateEntry(id)!.group.members.plates?.length ?? 0), 0));
+  expect(r.refused).toEqual([{ id: ids[2], reason: 'interrupted' }]);
 });

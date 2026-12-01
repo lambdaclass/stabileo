@@ -1344,6 +1344,12 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     report.keptNodes += removePlateMesh(planned.id, false, preserve).keptNodes;
   };
   const cellsOf = new Map<number, number>();
+  const placed = new Map<number, string>();
+  const meshKey = (quads: readonly number[] = [], plates: readonly number[] = []) => `${quads.join(',')}|${plates.join(',')}`;
+  const count = () => {
+    report.plates = cellsOf.size;
+    report.cells = [...cellsOf.values()].reduce((a, b) => a + b, 0);
+  };
   const meshOne = (p: ReadyPlateMesh, byShell: ReturnType<typeof shellAreaLoads>) => {
     const e = plateEntry(p.id);
     if (!e) return;
@@ -1378,8 +1384,8 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       supportIds: supports.map(support => support.id),
     } : {}) } }));
     cellsOf.set(p.id, r.quads.length + r.plates.length);
-    report.plates = cellsOf.size;
-    report.cells = [...cellsOf.values()].reduce((a, b) => a + b, 0);
+    placed.set(p.id, meshKey(r.quads, r.plates));
+    count();
     if (!meshed.includes(p.id)) meshed.push(p.id);
   };
   let sprung = 0;
@@ -1417,7 +1423,17 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
   const asPlanned = () => ok.every((p) => { const e = plateEntry(p.id); return !e || localLoadsOn(e) <= p.localLoads; });
   const refuseAll = () => { for (const p of ok) report.refused.push({ id: p.id, reason: 'interrupted' }); return report; };
   const settled = (done: number) => closes[done]!;
-  return { report, ok, applySlice, settled, asPlanned, refuseAll };
+  const interrupt = () => {
+    for (const id of [...cellsOf.keys()]) {
+      const m = plateEntry(id)?.group.members;
+      if (!m || meshKey(m.quads, m.plates) !== placed.get(id)) cellsOf.delete(id);
+    }
+    count();
+    const refused = new Set(report.refused.map((r) => r.id));
+    for (const p of ok) if (!cellsOf.has(p.id) && !refused.has(p.id)) report.refused.push({ id: p.id, reason: 'interrupted' });
+    return report;
+  };
+  return { report, ok, applySlice, settled, asPlanned, refuseAll, interrupt };
 }
 
 /** Put the planned meshes in, replacing each plate's old one, as one undo step. */
@@ -1486,8 +1502,11 @@ async function applyMeshingRunAsync({ run, revision }: AsyncMeshingRun, onProgre
   if (!run.ok.length) return run.report;
   const at: RunProgress = { done: 0, before: revision };
   const release = modelStore.untilSettled((why) => {
-    if (at.applying || at.done === 0) { if (why === 'restore') at.restored = true; return; }
-    if (changedSince(at)) { at.cancelled = true; return; }
+    if (at.applying || at.done === 0 || changedSince(at)) {
+      if (why === 'restore') at.restored = true;
+      if (!at.applying && at.done > 0) at.cancelled = true;
+      return;
+    }
     if (why === 'restore') at.restored = true;
     const complete = why === 'read';
     if (complete ? at.done === run.ok.length : run.settled(at.done)) return;
@@ -1505,10 +1524,7 @@ async function sliceMeshingRun(run: ReturnType<typeof meshingRun>, at: RunProgre
   onProgress?.(0, run.ok.length);
   while (at.done < run.ok.length) {
     await nextFrame();
-    if (changedSince(at)) {
-      for (const p of run.ok.slice(at.restored ? 0 : at.done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
-      return run.report;
-    }
+    if (changedSince(at)) return run.interrupt();
     if (at.done === run.ok.length) return run.report;
     const first = at.done === 0;
     if (first && !run.asPlanned()) return run.refuseAll();
