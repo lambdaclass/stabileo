@@ -17100,6 +17100,7 @@ const tr: Translations = {
   "rcSheets.u.footWinklerContact": "Elastik zemin üzerindeki şerit: doğrulanmadı, zeminle teması oturmuyor (tamamen kalkıyor veya iterasyonlar yakınsamıyor)",
   "rcSheets.u.pileBarAnchor": "Kazık çekmesi için kazık donatısının başlığa ankrajı: doğrulanmadı",
   "rcSheets.u.footStripPlaced": "Şerit donatısı: doğrulanmadı, şerit yalnızca hasırların metre başına payıyla sağlıyor, içinde kalan çubuklarla sağlamıyor",
+  "rcSheets.ec2.u.skinNotDrawn": "Gövde donatısı: doğrulanmadı, çizimlerde ve donatı metrajında yer almıyor",
   "rcSheets.ec2.u.punchEdgeMoment": "Aktarılan momentli kenar veya köşe kolonunda zımbalama: doğrulanmadı, β kenar veya köşe çevresiyle değil, iç kolonun u1/W1 değeriyle hesaplanıyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",

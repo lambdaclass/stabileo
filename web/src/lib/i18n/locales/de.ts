@@ -17099,6 +17099,7 @@ const de: Translations = {
   "rcSheets.u.footWinklerContact": "Streifen auf elastischer Bettung: nicht nachgewiesen, der Bodenkontakt stellt sich nicht ein (er hebt vollständig ab oder die Iteration konvergiert nicht)",
   "rcSheets.u.pileBarAnchor": "Verankerung der Pfahlbewehrung in der Pfahlkopfplatte für den Pfahlzug: nicht nachgewiesen",
   "rcSheets.u.footStripPlaced": "Bewehrung des Streifens: nicht nachgewiesen, der Streifen besteht nur mit seinem Anteil der Matten je Meter, nicht mit den Stäben, die in ihm liegen",
+  "rcSheets.ec2.u.skinNotDrawn": "Oberflächenbewehrung: nicht nachgewiesen, sie fehlt in den Plänen und in der Biegeliste",
   "rcSheets.ec2.u.punchEdgeMoment": "Durchstanzen an einer Rand- oder Eckstütze mit übertragenem Moment: nicht nachgewiesen, β wird mit u1/W1 der Innenstütze statt mit dem Rand- oder Eckrundschnitt ermittelt",
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",

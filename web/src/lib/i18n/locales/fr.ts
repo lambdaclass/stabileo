@@ -17099,6 +17099,7 @@ const fr: Translations = {
   "rcSheets.u.footWinklerContact": "Bande sur sol élastique : non vérifiée, son contact avec le sol ne se stabilise pas (elle se soulève entièrement ou les itérations ne convergent pas)",
   "rcSheets.u.pileBarAnchor": "Ancrage des barres du pieu dans la semelle pour la traction du pieu : non vérifié",
   "rcSheets.u.footStripPlaced": "Armatures de la bande : non vérifiées, la bande passe seulement avec sa part des treillis par mètre et non avec les barres qui se trouvent à l'intérieur",
+  "rcSheets.ec2.u.skinNotDrawn": "Armatures de peau : non vérifiées, elles ne figurent ni sur les plans ni dans la nomenclature",
   "rcSheets.ec2.u.punchEdgeMoment": "Poinçonnement d'un poteau de rive ou d'angle sous moment transmis : non vérifié, son β est lu avec u1/W1 du poteau intérieur, et non sur le contour de rive ou d'angle",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",

@@ -16838,6 +16838,7 @@ const zh: Translations = {
   "rcSheets.u.footWinklerContact": "弹性地基上的条带：未验算，其与地基的接触状态不收敛（完全脱开或迭代不收敛）",
   "rcSheets.u.pileBarAnchor": "桩受拉时桩身钢筋锚入承台：未验算",
   "rcSheets.u.footStripPlaced": "条带钢筋：未验算，条带仅按每米钢筋网分摊面积满足要求，按其内实际布置的钢筋不满足",
+  "rcSheets.ec2.u.skinNotDrawn": "表层钢筋：未验算，未出现在图纸和钢筋表中",
   "rcSheets.ec2.u.punchEdgeMoment": "传递弯矩作用下边柱或角柱的冲切：未验算，其 β 按内柱的 u1/W1 计算，而非按边柱或角柱周长",
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",

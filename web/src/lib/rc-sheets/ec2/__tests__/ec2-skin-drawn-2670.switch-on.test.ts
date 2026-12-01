@@ -30,7 +30,7 @@ const beam = (h: number): BeamDemand => {
 const labels = (r: { verifications: Array<{ label: string; ok: boolean }> }) => r.verifications.map((v) => [v.label, v.ok] as const);
 
 describe('#2670 EC2 skin reinforcement the drawings and the schedule do not carry', () => {
-  it.skip.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('known wrong result: #2670: %s: a 1.2 m deep beam asks for skin bars and fails them as not on the drawings', (_n, set) => {
+  it.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('%s: a 1.2 m deep beam asks for skin bars and fails them as not on the drawings', (_n, set) => {
     const r = makeBeamRow(set)(beam(1.2), ctx, undefined, f);
     expect(r.req.skin).not.toBeNull();
     expect(labels(r)).toContainEqual(['rcSheets.ec2.u.skinNotDrawn', false]);
@@ -43,7 +43,7 @@ describe('#2670 EC2 skin reinforcement the drawings and the schedule do not carr
     expect(r.verifications.some((v) => v.label === 'rcSheets.ec2.u.skinNotDrawn')).toBe(false);
   });
 
-  it.skip('known wrong result: #2670: the line reads in every offered locale', () => {
+  it('the line reads in every offered locale', () => {
     for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict['rcSheets.ec2.u.skinNotDrawn'], l).toBeTruthy();
   });
 });

@@ -16747,6 +16747,7 @@ const hu: Translations = {
   "rcSheets.u.footWinklerContact": "Rugalmas ágyazású sáv: nincs igazolva, a talajjal való érintkezése nem áll be (teljesen felemelkedik, vagy az iteráció nem konvergál)",
   "rcSheets.u.pileBarAnchor": "A cölöp betéteinek lehorgonyzása a fejgerendába a cölöp húzására: nincs igazolva",
   "rcSheets.u.footStripPlaced": "A sáv vasalása: nincs igazolva, a sáv csak a hálók méterenkénti részével felel meg, a benne fekvő betétekkel nem",
+  "rcSheets.ec2.u.skinNotDrawn": "Oldalvasalás: nincs igazolva, nem szerepel a rajzokon és a vasjegyzékben",
   "rcSheets.ec2.u.punchEdgeMoment": "Átszúródás szélső vagy sarokoszlopnál átadott nyomatékkal: nincs igazolva, a β a belső oszlop u1/W1 értékéből számolt, nem a szélső vagy sarok kerületből",
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",

@@ -17252,6 +17252,7 @@ const es: Record<string, string> = {
   "rcSheets.u.footWinklerContact": "Faja sobre suelo elástico: no verificada, su contacto con el suelo no se estabiliza (se despega por completo o las iteraciones no convergen)",
   "rcSheets.u.pileBarAnchor": "Anclaje de las barras del pilote en el cabezal para la tracción del pilote: no verificado",
   "rcSheets.u.footStripPlaced": "Armadura de la faja: no verificada, la faja verifica solo con su parte de las mallas por metro y no con las barras que caen dentro de ella",
+  "rcSheets.ec2.u.skinNotDrawn": "Armadura de piel: no verificada, no figura en los planos ni en la planilla de doblado",
   "rcSheets.ec2.u.punchEdgeMoment": "Punzonado en una columna de borde o de esquina con momento transferido: no verificado, su β se lee con u1/W1 de columna interior, no con el perímetro de borde o de esquina",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
