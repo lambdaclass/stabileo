@@ -99,16 +99,18 @@ describe('bulk removal', () => {
     expect(applyPlateMeshes([planPlateMesh(made.id)!]).refused).toEqual([]);
     const before = modelStore.snapshot(), count = modelStore.nodes.size;
     historyStore.clear();
-    const nodeMaps = new Set(), shellMaps = new Set();
-    const removeNode = modelStore.removeNode.bind(modelStore);
-    const removeShell = element === 'quad' ? modelStore.removeQuad.bind(modelStore) : modelStore.removePlate.bind(modelStore);
-    vi.spyOn(modelStore, 'removeNode').mockImplementation((id) => { nodeMaps.add(modelStore.nodes); removeNode(id); });
-    vi.spyOn(modelStore, element === 'quad' ? 'removeQuad' : 'removePlate').mockImplementation((id) => {
-      shellMaps.add(element === 'quad' ? modelStore.quads : modelStore.plates); removeShell(id);
-    });
+    const removeNodes = vi.spyOn(modelStore, 'removeNodes');
+    const removeShells = vi.spyOn(modelStore, 'removeShells');
+    const removeNode = vi.spyOn(modelStore, 'removeNode');
+    const removeOne = vi.spyOn(modelStore, element === 'quad' ? 'removeQuad' : 'removePlate');
+    const shells = element === 'quad' ? [...modelStore.quads.keys()] : [...modelStore.plates.keys()];
     expect(clearPlateMesh(made.id)).toEqual({ removedNodes: count - outline.length, keptNodes: 0 });
-    expect(nodeMaps.size).toBe(1);
-    expect(shellMaps.size).toBe(1);
+    expect(removeNodes).toHaveBeenCalledTimes(1);
+    expect(new Set(removeNodes.mock.calls[0]![0])).toEqual(new Set(before.nodes.map(([id]) => id).filter((id) => !outline.includes(id))));
+    expect(removeShells).toHaveBeenCalledTimes(1);
+    expect(removeShells.mock.calls[0]![0]).toEqual(element === 'quad' ? { quads: shells, plates: [] } : { quads: [], plates: shells });
+    expect(removeNode).not.toHaveBeenCalled();
+    expect(removeOne).not.toHaveBeenCalled();
     expect([...modelStore.nodes.keys()]).toEqual(outline);
     expect(modelStore.quads.size + modelStore.plates.size).toBe(0);
     const after = modelStore.snapshot();

@@ -1777,18 +1777,135 @@ function createModelStore() {
     model.loads = model.loads.filter(keep);
   }
 
-  function replaceInGroups(family: keyof GroupMembers, entityId: number, replacements: number[] = []): void {
+  function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
     let touched = false;
     for (const [gid, g] of model.groups) {
       const list = g.members[family];
-      if (!list || !list.includes(entityId)) continue;
-      model.groups.set(gid, {
-        ...g,
-        members: { ...g.members, [family]: list.flatMap((x) => x === entityId ? replacements : [x]) },
-      });
+      if (!list || !list.some((x) => ids.has(x))) continue;
+      model.groups.set(gid, { ...g, members: { ...g.members, [family]: list.filter((x) => !ids.has(x)) } });
       touched = true;
     }
     if (touched) model.groups = new Map(model.groups);
+  }
+
+  function removeElementsNow(ids: ReadonlySet<number>): void {
+    for (const id of ids) model.elements.delete(id);
+    model.elements = new Map(model.elements);
+    /*
+     * A group loses the member, and does not keep a dangling id.
+     *
+     * Element numbers are reused. A group still holding a deleted id would silently
+     * acquire whatever element takes that number next — the group would look intact and
+     * mean something else. Dropping the reference is the only reading that stays true.
+     *
+     * The group SURVIVES becoming empty rather than being deleted with its last member:
+     * it is something a user stated, and an empty group they can see is a fact, while a
+     * group that vanished is a question.
+     */
+    dropFromGroups('elements', ids);
+    for (const id of ids) replaceInSelfWeight(id);
+    // Every load on the member, a tendon too (`LOAD_TARGET`).
+    retainLoads((l) => { const m = loadMemberId(l); return m === undefined || !ids.has(m); });
+    // A footing SURVIVES the loss of its column: its node, its dimensions and its soil
+    // are all still there, and its bearing and thickness are still checkable. What it
+    // loses is the punching perimeter and the dowel geometry, so the reference is cleared
+    // and the footing reports those as unsupported rather than holding a dangling id that
+    // would later resolve to whatever element reuses the number.
+    let columnCleared = false;
+    const fm = new Map(authoredFootings);
+    for (const [fid, f] of fm) {
+      if (f.columnElementId === undefined || !ids.has(f.columnElementId)) continue;
+      const { columnElementId: _dropped, ...rest } = f;
+      fm.set(fid, { ...rest, revision: f.revision + 1 });
+      columnCleared = true;
+    }
+    if (columnCleared) authoredFootings = fm;
+  }
+
+  function removeNodesNow(ids: ReadonlySet<number>): void {
+    for (const id of ids) model.nodes.delete(id);
+    if (!_bulkMutating) model.nodes = new Map(model.nodes);
+    // Same reasoning as removeElement: node numbers are reused, so a group holding a
+    // deleted one would quietly come to mean a different node.
+    dropFromGroups('nodes', ids);
+    /*
+     * Through `removeElementsNow`, not a bare delete. The bare delete left the member's loads,
+     * its group membership and a footing's `columnElementId` pointing at an id the next
+     * member to be drawn would take.
+     */
+    const attached = new Set<number>();
+    for (const e of model.elements.values()) if (ids.has(e.nodeI) || ids.has(e.nodeJ)) attached.add(e.id);
+    if (attached.size) removeElementsNow(attached);
+    if (!_bulkMutating) model.elements = new Map(model.elements);
+    for (const [supId, sup] of model.supports) if (ids.has(sup.nodeId)) model.supports.delete(supId);
+    if (!_bulkMutating) model.supports = new Map(model.supports);
+    retainLoads((l) => { const n = loadNodeId(l); return n === undefined || !ids.has(n); });
+    // Cascade to connectors/constraints: a dangling node reference is worse
+    // than a missing entity — the engine silently skips it (zero stiffness)
+    // while the connectivity preflight keeps crediting it as an edge.
+    let connectorsChanged = false;
+    for (const [connId, conn] of model.connectors) {
+      if (ids.has(conn.nodeI) || ids.has(conn.nodeJ)) {
+        model.connectors.delete(connId);
+        connectorsChanged = true;
+      }
+    }
+    if (connectorsChanged) model.connectors = new Map(model.connectors);
+    // A footing exists to carry ONE node's reaction. Delete the node and the footing has
+    // no load, no punching perimeter and no position — it is not a footing any more, and
+    // keeping it would leave a dimensioned foundation in the schedule and on the plan
+    // under a column that is gone.
+    let footingsChanged = false;
+    for (const [fid, f] of authoredFootings) {
+      if (ids.has(f.nodeId)) { authoredFootings.delete(fid); footingsChanged = true; continue; }
+      // A combined or strip footing loses the node it also carried, and carries the rest; its revision counts each node it lost.
+      const lost = new Set(f.supportedNodeIds?.filter((n) => ids.has(n))).size;
+      if (lost) {
+        authoredFootings.set(fid, { ...f, supportedNodeIds: f.supportedNodeIds!.filter((n) => !ids.has(n)), revision: f.revision + lost });
+        footingsChanged = true;
+      }
+    }
+    if (footingsChanged) authoredFootings = new Map(authoredFootings);
+    // A point mass goes with its node, as a nodal load does: left, it named a number the next
+    // node drawn would take.
+    const pts = model.massSource?.points;
+    if (pts?.some((p) => ids.has(p.nodeId))) model.massSource = { ...model.massSource!, points: pts.filter((p) => !ids.has(p.nodeId)) };
+    const pruneConstraints = (arr: Constraint3D[]) => arr
+      .map((c): Constraint3D | null => {
+        if (c.type === 'diaphragm') {
+          if (ids.has(c.masterNode)) return null;
+          const slaves = c.slaveNodes.filter(n => !ids.has(n));
+          if (slaves.length === 0) return null;
+          return slaves.length === c.slaveNodes.length ? c : { ...c, slaveNodes: slaves };
+        }
+        if (c.type === 'linearMPC') {
+          // Removing one term changes the equation's meaning — drop it whole.
+          return c.terms.some(t => ids.has(t.nodeId)) ? null : c;
+        }
+        // rigidLink / equalDOF / eccentricConnection: master + single slave
+        return (ids.has(c.masterNode) || ids.has(c.slaveNode)) ? null : c;
+      })
+      .filter((c): c is Constraint3D => c !== null);
+    model.constraints = pruneConstraints(model.constraints);
+  }
+
+  function removeShellsNow(quads: ReadonlySet<number>, plates: ReadonlySet<number>): void {
+    if (quads.size) {
+      for (const id of quads) model.quads.delete(id);
+      dropFromGroups('quads', quads);
+      if (!_bulkMutating) model.quads = new Map(model.quads);
+      // Cascade to surface/thermal loads on these quads — otherwise the load
+      // dangles (still in the loads table, .ded and URL share) and is silently
+      // dropped at solve time (convertSurfaceLoad: `if (!quad) return out`).
+      retainLoads(l => !onShell(l, quads));
+    }
+    if (plates.size) {
+      for (const id of plates) model.plates.delete(id);
+      dropFromGroups('plates', plates);
+      if (!_bulkMutating) model.plates = new Map(model.plates);
+      // The loads on them go with them, as a quad's do.
+      retainLoads((l) => !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && plates.has(l.data.quadId) && l.data.on === 'plate'));
+    }
   }
 
   return {
@@ -3110,75 +3227,13 @@ function createModelStore() {
     },
 
     removeNode(id: number): void {
+      this.removeNodes([id]);
+    },
+
+    /** Nodes removed with everything that stands on them, in one pass over the model. */
+    removeNodes(ids: Iterable<number>): void {
       if (!_undoBatching) _pushUndo?.();
-      model.nodes.delete(id);
-      if (!_bulkMutating) model.nodes = new Map(model.nodes);
-      // Same reasoning as removeElement: node numbers are reused, so a group holding a
-      // deleted one would quietly come to mean a different node.
-      replaceInGroups('nodes', id);
-      /*
-       * Through `removeElement`, not a bare delete. The bare delete left the member's loads,
-       * its group membership and a footing's `columnElementId` pointing at an id the next
-       * member to be drawn would take.
-       */
-      const attached = [...model.elements.values()].filter((e) => e.nodeI === id || e.nodeJ === id).map((e) => e.id);
-      const outerBatching = _undoBatching;
-      _undoBatching = true;
-      try { for (const elemId of attached) this.removeElement(elemId); } finally { _undoBatching = outerBatching; }
-      if (!_bulkMutating) model.elements = new Map(model.elements);
-      for (const [supId, sup] of model.supports) {
-        if (sup.nodeId === id) {
-          model.supports.delete(supId);
-        }
-      }
-      if (!_bulkMutating) model.supports = new Map(model.supports);
-      retainLoads(l => loadNodeId(l) !== id);
-      // Cascade to connectors/constraints: a dangling node reference is worse
-      // than a missing entity — the engine silently skips it (zero stiffness)
-      // while the connectivity preflight keeps crediting it as an edge.
-      let connectorsChanged = false;
-      for (const [connId, conn] of model.connectors) {
-        if (conn.nodeI === id || conn.nodeJ === id) {
-          model.connectors.delete(connId);
-          connectorsChanged = true;
-        }
-      }
-      if (connectorsChanged) model.connectors = new Map(model.connectors);
-      // A footing exists to carry ONE node's reaction. Delete the node and the footing has
-      // no load, no punching perimeter and no position — it is not a footing any more, and
-      // keeping it would leave a dimensioned foundation in the schedule and on the plan
-      // under a column that is gone.
-      let footingsChanged = false;
-      for (const [fid, f] of authoredFootings) {
-        if (f.nodeId === id) { authoredFootings.delete(fid); footingsChanged = true; continue; }
-        // A combined or strip footing loses the node it also carried, and carries the rest.
-        if (f.supportedNodeIds?.includes(id)) {
-          authoredFootings.set(fid, { ...f, supportedNodeIds: f.supportedNodeIds.filter((n) => n !== id), revision: f.revision + 1 });
-          footingsChanged = true;
-        }
-      }
-      if (footingsChanged) authoredFootings = new Map(authoredFootings);
-      // A point mass goes with its node, as a nodal load does: left, it named a number the next
-      // node drawn would take.
-      const pts = model.massSource?.points;
-      if (pts?.some((p) => p.nodeId === id)) model.massSource = { ...model.massSource!, points: pts.filter((p) => p.nodeId !== id) };
-      const pruneConstraints = (arr: Constraint3D[]) => arr
-        .map((c): Constraint3D | null => {
-          if (c.type === 'diaphragm') {
-            if (c.masterNode === id) return null;
-            const slaves = c.slaveNodes.filter(n => n !== id);
-            if (slaves.length === 0) return null;
-            return slaves.length === c.slaveNodes.length ? c : { ...c, slaveNodes: slaves };
-          }
-          if (c.type === 'linearMPC') {
-            // Removing one term changes the equation's meaning — drop it whole.
-            return c.terms.some(t => t.nodeId === id) ? null : c;
-          }
-          // rigidLink / equalDOF / eccentricConnection: master + single slave
-          return (c.masterNode === id || c.slaveNode === id) ? null : c;
-        })
-        .filter((c): c is Constraint3D => c !== null);
-      model.constraints = pruneConstraints(model.constraints);
+      removeNodesNow(new Set(ids));
     },
 
     // ── Named groups ────────────────────────────────────────────────
@@ -3291,38 +3346,7 @@ function createModelStore() {
 
     removeElement(id: number): void {
       if (!_undoBatching) _pushUndo?.();
-      model.elements.delete(id);
-      model.elements = new Map(model.elements);
-      /*
-       * A group loses the member, and does not keep a dangling id.
-       *
-       * Element numbers are reused. A group still holding a deleted id would silently
-       * acquire whatever element takes that number next — the group would look intact and
-       * mean something else. Dropping the reference is the only reading that stays true.
-       *
-       * The group SURVIVES becoming empty rather than being deleted with its last member:
-       * it is something a user stated, and an empty group they can see is a fact, while a
-       * group that vanished is a question.
-       */
-      replaceInGroups('elements', id);
-      replaceInSelfWeight(id);
-      // Every load on the member, a tendon too (`LOAD_TARGET`).
-      const keepLoad = (l: Load) => loadMemberId(l) !== id;
-      retainLoads(keepLoad);
-      // A footing SURVIVES the loss of its column: its node, its dimensions and its soil
-      // are all still there, and its bearing and thickness are still checkable. What it
-      // loses is the punching perimeter and the dowel geometry, so the reference is cleared
-      // and the footing reports those as unsupported rather than holding a dangling id that
-      // would later resolve to whatever element reuses the number.
-      let columnCleared = false;
-      const fm = new Map(authoredFootings);
-      for (const [fid, f] of fm) {
-        if (f.columnElementId !== id) continue;
-        const { columnElementId: _dropped, ...rest } = f;
-        fm.set(fid, { ...rest, revision: f.revision + 1 });
-        columnCleared = true;
-      }
-      if (columnCleared) authoredFootings = fm;
+      removeElementsNow(new Set([id]));
     },
 
     /**
@@ -3355,14 +3379,13 @@ function createModelStore() {
     },
 
     removePlate(id: number): void {
+      this.removeShells({ plates: [id] });
+    },
+
+    /** Quads and triangular plates removed with the loads on them, in one pass over the model. */
+    removeShells(sel: { quads?: Iterable<number>; plates?: Iterable<number> }): void {
       if (!_undoBatching) _pushUndo?.();
-      model.plates.delete(id);
-      replaceInGroups('plates', id);
-      if (!_bulkMutating) model.plates = new Map(model.plates);
-      // The loads on it go with it, as a quad's do.
-      const keepLoad = (l: Load) =>
-        !((l.type === 'surface3d' || l.type === 'thermalQuad3d') && l.data.quadId === id && l.data.on === 'plate');
-      retainLoads(keepLoad);
+      removeShellsNow(new Set(sel.quads), new Set(sel.plates));
     },
 
     updatePlate(id: number, data: Partial<{ materialId: number; thickness: number }>): void {
@@ -3391,15 +3414,7 @@ function createModelStore() {
     },
 
     removeQuad(id: number): void {
-      if (!_undoBatching) _pushUndo?.();
-      model.quads.delete(id);
-      replaceInGroups('quads', id);
-      if (!_bulkMutating) model.quads = new Map(model.quads);
-      // Cascade to surface/thermal loads on this quad — otherwise the load
-      // dangles (still in the loads table, .ded and URL share) and is silently
-      // dropped at solve time (convertSurfaceLoad: `if (!quad) return out`).
-      const one = new Set([id]);
-      retainLoads(l => !onShell(l, one));
+      this.removeShells({ quads: [id] });
     },
 
     updateQuad(id: number, data: Partial<{ materialId: number; thickness: number }>): void {

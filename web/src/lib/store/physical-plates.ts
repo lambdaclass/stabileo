@@ -981,10 +981,9 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
       const given = spread.has(sp.id) ? sideTypeAt(e.surface.edgeSupports, sp.nodeId) : undefined;
       if (given !== undefined && plainSupport(sp.nodeId) === given) modelStore.removeSupport(sp.id);
     }
-    if (e.group.members.quads?.length || e.group.members.plates?.length) modelStore.bulkMutate(() => {
-      for (const q of e.group.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
-      for (const p of e.group.members.plates ?? []) if (modelStore.plates.has(p)) modelStore.removePlate(p);
-    });
+    const quads = (e.group.members.quads ?? []).filter((q) => modelStore.quads.has(q));
+    const plates = (e.group.members.plates ?? []).filter((p) => modelStore.plates.has(p));
+    if (quads.length || plates.length) modelStore.bulkMutate(() => modelStore.removeShells({ quads, plates }));
     respringAt(springNodes);
     // The members the mesh cut, whole again where the cut node is the mesh's and holds nothing else.
     const cut = [...modelStore.elements.values()].filter((el) => owned.has(el.nodeI) || owned.has(el.nodeJ)).map((el) => el.id);
@@ -994,13 +993,13 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
       removedNodes += mergeCollinear(cut, retained).removedNodes;
     }
     const h = retainedPlateNodes(id);
-    if (owned.size) modelStore.bulkMutate(() => {
-      for (const n of owned) {
-        if (!modelStore.nodes.has(n) || preserveNodes?.has(n)) continue;
-        if (h.has(n)) { keptNodes++; continue; }
-        modelStore.removeNode(n); removedNodes++;
-      }
-    });
+    const gone: number[] = [];
+    for (const n of owned) {
+      if (!modelStore.nodes.has(n) || preserveNodes?.has(n)) continue;
+      if (h.has(n)) keptNodes++; else gone.push(n);
+    }
+    if (gone.length) modelStore.bulkMutate(() => modelStore.removeNodes(gone));
+    removedNodes += gone.length;
     const g = modelStore.model.groups.get(id)!;
     modelStore.setGroupMembers(id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat()], quads: [], plates: [] });
     writeSurface(id, (s) => { const { meshed: _m, ...rest } = s; return rest; });
@@ -1334,14 +1333,17 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     if (!meshed.includes(p.id)) meshed.push(p.id);
   };
   let sprung = 0;
+  const syncLoadDefs = () => {
+    if (loadDefsChanged) syncDefinedLoads();
+    loadDefsChanged = false;
+  };
   const finish = (finished: boolean) => {
     if (finished) for (const id of new Set([...current, ...meshed])) {
       if (plateStatus(id) !== 'stale') continue;
       const e = plateEntry(id);
       if (e && !meshHangsNeighbours(e)) adoptCurrentMesh(id);
     }
-    if (loadDefsChanged) syncDefinedLoads();
-    loadDefsChanged = false;
+    if (finished) syncLoadDefs();
     const springy = meshed.slice(sprung).filter((id) => plateEntry(id)?.surface.springs);
     sprung = meshed.length;
     if (springy.length) respring(springy);
@@ -1362,7 +1364,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
   };
   const asPlanned = () => ok.every((p) => { const e = plateEntry(p.id); return !e || localLoadsOn(e) <= p.localLoads; });
   const refuseAll = () => { for (const p of ok) report.refused.push({ id: p.id, reason: 'interrupted' }); return report; };
-  return { report, ok, applySlice, asPlanned, refuseAll };
+  return { report, ok, applySlice, asPlanned, refuseAll, syncLoadDefs };
 }
 
 /** Put the planned meshes in, replacing each plate's old one, as one undo step. */
@@ -1425,6 +1427,7 @@ async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgre
   while (done < run.ok.length) {
     await nextFrame();
     if (meshRevision().some((value, index) => value !== before[index])) {
+      run.syncLoadDefs();
       for (const p of run.ok.slice(done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
       return run.report;
     }
