@@ -12,9 +12,7 @@ const sets = { results: {}, names: { dead: 'D', live: 'L', roof: '' } };
 const span = (live: object) => beamService({ length: L } as never, { dead, live } as never, sets as never)!;
 const readings = (s: ServiceSpan) => s.alternatives ?? [s];
 
-const issue2670 = process.env.RUN_KNOWN_WRONG === '2670' ? it : it.skip;
-
-issue2670('known wrong result: #2670 reads a live load at its own largest deflection, not only where the total sags most', () => {
+it('reads a live load at its own largest deflection, not only where the total sags most', () => {
   const x = Math.sqrt((L * L - b * b) / 3);
   const own = P * b * x * (L * L - b * b - x * x) / (6 * L);
   const live = readings(span(pointLive)).map((s) => s.live.k);

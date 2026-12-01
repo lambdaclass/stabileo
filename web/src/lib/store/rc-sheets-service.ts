@@ -175,13 +175,22 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
     Math.abs(best.at(governingChordStations([best]).moment).moment) ? c : best) : active[0]!;
   const peaks = governingChordStations(sets.combined ? [peakCurve] : active);
   const xm = root === 'start' ? 0 : root === 'end' ? d.length : peaks.moment;
-  const state = (i: number): LoadState => {
-    const c = curves[i];
-    if (!c) return ZERO;
-    const m = c.at(xm).moment;
-    return { k: c.at(peaks.displacement).k, m: root ? -m : m };
+  const reading = (xd: number): ServiceSpan => {
+    const state = (i: number): LoadState => {
+      const c = curves[i];
+      if (!c) return ZERO;
+      const m = c.at(xm).moment;
+      return { k: c.at(xd).k, m: root ? -m : m };
+    };
+    return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
   };
-  return { dead: state(0), live: state(1), roof: state(2), ...(sets.combined ? {states: { total: state(2), sustained: state(1) }} : {}), names, ...(psiCombo !== undefined ? { psiCombo } : {}) };
+  const stations = [peaks.displacement];
+  for (const c of active) {
+    const x = governingChordStations([c]).displacement;
+    if (stations.every((s) => Math.abs(s - x) > 1e-6 * Math.max(1, d.length))) stations.push(x);
+  }
+  const all = stations.map(reading);
+  return all.length === 1 ? all[0]! : { ...all[0]!, alternatives: all };
 }
 
 /** A panel's sag at each of its nodes, m, positive down, from the reference its edges call for. */
@@ -310,6 +319,7 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
   }
   for (const [member, alternatives] of variants) {
     if (alternatives.length !== plans.length || alternatives.some(s => s.strip?.face !== alternatives[0]?.strip?.face)) continue;
-    member.service = normal ? alternatives[0] : { ...alternatives[0]!, alternatives };
+    const readings = alternatives.flatMap((s) => s.alternatives ?? [s]);
+    member.service = readings.length === 1 ? readings[0] : { ...readings[0]!, alternatives: readings };
   }
 }
