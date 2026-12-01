@@ -12,14 +12,14 @@ type S = { fail: boolean; open: boolean; heldBy: string[] };
 const sheetEl = { id: 'rc-beam:1:0', name: 'V1' } as unknown as MemoriaElement;
 
 describe('#2670 the IFC design state of a member the reinforcement sheet also covers', () => {
-  it.skip('known wrong result: #2670: a member whose own check passes but whose sheet fails is exported as failing', () => {
+  it('a member whose own check passes but whose sheet fails is exported as failing', () => {
     const state = new Map<number, S>([[7, { fail: false, open: false, heldBy: [] }]]);
     sheetDocuments.ifc([sheetEl], state, () => ({ fail: true, open: false, heldBy: [] }));
     expect(state.get(7)!.fail).toBe(true);
     expect(state.get(8)!.fail).toBe(true);
   });
 
-  it.skip('known wrong result: #2670: a member whose sheet is not fully verified is not exported as satisfying', () => {
+  it('a member whose sheet is not fully verified is not exported as satisfying', () => {
     const state = new Map<number, S>([[7, { fail: false, open: false, heldBy: [] }]]);
     sheetDocuments.ifc([sheetEl], state, () => ({ fail: false, open: true, heldBy: [] }));
     expect([state.get(7)!.fail, state.get(7)!.open]).toEqual([false, true]);

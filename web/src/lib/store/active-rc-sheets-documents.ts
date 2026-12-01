@@ -32,7 +32,12 @@ function ifc<T extends { fail: boolean; open: boolean }>(
   for (const [key, ids] of sheetRowElements(sheets)) {
     const e = sheetEls.get(key), r = rowsByKey.get(key);
     if (!e || !r) continue;
-    for (const id of ids) { if (!state.has(id)) state.set(id, stateOfMemo(e)); sheetOf.set(id, { row: e.name, bars: barsText(r) }); }
+    const sheet = stateOfMemo(e);
+    for (const id of ids) {
+      const own = state.get(id);
+      state.set(id, own ? { ...own, fail: own.fail || sheet.fail, open: own.open || sheet.open } : sheet);
+      sheetOf.set(id, { row: e.name, bars: barsText(r) });
+    }
   }
   const sheetProps = (kind: 'slab' | 'wall', name: string): Record<string, string | number> => {
     const own = (kind === 'slab' ? sheets.slab : sheets.wall).filter((r) => r.name === name);
