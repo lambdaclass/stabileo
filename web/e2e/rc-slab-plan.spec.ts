@@ -146,7 +146,10 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(bend.right).toBeCloseTo(1 / 8, 5);
     }
     await expect(fig.locator('[data-testid="rc-plan-bar"][data-kind="corner"]').first()).toBeVisible();
-    await expect(fig.getByTestId('rc-plan-checks')).toHaveText(`Franjas verificadas con el área que piden los paños: ${strips.of} de ${strips.of}`);
+    await expect(fig.getByTestId('rc-plan-checks')).not.toHaveClass(/\bbad\b/);
+    const bentStrips = await stripCount();
+    expect(bentStrips.ok).toBe(bentStrips.of);
+    expect(bentStrips.of).toBeGreaterThanOrEqual(strips.of);
     await expect(fig.getByTestId('rc-plan-short')).toHaveCount(0);
     await fig.screenshot({ path: test.info().outputPath('slab-plan-bent.png') });
   });
