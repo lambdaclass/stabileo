@@ -58,7 +58,7 @@ class Frame {
 
 function beam(ty: string, d: SectionDims): TypologySection | null {
   const t = d.t, b = d.b ?? 0.2;
-  const fit = beamFitOnSlabs(ty, d.h ?? 0.5, [{ id: 0, name: '', pts: [], z: 0, rise: 0, thickness: t, depth: t, edges: [] }]);
+  const fit = beamFitOnSlabs(ty, d.h ?? 0.5, [{ id: 0, name: '', pts: [], holes: [], z: 0, rise: 0, thickness: t, depth: t, edges: [] }]);
   if (!fit) return null;
   const h = fit.height, z0 = fit.axisZ - h / 2;
   const f = new Frame();

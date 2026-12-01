@@ -10,6 +10,8 @@ import type { P2 } from '../model/building/draw-on-plan';
 
 export interface SlabDetailSpec {
   outline: P2[];
+  /** Its holes, each a loop in plan: left out of the topping, the ribs and the planks. */
+  holes?: P2[][];
   /** The slab's top, m. */
   top: number;
   typology: string;
@@ -76,25 +78,62 @@ class Soup {
   }
 }
 
-/** The chords of a polygon along lines parallel to `along`, at offset `c` across it. */
-export function slabChords(outline: readonly P2[], c: number, along: 'x' | 'y'): Array<[P2, P2]> {
-  const hits: number[] = [];
-  for (let i = 0; i < outline.length; i++) {
-    const a = outline[i]!, b = outline[(i + 1) % outline.length]!;
+/** The chords of a polygon along lines parallel to `along`, at offset `c` across it, its holes left out. */
+export function slabChords(outline: readonly P2[], c: number, along: 'x' | 'y', holes: readonly (readonly P2[])[] = []): Array<[P2, P2]> {
+  return chordsWithEnds([outline, ...holes], c, along).map((h) => [h.p, h.q]);
+}
+
+type Edge = { a: P2; b: P2 };
+/** The chords at offset `c` across `along`, each with the edge of the outline or hole it ends on at either end. */
+function chordsWithEnds(loops: ReadonlyArray<readonly P2[]>, c: number, along: 'x' | 'y'): Array<{ p: P2; q: P2; ep: Edge; eq: Edge }> {
+  const hits: Array<{ t: number; e: Edge }> = [];
+  for (const loop of loops) for (let i = 0; i < loop.length; i++) {
+    const a = loop[i]!, b = loop[(i + 1) % loop.length]!;
     const [ac, bc, aa, ba] = along === 'x' ? [a.y, b.y, a.x, b.x] : [a.x, b.x, a.y, b.y];
     if ((ac > c) === (bc > c)) continue;
-    hits.push(aa + ((c - ac) / (bc - ac)) * (ba - aa));
+    hits.push({ t: aa + ((c - ac) / (bc - ac)) * (ba - aa), e: { a, b } });
   }
-  hits.sort((p, q) => p - q);
-  const out: Array<[P2, P2]> = [];
-  for (let i = 0; i + 1 < hits.length; i += 2) out.push(along === 'x' ? [{ x: hits[i]!, y: c }, { x: hits[i + 1]!, y: c }] : [{ x: c, y: hits[i]! }, { x: c, y: hits[i + 1]! }]);
+  hits.sort((p, q) => p.t - q.t);
+  const at = (t: number): P2 => (along === 'x' ? { x: t, y: c } : { x: c, y: t });
+  const out: Array<{ p: P2; q: P2; ep: Edge; eq: Edge }> = [];
+  for (let i = 0; i + 1 < hits.length; i += 2) out.push({ p: at(hits[i]!.t), q: at(hits[i + 1]!.t), ep: hits[i]!.e, eq: hits[i + 1]!.e });
   return out;
 }
 
-/** A solid slab of the outline, from `z0` up to `z1`. */
-function slabOf(s: Soup, outline: readonly P2[], z0: number, z1: number) {
+/** A solid slab of the outline, its holes left out, from `z0` up to `z1`. */
+function slabOf(s: Soup, outline: readonly P2[], z0: number, z1: number, holes: readonly (readonly P2[])[] = []) {
   const shape = new THREE.Shape(outline.map((p) => new THREE.Vector2(p.x, p.y)));
+  for (const h of holes) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p.x, p.y))));
   s.add(new THREE.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z0));
+}
+
+/**
+ * A plank's section `shape` (across from the line at `c`, and up from `z0`) run along `along` from
+ * the edge `ep` to the edge `eq`: each point of the section ends on the edge's line, so an oblique
+ * side or a hole's edge cuts the plank, its cores too, as drawn.
+ */
+function plankBetween(s: Soup, shape: THREE.Shape, along: 'x' | 'y', c: number, ep: Edge, eq: Edge, z0: number) {
+  const onLine = (e: Edge, off: number): number | null => {
+    const [ac, bc, aa, ba] = along === 'x' ? [e.a.y, e.b.y, e.a.x, e.b.x] : [e.a.x, e.b.x, e.a.y, e.b.y];
+    if (Math.abs(bc - ac) < 1e-9) return null;
+    return aa + ((off - ac) / (bc - ac)) * (ba - aa);
+  };
+  const { shape: outer, holes } = shape.extractPoints(10);
+  // Triangulated first: it drops each loop's repeated last point in place, which the walls must not have either.
+  const tris = THREE.ShapeUtils.triangulateShape(outer, holes);
+  const P = (e: Edge, v: THREE.Vector2): THREE.Vector3 | null => {
+    const t = onLine(e, c + v.x);
+    if (t === null) return null;
+    return along === 'x' ? new THREE.Vector3(t, c + v.x, z0 + v.y) : new THREE.Vector3(c + v.x, t, z0 + v.y);
+  };
+  const ends = [ep, eq].map((e) => [outer, ...holes].map((loop) => loop.map((v) => P(e, v))));
+  if (ends.some((loops) => loops.some((loop) => loop.some((v) => v === null)))) return;
+  const [A, B] = ends as THREE.Vector3[][][];
+  // The two caps, the section laid on each end's line.
+  const flat = [...A[0]!, ...A.slice(1).flat()], flatB = [...B[0]!, ...B.slice(1).flat()];
+  for (const [i, j, k] of tris) { s.tri(flat[i]!, flat[j]!, flat[k]!); s.tri(flatB[i]!, flatB[k]!, flatB[j]!); }
+  // The sides and the cores' walls, from end to end.
+  A.forEach((loop, l) => { for (let i = 0; i < loop.length; i++) { const j = (i + 1) % loop.length; s.quad(loop[i]!, loop[j]!, B[l]![j]!, B[l]![i]!); } });
 }
 
 /** A cross-section in (across, up) carried along a chord from `p` to `q`. */
@@ -128,13 +167,13 @@ function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
   if (spec.typology === 'joist' || spec.typology === 'waffle') {
     const r = spec.ribs;
     if (!r || r.spacing < 0.05) return;
-    slabOf(concrete, spec.outline, top - r.c, top);
+    slabOf(concrete, spec.outline, top - r.c, top, spec.holes);
     const dirs: Array<'x' | 'y'> = spec.typology === 'waffle' ? ['x', 'y'] : [r.direction ?? 'x'];
     const zones = (spec.zones ?? []).map((z) => { const xs = z.outline.map(([x]) => x), ys = z.outline.map(([, y]) => y); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), t: z.thickness }; });
     for (const d of dirs) {
       const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
       for (let c = lo + r.spacing / 2; c < hi; c += r.spacing) {
-        for (const [p, q] of slabChords(spec.outline, c, d)) for (const [pp, qq] of outsideZones(p, q, d, c, zones)) concrete.box(pp, qq, r.rib, top - r.h, top - r.c);
+        for (const [p, q] of slabChords(spec.outline, c, d, spec.holes)) for (const [pp, qq] of outsideZones(p, q, d, c, zones)) concrete.box(pp, qq, r.rib, top - r.h, top - r.c);
       }
     }
     for (const z of zones) concrete.box({ x: z.x0, y: (z.y0 + z.y1) / 2 }, { x: z.x1, y: (z.y0 + z.y1) / 2 }, z.y1 - z.y0, top - z.t, top - r.c);
@@ -146,12 +185,12 @@ function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
     const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
     for (let s0 = lo; s0 < hi - 0.05; s0 += hc.width) {
       const w = Math.min(hc.width, hi - s0) - 0.01, cc = s0 + w / 2 + 0.005;
-      for (const [p, q] of slabChords(spec.outline, cc, d)) {
+      for (const ch of chordsWithEnds([spec.outline, ...(spec.holes ?? [])], cc, d)) {
         const shape = new THREE.Shape();
         shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(w / 2, h); shape.lineTo(-w / 2, h); shape.closePath();
         const n = Math.max(1, Math.round(hc.cores * w / hc.width)), pitch = w / n, rr = Math.min(hc.diameter, pitch * 0.8) / 2;
         for (let k = 0; k < n; k++) { const hole = new THREE.Path(); hole.absarc(-w / 2 + pitch * (k + 0.5), h / 2, rr, 0, Math.PI * 2, true); shape.holes.push(hole); }
-        sectionAlong(concrete, shape, p, q, top - h);
+        plankBetween(concrete, shape, d, cc, ch.ep, ch.eq, top - h);
       }
     }
     return;
@@ -159,11 +198,11 @@ function slabDetail(spec: SlabDetailSpec, concrete: Soup, lines: number[]) {
   if (spec.typology === 'composite') {
     const dk = spec.deck ?? { height: 0.06, pitch: 0.2, bottom: 0.06, top: 0.11 };
     const d = spec.ribs?.direction ?? spec.direction ?? 'x';
-    slabOf(concrete, spec.outline, top - spec.thickness + dk.height, top);
+    slabOf(concrete, spec.outline, top - spec.thickness + dk.height, top, spec.holes);
     const [lo, hi] = d === 'x' ? [b.y0, b.y1] : [b.x0, b.x1];
     const base = top - spec.thickness;
     for (let c = lo + dk.pitch / 2; c < hi; c += dk.pitch) {
-      for (const [p, q] of slabChords(spec.outline, c, d)) {
+      for (const [p, q] of slabChords(spec.outline, c, d, spec.holes)) {
         const rib = new THREE.Shape();
         rib.moveTo(-dk.bottom / 2, 0); rib.lineTo(dk.bottom / 2, 0); rib.lineTo(dk.top / 2, dk.height); rib.lineTo(-dk.top / 2, dk.height); rib.closePath();
         sectionAlong(concrete, rib, p, q, base);

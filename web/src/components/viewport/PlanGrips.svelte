@@ -12,10 +12,10 @@
   import { planDraw } from '../../lib/store/plan-draw.svelte';
   import { columnsAtLevel, type P2 } from '../../lib/model/building/draw-on-plan';
   import { slabSides } from '../../lib/model/building/slab-on-plan';
-  import { isCorner } from '../../lib/model/building/slab-support';
+  import { isCorner, slabSupport } from '../../lib/model/building/slab-support';
   import { supportCorners, supportsAtLevel } from '../../lib/model/building/plan-supports';
   import { slabOutlines } from '../../lib/model/building/slab-outlines';
-  import { beamShape, moveElements, replaceBeam, replaceSlab, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
+  import { beamShape, moveElements, replaceBeam, replaceSlab, restSideOn, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
   import { buildingUi } from '../../lib/store/building-ui.svelte';
   import { storeyAt } from '../../lib/model/storeys';
 
@@ -43,7 +43,7 @@
 
   /** A slab's corner taken to another point: the slab placed again over the new outline, its sides fitted to what carries them. */
   function reshape(id: number, name: string, pts: readonly P2[], k: number, z: number) {
-    planDraw.startPick({ action: 'slabCorner', from: pts[k]!, z, run: (p) => {
+    planDraw.startPick({ action: 'slabCorner', from: pts[k]!, z, self: id, outline: (p) => pts.map((q, i) => (i === k ? p : q)), run: (p) => {
       const next = replaceSlab(id, pts.map((q, i) => (i === k ? p : q)));
       if (next === null) { uiStore.toast(t('buildEdit.refused.slabCorner'), 'error'); return null; }
       selectPhysical([next]);
@@ -80,7 +80,15 @@
       const o = slabOutlines().find((x) => x.id === g.id);
       if (!o) return [];
       const n = o.pts.length;
-      return o.pts.flatMap((p, k) => (isCorner(o.pts[(k + n - 1) % n]!, p, o.pts[(k + 1) % n]!) ? [{ key: `corner-${k}`, at: p, z: o.z, run: () => reshape(g.id, g.name, o.pts, k, o.z) }] : []));
+      const corners = o.pts.flatMap((p, k) => (isCorner(o.pts[(k + n - 1) % n]!, p, o.pts[(k + 1) % n]!) ? [{ key: `corner-${k}`, at: p, z: o.z, run: () => reshape(g.id, g.name, o.pts, k, o.z) }] : []));
+      // A free side's middle: a click rests it on the beam or wall running nearest it.
+      const rest = slabSupport(o, g.data).sides.flatMap((e, k) => (e.support === 'free' ? [{ key: `rest-${k}`, at: { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }, z: o.z, run: () => {
+        const next = restSideOn(g.id, e.a, e.b);
+        if (next === null) { uiStore.toast(t('buildEdit.refused.restSide'), 'error'); return; }
+        selectPhysical([next]);
+        uiStore.toast(tp('buildEdit.done.restSide', { name: g.name }), 'info');
+      } }] : []));
+      return [...corners, ...rest];
     }
     return [];
   });
@@ -114,6 +122,7 @@
     }
     return [];
   });
+  const gripTip = (key: string) => (key.startsWith('end') ? 'buildEdit.gripEnd' : key.startsWith('corner') ? 'buildEdit.gripCorner' : key.startsWith('rest') ? 'buildEdit.gripRest' : 'buildEdit.gripMove');
   /** On screen, so they follow the camera. */
   const screen = $derived.by(() => {
     void uiStore.cameraPosition3D; void uiStore.cameraTarget3D; void uiStore.cameraOrthoZoom3D;
@@ -134,9 +143,9 @@
 {/if}
 
 {#each screen.grips as g (g.key)}
-  <button class="pg" class:mid={g.key === 'mid' || g.key === 'center'} style="left: {g.s.x}px; top: {g.s.y}px"
+  <button class="pg" class:mid={g.key === 'mid' || g.key === 'center'} class:rest={g.key.startsWith('rest')} style="left: {g.s.x}px; top: {g.s.y}px"
           onpointerdown={(e) => e.stopPropagation()} onmousedown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); g.run(); }}
-          title={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : g.key.startsWith('corner') ? 'buildEdit.gripCorner' : 'buildEdit.gripMove')} aria-label={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : g.key.startsWith('corner') ? 'buildEdit.gripCorner' : 'buildEdit.gripMove')}
+          title={t(gripTip(g.key))} aria-label={t(gripTip(g.key))}
           data-testid="plan-grip-{g.key}"></button>
 {/each}
 
@@ -147,5 +156,9 @@
   .pg-sup { fill: color-mix(in srgb, var(--st-ok) 25%, transparent); stroke: var(--st-ok); stroke-width: 1.5; }
   .pg { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 1.5px solid var(--st-accent); background: var(--st-surface); border-radius: 1px; cursor: pointer; z-index: 6; }
   .pg.mid { border-radius: 50%; }
+  .pg.rest { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-color: var(--st-warn, #e0a030); border-radius: 50%; background: var(--st-surface); }
+  .pg.rest::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; line-height: 1; color: var(--st-warn, #e0a030); font-weight: 700; }
+  .pg.rest:hover { background: var(--st-warn, #e0a030); }
+  .pg.rest:hover::after { color: var(--st-surface); }
   .pg:hover { background: var(--st-accent); }
 </style>

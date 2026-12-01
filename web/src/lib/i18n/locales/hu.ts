@@ -15427,7 +15427,7 @@ const hu: Translations = {
   "building.slab.rest.joistsLoose": "Bordák támasz nélkül",
   "building.slab.rest.onNothing": "Támasz nélkül",
   "building.slab.restHint.framed": "Minden oldala gerendán, falon vagy egy másik födémen fekszik fel.",
-  "building.slab.restHint.freeEdges": "A szabad oldalak az alaprajzon szaggatottak. Ha valamelyiknek fel kellene feküdnie, rajzolja alá a gerendát vagy a falat, és nyomja meg az «Illesztés a támaszokhoz» gombot.",
+  "building.slab.restHint.freeEdges": "A szabad oldalak az alaprajzon szaggatottak. Egy oldal felfektetéséhez jelölje ki a födémet, és nyomja meg az oldal közepén lévő + jelet: a legközelebbi gerendára vagy falra kerül. Ha még nincs ilyen, rajzolja meg, és nyomja meg az «Illesztés a támaszokhoz» gombot.",
   "building.slab.restHint.cantilever": "Csak egy oldalán fekszik fel: erkély vagy előtető. Ha nem az, a szemközti oldalon hiányzik egy gerenda vagy fal.",
   "building.slab.restHint.onColumns": "Gerendák nélküli födém: a számítás az alatta lévő oszlopokra támasztja; ellenőrizze az átszúródást.",
   "building.slab.restHint.joistsLoose": "A bordák szabad oldalak felé futnak. Változtassa meg az irányukat, vagy rajzolja meg a gerendákat, amelyeken nyugszanak.",
@@ -15444,6 +15444,11 @@ const hu: Translations = {
   "building.wall.width": "Szélesség",
   "building.wall.removeOpening": "Az áttörés eltávolítása",
   "building.wall.openingsHint": "Az alaprajzon az oszlopok és falak «Áttörés» módszerével is rajzolhatók.",
+  "planDraw.support.slab": "födém",
+  "planDraw.support.free": "szabad",
+  "buildEdit.gripRest": "Ennek az oldalnak a legközelebbi gerendára vagy falra fektetése",
+  "buildEdit.refused.restSide": "Ennél az oldalnál 1,5 m-en belül nem fut gerenda vagy fal.",
+  "buildEdit.done.restSide": "{name}: az oldal most felfekszik",
 };
 
 export default hu;

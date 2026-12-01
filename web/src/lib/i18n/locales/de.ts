@@ -15714,7 +15714,7 @@ const de: Translations = {
   "building.slab.rest.joistsLoose": "Rippen ohne Auflager",
   "building.slab.rest.onNothing": "Ohne Auflager",
   "building.slab.restHint.framed": "Alle Seiten liegen auf Trägern, Wänden oder einer anderen Decke auf.",
-  "building.slab.restHint.freeEdges": "Freie Seiten sind im Grundriss gestrichelt. Sollte eine aufliegen, zeichnen Sie den Träger oder die Wand darunter und drücken Sie «An Auflager anpassen».",
+  "building.slab.restHint.freeEdges": "Freie Seiten sind im Grundriss gestrichelt. Um eine aufzulegen, wählen Sie die Decke und drücken Sie das + in der Mitte dieser Seite: sie wird auf den nächsten Träger oder die nächste Wand gelegt. Gibt es noch keinen, zeichnen Sie ihn und drücken Sie «An Auflager anpassen».",
   "building.slab.restHint.cantilever": "Sie liegt nur an einer Seite auf: ein Balkon oder ein Vordach. Wenn nicht, fehlt auf der Gegenseite ein Träger oder eine Wand.",
   "building.slab.restHint.onColumns": "Eine Decke ohne Träger: die Berechnung lagert sie auf den Stützen darunter; prüfen Sie den Durchstanzwiderstand.",
   "building.slab.restHint.joistsLoose": "Die Rippen laufen zu freien Seiten. Ändern Sie die Richtung oder zeichnen Sie die Träger, auf denen sie liegen.",
@@ -15731,6 +15731,11 @@ const de: Translations = {
   "building.wall.width": "Breite",
   "building.wall.removeOpening": "Öffnung entfernen",
   "building.wall.openingsHint": "Sie werden auch im Grundriss mit der Methode «Öffnung» für Stützen und Wände gezeichnet.",
+  "planDraw.support.slab": "Decke",
+  "planDraw.support.free": "frei",
+  "buildEdit.gripRest": "Diese Seite auf den nächstliegenden Träger oder die nächste Wand legen",
+  "buildEdit.refused.restSide": "Kein Träger und keine Wand verläuft innerhalb von 1,5 m entlang dieser Seite.",
+  "buildEdit.done.restSide": "{name}: die Seite liegt jetzt auf",
 };
 
 export default de;

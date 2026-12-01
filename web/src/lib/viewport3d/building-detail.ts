@@ -27,7 +27,7 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
     if (!DETAILED_SLABS.has(ty)) continue;
     const d = modelStore.model.groups.get(o.id)?.data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number }; surface?: { zones?: SlabDetailSpec['zones'] } } | undefined;
     slabs.push({
-      outline: o.pts, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
+      outline: o.pts, holes: o.holes, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
       ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}),
       ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
     });

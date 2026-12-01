@@ -702,4 +702,44 @@ test.describe('@smoke drawing the building on the plan', () => {
     await expect.poll(openings, 'and a window from its fold').toBe(2);
     await expect(page.getByTestId('wall-opening-width-M1-0')).toBeVisible();
   });
+
+  test('a polygon slab over two walls in an L shows which sides rest while it is drawn, and the + on a free side rests it on the wall', async ({ pro: page }) => {
+    await levelsOnly(page);
+    await page.getByTestId('building-columns-draw').click();
+    await page.getByTestId('plan-draw-mode-polyline').click();
+    await click(page, 0, 5, 0);
+    await click(page, 0, 0, 0);
+    await click(page, 6, 0, 0);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'wall').length).toBe(2);
+    await page.getByTestId('building-tab-slabs').click();
+    await page.getByTestId('plan-draw-mode-polygon').click();
+    // Drawn 0.6 m off the left wall: the bottom side rests on the wall, the others are free.
+    await click(page, 0.6, 0, 3);
+    await click(page, 6, 0, 3);
+    await click(page, 6, 5, 3);
+    const hover = await at(page, 0.6, 5, 3);
+    await page.mouse.move(hover.x, hover.y);
+    await expect(page.getByTestId('plan-draw-held-edge').first(), 'the side on the wall, solid, while drawing').toBeAttached();
+    await expect(page.getByTestId('plan-draw-free-edge').first()).toBeAttached();
+    await click(page, 0.6, 5, 3);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await model(page)).groups?.filter(([, g]) => g.data?.kind === 'slab').length).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slab-open-L1').click();
+    await page.getByTestId('slab-select-L1').click();
+    const grips = page.locator('[data-testid^="plan-grip-rest-"]');
+    await expect(grips.first()).toBeVisible();
+    const boxes = await grips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.getAttribute('data-testid')!, x: r.x }; }));
+    const left = boxes.reduce((a, b) => (b.x < a.x ? b : a));
+    await page.getByTestId(left.id).click();
+    const minX = async () => {
+      const g = (await model(page)).groups?.find(([, x]) => x.data?.kind === 'slab');
+      const ids = (g?.[1] as { members?: { nodes?: number[] } } | undefined)?.members?.nodes ?? [];
+      const xs = (await model(page)).nodes.filter(([id]) => ids.includes(id)).map(([, n]) => n.x);
+      return xs.length ? Math.min(...xs) : NaN;
+    };
+    await expect.poll(minX, 'its left side moved onto the wall').toBeCloseTo(0, 3);
+    await expect(page.getByTestId('slab-rest-L1')).toHaveAttribute('data-rest', 'freeEdges');
+  });
 });

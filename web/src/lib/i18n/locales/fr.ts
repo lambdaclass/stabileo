@@ -15714,7 +15714,7 @@ const fr: Translations = {
   "building.slab.rest.joistsLoose": "Poutrelles sans appui",
   "building.slab.rest.onNothing": "Sans appui",
   "building.slab.restHint.framed": "Tous ses côtés reposent sur des poutres, des voiles ou une autre dalle.",
-  "building.slab.restHint.freeEdges": "Les côtés libres sont en tirets sur le plan. Si l'un devrait reposer, dessinez la poutre ou le voile en dessous et appuyez sur «Ajuster à ses appuis».",
+  "building.slab.restHint.freeEdges": "Les côtés libres sont en tirets sur le plan. Pour en appuyer un, sélectionnez la dalle et appuyez sur le + au milieu de ce côté : il va sur la poutre ou le voile le plus proche. S'il n'existe pas encore, dessinez-le et appuyez sur «Ajuster à ses appuis».",
   "building.slab.restHint.cantilever": "Elle repose sur un seul côté : un balcon ou un auvent. Sinon, il manque une poutre ou un voile du côté opposé.",
   "building.slab.restHint.onColumns": "Une dalle sans poutres : l'analyse l'appuie sur les poteaux en dessous ; vérifiez le poinçonnement.",
   "building.slab.restHint.joistsLoose": "Les poutrelles vont vers des côtés libres. Changez leur sens ou dessinez les poutres où elles reposent.",
@@ -15731,6 +15731,11 @@ const fr: Translations = {
   "building.wall.width": "Largeur",
   "building.wall.removeOpening": "Supprimer l'ouverture",
   "building.wall.openingsHint": "Elles se dessinent aussi sur le plan avec la méthode «Ouverture» des poteaux et voiles.",
+  "planDraw.support.slab": "dalle",
+  "planDraw.support.free": "libre",
+  "buildEdit.gripRest": "Appuyer ce côté sur la poutre ou le voile le plus proche",
+  "buildEdit.refused.restSide": "Aucune poutre ni aucun voile ne longe ce côté à moins de 1,5 m.",
+  "buildEdit.done.restSide": "{name} : le côté repose maintenant sur son appui",
 };
 
 export default fr;
