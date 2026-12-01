@@ -15,6 +15,7 @@ import { slabOutlines } from '../model/building/slab-outlines';
 import { slabSupport } from '../model/building/slab-support';
 import { insidePolygon, openPanelsAt, panelAround, panelsAt } from '../model/building/slab-panels';
 import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
+import { angleName, lineDegrees, spanDegrees } from '../model/building/slab-span';
 import { physicalPlates, setPlateHoles } from './physical-plates';
 import { placeWallOnPlan, setWallOpenings, wallStorey, type WallStorey } from '../model/building/wall-on-plan';
 import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support } from '../model/building/plan-supports';
@@ -31,7 +32,6 @@ import { planLoadPatch, placePlanLoad } from '../model/building/load-on-plan';
 import { panelsWithoutSlab } from '../model/building/review';
 import { placeBoundaryOnPlan } from '../model/building/boundary-on-plan';
 import { beamFitOnSlabs, fitEdgeBeams, slabsAlongLine } from '../model/building/edit-physical';
-import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
 export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair' | 'load';
@@ -114,9 +114,13 @@ const slab = $state({
   thickness: 0.15, typology: 'solid', mode: 'panel' as SlabMode,
   /** Raised from the storey's level, m: the slabs and beams drawn next sit that much higher. */
   rise: 0,
-  ribs: { ...DEFAULT_RIBS }, direction: 'x' as 'x' | 'y',
+  ribs: { ...DEFAULT_RIBS },
+  /** The direction its joists, planks, deck ribs or a waffle's first ribs run, degrees from X. */
+  angle: 0,
   /** A composite slab's deck, from `slab-catalogue.ts`. */
   deck: '60',
+  /** A hollow-core plank's width, m. */
+  plankWidth: 1.2,
   /** A slab on grade's modulus of subgrade reaction, kN/m³ (`subgrade.ts`). */
   subgrade: 40_000,
 });
@@ -296,9 +300,9 @@ function askJoistDirection(groupId: number, z: number) {
         if (!best || d < best.d) best = { u: { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, d };
       }
       if (!best || best.d > 1) { uiStore.toast(t('planDraw.refused.noBeam'), 'error'); return null; }
-      const direction = Math.abs(best.u.x) >= Math.abs(best.u.y) ? 'y' : 'x';
-      seatSlabSystem(groupId, slab.typology, slab.ribs, direction);
-      return tp('planDraw.placed.joistDirection', { axis: axisName(direction === 'x' ? 0 : 1) });
+      const angle = spanDegrees(lineDegrees({ x: 0, y: 0 }, best.u) + 90);
+      seatSlabSystem(groupId, slab.typology, slab.ribs, angle);
+      return tp('planDraw.placed.joistDirection', { axis: angleName(angle) });
     },
   };
 }
@@ -453,9 +457,9 @@ function commit(pts: P2[]) {
     modelStore.batch(() => {
       r = placeSlabOnPlan(spec);
       if (r.groupId === undefined) return;
-      if (slab.typology === 'hollowCore' || slab.typology === 'composite') patchGroupData(r.groupId, { precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : {}) } });
+      if (slab.typology === 'hollowCore' || slab.typology === 'composite') patchGroupData(r.groupId, { precast: { depth: slab.thickness, ...(slab.typology === 'composite' ? { deck: slab.deck } : { width: slab.plankWidth }) } });
       if (slab.typology === 'onGrade') patchGroupData(r.groupId, { subgrade: slab.subgrade });
-      seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.direction);
+      seatSlabSystem(r.groupId, slab.typology, slab.ribs, slab.angle);
       fitEdgeBeams(r.groupId);
     });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }

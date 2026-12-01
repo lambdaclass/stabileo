@@ -81,6 +81,33 @@ describe('editing the building\'s elements from their lists', () => {
     expect(slabState(slab)!.rise).toBeCloseTo(0.2, 9);
   });
 
+  it('turns a slab\'s joists, planks or ribs to any angle, and gives a hollow-core floor its plank width; the axis buttons still work', () => {
+    const { slab } = bay();
+    expect(editSlab(slab, { typology: 'joist', ribs: DEFAULT_RIBS, angle: 30 })).toBe(true);
+    let s = slabState(slab)!;
+    expect(s.angle).toBeCloseTo(30, 9);
+    expect(s.direction, 'the axis nearer it, which the design reads').toBe('x');
+    const data = modelStore.model.groups.get(slab)!.data as { spanAngle?: number; ribs?: { direction?: string } };
+    expect(data.spanAngle).toBeCloseTo(30, 9);
+    expect(editSlab(slab, { ribs: { ...s.ribs, spacing: 0.7 } })).toBe(true);
+    s = slabState(slab)!;
+    expect(s.ribs.spacing, 'a new spacing kept').toBeCloseTo(0.7, 9);
+    expect(s.angle, 'and the angle kept with it').toBeCloseTo(30, 9);
+    expect(editSlab(slab, { angle: 200 })).toBe(true);
+    expect(slabState(slab)!.angle, 'an angle within a half turn').toBeCloseTo(20, 9);
+    expect(editSlab(slab, { direction: 'y' })).toBe(true);
+    expect(slabState(slab)).toMatchObject({ angle: 90, direction: 'y' });
+    expect(editSlab(slab, { typology: 'hollowCore', thickness: 0.2, plankWidth: 0.6, angle: 75 })).toBe(true);
+    s = slabState(slab)!;
+    expect(s).toMatchObject({ typology: 'hollowCore', plankWidth: 0.6, direction: 'y' });
+    expect(s.angle).toBeCloseTo(75, 9);
+    expect((modelStore.model.groups.get(slab)!.data as { hollowCore?: { width: number; cores: number } }).hollowCore).toMatchObject({ width: 0.6, cores: 3 });
+    expect(editSlab(slab, { typology: 'solid', thickness: 0.15 })).toBe(true);
+    const after = modelStore.model.groups.get(slab)!.data as Record<string, unknown>;
+    expect(after.spanAngle, 'a solid slab keeps no direction').toBeUndefined();
+    expect(after.precast).toBeUndefined();
+  });
+
   it('gives a wall another thickness on every shell, the wall of each storey on its own, and reads it back', () => {
     placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: 4, y: 0 }, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N2', materialId: 1, meshSize: 1 });
     const walls = physicalGroups().filter((g) => g.physical.kind === 'wall');

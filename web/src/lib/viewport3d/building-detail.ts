@@ -6,9 +6,11 @@
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { slabOutlines } from '../model/building/slab-outlines';
+import { spanAngleOf } from '../model/building/slab-span';
 import { buildingView } from '../store/building-view.svelte';
 import { storedCirculations } from '../model/building/circulation-on-plan';
 import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec } from '../three/slab-detail';
+import { byElement, modelColours, shellColourKey } from './model-colours.svelte';
 
 /** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
 export function asBuiltShown(): boolean {
@@ -25,11 +27,13 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
   for (const o of slabOutlines()) {
     const ty = o.typology ?? '';
     if (!DETAILED_SLABS.has(ty)) continue;
-    const d = modelStore.model.groups.get(o.id)?.data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number }; surface?: { zones?: SlabDetailSpec['zones'] } } | undefined;
+    const data = modelStore.model.groups.get(o.id)?.data, angle = spanAngleOf(data);
+    const d = data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number }; surface?: { zones?: SlabDetailSpec['zones'] } } | undefined;
     slabs.push({
       outline: o.pts, holes: o.holes, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
-      ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}),
+      ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}), ...(angle !== null ? { angle } : {}),
       ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
+      ...(byElement() ? { color: modelColours.hex(shellColourKey('slab', ty, true)) } : {}),
     });
   }
   const stairs: StairDetailSpec[] = [];
@@ -40,6 +44,7 @@ export function buildingDetailSpecs(): { slabs: SlabDetailSpec[]; stairs: StairD
       flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: f.kind, ...(f.risers ? { risers: f.risers } : {}) })),
       landings: st.layout.landings.map((l) => ({ z: l.z, parts: l.parts })),
       width: c.width, waist: q?.thickness ?? c.asLoads?.waist ?? 0.15, ...(c.asLoads ? { asLoads: true } : {}),
+      ...(byElement() ? { color: modelColours.hex('stair') } : {}),
     });
   }
   return { slabs, stairs };

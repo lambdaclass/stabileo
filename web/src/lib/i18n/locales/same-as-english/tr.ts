@@ -390,4 +390,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'xls.col.supportType',
   'planDraw.slabMode.panel',
   'planDraw.key.load',
+  'buildEdit.kindTyp',
 ];
