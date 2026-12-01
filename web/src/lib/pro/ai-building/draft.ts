@@ -8,6 +8,7 @@ import { familyOfMaterial } from '../../model/building/typology-defaults';
 import type { StructuralGrid } from '../../model/grid';
 import { CONCRETE } from '../../data/non-metal-grades';
 import { t } from '../../i18n';
+import { GRAVITY_SELF_WEIGHT } from '../../engine/analysis-settings';
 import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './spec';
 
 export const DRAFT_CONCRETE_GRADE = 'cirsoc-h25';
@@ -126,6 +127,8 @@ export function placeBuilding(s: BuildingSpec): BuildingPlaced {
 
   fixBase(s.levels[0]!.z);
   out.supports = modelStore.supports.size;
+  const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
+  if (modelStore.analysis?.selfWeight === undefined && dead !== undefined) modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
   for (const [type, q] of [['D', s.deadLoad], ['L', s.liveLoad]] as const) {
     const caseId = modelStore.model.loadCases.find((c) => c.type === type)?.id;
     if (!q || caseId === undefined) continue;

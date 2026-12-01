@@ -64,7 +64,7 @@
 
   const tray = new AttachmentTray();
   $effect(() => () => restoreDraftView());
-  const takesImages = $derived(aiKeys.active !== null && aiTakesImages());
+  const takesImages = $derived(aiTakesImages());
   const inPro = $derived(uiStore.analysisMode === 'pro');
   let lastImages: AiImage[] = [];
   let dragging = $state(false);
@@ -72,6 +72,7 @@
   function offerFiles(files: File[]) {
     const images = files.filter((f) => f.type.startsWith('image/'));
     if (images.length === 0) return false;
+    if (!aiEnabled || buildLoading || pendingDraft) return true;
     if (!takesImages) tray.refuse('unavailable');
     else void tray.add(images);
     return true;

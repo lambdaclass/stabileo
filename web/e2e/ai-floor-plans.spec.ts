@@ -80,6 +80,8 @@ test.describe('@smoke Stabileo AI builds a concrete house from its floor plans',
       const target = (await page.evaluate(() => window.__stabileo.cameraState()))?.target ?? [0, 0, 0];
       return Math.hypot(target[0] - 5, target[1] - 5);
     }, { message: 'the camera frames the house, not the empty model' }).toBeLessThan(1);
+    const camera = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(Math.hypot(...camera.pos.map((v, i) => v - camera.target[i]!)), 'framed tight to the house, not at the general fit\'s 23 m').toBeLessThan(21);
 
     expect(seen).toHaveLength(1);
     const body = seen[0]!;
