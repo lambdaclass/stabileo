@@ -232,7 +232,7 @@ export function footingContext(d: FootingDemand, sizing: FootingSizing, columns:
   const second = o ? { ...((b) => (b ? { columnBars: b } : {}))(columnBarsOf(o, columns)), columnFc: columnFcOf(o) } : undefined;
   const members = d.group ? Object.fromEntries(d.group.members.map((m) => [m.key, { ...((b) => (b ? { columnBars: b } : {}))(columnBarsOf(m, columns)), columnFc: columnFcOf(m) }])) : undefined;
   return {
-    fc: fcOfMaterial(f?.concreteMaterialId) ?? colFc, fy: dd.rebarFy, cover: d.footing?.cover ?? dd.covers.footing, sizing, criteria: criteriaOf(dd.designOptions?.criteria),
+    fc: fcOfMaterial(f?.concreteMaterialId) ?? colFc, fy: dd.rebarFy, cover: d.footing?.cover ?? dd.covers.footing, aggregate: dd.maxAggregateMm, sizing, criteria: criteriaOf(dd.designOptions?.criteria),
     diameters: footingDiameters(dd.longDiametersMm), preferred: { x: prefs.bottomMatDiameterXmm, y: prefs.bottomMatDiameterYmm }, columnFc: colFc,
     ...(bars ? { columnBars: bars } : {}), ...(second ? { second } : {}), ...(members ? { members } : {}),
   };

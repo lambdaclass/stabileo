@@ -2,6 +2,7 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { barArea } from './bars';
+import { DEFAULT_AGGREGATE_MM } from './types';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -388,7 +389,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     piles: piles.map((p, i) => ({ x: p[0], y: p[1], service: service[i]!, factored: factored[i]! })),
     diameter: D, length: a.piles.length, capacity, head, ...(read?.beyondStrata ? { beyond: bottom } : {}), source: spec.source, efficiency: spec.efficiency, spacing: critOf(c).footingPileSpacing * D, topCover: c.cover,
     group: { service: service.reduce((t, v) => t + v, 0), capacity: spec.efficiency * n * capacity },
-    deep, stm, shear, punching, section: { pu, phiPn: PILE_PHI * 0.8 * Po, as: asPile, asMin, cage: pileCageClear(D, a.piles.bars, a.piles.hoop.dia) }, tension,
+    deep, stm, shear, punching, section: { pu, phiPn: PILE_PHI * 0.8 * Po, as: asPile, asMin, cage: pileCageClear(D, a.piles.bars, a.piles.hoop.dia, c.aggregate) }, tension,
     tie: tieOn ? { force: tieForce, as: (tieForce * 10) / (0.9 * c.fy) } : null,
   };
   return {
@@ -417,12 +418,12 @@ export const PILE_PHI = 0.55;
 
 
 /** A pile's bars as columns are, the soil confining it (GA §8.5): at least the criterion's share of its section and six bars, enough that φ·0,80·Po carries the largest factored load (§22.4.2.1, φ of Table 13.4.3.2), and hoops at the code's spacing (§25.7.2.1). */
-export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria'>, tu = 0): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
+export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria' | 'aggregate'>, tu = 0): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
   const Ap = (Math.PI * D * D) / 4, min = critOf(c).footingPileMinSteel * Ap * 1e4;
   const cage = (count: number, dia: number) => { const hd = dia > 25 ? 10 : 8; return { count, dia, hoop: { dia: hd, spacing: Math.floor(Math.min(16 * dia / 1000, 48 * hd / 1000, D, 0.3) / 0.025 + 1e-9) * 0.025 } }; };
   let strongest: ReturnType<typeof cage> | null = null;
   for (const dia of PILE_BARS) for (let count = 6; count <= 24; count += 2) {
-    const k = cage(count, dia), fits = pileCageFits(pileCageClear(D, k, k.hoop.dia));
+    const k = cage(count, dia), fits = pileCageFits(pileCageClear(D, k, k.hoop.dia, c.aggregate));
     if (!fits) continue;
     const as = count * barArea(dia), Po = 0.85 * c.fc * (Ap - as * 1e-4) * 1000 + c.fy * as * 1e-4 * 1000;
     const pitch = (Math.PI * (D - 2 * PILE_COVER - 0.016 - dia / 1000)) / count;
@@ -433,9 +434,9 @@ export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | '
 }
 
 /** The clear spacing between neighbouring bars of a pile's ring inside its hoop, and the least §25.2.3 asks of them. */
-export function pileCageClear(D: number, bars: { count: number; dia: number }, hoop: number): { clear: number; least: number } {
+export function pileCageClear(D: number, bars: { count: number; dia: number }, hoop: number, aggregate = DEFAULT_AGGREGATE_MM): { clear: number; least: number } {
   const r = D / 2 - PILE_COVER - hoop / 1000 - bars.dia / 2000;
-  return { clear: r > 0 ? 2 * r * Math.sin(Math.PI / bars.count) - bars.dia / 1000 : -Infinity, least: minClearSpacingColumn('2025', { barDiameterMm: bars.dia, maxAggregateSizeMm: 0 }).minClear };
+  return { clear: r > 0 ? 2 * r * Math.sin(Math.PI / bars.count) - bars.dia / 1000 : -Infinity, least: minClearSpacingColumn('2025', { barDiameterMm: bars.dia, maxAggregateSizeMm: aggregate }).minClear };
 }
 
 export const pileCageFits = (k: { clear: number; least: number }): boolean => k.clear >= k.least - 1e-9;

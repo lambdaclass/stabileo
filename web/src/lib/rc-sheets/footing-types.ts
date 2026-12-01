@@ -268,6 +268,8 @@ export interface FootingContext {
   criteria?: import('./criteria').Criteria;
   /** Clear cover to the bottom mesh, m. */
   cover: number;
+  /** The project's largest aggregate, mm; absent, the sheets' default. */
+  aggregate?: number;
   sizing: FootingSizing;
   /** Diameters the mesh is chosen from, mm, the preferred one first for each direction. */
   diameters: readonly number[];

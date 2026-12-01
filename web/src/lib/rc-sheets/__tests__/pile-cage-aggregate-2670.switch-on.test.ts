@@ -26,7 +26,7 @@ describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets).each(['cirsoc201-2025', 'aci31
   const base = footingRow(demand(2000), ctx, undefined, fmt)!;
   const adopt = { ...base.adopted, piles: { ...base.adopted.piles!, ...cage } };
 
-  it.skip('known wrong result: #2670 a cage 40 mm clear but under 4/3 of a 50 mm aggregate fails its section', () => {
+  it('a cage 40 mm clear but under 4/3 of a 50 mm aggregate fails its section', () => {
     const clear = clearOf(0.5, 14, 16, 8);
     expect(clear).toBeGreaterThan(0.04);
     expect(clear).toBeLessThan((4 / 3) * 0.05);
@@ -40,7 +40,7 @@ describe.skipIf(!__PUBLIC_FEATURES__.proRcSheets).each(['cirsoc201-2025', 'aci31
     expect(section(r).ok).toBe(true);
   });
 
-  it.skip('known wrong result: #2670 proposes only cages clear of 4/3 of a 50 mm aggregate', () => {
+  it('proposes only cages clear of 4/3 of a 50 mm aggregate', () => {
     for (const D of [0.4, 0.5, 0.6]) for (const pu of [0, 1500, 3000]) {
       const b = pileBars(D, pu, { ...ctx, aggregate: 50 });
       expect(clearOf(D, b.count, b.dia, b.hoop.dia)).toBeGreaterThanOrEqual((4 / 3) * 0.05 - 1e-9);
