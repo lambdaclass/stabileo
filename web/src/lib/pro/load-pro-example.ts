@@ -6,7 +6,7 @@ import { uiStore, resultsStore, tabManager, modelStore } from '../store';
 let fitTimers: ReturnType<typeof setTimeout>[] = [];
 
 export async function loadProExample(ex: ProExample): Promise<boolean> {
-  if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return false;
+  if ((await runEngineActionAsync(() => ex.load())) !== true) return false;
   resetProjectProvenance();
   uiStore.showLengths3D = false;
   uiStore.hideNodeIds();

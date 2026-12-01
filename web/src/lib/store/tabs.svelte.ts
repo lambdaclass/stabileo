@@ -586,6 +586,12 @@ function createTabManager() {
       }
     },
 
+    /** The mode a tab not on screen comes back in. */
+    setStoredMode(id: string, analysisMode: TabState['analysisMode']): void {
+      if (id === activeTabId) return;
+      tabs = tabs.map((t) => (t.id === id ? { ...t, analysisMode } : t));
+    },
+
     /** Rename a tab */
     renameTab(id: string, name: string): void {
       const idx = tabs.findIndex(t => t.id === id);

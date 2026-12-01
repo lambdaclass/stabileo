@@ -1,5 +1,6 @@
 import { uiStore } from './ui.svelte';
 import { tabManager } from './tabs.svelte';
+import { modelStore } from './model.svelte';
 import { modeLock } from './mode-lock.svelte';
 import { examplesUi, type ExampleShelf } from './examples-ui.svelte';
 import { currentWorkspace } from './workspace-switch';
@@ -40,15 +41,33 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   try {
     loaded = await load();
   } finally {
-    if (!loaded) undo(created ? opened : null, origin, was);
+    if (!loaded && opened) undo({ origin, opened, created, was });
   }
   return loaded;
 }
 
-function undo(opened: string | null, origin: string | null, was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean }): void {
-  if (opened && origin && opened !== origin) {
-    tabManager.switchTab(origin);
+interface Staged {
+  origin: string | null;
+  opened: string;
+  created: boolean;
+  was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean };
+}
+
+function untouched(id: string): boolean {
+  const s = id === tabManager.activeTabId ? modelStore.snapshot() : tabManager.tabs.find((tab) => tab.id === id)?.modelSnapshot;
+  return !!s && s.nodes.length === 0 && s.elements.length === 0 && !s.quads?.length && !s.plates?.length;
+}
+
+function undo({ origin, opened, created, was }: Staged): void {
+  const here = tabManager.activeTabId === opened;
+  if (created) {
+    if (!untouched(opened)) return;
+    if (here && origin) tabManager.switchTab(origin);
     tabManager.discardTab(opened);
+    return;
+  }
+  if (!here) {
+    tabManager.setStoredMode(opened, was.analysisMode);
     return;
   }
   uiStore.analysisMode = was.analysisMode;

@@ -12,6 +12,7 @@ import { modelStore } from '../model.svelte';
 import { tabManager } from '../tabs.svelte';
 import { modeLock } from '../mode-lock.svelte';
 import { openExampleIn } from '../open-example';
+import { loadBasicExample } from '../../examples/basic-examples';
 
 describe('opening an example from another mode', () => {
   beforeEach(() => {
@@ -68,5 +69,70 @@ describe('opening an example from another mode', () => {
     expect(load).not.toHaveBeenCalled();
     expect(tabManager.activeTabId).toBe(other);
     expect(uiStore.analysisMode).toBe('3d');
+  });
+
+  it('an example that fails after the user took another tab leaves them there, and gives the tab it staged in its mode back', async () => {
+    const origin = tabManager.activeTabId!;
+    tabManager.createTab();
+    const other = tabManager.activeTabId!;
+    uiStore.analysisMode = '2d';
+    tabManager.switchTab(origin);
+    let fail!: () => void;
+    const opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    tabManager.switchTab(other);
+    fail();
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId, 'not pulled back').toBe(other);
+    expect(uiStore.analysisMode, 'the tab taken keeps its own mode').toBe('2d');
+    expect(tabManager.tabs.find((tab) => tab.id === origin)!.analysisMode).toBe('3d');
+  });
+
+  it('a held tab: the new tab is dropped behind a user who left it, and kept with what they drew in it', async () => {
+    modeLock.locked = true;
+    const origin = tabManager.activeTabId!;
+    tabManager.createTab();
+    const other = tabManager.activeTabId!;
+    tabManager.switchTab(origin);
+    const tabs = tabManager.tabs.length;
+    let fail!: () => void;
+    let opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    tabManager.switchTab(other);
+    fail();
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId).toBe(other);
+    expect(tabManager.tabs.length, 'the untouched new tab is gone').toBe(tabs);
+
+    tabManager.switchTab(origin);
+    fail = undefined as unknown as () => void;
+    opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    const opened = tabManager.activeTabId;
+    modelStore.addNode(1, 2, 3);
+    fail();
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId, 'the user stays with the node they drew').toBe(opened);
+    expect(tabManager.tabs.length).toBe(tabs + 1);
+    modeLock.locked = false;
+  });
+
+  it('writes nothing into a tab the user took while the example was being read', async () => {
+    const origin = tabManager.activeTabId!;
+    tabManager.createTab();
+    const other = tabManager.activeTabId!;
+    tabManager.switchTab(origin);
+    const opening = openExampleIn('space', () => loadBasicExample('3d-cantilever-load', true));
+    tabManager.switchTab(other);
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId).toBe(other);
+    expect(modelStore.nodes.size, 'the tab taken is still empty').toBe(0);
+    tabManager.switchTab(origin);
+    expect(modelStore.nodes.size, 'nor did it reach the tab it was opened from').toBe(0);
+  });
+
+  it('opens a Basic example when nothing interrupts it', async () => {
+    expect(await openExampleIn('space', () => loadBasicExample('3d-cantilever-load', true))).toBe(true);
+    expect(modelStore.nodes.size).toBeGreaterThan(0);
   });
 });

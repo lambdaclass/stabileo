@@ -28,7 +28,7 @@
     if (hasModel() && !holdsAnotherMode(shelf) && asking !== ex.id) { asking = ex.id; return; }
     asking = null;
     const space = shelf === 'space';
-    void openIn(shelf, async () => { await loadBasicExample(ex.id, space); return true; });
+    void openIn(shelf, () => loadBasicExample(ex.id, space));
   }
 
   function choosePro(ex: ProExample) {

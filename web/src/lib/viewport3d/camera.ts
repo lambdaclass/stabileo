@@ -149,9 +149,10 @@ const FIT_MARGIN = 0.8;
 function fitBoxBelowCover(target: THREE.Vector3, dir: THREE.Vector3, up: THREE.Vector3, center: THREE.Vector3, size: THREE.Vector3, fovDeg: number, aspect: number, coveredFraction: number): number {
   const f = dir.clone().negate();
   const r = new THREE.Vector3().crossVectors(f, up).normalize();
-  const tanV = Math.tan((fovDeg * Math.PI) / 360) * FIT_MARGIN;
-  const tanH = tanV * aspect;
-  const top = tanV * (1 - 2 * coveredFraction);
+  const tanHalf = Math.tan((fovDeg * Math.PI) / 360);
+  const tanH = tanHalf * aspect * FIT_MARGIN;
+  const top = tanHalf * (FIT_MARGIN * (1 - coveredFraction) - coveredFraction);
+  const bottom = tanHalf * (FIT_MARGIN * (1 - coveredFraction) + coveredFraction);
   const half = Math.max(size.x, size.y, size.z) > 1e-6 ? size.clone().multiplyScalar(0.5) : new THREE.Vector3(1, 1, 1);
   const corners: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
@@ -159,11 +160,11 @@ function fitBoxBelowCover(target: THREE.Vector3, dir: THREE.Vector3, up: THREE.V
   }
   const reach = (n: THREE.Vector3) => Math.max(...corners.map((p) => n.dot(p)));
   const sTop = reach(up.clone().addScaledVector(f, -top));
-  const sBottom = reach(up.clone().negate().addScaledVector(f, -tanV));
+  const sBottom = reach(up.clone().negate().addScaledVector(f, -bottom));
   const sRight = reach(r.clone().addScaledVector(f, -tanH));
   const sLeft = reach(r.clone().negate().addScaledVector(f, -tanH));
-  const z = Math.min(-(sTop + sBottom) / (top + tanV), -(sRight + sLeft) / (2 * tanH));
-  const y = (sTop + top * z - sBottom - tanV * z) / 2;
+  const z = Math.min(-(sTop + sBottom) / (top + bottom), -(sRight + sLeft) / (2 * tanH));
+  const y = (sTop + top * z - sBottom - bottom * z) / 2;
   const x = (sRight + tanH * z - sLeft - tanH * z) / 2;
   const eye = r.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(f, z);
   const dist = Math.max(f.dot(center.clone().sub(eye)), 1e-3);
