@@ -33,7 +33,7 @@ interface Stamp {
   footings: string;
   locale: string;
   foundation: string;
-  /** The model the rows belong to (`loadEpoch`): with no results, only another model's rows are let go. */
+  /** The project the rows belong to (`projectEpoch`): with no results, only another project's rows are let go. */
   epoch: number;
 }
 
