@@ -55,7 +55,7 @@ const steelPt: Record<string, string> = {
   'steel.assume.netAreaEqualsGross': 'A ruptura por tração usa Ae = An·U, a partir das ligações de extremidade descritas. Sem esses dados a verificação fica não avaliada: Ae = Ag nunca é assumida.',
   'steel.assume.noPlasticMomentCap': 'A verificação à flexão limita Mp a 1,5·My onde a F.2.1 ou a F.6.1 o exigem.',
   'steel.assume.torsionalLengthIsMemberLength': 'A flambagem torcional e flexo-torcional (§E.4) toma kz = 1 no comprimento da barra (extremos com torção impedida e empenamento livre) e o centro de cisalhamento de chapas finas; uma barra com extremos que podem girar precisa de um kz maior.',
-  'steel.assume.momentGradientIsUnity': 'Cb = 1,0 onde a F.1.1 não permite calculá-lo (a extremidade livre de um balanço) ou o segmento não tem diagrama de momentos; o cálculo a partir do diagrama vale só dentro do âmbito da F.1.1. Numa seção monossimétrica em curvatura dupla, as duas mesas devem ser verificadas separadamente.',
+  'steel.assume.momentGradientIsUnity': 'Cb = 1,0 onde a F.1.1 não permite calculá-lo (a extremidade livre de um balanço) ou o segmento não tem diagrama de momentos; o cálculo a partir do diagrama vale só dentro do âmbito da F.1.1. Numa seção monossimétrica em curvatura dupla, as duas mesas devem ser conferidas separadamente.',
   'steel.assume.torsionalConstantZeroWhenAbsent': 'Quando a seção não declara constante de torção, passa-se J = 0, o que remove o termo torcional de Lr.',
   'steel.assume.noSectionClassification': 'A seção não é classificada (compacta / não compacta / esbelta).',
   'steel.assume.noTests': 'O verificador não tem testes nem benchmark externo.',
