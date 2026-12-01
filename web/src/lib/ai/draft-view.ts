@@ -21,9 +21,9 @@ export function restoreDraftView(): void {
 
 export const draftViewQuiet = (): boolean => saved !== null;
 
-/** Both viewports frame the model on this event; asked twice, as a loaded example is, so a panel still settling is framed too. */
+/** Both viewports frame the model on this event, the 3D one tight to its box; asked twice, as a loaded example is, so a panel still settling is framed too. */
 export function frameModel(): void {
-  for (const ms of [200, 600]) setTimeout(() => globalThis.window?.dispatchEvent(new Event('stabileo-zoom-to-fit')), ms);
+  for (const ms of [200, 600]) setTimeout(() => globalThis.window?.dispatchEvent(new CustomEvent('stabileo-zoom-to-fit', { detail: { tight: true } })), ms);
 }
 
 export function extentOf(nodes: Iterable<{ x: number; y: number; z?: number }>): string {

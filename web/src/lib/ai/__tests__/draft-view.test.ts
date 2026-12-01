@@ -40,7 +40,7 @@ describe('framing a draft', () => {
     vi.useFakeTimers();
     const target = new EventTarget();
     const seen: number[] = [];
-    target.addEventListener('stabileo-zoom-to-fit', () => seen.push(Date.now()));
+    target.addEventListener('stabileo-zoom-to-fit', (e) => { expect((e as CustomEvent).detail).toEqual({ tight: true }); seen.push(Date.now()); });
     vi.stubGlobal('window', target);
     const t0 = Date.now();
     frameModel();

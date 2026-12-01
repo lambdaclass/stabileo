@@ -64,6 +64,7 @@ describe('a building drafted from a spec', () => {
 
     const defs = [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').map((g) => g.data as { q: number; target: { z: number }; distribution: string });
     expect(defs.map((d) => [d.q, d.target.z, d.distribution]).sort()).toEqual([[2, 3, 'slab'], [2, 6, 'slab'], [3, 3, 'slab'], [3, 6, 'slab']]);
+    expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: modelStore.model.loadCases.find((c) => c.type === 'D')!.id, direction: 'Z', factor: -1 }]);
     const surface = modelStore.loads.filter((l) => l.type === 'surface3d');
     expect(surface).toHaveLength(6);
   });
