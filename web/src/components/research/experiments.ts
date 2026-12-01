@@ -204,6 +204,12 @@ export const EXPERIMENTS: Experiment[] = [
     thumbnail: 'research-thumbs/pozzi-der-kiureghian-2015.svg', thumbnailAlt: "Peak floor acceleration profile of the cantilever from our run", thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/pozzi-der-kiureghian-2015',
   },
+  {
+    paperId: 'igusa-der-kiureghian-1985', path: '/research/benchmarks/igusa-der-kiureghian-1985',
+    name: "Heavy equipment changes its own floor spectrum", hook: "Floor response spectra with oscillator–structure interaction on the paper’s nuclear plant model.",
+    thumbnail: 'research-thumbs/igusa-der-kiureghian-1985.svg', thumbnailAlt: "Floor response spectra for four oscillator masses from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/igusa-der-kiureghian-1985',
+  },
 
   {
     paperId: 'riks-1979',

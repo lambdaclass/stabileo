@@ -18,5 +18,8 @@ the production modal solver, in eight languages:
 - `/research/benchmarks/pozzi-der-kiureghian-2015`: peak floor acceleration with the rigid
   contribution of truncated modes on the paper's cantilever; three modes suffice with it, fifty do
   not without it near the base.
+- `/research/benchmarks/igusa-der-kiureghian-1985`: floor response spectra with
+  oscillator–structure interaction on the paper's 11-DOF nuclear plant; the tuned peak falls as
+  the equipment mass grows.
 
 This is research, not a design tool.

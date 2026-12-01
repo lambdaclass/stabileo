@@ -18,6 +18,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/benchmarks/newmark-1959': () => import('./newmark1959/NewmarkPage.svelte'),
   '/research/benchmarks/cqc-1981': () => import('./cqc1981/CqcPage.svelte'),
   '/research/benchmarks/der-kiureghian-1981': () => import('./derKiureghian1981/DkPage.svelte'),
+  '/research/benchmarks/igusa-der-kiureghian-1985': () => import('./igusaDerKiureghian1985/FrsPage.svelte'),
   '/research/benchmarks/pozzi-der-kiureghian-2015': () => import('./pozziDerKiureghian2015/FloorPage.svelte'),
   '/research/benchmarks/menun-der-kiureghian-2000': () => import('./menunDerKiureghian/EnvelopePage.svelte'),
   '/research/benchmarks/menun-der-kiureghian-1998': () => import('./menunDerKiureghian/Cqc3Page.svelte'),

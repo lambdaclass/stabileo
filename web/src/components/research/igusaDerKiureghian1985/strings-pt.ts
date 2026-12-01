@@ -1,0 +1,38 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const pt: Strings = {
+  ...card.pt,
+  citation: '”, o método e o exemplo de',
+  referenceLabel: 'Contra um modelo independente do sistema primário',
+  publishedLabel: 'Tabela III',
+  ideaHeading: 'O que o artigo mostra',
+  idea: 'Um espectro de piso costuma ser calculado para um oscilador que não reage: primeiro se obtém o movimento do piso e depois ele é aplicado ao oscilador. Quando o oscilador está sintonizado com um modo da estrutura e sua massa não é desprezível, os dois trocam energia, o modo se divide em dois e o pico cai. Igusa e Der Kiureghian obtêm as propriedades modais do sistema composto a partir dos subsistemas por perturbação, Eqs. (3)–(6), incluindo o amortecimento não clássico gerado por dois amortecimentos diferentes, e as combinam por uma regra de vibração aleatória.',
+  modelHeading: 'A usina',
+  model: 'O sistema primário de 11 graus de liberdade do artigo (Figura 1, Tabelas I–II): uma contenção e um reator interno como vigas de cisalhamento sobre molas de solo horizontal e de balanço, com as massas, inércias rotacionais e áreas de cisalhamento publicadas. No solver 2D de produção cada barra é um pórtico de Timoshenko com sua área de cisalhamento e uma rigidez à flexão tornada rígida. Sua primeira frequência é 1,814 Hz, contra 1,810 Hz na Tabela III; as seguintes são mais rígidas que as do artigo (5,35 contra 4,44 Hz no modo 2): as Tabelas I e II não dão a rigidez à flexão das barras, que o modelo do artigo deve incluir. Por isso os espectros de piso usam as propriedades modais do próprio artigo, a Tabela III, como faz seu método.',
+  inputHeading: 'A excitação e o oscilador',
+  input: 'Excitação de Kanai–Tajimi como no artigo: banda larga (ω_g = 2,5 Hz, ζ_g = 0,6) ou banda estreita (1,0 Hz, 0,2), 11 s de movimento estacionário. O oscilador fica no topo dos internos (nó 9), com 2% de amortecimento e razões de massa de 0,0002, 0,002 e 0,01 em relação à usina, os valores do artigo. Calculamos sua aceleração total exatamente a partir da resposta em frequência do sistema composto, com os fatores de pico das Eqs. (22)–(23), e dividimos pela aceleração de pico média do solo.',
+  resultHeading: 'O que obtemos',
+  result: 'Com o oscilador sintonizado com o modo 2, o espectro convencional é {none} vezes a aceleração do solo; com as razões de massa do artigo cai para {r1}, {r2} e {r3}. As fórmulas de perturbação reproduzem as frequências exatas do par sintonizado dentro de 0,1% e seu amortecimento dentro de 0,002 para o oscilador mais leve; com os mais pesados as frequências ficam dentro de 2%, mas a divisão do amortecimento é menos precisa.',
+  tryHeading: 'Experimente',
+  try: 'Acrescente massa ao oscilador e veja o pico de sintonia se dividir e cair; passe para a excitação de banda estreita e os modos baixos dominam.',
+  tryHeavy: 'Razão de massa 0,01',
+  tryNarrow: 'Excitação de banda estreita',
+  checksHeading: 'Verificações',
+  checks: 'Os modos de produção do nosso modelo de 11 graus de liberdade coincidem com um modelo independente em Python sem dependências, da mesma leitura, a 10⁻³ ({n} verificações, maior diferença {max}). Os espectros de piso e os pares sintonizados exatos coincidem com uma implementação independente em Python a 10⁻⁹; um oscilador quase sem massa reproduz o espectro em cascata.',
+  comparisonIntro: 'Frequências da Tabela III contra nosso modelo de produção, tolerância 0,5%: só o modo 1 passa, pelo motivo dado acima. Os espectros de piso não dependem destas linhas.',
+  scopeHeading: 'Escopo',
+  limitations: [
+    'As figuras do artigo e seus 20 registros simulados por excitação não são reproduzidos; nenhum número é lido das figuras.',
+    'Nossos espectros de piso vêm da resposta em frequência exata do sistema composto; a combinação modal das Eqs. (11)–(13) não é implementada, só suas fórmulas de perturbação, verificadas contra o par exato.',
+    'O modelo de 11 graus de liberdade, como lemos as Tabelas I–II, não reproduz a Tabela III além do modo 1.',
+  ],
+  run: 'Recalcular ao vivo', stop: 'Parar', restart: 'Reiniciar', running: 'Calculando…',
+  replay: 'Reprodução pré-calculada (mesmo solver)', live: 'Resultado ao vivo (WASM de produção)', error: 'O cálculo ao vivo falhou',
+  ratio: 'Razão de massa', input: 'Excitação', wideBand: 'Banda larga', narrowBand: 'Banda estreita', mode: 'Modo exibido', none: 'nenhuma',
+  viewer: 'Forma modal do modelo de produção da usina', viewNote: 'Contenção à esquerda, internos desenhados 10 m à direita sobre a mesma base; a forma modal cresce com o controle deslizante.',
+  step: 'Amplitude',
+  frequencyAxis: 'Frequência do oscilador · Hz', spectrumAxis: 'Espectro de piso / aceleração do solo',
+  pairHeading: 'Oscilador sintonizado com o modo 2', perturbationColumn: 'Eqs. (3)–(4)', exactColumn: 'Par exato', frequencies: 'Frequências de produção · Hz',
+  frequency: 'Frequência',
+};

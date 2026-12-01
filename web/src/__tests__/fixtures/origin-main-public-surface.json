@@ -38,6 +38,7 @@
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
@@ -134,7 +135,8 @@
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
     "/research/benchmarks/menun-der-kiureghian-1998",
     "/research/benchmarks/menun-der-kiureghian-2000",
-    "/research/benchmarks/pozzi-der-kiureghian-2015"
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
+    "/research/benchmarks/igusa-der-kiureghian-1985"
   ],
   "researchLocales": {
     "/research": [
@@ -369,6 +371,15 @@
       "zh"
     ],
     "/research/benchmarks/pozzi-der-kiureghian-2015": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "zh"
+    ],
+    "/research/benchmarks/igusa-der-kiureghian-1985": [
       "en",
       "es",
       "pt",

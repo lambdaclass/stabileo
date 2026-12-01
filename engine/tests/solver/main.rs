@@ -65,6 +65,8 @@ mod der_kiureghian_neuenhofer_1992;
 mod menun_der_kiureghian_1998;
 #[path = "../benchmarks/pozzi_der_kiureghian_2015.rs"]
 mod pozzi_der_kiureghian_2015;
+#[path = "../benchmarks/igusa_der_kiureghian_1985.rs"]
+mod igusa_der_kiureghian_1985;
 #[path = "../lee_frame.rs"]
 mod lee_frame;
 #[path = "../benchmarks/dadeppo_arch.rs"]
