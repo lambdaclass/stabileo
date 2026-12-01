@@ -63,8 +63,7 @@ function beam(ty: string, d: SectionDims): TypologySection | null {
   const h = fit.height, z0 = fit.axisZ - h / 2;
   const f = new Frame();
   const span = Math.max(4 * b, 0.9);
-  if (ty === 'edge') f.rect('ctx', -span / 2, -t, span / 2 + b / 2, t);
-  else f.rect('ctx', -span / 2, -t, span, t);
+  f.rect('ctx', -span / 2, -t, span, t);
   if (ty === 'steel') {
     const tf = Math.max(0.01, h * 0.06), tw = Math.max(0.006, h * 0.04), bf = b;
     f.poly('el', [[-bf / 2, z0], [bf / 2, z0], [bf / 2, z0 + tf], [tw / 2, z0 + tf], [tw / 2, z0 + h - tf], [bf / 2, z0 + h - tf], [bf / 2, z0 + h], [-bf / 2, z0 + h], [-bf / 2, z0 + h - tf], [-tw / 2, z0 + h - tf], [-tw / 2, z0 + tf], [-bf / 2, z0 + tf]]);

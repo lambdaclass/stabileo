@@ -4,8 +4,10 @@ import type { Level } from '../grid';
 import { nextName } from './declare';
 import { beamsAtLevel, columnsAtLevel, footprintCorners, nodeFinder, type P2 } from './draw-on-plan';
 import { wallsAtLevel } from './plan-supports';
+import { slabOutlines } from './slab-outlines';
 
-export type EdgeSupport = 'beam' | 'wall' | 'free';
+/** What carries a slab's side: a beam, a wall, the slab next to it (continuous across the side), or nothing. */
+export type EdgeSupport = 'beam' | 'wall' | 'slab' | 'free';
 export interface SlabEdge { a: P2; b: P2; support: EdgeSupport; line?: { a: P2; b: P2 } }
 
 /**
@@ -53,15 +55,18 @@ function covers(spans: Array<[number, number]>, L: number): boolean {
  * drawn), by walls, or free. A beam's side also gives the line through its nodes, where the slab's
  * edge goes so its mesh shares the beam's nodes.
  */
-export type FramingAt = { beams: ReturnType<typeof beamsAtLevel>; walls: ReturnType<typeof wallsAtLevel>; columns: P2[][] };
+export type FramingAt = { beams: ReturnType<typeof beamsAtLevel>; walls: ReturnType<typeof wallsAtLevel>; columns: P2[][]; slabs: Array<{ id: number; pts: P2[] }> };
 
-/** What on level `z` can carry a slab's side; read once and kept while the model is unchanged. */
-export function framingAt(z: number): FramingAt {
-  return { beams: beamsAtLevel(z), walls: wallsAtLevel(z), columns: columnsAtLevel(z).map((c) => footprintCorners(c.footprint)) };
+/** What on level `z` can carry a slab's side, but the slab `self`; read once and kept while the model is unchanged. */
+export function framingAt(z: number, self?: number): FramingAt {
+  return {
+    beams: beamsAtLevel(z), walls: wallsAtLevel(z), columns: columnsAtLevel(z).map((c) => footprintCorners(c.footprint)),
+    slabs: slabOutlines().filter((o) => o.id !== self && Math.abs(o.z - z) < 1e-6).map((o) => ({ id: o.id, pts: o.pts })),
+  };
 }
 
 export function slabFraming(corners: readonly P2[], z: number, at: FramingAt = framingAt(z)): SlabEdge[] {
-  const { beams, walls, columns } = at;
+  const { beams, walls, columns, slabs } = at;
   return corners.map((a, k) => {
     const b = corners[(k + 1) % corners.length]!;
     const L = Math.hypot(b.x - a.x, b.y - a.y);
@@ -72,8 +77,15 @@ export function slabFraming(corners: readonly P2[], z: number, at: FramingAt = f
     }
     const onWalls = walls.map((w) => along(a, b, w.A, w.B, w.width)).filter((s): s is [number, number] => s !== null);
     if (onWalls.length && covers(onWalls, L)) return { a, b, support: 'wall' as const };
+    const onSlabs = slabs.flatMap((o) => o.pts.map((p, i) => along(a, b, p, o.pts[(i + 1) % o.pts.length]!, 0))).filter((s): s is [number, number] => s !== null);
+    if (onSlabs.length && covers(onSlabs, L)) return { a, b, support: 'slab' as const };
     return { a, b, support: 'free' as const };
   });
+}
+
+/** The sides of a slab already placed, as they rest now: on what is drawn around it, not on itself. */
+export function slabSides(o: { id: number; pts: readonly P2[]; z: number }): SlabEdge[] {
+  return slabFraming(o.pts, o.z, framingAt(o.z, o.id));
 }
 
 function meet(p: { a: P2; b: P2 }, q: { a: P2; b: P2 }): P2 | null {

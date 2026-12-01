@@ -14,10 +14,12 @@
   import { TYPOLOGIES } from '../../../lib/model/physical';
   import { axisName } from '../../../lib/axes/display';
   import { slabOutlines } from '../../../lib/model/building/slab-outlines';
-  import { slabFraming } from '../../../lib/model/building/slab-on-plan';
+  import { slabSupport, type SlabSupport } from '../../../lib/model/building/slab-support';
+  import { plateEntry } from '../../../lib/store/physical-plates';
+  import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { DECKS } from '../../../lib/model/building/slab-catalogue';
   import { SUBGRADE_PRESETS } from '../../../lib/model/building/subgrade';
-  import { deleteElements, selectPhysical } from '../../../lib/model/building/edit-physical';
+  import { deleteElements, removeSlabHoles, replaceSlab, selectPhysical } from '../../../lib/model/building/edit-physical';
   import { editSlab, slabState, type SlabState } from '../../../lib/model/building/element-edits';
   import ElementList from './elements/ElementList.svelte';
   import ElementItem from './elements/ElementItem.svelte';
@@ -32,7 +34,7 @@
     const byId = new Map(physicalGroups().map((g) => [g.id, g]));
     const all = slabOutlines().flatMap((o) => {
       const g = byId.get(o.id), s = slabState(o.id);
-      return g && s ? [{ g, o, s, free: slabFraming(o.pts, o.z).filter((e) => e.support === 'free').length }] : [];
+      return g && s ? [{ g, o, s, rest: slabSupport(o, g.data), holes: Math.max(0, (plateEntry(o.id)?.surface.loops.length ?? 1) - 1) }] : [];
     });
     return levels.map((l) => ({ level: l, rows: all.filter((r) => Math.abs(r.o.z - l.z) < 1e-6).sort((a, b) => a.o.name.localeCompare(b.o.name, undefined, { numeric: true })) }))
       .filter((x) => x.rows.length);
@@ -43,6 +45,25 @@
   const oneWay = (ty: string) => ty === 'joist' || ty === 'hollowCore' || ty === 'composite';
   const depth = (s: SlabState) => (ribbed(s.typology) ? s.ribs.h : s.thickness);
 
+  /** What carries its sides, counted by kind, in the order the drawing reads them. */
+  function sides(r: SlabSupport): string {
+    const n = (k: string) => r.sides.filter((e) => e.support === k).length;
+    return (['beam', 'wall', 'slab', 'free'] as const).filter((k) => n(k)).map((k) => tp(`building.slab.side.${k}`, { n: n(k) })).join(' · ');
+  }
+  /** Fit its sides again to what is drawn under them now: a beam drawn later under a free side carries it. */
+  function refit(id: number, pts: ReadonlyArray<{ x: number; y: number }>) {
+    const next = replaceSlab(id, [...pts]);
+    if (next === null) uiStore.toast(t('building.elements.refused.slab'), 'error');
+    else selectPhysical([next]);
+  }
+  function noHoles(id: number) {
+    if (!removeSlabHoles(id)) uiStore.toast(t('building.elements.refused.slab'), 'error');
+  }
+  function openHole(id: number) {
+    selectPhysical([id]);
+    planDraw.start('slab');
+    planDraw.setMode('holeRect');
+  }
   function edit(id: number, patch: Partial<SlabState>) {
     if (!editSlab(id, patch)) uiStore.toast(t('building.elements.refused.slab'), 'error');
   }
@@ -60,7 +81,7 @@
       {#each grp.rows as r (r.o.id)}
         {@const s = r.s}
         <ElementItem id={r.o.id} name={r.o.name} kind="slab"
-          meta={`${t(`physical.typ.${s.typology}`)} · h ${cm(depth(s))} cm · ${area(r.o.pts).toFixed(1)} m²${r.free ? ` · ${tp('building.elements.freeSides', { n: r.free })}` : ''}`}
+          meta={`${t(`physical.typ.${s.typology}`)} · h ${cm(depth(s))} cm · ${area(r.o.pts).toFixed(1)} m²${r.rest.rest !== 'framed' ? ` · ${t(`building.slab.rest.${r.rest.rest}`)}` : ''}`}
           selected={fold.isPicked(r.o.id)} open={fold.open === r.o.id} ontoggle={(o) => fold.toggle(r.o.id, o)} onselect={() => selectPhysical([r.o.id])} ondelete={() => deleteElements([r.g])}>
           <div class="ei-grid">
             <label>{t('physical.typology')}
@@ -102,7 +123,16 @@
               </span>
             </div>
           {/if}
-          <p class="ei-info">{area(r.o.pts).toFixed(2)} m² · {r.free ? tp('building.elements.freeSides', { n: r.free }) : t('building.elements.allHeld')}</p>
+          <p class="ei-info sl-rest" class:bad={r.rest.rest === 'onNothing' || r.rest.rest === 'joistsLoose'} class:warn={r.rest.rest === 'cantilever'} data-testid="slab-rest-{r.o.name}" data-rest={r.rest.rest}>
+            <b>{t(`building.slab.rest.${r.rest.rest}`)}</b> · {sides(r.rest)}{r.rest.rest === 'onColumns' ? ` · ${tp('building.slab.onColumnsN', { n: r.rest.columns })}` : ''}
+          </p>
+          <p class="ei-info">{t(`building.slab.restHint.${r.rest.rest}`)}</p>
+          <div class="ei-row sl-acts">
+            <button class="pk-btn" onclick={() => refit(r.o.id, r.o.pts)} title={t('building.slab.refitHint')} data-testid="slab-refit-{r.o.name}">{t('building.slab.refit')}</button>
+            <button class="pk-btn" onclick={() => openHole(r.o.id)} title={t('building.slab.holeHint')} data-testid="slab-hole-{r.o.name}">{t('building.slab.hole')}</button>
+            {#if r.holes}<button class="pk-btn" onclick={() => noHoles(r.o.id)} data-testid="slab-noholes-{r.o.name}">{tp('building.slab.noHoles', { n: r.holes })}</button>{/if}
+          </div>
+          <p class="ei-info">{area(r.o.pts).toFixed(2)} m²</p>
         </ElementItem>
       {/each}
     </details>
@@ -117,4 +147,9 @@
   .sl-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--st-surface-2); }
   .sl-seg button { border: none; background: none; color: var(--st-text-2); font-size: 0.66rem; padding: 1px 8px; border-radius: 3px; cursor: pointer; }
   .sl-seg button.on { background: var(--st-surface-3); color: var(--st-text); }
+  .sl-rest b { color: var(--st-ok); font-weight: 600; }
+  .sl-rest.warn b { color: var(--st-warn); }
+  .sl-rest.bad b { color: var(--st-danger, var(--st-accent)); }
+  .sl-acts { flex-wrap: wrap; gap: 4px; }
+  .sl-acts .pk-btn { font-size: 0.64rem; }
 </style>

@@ -94,7 +94,7 @@
             <li>
               <button role="tab" class="bd-step" class:on={tool === k} class:done={done[k]} aria-selected={tool === k}
                       onclick={() => (buildingUi.tool = k)} data-testid="building-tab-{k}" title={t(`building.tab.${k}.hint`)}>
-                <b class="bd-n">{done[k] ? '✓' : k === 'review' && issues.length ? '!' : i}</b>
+                <b class="bd-n">{done[k] ? '✓' : k === 'review' && issues.some((x) => x.severity !== 'info') ? '!' : i}</b>
                 <span class="bd-label">{t(`building.tab.${k}`)}</span>
               </button>
             </li>

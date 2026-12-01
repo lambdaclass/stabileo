@@ -20,6 +20,8 @@
   import { typologyFamily } from '../../../lib/model/building/typology-defaults';
   import { deleteElements, selectPhysical, setFixedPoint } from '../../../lib/model/building/edit-physical';
   import { editColumn, editWall, wallThickness } from '../../../lib/model/building/element-edits';
+  import { setWallOpenings, wallStorey } from '../../../lib/model/building/wall-on-plan';
+  import type { WallOpening } from '../../../lib/model/building/build-on-grid';
   import ElementList from './elements/ElementList.svelte';
   import ElementItem from './elements/ElementItem.svelte';
   import MaterialSelect from './elements/MaterialSelect.svelte';
@@ -46,7 +48,7 @@
     const walls = physicalGroups().filter((g) => g.physical.kind === 'wall').map((g) => {
       const q = (g.members.quads ?? [])[0];
       return { id: g.id, name: g.name, wall: true as const, typology: g.physical.typology ?? 'concrete', thickness: wallThickness(g.id), materialId: q !== undefined ? modelStore.quads.get(q)?.materialId : undefined,
-        from: g.physical.levelFrom ?? '', to: g.physical.levelTo ?? '' };
+        from: g.physical.levelFrom ?? '', to: g.physical.levelTo ?? '', openings: g.physical.openings ?? [], length: wallStorey(g.id)?.length ?? 0 };
     });
     return { cols: cols.sort(byName), walls: walls.sort(byName) };
   });
@@ -56,6 +58,23 @@
   let bulkFrom = $state(''), bulkTo = $state('');
   let note = $state<string | null>(null);
   const say = (ok: boolean, why: string) => { note = ok ? null : t(why); };
+  /** A storey of a wall with these openings; the fold stays open on it, though it is meshed again. */
+  function openings(id: number, list: WallOpening[]) {
+    const r = setWallOpenings(id, list);
+    if (typeof r === 'string') { note = t(r === 'fit' ? 'planDraw.refused.openingFit' : 'building.elements.refused.wall'); return; }
+    note = null;
+    fold.toggle(r, true);
+  }
+  /** One more door or window, in the first stretch of the wall it fits. */
+  function addOpening(id: number, list: WallOpening[], length: number, sill: number, height: number) {
+    const width = sill > 0 ? 1.2 : 0.9;
+    const taken = [...list].sort((a, b) => a.offset - b.offset);
+    let at = 0.3;
+    for (const o of taken) { if (at + width + 0.1 <= o.offset) break; at = Math.max(at, o.offset + o.width + 0.3); }
+    if (at + width >= length - 0.1) { note = t('planDraw.refused.openingFit'); return; }
+    openings(id, [...list, { offset: at, width, sill, height }]);
+  }
+  const cmv = (m: number) => Math.round(m * 1000) / 10;
   function bulk() {
     let n = 0;
     modelStore.batch(() => { for (const id of picked) if (setColumnRange(id, bulkFrom, bulkTo)) n++; });
@@ -171,6 +190,32 @@
         <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={w.thickness ? Math.round(w.thickness * 100) : ''} onchange={(e) => say(editWall(w.id, { thickness: Number(e.currentTarget.value) / 100 }), 'building.elements.refused.wall')} data-testid="wall-thickness-{w.name}" /></label>
         <MaterialSelect value={w.materialId} family={null} onpick={(m) => editWall(w.id, { materialId: m })} testid="wall-material-{w.name}" />
       </div>
+      <div class="cl-op" data-testid="wall-openings-{w.name}-{levelName(w.from)}">
+        <span class="cl-op-h">{t('building.wall.openings')}</span>
+        {#if w.openings.length}
+          <table class="cl-p">
+            <thead><tr><th></th><th title={t('building.wall.offsetHint')}>{t('building.wall.offset')}</th><th>{t('building.wall.width')}</th><th>{t('planDraw.sill')}</th><th>{t('planDraw.openingHeight')}</th><th></th></tr></thead>
+            <tbody>
+              {#each w.openings as o, k (k)}
+                {@const put = (patch: Partial<WallOpening>) => openings(w.id, w.openings.map((x, i) => (i === k ? { ...x, ...patch } : x)))}
+                <tr>
+                  <td>{t(o.sill > 1e-6 ? 'planDraw.window' : 'planDraw.door')}</td>
+                  <td><input class="cl-num" type="number" step="1" value={cmv(o.offset)} onchange={(e) => put({ offset: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-offset-{w.name}-{k}" /></td>
+                  <td><input class="cl-num" type="number" min="10" step="1" value={cmv(o.width)} onchange={(e) => put({ width: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-width-{w.name}-{k}" /></td>
+                  <td><input class="cl-num" type="number" min="0" step="1" value={cmv(o.sill)} onchange={(e) => put({ sill: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-sill-{w.name}-{k}" /></td>
+                  <td><input class="cl-num" type="number" min="10" step="1" value={cmv(o.height)} onchange={(e) => put({ height: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-height-{w.name}-{k}" /></td>
+                  <td><button class="pk-btn" onclick={() => openings(w.id, w.openings.filter((_, i) => i !== k))} aria-label={t('building.wall.removeOpening')} title={t('building.wall.removeOpening')} data-testid="wall-opening-remove-{w.name}-{k}">×</button></td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+        <div class="cl-op-add">
+          <button class="pk-btn" onclick={() => addOpening(w.id, w.openings, w.length, 0, 2.1)} data-testid="wall-add-door-{w.name}">+ {t('planDraw.door')}</button>
+          <button class="pk-btn" onclick={() => addOpening(w.id, w.openings, w.length, 1, 1.2)} data-testid="wall-add-window-{w.name}">+ {t('planDraw.window')}</button>
+        </div>
+        <p class="ei-info">{t('building.wall.openingsHint')}</p>
+      </div>
       <p class="ei-info">{levelName(w.from)} → {levelName(w.to)}</p>
     </ElementItem>
   {/each}
@@ -199,5 +244,9 @@
   .cl-p td { padding: 1px 4px; }
   .cl-num { width: 3.6em; font: inherit; }
   .cl-size { width: 4.6em; font: inherit; }
+  .cl-op { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .cl-op-h { font-size: 0.64rem; font-weight: 600; color: var(--st-text-2); }
+  .cl-op-add { display: flex; gap: 4px; }
+  .cl-op-add .pk-btn { font-size: 0.64rem; }
   .cl-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.68rem; }
 </style>

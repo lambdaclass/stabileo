@@ -4750,7 +4750,7 @@
       {#if planHint.text}<text class="nh-text" x={planHint.mx + 14} y={planHint.my + 22}>{planHint.text}</text>{/if}
     </svg>
   {/if}
-  {#if uiStore.analysisMode === 'pro' && uiStore.planView3D && !planDraw.active}<PlanGrips project={projectToScreen} />{/if}
+  {#if uiStore.analysisMode === 'pro' && uiStore.planView3D}<PlanGrips project={projectToScreen} />{/if}
   {#if !planDraw.active && planDraw.paused && uiStore.planView3D}
     <div class="vp-plan-draw vp-plan-resume" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()} role="toolbar" tabindex="-1">
       <button class="pk-btn pk-btn-primary" onclick={() => planDraw.resume()} data-testid="plan-draw-resume">▶ {tp('planDraw.resume', { kind: t(`planDraw.kind.${planDraw.paused}`) })}</button>

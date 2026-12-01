@@ -8,13 +8,13 @@
 import { modelStore, type ModelGroup } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { physicalGroups } from '../../store/physical';
-import { deletePlate, plateEntry, setPlateProperties, setPlateRise } from '../../store/physical-plates';
+import { deletePlate, plateEntry, setPlateHoles, setPlateProperties, setPlateRise } from '../../store/physical-plates';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { placeBeamOnPlan, type P2 } from './draw-on-plan';
-import { placeSlabOnPlan } from './slab-on-plan';
+import { placeSlabOnPlan, slabOutlineOnPlan } from './slab-on-plan';
 import { deleteCirculation, isCirculation } from './circulation-on-plan';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
-import { panelAround } from './slab-panels';
+import { insidePolygon, panelAround } from './slab-panels';
 import { seatSlabSystem, DEFAULT_RIBS, type Ribs } from './slab-systems';
 import type { Level } from '../grid';
 
@@ -320,6 +320,91 @@ export function fitBeam(id: number): number | null {
   return replaceBeam(g, ty === 'flat' ? { ...next, rect: true, width: sh.width } : { axisZ: next.axisZ });
 }
 
+/** What a slab is placed with, to place it again over another outline as it was. */
+interface SlabAsWas {
+  level: Level; name: string; thickness: number; materialId: number; typology?: string; rise: number;
+  ribs?: Ribs & { direction?: 'x' | 'y' }; precast?: { depth: number; deck?: string }; spanDirection?: 'x' | 'y'; subgrade?: number;
+  holes: P2[][];
+}
+
+function slabAsWas(id: number): SlabAsWas | null {
+  const o = slabOutlines().find((x) => x.id === id), g = modelStore.model.groups.get(id);
+  const level = o ? modelStore.grid?.levels.find((l) => Math.abs(l.z - o.z) < 1e-6) : undefined;
+  if (!o || !g || !level) return null;
+  const physical = (g.data ?? {}) as unknown as PhysicalData & { ribs?: Ribs & { direction?: 'x' | 'y' }; surface?: { materialId?: number }; precast?: { depth: number; deck?: string }; spanDirection?: 'x' | 'y'; subgrade?: number };
+  const firstShell = (g.members.quads ?? [])[0];
+  const materialId = physical.surface?.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
+  const holes: P2[][] = [];
+  const e = plateEntry(id);
+  if (e) {
+    const all = e.group.members.nodes ?? [];
+    let at = e.surface.loops[0] ?? 0;
+    for (const n of e.surface.loops.slice(1)) { holes.push(all.slice(at, at + n).map((k) => { const p = modelStore.nodes.get(k)!; return { x: p.x, y: p.y }; })); at += n; }
+  }
+  return {
+    level, name: o.name, thickness: o.thickness || 0.15, materialId, rise: o.rise, holes,
+    ...(o.typology ? { typology: o.typology } : {}), ...(physical.ribs ? { ribs: physical.ribs } : {}),
+    ...(physical.precast ? { precast: { depth: physical.precast.depth, ...(physical.precast.deck ? { deck: physical.precast.deck } : {}) } } : {}),
+    ...(physical.spanDirection ? { spanDirection: physical.spanDirection } : {}), ...(physical.subgrade ? { subgrade: physical.subgrade } : {}),
+  };
+}
+
+/** Place a slab as it was over `corners`: its sides fitted to what carries them, its type seated again, its holes that still fit. The new group's id. */
+function placeAsWas(w: SlabAsWas, corners: P2[]): number | null {
+  const r = placeSlabOnPlan({ corners, level: w.level, thickness: w.thickness, materialId: w.materialId, ...(w.typology ? { typology: w.typology } : {}), ...(w.rise ? { rise: w.rise } : {}) });
+  if (r.groupId === undefined) return null;
+  modelStore.renameGroup(r.groupId, w.name);
+  const now = modelStore.model.groups.get(r.groupId)!;
+  modelStore.setGroupData(r.groupId, { ...(now.data ?? {}), ...(w.precast ? { precast: w.precast } : {}), ...(w.spanDirection ? { spanDirection: w.spanDirection } : {}), ...(w.subgrade ? { subgrade: w.subgrade } : {}) });
+  seatSlabSystem(r.groupId, w.typology, w.ribs ?? DEFAULT_RIBS, w.ribs?.direction ?? w.spanDirection ?? 'x');
+  const outline = slabOutlines().find((o) => o.id === r.groupId)?.pts ?? corners;
+  const kept = w.holes.filter((h) => h.every((p) => insidePolygon(p, outline)));
+  if (kept.length) {
+    const ids = kept.map((h) => h.map((p) => modelStore.addNode(p.x, p.y, w.level.z)));
+    if (setPlateHoles(r.groupId, ids)) for (const id of ids.flat()) modelStore.removeNode(id);
+  }
+  fitEdgeBeams(r.groupId);
+  return r.groupId;
+}
+
+/**
+ * Place a slab again over a new outline, as it was: a corner moved, or the same outline with its
+ * sides fitted again to the beams drawn under them since. One undo step; null when the outline is
+ * refused, the slab left as it was.
+ */
+export function replaceSlab(id: number, corners: P2[]): number | null {
+  const w = slabAsWas(id);
+  const g = modelStore.model.groups.get(id);
+  if (!w || !g) return null;
+  const pre = slabOutlineOnPlan({ corners, level: w.level, thickness: w.thickness });
+  if ('refused' in pre) return null;
+  let out: number | null = null;
+  modelStore.batch(() => {
+    removeMembers(g);
+    out = placeAsWas(w, corners);
+  });
+  return out;
+}
+
+/** Close a slab's holes: its outline stays, the holes' corners go. One undo step; false when the slab has none or is not a plate. */
+export function removeSlabHoles(id: number): boolean {
+  const e = plateEntry(id);
+  if (!e || e.surface.loops.length < 2) return false;
+  const corners = (e.group.members.nodes ?? []).slice(e.surface.loops[0] ?? 0, (e.surface.loops as number[]).reduce((a, b) => a + b, 0));
+  let ok = false;
+  modelStore.batch(() => {
+    if (setPlateHoles(id, [])) return;
+    const used = new Set<number>();
+    for (const el of modelStore.elements.values()) { used.add(el.nodeI); used.add(el.nodeJ); }
+    for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
+    for (const q of modelStore.plates.values()) for (const n of q.nodes) used.add(n);
+    for (const g of modelStore.model.groups.values()) for (const n of g.members.nodes ?? []) used.add(n);
+    for (const n of corners) if (!used.has(n)) modelStore.removeNode(n);
+    ok = true;
+  });
+  return ok;
+}
+
 /**
  * Delete the elements. A beam between two slabs takes them with it, and the panel it leaves is
  * slabbed again as the slab `keep` was: its thickness, type, rise and name.
@@ -332,28 +417,13 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
       if (!fresh) continue;
       const pair = g.physical.kind === 'beam' ? slabsAlong(g) : [];
       const mid = g.physical.kind === 'beam' ? (() => { const s = beamShape(g)!; return { p: { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 }, level: s.level }; })() : null;
-      const keptOutline = keep !== undefined && pair.includes(keep) ? slabOutlines().find((o) => o.id === keep) : undefined;
-      const keptGroup = keptOutline ? modelStore.model.groups.get(keptOutline.id) : undefined;
+      const kept = keep !== undefined && pair.includes(keep) ? slabAsWas(keep) : null;
       removeMembers(fresh);
       n++;
-      if (!keptOutline || !keptGroup || pair.length < 2 || !mid) continue;
-      const physical = (keptGroup.data ?? {}) as unknown as PhysicalData & { ribs?: Ribs & { direction?: 'x' | 'y' }; surface?: { materialId?: number } };
-      const firstShell = (keptGroup.members.quads ?? [])[0];
-      const materialId = physical.surface?.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
-      const props = { thickness: keptOutline.thickness || 0.15, materialId, name: keptOutline.name, typology: keptOutline.typology, rise: keptOutline.rise, ribs: physical.ribs };
-      const kept = { physical };
+      if (!kept || pair.length < 2 || !mid) continue;
       for (const id of pair) { const s = modelStore.model.groups.get(id); if (s) removeMembers(s); }
       const outline = panelAround(mid.p, mid.level.z);
-      if (!outline) continue;
-      const r = placeSlabOnPlan({ corners: outline, level: mid.level, thickness: props.thickness, materialId: props.materialId, ...(props.typology ? { typology: props.typology } : {}), ...(props.rise ? { rise: props.rise } : {}) });
-      if (r.groupId === undefined) continue;
-      modelStore.renameGroup(r.groupId, props.name);
-      // What seats its type: the depth it was drawn with (a hollow-core or composite slab's plate is only its equivalent), its deck, span and subgrade.
-      const was = kept.physical as { precast?: { depth: number; deck?: string }; spanDirection?: 'x' | 'y'; subgrade?: number };
-      const now = modelStore.model.groups.get(r.groupId)!;
-      modelStore.setGroupData(r.groupId, { ...(now.data ?? {}), ...(was.precast ? { precast: { depth: was.precast.depth, ...(was.precast.deck ? { deck: was.precast.deck } : {}) } } : {}),
-        ...(was.spanDirection ? { spanDirection: was.spanDirection } : {}), ...(was.subgrade ? { subgrade: was.subgrade } : {}) });
-      seatSlabSystem(r.groupId, props.typology, props.ribs ?? DEFAULT_RIBS, props.ribs?.direction ?? was.spanDirection ?? 'x');
+      if (outline) placeAsWas({ ...kept, holes: [] }, outline);
     }
   });
   return n;

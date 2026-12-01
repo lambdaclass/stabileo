@@ -27,12 +27,11 @@
           {:else if ty === 'boundary'}<rect class="ctx" x="2" y="10" width="36" height="5" /><line class="el-d" x1="20" y1="4" x2="20" y2="21" />
           {:else if ty === 'strap'}<line class="gnd" x1="2" y1="22" x2="38" y2="22" /><rect class="ctx" x="2" y="16" width="9" height="6" /><rect class="ctx" x="29" y="16" width="9" height="6" /><rect class="el" x="6" y="12" width="28" height="5" />
           {:else}
-            {#if ty === 'edge'}<rect class="ctx" x="2" y="10" width="32" height="5" />{:else}<rect class="ctx" x="2" y="10" width="36" height="5" />{/if}
+            <rect class="ctx" x="2" y="10" width="36" height="5" />
             {#if ty === 'dropped'}<rect class="el" x="14" y="10" width="12" height="15" />
             {:else if ty === 'flat'}<rect class="el" x="9" y="10" width="22" height="5" />
             {:else if ty === 'inverted'}<rect class="el" x="14" y="2" width="12" height="13" />
             {:else if ty === 'below'}<rect class="el" x="14" y="15" width="12" height="10" />
-            {:else if ty === 'edge'}<rect class="el" x="24" y="10" width="10" height="15" />
             {:else if ty === 'postTensioned'}<rect class="el" x="14" y="10" width="12" height="15" /><path class="ctx-l" d="M15 13Q20 27 25 13" />
             {:else if ty === 'steel'}<path class="el" d="M14 15.8h12M14 25h12M20 15.8v9.2" />
             {:else}<rect class="el" x="14" y="15" width="12" height="10" /><path class="ctx-l" d="M17 16v8M20 16v8M23 16v8" />{/if}

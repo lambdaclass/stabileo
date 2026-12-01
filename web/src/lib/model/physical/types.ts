@@ -12,7 +12,7 @@ export type PhysicalKind = 'beam' | 'column' | 'brace' | 'slab' | 'wall' | (stri
 
 /** Typologies a kind can take. Open: an unknown one is kept as it is. */
 export const TYPOLOGIES: Record<string, readonly string[]> = {
-  beam: ['dropped', 'flat', 'inverted', 'below', 'edge', 'postTensioned', 'foundation', 'tie', 'strap', 'boundary', 'steel', 'timber'],
+  beam: ['dropped', 'flat', 'inverted', 'below', 'postTensioned', 'foundation', 'tie', 'strap', 'boundary', 'steel', 'timber'],
   column: ['concrete', 'steel', 'composite', 'timber'],
   brace: ['steel', 'timber'],
   slab: ['solid', 'joist', 'waffle', 'hollowCore', 'composite', 'postTensioned', 'onGrade', 'pending', 'ramp'],
@@ -44,8 +44,8 @@ export interface PhysicalData {
   flange?: false;
   /** A post-tensioned beam's tendon: its profile along the span and its cover at the high and low points, m. */
   tendon?: { profile: 'parabolic' | 'straight'; cover: number };
-  /** A slab's sides drawn on the plan, in its outline's order: carried by a beam, by a wall, or free. */
-  edges?: Array<'beam' | 'wall' | 'free'>;
+  /** A slab's sides drawn on the plan, in its outline's order: carried by a beam, by a wall, continuous with the slab next to it, or free. */
+  edges?: Array<'beam' | 'wall' | 'slab' | 'free'>;
 }
 
 export interface PhysicalDraft extends PhysicalData {

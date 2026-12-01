@@ -11,10 +11,13 @@
   import { uiStore } from '../../lib/store/ui.svelte';
   import { planDraw } from '../../lib/store/plan-draw.svelte';
   import { columnsAtLevel, type P2 } from '../../lib/model/building/draw-on-plan';
-  import { slabFraming } from '../../lib/model/building/slab-on-plan';
+  import { slabSides } from '../../lib/model/building/slab-on-plan';
+  import { isCorner } from '../../lib/model/building/slab-support';
   import { supportCorners, supportsAtLevel } from '../../lib/model/building/plan-supports';
   import { slabOutlines } from '../../lib/model/building/slab-outlines';
-  import { beamShape, moveElements, replaceBeam, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
+  import { beamShape, moveElements, replaceBeam, replaceSlab, selectPhysical, selectedPhysical, type Picked } from '../../lib/model/building/edit-physical';
+  import { buildingUi } from '../../lib/store/building-ui.svelte';
+  import { storeyAt } from '../../lib/model/storeys';
 
   let { project }: { project: (x: number, y: number, z: number) => { x: number; y: number } } = $props();
 
@@ -35,6 +38,16 @@
       const n = moveElements([g], { x: p.x - from.x, y: p.y - from.y });
       selectPhysical([...modelStore.model.groups.keys()].filter((id) => id === g.id || !before.has(id)));
       return tp('buildEdit.done.move', { n });
+    } });
+  }
+
+  /** A slab's corner taken to another point: the slab placed again over the new outline, its sides fitted to what carries them. */
+  function reshape(id: number, name: string, pts: readonly P2[], k: number, z: number) {
+    planDraw.startPick({ action: 'slabCorner', from: pts[k]!, z, run: (p) => {
+      const next = replaceSlab(id, pts.map((q, i) => (i === k ? p : q)));
+      if (next === null) { uiStore.toast(t('buildEdit.refused.slabCorner'), 'error'); return null; }
+      selectPhysical([next]);
+      return tp('buildEdit.done.slabCorner', { name });
     } });
   }
 
@@ -63,17 +76,30 @@
       const c = columnsAtLevel(z).find((x) => els.has(x.element)) ?? columnsAtLevel(uiStore.nodeCreateZ).find((x) => els.has(x.element));
       return c ? [{ key: 'center', at: c.footprint.center, z, run: () => move(g, c.footprint.center, z) }] : [];
     }
+    if (g.physical.kind === 'slab') {
+      const o = slabOutlines().find((x) => x.id === g.id);
+      if (!o) return [];
+      const n = o.pts.length;
+      return o.pts.flatMap((p, k) => (isCorner(o.pts[(k + n - 1) % n]!, p, o.pts[(k + 1) % n]!) ? [{ key: `corner-${k}`, at: p, z: o.z, run: () => reshape(g.id, g.name, o.pts, k, o.z) }] : []));
+    }
     return [];
   });
+  /** The ceiling the plan shows, where its slabs are drawn. */
+  const ceilingZ = $derived(storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling?.z ?? null);
   type Mark = { pts: P2[]; z: number; kind: 'held' | 'free' | 'support' };
   const marks = $derived.by((): Mark[] => {
     const g = picked;
+    // In the slabs step, every slab of the ceiling shows what carries its sides, solid, and its free sides, dashed.
+    if (!g && buildingUi.tool === 'slabs' && uiStore.proActiveTab === 'building' && ceilingZ !== null) {
+      void modelStore.modelVersion;
+      return slabOutlines().filter((o) => Math.abs(o.z - ceilingZ) < 1e-6).flatMap((o) => slabSides(o).map((ed) => ({ pts: [ed.a, ed.b], z: o.z, kind: ed.support === 'free' ? 'free' as const : 'held' as const })));
+    }
     if (!g) return [];
     if (g.physical.kind === 'slab') {
       const o = slabOutlines().find((x) => x.id === g.id);
       if (!o) return [];
       const z = o.z;
-      return slabFraming(o.pts, z).map((ed) => ({ pts: [ed.a, ed.b], z, kind: ed.support === 'free' ? 'free' as const : 'held' as const }));
+      return slabSides(o).map((ed) => ({ pts: [ed.a, ed.b], z, kind: ed.support === 'free' ? 'free' as const : 'held' as const }));
     }
     if (g.physical.kind === 'beam') {
       const sh = beamShape(g);
@@ -110,7 +136,7 @@
 {#each screen.grips as g (g.key)}
   <button class="pg" class:mid={g.key === 'mid' || g.key === 'center'} style="left: {g.s.x}px; top: {g.s.y}px"
           onpointerdown={(e) => e.stopPropagation()} onmousedown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); g.run(); }}
-          title={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : 'buildEdit.gripMove')} aria-label={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : 'buildEdit.gripMove')}
+          title={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : g.key.startsWith('corner') ? 'buildEdit.gripCorner' : 'buildEdit.gripMove')} aria-label={t(g.key.startsWith('end') ? 'buildEdit.gripEnd' : g.key.startsWith('corner') ? 'buildEdit.gripCorner' : 'buildEdit.gripMove')}
           data-testid="plan-grip-{g.key}"></button>
 {/each}
 

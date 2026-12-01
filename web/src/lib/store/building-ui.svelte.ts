@@ -39,7 +39,8 @@ export const buildingUi = {
   set tool(v: BuildingTool) { tool = v; },
   get showLoads() { return showLoads; },
   set showLoads(v: boolean) { showLoads = v; },
-  material(kind: BuildingMaterialKind): number { return stated(kind); },
+  /** The material a kind is drawn in; with none of its family in the model, the model's first, so nothing is drawn in a material that is not there. */
+  material(kind: BuildingMaterialKind): number { return stated(kind) || [...modelStore.materials.keys()][0] || 0; },
   setMaterial(kind: BuildingMaterialKind, id: number) {
     patchDesignData({ buildingMaterials: { ...(designData().buildingMaterials ?? {}), [kind]: id } });
   },

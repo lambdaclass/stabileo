@@ -14,14 +14,16 @@ import { laidExtent } from '../underlay';
 import { panelsAt, insidePolygon } from './slab-panels';
 import { beamShape } from './edit-physical';
 import { slabOutlines } from './slab-outlines';
+import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support';
 
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
-  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab';
+  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab'
+  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns';
 export interface BuildingIssue {
   kind: IssueKind;
-  /** Whether it stops a sound model (`error`) or is worth a look (`warn`). */
-  severity: 'error' | 'warn';
+  /** Whether it stops a sound model (`error`), is worth a look (`warn`), or only says how something was read (`info`). */
+  severity: 'error' | 'warn' | 'info';
   level?: Level;
   name?: string;
   elements: number[];
@@ -29,6 +31,8 @@ export interface BuildingIssue {
   group?: number;
   /** The slab it meets. */
   slab?: string;
+  /** How many: a slab's free sides. */
+  n?: number;
   at?: { x: number; y: number; z: number };
 }
 
@@ -70,12 +74,6 @@ export function buildingIssues(): BuildingIssue[] {
       const base = zs.reduce((m, n) => ((nodeAt(n)?.z ?? Infinity) < (nodeAt(m)?.z ?? Infinity) ? n : m), zs[0]!);
       const at = nodeAt(base);
       if (at && at.z > lowest + 0.05 && (deg.get(base) ?? 0) <= 1) out.push({ kind: 'columnOnNothing', severity: 'error', name: g.name, elements: els, at, level: levelOf(levels, at.z) });
-    }
-    if (d?.kind === 'slab' && d.edges?.includes('free')) {
-      const ids = [...(g.members.plates ?? []), ...(g.members.quads ?? [])];
-      const first = ids.length ? (modelStore.plates.get(ids[0]!)?.nodes ?? modelStore.quads.get(ids[0]!)?.nodes ?? [])[0] : undefined;
-      const at = first !== undefined ? nodeAt(first) : undefined;
-      out.push({ kind: 'slabFreeEdge', severity: 'warn', name: g.name, elements: [], ...(at ? { at, level: levelOf(levels, at.z) } : {}) });
     }
   }
   beamsTogether(levels, out);
@@ -133,11 +131,29 @@ export function panelsWithoutSlab(z: number, loops: readonly number[][] = panels
   return out;
 }
 
-/** Panels closed by beams and walls with no slab in them, and raised slabs with a side no beam carries. */
+const SLAB_REST: Partial<Record<SlabRest, { kind: IssueKind; severity: BuildingIssue['severity'] }>> = {
+  onNothing: { kind: 'slabOnNothing', severity: 'error' },
+  joistsLoose: { kind: 'slabJoistsLoose', severity: 'error' },
+  cantilever: { kind: 'slabCantilever', severity: 'warn' },
+  onColumns: { kind: 'slabOnColumns', severity: 'info' },
+  freeEdges: { kind: 'slabFreeEdge', severity: 'info' },
+};
+
+/** Panels closed by beams and walls with no slab in them, how each slab rests, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
   for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
-  for (const s of slabOutlines()) if (s.typology === 'pending') out.push({ kind: 'slabPending', severity: 'error', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
-  for (const s of slabOutlines()) if (Math.abs(s.rise) > 1e-6 && s.edges.includes('free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
+  const slabs = slabOutlines().map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
+  const rest = new Map<number, SlabSupport>();
+  for (const z of new Set(slabs.map((s) => s.z))) for (const [id, r] of slabSupportsAt(z, slabs)) rest.set(id, r);
+  for (const s of slabs) {
+    const level = levelOf(levels, s.z);
+    const on = { name: s.name, elements: [], group: s.id, ...(level ? { level } : {}) };
+    if (s.typology === 'pending') out.push({ kind: 'slabPending', severity: 'error', ...on });
+    const r = rest.get(s.id);
+    const said = r ? SLAB_REST[r.rest] : undefined;
+    if (r && said) out.push({ ...said, ...on, n: r.free });
+    if (r && Math.abs(s.rise) > 1e-6 && r.sides.some((e) => e.support === 'free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', ...on });
+  }
 }
 
 /** Columns whose top is on no level, and stairs or ramps that land on nothing at their head. */

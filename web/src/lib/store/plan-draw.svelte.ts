@@ -10,11 +10,13 @@ import {
   placeBeamOnPlan, placeBraceOnPlan, placeColumnOnPlan, rectCorners, type Footprint, type P2, type PlanPlaced,
 } from '../model/building/draw-on-plan';
 import { patchGroupData } from '../model/building/declare';
-import { framingAt, placeSlabOnPlan, slabFraming, slabOutlineOnPlan, type FramingAt, type SlabEdge } from '../model/building/slab-on-plan';
-import { insidePolygon, panelAround, panelsAt } from '../model/building/slab-panels';
+import { framingAt, placeSlabOnPlan, slabFraming, slabOutlineOnPlan, slabSides, type FramingAt, type SlabEdge } from '../model/building/slab-on-plan';
+import { slabOutlines } from '../model/building/slab-outlines';
+import { slabSupport } from '../model/building/slab-support';
+import { insidePolygon, openPanelsAt, panelAround, panelsAt } from '../model/building/slab-panels';
 import { DEFAULT_RIBS, seatSlabSystem } from '../model/building/slab-systems';
 import { physicalPlates, setPlateHoles } from './physical-plates';
-import { placeWallOnPlan } from '../model/building/wall-on-plan';
+import { placeWallOnPlan, setWallOpenings, wallStorey, type WallStorey } from '../model/building/wall-on-plan';
 import { beamEnds, clipToSupports, supportCorners, supportsAtLevel, type Support } from '../model/building/plan-supports';
 import { captureBand, captureRect } from '../model/building/template-capture';
 import { segmentsNear, underlayLevelFor } from '../model/osnap';
@@ -33,16 +35,17 @@ import { axisName } from '../axes/display';
 
 /** What the drawing bar draws: a column or a wall (one tool: the shape says which), a beam, a slab. */
 export type PlanDrawKind = 'column' | 'beam' | 'slab' | 'stair' | 'load';
-export type ColumnMode = 'point' | 'corners' | 'side' | 'capture' | 'polyline';
+/** `opening`: a door or window cut in a wall of the storey, by two points along it. */
+export type ColumnMode = 'point' | 'corners' | 'side' | 'capture' | 'polyline' | 'opening';
 export type BeamMode = 'rect' | 'capture' | 'axis' | 'faces' | 'diagonal';
-/** A slab by a click in a closed panel, as a rectangle, as a polygon, or a hole cut in one. */
-export type SlabMode = 'panel' | 'rect' | 'polygon' | 'hole';
+/** A slab by a click in a panel, as a rectangle, as a polygon, or a hole cut in one as a polygon (`hole`) or a rectangle (`holeRect`). */
+export type SlabMode = 'panel' | 'rect' | 'polygon' | 'hole' | 'holeRect';
 export type LoadMode = 'point' | 'line' | 'rect' | 'polygon';
 export const PLAN_DRAW_KINDS: readonly PlanDrawKind[] = ['column', 'beam', 'slab', 'stair', 'load'];
 /** The Building step each kind is drawn from; a load is drawn from any. */
 const TOOL_OF: Partial<Record<PlanDrawKind, BuildingTool>> = { column: 'columns', beam: 'beams', slab: 'slabs', stair: 'stairs' };
 
-const NEED: Record<ColumnMode | BeamMode | SlabMode | LoadMode | 'path', number> = { path: Infinity, line: 2,  point: 1, corners: 2, side: 3, capture: 1, polyline: Infinity, rect: 2, axis: 2, faces: 3, diagonal: 2, panel: 1, polygon: Infinity, hole: Infinity };
+const NEED: Record<ColumnMode | BeamMode | SlabMode | LoadMode | 'path', number> = { path: Infinity, line: 2,  point: 1, corners: 2, side: 3, capture: 1, polyline: Infinity, rect: 2, axis: 2, faces: 3, diagonal: 2, panel: 1, polygon: Infinity, hole: Infinity, holeRect: 2, opening: 2 };
 
 /** A stair or ramp being drawn: its width, the riser aimed at, the levels it joins, and what each next side is. */
 const stair = $state({
@@ -101,6 +104,8 @@ const column = $state({
   /** A steel column's profile, and a composite's kind and profile (`model/building/catalogue-section.ts`). */
   profile: 'HEB 200', composite: { kind: 'encasedRect' as CompositeKind, profile: 'HEB 160' },
   wallTypology: 'concrete', wallThickness: 0.2, wallAlign: 0 as -1 | 0 | 1, wallMesh: 1,
+  /** The opening cut by the `opening` mode: a door from the floor, or a window over its sill, m. */
+  opening: { sill: 0, height: 2.1 },
 });
 const beam = $state({ mode: 'rect' as BeamMode, width: 0.2, height: 0.5, align: 0 as -1 | 0 | 1, typology: 'dropped', sectionId: null as number | null, profile: 'IPE 300', braceProfile: 'UPN 120' });
 /** A load drawn on the plan (`model/building/load-on-plan.ts`): its value, its case, and the strip or patch it is spread over. */
@@ -180,6 +185,18 @@ function panels(z: number): number[][] {
   if (panelCache?.key !== key) panelCache = { key, panels: panelsAt(z) };
   return panelCache.panels;
 }
+let openCache: { key: string; panels: number[][] } | null = null;
+/** The panels with their open sides closed between columns and along other slabs' free sides. */
+function openPanels(z: number): number[][] {
+  const key = `${modelStore.modelVersion}:${z}`;
+  if (openCache?.key !== key) {
+    const free = slabOutlines().filter((o) => Math.abs(o.z - z) < 1e-6).flatMap((o) => slabSides(o).filter((e) => e.support === 'free').map((e) => [e.a, e.b] as [P2, P2]));
+    openCache = { key, panels: openPanelsAt(z, free) };
+  }
+  return openCache.panels;
+}
+/** The panel a click at `p` takes: the closed one around it, else the open one. */
+const panelAt = (p: P2, z: number): P2[] | null => panelAround(p, z, panels(z)) ?? panelAround(p, z, openPanels(z));
 
 /** A point asked for by an edit (`model/building/edit-physical.ts`): taken with the snaps and aids, then handed to `run`. */
 export interface PlanPick { action: string; from: P2 | null; z: number; run: (p: P2) => string | null }
@@ -266,8 +283,9 @@ function askJoistDirection(groupId: number, z: number) {
     run: (p) => {
       let best: { u: P2; d: number } | null = null;
       for (const s of supports(z)) {
-        if (s.kind !== 'beam' || !s.bar) continue;
-        const { A, B } = s.bar;
+        const line = s.kind === 'beam' && s.bar ? s.bar : s.kind === 'wall' ? { A: { x: s.center.x - s.u.x * s.hu, y: s.center.y - s.u.y * s.hu }, B: { x: s.center.x + s.u.x * s.hu, y: s.center.y + s.u.y * s.hu } } : null;
+        if (!line) continue;
+        const { A, B } = line;
         const L = Math.hypot(B.x - A.x, B.y - A.y);
         if (L < 1e-9) continue;
         const d = distToSegment(p, A, B);
@@ -344,8 +362,49 @@ function report(r: PlanPlaced, what: 'column' | 'beam' | 'brace'): boolean {
   return !r.refused;
 }
 
+/** The wall of this storey a point along it lies on, with the point's distance along it from its start. */
+function wallUnder(p: P2): { id: number; w: WallStorey; s: number } | null {
+  const floor = levelHere();
+  if (!floor) return null;
+  let best: { id: number; w: WallStorey; s: number; d: number } | null = null;
+  for (const g of modelStore.model.groups.values()) {
+    if ((g.data as { kind?: string; levelFrom?: string } | undefined)?.kind !== 'wall' || (g.data as { levelFrom?: string }).levelFrom !== floor.id) continue;
+    const w = wallStorey(g.id);
+    if (!w || w.length < 1e-6) continue;
+    const t = { x: (w.b.x - w.a.x) / w.length, y: (w.b.y - w.a.y) / w.length };
+    const s = (p.x - w.a.x) * t.x + (p.y - w.a.y) * t.y;
+    const d = Math.abs((p.x - w.a.x) * t.y - (p.y - w.a.y) * t.x);
+    if (s < -0.05 || s > w.length + 0.05 || d > w.thickness / 2 + 0.2) continue;
+    if (!best || d < best.d) best = { id: g.id, w, s: Math.min(w.length, Math.max(0, s)), d };
+  }
+  return best;
+}
+
+/** The opening the two points give along the wall under the first: its wall, where it starts and how wide it is. */
+function openingAlong(p: P2, q: P2): { id: number; w: WallStorey; offset: number; width: number } | null {
+  const at = wallUnder(p);
+  if (!at) return null;
+  const t = { x: (at.w.b.x - at.w.a.x) / at.w.length, y: (at.w.b.y - at.w.a.y) / at.w.length };
+  const s2 = Math.min(at.w.length, Math.max(0, (q.x - at.w.a.x) * t.x + (q.y - at.w.a.y) * t.y));
+  return { id: at.id, w: at.w, offset: Math.min(at.s, s2), width: Math.abs(s2 - at.s) };
+}
+
+/** A door or window cut in the wall under the two points, on this storey only. */
+function cutOpening(p: P2, q: P2) {
+  const o = openingAlong(p, q);
+  if (!o) { uiStore.toast(t('planDraw.refused.noWall'), 'error'); return; }
+  if (o.width < 0.1) { uiStore.toast(t('planDraw.refused.size'), 'error'); return; }
+  const g = modelStore.model.groups.get(o.id)!;
+  const had = ((g.data as { openings?: Array<{ offset: number; width: number; sill: number; height: number }> }).openings ?? []);
+  const next = { offset: o.offset, width: o.width, sill: column.opening.sill, height: column.opening.height };
+  const why = setWallOpenings(o.id, [...had, next], o.w.mesh);
+  if (typeof why === 'string') { uiStore.toast(t(why === 'fit' ? 'planDraw.refused.openingFit' : 'planDraw.refused.shape'), 'error'); return; }
+  last = `✓ ${tp(column.opening.sill > 1e-6 ? 'planDraw.placed.window' : 'planDraw.placed.door', { name: g.name, w: o.width.toFixed(2), h: column.opening.height.toFixed(2) })}`;
+}
+
 function commit(pts: P2[]) {
   const level = levelHere();
+  if (kind === 'column' && column.mode === 'opening') { points = []; cutOpening(pts[0]!, pts[1]!); return; }
   if (kind === 'column') {
     const f = columnFootprint(pts);
     points = [];
@@ -379,9 +438,9 @@ function commit(pts: P2[]) {
   if (kind === 'slab') {
     points = [];
     if (!ceiling) { uiStore.toast(t('planDraw.noLevel'), 'error'); return; }
-    const outline = slab.mode === 'panel' ? panelAround(pts[0]!, ceiling.z) : slab.mode === 'rect' ? rectCorners(pts[0]!, pts[1]!) : pts;
+    const outline = slab.mode === 'panel' ? panelAt(pts[0]!, ceiling.z) : slab.mode === 'rect' || slab.mode === 'holeRect' ? rectCorners(pts[0]!, pts[1]!) : pts;
     if (!outline || outline.length < 3) { uiStore.toast(t(slab.mode === 'panel' ? 'planDraw.refused.noPanel' : 'planDraw.refused.shape'), 'error'); return; }
-    if (slab.mode === 'hole') { cutHole(outline, ceiling.z); return; }
+    if (slab.mode === 'hole' || slab.mode === 'holeRect') { cutHole(outline, ceiling.z); return; }
     const spec = { corners: ccw(outline), level: ceiling, thickness: slab.thickness, materialId: buildingUi.material('slab'), typology: slab.typology, ...(slab.rise ? { rise: slab.rise } : {}) };
     const pre = slabOutlineOnPlan(spec);
     if ('refused' in pre) { uiStore.toast(t(`planDraw.refused.${pre.refused}`), 'error'); return; }
@@ -397,9 +456,11 @@ function commit(pts: P2[]) {
     });
     if (r.refused) { uiStore.toast(t(`planDraw.refused.${r.refused}`), 'error'); return; }
     if (r.groupId !== undefined && slab.typology === 'joist' && slab.mode === 'panel') askJoistDirection(r.groupId, ceiling.z);
-    const free = r.edges.filter((e) => e.support === 'free').length;
-    if (free) uiStore.toast(tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }), 'info');
-    last = `✓ ${free ? tp('planDraw.placed.slabFree', { n: free, level: ceiling.name }) : tp('planDraw.placed.slab', { level: ceiling.name })}`;
+    const o = r.groupId !== undefined ? slabOutlines().find((x) => x.id === r.groupId) : undefined;
+    const rest = o ? slabSupport(o, modelStore.model.groups.get(o.id)?.data) : null;
+    const said = tp(`planDraw.placed.rest.${rest?.rest ?? 'framed'}`, { name: o?.name ?? '', n: rest?.free ?? 0, level: ceiling.name });
+    if (rest && rest.rest !== 'framed') uiStore.toast(said, rest.rest === 'onNothing' || rest.rest === 'joistsLoose' ? 'error' : 'info');
+    last = `${rest?.rest === 'onNothing' || rest?.rest === 'joistsLoose' ? '⚠' : '✓'} ${said}`;
     return;
   }
   if (beam.mode === 'diagonal') {
@@ -516,7 +577,7 @@ export const planDraw = {
   },
   /** What the column being drawn will be, read from its shape: column, wall, or not yet known. */
   get becomes(): 'column' | 'wall' | null {
-    if (kind !== 'column') return null;
+    if (kind !== 'column' || column.mode === 'opening') return null;
     if (column.mode === 'polyline') return 'wall';
     const f = columnFootprint(hover ? [...points, hover] : points);
     return f ? (goesAsWall(f) ? 'wall' : 'column') : null;
@@ -563,7 +624,7 @@ export const planDraw = {
   get beamLevel(): Level | undefined { return kind === 'beam' || kind === 'slab' || kind === 'load' ? beamLevel() : undefined; },
   /** The sides of the slab the next click would place, and what carries each. */
   get slabEdges(): SlabEdge[] {
-    if (pick || kind !== 'slab' || slab.mode === 'hole' || !hover) return [];
+    if (pick || kind !== 'slab' || slab.mode === 'hole' || slab.mode === 'holeRect' || !hover) return [];
     const outline = this.preview;
     if (outline.length < 3) return [];
     const z = beamLevel()?.z;
@@ -596,6 +657,7 @@ export const planDraw = {
     if (m === 'capture') return `capture.${kind}`;
     if (m === 'polyline') return `polyline.${Math.min(points.length, 2)}`;
     if (m === 'polygon' || m === 'hole') return `polygon.${Math.min(points.length, 3)}`;
+    if (m === 'holeRect') return `rect.${Math.min(points.length, 1)}`;
     if (m === 'panel') return 'panel.0';
     if (kind === 'load') return `load.${m}.${Math.min(points.length, NEED[m] - 1)}`;
     if (kind === 'stair') return `stair.${Math.min(points.length, 2)}`;
@@ -670,6 +732,13 @@ export const planDraw = {
     if (pick) return pick.from && hover ? [pick.from, hover] : [];
     if (!kind) return [];
     const pts = hover ? [...points, hover] : [...points];
+    if (kind === 'column' && column.mode === 'opening') {
+      const o = pts.length >= 2 ? openingAlong(pts[0]!, pts[1]!) : null;
+      if (!o) return [];
+      const t = { x: (o.w.b.x - o.w.a.x) / o.w.length, y: (o.w.b.y - o.w.a.y) / o.w.length };
+      const at = (s: number) => ({ x: o.w.a.x + t.x * s, y: o.w.a.y + t.y * s });
+      return band(at(o.offset), at(o.offset + o.width), o.w.thickness + 0.04);
+    }
     if (kind === 'column') {
       if (column.mode === 'polyline') return [];
       const f = columnFootprint(pts);
@@ -680,8 +749,8 @@ export const planDraw = {
     }
     if (kind === 'load') return loadOutline(pts);
     if (kind === 'slab') {
-      if (slab.mode === 'panel') { const z = beamLevel()?.z; return hover && z !== undefined ? panelAround(hover, z, panels(z)) ?? [] : []; }
-      if (slab.mode === 'rect') return pts.length >= 2 ? rectCorners(pts[0]!, pts[1]!) : [];
+      if (slab.mode === 'panel') { const z = beamLevel()?.z; return hover && z !== undefined ? panelAt(hover, z) ?? [] : []; }
+      if (slab.mode === 'rect' || slab.mode === 'holeRect') return pts.length >= 2 ? rectCorners(pts[0]!, pts[1]!) : [];
       return pts.length >= 2 ? pts : [];
     }
     if (beam.mode === 'diagonal') return pts.length >= 2 ? [pts[0]!, pts[1]!] : [];
@@ -709,6 +778,10 @@ export const planDraw = {
   /** A rectangle's two sides, from the first corner to the pointer, while one is drawn. */
   get size(): string | null {
     if (pick) return null;
+    if (kind === 'column' && column.mode === 'opening') {
+      const o = points[0] && hover ? openingAlong(points[0], hover) : null;
+      return o ? `${t(column.opening.sill > 1e-6 ? 'planDraw.window' : 'planDraw.door')} · ${o.width.toFixed(2)} × ${column.opening.height.toFixed(2)} m` : null;
+    }
     if (kind === 'column' && column.mode !== 'polyline') {
       const f = columnFootprint(hover ? [...points, hover] : points);
       if (!f) return null;
