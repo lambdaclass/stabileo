@@ -130,7 +130,7 @@ function loadSets(): LoadSets | null {
  * load, so all of it is taken as sustained, on the safe side: λΔ·δ(all) + [δ(all) − δ(D)].
  */
 function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over: number, svc: ReturnType<typeof serviceSets>, loads: LoadSets | null, bars: SheetBeamBarsReader | undefined):
-  { reading: DeflectionReading; check: DeflectionResult; cracked?: CrackedBasis } {
+  { reading: DeflectionReading; check: DeflectionResult; cracked?: CrackedBasis; deflection?: MemberDeflection; measured?: number } {
   const reading = tableReadingOf(rule.n);
   const at = (results: AnalysisResults3D) => {
     const dd = serviceDeflections([id], [{ id: 0, name: '', results }]).get(id);
@@ -139,14 +139,25 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
     return { delta: readDeflection(dd, rule.direction) * (cr?.scale ?? 1), cr };
   };
   const total = (why: string) => {
-    // (1 + λΔ)·δ under the service set that governs, as before: not a Tabla 24.2.2 reading.
-    const set = svc.sets.find((x) => x.name === d.setName);
-    const cracked = set ? crackedBasis(d.span, new Map(set.results.elementForces.map((f) => [f.elementId, f])), bars) : null;
-    const m = readDeflection(d, rule.direction);
-    const check = cracked ? checkDeflection(d.L, m * cracked.scale, rule.n, cracked.lambda, over) : checkDeflection(d.L, m, rule.n, LONG_TERM_FACTOR.concrete, over);
+    const read = (dd: MemberDeflection, results: AnalysisResults3D) => {
+      const cracked = crackedBasis(dd.span, new Map(results.elementForces.map((f) => [f.elementId, f])), bars);
+      const m = readDeflection(dd, rule.direction);
+      const check = cracked ? checkDeflection(dd.L, m * cracked.scale, rule.n, cracked.lambda, over) : checkDeflection(dd.L, m, rule.n, LONG_TERM_FACTOR.concrete, over);
+      return { dd, m, cracked, check };
+    };
+    const governing = svc.sets.flatMap((set) => {
+      const dd = serviceDeflections([id], [set]).get(id);
+      return dd ? [read(dd, set.results)] : [];
+    }).reduce<ReturnType<typeof read> | null>((w, x) => (!w || x.check.deltaTotal > w.check.deltaTotal ? x : w), null);
+    if (!governing) {
+      const check = checkDeflection(d.L, readDeflection(d, rule.direction), rule.n, LONG_TERM_FACTOR.concrete, over);
+      check.steps.unshift(why);
+      return { reading: 'projectTotal' as const, check };
+    }
+    const { dd, m, cracked, check } = governing;
     check.steps.unshift(why);
     if (cracked) check.steps.unshift(ieLine(cracked));
-    return { reading: 'projectTotal' as const, check, ...(cracked ? { cracked } : {}) };
+    return { reading: 'projectTotal' as const, check, deflection: dd, measured: m, ...(cracked ? { cracked } : {}) };
   };
   if (reading === 'projectTotal') return total(`L/${rule.n} no es una fila de la Tabla 24.2.2: se lee la flecha total a largo plazo (1 + λΔ)·δ`);
   if (!loads) return total('los casos de carga no están resueltos por separado: se lee la flecha total a largo plazo (1 + λΔ)·δ, del lado seguro');
