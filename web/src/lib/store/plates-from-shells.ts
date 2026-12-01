@@ -12,6 +12,7 @@ import { untrack } from 'svelte';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
+import { physicalGroups } from './physical';
 import { DEFAULT_PLATE_MESH, frameOfLoop, plateGeometry, plateKindOf, type PlateSurface } from '../model/physical/plate';
 import type { Vec3 } from '../model/edit/affine';
 import { adoptCurrentMesh, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
@@ -329,10 +330,23 @@ export function ensurePlates(): number {
 export function ensurePhysicalModel(): number {
   if (!unifiedPlates()) return 0;
   const n = ensurePlates();
-  if (uiStore.analysisMode !== 'pro' || whatIf.active) return n;
+  readPhysicalMembers();
+  return n;
+}
+
+export function physicalModelNow(): void {
+  if (unifiedPlates()) ensurePhysicalModel();
+  else readPhysicalMembers();
+}
+
+function readPhysicalMembers(): void {
+  if (uiStore.analysisMode !== 'pro' || whatIf.active) return;
   const plan = planRecognition();
   if (plan.changes) modelStore.withoutUndo(() => { applyRecognition(plan); });
-  return n;
+}
+
+export function physicalModelReadable(): boolean {
+  return physicalGroups().length > 0 || (uiStore.analysisMode === 'pro' && !whatIf.active && planRecognition().proposals.length > 0);
 }
 
 export function ensurePhysicalModelEffect(): void {

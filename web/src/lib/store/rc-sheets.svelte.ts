@@ -11,6 +11,7 @@ import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
+import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
@@ -527,7 +528,7 @@ export type { SheetProgress };
 
 /** Whether the model has a physical member the sheets design: a slab or wall plate counts, whatever bars are still unread. */
 export function sheetsHavePhysical(): boolean {
-  return physicalGroups().length > 0;
+  return physicalModelReadable();
 }
 
 /** The sheets' rows at once (`sheetRowsSteps` run to its end). */

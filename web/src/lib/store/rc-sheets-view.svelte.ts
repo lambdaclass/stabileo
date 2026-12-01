@@ -20,6 +20,7 @@ import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { sheetsProgress } from './rc-sheets-progress.svelte';
 import { foundationStamp } from './rc-sheets-footings';
 import { footingPreview } from './rc-sheets-footing-preview.svelte';
+import { physicalModelNow } from './plates-from-shells';
 
 /** What the rows were designed from: what makes them out of date when it changes. */
 interface Stamp {
@@ -92,6 +93,7 @@ let runId = 0;
 export async function designSheets(): Promise<void> {
   if (!__PUBLIC_FEATURES__.proRcSheets) return;
   const id = ++runId;
+  physicalModelNow();
   const stamp = stampNow();
   const it = sheetRowsSteps(makeFmt(decimalFor(stamp.locale)));
   setProgress({ phase: 'demands', done: 0, total: 1 });
