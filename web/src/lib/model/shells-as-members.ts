@@ -1,6 +1,8 @@
 import type { ModelSnapshot } from '../store/history.svelte';
 import { shellLoadForces, type ShellLoadSpec } from '../engine/shell-load-integration';
 import { t } from '../i18n';
+import { sectionShearAreas } from '../section/shear-areas';
+import type { Section } from '../store/model.svelte';
 
 type V = [number, number, number];
 type Snap = ModelSnapshot;
@@ -148,7 +150,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
   };
 
   // ── Slabs: a grillage along the mesh edges ──
-  const edges = new Map<string, { a: number; b: number; width: number; sides: number[]; tArea: number; area: number; weight: number; materialId: number; normal: V; shells: number }>();
+  const edges = new Map<string, { a: number; b: number; width: number; sides: Array<{ w: number; c: V }>; tArea: number; area: number; weight: number; materialId: number; normal: V; shells: number }>();
   for (const sh of slabs) {
     const n = sh.nodes.length;
     for (let i = 0; i < n; i++) {
@@ -158,7 +160,7 @@ export function shellsAsMembers(s: Snap): ShellConversion {
       const k = edgeKey(a, b);
       const e = edges.get(k) ?? { a: Math.min(a, b), b: Math.max(a, b), width: 0, sides: [], tArea: 0, area: 0, weight: 0, materialId: sh.materialId, normal: sh.normal, shells: 0 };
       e.shells++;
-      e.sides.push(sh.area / ((n / 2) * L));
+      e.sides.push({ w: sh.area / ((n / 2) * L), c: mul(sh.nodes.map((id) => nodes.get(id)!).reduce(add, [0, 0, 0] as V), 1 / n) });
       e.width += sh.area / ((n / 2) * L);
       e.tArea += sh.thickness * sh.area;
       e.area += sh.area;
@@ -190,7 +192,8 @@ export function shellsAsMembers(s: Snap): ShellConversion {
         const n = es / eb;
         const h = sec.h ?? 0;
         const half = h > 0 ? sec.a / h / 2 : 0;
-        const [wA, wB] = [round(e.sides[0]), round(e.sides.slice(1).reduce((acc, w) => acc + w, 0))].sort((x, y) => y - x);
+        const across = (side: number) => e.sides.reduce((acc, sd) => acc + ((dot(sub(sd.c, pa), ey) >= 0 ? 1 : -1) === side ? sd.w : 0), 0);
+        const [wA, wB] = [round(across(1)), round(across(-1))].sort((x, y) => y - x);
         const oA = Math.min(half, wA), oB = Math.min(half, wB);
         const od = Math.min(h, tt);
         const vertical = centroidalI([
@@ -205,14 +208,21 @@ export function shellsAsMembers(s: Snap): ShellConversion {
           { a: -oA * od * n, i: -(od * oA ** 3 / 12) * n, at: oA / 2 },
           { a: -oB * od * n, i: -(od * oB ** 3 / 12) * n, at: -oB / 2 },
         ]);
-        const shared = sec.a > 0 ? Math.min(1, (oA + oB) * od / sec.a) : 0;
-        const j = ((wA + wB) * tt ** 3 / 6) * n + ((oA + oB) * od ** 3 / 6) * (1 - n) + (sec.j ?? 0) * (1 - shared);
+        const o = oA + oB, jBeam = sec.j ?? 0;
+        const share = half > 0 ? Math.min(1, o / (2 * half)) : 0;
+        const core = tt > h && share > 0 ? jBeam * (1 - share) + Math.max(jBeam * share, o * (n * tt ** 3 + (1 - n) * od ** 3) / 6) : jBeam;
+        const j = ((wA + wB - o) * tt ** 3 / 6) * n + core;
+        const flange = ((wA + wB) * tt - o * od) * n;
+        const area = sec.a + flange;
+        const shear = sectionShearAreas(sec as unknown as Section);
         const flanged = t(wB > 0 ? 'shellConv.tBeam' : 'shellConv.lBeam').replace('{name}', sec.name);
         const sid = section(`T|${beamEl.sectionId}|${wA}|${wB}|${tt}|${round(n, 1e-3)}`, (id) => ({
-          ...sec, id, name: flanged, iy: vertical, iz: lateral, j, declared: true,
+          ...sec, id, name: flanged, a: area, iy: vertical, iz: lateral, j, declared: true,
+          ...(shear ? { shearAreas: { basis: 'declared', asY: shear.asY, asZ: shear.asZ + (5 / 6) * flange } } : {}),
         }) as SnapSection);
         const rhoBeam = materials.get(beamEl.materialId)?.rho ?? 0;
-        const materialId = perMetre > 0 ? derivedMaterial(beamEl.materialId, 'beam', rhoBeam + perMetre / weighedArea) : beamEl.materialId;
+        const rho = drawnAreas?.length ? rhoBeam + perMetre / weighedArea : (rhoBeam * sec.a + perMetre) / area;
+        const materialId = round(rho, 1e-9) !== round(rhoBeam, 1e-9) ? derivedMaterial(beamEl.materialId, 'beam', rho) : beamEl.materialId;
         elements.set(beam!, { ...beamEl, sectionId: sid, materialId });
         memberOfEdge.set(k, beam!);
         joined++;
