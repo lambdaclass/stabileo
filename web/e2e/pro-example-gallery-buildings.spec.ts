@@ -22,10 +22,20 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.evaluate(() => {
       const seen: string[] = [];
       (window as unknown as { __exampleSteps: string[] }).__exampleSteps = seen;
-      new MutationObserver(() => {
-        const step = document.querySelector('[data-testid="example-progress"]')?.getAttribute('data-step');
-        if (step && seen[seen.length - 1] !== step) seen.push(step);
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-step'] });
+      const card = '[data-testid="example-progress"]';
+      const note = (step: string | null) => { if (step && seen[seen.length - 1] !== step) seen.push(step); };
+      new MutationObserver((records) => {
+        for (const r of records) {
+          if (r.type === 'attributes') {
+            if ((r.target as Element).matches(card)) note(r.oldValue);
+            continue;
+          }
+          for (const n of r.removedNodes) {
+            if (!(n instanceof Element)) continue;
+            for (const c of [n, ...n.querySelectorAll(card)]) if (c.matches(card)) note(c.getAttribute('data-step'));
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-step'] });
     });
     await gallery.locator('[data-example="pro-rc-party-wall"] .pp-ex').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 90_000 }).toBe(406);
