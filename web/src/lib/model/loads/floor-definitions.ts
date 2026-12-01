@@ -236,9 +236,16 @@ export function expandCurveLoad(m: DefinitionModel, defId: number): Expansion {
 /** Whether the loads a model holds from its definitions are the ones they expand to now. */
 export function definitionsCurrent(loads: readonly Load[], expanded: readonly Expansion[]): boolean {
   const key = (l: Load) => { const { id: _id, ...d } = l.data as unknown as Record<string, unknown>; return `${l.type}|${stable(d)}`; };
-  const have = loads.filter((l) => (l.data as { fromDef?: number }).fromDef !== undefined).map(key).sort();
-  const want = expanded.flatMap((e) => e.loads).map(key).sort();
-  return have.length === want.length && have.every((k, i) => k === want[i]);
+  const have = loads.filter(isDefinedLoad);
+  if (have.length !== expanded.reduce((n, e) => n + e.loads.length, 0)) return false;
+  const left = new Map<string, number>();
+  for (const e of expanded) for (const l of e.loads) { const k = key(l); left.set(k, (left.get(k) ?? 0) + 1); }
+  for (const l of have) {
+    const k = key(l), n = left.get(k);
+    if (!n) return false;
+    left.set(k, n - 1);
+  }
+  return true;
 }
 
 /** JSON with every object's keys in order, so two equal loads read alike. */
