@@ -49,6 +49,23 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     expect(await ws.getByTestId('rc-order-level').count()).toBeGreaterThanOrEqual(1);
     await expect(ws.getByTestId('rc-order-families')).toContainText(/Escaleras|Stairs/);
 
+    const solves = () => page.evaluate(() => window.__stabileo.solveCount());
+    const drawn = () => page.evaluate(() => window.__stabileo.hasDrawnResults());
+    await ws.getByTestId('rc-close').click();
+    await page.getByTestId('rc-dd-edit').click();
+    const beamCover = page.getByTestId('design-data-cover-beam');
+    await beamCover.fill('40');
+    await beamCover.dispatchEvent('change');
+    await expect(beamCover).toHaveValue('40');
+    await page.getByTestId('rc-dd-edit').click();
+    await page.getByTestId('rc-open-stair').click();
+    await expect(ws.getByTestId('rc-stale')).toBeVisible();
+    expect(await drawn()).toBe(true);
+    const withResults = await solves();
+    await ws.getByTestId('rc-redesign').click();
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 60_000 });
+    expect(await solves()).toBe(withResults);
+
     await ws.getByTestId('rc-tab-vertical').click();
     const column = ws.getByTestId('rc-row').first();
     const key = await column.getAttribute('data-key');
@@ -78,6 +95,13 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     await expect(fixed).toHaveValue('px');
     await expect(ws.getByTestId('rc-stale')).toBeVisible();
     await expect(ws.getByTestId('rc-redesign')).toBeEnabled();
+    expect(await drawn()).toBe(false);
+    const withoutResults = await solves();
+    await ws.getByTestId('rc-redesign').click();
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 60_000 });
+    expect(await drawn()).toBe(true);
+    expect(await solves()).toBeGreaterThan(withoutResults);
+    await expect(fixed).toHaveValue('px');
     const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
     expect(saved.snapshot.designData?.placement?.columns?.[stack[0]!]).toBe('px');
     const stored = () => page.evaluate(k => JSON.parse(window.__stabileo.serializeProject()).snapshot.designData?.placement?.columns?.[k], stack[0]!);
