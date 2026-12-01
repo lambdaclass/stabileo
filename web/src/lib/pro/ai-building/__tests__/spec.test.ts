@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildingCounts, parseBuildingSpec } from '../building-spec';
-import { toolDefinitions } from '../registry';
-import { buildConversation, buildSystemPrompt, outcomeFromToolCall } from '../build-model';
+import { buildingCounts, buildingSummary, parseBuildingSpec } from '../spec';
+import { toolDefinitions } from '../../../ai/capabilities/registry';
+import { buildConversation, buildSystemPrompt, outcomeFromToolCall } from '../../../ai/capabilities/build-model';
 
 const grid = (nx: number, ny: number) => {
   const cells: number[][] = [];
@@ -71,12 +71,21 @@ describe('create_building in the AI tools', () => {
     expect((def.input_schema as { required: string[] }).required).toEqual(['axes_x', 'axes_y', 'levels', 'interpretation']);
   });
 
+  it('the summary leaves out what is not built and counts storeys', () => {
+    const p = base();
+    p.levels.push({ name: 'P2', elevation: 6, columns: grid(3, 2), walls: [{ from: [0, 0], to: [2, 0] }] });
+    p.levels[1]!.slabs = [];
+    expect(buildingSummary(parseBuildingSpec({ ...p, dead_load: 2 }))).toBe('Concrete building on a grid of 3 × 2 axes, 2 storeys: 6 columns, 7 beams, 2 walls. Columns 25×25 cm, beams 20×40 cm, walls 15 cm.');
+    p.levels = [p.levels[0]!, { name: 'P1', elevation: 3, columns: [[0, 0], [2, 1]], walls: [{ from: [0, 0], to: [1, 0] }] }];
+    expect(buildingSummary(parseBuildingSpec(p))).toBe('Concrete building on a grid of 3 × 2 axes, 1 storey: 2 columns, 1 wall. Columns 25×25 cm, walls 15 cm.');
+  });
+
   it('a call becomes a building outcome in PRO and is refused elsewhere', () => {
     const out = outcomeFromToolCall('create_building', { ...base(), dead_load: 2, live_load: 2, interpretation: 'Two bays.' }, undefined, true);
     expect(out?.kind).toBe('building');
     if (out?.kind !== 'building') return;
     expect(out.message).toBe('Two bays.');
-    expect(out.changeSummary).toBe('Concrete building on a grid of 3 × 2 axes, 1 stories: 6 columns, 7 beams, 2 slabs, 0 walls. Columns 25×25 cm, beams 20×40 cm, slabs 12 cm; D = 2 and L = 2 kN/m² on the slabs.');
+    expect(out.changeSummary).toBe('Concrete building on a grid of 3 × 2 axes, 1 storey: 6 columns, 7 beams, 2 slabs. Columns 25×25 cm, beams 20×40 cm, slabs 12 cm; D = 2 and L = 2 kN/m² on the slabs.');
     expect(() => outcomeFromToolCall('create_building', { ...base(), interpretation: '' }, undefined, false)).toThrow(/built in PRO/);
   });
 
