@@ -95,8 +95,8 @@ describe('a 15×25 beam of 5 m under the flexure post\'s loads', () => {
     expect([...modelStore.elements.values()].map((e) => e.sectionId)).toEqual(before);
   }, 300000);
 
-  it('a 15×32 beam, deep enough to spare its deflection, is offered the weakest stronger class, a material of its own the beam takes, and verifies with it', async () => {
-    await beamOf(0.15, 0.32);
+  it('a 20×32 beam, deep enough to spare its deflection, is offered the weakest stronger class, a material of its own the beam takes, and verifies with it', async () => {
+    await beamOf(0.2, 0.32);
     setSheetCode('cirsoc201-2025');
     const { line, spans } = solveAndBuild();
     expect(noArrangement(line, spans)).toBe(true);
