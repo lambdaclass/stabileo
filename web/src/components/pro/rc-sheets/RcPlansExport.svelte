@@ -3,7 +3,7 @@
   import { t, tp, tpn } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
-  import { defaultPlanAuthor, exportRcPlans } from '../../../lib/store/rc-plans-export';
+  import { defaultPlanAuthor, exportRcPlans, refusedPlans } from '../../../lib/store/rc-plans-export';
   import { sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
@@ -36,10 +36,12 @@
   const stale = $derived(sheetsStale());
   const ready = $derived(!stale && (dxf || pdf) && (scope === 'current' ? !!current : PLAN_FAMILIES.some((f) => families[f] && has(f)) && allLevels.some(levelOn)));
 
+  const selection = $derived(scope === 'current' && current
+    ? { families: [], levels: null, element: current.key }
+    : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) });
+  const refused = $derived(refusedPlans(rows, selection));
+
   function download() {
-    const selection = scope === 'current' && current
-      ? { families: [], levels: null, element: current.key }
-      : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) };
     const n = exportRcPlans(rows, { selection, format, scales: { elevation, plan }, dxf, pdf, author, licence }, tp);
     if (!n) { nothing = true; return; }
     uiStore.toast(tpn('rcSheets.plans.done', n), 'success');
@@ -89,6 +91,7 @@
     <p class="rcp-note">{t('rcSheets.plans.note')}</p>
     {#if stale}<p class="rcp-note bad" role="alert" data-testid="rc-plans-stale">{t('rcSheets.plans.stale')}</p>{/if}
     <RcExportLog />
+    {#if refused.length}<p class="rcp-note bad" role="alert" data-testid="rc-plans-refused">{tp('rcSheets.plans.refused', { names: refused.join(', ') })}</p>{/if}
     {#if nothing}<p class="rcp-note bad" data-testid="rc-plans-none">{t('rcSheets.plans.none')}</p>{/if}
     <div class="rcp-actions">
       <button type="button" class="rcs-btn" onclick={onclose}>{t('rcSheets.plans.cancel')}</button>

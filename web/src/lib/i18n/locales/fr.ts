@@ -16358,6 +16358,7 @@ const fr: Translations = {
   "rcSheets.plans.download": "Télécharger",
   "rcSheets.plans.cancel": "Annuler",
   "rcSheets.plans.none": "Rien à dessiner avec ce choix.",
+  "rcSheets.plans.refused": "Aucun ferraillage possible, non dessinés : {names}.",
   "rcSheets.plans.note": "Modèle en millimètres réels, cotes en entités DIMENSION et PDF vectoriel au format de la feuille. Un dessin qui ne tient pas sur la feuille à son échelle passe au format suivant ; une longue élévation est coupée aux axes.",
   "rcSheets.plans.fileName": "plans",
   "rcSheets.plans.done.one": "1 feuille exportée",

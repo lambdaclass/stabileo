@@ -16359,6 +16359,7 @@ const tr: Translations = {
   "rcSheets.plans.download": "İndir",
   "rcSheets.plans.cancel": "İptal",
   "rcSheets.plans.none": "Bu seçimle çizilecek bir şey yok.",
+  "rcSheets.plans.refused": "Olası donatı yok, çizilmez: {names}.",
   "rcSheets.plans.note": "Model gerçek milimetre cinsinden, ölçüler DIMENSION varlıkları olarak ve pafta boyutunda vektörel PDF. Ölçeğinde paftaya sığmayan çizim bir sonraki boyuta geçer; uzun bir görünüş akslardan bölünür.",
   "rcSheets.plans.fileName": "cizimler",
   "rcSheets.plans.done.one": "1 pafta dışa aktarıldı",

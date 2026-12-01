@@ -16522,6 +16522,7 @@ const en: Record<string, string> = {
   "rcSheets.plans.download": "Download",
   "rcSheets.plans.cancel": "Cancel",
   "rcSheets.plans.none": "Nothing to draw with this choice.",
+  "rcSheets.plans.refused": "No possible reinforcement, not drawn: {names}.",
   "rcSheets.plans.note": "Model in real millimetres, dimensions as DIMENSION entities and a vector PDF at sheet size. A drawing that does not fit the sheet at its scale goes on the next size; a long elevation is cut at its axes.",
   "rcSheets.plans.fileName": "drawings",
   "rcSheets.plans.done.one": "1 sheet exported",

@@ -16097,6 +16097,7 @@ const zh: Translations = {
   "rcSheets.plans.download": "下载",
   "rcSheets.plans.cancel": "取消",
   "rcSheets.plans.none": "当前选择下没有可绘制的内容。",
+  "rcSheets.plans.refused": "无可行配筋，不绘制：{names}。",
   "rcSheets.plans.note": "模型按真实毫米建立，尺寸为 DIMENSION 实体，并提供按图幅大小的矢量 PDF。按其比例放不进图幅的图纸会换用下一档图幅；过长的立面图在其轴线处截断。",
   "rcSheets.plans.fileName": "图纸",
   "rcSheets.plans.done.one": "已导出 1 张图纸",

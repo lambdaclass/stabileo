@@ -16511,6 +16511,7 @@ const es: Record<string, string> = {
   "rcSheets.plans.download": "Descargar",
   "rcSheets.plans.cancel": "Cancelar",
   "rcSheets.plans.none": "No hay nada que dibujar con esta elección.",
+  "rcSheets.plans.refused": "Sin armado posible, no se dibujan: {names}.",
   "rcSheets.plans.note": "Modelo en milímetros reales, cotas como entidades DIMENSION y PDF vectorial al tamaño de la hoja. Un dibujo que no entra en la hoja a su escala pasa al tamaño siguiente; un alzado largo se corta en los ejes.",
   "rcSheets.plans.fileName": "planos",
   "rcSheets.plans.done.one": "1 lámina exportada",

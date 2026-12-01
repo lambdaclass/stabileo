@@ -34,6 +34,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-rcSheets').click();
+    await page.getByTestId('rc-dd-edit').click();
+    const beamCover = page.getByTestId('design-data-cover-beam');
+    await beamCover.fill('30');
+    await beamCover.dispatchEvent('change');
+    await expect(beamCover).toHaveValue('30');
+    await page.getByTestId('rc-dd-edit').click();
     await expect(page.getByTestId('rc-design')).toBeEnabled({ timeout: 60_000 });
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 60_000 });
@@ -58,7 +64,8 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(group.ends).toEqual([[6, 0, 3.5], [11, 0, 3.5]]);
     expect(group.ids).toHaveLength(1);
     const beam = ws.locator(`[data-testid="rc-row"][data-key="line:${group.ids[0]}"]`);
-    const name = (await beam.locator('td').first().textContent())!.trim().replace(/[P✕✎]$/, '');
+    await expect(beam.getByTestId('rc-no-arrangement-tag')).toHaveCount(0);
+    const name = (await beam.locator('td').first().textContent())!.trim().replace(/[P✎]$/, '');
     await beam.click();
     await expect(ws.getByTestId('rc-line-svg')).toBeVisible();
 
@@ -66,6 +73,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const dialog = ws.getByTestId('rc-plans-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('rc-plans-scope-current')).toBeChecked();
+    await expect(dialog.getByTestId('rc-plans-refused')).toHaveCount(0);
     await expect(dialog).toContainText(`(${name})`);
     await expect(dialog.getByTestId('rc-plans-format')).toHaveValue('A3');
     await expect(dialog.getByTestId('rc-plans-scale-elevation')).toHaveValue('20');

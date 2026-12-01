@@ -16042,6 +16042,7 @@ const hu: Translations = {
   "rcSheets.plans.download": "Letöltés",
   "rcSheets.plans.cancel": "Mégse",
   "rcSheets.plans.none": "Ezzel a választással nincs mit rajzolni.",
+  "rcSheets.plans.refused": "Nincs lehetséges vasalás, nem rajzoljuk meg: {names}.",
   "rcSheets.plans.note": "A modell valós milliméterekben, a méretek DIMENSION entitásként, a PDF vektoros, rajzlapméretben. Az a rajz, amely a méretarányában nem fér el a rajzlapon, a következő méretre kerül; a hosszú nézetet a tengelyeknél vágjuk el.",
   "rcSheets.plans.fileName": "rajzok",
   "rcSheets.plans.done.one": "1 rajzlap exportálva",

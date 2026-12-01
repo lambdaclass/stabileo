@@ -16164,6 +16164,7 @@ const pt: Translations = {
   "rcSheets.plans.download": "Baixar",
   "rcSheets.plans.cancel": "Cancelar",
   "rcSheets.plans.none": "Não há nada para desenhar com esta escolha.",
+  "rcSheets.plans.refused": "Sem armadura possível, não são desenhados: {names}.",
   "rcSheets.plans.note": "Modelo em milímetros reais, cotas como entidades DIMENSION e PDF vetorial no tamanho da folha. Um desenho que não cabe na folha em sua escala passa ao tamanho seguinte; uma elevação longa é cortada nos eixos.",
   "rcSheets.plans.fileName": "desenhos",
   "rcSheets.plans.done.one": "1 folha exportada",
