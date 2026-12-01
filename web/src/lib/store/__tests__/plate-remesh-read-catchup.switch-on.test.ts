@@ -62,11 +62,11 @@ describe('a read during a background remesh of a connected slab set', () => {
 
     for (let k = 1; k < ids.length; k++) {
       const run = await loadedRow();
-      let read = false;
+      let atRead: string | null = null;
       const report = await applyPlateMeshesAsync(run.plans, (done) => {
-        if (done === k && !read) { read = true; modelStore.settlePending('read'); }
+        if (done === k && atRead === null) { modelStore.settlePending('read'); atRead = fingerprint(); }
       }, 0);
-      expect(read, `read after ${k}`).toBe(true);
+      expect(atRead, `model at the read after ${k}`).toBe(expected);
       expect(meshProgress.now).toBeNull();
       expect(reportOf(report), `read after ${k}`).toEqual(atOnce);
       expect(fingerprint(), `read after ${k}`).toBe(expected);
