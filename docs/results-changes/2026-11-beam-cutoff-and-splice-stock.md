@@ -8,6 +8,8 @@ In the one-bay regression the right top cut lies at 4.668 m. Its bracketing abso
 
 If an automatically calculated bottom-bar cutoff reaches either support face, the detailer now continues those bars into the supports and applies the existing end anchorage and coordination checks. A manually placed cutoff still requires evidence of adequate resistance where the bar actually ends.
 
+A cut whose solved torsion is below φTth now has its shear resistance evaluated as if the torsion were zero. CIRSOC 201 §9.5.4.1 and §22.7.1.1 allow torsion below that threshold to be neglected, and the check uses the same threshold as the member design. Before this change, any non-zero torsion withheld the cut. A slab-and-beam building with the slab-to-column verdict left out had 32 cuts withheld for a solved torsion of about 0.001 kN·m. For the one-bay regression beam (300 × 600 mm, f'c = 25 MPa, zero axial force), φTth = 0.75 × 0.083 × √25 × 1000 × (0.3 × 0.6)² / (2 × (0.3 + 0.6)) = 5.603 kN·m. At 0.99 φTth both bottom cuts keep their §9.7.3.5(a) result. At or above φTth they are withheld, as before.
+
 ## Commercial stock for spliced bars
 
 Regenerate the schedule and workbook for marks longer than a commercial stock bar. Each mark now reports a stock allowance for its scheduled cutting length and declared pieces, together with the difference between that allowance and the scheduled length and a translated splice note.

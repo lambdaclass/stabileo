@@ -460,7 +460,7 @@ describe('a cutoff under torsion below φTth (§9.5.4.1, §22.7.1.1)', () => {
     };
   }
 
-  it.skip('known wrong result: #2670 reads a solver-noise torsion as none: the cuts keep the proof they have without it', () => {
+  it('reads a solver-noise torsion as none: the cuts keep the proof they have without it', () => {
     const none = withTorsion(0);
     expect(none.refused).toEqual([]);
     expect(none.cuts.some(note => note.includes('Corte derecho') && note.includes('§9.7.3.5(a)'))).toBe(true);

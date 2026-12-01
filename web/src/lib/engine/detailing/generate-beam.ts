@@ -62,6 +62,7 @@ import { cutoffPosition, evaluateCutoff, type Cutoff } from '../../rc-sheets/cut
 import { evaluateBeamSection } from '../codes/argentina/cirsoc201-beam-kernel';
 import { rebarSpec } from '../codes/argentina/cirsoc201-rebar';
 import { shearFy } from '../codes/argentina/cirsoc201-basis';
+import { torsionActivation } from '../../codes/cirsoc201/torsion';
 
 // ─── Inputs ──────────────────────────────────────────────────────
 
@@ -1627,6 +1628,8 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
     }
     return resistance;
   };
+  const torsionNeglected = (a: CutoffAction) =>
+    torsionActivation(input, input.edition, { Nu: a.axialCompression, Tu: Math.abs(a.torsion) }).neglect;
   const invalidCut = (end: typeof terminations[number]): Cutoff => ({
     actual: end.actual, theoretical: end.theoretical, legality: 'illegal', refs: [c('9.7.3.3'), c('9.7.3.5')], note: { key: 'rcSheets.cut.unavailable' },
   });
@@ -1638,7 +1641,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
       const mu = (a: CutoffAction) => end.face === 'bottom' ? a.mPos : a.mNeg;
       const inTensionZone = actions.some(a => mu(a) > 0 || a.axialCompression < 0 || a.minorMoment !== 0);
       for (const a of actions) {
-        const vn = tiesPresent && a.torsion === 0 ? resistanceAt(end.actual, layout, a.axialCompression, longitudinal) : NaN;
+        const vn = tiesPresent && torsionNeglected(a) ? resistanceAt(end.actual, layout, a.axialCompression, longitudinal) : NaN;
         let continuingDoubleArea = false;
         if (inTensionZone && a.minorMoment === 0 && a.axialCompression >= 0 && end.diameterMm <= 32 && a.v > (2 / 3) * vn && a.v <= 0.75 * vn) {
           const developed = longitudinal.filter(bar => end.towardEnd
@@ -1834,7 +1837,7 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
         return samples.every(at => {
           const groups = actionsAt(at);
           return groups.length > 0 && groups.every(actions => actions.length > 0 && actions.every(a =>
-            a.torsion === 0 && Math.abs(a.v) <= resistanceAt(at, bay, a.axialCompression, longitudinal, extra.minAvOverS)));
+            torsionNeglected(a) && Math.abs(a.v) <= resistanceAt(at, bay, a.axialCompression, longitudinal, extra.minAvOverS)));
         });
       });
       return covered ? checked : invalidCut(end);
