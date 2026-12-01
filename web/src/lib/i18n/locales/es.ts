@@ -6184,6 +6184,7 @@ const es: Record<string, string> = {
   'proRibbon.groupRestraints': 'Vínculos',
   'proRibbon.groupLoads': 'Cargas',
   'proRibbon.groupRun': 'Ejecutar',
+  'proAnalysis.groupStudies': "Análisis avanzado",
   'proAnalysis.groupDynamics': "Dinámica",
   'proAnalysis.groupStability': "Estabilidad",
   'proAnalysis.groupMoving': "Cargas móviles",

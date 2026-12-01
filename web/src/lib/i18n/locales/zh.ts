@@ -5935,6 +5935,7 @@ const zh: Translations = {
   "proRibbon.groupRestraints": "约束",
   "proRibbon.groupLoads": "荷载",
   "proRibbon.groupRun": "运行",
+  "proAnalysis.groupStudies": "高级分析",
   "proAnalysis.groupDynamics": "动力",
   "proAnalysis.groupStability": "稳定",
   "proAnalysis.groupMoving": "移动荷载",

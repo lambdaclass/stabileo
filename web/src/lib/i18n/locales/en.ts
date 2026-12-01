@@ -6191,6 +6191,7 @@ const en: Record<string, string> = {
   'proRibbon.groupRestraints': 'Restraints',
   'proRibbon.groupLoads': 'Loads',
   'proRibbon.groupRun': 'Run',
+  'proAnalysis.groupStudies': "Advanced analysis",
   'proAnalysis.groupDynamics': "Dynamics",
   'proAnalysis.groupStability': "Stability",
   'proAnalysis.groupMoving': "Moving loads",

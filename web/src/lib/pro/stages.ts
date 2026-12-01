@@ -15,6 +15,21 @@ const ANALYSIS_ICON: Record<ProAnalysis, string> = {
   influenceLines: 'influence', movingLoads: 'moving',
 };
 
+const analysisMenus: ProMenu[] = PRO_ANALYSIS_GROUPS.map((g) => ({
+  id: g.id,
+  labelKey: g.labelKey,
+  icon: GROUP_ICON[g.id],
+  cmds: g.analyses.map((a): ProCmd => ({
+    id: a,
+    labelKey: `proAnalysis.${a}`,
+    descKey: `proAnalysis.${a}Desc`,
+    icon: ANALYSIS_ICON[a],
+    tab: 'advanced',
+    action: () => { proAnalyses.view = a; },
+    activeWhen: () => proAnalyses.isOpen(a),
+  })),
+}));
+
 /**
  * PRO's command tree — ONE definition, read by every surface that shows it.
  *
@@ -115,7 +130,12 @@ export type ProCmd = {
  * A group of commands. `menu`: drawn by the desktop ribbon as one button that opens its commands
  * on demand, for tools a reader reaches for now and then; the phone grid lists them as any group.
  */
-export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string };
+export type ProMenu = { id: string; labelKey: string; icon?: string; cmds: ProCmd[] };
+/**
+ * `menus`: several menus under one label, each a button that opens its commands; `cmds` then lists
+ * them all, for the phone grid and the command search.
+ */
+export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string; menus?: ProMenu[] };
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 
 /**
@@ -306,21 +326,12 @@ function allProStages(ctx: ProStageContext): ProStage[] {
             { id: 'diagnostics', labelKey: 'pro.diagnosticsTitle', descKey: 'proRibbon.diagnosticsDesc', icon: 'diagnostics', tab: 'diagnostics' },
           ],
         },
-        ...PRO_ANALYSIS_GROUPS.map((g): ProGroup => ({
-          id: g.id,
-          labelKey: g.labelKey,
-          icon: GROUP_ICON[g.id],
-          menu: true,
-          cmds: g.analyses.map((a): ProCmd => ({
-            id: a,
-            labelKey: `proAnalysis.${a}`,
-            descKey: `proAnalysis.${a}Desc`,
-            icon: ANALYSIS_ICON[a],
-            tab: 'advanced',
-            action: () => { proAnalyses.view = a; },
-            activeWhen: () => proAnalyses.isOpen(a),
-          })),
-        })),
+        {
+          id: 'advancedAnalysis',
+          labelKey: 'proAnalysis.groupStudies',
+          cmds: analysisMenus.flatMap((m) => m.cmds),
+          menus: analysisMenus,
+        },
         /*
          * The diagrams belong in the ribbon, as they do in Basic.
          *

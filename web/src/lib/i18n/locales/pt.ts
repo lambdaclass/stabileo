@@ -7007,6 +7007,7 @@ const pt: Translations = {
   'proRibbon.groupProperties': 'Propriedades',
   'proRibbon.groupRestraints': 'Vínculos',
   'proRibbon.groupRun': 'Executar',
+  'proAnalysis.groupStudies': "Análise avançada",
   'proAnalysis.groupDynamics': "Dinâmica",
   'proAnalysis.groupStability': "Estabilidade",
   'proAnalysis.groupMoving': "Cargas móveis",

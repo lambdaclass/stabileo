@@ -5744,6 +5744,7 @@ const tr: Translations = {
   'proRibbon.groupRestraints': 'Mesnetler',
   'proRibbon.groupLoads': 'Yükler',
   'proRibbon.groupRun': 'Çalıştır',
+  'proAnalysis.groupStudies': "İleri analiz",
   'proAnalysis.groupDynamics': "Dinamik",
   'proAnalysis.groupStability': "Stabilite",
   'proAnalysis.groupMoving': "Gezici yükler",

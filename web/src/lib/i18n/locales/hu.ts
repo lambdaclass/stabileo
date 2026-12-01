@@ -5457,6 +5457,7 @@ const hu: Translations = {
   "proRibbon.groupRestraints": "Megtámasztások",
   "proRibbon.groupLoads": "Terhek",
   "proRibbon.groupRun": "Futtatás",
+  "proAnalysis.groupStudies": "Haladó analízis",
   "proAnalysis.groupDynamics": "Dinamika",
   "proAnalysis.groupStability": "Stabilitás",
   "proAnalysis.groupMoving": "Mozgó terhek",

@@ -5735,6 +5735,7 @@ const de: Translations = {
   'proRibbon.groupRestraints': 'Lagerungen',
   'proRibbon.groupLoads': 'Lasten',
   'proRibbon.groupRun': 'Berechnung',
+  'proAnalysis.groupStudies': "Erweiterte Berechnung",
   'proAnalysis.groupDynamics': "Dynamik",
   'proAnalysis.groupStability': "Stabilität",
   'proAnalysis.groupMoving': "Wanderlasten",

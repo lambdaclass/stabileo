@@ -5735,6 +5735,7 @@ const fr: Translations = {
   'proRibbon.groupRestraints': 'Liaisons',
   'proRibbon.groupLoads': 'Charges',
   'proRibbon.groupRun': 'Lancer',
+  'proAnalysis.groupStudies': "Analyse avancée",
   'proAnalysis.groupDynamics': "Dynamique",
   'proAnalysis.groupStability': "Stabilité",
   'proAnalysis.groupMoving': "Charges mobiles",
