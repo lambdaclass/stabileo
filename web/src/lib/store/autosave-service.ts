@@ -93,9 +93,10 @@ export function requestAutosave(reason: AutosaveReason): Promise<AutosaveWriteRe
   if (__PUBLIC_FEATURES__.proPlatesUnified && meshProgress.now) {
     if (afterMesh) { afterMesh.reason = reason; return afterMesh.saved; }
     const wait = { reason } as { reason: AutosaveReason; saved: Promise<AutosaveWriteResult | null> };
-    wait.saved = new Promise((resolve) => whenMeshEnds(() => {
-      if (afterMesh === wait) afterMesh = null;
-      resolve(requestAutosave(wait.reason));
+    wait.saved = new Promise((resolve, reject) => whenMeshEnds(() => {
+      if (afterMesh !== wait) { resolve(null); return; }
+      afterMesh = null;
+      try { resolve(requestAutosave(wait.reason)); } catch (error) { reject(error); }
     }));
     afterMesh = wait;
     return wait.saved;

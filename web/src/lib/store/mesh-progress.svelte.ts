@@ -35,7 +35,12 @@ export function endMeshProgress(): void {
   meshProgress.now = null;
   const waiting = atMeshEnd;
   atMeshEnd = [];
-  for (const run of waiting) run();
+  const failures: unknown[] = [];
+  for (const run of waiting) {
+    try { run(); } catch (error) { failures.push(error); }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, 'mesh-end waiters failed');
 }
 
 /**
