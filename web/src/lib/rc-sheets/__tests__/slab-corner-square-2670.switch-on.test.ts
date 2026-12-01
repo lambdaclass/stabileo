@@ -23,7 +23,7 @@ function layOut(existing: SlabPackage[]) {
     panels: [{ key: 'A', name: 'A', rect: { x0: 0, x1: 5, y0: 0, y1: 5 }, h: 0.15, row, twoWay: true, ln: { x: 4.8, y: 4.8 }, edges: edge }],
     packages,
     add: (pk: NewPackage) => { packages.push({ ...pk, id: `n${packages.length}`, mark: '', count: Math.floor((pk.band.to - pk.band.from) / pk.bars.spacing) + 1, length: pk.to - pk.from, weight: 0 }); },
-    cover: 0.02, diameters: [8, 10, 12], mandrel: (d) => 0.004 * d, ldh: () => 0.15, lap: () => 0.4,
+    cover: 0.02, diameters: [8, 10, 12], mandrel: (d) => 0.004 * d, ldh: () => 0.15, anchorAt: (available) => ({ available, needed: 0.15, hook: true, ok: 0.15 <= available + 1e-9 }), lap: () => 0.4,
   };
   cornerBars(plan, { side: 0.2, faces: ['top'] });
   return packages;

@@ -6,10 +6,18 @@ import { CIRSOC_SLAB_PLAN, planDrawing, slabPlan, slabSpanKind, type LevelGeomet
 import { rulesFor } from '../codes';
 import { meshArea } from '../bars';
 import { SHEET_CODE_LIST, type SheetCode } from '../types';
+import { standardHook } from '../../codes/cirsoc201/bar-geometry';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
 const plan = { ...ctx, bent: false };
+
+const hookRise = (dia: number) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; };
+const unfittedHooksOnly = (p: { packages: readonly SlabPackage[] }, h: number, cover: number) => {
+  const short = p.packages.filter((pk) => pk.anchor && !pk.anchor.ok);
+  for (const pk of short) expect([pk.anchor!.hook, pk.anchor!.needed <= pk.anchor!.available + 1e-9, cover + pk.bars.dia / 2000 + hookRise(pk.bars.dia) > h - cover], pk.mark).toEqual([false, true, true]);
+  return short;
+};
 
 const demand = (key: string, x0: number, x1: number, y0: number, y1: number, m: [number, number, number, number]): SlabDemand => ({
   key, name: key, level: 'N1', lx: x1 - x0, ly: y1 - y0, h: 0.15, bounds: { x0, x1, y0, y1, z: 3 },
@@ -102,7 +110,7 @@ describe('level plan of slab bars', () => {
         const top = p.checks.find((c) => c.where === shared.id)!;
         expect(top.required).toBeCloseTo(Math.max(rows[0]!.faces.topX.asReq, rows[1]!.faces.topX.asReq), 9);
         expect(p.ok).toBe(p.packages.every((pk) => !pk.anchor || pk.anchor.ok));
-        if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(p.ok).toBe(true);
+        if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(p.ok).toBe(unfittedHooksOnly(p, 0.15, ctx.cover).length === 0);
       }
     }
   });

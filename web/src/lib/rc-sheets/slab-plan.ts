@@ -1,5 +1,5 @@
 import { CIRSOC_LINE, type LineCode } from './beam-line';
-import { bentBarMandrel } from '../codes/cirsoc201/bar-geometry';
+import { bentBarMandrel, standardHook } from '../codes/cirsoc201/bar-geometry';
 import type { BeamContext } from './beam-row';
 import { barArea, meshArea, meshLabel, proposeMesh } from './bars';
 import type { Fmt } from './format';
@@ -27,6 +27,8 @@ export interface LevelGeometry { level: string; beams: PlanBeam[]; columns: Plan
  */
 export interface SlabPlanCode {
   line: LineCode;
+  /** The rise of a top bar's standard 90° hook, its bend and tail, m; absent, the hook is not checked against the slab's depth. */
+  hookRise?(dia: number): number;
   /** ld and the tension lap of a slab bar from its layout, m, where the code's general expression reads it; absent, the line's. */
   development?(mat: Materials, dia: number, top: boolean, h: number, layout: SlabBarLayout): number;
   lap?(mat: Materials, dia: number, top: boolean, h: number, layout: SlabBarLayout): number;
@@ -51,6 +53,7 @@ const ACI_PLAN_CLAUSES = { topReach: '§8.7.4.1.3 (Fig. 8.7.4.1.3)', cantilever:
 /** ACI 318-19: the corner and integrity bars of §8.7.3.1 and §8.7.4.2 as CIRSOC has them; its own development and bends. */
 export const ACI_SLAB_PLAN: SlabPlanCode = {
   line: CIRSOC_LINE,
+  hookRise: (dia) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; },
   topReach: { interior: 0.3, end: 0.3, middle: 0.22 },
   bendAt: { oneWay: 0.2, twoWay: 0.2 },
   bottomEmbed: () => 0.15,
@@ -112,7 +115,7 @@ export interface SlabPackage {
   /** How far past each support face it reaches, and what it had to. */
   reach: Array<{ at: number; length: number; needed: number }>;
   /** Anchorage into an edge beam or wall: what is there for it, and the hooked length it needs, m. */
-  anchor?: { available: number; needed: number; ok: boolean };
+  anchor?: { available: number; needed: number; ok: boolean; /** Whether the hook's bend and tail are known to fit in the slab's depth between its covers. */ hook: boolean };
 }
 
 /** A strip where the bars present are added up against what the panel rows require. */
@@ -205,6 +208,10 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   const bctx: BeamContext = { mat: c.mat, cover: c.cover, stirrupDia: 0, diameters: c.diameters, torsion: 'equilibrium' };
   const ld = (dia: number, top: boolean, h: number, spacing: number) => (code.development ? code.development(c.mat, dia, top, h, { cover: c.cover, spacing }) : code.line.development(bctx, dia, top, h));
   const ldh = (dia: number) => code.line.hooked(bctx, dia, true, hMin);
+  const anchorAt = (available: number, dia: number) => {
+    const needed = ldh(dia), hook = !!code.hookRise && c.cover + dia / 2000 + code.hookRise(dia) <= hMin - c.cover + 1e-9;
+    return { available, needed, hook, ok: needed <= available + 1e-9 && hook };
+  };
   const lap = (dia: number, top: boolean, h: number, spacing: number) => (code.lap ? code.lap(c.mat, dia, top, h, { cover: c.cover, spacing }) : code.line.lap(bctx, dia, top, h));
   const mandrel = (dia: number) => code.line.mandrel?.(dia) ?? 6 * dia / 1000;
   const bentMandrel = (dia: number) => code.bentMandrel?.(dia) ?? mandrel(dia);
@@ -348,8 +355,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   const edgeAnchor = (ends: readonly PlanSupport[], dia: number) => {
     const held = ends.filter((s) => s.half > 0);
     if (!held.length) return undefined;
-    const available = Math.max(0, Math.min(...held.map((s) => 2 * s.half - c.cover))), needed = ldh(dia);
-    return { available, needed, ok: needed <= available + 1e-9 };
+    return anchorAt(Math.max(0, Math.min(...held.map((s) => 2 * s.half - c.cover))), dia);
   };
   const topEnd = (s: PlanSupport, side: 'below' | 'above', dia: number, frac: number, spacing: number) => {
     const sign = side === 'above' ? 1 : -1;
@@ -567,7 +573,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       ln: { x: clearSpan(p, 'x'), y: clearSpan(p, 'y') },
       edges: (d: PlanDir, end: 'lo' | 'hi') => edgeSupports(p, d, end),
     })),
-    packages, add, cover: c.cover, diameters: c.diameters, mandrel, ldh, lap,
+    packages, add, cover: c.cover, diameters: c.diameters, mandrel, ldh, anchorAt, lap,
   };
   const cornerSamples = code.corners ? cornerBars(extra, code.corners) : [];
   const integrity = code.integrity ? integrityBars(extra, geom, code.integrity.bars, c.columnInset ?? 0.05) : [];

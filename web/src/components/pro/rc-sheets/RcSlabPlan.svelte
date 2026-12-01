@@ -107,7 +107,7 @@
       length: availableCm(r.length), needed: requiredCm(r.needed),
     })}</p>
   {/each}
-  {#each anchorsShort as pk (pk.id)}<p class="note warn">{tp('rcSheets.planFig.anchorShort', { mark: pk.mark, needed: requiredCm(pk.anchor!.needed), available: availableCm(pk.anchor!.available) })}</p>{/each}
+  {#each anchorsShort as pk (pk.id)}{#if pk.anchor!.needed > pk.anchor!.available + 1e-9}<p class="note warn">{tp('rcSheets.planFig.anchorShort', { mark: pk.mark, needed: requiredCm(pk.anchor!.needed), available: availableCm(pk.anchor!.available) })}</p>{/if}{#if !pk.anchor!.hook}<p class="note warn" data-testid="rc-plan-hook-unchecked">{tp('rcSheets.planFig.hookUnchecked', { mark: pk.mark })}</p>{/if}{/each}
   <details>
     <summary>{t('rcSheets.planFig.schedule')} ({plan.packages.length})</summary>
     <table class="sched" data-testid="rc-plan-schedule">

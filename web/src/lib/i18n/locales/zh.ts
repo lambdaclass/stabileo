@@ -16139,6 +16139,7 @@ const zh: Translations = {
   "rcSheets.planFig.short": "{where}（{face}）：{provided} < {required} cm²/m，不足",
   "rcSheets.planFig.reachShort": "编号 {mark} ({station})：伸过支承面 {length} cm，需要 {needed} cm",
   "rcSheets.planFig.anchorShort": "编号 {mark}：弯钩锚固需要 {needed} cm，而边梁提供 {available} cm",
+  "rcSheets.planFig.hookUnchecked": "编号 {mark}：弯钩的弯折和直段在板厚范围内：未验算",
   "rcSheets.planFig.bendAt": "弯起钢筋在单向板中于距支承面 {oneWay}·ln 处上弯，在双向板中于 {twoWay}·ln 处上弯，弯曲采用 9·db 的弯芯直径 ({clause})。",
   "rcSheets.planFig.corners": "边梁或墙上有 {n} 个外角：在边长为较长净跨 {side} 的方形范围内，双向布置顶部和底部钢筋，底部钢筋取该板格的最大底部配筋 ({clause})。",
   "rcSheets.planFig.integrity": "{columns} 根无梁柱：每根柱的核心内，每个方向至少穿过 {n} 根连续底部钢筋 ({clause})。",

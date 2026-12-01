@@ -16400,6 +16400,7 @@ const fr: Translations = {
   "rcSheets.planFig.short": "{where} ({face}) : {provided} < {required} cm²/m insuffisant",
   "rcSheets.planFig.reachShort": "Repère {mark} ({station}) : dépasse le nu de l'appui de {length} cm et en demande {needed}",
   "rcSheets.planFig.anchorShort": "Repère {mark} : l'ancrage avec crochet demande {needed} cm et la poutre de rive en offre {available}",
+  "rcSheets.planFig.hookUnchecked": "Repère {mark} : pliage et retour du crochet dans l'épaisseur de la dalle : non vérifiés",
   "rcSheets.planFig.bendAt": "Les barres relevées remontent à {oneWay}·ln du nu de l'appui dans les dalles portant dans un sens et à {twoWay}·ln dans les dalles portant dans deux sens, pliées sur un mandrin de 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} angles extérieurs sur poutres ou voiles de rive : nappes supérieure et inférieure dans les deux directions sur un carré de côté {side} de la plus grande portée libre, avec la plus forte armature inférieure du panneau ({clause}).",
   "rcSheets.planFig.integrity": "{columns} poteaux sans poutre : au moins {n} barres inférieures continues dans chaque direction traversent le noyau de chacun ({clause}).",

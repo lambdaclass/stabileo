@@ -16400,6 +16400,7 @@ const de: Translations = {
   "rcSheets.planFig.short": "{where} ({face}): {provided} < {required} cm²/m zu wenig",
   "rcSheets.planFig.reachShort": "Position {mark} ({station}): reicht {length} cm über die Auflagerkante und braucht {needed} cm",
   "rcSheets.planFig.anchorShort": "Position {mark}: die Hakenverankerung braucht {needed} cm, der Randbalken bietet {available} cm",
+  "rcSheets.planFig.hookUnchecked": "Position {mark}: Biegung und Hakenende innerhalb der Plattendicke: nicht nachgewiesen",
   "rcSheets.planFig.bendAt": "Aufgebogene Stäbe steigen bei {oneWay}·ln von der Auflagerkante in einachsig gespannten und bei {twoWay}·ln in zweiachsig gespannten Feldern auf, gebogen über einen Biegedorn von 9·db ({clause}).",
   "rcSheets.planFig.corners": "{n} Außenecken auf Randbalken oder Wänden: obere und untere Bewehrung in beiden Richtungen auf einem Quadrat der Seite {side} der größeren lichten Spannweite, mit der größten unteren Bewehrung des Feldes ({clause}).",
   "rcSheets.planFig.integrity": "{columns} Stützen ohne Balken: mindestens {n} durchlaufende untere Stäbe je Richtung gehen durch den Kern jeder Stütze ({clause}).",

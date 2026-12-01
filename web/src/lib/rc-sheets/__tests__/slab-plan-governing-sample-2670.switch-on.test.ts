@@ -4,6 +4,8 @@ import type { SlabDemand } from '../slab-row';
 import { slabPlan, type PlanBeam } from '../slab-plan';
 import type { SlabPlanCheck } from '../slab-plan';
 import { rulesFor } from '../codes';
+import { standardHook } from '../../codes/cirsoc201/bar-geometry';
+import type { SlabPackage } from '../slab-plan';
 
 const coarse = vi.hoisted(() => ({ where: '', across: NaN, along: NaN }));
 vi.mock('../slab-corner-integrity', async (orig) => {
@@ -19,6 +21,13 @@ vi.mock('../slab-corner-integrity', async (orig) => {
 });
 
 const f = makeFmt('.');
+
+const hookRise = (dia: number) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; };
+const unfittedHooksOnly = (p: { packages: readonly SlabPackage[] }, h: number, cover: number) => {
+  const short = p.packages.filter((pk) => pk.anchor && !pk.anchor.ok);
+  for (const pk of short) expect([pk.anchor!.hook, pk.anchor!.needed <= pk.anchor!.available + 1e-9, cover + pk.bars.dia / 2000 + hookRise(pk.bars.dia) > h - cover], pk.mark).toEqual([false, true, true]);
+  return short;
+};
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
 const rules = rulesFor('cirsoc201-2025');
 const demand = (key: string, x0: number, x1: number, y0: number, y1: number, m: [number, number, number, number], o: Partial<SlabDemand> = {}): SlabDemand => ({
@@ -47,7 +56,9 @@ describe('a slab plan keeps the failing sample of a support or field check', () 
     const x3 = p.checks.filter((c) => c.where === 'X3');
     expect(x3).toHaveLength(1);
     expect(x3[0]!.ok).toBe(true);
-    expect(p.ok).toBe(true);
+    expect(p.checks.every((c) => c.ok)).toBe(true);
+    expect(unfittedHooksOnly(p, 0.15, ctx.cover).length).toBeGreaterThan(0);
+    expect(p.ok).toBe(false);
   });
 
   for (const across of [1.25, 2.5, 3.75]) {
@@ -67,7 +78,9 @@ describe('a slab plan keeps the failing sample of a support or field check', () 
     const field = p.checks.filter((c) => c.where === 'A' && c.layer === 'top' && c.dir === 'x' && !c.kind);
     expect(field).toHaveLength(1);
     expect(field[0]!.ok).toBe(true);
-    expect(p.ok).toBe(true);
+    expect(p.checks.every((c) => c.ok)).toBe(true);
+    expect(unfittedHooksOnly(p, 0.15, ctx.cover).length).toBeGreaterThan(0);
+    expect(p.ok).toBe(false);
   });
 
   for (const along of [1, 2]) {
