@@ -381,14 +381,15 @@ it('checks the placed section at each right-hand cut and blocks a missing axial 
   const depth = 0.60 - 0.025 - 0.004 - (cornerRadius - (cornerRadius - barContact) / Math.sqrt(2));
   const vc = 0.17 * Math.sqrt(25) * 0.30 * depth * 1000;
   const vs = 2 * 0.503e-4 * 420_000 * depth / 0.15;
-  const threshold = ((2 / 3) * 0.75 * (vc + vs)).toFixed(1);
+  const threshold = (2 / 3) * 0.75 * (vc + vs);
   const actions = model.contexts.get(12)!.stations!.comboResults[0]!.stations;
   const bracket = actions.filter(s => s.x === 4.5 || s.x === 5.25);
   expect(bracket).toHaveLength(2);
   expect(bracket.every(s => s.my > 0 && s.n === 0 && s.mz === 0)).toBe(true);
-  expect(notes.find(note => note.includes('superior J') && note.includes('4.668'))).toContain('no está en zona traccionada');
-  expect(notes.find(note => note.includes('Corte derecho') && note.includes('9.7.3.5(a)')))
-    .toContain(`Vu = 140.0 kN ≤ (2/3)φVn = ${threshold} kN`);
+  expect(notes.find(note => note.includes('superior J') && note.includes('4.668'))).toContain('§9.7.3.5 · M = 0');
+  const lowShear = notes.find(note => note.includes('Corte derecho') && note.includes('§9.7.3.5(a)'))!;
+  expect(lowShear).toContain('vu = 140 kN');
+  expect(Number(/limit = ([\d.]+) kN/.exec(lowShear)?.[1])).toBeCloseTo(threshold, 1);
   expect(checked.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified')).toEqual([]);
   model.contexts.get(12)!.stations!.comboResults[0]!.stations[7]!.n = NaN;
   const refused = runDetailing(model).assemblies.flatMap(a => a.unsupported)
@@ -442,7 +443,7 @@ it('known wrong result: #2670 uses each solved shear with its own axial force fo
   const note = () => runDetailing(data).assemblies.flatMap(a => a.provenance.trace)
     .find(n => n.includes('Corte derecho') && n.includes('9.7.3.5(a)'));
   const alone = note();
-  expect(alone).toContain('Vu = 163.0 kN');
+  expect(alone).toContain('vu = 163 kN');
   solved.comboResults.push(low);
   expect(note()).toBe(alone);
 });

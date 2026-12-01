@@ -1840,10 +1840,10 @@ export function generateBeamBars(input: BeamGenerationInput): GeneratedBeam {
       return covered ? checked : invalidCut(end);
     });
     const trace = cuts.map((cut, i) => {
-      const provision = { lowShear: '(a)', doubleArea: '(b)', extraStirrups: '(c)', illegal: '', notInTension: '' }[cut.legality];
+      const provision = { lowShear: '§9.7.3.5(a)', doubleArea: '§9.7.3.5(b)', extraStirrups: '§9.7.3.5(c)', illegal: `§${cut.refs.at(-1)!.clause}`, notInTension: '§9.7.3.5 · M = 0' }[cut.legality];
       const units: Record<string, string> = { vu: 'kN', limit: 'kN', mm: 'mm', dia: 'mm', length: 'mm', spacing: 'mm', area: 'm²/m' };
       const values = Object.entries(cut.note.params ?? {}).map(([name, value]) => `${name} = ${value} ${units[name] ?? ''}`.trim());
-      return [terminations[i]!.label, `x = ${cut.actual} m`, `§${cut.refs.at(-1)!.clause}${provision}`, ...values].join(' · ');
+      return [terminations[i]!.label, `x = ${cut.actual} m`, provision, ...values].join(' · ');
     });
     const lapBodies = (bar: BarPath, lo: number, hi: number) => bar.segments.filter(segment => {
       const a = stationOf(segment.start), b = stationOf(segment.end);
