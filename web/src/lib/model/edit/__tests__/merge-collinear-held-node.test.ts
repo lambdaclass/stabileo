@@ -28,6 +28,12 @@ const holders: Array<[string, (s: ReturnType<typeof fourSegments>) => void, Reco
     const n = [modelStore.addNode(4, 0, 2), modelStore.addNode(5, 0, 2), modelStore.addNode(5, 0, 0)];
     modelStore.addQuad([inner[1]!, n[0]!, n[1]!, n[2]!], 1, 0.2);
   }, { nodeBusy: 1 }, 2],
+  ['a triangular shell corner', ({ inner }) => { modelStore.addPlate([inner[1]!, modelStore.addNode(4, 0, 2), modelStore.addNode(5, 0, 2)], 1, 0.2); }, { nodeBusy: 1 }, 2],
+  ['a connector', ({ inner }) => { modelStore.addConnector({ nodeI: inner[1]!, nodeJ: modelStore.addNode(4, 0, -1), kAxial: 1000 }); }, { nodeBusy: 1 }, 2],
+  ['a constraint', ({ inner }) => { modelStore.addConstraint({ type: 'equalDof', masterNode: inner[1]!, slaveNode: modelStore.addNode(4, 0, -1), dofs: [0] } as never); }, { nodeBusy: 1 }, 2],
+  ['a footing', ({ inner }) => { modelStore.addFooting(inner[1]!); }, { nodeBusy: 1 }, 2],
+  ['a time-history force', ({ inner }) => { modelStore.model.dynamics = { timeHistory: { forces: [{ nodeId: inner[1]! }] } } as never; }, { nodeBusy: 1 }, 2],
+  ['a point mass', ({ inner }) => { modelStore.model.massSource = { points: [{ nodeId: inner[1]! }] } as never; }, { nodeBusy: 1 }, 2],
   ['a thermal load on one side only', ({ segs }) => { modelStore.addThermalLoad(segs[0]!, 20); modelStore.addThermalLoad(segs[1]!, 20); }, { thermal: 1 }, 2],
 ];
 
