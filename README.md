@@ -29,14 +29,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo AI in the editor: asked for a two-storey steel frame, it proposes the model as a draft; once applied, the frame is solved and the deformed shape and bending moments are shown" width="100%" />
+  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo AI in the editor: asked for a three-storey steel space frame, it proposes the model as a draft; once applied, the frame is solved and its members are coloured by axial force" width="100%" />
 </p>
 
 <p align="center"><sub>
   A preview of <strong>Stabileo AI</strong>, which is in development: the assistant proposes a model,
-  you apply it, and the same solver you use computes it. The panel, the model, the solve and the
-  diagrams are the app; the assistant's reply in this recording is scripted.
-  <a href="docs/media/stabileo-ai-demo.mp4">MP4</a>.
+  you apply it, and the same solver you use computes it. The panel, the draft, the solve and the
+  results are the app's own; the assistant's reply in this recording is scripted.
 </sub></p>
 
 **Status:** Basic and PRO are available and used by students, teachers and engineers. Code design

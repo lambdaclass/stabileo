@@ -29,14 +29,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo IA en el editor: se le pide un pórtico de acero de dos pisos, propone el modelo como borrador y, una vez aplicado, el pórtico se resuelve y se ven la deformada y los momentos flectores" width="100%" />
+  <img src="docs/media/stabileo-ai-demo.gif" alt="Stabileo IA en el editor: se le pide un pórtico espacial de acero de tres pisos, propone el modelo como borrador y, una vez aplicado, el pórtico se resuelve y las barras se colorean según el esfuerzo axil" width="100%" />
 </p>
 
 <p align="center"><sub>
   Un adelanto de <strong>Stabileo IA</strong>, que está en desarrollo: el asistente propone un modelo,
-  vos lo aplicás y lo calcula el mismo solver que usás vos. El panel, el modelo, el cálculo y los
-  diagramas son la app; la respuesta del asistente en esta grabación está guionada.
-  <a href="docs/media/stabileo-ai-demo.mp4">MP4</a>.
+  vos lo aplicás y lo calcula el mismo solver que usás vos. El panel, el borrador, el cálculo y los
+  resultados son de la app; la respuesta del asistente en esta grabación está guionada.
 </sub></p>
 
 **Estado:** el Básico y PRO están disponibles y los usan estudiantes, docentes e ingenieros. El
