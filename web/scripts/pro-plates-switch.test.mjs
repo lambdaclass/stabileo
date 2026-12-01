@@ -12,8 +12,10 @@ import { withProductionFeatures } from './public-features-test-fixture.mjs';
 test('#1928 production keeps unified PRO plates disabled', () => {
   assert.equal(featuresForMode('production').proPlatesUnified, false);
   assert.equal(featuresForMode('test').proPlatesUnified, true);
-  assert.equal(featuresForMode('production').proRcSheets, false);
-  assert.equal(featuresForMode('development').proRcSheets, false);
+});
+
+test('#2670 the reinforcement sheets are on in every profile, as a module in testing', () => {
+  for (const mode of ['production', 'development', 'test']) assert.equal(featuresForMode(mode).proRcSheets, true, mode);
 });
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -300,18 +302,22 @@ test('the specifications route links the placement drawer only with sheets', asy
 });
 
 test('the saved-placement notice reads metadata without linking sheet geometry', async () => {
-  const result = await build({
-    root, configFile: resolve(root, 'vite.config.ts'), mode: 'production', logLevel: 'silent',
-    build: { write: false, lib: { entry: resolve(root, 'src/lib/model/ignored-adoption.ts'), formats: ['es'] } },
-  });
-  const chunk = (Array.isArray(result) ? result[0] : result).output.find(output => output.type === 'chunk');
-  const modules = Object.keys(chunk.modules).map(path => path.replaceAll('\\', '/'));
-  assert.deepEqual(modules.filter(path => path.endsWith('/model/placement.ts') || path.includes('/rc-sheets/')), []);
-  const { inactivePlacementRules } = await import('data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64'));
-  assert.equal(inactivePlacementRules({ placement: { reference: 'slabTop' } }), true);
-  assert.equal(inactivePlacementRules({ rcSheets: { fixedPoints: { column: 'px' } } }), true);
-  assert.equal(inactivePlacementRules({ placement: { reference: 'unknown' } }), false);
-  assert.equal(inactivePlacementRules({}), false);
+  for (const sheets of [false, true]) {
+    await withProductionFeatures({ ...featuresForMode('production'), proRcSheets: sheets }, async configFile => {
+      const result = await build({
+        root, configFile, mode: 'production', logLevel: 'silent',
+        build: { write: false, lib: { entry: resolve(root, 'src/lib/model/ignored-adoption.ts'), formats: ['es'] } },
+      });
+      const chunk = (Array.isArray(result) ? result[0] : result).output.find(output => output.type === 'chunk');
+      const modules = Object.keys(chunk.modules).map(path => path.replaceAll('\\', '/'));
+      assert.deepEqual(modules.filter(path => path.endsWith('/model/placement.ts') || path.includes('/rc-sheets/')), [], String(sheets));
+      const { inactivePlacementRules } = await import('data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64'));
+      assert.equal(inactivePlacementRules({ placement: { reference: 'slabTop' } }), !sheets);
+      assert.equal(inactivePlacementRules({ rcSheets: { fixedPoints: { column: 'px' } } }), !sheets);
+      assert.equal(inactivePlacementRules({ placement: { reference: 'unknown' } }), false);
+      assert.equal(inactivePlacementRules({}), false);
+    });
+  }
 });
 
 test('known wrong result: #1928 every published gallery label belongs to an available example or action', async () => {
@@ -962,10 +968,9 @@ test('known wrong result: #1928 a validated released profile compiles absent pla
     writeFileSync(configFile, readFileSync(resolve(root, 'vite.config.ts'), 'utf8').replace("'./config/public-features.mjs'", JSON.stringify(schema)));
     const released = await resolveConfig({ root, configFile }, 'build', 'production');
     const current = await resolveConfig({ root }, 'build', 'production');
-    for (const key of ['proPlatesUnified', 'proRcSheets']) {
-      assert.equal(released.define['__PUBLIC_FEATURES__.' + key], 'false', key);
-      assert.equal(released.define['__PUBLIC_FEATURES__.' + key], current.define['__PUBLIC_FEATURES__.' + key]);
-    }
+    for (const key of ['proPlatesUnified', 'proRcSheets']) assert.equal(released.define['__PUBLIC_FEATURES__.' + key], 'false', key);
+    assert.equal(current.define['__PUBLIC_FEATURES__.proPlatesUnified'], 'false');
+    assert.equal(current.define['__PUBLIC_FEATURES__.proRcSheets'], 'true');
     assert.equal(released.define['__PUBLIC_FEATURES__.diagramGame'], 'true');
   } finally {
     if (existsSync(configFile)) rmSync(configFile);

@@ -5,7 +5,7 @@
     "tools": true,
     "globalAxes": false,
     "proPlatesUnified": false,
-    "proRcSheets": false,
+    "proRcSheets": true,
     "diagramGame": true
   },
   "development": {
@@ -14,7 +14,7 @@
     "tools": true,
     "globalAxes": true,
     "proPlatesUnified": true,
-    "proRcSheets": false,
+    "proRcSheets": true,
     "diagramGame": true
   },
   "test": {
