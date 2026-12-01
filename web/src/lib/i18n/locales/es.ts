@@ -17253,6 +17253,7 @@ const es: Record<string, string> = {
   "rcSheets.u.pileBarAnchor": "Anclaje de las barras del pilote en el cabezal para la tracción del pilote: no verificado",
   "rcSheets.u.footStripPlaced": "Armadura de la faja: no verificada, la faja verifica solo con su parte de las mallas por metro y no con las barras que caen dentro de ella",
   "rcSheets.ec2.u.skinNotDrawn": "Armadura de piel: no verificada, no figura en los planos ni en la planilla de doblado",
+  "rcSheets.ec2.u.flangeWidth": "Ancho de ala: no verificado, el ancho tomado con la regla de CIRSOC 201 supera el que admite EN 1992-1-1 5.3.2.1(3), o los lados de la losa no se conocen",
   "rcSheets.ec2.u.punchEdgeMoment": "Punzonado en una columna de borde o de esquina con momento transferido: no verificado, su β se lee con u1/W1 de columna interior, no con el perímetro de borde o de esquina",
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",

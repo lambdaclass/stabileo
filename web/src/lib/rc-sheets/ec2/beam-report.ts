@@ -6,6 +6,7 @@ import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { shearDepth } from '../beam-row';
+import { ec2FlangeWidth } from './flange';
 import { shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
@@ -131,7 +132,7 @@ function dataSteps(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, f: Fmt): 
       { label: 'rcSheets.ec2.s.block', formula: 'λ · η · εcu3 (3.1.7(3))', value: `${f(m.lambda, 2)} · ${f(m.eta, 2)} · ${f(m.ecu3 * 1000, 2)} ‰` },
       { label: 'rcSheets.s.cover', formula: 'c', value: `${f(c.cover * 100, 1)} cm` },
       d.faces ? { label: 'rcSheets.s.atFaces', formula: 'MEd(x = c) · VEd, TEd(x = c + d)', value: `${f(d.faces.start * 100, 0)} · ${f(d.faces.end * 100, 0)} cm; d = ${f(d.faces.shearAt * 100, 0)} cm` } : { label: 'rcSheets.s.assumptionAxis', value: '' },
-      ...(d.flange ? [{ label: 'rcSheets.s.flange', formula: 'beff = Σbeff,i + bw (5.3.2.1(3))', value: `beff = ${f(d.flange.bf * 100, 0)} cm; hf = ${f(d.flange.hf * 100, 0)} cm` }] : []),
+      ...(d.flange ? [{ label: 'rcSheets.s.flange', formula: `beff = bw + Σ ${d.flange.kind === 'L' ? 'min(6·hf; s/2; ln/12)' : 'min(8·hf; s/2; ln/8)'} ≤ bw + Σbeff,i (5.3.2.1(3))${((w) => (w === null ? '' : ` = ${f(w * 100, 0)} cm`))(ec2FlangeWidth(d))}`, value: `beff = ${f(d.flange.bf * 100, 0)} cm; hf = ${f(d.flange.hf * 100, 0)} cm` }] : []),
       sec('start', d.start), sec('span', d.span), sec('end', d.end),
       ...(d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6
         ? [{ label: 'rcSheets.s.negAny', formula: `x = ${f(d.negAny.source?.x ?? 0)} m`, value: `M⁻ = ${f(d.negAny.value)} kN·m${src(d.negAny)}` }] : []),

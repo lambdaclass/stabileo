@@ -16748,6 +16748,7 @@ const hu: Translations = {
   "rcSheets.u.pileBarAnchor": "A cölöp betéteinek lehorgonyzása a fejgerendába a cölöp húzására: nincs igazolva",
   "rcSheets.u.footStripPlaced": "A sáv vasalása: nincs igazolva, a sáv csak a hálók méterenkénti részével felel meg, a benne fekvő betétekkel nem",
   "rcSheets.ec2.u.skinNotDrawn": "Oldalvasalás: nincs igazolva, nem szerepel a rajzokon és a vasjegyzékben",
+  "rcSheets.ec2.u.flangeWidth": "Fejlemez-szélesség: nincs igazolva, a CIRSOC 201 szabályával felvett szélesség meghaladja az EN 1992-1-1 5.3.2.1(3) szerint megengedettet, vagy a lemez oldalai nem ismertek",
   "rcSheets.ec2.u.punchEdgeMoment": "Átszúródás szélső vagy sarokoszlopnál átadott nyomatékkal: nincs igazolva, a β a belső oszlop u1/W1 értékéből számolt, nem a szélső vagy sarok kerületből",
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",

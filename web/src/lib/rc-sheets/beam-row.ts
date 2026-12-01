@@ -70,7 +70,7 @@ export interface BeamDemand {
    * concentrated load on the span, `own` the flange of a T section the span is modelled with,
    * `twice` where slabs are modelled over that flange too, so the analysis counts it twice.
    */
-  flange?: { bf: number; hf: number; kind?: 'T' | 'L'; reduced?: true; own?: true; twice?: true };
+  flange?: { bf: number; hf: number; kind?: 'T' | 'L'; reduced?: true; own?: true; twice?: true; /** The slab beside the web on each side the width was read from (clear distance to the next web, m); absent, unknown. */ sides?: ReadonlyArray<{ hf: number; clear: number }> };
   /** A piece of the span whose slab mesh does not establish whether a slab is beside it: no flange is taken and the row fails. */
   flangeUnknown?: true;
   /** The slabs beside the span, sides read along the line (+1 to its left), for its sections' drawing, m. */

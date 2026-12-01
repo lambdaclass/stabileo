@@ -8,6 +8,7 @@ import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, ty
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, sustainedServiceMoment, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
+import { flangeWidthChecks } from './flange';
 import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 12;
@@ -278,6 +279,7 @@ export function makeBeamRow(set: Ec2Set) {
     const verifications = [
       ...(missing ? [missing] : []),
       ...flangeUnknownCheck(d),
+      ...flangeWidthChecks(d, fmt),
       ...beamVerifications(set, d, checked, e, a, m, fmt),
       ...(worst ? [check('rcSheets.v.everyCombo', worst.ok, { clause: '6.1, 6.2, 6.3', demand: worst.combo, ratio: worst.ratio })] : []),
     ];

@@ -41,7 +41,7 @@ describe('#2670 EC2 flange width, 5.3.2.1(3), against the CIRSOC width the deman
     for (const d of ds) expect(d.flange?.bf).toBeCloseTo(0.25 + 2 * Math.min(0.8, 0.6, 6 / 8), 9);
   });
 
-  it.skip.each(['en1992-1-1', 'bs-en1992-1-1'] as const)('known wrong result: #2670: %s: the interior span (l0 = 0.7·6 m, beff = 0.25 + 2·0.54 = 1.33 m) fails the 1.45 m it was credited', (code) => {
+  it.each(['en1992-1-1', 'bs-en1992-1-1'] as const)('%s: the interior span (l0 = 0.7·6 m, beff = 0.25 + 2·0.54 = 1.33 m) fails the 1.45 m it was credited', (code) => {
     const mid = line(1.2)[1]!;
     expect(failing(code, mid)).toContain('rcSheets.ec2.u.flangeWidth');
   });
@@ -54,7 +54,7 @@ describe('#2670 EC2 flange width, 5.3.2.1(3), against the CIRSOC width the deman
     expect(failing('en1992-1-1', line(0.8)[1]!)).not.toContain('rcSheets.ec2.u.flangeWidth');
   });
 
-  it.skip('known wrong result: #2670: the line reads in every offered locale', () => {
+  it('the line reads in every offered locale', () => {
     for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict['rcSheets.ec2.u.flangeWidth'], l).toBeTruthy();
   });
 });

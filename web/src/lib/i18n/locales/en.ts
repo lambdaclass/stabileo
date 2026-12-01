@@ -17264,6 +17264,7 @@ const en: Record<string, string> = {
   "rcSheets.u.pileBarAnchor": "Anchorage of the pile bars into the cap for the pile's pull: not verified",
   "rcSheets.u.footStripPlaced": "Strip steel: not verified, the strip passes only on its share of the meshes per metre and not on the bars that lie inside it",
   "rcSheets.ec2.u.skinNotDrawn": "Skin reinforcement: not verified, it is not on the drawings or the bar schedule",
+  "rcSheets.ec2.u.flangeWidth": "Flange width: not verified, the width taken by the CIRSOC 201 rule exceeds what EN 1992-1-1 5.3.2.1(3) allows, or the slab's sides are not known",
   "rcSheets.ec2.u.punchEdgeMoment": "Punching at an edge or corner column under a transferred moment: not verified, its β is read on the interior column's u1/W1, not on the edge or corner perimeter",
   "rcSheets.s.pileSpec": "Piles",
   "rcSheets.s.pileLoads": "Service loads on the piles",

@@ -324,14 +324,16 @@ function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; f
   if (!asked.length) return null;
   if (!tee && asked.includes('unknown')) return 'unknown';
   const known = asked.filter((x): x is readonly FlangeSide[] => x !== 'unknown');
-  const each = known.length === asked.length && known.every((x) => x.length) ? known.map((x) => effectiveFlange(bw, ln, [...x])) : [];
-  const slab = each.length && each.every((x) => x) ? { ...each.reduce((w, x) => (x!.bf < w!.bf ? x : w))!, hf: Math.min(...each.map((x) => x!.hf)) } : null;
-  const own = tee ? effectiveFlange(bw, ln, [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }]) : null;
-  const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const } : slab;
+  const each = known.length === asked.length && known.every((x) => x.length) ? known.map((x) => ({ sides: [...x], width: effectiveFlange(bw, ln, [...x]) })) : [];
+  const narrow = each.length && each.every((x) => x.width) ? each.reduce((w, x) => (x.width!.bf < w.width!.bf ? x : w)) : null;
+  const slab = narrow ? { ...narrow.width!, hf: Math.min(...each.map((x) => x.width!.hf)), sides: narrow.sides } : null;
+  const ownSides = tee ? [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }] : [];
+  const own = tee ? effectiveFlange(bw, ln, ownSides) : null;
+  const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const, sides: ownSides } : slab;
   if (!f || f.bf <= bw + 1e-6) return null;
   const point = carriesPoint(inc, span);
   const bf = point ? Math.max(bw, bw + 0.6 * (f.bf - bw)) : f.bf;
-  return { bf: Math.round(bf * 1e6) / 1e6, hf: f.hf, kind: f.kind, ...(point ? { reduced: true as const } : {}), ...(tee ? { own: true as const, ...(slab ? { twice: true as const } : {}) } : {}) };
+  return { bf: Math.round(bf * 1e6) / 1e6, hf: f.hf, kind: f.kind, sides: f.sides, ...(point ? { reduced: true as const } : {}), ...(tee ? { own: true as const, ...(slab ? { twice: true as const } : {}) } : {}) };
 }
 
 /** The nodes of vertical shells (walls), each with the walls through it: thickness, m, and horizontal direction in plan. */

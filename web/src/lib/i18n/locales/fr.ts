@@ -17100,6 +17100,7 @@ const fr: Translations = {
   "rcSheets.u.pileBarAnchor": "Ancrage des barres du pieu dans la semelle pour la traction du pieu : non vérifié",
   "rcSheets.u.footStripPlaced": "Armatures de la bande : non vérifiées, la bande passe seulement avec sa part des treillis par mètre et non avec les barres qui se trouvent à l'intérieur",
   "rcSheets.ec2.u.skinNotDrawn": "Armatures de peau : non vérifiées, elles ne figurent ni sur les plans ni dans la nomenclature",
+  "rcSheets.ec2.u.flangeWidth": "Largeur de table : non vérifiée, la largeur prise selon la règle CIRSOC 201 dépasse celle qu'admet l'EN 1992-1-1 5.3.2.1(3), ou les côtés de la dalle ne sont pas connus",
   "rcSheets.ec2.u.punchEdgeMoment": "Poinçonnement d'un poteau de rive ou d'angle sous moment transmis : non vérifié, son β est lu avec u1/W1 du poteau intérieur, et non sur le contour de rive ou d'angle",
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",

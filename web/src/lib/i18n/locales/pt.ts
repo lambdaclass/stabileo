@@ -16906,6 +16906,7 @@ const pt: Translations = {
   "rcSheets.u.pileBarAnchor": "Ancoragem das barras da estaca no bloco para a tração da estaca: não verificada",
   "rcSheets.u.footStripPlaced": "Armadura da faixa: não verificada, a faixa passa apenas com sua parcela das malhas por metro e não com as barras que ficam dentro dela",
   "rcSheets.ec2.u.skinNotDrawn": "Armadura de pele: não verificada, não consta nos desenhos nem na tabela de armaduras",
+  "rcSheets.ec2.u.flangeWidth": "Largura da mesa: não verificada, a largura tomada pela regra da CIRSOC 201 excede a que a EN 1992-1-1 5.3.2.1(3) admite, ou os lados da laje não são conhecidos",
   "rcSheets.ec2.u.punchEdgeMoment": "Punção em pilar de borda ou de canto com momento transferido: não verificada, seu β é lido com u1/W1 de pilar interno, não com o perímetro de borda ou de canto",
   "rcSheets.s.pileSpec": "Estacas",
   "rcSheets.s.pileLoads": "Cargas de serviço nas estacas",

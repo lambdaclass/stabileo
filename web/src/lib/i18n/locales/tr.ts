@@ -17101,6 +17101,7 @@ const tr: Translations = {
   "rcSheets.u.pileBarAnchor": "Kazık çekmesi için kazık donatısının başlığa ankrajı: doğrulanmadı",
   "rcSheets.u.footStripPlaced": "Şerit donatısı: doğrulanmadı, şerit yalnızca hasırların metre başına payıyla sağlıyor, içinde kalan çubuklarla sağlamıyor",
   "rcSheets.ec2.u.skinNotDrawn": "Gövde donatısı: doğrulanmadı, çizimlerde ve donatı metrajında yer almıyor",
+  "rcSheets.ec2.u.flangeWidth": "Tabla genişliği: doğrulanmadı, CIRSOC 201 kuralıyla alınan genişlik EN 1992-1-1 5.3.2.1(3)'ün izin verdiğini aşıyor veya döşemenin kenarları bilinmiyor",
   "rcSheets.ec2.u.punchEdgeMoment": "Aktarılan momentli kenar veya köşe kolonunda zımbalama: doğrulanmadı, β kenar veya köşe çevresiyle değil, iç kolonun u1/W1 değeriyle hesaplanıyor",
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
