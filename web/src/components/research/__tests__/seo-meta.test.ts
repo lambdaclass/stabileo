@@ -29,7 +29,7 @@ it('publishes every paper page, in English at least and never in a language with
   }
   expect(researchLocales('/research/no-such-paper')).toEqual(['en']);
   const optionalHungarian = buildFeatures().research ? ['hu'] : [];
-  expect(researchLocales('/research/benchmarks/shell-obstacle-course')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh']);
+  expect(researchLocales('/research/benchmarks/shell-obstacle-course')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl']);
   expect(researchLocales('/research')).toEqual(['en', 'es', 'pt', ...optionalHungarian, 'it', 'zh', 'nl']);
   expect(researchLocales('/research/benchmarks/lee-frame-1968')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl']);
   expect(publishedLocale('/research/benchmarks/shell-obstacle-course', 'es')).toBe('es');

@@ -4,7 +4,12 @@ import { translations as ferrari } from '../../../components/research/ferrari202
 import { translations as riser } from '../../../components/research/gayNeto2014/strings';
 import { springTranslations } from '../../../components/research/grossman2026/translations';
 import { nl as heyman } from '../../../components/research/heyman1966/strings-nl';
-import { strings as shell } from '../../../components/research/shell1985/i18n';
+import { shellStrings, strings as shell } from '../../../components/research/shell1985/i18n';
+import { cardHook } from '../../../components/research/card-hook';
+import { cardTitle } from '../../../components/research/card-title';
+import { EXPERIMENTS } from '../../../components/research/experiments';
+import { PUBLIC_LOCALES } from '../offered';
+import { publicI18n, setLocale } from '../store.svelte';
 import { findPost } from '../../blog';
 import dutch from '../../provenance/result-change-translations/nl.json';
 import steelPt from '../locales/steel/pt';
@@ -92,3 +97,28 @@ it('the Dutch and Italian copy reads as the English it translates', async () => 
   expect(heymanZh.tableIntro).toContain('半张角 α 列出');
 });
 
+const shellSharedWithEnglish: Record<string, string[]> = {
+  es: ['errorPct'], de: ['editorLoadCase'], hu: ['editorLoadCase'], fr: ['verdict', 'verdictHeading', 'validationHeading'],
+  tr: ['viewer'], nl: ['viewer', 'editorLoadCase'],
+};
+
+it.each(PUBLIC_LOCALES.filter(locale => locale !== 'en'))('%s renders the shell benchmark page and card in its own language', locale => {
+  const page = shellStrings(locale);
+  expect(page).toBe(shell[locale as keyof typeof shell]);
+  const read = (dictionary: object) => Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(dictionary))
+    .map(([key, descriptor]) => [key, descriptor.get ? descriptor.get.call(dictionary) : descriptor.value]));
+  const english = read(shell.en), own = read(page);
+  const same = Object.keys(english).filter(key => typeof english[key] === 'string' && /\p{L}{4}/u.test(english[key]) && own[key] === english[key]);
+  expect(same).toEqual(shellSharedWithEnglish[locale] ?? []);
+  const experiment = EXPERIMENTS.find(e => e.paperId === 'shell-obstacle-course')!;
+  const original = publicI18n.locale;
+  try {
+    setLocale('en');
+    const englishCard = [cardTitle(experiment), cardHook(experiment)];
+    setLocale(locale);
+    expect(cardTitle(experiment)).not.toBe(englishCard[0]);
+    expect(cardHook(experiment)).not.toBe(englishCard[1]);
+  } finally {
+    setLocale(original);
+  }
+});

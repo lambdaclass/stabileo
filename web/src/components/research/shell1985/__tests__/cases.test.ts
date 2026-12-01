@@ -150,7 +150,7 @@ it.each(Object.entries(strings))('signed shell validation and recorded mesh cove
   expect(s.verdictText).toContain('1/3');
   expect(s.validationText).toContain('32 × 32');
   expect(s.paperText).toContain('5(a)');
-  const withheld = { en: 'withholds', es: 'retiene', pt: 'retém', de: 'zurück', fr: 'retient', tr: 'vermez', hu: 'visszatartja', it: 'rifiuta', zh: '暂不提供' };
+  const withheld = { en: 'withholds', es: 'retiene', pt: 'retém', de: 'zurück', fr: 'retient', tr: 'vermez', hu: 'visszatartja', it: 'rifiuta', zh: '暂不提供', nl: 'houdt de halve bol achter' };
   expect(s.verdictText).toContain(withheld[locale as keyof typeof withheld]);
 });
 

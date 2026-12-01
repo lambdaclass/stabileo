@@ -134,12 +134,13 @@ it('gives every card its own paper’s lead in every language, never another pap
   }
 });
 
-it('known wrong result: #2613 — Dutch gallery identifies the English-only article before navigation', () => {
+it('known wrong result: #2613 — the Dutch gallery opens the shell obstacle course in Dutch without an English notice', () => {
   setLocale('nl');
   const cards = render(Gallery).body.match(/<li class="rs-g-runcard[^>]*>[\s\S]*?<\/li>/g) ?? [];
-  const notice = 'Dit artikel opent in het Engels.';
-  expect(cards.filter(card => card.includes(notice))).toHaveLength(1);
-  expect(cards.find(card => card.includes(notice))).toContain('shell-obstacle-course');
+  const shell = cards.filter(card => card.includes('shell-obstacle-course'));
+  expect(shell).toHaveLength(1);
+  expect(shell[0]).not.toContain('in het Engels');
+  expect(cards.filter(card => card.includes('Dit artikel opent in het Engels.'))).toHaveLength(0);
 });
 
 it('the Italian gallery opens the shell obstacle course in Italian without an English notice', () => {

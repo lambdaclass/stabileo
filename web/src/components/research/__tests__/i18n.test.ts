@@ -8,7 +8,6 @@ import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
 import { RESEARCH_DICTIONARIES, rs } from '../i18n';
 import { topoptStrings } from '../andreassen2011/i18n';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
-import { englishOnlyCard } from '../english-only-cards';
 
 it('attributes reset parameters to reference code in every public locale', () => {
   const original = publicI18n.locale;
@@ -142,9 +141,4 @@ it.each(['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'])('%s tells the ga
   const dictionary = RESEARCH_DICTIONARIES[locale];
   expect(dictionary.onlyEnglish).not.toBe('');
   expect(dictionary.opensInEnglish).not.toBe('');
-});
-
-it.each(PUBLIC_LOCALES.filter(locale => locale !== 'en'))('%s either has its own shell benchmark page or is declared English-only', locale => {
-  const own = locale in shells && shells[locale as keyof typeof shells] !== shells.en;
-  expect(own || englishOnlyCard('shell-obstacle-course', locale) !== undefined, locale).toBe(true);
 });
