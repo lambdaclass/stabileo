@@ -22,10 +22,9 @@ async function engineReady(): Promise<boolean> {
 /**
  * An example from another mode turns the tab to that mode, or opens a tab of its own when this one
  * is held in its mode. A PRO example needs the engine: without it nothing is opened or switched,
- * and an example that does not load leaves the tab and the mode as they were.
+ * and when every open in flight on a tab fails, the tab and the mode go back to how the first of
+ * them found it.
  */
-let generation = 0;
-
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
   if (target === 'pro' && !(await engineReady())) return false;
@@ -36,49 +35,58 @@ export async function openExampleIn(target: ExampleShelf, load: () => Promise<bo
   const created = opensElsewhere(target);
   if (created) tabManager.createTab();
   const opened = tabManager.activeTabId;
-  const initial = modelFingerprint(modelStore.snapshot());
+  if (!opened) return load();
   const staged = target === 'pro' && uiStore.appMode !== 'pro';
   if (staged) {
     uiStore.analysisMode = 'pro';
     uiStore.proPanelVisible = true;
   }
-  const mine = ++generation;
+  const open = inFlight.get(opened) ?? { origin, created, staged: false, was, initial: stagedFingerprint(opened), pending: 0, loaded: false };
+  open.staged ||= staged;
+  open.pending++;
+  inFlight.set(opened, open);
   let loaded = false;
   try {
     loaded = await load();
   } finally {
-    if (!loaded && opened && mine === generation) undo({ origin, opened, created, staged, initial, was });
+    open.loaded ||= loaded;
+    if (--open.pending === 0) {
+      inFlight.delete(opened);
+      if (!open.loaded) undo(opened, open);
+    }
   }
   return loaded;
 }
 
-interface Staged {
+interface InFlight {
   origin: string | null;
-  opened: string;
   created: boolean;
   staged: boolean;
-  initial: string;
   was: { analysisMode: typeof uiStore.analysisMode; proPanelVisible: boolean };
+  initial: string;
+  pending: number;
+  loaded: boolean;
 }
 
-function untouched(id: string, initial: string): boolean {
-  const s = id === tabManager.activeTabId ? modelStore.snapshot() : tabManager.tabs.find((tab) => tab.id === id)?.modelSnapshot;
-  return !!s && modelFingerprint(s) === initial;
+const inFlight = new Map<string, InFlight>();
+
+function stagedFingerprint(id: string): string {
+  const tab = tabManager.tabs.find((x) => x.id === id);
+  const s = id === tabManager.activeTabId ? modelStore.snapshot() : tab?.modelSnapshot;
+  return s ? JSON.stringify([modelFingerprint(s), s.name ?? null, s.drawPlane2D ?? null, tab?.name ?? null]) : '';
 }
 
-function undo({ origin, opened, created, staged, initial, was }: Staged): void {
+function undo(opened: string, { origin, created, staged, was, initial }: InFlight): void {
   const here = tabManager.activeTabId === opened;
   if (created) {
-    if (!untouched(opened, initial)) return;
+    if (stagedFingerprint(opened) !== initial) return;
     if (here && origin) tabManager.switchTab(origin);
     tabManager.discardTab(opened);
-    if (staged) uiStore.proPanelVisible = was.proPanelVisible;
-    return;
+  } else if (staged) {
+    if (here) uiStore.analysisMode = was.analysisMode;
+    else tabManager.setStoredMode(opened, was.analysisMode);
   }
-  if (!staged) return;
-  uiStore.proPanelVisible = was.proPanelVisible;
-  if (here) uiStore.analysisMode = was.analysisMode;
-  else tabManager.setStoredMode(opened, was.analysisMode);
+  if (staged && tabManager.activeTabId === origin) uiStore.proPanelVisible = was.proPanelVisible;
 }
 
 export function holdsAnotherMode(target: ExampleShelf): boolean {

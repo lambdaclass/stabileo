@@ -86,7 +86,58 @@ describe('opening an example from another mode', () => {
     expect(tabManager.activeTabId, 'not pulled back').toBe(other);
     expect(uiStore.analysisMode, 'the tab taken keeps its own mode').toBe('2d');
     expect(tabManager.tabs.find((tab) => tab.id === origin)!.analysisMode).toBe('3d');
-    expect(uiStore.proPanelVisible, 'and the panel the staging opened is closed again').toBe(false);
+    expect(uiStore.proPanelVisible, 'the panel is left as the tab taken shows it').toBe(true);
+  });
+
+  it('two opens on a tab that both fail give the tab back as the first found it', async () => {
+    const fails: Array<() => void> = [];
+    const pending = () => new Promise<boolean>((r) => { fails.push(() => r(false)); });
+    const first = openExampleIn('pro', pending);
+    await vi.waitFor(() => expect(fails).toHaveLength(1));
+    const second = openExampleIn('pro', pending);
+    await vi.waitFor(() => expect(fails).toHaveLength(2));
+    fails[0]!();
+    expect(await first).toBe(false);
+    expect(uiStore.analysisMode, 'the second is still being read').toBe('pro');
+    fails[1]!();
+    expect(await second).toBe(false);
+    expect(uiStore.analysisMode).toBe('3d');
+    expect(uiStore.proPanelVisible).toBe(false);
+  });
+
+  it('a failed open puts the panel back once the user is on the tab it came from', async () => {
+    modeLock.locked = true;
+    const origin = tabManager.activeTabId!;
+    let fail!: () => void;
+    const opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+    await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+    fail();
+    expect(await opening).toBe(false);
+    expect(tabManager.activeTabId).toBe(origin);
+    expect(uiStore.proPanelVisible).toBe(false);
+    modeLock.locked = false;
+  });
+
+  it('a held tab keeps its new tab once the project was renamed or its drawing plane changed', async () => {
+    const origin = tabManager.activeTabId!;
+    const tabs = tabManager.tabs.length;
+    const failWhile = async (edit: () => void) => {
+      tabManager.switchTab(origin);
+      modeLock.locked = true;
+      let fail!: () => void;
+      const opening = openExampleIn('pro', () => new Promise<boolean>((r) => { fail = () => r(false); }));
+      await vi.waitFor(() => expect(fail).toBeTypeOf('function'));
+      const opened = tabManager.activeTabId;
+      edit();
+      fail();
+      expect(await opening).toBe(false);
+      expect(tabManager.activeTabId).toBe(opened);
+    };
+    await failWhile(() => { modelStore.model.name = 'Puente'; });
+    expect(tabManager.tabs.length).toBe(tabs + 1);
+    await failWhile(() => { uiStore.analysisMode = '2d'; uiStore.drawPlane2D = 'yz'; });
+    expect(tabManager.tabs.length).toBe(tabs + 2);
+    modeLock.locked = false;
   });
 
   it('an open read out by a newer one leaves the newer one its mode and panel', async () => {
