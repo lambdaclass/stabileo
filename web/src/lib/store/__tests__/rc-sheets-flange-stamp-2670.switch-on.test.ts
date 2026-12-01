@@ -8,13 +8,9 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
-import { adoptAll, buildSheetRows, proposalBasis, resetCriteria, setCriterion, setSheetCode, sheetCriteria } from '../rc-sheets.svelte';
+import { setSheetCode } from '../rc-sheets.svelte';
 import { designSheets, sheetsStale } from '../rc-sheets-view.svelte';
-import { beamSections } from '../rc-sheets-resize';
-import { designData, setDesignData, storedDesignData } from '../design-data';
-import { migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
-import { CRITERION, criteriaOf, localizeCriterion } from '../../rc-sheets/criteria';
-import { t } from '../../i18n';
+import { designData, setDesignData } from '../design-data';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
